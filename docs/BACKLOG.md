@@ -259,7 +259,7 @@ changes).
 | [NT-224](#nt-224) | P1 | feature | implementer | done | DESK-1.3: Execution engine |
 | [NT-225](#nt-225) | P1 | feature | implementer | done | DESK-1.4: Simulated broker |
 | [NT-226](#nt-226) | P1 | feature | implementer | done | DESK-1.5: Data sources |
-| [NT-227](#nt-227) | P1 | feature | implementer | todo | DESK-1.6: Strategy API and built-ins |
+| [NT-227](#nt-227) | P1 | feature | implementer | done | DESK-1.6: Strategy API and built-ins |
 | [NT-228](#nt-228) | P1 | feature | implementer | todo | DESK-1.7: Engine loop and journal |
 | [NT-229](#nt-229) | P1 | feature | implementer | todo | DESK-1.8: Backtest report |
 | [NT-230](#nt-230) | P1 | feature | implementer | todo | DESK-1.9: Model-signal adapter and the parity test (P1, `qa`) |
@@ -296,11 +296,11 @@ changes).
 | [NT-261](#nt-261) | P2 | feature | implementer | todo | DESK-4.10: Lab pages (NiceGUI) |
 | [NT-262](#nt-262) | P2 | feature | implementer | todo | DESK-4.11: Smoke suite and the look routine |
 | [NT-263](#nt-263) | P2 | feature | implementer | done | DESK-5.1: Datasets |
-| [NT-264](#nt-264) | P2 | feature | implementer | todo | DESK-5.2: Scenarios |
+| [NT-264](#nt-264) | P2 | feature | implementer | done | DESK-5.2: Scenarios |
 | [NT-265](#nt-265) | P2 | feature | implementer | done | DESK-5.3: Runs |
 | [NT-266](#nt-266) | P2 | feature | implementer | done | DESK-5.4: Figures and theme |
 | [NT-267](#nt-267) | P2 | feature | implementer | done | DESK-5.5: Leaderboard JSON |
-| [NT-268](#nt-268) | P2 | feature | implementer | todo | DESK-5.6: Model registry and predictions |
+| [NT-268](#nt-268) | P2 | feature | implementer | done | DESK-5.6: Model registry and predictions |
 | [NT-269](#nt-269) | P2 | feature | implementer | todo | DESK-5.7: GPU and CLI job kinds |
 | [NT-270](#nt-270) | P2 | feature | implementer | todo | DESK-5.8: Indicator-development chain |
 | [NT-271](#nt-271) | P1 | feature | implementer | todo | DESK-6.1: ccxt broker (P1, `qa`) |
@@ -327,9 +327,14 @@ changes).
 | [NT-292](#nt-292) | P1 | feature | implementer | done | RiskGuard hardening from the QA of NT-289: slippage in the cash clip, no silent BACKTEST/zero-cost defaults, gross exposure cap, dust and closing rules |
 | [NT-293](#nt-293) | P1 | feature | implementer | done | RiskGuard: gross cap on margin only, relative epsilon in the cash check, committed opening notional of resting orders |
 | [NT-294](#nt-294) | P1 | bug | implementer | done | EventBus.publish must deliver to every subscriber even when one raises |
-| [NT-295](#nt-295) | P1 | feature | implementer | blocked | ExecutionEngine passes committed_open_notional (with fees and slip) and re-checks stop fills; RiskGuard per-position commitment |
+| [NT-295](#nt-295) | P1 | feature | implementer | done | ExecutionEngine passes committed_open_notional (with fees and slip) and re-checks stop fills; RiskGuard per-position commitment |
 | [NT-296](#nt-296) | P1 | feature | implementer | todo | ExecutionEngine.adopt, BarBroker.fill_at_close protocol, tags no longer honoured (CONTRACTS A5 items 15-16) |
-| [NT-299](#nt-299) | P1 | feature | implementer | todo | NT-295 continuation (Opus, new approach): size_frac fill sizing per A5.1, max_position hole, modify cumulative notional, unbooked LIVE venue fills, precheck excess journalled once |
+| [NT-299](#nt-299) | P1 | feature | implementer | done | NT-295 continuation (Opus, new approach): size_frac fill sizing per A5.1, max_position hole, modify cumulative notional, unbooked LIVE venue fills, precheck excess journalled once |
+| [NT-300](#nt-300) | P3 | bug | implementer | todo | Portfolio DUST 1e-12 is absolute: quantities at or below it vanish at prices above 1e15 |
+| [NT-301](#nt-301) | P1 | feature | implementer | todo | Engine performance and memory for long backtests and live bots: prune/index orders, O(live) commitments, ctx.bars fast path, bounded bookkeeping |
+| [NT-302](#nt-302) | P2 | bug | implementer | todo | Lab scenarios: copy_with_edits must create exclusively (concurrent copies of one name overwrite each other) |
+| [NT-303](#nt-303) | P3 | polish | implementer | todo | Small follow-ups of the engine, strategy and Lab QA rounds of 2026-10-27 |
+| [NT-304](#nt-304) | P1 | feature | implementer | todo | LIVE venue-fact rules in the engine before DESK-6.1: explicit-qty excess booked in full, order events on REJECTED orders journalled, record quantities |
 
 ## Items
 
@@ -2942,6 +2947,7 @@ changes).
 - **why:** task DESK-0.3 of the trading-desk plan ([docs/desk/PLAN.md](desk/PLAN.md)); the interfaces, fields, fill rules and API it implements are in [docs/desk/CONTRACTS.md](desk/CONTRACTS.md) and must be written verbatim; the implementer session starts from [docs/desk/README.md](desk/README.md).
 - **acceptance:** (1) `pip install --dry-run -r requirements-desk.txt` output committed to `docs/desk/env_dry_run.txt` shows no change to numpy, protobuf, tensorflow, keras, h5py; (2) `python -c "import neural_trade, nicegui, fastapi, ccxt, ta, tensorflow"` succeeds in `nt` and `scripts/golden_run.py verify` against the current golden record passes (lead's log in the item); (3) CI `desk` and `unit` jobs green on the pushed head; `unit` wall time within noise of the previous run Standing checks for every desk item: tests under `tests/desk/` pass with `-n 8`, ruff clean, `import neural_trade.desk` loads no TensorFlow/fastapi/nicegui/ccxt, the fast suite is unchanged, CI `desk` and `unit` green; UI items cite `desk/ui/conventions.md`.
 - **source:** owner request 2026-10-15 (trading desk), D-067; the plan's two-lens verification of 2026-10-15.
+- **note (lead, 2026-10-27):** unblocked by D-068 (2026-10-27): the install is DONE in `D:/nt/desk_venv` (created with --system-site-packages from the nt interpreter; nt untouched); the exact local pins are `pip list --local` of that venv (a copy: `docs/desk/env_dry_run.txt` has the dry-run) ; the item writes requirements-desk.txt and requirements-desk-ci.txt, the pyproject extras, the CI jobs, check_coverage --only/--skip and the RUNBOOK 'Desk' section; every desk test that needs fastapi, nicegui or ccxt runs with the venv python and uses importorskip so it skips in `nt`.
 
 ### NT-217
 
@@ -3079,7 +3085,7 @@ changes).
 
 **DESK-1.6: Strategy API and built-ins: `desk/core/strategy.py` (C1 `DeskStrategy`, `StrategyContext`, `DeskStrategies` registry; `ParamSpec` imported from `core/params.py`; `ctx.indicator(name, **params)` raises `IndicatorsUnavailable` until 7.1 wires it to `ChartIndicators`), built-ins `desk/strategies/{ma_cross,rsi_threshold,bollinger_breakout,buy_and_hold,always_flat,random_entries}.py`; the three TA built-ins compute their arrays with `neural_trade.strategy.ta_rules.sma`, `rolling_std` and `wilder_rsi` on `ctx.bars(n)["close"]` (reuse, not re-implementation) and copy the entry and exit rules of `ta_rules.py` (enter while flat on the sign, exit on CROSS / RSI_MID / BB_MID, `allow_short`, `max_hold` 1440, warm-up = slow or period)**
 
-- **status:** todo
+- **status:** done 2026-10-27 (merged 1e11c76c; implementer Sonnet 5.5 medium c19bfda, repair 1 a778a7e (Sonnet), repair 2 39d538b (escalated: Opus 5.5 medium); QA Opus medium PASS-with-divergence, FAIL on ma_cross exactness, qa-deep PASS on 39d538b: kernels bit-equal to ta_rules on 5,000 own series (12.4M values), ma_cross/bollinger/rsi decisions equal to the oracle on 2,880 + 60 own series (30k+ trades) and 10 parameter sets on the 43,500-bar CSV. Accepted deviation from the item text: the TA built-ins use ported pandas 2.3.3 online rolling kernels plus Wilder's recursion instead of calling ta_rules.sma/rolling_std/wilder_rsi, guarded by bit-equality tests and a pandas-version test. Follow-ups: NT-301, NT-303.)
 - **priority / type / role:** P1 / feature / implementer
 - **milestone:** DESK-1; size L (S under 150 lines incl. tests, M 150-400, L 400-800; larger stops and reports)
 - **area:** the files named, `tests/desk/test_strategy_api.py`
@@ -3563,7 +3569,7 @@ changes).
 
 **DESK-5.2: Scenarios: `desk/lab/scenarios.py` (discover, read, validate, plan table, copy-with-edits into `configs/scenarios/desk/`)**
 
-- **status:** todo
+- **status:** done 2026-10-27 (merged f80356f7; qa Sonnet medium PASS on 3554a08: discover parity on 17 real specs, invalid edits write nothing, all 17 real scenarios copy and validate; defect found: concurrent copies of one name are not exclusive: NT-302)
 - **priority / type / role:** P2 / feature / implementer
 - **milestone:** DESK-5; size M (S under 150 lines incl. tests, M 150-400, L 400-800; larger stops and reports)
 - **area:** file, tests
@@ -3615,7 +3621,7 @@ changes).
 
 **DESK-5.6: Model registry and predictions: `desk/lab/models.py` (promote `runs/<id>/artifacts`, config facts, dev scores from the index, activate per (symbol, tf)); `desk/indicators/predictions.py` (overlay arrays from `Predictor.predict_frame` over the last n bars: per-horizon price path, lo90/hi90, P(up) with `direction_signal`); Predictor cache**
 
-- **status:** todo
+- **status:** done 2026-10-27 (merged 58641830; qa Opus medium PASS on 1841ba4: real bundle overlay n=1/100/500 rows equal to predict_frame (lo90/hi90 exact, sigma within 6e-5), format_version refusals, direction_signal none flagged; follow-ups NT-303)
 - **priority / type / role:** P2 / feature / implementer
 - **milestone:** DESK-5; size L (S under 150 lines incl. tests, M 150-400, L 400-800; larger stops and reports)
 - **area:** files, tests (a tiny bundle built once in a `slow` test with `tiny_config`)
@@ -3956,7 +3962,7 @@ changes).
 
 **ExecutionEngine integration of the RiskGuard commitments (from the QA of NT-293)**
 
-- **status:** blocked 2026-10-16 after two repair rounds (QA Opus FAIL on c8d1152a; FAIL on 917f752e; escalated Opus repair 537071b; qa-deep FAIL on 537071b: decisions A-E, G, H built as written; two blockers). Evidence: the lead's own repair decision F of round 2 ('size_frac fills capped at the reserved quantity') was WRONG: A5.1 sizes a size_frac fill at the fill bar's open on realised equity, and the cap broke the parity with run_backtest (equity difference up to 2.34 at zero costs in D:/nt/nt_qa/nt295c_parity.py; 23.6% of bars of the reference CSV open below the previous close); and an opening fill can still pass max_position (probes C1a, C1b, C2: RiskGuard computes `after` without the committed reduce quantity and rule (b) skips the re-check in ACTIVE). The work is on branch nt-295 (537071b4, not merged). Continued in NT-299 with corrected decisions.
+- **status:** done 2026-10-27 through NT-299 (the blocked branch nt-295 is an ancestor of the merged nt-299; its acceptance is met there, see NT-299)
 - **priority / type / role:** P1 / feature / implementer
 - **area:** `src/neural_trade/desk/core/execution.py`, `src/neural_trade/desk/core/risk.py`, `tests/desk/test_execution.py`, `tests/desk/test_risk.py`
 - **depends on:** NT-224, NT-293, NT-294
@@ -3976,18 +3982,79 @@ changes).
 - **why:** CONTRACTS A5 items 14-17 (lead 2026-10-16): (1) `ExecutionEngine.adopt(order)` as item 16 defines it, so the SimBroker's synthetic bracket exits stop raising UnknownOrder and the test harness stops writing into `eng._orders`; (2) `BarBroker` protocol (fill_exits, fill_entries, on_bar_intrabar, sync, fill_at_close) typed in `broker/base.py`, EOW fills requested by the engine through `fill_at_close(order)`; the free-form tag `fill_at='close'` is removed from sim.py (a manual or bot order must not be able to request a close fill) and the tests change accordingly; (3) QA P3s: `_bases` pruned when the position closes; a reducing fill with an equal bracket dict must not overwrite the remainder's offset base; a size_frac resting order filled in the same intrabar call as a bracket exit is sized on equity after that exit.
 - **acceptance:** the 12-bar parity harness in test_sim_broker.py runs through `adopt` with no private access (a test greps the test file for `_orders` to make sure); adopt: tests for each rule of item 16 (HALTED still works, idempotent, refuses non-reduce-only and non-SUBMITTED orders, journals order_adopted, replay of the journal equals the live engine); tags['fill_at'] ignored (test); the 800-series parity fuzz of the QA (D:/nt/nt_qa/nt225_parity.py) still 0 divergences; mutation per point; ruff.
 - **source:** QA of NT-225 (2026-10-16)
+- **note (lead, 2026-10-27):** also (lead 2026-10-27): the SimBroker integration must call `ExecutionEngine.precheck_fill` before every fill and drop refused orders (see NT-304 point 5).
 
 ### NT-299
 
 **NT-295 continuation with corrected decisions (branch nt-299 from nt-295 537071b4)**
 
-- **status:** todo
+- **status:** done 2026-10-27 (merged 9a4eb53d; Opus 5.5 medium implementer, repair 1 2fc5f85; qa-deep FAIL narrowly on 8c2513e (tests missed 7 of 14 mutants, a contract clause, gross cap at submit), then PASS on 6b31b1d: K1-K14 killed or equivalent, parity 640 own + 800 series 0 divergent, LIVE never loses a venue fact. Follow-ups: NT-304, NT-303.)
 - **priority / type / role:** P1 / feature / implementer (Opus 5.5 medium, escalated)
 - **area:** `src/neural_trade/desk/core/execution.py`, `src/neural_trade/desk/core/risk.py`, `tests/desk/test_execution.py`, `tests/desk/test_risk.py`, `docs/desk/CONTRACTS.md` (A5.1 rules (a)-(f) wording), `TESTING_DOCUMENTATION.md`
 - **depends on:** NT-295 (blocked; its branch is the base), NT-225
 - **why (new approach):** (1) CORRECTED decision F: a size_frac fill is NOT capped at the quantity reserved at submit; it is sized at the fill bar's open on `Portfolio.realised_equity()` as A5.1 says (equity x frac / mid), clipped by cash (PAPER/LIVE) and by the RiskGuard re-check; the reserved quantity serves commitments only; the parity probe D:/nt/nt_qa/nt295c_parity.py (OP[1]=99.5, OP[6]=104.5) must match the oracle exactly again and the existing parity test gets those entries (opens below the previous close) as a regression; (2) the max_position hole: RiskGuard's `after` position must subtract the committed reduce quantity, and a non-reducing fill of an order that was opposite the position at submit is re-checked even in ACTIVE; probes C1a, C1b, C2, C3 (spot variant must not raise OverfillError unjournalled) become tests; (3) `modify` passes `prior_order_notional` (probe E1: BUY 10 at 100 with max_order 1000, 9 filled, modify to 18, must be denied); (4) `precheck_fill` journals the refused excess once per order (probe A2 showed four records); the fee of a clipped fill is scaled to the applied part (QA mutant Q2), the precheck limit counts the filled quantity (Q3), a clipped late fill flagged not-dead adds no spurious `order_canceled` (Q11); (5) LIVE must never lose a venue fact: every LIVE fill the engine cannot apply (spot with no balance, a second fill of an unresolved size_frac order, a fill on an EXPIRED order, a fill before the accept event, an unknown client_id) is journalled as `venue_fill_unbooked` with the fill and an order snapshot, RiskGuard is halted, and only then may the call raise; `resolved_qty` is mandatory on LIVE size_frac accepts (REJECT the accept otherwise and halt); (6) CONTRACTS A5.1 rules (a)-(f): fix (a) vs (d) conflict (a reducing size_frac fill is sized at the fill, never refused for exceeding the submit reservation), (b) says late fills are always re-checked but LIVE skips the check (state it), (f) journals once.
 - **acceptance:** each point a test with literal numbers that fails on its mutant (the implementer does the mutation); the QA fuzzers D:/nt/nt_qa/nt295c_qfuzz.py and the six-patch nt224c variant stay green; the parity harness of NT-225 (D:/nt/nt_qa/nt225_parity.py, 800 series, 0 divergences) is re-run on the merged tree; qa-deep verifies.
 - **source:** qa-deep of NT-295 (2026-10-16)
+
+### NT-300
+
+**Portfolio DUST is absolute (found by QA of NT-227, series 160)**
+
+- **status:** todo
+- **priority / type / role:** P3 / bug / implementer
+- **area:** `src/neural_trade/desk/core/portfolio.py`, `tests/desk/test_portfolio.py`
+- **depends on:** none
+- **why:** `DUST = 1e-12` is an absolute quantity: at prices above 1e15 with equity near 10 the quantity is below it and the position vanishes (parity series 160 of the NT-227 QA). Make the dust threshold relative to the instrument (`size_increment`, else a fraction of the position notional) and document; a test with price 1e17.
+- **acceptance:** the series-160 case matches the oracle; the existing portfolio tests unchanged; ruff.
+- **source:** QA of NT-227 (2026-10-27)
+
+### NT-301
+
+**Engine performance and memory for long backtests and live bots (blocks DESK-1.7 long runs)**
+
+- **status:** todo
+- **priority / type / role:** P1 / feature / implementer
+- **area:** `src/neural_trade/desk/core/execution.py`, `src/neural_trade/desk/core/risk.py`, `src/neural_trade/desk/core/portfolio.py`, `src/neural_trade/desk/broker/sim.py`, `src/neural_trade/desk/core/strategy.py`, their tests, `TESTING_DOCUMENTATION.md`
+- **depends on:** NT-299 (done)
+- **why:** qa-deep of NT-227 measured: (1) `ExecutionEngine._orders`/`_originals` are never pruned and `_committed_reduce`, `open_orders` and `_resting` loop over every order ever submitted: on the 43,500-bar CSV with 43k orders a backtest slows from 1.46 s to 8.61 s per 1000 bars (flat 1.25 s when closed orders are pruned), 193 s in total; (2) memory-only growth: `SimBroker._closed`/`resolved`, the engine's `_trades`, `RiskGuard._sent` (never popped when max_orders_per_minute is None), `Portfolio._seen`, `StrategyContext._mine` (RSS 145 to 304 MB over 200k bars and 100k trades); (3) about 95% of a TA strategy's per-bar time is `ctx.bars(2)` in pandas (`_cut`): a desk backtest of the CSV takes about 60 s against 2.3 s for the oracle. Lead decisions: closed orders are archived out of `_orders` into a bounded ring (default 10,000, configurable; the journal remains the record) keeping every public lookup working (`order(client_id)` falls back to the archive; duplicate trade_id and client_id protection survives through compact id sets bounded by an LRU of the last 1M ids); live orders are indexed by (instrument, strategy); `RiskGuard._sent`, `Portfolio._seen`, `SimBroker._closed`, `StrategyContext._mine` get bounds; `StrategyContext.bars(n)` and `CloseFeed` get a fast path that uses the cached current bar when the last seen bar is the immediate predecessor (no pandas cut), with exactly the same values.
+- **acceptance:** time per 1000 bars flat (within 20%) from 10k to 43.5k bars with 43k orders, asserted in a test with a counter instead of wall time plus one measured run logged; RSS growth under 50 MB over 200k bars and 100k trades (logged); every existing engine, risk, broker and strategy test unchanged in meaning; the 800-series SimBroker parity, the strategy parity drivers and the journal-replay fuzz stay green; qa-deep verifies.
+- **source:** qa-deep of NT-227 (2026-10-27)
+
+### NT-302
+
+**Lab scenarios: exclusive create (found by QA of NT-264)**
+
+- **status:** todo
+- **priority / type / role:** P2 / bug / implementer
+- **area:** `src/neural_trade/desk/lab/scenarios.py`, `tests/desk/test_lab_scenarios.py`
+- **depends on:** NT-264 (done)
+- **why:** `copy_with_edits` checks `target.exists()` then `atomic_write_text` (`os.replace`), so with 8 threads copying one name 1 to 4 callers returned ok and the file kept one writer's content. Use an exclusive create (`os.link` of the temp file, or a lock sentinel as in D-065); the loser gets FileExistsError.
+- **acceptance:** the 8-thread, 5-round race test: exactly one ok per round; a mutation fails the test.
+- **source:** QA of NT-264 (2026-10-27)
+
+### NT-303
+
+**Small follow-ups of the QA rounds of 2026-10-27 (batch)**
+
+- **status:** todo
+- **priority / type / role:** P3 / polish / implementer
+- **area:** `src/neural_trade/desk/**`, `tests/desk/**` (each point names its file)
+- **depends on:** NT-299, NT-227, NT-268 (done)
+- **why:** (1) `strategies/__init__.py:1-9` docstring stale after repair 2; (2) `tests/desk/test_online_kernels.py` hard_series misses sign-mixed near-zero values and -0.0 and all-NaN windows (mutants K4, K6); (3) the Bollinger search space has dead regions (period 5-9 with k >= sqrt(period-1) never trades): note in the ParamSpec docs; (4) pyproject pins `pandas>=2.0` while the kernels are bit-exact for pandas 2.3.3: log a warning at import of `strategies/_online.py` when the version differs; (5) `PredictorCache._key` ignores the calibration files (a recalibrated bundle keeps serving the stale Predictor): include them and evict on promote; (6) `overlay()` raises ValueError below 60 bars while its docstring promises null rows: return null rows (lead decision) and fix the docstring; (7) `ModelRegistry._scores` uses private `LabRuns._row/_item`: add public accessors; (8) test gaps O9 (a gap landing exactly on an absolute bracket level) and O3 (resolved_qty_exceeded label when the check also denies); (9) mutant runners must require a FAILED line, not any non-zero exit; (10) `copy_with_edits` drops YAML comments (cosmetic: note it); (11) CONTRACTS A5.1 (d) wording: narrow to 'a fill that crosses resolved_qty' (a fill on an already FILLED order follows A4).
+- **acceptance:** each point fixed or recorded; ruff; tests green.
+- **source:** QA rounds of NT-227, NT-299, NT-264, NT-268 (2026-10-27)
+
+### NT-304
+
+**LIVE venue-fact rules in the engine, before DESK-6.1 (from the qa-deep of NT-299)**
+
+- **status:** todo
+- **priority / type / role:** P1 / feature / implementer (Opus 5.5 medium: engine code)
+- **area:** `src/neural_trade/desk/core/execution.py`, `tests/desk/test_execution.py`, `docs/desk/CONTRACTS.md` (A4 journal kinds, A5.1, A5.9)
+- **depends on:** NT-299 (done), NT-301
+- **why:** lead decisions on the qa-deep questions: (1) on LIVE a fill beyond an explicit-qty order's quantity is booked in FULL (the books equal the venue) with an applied `fill_refused` record and a halt, exactly like a resolved size_frac order; `venue_fill_unbooked` stays for fills the Portfolio cannot hold; (2) any venue order event on a REJECTED order (including the cancel acknowledgement the engine requested after `resolved_qty_missing` and a venue accept after a timed-out submit) is journalled as `venue_order_event_on_rejected` and ignored without raising; (3) a re-check denial of a LIVE resolved fill still records the quantities (fill_qty, allowed_qty, refused_qty); (4) an operator reconciliation record: after a halt caused by `venue_fill_unbooked` records the engine exposes `engine.unreconciled()` (the list of those records) and a journalled `reconciled` command clears them; (5) the SimBroker calls `precheck_fill` before every fill and drops refused orders (BarBroker contract, NT-296): write it into CONTRACTS A5.9; (6) several strategies' size_frac entries at the same open are all sized on the equity after the exits and BEFORE any entry (the engine's bound uses the same equity), so normal multi-strategy backtests do not journal fill_refused; RiskGuard cash and gross checks still bind.
+- **acceptance:** tests with literal numbers for each point, mutation per point, the journal replay fuzz unchanged, the 800-series parity unchanged; qa-deep.
+- **source:** qa-deep of NT-299 (2026-10-27)
 
 ## Done log
 
