@@ -6,8 +6,9 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 
 - **Branch** `remediation/plan` (master untouched at 7002a71; D-054). **Working copy `D:/Разобрать/nt/neural_trade`**: the
   owner moved `D:/nt`; the editable install points at the deleted path, so every command sets `PYTHONPATH=<checkout>/src`
-  (CLAUDE.md "Environment essentials", question A). Last code head 7aaab0a3 (NT-305, NT-306 merged): **CI green** (run
-  46052696422); the commits after it are docs and run files (see the handoff commit's CI line below).
+  (CLAUDE.md "Environment essentials", question A). Code merged at 7aaab0a3 (NT-305, NT-306; CI green, run
+  46052696422); **CI green on the handoff head f015f13c** (run 46080445377: lint, unit, coverage gates, CLI smoke); the
+  commits after it change the REPORT text only.
 - **Model quality, re-checked 2026-11-27/28** ([REPORT](../runs/experiments/acc_recheck_v1/REPORT.md), qa-deep checked):
   the stored scores are computed correctly, but the default network is weak against trivial baselines. **On real Binance
   BTC/USDT** (9 folds, 2025-12..2026-09): direction AUC 0.495 / 0.527 / 0.506 (h0/h1/h2): h1 ties a logistic regression
