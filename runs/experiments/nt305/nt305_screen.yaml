@@ -1,0 +1,24 @@
+schema_version: 1
+name: nt305_screen
+description: NT-305 screen smoke, TRUNK_INPUT_NORM none vs standardize, fresh and reused-graph paths.
+base_config: D:/Разобрать/nt/nt_305/configs/default.yaml
+overrides:
+  CSV_PATH: D:/Разобрать/nt/nt_305/binance_btcusdt_1min_ccxt.csv
+  N_FOLDS: 2
+  VAL_FRACTION: 0.1
+  CAL_FRACTION: 0.1
+  MAX_SEQUENCE_COUNT: 4500
+  DATA_END_PROTECTED_DAYS: 2.0
+  FOLD_INDEX: -2
+  BATCH_SIZE: 64
+grid:
+  axes:
+    TRUNK_INPUT_NORM: [none, standardize]
+slices: ["2025-10-20T00:00:00"]
+seeds: [0, 1]
+run:
+  calibrate: false
+  epochs: 1
+rules:
+  finite: true
+  max_nonfinite_grad_steps: 0
