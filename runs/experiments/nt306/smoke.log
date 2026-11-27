@@ -1,0 +1,59 @@
+NT-306 CPU smoke, code at fca995ad (the run id carries it; the code under test is unchanged since: only tests and the config reference were added after it)
+spec: /d/Разобрать/nt/acc_scratch/nt306_smoke/nt306_smoke.yaml
+# NT-306 CPU smoke (not a study): one tiny cell of the default network with VARIANCE_CONTEXT on.
+schema_version: 1
+name: nt306_smoke
+description: "NT-306 smoke: gru_attention with VARIANCE_CONTEXT on the bundled 30-day file, 3,000 sequences, 1 epoch, CPU."
+base_config: D:/Разобрать/nt/nt_306/configs/default.yaml
+overrides:
+  CSV_PATH: D:/Разобрать/nt/nt_306/binance_btcusdt_1min_ccxt.csv
+  MAX_SEQUENCE_COUNT: 3000
+  EPOCHS: 1
+  BATCH_SIZE: 64
+  VARIANCE_CONTEXT: true
+variants:
+  var_context: {}
+folds: [-2]
+seeds: [0]
+strategy: {name: calibrated_quantile, params: {}}
+backtest: {random_seeds: 5}
+run:
+  calibrate: true
+  save_artifacts: true
+
+== scenario plan (exit 0): cell state
+      "cell": "var_context__f-2__s0",
+      "role": "dev",
+      "state": "pending",
+
+== scenario run (exit 0)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+Artifact bundle written to D:\Разобрать\nt\acc_scratch\nt306_smoke\store\scenarios\nt306_smoke\20261127T164127Z-fca995ad-ab47ba43-var_context__f-2__s0-5b1e3c\artifacts
+[scenario nt306_smoke] var_context__f-2__s0 done in 195.8 s -> D:\Разобрать\nt\acc_scratch\nt306_smoke\store\scenarios\nt306_smoke\20261127T164127Z-fca995ad-ab47ba43-var_context__f-2__s0-5b1e3c (net Sharpe 40.49006518895728, trades 44.0)
+
+== stored predictions, meta records, trained context kernel (check_smoke.py)
+predictions_oos.npz rows 500 bars 500 h1 variance finite True mean 1.2240813950300216
+predictions_cal.npz rows 198 bars 198 h1 variance finite True mean 1.1633109808570208
+artifacts/meta.json normalizer.variance_context: {"features": ["log_rv_15", "log_rv_60", "log_rv_240", "log_rv_1440", "tod_sin", "tod_cos", "weekend"], "rv_windows_bars": [15, 60, 240, 1440], "train_mean": [-15.876731015370389, -15.745968072645125, -15.648959926845741, -14.995101568635958, -0.051379476081241264, -0.02088916147690365, 1.0], "train_std": [0.7293447235607635, 0.5069685817055851, 0.29652499247446, 0.45074656785876677, 0.691207782641136, 0.7205245268819513, 1.0], "n_missing_history": {"train": 0, "val": 0, "cal": 0, "test": 0}}
+eval_report_dev.json meta.variance_context.n_missing_history: {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+config VARIANCE_CONTEXT: ["VARIANCE_CONTEXT: true  # NT-306 (acc_recheck_v1 H2): give each horizon's variance head 7 HAR-style features of the decision bar t, from bars up to t only (data/variance_context.py): the log trailing mean squared log return over 15, 60, 240 and 1,440 bars, sin and cos of the UTC time of day and a UTC weekend flag, standardised on the training block's anchors, added as a zero-initialised, bias-free linear term to the head's pre-softplus value (the model starts exactly as with the switch off). They travel as extra constant channels after the INPUT_SERIES channels of the window, which only the variance heads read. Needs a multi-series INPUT_SERIES and MODEL_NAME gru_attention; default off keeps the golden run bit-for-bit"]
+trained model/variance_h1_context/kernel:0 [0.02078000083565712, 0.02060999907553196, 0.01484999991953373, 0.020169999450445175, 0.015060000121593475, -0.0189800001680851, 0.0]
+trained variance_h1_context/variance_h1_context/kernel:0 [0.02078000083565712, 0.02060999907553196, 0.01484999991953373, 0.020169999450445175, 0.015060000121593475, -0.0189800001680851, 0.0]
+result status done crpss h1 0.018627798218696423
+
+== CLI predict --last on the bundle (exit 0), first horizon
+{
+  "h0": {
+    "delta": -6.448423879983363,
+    "price": 106328.02813862002,
+    "p_up": 0.7270746231079102,
+    "p_up_calibrated": 0.5068070369333952,
+    "gauss_p_up": 0.4822653650043573,
+    "sigma": 180.67547488352997,
+    "lo90": 106136.25265643562,
+    "hi90": 106519.8036208044,
+    "horizon_bars": 10,
+    "last_close": 106334.4765625,
+    "direction_signal": "ok"
+  },
+== CLI predict --out: 1942 lines (1 header + one row per complete window of 2,000 bars)

@@ -1,0 +1,13 @@
+NT-306 switch-off graph check: base 8521060e (git archive src) vs nt-306 at fca995ad src, default Config (VARIANCE_CONTEXT false), script: runs/experiments/nt306/graph_sig.py (PYTHONPATH=<src> python graph_sig.py <layers.txt>)
+== base
+neural_trade from D:\Разобрать\nt\acc_scratch\nt306\base\src\neural_trade\__init__.py
+model_layers 87 sha256 089f2a84fafb1b564fef7f7feda84e16d58e44a5f71cb4fc3696b5bf8f3b4d4d
+train_step_nodes 15868 sha256 d7912a59a249d42ccdf4dd667428c637b203a8559a8eeb4cef297f50dace91d3
+weights 159 params 316751
+== nt-306
+neural_trade from D:\Разобрать\nt\nt_306\src\neural_trade\__init__.py
+model_layers 87 sha256 089f2a84fafb1b564fef7f7feda84e16d58e44a5f71cb4fc3696b5bf8f3b4d4d
+train_step_nodes 15868 sha256 d7912a59a249d42ccdf4dd667428c637b203a8559a8eeb4cef297f50dace91d3
+weights 159 params 316751
+== diff of the per-layer descriptions (name, class, output shape, weights, inbound layers): empty
+(identical)
