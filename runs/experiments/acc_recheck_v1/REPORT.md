@@ -152,7 +152,7 @@ reproduced and what did not.
 | C7 | Nothing checks prediction alignment | a 1-bar shift is not detected; future information scores 1.0 without a warning | experiments/scorer.py:301-303; evaluation/frame.py:47-53 | eval-audit (no number is wrong today) |
 | C8 | The heads disagree across horizons and the price head is unused | P(up) Spearman between horizons from -0.62 to +0.76 although the targets correlate about 0.8; the served delta is exactly 0 (beta = 0) in about a third of the runs | heads (critic heads_out.txt) | critic |
 
-## 6. Tonight's experiments (PENDING)
+## 6. Tonight's experiments
 
 ### 6.1 Part S: reproducibility, seed noise and a 3-seed ensemble (descriptive; long file, capacity_v1 folds -96..-92)
 
