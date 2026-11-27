@@ -105,6 +105,12 @@ Pointers only; the rule lives where the pointer says.
 - The working copy is `D:/nt/neural_trade` (moved 2026-09-28, D-030; into D:/nt/ by 2026-10-06, D-058). The old C: copy is ignored (D-038):
   never delete it, never ask about it. (Formerly: deleted only on
   the owner's go-ahead (OPERATING_MODEL "Escalate to the owner"); never work in it.
+- **Since 2026-11-27 the owner keeps the folder at `D:/Разобрать/nt/`** (D-069 (3); `D:/nt` is gone, so read every
+  `D:/nt/...` path in these docs as `D:/Разобрать/nt/...`; whether it stays there is STATUS question A). The editable
+  install still points at the deleted `D:\nt\neural_trade\src`: every command sets `PYTHONPATH=<checkout>/src` (6
+  subprocess tests fail locally without it exported), and `tests/test_run_evidence.py` fails locally until NT-313.
+  The old worktrees are listed as "prunable" by git (their folders moved too). A folder named `nt — копия` beside it is
+  the owner's copy: never touch it.
 - Bash heredocs with nested quotes break easily here: write scripts with the Write tool.
 - The editable install imports the main checkout's `src/`: in a worktree set `PYTHONPATH=<worktree>/src`
   for ad-hoc scripts (pytest and `scripts/notebooks/*` do it themselves).
