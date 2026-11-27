@@ -80,7 +80,9 @@ that extend or partly replace an entry.
 | D-064 | Stability thresholds are pre-registered files: v1 frozen, v2 for NT-051 on the reference profile | lead | |
 | D-065 | Engine concurrency and identity: the run id carries a scenario hash; the index refuses a duplicate id; a claim takeover goes through a sentinel; atomic writes retry | lead | |
 | D-066 | The temperature fit at its bound becomes an explicit "no direction signal" state; coding only until the GPU is free; the `timed` layout stays opt-in | owner (NT-195 reading: lead's) | |
-| D-067 | The trading desk track: a TradingView-like desk as `neural_trade/desk/`, built on stable libraries in the `nt` env, planned by the lead for Sonnet implementers | owner (the request, the subpackage, Binance spot paper + guarded live); lead (the plan; stack B pending the owner's answer) | |
+| D-067 | The trading desk track: a TradingView-like desk as `neural_trade/desk/`, built on stable libraries in the `nt` env, planned by the lead for Sonnet implementers | owner (the request, the subpackage, Binance spot paper + guarded live); lead (the plan; stack B pending the owner's answer) | D-068 |
+| D-068 | Desk stack B; the desk packages live in a venv that inherits `nt`, `nt` untouched | owner (Q0 read as stack B: lead's reading) | |
+| D-069 | Re-check the networks' accuracy and run experiments for predictive power; the GPU is allowed for this work | owner (GPU scope, Binance forward bars, working-copy path: lead's readings) | |
 
 ## D-001 Stay on TensorFlow 2.10 / Keras 2 (owner, 2026-09-22)
 - **Context:** TF 2.10 is the last release with native Windows GPU support; the owner trains on a
@@ -865,3 +867,29 @@ that extend or partly replace an entry.
   owner's "about 1M") is recorded in STATUS.
 - **Evidence:** the plan's two-lens verification (2026-10-15, findings applied), the workflow journals of the session of
   2026-10-15 (repository map wf_e3bbb2ba-d15, framework study wf_27eb9e1c-91c, verification wf_5ba0ce96-881).
+
+## D-068 Desk stack B; the desk packages live in a venv that inherits `nt` (owner, 2026-10-27; entry written 2026-11-27)
+- **Owner (verbatim):** "venv, nt не трогаем (Рекомендуется)" ("venv, we do not touch nt (Recommended)"),
+  [qa/2026-10-27-desk.md](qa/2026-10-27-desk.md).
+- **Decision:** as that record: the desk packages are installed into `desk_venv` (created with `--system-site-packages` from the `nt`
+  interpreter; now `D:/Разобрать/nt/desk_venv`); `nt` is never modified. Lead's reading: Q0 is answered as stack B (NiceGUI on the
+  FastAPI app with two JS elements).
+- **Note:** the desk session of 2026-10-27 cited D-068 in BACKLOG and in a commit message but did not write this entry; the MVP lead
+  added it from the Q&A record on 2026-11-27.
+
+## D-069 Re-check the networks' accuracy and run experiments for predictive power; the GPU is allowed for this work (owner, 2026-11-27)
+- **Owner (verbatim):** "Перепроверь точности сетей проекта. проведи эксперименты и приведи догадки по повышению предсказательной
+  силы. Работай автономно, оставляю тебя на ночь." [Re-check the accuracy of the project's networks. Run experiments and give
+  hypotheses on raising predictive power. Work autonomously; I am leaving you for the night.]
+- **Decision:** the lead re-checks the accuracy numbers the project reports for its networks, runs experiments and delivers ranked
+  hypotheses with their evidence (`runs/experiments/acc_recheck_v1/`).
+- **Lead's readings (the owner may correct each):** (1) "run experiments" is the owner's "otherwise" of D-066 (3): GPU jobs are
+  allowed for this work. The GPU rules (RUNBOOK), the 3-GPU-hour cap per study and the one-night cap (about 12 GPU-hours in total)
+  still apply, and the budget is stated in STATUS before the first launch; D-066 (3) holds for everything else. (2) The Binance
+  BTC/USDT 1-minute bars downloaded for the tactical forward test (`nt_fwd_data/`, 2025-10-01..2026-10-12, owner exception of
+  2026-10-13) may be used to re-measure the networks: VISION names that market for the reference setup and the repo's own 30-day file
+  comes from it, so they are not a new data source under D-050. No default changes from them without a backlog item and a paired
+  test (D-025). (3) The working copy is now `D:/Разобрать/nt/neural_trade` (the owner moved `D:/nt`; observed 2026-11-27). The
+  editable install still points at `D:\nt\neural_trade\src`, so every command sets `PYTHONPATH` to the checkout's `src` until the
+  owner approves re-pointing it (STATUS).
+- **Consequence:** the study's SPEC and REPORT; backlog items from its findings.

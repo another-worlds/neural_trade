@@ -2,6 +2,17 @@
 
 _Rewritten at the end of every session by the `/handoff` skill. Last update: 2026-10-16 (the trading-desk planning session; the MVP state below is unchanged since 2026-10-07)._
 
+## Session 2026-11-27 (IN PROGRESS, overnight): accuracy re-check and experiments (D-069)
+
+- The owner asked to re-check the networks' accuracy, run experiments and give hypotheses for predictive power (D-069). Work
+  folder `runs/experiments/acc_recheck_v1/`; scratch `D:/Разобрать/nt/acc_scratch/`. If this section is still here, the session
+  stopped before its handoff: read the workflow journals named in that folder.
+- **Machine facts (2026-11-27):** the working copy moved to `D:/Разобрать/nt/neural_trade` (`D:/nt` is gone; every listed git
+  worktree is "prunable"); the editable install points at the deleted `D:\nt\neural_trade\src`, so commands set
+  `PYTHONPATH=D:/Разобрать/nt/neural_trade/src` (h5py, TF checkpoints and the GPU work under the Cyrillic path: checked).
+  `remediation/plan` was 40 commits ahead of origin (the desk waves of 2026-10-23/27 were never pushed). CI green on origin's head
+  3be6e1c5 (run 39966236873). Open PRs: #1 and #8, both into `master` (the owner's).
+
 ## Session 2026-10-15/16: the trading desk track (D-067)
 
 - The owner asked for a TradingView-like trading desk (HTML front end, manual control, bots, backtests, indicator plugins,
