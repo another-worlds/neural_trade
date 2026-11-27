@@ -1,0 +1,309 @@
+{
+  "spec": {
+    "name": "acc_recheck_h2_var_context_vs_control",
+    "description": "Does giving each variance head the information a HAR forecast uses (long-horizon realised variance and the time of day, which the 60-bar window cannot see) raise h1 CRPSS over today's default on 9 Binance judgement folds no choice used? Minimum effect and non-inferiority margin 0.005 CRPSS.\n",
+    "scenario_a": "acc_recheck_h2",
+    "scenario_b": "acc_recheck_binance",
+    "configuration_a": "var_context",
+    "configuration_b": "control",
+    "duplicate_policy": "refuse",
+    "metric": "h1/variance/crpss",
+    "direction": "higher_better",
+    "min_effect": 0.005,
+    "alpha": 0.05,
+    "registered_utc": "2026-11-27T00:00:00Z",
+    "judgment_folds": [
+      -10,
+      -9,
+      -8,
+      -7,
+      -6,
+      -5,
+      -4,
+      -3,
+      -2
+    ],
+    "min_pairs": 5,
+    "min_folds": 5,
+    "pairs_planned": 9,
+    "looks": 1,
+    "look_index": 1,
+    "metric_kind": "diff",
+    "estimator": "mean",
+    "non_inferiority_margin": 0.005,
+    "guard_rails": [
+      {
+        "metric": "h0/variance/crpss",
+        "direction": "higher_better",
+        "max_degradation": 0.005,
+        "metric_kind": "diff"
+      },
+      {
+        "metric": "h2/variance/crpss",
+        "direction": "higher_better",
+        "max_degradation": 0.005,
+        "metric_kind": "diff"
+      },
+      {
+        "metric": "h1/direction/auc",
+        "direction": "higher_better",
+        "max_degradation": 0.01,
+        "metric_kind": "diff"
+      },
+      {
+        "metric": "h1/direction/brier",
+        "direction": "lower_better",
+        "max_degradation": 0.002,
+        "metric_kind": "diff"
+      }
+    ],
+    "route_owner_metrics": [],
+    "noise_sd": null,
+    "seed_sd": null,
+    "block_sd": null,
+    "root": "runs"
+  },
+  "spec_hash": "020d760b9e70",
+  "registration": {
+    "declared": "2026-11-27T00:00:00Z",
+    "effective": "2026-11-27T21:13:30+05:00",
+    "source": "git_commit_time"
+  },
+  "n_pairs": 9,
+  "n_folds": 9,
+  "pairs": [
+    {
+      "seed": 0,
+      "fold": -10,
+      "a_run_id": "20261127T213836Z-e3f02624-dd977eac-var_context__f-10__s0-125511",
+      "b_run_id": "20261127T180515Z-1cb46ac2-e09e069e-control__f-10__s0-d698d1",
+      "a_value": 0.14110850034859512,
+      "b_value": 0.14640263146614707,
+      "a_created_utc": "20261127T213836Z",
+      "b_created_utc": "20261127T180515Z",
+      "diff": -0.005294131117551948
+    },
+    {
+      "seed": 0,
+      "fold": -9,
+      "a_run_id": "20261127T214644Z-e3f02624-cf754005-var_context__f-9__s0-125511",
+      "b_run_id": "20261127T182541Z-1cb46ac2-723111e0-control__f-9__s0-d698d1",
+      "a_value": 0.04399240690573747,
+      "b_value": 0.039842212130009935,
+      "a_created_utc": "20261127T214644Z",
+      "b_created_utc": "20261127T182541Z",
+      "diff": 0.004150194775727534
+    },
+    {
+      "seed": 0,
+      "fold": -8,
+      "a_run_id": "20261127T215444Z-e3f02624-57911e3b-var_context__f-8__s0-125511",
+      "b_run_id": "20261127T183421Z-1cb46ac2-7bfde628-control__f-8__s0-d698d1",
+      "a_value": 0.010373933593855633,
+      "b_value": 0.00831927374876884,
+      "a_created_utc": "20261127T215444Z",
+      "b_created_utc": "20261127T183421Z",
+      "diff": 0.0020546598450867926
+    },
+    {
+      "seed": 0,
+      "fold": -7,
+      "a_run_id": "20261127T220143Z-e3f02624-04ca87f4-var_context__f-7__s0-125511",
+      "b_run_id": "20261127T184110Z-1cb46ac2-a925c53c-control__f-7__s0-d698d1",
+      "a_value": 0.14072234330440803,
+      "b_value": 0.1324385690332246,
+      "a_created_utc": "20261127T220143Z",
+      "b_created_utc": "20261127T184110Z",
+      "diff": 0.00828377427118343
+    },
+    {
+      "seed": 0,
+      "fold": -6,
+      "a_run_id": "20261127T220951Z-e3f02624-c83ed2be-var_context__f-6__s0-125511",
+      "b_run_id": "20261127T184925Z-1cb46ac2-000f8045-control__f-6__s0-d698d1",
+      "a_value": 0.11498375220200097,
+      "b_value": 0.08864318486252187,
+      "a_created_utc": "20261127T220951Z",
+      "b_created_utc": "20261127T184925Z",
+      "diff": 0.026340567339479093
+    },
+    {
+      "seed": 0,
+      "fold": -5,
+      "a_run_id": "20261127T221646Z-e3f02624-61bd4fd1-var_context__f-5__s0-125511",
+      "b_run_id": "20261127T185621Z-1cb46ac2-ce2dba11-control__f-5__s0-d698d1",
+      "a_value": 0.01852070911224324,
+      "b_value": 0.015358203888925392,
+      "a_created_utc": "20261127T221646Z",
+      "b_created_utc": "20261127T185621Z",
+      "diff": 0.0031625052233178463
+    },
+    {
+      "seed": 0,
+      "fold": -4,
+      "a_run_id": "20261127T222415Z-e3f02624-efe697e6-var_context__f-4__s0-125511",
+      "b_run_id": "20261127T190409Z-1cb46ac2-e7275446-control__f-4__s0-d698d1",
+      "a_value": 0.025143824927501446,
+      "b_value": 0.025936198389407084,
+      "a_created_utc": "20261127T222415Z",
+      "b_created_utc": "20261127T190409Z",
+      "diff": -0.0007923734619056377
+    },
+    {
+      "seed": 0,
+      "fold": -3,
+      "a_run_id": "20261127T223151Z-e3f02624-5754cdc4-var_context__f-3__s0-125511",
+      "b_run_id": "20261127T191055Z-1cb46ac2-0d05d1c2-control__f-3__s0-d698d1",
+      "a_value": 0.17295132255694912,
+      "b_value": 0.1913704452417755,
+      "a_created_utc": "20261127T223151Z",
+      "b_created_utc": "20261127T191055Z",
+      "diff": -0.018419122684826372
+    },
+    {
+      "seed": 0,
+      "fold": -2,
+      "a_run_id": "20261127T223844Z-e3f02624-dcc85c99-var_context__f-2__s0-125511",
+      "b_run_id": "20261127T191840Z-1cb46ac2-ed109101-control__f-2__s0-d698d1",
+      "a_value": 0.03374377383330707,
+      "b_value": 0.029503096237732285,
+      "a_created_utc": "20261127T223844Z",
+      "b_created_utc": "20261127T191840Z",
+      "diff": 0.004240677595574782
+    }
+  ],
+  "fold_rows": [
+    {
+      "fold": -10,
+      "seeds": [
+        0
+      ],
+      "mean_diff": -0.005294131117551948
+    },
+    {
+      "fold": -9,
+      "seeds": [
+        0
+      ],
+      "mean_diff": 0.004150194775727534
+    },
+    {
+      "fold": -8,
+      "seeds": [
+        0
+      ],
+      "mean_diff": 0.0020546598450867926
+    },
+    {
+      "fold": -7,
+      "seeds": [
+        0
+      ],
+      "mean_diff": 0.00828377427118343
+    },
+    {
+      "fold": -6,
+      "seeds": [
+        0
+      ],
+      "mean_diff": 0.026340567339479093
+    },
+    {
+      "fold": -5,
+      "seeds": [
+        0
+      ],
+      "mean_diff": 0.0031625052233178463
+    },
+    {
+      "fold": -4,
+      "seeds": [
+        0
+      ],
+      "mean_diff": -0.0007923734619056377
+    },
+    {
+      "fold": -3,
+      "seeds": [
+        0
+      ],
+      "mean_diff": -0.018419122684826372
+    },
+    {
+      "fold": -2,
+      "seeds": [
+        0
+      ],
+      "mean_diff": 0.004240677595574782
+    }
+  ],
+  "excluded_pairs": [
+    {
+      "seed": 0,
+      "fold": -1,
+      "run_id": null,
+      "reason": "side A: no matching (seed, fold) run"
+    }
+  ],
+  "estimator": "mean",
+  "alpha_used": 0.05,
+  "estimate": {
+    "estimate": 0.002636305754009502,
+    "ci_lo": -0.006447507212798595,
+    "ci_hi": 0.0117201187208176,
+    "statistic": 0.6692489147642983
+  },
+  "verdict": "inconclusive",
+  "refusal_reason": null,
+  "guard_rails": [
+    {
+      "metric": "h0/variance/crpss",
+      "verdict": "pass",
+      "n_folds": 9,
+      "estimate": {
+        "estimate": 0.010895768193052133,
+        "ci_lo": 0.000402646791861928,
+        "ci_hi": 0.021388889594242337,
+        "statistic": 2.3944911668222346
+      }
+    },
+    {
+      "metric": "h2/variance/crpss",
+      "verdict": "pass",
+      "n_folds": 9,
+      "estimate": {
+        "estimate": 0.005228785598922913,
+        "ci_lo": -0.0016224777618407639,
+        "ci_hi": 0.01208004895968659,
+        "statistic": 1.7599091696535183
+      }
+    },
+    {
+      "metric": "h1/direction/auc",
+      "verdict": "pass",
+      "n_folds": 9,
+      "estimate": {
+        "estimate": 0.0059436926952985475,
+        "ci_lo": -0.003668819912647346,
+        "ci_hi": 0.01555620530324444,
+        "statistic": 1.4258686039481798
+      }
+    },
+    {
+      "metric": "h1/direction/brier",
+      "verdict": "pass",
+      "n_folds": 9,
+      "estimate": {
+        "estimate": -5.64572490556223e-05,
+        "ci_lo": -0.0009167057057931693,
+        "ci_hi": 0.0008037912076819248,
+        "statistic": -0.15134075365693297
+      }
+    }
+  ],
+  "non_inferiority": {
+    "margin": 0.005,
+    "verdict": "undecided"
+  },
+  "generated_utc": "2026-11-27T22:45:51Z"
+}
