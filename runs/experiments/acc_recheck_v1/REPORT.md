@@ -1,12 +1,13 @@
 # acc_recheck_v1: how accurate are the project's networks, and what could raise their predictive power
 
 Owner request 2026-11-27 (D-069): "Перепроверь точности сетей проекта. проведи эксперименты и приведи догадки по
-повышению предсказательной силы." Lead: the overnight MVP session of 2026-11-27/28. Status of this file: **DRAFT
-while the night's experiments run**; sections marked PENDING are filled from their runs.
+повышению предсказательной силы." Lead: the overnight MVP session of 2026-11-27/28. Audience: the owner.
 
 Evidence: CPU re-check workflow `wf_f92848a3-26d` (9 agents; scripts and outputs in [cpu_recheck/](cpu_recheck/), full
 structured results in [workflow_A_results.json](workflow_A_results.json)); adversarial verification workflow
-`wf_559abf2b-323` (PENDING); GPU parts S, B, H1, H2 ([SPEC_seeds.md](SPEC_seeds.md), [SPEC_binance.md](SPEC_binance.md)).
+`wf_559abf2b-323` ([workflow_B_results.json](workflow_B_results.json)); CPU experiments `wf_895d7670-7c6`
+([workflow_C_results.json](workflow_C_results.json)); GPU parts S, B, H1, H2 ([SPEC_seeds.md](SPEC_seeds.md),
+[SPEC_binance.md](SPEC_binance.md), REPORT_seeds.txt, REPORT_binance.txt, REPORT_h.txt); qa-deep of this report (section 8).
 
 ## 1. Short answer
 
@@ -27,11 +28,26 @@ structured results in [workflow_A_results.json](workflow_A_results.json)); adver
 - **The data the verdicts were judged on is not the reference market.** `Bitcoin_BTCUSDT.csv` is not Binance
   BTC/USDT (likely Bitstamp BTC/USD; clock UTC+4/+5 before a splice on 2024-09-13). The MVP's two pre-registered
   studies were judged on its 2023 folds, which overstate today's direction predictability by about 0.02 AUC.
-- **The weakness has concrete, fixable causes in the pipeline** (section 5): dollar-unit inputs and targets with one
-  train-fit scale, unnormalised indicator channels, EWMA indicators that restart at the window's first bar, a data
-  layout that trains on fewer windows than it spends on validation and calibration, and a temperature-only calibrator.
-- Tonight's experiments (section 6, PENDING) re-measure the network on real Binance BTC/USDT and test three
-  pre-registered fixes.
+- **On real Binance BTC/USDT (tonight's part B, 9 folds) the default network has no usable skill.** Direction AUC
+  0.495 / 0.527 / 0.506 (h0 / h1 / h2): h1 only ties a logistic regression or a one-feature reversal score, h0 and h2
+  are below every baseline; P(up) at the constant level; the variance head trails HAR by 0.068 Spearman; the zero-cost
+  backtest loses (Sharpe -4.4, below the random null in 8 of 10 folds). In cal-fitted stacks the network adds nothing
+  over a 13-feature logistic or over HAR.
+- **The noise floor is high.** Seeds move the h1 AUC as much as folds do (sd 0.025); the MVP's headline 0.535 is the
+  best of three seeds (mean 0.523); and two runs of the same code, seed and fold differ by up to 0.035 AUC (the
+  default training mode is not deterministic). Single-run, 5-fold verdicts cannot resolve 0.01-0.02 effects (D-070).
+- **The weakness has concrete causes in the pipeline** (section 5): the untrained skip (C0), dollar-unit inputs and
+  targets with one train-fit scale (the main cause of the variance head's under-dispersion), unnormalised indicator
+  channels (92% of the GRU's input gates saturated), EWMA indicators that restart at the window's first bar, a layout
+  that trains on fewer windows than it spends on validation and calibration, and a momentum prior in the loss.
+- **Three pre-registered fixes, one seed, nine Binance folds: all inconclusive** (section 6.4). Removing the skip
+  lifts h0/h2 and makes the heads coherent but costs variance quality; standardised trunk inputs give small positive
+  effects everywhere; the HAR context for the variance heads raises the variance ranking by +0.04 to +0.06 Spearman at
+  every horizon (intervals above 0) while its primary CRPSS gain is not significant.
+- **Where predictive power can grow** (section 7): first repair (train the skip, scale-free units, HAR information,
+  HAR-scaled intervals, ensembles) to reach the baselines the network now loses to; then aim at what this market makes
+  predictable: volatility and unsigned targets (barrier hits AUC 0.57-0.61, big moves 0.70-0.73 against direction's
+  0.53). Direction at the minute scale has a linear ceiling of about 0.53 AUC on Binance, about 1 bp of decile spread.
 
 ## 2. Re-check of the stored numbers (are they right?)
 
