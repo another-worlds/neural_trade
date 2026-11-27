@@ -119,6 +119,18 @@ Spearman with |move|, QLIKE, 90% coverage and width, the gap to HAR. Compare spe
   zero-initialised linear term to each horizon's variance-head pre-activation (so the model starts exactly as
   today). `false` reproduces today bit for bit.
 
+#### Amendment A2 (2026-11-27, committed before the gate cell and before any H1/H2 cell)
+
+- H1 and H2 run from ONE pinned commit (431f2ad4: NT-305 and NT-306 merged, golden 455/455 equal with both switches
+  off, the off-path graph identical per both QA reports), so one gate cell (`configs/scenarios/acc_recheck_hgate.yaml`,
+  the SPEC's `control_repro`) serves both parts. It runs first.
+- If the gate's `predictions_oos.npz` differs from part B's fold -2 control cell, the fallback above ("train the H
+  parts' own control on all 9 folds within the cap") cannot fit H1's 3-hour cap (27 cells, about 3.6 h). Then: the
+  verdicts still use part B's control cells, the gate cell's per-horizon AUC and CRPSS differences from part B's cell
+  are reported as the run-to-run floor, and every verdict whose effect is smaller than twice that floor is reported as
+  inconclusive whatever the comparator says. Part S's R1 (today's code differs from the stored 2023 cell) concerned a
+  137-commit code difference, not run-to-run repeatability.
+
 ## GPU budget (counts toward D-069's night total, stated in STATUS before each launch)
 
 Per cell about 8.1 minutes (capacity_v1 fold -94, same 43 steps per epoch: 488 s wall; an upper estimate, the

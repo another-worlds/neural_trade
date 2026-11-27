@@ -17,7 +17,9 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
   Part B (SPEC_binance.md, 33808fb0): 10 cells, estimate 1.4, cap 2 GPU-hours, queued behind part S (the experimenter waits
   for part S's driver to end) from worktree `D:/Разобрать/nt/nt_exp_acc_binance` (1cb46ac2). H1 (about 2.6 h, cap 3 h) and
   H2 (about 1.4 h, cap 2 h) follow once NT-305 / NT-306 pass QA. Planned night total about 7.3 GPU-hours (under about 12).
-  Later parts are added here before their launch.
+  Part S finished: 2.15 GPU-hours (one lost cell attempt re-run). H parts (stated before launch): one pinned commit
+  431f2ad4, worktree `D:/Разобрать/nt/nt_exp_acc_h`, gate 1 cell + H1 18 cells (cap 3 h) + H2 9 cells (cap 2 h), about
+  3.8 GPU-hours, queued behind part B. Planned night total about 7.4 GPU-hours (under about 12).
 
 ## Session 2026-10-15/16: the trading desk track (D-067)
 
