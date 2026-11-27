@@ -42,6 +42,10 @@ _LAYER_ROLES = ("indicators", "positional_encoding", "vacuum_noise", "energy_gat
 _SCHEDULABLE_LAMBDA_KEYS = ('short', 'point', 'long', 'extended_trend', 'dir', 'var', 'vol',
                             'crps', 'soft_ece', 't_perp', 'casimir', 'hd', 'ife', 'vac_overflow', 'pnl',
                             'trend_outer', 'dir_outer', 'nll_outer', 'coherence_outer')
+#: the variance-context features of Config.VARIANCE_CONTEXT (NT-306), in channel order; computed by
+#: data/variance_context.py, read by the variance heads of models/gru_attention.py
+VARIANCE_CONTEXT_FEATURES = ("log_rv_15", "log_rv_60", "log_rv_240", "log_rv_1440",
+                             "tod_sin", "tod_cos", "weekend")
 
 GROUPS = (
     "data", "horizons", "training", "calibration", "loss_weights", "physics",
@@ -750,6 +754,16 @@ class Config:
                                 "fixed degrees of freedom of the student_t NLL (NLL_KIND), unused otherwise; "
                                 "must be > 2 so Var[Y|x] = scale^2 * dof / (dof - 2) exists; larger values "
                                 "approach the gaussian NLL", unit="dimensionless", gt=2.0)
+    VARIANCE_CONTEXT: bool = _f(False, "variance",
+                                "NT-306 (acc_recheck_v1 H2): give each horizon's variance head 7 HAR-style features of "
+                                "the decision bar t, from bars up to t only (data/variance_context.py): the log trailing "
+                                "mean squared log return over 15, 60, 240 and 1,440 bars, sin and cos of the UTC time "
+                                "of day and a UTC weekend flag, standardised on the training block's anchors, added as "
+                                "a zero-initialised, bias-free linear term to the head's pre-softplus value (the model "
+                                "starts exactly as with the switch off). They travel as extra constant channels after "
+                                "the INPUT_SERIES channels of the window, which only the variance heads read. Needs a "
+                                "multi-series INPUT_SERIES and MODEL_NAME gru_attention; default off keeps the golden "
+                                "run bit-for-bit", unit="flag")
 
     # ------------------------------------------------------------------ paths
     MODEL_PATH: str = _f("nn_learnable_indicators_v3.weights.h5", "paths", "weights file: model_checkpoint writes "
@@ -952,6 +966,13 @@ class Config:
             bad(f"INPUT_SERIES must include 'close', got {series}")
         if [s for s in canonical if s in series] != series or len(set(series)) != len(series):
             bad(f"INPUT_SERIES must be a subsequence of {list(canonical)} without repeats, got {series}")
+        if self.VARIANCE_CONTEXT:
+            # NT-306: the context rides as extra channels of the 3-D window, built into gru_attention only
+            if len(series) < 2:
+                bad("VARIANCE_CONTEXT needs a multi-series INPUT_SERIES (its features ride as extra channels "
+                    f"of the [B, LOOKBACK, C] window), got {series}")
+            if self.MODEL_NAME != "gru_attention":
+                bad(f"VARIANCE_CONTEXT is built into MODEL_NAME 'gru_attention' only, got {self.MODEL_NAME!r}")
         if not (1 < self.MOMENTUM_CLIP_MIN < self.momentum_clip_max):
             bad("need 1 < MOMENTUM_CLIP_MIN < MOMENTUM_CLIP_MAX (a period of 1 or less saturates the logit)")
         if not self.RHO_MAX < 1.0:  # a closed [0, 1] field range keeps the sweep metadata finite; 1 is refused here
@@ -1048,6 +1069,11 @@ class Config:
     def input_series(self) -> Tuple[str, ...]:
         """The bar series of each input window (NT-047); ``('close',)`` = the legacy 2-D input."""
         return tuple(self.INPUT_SERIES or ["close"])
+
+    def variance_context_size(self) -> int:
+        """The number of variance-context channels appended to each input window (NT-306): 0 when
+        ``VARIANCE_CONTEXT`` is off."""
+        return len(VARIANCE_CONTEXT_FEATURES) if self.VARIANCE_CONTEXT else 0
 
     def close_channel(self) -> int:
         """Index of the close channel inside a multi-series input window."""

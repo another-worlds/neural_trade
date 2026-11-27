@@ -323,6 +323,10 @@ def score_result(result, *, role: str, strategy: Optional[str] = None,
     report = evaluate(frame, cfg, baselines=baselines, cal_frame=cal, run_id=run_id, backtest=bt)
     report.meta.update({"role": role, "ranks": role == "dev", "block": "out-of-sample (the fold's test block)",
                         **dict(meta or {})})
+    _norm = getattr(result, "normalizer", None)
+    if getattr(_norm, "context_mean", None) is not None:
+        # NT-306: the variance-context standardisation and the missing-history counts per block
+        report.meta["variance_context"] = _norm.to_dict()["variance_context"]
     if out_dir is not None:
         # Training health (D-026, NT-037): best-effort - a run without a metrics.jsonl (an older
         # run, or one scored from saved predictions only) simply gets no health section.

@@ -19,6 +19,7 @@ from neural_trade.data.loaders import validate_ohlcv_frame
 from neural_trade.data.scaling import WindowNormalizer, fit_target_scaler, transform_targets
 from neural_trade.data.plan import make_plan
 from neural_trade.data.splits import FoldIndices, make_purged_splits
+from neural_trade.data.variance_context import append_context, context_at, context_size, missing_counts
 from neural_trade.data.windowing import (compute_extended_trend_features, frame_series, make_multichannel_windows,
                                          make_sequences_with_extended_trends, sequence_counts)
 
@@ -91,6 +92,10 @@ def split_arrays(config, read_csv_kwargs=None):
     series_names = list(getattr(config, "INPUT_SERIES", None) or ["close"])
     Xm = X if series_names == ["close"] else make_multichannel_windows(
         config, frame_series(config, df), config.LOOKBACK, anchors=anchors)
+    if context_size(config):
+        # NT-306: the raw variance-context channels ride after the series channels (the run's normaliser
+        # standardises them), so X_model is the window the model was trained on
+        Xm = append_context(Xm, context_at(df, anchors))
     out = {"fold": fold, "close": close, "df": df, "gaps": plan.gaps}
     for name in ("train", "val", "cal", "test"):
         idx = getattr(fold, name)
@@ -170,6 +175,7 @@ class DataProcessor:
         # NT-041: with the bar frame the plan also applies the hole policy and, for the timed layout, windows only
         # the span the chosen fold reads (remembered for prepare_datasets_from_windows)
         self._plan = self._lo = None
+        self._context = None
         if df is not None:
             plan = make_plan(self.config, df)
             lo, hi = plan.read(plan.fold(int(getattr(self.config, "FOLD_INDEX", -1))))
@@ -203,15 +209,24 @@ class DataProcessor:
                 raise RuntimeError(f"model windows ({X_model.shape[0]}) and close windows "
                                    f"({X_seq.shape[0]}) disagree - a windowing bug")
 
+        if context_size(self.config) and anchors is not None:
+            # NT-306: the raw variance-context features of each sequence's decision bar (not part of the
+            # returned windows, so a cache of build_windows keyed by data_key stays valid either way)
+            self._context = context_at(df, anchors)
+
         if n_total > len(X_seq):
             logger.info(f"[OK] Limited sequence set from {n_total} to {len(X_seq)} (most recent window)")
         return X_seq, y_seq, last_close_seq, extended_trends, X_model
 
     def prepare_datasets(self, df, close_values):
         X_seq, y_seq, last_close_seq, extended_trends, X_model = self.build_windows(close_values, df)
-        return self.prepare_datasets_from_windows(X_seq, y_seq, last_close_seq, extended_trends, X_model=X_model)
+        if self._context is None:
+            return self.prepare_datasets_from_windows(X_seq, y_seq, last_close_seq, extended_trends, X_model=X_model)
+        return self.prepare_datasets_from_windows(X_seq, y_seq, last_close_seq, extended_trends, X_model=X_model,
+                                                  context=self._context)
 
-    def prepare_datasets_from_windows(self, X_seq, y_seq, last_close_seq, extended_trends, X_model=None):
+    def prepare_datasets_from_windows(self, X_seq, y_seq, last_close_seq, extended_trends, X_model=None, *,
+                                      context=None):
         """The fold split, target scaling and window normalisation of :meth:`prepare_datasets`, given
         already-built (and, for MAX_SEQUENCE_COUNT, already-trimmed) windows. Splitting an array by
         index and fitting a scaler on it is cheap next to building the windows themselves (no
@@ -219,12 +234,24 @@ class DataProcessor:
         still pays this part once per trial - the fields it reads beyond the window/data_key ones
         (N_FOLDS, VAL_FRACTION, CAL_FRACTION, WINDOW_STEP, BATCH_SIZE, WINDOW_NORMALIZER, FOLD_INDEX)
         may differ per trial even when the data key does not.
+
+        ``context`` (NT-306, required when ``Config.VARIANCE_CONTEXT`` is on): the ``[N, 7]`` raw
+        variance-context features of the same sequences (``data.variance_context.context_at``, kept by
+        :meth:`build_windows` as ``self._context``); they are appended to the model windows as extra
+        channels and standardised by the normaliser on the training block's anchors only.
         """
         series_names = list(getattr(self.config, 'INPUT_SERIES', None) or ['close'])
         if X_model is None:
             if series_names != ['close']:
                 raise ValueError(f"INPUT_SERIES={series_names}: pass X_model from build_windows(close, df)")
             X_model = X_seq
+        n_context = context_size(self.config)
+        if n_context:
+            if context is None or len(context) != X_seq.shape[0]:
+                raise ValueError("VARIANCE_CONTEXT is on: pass context= (the raw features of the same sequences, "
+                                 "DataProcessor.build_windows(close, df) keeps them as ._context); this path "
+                                 "(for example the screen's window cache) does not build them")
+            X_model = append_context(X_model, context)
         logger.info("[INFO] Dataset Statistics:")
         logger.info(f"   Total sequences: {X_seq.shape[0]}")
 
@@ -284,7 +311,13 @@ class DataProcessor:
         # mean" - noise w.r.t. a delta target. See neural_trade.data.scaling.
         normalizer = WindowNormalizer.fit(getattr(self.config, 'WINDOW_NORMALIZER', 'window_relative'),
                                           X_train_seq, target_scaler,
-                                          input_series=series_names if X_train_seq.ndim == 3 else None)
+                                          input_series=series_names if X_train_seq.ndim == 3 else None,
+                                          **({"n_context": n_context} if n_context else {}))
+        if n_context:
+            normalizer.context_missing = missing_counts(context, {name: getattr(fold, name)
+                                                                  for name in ("train", "val", "cal", "test")})
+            logger.info("Variance context (NT-306): sequences with missing history per block %s",
+                        normalizer.context_missing)
         input_scale = normalizer.scale
         _normalise = normalizer.transform
 
