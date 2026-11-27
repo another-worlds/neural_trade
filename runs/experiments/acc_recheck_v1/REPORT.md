@@ -144,12 +144,13 @@ SPEC_seeds.md; 11 cells (experimenter, 2.15 GPU-hours incl. one lost attempt tha
 traceback and was re-run); full tables: [REPORT_seeds.txt](REPORT_seeds.txt), [summary_seeds.json](summary_seeds.json).
 The experimenter's recomputation from `predictions_oos.npz` equals `result.json` exactly in all 15 cells.
 
-- **R1: today's code does not reproduce the stored headline cell.** Fold -92 seed 0 on 034e70ee against the stored
-  capacity_v1 cell (code 61014d0): same dataset sha256 and OOS bars, but every head differs; AUC h0 0.4974 vs 0.4857,
-  h1 0.5273 vs 0.5318, h2 0.5120 vs 0.5098; epoch-0 losses already differ. Not bisected (137 commits; suspects
-  NT-042 WIP 1, NT-125, NT-177, the NT-041 data plan). The golden record, a tiny CPU setup, never caught it (NT-312).
-  Consequence: the MVP's stored verdicts were measured on code that no longer exists; every comparison tonight trains
-  its own control (part B) instead of reusing stored cells.
+- **R1: a re-run does not reproduce the stored headline cell, and the gate (6.4) shows why.** Fold -92 seed 0 on
+  034e70ee against the stored capacity_v1 cell (code 61014d0): same dataset sha256 and OOS bars, but every head differs;
+  AUC h0 0.4974 vs 0.4857, h1 0.5273 vs 0.5318, h2 0.5120 vs 0.5098; epoch-0 losses already differ. The later gate cell
+  showed that two runs of the SAME code, seed and fold differ by up to 0.035 AUC (h1 0.011): the default training mode
+  is not deterministic (D-025 keeps the deterministic mode opt-in). R1's differences lie inside that floor, so they are
+  not evidence of a code change. What holds: a stored cell is one random draw; re-running "the same" cell is not a
+  check of anything, and the MVP's single-run verdicts carry this noise on top of the seed noise (NT-312, D-070).
 - **R2: seed noise is as large as fold noise.** 5-fold mean h1 AUC by seed: 0.5347 (stored seed 0) / 0.5134 / 0.5213
   (3-seed mean 0.5231). Pooled within-fold seed sd: h0 0.019, h1 0.025, h2 0.015 (fold sd of seed 0: 0.023, 0.023,
   0.018); per fold h1 0.011 / 0.046 / 0.027 / 0.005 / 0.013. **The MVP's headline 0.535 is the best of three seeds.**
@@ -224,14 +225,117 @@ network AUC equals `result.json` (max differences 0 to 7.6e-6). Evidence: [cpu_r
   across volatility terciles (0.89 each, against 0.873 / 0.898 / 0.925); the network's mean adds nothing to the
   intervals. This confirms tactical H85/H87 at the low end of its 2-4.5% range (branch `nt-tactical-harscale`).
 
-### 6.4 H1 (direction fixes; pre-registered verdicts on 9 Binance folds)
+### 6.4 The gate, H1 and H2: pre-registered verdicts on 9 Binance folds (all inconclusive)
 
-PENDING.
-- H2 (VARIANCE_CONTEXT; pre-registered verdict on 9 Binance folds): PENDING.
+SPEC_binance.md (H1 as amended by A1, A2); 28 cells from one pinned commit (e3f02624; experimenter, about 3.3
+GPU-hours: gate 8 min, H1 120 min, H2 67 min, within the caps); control = part B's cells; comparator NT-032 (paired t
+over folds -10..-2, 8 df); full tables: [REPORT_h.txt](REPORT_h.txt), [summary_h.json](summary_h.json),
+`runs/compares/acc_recheck_h*`. Each compare spec's registration time is its git commit time, before any H cell.
 
-## 7. Hypotheses for more predictive power (PENDING: ranked after the experiments)
+- **The gate failed: runs are not reproducible run-to-run.** The default model, same seed, same fold (-2), trained
+  from the H commit, differs from part B's cell in all 44 stored arrays: AUC +0.035 / +0.011 / +0.020 (h0 / h1 / h2),
+  CRPSS -0.0006 / -0.0001 / +0.0005. The default path's code is unchanged between the two commits (both new switches
+  are off; golden and graph identical), and the default training mode is not the opt-in deterministic one (D-025), so
+  this is run-to-run noise of the size of the seed noise. By A2 every verdict below needed an effect above twice that
+  floor (h1 AUC 0.023). Part S's R1 difference (h1 -0.0045, h0 +0.012) lies inside this floor: it is not evidence of a
+  code change (NT-312 restated).
+
+| arm vs control | primary | mean difference [95% CI] | guard-rails (arm minus control) | verdict |
+|---|---|---|---|---|
+| H1 `no_skip` (`DIRECTION_SKIP: false`) | h1 AUC | -0.0055 [-0.0181, +0.0071] | AUC h0 +0.015, h2 +0.013 (pass); **CRPSS h1 -0.0144, h2 -0.0095 (intervals below 0: fail)**, h0 -0.0080; Brier pass | inconclusive |
+| H1 `chan_norm` (`TRUNK_INPUT_NORM: standardize`) | h1 AUC | +0.0009 [-0.0118, +0.0137] | AUC h0 +0.009, h2 +0.010; CRPSS +0.007 / +0.009 / +0.011; Brier +0.00001 (all pass) | inconclusive |
+| H2 `var_context` (`VARIANCE_CONTEXT: true`) | h1 CRPSS | +0.0026 [-0.0064, +0.0117] | CRPSS h0 +0.0109 [+0.0004, +0.0214], h2 +0.0052; h1 AUC +0.006; Brier pass | inconclusive |
+
+With a paired standard error of 0.011-0.015 (one seed, nine folds, plus the run-to-run noise) these read "not shown",
+not "no effect". Pre-registered secondaries (paired over the 9 folds, not judged):
+
+- `no_skip` makes the three heads agree (within-fold Spearman of P(up) between horizons 0.25 / 0.47 / 0.58 ->
+  0.73 / 0.89 / 0.65 for h0-h1 / h1-h2 / h0-h2; the first two intervals exclude 0) and lifts h0 and h2 as C0 predicts,
+  but it costs variance quality (CRPSS h1 -0.014) and leaves h1 at the linear floor (vs lr13 -0.005 [-0.019, +0.009]).
+  Removing the skip is not the fix; training it is (NT-307).
+- `chan_norm`: every effect small and positive (mean AUC over horizons +0.0066 [-0.0055, +0.0187], CRPSS +0.007 to
+  +0.011), none significant.
+- `var_context` improves the variance ranking at every horizon: Spearman of sigma with |move| **+0.056 [+0.023,
+  +0.090] / +0.044 [+0.015, +0.072] / +0.042 [+0.015, +0.069]**; QLIKE -0.086 [-0.138, -0.035] / -0.039 [-0.090, +0.012] /
+  -0.065 [-0.122, -0.009]; CRPSS against `rv_gauss` +0.0125 [+0.0003, +0.0247] at h0; coverage unchanged. It closes 40-65%
+  of the Spearman gap to HAR (h1 0.335 against HAR 0.358 and the control's 0.291) but stays below HAR and below
+  `rv_gauss` on CRPSS (h1 -0.018 against -0.021). Its inputs were chosen after HAR was measured on months that overlap
+  fold -10 (A1): a confirmation needs fresh folds and several seeds (D-070).
+- Process: the H driver's wait pattern matched part B's single-cell inspection line and launched the gate while part B
+  had cells left; part B's GPU-free check made it wait (no two GPU jobs overlapped); the experimenter then restarted
+  its driver with the strict marker.
+
+## 7. Hypotheses for more predictive power, ranked
+
+Ranked by the strength of tonight's evidence times the expected gain, cheapest first within a tier. "Ceiling" says how
+far the gain can go on what the data allows today. Each has a backlog item; none changes a default without its own
+pre-registered study (D-025, D-070: at least 3 seeds per fold or at least 15 folds).
+
+**Tier 1: repair what makes the network worse than trivial baselines** (the evidence is direct; the ceiling is the
+baselines themselves: about 0.527 direction AUC and HAR-level variance on Binance)
+
+1. **Train the direction skip** (NT-307). The skip is a fixed random linear logit; seed 0's draw loads on momentum at
+   h0 and h2 in every MVP study. Deleting it after training lifts Binance h0 by +0.033 and h2 by +0.019; removing it
+   before training (H1 `no_skip`) lifts h0/h2 by about +0.014 and makes the heads coherent, but costs CRPSS. Fix:
+   standardised skip inputs and a logistic warm start (the skip's own 8 inputs reach 0.526-0.531 in a logistic fit).
+   Expected: h0/h2 to the linear floor, much less seed noise.
+2. **Give the variance heads what HAR knows, in scale-free units** (NT-306 merged; NT-107). `var_context` raised the
+   variance ranking by +0.04 to +0.06 Spearman at every horizon (intervals above 0) and QLIKE, closing 40-65% of the gap
+   to HAR; the dollar units explain the head's under-dispersion (oracle 3.3 -> 1.3). Expected with both: HAR level
+   (+0.06 to +0.08 Spearman over today), CRPSS against `rv_gauss` from -0.02 to about 0.
+3. **HAR-scaled conformal intervals** (NT-319, a ready opt-in branch). -2.0% to -2.3% interval score, 4-5% narrower at
+   equal coverage, coverage flat across volatility regimes, on the network's own predictions.
+4. **Seed ensembles** (NT-315). +0.016 h1 AUC and +0.004 CRPSS from 3 seeds on the long file; part of it is averaging
+   the random skips away, so re-measure after NT-307. Costs k times the training.
+5. **Standardised trunk inputs** (NT-305 merged): small positive effects everywhere (AUC +0.009 to +0.010 at h0/h2,
+   CRPSS +0.007 to +0.011), not significant with one seed; worth carrying into the multi-seed confirmation of 1-2.
+6. **Drop the momentum prior** (NT-311): `extended_trend_loss` pulls the price heads toward momentum while the data
+   reverts; untested (a screen-layout check first).
+7. **Select the served epoch on direction and CRPS** (NT-103): validation direction BCE beats ln 2 in few cells.
+
+**Tier 2: aim the network at what this market makes predictable** (the ceiling is above today's baselines only if the
+network adds something they lack; it did not tonight)
+
+8. **Unsigned targets** (NT-320): vol-normalised barrier hits reach AUC 0.57-0.61 and big moves 0.70-0.73 with a HAR
+   logistic, against direction's 0.527; useful for sizing and the owner's drawdown goal. The network currently ranks
+   them worse than HAR: a head is worth it only if it beats the HAR logistic in a study.
+9. **Longer training blocks once the units are scale-free.** The network has 65-340 parameters per effective label in
+   the micro layout; a logistic gains +0.006 to +0.010 AUC from 90 instead of 7 days of Binance data.
+10. **Volatility as the product.** Tactical H53/H72: volatility predictability grew since 2018 (HAR Spearman 0.29 ->
+    0.40) and the next-hour volatility change is predictable beyond HAR (+0.02 to +0.03).
+
+**Tier 3: measure so that any gain is visible** (no predictive power by itself, but without it tonight's effects
+cannot be resolved)
+
+11. Judge on the reference market (NT-308: the long file is not Binance BTC/USDT), on recent folds, with at least 3
+    seeds per fold (D-070; the run-to-run and seed noise are each as large as the effects sought); report against
+    `rv_gauss`, HAR and the contrarian score, with unmasked AUC (NT-309); guard the prediction alignment (NT-310).
+
+**What the evidence says will not raise predictive power** (to save GPU time):
+
+- More capacity or other sequence architectures for direction (capacity_v1; tactical H28, H35, H36: MLP, GRU, TCN,
+  PatchTST never beat a 13-feature logistic); foundation models (the remote session: direction AUC 0.45-0.53).
+- Learned indicator periods for direction (tactical H21-H26: learned = textbook = none); in window mode the long
+  learned periods are not even textbook indicators (C3).
+- Chasing direction itself at the minute scale: on Binance BTC/USDT the linear ceiling is about 0.53 AUC, a top-minus-
+  bottom decile spread of about 1 bp at 15 minutes against a 14.6 bps mean move; the default network's zero-cost
+  backtest loses (Sharpe -4.4). Without a new information source (D-050) direction is not where predictive power can grow.
 
 ## 8. Process record
 
-- GPU use: PENDING (stated in STATUS before each launch).
-- Agents: workflow A 9 agents (Opus 5.5 high, 2.05M tokens, 36 min); PENDING.
+- **GPU (D-069, each part stated in STATUS before launch):** part S 2.15 h (one lost attempt re-run), part B about 1.2
+  h, gate + H1 + H2 about 3.3 h: **about 6.7 GPU-hours in total**, every part within its cap; one GPU job at a time
+  (the early gate launch waited behind part B's GPU-free check).
+- **Agents (Agent tool and workflows):** workflow A (9 Opus agents, high; 2.05M tokens, 36 min); workflow B (6
+  skeptics at xhigh + a critic; 1.42M tokens, 62 min); workflow C (4 Opus agents, high; 0.71M tokens, 22 min);
+  experimenters (Sonnet 5.5 medium) S 204k, B 215k, H 204k tokens; implementers (Opus per call, medium) NT-305 222k and
+  NT-306 307k; QA (Opus medium) NT-305 148k, NT-306 168k; qa-deep of this REPORT PENDING. About 6.1M subagent tokens
+  before qa-deep (ultracode was on).
+- **Code merged:** NT-305 (`TRUNK_INPUT_NORM`) and NT-306 (`VARIANCE_CONTEXT`), opt-in, golden 455/455, fast suite
+  3556 passed + 1 pre-existing local failure (NT-313), slow suite 44 passed, CI green on 7aaab0a3 (run 46052696422).
+- **SPEC changes, all before the cells they concern:** A1 (the deep_zero arm withdrawn after the critic showed that
+  the skip is random and that the arm shifts the RNG; no_skip in its place), A2 (one shared gate; what a failed gate
+  means). The first commit of A1 (49cb5193) carried only a file rename; its content followed in af614b7f, still
+  before any H1 cell.
+- **Not done:** the repro bisect (NT-312, now restated), a multi-seed confirmation of `var_context` and `chan_norm`,
+  the tactical HAR-scale branch merge (NT-319), the unsigned head (NT-320).
