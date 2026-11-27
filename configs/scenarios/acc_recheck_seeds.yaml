@@ -1,0 +1,26 @@
+# acc_recheck_v1 part S (D-069): seed noise and a 3-seed ensemble of today's default network on capacity_v1's folds.
+# SPEC: runs/experiments/acc_recheck_v1/SPEC_seeds.md (descriptive re-check; no verdict, no default change).
+# Same layout and overrides as configs/scenarios/capacity_v1.yaml (control arm only); seed 0 is the stored
+# capacity_v1 cell; seeds 1 and 2 are new. CSV_PATH is absolute (the checkout moved to D:/Разобрать/nt, D-069).
+schema_version: 1
+name: acc_recheck_seeds
+description: "acc_recheck_v1 S: today's gru_attention default, seeds 1-2 on capacity_v1 folds -96..-92 (descriptive)."
+base_config: ../default.yaml
+overrides:
+  CSV_PATH: D:/Разобрать/nt/neural_trade/Bitcoin_BTCUSDT.csv
+  N_FOLDS: 100
+  MAX_SEQUENCE_COUNT: 1500000
+  VAL_FRACTION: 0.02
+  CAL_FRACTION: 0.02
+  SHUFFLE_BUFFER: 0
+  BATCH_SIZE: 1024
+  EPOCHS: 14
+variants:
+  control: {}
+folds: [-96, -95, -94, -93, -92]
+seeds: [1, 2]
+strategy: {name: calibrated_quantile, params: {}}
+backtest: {}
+run:
+  calibrate: true
+  save_artifacts: false

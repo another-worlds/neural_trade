@@ -1,0 +1,26 @@
+# acc_recheck_v1 part S, R1 (D-069): does today's code reproduce capacity_v1's stored control cell?
+# One cell: control (today's defaults), fold -92, seed 0; compared with the stored cell
+# 20261006T082900Z-61014d0-5eb30e65-control__f-92__s0 (code 61014d0 / src 590829b).
+# SPEC: runs/experiments/acc_recheck_v1/SPEC_seeds.md.
+schema_version: 1
+name: acc_recheck_repro
+description: "acc_recheck_v1 S/R1: reproduce capacity_v1 control fold -92 seed 0 on today's code."
+base_config: ../default.yaml
+overrides:
+  CSV_PATH: D:/Разобрать/nt/neural_trade/Bitcoin_BTCUSDT.csv
+  N_FOLDS: 100
+  MAX_SEQUENCE_COUNT: 1500000
+  VAL_FRACTION: 0.02
+  CAL_FRACTION: 0.02
+  SHUFFLE_BUFFER: 0
+  BATCH_SIZE: 1024
+  EPOCHS: 14
+variants:
+  control: {}
+folds: [-92]
+seeds: [0]
+strategy: {name: calibrated_quantile, params: {}}
+backtest: {}
+run:
+  calibrate: true
+  save_artifacts: false
