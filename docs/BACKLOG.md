@@ -4217,6 +4217,30 @@ changes).
 - **acceptance:** a warning (and a count in the output) for short frames; visualisers slice the series channels only; naive timestamps localised explicitly; tests.
 - **source:** NT-306 QA (2026-11-27).
 
+### NT-319
+
+**Adopt the HAR conformal scale (`CONFORMAL_SCALE: har`, branch nt-tactical-harscale) through QA and a paired study**
+
+- **status:** todo
+- **priority / type / role:** P2 / feature then research / lead (QA and merge of the tactical PR, D-033) then experimenter
+- **area:** branch `nt-tactical-harscale` (e84fea7, based on 6871e8e: `calibration/har_scale.py`, `conformal.py`, `pipeline.py`, `core/config.py`, `training/trainer.py`, `tests/test_har_scale.py`)
+- **depends on:** -
+- **why:** acc_recheck_v1 6.3: on the default network's own Binance predictions (9 dev folds), a HAR scale instead of the trailing realised vol (D-008) improves the 90% interval score by 2.0-2.3% at every horizon (7-9 of 9 folds), narrows the intervals by 4-5% at equal coverage and flattens coverage across volatility terciles; tactical H85/H87 found 2-4.5% on unseen months. The branch is opt-in (default unchanged, golden 455/455 on its base) and was never QA'd or merged by the MVP.
+- **acceptance:** (1) merge `nt-tactical-harscale` into remediation/plan after QA (conflicts with 70+ later commits resolved; golden unchanged; the refusal of training spans under 2 days kept); (2) a pre-registered study `realized_vol` vs `har` on judgement folds no choice used (the Binance folds of acc_recheck_v1 were used descriptively here, so new folds or the forward months), primary the interval score; (3) a default change only by a decision after a "better" verdict.
+- **source:** acc_recheck_v1 (2026-11-28), cpu-har-intervals; tactical H85/H87.
+
+### NT-320
+
+**An unsigned target head: barrier-hit and big-move probabilities**
+
+- **status:** todo
+- **priority / type / role:** P2 / research / implementer then experimenter
+- **area:** a new head and loss term behind a switch (models, losses, evaluation), a CPU baseline first
+- **depends on:** NT-306 (the context inputs), NT-307
+- **why:** acc_recheck_v1 6.3: on Binance BTC/USDT the vol-normalised barrier hit P(|r_h| > k sigma sqrt(h)) is predictable at AUC 0.57-0.61 and big moves (> 20 bps) at 0.70-0.73 with a 4-feature HAR logistic, against a direction AUC of 0.527; the network's variance head ranks them worse than HAR. Unsigned targets serve sizing and risk (the owner's drawdown goal) where direction does not.
+- **acceptance:** (1) a CPU baseline record (HAR logistic, per horizon and k) in the evaluation report; (2) an opt-in head with a proper scoring rule (BCE) per horizon and k; (3) a pre-registered study under D-070: does the network head beat the HAR logistic out of sample (minimum effect fixed in the SPEC)?
+- **source:** acc_recheck_v1 (2026-11-28), cpu-unsigned; tactical T10/T12 (barrier hits H3).
+
 ## Done log
 
 Items closed at earlier milestone reviews: the remediation plan's phases 0, A (M1, M2, M4), B and C, and
