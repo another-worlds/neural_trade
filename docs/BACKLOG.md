@@ -4056,6 +4056,30 @@ changes).
 - **acceptance:** tests with literal numbers for each point, mutation per point, the journal replay fuzz unchanged, the 800-series parity unchanged; qa-deep.
 - **source:** qa-deep of NT-299 (2026-10-27)
 
+### NT-305
+
+**`TRUNK_INPUT_NORM`: per-channel standardisation of the recurrent trunk's input (opt-in; acc_recheck_v1 H1)**
+
+- **status:** in-progress (2026-11-27, implementer Opus: model and training code)
+- **priority / type / role:** P1 / feature / implementer
+- **area:** `src/neural_trade/core/config.py`, `src/neural_trade/models/gru_attention.py` (and `gru_small.py` if the same block exists), the trainer hook that measures the statistics before the first step, a new test file, `docs/guide/config-reference.md` (generated)
+- **depends on:** -
+- **why:** the lead's re-check (D-069, acc_recheck_v1 SPEC_binance.md): the 82 indicator channels reach the Bi-GRU with standard deviations 0.06-229 (27 above 10, absolute values up to 1,466; the test/train std ratio has median 2.2), which can saturate the GRU gates; the network loses the linear direction signal its own skip carries.
+- **acceptance:** (1) `TRUNK_INPUT_NORM: none` (default) is bit-identical to today: `scripts/golden_run.py verify` passes against `tests/fixtures/golden_nt117.npz`, and the traced train-step graph is unchanged. (2) `standardize`: each channel of the tensor entering the first recurrent layer of `gru_attention` is (x - mean_c) / std_c with mean_c, std_c measured on training-block windows only (up to 8,192 windows, indicators at their initial periods) before the first training step, frozen (non-trainable), saved and loaded with the weights, identical at train and inference (no batch statistics); a test shows the statistics never read validation, calibration or out-of-sample windows (planted values in those blocks do not move them). (3) A test shows that on standardised input every channel's training-sample mean is about 0 and std about 1 (tolerances stated), and that std_c has a floor (no division by ~0 for a constant channel). (4) The engine trains and scores a CPU smoke cell with the switch on (screen or tiny layout), the stored predictions load, and `scenario plan` accepts the override. (5) Tier 1 tests, `-m stability` for the model tests, ruff clean; the fast suite on the branch; `TESTING_DOCUMENTATION.md` regenerated if tests were added.
+- **source:** acc_recheck_v1 (2026-11-27), input-audit finding F3; tactical AUDIT C3 on nt-tactical.
+
+### NT-306
+
+**`VARIANCE_CONTEXT`: HAR information for the variance heads (opt-in; acc_recheck_v1 H2)**
+
+- **status:** in-progress (2026-11-27, implementer Opus: model, data and training code)
+- **priority / type / role:** P1 / feature / implementer
+- **area:** `src/neural_trade/core/config.py`, the data path that builds windows and their per-anchor arrays (`src/neural_trade/data/`), the model's variance heads (`src/neural_trade/models/gru_attention.py`, `head_kit.py`), the trainer and the scorer's inference path as needed, a new test file, the generated config reference
+- **depends on:** -
+- **why:** the lead's re-check (D-069): the network's variance head loses to a HAR forecast in all 30 stored control cells (h1 Spearman -0.067 [-0.103, -0.031]) and to a trailing 60-bar realised-volatility Gaussian on CRPS; the head sees only the 60-bar window, while HAR uses realised variance over up to 1,440 bars and the time of day (tactical H53, H77, P2).
+- **acceptance:** (1) `VARIANCE_CONTEXT: false` (default) is bit-identical to today (golden verify passes; traced train-step graph unchanged). (2) `true`: per decision bar t, from bars up to t only: log of the trailing mean squared 1-minute log return over 15, 60, 240 and 1,440 bars, sin and cos of the UTC time of day, a UTC weekend flag (7 features); standardised with training-block anchor statistics only; a causality test (changing any bar after t leaves the features at t unchanged) and a no-leak test (planted values outside the training block do not move the standardisation statistics). Missing history at the data start is filled with the training mean (0 after standardisation) and counted in the run's meta. (3) The features enter each horizon's variance head as a linear term added to its pre-activation, initialised at exactly zero (a test: at initialisation the model's outputs equal the switch-off model's with the same seed). (4) The engine trains and scores a CPU smoke cell with the switch on, stored predictions load, `scenario plan` accepts the override; the CLI `predict` path either supports the switch or refuses it with a clear error (stated). (5) Tier 1 tests, `-m stability` for the model tests, ruff clean; the fast suite on the branch; `TESTING_DOCUMENTATION.md` regenerated if tests were added.
+- **source:** acc_recheck_v1 (2026-11-27), recompute and input-audit findings; tactical P2.
+
 ## Done log
 
 Items closed at earlier milestone reviews: the remediation plan's phases 0, A (M1, M2, M4), B and C, and
