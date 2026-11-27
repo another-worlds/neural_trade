@@ -1,0 +1,152 @@
+CHECK max |recomputed total AUC - result.json| over 25 cells x 3 h: 7.64e-06
+CHECK forward pass (25 cells x 3 h x 1500 OOS rows, current code, CPU):
+  max |numpy skip part - model skip layer| = 3.5e-06 logits
+  group B: tower+skip vs stored logit: p99 max 0.009, max 0.12; residual deep part vs model tower layer: max 0.12; corr(deep residual, model tower) min 0.99996; max |prob model - prob stored| 0.029
+  group S: tower+skip vs stored logit: p99 max 0.023, max 8.05; residual deep part vs model tower layer: max 8.05; corr(deep residual, model tower) min 0.99289; max |prob model - prob stored| 0.119
+CHECK lr13 / contrarian vs summary_binance.json: max diff 8.58e-08 / 0.00e+00
+CHECK saturated/imprecise logits (1-p < 1e-6): max rows 93 of 14851; AUC change when dropped: max 0.0034
+
+=== PART B (Binance, seed 0): 9 dev folds, means with 95% t intervals (8 df)
+-- h0
+   auc_total              0.4946 [0.4751, 0.5141]
+   auc_skip               0.4699 [0.4632, 0.4766]
+   auc_deep               0.5280 [0.5231, 0.5329]
+   auc_lr8_trained_skip   0.5262 [0.5142, 0.5381]
+   auc_contrarian         0.5269 [0.5202, 0.5337]
+   auc_lr13               0.5230 [0.5148, 0.5312]
+   auc_logreg_lags        0.5238 [0.5146, 0.5330]
+   auc_cal_refit          0.5276 [0.5220, 0.5332]
+   skip_minus_half        -0.0301 [-0.0368, -0.0234] (t -10.37, p 0.000)
+   deep_minus_total       +0.0334 [+0.0155, +0.0514] (t 4.29, p 0.003)
+   deep_minus_lr13        +0.0050 [-0.0029, +0.0129] (t 1.46, p 0.182)
+   deep_minus_contr       +0.0011 [-0.0055, +0.0077] (t 0.37, p 0.719)
+   deep_minus_logreg_lags +0.0041 [-0.0043, +0.0126] (t 1.13, p 0.292)
+   calrefit_minus_lr13    +0.0046 [-0.0053, +0.0145] (t 1.08, p 0.313)
+   lr8_minus_contr        -0.0008 [-0.0144, +0.0129] (t -0.13, p 0.901)
+   skip below 0.5 in 9/9 folds; deep > total 9/9; deep >= lr13 6/9; deep >= contrarian 6/9
+   skip sd 1.96 (range 1.05-3.05), skip mean -1.10 (range -1.43..-0.66), deep sd 1.84, total sd 0.89, corr(skip,deep) -0.89 (range -0.95..-0.78), skip var share 5.13
+   cal-refit coefs (skip, deep) mean -0.00, 0.07; skip AUC at the INITIAL kernel 0.4696; cos(trained, init) 0.962-0.986; max |weight move| 0.114-0.191
+   median per-cell block-bootstrap SE: {'se_total': 0.0122, 'se_skip': 0.0127, 'se_deep': 0.0124, 'se_deep_minus_total': 0.0163, 'se_deep_minus_lr13': 0.0092, 'se_deep_minus_contr': 0.0103}
+   fold -1 (test, shown only): total 0.496 skip 0.479 deep 0.521 lr8 0.523 contr 0.512 lr13 0.530 cal-refit 0.522
+-- h1
+   auc_total              0.5269 [0.5197, 0.5340]
+   auc_skip               0.5085 [0.4954, 0.5216]
+   auc_deep               0.5257 [0.5142, 0.5373]
+   auc_lr8_trained_skip   0.5301 [0.5167, 0.5436]
+   auc_contrarian         0.5279 [0.5207, 0.5351]
+   auc_lr13               0.5253 [0.5161, 0.5345]
+   auc_logreg_lags        0.5266 [0.5169, 0.5364]
+   auc_cal_refit          0.5233 [0.5119, 0.5348]
+   skip_minus_half        +0.0085 [-0.0046, +0.0216] (t 1.50, p 0.171)
+   deep_minus_total       -0.0011 [-0.0115, +0.0092] (t -0.25, p 0.810)
+   deep_minus_lr13        +0.0004 [-0.0104, +0.0112] (t 0.09, p 0.931)
+   deep_minus_contr       -0.0022 [-0.0108, +0.0065] (t -0.57, p 0.581)
+   deep_minus_logreg_lags -0.0009 [-0.0111, +0.0093] (t -0.21, p 0.843)
+   calrefit_minus_lr13    -0.0020 [-0.0134, +0.0094] (t -0.40, p 0.700)
+   lr8_minus_contr        +0.0022 [-0.0130, +0.0175] (t 0.34, p 0.745)
+   skip below 0.5 in 3/9 folds; deep > total 5/9; deep >= lr13 6/9; deep >= contrarian 3/9
+   skip sd 0.18 (range 0.10-0.34), skip mean +0.14 (range +0.08..+0.20), deep sd 0.22, total sd 0.29, corr(skip,deep) -0.02 (range -0.13..0.11), skip var share 0.41
+   cal-refit coefs (skip, deep) mean 0.08, 0.49; skip AUC at the INITIAL kernel 0.5067; cos(trained, init) 0.906-0.985; max |weight move| 0.090-0.177
+   median per-cell block-bootstrap SE: {'se_total': 0.0135, 'se_skip': 0.0099, 'se_deep': 0.0146, 'se_deep_minus_total': 0.0085, 'se_deep_minus_lr13': 0.012, 'se_deep_minus_contr': 0.015}
+   fold -1 (test, shown only): total 0.506 skip 0.504 deep 0.515 lr8 0.509 contr 0.515 lr13 0.528 cal-refit 0.506
+-- h2
+   auc_total              0.5059 [0.4918, 0.5199]
+   auc_skip               0.4769 [0.4684, 0.4855]
+   auc_deep               0.5251 [0.5182, 0.5320]
+   auc_lr8_trained_skip   0.5309 [0.5152, 0.5465]
+   auc_contrarian         0.5264 [0.5210, 0.5318]
+   auc_lr13               0.5272 [0.5157, 0.5387]
+   auc_logreg_lags        0.5276 [0.5161, 0.5392]
+   auc_cal_refit          0.5245 [0.5174, 0.5316]
+   skip_minus_half        -0.0231 [-0.0316, -0.0145] (t -6.19, p 0.000)
+   deep_minus_total       +0.0192 [+0.0082, +0.0302] (t 4.04, p 0.004)
+   deep_minus_lr13        -0.0021 [-0.0114, +0.0072] (t -0.52, p 0.620)
+   deep_minus_contr       -0.0013 [-0.0079, +0.0054] (t -0.45, p 0.667)
+   deep_minus_logreg_lags -0.0025 [-0.0136, +0.0086] (t -0.52, p 0.616)
+   calrefit_minus_lr13    -0.0027 [-0.0123, +0.0068] (t -0.66, p 0.528)
+   lr8_minus_contr        +0.0045 [-0.0099, +0.0188] (t 0.72, p 0.494)
+   skip below 0.5 in 9/9 folds; deep > total 9/9; deep >= lr13 3/9; deep >= contrarian 2/9
+   skip sd 0.60 (range 0.38-0.90), skip mean -0.69 (range -0.89..-0.50), deep sd 0.65, total sd 0.54, corr(skip,deep) -0.65 (range -0.74..-0.53), skip var share 1.35
+   cal-refit coefs (skip, deep) mean 0.00, 0.21; skip AUC at the INITIAL kernel 0.4722; cos(trained, init) 0.972-0.988; max |weight move| 0.105-0.182
+   median per-cell block-bootstrap SE: {'se_total': 0.0128, 'se_skip': 0.0145, 'se_deep': 0.0162, 'se_deep_minus_total': 0.0124, 'se_deep_minus_lr13': 0.0134, 'se_deep_minus_contr': 0.0128}
+   fold -1 (test, shown only): total 0.503 skip 0.459 deep 0.544 lr8 0.512 contr 0.515 lr13 0.531 cal-refit 0.543
+   Binance kernels (seed 0; one init shared by all 10 folds):
+   h0 init    [-0.175, 0.297, 0.661, 0.102, 0.033, 0.78, 0.713, 0.713]
+   h0 trained mean [-0.325, 0.147, 0.515, -0.034, -0.103, 0.636, 0.576, 0.635], sd over 10 folds [0.021, 0.02, 0.019, 0.016, 0.016, 0.019, 0.017, 0.008]
+   h0 cos between folds' trained kernels: min 0.993
+   h1 init    [0.039, 0.371, -0.181, 0.385, -0.131, -0.266, 0.075, -0.136]
+   h1 trained mean [-0.063, 0.229, -0.232, 0.282, -0.093, -0.14, 0.045, -0.084], sd over 10 folds [0.019, 0.025, 0.016, 0.022, 0.027, 0.039, 0.016, 0.016]
+   h1 cos between folds' trained kernels: min 0.956
+   h2 init    [0.385, -0.064, 0.536, 0.672, -0.544, 0.072, 0.226, 0.43]
+   h2 trained mean [0.234, -0.184, 0.403, 0.558, -0.57, 0.042, 0.174, 0.404], sd over 10 folds [0.025, 0.017, 0.021, 0.017, 0.017, 0.016, 0.01, 0.012]
+   h2 cos between folds' trained kernels: min 0.995
+
+=== PART S (long file, capacity_v1 folds -96..-92; seeds 0 (stored, 61014d0), 1, 2 (034e70ee)); descriptive: folds used by capacity_v1's verdict
+-- h0  (seed order 0 / 1 / 2)
+   total     by seed [0.497, 0.5072, 0.5216]; 3-seed fold mean 0.5086 [0.4844, 0.5329]; within-fold seed sd 0.0189
+   skip      by seed [0.4489, 0.4529, 0.5131]; 3-seed fold mean 0.4716 [0.4587, 0.4845]; within-fold seed sd 0.0381
+   deep      by seed [0.5547, 0.5578, 0.5079]; 3-seed fold mean 0.5401 [0.5283, 0.5519]; within-fold seed sd 0.0293
+   cal_refit by seed [0.5536, 0.5538, 0.5107]; 3-seed fold mean 0.5393 [0.5234, 0.5552]; within-fold seed sd 0.0276
+   lr13 0.5525, contrarian 0.5507, lr8 (trained skip features) 0.5505
+   skip_minus_half    -0.0284 [-0.0413, -0.0155] (t -6.10, p 0.004)  (4 df)
+   deep_minus_total   +0.0315 [+0.0072, +0.0559] (t 3.60, p 0.023)  (4 df)
+   deep_minus_lr13    -0.0124 [-0.0313, +0.0065] (t -1.82, p 0.143)  (4 df)
+   deep_minus_contr   -0.0105 [-0.0245, +0.0035] (t -2.09, p 0.105)  (4 df)
+   within-fold deviations (15 cells): corr(total, skip) +0.74 (R^2 0.55, slope 0.37); corr(total, deep) -0.60; corr(skip, deep) -0.94; R^2 on both 0.62
+   cos(kernels) same fold, different seeds: min/mean/max [-0.178, -0.024, 0.073]; same seed across folds: [0.972, 0.994, 1.0]
+   skip AUC at the initial kernel vs trained: corr 0.980, max |diff| 0.020; skip sd by seed [3.81, 2.39, 1.59]; corr(skip,deep) by seed [-0.78, -0.67, -0.59]
+   fold -96: total [0.495, 0.489, 0.521] skip [0.457, 0.452, 0.514] deep [0.551, 0.565, 0.499] cal-refit [0.55, 0.554, 0.485] | lr13 0.527 contr 0.540
+   fold -95: total [0.471, 0.464, 0.524] skip [0.436, 0.427, 0.517] deep [0.565, 0.557, 0.514] cal-refit [0.56, 0.549, 0.524] | lr13 0.576 contr 0.547
+   fold -94: total [0.533, 0.543, 0.543] skip [0.447, 0.454, 0.533] deep [0.562, 0.575, 0.514] cal-refit [0.562, 0.574, 0.539] | lr13 0.568 contr 0.574
+   fold -93: total [0.501, 0.522, 0.51] skip [0.466, 0.481, 0.504] deep [0.538, 0.529, 0.509] cal-refit [0.538, 0.528, 0.511] | lr13 0.537 contr 0.528
+   fold -92: total [0.486, 0.517, 0.51] skip [0.438, 0.45, 0.497] deep [0.558, 0.564, 0.503] cal-refit [0.558, 0.564, 0.495] | lr13 0.554 contr 0.564
+-- h1  (seed order 0 / 1 / 2)
+   total     by seed [0.5347, 0.5134, 0.5213]; 3-seed fold mean 0.5231 [0.5106, 0.5356]; within-fold seed sd 0.0252
+   skip      by seed [0.4814, 0.4613, 0.5404]; 3-seed fold mean 0.4943 [0.4849, 0.5037]; within-fold seed sd 0.0483
+   deep      by seed [0.5454, 0.5566, 0.4577]; 3-seed fold mean 0.5199 [0.5134, 0.5264]; within-fold seed sd 0.0596
+   cal_refit by seed [0.5453, 0.5522, 0.5454]; 3-seed fold mean 0.5476 [0.5243, 0.5710]; within-fold seed sd 0.0138
+   lr13 0.5550, contrarian 0.5539, lr8 (trained skip features) 0.5522
+   skip_minus_half    -0.0057 [-0.0151, +0.0037] (t -1.67, p 0.169)  (4 df)
+   deep_minus_total   -0.0032 [-0.0127, +0.0062] (t -0.96, p 0.394)  (4 df)
+   deep_minus_lr13    -0.0351 [-0.0669, -0.0034] (t -3.07, p 0.037)  (4 df)
+   deep_minus_contr   -0.0340 [-0.0556, -0.0123] (t -4.36, p 0.012)  (4 df)
+   within-fold deviations (15 cells): corr(total, skip) +0.26 (R^2 0.07, slope 0.14); corr(total, deep) +0.08; corr(skip, deep) -0.89; R^2 on both 0.56
+   cos(kernels) same fold, different seeds: min/mean/max [-0.12, 0.134, 0.456]; same seed across folds: [0.9, 0.984, 1.0]
+   skip AUC at the initial kernel vs trained: corr 0.967, max |diff| 0.024; skip sd by seed [0.42, 2.13, 2.04]; corr(skip,deep) by seed [-0.23, -0.64, -0.67]
+   fold -96: total [0.509, 0.507, 0.528] skip [0.499, 0.454, 0.539] deep [0.516, 0.567, 0.457] cal-refit [0.511, 0.558, 0.543] | lr13 0.524 contr 0.551
+   fold -95: total [0.559, 0.476, 0.552] skip [0.512, 0.427, 0.574] deep [0.565, 0.561, 0.43] cal-refit [0.564, 0.547, 0.571] | lr13 0.585 contr 0.557
+   fold -94: total [0.557, 0.546, 0.505] skip [0.454, 0.475, 0.543] deep [0.562, 0.567, 0.444] cal-refit [0.563, 0.567, 0.556] | lr13 0.581 contr 0.579
+   fold -93: total [0.516, 0.507, 0.512] skip [0.493, 0.482, 0.511] deep [0.526, 0.522, 0.503] cal-refit [0.525, 0.521, 0.511] | lr13 0.528 contr 0.524
+   fold -92: total [0.532, 0.531, 0.51] skip [0.45, 0.468, 0.535] deep [0.557, 0.566, 0.454] cal-refit [0.563, 0.568, 0.545] | lr13 0.558 contr 0.559
+-- h2  (seed order 0 / 1 / 2)
+   total     by seed [0.5227, 0.5383, 0.5198]; 3-seed fold mean 0.5269 [0.5097, 0.5441]; within-fold seed sd 0.0152
+   skip      by seed [0.4578, 0.5481, 0.4931]; 3-seed fold mean 0.4997 [0.4925, 0.5069]; within-fold seed sd 0.0485
+   deep      by seed [0.5547, 0.4743, 0.5382]; 3-seed fold mean 0.5224 [0.5065, 0.5384]; within-fold seed sd 0.0475
+   cal_refit by seed [0.5499, 0.5492, 0.534]; 3-seed fold mean 0.5444 [0.5204, 0.5683]; within-fold seed sd 0.0144
+   lr13 0.5526, contrarian 0.5482, lr8 (trained skip features) 0.5511
+   skip_minus_half    -0.0003 [-0.0075, +0.0069] (t -0.13, p 0.903)  (4 df)
+   deep_minus_total   -0.0045 [-0.0163, +0.0073] (t -1.06, p 0.347)  (4 df)
+   deep_minus_lr13    -0.0302 [-0.0520, -0.0083] (t -3.84, p 0.019)  (4 df)
+   deep_minus_contr   -0.0258 [-0.0387, -0.0128] (t -5.52, p 0.005)  (4 df)
+   within-fold deviations (15 cells): corr(total, skip) +0.66 (R^2 0.44, slope 0.21); corr(total, deep) -0.58; corr(skip, deep) -0.90; R^2 on both 0.44
+   cos(kernels) same fold, different seeds: min/mean/max [-0.249, 0.156, 0.398]; same seed across folds: [0.979, 0.994, 1.0]
+   skip AUC at the initial kernel vs trained: corr 0.934, max |diff| 0.046; skip sd by seed [1.21, 1.4, 0.9]; corr(skip,deep) by seed [-0.54, -0.35, -0.27]
+   fold -96: total [0.519, 0.521, 0.533] skip [0.46, 0.543, 0.511] deep [0.555, 0.443, 0.534] cal-refit [0.529, 0.556, 0.521] | lr13 0.530 contr 0.549
+   fold -95: total [0.539, 0.546, 0.526] skip [0.458, 0.555, 0.472] deep [0.575, 0.465, 0.568] cal-refit [0.574, 0.549, 0.566] | lr13 0.581 contr 0.554
+   fold -94: total [0.543, 0.552, 0.523] skip [0.446, 0.562, 0.488] deep [0.56, 0.505, 0.546] cal-refit [0.56, 0.561, 0.544] | lr13 0.576 contr 0.564
+   fold -93: total [0.503, 0.512, 0.499] skip [0.476, 0.514, 0.491] deep [0.524, 0.506, 0.511] cal-refit [0.525, 0.512, 0.508] | lr13 0.518 contr 0.526
+   fold -92: total [0.51, 0.56, 0.517] skip [0.45, 0.567, 0.504] deep [0.559, 0.453, 0.534] cal-refit [0.562, 0.567, 0.531] | lr13 0.558 contr 0.547
+   Part S kernels (trained) per seed, fold -92:
+   h0 s0 [-0.344, 0.08, 0.447, -0.092, -0.163, 0.562, 0.505, 0.619] (init [-0.175, 0.297, 0.661, 0.102, 0.033, 0.78, 0.713, 0.713])
+   h0 s1 [-0.274, 0.136, -0.494, -0.177, 0.525, 0.35, 0.182, -0.506] (init [-0.206, 0.292, -0.356, -0.014, 0.706, 0.524, 0.341, -0.637])
+   h0 s2 [0.172, 0.434, -0.142, -0.365, -0.266, -0.181, 0.402, -0.07] (init [0.131, 0.369, -0.287, -0.53, -0.435, -0.337, 0.559, -0.143])
+   h1 s0 [-0.061, 0.182, -0.232, 0.275, -0.022, -0.058, 0.033, -0.044] (init [0.039, 0.371, -0.181, 0.385, -0.131, -0.266, 0.075, -0.136])
+   h1 s1 [0.404, -0.323, -0.602, 0.311, -0.072, 0.591, 0.117, 0.2] (init [0.555, -0.291, -0.529, 0.452, 0.075, 0.764, 0.269, 0.259])
+   h1 s2 [0.628, 0.711, -0.346, -0.013, 0.427, -0.639, -0.206, 0.275] (init [0.797, 0.808, -0.449, -0.135, 0.297, -0.798, -0.342, 0.345])
+   h2 s0 [0.171, -0.224, 0.344, 0.521, -0.516, 0.085, 0.156, 0.411] (init [0.385, -0.064, 0.536, 0.672, -0.544, 0.072, 0.226, 0.43])
+   h2 s1 [-0.288, -0.526, -0.334, 0.112, 0.039, 0.222, -0.216, -0.015] (init [-0.533, -0.775, -0.559, -0.067, -0.105, 0.126, -0.373, 0.009])
+   h2 s2 [-0.515, -0.107, 0.084, 0.336, -0.669, 0.451, -0.108, -0.544] (init [-0.69, -0.211, 0.054, 0.283, -0.807, 0.517, -0.161, -0.595])
+
+=== pooled 75 cell-horizons: init-vs-trained
+   cos(trained, init): min 0.826 median 0.974; max |weight move| median 0.160 max 0.249; skip AUC init vs trained max |diff| 0.046
+   cos(kernel move, cal-block BCE gradient at the stored weights): median 0.72, 71/75 positive

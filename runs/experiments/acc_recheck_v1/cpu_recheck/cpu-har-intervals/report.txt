@@ -1,0 +1,209 @@
+Checks: max |recon - stored interval| ($), |coverage - result.json|, |width - result.json|
+  fold -10: h0 recon 7.51e-03 cov 0.0e+00 wid 0.0e+00  h1 recon 3.09e-02 cov 0.0e+00 wid 0.0e+00  h2 recon 9.95e-03 cov 0.0e+00 wid 0.0e+00  close 3.8e-03 y 7.5e-03
+  fold  -9: h0 recon 1.37e-02 cov 0.0e+00 wid 0.0e+00  h1 recon 9.49e-03 cov 0.0e+00 wid 0.0e+00  h2 recon 2.85e-02 cov 0.0e+00 wid 0.0e+00  close 3.8e-03 y 7.5e-03
+  fold  -8: h0 recon 7.25e-03 cov 0.0e+00 wid 0.0e+00  h1 recon 1.67e-02 cov 0.0e+00 wid 0.0e+00  h2 recon 9.47e-03 cov 0.0e+00 wid 0.0e+00  close 3.8e-03 y 7.5e-03
+  fold  -7: h0 recon 1.25e-02 cov 0.0e+00 wid 0.0e+00  h1 recon 9.23e-03 cov 0.0e+00 wid 0.0e+00  h2 recon 1.23e-02 cov 0.0e+00 wid 0.0e+00  close 3.8e-03 y 7.5e-03
+  fold  -6: h0 recon 3.53e-02 cov 0.0e+00 wid 0.0e+00  h1 recon 1.14e-02 cov 0.0e+00 wid 0.0e+00  h2 recon 1.82e-02 cov 0.0e+00 wid 0.0e+00  close 3.8e-03 y 7.5e-03
+  fold  -5: h0 recon 1.13e-02 cov 0.0e+00 wid 0.0e+00  h1 recon 1.43e-02 cov 0.0e+00 wid 0.0e+00  h2 recon 1.39e-02 cov 0.0e+00 wid 0.0e+00  close 3.8e-03 y 7.5e-03
+  fold  -4: h0 recon 4.92e-03 cov 0.0e+00 wid 0.0e+00  h1 recon 5.79e-03 cov 0.0e+00 wid 0.0e+00  h2 recon 1.95e-02 cov 0.0e+00 wid 0.0e+00  close 1.9e-03 y 3.8e-03
+  fold  -3: h0 recon 4.73e-03 cov 0.0e+00 wid 0.0e+00  h1 recon 5.54e-03 cov 0.0e+00 wid 0.0e+00  h2 recon 1.34e-02 cov 0.0e+00 wid 0.0e+00  close 1.9e-03 y 3.8e-03
+  fold  -2: h0 recon 2.74e-02 cov 0.0e+00 wid 0.0e+00  h1 recon 9.83e-03 cov 0.0e+00 wid 0.0e+00  h2 recon 1.48e-02 cov 0.0e+00 wid 0.0e+00  close 3.8e-03 y 7.5e-03
+  fold  -1: h0 recon 1.10e-02 cov 0.0e+00 wid 0.0e+00  h1 recon 1.24e-02 cov 0.0e+00 wid 0.0e+00  h2 recon 1.26e-02 cov 0.0e+00 wid 0.0e+00  close 3.8e-03 y 7.5e-03
+
+Dev folds -10..-2 (n=9), mean [95% t]: coverage | width bps | interval score bps
+  h0 net_rv         cov 0.8987 [0.8911,0.9062]  width  59.842  IS  85.271  IS$   611.86  cov by rv tercile 0.873/0.899/0.924
+  h0 net_har        cov 0.8939 [0.8857,0.9022]  width  55.993  IS  83.763  IS$   600.81  cov by rv tercile 0.889/0.894/0.899
+  h0 zero_har       cov 0.8943 [0.8859,0.9026]  width  56.012  IS  83.745  IS$   600.69  cov by rv tercile 0.890/0.895/0.898
+  h0 zero_rv        cov 0.8985 [0.8908,0.9062]  width  59.824  IS  85.256  IS$   611.76  cov by rv tercile 0.872/0.899/0.924
+  h0 har_gauss      cov 0.8918 [0.8819,0.9017]  width  55.176  IS  83.844  IS$   601.36  cov by rv tercile 0.888/0.891/0.896
+  h0 net_har_r2usd  cov 0.9023 [0.8891,0.9155]  width  60.570  IS  84.586  IS$   606.31  cov by rv tercile 0.897/0.901/0.909
+  h0 net_har_ridge  cov 0.8948 [0.8867,0.9029]  width  56.037  IS  83.927  IS$   602.19  cov by rv tercile 0.889/0.897/0.898
+  h1 net_rv         cov 0.8985 [0.8908,0.9062]  width  73.873  IS 104.855  IS$   752.43  cov by rv tercile 0.873/0.898/0.925
+  h1 net_har        cov 0.8928 [0.8826,0.9031]  width  68.546  IS 102.774  IS$   737.33  cov by rv tercile 0.891/0.892/0.896
+  h1 zero_har       cov 0.8931 [0.8827,0.9035]  width  68.569  IS 102.743  IS$   737.09  cov by rv tercile 0.891/0.892/0.896
+  h1 zero_rv        cov 0.8985 [0.8906,0.9064]  width  73.781  IS 104.802  IS$   752.02  cov by rv tercile 0.873/0.898/0.925
+  h1 har_gauss      cov 0.8901 [0.8770,0.9032]  width  67.505  IS 102.913  IS$   738.20  cov by rv tercile 0.888/0.890/0.893
+  h1 net_har_r2usd  cov 0.9011 [0.8882,0.9140]  width  74.075  IS 103.567  IS$   742.52  cov by rv tercile 0.898/0.899/0.907
+  h1 net_har_ridge  cov 0.8938 [0.8838,0.9037]  width  68.407  IS 103.160  IS$   740.32  cov by rv tercile 0.891/0.895/0.896
+  h2 net_rv         cov 0.8972 [0.8870,0.9073]  width  85.070  IS 121.527  IS$   872.44  cov by rv tercile 0.871/0.895/0.925
+  h2 net_har        cov 0.8940 [0.8825,0.9055]  width  79.656  IS 118.901  IS$   853.32  cov by rv tercile 0.893/0.892/0.896
+  h2 zero_har       cov 0.8940 [0.8825,0.9056]  width  79.612  IS 118.829  IS$   852.77  cov by rv tercile 0.893/0.893/0.896
+  h2 zero_rv        cov 0.8974 [0.8871,0.9077]  width  85.047  IS 121.462  IS$   871.94  cov by rv tercile 0.872/0.895/0.925
+  h2 har_gauss      cov 0.8912 [0.8770,0.9054]  width  78.430  IS 119.005  IS$   853.84  cov by rv tercile 0.891/0.889/0.894
+  h2 net_har_r2usd  cov 0.9024 [0.8897,0.9151]  width  86.029  IS 119.890  IS$   859.87  cov by rv tercile 0.901/0.900/0.906
+  h2 net_har_ridge  cov 0.8943 [0.8831,0.9055]  width  79.434  IS 119.385  IS$   857.04  cov by rv tercile 0.894/0.895/0.894
+
+Paired over dev folds (8 df): mean [95% t], share of folds better
+  h0/net_har - net_rv/is_bps                       -1.50843 [-2.40739, -0.60946] p=0.00475
+  h0/net_har - net_rv/width_bps                    -3.84875 [-6.41058, -1.28692] p=0.00851
+  h0/net_har - net_rv/coverage                     -0.00476 [-0.01234, +0.00282] p=0.186
+  h0/net_har - net_rv/is_usd                       -11.04776 [-17.77448, -4.32103] p=0.00533
+  h0/net_har - net_rv/is_rel                       -0.01973 [-0.03041, -0.00905] p=0.00277
+  h0/net_har - net_rv/share_folds_better           1.000
+  h0/net_har - net_rv/median_boot_se_bps           0.574
+  h0/zero_har - net_rv/is_bps                      -1.52574 [-2.42456, -0.62693] p=0.00445
+  h0/zero_har - net_rv/width_bps                   -3.82994 [-6.41364, -1.24623] p=0.00911
+  h0/zero_har - net_rv/coverage                    -0.00444 [-0.01227, +0.00339] p=0.228
+  h0/zero_har - net_rv/is_usd                      -11.16585 [-17.88652, -4.44517] p=0.00501
+  h0/zero_har - net_rv/is_rel                      -0.02006 [-0.03100, -0.00912] p=0.00289
+  h0/zero_har - net_rv/share_folds_better          1.000
+  h0/zero_har - net_rv/median_boot_se_bps          0.574
+  h0/zero_rv - net_rv/is_bps                       -0.01488 [-0.05147, +0.02172] p=0.376
+  h0/zero_rv - net_rv/width_bps                    -0.01793 [-0.08055, +0.04469] p=0.528
+  h0/zero_rv - net_rv/coverage                     -0.00016 [-0.00073, +0.00040] p=0.522
+  h0/zero_rv - net_rv/is_usd                       -0.09820 [-0.33640, +0.14000] p=0.37
+  h0/zero_rv - net_rv/is_rel                       -0.00032 [-0.00108, +0.00045] p=0.365
+  h0/zero_rv - net_rv/share_folds_better           0.556
+  h0/zero_rv - net_rv/median_boot_se_bps           0.028
+  h0/har_gauss - net_rv/is_bps                     -1.42713 [-2.31000, -0.54426] p=0.00581
+  h0/har_gauss - net_rv/width_bps                  -4.66646 [-7.82489, -1.50802] p=0.00926
+  h0/har_gauss - net_rv/coverage                   -0.00688 [-0.01681, +0.00306] p=0.149
+  h0/har_gauss - net_rv/is_usd                     -10.49575 [-17.05250, -3.93900] p=0.00612
+  h0/har_gauss - net_rv/is_rel                     -0.01953 [-0.03123, -0.00784] p=0.00487
+  h0/har_gauss - net_rv/share_folds_better         1.000
+  h0/har_gauss - net_rv/median_boot_se_bps         0.594
+  h0/net_har_r2usd - net_rv/is_bps                 -0.68502 [-1.89797, +0.52792] p=0.229
+  h0/net_har_r2usd - net_rv/width_bps              +0.72769 [-4.55626, +6.01163] p=0.759
+  h0/net_har_r2usd - net_rv/coverage               +0.00363 [-0.00885, +0.01610] p=0.521
+  h0/net_har_r2usd - net_rv/is_usd                 -5.54802 [-13.59358, +2.49754] p=0.15
+  h0/net_har_r2usd - net_rv/is_rel                 -0.01403 [-0.03031, +0.00224] p=0.082
+  h0/net_har_r2usd - net_rv/share_folds_better     0.667
+  h0/net_har_r2usd - net_rv/median_boot_se_bps     0.548
+  h0/net_har_ridge - net_rv/is_bps                 -1.34369 [-1.99003, -0.69735] p=0.00137
+  h0/net_har_ridge - net_rv/width_bps              -3.80475 [-5.97203, -1.63748] p=0.00369
+  h0/net_har_ridge - net_rv/coverage               -0.00390 [-0.01049, +0.00270] p=0.21
+  h0/net_har_ridge - net_rv/is_usd                 -9.66195 [-14.44492, -4.87899] p=0.00163
+  h0/net_har_ridge - net_rv/is_rel                 -0.01740 [-0.02545, -0.00935] p=0.00108
+  h0/net_har_ridge - net_rv/share_folds_better     1.000
+  h0/net_har_ridge - net_rv/median_boot_se_bps     0.565
+  h0/net_har - zero_har/is_rel                     +0.00034 [-0.00041, +0.00109] p=0.325
+  h0/net_har - zero_har/is_bps                     +0.01732 [-0.01801, +0.05264] p=0.291
+  h0/net_har - zero_har/share_folds_better         0.333
+  h0/zero_har - zero_rv/is_rel                     -0.01975 [-0.03042, -0.00908] p=0.00273
+  h0/zero_har - zero_rv/is_bps                     -1.51087 [-2.41117, -0.61057] p=0.00474
+  h0/zero_har - zero_rv/share_folds_better         1.000
+  h1/net_har - net_rv/is_bps                       -2.08120 [-3.38340, -0.77900] p=0.00617
+  h1/net_har - net_rv/width_bps                    -5.32691 [-9.11754, -1.53628] p=0.0119
+  h1/net_har - net_rv/coverage                     -0.00569 [-0.01462, +0.00325] p=0.18
+  h1/net_har - net_rv/is_usd                       -15.09453 [-24.68384, -5.50522] p=0.00669
+  h1/net_har - net_rv/is_rel                       -0.02167 [-0.03372, -0.00962] p=0.00323
+  h1/net_har - net_rv/share_folds_better           0.889
+  h1/net_har - net_rv/median_boot_se_bps           0.708
+  h1/zero_har - net_rv/is_bps                      -2.11207 [-3.42863, -0.79551] p=0.00605
+  h1/zero_har - net_rv/width_bps                   -5.30459 [-9.10055, -1.50863] p=0.0122
+  h1/zero_har - net_rv/coverage                    -0.00536 [-0.01436, +0.00364] p=0.207
+  h1/zero_har - net_rv/is_usd                      -15.33830 [-25.05931, -5.61729] p=0.0066
+  h1/zero_har - net_rv/is_rel                      -0.02219 [-0.03475, -0.00963] p=0.00356
+  h1/zero_har - net_rv/share_folds_better          0.889
+  h1/zero_har - net_rv/median_boot_se_bps          0.711
+  h1/zero_rv - net_rv/is_bps                       -0.05302 [-0.11699, +0.01094] p=0.0923
+  h1/zero_rv - net_rv/width_bps                    -0.09187 [-0.34069, +0.15695] p=0.419
+  h1/zero_rv - net_rv/coverage                     -0.00004 [-0.00063, +0.00056] p=0.888
+  h1/zero_rv - net_rv/is_usd                       -0.40278 [-0.87699, +0.07142] p=0.0858
+  h1/zero_rv - net_rv/is_rel                       -0.00069 [-0.00152, +0.00013] p=0.0895
+  h1/zero_rv - net_rv/share_folds_better           0.556
+  h1/zero_rv - net_rv/median_boot_se_bps           0.035
+  h1/har_gauss - net_rv/is_bps                     -1.94242 [-3.32806, -0.55678] p=0.012
+  h1/har_gauss - net_rv/width_bps                  -6.36835 [-10.74932, -1.98737] p=0.01
+  h1/har_gauss - net_rv/coverage                   -0.00840 [-0.02107, +0.00427] p=0.165
+  h1/har_gauss - net_rv/is_usd                     -14.23128 [-24.34094, -4.12161] p=0.0118
+  h1/har_gauss - net_rv/is_rel                     -0.02141 [-0.03522, -0.00761] p=0.00722
+  h1/har_gauss - net_rv/share_folds_better         0.778
+  h1/har_gauss - net_rv/median_boot_se_bps         0.717
+  h1/net_har_r2usd - net_rv/is_bps                 -1.28841 [-2.71608, +0.13927] p=0.071
+  h1/net_har_r2usd - net_rv/width_bps              +0.20228 [-5.45147, +5.85603] p=0.936
+  h1/net_har_r2usd - net_rv/coverage               +0.00259 [-0.00929, +0.01446] p=0.629
+  h1/net_har_r2usd - net_rv/is_usd                 -9.90442 [-19.58053, -0.22832] p=0.0459
+  h1/net_har_r2usd - net_rv/is_rel                 -0.01717 [-0.03337, -0.00097] p=0.0403
+  h1/net_har_r2usd - net_rv/share_folds_better     0.778
+  h1/net_har_r2usd - net_rv/median_boot_se_bps     0.764
+  h1/net_har_ridge - net_rv/is_bps                 -1.69529 [-2.56259, -0.82799] p=0.00198
+  h1/net_har_ridge - net_rv/width_bps              -5.46611 [-8.89359, -2.03863] p=0.00624
+  h1/net_har_ridge - net_rv/coverage               -0.00474 [-0.01306, +0.00359] p=0.226
+  h1/net_har_ridge - net_rv/is_usd                 -12.10845 [-18.35829, -5.85860] p=0.00209
+  h1/net_har_ridge - net_rv/is_rel                 -0.01812 [-0.02719, -0.00906] p=0.00173
+  h1/net_har_ridge - net_rv/share_folds_better     1.000
+  h1/net_har_ridge - net_rv/median_boot_se_bps     0.748
+  h1/net_har - zero_har/is_rel                     +0.00055 [-0.00024, +0.00133] p=0.148
+  h1/net_har - zero_har/is_bps                     +0.03087 [-0.02652, +0.08827] p=0.25
+  h1/net_har - zero_har/share_folds_better         0.222
+  h1/zero_har - zero_rv/is_rel                     -0.02152 [-0.03351, -0.00954] p=0.00324
+  h1/zero_har - zero_rv/is_bps                     -2.05905 [-3.33652, -0.78158] p=0.0059
+  h1/zero_har - zero_rv/share_folds_better         0.889
+  h2/net_har - net_rv/is_bps                       -2.62661 [-4.74198, -0.51124] p=0.021
+  h2/net_har - net_rv/width_bps                    -5.41418 [-8.68407, -2.14429] p=0.0051
+  h2/net_har - net_rv/coverage                     -0.00317 [-0.01115, +0.00480] p=0.386
+  h2/net_har - net_rv/is_usd                       -19.11664 [-34.70250, -3.53078] p=0.0222
+  h2/net_har - net_rv/is_rel                       -0.02257 [-0.03702, -0.00812] p=0.00695
+  h2/net_har - net_rv/share_folds_better           0.778
+  h2/net_har - net_rv/median_boot_se_bps           0.974
+  h2/zero_har - net_rv/is_bps                      -2.69878 [-4.92087, -0.47669] p=0.0232
+  h2/zero_har - net_rv/width_bps                   -5.45787 [-8.75739, -2.15836] p=0.00513
+  h2/zero_har - net_rv/coverage                    -0.00313 [-0.01117, +0.00492] p=0.396
+  h2/zero_har - net_rv/is_usd                      -19.67154 [-36.11147, -3.23162] p=0.0247
+  h2/zero_har - net_rv/is_rel                      -0.02310 [-0.03801, -0.00820] p=0.00725
+  h2/zero_har - net_rv/share_folds_better          0.778
+  h2/zero_har - net_rv/median_boot_se_bps          0.967
+  h2/zero_rv - net_rv/is_bps                       -0.06507 [-0.20090, +0.07075] p=0.301
+  h2/zero_rv - net_rv/width_bps                    -0.02359 [-0.11380, +0.06663] p=0.563
+  h2/zero_rv - net_rv/coverage                     +0.00028 [-0.00027, +0.00082] p=0.274
+  h2/zero_rv - net_rv/is_usd                       -0.49886 [-1.54823, +0.55050] p=0.305
+  h2/zero_rv - net_rv/is_rel                       -0.00043 [-0.00115, +0.00029] p=0.201
+  h2/zero_rv - net_rv/share_folds_better           0.667
+  h2/zero_rv - net_rv/median_boot_se_bps           0.021
+  h2/har_gauss - net_rv/is_bps                     -2.52290 [-4.73491, -0.31088] p=0.0302
+  h2/har_gauss - net_rv/width_bps                  -6.64055 [-11.12642, -2.15468] p=0.00917
+  h2/har_gauss - net_rv/coverage                   -0.00601 [-0.01943, +0.00742] p=0.332
+  h2/har_gauss - net_rv/is_usd                     -18.60407 [-34.99061, -2.21754] p=0.0307
+  h2/har_gauss - net_rv/is_rel                     -0.02245 [-0.03813, -0.00678] p=0.0108
+  h2/har_gauss - net_rv/share_folds_better         0.778
+  h2/har_gauss - net_rv/median_boot_se_bps         0.936
+  h2/net_har_r2usd - net_rv/is_bps                 -1.63789 [-3.74708, +0.47130] p=0.111
+  h2/net_har_r2usd - net_rv/width_bps              +0.95878 [-6.84478, +8.76235] p=0.784
+  h2/net_har_r2usd - net_rv/coverage               +0.00525 [-0.00799, +0.01849] p=0.387
+  h2/net_har_r2usd - net_rv/is_usd                 -12.56537 [-26.92648, +1.79574] p=0.0783
+  h2/net_har_r2usd - net_rv/is_rel                 -0.01801 [-0.03670, +0.00068] p=0.057
+  h2/net_har_r2usd - net_rv/share_folds_better     0.778
+  h2/net_har_r2usd - net_rv/median_boot_se_bps     1.030
+  h2/net_har_ridge - net_rv/is_bps                 -2.14235 [-3.51688, -0.76782] p=0.00704
+  h2/net_har_ridge - net_rv/width_bps              -5.63574 [-8.74480, -2.52667] p=0.00308
+  h2/net_har_ridge - net_rv/coverage               -0.00287 [-0.01097, +0.00523] p=0.437
+  h2/net_har_ridge - net_rv/is_usd                 -15.39779 [-25.52299, -5.27259] p=0.008
+  h2/net_har_ridge - net_rv/is_rel                 -0.01911 [-0.02955, -0.00866] p=0.00292
+  h2/net_har_ridge - net_rv/share_folds_better     1.000
+  h2/net_har_ridge - net_rv/median_boot_se_bps     0.902
+  h2/net_har - zero_har/is_rel                     +0.00055 [-0.00017, +0.00128] p=0.117
+  h2/net_har - zero_har/is_bps                     +0.07217 [-0.06095, +0.20529] p=0.247
+  h2/net_har - zero_har/share_folds_better         0.111
+  h2/zero_har - zero_rv/is_rel                     -0.02269 [-0.03726, -0.00811] p=0.00709
+  h2/zero_har - zero_rv/is_bps                     -2.63371 [-4.75154, -0.51588] p=0.0209
+  h2/zero_har - zero_rv/share_folds_better         0.778
+
+Test fold -1 (shown only):
+  h0: {"net_rv": {"coverage": 0.8983233452292775, "width_bps": 35.17864324525733, "is_bps": 49.84219357543159}, "net_har": {"coverage": 0.9015554508113932, "width_bps": 33.636329937126355, "is_bps": 48.80856300436464}, "zero_har": {"coverage": 0.9006800888829035, "width_bps": 33.456129509629925, "is_bps": 48.80754576723448}, "zero_rv": {"coverage": 0.8982560096963167, "width_bps": 35.16691598034925, "is_bps": 49.85220119108389}, "har_gauss": {"coverage": 0.8989293650259241, "width_bps": 33.14413631847005, "is_bps": 48.79122184821213}, "net_har_r2usd": {"coverage": 0.8925998249276142, "width_bps": 32.67886576841253, "is_bps": 48.895948582619354}, "net_har_ridge": {"coverage": 0.9039121944650191, "width_bps": 33.8560414514894, "is_bps": 48.89299509616971}, "net_har_rel": -0.020738063414135977, "zero_har_rel": -0.02075847257065966}
+  h1: {"net_rv": {"coverage": 0.9006800888829035, "width_bps": 43.111438342974, "is_bps": 61.32038373667347}, "net_har": {"coverage": 0.9082216685745068, "width_bps": 41.37957496493078, "is_bps": 60.11787754252443}, "zero_har": {"coverage": 0.9095683792337216, "width_bps": 41.353824624265094, "is_bps": 60.050406578714515}, "zero_rv": {"coverage": 0.8999393980203353, "width_bps": 43.0662241646754, "is_bps": 61.25672643411087}, "har_gauss": {"coverage": 0.903710187866137, "width_bps": 40.34172517083425, "is_bps": 59.95346416804224}, "net_har_r2usd": {"coverage": 0.8981213386303952, "width_bps": 40.10358049264838, "is_bps": 60.14706349935723}, "net_har_ridge": {"coverage": 0.9101743990303683, "width_bps": 41.41878405188496, "is_bps": 60.147245316500566}, "net_har_rel": -0.01961021965082488, "zero_har_rel": -0.0207105220249858}
+  h2: {"net_rv": {"coverage": 0.9012187731465895, "width_bps": 49.802824141592694, "is_bps": 71.6775033848812}, "net_har": {"coverage": 0.908693017305232, "width_bps": 47.877667054628425, "is_bps": 70.37209817595738}, "zero_har": {"coverage": 0.9084910107063497, "width_bps": 47.87471199598958, "is_bps": 70.33798569489666}, "zero_rv": {"coverage": 0.9012187731465895, "width_bps": 49.76353285847331, "is_bps": 71.65489589277679}, "har_gauss": {"coverage": 0.9020941350750791, "width_bps": 46.57348951515251, "is_bps": 70.2038181492734}, "net_har_r2usd": {"coverage": 0.89764998989967, "width_bps": 46.46833072751198, "is_bps": 70.41445930980288}, "net_har_ridge": {"coverage": 0.9104437411622113, "width_bps": 47.807810026220054, "is_bps": 70.10115572722567}, "net_har_rel": -0.018212202536049493, "zero_har_rel": -0.018688118680582955}
+
+HAR primary fit (train block) R^2 of ln|r|, Spearman(u,|y|) rv vs har, per dev fold:
+  fold -10: h0 R2 0.138 sp rv 0.360 har 0.362 mu0 1.00  h1 R2 0.129 sp rv 0.349 har 0.347 mu0 1.00  h2 R2 0.125 sp rv 0.340 har 0.335 mu0 1.00
+  fold  -9: h0 R2 0.170 sp rv 0.431 har 0.444 mu0 0.00  h1 R2 0.162 sp rv 0.421 har 0.433 mu0 0.00  h2 R2 0.168 sp rv 0.407 har 0.423 mu0 0.00
+  fold  -8: h0 R2 0.182 sp rv 0.267 har 0.286 mu0 0.00  h1 R2 0.179 sp rv 0.266 har 0.282 mu0 0.00  h2 R2 0.176 sp rv 0.255 har 0.270 mu0 0.00
+  fold  -7: h0 R2 0.243 sp rv 0.401 har 0.397 mu0 0.00  h1 R2 0.238 sp rv 0.398 har 0.395 mu0 0.00  h2 R2 0.227 sp rv 0.398 har 0.393 mu0 0.00
+  fold  -6: h0 R2 0.110 sp rv 0.372 har 0.380 mu0 1.00  h1 R2 0.104 sp rv 0.376 har 0.381 mu0 0.00  h2 R2 0.094 sp rv 0.385 har 0.385 mu0 0.00
+  fold  -5: h0 R2 0.114 sp rv 0.277 har 0.280 mu0 0.00  h1 R2 0.107 sp rv 0.275 har 0.274 mu0 0.00  h2 R2 0.109 sp rv 0.257 har 0.261 mu0 1.00
+  fold  -4: h0 R2 0.104 sp rv 0.322 har 0.338 mu0 0.00  h1 R2 0.104 sp rv 0.327 har 0.344 mu0 1.00  h2 R2 0.100 sp rv 0.332 har 0.349 mu0 0.00
+  fold  -3: h0 R2 0.159 sp rv 0.401 har 0.417 mu0 0.00  h1 R2 0.153 sp rv 0.385 har 0.397 mu0 0.00  h2 R2 0.147 sp rv 0.378 har 0.389 mu0 0.00
+  fold  -2: h0 R2 0.133 sp rv 0.354 har 0.369 mu0 0.00  h1 R2 0.129 sp rv 0.357 har 0.375 mu0 0.00  h2 R2 0.129 sp rv 0.338 har 0.358 mu0 0.00
+  fold  -1: h0 R2 0.241 sp rv 0.449 har 0.454 mu0 0.00  h1 R2 0.221 sp rv 0.454 har 0.449 mu0 0.00  h2 R2 0.214 sp rv 0.453 har 0.439 mu0 0.00
+
+Per fold relative IS (net_har / net_rv - 1), h0/h1/h2:
+  fold -10: -0.0163 (boot se 0.314 bps) / -0.0178 (boot se 0.630 bps) / -0.0140 (boot se 0.842 bps)
+  fold  -9: -0.0245 (boot se 1.180 bps) / -0.0284 (boot se 2.263 bps) / -0.0369 (boot se 2.904 bps)
+  fold  -8: -0.0092 (boot se 1.119 bps) / -0.0115 (boot se 1.718 bps) / -0.0184 (boot se 2.227 bps)
+  fold  -7: -0.0007 (boot se 0.419 bps) / +0.0036 (boot se 0.708 bps) / +0.0070 (boot se 1.028 bps)
+  fold  -6: -0.0179 (boot se 0.362 bps) / -0.0197 (boot se 0.740 bps) / -0.0194 (boot se 0.974 bps)
+  fold  -5: -0.0032 (boot se 1.501 bps) / -0.0052 (boot se 1.804 bps) / +0.0019 (boot se 2.013 bps)
+  fold  -4: -0.0306 (boot se 0.574 bps) / -0.0361 (boot se 0.689 bps) / -0.0376 (boot se 0.759 bps)
+  fold  -3: -0.0395 (boot se 0.320 bps) / -0.0425 (boot se 0.325 bps) / -0.0422 (boot se 0.480 bps)
+  fold  -2: -0.0356 (boot se 0.665 bps) / -0.0373 (boot se 0.708 bps) / -0.0435 (boot se 0.954 bps)
+  fold  -1: -0.0207 (boot se 0.402 bps) / -0.0196 (boot se 0.595 bps) / -0.0182 (boot se 0.665 bps)

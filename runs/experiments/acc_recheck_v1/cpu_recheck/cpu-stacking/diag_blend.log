@@ -1,0 +1,28 @@
+fold -10 h1: corr(log v_net, log v_har) cal 0.835
+   net weight 0.00: cal CRPS 94.9792  oos CRPS 74.2286  k 0.691
+   net weight 0.25: cal CRPS 95.0738  oos CRPS 74.2594  k 0.670
+   net weight 0.50: cal CRPS 95.3323  oos CRPS 74.4317  k 0.651
+   net weight 0.75: cal CRPS 95.7281  oos CRPS 74.7018  k 0.638
+   net weight 1.00: cal CRPS 96.2892  oos CRPS 75.0576  k 0.625
+   cal mean y^2/v: net 0.976 har 0.994; oos: net 0.882 har 1.143
+fold -9 h1: corr(log v_net, log v_har) cal 0.827
+   net weight 0.00: cal CRPS 82.7844  oos CRPS 175.6900  k 0.748
+   net weight 0.25: cal CRPS 82.8219  oos CRPS 175.1107  k 0.741
+   net weight 0.50: cal CRPS 83.0122  oos CRPS 174.7909  k 0.741
+   net weight 0.75: cal CRPS 83.3421  oos CRPS 174.6696  k 0.748
+   net weight 1.00: cal CRPS 83.8453  oos CRPS 174.8831  k 0.748
+   cal mean y^2/v: net 1.257 har 0.993; oos: net 1.531 har 1.547
+fold -6 h1: corr(log v_net, log v_har) cal 0.614
+   net weight 0.00: cal CRPS 73.9926  oos CRPS 64.4617  k 0.726
+   net weight 0.25: cal CRPS 74.0821  oos CRPS 64.5984  k 0.705
+   net weight 0.50: cal CRPS 74.2791  oos CRPS 64.8659  k 0.691
+   net weight 0.75: cal CRPS 74.5684  oos CRPS 65.2165  k 0.677
+   net weight 1.00: cal CRPS 74.9621  oos CRPS 65.6611  k 0.670
+   cal mean y^2/v: net 0.844 har 0.996; oos: net 0.667 har 1.000
+fold -2 h1: corr(log v_net, log v_har) cal 0.833
+   net weight 0.00: cal CRPS 72.6901  oos CRPS 70.3239  k 0.677
+   net weight 0.25: cal CRPS 72.8733  oos CRPS 70.3297  k 0.651
+   net weight 0.50: cal CRPS 73.1720  oos CRPS 70.4416  k 0.638
+   net weight 0.75: cal CRPS 73.5619  oos CRPS 70.6452  k 0.619
+   net weight 1.00: cal CRPS 74.0613  oos CRPS 70.9533  k 0.607
+   cal mean y^2/v: net 1.574 har 0.992; oos: net 1.673 har 0.846

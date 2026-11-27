@@ -193,7 +193,40 @@ OOS blocks 2025-12-28..2026-09-12 (folds -10..-2, about 10.3 days each), 30-day 
   a near-zero trailing realised vol; HAR is least squares on log(y^2 + 1) with Duan smearing, fitted on the training
   block. The H experimenter's gate cell ran between two part B cells (part B's GPU-free check made it wait 9 minutes),
   so no two GPU jobs overlapped.
-- H1 (DIRECTION_DEEP_ZERO_INIT; TRUNK_INPUT_NORM standardize; pre-registered verdicts on 9 Binance folds): PENDING.
+### 6.3 CPU experiments on the stored predictions (descriptive; workflow `wf_895d7670-7c6`)
+
+Four read-only agents on part B's Binance cells and part S's seed cells; each first checked that its recomputed
+network AUC equals `result.json` (max differences 0 to 7.6e-6). Evidence: [cpu_recheck/cpu-*](cpu_recheck/),
+[workflow_C_results.json](workflow_C_results.json).
+
+- **C0 on Binance, sharpened.** Across all 75 cell-horizons the trained skip kernel is its random initialisation
+  (cos(trained, init) median 0.974, no weight moves more than 0.25). **Seed 0 builds the same initial kernel in every
+  study and code version** (today's, 61014d0, configs/default.yaml), loaded on momentum at h0 and h2: every seed-0
+  study of the MVP carries the same systematic anti-predictive skip, not random noise. On Binance the skip logit's
+  AUC is 0.470 [0.463, 0.477] at h0 and 0.477 at h2 (below 0.5 in 9 of 9 folds); deleting it after training lifts the
+  served AUC by +0.033 [+0.016, +0.051] at h0, +0.019 at h2, 0 at h1. The deep part alone then ties the linear
+  baselines at every horizon (deep minus lr13 +0.005 / +0.000 / -0.002, intervals about +-0.01). A logistic regression
+  on the skip's own 8 inputs scores 0.526 / 0.530 / 0.531: the input carries the signal, the untrained kernel does not
+  use it. Across seeds the skip kernels are unrelated (cos -0.25 to +0.46) and explain 55% / 7% / 44% of the
+  within-fold seed spread of the total AUC at h0 / h1 / h2.
+- **The network adds nothing on the reference market.** Cal-fitted stacks scored out of sample: [network logit + lr13]
+  minus lr13 -0.0015 / +0.0000 / -0.0019 AUC (all intervals include 0); [network log variance + HAR] minus HAR +0.001 /
+  -0.001 / -0.002 Spearman, QLIKE -0.010 to -0.015 (n.s.); the CRPS-optimal blend gives the network 2-3% of the
+  variance and ties HAR; the network's variance alone is worse than HAR on CRPS (+0.8%, 8 of 9 folds, p 0.01).
+- **Unsigned targets are where the predictability is.** With a 4-feature HAR logistic, vol-normalised barrier hits
+  (|r_h| > k sigma sqrt(h), end or path, k = 1 or 2) reach AUC 0.57-0.61 against direction's 0.527 (about three times
+  the edge over 0.5; paired t 5 to 19); big moves (|r_h| > 20 bps) 0.70-0.73, almost all of it the volatility level
+  (trailing rv60 alone is within 0.005 of HAR). The network's variance head ranks every unsigned target worse than HAR
+  (big moves -0.035 AUC, t -4.4 to -5.2; normalised k = 1 barriers -0.02 to -0.04).
+- **HAR-scaled intervals beat the realised-vol scale (D-008) on the network's own predictions.** Same conformal
+  construction, same cal block, 90% target: interval score -1.97% [-3.04, -0.91] at h0, -2.17% [-3.37, -0.96] at h1,
+  -2.26% [-3.70, -0.81] at h2 (HAR better in 9, 8, 7 of 9 folds); 4.2-4.8% narrower at equal coverage; coverage flat
+  across volatility terciles (0.89 each, against 0.873 / 0.898 / 0.925); the network's mean adds nothing to the
+  intervals. This confirms tactical H85/H87 at the low end of its 2-4.5% range (branch `nt-tactical-harscale`).
+
+### 6.4 H1 (direction fixes; pre-registered verdicts on 9 Binance folds)
+
+PENDING.
 - H2 (VARIANCE_CONTEXT; pre-registered verdict on 9 Binance folds): PENDING.
 
 ## 7. Hypotheses for more predictive power (PENDING: ranked after the experiments)
