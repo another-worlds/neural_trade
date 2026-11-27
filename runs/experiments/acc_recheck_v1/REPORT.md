@@ -162,7 +162,37 @@ The experimenter's recomputation from `predictions_oos.npz` equals `result.json`
   were used by capacity_v1's verdict (NT-315).
 - **R4: still below the linear baseline.** logreg_lags on the same blocks: 0.5495 / 0.5523 / 0.5513; every single seed
   and the ensemble are 0.013-0.039 below it at h1.
-- Part B (the default network on Binance BTC/USDT, 10 folds): PENDING.
+### 6.2 Part B: the default network on real Binance BTC/USDT (descriptive; 9 dev folds + the test fold)
+
+SPEC_binance.md part B; 10 cells (experimenter, about 72 GPU-minutes; the timed layout trained end to end; block
+dates of every cell equal the SPEC's table; recomputed scores equal `result.json` exactly); full tables:
+[REPORT_binance.txt](REPORT_binance.txt), [summary_binance.json](summary_binance.json). Data: Binance spot 1-minute,
+OOS blocks 2025-12-28..2026-09-12 (folds -10..-2, about 10.3 days each), 30-day training blocks, seed 0. Means over the
+9 dev folds with 95% t intervals (8 df), h0 / h1 / h2:
+
+| | network | logreg_lags | lr13 (13 features) | contrarian (-r15) |
+|---|---|---|---|---|
+| direction AUC (5 bps mask) | 0.495 [0.475, 0.514] / **0.527 [0.520, 0.534]** / 0.506 [0.492, 0.520] | 0.524 / 0.527 / 0.528 | 0.523 / 0.525 / 0.527 | 0.527 / 0.528 / 0.526 |
+| network minus baseline | | h0 -0.029 [-0.052, -0.007], h1 +0.000 [-0.009, +0.010], h2 -0.022 [-0.036, -0.007] | -0.028 / +0.002 / -0.021 | -0.032 / -0.001 / -0.021 |
+
+- **Direction:** only h1 is above chance, and it only ties a logistic regression or a one-feature reversal score; h0
+  and h2 are below every baseline. Unmasked AUC 0.498 / 0.521 / 0.506. Calibrated P(up): Brier minus the class
+  prior +0.0003 / -0.0001 / +0.0005 (constant level); BCE 0.6937 / 0.6928 / 0.6941 against ln 2 = 0.6931.
+- **Variance:** Spearman of the predicted variance with |move| 0.293 / 0.291 / 0.283 against HAR 0.361 / 0.357 / 0.350
+  (network minus HAR -0.068 [-0.104, -0.032] at h0, similar at h1, h2) and the trailing-RV Gaussian 0.355 / 0.351 /
+  0.344; QLIKE worse than HAR (+0.09 to +0.12); CRPS equal to HAR's within noise (h1 +0.004 [-1.42, +1.43] $); CRPSS
+  +0.075 against `const_var` but -0.021 [-0.036, -0.006] at h1 against `rv_gauss`; coverage90 0.897-0.899.
+- **Trading at zero cost** (calibrated_quantile, next-open fills): net Sharpe -4.36 [-7.50, -1.21], total return -4.3%
+  per 10-day block [-7.9%, -0.7%], about 600 trades per block; buy-and-hold +1.47; the random null at the same trade
+  count 0.00; the network sits below the null's median in 8 of 10 folds.
+- **Fold -1 (test, shown only, never ranks):** AUC 0.496 / 0.506 / 0.504 against lr13 0.530 / 0.528 / 0.531.
+- The h0 / h2 failure with an acceptable h1 matches the size of seed 0's random skip logit by horizon (C0: sd about
+  4.9 / 0.5 / 1.3 logits at h0 / h1 / h2 on capacity_v1): H1's `no_skip` arm tests that directly.
+- Deviations (stated by the experimenter before reading results): `rv_gauss`'s scale is the CRPS-optimal k on the cal
+  block (grid 0.3-5; k 0.85-0.90 on every fold) because the Gaussian MLE of k exploded on fold -2, whose cal block holds
+  a near-zero trailing realised vol; HAR is least squares on log(y^2 + 1) with Duan smearing, fitted on the training
+  block. The H experimenter's gate cell ran between two part B cells (part B's GPU-free check made it wait 9 minutes),
+  so no two GPU jobs overlapped.
 - H1 (DIRECTION_DEEP_ZERO_INIT; TRUNK_INPUT_NORM standardize; pre-registered verdicts on 9 Binance folds): PENDING.
 - H2 (VARIANCE_CONTEXT; pre-registered verdict on 9 Binance folds): PENDING.
 
