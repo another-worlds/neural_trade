@@ -1,0 +1,53 @@
+ca088e5670f8c0009e7c2ce41578acee972473d5
+tests/test_stability.py: 284 warnings
+tests/test_custom_loss.py: 320 warnings
+tests/test_stability_harness.py: 40 warnings
+tests/test_indicator_families.py: 96 warnings
+tests/test_calibration_pass.py: 96 warnings
+tests/test_horizons_n.py: 853 warnings
+tests/test_frozen_twin.py: 240 warnings
+tests/test_variance_context.py: 288 warnings
+tests/test_telemetry.py: 20 warnings
+tests/test_train_smoke.py: 192 warnings
+tests/test_training_wiring.py: 40 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\random.py:370: DeprecationWarning: non-integer arguments to randrange() have been deprecated since Python 3.10 and will be removed in a subsequent version
+    return self.randrange(a, b+1)
+
+tests/test_control_panel.py::test_comparing_two_rows_draws_every_metric_per_horizon_with_both_spreads
+tests/test_control_panel.py::test_the_comparison_view_is_built_with_the_top_two_rows_and_a_compare_button
+tests/test_control_panel.py::test_the_comparison_view_is_built_with_the_top_two_rows_and_a_compare_button
+tests/test_control_panel.py::test_executing_the_notebook_on_a_store_with_a_sweep_shows_it_and_still_launches_nothing
+tests/test_control_panel_repair.py::test_viewing_a_verdict_and_executing_the_notebook_write_nothing_into_the_store
+tests/test_control_panel_repair.py::test_viewing_a_verdict_and_executing_the_notebook_write_nothing_into_the_store
+tests/test_control_panel_repair.py::test_concurrent_refreshes_from_several_threads_do_not_collide_and_the_sync_flag_is_per_thread
+tests/test_control_panel_repair2.py::test_a_real_zero_beta_cell_shows_n_a_for_every_constant_statistic
+  D:\Разобрать\nt\nt_306\src\neural_trade\notebook\panel_compare.py:520: FutureWarning: DataFrame.applymap has been deprecated. Use DataFrame.map instead.
+    return df.applymap(cell).to_html(max_rows=None, classes="nt-scores")
+
+tests/test_frozen_twin.py::test_one_epoch_cpu_run_leaves_every_applied_period_at_its_configured_value
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\data\ops\structured_function.py:264: UserWarning: Even though the `tf.config.experimental_run_functions_eagerly` option is set, this option does not apply to tf.data functions. To force eager execution of tf.data functions, please use `tf.data.experimental.enable_debug_mode()`.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_nt041_repair.py:133: no real index on this machine
+FAILED tests/desk/test_market_store.py::test_importing_the_store_loads_no_heavy_module
+FAILED tests/desk/test_market_store.py::test_concurrent_processes_race_on_a_fresh_file[0]
+FAILED tests/desk/test_market_store.py::test_concurrent_processes_race_on_a_fresh_file[1]
+FAILED tests/desk/test_market_store.py::test_concurrent_processes_race_on_a_fresh_file[2]
+FAILED tests/test_atomic_write.py::test_a_reader_loop_cannot_make_the_writer_fail
+FAILED tests/test_run_evidence.py::test_every_run_cited_in_this_repository_is_tracked
+FAILED tests/test_hygiene.py::test_import_is_cheap_and_does_not_load_tensorflow
+7 failed, 3540 passed, 1 skipped, 6787 warnings in 560.97s (0:09:20)
+
+--- triage of the 7 failures (same code, ca088e56), none touches NT-306 code:
+6 (desk/test_market_store.py x4, test_atomic_write.py::test_a_reader_loop_cannot_make_the_writer_fail,
+  test_hygiene.py::test_import_is_cheap_and_does_not_load_tensorflow): their subprocesses run a bare
+  `python -c "import neural_trade..."` and get ModuleNotFoundError: the editable install points at the deleted
+  pre-move path (machine fact, 2026-11-27). Re-run with PYTHONPATH=D:/Разобрать/nt/nt_306/src exported: all pass
+  (tests/desk/test_market_store.py tests/test_atomic_write.py tests/test_run_evidence.py tests/test_hygiene.py:
+  "1 failed, 50 passed", the 1 being the next one).
+1 (test_run_evidence.py::test_every_run_cited_in_this_repository_is_tracked): NotADirectoryError [WinError 267]
+  in scripts/check_run_evidence.py toplevel(): `git rev-parse --show-toplevel` read with text=True decodes git's
+  UTF-8 in cp1251, so the Cyrillic path "D:/Разобрать/..." comes back as 'D:/\ufffd\xa0азобрать/nt/nt_306' and is
+  used as a cwd. Pre-existing since the move to a Cyrillic path; independent of this item.
