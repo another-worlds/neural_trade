@@ -957,6 +957,7 @@ changes).
 - **why:** VISION "The yardstick" and MVP point 2 (D-020, D-025): the learned indicators must beat, under the same search budget and the same dev-fold net Sharpe, the frozen-period twin and the classic TA rules; "A beats B" is a paired verdict. NT-030 to NT-034 build the tools, but no item ran them on the reference setup (doc review 2026-09-28). It is GPU work, so it belongs to the experimenter. GPU rules: the sweep is an Optuna sweep under D-024 (budget stated before it starts, within the one-night cap of OPERATING_MODEL "Sweeps and pre-registered studies"); the verdict runs are a pre-registered study (3 GPU-hours, or the owner's approval).
 - **acceptance:** (1) Before the first trial, a sweep spec is committed with its stated budget (NT-030's formula). The learned model, the frozen twin and the TA rules each get the same number of trials on the same dev folds, and the scenario states the budget (checked in the run index: equal trial counts and folds per arm). (2) The sweep runs through the engine in Optuna mode (NT-030); every trial, failed ones included, is in the run index; the top 5 of each arm are re-run with 3 seeds and ranked by the seed mean, and each arm's winner is recorded. (3) The leaderboard (NT-031) shows the three arms: REPORT.md includes the `neural-trade leaderboard` output. (Showing it in notebook 06 is the lead's notebook routine after this item; 06 reads the run store, NT-034 (6).) (4) Before any verdict run, a study SPEC is committed: the metric (net Sharpe after costs), the minimum effect, the guard-rails, the judgement folds and seeds under the verdict-fold rule of OPERATING_MODEL "Sweeps and pre-registered studies" (at least 5 (seed, fold) pairs on folds no choice used), and a GPU-time estimate within 3 hours or the owner's approval. (5) Two verdicts by the paired comparator (NT-032), each judged once: the learned winner against the frozen-twin winner, and the learned winner against the TA-rules winner. REPORT.md gives the verdicts, the numbers with their noise, the dataset fingerprint and every run id. A negative or inconclusive verdict is a valid outcome (VISION "The yardstick"): it is recorded and closes the item.
 - **source:** doc review 2026-09-28 (no item owned the MVP-2 exit's GPU runs); VISION "The yardstick"; docs/DECISIONS.md D-020, D-024, D-025
+- **note (lead, 2026-11-27, acc_recheck_v1):** before this sweep: (1) word the learned-vs-frozen verdict as 'learned vs textbook periods, both computed on a 60-bar window that restarts every EWMA at its first bar' (REPORT C3); (2) fix the random direction skip first (NT-307), or every arm carries its random draw; (3) the long file is not Binance (NT-308): judge on the reference market's data or state the venue.
 
 ### NT-051
 
@@ -1584,6 +1585,7 @@ changes).
 - **why:** A_losses.md solvability: epoch-to-epoch swings of the combined val_loss (0.1-0.3) are 100-200x the whole achievable direction gain (about 1.4e-3 weighted), so the served epoch is blind to direction.
 - **acceptance:** (1) Not picked before the owner answers (STATUS question). (2) EPOCH_SELECT_METRIC: val_loss (default, golden run unchanged) or a pre-registered sum of proper scores (val direction BCE + val CRPS, each normalised by its epoch-1 value) (test: the restored epoch is the argmin of the chosen metric). (3) An A/B through NT-032 decides the default.
 - **source:** docs/research/2026-09-30-math-report/ (A_losses.md, B_model_indicators.md); presentations/4_math_report.html; D-045
+- **note (lead, 2026-11-27, acc_recheck_v1):** evidence for selecting on direction: in 105 stored cells the best-epoch validation direction BCE is below ln 2 in only 16 / 29 / 19 cells (h0 / h1 / h2), and the served-epoch value in 9 / 19 / 14 (cpu_recheck/critic/epochs_out.txt).
 
 ### NT-104
 
@@ -1596,6 +1598,7 @@ changes).
 - **why:** B_model_indicators.md 1.1 and 7 item 2: 296,591 parameters, 44.6% in one attention; the network is never above a 3-lag logistic regression and significantly below it at 1 h (LOG.md L2, z -3.3..-3.5). The direction head already holds a logistic skip (DIRECTION_SKIP).
 - **acceptance:** (1) Registered model variants (D-002): gru_small (indicators -> GRU(32) -> heads) and linear_indicators (indicators -> linear heads), same heads and losses; default unchanged (golden run). (2) A config switch zero-initialises the deep direction logit, and the run reports the skip's share of the logit variance (test). (3) SPEC and A/B (at most 3 variants: today / gru_small / linear_indicators) through NT-032 on direction AUC, BCE and CRPSS; within 3 GPU-hours or the owner.
 - **source:** docs/research/2026-09-30-math-report/ (A_losses.md, B_model_indicators.md); presentations/4_math_report.html; D-045
+- **note (lead, 2026-11-27, acc_recheck_v1):** the capacity verdict is confounded: every arm carried its own random, untrained direction-skip draw (NT-307), the smaller arms hit the 14-epoch cap (linear_indicators reached its minimum validation direction BCE at the last epoch in 5 of 5 folds), and today's code no longer reproduces the stored control cells (NT-312). Re-judge capacity only after NT-307, with several seeds per fold (NT-314).
 
 ### NT-105
 
@@ -1632,6 +1635,7 @@ changes).
 - **why:** B_model_indicators.md 5.2 and 7 item 14: inputs are dollars / one scale per block, so a 16.0 -> 14.1 bps volatility reads as $105.6 -> $148.4 a year later; the variance head must learn the price level.
 - **acceptance:** (1) An input-normalisation switch: each window divided by its own realised sigma, sigma fed as a separate feature; the target stays in dollars (D-022) and is rescaled at the output (test: served predictions in dollars match the old path's units). (2) Default unchanged (golden run). (3) An A/B through NT-032 on CRPSS and direction.
 - **source:** docs/research/2026-09-30-math-report/ (A_losses.md, B_model_indicators.md); presentations/4_math_report.html; D-045
+- **note (lead, 2026-11-27, acc_recheck_v1):** verified evidence for this item: the inputs and targets are dollars over one train-fit scale; on capacity_v1's judgement folds the test/train std ratio is 1.52-2.64 (bps 1.13-1.86); it is the main cause of the variance head's out-of-sample under-dispersion (test E[r^2]/E[v] 2.2-4.2; matching the scale, a diagnostic oracle, gives about 1.3) and about 36% of the h1 BCE excess over ln 2 (REPORT C1, cpu_recheck/verify-dollar-scale/). A fixed rolling training block (FOLD_LAYOUT timed) reduces but does not remove the shift.
 
 ### NT-108
 
@@ -2465,6 +2469,7 @@ changes).
 - **why:** QA of NT-104 (2026-10-06): in all 45 cell-horizons of capacity_v1 the calibrated h1 Brier is above 0.25 and BCE above ln 2 (control's lowest 0.2502 and 0.6968): the calibrated P(up) is worse out of sample than a constant 0.5 for every arm. Together with NT-124 (the fixed temperature fit goes to the upper bound on the reference run) the calibration of the direction head, and every strategy that reads it (D-009), has no demonstrated value.
 - **acceptance:** (1) A SPEC (CPU on stored predictions, no GPU): for stored runs with predictions (capacity_v1, loss_prune_v1, the reference runs) compare, per fold and horizon, the out-of-sample Brier/BCE of raw P(up), temperature-scaled P(up) (old and NT-124's fit) and a constant (train base rate), with block-bootstrap intervals (D-012). (2) The verdict in a REPORT: does any calibration variant beat the constant out of sample. (3) A recommendation for NT-174 (the owner's decision) from the numbers.
 - **source:** QA of NT-104 (2026-10-06)
+- **note (lead, 2026-11-27, acc_recheck_v1):** answered for the stored cells: the Brier above 0.25 came from the pre-NT-124 gradient-descent temperature fit (under-converged at T = 1.6-3.2); refitting with today's bounded search gives 0.2500 pooled over 45 capacity_v1 cell-horizons, and Platt with an intercept adds nothing (+0.0002 to +0.0009, intervals include 0). Calibrated P(up) is at the constant level: no calibrated skill, not worse than a constant (REPORT 3.1, cpu_recheck/verify-calibration/). The item can close once the STATUS wording is restated.
 
 ### NT-177
 
@@ -4060,7 +4065,7 @@ changes).
 
 **`TRUNK_INPUT_NORM`: per-channel standardisation of the recurrent trunk's input (opt-in; acc_recheck_v1 H1)**
 
-- **status:** in-progress (2026-11-27, implementer Opus: model and training code)
+- **status:** in-progress: merged locally into remediation/plan as fa099807 (2026-11-27); waits for the merge batch's slow suite and CI on the push. Implementer (Opus 5.5 per call, medium; 222k tokens, 61 min): a3855610 code + tests, f26cb24c evidence (golden 455/455, train-step graph hash identical, CPU smoke cells, stability 18 passed; fast suite: 6 subprocess failures from the broken editable install and the pre-existing NT-313 failure). QA (Opus 5.5 medium; 148k tokens, 38 min): PASS on all five criteria with its own evidence (golden, graph hash, mutation caught by the no-leak test, statistics survive calibration / best-epoch restore / save-load on a timed CPU cell, fast suite 1 pre-existing failure, stability 18 passed); extra: all 159 shared initial weights bit-identical between 'none' and 'standardize' (seeds 0 and 42). QA findings filed: NT-317 (screen-path leak test, P3); notes: the statistics are fixed at the initial indicator periods; a warm start from MODEL_PATH replaces them.
 - **priority / type / role:** P1 / feature / implementer
 - **area:** `src/neural_trade/core/config.py`, `src/neural_trade/models/gru_attention.py` (and `gru_small.py` if the same block exists), the trainer hook that measures the statistics before the first step, a new test file, `docs/guide/config-reference.md` (generated)
 - **depends on:** -
@@ -4072,13 +4077,145 @@ changes).
 
 **`VARIANCE_CONTEXT`: HAR information for the variance heads (opt-in; acc_recheck_v1 H2)**
 
-- **status:** in-progress (2026-11-27, implementer Opus: model, data and training code)
+- **status:** in-progress: merged locally into remediation/plan as b562ce05 (2026-11-27; only TESTING_DOCUMENTATION.md conflicted, regenerated; the merged head re-verified by the lead: golden 455/455 equal, the two new test files 29 passed, ruff clean); waits for the merge batch's slow suite and CI on the push. Implementer (Opus 5.5 per call, medium; 307k tokens, 80 min): 2aba2f06 (the 7 features as constant extra window channels, WindowNormalizer statistics on training anchors only, zero-initialised context term in each variance head, Predictor support; golden 455/455, switch-off graph sha identical, CPU smoke cell). QA (Opus 5.5 medium; 168k tokens, 28 min): PASS on all five criteria (features recomputed on the real Binance file to 1.6e-10, alignment and causality checked, 6 mutations each caught, all shared initial weights identical including the skip kernels, engine plan and a CPU cell on the H2 layout, fast suite 1 pre-existing failure). QA findings filed: NT-318 (P3).
 - **priority / type / role:** P1 / feature / implementer
 - **area:** `src/neural_trade/core/config.py`, the data path that builds windows and their per-anchor arrays (`src/neural_trade/data/`), the model's variance heads (`src/neural_trade/models/gru_attention.py`, `head_kit.py`), the trainer and the scorer's inference path as needed, a new test file, the generated config reference
 - **depends on:** -
 - **why:** the lead's re-check (D-069): the network's variance head loses to a HAR forecast in all 30 stored control cells (h1 Spearman -0.067 [-0.103, -0.031]) and to a trailing 60-bar realised-volatility Gaussian on CRPS; the head sees only the 60-bar window, while HAR uses realised variance over up to 1,440 bars and the time of day (tactical H53, H77, P2).
 - **acceptance:** (1) `VARIANCE_CONTEXT: false` (default) is bit-identical to today (golden verify passes; traced train-step graph unchanged). (2) `true`: per decision bar t, from bars up to t only: log of the trailing mean squared 1-minute log return over 15, 60, 240 and 1,440 bars, sin and cos of the UTC time of day, a UTC weekend flag (7 features); standardised with training-block anchor statistics only; a causality test (changing any bar after t leaves the features at t unchanged) and a no-leak test (planted values outside the training block do not move the standardisation statistics). Missing history at the data start is filled with the training mean (0 after standardisation) and counted in the run's meta. (3) The features enter each horizon's variance head as a linear term added to its pre-activation, initialised at exactly zero (a test: at initialisation the model's outputs equal the switch-off model's with the same seed). (4) The engine trains and scores a CPU smoke cell with the switch on, stored predictions load, `scenario plan` accepts the override; the CLI `predict` path either supports the switch or refuses it with a clear error (stated). (5) Tier 1 tests, `-m stability` for the model tests, ruff clean; the fast suite on the branch; `TESTING_DOCUMENTATION.md` regenerated if tests were added.
 - **source:** acc_recheck_v1 (2026-11-27), recompute and input-audit findings; tactical P2.
+
+### NT-307
+
+**The direction skip is never trained: give it standardised features and a fitted start**
+
+- **status:** todo (the H1 arm `no_skip` of acc_recheck_v1 measures the cost of today's skip first)
+- **priority / type / role:** P1 / bug / implementer
+- **area:** `src/neural_trade/models/gru_attention.py` (skip features and Dense, lines ~26-36, 91-92), `models/head_kit.py:121`, the trainer hook pattern of NT-305, `core/config.py`, a new test file
+- **depends on:** acc_recheck_v1 H1 result
+- **why:** acc_recheck_v1 REPORT C0: the `DIRECTION_SKIP` kernel (glorot init, L2 1e-4, unstandardised scaled-dollar features with sd 0.4-5.3 plus log volume) moves about 0.1 in 150-800 steps; its logit has AUC 0.436-0.512 at every horizon of every capacity_v1 control fold and sd 2.3-4.9 logits at h0; the deep part alone has h0 AUC 0.538-0.566 against a served 0.471-0.533; seeds give unrelated skip kernels (within-fold seed sd of h1 AUC 0.025, part S).
+- **acceptance:** (1) new switches with today's default (`DIRECTION_SKIP_INIT: glorot` | `zero` | `logistic`; `DIRECTION_SKIP_STANDARDIZE: false` | `true`), golden unchanged; (2) `standardize`: skip features standardised with training-block statistics, frozen and saved (as NT-305); `logistic`: before the first step the skip kernel and the head bias are set to an L2 logistic fit of the training-block labels (the loss's deadband mask) on the standardised features, so the initial P(up) equals that fit (test); (3) tests: no leak (planted values outside training do not move the fit), the fit's training-block AUC equals sklearn's; (4) a pre-registered study against control with at least 3 seeds per fold (NT-314).
+- **source:** acc_recheck_v1 (2026-11-27), completeness critic of wf_559abf2b-323 (cpu_recheck/critic/).
+
+### NT-308
+
+**The long history file is not the reference market (owner decision)**
+
+- **status:** todo (owner)
+- **priority / type / role:** P1 / owner-decision / owner
+- **area:** `Bitcoin_BTCUSDT.csv` (the owner's file), VISION "The reference setup", RUNBOOK "Data"
+- **depends on:** -
+- **why:** acc_recheck_v1 REPORT section 4 (tactical H91 confirmed independently): whole-dollar closes from 2022-08-11, 15.6x less volume than Binance (June 2025), a +4.4 bps premium, a file that starts before Binance BTC/USDT existed: likely Bitstamp BTC/USD; its clock is UTC+4/+5 (US DST) until a splice on 2024-09-13 (+51 bps jump), with DST seams (11 of 15 jumps above the 99th percentile) and a 1,160-minute gap ending 2025-03-15. Every MVP verdict so far was judged on its pre-splice 2023 folds, which overstate today's predictability by about 0.02 AUC.
+- **acceptance (options for the owner; the lead recommends (c)):** (a) keep it, documented as Bitstamp-like history only; (b) re-stamp the pre-splice clock to UTC and mask windows that cross a seam, the splice or the gap; (c) replace the long history with Binance BTC/USDT 1-minute bars 2017-08..2025-09 (a download: an exception to D-050 that only the owner can grant).
+- **source:** acc_recheck_v1 (2026-11-27), provenance agent of wf_f92848a3-26d.
+
+### NT-309
+
+**Honest yardsticks in every report: rv_gauss and HAR references, unmasked AUC, a contrarian baseline, paired baseline gaps**
+
+- **status:** todo
+- **priority / type / role:** P2 / feature / implementer
+- **area:** `src/neural_trade/evaluation/baselines.py`, `evaluation/report.py`, `experiments/scorer.py`, notebooks that show the tables (through `scripts/notebooks/build.py`, D-028)
+- **depends on:** -
+- **why:** acc_recheck_v1 REPORT 3.2 and C6: the reported CRPSS uses `const_var`, which a trailing 60-bar realised-volatility Gaussian beats by +0.037; every network variance head loses to that reference (45 of 45) and to HAR (about -0.08 Spearman); the 5 bps evaluation mask raises AUC by 0.004-0.007; a one-feature reversal score beats the network on direction.
+- **acceptance:** result.json and the eval report carry `baseline/rv_gauss/h*/variance/*` (scale fitted on cal), `baseline/har/h*/variance/*` (fitted on cal), `h*/direction/auc_unmasked`, `baseline/contrarian/h*/direction/auc`, and the network-minus-baseline differences; tests with literal numbers; the notebooks' tables updated; golden unchanged for the model outputs.
+- **source:** acc_recheck_v1 (2026-11-27), eval-audit and verification.
+
+### NT-310
+
+**Prediction-alignment guard in the scorer**
+
+- **status:** todo
+- **priority / type / role:** P2 / feature / implementer
+- **area:** `src/neural_trade/experiments/scorer.py:301-303`, `evaluation/frame.py:47-53`, `metrics/evaluate.py:85-89`, tests
+- **depends on:** -
+- **why:** acc_recheck_v1 REPORT C7: a 1-bar shift of the predictions is not detected, PredictionFrame silently truncates, and P(up) built from the realised target scores AUC 1.0 without a warning. No stored number is wrong today.
+- **acceptance:** the anchor timestamps stored with the predictions must equal the rebuilt block's (else the scorer fails loudly); length mismatches raise instead of truncating; a canary test plants future information and a 1-bar shift and expects failures.
+- **source:** acc_recheck_v1 (2026-11-27), eval-audit.
+
+### NT-311
+
+**The momentum prior contradicts the data's reversal signal: ablate LAMBDA_EXTENDED_TREND**
+
+- **status:** todo
+- **priority / type / role:** P2 / research / experimenter
+- **area:** `losses/functions.py:322-358` (`extended_trend_loss`), `configs/default.yaml` (LAMBDA_EXTENDED_TREND 0.1)
+- **depends on:** NT-314 (study design)
+- **why:** acc_recheck_v1 REPORT C5: the term pulls each price head toward the past delta over the same 10/15/20 bars (momentum), while the only direction signal found anywhere is a 10-60-minute reversal; it has never been ablated.
+- **acceptance:** a screen-layout check (D-048) of the deep part's direction AUC and of delta_raw's AUC, then, if it moves, a pre-registered study LAMBDA_EXTENDED_TREND 0 vs 0.1.
+- **source:** acc_recheck_v1 (2026-11-27), completeness critic.
+
+### NT-312
+
+**Today's code does not reproduce the stored capacity_v1 cell: bisect, and widen the golden record**
+
+- **status:** todo
+- **priority / type / role:** P2 / bug / implementer
+- **area:** `scripts/golden_run.py`, `tests/fixtures/`, the data and training path
+- **depends on:** -
+- **why:** acc_recheck_v1 part S R1: re-running capacity_v1's control fold -92 seed 0 on 034e70ee gives h1 AUC 0.5273 against the stored 0.5318 (h0 0.4974 vs 0.4857); epoch-0 losses already differ; the dataset sha256 and the OOS bars are identical. Suspects among 137 commits since 590829b: 95b08f48 (NT-042 WIP 1), 46ff0868 (NT-125), 41690abe (NT-177), the NT-041 data plan. The golden record (tiny CPU setup) stayed equal on every merge, so it does not cover this path.
+- **acceptance:** (1) re-run the stored cell on its own code (src 590829b) to see whether it repeats bit-for-bit; (2) bisect to the first commit that changes the epoch-0 loss; (3) state whether the change was intended; (4) extend the golden setup (OHLCV + 14 families, MAX_SEQUENCE_COUNT and the micro layout's split path) so such drift fails it.
+- **source:** acc_recheck_v1 (2026-11-27), REPORT_seeds.txt.
+
+### NT-313
+
+**`scripts/check_run_evidence.py` breaks under a non-ASCII working-copy path**
+
+- **status:** todo
+- **priority / type / role:** P3 / bug / implementer
+- **area:** `scripts/check_run_evidence.py` (`toplevel()`, `_git_paths`), `tests/test_run_evidence.py`
+- **depends on:** -
+- **why:** it decodes git's output with the console code page (cp1251), which corrupts `D:/Разобрать/...`; `test_every_run_cited_in_this_repository_is_tracked` fails locally with NotADirectoryError (WinError 267) on every branch since the move (seen by the NT-305 and NT-306 QA runs); CI (Linux, ASCII path) is unaffected.
+- **acceptance:** git output decoded as UTF-8; a test with a non-ASCII repository path; the local test passes.
+- **source:** NT-306 implementer and QA (2026-11-27).
+
+### NT-314
+
+**Verdicts on network arms need several seeds per fold**
+
+- **status:** todo (the lead records the rule as a decision at the handoff of 2026-11-27/28)
+- **priority / type / role:** P2 / process / lead
+- **area:** `docs/OPERATING_MODEL.md` "Sweeps and pre-registered studies", `.claude/agents/experimenter.md`, the `/next` skill if it cites the rule
+- **depends on:** -
+- **why:** acc_recheck_v1 part S: the within-fold seed sd of h1 AUC is 0.025, as large as the fold-to-fold sd (0.023); the MVP's headline 0.535 is seed 0's, the best of three seeds (3-seed mean 0.523); a 1-seed 5-fold design cannot separate 0.535 from 0.52 (t half-width 0.028). Much of the seed noise comes from the random skip (NT-307).
+- **acceptance:** the rule written where the study rules live: an arm-vs-arm verdict on network outputs uses at least 3 seeds per judgement fold (paired on the per-fold seed mean) or at least 15 judgement folds, with the power stated in the SPEC.
+- **source:** acc_recheck_v1 (2026-11-27).
+
+### NT-315
+
+**Seed ensembles as a serving option**
+
+- **status:** todo
+- **priority / type / role:** P2 / research / implementer then experimenter
+- **area:** `serving/`, the engine's scoring of a k-seed mean
+- **depends on:** NT-307 (an ensemble partly averages the random skips away; measure again after the fix)
+- **why:** acc_recheck_v1 part S R3, on capacity_v1's folds (already used by a verdict, so descriptive): the logit-mean of 3 seeds raises h1 AUC by +0.016 [+0.006, +0.026] and h2 by +0.013 [+0.006, +0.020] over the mean single seed; CRPSS +0.004 to +0.005 at every horizon; still below logreg_lags at h0 and h1.
+- **acceptance:** an engine option that trains k seeds per cell and scores their mean; a pre-registered study on fresh folds; the cost (k x training) stated.
+- **source:** acc_recheck_v1 (2026-11-27), REPORT_seeds.txt.
+
+### NT-317
+
+**TRUNK_INPUT_NORM: a leak test for the screen path**
+
+- **status:** todo
+- **priority / type / role:** P3 / test / implementer
+- **area:** `tests/test_trunk_input_norm.py`, `experiments/screen.py` (`_fit_trunk_norm`)
+- **depends on:** NT-305
+- **why:** NT-305 QA: a mutation that measures the statistics on the screen trial's validation windows survived every test; the code is correct by reading.
+- **acceptance:** a test that the screen path fits on training windows only (planted validation values do not move the statistics); the mutation is caught.
+- **source:** NT-305 QA (2026-11-27).
+
+### NT-318
+
+**VARIANCE_CONTEXT follow-ups (serving and consumers)**
+
+- **status:** todo
+- **priority / type / role:** P3 / feature / implementer
+- **area:** `serving/predictor.py`, `data/windowing.py:242-245`, `data/processor.py:95-98`, `data/variance_context.py:296-300`, the visualisers that read `X_model`
+- **depends on:** NT-306
+- **why:** NT-306 QA: on frames shorter than about 1,441 bars the Predictor fills rv_1440 with the training mean silently; `X_model` carries 7 raw context channels (with NaN) when the switch is on, which visualisers may misread; naive timestamps are read as UTC without localisation.
+- **acceptance:** a warning (and a count in the output) for short frames; visualisers slice the series channels only; naive timestamps localised explicitly; tests.
+- **source:** NT-306 QA (2026-11-27).
 
 ## Done log
 
