@@ -138,7 +138,30 @@ reproduced and what did not.
 
 ## 6. Tonight's experiments (PENDING)
 
-- Part S (seed noise, reproducibility, 3-seed ensemble on capacity_v1's folds): PENDING.
+### 6.1 Part S: reproducibility, seed noise and a 3-seed ensemble (descriptive; long file, capacity_v1 folds -96..-92)
+
+SPEC_seeds.md; 11 cells (experimenter, 2.15 GPU-hours incl. one lost attempt that died at epoch 12 without a
+traceback and was re-run); full tables: [REPORT_seeds.txt](REPORT_seeds.txt), [summary_seeds.json](summary_seeds.json).
+The experimenter's recomputation from `predictions_oos.npz` equals `result.json` exactly in all 15 cells.
+
+- **R1: today's code does not reproduce the stored headline cell.** Fold -92 seed 0 on 034e70ee against the stored
+  capacity_v1 cell (code 61014d0): same dataset sha256 and OOS bars, but every head differs; AUC h0 0.4974 vs 0.4857,
+  h1 0.5273 vs 0.5318, h2 0.5120 vs 0.5098; epoch-0 losses already differ. Not bisected (137 commits; suspects
+  NT-042 WIP 1, NT-125, NT-177, the NT-041 data plan). The golden record, a tiny CPU setup, never caught it (NT-312).
+  Consequence: the MVP's stored verdicts were measured on code that no longer exists; every comparison tonight trains
+  its own control (part B) instead of reusing stored cells.
+- **R2: seed noise is as large as fold noise.** 5-fold mean h1 AUC by seed: 0.5347 (stored seed 0) / 0.5134 / 0.5213
+  (3-seed mean 0.5231). Pooled within-fold seed sd: h0 0.019, h1 0.025, h2 0.015 (fold sd of seed 0: 0.023, 0.023,
+  0.018); per fold h1 0.011 / 0.046 / 0.027 / 0.005 / 0.013. **The MVP's headline 0.535 is the best of three seeds.**
+  A 1-seed 5-fold mean has a t half-width of 0.028: it cannot separate 0.535 from 0.52 (NT-314). The variance head
+  is stable across seeds (CRPSS seed sd 0.005 against a fold sd of 0.02).
+- **R3: a 3-seed ensemble helps.** Ensemble (mean of raw logits) minus the mean single seed, 5 folds, 95% t interval:
+  AUC h0 -0.0004 [-0.0097, +0.0089], **h1 +0.0161 [+0.0064, +0.0258], h2 +0.0131 [+0.0058, +0.0204]**; CRPSS +0.0053 /
+  +0.0042 / +0.0045 (all intervals above 0); calibrated Brier -0.003 to -0.005. Ensemble AUC 0.508 / 0.539 / 0.540.
+  Averaging seeds averages their random skip draws (C0) toward zero, which fits the gain. Descriptive: these folds
+  were used by capacity_v1's verdict (NT-315).
+- **R4: still below the linear baseline.** logreg_lags on the same blocks: 0.5495 / 0.5523 / 0.5513; every single seed
+  and the ensemble are 0.013-0.039 below it at h1.
 - Part B (the default network on Binance BTC/USDT, 10 folds): PENDING.
 - H1 (DIRECTION_DEEP_ZERO_INIT; TRUNK_INPUT_NORM standardize; pre-registered verdicts on 9 Binance folds): PENDING.
 - H2 (VARIANCE_CONTEXT; pre-registered verdict on 9 Binance folds): PENDING.
