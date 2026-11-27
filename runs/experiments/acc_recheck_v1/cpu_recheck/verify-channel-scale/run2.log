@@ -1,0 +1,65 @@
+Dataset length after cleaning: 4598198
+Date range after cleaning: 2017-01-01 00:00:00 to 2025-09-29 23:57:00
+Sequences with extended trends: (1499921, 60), (1499921, 3), Extended: (1499921, 3)
+[OK] Limited sequence set from 4598119 to 1499921 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 1499921
+   Train sequences: 14064 (batches/epoch: 14)
+   Val sequences:   30000   Cal sequences: 30000   (purge gap: 80 sequences, fold 5)
+   Test sequences:  14851 (batches: 15)
+data (14064, 60, 5) (14851, 60, 5) 38s
+2026-11-27 21:54:08.260260: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+trained {
+ "h5_top_vs_nested_maxdiff": 0.0,
+ "train_all": {
+  "std_min": 0.07160074402565852,
+  "std_median": 1.6694847858870427,
+  "std_max": 348.7676388814757,
+  "n_std_gt10": 27,
+  "absmax": 2120.9931640625,
+  "argmin": "macd0:macd_hist",
+  "argmax": "cci2:cci",
+  "argabsmax": "cci2:cci",
+  "n_std_lt_0p1": 2,
+  "max_over_min": 4871.005792293065
+ },
+ "test_all": {
+  "std_min": 0.12528327602871275,
+  "std_median": 3.4993833374973784,
+  "std_max": 351.64678029083024,
+  "n_std_gt10": 29,
+  "absmax": 2121.0146484375,
+  "argmin": "macd0:macd_hist",
+  "argmax": "cci2:cci",
+  "argabsmax": "cci2:cci",
+  "n_std_lt_0p1": 0,
+  "max_over_min": 2806.813418658041
+ },
+ "train_skip10": {
+  "std_min": 0.07433997746093249,
+  "std_median": 1.5766149021294507,
+  "std_max": 157.91770341061408,
+  "n_std_gt10": 28,
+  "absmax": 1376.558349609375,
+  "argmin": "macd0:macd_hist",
+  "argmax": "cci2:cci",
+  "argabsmax": "cci2:cci",
+  "n_std_lt_0p1": 2,
+  "max_over_min": 2124.2635363133354
+ },
+ "ratio_median": 1.7893929644384885,
+ "ratio_q10_q90": [
+  0.9365886607170797,
+  2.1282013307653136
+ ],
+ "ratio_median_ci95": [
+  1.4149713478146848,
+  2.450174076006407
+ ]
+}
+init_s0 {"train_2048": {"std_min": 0.06348872295410012, "std_median": 1.7475168701620043, "std_max": 356.45094551453593, "n_std_gt10": 27, "absmax": 2209.9736328125, "argmin": "macd2:macd_hist", "argmax": "cci2:cci", "argabsmax": "cci2:cci", "n_std_lt_0p1": 2, "max_over_min": 5614.397784819773}, "test_2048": {"std_min": 0.11377277065084769, "std_median": 3.4552355401794417, "std_max": 357.90403149695476, "n_std_gt10": 28, "absmax": 2209.992431640625, "argmin": "macd2:macd_hist", "argmax": "cci2:cci", "argabsmax": "cci2:cci", "n_std_lt_0p1": 0, "max_over_min": 3145.779341133485}, "train_2048_skip10": {"std_min": 0.06706412740370106, "std_median": 1.648780423750843, "std_max": 161.24643188883448, "n_std_gt10": 28, "absmax": 1393.2083740234375, "argmin": "macd2:macd_hist", "argmax": "cci2:cci", "argabsmax": "cci2:cci", "n_std_lt_0p1": 2, "max_over_min": 2404.361886619221}, "ratio_median": 1.8057381543220115, "meta_adjust_absmean": 0.6466254591941833, "meta_adjust_absmax": 1.0}
+init_s1 {"train_2048": {"std_min": 0.11229675657138236, "std_median": 1.7132385441543967, "std_max": 220.64160141385022, "n_std_gt10": 27, "absmax": 1271.8966064453125, "argmin": "macd0:macd_hist", "argmax": "cci1:cci", "argabsmax": "cci2:cci", "n_std_lt_0p1": 0, "max_over_min": 1964.8083181600848}, "test_2048": {"std_min": 0.25460054079528627, "std_median": 3.3544734549152175, "std_max": 223.72366569715624, "n_std_gt10": 29, "absmax": 1198.9866943359375, "argmin": "macd0:macd_hist", "argmax": "cci1:cci", "argabsmax": "cci2:cci", "n_std_lt_0p1": 0, "max_over_min": 878.724236006408}, "train_2048_skip10": {"std_min": 0.11927090184743441, "std_median": 1.619845256259461, "std_max": 113.33212164615652, "n_std_gt10": 27, "absmax": 747.945068359375, "argmin": "macd0:macd_hist", "argmax": "cci1:cci", "argabsmax": "cci1:cci", "n_std_lt_0p1": 0, "max_over_min": 950.2076356488484}, "ratio_median": 1.9434185964458464, "meta_adjust_absmean": 0.6716045141220093, "meta_adjust_absmax": 1.0}
+init_s2 {"train_2048": {"std_min": 0.07125796611458594, "std_median": 1.6917279817251818, "std_max": 390.63702600135537, "n_std_gt10": 27, "absmax": 2209.973388671875, "argmin": "macd2:macd_hist", "argmax": "cci2:cci", "argabsmax": "cci2:cci", "n_std_lt_0p1": 2, "max_over_min": 5482.012009340736}, "test_2048": {"std_min": 0.1514159410131012, "std_median": 3.323631438400306, "std_max": 397.5439677461188, "n_std_gt10": 28, "absmax": 2209.992431640625, "argmin": "macd2:macd_hist", "argmax": "cci2:cci", "argabsmax": "cci2:cci", "n_std_lt_0p1": 0, "max_over_min": 2625.509342584487}, "train_2048_skip10": {"std_min": 0.07425278227445002, "std_median": 1.5850159500351206, "std_max": 174.76101216314015, "n_std_gt10": 27, "absmax": 1413.8846435546875, "argmin": "macd2:macd_hist", "argmax": "cci2:cci", "argabsmax": "cci2:cci", "n_std_lt_0p1": 1, "max_over_min": 2353.5954722503975}, "ratio_median": 1.938535166962403, "meta_adjust_absmean": 0.6141384243965149, "meta_adjust_absmax": 1.0}
+init_s3 {"train_2048": {"std_min": 0.061786419261879146, "std_median": 1.711814677494407, "std_max": 259.1422891912533, "n_std_gt10": 27, "absmax": 2209.55224609375, "argmin": "macd0:macd_hist", "argmax": "cci2:cci", "argabsmax": "cci2:cci", "n_std_lt_0p1": 2, "max_over_min": 4194.162605424496}, "test_2048": {"std_min": 0.12871634507843405, "std_median": 3.331273485187702, "std_max": 247.15737045129785, "n_std_gt10": 28, "absmax": 2204.40234375, "argmin": "macd0:macd_hist", "argmax": "cci2:cci", "argabsmax": "cci2:cci", "n_std_lt_0p1": 0, "max_over_min": 1920.1708244643762}, "train_2048_skip10": {"std_min": 0.06424712870023212, "std_median": 1.6124934662869035, "std_max": 125.5496040760349, "n_std_gt10": 27, "absmax": 970.9237060546875, "argmin": "macd0:macd_hist", "argmax": "cci2:cci", "argabsmax": "cci2:cci", "n_std_lt_0p1": 1, "max_over_min": 1954.1667715896117}, "ratio_median": 1.9405682277096061, "meta_adjust_absmean": 0.628938615322113, "meta_adjust_absmax": 1.0}
+init_s4 {"train_2048": {"std_min": 0.022361313931616607, "std_median": 1.6735702838965467, "std_max": 374.68228815076384, "n_std_gt10": 27, "absmax": 2209.973876953125, "argmin": "macd0:macd_hist", "argmax": "cci2:cci", "argabsmax": "cci2:cci", "n_std_lt_0p1": 4, "max_over_min": 16755.826124376414}, "test_2048": {"std_min": 0.05348626724774777, "std_median": 3.27863767562894, "std_max": 370.7299832934788, "n_std_gt10": 29, "absmax": 2209.992431640625, "argmin": "macd0:macd_hist", "argmax": "cci2:cci", "argabsmax": "cci2:cci", "n_std_lt_0p1": 1, "max_over_min": 6931.311575292062}, "train_2048_skip10": {"std_min": 0.023639780477383517, "std_median": 1.5645987262336596, "std_max": 168.53490386192442, "n_std_gt10": 28, "absmax": 1403.8302001953125, "argmin": "macd0:macd_hist", "argmax": "cci2:cci", "argabsmax": "cci2:cci", "n_std_lt_0p1": 4, "max_over_min": 7129.29225477216}, "ratio_median": 1.943231202992533, "meta_adjust_absmean": 0.5549975037574768, "meta_adjust_absmax": 1.0}
+done 507s

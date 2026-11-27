@@ -55,17 +55,45 @@ arm judged better becomes a backlog item for a confirmation study and a default 
 fold -2 control cell (one extra cell `control_repro`, fold -2, seed 0): `predictions_oos.npz` arrays equal to part
 B's. If they differ, the H part's own control is trained on all 9 folds (within the cap) and the verdict uses it.
 
-### H1: two direction fixes (2 arms + the gate cell)
+### H1: two direction fixes (2 arms + the gate cell) - AMENDED (A1, below) before any H1 cell
 
 | arm | override | hypothesis |
 |---|---|---|
-| `deep_zero` | `DIRECTION_DEEP_ZERO_INIT: true` (existing switch, NT-104 (2)) | each direction head starts exactly at its linear skip, which already carries the reversal signal; the deep logit is learned from zero |
+| `no_skip` | `DIRECTION_SKIP: false` (existing switch) | the direction skip's kernel stays at its random initialisation and its logit is anti-predictive; without it the heads keep the deep path's direction signal |
 | `chan_norm` | `TRUNK_INPUT_NORM: standardize` (new switch, see below) | standardised trunk inputs stop a few large channels from saturating the GRU gates, so the network learns the direction signal it now loses |
 
 Primary: `h1/direction/auc`, minimum effect 0.01, non-inferiority margin 0.01. Guard-rails (paired): CRPSS h0, h1,
 h2 (0.005), AUC h0 and h2 (0.01), h1 Brier (0.002, lower is better). Compare specs
-`configs/compares/acc_recheck_h1_deep_zero.yaml`, `configs/compares/acc_recheck_h1_chan_norm.yaml`.
-Expected (lead's prior, not a criterion): `deep_zero` 0 to +0.01; `chan_norm` 0 to +0.015 and a lower BCE.
+`configs/compares/acc_recheck_h1_no_skip.yaml`, `configs/compares/acc_recheck_h1_chan_norm.yaml`.
+Pre-registered secondaries (reported with paired t intervals over the 9 folds, not judged): the mean of the h0, h1
+and h2 AUCs; each arm minus `lr13` and minus `logreg_lags` at h1 (does the arm reach the linear floor?); the arm's
+within-fold P(up) correlation across horizons. Expected (lead's prior, not a criterion): `no_skip` +0.005 to +0.015 at
+h1 and +0.02 to +0.06 at h0 and h2; `chan_norm` 0 to +0.015 and a lower BCE.
+
+#### Amendment A1 (2026-11-27, committed before any H1 cell and before any part B result was read)
+
+Reason: the lead's verification workflow (`wf_559abf2b-323`, completeness critic; scripts in
+`cpu_recheck/` after export: `critic/skiplogit.py`, `initcmp.py`, `seedspread.py`) found, from the stored capacity_v1
+weights and predictions (2023 long-file folds, not the Binance judgement folds):
+
+- The `DIRECTION_SKIP` kernel (Dense(1), no bias, glorot init, L2 1e-4; its 8 features are scaled-dollar trailing
+  changes with standard deviations 0.4-5.3 plus log volume) moves only about 0.1 from its random start in 150-800
+  steps. Its logit has AUC 0.436-0.512 (below 0.5) at every horizon of every control fold and a standard deviation of
+  2.3-4.9 logits at h0; the deep part alone scores h0 AUC 0.538-0.566 against a total of 0.471-0.533, and is
+  anti-correlated with the skip (-0.4 to -0.87). The skip injects a random, seed-dependent, here momentum-signed logit.
+- `DIRECTION_DEEP_ZERO_INIT` zeroes the tower kernel, so the `deep_zero` arm starts at that random skip, and it changes
+  the initial skip kernel (seed 0: control and deep_zero kernels differ), so its verdict would compare two random
+  draws. **The `deep_zero` arm is withdrawn** and replaced by `no_skip`.
+- Within-fold seed noise is large: part S's first folds give a pooled within-fold standard deviation of h1 AUC of
+  0.0315 over seeds 0-2 (fold -95: 0.559 / 0.476 / 0.552). With 9 folds x 1 seed the paired standard error is about
+  0.011-0.015, so an `inconclusive` verdict at a minimum effect of 0.01 means "not shown", not "no effect". Every arm
+  shares seed 0 with part B's control, and an arm that changes how many random numbers the model draws (`no_skip`)
+  also changes the other initial weights: that confound is stated, not removable within the budget.
+- H2 note: `VARIANCE_CONTEXT`'s inputs are HAR's, chosen after the re-check measured HAR on Binance months that overlap
+  fold -10's blocks (2026-01..10 monthly tables). The verdict stands as registered and the overlap is stated in the
+  REPORT. Added pre-registered H2 secondaries: the arm's CRPSS against `rv_gauss` (a cal-fitted trailing 60-bar
+  realised-volatility Gaussian) and its Spearman with |move| against a HAR forecast fitted on the cal block, both
+  paired over the 9 folds.
 
 ### H2: the variance-head context skip (1 arm + the gate cell)
 

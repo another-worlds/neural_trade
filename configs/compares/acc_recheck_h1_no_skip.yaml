@@ -1,12 +1,14 @@
-# acc_recheck_v1 part H1, verdict 1: DIRECTION_DEEP_ZERO_INIT on vs today's default, on Binance folds -10..-2.
-# Design and decision rule: runs/experiments/acc_recheck_v1/SPEC_binance.md (committed before any part B or H cell).
-name: acc_recheck_h1_deep_zero_vs_control
+# acc_recheck_v1 part H1, verdict 1 (amended 2026-11-27 before any H1 cell; replaces the withdrawn deep_zero arm, see
+# runs/experiments/acc_recheck_v1/SPEC_binance.md "Amendment A1"): DIRECTION_SKIP off vs today's default, on Binance
+# folds -10..-2.
+name: acc_recheck_h1_no_skip_vs_control
 description: >
-  Does starting each direction head exactly at its linear skip (DIRECTION_DEEP_ZERO_INIT true) raise h1 direction
-  AUC over today's default on 9 Binance judgement folds no choice used? Minimum effect and non-inferiority margin 0.01.
+  Does removing the direction skip (DIRECTION_SKIP false) raise h1 direction AUC over today's default on 9 Binance
+  judgement folds no choice used? The skip's kernel stays at its random initialisation in training and its logit is
+  anti-predictive on the stored cells. Minimum effect and non-inferiority margin 0.01.
 scenario_a: acc_recheck_h1
 scenario_b: acc_recheck_binance
-configuration_a: deep_zero
+configuration_a: no_skip
 configuration_b: control
 metric: h1/direction/auc
 direction: higher_better

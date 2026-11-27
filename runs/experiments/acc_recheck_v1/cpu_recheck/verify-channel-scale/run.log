@@ -1,0 +1,182 @@
+config gru_attention -96 ['open', 'high', 'low', 'close', 'volume'] time
+Dataset length after cleaning: 4598198
+Date range after cleaning: 2017-01-01 00:00:00 to 2025-09-29 23:57:00
+Sequences with extended trends: (1499921, 60), (1499921, 3), Extended: (1499921, 3)
+[OK] Limited sequence set from 4598119 to 1499921 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 1499921
+   Train sequences: 14064 (batches/epoch: 14)
+   Val sequences:   30000   Cal sequences: 30000   (purge gap: 80 sequences, fold 5)
+   Test sequences:  14851 (batches: 15)
+train (14064, 60, 5) test (14851, 60, 5) target scale 31.343328168564643 vol_scale 1.8749488592147827 25s
+block timestamps {'train': ['2022-11-22T12:18:00.000000000', '2022-12-02T06:41:00.000000000', 14064], 'test': ['2023-01-13T02:42:00.000000000', '2023-01-23T10:12:00.000000000', 14851]}
+n channels expected 82
+2026-11-27 21:19:42.613301: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+init_s0 indicators output learnable_indicators/stack_4:0 bi-gru inputs ['learnable_indicators/stack_4:0']
+init_s0 {
+ "train_all": {
+  "std_min": 0.06399593648834596,
+  "std_median": 1.671868676847,
+  "std_max": 356.4286461986677,
+  "n_std_gt10": 27,
+  "absmax": 2209.9736328125,
+  "argmin": "macd2:macd_hist",
+  "argmax": "cci2:cci",
+  "argabsmax": "cci2:cci"
+ },
+ "train_2048": {
+  "std_min": 0.06348872383674292,
+  "std_median": 1.747516870353636,
+  "std_max": 356.4509428827637,
+  "n_std_gt10": 27,
+  "absmax": 2209.9736328125,
+  "argmin": "macd2:macd_hist",
+  "argmax": "cci2:cci",
+  "argabsmax": "cci2:cci"
+ },
+ "test_all": {
+  "std_min": 0.11547934673737434,
+  "std_median": 3.5044794846087215,
+  "std_max": 358.55890045390703,
+  "n_std_gt10": 29,
+  "absmax": 2209.99658203125,
+  "argmin": "macd2:macd_hist",
+  "argmax": "cci2:cci",
+  "argabsmax": "cci2:cci"
+ },
+ "ratio_test_train_median": 1.8131550462487933,
+ "block_boot_ci95": {
+  "std_median": [
+   1.374159874904396,
+   1.9176756356824187
+  ],
+  "std_max": [
+   350.22362613617076,
+   365.0431315681838
+  ],
+  "n_gt10": [
+   27.0,
+   28.0
+  ],
+  "ratio_median": [
+   1.4037351724443974,
+   2.4025101047878143
+  ]
+ },
+ "draws20_min_med_max": {
+  "std_min": [
+   0.058422530953569356,
+   0.06359246502040919,
+   0.07025563628855191
+  ],
+  "std_median": [
+   1.5811613992572306,
+   1.6631476864136132,
+   1.7936770768953014
+  ],
+  "std_max": [
+   354.7744812959967,
+   356.6991094017054,
+   359.95085429695564
+  ],
+  "n_gt10": [
+   27.0,
+   27.0,
+   28.0
+  ],
+  "absmax": [
+   2209.906494140625,
+   2209.941162109375,
+   2209.9736328125
+  ]
+ }
+}
+init_s1 indicators output learnable_indicators/stack_4:0 bi-gru inputs ['learnable_indicators/stack_4:0']
+init_s1 {
+ "train_all": {
+  "std_min": 0.10859590065919877,
+  "std_median": 1.6316972410913886,
+  "std_max": 219.80356647906902,
+  "n_std_gt10": 27,
+  "absmax": 1271.8966064453125,
+  "argmin": "macd0:macd_hist",
+  "argmax": "cci1:cci",
+  "argabsmax": "cci2:cci"
+ },
+ "train_2048": {
+  "std_min": 0.11229675522506403,
+  "std_median": 1.7132385443089593,
+  "std_max": 220.64160132480532,
+  "n_std_gt10": 27,
+  "absmax": 1271.8966064453125,
+  "argmin": "macd0:macd_hist",
+  "argmax": "cci1:cci",
+  "argabsmax": "cci2:cci"
+ },
+ "test_all": {
+  "std_min": 0.2651182425818943,
+  "std_median": 3.403209937681684,
+  "std_max": 223.42145795366787,
+  "n_std_gt10": 29,
+  "absmax": 1260.2049560546875,
+  "argmin": "macd0:macd_hist",
+  "argmax": "cci1:cci",
+  "argabsmax": "cci2:cci"
+ },
+ "ratio_test_train_median": 2.0553661372279137,
+ "block_boot_ci95": {
+  "std_median": [
+   1.3564154147734098,
+   1.8906221832201038
+  ],
+  "std_max": [
+   218.33572906999393,
+   221.80119482512117
+  ],
+  "n_gt10": [
+   27.0,
+   28.0
+  ],
+  "ratio_median": [
+   1.5739612070268287,
+   2.5478533200459967
+  ]
+ },
+ "draws20_min_med_max": {
+  "std_min": [
+   0.1053403824405584,
+   0.10770897525713014,
+   0.1141770386221598
+  ],
+  "std_median": [
+   1.5421526047445921,
+   1.6277120592502317,
+   1.7528310158396367
+  ],
+  "std_max": [
+   218.87535779734634,
+   219.92135496546973,
+   221.1939862462062
+  ],
+  "n_gt10": [
+   27.0,
+   27.0,
+   27.0
+  ],
+  "absmax": [
+   1257.59521484375,
+   1271.2672119140625,
+   1271.8966064453125
+  ]
+ }
+}
+Traceback (most recent call last):
+  File "D:\Разобрать\nt\acc_scratch\verify-channel-scale\measure.py", line 108, in <module>
+    sub, out_name, feeds = ind_model(seed, w)
+  File "D:\Разобрать\nt\acc_scratch\verify-channel-scale\measure.py", line 76, in ind_model
+    m.load_weights(weights)
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\keras\utils\traceback_utils.py", line 70, in error_handler
+    raise e.with_traceback(filtered_tb) from None
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\keras\saving\hdf5_format.py", line 817, in load_weights_from_hdf5_group
+    raise ValueError(
+ValueError: Layer count mismatch when loading weights from file. Model expected 41 layers, found 42 saved layers.
