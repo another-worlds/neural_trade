@@ -12,6 +12,12 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
   `PYTHONPATH=D:/Разобрать/nt/neural_trade/src` (h5py, TF checkpoints and the GPU work under the Cyrillic path: checked).
   `remediation/plan` was 40 commits ahead of origin (the desk waves of 2026-10-23/27 were never pushed). CI green on origin's head
   3be6e1c5 (run 39966236873). Open PRs: #1 and #8, both into `master` (the owner's).
+- **GPU budget of the night (D-069, stated before launch):** part S (SPEC_seeds.md, 034e70ee): 11 cells, estimate 1.85,
+  cap 2.5 GPU-hours, launched about 20:55 local by the experimenter from worktree `D:/Разобрать/nt/nt_exp_acc_seeds`.
+  Part B (SPEC_binance.md, 33808fb0): 10 cells, estimate 1.4, cap 2 GPU-hours, queued behind part S (the experimenter waits
+  for part S's driver to end) from worktree `D:/Разобрать/nt/nt_exp_acc_binance` (1cb46ac2). H1 (about 2.6 h, cap 3 h) and
+  H2 (about 1.4 h, cap 2 h) follow once NT-305 / NT-306 pass QA. Planned night total about 7.3 GPU-hours (under about 12).
+  Later parts are added here before their launch.
 
 ## Session 2026-10-15/16: the trading desk track (D-067)
 
