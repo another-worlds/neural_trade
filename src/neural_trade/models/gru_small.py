@@ -18,6 +18,7 @@ from tensorflow.keras import layers, regularizers
 
 from neural_trade.models.head_kit import (build_input_and_indicators, build_side_path,
                                           build_towers_and_heads, direction_skip_features)
+from neural_trade.models.layers.trunk_input_norm import apply_trunk_input_norm
 
 GRU_UNITS = 32
 
@@ -29,6 +30,8 @@ def build_gru_small(config) -> tf.keras.Model:
 
     # DETERMINISTIC_GRU (NT-114): see the identical comment in models/gru_attention.py.
     _deterministic_gru = bool(getattr(config, 'DETERMINISTIC_GRU', False))
+    # TRUNK_INPUT_NORM (NT-305): see the identical comment in models/gru_attention.py.
+    ind_seq = apply_trunk_input_norm(config, ind_seq)
     memory = layers.GRU(GRU_UNITS, return_sequences=True, name='gru_small_backbone',
                         unroll=_deterministic_gru)(ind_seq)
     memory = layers.Dropout(0.1)(memory)

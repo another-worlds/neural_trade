@@ -33,6 +33,7 @@ from neural_trade.data.processor import DataProcessor
 from neural_trade.utils.seeding import seed_everything, set_arithmetic_rewrite
 from neural_trade.metrics.evaluate import _compute_all_horizon_metrics
 from neural_trade.registries.models import Models
+from neural_trade.models.layers.trunk_input_norm import fit_trunk_input_norm
 from neural_trade.core.postprocess import heads_to_predictions
 from neural_trade.registries.callbacks import build_callbacks
 from neural_trade.training.callbacks import TrainContext
@@ -322,6 +323,10 @@ def train_and_evaluate(
 
     input_scaler = getattr(data_processor, 'input_scaler', None)
     base_model = Models.build(getattr(cfg, 'MODEL_NAME', None), cfg)
+    # TRUNK_INPUT_NORM (NT-305): measure and freeze the trunk-input statistics on the TRAINING windows
+    # only, at the initial weights, before calibration or any training step. Off: nothing runs.
+    if str(getattr(cfg, 'TRUNK_INPUT_NORM', 'none')).lower() != 'none':
+        fit_trunk_input_norm(base_model, X_train_seq)
     optimizer_pair = build_optimizers(cfg)  # Optimizers registry: OPTIMIZER_NAME, INDICATOR_OPTIMIZER_NAME
     pred_scale = np.std(y_train) if np.std(y_train) > 0 else 1.0
     pred_mean = np.mean(y_train)

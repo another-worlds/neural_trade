@@ -56,6 +56,7 @@ from neural_trade.models.layers import (  # noqa: E402
     EnergyGate,
     LearnableIndicators,
     PositionalEncodingLayer,
+    TrunkInputNorm,
     VacuumSaturationNoise,
 )
 
@@ -67,4 +68,7 @@ Layers.register(name="vacuum_saturation_noise", tags=["noise", "t_perp", "regula
                 description="Fills the T-perp subspace to E_max with calibrated noise (training only)")(VacuumSaturationNoise)
 Layers.register(name="energy_gate", tags=["gating", "multi_scale", "volatility"],
                 description="Volatility-adaptive blend of short/medium/long conv branches")(EnergyGate)
+Layers.register(name="trunk_input_norm", tags=["normalisation", "trunk"],
+                description="Frozen per-channel standardisation of the recurrent trunk's input "
+                            "(TRUNK_INPUT_NORM, NT-305)")(TrunkInputNorm)
 Layers._initialized = True
