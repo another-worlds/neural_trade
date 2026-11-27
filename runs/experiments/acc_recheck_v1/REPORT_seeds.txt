@@ -1,0 +1,101 @@
+acc_recheck_v1 part S: reproducibility, seed noise, 3-seed ensemble (D-069). DESCRIPTIVE: no verdict, no default change.
+SPEC: runs/experiments/acc_recheck_v1/SPEC_seeds.md (commit 034e70ee, unchanged). Code pinned: worktree D:/Разобрать/nt/nt_exp_acc_seeds (detached 034e70ee).
+Setup: BTC/USDT 1-minute "long file" (Bitcoin_BTCUSDT.csv, sha256 67966a49...f50008, same as the stored cells), micro layout of capacity_v1 control arm
+(gru_attention, today's defaults), folds -96..-92 (OOS 2023-01-13..2023-03-15), 60-bar window, horizons 10/15/20 min, deadband 5 bps.
+Numbers: summary_seeds.json (same folder); script analyze_seeds.py. Cells: runs/scenarios/acc_recheck_repro/, runs/scenarios/acc_recheck_seeds/ (main checkout), stored seed 0:
+D:/Разобрать/nt/nt_wt_104ab/runs/scenarios/capacity_v1/*control__f-9{2..6}__s0.
+
+DIRECTION LABEL (read from evaluation/report.py score_frame -> metrics/direction_labels.direction_labels_np): ret = y/last_close; neutral (masked out) if |ret| <= 5 bps;
+up = ret > 5 bps. AUC/Brier on the unmasked bars (n_masked about 10-11k of 14,851 per fold). The scorer's "hN/direction/*" uses the CALIBRATED P(up) (frame.prob(h) default);
+AUC of raw and calibrated P(up) are identical in every cell (the calibrator is monotone). CRPS = Gaussian CRPS of served delta with sigma = sqrt(variance_scaled)*pred_scale;
+CRPSS = 1 - CRPS / CRPS of the const_var baseline stored in result.json. My recomputation from predictions_oos.npz agrees with result.json for h0-h2 AUC, Brier, CRPS, CRPSS in all
+15 cells: max abs difference 0.0 (bit-identical; same formulas).
+Noise: n_eff = N // horizon = 1485 / 990 / 742 per fold (h0/h1/h2; N = 14,851); AUC standard error with n_eff about 0.021 (approx., null-based) per fold; t intervals over 5 folds use 4 df (t = 2.776).
+
+================ R1 reproducibility: NOT bit-identical ================
+New cell 20261127T154223Z-034e70ee-c3049e3a-control__f-92__s0-b08d0b vs stored 20261006T082900Z-61014d0-5eb30e65-control__f-92__s0.
+- Dataset sha256 equal (67966a49634fa0a591f6fa188ec330797297d9b399b68c96b36bef06f1f50008). Same blocks (y, last_close, bars arrays identical: 17 of 44 arrays equal, all the data/bar arrays).
+- Scores: 365 scalars compared, 157 identical (data-only ones), 208 differ; max abs diff of a non-dollar metric: see below. All 27 prediction/head arrays differ:
+  direction_prob h0/h1/h2 max abs diff 0.788 / 0.389 / 0.562; delta_raw 14 / 32 / 39 $; variance_scaled up to 4.2; delta_scale (beta) differs by 0.03 / 0.29 / 0.14.
+- Headline scores, new vs stored: h0 AUC 0.4974 vs 0.4857; h1 AUC 0.5273 vs 0.5318 (diff 0.0045); h2 AUC 0.5120 vs 0.5098; h1 CRPSS 0.0317 vs 0.0332; h1 CRPS 24.292 vs 24.255 $.
+  Backtest differs more (trades 687 vs 575, Sharpe_net 3.48 vs 2.11): not a measure of anything here.
+- Differences begin in training, not in calibration or scoring: epoch-0 losses already differ (contrib_hd 0.03665 vs 0.03644, contrib_dir 1.93592 vs 1.93583) and every later epoch.
+  The new cell also stores direction_signal (NT-124): h0 'none', h1 'ok', h2 'none' (stored cell has no such field); a "none" horizon is a calibrated P(up) with a temperature at its bound.
+- Config differences (diff of config.yaml): paths; new fields (NT-041: SYMBOL, GAP_POLICY, FOLD_LAYOUT..., cost fields; NT-033 FREEZE_INDICATOR_PERIODS false; NT-141 note);
+  MOMENTUM_CLIP_MAX 60.0 (stored) vs null (new; null resolves to LOOKBACK = 60 at use, NT-125, commit 46ff0868). Config hashes differ (8a074d95286b vs 08071c35aa4c), as expected from the new fields and the path.
+- Cause: NOT established. `git log 590829b..034e70ee -- src` has 137 commits; those touching the training/data path: 95b08f48 (NT-042 WIP 1: "model towers, loss, metrics, train step and
+  calibration pass for N horizons"), 46ff0868 (NT-125 period ceiling resolved at use), 2290266e (NT-033 FREEZE_INDICATOR_PERIODS switch, default off), 41690abe (NT-177 MAX_SEQUENCE_COUNT
+  before windowing, "byte-identical"), fc90ce0f/d99ab261/b684c4da (NT-041 data plan, gap policy "drop"), e941beaa (data writer). The epoch-0 difference makes 95b08f48 (model/loss/train-step edits)
+  or 46ff0868 plausible first suspects; I did not bisect and this is not a finding. Note the stored cell's own determinism under repeat was never measured: whether the stored cell
+  would repeat bit-exactly on its own code is unknown (a second run of the old code, src 590829b, would settle it).
+- Time: train 858 s (new) vs 489 s (stored), score 91 vs 124 s. The new cell trained slower than later cells of this study (313-806 s): machine load varies; not a code finding.
+Consequence for the study: seed 0 (stored, old code) and seeds 1-2 (today's code) are not from one code version; the seed SDs below mix a code-version difference with seed noise.
+Sensitivity (fold -92 only, h1 AUC): SD over (new seed 0, s1, s2) = 0.0114; over (stored seed 0, s1, s2) = 0.0126: no material change.
+
+================ R2 seed noise (seeds 0 stored, 1, 2; folds -96..-92) ================
+Per-cell calibrated(=raw) AUC h0/h1/h2 and CRPSS h0/h1/h2 (CRPSS in 1e-2), h1 Brier (calibrated):
+fold -96: s0 0.4946/0.5094/0.5192 | s1 0.4895/0.5072/0.5207 | s2 0.5213/0.5276/0.5329; CRPSS s0 1.61/0.37/1.17, s1 1.90/0.66/0.71, s2 0.72/0.08/0.26; Brier h1 .2577/.2512/.2507
+fold -95: s0 0.4713/0.5588/0.5390 | s1 0.4639/0.4762/0.5462 | s2 0.5238/0.5523/0.5264; CRPSS s0 0.38/0.44/0.86, s1 1.41/1.64/1.41, s2 2.13/1.26/1.72; Brier h1 .2502/.2502/.2497
+fold -94: s0 0.5329/0.5572/0.5428 | s1 0.5430/0.5456/0.5524 | s2 0.5428/0.5051/0.5231; CRPSS s0 0.51/0.34/0.54, s1 1.82/1.40/2.01, s2 0.28/0.26/0.27; Brier h1 .2584/.2496/.2501
+fold -93: s0 0.5005/0.5164/0.5027 | s1 0.5223/0.5067/0.5122 | s2 0.5100/0.5116/0.4992; CRPSS s0 5.36/4.88/4.96, s1 5.16/5.08/4.80, s2 4.94/4.74/4.83; Brier h1 .2566/.2508/.2509
+fold -92: s0 0.4857/0.5318/0.5098 | s1 0.5175/0.5313/0.5597 | s2 0.5099/0.5098/0.5173; CRPSS s0 3.45/3.32/2.88, s1 2.64/2.75/2.81, s2 3.26/2.79/2.71; Brier h1 .2518/.2498/.2500
+(all in summary_seeds.json "per_cell").
+5-fold means by seed (h1 AUC): s0 0.5347 (stored; reproduces the headline), s1 0.5134, s2 0.5213; mean of the three 0.5231. h0: 0.4970/0.5072/0.5216 (mean 0.5086). h2: 0.5227/0.5383/0.5198 (mean 0.5269).
+Per-fold SD over the 3 seeds, h1 AUC: -96 0.011, -95 0.046, -94 0.027, -93 0.005, -92 0.013. Pooled within-fold seed SD (root mean of the 5 variances) vs fold-to-fold SD:
+  metric          pooled seed SD   fold SD (seed 0 only)   fold SD (3-seed mean per fold)   5-fold mean of the 3-seed mean
+  h0 AUC          0.0189           0.0229                  0.0195                           0.5086
+  h1 AUC          0.0251           0.0228                  0.0101                           0.5231
+  h2 AUC          0.0152           0.0177                  0.0138                           0.5269
+  h0 Brier(cal)   0.0168           0.0122                  0.0041                           0.2591
+  h1 Brier(cal)   0.0032           0.0037                  0.0014                           0.2518
+  h2 Brier(cal)   0.0080           0.0047                  0.0020                           0.2544
+  h0 CRPSS        0.0064           0.0212                  0.0178                           0.0237
+  h1 CRPSS        0.0045           0.0211                  0.0191                           0.0200
+  h2 CRPSS        0.0051           0.0184                  0.0173                           0.0213
+Reading: the direction AUC's seed SD within a fold (0.015-0.025) is as large as the fold-to-fold SD of a single seed (0.018-0.023) and about the size of one fold's AUC sampling SE (0.021); so one seed on 5 folds cannot separate 0.535 from 0.52 (a 5-fold single-seed mean has a t half-width of 2.776*0.0228/sqrt(5) = 0.028 at h1). The variance head is stable: seed SD of
+CRPSS 0.005-0.006 against fold SD 0.02 (the folds differ by volatility regime, not by seed).
+Calibrated Brier of the new seeds is about 0.2500 (T at the bound, P(up) about 0.5; 4 of the 10 new cells flag direction_signal 'none' on h0 and/or h2: f-96 s2 (h0,h2), f-95 s1 (h0), f-94 s1 (h0), f-92 s2 (h0,h2); h1 is 'ok' everywhere),
+while the stored seed-0 cells have Brier 0.2502-0.2584 (h1 above 0.25 as in NT-176); AUC is unaffected by T.
+
+================ R3 3-seed ensemble ================
+Ensemble = mean over seeds {stored 0, 1, 2} of the raw direction logit (and separately of the raw P(up)); served delta and variance_scaled averaged. Paired difference over 5 folds, ensemble minus the
+mean of the three single seeds, mean [95% t interval, 4 df], per-fold values in summary_seeds.json:
+  metric                       h0                         h1                         h2
+  AUC, logit mean (raw)        -0.0004 [-0.0097,+0.0089]  +0.0161 [+0.0064,+0.0258]  +0.0131 [+0.0058,+0.0204]
+  AUC, P mean (raw)            +0.0017 [-0.0071,+0.0105]  +0.0162 [+0.0077,+0.0247]  +0.0125 [+0.0053,+0.0196]
+  AUC, mean of calibrated P    -0.0107 [-0.0171,-0.0042]  +0.0146 [+0.0012,+0.0279]  +0.0001 [-0.0096,+0.0098]
+  Brier raw, logit mean        -0.0194 [-0.0227,-0.0161]  -0.0230 [-0.0281,-0.0179]  -0.0202 [-0.0246,-0.0158]
+  Brier raw, P mean            -0.0345 [-0.0431,-0.0259]  -0.0288 [-0.0341,-0.0236]  -0.0256 [-0.0308,-0.0205]
+  Brier, mean of calibrated P  -0.0054 [-0.0081,-0.0027]  -0.0027 [-0.0038,-0.0015]  -0.0040 [-0.0054,-0.0027]
+  Gaussian CRPS ($)            -0.1188 [-0.152,-0.086]    -0.1141 [-0.148,-0.080]    -0.1389 [-0.189,-0.089]
+  CRPSS (+ = better)           +0.0053 [+0.0037,+0.0070]  +0.0042 [+0.0025,+0.0060]  +0.0045 [+0.0022,+0.0069]
+Ensemble 5-fold means: AUC (logit mean) 0.5082 / 0.5392 / 0.5400 (h0/h1/h2); Brier raw (logit mean) 0.2928 / 0.2662 / 0.2674; Brier mean-of-calibrated 0.2537 / 0.2492 / 0.2504; CRPS 21.92 / 27.00 / 31.12 $;
+CRPSS 0.0290 / 0.0242 / 0.0258 (single-seed means 0.0237 / 0.0200 / 0.0213). Per-fold ensemble numbers: summary_seeds.json R3.per_fold.
+Cautions (reported, not judged): (a) the 5 folds are the ones capacity_v1's verdict already used; (b) the raw-P Brier gain is largely shrinkage: averaging reduces the overconfidence of the raw
+P(up) (raw single-seed Brier 0.27-0.30, above the 0.25 of a constant); the calibrated-P Brier gain is the fair comparison (0.003-0.005); (c) "mean of calibrated P" at h0/h2 includes horizons whose
+calibration is in the 'none' state in some seeds (neutral P), which lowers that AUC; the calibrator was fitted per seed and was not refitted on the ensemble; (d) seed 0 comes from the older code (R1).
+Within these caveats: the ensemble raised h1 AUC by +0.016 (about 0.5392 vs 0.5231 single-seed mean; the paired interval excludes 0) and h2 by +0.013, not h0; and CRPSS by about +0.004-0.005 on every horizon.
+No default change or adoption follows (needs its own item and study).
+
+================ R4 against the baselines ================
+logreg_lags AUC (from the cells' result.json, fit on each fold's training block; identical in every seed's cell), 5-fold mean: h0 0.5495, h1 0.5523, h2 0.5513
+(per fold h1: -96 0.5327, -95 0.5749, -94 0.5638, -93 0.5204, -92 0.5695).
+h1 AUC, 5-fold mean: single seeds 0.5347 / 0.5134 / 0.5213 (mean 0.5231), ensemble 0.5392, logreg_lags 0.5523. All below logreg_lags by 0.013-0.039 on average (single-fold SE about 0.021, fold SD 0.02, so
+a 5-fold paired difference is not resolved by this table; no test run here). h2: singles 0.5227/0.5383/0.5198 (mean 0.5269), ensemble 0.5400 vs logreg 0.5513. h0: singles mean 0.5086, ensemble 0.5082 vs 0.5495.
+The lead's CPU baselines (13-feature logistic regression, HAR) do not exist in this checkout yet (nothing under runs/experiments/acc_recheck_v1 besides this part): not compared.
+
+================ GPU time and deviations ================
+11 cells done (all status 'done'), wall_s sum = 7,153 s = 119.2 min (repro 949 s; seed cells 390-878 s, mean about 628 s). Plus one cell attempt lost: acc_recheck_seeds f-94 s2, first attempt
+(run 20261127T165318Z-034e70ee-5615c496-control__f-94__s2-4a6e68, 10 min, killed with the driver's python process at 17:03:01Z mid-training, epoch 12 of 14, no traceback, cause unknown;
+its directory has no result.json and stays on disk; I did not delete it); the driver stopped ("no new result"), I relaunched it once (CAP=3900 s remaining), the cell ran from scratch
+as 20261127T170356Z-...-f-94__s2-4a6e68 and finished. Total GPU about 2.15 h against the SPEC estimate of 1.85 h and the cap of 2.5 h (the cap was not hit).
+Deviations from the SPEC: (1) R1 expectation (bit-identical) failed, reported above; (2) the lost attempt above; (3) the analysis uses the stored seed 0 from old code as the SPEC says.
+The analysis script's globs pick the cell directory that has a result.json.
+
+Run ids (new): acc_recheck_repro: 20261127T154223Z-034e70ee-c3049e3a-control__f-92__s0-b08d0b
+acc_recheck_seeds (suffix -4a6e68 on each; full ids in summary_seeds.json "cells"): f-96 s1 20261127T155856Z-034e70ee-3d6a4e45, f-96 s2 20261127T160633Z-034e70ee-de11211c,
+f-95 s1 20261127T161342Z-034e70ee-123100b7, f-95 s2 20261127T162310Z-034e70ee-ee066abe, f-94 s1 20261127T163800Z-034e70ee-63790942, f-94 s2 20261127T170356Z-034e70ee-5615c496
+(failed first attempt 20261127T165318Z, no result), f-93 s1 20261127T171433Z-034e70ee-e348e510, f-93 s2 20261127T172629Z-034e70ee-7d8417b6, f-92 s1 20261127T173951Z-034e70ee-02b97f48,
+f-92 s2 20261127T175049Z-034e70ee-33f0fb90.
+Stored seed 0 (capacity_v1, code 61014d0): f-96 20261006T075146Z-61014d0-d9a2d6d3, f-95 20261006T080236Z-61014d0-c7bb80c5, f-94 20261006T081026Z-61014d0-9ec26d2c, f-93 20261006T081903Z-61014d0-2ef82d96, f-92 20261006T082900Z-61014d0-5eb30e65.
+Files left in place, nothing committed: runs/experiments/acc_recheck_v1/{run_cells_seeds.sh, analyze_seeds.py, summary_seeds.json, REPORT_seeds.txt, logs/}; run cells under runs/scenarios/ (light files untracked).

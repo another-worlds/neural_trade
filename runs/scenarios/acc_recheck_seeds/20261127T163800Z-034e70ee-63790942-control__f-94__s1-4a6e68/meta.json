@@ -1,0 +1,136 @@
+{
+  "run_id": "20261127T163800Z-034e70ee-63790942-control__f-94__s1-4a6e68",
+  "seed": 1,
+  "tags": [
+    "scenario",
+    "acc_recheck_seeds",
+    "dev"
+  ],
+  "created_utc": "20261127T163800Z",
+  "dataset": {
+    "path": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/neural_trade/Bitcoin_BTCUSDT.csv",
+    "sha256": "67966a49634fa0a591f6fa188ec330797297d9b399b68c96b36bef06f1f50008",
+    "size_bytes": 290962077,
+    "loader": "csv",
+    "n_rows": 4598198,
+    "n_bars": 4598198,
+    "first_timestamp": "2017-01-01T00:00:00",
+    "last_timestamp": "2025-09-29T23:57:00",
+    "gaps": {
+      "policy": "drop",
+      "bar_minutes": 1.0,
+      "n_gaps": 1,
+      "n_missing_bars": 1160,
+      "longest_gap_bars": 1160,
+      "n_windows_dropped": 79,
+      "flat_runs": {
+        "n_runs": 15,
+        "n_bars": 1648,
+        "longest_bars": 287
+      }
+    }
+  },
+  "setup": {
+    "bar_minutes": 1,
+    "LOOKBACK": 60,
+    "HORIZON_STEPS": [
+      10,
+      15,
+      20
+    ],
+    "symbol": "BTC/USDT",
+    "quote_currency": "USDT",
+    "window_minutes": 60,
+    "horizon_minutes": [
+      10,
+      15,
+      20
+    ],
+    "trend_minutes": [
+      10,
+      15,
+      20
+    ],
+    "cost_profile": {
+      "fee_bps": 0.0,
+      "half_spread_bps": 0.0,
+      "slippage_bps": 0.0
+    }
+  },
+  "engine": {
+    "schema_version": 1,
+    "scenario": "acc_recheck_seeds",
+    "cell_key": "control__f-94__s1",
+    "configuration": "control",
+    "variant": "control",
+    "params": {},
+    "fold": -94,
+    "fold_id": 7,
+    "n_usable_folds": 96,
+    "role": "dev",
+    "seed": 1,
+    "config_hash": "e653b4b1afb9",
+    "settings_hash": "ff514fca1d28",
+    "spec_hash": "ac12727caf43",
+    "commit": "034e70ee",
+    "strategy": {
+      "name": "calibrated_quantile",
+      "params": {}
+    },
+    "backtest": {},
+    "run": {
+      "calibrate": true,
+      "save_artifacts": false,
+      "indicator_report": false
+    },
+    "spec": "configs\\scenarios\\acc_recheck_seeds.yaml"
+  },
+  "blocks": {
+    "fold": -94,
+    "fold_id": 7,
+    "n_usable_folds": 96,
+    "gap": 80,
+    "train": {
+      "start": 0,
+      "stop": 43766,
+      "n": 43766,
+      "n_dropped": 0,
+      "first_timestamp": "2022-11-22T12:18:00",
+      "last_timestamp": "2022-12-22T21:43:00"
+    },
+    "val": {
+      "start": 43846,
+      "stop": 73846,
+      "n": 30000,
+      "n_dropped": 0,
+      "first_timestamp": "2022-12-22T23:04:00",
+      "last_timestamp": "2023-01-12T19:03:00"
+    },
+    "cal": {
+      "start": 73926,
+      "stop": 103926,
+      "n": 30000,
+      "n_dropped": 0,
+      "first_timestamp": "2023-01-12T20:24:00",
+      "last_timestamp": "2023-02-02T16:23:00"
+    },
+    "test": {
+      "start": 104006,
+      "stop": 118857,
+      "n": 14851,
+      "n_dropped": 0,
+      "first_timestamp": "2023-02-02T17:44:00",
+      "last_timestamp": "2023-02-13T01:14:00"
+    },
+    "read_range": {
+      "first_timestamp": "2022-11-22T12:18:00",
+      "last_timestamp": "2023-02-13T01:14:00"
+    },
+    "windows_dropped": {
+      "train": 0,
+      "val": 0,
+      "cal": 0,
+      "test": 0
+    }
+  }
+}
