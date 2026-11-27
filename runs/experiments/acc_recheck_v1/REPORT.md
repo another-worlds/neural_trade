@@ -17,9 +17,13 @@ structured results in [workflow_A_results.json](workflow_A_results.json)); adver
   arms have weak direction skill (capacity_v1 control h1 AUC 0.535, interval excludes 0.5) but **lose to the
   project's own linear baseline `logreg_lags` in about 90% of the 97 stored engine cells**, and a single
   fitting-free feature (minus the trailing 15-bar return) beats the network on the MVP's judgement folds. The
-  network adds nothing to a 13-feature logistic regression in a stack. Its calibrated P(up) is no better than a
-  constant. Its variance head, reported as skilful (CRPSS +0.02 to +0.06), is **worse than a trailing 60-bar
-  realised-volatility Gaussian** on CRPS in 45 of 45 cell-horizons and worse than a HAR forecast in all 30 control cells.
+  network adds nothing to a 13-feature logistic regression in a stack. Its calibrated P(up) is at the level of a
+  constant (with today's calibration fit; the stored runs' Brier above 0.25 came from an old under-converged fit). Its
+  variance head, reported as skilful (CRPSS +0.02 to +0.06), is **worse than a trailing 60-bar realised-volatility
+  Gaussian** on CRPS in 45 of 45 cell-horizons and trails a HAR forecast by about 0.08 Spearman in all 30 control cells.
+- **The single biggest defect found: the direction skip is never trained.** Its kernel stays at its random
+  initialisation and adds a large, seed-dependent, anti-predictive logit to every direction head; the network's deep
+  part alone has h0 AUC 0.54-0.57 where the served heads have 0.47-0.53 (C0 below). Seed-to-seed noise follows from it.
 - **The data the verdicts were judged on is not the reference market.** `Bitcoin_BTCUSDT.csv` is not Binance
   BTC/USDT (likely Bitstamp BTC/USD; clock UTC+4/+5 before a splice on 2024-09-13). The MVP's two pre-registered
   studies were judged on its 2023 folds, which overstate today's direction predictability by about 0.02 AUC.
@@ -64,10 +68,13 @@ structured results in [workflow_A_results.json](workflow_A_results.json)); adver
   raise out-of-sample h1 AUC over the logistic alone (stack minus logistic -0.0005 to -0.005 in every arm).
 - **Weak skill is real but small.** capacity_v1 control h1 0.535 ± 0.028 excludes 0.5; STATUS's "no direction skill"
   overstates it. The honest statement: weak skill, below a linear baseline, all of it a 10-60-minute reversal effect.
-- **Calibrated P(up) is never better than a constant.** Brier minus the class-prior Brier is >= 0 in every study (h1
-  +0.0032 [+0.0007, +0.0056] over 10 folds). Cause: the calibrator is temperature-only (no intercept), while the raw
-  heads are biased (control fold -93 h0: mean P 0.613 on the cal block at an up-rate of 0.498). Platt scaling with an
-  intercept on the same cal block reaches 0.2496 at h1 (the constant 0.5 scores 0.2500): no calibrated skill either way.
+- **Calibrated P(up) is never better than a constant.** As stored, Brier minus the class-prior Brier is >= 0 in every
+  study (h1 +0.0032 [+0.0007, +0.0056] over 10 folds) and above 0.25 in all 45 capacity_v1 cell-horizons. Verified
+  cause (verification `calibration`): those cells were calibrated by the pre-NT-124 gradient-descent temperature fit,
+  which stopped under-converged at T = 1.6-3.2 while the optimum lies at T = 5-1000. Refitting with today's bounded
+  search gives 0.2500 (pooled over 45 cells: 0.24999); Platt with an intercept adds nothing (+0.0002 to +0.0009, all
+  intervals include 0). So with today's code the calibrated P(up) is exactly at the constant level: no calibrated
+  skill, but no longer worse than a constant. Calibrated Brier/ECE of runs before 3dc03fac (2026-10-06) are artefacts.
 
 ### 3.2 Variance and intervals
 
@@ -75,11 +82,15 @@ structured results in [workflow_A_results.json](workflow_A_results.json)); adver
   weak reference. A trailing 60-bar realised-volatility Gaussian with one scale fitted on the cal block beats
   `const_var` by +0.037 to +0.040, and **every capacity_v1 arm's variance head is worse than that trivial reference in
   45 of 45 cell-horizons** (control h1 -0.021, SE 0.006).
-- A HAR forecast (log realised variance over 15/60/240/1,440 bars + hour) beats the head on Spearman with the
-  realised move in all 30 control cells (h1 -0.067 [-0.103, -0.031]), and on CRPS and QLIKE. A stack of the head with
-  HAR features does not beat HAR alone.
-- The head's Gaussian sigma is too small (cal block y^2/v about 2.4; plain +-1.645 sigma covers 0.78); the conformal
-  intervals repair coverage (0.90-0.91 everywhere).
+- A HAR forecast (log realised variance over 15/60/240/1,440 bars + hour, fitted on the cal block) beats the head on
+  Spearman with |move| in all 30 control cell-horizons: h1 -0.084 [-0.125, -0.044], h0 -0.085, h2 -0.081 (verified;
+  the first pass's -0.067 used a weaker HAR). The plain trailing 60-bar realised-volatility rank also beats the head
+  (h1 -0.069 [-0.108, -0.029]). A stack [head + HAR] adds +0.0004 [-0.0012, +0.0019] over HAR: the head carries no
+  variance information beyond HAR. Rescaling the head's sigma on cal does not close the CRPS gap.
+- The head's Gaussian sigma is too small out of sample (cal mean y^2/v 0.7-5.2, mean 2.6; test E[r^2]/E[v] 2.2-4.2; the
+  head's log-variance moves with slope 0.35-1.2 on the input's log realised variance, against 2 for a head that scales
+  with it). Verified cause: the dollar scale (C1): matching each block's input scale to training (a diagnostic oracle)
+  brings test E[r^2]/E[v] from 3.3 to 1.3. The conformal intervals repair coverage (0.90-0.91 everywhere).
 
 ### 3.3 Trading (zero cost, D-044)
 
@@ -108,17 +119,22 @@ decile spread of about 1 bp at 15 minutes (interval includes 0) against a mean |
   HAR Spearman with |move| 0.399 / 0.392 / 0.389, ahead of the trailing 60-bar variance in 10 of 10 months. logreg_lags
   with 10-day training reaches only 0.512 at h1 on Binance against 0.552 on the long file's 2023 folds.
 
-## 5. Why the networks are weak: causes found in the code (verification PENDING)
+## 5. Why the networks are weak: causes found in the code (adversarially verified, `wf_559abf2b-323`)
 
-| # | finding | numbers | where |
-|---|---|---|---|
-| C1 | Inputs and targets are dollars divided by one train-fit scale, not scale-free | capacity_v1 judgement folds: test/train std of the h1 dollar delta 2.10 / 2.08 / 1.52 / 2.64 / 2.18 (bps 1.1-1.9); over 89 folds 52% outside [0.67, 1.5]; inside one training block the dollar std grows 4.1x (median) | data/scaling.py:31-34, 88-93; trainer.py:326-327; splits.py (expanding tscv) |
-| C2 | The 82 indicator channels reach the Bi-GRU unnormalised | std 0.059 / 1.62 / 228.8 (min / median / max), 27 channels above 10, abs max 1,466; test/train std ratio median 2.2 | learnable_indicators.py:276-279; gru_attention.py:151 |
-| C3 | Every EWMA restarts at the window's first bar | weight on bar 0 at the last step: period 30 2%, 40 5.2%, 55 11.7%, 75 20.7% | utils/math.py:187-189, 236-241 |
-| C4 | The layout trains on fewer windows than it spends on val + cal; epochs are chosen on a composite loss | capacity_v1: train 14k-73k windows, val 30k + cal 30k in every fold; the default reference fold selects epochs on n_eff 234 by a ~15-term val_loss | splits.py; losses/functions.py:971-989 |
-| C5 | The 5 bps deadband masks many labels and selects the evaluation set on the outcome | 37-58% of h0 training labels masked; the evaluation mask raises AUC by 0.004-0.007 (both model and baseline) | functions.py:686-690; metrics/direction_labels.py:40-41 |
-| C6 | Temperature-only calibration (no intercept) | calibrated Brier > 0.25 in every arm; Platt 0.2496 | calibration/temperature_scaling.py |
-| C7 | Nothing checks prediction alignment | a 1-bar shift is not detected; future information scores 1.0 without a warning | experiments/scorer.py:301-303; evaluation/frame.py:47-53 |
+Each row was re-derived by an independent skeptic (xhigh effort) before entering this table; "verified" states what
+reproduced and what did not.
+
+| # | finding | numbers | where | verified |
+|---|---|---|---|---|
+| C0 | **The direction skip is never trained and injects a random, anti-predictive logit.** `DIRECTION_SKIP` (Dense(1), no bias, glorot init, L2 1e-4) reads 8 unstandardised features (scaled-dollar trailing changes, sd 0.4-5.3, plus log volume); with Adam at 1e-3 and 150-800 steps each weight moves about 0.1 from its random start, and seeds give unrelated kernels | capacity_v1 control, every fold: the skip logit's AUC 0.436-0.512 at every horizon, sd 2.3-4.9 logits at h0; the deep part alone h0 AUC 0.538-0.566 vs the served total 0.471-0.533 (h2 0.524-0.575 vs 0.503-0.543); corr(skip, deep) -0.4 to -0.87; within-fold seed sd of h1 AUC 0.0315 (fold -95: 0.559 / 0.476 / 0.552) | models/gru_attention.py:26-36, 91-92; models/head_kit.py:121 | found by the completeness critic from weights.h5 and the stored predictions (cpu_recheck/critic/skiplogit*.txt, initcmp_out.txt, seedspread_out.txt); tested on GPU by H1 `no_skip` |
+| C1 | Inputs and targets are dollars divided by one train-fit scale, not scale-free | capacity_v1 judgement folds: test/train std of the h1 dollar delta 2.10 / 2.08 / 1.52 / 2.64 / 2.18 (bps 1.13-1.86: the price level is 34-71% of the shift); 5-16% of test windows above the training p99 of scaled realised vol | data/scaling.py:31-34, 88-93; trainer.py:326-327 | partly: ratios exact; it is the main cause of the variance head's under-dispersion (oracle rescale 3.3 -> 1.3) but only about 36% of the h1 BCE excess over ln 2; "4x growth inside a training block" holds for long blocks ending 2024-25, not for these folds (they shrink 0.37-0.84x) |
+| C2 | The 82 indicator channels reach the Bi-GRU unnormalised | std from 0.02-0.11 (macd_hist) to 220-390 (CCI), 27 oscillator channels above 10 hold 99.9% of the input variance; about 92% of the Bi-GRU input-gate pre-activations are saturated (beyond 3) at initialisation and still after training | learnable_indicators.py:276-279; gru_attention.py:151 | partly: mechanism and the 27 channels exact; the extreme values depend on the seed |
+| C3 | Every EWMA restarts at the window's first bar | weight on bar 0 at the last step: period 30 2%, 40 5.2%, 60 14%, at trained periods 85-95 up to 26-29%; cascaded and ratio families are worse (VWAP 40 about 24-29% error, CCI 40 14%, ADX 28 19-20%); Donchian is exact | utils/math.py:187-189, 236-241 | partly: at textbook periods 67-75 of 81 channels are within 5% at the last bar; the learned-vs-frozen A/B stays a controlled comparison (both arms restart), but long learned periods are not "textbook indicators" |
+| C4 | The layout trains on fewer windows than it spends on val + cal; epochs are chosen on a composite loss | capacity_v1: train 14k-73k windows, val 30k + cal 30k in every fold; best-epoch val direction BCE is below ln 2 in only 16 / 29 / 19 of 105 stored cells (h0 / h1 / h2); the smaller capacity arms hit the 14-epoch cap (linear_indicators: last epoch in 5 of 5 folds) | splits.py; losses/functions.py:971-989 | critic (cpu_recheck/critic/epochs_out.txt) |
+| C5 | A momentum prior contradicts the only signal | `extended_trend_loss` (LAMBDA_EXTENDED_TREND 0.1) pulls each price head toward the past delta over the same 10/15/20 bars, while the data's signal is a 10-60-minute reversal; never ablated | losses/functions.py:322-358 | critic, by reading; not tested tonight |
+| C6 | The 5 bps deadband masks many labels and selects the evaluation set on the outcome | 37-58% of h0 training labels masked; the evaluation mask raises AUC by 0.004-0.007 (model and baseline alike) | functions.py:686-690; metrics/direction_labels.py:40-41 | eval-audit |
+| C7 | Nothing checks prediction alignment | a 1-bar shift is not detected; future information scores 1.0 without a warning | experiments/scorer.py:301-303; evaluation/frame.py:47-53 | eval-audit (no number is wrong today) |
+| C8 | The heads disagree across horizons and the price head is unused | P(up) Spearman between horizons from -0.62 to +0.76 although the targets correlate about 0.8; the served delta is exactly 0 (beta = 0) in about a third of the runs | heads (critic heads_out.txt) | critic |
 
 ## 6. Tonight's experiments (PENDING)
 
