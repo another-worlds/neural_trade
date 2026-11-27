@@ -355,3 +355,40 @@ def test_trained_run_serves_the_same_variance_through_the_predictor(tmp_path, tf
     moved = p.model.predict(tf.data.Dataset.from_tensor_slices(windows).batch(16), verbose=0)
     assert not np.allclose(np.asarray(moved[2]), np.asarray(proper[2]), rtol=1e-3)
     np.testing.assert_array_equal(np.asarray(moved[0]), np.asarray(proper[0]))   # the price head ignores them
+
+
+@pytest.mark.stability
+def test_train_steps_with_extreme_context_stay_finite_and_train_the_context_kernel(tf):
+    """Strict mode (masks off): a few real train steps of gru_attention with the switch on and context values at
+    +-8 standard deviations give finite losses and gradients, and the gradient reaches the zero-initialised kernel."""
+    from neural_trade.registries.models import Models
+    from neural_trade.training.custom_model import CustomTrainModel
+    from neural_trade.training.optim import build_optimizers
+    from neural_trade.utils.seeding import seed_everything
+
+    cfg = Config().override(VARIANCE_CONTEXT=True, INPUT_SERIES=["close", "volume"], INDICATOR_FAMILIES={},
+                            MA_SPANS=[5], MACD_SETTINGS=[{"fast": 12, "slow": 26, "signal": 9}], RSI_PERIODS=[14],
+                            BB_PERIODS=[20], BATCH_SIZE=32, STRICT_LOSS_MASKS=True)
+    cfg.validate()
+    tf.keras.backend.clear_session()
+    seed_everything(0)
+    base = Models.build(cfg.MODEL_NAME, cfg)
+    opt = build_optimizers(cfg)
+    m = CustomTrainModel(base_model=base, pred_scale=1.0, pred_mean=0.0, config=cfg, indicator_optimizer=opt.indicator,
+                         inputs=base.inputs, outputs=base.outputs)
+    m.compile(optimizer=opt.main)
+    rng = np.random.default_rng(0)
+    n = 128
+    x = np.stack([rng.normal(0.0, 1.0, size=(n, cfg.LOOKBACK)), rng.uniform(0.5, 2.0, size=(n, cfg.LOOKBACK))], -1)
+    ctx = rng.choice([-8.0, 8.0], size=(n, 7))
+    X = append_context(x.astype("float32"), ctx)
+    y = rng.normal(0.0, 1.0, size=(n, 3)).astype("float32")
+    lc = np.full((n, 1), 100_000.0, dtype="float32")
+    ext = rng.normal(0.0, 1.0, size=(n, 3)).astype("float32")
+    ds = tf.data.Dataset.from_tensor_slices((X, y, lc, ext)).batch(32)
+    hist = m.fit(ds, epochs=1, verbose=0)
+    assert np.isfinite(hist.history["loss"]).all()
+    assert float(m.nonfinite_grad_steps.result()) == 0.0
+    for i in range(3):
+        k = m.get_layer(f"variance_h{i}_context").get_weights()[0]
+        assert np.isfinite(k).all() and np.abs(k).max() > 0.0
