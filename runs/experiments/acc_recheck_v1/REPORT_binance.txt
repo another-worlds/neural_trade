@@ -1,0 +1,129 @@
+REPORT acc_recheck_v1 part B (descriptive, no verdict). Experimenter run 2026-11-27.
+Setup: Binance spot BTC/USDT 1-minute, 2025-10-01..2026-10-12 (sha256 b2b28099...), default network gru_attention (OHLCV + 14 families,
+DIRECTION_SKIP on, LAMBDA_SOFT_ECE 0, LAMBDA_VOL 0, calibrated, cost 0), timed layout (train 43,200 / val 30,000 / cal 30,000 / OOS 14,851, gap 80),
+10 folds, seed 0, scenario configs/scenarios/acc_recheck_binance.yaml. Code: pinned worktree D:/Разобрать/nt/nt_exp_acc_binance (1cb46ac2).
+Folds -10..-2 are dev (n=9, t interval 8 df); fold -1 shown separately, never ranks.
+Cells: all 10 status done; fold -10 inspected first (meta blocks dates equal the SPEC table: train 2025-10-17..11-16, OOS 2025-12-28..2026-01-07;
+predictions_oos.npz present). All 10 OOS/train dates rebuilt from meta equal the CSV timestamps. Recomputed network AUC/Brier/CRPS/CRPSS/Spearman
+equal result.json exactly (max abs diff 0.0).
+GPU: train 68.0 min + scoring ~4 min = 72.0 min cell wall time (budget 1.4 h, cap 2 h). The driver waited ~9 minutes for the GPU
+(another process, acc_recheck_hgate, held it); driver wall 4,732 s incl. waits. No failures.
+Files: summary_binance.json (all per-cell numbers), REPORT_binance_tables.txt (full per-cell, mean and paired tables), analyze_binance.py,
+run_cells_binance.sh, logs/driver_binance.log, logs/run_acc_recheck_binance.log.
+
+RUN IDS (fold: id; all in runs/scenarios/acc_recheck_binance/)
+  -10: 20261127T180515Z-1cb46ac2-e09e069e-control__f-10__s0-d698d1  OOS 2025-12-28..2026-01-07  epochs_run 11 best epoch 5 train 421s
+  -9: 20261127T182541Z-1cb46ac2-723111e0-control__f-9__s0-d698d1  OOS 2026-01-28..2026-02-07  epochs_run 11 best epoch 5 train 461s
+  -8: 20261127T183421Z-1cb46ac2-7bfde628-control__f-8__s0-d698d1  OOS 2026-02-28..2026-03-10  epochs_run 9 best epoch 3 train 356s
+  -7: 20261127T184110Z-1cb46ac2-a925c53c-control__f-7__s0-d698d1  OOS 2026-03-31..2026-04-10  epochs_run 12 best epoch 6 train 449s
+  -6: 20261127T184925Z-1cb46ac2-000f8045-control__f-6__s0-d698d1  OOS 2026-04-30..2026-05-11  epochs_run 10 best epoch 4 train 371s
+  -5: 20261127T185621Z-1cb46ac2-ce2dba11-control__f-5__s0-d698d1  OOS 2026-05-31..2026-06-11  epochs_run 12 best epoch 6 train 425s
+  -4: 20261127T190409Z-1cb46ac2-e7275446-control__f-4__s0-d698d1  OOS 2026-07-01..2026-07-12  epochs_run 10 best epoch 4 train 360s
+  -3: 20261127T191055Z-1cb46ac2-0d05d1c2-control__f-3__s0-d698d1  OOS 2026-08-01..2026-08-12  epochs_run 12 best epoch 6 train 420s
+  -2: 20261127T191840Z-1cb46ac2-ed109101-control__f-2__s0-d698d1  OOS 2026-09-01..2026-09-12  epochs_run 12 best epoch 6 train 447s
+  -1: 20261127T192709Z-1cb46ac2-b165eafc-control__f-1__s0-d698d1  OOS 2026-10-02..2026-10-12  epochs_run 10 best epoch 4 train 368s
+
+KEY NUMBERS, mean over folds -10..-2 [95% t interval]
+ metric                         h0                          h1                          h2
+auc_masked                 +0.4946 [ +0.4751, +0.5141]   +0.5269 [ +0.5197, +0.5340]   +0.5059 [ +0.4918, +0.5199]
+auc_unmasked               +0.4981 [ +0.4843, +0.5119]   +0.5212 [ +0.5147, +0.5276]   +0.5057 [ +0.4944, +0.5171]
+auc_logreg_lags            +0.5238 [ +0.5146, +0.5330]   +0.5266 [ +0.5169, +0.5364]   +0.5276 [ +0.5161, +0.5392]
+auc_lr13                   +0.5230 [ +0.5148, +0.5312]   +0.5253 [ +0.5161, +0.5345]   +0.5272 [ +0.5157, +0.5387]
+auc_contrarian             +0.5269 [ +0.5202, +0.5337]   +0.5279 [ +0.5207, +0.5351]   +0.5264 [ +0.5210, +0.5318]
+brier_minus_prior          +0.0003 [ -0.0002, +0.0008]   -0.0001 [ -0.0006, +0.0003]   +0.0005 [ -0.0006, +0.0015]
+bce                        +0.6937 [ +0.6926, +0.6949]   +0.6928 [ +0.6919, +0.6937]   +0.6941 [ +0.6918, +0.6964]
+sp_absmove                 +0.2932 [ +0.2415, +0.3448]   +0.2910 [ +0.2390, +0.3430]   +0.2828 [ +0.2299, +0.3357]
+sp_har_absmove             +0.3615 [ +0.3170, +0.4060]   +0.3566 [ +0.3145, +0.3987]   +0.3498 [ +0.3062, +0.3935]
+sp_rv_absmove              +0.3548 [ +0.3116, +0.3979]   +0.3513 [ +0.3106, +0.3921]   +0.3442 [ +0.3008, +0.3877]
+qlike                     +10.6766 [+10.0668,+11.2864]  +11.0501 [+10.4190,+11.6811]  +11.3734 [+10.7298,+12.0169]
+qlike_har                 +10.5577 [ +9.9091,+11.2064]  +10.9619 [+10.3094,+11.6144]  +11.2512 [+10.5956,+11.9069]
+qlike_rv_gauss            +10.6868 [+10.0681,+11.3054]  +11.1096 [+10.4857,+11.7335]  +11.4106 [+10.7769,+12.0442]
+crps                      +73.1719 [+48.4958,+97.8481]  +89.3231 [+58.7982,+119.8480] +103.1080 [+68.2383,+137.9778]
+crps_har                  +72.8807 [+47.3221,+98.4393]  +89.3192 [+57.9879,+120.6505] +103.0674 [+67.0873,+139.0475]
+crps_rv_gauss             +71.7010 [+46.3860,+97.0160]  +87.9848 [+56.8767,+119.0928] +101.4591 [+65.8858,+137.0323]
+crpss_const_var            +0.0715 [ +0.0233, +0.1196]   +0.0753 [ +0.0239, +0.1268]   +0.0718 [ +0.0215, +0.1222]
+crpss_har_vs_const         +0.0803 [ +0.0164, +0.1443]   +0.0788 [ +0.0161, +0.1415]   +0.0762 [ +0.0134, +0.1391]
+crpss_rv_gauss_vs_const    +0.0953 [ +0.0335, +0.1571]   +0.0929 [ +0.0323, +0.1535]   +0.0906 [ +0.0300, +0.1513]
+crpss_vs_rv_gauss          -0.0283 [ -0.0493, -0.0073]   -0.0206 [ -0.0357, -0.0056]   -0.0221 [ -0.0386, -0.0056]
+coverage90                 +0.8987 [ +0.8911, +0.9062]   +0.8985 [ +0.8908, +0.9062]   +0.8972 [ +0.8870, +0.9073]
+width90                  +428.6894 [+279.4813,+577.8975] +528.9186 [+345.7124,+712.1247] +608.8792 [+402.3038,+815.4545]
+(Spearman of the variance with |move| equals that with the squared move; sp_err2 vs stored corr_var_err2_spearman is in summary_binance.json, the served delta is near 0, so sp_err2 is within 0.0005 of it)
+
+PAIRED network minus baseline, folds -10..-2 (reported, not judged)
+  h0/auc_masked minus auc_logreg_lags                -0.02926 [-0.05199, -0.00653]
+  h0/auc_masked minus auc_lr13                       -0.02839 [-0.05006, -0.00673]
+  h0/auc_masked minus auc_contrarian                 -0.03234 [-0.05148, -0.01320]
+  h0/auc_unmasked minus auc_lr13_unmasked            -0.02218 [-0.03561, -0.00874]
+  h0/auc_unmasked minus auc_contrarian_unmasked      -0.02415 [-0.03600, -0.01230]
+  h0/brier minus brier_lr13                          +0.00003 [-0.00066, +0.00072]
+  h0/brier minus brier_logreg_lags                   +0.00016 [-0.00068, +0.00099]
+  h0/bce minus bce_lr13                              +0.00008 [-0.00136, +0.00152]
+  h0/sp_absmove minus sp_har_absmove                 -0.06833 [-0.10438, -0.03227]
+  h0/sp_absmove minus sp_rv_absmove                  -0.06163 [-0.09671, -0.02655]
+  h0/crps minus crps_har                             +0.29123 [-1.18465, +1.76710]
+  h0/crps minus crps_rv_gauss                        +1.47090 [+0.43776, +2.50404]
+  h0/qlike minus qlike_har                           +0.11884 [+0.03990, +0.19779]
+  h0/qlike minus qlike_rv_gauss                      -0.01020 [-0.07606, +0.05566]
+  h0/crpss_const_var minus crpss_har_vs_const        -0.00885 [-0.03135, +0.01365]
+  h0/crpss_const_var minus crpss_rv_gauss_vs_const   -0.02385 [-0.04097, -0.00672]
+  h1/auc_masked minus auc_logreg_lags                +0.00021 [-0.00945, +0.00986]
+  h1/auc_masked minus auc_lr13                       +0.00153 [-0.00791, +0.01097]
+  h1/auc_masked minus auc_contrarian                 -0.00104 [-0.01178, +0.00970]
+  h1/auc_unmasked minus auc_lr13_unmasked            -0.00067 [-0.00684, +0.00551]
+  h1/auc_unmasked minus auc_contrarian_unmasked      -0.00336 [-0.01205, +0.00533]
+  h1/brier minus brier_lr13                          -0.00046 [-0.00100, +0.00009]
+  h1/brier minus brier_logreg_lags                   -0.00034 [-0.00092, +0.00024]
+  h1/bce minus bce_lr13                              -0.00094 [-0.00203, +0.00015]
+  h1/sp_absmove minus sp_har_absmove                 -0.06558 [-0.09735, -0.03382]
+  h1/sp_absmove minus sp_rv_absmove                  -0.06034 [-0.09277, -0.02792]
+  h1/crps minus crps_har                             +0.00394 [-1.42229, +1.43017]
+  h1/crps minus crps_rv_gauss                        +1.33835 [+0.35196, +2.32475]
+  h1/qlike minus qlike_har                           +0.08819 [+0.01294, +0.16344]
+  h1/qlike minus qlike_rv_gauss                      -0.05957 [-0.13867, +0.01953]
+  h1/crpss_const_var minus crpss_har_vs_const        -0.00348 [-0.02106, +0.01410]
+  h1/crpss_const_var minus crpss_rv_gauss_vs_const   -0.01760 [-0.03002, -0.00517]
+  h2/auc_masked minus auc_logreg_lags                -0.02175 [-0.03617, -0.00732]
+  h2/auc_masked minus auc_lr13                       -0.02131 [-0.03044, -0.01219]
+  h2/auc_masked minus auc_contrarian                 -0.02052 [-0.03632, -0.00472]
+  h2/auc_unmasked minus auc_lr13_unmasked            -0.01633 [-0.02257, -0.01009]
+  h2/auc_unmasked minus auc_contrarian_unmasked      -0.01573 [-0.02702, -0.00445]
+  h2/brier minus brier_lr13                          +0.00021 [-0.00096, +0.00138]
+  h2/brier minus brier_logreg_lags                   +0.00014 [-0.00125, +0.00152]
+  h2/bce minus bce_lr13                              +0.00045 [-0.00200, +0.00289]
+  h2/sp_absmove minus sp_har_absmove                 -0.06707 [-0.09386, -0.04028]
+  h2/sp_absmove minus sp_rv_absmove                  -0.06145 [-0.09139, -0.03151]
+  h2/crps minus crps_har                             +0.04062 [-1.68703, +1.76827]
+  h2/crps minus crps_rv_gauss                        +1.64895 [+0.44984, +2.84807]
+  h2/qlike minus qlike_har                           +0.12212 [+0.02592, +0.21833]
+  h2/qlike minus qlike_rv_gauss                      -0.03720 [-0.13658, +0.06219]
+  h2/crpss_const_var minus crpss_har_vs_const        -0.00442 [-0.02290, +0.01405]
+  h2/crpss_const_var minus crpss_rv_gauss_vs_const   -0.01882 [-0.03237, -0.00527]
+
+BACKTEST, zero cost, folds -10..-2 (calibrated_quantile): net Sharpe -4.36 [-7.50, -1.21]; buy-and-hold +1.47 [-3.54, +6.47];
+random null (same frequency) +0.00 [-0.38, +0.38]; total return -4.3% [-7.9%, -0.7%]; trades per fold 600 [529, 672].
+Per fold net Sharpe (-10..-1): -3.13 -5.89 -1.37 +2.78 -7.40 -7.70 -10.03 -5.95 -0.50 -1.07; random-null percentile of the fold Sharpe (stored, in percent) is
+below 50 in 8 of 10 folds (32,11,38,66,8,8,1,18,56,42).
+FOLD -1 (test, shown only): AUC h0/h1/h2 0.4955/0.5061/0.5035; logreg_lags 0.5136/0.4937/0.4888; lr13 0.5295/0.5280/0.5310;
+CRPSS vs const_var 0.0439/0.0461/0.0460; vs rv_gauss -0.009/-0.006/-0.005; Spearman |move| 0.419/0.428/0.429 (HAR 0.453/0.446/0.436).
+
+READING (descriptive)
+- Direction: the default network has no usable direction signal on Binance. Masked AUC h0 0.495, h1 0.527, h2 0.506; only h1 has an interval above 0.5
+  ([0.520, 0.534]). Network minus logreg_lags / lr13 / contrarian: h1 about 0 (+0.0002, +0.0015, -0.0010, intervals include 0); h0 -0.029/-0.028/-0.032 and
+  h2 -0.022/-0.021/-0.021 (intervals exclude 0: the network is worse). The one-feature contrarian score (AUC 0.527-0.528) matches the network at h1 and beats it at h0, h2.
+  Calibrated Brier minus the cal-block class prior: h1 -0.00014 [-0.0006, +0.0003], h0 +0.0003, h2 +0.0005: no gain over a constant.
+- Variance: CRPSS vs const_var +0.072/+0.075/+0.072 (mostly volatility clustering). Against rv_gauss the network is worse by 0.02-0.03 CRPSS
+  (intervals exclude 0), against HAR CRPSS differences -0.009/-0.003/-0.004 (include 0) but the Spearman with |move| is lower than HAR by 0.066-0.068
+  (all three horizons exclude 0) and QLIKE is worse by 0.09-0.12 (exclude 0). 90% coverage 0.897-0.899 (target 0.90).
+- Part B is a control arm for H1/H2: fold -2 cell is 20261127T191840Z-1cb46ac2-ed109101-control__f-2__s0-d698d1 (reproducibility gate reference).
+
+DEVIATIONS / NOTES
+1. rv_gauss k: first implemented as the Gaussian MLE (k^2 = mean y^2/scale^2 on cal); in fold -2 the cal block has trailing-60-bar realised
+   vols down to 1.2e-7 (flat spells), so k blew up to 33 and rv_gauss CRPS exploded. Replaced before reading any verdict by the CRPS-optimal k on the
+   cal block (grid 0.3..5; k = 0.85-0.90 on all folds). k_mle is kept in summary_binance.json (rv_k_mle). The SPEC does not fix the estimator.
+2. HAR: least squares on log(y^2+1) of the price change per horizon, features log mean-squared 1-min return over 15/60/240/1440 bars + 24 UTC-hour dummies,
+   Duan smearing correction, Gaussian with mean 0; fitted on the training block only. lr13: StandardScaler + LogisticRegression(C=1) on the masked
+   training labels. Contrarian sign fixed on the training block (always +1 here). Bollinger %b = (c-(ma20-2sd))/(4sd). RSI uses a simple 14-bar mean.
+3. logreg_lags is the stored scorer baseline (masked AUC/Brier only; no unmasked version).
+4. The 2 h driver cap includes time waiting for the GPU; not reached (4,732 s).
+5. Part S: its driver was restarted by someone while I waited ("no new result, stopping" at 17:03Z was followed by a relaunch); I waited until "all cells done"
+   (18:01Z) before starting. Nothing committed; nothing in src/ or tests/ edited.
