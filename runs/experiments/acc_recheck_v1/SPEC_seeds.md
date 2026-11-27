@@ -55,3 +55,11 @@ finished). RUNBOOK GPU-free check before every cell; one cell at a time.
 
 The SPEC is lead-verified, not QA-checked: it draws no verdict and changes nothing (D-060 "QA by risk"); the
 REPORT's numbers are checked by QA with the rest of acc_recheck_v1.
+
+## Erratum (2026-11-28, appended after the results; the design above is unchanged)
+
+R1's expectation of bit-identical arrays ("GRU training is deterministic on this GPU since NT-114/NT-074") was wrong
+for the default mode: `DETERMINISTIC_GRU` is off and the runner does not call `seed_everything(deterministic=True)`,
+so the attention model's cuDNN GRU trains non-deterministically (NT-074's own check). The H parts' gate measured the
+run-to-run floor (AUC 0.035 / 0.011 / 0.020 at h0 / h1 / h2 on one fold); R1's differences lie inside it (qa-deep of
+2026-11-28, cpu_recheck is in REPORT.md section 6.1).

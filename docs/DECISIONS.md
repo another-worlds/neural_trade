@@ -909,6 +909,10 @@ that extend or partly replace an entry.
 - **Consequence:** OPERATING_MODEL "Sweeps and pre-registered studies" (Seeds per fold), `.claude/agents/experimenter.md`;
   NT-314 done by this entry; GPU estimates of later studies triple unless they use more folds.
 - **Evidence:** runs/experiments/acc_recheck_v1/REPORT_seeds.txt, summary_seeds.json.
+- **Note (2026-11-28, qa-deep):** the context's "much of the seed noise comes from the random skip" is not supported: two
+  runs of the same code, seed and fold differ by up to 0.035 AUC because the attention model's cuDNN GRU trains
+  non-deterministically by default (`DETERMINISTIC_GRU` off, NT-074). The measured noise is seed plus run-to-run noise;
+  the rule stands, and a deterministic mode would not remove the seed part (NT-312).
 
 ## D-071 The tactical session's owner decisions of 2026-10-11/13, recorded late (owner; entry by the lead, 2026-11-28)
 - **Context:** the tactical journal (branch `nt-tactical`: `docs/TACTICAL.md`, `runs/tactical/LOG.md` "For the MVP lead")

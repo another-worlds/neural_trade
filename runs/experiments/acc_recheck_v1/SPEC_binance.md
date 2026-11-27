@@ -138,3 +138,13 @@ timed layout windows fewer sequences). Part B: 10 cells, about 1.4 h, cap 2 h. H
 3 h. H2: 9 + 1 cells, about 1.4 h, cap 2 h. Order: part S, B, H1, H2; H1 and H2 run only after their code passes
 QA. One cell at a time with the RUNBOOK GPU-free check before each; the first cell of part B is inspected before
 the rest (the timed layout has never trained end to end).
+
+## Errata (2026-11-28, appended after the results; the design and the verdicts are unchanged)
+
+- A1's description of the skip inputs: "plus log volume" should read "plus the log of the window's 1-bar close-change
+  volatility" (models/gru_attention.py:31-36).
+- A2's sentence "Part S's R1 ... concerned a 137-commit code difference, not run-to-run repeatability" was wrong: R1
+  is explained by run-to-run nondeterminism (`DETERMINISTIC_GRU` off), as the gate itself then showed (REPORT 6.1, 6.4).
+- The "better" rule above ("interval excludes 0 and the mean reaches the minimum effect") is looser than the comparator's
+  implementation (lower bound >= minimum effect, experiments/comparator.py:576-583); every verdict here is inconclusive
+  under either.

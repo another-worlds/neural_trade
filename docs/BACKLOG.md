@@ -4095,7 +4095,7 @@ changes).
 - **priority / type / role:** P1 / bug / implementer
 - **area:** `src/neural_trade/models/gru_attention.py` (skip features and Dense, lines ~26-36, 91-92), `models/head_kit.py:121`, the trainer hook pattern of NT-305, `core/config.py`, a new test file
 - **depends on:** acc_recheck_v1 H1 result
-- **why:** acc_recheck_v1 REPORT C0: the `DIRECTION_SKIP` kernel (glorot init, L2 1e-4, unstandardised scaled-dollar features with sd 0.4-5.3 plus log volume) moves about 0.1 in 150-800 steps; its logit has AUC 0.436-0.512 at every horizon of every capacity_v1 control fold and sd 2.3-4.9 logits at h0; the deep part alone has h0 AUC 0.538-0.566 against a served 0.471-0.533; seeds give unrelated skip kernels (within-fold seed sd of h1 AUC 0.025, part S).
+- **why:** acc_recheck_v1 REPORT C0: the `DIRECTION_SKIP` kernel (glorot init, L2 1e-4, unstandardised scaled-dollar features with sd 0.4-5.3 plus the log of the window's 1-bar close-change volatility) moves about 0.1 in 150-800 steps; its logit has AUC 0.436-0.512 at every horizon of every capacity_v1 control fold and sd 2.3-4.9 logits at h0; the deep part alone has h0 AUC 0.538-0.566 against a served 0.471-0.533; seeds give unrelated skip kernels (within-fold seed sd of h1 AUC 0.025, part S).
 - **acceptance:** (1) new switches with today's default (`DIRECTION_SKIP_INIT: glorot` | `zero` | `logistic`; `DIRECTION_SKIP_STANDARDIZE: false` | `true`), golden unchanged; (2) `standardize`: skip features standardised with training-block statistics, frozen and saved (as NT-305); `logistic`: before the first step the skip kernel and the head bias are set to an L2 logistic fit of the training-block labels (the loss's deadband mask) on the standardised features, so the initial P(up) equals that fit (test); (3) tests: no leak (planted values outside training do not move the fit), the fit's training-block AUC equals sklearn's; (4) a pre-registered study against control with at least 3 seeds per fold (NT-314).
 - **source:** acc_recheck_v1 (2026-11-27), completeness critic of wf_559abf2b-323 (cpu_recheck/critic/).
 - **note (lead, 2026-11-28, acc_recheck_v1):** H1 `no_skip` (skip removed before training) on 9 Binance folds: h1 AUC -0.0055 [-0.0181, +0.0071] (inconclusive), h0 +0.015 and h2 +0.013, heads coherent across horizons (Spearman of P(up) h0-h1 0.25 -> 0.73), but CRPSS h1 -0.014 and h2 -0.0095 (guard-rails failed). Post-hoc deletion of the trained skip lifts h0 +0.033, h2 +0.019. Removing the skip is not the fix; train it (this item).
@@ -4180,7 +4180,7 @@ changes).
 - **priority / type / role:** P2 / process / lead
 - **area:** `docs/OPERATING_MODEL.md` "Sweeps and pre-registered studies", `.claude/agents/experimenter.md`, the `/next` skill if it cites the rule
 - **depends on:** -
-- **why:** acc_recheck_v1 part S: the within-fold seed sd of h1 AUC is 0.025, as large as the fold-to-fold sd (0.023); the MVP's headline 0.535 is seed 0's, the best of three seeds (3-seed mean 0.523); a 1-seed 5-fold design cannot separate 0.535 from 0.52 (t half-width 0.028). Much of the seed noise comes from the random skip (NT-307).
+- **why:** acc_recheck_v1 part S: the within-fold seed sd of h1 AUC is 0.025, as large as the fold-to-fold sd (0.023); the MVP's headline 0.535 is seed 0's, the best of three seeds (3-seed mean 0.523); a 1-seed 5-fold design cannot separate 0.535 from 0.52 (t half-width 0.028). The noise is seed plus run-to-run noise (the default cuDNN GRU is non-deterministic, NT-312).
 - **acceptance:** the rule written where the study rules live: an arm-vs-arm verdict on network outputs uses at least 3 seeds per judgement fold (paired on the per-fold seed mean) or at least 15 judgement folds, with the power stated in the SPEC.
 - **source:** acc_recheck_v1 (2026-11-27).
 
@@ -4191,7 +4191,7 @@ changes).
 - **status:** todo
 - **priority / type / role:** P2 / research / implementer then experimenter
 - **area:** `serving/`, the engine's scoring of a k-seed mean
-- **depends on:** NT-307 (an ensemble partly averages the random skips away; measure again after the fix)
+- **depends on:** NT-307 (measure again after the fix; an ensemble also averages the run-to-run noise away)
 - **why:** acc_recheck_v1 part S R3, on capacity_v1's folds (already used by a verdict, so descriptive): the logit-mean of 3 seeds raises h1 AUC by +0.016 [+0.006, +0.026] and h2 by +0.013 [+0.006, +0.020] over the mean single seed; CRPSS +0.004 to +0.005 at every horizon; still below logreg_lags at h0 and h1.
 - **acceptance:** an engine option that trains k seeds per cell and scores their mean; a pre-registered study on fresh folds; the cost (k x training) stated.
 - **source:** acc_recheck_v1 (2026-11-27), REPORT_seeds.txt.
