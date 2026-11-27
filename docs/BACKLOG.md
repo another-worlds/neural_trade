@@ -4173,7 +4173,7 @@ changes).
 
 **Verdicts on network arms need several seeds per fold**
 
-- **status:** todo (the lead records the rule as a decision at the handoff of 2026-11-27/28)
+- **status:** done (2026-11-28): D-070; OPERATING_MODEL "Seeds per fold" and `.claude/agents/experimenter.md` updated (lead; a planning-doc change, no QA per OPERATING_MODEL "QA is for items, not for bookkeeping").
 - **priority / type / role:** P2 / process / lead
 - **area:** `docs/OPERATING_MODEL.md` "Sweeps and pre-registered studies", `.claude/agents/experimenter.md`, the `/next` skill if it cites the rule
 - **depends on:** -

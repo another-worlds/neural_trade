@@ -35,7 +35,9 @@ write and when.
   "A beats B" is judged by the paired comparator (D-025, NT-032). **A verdict's pairs are (seed, fold)
   over judgement folds that no choice used; the SPEC names them before any GPU time (fold -1 x at
   least 5 seeds today; more held-out folds from the long history once NT-041 exists); at least 5
-  pairs.** A negative verdict is a valid outcome (VISION).
+  pairs.** Network arms need at least 3 seeds per judgement fold or at least 15 folds, with the
+  power stated in the SPEC (D-070, OPERATING_MODEL "Seeds per fold"). A negative verdict is a valid
+  outcome (VISION).
 - **Sweeps** (a search over configurations). Exploratory: they rank on the dev folds only, and the
   test-fold columns are shown and never rank, pick or prune (D-020). A quick sweep (about 5 minutes)
   needs no spec. An Optuna sweep commits its scenario / sweep spec with its stated budget (NT-030's

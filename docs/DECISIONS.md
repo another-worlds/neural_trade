@@ -83,6 +83,8 @@ that extend or partly replace an entry.
 | D-067 | The trading desk track: a TradingView-like desk as `neural_trade/desk/`, built on stable libraries in the `nt` env, planned by the lead for Sonnet implementers | owner (the request, the subpackage, Binance spot paper + guarded live); lead (the plan; stack B pending the owner's answer) | D-068 |
 | D-068 | Desk stack B; the desk packages live in a venv that inherits `nt`, `nt` untouched | owner (Q0 read as stack B: lead's reading) | |
 | D-069 | Re-check the networks' accuracy and run experiments for predictive power; the GPU is allowed for this work | owner (GPU scope, Binance forward bars, working-copy path: lead's readings) | |
+| D-070 | Verdicts between network arms use at least 3 seeds per judgement fold or at least 15 folds | lead | |
+| D-071 | The tactical session's owner decisions of 2026-10-11/13, recorded late | owner (recorded by the lead) | |
 
 ## D-001 Stay on TensorFlow 2.10 / Keras 2 (owner, 2026-09-22)
 - **Context:** TF 2.10 is the last release with native Windows GPU support; the owner trains on a
@@ -893,3 +895,29 @@ that extend or partly replace an entry.
   editable install still points at `D:\nt\neural_trade\src`, so every command sets `PYTHONPATH` to the checkout's `src` until the
   owner approves re-pointing it (STATUS).
 - **Consequence:** the study's SPEC and REPORT; backlog items from its findings.
+
+## D-070 Verdicts between network arms use at least 3 seeds per judgement fold or at least 15 folds (lead, 2026-11-28)
+- **Context:** D-046 made the fold the unit of inference with at least 5 judgement folds and allowed one seed per fold.
+  acc_recheck_v1 part S measured the seed noise of today's default network on capacity_v1's folds: within-fold seed
+  sd of h1 AUC 0.025, as large as the fold-to-fold sd (0.023); the MVP's headline 0.535 is the best of three seeds
+  (3-seed mean 0.523), and a 1-seed 5-fold mean has a t half-width of 0.028. Much of the seed noise comes from the
+  random, untrained direction skip (NT-307), which seeds draw differently.
+- **Decision:** extends D-046. A verdict between arms of the network (anything judged on its outputs) uses at least 3
+  seeds per judgement fold, paired on the per-fold seed mean, or at least 15 judgement folds with one seed; the SPEC
+  states the expected power from the measured seed noise. Price-only baselines and CPU rescoring need no seeds.
+  Studies already registered (acc_recheck_v1 H1/H2, 1 seed x 9 folds) keep their design and state their power.
+- **Consequence:** OPERATING_MODEL "Sweeps and pre-registered studies" (Seeds per fold), `.claude/agents/experimenter.md`;
+  NT-314 done by this entry; GPU estimates of later studies triple unless they use more folds.
+- **Evidence:** runs/experiments/acc_recheck_v1/REPORT_seeds.txt, summary_seeds.json.
+
+## D-071 The tactical session's owner decisions of 2026-10-11/13, recorded late (owner; entry by the lead, 2026-11-28)
+- **Context:** the tactical journal (branch `nt-tactical`: `docs/TACTICAL.md`, `runs/tactical/LOG.md` "For the MVP lead")
+  asked the MVP lead to record these owner decisions; no MVP session did until now.
+- **Decision (owner, as quoted there):** (1) the tactical session may study any target, not only direction ("разрешаю
+  брать любые цели"; widens D-063's goal); (2) long GPU studies run in a reduced form with the precision loss stated
+  instead of being skipped ("сократи за счёт потерь точности"); (3) every tactical result that read bars after
+  2025-07-20 is recomputed with that cutoff ("пересчитать"); (4) Binance BTC/USDT 1-minute bars after 2025-09-29 are
+  downloaded into a separate file for the H62 forward test, the main file unchanged ("Делай"; an exception to D-050);
+  (5) hill-climb v2: a lockbox of past months, objective Calmar / return at 2 bps round trip, 1-hour scale.
+- **Consequence:** the forward file `nt_fwd_data/` exists under (4); D-069 (2) reads its use for re-measuring the
+  networks as within the reference setup. No MVP default changes.

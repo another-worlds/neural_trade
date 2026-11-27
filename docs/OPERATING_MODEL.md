@@ -211,6 +211,11 @@ live here only; RUNBOOK, the agent files and the backlog point here.
     at least 5 distinct judgement folds that no choice used, named in the SPEC before any GPU time
     (the long history has 13 usable folds). Seeds on one fold share its sampling noise, so one fold x
     several seeds cannot give a verdict.
+  - **Seeds per fold** (D-070): a verdict between arms of the network (anything judged on its outputs)
+    uses at least 3 seeds per judgement fold, paired on the per-fold seed mean, or at least 15
+    judgement folds with one seed; the SPEC states the expected power from the measured seed noise
+    (within-fold seed sd of h1 AUC 0.025 and fold sd 0.023 on capacity_v1's folds, acc_recheck_v1
+    part S). Price-only baselines and CPU rescoring need no seeds.
   - **Exception:** a physics-term ablation (NT-006) may carry one condition per term plus the
     family (D-003) instead of at most three variants; its GPU time still needs the owner.
   - The v1 physics ablation stays the record under its own criteria (D-003, D-025). A negative or
