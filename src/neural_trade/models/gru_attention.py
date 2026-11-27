@@ -18,6 +18,7 @@ from __future__ import annotations
 import tensorflow as tf
 from tensorflow.keras import layers, models, regularizers
 
+from neural_trade.core.config import VARIANCE_CONTEXT_FEATURES
 from neural_trade.core.horizons import horizon_keys, n_horizons
 from neural_trade.indicators import num_learnable_logits
 from neural_trade.models.layers_registry import Layers
@@ -93,6 +94,35 @@ def _direction_head(config, tower, skip_features, name, bias_init):
     return layers.Activation('sigmoid', name=name)(layers.Add()([tower_logit, skip_logit]))
 
 
+def _variance_context_size(config) -> int:
+    """7 with ``Config.VARIANCE_CONTEXT`` (NT-306), else 0 (the input keeps today's shape)."""
+    return len(VARIANCE_CONTEXT_FEATURES) if bool(getattr(config, 'VARIANCE_CONTEXT', False)) else 0
+
+
+def _split_variance_context(config, inp, n_series):
+    """``(series_window, context)``: with ``Config.VARIANCE_CONTEXT`` (NT-306) the input window carries
+    7 standardised, time-constant context channels after its ``n_series`` series channels; the network
+    reads the series part exactly as without the switch and only the variance heads read the context
+    (its last bar, ``[B, 7]``). Off: ``(inp, None)`` and no layer is created (the default graph)."""
+    if not _variance_context_size(config):
+        return inp, None
+    series_window = layers.Lambda(lambda t: t[:, :, :n_series], name='input_series_channels')(inp)
+    context = layers.Lambda(lambda t: t[:, -1, n_series:], name='variance_context')(inp)
+    return series_window, context
+
+
+def _variance_head_with_context(var_input, var_context, h, var_bias_init):
+    """The variance head of horizon ``h`` with the NT-306 context term: ``softplus(Dense(var_input) +
+    context @ w_h)``, ``w_h`` a bias-free kernel initialised at exactly zero, so at initialisation the
+    output equals the plain ``Dense(1, softplus)`` head's (same auto-named layers, same initial weights:
+    every new layer is named and the zeros initialiser draws no random numbers)."""
+    pre = layers.Dense(1, name=f'variance_{h}_pre', bias_initializer=var_bias_init)(var_input)
+    ctx_term = layers.Dense(1, use_bias=False, kernel_initializer='zeros',
+                            name=f'variance_{h}_context')(var_context)
+    return layers.Activation('softplus', name=f'variance_{h}')(
+        layers.Add(name=f'variance_{h}_preactivation')([pre, ctx_term]))
+
+
 def build_gru_attention(config) -> tf.keras.Model:
     """Build the gru_attention architecture for ``config`` (LOOKBACK, indicators, T_PERP_DIM...).
 
@@ -103,8 +133,12 @@ def build_gru_attention(config) -> tf.keras.Model:
     multi-series mode they read the close channel; only the meta_adjust pooling reads every
     channel (window statistics of the whole input)."""
     series = tuple(getattr(config, 'INPUT_SERIES', None) or ['close'])
+    var_context = None   # NT-306: [B, 7] variance-context features, only with Config.VARIANCE_CONTEXT
     if len(series) > 1:
-        inp = layers.Input(shape=(config.LOOKBACK, len(series)), name='input_window')
+        inp = layers.Input(shape=(config.LOOKBACK, len(series) + _variance_context_size(config)),
+                           name='input_window')
+        model_input = inp
+        inp, var_context = _split_variance_context(config, inp, len(series))
         _ci = series.index('close')
         close_seq = layers.Lambda(lambda t: t[:, :, _ci], name='close_channel')(inp)
         # meta_adjust reads avg/max pooled stats of EVERY input channel
@@ -114,6 +148,7 @@ def build_gru_attention(config) -> tf.keras.Model:
         ])
     else:
         inp = layers.Input(shape=(config.LOOKBACK,), name='close_sequence')
+        model_input = inp
         close_seq = inp
 
         # Compute meta_adjust from raw input stats
@@ -321,8 +356,11 @@ def build_gru_attention(config) -> tf.keras.Model:
         #   high perp_magnitude → more energy in hidden dims → higher σ²
         #   high regime_gate → white-hole / regime-break → higher σ²
         var_input = layers.Concatenate()([tower, perp_magnitude, regime_gate])
-        variance = layers.Dense(1, activation='softplus', name=f'variance_{h}',
-                                bias_initializer=var_bias_init)(var_input)
+        if var_context is None:
+            variance = layers.Dense(1, activation='softplus', name=f'variance_{h}',
+                                    bias_initializer=var_bias_init)(var_input)
+        else:
+            variance = _variance_head_with_context(var_input, var_context, h, var_bias_init)
         # Sanitize var (NaN/Inf -> 1.0); softplus already >=~0 but upstream nan can leak. Loss also clips.
         variance = layers.Lambda(
             lambda t: tf.where(tf.math.is_finite(t), t, tf.ones_like(t)),
@@ -334,4 +372,4 @@ def build_gru_attention(config) -> tf.keras.Model:
     # Output index layout (core.horizons.predictive_output_fields(N)):
     #   3i: price_h{i}    3i+1: direction_h{i}    3i+2: variance_h{i}
     #   3N: vacuum_overflow  [B, 1]  (T_⊥ overflow intensity; 0 at inference)
-    return models.Model(inputs=inp, outputs=horizon_outputs + [vacuum_overflow])
+    return models.Model(inputs=model_input, outputs=horizon_outputs + [vacuum_overflow])

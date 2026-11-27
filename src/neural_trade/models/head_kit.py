@@ -29,6 +29,10 @@ def build_input_and_indicators(config):
     """``(inp, close_seq, ind_seq)``: the model input, its close channel, and the LearnableIndicators
     output sequence ``[B, LOOKBACK, num_channels]`` - identical to the first part of
     ``build_gru_attention`` (close-only or OHLCV per ``Config.INPUT_SERIES``, NT-047)."""
+    if bool(getattr(config, 'VARIANCE_CONTEXT', False)):
+        # NT-306: the variance-context channels and heads are built into gru_attention only
+        raise ValueError("VARIANCE_CONTEXT is built into MODEL_NAME 'gru_attention' only; the capacity "
+                         "variants (gru_small, linear_indicators) do not read the context channels")
     series = tuple(getattr(config, 'INPUT_SERIES', None) or ['close'])
     if len(series) > 1:
         inp = layers.Input(shape=(config.LOOKBACK, len(series)), name='input_window')

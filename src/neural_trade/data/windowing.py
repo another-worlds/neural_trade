@@ -226,7 +226,9 @@ def make_inference_input_windows(config, df):
 
     ``df`` is a standardised OHLCV frame. Returns ``(X, last_close, extended)`` with ``X``
     ``[N, LOOKBACK]`` (close-only mode: exactly :func:`make_inference_windows`) or
-    ``[N, LOOKBACK, C]``; ``last_close`` is always the close channel's last bar."""
+    ``[N, LOOKBACK, C]``; ``last_close`` is always the close channel's last bar. With
+    ``Config.VARIANCE_CONTEXT`` (NT-306) the raw variance-context channels of each window's last bar
+    follow the C series channels (``[N, LOOKBACK, C + 7]``), as in training."""
     names = list(getattr(config, "INPUT_SERIES", None) or ["close"])
     close = df["Close"].to_numpy(dtype="float32")
     Xc, lc, ext = make_inference_windows(close, config.LOOKBACK,
@@ -237,4 +239,8 @@ def make_inference_input_windows(config, df):
     start = first_anchor(config.LOOKBACK, [int(p) for p in config.EXTENDED_TREND_PERIODS])
     X = np.stack([np.stack([a[i - config.LOOKBACK:i] for a in arrays], axis=-1)
                   for i in range(start, len(close) + 1)]).astype("float32")
+    from neural_trade.data.variance_context import append_context, context_at, context_size
+
+    if context_size(config):
+        X = append_context(X, context_at(df, np.arange(start, len(close) + 1)))
     return X, lc, ext

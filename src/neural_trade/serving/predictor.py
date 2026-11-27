@@ -132,10 +132,16 @@ class Predictor:
         want_rank = 2 if len(series) == 1 else 3
         if X.ndim == want_rank - 1:
             X = X[None, ...]
-        expect = (self.config.LOOKBACK,) if len(series) == 1 else (self.config.LOOKBACK, len(series))
+        # NT-306: a VARIANCE_CONTEXT bundle reads its 7 raw context channels after the series channels
+        # (data.windowing.make_inference_input_windows builds them; predict_frame does it for you)
+        n_ctx = int(getattr(self.config, "variance_context_size", lambda: 0)())
+        expect = (self.config.LOOKBACK,) if len(series) == 1 else (self.config.LOOKBACK, len(series) + n_ctx)
         if X.ndim != want_rank or X.shape[1:] != expect:
             raise ValueError(f"windows must be [N, {', '.join(str(d) for d in expect)}] for "
-                             f"INPUT_SERIES {list(series)}, got {X.shape}")
+                             f"INPUT_SERIES {list(series)}"
+                             + (f" + {n_ctx} variance-context channels (VARIANCE_CONTEXT: build the windows "
+                                "with data.windowing.make_inference_input_windows, or call predict_frame)"
+                                if n_ctx else "") + f", got {X.shape}")
         X_close = X if X.ndim == 2 else np.ascontiguousarray(X[..., series.index("close")])
         lc = np.asarray(X_close[:, -1] if last_close is None else last_close,
                         dtype="float32").reshape(-1)
