@@ -1,0 +1,40 @@
+# DRAFT (acc_scratch/binance-layout, 2026-11-27): re-measure capacity_v1's three arms on real Binance BTC/USDT 1-minute.
+# Data: nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv (542,880 bars, 2025-10-01 00:00 .. 2026-10-12 23:59 naive UTC,
+#       sha256 b2b28099..., no holes); loads as-is with the csv loader (no conversion).
+# Layout: FOLD_LAYOUT timed, fixed blocks matching capacity_v1's val/cal/test sizes (30,000 / 30,000 / 14,851 one-minute
+#       sequences) and a fixed 30-day training block (capacity_v1's train grew 14,064 -> 73,468 over its folds; 43,200 sits
+#       at its fold -94, 43,766). Purge gap 80 bars (LOOKBACK + max H), as capacity_v1.
+#       10 folds, training starts 30.94 days apart (every third of the 29 contiguous-OOS folds the file holds):
+#         dev        -10 .. -7  OOS 2025-12-28 .. 2026-04-10
+#         judgement   -6 .. -2  OOS 2026-04-30 .. 2026-09-12  (name them in the SPEC before any GPU time; D-046)
+#         test        -1        OOS 2026-10-02 .. 2026-10-12 (engine role 'test': shown, never ranks; D-020)
+# Arms as capacity_v1: control (gru_attention), gru_small, linear_indicators; shipped defaults otherwise; seed 0.
+schema_version: 1
+name: binance_capacity_v1
+description: "capacity_v1 arms re-measured on Binance BTC/USDT 1m 2025-10..2026-10; timed layout, 10 folds, seed 0."
+base_config: D:/Разобрать/nt/neural_trade/configs/default.yaml
+overrides:
+  CSV_PATH: D:/Разобрать/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv
+  FOLD_LAYOUT: timed
+  TRAIN_MINUTES: 43200
+  VAL_MINUTES: 30000
+  CAL_MINUTES: 30000
+  TEST_MINUTES: 14851
+  FOLD_STARTS: ["2025-10-17T09:15:00", "2025-11-17T07:48:00", "2025-12-18T06:21:00", "2026-01-18T04:54:00",
+                "2026-02-18T03:27:00", "2026-03-21T02:00:00", "2026-04-21T00:33:00", "2026-05-21T23:06:00",
+                "2026-06-21T21:39:00", "2026-07-22T20:12:00"]
+  N_FOLDS: 10
+  SHUFFLE_BUFFER: 0
+  BATCH_SIZE: 1024
+  EPOCHS: 14                  # capacity_v1's cap; EARLY 6 stopped its cells at 11-14
+variants:
+  control: {}
+  gru_small: {MODEL_NAME: gru_small}
+  linear_indicators: {MODEL_NAME: linear_indicators}
+folds: [-10, -9, -8, -7, -6, -5, -4, -3, -2, -1]
+seeds: [0]
+strategy: {name: calibrated_quantile, params: {}}
+backtest: {}                  # default cost profile: 0 (D-044)
+run:
+  calibrate: true
+  save_artifacts: false

@@ -1,0 +1,5734 @@
+[
+ {
+  "cell": "20260930T225007Z-fb840fd-7d108cb2-control__f-39__s0",
+  "error": "FileNotFoundError(2, 'No such file or directory')",
+  "tb": "Traceback (most recent call last):\n  File \"D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\acc_scratch\\recompute\\recompute.py\", line 295, in main\n    rows.append(cell(c))\n  File \"D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\acc_scratch\\recompute\\recompute.py\", line 146, in cell\n    fo, _, xo = load_block(cdir / \"predictions_oos.npz\")\n  File \"D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\neural_trade\\src\\neural_trade\\experiments\\scorer.py\", line 260, in load_block\n    frame = PredictionFrame.load_npz(path)\n  File \"D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\neural_trade\\src\\neural_trade\\evaluation\\frame.py\", line 176, in load_npz\n    with np.load(Path(path), allow_pickle=False) as z:\n  File \"C:\\Users\\Step\\miniforge3\\envs\\nt\\lib\\site-packages\\numpy\\lib\\npyio.py\", line 390, in load\n    fid = stack.enter_context(open(os_fspath(file), \"rb\"))\nFileNotFoundError: [Errno 2] No such file or directory: 'D:\\\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\\\nt\\\\neural_trade\\\\runs\\\\scenarios\\\\loss_prune_v1\\\\20260930T225007Z-fb840fd-7d108cb2-control__f-39__s0\\\\predictions_oos.npz'\n"
+ },
+ {
+  "cell": "20260930T225225Z-fb840fd-c48fa3b3-control__f-39__s1",
+  "error": "FileNotFoundError(2, 'No such file or directory')",
+  "tb": "Traceback (most recent call last):\n  File \"D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\acc_scratch\\recompute\\recompute.py\", line 295, in main\n    rows.append(cell(c))\n  File \"D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\acc_scratch\\recompute\\recompute.py\", line 133, in cell\n    res = json.loads((cdir / \"result.json\").read_text(encoding=\"utf-8\"))\n  File \"C:\\Users\\Step\\miniforge3\\envs\\nt\\lib\\pathlib.py\", line 1134, in read_text\n    with self.open(mode='r', encoding=encoding, errors=errors) as f:\n  File \"C:\\Users\\Step\\miniforge3\\envs\\nt\\lib\\pathlib.py\", line 1119, in open\n    return self._accessor.open(self, mode, buffering, encoding, errors,\nFileNotFoundError: [Errno 2] No such file or directory: 'D:\\\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\\\nt\\\\neural_trade\\\\runs\\\\scenarios\\\\loss_prune_v1\\\\20260930T225225Z-fb840fd-c48fa3b3-control__f-39__s1\\\\result.json'\n"
+ },
+ {
+  "cell": "20260930T225637Z-fb840fd-6fc821bd-control__f-39__s0",
+  "scenario": "loss_prune_v1",
+  "variant": "control",
+  "fold": -39,
+  "seed": 0,
+  "deadband_bps": 5.0,
+  "n_oos": 24390,
+  "n_cal": 20000,
+  "n_train": 8550,
+  "contiguous_anchor_map": true,
+  "test_span": [
+   "2023-12-08T14:48:00",
+   "2023-12-25T13:17:00"
+  ],
+  "check": {
+   "max_abs_lastclose_diff": 0.0,
+   "max_abs_y_diff": 0.0,
+   "train_ts_rebuilt": [
+    "2023-11-04 17:38:00",
+    "2023-11-10 16:07:00"
+   ],
+   "train_ts_meta": [
+    "2023-11-04T17:38:00",
+    "2023-11-10T16:07:00"
+   ]
+  },
+  "h": {
+   "h0": {
+    "n_masked": 16776,
+    "n_eff": 2439,
+    "n_eff_masked": 1677,
+    "true_up_rate": 0.501311397234144,
+    "base_cal": 0.5293756239920129,
+    "base_train": 0.5236726411903957,
+    "auc_raw": 0.4678057425119453,
+    "auc_cal": 0.4678056856598945,
+    "auc_logreg_lags": 0.526837181127507,
+    "auc_lr13": 0.5335241904054774,
+    "brier_cal": 0.27464717468777744,
+    "bce_cal": 0.7664898643398712,
+    "brier_raw": 0.31396014647902165,
+    "bce_raw": 0.984358905662465,
+    "brier_logreg_lags": 0.25022401045452747,
+    "bce_logreg_lags": 0.6935996279015684,
+    "brier_lr13": 0.24987920960076332,
+    "bce_lr13": 0.6929129045273263,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.2507858810608114,
+    "bce_constcal": 0.6947217504652792,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.48831664282308057,
+    "served_nonzero_share": 0.0,
+    "hit_served_delta": null,
+    "hit_cal_prob": 0.4821173104434907,
+    "hit_lr13": 0.5206247019551741,
+    "sp_var_y2": 0.093733891218181,
+    "sp_var_err2": 0.093733891218181,
+    "sp_harvar_y2": 0.31452178471582604,
+    "sp_harvar_err2": 0.31452178471582604,
+    "crps_net": 39.31596386215293,
+    "crps_net_mu0": 39.31596386215293,
+    "crps_har": 38.75582441224569,
+    "crps_clim_train": 39.54098530822735,
+    "crps_clim_cal": 39.44727597367686,
+    "crpss_net_vs_clim_train": 0.005690840638399641,
+    "crpss_net_vs_clim_cal": 0.003328800488316519,
+    "crpss_har_vs_clim_train": 0.019856887476658147,
+    "qlike_net": 9.774388887522038,
+    "qlike_har": 9.494495480731144,
+    "coverage_net_interval": 0.8931939319393194,
+    "coverage_net_gauss90": 0.9011480114801148,
+    "coverage_har_gauss90": 0.9249692496924969,
+    "boot_se": {
+     "auc_cal": 0.009233875739790289,
+     "auc_cal-auc_lr13": 0.015136352448318863,
+     "auc_cal-auc_logreg_lags": 0.01545638557760652,
+     "auc_lr13": 0.009813119035457132,
+     "brier_cal-brier_constcal": 0.002415099588193738,
+     "crps_net-crps_har": 0.0945373154572125,
+     "sp_var_y2-sp_harvar_y2": 0.01752885083079259
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.45001621624679916,
+      0.4845021877942023
+     ],
+     "auc_cal-auc_lr13": [
+      -0.09402015689062368,
+      -0.034224580488851776
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.08507342511676395,
+      -0.028532252768509233
+     ],
+     "auc_lr13": [
+      0.512472635259164,
+      0.5494988941243328
+     ],
+     "brier_cal-brier_constcal": [
+      0.019036542713758327,
+      0.028578900179083537
+     ],
+     "crps_net-crps_har": [
+      0.39126583834277096,
+      0.7480904089978667
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.2562697341353628,
+      -0.1884941918996276
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.4678056856598945,
+     "brier_cal": 0.27464717468777744,
+     "n_masked": 16776.0,
+     "crps_net": 39.31596386215293,
+     "crpss_net_vs_clim_train": 0.005690840638399641,
+     "coverage_net_interval": 0.8931939319393194,
+     "sp_var_err2": 0.093733891218181,
+     "auc_logreg_lags": 0.526837181127507,
+     "brier_logreg_lags": 0.25022401045452747,
+     "crps_clim_train": 39.54098530822735
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 0.0,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 0.0
+    }
+   },
+   "h1": {
+    "n_masked": 18240,
+    "n_eff": 1626,
+    "n_eff_masked": 1216,
+    "true_up_rate": 0.5053728070175438,
+    "base_cal": 0.5299817441370595,
+    "base_train": 0.5227201991907874,
+    "auc_raw": 0.5201046486063647,
+    "auc_cal": 0.5201046486063647,
+    "auc_logreg_lags": 0.5395097584319211,
+    "auc_lr13": 0.5391516381522777,
+    "brier_cal": 0.2531961470872968,
+    "bce_cal": 0.7003541035461768,
+    "brier_raw": 0.25694655651030235,
+    "bce_raw": 0.7093791848478167,
+    "brier_logreg_lags": 0.2494849068904692,
+    "bce_logreg_lags": 0.6920855630528586,
+    "brier_lr13": 0.249386792722763,
+    "bce_lr13": 0.6918936217999639,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.2505767327309045,
+    "bce_constcal": 0.6943031119680095,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.5022478070175439,
+    "served_nonzero_share": 0.0,
+    "hit_served_delta": null,
+    "hit_cal_prob": 0.5155701754385965,
+    "hit_lr13": 0.5289473684210526,
+    "sp_var_y2": 0.11410521132645948,
+    "sp_var_err2": 0.11410521132645948,
+    "sp_harvar_y2": 0.31312302542865944,
+    "sp_harvar_err2": 0.31312302542865944,
+    "crps_net": 48.260095819040785,
+    "crps_net_mu0": 48.260095819040785,
+    "crps_har": 47.73699787055065,
+    "crps_clim_train": 48.660438483080334,
+    "crps_clim_cal": 48.55331786082328,
+    "crpss_net_vs_clim_train": 0.00822727202055018,
+    "crpss_net_vs_clim_cal": 0.006039176202602747,
+    "crpss_har_vs_clim_train": 0.01897723574461352,
+    "qlike_net": 10.367432667442754,
+    "qlike_har": 9.89820245706387,
+    "coverage_net_interval": 0.8947519475194752,
+    "coverage_net_gauss90": 0.8505945059450595,
+    "coverage_har_gauss90": 0.9251742517425174,
+    "boot_se": {
+     "auc_cal": 0.00985992939664344,
+     "auc_cal-auc_lr13": 0.007879008092327066,
+     "auc_cal-auc_logreg_lags": 0.0073302298430258485,
+     "auc_lr13": 0.011228906433242116,
+     "brier_cal-brier_constcal": 0.0013563549172882173,
+     "crps_net-crps_har": 0.16313904384572794,
+     "sp_var_y2-sp_harvar_y2": 0.01960377953329117
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.4990354879234553,
+      0.5365370662158152
+     ],
+     "auc_cal-auc_lr13": [
+      -0.0358551312832037,
+      -0.003960238096359295
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.035196267750447575,
+      -0.005944773060607918
+     ],
+     "auc_lr13": [
+      0.5158576668058708,
+      0.5611392374216411
+     ],
+     "brier_cal-brier_constcal": [
+      0.00026234505540720376,
+      0.005573762214632275
+     ],
+     "crps_net-crps_har": [
+      0.2199537682345339,
+      0.8441493796198657
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.23526800597698905,
+      -0.16234514788665363
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.5201046486063647,
+     "brier_cal": 0.2531961470872968,
+     "n_masked": 18240.0,
+     "crps_net": 48.260095819040785,
+     "crpss_net_vs_clim_train": 0.00822727202055018,
+     "coverage_net_interval": 0.8947519475194752,
+     "sp_var_err2": 0.11410521132645948,
+     "auc_logreg_lags": 0.5395097584319211,
+     "brier_logreg_lags": 0.2494849068904692,
+     "crps_clim_train": 48.660438483080334
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 0.0,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 0.0
+    }
+   },
+   "h2": {
+    "n_masked": 18977,
+    "n_eff": 1219,
+    "n_eff_masked": 948,
+    "true_up_rate": 0.5089845602571534,
+    "base_cal": 0.5280726350223647,
+    "base_train": 0.5239020017926501,
+    "auc_raw": 0.5016881297223517,
+    "auc_cal": 0.5016881297223517,
+    "auc_logreg_lags": 0.5375209985689074,
+    "auc_lr13": 0.5320355991643881,
+    "brier_cal": 0.2580823817192906,
+    "bce_cal": 0.7129928708788953,
+    "brier_raw": 0.26973328958814063,
+    "bce_raw": 0.7465748951784031,
+    "brier_logreg_lags": 0.24962250845750047,
+    "bce_logreg_lags": 0.6924384382341832,
+    "brier_lr13": 0.24979287325378824,
+    "bce_lr13": 0.6927291942101401,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.2502836322752279,
+    "bce_constcal": 0.6937158724733401,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.4990251356905728,
+    "served_nonzero_share": 0.0,
+    "hit_served_delta": null,
+    "hit_cal_prob": 0.4992886125309585,
+    "hit_lr13": 0.5225272698529799,
+    "sp_var_y2": 0.16977869524578268,
+    "sp_var_err2": 0.16977869524578268,
+    "sp_harvar_y2": 0.3052755581336925,
+    "sp_harvar_err2": 0.3052755581336925,
+    "crps_net": 55.458291608815195,
+    "crps_net_mu0": 55.458291608815195,
+    "crps_har": 55.1308559790676,
+    "crps_clim_train": 56.124625834360394,
+    "crps_clim_cal": 55.9996129701555,
+    "crpss_net_vs_clim_train": 0.011872403880459514,
+    "crpss_net_vs_clim_cal": 0.009666519688784292,
+    "crpss_har_vs_clim_train": 0.017706485175076114,
+    "qlike_net": 10.602436925293695,
+    "qlike_har": 10.189396422245741,
+    "coverage_net_interval": 0.8889298892988929,
+    "coverage_net_gauss90": 0.8401394013940139,
+    "coverage_har_gauss90": 0.9229602296022961,
+    "boot_se": {
+     "auc_cal": 0.009459522941726148,
+     "auc_cal-auc_lr13": 0.012026847646947173,
+     "auc_cal-auc_logreg_lags": 0.01191154737177175,
+     "auc_lr13": 0.011837370891896369,
+     "brier_cal-brier_constcal": 0.001961792049720092,
+     "crps_net-crps_har": 0.20464575195008086,
+     "sp_var_y2-sp_harvar_y2": 0.017025399169399453
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.48430378137302255,
+      0.5205923577136801
+     ],
+     "auc_cal-auc_lr13": [
+      -0.054167094903466884,
+      -0.004746718359845395
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.0584644632168992,
+      -0.010429735124927236
+     ],
+     "auc_lr13": [
+      0.5071438290687622,
+      0.55606372770861
+     ],
+     "brier_cal-brier_constcal": [
+      0.003707493147821002,
+      0.011683461334140428
+     ],
+     "crps_net-crps_har": [
+      -0.014632689946720663,
+      0.7171614305792869
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.16580832342168553,
+      -0.10028119314259117
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.5016881297223517,
+     "brier_cal": 0.2580823817192906,
+     "n_masked": 18977.0,
+     "crps_net": 55.458291608815195,
+     "crpss_net_vs_clim_train": 0.011872403880459181,
+     "coverage_net_interval": 0.8889298892988929,
+     "sp_var_err2": 0.16977869524578268,
+     "auc_logreg_lags": 0.5375209985689074,
+     "brier_logreg_lags": 0.24962250845750047,
+     "crps_clim_train": 56.12462583436037
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 3.3306690738754696e-16,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 2.1316282072803006e-14
+    }
+   }
+  }
+ },
+ {
+  "cell": "20260930T230540Z-fb840fd-9bd6073c-control__f-38__s0",
+  "scenario": "loss_prune_v1",
+  "variant": "control",
+  "fold": -38,
+  "seed": 0,
+  "deadband_bps": 5.0,
+  "n_oos": 24390,
+  "n_cal": 20000,
+  "n_train": 32940,
+  "contiguous_anchor_map": true,
+  "test_span": [
+   "2023-12-25T13:18:00",
+   "2024-01-11T11:47:00"
+  ],
+  "check": {
+   "max_abs_lastclose_diff": 0.0,
+   "max_abs_y_diff": 0.0,
+   "train_ts_rebuilt": [
+    "2023-11-04 17:38:00",
+    "2023-11-27 14:37:00"
+   ],
+   "train_ts_meta": [
+    "2023-11-04T17:38:00",
+    "2023-11-27T14:37:00"
+   ]
+  },
+  "h": {
+   "h0": {
+    "n_masked": 18047,
+    "n_eff": 2439,
+    "n_eff_masked": 1804,
+    "true_up_rate": 0.5140466559538982,
+    "base_cal": 0.5001070434596446,
+    "base_train": 0.5066101616840941,
+    "auc_raw": 0.5210745570665625,
+    "auc_cal": 0.5210751040231546,
+    "auc_logreg_lags": 0.5324088619750738,
+    "auc_lr13": 0.5296102756058958,
+    "brier_cal": 0.26199544311193057,
+    "bce_cal": 0.7348777457955634,
+    "brier_raw": 0.286595529616679,
+    "bce_raw": 0.8542236474324053,
+    "brier_logreg_lags": 0.249760705964983,
+    "bce_logreg_lags": 0.6930189498069573,
+    "brier_lr13": 0.25061949539419454,
+    "bce_lr13": 0.694662583640155,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.24999700425300275,
+    "bce_constcal": 0.6931411890658593,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.5204743170610073,
+    "served_nonzero_share": 1.0,
+    "hit_served_delta": 0.5204743170610073,
+    "hit_cal_prob": 0.5167063777913227,
+    "hit_lr13": 0.5244638998171441,
+    "sp_var_y2": 0.300361770380078,
+    "sp_var_err2": 0.29963625252104703,
+    "sp_harvar_y2": 0.3446319878981102,
+    "sp_harvar_err2": 0.3441121981103888,
+    "crps_net": 49.00427792527183,
+    "crps_net_mu0": 49.037147878333705,
+    "crps_har": 48.367249525500426,
+    "crps_clim_train": 50.15581113375141,
+    "crps_clim_cal": 50.055404434075484,
+    "crpss_net_vs_clim_train": 0.02295911844409748,
+    "crpss_net_vs_clim_cal": 0.020999261132492175,
+    "crpss_har_vs_clim_train": 0.035660107329964164,
+    "qlike_net": 10.338547244665003,
+    "qlike_har": 9.8528223140795,
+    "coverage_net_interval": 0.9023370233702337,
+    "coverage_net_gauss90": 0.8254202542025421,
+    "coverage_har_gauss90": 0.9141451414514146,
+    "boot_se": {
+     "auc_cal": 0.010071398906783446,
+     "auc_cal-auc_lr13": 0.016476012228408478,
+     "auc_cal-auc_logreg_lags": 0.016492906902677525,
+     "auc_lr13": 0.012479441286554944,
+     "brier_cal-brier_constcal": 0.0025098922966943727,
+     "crps_net-crps_har": 0.20853863674923542,
+     "sp_var_y2-sp_harvar_y2": 0.007897711520027629
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.5034783018544907,
+      0.5407290483829867
+     ],
+     "auc_cal-auc_lr13": [
+      -0.04016631012768688,
+      0.023223984100882174
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.04097721217634969,
+      0.019926187509686073
+     ],
+     "auc_lr13": [
+      0.5083022557824407,
+      0.5567556446124915
+     ],
+     "brier_cal-brier_constcal": [
+      0.007337150388696944,
+      0.016744847569596134
+     ],
+     "crps_net-crps_har": [
+      0.28694569048685403,
+      1.0968167279870287
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.060209138473445306,
+      -0.029752876023700088
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.5210751040231546,
+     "brier_cal": 0.26199544311193057,
+     "n_masked": 18047.0,
+     "crps_net": 49.00427792527183,
+     "crpss_net_vs_clim_train": 0.02295911844409748,
+     "coverage_net_interval": 0.9023370233702337,
+     "sp_var_err2": 0.29963625252104703,
+     "auc_logreg_lags": 0.5324088619750738,
+     "brier_logreg_lags": 0.249760705964983,
+     "crps_clim_train": 50.15581113375141
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 0.0,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 0.0
+    }
+   },
+   "h1": {
+    "n_masked": 19287,
+    "n_eff": 1626,
+    "n_eff_masked": 1285,
+    "true_up_rate": 0.5116918131383834,
+    "base_cal": 0.5048716260697828,
+    "base_train": 0.5081550518957848,
+    "auc_raw": 0.5115213641450937,
+    "auc_cal": 0.5115213641450937,
+    "auc_logreg_lags": 0.5407428414373117,
+    "auc_lr13": 0.5356542333362978,
+    "brier_cal": 0.2549164132093699,
+    "bce_cal": 0.7054372950807724,
+    "brier_raw": 0.2580179065488238,
+    "bce_raw": 0.7141609179858905,
+    "brier_logreg_lags": 0.24947669848046775,
+    "bce_logreg_lags": 0.6927482074671253,
+    "brier_lr13": 0.25053155442224495,
+    "bce_lr13": 0.6947201598126027,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.2499098164571879,
+    "bce_constcal": 0.6929668085175699,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.5238243376367502,
+    "served_nonzero_share": 1.0,
+    "hit_served_delta": 0.5238243376367502,
+    "hit_cal_prob": 0.5106029968372479,
+    "hit_lr13": 0.5255353346813916,
+    "sp_var_y2": 0.2900232155091576,
+    "sp_var_err2": 0.2883323479728166,
+    "sp_harvar_y2": 0.34473312161221203,
+    "sp_harvar_err2": 0.343566510618058,
+    "crps_net": 60.078448751271225,
+    "crps_net_mu0": 60.14758463646805,
+    "crps_har": 59.46664446271542,
+    "crps_clim_train": 61.35319131692952,
+    "crps_clim_cal": 61.19330148237806,
+    "crpss_net_vs_clim_train": 0.02077711914076985,
+    "crpss_net_vs_clim_cal": 0.018218541966196766,
+    "crpss_har_vs_clim_train": 0.030748960465134423,
+    "qlike_net": 10.755541714019547,
+    "qlike_har": 10.310893429718242,
+    "coverage_net_interval": 0.9034850348503485,
+    "coverage_net_gauss90": 0.8334563345633457,
+    "coverage_har_gauss90": 0.9130791307913079,
+    "boot_se": {
+     "auc_cal": 0.009487360023595933,
+     "auc_cal-auc_lr13": 0.011287108925871682,
+     "auc_cal-auc_logreg_lags": 0.010801941246995838,
+     "auc_lr13": 0.013646000096333951,
+     "brier_cal-brier_constcal": 0.0015291971728636923,
+     "crps_net-crps_har": 0.207488219064252,
+     "sp_var_y2-sp_harvar_y2": 0.009799188300534983
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.493502084380044,
+      0.5316764277197457
+     ],
+     "auc_cal-auc_lr13": [
+      -0.04571659430503156,
+      -0.0038387498245932
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.04887287094090873,
+      -0.008649123812792956
+     ],
+     "auc_lr13": [
+      0.5132381875192052,
+      0.5652318956036584
+     ],
+     "brier_cal-brier_constcal": [
+      0.0019174163610708671,
+      0.00781581910220654
+     ],
+     "crps_net-crps_har": [
+      0.2397481809860187,
+      1.0820128713695387
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.07502729673643,
+      -0.03841174303043204
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.5115213641450937,
+     "brier_cal": 0.2549164132093699,
+     "n_masked": 19287.0,
+     "crps_net": 60.078448751271225,
+     "crpss_net_vs_clim_train": 0.02077711914076985,
+     "coverage_net_interval": 0.9034850348503485,
+     "sp_var_err2": 0.2883323479728166,
+     "auc_logreg_lags": 0.5407428414373117,
+     "brier_logreg_lags": 0.24947669848046775,
+     "crps_clim_train": 61.35319131692952
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 0.0,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 0.0
+    }
+   },
+   "h2": {
+    "n_masked": 19803,
+    "n_eff": 1219,
+    "n_eff_masked": 990,
+    "true_up_rate": 0.5132050699388981,
+    "base_cal": 0.5083253588516746,
+    "base_train": 0.5082744215938303,
+    "auc_raw": 0.5125982226227022,
+    "auc_cal": 0.5125982226227022,
+    "auc_logreg_lags": 0.5445010641889892,
+    "auc_lr13": 0.5344581557133251,
+    "brier_cal": 0.25877069142209924,
+    "bce_cal": 0.7165891069101303,
+    "brier_raw": 0.2720880041564952,
+    "bce_raw": 0.7616221189758725,
+    "brier_logreg_lags": 0.24932504626468902,
+    "bce_logreg_lags": 0.69233722219659,
+    "brier_lr13": 0.25047720544705876,
+    "bce_lr13": 0.6945236304163125,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.24984943770820361,
+    "bce_constcal": 0.6928460345500383,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.5186587890723627,
+    "served_nonzero_share": 1.0,
+    "hit_served_delta": 0.5186587890723627,
+    "hit_cal_prob": 0.5142150179265768,
+    "hit_lr13": 0.5265868807756401,
+    "sp_var_y2": 0.26801772602654367,
+    "sp_var_err2": 0.26593189601814843,
+    "sp_harvar_y2": 0.32532568290739156,
+    "sp_harvar_err2": 0.3239748564391524,
+    "crps_net": 68.4745401454441,
+    "crps_net_mu0": 68.54186220873302,
+    "crps_har": 68.0068076728153,
+    "crps_clim_train": 69.86628272477395,
+    "crps_clim_cal": 69.73411753304275,
+    "crpss_net_vs_clim_train": 0.019920089133872887,
+    "crpss_net_vs_clim_cal": 0.018062570118591026,
+    "crpss_har_vs_clim_train": 0.02661477009280333,
+    "qlike_net": 11.009094606968144,
+    "qlike_har": 10.62776197498855,
+    "coverage_net_interval": 0.9102911029110291,
+    "coverage_net_gauss90": 0.8448954489544895,
+    "coverage_har_gauss90": 0.9146781467814679,
+    "boot_se": {
+     "auc_cal": 0.010153986632420765,
+     "auc_cal-auc_lr13": 0.012155579909292577,
+     "auc_cal-auc_logreg_lags": 0.012387460163601515,
+     "auc_lr13": 0.013701254692222144,
+     "brier_cal-brier_constcal": 0.0022091517949443416,
+     "crps_net-crps_har": 0.2601078093515586,
+     "sp_var_y2-sp_harvar_y2": 0.011310014974666717
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.4955031661403888,
+      0.5352650035784594
+     ],
+     "auc_cal-auc_lr13": [
+      -0.04584681049099676,
+      0.0017403796892615554
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.059480341423525304,
+      -0.00767859793566665
+     ],
+     "auc_lr13": [
+      0.5120359283219479,
+      0.5626688337120985
+     ],
+     "brier_cal-brier_constcal": [
+      0.0039358308061413026,
+      0.01279035998864537
+     ],
+     "crps_net-crps_har": [
+      -0.0017095990242001514,
+      1.0951610870803474
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.08080893796147016,
+      -0.03661381455396944
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.5125982226227022,
+     "brier_cal": 0.25877069142209924,
+     "n_masked": 19803.0,
+     "crps_net": 68.4745401454441,
+     "crpss_net_vs_clim_train": 0.019920089133872665,
+     "coverage_net_interval": 0.9102911029110291,
+     "sp_var_err2": 0.26593189601814843,
+     "auc_logreg_lags": 0.5445010641889892,
+     "brier_logreg_lags": 0.24932504626468902,
+     "crps_clim_train": 69.86628272477394
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 2.220446049250313e-16,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 1.4210854715202004e-14
+    }
+   }
+  }
+ },
+ {
+  "cell": "20260930T231622Z-fb840fd-3ee2ce56-control__f-37__s0",
+  "scenario": "loss_prune_v1",
+  "variant": "control",
+  "fold": -37,
+  "seed": 0,
+  "deadband_bps": 5.0,
+  "n_oos": 24390,
+  "n_cal": 20000,
+  "n_train": 57330,
+  "contiguous_anchor_map": true,
+  "test_span": [
+   "2024-01-11T11:48:00",
+   "2024-01-28T10:17:00"
+  ],
+  "check": {
+   "max_abs_lastclose_diff": 0.0,
+   "max_abs_y_diff": 0.0,
+   "train_ts_rebuilt": [
+    "2023-11-04 17:38:00",
+    "2023-12-14 13:07:00"
+   ],
+   "train_ts_meta": [
+    "2023-11-04T17:38:00",
+    "2023-12-14T13:07:00"
+   ]
+  },
+  "h": {
+   "h0": {
+    "n_masked": 17330,
+    "n_eff": 2439,
+    "n_eff_masked": 1733,
+    "true_up_rate": 0.4990190421234853,
+    "base_cal": 0.5172991819766662,
+    "base_train": 0.5123078520980474,
+    "auc_raw": 0.5159280322766318,
+    "auc_cal": 0.5159280322766318,
+    "auc_logreg_lags": 0.5197231994657144,
+    "auc_lr13": 0.5120373028207477,
+    "brier_cal": 0.25446694925303803,
+    "bce_cal": 0.7074709597871268,
+    "brier_raw": 0.2626108671908243,
+    "bce_raw": 0.7400830274384143,
+    "brier_logreg_lags": 0.2504625341527295,
+    "bce_logreg_lags": 0.6941606270441306,
+    "brier_lr13": 0.2510270639757345,
+    "bce_lr13": 0.6953201657821768,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.2503332012346964,
+    "bce_constcal": 0.6938139686500067,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.49855741488747835,
+    "served_nonzero_share": 0.0,
+    "hit_served_delta": null,
+    "hit_cal_prob": 0.5162146566647432,
+    "hit_lr13": 0.5054241200230813,
+    "sp_var_y2": 0.3913807833905681,
+    "sp_var_err2": 0.3913807833905681,
+    "sp_harvar_y2": 0.43436508132499196,
+    "sp_harvar_err2": 0.43436508132499196,
+    "crps_net": 43.37465268867867,
+    "crps_net_mu0": 43.37465268867867,
+    "crps_har": 42.92171651486055,
+    "crps_clim_train": 45.07627752816181,
+    "crps_clim_cal": 47.704456177360896,
+    "crpss_net_vs_clim_train": 0.037749897125378906,
+    "crpss_net_vs_clim_cal": 0.09076308243792575,
+    "crpss_har_vs_clim_train": 0.047798113141777954,
+    "qlike_net": 9.595226155184147,
+    "qlike_har": 9.490716065420788,
+    "coverage_net_interval": 0.9068470684706847,
+    "coverage_net_gauss90": 0.8877818778187782,
+    "coverage_har_gauss90": 0.9201722017220172,
+    "boot_se": {
+     "auc_cal": 0.00882431138719089,
+     "auc_cal-auc_lr13": 0.012900473773311607,
+     "auc_cal-auc_logreg_lags": 0.013443398746321198,
+     "auc_lr13": 0.010323269198240868,
+     "brier_cal-brier_constcal": 0.0017297176301624673,
+     "crps_net-crps_har": 0.14116704090074567,
+     "sp_var_y2-sp_harvar_y2": 0.006794472174260307
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.4981039924968597,
+      0.5313850618458016
+     ],
+     "auc_cal-auc_lr13": [
+      -0.02386934917170896,
+      0.02671757652340559
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.03391986709099194,
+      0.01946115971371984
+     ],
+     "auc_lr13": [
+      0.4935203181300324,
+      0.5322730155038483
+     ],
+     "brier_cal-brier_constcal": [
+      0.0011281684713069437,
+      0.007435675799591341
+     ],
+     "crps_net-crps_har": [
+      0.2229160650720184,
+      0.7470494280194013
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.05510296648872995,
+      -0.02842979608654632
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.5159280322766318,
+     "brier_cal": 0.25446694925303803,
+     "n_masked": 17330.0,
+     "crps_net": 43.37465268867867,
+     "crpss_net_vs_clim_train": 0.037749897125378906,
+     "coverage_net_interval": 0.9068470684706847,
+     "sp_var_err2": 0.3913807833905681,
+     "auc_logreg_lags": 0.5197231994657144,
+     "brier_logreg_lags": 0.2504625341527295,
+     "crps_clim_train": 45.07627752816181
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 0.0,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 0.0
+    }
+   },
+   "h1": {
+    "n_masked": 18405,
+    "n_eff": 1626,
+    "n_eff_masked": 1227,
+    "true_up_rate": 0.4980711763107851,
+    "base_cal": 0.5168356490173989,
+    "base_train": 0.5142378559463987,
+    "auc_raw": 0.5089343303928667,
+    "auc_cal": 0.5089343303928667,
+    "auc_logreg_lags": 0.5155124985555251,
+    "auc_lr13": 0.502900982899565,
+    "brier_cal": 0.25088285885724243,
+    "bce_cal": 0.69497113264421,
+    "brier_raw": 0.2515507199931084,
+    "bce_raw": 0.6963960348291963,
+    "brier_logreg_lags": 0.25146782744678403,
+    "bce_logreg_lags": 0.696379886428111,
+    "brier_lr13": 0.2521097999233063,
+    "bce_lr13": 0.6976437340667946,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.2503483850751333,
+    "bce_constcal": 0.6938443214261932,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.5037218147242597,
+    "served_nonzero_share": 0.0,
+    "hit_served_delta": null,
+    "hit_cal_prob": 0.5102961151860907,
+    "hit_lr13": 0.49899483835914155,
+    "sp_var_y2": 0.39299635142295136,
+    "sp_var_err2": 0.39299635142295136,
+    "sp_harvar_y2": 0.4358966612688001,
+    "sp_harvar_err2": 0.4358966612688001,
+    "crps_net": 52.62150162808852,
+    "crps_net_mu0": 52.62150162808852,
+    "crps_har": 52.214988107948194,
+    "crps_clim_train": 54.792320671893535,
+    "crps_clim_cal": 58.10879247342873,
+    "crpss_net_vs_clim_train": 0.03961903816420331,
+    "crpss_net_vs_clim_cal": 0.094431334945557,
+    "crpss_har_vs_clim_train": 0.047038207769641294,
+    "qlike_net": 9.960546632327071,
+    "qlike_har": 9.884952566644575,
+    "coverage_net_interval": 0.9062320623206233,
+    "coverage_net_gauss90": 0.895489954899549,
+    "coverage_har_gauss90": 0.9226322263222633,
+    "boot_se": {
+     "auc_cal": 0.008245661761793985,
+     "auc_cal-auc_lr13": 0.012395053412735524,
+     "auc_cal-auc_logreg_lags": 0.012434336675454056,
+     "auc_lr13": 0.012807812488156971,
+     "brier_cal-brier_constcal": 0.0008020380639222564,
+     "crps_net-crps_har": 0.14549757828745513,
+     "sp_var_y2-sp_harvar_y2": 0.008186153490182271
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.49466185461048895,
+      0.5269672265052141
+     ],
+     "auc_cal-auc_lr13": [
+      -0.01673452085103969,
+      0.02980606775279271
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.030345427674968162,
+      0.01909701101424905
+     ],
+     "auc_lr13": [
+      0.48207525082441494,
+      0.5310456329076355
+     ],
+     "brier_cal-brier_constcal": [
+      -0.00114339532710915,
+      0.0020088199341900402
+     ],
+     "crps_net-crps_har": [
+      0.16438311302903638,
+      0.6974994317007146
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.058886105537958776,
+      -0.026762865837763224
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.5089343303928667,
+     "brier_cal": 0.25088285885724243,
+     "n_masked": 18405.0,
+     "crps_net": 52.62150162808852,
+     "crpss_net_vs_clim_train": 0.03961903816420331,
+     "coverage_net_interval": 0.9062320623206233,
+     "sp_var_err2": 0.39299635142295136,
+     "auc_logreg_lags": 0.5155124985555251,
+     "brier_logreg_lags": 0.25146782744678403,
+     "crps_clim_train": 54.792320671893535
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 0.0,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 0.0
+    }
+   },
+   "h2": {
+    "n_masked": 19141,
+    "n_eff": 1219,
+    "n_eff_masked": 957,
+    "true_up_rate": 0.4981453424585967,
+    "base_cal": 0.518912312862817,
+    "base_train": 0.5138326432179097,
+    "auc_raw": 0.5001477129145272,
+    "auc_cal": 0.5001477129145272,
+    "auc_logreg_lags": 0.5133820836719228,
+    "auc_lr13": 0.5052040647991265,
+    "brier_cal": 0.2550523840854856,
+    "bce_cal": 0.7045115277503201,
+    "brier_raw": 0.261325204504477,
+    "bce_raw": 0.7213973464867798,
+    "brier_logreg_lags": 0.25153964409612906,
+    "bce_logreg_lags": 0.6964390134846766,
+    "brier_lr13": 0.25199268156025956,
+    "bce_lr13": 0.6972854963779253,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.250427827305174,
+    "bce_constcal": 0.6940034143545016,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.5012799749229403,
+    "served_nonzero_share": 0.0,
+    "hit_served_delta": null,
+    "hit_cal_prob": 0.505146021628964,
+    "hit_lr13": 0.49375685700851574,
+    "sp_var_y2": 0.38761148272207246,
+    "sp_var_err2": 0.38761148272207246,
+    "sp_harvar_y2": 0.43084950786156007,
+    "sp_harvar_err2": 0.43084950786156007,
+    "crps_net": 60.5781773077058,
+    "crps_net_mu0": 60.5781773077058,
+    "crps_har": 59.98605240051501,
+    "crps_clim_train": 62.93266963823141,
+    "crps_clim_cal": 66.53594043168141,
+    "crpss_net_vs_clim_train": 0.03741287862187337,
+    "crpss_net_vs_clim_cal": 0.08954202924497623,
+    "crpss_har_vs_clim_train": 0.04682174226288249,
+    "qlike_net": 10.264783121167147,
+    "qlike_har": 10.165019110278452,
+    "coverage_net_interval": 0.906970069700697,
+    "coverage_net_gauss90": 0.8941779417794178,
+    "coverage_har_gauss90": 0.924190241902419,
+    "boot_se": {
+     "auc_cal": 0.010010134075817079,
+     "auc_cal-auc_lr13": 0.01003005970861731,
+     "auc_cal-auc_logreg_lags": 0.010946504079448518,
+     "auc_lr13": 0.013022759577782544,
+     "brier_cal-brier_constcal": 0.001512843711741342,
+     "crps_net-crps_har": 0.233157226072978,
+     "sp_var_y2-sp_harvar_y2": 0.00831090600631642
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.48269874648161926,
+      0.5225213635557783
+     ],
+     "auc_cal-auc_lr13": [
+      -0.026459834835163086,
+      0.012819613861856672
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.03671755148648787,
+      0.007492881914665627
+     ],
+     "auc_lr13": [
+      0.4840573639731922,
+      0.530996698657105
+     ],
+     "brier_cal-brier_constcal": [
+      0.0016243535538523687,
+      0.00751348259730214
+     ],
+     "crps_net-crps_har": [
+      0.2265101026660629,
+      1.0707773102978577
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.05952755414493786,
+      -0.027454159364713848
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.5001477129145272,
+     "brier_cal": 0.2550523840854856,
+     "n_masked": 19141.0,
+     "crps_net": 60.5781773077058,
+     "crpss_net_vs_clim_train": 0.03741287862187337,
+     "coverage_net_interval": 0.906970069700697,
+     "sp_var_err2": 0.38761148272207246,
+     "auc_logreg_lags": 0.5133820836719228,
+     "brier_logreg_lags": 0.25153964409612906,
+     "crps_clim_train": 62.93266963823141
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 0.0,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 0.0
+    }
+   }
+  }
+ },
+ {
+  "cell": "20260930T232532Z-fb840fd-f2ddc1ec-control__f-36__s0",
+  "scenario": "loss_prune_v1",
+  "variant": "control",
+  "fold": -36,
+  "seed": 0,
+  "deadband_bps": 5.0,
+  "n_oos": 24390,
+  "n_cal": 20000,
+  "n_train": 81720,
+  "contiguous_anchor_map": true,
+  "test_span": [
+   "2024-01-28T10:18:00",
+   "2024-02-14T08:47:00"
+  ],
+  "check": {
+   "max_abs_lastclose_diff": 0.0,
+   "max_abs_y_diff": 0.0,
+   "train_ts_rebuilt": [
+    "2023-11-04 17:38:00",
+    "2023-12-31 11:37:00"
+   ],
+   "train_ts_meta": [
+    "2023-11-04T17:38:00",
+    "2023-12-31T11:37:00"
+   ]
+  },
+  "h": {
+   "h0": {
+    "n_masked": 16483,
+    "n_eff": 2439,
+    "n_eff_masked": 1648,
+    "true_up_rate": 0.5095552993993812,
+    "base_cal": 0.49606128496061286,
+    "base_train": 0.5094343026192366,
+    "auc_raw": 0.5197434026894299,
+    "auc_cal": 0.5197434026894299,
+    "auc_logreg_lags": 0.539482622604338,
+    "auc_lr13": 0.5316995396414796,
+    "brier_cal": 0.25306340600154276,
+    "bce_cal": 0.6999751270551154,
+    "brier_raw": 0.25910355891814313,
+    "bce_raw": 0.7147991924431346,
+    "brier_logreg_lags": 0.24934742135880544,
+    "bce_logreg_lags": 0.6918540068277134,
+    "brier_lr13": 0.249609703470598,
+    "bce_lr13": 0.6923776385493194,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.2500907846790619,
+    "bce_constcal": 0.6933287539948111,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.510950676454529,
+    "served_nonzero_share": 1.0,
+    "hit_served_delta": 0.510950676454529,
+    "hit_cal_prob": 0.5108900078869137,
+    "hit_lr13": 0.5164715161075047,
+    "sp_var_y2": 0.31176787694511787,
+    "sp_var_err2": 0.3101230039583717,
+    "sp_harvar_y2": 0.336778781534386,
+    "sp_harvar_err2": 0.3355878742723198,
+    "crps_net": 38.60599319670883,
+    "crps_net_mu0": 38.60198918355805,
+    "crps_har": 38.277808452113725,
+    "crps_clim_train": 39.50562438841012,
+    "crps_clim_cal": 39.76884857980989,
+    "crpss_net_vs_clim_train": 0.02277223067926537,
+    "crpss_net_vs_clim_cal": 0.029240358336434902,
+    "crpss_har_vs_clim_train": 0.031079522354204414,
+    "qlike_net": 9.422784789987908,
+    "qlike_har": 9.37266886432711,
+    "coverage_net_interval": 0.8865928659286593,
+    "coverage_net_gauss90": 0.9274292742927429,
+    "coverage_har_gauss90": 0.9219352193521935,
+    "boot_se": {
+     "auc_cal": 0.010299080489015462,
+     "auc_cal-auc_lr13": 0.011951102998519883,
+     "auc_cal-auc_logreg_lags": 0.012098395875310558,
+     "auc_lr13": 0.011543387980773243,
+     "brier_cal-brier_constcal": 0.0013724344126008565,
+     "crps_net-crps_har": 0.07122745853228263,
+     "sp_var_y2-sp_harvar_y2": 0.00786726465102557
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.5003322443257161,
+      0.5411526002952732
+     ],
+     "auc_cal-auc_lr13": [
+      -0.03313077184214752,
+      0.010428034681772926
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.04216072399215977,
+      0.002762699514560015
+     ],
+     "auc_lr13": [
+      0.5082634682815633,
+      0.5541085831738436
+     ],
+     "brier_cal-brier_constcal": [
+      0.0004258849949202434,
+      0.00580154463163377
+     ],
+     "crps_net-crps_har": [
+      0.2084393813855673,
+      0.48961743420503695
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.04059862304007495,
+      -0.011206665839999004
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.5197434026894299,
+     "brier_cal": 0.25306340600154276,
+     "n_masked": 16483.0,
+     "crps_net": 38.60599319670883,
+     "crpss_net_vs_clim_train": 0.022772230679264704,
+     "coverage_net_interval": 0.8865928659286593,
+     "sp_var_err2": 0.3101230039583717,
+     "auc_logreg_lags": 0.539482622604338,
+     "brier_logreg_lags": 0.24934742135880544,
+     "crps_clim_train": 39.50562438841009
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 6.661338147750939e-16,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 2.842170943040401e-14
+    }
+   },
+   "h1": {
+    "n_masked": 17728,
+    "n_eff": 1626,
+    "n_eff_masked": 1181,
+    "true_up_rate": 0.5109995487364621,
+    "base_cal": 0.49524521124847165,
+    "base_train": 0.5107795189140633,
+    "auc_raw": 0.5261074237686981,
+    "auc_cal": 0.5261074237686981,
+    "auc_logreg_lags": 0.5444456344688301,
+    "auc_lr13": 0.5423184124691556,
+    "brier_cal": 0.24953685324158686,
+    "bce_cal": 0.6922243186651049,
+    "brier_raw": 0.2495834529343782,
+    "bce_raw": 0.692320903003652,
+    "brier_logreg_lags": 0.2493234011573412,
+    "bce_logreg_lags": 0.6918119644842863,
+    "brier_lr13": 0.24936766301626567,
+    "bce_lr13": 0.6918989719091495,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.25012720907727964,
+    "bce_constcal": 0.693401607065653,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.5247630866425993,
+    "served_nonzero_share": 1.0,
+    "hit_served_delta": 0.5247630866425993,
+    "hit_cal_prob": 0.517317238267148,
+    "hit_lr13": 0.5297269855595668,
+    "sp_var_y2": 0.3016307736312314,
+    "sp_var_err2": 0.29945196217408443,
+    "sp_harvar_y2": 0.3333089331236297,
+    "sp_harvar_err2": 0.3324946572394943,
+    "crps_net": 47.41791593729553,
+    "crps_net_mu0": 47.41980966033878,
+    "crps_har": 46.78863016810721,
+    "crps_clim_train": 48.175196606609965,
+    "crps_clim_cal": 48.44250213361786,
+    "crpss_net_vs_clim_train": 0.015719306254175835,
+    "crpss_net_vs_clim_cal": 0.021150563063324634,
+    "crpss_har_vs_clim_train": 0.028781749451386895,
+    "qlike_net": 9.855883269264474,
+    "qlike_har": 9.775872799687814,
+    "coverage_net_interval": 0.8866338663386634,
+    "coverage_net_gauss90": 0.9314063140631407,
+    "coverage_har_gauss90": 0.9191881918819188,
+    "boot_se": {
+     "auc_cal": 0.00985808432380773,
+     "auc_cal-auc_lr13": 0.010909146602512677,
+     "auc_cal-auc_logreg_lags": 0.011101859018120136,
+     "auc_lr13": 0.013897921900598412,
+     "brier_cal-brier_constcal": 0.0006096228136830113,
+     "crps_net-crps_har": 0.08944556015665878,
+     "sp_var_y2-sp_harvar_y2": 0.008439352631767398
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.5042257928202263,
+      0.5447745873609319
+     ],
+     "auc_cal-auc_lr13": [
+      -0.035327244934655194,
+      0.007248500134467605
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.037417811369941385,
+      0.006235640554927674
+     ],
+     "auc_lr13": [
+      0.5144308686357818,
+      0.5690755423352588
+     ],
+     "brier_cal-brier_constcal": [
+      -0.001730140061753032,
+      0.0007040677425508803
+     ],
+     "crps_net-crps_har": [
+      0.4655395701009294,
+      0.807708160162711
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.048254939862442794,
+      -0.013929503570880474
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.5261074237686981,
+     "brier_cal": 0.24953685324158686,
+     "n_masked": 17728.0,
+     "crps_net": 47.41791593729553,
+     "crpss_net_vs_clim_train": 0.01571930625417639,
+     "coverage_net_interval": 0.8866338663386634,
+     "sp_var_err2": 0.29945196217408443,
+     "auc_logreg_lags": 0.5444456344688301,
+     "brier_logreg_lags": 0.2493234011573412,
+     "crps_clim_train": 48.175196606609994
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 5.551115123125783e-16,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 2.842170943040401e-14
+    }
+   },
+   "h2": {
+    "n_masked": 18448,
+    "n_eff": 1219,
+    "n_eff_masked": 922,
+    "true_up_rate": 0.5148525585429314,
+    "base_cal": 0.49613862028684536,
+    "base_train": 0.5110966368532257,
+    "auc_raw": 0.5265004687843722,
+    "auc_cal": 0.5265004687843722,
+    "auc_logreg_lags": 0.5409526733649307,
+    "auc_lr13": 0.5416321342570208,
+    "brier_cal": 0.2516642767756471,
+    "bce_cal": 0.6971224846479509,
+    "brier_raw": 0.25360948157157504,
+    "bce_raw": 0.7019368940071887,
+    "brier_logreg_lags": 0.24926466694284116,
+    "bce_logreg_lags": 0.6916981652817176,
+    "brier_lr13": 0.2490986652569437,
+    "bce_lr13": 0.6913599154804352,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.25012961298978137,
+    "bce_constcal": 0.6934064119896277,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.5191348655680833,
+    "served_nonzero_share": 1.0,
+    "hit_served_delta": 0.5191348655680833,
+    "hit_cal_prob": 0.5129553339115351,
+    "hit_lr13": 0.5225498699045967,
+    "sp_var_y2": 0.2966058572853895,
+    "sp_var_err2": 0.29534129124018244,
+    "sp_harvar_y2": 0.3252692245141958,
+    "sp_harvar_err2": 0.32456873340391285,
+    "crps_net": 54.215144425958194,
+    "crps_net_mu0": 54.22289617694124,
+    "crps_har": 53.75866404613971,
+    "crps_clim_train": 55.20916219351352,
+    "crps_clim_cal": 55.479742008432176,
+    "crpss_net_vs_clim_train": 0.018004579820849242,
+    "crpss_net_vs_clim_cal": 0.022793861988070874,
+    "crpss_har_vs_clim_train": 0.02627277954861329,
+    "qlike_net": 10.119454941061859,
+    "qlike_har": 10.062247474684842,
+    "coverage_net_interval": 0.8805658056580565,
+    "coverage_net_gauss90": 0.9228782287822879,
+    "coverage_har_gauss90": 0.9185321853218532,
+    "boot_se": {
+     "auc_cal": 0.010443536651007791,
+     "auc_cal-auc_lr13": 0.01389689926570089,
+     "auc_cal-auc_logreg_lags": 0.014049263200077593,
+     "auc_lr13": 0.01482396080384351,
+     "brier_cal-brier_constcal": 0.001134637191313302,
+     "crps_net-crps_har": 0.0954906583325044,
+     "sp_var_y2-sp_harvar_y2": 0.008992265678940518
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.504775147447889,
+      0.5471095916617068
+     ],
+     "auc_cal-auc_lr13": [
+      -0.04120566868301361,
+      0.015134259184060793
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.04043683361730798,
+      0.015404114528600472
+     ],
+     "auc_lr13": [
+      0.5121508658306946,
+      0.5723405641457913
+     ],
+     "brier_cal-brier_constcal": [
+      -0.0006653588055581706,
+      0.003821370060025153
+     ],
+     "crps_net-crps_har": [
+      0.297782979358607,
+      0.6736273575349548
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.047970986613910235,
+      -0.013261094502920678
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.5265004687843722,
+     "brier_cal": 0.2516642767756471,
+     "n_masked": 18448.0,
+     "crps_net": 54.215144425958194,
+     "crpss_net_vs_clim_train": 0.01800457982084902,
+     "coverage_net_interval": 0.8805658056580565,
+     "sp_var_err2": 0.29534129124018244,
+     "auc_logreg_lags": 0.5409526733649307,
+     "brier_logreg_lags": 0.24926466694284116,
+     "crps_clim_train": 55.20916219351351
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 2.220446049250313e-16,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 1.4210854715202004e-14
+    }
+   }
+  }
+ },
+ {
+  "cell": "20260930T234243Z-fb840fd-f1fd90cf-control__f-35__s0",
+  "scenario": "loss_prune_v1",
+  "variant": "control",
+  "fold": -35,
+  "seed": 0,
+  "deadband_bps": 5.0,
+  "n_oos": 24390,
+  "n_cal": 20000,
+  "n_train": 106110,
+  "contiguous_anchor_map": true,
+  "test_span": [
+   "2024-02-14T08:48:00",
+   "2024-03-02T07:17:00"
+  ],
+  "check": {
+   "max_abs_lastclose_diff": 0.0,
+   "max_abs_y_diff": 0.0,
+   "train_ts_rebuilt": [
+    "2023-11-04 17:38:00",
+    "2024-01-17 10:07:00"
+   ],
+   "train_ts_meta": [
+    "2023-11-04T17:38:00",
+    "2024-01-17T10:07:00"
+   ]
+  },
+  "h": {
+   "h0": {
+    "n_masked": 17597,
+    "n_eff": 2439,
+    "n_eff_masked": 1759,
+    "true_up_rate": 0.5229868727624026,
+    "base_cal": 0.5149309723889556,
+    "base_train": 0.510740695678036,
+    "auc_raw": 0.4913701144940073,
+    "auc_cal": 0.4913701144940073,
+    "auc_logreg_lags": 0.5172512273206743,
+    "auc_lr13": 0.521124962851124,
+    "brier_cal": 0.2575173176656532,
+    "bce_cal": 0.7133036346839323,
+    "brier_raw": 0.2599253991216716,
+    "bce_raw": 0.7209764054572487,
+    "brier_logreg_lags": 0.2500219561402674,
+    "bce_logreg_lags": 0.6931703091901582,
+    "brier_lr13": 0.2498052275071596,
+    "bce_lr13": 0.6927548681687823,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.24953650121143206,
+    "bce_constcal": 0.6922199736030226,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.4994033073819401,
+    "served_nonzero_share": 1.0,
+    "hit_served_delta": 0.4994033073819401,
+    "hit_cal_prob": 0.492299823833608,
+    "hit_lr13": 0.5202023072114565,
+    "sp_var_y2": 0.4307580631546757,
+    "sp_var_err2": 0.43073132258917723,
+    "sp_harvar_y2": 0.44747762381598377,
+    "sp_harvar_err2": 0.4471774024129448,
+    "crps_net": 60.2850747109493,
+    "crps_net_mu0": 60.241762322440415,
+    "crps_har": 59.7908829878165,
+    "crps_clim_train": 63.199971656781244,
+    "crps_clim_cal": 63.328450362684315,
+    "crpss_net_vs_clim_train": 0.04612180780177899,
+    "crpss_net_vs_clim_cal": 0.048057004937046344,
+    "crpss_har_vs_clim_train": 0.05394130059865232,
+    "qlike_net": 10.289039591789626,
+    "qlike_har": 10.228530149216027,
+    "coverage_net_interval": 0.9064780647806479,
+    "coverage_net_gauss90": 0.8691266912669127,
+    "coverage_har_gauss90": 0.9141451414514146,
+    "boot_se": {
+     "auc_cal": 0.008307833487520743,
+     "auc_cal-auc_lr13": 0.012365154210261312,
+     "auc_cal-auc_logreg_lags": 0.011778576946333033,
+     "auc_lr13": 0.01046435033807811,
+     "brier_cal-brier_constcal": 0.0017445869893459184,
+     "crps_net-crps_har": 0.27156245927211553,
+     "sp_var_y2-sp_harvar_y2": 0.004772913449202044
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.47732902317792414,
+      0.5068428180741088
+     ],
+     "auc_cal-auc_lr13": [
+      -0.052611947137838885,
+      -0.004718743442050205
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.05141018298032784,
+      -0.003113241687197123
+     ],
+     "auc_lr13": [
+      0.5002246352891634,
+      0.5405419917905069
+     ],
+     "brier_cal-brier_constcal": [
+      0.004544807209713924,
+      0.011490672629637703
+     ],
+     "crps_net-crps_har": [
+      0.03958961935037025,
+      1.062770350946725
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.025083738515061498,
+      -0.0075588541187269626
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.4913701144940073,
+     "brier_cal": 0.2575173176656532,
+     "n_masked": 17597.0,
+     "crps_net": 60.2850747109493,
+     "crpss_net_vs_clim_train": 0.04612180780177899,
+     "coverage_net_interval": 0.9064780647806479,
+     "sp_var_err2": 0.43073132258917723,
+     "auc_logreg_lags": 0.5172512273206743,
+     "brier_logreg_lags": 0.2500219561402674,
+     "crps_clim_train": 63.199971656781244
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 0.0,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 0.0
+    }
+   },
+   "h1": {
+    "n_masked": 18683,
+    "n_eff": 1626,
+    "n_eff_masked": 1245,
+    "true_up_rate": 0.5219183214687149,
+    "base_cal": 0.5188902830057158,
+    "base_train": 0.5116153769045709,
+    "auc_raw": 0.513183933780053,
+    "auc_cal": 0.513183933780053,
+    "auc_logreg_lags": 0.5197324715464323,
+    "auc_lr13": 0.5224448485148537,
+    "brier_cal": 0.25101535779181355,
+    "bce_cal": 0.6958163875224593,
+    "brier_raw": 0.2510694717696729,
+    "bce_raw": 0.6959681644024026,
+    "brier_logreg_lags": 0.25006058898106726,
+    "bce_logreg_lags": 0.6932436111412428,
+    "brier_lr13": 0.2497611020239882,
+    "bce_lr13": 0.6926362478596394,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.24952875620092746,
+    "bce_constcal": 0.6922044141272918,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.5095541401273885,
+    "served_nonzero_share": 1.0,
+    "hit_served_delta": 0.5095541401273885,
+    "hit_cal_prob": 0.5136220093132795,
+    "hit_lr13": 0.5215971739014077,
+    "sp_var_y2": 0.41032998952511585,
+    "sp_var_err2": 0.4120340161781865,
+    "sp_harvar_y2": 0.4346823206899106,
+    "sp_harvar_err2": 0.4355530087107315,
+    "crps_net": 74.66797065692444,
+    "crps_net_mu0": 74.33367068405643,
+    "crps_har": 73.5845851434004,
+    "crps_clim_train": 77.65877691723846,
+    "crps_clim_cal": 77.82586905816773,
+    "crpss_net_vs_clim_train": 0.03851214735845432,
+    "crpss_net_vs_clim_cal": 0.040576461778834005,
+    "crpss_har_vs_clim_train": 0.052462734227451846,
+    "qlike_net": 10.795738247216029,
+    "qlike_har": 10.667659238755453,
+    "coverage_net_interval": 0.906560065600656,
+    "coverage_net_gauss90": 0.8523165231652317,
+    "coverage_har_gauss90": 0.9145551455514556,
+    "boot_se": {
+     "auc_cal": 0.009910564974498728,
+     "auc_cal-auc_lr13": 0.01222456163357973,
+     "auc_cal-auc_logreg_lags": 0.012078911442345651,
+     "auc_lr13": 0.011931654785781743,
+     "brier_cal-brier_constcal": 0.000752848788788168,
+     "crps_net-crps_har": 0.4045785384176804,
+     "sp_var_y2-sp_harvar_y2": 0.0063639404663799306
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.49348989136098587,
+      0.530935604526911
+     ],
+     "auc_cal-auc_lr13": [
+      -0.032752375775547224,
+      0.012941603116022158
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.031555611610240314,
+      0.015671065890060266
+     ],
+     "auc_lr13": [
+      0.4980070504872376,
+      0.5459155721005571
+     ],
+     "brier_cal-brier_constcal": [
+      6.453105252858319e-05,
+      0.002916045636237132
+     ],
+     "crps_net-crps_har": [
+      0.3372825599933694,
+      1.9486523494016377
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.03618462369182931,
+      -0.010834420351196701
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.513183933780053,
+     "brier_cal": 0.25101535779181355,
+     "n_masked": 18683.0,
+     "crps_net": 74.66797065692444,
+     "crpss_net_vs_clim_train": 0.03851214735845432,
+     "coverage_net_interval": 0.906560065600656,
+     "sp_var_err2": 0.4120340161781865,
+     "auc_logreg_lags": 0.5197324715464323,
+     "brier_logreg_lags": 0.25006058898106726,
+     "crps_clim_train": 77.65877691723846
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 0.0,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 0.0
+    }
+   },
+   "h2": {
+    "n_masked": 19416,
+    "n_eff": 1219,
+    "n_eff_masked": 970,
+    "true_up_rate": 0.523073753605274,
+    "base_cal": 0.5250721621803047,
+    "base_train": 0.5122227170419942,
+    "auc_raw": 0.49316523465046785,
+    "auc_cal": 0.49316523465046785,
+    "auc_logreg_lags": 0.5203961079726462,
+    "auc_lr13": 0.5227066190750427,
+    "brier_cal": 0.25717463680810176,
+    "bce_cal": 0.711733303525621,
+    "brier_raw": 0.2587058122431564,
+    "bce_raw": 0.71645947876778,
+    "brier_logreg_lags": 0.24996561457817376,
+    "bce_logreg_lags": 0.6930481716902254,
+    "brier_lr13": 0.24964450648596187,
+    "bce_lr13": 0.6924157086204819,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.24947159553139586,
+    "bce_constcal": 0.6920900124533605,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.5128244746600742,
+    "served_nonzero_share": 1.0,
+    "hit_served_delta": 0.5128244746600742,
+    "hit_cal_prob": 0.5007210548001648,
+    "hit_lr13": 0.5205500618046972,
+    "sp_var_y2": 0.41194617949966955,
+    "sp_var_err2": 0.4134720390949303,
+    "sp_harvar_y2": 0.4344451963871616,
+    "sp_harvar_err2": 0.43430543583381453,
+    "crps_net": 86.87899071636733,
+    "crps_net_mu0": 86.34174697030657,
+    "crps_har": 85.41792181595571,
+    "crps_clim_train": 90.10385182720829,
+    "crps_clim_cal": 90.33519525927841,
+    "crpss_net_vs_clim_train": 0.035790491143766645,
+    "crpss_net_vs_clim_cal": 0.038259778295615,
+    "crpss_har_vs_clim_train": 0.05200587895219799,
+    "qlike_net": 11.134910820940323,
+    "qlike_har": 10.936245003159469,
+    "coverage_net_interval": 0.9074620746207462,
+    "coverage_net_gauss90": 0.8421484214842149,
+    "coverage_har_gauss90": 0.9139811398113982,
+    "boot_se": {
+     "auc_cal": 0.010368183928880685,
+     "auc_cal-auc_lr13": 0.013324833210808705,
+     "auc_cal-auc_logreg_lags": 0.01317381067886859,
+     "auc_lr13": 0.012571051394704786,
+     "brier_cal-brier_constcal": 0.0018277334619545462,
+     "crps_net-crps_har": 0.5470603157632427,
+     "sp_var_y2-sp_harvar_y2": 0.006141837984081353
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.4724755781336128,
+      0.5113349102800294
+     ],
+     "auc_cal-auc_lr13": [
+      -0.057802842567108256,
+      -0.005497078489061374
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.05303658900186598,
+      -0.003480661076815776
+     ],
+     "auc_lr13": [
+      0.49814286284419507,
+      0.5473236481853331
+     ],
+     "brier_cal-brier_constcal": [
+      0.004524736459368231,
+      0.011609786760913203
+     ],
+     "crps_net-crps_har": [
+      0.4266034190624911,
+      2.6214373145154677
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.032182585331774274,
+      -0.008516375151732798
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.49316523465046785,
+     "brier_cal": 0.25717463680810176,
+     "n_masked": 19416.0,
+     "crps_net": 86.87899071636733,
+     "crpss_net_vs_clim_train": 0.03579049114376709,
+     "coverage_net_interval": 0.9074620746207462,
+     "sp_var_err2": 0.4134720390949303,
+     "auc_logreg_lags": 0.5203961079726462,
+     "brier_logreg_lags": 0.24996561457817376,
+     "crps_clim_train": 90.10385182720833
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 4.440892098500626e-16,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 4.263256414560601e-14
+    }
+   }
+  }
+ },
+ {
+  "cell": "20261001T000824Z-fb840fd-d0074ed7-ece0__f-39__s0",
+  "scenario": "loss_prune_v1",
+  "variant": "ece0",
+  "fold": -39,
+  "seed": 0,
+  "deadband_bps": 5.0,
+  "n_oos": 24390,
+  "n_cal": 20000,
+  "n_train": 8550,
+  "contiguous_anchor_map": true,
+  "test_span": [
+   "2023-12-08T14:48:00",
+   "2023-12-25T13:17:00"
+  ],
+  "check": {
+   "max_abs_lastclose_diff": 0.0,
+   "max_abs_y_diff": 0.0,
+   "train_ts_rebuilt": [
+    "2023-11-04 17:38:00",
+    "2023-11-10 16:07:00"
+   ],
+   "train_ts_meta": [
+    "2023-11-04T17:38:00",
+    "2023-11-10T16:07:00"
+   ]
+  },
+  "h": {
+   "h0": {
+    "n_masked": 16776,
+    "n_eff": 2439,
+    "n_eff_masked": 1677,
+    "true_up_rate": 0.501311397234144,
+    "base_cal": 0.5293756239920129,
+    "base_train": 0.5236726411903957,
+    "auc_raw": 0.46329575460153394,
+    "auc_cal": 0.4632963160155354,
+    "auc_logreg_lags": 0.526837181127507,
+    "auc_lr13": 0.5335241904054774,
+    "brier_cal": 0.28670246231370095,
+    "bce_cal": 0.7952275163576875,
+    "brier_raw": 0.36536471131369624,
+    "bce_raw": 1.3001058846547333,
+    "brier_logreg_lags": 0.25022401045452747,
+    "bce_logreg_lags": 0.6935996279015684,
+    "brier_lr13": 0.24987920960076332,
+    "bce_lr13": 0.6929129045273263,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.2507858810608114,
+    "bce_constcal": 0.6947217504652792,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.492310443490701,
+    "served_nonzero_share": 0.0,
+    "hit_served_delta": null,
+    "hit_cal_prob": 0.47836194563662376,
+    "hit_lr13": 0.5206247019551741,
+    "sp_var_y2": 0.12124136987840756,
+    "sp_var_err2": 0.12124136987840756,
+    "sp_harvar_y2": 0.31452178471582604,
+    "sp_harvar_err2": 0.31452178471582604,
+    "crps_net": 39.335241158152975,
+    "crps_net_mu0": 39.335241158152975,
+    "crps_har": 38.75582441224569,
+    "crps_clim_train": 39.54098530822735,
+    "crps_clim_cal": 39.44727597367686,
+    "crpss_net_vs_clim_train": 0.0052033136875717645,
+    "crpss_net_vs_clim_cal": 0.0028401153884147767,
+    "crpss_har_vs_clim_train": 0.019856887476658147,
+    "qlike_net": 9.66986571814189,
+    "qlike_har": 9.494495480731144,
+    "coverage_net_interval": 0.8931939319393194,
+    "coverage_net_gauss90": 0.9147601476014761,
+    "coverage_har_gauss90": 0.9249692496924969,
+    "boot_se": {
+     "auc_cal": 0.009969831199368867,
+     "auc_cal-auc_lr13": 0.018431664108372502,
+     "auc_cal-auc_logreg_lags": 0.018086815593307458,
+     "auc_lr13": 0.009813119035457132,
+     "brier_cal-brier_constcal": 0.0027093237813053225,
+     "crps_net-crps_har": 0.10675860019787384,
+     "sp_var_y2-sp_harvar_y2": 0.01955626703478519
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.4447613274597415,
+      0.48254234711526245
+     ],
+     "auc_cal-auc_lr13": [
+      -0.10293396517309579,
+      -0.03348336377742734
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.09679339703137176,
+      -0.027111777133231107
+     ],
+     "auc_lr13": [
+      0.512472635259164,
+      0.5494988941243328
+     ],
+     "brier_cal-brier_constcal": [
+      0.030384436584644056,
+      0.04072723852324713
+     ],
+     "crps_net-crps_har": [
+      0.36947469944695077,
+      0.783498968344325
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.2302890143807236,
+      -0.15351529349973958
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.4632963160155354,
+     "brier_cal": 0.28670246231370095,
+     "n_masked": 16776.0,
+     "crps_net": 39.335241158152975,
+     "crpss_net_vs_clim_train": 0.0052033136875717645,
+     "coverage_net_interval": 0.8931939319393194,
+     "sp_var_err2": 0.12124136987840756,
+     "auc_logreg_lags": 0.526837181127507,
+     "brier_logreg_lags": 0.25022401045452747,
+     "crps_clim_train": 39.54098530822735
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 0.0,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 0.0
+    }
+   },
+   "h1": {
+    "n_masked": 18240,
+    "n_eff": 1626,
+    "n_eff_masked": 1216,
+    "true_up_rate": 0.5053728070175438,
+    "base_cal": 0.5299817441370595,
+    "base_train": 0.5227201991907874,
+    "auc_raw": 0.52715533024334,
+    "auc_cal": 0.52715533024334,
+    "auc_logreg_lags": 0.5395097584319211,
+    "auc_lr13": 0.5391516381522777,
+    "brier_cal": 0.25291065577920446,
+    "bce_cal": 0.6998065597662725,
+    "brier_raw": 0.2592693982105983,
+    "bce_raw": 0.7149339732060861,
+    "brier_logreg_lags": 0.2494849068904692,
+    "bce_logreg_lags": 0.6920855630528586,
+    "brier_lr13": 0.249386792722763,
+    "bce_lr13": 0.6918936217999639,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.2505767327309045,
+    "bce_constcal": 0.6943031119680095,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.49375,
+    "served_nonzero_share": 0.0,
+    "hit_served_delta": null,
+    "hit_cal_prob": 0.5170504385964912,
+    "hit_lr13": 0.5289473684210526,
+    "sp_var_y2": 0.20134506363854957,
+    "sp_var_err2": 0.20134506363854957,
+    "sp_harvar_y2": 0.31312302542865944,
+    "sp_harvar_err2": 0.31312302542865944,
+    "crps_net": 48.096317873182166,
+    "crps_net_mu0": 48.096317873182166,
+    "crps_har": 47.73699787055065,
+    "crps_clim_train": 48.660438483080334,
+    "crps_clim_cal": 48.55331786082328,
+    "crpss_net_vs_clim_train": 0.011593003011970748,
+    "crpss_net_vs_clim_cal": 0.009412332828646064,
+    "crpss_har_vs_clim_train": 0.01897723574461352,
+    "qlike_net": 10.273258383932713,
+    "qlike_har": 9.89820245706387,
+    "coverage_net_interval": 0.8947519475194752,
+    "coverage_net_gauss90": 0.8596555965559656,
+    "coverage_har_gauss90": 0.9251742517425174,
+    "boot_se": {
+     "auc_cal": 0.011386381152666379,
+     "auc_cal-auc_lr13": 0.010924486785600578,
+     "auc_cal-auc_logreg_lags": 0.010415907296718784,
+     "auc_lr13": 0.011228906433242116,
+     "brier_cal-brier_constcal": 0.002052071294581931,
+     "crps_net-crps_har": 0.15207778431723765,
+     "sp_var_y2-sp_harvar_y2": 0.013959872411785154
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.5039874123950181,
+      0.5499355234792506
+     ],
+     "auc_cal-auc_lr13": [
+      -0.031550360390331864,
+      0.009307572718615527
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.031907688275641735,
+      0.008237959982205122
+     ],
+     "auc_lr13": [
+      0.5158576668058708,
+      0.5611392374216411
+     ],
+     "brier_cal-brier_constcal": [
+      -0.0018197913934894657,
+      0.005940704791906783
+     ],
+     "crps_net-crps_har": [
+      0.06497997065460677,
+      0.6525939685365482
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.13850587853693647,
+      -0.08850702459205483
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.52715533024334,
+     "brier_cal": 0.25291065577920446,
+     "n_masked": 18240.0,
+     "crps_net": 48.096317873182166,
+     "crpss_net_vs_clim_train": 0.011593003011970748,
+     "coverage_net_interval": 0.8947519475194752,
+     "sp_var_err2": 0.20134506363854957,
+     "auc_logreg_lags": 0.5395097584319211,
+     "brier_logreg_lags": 0.2494849068904692,
+     "crps_clim_train": 48.660438483080334
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 0.0,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 0.0
+    }
+   },
+   "h2": {
+    "n_masked": 18977,
+    "n_eff": 1219,
+    "n_eff_masked": 948,
+    "true_up_rate": 0.5089845602571534,
+    "base_cal": 0.5280726350223647,
+    "base_train": 0.5239020017926501,
+    "auc_raw": 0.48806041210249107,
+    "auc_cal": 0.48806041210249107,
+    "auc_logreg_lags": 0.5375209985689074,
+    "auc_lr13": 0.5320355991643881,
+    "brier_cal": 0.26079721481777396,
+    "bce_cal": 0.7193162264496604,
+    "brier_raw": 0.27578091397777915,
+    "bce_raw": 0.76311603338871,
+    "brier_logreg_lags": 0.24962250845750047,
+    "bce_logreg_lags": 0.6924384382341832,
+    "brier_lr13": 0.24979287325378824,
+    "bce_lr13": 0.6927291942101401,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.2502836322752279,
+    "bce_constcal": 0.6937158724733401,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.5014491226221215,
+    "served_nonzero_share": 0.0,
+    "hit_served_delta": null,
+    "hit_cal_prob": 0.4900142277493808,
+    "hit_lr13": 0.5225272698529799,
+    "sp_var_y2": 0.19863257919680757,
+    "sp_var_err2": 0.19863257919680757,
+    "sp_harvar_y2": 0.3052755581336925,
+    "sp_harvar_err2": 0.3052755581336925,
+    "crps_net": 55.30304448747269,
+    "crps_net_mu0": 55.30304448747269,
+    "crps_har": 55.1308559790676,
+    "crps_clim_train": 56.124625834360394,
+    "crps_clim_cal": 55.9996129701555,
+    "crpss_net_vs_clim_train": 0.0146385180243771,
+    "crpss_net_vs_clim_cal": 0.01243880887273352,
+    "crpss_har_vs_clim_train": 0.017706485175076114,
+    "qlike_net": 10.420981972023514,
+    "qlike_har": 10.189396422245741,
+    "coverage_net_interval": 0.8889298892988929,
+    "coverage_net_gauss90": 0.8780647806478065,
+    "coverage_har_gauss90": 0.9229602296022961,
+    "boot_se": {
+     "auc_cal": 0.008967344839587617,
+     "auc_cal-auc_lr13": 0.014147582630874516,
+     "auc_cal-auc_logreg_lags": 0.01416448130041805,
+     "auc_lr13": 0.011837370891896369,
+     "brier_cal-brier_constcal": 0.001684078581162626,
+     "crps_net-crps_har": 0.15214719679768418,
+     "sp_var_y2-sp_harvar_y2": 0.015846527234122304
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.4723497815899097,
+      0.507450470869663
+     ],
+     "auc_cal-auc_lr13": [
+      -0.07187574795980892,
+      -0.014591971713292401
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.07874636592578059,
+      -0.020683606203313575
+     ],
+     "auc_lr13": [
+      0.5071438290687622,
+      0.55606372770861
+     ],
+     "brier_cal-brier_constcal": [
+      0.006987849701012729,
+      0.013409640304064989
+     ],
+     "crps_net-crps_har": [
+      -0.12021115671248042,
+      0.45228408593828434
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.13686056556983967,
+      -0.07795602194092426
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.48806041210249107,
+     "brier_cal": 0.26079721481777396,
+     "n_masked": 18977.0,
+     "crps_net": 55.30304448747269,
+     "crpss_net_vs_clim_train": 0.014638518024376657,
+     "coverage_net_interval": 0.8889298892988929,
+     "sp_var_err2": 0.19863257919680757,
+     "auc_logreg_lags": 0.5375209985689074,
+     "brier_logreg_lags": 0.24962250845750047,
+     "crps_clim_train": 56.12462583436037
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 4.440892098500626e-16,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 2.1316282072803006e-14
+    }
+   }
+  }
+ },
+ {
+  "cell": "20261001T001645Z-fb840fd-68e19787-ece0__f-38__s0",
+  "scenario": "loss_prune_v1",
+  "variant": "ece0",
+  "fold": -38,
+  "seed": 0,
+  "deadband_bps": 5.0,
+  "n_oos": 24390,
+  "n_cal": 20000,
+  "n_train": 32940,
+  "contiguous_anchor_map": true,
+  "test_span": [
+   "2023-12-25T13:18:00",
+   "2024-01-11T11:47:00"
+  ],
+  "check": {
+   "max_abs_lastclose_diff": 0.0,
+   "max_abs_y_diff": 0.0,
+   "train_ts_rebuilt": [
+    "2023-11-04 17:38:00",
+    "2023-11-27 14:37:00"
+   ],
+   "train_ts_meta": [
+    "2023-11-04T17:38:00",
+    "2023-11-27T14:37:00"
+   ]
+  },
+  "h": {
+   "h0": {
+    "n_masked": 18047,
+    "n_eff": 2439,
+    "n_eff_masked": 1804,
+    "true_up_rate": 0.5140466559538982,
+    "base_cal": 0.5001070434596446,
+    "base_train": 0.5066101616840941,
+    "auc_raw": 0.48849200257278547,
+    "auc_cal": 0.48849254952937765,
+    "auc_logreg_lags": 0.5324088619750738,
+    "auc_lr13": 0.5296102756058958,
+    "brier_cal": 0.26981309731459474,
+    "bce_cal": 0.7627156078356363,
+    "brier_raw": 0.31091146166641564,
+    "bce_raw": 0.991489755263039,
+    "brier_logreg_lags": 0.249760705964983,
+    "bce_logreg_lags": 0.6930189498069573,
+    "brier_lr13": 0.25061949539419454,
+    "bce_lr13": 0.694662583640155,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.24999700425300275,
+    "bce_constcal": 0.6931411890658593,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.5049038621377514,
+    "served_nonzero_share": 1.0,
+    "hit_served_delta": 0.5049038621377514,
+    "hit_cal_prob": 0.4994181858480634,
+    "hit_lr13": 0.5244638998171441,
+    "sp_var_y2": 0.30280131097709395,
+    "sp_var_err2": 0.3027397574655347,
+    "sp_harvar_y2": 0.3446319878981102,
+    "sp_harvar_err2": 0.34460423691329406,
+    "crps_net": 49.05743446339234,
+    "crps_net_mu0": 49.058956834530726,
+    "crps_har": 48.367249525500426,
+    "crps_clim_train": 50.15581113375141,
+    "crps_clim_cal": 50.055404434075484,
+    "crpss_net_vs_clim_train": 0.021899290342050515,
+    "crpss_net_vs_clim_cal": 0.019937307109315294,
+    "crpss_har_vs_clim_train": 0.035660107329964164,
+    "qlike_net": 10.06300959758123,
+    "qlike_har": 9.8528223140795,
+    "coverage_net_interval": 0.9017220172201722,
+    "coverage_net_gauss90": 0.8941369413694137,
+    "coverage_har_gauss90": 0.9141451414514146,
+    "boot_se": {
+     "auc_cal": 0.010629516043032276,
+     "auc_cal-auc_lr13": 0.017800690164469234,
+     "auc_cal-auc_logreg_lags": 0.01826327414021257,
+     "auc_lr13": 0.012479441286554944,
+     "brier_cal-brier_constcal": 0.0029480035155105746,
+     "crps_net-crps_har": 0.18182147875512353,
+     "sp_var_y2-sp_harvar_y2": 0.0075714870117378945
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.4716998965586668,
+      0.5101121682625
+     ],
+     "auc_cal-auc_lr13": [
+      -0.07897035208192228,
+      -0.006777149338250726
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.08025076675707635,
+      -0.00972818793657864
+     ],
+     "auc_lr13": [
+      0.5083022557824407,
+      0.5567556446124915
+     ],
+     "brier_cal-brier_constcal": [
+      0.01403940214447506,
+      0.02544797920578996
+     ],
+     "crps_net-crps_har": [
+      0.373294448751113,
+      1.059358780797702
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.05573574996258064,
+      -0.028130469590234356
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.48849254952937765,
+     "brier_cal": 0.26981309731459474,
+     "n_masked": 18047.0,
+     "crps_net": 49.05743446339234,
+     "crpss_net_vs_clim_train": 0.021899290342050515,
+     "coverage_net_interval": 0.9017220172201722,
+     "sp_var_err2": 0.3027397574655347,
+     "auc_logreg_lags": 0.5324088619750738,
+     "brier_logreg_lags": 0.249760705964983,
+     "crps_clim_train": 50.15581113375141
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 0.0,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 0.0
+    }
+   },
+   "h1": {
+    "n_masked": 19287,
+    "n_eff": 1626,
+    "n_eff_masked": 1285,
+    "true_up_rate": 0.5116918131383834,
+    "base_cal": 0.5048716260697828,
+    "base_train": 0.5081550518957848,
+    "auc_raw": 0.5239308384302401,
+    "auc_cal": 0.5239308384302401,
+    "auc_logreg_lags": 0.5407428414373117,
+    "auc_lr13": 0.5356542333362978,
+    "brier_cal": 0.25451754229875345,
+    "bce_cal": 0.7053682381846295,
+    "brier_raw": 0.2589797753095124,
+    "bce_raw": 0.7186403072670583,
+    "brier_logreg_lags": 0.24947669848046775,
+    "bce_logreg_lags": 0.6927482074671253,
+    "brier_lr13": 0.25053155442224495,
+    "bce_lr13": 0.6947201598126027,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.2499098164571879,
+    "bce_constcal": 0.6929668085175699,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.523461398869705,
+    "served_nonzero_share": 0.0,
+    "hit_served_delta": null,
+    "hit_cal_prob": 0.5191061336651631,
+    "hit_lr13": 0.5255353346813916,
+    "sp_var_y2": 0.2962905638564942,
+    "sp_var_err2": 0.2962905638564942,
+    "sp_harvar_y2": 0.34473312161221203,
+    "sp_harvar_err2": 0.34473312161221203,
+    "crps_net": 60.22849636576695,
+    "crps_net_mu0": 60.22849636576695,
+    "crps_har": 59.46664446271542,
+    "crps_clim_train": 61.35319131692952,
+    "crps_clim_cal": 61.19330148237806,
+    "crpss_net_vs_clim_train": 0.01833148247094074,
+    "crpss_net_vs_clim_cal": 0.015766515177955354,
+    "crpss_har_vs_clim_train": 0.030748960465134423,
+    "qlike_net": 10.456611691831794,
+    "qlike_har": 10.310893429718242,
+    "coverage_net_interval": 0.9034850348503485,
+    "coverage_net_gauss90": 0.9063960639606397,
+    "coverage_har_gauss90": 0.9130791307913079,
+    "boot_se": {
+     "auc_cal": 0.011500062892966572,
+     "auc_cal-auc_lr13": 0.008339248364527081,
+     "auc_cal-auc_logreg_lags": 0.007337916119054075,
+     "auc_lr13": 0.013646000096333951,
+     "brier_cal-brier_constcal": 0.001977065606776682,
+     "crps_net-crps_har": 0.1555419046424686,
+     "sp_var_y2-sp_harvar_y2": 0.00826796502913338
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.5038865531596985,
+      0.5485817746218127
+     ],
+     "auc_cal-auc_lr13": [
+      -0.02821905100789792,
+      0.0036411903905590897
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.030726292809586775,
+      -0.002524756764208471
+     ],
+     "auc_lr13": [
+      0.5132381875192052,
+      0.5652318956036584
+     ],
+     "brier_cal-brier_constcal": [
+      0.0002833131798629297,
+      0.008320386117417394
+     ],
+     "crps_net-crps_har": [
+      0.5010994256649861,
+      1.0800951899749525
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.06553440484446794,
+      -0.03561119873479488
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.5239308384302401,
+     "brier_cal": 0.25451754229875345,
+     "n_masked": 19287.0,
+     "crps_net": 60.22849636576695,
+     "crpss_net_vs_clim_train": 0.01833148247094074,
+     "coverage_net_interval": 0.9034850348503485,
+     "sp_var_err2": 0.2962905638564942,
+     "auc_logreg_lags": 0.5407428414373117,
+     "brier_logreg_lags": 0.24947669848046775,
+     "crps_clim_train": 61.35319131692952
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 0.0,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 0.0
+    }
+   },
+   "h2": {
+    "n_masked": 19803,
+    "n_eff": 1219,
+    "n_eff_masked": 990,
+    "true_up_rate": 0.5132050699388981,
+    "base_cal": 0.5083253588516746,
+    "base_train": 0.5082744215938303,
+    "auc_raw": 0.5083482492631517,
+    "auc_cal": 0.5083482492631517,
+    "auc_logreg_lags": 0.5445010641889892,
+    "auc_lr13": 0.5344581557133251,
+    "brier_cal": 0.2608206336550664,
+    "bce_cal": 0.7223613255584319,
+    "brier_raw": 0.279112252236405,
+    "bce_raw": 0.7863105146021085,
+    "brier_logreg_lags": 0.24932504626468902,
+    "bce_logreg_lags": 0.69233722219659,
+    "brier_lr13": 0.25047720544705876,
+    "bce_lr13": 0.6945236304163125,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.24984943770820361,
+    "bce_constcal": 0.6928460345500383,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.5371913346462657,
+    "served_nonzero_share": 1.0,
+    "hit_served_delta": 0.5371913346462657,
+    "hit_cal_prob": 0.5084583143968086,
+    "hit_lr13": 0.5265868807756401,
+    "sp_var_y2": 0.27753216378523243,
+    "sp_var_err2": 0.276974928566526,
+    "sp_harvar_y2": 0.32532568290739156,
+    "sp_harvar_err2": 0.3248828785821286,
+    "crps_net": 68.721655898451,
+    "crps_net_mu0": 68.73641680197072,
+    "crps_har": 68.0068076728153,
+    "crps_clim_train": 69.86628272477395,
+    "crps_clim_cal": 69.73411753304275,
+    "crpss_net_vs_clim_train": 0.016383107583267442,
+    "crpss_net_vs_clim_cal": 0.0145188850222705,
+    "crpss_har_vs_clim_train": 0.02661477009280333,
+    "qlike_net": 10.75703529404344,
+    "qlike_har": 10.62776197498855,
+    "coverage_net_interval": 0.910660106601066,
+    "coverage_net_gauss90": 0.8994669946699467,
+    "coverage_har_gauss90": 0.9146781467814679,
+    "boot_se": {
+     "auc_cal": 0.010862843672333634,
+     "auc_cal-auc_lr13": 0.010946920587877815,
+     "auc_cal-auc_logreg_lags": 0.011250969170047446,
+     "auc_lr13": 0.013701254692222144,
+     "brier_cal-brier_constcal": 0.0023543167687405833,
+     "crps_net-crps_har": 0.18720269531285086,
+     "sp_var_y2-sp_harvar_y2": 0.009724701027049336
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.4891442609487212,
+      0.5321768607253884
+     ],
+     "auc_cal-auc_lr13": [
+      -0.047469032541511566,
+      -0.002337963620934667
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.056925168508729786,
+      -0.013209661213158877
+     ],
+     "auc_lr13": [
+      0.5120359283219479,
+      0.5626688337120985
+     ],
+     "brier_cal-brier_constcal": [
+      0.005989012327624143,
+      0.015017460613252983
+     ],
+     "crps_net-crps_har": [
+      0.39615591454271276,
+      1.1033110824652692
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.06785449533423521,
+      -0.030137263857583457
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.5083482492631517,
+     "brier_cal": 0.2608206336550664,
+     "n_masked": 19803.0,
+     "crps_net": 68.721655898451,
+     "crpss_net_vs_clim_train": 0.01638310758326722,
+     "coverage_net_interval": 0.910660106601066,
+     "sp_var_err2": 0.276974928566526,
+     "auc_logreg_lags": 0.5445010641889892,
+     "brier_logreg_lags": 0.24932504626468902,
+     "crps_clim_train": 69.86628272477394
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 2.220446049250313e-16,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 1.4210854715202004e-14
+    }
+   }
+  }
+ },
+ {
+  "cell": "20261001T002324Z-fb840fd-8c5e4460-ece0__f-37__s0",
+  "scenario": "loss_prune_v1",
+  "variant": "ece0",
+  "fold": -37,
+  "seed": 0,
+  "deadband_bps": 5.0,
+  "n_oos": 24390,
+  "n_cal": 20000,
+  "n_train": 57330,
+  "contiguous_anchor_map": true,
+  "test_span": [
+   "2024-01-11T11:48:00",
+   "2024-01-28T10:17:00"
+  ],
+  "check": {
+   "max_abs_lastclose_diff": 0.0,
+   "max_abs_y_diff": 0.0,
+   "train_ts_rebuilt": [
+    "2023-11-04 17:38:00",
+    "2023-12-14 13:07:00"
+   ],
+   "train_ts_meta": [
+    "2023-11-04T17:38:00",
+    "2023-12-14T13:07:00"
+   ]
+  },
+  "h": {
+   "h0": {
+    "n_masked": 17330,
+    "n_eff": 2439,
+    "n_eff_masked": 1733,
+    "true_up_rate": 0.4990190421234853,
+    "base_cal": 0.5172991819766662,
+    "base_train": 0.5123078520980474,
+    "auc_raw": 0.5080618925436339,
+    "auc_cal": 0.508061959137548,
+    "auc_logreg_lags": 0.5197231994657144,
+    "auc_lr13": 0.5120373028207477,
+    "brier_cal": 0.25825377211906236,
+    "bce_cal": 0.7208735222627936,
+    "brier_raw": 0.2828147634147233,
+    "bce_raw": 0.8274264135062495,
+    "brier_logreg_lags": 0.2504625341527295,
+    "bce_logreg_lags": 0.6941606270441306,
+    "brier_lr13": 0.2510270639757345,
+    "bce_lr13": 0.6953201657821768,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.2503332012346964,
+    "bce_constcal": 0.6938139686500067,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.4976918638199654,
+    "served_nonzero_share": 1.0,
+    "hit_served_delta": 0.4976918638199654,
+    "hit_cal_prob": 0.5035776110790536,
+    "hit_lr13": 0.5054241200230813,
+    "sp_var_y2": 0.40801884152098256,
+    "sp_var_err2": 0.40710427989389397,
+    "sp_harvar_y2": 0.43436508132499196,
+    "sp_harvar_err2": 0.4336279518885666,
+    "crps_net": 43.17758873221223,
+    "crps_net_mu0": 43.18968447455299,
+    "crps_har": 42.92171651486055,
+    "crps_clim_train": 45.07627752816181,
+    "crps_clim_cal": 47.704456177360896,
+    "crpss_net_vs_clim_train": 0.042121685730667546,
+    "crpss_net_vs_clim_cal": 0.09489401636438699,
+    "crpss_har_vs_clim_train": 0.047798113141777954,
+    "qlike_net": 9.548263656746357,
+    "qlike_har": 9.490716065420788,
+    "coverage_net_interval": 0.9077490774907749,
+    "coverage_net_gauss90": 0.8924969249692497,
+    "coverage_har_gauss90": 0.9201722017220172,
+    "boot_se": {
+     "auc_cal": 0.009556971354479955,
+     "auc_cal-auc_lr13": 0.014790224396139463,
+     "auc_cal-auc_logreg_lags": 0.015342181128707598,
+     "auc_lr13": 0.010323269198240868,
+     "brier_cal-brier_constcal": 0.0017169390593910264,
+     "crps_net-crps_har": 0.12373396927000561,
+     "sp_var_y2-sp_harvar_y2": 0.005755124783577081
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.4916652068249071,
+      0.5272094425429329
+     ],
+     "auc_cal-auc_lr13": [
+      -0.03256789140843295,
+      0.022571876551638677
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.042562943029233885,
+      0.01709500994486848
+     ],
+     "auc_lr13": [
+      0.4935203181300324,
+      0.5322730155038483
+     ],
+     "brier_cal-brier_constcal": [
+      0.004592536928178891,
+      0.01112481915319877
+     ],
+     "crps_net-crps_har": [
+      0.032327741275221734,
+      0.5062657413990636
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.036780052696039976,
+      -0.013662274734204043
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.508061959137548,
+     "brier_cal": 0.25825377211906236,
+     "n_masked": 17330.0,
+     "crps_net": 43.17758873221223,
+     "crpss_net_vs_clim_train": 0.042121685730667546,
+     "coverage_net_interval": 0.9077490774907749,
+     "sp_var_err2": 0.40710427989389397,
+     "auc_logreg_lags": 0.5197231994657144,
+     "brier_logreg_lags": 0.2504625341527295,
+     "crps_clim_train": 45.07627752816181
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 0.0,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 0.0
+    }
+   },
+   "h1": {
+    "n_masked": 18405,
+    "n_eff": 1626,
+    "n_eff_masked": 1227,
+    "true_up_rate": 0.4980711763107851,
+    "base_cal": 0.5168356490173989,
+    "base_train": 0.5142378559463987,
+    "auc_raw": 0.5210503849182,
+    "auc_cal": 0.5210503849182,
+    "auc_logreg_lags": 0.5155124985555251,
+    "auc_lr13": 0.502900982899565,
+    "brier_cal": 0.25189119329405635,
+    "bce_cal": 0.6972921021929276,
+    "brier_raw": 0.25455551985158126,
+    "bce_raw": 0.7034885868165106,
+    "brier_logreg_lags": 0.25146782744678403,
+    "bce_logreg_lags": 0.696379886428111,
+    "brier_lr13": 0.2521097999233063,
+    "bce_lr13": 0.6976437340667946,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.2503483850751333,
+    "bce_constcal": 0.6938443214261932,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.5058951371909807,
+    "served_nonzero_share": 1.0,
+    "hit_served_delta": 0.5058951371909807,
+    "hit_cal_prob": 0.5142080956261885,
+    "hit_lr13": 0.49899483835914155,
+    "sp_var_y2": 0.40584251703817775,
+    "sp_var_err2": 0.40468107392923175,
+    "sp_harvar_y2": 0.4358966612688001,
+    "sp_harvar_err2": 0.43564048914366293,
+    "crps_net": 52.43941373604559,
+    "crps_net_mu0": 52.413062595615635,
+    "crps_har": 52.214988107948194,
+    "crps_clim_train": 54.792320671893535,
+    "crps_clim_cal": 58.10879247342873,
+    "crpss_net_vs_clim_train": 0.042942275614453074,
+    "crpss_net_vs_clim_cal": 0.09756490362410408,
+    "crpss_har_vs_clim_train": 0.047038207769641294,
+    "qlike_net": 9.910458823840797,
+    "qlike_har": 9.884952566644575,
+    "coverage_net_interval": 0.9055350553505535,
+    "coverage_net_gauss90": 0.8919229192291923,
+    "coverage_har_gauss90": 0.9226322263222633,
+    "boot_se": {
+     "auc_cal": 0.011175247839510573,
+     "auc_cal-auc_lr13": 0.008555146016058559,
+     "auc_cal-auc_logreg_lags": 0.007859649349852428,
+     "auc_lr13": 0.012807812488156971,
+     "brier_cal-brier_constcal": 0.001152791529316129,
+     "crps_net-crps_har": 0.17799279397121795,
+     "sp_var_y2-sp_harvar_y2": 0.007065298678389265
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.5012341178499301,
+      0.544727291956808
+     ],
+     "auc_cal-auc_lr13": [
+      0.0002986819276112497,
+      0.03418328858964128
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.008412275329000426,
+      0.020618320367979736
+     ],
+     "auc_lr13": [
+      0.48207525082441494,
+      0.5310456329076355
+     ],
+     "brier_cal-brier_constcal": [
+      -0.0007971455447154281,
+      0.0037910984036132003
+     ],
+     "crps_net-crps_har": [
+      -0.05678431265332957,
+      0.6164438149635032
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.04340330680866104,
+      -0.017134946268514657
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.5210503849182,
+     "brier_cal": 0.25189119329405635,
+     "n_masked": 18405.0,
+     "crps_net": 52.43941373604559,
+     "crpss_net_vs_clim_train": 0.042942275614453074,
+     "coverage_net_interval": 0.9055350553505535,
+     "sp_var_err2": 0.40468107392923175,
+     "auc_logreg_lags": 0.5155124985555251,
+     "brier_logreg_lags": 0.25146782744678403,
+     "crps_clim_train": 54.792320671893535
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 0.0,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 0.0
+    }
+   },
+   "h2": {
+    "n_masked": 19141,
+    "n_eff": 1219,
+    "n_eff_masked": 957,
+    "true_up_rate": 0.4981453424585967,
+    "base_cal": 0.518912312862817,
+    "base_train": 0.5138326432179097,
+    "auc_raw": 0.509676481477175,
+    "auc_cal": 0.509676481477175,
+    "auc_logreg_lags": 0.5133820836719228,
+    "auc_lr13": 0.5052040647991265,
+    "brier_cal": 0.2550473604263735,
+    "bce_cal": 0.7047182699680983,
+    "brier_raw": 0.2660787288416896,
+    "bce_raw": 0.7351894279150767,
+    "brier_logreg_lags": 0.25153964409612906,
+    "bce_logreg_lags": 0.6964390134846766,
+    "brier_lr13": 0.25199268156025956,
+    "bce_lr13": 0.6972854963779253,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.250427827305174,
+    "bce_constcal": 0.6940034143545016,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.49605558748236767,
+    "served_nonzero_share": 1.0,
+    "hit_served_delta": 0.49605558748236767,
+    "hit_cal_prob": 0.5075492398516274,
+    "hit_lr13": 0.49375685700851574,
+    "sp_var_y2": 0.40536610734010486,
+    "sp_var_err2": 0.4057958277218133,
+    "sp_harvar_y2": 0.43084950786156007,
+    "sp_harvar_err2": 0.4316034151512158,
+    "crps_net": 60.29457351081125,
+    "crps_net_mu0": 60.26258178690774,
+    "crps_har": 59.98605240051501,
+    "crps_clim_train": 62.93266963823141,
+    "crps_clim_cal": 66.53594043168141,
+    "crpss_net_vs_clim_train": 0.041919342411266935,
+    "crpss_net_vs_clim_cal": 0.09380444434055535,
+    "crpss_har_vs_clim_train": 0.04682174226288249,
+    "qlike_net": 10.21569857738892,
+    "qlike_har": 10.165019110278452,
+    "coverage_net_interval": 0.9064780647806479,
+    "coverage_net_gauss90": 0.885649856498565,
+    "coverage_har_gauss90": 0.924190241902419,
+    "boot_se": {
+     "auc_cal": 0.00910321955124448,
+     "auc_cal-auc_lr13": 0.010786505330505153,
+     "auc_cal-auc_logreg_lags": 0.011662186447164456,
+     "auc_lr13": 0.013022759577782544,
+     "brier_cal-brier_constcal": 0.0012995894168237661,
+     "crps_net-crps_har": 0.25983928462546907,
+     "sp_var_y2-sp_harvar_y2": 0.007633702177450384
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.49226731358999326,
+      0.5269781236791538
+     ],
+     "auc_cal-auc_lr13": [
+      -0.0166849129875723,
+      0.022858206656736695
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.02664961988071442,
+      0.018753908629588537
+     ],
+     "auc_lr13": [
+      0.4840573639731922,
+      0.530996698657105
+     ],
+     "brier_cal-brier_constcal": [
+      0.0020023106755688923,
+      0.0074569198996015185
+     ],
+     "crps_net-crps_har": [
+      -0.12686069729521013,
+      0.8473028851744887
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.04006963541976225,
+      -0.011068797263319254
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.509676481477175,
+     "brier_cal": 0.2550473604263735,
+     "n_masked": 19141.0,
+     "crps_net": 60.29457351081125,
+     "crpss_net_vs_clim_train": 0.041919342411266935,
+     "coverage_net_interval": 0.9064780647806479,
+     "sp_var_err2": 0.4057958277218133,
+     "auc_logreg_lags": 0.5133820836719228,
+     "brier_logreg_lags": 0.25153964409612906,
+     "crps_clim_train": 62.93266963823141
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 0.0,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 0.0
+    }
+   }
+  }
+ },
+ {
+  "cell": "20261001T003329Z-fb840fd-1858c1d2-ece0__f-36__s0",
+  "scenario": "loss_prune_v1",
+  "variant": "ece0",
+  "fold": -36,
+  "seed": 0,
+  "deadband_bps": 5.0,
+  "n_oos": 24390,
+  "n_cal": 20000,
+  "n_train": 81720,
+  "contiguous_anchor_map": true,
+  "test_span": [
+   "2024-01-28T10:18:00",
+   "2024-02-14T08:47:00"
+  ],
+  "check": {
+   "max_abs_lastclose_diff": 0.0,
+   "max_abs_y_diff": 0.0,
+   "train_ts_rebuilt": [
+    "2023-11-04 17:38:00",
+    "2023-12-31 11:37:00"
+   ],
+   "train_ts_meta": [
+    "2023-11-04T17:38:00",
+    "2023-12-31T11:37:00"
+   ]
+  },
+  "h": {
+   "h0": {
+    "n_masked": 16483,
+    "n_eff": 2439,
+    "n_eff_masked": 1648,
+    "true_up_rate": 0.5095552993993812,
+    "base_cal": 0.49606128496061286,
+    "base_train": 0.5094343026192366,
+    "auc_raw": 0.520954647295197,
+    "auc_cal": 0.520954647295197,
+    "auc_logreg_lags": 0.539482622604338,
+    "auc_lr13": 0.5316995396414796,
+    "brier_cal": 0.2562584744210649,
+    "bce_cal": 0.7084114476382144,
+    "brier_raw": 0.27645219755084866,
+    "bce_raw": 0.7702130418604164,
+    "brier_logreg_lags": 0.24934742135880544,
+    "bce_logreg_lags": 0.6918540068277134,
+    "brier_lr13": 0.249609703470598,
+    "bce_lr13": 0.6923776385493194,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.2500907846790619,
+    "bce_constcal": 0.6933287539948111,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.5095552993993812,
+    "served_nonzero_share": 0.0,
+    "hit_served_delta": null,
+    "hit_cal_prob": 0.5176242188921919,
+    "hit_lr13": 0.5164715161075047,
+    "sp_var_y2": 0.3283760175806934,
+    "sp_var_err2": 0.3283760175806934,
+    "sp_harvar_y2": 0.336778781534386,
+    "sp_harvar_err2": 0.336778781534386,
+    "crps_net": 38.4858864611515,
+    "crps_net_mu0": 38.4858864611515,
+    "crps_har": 38.277808452113725,
+    "crps_clim_train": 39.50562438841012,
+    "crps_clim_cal": 39.76884857980989,
+    "crpss_net_vs_clim_train": 0.025812474629758775,
+    "crpss_net_vs_clim_cal": 0.03226047935694398,
+    "crpss_har_vs_clim_train": 0.031079522354204414,
+    "qlike_net": 9.392854541969855,
+    "qlike_har": 9.37266886432711,
+    "coverage_net_interval": 0.8870848708487085,
+    "coverage_net_gauss90": 0.9263222632226322,
+    "coverage_har_gauss90": 0.9219352193521935,
+    "boot_se": {
+     "auc_cal": 0.010343683811399924,
+     "auc_cal-auc_lr13": 0.010752577773855266,
+     "auc_cal-auc_logreg_lags": 0.011297739901157093,
+     "auc_lr13": 0.011543387980773243,
+     "brier_cal-brier_constcal": 0.0018981235337088486,
+     "crps_net-crps_har": 0.061418320319747054,
+     "sp_var_y2-sp_harvar_y2": 0.007661243219781335
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.4992792276330527,
+      0.5389620738707889
+     ],
+     "auc_cal-auc_lr13": [
+      -0.0301592815805442,
+      0.012794339766054314
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.038925740490326086,
+      0.006502716070814653
+     ],
+     "auc_lr13": [
+      0.5082634682815633,
+      0.5541085831738436
+     ],
+     "brier_cal-brier_constcal": [
+      0.0026772111016741223,
+      0.01011825655392021
+     ],
+     "crps_net-crps_har": [
+      0.09514820607032722,
+      0.3299386935831945
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.024298117677850284,
+      0.004604374822261292
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.520954647295197,
+     "brier_cal": 0.2562584744210649,
+     "n_masked": 16483.0,
+     "crps_net": 38.4858864611515,
+     "crpss_net_vs_clim_train": 0.02581247462975811,
+     "coverage_net_interval": 0.8870848708487085,
+     "sp_var_err2": 0.3283760175806934,
+     "auc_logreg_lags": 0.539482622604338,
+     "brier_logreg_lags": 0.24934742135880544,
+     "crps_clim_train": 39.50562438841009
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 6.661338147750939e-16,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 2.842170943040401e-14
+    }
+   },
+   "h1": {
+    "n_masked": 17728,
+    "n_eff": 1626,
+    "n_eff_masked": 1181,
+    "true_up_rate": 0.5109995487364621,
+    "base_cal": 0.49524521124847165,
+    "base_train": 0.5107795189140633,
+    "auc_raw": 0.5274856307526603,
+    "auc_cal": 0.5274856307526603,
+    "auc_logreg_lags": 0.5444456344688301,
+    "auc_lr13": 0.5423184124691556,
+    "brier_cal": 0.2499913000250059,
+    "bce_cal": 0.6932444415292229,
+    "brier_raw": 0.25081319367485205,
+    "bce_raw": 0.6950663984478509,
+    "brier_logreg_lags": 0.2493234011573412,
+    "bce_logreg_lags": 0.6918119644842863,
+    "brier_lr13": 0.24936766301626567,
+    "bce_lr13": 0.6918989719091495,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.25012720907727964,
+    "bce_constcal": 0.693401607065653,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.5094765342960289,
+    "served_nonzero_share": 1.0,
+    "hit_served_delta": 0.5094765342960289,
+    "hit_cal_prob": 0.5119020758122743,
+    "hit_lr13": 0.5297269855595668,
+    "sp_var_y2": 0.3142721048968838,
+    "sp_var_err2": 0.31779948928262175,
+    "sp_harvar_y2": 0.3333089331236297,
+    "sp_harvar_err2": 0.3349223432471633,
+    "crps_net": 47.26146105024249,
+    "crps_net_mu0": 47.18726475972112,
+    "crps_har": 46.78863016810721,
+    "crps_clim_train": 48.175196606609965,
+    "crps_clim_cal": 48.44250213361786,
+    "crpss_net_vs_clim_train": 0.018966929472626348,
+    "crpss_net_vs_clim_cal": 0.024380265910248222,
+    "crpss_har_vs_clim_train": 0.028781749451386895,
+    "qlike_net": 9.814734184067385,
+    "qlike_har": 9.775872799687814,
+    "coverage_net_interval": 0.8869208692086921,
+    "coverage_net_gauss90": 0.9234522345223453,
+    "coverage_har_gauss90": 0.9191881918819188,
+    "boot_se": {
+     "auc_cal": 0.011233465898567024,
+     "auc_cal-auc_lr13": 0.009076233194497092,
+     "auc_cal-auc_logreg_lags": 0.009326204816615717,
+     "auc_lr13": 0.013897921900598412,
+     "brier_cal-brier_constcal": 0.0010874916231870518,
+     "crps_net-crps_har": 0.11463673166470997,
+     "sp_var_y2-sp_harvar_y2": 0.007917373396327707
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.5070914394429044,
+      0.548185576834621
+     ],
+     "auc_cal-auc_lr13": [
+      -0.032420598876178174,
+      0.004151676640507137
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.0334940669002329,
+      0.002530019210816643
+     ],
+     "auc_lr13": [
+      0.5144308686357818,
+      0.5690755423352588
+     ],
+     "brier_cal-brier_constcal": [
+      -0.00214049284614586,
+      0.001895215630789997
+     ],
+     "crps_net-crps_har": [
+      0.24564019730596964,
+      0.7113018344600684
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.035327442111419645,
+      -0.004070821842985597
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.5274856307526603,
+     "brier_cal": 0.2499913000250059,
+     "n_masked": 17728.0,
+     "crps_net": 47.26146105024249,
+     "crpss_net_vs_clim_train": 0.018966929472626903,
+     "coverage_net_interval": 0.8869208692086921,
+     "sp_var_err2": 0.31779948928262175,
+     "auc_logreg_lags": 0.5444456344688301,
+     "brier_logreg_lags": 0.2493234011573412,
+     "crps_clim_train": 48.175196606609994
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 5.551115123125783e-16,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 2.842170943040401e-14
+    }
+   },
+   "h2": {
+    "n_masked": 18448,
+    "n_eff": 1219,
+    "n_eff_masked": 922,
+    "true_up_rate": 0.5148525585429314,
+    "base_cal": 0.49613862028684536,
+    "base_train": 0.5110966368532257,
+    "auc_raw": 0.5272554704254115,
+    "auc_cal": 0.5272554704254115,
+    "auc_logreg_lags": 0.5409526733649307,
+    "auc_lr13": 0.5416321342570208,
+    "brier_cal": 0.25276723203651835,
+    "bce_cal": 0.6999405316192623,
+    "brier_raw": 0.25990066894660463,
+    "bce_raw": 0.7196904828185429,
+    "brier_logreg_lags": 0.24926466694284116,
+    "bce_logreg_lags": 0.6916981652817176,
+    "brier_lr13": 0.2490986652569437,
+    "bce_lr13": 0.6913599154804352,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.25012961298978137,
+    "bce_constcal": 0.6934064119896277,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.527103209019948,
+    "served_nonzero_share": 1.0,
+    "hit_served_delta": 0.527103209019948,
+    "hit_cal_prob": 0.5245555073720729,
+    "hit_lr13": 0.5225498699045967,
+    "sp_var_y2": 0.31090102426112803,
+    "sp_var_err2": 0.31015953743281943,
+    "sp_harvar_y2": 0.3252692245141958,
+    "sp_harvar_err2": 0.32347943666147716,
+    "crps_net": 54.148327635732734,
+    "crps_net_mu0": 54.119243949399674,
+    "crps_har": 53.75866404613971,
+    "crps_clim_train": 55.20916219351352,
+    "crps_clim_cal": 55.479742008432176,
+    "crpss_net_vs_clim_train": 0.019214828039999188,
+    "crpss_net_vs_clim_cal": 0.023998207715116737,
+    "crpss_har_vs_clim_train": 0.02627277954861329,
+    "qlike_net": 10.095106474024579,
+    "qlike_har": 10.062247474684842,
+    "coverage_net_interval": 0.8785977859778598,
+    "coverage_net_gauss90": 0.923739237392374,
+    "coverage_har_gauss90": 0.9185321853218532,
+    "boot_se": {
+     "auc_cal": 0.010542677081819348,
+     "auc_cal-auc_lr13": 0.011682244379498821,
+     "auc_cal-auc_logreg_lags": 0.011992555049988331,
+     "auc_lr13": 0.01482396080384351,
+     "brier_cal-brier_constcal": 0.0016280833099979646,
+     "crps_net-crps_har": 0.12404303343468975,
+     "sp_var_y2-sp_harvar_y2": 0.008724535379095896
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.5064572449280113,
+      0.5466846656933708
+     ],
+     "auc_cal-auc_lr13": [
+      -0.03615738530206469,
+      0.00997352198457515
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.03612769541851047,
+      0.010371612101597021
+     ],
+     "auc_lr13": [
+      0.5121508658306946,
+      0.5723405641457913
+     ],
+     "brier_cal-brier_constcal": [
+      -0.00032212843357076325,
+      0.006025392525569135
+     ],
+     "crps_net-crps_har": [
+      0.1547347417331501,
+      0.669711121341587
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.03344902662384406,
+      0.0015088512217344262
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.5272554704254115,
+     "brier_cal": 0.25276723203651835,
+     "n_masked": 18448.0,
+     "crps_net": 54.148327635732734,
+     "crpss_net_vs_clim_train": 0.019214828039998966,
+     "coverage_net_interval": 0.8785977859778598,
+     "sp_var_err2": 0.31015953743281943,
+     "auc_logreg_lags": 0.5409526733649307,
+     "brier_logreg_lags": 0.24926466694284116,
+     "crps_clim_train": 55.20916219351351
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 2.220446049250313e-16,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 1.4210854715202004e-14
+    }
+   }
+  }
+ },
+ {
+  "cell": "20261001T004350Z-fb840fd-622d7752-ece0__f-35__s0",
+  "scenario": "loss_prune_v1",
+  "variant": "ece0",
+  "fold": -35,
+  "seed": 0,
+  "deadband_bps": 5.0,
+  "n_oos": 24390,
+  "n_cal": 20000,
+  "n_train": 106110,
+  "contiguous_anchor_map": true,
+  "test_span": [
+   "2024-02-14T08:48:00",
+   "2024-03-02T07:17:00"
+  ],
+  "check": {
+   "max_abs_lastclose_diff": 0.0,
+   "max_abs_y_diff": 0.0,
+   "train_ts_rebuilt": [
+    "2023-11-04 17:38:00",
+    "2024-01-17 10:07:00"
+   ],
+   "train_ts_meta": [
+    "2023-11-04T17:38:00",
+    "2024-01-17T10:07:00"
+   ]
+  },
+  "h": {
+   "h0": {
+    "n_masked": 17597,
+    "n_eff": 2439,
+    "n_eff_masked": 1759,
+    "true_up_rate": 0.5229868727624026,
+    "base_cal": 0.5149309723889556,
+    "base_train": 0.510740695678036,
+    "auc_raw": 0.5089399826656271,
+    "auc_cal": 0.5089399826656271,
+    "auc_logreg_lags": 0.5172512273206743,
+    "auc_lr13": 0.521124962851124,
+    "brier_cal": 0.2641255694199099,
+    "bce_cal": 0.7350903932525896,
+    "brier_raw": 0.2806647525122556,
+    "bce_raw": 0.8013239420123816,
+    "brier_logreg_lags": 0.2500219561402674,
+    "bce_logreg_lags": 0.6931703091901582,
+    "brier_lr13": 0.2498052275071596,
+    "bce_lr13": 0.6927548681687823,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.24953650121143206,
+    "bce_constcal": 0.6922199736030226,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.5032107745638461,
+    "served_nonzero_share": 1.0,
+    "hit_served_delta": 0.5032107745638461,
+    "hit_cal_prob": 0.5061658237199522,
+    "hit_lr13": 0.5202023072114565,
+    "sp_var_y2": 0.43643011090201567,
+    "sp_var_err2": 0.43658769052466073,
+    "sp_harvar_y2": 0.44747762381598377,
+    "sp_harvar_err2": 0.44754576488707953,
+    "crps_net": 60.16279183277889,
+    "crps_net_mu0": 60.175018625245215,
+    "crps_har": 59.7908829878165,
+    "crps_clim_train": 63.199971656781244,
+    "crps_clim_cal": 63.328450362684315,
+    "crpss_net_vs_clim_train": 0.048056664336754706,
+    "crpss_net_vs_clim_cal": 0.04998793609784513,
+    "crpss_har_vs_clim_train": 0.05394130059865232,
+    "qlike_net": 10.264231567428496,
+    "qlike_har": 10.228530149216027,
+    "coverage_net_interval": 0.9058630586305864,
+    "coverage_net_gauss90": 0.8735957359573596,
+    "coverage_har_gauss90": 0.9141451414514146,
+    "boot_se": {
+     "auc_cal": 0.009665584892752373,
+     "auc_cal-auc_lr13": 0.013284808896653824,
+     "auc_cal-auc_logreg_lags": 0.012967735046894168,
+     "auc_lr13": 0.01046435033807811,
+     "brier_cal-brier_constcal": 0.002369028027077741,
+     "crps_net-crps_har": 0.23388039330495278,
+     "sp_var_y2-sp_harvar_y2": 0.004579376790494679
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.48747775464352994,
+      0.5264215240825473
+     ],
+     "auc_cal-auc_lr13": [
+      -0.04034071563632883,
+      0.010368405097316643
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.035741444174977134,
+      0.015448704255310548
+     ],
+     "auc_lr13": [
+      0.5002246352891634,
+      0.5405419917905069
+     ],
+     "brier_cal-brier_constcal": [
+      0.010296810435123014,
+      0.019726437927107144
+     ],
+     "crps_net-crps_har": [
+      0.010068916535158939,
+      0.9004525362208476
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.01943621773562646,
+      -0.0011049398210922926
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.5089399826656271,
+     "brier_cal": 0.2641255694199099,
+     "n_masked": 17597.0,
+     "crps_net": 60.16279183277889,
+     "crpss_net_vs_clim_train": 0.048056664336754706,
+     "coverage_net_interval": 0.9058630586305864,
+     "sp_var_err2": 0.43658769052466073,
+     "auc_logreg_lags": 0.5172512273206743,
+     "brier_logreg_lags": 0.2500219561402674,
+     "crps_clim_train": 63.199971656781244
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 0.0,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 0.0
+    }
+   },
+   "h1": {
+    "n_masked": 18683,
+    "n_eff": 1626,
+    "n_eff_masked": 1245,
+    "true_up_rate": 0.5219183214687149,
+    "base_cal": 0.5188902830057158,
+    "base_train": 0.5116153769045709,
+    "auc_raw": 0.5233324158010043,
+    "auc_cal": 0.5233324158010043,
+    "auc_logreg_lags": 0.5197324715464323,
+    "auc_lr13": 0.5224448485148537,
+    "brier_cal": 0.2553793161633452,
+    "bce_cal": 0.7065334924715942,
+    "brier_raw": 0.2586698488318252,
+    "bce_raw": 0.7161247214288954,
+    "brier_logreg_lags": 0.25006058898106726,
+    "bce_logreg_lags": 0.6932436111412428,
+    "brier_lr13": 0.2497611020239882,
+    "bce_lr13": 0.6926362478596394,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.24952875620092746,
+    "bce_constcal": 0.6922044141272918,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.49322913878927366,
+    "served_nonzero_share": 0.0,
+    "hit_served_delta": null,
+    "hit_cal_prob": 0.5094470909382861,
+    "hit_lr13": 0.5215971739014077,
+    "sp_var_y2": 0.4149588553999811,
+    "sp_var_err2": 0.4149588553999811,
+    "sp_harvar_y2": 0.4346823206899106,
+    "sp_harvar_err2": 0.4346823206899106,
+    "crps_net": 74.29736172864463,
+    "crps_net_mu0": 74.29736172864463,
+    "crps_har": 73.5845851434004,
+    "crps_clim_train": 77.65877691723846,
+    "crps_clim_cal": 77.82586905816773,
+    "crpss_net_vs_clim_train": 0.04328442092483775,
+    "crpss_net_vs_clim_cal": 0.045338489273866744,
+    "crpss_har_vs_clim_train": 0.052462734227451846,
+    "qlike_net": 10.795705103158928,
+    "qlike_har": 10.667659238755453,
+    "coverage_net_interval": 0.9063550635506356,
+    "coverage_net_gauss90": 0.8594915949159492,
+    "coverage_har_gauss90": 0.9145551455514556,
+    "boot_se": {
+     "auc_cal": 0.011443357631472162,
+     "auc_cal-auc_lr13": 0.0097662493472071,
+     "auc_cal-auc_logreg_lags": 0.009190912971677265,
+     "auc_lr13": 0.011931654785781743,
+     "brier_cal-brier_constcal": 0.00199029667395106,
+     "crps_net-crps_har": 0.39787234617036565,
+     "sp_var_y2-sp_harvar_y2": 0.00583039639921127
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.5003457167179811,
+      0.5430344813398943
+     ],
+     "auc_cal-auc_lr13": [
+      -0.01990807306264396,
+      0.01795946458940562
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.015139396737469155,
+      0.019965969503605664
+     ],
+     "auc_lr13": [
+      0.4980070504872376,
+      0.5459155721005571
+     ],
+     "brier_cal-brier_constcal": [
+      0.0019975229454068377,
+      0.010005779730591743
+     ],
+     "crps_net-crps_har": [
+      0.0850758721496817,
+      1.634535164907074
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.03039377967978016,
+      -0.0069734572431887284
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.5233324158010043,
+     "brier_cal": 0.2553793161633452,
+     "n_masked": 18683.0,
+     "crps_net": 74.29736172864463,
+     "crpss_net_vs_clim_train": 0.04328442092483775,
+     "coverage_net_interval": 0.9063550635506356,
+     "sp_var_err2": 0.4149588553999811,
+     "auc_logreg_lags": 0.5197324715464323,
+     "brier_logreg_lags": 0.25006058898106726,
+     "crps_clim_train": 77.65877691723846
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 0.0,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 0.0
+    }
+   },
+   "h2": {
+    "n_masked": 19416,
+    "n_eff": 1219,
+    "n_eff_masked": 970,
+    "true_up_rate": 0.523073753605274,
+    "base_cal": 0.5250721621803047,
+    "base_train": 0.5122227170419942,
+    "auc_raw": 0.5045670158911904,
+    "auc_cal": 0.5045670158911904,
+    "auc_logreg_lags": 0.5203961079726462,
+    "auc_lr13": 0.5227066190750427,
+    "brier_cal": 0.2610976291770417,
+    "bce_cal": 0.7190636352139167,
+    "brier_raw": 0.27308710084281446,
+    "bce_raw": 0.7544186106317421,
+    "brier_logreg_lags": 0.24996561457817376,
+    "bce_logreg_lags": 0.6930481716902254,
+    "brier_lr13": 0.24964450648596187,
+    "bce_lr13": 0.6924157086204819,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.24947159553139586,
+    "bce_constcal": 0.6920900124533605,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.5047898640296663,
+    "served_nonzero_share": 1.0,
+    "hit_served_delta": 0.5047898640296663,
+    "hit_cal_prob": 0.5000515039142975,
+    "hit_lr13": 0.5205500618046972,
+    "sp_var_y2": 0.42180538731269435,
+    "sp_var_err2": 0.4217485077581503,
+    "sp_harvar_y2": 0.4344451963871616,
+    "sp_harvar_err2": 0.4343935952593824,
+    "crps_net": 86.08381269883675,
+    "crps_net_mu0": 86.08425165580576,
+    "crps_har": 85.41792181595571,
+    "crps_clim_train": 90.10385182720829,
+    "crps_clim_cal": 90.33519525927841,
+    "crpss_net_vs_clim_train": 0.04461561905345335,
+    "crpss_net_vs_clim_cal": 0.04706230554148261,
+    "crpss_har_vs_clim_train": 0.05200587895219799,
+    "qlike_net": 11.068513331949676,
+    "qlike_har": 10.936245003159469,
+    "coverage_net_interval": 0.9070520705207052,
+    "coverage_net_gauss90": 0.8614186141861419,
+    "coverage_har_gauss90": 0.9139811398113982,
+    "boot_se": {
+     "auc_cal": 0.010839897031702373,
+     "auc_cal-auc_lr13": 0.011457782441835424,
+     "auc_cal-auc_logreg_lags": 0.011181263878603102,
+     "auc_lr13": 0.012571051394704786,
+     "brier_cal-brier_constcal": 0.002434711813964833,
+     "crps_net-crps_har": 0.4045721760335674,
+     "sp_var_y2-sp_harvar_y2": 0.0051592315144993834
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.4807631825795774,
+      0.5232564156724938
+     ],
+     "auc_cal-auc_lr13": [
+      -0.0423670384209232,
+      0.00011865879049685114
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.038722562619524704,
+      0.003284453993317876
+     ],
+     "auc_lr13": [
+      0.49814286284419507,
+      0.5473236481853331
+     ],
+     "brier_cal-brier_constcal": [
+      0.007492541469257312,
+      0.01695080799204884
+     ],
+     "crps_net-crps_har": [
+      0.020951282856566784,
+      1.5909443196052362
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.021735018958311616,
+      -0.0015625075811506182
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.5045670158911904,
+     "brier_cal": 0.2610976291770417,
+     "n_masked": 19416.0,
+     "crps_net": 86.08381269883675,
+     "crpss_net_vs_clim_train": 0.0446156190534539,
+     "coverage_net_interval": 0.9070520705207052,
+     "sp_var_err2": 0.4217485077581503,
+     "auc_logreg_lags": 0.5203961079726462,
+     "brier_logreg_lags": 0.24996561457817376,
+     "crps_clim_train": 90.10385182720833
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 5.551115123125783e-16,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 4.263256414560601e-14
+    }
+   }
+  }
+ },
+ {
+  "cell": "20261001T010656Z-fb840fd-cdbbbb84-ece0_vol0__f-39__s0",
+  "scenario": "loss_prune_v1",
+  "variant": "ece0_vol0",
+  "fold": -39,
+  "seed": 0,
+  "deadband_bps": 5.0,
+  "n_oos": 24390,
+  "n_cal": 20000,
+  "n_train": 8550,
+  "contiguous_anchor_map": true,
+  "test_span": [
+   "2023-12-08T14:48:00",
+   "2023-12-25T13:17:00"
+  ],
+  "check": {
+   "max_abs_lastclose_diff": 0.0,
+   "max_abs_y_diff": 0.0,
+   "train_ts_rebuilt": [
+    "2023-11-04 17:38:00",
+    "2023-11-10 16:07:00"
+   ],
+   "train_ts_meta": [
+    "2023-11-04T17:38:00",
+    "2023-11-10T16:07:00"
+   ]
+  },
+  "h": {
+   "h0": {
+    "n_masked": 16776,
+    "n_eff": 2439,
+    "n_eff_masked": 1677,
+    "true_up_rate": 0.501311397234144,
+    "base_cal": 0.5293756239920129,
+    "base_train": 0.5236726411903957,
+    "auc_raw": 0.464122170224705,
+    "auc_cal": 0.4641226534671366,
+    "auc_logreg_lags": 0.526837181127507,
+    "auc_lr13": 0.5335241904054774,
+    "brier_cal": 0.2847277749384679,
+    "bce_cal": 0.7910096654894218,
+    "brier_raw": 0.354799199595812,
+    "bce_raw": 1.2341931368351438,
+    "brier_logreg_lags": 0.25022401045452747,
+    "bce_logreg_lags": 0.6935996279015684,
+    "brier_lr13": 0.24987920960076332,
+    "bce_lr13": 0.6929129045273263,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.2507858810608114,
+    "bce_constcal": 0.6947217504652792,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.5022055317119695,
+    "served_nonzero_share": 0.0,
+    "hit_served_delta": null,
+    "hit_cal_prob": 0.47585836909871243,
+    "hit_lr13": 0.5206247019551741,
+    "sp_var_y2": 0.17512839338031416,
+    "sp_var_err2": 0.17512839338031416,
+    "sp_harvar_y2": 0.31452178471582604,
+    "sp_harvar_err2": 0.31452178471582604,
+    "crps_net": 39.241114566110596,
+    "crps_net_mu0": 39.241114566110596,
+    "crps_har": 38.75582441224569,
+    "crps_clim_train": 39.54098530822735,
+    "crps_clim_cal": 39.44727597367686,
+    "crpss_net_vs_clim_train": 0.0075837953905099065,
+    "crpss_net_vs_clim_cal": 0.005226252066272807,
+    "crpss_har_vs_clim_train": 0.019856887476658147,
+    "qlike_net": 9.640961364759196,
+    "qlike_har": 9.494495480731144,
+    "coverage_net_interval": 0.8931939319393194,
+    "coverage_net_gauss90": 0.9179991799917999,
+    "coverage_har_gauss90": 0.9249692496924969,
+    "boot_se": {
+     "auc_cal": 0.009832664931385631,
+     "auc_cal-auc_lr13": 0.018273635270355595,
+     "auc_cal-auc_logreg_lags": 0.017950472876989483,
+     "auc_lr13": 0.009813119035457132,
+     "brier_cal-brier_constcal": 0.002608391693990756,
+     "crps_net-crps_har": 0.09940175283577957,
+     "sp_var_y2-sp_harvar_y2": 0.01657685802795624
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.44667310860037884,
+      0.48374968684617
+     ],
+     "auc_cal-auc_lr13": [
+      -0.10104512714616744,
+      -0.032410031893264066
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.09564056408251306,
+      -0.027520721525693976
+     ],
+     "auc_lr13": [
+      0.512472635259164,
+      0.5494988941243328
+     ],
+     "brier_cal-brier_constcal": [
+      0.028653978161929442,
+      0.038556794138227934
+     ],
+     "crps_net-crps_har": [
+      0.293883429067162,
+      0.6865769388102881
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.17116548983029306,
+      -0.10645505562017049
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.4641226534671366,
+     "brier_cal": 0.2847277749384679,
+     "n_masked": 16776.0,
+     "crps_net": 39.241114566110596,
+     "crpss_net_vs_clim_train": 0.0075837953905099065,
+     "coverage_net_interval": 0.8931939319393194,
+     "sp_var_err2": 0.17512839338031416,
+     "auc_logreg_lags": 0.526837181127507,
+     "brier_logreg_lags": 0.25022401045452747,
+     "crps_clim_train": 39.54098530822735
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 0.0,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 0.0
+    }
+   },
+   "h1": {
+    "n_masked": 18240,
+    "n_eff": 1626,
+    "n_eff_masked": 1216,
+    "true_up_rate": 0.5053728070175438,
+    "base_cal": 0.5299817441370595,
+    "base_train": 0.5227201991907874,
+    "auc_raw": 0.5348991777722872,
+    "auc_cal": 0.5348991777722872,
+    "auc_logreg_lags": 0.5395097584319211,
+    "auc_lr13": 0.5391516381522777,
+    "brier_cal": 0.2524730036710895,
+    "bce_cal": 0.6991061140603447,
+    "brier_raw": 0.2582312315644526,
+    "bce_raw": 0.7131727031267482,
+    "brier_logreg_lags": 0.2494849068904692,
+    "bce_logreg_lags": 0.6920855630528586,
+    "brier_lr13": 0.249386792722763,
+    "bce_lr13": 0.6918936217999639,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.2505767327309045,
+    "bce_constcal": 0.6943031119680095,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.5025219298245615,
+    "served_nonzero_share": 0.0,
+    "hit_served_delta": null,
+    "hit_cal_prob": 0.524671052631579,
+    "hit_lr13": 0.5289473684210526,
+    "sp_var_y2": 0.18087965211470727,
+    "sp_var_err2": 0.18087965211470727,
+    "sp_harvar_y2": 0.31312302542865944,
+    "sp_harvar_err2": 0.31312302542865944,
+    "crps_net": 48.150330810584784,
+    "crps_net_mu0": 48.150330810584784,
+    "crps_har": 47.73699787055065,
+    "crps_clim_train": 48.660438483080334,
+    "crps_clim_cal": 48.55331786082328,
+    "crpss_net_vs_clim_train": 0.010483006080451163,
+    "crpss_net_vs_clim_cal": 0.008299886969488801,
+    "crpss_har_vs_clim_train": 0.01897723574461352,
+    "qlike_net": 10.344811511622577,
+    "qlike_har": 9.89820245706387,
+    "coverage_net_interval": 0.8947519475194752,
+    "coverage_net_gauss90": 0.8510045100451005,
+    "coverage_har_gauss90": 0.9251742517425174,
+    "boot_se": {
+     "auc_cal": 0.011424902644168377,
+     "auc_cal-auc_lr13": 0.00888873524092452,
+     "auc_cal-auc_logreg_lags": 0.008369966754031403,
+     "auc_lr13": 0.011228906433242116,
+     "brier_cal-brier_constcal": 0.001689933185834141,
+     "crps_net-crps_har": 0.1601428231377853,
+     "sp_var_y2-sp_harvar_y2": 0.014832051904123462
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.5116317623460805,
+      0.5558213917873974
+     ],
+     "auc_cal-auc_lr13": [
+      -0.01941500624397808,
+      0.01380531802433527
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.019876559611697004,
+      0.012197595291193117
+     ],
+     "auc_lr13": [
+      0.5158576668058708,
+      0.5611392374216411
+     ],
+     "brier_cal-brier_constcal": [
+      -0.0010549981267903975,
+      0.005574212902276686
+     ],
+     "crps_net-crps_har": [
+      0.0981917592598638,
+      0.7165905665352896
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.16126010657249185,
+      -0.10395817620838092
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.5348991777722872,
+     "brier_cal": 0.2524730036710895,
+     "n_masked": 18240.0,
+     "crps_net": 48.150330810584784,
+     "crpss_net_vs_clim_train": 0.010483006080451163,
+     "coverage_net_interval": 0.8947519475194752,
+     "sp_var_err2": 0.18087965211470727,
+     "auc_logreg_lags": 0.5395097584319211,
+     "brier_logreg_lags": 0.2494849068904692,
+     "crps_clim_train": 48.660438483080334
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 0.0,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 0.0
+    }
+   },
+   "h2": {
+    "n_masked": 18977,
+    "n_eff": 1219,
+    "n_eff_masked": 948,
+    "true_up_rate": 0.5089845602571534,
+    "base_cal": 0.5280726350223647,
+    "base_train": 0.5239020017926501,
+    "auc_raw": 0.49781211228187033,
+    "auc_cal": 0.49781211228187033,
+    "auc_logreg_lags": 0.5375209985689074,
+    "auc_lr13": 0.5320355991643881,
+    "brier_cal": 0.26134729060656875,
+    "bce_cal": 0.7196844921050883,
+    "brier_raw": 0.2818782100822781,
+    "bce_raw": 0.7775288456589659,
+    "brier_logreg_lags": 0.24962250845750047,
+    "bce_logreg_lags": 0.6924384382341832,
+    "brier_lr13": 0.24979287325378824,
+    "bce_lr13": 0.6927291942101401,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.2502836322752279,
+    "bce_constcal": 0.6937158724733401,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.5015545133582758,
+    "served_nonzero_share": 0.0,
+    "hit_served_delta": null,
+    "hit_cal_prob": 0.4989197449544185,
+    "hit_lr13": 0.5225272698529799,
+    "sp_var_y2": 0.1780089730054279,
+    "sp_var_err2": 0.1780089730054279,
+    "sp_harvar_y2": 0.3052755581336925,
+    "sp_harvar_err2": 0.3052755581336925,
+    "crps_net": 55.3493796202606,
+    "crps_net_mu0": 55.3493796202606,
+    "crps_har": 55.1308559790676,
+    "crps_clim_train": 56.124625834360394,
+    "crps_clim_cal": 55.9996129701555,
+    "crpss_net_vs_clim_train": 0.013812942225891467,
+    "crpss_net_vs_clim_cal": 0.011611390068739236,
+    "crpss_har_vs_clim_train": 0.017706485175076114,
+    "qlike_net": 10.437070980755253,
+    "qlike_har": 10.189396422245741,
+    "coverage_net_interval": 0.8889298892988929,
+    "coverage_net_gauss90": 0.8692086920869209,
+    "coverage_har_gauss90": 0.9229602296022961,
+    "boot_se": {
+     "auc_cal": 0.010454011230673204,
+     "auc_cal-auc_lr13": 0.012325364474367604,
+     "auc_cal-auc_logreg_lags": 0.012170255984860791,
+     "auc_lr13": 0.011837370891896369,
+     "brier_cal-brier_constcal": 0.0020224296700213345,
+     "crps_net-crps_har": 0.1685395792482489,
+     "sp_var_y2-sp_harvar_y2": 0.017661109979133234
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.4769826121574957,
+      0.5162033045377693
+     ],
+     "auc_cal-auc_lr13": [
+      -0.056453345715501084,
+      -0.01009314454548196
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.06351919746190145,
+      -0.016191358889798054
+     ],
+     "auc_lr13": [
+      0.5071438290687622,
+      0.55606372770861
+     ],
+     "brier_cal-brier_constcal": [
+      0.00767586747432104,
+      0.015069035395448755
+     ],
+     "crps_net-crps_har": [
+      -0.08809336763399819,
+      0.5389793623210472
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.16102107564675902,
+      -0.09225422107574945
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.49781211228187033,
+     "brier_cal": 0.26134729060656875,
+     "n_masked": 18977.0,
+     "crps_net": 55.3493796202606,
+     "crpss_net_vs_clim_train": 0.013812942225891023,
+     "coverage_net_interval": 0.8889298892988929,
+     "sp_var_err2": 0.1780089730054279,
+     "auc_logreg_lags": 0.5375209985689074,
+     "brier_logreg_lags": 0.24962250845750047,
+     "crps_clim_train": 56.12462583436037
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 4.440892098500626e-16,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 2.1316282072803006e-14
+    }
+   }
+  }
+ },
+ {
+  "cell": "20261001T011750Z-fb840fd-07072865-ece0_vol0__f-38__s0",
+  "scenario": "loss_prune_v1",
+  "variant": "ece0_vol0",
+  "fold": -38,
+  "seed": 0,
+  "deadband_bps": 5.0,
+  "n_oos": 24390,
+  "n_cal": 20000,
+  "n_train": 32940,
+  "contiguous_anchor_map": true,
+  "test_span": [
+   "2023-12-25T13:18:00",
+   "2024-01-11T11:47:00"
+  ],
+  "check": {
+   "max_abs_lastclose_diff": 0.0,
+   "max_abs_y_diff": 0.0,
+   "train_ts_rebuilt": [
+    "2023-11-04 17:38:00",
+    "2023-11-27 14:37:00"
+   ],
+   "train_ts_meta": [
+    "2023-11-04T17:38:00",
+    "2023-11-27T14:37:00"
+   ]
+  },
+  "h": {
+   "h0": {
+    "n_masked": 18047,
+    "n_eff": 2439,
+    "n_eff_masked": 1804,
+    "true_up_rate": 0.5140466559538982,
+    "base_cal": 0.5001070434596446,
+    "base_train": 0.5066101616840941,
+    "auc_raw": 0.4718476525544901,
+    "auc_cal": 0.47184768942796823,
+    "auc_logreg_lags": 0.5324088619750738,
+    "auc_lr13": 0.5296102756058958,
+    "brier_cal": 0.2768499655686643,
+    "bce_cal": 0.7853767189261386,
+    "brier_raw": 0.32016605383497726,
+    "bce_raw": 1.0954085027706124,
+    "brier_logreg_lags": 0.249760705964983,
+    "bce_logreg_lags": 0.6930189498069573,
+    "brier_lr13": 0.25061949539419454,
+    "bce_lr13": 0.694662583640155,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.24999700425300275,
+    "bce_constcal": 0.6931411890658593,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.5060120795700116,
+    "served_nonzero_share": 0.0,
+    "hit_served_delta": null,
+    "hit_cal_prob": 0.4799689699118967,
+    "hit_lr13": 0.5244638998171441,
+    "sp_var_y2": 0.2778073501729955,
+    "sp_var_err2": 0.2778073501729955,
+    "sp_harvar_y2": 0.3446319878981102,
+    "sp_harvar_err2": 0.3446319878981102,
+    "crps_net": 49.222068079197506,
+    "crps_net_mu0": 49.222068079197506,
+    "crps_har": 48.367249525500426,
+    "crps_clim_train": 50.15581113375141,
+    "crps_clim_cal": 50.055404434075484,
+    "crpss_net_vs_clim_train": 0.01861684685078424,
+    "crpss_net_vs_clim_cal": 0.01664827932766999,
+    "crpss_har_vs_clim_train": 0.035660107329964164,
+    "qlike_net": 10.315392759099124,
+    "qlike_har": 9.8528223140795,
+    "coverage_net_interval": 0.9018860188601886,
+    "coverage_net_gauss90": 0.8417384173841739,
+    "coverage_har_gauss90": 0.9141451414514146,
+    "boot_se": {
+     "auc_cal": 0.011018763265794564,
+     "auc_cal-auc_lr13": 0.021422306652780505,
+     "auc_cal-auc_logreg_lags": 0.021728220707651933,
+     "auc_lr13": 0.012479441286554944,
+     "brier_cal-brier_constcal": 0.0030654900891951722,
+     "crps_net-crps_har": 0.2462997046941914,
+     "sp_var_y2-sp_harvar_y2": 0.008901136298991044
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.45201146105321865,
+      0.49315402375497625
+     ],
+     "auc_cal-auc_lr13": [
+      -0.10036937179674264,
+      -0.01816397165071701
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.10068980381162411,
+      -0.02095599142646696
+     ],
+     "auc_lr13": [
+      0.5083022557824407,
+      0.5567556446124915
+     ],
+     "brier_cal-brier_constcal": [
+      0.02072398084184597,
+      0.032044562863712676
+     ],
+     "crps_net-crps_har": [
+      0.42788466982737283,
+      1.381927922766728
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.08652989908907029,
+      -0.04963488281312272
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.47184768942796823,
+     "brier_cal": 0.2768499655686643,
+     "n_masked": 18047.0,
+     "crps_net": 49.222068079197506,
+     "crpss_net_vs_clim_train": 0.01861684685078424,
+     "coverage_net_interval": 0.9018860188601886,
+     "sp_var_err2": 0.2778073501729955,
+     "auc_logreg_lags": 0.5324088619750738,
+     "brier_logreg_lags": 0.249760705964983,
+     "crps_clim_train": 50.15581113375141
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 0.0,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 0.0
+    }
+   },
+   "h1": {
+    "n_masked": 19287,
+    "n_eff": 1626,
+    "n_eff_masked": 1285,
+    "true_up_rate": 0.5116918131383834,
+    "base_cal": 0.5048716260697828,
+    "base_train": 0.5081550518957848,
+    "auc_raw": 0.5080210989057524,
+    "auc_cal": 0.5080210989057524,
+    "auc_logreg_lags": 0.5407428414373117,
+    "auc_lr13": 0.5356542333362978,
+    "brier_cal": 0.25619248179808674,
+    "bce_cal": 0.7090818700894774,
+    "brier_raw": 0.2601559056529149,
+    "bce_raw": 0.7205970352987441,
+    "brier_logreg_lags": 0.24947669848046775,
+    "bce_logreg_lags": 0.6927482074671253,
+    "brier_lr13": 0.25053155442224495,
+    "bce_lr13": 0.6947201598126027,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.2499098164571879,
+    "bce_constcal": 0.6929668085175699,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.5219577954062322,
+    "served_nonzero_share": 1.0,
+    "hit_served_delta": 0.5219577954062322,
+    "hit_cal_prob": 0.504692279773941,
+    "hit_lr13": 0.5255353346813916,
+    "sp_var_y2": 0.2886364015488416,
+    "sp_var_err2": 0.2883464016846003,
+    "sp_harvar_y2": 0.34473312161221203,
+    "sp_harvar_err2": 0.3442412523514782,
+    "crps_net": 60.16096987548319,
+    "crps_net_mu0": 60.20934275907562,
+    "crps_har": 59.46664446271542,
+    "crps_clim_train": 61.35319131692952,
+    "crps_clim_cal": 61.19330148237806,
+    "crpss_net_vs_clim_train": 0.019432101506957067,
+    "crpss_net_vs_clim_cal": 0.016870009982908885,
+    "crpss_har_vs_clim_train": 0.030748960465134423,
+    "qlike_net": 10.73739806054265,
+    "qlike_har": 10.310893429718242,
+    "coverage_net_interval": 0.9035670356703567,
+    "coverage_net_gauss90": 0.8378843788437884,
+    "coverage_har_gauss90": 0.9130791307913079,
+    "boot_se": {
+     "auc_cal": 0.010878121474621145,
+     "auc_cal-auc_lr13": 0.009473780859898463,
+     "auc_cal-auc_logreg_lags": 0.00866838649958879,
+     "auc_lr13": 0.013646000096333951,
+     "brier_cal-brier_constcal": 0.0017641711301982982,
+     "crps_net-crps_har": 0.24649992253141867,
+     "sp_var_y2-sp_harvar_y2": 0.008909183901329382
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.48952787355148963,
+      0.5310116477688368
+     ],
+     "auc_cal-auc_lr13": [
+      -0.0462203554131647,
+      -0.009799693995007618
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.048645705185254164,
+      -0.015457935121948723
+     ],
+     "auc_lr13": [
+      0.5132381875192052,
+      0.5652318956036584
+     ],
+     "brier_cal-brier_constcal": [
+      0.002721160831418019,
+      0.009546870756921406
+     ],
+     "crps_net-crps_har": [
+      0.261370609495993,
+      1.3204982639292127
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.07527757092878933,
+      -0.040111971850043865
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.5080210989057524,
+     "brier_cal": 0.25619248179808674,
+     "n_masked": 19287.0,
+     "crps_net": 60.16096987548319,
+     "crpss_net_vs_clim_train": 0.019432101506957067,
+     "coverage_net_interval": 0.9035670356703567,
+     "sp_var_err2": 0.2883464016846003,
+     "auc_logreg_lags": 0.5407428414373117,
+     "brier_logreg_lags": 0.24947669848046775,
+     "crps_clim_train": 61.35319131692952
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 0.0,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 0.0
+    }
+   },
+   "h2": {
+    "n_masked": 19803,
+    "n_eff": 1219,
+    "n_eff_masked": 990,
+    "true_up_rate": 0.5132050699388981,
+    "base_cal": 0.5083253588516746,
+    "base_train": 0.5082744215938303,
+    "auc_raw": 0.5088403779800048,
+    "auc_cal": 0.5088403779800048,
+    "auc_logreg_lags": 0.5445010641889892,
+    "auc_lr13": 0.5344581557133251,
+    "brier_cal": 0.2614532060159891,
+    "bce_cal": 0.7245304119847085,
+    "brier_raw": 0.28088638713346875,
+    "bce_raw": 0.7945025522883409,
+    "brier_logreg_lags": 0.24932504626468902,
+    "bce_logreg_lags": 0.69233722219659,
+    "brier_lr13": 0.25047720544705876,
+    "bce_lr13": 0.6945236304163125,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.24984943770820361,
+    "bce_constcal": 0.6928460345500383,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.5316366207140333,
+    "served_nonzero_share": 1.0,
+    "hit_served_delta": 0.5316366207140333,
+    "hit_cal_prob": 0.5072463768115942,
+    "hit_lr13": 0.5265868807756401,
+    "sp_var_y2": 0.26365046005924686,
+    "sp_var_err2": 0.2633880299909613,
+    "sp_harvar_y2": 0.32532568290739156,
+    "sp_harvar_err2": 0.32507640014797007,
+    "crps_net": 68.7005674262837,
+    "crps_net_mu0": 68.70058218702816,
+    "crps_har": 68.0068076728153,
+    "crps_clim_train": 69.86628272477395,
+    "crps_clim_cal": 69.73411753304275,
+    "crpss_net_vs_clim_train": 0.016684948061175486,
+    "crpss_net_vs_clim_cal": 0.014821297570293601,
+    "crpss_har_vs_clim_train": 0.02661477009280333,
+    "qlike_net": 10.914179262492784,
+    "qlike_har": 10.62776197498855,
+    "coverage_net_interval": 0.9103321033210332,
+    "coverage_net_gauss90": 0.8642886428864288,
+    "coverage_har_gauss90": 0.9146781467814679,
+    "boot_se": {
+     "auc_cal": 0.010870580475938904,
+     "auc_cal-auc_lr13": 0.011824040169386046,
+     "auc_cal-auc_logreg_lags": 0.011963744400441338,
+     "auc_lr13": 0.013701254692222144,
+     "brier_cal-brier_constcal": 0.0024075483650513674,
+     "crps_net-crps_har": 0.25914395488611097,
+     "sp_var_y2-sp_harvar_y2": 0.01076494573983339
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.48729275837474634,
+      0.5315977302439976
+     ],
+     "auc_cal-auc_lr13": [
+      -0.04945953393178874,
+      -2.1806310260354925e-05
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.058643858534243205,
+      -0.011309334394865032
+     ],
+     "auc_lr13": [
+      0.5120359283219479,
+      0.5626688337120985
+     ],
+     "brier_cal-brier_constcal": [
+      0.006692204121985727,
+      0.015975221064275368
+     ],
+     "crps_net-crps_har": [
+      0.25490754740124083,
+      1.3098646255955295
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.0854529629719633,
+      -0.04115233313273886
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.5088403779800048,
+     "brier_cal": 0.2614532060159891,
+     "n_masked": 19803.0,
+     "crps_net": 68.7005674262837,
+     "crpss_net_vs_clim_train": 0.016684948061175264,
+     "coverage_net_interval": 0.9103321033210332,
+     "sp_var_err2": 0.2633880299909613,
+     "auc_logreg_lags": 0.5445010641889892,
+     "brier_logreg_lags": 0.24932504626468902,
+     "crps_clim_train": 69.86628272477394
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 2.220446049250313e-16,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 1.4210854715202004e-14
+    }
+   }
+  }
+ },
+ {
+  "cell": "20261001T013328Z-fb840fd-8d0838b5-ece0_vol0__f-37__s0",
+  "scenario": "loss_prune_v1",
+  "variant": "ece0_vol0",
+  "fold": -37,
+  "seed": 0,
+  "deadband_bps": 5.0,
+  "n_oos": 24390,
+  "n_cal": 20000,
+  "n_train": 57330,
+  "contiguous_anchor_map": true,
+  "test_span": [
+   "2024-01-11T11:48:00",
+   "2024-01-28T10:17:00"
+  ],
+  "check": {
+   "max_abs_lastclose_diff": 0.0,
+   "max_abs_y_diff": 0.0,
+   "train_ts_rebuilt": [
+    "2023-11-04 17:38:00",
+    "2023-12-14 13:07:00"
+   ],
+   "train_ts_meta": [
+    "2023-11-04T17:38:00",
+    "2023-12-14T13:07:00"
+   ]
+  },
+  "h": {
+   "h0": {
+    "n_masked": 17330,
+    "n_eff": 2439,
+    "n_eff_masked": 1733,
+    "true_up_rate": 0.4990190421234853,
+    "base_cal": 0.5172991819766662,
+    "base_train": 0.5123078520980474,
+    "auc_raw": 0.5056931936331529,
+    "auc_cal": 0.5056931936331529,
+    "auc_logreg_lags": 0.5197231994657144,
+    "auc_lr13": 0.5120373028207477,
+    "brier_cal": 0.2594084772463855,
+    "bce_cal": 0.7228742308640173,
+    "brier_raw": 0.2859406032065944,
+    "bce_raw": 0.8357788052629836,
+    "brier_logreg_lags": 0.2504625341527295,
+    "bce_logreg_lags": 0.6941606270441306,
+    "brier_lr13": 0.2510270639757345,
+    "bce_lr13": 0.6953201657821768,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.2503332012346964,
+    "bce_constcal": 0.6938139686500067,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.5046739757645701,
+    "served_nonzero_share": 1.0,
+    "hit_served_delta": 0.5046739757645701,
+    "hit_cal_prob": 0.5069244085401039,
+    "hit_lr13": 0.5054241200230813,
+    "sp_var_y2": 0.4009847522946308,
+    "sp_var_err2": 0.39934620444152397,
+    "sp_harvar_y2": 0.43436508132499196,
+    "sp_harvar_err2": 0.43271018202255546,
+    "crps_net": 43.40244215771496,
+    "crps_net_mu0": 43.37518925811161,
+    "crps_har": 42.92171651486055,
+    "crps_clim_train": 45.07627752816181,
+    "crps_clim_cal": 47.704456177360896,
+    "crpss_net_vs_clim_train": 0.03713339836904472,
+    "crpss_net_vs_clim_cal": 0.09018054840938627,
+    "crpss_har_vs_clim_train": 0.047798113141777954,
+    "qlike_net": 9.572835308942269,
+    "qlike_har": 9.490716065420788,
+    "coverage_net_interval": 0.9066010660106602,
+    "coverage_net_gauss90": 0.9026240262402624,
+    "coverage_har_gauss90": 0.9201722017220172,
+    "boot_se": {
+     "auc_cal": 0.008984598988547525,
+     "auc_cal-auc_lr13": 0.013413066491373327,
+     "auc_cal-auc_logreg_lags": 0.01344705687426563,
+     "auc_lr13": 0.010323269198240868,
+     "brier_cal-brier_constcal": 0.001881266653569876,
+     "crps_net-crps_har": 0.15641611060526134,
+     "sp_var_y2-sp_harvar_y2": 0.006166950383872594
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.48970804666520046,
+      0.5225044481341281
+     ],
+     "auc_cal-auc_lr13": [
+      -0.032206834096612756,
+      0.016228924516633984
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.0398564952261507,
+      0.010521652547011446
+     ],
+     "auc_lr13": [
+      0.4935203181300324,
+      0.5322730155038483
+     ],
+     "brier_cal-brier_constcal": [
+      0.005346785275170416,
+      0.012971074563270617
+     ],
+     "crps_net-crps_har": [
+      0.22111255146118847,
+      0.8064282128409476
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.046013228868411526,
+      -0.021274293709953627
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.5056931936331529,
+     "brier_cal": 0.2594084772463855,
+     "n_masked": 17330.0,
+     "crps_net": 43.40244215771496,
+     "crpss_net_vs_clim_train": 0.03713339836904472,
+     "coverage_net_interval": 0.9066010660106602,
+     "sp_var_err2": 0.39934620444152397,
+     "auc_logreg_lags": 0.5197231994657144,
+     "brier_logreg_lags": 0.2504625341527295,
+     "crps_clim_train": 45.07627752816181
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 0.0,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 0.0
+    }
+   },
+   "h1": {
+    "n_masked": 18405,
+    "n_eff": 1626,
+    "n_eff_masked": 1227,
+    "true_up_rate": 0.4980711763107851,
+    "base_cal": 0.5168356490173989,
+    "base_train": 0.5142378559463987,
+    "auc_raw": 0.5197189349779712,
+    "auc_cal": 0.5197189349779712,
+    "auc_logreg_lags": 0.5155124985555251,
+    "auc_lr13": 0.502900982899565,
+    "brier_cal": 0.25249075404759913,
+    "bce_cal": 0.6987557153675643,
+    "brier_raw": 0.25571978027594144,
+    "bce_raw": 0.7067136748980255,
+    "brier_logreg_lags": 0.25146782744678403,
+    "bce_logreg_lags": 0.696379886428111,
+    "brier_lr13": 0.2521097999233063,
+    "bce_lr13": 0.6976437340667946,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.2503483850751333,
+    "bce_constcal": 0.6938443214261932,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.5056234718826406,
+    "served_nonzero_share": 1.0,
+    "hit_served_delta": 0.5056234718826406,
+    "hit_cal_prob": 0.510839445802771,
+    "hit_lr13": 0.49899483835914155,
+    "sp_var_y2": 0.3957809526377317,
+    "sp_var_err2": 0.3950252897513426,
+    "sp_harvar_y2": 0.4358966612688001,
+    "sp_harvar_err2": 0.43549361520593244,
+    "crps_net": 52.66158379048631,
+    "crps_net_mu0": 52.65349815213916,
+    "crps_har": 52.214988107948194,
+    "crps_clim_train": 54.792320671893535,
+    "crps_clim_cal": 58.10879247342873,
+    "crpss_net_vs_clim_train": 0.038887509331215764,
+    "crpss_net_vs_clim_cal": 0.09374155701881515,
+    "crpss_har_vs_clim_train": 0.047038207769641294,
+    "qlike_net": 9.951540186625177,
+    "qlike_har": 9.884952566644575,
+    "coverage_net_interval": 0.906109061090611,
+    "coverage_net_gauss90": 0.8985649856498565,
+    "coverage_har_gauss90": 0.9226322263222633,
+    "boot_se": {
+     "auc_cal": 0.01150648403478169,
+     "auc_cal-auc_lr13": 0.00933820938537807,
+     "auc_cal-auc_logreg_lags": 0.008456469040773872,
+     "auc_lr13": 0.012807812488156971,
+     "brier_cal-brier_constcal": 0.0013597460182236678,
+     "crps_net-crps_har": 0.18097082034561746,
+     "sp_var_y2-sp_harvar_y2": 0.007423138884685341
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.4980703799855501,
+      0.540703242934121
+     ],
+     "auc_cal-auc_lr13": [
+      -0.0021606309827439437,
+      0.03353101699800697
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.011449211103158777,
+      0.020932483113816236
+     ],
+     "auc_lr13": [
+      0.48207525082441494,
+      0.5310456329076355
+     ],
+     "brier_cal-brier_constcal": [
+      -0.00017425684256634836,
+      0.005053430767203055
+     ],
+     "crps_net-crps_har": [
+      0.14487659357595178,
+      0.8428771448120561
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.054625506655542964,
+      -0.024762256190328444
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.5197189349779712,
+     "brier_cal": 0.25249075404759913,
+     "n_masked": 18405.0,
+     "crps_net": 52.66158379048631,
+     "crpss_net_vs_clim_train": 0.038887509331215764,
+     "coverage_net_interval": 0.906109061090611,
+     "sp_var_err2": 0.3950252897513426,
+     "auc_logreg_lags": 0.5155124985555251,
+     "brier_logreg_lags": 0.25146782744678403,
+     "crps_clim_train": 54.792320671893535
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 0.0,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 0.0
+    }
+   },
+   "h2": {
+    "n_masked": 19141,
+    "n_eff": 1219,
+    "n_eff_masked": 957,
+    "true_up_rate": 0.4981453424585967,
+    "base_cal": 0.518912312862817,
+    "base_train": 0.5138326432179097,
+    "auc_raw": 0.5097590258055155,
+    "auc_cal": 0.5097590258055155,
+    "auc_logreg_lags": 0.5133820836719228,
+    "auc_lr13": 0.5052040647991265,
+    "brier_cal": 0.25531515095916557,
+    "bce_cal": 0.7053722161556683,
+    "brier_raw": 0.2672293722686088,
+    "bce_raw": 0.7394217696979805,
+    "brier_logreg_lags": 0.25153964409612906,
+    "bce_logreg_lags": 0.6964390134846766,
+    "brier_lr13": 0.25199268156025956,
+    "bce_lr13": 0.6972854963779253,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.250427827305174,
+    "bce_constcal": 0.6940034143545016,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.49960817094195703,
+    "served_nonzero_share": 0.0,
+    "hit_served_delta": null,
+    "hit_cal_prob": 0.5039444125176323,
+    "hit_lr13": 0.49375685700851574,
+    "sp_var_y2": 0.39504072523376843,
+    "sp_var_err2": 0.39504072523376843,
+    "sp_harvar_y2": 0.43084950786156007,
+    "sp_harvar_err2": 0.43084950786156007,
+    "crps_net": 60.55184624859847,
+    "crps_net_mu0": 60.55184624859847,
+    "crps_har": 59.98605240051501,
+    "crps_clim_train": 62.93266963823141,
+    "crps_clim_cal": 66.53594043168141,
+    "crpss_net_vs_clim_train": 0.037831279100649984,
+    "crpss_net_vs_clim_cal": 0.08993777113930412,
+    "crpss_har_vs_clim_train": 0.04682174226288249,
+    "qlike_net": 10.241184434414993,
+    "qlike_har": 10.165019110278452,
+    "coverage_net_interval": 0.906970069700697,
+    "coverage_net_gauss90": 0.8999589995899959,
+    "coverage_har_gauss90": 0.924190241902419,
+    "boot_se": {
+     "auc_cal": 0.0098632646723556,
+     "auc_cal-auc_lr13": 0.011456026763698404,
+     "auc_cal-auc_logreg_lags": 0.0119055981010845,
+     "auc_lr13": 0.013022759577782544,
+     "brier_cal-brier_constcal": 0.001528267240479991,
+     "crps_net-crps_har": 0.2460316516858255,
+     "sp_var_y2-sp_harvar_y2": 0.008179959526542414
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.4900081908646156,
+      0.5302544840011557
+     ],
+     "auc_cal-auc_lr13": [
+      -0.020071651685890868,
+      0.023209331696491028
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.02711254136722853,
+      0.016865114196175562
+     ],
+     "auc_lr13": [
+      0.4840573639731922,
+      0.530996698657105
+     ],
+     "brier_cal-brier_constcal": [
+      0.0018648955445390776,
+      0.008050506311717283
+     ],
+     "crps_net-crps_har": [
+      0.16940434556412784,
+      1.103784334242851
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.052160310849798684,
+      -0.02031938871748945
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.5097590258055155,
+     "brier_cal": 0.25531515095916557,
+     "n_masked": 19141.0,
+     "crps_net": 60.55184624859847,
+     "crpss_net_vs_clim_train": 0.037831279100649984,
+     "coverage_net_interval": 0.906970069700697,
+     "sp_var_err2": 0.39504072523376843,
+     "auc_logreg_lags": 0.5133820836719228,
+     "brier_logreg_lags": 0.25153964409612906,
+     "crps_clim_train": 62.93266963823141
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 0.0,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 0.0
+    }
+   }
+  }
+ },
+ {
+  "cell": "20261001T014606Z-fb840fd-d0c338cf-ece0_vol0__f-36__s0",
+  "scenario": "loss_prune_v1",
+  "variant": "ece0_vol0",
+  "fold": -36,
+  "seed": 0,
+  "deadband_bps": 5.0,
+  "n_oos": 24390,
+  "n_cal": 20000,
+  "n_train": 81720,
+  "contiguous_anchor_map": true,
+  "test_span": [
+   "2024-01-28T10:18:00",
+   "2024-02-14T08:47:00"
+  ],
+  "check": {
+   "max_abs_lastclose_diff": 0.0,
+   "max_abs_y_diff": 0.0,
+   "train_ts_rebuilt": [
+    "2023-11-04 17:38:00",
+    "2023-12-31 11:37:00"
+   ],
+   "train_ts_meta": [
+    "2023-11-04T17:38:00",
+    "2023-12-31T11:37:00"
+   ]
+  },
+  "h": {
+   "h0": {
+    "n_masked": 16483,
+    "n_eff": 2439,
+    "n_eff_masked": 1648,
+    "true_up_rate": 0.5095552993993812,
+    "base_cal": 0.49606128496061286,
+    "base_train": 0.5094343026192366,
+    "auc_raw": 0.5262149575545592,
+    "auc_cal": 0.5262149575545592,
+    "auc_logreg_lags": 0.539482622604338,
+    "auc_lr13": 0.5316995396414796,
+    "brier_cal": 0.2549497008413422,
+    "bce_cal": 0.7074996471103787,
+    "brier_raw": 0.2702882671796239,
+    "bce_raw": 0.7599953241696299,
+    "brier_logreg_lags": 0.24934742135880544,
+    "bce_logreg_lags": 0.6918540068277134,
+    "brier_lr13": 0.249609703470598,
+    "bce_lr13": 0.6923776385493194,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.2500907846790619,
+    "bce_constcal": 0.6933287539948111,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.5150154704847418,
+    "served_nonzero_share": 0.0,
+    "hit_served_delta": null,
+    "hit_cal_prob": 0.5193836073530304,
+    "hit_lr13": 0.5164715161075047,
+    "sp_var_y2": 0.3161345250374978,
+    "sp_var_err2": 0.3161345250374978,
+    "sp_harvar_y2": 0.336778781534386,
+    "sp_harvar_err2": 0.336778781534386,
+    "crps_net": 38.35518898181785,
+    "crps_net_mu0": 38.35518898181785,
+    "crps_har": 38.277808452113725,
+    "crps_clim_train": 39.50562438841012,
+    "crps_clim_cal": 39.76884857980989,
+    "crpss_net_vs_clim_train": 0.029120800503782962,
+    "crpss_net_vs_clim_cal": 0.03554690790594672,
+    "crpss_har_vs_clim_train": 0.031079522354204414,
+    "qlike_net": 9.404092618384306,
+    "qlike_har": 9.37266886432711,
+    "coverage_net_interval": 0.8870848708487085,
+    "coverage_net_gauss90": 0.9028290282902829,
+    "coverage_har_gauss90": 0.9219352193521935,
+    "boot_se": {
+     "auc_cal": 0.00974228472714163,
+     "auc_cal-auc_lr13": 0.011705904999898131,
+     "auc_cal-auc_logreg_lags": 0.012066631607307523,
+     "auc_lr13": 0.011543387980773243,
+     "brier_cal-brier_constcal": 0.0016682441070465263,
+     "crps_net-crps_har": 0.06107989400526316,
+     "sp_var_y2-sp_harvar_y2": 0.008041974198153917
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.5082786454800582,
+      0.5452720998967594
+     ],
+     "auc_cal-auc_lr13": [
+      -0.02717725839671364,
+      0.017100634021814297
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.03505511291462383,
+      0.011541771958098824
+     ],
+     "auc_lr13": [
+      0.5082634682815633,
+      0.5541085831738436
+     ],
+     "brier_cal-brier_constcal": [
+      0.0016779904067198946,
+      0.008080488534140453
+     ],
+     "crps_net-crps_har": [
+      -0.024158767405336155,
+      0.22605744738669098
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.03629775064157967,
+      -0.006502873269577506
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.5262149575545592,
+     "brier_cal": 0.2549497008413422,
+     "n_masked": 16483.0,
+     "crps_net": 38.35518898181785,
+     "crpss_net_vs_clim_train": 0.029120800503782185,
+     "coverage_net_interval": 0.8870848708487085,
+     "sp_var_err2": 0.3161345250374978,
+     "auc_logreg_lags": 0.539482622604338,
+     "brier_logreg_lags": 0.24934742135880544,
+     "crps_clim_train": 39.50562438841009
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 7.771561172376096e-16,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 2.842170943040401e-14
+    }
+   },
+   "h1": {
+    "n_masked": 17728,
+    "n_eff": 1626,
+    "n_eff_masked": 1181,
+    "true_up_rate": 0.5109995487364621,
+    "base_cal": 0.49524521124847165,
+    "base_train": 0.5107795189140633,
+    "auc_raw": 0.5343082035455118,
+    "auc_cal": 0.5343082035455118,
+    "auc_logreg_lags": 0.5444456344688301,
+    "auc_lr13": 0.5423184124691556,
+    "brier_cal": 0.24967468995409575,
+    "bce_cal": 0.6926255438810148,
+    "brier_raw": 0.2502141981493601,
+    "bce_raw": 0.6938395076432824,
+    "brier_logreg_lags": 0.2493234011573412,
+    "bce_logreg_lags": 0.6918119644842863,
+    "brier_lr13": 0.24936766301626567,
+    "bce_lr13": 0.6918989719091495,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.25012720907727964,
+    "bce_constcal": 0.693401607065653,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.5174300541516246,
+    "served_nonzero_share": 1.0,
+    "hit_served_delta": 0.5174300541516246,
+    "hit_cal_prob": 0.525552797833935,
+    "hit_lr13": 0.5297269855595668,
+    "sp_var_y2": 0.3047665831593797,
+    "sp_var_err2": 0.30436631925925633,
+    "sp_harvar_y2": 0.3333089331236297,
+    "sp_harvar_err2": 0.3331052630648714,
+    "crps_net": 46.93894892377493,
+    "crps_net_mu0": 46.97069793331495,
+    "crps_har": 46.78863016810721,
+    "crps_clim_train": 48.175196606609965,
+    "crps_clim_cal": 48.44250213361786,
+    "crpss_net_vs_clim_train": 0.025661497407680867,
+    "crpss_net_vs_clim_cal": 0.03103789324704387,
+    "crpss_har_vs_clim_train": 0.028781749451386895,
+    "qlike_net": 9.835622187260844,
+    "qlike_har": 9.775872799687814,
+    "coverage_net_interval": 0.8874538745387454,
+    "coverage_net_gauss90": 0.8935219352193522,
+    "coverage_har_gauss90": 0.9191881918819188,
+    "boot_se": {
+     "auc_cal": 0.011514498385803219,
+     "auc_cal-auc_lr13": 0.007913918691326616,
+     "auc_cal-auc_logreg_lags": 0.007673378438345131,
+     "auc_lr13": 0.013897921900598412,
+     "brier_cal-brier_constcal": 0.0009858274683584654,
+     "crps_net-crps_har": 0.09452969916435573,
+     "sp_var_y2-sp_harvar_y2": 0.008152046996350235
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.5105004888353109,
+      0.5565354373710765
+     ],
+     "auc_cal-auc_lr13": [
+      -0.023876350300136035,
+      0.008153914190064384
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.024723827716501976,
+      0.005800889227679243
+     ],
+     "auc_lr13": [
+      0.5144308686357818,
+      0.5690755423352588
+     ],
+     "brier_cal-brier_constcal": [
+      -0.002310640744347377,
+      0.0015134033921303835
+     ],
+     "crps_net-crps_har": [
+      -0.01594733787602109,
+      0.34524135378744963
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.04611334040868144,
+      -0.012846649618568344
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.5343082035455118,
+     "brier_cal": 0.24967468995409575,
+     "n_masked": 17728.0,
+     "crps_net": 46.93894892377493,
+     "crpss_net_vs_clim_train": 0.02566149740768142,
+     "coverage_net_interval": 0.8874538745387454,
+     "sp_var_err2": 0.30436631925925633,
+     "auc_logreg_lags": 0.5444456344688301,
+     "brier_logreg_lags": 0.2493234011573412,
+     "crps_clim_train": 48.175196606609994
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 5.551115123125783e-16,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 2.842170943040401e-14
+    }
+   },
+   "h2": {
+    "n_masked": 18448,
+    "n_eff": 1219,
+    "n_eff_masked": 922,
+    "true_up_rate": 0.5148525585429314,
+    "base_cal": 0.49613862028684536,
+    "base_train": 0.5110966368532257,
+    "auc_raw": 0.5264309863529046,
+    "auc_cal": 0.5264309863529046,
+    "auc_logreg_lags": 0.5409526733649307,
+    "auc_lr13": 0.5416321342570208,
+    "brier_cal": 0.2529348546652182,
+    "bce_cal": 0.7002905537009769,
+    "brier_raw": 0.26026715858245764,
+    "bce_raw": 0.7202510277528252,
+    "brier_logreg_lags": 0.24926466694284116,
+    "bce_logreg_lags": 0.6916981652817176,
+    "brier_lr13": 0.2490986652569437,
+    "bce_lr13": 0.6913599154804352,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.25012961298978137,
+    "bce_constcal": 0.6934064119896277,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.5239050303555941,
+    "served_nonzero_share": 1.0,
+    "hit_served_delta": 0.5239050303555941,
+    "hit_cal_prob": 0.5211405030355594,
+    "hit_lr13": 0.5225498699045967,
+    "sp_var_y2": 0.3004437927037895,
+    "sp_var_err2": 0.29855814127092833,
+    "sp_harvar_y2": 0.3252692245141958,
+    "sp_harvar_err2": 0.32377801613772533,
+    "crps_net": 53.803933936345224,
+    "crps_net_mu0": 53.83153010302402,
+    "crps_har": 53.75866404613971,
+    "crps_clim_train": 55.20916219351352,
+    "crps_clim_cal": 55.479742008432176,
+    "crpss_net_vs_clim_train": 0.025452808942161287,
+    "crpss_net_vs_clim_cal": 0.03020576540951203,
+    "crpss_har_vs_clim_train": 0.02627277954861329,
+    "qlike_net": 10.101819522589143,
+    "qlike_har": 10.062247474684842,
+    "coverage_net_interval": 0.8803198031980319,
+    "coverage_net_gauss90": 0.8999589995899959,
+    "coverage_har_gauss90": 0.9185321853218532,
+    "boot_se": {
+     "auc_cal": 0.010464411959619,
+     "auc_cal-auc_lr13": 0.011343220501345128,
+     "auc_cal-auc_logreg_lags": 0.011608607707491331,
+     "auc_lr13": 0.01482396080384351,
+     "brier_cal-brier_constcal": 0.0016336534272147689,
+     "crps_net-crps_har": 0.11299199868662542,
+     "sp_var_y2-sp_harvar_y2": 0.009069003389493109
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.5063190717956361,
+      0.5462247762226481
+     ],
+     "auc_cal-auc_lr13": [
+      -0.03657672424347268,
+      0.007252762183707352
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.03572267301772376,
+      0.008685426653831908
+     ],
+     "auc_lr13": [
+      0.5121508658306946,
+      0.5723405641457913
+     ],
+     "brier_cal-brier_constcal": [
+      -0.0005784848422025631,
+      0.005806932298657771
+     ],
+     "crps_net-crps_har": [
+      -0.15270701141849904,
+      0.2847864144804667
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.04466313949246101,
+      -0.008712185506845632
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.5264309863529046,
+     "brier_cal": 0.2529348546652182,
+     "n_masked": 18448.0,
+     "crps_net": 53.803933936345224,
+     "crpss_net_vs_clim_train": 0.025452808942161065,
+     "coverage_net_interval": 0.8803198031980319,
+     "sp_var_err2": 0.29855814127092833,
+     "auc_logreg_lags": 0.5409526733649307,
+     "brier_logreg_lags": 0.24926466694284116,
+     "crps_clim_train": 55.20916219351351
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 2.220446049250313e-16,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 1.4210854715202004e-14
+    }
+   }
+  }
+ },
+ {
+  "cell": "20261001T015859Z-fb840fd-063f015e-ece0_vol0__f-35__s0",
+  "error": "FileNotFoundError(2, 'No such file or directory')",
+  "tb": "Traceback (most recent call last):\n  File \"D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\acc_scratch\\recompute\\recompute.py\", line 295, in main\n    rows.append(cell(c))\n  File \"D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\acc_scratch\\recompute\\recompute.py\", line 133, in cell\n    res = json.loads((cdir / \"result.json\").read_text(encoding=\"utf-8\"))\n  File \"C:\\Users\\Step\\miniforge3\\envs\\nt\\lib\\pathlib.py\", line 1134, in read_text\n    with self.open(mode='r', encoding=encoding, errors=errors) as f:\n  File \"C:\\Users\\Step\\miniforge3\\envs\\nt\\lib\\pathlib.py\", line 1119, in open\n    return self._accessor.open(self, mode, buffering, encoding, errors,\nFileNotFoundError: [Errno 2] No such file or directory: 'D:\\\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\\\nt\\\\neural_trade\\\\runs\\\\scenarios\\\\loss_prune_v1\\\\20261001T015859Z-fb840fd-063f015e-ece0_vol0__f-35__s0\\\\result.json'\n"
+ },
+ {
+  "cell": "20261003T091952Z-2573116-063f015e-ece0_vol0__f-35__s0",
+  "scenario": "loss_prune_v1",
+  "variant": "ece0_vol0",
+  "fold": -35,
+  "seed": 0,
+  "deadband_bps": 5.0,
+  "n_oos": 24390,
+  "n_cal": 20000,
+  "n_train": 106110,
+  "contiguous_anchor_map": true,
+  "test_span": [
+   "2024-02-14T08:48:00",
+   "2024-03-02T07:17:00"
+  ],
+  "check": {
+   "max_abs_lastclose_diff": 0.0,
+   "max_abs_y_diff": 0.0,
+   "train_ts_rebuilt": [
+    "2023-11-04 17:38:00",
+    "2024-01-17 10:07:00"
+   ],
+   "train_ts_meta": [
+    "2023-11-04T17:38:00",
+    "2024-01-17T10:07:00"
+   ]
+  },
+  "h": {
+   "h0": {
+    "n_masked": 17597,
+    "n_eff": 2439,
+    "n_eff_masked": 1759,
+    "true_up_rate": 0.5229868727624026,
+    "base_cal": 0.5149309723889556,
+    "base_train": 0.510740695678036,
+    "auc_raw": 0.5012260973730712,
+    "auc_cal": 0.5012260973730712,
+    "auc_logreg_lags": 0.5172512273206743,
+    "auc_lr13": 0.521124962851124,
+    "brier_cal": 0.26480417003439083,
+    "bce_cal": 0.73507494575336,
+    "brier_raw": 0.2856463466852198,
+    "bce_raw": 0.8164153804359644,
+    "brier_logreg_lags": 0.2500219561402674,
+    "bce_logreg_lags": 0.6931703091901582,
+    "brier_lr13": 0.2498052275071596,
+    "bce_lr13": 0.6927548681687823,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.24953650121143206,
+    "bce_constcal": 0.6922199736030226,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.4957094959368074,
+    "served_nonzero_share": 1.0,
+    "hit_served_delta": 0.4957094959368074,
+    "hit_cal_prob": 0.49883502869807356,
+    "hit_lr13": 0.5202023072114565,
+    "sp_var_y2": 0.4424423171947508,
+    "sp_var_err2": 0.4422014404280598,
+    "sp_harvar_y2": 0.44747762381598377,
+    "sp_harvar_err2": 0.4469950077786191,
+    "crps_net": 60.2856339757229,
+    "crps_net_mu0": 60.22281238687968,
+    "crps_har": 59.7908829878165,
+    "crps_clim_train": 63.199971656781244,
+    "crps_clim_cal": 63.328450362684315,
+    "crpss_net_vs_clim_train": 0.04611295867164589,
+    "crpss_net_vs_clim_cal": 0.04804817375974135,
+    "crpss_har_vs_clim_train": 0.05394130059865232,
+    "qlike_net": 10.323873686300901,
+    "qlike_har": 10.228530149216027,
+    "coverage_net_interval": 0.905371053710537,
+    "coverage_net_gauss90": 0.8569905699056991,
+    "coverage_har_gauss90": 0.9141451414514146,
+    "boot_se": {
+     "auc_cal": 0.009612103398581146,
+     "auc_cal-auc_lr13": 0.01303022717724956,
+     "auc_cal-auc_logreg_lags": 0.012464002646357554,
+     "auc_lr13": 0.01046435033807811,
+     "brier_cal-brier_constcal": 0.0023665985374263046,
+     "crps_net-crps_har": 0.2908103201276037,
+     "sp_var_y2-sp_harvar_y2": 0.004447133576567611
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.4826400997464174,
+      0.5198250523469187
+     ],
+     "auc_cal-auc_lr13": [
+      -0.04803088416152492,
+      0.0028915585773759476
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.04298139245519356,
+      0.005577489100662311
+     ],
+     "auc_lr13": [
+      0.5002246352891634,
+      0.5405419917905069
+     ],
+     "brier_cal-brier_constcal": [
+      0.011256317053484862,
+      0.020442339528840812
+     ],
+     "crps_net-crps_har": [
+      0.054989861570381576,
+      1.106240746749646
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.013459766409693954,
+      0.004192759416830255
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.5012260973730712,
+     "brier_cal": 0.26480417003439083,
+     "n_masked": 17597.0,
+     "crps_net": 60.2856339757229,
+     "crpss_net_vs_clim_train": 0.04611295867164589,
+     "coverage_net_interval": 0.905371053710537,
+     "sp_var_err2": 0.4422014404280598,
+     "auc_logreg_lags": 0.5172512273206743,
+     "brier_logreg_lags": 0.2500219561402674,
+     "crps_clim_train": 63.199971656781244
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 0.0,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 0.0
+    }
+   },
+   "h1": {
+    "n_masked": 18683,
+    "n_eff": 1626,
+    "n_eff_masked": 1245,
+    "true_up_rate": 0.5219183214687149,
+    "base_cal": 0.5188902830057158,
+    "base_train": 0.5116153769045709,
+    "auc_raw": 0.505980928018544,
+    "auc_cal": 0.505980928018544,
+    "auc_logreg_lags": 0.5197324715464323,
+    "auc_lr13": 0.5224448485148537,
+    "brier_cal": 0.2576359078456368,
+    "bce_cal": 0.7101086345295335,
+    "brier_raw": 0.2624913216414841,
+    "bce_raw": 0.7224895972394317,
+    "brier_logreg_lags": 0.25006058898106726,
+    "bce_logreg_lags": 0.6932436111412428,
+    "brier_lr13": 0.2497611020239882,
+    "bce_lr13": 0.6926362478596394,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.24952875620092746,
+    "bce_constcal": 0.6922044141272918,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.49103463041267464,
+    "served_nonzero_share": 1.0,
+    "hit_served_delta": 0.49103463041267464,
+    "hit_cal_prob": 0.5034523363485521,
+    "hit_lr13": 0.5215971739014077,
+    "sp_var_y2": 0.4238349509048234,
+    "sp_var_err2": 0.42319090158994804,
+    "sp_harvar_y2": 0.4346823206899106,
+    "sp_harvar_err2": 0.4340933199100964,
+    "crps_net": 74.42072811354433,
+    "crps_net_mu0": 74.38245020428785,
+    "crps_har": 73.5845851434004,
+    "crps_clim_train": 77.65877691723846,
+    "crps_clim_cal": 77.82586905816773,
+    "crpss_net_vs_clim_train": 0.04169585116109853,
+    "crpss_net_vs_clim_cal": 0.04375333016941152,
+    "crpss_har_vs_clim_train": 0.052462734227451846,
+    "qlike_net": 10.845237882716726,
+    "qlike_har": 10.667659238755453,
+    "coverage_net_interval": 0.9059450594505946,
+    "coverage_net_gauss90": 0.8497744977449775,
+    "coverage_har_gauss90": 0.9145551455514556,
+    "boot_se": {
+     "auc_cal": 0.011510635445272744,
+     "auc_cal-auc_lr13": 0.010451583353606273,
+     "auc_cal-auc_logreg_lags": 0.009975629294932908,
+     "auc_lr13": 0.011931654785781743,
+     "brier_cal-brier_constcal": 0.002121241175485705,
+     "crps_net-crps_har": 0.4308530770212742,
+     "sp_var_y2-sp_harvar_y2": 0.00507069776251375
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.4821641973344509,
+      0.52566507398739
+     ],
+     "auc_cal-auc_lr13": [
+      -0.039387528591398706,
+      0.0028968922940210773
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.036312507407994535,
+      0.0051629254750750414
+     ],
+     "auc_lr13": [
+      0.4980070504872376,
+      0.5459155721005571
+     ],
+     "brier_cal-brier_constcal": [
+      0.004167915006981359,
+      0.0125864839230261
+     ],
+     "crps_net-crps_har": [
+      0.13063910962459674,
+      1.8098462428659272
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.020510428205874315,
+      -0.00034106901494431634
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.505980928018544,
+     "brier_cal": 0.2576359078456368,
+     "n_masked": 18683.0,
+     "crps_net": 74.42072811354433,
+     "crpss_net_vs_clim_train": 0.04169585116109853,
+     "coverage_net_interval": 0.9059450594505946,
+     "sp_var_err2": 0.42319090158994804,
+     "auc_logreg_lags": 0.5197324715464323,
+     "brier_logreg_lags": 0.25006058898106726,
+     "crps_clim_train": 77.65877691723846
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 0.0,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 0.0
+    }
+   },
+   "h2": {
+    "n_masked": 19416,
+    "n_eff": 1219,
+    "n_eff_masked": 970,
+    "true_up_rate": 0.523073753605274,
+    "base_cal": 0.5250721621803047,
+    "base_train": 0.5122227170419942,
+    "auc_raw": 0.4969349104296941,
+    "auc_cal": 0.4969349104296941,
+    "auc_logreg_lags": 0.5203961079726462,
+    "auc_lr13": 0.5227066190750427,
+    "brier_cal": 0.26288896978523707,
+    "bce_cal": 0.7236215453350858,
+    "brier_raw": 0.2769530218974617,
+    "bce_raw": 0.765953871031999,
+    "brier_logreg_lags": 0.24996561457817376,
+    "bce_logreg_lags": 0.6930481716902254,
+    "brier_lr13": 0.24964450648596187,
+    "bce_lr13": 0.6924157086204819,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.24947159553139586,
+    "bce_constcal": 0.6920900124533605,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.49526163988463123,
+    "served_nonzero_share": 1.0,
+    "hit_served_delta": 0.49526163988463123,
+    "hit_cal_prob": 0.4939225381128966,
+    "hit_lr13": 0.5205500618046972,
+    "sp_var_y2": 0.42466165533419326,
+    "sp_var_err2": 0.4247592163379809,
+    "sp_harvar_y2": 0.4344451963871616,
+    "sp_harvar_err2": 0.4345326969342279,
+    "crps_net": 86.21066737810946,
+    "crps_net_mu0": 86.19997052895556,
+    "crps_har": 85.41792181595571,
+    "crps_clim_train": 90.10385182720829,
+    "crps_clim_cal": 90.33519525927841,
+    "crpss_net_vs_clim_train": 0.043207747173392375,
+    "crpss_net_vs_clim_cal": 0.045658039143334994,
+    "crpss_har_vs_clim_train": 0.05200587895219799,
+    "qlike_net": 11.120373954592742,
+    "qlike_har": 10.936245003159469,
+    "coverage_net_interval": 0.9071750717507175,
+    "coverage_net_gauss90": 0.8498974989749898,
+    "coverage_har_gauss90": 0.9139811398113982,
+    "boot_se": {
+     "auc_cal": 0.010821176761141391,
+     "auc_cal-auc_lr13": 0.012445345272905837,
+     "auc_cal-auc_logreg_lags": 0.012152147917299875,
+     "auc_lr13": 0.012571051394704786,
+     "brier_cal-brier_constcal": 0.0023926442910491507,
+     "crps_net-crps_har": 0.4577294251956366,
+     "sp_var_y2-sp_harvar_y2": 0.005831084412423096
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.4760102839082024,
+      0.5172723093376543
+     ],
+     "auc_cal-auc_lr13": [
+      -0.05183588377047753,
+      -0.0013908647924134514
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.04921939130778427,
+      -4.661382418918731e-06
+     ],
+     "auc_lr13": [
+      0.49814286284419507,
+      0.5473236481853331
+     ],
+     "brier_cal-brier_constcal": [
+      0.009129286341608738,
+      0.01850085953980627
+     ],
+     "crps_net-crps_har": [
+      0.06383916368057002,
+      1.7965518495305308
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.020056461735007382,
+      0.002373933101777903
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.4969349104296941,
+     "brier_cal": 0.26288896978523707,
+     "n_masked": 19416.0,
+     "crps_net": 86.21066737810946,
+     "crpss_net_vs_clim_train": 0.04320774717339282,
+     "coverage_net_interval": 0.9071750717507175,
+     "sp_var_err2": 0.4247592163379809,
+     "auc_logreg_lags": 0.5203961079726462,
+     "brier_logreg_lags": 0.24996561457817376,
+     "crps_clim_train": 90.10385182720833
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 4.440892098500626e-16,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 4.263256414560601e-14
+    }
+   }
+  }
+ },
+ {
+  "cell": "specs",
+  "error": "FileNotFoundError(2, 'No such file or directory')",
+  "tb": "Traceback (most recent call last):\n  File \"D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\acc_scratch\\recompute\\recompute.py\", line 295, in main\n    rows.append(cell(c))\n  File \"D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\acc_scratch\\recompute\\recompute.py\", line 132, in cell\n    meta = json.loads((cdir / \"meta.json\").read_text(encoding=\"utf-8\"))\n  File \"C:\\Users\\Step\\miniforge3\\envs\\nt\\lib\\pathlib.py\", line 1134, in read_text\n    with self.open(mode='r', encoding=encoding, errors=errors) as f:\n  File \"C:\\Users\\Step\\miniforge3\\envs\\nt\\lib\\pathlib.py\", line 1119, in open\n    return self._accessor.open(self, mode, buffering, encoding, errors,\nFileNotFoundError: [Errno 2] No such file or directory: 'D:\\\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\\\nt\\\\neural_trade\\\\runs\\\\scenarios\\\\loss_prune_v1\\\\specs\\\\meta.json'\n"
+ },
+ {
+  "cell": "20261003T093120Z-2573116-d0074ed7-ece0__f-39__s0",
+  "scenario": "loss_prune_v1",
+  "variant": "ece0",
+  "fold": -39,
+  "seed": 0,
+  "deadband_bps": 5.0,
+  "n_oos": 24390,
+  "n_cal": 20000,
+  "n_train": 8550,
+  "contiguous_anchor_map": true,
+  "test_span": [
+   "2023-12-08T14:48:00",
+   "2023-12-25T13:17:00"
+  ],
+  "check": {
+   "max_abs_lastclose_diff": 0.0,
+   "max_abs_y_diff": 0.0,
+   "train_ts_rebuilt": [
+    "2023-11-04 17:38:00",
+    "2023-11-10 16:07:00"
+   ],
+   "train_ts_meta": [
+    "2023-11-04T17:38:00",
+    "2023-11-10T16:07:00"
+   ]
+  },
+  "h": {
+   "h0": {
+    "n_masked": 16776,
+    "n_eff": 2439,
+    "n_eff_masked": 1677,
+    "true_up_rate": 0.501311397234144,
+    "base_cal": 0.5293756239920129,
+    "base_train": 0.5236726411903957,
+    "auc_raw": 0.4631863001907671,
+    "auc_cal": 0.4631868616047686,
+    "auc_logreg_lags": 0.526837181127507,
+    "auc_lr13": 0.5335241904054774,
+    "brier_cal": 0.28682997927389503,
+    "bce_cal": 0.7961947778134505,
+    "brier_raw": 0.3643117527853099,
+    "bce_raw": 1.3001404836610568,
+    "brier_logreg_lags": 0.25022401045452747,
+    "bce_logreg_lags": 0.6935996279015684,
+    "brier_lr13": 0.24987920960076332,
+    "bce_lr13": 0.6929129045273263,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.2507858810608114,
+    "bce_constcal": 0.6947217504652792,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.4975560324272771,
+    "served_nonzero_share": 0.0,
+    "hit_served_delta": null,
+    "hit_cal_prob": 0.47639484978540775,
+    "hit_lr13": 0.5206247019551741,
+    "sp_var_y2": 0.090226379268185,
+    "sp_var_err2": 0.090226379268185,
+    "sp_harvar_y2": 0.31452178471582604,
+    "sp_harvar_err2": 0.31452178471582604,
+    "crps_net": 39.34613288659775,
+    "crps_net_mu0": 39.34613288659775,
+    "crps_har": 38.75582441224569,
+    "crps_clim_train": 39.54098530822735,
+    "crps_clim_cal": 39.44727597367686,
+    "crpss_net_vs_clim_train": 0.00492785953892394,
+    "crpss_net_vs_clim_cal": 0.0025640068821634054,
+    "crpss_har_vs_clim_train": 0.019856887476658147,
+    "qlike_net": 9.692410849847809,
+    "qlike_har": 9.494495480731144,
+    "coverage_net_interval": 0.8931939319393194,
+    "coverage_net_gauss90": 0.9117261172611726,
+    "coverage_har_gauss90": 0.9249692496924969,
+    "boot_se": {
+     "auc_cal": 0.009954641422260362,
+     "auc_cal-auc_lr13": 0.018394591554516303,
+     "auc_cal-auc_logreg_lags": 0.018045650929428694,
+     "auc_lr13": 0.009813119035457132,
+     "brier_cal-brier_constcal": 0.0027110380934380353,
+     "crps_net-crps_har": 0.10586532021994677,
+     "sp_var_y2-sp_harvar_y2": 0.01989005404317019
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.445029743867784,
+      0.48219801347212066
+     ],
+     "auc_cal-auc_lr13": [
+      -0.10324203108646689,
+      -0.033644180962101936
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.09686449619072615,
+      -0.02711717253485258
+     ],
+     "auc_lr13": [
+      0.512472635259164,
+      0.5494988941243328
+     ],
+     "brier_cal-brier_constcal": [
+      0.030611433118694242,
+      0.04086669685625796
+     ],
+     "crps_net-crps_har": [
+      0.37897261937765536,
+      0.7942590976590481
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.2614755109742865,
+      -0.18416642027707986
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.4631868616047686,
+     "brier_cal": 0.28682997927389503,
+     "n_masked": 16776.0,
+     "crps_net": 39.34613288659775,
+     "crpss_net_vs_clim_train": 0.00492785953892394,
+     "coverage_net_interval": 0.8931939319393194,
+     "sp_var_err2": 0.090226379268185,
+     "auc_logreg_lags": 0.526837181127507,
+     "brier_logreg_lags": 0.25022401045452747,
+     "crps_clim_train": 39.54098530822735
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 0.0,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 0.0
+    }
+   },
+   "h1": {
+    "n_masked": 18240,
+    "n_eff": 1626,
+    "n_eff_masked": 1216,
+    "true_up_rate": 0.5053728070175438,
+    "base_cal": 0.5299817441370595,
+    "base_train": 0.5227201991907874,
+    "auc_raw": 0.5254499211421141,
+    "auc_cal": 0.5254499211421141,
+    "auc_logreg_lags": 0.5395097584319211,
+    "auc_lr13": 0.5391516381522777,
+    "brier_cal": 0.25289609922358575,
+    "bce_cal": 0.6998434326414729,
+    "brier_raw": 0.2584425444206443,
+    "bce_raw": 0.7131411498950075,
+    "brier_logreg_lags": 0.2494849068904692,
+    "bce_logreg_lags": 0.6920855630528586,
+    "brier_lr13": 0.249386792722763,
+    "bce_lr13": 0.6918936217999639,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.2505767327309045,
+    "bce_constcal": 0.6943031119680095,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.49106359649122805,
+    "served_nonzero_share": 0.0,
+    "hit_served_delta": null,
+    "hit_cal_prob": 0.5182017543859649,
+    "hit_lr13": 0.5289473684210526,
+    "sp_var_y2": 0.21329831227097149,
+    "sp_var_err2": 0.21329831227097149,
+    "sp_harvar_y2": 0.31312302542865944,
+    "sp_harvar_err2": 0.31312302542865944,
+    "crps_net": 48.071148947264746,
+    "crps_net_mu0": 48.071148947264746,
+    "crps_har": 47.73699787055065,
+    "crps_clim_train": 48.660438483080334,
+    "crps_clim_cal": 48.55331786082328,
+    "crpss_net_vs_clim_train": 0.012110238916578808,
+    "crpss_net_vs_clim_cal": 0.009930709883527511,
+    "crpss_har_vs_clim_train": 0.01897723574461352,
+    "qlike_net": 10.236309045509461,
+    "qlike_har": 9.89820245706387,
+    "coverage_net_interval": 0.8947519475194752,
+    "coverage_net_gauss90": 0.8627716277162771,
+    "coverage_har_gauss90": 0.9251742517425174,
+    "boot_se": {
+     "auc_cal": 0.011393289512244104,
+     "auc_cal-auc_lr13": 0.009852816779223804,
+     "auc_cal-auc_logreg_lags": 0.009358424777313492,
+     "auc_lr13": 0.011228906433242116,
+     "brier_cal-brier_constcal": 0.0019292582197376056,
+     "crps_net-crps_har": 0.14804969464142345,
+     "sp_var_y2-sp_harvar_y2": 0.012762486859154685
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.5020414484762458,
+      0.5456412913453543
+     ],
+     "auc_cal-auc_lr13": [
+      -0.03158066786016718,
+      0.004823413104054239
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.032423716386865184,
+      0.004097827962427454
+     ],
+     "auc_lr13": [
+      0.5158576668058708,
+      0.5611392374216411
+     ],
+     "brier_cal-brier_constcal": [
+      -0.0015174289011531963,
+      0.005984337166809672
+     ],
+     "crps_net-crps_har": [
+      0.04508348034119205,
+      0.6164600831261612
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.1241244304841563,
+      -0.07526574662769397
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.5254499211421141,
+     "brier_cal": 0.25289609922358575,
+     "n_masked": 18240.0,
+     "crps_net": 48.071148947264746,
+     "crpss_net_vs_clim_train": 0.012110238916578808,
+     "coverage_net_interval": 0.8947519475194752,
+     "sp_var_err2": 0.21329831227097149,
+     "auc_logreg_lags": 0.5395097584319211,
+     "brier_logreg_lags": 0.2494849068904692,
+     "crps_clim_train": 48.660438483080334
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 0.0,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 0.0
+    }
+   },
+   "h2": {
+    "n_masked": 18977,
+    "n_eff": 1219,
+    "n_eff_masked": 948,
+    "true_up_rate": 0.5089845602571534,
+    "base_cal": 0.5280726350223647,
+    "base_train": 0.5239020017926501,
+    "auc_raw": 0.4881386265426534,
+    "auc_cal": 0.4881386265426534,
+    "auc_logreg_lags": 0.5375209985689074,
+    "auc_lr13": 0.5320355991643881,
+    "brier_cal": 0.2610108716750031,
+    "bce_cal": 0.7196516098844241,
+    "brier_raw": 0.2764523184074323,
+    "bce_raw": 0.7642238660773694,
+    "brier_logreg_lags": 0.24962250845750047,
+    "bce_logreg_lags": 0.6924384382341832,
+    "brier_lr13": 0.24979287325378824,
+    "bce_lr13": 0.6927291942101401,
+    "brier_const05": 0.25,
+    "brier_constcal": 0.2502836322752279,
+    "bce_constcal": 0.6937158724733401,
+    "bce_const05": 0.6931471805599453,
+    "hit_raw_delta": 0.4981293144332613,
+    "served_nonzero_share": 0.0,
+    "hit_served_delta": null,
+    "hit_cal_prob": 0.49359751277862673,
+    "hit_lr13": 0.5225272698529799,
+    "sp_var_y2": 0.21823171204430084,
+    "sp_var_err2": 0.21823171204430084,
+    "sp_harvar_y2": 0.3052755581336925,
+    "sp_harvar_err2": 0.3052755581336925,
+    "crps_net": 55.20162797039033,
+    "crps_net_mu0": 55.20162797039033,
+    "crps_har": 55.1308559790676,
+    "crps_clim_train": 56.124625834360394,
+    "crps_clim_cal": 55.9996129701555,
+    "crpss_net_vs_clim_train": 0.01644550587640614,
+    "crpss_net_vs_clim_cal": 0.01424983062276619,
+    "crpss_har_vs_clim_train": 0.017706485175076114,
+    "qlike_net": 10.36290308587186,
+    "qlike_har": 10.189396422245741,
+    "coverage_net_interval": 0.8889298892988929,
+    "coverage_net_gauss90": 0.8806068060680606,
+    "coverage_har_gauss90": 0.9229602296022961,
+    "boot_se": {
+     "auc_cal": 0.008514017081431955,
+     "auc_cal-auc_lr13": 0.013836629197673617,
+     "auc_cal-auc_logreg_lags": 0.013876832454316262,
+     "auc_lr13": 0.011837370891896369,
+     "brier_cal-brier_constcal": 0.0015854260852501822,
+     "crps_net-crps_har": 0.1407855527367158,
+     "sp_var_y2-sp_harvar_y2": 0.014011042125645608
+    },
+    "boot_ci95": {
+     "auc_cal": [
+      0.4722848373089281,
+      0.5055872444181724
+     ],
+     "auc_cal-auc_lr13": [
+      -0.07220263182816439,
+      -0.013469768734500122
+     ],
+     "auc_cal-auc_logreg_lags": [
+      -0.07807901145685635,
+      -0.019964419670385692
+     ],
+     "auc_lr13": [
+      0.5071438290687622,
+      0.55606372770861
+     ],
+     "brier_cal-brier_constcal": [
+      0.007836463085766453,
+      0.01373389147493715
+     ],
+     "crps_net-crps_har": [
+      -0.20709371751478473,
+      0.3243173496366558
+     ],
+     "sp_var_y2-sp_harvar_y2": [
+      -0.11456086978349594,
+      -0.06009513102812497
+     ]
+    },
+    "stored": {
+     "auc_cal": 0.4881386265426534,
+     "brier_cal": 0.2610108716750031,
+     "n_masked": 18977.0,
+     "crps_net": 55.20162797039033,
+     "crpss_net_vs_clim_train": 0.016445505876405697,
+     "coverage_net_interval": 0.8889298892988929,
+     "sp_var_err2": 0.21823171204430084,
+     "auc_logreg_lags": 0.5375209985689074,
+     "brier_logreg_lags": 0.24962250845750047,
+     "crps_clim_train": 56.12462583436037
+    },
+    "absdiff_vs_stored": {
+     "auc_cal": 0.0,
+     "brier_cal": 0.0,
+     "n_masked": 0.0,
+     "crps_net": 0.0,
+     "crpss_net_vs_clim_train": 4.440892098500626e-16,
+     "coverage_net_interval": 0.0,
+     "sp_var_err2": 0.0,
+     "auc_logreg_lags": 0.0,
+     "brier_logreg_lags": 0.0,
+     "crps_clim_train": 2.1316282072803006e-14
+    }
+   }
+  }
+ }
+]

@@ -1,0 +1,180 @@
+loss_prune_v1 [loss_prune_v1_ece0_f39_rerun] control: cells=5 folds=-39 -38 -37 -36 -35 seeds=0 data=Bitcoin_BTCUSDT.csv H=10,15,20 OOS 2023-12-08..2024-03-02 after_splice=False train_n=106110|32940|57330|81720|8550
+   h0: AUC 0.5032±0.0288 (per-cell SE~0.014) logreg 0.5271±0.0113 model-logreg -0.0240±0.0265 | Brier 0.2603 minus prior 0.0103±0.0105 | CRPSS 0.0271±0.0193 cov90 0.899
+   h1: AUC 0.5160±0.0087 (per-cell SE~0.016) logreg 0.5320±0.0165 model-logreg -0.0160±0.0119 | Brier 0.2519 minus prior 0.0019±0.0026 | CRPSS 0.0246±0.0173 cov90 0.900
+   h2: AUC 0.5068±0.0162 (per-cell SE~0.019) logreg 0.5314±0.0170 model-logreg -0.0245±0.0127 | Brier 0.2561 minus prior 0.0062±0.0036 | CRPSS 0.0246±0.0141 cov90 0.899
+   sharpe_net 0.585±4.702 buy&hold 3.457 random pct 54.8
+loss_prune_v1 [loss_prune_v1_ece0_f39_rerun] ece0: cells=5 folds=-39 -38 -37 -36 -35 seeds=0 data=Bitcoin_BTCUSDT.csv H=10,15,20 OOS 2023-12-08..2024-03-02 after_splice=False train_n=106110|32940|57330|81720|8550
+   h0: AUC 0.4979±0.0281 (per-cell SE~0.014) logreg 0.5271±0.0113 model-logreg -0.0292±0.0295 | Brier 0.2671 minus prior 0.0170±0.0150 | CRPSS 0.0286±0.0213 cov90 0.899
+   h1: AUC 0.5242±0.0030 (per-cell SE~0.016) logreg 0.5320±0.0165 model-logreg -0.0077±0.0140 | Brier 0.2529 minus prior 0.0030±0.0028 | CRPSS 0.0271±0.0184 cov90 0.899
+   h2: AUC 0.5076±0.0173 (per-cell SE~0.019) logreg 0.5314±0.0170 model-logreg -0.0238±0.0230 | Brier 0.2581 minus prior 0.0082±0.0050 | CRPSS 0.0277±0.0177 cov90 0.898
+   sharpe_net 1.492±4.235 buy&hold 3.457 random pct 62.8
+loss_prune_v1 [loss_prune_v1_ece0_f39_rerun] ece0_vol0: cells=5 folds=-39 -38 -37 -36 -35 seeds=0 data=Bitcoin_BTCUSDT.csv H=10,15,20 OOS 2023-12-08..2024-03-02 after_splice=False train_n=106110|32940|57330|81720|8550
+   h0: AUC 0.4938±0.0317 (per-cell SE~0.014) logreg 0.5271±0.0113 model-logreg -0.0333±0.0321 | Brier 0.2681 minus prior 0.0181±0.0152 | CRPSS 0.0277±0.0188 cov90 0.899
+   h1: AUC 0.5206±0.0172 (per-cell SE~0.016) logreg 0.5320±0.0165 model-logreg -0.0114±0.0170 | Brier 0.2537 minus prior 0.0037±0.0042 | CRPSS 0.0272±0.0163 cov90 0.900
+   h2: AUC 0.5080±0.0148 (per-cell SE~0.019) logreg 0.5314±0.0170 model-logreg -0.0234±0.0185 | Brier 0.2588 minus prior 0.0089±0.0055 | CRPSS 0.0274±0.0160 cov90 0.899
+   sharpe_net -1.124±3.543 buy&hold 3.457 random pct 41.8
+capacity_v1 [scenarios] control: cells=5 folds=-96 -95 -94 -93 -92 seeds=0 data=Bitcoin_BTCUSDT.csv H=10,15,20 OOS 2023-01-13..2023-03-05 after_splice=False train_n=14064|28915|43766|58617|73468
+   h0: AUC 0.4970±0.0284 (per-cell SE~0.018) logreg 0.5495±0.0188 model-logreg -0.0525±0.0368 | Brier 0.2771 minus prior 0.0271±0.0156 | CRPSS 0.0226±0.0264 cov90 0.909
+   h1: AUC 0.5347±0.0283 (per-cell SE~0.022) logreg 0.5523±0.0300 model-logreg -0.0175±0.0170 | Brier 0.2550 minus prior 0.0050±0.0049 | CRPSS 0.0187±0.0262 cov90 0.910
+   h2: AUC 0.5227±0.0219 (per-cell SE~0.025) logreg 0.5513±0.0336 model-logreg -0.0286±0.0272 | Brier 0.2633 minus prior 0.0133±0.0065 | CRPSS 0.0208±0.0229 cov90 0.910
+   sharpe_net 4.336±2.881 buy&hold 1.631 random pct 73.8
+capacity_v1 [scenarios] gru_small: cells=5 folds=-96 -95 -94 -93 -92 seeds=0 data=Bitcoin_BTCUSDT.csv H=10,15,20 OOS 2023-01-13..2023-03-05 after_splice=False train_n=14064|28915|43766|58617|73468
+   h0: AUC 0.5132±0.0211 (per-cell SE~0.018) logreg 0.5495±0.0188 model-logreg -0.0363±0.0167 | Brier 0.2629 minus prior 0.0129±0.0112 | CRPSS 0.0234±0.0283 cov90 0.909
+   h1: AUC 0.5226±0.0245 (per-cell SE~0.022) logreg 0.5523±0.0300 model-logreg -0.0297±0.0268 | Brier 0.2610 minus prior 0.0110±0.0126 | CRPSS 0.0198±0.0214 cov90 0.910
+   h2: AUC 0.5261±0.0163 (per-cell SE~0.025) logreg 0.5513±0.0336 model-logreg -0.0252±0.0323 | Brier 0.2609 minus prior 0.0109±0.0127 | CRPSS 0.0209±0.0255 cov90 0.910
+   sharpe_net 3.869±6.732 buy&hold 1.631 random pct 68.0
+capacity_v1 [scenarios] linear_indicators: cells=5 folds=-96 -95 -94 -93 -92 seeds=0 data=Bitcoin_BTCUSDT.csv H=10,15,20 OOS 2023-01-13..2023-03-05 after_splice=False train_n=14064|28915|43766|58617|73468
+   h0: AUC 0.5290±0.0127 (per-cell SE~0.018) logreg 0.5495±0.0188 model-logreg -0.0205±0.0104 | Brier 0.2597 minus prior 0.0097±0.0134 | CRPSS 0.0121±0.0162 cov90 0.910
+   h1: AUC 0.5085±0.0251 (per-cell SE~0.022) logreg 0.5523±0.0300 model-logreg -0.0437±0.0286 | Brier 0.2603 minus prior 0.0103±0.0119 | CRPSS 0.0137±0.0147 cov90 0.910
+   h2: AUC 0.5158±0.0231 (per-cell SE~0.025) logreg 0.5513±0.0336 model-logreg -0.0355±0.0135 | Brier 0.2590 minus prior 0.0091±0.0110 | CRPSS 0.0104±0.0139 cov90 0.910
+   sharpe_net 7.551±4.895 buy&hold 1.631 random pct 83.8
+capacity_v1_timing [scenarios] control: cells=1 folds=-92 seeds=0 data=Bitcoin_BTCUSDT.csv H=10,15,20 OOS 2023-02-23..2023-03-05 after_splice=False train_n=73468
+   h0: AUC 0.4685 (per-cell SE~0.019) logreg 0.5596 model-logreg -0.0911 | Brier 0.2764 minus prior 0.0259 | CRPSS 0.0304 cov90 0.903
+   h1: AUC 0.4988 (per-cell SE~0.022) logreg 0.5695 model-logreg -0.0707 | Brier 0.2557 minus prior 0.0051 | CRPSS 0.0313 cov90 0.899
+   h2: AUC 0.4980 (per-cell SE~0.025) logreg 0.5730 model-logreg -0.0749 | Brier 0.2611 minus prior 0.0104 | CRPSS 0.0265 cov90 0.897
+   sharpe_net 0.799 buy&hold -7.393 random pct 53.0
+capacity_v1_timing [scenarios] gru_small: cells=1 folds=-92 seeds=0 data=Bitcoin_BTCUSDT.csv H=10,15,20 OOS 2023-02-23..2023-03-05 after_splice=False train_n=73468
+   h0: AUC 0.4567 (per-cell SE~0.019) logreg 0.5596 model-logreg -0.1029 | Brier 0.2706 minus prior 0.0201 | CRPSS 0.0090 cov90 0.903
+   h1: AUC 0.5045 (per-cell SE~0.022) logreg 0.5695 model-logreg -0.0651 | Brier 0.2604 minus prior 0.0098 | CRPSS 0.0102 cov90 0.899
+   h2: AUC 0.5067 (per-cell SE~0.025) logreg 0.5730 model-logreg -0.0662 | Brier 0.2605 minus prior 0.0097 | CRPSS 0.0123 cov90 0.897
+   sharpe_net 0.633 buy&hold -7.393 random pct 54.0
+capacity_v1_timing [scenarios] linear_indicators: cells=1 folds=-92 seeds=0 data=Bitcoin_BTCUSDT.csv H=10,15,20 OOS 2023-02-23..2023-03-05 after_splice=False train_n=73468
+   h0: AUC 0.5174 (per-cell SE~0.019) logreg 0.5596 model-logreg -0.0422 | Brier 0.2671 minus prior 0.0166 | CRPSS -0.0010 cov90 0.902
+   h1: AUC 0.4787 (per-cell SE~0.022) logreg 0.5695 model-logreg -0.0909 | Brier 0.2683 minus prior 0.0177 | CRPSS 0.0050 cov90 0.900
+   h2: AUC 0.5117 (per-cell SE~0.025) logreg 0.5730 model-logreg -0.0613 | Brier 0.2662 minus prior 0.0155 | CRPSS -0.0024 cov90 0.896
+   sharpe_net 3.479 buy&hold -7.393 random pct 68.0
+h4h_360d [scenarios] default: cells=1 folds=-2 seeds=0 data=Bitcoin_BTCUSDT.csv H=160,240,320 OOS 2025-07-27..2025-08-28 after_splice=True train_n=517532
+   h0: AUC 0.5191 (per-cell SE~0.036) logreg 0.5272 model-logreg -0.0081 | Brier 0.2519 minus prior 0.0012 | CRPSS 0.0270 cov90 0.920
+   h1: AUC 0.5041 (per-cell SE~0.044) logreg 0.5067 model-logreg -0.0026 | Brier 0.2514 minus prior 0.0005 | CRPSS 0.0125 cov90 0.913
+   h2: AUC 0.5031 (per-cell SE~0.050) logreg 0.5138 model-logreg -0.0107 | Brier 0.2508 minus prior -0.0003 | CRPSS 0.0094 cov90 0.906
+   sharpe_net -113.604 buy&hold -1.463 random pct 100.0
+long_360d [scenarios] default: cells=1 folds=-2 seeds=0 data=Bitcoin_BTCUSDT.csv H=10,15,20 OOS 2025-07-27..2025-08-28 after_splice=True train_n=518432
+   h0: AUC 0.5220 (per-cell SE~0.011) logreg 0.5243 model-logreg -0.0023 | Brier 0.2499 minus prior -0.0002 | CRPSS 0.0467 cov90 0.907
+   h1: AUC 0.5054 (per-cell SE~0.012) logreg 0.5272 model-logreg -0.0218 | Brier 0.2497 minus prior -0.0004 | CRPSS 0.0398 cov90 0.908
+   h2: AUC 0.5279 (per-cell SE~0.014) logreg 0.5314 model-logreg -0.0035 | Brier 0.2499 minus prior -0.0002 | CRPSS 0.0454 cov90 0.908
+   sharpe_net -153.595 buy&hold -1.624 random pct 100.0
+long_360d_stab [scenarios] default: cells=6 folds=-3 -2 seeds=0 1 2 data=Bitcoin_BTCUSDT.csv H=10,15,20 OOS 2025-06-25..2025-08-28 after_splice=True train_n=471888|518432
+   h0: AUC 0.5132±0.0090 (per-cell SE~0.011) logreg 0.5182±0.0070 model-logreg -0.0051±0.0091 | Brier 0.2501 minus prior 0.0001±0.0005 | CRPSS 0.0640±0.0182 cov90 0.897
+   h1: AUC 0.5154±0.0109 (per-cell SE~0.013) logreg 0.5217±0.0063 model-logreg -0.0063±0.0080 | Brier 0.2499 minus prior -0.0001±0.0002 | CRPSS 0.0594±0.0182 cov90 0.896
+   h2: AUC 0.5111±0.0133 (per-cell SE~0.014) logreg 0.5236±0.0090 model-logreg -0.0126±0.0086 | Brier 0.2501 minus prior 0.0001±0.0004 | CRPSS 0.0607±0.0174 cov90 0.896
+   sharpe_net -148.149±14.285 buy&hold 1.242 random pct 99.7
+loss_prune_v1 [scenarios] control: cells=5 folds=-39 -38 -37 -36 -35 seeds=0 data=Bitcoin_BTCUSDT.csv H=10,15,20 OOS 2023-12-08..2024-03-02 after_splice=False train_n=106110|32940|57330|81720|8550
+   h0: AUC 0.5032±0.0288 (per-cell SE~0.014) logreg 0.5271±0.0113 model-logreg -0.0240±0.0265 | Brier 0.2603 minus prior 0.0103±0.0105 | CRPSS 0.0271±0.0193 cov90 0.899
+   h1: AUC 0.5160±0.0087 (per-cell SE~0.016) logreg 0.5320±0.0165 model-logreg -0.0160±0.0119 | Brier 0.2519 minus prior 0.0019±0.0026 | CRPSS 0.0246±0.0173 cov90 0.900
+   h2: AUC 0.5068±0.0162 (per-cell SE~0.019) logreg 0.5314±0.0170 model-logreg -0.0245±0.0127 | Brier 0.2561 minus prior 0.0062±0.0036 | CRPSS 0.0246±0.0141 cov90 0.899
+   sharpe_net 0.585±4.702 buy&hold 3.457 random pct 54.8
+loss_prune_v1 [scenarios] ece0: cells=5 folds=-39 -38 -37 -36 -35 seeds=0 data=Bitcoin_BTCUSDT.csv H=10,15,20 OOS 2023-12-08..2024-03-02 after_splice=False train_n=106110|32940|57330|81720|8550
+   h0: AUC 0.4979±0.0281 (per-cell SE~0.014) logreg 0.5271±0.0113 model-logreg -0.0292±0.0295 | Brier 0.2670 minus prior 0.0170±0.0149 | CRPSS 0.0286±0.0212 cov90 0.899
+   h1: AUC 0.5246±0.0034 (per-cell SE~0.016) logreg 0.5320±0.0165 model-logreg -0.0074±0.0138 | Brier 0.2529 minus prior 0.0030±0.0028 | CRPSS 0.0270±0.0186 cov90 0.899
+   h2: AUC 0.5076±0.0174 (per-cell SE~0.019) logreg 0.5314±0.0170 model-logreg -0.0238±0.0231 | Brier 0.2581 minus prior 0.0082±0.0049 | CRPSS 0.0274±0.0182 cov90 0.898
+   sharpe_net 1.597±4.417 buy&hold 3.457 random pct 62.6
+loss_prune_v1 [scenarios] ece0_vol0: cells=5 folds=-39 -38 -37 -36 -35 seeds=0 data=Bitcoin_BTCUSDT.csv H=10,15,20 OOS 2023-12-08..2024-03-02 after_splice=False train_n=106110|32940|57330|81720|8550
+   h0: AUC 0.4938±0.0317 (per-cell SE~0.014) logreg 0.5271±0.0113 model-logreg -0.0333±0.0321 | Brier 0.2681 minus prior 0.0181±0.0152 | CRPSS 0.0277±0.0188 cov90 0.899
+   h1: AUC 0.5206±0.0172 (per-cell SE~0.016) logreg 0.5320±0.0165 model-logreg -0.0114±0.0170 | Brier 0.2537 minus prior 0.0037±0.0042 | CRPSS 0.0272±0.0163 cov90 0.900
+   h2: AUC 0.5080±0.0148 (per-cell SE~0.019) logreg 0.5314±0.0170 model-logreg -0.0234±0.0185 | Brier 0.2588 minus prior 0.0089±0.0055 | CRPSS 0.0274±0.0160 cov90 0.899
+   sharpe_net -1.124±3.543 buy&hold 3.457 random pct 41.8
+micro_horizons [scenarios] h_15m: cells=1 folds=-2 seeds=0 data=Bitcoin_BTCUSDT.csv H=10,15,20 OOS 2025-07-31..2025-08-30 after_splice=True train_n=14396
+   h0: AUC 0.4963 (per-cell SE~0.011) logreg 0.5085 model-logreg -0.0122 | Brier 0.2582 minus prior 0.0074 | CRPSS 0.0096 cov90 0.905
+   h1: AUC 0.5044 (per-cell SE~0.013) logreg 0.5137 model-logreg -0.0094 | Brier 0.2537 minus prior 0.0027 | CRPSS 0.0123 cov90 0.904
+   h2: AUC 0.5122 (per-cell SE~0.015) logreg 0.5174 model-logreg -0.0053 | Brier 0.2549 minus prior 0.0037 | CRPSS 0.0168 cov90 0.898
+   sharpe_net -181.507 buy&hold -2.214 random pct 100.0
+micro_horizons [scenarios] h_1h: cells=1 folds=-2 seeds=0 data=Bitcoin_BTCUSDT.csv H=40,60,80 OOS 2025-07-31..2025-08-30 after_splice=True train_n=14216
+   h0: AUC 0.5105 (per-cell SE~0.020) logreg 0.5307 model-logreg -0.0202 | Brier 0.2542 minus prior 0.0019 | CRPSS 0.0153 cov90 0.897
+   h1: AUC 0.4691 (per-cell SE~0.024) logreg 0.5208 model-logreg -0.0517 | Brier 0.2553 minus prior 0.0021 | CRPSS 0.0172 cov90 0.905
+   h2: AUC 0.5254 (per-cell SE~0.027) logreg 0.5290 model-logreg -0.0036 | Brier 0.2531 minus prior 0.0004 | CRPSS 0.0241 cov90 0.899
+   sharpe_net -145.108 buy&hold -2.348 random pct 97.0
+micro_horizons [scenarios] h_4h: cells=1 folds=-2 seeds=0 data=Bitcoin_BTCUSDT.csv H=160,240,320 OOS 2025-07-31..2025-08-30 after_splice=True train_n=13496
+   h0: AUC 0.5171 (per-cell SE~0.037) logreg 0.5230 model-logreg -0.0059 | Brier 0.2547 minus prior 0.0014 | CRPSS 0.0401 cov90 0.891
+   h1: AUC 0.4906 (per-cell SE~0.045) logreg 0.5053 model-logreg -0.0147 | Brier 0.2557 minus prior -0.0002 | CRPSS 0.0525 cov90 0.865
+   h2: AUC 0.5031 (per-cell SE~0.052) logreg 0.5191 model-logreg -0.0160 | Brier 0.2598 minus prior -0.0028 | CRPSS 0.0674 cov90 0.850
+   sharpe_net -127.252 buy&hold -2.837 random pct 98.0
+micro_l2 [scenarios] calib_low: cells=3 folds=-2 seeds=0 1 2 data=Bitcoin_BTCUSDT.csv H=60,120,240 OOS 2025-07-31..2025-08-30 after_splice=True train_n=13736
+   h0: AUC 0.4813±0.0483 (per-cell SE~0.024) logreg 0.5320±0.0000 model-logreg -0.0507±0.0483 | Brier 0.2586 minus prior 0.0054±0.0052 | CRPSS 0.0169±0.0046 cov90 0.902
+   h1: AUC 0.4999±0.0461 (per-cell SE~0.033) logreg 0.5251±0.0000 model-logreg -0.0252±0.0461 | Brier 0.2566 minus prior 0.0033±0.0064 | CRPSS 0.0234±0.0365 cov90 0.902
+   h2: AUC 0.5000±0.0245 (per-cell SE~0.045) logreg 0.5095±0.0000 model-logreg -0.0095±0.0245 | Brier 0.2573 minus prior 0.0000±0.0062 | CRPSS 0.0553±0.0028 cov90 0.861
+   sharpe_net -110.268±49.310 buy&hold -2.464 random pct 100.0
+micro_l2 [scenarios] clip100: cells=3 folds=-2 seeds=0 1 2 data=Bitcoin_BTCUSDT.csv H=60,120,240 OOS 2025-07-31..2025-08-30 after_splice=True train_n=13736
+   h0: AUC 0.4811±0.0328 (per-cell SE~0.024) logreg 0.5320±0.0000 model-logreg -0.0509±0.0328 | Brier 0.2569 minus prior 0.0037±0.0059 | CRPSS 0.0182±0.0055 cov90 0.902
+   h1: AUC 0.5004±0.0404 (per-cell SE~0.033) logreg 0.5251±0.0000 model-logreg -0.0246±0.0404 | Brier 0.2546 minus prior 0.0013±0.0066 | CRPSS 0.0285±0.0158 cov90 0.902
+   h2: AUC 0.5033±0.0156 (per-cell SE~0.045) logreg 0.5095±0.0000 model-logreg -0.0062±0.0156 | Brier 0.2580 minus prior 0.0007±0.0042 | CRPSS 0.0570±0.0027 cov90 0.863
+   sharpe_net -126.118±18.848 buy&hold -2.464 random pct 98.3
+micro_l2 [scenarios] control: cells=3 folds=-2 seeds=0 1 2 data=Bitcoin_BTCUSDT.csv H=60,120,240 OOS 2025-07-31..2025-08-30 after_splice=True train_n=13736
+   h0: AUC 0.4858±0.0161 (per-cell SE~0.024) logreg 0.5320±0.0000 model-logreg -0.0462±0.0161 | Brier 0.2560 minus prior 0.0028±0.0030 | CRPSS 0.0192±0.0055 cov90 0.901
+   h1: AUC 0.5047±0.0298 (per-cell SE~0.033) logreg 0.5251±0.0000 model-logreg -0.0204±0.0298 | Brier 0.2557 minus prior 0.0023±0.0051 | CRPSS 0.0267±0.0138 cov90 0.901
+   h2: AUC 0.5016±0.0148 (per-cell SE~0.045) logreg 0.5095±0.0000 model-logreg -0.0079±0.0148 | Brier 0.2580 minus prior 0.0007±0.0030 | CRPSS 0.0572±0.0018 cov90 0.864
+   sharpe_net -126.523±41.344 buy&hold -2.464 random pct 99.3
+micro_l2 [scenarios] ece_low: cells=3 folds=-2 seeds=0 1 2 data=Bitcoin_BTCUSDT.csv H=60,120,240 OOS 2025-07-31..2025-08-30 after_splice=True train_n=13736
+   h0: AUC 0.4833±0.0491 (per-cell SE~0.024) logreg 0.5320±0.0000 model-logreg -0.0487±0.0491 | Brier 0.2589 minus prior 0.0057±0.0097 | CRPSS 0.0139±0.0066 cov90 0.902
+   h1: AUC 0.5002±0.0583 (per-cell SE~0.033) logreg 0.5251±0.0000 model-logreg -0.0248±0.0583 | Brier 0.2561 minus prior 0.0028±0.0086 | CRPSS 0.0228±0.0460 cov90 0.902
+   h2: AUC 0.5005±0.0149 (per-cell SE~0.045) logreg 0.5095±0.0000 model-logreg -0.0090±0.0149 | Brier 0.2577 minus prior 0.0004±0.0044 | CRPSS 0.0544±0.0096 cov90 0.863
+   sharpe_net -113.039±63.448 buy&hold -2.464 random pct 100.0
+micro_l2 [scenarios] focal: cells=3 folds=-2 seeds=0 1 2 data=Bitcoin_BTCUSDT.csv H=60,120,240 OOS 2025-07-31..2025-08-30 after_splice=True train_n=13736
+   h0: AUC 0.4889±0.0186 (per-cell SE~0.024) logreg 0.5320±0.0000 model-logreg -0.0431±0.0186 | Brier 0.2561 minus prior 0.0028±0.0061 | CRPSS 0.0228±0.0042 cov90 0.902
+   h1: AUC 0.5018±0.0316 (per-cell SE~0.033) logreg 0.5251±0.0000 model-logreg -0.0233±0.0316 | Brier 0.2544 minus prior 0.0011±0.0051 | CRPSS 0.0324±0.0068 cov90 0.901
+   h2: AUC 0.5043±0.0242 (per-cell SE~0.045) logreg 0.5095±0.0000 model-logreg -0.0051±0.0242 | Brier 0.2590 minus prior 0.0017±0.0032 | CRPSS 0.0562±0.0029 cov90 0.862
+   sharpe_net -131.416±29.643 buy&hold -2.464 random pct 98.7
+micro_lookback [scenarios] h_15m_L240: cells=1 folds=-2 seeds=0 data=Bitcoin_BTCUSDT.csv H=10,15,20 OOS 2025-07-31..2025-08-30 after_splice=True train_n=13856
+   h0: AUC 0.4922 (per-cell SE~0.011) logreg 0.5043 model-logreg -0.0120 | Brier 0.2639 minus prior 0.0129 | CRPSS 0.0091 cov90 0.909
+   h1: AUC 0.5035 (per-cell SE~0.013) logreg 0.5122 model-logreg -0.0087 | Brier 0.2535 minus prior 0.0023 | CRPSS 0.0127 cov90 0.911
+   h2: AUC 0.5084 (per-cell SE~0.015) logreg 0.5173 model-logreg -0.0089 | Brier 0.2579 minus prior 0.0065 | CRPSS 0.0122 cov90 0.906
+   sharpe_net -133.251 buy&hold -2.214 random pct 100.0
+micro_lookback [scenarios] h_1h_L240: cells=1 folds=-2 seeds=0 data=Bitcoin_BTCUSDT.csv H=40,60,80 OOS 2025-07-31..2025-08-30 after_splice=True train_n=13676
+   h0: AUC 0.4948 (per-cell SE~0.020) logreg 0.5264 model-logreg -0.0316 | Brier 0.2632 minus prior 0.0108 | CRPSS 0.0020 cov90 0.904
+   h1: AUC 0.5040 (per-cell SE~0.024) logreg 0.5385 model-logreg -0.0344 | Brier 0.2534 minus prior 0.0003 | CRPSS 0.0062 cov90 0.903
+   h2: AUC 0.5182 (per-cell SE~0.027) logreg 0.5300 model-logreg -0.0118 | Brier 0.2567 minus prior 0.0043 | CRPSS 0.0265 cov90 0.909
+   sharpe_net -135.231 buy&hold -2.348 random pct 100.0
+micro_lookback [scenarios] h_4h_L240: cells=1 folds=-2 seeds=0 data=Bitcoin_BTCUSDT.csv H=160,240,320 OOS 2025-07-31..2025-08-30 after_splice=True train_n=12956
+   h0: AUC 0.5332 (per-cell SE~0.037) logreg 0.5233 model-logreg 0.0099 | Brier 0.2540 minus prior 0.0020 | CRPSS 0.0048 cov90 0.884
+   h1: AUC 0.5035 (per-cell SE~0.045) logreg 0.5143 model-logreg -0.0108 | Brier 0.2540 minus prior 0.0005 | CRPSS 0.0373 cov90 0.858
+   h2: AUC 0.5061 (per-cell SE~0.052) logreg 0.5109 model-logreg -0.0049 | Brier 0.2538 minus prior -0.0048 | CRPSS 0.0499 cov90 0.841
+   sharpe_net -125.962 buy&hold -2.837 random pct 100.0
+micro_lookback_h4b [scenarios] h_4h_L240b: cells=1 folds=-2 seeds=0 data=Bitcoin_BTCUSDT.csv H=160,240,320 OOS 2025-07-31..2025-08-30 after_splice=True train_n=12956
+   h0: AUC 0.5327 (per-cell SE~0.037) logreg 0.5233 model-logreg 0.0094 | Brier 0.2548 minus prior 0.0028 | CRPSS 0.0049 cov90 0.884
+   h1: AUC 0.5056 (per-cell SE~0.045) logreg 0.5143 model-logreg -0.0087 | Brier 0.2529 minus prior -0.0007 | CRPSS 0.0371 cov90 0.858
+   h2: AUC 0.5056 (per-cell SE~0.052) logreg 0.5109 model-logreg -0.0054 | Brier 0.2582 minus prior -0.0004 | CRPSS 0.0505 cov90 0.842
+   sharpe_net -119.415 buy&hold -2.837 random pct 100.0
+micro_ohlcv_duel [scenarios] close4: cells=3 folds=-2 seeds=0 1 2 data=Bitcoin_BTCUSDT.csv H=10,15,20 OOS 2025-07-31..2025-08-30 after_splice=True train_n=14396
+   h0: AUC 0.5042±0.0070 (per-cell SE~0.011) logreg 0.5085±0.0000 model-logreg -0.0044±0.0070 | Brier 0.2572 minus prior 0.0065±0.0020 | CRPSS 0.0105±0.0091 cov90 0.906
+   h1: AUC 0.5042±0.0136 (per-cell SE~0.013) logreg 0.5137±0.0000 model-logreg -0.0095±0.0136 | Brier 0.2563 minus prior 0.0053±0.0102 | CRPSS 0.0113±0.0070 cov90 0.904
+   h2: AUC 0.5102±0.0159 (per-cell SE~0.015) logreg 0.5174±0.0000 model-logreg -0.0073±0.0159 | Brier 0.2561 minus prior 0.0049±0.0049 | CRPSS 0.0152±0.0050 cov90 0.898
+   sharpe_net -163.307±15.336 buy&hold -2.214 random pct 100.0
+micro_ohlcv_duel [scenarios] ohlcv14: cells=3 folds=-2 seeds=0 1 2 data=Bitcoin_BTCUSDT.csv H=10,15,20 OOS 2025-07-31..2025-08-30 after_splice=True train_n=14396
+   h0: AUC 0.5002±0.0365 (per-cell SE~0.011) logreg 0.5085±0.0000 model-logreg -0.0083±0.0365 | Brier 0.2596 minus prior 0.0088±0.0074 | CRPSS 0.0104±0.0168 cov90 0.906
+   h1: AUC 0.5063±0.0262 (per-cell SE~0.013) logreg 0.5137±0.0000 model-logreg -0.0074±0.0262 | Brier 0.2586 minus prior 0.0076±0.0071 | CRPSS 0.0123±0.0172 cov90 0.904
+   h2: AUC 0.5133±0.0090 (per-cell SE~0.015) logreg 0.5174±0.0000 model-logreg -0.0041±0.0090 | Brier 0.2557 minus prior 0.0045±0.0025 | CRPSS 0.0156±0.0091 cov90 0.897
+   sharpe_net -157.537±47.130 buy&hold -2.214 random pct 100.0
+micro_ohlcv_duel_r1 [scenarios] ohlcv14: cells=3 folds=-2 seeds=0 1 2 data=Bitcoin_BTCUSDT.csv H=10,15,20 OOS 2025-07-31..2025-08-30 after_splice=True train_n=14396
+   h0: AUC 0.5025±0.0285 (per-cell SE~0.011) logreg 0.5085±0.0000 model-logreg -0.0061±0.0285 | Brier 0.2594 minus prior 0.0086±0.0082 | CRPSS 0.0080±0.0165 cov90 0.906
+   h1: AUC 0.5086±0.0171 (per-cell SE~0.013) logreg 0.5137±0.0000 model-logreg -0.0052±0.0171 | Brier 0.2576 minus prior 0.0066±0.0102 | CRPSS 0.0080±0.0211 cov90 0.904
+   h2: AUC 0.5011±0.0025 (per-cell SE~0.015) logreg 0.5174±0.0000 model-logreg -0.0163±0.0025 | Brier 0.2574 minus prior 0.0062±0.0026 | CRPSS 0.0124±0.0082 cov90 0.897
+   sharpe_net -152.193±37.340 buy&hold -2.214 random pct 100.0
+micro_pnl_e1 [scenarios] db26: cells=3 folds=-2 seeds=0 1 2 data=Bitcoin_BTCUSDT.csv H=60,120,240 OOS 2025-07-31..2025-08-30 after_splice=True train_n=13736
+   h0: AUC 0.4657±0.0201 (per-cell SE~0.038) logreg 0.4982±0.0000 model-logreg -0.0325±0.0201 | Brier 0.2624 minus prior -0.0032±0.0094 | CRPSS 0.0119±0.0206 cov90 0.901
+   h1: AUC 0.4949±0.0455 (per-cell SE~0.046) logreg 0.5132±0.0000 model-logreg -0.0183±0.0455 | Brier 0.2616 minus prior -0.0122±0.0077 | CRPSS 0.0237±0.0248 cov90 0.901
+   h2: AUC 0.4959±0.0196 (per-cell SE~0.057) logreg 0.5054±0.0000 model-logreg -0.0095±0.0196 | Brier 0.2631 minus prior -0.0125±0.0052 | CRPSS 0.0568±0.0007 cov90 0.863
+   sharpe_net -124.614±19.706 buy&hold -2.464 random pct 98.7
+micro_pnl_e1 [scenarios] db5: cells=3 folds=-2 seeds=0 1 2 data=Bitcoin_BTCUSDT.csv H=60,120,240 OOS 2025-07-31..2025-08-30 after_splice=True train_n=13736
+   h0: AUC 0.4857±0.0157 (per-cell SE~0.024) logreg 0.5320±0.0000 model-logreg -0.0463±0.0157 | Brier 0.2560 minus prior 0.0028±0.0030 | CRPSS 0.0191±0.0057 cov90 0.901
+   h1: AUC 0.5047±0.0304 (per-cell SE~0.033) logreg 0.5251±0.0000 model-logreg -0.0203±0.0304 | Brier 0.2557 minus prior 0.0023±0.0050 | CRPSS 0.0267±0.0134 cov90 0.901
+   h2: AUC 0.5015±0.0151 (per-cell SE~0.045) logreg 0.5095±0.0000 model-logreg -0.0080±0.0151 | Brier 0.2579 minus prior 0.0006±0.0029 | CRPSS 0.0571±0.0017 cov90 0.864
+   sharpe_net -126.362±42.366 buy&hold -2.464 random pct 99.0
+micro_pnl_e2 [scenarios] lam0: cells=3 folds=-2 seeds=0 1 2 data=Bitcoin_BTCUSDT.csv H=60,120,240 OOS 2025-07-31..2025-08-30 after_splice=True train_n=13736
+   h0: AUC 0.4856±0.0161 (per-cell SE~0.024) logreg 0.5320±0.0000 model-logreg -0.0464±0.0161 | Brier 0.2560 minus prior 0.0028±0.0030 | CRPSS 0.0191±0.0057 cov90 0.901
+   h1: AUC 0.5047±0.0303 (per-cell SE~0.033) logreg 0.5251±0.0000 model-logreg -0.0204±0.0303 | Brier 0.2556 minus prior 0.0023±0.0050 | CRPSS 0.0267±0.0136 cov90 0.901
+   h2: AUC 0.5014±0.0153 (per-cell SE~0.045) logreg 0.5095±0.0000 model-logreg -0.0081±0.0153 | Brier 0.2579 minus prior 0.0007±0.0030 | CRPSS 0.0572±0.0016 cov90 0.864
+   sharpe_net -126.436±42.095 buy&hold -2.464 random pct 99.3
+micro_pnl_e2 [scenarios] lam_a: cells=3 folds=-2 seeds=0 1 2 data=Bitcoin_BTCUSDT.csv H=60,120,240 OOS 2025-07-31..2025-08-30 after_splice=True train_n=13736
+   h0: AUC 0.4930±0.0271 (per-cell SE~0.024) logreg 0.5320±0.0000 model-logreg -0.0390±0.0271 | Brier 0.2552 minus prior 0.0019±0.0049 | CRPSS 0.0224±0.0061 cov90 0.901
+   h1: AUC 0.5052±0.0474 (per-cell SE~0.033) logreg 0.5251±0.0000 model-logreg -0.0198±0.0474 | Brier 0.2552 minus prior 0.0018±0.0033 | CRPSS 0.0308±0.0036 cov90 0.902
+   h2: AUC 0.4989±0.0230 (per-cell SE~0.045) logreg 0.5095±0.0000 model-logreg -0.0106±0.0230 | Brier 0.2565 minus prior -0.0007±0.0026 | CRPSS 0.0557±0.0048 cov90 0.861
+   sharpe_net -126.212±44.406 buy&hold -2.464 random pct 99.7
+micro_pnl_e2 [scenarios] lam_b: cells=3 folds=-2 seeds=0 1 2 data=Bitcoin_BTCUSDT.csv H=60,120,240 OOS 2025-07-31..2025-08-30 after_splice=True train_n=13736
+   h0: AUC 0.4928±0.0209 (per-cell SE~0.024) logreg 0.5320±0.0000 model-logreg -0.0393±0.0209 | Brier 0.2548 minus prior 0.0016±0.0064 | CRPSS 0.0209±0.0002 cov90 0.902
+   h1: AUC 0.4996±0.0378 (per-cell SE~0.033) logreg 0.5251±0.0000 model-logreg -0.0255±0.0378 | Brier 0.2548 minus prior 0.0015±0.0024 | CRPSS 0.0289±0.0080 cov90 0.902
+   h2: AUC 0.5019±0.0245 (per-cell SE~0.045) logreg 0.5095±0.0000 model-logreg -0.0076±0.0245 | Brier 0.2576 minus prior 0.0003±0.0005 | CRPSS 0.0560±0.0032 cov90 0.862
+   sharpe_net -125.790±34.539 buy&hold -2.464 random pct 98.0
+reference_default [scenarios] default: cells=9 folds=-3 -2 -1 seeds=0 1 2 data=binance_btcusdt_1min_ccxt.csv H=10,15,20 OOS 2025-10-26..2025-11-10 after_splice=True train_n=15741|22977|30213
+   h0: AUC 0.5069±0.0158 (per-cell SE~0.026) logreg 0.5187±0.0129 model-logreg -0.0118±0.0065 | Brier 0.2521 minus prior 0.0020±0.0022 | CRPSS 0.0331±0.0104 cov90 0.900
+   h1: AUC 0.5035±0.0158 (per-cell SE~0.030) logreg 0.5195±0.0176 model-logreg -0.0160±0.0180 | Brier 0.2522 minus prior 0.0020±0.0022 | CRPSS 0.0289±0.0102 cov90 0.902
+   h2: AUC 0.5121±0.0092 (per-cell SE~0.034) logreg 0.5171±0.0111 model-logreg -0.0051±0.0094 | Brier 0.2520 minus prior 0.0019±0.0016 | CRPSS 0.0282±0.0093 cov90 0.896
+   sharpe_net -142.408±26.182 buy&hold -2.396 random pct 91.8

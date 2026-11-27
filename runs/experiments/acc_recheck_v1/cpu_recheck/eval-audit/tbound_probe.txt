@@ -1,0 +1,21 @@
+cells at a temperature bound:
+{'cell': 'control__f-93__s0', 'h': 'h0', 'T': 1000.0, 'status': 'upper_bound', 'auc_cal': 0.511, 'auc_oos': 0.5005, 'auc_logreg_oos': 0.5347, 'platt_a': -0.0021, 'platt_b': -0.007, 'lr_p_slope_neff': 0.9244, 'up_cal': 0.498, 'up_oos': 0.512, 'mean_raw_p_cal': 0.613}
+{'cell': 'control__f-92__s0', 'h': 'h0', 'T': 1000.0, 'status': 'upper_bound', 'auc_cal': 0.5034, 'auc_oos': 0.4857, 'auc_logreg_oos': 0.5596, 'platt_a': -0.0123, 'platt_b': 0.0043, 'lr_p_slope_neff': 0.553, 'up_cal': 0.5004, 'up_oos': 0.4856, 'mean_raw_p_cal': 0.5373}
+{'cell': 'gru_small__f-96__s0', 'h': 'h0', 'T': 1000.0, 'status': 'upper_bound', 'auc_cal': 0.5033, 'auc_oos': 0.4989, 'auc_logreg_oos': 0.5317, 'platt_a': -0.0129, 'platt_b': 0.0908, 'lr_p_slope_neff': 0.8646, 'up_cal': 0.5228, 'up_oos': 0.5381, 'mean_raw_p_cal': 0.4938}
+{'cell': 'gru_small__f-95__s0', 'h': 'h0', 'T': 1000.0, 'status': 'upper_bound', 'auc_cal': 0.5088, 'auc_oos': 0.5078, 'auc_logreg_oos': 0.5646, 'platt_a': 0.005, 'platt_b': 0.1682, 'lr_p_slope_neff': 0.8974, 'up_cal': 0.5418, 'up_oos': 0.5088, 'mean_raw_p_cal': 0.4777}
+{'cell': 'gru_small__f-95__s0', 'h': 'h1', 'T': 1000.0, 'status': 'upper_bound', 'auc_cal': 0.5108, 'auc_oos': 0.5378, 'auc_logreg_oos': 0.5749, 'platt_a': 0.0077, 'platt_b': 0.1828, 'lr_p_slope_neff': 0.8795, 'up_cal': 0.5453, 'up_oos': 0.507, 'mean_raw_p_cal': 0.4728}
+{'cell': 'gru_small__f-95__s0', 'h': 'h2', 'T': 1000.0, 'status': 'upper_bound', 'auc_cal': 0.5189, 'auc_oos': 0.5444, 'auc_logreg_oos': 0.576, 'platt_a': 0.0201, 'platt_b': 0.1875, 'lr_p_slope_neff': 0.704, 'up_cal': 0.5458, 'up_oos': 0.5105, 'mean_raw_p_cal': 0.4641}
+{'cell': 'linear_indicators__f-95__s0', 'h': 'h1', 'T': 1000.0, 'status': 'upper_bound', 'auc_cal': 0.5038, 'auc_oos': 0.4968, 'auc_logreg_oos': 0.5749, 'platt_a': 0.0046, 'platt_b': 0.1825, 'lr_p_slope_neff': 0.936, 'up_cal': 0.5453, 'up_oos': 0.507, 'mean_raw_p_cal': 0.4671}
+{'cell': 'linear_indicators__f-94__s0', 'h': 'h1', 'T': 1000.0, 'status': 'upper_bound', 'auc_cal': 0.508, 'auc_oos': 0.527, 'auc_logreg_oos': 0.5638, 'platt_a': 0.0297, 'platt_b': 0.1187, 'lr_p_slope_neff': 0.6032, 'up_cal': 0.5275, 'up_oos': 0.4793, 'mean_raw_p_cal': 0.439}
+all cells: share at bound 0.17777777777777778 of 45
+
+paired model - logreg_lags AUC over 5 folds (t with 4 df):
+control            h0: mean diff -0.0525 se 0.0133 t -3.96 p 0.017 n 5
+control            h1: mean diff -0.0175 se 0.0061 t -2.87 p 0.046 n 5
+control            h2: mean diff -0.0286 se 0.0098 t -2.91 p 0.044 n 5
+gru_small          h0: mean diff -0.0363 se 0.0060 t -6.04 p 0.004 n 5
+gru_small          h1: mean diff -0.0297 se 0.0097 t -3.07 p 0.037 n 5
+gru_small          h2: mean diff -0.0252 se 0.0116 t -2.17 p 0.096 n 5
+linear_indicators  h0: mean diff -0.0205 se 0.0037 t -5.48 p 0.005 n 5
+linear_indicators  h1: mean diff -0.0437 se 0.0103 t -4.25 p 0.013 n 5
+linear_indicators  h2: mean diff -0.0355 se 0.0049 t -7.28 p 0.002 n 5

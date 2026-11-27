@@ -1,0 +1,243 @@
+# stack.json: fold means per arm (t95 over folds)
+
+## capacity_v1 control folds [-96, -95, -94, -93, -92]
+- h0: AUC net cal-block +0.5122 [+0.4960, +0.5283] n=5; net OOS +0.4970 [+0.4686, +0.5254] n=5; lr13 cal-block +0.5449 [+0.5309, +0.5589] n=5; lr13 OOS +0.5543 [+0.5328, +0.5759] n=5
+  - stack(cal) - lr13 OOS AUC -0.0047 [-0.0104, +0.0009] n=5; Brier stack - lr13 -0.0001 [-0.0036, +0.0035] n=5; coef net +0.0263 [+0.0122, +0.0404] n=5, coef lr13 +0.6264 [+0.3277, +0.9251] n=5
+  - mean p_cal - uprate +0.0036 [-0.0747, +0.0819] n=5; std p_cal +0.1483 [+0.1134, +0.1832] n=5; std p_raw +0.2735 [+0.2487, +0.2984] n=5; std lr13 +0.0609 [+0.0434, +0.0784] n=5
+  - var: Spearman stack - HAR -0.0062 [-0.0200, +0.0077] n=5; net - HAR -0.0803 [-0.1127, -0.0479] n=5; CRPS stack - HAR(cal refit) -0.0118 [-0.1814, +0.1578] n=5; CRPS net - HAR(cal refit) +0.2865 [-0.0821, +0.6551] n=5; CRPS net rescaled - net +0.2198 [-0.3565, +0.7961] n=5
+  - net var scale on cal mean(y2/v) +2.4422 [+0.5243, +4.3602] n=5, mean(y2)/mean(v) +2.2729 [+0.9064, +3.6395] n=5; cov90 rescaled +0.8710 [+0.7400, +1.0020] n=5; var-stack coef net +0.4386 [+0.1565, +0.7207] n=5, har +0.9030 [+0.8152, +0.9907] n=5
+- h1: AUC net cal-block +0.5359 [+0.5156, +0.5562] n=5; net OOS +0.5347 [+0.5065, +0.5630] n=5; lr13 cal-block +0.5490 [+0.5290, +0.5690] n=5; lr13 OOS +0.5580 [+0.5237, +0.5924] n=5
+  - stack(cal) - lr13 OOS AUC -0.0049 [-0.0148, +0.0050] n=5; Brier stack - lr13 -0.0000 [-0.0044, +0.0043] n=5; coef net +0.1090 [+0.0623, +0.1557] n=5, coef lr13 +0.4624 [+0.0687, +0.8561] n=5
+  - mean p_cal - uprate +0.0120 [-0.0463, +0.0703] n=5; std p_cal +0.0987 [+0.0813, +0.1161] n=5; std p_raw +0.1636 [+0.1185, +0.2087] n=5; std lr13 +0.0656 [+0.0490, +0.0823] n=5
+  - var: Spearman stack - HAR -0.0034 [-0.0124, +0.0056] n=5; net - HAR -0.0702 [-0.1009, -0.0394] n=5; CRPS stack - HAR(cal refit) -0.0368 [-0.2355, +0.1618] n=5; CRPS net - HAR(cal refit) +0.2821 [-0.3439, +0.9082] n=5; CRPS net rescaled - net +0.2336 [-0.4965, +0.9636] n=5
+  - net var scale on cal mean(y2/v) +2.5953 [+0.4702, +4.7204] n=5, mean(y2)/mean(v) +2.6992 [+0.9294, +4.4691] n=5; cov90 rescaled +0.8732 [+0.7442, +1.0023] n=5; var-stack coef net +0.5849 [+0.1948, +0.9750] n=5, har +0.9113 [+0.7819, +1.0406] n=5
+- h2: AUC net cal-block +0.5307 [+0.5096, +0.5518] n=5; net OOS +0.5227 [+0.5008, +0.5446] n=5; lr13 cal-block +0.5477 [+0.5315, +0.5638] n=5; lr13 OOS +0.5530 [+0.5205, +0.5855] n=5
+  - stack(cal) - lr13 OOS AUC -0.0026 [-0.0091, +0.0040] n=5; Brier stack - lr13 +0.0000 [-0.0037, +0.0037] n=5; coef net +0.0575 [+0.0123, +0.1027] n=5, coef lr13 +0.5209 [+0.2445, +0.7973] n=5
+  - mean p_cal - uprate +0.0217 [-0.0492, +0.0926] n=5; std p_cal +0.1228 [+0.1042, +0.1415] n=5; std p_raw +0.2192 [+0.2000, +0.2383] n=5; std lr13 +0.0660 [+0.0516, +0.0804] n=5
+  - var: Spearman stack - HAR -0.0018 [-0.0070, +0.0034] n=5; net - HAR -0.0751 [-0.1101, -0.0402] n=5; CRPS stack - HAR(cal refit) -0.0823 [-0.1977, +0.0330] n=5; CRPS net - HAR(cal refit) +0.1133 [-0.5481, +0.7747] n=5; CRPS net rescaled - net +0.3573 [-0.3962, +1.1108] n=5
+  - net var scale on cal mean(y2/v) +2.5932 [+0.5604, +4.6261] n=5, mean(y2)/mean(v) +2.6518 [+0.9770, +4.3265] n=5; cov90 rescaled +0.8839 [+0.7824, +0.9855] n=5; var-stack coef net +0.4827 [+0.1728, +0.7926] n=5, har +0.9644 [+0.7974, +1.1314] n=5
+
+## capacity_v1 gru_small folds [-96, -95, -94, -93, -92]
+- h0: AUC net cal-block +0.5144 [+0.5009, +0.5279] n=5; net OOS +0.5132 [+0.4922, +0.5343] n=5; lr13 cal-block +0.5449 [+0.5309, +0.5589] n=5; lr13 OOS +0.5543 [+0.5328, +0.5759] n=5
+  - stack(cal) - lr13 OOS AUC +0.0001 [-0.0019, +0.0020] n=5; Brier stack - lr13 -0.0000 [-0.0034, +0.0034] n=5; coef net -0.0016 [-0.0403, +0.0370] n=5, coef lr13 +0.5620 [+0.2254, +0.8985] n=5
+  - mean p_cal - uprate -0.0160 [-0.0638, +0.0318] n=5; std p_cal +0.1144 [+0.0897, +0.1391] n=5; std p_raw +0.1977 [+0.1759, +0.2195] n=5; std lr13 +0.0609 [+0.0434, +0.0784] n=5
+  - var: Spearman stack - HAR -0.0022 [-0.0076, +0.0032] n=5; net - HAR -0.1019 [-0.1781, -0.0257] n=5; CRPS stack - HAR(cal refit) -0.0754 [-0.1909, +0.0401] n=5; CRPS net - HAR(cal refit) +0.2916 [-0.3123, +0.8955] n=5; CRPS net rescaled - net +0.2665 [-0.2995, +0.8325] n=5
+  - net var scale on cal mean(y2/v) +2.1183 [+0.8802, +3.3563] n=5, mean(y2)/mean(v) +2.0880 [+1.0071, +3.1688] n=5; cov90 rescaled +0.8593 [+0.6996, +1.0189] n=5; var-stack coef net +0.4183 [+0.2980, +0.5386] n=5, har +0.9507 [+0.6743, +1.2272] n=5
+- h1: AUC net cal-block +0.5213 [+0.5029, +0.5397] n=5; net OOS +0.5226 [+0.4981, +0.5471] n=5; lr13 cal-block +0.5490 [+0.5290, +0.5690] n=5; lr13 OOS +0.5580 [+0.5237, +0.5924] n=5
+  - stack(cal) - lr13 OOS AUC -0.0036 [-0.0073, +0.0001] n=5; Brier stack - lr13 +0.0002 [-0.0043, +0.0047] n=5; coef net +0.0404 [-0.0424, +0.1233] n=5, coef lr13 +0.5836 [+0.2314, +0.9359] n=5
+  - mean p_cal - uprate -0.0327 [-0.0934, +0.0280] n=5; std p_cal +0.1098 [+0.0946, +0.1251] n=5; std p_raw +0.1888 [+0.1746, +0.2030] n=5; std lr13 +0.0656 [+0.0490, +0.0823] n=5
+  - var: Spearman stack - HAR -0.0004 [-0.0055, +0.0048] n=5; net - HAR -0.0879 [-0.1299, -0.0459] n=5; CRPS stack - HAR(cal refit) -0.1104 [-0.2925, +0.0717] n=5; CRPS net - HAR(cal refit) +0.2776 [-0.5002, +1.0554] n=5; CRPS net rescaled - net +0.2625 [-0.4928, +1.0177] n=5
+  - net var scale on cal mean(y2/v) +2.2646 [+1.0185, +3.5106] n=5, mean(y2)/mean(v) +2.4586 [+1.1220, +3.7952] n=5; cov90 rescaled +0.8675 [+0.7270, +1.0079] n=5; var-stack coef net +0.4332 [+0.1521, +0.7143] n=5, har +0.9885 [+0.7197, +1.2574] n=5
+- h2: AUC net cal-block +0.5200 [+0.5053, +0.5347] n=5; net OOS +0.5261 [+0.5098, +0.5424] n=5; lr13 cal-block +0.5477 [+0.5315, +0.5638] n=5; lr13 OOS +0.5530 [+0.5205, +0.5855] n=5
+  - stack(cal) - lr13 OOS AUC -0.0030 [-0.0048, -0.0011] n=5; Brier stack - lr13 +0.0000 [-0.0036, +0.0037] n=5; coef net +0.0537 [-0.0250, +0.1323] n=5, coef lr13 +0.5911 [+0.2989, +0.8833] n=5
+  - mean p_cal - uprate -0.0331 [-0.0891, +0.0228] n=5; std p_cal +0.1123 [+0.0856, +0.1391] n=5; std p_raw +0.1912 [+0.1577, +0.2246] n=5; std lr13 +0.0660 [+0.0516, +0.0804] n=5
+  - var: Spearman stack - HAR -0.0062 [-0.0182, +0.0058] n=5; net - HAR -0.0949 [-0.1530, -0.0367] n=5; CRPS stack - HAR(cal refit) +0.0001 [-0.4516, +0.4519] n=5; CRPS net - HAR(cal refit) +0.1448 [-0.8159, +1.1056] n=5; CRPS net rescaled - net +0.4220 [-0.3805, +1.2244] n=5
+  - net var scale on cal mean(y2/v) +2.2408 [+0.9444, +3.5372] n=5, mean(y2)/mean(v) +2.2749 [+1.0144, +3.5354] n=5; cov90 rescaled +0.8680 [+0.7300, +1.0059] n=5; var-stack coef net +0.2367 [-0.3962, +0.8696] n=5, har +1.0504 [+0.6691, +1.4316] n=5
+
+## capacity_v1 linear_indicators folds [-96, -95, -94, -93, -92]
+- h0: AUC net cal-block +0.5292 [+0.5173, +0.5411] n=5; net OOS +0.5290 [+0.5163, +0.5417] n=5; lr13 cal-block +0.5449 [+0.5309, +0.5589] n=5; lr13 OOS +0.5543 [+0.5328, +0.5759] n=5
+  - stack(cal) - lr13 OOS AUC -0.0042 [-0.0124, +0.0041] n=5; Brier stack - lr13 +0.0005 [-0.0019, +0.0029] n=5; coef net +0.0357 [-0.0258, +0.0972] n=5, coef lr13 +0.4860 [+0.1151, +0.8568] n=5
+  - mean p_cal - uprate +0.0109 [-0.0109, +0.0326] n=5; std p_cal +0.1181 [+0.0737, +0.1626] n=5; std p_raw +0.1917 [+0.1400, +0.2435] n=5; std lr13 +0.0609 [+0.0434, +0.0784] n=5
+  - var: Spearman stack - HAR -0.0035 [-0.0107, +0.0037] n=5; net - HAR -0.1503 [-0.2386, -0.0621] n=5; CRPS stack - HAR(cal refit) -0.0439 [-0.1762, +0.0883] n=5; CRPS net - HAR(cal refit) +0.5567 [-0.0999, +1.2133] n=5; CRPS net rescaled - net +0.1200 [-0.9216, +1.1617] n=5
+  - net var scale on cal mean(y2/v) +2.8191 [+1.0855, +4.5527] n=5, mean(y2)/mean(v) +3.0956 [+1.1258, +5.0655] n=5; cov90 rescaled +0.8597 [+0.6953, +1.0241] n=5; var-stack coef net +0.3364 [+0.0515, +0.6213] n=5, har +1.0238 [+0.6773, +1.3703] n=5
+- h1: AUC net cal-block +0.5081 [+0.4963, +0.5199] n=5; net OOS +0.5085 [+0.4835, +0.5336] n=5; lr13 cal-block +0.5490 [+0.5290, +0.5690] n=5; lr13 OOS +0.5580 [+0.5237, +0.5924] n=5
+  - stack(cal) - lr13 OOS AUC +0.0007 [-0.0023, +0.0037] n=5; Brier stack - lr13 +0.0001 [-0.0044, +0.0046] n=5; coef net -0.0450 [-0.0762, -0.0138] n=5, coef lr13 +0.6524 [+0.2290, +1.0757] n=5
+  - mean p_cal - uprate -0.0201 [-0.0612, +0.0209] n=5; std p_cal +0.1019 [+0.0730, +0.1309] n=5; std p_raw +0.1696 [+0.1374, +0.2017] n=5; std lr13 +0.0656 [+0.0490, +0.0823] n=5
+  - var: Spearman stack - HAR -0.0036 [-0.0135, +0.0062] n=5; net - HAR -0.0988 [-0.1503, -0.0472] n=5; CRPS stack - HAR(cal refit) -0.1155 [-0.3315, +0.1006] n=5; CRPS net - HAR(cal refit) +0.4544 [-0.4217, +1.3306] n=5; CRPS net rescaled - net +0.2033 [-1.0208, +1.4274] n=5
+  - net var scale on cal mean(y2/v) +2.7320 [+1.1022, +4.3619] n=5, mean(y2)/mean(v) +3.1173 [+1.1962, +5.0383] n=5; cov90 rescaled +0.8617 [+0.7025, +1.0208] n=5; var-stack coef net +0.5331 [+0.2977, +0.7686] n=5, har +0.9714 [+0.6711, +1.2717] n=5
+- h2: AUC net cal-block +0.5213 [+0.5060, +0.5366] n=5; net OOS +0.5158 [+0.4927, +0.5389] n=5; lr13 cal-block +0.5477 [+0.5315, +0.5638] n=5; lr13 OOS +0.5530 [+0.5205, +0.5855] n=5
+  - stack(cal) - lr13 OOS AUC -0.0069 [-0.0188, +0.0049] n=5; Brier stack - lr13 +0.0006 [-0.0019, +0.0030] n=5; coef net -0.0661 [-0.2179, +0.0857] n=5, coef lr13 +0.6556 [+0.2251, +1.0861] n=5
+  - mean p_cal - uprate +0.0258 [+0.0014, +0.0503] n=5; std p_cal +0.0969 [+0.0588, +0.1350] n=5; std p_raw +0.1487 [+0.1050, +0.1924] n=5; std lr13 +0.0660 [+0.0516, +0.0804] n=5
+  - var: Spearman stack - HAR -0.0161 [-0.0404, +0.0082] n=5; net - HAR -0.1153 [-0.1597, -0.0710] n=5; CRPS stack - HAR(cal refit) +0.3637 [-0.9590, +1.6864] n=5; CRPS net - HAR(cal refit) +0.5022 [-0.6399, +1.6442] n=5; CRPS net rescaled - net +0.2973 [-1.2860, +1.8806] n=5
+  - net var scale on cal mean(y2/v) +2.8516 [+1.1809, +4.5222] n=5, mean(y2)/mean(v) +3.1901 [+1.2181, +5.1621] n=5; cov90 rescaled +0.8635 [+0.7090, +1.0181] n=5; var-stack coef net +0.1134 [-1.1147, +1.3414] n=5, har +1.0758 [+0.6947, +1.4570] n=5
+
+## loss_prune_v1 control folds [-39, -38, -37, -36, -35]
+- h0: AUC net cal-block +0.5035 [+0.4882, +0.5188] n=5; net OOS +0.5032 [+0.4744, +0.5320] n=5; lr13 cal-block +0.5270 [+0.5137, +0.5402] n=5; lr13 OOS +0.5256 [+0.5145, +0.5367] n=5
+  - stack(cal) - lr13 OOS AUC -0.0035 [-0.0123, +0.0054] n=5; Brier stack - lr13 -0.0000 [-0.0009, +0.0008] n=5; coef net +0.0247 [-0.1437, +0.1931] n=5, coef lr13 +0.6080 [+0.1398, +1.0762] n=5
+  - mean p_cal - uprate -0.0046 [-0.0462, +0.0371] n=5; std p_cal +0.0918 [+0.0622, +0.1214] n=5; std p_raw +0.1434 [+0.0803, +0.2064] n=5; std lr13 +0.0415 [+0.0332, +0.0499] n=5
+  - var: Spearman stack - HAR +0.0008 [-0.0022, +0.0038] n=5; net - HAR -0.0689 [-0.1566, +0.0188] n=5; CRPS stack - HAR(cal refit) -0.0188 [-0.0488, +0.0112] n=5; CRPS net - HAR(cal refit) +0.5617 [+0.3428, +0.7806] n=5; CRPS net rescaled - net +0.0319 [-0.3709, +0.4348] n=5
+  - net var scale on cal mean(y2/v) +1.2277 [+0.7063, +1.7491] n=5, mean(y2)/mean(v) +1.2017 [+0.7020, +1.7014] n=5; cov90 rescaled +0.9030 [+0.8730, +0.9331] n=5; var-stack coef net +0.2226 [+0.1608, +0.2845] n=5, har +0.8250 [+0.6324, +1.0176] n=5
+- h1: AUC net cal-block +0.5154 [+0.4968, +0.5340] n=5; net OOS +0.5160 [+0.5073, +0.5247] n=5; lr13 cal-block +0.5295 [+0.5188, +0.5403] n=5; lr13 OOS +0.5285 [+0.5084, +0.5486] n=5
+  - stack(cal) - lr13 OOS AUC -0.0007 [-0.0041, +0.0027] n=5; Brier stack - lr13 -0.0004 [-0.0013, +0.0005] n=5; coef net +0.1017 [-0.1952, +0.3986] n=5, coef lr13 +0.5527 [+0.2585, +0.8469] n=5
+  - mean p_cal - uprate -0.0030 [-0.0141, +0.0082] n=5; std p_cal +0.0519 [+0.0266, +0.0772] n=5; std p_raw +0.0636 [+0.0257, +0.1014] n=5; std lr13 +0.0478 [+0.0363, +0.0592] n=5
+  - var: Spearman stack - HAR -0.0029 [-0.0066, +0.0007] n=5; net - HAR -0.0747 [-0.1526, +0.0032] n=5; CRPS stack - HAR(cal refit) +0.0046 [-0.0547, +0.0640] n=5; CRPS net - HAR(cal refit) +0.7280 [+0.2703, +1.1858] n=5; CRPS net rescaled - net +0.0166 [-0.6045, +0.6377] n=5
+  - net var scale on cal mean(y2/v) +1.3009 [+0.8577, +1.7440] n=5, mean(y2)/mean(v) +1.2366 [+0.8432, +1.6300] n=5; cov90 rescaled +0.9039 [+0.8744, +0.9334] n=5; var-stack coef net +0.2226 [-0.2443, +0.6895] n=5, har +0.7773 [+0.6377, +0.9170] n=5
+- h2: AUC net cal-block +0.5158 [+0.5008, +0.5307] n=5; net OOS +0.5068 [+0.4907, +0.5230] n=5; lr13 cal-block +0.5273 [+0.5190, +0.5355] n=5; lr13 OOS +0.5272 [+0.5098, +0.5446] n=5
+  - stack(cal) - lr13 OOS AUC -0.0032 [-0.0116, +0.0052] n=5; Brier stack - lr13 -0.0001 [-0.0017, +0.0015] n=5; coef net +0.0723 [-0.1018, +0.2464] n=5, coef lr13 +0.5048 [+0.2349, +0.7746] n=5
+  - mean p_cal - uprate -0.0011 [-0.0270, +0.0249] n=5; std p_cal +0.0783 [+0.0575, +0.0992] n=5; std p_raw +0.1114 [+0.0717, +0.1511] n=5; std lr13 +0.0479 [+0.0349, +0.0608] n=5
+  - var: Spearman stack - HAR -0.0066 [-0.0222, +0.0091] n=5; net - HAR -0.0616 [-0.1085, -0.0147] n=5; CRPS stack - HAR(cal refit) +0.0490 [-0.1163, +0.2142] n=5; CRPS net - HAR(cal refit) +0.7102 [+0.0358, +1.3846] n=5; CRPS net rescaled - net -0.0333 [-0.8063, +0.7397] n=5
+  - net var scale on cal mean(y2/v) +1.3200 [+0.9200, +1.7200] n=5, mean(y2)/mean(v) +1.3153 [+0.8848, +1.7458] n=5; cov90 rescaled +0.9021 [+0.8692, +0.9351] n=5; var-stack coef net +0.3842 [-0.3248, +1.0932] n=5, har +0.7276 [+0.4443, +1.0109] n=5
+
+## loss_prune_v1 ece0 folds [-39, -38, -37, -36, -35]
+- h0: AUC net cal-block +0.4944 [+0.4727, +0.5161] n=5; net OOS +0.4979 [+0.4698, +0.5260] n=5; lr13 cal-block +0.5270 [+0.5137, +0.5402] n=5; lr13 OOS +0.5256 [+0.5145, +0.5367] n=5
+  - stack(cal) - lr13 OOS AUC -0.0011 [-0.0087, +0.0064] n=5; Brier stack - lr13 -0.0001 [-0.0008, +0.0007] n=5; coef net -0.0185 [-0.0698, +0.0328] n=5, coef lr13 +0.4972 [-0.1559, +1.1503] n=5
+  - mean p_cal - uprate -0.0063 [-0.0392, +0.0266] n=5; std p_cal +0.1223 [+0.0916, +0.1530] n=5; std p_raw +0.2158 [+0.1507, +0.2809] n=5; std lr13 +0.0415 [+0.0332, +0.0499] n=5
+  - var: Spearman stack - HAR +0.0023 [-0.0015, +0.0062] n=5; net - HAR -0.0571 [-0.1442, +0.0300] n=5; CRPS stack - HAR(cal refit) -0.0163 [-0.0639, +0.0313] n=5; CRPS net - HAR(cal refit) +0.4905 [+0.1512, +0.8298] n=5; CRPS net rescaled - net +0.1029 [-0.3674, +0.5732] n=5
+  - net var scale on cal mean(y2/v) +1.1113 [+0.6996, +1.5231] n=5, mean(y2)/mean(v) +1.0708 [+0.6153, +1.5263] n=5; cov90 rescaled +0.9077 [+0.8793, +0.9360] n=5; var-stack coef net +0.1775 [-0.1135, +0.4685] n=5, har +0.8161 [+0.6214, +1.0107] n=5
+- h1: AUC net cal-block +0.5297 [+0.5154, +0.5439] n=5; net OOS +0.5242 [+0.5213, +0.5272] n=5; lr13 cal-block +0.5295 [+0.5188, +0.5403] n=5; lr13 OOS +0.5285 [+0.5084, +0.5486] n=5
+  - stack(cal) - lr13 OOS AUC -0.0031 [-0.0096, +0.0035] n=5; Brier stack - lr13 -0.0004 [-0.0014, +0.0006] n=5; coef net +0.1419 [+0.0363, +0.2475] n=5, coef lr13 +0.4128 [+0.1461, +0.6795] n=5
+  - mean p_cal - uprate -0.0019 [-0.0287, +0.0248] n=5; std p_cal +0.0730 [+0.0513, +0.0948] n=5; std p_raw +0.0963 [+0.0669, +0.1257] n=5; std lr13 +0.0478 [+0.0363, +0.0592] n=5
+  - var: Spearman stack - HAR -0.0009 [-0.0031, +0.0012] n=5; net - HAR -0.0459 [-0.0766, -0.0152] n=5; CRPS stack - HAR(cal refit) -0.0172 [-0.0814, +0.0470] n=5; CRPS net - HAR(cal refit) +0.5784 [+0.1544, +1.0024] n=5; CRPS net rescaled - net +0.0668 [-0.5300, +0.6636] n=5
+  - net var scale on cal mean(y2/v) +1.1455 [+0.7514, +1.5395] n=5, mean(y2)/mean(v) +1.1334 [+0.6732, +1.5935] n=5; cov90 rescaled +0.9024 [+0.8698, +0.9349] n=5; var-stack coef net +0.2606 [-0.0902, +0.6113] n=5, har +0.7649 [+0.6310, +0.8988] n=5
+- h2: AUC net cal-block +0.5109 [+0.4936, +0.5282] n=5; net OOS +0.5076 [+0.4903, +0.5249] n=5; lr13 cal-block +0.5273 [+0.5190, +0.5355] n=5; lr13 OOS +0.5272 [+0.5098, +0.5446] n=5
+  - stack(cal) - lr13 OOS AUC -0.0024 [-0.0050, +0.0002] n=5; Brier stack - lr13 -0.0004 [-0.0014, +0.0006] n=5; coef net -0.0062 [-0.0752, +0.0628] n=5, coef lr13 +0.5405 [+0.2599, +0.8210] n=5
+  - mean p_cal - uprate -0.0015 [-0.0339, +0.0309] n=5; std p_cal +0.0914 [+0.0715, +0.1114] n=5; std p_raw +0.1450 [+0.1185, +0.1716] n=5; std lr13 +0.0479 [+0.0349, +0.0608] n=5
+  - var: Spearman stack - HAR -0.0019 [-0.0068, +0.0031] n=5; net - HAR -0.0404 [-0.0708, -0.0099] n=5; CRPS stack - HAR(cal refit) -0.0487 [-0.1333, +0.0359] n=5; CRPS net - HAR(cal refit) +0.4792 [-0.0337, +0.9921] n=5; CRPS net rescaled - net +0.1010 [-0.5646, +0.7665] n=5
+  - net var scale on cal mean(y2/v) +1.1311 [+0.6805, +1.5817] n=5, mean(y2)/mean(v) +1.1171 [+0.6129, +1.6214] n=5; cov90 rescaled +0.9003 [+0.8657, +0.9349] n=5; var-stack coef net +0.3674 [+0.0216, +0.7132] n=5, har +0.7048 [+0.5684, +0.8413] n=5
+
+## loss_prune_v1 ece0_vol0 folds [-39, -38, -37, -36, -35]
+- h0: AUC net cal-block +0.4948 [+0.4703, +0.5192] n=5; net OOS +0.4938 [+0.4621, +0.5255] n=5; lr13 cal-block +0.5270 [+0.5137, +0.5402] n=5; lr13 OOS +0.5256 [+0.5145, +0.5367] n=5
+  - stack(cal) - lr13 OOS AUC -0.0023 [-0.0107, +0.0061] n=5; Brier stack - lr13 -0.0001 [-0.0007, +0.0006] n=5; coef net -0.0174 [-0.0714, +0.0366] n=5, coef lr13 +0.4913 [-0.1403, +1.1229] n=5
+  - mean p_cal - uprate -0.0061 [-0.0199, +0.0077] n=5; std p_cal +0.1236 [+0.0922, +0.1550] n=5; std p_raw +0.2172 [+0.1554, +0.2789] n=5; std lr13 +0.0415 [+0.0332, +0.0499] n=5
+  - var: Spearman stack - HAR +0.0025 [-0.0018, +0.0068] n=5; net - HAR -0.0534 [-0.1061, -0.0008] n=5; CRPS stack - HAR(cal refit) -0.0078 [-0.0485, +0.0328] n=5; CRPS net - HAR(cal refit) +0.5458 [+0.2041, +0.8875] n=5; CRPS net rescaled - net +0.0508 [-0.4109, +0.5124] n=5
+  - net var scale on cal mean(y2/v) +1.2085 [+0.8271, +1.5898] n=5, mean(y2)/mean(v) +1.1923 [+0.8339, +1.5508] n=5; cov90 rescaled +0.9052 [+0.8773, +0.9330] n=5; var-stack coef net +0.1346 [-0.1685, +0.4376] n=5, har +0.8419 [+0.6267, +1.0572] n=5
+- h1: AUC net cal-block +0.5273 [+0.5122, +0.5424] n=5; net OOS +0.5206 [+0.5034, +0.5378] n=5; lr13 cal-block +0.5295 [+0.5188, +0.5403] n=5; lr13 OOS +0.5285 [+0.5084, +0.5486] n=5
+  - stack(cal) - lr13 OOS AUC -0.0036 [-0.0057, -0.0015] n=5; Brier stack - lr13 -0.0003 [-0.0012, +0.0006] n=5; coef net +0.1176 [-0.0055, +0.2407] n=5, coef lr13 +0.4431 [+0.1651, +0.7211] n=5
+  - mean p_cal - uprate +0.0045 [-0.0214, +0.0304] n=5; std p_cal +0.0740 [+0.0508, +0.0971] n=5; std p_raw +0.0970 [+0.0652, +0.1288] n=5; std lr13 +0.0478 [+0.0363, +0.0592] n=5
+  - var: Spearman stack - HAR +0.0001 [-0.0024, +0.0027] n=5; net - HAR -0.0557 [-0.1002, -0.0111] n=5; CRPS stack - HAR(cal refit) -0.0176 [-0.0711, +0.0359] n=5; CRPS net - HAR(cal refit) +0.5853 [+0.1874, +0.9833] n=5; CRPS net rescaled - net +0.1175 [-0.4907, +0.7258] n=5
+  - net var scale on cal mean(y2/v) +1.3085 [+1.0181, +1.5989] n=5, mean(y2)/mean(v) +1.3039 [+1.0110, +1.5969] n=5; cov90 rescaled +0.8995 [+0.8655, +0.9335] n=5; var-stack coef net +0.2327 [+0.0486, +0.4168] n=5, har +0.8052 [+0.7012, +0.9092] n=5
+- h2: AUC net cal-block +0.5131 [+0.4965, +0.5296] n=5; net OOS +0.5080 [+0.4931, +0.5228] n=5; lr13 cal-block +0.5273 [+0.5190, +0.5355] n=5; lr13 OOS +0.5272 [+0.5098, +0.5446] n=5
+  - stack(cal) - lr13 OOS AUC -0.0027 [-0.0065, +0.0010] n=5; Brier stack - lr13 -0.0004 [-0.0014, +0.0006] n=5; coef net +0.0041 [-0.0637, +0.0719] n=5, coef lr13 +0.5211 [+0.2221, +0.8201] n=5
+  - mean p_cal - uprate +0.0029 [-0.0231, +0.0290] n=5; std p_cal +0.0956 [+0.0732, +0.1180] n=5; std p_raw +0.1538 [+0.1234, +0.1843] n=5; std lr13 +0.0479 [+0.0349, +0.0608] n=5
+  - var: Spearman stack - HAR -0.0006 [-0.0041, +0.0029] n=5; net - HAR -0.0547 [-0.1022, -0.0072] n=5; CRPS stack - HAR(cal refit) -0.0463 [-0.1430, +0.0504] n=5; CRPS net - HAR(cal refit) +0.5124 [+0.0604, +0.9645] n=5; CRPS net rescaled - net +0.2021 [-0.4299, +0.8341] n=5
+  - net var scale on cal mean(y2/v) +1.2317 [+0.9332, +1.5303] n=5, mean(y2)/mean(v) +1.2031 [+0.8735, +1.5327] n=5; cov90 rescaled +0.8999 [+0.8654, +0.9343] n=5; var-stack coef net +0.2986 [+0.0445, +0.5526] n=5, har +0.7610 [+0.6860, +0.8360] n=5
+
+# more_data.json: fold means of (variant - lr13_train) and absolute values (t95 over folds)
+
+## capacity_v1 folds [-96, -95, -94, -93, -92]
+spans of the first cell: {"train": ["2022-11-22T12:18:00.000000000", "2022-12-02T06:41:00.000000000", 14064], "pre_all": ["2022-11-22T12:18:00.000000000", "2023-01-13T01:21:00.000000000", 74224], "last30d": ["2022-12-14T01:22:00.000000000", "2023-01-13T01:21:00.000000000", 43200], "last90d": ["2022-10-15T01:22:00.000000000", "2023-01-13T01:21:00.000000000", 129600], "last365d": ["2022-01-13T01:22:00.000000000", "2023-01-13T01:21:00.000000000", 525600]}
+- h0: auc_lr13_train +0.5543 [+0.5328, +0.5759] n=5
+  - auc_net_cal: +0.4970 [+0.4686, +0.5254] n=5; minus lr13_train -0.0573 [-0.0897, -0.0249] n=5
+  - auc_lr13_pre_all: +0.5615 [+0.5428, +0.5803] n=5; minus lr13_train +0.0072 [-0.0025, +0.0169] n=5
+  - auc_hgb13_pre_all: +0.5475 [+0.5294, +0.5655] n=5; minus lr13_train -0.0069 [-0.0226, +0.0089] n=5
+  - auc_lr13_last30d: +0.5559 [+0.5265, +0.5852] n=5; minus lr13_train +0.0015 [-0.0097, +0.0128] n=5
+  - auc_lr13_last90d: +0.5600 [+0.5398, +0.5802] n=5; minus lr13_train +0.0056 [-0.0088, +0.0201] n=5
+  - auc_hgb13_last90d: +0.5545 [+0.5312, +0.5779] n=5; minus lr13_train +0.0002 [-0.0243, +0.0247] n=5
+  - auc_lr13_last365d: +0.5563 [+0.5308, +0.5819] n=5; minus lr13_train +0.0020 [-0.0144, +0.0183] n=5
+  - auc_hgb13_last365d: +0.5568 [+0.5379, +0.5758] n=5; minus lr13_train +0.0025 [-0.0097, +0.0147] n=5
+  - sp_har_train: +0.3489 [+0.2945, +0.4034] n=5
+  - crps_har_train: +21.5948 [+17.1802, +26.0093] n=5
+  - sp_har_pre_all: +0.3588 [+0.3037, +0.4139] n=5
+  - crps_har_pre_all: +21.6774 [+17.2986, +26.0562] n=5
+  - sp_har_last30d: +0.3603 [+0.3046, +0.4160] n=5
+  - crps_har_last30d: +21.7192 [+17.3455, +26.0929] n=5
+  - sp_har_last90d: +0.3638 [+0.3128, +0.4148] n=5
+  - crps_har_last90d: +21.8309 [+17.4341, +26.2277] n=5
+  - sp_har_last365d: +0.3663 [+0.3156, +0.4170] n=5
+  - crps_har_last365d: +21.8051 [+17.3491, +26.2610] n=5
+  - sp_net: +0.2729 [+0.2045, +0.3412] n=5
+  - crps_net: +22.0596 [+17.4638, +26.6553] n=5
+  - per-cell bootstrap SE of (variant - lr13_train), mean over folds: {"lr13_pre_all-lr13_train": 0.0071, "hgb13_pre_all-lr13_train": 0.0116, "lr13_last30d-lr13_train": 0.0096, "lr13_last90d-lr13_train": 0.0085, "hgb13_last90d-lr13_train": 0.0107, "lr13_last365d-lr13_train": 0.0096, "hgb13_last365d-lr13_train": 0.0101}
+- h1: auc_lr13_train +0.5580 [+0.5237, +0.5924] n=5
+  - auc_net_cal: +0.5347 [+0.5065, +0.5630] n=5; minus lr13_train -0.0233 [-0.0363, -0.0104] n=5
+  - auc_lr13_pre_all: +0.5645 [+0.5389, +0.5901] n=5; minus lr13_train +0.0064 [-0.0053, +0.0181] n=5
+  - auc_hgb13_pre_all: +0.5460 [+0.5259, +0.5662] n=5; minus lr13_train -0.0120 [-0.0336, +0.0096] n=5
+  - auc_lr13_last30d: +0.5583 [+0.5264, +0.5902] n=5; minus lr13_train +0.0003 [-0.0096, +0.0101] n=5
+  - auc_lr13_last90d: +0.5642 [+0.5395, +0.5890] n=5; minus lr13_train +0.0062 [-0.0111, +0.0235] n=5
+  - auc_hgb13_last90d: +0.5533 [+0.5247, +0.5819] n=5; minus lr13_train -0.0047 [-0.0286, +0.0191] n=5
+  - auc_lr13_last365d: +0.5614 [+0.5313, +0.5915] n=5; minus lr13_train +0.0033 [-0.0110, +0.0176] n=5
+  - auc_hgb13_last365d: +0.5588 [+0.5273, +0.5902] n=5; minus lr13_train +0.0007 [-0.0150, +0.0164] n=5
+  - sp_har_train: +0.3346 [+0.2729, +0.3964] n=5
+  - crps_har_train: +26.6331 [+21.0868, +32.1793] n=5
+  - sp_har_pre_all: +0.3482 [+0.2946, +0.4017] n=5
+  - crps_har_pre_all: +26.7288 [+21.2513, +32.2063] n=5
+  - sp_har_last30d: +0.3493 [+0.2948, +0.4037] n=5
+  - crps_har_last30d: +26.7784 [+21.3210, +32.2359] n=5
+  - sp_har_last90d: +0.3520 [+0.3010, +0.4029] n=5
+  - crps_har_last90d: +26.9230 [+21.4282, +32.4178] n=5
+  - sp_har_last365d: +0.3553 [+0.3046, +0.4060] n=5
+  - crps_har_last365d: +26.8822 [+21.3097, +32.4548] n=5
+  - sp_net: +0.2711 [+0.2060, +0.3363] n=5
+  - crps_net: +27.1436 [+21.2341, +33.0532] n=5
+  - per-cell bootstrap SE of (variant - lr13_train), mean over folds: {"lr13_pre_all-lr13_train": 0.0074, "hgb13_pre_all-lr13_train": 0.0127, "lr13_last30d-lr13_train": 0.0099, "lr13_last90d-lr13_train": 0.0094, "hgb13_last90d-lr13_train": 0.0116, "lr13_last365d-lr13_train": 0.0096, "hgb13_last365d-lr13_train": 0.0112}
+- h2: auc_lr13_train +0.5530 [+0.5205, +0.5855] n=5
+  - auc_net_cal: +0.5227 [+0.5008, +0.5446] n=5; minus lr13_train -0.0303 [-0.0505, -0.0101] n=5
+  - auc_lr13_pre_all: +0.5587 [+0.5345, +0.5829] n=5; minus lr13_train +0.0057 [-0.0038, +0.0153] n=5
+  - auc_hgb13_pre_all: +0.5453 [+0.5239, +0.5667] n=5; minus lr13_train -0.0077 [-0.0346, +0.0192] n=5
+  - auc_lr13_last30d: +0.5541 [+0.5271, +0.5811] n=5; minus lr13_train +0.0012 [-0.0102, +0.0125] n=5
+  - auc_lr13_last90d: +0.5584 [+0.5372, +0.5796] n=5; minus lr13_train +0.0054 [-0.0115, +0.0224] n=5
+  - auc_hgb13_last90d: +0.5469 [+0.5181, +0.5758] n=5; minus lr13_train -0.0060 [-0.0244, +0.0123] n=5
+  - auc_lr13_last365d: +0.5567 [+0.5304, +0.5830] n=5; minus lr13_train +0.0037 [-0.0095, +0.0169] n=5
+  - auc_hgb13_last365d: +0.5586 [+0.5227, +0.5944] n=5; minus lr13_train +0.0056 [-0.0163, +0.0275] n=5
+  - sp_har_train: +0.3345 [+0.2758, +0.3932] n=5
+  - crps_har_train: +30.8782 [+24.2470, +37.5094] n=5
+  - sp_har_pre_all: +0.3453 [+0.2950, +0.3956] n=5
+  - crps_har_pre_all: +30.9927 [+24.4578, +37.5276] n=5
+  - sp_har_last30d: +0.3453 [+0.2937, +0.3969] n=5
+  - crps_har_last30d: +31.0521 [+24.5480, +37.5561] n=5
+  - sp_har_last90d: +0.3481 [+0.2994, +0.3968] n=5
+  - crps_har_last90d: +31.2174 [+24.6693, +37.7655] n=5
+  - sp_har_last365d: +0.3528 [+0.3056, +0.4000] n=5
+  - crps_har_last365d: +31.1786 [+24.5309, +37.8264] n=5
+  - sp_net: +0.2638 [+0.2180, +0.3095] n=5
+  - crps_net: +31.2604 [+24.2412, +38.2797] n=5
+  - per-cell bootstrap SE of (variant - lr13_train), mean over folds: {"lr13_pre_all-lr13_train": 0.0079, "hgb13_pre_all-lr13_train": 0.0137, "lr13_last30d-lr13_train": 0.0105, "lr13_last90d-lr13_train": 0.01, "hgb13_last90d-lr13_train": 0.013, "lr13_last365d-lr13_train": 0.0102, "hgb13_last365d-lr13_train": 0.0119}
+
+## loss_prune_v1 folds [-39, -38, -37, -36, -35]
+spans of the first cell: {"train": ["2023-11-04T17:38:00.000000000", "2023-11-10T16:07:00.000000000", 8550], "pre_all": ["2023-11-04T17:38:00.000000000", "2023-12-08T13:27:00.000000000", 48710], "last30d": ["2023-11-08T13:28:00.000000000", "2023-12-08T13:27:00.000000000", 43200], "last90d": ["2023-09-09T13:28:00.000000000", "2023-12-08T13:27:00.000000000", 129600], "last365d": ["2022-12-08T13:28:00.000000000", "2023-12-08T13:27:00.000000000", 525600]}
+- h0: auc_lr13_train +0.5256 [+0.5145, +0.5367] n=5
+  - auc_net_cal: +0.5032 [+0.4744, +0.5320] n=5; minus lr13_train -0.0224 [-0.0560, +0.0112] n=5
+  - auc_lr13_pre_all: +0.5302 [+0.5221, +0.5383] n=5; minus lr13_train +0.0046 [-0.0026, +0.0118] n=5
+  - auc_hgb13_pre_all: +0.5207 [+0.5057, +0.5357] n=5; minus lr13_train -0.0049 [-0.0113, +0.0014] n=5
+  - auc_lr13_last30d: +0.5281 [+0.5226, +0.5336] n=5; minus lr13_train +0.0025 [-0.0060, +0.0110] n=5
+  - auc_lr13_last90d: +0.5311 [+0.5235, +0.5387] n=5; minus lr13_train +0.0055 [-0.0012, +0.0122] n=5
+  - auc_hgb13_last90d: +0.5220 [+0.5115, +0.5325] n=5; minus lr13_train -0.0036 [-0.0122, +0.0051] n=5
+  - auc_lr13_last365d: +0.5272 [+0.5202, +0.5342] n=5; minus lr13_train +0.0016 [-0.0065, +0.0097] n=5
+  - auc_hgb13_last365d: +0.5268 [+0.5173, +0.5363] n=5; minus lr13_train +0.0012 [-0.0066, +0.0090] n=5
+  - sp_har_train: +0.3756 [+0.3000, +0.4511] n=5
+  - crps_har_train: +45.6227 [+34.5749, +56.6705] n=5
+  - sp_har_pre_all: +0.3755 [+0.3018, +0.4493] n=5
+  - crps_har_pre_all: +45.5734 [+34.5100, +56.6368] n=5
+  - sp_har_last30d: +0.3736 [+0.2981, +0.4491] n=5
+  - crps_har_last30d: +45.5869 [+34.5889, +56.5849] n=5
+  - sp_har_last90d: +0.3698 [+0.2923, +0.4474] n=5
+  - crps_har_last90d: +45.6446 [+34.6346, +56.6547] n=5
+  - sp_har_last365d: +0.3733 [+0.2977, +0.4489] n=5
+  - crps_har_last365d: +45.6923 [+34.6466, +56.7381] n=5
+  - sp_net: +0.3056 [+0.1437, +0.4675] n=5
+  - crps_net: +46.1172 [+35.0243, +57.2101] n=5
+  - per-cell bootstrap SE of (variant - lr13_train), mean over folds: {"lr13_pre_all-lr13_train": 0.0057, "hgb13_pre_all-lr13_train": 0.0105, "lr13_last30d-lr13_train": 0.0089, "lr13_last90d-lr13_train": 0.0053, "hgb13_last90d-lr13_train": 0.0101, "lr13_last365d-lr13_train": 0.0058, "hgb13_last365d-lr13_train": 0.0067}
+- h1: auc_lr13_train +0.5285 [+0.5084, +0.5486] n=5
+  - auc_net_cal: +0.5160 [+0.5073, +0.5247] n=5; minus lr13_train -0.0125 [-0.0270, +0.0020] n=5
+  - auc_lr13_pre_all: +0.5325 [+0.5215, +0.5435] n=5; minus lr13_train +0.0040 [-0.0096, +0.0176] n=5
+  - auc_hgb13_pre_all: +0.5225 [+0.5051, +0.5400] n=5; minus lr13_train -0.0060 [-0.0160, +0.0041] n=5
+  - auc_lr13_last30d: +0.5323 [+0.5262, +0.5383] n=5; minus lr13_train +0.0038 [-0.0134, +0.0210] n=5
+  - auc_lr13_last90d: +0.5344 [+0.5237, +0.5451] n=5; minus lr13_train +0.0059 [-0.0060, +0.0179] n=5
+  - auc_hgb13_last90d: +0.5250 [+0.5105, +0.5395] n=5; minus lr13_train -0.0035 [-0.0129, +0.0059] n=5
+  - auc_lr13_last365d: +0.5316 [+0.5190, +0.5441] n=5; minus lr13_train +0.0031 [-0.0077, +0.0139] n=5
+  - auc_hgb13_last365d: +0.5308 [+0.5210, +0.5406] n=5; minus lr13_train +0.0023 [-0.0104, +0.0150] n=5
+  - sp_har_train: +0.3723 [+0.2996, +0.4451] n=5
+  - crps_har_train: +55.9584 [+42.2342, +69.6825] n=5
+  - sp_har_pre_all: +0.3722 [+0.3010, +0.4435] n=5
+  - crps_har_pre_all: +55.8864 [+42.1593, +69.6134] n=5
+  - sp_har_last30d: +0.3686 [+0.2953, +0.4419] n=5
+  - crps_har_last30d: +55.9181 [+42.3146, +69.5216] n=5
+  - sp_har_last90d: +0.3672 [+0.2912, +0.4431] n=5
+  - crps_har_last90d: +55.9529 [+42.2741, +69.6317] n=5
+  - sp_har_last365d: +0.3714 [+0.2982, +0.4446] n=5
+  - crps_har_last365d: +56.0683 [+42.3584, +69.7782] n=5
+  - sp_net: +0.3018 [+0.1556, +0.4480] n=5
+  - crps_net: +56.6092 [+42.6130, +70.6054] n=5
+  - per-cell bootstrap SE of (variant - lr13_train), mean over folds: {"lr13_pre_all-lr13_train": 0.0059, "hgb13_pre_all-lr13_train": 0.0113, "lr13_last30d-lr13_train": 0.0095, "lr13_last90d-lr13_train": 0.0057, "hgb13_last90d-lr13_train": 0.011, "lr13_last365d-lr13_train": 0.0055, "hgb13_last365d-lr13_train": 0.0074}
+- h2: auc_lr13_train +0.5272 [+0.5098, +0.5446] n=5
+  - auc_net_cal: +0.5068 [+0.4907, +0.5230] n=5; minus lr13_train -0.0204 [-0.0335, -0.0072] n=5
+  - auc_lr13_pre_all: +0.5318 [+0.5182, +0.5454] n=5; minus lr13_train +0.0046 [-0.0070, +0.0163] n=5
+  - auc_hgb13_pre_all: +0.5219 [+0.5087, +0.5352] n=5; minus lr13_train -0.0053 [-0.0137, +0.0031] n=5
+  - auc_lr13_last30d: +0.5318 [+0.5209, +0.5428] n=5; minus lr13_train +0.0046 [-0.0077, +0.0169] n=5
+  - auc_lr13_last90d: +0.5346 [+0.5207, +0.5485] n=5; minus lr13_train +0.0074 [-0.0037, +0.0184] n=5
+  - auc_hgb13_last90d: +0.5232 [+0.5101, +0.5364] n=5; minus lr13_train -0.0040 [-0.0135, +0.0055] n=5
+  - auc_lr13_last365d: +0.5303 [+0.5131, +0.5475] n=5; minus lr13_train +0.0031 [-0.0054, +0.0116] n=5
+  - auc_hgb13_last365d: +0.5301 [+0.5169, +0.5434] n=5; minus lr13_train +0.0029 [-0.0041, +0.0099] n=5
+  - sp_har_train: +0.3642 [+0.2860, +0.4425] n=5
+  - crps_har_train: +64.4601 [+48.3497, +80.5704] n=5
+  - sp_har_pre_all: +0.3650 [+0.2885, +0.4415] n=5
+  - crps_har_pre_all: +64.3622 [+48.2521, +80.4723] n=5
+  - sp_har_last30d: +0.3597 [+0.2812, +0.4382] n=5
+  - crps_har_last30d: +64.4213 [+48.4808, +80.3619] n=5
+  - sp_har_last90d: +0.3585 [+0.2778, +0.4392] n=5
+  - crps_har_last90d: +64.4444 [+48.3913, +80.4974] n=5
+  - sp_har_last365d: +0.3644 [+0.2867, +0.4420] n=5
+  - crps_har_last365d: +64.6185 [+48.5389, +80.6980] n=5
+  - sp_net: +0.3068 [+0.1858, +0.4278] n=5
+  - crps_net: +65.1210 [+48.4902, +81.7519] n=5
+  - per-cell bootstrap SE of (variant - lr13_train), mean over folds: {"lr13_pre_all-lr13_train": 0.0058, "hgb13_pre_all-lr13_train": 0.012, "lr13_last30d-lr13_train": 0.0101, "lr13_last90d-lr13_train": 0.0059, "hgb13_last90d-lr13_train": 0.0115, "lr13_last365d-lr13_train": 0.0056, "hgb13_last365d-lr13_train": 0.008}

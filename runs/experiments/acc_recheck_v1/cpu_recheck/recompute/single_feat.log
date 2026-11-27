@@ -1,0 +1,19 @@
+20261006T075146Z-61014d0-d9a2d6d3-control__f-96__s0
+20261006T080236Z-61014d0-c7bb80c5-control__f-95__s0
+20261006T081026Z-61014d0-9ec26d2c-control__f-94__s0
+20261006T081903Z-61014d0-2ef82d96-control__f-93__s0
+20261006T082900Z-61014d0-5eb30e65-control__f-92__s0
+Traceback (most recent call last):
+  File "D:\Разобрать\nt\acc_scratch\recompute\single_feat.py", line 67, in <module>
+    main()
+  File "D:\Разобрать\nt\acc_scratch\recompute\single_feat.py", line 61, in main
+    rows.append(run(c))
+  File "D:\Разобрать\nt\acc_scratch\recompute\single_feat.py", line 27, in run
+    fo, _, xo = load_block(cdir / "predictions_oos.npz")
+  File "D:\Разобрать\nt\neural_trade\src\neural_trade\experiments\scorer.py", line 260, in load_block
+    frame = PredictionFrame.load_npz(path)
+  File "D:\Разобрать\nt\neural_trade\src\neural_trade\evaluation\frame.py", line 176, in load_npz
+    with np.load(Path(path), allow_pickle=False) as z:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\numpy\lib\npyio.py", line 390, in load
+    fid = stack.enter_context(open(os_fspath(file), "rb"))
+FileNotFoundError: [Errno 2] No such file or directory: 'D:\\Разобрать\\nt\\neural_trade\\runs\\scenarios\\loss_prune_v1\\20260930T225007Z-fb840fd-7d108cb2-control__f-39__s0\\predictions_oos.npz'
