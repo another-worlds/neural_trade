@@ -1,0 +1,29 @@
+# acc_recheck_v1 part H1, verdict 1: DIRECTION_DEEP_ZERO_INIT on vs today's default, on Binance folds -10..-2.
+# Design and decision rule: runs/experiments/acc_recheck_v1/SPEC_binance.md (committed before any part B or H cell).
+name: acc_recheck_h1_deep_zero_vs_control
+description: >
+  Does starting each direction head exactly at its linear skip (DIRECTION_DEEP_ZERO_INIT true) raise h1 direction
+  AUC over today's default on 9 Binance judgement folds no choice used? Minimum effect and non-inferiority margin 0.01.
+scenario_a: acc_recheck_h1
+scenario_b: acc_recheck_binance
+configuration_a: deep_zero
+configuration_b: control
+metric: h1/direction/auc
+direction: higher_better
+metric_kind: diff
+min_effect: 0.01
+non_inferiority_margin: 0.01
+judgment_folds: [-10, -9, -8, -7, -6, -5, -4, -3, -2]
+min_folds: 5
+min_pairs: 5
+pairs_planned: 9
+alpha: 0.05
+registered_utc: "2026-11-27T00:00:00Z"  # overridden by this file's git commit time once committed
+estimator: mean
+guard_rails:
+  - {metric: h1/variance/crpss, direction: higher_better, max_degradation: 0.005}
+  - {metric: h0/variance/crpss, direction: higher_better, max_degradation: 0.005}
+  - {metric: h2/variance/crpss, direction: higher_better, max_degradation: 0.005}
+  - {metric: h0/direction/auc, direction: higher_better, max_degradation: 0.01}
+  - {metric: h2/direction/auc, direction: higher_better, max_degradation: 0.01}
+  - {metric: h1/direction/brier, direction: lower_better, max_degradation: 0.002}
