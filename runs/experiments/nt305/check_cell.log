@@ -1,0 +1,6 @@
+files: ['config.yaml', 'env.json', 'eval_report_test.json', 'eval_report_test.md', 'indicator_params_history.csv', 'meta.json', 'metrics.jsonl', 'period_init.json', 'predictions_cal.npz', 'predictions_oos.npz', 'result.json', 'scaler.joblib', 'status.json', 'training_log.csv', 'weights.h5']
+TRUNK_INPUT_NORM in config.yaml: standardize
+weights.h5 datasets of the norm layer: ['model/trunk_input_norm/mean:0', 'model/trunk_input_norm/std:0', 'trunk_input_norm/trunk_input_norm/mean:0', 'trunk_input_norm/trunk_input_norm/std:0']
+stored stats: channels 82 mean range -49.13981246948242 52.174705505371094 std range 0.043500419706106186 334.253173828125 identity? False
+epoch 0 loss 7.183132648468018 val_loss 13.544404029846191 nonfinite_grad_steps 0.0 clip main/ind 1.0 1.0 n_steps 30 grad_norm_max main/ind 46.43956756591797 62.26769256591797
+result.json keys: ['cell_key', 'finished_utc', 'predictions', 'report', 'role', 'run_id', 'scenario', 'schema_version', 'score_s', 'scores', 'sec_per_step', 'status', 'train_s', 'wall_s']

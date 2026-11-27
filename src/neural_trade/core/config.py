@@ -597,6 +597,15 @@ class Config:
                         "learned query attends over the LOOKBACK positions, weighted sum -> Dense(32), also "
                         "independent of LOOKBACK)", unit="name", choices=("flatten", "mean", "attention"),
                         ignore_case=True)
+    TRUNK_INPUT_NORM: str = _f("none", "architecture",
+                               "per-channel standardisation of the tensor that enters the first recurrent "
+                               "layer of gru_attention / gru_small (NT-305, acc_recheck_v1 H1): 'none' "
+                               "(default, today's graph, no layer added); 'standardize' applies (x - mean_c) "
+                               "/ std_c with mean_c and std_c measured on training-block windows only (at most "
+                               "8,192, the indicators at their initial periods) before the first training "
+                               "step, floored at 1e-3, frozen as non-trainable weights (saved with "
+                               "weights.h5), identical at train and inference (no batch statistics)",
+                               unit="name", choices=("none", "standardize"), ignore_case=True)
     TRAIN_METRICS_EVERY: int = _f(10, "training",
                                   "update the training-set diagnostics every N steps (1 = every step); the "
                                   "training loss and all validation metrics are always exact", unit="steps", ge=1,
@@ -933,6 +942,10 @@ class Config:
             bad(f"EWMA_IMPL must be 'matrix' or 'scan', got {self.EWMA_IMPL!r}")
         if str(self.MACD_PARAM).lower() not in ("independent", "ratio"):
             bad(f"MACD_PARAM must be 'independent' or 'ratio', got {self.MACD_PARAM!r}")
+        if (str(self.TRUNK_INPUT_NORM).lower() != "none"
+                and str(self.MODEL_NAME or "gru_attention") not in ("gru_attention", "gru_small")):
+            bad(f"TRUNK_INPUT_NORM={self.TRUNK_INPUT_NORM!r} needs a recurrent trunk (MODEL_NAME gru_attention "
+                f"or gru_small), got MODEL_NAME={self.MODEL_NAME!r}")
         canonical = ("open", "high", "low", "close", "volume")
         series = list(self.INPUT_SERIES or [])
         if "close" not in series:

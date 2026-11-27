@@ -1,0 +1,20 @@
+# NT-305 CPU smoke: one tiny cell of the default model with TRUNK_INPUT_NORM: standardize.
+schema_version: 1
+name: nt305_smoke
+description: "NT-305 smoke: gru_attention with TRUNK_INPUT_NORM standardize, tiny tscv layout, 1 epoch, CPU."
+base_config: D:/Разобрать/nt/nt_305/configs/default.yaml
+overrides:
+  CSV_PATH: D:/Разобрать/nt/nt_305/binance_btcusdt_1min_ccxt.csv
+  MAX_SEQUENCE_COUNT: 3000
+  BATCH_SIZE: 64
+  EPOCHS: 1
+  TRUNK_INPUT_NORM: standardize
+variants:
+  chan_norm: {}
+folds: [-1]
+seeds: [0]
+strategy: {name: calibrated_quantile, params: {}}
+backtest: {}
+run:
+  calibrate: true
+  save_artifacts: false

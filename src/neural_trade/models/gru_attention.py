@@ -20,6 +20,7 @@ from tensorflow.keras import layers, models, regularizers
 
 from neural_trade.core.horizons import horizon_keys, n_horizons
 from neural_trade.indicators import num_learnable_logits
+from neural_trade.models.layers.trunk_input_norm import apply_trunk_input_norm
 from neural_trade.models.layers_registry import Layers
 
 
@@ -148,6 +149,10 @@ def build_gru_attention(config) -> tf.keras.Model:
     # DETERMINISTIC_GRU (NT-114): unroll=True bypasses the cuDNN-fused GRU kernel (same maths,
     # same weights layout) that TF 2.10's enable_op_determinism() does not cover (NT-074 GPU check).
     _deterministic_gru = bool(getattr(config, 'DETERMINISTIC_GRU', False))
+    # TRUNK_INPUT_NORM (NT-305): 'standardize' puts a frozen per-channel standardisation in front of
+    # the first recurrent layer (statistics measured on training windows before the first step,
+    # models/layers/trunk_input_norm.py); 'none' (default) adds no layer: today's graph.
+    ind_seq = apply_trunk_input_norm(config, ind_seq)
     memory = layers.Bidirectional(layers.GRU(64, return_sequences=True, unroll=_deterministic_gru))(ind_seq)
     memory = layers.Dropout(0.1)(memory)
 

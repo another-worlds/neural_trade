@@ -1,0 +1,248 @@
+a38556104c0a3beec2224a3e019d6cc12533084d
+Fri Nov 27 17:06:35 UTC 2026
+bringing up nodes...
+bringing up nodes...
+........................................................................ [  2%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  8%]
+........................................................................ [ 10%]
+........................................................................ [ 12%]
+........................................................................ [ 14%]
+........................................................................ [ 16%]
+...........F......................................F........F............ [ 18%]
+........................................................................ [ 20%]
+........................................F............................... [ 22%]
+........................................................................ [ 24%]
+........................................................................ [ 26%]
+........................................................................ [ 28%]
+........................................................................ [ 30%]
+........................................................................ [ 32%]
+.......................................................F................ [ 34%]
+........................................................................ [ 36%]
+........................................................................ [ 38%]
+........................................................................ [ 40%]
+........................................................................ [ 42%]
+........................................................................ [ 44%]
+........................................................................ [ 46%]
+........................................................................ [ 48%]
+........................................................................ [ 50%]
+........................................................................ [ 52%]
+........................................................................ [ 54%]
+........................................................................ [ 56%]
+........................................................................ [ 58%]
+........................................................................ [ 61%]
+........................................................................ [ 63%]
+........................................................................ [ 65%]
+.................................................................F...... [ 67%]
+........................................................................ [ 69%]
+........................................................................ [ 71%]
+........................................................................ [ 73%]
+......................................F................................. [ 75%]
+..............................................................s......... [ 77%]
+........................................................................ [ 79%]
+........................................................................ [ 81%]
+........................................................................ [ 83%]
+........................................................................ [ 85%]
+........................................................................ [ 87%]
+........................................................................ [ 89%]
+........................................................................ [ 91%]
+........................................................................ [ 93%]
+........................................................................ [ 95%]
+........................................................................ [ 97%]
+........................................................................ [ 99%]
+...........                                                              [100%]
+================================== FAILURES ===================================
+_______________ test_importing_the_store_loads_no_heavy_module ________________
+[gw4] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+>       out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True, env=env).stdout
+tests\desk\test_market_store.py:231: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+input = None, capture_output = True, timeout = None, check = True
+popenargs = (['C:\\Users\\Step\\miniforge3\\envs\\nt\\python.exe', '-c', "import sys, neural_trade.desk.data.store\nprint('LOADED:' + ','.join(m for m in ('tensorflow', 'fastapi', 'nicegui', 'ccxt') if m in sys.modules))\n"],)
+kwargs = {'env': {'AI_AGENT': 'claude-code_2-1-327_agent', 'ALLUSERSPROFILE': 'C:\\ProgramData', 'APPDATA': 'C:\\Users\\Step\\AppData\\Roaming', 'APPLICATION_INSIGHTS_NO_STATSBEAT': 'true', ...}, 'stderr': -1, 'stdout': -1, 'text': True}
+process = <Popen: returncode: 1 args: ['C:\\Users\\Step\\miniforge3\\envs\\nt\\python....>
+stdout = ''
+stderr = 'Traceback (most recent call last):\n  File "<string>", line 1, in <module>\nModuleNotFoundError: No module named \'neural_trade\'\n'
+retcode = 1
+>               raise CalledProcessError(retcode, process.args,
+E               subprocess.CalledProcessError: Command '['C:\\Users\\Step\\miniforge3\\envs\\nt\\python.exe', '-c', "import sys, neural_trade.desk.data.store\nprint('LOADED:' + ','.join(m for m in ('tensorflow', 'fastapi', 'nicegui', 'ccxt') if m in sys.modules))\n"]' returned non-zero exit status 1.
+C:\Users\Step\miniforge3\envs\nt\lib\subprocess.py:526: CalledProcessError
+______________ test_concurrent_processes_race_on_a_fresh_file[0] ______________
+[gw4] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+tmp_path = WindowsPath('C:/Users/Step/AppData/Local/Temp/pytest-of-Step/pytest-2942/popen-gw4/test_concurrent_processes_race0')
+round_ = 0
+>       assert [p.returncode for p in procs] == [0] * n, outs
+E       AssertionError: [('', 'Traceback (most recent call last):
+E           File "C:\\Users\\Step\\AppData\\Local\\Temp\\pytest-of-Step\\pytest-2942\...>
+E             from neural_trade.desk.data.store import MarketStore
+E         ModuleNotFoundError: No module named \'neural_trade\'
+E         ')]
+E       assert [1, 1, 1, 1] == [0, 0, 0, 0]
+E         
+E         At index 0 diff: [0m[94m1[39;49;00m[90m[39;49;00m != [0m[94m0[39;49;00m[90m[39;49;00m
+E         Use -v to get more diff
+tests\desk\test_market_store.py:266: AssertionError
+______________ test_concurrent_processes_race_on_a_fresh_file[1] ______________
+[gw4] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+tmp_path = WindowsPath('C:/Users/Step/AppData/Local/Temp/pytest-of-Step/pytest-2942/popen-gw4/test_concurrent_processes_race1')
+round_ = 1
+>       assert [p.returncode for p in procs] == [0] * n, outs
+E       AssertionError: [('', 'Traceback (most recent call last):
+E           File "C:\\Users\\Step\\AppData\\Local\\Temp\\pytest-of-Step\\pytest-2942\...>
+E             from neural_trade.desk.data.store import MarketStore
+E         ModuleNotFoundError: No module named \'neural_trade\'
+E         ')]
+E       assert [1, 1, 1, 1] == [0, 0, 0, 0]
+E         
+E         At index 0 diff: [0m[94m1[39;49;00m[90m[39;49;00m != [0m[94m0[39;49;00m[90m[39;49;00m
+E         Use -v to get more diff
+tests\desk\test_market_store.py:266: AssertionError
+______________ test_concurrent_processes_race_on_a_fresh_file[2] ______________
+[gw4] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+tmp_path = WindowsPath('C:/Users/Step/AppData/Local/Temp/pytest-of-Step/pytest-2942/popen-gw4/test_concurrent_processes_race2')
+round_ = 2
+>       assert [p.returncode for p in procs] == [0] * n, outs
+E       AssertionError: [('', 'Traceback (most recent call last):
+E           File "C:\\Users\\Step\\AppData\\Local\\Temp\\pytest-of-Step\\pytest-2942\...>
+E             from neural_trade.desk.data.store import MarketStore
+E         ModuleNotFoundError: No module named \'neural_trade\'
+E         ')]
+E       assert [1, 1, 1, 1] == [0, 0, 0, 0]
+E         
+E         At index 0 diff: [0m[94m1[39;49;00m[90m[39;49;00m != [0m[94m0[39;49;00m[90m[39;49;00m
+E         Use -v to get more diff
+tests\desk\test_market_store.py:266: AssertionError
+_______________ test_a_reader_loop_cannot_make_the_writer_fail ________________
+[gw5] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+tmp_path = WindowsPath('C:/Users/Step/AppData/Local/Temp/pytest-of-Step/pytest-2942/popen-gw5/test_a_reader_loop_cannot_make0')
+>       assert _hammer(tmp_path, "atomic", n=150) == 0
+tests\test_atomic_write.py:68: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tmp_path = WindowsPath('C:/Users/Step/AppData/Local/Temp/pytest-of-Step/pytest-2942/popen-gw5/test_a_reader_loop_cannot_make0')
+mode = 'atomic', n = 150
+>       assert w.returncode == 0, w.stderr
+E       AssertionError: Traceback (most recent call last):
+E           File "<string>", line 11, in <module>
+E         ModuleNotFoundError: No module named 'neural_trade'
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['C:\\Users\\Step\\miniforge3\\envs\\nt\\python.exe', '-c', '\nimport json, sys\npath, n, mode =... recent call last):\n  File "<string>", line 11, in <module>\nModuleNotFoundError: No module named \'neural_trade\'\n').returncode
+tests\test_atomic_write.py:62: AssertionError
+_____________ test_every_run_cited_in_this_repository_is_tracked ______________
+[gw3] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+cre = <module 'check_run_evidence' from 'D:\\Разобрать\\nt\\nt_305\\scripts\\check_run_evidence.py'>
+>       evidence = cre.collect(top)
+tests\test_run_evidence.py:267: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+scripts\check_run_evidence.py:194: in collect
+scripts\check_run_evidence.py:123: in _git_paths
+C:\Users\Step\miniforge3\envs\nt\lib\subprocess.py:503: in run
+C:\Users\Step\miniforge3\envs\nt\lib\subprocess.py:971: in __init__
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+self = <Popen: returncode: None args: ['git', 'ls-files', '-z', '--', 'runs']>
+args = 'git ls-files -z -- runs', executable = None, preexec_fn = None
+close_fds = False, pass_fds = (), cwd = 'D:\\Р\xa0Р°Р·РѕР±СЂР°С‚СЊ\\nt\\nt_305'
+env = None, startupinfo = <subprocess.STARTUPINFO object at 0x000001956E5EDB40>
+creationflags = 0, shell = False, p2cread = Handle(4232), p2cwrite = -1
+c2pread = 14, c2pwrite = Handle(5176), errread = 15, errwrite = Handle(5324)
+unused_restore_signals = True, unused_gid = None, unused_gids = None
+unused_uid = None, unused_umask = -1, unused_start_new_session = False
+>           hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+E                                    NotADirectoryError: [WinError 267] Неверно задано имя папки
+C:\Users\Step\miniforge3\envs\nt\lib\subprocess.py:1456: NotADirectoryError
+______________ test_import_is_cheap_and_does_not_load_tensorflow ______________
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+>       out = subprocess.check_output([sys.executable, "-c", code], text=True).strip()
+tests\test_hygiene.py:60: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+C:\Users\Step\miniforge3\envs\nt\lib\subprocess.py:421: in check_output
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+input = None, capture_output = False, timeout = None, check = True
+popenargs = (['C:\\Users\\Step\\miniforge3\\envs\\nt\\python.exe', '-c', "import sys, neural_trade; print('tensorflow' in sys.modules)"],)
+kwargs = {'stdout': -1, 'text': True}
+process = <Popen: returncode: 1 args: ['C:\\Users\\Step\\miniforge3\\envs\\nt\\python....>
+stdout = '', stderr = None, retcode = 1
+>               raise CalledProcessError(retcode, process.args,
+E               subprocess.CalledProcessError: Command '['C:\\Users\\Step\\miniforge3\\envs\\nt\\python.exe', '-c', "import sys, neural_trade; print('tensorflow' in sys.modules)"]' returned non-zero exit status 1.
+C:\Users\Step\miniforge3\envs\nt\lib\subprocess.py:526: CalledProcessError
+---------------------------- Captured stderr call -----------------------------
+Traceback (most recent call last):
+ModuleNotFoundError: No module named 'neural_trade'
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+tests/test_config.py::test_values_from_yaml_or_the_cli_are_coerced_to_the_field_type
+tests/registries/test_layers.py: 1 warning
+tests/registries/test_metrics.py: 10 warnings
+tests/registries/test_models.py: 142 warnings
+tests/test_epoch_metrics.py: 40 warnings
+tests/test_applied_periods.py: 336 warnings
+tests/test_custom_loss.py: 320 warnings
+tests/test_attention_head_pool.py: 1015 warnings
+tests/test_calib_fail_loud.py: 144 warnings
+tests/test_deterministic_gru.py: 500 warnings
+tests/test_eval_metrics.py: 141 warnings
+tests/registries/test_callbacks.py: 30 warnings
+tests/registries/test_contracts.py: 48 warnings
+tests/test_direction_readout.py: 10 warnings
+tests/test_legacy_bundle.py: 48 warnings
+tests/test_macd_ratio.py: 144 warnings
+tests/test_losses_reference.py: 20 warnings
+tests/test_calib_gradient_mode.py: 245 warnings
+tests/test_ohlcv_input.py: 192 warnings
+tests/test_nt033_baselines.py: 96 warnings
+tests/test_model_variants.py: 408 warnings
+tests/test_permutation_importance.py: 8 warnings
+tests/test_physics_terms_bounded.py: 90 warnings
+tests/test_reset.py: 16 warnings
+tests/test_pnl_utility.py: 280 warnings
+tests/test_served_epoch.py: 49 warnings
+tests/test_stability.py: 284 warnings
+tests/test_calib_zero_weights.py: 288 warnings
+tests/test_stability_harness.py: 40 warnings
+tests/test_indicator_families.py: 96 warnings
+tests/test_calibration_pass.py: 96 warnings
+tests/test_horizons_n.py: 853 warnings
+tests/test_frozen_twin.py: 240 warnings
+tests/test_telemetry.py: 20 warnings
+tests/test_train_smoke.py: 192 warnings
+tests/test_training_wiring.py: 40 warnings
+tests/test_trunk_input_norm.py: 476 warnings
+tests/test_control_panel.py::test_comparing_two_rows_draws_every_metric_per_horizon_with_both_spreads
+tests/test_control_panel.py::test_the_comparison_view_is_built_with_the_top_two_rows_and_a_compare_button
+tests/test_control_panel.py::test_the_comparison_view_is_built_with_the_top_two_rows_and_a_compare_button
+tests/test_control_panel.py::test_executing_the_notebook_on_a_store_with_a_sweep_shows_it_and_still_launches_nothing
+tests/test_control_panel_repair.py::test_viewing_a_verdict_and_executing_the_notebook_write_nothing_into_the_store
+tests/test_control_panel_repair.py::test_viewing_a_verdict_and_executing_the_notebook_write_nothing_into_the_store
+tests/test_control_panel_repair.py::test_concurrent_refreshes_from_several_threads_do_not_collide_and_the_sync_flag_is_per_thread
+tests/test_control_panel_repair2.py::test_a_real_zero_beta_cell_shows_n_a_for_every_constant_statistic
+tests/test_frozen_twin.py::test_one_epoch_cpu_run_leaves_every_applied_period_at_its_configured_value
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_nt041_repair.py:133: no real index on this machine
+FAILED tests/desk/test_market_store.py::test_importing_the_store_loads_no_heavy_module
+FAILED tests/desk/test_market_store.py::test_concurrent_processes_race_on_a_fresh_file[0]
+FAILED tests/desk/test_market_store.py::test_concurrent_processes_race_on_a_fresh_file[1]
+FAILED tests/desk/test_market_store.py::test_concurrent_processes_race_on_a_fresh_file[2]
+FAILED tests/test_atomic_write.py::test_a_reader_loop_cannot_make_the_writer_fail
+FAILED tests/test_run_evidence.py::test_every_run_cited_in_this_repository_is_tracked
+FAILED tests/test_hygiene.py::test_import_is_cheap_and_does_not_load_tensorflow
+7 failed, 3531 passed, 1 skipped, 6975 warnings in 480.49s (0:08:00)
+Fri Nov 27 17:14:37 UTC 2026
+
+--- Re-runs of the 7 failures (same HEAD a3855610) ---
+6 of 7 spawn a subprocess "python -c 'import neural_trade...'": the nt env's editable install points at the
+deleted D:/nt path, so the child fails with ModuleNotFoundError (machine fact, not code). Re-run alone with
+PYTHONPATH=D:/Разобрать/nt/nt_305/src exported (children inherit it):
+  tests/desk/test_market_store.py tests/test_atomic_write.py tests/test_run_evidence.py tests/test_hygiene.py -n 4
+  -> 1 failed, 50 passed (the 6 subprocess tests pass)
+The remaining one, tests/test_run_evidence.py::test_every_run_cited_in_this_repository_is_tracked, fails in
+scripts/check_run_evidence.py:123 _git_paths with NotADirectoryError [WinError 267]; it fails identically on the
+base checkout D:/Разобрать/nt/neural_trade (remediation/plan 8521060e): "1 failed, 1 warning in 0.18s".
+Pre-existing, not caused by NT-305.
