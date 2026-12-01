@@ -50,7 +50,10 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 
 ## In progress / blocked
 
-- Nothing running. Pinned worktrees of the 2026-11-27/28 runs (keep): `D:/Разобрать/nt/nt_exp_acc_seeds`,
+- **NT-307** (train the direction skip, P1): an implementer (Opus medium) is on `nt-307` in `D:/Разобрать/nt/nt_307`,
+  working on criteria (1)-(3) (switches, standardisation, logistic start, tests). The study (4) needs a GPU budget
+  (about 3.5 GPU-h) after the merge.
+- No GPU job is running. Pinned worktrees of the 2026-11-27/28 runs (keep): `D:/Разобрать/nt/nt_exp_acc_seeds`,
   `nt_exp_acc_binance`, `nt_exp_acc_h`; merged branch worktrees `nt_305`, `nt_306`. The heavy files of those 49 cells
   are in `runs/scenarios/acc_recheck_*` (git-ignored, this machine only). Untracked `runs/nt_l2_run.log`,
   `runs/screens_smoke_console.log` (an earlier session's) stay; `.claude/settings.json` is still the owner's edit.

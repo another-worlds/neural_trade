@@ -4091,7 +4091,13 @@ changes).
 
 **The direction skip is never trained: give it standardised features and a fitted start**
 
-- **status:** todo (the H1 arm `no_skip` of acc_recheck_v1 measures the cost of today's skip first)
+- **status:** in-progress (2026-12-01).
+  - Criteria (1)-(3) are with the implementer (Opus medium: the training-code escalation) on branch `nt-307`,
+    worktree `D:/Разобрать/nt/nt_307`.
+  - Criterion (4), the GPU study: 2 arms × 3 seeds × 5 judgement folds that no choice used is about 30 cells at
+    ~7 min, about 3.5 GPU-h. That is over the 3-hour cap, so it goes to the owner, unless the funnel (question C) runs
+    a 1-seed screen first.
+  - Earlier note: the H1 arm `no_skip` of acc_recheck_v1 measured the cost of today's skip first.
 - **priority / type / role:** P1 / bug / implementer
 - **area:** `src/neural_trade/models/gru_attention.py` (skip features and Dense, lines ~26-36, 91-92), `models/head_kit.py:121`, the trainer hook pattern of NT-305, `core/config.py`, a new test file
 - **depends on:** acc_recheck_v1 H1 result
