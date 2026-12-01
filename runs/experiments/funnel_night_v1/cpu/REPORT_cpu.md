@@ -58,8 +58,8 @@ Absolute path_k1 AUC: HAR 0.6076, R 0.6314, R + noR 0.6424.
 
 ## Not done
 
-- No per-family attribution of H4 yet: which of RSI, Stochastic, Williams, Donchian, ADX, the keys... carry it.
-- k = 2 barriers and other horizons are untested.
+- The per-family attribution and the reach to other k and horizons below are exploratory, on dev folds only. They
+  are not confirmed.
 - This is linear and CPU-only; no network is involved.
 
 ## Exploratory attribution after the confirmation (night_cpu_families.py, result_families.txt; 9 dev folds only)
