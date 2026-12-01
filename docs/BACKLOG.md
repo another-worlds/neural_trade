@@ -4244,6 +4244,43 @@ changes).
 - **acceptance:** (1) a CPU baseline record (HAR logistic, per horizon and k) in the evaluation report; (2) an opt-in head with a proper scoring rule (BCE) per horizon and k; (3) a pre-registered study under D-070: does the network head beat the HAR logistic out of sample (minimum effect fixed in the SPEC)?
 - **source:** acc_recheck_v1 (2026-11-28), cpu-unsigned; tactical T10/T12 (barrier hits H3).
 
+### NT-321
+
+**A precomputed indicator bank: EMAs on a log grid of periods, computed once per dataset; learned periods by interpolation**
+
+- **status:** todo
+- **priority / type / role:** P2 / research then feature / experimenter (CPU screen) then implementer
+- **area:** CPU screen scripts first. Only if they pass: the data layer (a cached bank per dataset) and the
+  indicators layer (interpolation over the bank), behind a switch.
+- **depends on:** none for the CPU screen; NT-107 for the scale-free units of the trained version.
+- **why:** the owner's idea (2026-12-01, [qa record](qa/2026-12-01-strategy.md)): compute the EMAs the indicators are
+  built from once, before training, and use them both for checks and for training.
+  - Today's window EMAs restart in every window. A 240-bar EMA in a 60-bar window gives 61% of its weight to the
+    start value (page 6, section 4.2).
+  - A bank of fixed periods on a log grid is computed once over the whole history: causal and warm. Linear
+    interpolation in log period between neighbouring periods reproduces an EMA of any period in between. The
+    feature error, as a share of the feature's RMS, is 0.18% median and 0.35% max on a ×1.2 grid (43 periods,
+    2-4,000 bars), and 0.45% / 0.75% on a ×1.3 grid
+    ([check](presentation/architecture_paths/data/ema_bank_check.log), Binance 30-day file).
+  - The learned period keeps a gradient through the interpolation weights, and training no longer computes EMAs.
+  - The window-free plan rejected a different bank: one computed inside every training step around the current
+    period, at 2.8-4.2× the step cost (research/2026-09-29-window-free-plan B/FINDINGS.md Q2). Computed once, the
+    bank costs memory, not step time: for 40 periods of one series, 7 MB on the 30-day file and 0.67 GB on 4.2M bars.
+- **acceptance:**
+  1. A recorded CPU screen on the 9 Binance dev folds of acc_recheck_v1. Do warm long-period EMA features (240-4,000
+     bars, scale-free) add to the HAR and lr13 baselines, for the size of the move and for direction? Paired over
+     folds, with a threshold of +0.005 above the CPU noise.
+  2. The precision table extended to the other families' building blocks: EMAs of gains and losses (RSI), true
+     range (ATR), and rolling min/max grids (Stochastic, Williams %R, Donchian).
+  3. Only if (1) passes: an opt-in switch that reads a bank cached once per dataset (causal, normalisers fit on the
+     training block, D-034), with interpolated learnable periods. The default is unchanged (golden run), and the D-018
+     step time is measured.
+  4. Only then: a pre-registered A/B against the window engine (D-070).
+- **source:** owner 2026-12-01; presentations/6_architecture_paths.html section 4.2; the bank check above; window-free
+  plan B/FINDINGS.md Q2.
+- **note:** a candidate alternative to the series engine (NT-064 to NT-068) for warm indicators. It does not replace
+  the plan of D-037 unless (1)-(4) support it.
+
 ## Done log
 
 Items closed at earlier milestone reviews: the remediation plan's phases 0, A (M1, M2, M4), B and C, and

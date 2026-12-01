@@ -26,28 +26,25 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 
 ## Done this session (2026-12-01; ultracode off; no subagents)
 
-- **Strategic session** ([qa record](qa/2026-12-01-strategy.md), the owner's words verbatim): the page
-  [presentations/5_strategy_vision.html](../presentations/5_strategy_vision.html) (Russian, dark): how we verify (noise
-  ruler, base-rate trap, best-of-N, cost against detectable effect, a funnel), frontier validation practice and ranked
-  candidates, the original attention-GRU (master 7002a71) with its gradient defects and the geometry results, frontier
-  tasks for later, and a control panel over all 160 Config fields and 15 strategies. The panel writes a train command, a
-  scenario YAML (changes as a variant against control) and a strategy YAML. Built by
-  `docs/presentation/strategy_vision/build.py`; data provenance in its README. Checked in headless Chrome at 1280 and
-  390 px, no console errors.
-- **New CPU measurements** (`docs/presentation/strategy_vision/data/`): the same walk-forward logistic on 15 min / 1 h /
-  6 h / 1 d / 1 w bars scores AUC 0.554 / 0.552 / 0.518 / 0.516 / 0.510. 15 min and 1 h fall to 0.52 in 2025. Daily
-  accuracy is 51.3%, below "always up" at 52.3%. At a 15-day horizon, "always up" scores at least 60% in 38% of 200-day
-  windows. The original notebook's 9 stored accuracy tables (480 test minutes) all sit inside the coin band, except one
-  below it. The owner's daily branch is in neither GitHub repository (as tactical H29 found).
-- From the tactical journal, for the record: JEPA (H34-H55) and foundation models (H97: Chronos-2, TTM, Kronos,
-  VisionTS) add nothing beyond HAR or controls. LightGBM on 12 regime keys (H97 M7) passed both targets on two looks.
-- **Architecture paths** (the owner's follow-up): [presentations/6_architecture_paths.html](../presentations/6_architecture_paths.html),
-  builder `docs/presentation/architecture_paths/`. It sets out five depths for the original network: done, hygiene,
-  new inputs and targets, new core, new network. Each depth has a cost, estimated effects and a stop condition. The
-  reworked network is learned indicators plus a linear anchor (HAR, lr13, regime keys), with each head = anchor + Δ.
-  A gated path follows; question D.
-- The owner confirmed the report format ("Это очень крутой формат отчетов"); it is now in CLAUDE.md "Talking to the owner".
-- **Agent ledger:** no subagents; the lead only (Opus 5.5 high).
+- **Strategy page** ([qa record](qa/2026-12-01-strategy.md), the owner's words verbatim):
+  [presentations/5_strategy_vision.html](../presentations/5_strategy_vision.html). It covers how we verify, frontier
+  practice with ranked candidates, the original attention-GRU (master 7002a71) and geometry, frontier tasks, and a
+  control panel over the 160 Config fields and 15 strategies that writes commands and YAML. The builder is
+  `docs/presentation/strategy_vision/`, with data provenance in its README.
+- **Architecture paths page** (the owner's follow-up):
+  [presentations/6_architecture_paths.html](../presentations/6_architecture_paths.html). It sets out five depths, from
+  hygiene to a new network made of learned indicators plus a linear anchor (HAR, lr13, regime keys), with each head =
+  anchor + Δ. A gated path follows (question D).
+- **New CPU measurements:**
+  - Timeframes: one walk-forward logistic scores AUC 0.554 / 0.552 / 0.518 / 0.516 / 0.510 on 15 min / 1 h / 6 h /
+    1 d / 1 w bars; 15 min and 1 h fall to 0.52 in 2025.
+  - Daily base-rate trap: "always up" scores at least 60% in 38% of 200-day windows at a 15-day horizon.
+  - The original notebook's accuracy tables sit inside the noise band. The owner's daily branch was not found.
+  - An EMA bank on a ×1.2 log grid reproduces any period with 0.18% feature error (NT-321).
+- From the tactical journal, for the record: JEPA (H34-H55) and foundation models (H97) add nothing beyond HAR or
+  controls. LightGBM on 12 regime keys (H97 M7) passed both targets on two looks.
+- **Recorded:** the owner's report format, in CLAUDE.md "Talking to the owner". **Filed:** NT-321, the owner's idea of
+  a precomputed indicator bank. **Agent ledger:** no subagents; the lead only (Opus 5.5 high).
 
 ## In progress / blocked
 
@@ -90,7 +87,8 @@ updates; NT-050 budget heads-up.
    yardsticks, alignment guard), NT-107 (scale-free units, with NT-306), NT-319 (QA and merge `nt-tactical-harscale`).
 2. **Experimenter slot:** NT-312 (run-to-run noise in the default and the deterministic mode, with the step cost), then
    one multi-seed confirmation study (D-070) of NT-307's fix + `var_context` + `chan_norm` against the default on
-   Binance OOS blocks never scored, 3 seeds per fold. If the owner adopts C, CPU screens come first: size-of-move heads
-   (NT-320) and regime keys against the HAR logistic on stored predictions, before any GPU study.
+   Binance OOS blocks never scored, 3 seeds per fold. If the owner adopts C or D (a), CPU screens come first, before
+   any GPU study: NT-321 (1) (warm long EMAs from a precomputed bank), size-of-move heads (NT-320) and regime keys,
+   each against the HAR logistic.
 3. **Lead:** questions A-D. If D is (a), page 6 section 4.8 orders the model work: hygiene first, then the CPU
    screens. The desk track continues when the owner answers its order question (Q2).
