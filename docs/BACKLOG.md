@@ -4334,6 +4334,25 @@ changes).
      under its mutation.
 - **source:** qa-deep on NT-307, 2026-12-01.
 
+### NT-324
+
+**Scenario runs interleave arms within each fold, so per-step speed can be compared inside a study**
+
+- **status:** todo
+- **priority / type / role:** P3 / feature / implementer
+- **area:** `src/neural_trade/experiments/` (the runner's cell order), its tests, RUNBOOK "Speed"
+- **depends on:** -
+- **why:** qa-deep on funnel_night_v1 (2026-12-02).
+  - sec_per_step is bimodal with machine load: about 0.43 on a quiet machine, 0.46-0.66 under contention.
+  - The engine ran every control cell first, then every hygiene cell, so arm and time of day are confounded. The
+    paired per-step ratio came out 0.91 in stage 2 and 1.11 in stage 3, and neither number can be used.
+  - D-018 needs a clean comparison before a default changes.
+- **acceptance:**
+  1. `scenario run` orders cells fold-major, with the arms alternating inside each fold; a test pins the order.
+  2. Resuming a scenario keeps its done cells; a test covers it.
+  3. A small helper or CLI report gives the paired per-fold ratio of sec_per_step between two arms from adjacent cells.
+- **source:** qa-deep report `D:/Разобрать/nt/nt_qa/funnel_night_v1/`, check 8.
+
 ## Done log
 
 Items closed at earlier milestone reviews: the remediation plan's phases 0, A (M1, M2, M4), B and C, and

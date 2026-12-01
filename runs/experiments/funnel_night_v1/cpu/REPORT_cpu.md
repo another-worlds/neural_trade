@@ -10,6 +10,11 @@ the mean is at least the minimum effect. That rule is weaker than the project's 
 - **H3:** inconclusive, as before.
 The NT-032 verdicts are the ones that count.
 
+**Pre-registration (qa-deep, 2026-12-02).** `SPEC_cpu_confirm.md` was committed together with its results (7e378989,
+21:23:22), so git cannot show that it came first. The lead wrote the SPEC before running `night_cpu_confirm.py`, in the
+same session, but the only record of that order is the session transcript. From now on, a stage-3 SPEC is committed
+alone before its runs (OPERATING_MODEL "The funnel", step 3).
+
 **Answer:**
 - **A range-aware anchor beats the close-only HAR on the barrier-touch target.** The anchor is HAR plus Parkinson
   high-low variance, the 15/60-bar range, ATR and Bollinger bandwidth. Confirmed on 18 untouched Binance folds:

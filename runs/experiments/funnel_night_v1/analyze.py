@@ -122,6 +122,8 @@ else:
         holm[m] = run_max
     for m in hyp:
         x = res[fin][m]
+        # NOTE (lead, 2026-12-02): this is stage 2's pass rule plus Holm, NOT the NT-032 rule the SPEC names
+        # (lower bound >= min effect); rejudge_nt032.py gives the verdicts that count. Kept as run.
         # confirmed: Holm-adjusted p < 0.05 and mean >= min effect and lower bound > 0;
         # refuted: the whole interval below the minimum effect; else inconclusive
         if holm[m] < 0.05 and x["mean"] >= MIN[m] and x["lo"] > 0:

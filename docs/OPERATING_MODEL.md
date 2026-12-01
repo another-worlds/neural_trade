@@ -228,8 +228,11 @@ live here only; RUNBOOK, the agent files and the backlog point here.
      the metric that carries information (the size of the move rather than direction AUC differences of 0.005-0.02),
      and records how many arms and metrics were tried.
   3. **Confirmation:** finalists only, on folds whose OOS blocks no stage used. At least 3 seeds per fold (D-070) and
-     at least 5 folds (D-046). The paired comparator applies a Holm correction over the tried hypotheses. The SPEC
-     and QA apply here.
+     at least 5 folds (D-046). The paired comparator applies a Holm correction over the tried hypotheses. Its rule
+     decides: a hypothesis is confirmed only when its interval's lower bound is at least the minimum effect
+     (`comparator.py` `_verdict_from_ci`). Stage 2's pass rule (mean at least the effect, lower bound above 0) does
+     not decide here (funnel_night_v1). The SPEC and QA apply. The SPEC is committed alone, before its runs, for a
+     CPU stage 3 as for a GPU one.
   4. **Lockbox or forward months:** looked at once.
 
   Stages 1-2 need no owner budget beyond the GPU rules. Stage 3 keeps the 3-hour cap unless the owner grants more.

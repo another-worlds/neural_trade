@@ -115,13 +115,21 @@ Per-fold seed means, control then hygiene ([result_stage3.json](result_stage3.js
 
 - **Stage 2:** 4 screened hypotheses (2 arms × 2 primaries), as registered.
 - **Stage 3:** 2 hypotheses, Holm over both.
-- Nothing else ran on these folds.
+- No other network arm ran on these folds.
+- **Price-only models did score the same OOS blocks:**
+  - the CPU confirmation (`cpu/night_cpu_confirm.py`, 21:23, before stage 3) scored HAR and logistic models on all of
+    sets A and B;
+  - `baselines_setB.py` did the same on set B after stage 3.
+  These are judgements, not choices for the GPU arms, so the verdict is unaffected (qa-deep check 2).
 - The attribution screen adds 6 exploratory tries on set A (SPEC_attribution.md).
 
 ## GPU time and the stop rule
 
-- **Smoke test:** the hygiene combination ran end to end on a tiny layout (EPOCHS 2, scratch store). Its
-  `metrics.jsonl` shows `lambda_extended_trend` at 0.0 after calibration.
+- **Smoke test:** the experimenter reports that the hygiene combination ran end to end on a tiny layout (EPOCHS 2,
+  scratch store). QA could not check this, because the scratch store is not kept. The 24 real hygiene cells do show
+  `lambda_extended_trend` at 0.0 in `metrics.jsonl`; control shows 0.1.
+- **SPEC timing:** SPEC.md's header says "fixed ~21:30", but its only commit, 006d0d20, is at 21:12:52. That is 3
+  minutes before the first launch, and the commit is the evidence.
 - **Stage 2:** 21:15:57 to 23:39:32, about 2.4 h ([driver_stage2.log](driver_stage2.log), 27 launches).
 - **Stage 3:** 23:40:22 to 02:44:29, about 3.1 h ([driver_stage3.log](driver_stage3.log), 30 launches).
 - **Total:** about 5.5 GPU-h, against the SPEC's estimate of 6.9.
@@ -139,10 +147,42 @@ Per-fold seed means, control then hygiene ([result_stage3.json](result_stage3.js
 ## Files and run ids
 
 - **Analysis:** [analyze.py](analyze.py); **cell runner:** [run_cells.sh](run_cells.sh).
+- **Superseded verdict lines.** The verdict lines in `result_stage3.json` (`verdict_dir: "CONFIRMED"`) and
+  `tables_stage3.txt` ("VERDICT dir: CONFIRMED") are superseded by [rejudge_nt032.txt](rejudge_nt032.txt). Their
+  numbers stand. Those lines came from `analyze.py:127`, which encodes the stage-2 pass rule, not NT-032.
 - **Per-cell values with their run ids:** [cells_stage2.json](cells_stage2.json) and [cells_stage3.json](cells_stage3.json).
 - **Run stores:** `runs/scenarios/funnel_night_v1_screen/` (27 cells) and `runs/scenarios/funnel_night_v1_confirm/`
   (30 cells). Light files are committed; weights and predictions stay local (NT-010).
 - **Stage-3 scenario:** `configs/scenarios/funnel_night_v1_confirm.yaml`.
+
+## QA (qa-deep, Opus high; 2026-12-02 ~03:30; read-only against aaf4a0ac)
+
+**PASS on all checks.** Report and scripts: `D:/Разобрать/nt/nt_qa/funnel_night_v1/`.
+- **Setup.** SPEC first; 57/57 cells carry their arm's overrides, the Binance file (sha256 b2b28099…), the set A or
+  set B starts and commit 006d0d20. No test-fold cell exists.
+- **Fold sets.** Sets A, B and acc_recheck_binance do not overlap.
+- **Recomputation.** Every cell was recomputed from `predictions_oos.npz`. Largest differences: direction AUC 0, size
+  6e-17, CRPSS 3e-8 (the const_var baseline was rebuilt from the CSV).
+- **Duplicates:** none.
+- **Stages.** Stage 2's numbers and finalist hold. Stage 3 under NT-032 with Holm: size confirmed, direction
+  inconclusive.
+  - No reading that keeps the fold as the unit and the comparator's two-sided convention confirms direction.
+  - A one-sided α = 0.05 would confirm it, at α ≥ 0.0434, but that is not the comparator's convention.
+- **CPU re-judge:** checked; H2 is inconclusive.
+- **Stop rule:** 2.39 h + 3.07 h; last launch 02:39.
+
+**Speed (D-018), for information:**
+- Measured on the quiet machine: hygiene's minimum sec_per_step is 0.4283 / 0.4304 against control's 0.4276 / 0.4297,
+  a ratio of about 1.00.
+- The paired ratios are confounded with machine load: stage 2 gives 0.91 [0.83, 1.01] and stage 3 gives 1.11
+  [0.91, 1.36]. The engine ran all control cells first, then all hygiene cells.
+- A default change needs a clean measurement.
+
+**Fixed after QA:**
+- the "nothing else ran" line;
+- the superseded verdict lines in result_stage3.json and tables_stage3.txt;
+- the smoke-test and SPEC-time notes.
+The CPU erratum QA found missing at aaf4a0ac was committed in e29841bc.
 
 ## Follow-ups
 
