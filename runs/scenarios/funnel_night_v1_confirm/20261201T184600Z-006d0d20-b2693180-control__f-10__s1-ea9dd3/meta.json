@@ -1,0 +1,137 @@
+{
+  "run_id": "20261201T184600Z-006d0d20-b2693180-control__f-10__s1-ea9dd3",
+  "seed": 1,
+  "tags": [
+    "scenario",
+    "funnel_night_v1_confirm",
+    "dev"
+  ],
+  "created_utc": "20261201T184600Z",
+  "dataset": {
+    "path": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv",
+    "sha256": "b2b2809957c746d25e73711fe1ae6c03890467e2f048d21833a9803d090a1bba",
+    "size_bytes": 35206667,
+    "loader": "csv",
+    "n_rows": 542880,
+    "n_bars": 542880,
+    "first_timestamp": "2025-10-01T00:00:00",
+    "last_timestamp": "2026-10-12T23:59:00",
+    "gaps": {
+      "policy": "drop",
+      "bar_minutes": 1.0,
+      "n_gaps": 0,
+      "n_missing_bars": 0,
+      "longest_gap_bars": 0,
+      "n_windows_dropped": 0,
+      "flat_runs": {
+        "n_runs": 0,
+        "n_bars": 0,
+        "longest_bars": 0
+      }
+    }
+  },
+  "setup": {
+    "bar_minutes": 1,
+    "LOOKBACK": 60,
+    "HORIZON_STEPS": [
+      10,
+      15,
+      20
+    ],
+    "symbol": "BTC/USDT",
+    "quote_currency": "USDT",
+    "window_minutes": 60,
+    "horizon_minutes": [
+      10,
+      15,
+      20
+    ],
+    "trend_minutes": [
+      10,
+      15,
+      20
+    ],
+    "cost_profile": {
+      "fee_bps": 0.0,
+      "half_spread_bps": 0.0,
+      "slippage_bps": 0.0
+    }
+  },
+  "engine": {
+    "schema_version": 1,
+    "scenario": "funnel_night_v1_confirm",
+    "cell_key": "control__f-10__s1",
+    "configuration": "control",
+    "variant": "control",
+    "params": {},
+    "fold": -10,
+    "fold_id": 1,
+    "n_usable_folds": 10,
+    "role": "dev",
+    "seed": 1,
+    "config_hash": "cf94f42233f0",
+    "settings_hash": "ff514fca1d28",
+    "spec_hash": "2fdf2f9eccd5",
+    "commit": "006d0d20",
+    "strategy": {
+      "name": "calibrated_quantile",
+      "params": {}
+    },
+    "backtest": {},
+    "run": {
+      "calibrate": true,
+      "save_artifacts": false,
+      "indicator_report": false
+    },
+    "spec": "configs\\scenarios\\funnel_night_v1_confirm.yaml"
+  },
+  "blocks": {
+    "fold": -10,
+    "fold_id": 1,
+    "n_usable_folds": 10,
+    "gap": 80,
+    "train": {
+      "start": 53238,
+      "stop": 96438,
+      "n": 43200,
+      "n_dropped": 0,
+      "first_timestamp": "2025-11-07T00:17:00",
+      "last_timestamp": "2025-12-07T00:16:00"
+    },
+    "val": {
+      "start": 96517,
+      "stop": 126517,
+      "n": 30000,
+      "n_dropped": 0,
+      "first_timestamp": "2025-12-07T01:36:00",
+      "last_timestamp": "2025-12-27T21:35:00"
+    },
+    "cal": {
+      "start": 126596,
+      "stop": 156596,
+      "n": 30000,
+      "n_dropped": 0,
+      "first_timestamp": "2025-12-27T22:55:00",
+      "last_timestamp": "2026-01-17T18:54:00"
+    },
+    "test": {
+      "start": 156675,
+      "stop": 171526,
+      "n": 14851,
+      "n_dropped": 0,
+      "first_timestamp": "2026-01-17T20:14:00",
+      "last_timestamp": "2026-01-28T03:44:00"
+    },
+    "read_range": {
+      "first_timestamp": "2025-11-07T00:17:00",
+      "last_timestamp": "2026-01-28T03:44:00"
+    },
+    "planned_start": "2025-11-07T00:17:00",
+    "windows_dropped": {
+      "train": 0,
+      "val": 0,
+      "cal": 0,
+      "test": 0
+    }
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "name": "funnel_night_v1_confirm",
+  "description": "funnel_night_v1 stage 3: control vs hygiene (finalist), Binance set B folds -10..-6, seeds 0-2.",
+  "base_config": "../default.yaml",
+  "overrides": {
+    "CSV_PATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv",
+    "FOLD_LAYOUT": "timed",
+    "TRAIN_MINUTES": 43200,
+    "VAL_MINUTES": 30000,
+    "CAL_MINUTES": 30000,
+    "TEST_MINUTES": 14851,
+    "FOLD_STARTS": [
+      "2025-11-07T00:17:00",
+      "2025-12-07T22:50:00",
+      "2026-01-07T21:23:00",
+      "2026-02-07T19:56:00",
+      "2026-03-10T18:29:00",
+      "2026-04-10T17:02:00",
+      "2026-05-11T15:35:00",
+      "2026-06-11T14:08:00",
+      "2026-07-12T12:41:00",
+      "2026-07-22T20:12:00"
+    ],
+    "N_FOLDS": 10,
+    "SHUFFLE_BUFFER": 0,
+    "BATCH_SIZE": 1024,
+    "EPOCHS": 14
+  },
+  "variants": {
+    "control": {},
+    "hygiene": {
+      "DIRECTION_SKIP_INIT": "logistic",
+      "DIRECTION_SKIP_STANDARDIZE": true,
+      "DIRECTION_DEEP_ZERO_INIT": true,
+      "VARIANCE_CONTEXT": true,
+      "TRUNK_INPUT_NORM": "standardize",
+      "LAMBDA_EXTENDED_TREND": 0.0
+    }
+  },
+  "sweep": {
+    "mode": "grid",
+    "axes": {}
+  },
+  "folds": [
+    -10,
+    -9,
+    -8,
+    -7,
+    -6
+  ],
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "strategy": {
+    "name": "calibrated_quantile",
+    "params": {}
+  },
+  "backtest": {},
+  "run": {
+    "calibrate": true,
+    "save_artifacts": false,
+    "indicator_report": false
+  }
+}

@@ -1,0 +1,9 @@
+GPU stage 3 (hygiene - control, 5 folds, 3-seed means):
+size                   mean +0.0554  95% [+0.0314, +0.0795]  Holm level 0.9750: [+0.0252, +0.0857]  min 0.02  p(min-effect null) 0.0150  -> beats (confirmed)
+direction              mean +0.0197  95% [+0.0078, +0.0317]  Holm level 0.9500: [+0.0078, +0.0317]  min 0.01  p(min-effect null) 0.0868  -> inconclusive
+
+CPU confirmation (18 folds) under the NT-032 rule:
+H1 path_k1 R-base      mean +0.0238  95% [+0.0195, +0.0282]  Holm level 0.9875: [+0.0180, +0.0296]  min 0.01  p(min-effect null) 0.0000  -> beats (confirmed)
+H4 path_k1 noR|R       mean +0.0111  95% [+0.0072, +0.0150]  Holm level 0.9833: [+0.0062, +0.0160]  min 0.005  p(min-effect null) 0.0044  -> beats (confirmed)
+H2 end_k1 R-base       mean +0.0121  95% [+0.0079, +0.0163]  Holm level 0.9750: [+0.0072, +0.0170]  min 0.01  p(min-effect null) 0.3089  -> inconclusive
+H3 big20 R-base        mean +0.0049  95% [+0.0030, +0.0068]  Holm level 0.9500: [+0.0030, +0.0068]  min 0.005  p(min-effect null) 1.0000  -> inconclusive
