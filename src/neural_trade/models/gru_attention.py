@@ -21,6 +21,7 @@ from tensorflow.keras import layers, models, regularizers
 from neural_trade.core.config import VARIANCE_CONTEXT_FEATURES
 from neural_trade.core.horizons import horizon_keys, n_horizons
 from neural_trade.indicators import num_learnable_logits
+from neural_trade.models.layers.direction_skip import apply_direction_skip_norm, skip_kernel_initializer
 from neural_trade.models.layers.trunk_input_norm import apply_trunk_input_norm
 from neural_trade.models.layers_registry import Layers
 
@@ -90,8 +91,16 @@ def _direction_head(config, tower, skip_features, name, bias_init):
     tower_kernel_init = 'zeros' if bool(getattr(config, 'DIRECTION_DEEP_ZERO_INIT', False)) else 'glorot_uniform'
     tower_logit = layers.Dense(1, name=f'{name}_logit', bias_initializer=bias_init,
                                kernel_initializer=tower_kernel_init)(tower)
+    # DIRECTION_SKIP_INIT (NT-307): 'glorot' (default) passes no initializer, Keras's own glorot default:
+    # today's graph and weights; 'zero' / 'logistic' start the kernel at 0 ('logistic' is then fitted
+    # before the first step, models/layers/direction_skip.py).
+    skip_kw = {}
+    skip_kernel_init = skip_kernel_initializer(config)
+    if skip_kernel_init is not None:
+        skip_kw['kernel_initializer'] = skip_kernel_init
     skip_logit = layers.Dense(1, name=f'{name}_skip', use_bias=False,
-                              kernel_regularizer=regularizers.L2(float(config.DIRECTION_SKIP_L2)))(skip_features)
+                              kernel_regularizer=regularizers.L2(float(config.DIRECTION_SKIP_L2)),
+                              **skip_kw)(skip_features)
     return layers.Activation('sigmoid', name=name)(layers.Add()([tower_logit, skip_logit]))
 
 
@@ -325,6 +334,9 @@ def build_gru_attention(config) -> tf.keras.Model:
     skip_features = None
     if bool(getattr(config, 'DIRECTION_SKIP', False)):
         skip_features = layers.Lambda(_trailing_return_features, name='direction_skip_features')(close_seq)
+        # DIRECTION_SKIP_STANDARDIZE (NT-307): a frozen per-feature standardisation measured on the
+        # training windows before the first step; off (default) adds no layer.
+        skip_features = apply_direction_skip_norm(config, skip_features)
 
     # ---- ONE TOWER PER HORIZON (h0 .. h{N-1}, N = len(config.HORIZON_STEPS); NT-042, D-022) ----
     # Built in horizon order with exactly the layers (and the layer-creation order) of the

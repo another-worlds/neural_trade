@@ -731,6 +731,21 @@ class Config:
                                         "without a skip there is nothing for the deep logit to start from - the "
                                         "head keeps its usual glorot-initialised Dense(1, sigmoid)); default off "
                                         "keeps the golden run bit-for-bit (NT-104)", unit="flag")
+    DIRECTION_SKIP_INIT: str = _f("glorot", "direction",
+                                  "how the DIRECTION_SKIP kernel starts (NT-307, acc_recheck_v1 C0): 'glorot' "
+                                  "(default, today's random start); 'zero' (the kernel starts at 0); 'logistic' "
+                                  "(before the first training step, per horizon, the skip kernel and the direction "
+                                  "head bias are set to an L2 logistic regression of the training-block direction "
+                                  "labels, with the loss's deadband mask, on the skip features as the head reads them; "
+                                  "penalty DIRECTION_SKIP_L2 against the mean BCE; training block only). Needs "
+                                  "DIRECTION_SKIP (validate refuses a non-glorot value without it)",
+                                  unit="name", choices=("glorot", "zero", "logistic"), ignore_case=True)
+    DIRECTION_SKIP_STANDARDIZE: bool = _f(False, "direction",
+                                          "standardise the DIRECTION_SKIP features per feature with training-block "
+                                          "statistics measured before the first step, frozen as non-trainable "
+                                          "weights saved with weights.h5 (NT-307; the NT-305 pattern); off (default) "
+                                          "adds no layer. Needs DIRECTION_SKIP (validate refuses it without)",
+                                          unit="flag")
     DIRECTION_LOSS: str = _f("bce", "direction",
                              "'bce' (proper scoring rule) or 'focal_dice' (legacy: its optimum is a constant extreme)",
                              unit="name", choices=("bce", "focal_dice"))
@@ -960,6 +975,12 @@ class Config:
                 and str(self.MODEL_NAME or "gru_attention") not in ("gru_attention", "gru_small")):
             bad(f"TRUNK_INPUT_NORM={self.TRUNK_INPUT_NORM!r} needs a recurrent trunk (MODEL_NAME gru_attention "
                 f"or gru_small), got MODEL_NAME={self.MODEL_NAME!r}")
+        if str(self.DIRECTION_SKIP_INIT).lower() not in ("glorot", "zero", "logistic"):
+            bad(f"DIRECTION_SKIP_INIT must be 'glorot', 'zero' or 'logistic', got {self.DIRECTION_SKIP_INIT!r}")
+        elif not self.DIRECTION_SKIP and (str(self.DIRECTION_SKIP_INIT).lower() != "glorot"
+                                          or self.DIRECTION_SKIP_STANDARDIZE):
+            bad(f"DIRECTION_SKIP_INIT={self.DIRECTION_SKIP_INIT!r} / DIRECTION_SKIP_STANDARDIZE="
+                f"{self.DIRECTION_SKIP_STANDARDIZE!r} need DIRECTION_SKIP on (NT-307)")
         canonical = ("open", "high", "low", "close", "volume")
         series = list(self.INPUT_SERIES or [])
         if "close" not in series:
