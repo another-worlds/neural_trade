@@ -1,0 +1,800 @@
+{
+ "strategies": [
+  {
+   "name": "threshold_spike",
+   "doc": "Primary-horizon (h1 at three horizons) direction threshold with a variance-spike veto and exit",
+   "params": [
+    {
+     "name": "p_long",
+     "default": 0.65,
+     "search": null
+    },
+    {
+     "name": "p_short",
+     "default": 0.35,
+     "search": null
+    },
+    {
+     "name": "min_confidence",
+     "default": 0.5,
+     "search": null
+    },
+    {
+     "name": "exit_long_below",
+     "default": 0.45,
+     "search": null
+    },
+    {
+     "name": "exit_short_above",
+     "default": 0.55,
+     "search": null
+    },
+    {
+     "name": "min_agreeing_horizons",
+     "default": 2,
+     "search": null
+    },
+    {
+     "name": "tp_pct",
+     "default": 0.015,
+     "search": null
+    },
+    {
+     "name": "sl_pct",
+     "default": 0.01,
+     "search": null
+    },
+    {
+     "name": "max_hold",
+     "default": 30,
+     "search": null
+    },
+    {
+     "name": "warmup_bars",
+     "default": 20,
+     "search": null
+    }
+   ],
+   "tags": [
+    "notebook",
+    "trade.ipynb"
+   ]
+  },
+  {
+   "name": "enhanced_multi_horizon",
+   "doc": "Confidence-weighted multi-horizon consensus; delta-based take-profit, sigma-based stop.",
+   "params": [
+    {
+     "name": "min_agreement",
+     "default": 0.5,
+     "search": null
+    },
+    {
+     "name": "min_signal_strength",
+     "default": 0.15,
+     "search": null
+    },
+    {
+     "name": "base_entry_threshold",
+     "default": 0.45,
+     "search": null
+    },
+    {
+     "name": "min_confidence",
+     "default": 0.15,
+     "search": null
+    },
+    {
+     "name": "require_magnitude_coherence",
+     "default": false,
+     "search": null
+    },
+    {
+     "name": "require_direction_alignment",
+     "default": false,
+     "search": null
+    },
+    {
+     "name": "require_consensus_side",
+     "default": true,
+     "search": null
+    },
+    {
+     "name": "size_base",
+     "default": 0.5,
+     "search": null
+    },
+    {
+     "name": "size_confidence_mult",
+     "default": 0.3,
+     "search": null
+    },
+    {
+     "name": "size_strength_mult",
+     "default": 0.2,
+     "search": null
+    },
+    {
+     "name": "tp1_delta_mult",
+     "default": 0.5,
+     "search": null
+    },
+    {
+     "name": "tp2_delta_mult",
+     "default": 1.0,
+     "search": null
+    },
+    {
+     "name": "sl_vol_mult",
+     "default": 1.5,
+     "search": null
+    },
+    {
+     "name": "tp1_min_bars",
+     "default": 5,
+     "search": null
+    },
+    {
+     "name": "reversal_long",
+     "default": 0.4,
+     "search": null
+    },
+    {
+     "name": "reversal_short",
+     "default": 0.6,
+     "search": null
+    },
+    {
+     "name": "incoherence_min_bars",
+     "default": 3,
+     "search": null
+    },
+    {
+     "name": "max_hold",
+     "default": 30,
+     "search": null
+    },
+    {
+     "name": "min_move_sigma",
+     "default": 0.5,
+     "search": null
+    }
+   ],
+   "tags": [
+    "notebook",
+    "inference.ipynb",
+    "default"
+   ]
+  },
+  {
+   "name": "liberal",
+   "doc": "The notebook's 'liberal' variant: low thresholds, delta-based TP and SL.",
+   "params": [
+    {
+     "name": "require_magnitude_coherence",
+     "default": false,
+     "search": null
+    },
+    {
+     "name": "require_direction_alignment",
+     "default": true,
+     "search": null
+    },
+    {
+     "name": "require_consensus_side",
+     "default": true,
+     "search": null
+    },
+    {
+     "name": "min_agreement",
+     "default": 0.4,
+     "search": null
+    },
+    {
+     "name": "min_signal_strength",
+     "default": 0.1,
+     "search": null
+    },
+    {
+     "name": "min_confidence",
+     "default": 0.1,
+     "search": null
+    },
+    {
+     "name": "base_entry_threshold",
+     "default": 0.35,
+     "search": null
+    },
+    {
+     "name": "high_quality_threshold_reduction",
+     "default": 0.15,
+     "search": null
+    },
+    {
+     "name": "low_quality_threshold_increase",
+     "default": 0.1,
+     "search": null
+    },
+    {
+     "name": "high_quality_confidence",
+     "default": 0.6,
+     "search": null
+    },
+    {
+     "name": "high_quality_strength",
+     "default": 0.2,
+     "search": null
+    },
+    {
+     "name": "standard_quality_agreement",
+     "default": 0.5,
+     "search": null
+    },
+    {
+     "name": "tp1_delta_mult",
+     "default": 0.5,
+     "search": null
+    },
+    {
+     "name": "tp2_delta_mult",
+     "default": 1.0,
+     "search": null
+    },
+    {
+     "name": "sl_delta_mult",
+     "default": 0.5,
+     "search": null
+    },
+    {
+     "name": "tp1_min_bars",
+     "default": 3,
+     "search": null
+    },
+    {
+     "name": "max_hold",
+     "default": 30,
+     "search": null
+    },
+    {
+     "name": "min_move_sigma",
+     "default": 0.5,
+     "search": null
+    }
+   ],
+   "tags": [
+    "notebook",
+    "inference.ipynb"
+   ]
+  },
+  {
+   "name": "calibrated_quantile",
+   "doc": "Trade only the model's most convinced bars, with thresholds set on the CALIBRATION block.",
+   "params": [
+    {
+     "name": "long_above",
+     "default": 0.55,
+     "search": null
+    },
+    {
+     "name": "short_below",
+     "default": 0.45,
+     "search": null
+    },
+    {
+     "name": "median",
+     "default": 0.5,
+     "search": null
+    },
+    {
+     "name": "entry_quantile",
+     "default": 0.9,
+     "search": null
+    },
+    {
+     "name": "require_delta_agreement",
+     "default": false,
+     "search": null
+    },
+    {
+     "name": "sl_sigma",
+     "default": 2.0,
+     "search": null
+    },
+    {
+     "name": "size",
+     "default": 1.0,
+     "search": null
+    },
+    {
+     "name": "max_hold",
+     "default": 15,
+     "search": null
+    }
+   ],
+   "tags": [
+    "calibrated",
+    "default-for-weak-edges"
+   ]
+  },
+  {
+   "name": "buy_and_hold",
+   "doc": "Long at the first bar, held to the end.",
+   "params": [
+    {
+     "name": "max_hold",
+     "default": 1000000000,
+     "search": null
+    }
+   ],
+   "tags": [
+    "baseline"
+   ]
+  },
+  {
+   "name": "always_flat",
+   "doc": "Never trades (the zero line every strategy must beat after costs).",
+   "params": [],
+   "tags": [
+    "baseline"
+   ]
+  },
+  {
+   "name": "random_signal",
+   "doc": "Random side at a fixed entry rate, holding time and position size (the 'same frequency' null",
+   "params": [
+    {
+     "name": "trade_rate",
+     "default": 0.05,
+     "search": null
+    },
+    {
+     "name": "hold_bars",
+     "default": 10,
+     "search": null
+    },
+    {
+     "name": "seed",
+     "default": 0,
+     "search": null
+    },
+    {
+     "name": "size_frac",
+     "default": 1.0,
+     "search": null
+    }
+   ],
+   "tags": [
+    "baseline"
+   ]
+  },
+  {
+   "name": "ta_ma_cross",
+   "doc": "Fast / slow SMA crossover, in the market on the side of the faster average (module docstring).",
+   "params": [
+    {
+     "name": "fast",
+     "default": 10,
+     "search": {
+      "low": 2,
+      "high": 30,
+      "log": false
+     }
+    },
+    {
+     "name": "slow",
+     "default": 30,
+     "search": {
+      "low": 30,
+      "high": 240,
+      "log": false
+     }
+    },
+    {
+     "name": "allow_short",
+     "default": true,
+     "search": null
+    },
+    {
+     "name": "size",
+     "default": 1.0,
+     "search": null
+    },
+    {
+     "name": "max_hold",
+     "default": 1440,
+     "search": null
+    }
+   ],
+   "tags": [
+    "baseline",
+    "ta",
+    "nt-033"
+   ]
+  },
+  {
+   "name": "ta_rsi",
+   "doc": "Wilder-RSI mean reversion: buy oversold, sell overbought, out when the RSI is back at 50.",
+   "params": [
+    {
+     "name": "period",
+     "default": 14,
+     "search": {
+      "low": 2,
+      "high": 60,
+      "log": false
+     }
+    },
+    {
+     "name": "lower",
+     "default": 30.0,
+     "search": {
+      "low": 10.0,
+      "high": 40.0,
+      "log": false
+     }
+    },
+    {
+     "name": "upper",
+     "default": 70.0,
+     "search": {
+      "low": 60.0,
+      "high": 90.0,
+      "log": false
+     }
+    },
+    {
+     "name": "exit_level",
+     "default": 50.0,
+     "search": null
+    },
+    {
+     "name": "allow_short",
+     "default": true,
+     "search": null
+    },
+    {
+     "name": "size",
+     "default": 1.0,
+     "search": null
+    },
+    {
+     "name": "max_hold",
+     "default": 1440,
+     "search": null
+    }
+   ],
+   "tags": [
+    "baseline",
+    "ta",
+    "nt-033"
+   ]
+  },
+  {
+   "name": "ta_bollinger",
+   "doc": "Bollinger breakout: with the break out of SMA +- k sd, out when the close is back at the SMA.",
+   "params": [
+    {
+     "name": "period",
+     "default": 20,
+     "search": {
+      "low": 5,
+      "high": 120,
+      "log": false
+     }
+    },
+    {
+     "name": "k",
+     "default": 2.0,
+     "search": {
+      "low": 1.0,
+      "high": 3.0,
+      "log": false
+     }
+    },
+    {
+     "name": "allow_short",
+     "default": true,
+     "search": null
+    },
+    {
+     "name": "size",
+     "default": 1.0,
+     "search": null
+    },
+    {
+     "name": "max_hold",
+     "default": 1440,
+     "search": null
+    }
+   ],
+   "tags": [
+    "baseline",
+    "ta",
+    "nt-033"
+   ]
+  },
+  {
+   "name": "vol_target",
+   "doc": "Volatility-targeted long: e_t = min(max_abs_exposure, sigma* / sigma_hat_t).",
+   "params": [
+    {
+     "name": "decide_every",
+     "default": 60,
+     "search": null
+    },
+    {
+     "name": "band",
+     "default": 0.1,
+     "search": null
+    },
+    {
+     "name": "trade_to_band_edge",
+     "default": false,
+     "search": null
+    },
+    {
+     "name": "max_abs_exposure",
+     "default": 1.0,
+     "search": null
+    },
+    {
+     "name": "sigma_source",
+     "default": "model",
+     "search": null
+    },
+    {
+     "name": "horizon",
+     "default": -1,
+     "search": null
+    },
+    {
+     "name": "sigma_star",
+     "default": NaN,
+     "search": null
+    }
+   ],
+   "tags": [
+    "exposure",
+    "variance",
+    "nt-077"
+   ]
+  },
+  {
+   "name": "net_edge_kelly",
+   "doc": "Fractional-Kelly aim on the expected move net of costs, traded to the no-trade band's edge.",
+   "params": [
+    {
+     "name": "decide_every",
+     "default": 20,
+     "search": null
+    },
+    {
+     "name": "band",
+     "default": 0.1,
+     "search": null
+    },
+    {
+     "name": "trade_to_band_edge",
+     "default": true,
+     "search": null
+    },
+    {
+     "name": "max_abs_exposure",
+     "default": 1.0,
+     "search": null
+    },
+    {
+     "name": "f",
+     "default": 0.25,
+     "search": null
+    },
+    {
+     "name": "cost",
+     "default": 0.0,
+     "search": null
+    },
+    {
+     "name": "horizon",
+     "default": -1,
+     "search": null
+    }
+   ],
+   "tags": [
+    "exposure",
+    "variance",
+    "nt-077"
+   ]
+  },
+  {
+   "name": "edge_over_cost",
+   "doc": "Long / short when the Gaussian expected move |mu_t| exceeds the round-trip cost; no stop.",
+   "params": [
+    {
+     "name": "cost",
+     "default": 0.0,
+     "search": null
+    },
+    {
+     "name": "horizon",
+     "default": -1,
+     "search": null
+    },
+    {
+     "name": "size",
+     "default": 1.0,
+     "search": null
+    },
+    {
+     "name": "max_hold",
+     "default": 20,
+     "search": null
+    }
+   ],
+   "tags": [
+    "variance",
+    "nt-077"
+   ]
+  },
+  {
+   "name": "vol_regime_long",
+   "doc": "Long while predicted volatility is low; out when it rises above a higher quantile (hysteresis).",
+   "params": [
+    {
+     "name": "q_out",
+     "default": 0.8,
+     "search": null
+    },
+    {
+     "name": "q_in",
+     "default": null,
+     "search": null
+    },
+    {
+     "name": "sigma_source",
+     "default": "model",
+     "search": null
+    },
+    {
+     "name": "horizon",
+     "default": -1,
+     "search": null
+    },
+    {
+     "name": "size",
+     "default": 1.0,
+     "search": null
+    },
+    {
+     "name": "max_hold",
+     "default": 1000000000,
+     "search": null
+    },
+    {
+     "name": "in_below",
+     "default": NaN,
+     "search": null
+    },
+    {
+     "name": "out_above",
+     "default": NaN,
+     "search": null
+    }
+   ],
+   "tags": [
+    "variance",
+    "nt-077"
+   ]
+  },
+  {
+   "name": "gated_ta",
+   "doc": "A textbook TA primary (MA cross or Bollinger breakout), entered only in high predicted volatility.",
+   "params": [
+    {
+     "name": "primary",
+     "default": "ma_cross",
+     "search": null
+    },
+    {
+     "name": "q",
+     "default": 0.5,
+     "search": null
+    },
+    {
+     "name": "sigma_source",
+     "default": "model",
+     "search": null
+    },
+    {
+     "name": "horizon",
+     "default": -1,
+     "search": null
+    },
+    {
+     "name": "fast",
+     "default": 20,
+     "search": null
+    },
+    {
+     "name": "slow",
+     "default": 50,
+     "search": null
+    },
+    {
+     "name": "bb_window",
+     "default": 20,
+     "search": null
+    },
+    {
+     "name": "bb_k",
+     "default": 2.0,
+     "search": null
+    },
+    {
+     "name": "size",
+     "default": 1.0,
+     "search": null
+    },
+    {
+     "name": "max_hold",
+     "default": 60,
+     "search": null
+    },
+    {
+     "name": "gate",
+     "default": NaN,
+     "search": null
+    }
+   ],
+   "tags": [
+    "variance",
+    "nt-077"
+   ]
+  }
+ ],
+ "backtest": [
+  {
+   "name": "fill",
+   "default": "next_open"
+  },
+  {
+   "name": "fee_bps",
+   "default": 0.0
+  },
+  {
+   "name": "half_spread_bps",
+   "default": 0.0
+  },
+  {
+   "name": "slippage_bps",
+   "default": 0.0
+  },
+  {
+   "name": "tp_sl_on",
+   "default": "high_low"
+  },
+  {
+   "name": "same_bar_tiebreak",
+   "default": "sl_first"
+  },
+  {
+   "name": "max_hold",
+   "default": 30
+  },
+  {
+   "name": "mark_to_market_at_end",
+   "default": true
+  },
+  {
+   "name": "initial_equity",
+   "default": 10000.0
+  },
+  {
+   "name": "bar_minutes",
+   "default": 1.0
+  },
+  {
+   "name": "random_seeds",
+   "default": 100
+  }
+ ]
+}

@@ -1,0 +1,838 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>neural_trade · стратегия</title>
+<style>
+:root{
+  --bg:#050814; --bg2:#0a1124; --surface:#0f1730; --surface2:#15204a; --line:#26335f; --grid:#1c2650;
+  --text:#e8ecf7; --text2:#a3aecb; --text3:#717c9e;
+  --c1:#338ced; --c2:#e76624; --c3:#00a888; --c4:#d28e05; --c5:#e24d8b; --c6:#0aac23; --c7:#9887ef; --c8:#eb6263;
+  --h0:#3987e5; --h1:#d95926; --h2:#199e70;
+  --good:#0aac23; --warn:#fbb315; --bad:#dc3c3d;
+  --r:16px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  background:radial-gradient(1100px 620px at 85% -8%,rgba(120,90,230,.22),transparent 60%),
+             radial-gradient(900px 520px at -8% 28%,rgba(20,140,170,.16),transparent 60%),
+             radial-gradient(700px 500px at 60% 110%,rgba(230,90,140,.10),transparent 60%),var(--bg);min-height:100vh}
+#stars{position:fixed;inset:0;z-index:0;pointer-events:none}
+.wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 18px 80px}
+header.top{padding:34px 0 10px}
+.kicker{color:var(--c7);letter-spacing:.18em;text-transform:uppercase;font-size:12px;font-weight:600}
+h1{font-size:34px;line-height:1.15;margin:8px 0 6px;letter-spacing:-.01em}
+h1 .glow{background:linear-gradient(90deg,#9fc4ff,#c9b6ff 50%,#ffb38a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--text2);max-width:840px}
+nav.tabs{position:sticky;top:0;z-index:20;display:flex;gap:6px;flex-wrap:wrap;padding:12px 0;margin:18px 0 8px;
+  background:linear-gradient(180deg,rgba(5,8,20,.96),rgba(5,8,20,.85));backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav.tabs button{background:var(--surface);color:var(--text2);border:1px solid var(--line);border-radius:999px;padding:8px 14px;
+  font:inherit;font-size:14px;cursor:pointer;transition:.15s}
+nav.tabs button:hover{color:var(--text);border-color:#3a4a85}
+nav.tabs button.on{background:linear-gradient(90deg,#1b2b63,#2a1e5c);color:#fff;border-color:#5b6cc4;box-shadow:0 0 18px rgba(120,110,255,.25)}
+nav.tabs .min{opacity:.7;font-size:12px;margin-left:6px}
+section.tab{display:none;animation:fade .25s ease}
+section.tab.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+h2{font-size:26px;margin:22px 0 4px}
+h3{font-size:18px;margin:0 0 4px}
+.lead{color:var(--text2);margin:0 0 14px;max-width:880px}
+.strip{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0 18px}
+.strip div{background:linear-gradient(160deg,rgba(51,140,237,.14),rgba(152,135,239,.08));border:1px solid var(--line);
+  border-radius:var(--r);padding:12px 14px;color:var(--text);font-size:14px}
+.strip div b{color:#cfe0ff}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:rgba(15,23,48,.92);border:1px solid var(--line);border-radius:var(--r);padding:16px 16px 12px;margin:0 0 16px;
+  box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.card .cap{color:var(--text2);font-size:13.5px;margin:2px 0 8px}
+.card .note{color:var(--text3);font-size:12.5px;margin-top:6px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}
+.tile{background:rgba(15,23,48,.9);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.tile .big{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.tile .lbl{color:var(--text2);font-size:13px;margin-top:6px}
+.tile.a .big{color:#8fc0ff}.tile.b .big{color:#ffb08a}.tile.c .big{color:#7fe0c6}.tile.d .big{color:#d1c4ff}
+.hero{font-size:22px;line-height:1.35;margin:18px 0 6px;max-width:960px}
+.route{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:10px}
+.route button{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;color:var(--text);
+  font:inherit;cursor:pointer}
+.route button:hover{border-color:#4b5ca8}
+.route b{display:block;font-size:15px}.route span{color:var(--text2);font-size:12.5px}
+svg.chart{width:100%;height:auto;display:block;overflow:visible}
+svg text{fill:var(--text2);font:12px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+svg .grid{stroke:var(--grid);stroke-width:1}
+svg .axis{stroke:#34427a;stroke-width:1}
+svg .ref{stroke:#8a94b8;stroke-width:1;stroke-dasharray:4 4}
+svg .lbl{fill:var(--text);font-size:12.5px}
+svg .small{font-size:11px;fill:var(--text3)}
+svg .hit{fill:transparent;cursor:crosshair}
+.tip{position:fixed;z-index:50;display:none;pointer-events:none;max-width:320px;background:rgba(10,16,38,.97);color:var(--text);
+  border:1px solid #4a5aa0;border-radius:10px;padding:8px 10px;font-size:12.5px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.tip b{color:#cfe0ff}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--text2);margin:4px 0 6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px;color:var(--text2);margin:6px 0}
+.ctl input[type=range]{width:240px;accent-color:#7b8cff}
+.ctl output{color:var(--text);font-weight:600;min-width:70px}
+.badge{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:600;border:1px solid}
+.b-good{color:#7ee38f;border-color:#2f7a3a;background:rgba(10,172,35,.12)}
+.b-bad{color:#ff9c9c;border-color:#8a3434;background:rgba(220,60,61,.12)}
+.b-mid{color:#ffd27a;border-color:#7d6224;background:rgba(251,179,21,.10)}
+.b-info{color:#b7c6ff;border-color:#3d4c90;background:rgba(51,140,237,.10)}
+.gal{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.gal .g{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px}
+.gal .g h4{margin:6px 0 2px;font-size:14px}
+.gal .g p{margin:2px 0;color:var(--text2);font-size:12.5px}
+.cards4{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.ladder{display:flex;flex-direction:column;gap:8px}
+ol.src{color:var(--text2);font-size:13px;padding-left:20px}
+ol.src a{color:#9fc4ff}
+a{color:#9fc4ff}
+.two{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;align-items:start}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px;color:var(--text2)}
+.kv b{color:var(--text)}
+/* control panel */
+.panel{display:grid;grid-template-columns:230px 1fr 380px;gap:14px;align-items:start}
+.pgroups{position:sticky;top:70px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px;max-height:78vh;overflow:auto}
+.pgroups button{display:flex;justify-content:space-between;width:100%;background:none;border:1px solid transparent;color:var(--text2);
+  border-radius:10px;padding:6px 8px;font:inherit;font-size:13.5px;cursor:pointer;text-align:left}
+.pgroups button.on{background:var(--surface2);color:#fff;border-color:#3e4f99}
+.pgroups .cnt{color:var(--text3)}
+.pfields{display:flex;flex-direction:column;gap:10px}
+.pf{background:rgba(15,23,48,.92);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.pf.changed{border-color:#7b8cff;box-shadow:0 0 0 1px rgba(123,140,255,.35)}
+.pf .row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.pf .nm{font-family:ui-monospace,Consolas,monospace;font-size:13.5px;color:#dbe5ff}
+.pf .doc{color:var(--text3);font-size:12.5px;margin-top:3px}
+.pf .ru{color:var(--text);font-size:13px;margin-top:4px}
+.pf .meta{color:var(--text3);font-size:12px;margin-top:3px}
+.pf input[type=number],.pf input[type=text],.pf select,.pf textarea{background:#0b1230;color:var(--text);border:1px solid #33427a;border-radius:8px;
+  padding:5px 8px;font:13px ui-monospace,Consolas,monospace;min-width:120px}
+.pf textarea{width:100%;min-height:44px;margin-top:6px}
+.pf .err{color:#ff9c9c;font-size:12px}
+.pout{position:sticky;top:70px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;max-height:82vh;overflow:auto}
+.pout pre{background:#081029;border:1px solid #26335f;border-radius:10px;padding:10px;font:12px/1.45 ui-monospace,Consolas,monospace;color:#cfe0ff;white-space:pre;overflow-x:auto;margin:6px 0}
+.btn{background:linear-gradient(90deg,#24357a,#352a78);border:1px solid #5566c0;color:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
+.btn.ghost{background:none;color:var(--text2);border-color:var(--line)}
+.search{width:100%;background:#0b1230;color:var(--text);border:1px solid #33427a;border-radius:10px;padding:7px 10px;font:inherit;margin-bottom:8px}
+.toggle{display:flex;gap:6px;align-items:center;color:var(--text2);font-size:13px;margin:6px 0}
+footer{color:var(--text3);font-size:12.5px;margin-top:30px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:980px){.strip,.tiles,.route{grid-template-columns:1fr 1fr}.grid2,.two,.cards4{grid-template-columns:1fr}.gal{grid-template-columns:1fr 1fr}
+  .panel{grid-template-columns:1fr}.pgroups,.pout{position:static;max-height:none}}
+@media (max-width:560px){h1{font-size:26px}.strip,.tiles,.route,.gal{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){section.tab{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div class="wrap">
+<header class="top">
+  <div class="kicker">neural_trade · стратегическая сессия · 1 декабря 2026</div>
+  <h1><span class="glow">Где сигнал, где шум и куда идти дальше</span></h1>
+  <div class="sub">Всё на данных самого проекта: перепроверка точности (acc_recheck_v1), журнал тактической сессии, исходный код на ветке
+    master и новые расчёты этой сессии. Каждая цифра ведёт к файлу в репозитории; оценки помечены как оценки.</div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="s0" class="on">Обзор</button>
+  <button data-tab="s1">1 · Как мы проверяем<span class="min">~9 мин</span></button>
+  <button data-tab="s2">2 · Фронтир<span class="min">~9 мин</span></button>
+  <button data-tab="s3">3 · Исходная сеть<span class="min">~9 мин</span></button>
+  <button data-tab="s4">На потом<span class="min">~3 мин</span></button>
+  <button data-tab="s5">Пульт</button>
+</nav>
+
+<!-- ============================== S0 ============================== -->
+<section class="tab on" id="s0">
+  <div class="hero">Мы долго мерили линейкой, которая не различала 50% и 65%. Новая линейка различает 1 п.п. и показывает три вещи:
+    <b>знак движения</b> на минутах почти не предсказуем, <b>размер движения</b> предсказуем, а <b>сама сеть</b> ни разу не обучалась так, как задумана.</div>
+  <div class="tiles">
+    <div class="tile a"><div class="big">±17 п.п.</div><div class="lbl">шум старых проверок: 480 баров теста, горизонт 15 мин. Сейчас ±1 п.п. (9 фолдов Binance)</div></div>
+    <div class="tile b"><div class="big">0,527</div><div class="lbl">потолок направления на Binance для простой логистики (AUC). Сеть: 0,527 при h1, хуже при h0 и h2</div></div>
+    <div class="tile c"><div class="big">40 шагов</div><div class="lbl">столько шагов оптимизатора делала исходная сеть, а ×20 в прямом проходе почти обнулял её индикаторы</div></div>
+    <div class="tile d"><div class="big">0,72</div><div class="lbl">AUC «будет ли движение больше 20 б.п.» за 15 мин на Binance. Для знака — 0,53</div></div>
+  </div>
+  <div class="card">
+    <h3>Маршрут чтения</h3>
+    <div class="cap">Три секции по ~9 минут, обзор фронтира и пульт настроек. Наведите курсор на любой график: у каждого есть подсказки.</div>
+    <div class="route">
+      <button data-go="s1"><b>1 · Проверка</b><span>почему долго, почему «результаты» пропали, воронка</span></button>
+      <button data-go="s2"><b>2 · Фронтир</b><span>как проверяют в индустрии, что предсказуемо, кандидаты</span></button>
+      <button data-go="s3"><b>3 · Исходная сеть</b><span>attention-GRU над индикаторами, градиент, геометрия, «без окна»</span></button>
+      <button data-go="s4"><b>На потом</b><span>панель, разборщик, сборщик, JEPA</span></button>
+      <button data-go="s5"><b>Пульт</b><span>160 настроек + стратегии: карта и редактор</span></button>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>Что изменилось в понимании</h3>
+      <div class="kv">
+        <b>было</b><span>«год назад было 60–70%, теперь ничего»</span>
+        <b>стало</b><span>в версиях исходного ноутбука точность 0,42–0,59 на 8 часах теста, всё в пределах шума; 66,7% = 16 из 24 сделок с итогом −$201; дневки честно: 51,3% против 52,3% у «всегда вверх»</span>
+        <b>было</b><span>«нужна хорошая калибровка гиперпараметров»</span>
+        <b>стало</b><span>калибровку ломала сама конструкция: член без градиента задавал масштаб, индикаторы были почти константами</span>
+        <b>было</b><span>«ищем архитектуру для знака»</span>
+        <b>стало</b><span>для знака потолок задаёт информация, а не архитектура; информация есть в размере движения</span>
+      </div></div>
+    <div class="card"><h3>Ваши тезисы и мои поправки</h3>
+      <div class="kv">
+        <b>✓</b><span>«Сначала захват объёма, потом массовая проверка» — да, это воронка (1.8).</span>
+        <b>±</b><span>…но отбор работает, только если сигнал метрики больше шума, а финал знает число попыток (1.6, 1.7).</span>
+        <b>✓</b><span>«Главная проблема — несбалансированный градиент» — да, найдено в четырёх местах (3.3).</span>
+        <b>✓</b><span>«Нет чёткой точки отсчёта» — теперь есть: логистика и HAR на Binance (1.9).</span>
+        <b>±</b><span>«Архитектура важнее перебора» — да, если она открывает новый путь информации. Для знака на минутах такого пути пока нет (2.3).</span>
+        <b>✗</b><span>«Крупные таймфреймы проще» — в 2025 году 15 мин и 1 ч дают те же 0,52, что минутки; 6 ч и 1 д не лучше (1.4).</span>
+      </div></div>
+  </div>
+</section>
+
+<!-- ============================== S1 ============================== -->
+<section class="tab" id="s1">
+  <h2>1 · Как мы проверяем — интуитивно</h2>
+  <p class="lead">Проверка — это линейка. Маленький эффект виден только на большой выборке. Здесь — почему «результаты» исчезали, почему проверки
+    долгие и как сделать поиск дешёвым, не теряя честности.</p>
+  <div class="strip">
+    <div><b>Линейка и шум.</b> Чтобы отличить 52% от 50%, нужно от 2 400 независимых наблюдений, а надёжно — около 5 000. В старых проверках их было 30–500.</div>
+    <div><b>Ловушки.</b> Базовая частота «вверх» сама даёт 60%+; лучший из 1 944 случайных вариантов всегда выглядит прорывом.</div>
+    <div><b>Выход.</b> Воронка: дешёвый широкий отсев → строгая проверка финалистов. Мы застряли посередине: дорого и слепо.</div>
+  </div>
+
+  <div class="card"><h3>1.1 · Линейка: сколько нужно данных, чтобы увидеть эффект</h3>
+    <div class="cap">95%-полоса шума для доли угаданных направлений (у AUC почти такая же). Двигайте ползунок — число независимых наблюдений.</div>
+    <div class="ctl">Независимых наблюдений: <input type="range" id="nSlider" min="1" max="5" step="0.01" value="2.5"><output id="nOut"></output>
+      <span id="nVerdict"></span></div>
+    <div id="c_ruler"></div>
+    <div class="note">Независимое наблюдение ≈ один бар теста, делённый на горизонт: соседние 15-минутные прогнозы почти одинаковы (D-012).</div>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><h3>1.2 · Старые «результаты» против шума монетки</h3>
+      <div class="cap">Точки — точность направления из 9 версий исходного ноутбука, где сохранилась таблица точности (январь–май 2026). Полосы — куда попадает монетка в 95% случаев.</div>
+      <div id="c_coin"></div>
+      <div class="note">Тест — 480 последовательных минут. Единственная точка вне полосы (0,42) хуже монетки. Win rate 66,7% = 16 из 24 сделок, итог −$201.</div></div>
+    <div class="card"><h3>1.3 · Ловушка базовой частоты: дневки</h3>
+      <div class="cap">Доля дней, когда цена через N дней выше, чем сейчас, в скользящем окне 200 дней (2017–2025). Константа «всегда вверх» угадывает ровно столько.</div>
+      <div id="c_base"></div>
+      <div class="note">При горизонте 15 дней в 38% окон «всегда вверх» даёт ≥60%, максимум 85%. В 200-дневном тесте всего 13 независимых точек: полоса ±27 п.п.</div></div>
+  </div>
+
+  <div class="card"><h3>1.4 · Таймфреймы: крупнее не значит предсказуемее</h3>
+    <div class="cap">Одинаковый честный метод для всех баров: логистика на 12 безразмерных признаках, walk-forward, прогноз следующего бара, длинная история 2017 – 07.2025. Новый расчёт этой сессии.</div>
+    <div class="two"><div id="c_tf"></div><div id="c_tfyear"></div></div>
+    <div class="note">15 мин и 1 ч: AUC 0,55 в среднем за 2018–2025, но к 2025 году падает до 0,52, как у минуток. 6 ч и 1 день: 0,52, а на дневках точность 51,3% ниже, чем у «всегда вверх» (52,3%). Неделя: 447 баров, измерить нельзя. Длинный файл, скорее всего, Bitstamp (NT-308); на барах от 15 мин это почти не важно.</div>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><h3>1.5 · Сколько стоит одна проверка</h3>
+      <div class="cap">Минуты на шкале с логарифмом. Порядки отличаются в тысячи раз.</div>
+      <div id="c_cost"></div></div>
+    <div class="card"><h3>1.6 · Цена против чувствительности</h3>
+      <div class="cap">Какой наименьший эффект в AUC видит проверка (оценка, мощность 80%) и сколько она стоит. Полоса — эффекты, которые мы искали в направлении.</div>
+      <div id="c_mde"></div>
+      <div class="note">Вывод: эффекты в направлении (0,005–0,02) почти не видны никакой доступной проверкой. Эффекты в размере движения (+0,04…+0,06 по Спирмену) видны уже на 9 фолдах.</div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><h3>1.7 · Лучший из N всегда выглядит прорывом</h3>
+      <div class="cap">Если ни один вариант не лучше случайного, лучший из N всё равно покажет столько сигм «успеха».</div>
+      <div class="ctl">N вариантов: <input type="range" id="bnSlider" min="0" max="4" step="0.01" value="3.29"><output id="bnOut"></output></div>
+      <div id="c_bestn"></div>
+      <div class="note">Hill-climb v2 перебрал 1 944 конфигурации: Calmar 10,5 на dev → 0,19 на нетронутых месяцах. Финальная проверка обязана знать N.</div></div>
+    <div class="card"><h3>1.8 · Воронка: сначала захват, потом массовая проверка</h3>
+      <div class="cap">Ваша парадигма с двумя условиями. Каждая ступень дешевле следующей в 10–100 раз и пропускает меньше кандидатов.</div>
+      <div id="c_funnel"></div>
+      <div class="note">Условие 1: метрика отбора должна иметь сигнал больше шума (отбирать по размеру движения, по крупным изменениям). Условие 2: финал учитывает, сколько было попыток.</div></div>
+  </div>
+
+  <div class="card"><h3>1.9 · Точка отсчёта на Binance (часть B перепроверки)</h3>
+    <div class="cap">Что должна побить любая новая сеть. 9 фолдов 2025-12 … 2026-09, интервалы 95%.</div>
+    <div class="two"><div id="c_ref_dir"></div><div id="c_ref_var"></div></div>
+  </div>
+</section>
+
+<!-- ============================== S2 ============================== -->
+<section class="tab" id="s2">
+  <h2>2 · Как проверяют на фронтире и что может поднять качество</h2>
+  <p class="lead">Ближайшая задача в индустрии — краткосрочный прогноз доходности и волатильности крипты. Методология там та же, что у нас, с двумя
+    добавками. Модели фронтира хороши в общих бенчмарках, но на финансах без доработки — нет.</p>
+  <div class="strip">
+    <div><b>Методология.</b> Walk-forward с очисткой (у нас есть) + поправка на число попыток (PBO, дефлированный Sharpe) + нетронутый «сейф».</div>
+    <div><b>Модели.</b> Chronos-2, TiRex и TimesFM-2.5 лидируют в общих бенчмарках. На финансах без дообучения они уступают бустингу, а у нас (H97) не добавили ничего сверх простых контролей.</div>
+    <div><b>Резерв качества.</b> Починить обучение и целиться в размер движения: там информация, и её не хватает нашей сети.</div>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><h3>2.1 · Лестница валидации</h3>
+      <div class="cap">Ступени, которые проходит идея в серьёзной кванткоманде. Цвет — где мы.</div>
+      <div id="c_ladder"></div></div>
+    <div class="card"><h3>2.2 · Фундаментальные модели рядов</h3>
+      <div class="cap">Доля побед на GIFT-Eval (97 конфигураций задач) по статье Chronos-2. Наведите — подробности.</div>
+      <div id="c_tsfm"></div>
+      <div class="note">На финансах готовые модели без дообучения проигрывают бустингу на дневных доходностях (Re(Visiting) TSFMs in Finance, 2025). Kronos, обученный на 12 млрд свечей с 45 бирж, улучшает RankIC и волатильность в своих тестах. У нас (тактика H97, Binance и 2024–25) Chronos-2, TTM, Kronos и VisionTS добавили +0,002…+0,007 сверх контролей, а числовой контроль побил их в 35 из 36 сравнений.</div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><h3>2.3 · Где на нашем рынке есть информация</h3>
+      <div class="cap">AUC простой модели HAR + логистика на Binance, горизонт 15 мин, 9 фолдов. Отрезок — от 0,5 (монетка) до результата.</div>
+      <div id="c_info"></div>
+      <div class="note">Размер движения предсказуем в 3–8 раз лучше знака (по превышению над 0,5). Голова дисперсии нашей сети ранжирует эти цели хуже HAR.</div></div>
+    <div class="card"><h3>2.4 · Балансировка градиента: что придумала индустрия</h3>
+      <div class="cap">Ваш главный вопрос про переобучение и «мягкий градиент» — это задача многозадачного обучения. У сети ~15 членов функции потерь.</div>
+      <div id="c_mtl"></div>
+      <div class="note">Урок 2025 года (Gama & Grassi): при честной настройке равные веса часто не хуже специальных оптимизаторов. Наш порядок: выровнять масштабы входов и целей → разумные веса → только потом автобалансировка.</div></div>
+  </div>
+
+  <div class="card"><h3>2.5 · Кандидаты на улучшение качества</h3>
+    <div class="cap">Каждый кружок — кандидат. По горизонтали — стоимость, по вертикали — ожидаемая польза. Цвет — откуда уверенность. Нажмите на кружок.</div>
+    <div class="legend" id="lg_cand"></div>
+    <div class="two"><div id="c_cand"></div><div id="cand_detail" class="card" style="margin:0"></div></div>
+  </div>
+
+  <div class="card"><h3>Источники</h3>
+    <ol class="src">
+      <li><a href="https://arxiv.org/pdf/2510.15821">Chronos-2: From Univariate to Universal Forecasting</a> — доли побед на GIFT-Eval.</li>
+      <li><a href="https://arxiv.org/pdf/2608.17299">LiveHouse-TS</a> и <a href="https://arxiv.org/pdf/2610.26251">Capability-focused evaluation of TSFMs</a> — рейтинги нестабильны, разница меньше неопределённости.</li>
+      <li><a href="https://arxiv.org/abs/2508.02739">Kronos: A Foundation Model for the Language of Financial Markets</a> (NeurIPS 2025 / AAAI 2026).</li>
+      <li><a href="https://arxiv.org/abs/2511.18578">Re(Visiting) Time Series Foundation Models in Finance</a> — готовые TSFM уступают бустингу.</li>
+      <li><a href="https://arxiv.org/pdf/2609.04917">AI in Equity and Crypto Markets: progress and limits</a> — бенчмарки меряют ошибку прогноза, а не доход.</li>
+      <li><a href="https://en.wikipedia.org/wiki/Purged_cross-validation">Purged / combinatorial purged cross-validation</a>; <a href="https://arxiv.org/pdf/2209.05559">CPCV и вероятность переобучения бэктеста на крипте</a>.</li>
+      <li><a href="https://arxiv.org/pdf/1711.02257">GradNorm</a>; <a href="https://arxiv.org/abs/2505.10347">Uniform loss vs specialized MTL optimizers (2025)</a>.</li>
+      <li><a href="https://arxiv.org/pdf/2106.00170">Adaptive Conformal Inference</a>; <a href="https://arxiv.org/html/2507.05470v2">Temporal Conformal Prediction (биткоин, 2025)</a>.</li>
+      <li><a href="https://arxiv.org/html/2411.08249v1">Retrieval Augmented Forecasting</a>; <a href="https://arxiv.org/html/2412.20810v1">TimeRAF</a>.</li>
+      <li><a href="https://arxiv.org/abs/2509.25449v1">TS-JEPA</a>; <a href="https://arxiv.org/html/2602.04643">MTS-JEPA (мультимасштабный)</a>.</li>
+    </ol></div>
+</section>
+
+<!-- ============================== S3 ============================== -->
+<section class="tab" id="s3">
+  <h2>3 · Исходная сеть: attention-GRU над обучаемыми индикаторами</h2>
+  <p class="lead">Версия на ветке master до наших изменений. Задумка сильная: сеть сама подбирает периоды индикаторов. Исполнение душило градиент
+    в четырёх местах. Ниже — схема, живое демо обучаемого индикатора, места поломок, «отказ от окна» и геометрия.</p>
+  <div class="strip">
+    <div><b>Поток.</b> Close 60 мин → 30 обучаемых периодов → 43 канала индикаторов → Bi-GRU → внимание → свёртки → трансформер → 3 башни × 3 выхода.</div>
+    <div><b>Поломки.</b> ×20 в прямом проходе, калибровка весов от члена без градиента, 40 шагов обучения, тест вместо валидации.</div>
+    <div><b>Геометрия.</b> Для знака — ничего; для размера движения — небольшой подтверждённый плюс (линии поддержки, тренд 15 мин).</div>
+  </div>
+
+  <div class="card"><h3>3.1 · Схема исходной сети (≈385 тыс. параметров)</h3>
+    <div class="cap">Наведите на блок — что он делает и какие там размеры. Красная метка — найденная поломка.</div>
+    <div id="c_arch"></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><h3>3.2 · Живое демо: обучаемый индикатор</h3>
+      <div class="cap">EMA с обучаемым периодом считается внутри окна из 60 минут и стартует с первого бара. Сравните с «настоящей» EMA, посчитанной по длинной истории.</div>
+      <div class="ctl">Период: <input type="range" id="emaP" min="3" max="60" step="1" value="20"><output id="emaPOut"></output>
+        <label><input type="checkbox" id="emaX20"> ×20 в прямом проходе (как в исходной сети)</label></div>
+      <div id="c_ema"></div>
+      <div class="note" id="emaNote"></div></div>
+    <div class="card"><h3>3.3 · Где застревал градиент</h3>
+      <div class="cap">Четыре места, найденные в коде и в весах (исходная сеть и сегодняшняя).</div>
+      <div id="c_breaks"></div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><h3>3.4 · Масштабы каналов индикаторов (сегодняшняя сеть)</h3>
+      <div class="cap">Медианное стандартное отклонение канала на обучении, шкала с логарифмом. GRU получает эти числа без нормировки.</div>
+      <div id="c_scale"></div>
+      <div class="note">27 каналов осцилляторов со std больше 10 несут 99,9% дисперсии входа; около 92% предактиваций входных гейтов Bi-GRU насыщены (|x| > 3) и до, и после обучения (C2). Переключатель TRUNK_INPUT_NORM (NT-305) нормирует вход; в H1 он не дал значимого эффекта (h1 +0,001).</div></div>
+    <div class="card"><h3>3.5 · Окно → поток: отказ от окна с градиентом к индикаторам</h3>
+      <div class="cap">Ваш шаг №1. Сейчас каждое окно пересчитывает индикаторы с нуля. Серийный движок ведёт их состояние по всей истории одним проходом.</div>
+      <div id="c_window"></div>
+      <div class="note">План одобрен (D-032, D-037) и отложен за MVP (D-039, NT-064…NT-073). Набор NT-060: прямой и обратный проход вместе, точность 1e-6, результат детерминирован. Даёт ли «тёплый» длинный индикатор информацию, ещё не измерено.</div></div>
+  </div>
+
+  <div class="card"><h3>3.6 · Геометрические индикаторы (тактическая сессия)</h3>
+    <div class="cap">Восемь семейств. Значок — итог для знака и для размера движения.</div>
+    <div class="gal" id="gal_geo"></div>
+    <div class="note">«Геометрия улучшила только log loss» значит: сеть стала менее самоуверенной (калибровка), но не стала лучше ранжировать (AUC). Для знака геометрия пересказывает тот же разворот, что уже есть в простой регрессии. Ещё проверено: синтетические ряды плюс геометрия (H80) — для знака ничего; форма часового пути BTC неотличима от броуновской в пределах ~0,01 (H67).</div>
+  </div>
+</section>
+
+<!-- ============================== S4 ============================== -->
+<section class="tab" id="s4">
+  <h2>На потом: фронтирные задачи</h2>
+  <p class="lead">Коротко: что это, зачем, что уже есть, первый дешёвый шаг и риск.</p>
+  <div class="cards4" id="frontier"></div>
+</section>
+
+<!-- ============================== S5 ============================== -->
+<section class="tab" id="s5">
+  <h2>Пульт настроек</h2>
+  <p class="lead">Все 160 настроек сети и 15 торговых стратегий в одном месте, как исходный Config, но с картой, диапазонами и тем, что мы о каждой знаем.
+    Пульт собирает команду запуска и файлы сценария/стратегии. Сам он ничего не запускает: команды вставляются в терминал.</p>
+  <div class="card"><h3>Карта: где живут настройки</h3>
+    <div class="cap">Размер круга — число настроек в группе, яркость — сколько из них «главные». Нажмите на группу.</div>
+    <div id="c_cfgmap"></div></div>
+  <div class="panel">
+    <div class="pgroups" id="pgroups"></div>
+    <div>
+      <input class="search" id="psearch" placeholder="Поиск по имени или описанию…">
+      <div class="toggle"><label><input type="checkbox" id="pkey" checked> только главные</label>
+        <label><input type="checkbox" id="pchanged"> только изменённые</label></div>
+      <div class="pfields" id="pfields"></div>
+    </div>
+    <div class="pout">
+      <h3>Результат</h3>
+      <div class="cap" id="pcount">Изменений нет.</div>
+      <div class="toggle"><button class="btn ghost" data-out="cli">Команда</button><button class="btn ghost" data-out="scn">Сценарий</button>
+        <button class="btn ghost" data-out="str">Стратегия</button></div>
+      <pre id="pre"></pre>
+      <div class="toggle"><button class="btn" id="bcopy">Копировать</button><button class="btn" id="bdl">Скачать</button>
+        <button class="btn ghost" id="breset">Сбросить всё</button></div>
+      <h3 style="margin-top:12px">Стратегия</h3>
+      <select id="sname" class="search"></select>
+      <div id="sparams" class="pfields"></div>
+      <h3 style="margin-top:12px">Бэктест</h3>
+      <div id="bparams" class="pfields"></div>
+    </div>
+  </div>
+</section>
+
+<footer>Сделано 2026-12-01. Данные: runs/experiments/acc_recheck_v1 (REPORT.md, SPEC, cpu_recheck), ветки nt-tactical*, master (исходный model.py),
+  расчёты этой сессии (таймфреймы, базовые частоты). Цвета горизонтов — из visualization/theme.py (h0 синий, h1 оранжевый, h2 зелёный).</footer>
+</div>
+<div class="tip" id="tip"></div>
+<script>
+const DATA = /*__DATA__*/{};
+(function(){
+"use strict";
+const NS = "http://www.w3.org/2000/svg";
+const $ = (q, r) => (r || document).querySelector(q);
+const $$ = (q, r) => Array.from((r || document).querySelectorAll(q));
+function S(tag, attrs, parent, text){ const e = document.createElementNS(NS, tag); if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; }
+function H(tag, attrs, parent, html){ const e = document.createElement(tag); if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]); if (html != null) e.innerHTML = html; if (parent) parent.appendChild(e); return e; }
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const ru = (v, d) => (v == null || isNaN(v)) ? "—" : Number(v).toFixed(d == null ? 3 : d).replace(".", ",");
+const TIP = $("#tip");
+function showTip(e, html){ TIP.innerHTML = html; TIP.style.display = "block"; const w = TIP.offsetWidth, h = TIP.offsetHeight;
+  let x = e.clientX + 14, y = e.clientY + 14; if (x + w > innerWidth - 8) x = e.clientX - w - 14; if (y + h > innerHeight - 8) y = e.clientY - h - 14;
+  TIP.style.left = x + "px"; TIP.style.top = y + "px"; }
+function hideTip(){ TIP.style.display = "none"; }
+function tipOn(node, html){ node.addEventListener("mousemove", e => showTip(e, typeof html === "function" ? html(e) : html)); node.addEventListener("mouseleave", hideTip); }
+function frame(el, w, h, m){ el.innerHTML = ""; const svg = S("svg", {viewBox: `0 0 ${w} ${h}`, class: "chart", role: "img"}, el); return {svg, w, h, m, iw: w - m.l - m.r, ih: h - m.t - m.b}; }
+const lin = (d0, d1, r0, r1) => v => r0 + (v - d0) / (d1 - d0) * (r1 - r0);
+const lg = (d0, d1, r0, r1) => { const a = Math.log10(d0), b = Math.log10(d1); return v => r0 + (Math.log10(v) - a) / (b - a) * (r1 - r0); };
+function yGrid(f, y, ticks, fmt){ for (const t of ticks){ const yy = y(t); S("line", {x1: f.m.l, x2: f.w - f.m.r, y1: yy, y2: yy, class: "grid"}, f.svg); S("text", {x: f.m.l - 8, y: yy + 4, "text-anchor": "end"}, f.svg, fmt(t)); } }
+function xGrid(f, x, ticks, fmt){ for (const t of ticks){ const xx = x(t); S("line", {x1: xx, x2: xx, y1: f.m.t, y2: f.h - f.m.b, class: "grid"}, f.svg); S("text", {x: xx, y: f.h - f.m.b + 16, "text-anchor": "middle"}, f.svg, fmt(t)); } }
+function legend(el, items){ const d = H("div", {class: "legend"}, el); for (const [name, color] of items) H("span", null, d, `<i style="background:${color}"></i>${name}`); return d; }
+function rbar(svg, x, y, w, h, color, r){ r = Math.min(r == null ? 4 : r, Math.abs(w) / 2, Math.abs(h) / 2); return S("rect", {x, y, width: Math.max(0, w), height: Math.max(0, h), rx: r, fill: color}, svg); }
+
+/* ------------------------------------------------------------ tabs + stars */
+function go(id){ $$("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === id)); $$("section.tab").forEach(s => s.classList.toggle("on", s.id === id));
+  history.replaceState(null, "", "#" + id); window.scrollTo({top: 0}); if (RENDER[id] && !RENDER[id].done){ RENDER[id](); RENDER[id].done = true; } }
+$$("nav.tabs button").forEach(b => b.addEventListener("click", () => go(b.dataset.tab)));
+$$("[data-go]").forEach(b => b.addEventListener("click", () => go(b.dataset.go)));
+(function stars(){ const c = $("#stars"), x = c.getContext("2d"); function draw(){ c.width = innerWidth; c.height = innerHeight; let s = 12345;
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 260; i++){ const r = rnd() * 1.3 + 0.2; x.globalAlpha = 0.25 + rnd() * 0.6;
+  x.fillStyle = rnd() < 0.15 ? "#c9b6ff" : (rnd() < 0.2 ? "#9fc4ff" : "#ffffff"); x.beginPath(); x.arc(rnd() * c.width, rnd() * c.height, r, 0, 6.283); x.fill(); } }
+  draw(); addEventListener("resize", draw); })();
+
+/* ------------------------------------------------------------ math helpers */
+function invNorm(p){ // Acklam
+  const a = [-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02, 1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00];
+  const b = [-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02, 6.680131188771972e+01, -1.328068155288572e+01];
+  const c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00, -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00];
+  const d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00, 3.754408661907416e+00];
+  const pl = 0.02425; let q, r;
+  if (p < pl){ q = Math.sqrt(-2 * Math.log(p)); return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+  if (p > 1 - pl){ q = Math.sqrt(-2 * Math.log(1 - p)); return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+  q = p - 0.5; r = q * q; return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q / (((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1); }
+const expMax = N => N <= 1 ? 0 : invNorm((N - 0.375) / (N + 0.25)); // Blom
+const fmtMin = t => t < 1 ? "6 с" : t < 60 ? t + " мин" : (t / 60) + " ч";
+function wrapText(s, n){ const out = []; let line = ""; s.split(" ").forEach(w => { if ((line + " " + w).trim().length > n && line){ out.push(line.trim()); line = w; } else line += " " + w; });
+  if (line.trim()) out.push(line.trim()); return out; }
+const halfPP = n => 196 * Math.sqrt(0.25 / n);
+
+const RENDER = {};
+/* ============================================================ S1 */
+RENDER.s1 = function(){
+  // 1.1 ruler
+  const marks = [
+    {n: 24, label: "24 сделки (66,7%)", c: css("--c5"), at: [70, 28]}, {n: 32, label: "старый тест, 15 мин", c: css("--c8"), at: [110, 23.5]},
+    {n: 96, label: "старый тест, 5 мин", c: css("--c4"), dx: 9, dy: -8}, {n: 480, label: "старый тест, 1 мин", c: css("--c2"), at: [480, 15], mid: true},
+    {n: 990, label: "один фолд Binance", c: css("--c1"), dx: 10, dy: -10}, {n: 8900, label: "9 фолдов Binance", c: css("--c3"), dx: 10, dy: -10}];
+  function drawRuler(nSel){
+    const f = frame($("#c_ruler"), 900, 300, {t: 18, r: 24, b: 44, l: 58});
+    const x = lg(10, 100000, f.m.l, f.w - f.m.r), y = lin(0, 32, f.h - f.m.b, f.m.t);
+    yGrid(f, y, [0, 5, 10, 15, 20, 25, 30], t => "±" + t);
+    xGrid(f, x, [10, 100, 1000, 10000, 100000], t => t >= 1000 ? (t / 1000) + " тыс." : String(t));
+    S("text", {x: f.m.l, y: f.m.t - 4, class: "small"}, f.svg, "полоса шума, п.п.");
+    let d = ""; for (let i = 0; i <= 200; i++){ const n = Math.pow(10, 1 + i * 4 / 200); d += (i ? "L" : "M") + x(n) + "," + y(halfPP(n)); }
+    S("path", {d, fill: "none", stroke: "#8fb6ff", "stroke-width": 2}, f.svg);
+    S("line", {x1: f.m.l, x2: f.w - f.m.r, y1: y(2), y2: y(2), class: "ref"}, f.svg);
+    S("text", {x: f.m.l + 6, y: y(2) - 6, class: "small"}, f.svg, "±2 п.п.: нужно, чтобы отличить 52% от 50%");
+    marks.forEach(mk => { const cx = x(mk.n), cy = y(halfPP(mk.n));
+      if (mk.at){ const lx = x(mk.at[0]), ly = y(mk.at[1]);
+        S("line", {x1: cx, y1: cy, x2: mk.mid ? lx : lx - 3, y2: mk.mid ? ly + 5 : ly - 4, stroke: mk.c, "stroke-width": 1, opacity: 0.75}, f.svg);
+        S("text", {x: lx, y: ly, class: "lbl", "text-anchor": mk.mid ? "middle" : "start"}, f.svg, mk.label); }
+      else S("text", {x: cx + mk.dx, y: cy + mk.dy, class: "lbl"}, f.svg, mk.label);
+      S("circle", {cx, cy, r: 6, fill: mk.c, stroke: css("--surface"), "stroke-width": 2}, f.svg);
+      const hit = S("circle", {cx, cy, r: 14, class: "hit"}, f.svg);
+      tipOn(hit, `<b>${mk.label}</b><br>${mk.n.toLocaleString("ru")} независимых наблюдений<br>полоса ±${ru(halfPP(mk.n), 1)} п.п.`); });
+    const cx = x(nSel), cy = y(halfPP(nSel));
+    S("line", {x1: cx, x2: cx, y1: f.m.t, y2: f.h - f.m.b, stroke: "#c9b6ff", "stroke-dasharray": "2 3"}, f.svg);
+    S("circle", {cx, cy, r: 7, fill: "none", stroke: "#c9b6ff", "stroke-width": 2}, f.svg);
+  }
+  const sl = $("#nSlider"); const upd = () => { const n = Math.round(Math.pow(10, +sl.value)); $("#nOut").textContent = n.toLocaleString("ru");
+    const hw = halfPP(n); $("#nVerdict").innerHTML = `полоса ±${ru(hw, 1)} п.п. → ` + (hw < 2 ? '<span class="badge b-good">52% от 50% отличим</span>' : '<span class="badge b-bad">52% от 50% не отличим</span>');
+    drawRuler(n); }; sl.addEventListener("input", upd); upd();
+
+  // 1.2 coin strip
+  const hist = DATA.history;
+  (function(){ const rows = [{k: "h0", n: 480, t: "1 мин (480 точек)", c: css("--h0")}, {k: "h1", n: 96, t: "5 мин (≈96 точек)", c: css("--h1")}, {k: "h2", n: 32, t: "15 мин (≈32 точки)", c: css("--h2")}, {k: "wr", n: 24, t: "win rate (24 сделки)", c: css("--c5")}];
+    const f = frame($("#c_coin"), 560, 270, {t: 14, r: 16, b: 36, l: 130});
+    const x = lin(25, 85, f.m.l, f.w - f.m.r); xGrid(f, x, [30, 40, 50, 60, 70, 80], t => t + "%");
+    const rh = f.ih / rows.length;
+    rows.forEach((r, i) => { const yc = f.m.t + rh * (i + 0.5), hw = halfPP(r.n);
+      S("text", {x: f.m.l - 8, y: yc + 4, "text-anchor": "end", class: "lbl"}, f.svg, r.t);
+      rbar(f.svg, x(50 - hw), yc - 9, x(50 + hw) - x(50 - hw), 18, "rgba(152,135,239,.22)", 6);
+      S("line", {x1: x(50), x2: x(50), y1: yc - 12, y2: yc + 12, stroke: "#8a94b8"}, f.svg);
+      const vals = r.k === "wr" ? [{v: 66.7, c: "16 из 24, итог −$201 (4fe05494)"}] : hist.filter(h => h[r.k] != null).map(h => ({v: h[r.k] * 100, c: h.commit + " " + h.msg}));
+      vals.forEach((v, j) => { const cx = x(v.v), cy = yc + ((j % 3) - 1) * 5;
+        const out = Math.abs(v.v - 50) > hw;
+        const dot = S("circle", {cx, cy, r: 5, fill: r.c, stroke: out ? "#ff9c9c" : css("--surface"), "stroke-width": out ? 2 : 1.5}, f.svg);
+        tipOn(dot, `<b>${ru(v.v, 1)}%</b><br>${v.c}<br>полоса монетки ±${ru(hw, 1)} п.п.` + (out ? "<br><b>вне полосы</b>" : "")); }); });
+  })();
+
+  // 1.3 base rate
+  (function(){ const W = DATA.daily.windows; const s15 = W["15"].series, s1 = W["1"].series, s5 = W["5"].series;
+    const f = frame($("#c_base"), 560, 270, {t: 16, r: 16, b: 34, l: 46});
+    const t0 = new Date(s1[0][0]).getTime(), t1 = new Date(s1[s1.length - 1][0]).getTime();
+    const allv = s1.concat(s5, s15).map(p => p[1]); const ylo = Math.min(0.3, Math.floor(Math.min(...allv) * 10) / 10), yhi = Math.max(0.9, Math.ceil(Math.max(...allv) * 10) / 10);
+    const x = lin(t0, t1, f.m.l, f.w - f.m.r), y = lin(ylo, yhi, f.h - f.m.b, f.m.t);
+    const yt = []; for (let v = ylo; v <= yhi + 1e-9; v += 0.1) yt.push(Math.round(v * 10) / 10); yGrid(f, y, yt, v => Math.round(v * 100) + "%");
+    for (let yr = 2018; yr <= 2025; yr++){ const xx = x(new Date(yr + "-01-01").getTime()); if (xx > f.m.l && xx < f.w - f.m.r) S("text", {x: xx, y: f.h - f.m.b + 16, "text-anchor": "middle"}, f.svg, String(yr)); }
+    S("line", {x1: f.m.l, x2: f.w - f.m.r, y1: y(0.6), y2: y(0.6), class: "ref"}, f.svg); S("text", {x: f.m.l + 4, y: y(0.6) - 5, class: "small"}, f.svg, "60%");
+    const series = [["через 1 день", s1, css("--c1")], ["через 5 дней", s5, css("--c4")], ["через 15 дней", s15, css("--c2")]];
+    for (const [nm, ser, col] of series){ let d = ""; ser.forEach((p, i) => { d += (i ? "L" : "M") + x(new Date(p[0]).getTime()) + "," + y(p[1]); }); S("path", {d, fill: "none", stroke: col, "stroke-width": 2}, f.svg); }
+    legend($("#c_base"), series.map(s => [s[0], s[2]]));
+    const hit = S("rect", {x: f.m.l, y: f.m.t, width: f.iw, height: f.ih, class: "hit"}, f.svg);
+    const vline = S("line", {x1: 0, x2: 0, y1: f.m.t, y2: f.h - f.m.b, stroke: "#c9b6ff", "stroke-dasharray": "2 3", opacity: 0}, f.svg);
+    hit.addEventListener("mousemove", e => { const pt = f.svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const p = pt.matrixTransform(f.svg.getScreenCTM().inverse());
+      let i = Math.round((p.x - f.m.l) / f.iw * (s15.length - 1)); i = Math.max(0, Math.min(s15.length - 1, i)); vline.setAttribute("x1", x(new Date(s15[i][0]).getTime())); vline.setAttribute("x2", x(new Date(s15[i][0]).getTime())); vline.setAttribute("opacity", 1);
+      showTip(e, `<b>${s15[i][0]}</b><br>«вверх через 1 д»: ${Math.round(s1[Math.min(i, s1.length - 1)][1] * 100)}%<br>«вверх через 5 д»: ${Math.round(s5[Math.min(i, s5.length - 1)][1] * 100)}%<br>«вверх через 15 д»: ${Math.round(s15[i][1] * 100)}%`); });
+    hit.addEventListener("mouseleave", () => { hideTip(); vline.setAttribute("opacity", 0); });
+  })();
+
+  // 1.4 timeframes
+  (function(){ const T = DATA.timeframes; const keys = ["15min", "1h", "6h", "1d", "1w"], names = ["15 мин", "1 час", "6 часов", "1 день", "1 неделя"];
+    const f = frame($("#c_tf"), 520, 270, {t: 16, r: 16, b: 40, l: 50});
+    const x0 = f.m.l, step = f.iw / keys.length; const y = lin(0.46, 0.6, f.h - f.m.b, f.m.t);
+    yGrid(f, y, [0.46, 0.5, 0.54, 0.58], v => ru(v, 2)); S("line", {x1: f.m.l, x2: f.w - f.m.r, y1: y(0.5), y2: y(0.5), class: "ref"}, f.svg);
+    keys.forEach((k, i) => { const r = T[k].h1, cx = x0 + step * (i + 0.5); S("text", {x: cx, y: f.h - f.m.b + 16, "text-anchor": "middle"}, f.svg, names[i]);
+      S("text", {x: cx, y: f.h - f.m.b + 30, "text-anchor": "middle", class: "small"}, f.svg, T[k].n_bars.toLocaleString("ru") + " баров");
+      const lo = Math.max(0.46, r.auc_mean - r.auc_ci95_half), hi = Math.min(0.6, r.auc_mean + r.auc_ci95_half);
+      S("line", {x1: cx, x2: cx, y1: y(lo), y2: y(hi), stroke: css("--c7"), "stroke-width": 2}, f.svg);
+      const dot = S("circle", {cx, cy: y(r.auc_mean), r: 7, fill: css("--c7"), stroke: css("--surface"), "stroke-width": 2}, f.svg);
+      tipOn(dot, `<b>${names[i]}</b><br>AUC ${ru(r.auc_mean)} ± ${ru(r.auc_ci95_half)}<br>${r.n_folds} фолдов, выше 0,5: ${r.folds_auc_above_half}<br>точность ${ru(r.acc_mean * 100, 1)}% против «всегда вверх» ${ru(r.always_up_acc * 100, 1)}%`); });
+    const g = frame($("#c_tfyear"), 420, 270, {t: 16, r: 16, b: 34, l: 46});
+    const yrs = [2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]; const x = lin(2018, 2025, g.m.l, g.w - g.m.r), yy = lin(0.5, 0.58, g.h - g.m.b, g.m.t);
+    yGrid(g, yy, [0.5, 0.52, 0.54, 0.56, 0.58], v => ru(v, 2)); xGrid(g, x, yrs, String);
+    const ser = [["15 мин", DATA.tfYear["15min"], css("--c1")], ["1 час", DATA.tfYear["1h"], css("--c2")]];
+    for (const [nm, obj, col] of ser){ let d = ""; Object.keys(obj).sort().forEach((yr, i) => { d += (i ? "L" : "M") + x(+yr) + "," + yy(obj[yr]); }); S("path", {d, fill: "none", stroke: col, "stroke-width": 2}, g.svg);
+      Object.keys(obj).forEach(yr => { const c = S("circle", {cx: x(+yr), cy: yy(obj[yr]), r: 4.5, fill: col, stroke: css("--surface"), "stroke-width": 1.5}, g.svg); tipOn(c, `<b>${nm}, ${yr}</b><br>AUC ${ru(obj[yr])}`); }); }
+    legend($("#c_tfyear"), ser.map(s => [s[0], s[2]]));
+  })();
+
+  // 1.5 cost ladder
+  (function(){ const rows = [["пересчёт по сохранённым прогнозам (CPU)", 0.2, css("--c3")], ["тактический прогон, 6 часов данных", 2, css("--c3")],
+      ["одна ячейка: 30 дней обучения, 1 фолд", 7, css("--c1")], ["1 seed × 5 фолдов, одно плечо", 35, css("--c4")], ["3 seed × 9 фолдов (D-070), одно плечо", 190, css("--c2")],
+      ["процесс вокруг пункта (оценка)", 180, css("--c5"), "implementer ~1 ч, QA ~1 ч, быстрые тесты 3,5 мин, медленные 16 мин, CI 18 мин"], ["вся ночь перепроверки (6,7 GPU-ч)", 400, css("--c8")]];
+    const f = frame($("#c_cost"), 560, 300, {t: 10, r: 20, b: 30, l: 250}); const x = lg(0.1, 1000, f.m.l, f.w - f.m.r); xGrid(f, x, [0.1, 1, 10, 60, 600], fmtMin);
+    const rh = f.ih / rows.length; rows.forEach((r, i) => { const yc = f.m.t + rh * i + 4; S("text", {x: f.m.l - 8, y: yc + rh / 2, "text-anchor": "end", class: "lbl"}, f.svg, r[0]);
+      const b = rbar(f.svg, f.m.l, yc + 3, x(r[1]) - f.m.l, rh - 12, r[2]); tipOn(b, `<b>${r[0]}</b><br>≈ ${r[1] < 1 ? "секунды" : r[1] < 60 ? r[1] + " мин" : ru(r[1] / 60, 1) + " ч"}` + (r[3] ? "<br>" + r[3] : "")); });
+  })();
+
+  // 1.6 MDE vs cost
+  (function(){ const pts = [["CPU по сохранённым прогнозам", 0.2, 0.005, css("--c3"), "только пост-фактум: меняет лишь обработку уже сделанных прогнозов (стеки: интервалы ±0,002–0,003)"],
+      ["тактический экран: 6 срезов × 2 seed", 24, 0.05, css("--c4"), "видит только скачки ≈ +0,05 AUC (TACTICAL.md)"],
+      ["1 seed × 5 фолдов (capacity_v1)", 35, 0.045, css("--c2"), "оценка 0,03–0,06: шум seed (0,025) ≈ шуму фолдов"], ["1 seed × 9 фолдов (H1, H2)", 63, 0.018, css("--c1"), "из наблюдённой парной ошибки 0,0055 (t-интервал H1)"],
+      ["3 seed × 9 фолдов (D-070)", 190, 0.010, css("--c7"), "оценка снизу: если весь парный шум — это seed, ошибка делится на √3"]];
+    const f = frame($("#c_mde"), 560, 300, {t: 14, r: 20, b: 40, l: 54}); const x = lg(0.1, 1000, f.m.l, f.w - f.m.r), y = lin(0, 0.06, f.h - f.m.b, f.m.t);
+    yGrid(f, y, [0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06], v => ru(v, 2)); xGrid(f, x, [0.1, 1, 10, 60, 600], fmtMin);
+    rbar(f.svg, f.m.l, y(0.02), f.iw, y(0.005) - y(0.02), "rgba(231,102,36,.16)", 0); S("text", {x: f.m.l + 6, y: y(0.02) - 5, class: "small"}, f.svg, "искомые эффекты в направлении: 0,005–0,02");
+    S("text", {x: f.m.l, y: f.m.t - 2, class: "small"}, f.svg, "наименьший видимый эффект, AUC");
+    pts.forEach((p, i) => { const c = S("circle", {cx: x(p[1]), cy: y(p[2]), r: 8, fill: p[3], stroke: css("--surface"), "stroke-width": 2}, f.svg);
+      const left = [1, 2, 4].includes(i); S("text", {x: x(p[1]) + (left ? -11 : 11), y: y(p[2]) + (i === 0 ? -10 : 4), "text-anchor": left ? "end" : "start", class: "lbl"}, f.svg, p[0]);
+      tipOn(c, `<b>${p[0]}</b><br>стоимость ≈ ${p[1] < 1 ? "секунды" : p[1] < 60 ? p[1] + " мин" : ru(p[1] / 60, 1) + " ч"}<br>видит эффект ≥ ${ru(p[2], 3)}<br>${p[4]}`); });
+  })();
+
+  // 1.7 best of N
+  (function(){ function draw(N){ const f = frame($("#c_bestn"), 560, 250, {t: 14, r: 20, b: 34, l: 46}); const x = lg(1, 10000, f.m.l, f.w - f.m.r), y = lin(0, 4.2, f.h - f.m.b, f.m.t);
+      yGrid(f, y, [0, 1, 2, 3, 4], v => v + "σ"); xGrid(f, x, [1, 10, 100, 1000, 10000], t => t.toLocaleString("ru"));
+      let d = ""; for (let i = 0; i <= 200; i++){ const n = Math.pow(10, i * 4 / 200); d += (i ? "L" : "M") + x(n) + "," + y(expMax(n)); } S("path", {d, fill: "none", stroke: "#8fb6ff", "stroke-width": 2}, f.svg);
+      S("line", {x1: f.m.l, x2: f.w - f.m.r, y1: y(1.96), y2: y(1.96), class: "ref"}, f.svg); S("text", {x: f.m.l + 4, y: y(1.96) - 5, class: "small"}, f.svg, "«значимо» при одной попытке (1,96σ)");
+      const hc = 1944; S("circle", {cx: x(hc), cy: y(expMax(hc)), r: 6, fill: css("--c8"), stroke: css("--surface"), "stroke-width": 2}, f.svg); S("text", {x: x(hc) - 8, y: y(expMax(hc)) - 10, "text-anchor": "end", class: "lbl"}, f.svg, "hill-climb v2: 1 944 варианта");
+      S("circle", {cx: x(N), cy: y(expMax(N)), r: 7, fill: "none", stroke: "#c9b6ff", "stroke-width": 2}, f.svg); }
+    const sl = $("#bnSlider"); const upd = () => { const N = Math.max(1, Math.round(Math.pow(10, +sl.value))); $("#bnOut").textContent = N.toLocaleString("ru") + " → " + ru(expMax(N), 2) + "σ"; draw(N); }; sl.addEventListener("input", upd); upd(); })();
+
+  // 1.8 funnel
+  (function(){ const st = [["Идеи", "сколько угодно", "бесплатно", 100, css("--c7")], ["CPU-отсев", "сохранённые прогнозы, малые модели; можно ошибаться", "секунды–минуты", 20, css("--c1")],
+      ["Короткий GPU-отсев", "1 seed, несколько фолдов; только крупные эффекты", "минуты–час", 5, css("--c3")], ["Подтверждение", "≥3 seed × ≥5 фолдов; поправка на число попыток", "часы", 2, css("--c4")],
+      ["Сейф", "нетронутые месяцы или будущее, один взгляд", "один раз", 1, css("--c2")]];
+    const f = frame($("#c_funnel"), 560, 300, {t: 6, r: 10, b: 6, l: 10}); const rh = (f.h - 12) / st.length, cx = 150;
+    st.forEach((s, i) => { const w0 = 280 - i * 44, w1 = 280 - (i + 1) * 44, y0 = 6 + i * rh, y1 = y0 + rh - 6;
+      const p = S("path", {d: `M${cx - w0 / 2},${y0} L${cx + w0 / 2},${y0} L${cx + w1 / 2},${y1} L${cx - w1 / 2},${y1} Z`, fill: s[4], opacity: 0.85}, f.svg);
+      S("text", {x: cx, y: (y0 + y1) / 2 + 4, "text-anchor": "middle", class: "lbl", style: "font-weight:600;fill:#fff"}, f.svg, `${s[0]} · ${s[3]}`);
+      S("text", {x: 305, y: y0 + 14, class: "lbl", style: "font-weight:600"}, f.svg, s[2]);
+      wrapText(s[1], 42).slice(0, 2).forEach((ln, k) => S("text", {x: 305, y: y0 + 29 + k * 13, class: "small"}, f.svg, ln));
+      tipOn(p, `<b>${s[0]}</b><br>${s[1]}<br>стоимость на кандидата: ${s[2]}<br>доходят: ${s[3]} из 100 (иллюстрация)`); });
+  })();
+
+  // 1.9 reference
+  (function(){ const R = DATA.binance; const hz = ["h0 · 10 мин", "h1 · 15 мин", "h2 · 20 мин"];
+    const ser = [["сеть по умолчанию", R.net, css("--c8")], ["логистика lr13", R.lr13, css("--c1")], ["один признак −r15", R.contrarian, css("--c3")], ["сеть без skip (H1)", R.no_skip, css("--c4")]];
+    const f = frame($("#c_ref_dir"), 560, 280, {t: 16, r: 14, b: 34, l: 50}); const y = lin(0.47, 0.55, f.h - f.m.b, f.m.t); yGrid(f, y, [0.47, 0.49, 0.51, 0.53, 0.55], v => ru(v, 2));
+    S("line", {x1: f.m.l, x2: f.w - f.m.r, y1: y(0.5), y2: y(0.5), class: "ref"}, f.svg); S("text", {x: f.m.l, y: f.m.t - 4, class: "small"}, f.svg, "AUC направления");
+    const gw = f.iw / 3; hz.forEach((h, i) => { S("text", {x: f.m.l + gw * (i + 0.5), y: f.h - f.m.b + 16, "text-anchor": "middle"}, f.svg, h);
+      ser.forEach((s, j) => { const cx = f.m.l + gw * i + gw * (0.2 + j * 0.2), v = s[1][i]; const ci = j === 0 && R.net_ci ? R.net_ci[i] : null;
+        if (ci) S("line", {x1: cx, x2: cx, y1: y(ci[0]), y2: y(ci[1]), stroke: s[2], "stroke-width": 2, opacity: 0.8}, f.svg);
+        const c = S("circle", {cx, cy: y(v), r: 6.5, fill: s[2], stroke: css("--surface"), "stroke-width": 2}, f.svg);
+        tipOn(c, `<b>${s[0]}</b>, ${h}<br>AUC ${ru(v)}` + (ci ? `<br>95%: ${ru(ci[0])} … ${ru(ci[1])}` : "")); }); });
+    legend($("#c_ref_dir"), ser.map(s => [s[0], s[2]]));
+    const V = [["сеть по умолчанию", 0.291, css("--c8")], ["сеть + контекст HAR (H2)", 0.335, css("--c4")], ["RV-гауссиана (60 баров)", 0.351, css("--c3")], ["HAR", 0.357, css("--c1")]];
+    const g = frame($("#c_ref_var"), 420, 280, {t: 16, r: 14, b: 34, l: 170}); const x = lin(0, 0.4, g.m.l, g.w - g.m.r); xGrid(g, x, [0, 0.1, 0.2, 0.3, 0.4], v => ru(v, 1));
+    S("text", {x: g.m.l, y: g.m.t - 4, class: "small"}, g.svg, "Спирмен прогноза дисперсии с |движением|, h1"); const rh = g.ih / V.length;
+    V.forEach((v, i) => { const yc = g.m.t + rh * i; S("text", {x: g.m.l - 8, y: yc + rh / 2 + 4, "text-anchor": "end", class: "lbl"}, g.svg, v[0]); const b = rbar(g.svg, g.m.l, yc + 6, x(v[1]) - g.m.l, rh - 12, v[2]); tipOn(b, `<b>${v[0]}</b><br>Спирмен ${ru(v[1])}`); });
+  })();
+};
+
+/* ============================================================ S2 */
+RENDER.s2 = function(){
+  // 2.1 ladder
+  (function(){ const steps = [["Случайные K фолдов", "перемешивает будущее с прошлым — для рядов неверно", "bad", "не используем"], ["Walk-forward", "учимся на прошлом, проверяем на следующем блоке", "good", "есть"],
+      ["Очистка и зазор", "убрать пересекающиеся метки, зазор 80 баров (D-005, D-034)", "good", "есть"], ["Много путей (CPCV)", "комбинации блоков дают распределение результата, а не одну цифру", "mid", "частично: фолды"],
+      ["Поправка на число попыток", "PBO, дефлированный Sharpe, Reality Check: «лучший из N» штрафуется", "bad", "нет"], ["Сейф и форвард", "нетронутые месяцы и будущее, один взгляд", "mid", "тактика: да; MVP: тест-фолд"]];
+    const el = $("#c_ladder"); el.innerHTML = ""; const box = H("div", {class: "ladder"}, el);
+    steps.forEach((s, i) => { const c = s[2] === "good" ? "b-good" : s[2] === "bad" ? "b-bad" : "b-mid";
+      H("div", {class: "pf", style: `margin-left:${i * 14}px`}, box, `<div class="row"><span><b>${i + 1}. ${s[0]}</b></span><span class="badge ${c}">${s[3]}</span></div><div class="doc">${s[1]}</div>`); });
+  })();
+  // 2.2 tsfm
+  (function(){ const M = [["Chronos-2", 79.8, "Amazon, 2025: мультивариантный, ковариаты; лидер GIFT-Eval"], ["TiRex", 70.4, "xLSTM-основа, сильна на коротких горизонтах"], ["TimesFM-2.5", 70.0, "Google; лидирует по MSE на LiveHouse-TS"],
+      ["Toto-1.0", 60.9, "Datadog; обучена на наблюдаемости"], ["Moirai-2.0", 56.0, "Salesforce; «меньше значит больше»"]];
+    const f = frame($("#c_tsfm"), 560, 230, {t: 8, r: 30, b: 28, l: 110}); const x = lin(0, 100, f.m.l, f.w - f.m.r); xGrid(f, x, [0, 25, 50, 75, 100], t => t + "%");
+    const rh = f.ih / M.length; M.forEach((m, i) => { const yc = f.m.t + rh * i; S("text", {x: f.m.l - 8, y: yc + rh / 2 + 4, "text-anchor": "end", class: "lbl"}, f.svg, m[0]);
+      const b = rbar(f.svg, f.m.l, yc + 5, x(m[1]) - f.m.l, rh - 10, i === 0 ? css("--c7") : css("--c1")); S("text", {x: x(m[1]) + 6, y: yc + rh / 2 + 4, class: "small"}, f.svg, ru(m[1], 1) + "%");
+      tipOn(b, `<b>${m[0]}</b><br>доля побед ${ru(m[1], 1)}%<br>${m[2]}<br><i>общий бенчмарк, не финансы</i>`); });
+  })();
+  // 2.3 info
+  (function(){ const U = DATA.unsigned.h1; const rows = [["знак движения (−r15)", U.direction_contrarian, css("--c8")], ["пробой 1σ к концу", U.end_k1, css("--c4")], ["пробой 2σ к концу", U.end_k2, css("--c4")],
+      ["пробой 1σ по пути", U.path_k1, css("--c3")], ["движение > 20 б.п.", U.big20, css("--c1")]];
+    const f = frame($("#c_info"), 560, 250, {t: 10, r: 40, b: 30, l: 160}); const x = lin(0.5, 0.75, f.m.l, f.w - f.m.r); xGrid(f, x, [0.5, 0.55, 0.6, 0.65, 0.7, 0.75], v => ru(v, 2));
+    const rh = f.ih / rows.length; rows.forEach((r, i) => { const yc = f.m.t + rh * i; S("text", {x: f.m.l - 8, y: yc + rh / 2 + 4, "text-anchor": "end", class: "lbl"}, f.svg, r[0]);
+      const b = rbar(f.svg, f.m.l, yc + 6, x(r[1]) - f.m.l, rh - 12, r[2]); S("text", {x: x(r[1]) + 6, y: yc + rh / 2 + 4, class: "small"}, f.svg, ru(r[1], 3));
+      tipOn(b, `<b>${r[0]}</b><br>AUC ${ru(r[1])} (HAR + логистика)<br>превышение над монеткой: ${ru(r[1] - 0.5, 3)}`); });
+  })();
+  // 2.4 MTL timeline
+  (function(){ const T = [["фиксированные веса", "ручные λ; ломаются, когда члены потерь разного масштаба. Наш случай: ~15 λ + калибровка по медианам", "наш случай"],
+      ["uncertainty weighting", "Kendall и др., 2018: вес = 1/σ² задачи, учится вместе с сетью", "просто, бывает нестабилен"],
+      ["GradNorm", "Chen и др., 2018: выравнивает нормы градиентов задач", "стабильнее"], ["PCGrad", "Yu и др., 2020: убирает конфликтующие компоненты градиентов", "для конфликтов задач"],
+      ["FAMO", "Liu и др., 2023: подтягивает задачу с наименьшим относительным прогрессом", "дёшево по памяти"], ["2025: проверка", "Gama и Grassi: при честной настройке равные веса часто не хуже", "сначала масштабы"]];
+    const el = $("#c_mtl"); const f = frame(el, 560, 124, {t: 10, r: 10, b: 10, l: 10}); const x = lin(0, T.length - 1, 72, f.w - 72);
+    S("line", {x1: 40, x2: f.w - 40, y1: 62, y2: 62, stroke: "#4b5ca8", "stroke-width": 2}, f.svg);
+    T.forEach((t, i) => { const cx = x(i), c = S("circle", {cx, cy: 62, r: 9, fill: i === 0 ? css("--c8") : i === T.length - 1 ? css("--c3") : css("--c7"), stroke: css("--surface"), "stroke-width": 2}, f.svg);
+      const up = i % 2 === 0; S("text", {x: cx, y: up ? 42 : 90, "text-anchor": "middle", class: "lbl"}, f.svg, t[0]); S("text", {x: cx, y: up ? 26 : 106, "text-anchor": "middle", class: "small"}, f.svg, t[2]);
+      const hit = S("circle", {cx, cy: 62, r: 16, class: "hit"}, f.svg); tipOn(hit, `<b>${t[0]}</b><br>${t[1]}`); });
+    const steps = [["1", "нормировать входы и цели", "TRUNK_INPUT_NORM, NT-107"], ["2", "обучить линейную ветку", "NT-307"], ["3", "сократить члены потерь", "абляция по D-025"], ["4", "автобалансировка", "GradNorm или FAMO, NT-039"]];
+    const grid = H("div", {style: "display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px"}, el);
+    steps.forEach(s => H("div", {class: "pf"}, grid, `<div class="nm">шаг ${s[0]}</div><div class="ru">${s[1]}</div><div class="meta">${s[2]}</div>`));
+  })();
+  // 2.5 candidates
+  (function(){ const C = DATA.candidates; const col = {here: css("--c3"), lit: css("--c7"), idea: css("--c4"), no: css("--c8")}; const nm = {here: "измерено у нас", lit: "литература", idea: "идея / не проверено", no: "проверено: не работает"};
+    legend($("#lg_cand"), Object.keys(nm).map(k => [nm[k], col[k]]));
+    const f = frame($("#c_cand"), 600, 400, {t: 16, r: 16, b: 40, l: 46}); const x = lin(0.5, 5.5, f.m.l, f.w - f.m.r), y = lin(0.5, 5.5, f.h - f.m.b, f.m.t);
+    xGrid(f, x, [1, 2, 3, 4, 5], v => ["", "копейки", "дёшево", "средне", "дорого", "очень дорого"][v]); yGrid(f, y, [1, 2, 3, 4, 5], v => ["", "≈0", "мало", "средне", "много", "очень"][v]);
+    S("text", {x: f.w - f.m.r, y: f.h - 6, "text-anchor": "end", class: "small"}, f.svg, "стоимость →"); S("text", {x: f.m.l, y: f.m.t - 4, class: "small"}, f.svg, "↑ ожидаемая польза");
+    rbar(f.svg, x(0.5), y(5.5), x(3) - x(0.5), y(3) - y(5.5), "rgba(10,172,35,.07)", 8); S("text", {x: x(0.6), y: y(5.3), class: "small"}, f.svg, "делать первым");
+    const det = $("#cand_detail"); function show(c){ det.innerHTML = `<h3>${c.name}</h3><div class="toggle"><span class="badge ${c.ev === "here" ? "b-good" : c.ev === "no" ? "b-bad" : c.ev === "lit" ? "b-info" : "b-mid"}">${nm[c.ev]}</span> ${c.item ? '<span class="badge b-info">' + c.item + "</span>" : ""}</div><div class="cap">${c.what}</div><div class="kv"><b>доказательство</b><span>${c.evidence}</span><b>первый шаг</b><span>${c.step}</span></div>`; }
+    C.forEach((c, i) => { const g = S("g", {style: "cursor:pointer"}, f.svg); const cx = x(c.cost), cy = y(c.gain);
+      S("circle", {cx, cy, r: 12, fill: col[c.ev], opacity: 0.9, stroke: css("--surface"), "stroke-width": 2}, g); S("text", {x: cx, y: cy + 4, "text-anchor": "middle", style: "fill:#08101f;font-weight:700;font-size:11px"}, g, String(i + 1));
+      S("text", {x: cx + 15, y: cy + 4, class: "small"}, g, c.short); tipOn(g, `<b>${i + 1}. ${c.name}</b><br>${nm[c.ev]}`); g.addEventListener("click", () => show(c)); });
+    show(C[0]);
+  })();
+};
+
+/* ============================================================ S3 */
+RENDER.s3 = function(){
+  // 3.1 architecture
+  (function(){ const B = DATA.arch; const el = $("#c_arch"); const maxRow = Math.max(...B.blocks.map(b => b.row));
+    const f = frame(el, 1120, 20 + (maxRow + 1) * 74 + 6, {t: 10, r: 10, b: 10, l: 10}); legend(el, B.legend);
+    const defs = S("defs", null, f.svg); const mk = S("marker", {id: "arr", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto"}, defs); S("path", {d: "M0,0 L10,5 L0,10 z", fill: "#7b8cff"}, mk);
+    const colX = [34, 260, 478, 696, 912]; const pos = {};
+    B.blocks.forEach(b => { pos[b.id] = {x: colX[b.col], y: 20 + b.row * 74, w: b.w || 196, h: 58}; });
+    B.edges.forEach(([a, b, kind]) => { const p = pos[a], q = pos[b]; let d;
+      if (kind === "left"){ const x1 = p.x, y1 = p.y + p.h / 2, x2 = q.x, y2 = q.y + q.h / 2; d = `M${x1},${y1} C${x1 - 30},${y1} ${x2 - 30},${y2} ${x2},${y2}`; }
+      else if (kind === "up"){ d = `M${p.x + p.w / 2},${p.y} L${q.x + q.w / 2},${q.y + q.h}`; }
+      else if (Math.abs(p.x - q.x) < 5){ d = `M${p.x + p.w / 2},${p.y + p.h} L${q.x + q.w / 2},${q.y}`; }
+      else { const x1 = p.x + p.w, y1 = p.y + p.h / 2, x2 = q.x, y2 = q.y + q.h / 2; d = `M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}`; }
+      S("path", {d, fill: "none", stroke: "#5b6cc4", "stroke-width": 1.6, "marker-end": "url(#arr)"}, f.svg); });
+    B.blocks.forEach(b => { const {x, y, w, h} = pos[b.id]; const g = S("g", null, f.svg);
+      S("rect", {x, y, width: w, height: h, rx: 12, fill: css("--surface")}, g); S("rect", {x, y, width: w, height: h, rx: 12, fill: b.fill, stroke: b.stroke}, g);
+      S("text", {x: x + 10, y: y + 22, class: "lbl", style: "font-weight:600"}, g, b.name); S("text", {x: x + 10, y: y + 40, class: "small"}, g, b.shape);
+      if (b.bug){ S("circle", {cx: x + w - 12, cy: y + 12, r: 7, fill: css("--bad")}, g); S("text", {x: x + w - 12, y: y + 16, "text-anchor": "middle", style: "fill:#fff;font-size:10px;font-weight:700"}, g, "!"); }
+      tipOn(g, `<b>${b.name}</b><br>${b.shape}<br>${b.detail || ""}` + (b.bug ? `<br><b style="color:#ff9c9c">Поломка:</b> ${b.bug}` : "")); });
+  })();
+  // 3.2 EMA demo
+  (function(){ let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; const N = 420, L = 60; const px = [100];
+    for (let i = 1; i < N; i++){ const g = Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(6.283 * rnd()); px.push(px[i - 1] * (1 + 0.0012 * g + 0.00008 * Math.sin(i / 37))); }
+    function ema(arr, a, start){ const out = []; let e = arr[start]; for (let i = start; i < arr.length; i++){ e = i === start ? arr[i] : a * arr[i] + (1 - a) * e; out.push(e); } return out; }
+    function draw(){ const p = +$("#emaP").value, x20 = $("#emaX20").checked; $("#emaPOut").textContent = p + " баров";
+      let a = 2 / (p + 1); if (x20){ const lo = Math.log(a / (1 - a)); a = 1 / (1 + Math.exp(-20 * lo)); }
+      const w0 = N - L; const full = ema(px, 2 / (p + 1), 0).slice(w0), win = ema(px, a, w0), price = px.slice(w0);
+      const f = frame($("#c_ema"), 560, 250, {t: 12, r: 14, b: 26, l: 46}); const all = price.concat(full, win); const lo = Math.min(...all), hi = Math.max(...all);
+      const x = lin(0, L - 1, f.m.l, f.w - f.m.r), y = lin(lo - (hi - lo) * 0.05, hi + (hi - lo) * 0.05, f.h - f.m.b, f.m.t);
+      xGrid(f, x, [0, 15, 30, 45, 59], t => "бар " + t); const path = (arr, col, w, dash) => { let d = ""; arr.forEach((v, i) => { d += (i ? "L" : "M") + x(i) + "," + y(v); }); S("path", {d, fill: "none", stroke: col, "stroke-width": w, "stroke-dasharray": dash || ""}, f.svg); };
+      path(price, "#7a86aa", 1.4); path(full, css("--c3"), 2.2); path(win, css("--c2"), 2.2, "6 4");
+      legend($("#c_ema"), [["цена", "#7a86aa"], ["EMA по длинной истории", css("--c3")], ["EMA внутри окна (как в сети)", css("--c2")]]);
+      const w0w = Math.pow(1 - a, L - 1); let err = 0; for (let i = 0; i < L; i++) err += Math.pow(win[i] - full[i], 2); err = Math.sqrt(err / L);
+      $("#emaNote").innerHTML = `Эффективное α = ${a < 1e-4 ? a.toExponential(1).replace(".", ",") : ru(a, 4)}. Вес первого бара окна в последней точке: <b>${ru(w0w * 100, 1)}%</b>. ` +
+        (x20 ? "С ×20 индикатор почти не меняется внутри окна: сеть получает константу вместо EMA." : (p >= 40 ? "Длинный период не успевает «прогреться» за 60 баров — это и чинит серийный движок." : "Короткий период прогревается за ~2 периода.")); }
+    ["#emaP", "#emaX20"].forEach(q => $(q).addEventListener("input", draw)); draw(); })();
+  // 3.3 breaks
+  (function(){ const el = $("#c_breaks"); el.innerHTML = ""; const f = frame(el, 560, 420, {t: 10, r: 10, b: 10, l: 10});
+    const panels = [
+      {t: "1 · ×20 в прямом проходе (исходная сеть)", d: "логит периода умножался на 20: эффективное α", bars: [["p=3", 0.5], ["p=5", 9.5e-7], ["p=9", 9.1e-13], ["p=15", 1.3e-17], ["p=60", 4e-30]], log: true, col: css("--c8")},
+      {t: "2 · Калибровка весов (исходная сеть)", d: "медианы членов; член тренда без градиента задавал опору → веса упёрлись в 1000", bars: [["точка", 1.41], ["направл.", 0.736], ["дисп.", 2.157], ["тренд*", 48294.6]], log: true, col: css("--c4")},
+      {t: "3 · Объём обучения", d: "шагов оптимизатора за весь прогон", bars: [["исходная", 40], ["сегодня, мин.", 150], ["сегодня, макс.", 800]], log: true, col: css("--c1")},
+      {t: "4 · Skip-ветка (сегодня)", d: "сходство обученных весов со случайным стартом (косинус)", bars: [["Binance, медиана", 0.974], ["long file, мин.", 0.88], ["long file, макс.", 0.99]], log: false, col: css("--c5")}];
+    panels.forEach((p, k) => { const ox = 10 + (k % 2) * 275, oy = 10 + Math.floor(k / 2) * 205, w = 262, h = 192; rbar(f.svg, ox, oy, w, h, "rgba(20,30,64,.7)", 12);
+      S("text", {x: ox + 10, y: oy + 20, class: "lbl", style: "font-weight:600"}, f.svg, p.t); S("text", {x: ox + 10, y: oy + 36, class: "small"}, f.svg, p.d.length > 44 ? p.d.slice(0, 44) + "…" : p.d);
+      const vals = p.bars.map(b => b[1]); const lo = p.log ? Math.min(...vals) / 3 : 0, hi = p.log ? Math.max(...vals) * 3 : 1; const sc = p.log ? lg(lo, hi, 0, w - 134) : lin(lo, hi, 0, w - 134);
+      const rh = (h - 52) / p.bars.length; p.bars.forEach((b, i) => { const yy = oy + 46 + i * rh; S("text", {x: ox + 112, y: yy + rh / 2 + 3, "text-anchor": "end", class: "small"}, f.svg, b[0]);
+        const bw = Math.max(3, sc(b[1])), vt = b[1] < 1e-3 ? b[1].toExponential(1).replace(".", ",") : (b[1] >= 100 || Number.isInteger(b[1])) ? Math.round(b[1]).toLocaleString("ru") : ru(b[1], b[1] < 1 ? 3 : 2);
+        const r = rbar(f.svg, ox + 118, yy + 3, bw, rh - 7, p.col); tipOn(r, `<b>${p.t}</b><br>${b[0]}: ${vt}<br>${p.d}`);
+        const inside = bw > w - 134 - 46; S("text", {x: inside ? ox + 118 + bw - 5 : ox + 118 + bw + 5, y: yy + rh / 2 + 3, "text-anchor": inside ? "end" : "start", class: "small", style: inside ? "fill:#08101f;font-weight:600" : ""}, f.svg, vt); }); });
+  })();
+  // 3.4 channel scale
+  (function(){ const CS = DATA.channelStd; const names = Object.keys(CS).sort((a, b) => CS[a] - CS[b]);
+    const f = frame($("#c_scale"), 560, 330, {t: 10, r: 40, b: 30, l: 92}); const x = lg(0.1, 400, f.m.l, f.w - f.m.r); xGrid(f, x, [0.1, 1, 10, 100], t => String(t).replace(".", ","));
+    const rh = f.ih / names.length; names.forEach((n, i) => { const yc = f.m.t + rh * i, v = CS[n], osc = v > 5; S("text", {x: f.m.l - 8, y: yc + rh / 2 + 4, "text-anchor": "end", class: "lbl"}, f.svg, n);
+      const b = rbar(f.svg, f.m.l, yc + 2, x(Math.max(0.1, v)) - f.m.l, rh - 4, osc ? css("--c2") : css("--c1"), 3); S("text", {x: x(Math.max(0.1, v)) + 5, y: yc + rh / 2 + 4, class: "small"}, f.svg, ru(v, v < 1 ? 2 : 1));
+      tipOn(b, `<b>${n}</b><br>медианное std канала ${ru(v, 3)}` + (osc ? "<br>осциллятор 0–100 или CCI: забивает гейты GRU" : "")); });
+  })();
+  // 3.5 window vs series
+  (function(){ const el = $("#c_window"); const f = frame(el, 560, 236, {t: 10, r: 10, b: 10, l: 10});
+    S("text", {x: 14, y: 22, class: "lbl", style: "font-weight:600"}, f.svg, "Сейчас: каждое окно с нуля"); S("text", {x: 14, y: 164, class: "lbl", style: "font-weight:600"}, f.svg, "Серийный движок: одно состояние на всю историю");
+    for (let w = 0; w < 4; w++){ const y = 34 + w * 26; for (let i = 0; i < 10; i++){ const xx = 20 + (w * 2 + i) * 22; rbar(f.svg, xx, y, 17, 16, i === 0 ? css("--c8") : "rgba(152,135,239,.45)", 4); }
+      S("text", {x: 20 + (w * 2 + 10) * 22 + 4, y: y + 12, class: "small"}, f.svg, "окно " + (w + 1) + ": EMA стартует заново"); }
+    for (let i = 0; i < 18; i++){ const xx = 20 + i * 29; rbar(f.svg, xx, 180, 22, 16, "rgba(0,168,136,.6)", 4); if (i) S("path", {d: `M${xx - 7},188 L${xx - 1},188`, stroke: css("--c3"), "stroke-width": 2}, f.svg); }
+    S("text", {x: 20, y: 216, class: "small"}, f.svg, "состояние EMA переходит от бара к бару; градиент к периодам идёт через рекурсию по всему проходу");
+    H("div", {class: "kv", style: "margin-top:6px"}, el, "<b>стоимость</b><span>O(T) вместо O(T × 60): каждый бар считается один раз</span><b>замер слоя</b><span>0,72× времени старого на 7-дневном блоке (NT-060)</span>" +
+      "<b>прогрев</b><span>длинные периоды больше не «холодные»</span><b>статус</b><span>план D-037, после MVP (D-039)</span>");
+  })();
+  // 3.6 geometry gallery
+  (function(){ const G = DATA.geometry; const el = $("#gal_geo"); el.innerHTML = "";
+    G.forEach(g => { const d = H("div", {class: "g"}, el); const sv = S("svg", {viewBox: "0 0 200 90", class: "chart"}, d); drawGeo(sv, g.kind);
+      const bc = v => v === "✓" ? "b-good" : v === "±" ? "b-mid" : v === "—" ? "b-info" : "b-bad"; const bt = v => v === "—" ? "не проверяли" : v;
+      H("h4", null, d, g.name); H("p", null, d, g.what); H("div", null, d, `<span class="badge ${bc(g.dir)}">знак ${bt(g.dir)}</span> <span class="badge ${bc(g.vol)}">размер ${bt(g.vol)}</span>`);
+      H("p", {style: "margin-top:4px"}, d, g.result); });
+    function drawGeo(sv, k){ let s = 3 + k.length; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; const pts = []; let v = 45;
+      for (let i = 0; i < 40; i++){ v += (r() - 0.5) * 6 + (k === "trend" ? -0.4 : 0); v = Math.max(12, Math.min(80, v)); pts.push([5 + i * 4.8, v]); }
+      const line = pts.map((p, i) => (i ? "L" : "M") + p[0] + "," + p[1]).join(""); S("path", {d: line, fill: "none", stroke: "#8fa0d0", "stroke-width": 1.4}, sv);
+      const last = pts[pts.length - 1];
+      if (k === "slope"){ S("path", {d: `M${pts[28][0]},${pts[28][1]} L${last[0]},${last[1]}`, stroke: css("--c2"), "stroke-width": 2.2}, sv); }
+      if (k === "cross"){ S("line", {x1: 5, x2: 195, y1: 45, y2: 45, stroke: css("--c3"), "stroke-width": 1.6, "stroke-dasharray": "4 3"}, sv); }
+      if (k === "frenet"){ S("path", {d: `M${pts[24][0]},${pts[24][1]} Q${pts[30][0]},${pts[30][1] - 25} ${last[0]},${last[1]}`, fill: "none", stroke: css("--c7"), "stroke-width": 2}, sv); }
+      if (k === "levy"){ S("path", {d: line + `L${last[0]},45 L5,45 Z`, fill: "rgba(226,77,139,.25)", stroke: "none"}, sv); }
+      if (k === "hull"){ const hi = pts.reduce((a, b) => b[1] < a[1] ? b : a), lo2 = pts.reduce((a, b) => b[1] > a[1] ? b : a); S("line", {x1: hi[0], y1: hi[1], x2: last[0] + 4, y2: hi[1] + 6, stroke: css("--c8"), "stroke-width": 1.8}, sv); S("line", {x1: lo2[0], y1: lo2[1], x2: last[0] + 4, y2: lo2[1] - 8, stroke: css("--c3"), "stroke-width": 1.8}, sv); }
+      if (k === "dist"){ S("path", {d: "M10,80 C40,10 70,10 95,80", fill: "rgba(51,140,237,.2)", stroke: css("--c1")}, sv); S("path", {d: "M105,80 C135,30 165,30 190,80", fill: "rgba(231,102,36,.2)", stroke: css("--c2")}, sv); }
+      if (k === "sr"){ S("line", {x1: 5, x2: 195, y1: 22, y2: 22, stroke: css("--c8"), "stroke-width": 1.6}, sv); S("line", {x1: 5, x2: 195, y1: 74, y2: 74, stroke: css("--c3"), "stroke-width": 1.6}, sv); }
+      if (k === "trend"){ S("path", {d: `M5,${pts[0][1]} C70,${pts[0][1] - 10} 130,${last[1] + 10} 195,${last[1]}`, fill: "none", stroke: css("--c4"), "stroke-width": 2.2}, sv); } }
+  })();
+};
+
+/* ============================================================ S4 */
+RENDER.s4 = function(){ const el = $("#frontier"); el.innerHTML = "";
+  DATA.frontier.forEach((c, i) => { const d = H("div", {class: "card"}, el); H("h3", null, d, `${i + 1} · ${c.name}`); H("div", {class: "cap"}, d, c.what);
+    const sv = S("svg", {viewBox: "0 0 520 76", class: "chart"}, d); const n = c.flow.length; c.flow.forEach((t, j) => { const x = 10 + j * (500 / n); rbar(sv, x, 10, 500 / n - 18, 54, j === n - 1 ? "rgba(0,168,136,.25)" : "rgba(51,140,237,.18)", 10);
+      S("text", {x: x + 8, y: 32, class: "lbl"}, sv, t[0]); S("text", {x: x + 8, y: 50, class: "small"}, sv, t[1]); if (j < n - 1) S("path", {d: `M${x + 500 / n - 16},37 L${x + 500 / n - 4},37`, stroke: "#7b8cff", "stroke-width": 2}, sv); });
+    H("div", {class: "kv"}, d, `<b>зачем</b><span>${c.why}</span><b>что уже есть</b><span>${c.have}</span><b>первый шаг</b><span>${c.step}</span><b>риск</b><span>${c.risk}</span>`); }); };
+
+/* ============================================================ S5 control panel */
+RENDER.s5 = function(){
+  const F = DATA.config.fields, KN = DATA.keyNotes, ORIG = DATA.config.original_config; const GN = DATA.groupNames;
+  const state = {}; const strat = {name: "calibrated_quantile", params: {}, backtest: {}}; let group = "__key", out = "cli";
+  const keySet = new Set(Object.keys(KN));
+  // map
+  (function(){ const groups = {}; F.forEach(f => { (groups[f.group] = groups[f.group] || {n: 0, k: 0}); groups[f.group].n++; if (keySet.has(f.name)) groups[f.group].k++; });
+    const gk = Object.keys(groups); const fr = frame($("#c_cfgmap"), 1120, 210, {t: 10, r: 10, b: 10, l: 10}); const cx0 = 60, step = (1120 - 120) / (gk.length - 1);
+    S("path", {d: `M20,110 Q560,40 1100,110`, fill: "none", stroke: "#26335f", "stroke-dasharray": "3 5"}, fr.svg);
+    gk.forEach((g, i) => { const n = groups[g].n, k = groups[g].k, r = 10 + Math.sqrt(n) * 4.2, cx = cx0 + i * step, cy = 105 + (i % 2 ? 22 : -22);
+      const c = S("g", {style: "cursor:pointer"}, fr.svg); S("circle", {cx, cy, r, fill: css("--c7"), opacity: 0.18 + 0.82 * (k / n)}, c); S("circle", {cx, cy, r, fill: "none", stroke: css("--c7")}, c);
+      S("text", {x: cx, y: cy + r + 14, "text-anchor": "middle", class: "small"}, c, (GN[g] || g)); S("text", {x: cx, y: cy + 4, "text-anchor": "middle", style: "fill:#fff;font-weight:700;font-size:12px"}, c, String(n));
+      tipOn(c, `<b>${GN[g] || g}</b> (${g})<br>${n} настроек, главных ${k}`); c.addEventListener("click", () => { group = g; $("#pkey").checked = false; renderGroups(); renderFields(); }); });
+  })();
+  function fieldByName(n){ return F.find(f => f.name === n); }
+  function renderGroups(){ const el = $("#pgroups"); el.innerHTML = ""; const groups = {}; F.forEach(f => { groups[f.group] = (groups[f.group] || 0) + 1; });
+    const items = [["__key", "★ Главные", Object.keys(KN).length], ["__all", "Все", F.length]].concat(Object.keys(groups).map(g => [g, GN[g] || g, groups[g]]));
+    items.forEach(([g, t, n]) => { const b = H("button", {class: g === group ? "on" : ""}, el, `<span>${t}</span><span class="cnt">${n}</span>`); b.addEventListener("click", () => { group = g; if (g !== "__key") $("#pkey").checked = false; else $("#pkey").checked = true; renderGroups(); renderFields(); }); }); }
+  const isNum = f => f.type === "int" || f.type === "float";
+  function inputFor(f, cur, onChange){ const wrap = H("span"); let inp;
+    if (f.type === "bool"){ inp = H("input", {type: "checkbox"}, wrap); inp.checked = !!cur; inp.addEventListener("change", () => onChange(inp.checked)); }
+    else if (f.choices){ inp = H("select", null, wrap); f.choices.forEach(c => { const o = H("option", {value: c}, inp, c); if (c === cur) o.selected = true; }); inp.addEventListener("change", () => onChange(inp.value)); }
+    else if (isNum(f)){ inp = H("input", {type: "number", step: f.step || (f.type === "int" ? 1 : "any")}, wrap); if (f.min != null) inp.min = f.min; if (f.max != null) inp.max = f.max; inp.value = cur == null ? "" : cur;
+      inp.addEventListener("change", () => { const v = inp.value === "" ? null : (f.type === "int" ? parseInt(inp.value, 10) : parseFloat(inp.value)); onChange(v); }); }
+    else if (f.type === "list" || f.type === "dict"){ inp = H("textarea", null, wrap); inp.value = JSON.stringify(cur); inp.addEventListener("change", () => { try { onChange(JSON.parse(inp.value)); inp.style.borderColor = ""; } catch (e) { inp.style.borderColor = "#dc3c3d"; } }); }
+    else { inp = H("input", {type: "text"}, wrap); inp.value = cur == null ? "" : cur; inp.addEventListener("change", () => onChange(inp.value === "" ? null : inp.value)); }
+    return wrap; }
+  function valid(f, v){ if (v == null) return ""; if (isNum(f)){ if (f.min != null && v < f.min) return "меньше минимума " + f.min; if (f.max != null && v > f.max) return "больше максимума " + f.max; } return ""; }
+  function renderFields(){ const el = $("#pfields"); el.innerHTML = ""; const q = $("#psearch").value.toLowerCase(), onlyKey = $("#pkey").checked, onlyCh = $("#pchanged").checked;
+    let list = F.filter(f => group === "__key" ? keySet.has(f.name) : group === "__all" ? true : f.group === group);
+    if (onlyKey) list = list.filter(f => keySet.has(f.name)); if (onlyCh) list = list.filter(f => f.name in state);
+    if (q) list = list.filter(f => (f.name + " " + (f.doc || "") + " " + ((KN[f.name] || {}).note || "")).toLowerCase().includes(q));
+    if (group === "__key") list.sort((a, b) => Object.keys(KN).indexOf(a.name) - Object.keys(KN).indexOf(b.name));
+    if (q){ const sc = f => { const n = f.name.toLowerCase(); return n === q ? 0 : n.startsWith(q) ? 1 : n.includes(q) ? 2 : 3; }; list = list.map((f, i) => [f, i]).sort((a, b) => sc(a[0]) - sc(b[0]) || a[1] - b[1]).map(p => p[0]); }
+    if (!list.length){ H("div", {class: "cap"}, el, "Ничего не найдено."); return; }
+    list.forEach(f => { const cur = f.name in state ? state[f.name] : f.default; const kn = KN[f.name]; const box = H("div", {class: "pf" + (f.name in state ? " changed" : "")}, el);
+      const row = H("div", {class: "row"}, box); H("span", {class: "nm"}, row, f.name + (kn ? ` <span class="badge ${kn.st === "defect" ? "b-bad" : kn.st === "tested" ? "b-good" : kn.st === "open" ? "b-mid" : "b-info"}">${{defect: "дефект", tested: "проверено", open: "открыто", info: "справка"}[kn.st] || ""}</span>` : ""));
+      row.appendChild(inputFor(f, cur, v => { if (JSON.stringify(v) === JSON.stringify(f.default)) delete state[f.name]; else state[f.name] = v; update(); renderFields(); }));
+      if (kn) H("div", {class: "ru"}, box, kn.note); if (f.doc) H("div", {class: "doc"}, box, f.doc);
+      const meta = []; meta.push("по умолчанию: <b>" + JSON.stringify(f.default) + "</b>"); if (f.unit) meta.push(f.unit); if (f.min != null || f.max != null) meta.push(`диапазон ${f.min == null ? "−∞" : f.min} … ${f.max == null ? "∞" : f.max}`);
+      if (ORIG[f.name] != null) meta.push("в исходном Config: " + ORIG[f.name]); if (f.tunable) meta.push("ищется свипом"); if (f.deprecated) meta.push("устарело");
+      H("div", {class: "meta"}, box, meta.join(" · ")); const er = valid(f, cur); if (er) H("div", {class: "err"}, box, er); }); }
+  // strategies
+  const SD = DATA.strategies; const sel = $("#sname"); SD.strategies.forEach(s => { const o = H("option", {value: s.name}, sel, s.name + " — " + (s.doc || "").slice(0, 60)); if (s.name === strat.name) o.selected = true; });
+  function renderStrat(){ const s = SD.strategies.find(x => x.name === strat.name); const el = $("#sparams"); el.innerHTML = "";
+    if (!s.params.length) H("div", {class: "cap"}, el, "Без параметров.");
+    s.params.forEach(p => { const cur = p.name in strat.params ? strat.params[p.name] : p.default; const box = H("div", {class: "pf" + (p.name in strat.params ? " changed" : "")}, el); const row = H("div", {class: "row"}, box);
+      H("span", {class: "nm"}, row, p.name); const f = {type: p.type || "str", min: p.search ? p.search.low : null, max: p.search ? p.search.high : null};
+      row.appendChild(inputFor(f, cur, v => { if (JSON.stringify(v) === JSON.stringify(p.default)) delete strat.params[p.name]; else strat.params[p.name] = v; update(); renderStrat(); }));
+      H("div", {class: "meta"}, box, "по умолчанию: <b>" + JSON.stringify(p.default) + "</b>" + (p.search ? ` · ищется свипом ${p.search.low} … ${p.search.high}` : "")); }); }
+  function renderBt(){ const el = $("#bparams"); el.innerHTML = ""; SD.backtest.forEach(b => { const cur = b.name in strat.backtest ? strat.backtest[b.name] : b.default; const box = H("div", {class: "pf" + (b.name in strat.backtest ? " changed" : "")}, el); const row = H("div", {class: "row"}, box);
+      H("span", {class: "nm"}, row, b.name); const f = {type: b.type || "str", min: b.name.endsWith("_bps") ? 0 : null, choices: b.name === "fill" ? ["next_open"] : b.name === "tp_sl_on" ? ["high_low", "close"] : b.name === "same_bar_tiebreak" ? ["sl_first", "tp_first"] : null};
+      row.appendChild(inputFor(f, cur, v => { if (JSON.stringify(v) === JSON.stringify(b.default)) delete strat.backtest[b.name]; else strat.backtest[b.name] = v; update(); renderBt(); }));
+      H("div", {class: "meta"}, box, "по умолчанию: <b>" + JSON.stringify(b.default) + "</b>" + (b.name.endsWith("_bps") ? " · издержки 0 по D-044" : "")); }); }
+  sel.addEventListener("change", () => { strat.name = sel.value; strat.params = {}; renderStrat(); update(); });
+  // output
+  const yv = v => typeof v === "string" ? (/^[A-Za-z0-9_.\/:-]+$/.test(v) && !/^(true|false|null|yes|no|on|off)$/i.test(v) ? v : JSON.stringify(v)) : JSON.stringify(v);
+  const shq = v => { const s = typeof v === "string" ? v : JSON.stringify(v); return /^[A-Za-z0-9_.\/:,+@%=-]+$/.test(s) ? s : "'" + s.replace(/'/g, "'\\''") + "'"; };
+  const flow = o => { const ks = Object.keys(o); return ks.length ? "{" + ks.map(k => `${k}: ${yv(o[k])}`).join(", ") + "}" : "{}"; };
+  const block = o => { const ks = Object.keys(o); return ks.length ? "\n" + ks.map(k => `  ${k}: ${yv(o[k])}`).join("\n") : " {}"; };
+  const stratChanged = () => Object.keys(strat.params).length + Object.keys(strat.backtest).length > 0;
+  function text(){ const keys = Object.keys(state);
+    if (out === "cli"){ const sets = keys.map(k => `  --set ${k}=${shq(state[k])}`).join(" \\\n");
+      return "PY=C:/Users/Step/miniforge3/envs/nt/python\nexport PYTHONPATH=D:/Разобрать/nt/neural_trade/src   # пока установка указывает на старый путь (вопрос A)\ncd D:/Разобрать/nt/neural_trade\n" +
+        "$PY -m neural_trade.cli train --config configs/default.yaml" + (keys.length ? " \\\n" + sets : "") +
+        "\n\n# бэктест сохранённого бандла выбранной стратегией" + (stratChanged() ? " (файл стратегии — вкладка «Стратегия»)" : "") + ":\n$PY -m neural_trade.cli backtest --artifacts runs/<id>/artifacts --csv binance_btcusdt_1min_ccxt.csv --strategy " + strat.name + (stratChanged() ? " --params my_strategy.yaml" : ""); }
+    if (out === "scn"){ const change = {}; keys.forEach(k => change[k] = state[k]);
+      return "# configs/scenarios/my_experiment.yaml: ваши изменения против контроля на одних и тех же фолдах\n#   $PY -m neural_trade.cli scenario plan configs/scenarios/my_experiment.yaml\n#   $PY -m neural_trade.cli scenario run  configs/scenarios/my_experiment.yaml\n" +
+        "schema_version: 1\nname: my_experiment\ndescription: \"что проверяем и почему\"\nbase_config: ../default.yaml\noverrides: {}\nvariants:\n  control: {}\n  my_change: " + flow(change) + (keys.length ? "" : "   # пока пусто: измените настройки слева") +
+        "\nfolds: [-5, -4, -3, -2]   # -1 = тестовый фолд: по нему не выбирают (D-020)\nseeds: [0]                # отсев: 1 seed; вердикт: ≥3 seed на фолд и ≥5 фолдов (D-046, D-070)\n" +
+        `strategy: {name: ${strat.name}, params: ${flow(strat.params)}}\nbacktest: ${flow(strat.backtest)}\nrun:\n  calibrate: true\n  save_artifacts: false`; }
+    return `# configs/strategies/my_strategy.yaml (формат strategy.params.from_file)\nstrategy: ${strat.name}\nparams:${block(strat.params)}\nbacktest:${block(strat.backtest)}`; }
+  function update(){ const n = Object.keys(state).length + Object.keys(strat.params).length + Object.keys(strat.backtest).length; $("#pcount").textContent = n ? `Изменено: ${n}.` : "Изменений нет."; $("#pre").textContent = text();
+    $$("[data-out]").forEach(b => b.classList.toggle("ghost", b.dataset.out !== out)); }
+  $$("[data-out]").forEach(b => b.addEventListener("click", () => { out = b.dataset.out; update(); }));
+  $("#bcopy").addEventListener("click", () => { navigator.clipboard && navigator.clipboard.writeText($("#pre").textContent); $("#bcopy").textContent = "Скопировано"; setTimeout(() => $("#bcopy").textContent = "Копировать", 1200); });
+  $("#bdl").addEventListener("click", () => { const name = out === "cli" ? "run_command.sh" : out === "scn" ? "my_experiment.yaml" : "my_strategy.yaml"; const a = H("a", {href: URL.createObjectURL(new Blob([$("#pre").textContent], {type: "text/plain"})), download: name}); a.click(); });
+  $("#breset").addEventListener("click", () => { for (const k in state) delete state[k]; strat.params = {}; strat.backtest = {}; renderFields(); renderStrat(); renderBt(); update(); });
+  ["#psearch", "#pkey", "#pchanged"].forEach(q => $(q).addEventListener("input", renderFields));
+  renderGroups(); renderFields(); renderStrat(); renderBt(); update();
+};
+
+const start = (location.hash || "#s0").slice(1); go(["s0", "s1", "s2", "s3", "s4", "s5"].includes(start) ? start : "s0");
+})();
+</script>
+</body>
+</html>
