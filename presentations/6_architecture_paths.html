@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пути модернизации сети</title>
+<style>
+
+:root{
+  --bg:#050814; --bg2:#0a1124; --surface:#0f1730; --surface2:#15204a; --line:#26335f; --grid:#1c2650;
+  --text:#e8ecf7; --text2:#a3aecb; --text3:#717c9e;
+  --c1:#338ced; --c2:#e76624; --c3:#00a888; --c4:#d28e05; --c5:#e24d8b; --c6:#0aac23; --c7:#9887ef; --c8:#eb6263;
+  --h0:#3987e5; --h1:#d95926; --h2:#199e70;
+  --good:#0aac23; --warn:#fbb315; --bad:#dc3c3d;
+  --r:16px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  background:radial-gradient(1100px 620px at 85% -8%,rgba(120,90,230,.22),transparent 60%),
+             radial-gradient(900px 520px at -8% 28%,rgba(20,140,170,.16),transparent 60%),
+             radial-gradient(700px 500px at 60% 110%,rgba(230,90,140,.10),transparent 60%),var(--bg);min-height:100vh}
+#stars{position:fixed;inset:0;z-index:0;pointer-events:none}
+.wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 18px 80px}
+header.top{padding:34px 0 10px}
+.kicker{color:var(--c7);letter-spacing:.18em;text-transform:uppercase;font-size:12px;font-weight:600}
+h1{font-size:34px;line-height:1.15;margin:8px 0 6px;letter-spacing:-.01em}
+h1 .glow{background:linear-gradient(90deg,#9fc4ff,#c9b6ff 50%,#ffb38a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--text2);max-width:840px}
+nav.tabs{position:sticky;top:0;z-index:20;display:flex;gap:6px;flex-wrap:wrap;padding:12px 0;margin:18px 0 8px;
+  background:linear-gradient(180deg,rgba(5,8,20,.96),rgba(5,8,20,.85));backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav.tabs button{background:var(--surface);color:var(--text2);border:1px solid var(--line);border-radius:999px;padding:8px 14px;
+  font:inherit;font-size:14px;cursor:pointer;transition:.15s}
+nav.tabs button:hover{color:var(--text);border-color:#3a4a85}
+nav.tabs button.on{background:linear-gradient(90deg,#1b2b63,#2a1e5c);color:#fff;border-color:#5b6cc4;box-shadow:0 0 18px rgba(120,110,255,.25)}
+nav.tabs .min{opacity:.7;font-size:12px;margin-left:6px}
+section.tab{display:none;animation:fade .25s ease}
+section.tab.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+h2{font-size:26px;margin:22px 0 4px}
+h3{font-size:18px;margin:0 0 4px}
+.lead{color:var(--text2);margin:0 0 14px;max-width:880px}
+.strip{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0 18px}
+.strip div{background:linear-gradient(160deg,rgba(51,140,237,.14),rgba(152,135,239,.08));border:1px solid var(--line);
+  border-radius:var(--r);padding:12px 14px;color:var(--text);font-size:14px}
+.strip div b{color:#cfe0ff}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:rgba(15,23,48,.92);border:1px solid var(--line);border-radius:var(--r);padding:16px 16px 12px;margin:0 0 16px;
+  box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.card .cap{color:var(--text2);font-size:13.5px;margin:2px 0 8px}
+.card .note{color:var(--text3);font-size:12.5px;margin-top:6px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}
+.tile{background:rgba(15,23,48,.9);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.tile .big{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.tile .lbl{color:var(--text2);font-size:13px;margin-top:6px}
+.tile.a .big{color:#8fc0ff}.tile.b .big{color:#ffb08a}.tile.c .big{color:#7fe0c6}.tile.d .big{color:#d1c4ff}
+.hero{font-size:22px;line-height:1.35;margin:18px 0 6px;max-width:960px}
+.route{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:10px}
+.route button{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;color:var(--text);
+  font:inherit;cursor:pointer}
+.route button:hover{border-color:#4b5ca8}
+.route b{display:block;font-size:15px}.route span{color:var(--text2);font-size:12.5px}
+svg.chart{width:100%;height:auto;display:block;overflow:visible}
+svg text{fill:var(--text2);font:12px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+svg .grid{stroke:var(--grid);stroke-width:1}
+svg .axis{stroke:#34427a;stroke-width:1}
+svg .ref{stroke:#8a94b8;stroke-width:1;stroke-dasharray:4 4}
+svg .lbl{fill:var(--text);font-size:12.5px}
+svg .small{font-size:11px;fill:var(--text3)}
+svg .hit{fill:transparent;cursor:crosshair}
+.tip{position:fixed;z-index:50;display:none;pointer-events:none;max-width:320px;background:rgba(10,16,38,.97);color:var(--text);
+  border:1px solid #4a5aa0;border-radius:10px;padding:8px 10px;font-size:12.5px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.tip b{color:#cfe0ff}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--text2);margin:4px 0 6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px;color:var(--text2);margin:6px 0}
+.ctl input[type=range]{width:240px;accent-color:#7b8cff}
+.ctl output{color:var(--text);font-weight:600;min-width:70px}
+.badge{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:600;border:1px solid}
+.b-good{color:#7ee38f;border-color:#2f7a3a;background:rgba(10,172,35,.12)}
+.b-bad{color:#ff9c9c;border-color:#8a3434;background:rgba(220,60,61,.12)}
+.b-mid{color:#ffd27a;border-color:#7d6224;background:rgba(251,179,21,.10)}
+.b-info{color:#b7c6ff;border-color:#3d4c90;background:rgba(51,140,237,.10)}
+.gal{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.gal .g{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px}
+.gal .g h4{margin:6px 0 2px;font-size:14px}
+.gal .g p{margin:2px 0;color:var(--text2);font-size:12.5px}
+.cards4{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.ladder{display:flex;flex-direction:column;gap:8px}
+ol.src{color:var(--text2);font-size:13px;padding-left:20px}
+ol.src a{color:#9fc4ff}
+a{color:#9fc4ff}
+.two{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;align-items:start}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px;color:var(--text2)}
+.kv b{color:var(--text)}
+/* control panel */
+.panel{display:grid;grid-template-columns:230px 1fr 380px;gap:14px;align-items:start}
+.pgroups{position:sticky;top:70px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px;max-height:78vh;overflow:auto}
+.pgroups button{display:flex;justify-content:space-between;width:100%;background:none;border:1px solid transparent;color:var(--text2);
+  border-radius:10px;padding:6px 8px;font:inherit;font-size:13.5px;cursor:pointer;text-align:left}
+.pgroups button.on{background:var(--surface2);color:#fff;border-color:#3e4f99}
+.pgroups .cnt{color:var(--text3)}
+.pfields{display:flex;flex-direction:column;gap:10px}
+.pf{background:rgba(15,23,48,.92);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.pf.changed{border-color:#7b8cff;box-shadow:0 0 0 1px rgba(123,140,255,.35)}
+.pf .row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.pf .nm{font-family:ui-monospace,Consolas,monospace;font-size:13.5px;color:#dbe5ff}
+.pf .doc{color:var(--text3);font-size:12.5px;margin-top:3px}
+.pf .ru{color:var(--text);font-size:13px;margin-top:4px}
+.pf .meta{color:var(--text3);font-size:12px;margin-top:3px}
+.pf input[type=number],.pf input[type=text],.pf select,.pf textarea{background:#0b1230;color:var(--text);border:1px solid #33427a;border-radius:8px;
+  padding:5px 8px;font:13px ui-monospace,Consolas,monospace;min-width:120px}
+.pf textarea{width:100%;min-height:44px;margin-top:6px}
+.pf .err{color:#ff9c9c;font-size:12px}
+.pout{position:sticky;top:70px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;max-height:82vh;overflow:auto}
+.pout pre{background:#081029;border:1px solid #26335f;border-radius:10px;padding:10px;font:12px/1.45 ui-monospace,Consolas,monospace;color:#cfe0ff;white-space:pre;overflow-x:auto;margin:6px 0}
+.btn{background:linear-gradient(90deg,#24357a,#352a78);border:1px solid #5566c0;color:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
+.btn.ghost{background:none;color:var(--text2);border-color:var(--line)}
+.search{width:100%;background:#0b1230;color:var(--text);border:1px solid #33427a;border-radius:10px;padding:7px 10px;font:inherit;margin-bottom:8px}
+.toggle{display:flex;gap:6px;align-items:center;color:var(--text2);font-size:13px;margin:6px 0}
+footer{color:var(--text3);font-size:12.5px;margin-top:30px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:980px){.strip,.tiles,.route{grid-template-columns:1fr 1fr}.grid2,.two,.cards4{grid-template-columns:1fr}.gal{grid-template-columns:1fr 1fr}
+  .panel{grid-template-columns:1fr}.pgroups,.pout{position:static;max-height:none}}
+@media (max-width:560px){h1{font-size:26px}.strip,.tiles,.route,.gal{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){section.tab{animation:none}}
+
+.lvbar{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.lvbar button{background:var(--surface);color:var(--text2);border:1px solid var(--line);border-radius:999px;padding:7px 12px;font:inherit;font-size:13.5px;cursor:pointer}
+.lvbar button:hover{color:var(--text);border-color:#3a4a85}
+.lvbar button.on{background:linear-gradient(90deg,#1b2b63,#2a1e5c);color:#fff;border-color:#5b6cc4;box-shadow:0 0 18px rgba(120,110,255,.25)}
+.lvwrap{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}
+.lvgrid{display:grid;grid-template-columns:1fr 1.25fr;gap:18px;align-items:start}
+.lvside{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.lvside h4{margin:0 0 6px;font-size:16px}
+.lvside ul{margin:4px 0 10px;padding-left:18px;color:var(--text2);font-size:13px}
+.lvside .kv{font-size:12.5px}
+.st{display:inline-block;border-radius:6px;padding:0 6px;font-size:11px;font-weight:700;line-height:17px}
+.gridwrap{overflow-x:auto}
+table.cmp{width:100%;border-collapse:separate;border-spacing:0 4px;font-size:12.5px;min-width:900px}
+table.cmp th{color:var(--text2);font-weight:600;text-align:left;padding:4px 8px;font-size:12.5px}
+table.cmp td{background:rgba(20,30,64,.55);padding:6px 8px;vertical-align:top;color:var(--text2);line-height:1.4}
+table.cmp td:first-child{color:var(--text);font-weight:600;border-radius:10px 0 0 10px;min-width:150px}
+table.cmp td:last-child{border-radius:0 10px 10px 0}
+.pcards{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:6px}
+.pcards .pf b{color:var(--text)}
+.opt{display:flex;gap:10px;align-items:flex-start;margin:6px 0;color:var(--text2);font-size:14px}
+.opt .k{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--surface2);border:1px solid #3e4f99;color:#fff;font-weight:700}
+.opt.rec .k{background:linear-gradient(90deg,#24357a,#352a78);border-color:#7b8cff}
+@media (max-width:980px){.lvgrid{grid-template-columns:1fr}.pcards{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.pcards{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div class="wrap">
+<header class="top">
+  <div class="kicker">neural_trade · исходная сеть · 1 декабря 2026</div>
+  <h1><span class="glow">Переработать или модернизировать</span></h1>
+  <div class="sub">Продолжение секции 3 стратегической страницы. Всё опирается на измерения проекта: перепроверку acc_recheck_v1,
+    журнал тактической сессии, capacity_v1 и план безоконной модели. Ожидаемые эффекты — оценки по аналогии с измерениями, и они так и помечены.</div>
+</header>
+
+<section class="tab on" id="s0">
+  <p class="lead">Сегодняшняя сеть — уже модернизированная исходная: поломки исполнения исправлены, а по знаку она всё равно на уровне
+    линейной модели и по размеру движения ниже HAR. Значит, дальше решают не исправления, а то, что сеть предсказывает и на что опирается.
+    Ниже пять уровней глубины: от того, что уже сделано, до новой сети. У каждого есть цена, ожидание и условие остановки.</p>
+  <div class="strip">
+    <div><b>Уже сделано.</b> ×20, калибровка без пределов, тест вместо валидации, focal — исправлены. Итог: знак = lr13, размер движения на 0,068 ниже HAR.</div>
+    <div><b>Где запас.</b> Размер движения (у HAR-логистики 0,70–0,73), режимы рынка (час × выходные), тёплые длинные индикаторы (не измерено).</div>
+    <div><b>Как решать.</b> Глубину выбирают доказательства: гигиена сейчас, потом CPU-отсев блоков, потом новая сеть из прошедших блоков.</div>
+  </div>
+
+  <div class="card"><h3>4.1 · Ползунок глубины: что меняется в исходной сети</h3>
+    <div class="cap">Выберите уровень. Цвет блока показывает, что с ним происходит на этом уровне (накопительно с уровня 1). Наведите на блок — подробности.</div>
+    <div class="lvbar" id="lvbar"></div>
+    <div class="lvwrap"><div id="c_lvarch"></div><div class="lvside" id="lvside"></div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><h3>4.2 · Живое демо: тёплые индикаторы</h3>
+      <div class="cap">Какая доля веса «настоящей» EMA приходится на бары до начала счёта. В окне эта доля целиком достаётся стартовому значению.</div>
+      <div class="ctl">Период EMA: <input type="range" id="wp" min="0.5" max="4" step="0.01" value="2.38"><output id="wpOut"></output></div>
+      <div id="c_warm"></div>
+      <div class="note" id="warmNote"></div></div>
+    <div class="card"><h3>4.3 · Якорь и поправка: как сеть перестаёт проигрывать базе</h3>
+      <div class="cap">Каждая голова = прогноз простой модели (якорь) + поправка сети Δ. Поправка стартует с нуля, поэтому обучение начинается с уровня базы.</div>
+      <div id="c_anchor"></div>
+      <div id="c_anchorbars"></div>
+      <div class="note">Сегодня в стеке сеть добавляет к HAR +0,001 Спирмена (незначимо). С якорем этот вклад и есть сама поправка Δ, и его видно сразу.
+        На обучении сеть не хуже якоря по построению; вне выборки это проверяется: L2 и ранняя остановка держат Δ около нуля, если сигнала нет.</div></div>
+  </div>
+
+  <div class="card"><h3>4.4 · Ожидаемая польза и цена уровней</h3>
+    <div class="cap">Полоса — оценка по аналогии с измерениями, а не измерение. Пунктир — простые базы на Binance. Наведите на полосу — откуда оценка.</div>
+    <div id="c_eff"></div>
+    <div class="note">Знак: уровни 2–4 не обещают больше линейной модели. Информации в знаке на минутах почти нет (H72: 0,521 с сентября 2024 года).
+      Размер движения: потолок по тактическим измерениям — HAR плюс 0,01–0,03. Цена дана накопительно, тоже оценка.</div>
+  </div>
+
+  <div class="card"><h3>4.5 · Полная переработка: сеть от информации</h3>
+    <div class="cap">Уровень 4. Обучаемые индикаторы остаются продуктом; вокруг них — то, что прошло проверки. Пунктир — вклад якоря в каждую голову. Наведите на блок.</div>
+    <div id="c_newarch"></div>
+  </div>
+
+  <div class="card"><h3>4.6 · Карта: компонент × уровень</h3>
+    <div class="cap">Все решения в одной таблице. «·» — на этом уровне без изменений, «—» — компонента ещё нет.</div>
+    <div class="gridwrap" id="c_grid"></div>
+  </div>
+
+  <div class="card"><h3>4.7 · Что брать, что проверить, что не брать</h3>
+    <div class="cap">Каждая карточка — вывод из измерения проекта.</div>
+    <div class="gal" id="gal"></div>
+  </div>
+
+  <div class="card"><h3>4.8 · Рекомендуемый путь: глубина по доказательствам</h3>
+    <div class="cap">Каждый шаг заканчивается воротами. Если ворота не пройдены, следующий шаг не начинаем.</div>
+    <div id="c_path"></div>
+    <div class="pcards" id="pcards"></div>
+  </div>
+
+  <div class="card" id="decision"></div>
+</section>
+
+<footer>Сделано 2026-12-01. Источники: runs/experiments/acc_recheck_v1 (REPORT.md, REPORT_h.txt), runs/experiments/capacity_v1/REPORT.md,
+  журнал тактической сессии (H34–H97, F7, T13), план безоконной модели (docs/research/2026-09-29-window-free-plan, D-037, D-039),
+  backlog NT-064…NT-073, NT-107, NT-305…NT-320. Сборка: docs/presentation/architecture_paths/build.py.</footer>
+</div>
+<div class="tip" id="tip"></div>
+<script>
+const DATA = {"ref":{"dir_today":0.509,"dir_lr13":0.525,"size_today":0.291,"size_har":0.357,"size_varctx":0.335},"levels":[{"n":0,"name":"Уже сделано","short":"исходная → сегодня","summary":"Поломки исполнения исходной сети исправлены: ×20, калибровка без пределов, тест вместо валидации, focal, бэктест с заглядыванием.","result":"Итог: по знаку сеть = линейная модель (h1 0,527 = lr13), на h0 и h2 ниже; по размеру движения ниже HAR на 0,068.","lesson":"Исполнение починили, а предел задают цели и информация.","adds":[],"eff":null,"cost":null,"risk":"—","kill":"—","evidence":"acc_recheck_v1, часть B; D-005…D-011, D-047, D-057"},{"n":1,"name":"Гигиена","short":"поверхностная","summary":"Чиним то, из-за чего сеть проигрывает простым моделям. Схема та же, всё делается переключателями.","adds":["контекст HAR в голову дисперсии (VARIANCE_CONTEXT, уже есть, NT-306)","ансамбль из 3 seed при выдаче (NT-315)"],"eff":{"dir":[0.516,0.526],"size":[0.335,0.365]},"cost":[6,6],"risk":"низкий: всё — переключатели, умолчания не трогаем без A/B","kill":"сеть не догоняет lr13 (−0,005) и HAR (−0,01) на 3 seed × 9 фолдов → этот ствол дальше не модернизируем","evidence":"удаление skip после обучения: +0,033 (h0) и +0,019 (h2); без skip с начала (H1): +0,015 / +0,013, незначимо; var_context: 0,335 против 0,291; NT-107 по отчёту: до уровня HAR"},{"n":2,"name":"Новые входы и цели","short":"средняя","summary":"Ствол тот же. Меняется то, что сеть видит (контекст режима, старшие масштабы) и что она предсказывает (размер движения).","adds":["контекст: HAR + час × выходные + растяжение во все головы","сводки 15 мин и 1 ч","головы без знака: барьеры и большие движения (NT-320)"],"eff":{"dir":[0.516,0.528],"size":[0.35,0.385]},"cost":[11,12],"risk":"средний: новые головы обязаны бить HAR-логистику","kill":"блок на CPU-отсеве добавляет меньше +0,005 сверх HAR → не строим","evidence":"HAR-логистика: барьеры 0,57–0,61, большие движения 0,70–0,73; ключи режима (H97): +0,012…+0,027; наклоны 15-мин EMA: +0,005…+0,012"},{"n":3,"name":"Новое ядро","short":"глубокая","summary":"Индикаторы считаются потоком с тёплым состоянием; каждая голова = якорь + поправка сети; эксперты по режиму.","adds":["якорь: HAR + ключи режима (линейная модель на train-блоке)","эксперты по режиму (2–4)"],"eff":{"dir":[0.516,0.528],"size":[0.357,0.385]},"cost":[19,27],"risk":"средне-высокий: долгая сборка; безоконный движок отложен за MVP (D-039)","kill":"тёплые длинные EMA на CPU добавляют к якорю меньше +0,005 → серийный движок только ради скорости","evidence":"набор NT-060: новый слой 0,72× времени старого, точность 1e-6; в стеках сеть сегодня добавляет к HAR +0,001 — якорь делает этот вклад явным"},{"n":4,"name":"Новая сеть","short":"полная переработка","summary":"Новая модель в реестре из блоков, прошедших воронку: банк индикаторов, якорь, малый кодировщик, головы-поправки, 4–6 членов потерь.","adds":["малый кодировщик вместо связки внимание + свёртки + трансформер","отчёт: вклад индикаторов как Δ над якорем"],"eff":{"dir":[0.516,0.53],"size":[0.357,0.39]},"cost":[25,35],"risk":"высокий при сборке «одним махом», средний при поэтапной","kill":"Δ над якорем не выше 0 ни для одной цели → индикаторы не несут информации сверх якоря; это и есть ответ на вопрос VISION","evidence":"глубокая часть без skip = lr13 (+0,005 / 0,000 / −0,002); capacity_v1: gru_small −0,012 при h1 и +0,016 при h0, все ниже логистики 0,552"}],"grid":[{"name":"Вход и единицы","blocks":["in"],"cells":[["done","OHLCV, 5 рядов (D-047)"],["fix","окно в единицах своей σ, выход в $ (NT-107, D-022)"],null,["replace","поток баров вместо окон"],null]},{"name":"Обучаемые индикаторы","blocks":["ind"],"cells":[["done","×20 убран; 14 семейств × 3; матричная EMA"],null,["check","CPU: что индикаторы дают сверх HAR"],["replace","серийный движок: тёплое состояние (NT-064…NT-068)"],["keep","банк индикаторов — продукт (VISION)"]]},{"name":"Мета-ветка периодов","blocks":["meta"],"cells":[["keep","периоды подстраиваются под окно"],null,["check","вклад отдельно не измерен"],["replace","адаптация периода по барам (NT-065)"],null]},{"name":"Ствол: Bi-GRU","blocks":["gru"],"cells":[["keep","без нормировки входа: ~92% гейтов насыщены"],["fix","нормировка входа (TRUNK_INPUT_NORM, NT-305)"],null,null,["replace","малый кодировщик: TCN или GRU 32; размер выбирает воронка"]]},{"name":"Внимание, свёртки, трансформер","blocks":["mt","mc","conv","pe","tr","pool"],"cells":[["done","внимание по каналам и пулинг — переключатели (NT-105)"],null,null,null,["replace","входят в малый кодировщик: глубокая часть даёт столько же, сколько lr13"]]},{"name":"Контекст HAR и режима","blocks":[],"cells":[["none",""],["add","7 HAR-признаков в голову дисперсии (NT-306)"],["add","HAR + час × выходные + растяжение во все головы"],["keep","питает якорь"],null]},{"name":"Сводки 15 мин и 1 ч","blocks":[],"cells":[["none",""],["none",""],["add","наклоны 15-мин EMA, часовые RV (тактика F7)"],null,null]},{"name":"Якорь: HAR + режим","blocks":[],"cells":[["none",""],["none",""],["none",""],["add","линейные базы на train (HAR, HAR-логистика, lr13); голова = якорь + Δ, Δ стартует с 0"],null]},{"name":"Эксперты по режиму","blocks":[],"cells":[["none",""],["none",""],["none",""],["check","2–4 эксперта с воротами по ключам режима (H97)"],["keep","если прошли отсев"]]},{"name":"Skip-ветка","blocks":["t1","t5","t15"],"cells":[["done","линейный логит из 8 признаков (D-006)"],["fix","стандартизовать и стартовать из логистики (NT-307)"],null,["replace","её роль берёт якорь"],null]},{"name":"Голова направления","blocks":["t1","t5","t15"],"cells":[["done","BCE (D-006)"],null,["replace","вспомогательная: в знаке почти нет информации"],["replace","lr13-якорь + Δ"],null]},{"name":"Голова дисперсии","blocks":["t1","t5","t15"],"cells":[["done","гауссово NLL + CRPS"],["fix","контекст HAR (NT-306) и безразмерные цели (NT-107)"],null,["replace","log σ² = HAR + Δ"],null]},{"name":"Головы без знака","blocks":["t1","t5","t15"],"cells":[["none",""],["none",""],["add","P(|r| > kσ) и P(движение > 20 б.п.) (NT-320)"],["replace","HAR-логистика + Δ"],null]},{"name":"Голова цены (β)","blocks":["t1","t5","t15"],"cells":[["done","β-сжатие по cal (D-007); в трети прогонов β = 0"],null,null,null,["check","μ из головы распределения, выдача в $ (D-022)"]]},{"name":"Члены потерь","blocks":["loss"],"cells":[["done","BCE, CRPS, NLL, физика; soft ECE и vol выключены (D-057)"],["fix","убрать импульсный приор (NT-311)"],["replace","4–6 членов по строгим правилам оценки"],null,null]},{"name":"Баланс весов","blocks":["cal"],"cells":[["done","калибровка по медианам, пределы 0,1–20"],null,["replace","выровнять масштабы → GradNorm или FAMO (NT-039)"],null,null]},{"name":"Физические члены","blocks":["loss"],"cells":[["done","шесть членов (D-003)"],null,["keep","судит абляция NT-006"],null,["keep","по итогу NT-006 (решение владельца, D-003)"]]},{"name":"Обучение и воспроизводимость","blocks":["fit"],"cells":[["done","batch 256, до 20 эпох, лучшая эпоха (D-010, D-011)"],["fix","детерминизм для вердиктов (NT-312), ансамбль seed (NT-315)"],null,null,null]},{"name":"Разбиение и проверка","blocks":["val","nb"],"cells":[["done","4 блока с зазором (D-005), next-open, случайный ноль"],null,["replace","воронка: CPU → GPU-отсев → подтверждение → сейф (вопрос C)"],null,null]},{"name":"Интервалы","blocks":[],"cells":[["done","конформные по realized vol (D-008)"],["fix","масштаб по HAR (NT-319)"],null,null,null]},{"name":"Отчёт об индикаторах","blocks":[],"cells":[["done","открытые периоды, HTML-отчёт (NT-048)"],null,null,null,["add","вклад индикаторов как Δ над якорем: прямая мера «обученные лучше учебника»"]]}],"orig":{"legend":[["вход и индикаторы","#9887ef"],["кодировщик последовательности","#338ced"],["головы","#00a888"],["обучение и проверка","#d28e05"]],"blocks":[{"id":"in","col":0,"row":0,"fill":"rgba(152,135,239,.22)","stroke":"#9887ef","name":"Вход: Close","shape":"окно 60 мин × 1 канал","detail":"StandardScaler по каждой позиции окна, обучен на train","bug":""},{"id":"ind","col":0,"row":1,"fill":"rgba(152,135,239,.22)","stroke":"#9887ef","name":"Обучаемые индикаторы","shape":"30 периодов → 43 канала","detail":"EMA ×3 [5, 15, 30], MACD ×3 (12 каналов), свои пары MACD ×3 (9), RSI ×3 [9, 21, 30], Bollinger ×3 (12) [10, 20, 50], Momentum ×3, сырой ряд; EMA через tf.scan с первого бара окна","bug":"×20 в прямом проходе: при периоде от 5 баров α ≈ 0, индикатор становится константой"},{"id":"meta","col":0,"row":2,"fill":"rgba(152,135,239,.22)","stroke":"#9887ef","name":"Мета-ветка","shape":"mean, max → Dense(30, tanh)","detail":"×0,5 добавляется к 30 логитам периодов: периоды подстраиваются под окно","bug":""},{"id":"gru","col":1,"row":0,"fill":"rgba(51,140,237,.20)","stroke":"#338ced","name":"Bi-GRU 64","shape":"60 шагов × 128","detail":"двунаправленный GRU по 43 каналам, затем dropout","bug":""},{"id":"mt","col":1,"row":1,"fill":"rgba(51,140,237,.20)","stroke":"#338ced","name":"Внимание по времени","shape":"8 голов, key 32 + LayerNorm","detail":"","bug":""},{"id":"mc","col":1,"row":2,"fill":"rgba(51,140,237,.20)","stroke":"#338ced","name":"Внимание по каналам","shape":"128 каналов, 4 головы + LN","detail":"","bug":""},{"id":"conv","col":1,"row":3,"fill":"rgba(51,140,237,.20)","stroke":"#338ced","name":"Свёртки","shape":"16 фильтров × ядра 3, 7, 15","detail":"активация gelu","bug":""},{"id":"pe","col":2,"row":0,"fill":"rgba(51,140,237,.20)","stroke":"#338ced","name":"Позиционное кодирование","shape":"синусоидальное","detail":"","bug":""},{"id":"tr","col":2,"row":1,"fill":"rgba(51,140,237,.20)","stroke":"#338ced","name":"Трансформер × 2","shape":"4 головы, key 16, FFN 32","detail":"","bug":""},{"id":"pool","col":2,"row":2,"fill":"rgba(51,140,237,.20)","stroke":"#338ced","name":"Пулинг","shape":"GAP 48 + Dense 32 = 80","detail":"глобальное среднее (48) и Flatten → Dense 32","bug":""},{"id":"t1","col":3,"row":0,"fill":"rgba(0,168,136,.20)","stroke":"#00a888","name":"Башня 1 мин","shape":"Dense 16 → цена, P(up), σ²","detail":"цена — линейный выход, P(up) — сигмоида, σ² — softplus","bug":""},{"id":"t5","col":3,"row":1,"fill":"rgba(0,168,136,.20)","stroke":"#00a888","name":"Башня 5 мин","shape":"Dense 16 → 3 выхода","detail":"","bug":""},{"id":"t15","col":3,"row":2,"fill":"rgba(0,168,136,.20)","stroke":"#00a888","name":"Башня 15 мин","shape":"Dense 16 → 3 выхода","detail":"всего ≈385 тыс. параметров","bug":""},{"id":"loss","col":4,"row":0,"fill":"rgba(210,142,5,.20)","stroke":"#d28e05","name":"Потери: 7 членов","shape":"pinball, focal, Student-t, …","detail":"P pinball τ 0,4 · T тренд · D focal α 0,7 γ 1 · N Student-t ν 3 · A согласие направлений (BCE) · R L2 ×2 · V совпадение std","bug":"у члена тренда нулевой градиент"},{"id":"cal","col":4,"row":1,"fill":"rgba(210,142,5,.20)","stroke":"#d28e05","name":"Автокалибровка весов","shape":"медианы членов → веса","detail":"медианы: точка 1,41, тренд 48 294,6 (USD²), направление 0,736, дисперсия 2,157 → опора 12 074,7","bug":"веса точки, направления и дисперсии упёрлись в потолок 1000, вес тренда 0,025"},{"id":"fit","col":4,"row":2,"fill":"rgba(210,142,5,.20)","stroke":"#d28e05","name":"Обучение","shape":"batch 576 · 8 эпох × 5 шагов","detail":"MAX_SEQUENCE_COUNT 2 880: 2 400 окон обучения (40 ч) и 480 теста (8 ч)","bug":"40 шагов оптимизатора за весь прогон"},{"id":"val","col":4,"row":3,"fill":"rgba(210,142,5,.20)","stroke":"#d28e05","name":"Валидация = тест","shape":"без зазора между блоками","detail":"ранняя остановка, чекпойнт и LR смотрят на тест","bug":"выбор по тестовым данным"},{"id":"nb","col":4,"row":4,"fill":"rgba(210,142,5,.20)","stroke":"#d28e05","name":"Бэктест в ноутбуке","shape":"вход по last_close, без комиссий","detail":"скользящее окно центрировано: в сигнал попадает будущее","bug":"заглядывание в будущее"}],"edges":[["in","ind"],["in","meta","left"],["meta","ind","up"],["ind","gru"],["gru","mt"],["mt","mc"],["mc","conv"],["conv","pe"],["pe","tr"],["tr","pool"],["pool","t1"],["pool","t5"],["pool","t15"],["t1","loss"],["t5","loss"],["t15","loss"],["loss","cal"],["cal","fit"],["fit","val"],["val","nb"]]},"neu":{"legend":[["вход и признаки","#9887ef"],["ядро","#338ced"],["якорь и режим","#e24d8b"],["головы = якорь + Δ","#00a888"],["обучение и проверка","#d28e05"]],"blocks":[{"id":"ohlcv","col":0,"row":0,"fill":"rgba(152,135,239,.22)","stroke":"#9887ef","name":"Поток OHLCV","shape":"1 мин, без окон","detail":"серийный режим: состояние индикаторов идёт от бара к бару (D-032, D-037)","bug":""},{"id":"time","col":0,"row":1,"fill":"rgba(226,77,139,.20)","stroke":"#e24d8b","name":"Время","shape":"час UTC, выходные","detail":"ключи режима без обучения; в H97 час × выходные дали 62% и 92% эффекта","bug":""},{"id":"bank","col":1,"row":0,"fill":"rgba(152,135,239,.22)","stroke":"#9887ef","name":"Банк индикаторов","shape":"14 семейств, тёплое состояние","detail":"обучаемые периоды — продукт VISION; единицы σ; градиент к периодам через рекурсию; слой 0,72× времени (NT-060)","bug":""},{"id":"ms","col":1,"row":1,"fill":"rgba(152,135,239,.22)","stroke":"#9887ef","name":"Сводки 15 мин и 1 ч","shape":"RV и наклоны EMA","detail":"тактика F7: наклоны 15-мин EMA — главные коэффициенты прогноза волатильности","bug":""},{"id":"keys","col":1,"row":2,"fill":"rgba(226,77,139,.20)","stroke":"#e24d8b","name":"Ключи режима","shape":"растяжение, RV-режим, час","detail":"12 ключей H97: бустинг по ним прошёл обе цели на двух проверках","bug":""},{"id":"enc","col":2,"row":0,"fill":"rgba(51,140,237,.20)","stroke":"#338ced","name":"Кодировщик","shape":"малый TCN или GRU 32","detail":"размер выбирает воронка; сегодня глубокая часть даёт столько же, сколько lr13 (C0)","bug":""},{"id":"exp","col":2,"row":1,"fill":"rgba(51,140,237,.20)","stroke":"#338ced","name":"Эксперты по режиму","shape":"2–4, ворота по ключам","detail":"проверить на CPU, даёт ли смесь что-то сверх якоря","bug":""},{"id":"anchor","col":2,"row":2,"fill":"rgba(226,77,139,.20)","stroke":"#e24d8b","name":"Якорь","shape":"линейные базы + ключи режима","detail":"по линейной модели на голову: HAR для σ², HAR-логистика для барьеров, lr13 для знака; учатся на train-блоке и задают нижнюю планку: сеть стартует с якоря, поправка Δ = 0","bug":""},{"id":"hs","col":3,"row":0,"fill":"rgba(0,168,136,.20)","stroke":"#00a888","name":"log σ² = якорь + Δ","shape":"гауссово NLL, CRPS","detail":"якорь — HAR; поправка — от индикаторов и режима","bug":""},{"id":"hb","col":3,"row":1,"fill":"rgba(0,168,136,.20)","stroke":"#00a888","name":"Барьеры = якорь + Δ","shape":"P(|r| > kσ), BCE","detail":"якорь — HAR-логистика (0,57–0,61 и 0,70–0,73 на Binance)","bug":""},{"id":"hd","col":3,"row":2,"fill":"rgba(0,168,136,.20)","stroke":"#00a888","name":"P(вверх) = якорь + Δ","shape":"вспомогательная, BCE","detail":"якорь — lr13; в знаке почти нет информации (0,527)","bug":""},{"id":"hp","col":3,"row":3,"fill":"rgba(0,168,136,.20)","stroke":"#00a888","name":"Δ цены в $","shape":"μ, выдача в $ (D-022)","detail":"выдача VISION сохраняется: Δ цены, P(вверх), σ² на каждом горизонте","bug":""},{"id":"loss","col":4,"row":0,"fill":"rgba(210,142,5,.20)","stroke":"#d28e05","name":"Потери","shape":"4–6 членов, строгие правила","detail":"BCE, гауссово NLL, CRPS; безразмерные; импульсного приора нет (NT-311)","bug":""},{"id":"bal","col":4,"row":1,"fill":"rgba(210,142,5,.20)","stroke":"#d28e05","name":"Баланс","shape":"масштабы → GradNorm/FAMO","detail":"сначала выровнять масштабы, потом автобалансировка (NT-039)","bug":""},{"id":"phys","col":4,"row":2,"fill":"rgba(210,142,5,.20)","stroke":"#d28e05","name":"Физические члены","shape":"по итогу NT-006 (D-003)","detail":"решение владельца: члены остаются, их судит абляция","bug":""},{"id":"ens","col":4,"row":3,"fill":"rgba(210,142,5,.20)","stroke":"#d28e05","name":"Ансамбль и детерминизм","shape":"3 seed; детерминизм в вердиктах","detail":"ансамбль: +0,016 AUC при h1 (часть S); детерминизм: NT-312","bug":""},{"id":"rep","col":4,"row":4,"fill":"rgba(210,142,5,.20)","stroke":"#d28e05","name":"Отчёт","shape":"индикаторы и их вклад Δ","detail":"прямая мера «обученные индикаторы лучше учебника» (VISION, D-020)","bug":""}],"edges":[["ohlcv","bank"],["ohlcv","ms"],["ohlcv","keys"],["time","keys"],["bank","enc"],["ms","enc"],["enc","exp"],["keys","exp"],["keys","anchor"],["exp","hs"],["exp","hb"],["exp","hd"],["exp","hp"],["anchor","hs","dash"],["anchor","hb","dash"],["anchor","hd","dash"],["hs","loss"],["hb","loss"],["hd","loss"],["hp","loss"],["loss","bal"]]},"gallery":[{"tag":"брать","name":"Головы без знака","text":"HAR-логистика на Binance: барьеры 0,57–0,61, большие движения 0,70–0,73. Информация есть."},{"tag":"брать","name":"Якорь HAR + режим","text":"Сеть сегодня ниже HAR на 0,068. С якорем «не хуже базы» на обучении становится свойством конструкции."},{"tag":"брать","name":"Безразмерные единицы","text":"Главная причина недодисперсии головы (NT-107): оракул 3,3 → 1,3."},{"tag":"брать","name":"Ключи режима","text":"H97: бустинг по 12 ключам прошёл обе цели на двух проверках; час × выходные — бóльшая часть эффекта."},{"tag":"проверить","name":"Тёплые длинные EMA","text":"В окне 60 у EMA с периодом 240 стартовое значение весит 61% (4.2). Даёт ли тёплая EMA информацию, не измерено."},{"tag":"проверить","name":"Эксперты по режиму","text":"Нелинейность по ключам есть (H97). Нужна ли она внутри сети — решит CPU-отсев."},{"tag":"проверить","name":"Сводки 15 мин и 1 ч","text":"Наклоны 15-мин EMA: +0,005…+0,012 к волатильности (F7). Как база 15 мин не лучше минут."},{"tag":"проверить","name":"Размер кодировщика","text":"capacity_v1: gru_small −0,012 при h1 и +0,016 при h0 (1 seed). Решит воронка, а не вкус."},{"tag":"не брать","name":"Ёмкость для знака","text":"capacity_v1: все варианты ниже логистики (0,552). Глубокая часть = lr13."},{"tag":"не брать","name":"JEPA-предобучение","text":"H34–H55 (~20 ч): знак ниже логистики; волатильность — не сверх HAR."},{"tag":"не брать","name":"Фундаментальные модели","text":"H97: Chronos-2, TTM, Kronos, VisionTS +0,002…+0,007; контроль побил их в 35 из 36."},{"tag":"не брать","name":"Геометрия для знака","text":"≤ +0,0001 сверх учебных индикаторов (N1–N7); слой геометрии улучшил только log loss."}],"path":[{"name":"Гигиена","what":"NT-307, NT-107 + VARIANCE_CONTEXT, NT-311; 3 seed × 9 фолдов Binance","gate":"догнали lr13 (−0,005) и HAR (−0,01)?","fail":"нет → этот ствол дальше не модернизируем, сразу шаг 3","cost":"6 задач · ~6 GPU-ч"},{"name":"CPU-отсев блоков","what":"головы без знака, ключи режима, сводки 15 мин и 1 ч, тёплые длинные EMA — против HAR-якоря на 9 фолдах","gate":"блок добавляет ≥ +0,005 сверх якоря?","fail":"нет → блок не берём","cost":"минуты CPU на блок"},{"name":"Скелет новой сети","what":"модель «якорь + поправка» в реестре: оконные индикаторы, малый кодировщик, головы без знака; 1 seed × 9 фолдов","gate":"Δ над якорем выше 0 хотя бы для одной цели?","fail":"нет → индикаторы не дают информации сверх якоря: это ответ VISION","cost":"4–6 задач · ~5 GPU-ч"},{"name":"Серийный движок","what":"NT-064…NT-070 под скелет, если шаг 2 нашёл пользу тёплых EMA","gate":"A/B-1 по плану D-037","fail":"нет → остаётся окно","cost":"6–8 задач · ~12 GPU-ч"},{"name":"Подтверждение и сейф","what":"3 seed × 9 нетронутых фолдов, число попыток в отчёте; форвард-месяцы Binance","gate":"лучше якоря и сегодняшней сети?","fail":"нет → в продукт идёт якорь, сеть остаётся исследованием","cost":"~10 GPU-ч"}],"decision":{"q":"D. Какой путь выбрать?","options":[["a","Поэтапно: шаги 1–5 с воротами; серийный движок — только после положительного CPU-отсева (рекомендую)"],["b","Только гигиена (уровень 1), дальше решать по её итогу"],["c","Сразу полная переработка (уровень 4), без промежуточных ворот"]],"note":"В варианте (a) шаг 4 переносит часть безоконной работы ближе: D-039 откладывал её за MVP. Ваш ответ понадобится, когда дойдём до шага 4. Выдача VISION не меняется: Δ цены в $, P(вверх) и σ² на каждом горизонте; головы без знака добавляются."}};
+(function(){
+"use strict";
+const NS = "http://www.w3.org/2000/svg";
+const $ = (q, r) => (r || document).querySelector(q);
+const $$ = (q, r) => Array.from((r || document).querySelectorAll(q));
+function S(tag, attrs, parent, text){ const e = document.createElementNS(NS, tag); if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; }
+function H(tag, attrs, parent, html){ const e = document.createElement(tag); if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]); if (html != null) e.innerHTML = html; if (parent) parent.appendChild(e); return e; }
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const ru = (v, d) => (v == null || isNaN(v)) ? "—" : Number(v).toFixed(d == null ? 3 : d).replace(".", ",");
+const TIP = $("#tip");
+function showTip(e, html){ TIP.innerHTML = html; TIP.style.display = "block"; const w = TIP.offsetWidth, h = TIP.offsetHeight;
+  let x = e.clientX + 14, y = e.clientY + 14; if (x + w > innerWidth - 8) x = e.clientX - w - 14; if (y + h > innerHeight - 8) y = e.clientY - h - 14;
+  TIP.style.left = x + "px"; TIP.style.top = y + "px"; }
+function hideTip(){ TIP.style.display = "none"; }
+function tipOn(node, html){ node.addEventListener("mousemove", e => showTip(e, typeof html === "function" ? html(e) : html)); node.addEventListener("mouseleave", hideTip); }
+function frame(el, w, h, m){ el.innerHTML = ""; const svg = S("svg", {viewBox: `0 0 ${w} ${h}`, class: "chart", role: "img"}, el); return {svg, w, h, m, iw: w - m.l - m.r, ih: h - m.t - m.b}; }
+const lin = (d0, d1, r0, r1) => v => r0 + (v - d0) / (d1 - d0) * (r1 - r0);
+const lg = (d0, d1, r0, r1) => { const a = Math.log10(d0), b = Math.log10(d1); return v => r0 + (Math.log10(v) - a) / (b - a) * (r1 - r0); };
+function yGrid(f, y, ticks, fmt){ for (const t of ticks){ const yy = y(t); S("line", {x1: f.m.l, x2: f.w - f.m.r, y1: yy, y2: yy, class: "grid"}, f.svg); S("text", {x: f.m.l - 8, y: yy + 4, "text-anchor": "end"}, f.svg, fmt(t)); } }
+function xGrid(f, x, ticks, fmt){ for (const t of ticks){ const xx = x(t); S("line", {x1: xx, x2: xx, y1: f.m.t, y2: f.h - f.m.b, class: "grid"}, f.svg); S("text", {x: xx, y: f.h - f.m.b + 16, "text-anchor": "middle"}, f.svg, fmt(t)); } }
+function legend(el, items){ const d = H("div", {class: "legend"}, el); for (const [name, color] of items) H("span", null, d, `<i style="background:${color}"></i>${name}`); return d; }
+function rbar(svg, x, y, w, h, color, r){ r = Math.min(r == null ? 4 : r, Math.abs(w) / 2, Math.abs(h) / 2); return S("rect", {x, y, width: Math.max(0, w), height: Math.max(0, h), rx: r, fill: color}, svg); }
+
+/* ------------------------------------------------------------ tabs + stars */
+function go(id){ $$("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === id)); $$("section.tab").forEach(s => s.classList.toggle("on", s.id === id));
+  history.replaceState(null, "", "#" + id); window.scrollTo({top: 0}); if (RENDER[id] && !RENDER[id].done){ RENDER[id](); RENDER[id].done = true; } }
+$$("nav.tabs button").forEach(b => b.addEventListener("click", () => go(b.dataset.tab)));
+$$("[data-go]").forEach(b => b.addEventListener("click", () => go(b.dataset.go)));
+(function stars(){ const c = $("#stars"), x = c.getContext("2d"); function draw(){ c.width = innerWidth; c.height = innerHeight; let s = 12345;
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 260; i++){ const r = rnd() * 1.3 + 0.2; x.globalAlpha = 0.25 + rnd() * 0.6;
+  x.fillStyle = rnd() < 0.15 ? "#c9b6ff" : (rnd() < 0.2 ? "#9fc4ff" : "#ffffff"); x.beginPath(); x.arc(rnd() * c.width, rnd() * c.height, r, 0, 6.283); x.fill(); } }
+  draw(); addEventListener("resize", draw); })();
+
+/* ------------------------------------------------------------ math helpers */
+function invNorm(p){ // Acklam
+  const a = [-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02, 1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00];
+  const b = [-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02, 6.680131188771972e+01, -1.328068155288572e+01];
+  const c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00, -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00];
+  const d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00, 3.754408661907416e+00];
+  const pl = 0.02425; let q, r;
+  if (p < pl){ q = Math.sqrt(-2 * Math.log(p)); return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+  if (p > 1 - pl){ q = Math.sqrt(-2 * Math.log(1 - p)); return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+  q = p - 0.5; r = q * q; return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q / (((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1); }
+const expMax = N => N <= 1 ? 0 : invNorm((N - 0.375) / (N + 0.25)); // Blom
+const fmtMin = t => t < 1 ? "6 с" : t < 60 ? t + " мин" : (t / 60) + " ч";
+function wrapText(s, n){ const out = []; let line = ""; s.split(" ").forEach(w => { if ((line + " " + w).trim().length > n && line){ out.push(line.trim()); line = w; } else line += " " + w; });
+  if (line.trim()) out.push(line.trim()); return out; }
+const halfPP = n => 196 * Math.sqrt(0.25 / n);
+
+
+// ------------------------------------------------------------------------------------------ page code
+const ST = {done: ["сделано", "#8c98d6", "#08101f"], keep: ["без изменений", "#4a5578", "#e8ecf7"], fix: ["чиним", "#d28e05", "#08101f"],
+  add: ["добавляем", "#00a888", "#08101f"], replace: ["заменяем", "#9887ef", "#08101f"], check: ["проверяем", "#338ced", "#08101f"]};
+const PRIO = ["keep", "done", "check", "fix", "add", "replace"];
+const chip = s => `<span class="st" style="background:${ST[s][1]};color:${ST[s][2]}">${ST[s][0]}</span>`;
+const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+
+function drawArch(el, A, styleOf, tipOf, legendItems){
+  el.innerHTML = ""; if (legendItems) legend(el, legendItems);
+  const maxRow = Math.max(...A.blocks.map(b => b.row)); const f = frame(el, 1120, 20 + (maxRow + 1) * 74 + 6, {t: 10, r: 10, b: 10, l: 10});
+  const uid = "arr" + Math.random().toString(36).slice(2, 8);
+  const defs = S("defs", null, f.svg); const mk = S("marker", {id: uid, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto"}, defs);
+  S("path", {d: "M0,0 L10,5 L0,10 z", fill: "#7b8cff"}, mk);
+  const colX = A.colX || [34, 260, 478, 696, 912]; const pos = {};
+  A.blocks.forEach(b => { pos[b.id] = {x: colX[b.col], y: 20 + b.row * 74, w: b.w || 196, h: 58}; });
+  A.edges.forEach(([a, b, kind]) => { const p = pos[a], q = pos[b]; let d;
+    if (kind === "left"){ const x1 = p.x, y1 = p.y + p.h / 2, x2 = q.x, y2 = q.y + q.h / 2; d = `M${x1},${y1} C${x1 - 30},${y1} ${x2 - 30},${y2} ${x2},${y2}`; }
+    else if (kind === "up"){ d = `M${p.x + p.w / 2},${p.y} L${q.x + q.w / 2},${q.y + q.h}`; }
+    else if (Math.abs(p.x - q.x) < 5){ d = `M${p.x + p.w / 2},${p.y + p.h} L${q.x + q.w / 2},${q.y}`; }
+    else { const x1 = p.x + p.w, y1 = p.y + p.h / 2, x2 = q.x, y2 = q.y + q.h / 2; d = `M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}`; }
+    S("path", {d, fill: "none", stroke: kind === "dash" ? "#e24d8b" : "#5b6cc4", "stroke-width": 1.6, "stroke-dasharray": kind === "dash" ? "5 4" : "none", "marker-end": `url(#${uid})`}, f.svg); });
+  A.blocks.forEach(b => { const {x, y, w, h} = pos[b.id]; const st = styleOf(b); const g = S("g", null, f.svg);
+    S("rect", {x, y, width: w, height: h, rx: 12, fill: css("--surface")}, g);
+    S("rect", {x, y, width: w, height: h, rx: 12, fill: st.fill, stroke: st.stroke, "stroke-width": st.sw || 1}, g);
+    S("text", {x: x + 10, y: y + 22, class: "lbl", style: "font-weight:600"}, g, b.name);
+    if (st.sub) S("text", {x: x + 10, y: y + 41, style: `fill:${st.subColor};font-size:12px;font-weight:700`}, g, st.sub);
+    else S("text", {x: x + 10, y: y + 40, class: "small"}, g, b.shape);
+    tipOn(g, tipOf(b)); }); }
+
+// --- 4.1 levels -------------------------------------------------------------------------------------------------
+const G = DATA.grid, LV = DATA.levels;
+function rowState(row, L){ if (L === 0){ const c = row.cells[0]; return c && c[0] !== "none" ? c[0] : "keep"; }
+  let best = "keep"; for (let l = 1; l <= L; l++){ const c = row.cells[l]; if (c && PRIO.indexOf(c[0]) > PRIO.indexOf(best)) best = c[0]; } return best; }
+function rowNotes(row, L){ const out = []; if (L === 0){ const c = row.cells[0]; if (c && c[1]) out.push(c[1]); return out; }
+  for (let l = 1; l <= L; l++){ const c = row.cells[l]; if (c && c[0] !== "none" && c[1]) out.push(`ур. ${l}: ${c[1]}`); } return out; }
+let level = 1;
+function renderLevel(){
+  const bar = $("#lvbar"); bar.innerHTML = "";
+  LV.forEach(l => { const b = H("button", {class: l.n === level ? "on" : ""}, bar, `${l.n} · ${l.name}`); b.addEventListener("click", () => { level = l.n; renderLevel(); }); });
+  const blockRows = {}; G.forEach(r => r.blocks.forEach(id => (blockRows[id] = blockRows[id] || []).push(r)));
+  const stOf = id => { const rows = blockRows[id] || []; let best = "keep"; rows.forEach(r => { const s = rowState(r, level); if (PRIO.indexOf(s) > PRIO.indexOf(best)) best = s; }); return best; };
+  drawArch($("#c_lvarch"), DATA.orig, b => { const s = stOf(b.id); const c = ST[s][1];
+      return {fill: hexA(c, s === "keep" ? 0.10 : 0.26), stroke: c, sw: s === "keep" ? 1 : 1.8, sub: "● " + ST[s][0], subColor: s === "keep" ? "#9aa6c2" : c}; },
+    b => { const rows = blockRows[b.id] || []; const notes = rows.map(r => { const n = rowNotes(r, level); return n.length ? `<b>${r.name}</b>: ${n.join("; ")}` : ""; }).filter(Boolean);
+      return `<b>${b.name}</b><br>${b.shape}<br>` + (notes.length ? notes.join("<br>") : "без изменений на этом уровне"); },
+    ["done", "keep", "check", "fix", "add", "replace"].map(s => [ST[s][0], ST[s][1]]));
+  const l = LV[level], side = $("#lvside"); const fmt = v => ru(v, 3);
+  let left = `<h4>Уровень ${l.n} · ${l.name} <span style="color:var(--text3);font-weight:400;font-size:13px">(${l.short})</span></h4><p style="margin:6px 0;font-size:13.5px">${l.summary}</p>`;
+  if (l.result) left += `<p style="margin:6px 0;font-size:13.5px;color:var(--text2)">${l.result}</p><p style="margin:6px 0;font-size:13.5px"><b>Урок:</b> ${l.lesson}</p>`;
+  if (l.adds.length) left += `<b style="font-size:13px">Новые компоненты:</b><ul>${l.adds.map(a => `<li>${a}</li>`).join("")}</ul>`;
+  const right = l.eff ? `<div class="kv"><b>знак</b><span>${fmt(l.eff.dir[0])}–${fmt(l.eff.dir[1])} AUC (сегодня ${fmt(DATA.ref.dir_today)}; оценка)</span>` +
+    `<b>размер</b><span>${fmt(l.eff.size[0])}–${fmt(l.eff.size[1])} Спирмена (сегодня ${fmt(DATA.ref.size_today)}; оценка)</span>` +
+    `<b>цена</b><span>${l.cost[0]} задач · ~${l.cost[1]} GPU-ч накопительно (оценка)</span><b>риск</b><span>${l.risk}</span>` +
+    `<b>стоп, если</b><span>${l.kill}</span><b>опора</b><span>${l.evidence}</span></div>` : `<div class="kv"><b>опора</b><span>${l.evidence}</span></div>`;
+  side.innerHTML = `<div class="lvgrid"><div>${left}</div><div>${right}</div></div>`; }
+renderLevel();
+
+// --- 4.2 warm indicators ----------------------------------------------------------------------------------------
+(function(){ const sl = $("#wp"); const share = (p, L) => Math.pow(1 - 2 / (p + 1), L);
+  const lines = [["окно 60 баров (сегодня)", 60, css("--c8")], ["окно + разгон до 240", 240, css("--c4")], ["окно + разгон до 1440", 1440, css("--c1")]];
+  function draw(){ const p = Math.round(Math.pow(10, +sl.value)); $("#wpOut").textContent = p + " баров" + (p >= 60 ? " ≈ " + ru(p / 60, p >= 600 ? 0 : 1) + " ч" : "");
+    const el = $("#c_warm"); const f = frame(el, 560, 270, {t: 16, r: 16, b: 34, l: 48}); const x = lg(3, 10000, f.m.l, f.w - f.m.r), y = lin(0, 1, f.h - f.m.b, f.m.t);
+    yGrid(f, y, [0, 0.25, 0.5, 0.75, 1], v => Math.round(v * 100) + "%"); xGrid(f, x, [3, 10, 60, 240, 1440, 10000], t => t >= 1000 ? ru(t / 1000, t % 1000 ? 2 : 0) + " тыс." : String(t));
+    S("text", {x: f.m.l, y: f.m.t - 5, class: "small"}, f.svg, "вес баров до начала счёта (= вес стартового значения)");
+    S("line", {x1: f.m.l, x2: f.w - f.m.r, y1: y(0), y2: y(0), stroke: css("--c3"), "stroke-width": 2.5}, f.svg);
+    S("text", {x: f.m.l + 6, y: y(0) - 7, class: "small"}, f.svg, "серийный движок ≈ 0%");
+    S("line", {x1: x(p), x2: x(p), y1: f.m.t, y2: f.h - f.m.b, stroke: "#c9b6ff", "stroke-dasharray": "2 3"}, f.svg);
+    for (const [nm, L, col] of lines){ let d = ""; for (let i = 0; i <= 220; i++){ const pp = 3 * Math.pow(10000 / 3, i / 220); d += (i ? "L" : "M") + x(pp) + "," + y(share(pp, L)); }
+      S("path", {d, fill: "none", stroke: col, "stroke-width": 2}, f.svg);
+      const c = S("circle", {cx: x(p), cy: y(share(p, L)), r: 6, fill: col, stroke: css("--surface"), "stroke-width": 2}, f.svg);
+      tipOn(c, `<b>${nm}</b><br>период ${p}: ${ru(share(p, L) * 100, 1)}% веса у стартового значения`); }
+    legend(el, lines.map(l => [l[0], l[2]]).concat([["серийный движок", css("--c3")]]));
+    $("#warmNote").innerHTML = `Период ${p}: в окне 60 баров стартовое значение весит <b>${ru(share(p, 60) * 100, 1)}%</b>, с разгоном до 240 — ${ru(share(p, 240) * 100, 1)}%, до 1440 — ${ru(share(p, 1440) * 100, 1)}%. ` +
+      "Разгон до 240 — это в 4 раза больше счёта индикаторов на окно. Серийный движок считает каждый бар один раз и при этом быстрее сегодняшнего слоя (0,72×, NT-060)."; }
+  sl.addEventListener("input", draw); draw(); })();
+
+// --- 4.3 anchor + correction --------------------------------------------------------------------------------------
+(function(){ const f = frame($("#c_anchor"), 560, 230, {t: 6, r: 6, b: 6, l: 6});
+  const box = (x, y, w, h, t1, t2, col) => { rbar(f.svg, x, y, w, h, hexA(col, 0.22), 12); S("rect", {x, y, width: w, height: h, rx: 12, fill: "none", stroke: col}, f.svg);
+    S("text", {x: x + 10, y: y + 21, class: "lbl", style: "font-weight:600"}, f.svg, t1); S("text", {x: x + 10, y: y + 38, class: "small"}, f.svg, t2); };
+  const arrow = (x1, y1, x2, y2, col) => { S("path", {d: `M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}`, fill: "none", stroke: col || "#7b8cff", "stroke-width": 1.8}, f.svg);
+    S("circle", {cx: x2, cy: y2, r: 3, fill: col || "#7b8cff"}, f.svg); };
+  box(8, 88, 150, 52, "Признаки", "индикаторы, HAR, ключи", "#9887ef");
+  box(190, 20, 170, 52, "Якорь", "HAR, lr13 + ключи режима", "#e24d8b");
+  box(190, 156, 170, 52, "Сеть: поправка Δ", "старт Δ = 0 (нулевой выход)", "#338ced");
+  S("circle", {cx: 404, cy: 114, r: 17, fill: hexA("#00a888", 0.25), stroke: "#00a888"}, f.svg); S("text", {x: 404, y: 120, "text-anchor": "middle", style: "fill:#fff;font-size:18px;font-weight:700"}, f.svg, "+");
+  box(444, 88, 108, 52, "Голова", "якорь + Δ", "#00a888");
+  arrow(158, 106, 190, 46); arrow(158, 122, 190, 182); arrow(360, 46, 388, 106, "#e24d8b"); arrow(360, 182, 388, 122); arrow(421, 114, 444, 114, "#00a888");
+  const B = [["сеть одна (сегодня)", DATA.ref.size_today, "#338ced", "измерено: часть B, 9 фолдов Binance"], ["сеть + контекст HAR (H2)", DATA.ref.size_varctx, "#338ced", "измерено: H2, 1 seed × 9 фолдов"],
+    ["HAR (якорь)", DATA.ref.size_har, "#e24d8b", "измерено: часть B"], ["якорь + Δ", DATA.ref.size_har, "#00a888", "не хуже якоря на обучении по построению; вне выборки — проверка"]];
+  const g = frame($("#c_anchorbars"), 560, 150, {t: 18, r: 40, b: 26, l: 170}); const x = lin(0, 0.45, g.m.l, g.w - g.m.r); xGrid(g, x, [0, 0.1, 0.2, 0.3, 0.4], v => ru(v, 1));
+  S("text", {x: g.m.l, y: g.m.t - 6, class: "small"}, g.svg, "Спирмен σ с |движением|, h1, Binance"); const rh = g.ih / B.length;
+  B.forEach((b, i) => { const yc = g.m.t + rh * i; S("text", {x: g.m.l - 8, y: yc + rh / 2 + 4, "text-anchor": "end", class: "lbl"}, g.svg, b[0]);
+    const r = rbar(g.svg, g.m.l, yc + 4, x(b[1]) - g.m.l, rh - 8, b[2]); S("text", {x: (i === 3 ? x(0.39) : x(b[1])) + 6, y: yc + rh / 2 + 4, class: "small"}, g.svg, (i === 3 ? "≥ " : "") + ru(b[1], 3));
+    if (i === 3) S("rect", {x: x(b[1]), y: yc + 4, width: x(0.39) - x(b[1]), height: rh - 8, rx: 4, fill: "none", stroke: "#00a888", "stroke-dasharray": "4 3"}, g.svg);
+    tipOn(r, `<b>${b[0]}</b><br>${ru(b[1], 3)}<br>${b[3]}`); }); })();
+
+// --- 4.4 expected effects -----------------------------------------------------------------------------------------
+(function(){ const R = DATA.ref; const rows = [{name: "Сегодня", dir: [R.dir_today, R.dir_today], size: [R.size_today, R.size_today], cost: "—", today: true}]
+    .concat(LV.filter(l => l.eff).map(l => ({name: `${l.n} · ${l.name}`, dir: l.eff.dir, size: l.eff.size, cost: `${l.cost[0]} задач · ~${l.cost[1]} GPU-ч`, ev: l.evidence})));
+  const f = frame($("#c_eff"), 1120, 310, {t: 40, r: 10, b: 34, l: 10}); const labW = 200, pw = 330, gap = 80;
+  const xA = lin(0.50, 0.54, labW, labW + pw), xB = lin(0.26, 0.42, labW + pw + gap, labW + 2 * pw + gap); const rh = (f.h - f.m.t - f.m.b) / rows.length;
+  [[xA, [0.50, 0.51, 0.52, 0.53, 0.54], "Знак: средний AUC h0–h2"], [xB, [0.26, 0.30, 0.34, 0.38, 0.42], "Размер движения: Спирмен σ с |движением|, h1"]].forEach(([sc, ticks, title]) => {
+    ticks.forEach(t => { S("line", {x1: sc(t), x2: sc(t), y1: f.m.t, y2: f.h - f.m.b, class: "grid"}, f.svg); S("text", {x: sc(t), y: f.h - f.m.b + 16, "text-anchor": "middle"}, f.svg, ru(t, 2)); });
+    S("text", {x: sc(ticks[0]), y: 16, class: "lbl", style: "font-weight:600"}, f.svg, title); });
+  S("text", {x: labW + 2 * pw + gap + 24, y: 16, class: "lbl", style: "font-weight:600"}, f.svg, "Цена (оценка)");
+  const ref = (sc, v, label) => { S("line", {x1: sc(v), x2: sc(v), y1: f.m.t - 6, y2: f.h - f.m.b, class: "ref"}, f.svg); S("text", {x: sc(v) + 4, y: f.m.t - 10, class: "small"}, f.svg, label); };
+  ref(xA, R.dir_lr13, "lr13 " + ru(R.dir_lr13, 3)); ref(xB, R.size_har, "HAR " + ru(R.size_har, 3));
+  rows.forEach((r, i) => { const yc = f.m.t + rh * (i + 0.5); S("text", {x: labW - 12, y: yc + 4, "text-anchor": "end", class: "lbl"}, f.svg, r.name);
+    [[xA, r.dir, "знак"], [xB, r.size, "размер"]].forEach(([sc, v, what]) => {
+      const el = r.today ? S("circle", {cx: sc(v[0]), cy: yc, r: 7, fill: css("--c8"), stroke: css("--surface"), "stroke-width": 2}, f.svg)
+                         : rbar(f.svg, sc(v[0]), yc - 9, Math.max(4, sc(v[1]) - sc(v[0])), 18, hexA("#9887ef", 0.7), 6);
+      tipOn(el, `<b>${r.name}</b>, ${what}<br>${r.today ? "измерено: " + ru(v[0], 3) : "оценка: " + ru(v[0], 3) + "–" + ru(v[1], 3)}` + (r.ev ? `<br>${r.ev}` : "")); });
+    if (i === 1){ const d = S("path", {d: `M${xB(R.size_varctx)},${yc - 7} l7,7 l-7,7 l-7,-7 z`, fill: "#00a888", stroke: css("--surface"), "stroke-width": 1.5}, f.svg);
+      tipOn(d, `<b>измерено</b>: контекст HAR (H2) ${ru(R.size_varctx, 3)}, 1 seed × 9 фолдов`); }
+    S("text", {x: labW + 2 * pw + gap + 24, y: yc + 4, class: "lbl"}, f.svg, r.cost); });
+  legend($("#c_eff"), [["сегодня, измерено", css("--c8")], ["оценка уровня", hexA("#9887ef", 0.7)], ["измерено: контекст HAR (H2)", "#00a888"]]); })();
+
+// --- 4.5 the reworked network ------------------------------------------------------------------------------------------
+drawArch($("#c_newarch"), DATA.neu, b => ({fill: b.fill, stroke: b.stroke, sw: 1.2}), b => `<b>${b.name}</b><br>${b.shape}<br>${b.detail || ""}`, DATA.neu.legend);
+
+// --- 4.6 component x level ---------------------------------------------------------------------------------------------
+(function(){ const T = H("table", {class: "cmp"}, $("#c_grid")); const hr = H("tr", null, H("thead", null, T)); H("th", null, hr, "компонент");
+  LV.forEach(l => H("th", null, hr, `${l.n} · ${l.name}`)); const tb = H("tbody", null, T);
+  G.forEach(r => { const tr = H("tr", null, tb); H("td", null, tr, r.name);
+    r.cells.forEach(c => { const td = H("td", null, tr); if (!c){ td.innerHTML = '<span style="color:var(--text3)">·</span>'; return; }
+      if (c[0] === "none"){ td.innerHTML = '<span style="color:var(--text3)">—</span>'; return; } td.innerHTML = chip(c[0]) + "<br>" + c[1]; }); }); })();
+
+// --- 4.7 gallery ----------------------------------------------------------------------------------------------------------
+(function(){ const el = $("#gal"); const cls = {"брать": "b-good", "проверить": "b-mid", "не брать": "b-bad"}; const ico = {"брать": "✓", "проверить": "?", "не брать": "✗"};
+  DATA.gallery.forEach(g => { const d = H("div", {class: "g"}, el); H("div", null, d, `<span class="badge ${cls[g.tag]}">${ico[g.tag]} ${g.tag}</span>`); H("h4", null, d, g.name); H("p", null, d, g.text); }); })();
+
+// --- 4.8 the path ------------------------------------------------------------------------------------------------------------
+(function(){ const P = DATA.path; const f = frame($("#c_path"), 1120, 96, {t: 10, r: 10, b: 10, l: 10}); const x = lin(0, P.length - 1, 110, 1010);
+  S("line", {x1: 60, x2: 1060, y1: 40, y2: 40, stroke: "#4b5ca8", "stroke-width": 2}, f.svg);
+  P.forEach((p, i) => { if (i < P.length - 1){ const gx = (x(i) + x(i + 1)) / 2; const dm = S("path", {d: `M${gx},28 l12,12 l-12,12 l-12,-12 z`, fill: hexA("#d28e05", 0.35), stroke: "#d28e05"}, f.svg);
+      tipOn(dm, `<b>ворота после шага ${i + 1}</b><br>${p.gate}<br>${p.fail}`); }
+    const c = S("circle", {cx: x(i), cy: 40, r: 17, fill: hexA("#338ced", 0.3), stroke: "#338ced", "stroke-width": 2}, f.svg);
+    S("text", {x: x(i), y: 46, "text-anchor": "middle", style: "fill:#fff;font-weight:700;font-size:15px"}, f.svg, String(i + 1));
+    S("text", {x: x(i), y: 80, "text-anchor": "middle", class: "lbl", style: "font-weight:600"}, f.svg, p.name); tipOn(c, `<b>${i + 1} · ${p.name}</b><br>${p.what}<br>${p.cost}`); });
+  const el = $("#pcards"); P.forEach((p, i) => H("div", {class: "pf"}, el, `<div class="nm">шаг ${i + 1} · ${p.name}</div><div class="ru">${p.what}</div>` +
+    `<div class="meta"><b>ворота:</b> ${p.gate}</div><div class="meta"><b>если нет:</b> ${p.fail}</div><div class="meta"><b>цена:</b> ${p.cost}</div>`)); })();
+
+// --- decision ------------------------------------------------------------------------------------------------------------------
+(function(){ const D = DATA.decision; const el = $("#decision"); H("h3", null, el, "Решение для вас: " + D.q);
+  D.options.forEach((o, i) => H("div", {class: "opt" + (i === 0 ? " rec" : "")}, el, `<span class="k">${o[0]}</span><span>${o[1]}</span>`));
+  H("div", {class: "note"}, el, D.note); })();
+})();
+</script>
+</body>
+</html>

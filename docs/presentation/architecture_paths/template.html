@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пути модернизации сети</title>
+<style>
+/*__STYLE__*/
+.lvbar{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.lvbar button{background:var(--surface);color:var(--text2);border:1px solid var(--line);border-radius:999px;padding:7px 12px;font:inherit;font-size:13.5px;cursor:pointer}
+.lvbar button:hover{color:var(--text);border-color:#3a4a85}
+.lvbar button.on{background:linear-gradient(90deg,#1b2b63,#2a1e5c);color:#fff;border-color:#5b6cc4;box-shadow:0 0 18px rgba(120,110,255,.25)}
+.lvwrap{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}
+.lvgrid{display:grid;grid-template-columns:1fr 1.25fr;gap:18px;align-items:start}
+.lvside{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.lvside h4{margin:0 0 6px;font-size:16px}
+.lvside ul{margin:4px 0 10px;padding-left:18px;color:var(--text2);font-size:13px}
+.lvside .kv{font-size:12.5px}
+.st{display:inline-block;border-radius:6px;padding:0 6px;font-size:11px;font-weight:700;line-height:17px}
+.gridwrap{overflow-x:auto}
+table.cmp{width:100%;border-collapse:separate;border-spacing:0 4px;font-size:12.5px;min-width:900px}
+table.cmp th{color:var(--text2);font-weight:600;text-align:left;padding:4px 8px;font-size:12.5px}
+table.cmp td{background:rgba(20,30,64,.55);padding:6px 8px;vertical-align:top;color:var(--text2);line-height:1.4}
+table.cmp td:first-child{color:var(--text);font-weight:600;border-radius:10px 0 0 10px;min-width:150px}
+table.cmp td:last-child{border-radius:0 10px 10px 0}
+.pcards{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:6px}
+.pcards .pf b{color:var(--text)}
+.opt{display:flex;gap:10px;align-items:flex-start;margin:6px 0;color:var(--text2);font-size:14px}
+.opt .k{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--surface2);border:1px solid #3e4f99;color:#fff;font-weight:700}
+.opt.rec .k{background:linear-gradient(90deg,#24357a,#352a78);border-color:#7b8cff}
+@media (max-width:980px){.lvgrid{grid-template-columns:1fr}.pcards{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.pcards{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div class="wrap">
+<header class="top">
+  <div class="kicker">neural_trade · исходная сеть · 1 декабря 2026</div>
+  <h1><span class="glow">Переработать или модернизировать</span></h1>
+  <div class="sub">Продолжение секции 3 стратегической страницы. Всё опирается на измерения проекта: перепроверку acc_recheck_v1,
+    журнал тактической сессии, capacity_v1 и план безоконной модели. Ожидаемые эффекты — оценки по аналогии с измерениями, и они так и помечены.</div>
+</header>
+
+<section class="tab on" id="s0">
+  <p class="lead">Сегодняшняя сеть — уже модернизированная исходная: поломки исполнения исправлены, а по знаку она всё равно на уровне
+    линейной модели и по размеру движения ниже HAR. Значит, дальше решают не исправления, а то, что сеть предсказывает и на что опирается.
+    Ниже пять уровней глубины: от того, что уже сделано, до новой сети. У каждого есть цена, ожидание и условие остановки.</p>
+  <div class="strip">
+    <div><b>Уже сделано.</b> ×20, калибровка без пределов, тест вместо валидации, focal — исправлены. Итог: знак = lr13, размер движения на 0,068 ниже HAR.</div>
+    <div><b>Где запас.</b> Размер движения (у HAR-логистики 0,70–0,73), режимы рынка (час × выходные), тёплые длинные индикаторы (не измерено).</div>
+    <div><b>Как решать.</b> Глубину выбирают доказательства: гигиена сейчас, потом CPU-отсев блоков, потом новая сеть из прошедших блоков.</div>
+  </div>
+
+  <div class="card"><h3>4.1 · Ползунок глубины: что меняется в исходной сети</h3>
+    <div class="cap">Выберите уровень. Цвет блока показывает, что с ним происходит на этом уровне (накопительно с уровня 1). Наведите на блок — подробности.</div>
+    <div class="lvbar" id="lvbar"></div>
+    <div class="lvwrap"><div id="c_lvarch"></div><div class="lvside" id="lvside"></div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><h3>4.2 · Живое демо: тёплые индикаторы</h3>
+      <div class="cap">Какая доля веса «настоящей» EMA приходится на бары до начала счёта. В окне эта доля целиком достаётся стартовому значению.</div>
+      <div class="ctl">Период EMA: <input type="range" id="wp" min="0.5" max="4" step="0.01" value="2.38"><output id="wpOut"></output></div>
+      <div id="c_warm"></div>
+      <div class="note" id="warmNote"></div></div>
+    <div class="card"><h3>4.3 · Якорь и поправка: как сеть перестаёт проигрывать базе</h3>
+      <div class="cap">Каждая голова = прогноз простой модели (якорь) + поправка сети Δ. Поправка стартует с нуля, поэтому обучение начинается с уровня базы.</div>
+      <div id="c_anchor"></div>
+      <div id="c_anchorbars"></div>
+      <div class="note">Сегодня в стеке сеть добавляет к HAR +0,001 Спирмена (незначимо). С якорем этот вклад и есть сама поправка Δ, и его видно сразу.
+        На обучении сеть не хуже якоря по построению; вне выборки это проверяется: L2 и ранняя остановка держат Δ около нуля, если сигнала нет.</div></div>
+  </div>
+
+  <div class="card"><h3>4.4 · Ожидаемая польза и цена уровней</h3>
+    <div class="cap">Полоса — оценка по аналогии с измерениями, а не измерение. Пунктир — простые базы на Binance. Наведите на полосу — откуда оценка.</div>
+    <div id="c_eff"></div>
+    <div class="note">Знак: уровни 2–4 не обещают больше линейной модели. Информации в знаке на минутах почти нет (H72: 0,521 с сентября 2024 года).
+      Размер движения: потолок по тактическим измерениям — HAR плюс 0,01–0,03. Цена дана накопительно, тоже оценка.</div>
+  </div>
+
+  <div class="card"><h3>4.5 · Полная переработка: сеть от информации</h3>
+    <div class="cap">Уровень 4. Обучаемые индикаторы остаются продуктом; вокруг них — то, что прошло проверки. Пунктир — вклад якоря в каждую голову. Наведите на блок.</div>
+    <div id="c_newarch"></div>
+  </div>
+
+  <div class="card"><h3>4.6 · Карта: компонент × уровень</h3>
+    <div class="cap">Все решения в одной таблице. «·» — на этом уровне без изменений, «—» — компонента ещё нет.</div>
+    <div class="gridwrap" id="c_grid"></div>
+  </div>
+
+  <div class="card"><h3>4.7 · Что брать, что проверить, что не брать</h3>
+    <div class="cap">Каждая карточка — вывод из измерения проекта.</div>
+    <div class="gal" id="gal"></div>
+  </div>
+
+  <div class="card"><h3>4.8 · Рекомендуемый путь: глубина по доказательствам</h3>
+    <div class="cap">Каждый шаг заканчивается воротами. Если ворота не пройдены, следующий шаг не начинаем.</div>
+    <div id="c_path"></div>
+    <div class="pcards" id="pcards"></div>
+  </div>
+
+  <div class="card" id="decision"></div>
+</section>
+
+<footer>Сделано 2026-12-01. Источники: runs/experiments/acc_recheck_v1 (REPORT.md, REPORT_h.txt), runs/experiments/capacity_v1/REPORT.md,
+  журнал тактической сессии (H34–H97, F7, T13), план безоконной модели (docs/research/2026-09-29-window-free-plan, D-037, D-039),
+  backlog NT-064…NT-073, NT-107, NT-305…NT-320. Сборка: docs/presentation/architecture_paths/build.py.</footer>
+</div>
+<div class="tip" id="tip"></div>
+<script>
+const DATA = /*__DATA__*/{};
+(function(){
+"use strict";
+/*__HELPERS__*/
+// ------------------------------------------------------------------------------------------ page code
+const ST = {done: ["сделано", "#8c98d6", "#08101f"], keep: ["без изменений", "#4a5578", "#e8ecf7"], fix: ["чиним", "#d28e05", "#08101f"],
+  add: ["добавляем", "#00a888", "#08101f"], replace: ["заменяем", "#9887ef", "#08101f"], check: ["проверяем", "#338ced", "#08101f"]};
+const PRIO = ["keep", "done", "check", "fix", "add", "replace"];
+const chip = s => `<span class="st" style="background:${ST[s][1]};color:${ST[s][2]}">${ST[s][0]}</span>`;
+const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+
+function drawArch(el, A, styleOf, tipOf, legendItems){
+  el.innerHTML = ""; if (legendItems) legend(el, legendItems);
+  const maxRow = Math.max(...A.blocks.map(b => b.row)); const f = frame(el, 1120, 20 + (maxRow + 1) * 74 + 6, {t: 10, r: 10, b: 10, l: 10});
+  const uid = "arr" + Math.random().toString(36).slice(2, 8);
+  const defs = S("defs", null, f.svg); const mk = S("marker", {id: uid, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto"}, defs);
+  S("path", {d: "M0,0 L10,5 L0,10 z", fill: "#7b8cff"}, mk);
+  const colX = A.colX || [34, 260, 478, 696, 912]; const pos = {};
+  A.blocks.forEach(b => { pos[b.id] = {x: colX[b.col], y: 20 + b.row * 74, w: b.w || 196, h: 58}; });
+  A.edges.forEach(([a, b, kind]) => { const p = pos[a], q = pos[b]; let d;
+    if (kind === "left"){ const x1 = p.x, y1 = p.y + p.h / 2, x2 = q.x, y2 = q.y + q.h / 2; d = `M${x1},${y1} C${x1 - 30},${y1} ${x2 - 30},${y2} ${x2},${y2}`; }
+    else if (kind === "up"){ d = `M${p.x + p.w / 2},${p.y} L${q.x + q.w / 2},${q.y + q.h}`; }
+    else if (Math.abs(p.x - q.x) < 5){ d = `M${p.x + p.w / 2},${p.y + p.h} L${q.x + q.w / 2},${q.y}`; }
+    else { const x1 = p.x + p.w, y1 = p.y + p.h / 2, x2 = q.x, y2 = q.y + q.h / 2; d = `M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}`; }
+    S("path", {d, fill: "none", stroke: kind === "dash" ? "#e24d8b" : "#5b6cc4", "stroke-width": 1.6, "stroke-dasharray": kind === "dash" ? "5 4" : "none", "marker-end": `url(#${uid})`}, f.svg); });
+  A.blocks.forEach(b => { const {x, y, w, h} = pos[b.id]; const st = styleOf(b); const g = S("g", null, f.svg);
+    S("rect", {x, y, width: w, height: h, rx: 12, fill: css("--surface")}, g);
+    S("rect", {x, y, width: w, height: h, rx: 12, fill: st.fill, stroke: st.stroke, "stroke-width": st.sw || 1}, g);
+    S("text", {x: x + 10, y: y + 22, class: "lbl", style: "font-weight:600"}, g, b.name);
+    if (st.sub) S("text", {x: x + 10, y: y + 41, style: `fill:${st.subColor};font-size:12px;font-weight:700`}, g, st.sub);
+    else S("text", {x: x + 10, y: y + 40, class: "small"}, g, b.shape);
+    tipOn(g, tipOf(b)); }); }
+
+// --- 4.1 levels -------------------------------------------------------------------------------------------------
+const G = DATA.grid, LV = DATA.levels;
+function rowState(row, L){ if (L === 0){ const c = row.cells[0]; return c && c[0] !== "none" ? c[0] : "keep"; }
+  let best = "keep"; for (let l = 1; l <= L; l++){ const c = row.cells[l]; if (c && PRIO.indexOf(c[0]) > PRIO.indexOf(best)) best = c[0]; } return best; }
+function rowNotes(row, L){ const out = []; if (L === 0){ const c = row.cells[0]; if (c && c[1]) out.push(c[1]); return out; }
+  for (let l = 1; l <= L; l++){ const c = row.cells[l]; if (c && c[0] !== "none" && c[1]) out.push(`ур. ${l}: ${c[1]}`); } return out; }
+let level = 1;
+function renderLevel(){
+  const bar = $("#lvbar"); bar.innerHTML = "";
+  LV.forEach(l => { const b = H("button", {class: l.n === level ? "on" : ""}, bar, `${l.n} · ${l.name}`); b.addEventListener("click", () => { level = l.n; renderLevel(); }); });
+  const blockRows = {}; G.forEach(r => r.blocks.forEach(id => (blockRows[id] = blockRows[id] || []).push(r)));
+  const stOf = id => { const rows = blockRows[id] || []; let best = "keep"; rows.forEach(r => { const s = rowState(r, level); if (PRIO.indexOf(s) > PRIO.indexOf(best)) best = s; }); return best; };
+  drawArch($("#c_lvarch"), DATA.orig, b => { const s = stOf(b.id); const c = ST[s][1];
+      return {fill: hexA(c, s === "keep" ? 0.10 : 0.26), stroke: c, sw: s === "keep" ? 1 : 1.8, sub: "● " + ST[s][0], subColor: s === "keep" ? "#9aa6c2" : c}; },
+    b => { const rows = blockRows[b.id] || []; const notes = rows.map(r => { const n = rowNotes(r, level); return n.length ? `<b>${r.name}</b>: ${n.join("; ")}` : ""; }).filter(Boolean);
+      return `<b>${b.name}</b><br>${b.shape}<br>` + (notes.length ? notes.join("<br>") : "без изменений на этом уровне"); },
+    ["done", "keep", "check", "fix", "add", "replace"].map(s => [ST[s][0], ST[s][1]]));
+  const l = LV[level], side = $("#lvside"); const fmt = v => ru(v, 3);
+  let left = `<h4>Уровень ${l.n} · ${l.name} <span style="color:var(--text3);font-weight:400;font-size:13px">(${l.short})</span></h4><p style="margin:6px 0;font-size:13.5px">${l.summary}</p>`;
+  if (l.result) left += `<p style="margin:6px 0;font-size:13.5px;color:var(--text2)">${l.result}</p><p style="margin:6px 0;font-size:13.5px"><b>Урок:</b> ${l.lesson}</p>`;
+  if (l.adds.length) left += `<b style="font-size:13px">Новые компоненты:</b><ul>${l.adds.map(a => `<li>${a}</li>`).join("")}</ul>`;
+  const right = l.eff ? `<div class="kv"><b>знак</b><span>${fmt(l.eff.dir[0])}–${fmt(l.eff.dir[1])} AUC (сегодня ${fmt(DATA.ref.dir_today)}; оценка)</span>` +
+    `<b>размер</b><span>${fmt(l.eff.size[0])}–${fmt(l.eff.size[1])} Спирмена (сегодня ${fmt(DATA.ref.size_today)}; оценка)</span>` +
+    `<b>цена</b><span>${l.cost[0]} задач · ~${l.cost[1]} GPU-ч накопительно (оценка)</span><b>риск</b><span>${l.risk}</span>` +
+    `<b>стоп, если</b><span>${l.kill}</span><b>опора</b><span>${l.evidence}</span></div>` : `<div class="kv"><b>опора</b><span>${l.evidence}</span></div>`;
+  side.innerHTML = `<div class="lvgrid"><div>${left}</div><div>${right}</div></div>`; }
+renderLevel();
+
+// --- 4.2 warm indicators ----------------------------------------------------------------------------------------
+(function(){ const sl = $("#wp"); const share = (p, L) => Math.pow(1 - 2 / (p + 1), L);
+  const lines = [["окно 60 баров (сегодня)", 60, css("--c8")], ["окно + разгон до 240", 240, css("--c4")], ["окно + разгон до 1440", 1440, css("--c1")]];
+  function draw(){ const p = Math.round(Math.pow(10, +sl.value)); $("#wpOut").textContent = p + " баров" + (p >= 60 ? " ≈ " + ru(p / 60, p >= 600 ? 0 : 1) + " ч" : "");
+    const el = $("#c_warm"); const f = frame(el, 560, 270, {t: 16, r: 16, b: 34, l: 48}); const x = lg(3, 10000, f.m.l, f.w - f.m.r), y = lin(0, 1, f.h - f.m.b, f.m.t);
+    yGrid(f, y, [0, 0.25, 0.5, 0.75, 1], v => Math.round(v * 100) + "%"); xGrid(f, x, [3, 10, 60, 240, 1440, 10000], t => t >= 1000 ? ru(t / 1000, t % 1000 ? 2 : 0) + " тыс." : String(t));
+    S("text", {x: f.m.l, y: f.m.t - 5, class: "small"}, f.svg, "вес баров до начала счёта (= вес стартового значения)");
+    S("line", {x1: f.m.l, x2: f.w - f.m.r, y1: y(0), y2: y(0), stroke: css("--c3"), "stroke-width": 2.5}, f.svg);
+    S("text", {x: f.m.l + 6, y: y(0) - 7, class: "small"}, f.svg, "серийный движок ≈ 0%");
+    S("line", {x1: x(p), x2: x(p), y1: f.m.t, y2: f.h - f.m.b, stroke: "#c9b6ff", "stroke-dasharray": "2 3"}, f.svg);
+    for (const [nm, L, col] of lines){ let d = ""; for (let i = 0; i <= 220; i++){ const pp = 3 * Math.pow(10000 / 3, i / 220); d += (i ? "L" : "M") + x(pp) + "," + y(share(pp, L)); }
+      S("path", {d, fill: "none", stroke: col, "stroke-width": 2}, f.svg);
+      const c = S("circle", {cx: x(p), cy: y(share(p, L)), r: 6, fill: col, stroke: css("--surface"), "stroke-width": 2}, f.svg);
+      tipOn(c, `<b>${nm}</b><br>период ${p}: ${ru(share(p, L) * 100, 1)}% веса у стартового значения`); }
+    legend(el, lines.map(l => [l[0], l[2]]).concat([["серийный движок", css("--c3")]]));
+    $("#warmNote").innerHTML = `Период ${p}: в окне 60 баров стартовое значение весит <b>${ru(share(p, 60) * 100, 1)}%</b>, с разгоном до 240 — ${ru(share(p, 240) * 100, 1)}%, до 1440 — ${ru(share(p, 1440) * 100, 1)}%. ` +
+      "Разгон до 240 — это в 4 раза больше счёта индикаторов на окно. Серийный движок считает каждый бар один раз и при этом быстрее сегодняшнего слоя (0,72×, NT-060)."; }
+  sl.addEventListener("input", draw); draw(); })();
+
+// --- 4.3 anchor + correction --------------------------------------------------------------------------------------
+(function(){ const f = frame($("#c_anchor"), 560, 230, {t: 6, r: 6, b: 6, l: 6});
+  const box = (x, y, w, h, t1, t2, col) => { rbar(f.svg, x, y, w, h, hexA(col, 0.22), 12); S("rect", {x, y, width: w, height: h, rx: 12, fill: "none", stroke: col}, f.svg);
+    S("text", {x: x + 10, y: y + 21, class: "lbl", style: "font-weight:600"}, f.svg, t1); S("text", {x: x + 10, y: y + 38, class: "small"}, f.svg, t2); };
+  const arrow = (x1, y1, x2, y2, col) => { S("path", {d: `M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}`, fill: "none", stroke: col || "#7b8cff", "stroke-width": 1.8}, f.svg);
+    S("circle", {cx: x2, cy: y2, r: 3, fill: col || "#7b8cff"}, f.svg); };
+  box(8, 88, 150, 52, "Признаки", "индикаторы, HAR, ключи", "#9887ef");
+  box(190, 20, 170, 52, "Якорь", "HAR, lr13 + ключи режима", "#e24d8b");
+  box(190, 156, 170, 52, "Сеть: поправка Δ", "старт Δ = 0 (нулевой выход)", "#338ced");
+  S("circle", {cx: 404, cy: 114, r: 17, fill: hexA("#00a888", 0.25), stroke: "#00a888"}, f.svg); S("text", {x: 404, y: 120, "text-anchor": "middle", style: "fill:#fff;font-size:18px;font-weight:700"}, f.svg, "+");
+  box(444, 88, 108, 52, "Голова", "якорь + Δ", "#00a888");
+  arrow(158, 106, 190, 46); arrow(158, 122, 190, 182); arrow(360, 46, 388, 106, "#e24d8b"); arrow(360, 182, 388, 122); arrow(421, 114, 444, 114, "#00a888");
+  const B = [["сеть одна (сегодня)", DATA.ref.size_today, "#338ced", "измерено: часть B, 9 фолдов Binance"], ["сеть + контекст HAR (H2)", DATA.ref.size_varctx, "#338ced", "измерено: H2, 1 seed × 9 фолдов"],
+    ["HAR (якорь)", DATA.ref.size_har, "#e24d8b", "измерено: часть B"], ["якорь + Δ", DATA.ref.size_har, "#00a888", "не хуже якоря на обучении по построению; вне выборки — проверка"]];
+  const g = frame($("#c_anchorbars"), 560, 150, {t: 18, r: 40, b: 26, l: 170}); const x = lin(0, 0.45, g.m.l, g.w - g.m.r); xGrid(g, x, [0, 0.1, 0.2, 0.3, 0.4], v => ru(v, 1));
+  S("text", {x: g.m.l, y: g.m.t - 6, class: "small"}, g.svg, "Спирмен σ с |движением|, h1, Binance"); const rh = g.ih / B.length;
+  B.forEach((b, i) => { const yc = g.m.t + rh * i; S("text", {x: g.m.l - 8, y: yc + rh / 2 + 4, "text-anchor": "end", class: "lbl"}, g.svg, b[0]);
+    const r = rbar(g.svg, g.m.l, yc + 4, x(b[1]) - g.m.l, rh - 8, b[2]); S("text", {x: (i === 3 ? x(0.39) : x(b[1])) + 6, y: yc + rh / 2 + 4, class: "small"}, g.svg, (i === 3 ? "≥ " : "") + ru(b[1], 3));
+    if (i === 3) S("rect", {x: x(b[1]), y: yc + 4, width: x(0.39) - x(b[1]), height: rh - 8, rx: 4, fill: "none", stroke: "#00a888", "stroke-dasharray": "4 3"}, g.svg);
+    tipOn(r, `<b>${b[0]}</b><br>${ru(b[1], 3)}<br>${b[3]}`); }); })();
+
+// --- 4.4 expected effects -----------------------------------------------------------------------------------------
+(function(){ const R = DATA.ref; const rows = [{name: "Сегодня", dir: [R.dir_today, R.dir_today], size: [R.size_today, R.size_today], cost: "—", today: true}]
+    .concat(LV.filter(l => l.eff).map(l => ({name: `${l.n} · ${l.name}`, dir: l.eff.dir, size: l.eff.size, cost: `${l.cost[0]} задач · ~${l.cost[1]} GPU-ч`, ev: l.evidence})));
+  const f = frame($("#c_eff"), 1120, 310, {t: 40, r: 10, b: 34, l: 10}); const labW = 200, pw = 330, gap = 80;
+  const xA = lin(0.50, 0.54, labW, labW + pw), xB = lin(0.26, 0.42, labW + pw + gap, labW + 2 * pw + gap); const rh = (f.h - f.m.t - f.m.b) / rows.length;
+  [[xA, [0.50, 0.51, 0.52, 0.53, 0.54], "Знак: средний AUC h0–h2"], [xB, [0.26, 0.30, 0.34, 0.38, 0.42], "Размер движения: Спирмен σ с |движением|, h1"]].forEach(([sc, ticks, title]) => {
+    ticks.forEach(t => { S("line", {x1: sc(t), x2: sc(t), y1: f.m.t, y2: f.h - f.m.b, class: "grid"}, f.svg); S("text", {x: sc(t), y: f.h - f.m.b + 16, "text-anchor": "middle"}, f.svg, ru(t, 2)); });
+    S("text", {x: sc(ticks[0]), y: 16, class: "lbl", style: "font-weight:600"}, f.svg, title); });
+  S("text", {x: labW + 2 * pw + gap + 24, y: 16, class: "lbl", style: "font-weight:600"}, f.svg, "Цена (оценка)");
+  const ref = (sc, v, label) => { S("line", {x1: sc(v), x2: sc(v), y1: f.m.t - 6, y2: f.h - f.m.b, class: "ref"}, f.svg); S("text", {x: sc(v) + 4, y: f.m.t - 10, class: "small"}, f.svg, label); };
+  ref(xA, R.dir_lr13, "lr13 " + ru(R.dir_lr13, 3)); ref(xB, R.size_har, "HAR " + ru(R.size_har, 3));
+  rows.forEach((r, i) => { const yc = f.m.t + rh * (i + 0.5); S("text", {x: labW - 12, y: yc + 4, "text-anchor": "end", class: "lbl"}, f.svg, r.name);
+    [[xA, r.dir, "знак"], [xB, r.size, "размер"]].forEach(([sc, v, what]) => {
+      const el = r.today ? S("circle", {cx: sc(v[0]), cy: yc, r: 7, fill: css("--c8"), stroke: css("--surface"), "stroke-width": 2}, f.svg)
+                         : rbar(f.svg, sc(v[0]), yc - 9, Math.max(4, sc(v[1]) - sc(v[0])), 18, hexA("#9887ef", 0.7), 6);
+      tipOn(el, `<b>${r.name}</b>, ${what}<br>${r.today ? "измерено: " + ru(v[0], 3) : "оценка: " + ru(v[0], 3) + "–" + ru(v[1], 3)}` + (r.ev ? `<br>${r.ev}` : "")); });
+    if (i === 1){ const d = S("path", {d: `M${xB(R.size_varctx)},${yc - 7} l7,7 l-7,7 l-7,-7 z`, fill: "#00a888", stroke: css("--surface"), "stroke-width": 1.5}, f.svg);
+      tipOn(d, `<b>измерено</b>: контекст HAR (H2) ${ru(R.size_varctx, 3)}, 1 seed × 9 фолдов`); }
+    S("text", {x: labW + 2 * pw + gap + 24, y: yc + 4, class: "lbl"}, f.svg, r.cost); });
+  legend($("#c_eff"), [["сегодня, измерено", css("--c8")], ["оценка уровня", hexA("#9887ef", 0.7)], ["измерено: контекст HAR (H2)", "#00a888"]]); })();
+
+// --- 4.5 the reworked network ------------------------------------------------------------------------------------------
+drawArch($("#c_newarch"), DATA.neu, b => ({fill: b.fill, stroke: b.stroke, sw: 1.2}), b => `<b>${b.name}</b><br>${b.shape}<br>${b.detail || ""}`, DATA.neu.legend);
+
+// --- 4.6 component x level ---------------------------------------------------------------------------------------------
+(function(){ const T = H("table", {class: "cmp"}, $("#c_grid")); const hr = H("tr", null, H("thead", null, T)); H("th", null, hr, "компонент");
+  LV.forEach(l => H("th", null, hr, `${l.n} · ${l.name}`)); const tb = H("tbody", null, T);
+  G.forEach(r => { const tr = H("tr", null, tb); H("td", null, tr, r.name);
+    r.cells.forEach(c => { const td = H("td", null, tr); if (!c){ td.innerHTML = '<span style="color:var(--text3)">·</span>'; return; }
+      if (c[0] === "none"){ td.innerHTML = '<span style="color:var(--text3)">—</span>'; return; } td.innerHTML = chip(c[0]) + "<br>" + c[1]; }); }); })();
+
+// --- 4.7 gallery ----------------------------------------------------------------------------------------------------------
+(function(){ const el = $("#gal"); const cls = {"брать": "b-good", "проверить": "b-mid", "не брать": "b-bad"}; const ico = {"брать": "✓", "проверить": "?", "не брать": "✗"};
+  DATA.gallery.forEach(g => { const d = H("div", {class: "g"}, el); H("div", null, d, `<span class="badge ${cls[g.tag]}">${ico[g.tag]} ${g.tag}</span>`); H("h4", null, d, g.name); H("p", null, d, g.text); }); })();
+
+// --- 4.8 the path ------------------------------------------------------------------------------------------------------------
+(function(){ const P = DATA.path; const f = frame($("#c_path"), 1120, 96, {t: 10, r: 10, b: 10, l: 10}); const x = lin(0, P.length - 1, 110, 1010);
+  S("line", {x1: 60, x2: 1060, y1: 40, y2: 40, stroke: "#4b5ca8", "stroke-width": 2}, f.svg);
+  P.forEach((p, i) => { if (i < P.length - 1){ const gx = (x(i) + x(i + 1)) / 2; const dm = S("path", {d: `M${gx},28 l12,12 l-12,12 l-12,-12 z`, fill: hexA("#d28e05", 0.35), stroke: "#d28e05"}, f.svg);
+      tipOn(dm, `<b>ворота после шага ${i + 1}</b><br>${p.gate}<br>${p.fail}`); }
+    const c = S("circle", {cx: x(i), cy: 40, r: 17, fill: hexA("#338ced", 0.3), stroke: "#338ced", "stroke-width": 2}, f.svg);
+    S("text", {x: x(i), y: 46, "text-anchor": "middle", style: "fill:#fff;font-weight:700;font-size:15px"}, f.svg, String(i + 1));
+    S("text", {x: x(i), y: 80, "text-anchor": "middle", class: "lbl", style: "font-weight:600"}, f.svg, p.name); tipOn(c, `<b>${i + 1} · ${p.name}</b><br>${p.what}<br>${p.cost}`); });
+  const el = $("#pcards"); P.forEach((p, i) => H("div", {class: "pf"}, el, `<div class="nm">шаг ${i + 1} · ${p.name}</div><div class="ru">${p.what}</div>` +
+    `<div class="meta"><b>ворота:</b> ${p.gate}</div><div class="meta"><b>если нет:</b> ${p.fail}</div><div class="meta"><b>цена:</b> ${p.cost}</div>`)); })();
+
+// --- decision ------------------------------------------------------------------------------------------------------------------
+(function(){ const D = DATA.decision; const el = $("#decision"); H("h3", null, el, "Решение для вас: " + D.q);
+  D.options.forEach((o, i) => H("div", {class: "opt" + (i === 0 ? " rec" : "")}, el, `<span class="k">${o[0]}</span><span>${o[1]}</span>`));
+  H("div", {class: "note"}, el, D.note); })();
+})();
+</script>
+</body>
+</html>

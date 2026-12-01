@@ -41,6 +41,12 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
   below it. The owner's daily branch is in neither GitHub repository (as tactical H29 found).
 - From the tactical journal, for the record: JEPA (H34-H55) and foundation models (H97: Chronos-2, TTM, Kronos,
   VisionTS) add nothing beyond HAR or controls. LightGBM on 12 regime keys (H97 M7) passed both targets on two looks.
+- **Architecture paths** (the owner's follow-up): [presentations/6_architecture_paths.html](../presentations/6_architecture_paths.html),
+  builder `docs/presentation/architecture_paths/`. It sets out five depths for the original network: done, hygiene,
+  new inputs and targets, new core, new network. Each depth has a cost, estimated effects and a stop condition. The
+  reworked network is learned indicators plus a linear anchor (HAR, lr13, regime keys), with each head = anchor + Δ.
+  A gated path follows; question D.
+- The owner confirmed the report format ("Это очень крутой формат отчетов"); it is now in CLAUDE.md "Talking to the owner".
 - **Agent ledger:** no subagents; the lead only (Opus 5.5 high).
 
 ## In progress / blocked
@@ -52,9 +58,15 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 - No open pull request into `remediation/plan`. Two old pull requests into `master` (#1 SRS, #8 notebook-fix) are the
   owner's (D-004).
 
-## Waiting for the owner (13 open)
+## Waiting for the owner (14 open)
 
 **New (2026-12-01):**
+
+- **D. Which architecture path** (page 6, section 4.8)? (a) Staged, with gates (recommended). The steps: hygiene
+  (NT-307, NT-107 + VARIANCE_CONTEXT, NT-311); CPU screens of the blocks against a HAR anchor; a skeleton "anchor +
+  correction" model in the registry; the series engine, only if warm long EMAs pass the CPU screen; confirmation and
+  a lockbox. The series-engine step brings part of D-039's after-MVP work forward. (b) Hygiene only, then decide.
+  (c) A full rework at once, without gates.
 
 - **C. Research paradigm** (the owner's "захват большего объема сначала с массовой проверкой потом"): adopt a funnel
   for exploratory work. (1) A CPU screen on stored predictions and linear or HAR models (seconds to minutes). (2) A
@@ -80,5 +92,5 @@ updates; NT-050 budget heads-up.
    one multi-seed confirmation study (D-070) of NT-307's fix + `var_context` + `chan_norm` against the default on
    Binance OOS blocks never scored, 3 seeds per fold. If the owner adopts C, CPU screens come first: size-of-move heads
    (NT-320) and regime keys against the HAR logistic on stored predictions, before any GPU study.
-3. **Lead:** questions A, B and C; the page's candidate map (tab 2.5) and REPORT section 7 order the model work; the
-   desk track continues when the owner answers its order question (Q2).
+3. **Lead:** questions A-D. If D is (a), page 6 section 4.8 orders the model work: hygiene first, then the CPU
+   screens. The desk track continues when the owner answers its order question (Q2).
