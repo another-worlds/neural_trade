@@ -20,6 +20,7 @@ from tensorflow.keras import layers, regularizers
 from neural_trade.core.horizons import keys_for
 from neural_trade.indicators import num_learnable_logits
 from neural_trade.models.gru_attention import _direction_head, _trailing_return_features
+from neural_trade.models.layers.direction_skip import apply_direction_skip_norm
 from neural_trade.models.layers_registry import Layers
 
 __all__ = ["build_input_and_indicators", "direction_skip_features", "build_side_path", "build_towers_and_heads"]
@@ -57,10 +58,12 @@ def build_input_and_indicators(config):
 
 def direction_skip_features(close_seq, config):
     """``None`` when ``Config.DIRECTION_SKIP`` is off, else the trailing-return feature vector
-    (identical to ``gru_attention``'s ``_trailing_return_features``, same skip lags)."""
+    (identical to ``gru_attention``'s ``_trailing_return_features``, same skip lags), standardised by
+    ``DirectionSkipNorm`` when ``Config.DIRECTION_SKIP_STANDARDIZE`` is on (NT-307)."""
     if not bool(getattr(config, 'DIRECTION_SKIP', False)):
         return None
-    return layers.Lambda(_trailing_return_features, name='direction_skip_features')(close_seq)
+    features = layers.Lambda(_trailing_return_features, name='direction_skip_features')(close_seq)
+    return apply_direction_skip_norm(config, features)   # DIRECTION_SKIP_STANDARDIZE (NT-307); off: no layer
 
 
 def build_side_path(config, context, close_seq) -> Tuple[object, object, object]:

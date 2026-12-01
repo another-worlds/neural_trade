@@ -912,6 +912,7 @@ class _PreparedTrial:
     load_s: float
     prep_s: float
     X_train: Any = None     # the training windows (TRUNK_INPUT_NORM's statistics, NT-305)
+    last_close_train: Any = None   # the training windows' last closes (DIRECTION_SKIP_INIT's labels, NT-307)
 
 
 def _fit_trunk_norm(cfg: Config, base_model, prepared: _PreparedTrial) -> None:
@@ -922,6 +923,17 @@ def _fit_trunk_norm(cfg: Config, base_model, prepared: _PreparedTrial) -> None:
     from neural_trade.models.layers.trunk_input_norm import fit_trunk_input_norm
 
     fit_trunk_input_norm(base_model, prepared.X_train)
+
+
+def _fit_direction_skip(cfg: Config, base_model, prepared: _PreparedTrial) -> None:
+    """DIRECTION_SKIP_STANDARDIZE / DIRECTION_SKIP_INIT='logistic' (NT-307): the skip statistics and the
+    logistic start from this trial's training windows and labels, as training/trainer.py does. No-op when
+    both switches are at their defaults."""
+    from neural_trade.models.layers.direction_skip import fit_direction_skip, needs_fit
+
+    if not needs_fit(cfg):
+        return
+    fit_direction_skip(base_model, cfg, prepared.X_train, prepared.y_train, prepared.last_close_train)
 
 
 def _prepare_trial_data(cfg: Config, cache: Dict[str, Any]) -> _PreparedTrial:
@@ -949,7 +961,7 @@ def _prepare_trial_data(cfg: Config, cache: Dict[str, Any]) -> _PreparedTrial:
                                        val_block["last_close"], val_block["extended_trends"])
     t_prep = time.perf_counter() - t1
     return _PreparedTrial(train_ds, val_ds, val_block, target_scaler, y_train, int(X_train_seq.shape[0]),
-                          t_load, t_prep, X_train=X_train_seq)
+                          t_load, t_prep, X_train=X_train_seq, last_close_train=last_close_train)
 
 
 def _run_trial_light(cfg: Config, cache: Dict[str, Any], *, calibrate: bool,
@@ -993,6 +1005,7 @@ def _run_trial_light(cfg: Config, cache: Dict[str, Any], *, calibrate: bool,
     with seeded_stochastic_layers():
         base_model = Models.build(cfg.MODEL_NAME, cfg)
     _fit_trunk_norm(cfg, base_model, prepared)  # NT-305; nothing runs when the switch is off
+    _fit_direction_skip(cfg, base_model, prepared)  # NT-307; nothing runs at the defaults
     optimizer_pair = build_optimizers(cfg)
     pred_scale = np.std(y_train) if np.std(y_train) > 0 else 1.0
     pred_mean = np.mean(y_train)
@@ -1136,6 +1149,7 @@ class _TrialGroup:
             fresh = Models.build(cfg.MODEL_NAME, cfg)  # cheap: initial weights only, never traced/fit
         self.custom_model.base_model.set_weights(fresh.get_weights())
         _fit_trunk_norm(cfg, self.custom_model.base_model, prepared)  # NT-305, after the weight reset
+        _fit_direction_skip(cfg, self.custom_model.base_model, prepared)  # NT-307, after the weight reset
         reset_stateful_rngs(self.custom_model, int(cfg.SEED))
         self._reset_optimizer(self.optimizer_pair.main)
         self._reset_optimizer(self.optimizer_pair.indicator)

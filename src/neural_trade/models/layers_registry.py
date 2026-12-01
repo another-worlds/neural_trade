@@ -53,6 +53,7 @@ class Layers(BaseRegistry):
 
 
 from neural_trade.models.layers import (  # noqa: E402
+    DirectionSkipNorm,
     EnergyGate,
     LearnableIndicators,
     PositionalEncodingLayer,
@@ -71,4 +72,7 @@ Layers.register(name="energy_gate", tags=["gating", "multi_scale", "volatility"]
 Layers.register(name="trunk_input_norm", tags=["normalisation", "trunk"],
                 description="Frozen per-channel standardisation of the recurrent trunk's input "
                             "(TRUNK_INPUT_NORM, NT-305)")(TrunkInputNorm)
+Layers.register(name="direction_skip_norm", tags=["normalisation", "direction"],
+                description="Frozen per-feature standardisation of the DIRECTION_SKIP features "
+                            "(DIRECTION_SKIP_STANDARDIZE, NT-307)")(DirectionSkipNorm)
 Layers._initialized = True
