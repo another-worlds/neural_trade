@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ночь по новой схеме</title>
+<style>
+/*__STYLE__*/
+.stage{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.stage .pf b{color:var(--text)}
+.verdict{font-size:15px;line-height:1.5}
+@media (max-width:980px){.stage{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.stage{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div class="wrap">
+<header class="top">
+  <div class="kicker">neural_trade · ночь 1–2 декабря 2026 · воронка (D-072)</div>
+  <h1><span class="glow">Ночь по новой схеме</span></h1>
+  <div class="sub">Первая ночь по воронке: дешёвый широкий отсев, затем подтверждение на данных, которых никто не трогал.
+    Две ветки: CPU (якорь и индикаторы, минуты) и GPU (гигиена сети, часы). Правила каждого этапа записаны до прогона.</div>
+</header>
+<section class="tab on" id="s0">
+  <div class="tiles" id="tiles"></div>
+
+  <div class="card"><h3>5.1 · Воронка этой ночи</h3>
+    <div class="cap">Сколько идей вошло на каждой ступени, сколько прошло и сколько это стоило.</div>
+    <div class="stage" id="stages"></div>
+  </div>
+
+  <div class="card"><h3>5.2 · CPU, ступень 1: что добавляет информацию к HAR</h3>
+    <div class="cap">9 фолдов Binance, горизонт 15 минут, логистическая модель. Точка — средняя прибавка AUC к HAR, черта — 95%. Пунктир — порог отсева +0,005.</div>
+    <div id="c_screen"></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><h3>5.3 · Подтверждение на 18 нетронутых фолдах</h3>
+      <div class="cap">Гипотезы записаны до прогона; поправка Холма на 4 гипотезы. Ромб — заранее заданный минимальный эффект.</div>
+      <div id="c_confirm"></div>
+      <div class="note">R — якорь с размахом: HAR + дисперсия Паркинсона по high–low + размах 15/60 баров + ATR + ширина Боллинджера.</div></div>
+    <div class="card"><h3>5.4 · Что именно работает поверх якоря</h3>
+      <div class="cap">Насколько падает AUC касания ±1σ, если убрать группу из полного набора. 9 фолдов, разведка.</div>
+      <div id="c_fam"></div>
+      <div class="note" id="famnote"></div></div>
+  </div>
+
+  <div class="card"><h3>5.5 · GPU: гигиена сети (ступени 2 и 3)</h3>
+    <div id="gpu"></div>
+  </div>
+
+  <div class="card"><h3>5.6 · Что это меняет в пути модернизации</h3>
+    <div class="cards4" id="impl"></div>
+  </div>
+</section>
+<footer>Сделано 2026-12-02. Источники: runs/experiments/funnel_night_v1 (SPEC.md, REPORT.md, cpu/REPORT_cpu.md, cpu/SPEC_cpu_confirm.md),
+  D-072, OPERATING_MODEL «The funnel for exploratory work». Сборка: docs/presentation/night_funnel/build.py.</footer>
+</div>
+<div class="tip" id="tip"></div>
+<script>
+const DATA = /*__DATA__*/{};
+(function(){
+"use strict";
+/*__HELPERS__*/
+const sgn = v => (v >= 0 ? "+" : "") + ru(v, 4);
+const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+const C = DATA.confirm, F = DATA.families, G = DATA.gpu;
+
+// --- tiles ---------------------------------------------------------------------------------------------------------
+(function(){ const el = $("#tiles"); const t = [
+    ["a", sgn(C.H1.mean), "AUC касания ±1σ за 15 мин: якорь с размахом против HAR (18 из 18 фолдов, подтверждено)"],
+    ["c", sgn(C.H4.mean), "индикаторы и ключи режима поверх такого якоря (17 из 18 фолдов, подтверждено)"],
+    ["b", "≈ 0", "классические осцилляторы (RSI, Stoch, MACD, CCI…) поверх якоря; работают |растяжение| и сезонность"],
+    ["d", G ? G.tile_value : "…", G ? G.tile_label : "GPU-ветка: результат появится после ступени 3"]];
+  t.forEach(([c, v, l]) => H("div", {class: "tile " + c}, el, `<div class="big">${v}</div><div class="lbl">${l}</div>`)); })();
+
+// --- 5.1 stages ----------------------------------------------------------------------------------------------------
+(function(){ const el = $("#stages"); const st = [
+    ["CPU · ступень 1", "44 сравнения на 9 фолдах: ключи режима, 14 семейств индикаторов, размах", "4 финалиста", "минуты CPU"],
+    ["CPU · ступень 3", "4 гипотезы на 18 нетронутых фолдах, поправка Холма", "3 подтверждены, 1 неопределённа", "минута CPU"],
+    ["GPU · ступень 2", "контроль / починенная skip-ветка / гигиена; 9 нетронутых фолдов, 1 seed", G ? G.stage2_outcome : "идёт", G ? G.stage2_cost : "~3,3 GPU-ч"],
+    ["GPU · ступень 3", "финалист против контроля; 5 других нетронутых фолдов, 3 seed", G ? G.stage3_outcome : "идёт", G ? G.stage3_cost : "~3,6 GPU-ч"]];
+  st.forEach(s => H("div", {class: "pf"}, el, `<div class="nm">${s[0]}</div><div class="ru">${s[1]}</div><div class="meta"><b>итог:</b> ${s[2]}</div><div class="meta"><b>цена:</b> ${s[3]}</div>`)); })();
+
+// generic dot + interval rows
+function dotRows(el, rows, o){ const f = frame(el, o.w || 1120, 40 + rows.length * (o.rh || 26) + 30, {t: 34, r: o.r || 30, b: 30, l: o.l || 300});
+  const x = lin(o.lo, o.hi, f.m.l, f.w - f.m.r); const ticks = o.ticks;
+  ticks.forEach(t => { S("line", {x1: x(t), x2: x(t), y1: f.m.t - 4, y2: f.h - f.m.b, class: t === 0 ? "axis" : "grid"}, f.svg); S("text", {x: x(t), y: f.h - f.m.b + 16, "text-anchor": "middle"}, f.svg, (t > 0 ? "+" : "") + ru(t, 3)); });
+  (o.refs || []).forEach(([v, lab]) => { S("line", {x1: x(v), x2: x(v), y1: f.m.t - 10, y2: f.h - f.m.b, class: "ref"}, f.svg); S("text", {x: x(v) + 4, y: f.m.t - 12, class: "small"}, f.svg, lab); });
+  if (o.title) S("text", {x: 8, y: 16, class: "lbl", style: "font-weight:600"}, f.svg, o.title);
+  const rh = (f.h - f.m.t - f.m.b) / rows.length;
+  rows.forEach((r, i) => { const yy = f.m.t + rh * (i + 0.5);
+    if (r.group) S("text", {x: 8, y: yy + 4, class: "lbl", style: "font-weight:600"}, f.svg, r.group);
+    S("text", {x: f.m.l - 10, y: yy + 4, "text-anchor": "end", class: "lbl"}, f.svg, r.label);
+    S("line", {x1: x(Math.max(o.lo, r.lo)), x2: x(Math.min(o.hi, r.hi)), y1: yy, y2: yy, stroke: r.color, "stroke-width": 2.2}, f.svg);
+    if (r.min != null) S("path", {d: `M${x(r.min)},${yy - 6} l6,6 l-6,6 l-6,-6 z`, fill: "none", stroke: "#c9b6ff", "stroke-width": 1.5}, f.svg);
+    const c = S("circle", {cx: x(r.mean), cy: yy, r: 6, fill: r.color, stroke: css("--surface"), "stroke-width": 2}, f.svg);
+    if (r.badge) S("text", {x: f.w - f.m.r + 4, y: yy + 4, class: "small", style: `fill:${r.badgeColor || "#9aa6c2"}`}, f.svg, r.badge);
+    tipOn(c, r.tip); }); }
+
+// --- 5.2 screen ----------------------------------------------------------------------------------------------------------
+(function(){ const L = DATA.screen.lr; const T = [["path_k1", "касание ±1σ по пути"], ["end_k1", "пробой ±1σ к концу"], ["big20", "движение > 20 б.п."], ["direction", "знак"]];
+  const GR = [["S1a_keys", "ключи режима", "#e24d8b"], ["S1b_ind", "14 семейств индикаторов", "#338ced"], ["S1ab", "вместе", "#00a888"]]; const rows = [];
+  T.forEach(([tn, tl]) => GR.forEach(([g, gl, col], gi) => { const v = L[tn][g];
+    rows.push({group: gi === 0 ? tl : "", label: gl, mean: v.mean, lo: v.lo, hi: v.hi, color: col, badge: v.pass ? "проходит" : "", badgeColor: "#7ee38f",
+      tip: `<b>${tl}</b>: + ${gl}<br>${sgn(v.mean)} [${sgn(v.lo)}; ${sgn(v.hi)}]<br>база ${ru(L[tn].base_mean, 4)}; фолдов в плюс ${v.positive_folds}/9; Холм p ${ru(v.p_holm, 3)}`}); }));
+  dotRows($("#c_screen"), rows, {lo: -0.035, hi: 0.05, ticks: [-0.03, -0.02, -0.01, 0, 0.01, 0.02, 0.03, 0.04, 0.05], refs: [[0.005, "порог +0,005"]], l: 330, r: 80}); })();
+
+// --- 5.3 confirmation ---------------------------------------------------------------------------------------------------
+(function(){ const lab = {H1: "R против HAR · касание по пути", H2: "R против HAR · пробой к концу", H3: "R против HAR · > 20 б.п.", H4: "индикаторы и ключи поверх R · касание"};
+  const vc = {confirmed: ["подтверждено", "#7ee38f"], refuted: ["опровергнуто", "#ff9c9c"], inconclusive: ["неопределённо", "#ffd27a"]};
+  const rows = ["H1", "H2", "H3", "H4"].map(h => { const v = C[h]; return {label: `${h} · ${lab[h]}`, mean: v.mean, lo: v.lo, hi: v.hi, min: v.min_effect, color: h === "H4" ? "#00a888" : "#338ced",
+    badge: vc[v.verdict][0], badgeColor: vc[v.verdict][1], tip: `<b>${h}</b>: ${lab[h]}<br>${sgn(v.mean)} [${sgn(v.lo)}; ${sgn(v.hi)}]<br>фолдов в плюс ${v.positive_folds}/${v.n}; Холм p ${v.p_holm < 1e-4 ? "< 0,0001" : ru(v.p_holm, 4)}<br>минимальный эффект ${ru(v.min_effect, 3)} → <b>${vc[v.verdict][0]}</b>`}; });
+  dotRows($("#c_confirm"), rows, {w: 560, lo: 0, hi: 0.03, ticks: [0, 0.01, 0.02, 0.03], l: 250, rh: 40, r: 96}); })();
+
+// --- 5.4 families ---------------------------------------------------------------------------------------------------------
+(function(){ const D = F.drop; const names = Object.keys(D).sort((a, b) => D[b].mean - D[a].mean).slice(0, 8);
+  const rows = names.map(g => ({label: g, mean: D[g].mean, lo: D[g].lo, hi: D[g].hi, color: ["|stretch|", "hour x weekend"].includes(g) ? "#00a888" : "#7a86aa",
+    tip: `<b>${g}</b><br>убрать из полного набора: ${sgn(D[g].mean)} [${sgn(D[g].lo)}; ${sgn(D[g].hi)}], фолдов ${D[g].positive}/9<br>добавить одну к якорю: ${sgn(F.alone[g].mean)}`}));
+  dotRows($("#c_fam"), rows, {w: 560, lo: -0.004, hi: 0.012, ticks: [0, 0.004, 0.008, 0.012], l: 140, rh: 30});
+  const R = F.reach; $("#famnote").innerHTML = "Остальные группы (RSI, Stochastic, Williams, MACD, CCI, Bollinger %b, Keltner, Donchian, MFI, OBV, VWAP, знаковые расстояния до EMA) — около нуля каждая. " +
+    `Охват блока поверх якоря: касание ±1σ на 10/15/20 мин ${sgn(R["path k1 h10"].mean)} / ${sgn(R["path k1 h15"].mean)} / ${sgn(R["path k1 h20"].mean)}; ±2σ на 10 мин ${sgn(R["path k2 h10"].mean)}.`; })();
+
+// --- 5.5 GPU ----------------------------------------------------------------------------------------------------------------
+(function(){ const el = $("#gpu");
+  if (!G){ H("div", {class: "cap"}, el, "Ступени 2 и 3 ещё идут. Страница обновится утром."); return; }
+  H("div", {class: "verdict"}, el, G.answer_html);
+  if (G.stage2_rows){ const rows = G.stage2_rows.map(r => ({group: r.group || "", label: r.label, mean: r.mean, lo: r.lo, hi: r.hi, color: r.color || "#338ced",
+      badge: r.pass ? "проходит" : "", badgeColor: "#7ee38f", tip: r.tip || `${r.label}: ${sgn(r.mean)} [${sgn(r.lo)}; ${sgn(r.hi)}]`}));
+    const d = H("div", null, el); dotRows(d, rows, {lo: G.stage2_lo, hi: G.stage2_hi, ticks: G.stage2_ticks, refs: G.stage2_refs || [], l: 330}); }
+  if (G.stage3_html) H("div", {class: "verdict", style: "margin-top:10px"}, el, G.stage3_html);
+  if (G.note) H("div", {class: "note"}, el, G.note); })();
+
+// --- 5.6 implications -----------------------------------------------------------------------------------------------------------
+(function(){ const el = $("#impl"); const cards = [
+    ["Якорь", "Якорь должен знать размах high–low, а не только закрытия: Паркинсон, ATR, ширина полос. Плюс сезонность час × выходные."],
+    ["Цель", "Касание барьера по пути — там, где индикаторы добавляют информацию. Это NT-320; знак остаётся вспомогательным."],
+    ["Обучаемые индикаторы", "Нужны беззнаковые выходы (|отклонение|) с обучаемым периодом. Это продукт VISION, применённый к цели, где он помогает."],
+    ["Планка для сети", "Линейная модель: +0,011 AUC от индикаторов и ключей поверх якоря. Сеть с обучаемыми периодами должна побить именно эту планку."]];
+  cards.forEach(c => H("div", {class: "card", style: "margin:0"}, el, `<h3>${c[0]}</h3><div class="cap">${c[1]}</div>`)); })();
+})();
+</script>
+</body>
+</html>

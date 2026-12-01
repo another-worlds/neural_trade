@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ночь по новой схеме</title>
+<style>
+
+:root{
+  --bg:#050814; --bg2:#0a1124; --surface:#0f1730; --surface2:#15204a; --line:#26335f; --grid:#1c2650;
+  --text:#e8ecf7; --text2:#a3aecb; --text3:#717c9e;
+  --c1:#338ced; --c2:#e76624; --c3:#00a888; --c4:#d28e05; --c5:#e24d8b; --c6:#0aac23; --c7:#9887ef; --c8:#eb6263;
+  --h0:#3987e5; --h1:#d95926; --h2:#199e70;
+  --good:#0aac23; --warn:#fbb315; --bad:#dc3c3d;
+  --r:16px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  background:radial-gradient(1100px 620px at 85% -8%,rgba(120,90,230,.22),transparent 60%),
+             radial-gradient(900px 520px at -8% 28%,rgba(20,140,170,.16),transparent 60%),
+             radial-gradient(700px 500px at 60% 110%,rgba(230,90,140,.10),transparent 60%),var(--bg);min-height:100vh}
+#stars{position:fixed;inset:0;z-index:0;pointer-events:none}
+.wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 18px 80px}
+header.top{padding:34px 0 10px}
+.kicker{color:var(--c7);letter-spacing:.18em;text-transform:uppercase;font-size:12px;font-weight:600}
+h1{font-size:34px;line-height:1.15;margin:8px 0 6px;letter-spacing:-.01em}
+h1 .glow{background:linear-gradient(90deg,#9fc4ff,#c9b6ff 50%,#ffb38a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--text2);max-width:840px}
+nav.tabs{position:sticky;top:0;z-index:20;display:flex;gap:6px;flex-wrap:wrap;padding:12px 0;margin:18px 0 8px;
+  background:linear-gradient(180deg,rgba(5,8,20,.96),rgba(5,8,20,.85));backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav.tabs button{background:var(--surface);color:var(--text2);border:1px solid var(--line);border-radius:999px;padding:8px 14px;
+  font:inherit;font-size:14px;cursor:pointer;transition:.15s}
+nav.tabs button:hover{color:var(--text);border-color:#3a4a85}
+nav.tabs button.on{background:linear-gradient(90deg,#1b2b63,#2a1e5c);color:#fff;border-color:#5b6cc4;box-shadow:0 0 18px rgba(120,110,255,.25)}
+nav.tabs .min{opacity:.7;font-size:12px;margin-left:6px}
+section.tab{display:none;animation:fade .25s ease}
+section.tab.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+h2{font-size:26px;margin:22px 0 4px}
+h3{font-size:18px;margin:0 0 4px}
+.lead{color:var(--text2);margin:0 0 14px;max-width:880px}
+.strip{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0 18px}
+.strip div{background:linear-gradient(160deg,rgba(51,140,237,.14),rgba(152,135,239,.08));border:1px solid var(--line);
+  border-radius:var(--r);padding:12px 14px;color:var(--text);font-size:14px}
+.strip div b{color:#cfe0ff}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:rgba(15,23,48,.92);border:1px solid var(--line);border-radius:var(--r);padding:16px 16px 12px;margin:0 0 16px;
+  box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.card .cap{color:var(--text2);font-size:13.5px;margin:2px 0 8px}
+.card .note{color:var(--text3);font-size:12.5px;margin-top:6px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}
+.tile{background:rgba(15,23,48,.9);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.tile .big{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.tile .lbl{color:var(--text2);font-size:13px;margin-top:6px}
+.tile.a .big{color:#8fc0ff}.tile.b .big{color:#ffb08a}.tile.c .big{color:#7fe0c6}.tile.d .big{color:#d1c4ff}
+.hero{font-size:22px;line-height:1.35;margin:18px 0 6px;max-width:960px}
+.route{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:10px}
+.route button{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;color:var(--text);
+  font:inherit;cursor:pointer}
+.route button:hover{border-color:#4b5ca8}
+.route b{display:block;font-size:15px}.route span{color:var(--text2);font-size:12.5px}
+svg.chart{width:100%;height:auto;display:block;overflow:visible}
+svg text{fill:var(--text2);font:12px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+svg .grid{stroke:var(--grid);stroke-width:1}
+svg .axis{stroke:#34427a;stroke-width:1}
+svg .ref{stroke:#8a94b8;stroke-width:1;stroke-dasharray:4 4}
+svg .lbl{fill:var(--text);font-size:12.5px}
+svg .small{font-size:11px;fill:var(--text3)}
+svg .hit{fill:transparent;cursor:crosshair}
+.tip{position:fixed;z-index:50;display:none;pointer-events:none;max-width:320px;background:rgba(10,16,38,.97);color:var(--text);
+  border:1px solid #4a5aa0;border-radius:10px;padding:8px 10px;font-size:12.5px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.tip b{color:#cfe0ff}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--text2);margin:4px 0 6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px;color:var(--text2);margin:6px 0}
+.ctl input[type=range]{width:240px;accent-color:#7b8cff}
+.ctl output{color:var(--text);font-weight:600;min-width:70px}
+.badge{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:600;border:1px solid}
+.b-good{color:#7ee38f;border-color:#2f7a3a;background:rgba(10,172,35,.12)}
+.b-bad{color:#ff9c9c;border-color:#8a3434;background:rgba(220,60,61,.12)}
+.b-mid{color:#ffd27a;border-color:#7d6224;background:rgba(251,179,21,.10)}
+.b-info{color:#b7c6ff;border-color:#3d4c90;background:rgba(51,140,237,.10)}
+.gal{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.gal .g{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px}
+.gal .g h4{margin:6px 0 2px;font-size:14px}
+.gal .g p{margin:2px 0;color:var(--text2);font-size:12.5px}
+.cards4{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.ladder{display:flex;flex-direction:column;gap:8px}
+ol.src{color:var(--text2);font-size:13px;padding-left:20px}
+ol.src a{color:#9fc4ff}
+a{color:#9fc4ff}
+.two{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;align-items:start}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px;color:var(--text2)}
+.kv b{color:var(--text)}
+/* control panel */
+.panel{display:grid;grid-template-columns:230px 1fr 380px;gap:14px;align-items:start}
+.pgroups{position:sticky;top:70px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px;max-height:78vh;overflow:auto}
+.pgroups button{display:flex;justify-content:space-between;width:100%;background:none;border:1px solid transparent;color:var(--text2);
+  border-radius:10px;padding:6px 8px;font:inherit;font-size:13.5px;cursor:pointer;text-align:left}
+.pgroups button.on{background:var(--surface2);color:#fff;border-color:#3e4f99}
+.pgroups .cnt{color:var(--text3)}
+.pfields{display:flex;flex-direction:column;gap:10px}
+.pf{background:rgba(15,23,48,.92);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.pf.changed{border-color:#7b8cff;box-shadow:0 0 0 1px rgba(123,140,255,.35)}
+.pf .row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.pf .nm{font-family:ui-monospace,Consolas,monospace;font-size:13.5px;color:#dbe5ff}
+.pf .doc{color:var(--text3);font-size:12.5px;margin-top:3px}
+.pf .ru{color:var(--text);font-size:13px;margin-top:4px}
+.pf .meta{color:var(--text3);font-size:12px;margin-top:3px}
+.pf input[type=number],.pf input[type=text],.pf select,.pf textarea{background:#0b1230;color:var(--text);border:1px solid #33427a;border-radius:8px;
+  padding:5px 8px;font:13px ui-monospace,Consolas,monospace;min-width:120px}
+.pf textarea{width:100%;min-height:44px;margin-top:6px}
+.pf .err{color:#ff9c9c;font-size:12px}
+.pout{position:sticky;top:70px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;max-height:82vh;overflow:auto}
+.pout pre{background:#081029;border:1px solid #26335f;border-radius:10px;padding:10px;font:12px/1.45 ui-monospace,Consolas,monospace;color:#cfe0ff;white-space:pre;overflow-x:auto;margin:6px 0}
+.btn{background:linear-gradient(90deg,#24357a,#352a78);border:1px solid #5566c0;color:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
+.btn.ghost{background:none;color:var(--text2);border-color:var(--line)}
+.search{width:100%;background:#0b1230;color:var(--text);border:1px solid #33427a;border-radius:10px;padding:7px 10px;font:inherit;margin-bottom:8px}
+.toggle{display:flex;gap:6px;align-items:center;color:var(--text2);font-size:13px;margin:6px 0}
+footer{color:var(--text3);font-size:12.5px;margin-top:30px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:980px){.strip,.tiles,.route{grid-template-columns:1fr 1fr}.grid2,.two,.cards4{grid-template-columns:1fr}.gal{grid-template-columns:1fr 1fr}
+  .panel{grid-template-columns:1fr}.pgroups,.pout{position:static;max-height:none}}
+@media (max-width:560px){h1{font-size:26px}.strip,.tiles,.route,.gal{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){section.tab{animation:none}}
+
+.stage{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.stage .pf b{color:var(--text)}
+.verdict{font-size:15px;line-height:1.5}
+@media (max-width:980px){.stage{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.stage{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div class="wrap">
+<header class="top">
+  <div class="kicker">neural_trade · ночь 1–2 декабря 2026 · воронка (D-072)</div>
+  <h1><span class="glow">Ночь по новой схеме</span></h1>
+  <div class="sub">Первая ночь по воронке: дешёвый широкий отсев, затем подтверждение на данных, которых никто не трогал.
+    Две ветки: CPU (якорь и индикаторы, минуты) и GPU (гигиена сети, часы). Правила каждого этапа записаны до прогона.</div>
+</header>
+<section class="tab on" id="s0">
+  <div class="tiles" id="tiles"></div>
+
+  <div class="card"><h3>5.1 · Воронка этой ночи</h3>
+    <div class="cap">Сколько идей вошло на каждой ступени, сколько прошло и сколько это стоило.</div>
+    <div class="stage" id="stages"></div>
+  </div>
+
+  <div class="card"><h3>5.2 · CPU, ступень 1: что добавляет информацию к HAR</h3>
+    <div class="cap">9 фолдов Binance, горизонт 15 минут, логистическая модель. Точка — средняя прибавка AUC к HAR, черта — 95%. Пунктир — порог отсева +0,005.</div>
+    <div id="c_screen"></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><h3>5.3 · Подтверждение на 18 нетронутых фолдах</h3>
+      <div class="cap">Гипотезы записаны до прогона; поправка Холма на 4 гипотезы. Ромб — заранее заданный минимальный эффект.</div>
+      <div id="c_confirm"></div>
+      <div class="note">R — якорь с размахом: HAR + дисперсия Паркинсона по high–low + размах 15/60 баров + ATR + ширина Боллинджера.</div></div>
+    <div class="card"><h3>5.4 · Что именно работает поверх якоря</h3>
+      <div class="cap">Насколько падает AUC касания ±1σ, если убрать группу из полного набора. 9 фолдов, разведка.</div>
+      <div id="c_fam"></div>
+      <div class="note" id="famnote"></div></div>
+  </div>
+
+  <div class="card"><h3>5.5 · GPU: гигиена сети (ступени 2 и 3)</h3>
+    <div id="gpu"></div>
+  </div>
+
+  <div class="card"><h3>5.6 · Что это меняет в пути модернизации</h3>
+    <div class="cards4" id="impl"></div>
+  </div>
+</section>
+<footer>Сделано 2026-12-02. Источники: runs/experiments/funnel_night_v1 (SPEC.md, REPORT.md, cpu/REPORT_cpu.md, cpu/SPEC_cpu_confirm.md),
+  D-072, OPERATING_MODEL «The funnel for exploratory work». Сборка: docs/presentation/night_funnel/build.py.</footer>
+</div>
+<div class="tip" id="tip"></div>
+<script>
+const DATA = {"screen":{"lr":{"direction":{"base_mean":0.523063596094882,"S1a_keys":{"mean":-0.018410616948902378,"lo":-0.03244081353551617,"hi":-0.004380420362288584,"p":0.01640970673975876,"positive_folds":2,"pass":false,"best_abs":0.5046529791459795,"p_holm":0.24614560109638142},"S1b_ind":{"mean":0.00467625564385405,"lo":-0.0066436341420002066,"hi":0.015996145429708307,"p":0.36867788816013014,"positive_folds":4,"pass":false,"best_abs":0.527739851738736,"p_holm":1.0},"S1ab":{"mean":-0.012663578296234181,"lo":-0.026371453417859052,"hi":0.00104429682539069,"p":0.06575942366758741,"positive_folds":1,"pass":false,"best_abs":0.5104000177986477,"p_holm":0.6066028305405555}},"end_k1":{"base_mean":0.5741013599344481,"S1a_keys":{"mean":0.012682966995587365,"lo":0.0020040131322812873,"hi":0.023361920858893444,"p":0.025498498977735894,"positive_folds":7,"pass":true,"best_abs":0.5867843269300355,"p_holm":0.3314804867105666},"S1b_ind":{"mean":0.013357952581305158,"lo":-0.0007582689439218221,"hi":0.027474174106532138,"p":0.060660283054055554,"positive_folds":7,"pass":false,"best_abs":0.5874593125157532,"p_holm":0.6066028305405555},"S1ab":{"mean":0.01767307760943473,"lo":0.002705875603436802,"hi":0.03264027961543266,"p":0.026131224325071284,"positive_folds":6,"pass":true,"best_abs":0.5917744375438828,"p_holm":0.3314804867105666}},"path_k1":{"base_mean":0.5999786829471287,"S1a_keys":{"mean":0.023481612923918888,"lo":0.012901955271396369,"hi":0.034061270576441406,"p":0.0009092158411114093,"positive_folds":8,"pass":true,"best_abs":0.6234602958710476,"p_holm":0.017275100981116776},"S1b_ind":{"mean":0.025519506916896403,"lo":0.014373476459847712,"hi":0.036665537373945095,"p":0.0007464460029639392,"positive_folds":9,"pass":true,"best_abs":0.6254981898640251,"p_holm":0.015675366062242724},"S1ab":{"mean":0.0358025545180799,"lo":0.024400201397859485,"hi":0.04720490763830031,"p":8.885512504763371e-05,"positive_folds":9,"pass":true,"best_abs":0.6357812374652085,"p_holm":0.0019548127510479415}},"big20":{"base_mean":0.7152534601714584,"S1a_keys":{"mean":-9.421354150150761e-06,"lo":-0.008591203884490568,"hi":0.008572361176190266,"p":0.9980420641772846,"positive_folds":5,"pass":false,"best_abs":0.7152440388173082,"p_holm":1.0},"S1b_ind":{"mean":0.005690984976711018,"lo":0.0017559723009908414,"hi":0.009625997652431195,"p":0.010306827670300335,"positive_folds":8,"pass":true,"best_abs":0.7209444451481696,"p_holm":0.1752160703951057},"S1ab":{"mean":0.0042231506137084575,"lo":-0.0034170517070510366,"hi":0.011863352934467952,"p":0.23820636493256314,"positive_folds":6,"pass":false,"best_abs":0.7194766107851671,"p_holm":1.0}}},"gbm":{"direction":{"base_mean":0.5175272757809358,"S1a_keys":{"mean":-0.0029408259337939855,"lo":-0.011824044881219376,"hi":0.005942393013631404,"p":0.46713148930102844,"positive_folds":4,"pass":false,"best_abs":0.5145864498471417,"p_holm":1.0},"S1b_ind":{"mean":0.005240232685930312,"lo":-0.006785173964236502,"hi":0.017265639336097125,"p":0.3443809558792833,"positive_folds":6,"pass":false,"best_abs":0.5227675084668663,"p_holm":1.0},"S1ab":{"mean":0.002826261770726979,"lo":-0.009865810625580866,"hi":0.015518334167034823,"p":0.6214794229585101,"positive_folds":6,"pass":false,"best_abs":0.5203535375516628,"p_holm":1.0}},"end_k1":{"base_mean":0.5553586779871834,"S1a_keys":{"mean":0.015843357566737777,"lo":0.006907713987483724,"hi":0.02477900114599183,"p":0.003492035515405861,"positive_folds":8,"pass":true,"best_abs":0.5712020355539212,"p_holm":0.06285663927730549},"S1b_ind":{"mean":0.007652537753473003,"lo":-0.0045622009000065985,"hi":0.019867276406952603,"p":0.18654027486304098,"positive_folds":7,"pass":false,"best_abs":0.5630112157406565,"p_holm":1.0},"S1ab":{"mean":0.019637728144566397,"lo":0.004301595640364602,"hi":0.034973860648768194,"p":0.0183467134136855,"positive_folds":8,"pass":true,"best_abs":0.5749964061317498,"p_holm":0.256853987791597}},"path_k1":{"base_mean":0.5818716051960737,"S1a_keys":{"mean":0.027226330452441296,"lo":0.018822415930731865,"hi":0.035630244974150724,"p":7.12220404155893e-05,"positive_folds":9,"pass":true,"best_abs":0.609097935648515,"p_holm":0.0016381069295585537},"S1b_ind":{"mean":0.027519116124289256,"lo":0.015289550047896375,"hi":0.03974868220068214,"p":0.0008335303106940099,"positive_folds":8,"pass":true,"best_abs":0.609390721320363,"p_holm":0.016670606213880196},"S1ab":{"mean":0.03746959947188438,"lo":0.026701436766087647,"hi":0.04823776217768111,"p":4.273177332806215e-05,"positive_folds":9,"pass":true,"best_abs":0.6193412046679581,"p_holm":0.0010255625598734916}},"big20":{"base_mean":0.684949663251171,"S1a_keys":{"mean":0.011755014426696846,"lo":-0.00270595642190573,"hi":0.02621598527529942,"p":0.09772838165806673,"positive_folds":7,"pass":false,"best_abs":0.6967046776778678,"p_holm":0.7818270532645338},"S1b_ind":{"mean":0.013316942488211199,"lo":0.0033192457340299377,"hi":0.02331463924239246,"p":0.015310706418221106,"positive_folds":8,"pass":true,"best_abs":0.698266605739382,"p_holm":0.2449713026915377},"S1ab":{"mean":0.01676489029784091,"lo":0.000937630685511625,"hi":0.03259214991017019,"p":0.040399369963971726,"positive_folds":8,"pass":true,"best_abs":0.7017145535490118,"p_holm":0.44439306960368896}}}},"attribution":{"direction":{"P - base":{"mean":-0.0022920807976276295,"lo":-0.0056283086698932115,"hi":0.0010441470746379525,"p":0.1517872810745643,"positive_folds":4,"pass":false},"R - base":{"mean":-0.00037230192345381424,"lo":-0.005713335218562144,"hi":0.004968731371654515,"p":0.8762813300839393,"positive_folds":4,"pass":false},"noR - base":{"mean":-0.011805164090535083,"lo":-0.02558679140260329,"hi":0.001976463221533121,"p":0.08365578339510611,"positive_folds":2,"pass":false},"R+noR - base":{"mean":-0.012426517104623577,"lo":-0.02504061398560616,"hi":0.00018757977635900508,"p":0.05274926756713618,"positive_folds":1,"pass":false},"R+noR - R":{"mean":-0.012054215181169762,"lo":-0.0267594473469638,"hi":0.002651016984624277,"p":0.09538416117538209,"positive_folds":2,"pass":false}},"end_k1":{"P - base":{"mean":0.008966230174994181,"lo":-0.0015320663101010441,"hi":0.019464526660089406,"p":0.08441177958319108,"positive_folds":7,"pass":false},"R - base":{"mean":0.014939680623394284,"lo":0.003472906058338103,"hi":0.026406455188450466,"p":0.016957174294927626,"positive_folds":9,"pass":true},"noR - base":{"mean":0.012307560329815306,"lo":-0.00034436982684967095,"hi":0.02495949048648028,"p":0.055146161855335815,"positive_folds":6,"pass":false},"R+noR - base":{"mean":0.015287045259377704,"lo":0.0004045794120889658,"hi":0.030169511106666443,"p":0.04533883386683739,"positive_folds":6,"pass":true},"R+noR - R":{"mean":0.0003473646359834184,"lo":-0.005663465871774809,"hi":0.006358195143741645,"p":0.8972762130579037,"positive_folds":4,"pass":false}},"path_k1":{"P - base":{"mean":0.018161793602012692,"lo":0.009001273957031033,"hi":0.02732231324699435,"p":0.0018211944685368956,"positive_folds":9,"pass":true},"R - base":{"mean":0.02603501772417903,"lo":0.015949063619452364,"hi":0.036120971828905696,"p":0.0003410131470478549,"positive_folds":9,"pass":true},"noR - base":{"mean":0.02455197619849265,"lo":0.012285888742106824,"hi":0.036818063654878476,"p":0.0017197518903305168,"positive_folds":8,"pass":true},"R+noR - base":{"mean":0.034439157656578887,"lo":0.022664594877344117,"hi":0.046213720435813656,"p":0.0001458323894794414,"positive_folds":9,"pass":true},"R+noR - R":{"mean":0.008404139932399857,"lo":0.002553712286307074,"hi":0.014254567578492638,"p":0.01065725040097944,"positive_folds":8,"pass":true}},"big20":{"P - base":{"mean":0.002989748802017115,"lo":-0.0003298573309767029,"hi":0.006309354935010933,"p":0.07146259518219589,"positive_folds":7,"pass":false},"R - base":{"mean":0.005540581989257677,"lo":0.00210354398507954,"hi":0.008977619993435814,"p":0.005893952396465428,"positive_folds":8,"pass":true},"noR - base":{"mean":0.0012424434213015806,"lo":-0.006313491349321554,"hi":0.008798378191924715,"p":0.7144186330784641,"positive_folds":6,"pass":false},"R+noR - base":{"mean":0.003287000359120773,"lo":-0.004408196802731992,"hi":0.010982197520973538,"p":0.35346896535446765,"positive_folds":6,"pass":false},"R+noR - R":{"mean":-0.0022535816301369038,"lo":-0.009583336976798931,"hi":0.005076173716525123,"p":0.4984643171834734,"positive_folds":4,"pass":false}}},"confirm":{"H1":{"target":"path_k1","comparison":"R - base","min_effect":0.01,"mean":0.023826647440488315,"lo":0.019452892995485967,"hi":0.028200401885490663,"p":1.940674029691678e-09,"positive_folds":18,"n":18,"p_holm":7.762696118766712e-09,"verdict":"confirmed"},"H2":{"target":"end_k1","comparison":"R - base","min_effect":0.01,"mean":0.012108254726428692,"lo":0.007867581898976735,"hi":0.01634892755388065,"p":1.3675442117960335e-05,"positive_folds":16,"n":18,"p_holm":4.102632635388101e-05,"verdict":"confirmed"},"H3":{"target":"big20","comparison":"R - base","min_effect":0.005,"mean":0.004901999438279927,"lo":0.003000933243251132,"hi":0.006803065633308722,"p":4.409163751182724e-05,"positive_folds":16,"n":18,"p_holm":4.409163751182724e-05,"verdict":"inconclusive"},"H4":{"target":"path_k1","comparison":"R+noR - R","min_effect":0.005,"mean":0.01105773157338905,"lo":0.007159244713880888,"hi":0.014956218432897211,"p":1.4789993443415727e-05,"positive_folds":17,"n":18,"p_holm":4.102632635388101e-05,"verdict":"confirmed"}},"families":{"alone":{"hour x weekend":{"mean":0.0024698589581721875,"lo":-0.004050867225990338,"hi":0.008990585142334712,"positive":6},"day of week":{"mean":-0.0005149130634167528,"lo":-0.0030219863457401812,"hi":0.0019921602189066755,"positive":4},"|stretch|":{"mean":0.003122422723618759,"lo":-0.00041531790477704333,"hi":0.006660163352014561,"positive":8},"RV regime":{"mean":-3.0508831008697117e-05,"lo":-0.00018532706496284608,"hi":0.00012430940294545187,"positive":2},"RSI":{"mean":-0.0009261086429508772,"lo":-0.00459355949330111,"hi":0.0027413422073993554,"positive":3},"MACD":{"mean":-0.00021074410775186644,"lo":-0.003302157109780632,"hi":0.002880668894276899,"positive":5},"Bollinger %b":{"mean":-0.00047299608513464954,"lo":-0.0022398432775220987,"hi":0.0012938511072527995,"positive":3},"Stochastic":{"mean":-0.00016593263390602471,"lo":-0.0018580025702732393,"hi":0.00152613730246119,"positive":3},"Williams %R":{"mean":-0.00037702676294664665,"lo":-0.0016541212923891608,"hi":0.0009000677664958676,"positive":3},"ADX/DI":{"mean":-0.0014888141470524123,"lo":-0.0054526656950359955,"hi":0.0024750374009311705,"positive":4},"CCI":{"mean":-0.00042804251143476374,"lo":-0.002166176927836366,"hi":0.0013100919049668387,"positive":3},"MFI":{"mean":0.0004171368602985022,"lo":-0.001602050528855521,"hi":0.0024363242494525256,"positive":5},"OBV slope":{"mean":0.000278890753438257,"lo":-0.0016888883570747061,"hi":0.00224666986395122,"positive":5},"Donchian":{"mean":-0.00038387822661378745,"lo":-0.002061840855757586,"hi":0.0012940844025300113,"positive":3},"Keltner":{"mean":-0.0011177425406814212,"lo":-0.004670182519637063,"hi":0.00243469743827422,"positive":3},"VWAP dist":{"mean":-0.0003743592108171138,"lo":-0.0036364732851281055,"hi":0.002887754863493878,"positive":4},"EMA dist":{"mean":-0.0003712333731490627,"lo":-0.003621451130212715,"hi":0.0028789843839145896,"positive":4}},"drop":{"hour x weekend":{"mean":0.005363092253736916,"lo":-0.00035107835321635493,"hi":0.011077262860690187,"positive":8},"day of week":{"mean":0.0010871603253502658,"lo":-0.0016130827800484285,"hi":0.00378740343074896,"positive":5},"|stretch|":{"mean":0.005710098481743703,"lo":0.0028509119227289196,"hi":0.008569285040758486,"positive":9},"RV regime":{"mean":3.623323582208688e-05,"lo":-6.0421248436589724e-05,"hi":0.00013288772008076348,"positive":5},"RSI":{"mean":-0.00021637098379476447,"lo":-0.0006939584962814508,"hi":0.0002612165286919218,"positive":5},"MACD":{"mean":-6.209138561287365e-05,"lo":-0.0002758483748952354,"hi":0.00015166560366948806,"positive":5},"Bollinger %b":{"mean":0.0001796597347182787,"lo":2.2005427286709233e-05,"hi":0.0003373140421498482,"positive":7},"Stochastic":{"mean":3.631837090425607e-05,"lo":-5.237102040949859e-05,"hi":0.00012500776221801074,"positive":5},"Williams %R":{"mean":7.32855225534173e-05,"lo":-9.268806037398048e-06,"hi":0.00015583985114423263,"positive":8},"ADX/DI":{"mean":0.001590955578957387,"lo":0.0006268526621779738,"hi":0.0025550584957368004,"positive":9},"CCI":{"mean":0.00010183772274977947,"lo":-7.947633828566697e-05,"hi":0.0002831517837852259,"positive":5},"MFI":{"mean":-0.00018241954589828493,"lo":-0.00047953326228411183,"hi":0.00011469417048754198,"positive":3},"OBV slope":{"mean":4.1764758978176296e-05,"lo":-7.770158197583672e-05,"hi":0.0001612310999321893,"positive":6},"Donchian":{"mean":-6.586218860085393e-05,"lo":-0.00021291861879334053,"hi":8.119424159163267e-05,"positive":3},"Keltner":{"mean":-0.0001296243756441958,"lo":-0.000433187714565156,"hi":0.00017393896327676443,"positive":4},"VWAP dist":{"mean":0.000103056953542587,"lo":-0.0001518180001018074,"hi":0.0003579319071869814,"positive":6},"EMA dist":{"mean":-0.0004262139172059494,"lo":-0.0010910263171763997,"hi":0.00023859848276450076,"positive":3}},"reach":{"path k1 h10":{"mean":0.008866671694065607,"lo":0.002587707763124652,"hi":0.015145635625006561,"positive":7},"path k2 h10":{"mean":0.011429177113503084,"lo":0.001282900326512319,"hi":0.021575453900493848,"positive":8},"path k1 h15":{"mean":0.008404139932399857,"lo":0.002553712286307074,"hi":0.014254567578492638,"positive":8},"path k2 h15":{"mean":0.006221642827917397,"lo":-0.0022112117810497434,"hi":0.014654497436884538,"positive":6},"path k1 h20":{"mean":0.0076120070225997,"lo":0.002587914561855851,"hi":0.01263609948334355,"positive":8},"path k2 h20":{"mean":0.0007002312186997021,"lo":-0.008477900084847487,"hi":0.00987836252224689,"positive":4}}},"gpu":null};
+(function(){
+"use strict";
+const NS = "http://www.w3.org/2000/svg";
+const $ = (q, r) => (r || document).querySelector(q);
+const $$ = (q, r) => Array.from((r || document).querySelectorAll(q));
+function S(tag, attrs, parent, text){ const e = document.createElementNS(NS, tag); if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; }
+function H(tag, attrs, parent, html){ const e = document.createElement(tag); if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]); if (html != null) e.innerHTML = html; if (parent) parent.appendChild(e); return e; }
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const ru = (v, d) => (v == null || isNaN(v)) ? "—" : Number(v).toFixed(d == null ? 3 : d).replace(".", ",");
+const TIP = $("#tip");
+function showTip(e, html){ TIP.innerHTML = html; TIP.style.display = "block"; const w = TIP.offsetWidth, h = TIP.offsetHeight;
+  let x = e.clientX + 14, y = e.clientY + 14; if (x + w > innerWidth - 8) x = e.clientX - w - 14; if (y + h > innerHeight - 8) y = e.clientY - h - 14;
+  TIP.style.left = x + "px"; TIP.style.top = y + "px"; }
+function hideTip(){ TIP.style.display = "none"; }
+function tipOn(node, html){ node.addEventListener("mousemove", e => showTip(e, typeof html === "function" ? html(e) : html)); node.addEventListener("mouseleave", hideTip); }
+function frame(el, w, h, m){ el.innerHTML = ""; const svg = S("svg", {viewBox: `0 0 ${w} ${h}`, class: "chart", role: "img"}, el); return {svg, w, h, m, iw: w - m.l - m.r, ih: h - m.t - m.b}; }
+const lin = (d0, d1, r0, r1) => v => r0 + (v - d0) / (d1 - d0) * (r1 - r0);
+const lg = (d0, d1, r0, r1) => { const a = Math.log10(d0), b = Math.log10(d1); return v => r0 + (Math.log10(v) - a) / (b - a) * (r1 - r0); };
+function yGrid(f, y, ticks, fmt){ for (const t of ticks){ const yy = y(t); S("line", {x1: f.m.l, x2: f.w - f.m.r, y1: yy, y2: yy, class: "grid"}, f.svg); S("text", {x: f.m.l - 8, y: yy + 4, "text-anchor": "end"}, f.svg, fmt(t)); } }
+function xGrid(f, x, ticks, fmt){ for (const t of ticks){ const xx = x(t); S("line", {x1: xx, x2: xx, y1: f.m.t, y2: f.h - f.m.b, class: "grid"}, f.svg); S("text", {x: xx, y: f.h - f.m.b + 16, "text-anchor": "middle"}, f.svg, fmt(t)); } }
+function legend(el, items){ const d = H("div", {class: "legend"}, el); for (const [name, color] of items) H("span", null, d, `<i style="background:${color}"></i>${name}`); return d; }
+function rbar(svg, x, y, w, h, color, r){ r = Math.min(r == null ? 4 : r, Math.abs(w) / 2, Math.abs(h) / 2); return S("rect", {x, y, width: Math.max(0, w), height: Math.max(0, h), rx: r, fill: color}, svg); }
+
+/* ------------------------------------------------------------ tabs + stars */
+function go(id){ $$("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === id)); $$("section.tab").forEach(s => s.classList.toggle("on", s.id === id));
+  history.replaceState(null, "", "#" + id); window.scrollTo({top: 0}); if (RENDER[id] && !RENDER[id].done){ RENDER[id](); RENDER[id].done = true; } }
+$$("nav.tabs button").forEach(b => b.addEventListener("click", () => go(b.dataset.tab)));
+$$("[data-go]").forEach(b => b.addEventListener("click", () => go(b.dataset.go)));
+(function stars(){ const c = $("#stars"), x = c.getContext("2d"); function draw(){ c.width = innerWidth; c.height = innerHeight; let s = 12345;
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 260; i++){ const r = rnd() * 1.3 + 0.2; x.globalAlpha = 0.25 + rnd() * 0.6;
+  x.fillStyle = rnd() < 0.15 ? "#c9b6ff" : (rnd() < 0.2 ? "#9fc4ff" : "#ffffff"); x.beginPath(); x.arc(rnd() * c.width, rnd() * c.height, r, 0, 6.283); x.fill(); } }
+  draw(); addEventListener("resize", draw); })();
+
+/* ------------------------------------------------------------ math helpers */
+function invNorm(p){ // Acklam
+  const a = [-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02, 1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00];
+  const b = [-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02, 6.680131188771972e+01, -1.328068155288572e+01];
+  const c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00, -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00];
+  const d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00, 3.754408661907416e+00];
+  const pl = 0.02425; let q, r;
+  if (p < pl){ q = Math.sqrt(-2 * Math.log(p)); return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+  if (p > 1 - pl){ q = Math.sqrt(-2 * Math.log(1 - p)); return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+  q = p - 0.5; r = q * q; return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q / (((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1); }
+const expMax = N => N <= 1 ? 0 : invNorm((N - 0.375) / (N + 0.25)); // Blom
+const fmtMin = t => t < 1 ? "6 с" : t < 60 ? t + " мин" : (t / 60) + " ч";
+function wrapText(s, n){ const out = []; let line = ""; s.split(" ").forEach(w => { if ((line + " " + w).trim().length > n && line){ out.push(line.trim()); line = w; } else line += " " + w; });
+  if (line.trim()) out.push(line.trim()); return out; }
+const halfPP = n => 196 * Math.sqrt(0.25 / n);
+
+
+const sgn = v => (v >= 0 ? "+" : "") + ru(v, 4);
+const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+const C = DATA.confirm, F = DATA.families, G = DATA.gpu;
+
+// --- tiles ---------------------------------------------------------------------------------------------------------
+(function(){ const el = $("#tiles"); const t = [
+    ["a", sgn(C.H1.mean), "AUC касания ±1σ за 15 мин: якорь с размахом против HAR (18 из 18 фолдов, подтверждено)"],
+    ["c", sgn(C.H4.mean), "индикаторы и ключи режима поверх такого якоря (17 из 18 фолдов, подтверждено)"],
+    ["b", "≈ 0", "классические осцилляторы (RSI, Stoch, MACD, CCI…) поверх якоря; работают |растяжение| и сезонность"],
+    ["d", G ? G.tile_value : "…", G ? G.tile_label : "GPU-ветка: результат появится после ступени 3"]];
+  t.forEach(([c, v, l]) => H("div", {class: "tile " + c}, el, `<div class="big">${v}</div><div class="lbl">${l}</div>`)); })();
+
+// --- 5.1 stages ----------------------------------------------------------------------------------------------------
+(function(){ const el = $("#stages"); const st = [
+    ["CPU · ступень 1", "44 сравнения на 9 фолдах: ключи режима, 14 семейств индикаторов, размах", "4 финалиста", "минуты CPU"],
+    ["CPU · ступень 3", "4 гипотезы на 18 нетронутых фолдах, поправка Холма", "3 подтверждены, 1 неопределённа", "минута CPU"],
+    ["GPU · ступень 2", "контроль / починенная skip-ветка / гигиена; 9 нетронутых фолдов, 1 seed", G ? G.stage2_outcome : "идёт", G ? G.stage2_cost : "~3,3 GPU-ч"],
+    ["GPU · ступень 3", "финалист против контроля; 5 других нетронутых фолдов, 3 seed", G ? G.stage3_outcome : "идёт", G ? G.stage3_cost : "~3,6 GPU-ч"]];
+  st.forEach(s => H("div", {class: "pf"}, el, `<div class="nm">${s[0]}</div><div class="ru">${s[1]}</div><div class="meta"><b>итог:</b> ${s[2]}</div><div class="meta"><b>цена:</b> ${s[3]}</div>`)); })();
+
+// generic dot + interval rows
+function dotRows(el, rows, o){ const f = frame(el, o.w || 1120, 40 + rows.length * (o.rh || 26) + 30, {t: 34, r: o.r || 30, b: 30, l: o.l || 300});
+  const x = lin(o.lo, o.hi, f.m.l, f.w - f.m.r); const ticks = o.ticks;
+  ticks.forEach(t => { S("line", {x1: x(t), x2: x(t), y1: f.m.t - 4, y2: f.h - f.m.b, class: t === 0 ? "axis" : "grid"}, f.svg); S("text", {x: x(t), y: f.h - f.m.b + 16, "text-anchor": "middle"}, f.svg, (t > 0 ? "+" : "") + ru(t, 3)); });
+  (o.refs || []).forEach(([v, lab]) => { S("line", {x1: x(v), x2: x(v), y1: f.m.t - 10, y2: f.h - f.m.b, class: "ref"}, f.svg); S("text", {x: x(v) + 4, y: f.m.t - 12, class: "small"}, f.svg, lab); });
+  if (o.title) S("text", {x: 8, y: 16, class: "lbl", style: "font-weight:600"}, f.svg, o.title);
+  const rh = (f.h - f.m.t - f.m.b) / rows.length;
+  rows.forEach((r, i) => { const yy = f.m.t + rh * (i + 0.5);
+    if (r.group) S("text", {x: 8, y: yy + 4, class: "lbl", style: "font-weight:600"}, f.svg, r.group);
+    S("text", {x: f.m.l - 10, y: yy + 4, "text-anchor": "end", class: "lbl"}, f.svg, r.label);
+    S("line", {x1: x(Math.max(o.lo, r.lo)), x2: x(Math.min(o.hi, r.hi)), y1: yy, y2: yy, stroke: r.color, "stroke-width": 2.2}, f.svg);
+    if (r.min != null) S("path", {d: `M${x(r.min)},${yy - 6} l6,6 l-6,6 l-6,-6 z`, fill: "none", stroke: "#c9b6ff", "stroke-width": 1.5}, f.svg);
+    const c = S("circle", {cx: x(r.mean), cy: yy, r: 6, fill: r.color, stroke: css("--surface"), "stroke-width": 2}, f.svg);
+    if (r.badge) S("text", {x: f.w - f.m.r + 4, y: yy + 4, class: "small", style: `fill:${r.badgeColor || "#9aa6c2"}`}, f.svg, r.badge);
+    tipOn(c, r.tip); }); }
+
+// --- 5.2 screen ----------------------------------------------------------------------------------------------------------
+(function(){ const L = DATA.screen.lr; const T = [["path_k1", "касание ±1σ по пути"], ["end_k1", "пробой ±1σ к концу"], ["big20", "движение > 20 б.п."], ["direction", "знак"]];
+  const GR = [["S1a_keys", "ключи режима", "#e24d8b"], ["S1b_ind", "14 семейств индикаторов", "#338ced"], ["S1ab", "вместе", "#00a888"]]; const rows = [];
+  T.forEach(([tn, tl]) => GR.forEach(([g, gl, col], gi) => { const v = L[tn][g];
+    rows.push({group: gi === 0 ? tl : "", label: gl, mean: v.mean, lo: v.lo, hi: v.hi, color: col, badge: v.pass ? "проходит" : "", badgeColor: "#7ee38f",
+      tip: `<b>${tl}</b>: + ${gl}<br>${sgn(v.mean)} [${sgn(v.lo)}; ${sgn(v.hi)}]<br>база ${ru(L[tn].base_mean, 4)}; фолдов в плюс ${v.positive_folds}/9; Холм p ${ru(v.p_holm, 3)}`}); }));
+  dotRows($("#c_screen"), rows, {lo: -0.035, hi: 0.05, ticks: [-0.03, -0.02, -0.01, 0, 0.01, 0.02, 0.03, 0.04, 0.05], refs: [[0.005, "порог +0,005"]], l: 330, r: 80}); })();
+
+// --- 5.3 confirmation ---------------------------------------------------------------------------------------------------
+(function(){ const lab = {H1: "R против HAR · касание по пути", H2: "R против HAR · пробой к концу", H3: "R против HAR · > 20 б.п.", H4: "индикаторы и ключи поверх R · касание"};
+  const vc = {confirmed: ["подтверждено", "#7ee38f"], refuted: ["опровергнуто", "#ff9c9c"], inconclusive: ["неопределённо", "#ffd27a"]};
+  const rows = ["H1", "H2", "H3", "H4"].map(h => { const v = C[h]; return {label: `${h} · ${lab[h]}`, mean: v.mean, lo: v.lo, hi: v.hi, min: v.min_effect, color: h === "H4" ? "#00a888" : "#338ced",
+    badge: vc[v.verdict][0], badgeColor: vc[v.verdict][1], tip: `<b>${h}</b>: ${lab[h]}<br>${sgn(v.mean)} [${sgn(v.lo)}; ${sgn(v.hi)}]<br>фолдов в плюс ${v.positive_folds}/${v.n}; Холм p ${v.p_holm < 1e-4 ? "< 0,0001" : ru(v.p_holm, 4)}<br>минимальный эффект ${ru(v.min_effect, 3)} → <b>${vc[v.verdict][0]}</b>`}; });
+  dotRows($("#c_confirm"), rows, {w: 560, lo: 0, hi: 0.03, ticks: [0, 0.01, 0.02, 0.03], l: 250, rh: 40, r: 96}); })();
+
+// --- 5.4 families ---------------------------------------------------------------------------------------------------------
+(function(){ const D = F.drop; const names = Object.keys(D).sort((a, b) => D[b].mean - D[a].mean).slice(0, 8);
+  const rows = names.map(g => ({label: g, mean: D[g].mean, lo: D[g].lo, hi: D[g].hi, color: ["|stretch|", "hour x weekend"].includes(g) ? "#00a888" : "#7a86aa",
+    tip: `<b>${g}</b><br>убрать из полного набора: ${sgn(D[g].mean)} [${sgn(D[g].lo)}; ${sgn(D[g].hi)}], фолдов ${D[g].positive}/9<br>добавить одну к якорю: ${sgn(F.alone[g].mean)}`}));
+  dotRows($("#c_fam"), rows, {w: 560, lo: -0.004, hi: 0.012, ticks: [0, 0.004, 0.008, 0.012], l: 140, rh: 30});
+  const R = F.reach; $("#famnote").innerHTML = "Остальные группы (RSI, Stochastic, Williams, MACD, CCI, Bollinger %b, Keltner, Donchian, MFI, OBV, VWAP, знаковые расстояния до EMA) — около нуля каждая. " +
+    `Охват блока поверх якоря: касание ±1σ на 10/15/20 мин ${sgn(R["path k1 h10"].mean)} / ${sgn(R["path k1 h15"].mean)} / ${sgn(R["path k1 h20"].mean)}; ±2σ на 10 мин ${sgn(R["path k2 h10"].mean)}.`; })();
+
+// --- 5.5 GPU ----------------------------------------------------------------------------------------------------------------
+(function(){ const el = $("#gpu");
+  if (!G){ H("div", {class: "cap"}, el, "Ступени 2 и 3 ещё идут. Страница обновится утром."); return; }
+  H("div", {class: "verdict"}, el, G.answer_html);
+  if (G.stage2_rows){ const rows = G.stage2_rows.map(r => ({group: r.group || "", label: r.label, mean: r.mean, lo: r.lo, hi: r.hi, color: r.color || "#338ced",
+      badge: r.pass ? "проходит" : "", badgeColor: "#7ee38f", tip: r.tip || `${r.label}: ${sgn(r.mean)} [${sgn(r.lo)}; ${sgn(r.hi)}]`}));
+    const d = H("div", null, el); dotRows(d, rows, {lo: G.stage2_lo, hi: G.stage2_hi, ticks: G.stage2_ticks, refs: G.stage2_refs || [], l: 330}); }
+  if (G.stage3_html) H("div", {class: "verdict", style: "margin-top:10px"}, el, G.stage3_html);
+  if (G.note) H("div", {class: "note"}, el, G.note); })();
+
+// --- 5.6 implications -----------------------------------------------------------------------------------------------------------
+(function(){ const el = $("#impl"); const cards = [
+    ["Якорь", "Якорь должен знать размах high–low, а не только закрытия: Паркинсон, ATR, ширина полос. Плюс сезонность час × выходные."],
+    ["Цель", "Касание барьера по пути — там, где индикаторы добавляют информацию. Это NT-320; знак остаётся вспомогательным."],
+    ["Обучаемые индикаторы", "Нужны беззнаковые выходы (|отклонение|) с обучаемым периодом. Это продукт VISION, применённый к цели, где он помогает."],
+    ["Планка для сети", "Линейная модель: +0,011 AUC от индикаторов и ключей поверх якоря. Сеть с обучаемыми периодами должна побить именно эту планку."]];
+  cards.forEach(c => H("div", {class: "card", style: "margin:0"}, el, `<h3>${c[0]}</h3><div class="cap">${c[1]}</div>`)); })();
+})();
+</script>
+</body>
+</html>
