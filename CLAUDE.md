@@ -138,6 +138,14 @@ something failed or was not checked. Ask a question once (check `docs/qa/` and D
 with options and a recommendation, record it in STATUS with the date, and afterwards only say how
 many questions are still open.
 
+**Reports for the owner** (owner, 2026-12-01: «Это очень крутой формат отчетов»; [qa record](docs/qa/2026-12-01-strategy.md)):
+use the format of [presentations/5_strategy_vision.html](presentations/5_strategy_vision.html). It is one self-contained
+HTML page in the owner's language with a dark space theme: as many visuals and as little text as possible, hover tooltips,
+a source for every number, at most about 10 minutes of reading per section. A script builds it from data files with
+provenance, as [docs/presentation/strategy_vision/](docs/presentation/strategy_vision/README.md) does, and the page is
+checked in a headless browser before it is sent. Lead's reading: this covers reports to the owner (session findings,
+study outcomes, strategy). The evidence docs (SPEC, REPORT.md) stay in English as they are.
+
 ## Keep these instructions current
 
 When the owner states a rule, preference, correction or Q&A answer, record it in the same session,
