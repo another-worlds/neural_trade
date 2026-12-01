@@ -1,9 +1,21 @@
 # funnel_night_v1, CPU branch: REPORT (2026-12-01, 21:10-21:25)
 
+**Erratum (2026-12-02, lead).** H2 was reported confirmed under this branch's own SPEC rule: Holm rejects 0 and
+the mean is at least the minimum effect. That rule is weaker than the project's NT-032 rule, which the funnel's stage
+3 names. Under NT-032, the interval's lower bound must be at least the minimum effect (`comparator.py`
+`_verdict_from_ci`). Re-judged under NT-032 with Holm ([../rejudge_nt032.txt](../rejudge_nt032.txt)):
+- **H1:** still confirmed.
+- **H4:** still confirmed.
+- **H2** (end_k1, +0.0121 [+0.0079, +0.0163] against +0.010): **inconclusive**.
+- **H3:** inconclusive, as before.
+The NT-032 verdicts are the ones that count.
+
 **Answer:**
-- **A range-aware anchor beats the close-only HAR on barrier targets.** The anchor is HAR plus Parkinson high-low
-  variance, the 15/60-bar range, ATR and Bollinger bandwidth. Confirmed on 18 untouched Binance folds: path_k1 +0.024
-  AUC (18/18 folds), end_k1 +0.012 (16/18).
+- **A range-aware anchor beats the close-only HAR on the barrier-touch target.** The anchor is HAR plus Parkinson
+  high-low variance, the 15/60-bar range, ATR and Bollinger bandwidth. Confirmed on 18 untouched Binance folds:
+  path_k1 +0.024 AUC (18/18 folds).
+- On end_k1 the gain is +0.012 (16/18). That is significant but **inconclusive** against its +0.010 minimum effect
+  under NT-032.
 - **On top of that anchor, textbook indicators and regime keys add +0.011 AUC to path_k1** (17/18 folds, confirmed).
   This is the first confirmed evidence in the project that indicators carry information beyond a strong volatility
   anchor. It holds for the touch of ±1σ within 15 minutes, which is the event that decides a stop or a take-profit.
@@ -40,7 +52,7 @@ For end_k1 and big20, nothing remains beyond R.
 | hypothesis | target | comparison | mean [95%] | folds > 0 | min effect | verdict |
 |---|---|---|---|---|---|---|
 | H1 | path_k1 | R − base | +0.0238 [+0.0195, +0.0282] | 18/18 | +0.010 | **confirmed** |
-| H2 | end_k1 | R − base | +0.0121 [+0.0079, +0.0163] | 16/18 | +0.010 | **confirmed** |
+| H2 | end_k1 | R − base | +0.0121 [+0.0079, +0.0163] | 16/18 | +0.010 | confirmed under the CPU SPEC's rule; **inconclusive under NT-032** (erratum) |
 | H3 | big20 | R − base | +0.0049 [+0.0030, +0.0068] | 16/18 | +0.005 | inconclusive (significant, below the minimum) |
 | H4 | path_k1 | (R + noR) − R | +0.0111 [+0.0072, +0.0150] | 17/18 | +0.005 | **confirmed** |
 

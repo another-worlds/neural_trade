@@ -37,7 +37,7 @@
 
   <div class="grid2">
     <div class="card"><h3>5.3 · Подтверждение на 18 нетронутых фолдах</h3>
-      <div class="cap">Гипотезы записаны до прогона; поправка Холма на 4 гипотезы. Ромб — заранее заданный минимальный эффект.</div>
+      <div class="cap">Гипотезы записаны до прогона; поправка Холма на 4 гипотезы. Ромб — заранее заданный минимальный эффект. Подтверждено, если вся полоса не левее ромба (правило NT-032).</div>
       <div id="c_confirm"></div>
       <div class="note">R — якорь с размахом: HAR + дисперсия Паркинсона по high–low + размах 15/60 баров + ATR + ширина Боллинджера.</div></div>
     <div class="card"><h3>5.4 · Что именно работает поверх якоря</h3>
@@ -54,8 +54,9 @@
     <div class="cards4" id="impl"></div>
   </div>
 </section>
-<footer>Сделано 2026-12-02. Источники: runs/experiments/funnel_night_v1 (SPEC.md, REPORT.md, cpu/REPORT_cpu.md, cpu/SPEC_cpu_confirm.md),
-  D-072, OPERATING_MODEL «The funnel for exploratory work». Сборка: docs/presentation/night_funnel/build.py.</footer>
+<footer>Сделано 2026-12-02. Источники: runs/experiments/funnel_night_v1 (SPEC.md, REPORT.md, SPEC_attribution.md, result_stage2/3.json,
+  rejudge_nt032.py, baselines_setB.py, cpu/REPORT_cpu.md, cpu/SPEC_cpu_confirm.md), D-072, OPERATING_MODEL «The funnel for exploratory work».
+  Сборка: docs/presentation/night_funnel/build.py.</footer>
 </div>
 <div class="tip" id="tip"></div>
 <script>
@@ -72,15 +73,16 @@ const C = DATA.confirm, F = DATA.families, G = DATA.gpu;
     ["a", sgn(C.H1.mean), "AUC касания ±1σ за 15 мин: якорь с размахом против HAR (18 из 18 фолдов, подтверждено)"],
     ["c", sgn(C.H4.mean), "индикаторы и ключи режима поверх такого якоря (17 из 18 фолдов, подтверждено)"],
     ["b", "≈ 0", "классические осцилляторы (RSI, Stoch, MACD, CCI…) поверх якоря; работают |растяжение| и сезонность"],
-    ["d", G ? G.tile_value : "…", G ? G.tile_label : "GPU-ветка: результат появится после ступени 3"]];
+    ["d", G ? sgn(G.stage3.size.mean) : "…", G ? `размер движения (Спирмен σ с |движением|): сеть с гигиеной против исходной, ${G.stage3.size.pos} из ${G.stage3.size.n} фолдов × 3 seed, подтверждено; направление — неопределённо` : "GPU-ветка: результат появится после ступени 3"]];
   t.forEach(([c, v, l]) => H("div", {class: "tile " + c}, el, `<div class="big">${v}</div><div class="lbl">${l}</div>`)); })();
 
 // --- 5.1 stages ----------------------------------------------------------------------------------------------------
 (function(){ const el = $("#stages"); const st = [
     ["CPU · ступень 1", "44 сравнения на 9 фолдах: ключи режима, 14 семейств индикаторов, размах", "4 финалиста", "минуты CPU"],
-    ["CPU · ступень 3", "4 гипотезы на 18 нетронутых фолдах, поправка Холма", "3 подтверждены, 1 неопределённа", "минута CPU"],
-    ["GPU · ступень 2", "контроль / починенная skip-ветка / гигиена; 9 нетронутых фолдов, 1 seed", G ? G.stage2_outcome : "идёт", G ? G.stage2_cost : "~3,3 GPU-ч"],
-    ["GPU · ступень 3", "финалист против контроля; 5 других нетронутых фолдов, 3 seed", G ? G.stage3_outcome : "идёт", G ? G.stage3_cost : "~3,6 GPU-ч"]];
+    ["CPU · ступень 3", "4 гипотезы на 18 нетронутых фолдах, поправка Холма", (() => { const n = v => ["H1", "H2", "H3", "H4"].filter(h => C[h].verdict === v).length;
+      return `${n("confirmed")} подтверждены, ${n("inconclusive")} неопределённы (правило NT-032)`; })(), "минута CPU"],
+    ["GPU · ступень 2", "контроль / починенная skip-ветка / гигиена; 9 нетронутых фолдов, 1 seed", G ? "проходят обе; финалист — гигиена (2 метрики из 2)" : "идёт", G ? `${ru(G.gpu_hours.stage2, 1)} GPU-ч, 27 прогонов` : "~3,3 GPU-ч"],
+    ["GPU · ступень 3", "финалист против контроля; 5 других нетронутых фолдов, 3 seed", G ? `размер ${G.rejudge.size.verdict === "confirmed" ? "подтверждён" : "не подтверждён"}; направление ${G.rejudge.direction.verdict === "confirmed" ? "подтверждено" : "неопределённо"}` : "идёт", G ? `${ru(G.gpu_hours.stage3, 1)} GPU-ч, 30 прогонов` : "~3,6 GPU-ч"]];
   st.forEach(s => H("div", {class: "pf"}, el, `<div class="nm">${s[0]}</div><div class="ru">${s[1]}</div><div class="meta"><b>итог:</b> ${s[2]}</div><div class="meta"><b>цена:</b> ${s[3]}</div>`)); })();
 
 // generic dot + interval rows
@@ -108,11 +110,12 @@ function dotRows(el, rows, o){ const f = frame(el, o.w || 1120, 40 + rows.length
   dotRows($("#c_screen"), rows, {lo: -0.035, hi: 0.05, ticks: [-0.03, -0.02, -0.01, 0, 0.01, 0.02, 0.03, 0.04, 0.05], refs: [[0.005, "порог +0,005"]], l: 330, r: 80}); })();
 
 // --- 5.3 confirmation ---------------------------------------------------------------------------------------------------
-(function(){ const lab = {H1: "R против HAR · касание по пути", H2: "R против HAR · пробой к концу", H3: "R против HAR · > 20 б.п.", H4: "индикаторы и ключи поверх R · касание"};
+(function(){ const lab = {H1: "R против HAR · касание по пути", H2: "R против HAR · пробой к концу", H3: "R против HAR · > 20 б.п.", H4: "индикаторы и ключи над R · касание"};
   const vc = {confirmed: ["подтверждено", "#7ee38f"], refuted: ["опровергнуто", "#ff9c9c"], inconclusive: ["неопределённо", "#ffd27a"]};
   const rows = ["H1", "H2", "H3", "H4"].map(h => { const v = C[h]; return {label: `${h} · ${lab[h]}`, mean: v.mean, lo: v.lo, hi: v.hi, min: v.min_effect, color: h === "H4" ? "#00a888" : "#338ced",
-    badge: vc[v.verdict][0], badgeColor: vc[v.verdict][1], tip: `<b>${h}</b>: ${lab[h]}<br>${sgn(v.mean)} [${sgn(v.lo)}; ${sgn(v.hi)}]<br>фолдов в плюс ${v.positive_folds}/${v.n}; Холм p ${v.p_holm < 1e-4 ? "< 0,0001" : ru(v.p_holm, 4)}<br>минимальный эффект ${ru(v.min_effect, 3)} → <b>${vc[v.verdict][0]}</b>`}; });
-  dotRows($("#c_confirm"), rows, {w: 560, lo: 0, hi: 0.03, ticks: [0, 0.01, 0.02, 0.03], l: 250, rh: 40, r: 96}); })();
+    badge: vc[v.verdict][0], badgeColor: vc[v.verdict][1], tip: `<b>${h}</b>: ${lab[h]}<br>${sgn(v.mean)} [${sgn(v.lo)}; ${sgn(v.hi)}]<br>фолдов в плюс ${v.positive_folds}/${v.n}; Холм p ${v.p_holm < 1e-4 ? "< 0,0001" : ru(v.p_holm, 4)}<br>минимальный эффект ${ru(v.min_effect, 3)} → <b>${vc[v.verdict][0]}</b> по правилу NT-032` +
+      (v.verdict_spec && v.verdict_spec !== v.verdict ? `<br>по более мягкому правилу CPU-SPEC было «${vc[v.verdict_spec][0]}»` : "")}; });
+  dotRows($("#c_confirm"), rows, {w: 560, lo: 0, hi: 0.03, ticks: [0, 0.01, 0.02, 0.03], l: 290, rh: 40, r: 96}); })();
 
 // --- 5.4 families ---------------------------------------------------------------------------------------------------------
 (function(){ const D = F.drop; const names = Object.keys(D).sort((a, b) => D[b].mean - D[a].mean).slice(0, 8);
@@ -122,22 +125,74 @@ function dotRows(el, rows, o){ const f = frame(el, o.w || 1120, 40 + rows.length
   const R = F.reach; $("#famnote").innerHTML = "Остальные группы (RSI, Stochastic, Williams, MACD, CCI, Bollinger %b, Keltner, Donchian, MFI, OBV, VWAP, знаковые расстояния до EMA) — около нуля каждая. " +
     `Охват блока поверх якоря: касание ±1σ на 10/15/20 мин ${sgn(R["path k1 h10"].mean)} / ${sgn(R["path k1 h15"].mean)} / ${sgn(R["path k1 h20"].mean)}; ±2σ на 10 мин ${sgn(R["path k2 h10"].mean)}.`; })();
 
+// attribution screen (SPEC_attribution.md): hygiene minus hygiene without one component, set A, 1 seed
+function ATTRIB(el, A){ const LBL = {VC: "контекст σ · NT-306", TIN: "норма входа · NT-305", LET: "без штрафа тренда · NT-311"};
+  const FULL = {VC: "VARIANCE_CONTEXT: true", TIN: "TRUNK_INPUT_NORM: standardize", LET: "LAMBDA_EXTENDED_TREND: 0"};
+  const rows = [];
+  Object.keys(A).forEach(X => { const r = A[X];
+    [["size", "размер", "#00a888", 0.010, r.needed_size], ["dir", "направление", "#338ced", 0.005, r.needed_dir]].forEach(([m, ml, col, mn, need], i) => { const v = r.drop[m];
+      rows.push({group: i === 0 ? (LBL[X] || X) : "", label: ml, mean: v.mean, lo: v.lo, hi: v.hi, min: mn, color: col,
+        badge: need ? "нужен" : "не доказано", badgeColor: need ? "#7ee38f" : "#9aa6c2",
+        tip: `<b>${FULL[X] || X}</b><br>гигиена − гигиена без него · ${ml}: ${sgn(v.mean)} [${sgn(v.lo)}; ${sgn(v.hi)}], 95%<br>фолдов в плюс ${v.pos}/${v.n}; порог «нужен»: среднее ≥ ${sgn(mn)} и нижняя граница > 0`}); }); });
+  H("div", {class: "cap"}, el, "Насколько гигиена теряет, если убрать одно исправление. Набор A, 1 seed, без вердикта; ромб — порог «нужен». «Не доказано» не значит «бесполезно»: у одного seed мало мощности.");
+  dotRows(H("div", null, el), rows, {w: 560, lo: -0.03, hi: 0.07, ticks: [-0.02, 0, 0.02, 0.04, 0.06], l: 300, rh: 28, r: 96}); }
+
 // --- 5.5 GPU ----------------------------------------------------------------------------------------------------------------
 (function(){ const el = $("#gpu");
   if (!G){ H("div", {class: "cap"}, el, "Ступени 2 и 3 ещё идут. Страница обновится утром."); return; }
-  H("div", {class: "verdict"}, el, G.answer_html);
-  if (G.stage2_rows){ const rows = G.stage2_rows.map(r => ({group: r.group || "", label: r.label, mean: r.mean, lo: r.lo, hi: r.hi, color: r.color || "#338ced",
-      badge: r.pass ? "проходит" : "", badgeColor: "#7ee38f", tip: r.tip || `${r.label}: ${sgn(r.mean)} [${sgn(r.lo)}; ${sgn(r.hi)}]`}));
-    const d = H("div", null, el); dotRows(d, rows, {lo: G.stage2_lo, hi: G.stage2_hi, ticks: G.stage2_ticks, refs: G.stage2_refs || [], l: 330}); }
-  if (G.stage3_html) H("div", {class: "verdict", style: "margin-top:10px"}, el, G.stage3_html);
-  if (G.note) H("div", {class: "note"}, el, G.note); })();
+  const VC = {confirmed: ["подтверждено", "#7ee38f"], inconclusive: ["неопределённо", "#ffd27a"], refuted: ["опровергнуто", "#ff9c9c"]};
+  const s3 = G.stage3, rj = G.rejudge, P = G.baselines.paired, M = G.baselines.means;
+  const ML = {dir: "направление · AUC h0–h2", size: "размер · Спирмен σ с |движением|", crpss: "CRPS h1 · страховка"};
+  const MIN = {dir: 0.010, size: 0.020};
+  H("div", {class: "verdict"}, el,
+    `<b>Гигиена</b> — четыре исправления разом: починенная skip-ветка (NT-307), контекст волатильности для головы дисперсии (NT-306), ` +
+    `стандартизация входа ствола (NT-305) и выключенный штраф за тренд (NT-311).<br>` +
+    `<b>Размер движения</b>: ${sgn(s3.size.mean)} по Спирмену на ${s3.size.pos} из ${s3.size.n} нетронутых фолдов × 3 seed — ` +
+    `<span style="color:${VC[rj.size.verdict][1]}">${VC[rj.size.verdict][0]}</span>: вся полоса выше порога +0,020. ` +
+    `<b>Направление</b>: ${sgn(s3.dir.mean)} AUC на ${s3.dir.pos} из ${s3.dir.n} — <span style="color:${VC[rj.direction.verdict][1]}">${VC[rj.direction.verdict][0]}</span>: ` +
+    `прирост больше нуля, но нижняя граница ${sgn(rj.direction.lo)} ниже порога +0,010. CRPS h1 улучшился на ${sgn(s3.crpss.mean)}.<br>` +
+    `<b>Против простых моделей</b> на тех же барах сеть с гигиеной <i>догнала, но не обогнала</i> их: направление ${ru(M.dir_hygiene, 3)} против ${ru(M.dir_lr13, 3)} ` +
+    `у логистики, размер ${ru(M.size_hygiene, 3)} против ${ru(M.size_har, 3)} у HAR (без гигиены: ${ru(M.dir_control, 3)} и ${ru(M.size_control, 3)}).`);
+  const g1 = H("div", {class: "grid2"}, el);
+  // stage 2
+  const s2rows = []; [["skipfix", "починенная skip-ветка", "#338ced"], ["hygiene", "гигиена", "#00a888"]].forEach(([a, al, col]) => { const r = G.stage2[a];
+    ["dir", "size", "crpss"].forEach((m, i) => { const v = r[m]; const pass = m === "crpss" ? !r.guard_fail : r["pass_" + m];
+      s2rows.push({group: i === 0 ? al : "", label: ML[m].split(" · ")[0], mean: v.mean, lo: v.lo, hi: v.hi, min: MIN[m], color: col,
+        badge: m === "crpss" ? (pass ? "цела" : "сработала") : (pass ? "проходит" : "нет"), badgeColor: pass ? "#7ee38f" : "#9aa6c2",
+        tip: `<b>${al}</b> − контроль · ${ML[m]}<br>${sgn(v.mean)} [${sgn(v.lo)}; ${sgn(v.hi)}], 95%<br>фолдов в плюс ${v.pos}/${v.n}` + (MIN[m] ? `<br>порог отсева: среднее ≥ ${sgn(MIN[m])} и нижняя граница > 0` : "<br>страховка: срабатывает, если вся полоса ниже −0,005")}); }); });
+  const c1 = H("div", {class: "card", style: "margin:0"}, g1, `<h3>Ступень 2 · отсев</h3><div class="cap">Набор A: 9 нетронутых фолдов, 1 seed. Разница с контролем, 95%. Ромб — порог. Финалист: ${G.finalist === "hygiene" ? "гигиена" : G.finalist}.</div>`);
+  dotRows(H("div", null, c1), s2rows, {w: 560, lo: -0.03, hi: 0.08, ticks: [-0.02, 0, 0.02, 0.04, 0.06, 0.08], l: 260, rh: 30, r: 78});
+  // stage 3, judged by the NT-032 rule with Holm
+  const s3rows = [["size", rj.size, "#00a888"], ["dir", rj.direction, "#00a888"]].map(([m, v, col]) => ({label: ML[m].split(" · ")[0], mean: v.mean, lo: v.lo, hi: v.hi, min: v.min, color: col,
+      badge: VC[v.verdict][0], badgeColor: VC[v.verdict][1],
+      tip: `<b>гигиена − контроль</b> · ${ML[m]}<br>${sgn(v.mean)} [${sgn(v.lo)}; ${sgn(v.hi)}] на уровне ${ru(100 * v.level, 1)}% (Холм)<br>фолдов в плюс ${s3[m].pos}/${s3[m].n}<br>правило NT-032: подтверждено, если вся полоса не ниже ромба`}));
+  s3rows.push({label: "CRPS h1", mean: s3.crpss.mean, lo: s3.crpss.lo, hi: s3.crpss.hi, color: "#7a86aa", badge: s3.guard_fail ? "сработала" : "цела", badgeColor: s3.guard_fail ? "#ff9c9c" : "#7ee38f",
+      tip: `<b>страховка CRPS h1</b><br>${sgn(s3.crpss.mean)} [${sgn(s3.crpss.lo)}; ${sgn(s3.crpss.hi)}], 95%; фолдов в плюс ${s3.crpss.pos}/${s3.crpss.n}`});
+  const c2 = H("div", {class: "card", style: "margin:0"}, g1, `<h3>Ступень 3 · подтверждение</h3><div class="cap">Набор B: 5 других нетронутых фолдов, 3 seed на фолд, среднее по seed. Гигиена − контроль; полосы на уровне Холма.</div>`);
+  dotRows(H("div", null, c2), s3rows, {w: 560, lo: -0.01, hi: 0.09, ticks: [0, 0.02, 0.04, 0.06, 0.08], l: 120, rh: 40, r: 108});
+  // against the simple models (exploratory)
+  const g2 = H("div", {class: "grid2"}, el);
+  const BL = [["size_control - size_har", "размер", "без гигиены − HAR", "#7a86aa"], ["size_hygiene - size_har", "", "гигиена − HAR", "#00a888"],
+    ["size_hygiene - size_har_p", "", "гигиена − HAR с размахом", "#00a888"], ["dir_control - dir_lr13", "направление", "без гигиены − логистика", "#7a86aa"],
+    ["dir_hygiene - dir_lr13", "", "гигиена − логистика", "#00a888"], ["dir_hygiene - dir_logreg_lags", "", "гигиена − логистика по лагам", "#00a888"]];
+  const c3 = H("div", {class: "card", style: "margin:0"}, g2, `<h3>Против простых моделей · разведка</h3><div class="cap">Те же 5 фолдов набора B и те же бары. Ноль — уровень простой модели, обученной на том же отрезке. Без вердикта.</div>`);
+  dotRows(H("div", null, c3), BL.map(([k, gr, lab, col]) => { const v = P[k]; return {group: gr, label: lab, mean: v.mean, lo: v.lo, hi: v.hi, color: col,
+      tip: `<b>${lab}</b> (${gr || "размер"})<br>${sgn(v.mean)} [${sgn(v.lo)}; ${sgn(v.hi)}], 95%; фолдов в плюс ${v.positive}/${v.n}`}; }),
+    {w: 560, lo: -0.11, hi: 0.03, ticks: [-0.1, -0.05, 0], refs: [[0, "простая модель"]], l: 300, rh: 30});
+  const c4 = H("div", {class: "card", style: "margin:0"}, g2, `<h3>Какой компонент несёт прирост · разведка</h3>`);
+  const A = G.attrib;
+  if (!A) H("div", {class: "cap"}, c4, "Разбор по компонентам (SPEC_attribution.md) ещё идёт на GPU: гигиена без одного из трёх исправлений, 9 фолдов набора A, 1 seed.");
+  else ATTRIB(c4, A);
+  H("div", {class: "note"}, el, `Цена: ${ru(G.gpu_hours.stage2, 1)} + ${ru(G.gpu_hours.stage3, 1)} GPU-ч (заявлено 6,9). Попыток: 4 на отсеве, 2 на подтверждении. ` +
+    `Экспериментатор судил ступень 3 правилом ступени 2 и записал направление как подтверждённое; по правилу проекта NT-032 (вся полоса не ниже порога) — неопределённо. ` +
+    `Исправлено в REPORT.md; тем же правилом CPU-гипотеза H2 стала неопределённой.`); })();
 
 // --- 5.6 implications -----------------------------------------------------------------------------------------------------------
 (function(){ const el = $("#impl"); const cards = [
     ["Якорь", "Якорь должен знать размах high–low, а не только закрытия: Паркинсон, ATR, ширина полос. Плюс сезонность час × выходные."],
-    ["Цель", "Касание барьера по пути — там, где индикаторы добавляют информацию. Это NT-320; знак остаётся вспомогательным."],
-    ["Обучаемые индикаторы", "Нужны беззнаковые выходы (|отклонение|) с обучаемым периодом. Это продукт VISION, применённый к цели, где он помогает."],
-    ["Планка для сети", "Линейная модель: +0,011 AUC от индикаторов и ключей поверх якоря. Сеть с обучаемыми периодами должна побить именно эту планку."]];
+    ["Цель и индикаторы", "Касание барьера по пути (NT-320) — там, где индикаторы добавляют информацию. Обучаемым индикаторам нужны беззнаковые выходы (|отклонение|) с обучаемым периодом."],
+    ["Гигиена сети", "Четыре исправления подтверждены на размере движения и дотягивают сеть до простых моделей, но не выше. Кандидат в настройки по умолчанию — после проверки QA и скорости шага (D-018)."],
+    ["Планка для сети", "Линейная модель: +0,011 AUC от индикаторов и ключей поверх якоря. Сеть с обучаемыми периодами должна побить именно эту планку — как поправка Δ к якорю."]];
   cards.forEach(c => H("div", {class: "card", style: "margin:0"}, el, `<h3>${c[0]}</h3><div class="cap">${c[1]}</div>`)); })();
 })();
 </script>

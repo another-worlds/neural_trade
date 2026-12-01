@@ -1,13 +1,14 @@
 """Build presentations/7_night_funnel.html: the first night under the funnel (D-072), for the owner (Russian).
 
-Reads runs/experiments/funnel_night_v1/cpu/summary_*.json (the CPU branch) and, when present,
-runs/experiments/funnel_night_v1/gpu_summary.json (the GPU branch, written by the lead from the experimenter's
-REPORT). Style and chart helpers come from ../strategy_vision/template.html at build time.
+Reads runs/experiments/funnel_night_v1/cpu/summary_*.json (the CPU branch) and, when present, the GPU branch's
+result_stage2.json, result_stage3.json, rejudge_nt032.json, baselines_setB.json and result_attrib.json. Style and chart
+helpers come from ../strategy_vision/template.html at build time.
 
     C:/Users/Step/miniforge3/envs/nt/python docs/presentation/night_funnel/build.py
 """
 import json
 import re
+from datetime import datetime
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -21,17 +22,43 @@ def load(p):
     return json.loads(p.read_text(encoding="utf-8"))
 
 
+def gpu_data():
+    """The GPU branch, straight from the analysis outputs (REPORT.md cites the same files): stage 2 and 3 paired
+    differences (analyze.py), the NT-032 re-judgement (rejudge_nt032.py: the lead's correction of the experimenter's
+    verdict rule), the set-B baselines (baselines_setB.py) and, once it exists, the attribution screen."""
+    need = [EXP / n for n in ("result_stage2.json", "result_stage3.json", "rejudge_nt032.json", "baselines_setB.json")]
+    if not all(p.exists() for p in need):
+        return None
+    s2, s3, rj, base = (load(p) for p in need)
+    att = EXP / "result_attrib.json"
+    return {"stage2": {a: s2[a] for a in ("skipfix", "hygiene")}, "finalist": s2["finalist"], "stage3": s3["hygiene"],
+            "rejudge": rj["gpu"], "baselines": base, "attrib": load(att) if att.exists() else None,
+            "gpu_hours": {k: driver_hours(EXP / f"driver_{k}.log") for k in ("stage2", "stage3")}}
+
+
+def driver_hours(path):
+    """GPU hours from a driver log: the first 'launching cell' line to the 'done' line."""
+    stamps = re.findall(r"^(\S+) \S+ (?:launching cell|done)", path.read_text(encoding="utf-8"), re.M)
+    t0, t1 = (datetime.fromisoformat(s) for s in (stamps[0], stamps[-1]))
+    return round((t1 - t0).total_seconds() / 3600, 2)
+
+
 def main():
     page_sv = (SV / "template.html").read_text(encoding="utf-8")
     style = re.search(r"<style>(.*?)</style>", page_sv, re.S).group(1)
     helpers = page_sv[page_sv.index('const NS = "http://www.w3.org/2000/svg";'):page_sv.index("const RENDER = {};")]
     c = EXP / "cpu"
-    gpu_path = EXP / "gpu_summary.json"
+    rj = EXP / "rejudge_nt032.json"
+    confirm = load(c / "summary_confirm.json")["hypotheses"]
+    if rj.exists():  # the NT-032 rule (lower bound >= minimum effect) replaces the CPU SPEC's weaker rule (REPORT.md)
+        for h, v in load(rj)["cpu"].items():
+            confirm[h]["verdict_spec"] = confirm[h]["verdict"]
+            confirm[h]["verdict"] = v["verdict"]
     data = {"screen": load(c / "summary_cpu.json")["paired"],            # model -> target -> group -> stats
             "attribution": load(c / "summary_attribution.json")["paired"],  # target -> comparison -> stats
-            "confirm": load(c / "summary_confirm.json")["hypotheses"],       # H1..H4 -> stats and verdict
+            "confirm": confirm,                                              # H1..H4 -> stats and verdict
             "families": load(c / "summary_families.json"),                   # alone / drop / reach
-            "gpu": load(gpu_path) if gpu_path.exists() else None}
+            "gpu": gpu_data()}
     page = (HERE / "template.html").read_text(encoding="utf-8")
     for marker in ("/*__STYLE__*/", "/*__HELPERS__*/", "/*__DATA__*/{}"):
         if page.count(marker) != 1:

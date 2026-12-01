@@ -1,0 +1,11 @@
+Set B (folds -10..-6), exploratory: network 3-seed means against price-only baselines on the same OOS bars
+means: dir_control 0.5214  dir_hygiene 0.5412  dir_lr13 0.5410  dir_logreg_lags 0.5389  size_control 0.2795  size_hygiene 0.3350  size_har 0.3474  size_har_p 0.3508
+
+size_hygiene - size_har            -0.0124 [-0.0277, +0.0028]  folds>0 1/5
+size_hygiene - size_har_p          -0.0159 [-0.0340, +0.0022]  folds>0 1/5
+size_control - size_har            -0.0679 [-0.0969, -0.0388]  folds>0 0/5
+size_control - size_har_p          -0.0713 [-0.1003, -0.0424]  folds>0 0/5
+dir_hygiene - dir_lr13             +0.0002 [-0.0132, +0.0137]  folds>0 2/5
+dir_hygiene - dir_logreg_lags      +0.0023 [-0.0097, +0.0142]  folds>0 3/5
+dir_control - dir_lr13             -0.0195 [-0.0406, +0.0016]  folds>0 1/5
+dir_control - dir_logreg_lags      -0.0174 [-0.0408, +0.0059]  folds>0 1/5

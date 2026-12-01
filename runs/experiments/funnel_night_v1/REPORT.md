@@ -27,9 +27,40 @@ It was confirmed on size only. The check used 5 Binance folds nobody had scored,
   on set B.
 - **Direction.** It is better on every fold, and the gain is significant against 0 (raw p 0.010). The interval still
   reaches below the pre-registered +0.010, so the gain is not confirmed at that size. AUC is 0.541 against 0.521.
+- **Against simple models (exploratory, same bars).** The fixes bring the network level with the simple models, not
+  above them:
+  - direction: hygiene +0.000 against a 13-feature logistic; control was −0.020;
+  - size: hygiene −0.012 against HAR; control was −0.068.
 - **Not decomposed.** In stage 2, `skipfix` alone gave direction +0.016 and no size gain. The size gain therefore
   comes from `VARIANCE_CONTEXT`, `TRUNK_INPUT_NORM`, `LAMBDA_EXTENDED_TREND: 0`, or their mix. The attribution screen
   ([SPEC_attribution.md](SPEC_attribution.md)) runs in the rest of the window.
+
+## Against the price-only baselines (exploratory, set B, no verdict)
+
+The lead ran [baselines_setB.py](baselines_setB.py) ([output](baselines_setB.txt), [json](baselines_setB.json)).
+- **Bars:** the same set-B OOS bars as the network cells.
+- **Fitting:** each baseline is fitted on its fold's training block only, as in acc_recheck_v1 part B.
+- **Network values:** 3-seed means.
+
+| comparison over 5 folds | mean | 95% t | folds > 0 |
+|---|---|---|---|
+| size: control − HAR | −0.0679 | [−0.0969, −0.0388] | 0/5 |
+| size: hygiene − HAR | −0.0124 | [−0.0277, +0.0028] | 1/5 |
+| size: hygiene − HAR with Parkinson terms | −0.0159 | [−0.0340, +0.0022] | 1/5 |
+| direction: control − 13-feature logistic | −0.0195 | [−0.0406, +0.0016] | 1/5 |
+| direction: hygiene − 13-feature logistic | +0.0002 | [−0.0132, +0.0137] | 2/5 |
+| direction: hygiene − stored logreg_lags baseline | +0.0023 | [−0.0097, +0.0142] | 3/5 |
+
+Means:
+
+| metric | control | hygiene | baseline |
+|---|---|---|---|
+| direction AUC | 0.521 | 0.541 | 0.541 (13-feature logistic) |
+| size Spearman | 0.280 | 0.335 | 0.347 (HAR) |
+
+**Reading:** the hygiene fixes remove the network's deficit against simple models. It is now level with them, not
+above them. Control's size gap to HAR (−0.068) matches acc_recheck_v1's measurement on other folds. Hygiene closes
+about 80% of that gap.
 
 ## Correction by the lead: the stage-3 verdict rule
 
@@ -116,7 +147,7 @@ Per-fold seed means, control then hygiene ([result_stage3.json](result_stage3.js
 ## Follow-ups
 
 - **Attribution:** the SPEC_attribution.md screen, tonight.
-- **Baselines:** the hygiene arm against the HAR and logistic baselines on set B (CPU).
+- **Baselines:** done (above). The network with hygiene is level with HAR and the logistic, not above them.
 - **Speed:** `sec_per_step` of hygiene against control (D-018), before any default changes.
 - **Default:** whether to adopt the bundle (or its needed parts) is a decision after QA, the attribution and the
   speed check.
