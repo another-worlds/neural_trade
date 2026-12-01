@@ -1,99 +1,88 @@
 # Status
 
-_Rewritten at the end of every session by the `/handoff` skill. Last update: 2026-12-01 (the strategic session)._
+_Rewritten at the end of every session by the `/handoff` skill. Last update: 2026-12-01 ~21:40 (the strategic session,
+then the night grant D-072)._
 
 ## Where things stand
 
 - **Branch** `remediation/plan` (master untouched at 7002a71; D-054). **Working copy `D:/Разобрать/nt/neural_trade`**: the
   owner moved `D:/nt`; the editable install points at the deleted path, so every command sets `PYTHONPATH=<checkout>/src`
-  (CLAUDE.md "Environment essentials", question A). Last code merge 7aaab0a3 (NT-305, NT-306). **CI green on
-  857b37f2** (run 46612751825, 2026-12-01). No package code changed this session.
-- **Model quality, re-checked 2026-11-27/28** ([REPORT](../runs/experiments/acc_recheck_v1/REPORT.md), qa-deep checked):
-  the stored scores are computed correctly, but the default network is weak against trivial baselines. **On real Binance
-  BTC/USDT** (9 folds, 2025-12..2026-09): direction AUC 0.495 / 0.527 / 0.506 (h0/h1/h2): h1 ties a logistic regression
-  or a one-feature reversal score, h0/h2 are below every baseline; P(up) at the constant level; the variance head trails
-  HAR by 0.068 Spearman; zero-cost backtest Sharpe -4.4. The unsigned targets are where the information is: a HAR
-  logistic scores barrier hits at 0.57-0.61 AUC and moves above 20 bps at 0.70-0.73. Pre-registered H1 `no_skip`, H1
-  `chan_norm`, H2 `var_context`: all inconclusive (1 seed x 9 folds). 6.7 GPU-hours, D-069.
-- **Defects found:** the direction skip is effectively untrained (C0, NT-307); dollar-unit inputs/targets (NT-107);
-  unnormalised trunk inputs (92% of GRU input gates saturated); EWMA restarts at the window start; a momentum prior in
-  the loss (NT-311).
-- **Data:** `Bitcoin_BTCUSDT.csv` is not Binance BTC/USDT (likely Bitstamp BTC/USD, clock UTC+4/+5 before 2024-09-13):
-  NT-308, question B. **Noise:** the default cuDNN GRU is non-deterministic run-to-run (up to 0.035 AUC on one fold);
-  seed + run-to-run sd equals the fold sd: verdicts on network arms need at least 3 seeds per fold (D-070).
-- Suites on the merged code: fast 3556 passed + 1 local-only failure (NT-313: Cyrillic path decode), slow 44 passed,
-  golden 455/455, ruff clean.
+  (question A). Without it, 6 subprocess tests fail.
+- **Code merged** in ca93a60a: NT-307 (1)-(3), new opt-in skip switches, qa-deep PASS; NT-313, the UTF-8 git decode.
+  Fast suite on the merged tree with PYTHONPATH: `runs/experiments/nt307/merged_fast_suite.log`. CI on the pushed head:
+  see the RUNBOOK call. Previous green: 857b37f2 (run 46612751825).
+- **Model quality** ([acc_recheck_v1 REPORT](../runs/experiments/acc_recheck_v1/REPORT.md)): on Binance, the default network
+  scores direction AUC 0.495 / 0.527 / 0.506, at or below linear baselines. Its variance head trails HAR by 0.068
+  Spearman. The information is in unsigned targets: a HAR logistic reaches 0.57-0.61 on barriers and 0.70-0.73 on
+  moves above 20 bps.
+- **Known defects:** the untrained skip (fix opt-in since ca93a60a; its study runs tonight); dollar units (NT-107); a
+  momentum prior (NT-311); EWMA restarts at the window start.
+- **Data:** the long file is not Binance (NT-308, question B). **Noise:** seed sd = fold sd; verdicts need 3 seeds
+  per fold (D-070).
 
-## Done this session (2026-12-01; ultracode off; no subagents)
+## Done this session (2026-12-01; ultracode off)
 
-- **Strategy page** ([qa record](qa/2026-12-01-strategy.md), the owner's words verbatim):
-  [presentations/5_strategy_vision.html](../presentations/5_strategy_vision.html). It covers how we verify, frontier
-  practice with ranked candidates, the original attention-GRU (master 7002a71) and geometry, frontier tasks, and a
-  control panel over the 160 Config fields and 15 strategies that writes commands and YAML. The builder is
-  `docs/presentation/strategy_vision/`, with data provenance in its README.
-- **Architecture paths page** (the owner's follow-up):
-  [presentations/6_architecture_paths.html](../presentations/6_architecture_paths.html). It sets out five depths, from
-  hygiene to a new network made of learned indicators plus a linear anchor (HAR, lr13, regime keys), with each head =
-  anchor + Δ. A gated path follows (question D).
-- **New CPU measurements:**
-  - Timeframes: one walk-forward logistic scores AUC 0.554 / 0.552 / 0.518 / 0.516 / 0.510 on 15 min / 1 h / 6 h /
-    1 d / 1 w bars; 15 min and 1 h fall to 0.52 in 2025.
-  - Daily base-rate trap: "always up" scores at least 60% in 38% of 200-day windows at a 15-day horizon.
-  - The original notebook's accuracy tables sit inside the noise band. The owner's daily branch was not found.
-  - An EMA bank on a ×1.2 log grid reproduces any period with 0.18% feature error. The owner's idea (NT-321) is
-    **done, negative**: warm long EMAs add nothing beyond HAR on 9 Binance folds
-    ([REPORT](../runs/experiments/nt321_bank_screen/REPORT.md); page 6 section 4.9).
-- From the tactical journal, for the record: JEPA (H34-H55) and foundation models (H97) add nothing beyond HAR or
-  controls. LightGBM on 12 regime keys (H97 M7) passed both targets on two looks.
-- **Recorded:** the owner's report format, in CLAUDE.md "Talking to the owner". **Filed:** NT-321, the owner's idea of
-  a precomputed indicator bank. **Agent ledger:** no subagents; the lead only (Opus 5.5 high).
+- **Owner pages** (format confirmed by the owner, now in CLAUDE.md):
+  - [5_strategy_vision.html](../presentations/5_strategy_vision.html): how we verify, the frontier, the original network, a
+    control panel over 160 Config fields and 15 strategies;
+  - [6_architecture_paths.html](../presentations/6_architecture_paths.html): depths 0-4 for the original network, anchor + Δ,
+    the gated path, and 4.9, the owner's bank idea.
+  - Builders and data provenance: `docs/presentation/`. Q&A record: [qa/2026-12-01-strategy.md](qa/2026-12-01-strategy.md).
+- **CPU measurements:**
+  - Timeframes: 15 min / 1 h / 6 h / 1 d score AUC 0.554 / 0.552 / 0.518 / 0.516; 15 min and 1 h fall to 0.52 in 2025.
+  - The daily base-rate trap; the original notebook's numbers sit inside the noise.
+  - **NT-321 (the owner's precomputed EMA bank) done, negative**: warm long EMAs add nothing beyond HAR
+    ([REPORT](../runs/experiments/nt321_bank_screen/REPORT.md)).
+- **Items:**
+  - NT-307 (1)-(3) merged; (4) is tonight's funnel.
+  - NT-313 done (lead-verified).
+  - NT-321 done.
+  - NT-322 filed: NT-307 follow-ups from QA.
+- **Decisions:** D-072, the night grant. Question C is answered as the funnel, now OPERATING_MODEL "The funnel for
+  exploratory work"; question E is answered by the grant.
+- **Agent ledger:**
+
+  | agent | role | model | tokens | time |
+  |---|---|---|---|---|
+  | NT-307 | implementer | Opus medium | ~208k | 69 min |
+  | NT-307 | qa-deep | Opus high | ~205k | 23 min |
+  | NT-313 | implementer | Sonnet medium | ~105k | 1 min |
+
+  The pages, the screens and the decisions were done by the lead itself.
 
 ## In progress / blocked
 
-- **NT-307** (train the direction skip, P1): an implementer (Opus medium) is on `nt-307` in `D:/Разобрать/nt/nt_307`,
-  working on criteria (1)-(3) (switches, standardisation, logistic start, tests). The study (4) needs a GPU budget
-  (about 3.5 GPU-h) after the merge.
-- No GPU job is running. Pinned worktrees of the 2026-11-27/28 runs (keep): `D:/Разобрать/nt/nt_exp_acc_seeds`,
-  `nt_exp_acc_binance`, `nt_exp_acc_h`; merged branch worktrees `nt_305`, `nt_306`. The heavy files of those 49 cells
-  are in `runs/scenarios/acc_recheck_*` (git-ignored, this machine only). Untracked `runs/nt_l2_run.log`,
+- **funnel_night_v1** ([SPEC](../runs/experiments/funnel_night_v1/SPEC.md), fixed before any GPU time). **GPU budget stated
+  before launch: about 6.9 GPU-h, inside the owner's window to 07:00 (D-072).**
+  - Stage 2 (1 seed): `control` / `skipfix` / `hygiene` on 9 never-scored Binance folds (set A); 27 cells, about 3.3 h.
+  - Stage 3 (3 seeds): the finalist vs `control` on 5 more never-scored folds (set B); 30 cells, about 3.6 h.
+  - No cell starts after 06:15.
+  - An experimenter runs it from a pinned worktree. Check: `$PY -m neural_trade.cli scenario plan
+    configs/scenarios/funnel_night_v1_screen.yaml`; resume: `scenario run` (done cells are kept).
+- Pinned worktrees of the 2026-11-27/28 runs (keep): `nt_exp_acc_seeds`, `nt_exp_acc_binance`, `nt_exp_acc_h`; merged
+  branch worktrees `nt_305`, `nt_306`, `nt_307`, `nt_313`. Untracked `runs/nt_l2_run.log` and
   `runs/screens_smoke_console.log` (an earlier session's) stay; `.claude/settings.json` is still the owner's edit.
-- No open pull request into `remediation/plan`. Two old pull requests into `master` (#1 SRS, #8 notebook-fix) are the
-  owner's (D-004).
+- No open pull request into `remediation/plan`. Two old pull requests into `master` (#1, #8) are the owner's.
 
-## Waiting for the owner (14 open)
+## Waiting for the owner (13 open)
 
-**New (2026-12-01):**
-
-- **D. Which architecture path** (page 6, section 4.8)? (a) Staged, with gates (recommended). The steps: hygiene
-  (NT-307, NT-107 + VARIANCE_CONTEXT, NT-311); CPU screens of the blocks against a HAR anchor; a skeleton "anchor +
-  correction" model in the registry; confirmation and a lockbox. The series engine is now a speed-only option,
-  because NT-321 found no information in warm long EMAs, so D-039 stays as it is. (b) Hygiene only, then decide.
-  (c) A full rework at once, without gates.
-
-- **C. Research paradigm** (the owner's "захват большего объема сначала с массовой проверкой потом"): adopt a funnel
-  for exploratory work. (1) A CPU screen on stored predictions and linear or HAR models (seconds to minutes). (2) A
-  short GPU screen: 1 seed, at least 5 dev folds, passing only effects above the measured noise, and selecting on the
-  size of the move rather than direction AUC differences of 0.005-0.02. (3) Confirmation for finalists only: at least
-  3 seeds x 5 untouched folds (D-046, D-070), with the number of tries recorded and corrected for. (4) A lockbox or
-  forward months, looked at once. QA and pre-registration move to step 3. Options: (a) adopt it as OPERATING_MODEL's
-  rule for exploratory work (recommended); (b) keep today's rules; (c) adopt with changes. The page's tab 1 (1.6-1.8)
-  shows why.
-
-**2026-11-28:** A (working copy: re-point the editable install and repair the worktrees; recommended yes); B (NT-308,
-the long file: recommended (c), download Binance 2017-08..2025-09).
-
-**Earlier (one line each):** desk Q1 VISION amendment, Q2 order, Q3 desk costs, Q5 security posture, Q6 chart spikes,
-Q7 scope v1 (2026-10-16); commit `.claude/settings.json` (D-061); NT-143 `permissions.deny`; NT-144 env security
-updates; NT-050 budget heads-up.
+- **D. Which architecture path** (page 6, section 4.8)? Options:
+  - (a) Staged, with gates (recommended): hygiene, then CPU screens of blocks against a HAR anchor, then an "anchor
+    + correction" skeleton, then confirmation and a lockbox. The series engine is a speed-only option (NT-321).
+  - (b) Hygiene only, then decide.
+  - (c) A full rework at once, without gates.
+- **2026-11-28:** A (working copy: re-point the editable install and repair the worktrees; recommended yes); B (NT-308,
+  the long file: recommended (c), download Binance 2017-08..2025-09).
+- **Earlier (one line each):** desk Q1 VISION amendment, Q2 order, Q3 desk costs, Q5 security posture, Q6 chart spikes,
+  Q7 scope v1 (2026-10-16); commit `.claude/settings.json` (D-061); NT-143 `permissions.deny`; NT-144 env security
+  updates; NT-050 budget heads-up.
 
 ## Next
 
-1. **Implementer slot:** NT-307 (train the direction skip; P1), then NT-313 (P3, quick), NT-309 and NT-310 (honest
-   yardsticks, alignment guard), NT-107 (scale-free units, with NT-306), NT-319 (QA and merge `nt-tactical-harscale`).
-2. **Experimenter slot:** NT-312 (run-to-run noise in the default and the deterministic mode, with the step cost), then
-   one multi-seed confirmation study (D-070) of NT-307's fix + `var_context` + `chan_norm` against the default on
-   Binance OOS blocks never scored, 3 seeds per fold. If the owner adopts C or D (a), CPU screens come first, before
-   any GPU study: size-of-move heads (NT-320) and regime keys, each against the HAR logistic. The NT-321 screen is
-   done (negative).
-3. **Lead:** questions A-D. If D is (a), page 6 section 4.8 orders the model work: hygiene first, then the CPU
-   screens. The desk track continues when the owner answers its order question (Q2).
+1. **Morning:** read funnel_night_v1's REPORT. If stage 3 reached a verdict, QA it (qa-deep: a statistics verdict).
+   Record the outcome on NT-307 (and on NT-306, NT-305 and NT-311 if the `hygiene` arm is the finalist).
+2. **Implementer slot:** NT-322 (P2, NT-307 follow-ups), NT-309 and NT-310 (honest yardsticks, alignment guard), NT-107
+   (scale-free units), NT-319 (HAR conformal scale), NT-320 (unsigned head; it passes the funnel's CPU screen by
+   construction).
+3. **Lead:** question D; tonight's CPU screens (regime keys for the anchor; textbook indicators over HAR) go into the
+   night REPORT.

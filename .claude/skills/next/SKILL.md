@@ -14,8 +14,9 @@ Run the work loop of `docs/OPERATING_MODEL.md` (authoritative; this is the check
    DECISIONS entries. If the item changes what a notebook shows, the `build.py` update is part of
    it (D-028); a deletion carries the D-029 evidence. Tighten the item in the backlog if needed.
 4. **Delegate:** code → the `implementer` agent (branch `nt-<id>`, its own worktree; parallel
-   implementers need disjoint files). GPU experiments → the `experimenter` agent, as a sweep (D-024)
-   or a pre-registered study (D-025), per OPERATING_MODEL "Sweeps and pre-registered studies"; once
+   implementers need disjoint files). GPU experiments → the `experimenter` agent, as a sweep (D-024),
+   a pre-registered study (D-025) or a funnel stage (D-072: CPU screen → 1-seed GPU screen →
+   confirmation → lockbox), per OPERATING_MODEL "Sweeps and pre-registered studies"; once
    NT-026 exists, both run through the experiment engine, not the frozen set (D-023). Code the
    experiment needs is an implementer item first. Give each agent the item ID, the criteria, the
    files, the branch.

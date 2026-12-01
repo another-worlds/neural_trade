@@ -85,6 +85,7 @@ that extend or partly replace an entry.
 | D-069 | Re-check the networks' accuracy and run experiments for predictive power; the GPU is allowed for this work | owner (GPU scope, Binance forward bars, working-copy path: lead's readings) | |
 | D-070 | Verdicts between network arms use at least 3 seeds per judgement fold or at least 15 folds | lead | |
 | D-071 | The tactical session's owner decisions of 2026-10-11/13, recorded late | owner (recorded by the lead) | |
+| D-072 | The night of 2026-12-01/02: the computer for tests under the new scheme (the funnel) | owner (the funnel and the budget readings: lead's) | |
 
 ## D-001 Stay on TensorFlow 2.10 / Keras 2 (owner, 2026-09-22)
 - **Context:** TF 2.10 is the last release with native Windows GPU support; the owner trains on a
@@ -925,3 +926,21 @@ that extend or partly replace an entry.
   (5) hill-climb v2: a lockbox of past months, objective Calmar / return at 2 bps round trip, 1-hour scale.
 - **Consequence:** the forward file `nt_fwd_data/` exists under (4); D-069 (2) reads its use for re-measuring the
   networks as within the reference setup. No MVP default changes.
+
+## D-072 The night of 2026-12-01/02: the computer for tests under the new scheme (owner, 2026-12-01)
+- **Owner (verbatim):** "Отдаю тебе на ночь компьютер для тестов по новой схеме. До 7 утра." [I am giving you the
+  computer for the night for tests under the new scheme. Until 7 am.] ([qa record](qa/2026-12-01-strategy.md))
+- **Context:** the strategic session proposed a funnel (STATUS question C) and a gated architecture path (question
+  D). NT-307 (1)-(3) was merged; its study (4) needed a GPU budget over the 3-hour cap (question E).
+- **Lead's readings (the owner may correct each):**
+  1. "The new scheme" is the funnel of question C, option (a): CPU screens; a short 1-seed GPU screen that passes only
+     effects above the measured noise; a 3-seed confirmation of finalists on untouched folds, with the tries counted;
+     then a lockbox. Question C is answered (a), and OPERATING_MODEL "Sweeps and pre-registered studies" gets the
+     funnel rule.
+  2. The GPU is the lead's from 2026-12-01 21:00 to 2026-12-02 07:00. The RUNBOOK GPU rules hold: one GPU job at a
+     time, and the owner's other project is never touched. This grant covers tonight's confirmation beyond the
+     3-hour cap, which answers question E. The total is stated in STATUS before the first launch.
+  3. Question D stays open. Tonight's tests take its first steps (hygiene, screens), which are common to its options
+     (a) and (b).
+- **Consequence:** `runs/experiments/funnel_night_v1/` (the SPEC before any GPU time); OPERATING_MODEL "The funnel for
+  exploratory work".

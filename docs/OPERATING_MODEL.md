@@ -221,6 +221,18 @@ live here only; RUNBOOK, the agent files and the backlog point here.
   - The v1 physics ablation stays the record under its own criteria (D-003, D-025). A negative or
     inconclusive result closes the item with a record; further ideas become new items. An
     inconclusive ablation is re-run at most once before the owner decides.
+- **The funnel for exploratory work** (owner, D-072; the lead's reading of "тестов по новой схеме"): catch many
+  ideas cheaply first, then check the finalists properly. A stage's pass rule is written before its runs.
+  1. **CPU screen:** stored predictions, linear, HAR or boosting models. Seconds to minutes, no SPEC, no QA.
+  2. **Short GPU screen:** 1 seed on at least 5 dev folds. It passes only effects above the measured noise, selects on
+     the metric that carries information (the size of the move rather than direction AUC differences of 0.005-0.02),
+     and records how many arms and metrics were tried.
+  3. **Confirmation:** finalists only, on folds whose OOS blocks no stage used. At least 3 seeds per fold (D-070) and
+     at least 5 folds (D-046). The paired comparator applies a Holm correction over the tried hypotheses. The SPEC
+     and QA apply here.
+  4. **Lockbox or forward months:** looked at once.
+
+  Stages 1-2 need no owner budget beyond the GPU rules. Stage 3 keeps the 3-hour cap unless the owner grants more.
 
 ## Escalate to the owner (ask; do not act)
 

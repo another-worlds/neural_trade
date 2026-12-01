@@ -4091,12 +4091,18 @@ changes).
 
 **The direction skip is never trained: give it standardised features and a fitted start**
 
-- **status:** in-progress (2026-12-01).
-  - Criteria (1)-(3) are with the implementer (Opus medium: the training-code escalation) on branch `nt-307`,
-    worktree `D:/Разобрать/nt/nt_307`.
-  - Criterion (4), the GPU study: 2 arms × 3 seeds × 5 judgement folds that no choice used is about 30 cells at
-    ~7 min, about 3.5 GPU-h. That is over the 3-hour cap, so it goes to the owner, unless the funnel (question C) runs
-    a 1-seed screen first.
+- **status:** in-progress. Criteria (1)-(3) are done and merged; (4) waits for a GPU budget.
+  - (1)-(3) merged in ca93a60a (branch `nt-307`, cf62fbfc, implementer Opus medium). **qa-deep PASS** on cf62fbfc:
+    - golden recorded and verified by QA, 461/461 bit-equal;
+    - the default graph is identical, down to the sha256 of the seeded initial weights, for 3 models;
+    - the logistic start equals sklearn to 3e-7; the standardisation statistics are frozen, saved and restored;
+    - both screen paths checked end to end;
+    - 10 of 13 mutations killed. The 3 survivors are test gaps, not defects (NT-322).
+    - Evidence: `runs/experiments/nt307/` (suite and golden logs), QA report `D:/Разобрать/nt/nt_qa/nt307q/QA_REPORT.md`.
+  - (4), the GPU study: 2 arms × 3 seeds × 5 judgement folds that no choice used is about 30 cells at ~7 min, about
+    3.5 GPU-h. That is over the 3-hour cap, so the owner decides (STATUS question E), unless the funnel (question C)
+    runs a 1-seed screen first. The SPEC must set `DIRECTION_DEEP_ZERO_INIT: true` with `logistic`; otherwise the head
+    does not start at the fit (QA finding 1: |P(up) - fit| up to 0.51).
   - Earlier note: the H1 arm `no_skip` of acc_recheck_v1 measured the cost of today's skip first.
 - **priority / type / role:** P1 / bug / implementer
 - **area:** `src/neural_trade/models/gru_attention.py` (skip features and Dense, lines ~26-36, 91-92), `models/head_kit.py:121`, the trainer hook pattern of NT-305, `core/config.py`, a new test file
@@ -4170,7 +4176,13 @@ changes).
 
 **`scripts/check_run_evidence.py` breaks under a non-ASCII working-copy path**
 
-- **status:** todo
+- **status:** done 2026-12-01, lead-verified (P3 mechanical, D-060).
+  - `toplevel()` now decodes git's bytes as UTF-8 (4c33efd2; merged in af41805c).
+  - New test `test_a_repository_under_a_non_ascii_path_is_found_whatever_the_console_code_page`, under a `репо`
+    directory with the code page forced to cp1251. It fails on the old code.
+  - `tests/test_run_evidence.py`: 13 passed, including `test_every_run_cited_in_this_repository_is_tracked`;
+    `runs/experiments/nt313/tests.log`. Fast suite on the merged tree: `runs/experiments/nt307/merged_fast_suite.log`.
+  - Agent: implementer (Sonnet medium), about 105k tokens, 1 min.
 - **priority / type / role:** P3 / bug / implementer
 - **area:** `scripts/check_run_evidence.py` (`toplevel()`, `_git_paths`), `tests/test_run_evidence.py`
 - **depends on:** -
@@ -4295,6 +4307,32 @@ changes).
   plan B/FINDINGS.md Q2.
 - **note:** a candidate alternative to the series engine (NT-064 to NT-068) for warm indicators. It does not replace
   the plan of D-037 unless (1)-(4) support it.
+
+### NT-322
+
+**NT-307 follow-ups: the logistic start without a zero deep kernel, and three test gaps**
+
+- **status:** todo
+- **priority / type / role:** P2 / bug (tests) / implementer
+- **area:** `src/neural_trade/core/config.py` (validate), `src/neural_trade/models/layers/direction_skip.py`,
+  `tests/test_direction_skip_init.py`
+- **depends on:** NT-307 (1)-(3), merged in ca93a60a
+- **why:** the qa-deep report on NT-307 (`D:/Разобрать/nt/nt_qa/nt307q/QA_REPORT.md`), two P2 findings and a P3.
+  1. `DIRECTION_SKIP_INIT: logistic` with the default glorot deep kernel does not start at the fit. On the reference
+     data, |initial P(up) - fitted P(up)| reaches 0.42 / 0.51 / 0.44 at h0 / h1 / h2. `validate` is silent; only the
+     module docstring mentions it.
+  2. No test pins the frozen statistics. A mutation that standardises with per-batch statistics passes all 22 tests,
+     because every check applies the layer to the batch the statistics were measured on.
+  3. (P3) The leak test does not compare the trainer's `last_close` argument, and the screen test checks only a
+     passthrough (mutations a3 and a5 survive). The code is correct today.
+- **acceptance:**
+  1. `logistic` either implies a zero deep kernel or is refused without `DIRECTION_DEEP_ZERO_INIT`. Pick one; the
+     default is unchanged and golden equal.
+  2. A test that applies the fitted norm to a subset or to validation windows and checks (raw - stored mean) / stored
+     std. It must fail under the per-batch mutation.
+  3. The leak test and the screen test compare `last_close_train` with the training block's closes. Each must fail
+     under its mutation.
+- **source:** qa-deep on NT-307, 2026-12-01.
 
 ## Done log
 
