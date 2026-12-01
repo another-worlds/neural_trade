@@ -61,3 +61,30 @@ Absolute path_k1 AUC: HAR 0.6076, R 0.6314, R + noR 0.6424.
 - No per-family attribution of H4 yet: which of RSI, Stochastic, Williams, Donchian, ADX, the keys... carry it.
 - k = 2 barriers and other horizons are untested.
 - This is linear and CPU-only; no network is involved.
+
+## Exploratory attribution after the confirmation (night_cpu_families.py, result_families.txt; 9 dev folds only)
+
+What carries H4's +0.011 on path_k1 beyond [HAR, R]? Each group added alone, and each dropped from the full block:
+
+| group | alone | dropped from the full block |
+|---|---|---|
+| \|stretch\| (\|log close − log EMA_p\| / σ√p, p = 60 / 240 / 1440) | +0.0031 (8/9) | **+0.0057 (9/9)** |
+| hour × weekend | +0.0025 (6/9) | **+0.0054 (8/9)** |
+| ADX/DI | small | +0.0016 (9/9) |
+| RSI, Stochastic, Williams %R, MACD, CCI, Bollinger %b, Keltner, Donchian, MFI, OBV, VWAP, signed EMA distances | about 0 each | about 0 each |
+
+- **The gain is unsigned stretch and seasonality, not the classic oscillators.** This also explains why NT-321 was
+  negative: it used signed EMA distances in a linear model, which cannot express a symmetric barrier event. The
+  absolute value can.
+- **Reach of the block over [HAR, R]:**
+
+  | target | h10 | h15 | h20 |
+  |---|---|---|---|
+  | path_k1 | +0.0089 | +0.0084 | +0.0076 |
+  | path_k2 | +0.0114 | +0.0062 | +0.0007 |
+
+- **For the architecture:**
+  - Put the time-of-day and weekend seasonality into the anchor.
+  - Give the learnable indicators unsigned (absolute) deviation outputs with learnable periods. Learning a period
+    by gradient descent, the VISION product, has a target where it could matter here: |stretch| at a period chosen
+    for barrier touches.
