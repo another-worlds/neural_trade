@@ -269,3 +269,17 @@ def test_every_run_cited_in_this_repository_is_tracked(cre):
     n_failing = len(evidence.failing)
     assert n_failing == 0, "\n".join([evidence.summary(), *detail[:40]]
                                      + ([f"... {len(detail) - 40} more lines"] if len(detail) > 40 else []))
+
+
+def test_a_repository_under_a_non_ascii_path_is_found_whatever_the_console_code_page(cre, git_env, monkeypatch, capsys):
+    """NT-313: git writes UTF-8; decoding it with the console code page (cp1251) corrupted such a path."""
+    root = git_env / "репо"
+    root.mkdir()
+    _git(root, "init", "-q")
+    shutil.copyfile(REPO / ".gitignore", root / ".gitignore")
+    _git(root, "add", ".gitignore")
+    _git(root, "commit", "-q", "-m", "gitignore")
+    import locale
+    monkeypatch.setattr(locale, "getpreferredencoding", lambda *a, **k: "cp1251")
+    assert cre.toplevel(root).resolve() == root.resolve()
+    assert cre.main(["--repo", str(root)]) == 0
