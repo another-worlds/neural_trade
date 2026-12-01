@@ -113,7 +113,7 @@ def toplevel(path) -> Optional[Path]:
     """The work tree root that contains ``path``, or None (not a git work tree, or no git)."""
     try:
         out = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=str(path), capture_output=True,
-                             text=True, check=True).stdout.strip()
+                             check=True).stdout.decode("utf-8", "replace").strip()   # git writes UTF-8, whatever the console code page
     except (OSError, subprocess.CalledProcessError):
         return None
     return Path(out) if out else None
