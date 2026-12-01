@@ -7,8 +7,7 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 - **Branch** `remediation/plan` (master untouched at 7002a71; D-054). **Working copy `D:/Разобрать/nt/neural_trade`**: the
   owner moved `D:/nt`; the editable install points at the deleted path, so every command sets `PYTHONPATH=<checkout>/src`
   (CLAUDE.md "Environment essentials", question A). Last code merge 7aaab0a3 (NT-305, NT-306). **CI green on
-  64b12987** (run 46607508929, 2026-12-01). The commits after it change docs and docs/presentation scripts only; no
-  package code changed this session.
+  857b37f2** (run 46612751825, 2026-12-01). No package code changed this session.
 - **Model quality, re-checked 2026-11-27/28** ([REPORT](../runs/experiments/acc_recheck_v1/REPORT.md), qa-deep checked):
   the stored scores are computed correctly, but the default network is weak against trivial baselines. **On real Binance
   BTC/USDT** (9 folds, 2025-12..2026-09): direction AUC 0.495 / 0.527 / 0.506 (h0/h1/h2): h1 ties a logistic regression
@@ -41,7 +40,9 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
     1 d / 1 w bars; 15 min and 1 h fall to 0.52 in 2025.
   - Daily base-rate trap: "always up" scores at least 60% in 38% of 200-day windows at a 15-day horizon.
   - The original notebook's accuracy tables sit inside the noise band. The owner's daily branch was not found.
-  - An EMA bank on a ×1.2 log grid reproduces any period with 0.18% feature error (NT-321).
+  - An EMA bank on a ×1.2 log grid reproduces any period with 0.18% feature error. The owner's idea (NT-321) is
+    **done, negative**: warm long EMAs add nothing beyond HAR on 9 Binance folds
+    ([REPORT](../runs/experiments/nt321_bank_screen/REPORT.md); page 6 section 4.9).
 - From the tactical journal, for the record: JEPA (H34-H55) and foundation models (H97) add nothing beyond HAR or
   controls. LightGBM on 12 regime keys (H97 M7) passed both targets on two looks.
 - **Recorded:** the owner's report format, in CLAUDE.md "Talking to the owner". **Filed:** NT-321, the owner's idea of
@@ -62,8 +63,8 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 
 - **D. Which architecture path** (page 6, section 4.8)? (a) Staged, with gates (recommended). The steps: hygiene
   (NT-307, NT-107 + VARIANCE_CONTEXT, NT-311); CPU screens of the blocks against a HAR anchor; a skeleton "anchor +
-  correction" model in the registry; the series engine, only if warm long EMAs pass the CPU screen; confirmation and
-  a lockbox. The series-engine step brings part of D-039's after-MVP work forward. (b) Hygiene only, then decide.
+  correction" model in the registry; confirmation and a lockbox. The series engine is now a speed-only option,
+  because NT-321 found no information in warm long EMAs, so D-039 stays as it is. (b) Hygiene only, then decide.
   (c) A full rework at once, without gates.
 
 - **C. Research paradigm** (the owner's "захват большего объема сначала с массовой проверкой потом"): adopt a funnel
@@ -89,7 +90,7 @@ updates; NT-050 budget heads-up.
 2. **Experimenter slot:** NT-312 (run-to-run noise in the default and the deterministic mode, with the step cost), then
    one multi-seed confirmation study (D-070) of NT-307's fix + `var_context` + `chan_norm` against the default on
    Binance OOS blocks never scored, 3 seeds per fold. If the owner adopts C or D (a), CPU screens come first, before
-   any GPU study: NT-321 (1) (warm long EMAs from a precomputed bank), size-of-move heads (NT-320) and regime keys,
-   each against the HAR logistic.
+   any GPU study: size-of-move heads (NT-320) and regime keys, each against the HAR logistic. The NT-321 screen is
+   done (negative).
 3. **Lead:** questions A-D. If D is (a), page 6 section 4.8 orders the model work: hygiene first, then the CPU
    screens. The desk track continues when the owner answers its order question (Q2).

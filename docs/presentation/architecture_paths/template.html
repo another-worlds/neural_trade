@@ -100,6 +100,13 @@ table.cmp td:last-child{border-radius:0 10px 10px 0}
     <div class="pcards" id="pcards"></div>
   </div>
 
+  <div class="card"><h3>4.9 · Ваша идея: банк EMA, посчитанный заранее</h3>
+    <div class="cap">EMA на сетке периодов считаются один раз по всей истории, а обучаемый период выбирает точку между соседями. Проверено на CPU за минуту, до любого GPU.
+      Наведите на точку — подробности.</div>
+    <div class="grid2" style="margin:0"><div id="c_bankprec"></div><div id="c_bankscreen"></div></div>
+    <div class="kv" id="bankverdict" style="margin-top:10px"></div>
+  </div>
+
   <div class="card" id="decision"></div>
 </section>
 
@@ -255,6 +262,45 @@ drawArch($("#c_newarch"), DATA.neu, b => ({fill: b.fill, stroke: b.stroke, sw: 1
     S("text", {x: x(i), y: 80, "text-anchor": "middle", class: "lbl", style: "font-weight:600"}, f.svg, p.name); tipOn(c, `<b>${i + 1} · ${p.name}</b><br>${p.what}<br>${p.cost}`); });
   const el = $("#pcards"); P.forEach((p, i) => H("div", {class: "pf"}, el, `<div class="nm">шаг ${i + 1} · ${p.name}</div><div class="ru">${p.what}</div>` +
     `<div class="meta"><b>ворота:</b> ${p.gate}</div><div class="meta"><b>если нет:</b> ${p.fail}</div><div class="meta"><b>цена:</b> ${p.cost}</div>`)); })();
+
+// --- 4.9 the owner's bank idea (NT-321) ---------------------------------------------------------------------------------------
+(function(){ const B = DATA.bank;
+  const f = frame($("#c_bankprec"), 540, 300, {t: 34, r: 16, b: 44, l: 48}); const P = B.precision;
+  const x = lin(-0.5, P.length - 0.5, f.m.l, f.w - f.m.r), y = lin(0, 5.5, f.h - f.m.b, f.m.t);
+  yGrid(f, y, [0, 1, 2, 3, 4, 5], v => v + "%");
+  S("text", {x: f.m.l, y: 14, class: "lbl", style: "font-weight:600"}, f.svg, "Точность: ошибка признака, % его масштаба");
+  S("text", {x: f.m.l, y: f.m.t - 6, class: "small"}, f.svg, "точка — медиана, черта — до максимума");
+  P.forEach((p, i) => { const cx = x(i);
+    S("text", {x: cx, y: f.h - f.m.b + 16, "text-anchor": "middle"}, f.svg, "×" + ru(p.ratio, 1));
+    S("text", {x: cx, y: f.h - f.m.b + 31, "text-anchor": "middle", class: "small"}, f.svg, p.n + " периодов");
+    S("line", {x1: cx, x2: cx, y1: y(p.median), y2: y(p.max), stroke: "#338ced", "stroke-width": 2}, f.svg);
+    const c = S("circle", {cx, cy: y(p.median), r: 6, fill: "#338ced", stroke: css("--surface"), "stroke-width": 2}, f.svg);
+    S("text", {x: cx + 9, y: y(p.median) + 4, class: "small"}, f.svg, ru(p.median, 2) + "%");
+    tipOn(c, `<b>сетка ×${ru(p.ratio, 1)}</b>, ${p.n} периодов от 2 до 4 000 баров<br>медиана ${ru(p.median, 2)}%, p95 ${ru(p.p95, 2)}%, максимум ${ru(p.max, 2)}%`); });
+  const T = [["direction", "знак"], ["end_k1", "пробой 1σ к концу"], ["path_k1", "пробой 1σ по пути"], ["big20", "движение > 20 б.п."]];
+  const GR = [["SW", "короткие ≤ 60, тёплые", "#338ced"], ["LW", "длинные 64–3 500, тёплые", "#9887ef"], ["LC", "длинные в окне 60 (холодные)", "#d28e05"],
+    ["VW", "длинные, дисперсия", "#00a888"], ["NOISE", "шум (контроль)", "#7a86aa"]];
+  const el = $("#c_bankscreen"); const g = frame(el, 560, 400, {t: 34, r: 16, b: 30, l: 138}); const xx = lin(-0.02, 0.025, g.m.l, g.w - g.m.r);
+  S("text", {x: 8, y: 14, class: "lbl", style: "font-weight:600"}, g.svg, "Информация: прибавка AUC к HAR-базе, 9 фолдов");
+  [-0.02, -0.01, 0, 0.01, 0.02].forEach(t => { S("line", {x1: xx(t), x2: xx(t), y1: g.m.t, y2: g.h - g.m.b, class: t === 0 ? "axis" : "grid"}, g.svg);
+    S("text", {x: xx(t), y: g.h - g.m.b + 16, "text-anchor": "middle"}, g.svg, (t > 0 ? "+" : "") + ru(t, 2)); });
+  S("line", {x1: xx(0.005), x2: xx(0.005), y1: g.m.t - 4, y2: g.h - g.m.b, class: "ref"}, g.svg); S("text", {x: xx(0.005) + 4, y: g.m.t - 6, class: "small"}, g.svg, "порог +0,005");
+  const ph = (g.h - g.m.t - g.m.b) / T.length;
+  T.forEach(([tn, tl], ti) => { const y0 = g.m.t + ti * ph; const pd = B.paired[tn];
+    if (ti) S("line", {x1: 8, x2: g.w - g.m.r, y1: y0, y2: y0, class: "grid"}, g.svg);
+    S("text", {x: 8, y: y0 + 18, class: "lbl", style: "font-weight:600"}, g.svg, tl); S("text", {x: 8, y: y0 + 33, class: "small"}, g.svg, "база " + ru(pd.base_mean, 3));
+    GR.forEach(([gk, gl, col], gi) => { const v = pd[gk]; const yy = y0 + 12 + gi * (ph - 20) / (GR.length - 1);
+      S("line", {x1: xx(Math.max(-0.02, v.lo)), x2: xx(Math.min(0.025, v.hi)), y1: yy, y2: yy, stroke: col, "stroke-width": 2}, g.svg);
+      const c = S("circle", {cx: xx(v.mean), cy: yy, r: 4.5, fill: col, stroke: css("--surface"), "stroke-width": 1.5}, g.svg);
+      tipOn(c, `<b>${tl}</b> + ${gl}<br>${v.mean >= 0 ? "+" : ""}${ru(v.mean, 4)} [${ru(v.lo, 4)}; ${ru(v.hi, 4)}]<br>фолдов в плюс: ${v.positive_folds}/9; p с поправкой Холма ${ru(v.p_holm, 2)}` +
+        (v.pass ? "<br><b>проходит порог, но не поправку на число попыток</b>" : "")); }); });
+  legend(el, GR.map(q => [q[1], q[2]]));
+  $("#bankverdict").innerHTML = "<b>ответ</b><span>Информации сверх HAR нет ни для размера движения, ни для знака. Тёплые длинные EMA дают то же, что холодные.</span>" +
+    `<b>знак</b><span>Короткие EMA (≤ 60 баров) дают +${ru(B.paired.direction.SW.mean, 4)} [+${ru(B.paired.direction.SW.lo, 4)}; +${ru(B.paired.direction.SW.hi, 4)}]: порог пройден, поправка на ${B.tries} попыток — нет. Это уровень линейной модели, а не новая информация.</span>` +
+    "<b>бустинг</b><span>Разведочно, ещё 12 попыток: нелинейная модель не превзошла логистическую HAR-базу ни на одной цели.</span>" +
+    "<b>контроль</b><span>Базы совпали с перепроверкой до 4 знаков; шумовая группа ни разу не дала плюса.</span>" +
+    "<b>дальше</b><span>Банк — инженерная идея (скорость, нет холодного старта), но не источник качества; серийный движок — только ради скорости. NT-321 закрыт с отрицательным ответом.</span>" +
+    "<b>цена</b><span>CPU: 40 секунд на отсев и 3 минуты на бустинг (runs/experiments/nt321_bank_screen).</span>"; })();
 
 // --- decision ------------------------------------------------------------------------------------------------------------------
 (function(){ const D = DATA.decision; const el = $("#decision"); H("h3", null, el, "Решение для вас: " + D.q);

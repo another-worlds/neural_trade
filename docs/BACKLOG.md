@@ -4248,7 +4248,16 @@ changes).
 
 **A precomputed indicator bank: EMAs on a log grid of periods, computed once per dataset; learned periods by interpolation**
 
-- **status:** todo
+- **status:** done 2026-12-01, negative at step 1. Warm long-period EMAs (64-3,500 bars) add nothing beyond the HAR
+  base on the 9 Binance dev folds, for any of the 4 targets at h = 15 bars. Warm and cold long-period EMAs score the
+  same. Short EMAs add +0.0092 [+0.0001, +0.0182] to direction: the rule passes, but not after Holm over 20 tries.
+  An exploratory GBM addendum (12 tries) found no non-linear gain over the logistic HAR base.
+  - Evidence: [runs/experiments/nt321_bank_screen/REPORT.md](../runs/experiments/nt321_bank_screen/REPORT.md). The
+    base AUCs reproduce acc_recheck_v1 cpu-unsigned to 4 decimals, and the noise control is never positive.
+  - Lead-verified (a CPU screen, P2, no default or code changed; D-060). Steps 2-4 are not started, as acceptance
+    (1) requires.
+  - The page view is presentations/6_architecture_paths.html section 4.9. The bank remains an engineering option
+    (step time, no cold start), not a source of quality.
 - **priority / type / role:** P2 / research then feature / experimenter (CPU screen) then implementer
 - **area:** CPU screen scripts first. Only if they pass: the data layer (a cached bank per dataset) and the
   indicators layer (interpolation over the bank), behind a switch.
