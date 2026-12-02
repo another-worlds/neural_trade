@@ -4536,7 +4536,7 @@ changes).
 
 **A live training panel in Jupyter: the owner's lost panel, rebuilt on today's signals and NT-327's alarms**
 
-- **status:** in-progress (2026-12-02 night, D-076): implementer (Sonnet medium) on `nt-328` from 0af53830. D-028 reading at pick time: the panel is a new notebook 10; notebook 01 may gain only a compact strip (progress, alarms, Pause / Resume / Stop) from the same module.
+- **status:** in-progress (2026-12-03): implemented (Sonnet medium, ~402k tokens, ~1 h 57 min; `nt-328` 770eb9eb, code on 5a6372d7, logs `runs/impl_logs/nt-328/`): notebook 10 `10_live_training_panel`, `notebook/live_panel.py`, `telemetry/run_view.py`, `visualization/live_training.py`; the monitor writes `steps.jsonl` (every 10 batches) and `probe.jsonl` (per epoch); notebook 01 gains the alarm strip only. Fast suite 3683 passed, golden equal. QA: qa-deep (the item edits `training/monitor.py` and `notebook/session.py`, code that runs during training). After the merge the lead executes notebook 10 on a fresh notebook-01 run and adds notebook 10's row to the root README.
 - **priority / type / role:** P1 / feature / implementer
 - **area:**
   - `src/neural_trade/notebook/` (a live-panel module);
@@ -4646,8 +4646,8 @@ changes).
 
 **The probe stability test takes 19 GB and 18 minutes**
 
-- **status:** todo
-- **priority / type / role:** P2 / test / implementer
+- **status:** in-progress (2026-12-03 night, D-076): implementer (Sonnet medium) on `nt-332` from 5952752c. Raised to P1 on 2026-12-03 (lead): the test is in `-m stability`, which every training-code item's definition of done runs, and it is a memory hazard. On 2026-12-03 its probe-on arm died with an access violation inside TF while other suites ran (NT-335 round 2), and two copies running at once put the machine's commit charge at 87 of 96 GB.
+- **priority / type / role:** P1 / test / implementer
 - **area:** `tests/test_stability_harness.py` (the probe test); the probe-on code path, if the cost is in the code
 - **why:** NT-323's implementer measured `test_the_probe_does_not_change_training_epoch_metrics_...` (marked stability
   and slow): 18 minutes or more and 19 GB RSS in one worker. On the base commit a script version of the same cell was
@@ -4708,7 +4708,7 @@ changes).
 
 **Two identical compiled CPU runs in one process differ by about 4e-6**
 
-- **status:** in-progress (2026-12-02 night), raised to blocking for the NT-323 + NT-327 merge batch: the probe test fails in the batch's slow suite. Attempt 1 (implementer, Sonnet medium, ~213k tokens, ~2 h 28 min; `nt-335` 8fc16d5a, logs only, `runs/impl_logs/nt-335/`): not fixed, cause not found. In a file run (`pytest -m slow tests/test_stability_harness.py`) the probe-off arm gives val_loss 188.72866821289062 in 3 runs of 4, always the same alternative value; the probe-on arm and more than 20 fresh-process runs (monitor on and off, probe on and off, PYTHONHASHSEED 0-7, the pytest env vars) give 188.7286376953125. Separate processes per arm did not cure it. Repair round 1 (the last this session) localises by the first differing tensor; the lead's lead is the hygiene bundle's initialisation fits (OpenBLAS thread split, float32 rounding of the fitted weights).
+- **status:** blocked (2026-12-03), after two attempts this session. Attempt 1 (implementer, Sonnet medium, ~213k tokens, ~2 h 28 min; `nt-335` 8fc16d5a): separate processes per arm did not cure the probe test. Repair round 1 (implementer, Sonnet medium, ~166k tokens, ~65 min; `nt-335` 3530ba06, logs only, `runs/impl_logs/nt-335/round2/`) refuted the lead's lead (the initialisation fits): the weights are bitwise equal after the build, the fits, calibration and training in both states, and only `val_loss` flips. 2 of 10 fresh single-arm processes (probe off, no pytest, no second arm) give 188.72866821289062 instead of 188.7286376953125, 2 float32 ULP; the 183 other logged keys, every `val_*` term and `val_contrib_*` included, are equal. So the probe test failed on a per-process flip in the float32 sum of the validation total (NT-337), not on in-process state. Not switched by BLAS threads or CPU load, the monitor or the dumps; Grappler's meta optimizer off gave the canonical value twice (inconclusive). **Lead's decision (5952752c):** the probe test judges `val_loss`, and the `max_abs_loss` check that reads it, within 4 float32 ULP; `loss`, every other `val_*` key and the counters stay bitwise, so a probe that changed training still fails it. Checked offline on the recorded outputs: the two alternative runs differ from the canonical in `val_loss` alone, by 2 ULP. **Residual:** qa-deep's 4.2e-6 weight gap between two close-only compiled CPU runs in one process is not reproduced in the harness cell with `DETERMINISTIC_GRU` on; whether those runs had it off (NT-114's known run-to-run noise) is not recorded. Returns to todo only with new evidence.
 - **priority / type / role:** P3 / test / implementer
 - **area:** the in-process identity tests (training, monitor, golden helpers)
 - **why:** qa-deep of NT-327. Two identical close-only compiled CPU trainings in one process differ by about 4.2e-6 in
@@ -4745,6 +4745,34 @@ changes).
      its reason go to the owner (D-018).
   3. **Notebook gap.** Notebook 01 and the CLI are timed back to back on the same code, and the gap is explained.
 - **source:** the NT-323 + NT-327 merge batch (2026-12-02).
+
+### NT-337
+
+**`val_loss` takes one of two float32 values from process to process: fix the summation order of the validation total**
+
+- **status:** todo
+- **priority / type / role:** P3 / bug / implementer (QA escalated: loss code)
+- **area:** `src/neural_trade/losses/functions.py` (the summed `total`, around line 971), `CustomTrainModel.test_step`;
+  the tests that compare `val_loss` bitwise across runs (`tests/test_screen.py:752`, `:791`) and the probe test's 4-ULP
+  rule (`tests/test_stability_harness.py`, 5952752c)
+- **depends on:** -
+- **why:** NT-335 round 2 (`nt-335` 3530ba06, `runs/impl_logs/nt-335/round2/`). The same harness tiny cell, probe off,
+  in fresh processes: `val_loss` is 188.7286376953125 in 8 runs of 10 and 188.72866821289062 (2 float32 ULP more) in 2,
+  while the weights after the build, the fits, calibration and training and the 183 other logged keys, every `val_*`
+  term and `val_contrib_*` included, are bitwise equal. So the float32 sum of the total is evaluated in one of two
+  orders per process. The implementer's guess, not shown: a graph-level reassociation that depends on heap layout, as
+  the `set_arithmetic_rewrite` docstring describes for another sum. Effects: epoch selection and early stopping read
+  `val_loss` (D-011), so two epochs within about 3e-5 of each other could swap (rare: `val_loss` moves 0.1-0.3 per
+  epoch, D-053); bitwise identity tests on `val_loss` flake.
+- **acceptance:**
+  1. `val_loss` recomputed in float64 from the `val_contrib_*` terms is logged in both states, and the reordering node or
+     rewrite is named, or the record says it could not be found.
+  2. The total is summed in a fixed order (or in float64), so that 20 fresh-process runs of the harness tiny cell give
+     one `val_loss` value. The golden run verifies; any change of the chosen epoch on the golden or stored runs is
+     reported.
+  3. The probe test judges `val_loss` bitwise again, and the two `tests/test_screen.py` checks pass 5 times each.
+  4. D-018: `sec_per_step` not worse.
+- **source:** NT-335 round 2 (2026-12-03).
 
 ## Done log
 
