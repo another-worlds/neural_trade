@@ -1,0 +1,9 @@
+{"label": "D_F1", "sha": "d1f6fa93", "median": 0.1794937798956863, "spread": 0.05556449883326513, "pytest_frac": 1.0, "flag": true}
+Traceback (most recent call last):
+  File "D:\Разобрать\nt\neural_trade\runs\experiments\nt336_bisect\driver.py", line 131, in <module>
+    run_job(label, sha, wt, extra)
+  File "D:\Разобрать\nt\neural_trade\runs\experiments\nt336_bisect\driver.py", line 111, in run_job
+    row["median"] = statistics.median(sps[1:])
+  File "C:\Users\Step\miniforge3\envs\nt\lib\statistics.py", line 452, in median
+    raise StatisticsError("no median for empty data")
+statistics.StatisticsError: no median for empty data

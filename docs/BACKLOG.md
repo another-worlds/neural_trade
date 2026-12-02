@@ -4723,8 +4723,7 @@ changes).
 
 **The reference training step is 4.1% slower than on 2026-10-04: find the change (D-018)**
 
-- **status:** in-progress (2026-12-02 night, D-076): experimenter bisection on the GPU, budget stated before launch
-  (about 2.1 GPU-hours expected, 3.0 cap), `runs/experiments/nt336_bisect/`.
+- **status:** blocked (2026-12-03): GPU cap reached, acceptance 1 and 3 not met. Experimenter (Sonnet medium, ~214k tokens, 4.5 h wall, about 2.75 GPU-h of the 3.0 cap), `runs/experiments/nt336_bisect/REPORT.md`. The effect reproduces: on a quiet machine 63c72541 / d1f6fa9 = 1.047 (0.1795 against 0.1714 s/step, two runs each). The scan is a plateau of about +3.5 to +6% already at list position 6 (nt-106, 3299839, 1.036 from one clean run), with no clear step after it. So the cause is among the first six first-parent commits (nt-037, nt-104, nt-108, nt-101, nt-097, nt-106) or a base difference; 1 and 3 were not probed. The notebook gap is not measured: one notebook run against two CLI runs that differ by 7.5% on the same code. **The lead's error:** implementer and QA suites ran in parallel with this CPU-sensitive timing; system CPU was 34-60% from 22:50, the same step read +5% to +29%, and about 40% of the runs were unusable (REPORT section 4). RUNBOOK "GPU rules" now forbids it. **Next:** a quiet re-run of d1f6fa9 and positions 1, 3, 6 and 12, three interleaved repeats each, plus the notebook gap, about 1.3 GPU-h, over this item's cap: the owner's question G (STATUS). Without GPU, a read of the six diffs for per-step work can narrow it first.
 - **priority / type / role:** P1 / bug / experimenter (the bisection), then implementer (a fix)
 - **area:** to be found by the bisection; `runs/experiments/nt336_bisect/`
 - **depends on:** -

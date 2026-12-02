@@ -209,6 +209,12 @@ adds:
   parallel with the MVP session's GPU job; neither waits for the other. A slower MVP `sec_per_step`
   measured while tactical trials ran is not evidence for D-018: re-measure with the GPU otherwise idle.
   [TACTICAL.md](TACTICAL.md) "GPU".
+- **Timing needs a quiet CPU too** (NT-336, 2026-12-03). The training step is launch-bound, so CPU load moves
+  `sec_per_step` even with the GPU otherwise free: on one commit the same step read +5% to +29% while test suites ran
+  in other checkouts (system CPU 34-60%), and about 40% of that bisection's runs were unusable. While a timing
+  measurement (a D-018 check, a bisection, a notebook-against-CLI gap) runs, the lead starts no test suite, QA run or
+  CPU training anywhere on the machine, and the timing driver waits, without a time-out, until system CPU is below
+  about 15% before each run and records the load beside each timing.
 - **The budget's `sec_per_step`** comes from the `status.json` of the latest real run of the same
   setup (NT-030 (3)).
 - **Parallel sweep trials** (`--parallel N` above 1, NT-030 (4)). The check above cannot see which

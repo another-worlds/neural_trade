@@ -1,0 +1,14 @@
+{"label": "H_F1", "sha": "d1f6fa93", "median": 0.1756120429319494, "spread": 0.021417159806012147, "pytest_frac": 1.0, "flag": true}
+{"label": "P12_c", "sha": "a24f52fd", "median": 0.20840978221733028, "spread": 0.051744514599727155, "pytest_frac": 1.0, "flag": true}
+{"label": "H_F2", "sha": "d1f6fa93", "median": 0.18750931234920726, "spread": 0.06627673136556297, "pytest_frac": 1.0, "flag": true}
+{"label": "P12_d", "sha": "a24f52fd", "median": 0.1930746290864063, "spread": 0.044631730782271756, "pytest_frac": 1.0, "flag": true}
+Traceback (most recent call last):
+  File "D:\Разобрать\nt\neural_trade\runs\experiments\nt336_bisect\driver.py", line 134, in <module>
+    run_job(label, sha, wt, extra)
+  File "D:\Разобрать\nt\neural_trade\runs\experiments\nt336_bisect\driver.py", line 81, in run_job
+    proc = subprocess.Popen(cmd, cwd=wt, env=env, stdout=con, stderr=subprocess.STDOUT,
+  File "C:\Users\Step\miniforge3\envs\nt\lib\subprocess.py", line 971, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "C:\Users\Step\miniforge3\envs\nt\lib\subprocess.py", line 1456, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+NotADirectoryError: [WinError 267] Неверно задано имя папки
