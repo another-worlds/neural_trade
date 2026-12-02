@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Контроль обучения</title>
+<style>
+/*__STYLE__*/
+.sys{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.sys .g{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.sys .g h4{margin:6px 0 6px;font-size:15px}
+.sys .g .kv{font-size:12.5px}
+.sys .g .src{font-size:11.5px;color:var(--text3);margin-top:6px}
+.sys .g .src a{color:#9fb0e0}
+.lvchip{display:inline-block;border-radius:999px;padding:0 8px;font-size:11.5px;font-weight:600;border:1px solid #3e4f99;color:#cfd8ff;background:rgba(62,79,153,.25)}
+.tiers{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.tiers > div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.tiers h4{margin:0 0 6px;font-size:13.5px}
+.tiers .chip{display:inline-block;margin:3px 4px 0 0;padding:2px 8px;border-radius:8px;font-size:12px;background:rgba(51,140,237,.14);border:1px solid #2f5fa8;color:#cfe0ff}
+.tiers > div:nth-child(2) .chip{background:rgba(0,168,136,.14);border-color:#1f6f5c;color:#c9f3e7}
+.tiers > div:nth-child(3) .chip{background:rgba(152,135,239,.14);border-color:#5a4aa8;color:#e2dbff}
+.tiers > div:nth-child(4) .chip{background:rgba(210,142,5,.14);border-color:#7d6224;color:#ffe2a8}
+table.pb{width:100%;border-collapse:separate;border-spacing:0 5px;font-size:13px;min-width:760px}
+table.pb th{color:var(--text2);text-align:left;font-weight:600;padding:2px 8px;font-size:12.5px}
+table.pb td{background:rgba(20,30,64,.55);padding:8px;color:var(--text2);vertical-align:top;line-height:1.45}
+table.pb td:first-child{color:var(--text);font-weight:600;border-radius:10px 0 0 10px}
+table.pb td:last-child{border-radius:0 10px 10px 0}
+.pbwrap{overflow-x:auto;margin-top:12px}
+.bound{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.bound > div{border-radius:14px;padding:12px 14px;border:1px solid var(--line)}
+.bound .h{background:linear-gradient(160deg,rgba(0,168,136,.16),rgba(51,140,237,.08))}
+.bound .q{background:linear-gradient(160deg,rgba(210,142,5,.16),rgba(226,77,139,.08))}
+.bound h4{margin:0 0 6px;font-size:15px}
+.bound p{margin:4px 0;color:var(--text2);font-size:13.5px}
+.opt{display:flex;gap:10px;align-items:flex-start;margin:6px 0;color:var(--text2);font-size:14px}
+.opt .k{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--surface2);border:1px solid #3e4f99;color:#fff;font-weight:700}
+.opt.rec .k{background:linear-gradient(90deg,#24357a,#352a78);border-color:#7b8cff}
+ol.srcs{color:var(--text2);font-size:12.5px;padding-left:20px;margin:6px 0 0}
+ol.srcs a{color:#9fb0e0;word-break:break-word}
+.mwrap{overflow-x:auto}
+#c_matrix svg{min-width:960px}
+#c_ladder{overflow-x:auto}
+#c_ladder svg{min-width:860px}
+@media (max-width:980px){.sys,.bound{grid-template-columns:1fr}.tiers{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.tiers{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div class="wrap">
+<header class="top">
+  <div class="kicker">neural_trade · контроль обучения · 2 декабря 2026</div>
+  <h1><span class="glow">Как контролируют обучение</span></h1>
+  <div class="sub">Обзор популярных систем контроля обучения: что они измеряют, что делают при аномалии и чем это подтверждено.
+    Ниже — что из этого берём в наш харнесс (D-074). У каждого утверждения есть источник; список внизу.</div>
+</header>
+<section class="tab on" id="s0">
+  <div class="tiles" id="tiles"></div>
+
+  <div class="card"><h3>6.1 · Лестница действий: что система делает сама</h3>
+    <div class="cap">Чем выше ступень, тем больше система делает без человека. Наведите на систему — что она измеряет и чем подтверждена.</div>
+    <div id="c_ladder"></div>
+  </div>
+
+  <div class="card"><h3>6.2 · Сигналы × системы</h3>
+    <div class="cap">● — система по этому сигналу действует (правило, остановка, ремонт); ○ — показывает или пишет; пусто — не смотрит.
+      Последний столбец — наш код сегодня. Наведите на клетку — подробности.</div>
+    <div class="mwrap"><div id="c_matrix"></div></div>
+    <div class="note" id="mnote"></div>
+  </div>
+
+  <div class="card"><h3>6.3 · Системы по отдельности</h3>
+    <div class="cap">Что измеряет, что делает, чем подтверждено и что берём мы.</div>
+    <div class="sys" id="sys"></div>
+  </div>
+
+  <div class="card"><h3>6.4 · Наш харнесс: что берём</h3>
+    <div class="cap">Сигналы по цене: то, что уже пишем; дешёвое (не больше 2% шага, D-018); дорогое — по требованию или по тревоге; инварианты
+      здоровых прогонов (идея TrainCheck). Ниже — что харнесс делает при тревоге.</div>
+    <div class="tiers" id="tiers"></div>
+    <div class="pbwrap"><table class="pb" id="pb"></table></div>
+    <div class="bound">
+      <div class="h"><h4>Здоровье обучения — чинит харнесс</h4>
+        <p>Механика: NaN, всплески, расхождение, мёртвые члены, насыщение. Нетерпимость абсолютная: каждая тревога записана, ошибка в коде
+          останавливает прогон с указанием места, динамику оптимизатора харнесс лечит откатом и снижением LR.</p>
+        <p>Каждое правило доказанно срабатывает на нарочно внесённой ошибке (NT-326, NT-327).</p></div>
+      <div class="q"><h4>Качество прогноза — не подгоняется автоматически</h4>
+        <p>Если харнесс будет менять сеть, пока не вырастет проверочная метрика, он подгонит сеть под проверочные данные (как Hyperband и PBT).
+          Поэтому новые варианты сети появляются только в отсеве воронки, попытки считаются, а вердикт — на свежих фолдах.</p>
+        <p>В вердикте оба варианта идут под одной и той же политикой харнесса.</p></div>
+    </div>
+  </div>
+
+  <div class="card" id="decision"></div>
+</section>
+<footer>Сделано 2026-12-02. Источники:<ol class="srcs" id="srcs"></ol>
+  Что пишет наш код сегодня — по src/neural_trade/training/custom_model.py (счётчики NT-037), callbacks.py, stability_guard.py.
+  Решение D-074, задачи NT-325…NT-329. Сборка: docs/presentation/training_control/build.py.</footer>
+</div>
+<div class="tip" id="tip"></div>
+<script>
+const DATA = /*__DATA__*/{};
+(function(){
+"use strict";
+/*__HELPERS__*/
+const SYS = DATA.systems, byId = Object.fromEntries(SYS.map(s => [s.id, s]));
+const SHORT = {trk: "трекеры", tbd: "TB Debugger", sm: "SageMaker", cockpit: "Cockpit", karpathy: "Карпати", tc: "TrainCheck",
+  at: "AutoTrainer", llm: "PaLM, OPT, K2", ww: "WeightWatcher", hpo: "Hyperband, PBT", us: "мы сегодня"};
+const SRC_KEYS = Object.keys(DATA.sources), srcNo = k => SRC_KEYS.indexOf(k) + 1;
+const cite = keys => keys.map(k => `<a href="${DATA.sources[k][1]}" target="_blank" rel="noopener">[${srcNo(k)}]</a>`).join(" ");
+const VCLS = {"берём": "b-good", "частично": "b-mid", "не берём": "b-bad"}, VICO = {"берём": "✓", "частично": "◐", "не берём": "✗"};
+
+// --- tiles ---------------------------------------------------------------------------------------------------------
+(function(){ const el = $("#tiles"); [
+    ["a", "18 из 20", `тихих ошибок обучения поймал TrainCheck за одну итерацию; детекторы по сигналам (потери, градиенты) — 2 из 20 ${cite(["traincheck"])}`],
+    ["c", "97%", `проблемных моделей AutoTrainer починил сам, перебирая исправления (495 моделей; точность в среднем +47%) ${cite(["autotrainer"])}`],
+    ["b", "≈ 20", `всплесков потерь у PaLM-540B даже с клипом; лечили откатом к точке до всплеска и пропуском батчей ${cite(["palm", "instab"])}`],
+    ["d", "~10 шагов", `за столько норма градиента предупреждает о всплеске (K2): по ней одной не успеть ${cite(["k2h"])}`]]
+  .forEach(([c, v, l]) => H("div", {class: "tile " + c}, el, `<div class="big">${v}</div><div class="lbl">${l}</div>`)); })();
+
+// --- 6.1 the ladder ------------------------------------------------------------------------------------------------------
+(function(){ const L = DATA.levels; const el = $("#c_ladder");
+  const colW = 214, f = frame(el, 1120, 330, {t: 40, r: 10, b: 20, l: 10}); const x0 = 20;
+  L.forEach((name, i) => { const x = x0 + i * colW, h = 40 + i * 44, y = f.h - f.m.b - h;
+    rbar(f.svg, x, y, colW - 14, h, `rgba(123,140,255,${0.10 + i * 0.07})`, 10);
+    S("text", {x: x + 10, y: y + 22, class: "lbl", style: "font-weight:700"}, f.svg, `${i} · ${name}`);
+    const here = SYS.filter(s => s.level === i);
+    here.forEach((s, j) => { const cy = y - 16 - j * 26; const nm = SHORT[s.id] || s.name, w = Math.min(colW - 14, 18 + nm.length * 7);
+      const g = S("g", {style: "cursor:default"}, f.svg);
+      rbar(g, x, cy - 15, w, 22, "rgba(30,42,90,.95)", 8); S("rect", {x, y: cy - 15, width: w, height: 22, rx: 8, fill: "none", stroke: "#5b6cc4"}, g);
+      S("text", {x: x + 8, y: cy + 1, style: "fill:#e8ecf7;font-size:12px"}, g, nm);
+      tipOn(g, `<b>${s.name}</b><br>измеряет: ${s.watch}<br>делает: ${s.act}<br>${s.ev}<br><i>берём: ${s.take}</i>`); }); });
+  // where we are and where the harness goes
+  const mark = (lv, label, col, tip) => { const x = x0 + lv * colW + 18, y = f.h - f.m.b - 12;   // inside the bar, at its foot
+    const g = S("g", null, f.svg);
+    S("path", {d: `M${x - 8},${y} l8,-13 l8,13 z`, fill: col, stroke: css("--surface"), "stroke-width": 1.5}, g);
+    S("text", {x: x + 13, y: y - 1, style: `fill:${col};font-size:12px;font-weight:700`}, g, label); tipOn(g, tip); };
+  mark(2, "мы сегодня", "#ffb86b", "<b>мы сегодня</b><br>NaN останавливает прогон (StabilityGuard, строгий режим); EarlyStopping и ReduceLROnPlateau по val_loss");
+  mark(3, "цель для здоровья", "#7fe0c6", "<b>цель харнесса для здоровья обучения</b><br>откат к последней хорошей точке и снижение LR, всё в журнале (вопрос F)");
+  S("text", {x: x0, y: 20, class: "small"}, f.svg, "ступень 4 («чинит сам») для качества — только через воронку и лида: иначе подгонка под проверку"); })();
+
+// --- 6.2 the matrix ------------------------------------------------------------------------------------------------------
+(function(){ const sig = DATA.signals, cols = SYS.map(s => s.id).concat(["us"]);
+  const short = SHORT;
+  const labW = 270, cw = 76, rh = 28, top = 96;
+  const f = frame($("#c_matrix"), labW + cols.length * cw + 60, top + sig.length * rh + 14, {t: top, r: 60, b: 14, l: labW});
+  cols.forEach((c, j) => { const cx = labW + j * cw + cw / 2;
+    const t = S("text", {x: cx, y: top - 10, transform: `rotate(-35 ${cx} ${top - 10})`, class: "lbl", style: c === "us" ? "font-weight:700;fill:#ffb86b" : ""}, f.svg, short[c]);
+    if (c === "us") S("rect", {x: labW + j * cw + 2, y: top - 4, width: cw - 4, height: sig.length * rh + 6, rx: 10, fill: "rgba(255,184,107,.07)", stroke: "rgba(255,184,107,.35)"}, f.svg); });
+  sig.forEach(([name, cells, us], i) => { const y = top + i * rh;
+    if (i % 2 === 0) S("rect", {x: 6, y, width: f.w - 16, height: rh, rx: 6, fill: "rgba(255,255,255,.025)"}, f.svg);
+    S("text", {x: labW - 10, y: y + rh / 2 + 4, "text-anchor": "end", class: "lbl"}, f.svg, name);
+    cols.forEach((c, j) => { const cx = labW + j * cw + cw / 2, cy = y + rh / 2;
+      const v = c === "us" ? us[0] : (cells[c] || 0);
+      const hit = S("rect", {x: cx - cw / 2 + 2, y: y + 1, width: cw - 4, height: rh - 2, fill: "transparent"}, f.svg);
+      if (c === "us"){ const col = v === 2 ? "#00a888" : v === 1 ? "#338ced" : "#eb6263";
+        if (v) S("circle", {cx, cy, r: 6, fill: v === 2 ? col : "none", stroke: col, "stroke-width": 2}, f.svg);
+        else S("line", {x1: cx - 7, x2: cx + 7, y1: cy, y2: cy, stroke: col, "stroke-width": 2.5}, f.svg);
+        tipOn(hit, `<b>${name}</b> — мы сегодня<br>${v === 2 ? "есть правило" : v === 1 ? "пишем, правила нет" : "не пишем"}: ${us[1]}`); }
+      else if (v){ S("circle", {cx, cy, r: 6, fill: v === 2 ? "#c9d2ff" : "none", stroke: v === 2 ? "#c9d2ff" : "#8a95c2", "stroke-width": 1.8}, f.svg);
+        const s = byId[c]; tipOn(hit, `<b>${name}</b> — ${s.name}<br>${v === 2 ? "действует" : "показывает или пишет"}<br>${s.act}`); } }); });
+  const covered = cols.slice(0, -1).map(c => [short[c], sig.filter(([, cells]) => cells[c]).length]);
+  const us = sig.map(r => r[2][0]);
+  $("#mnote").innerHTML = `Покрытие сигналов: ${covered.map(([n, k]) => `${n} — ${k}`).join(", ")}. Мы сегодня: правило есть у ${us.filter(v => v === 2).length} сигналов, ` +
+    `пишем без правила ${us.filter(v => v === 1).length}, не пишем ${us.filter(v => v === 0).length} из ${sig.length}. Ни одна система не закрывает всё: ` +
+    "их сильные стороны дополняют друг друга."; })();
+
+// --- 6.3 the systems ---------------------------------------------------------------------------------------------------------
+(function(){ const el = $("#sys");
+  SYS.forEach(s => H("div", {class: "g"}, el, `<span class="badge ${VCLS[s.verdict]}">${VICO[s.verdict]} ${s.verdict}</span> ` +
+    `<span class="lvchip">ступень ${s.level} · ${DATA.levels[s.level]}</span><h4>${s.name}</h4>` +
+    `<div class="kv"><b>измеряет</b><span>${s.watch}</span><b>делает</b><span>${s.act}</span><b>факт</b><span>${s.ev}</span>` +
+    `<b>берём</b><span>${s.take}</span></div><div class="src">источники: ${cite(s.src)}</div>`)); })();
+
+// --- 6.4 our harness ----------------------------------------------------------------------------------------------------------
+(function(){ const T = DATA.harness;
+  T.tiers.forEach(([title, chips]) => H("div", null, $("#tiers"), `<h4>${title}</h4>${chips.map(c => `<span class="chip">${c}</span>`).join("")}`));
+  const tb = $("#pb"); H("tr", null, H("thead", null, tb), "<th>класс тревоги</th><th>примеры</th><th>действие</th><th>кто решает</th>");
+  const body = H("tbody", null, tb); T.playbook.forEach(r => H("tr", null, body, r.map(c => `<td>${c}</td>`).join(""))); 
+  H("div", {class: "note", style: "margin-top:8px"}, $(".pbwrap"), `LR — «мешающий» гиперпараметр: при сравнении вариантов его подбирают для каждого отдельно ${cite(["playbook"])}; у нас это NT-329. Всплеск — по устойчивому z-score от скользящей медианы, как в K2 ${cite(["k2h"])}.`); })();
+
+// --- decision and sources ---------------------------------------------------------------------------------------------------------
+(function(){ const D = DATA.question, el = $("#decision"); H("h3", null, el, "Решение для вас: " + D.q);
+  D.options.forEach((o, i) => H("div", {class: "opt" + (i === 1 ? " rec" : "")}, el, `<span class="k">${o[0]}</span><span>${o[1]}</span>`));
+  H("div", {class: "note"}, el, D.note);
+  const ol = $("#srcs"); SRC_KEYS.forEach(k => H("li", null, ol, `${DATA.sources[k][0]} — <a href="${DATA.sources[k][1]}" target="_blank" rel="noopener">${DATA.sources[k][1]}</a>`)); })();
+})();
+</script>
+</body>
+</html>

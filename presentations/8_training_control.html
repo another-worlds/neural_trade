@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Контроль обучения</title>
+<style>
+
+:root{
+  --bg:#050814; --bg2:#0a1124; --surface:#0f1730; --surface2:#15204a; --line:#26335f; --grid:#1c2650;
+  --text:#e8ecf7; --text2:#a3aecb; --text3:#717c9e;
+  --c1:#338ced; --c2:#e76624; --c3:#00a888; --c4:#d28e05; --c5:#e24d8b; --c6:#0aac23; --c7:#9887ef; --c8:#eb6263;
+  --h0:#3987e5; --h1:#d95926; --h2:#199e70;
+  --good:#0aac23; --warn:#fbb315; --bad:#dc3c3d;
+  --r:16px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  background:radial-gradient(1100px 620px at 85% -8%,rgba(120,90,230,.22),transparent 60%),
+             radial-gradient(900px 520px at -8% 28%,rgba(20,140,170,.16),transparent 60%),
+             radial-gradient(700px 500px at 60% 110%,rgba(230,90,140,.10),transparent 60%),var(--bg);min-height:100vh}
+#stars{position:fixed;inset:0;z-index:0;pointer-events:none}
+.wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 18px 80px}
+header.top{padding:34px 0 10px}
+.kicker{color:var(--c7);letter-spacing:.18em;text-transform:uppercase;font-size:12px;font-weight:600}
+h1{font-size:34px;line-height:1.15;margin:8px 0 6px;letter-spacing:-.01em}
+h1 .glow{background:linear-gradient(90deg,#9fc4ff,#c9b6ff 50%,#ffb38a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--text2);max-width:840px}
+nav.tabs{position:sticky;top:0;z-index:20;display:flex;gap:6px;flex-wrap:wrap;padding:12px 0;margin:18px 0 8px;
+  background:linear-gradient(180deg,rgba(5,8,20,.96),rgba(5,8,20,.85));backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav.tabs button{background:var(--surface);color:var(--text2);border:1px solid var(--line);border-radius:999px;padding:8px 14px;
+  font:inherit;font-size:14px;cursor:pointer;transition:.15s}
+nav.tabs button:hover{color:var(--text);border-color:#3a4a85}
+nav.tabs button.on{background:linear-gradient(90deg,#1b2b63,#2a1e5c);color:#fff;border-color:#5b6cc4;box-shadow:0 0 18px rgba(120,110,255,.25)}
+nav.tabs .min{opacity:.7;font-size:12px;margin-left:6px}
+section.tab{display:none;animation:fade .25s ease}
+section.tab.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+h2{font-size:26px;margin:22px 0 4px}
+h3{font-size:18px;margin:0 0 4px}
+.lead{color:var(--text2);margin:0 0 14px;max-width:880px}
+.strip{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0 18px}
+.strip div{background:linear-gradient(160deg,rgba(51,140,237,.14),rgba(152,135,239,.08));border:1px solid var(--line);
+  border-radius:var(--r);padding:12px 14px;color:var(--text);font-size:14px}
+.strip div b{color:#cfe0ff}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:rgba(15,23,48,.92);border:1px solid var(--line);border-radius:var(--r);padding:16px 16px 12px;margin:0 0 16px;
+  box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.card .cap{color:var(--text2);font-size:13.5px;margin:2px 0 8px}
+.card .note{color:var(--text3);font-size:12.5px;margin-top:6px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}
+.tile{background:rgba(15,23,48,.9);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.tile .big{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.tile .lbl{color:var(--text2);font-size:13px;margin-top:6px}
+.tile.a .big{color:#8fc0ff}.tile.b .big{color:#ffb08a}.tile.c .big{color:#7fe0c6}.tile.d .big{color:#d1c4ff}
+.hero{font-size:22px;line-height:1.35;margin:18px 0 6px;max-width:960px}
+.route{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:10px}
+.route button{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;color:var(--text);
+  font:inherit;cursor:pointer}
+.route button:hover{border-color:#4b5ca8}
+.route b{display:block;font-size:15px}.route span{color:var(--text2);font-size:12.5px}
+svg.chart{width:100%;height:auto;display:block;overflow:visible}
+svg text{fill:var(--text2);font:12px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+svg .grid{stroke:var(--grid);stroke-width:1}
+svg .axis{stroke:#34427a;stroke-width:1}
+svg .ref{stroke:#8a94b8;stroke-width:1;stroke-dasharray:4 4}
+svg .lbl{fill:var(--text);font-size:12.5px}
+svg .small{font-size:11px;fill:var(--text3)}
+svg .hit{fill:transparent;cursor:crosshair}
+.tip{position:fixed;z-index:50;display:none;pointer-events:none;max-width:320px;background:rgba(10,16,38,.97);color:var(--text);
+  border:1px solid #4a5aa0;border-radius:10px;padding:8px 10px;font-size:12.5px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.tip b{color:#cfe0ff}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--text2);margin:4px 0 6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px;color:var(--text2);margin:6px 0}
+.ctl input[type=range]{width:240px;accent-color:#7b8cff}
+.ctl output{color:var(--text);font-weight:600;min-width:70px}
+.badge{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:600;border:1px solid}
+.b-good{color:#7ee38f;border-color:#2f7a3a;background:rgba(10,172,35,.12)}
+.b-bad{color:#ff9c9c;border-color:#8a3434;background:rgba(220,60,61,.12)}
+.b-mid{color:#ffd27a;border-color:#7d6224;background:rgba(251,179,21,.10)}
+.b-info{color:#b7c6ff;border-color:#3d4c90;background:rgba(51,140,237,.10)}
+.gal{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.gal .g{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px}
+.gal .g h4{margin:6px 0 2px;font-size:14px}
+.gal .g p{margin:2px 0;color:var(--text2);font-size:12.5px}
+.cards4{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.ladder{display:flex;flex-direction:column;gap:8px}
+ol.src{color:var(--text2);font-size:13px;padding-left:20px}
+ol.src a{color:#9fc4ff}
+a{color:#9fc4ff}
+.two{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;align-items:start}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px;color:var(--text2)}
+.kv b{color:var(--text)}
+/* control panel */
+.panel{display:grid;grid-template-columns:230px 1fr 380px;gap:14px;align-items:start}
+.pgroups{position:sticky;top:70px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px;max-height:78vh;overflow:auto}
+.pgroups button{display:flex;justify-content:space-between;width:100%;background:none;border:1px solid transparent;color:var(--text2);
+  border-radius:10px;padding:6px 8px;font:inherit;font-size:13.5px;cursor:pointer;text-align:left}
+.pgroups button.on{background:var(--surface2);color:#fff;border-color:#3e4f99}
+.pgroups .cnt{color:var(--text3)}
+.pfields{display:flex;flex-direction:column;gap:10px}
+.pf{background:rgba(15,23,48,.92);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.pf.changed{border-color:#7b8cff;box-shadow:0 0 0 1px rgba(123,140,255,.35)}
+.pf .row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.pf .nm{font-family:ui-monospace,Consolas,monospace;font-size:13.5px;color:#dbe5ff}
+.pf .doc{color:var(--text3);font-size:12.5px;margin-top:3px}
+.pf .ru{color:var(--text);font-size:13px;margin-top:4px}
+.pf .meta{color:var(--text3);font-size:12px;margin-top:3px}
+.pf input[type=number],.pf input[type=text],.pf select,.pf textarea{background:#0b1230;color:var(--text);border:1px solid #33427a;border-radius:8px;
+  padding:5px 8px;font:13px ui-monospace,Consolas,monospace;min-width:120px}
+.pf textarea{width:100%;min-height:44px;margin-top:6px}
+.pf .err{color:#ff9c9c;font-size:12px}
+.pout{position:sticky;top:70px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;max-height:82vh;overflow:auto}
+.pout pre{background:#081029;border:1px solid #26335f;border-radius:10px;padding:10px;font:12px/1.45 ui-monospace,Consolas,monospace;color:#cfe0ff;white-space:pre;overflow-x:auto;margin:6px 0}
+.btn{background:linear-gradient(90deg,#24357a,#352a78);border:1px solid #5566c0;color:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
+.btn.ghost{background:none;color:var(--text2);border-color:var(--line)}
+.search{width:100%;background:#0b1230;color:var(--text);border:1px solid #33427a;border-radius:10px;padding:7px 10px;font:inherit;margin-bottom:8px}
+.toggle{display:flex;gap:6px;align-items:center;color:var(--text2);font-size:13px;margin:6px 0}
+footer{color:var(--text3);font-size:12.5px;margin-top:30px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:980px){.strip,.tiles,.route{grid-template-columns:1fr 1fr}.grid2,.two,.cards4{grid-template-columns:1fr}.gal{grid-template-columns:1fr 1fr}
+  .panel{grid-template-columns:1fr}.pgroups,.pout{position:static;max-height:none}}
+@media (max-width:560px){h1{font-size:26px}.strip,.tiles,.route,.gal{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){section.tab{animation:none}}
+
+.sys{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.sys .g{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.sys .g h4{margin:6px 0 6px;font-size:15px}
+.sys .g .kv{font-size:12.5px}
+.sys .g .src{font-size:11.5px;color:var(--text3);margin-top:6px}
+.sys .g .src a{color:#9fb0e0}
+.lvchip{display:inline-block;border-radius:999px;padding:0 8px;font-size:11.5px;font-weight:600;border:1px solid #3e4f99;color:#cfd8ff;background:rgba(62,79,153,.25)}
+.tiers{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.tiers > div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.tiers h4{margin:0 0 6px;font-size:13.5px}
+.tiers .chip{display:inline-block;margin:3px 4px 0 0;padding:2px 8px;border-radius:8px;font-size:12px;background:rgba(51,140,237,.14);border:1px solid #2f5fa8;color:#cfe0ff}
+.tiers > div:nth-child(2) .chip{background:rgba(0,168,136,.14);border-color:#1f6f5c;color:#c9f3e7}
+.tiers > div:nth-child(3) .chip{background:rgba(152,135,239,.14);border-color:#5a4aa8;color:#e2dbff}
+.tiers > div:nth-child(4) .chip{background:rgba(210,142,5,.14);border-color:#7d6224;color:#ffe2a8}
+table.pb{width:100%;border-collapse:separate;border-spacing:0 5px;font-size:13px;min-width:760px}
+table.pb th{color:var(--text2);text-align:left;font-weight:600;padding:2px 8px;font-size:12.5px}
+table.pb td{background:rgba(20,30,64,.55);padding:8px;color:var(--text2);vertical-align:top;line-height:1.45}
+table.pb td:first-child{color:var(--text);font-weight:600;border-radius:10px 0 0 10px}
+table.pb td:last-child{border-radius:0 10px 10px 0}
+.pbwrap{overflow-x:auto;margin-top:12px}
+.bound{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.bound > div{border-radius:14px;padding:12px 14px;border:1px solid var(--line)}
+.bound .h{background:linear-gradient(160deg,rgba(0,168,136,.16),rgba(51,140,237,.08))}
+.bound .q{background:linear-gradient(160deg,rgba(210,142,5,.16),rgba(226,77,139,.08))}
+.bound h4{margin:0 0 6px;font-size:15px}
+.bound p{margin:4px 0;color:var(--text2);font-size:13.5px}
+.opt{display:flex;gap:10px;align-items:flex-start;margin:6px 0;color:var(--text2);font-size:14px}
+.opt .k{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--surface2);border:1px solid #3e4f99;color:#fff;font-weight:700}
+.opt.rec .k{background:linear-gradient(90deg,#24357a,#352a78);border-color:#7b8cff}
+ol.srcs{color:var(--text2);font-size:12.5px;padding-left:20px;margin:6px 0 0}
+ol.srcs a{color:#9fb0e0;word-break:break-word}
+.mwrap{overflow-x:auto}
+#c_matrix svg{min-width:960px}
+#c_ladder{overflow-x:auto}
+#c_ladder svg{min-width:860px}
+@media (max-width:980px){.sys,.bound{grid-template-columns:1fr}.tiers{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.tiers{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div class="wrap">
+<header class="top">
+  <div class="kicker">neural_trade · контроль обучения · 2 декабря 2026</div>
+  <h1><span class="glow">Как контролируют обучение</span></h1>
+  <div class="sub">Обзор популярных систем контроля обучения: что они измеряют, что делают при аномалии и чем это подтверждено.
+    Ниже — что из этого берём в наш харнесс (D-074). У каждого утверждения есть источник; список внизу.</div>
+</header>
+<section class="tab on" id="s0">
+  <div class="tiles" id="tiles"></div>
+
+  <div class="card"><h3>6.1 · Лестница действий: что система делает сама</h3>
+    <div class="cap">Чем выше ступень, тем больше система делает без человека. Наведите на систему — что она измеряет и чем подтверждена.</div>
+    <div id="c_ladder"></div>
+  </div>
+
+  <div class="card"><h3>6.2 · Сигналы × системы</h3>
+    <div class="cap">● — система по этому сигналу действует (правило, остановка, ремонт); ○ — показывает или пишет; пусто — не смотрит.
+      Последний столбец — наш код сегодня. Наведите на клетку — подробности.</div>
+    <div class="mwrap"><div id="c_matrix"></div></div>
+    <div class="note" id="mnote"></div>
+  </div>
+
+  <div class="card"><h3>6.3 · Системы по отдельности</h3>
+    <div class="cap">Что измеряет, что делает, чем подтверждено и что берём мы.</div>
+    <div class="sys" id="sys"></div>
+  </div>
+
+  <div class="card"><h3>6.4 · Наш харнесс: что берём</h3>
+    <div class="cap">Сигналы по цене: то, что уже пишем; дешёвое (не больше 2% шага, D-018); дорогое — по требованию или по тревоге; инварианты
+      здоровых прогонов (идея TrainCheck). Ниже — что харнесс делает при тревоге.</div>
+    <div class="tiers" id="tiers"></div>
+    <div class="pbwrap"><table class="pb" id="pb"></table></div>
+    <div class="bound">
+      <div class="h"><h4>Здоровье обучения — чинит харнесс</h4>
+        <p>Механика: NaN, всплески, расхождение, мёртвые члены, насыщение. Нетерпимость абсолютная: каждая тревога записана, ошибка в коде
+          останавливает прогон с указанием места, динамику оптимизатора харнесс лечит откатом и снижением LR.</p>
+        <p>Каждое правило доказанно срабатывает на нарочно внесённой ошибке (NT-326, NT-327).</p></div>
+      <div class="q"><h4>Качество прогноза — не подгоняется автоматически</h4>
+        <p>Если харнесс будет менять сеть, пока не вырастет проверочная метрика, он подгонит сеть под проверочные данные (как Hyperband и PBT).
+          Поэтому новые варианты сети появляются только в отсеве воронки, попытки считаются, а вердикт — на свежих фолдах.</p>
+        <p>В вердикте оба варианта идут под одной и той же политикой харнесса.</p></div>
+    </div>
+  </div>
+
+  <div class="card" id="decision"></div>
+</section>
+<footer>Сделано 2026-12-02. Источники:<ol class="srcs" id="srcs"></ol>
+  Что пишет наш код сегодня — по src/neural_trade/training/custom_model.py (счётчики NT-037), callbacks.py, stability_guard.py.
+  Решение D-074, задачи NT-325…NT-329. Сборка: docs/presentation/training_control/build.py.</footer>
+</div>
+<div class="tip" id="tip"></div>
+<script>
+const DATA = {"systems":[{"id":"trk","name":"Трекеры: W&B, TensorBoard","level":1,"src":["wandb"],"watch":"кривые, гистограммы весов и градиентов","act":"оповещение по условию (run.alert, Slack или почта)","ev":"Сам ничего не диагностирует: правила пишет пользователь.","take":"оповещения на наши детекторы","verdict":"частично"},{"id":"tbd","name":"TensorBoard Debugger V2","level":1,"src":["tbdbg"],"watch":"здоровье каждого тензора: NaN, ±∞ (режим FULL_HEALTH)","act":"тревога и переход к первой операции, давшей NaN","ev":"Есть в TF 2.3+, значит и в нашем TF 2.10.","take":"при NaN — автоматический дамп шага и поиск первой плохой операции","verdict":"берём"},{"id":"sm","name":"SageMaker Debugger","level":2,"src":["sm"],"watch":"правила: взрыв тензора, потеря не падает, мёртвые ReLU, насыщение tanh и сигмоиды, отношение шага к весам, переобучение","act":"статус «IssueFound», остановка задания, уведомление; до 20 правил на задание","ev":"Новых клиентов AWS в 2026 году перестал подключать (по документации).","take":"формат правила: сигнал + порог + терпение + действие; правило отношения шага к весам","verdict":"берём"},{"id":"cockpit","name":"Cockpit","level":0,"src":["cockpit","cockpit_docs"],"watch":"шаг относительно кривизны (α), расстояние от старта, норма градиента, тесты градиента (норма, скалярное произведение, ортогональность), максимум и след гессиана, TIC, отношение сигнал/шум градиента (GSNR)","act":"только показывает: приборная панель внутри обучения","ev":"Накладные расходы — меньше 2× (по статье).","take":"α как датчик «шаг слишком велик или мал»; GSNR; кривизну — по требованию","verdict":"частично"},{"id":"karpathy","name":"Диагностика Карпати","level":0,"src":["karpathy"],"watch":"гистограммы активаций, доля насыщенных (|tanh| > 0,97), отношение шага к весам ≈ 1e-3 по слоям","act":"человек смотрит графики","ev":"Эвристики из лекций, не стандарт.","take":"отношение шага к весам по группам слоёв; насыщение гейтов GRU","verdict":"берём"},{"id":"tc","name":"TrainCheck","level":2,"src":["traincheck"],"watch":"инварианты обучения, выведенные автоматически из правильных прогонов","act":"нарушение инварианта — отчёт с местом в коде","ev":"Поймал 18 из 20 тихих ошибок за одну итерацию; детекторы по сигналам (потери, градиенты) — 2 из 20.","take":"инварианты, выученные на наших здоровых прогонах, а не только пороги вручную","verdict":"берём"},{"id":"at","name":"AutoTrainer","level":4,"src":["autotrainer"],"watch":"исчезающий и взрывной градиент, умирающие ReLU, колебания потерь, медленная сходимость","act":"сам чинит: перебирает исправления по порядку и проверяет результат","ev":"Починил 97,33% проблемных моделей, точность в среднем +47,08% (495 моделей).","take":"книга исправлений: проблема → исправления по порядку → проверка","verdict":"частично"},{"id":"llm","name":"Обучение больших моделей: PaLM, OPT, K2","level":3,"src":["palm","instab","k2v2","k2h","spectral"],"watch":"всплески потерь (K2: устойчивый z-score от скользящей медианы, порог 5)","act":"откат к последней стабильной точке, пропуск батчей, перезапуск; в OPT — со снижением LR","ev":"У PaLM-540B около 20 всплесков даже с клипом. В K2 норма градиента предупреждает лишь за ~10 шагов.","take":"откат и снижение LR как автоматические средства; правило всплеска по z-score","verdict":"берём"},{"id":"ww","name":"WeightWatcher","level":0,"src":["ww"],"watch":"спектр собственных чисел матриц весов: показатель α степенного хвоста","act":"только оценивает","ev":"Средний α ниже 2 — признак переобучения (эвристика). Нужно ≥ 50 собственных чисел на матрицу.","take":"почти неприменим: наши матрицы малы (Dense 16, GRU 64)","verdict":"не берём"},{"id":"hpo","name":"Подбор гиперпараметров: Hyperband, PBT, Optuna","level":4,"src":["pbt","wandb"],"watch":"метрику на проверочных данных","act":"останавливает слабые испытания; PBT копирует веса лучших и сдвигает гиперпараметры","ev":"Оптимизирует проверочную метрику, поэтому подгоняет под неё.","take":"только в отсеве воронки, с подсчётом попыток; вердикт — на свежих фолдах","verdict":"частично"}],"signals":[["Потери: кривая и члены",{"trk":1,"sm":2,"cockpit":1,"karpathy":1,"at":2,"llm":2,"hpo":2},[1,"пишем каждый член (contrib_*, NT-037); правил нет"]],["NaN и ±∞",{"tbd":2,"sm":2,"llm":2},[2,"StabilityGuard останавливает прогон (NT-038, строгий режим)"]],["Всплеск потерь",{"llm":2},[0,"не отслеживаем"]],["Потеря не падает, застой",{"sm":2,"at":2,"hpo":2},[2,"ReduceLROnPlateau и EarlyStopping по val_loss"]],["Норма градиента по группам",{"trk":1,"cockpit":1,"karpathy":1,"at":2,"llm":1},[1,"grad_norm_max_main и _indicator за эпоху (NT-037)"]],["Доля клипа",{"llm":1},[1,"счётчики клипа (NT-037)"]],["Доли градиента по членам потерь",{},[1,"зонд за флагом PROBE_GRADIENTS (NT-037)"]],["Отношение шага к весам",{"sm":2,"karpathy":1},[0,"не пишем"]],["Насыщение и мёртвые узлы",{"sm":2,"karpathy":1,"at":2},[1,"только «мёртвые зоны» головы σ"]],["Шаг относительно кривизны (α), гессиан",{"cockpit":1},[0,"не пишем"]],["Шум градиента (GSNR, тесты батча)",{"cockpit":1},[0,"не пишем"]],["Инварианты здоровых прогонов",{"tc":2,"sm":1},[1,"инварианты в CI и эталонный прогон — до обучения, не во время"]],["Разрыв обучение — проверка",{"trk":1,"sm":2,"hpo":2},[2,"EarlyStopping отдаёт лучшую эпоху (D-011)"]],["Спектр весов",{"ww":1},[0,"не пишем"]]],"levels":["записывает","предупреждает","останавливает","откатывает и продолжает","чинит сам"],"harness":{"tiers":[["уже пишем, бесплатно",["потери по членам","норма градиента по группам","доля клипа","NaN по членам","LR","метрики проверки","периоды индикаторов","веса калибровки"]],["дёшево, ≤ 2% шага",["отношение шага к весам по группам","насыщение гейтов GRU и выходов","всплеск потерь: z-score от медианы","распределения σ и P(вверх)","разрыв обучение — проверка"]],["по требованию или по тревоге",["доли градиента по членам","шум градиента (GSNR)","шаг относительно кривизны (α)","дамп TensorBoard Debugger при NaN"]],["инварианты",["выведены из здоровых сохранённых прогонов","веса меняются каждый шаг","доли членов в границах","LR = расписание","фактические настройки = заказанные"]]],"playbook":[["похоже на ошибку в коде","NaN, член с нулевым градиентом, вес на ограничении, нарушен инвариант","стоп → указать член и место → авто-диагностика (контракт, дамп) → задача исполнителю","харнесс; задачу заводит лид"],["динамика оптимизатора","всплеск потерь, расхождение, колебания с высокой долей клипа","откат к последней хорошей точке (+ пропуск батча) и LR × 0,5; не больше 2 раз, потом стоп","харнесс, всё в журнале"],["слишком медленно","потеря стоит с первых шагов","стоп: «LR мал или путь мёртв» → тест диапазона LR","харнесс → лид"],["качество прогноза","сеть хуже простых моделей, нет прироста","никакой автоподгонки на данных вердиктов: новые варианты — только в отсеве воронки, попытки считаются","лид и экспериментатор"]]},"question":{"q":"F. Что автопилот харнесса может делать сам?","options":[["a","Только останавливать и диагностировать"],["b","Ещё откатывать к последней хорошей точке и снижать LR (не больше 2 раз за прогон), всё в журнале — рекомендую"],["c","Ещё менять архитектуру и гиперпараметры — только в отсеве воронки и на уровне прогонов, через лида"]],"note":"Граница одна при любом варианте: здоровье обучения харнесс чинит сам, а к качеству прогноза на данных вердиктов не подгоняет ничего — иначе мы обманем себя. Свежих фолдов Binance не осталось (страница 6, 4.10), поэтому это сейчас особенно важно."},"sources":{"sm":["Amazon SageMaker Debugger, список встроенных правил","https://docs.aws.amazon.com/sagemaker/latest/dg/debugger-built-in-rules.html"],"cockpit":["Schneider, Dangel, Hennig. Cockpit: A Practical Debugging Tool for the Training of Deep Neural Networks. NeurIPS 2021","https://arxiv.org/abs/2102.06604"],"cockpit_docs":["Cockpit: приборы и величины (документация)","https://cockpit.readthedocs.io/en/stable/api/instruments.html"],"traincheck":["Jiang et al. Training with Confidence: Catching Silent Errors in Deep Learning Training with Automated Proactive Checks. OSDI 2025","https://arxiv.org/abs/2506.14813"],"autotrainer":["Zhang, Zhai, Ma, Shen. AutoTrainer: An Automatic DNN Training Problem Detection and Repair System. ICSE 2021","https://people.cs.umass.edu/~shiqingma/papers/2021/Zhang2021ICSE.pdf"],"palm":["Chowdhery et al. PaLM: Scaling Language Modeling with Pathways (2022)","https://arxiv.org/abs/2204.02311"],"instab":["ML Engineering: Avoiding, Recovering From and Understanding Instabilities (сводка практик PaLM, OPT)","https://saforem2.github.io/ml-engineering/qmd/training/instabilities"],"k2v2":["K2-V2: A 360-Open, Reasoning-Enhanced LLM (2025)","https://arxiv.org/abs/2512.06201"],"k2h":["K2-Horizon: A Frontier Fleet of Open Source Language Models (2026)","https://arxiv.org/abs/2611.21003"],"spectral":["Спектральное выравнивание как ранний сигнал взрыва потерь (2025)","https://arxiv.org/abs/2510.04202"],"wandb":["Weights & Biases: оповещения run.alert()","https://docs.wandb.ai/models/runs/alert"],"tbdbg":["TensorBoard Debugger V2 (TF 2.3+): числовые проблемы","https://www.tensorflow.org/tensorboard/debugger_v2"],"ww":["Martin, Peng, Mahoney. Predicting trends in the quality of state-of-the-art neural networks without access to training or testing data. Nat. Commun. 2021","https://arxiv.org/abs/2002.06716"],"karpathy":["Karpathy, Building makemore Part 3: Activations & Gradients, BatchNorm (конспект лекции)","https://sam-watts.github.io/blog/notes/karpathy-zero-to-hero/makemore_3_act_init_bn.html"],"playbook":["Google Deep Learning Tuning Playbook: научный подход (scientific / nuisance / fixed)","https://developers.google.com/machine-learning/guides/deep-learning-tuning-playbook/scientific"],"pbt":["Jaderberg et al. Population Based Training of Neural Networks (2017)","https://arxiv.org/abs/1711.09846"]}};
+(function(){
+"use strict";
+const NS = "http://www.w3.org/2000/svg";
+const $ = (q, r) => (r || document).querySelector(q);
+const $$ = (q, r) => Array.from((r || document).querySelectorAll(q));
+function S(tag, attrs, parent, text){ const e = document.createElementNS(NS, tag); if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; }
+function H(tag, attrs, parent, html){ const e = document.createElement(tag); if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]); if (html != null) e.innerHTML = html; if (parent) parent.appendChild(e); return e; }
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const ru = (v, d) => (v == null || isNaN(v)) ? "—" : Number(v).toFixed(d == null ? 3 : d).replace(".", ",");
+const TIP = $("#tip");
+function showTip(e, html){ TIP.innerHTML = html; TIP.style.display = "block"; const w = TIP.offsetWidth, h = TIP.offsetHeight;
+  let x = e.clientX + 14, y = e.clientY + 14; if (x + w > innerWidth - 8) x = e.clientX - w - 14; if (y + h > innerHeight - 8) y = e.clientY - h - 14;
+  TIP.style.left = x + "px"; TIP.style.top = y + "px"; }
+function hideTip(){ TIP.style.display = "none"; }
+function tipOn(node, html){ node.addEventListener("mousemove", e => showTip(e, typeof html === "function" ? html(e) : html)); node.addEventListener("mouseleave", hideTip); }
+function frame(el, w, h, m){ el.innerHTML = ""; const svg = S("svg", {viewBox: `0 0 ${w} ${h}`, class: "chart", role: "img"}, el); return {svg, w, h, m, iw: w - m.l - m.r, ih: h - m.t - m.b}; }
+const lin = (d0, d1, r0, r1) => v => r0 + (v - d0) / (d1 - d0) * (r1 - r0);
+const lg = (d0, d1, r0, r1) => { const a = Math.log10(d0), b = Math.log10(d1); return v => r0 + (Math.log10(v) - a) / (b - a) * (r1 - r0); };
+function yGrid(f, y, ticks, fmt){ for (const t of ticks){ const yy = y(t); S("line", {x1: f.m.l, x2: f.w - f.m.r, y1: yy, y2: yy, class: "grid"}, f.svg); S("text", {x: f.m.l - 8, y: yy + 4, "text-anchor": "end"}, f.svg, fmt(t)); } }
+function xGrid(f, x, ticks, fmt){ for (const t of ticks){ const xx = x(t); S("line", {x1: xx, x2: xx, y1: f.m.t, y2: f.h - f.m.b, class: "grid"}, f.svg); S("text", {x: xx, y: f.h - f.m.b + 16, "text-anchor": "middle"}, f.svg, fmt(t)); } }
+function legend(el, items){ const d = H("div", {class: "legend"}, el); for (const [name, color] of items) H("span", null, d, `<i style="background:${color}"></i>${name}`); return d; }
+function rbar(svg, x, y, w, h, color, r){ r = Math.min(r == null ? 4 : r, Math.abs(w) / 2, Math.abs(h) / 2); return S("rect", {x, y, width: Math.max(0, w), height: Math.max(0, h), rx: r, fill: color}, svg); }
+
+/* ------------------------------------------------------------ tabs + stars */
+function go(id){ $$("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === id)); $$("section.tab").forEach(s => s.classList.toggle("on", s.id === id));
+  history.replaceState(null, "", "#" + id); window.scrollTo({top: 0}); if (RENDER[id] && !RENDER[id].done){ RENDER[id](); RENDER[id].done = true; } }
+$$("nav.tabs button").forEach(b => b.addEventListener("click", () => go(b.dataset.tab)));
+$$("[data-go]").forEach(b => b.addEventListener("click", () => go(b.dataset.go)));
+(function stars(){ const c = $("#stars"), x = c.getContext("2d"); function draw(){ c.width = innerWidth; c.height = innerHeight; let s = 12345;
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 260; i++){ const r = rnd() * 1.3 + 0.2; x.globalAlpha = 0.25 + rnd() * 0.6;
+  x.fillStyle = rnd() < 0.15 ? "#c9b6ff" : (rnd() < 0.2 ? "#9fc4ff" : "#ffffff"); x.beginPath(); x.arc(rnd() * c.width, rnd() * c.height, r, 0, 6.283); x.fill(); } }
+  draw(); addEventListener("resize", draw); })();
+
+/* ------------------------------------------------------------ math helpers */
+function invNorm(p){ // Acklam
+  const a = [-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02, 1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00];
+  const b = [-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02, 6.680131188771972e+01, -1.328068155288572e+01];
+  const c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00, -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00];
+  const d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00, 3.754408661907416e+00];
+  const pl = 0.02425; let q, r;
+  if (p < pl){ q = Math.sqrt(-2 * Math.log(p)); return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+  if (p > 1 - pl){ q = Math.sqrt(-2 * Math.log(1 - p)); return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+  q = p - 0.5; r = q * q; return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q / (((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1); }
+const expMax = N => N <= 1 ? 0 : invNorm((N - 0.375) / (N + 0.25)); // Blom
+const fmtMin = t => t < 1 ? "6 с" : t < 60 ? t + " мин" : (t / 60) + " ч";
+function wrapText(s, n){ const out = []; let line = ""; s.split(" ").forEach(w => { if ((line + " " + w).trim().length > n && line){ out.push(line.trim()); line = w; } else line += " " + w; });
+  if (line.trim()) out.push(line.trim()); return out; }
+const halfPP = n => 196 * Math.sqrt(0.25 / n);
+
+
+const SYS = DATA.systems, byId = Object.fromEntries(SYS.map(s => [s.id, s]));
+const SHORT = {trk: "трекеры", tbd: "TB Debugger", sm: "SageMaker", cockpit: "Cockpit", karpathy: "Карпати", tc: "TrainCheck",
+  at: "AutoTrainer", llm: "PaLM, OPT, K2", ww: "WeightWatcher", hpo: "Hyperband, PBT", us: "мы сегодня"};
+const SRC_KEYS = Object.keys(DATA.sources), srcNo = k => SRC_KEYS.indexOf(k) + 1;
+const cite = keys => keys.map(k => `<a href="${DATA.sources[k][1]}" target="_blank" rel="noopener">[${srcNo(k)}]</a>`).join(" ");
+const VCLS = {"берём": "b-good", "частично": "b-mid", "не берём": "b-bad"}, VICO = {"берём": "✓", "частично": "◐", "не берём": "✗"};
+
+// --- tiles ---------------------------------------------------------------------------------------------------------
+(function(){ const el = $("#tiles"); [
+    ["a", "18 из 20", `тихих ошибок обучения поймал TrainCheck за одну итерацию; детекторы по сигналам (потери, градиенты) — 2 из 20 ${cite(["traincheck"])}`],
+    ["c", "97%", `проблемных моделей AutoTrainer починил сам, перебирая исправления (495 моделей; точность в среднем +47%) ${cite(["autotrainer"])}`],
+    ["b", "≈ 20", `всплесков потерь у PaLM-540B даже с клипом; лечили откатом к точке до всплеска и пропуском батчей ${cite(["palm", "instab"])}`],
+    ["d", "~10 шагов", `за столько норма градиента предупреждает о всплеске (K2): по ней одной не успеть ${cite(["k2h"])}`]]
+  .forEach(([c, v, l]) => H("div", {class: "tile " + c}, el, `<div class="big">${v}</div><div class="lbl">${l}</div>`)); })();
+
+// --- 6.1 the ladder ------------------------------------------------------------------------------------------------------
+(function(){ const L = DATA.levels; const el = $("#c_ladder");
+  const colW = 214, f = frame(el, 1120, 330, {t: 40, r: 10, b: 20, l: 10}); const x0 = 20;
+  L.forEach((name, i) => { const x = x0 + i * colW, h = 40 + i * 44, y = f.h - f.m.b - h;
+    rbar(f.svg, x, y, colW - 14, h, `rgba(123,140,255,${0.10 + i * 0.07})`, 10);
+    S("text", {x: x + 10, y: y + 22, class: "lbl", style: "font-weight:700"}, f.svg, `${i} · ${name}`);
+    const here = SYS.filter(s => s.level === i);
+    here.forEach((s, j) => { const cy = y - 16 - j * 26; const nm = SHORT[s.id] || s.name, w = Math.min(colW - 14, 18 + nm.length * 7);
+      const g = S("g", {style: "cursor:default"}, f.svg);
+      rbar(g, x, cy - 15, w, 22, "rgba(30,42,90,.95)", 8); S("rect", {x, y: cy - 15, width: w, height: 22, rx: 8, fill: "none", stroke: "#5b6cc4"}, g);
+      S("text", {x: x + 8, y: cy + 1, style: "fill:#e8ecf7;font-size:12px"}, g, nm);
+      tipOn(g, `<b>${s.name}</b><br>измеряет: ${s.watch}<br>делает: ${s.act}<br>${s.ev}<br><i>берём: ${s.take}</i>`); }); });
+  // where we are and where the harness goes
+  const mark = (lv, label, col, tip) => { const x = x0 + lv * colW + 18, y = f.h - f.m.b - 12;   // inside the bar, at its foot
+    const g = S("g", null, f.svg);
+    S("path", {d: `M${x - 8},${y} l8,-13 l8,13 z`, fill: col, stroke: css("--surface"), "stroke-width": 1.5}, g);
+    S("text", {x: x + 13, y: y - 1, style: `fill:${col};font-size:12px;font-weight:700`}, g, label); tipOn(g, tip); };
+  mark(2, "мы сегодня", "#ffb86b", "<b>мы сегодня</b><br>NaN останавливает прогон (StabilityGuard, строгий режим); EarlyStopping и ReduceLROnPlateau по val_loss");
+  mark(3, "цель для здоровья", "#7fe0c6", "<b>цель харнесса для здоровья обучения</b><br>откат к последней хорошей точке и снижение LR, всё в журнале (вопрос F)");
+  S("text", {x: x0, y: 20, class: "small"}, f.svg, "ступень 4 («чинит сам») для качества — только через воронку и лида: иначе подгонка под проверку"); })();
+
+// --- 6.2 the matrix ------------------------------------------------------------------------------------------------------
+(function(){ const sig = DATA.signals, cols = SYS.map(s => s.id).concat(["us"]);
+  const short = SHORT;
+  const labW = 270, cw = 76, rh = 28, top = 96;
+  const f = frame($("#c_matrix"), labW + cols.length * cw + 60, top + sig.length * rh + 14, {t: top, r: 60, b: 14, l: labW});
+  cols.forEach((c, j) => { const cx = labW + j * cw + cw / 2;
+    const t = S("text", {x: cx, y: top - 10, transform: `rotate(-35 ${cx} ${top - 10})`, class: "lbl", style: c === "us" ? "font-weight:700;fill:#ffb86b" : ""}, f.svg, short[c]);
+    if (c === "us") S("rect", {x: labW + j * cw + 2, y: top - 4, width: cw - 4, height: sig.length * rh + 6, rx: 10, fill: "rgba(255,184,107,.07)", stroke: "rgba(255,184,107,.35)"}, f.svg); });
+  sig.forEach(([name, cells, us], i) => { const y = top + i * rh;
+    if (i % 2 === 0) S("rect", {x: 6, y, width: f.w - 16, height: rh, rx: 6, fill: "rgba(255,255,255,.025)"}, f.svg);
+    S("text", {x: labW - 10, y: y + rh / 2 + 4, "text-anchor": "end", class: "lbl"}, f.svg, name);
+    cols.forEach((c, j) => { const cx = labW + j * cw + cw / 2, cy = y + rh / 2;
+      const v = c === "us" ? us[0] : (cells[c] || 0);
+      const hit = S("rect", {x: cx - cw / 2 + 2, y: y + 1, width: cw - 4, height: rh - 2, fill: "transparent"}, f.svg);
+      if (c === "us"){ const col = v === 2 ? "#00a888" : v === 1 ? "#338ced" : "#eb6263";
+        if (v) S("circle", {cx, cy, r: 6, fill: v === 2 ? col : "none", stroke: col, "stroke-width": 2}, f.svg);
+        else S("line", {x1: cx - 7, x2: cx + 7, y1: cy, y2: cy, stroke: col, "stroke-width": 2.5}, f.svg);
+        tipOn(hit, `<b>${name}</b> — мы сегодня<br>${v === 2 ? "есть правило" : v === 1 ? "пишем, правила нет" : "не пишем"}: ${us[1]}`); }
+      else if (v){ S("circle", {cx, cy, r: 6, fill: v === 2 ? "#c9d2ff" : "none", stroke: v === 2 ? "#c9d2ff" : "#8a95c2", "stroke-width": 1.8}, f.svg);
+        const s = byId[c]; tipOn(hit, `<b>${name}</b> — ${s.name}<br>${v === 2 ? "действует" : "показывает или пишет"}<br>${s.act}`); } }); });
+  const covered = cols.slice(0, -1).map(c => [short[c], sig.filter(([, cells]) => cells[c]).length]);
+  const us = sig.map(r => r[2][0]);
+  $("#mnote").innerHTML = `Покрытие сигналов: ${covered.map(([n, k]) => `${n} — ${k}`).join(", ")}. Мы сегодня: правило есть у ${us.filter(v => v === 2).length} сигналов, ` +
+    `пишем без правила ${us.filter(v => v === 1).length}, не пишем ${us.filter(v => v === 0).length} из ${sig.length}. Ни одна система не закрывает всё: ` +
+    "их сильные стороны дополняют друг друга."; })();
+
+// --- 6.3 the systems ---------------------------------------------------------------------------------------------------------
+(function(){ const el = $("#sys");
+  SYS.forEach(s => H("div", {class: "g"}, el, `<span class="badge ${VCLS[s.verdict]}">${VICO[s.verdict]} ${s.verdict}</span> ` +
+    `<span class="lvchip">ступень ${s.level} · ${DATA.levels[s.level]}</span><h4>${s.name}</h4>` +
+    `<div class="kv"><b>измеряет</b><span>${s.watch}</span><b>делает</b><span>${s.act}</span><b>факт</b><span>${s.ev}</span>` +
+    `<b>берём</b><span>${s.take}</span></div><div class="src">источники: ${cite(s.src)}</div>`)); })();
+
+// --- 6.4 our harness ----------------------------------------------------------------------------------------------------------
+(function(){ const T = DATA.harness;
+  T.tiers.forEach(([title, chips]) => H("div", null, $("#tiers"), `<h4>${title}</h4>${chips.map(c => `<span class="chip">${c}</span>`).join("")}`));
+  const tb = $("#pb"); H("tr", null, H("thead", null, tb), "<th>класс тревоги</th><th>примеры</th><th>действие</th><th>кто решает</th>");
+  const body = H("tbody", null, tb); T.playbook.forEach(r => H("tr", null, body, r.map(c => `<td>${c}</td>`).join(""))); 
+  H("div", {class: "note", style: "margin-top:8px"}, $(".pbwrap"), `LR — «мешающий» гиперпараметр: при сравнении вариантов его подбирают для каждого отдельно ${cite(["playbook"])}; у нас это NT-329. Всплеск — по устойчивому z-score от скользящей медианы, как в K2 ${cite(["k2h"])}.`); })();
+
+// --- decision and sources ---------------------------------------------------------------------------------------------------------
+(function(){ const D = DATA.question, el = $("#decision"); H("h3", null, el, "Решение для вас: " + D.q);
+  D.options.forEach((o, i) => H("div", {class: "opt" + (i === 1 ? " rec" : "")}, el, `<span class="k">${o[0]}</span><span>${o[1]}</span>`));
+  H("div", {class: "note"}, el, D.note);
+  const ol = $("#srcs"); SRC_KEYS.forEach(k => H("li", null, ol, `${DATA.sources[k][0]} — <a href="${DATA.sources[k][1]}" target="_blank" rel="noopener">${DATA.sources[k][1]}</a>`)); })();
+})();
+</script>
+</body>
+</html>

@@ -94,7 +94,7 @@ the funnel; in the morning, page 6 finished at the owner's request)._
   `.claude/settings.json` (the owner's edit).
 - **Pull requests:** none open into `remediation/plan`. #1 and #8 into `master` are the owner's.
 
-## Waiting for the owner (13 open)
+## Waiting for the owner (14 open)
 
 - **D. Which architecture path** (page 6, sections 4.8 and 4.10, the fork of checks)? The night adds evidence for (a):
   - hygiene brings the network level with the simple models, not above them;
@@ -111,6 +111,14 @@ the funnel; in the morning, page 6 finished at the owner's request)._
   Q7 scope v1 (2026-10-16); commit `.claude/settings.json` (D-061); NT-143 `permissions.deny`; NT-144 env security
   updates; NT-050 budget heads-up.
 - **Not a question:** D-073 is the lead's decision. The owner may revoke it before NT-323 merges.
+- **F (asked 2026-12-02; page 8, 8_training_control.html): what may the harness autopilot do on its own?**
+  - (a) only stop and diagnose;
+  - (b) also roll back to the last good checkpoint and lower the LR, at most twice per run, all logged (recommended);
+  - (c) also change the architecture or the hyperparameters, only in the funnel's exploratory stages and at run
+    level, through the lead.
+
+  In every option the harness repairs training health on its own, but never tunes toward prediction quality on
+  verdict data.
 - **Not a question:** D-074's readings are the lead's, and the owner may correct them:
   - each A/B arm gets its own LR;
   - the contract blocks, except on the LR, where it only warns until calibrated;
