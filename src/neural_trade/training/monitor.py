@@ -24,6 +24,11 @@ The detector functions below are pure (no TensorFlow): ``scripts/calibrate_monit
 The GRU "gate" detector reads the Bi-GRU's output (bounded by tanh), the fraction of units with |h| above a
 bound: a saturated gate holds its cell at +-1, which the output shows; the gates themselves are not exposed by
 Keras's fused layer.
+
+Two small files feed the live training panel (NT-328, ``notebook/live_panel.py``), both written at the cadences
+above and nothing else: ``steps.jsonl`` (one line per ``every_steps`` batches: the window loss) and ``probe.jsonl``
+(one line per epoch: the probe's statistics and histograms of P(up) and sigma). Telemetry: a failed write is
+logged and never stops the run.
 """
 from __future__ import annotations
 
@@ -48,6 +53,10 @@ _log = logging.getLogger(__name__)
 
 THRESHOLDS_FILE = Path(__file__).resolve().parents[3] / "configs" / "monitor_thresholds_v1.yaml"
 _EPS = 1e-12
+STEPS_FILE = "steps.jsonl"
+PROBE_FILE = "probe.jsonl"
+P_UP_EDGES = [round(i / 20, 2) for i in range(21)]                       # 20 bins on [0, 1]
+LOG10_SIGMA_EDGES = [round(-2 + i * 0.1, 1) for i in range(31)]           # log10(sigma / the target's spread)
 
 
 class HardAlarmError(RuntimeError):
@@ -520,6 +529,20 @@ class MonitorCore:
 
 
 # --------------------------------------------------------------------------- the callback
+def _finite(obj, path: str, bad: List[str]):
+    """``obj`` with every non-finite float replaced by None; the paths of the replaced values go to ``bad``."""
+    if isinstance(obj, float) or isinstance(obj, np.floating):
+        if math.isfinite(float(obj)):
+            return float(obj)
+        bad.append(path)
+        return None
+    if isinstance(obj, Mapping):
+        return {k: _finite(v, f"{path}/{k}" if path else str(k), bad) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_finite(v, f"{path}[{i}]", bad) for i, v in enumerate(obj)]
+    return obj
+
+
 def _bounds_of(model) -> Dict[str, float]:
     cfg = getattr(model, "config", None)
     out: Dict[str, float] = {}
@@ -559,6 +582,10 @@ class TrainingMonitor(tf.keras.callbacks.Callback):
         self.epoch_costs: List[Dict[str, float]] = []     # per epoch: wall seconds, steps, this callback's seconds
         self._t_epoch = 0.0
         self._sb0 = 0.0
+        self._epoch_idx = 0
+        self._probe_detail: Dict[str, Any] = {}
+        self.n_write_errors = 0
+        self._errors_reported = 0
         # a device sync is forced only here, for the one scalar read every `every_steps` batches
         self._supports_tf_logs = True
 
@@ -599,7 +626,26 @@ class TrainingMonitor(tf.keras.callbacks.Callback):
             _log.warning("TrainingMonitor: the output probe could not be built", exc_info=True)
 
     # -- steps
+    def _append(self, name: str, obj: Mapping[str, Any]) -> None:
+        """One JSON line next to alarms.jsonl (telemetry: never raises). A non-finite number is written as null and its
+        path listed under ``nonfinite``, so the line (and the panel's view of that epoch) is kept. The first failed write
+        is logged with its traceback; later ones are only counted (``n_write_errors``, one summary line per epoch)."""
+        if self.log.path is None:
+            return
+        try:
+            bad: List[str] = []
+            clean = _finite(obj, "", bad)
+            if bad:
+                clean = {**clean, "nonfinite": bad}
+            with open(self.log.path.parent / name, "a", encoding="utf-8") as f:
+                f.write(json.dumps(clean, allow_nan=False) + "\n")
+        except Exception:
+            self.n_write_errors += 1
+            if self.n_write_errors == 1:
+                _log.warning("TrainingMonitor: could not write %s (further failures are only counted)", name, exc_info=True)
+
     def on_epoch_begin(self, epoch, logs=None):
+        self._epoch_idx = int(epoch)
         self._k0, self._m0, self._steps_in_epoch = 0, 0.0, 0
         self._t_epoch, self._sb0 = time.perf_counter(), self.seconds_batch
 
@@ -620,6 +666,8 @@ class TrainingMonitor(tf.keras.callbacks.Callback):
             else:
                 w = float("nan")
             self._k0, self._m0 = k, m if math.isfinite(m) else self._m0
+            self._append(STEPS_FILE, {"step": self._batches, "epoch": self._epoch_idx, "batch": k,
+                                      "loss": float(w) if math.isfinite(w) else None})
             if self.core is not None:
                 self.core.observe_window_loss(self._batches, w)
         finally:
@@ -628,9 +676,13 @@ class TrainingMonitor(tf.keras.callbacks.Callback):
 
     # -- epochs
     def _probe_stats(self) -> Dict[str, float]:
+        """The detectors' probe statistics. This block is the one NT-327 shipped; the panel's histograms are computed
+        in :meth:`_probe_hists`, behind their own guard, so a failure there never changes what the detectors read."""
         out: Dict[str, float] = {}
+        self._probe_detail = {}
         if self._probe_model is None:
             return out
+        res, n_h, y = None, 0, None
         try:
             x = self.probe_x
             res = self._probe_model(x)
@@ -649,7 +701,32 @@ class TrainingMonitor(tf.keras.callbacks.Callback):
                 out["probe/gru_saturation"] = float(np.mean(np.abs(res[self._gru_index]) > bound))
         except Exception:
             _log.warning("TrainingMonitor: the output probe failed", exc_info=True)
+            return out
+        self._probe_hists(res, n_h, y)
         return out
+
+    def _probe_hists(self, res, n_h: int, y) -> None:
+        """Histograms and quantiles of P(up) and sigma for ``probe.jsonl`` (NT-328). Own guard: nothing here may touch the
+        detectors' inputs; an empty probe batch just leaves the panel's distributions without that epoch."""
+        try:
+            hist: Dict[str, Any] = {"p_up": {}, "log10_sigma_ratio": {}, "p_up_q": {}, "sigma_ratio_q": {}}
+            for i in range(n_h):
+                p_up = res[3 * i + 1].reshape(-1)
+                var = np.maximum(res[3 * i + 2].reshape(-1), 0.0)
+                spread = float(np.std(y[:, i])) if y is not None and y.ndim == 2 and y.shape[1] > i else 1.0
+                ratio = np.sqrt(var) / max(spread, _EPS)
+                lr = np.log10(np.maximum(ratio, 10.0 ** LOG10_SIGMA_EDGES[0]))
+                hist["p_up"][f"h{i}"] = np.histogram(np.clip(p_up, 0.0, 1.0), bins=P_UP_EDGES)[0].astype(int).tolist()
+                hist["log10_sigma_ratio"][f"h{i}"] = np.histogram(
+                    np.clip(lr, LOG10_SIGMA_EDGES[0], LOG10_SIGMA_EDGES[-1]), bins=LOG10_SIGMA_EDGES)[0].astype(int).tolist()
+                hist["p_up_q"][f"h{i}"] = [float(v) for v in np.quantile(p_up, [0.05, 0.5, 0.95])]
+                hist["sigma_ratio_q"][f"h{i}"] = [float(v) for v in np.quantile(ratio, [0.05, 0.5, 0.95])]
+            if self._gru_index is not None:
+                hist["gru_abs_q"] = [float(v) for v in np.quantile(np.abs(res[self._gru_index]), [0.5, 0.9, 0.99])]
+            self._probe_detail = hist
+        except Exception:
+            self._probe_detail = {}
+            _log.debug("TrainingMonitor: the probe histograms were not computed", exc_info=True)
 
     def _row(self, epoch, logs) -> Dict[str, Any]:
         row: Dict[str, Any] = {"epoch": int(epoch), "n_steps": self._steps_in_epoch}
@@ -681,7 +758,17 @@ class TrainingMonitor(tf.keras.callbacks.Callback):
                 except (TypeError, ValueError):
                     continue
             self.core.step = self._batches
-            self.core.observe_epoch(self._row(epoch, clean))
+            row = self._row(epoch, clean)
+            if self._probe_detail:
+                self._append(PROBE_FILE, {"epoch": int(epoch), "step": self._batches, "time": time.time(),
+                                          "stats": {k: v for k, v in row.items() if k.startswith("probe/")},
+                                          "p_up_edges": P_UP_EDGES, "log10_sigma_edges": LOG10_SIGMA_EDGES,
+                                          **self._probe_detail})
+            if self.n_write_errors > self._errors_reported:
+                _log.warning("TrainingMonitor: %d telemetry write(s) failed in epoch %d (%d in all)",
+                             self.n_write_errors - self._errors_reported, int(epoch) + 1, self.n_write_errors)
+                self._errors_reported = self.n_write_errors
+            self.core.observe_epoch(row)
         finally:
             now = time.perf_counter()
             self.seconds_epoch += now - t0
@@ -707,5 +794,5 @@ def build_monitor(config=None, run_dir=None, *, val_x=None, val_y=None, run_id=N
     return TrainingMonitor(run_dir, thresholds=th, probe_x=px, probe_y=py, run_id=run_id)
 
 
-__all__ = ["ALL_DETECTORS", "EPOCH_DETECTORS", "STEP_DETECTORS", "HardAlarmError", "MonitorCore", "Skip",
+__all__ = ["LOG10_SIGMA_EDGES", "PROBE_FILE", "P_UP_EDGES", "STEPS_FILE", "ALL_DETECTORS", "EPOCH_DETECTORS", "STEP_DETECTORS", "HardAlarmError", "MonitorCore", "Skip",
            "Thresholds", "TrainingMonitor", "build_monitor", "load_thresholds"]

@@ -783,6 +783,48 @@ learning-rate change (what an autopilot may do is STATUS question F).
 - **Cost.** The step hook reads one scalar every 10 batches; the epoch hook costs one probe forward pass per epoch.
   Measured numbers: `runs/impl_logs/nt-327/cost.md`.
 
+### Live training panel (NT-328, D-074)
+
+Notebook `10_live_training_panel` (code: `notebook/live_panel.py`, the reader `telemetry/run_view.py`, the figures
+`visualization/live_training.py`) shows a run in its first minutes. It attaches to **any** run directory, finished or
+still training: `LivePanel.attach("runs/<id>")`, or `attach()` for the newest notebook run (a run that has no serving
+bundle yet counts). `panel.widget()` has one tab per view and `panel.watch()` redraws the open tab every
+`REFRESH_SECONDS` (5) in its own thread; reading is incremental (only the bytes appended
+since the last refresh), never touches the training.
+
+- **Views.** Alarms (every detector of the thresholds file on a step axis, each alarm's value, likely cause and what to
+  check); losses per term (the total against optimizer steps, then every term per horizon, training dotted, validation
+  solid); gradients and the learning rate (norms against the clip level, the clipped share against the monitor's line,
+  LR, the gradient share per term, the terms' value shares, the loss weights against the calibration clamp);
+  saturation (Bi-GRU output, up calls, the variance floor, the spread of P(up), sigma against the target's spread,
+  non-finite steps); the distributions of P(up) and sigma on the monitor's fixed probe batch; validation against the
+  simple baselines (base-rate BCE, Brier skill, balanced accuracy, MCC inside their no-skill bands).
+- **Not logged is said, not drawn empty.** Each view names the missing file or column. Per-term gradient shares need
+  `PROBE_GRADIENTS: true` (about 10% slower, off by default). A run trained before the training monitor (NT-327) has no
+  `alarms.jsonl`; a run from before NT-328 has no `steps.jsonl` (window losses) or `probe.jsonl` (the histograms).
+- **Two small files the monitor writes** (at its own cadence: one line per 10 batches and one per epoch):
+  `steps.jsonl` (`step`, `epoch`, `batch`, `loss`: the window loss) and `probe.jsonl` (per epoch: the probe statistics,
+  20-bin histograms of P(up) on [0, 1] and 30-bin histograms of log10 (sigma / the target's spread) on [-2, 1], the
+  5-50-95% quantiles and the Bi-GRU |h| quantiles). A non-finite value is written as `null` with its path under
+  `nonfinite` (the epoch keeps its line and the panel shows a gap). The histograms are computed behind their own guard,
+  so they never change what the detectors read. The first failed write is logged with its traceback, later ones are only
+  counted (`n_write_errors`, one summary line per epoch); a failed write never stops the run.
+- **Controls.** `LivePanel.launch(cfg, "runs")` starts the training in a thread (`TrainingSession`): Pause holds it after
+  the current batch, Resume continues, Stop ends it after the current batch and the run is still evaluated. Every press is
+  appended to `<run dir>/control.jsonl` and a stopped run's `status.json` gets `stopped_by_user` and
+  `stopped_after_epochs`; the panel shows "stopped by user". The check is the session callback's event test at batch end
+  (O(1), no file access); the files are written only when a button is pressed. An attached run (another process) can only
+  be watched. Notebook 01 shows the compact version while it trains: the alarm strip beside its progress bars and buttons.
+
+- **Final states and when the poller stops.** `watch()` ends after one last redraw when the run is `finished`, `stopped by
+  user`, `stopped by alarm` (a hard alarm), `failed` (a run launched here whose training raised: the header shows the
+  error, recorded as a `failed` line in `control.jsonl`) or `stalled` (no file of the run changed for `stale_after`
+  seconds, default 300 = 5 min, and it never reported done: a crashed or abandoned attached run; call `watch()` again if it
+  resumes). A launched run whose own thread is alive is never stalled. After Stop the state stays `stopping` until the
+  `stopped` record is written, so the last state shows the stop. Status colours are used only for bad outcomes (with a
+  cross); the monitor's thresholds are drawn dashed and worded by their severity in the thresholds file ("soft alarm" or
+  "stops the run").
+
 ### Frozen sweep scripts
 
 What exists today (one GPU job at a time; `ablate.py` and `direction_experiments.py` resume,

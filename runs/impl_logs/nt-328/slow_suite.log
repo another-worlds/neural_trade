@@ -1,0 +1,376 @@
+5a6372d7f4ea7537b27547760c64a267d9e462ef
+bringing up nodes...
+bringing up nodes...
+
+.................................................F                       [100%]
+================================== FAILURES ===================================
+_ test_the_probe_does_not_change_training_epoch_metrics_are_bitwise_equal_and_verdicts_equal _
+[gw4] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+
+tmp_path = WindowsPath('C:/Users/Step/AppData/Local/Temp/pytest-of-Step/pytest-3116/popen-gw4/test_the_probe_does_not_change0')
+bars_csv = WindowsPath('C:/Users/Step/AppData/Local/Temp/pytest-of-Step/pytest-3116/popen-gw4/stability_data0/bars.csv')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001DE86012A40>
+
+    @pytest.mark.stability
+    @pytest.mark.slow
+    def test_the_probe_does_not_change_training_epoch_metrics_are_bitwise_equal_and_verdicts_equal(tmp_path, bars_csv,
+                                                                                                     monkeypatch):
+        """The acceptance of NT-191 (1): the same real tiny cell with the probe off and on. The keys a verdict reads are
+        exact: `loss`, every `val_*` key and every integer-valued counter (non-finite steps, masked-term counts) are
+        bitwise equal. Every other numeric key (period/*, lambda_*, lr, grad_norm_*, contrib_*, the per-term training sums
+        such as nll_loss) may differ by at most 2 * 1.19e-7 * max(|x|, 1) (2 to 4 float32 ULP of x). One comparison saw nll_loss differ by 1 ULP (5.028296947 off
+        against 5.028297424 on) while a later probe-on run was bitwise equal to probe-off, so the cause of that gap
+        (the probe graph or run-to-run noise) is not established. Two runs of ONE setup differ
+        in the 7th digit unless DETERMINISTIC_GRU is on (NT-114: 5.028296947 against 5.028297901 in nll_loss, probe off in
+        both), so the comparison runs with it."""
+        monkeypatch.setitem(st.PROFILES["tiny"], "DETERMINISTIC_GRU", True)
+        off = st.run_harness(profile="tiny", csv=bars_csv, store=tmp_path / "off", case_ids=["control"], seeds=[0],
+                             probe="off")
+        on = st.run_harness(profile="tiny", csv=bars_csv, store=tmp_path / "on", case_ids=["control"], seeds=[0],
+                            probe="on")
+        from neural_trade.telemetry.epoch_logger import read_metrics
+    
+        def metrics(res, root):
+            (row,) = RunStore(root).index.rows(res.scenario)
+            return read_metrics(root / row["run_dir"] / "metrics.jsonl")
+    
+>       a, b = metrics(off, tmp_path / "off"), metrics(on, tmp_path / "on")
+
+tests\test_stability_harness.py:1539: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_stability_harness.py:1537: in metrics
+    return read_metrics(root / row["run_dir"] / "metrics.jsonl")
+src\neural_trade\telemetry\epoch_logger.py:157: in read_metrics
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+C:\Users\Step\miniforge3\envs\nt\lib\pathlib.py:1134: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('C:/Users/Step/AppData/Local/Temp/pytest-of-Step/pytest-3116/popen-gw4/test_the_probe_does_not_change0/on/scenarios/stab-20261202T184314Z-tiny/20261202T184314Z-5a6372d7-c9b53b14-control__f-2__s0-ca41a6/metrics.jsonl')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return self._accessor.open(self, mode, buffering, encoding, errors,
+                                   newline)
+E       FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\Step\\AppData\\Local\\Temp\\pytest-of-Step\\pytest-3116\\popen-gw4\\test_the_probe_does_not_change0\\on\\scenarios\\stab-20261202T184314Z-tiny\\20261202T184314Z-5a6372d7-c9b53b14-control__f-2__s0-ca41a6\\metrics.jsonl'
+
+C:\Users\Step\miniforge3\envs\nt\lib\pathlib.py:1119: FileNotFoundError
+---------------------------- Captured stdout call -----------------------------
+[scenario stab-20261202T184148Z-tiny] cell 1/1 control__f-2__s0 (dev fold -2, seed 0)
+Starting enhanced model training with extended trend features...
+Dataset length after cleaning: 3000
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-13 04:29:00+00:00
+Sequences with extended trends: (700, 60), (700, 3), Extended: (700, 3)
+[OK] Limited sequence set from 2921 to 700 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 700
+   Train sequences: 136 (batches/epoch: 5)
+   Val sequences:   46   Cal sequences: 46   (purge gap: 80 sequences, fold 4)
+   Test sequences:  116 (batches: 4)
+TRUNK_INPUT_NORM: statistics of 11 channels from 136 training windows (std 0.1402..19.78, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 136 training windows (std 0.06458..1.098)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 108 masked training windows (51 up), |w| 6.838, b 0.2477
+DIRECTION_SKIP_INIT logistic: h1 fitted on 116 masked training windows (53 up), |w| 6.11, b -1.156
+DIRECTION_SKIP_INIT logistic: h2 fitted on 113 masked training windows (41 up), |w| 7.708, b -1.491
+[calib] Warm-up forward passes over 1/5 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/5 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=1.058759  1.0000 → 0.7291
+  λ_point        med=0.714710  1.0000 → 1.0800
+  λ_long         med=0.631270  1.0000 → 1.2228
+  λ_trend        med=0.731382  0.0000 → 0.0000
+  λ_dir          med=0.170980  1.0000 → 4.5147
+  λ_var          med=2.207641  1.0000 → 0.3497
+  λ_vol          med=0.449938  0.0000 → 0.1000
+  λ_crps         med=0.953480  1.0000 → 0.8096
+  λ_ece          med=0.071786  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=1.585924  0.1000 → 0.1000
+  λ_casimir      med=0.021276  0.1000 → 0.1000
+  λ_hd           med=0.656506  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.771915  d_global=1.0  warmup=1/5  sample=1/5  clamp=[0.1, 20.0]
+Training for 1 epochs...
+Epoch 0: Indicator params logged to C:\Users\Step\AppData\Local\Temp\pytest-of-Step\pytest-3116\popen-gw4\test_the_probe_does_not_change0\off\scenarios\stab-20261202T184148Z-tiny\20261202T184148Z-5a6372d7-37ff4c17-control__f-2__s0-63d357\indicator_params_history.csv
+
+=== Indicator Learning Summary ===
+Total epochs tracked: 1
+Parameters logged per epoch: ~382
+CSV saved to: C:\Users\Step\AppData\Local\Temp\pytest-of-Step\pytest-3116\popen-gw4\test_the_probe_does_not_change0\off\scenarios\stab-20261202T184148Z-tiny\20261202T184148Z-5a6372d7-37ff4c17-control__f-2__s0-63d357\indicator_params_history.csv
+Serving the weights of epoch 1 of 1 (val_loss 188.7286): best validation epoch, restored after training (EarlyStopping did not stop the run: 1 epochs ran)
+model_checkpoint wrote the best-on-validation weights to C:\Users\Step\AppData\Local\Temp\pytest-of-Step\pytest-3116\popen-gw4\test_the_probe_does_not_change0\off\scenarios\stab-20261202T184148Z-tiny\20261202T184148Z-5a6372d7-37ff4c17-control__f-2__s0-63d357\weights.h5
+Evaluating enhanced model...
+
+[Diagnostic: Prediction Statistics]
+  h0(10min): pred_mean=-94.085663, true_mean=-16.144800 | pred_std=49.979389, true_std=196.629486
+         pred_range=[-189.018768, 33.047443], true_range=[-726.171875, 351.937500]
+  h1(15min): pred_mean=-161.902847, true_mean=-24.647158 | pred_std=86.607521, true_std=210.945587
+         pred_range=[-318.615509, 104.730797], true_range=[-703.531250, 373.882812]
+  h2(20min): pred_mean=-71.212357, true_mean=-35.381737 | pred_std=138.938522, true_std=243.637054
+         pred_range=[-429.207916, 240.740723], true_range=[-642.562500, 400.203125]
+
+Fitting CalibrationPipeline on the calibration split...
+CalibrationPipeline: fitting on 46 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 1000.0000
+  TemperatureScaler [h0]: T = 1000 is at the upper bound [0.01, 1000]: the NLL has no interior minimum on this block
+  TemperatureScaler [h1]: T = 6.2147
+  TemperatureScaler [h2]: T = 5.2670
+Delta shrinkage (least-squares scale of the price heads on this block): h0 0.391, h1 0.623, h2 0.000
+
+[2/2] Conformal regressors (price delta intervals, scale=realized_vol)...
+ConformalRegressor: fitted on 46 samples, median score = 0.4381
+  [h0] coverage @ alpha=0.10: 0.935 (target >= 0.90),  mean half-width 312.39 raw units
+ConformalRegressor: fitted on 46 samples, median score = 0.2724
+  [h1] coverage @ alpha=0.10: 0.935 (target >= 0.90),  mean half-width 203.56 raw units
+ConformalRegressor: fitted on 46 samples, median score = 0.3167
+  [h2] coverage @ alpha=0.10: 0.935 (target >= 0.90),  mean half-width 297.71 raw units
+
+CalibrationPipeline: fitting complete.
+  [test] h0: conformal coverage@90 = 0.853 (target >= 0.90), mean width = 574.24 raw units, T = 1000.000
+  [test] h1: conformal coverage@90 = 0.543 (target >= 0.90), mean width = 374.18 raw units, T = 6.215
+  [test] h2: conformal coverage@90 = 0.750 (target >= 0.90), mean width = 547.25 raw units, T = 5.267
+Dataset length after cleaning: 3000
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-13 04:29:00+00:00
+SignalFrame.build: no usable direction signal on ['h0'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+SignalFrame.build: no usable direction signal on ['h0'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+[scenario stab-20261202T184148Z-tiny] control__f-2__s0 done in 85.8 s -> C:\Users\Step\AppData\Local\Temp\pytest-of-Step\pytest-3116\popen-gw4\test_the_probe_does_not_change0\off\scenarios\stab-20261202T184148Z-tiny\20261202T184148Z-5a6372d7-37ff4c17-control__f-2__s0-63d357 (net Sharpe 70.85378081618047, trades 7.0)
+[scenario stab-20261202T184314Z-tiny] cell 1/1 control__f-2__s0 (dev fold -2, seed 0)
+Starting enhanced model training with extended trend features...
+Dataset length after cleaning: 3000
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-13 04:29:00+00:00
+Sequences with extended trends: (700, 60), (700, 3), Extended: (700, 3)
+[OK] Limited sequence set from 2921 to 700 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 700
+   Train sequences: 136 (batches/epoch: 5)
+   Val sequences:   46   Cal sequences: 46   (purge gap: 80 sequences, fold 4)
+   Test sequences:  116 (batches: 4)
+TRUNK_INPUT_NORM: statistics of 11 channels from 136 training windows (std 0.1402..19.78, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 136 training windows (std 0.06458..1.098)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 108 masked training windows (51 up), |w| 6.838, b 0.2477
+DIRECTION_SKIP_INIT logistic: h1 fitted on 116 masked training windows (53 up), |w| 6.11, b -1.156
+DIRECTION_SKIP_INIT logistic: h2 fitted on 113 masked training windows (41 up), |w| 7.708, b -1.491
+[calib] Warm-up forward passes over 1/5 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/5 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=1.058759  1.0000 → 0.7291
+  λ_point        med=0.714710  1.0000 → 1.0800
+  λ_long         med=0.631270  1.0000 → 1.2228
+  λ_trend        med=0.731382  0.0000 → 0.0000
+  λ_dir          med=0.170980  1.0000 → 4.5147
+  λ_var          med=2.207641  1.0000 → 0.3497
+  λ_vol          med=0.449938  0.0000 → 0.1000
+  λ_crps         med=0.953480  1.0000 → 0.8096
+  λ_ece          med=0.071786  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=1.585924  0.1000 → 0.1000
+  λ_casimir      med=0.021276  0.1000 → 0.1000
+  λ_hd           med=0.656506  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.771915  d_global=1.0  warmup=1/5  sample=1/5  clamp=[0.1, 20.0]
+Training for 1 epochs...
+[scenario stab-20261202T184314Z-tiny] control__f-2__s0 failed
+Traceback (most recent call last):
+  File "D:\Разобрать\nt\nt_328\src\neural_trade\experiments\runner.py", line 341, in run_cell
+    result = self.trainer(ctx, calibrate=sc.run.calibrate, save_artifacts=sc.run.save_artifacts)
+  File "D:\Разобрать\nt\nt_328\src\neural_trade\experiments\stability.py", line 426, in __call__
+    return train_cell(ctx, calibrate=calibrate, save_artifacts=save_artifacts)
+  File "D:\Разобрать\nt\nt_328\src\neural_trade\experiments\runner.py", line 69, in train_cell
+    return train_and_evaluate(config=ctx.config, run_context=ctx, force=True, calibrate=calibrate,
+  File "D:\Разобрать\nt\nt_328\src\neural_trade\training\trainer.py", line 428, in train_and_evaluate
+    history = custom_model.fit(
+  File "D:\Разобрать\nt\nt_328\src\neural_trade\training\custom_model.py", line 441, in fit
+    return super().fit(*args, callbacks=cbs, **kwargs)
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\keras\utils\traceback_utils.py", line 70, in error_handler
+    raise e.with_traceback(filtered_tb) from None
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\execute.py", line 54, in quick_execute
+    tensors = pywrap_tfe.TFE_Py_Execute(ctx._handle, device_name, op_name,
+tensorflow.python.framework.errors_impl.ResourceExhaustedError: Graph execution error:
+
+Detected at node 'gradient_tape/cond_3/custom_train_model/model/conv1d_2/Conv1D/Conv2DBackpropInput_14' defined at (most recent call last):
+    File "<string>", line 1, in <module>
+    File "<string>", line 8, in <module>
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\execnet\gateway_base.py", line 1806, in serve
+      WorkerGateway(io=io, id=id, _startcount=2).serve()
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\execnet\gateway_base.py", line 1273, in serve
+      self._execpool.integrate_as_primary_thread()
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\execnet\gateway_base.py", line 389, in integrate_as_primary_thread
+      self._perform_spawn(reply)
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\execnet\gateway_base.py", line 411, in _perform_spawn
+      reply.run()
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\execnet\gateway_base.py", line 341, in run
+      self._result = func(*args, **kwargs)
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\execnet\gateway_base.py", line 1291, in executetask
+      exec(co, loc)
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\xdist\remote.py", line 427, in <module>
+      config.hook.pytest_cmdline_main(config=config)
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\pluggy\_hooks.py", line 512, in __call__
+      return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\pluggy\_manager.py", line 120, in _hookexec
+      return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\pluggy\_callers.py", line 121, in _multicall
+      res = hook_impl.function(*args)
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\main.py", line 365, in pytest_cmdline_main
+      return wrap_session(config, _main)
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\main.py", line 318, in wrap_session
+      session.exitstatus = doit(config, session) or 0
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\main.py", line 372, in _main
+      config.hook.pytest_runtestloop(session=session)
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\pluggy\_hooks.py", line 512, in __call__
+      return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\pluggy\_manager.py", line 120, in _hookexec
+      return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\pluggy\_callers.py", line 121, in _multicall
+      res = hook_impl.function(*args)
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\xdist\remote.py", line 206, in pytest_runtestloop
+      self.run_one_test()
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\xdist\remote.py", line 227, in run_one_test
+      self.config.hook.pytest_runtest_protocol(item=item, nextitem=nextitem)
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\pluggy\_hooks.py", line 512, in __call__
+      return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\pluggy\_manager.py", line 120, in _hookexec
+      return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\pluggy\_callers.py", line 121, in _multicall
+      res = hook_impl.function(*args)
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\runner.py", line 118, in pytest_runtest_protocol
+      runtestprotocol(item, nextitem=nextitem)
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\runner.py", line 137, in runtestprotocol
+      reports.append(call_and_report(item, "call", log))
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\runner.py", line 244, in call_and_report
+      call = CallInfo.from_call(
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\runner.py", line 353, in from_call
+      result: TResult | None = func()
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\runner.py", line 245, in <lambda>
+      lambda: runtest_hook(item=item, **kwds),
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\pluggy\_hooks.py", line 512, in __call__
+      return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\pluggy\_manager.py", line 120, in _hookexec
+      return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\pluggy\_callers.py", line 121, in _multicall
+      res = hook_impl.function(*args)
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\runner.py", line 179, in pytest_runtest_call
+      item.runtest()
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\python.py", line 1720, in runtest
+      self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\pluggy\_hooks.py", line 512, in __call__
+      return self._hookexec(self.name, self._hookimpls.copy(), kwargs, firstresult)
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\pluggy\_manager.py", line 120, in _hookexec
+      return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\pluggy\_callers.py", line 121, in _multicall
+      res = hook_impl.function(*args)
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\python.py", line 166, in pytest_pyfunc_call
+      result = testfunction(**testargs)
+    File "D:\Разобрать\nt\nt_328\tests\test_stability_harness.py", line 1531, in test_the_probe_does_not_change_training_epoch_metrics_are_bitwise_equal_and_verdicts_equal
+      on = st.run_harness(profile="tiny", csv=bars_csv, store=tmp_path / "on", case_ids=["control"], seeds=[0],
+    File "D:\Разобрать\nt\nt_328\src\neural_trade\experiments\stability.py", line 1129, in run_harness
+      new = _judge(_run_spec(spec, st, runner_trainer, ran_names), by_id, st, T, kind="primary", probe=(mode == "on"),
+    File "D:\Разобрать\nt\nt_328\src\neural_trade\experiments\stability.py", line 962, in _run_spec
+      Runner(scenario, st, trainer=trainer).run()
+    File "D:\Разобрать\nt\nt_328\src\neural_trade\experiments\runner.py", line 260, in run
+      run_dir, status = self.run_cell(pc)
+    File "D:\Разобрать\nt\nt_328\src\neural_trade\experiments\runner.py", line 341, in run_cell
+      result = self.trainer(ctx, calibrate=sc.run.calibrate, save_artifacts=sc.run.save_artifacts)
+    File "D:\Разобрать\nt\nt_328\src\neural_trade\experiments\stability.py", line 426, in __call__
+      return train_cell(ctx, calibrate=calibrate, save_artifacts=save_artifacts)
+    File "D:\Разобрать\nt\nt_328\src\neural_trade\experiments\runner.py", line 69, in train_cell
+      return train_and_evaluate(config=ctx.config, run_context=ctx, force=True, calibrate=calibrate,
+    File "D:\Разобрать\nt\nt_328\src\neural_trade\training\trainer.py", line 428, in train_and_evaluate
+      history = custom_model.fit(
+    File "D:\Разобрать\nt\nt_328\src\neural_trade\training\custom_model.py", line 441, in fit
+      return super().fit(*args, callbacks=cbs, **kwargs)
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\keras\utils\traceback_utils.py", line 65, in error_handler
+      return fn(*args, **kwargs)
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\keras\engine\training.py", line 1564, in fit
+      tmp_logs = self.train_function(iterator)
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\keras\engine\training.py", line 1160, in train_function
+      return step_function(self, iterator)
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\keras\engine\training.py", line 1146, in step_function
+      outputs = model.distribute_strategy.run(run_step, args=(data,))
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\keras\engine\training.py", line 1135, in run_step
+      outputs = model.train_step(data)
+    File "D:\Разобрать\nt\nt_328\src\neural_trade\training\custom_model.py", line 821, in train_step
+      tf.cond(do_probe, _run_probe, lambda: tf.constant(0.0))
+    File "D:\Разобрать\nt\nt_328\src\neural_trade\training\custom_model.py", line 818, in _run_probe
+      self._run_gradient_probe(x_window, y_true, last_close, extended_trends)
+    File "D:\Разобрать\nt\nt_328\src\neural_trade\training\custom_model.py", line 917, in _run_gradient_probe
+      flats[name] = _flat_grad(val, vs)
+    File "D:\Разобрать\nt\nt_328\src\neural_trade\training\custom_model.py", line 906, in _flat_grad
+      gs = _tape.gradient(target, vs)
+Node: 'gradient_tape/cond_3/custom_train_model/model/conv1d_2/Conv1D/Conv2DBackpropInput_14'
+OOM when allocating tensor with shape[54,60,1920] and type float on /job:localhost/replica:0/task:0/device:CPU:0 by allocator cpu
+	 [[{{node gradient_tape/cond_3/custom_train_model/model/conv1d_2/Conv1D/Conv2DBackpropInput_14}}]]
+Hint: If you want to see a list of allocated tensors when OOM happens, add report_tensor_allocations_upon_oom to RunOptions for current allocation info. This isn't available when running in Eager mode.
+ [Op:__inference_train_function_2428759]
+[scenario stab-20261202T184314Z-tiny] control__f-2__s0 failed in 1085.4 s -> C:\Users\Step\AppData\Local\Temp\pytest-of-Step\pytest-3116\popen-gw4\test_the_probe_does_not_change0\on\scenarios\stab-20261202T184314Z-tiny\20261202T184314Z-5a6372d7-c9b53b14-control__f-2__s0-ca41a6 (net Sharpe None, trades None)
+---------------------------- Captured stderr call -----------------------------
+Training Progress:   0%|          | 0/1 [00:00<?, ?epoch/s]
+Epoch 1:   0%|          | 0/5 [00:00<?, ?batch/s][A
+Epoch 1:  20%|██        | 1/5 [00:42<02:50, 42.70s/batch][A
+Epoch 1:  40%|████      | 2/5 [00:43<00:53, 17.92s/batch][A
+Epoch 1:  60%|██████    | 3/5 [00:43<00:19, 10.00s/batch][A
+Epoch 1:  80%|████████  | 4/5 [00:44<00:06,  6.27s/batch][A
+Epoch 1: 100%|██████████| 5/5 [00:45<00:00,  4.55s/batch][A
+                                                         [ATraining Progress:   0%|          | 0/1 [00:56<?, ?epoch/s, Time: 56.1s | loss=7.7334 val_loss=188.7286]Training Progress: 100%|██████████| 1/1 [00:56<00:00, 56.12s/epoch, Time: 56.1s | loss=7.7334 val_loss=188.7286]Training Progress: 100%|██████████| 1/1 [01:01<00:00, 56.12s/epoch, Completed in 61.6s]                         Training Progress: 100%|██████████| 1/1 [01:01<00:00, 61.61s/epoch, Completed in 61.6s]
+Training Progress:   0%|          | 0/1 [00:00<?, ?epoch/s]
+Epoch 1:   0%|          | 0/5 [00:00<?, ?batch/s][A
+Epoch 1:  20%|██        | 1/5 [17:44<1:10:56, 1064.01s/batch][A
+Epoch 1:  40%|████      | 2/5 [17:45<21:57, 439.18s/batch]   [A
+Epoch 1:  60%|██████    | 3/5 [17:47<07:58, 239.46s/batch][A
+Epoch 1:  80%|████████  | 4/5 [17:49<02:25, 145.61s/batch][ATraining Progress:   0%|          | 0/1 [18:00<?, ?epoch/s]
+
+                                                          [A
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+tests/test_live_panel_training.py: 336 warnings
+tests/test_applied_periods.py: 42 warnings
+tests/desk/test_predictions.py: 84 warnings
+tests/test_indicator_report.py: 84 warnings
+tests/test_notebook_ui.py: 378 warnings
+tests/test_calib_gradient_mode.py: 45 warnings
+tests/test_model_variants.py: 76 warnings
+tests/test_docs_guides.py: 84 warnings
+tests/test_predictor_round_trip.py: 252 warnings
+tests/test_ablation_harness.py: 84 warnings
+tests/test_cli.py: 168 warnings
+tests/test_screen.py: 2120 warnings
+tests/test_reproducibility.py: 336 warnings
+tests/test_stability_harness.py: 462 warnings
+tests/test_train_smoke.py: 84 warnings
+tests/test_experiment_engine.py: 168 warnings
+tests/test_variance_context.py: 84 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\random.py:370: DeprecationWarning: non-integer arguments to randrange() have been deprecated since Python 3.10 and will be removed in a subsequent version
+    return self.randrange(a, b+1)
+
+tests/test_notebooks_thin.py::test_all_notebooks_execute
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\zmq\_future.py:718: RuntimeWarning: Proactor event loop does not implement add_reader family of methods required for zmq. Registering an additional selector thread for add_reader support via tornado. Use `asyncio.set_event_loop_policy(WindowsSelectorEventLoopPolicy())` to avoid this warning.
+    self._get_loop()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_stability_harness.py::test_the_probe_does_not_change_training_epoch_metrics_are_bitwise_equal_and_verdicts_equal
+1 failed, 49 passed, 4897 warnings in 2756.08s (0:45:56)
+ALLDONE
+re-run alone (-k probe_does_not_change, no other test): 1 passed in 1105.87s; the failure inside -n 8 is the known cross-process ULP / memory issue (lead: NT-335, NT-332)

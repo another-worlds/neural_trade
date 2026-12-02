@@ -23,7 +23,7 @@ def test_the_notebooks_exist_and_the_old_ones_are_gone():
                                            "02_backtest.ipynb", "03_signals_and_trades.ipynb",
                                            "04_diagnostics.ipynb", "05_compare_runs.ipynb",
                                            "06_control_panel.ipynb", "07_discovered_indicators.ipynb", "08_long_run.ipynb",
-                                           "09_candidate_run.ipynb"]
+                                           "09_candidate_run.ipynb", "10_live_training_panel.ipynb"]
     for old in ("inference.ipynb", "trade.ipynb", "diagnostics.ipynb", "cfg.ipynb"):
         assert not (REPO / old).exists(), old
 
