@@ -48,6 +48,9 @@ write and when.
   the first trial; the lead records the budget in STATUS; no QA. A budget above OPERATING_MODEL's
   cap for one launch goes to the owner. Parallel trials follow RUNBOOK "GPU rules". A sweep picks a
   winner; it is not a verdict.
+- **Timing runs** (a D-018 check, a bisection, a notebook-against-CLI gap). The step is launch-bound, so CPU load moves
+  `sec_per_step`. Before each timed run, wait without a time-out until system CPU is below about 15%, and record the load
+  beside each timing (RUNBOOK "GPU rules"; NT-336 lost about 40% of its runs to load).
 
 ## Your job
 

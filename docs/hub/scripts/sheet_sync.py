@@ -42,6 +42,11 @@ STATUS_OPTIONS = [{"label": "готово", "color": {"kind": "standard", "hue":
 COLS = "ABCDEF"
 
 
+def _cell(v):
+    """A cell for writeCells: an empty string becomes null (clear), anything else is written as it is."""
+    return None if v == "" else v
+
+
 def build_tables():
     b = json.loads(BUILD.read_text(encoding="utf-8"))
     return {
@@ -95,7 +100,10 @@ def check(read_path):
 
 
 def write_payload(current, build):
-    """Edits that turn `current` (the Sheet as it is) into `build`: every table that changed is written whole."""
+    """Edits that turn `current` (the Sheet as it is) into `build`: every table that changed is written whole.
+
+    An empty cell is written as null: the Sheet refuses "" over a filled cell (2026-12-03, `emptyText`), which happens
+    whenever inserted rows shift a filled cell under an empty one."""
     edits, changed = [], 0
     for name, ncol in SHEETS.items():
         rows, now = build[name], current[name]
@@ -106,9 +114,10 @@ def write_payload(current, build):
         changed += len(cells)
         if len(rows) == len(now) and len(cells) <= 40:  # a few cells: write just those, so the page marks only them
             for i, j in cells:
-                edits.append({"kind": "writeCells", "sheet": name, "topLeft": f"{COLS[j]}{i + 2}", "rows": [[rows[i][j]]]})
+                edits.append({"kind": "writeCells", "sheet": name, "topLeft": f"{COLS[j]}{i + 2}",
+                              "rows": [[_cell(rows[i][j])]]})
             continue
-        edits.append({"kind": "writeCells", "sheet": name, "topLeft": "A2", "rows": rows})
+        edits.append({"kind": "writeCells", "sheet": name, "topLeft": "A2", "rows": [[_cell(c) for c in r] for r in rows]})
         if len(now) > len(rows):  # rows the build no longer has: clear them (only reached when nothing is unmerged)
             edits.append({"kind": "writeCells", "sheet": name, "topLeft": f"A{len(rows) + 2}",
                           "rows": [[None] * ncol for _ in range(len(now) - len(rows))]})
