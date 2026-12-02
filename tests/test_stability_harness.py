@@ -1518,9 +1518,15 @@ def test_the_data_csvs_are_untracked_but_their_sha256_stays_in_each_cells_meta(t
 def test_the_probe_does_not_change_training_epoch_metrics_are_bitwise_equal_and_verdicts_equal(tmp_path, bars_csv,
                                                                                                  monkeypatch):
     """The acceptance of NT-191 (1): the same real tiny cell with the probe off and on. The keys a verdict reads are
-    exact: `loss`, every `val_*` key and every integer-valued counter (non-finite steps, masked-term counts) are
-    bitwise equal. Every other numeric key (period/*, lambda_*, lr, grad_norm_*, contrib_*, the per-term training sums
-    such as nll_loss) may differ by at most 2 * 1.19e-7 * max(|x|, 1) (2 to 4 float32 ULP of x). One comparison saw nll_loss differ by 1 ULP (5.028296947 off
+    exact: `loss`, every `val_*` key except `val_loss`, and every integer-valued counter (non-finite steps,
+    masked-term counts) are bitwise equal. `val_loss`, and the `max_abs_loss` check that reads it, may differ by at
+    most 4 float32 ULP of the value: NT-335 found that the summed validation total takes one of two float32 values
+    2 ULP apart (188.7286376953125 or 188.72866821289062 on this cell) in separate processes with the probe off in
+    both, while the weights (after the build, the fits, calibration and training) and the 183 other logged keys are
+    bitwise equal. So the flip is in the float32 sum of the total (NT-337), not in the probe; a probe that changed
+    training would move the per-term `val_*` keys, which stay exact. Every other numeric key (period/*, lambda_*,
+    lr, grad_norm_*, contrib_*, the per-term training sums such as nll_loss) may differ by at most
+    2 * 1.19e-7 * max(|x|, 1) (2 to 4 float32 ULP of x). One comparison saw nll_loss differ by 1 ULP (5.028296947 off
     against 5.028297424 on) while a later probe-on run was bitwise equal to probe-off, so the cause of that gap
     (the probe graph or run-to-run noise) is not established. Two runs of ONE setup differ
     in the 7th digit unless DETERMINISTIC_GRU is on (NT-114: 5.028296947 against 5.028297901 in nll_loss, probe off in
@@ -1545,17 +1551,26 @@ def test_the_probe_does_not_change_training_epoch_metrics_are_bitwise_equal_and_
         return k.startswith("probe_") or "time" in k or "sec" in k or "seconds" in k or isinstance(a[0].get(k), str)
 
     ulp = np.float32(1.1920929e-07)         # one float32 ULP at 1.0. A 1-ULP nll_loss gap was seen once and not
-    # reproduced (its cause is not established); loss, every val_* key and the integer counters stay exact
+    # reproduced (its cause is not established); loss, every val_* key but val_loss and the integer counters stay exact
+
+    def within_4_ulp(x, y):                 # val_loss's float32 total flips by 2 ULP between processes (NT-335)
+        return abs(x - y) <= 4 * float(np.spacing(np.float32(max(abs(x), abs(y)))))
+
     for ra, rb in zip(a, b):
         ka = {k for k in ra if not skip(k)}
         assert ka == {k for k in rb if not skip(k)}
         for k in sorted(ka):
             counter = float(ra[k]).is_integer() and float(rb[k]).is_integer()
-            if k == "loss" or k.startswith("val_") or counter:
+            if k == "val_loss":
+                assert within_4_ulp(ra[k], rb[k]), f"{k}: {ra[k]!r} != {rb[k]!r}"
+            elif k == "loss" or k.startswith("val_") or counter:
                 assert ra[k] == rb[k], f"{k}: {ra[k]!r} != {rb[k]!r}"     # bitwise: what a verdict reads
             else:                    # period/*, lambda_*, lr, grad_norm_*, contrib_*, per-term sums: within 2e-7 * max(|x|, 1)
                 assert abs(ra[k] - rb[k]) <= 2 * float(ulp) * max(abs(ra[k]), abs(rb[k]), 1.0), f"{k}: {ra[k]!r} != {rb[k]!r}"
     va, vb = off.verdicts[0], on.verdicts[0]
     assert va.passed == vb.passed
-    assert [(c.name, c.value, c.passed) for c in va.checks if c.name != "term_gradient_share"] == \
-        [(c.name, c.value, c.passed) for c in vb.checks if c.name != "term_gradient_share"]
+    ca = [(c.name, c.value, c.passed) for c in va.checks if c.name != "term_gradient_share"]
+    cb = [(c.name, c.value, c.passed) for c in vb.checks if c.name != "term_gradient_share"]
+    assert [(n, p) for n, _, p in ca] == [(n, p) for n, _, p in cb]
+    for (n, x, _), (_, y, _) in zip(ca, cb):  # max_abs_loss reads val_loss (stability.py), so it takes val_loss's rule
+        assert x == y or (n == "max_abs_loss" and within_4_ulp(x, y)), f"{n}: {x!r} != {y!r}"
