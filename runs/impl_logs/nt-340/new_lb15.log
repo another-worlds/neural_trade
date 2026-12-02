@@ -1,0 +1,126 @@
+Config: MACD_SETTINGS: period slow=26 lies above the period ceiling 15.0; the clip will move it
+Config: BB_PERIODS: period 20 lies above the period ceiling 15.0; the clip will move it
+Config: MACD_SETTINGS: period slow=26 lies above the period ceiling 15.0; the clip will move it
+Config: BB_PERIODS: period 20 lies above the period ceiling 15.0; the clip will move it
+Config: MACD_SETTINGS: period slow=26 lies above the period ceiling 15.0; the clip will move it
+Config: BB_PERIODS: period 20 lies above the period ceiling 15.0; the clip will move it
+Config: MACD_SETTINGS: period slow=26 lies above the period ceiling 15.0; the clip will move it
+Config: BB_PERIODS: period 20 lies above the period ceiling 15.0; the clip will move it
+Config: MACD_SETTINGS: period slow=26 lies above the period ceiling 15.0; the clip will move it
+Config: BB_PERIODS: period 20 lies above the period ceiling 15.0; the clip will move it
+2026-12-03 02:14:32.533723: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+2026-12-03 02:14:32.535215: I tensorflow/stream_executor/cuda/cuda_diagnostics.cc:169] retrieving CUDA diagnostic information for host: WS028-STP
+2026-12-03 02:14:32.535258: I tensorflow/stream_executor/cuda/cuda_diagnostics.cc:176] hostname: WS028-STP
+2026-12-03 02:14:32.535499: I tensorflow/core/platform/cpu_feature_guard.cc:193] This TensorFlow binary is optimized with oneAPI Deep Neural Network Library (oneDNN) to use the following CPU instructions in performance-critical operations:  AVX AVX2
+To enable them in other operations, rebuild TensorFlow with the appropriate compiler flags.
+[scenario stab-20261202T211429Z-tiny] cell 1/1 control__f-2__s0 (dev fold -2, seed 0)
+Config: MACD_SETTINGS: period slow=26 lies above the period ceiling 15.0; the clip will move it
+Config: BB_PERIODS: period 20 lies above the period ceiling 15.0; the clip will move it
+Config: MACD_SETTINGS: period slow=26 lies above the period ceiling 15.0; the clip will move it
+Config: BB_PERIODS: period 20 lies above the period ceiling 15.0; the clip will move it
+Config: MACD_SETTINGS: period slow=26 lies above the period ceiling 15.0; the clip will move it
+Config: BB_PERIODS: period 20 lies above the period ceiling 15.0; the clip will move it
+Config: MACD_SETTINGS: period slow=26 lies above the period ceiling 15.0; the clip will move it
+Config: BB_PERIODS: period 20 lies above the period ceiling 15.0; the clip will move it
+Config: MACD_SETTINGS: period slow=26 lies above the period ceiling 15.0; the clip will move it
+Config: BB_PERIODS: period 20 lies above the period ceiling 15.0; the clip will move it
+Starting enhanced model training with extended trend features...
+Dataset length after cleaning: 3000
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-13 04:29:00+00:00
+Sequences with extended trends: (600, 15), (600, 3), Extended: (600, 3)
+[OK] Limited sequence set from 2960 to 600 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 600
+   Train sequences: 215 (batches/epoch: 7)
+   Val sequences:   40   Cal sequences: 40   (purge gap: 35 sequences, fold 4)
+   Test sequences:  100 (batches: 4)
+TRUNK_INPUT_NORM: statistics of 11 channels from 215 training windows (std 0.08605..29.7, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 5 features from 215 training windows (std 0.1482..0.9736)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 179 masked training windows (81 up), |w| 0.5363, b -0.2037
+DIRECTION_SKIP_INIT logistic: h1 fitted on 193 masked training windows (77 up), |w| 0.654, b -0.4458
+DIRECTION_SKIP_INIT logistic: h2 fitted on 194 masked training windows (66 up), |w| 0.4716, b -0.6879
+[calib] Warm-up forward passes over 1/7 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/7 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.511124  1.0000 → 1.2607
+  λ_point        med=0.532253  1.0000 → 1.2107
+  λ_long         med=0.650440  1.0000 → 0.9907
+  λ_trend        med=0.494683  0.0000 → 0.0000
+  λ_dir          med=0.645405  1.0000 → 0.9984
+  λ_var          med=1.998203  1.0000 → 0.3225
+  λ_vol          med=0.456906  0.0000 → 0.1000
+  λ_crps         med=0.758274  1.0000 → 0.8498
+  λ_ece          med=0.196998  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=0.702245  0.1000 → 0.1000
+  λ_casimir      med=0.082994  0.1000 → 0.1000
+  λ_hd           med=0.819862  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.644379  d_global=1.0  warmup=1/7  sample=1/7  clamp=[0.1, 20.0]
+Training for 2 epochs...
+Training Progress:   0%|          | 0/2 [00:00<?, ?epoch/s]
+Epoch 1:   0%|          | 0/7 [00:00<?, ?batch/s][A
+Epoch 1:  14%|█▍        | 1/7 [02:49<16:59, 169.95s/batch][A
+Epoch 1:  29%|██▊       | 2/7 [02:50<05:50, 70.06s/batch] [A
+Epoch 1:  43%|████▎     | 3/7 [02:50<02:32, 38.18s/batch][A
+Epoch 1:  57%|█████▋    | 4/7 [02:50<01:09, 23.17s/batch][A
+Epoch 1:  71%|███████▏  | 5/7 [02:51<00:30, 15.16s/batch][A
+Epoch 1:  86%|████████▌ | 6/7 [02:51<00:10, 10.04s/batch][A
+Epoch 1: 100%|██████████| 7/7 [02:54<00:00,  7.62s/batch][A
+                                                         [ATraining Progress:   0%|          | 0/2 [02:59<?, ?epoch/s, Time: 179.4s | loss=7.0560 val_loss=5.6539]Training Progress:  50%|█████     | 1/2 [02:59<02:59, 179.38s/epoch, Time: 179.4s | loss=7.0560 val_loss=5.6539]Epoch 0: Indicator params logged to new_lb15\store\scenarios\stab-20261202T211429Z-tiny\20261202T211432Z-1f97e4ce-dirty-ebbf476e-control__f-2__s0-4f0e11\indicator_params_history.csv
+
+Epoch 2:   0%|          | 0/7 [00:00<?, ?batch/s][A
+Epoch 2:  14%|█▍        | 1/7 [00:00<00:00,  9.72batch/s][A
+Epoch 2:  29%|██▊       | 2/7 [00:00<00:00,  9.74batch/s][A
+Epoch 2:  43%|████▎     | 3/7 [00:01<00:01,  2.26batch/s][A
+Epoch 2:  57%|█████▋    | 4/7 [00:01<00:00,  3.23batch/s][A
+Epoch 2:  71%|███████▏  | 5/7 [00:01<00:00,  4.24batch/s][A
+Epoch 2:  86%|████████▌ | 6/7 [00:01<00:00,  5.22batch/s][A
+Epoch 2: 100%|██████████| 7/7 [00:01<00:00,  5.95batch/s][A
+                                                         [ATraining Progress:  50%|█████     | 1/2 [03:02<02:59, 179.38s/epoch, Time: 182.7s | loss=6.5297 val_loss=5.4962]Training Progress: 100%|██████████| 2/2 [03:02<00:00, 75.84s/epoch, Time: 182.7s | loss=6.5297 val_loss=5.4962] Epoch 1: Indicator params logged to new_lb15\store\scenarios\stab-20261202T211429Z-tiny\20261202T211432Z-1f97e4ce-dirty-ebbf476e-control__f-2__s0-4f0e11\indicator_params_history.csv
+Training Progress: 100%|██████████| 2/2 [03:02<00:00, 75.84s/epoch, Completed in 182.8s]                       Training Progress: 100%|██████████| 2/2 [03:02<00:00, 91.41s/epoch, Completed in 182.8s]
+
+=== Indicator Learning Summary ===
+Total epochs tracked: 2
+Parameters logged per epoch: ~507
+CSV saved to: new_lb15\store\scenarios\stab-20261202T211429Z-tiny\20261202T211432Z-1f97e4ce-dirty-ebbf476e-control__f-2__s0-4f0e11\indicator_params_history.csv
+Serving the weights of epoch 2 of 2 (val_loss 5.4962): best validation epoch, restored after training (EarlyStopping did not stop the run: 2 epochs ran)
+model_checkpoint wrote the best-on-validation weights to new_lb15\store\scenarios\stab-20261202T211429Z-tiny\20261202T211432Z-1f97e4ce-dirty-ebbf476e-control__f-2__s0-4f0e11\weights.h5
+Evaluating enhanced model...
+
+[Diagnostic: Prediction Statistics]
+  h0(10min): pred_mean=-43.867897, true_mean=-56.911640 | pred_std=45.172142, true_std=219.194397
+         pred_range=[-167.150589, 69.674271], true_range=[-726.171875, 346.406250]
+  h1(15min): pred_mean=-20.205732, true_mean=-109.725861 | pred_std=62.163643, true_std=254.363022
+         pred_range=[-186.070984, 129.459503], true_range=[-808.601562, 373.882812]
+  h2(20min): pred_mean=-59.329151, true_mean=-165.488754 | pred_std=56.390373, true_std=280.724518
+         pred_range=[-191.809464, 71.721298], true_range=[-690.007812, 378.320312]
+
+Fitting CalibrationPipeline on the calibration split...
+CalibrationPipeline: fitting on 40 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 0.2339
+  TemperatureScaler [h1]: T = 0.4068
+  TemperatureScaler [h2]: T = 0.1495
+Delta shrinkage (least-squares scale of the price heads on this block): h0 1.000, h1 0.033, h2 1.000
+
+[2/2] Conformal regressors (price delta intervals, scale=realized_vol)...
+ConformalRegressor: fitted on 40 samples, median score = 0.5855
+  [h0] coverage @ alpha=0.10: 0.925 (target >= 0.90),  mean half-width 678.96 raw units
+ConformalRegressor: fitted on 40 samples, median score = 0.6988
+  [h1] coverage @ alpha=0.10: 0.925 (target >= 0.90),  mean half-width 704.81 raw units
+ConformalRegressor: fitted on 40 samples, median score = 0.5613
+  [h2] coverage @ alpha=0.10: 0.925 (target >= 0.90),  mean half-width 744.67 raw units
+
+CalibrationPipeline: fitting complete.
+  [test] h0: conformal coverage@90 = 1.000 (target >= 0.90), mean width = 1352.61 raw units, T = 0.234
+  [test] h1: conformal coverage@90 = 0.990 (target >= 0.90), mean width = 1404.11 raw units, T = 0.407
+  [test] h2: conformal coverage@90 = 1.000 (target >= 0.90), mean width = 1483.54 raw units, T = 0.150
+Dataset length after cleaning: 3000
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-13 04:29:00+00:00
+[scenario stab-20261202T211429Z-tiny] control__f-2__s0 done in 189.5 s -> new_lb15\store\scenarios\stab-20261202T211429Z-tiny\20261202T211432Z-1f97e4ce-dirty-ebbf476e-control__f-2__s0-4f0e11 (net Sharpe 20.30882770021778, trades 7.0)
+Config: MACD_SETTINGS: period slow=26 lies above the period ceiling 15.0; the clip will move it
+Config: BB_PERIODS: period 20 lies above the period ceiling 15.0; the clip will move it
+{"extra": {"LOOKBACK": 15}, "mode": "on", "nseq": 600, "epochs": 2, "wall_s": 193.0, "peak_rss_gb": 3.8}

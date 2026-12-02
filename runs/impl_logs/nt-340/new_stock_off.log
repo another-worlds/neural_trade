@@ -1,0 +1,99 @@
+2026-12-03 02:22:15.560822: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+2026-12-03 02:22:15.562425: I tensorflow/stream_executor/cuda/cuda_diagnostics.cc:169] retrieving CUDA diagnostic information for host: WS028-STP
+2026-12-03 02:22:15.562481: I tensorflow/stream_executor/cuda/cuda_diagnostics.cc:176] hostname: WS028-STP
+2026-12-03 02:22:15.562740: I tensorflow/core/platform/cpu_feature_guard.cc:193] This TensorFlow binary is optimized with oneAPI Deep Neural Network Library (oneDNN) to use the following CPU instructions in performance-critical operations:  AVX AVX2
+To enable them in other operations, rebuild TensorFlow with the appropriate compiler flags.
+[scenario stab-20261202T212212Z-tiny] cell 1/1 control__f-2__s0 (dev fold -2, seed 0)
+Starting enhanced model training with extended trend features...
+Dataset length after cleaning: 3000
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-13 04:29:00+00:00
+Sequences with extended trends: (600, 60), (600, 3), Extended: (600, 3)
+[OK] Limited sequence set from 2921 to 600 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 600
+   Train sequences: 80 (batches/epoch: 3)
+   Val sequences:   40   Cal sequences: 40   (purge gap: 80 sequences, fold 4)
+   Test sequences:  100 (batches: 4)
+TRUNK_INPUT_NORM: statistics of 11 channels from 80 training windows (std 0.1352..19.42, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 80 training windows (std 0.05131..1.121)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 58 masked training windows (34 up), |w| 5.282, b 1.393
+DIRECTION_SKIP_INIT logistic: h1 fitted on 69 masked training windows (36 up), |w| 4.65, b 0.01754
+DIRECTION_SKIP_INIT logistic: h2 fitted on 68 masked training windows (31 up), |w| 8.66, b -0.7538
+[calib] Warm-up forward passes over 1/3 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/3 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=1.150276  1.0000 → 0.6874
+  λ_point        med=0.585485  1.0000 → 1.3506
+  λ_long         med=0.605637  1.0000 → 1.3056
+  λ_trend        med=0.668963  0.0000 → 0.0000
+  λ_dir          med=0.194284  1.0000 → 4.0701
+  λ_var          med=2.097202  1.0000 → 0.3770
+  λ_vol          med=0.528064  0.0000 → 0.1000
+  λ_crps         med=0.936521  1.0000 → 0.8443
+  λ_ece          med=0.109668  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=1.752322  0.1000 → 0.1000
+  λ_casimir      med=0.013886  0.1000 → 0.1000
+  λ_hd           med=0.878314  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.790746  d_global=1.0  warmup=1/3  sample=1/3  clamp=[0.1, 20.0]
+Training for 2 epochs...
+Training Progress:   0%|          | 0/2 [00:00<?, ?epoch/s]
+Epoch 1:   0%|          | 0/3 [00:00<?, ?batch/s][A
+Epoch 1:  33%|███▎      | 1/3 [00:53<01:47, 53.91s/batch][A
+Epoch 1:  67%|██████▋   | 2/3 [00:54<00:22, 22.28s/batch][A
+Epoch 1: 100%|██████████| 3/3 [00:56<00:00, 13.06s/batch][A
+                                                         [ATraining Progress:   0%|          | 0/2 [01:04<?, ?epoch/s, Time: 64.9s | loss=8.7920 val_loss=77.1598]Training Progress:  50%|█████     | 1/2 [01:04<01:04, 64.89s/epoch, Time: 64.9s | loss=8.7920 val_loss=77.1598]Epoch 0: Indicator params logged to new_stock_off\store\scenarios\stab-20261202T212212Z-tiny\20261202T212215Z-1f97e4ce-dirty-5de832e3-control__f-2__s0-50e81f\indicator_params_history.csv
+
+Epoch 2:   0%|          | 0/3 [00:00<?, ?batch/s][A
+Epoch 2:  33%|███▎      | 1/3 [00:00<00:00,  7.19batch/s][A
+Epoch 2:  67%|██████▋   | 2/3 [00:00<00:00,  5.56batch/s][A
+Epoch 2: 100%|██████████| 3/3 [00:00<00:00,  6.56batch/s][A
+                                                         [ATraining Progress:  50%|█████     | 1/2 [01:09<01:04, 64.89s/epoch, Time: 69.4s | loss=7.0695 val_loss=77.7682]Training Progress: 100%|██████████| 2/2 [01:09<00:00, 29.35s/epoch, Time: 69.4s | loss=7.0695 val_loss=77.7682]Epoch 1: Indicator params logged to new_stock_off\store\scenarios\stab-20261202T212212Z-tiny\20261202T212215Z-1f97e4ce-dirty-5de832e3-control__f-2__s0-50e81f\indicator_params_history.csv
+Training Progress: 100%|██████████| 2/2 [01:09<00:00, 29.35s/epoch, Completed in 69.5s]                        Training Progress: 100%|██████████| 2/2 [01:09<00:00, 34.73s/epoch, Completed in 69.5s]
+
+=== Indicator Learning Summary ===
+Total epochs tracked: 2
+Parameters logged per epoch: ~382
+CSV saved to: new_stock_off\store\scenarios\stab-20261202T212212Z-tiny\20261202T212215Z-1f97e4ce-dirty-5de832e3-control__f-2__s0-50e81f\indicator_params_history.csv
+Serving the weights of epoch 1 of 2 (val_loss 77.1598): best validation epoch, restored after training (EarlyStopping did not stop the run: 2 epochs ran)
+model_checkpoint wrote the best-on-validation weights to new_stock_off\store\scenarios\stab-20261202T212212Z-tiny\20261202T212215Z-1f97e4ce-dirty-5de832e3-control__f-2__s0-50e81f\weights.h5
+Evaluating enhanced model...
+
+[Diagnostic: Prediction Statistics]
+  h0(10min): pred_mean=-39.979950, true_mean=-56.911640 | pred_std=57.172031, true_std=219.194397
+         pred_range=[-158.752304, 110.087837], true_range=[-726.171875, 346.406250]
+  h1(15min): pred_mean=-26.014206, true_mean=-109.725861 | pred_std=89.226128, true_std=254.363022
+         pred_range=[-191.556381, 254.181915], true_range=[-808.601562, 373.882812]
+  h2(20min): pred_mean=-38.106220, true_mean=-165.488754 | pred_std=85.775139, true_std=280.724518
+         pred_range=[-239.569870, 149.820145], true_range=[-690.007812, 378.320312]
+
+Fitting CalibrationPipeline on the calibration split...
+CalibrationPipeline: fitting on 40 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 17.4315
+  TemperatureScaler [h1]: T = 1000.0000
+  TemperatureScaler [h1]: T = 1000 is at the upper bound [0.01, 1000]: the NLL has no interior minimum on this block
+  TemperatureScaler [h2]: T = 17.9988
+Delta shrinkage (least-squares scale of the price heads on this block): h0 0.000, h1 0.000, h2 0.000
+
+[2/2] Conformal regressors (price delta intervals, scale=realized_vol)...
+ConformalRegressor: fitted on 40 samples, median score = 0.5528
+  [h0] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 268.08 raw units
+ConformalRegressor: fitted on 40 samples, median score = 0.3845
+  [h1] coverage @ alpha=0.10: 0.925 (target >= 0.90),  mean half-width 271.97 raw units
+ConformalRegressor: fitted on 40 samples, median score = 0.3052
+  [h2] coverage @ alpha=0.10: 0.925 (target >= 0.90),  mean half-width 273.02 raw units
+
+CalibrationPipeline: fitting complete.
+  [test] h0: conformal coverage@90 = 0.810 (target >= 0.90), mean width = 523.34 raw units, T = 17.432
+  [test] h1: conformal coverage@90 = 0.730 (target >= 0.90), mean width = 530.94 raw units, T = 1000.000
+  [test] h2: conformal coverage@90 = 0.630 (target >= 0.90), mean width = 532.98 raw units, T = 17.999
+Dataset length after cleaning: 3000
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-13 04:29:00+00:00
+SignalFrame.build: no usable direction signal on ['h1'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+SignalFrame.build: no usable direction signal on ['h1'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+[scenario stab-20261202T212212Z-tiny] control__f-2__s0 done in 81.7 s -> new_stock_off\store\scenarios\stab-20261202T212212Z-tiny\20261202T212215Z-1f97e4ce-dirty-5de832e3-control__f-2__s0-50e81f (net Sharpe 137.1986170106869, trades 7.0)
+{"extra": {"PROBE_EVERY": 3}, "mode": "off", "nseq": 600, "epochs": 2, "wall_s": 84.9, "peak_rss_gb": 1.38}

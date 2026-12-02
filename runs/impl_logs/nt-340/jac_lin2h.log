@@ -1,0 +1,101 @@
+2026-12-03 02:19:08.339627: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+2026-12-03 02:19:08.341499: I tensorflow/stream_executor/cuda/cuda_diagnostics.cc:169] retrieving CUDA diagnostic information for host: WS028-STP
+2026-12-03 02:19:08.341545: I tensorflow/stream_executor/cuda/cuda_diagnostics.cc:176] hostname: WS028-STP
+2026-12-03 02:19:08.341787: I tensorflow/core/platform/cpu_feature_guard.cc:193] This TensorFlow binary is optimized with oneAPI Deep Neural Network Library (oneDNN) to use the following CPU instructions in performance-critical operations:  AVX AVX2
+To enable them in other operations, rebuild TensorFlow with the appropriate compiler flags.
+[scenario stab-20261202T211905Z-tiny] cell 1/1 control__f-2__s0 (dev fold -2, seed 0)
+Starting enhanced model training with extended trend features...
+Dataset length after cleaning: 3000
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-13 04:29:00+00:00
+Sequences with extended trends: (600, 60), (600, 2), Extended: (600, 2)
+[OK] Limited sequence set from 2926 to 600 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 600
+   Train sequences: 95 (batches/epoch: 3)
+   Val sequences:   40   Cal sequences: 40   (purge gap: 75 sequences, fold 4)
+   Test sequences:  100 (batches: 4)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 95 training windows (std 0.06603..1.207)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 71 masked training windows (36 up), |w| 4.08, b 0.6764
+DIRECTION_SKIP_INIT logistic: h1 fitted on 80 masked training windows (34 up), |w| 3.435, b -0.2879
+[calib] Warm-up forward passes over 1/3 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/3 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.935090  1.0000 → 1.6925
+  λ_point        med=0.000000  1.0000 → 1.0000
+  λ_long         med=0.599481  1.0000 → 2.6400
+  λ_trend        med=1.023287  0.0000 → 0.0000
+  λ_dir          med=0.269465  1.0000 → 5.8732
+  λ_var          med=3.591416  1.0000 → 0.4407
+  λ_vol          med=0.639953  0.0000 → 0.1000
+  λ_crps         med=1.013808  1.0000 → 1.5611
+  λ_ece          med=0.133742  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=6.558777  0.1000 → 0.1000
+  λ_casimir      med=1.649487  0.1000 → 0.1000
+  λ_hd           med=1.054355  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=1.582614  d_global=1.0  warmup=1/3  sample=1/3  clamp=[0.1, 20.0]
+Training for 2 epochs...
+Training Progress:   0%|          | 0/2 [00:00<?, ?epoch/s]
+Epoch 1:   0%|          | 0/3 [00:00<?, ?batch/s][A
+Epoch 1:  33%|███▎      | 1/3 [00:21<00:42, 21.28s/batch][A
+Epoch 1: 100%|██████████| 3/3 [00:23<00:00,  6.39s/batch][A
+                                                         [ATraining Progress:   0%|          | 0/2 [00:26<?, ?epoch/s, Time: 26.4s | loss=15.4465 val_loss=51.1877]Training Progress:  50%|█████     | 1/2 [00:26<00:26, 26.40s/epoch, Time: 26.4s | loss=15.4465 val_loss=51.1877]Epoch 0: Indicator params logged to jac_lin2h\store\scenarios\stab-20261202T211905Z-tiny\20261202T211908Z-1f97e4ce-dirty-03c16dd7-control__f-2__s0-608113\indicator_params_history.csv
+
+Epoch 2:   0%|          | 0/3 [00:00<?, ?batch/s][A
+Epoch 2: 100%|██████████| 3/3 [00:00<00:00, 18.29batch/s][A
+                                                         [ATraining Progress:  50%|█████     | 1/2 [00:27<00:26, 26.40s/epoch, Time: 27.2s | loss=14.7000 val_loss=50.1160]Training Progress: 100%|██████████| 2/2 [00:27<00:00, 11.32s/epoch, Time: 27.2s | loss=14.7000 val_loss=50.1160]Epoch 1: Indicator params logged to jac_lin2h\store\scenarios\stab-20261202T211905Z-tiny\20261202T211908Z-1f97e4ce-dirty-03c16dd7-control__f-2__s0-608113\indicator_params_history.csv
+Training Progress: 100%|██████████| 2/2 [00:27<00:00, 11.32s/epoch, Completed in 27.2s]                         Training Progress: 100%|██████████| 2/2 [00:27<00:00, 13.60s/epoch, Completed in 27.2s]
+
+=== Indicator Learning Summary ===
+Total epochs tracked: 2
+Parameters logged per epoch: ~427
+CSV saved to: jac_lin2h\store\scenarios\stab-20261202T211905Z-tiny\20261202T211908Z-1f97e4ce-dirty-03c16dd7-control__f-2__s0-608113\indicator_params_history.csv
+Serving the weights of epoch 2 of 2 (val_loss 50.1160): best validation epoch, restored after training (EarlyStopping did not stop the run: 2 epochs ran)
+model_checkpoint wrote the best-on-validation weights to jac_lin2h\store\scenarios\stab-20261202T211905Z-tiny\20261202T211908Z-1f97e4ce-dirty-03c16dd7-control__f-2__s0-608113\weights.h5
+Evaluating enhanced model...
+
+[Diagnostic: Prediction Statistics]
+  h0(10min): pred_mean=261.472931, true_mean=-87.640625 | pred_std=17.932302, true_std=239.850967
+         pred_range=[216.847977, 298.728882], true_range=[-726.171875, 346.406250]
+  h1(15min): pred_mean=-239.170319, true_mean=-143.403519 | pred_std=77.052628, true_std=251.634399
+         pred_range=[-390.911072, -17.018970], true_range=[-808.601562, 373.882812]
+
+Fitting CalibrationPipeline on the calibration split...
+CalibrationPipeline: fitting on 40 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 325.9860
+  TemperatureScaler [h1]: T = 1000.0000
+  TemperatureScaler [h1]: T = 1000 is at the upper bound [0.01, 1000]: the NLL has no interior minimum on this block
+Delta shrinkage (least-squares scale of the price heads on this block): h0 0.000, h1 0.337
+
+[2/2] Conformal regressors (price delta intervals, scale=realized_vol)...
+ConformalRegressor: fitted on 40 samples, median score = 0.6415
+  [h0] coverage @ alpha=0.10: 0.925 (target >= 0.90),  mean half-width 311.11 raw units
+ConformalRegressor: fitted on 40 samples, median score = 0.2809
+  [h1] coverage @ alpha=0.10: 0.925 (target >= 0.90),  mean half-width 215.00 raw units
+
+CalibrationPipeline: fitting complete.
+  [test] h0: conformal coverage@90 = 0.820 (target >= 0.90), mean width = 635.70 raw units, T = 325.986
+  [test] h1: conformal coverage@90 = 0.620 (target >= 0.90), mean width = 439.32 raw units, T = 1000.000
+Dataset length after cleaning: 3000
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-13 04:29:00+00:00
+SignalFrame.build: no usable direction signal on ['h1'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+SignalFrame.build: no usable direction signal on ['h1'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+could not compute the applied-period report
+Traceback (most recent call last):
+  File "D:\Разобрать\nt\nt_340\src\neural_trade\experiments\scorer.py", line 374, in score_result
+    report.health["applied_periods"] = applied_period_stats(result.model, x_scaled)
+  File "D:\Разобрать\nt\nt_340\src\neural_trade\evaluation\applied_periods.py", line 63, in applied_period_stats
+    samples = applied_period_samples(model, x, batch_size=batch_size)
+  File "D:\Разобрать\nt\nt_340\src\neural_trade\evaluation\applied_periods.py", line 56, in applied_period_samples
+    meta_model = _meta_adjust_model(model)
+  File "D:\Разобрать\nt\nt_340\src\neural_trade\evaluation\applied_periods.py", line 34, in _meta_adjust_model
+    return tf.keras.Model(model.inputs, model.get_layer("meta_adjust").output)
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\keras\engine\training.py", line 3275, in get_layer
+    raise ValueError(
+ValueError: No such layer: meta_adjust. Existing layers are: ['close_sequence', 'reshape', 'global_average_pooling1d', 'global_max_pooling1d', 'concatenate', 'dense', 'learnable_indicators', 'global_average_pooling1d_1', 'global_max_pooling1d_1', 'indicators_last_bar', 'indicators_pooled_raw', 'reshape_1', 'indicators_pooled_norm', 'lambda', 'direction_skip_features', 't_perp_proj', 'global_average_pooling1d_2', 'direction_skip_norm', 'vacuum_saturation', 'concatenate_1', 'direction_h0_logit', 'direction_h0_skip', 't_perp_magnitude', 'regime_gate', 'direction_h1_logit', 'direction_h1_skip', 'add', 'concatenate_2', 'add_1', 'concatenate_3', 'price_h0', 'direction_h0', 'variance_h0', 'price_h1', 'direction_h1', 'variance_h1', 'price_h0_clip', 'direction_h0_clip', 'variance_h0_clip', 'price_h1_clip', 'direction_h1_clip', 'variance_h1_clip', 'vacuum_overflow', 'model'].
+[scenario stab-20261202T211905Z-tiny] control__f-2__s0 done in 29.6 s -> jac_lin2h\store\scenarios\stab-20261202T211905Z-tiny\20261202T211908Z-1f97e4ce-dirty-03c16dd7-control__f-2__s0-608113 (net Sharpe 57.909195209677684, trades 7.0)
+{"extra": {"MODEL_NAME": "linear_indicators", "TRUNK_INPUT_NORM": "none", "HORIZON_STEPS": [10, 15], "EXTENDED_TREND_PERIODS": [10, 15], "PROBE_EVERY": 3}, "mode": "on", "nseq": 600, "epochs": 2, "wall_s": 32.5, "peak_rss_gb": 1.05}
