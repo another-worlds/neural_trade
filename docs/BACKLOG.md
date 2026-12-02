@@ -4646,7 +4646,7 @@ changes).
 
 **The probe stability test takes 19 GB and 18 minutes**
 
-- **status:** in-progress (2026-12-03): implemented (Sonnet medium, ~187k tokens, ~59 min; `nt-332` acf7050b, logs `runs/impl_logs/nt-332/`). The test's cell is now `linear_indicators` with 2 horizons, 600 sequences and 2 epochs, `DETERMINISTIC_GRU` still on. It takes 116 s and 1.93 GB, against 1085-1106 s and about 19 GB. The assertion is unchanged; the guards are stronger: at least 2 rows, and `probe_*` keys in every probe-on row only. `-m stability` 19 passed with the test included; fast suite 3639 passed. The cost is in src/ (NT-340). QA: qa (Opus medium), in one call with the lead's NT-335 test rule (5952752c).
+- **status:** in-progress (2026-12-03): implemented (Sonnet medium, ~187k tokens, ~59 min; `nt-332` acf7050b, logs `runs/impl_logs/nt-332/`). The test's cell is now `linear_indicators` with 2 horizons, 600 sequences and 2 epochs, `DETERMINISTIC_GRU` still on. It takes 116 s and 1.93 GB, against 1085-1106 s and about 19 GB. The assertion is unchanged; the guards are stronger: at least 2 rows, and `probe_*` keys in every probe-on row only. `-m stability` 19 passed with the test included; fast suite 3639 passed. The cost is in src/ (NT-340). QA: qa (Opus medium), in one call with the lead's NT-335 test rule (5952752c). QA (Opus medium, ~175k tokens, ~18 min; `D:/Разобрать/nt/nt_qa/nt332/`) **PASS on 1-3**, and PASS on the lead's NT-335 rule: a probe that changes a weight by 1e-6 fails the test on other keys, and a `val_loss` gap of 5 ULP fails it. Finding (P2): the cell has 3 batches per epoch, so the probe fires once (epoch 2), and the keys-present guard passes on epoch 1 with no probe step. The test's comment says otherwise. The same implementer makes the probe fire every epoch, guards on the probe shares, and corrects the comment. The time is 116 s quiet and 129-158 s under load, against the 2-minute criterion.
 - **priority / type / role:** P1 / test / implementer
 - **area:** `tests/test_stability_harness.py` (the probe test); the probe-on code path, if the cost is in the code
 - **why:** NT-323's implementer measured `test_the_probe_does_not_change_training_epoch_metrics_...` (marked stability
@@ -4708,7 +4708,7 @@ changes).
 
 **Two identical compiled CPU runs in one process differ by about 4e-6**
 
-- **status:** blocked (2026-12-03), after two attempts this session. Attempt 1 (implementer, Sonnet medium, ~213k tokens, ~2 h 28 min; `nt-335` 8fc16d5a): separate processes per arm did not cure the probe test. Repair round 1 (implementer, Sonnet medium, ~166k tokens, ~65 min; `nt-335` 3530ba06, logs only, `runs/impl_logs/nt-335/round2/`) refuted the lead's lead (the initialisation fits): the weights are bitwise equal after the build, the fits, calibration and training in both states, and only `val_loss` flips. 2 of 10 fresh single-arm processes (probe off, no pytest, no second arm) give 188.72866821289062 instead of 188.7286376953125, 2 float32 ULP; the 183 other logged keys, every `val_*` term and `val_contrib_*` included, are equal. So the probe test failed on a per-process flip in the float32 sum of the validation total (NT-337), not on in-process state. Not switched by BLAS threads or CPU load, the monitor or the dumps; Grappler's meta optimizer off gave the canonical value twice (inconclusive). **Lead's decision (5952752c):** the probe test judges `val_loss`, and the `max_abs_loss` check that reads it, within 4 float32 ULP; `loss`, every other `val_*` key and the counters stay bitwise, so a probe that changed training still fails it. Checked offline on the recorded outputs: the two alternative runs differ from the canonical in `val_loss` alone, by 2 ULP. **Residual:** qa-deep's 4.2e-6 weight gap between two close-only compiled CPU runs in one process is not reproduced in the harness cell with `DETERMINISTIC_GRU` on; whether those runs had it off (NT-114's known run-to-run noise) is not recorded. Returns to todo only with new evidence.
+- **status:** blocked (2026-12-03), after two attempts this session. Attempt 1 (implementer, Sonnet medium, ~213k tokens, ~2 h 28 min; `nt-335` 8fc16d5a): separate processes per arm did not cure the probe test. Repair round 1 (implementer, Sonnet medium, ~166k tokens, ~65 min; `nt-335` 3530ba06, logs only, `runs/impl_logs/nt-335/round2/`) refuted the lead's lead (the initialisation fits): the weights are bitwise equal after the build, the fits, calibration and training in both states, and only `val_loss` flips. 2 of 10 fresh single-arm processes (probe off, no pytest, no second arm) give 188.72866821289062 instead of 188.7286376953125, 2 float32 ULP; the 183 other logged keys, every `val_*` term and `val_contrib_*` included, are equal. So the probe test failed on a per-process flip in the float32 sum of the validation total (NT-337), not on in-process state. Not switched by BLAS threads or CPU load, the monitor or the dumps; Grappler's meta optimizer off gave the canonical value twice (inconclusive). **Lead's decision (5952752c):** the probe test judges `val_loss`, and the `max_abs_loss` check that reads it, within 4 float32 ULP; `loss`, every other `val_*` key and the counters stay bitwise, so a probe that changed training still fails it. Checked offline on the recorded outputs: the two alternative runs differ from the canonical in `val_loss` alone, by 2 ULP. **Residual:** qa-deep's 4.2e-6 weight gap between two close-only compiled CPU runs in one process is not reproduced in the harness cell with `DETERMINISTIC_GRU` on; whether those runs had it off (NT-114's known run-to-run noise) is not recorded. The lead re-checked the weights-equal claim on 2026-12-03 from the round's stage dumps, which are not committed (heavy; `D:/Разобрать/nt/nt_335/runs/impl_logs/nt-335/round2/o_1`, `o_3`). o_1 (canonical) and o_3 (alternative) match bitwise at all four stages: 115-118 tensors, about 290k values, 0 differ. Returns to todo only with new evidence.
 - **priority / type / role:** P3 / test / implementer
 - **area:** the in-process identity tests (training, monitor, golden helpers)
 - **why:** qa-deep of NT-327. Two identical close-only compiled CPU trainings in one process differ by about 4.2e-6 in
@@ -4830,9 +4830,12 @@ changes).
   - `_run_gradient_probe` records one persistent tape. It then takes each of 18 loss terms' gradients separately for
     each of 3 variable groups (trunk, head, indicator): up to 54 backward graphs, plus 136 pairwise dot products per
     group.
-  - With `DETERMINISTIC_GRU` the GRU is unrolled over the 60-bar window, so every graph is 60 times longer.
+  - With `DETERMINISTIC_GRU` the GRU part of every graph is unrolled over the 60-bar window. QA of NT-332 corrected
+    the first wording ("every graph is 60 times longer"): only the GRU is unrolled, and LOOKBACK 15 unrolled still
+    took 7.29 GB.
   - On the CPU, the stock tiny cell with the probe on passes 8 GB in its first probe step and needed about 19 GB in the
-    test. Under `-n 8` it ran out of memory: "OOM allocating shape[54,60,1920] float on CPU" in a Conv1D backprop.
+    test. Under `-n 8` it ran out of memory: "OOM allocating shape[54,60,1920] float on CPU" in a Conv1D backprop. The 54 in that shape is TF's CPU im2col
+    shard size, not the number of graphs (QA of NT-332).
   - Without the unroll, the probe still costs about 3 times the probe-off arm (219 s against 74 s). D-026 expected about
     10%, and the stability docstring says 12 times.
   - Runs with `PROBE_GRADIENTS` on need this path: NT-333 (monitor thresholds v2) and NT-098 (per-term gradient shares).
@@ -4848,6 +4851,21 @@ changes).
      above 4 GB is fixed or listed.
   5. Fast suite, `-m stability`, ruff, golden equal (the probe is off by default).
 - **source:** NT-332 (2026-12-03).
+
+### NT-341
+
+**The applied-period report fails on `linear_indicators`: the meta-adjust layer has no name**
+
+- **status:** todo
+- **priority / type / role:** P3 / bug / implementer
+- **area:** `src/neural_trade/evaluation/applied_periods.py:34`, `src/neural_trade/models/head_kit.py`
+  (`build_input_and_indicators`), tests
+- **why:** QA of NT-332 (2026-12-03). On `linear_indicators` the scorer logs "could not compute the applied-period
+  report" with `ValueError: No such layer: meta_adjust`. head_kit leaves the meta-adjust Dense unnamed, so the report
+  is missing for that model.
+- **acceptance:** the applied-period report is computed for `linear_indicators` and `gru_attention` (a test for each);
+  golden equal.
+- **source:** QA of NT-332 (2026-12-03).
 
 ## Done log
 
