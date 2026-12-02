@@ -28,15 +28,44 @@ table.cmp td:last-child{border-radius:0 10px 10px 0}
 .opt{display:flex;gap:10px;align-items:flex-start;margin:6px 0;color:var(--text2);font-size:14px}
 .opt .k{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--surface2);border:1px solid #3e4f99;color:#fff;font-weight:700}
 .opt.rec .k{background:linear-gradient(90deg,#24357a,#352a78);border-color:#7b8cff}
-@media (max-width:980px){.lvgrid{grid-template-columns:1fr}.pcards{grid-template-columns:1fr 1fr}}
-@media (max-width:560px){.pcards{grid-template-columns:1fr}}
+.pst{display:inline-block;border-radius:999px;padding:0 8px;font-size:11.5px;font-weight:600;border:1px solid;margin:4px 0 0}
+.pst.pass{color:#7ee38f;border-color:#2f7a3a;background:rgba(10,172,35,.12)}
+.pst.edge{color:#ffd27a;border-color:#7d6224;background:rgba(251,179,21,.10)}
+.pst.next{color:#9fc4ff;border-color:#2f5fa8;background:rgba(51,140,237,.14)}
+.pst.later{color:#a3aecb;border-color:#3a4568;background:rgba(80,90,130,.12)}
+.pst.data{color:#ff9c9c;border-color:#8a3434;background:rgba(220,60,61,.12)}
+.pf .night{color:var(--text2);font-size:12.5px;margin-top:6px;border-top:1px dashed var(--line);padding-top:6px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:8px 0 4px}
+.fdet{display:grid;grid-template-columns:1.05fr 1fr 1.3fr;gap:12px;margin-top:10px}
+.fdet > div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.fdet h4{margin:0 0 6px;font-size:14.5px}
+.fdet p{margin:4px 0;font-size:13px;color:var(--text2)}
+.fdet ul{margin:0;padding:0;list-style:none}
+.fdet li{margin:6px 0;font-size:13px;color:var(--text2);padding-left:20px;position:relative;line-height:1.45}
+.fdet li::before{position:absolute;left:0;top:0;font-weight:700}
+.fdet .pro li::before{content:"✓";color:#7ee38f}
+.fdet .con li::before{content:"✗";color:#ff9c9c}
+.fdet .kv{margin-top:8px;font-size:12.5px}
+.fwrap{overflow-x:auto;margin-top:12px}
+table.fork{width:100%;border-collapse:separate;border-spacing:0 4px;font-size:12.5px;min-width:780px}
+table.fork th{color:var(--text2);font-weight:600;text-align:left;padding:4px 8px}
+table.fork td{background:rgba(20,30,64,.55);padding:6px 8px;color:var(--text2);vertical-align:top;cursor:pointer}
+table.fork tr.on td{background:rgba(52,66,140,.6);color:var(--text)}
+table.fork td:first-child{border-radius:10px 0 0 10px;color:var(--text);font-weight:600}
+table.fork td:last-child{border-radius:0 10px 10px 0}
+.ev{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;font-size:13px;color:var(--text2);align-content:start}
+.ev b{color:var(--text)}
+#fnote{color:var(--text);font-size:13.5px;background:linear-gradient(160deg,rgba(51,140,237,.14),rgba(152,135,239,.08));
+  border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:12px}
+@media (max-width:980px){.lvgrid{grid-template-columns:1fr}.pcards{grid-template-columns:1fr 1fr}.grid3,.fdet{grid-template-columns:1fr}}
+@media (max-width:560px){.pcards{grid-template-columns:1fr}#c_fork{display:none}.ev{grid-template-columns:1fr}.ev b{margin-top:6px}}
 </style>
 </head>
 <body>
 <canvas id="stars"></canvas>
 <div class="wrap">
 <header class="top">
-  <div class="kicker">neural_trade · исходная сеть · 1 декабря 2026</div>
+  <div class="kicker">neural_trade · исходная сеть · 1 декабря 2026, дополнено 2 декабря</div>
   <h1><span class="glow">Переработать или модернизировать</span></h1>
   <div class="sub">Продолжение секции 3 стратегической страницы. Всё опирается на измерения проекта: перепроверку acc_recheck_v1,
     журнал тактической сессии, capacity_v1 и план безоконной модели. Ожидаемые эффекты — оценки по аналогии с измерениями, и они так и помечены.</div>
@@ -45,11 +74,12 @@ table.cmp td:last-child{border-radius:0 10px 10px 0}
 <section class="tab on" id="s0">
   <p class="lead">Сегодняшняя сеть — уже модернизированная исходная: поломки исполнения исправлены, а по знаку она всё равно на уровне
     линейной модели и по размеру движения ниже HAR. Значит, дальше решают не исправления, а то, что сеть предсказывает и на что опирается.
-    Ниже пять уровней глубины: от того, что уже сделано, до новой сети. У каждого есть цена, ожидание и условие остановки.</p>
+    Ниже пять уровней глубины: от того, что уже сделано, до новой сети. У каждого есть цена, ожидание и условие остановки.
+    <b>Дополнено 2 декабря:</b> итоги ночи на шагах пути (4.8) и вилка проверок от одной до максимума (4.10).</p>
   <div class="strip">
-    <div><b>Уже сделано.</b> ×20, калибровка без пределов, тест вместо валидации, focal — исправлены. Итог: знак = lr13, размер движения на 0,068 ниже HAR.</div>
-    <div><b>Где запас.</b> Размер движения (у HAR-логистики 0,70–0,73), режимы рынка (час × выходные), тёплые длинные индикаторы (не измерено).</div>
-    <div><b>Как решать.</b> Глубину выбирают доказательства: гигиена сейчас, потом CPU-отсев блоков, потом новая сеть из прошедших блоков.</div>
+    <div id="strip1"></div>
+    <div id="strip2"></div>
+    <div><b>Как решать.</b> Глубину выбирают доказательства. Шаги 1–2 пройдены ночью, дальше скелет «якорь + Δ». Сколько ставить ворот — вилка 4.10.</div>
   </div>
 
   <div class="card"><h3>4.1 · Ползунок глубины: что меняется в исходной сети</h3>
@@ -95,7 +125,8 @@ table.cmp td:last-child{border-radius:0 10px 10px 0}
   </div>
 
   <div class="card"><h3>4.8 · Рекомендуемый путь: глубина по доказательствам</h3>
-    <div class="cap">Каждый шаг заканчивается воротами. Если ворота не пройдены, следующий шаг не начинаем.</div>
+    <div class="cap">Каждый шаг заканчивается воротами. Если ворота не пройдены, следующий шаг не начинаем. Шаги 1–2 прошли ночью 1–2 декабря
+      (funnel_night_v1); в карточках — что они показали. Наведите на шаг или ромб — подробности.</div>
     <div id="c_path"></div>
     <div class="pcards" id="pcards"></div>
   </div>
@@ -107,12 +138,30 @@ table.cmp td:last-child{border-radius:0 10px 10px 0}
     <div class="kv" id="bankverdict" style="margin-top:10px"></div>
   </div>
 
+  <div class="card" id="fork"><h3>4.10 · Вилка проверок: от одной до максимума</h3>
+    <div class="cap">Сколько проверок (ворот) поставить между сегодняшней сетью и новой: уровень 4, ~25 изменений (оценка из 4.4). Выберите точку
+      на вилке: ниже её цена, плюсы и минусы. Цена проверки измерена этой ночью. Наведите на столбик — подробности.</div>
+    <div class="lvbar" id="forkbar"></div>
+    <div id="c_fork"></div>
+    <div class="grid3"><div id="c_fgpu"></div><div id="c_ffolds"></div><div id="c_frisk"></div></div>
+    <div id="flegend"></div>
+    <div class="ctl">Доля изменений с поломкой, которую видно только по результату (оценка, неизвестна):
+      <input type="range" id="fp" min="1" max="30" step="1" value="10"><output id="fpOut"></output></div>
+    <div class="fdet" id="fdet"></div>
+    <div class="grid2" style="margin:14px 0 0"><div id="c_holm"></div><div class="ev" id="fev"></div></div>
+    <div class="fwrap" id="ftable"></div>
+    <div class="note" id="fnote"></div>
+  </div>
+
   <div class="card" id="decision"></div>
 </section>
 
-<footer>Сделано 2026-12-01. Источники: runs/experiments/acc_recheck_v1 (REPORT.md, REPORT_h.txt), runs/experiments/capacity_v1/REPORT.md,
+<footer>Сделано 2026-12-01, дополнено 2026-12-02. Источники: runs/experiments/acc_recheck_v1 (REPORT.md, REPORT_h.txt), runs/experiments/capacity_v1/REPORT.md,
   журнал тактической сессии (H34–H97, F7, T13), план безоконной модели (docs/research/2026-09-29-window-free-plan, D-037, D-039),
-  backlog NT-064…NT-073, NT-107, NT-305…NT-320. Сборка: docs/presentation/architecture_paths/build.py.</footer>
+  backlog NT-064…NT-073, NT-107, NT-305…NT-320. Ночь 1–2 декабря: runs/experiments/funnel_night_v1 (REPORT.md, rejudge_nt032.json,
+  baselines_setB.json, result_stage2.json, result_stage3.json, result_attrib.json, driver_*.log, cpu/REPORT_cpu.md, cpu/summary_families.json),
+  D-046, D-070, D-072, D-073; доля ошибок, найденных первой проверкой: docs/BACKLOG.md через scripts/qa_fail_rate.py.
+  Сборка: docs/presentation/architecture_paths/build.py.</footer>
 </div>
 <div class="tip" id="tip"></div>
 <script>
@@ -252,16 +301,30 @@ drawArch($("#c_newarch"), DATA.neu, b => ({fill: b.fill, stroke: b.stroke, sw: 1
 (function(){ const el = $("#gal"); const cls = {"брать": "b-good", "проверить": "b-mid", "не брать": "b-bad"}; const ico = {"брать": "✓", "проверить": "?", "не брать": "✗"};
   DATA.gallery.forEach(g => { const d = H("div", {class: "g"}, el); H("div", null, d, `<span class="badge ${cls[g.tag]}">${ico[g.tag]} ${g.tag}</span>`); H("h4", null, d, g.name); H("p", null, d, g.text); }); })();
 
+// --- header strip: the night's numbers ------------------------------------------------------------------------------------
+(function(){ const N = DATA.night;
+  $("#strip1").innerHTML = `<b>Уже сделано.</b> ×20, калибровка без пределов, тест вместо валидации, focal — исправлены. Ночью 1–2 декабря проверена гигиена: ` +
+    `размер ${N.size.mean >= 0 ? "+" : ""}${ru(N.size.mean, 3)} (подтверждено); с ней сеть вровень с простыми моделями.`;
+  $("#strip2").innerHTML = `<b>Где запас.</b> Касание барьера: якорь с размахом +${ru(N.cpu_h1.mean, 3)} и индикаторы поверх него +${ru(N.cpu_h4.mean, 3)} ` +
+    "(подтверждено ночью на CPU). Тёплые длинные EMA — пусто (4.9)."; })();
+
 // --- 4.8 the path ------------------------------------------------------------------------------------------------------------
-(function(){ const P = DATA.path; const f = frame($("#c_path"), 1120, 96, {t: 10, r: 10, b: 10, l: 10}); const x = lin(0, P.length - 1, 110, 1010);
+const PST = {pass: ["✓ пройдено", "#0aac23"], edge: ["≈ на пороге", "#d28e05"], next: ["● следующий", "#338ced"], later: ["· по необходимости", "#6b7699"],
+  data: ["⚠ ждёт данных", "#eb6263"]};
+(function(){ const P = DATA.path; const f = frame($("#c_path"), 1120, 116, {t: 10, r: 10, b: 10, l: 10}); const x = lin(0, P.length - 1, 110, 1010);
   S("line", {x1: 60, x2: 1060, y1: 40, y2: 40, stroke: "#4b5ca8", "stroke-width": 2}, f.svg);
   P.forEach((p, i) => { if (i < P.length - 1){ const gx = (x(i) + x(i + 1)) / 2; const dm = S("path", {d: `M${gx},28 l12,12 l-12,12 l-12,-12 z`, fill: hexA("#d28e05", 0.35), stroke: "#d28e05"}, f.svg);
       tipOn(dm, `<b>ворота после шага ${i + 1}</b><br>${p.gate}<br>${p.fail}`); }
-    const c = S("circle", {cx: x(i), cy: 40, r: 17, fill: hexA("#338ced", 0.3), stroke: "#338ced", "stroke-width": 2}, f.svg);
+    const st = PST[p.status] || PST.later;
+    const c = S("circle", {cx: x(i), cy: 40, r: 17, fill: hexA(st[1], 0.3), stroke: st[1], "stroke-width": 2}, f.svg);
     S("text", {x: x(i), y: 46, "text-anchor": "middle", style: "fill:#fff;font-weight:700;font-size:15px"}, f.svg, String(i + 1));
-    S("text", {x: x(i), y: 80, "text-anchor": "middle", class: "lbl", style: "font-weight:600"}, f.svg, p.name); tipOn(c, `<b>${i + 1} · ${p.name}</b><br>${p.what}<br>${p.cost}`); });
-  const el = $("#pcards"); P.forEach((p, i) => H("div", {class: "pf"}, el, `<div class="nm">шаг ${i + 1} · ${p.name}</div><div class="ru">${p.what}</div>` +
-    `<div class="meta"><b>ворота:</b> ${p.gate}</div><div class="meta"><b>если нет:</b> ${p.fail}</div><div class="meta"><b>цена:</b> ${p.cost}</div>`)); })();
+    S("text", {x: x(i), y: 80, "text-anchor": "middle", class: "lbl", style: "font-weight:600"}, f.svg, p.name);
+    S("text", {x: x(i), y: 100, "text-anchor": "middle", style: `fill:${st[1]};font-size:12px;font-weight:600`}, f.svg, st[0]);
+    tipOn(c, `<b>${i + 1} · ${p.name}</b> — ${st[0]}<br>${p.what}<br>${p.cost}<br><b>ночь:</b> ${p.night}`); });
+  const el = $("#pcards"); P.forEach((p, i) => H("div", {class: "pf"}, el, `<div class="nm">шаг ${i + 1} · ${p.name}</div>` +
+    `<span class="pst ${p.status}">${(PST[p.status] || PST.later)[0]}</span><div class="ru">${p.what}</div>` +
+    `<div class="meta"><b>ворота:</b> ${p.gate}</div><div class="meta"><b>если нет:</b> ${p.fail}</div><div class="meta"><b>цена:</b> ${p.cost}</div>` +
+    `<div class="night"><b>${p.status === "pass" || p.status === "edge" ? "итог ночи" : "сейчас"}:</b> ${p.night}</div>`)); })();
 
 // --- 4.9 the owner's bank idea (NT-321) ---------------------------------------------------------------------------------------
 (function(){ const B = DATA.bank;
@@ -301,6 +364,133 @@ drawArch($("#c_newarch"), DATA.neu, b => ({fill: b.fill, stroke: b.stroke, sw: 1
     "<b>контроль</b><span>Базы совпали с перепроверкой до 4 знаков; шумовая группа ни разу не дала плюса.</span>" +
     "<b>дальше</b><span>Банк — инженерная идея (скорость, нет холодного старта), но не источник качества; серийный движок — только ради скорости. NT-321 закрыт с отрицательным ответом.</span>" +
     "<b>цена</b><span>CPU: 40 секунд на отсев и 3 минуты на бустинг (runs/experiments/nt321_bank_screen).</span>"; })();
+
+// --- 4.10 the fork of checks: from one to the maximum -------------------------------------------------------------------------
+(function(){ const F = DATA.fork, R = F.rungs, N = DATA.night; let sel = 0;
+  const ON = "#7b8cff", OFF = hexA("#7b8cff", 0.3), HATCH = "repeating-linear-gradient(45deg,#cfd6ff 0 2px,rgba(123,140,255,.35) 2px 6px)";
+  const plur = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };
+  const nChecks = k => `${k} ${plur(k, "проверка", "проверки", "проверок")}`;
+  const sgn = (v, d) => (v >= 0 ? "+" : "−") + ru(Math.abs(v), d == null ? 3 : d);
+  const pct = v => Math.round(v * 100) + "%";
+  const gpuTxt = v => ru(v, v < 10 ? 1 : 0);
+  const pSl = $("#fp"); const p = () => +pSl.value / 100;
+  const risk = (r, q) => 1 - Math.pow(1 - q, r.pack);
+  const pick = i => { sel = i; render(); };
+
+  function bar(){ const el = $("#forkbar"); el.innerHTML = "";
+    R.forEach((r, i) => H("button", {class: i === sel ? "on" : ""}, el, `${nChecks(r.k)} · ${r.name}${r.opt ? " (" + r.opt + ")" : ""}`).addEventListener("click", () => pick(i))); }
+
+  function strip(){ const f = frame($("#c_fork"), 1120, 130, {t: 10, r: 10, b: 10, l: 10}); const x = lg(1, 25, 130, 990);
+    // userSpaceOnUse: a horizontal line has a zero-height box, so a bounding-box gradient would not paint
+    const defs = S("defs", null, f.svg); const gr = S("linearGradient", {id: "fkgrad", gradientUnits: "userSpaceOnUse", x1: x(1) - 70, x2: x(25) + 70, y1: 0, y2: 0}, defs);
+    S("stop", {offset: "0", "stop-color": "#338ced"}, gr); S("stop", {offset: "1", "stop-color": "#9887ef"}, gr);
+    S("line", {x1: x(1) - 70, x2: x(25) + 70, y1: 58, y2: 58, stroke: "url(#fkgrad)", "stroke-width": 3}, f.svg);
+    S("text", {x: x(1) - 70, y: 22, class: "small"}, f.svg, "← дёшево и быстро, но вслепую");
+    S("text", {x: x(25) + 70, y: 22, class: "small", "text-anchor": "end"}, f.svg, "точно, но дорого и нужны свежие данные →");
+    R.forEach((r, i) => { const cx = x(r.k), on = i === sel; const g = S("g", {style: "cursor:pointer"}, f.svg);
+      if (on) S("circle", {cx, cy: 58, r: 28, fill: hexA(ON, 0.18)}, g);
+      S("circle", {cx, cy: 58, r: 19, fill: on ? hexA(ON, 0.6) : css("--surface2"), stroke: on ? "#dfe4ff" : "#4b5ca8", "stroke-width": on ? 2.5 : 1.5}, g);
+      S("text", {x: cx, y: 64, "text-anchor": "middle", style: "fill:#fff;font-weight:700;font-size:16px"}, g, String(r.k));
+      S("text", {x: cx, y: 100, "text-anchor": "middle", class: "lbl", style: `font-weight:${on ? 700 : 600}`}, g, r.name + (r.opt ? ` (${r.opt})` : ""));
+      S("text", {x: cx, y: 117, "text-anchor": "middle", class: "small"}, g, `${r.conf} подтв.` + (r.screens ? ` + ${r.screens} дешёвых` : ""));
+      tipOn(g, `<b>${nChecks(r.k)} · ${r.name}</b>${r.opt ? " — вариант (" + r.opt + ") вопроса D" : ""}<br>${r.plan}`); g.addEventListener("click", () => pick(i)); }); }
+
+  // one small multiple: bars per rung on its own y scale; refs = [[value, label]] drawn in the right margin
+  function small(id, o){ const f = frame($(id), 360, 270, {t: 46, r: 84, b: 48, l: 40}); const y = o.scale(f.h - f.m.b, f.m.t);
+    S("text", {x: 4, y: 16, class: "lbl", style: "font-weight:600"}, f.svg, o.title); S("text", {x: 4, y: 32, class: "small"}, f.svg, o.sub);
+    yGrid(f, y, o.ticks, o.fmtT);
+    const pid = id.slice(1) + "_h"; const pat = S("pattern", {id: pid, width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)"}, S("defs", null, f.svg));
+    S("line", {x1: 1, y1: 0, x2: 1, y2: 6, stroke: "#dfe4ff", "stroke-width": 2}, pat);
+    (o.refs || []).forEach(([v, lab]) => { const yy = y(v); S("line", {x1: f.m.l, x2: f.w - f.m.r + 4, y1: yy, y2: yy, class: "ref"}, f.svg);
+      S("text", {x: f.w - f.m.r + 7, y: yy + 4, class: "small"}, f.svg, lab); });
+    const bw = f.iw / R.length;
+    R.forEach((r, i) => { const cx = f.m.l + bw * (i + 0.5), v = o.val(r), top = y(v), base = y(o.base), on = i === sel;
+      const b = rbar(f.svg, cx - bw * 0.3, top, bw * 0.6, base - top, on ? ON : OFF, 4);
+      const dv = o.done ? o.done(r) : 0;
+      if (dv > 0) S("rect", {x: cx - bw * 0.3, y: y(dv), width: bw * 0.6, height: base - y(dv), fill: `url(#${pid})`, "pointer-events": "none"}, f.svg);
+      S("text", {x: cx, y: top - 6, "text-anchor": "middle", class: "small", style: on ? "fill:var(--text);font-weight:700" : ""}, f.svg, o.fmtV(v));
+      S("text", {x: cx, y: f.h - f.m.b + 16, "text-anchor": "middle", class: "lbl", style: on ? "font-weight:700" : ""}, f.svg, String(r.k));
+      S("text", {x: cx, y: f.h - f.m.b + 31, "text-anchor": "middle", class: "small"}, f.svg, o.sub2(r));
+      b.style.cursor = "pointer"; tipOn(b, o.tip(r, v)); b.addEventListener("click", () => pick(i)); });
+    S("text", {x: f.m.l + f.iw / 2, y: f.h - 3, "text-anchor": "middle", class: "small"}, f.svg, o.xlab || "число проверок"); }
+
+  function charts(){ const q = p();
+    small("#c_fgpu", {title: "GPU-часы на проверки", sub: "по цене ячейки этой ночи", scale: (a, b) => lin(0, 84, a, b), ticks: [0, 20, 40, 60, 80], fmtT: v => String(v),
+      base: 0, val: r => r.gpu, done: r => r.done_gpu, fmtV: gpuTxt, sub2: r => r.opt ? `(${r.opt})` : "",
+      refs: [[F.caps.study, `${F.caps.study} ч: лимит`], [F.caps.night, `${F.caps.night} ч: ночь`]],
+      tip: (r, v) => `<b>${nChecks(r.k)} · ${r.name}</b><br>~${gpuTxt(v)} GPU-ч: ${r.conf} подтв. × ${ru(F.unit.confirm, 1)} ч` + (r.screens ? `, отсев ${ru(F.unit.screen, 1)} ч` : "") +
+        `, сейф ${ru(F.unit.lockbox, 1)} ч` + (r.done_gpu ? `<br>из них ${ru(r.done_gpu, 1)} ч — гигиена, сделано ночью` : "") +
+        `<br>лимит без владельца — ${F.caps.study} ч на исследование, ночь — до ${F.caps.night} ч`});
+    small("#c_ffolds", {title: "Свежих фолдов нужно", sub: `шкала логарифмическая; год Binance: 0 свободных`, scale: (a, b) => lg(1, 400, a, b), ticks: [1, 3, 10, 30, 100, 300],
+      fmtT: v => String(v), base: 1, val: r => r.folds, done: r => r.done_folds, fmtV: v => String(v), sub2: r => r.opt ? `(${r.opt})` : "",
+      refs: [[F.folds.forward, `форвард ${F.folds.forward}`], [F.folds.question_b, `вопрос B ~${F.folds.question_b}`]],
+      tip: (r, v) => `<b>${nChecks(r.k)} · ${r.name}</b><br>${v} свежих фолдов: ≥ 5 на подтверждение (D-046)` + (r.done_folds ? `<br>из них ${r.done_folds} потрачены ночью` : "") +
+        `<br>есть: год Binance — 0 (все ${F.folds.used} оценены) и 1 сейф; форвард после 12 октября — ${F.folds.forward} блока; вопрос B — ~${F.folds.question_b}`});
+    small("#c_frisk", {title: "Риск, что в проверке есть поломка", sub: `оценка 1 − (1 − p)^n при p = ${pct(q)}`, scale: (a, b) => lin(0, 1, a, b), ticks: [0, 0.25, 0.5, 0.75, 1],
+      fmtT: pct, base: 0, val: r => risk(r, q), fmtV: pct, sub2: r => `${r.pack} изм.`, xlab: "число проверок; n — изменений между ними",
+      tip: (r, v) => `<b>${nChecks(r.k)} · ${r.name}</b><br>до ${r.pack} изменений между проверками<br>1 − (1 − ${ru(q, 2)})^${r.pack} = ${pct(v)}` +
+        (r.bisect ? `<br>при «нет» искать причину: ~${r.bisect} отсевов делением пополам` : "")});
+    const lg_ = $("#flegend"); lg_.innerHTML = ""; legend(lg_, [["выбранная точка", ON], ["остальные", OFF], ["потрачено этой ночью (гигиена)", HATCH]]); }
+
+  function detail(){ const r = R[sel], q = p();
+    $("#fdet").innerHTML = `<div><h4>${nChecks(r.k)} · ${r.name}${r.opt ? " (" + r.opt + ")" : ""}</h4><p>${r.plan}</p><p><b>Что узнаём:</b> ${r.learn}</p>` +
+      `<div class="kv"><b>подтверждений</b><span>${r.conf} (3 seed × ≥ 5 свежих фолдов)</span><b>дешёвых проверок</b><span>${r.screens || "—"}</span>` +
+      `<b>GPU на проверки</b><span>~${gpuTxt(r.gpu)} ч (${ru(r.gpu / F.caps.night, 1)} ночи)</span><b>свежих фолдов</b><span>${r.folds} + сейф</span>` +
+      `<b>изменений между проверками</b><span>до ${r.pack}</span><b>риск поломки</b><span>${pct(risk(r, q))} при p = ${pct(q)} (оценка)</span>` +
+      (r.bisect ? `<b>при «нет»</b><span>~${r.bisect} отсевов, чтобы найти причину</span>` : "") + "</div></div>" +
+      `<div class="pro"><h4>Плюсы</h4><ul>${r.pros.map(t => `<li>${t}</li>`).join("")}</ul></div>` +
+      `<div class="con"><h4>Минусы</h4><ul>${r.cons.map(t => `<li>${t}</li>`).join("")}</ul></div>`; }
+
+  function table(){ const el = $("#ftable"); el.innerHTML = ""; const T = H("table", {class: "fork"}, el); const hr = H("tr", null, H("thead", null, T));
+    ["проверок", "что это", "подтв. · дешёвых", "GPU на проверки", "свежих фолдов", "изменений между проверками", "что узнаём"].forEach(h => H("th", null, hr, h));
+    const tb = H("tbody", null, T);
+    R.forEach((r, i) => { const tr = H("tr", {class: i === sel ? "on" : ""}, tb);
+      [String(r.k), (r.opt ? `(${r.opt}) ` : "") + r.name, `${r.conf} · ${r.screens}`, `~${gpuTxt(r.gpu)} ч`, String(r.folds), `до ${r.pack}`, r.learn].forEach(v => H("td", null, tr, v));
+      tr.addEventListener("click", () => pick(i)); }); }
+
+  function holm(){ const L = F.holm, el = $("#c_holm"), narrow = (el.clientWidth || 560) < 480;   // phones: a narrower viewBox keeps the text legible
+    const f = frame(el, narrow ? 380 : 560, 300, {t: 46, r: 16, b: 50, l: 52}); const y = lin(-0.02, 0.125, f.h - f.m.b, f.m.t);
+    S("text", {x: 4, y: 16, class: "lbl", style: "font-weight:600"}, f.svg, narrow ? "Победа по размеру при m гипотезах" : "Ночная победа по размеру, если на одних фолдах m гипотез");
+    S("text", {x: 4, y: 32, class: "small"}, f.svg, narrow ? `${sgn(F.size_mean)}; уровень Холма; пунктир — порог ${sgn(F.min_effect)}` :
+      `${sgn(F.size_mean)}, 5 фолдов × 3 seed; интервал на уровне Холма; пунктир — порог ${sgn(F.min_effect)}`);
+    yGrid(f, y, [-0.02, 0, 0.02, 0.04, 0.06, 0.08, 0.1, 0.12], v => v === 0 ? "0" : sgn(v, 2));
+    S("line", {x1: f.m.l, x2: f.w - f.m.r, y1: y(0), y2: y(0), class: "axis"}, f.svg);
+    S("line", {x1: f.m.l, x2: f.w - f.m.r, y1: y(F.min_effect), y2: y(F.min_effect), stroke: "#d28e05", "stroke-width": 1.5, "stroke-dasharray": "5 4"}, f.svg);
+    const bw = f.iw / L.length;
+    L.forEach(h => { const i = L.indexOf(h), cx = f.m.l + bw * (i + 0.5), ok = h.lo >= F.min_effect, col = ok ? "#0aac23" : "#d28e05", hi = Math.min(h.hi, 0.125);
+      S("line", {x1: cx, x2: cx, y1: y(h.lo), y2: y(hi), stroke: col, "stroke-width": 2.5}, f.svg);
+      [h.lo, hi].forEach(v => S("line", {x1: cx - 6, x2: cx + 6, y1: y(v), y2: y(v), stroke: col, "stroke-width": 2.5}, f.svg));
+      const dot = S("circle", {cx, cy: y(F.size_mean), r: 6, fill: col, stroke: css("--surface"), "stroke-width": 2}, f.svg);
+      S("text", {x: cx + 10, y: y(h.lo) + 4, style: `fill:${col};font-weight:700;font-size:12.5px`}, f.svg, ok ? "✓" : "?");
+      S("text", {x: cx, y: f.h - f.m.b + 16, "text-anchor": "middle", class: "lbl", style: h.m === 2 ? "font-weight:700" : ""}, f.svg, String(h.m));
+      if (h.m === 2) S("text", {x: cx, y: f.h - f.m.b + 31, "text-anchor": "middle", class: "small"}, f.svg, "ночь");
+      tipOn(dot, `<b>m = ${h.m}</b>${h.m === 2 ? " — как ночью: размер и знак" : ""}<br>интервал [${sgn(h.lo)}; ${sgn(h.hi)}]<br>` +
+        (ok ? "нижняя граница ≥ порога: подтверждено" : "нижняя граница ниже порога: неопределённо")); });
+    S("text", {x: f.m.l + f.iw / 2, y: f.h - 3, "text-anchor": "middle", class: "small"}, f.svg, "m — гипотез, которые делят одни фолды");
+    legend($("#c_holm"), [["✓ подтверждено", "#0aac23"], ["? неопределённо", "#d28e05"]]); }
+
+  function evidence(){
+    $("#fev").innerHTML = "<b style='grid-column:1/-1;font-size:14.5px'>Что показала ночь</b>" +
+      `<b>отсев мягче</b><span>Знак прошёл отсев на 1 seed: ${sgn(N.screen_dir.mean)} [${sgn(N.screen_dir.lo)}; ${sgn(N.screen_dir.hi)}]. ` +
+      `Подтверждение на 3 seed: ${sgn(N.dir.mean)} [${sgn(N.dir.lo)}; ${sgn(N.dir.hi)}] — неопределённо при пороге +0,010.</span>` +
+      `<b>пачка прячет вклад</b><span>Прирост гигиены по размеру: контекст σ ${sgn(N.drops.VC)}, нормировка входа ${sgn(N.drops.TIN)}, ` +
+      `штраф за тренд ${sgn(N.drops.LET)}. Это стоило ещё ${ru(N.gpu_h.attrib, 1)} GPU-ч.</span>` +
+      `<b>части не складываются</b><span>Три исправления вместе ${sgn(N.together)}, по одному в сумме ${sgn(N.one_by_one)} (разведка, 1 seed).</span>` +
+      `<b>данные кончаются</b><span>Все ${F.folds.used} блоков проверки на годе Binance (наборы перепроверки, A и B) уже оценены. Нетронут только сейф.</span>` +
+      `<b>ошибки бывают</b><span>В ${F.qa.first_check_found_defect} из ${F.qa.items_with_qa_verdict} задач первая проверка кода нашла ошибку. ` +
+      "Ночью проверка проверки нашла неверное правило вердикта.</span>" +
+      `<b>цена</b><span>Ячейка отсева ${ru(F.cell_min.screen, 1)} мин GPU, подтверждения ${ru(F.cell_min.confirm, 1)} мин; ` +
+      `подтверждение целиком ≈ ${ru(F.unit.confirm, 1)} GPU-ч.</span>`; }
+
+  function render(){ bar(); strip(); charts(); detail(); table(); }
+  pSl.addEventListener("input", () => { $("#fpOut").textContent = pSl.value + "%"; charts(); detail(); });
+  $("#fpOut").textContent = pSl.value + "%";
+  render(); holm(); evidence();
+  $("#fnote").innerHTML = `<b>Вывод.</b> Дорого не число проверок, а число подтверждений: каждое ≈ ${ru(F.unit.confirm, 1)} GPU-ч и 5 свежих фолдов. ` +
+    `Дешёвые проверки — CPU за минуты или GPU-отсев ≈ ${ru(F.unit.screen, 1)} ч на уже использованных фолдах — свежих данных не тратят, их можно ставить часто. ` +
+    "Поэтому разумная точка — путь (a): 5 проверок, из них 2 подтверждения. Его узкое место — свежие фолды под последнее подтверждение: вопрос B или скачанные форвард-месяцы. " +
+    `Фолды сейчас: год Binance — 0 свободных и 1 сейф; форвард после 12 октября — ${F.folds.forward} блока и ещё 1 каждые ${ru(F.folds.block_days, 1)} дня; ` +
+    `вопрос B — ~${F.folds.question_b}. Риск поломки — оценка: доля p неизвестна, поэтому она на ползунке.`; })();
 
 // --- decision ------------------------------------------------------------------------------------------------------------------
 (function(){ const D = DATA.decision; const el = $("#decision"); H("h3", null, el, "Решение для вас: " + D.q);

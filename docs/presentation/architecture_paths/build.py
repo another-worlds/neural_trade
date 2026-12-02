@@ -9,8 +9,13 @@ source; the expected effects are labelled estimates.
 """
 import importlib.util
 import json
+import math
 import re
+from datetime import date, datetime
 from pathlib import Path
+
+import numpy as np
+from scipy import stats
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
@@ -27,6 +32,196 @@ REF = {
     "dir_lr13": round((0.523 + 0.525 + 0.527) / 3, 3),    # 13-feature logistic
     "size_today": 0.291, "size_har": 0.357, "size_varctx": 0.335,  # Spearman of sigma with |move|, h1
 }
+
+# --- the night of 2026-12-01/02 (funnel_night_v1, D-072): steps 1 and 2 of the path and the measured price of a check --
+NIGHT = REPO / "runs" / "experiments" / "funnel_night_v1"
+AS_OF = date(2026, 12, 2)          # the update's date; forward blocks are counted up to it
+BLOCK_MIN = 14851                  # minutes in one OOS block of the timed Binance layout (acc_recheck_binance.yaml)
+FIT_MIN = 43200 + 30000 + 30000    # train + val + cal minutes before a fold's OOS block (same layout)
+N_CHANGES = 25                     # tasks from today's network to level 4 (4.4, an estimate)
+
+
+def _load(p):
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+def _driver_hours(path, pattern=r"^(\S+) \S+ (?:launching cell|done)"):
+    """GPU hours in a driver log of the night: the first launch to the last line (as night_funnel/build.py)."""
+    stamps = re.findall(pattern, path.read_text(encoding="utf-8"), re.M)
+    t0, t1 = (datetime.fromisoformat(s) for s in (stamps[0], stamps[-1]))
+    return (t1 - t0).total_seconds() / 3600
+
+
+def sg(v, d=3):
+    """+0,055 / −0,012: a signed Russian decimal."""
+    return f"{v:+.{d}f}".replace(".", ",").replace("-", "−")
+
+
+def rn(v, d=1):
+    return f"{v:.{d}f}".replace(".", ",")
+
+
+def night_data():
+    """What the night measured (REPORT.md, cpu/REPORT_cpu.md); verdicts under the NT-032 rule (rejudge_nt032.json)."""
+    rj = _load(NIGHT / "rejudge_nt032.json")
+    base = _load(NIGHT / "baselines_setB.json")
+    s2 = _load(NIGHT / "result_stage2.json")
+    att = _load(NIGHT / "result_attrib.json")
+    fam = _load(NIGHT / "cpu" / "summary_families.json")["drop"]
+    drops = {k: att[k]["drop"]["size"]["mean"] for k in ("VC", "TIN", "LET")}
+    return {
+        "size": rj["gpu"]["size"], "dir": rj["gpu"]["direction"],          # hygiene − control: set B, 5 folds × 3 seeds
+        "cpu_h1": rj["cpu"]["H1"], "cpu_h4": rj["cpu"]["H4"],              # range anchor − HAR; indicators + keys over it
+        "vs_har": base["paired"]["size_hygiene - size_har"], "vs_lr13": base["paired"]["dir_hygiene - dir_lr13"],
+        "means": base["means"],
+        "stretch": fam["|stretch|"], "hourwk": fam["hour x weekend"],     # dropped from the full block (9 dev folds)
+        "screen_dir": s2["hygiene"]["dir"],                                 # passed the 1-seed screen rule
+        "together": s2["hygiene"]["size"]["mean"] - s2["skipfix"]["size"]["mean"],  # three non-skip fixes together
+        "drops": drops, "one_by_one": sum(drops.values()),                  # sum of the leave-one-out drops
+        "gpu_h": {k: round(_driver_hours(NIGHT / f"driver_{k}.log"), 2) for k in ("stage2", "stage3")}
+        | {"attrib": round(_driver_hours(NIGHT / "driver_attrib.log", r"^(\S+) (?:fold \S+ launching|attrib finished)"), 2)},
+    }
+
+
+def path_status(N):
+    """Status and the night's result for each step of 4.8 (same order as PATH)."""
+    s, d, h1, h4 = N["size"], N["dir"], N["cpu_h1"], N["cpu_h4"]
+    vh, vl = N["vs_har"], N["vs_lr13"]
+    return [
+        dict(status="edge", night=(
+            f"размер {sg(s['mean'])} [{sg(s['lo'])}; {sg(s['hi'])}] — подтверждено; знак {sg(d['mean'])} — неопределённо (порог +0,010). "
+            f"Против простых моделей: знак {sg(vl['mean'])} к lr13 — догнали; размер {sg(vh['mean'])} к HAR при пороге −0,010, "
+            f"интервал [{sg(vh['lo'])}; {sg(vh['hi'])}] — на пороге. Гигиена идёт в умолчания (D-073, NT-323).")),
+        dict(status="pass", night=(
+            f"CPU, 15 минут: якорь с размахом {sg(h1['mean'])} AUC к касанию ±1σ против HAR по закрытиям; индикаторы и ключи режима "
+            f"поверх него {sg(h4['mean'])}; оба подтверждены на 18 нетронутых фолдах. Несут |растяжение| и час × выходные; осцилляторы ≈ 0; "
+            "тёплые длинные EMA и знак — ничего (4.9). Сводки 15 мин и 1 ч не проверялись.")),
+        dict(status="next", night=(
+            "Следующий. Якорь = HAR + Паркинсон, размах, ATR, ширина полос + час × выходные; цель — касание барьера (NT-320); "
+            "обучаемые индикаторы с беззнаковым выходом. Сначала нужен код: NT-320 и скелет «якорь + Δ».")),
+        dict(status="later", night="Без изменений: только если понадобится скорость шага."),
+        dict(status="data", night=(
+            "Ждёт данных. На годе Binance все 27 блоков проверки уже оценены, нетронут только сейф. "
+            "Нужен вопрос B (Binance 2017–2025) или форвард-месяцы после 12 октября.")),
+    ]
+
+
+def fork_data(N):
+    """Section 4.10: from one check to the maximum. Unit costs are the night's GPU hours per cell; folds per
+    confirmation follow D-046 (at least 5) and D-070 (3 seeds); the Holm series re-reads the night's size verdict."""
+    h_screen = N["gpu_h"]["stage2"] / 27        # a 1-seed screen cell, hours
+    h_conf = N["gpu_h"]["stage3"] / 30          # a confirmation cell, hours
+    unit = {"screen": 9 * h_screen,             # one arm on 9 used dev folds, 1 seed (control cells reused)
+            "confirm": 30 * h_conf,             # 2 arms × 5 fresh folds × 3 seeds, as stage 3
+            "final9": 54 * h_conf,              # step 5 of 4.8: 2 arms × 9 fresh folds × 3 seeds
+            "lockbox": 6 * h_conf}              # 2 arms × the one lockbox block × 3 seeds
+    fwd = int((datetime.combine(AS_OF, datetime.min.time()) - datetime(2026, 10, 13)).total_seconds() / 60 // BLOCK_MIN)
+    hist = int(((datetime(2025, 10, 1) - datetime(2017, 8, 17)).total_seconds() / 60 - FIT_MIN) // BLOCK_MIN)
+    folds = {"used": 27, "lockbox": 1, "forward": fwd, "question_b": hist,
+             "weeks_per_conf": round(5 * BLOCK_MIN / 1440 / 7, 1), "block_days": round(BLOCK_MIN / 1440, 1)}
+    # The night's size verdict if it had been one of m hypotheses judged on the same folds (Holm's first step: α/m).
+    diffs = np.array(_load(NIGHT / "result_stage3.json")["hygiene"]["size"]["diffs"])
+    mean, se, n = float(diffs.mean()), float(diffs.std(ddof=1) / math.sqrt(len(diffs))), len(diffs)
+    holm = []
+    for m in (1, 2, 3, 4, 5, 10, 25):
+        t = float(stats.t.ppf(1 - 0.025 / m, n - 1))
+        holm.append({"m": m, "lo": mean - t * se, "hi": mean + t * se})
+    qa = _load(HERE / "data" / "qa_fail_rate.json")
+    t, o, at = N["together"], N["one_by_one"], N["gpu_h"]["attrib"]
+
+    def bis(k):
+        """Screens to find one broken change among k by halving."""
+        return math.ceil(math.log2(k))
+
+    def nights(h):
+        return math.ceil(h / 12)
+
+    def wait_years(k):
+        """Years of forward bars until k fresh blocks exist, counting the ones already there."""
+        return rn(max(0, k - fwd) * BLOCK_MIN / 1440 / 365.25, 1)
+
+    def plural_nights(k):
+        return f"{k} ноч{'ь' if k % 10 == 1 and k % 100 != 11 else 'и' if k % 10 in (2, 3, 4) and k % 100 not in (12, 13, 14) else 'ей'}"
+
+    ready9 = datetime(2026, 10, 13) + (datetime(2026, 10, 14) - datetime(2026, 10, 13)) * (9 * BLOCK_MIN / 1440)
+    months = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"]
+    ready9_txt = f"{ready9.day} {months[ready9.month - 1]} {ready9.year}"
+    rungs = [
+        dict(k=1, opt="c", name="всё сразу", conf=1, screens=0, pack=N_CHANGES, folds=5,
+             gpu=unit["confirm"] + unit["lockbox"],
+             plan="Собрать все ~25 изменений уровня 4, затем одно подтверждение: новая сеть против сегодняшней и против якоря.",
+             learn="Один ответ на всю пачку: лучше или нет.",
+             pros=[f"Самая дешёвая проверка: ~{rn(unit['confirm'] + unit['lockbox'])} GPU-ч и 5 свежих фолдов.",
+                   f"Видит совместный эффект частей: ночью три исправления гигиены вместе дали {sg(t)} к размеру, а по одному в сумме {sg(o)} (разведка, 1 seed).",
+                   "Нет поправки на число гипотез: весь запас точности у одной.",
+                   "Самый смелый шаг: архитектура меняется целиком."],
+             cons=[f"Не видно, что сработало. Ночью половину прироста гигиены по размеру несло одно исправление из трёх (контекст σ), "
+                   f"а выключенный штраф за тренд метрик не менял. Чтобы это узнать, понадобилось ещё {rn(at)} GPU-ч.",
+                   f"В пачке почти наверняка есть поломка. В {qa['first_check_found_defect']} из {qa['items_with_qa_verdict']} задач первая "
+                   "независимая проверка кода нашла ошибку. Поломки, видные только по результату (необученная skip-ветка, "
+                   "vol 0,1 вместо 0), нашли по выходам прогонов, а не по коду.",
+                   f"При ответе «нет» или «неопределённо» причину среди 25 изменений ищут делением пополам: ещё около {bis(N_CHANGES)} отсевов.",
+                   "Первый ответ — только когда собраны все ~25 изменений.",
+                   "Один вердикт на одном наборе фолдов: «неопределённо», как ночью по знаку, нечем уточнить."]),
+        dict(k=2, opt="b", name="гигиена + остальное", conf=2, screens=0, pack=N_CHANGES - 6, folds=10,
+             gpu=2 * unit["confirm"] + unit["lockbox"],
+             plan="Гигиена отдельно (сделано ночью), затем остальные ~19 изменений одной пачкой.",
+             learn="Эффект гигиены и один ответ на остальное.",
+             pros=[f"Гигиена уже проверена: размер {sg(N['size']['mean'])} подтверждён, идёт в умолчания (D-073).",
+                   f"Дёшево: ~{rn(2 * unit['confirm'] + unit['lockbox'])} GPU-ч на обе проверки; 5 из 10 свежих фолдов уже потрачены ночью."],
+             cons=["Остальные 19 изменений — та же слепая пачка, что и «всё сразу»: поломка почти наверняка, вклад частей не виден.",
+                   f"Поиск причины при «нет» — ещё около {bis(N_CHANGES - 6)} отсевов.",
+                   "Итог гигиены «вровень с простыми моделями» не говорит, какие блоки строить дальше."]),
+        dict(k=5, opt="a", name="путь 4.8", conf=2, screens=3, pack=6, folds=14,
+             gpu=unit["confirm"] + unit["screen"] + unit["final9"] + unit["lockbox"],
+             plan="5 ворот: гигиена ✓, CPU-отсев блоков ✓, скелет «якорь + Δ» (отсев на GPU), серийный движок (только ради скорости), "
+                  "подтверждение и сейф.",
+             learn="Какой шаг даёт прирост; на CPU-отсеве — какой блок.",
+             pros=[f"Подтверждений только два. Остальные ворота — дешёвые отсевы на уже использованных фолдах: CPU — минуты, "
+                   f"GPU — ~{rn(unit['screen'])} GPU-ч на вариант.",
+                   "Шаги 1–2 пройдены: CPU-отсевы за минуты отбросили тёплые длинные EMA (4.9) и осцилляторы и нашли якорь с размахом.",
+                   "Между воротами 4–6 изменений: поломка видна рано, искать её недолго."],
+             cons=[f"Отсев мягче подтверждения: ночью знак прошёл отсев на 1 seed ({sg(N['screen_dir']['mean'])}), "
+                   "а подтверждение на 3 seed назвало его неопределённым.",
+                   "«Нет» на воротах может остановить блок, который работает только вместе с более поздним.",
+                   f"Шагу 5 нужны 9 свежих фолдов и сейф. На годе Binance свежих фолдов нет. Форвард после 12 октября даёт "
+                   f"{fwd} блока сейчас и один каждые {rn(BLOCK_MIN / 1440, 0)} дней: 9 наберутся к {ready9_txt} (их нужно скачать). Или вопрос B.",
+                   "Шаги идут по очереди: каждый ждёт свои ворота."]),
+        dict(k=10, opt="", name="по блокам", conf=10, screens=0, pack=3, folds=50,
+             gpu=10 * unit["confirm"] + unit["lockbox"],
+             plan="Отдельное подтверждение для каждого блока: якорь, головы без знака, ключи, сводки, кодировщик, потери, баланс…",
+             learn="Вклад каждого блока — если он выше порога.",
+             pros=["Видно, какой блок что даёт.", "Поломка не прячется: в каждой проверке 2–3 изменения."],
+             cons=[f"~{rn(10 * unit['confirm'] + unit['lockbox'], 0)} GPU-ч — около "
+                   f"{plural_nights(nights(10 * unit['confirm'] + unit['lockbox']))} GPU.",
+                   f"50 свежих фолдов: на годе Binance их нет; форвард даёт одно подтверждение в ~{rn(folds['weeks_per_conf'], 0)} "
+                   f"недель, на все — ~{wait_years(50)} года ожидания. Реально только с вопросом B.",
+                   "Если блоки делят одни фолды, работает поправка Холма: уже при 4 гипотезах ночная победа по размеру не проходит порог.",
+                   "Многие блоки дают +0,005…+0,01 — ниже минимального эффекта; по одному они выходят «неопределёнными».",
+                   f"Блоки влияют друг на друга: ночью три исправления вместе {sg(t)}, а по одному в сумме {sg(o)} (разведка, 1 seed)."]),
+        dict(k=25, opt="", name="каждое изменение", conf=25, screens=0, pack=1, folds=125,
+             gpu=25 * unit["confirm"] + unit["lockbox"],
+             plan="Подтверждение после каждого из ~25 изменений.",
+             learn="Вклад каждого изменения — если он выше порога.",
+             pros=["Точная атрибуция: каждая часть продукта обоснована.", "Поломку видно сразу."],
+             cons=[f"~{rn(25 * unit['confirm'] + unit['lockbox'], 0)} GPU-ч — около "
+                   f"{plural_nights(nights(25 * unit['confirm'] + unit['lockbox']))} GPU.",
+                   f"125 свежих фолдов: форварда ждать ~{wait_years(125)} года; иначе почти половина всей истории Binance 2017–2025 "
+                   f"(вопрос B, ~{hist} блоков), включая старые режимы рынка.",
+                   "На общих фолдах при 25 гипотезах интервал ночной победы по размеру захватывает 0.",
+                   f"Мелкие изменения по одному почти не проходят: порог +0,010 для знака и +0,020 для размера, а ночью два из трёх "
+                   f"исправлений гигиены дали {sg(N['drops']['TIN'])} и {sg(N['drops']['LET'])}. Совместные эффекты теряются.",
+                   "Время уходит на проверки, а не на поиск прорыва: экстенсивный путь."]),
+    ]
+    for r in rungs:
+        r["gpu"] = round(r["gpu"], 2)
+        r["bisect"] = bis(r["pack"]) if r["pack"] > 1 else 0
+        # Rungs 2 and 5 start with tonight's hygiene confirmation: its GPU hours and its 5 folds are already spent.
+        done = r["opt"] in ("a", "b")
+        r["done_gpu"], r["done_folds"] = (round(unit["confirm"], 2), 5) if done else (0, 0)
+    return {"unit": {k: round(v, 3) for k, v in unit.items()}, "cell_min": {"screen": round(60 * h_screen, 1), "confirm": round(60 * h_conf, 1)},
+            "folds": folds, "holm": holm, "size_mean": mean, "min_effect": 0.02, "qa": qa, "rungs": rungs,
+            "caps": {"study": 3, "night": 12}, "as_of": AS_OF.isoformat()}
 
 # --- the depth levels -----------------------------------------------------------------------------------------------
 LEVELS = [
@@ -186,12 +381,52 @@ PATH = [
 DECISION = dict(
     q="D. Какой путь выбрать?",
     options=[
-        ["a", "Поэтапно: шаги 1–5 с воротами; серийный движок — только если понадобится скорость (рекомендую)"],
-        ["b", "Только гигиена (уровень 1), дальше решать по её итогу"],
-        ["c", "Сразу полная переработка (уровень 4), без промежуточных ворот"],
+        ["a", "Поэтапно: 5 ворот, из них 2 подтверждения; шаги 1–2 пройдены этой ночью; серийный движок — только если понадобится "
+              "скорость (рекомендую)"],
+        ["b", "Только гигиена (уровень 1), дальше решать по её итогу. Гигиена проверена ночью и принята (D-073), её итог — вровень "
+              "с простыми моделями"],
+        ["c", "Сразу полная переработка (уровень 4): одна проверка в конце, без промежуточных ворот"],
     ],
-    note="CPU-отсев вашей идеи (4.9) не нашёл пользы тёплых длинных EMA. Поэтому шаг 4 нужен только ради скорости, и решение D-039 (безоконная работа после MVP) трогать не нужно. Выдача VISION не меняется: Δ цены в $, P(вверх) и σ² на каждом горизонте; головы без знака добавляются.",
+    note="После ночи вопрос сузился до шагов 3–5: сколько ворот поставить между скелетом и финалом (вилка 4.10). При любом ответе "
+         "финальному подтверждению нужны свежие фолды, а на годе Binance их не осталось: нужен вопрос B или загрузка форвард-месяцев. CPU-отсев вашей идеи (4.9) "
+         "не нашёл пользы тёплых длинных EMA, поэтому шаг 4 нужен только ради скорости, и решение D-039 трогать не нужно. "
+         "Выдача VISION не меняется: Δ цены в $, P(вверх) и σ² на каждом горизонте; головы без знака добавляются.",
 )
+
+
+def apply_night(N):
+    """Bring the static parts (4.1 levels, 4.5 anchor, 4.7 cards) up to date with the night; numbers come from N."""
+    s, d, h1, h4 = N["size"]["mean"], N["dir"]["mean"], N["cpu_h1"]["mean"], N["cpu_h4"]["mean"]
+    LEVELS[1]["evidence"] = (f"ночь 1–2 декабря (funnel_night_v1): размер {sg(s)} подтверждён, знак {sg(d)} неопределённо, "
+                             "против простых моделей вровень; " + LEVELS[1]["evidence"])
+    LEVELS[2]["evidence"] = (f"ночь (CPU, 18 фолдов): индикаторы и ключи режима поверх якоря с размахом {sg(h4)} к касанию ±1σ, "
+                             "подтверждено; " + LEVELS[2]["evidence"])
+    LEVELS[3]["evidence"] = (f"ночь (CPU, 18 фолдов): якорь с размахом {sg(h1)} к касанию ±1σ против HAR по закрытиям, "
+                             "подтверждено; " + LEVELS[3]["evidence"])
+    anchor = next(b for b in NEW["blocks"] if b["id"] == "anchor")
+    anchor["shape"] = "база с размахом + час × выходные"
+    anchor["detail"] = (f"HAR + Паркинсон, размах 15/60, ATR, ширина полос: {sg(h1)} AUC к касанию ±1σ против HAR по закрытиям "
+                        "(ночь, 18 фолдов, подтверждено); по линейной модели на голову, учатся на train-блоке и задают нижнюю планку: "
+                        "сеть стартует с якоря, поправка Δ = 0")
+    cards = {g["name"]: g for g in GALLERY}
+    cards["Головы без знака"]["text"] = (f"Касание ±1σ за 15 мин: индикаторы и ключи режима дают {sg(h4)} AUC поверх якоря "
+                                         "с размахом (ночь, 18 фолдов, подтверждено). Знаку — ничего.")
+    cards["Якорь HAR + режим"].update(name="Якорь с размахом + режим", text=(
+        f"HAR + Паркинсон, размах, ATR, ширина полос: {sg(h1)} AUC к касанию против HAR по закрытиям (ночь, 18 из 18 фолдов, "
+        "подтверждено). С якорем «не хуже базы» — свойство конструкции."))
+    cards["Ключи режима"]["text"] = (f"Без часа × выходных касание теряет {rn(N['hourwk']['mean'], 3)} AUC "
+                                     "(ночь, разведка). H97: бустинг по 12 ключам прошёл обе цели.")
+    new = [dict(tag="брать", name="Гигиена сети", text=(f"Размер {sg(s)} подтверждён на 5 нетронутых фолдах × 3 seed; знак {sg(d)} — "
+                                                         "неопределённо. Вровень с простыми моделями. В умолчания (D-073).")),
+           dict(tag="брать", name="|Растяжение| с обучаемым периодом", text=(
+               f"|log close − log EMA_p| / σ√p: без него касание теряет {rn(N['stretch']['mean'], 3)} AUC (9 из 9 фолдов, ночь, разведка). "
+               "Беззнаковый выход — цель для обучаемого периода (VISION)."))]
+    i = max(i for i, g in enumerate(GALLERY) if g["tag"] == "брать") + 1
+    GALLERY[i:i] = new
+    j = next(i for i, g in enumerate(GALLERY) if g["name"].startswith("Тёплые длинные EMA")) + 1
+    GALLERY.insert(j, dict(tag="не брать", name="Осцилляторы поверх якоря", text=(
+        "RSI, Stochastic, Williams %R, MACD, CCI, %b, MFI: ≈ 0 каждый поверх якоря с размахом (ночь, разведка). "
+        "Работают |растяжение| и сезонность.")))
 
 
 def bank_data():
@@ -220,8 +455,12 @@ def extract_house_style():
 
 def main():
     style, helpers = extract_house_style()
-    data = {"ref": REF, "levels": LEVELS, "grid": GRID, "orig": sv.ARCH, "neu": NEW, "gallery": GALLERY, "path": PATH,
-            "decision": DECISION, "bank": bank_data()}
+    night = night_data()
+    apply_night(night)
+    path = [p | st for p, st in zip(PATH, path_status(night), strict=True)]
+    fork = fork_data(night)
+    data = {"ref": REF, "levels": LEVELS, "grid": GRID, "orig": sv.ARCH, "neu": NEW, "gallery": GALLERY, "path": path,
+            "decision": DECISION, "bank": bank_data(), "night": night, "fork": fork}
     page = (HERE / "template.html").read_text(encoding="utf-8")
     for marker in ("/*__STYLE__*/", "/*__HELPERS__*/", "/*__DATA__*/{}"):
         if page.count(marker) != 1:
@@ -230,7 +469,9 @@ def main():
     page = page.replace("/*__STYLE__*/", style).replace("/*__HELPERS__*/", helpers).replace("/*__DATA__*/{}", blob)
     OUT.write_text(page, encoding="utf-8")
     print(f"{OUT.relative_to(REPO)}: {OUT.stat().st_size / 1024:.0f} KB; {len(LEVELS)} levels, {len(GRID)} components, "
-          f"{len(NEW['blocks'])} new blocks, {len(GALLERY)} cards, {len(PATH)} steps")
+          f"{len(NEW['blocks'])} new blocks, {len(GALLERY)} cards, {len(PATH)} steps, {len(fork['rungs'])} rungs")
+    print("fork:", "; ".join(f"{r['k']}: {r['gpu']} GPU-h, {r['folds']} folds" for r in fork["rungs"]),
+          "| unit", fork["unit"], "| folds", fork["folds"])
 
 
 if __name__ == "__main__":

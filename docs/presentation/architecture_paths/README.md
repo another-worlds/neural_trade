@@ -1,7 +1,9 @@
-# Architecture paths page (2026-12-01)
+# Architecture paths page (2026-12-01, extended 2026-12-02)
 
 `presentations/6_architecture_paths.html`, in Russian. The owner asked for reasoning on how to rework or modernise
-the original attention-GRU, "в формате секции №3". The page has eight parts:
+the original attention-GRU, "в формате секции №3". On 2026-12-02 the owner asked to finish the page, which the night
+session had interrupted, and to add "вилку от минимума(1) до максимума проверок: какие drawback'и в каждом случае".
+The page has ten parts:
 
 - 4.1 a depth slider over the original network (levels 0-4);
 - 4.2 a warm-indicator demo (pure arithmetic: the weight of the start value in a windowed EMA);
@@ -10,11 +12,31 @@ the original attention-GRU, "в формате секции №3". The page has 
 - 4.5 the reworked network;
 - 4.6 the component × level map;
 - 4.7 take / check / do-not-take cards;
-- 4.8 the recommended path with gates, followed by the owner's question D.
+- 4.8 the recommended path with gates, with each step's status after the night of 2026-12-01/02;
+- 4.9 the owner's precomputed EMA bank (NT-321, negative);
+- 4.10 the fork of checks: 1, 2, 5, 10 or 25 gates between today's network and level 4, each with its GPU hours,
+  fresh folds, changes between gates, pros and cons;
+
+and then the owner's question D.
+
+## Sources of 4.8 and 4.10
+
+- `runs/experiments/funnel_night_v1/`: `rejudge_nt032.json` (verdicts under the NT-032 rule),
+  `baselines_setB.json`, `result_stage2.json`, `result_stage3.json` (the per-fold size differences behind the Holm
+  series), `result_attrib.json`, `driver_*.log` (GPU hours per cell), `cpu/summary_families.json`.
+- `data/qa_fail_rate.json`, written by `scripts/qa_fail_rate.py` from `docs/BACKLOG.md`: how often the first
+  independent QA of an item found a defect. It is a proxy: a FAIL can be a wrong number, a test or a figure, and items
+  the lead verified alone (D-060) are not counted.
+- Fold counts: the timed Binance layout (`configs/scenarios/acc_recheck_binance.yaml`, OOS blocks of 14,851 minutes);
+  forward blocks after 2026-10-12 counted up to `AS_OF` in `build.py`; question B's estimate is the 2017-08-17 to
+  2025-09-30 span divided by the block length.
+- The risk of a broken change in a gate is a formula, 1 − (1 − p)^n, with p on a slider: the share of changes whose
+  defect shows only in results is not measured.
 
 ## Rebuild
 
 ```bash
+C:/Users/Step/miniforge3/envs/nt/python docs/presentation/architecture_paths/scripts/qa_fail_rate.py   # only if BACKLOG changed
 C:/Users/Step/miniforge3/envs/nt/python docs/presentation/architecture_paths/build.py
 ```
 
