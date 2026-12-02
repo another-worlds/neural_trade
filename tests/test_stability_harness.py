@@ -1531,7 +1531,15 @@ def test_the_probe_does_not_change_training_epoch_metrics_are_bitwise_equal_and_
     (the probe graph or run-to-run noise) is not established. Two runs of ONE setup differ
     in the 7th digit unless DETERMINISTIC_GRU is on (NT-114: 5.028296947 against 5.028297901 in nll_loss, probe off in
     both), so the comparison runs with it."""
-    monkeypatch.setitem(st.PROFILES["tiny"], "DETERMINISTIC_GRU", True)
+    # NT-332: the probe-on arm of the stock tiny cell (gru_attention, 3 horizons, GRU unrolled by DETERMINISTIC_GRU)
+    # costs about 1,000 s and 19 GB on the CPU, all of it graph build and first-step memory of the probe's 54
+    # persistent-tape backward passes through the unrolled GRU. The probe is model-agnostic, so the comparison runs on a
+    # cell where it is cheap: linear_indicators, two horizons, 2 epochs of 7 steps (the probe fires at steps 0 and 5
+    # of each epoch, so every compared epoch carries probe_* keys). runs/impl_logs/nt-332/ has the profile.
+    for key, value in {"DETERMINISTIC_GRU": True, "MODEL_NAME": "linear_indicators", "TRUNK_INPUT_NORM": "none",
+                       "HORIZON_STEPS": [10, 15], "EXTENDED_TREND_PERIODS": [10, 15], "MAX_SEQUENCE_COUNT": 600,
+                       "EPOCHS": 2}.items():
+        monkeypatch.setitem(st.PROFILES["tiny"], key, value)
     off = st.run_harness(profile="tiny", csv=bars_csv, store=tmp_path / "off", case_ids=["control"], seeds=[0],
                          probe="off")
     on = st.run_harness(profile="tiny", csv=bars_csv, store=tmp_path / "on", case_ids=["control"], seeds=[0],
@@ -1543,8 +1551,8 @@ def test_the_probe_does_not_change_training_epoch_metrics_are_bitwise_equal_and_
         return read_metrics(root / row["run_dir"] / "metrics.jsonl")
 
     a, b = metrics(off, tmp_path / "off"), metrics(on, tmp_path / "on")
-    assert len(a) == len(b) >= 1
-    assert any(k.startswith("probe_") for k in b[0]) and not any(k.startswith("probe_") for k in a[0])
+    assert len(a) == len(b) >= 2
+    assert all(any(k.startswith("probe_") for k in r) for r in b) and not any(k.startswith("probe_") for r in a for k in r)
 
     def skip(k):
         # the probe's own keys, wall-clock keys and run identifiers (strings) are not training numbers
