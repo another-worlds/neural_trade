@@ -336,6 +336,13 @@ def score_result(result, *, role: str, strategy: Optional[str] = None,
             mpath = Path(out_dir) / "metrics.jsonl"
             if mpath.exists():
                 report.health = health_block(read_metrics(mpath), cfg)
+                # NT-327: what the training monitor raised (alarms.jsonl); absent when it did not run.
+                from neural_trade.telemetry.alarms import ALARMS_FILE, alarm_summary, read_alarms
+                if (Path(out_dir) / "monitor.json").is_file() or (Path(out_dir) / ALARMS_FILE).is_file():
+                    recs = read_alarms(Path(out_dir))
+                    report.health["alarms"] = {**alarm_summary(recs), "records": [
+                        {k: a.get(k) for k in ("epoch", "step", "detector", "severity", "value", "threshold", "op",
+                                               "cause", "check", "detail")} for a in recs]}
         except Exception:
             logger.exception("could not build the training-health section")
         # DIRECTION_SKIP's share of the direction-logit variance (D-045 A4), on the validation

@@ -1,0 +1,711 @@
+"""Detectors during training: the machine watches the signals a run already logs (NT-327, D-074).
+
+:class:`TrainingMonitor` is a Keras callback. It only DETECTS, RECORDS and, on a hard alarm, STOPS the run
+(raises :class:`HardAlarmError` naming the detector). It never changes the learning rate, rolls back or touches the
+model: what an autopilot may do on its own is an open owner question (STATUS question F).
+
+Two cadences, none inside the compiled step:
+
+* every ``every_steps`` batches (``on_train_batch_end``): the loss of the last ``every_steps`` batches, recovered
+  from Keras's running epoch mean, goes to the step detectors (``loss_spike``, ``divergence``). Only the scalar
+  ``loss`` is read, so no extra per-batch device sync is forced;
+* at each epoch end: the epoch logs (the same dict ``telemetry.epoch_logger`` writes to ``metrics.jsonl``: losses
+  per term, NT-037's gradient norms, clip counts, term contributions, dead-zone counters, loss weights, learned
+  periods) plus a few cheap OUTPUT statistics from one forward pass over a fixed probe batch of at most
+  ``probe_samples`` validation windows (the spread of P(up), the size of sigma against the target's spread, the
+  saturation of the Bi-GRU output), go to the epoch detectors.
+
+Every threshold, every severity and the cadence live in a frozen, pre-registered file
+(``configs/monitor_thresholds_v1.yaml``, D-064's rule: it is calibrated once and never tuned afterwards; the
+run directory's ``monitor.json`` records the file's sha256).
+The detector functions below are pure (no TensorFlow): ``scripts/calibrate_monitor.py`` replays stored
+``metrics.jsonl`` files through the very same code.
+
+The GRU "gate" detector reads the Bi-GRU's output (bounded by tanh), the fraction of units with |h| above a
+bound: a saturated gate holds its cell at +-1, which the output shows; the gates themselves are not exposed by
+Keras's fused layer.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+import math
+import re
+import time
+from collections import deque
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence
+
+import numpy as np
+import tensorflow as tf
+import yaml
+
+from neural_trade.telemetry.alarms import HARD, SKIPPED, SOFT, Alarm, AlarmLog
+
+_log = logging.getLogger(__name__)
+
+THRESHOLDS_FILE = Path(__file__).resolve().parents[3] / "configs" / "monitor_thresholds_v1.yaml"
+_EPS = 1e-12
+
+
+class HardAlarmError(RuntimeError):
+    """A hard alarm stopped the run; ``detector`` names it, ``alarm`` is the record written to alarms.jsonl."""
+
+    def __init__(self, message: str, detector: str = "", alarm: Optional[Alarm] = None):
+        super().__init__(message)
+        self.detector = detector
+        self.alarm = alarm
+
+
+# --------------------------------------------------------------------------- thresholds file
+@dataclass(frozen=True)
+class Thresholds:
+    data: Dict[str, Any]
+    sha256: str
+    path: Optional[str] = None
+
+    @property
+    def enabled(self) -> bool:
+        return bool(self.data.get("enabled", True))
+
+    @property
+    def every_steps(self) -> int:
+        return max(1, int(self.data.get("every_steps", 10)))
+
+    @property
+    def probe_samples(self) -> int:
+        return max(0, int(self.data.get("probe_samples", 256)))
+
+    @property
+    def max_alarms_per_detector(self) -> int:
+        return max(1, int(self.data.get("max_alarms_per_detector", 5)))
+
+    def spec(self, name: str) -> Dict[str, Any]:
+        return dict((self.data.get("detectors") or {}).get(name) or {})
+
+
+def load_thresholds(path=None) -> Thresholds:
+    """The thresholds file (default ``configs/monitor_thresholds_v1.yaml``) with the sha256 of its bytes."""
+    p = Path(path) if path is not None else THRESHOLDS_FILE
+    raw = p.read_bytes().replace(b"\r\n", b"\n")      # the same checksum on a CRLF checkout
+    return Thresholds(data=yaml.safe_load(raw.decode("utf-8")) or {}, sha256=hashlib.sha256(raw).hexdigest(),
+                      path=str(p))
+
+
+# --------------------------------------------------------------------------- detectors (pure)
+class Skip(str):
+    """Returned by an epoch detector that cannot be evaluated on this run; the text says why."""
+
+
+Evaluator = Callable[[Sequence[Mapping[str, Any]], Mapping[str, Any], Mapping[str, Any]], Any]
+
+
+def _num(v) -> Optional[float]:
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    return f if math.isfinite(f) else None
+
+
+def _horizons(row: Mapping[str, Any], pattern: str) -> List[int]:
+    rx = re.compile(pattern)
+    return sorted({int(m.group(1)) for k in row if (m := rx.fullmatch(str(k)))})
+
+
+def _entropy(p: float) -> float:
+    p = min(max(p, 1e-9), 1 - 1e-9)
+    return -(p * math.log(p) + (1 - p) * math.log(1 - p))
+
+
+def _loss_flat(h, p, ctx):
+    n = int(p.get("epochs", 3))
+    if len(h) != n:                       # evaluated once, when the run reaches that many epochs
+        return None
+    l0, lk = _num(h[0].get("loss")), _num(h[-1].get("loss"))
+    if l0 is None or lk is None:
+        return None
+    return (l0 - lk) / max(abs(l0), _EPS), f"train loss {l0:.4g} -> {lk:.4g} over {n} epochs"
+
+
+def _loss_growth(h, p, ctx):
+    cur = _num(h[-1].get("loss"))
+    prev = [x for x in (_num(r.get("loss")) for r in h[:-1]) if x is not None]
+    if cur is None or not prev or min(prev) <= _EPS:
+        return None
+    return cur / min(prev), f"epoch train loss {cur:.4g} against the best earlier {min(prev):.4g}"
+
+
+def _oscillation(h, p, ctx):
+    w = int(p.get("window", 4))
+    if len(h) < w + 1:
+        return None
+    last = h[-1]
+    n = _num(last.get("n_steps"))
+    clips = [_num(last.get("grad_clip_steps_main")), _num(last.get("grad_clip_steps_indicator"))]
+    if not n or all(c is None for c in clips):
+        return Skip("no clip counts or step count in the epoch logs")
+    share = max(c for c in clips if c is not None) / n
+    ls = [_num(r.get("loss")) for r in h[-(w + 1):]]
+    if any(x is None for x in ls):
+        return None
+    d = np.diff(ls)
+    zig = float(np.mean(d[1:] * d[:-1] < 0)) if len(d) > 1 else 0.0
+    return share * zig, f"clipped share {share:.2f} x loss zigzag {zig:.2f} over the last {w + 1} epochs"
+
+
+_CORE_WEIGHT = {"point": "lambda_point", "dir": "lambda_dir", "crps": "lambda_crps", "nll": "lambda_nll_outer"}
+
+
+def _core_terms(row, p) -> List[str]:
+    out = []
+    for t in p.get("core_terms", list(_CORE_WEIGHT)):
+        lam = _num(row.get(_CORE_WEIGHT.get(t, f"lambda_{t}")))
+        if lam is not None and lam > 0:
+            out.append(t)
+    return out
+
+
+def _grad_shares(row, p):
+    g = str(p.get("group", "trunk"))
+    return {k[len("probe_grad_share_"):-len(g) - 1]: _num(v) for k, v in row.items()
+            if k.startswith("probe_grad_share_") and k.endswith("_" + g) and _num(v) is not None}
+
+
+def _grad_share_low(h, p, ctx):
+    sh = _grad_shares(h[-1], p)
+    if not sh:
+        return Skip("no probe_grad_share_* in the logs (PROBE_GRADIENTS is off)")
+    if sum(sh.values()) < 0.5:        # the shares of a group sum to 1: all zero = no probe step fell in this epoch
+        return None
+    core = [t for t in _core_terms(h[-1], p) if t in sh]
+    if not core:
+        return None
+    t = min(core, key=lambda x: sh[x])
+    return sh[t], f"gradient share of '{t}' in the {p.get('group', 'trunk')} group"
+
+
+def _grad_share_high(h, p, ctx):
+    sh = _grad_shares(h[-1], p)
+    if not sh:
+        return Skip("no probe_grad_share_* in the logs (PROBE_GRADIENTS is off)")
+    if sum(sh.values()) < 0.5:
+        return None
+    t = max(sh, key=lambda x: sh[x])
+    return sh[t], f"gradient share of '{t}' in the {p.get('group', 'trunk')} group"
+
+
+def _contrib_shares(row):
+    c = {k[len("contrib_"):]: abs(_num(v)) for k, v in row.items()
+         if k.startswith("contrib_") and _num(v) is not None}
+    tot = sum(c.values())
+    return {k: v / tot for k, v in c.items()} if tot > _EPS else {}
+
+
+def _value_share_low(h, p, ctx):
+    sh = _contrib_shares(h[-1])
+    if not sh:
+        return Skip("no contrib_* in the logs")
+    core = [t for t in _core_terms(h[-1], p) if t in sh]
+    if not core:
+        return None
+    t = min(core, key=lambda x: sh[x])
+    return sh[t], f"value share of '{t}' in the weighted loss"
+
+
+def _value_share_high(h, p, ctx):
+    sh = _contrib_shares(h[-1])
+    if not sh:
+        return Skip("no contrib_* in the logs")
+    t = max(sh, key=lambda x: sh[x])
+    return sh[t], f"value share of '{t}' in the weighted loss"
+
+
+def _p_up_collapsed(h, p, ctx):
+    if len(h) < int(p.get("min_epoch", 2)):
+        return None
+    hs = _horizons(h[-1], r"val_pred_up_rate_h(\d+)")
+    if not hs:
+        return Skip("no val_pred_up_rate_h* in the logs")
+    vals = {i: _num(h[-1].get(f"val_pred_up_rate_h{i}")) for i in hs}
+    vals = {i: v for i, v in vals.items() if v is not None}
+    if not vals:
+        return None
+    i = min(vals, key=lambda k: min(vals[k], 1 - vals[k]))
+    return min(vals[i], 1 - vals[i]), f"validation share of the minority call at h{i} (pred_up_rate {vals[i]:.3f})"
+
+
+def _probe_min(h, p, key):
+    v = {k: _num(x) for k, x in h[-1].items() if re.fullmatch(key, str(k)) and _num(x) is not None}
+    return v
+
+
+def _p_up_constant(h, p, ctx):
+    v = _probe_min(h, p, r"probe/p_up_std_h\d+")
+    if not v:
+        return Skip("no output probe (no validation batch or the model has no direction heads)")
+    k = min(v, key=lambda x: v[x])
+    return v[k], f"std of P(up) over the probe batch, {k.split('/')[-1]}"
+
+
+def _sigma_collapse(h, p, ctx):
+    v = _probe_min(h, p, r"probe/sigma_ratio_h\d+")
+    if not v:
+        return Skip("no output probe")
+    k = min(v, key=lambda x: v[x])
+    return v[k], f"median sigma over the target's spread, {k.split('/')[-1]}"
+
+
+def _sigma_explode(h, p, ctx):
+    v = _probe_min(h, p, r"probe/sigma_ratio_h\d+")
+    if not v:
+        return Skip("no output probe")
+    k = max(v, key=lambda x: v[x])
+    return v[k], f"median sigma over the target's spread, {k.split('/')[-1]}"
+
+
+def _gru_saturation(h, p, ctx):
+    v = _num(h[-1].get("probe/gru_saturation"))
+    if v is None:
+        return Skip("no Bi-GRU output probe (the model has no Bidirectional layer or no probe batch)")
+    return v, f"fraction of Bi-GRU outputs with |h| > {p.get('bound', 0.99)}"
+
+
+def _periods_at_bounds(h, p, ctx):
+    lo, hi = _num(ctx.get("period_lo")), _num(ctx.get("period_hi"))
+    per = {k: _num(v) for k, v in h[-1].items() if str(k).startswith("period/") and _num(v) is not None}
+    if lo is None or hi is None or not per:
+        return Skip("no learned periods or no period bounds")
+    tol = float(p.get("rel_tol", 0.01))
+    at = [k for k, v in per.items() if abs(v - lo) <= tol * max(lo, 1.0) or abs(v - hi) <= tol * max(hi, 1.0)]
+    return len(at) / len(per), f"{len(at)} of {len(per)} learned periods within {tol:.0%} of [{lo:g}, {hi:g}]"
+
+
+def _lambda_at_clamp(h, p, ctx):
+    lo, hi = _num(ctx.get("lam_lo")), _num(ctx.get("lam_hi"))
+    names = list(p.get("terms", ["lambda_point", "lambda_dir", "lambda_crps", "lambda_var"]))
+    vals = {k: _num(h[-1].get(k)) for k in names}
+    vals = {k: v for k, v in vals.items() if v is not None}
+    if lo is None or hi is None or not vals:
+        return Skip("no loss weights or no calibration clamp")
+    at = [k for k, v in vals.items() if abs(v - lo) <= 1e-3 * lo or abs(v - hi) <= 1e-3 * hi]
+    return len(at) / len(vals), f"{', '.join(at) or 'none'} at the calibration clamp [{lo:g}, {hi:g}]"
+
+
+def _gap_growth(h, p, ctx):
+    k = int(p.get("epochs", 3))
+    if len(h) < k + 1:
+        return None
+    gaps = []
+    for r in h[-(k + 1):]:
+        tr, va = _num(r.get("loss")), _num(r.get("val_loss"))
+        if tr is None or va is None:
+            return None
+        gaps.append((va - tr) / max(abs(tr), _EPS))
+    if any(b <= a for a, b in zip(gaps, gaps[1:])):       # must grow every epoch
+        return 0.0, "gap not growing every epoch"
+    return gaps[-1] - gaps[0], f"relative gap (val - train)/train {gaps[0]:.3f} -> {gaps[-1]:.3f} over {k} epochs"
+
+
+def _val_far_below_baseline(h, p, ctx):
+    if len(h) < int(p.get("min_epoch", 2)):
+        return None
+    hs = _horizons(h[-1], r"val_dir_loss_h(\d+)")
+    diffs = []
+    for i in hs:
+        loss, rate = _num(h[-1].get(f"val_dir_loss_h{i}")), _num(h[-1].get(f"val_true_up_rate_h{i}"))
+        if loss is not None and rate is not None:
+            diffs.append(loss - _entropy(rate))
+    if not diffs:
+        return Skip("no baseline: no val_dir_loss_h* with val_true_up_rate_h* in the logs")
+    return float(np.mean(diffs)), "mean over horizons of validation direction BCE minus the base-rate BCE"
+
+
+@dataclass(frozen=True)
+class DetectorInfo:
+    fn: Optional[Evaluator]
+    op: str
+    cause: str
+    check: str
+
+
+#: epoch detectors: evaluator, default operator, likely cause, what to check. Step detectors are in MonitorCore.
+EPOCH_DETECTORS: Dict[str, DetectorInfo] = {
+    "loss_flat": DetectorInfo(
+        _loss_flat, "lt", "the learning rate is too low, or a path that carries the loss is dead",
+        "lr_used and lr_indicator_used in metrics.jsonl; the per-term shares; the gradient census"),
+    "loss_growth": DetectorInfo(
+        _loss_growth, "gt", "the training loss rose against its best epoch: an LR too high or a drifting term",
+        "the loss per term across epochs; grad_norm_max_*; the learning rates"),
+    "oscillation_clipped": DetectorInfo(
+        _oscillation, "gt", "the learning rate is too high: the loss zigzags while many steps are clipped",
+        "grad_clip_steps_* / n_steps; lr_used; GRAD_CLIP_NORM"),
+    "grad_share_low": DetectorInfo(
+        _grad_share_low, "lt", "a loss term carries almost none of the gradient: a dead path or a tiny weight",
+        "probe_grad_share_* per group; the term's weight; whether its output is constant"),
+    "grad_share_high": DetectorInfo(
+        _grad_share_high, "gt", "one loss term dominates the gradient",
+        "probe_grad_share_* per group; the loss weights against the calibration reference"),
+    "value_share_low": DetectorInfo(
+        _value_share_low, "lt", "a core loss term contributes almost nothing to the weighted loss",
+        "contrib_* in metrics.jsonl; the term's weight; its raw value"),
+    "value_share_high": DetectorInfo(
+        _value_share_high, "gt", "one loss term dominates the weighted loss",
+        "contrib_* in metrics.jsonl; the loss weights"),
+    "p_up_collapsed": DetectorInfo(
+        _p_up_collapsed, "lt", "P(up) collapsed to one side: the direction head predicts a constant class",
+        "val_pred_up_rate_h*, val_mean_dir_prob_h*; the direction head and its skip; the temperature fit"),
+    "p_up_constant": DetectorInfo(
+        _p_up_constant, "lt", "P(up) has no spread across inputs: the direction output ignores its input",
+        "the direction head's inputs and bias; dead units before it; the skip's standardisation"),
+    "sigma_collapse": DetectorInfo(
+        _sigma_collapse, "lt", "sigma collapsed far below the target's spread (the variance head sits at its floor)",
+        "var_at_floor_h*; VAR_FLOOR; the NLL and CRPS weights; the variance head's bias"),
+    "sigma_explode": DetectorInfo(
+        _sigma_explode, "gt", "sigma exploded far above the target's spread",
+        "the variance head's pre-activation; VAR_CAP; the NLL weight and the learning rate"),
+    "gru_saturation": DetectorInfo(
+        _gru_saturation, "gt", "the Bi-GRU output is saturated at +-1: gates stuck, the trunk input too large",
+        "the trunk input scale (TRUNK_INPUT_NORM); the indicator scale; the learning rate"),
+    "periods_at_bounds": DetectorInfo(
+        _periods_at_bounds, "gt", "learned indicator periods are stuck at their bounds",
+        "period/* in metrics.jsonl against MOMENTUM_CLIP_MIN/MAX; the indicator learning rate"),
+    "lambda_at_clamp": DetectorInfo(
+        _lambda_at_clamp, "gt", "loss weights sit at the calibration clamp: the calibration could not balance the terms",
+        "lambda_* against CALIB_LAMBDA_MIN/MAX; the calibration pass report"),
+    "gap_growth": DetectorInfo(
+        _gap_growth, "gt", "the train-validation gap grows every epoch: overfitting",
+        "loss against val_loss per epoch; the epoch chosen by early stopping; the capacity"),
+    "val_far_below_baseline": DetectorInfo(
+        _val_far_below_baseline, "gt", "the validation direction loss is FAR worse than the base-rate predictor after epoch 1 "
+        "(healthy stored runs sit about +0.19 nats above it, median; the threshold is in the thresholds file)",
+        "val_dir_loss_h* against the base-rate BCE; the direction head; the temperature fit"),
+}
+STEP_DETECTORS: Dict[str, DetectorInfo] = {
+    "loss_spike": DetectorInfo(
+        None, "gt", "a loss spike: a batch window's loss far above its recent median",
+        "the batches around that step; grad_norm_max_*; the data around that time; the learning rate"),
+    "divergence": DetectorInfo(
+        None, "gt", "the loss diverged: non-finite, or far above its starting level for several observations",
+        "the learning rate; grad_norm_max_*; the loss per term; the inputs' scale"),
+}
+ALL_DETECTORS: Dict[str, DetectorInfo] = {**STEP_DETECTORS, **EPOCH_DETECTORS}
+
+
+def _fires(value: float, op: str, thr: float) -> bool:
+    return value > thr if op == "gt" else value < thr
+
+
+class MonitorCore:
+    """The detectors and their state; no TensorFlow, no files. ``context`` carries the run's bounds:
+    ``period_lo``, ``period_hi``, ``lam_lo``, ``lam_hi``."""
+
+    def __init__(self, thresholds: Thresholds, context: Optional[Mapping[str, Any]] = None, *, log: Optional[AlarmLog] = None):
+        self.th = thresholds
+        self.ctx = dict(context or {})
+        self.log = log if log is not None else AlarmLog(None)
+        self.history: List[Dict[str, Any]] = []
+        self.step = 0
+        self.epoch = 0
+        self._windows: deque = deque(maxlen=512)
+        self._start: List[float] = []                # the first `warmup_windows` window losses: the starting level
+        self._div_run = 0
+        self._counts: Dict[str, int] = {}
+        self._skipped: set = set()
+        self.fired: Dict[str, str] = {}              # detector -> worst severity that fired
+        self.values: Dict[str, List[float]] = {}     # detector -> its value at each epoch it was evaluated
+        self.step_values: Dict[str, List[float]] = {"loss_spike": [], "divergence": []}   # per observation
+
+    def _spec(self, name: str):
+        s = self.th.spec(name)
+        info = ALL_DETECTORS[name]
+        if not s or s.get("threshold") is None or s.get("enabled") is False:
+            return None
+        return s, info
+
+    def _raise(self, name, severity, value, thr, info, detail, op) -> Alarm:
+        a = Alarm(detector=name, severity=severity, step=self.step, epoch=self.epoch, value=value, threshold=thr,
+                  op=op, cause=info.cause, check=info.check, detail=detail)
+        prev = self.fired.get(name)
+        if prev != HARD:
+            self.fired[name] = severity
+        if self._counts.get(name, 0) < self.th.max_alarms_per_detector:
+            self._counts[name] = self._counts.get(name, 0) + 1
+            self.log.write(a)
+        else:
+            self.log.alarms.append(a)                # in memory for the summary; not written again
+        return a
+
+    def _finish(self, alarms: List[Alarm]) -> List[Alarm]:
+        hard = next((a for a in alarms if a.severity == HARD), None)
+        if hard is not None:
+            raise HardAlarmError(
+                f"hard alarm '{hard.detector}' at step {hard.step} (epoch {hard.epoch}): value {hard.value:.6g} "
+                f"{'above' if hard.op == 'gt' else 'below'} the threshold {hard.threshold:.6g}; {hard.detail}. "
+                f"Likely cause: {hard.cause}. Check: {hard.check}.", hard.detector, hard)
+        return alarms
+
+    # -- steps
+    def observe_window_loss(self, step: int, loss: float) -> List[Alarm]:
+        """``loss``: the mean loss of the last ``every_steps`` batches."""
+        self.step = int(step)
+        out: List[Alarm] = []
+        spec = self._spec("divergence")
+        if spec is not None:
+            s, info = spec
+            p = s.get("params") or {}
+            if not math.isfinite(loss):
+                out.append(self._raise("divergence", s.get("severity", HARD), float("inf"), float(s["threshold"]),
+                                       info, "the loss is not finite", "gt"))
+            else:
+                warm = int(p.get("warmup_windows", 5))
+                if len(self._start) >= warm:
+                    ref = float(np.median(self._start))
+                    ratio = loss / ref if ref > _EPS else 0.0
+                    self.step_values["divergence"].append(ratio)
+                    self._div_run = self._div_run + 1 if ratio > float(s["threshold"]) else 0
+                    if self._div_run >= int(p.get("consecutive", 3)):
+                        out.append(self._raise("divergence", s.get("severity", HARD), ratio, float(s["threshold"]), info,
+                                               f"window loss {loss:.4g} against its starting level {ref:.4g}, "
+                                               f"{self._div_run} observations in a row", "gt"))
+        spec = self._spec("loss_spike")
+        if spec is not None and math.isfinite(loss):
+            s, info = spec
+            p = s.get("params") or {}
+            n = int(p.get("window", 20))
+            recent = list(self._windows)[-n:]
+            if len(recent) >= int(p.get("min_points", 8)):
+                ref = float(np.median(recent))
+                ratio = loss / ref if ref > _EPS else 0.0
+                self.step_values["loss_spike"].append(ratio)
+                if ratio > float(s["threshold"]):
+                    out.append(self._raise("loss_spike", s.get("severity", SOFT), ratio, float(s["threshold"]), info,
+                                           f"window loss {loss:.4g} against the median {ref:.4g} of the last "
+                                           f"{len(recent)} windows", "gt"))
+        if math.isfinite(loss):
+            self._windows.append(loss)
+            if len(self._start) < int(((self.th.spec("divergence").get("params")) or {}).get("warmup_windows", 5)):
+                self._start.append(loss)
+        return self._finish(out)
+
+    # -- epochs
+    def observe_epoch(self, row: Mapping[str, Any]) -> List[Alarm]:
+        self.history.append(dict(row))
+        self.epoch = len(self.history)
+        out: List[Alarm] = []
+        for name, info in EPOCH_DETECTORS.items():
+            spec = self._spec(name)
+            if spec is None:
+                continue
+            s, _ = spec
+            res = info.fn(self.history, s.get("params") or {}, self.ctx)
+            if res is None:
+                continue
+            if isinstance(res, Skip):
+                if name not in self._skipped:
+                    self._skipped.add(name)
+                    self.log.write(Alarm(detector=name, severity=SKIPPED, step=self.step, epoch=self.epoch,
+                                         value=None, threshold=float(s["threshold"]), op=s.get("op", info.op),
+                                         cause="not evaluated on this run", check="", detail=str(res)))
+                continue
+            value, detail = res
+            if value is not None and math.isfinite(value):
+                self.values.setdefault(name, []).append(float(value))
+            op = s.get("op", info.op)
+            if value is not None and math.isfinite(value) and _fires(value, op, float(s["threshold"])):
+                out.append(self._raise(name, s.get("severity", SOFT), float(value), float(s["threshold"]), info, detail, op))
+        return self._finish(out)
+
+
+# --------------------------------------------------------------------------- the callback
+def _bounds_of(model) -> Dict[str, float]:
+    cfg = getattr(model, "config", None)
+    out: Dict[str, float] = {}
+    try:
+        out["period_lo"] = float(cfg.MOMENTUM_CLIP_MIN)
+        out["period_hi"] = float(cfg.momentum_clip_max)
+        out["lam_lo"] = float(cfg.CALIB_LAMBDA_MIN)
+        out["lam_hi"] = float(cfg.CALIB_LAMBDA_MAX)
+    except (AttributeError, TypeError, ValueError):
+        pass
+    return out
+
+
+class TrainingMonitor(tf.keras.callbacks.Callback):
+    """Evaluate the detectors during ``fit``; see the module docstring.
+
+    ``probe_x`` / ``probe_y``: a fixed batch of validation windows (and its scaled targets) for the output
+    statistics; ``None`` skips them (their detectors record "skipped")."""
+
+    def __init__(self, run_dir=None, *, thresholds: Optional[Thresholds] = None, thresholds_path=None,
+                 probe_x=None, probe_y=None, run_id: Optional[str] = None):
+        super().__init__()
+        self.thresholds = thresholds or load_thresholds(thresholds_path)
+        self.log = AlarmLog(run_dir)
+        self.run_id = run_id
+        self.core: Optional[MonitorCore] = None
+        self.probe_x, self.probe_y = probe_x, probe_y
+        self._probe_model = None
+        self._gru_index = None
+        self._every = self.thresholds.every_steps
+        self._batches = 0
+        self._k0, self._m0 = 0, 0.0
+        self._steps_in_epoch = 0
+        self.seconds_batch = 0.0
+        self.seconds_epoch = 0.0
+        self.n_batch_calls = 0
+        self.epoch_costs: List[Dict[str, float]] = []     # per epoch: wall seconds, steps, this callback's seconds
+        self._t_epoch = 0.0
+        self._sb0 = 0.0
+        # a device sync is forced only here, for the one scalar read every `every_steps` batches
+        self._supports_tf_logs = True
+
+    # -- setup
+    def on_train_begin(self, logs=None):
+        ctx = _bounds_of(self.model)
+        self.core = MonitorCore(self.thresholds, ctx, log=self.log)
+        self._build_probe()
+        self._batches = 0
+        if self.log.path is not None:
+            try:
+                self.log.path.parent.mkdir(parents=True, exist_ok=True)
+                (self.log.path.parent / "monitor.json").write_text(json.dumps(
+                    {"run_id": self.run_id, "thresholds_path": self.thresholds.path,
+                     "thresholds_sha256": self.thresholds.sha256, "every_steps": self._every,
+                     "probe_samples": 0 if self.probe_x is None else int(len(self.probe_x))}, indent=2),
+                    encoding="utf-8")
+            except Exception:
+                _log.warning("TrainingMonitor: monitor.json not written", exc_info=True)
+
+    def _build_probe(self):
+        self._probe_model = None
+        if self.probe_x is None or self.thresholds.probe_samples <= 0:
+            return
+        try:
+            base = getattr(self.model, "base_model", None) or self.model
+            outs = list(base.outputs)
+            gru = next((ly for ly in base.layers if isinstance(ly, tf.keras.layers.Bidirectional)), None)
+            self._gru_index = None
+            if gru is not None:
+                self._gru_index = len(outs)
+                outs.append(gru.output)
+            probe_model = tf.keras.Model(base.inputs, outs)
+            # compiled once (a fixed batch): eager dispatch of the recurrent trunk dominated the cost
+            self._probe_model = tf.function(lambda x: probe_model(x, training=False))
+            self.probe_x = tf.constant(np.asarray(self.probe_x, dtype=np.float32))
+        except Exception:
+            _log.warning("TrainingMonitor: the output probe could not be built", exc_info=True)
+
+    # -- steps
+    def on_epoch_begin(self, epoch, logs=None):
+        self._k0, self._m0, self._steps_in_epoch = 0, 0.0, 0
+        self._t_epoch, self._sb0 = time.perf_counter(), self.seconds_batch
+
+    def on_train_batch_end(self, batch, logs=None):
+        self._steps_in_epoch += 1
+        self._batches += 1
+        k = self._steps_in_epoch
+        if k % self._every:
+            return
+        t0 = time.perf_counter()
+        try:
+            m = float((logs or {}).get("loss"))
+        except (TypeError, ValueError):
+            return
+        try:
+            if math.isfinite(m):
+                w = (k * m - self._k0 * self._m0) / (k - self._k0)
+            else:
+                w = float("nan")
+            self._k0, self._m0 = k, m if math.isfinite(m) else self._m0
+            if self.core is not None:
+                self.core.observe_window_loss(self._batches, w)
+        finally:
+            self.seconds_batch += time.perf_counter() - t0
+            self.n_batch_calls += 1
+
+    # -- epochs
+    def _probe_stats(self) -> Dict[str, float]:
+        out: Dict[str, float] = {}
+        if self._probe_model is None:
+            return out
+        try:
+            x = self.probe_x
+            res = self._probe_model(x)
+            res = [np.asarray(r) for r in (res if isinstance(res, (list, tuple)) else [res])]
+            n_out = len(res) - (1 if self._gru_index is not None else 0)
+            n_h = (n_out - 1) // 3
+            y = np.asarray(self.probe_y) if self.probe_y is not None else None
+            for i in range(n_h):
+                p_up = res[3 * i + 1].reshape(-1)
+                var = np.maximum(res[3 * i + 2].reshape(-1), 0.0)
+                out[f"probe/p_up_std_h{i}"] = float(np.std(p_up))
+                spread = float(np.std(y[:, i])) if y is not None and y.ndim == 2 and y.shape[1] > i else 1.0
+                out[f"probe/sigma_ratio_h{i}"] = float(np.median(np.sqrt(var)) / max(spread, _EPS))
+            if self._gru_index is not None:
+                bound = float((self.thresholds.spec("gru_saturation").get("params") or {}).get("bound", 0.99))
+                out["probe/gru_saturation"] = float(np.mean(np.abs(res[self._gru_index]) > bound))
+        except Exception:
+            _log.warning("TrainingMonitor: the output probe failed", exc_info=True)
+        return out
+
+    def _row(self, epoch, logs) -> Dict[str, Any]:
+        row: Dict[str, Any] = {"epoch": int(epoch), "n_steps": self._steps_in_epoch}
+        row.update({k: v for k, v in (logs or {}).items()})
+        model = self.model
+        if hasattr(model, "get_lambda_values"):
+            try:
+                row.update(model.get_lambda_values())
+            except Exception:
+                _log.debug("loss weights not read", exc_info=True)
+        layer = getattr(model, "_indicator_layer", None)
+        if layer is not None and hasattr(layer, "get_learned_parameters"):
+            try:
+                row.update({f"period/{k}": v for k, v in layer.get_learned_parameters().items()})
+            except Exception:
+                _log.debug("learned periods not read", exc_info=True)
+        row.update(self._probe_stats())
+        return row
+
+    def on_epoch_end(self, epoch, logs=None):
+        if self.core is None:
+            return
+        t0 = time.perf_counter()
+        try:
+            clean = {}
+            for k, v in (logs or {}).items():
+                try:
+                    clean[k] = float(v)
+                except (TypeError, ValueError):
+                    continue
+            self.core.step = self._batches
+            self.core.observe_epoch(self._row(epoch, clean))
+        finally:
+            now = time.perf_counter()
+            self.seconds_epoch += now - t0
+            self.epoch_costs.append({"epoch_wall_s": now - self._t_epoch, "steps": self._steps_in_epoch,
+                                     "monitor_batch_s": self.seconds_batch - self._sb0, "monitor_epoch_end_s": now - t0})
+
+    def cost(self) -> Dict[str, float]:
+        """Seconds this callback spent: per ``on_train_batch_end`` call that read the loss, and per epoch end."""
+        return {"seconds_batch_total": self.seconds_batch, "batch_reads": self.n_batch_calls,
+                "seconds_epoch_total": self.seconds_epoch}
+
+
+def build_monitor(config=None, run_dir=None, *, val_x=None, val_y=None, run_id=None,
+                  thresholds_path=None) -> Optional[TrainingMonitor]:
+    """The trainer's constructor: ``None`` when the thresholds file says ``enabled: false``. ``val_x`` / ``val_y``
+    (the validation windows and their scaled targets) feed the output probe, cut to ``probe_samples``."""
+    th = load_thresholds(thresholds_path)
+    if not th.enabled:
+        return None
+    n = th.probe_samples
+    px = None if val_x is None or n <= 0 else np.asarray(val_x)[:n]
+    py = None if val_y is None or n <= 0 else np.asarray(val_y)[:n]
+    return TrainingMonitor(run_dir, thresholds=th, probe_x=px, probe_y=py, run_id=run_id)
+
+
+__all__ = ["ALL_DETECTORS", "EPOCH_DETECTORS", "STEP_DETECTORS", "HardAlarmError", "MonitorCore", "Skip",
+           "Thresholds", "TrainingMonitor", "build_monitor", "load_thresholds"]

@@ -911,6 +911,22 @@ class EvalReport:
         if bound:
             L.append("Learned periods sitting at their configured bound: " +
                     ", ".join(f"{k}={v:g}" for k, v in sorted(bound.items())) + ".")
+        al = h.get("alarms")
+        if al is not None:
+            L += ["", "### Training alarms (the monitor of NT-327; thresholds `configs/monitor_thresholds_v1.yaml`)", ""]
+            recs = [r for r in al.get("records") or [] if r.get("severity") in ("hard", "soft")]
+            if not recs:
+                L.append("No detector fired" + (f"; skipped (could not be evaluated): {', '.join(al['skipped'])}"
+                                                if al.get("skipped") else "") + ".")
+            else:
+                L += ["| epoch | detector | severity | value | threshold | likely cause | check |", "|---|---|---|---|---|---|---|"]
+                for r in recs:
+                    op = ">" if r.get("op") == "gt" else "<"
+                    L.append(f"| {r.get('epoch')} | {r.get('detector')} | {r.get('severity')} | {_fmt(r.get('value'))} | "
+                             f"{op} {_fmt(r.get('threshold'))} | {r.get('cause')} | {r.get('check')} |")
+                if al.get("skipped"):
+                    L += ["", f"Skipped (could not be evaluated): {', '.join(al['skipped'])}."]
+            L.append("")
         skip = h.get("direction_skip_share") or {}
         if skip:
             parts = ", ".join(

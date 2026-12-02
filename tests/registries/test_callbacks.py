@@ -9,8 +9,8 @@ from neural_trade.training.callbacks import (LambdaScheduleCallback, MetricThres
                                              ReduceLRBothOptimizers, TqdmCallback, TrainContext)
 
 
-def test_twelve_callbacks_registered():
-    assert len(Callbacks.list_names()) == 12
+def test_thirteen_callbacks_registered():
+    assert len(Callbacks.list_names()) == 13   # + training_monitor (NT-327)
     assert {"csv_logger", "early_stopping", "model_checkpoint", "tqdm_progress", "params_logger",
             "reduce_lr_on_plateau", "jsonl_epoch_logger", "lambda_schedule", "tensorboard"} <= set(Callbacks.list_names())
 

@@ -1,0 +1,138 @@
+{
+ "alpha": 0.05,
+ "hard_margin": 1.5,
+ "n_runs": {
+  "control_like": 97,
+  "hygiene": 69,
+  "unhealthy_or_without_health_fields": 252,
+  "calibration": 166
+ },
+ "derived": {
+  "loss_flat": {
+   "threshold": 0.01,
+   "n_runs": 154,
+   "rule": "soft: the order statistic with at most floor(0.05 n) = 7 of 154 per-run worst values beyond it; stricter of that and the structural bound 0.01",
+   "op": "lt",
+   "min": 0.03438259887720904,
+   "median": 0.10605906742654654,
+   "max": 0.20945834872076946
+  },
+  "loss_growth": {
+   "threshold": 2.0,
+   "n_runs": 157,
+   "rule": "hard: 1.5 x the largest calibration value; stricter of that and the structural bound 2",
+   "op": "gt",
+   "min": 0.8919617761780481,
+   "median": 0.9798911768681272,
+   "max": 1.00112797935068
+  },
+  "oscillation_clipped": {
+   "threshold": 0.25,
+   "n_runs": 150,
+   "rule": "soft: the order statistic with at most floor(0.05 n) = 7 of 150 per-run worst values beyond it; stricter of that and the structural bound 0.25",
+   "op": "gt",
+   "min": 0.0,
+   "median": 0.0,
+   "max": 0.0
+  },
+  "grad_share_low": {
+   "threshold": null,
+   "n_runs": 0,
+   "rule": "no stored values",
+   "op": "lt"
+  },
+  "grad_share_high": {
+   "threshold": null,
+   "n_runs": 0,
+   "rule": "no stored values",
+   "op": "gt"
+  },
+  "value_share_low": {
+   "threshold": 0.01,
+   "n_runs": 166,
+   "rule": "soft: the order statistic with at most floor(0.05 n) = 8 of 166 per-run worst values beyond it; stricter of that and the structural bound 0.01",
+   "op": "lt",
+   "min": 0.09609734507653382,
+   "median": 0.172590491884529,
+   "max": 0.19388776238887837
+  },
+  "value_share_high": {
+   "threshold": 0.8,
+   "n_runs": 166,
+   "rule": "soft: the order statistic with at most floor(0.05 n) = 8 of 166 per-run worst values beyond it; stricter of that and the structural bound 0.8",
+   "op": "gt",
+   "min": 0.26030165228858115,
+   "median": 0.30970896320042934,
+   "max": 0.4358434505903323
+  },
+  "p_up_collapsed": {
+   "threshold": 0.02,
+   "n_runs": 157,
+   "rule": "soft: the order statistic with at most floor(0.05 n) = 7 of 157 per-run worst values beyond it; stricter of that and the structural bound 0.02",
+   "op": "lt",
+   "min": 0.02105904370546341,
+   "median": 0.23028087615966797,
+   "max": 0.4255577325820923
+  },
+  "p_up_constant": {
+   "threshold": null,
+   "n_runs": 0,
+   "rule": "no stored values",
+   "op": "lt"
+  },
+  "sigma_collapse": {
+   "threshold": null,
+   "n_runs": 0,
+   "rule": "no stored values",
+   "op": "lt"
+  },
+  "sigma_explode": {
+   "threshold": null,
+   "n_runs": 0,
+   "rule": "no stored values",
+   "op": "gt"
+  },
+  "gru_saturation": {
+   "threshold": null,
+   "n_runs": 0,
+   "rule": "no stored values",
+   "op": "gt"
+  },
+  "periods_at_bounds": {
+   "threshold": 0.25,
+   "n_runs": 166,
+   "rule": "soft: the order statistic with at most floor(0.05 n) = 8 of 166 per-run worst values beyond it; stricter of that and the structural bound 0.25",
+   "op": "gt",
+   "min": 0.0,
+   "median": 0.0,
+   "max": 0.18518518518518517
+  },
+  "lambda_at_clamp": {
+   "threshold": 0.5,
+   "n_runs": 166,
+   "rule": "soft: the order statistic with at most floor(0.05 n) = 8 of 166 per-run worst values beyond it; stricter of that and the structural bound 0.5",
+   "op": "gt",
+   "min": 0.0,
+   "median": 0.0,
+   "max": 0.0
+  },
+  "gap_growth": {
+   "threshold": 1.5710998286262052,
+   "n_runs": 150,
+   "rule": "soft: the order statistic with at most floor(0.05 n) = 7 of 150 per-run worst values beyond it; stricter of that and the structural bound 0.5",
+   "op": "gt",
+   "min": 0.0,
+   "median": 0.43033451407884893,
+   "max": 2.3302406093780066
+  },
+  "val_far_below_baseline": {
+   "threshold": 0.526538800847652,
+   "n_runs": 157,
+   "rule": "soft: the order statistic with at most floor(0.05 n) = 7 of 157 per-run worst values beyond it",
+   "op": "gt",
+   "min": 0.023627697269252623,
+   "median": 0.192518976349616,
+   "max": 0.6736582234144128
+  }
+ }
+}

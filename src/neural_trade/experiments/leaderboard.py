@@ -418,6 +418,13 @@ class LeaderboardRow:
     symbol: Optional[str] = None             # NT-041: the setup in wall-clock units
     window_minutes: Optional[float] = None
     horizon_minutes: Optional[Tuple[float, ...]] = None
+    # NT-327 (D-074): the training monitor's alarms over the configuration's cells, read from each cell's
+    # run directory (alarms.jsonl; monitor.json says the monitor ran). A hard alarm stops its cell, which then
+    # shows as failed with the detector's name; soft alarms are recorded and shown here, they never disqualify.
+    alarms_text: str = "n/a (the monitor did not run)"
+    alarm_cells_monitored: int = 0
+    alarm_cells_soft: int = 0
+    alarm_cells_hard: int = 0
 
 
 def _first(rows: Sequence[Mapping[str, Any]], key: str):
@@ -446,6 +453,44 @@ def _horizon_minutes(rows: Sequence[Mapping[str, Any]]) -> Optional[Tuple[float,
         return tuple(float(x) for x in json.loads(raw))
     except (ValueError, TypeError):
         return None
+
+
+def cell_alarms(run_dir) -> Optional[Dict[str, Any]]:
+    """The monitor's alarm summary of one cell (``telemetry.alarms.alarm_summary``), or None when the monitor
+    did not run there (no ``monitor.json`` and no ``alarms.jsonl``)."""
+    from neural_trade.telemetry.alarms import ALARMS_FILE, alarm_summary, read_alarms
+
+    d = Path(run_dir)
+    if not (d / "monitor.json").is_file() and not (d / ALARMS_FILE).is_file():
+        return None
+    return alarm_summary(read_alarms(d))
+
+
+def alarm_columns(rows: Sequence[Mapping[str, Any]], store_root: Optional[Path]) -> Dict[str, Any]:
+    """The alarm fields of one configuration's row: the cells the monitor ran in, the cells with a soft and a
+    hard alarm, and the text of the table column."""
+    sums = [cell_alarms(Path(store_root) / str(r["run_dir"]))
+            for r in rows if store_root is not None and r.get("run_dir")]
+    sums = [x for x in sums if x is not None]
+    if not sums:
+        return {}
+    soft = [x for x in sums if x["soft"]]
+    hard = [x for x in sums if x["hard"]]
+    names: Dict[str, int] = {}
+    for x in sums:
+        for d in x["detectors"]:
+            names[d] = names.get(d, 0) + 1
+    if not names:
+        text = f"none ({len(sums)} cell{'s' * (len(sums) != 1)} monitored)"
+    else:
+        parts = []
+        if soft:
+            parts.append(f"soft in {len(soft)} of {len(sums)} cells")
+        if hard:
+            parts.append(f"HARD in {len(hard)} of {len(sums)} cells")
+        text = ", ".join(parts) + ": " + ", ".join(f"{d} ({n})" for d, n in sorted(names.items(), key=lambda kv: (-kv[1], kv[0])))
+    return {"alarms_text": text, "alarm_cells_monitored": len(sums), "alarm_cells_soft": len(soft),
+            "alarm_cells_hard": len(hard)}
 
 
 def _configuration_row(scenario: str, configuration: str, rows: Sequence[Mapping[str, Any]],
@@ -488,6 +533,7 @@ def _configuration_row(scenario: str, configuration: str, rows: Sequence[Mapping
         dataset_first=_first(rows, "dataset_first"), dataset_last=_first(rows, "dataset_last"),
         dataset_n_bars=_first(rows, "dataset_n_bars"), symbol=_first(rows, "symbol"),
         window_minutes=_first(rows, "window_minutes"), horizon_minutes=_horizon_minutes(rows),
+        **alarm_columns(rows, store_root),
         n_cells=len(rows), n_failed=len(failed), errors=errors, n_incomplete=n_incomplete,
         cost_profile=cost, cost_text=cost_text, board_cost=board_cost, cost_comparable=comparable or not done)
 
@@ -717,7 +763,8 @@ TABLE_HEADER = ("rank", "configuration", "status", "ranking: dev net Sharpe (spr
                 "test net Sharpe (test, not used for ranking)", "test net return (test, not used for ranking)",
                 "test max drawdown (test, not used for ranking)", "test trades (test, not used for ranking)",
                 "dataset fingerprint (sha256, first 12)", "dataset bars (count, first .. last)", "bar (min)",
-                "instrument", "window (min)", "horizons (bars)", "horizons (min)", "strategy")
+                "instrument", "window (min)", "horizons (bars)", "horizons (min)", "strategy",
+                "training alarms (soft: shown, hard: stops the cell)")
 
 
 def row_name(r: LeaderboardRow, with_scenario: bool = False) -> str:
@@ -753,7 +800,7 @@ def table_cells(r: LeaderboardRow, *, with_scenario: bool = False) -> List[str]:
             "n/a" if r.window_minutes is None else f"{r.window_minutes:g}",
             "n/a" if r.horizon_steps is None else ", ".join(str(h) for h in r.horizon_steps),
             "n/a" if r.horizon_minutes is None else ", ".join(f"{h:g}" for h in r.horizon_minutes),
-            r.strategy or "n/a"]
+            r.strategy or "n/a", r.alarms_text]
 
 
 def leaderboard_markdown(rows: Sequence[LeaderboardRow], *,

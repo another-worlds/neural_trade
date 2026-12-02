@@ -753,6 +753,36 @@ retry; no run directory is created), else 0.
   through the engine without training and prints, per cell: case, seed, n_eff per horizon (the planner's, beside the
   thresholds file's expected table), the probe mode, the steps per epoch and the epochs.
 
+### Training monitor: detectors during training (NT-327, D-074)
+
+`train_and_evaluate` adds `training.monitor.TrainingMonitor` to every fit (a Keras callback, also registered as
+`training_monitor` in the Callbacks registry). It only detects, records and stops on a hard alarm: no rollback, no
+learning-rate change (what an autopilot may do is STATUS question F).
+
+- **What it watches.** Every `every_steps` batches (10): the loss of the last 10 batches, recovered from Keras's running
+  epoch mean (`loss_spike`, `divergence`). At each epoch end: the epoch logs `metrics.jsonl` holds (loss and gap, clip
+  counts, per-term value shares, loss weights, learned periods, `val_pred_up_rate_h*`, base-rate BCE) plus one forward
+  pass over at most 256 fixed validation windows (spread of P(up), sigma against the target's spread, Bi-GRU output
+  saturation). With `PROBE_GRADIENTS: true` the per-term gradient shares feed `grad_share_low/high`; without it they
+  are recorded as skipped.
+- **Where it writes.** `<run dir>/alarms.jsonl` (one JSON line per alarm: `time`, `step`, `epoch`, `detector`,
+  `severity` hard / soft / skipped, `value`, `threshold`, `op`, `cause`, `check`, `detail`; at most 5 lines per detector)
+  and `<run dir>/monitor.json` (the thresholds file's sha256). A hard alarm raises `HardAlarmError` naming the detector,
+  so the cell fails with that text; soft alarms never stop a run. The run report's "Training health" section lists them
+  (`EvalReport.health["alarms"]`), and the leaderboard has a column "training alarms" (cells with soft and hard alarms,
+  detector counts; `n/a` where the monitor did not run).
+- **Thresholds.** `configs/monitor_thresholds_v1.yaml` is frozen (D-064): every severity, operator, threshold, the
+  cadence and the on/off switch are in it, with the rule that produced each value in its header; its sha256 is in
+  `runs/impl_logs/nt-327/thresholds_v1.sha256` and a test fails when the file changes. Switch the monitor off with
+  `enabled: false` there (no Config field exists for it). A different set is a new file; build a monitor with
+  `build_monitor(..., thresholds_path=...)` or `TrainingMonitor(thresholds_path=...)`.
+- **Recalibrating (a v2 only).**
+  `PYTHONPATH=<checkout>/src CUDA_VISIBLE_DEVICES=-1 python scripts/calibrate_monitor.py --runs runs --out <dir>` replays
+  every healthy stored `metrics.jsonl` through the same detector code (all of them are the calibration set), writes the file rounded outward, replays it, and prints each detector's false-alarm rate per population (control-like, hygiene, all; `false_alarm_rates_replayed.md`).
+  `--tiny <json>` records the probe and step statistics stored runs lack on tiny healthy CPU trainings; `--write-yaml <file> --tiny-json <json>` writes the thresholds file.
+- **Cost.** The step hook reads one scalar every 10 batches; the epoch hook costs one probe forward pass per epoch.
+  Measured numbers: `runs/impl_logs/nt-327/cost.md`.
+
 ### Frozen sweep scripts
 
 What exists today (one GPU job at a time; `ablate.py` and `direction_experiments.py` resume,
