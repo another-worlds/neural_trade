@@ -4418,7 +4418,7 @@ changes).
 
 **Training contract, part 1: the configuration (the effective config equals the requested one; every knob has an effect)**
 
-- **status:** todo
+- **status:** in-progress (2026-12-02 night, D-076): implementer (Sonnet medium) on `nt-325` from 0af53830; QA will be qa-deep (training code). Criteria 7-9 added at pick time: golden equal, the fast suite at most 10% slower, every shipped and scenario config passes or declares its inactive fields.
 - **priority / type / role:** P1 / feature / implementer
 - **area:**
   - a new `src/neural_trade/training/preflight.py`, hooked into `training/trainer.py` before the first step (engine and
@@ -4536,7 +4536,7 @@ changes).
 
 **A live training panel in Jupyter: the owner's lost panel, rebuilt on today's signals and NT-327's alarms**
 
-- **status:** todo
+- **status:** in-progress (2026-12-02 night, D-076): implementer (Sonnet medium) on `nt-328` from 0af53830. D-028 reading at pick time: the panel is a new notebook 10; notebook 01 may gain only a compact strip (progress, alarms, Pause / Resume / Stop) from the same module.
 - **priority / type / role:** P1 / feature / implementer
 - **area:**
   - `src/neural_trade/notebook/` (a live-panel module);
@@ -4718,6 +4718,33 @@ changes).
   1. Find the source (graph caching, RNG state, op order) and record it.
   2. Make in-process identity tests either reset what differs or compare across processes.
 - **source:** NT-327 QA (2026-12-02).
+
+### NT-336
+
+**The reference training step is 4.1% slower than on 2026-10-04: find the change (D-018)**
+
+- **status:** in-progress (2026-12-02 night, D-076): experimenter bisection on the GPU, budget stated before launch
+  (about 2.1 GPU-hours expected, 3.0 cap), `runs/experiments/nt336_bisect/`.
+- **priority / type / role:** P1 / bug / experimenter (the bisection), then implementer (a fix)
+- **area:** to be found by the bisection; `runs/experiments/nt336_bisect/`
+- **depends on:** -
+- **why:** the D-018 check of NT-323 and NT-327 (`runs/experiments/nt323_speed/REPORT.md`, round 2). On the same machine
+  and day, the 2026-10-04 code (d1f6fa9) trains the reference setup at 0.1718 s/step and today's code with the six old
+  values at 0.1792 (OCT/OLD 0.9590; the two repeats agree within 0.2 points). The machine has not drifted (0.1718 today
+  against 0.1739 on 2026-10-04). An item merged between d1f6fa9 and 63c72541 slowed the per-step path by about 4% with no
+  owner acceptance. Separately, notebook 01 trains about 4% slower than the CLI on the same code (0.1885 against 0.1813),
+  against about 1.2% on 2026-10-04.
+- **acceptance:**
+  1. **Bisection.** The first-parent commits of d1f6fa9..63c72541 that touch `src/` or `configs/default.yaml` (72) are
+     probed with 4-epoch timing runs of the reference setup at each commit's own defaults (the six D-073 keys are at
+     their old values throughout the range). A run's value is the median sec_per_step of epochs 2-4. Each probe gets 2
+     interleaved repeats, and a probe is slow when its median is at least 2% above d1f6fa9's in the same block. The
+     slowing commit or commits are named, with the per-probe table; if the slowdown is a ramp of small steps, the scan
+     curve says so.
+  2. **Fix or ask.** Either the speed is restored (an implementer item, the same timing within noise) or the cost and
+     its reason go to the owner (D-018).
+  3. **Notebook gap.** Notebook 01 and the CLI are timed back to back on the same code, and the gap is explained.
+- **source:** the NT-323 + NT-327 merge batch (2026-12-02).
 
 ## Done log
 

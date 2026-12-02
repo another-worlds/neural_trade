@@ -99,27 +99,15 @@ the funnel; in the morning, page 6 finished at the owner's request)._
 
 ## In progress / blocked
 
-- **NT-323** (the hygiene defaults): repair round 1 done on ef1de52e; re-QA (Opus medium) running.
-  - QA: FAIL on criterion 6 (resume identity of the pinned scenarios); the other criteria are met.
-  - The cause is a regression: a stored run config that lacks one of the six keys reads it at the new default. Across
-    `runs/`, 386 of 498 configs read as a different network and 28 no longer parse.
-  - The repair adds one shared reader for stored configs (the old values for absent keys), used by every reader of
-    run directories and bundles. NT-330 is folded into it.
-  - Findings filed: NT-331 (screen context, P2), NT-332 (a 19 GB test, P2).
-- **NT-327** (detectors during training): repair round 1 done on e3cf260e (thresholds re-frozen, 4.7% and 4.5% overall);
-  re-QA (qa-deep) running.
-  - qa-deep: FAIL on criterion 3; the other criteria are met. Training numbers are unchanged, the hard alarms fire on
-    no healthy run, and the cost is 1.16-1.29% of a GPU step.
-  - The cause: two soft detectors fire on 8-10% of healthy stored runs (17-21% on hygiene runs) against the stated 5%,
-    and a rounding defect.
-  - The repair recalibrates on all healthy runs and rounds outward.
-  - Follow-ups filed: NT-333 (thresholds v2), NT-334 (a per-run switch), NT-335 (in-process 4e-6).
-- **After both PASS:**
-  - merge NT-323 and NT-327 as one batch;
-  - the slow suite (D-059);
-  - the GPU `sec_per_step` check, including the monitor probe's one-off trace (D-018);
-  - notebooks 01 and 06, and the momentum-prior text in `scripts/notebooks/build.py`.
-- NT-325 waits for NT-323's merge (both edit `core/config.py`).
+- **Night of 2026-12-02/03 (D-076), from 22:20:**
+  - **The NT-323 + NT-327 batch** is merged locally (0af53830, 16 commits ahead of origin, **not pushed**). Both re-QA
+    PASS; fast suite green; notebooks done; D-018 checked (`runs/experiments/nt323_speed/`).
+    - Slow suite on 55554c6f: 9 failed while the notebook figures rendered; 8 pass on a quiet rerun.
+    - One fails every time: the probe test's two in-process runs differ by 2 ULP in val_loss. NT-335 (implementer, `nt-335`)
+      fixes its isolation. The push waits for it.
+  - **NT-336** (the 4.1% slower step since 2026-10-04): experimenter bisection on the GPU. Budget stated before launch:
+    about 2.1 GPU-hours expected, **3.0 GPU-hours cap**. Output `runs/experiments/nt336_bisect/`.
+  - **NT-325** (contract part 1) and **NT-328** (live panel, notebook 10): implementers, disjoint files.
 - **Pinned worktrees (keep):**
   - `nt_exp_funnel_night` (006d0d20, the night's code);
   - `nt_exp_acc_seeds`, `nt_exp_acc_binance`, `nt_exp_acc_h`;

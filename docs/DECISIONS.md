@@ -89,6 +89,7 @@ that extend or partly replace an entry.
 | D-073 | The hygiene bundle, as confirmed, becomes the default network; the default edit is NT-323 | lead (owner-revocable) | |
 | D-074 | Training mathematics: errors made impossible or loud by a contract before training, detectors and a live panel during it, and the LR by measurement | owner (the readings: lead's) | |
 | D-075 | A documentation hub: one HTML page and three shared documents, updated after every session without asking | owner (formats and checks: lead's) | |
+| D-076 | The night of 2026-12-02/03: backlog work until morning, the volume at the lead's discretion | owner (the end hour and the GPU reading: lead's) | |
 
 ## D-001 Stay on TensorFlow 2.10 / Keras 2 (owner, 2026-09-22)
 - **Context:** TF 2.10 is the last release with native Windows GPU support; the owner trains on a
@@ -1061,3 +1062,17 @@ that extend or partly replace an entry.
      (`docs/hub/scripts/sheet_sync.py` refuses to push over an unmerged edit).
 - **Consequence:** `docs/hub/` (README, content, build, scripts); the `/handoff` skill step 6; OPERATING_MODEL
   "Session protocol"; CLAUDE.md "Where things live" and "Project rules". Links: docs/hub/README.md.
+
+## D-076 The night of 2026-12-02/03: backlog work until morning, the volume at the lead's discretion (owner, 2026-12-02)
+- **Owner (verbatim, 22:15):** "Проведи работу до утра обьъемом на твое усмотрение." then "хочу чтобы ты взял задач до
+  утра" [Do work until the morning, the volume at your discretion. / I want you to take on tasks until the morning.]
+- **Decision (owner):** the lead works through the backlog during the night and chooses how much to take.
+- **Lead's readings (the owner may correct each):**
+  1. "Until morning" means until 07:00, as on the night of D-072.
+  2. "The volume at your discretion" covers the GPU jobs that tonight's backlog items need. This is D-066 (3)'s
+     "otherwise", as D-069 read it for the accuracy work. The standing limits hold: one GPU job at a time, the RUNBOOK
+     GPU rules, at most 3 GPU-hours per item, and the owner's other project is never touched. Tonight's GPU jobs:
+     NT-336's bisection and the lead's notebook routine.
+  3. The implementer, experimenter and QA slots run in parallel on disjoint files (OPERATING_MODEL). The pick order is
+     STATUS "Next".
+- **Consequence:** STATUS "Done this session" and its agent ledger; the handoff at the end of the night.
