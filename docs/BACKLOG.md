@@ -4140,7 +4140,7 @@ changes).
 
 **Honest yardsticks in every report: rv_gauss and HAR references, unmasked AUC, a contrarian baseline, paired baseline gaps**
 
-- **status:** todo
+- **status:** in-progress (2026-12-03 night, D-076): implementer (Sonnet medium) on `nt-309` from 0e834671. `scripts/notebooks/build.py` is also edited by NT-328 (notebook 10, in QA); NT-309 edits only the existing notebooks' table cells there.
 - **priority / type / role:** P2 / feature / implementer
 - **area:** `src/neural_trade/evaluation/baselines.py`, `evaluation/report.py`, `experiments/scorer.py`, notebooks that show the tables (through `scripts/notebooks/build.py`, D-028)
 - **depends on:** -
@@ -4418,7 +4418,7 @@ changes).
 
 **Training contract, part 1: the configuration (the effective config equals the requested one; every knob has an effect)**
 
-- **status:** in-progress (2026-12-02 night, D-076): implementer (Sonnet medium) on `nt-325` from 0af53830; QA will be qa-deep (training code). Criteria 7-9 added at pick time: golden equal, the fast suite at most 10% slower, every shipped and scenario config passes or declares its inactive fields.
+- **status:** in-progress (2026-12-03): implemented (Sonnet medium, ~446k tokens, ~2 h 11 min; `nt-325` 017dfce5, logs `runs/impl_logs/nt-325/`): `training/preflight.py` (the effective-config check and a knob census in CPU subprocesses, cached by config values and source hashes), two hunks in `trainer.py`, `FieldSpec` `knob` / `inactive_when` / `census_exempt`, a new field `PREFLIGHT` (block or warn), the comparator's refusal of warn and census-skipped runs. The implementer reports criterion 5 at 26-27 s cold on a quiet machine and 41-44 s under load (cached 0.01 s), and criterion 8 not measurable under tonight's load; the full fast suite, golden and `-m stability` were not rerun on 017dfce5. QA: qa-deep (training code), told to judge 5 without competing load (as D-018 timings) and 8 by summed test durations, and to close the three gaps on 017dfce5.
 - **priority / type / role:** P1 / feature / implementer
 - **area:**
   - a new `src/neural_trade/training/preflight.py`, hooked into `training/trainer.py` before the first step (engine and
