@@ -11,7 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
-from neural_trade.evaluation.baselines import BaselineSet
+from neural_trade.evaluation.baselines import BaselineSet, attach_reference_context
 from neural_trade.evaluation.frame import PredictionFrame
 from neural_trade.evaluation.report import EvalReport, evaluate
 
@@ -28,7 +28,10 @@ def evaluate_result(result, *, run_id: Optional[str] = None, with_baselines: boo
     baselines = None
     if arrays is not None:
         tr = arrays["train"]
-        baselines = BaselineSet.fit(tr["X"], tr["y"], tr["last_close"], cfg.DIR_DEADBAND_BPS)
+        steps = tuple(int(s) for s in cfg.HORIZON_STEPS)
+        baselines = BaselineSet.fit(tr["X"], tr["y"], tr["last_close"], cfg.DIR_DEADBAND_BPS,
+                                    horizon_steps=steps).fit_references(arrays, steps)    # NT-309: rv_gauss, HAR
+        attach_reference_context(frame, arrays, "test")
     report = evaluate(frame, cfg, baselines=baselines, cal_frame=cal, run_id=run_id, backtest=backtest)
     if out_dir is not None:
         out = Path(out_dir)

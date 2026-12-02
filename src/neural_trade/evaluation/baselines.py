@@ -100,8 +100,8 @@ def reference_context(df, anchor_bar, windows=RV_WINDOWS, horizon_steps=()) -> D
 def attach_reference_context(frame: PredictionFrame, arrays, block: str) -> PredictionFrame:
     """Give ``frame`` (the ``block`` of ``arrays``, ``data.processor.split_arrays``) the bars rv_gauss and har
     read. Returns the frame."""
-    frame.meta["reference_context"] = reference_context(arrays["df"], arrays[block]["anchor_bar"],
-                                                        horizon_steps=frame.horizon_steps)
+    # trailing bars only: no future realised variance is computed for a scored block (fit_references reads it on cal)
+    frame.meta["reference_context"] = reference_context(arrays["df"], arrays[block]["anchor_bar"])
     return frame
 
 

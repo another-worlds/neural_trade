@@ -385,7 +385,7 @@ from pathlib import Path
 import pandas as pd
 from IPython.display import HTML, Markdown, display
 
-from neural_trade.evaluation.baselines import BaselineSet
+from neural_trade.evaluation.baselines import BaselineSet, attach_reference_context
 from neural_trade.evaluation.report import evaluate
 from neural_trade.notebook import CalibrationExplorer, load_run_blocks, pick_run
 from neural_trade.registries.visualizations import Visualizations

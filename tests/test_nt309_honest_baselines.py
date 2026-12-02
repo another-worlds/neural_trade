@@ -206,3 +206,87 @@ def test_fit_references_reads_only_the_calibration_block():
     b = BaselineSet.fit(arrays["train"]["X"], arrays["train"]["y"], arrays["train"]["last_close"], 0.0,
                         horizon_steps=steps).fit_references(poisoned, steps)
     assert a.rv_k == b.rv_k and all(np.array_equal(a.har_beta[h], b.har_beta[h]) for h in a.har_beta)
+
+
+def test_attach_reference_context_stores_no_future_quantity_for_a_scored_block():
+    arrays = _arrays(seed=3)
+    frame = attach_reference_context(_network_frame(arrays), arrays, "test")
+    ctx = frame.meta["reference_context"]
+    assert sorted(ctx) == ["hour", "rv1440", "rv15", "rv240", "rv60"]      # no frv<h> (realised variance AHEAD)
+    # the cal block's future variance is read inside fit_references only
+    steps = (10, 15, 20)
+    assert "frv15" in reference_context(arrays["df"], arrays["cal"]["anchor_bar"], horizon_steps=steps)
+
+
+def test_har_ols_recovers_an_exact_linear_log_variance(monkeypatch):
+    from neural_trade.evaluation import baselines as B
+
+    rng = np.random.default_rng(7)
+    n = 3000
+    ctx = {f"rv{W}": np.exp(rng.normal(-9.0, 0.5, n)) for W in B.RV_WINDOWS}
+    ctx["hour"] = rng.integers(0, 24, n)
+    beta_true = rng.normal(0, 0.3, 1 + 4 + 23)
+    X = B._har_design(ctx)
+    # log (frv + eps) = X beta exactly, so the OLS must give beta back to float precision
+    ctx["frv15"] = np.exp(X @ beta_true) - B._EPS
+    monkeypatch.setattr(B, "reference_context", lambda *a, **k: ctx)
+    cal = {"anchor_bar": np.arange(n), "y": rng.normal(0, 50.0, (n, 1)), "last_close": np.full(n, 100.0)}
+    base = BaselineSet(np.zeros(1), np.ones(1), np.ones(1), np.full(1, 0.5))
+    base.fit_references({"df": None, "cal": cal}, (15,))
+    assert np.max(np.abs(base.har_beta["h0"] - beta_true)) < 1e-8
+
+
+def test_markdown_prints_the_unmasked_auc_and_the_references_crpss():
+    arrays = _arrays(seed=4)
+    steps = (10, 15, 20)
+    base = BaselineSet.fit(arrays["train"]["X"], arrays["train"]["y"], arrays["train"]["last_close"], 0.0,
+                           horizon_steps=steps).fit_references(arrays, steps)
+    test = attach_reference_context(_network_frame(arrays), arrays, "test")
+    md = evaluate(test, Config(DIR_DEADBAND_BPS=0.0), baselines=base).to_markdown()
+    assert "AUC unmasked (every bar that moved, no deadband)" in md
+    assert "CRPSS of the trailing-volatility Gaussian (rv_gauss) vs constant variance" in md
+    assert "CRPSS of the HAR forecast (har) vs constant variance" in md
+
+
+def _check_reports_carry_the_references(report):
+    for name in ("rv_gauss", "har", "contrarian"):
+        assert name in report.baselines, name
+    for h in ("h0", "h1", "h2"):
+        assert "crpss" in report.baselines["har"]["horizons"][h]["variance"]
+
+
+def test_walk_forward_evaluate_result_fits_the_references_and_the_horizon_lag_contrarian(monkeypatch):
+    from neural_trade.data import processor
+    from neural_trade.evaluation.walk_forward import evaluate_result
+
+    arrays = _arrays(seed=5)
+    arrays["test"]["X"] = arrays["test"]["X"]
+    frame = _network_frame(arrays)
+    monkeypatch.setattr(processor, "split_arrays", lambda cfg: arrays)
+    monkeypatch.setattr(PredictionFrame, "from_result", classmethod(lambda cls, res, split, X_raw=None: frame))
+    result = type("R", (), {"config": Config(DIR_DEADBAND_BPS=0.0), "predictions_cal": None})()
+    report = evaluate_result(result, run_id="t")
+    _check_reports_carry_the_references(report)
+
+
+def test_cli_train_report_carries_the_references(monkeypatch, tmp_path, capsys):
+    import json
+
+    from neural_trade import cli
+    from neural_trade.data import processor
+    from neural_trade.serving import indicator_report
+    from neural_trade.training import trainer
+
+    arrays = _arrays(seed=6)
+    frame = _network_frame(arrays)
+    result = type("R", (), {"predictions_cal": None})()
+    monkeypatch.setattr(trainer, "train_and_evaluate", lambda **k: result)
+    monkeypatch.setattr(processor, "split_arrays", lambda cfg: arrays)
+    monkeypatch.setattr(PredictionFrame, "from_result", classmethod(lambda cls, res, split, X_raw=None: frame))
+    monkeypatch.setattr(indicator_report, "write_indicator_report", lambda d: tmp_path / "x.html")
+    rc = cli.main(["train", "--runs-dir", str(tmp_path / "runs"), "--epochs", "1", "--set", "DIR_DEADBAND_BPS=0"])
+    assert rc == 0
+    run_dir = capsys.readouterr().out.strip().splitlines()[-1]
+    data = json.loads((__import__("pathlib").Path(run_dir) / "eval_report_test.json").read_text(encoding="utf-8"))
+    for name in ("rv_gauss", "har", "contrarian"):
+        assert name in data["baselines"]

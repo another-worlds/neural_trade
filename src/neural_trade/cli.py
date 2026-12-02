@@ -119,8 +119,13 @@ def cmd_train(args) -> int:
     if not args.no_baselines:
         from neural_trade.data.processor import split_arrays
 
-        train = split_arrays(ctx.config)["train"]
-        baselines = BaselineSet.fit(train["X"], train["y"], train["last_close"], float(ctx.config.DIR_DEADBAND_BPS))
+        from neural_trade.evaluation.baselines import attach_reference_context
+
+        arrays = split_arrays(ctx.config)
+        train, steps = arrays["train"], tuple(int(s) for s in ctx.config.HORIZON_STEPS)
+        baselines = BaselineSet.fit(train["X"], train["y"], train["last_close"], float(ctx.config.DIR_DEADBAND_BPS),
+                                    horizon_steps=steps).fit_references(arrays, steps)    # NT-309: rv_gauss, HAR
+        attach_reference_context(test, arrays, "test")
     report = evaluate(test, ctx.config, baselines=baselines, cal_frame=cal, run_id=ctx.run_id)
     report.to_json(ctx.path("eval_report_test.json"))
     report.to_markdown(ctx.path("eval_report_test.md"))

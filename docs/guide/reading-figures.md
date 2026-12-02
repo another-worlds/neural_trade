@@ -211,5 +211,7 @@ trailing returns, constant variance, and since NT-309 a contrarian one-feature r
 trailing-volatility Gaussian `rv_gauss` and a HAR forecast `har`, the last two fitted on the calibration block)
 and whether the model beats each, with the noise test of each gap. `h*/direction/auc_unmasked` is the AUC on every
 bar that moved, without the deadband mask; `baseline_gap/<name>/<h>/<group>/<metric>` in `result.json` is the network
-minus that reference. A figure and the report must
+minus that reference, so for a lower-is-better metric such as CRPS a better network gives a NEGATIVE gap.
+`baseline_margin_z/...` is the noise z of the margin and is positive when the network wins, so for CRPS the gap and
+the z have opposite signs. A figure and the report must
 agree; if they do not, the figure is wrong.

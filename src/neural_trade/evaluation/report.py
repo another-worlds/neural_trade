@@ -719,7 +719,9 @@ class EvalReport:
                 ("precision (up)", self._cell(d, "precision")),
                 ("recall / sensitivity (up)", self._cell(d, "recall")),
                 ("specificity (down)", self._cell(d, "specificity")), ("F1 (up)", self._cell(d, "f1")),
-                ("MCC", self._cell(d, "mcc")), ("AUC", self._cell(d, "auc")), ("Brier", self._cell(d, "brier")),
+                ("MCC", self._cell(d, "mcc")), ("AUC", self._cell(d, "auc")),
+                ("AUC unmasked (every bar that moved, no deadband)", self._cell(d, "auc_unmasked")),
+                ("Brier", self._cell(d, "brier")),
                 ("ECE (positive class)", self._cell(d, "ece_pos")),
                 ("ECE of a constant 0.5 (= distance of the up-rate from 0.5)", const_ece),
                 ("TP / FP / TN / FN", counts)]
@@ -811,6 +813,11 @@ class EvalReport:
                 ("var / err^2 Spearman", self._cell(v, "corr_var_err2_spearman")),
                 ("coverage of the 90% interval", self._cell(v, "coverage90")),
                 ("width of the 90% interval ($)", self._cell(v, "width90", _usd))]
+        for ref, label in (("rv_gauss", "trailing-volatility Gaussian (rv_gauss)"), ("har", "HAR forecast (har)")):
+            if ref in self.baselines:        # NT-309: the references' skill on the same yardstick, fitted on cal
+                rows.insert(2, (f"CRPSS of the {label} vs constant variance",
+                                lambda h, ref=ref: _fmt(((self.baselines[ref]["horizons"].get(h) or {})
+                                                         .get("variance") or {}).get("crpss"))))
         return ["## Variance heads", ""] + self._table(head, rows)
 
     def _md_coherence(self):
