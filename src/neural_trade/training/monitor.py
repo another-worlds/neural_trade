@@ -90,7 +90,7 @@ class Thresholds:
 def load_thresholds(path=None) -> Thresholds:
     """The thresholds file (default ``configs/monitor_thresholds_v1.yaml``) with the sha256 of its bytes."""
     p = Path(path) if path is not None else THRESHOLDS_FILE
-    raw = p.read_bytes()
+    raw = p.read_bytes().replace(b"\r\n", b"\n")      # the same checksum on a CRLF checkout
     return Thresholds(data=yaml.safe_load(raw.decode("utf-8")) or {}, sha256=hashlib.sha256(raw).hexdigest(),
                       path=str(p))
 

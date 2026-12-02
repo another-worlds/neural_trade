@@ -63,7 +63,7 @@ def test_every_detector_has_a_spec_with_a_severity_and_a_threshold_in_the_file()
     for n in ALL_DETECTORS:
         assert th.spec(n)["severity"] in ("hard", "soft"), n
         assert th.spec(n)["op"] == ALL_DETECTORS[n].op, f"{n}: the file's op differs from the detector's"
-    assert th.sha256 == hashlib.sha256(THRESHOLDS_FILE.read_bytes()).hexdigest()
+    assert th.sha256 == hashlib.sha256(THRESHOLDS_FILE.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 
 
 def test_the_thresholds_file_is_the_one_the_calibration_froze():
