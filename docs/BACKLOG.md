@@ -4418,7 +4418,7 @@ changes).
 
 **Training contract, part 1: the configuration (the effective config equals the requested one; every knob has an effect)**
 
-- **status:** in-progress (2026-12-03): implemented (Sonnet medium, ~446k tokens, ~2 h 11 min; `nt-325` 017dfce5, logs `runs/impl_logs/nt-325/`): `training/preflight.py` (the effective-config check and a knob census in CPU subprocesses, cached by config values and source hashes), two hunks in `trainer.py`, `FieldSpec` `knob` / `inactive_when` / `census_exempt`, a new field `PREFLIGHT` (block or warn), the comparator's refusal of warn and census-skipped runs. The implementer reports criterion 5 at 26-27 s cold on a quiet machine and 41-44 s under load (cached 0.01 s), and criterion 8 not measurable under tonight's load; the full fast suite, golden and `-m stability` were not rerun on 017dfce5. QA: qa-deep (training code), told to judge 5 without competing load (as D-018 timings) and 8 by summed test durations, and to close the three gaps on 017dfce5.
+- **status:** in-progress (2026-12-03): implemented (Sonnet medium, ~446k tokens, ~2 h 11 min; `nt-325` 017dfce5, logs `runs/impl_logs/nt-325/`): `training/preflight.py` (the effective-config check and a knob census in CPU subprocesses, cached by config values and source hashes), two hunks in `trainer.py`, `FieldSpec` `knob` / `inactive_when` / `census_exempt`, a new field `PREFLIGHT` (block or warn), the comparator's refusal of warn and census-skipped runs. The implementer reports criterion 5 at 26-27 s cold on a quiet machine and 41-44 s under load (cached 0.01 s), and criterion 8 not measurable under tonight's load; the full fast suite, golden and `-m stability` were not rerun on 017dfce5. QA: qa-deep (training code), told to judge 5 without competing load (as D-018 timings) and 8 by summed test durations, and to close the three gaps on 017dfce5. qa-deep (Opus high, ~261k tokens, ~35 min; `D:/Разобрать/nt/nt_qa/nt325/`) **FAIL on criterion 1**, PASS on 2-9. Criterion 5: cold census 22.4 and 20.7 s at 12-22% load, cached 0.004 s. Criterion 8: the new tests add 2.1% of the summed test time, the effective check milliseconds. Golden equal with the census running. Fast suite 3668 passed. `-m stability` 18 passed (probe test deselected). The FAIL: the effective check reads only the main optimizer's LR, betas and weight decay. A wrong epsilon, a wrong indicator optimizer, or SGD momentum or nesterov off pass with no finding. `preflight.json` rows cover only the 27-30 fields with a live reader. Only loss-weight findings name the code that changed them. Repair round 1 (same implementer) covers these, plus false blocks and small defects the item introduces: LAMBDA_INTER's rule misses DIRECTION_SKIP_L2 = 0, the census subprocess loads no plugins, the gate can block a run that does not train, the cache sits unpruned on C:, PATIENCE is dead without a plateau callback, Casimir's declaration is unnecessary, and the RUNBOOK's declared list is incomplete. The rest is NT-338.
 - **priority / type / role:** P1 / feature / implementer
 - **area:**
   - a new `src/neural_trade/training/preflight.py`, hooked into `training/trainer.py` before the first step (engine and
@@ -4773,6 +4773,49 @@ changes).
   3. The probe test judges `val_loss` bitwise again, and the two `tests/test_screen.py` checks pass 5 times each.
   4. D-018: `sec_per_step` not worse.
 - **source:** NT-335 round 2 (2026-12-03).
+
+### NT-338
+
+**NT-325 follow-ups: declared knobs at every stage, the hinge knobs, a census per sweep structure, the screen**
+
+- **status:** todo
+- **priority / type / role:** P2 / feature / implementer
+- **area:** `src/neural_trade/training/preflight.py`, `core/config.py` (declarations), `experiments/screen.py`, tests
+- **depends on:** NT-325 (merged); NT-331 (the screen's file) for part 4
+- **why:** qa-deep of NT-325 (2026-12-03, `D:/Разобрать/nt/nt_qa/nt325/`).
+  1. A knob declared inactive is checked at the census's first stage only. A wrong declaration on a knob that acts only
+     on gradients or updates is never reported stale. Examples: WEIGHT_DECAY, INDICATOR_LR_MULT and LR (QA mutations
+     M2b, M2c).
+  2. LAMBDA_VAC, LAMBDA_IFE and RHO_MAX are declared inactive, always and non-strict, because their hinges are 0 at
+     initialisation. They are live in training (the golden run's val_ife_loss is 0.0016 at epoch 2), but the census can
+     never fail them.
+  3. The census cache is keyed by knob values. Each trial of an Optuna or quick sweep pays a cold census: about 21 s at
+     the reference config and 73 s at LOOKBACK 240. That is a large share of a quick sweep's 5 minutes (D-023).
+  4. The screen trains without `train_and_evaluate`, so it has no preflight (the NT-325 implementer).
+- **acceptance:**
+  1. Declared-inactive knobs go through every census stage. A wrong declaration on a gradient-stage or update-stage
+     knob fails as `stale_declaration` (a test per stage). The cold cost stays within NT-325's 30 s, measured.
+  2. The hinge knobs are observed at an activated state, for example synthetic heads that are correlated or spread, or
+     NT-326's one-batch overfit, so that a hinge the code stops reading fails.
+  3. Two configs that differ only in continuous knob values share one census result, as long as every such knob keeps
+     its zero or non-zero state and its declared state. A test, and a sweep's measured census cost.
+  4. The screen runs the effective check and the census, or the record says why it cannot.
+  5. Fast suite, `-m stability` (the probe test as NT-332 leaves it), ruff, golden equal.
+- **source:** qa-deep of NT-325 (2026-12-03).
+
+### NT-339
+
+**`test_served_epoch` depends on an earlier test's seed state**
+
+- **status:** todo
+- **priority / type / role:** P3 / test / implementer
+- **area:** `tests/test_served_epoch.py`
+- **why:** the NT-325 implementer and its qa-deep (2026-12-03). Run alone,
+  `test_the_learning_rate_of_each_epoch_is_read_at_its_start_whatever_the_callback_order` fails on the base and the
+  head with "RuntimeError: Random ops require a seed to be set when determinism is enabled". It passes only after an
+  earlier test sets a seed.
+- **acceptance:** the test seeds what it needs and passes alone, in its file and in the suite.
+- **source:** NT-325 (2026-12-03).
 
 ## Done log
 
