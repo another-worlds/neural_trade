@@ -103,7 +103,10 @@ NOISE_TESTS = {"dm_z": f"Diebold-Mariano, Bartlett (Newey-West) long-run varianc
 RESTATED_BASELINE_ROWS = {("zero_delta", "delta/ev"), ("zero_delta", "delta/corr"), ("zero_delta", "delta/skill_vs_zero"),
                           ("mean_delta", "delta/ev"), ("mean_delta", "delta/corr"),
                           ("mean_delta", "delta/skill_vs_zero")}
-BASELINE_ORDER = ("logreg_lags", "class_prior", "zero_delta", "mean_delta", "const_var")
+BASELINE_ORDER = ("logreg_lags", "contrarian", "class_prior", "zero_delta", "mean_delta", "const_var", "rv_gauss", "har")
+#: Baselines scored on the variance head with the CRPSS against const_var too, and the ones whose
+#: network-minus-baseline gaps the scorer writes as flat keys (NT-309).
+VARIANCE_REFERENCES = ("rv_gauss", "har")
 # A served delta of beta x raw with beta = 0 is the constant 0: it has no correlation, no sign and no magnitude
 # ordering (|0| <= |0| holds on every bar by ties). Statistics of it print this instead of the 0.0 / 1.0 fallback.
 ZERO_BETA_NA = "n/a (beta = 0: served delta is 0)"
@@ -297,6 +300,7 @@ def coherence_block(frame: PredictionFrame, raw_delta: Optional[Dict[str, np.nda
 def score_frame(frame: PredictionFrame, deadband_bps: float, conf_threshold=None, *,
                 raw_delta: Optional[Dict[str, np.ndarray]] = None) -> Dict[str, Any]:
     labels = direction_labels_np(frame.y, frame.last_close, deadband_bps)
+    labels0 = direction_labels_np(frame.y, frame.last_close, 0.0)   # NT-309: no deadband mask (exact zero moves only)
     raw = None if raw_delta is None else _delta_dict(raw_delta, len(frame))
     out: Dict[str, Any] = {"horizons": {}, "coherence": coherence_block(frame, raw)}
     for i, h in enumerate(frame.horizons):
@@ -316,6 +320,8 @@ def score_frame(frame: PredictionFrame, deadband_bps: float, conf_threshold=None
             row["delta_raw"] = delta_block(yt, raw[h])
             row["gauss_direction_raw"] = direction_block(lab, mask, gaussian_up_prob_given_move_np(
                 raw[h], frame.variance_scaled[h], frame.last_close, deadband_bps, frame.pred_scale))
+        lab0, mask0 = labels0[h]
+        row["direction"]["auc_unmasked"] = auc_score(lab0[mask0], np.asarray(prob)[mask0])
         conf = np.abs(prob - 0.5)
         thr = (conf_threshold or {}).get(h, float(np.median(conf[mask]))) if mask.any() else 0.0
         correct = ((prob > 0.5) == (lab > 0.5)).astype(float)
@@ -1144,4 +1150,8 @@ def evaluate(frame: PredictionFrame, config, *, baselines=None, cal_frame: Optio
                 c_m = model["horizons"][h]["variance"]["crps"]
                 c_b = report.baselines["const_var"]["horizons"][h]["variance"]["crps"]
                 model["horizons"][h]["variance"]["crpss"] = 1.0 - c_m / c_b if c_b > 0 else float("nan")
+                for ref in VARIANCE_REFERENCES:      # NT-309: the references' CRPSS on the same const_var yardstick
+                    if ref in report.baselines:
+                        v = report.baselines[ref]["horizons"][h]["variance"]
+                        v["crpss"] = 1.0 - v["crps"] / c_b if c_b > 0 else float("nan")
     return report

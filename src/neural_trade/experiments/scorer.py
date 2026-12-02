@@ -22,8 +22,9 @@ For a trained run of fold f (a TrainResult of train_and_evaluate on FOLD_INDEX f
 
 ``scores`` (what the run store indexes) are the report's flat metrics (``EvalReport.flat()``: per
 horizon direction / delta / variance, coherence, ``backtest/<summary>``), the backtest baselines
-(``backtest/<baseline>/<key>``), the fitted baselines' ranked metrics (``baseline/<name>/<h>/...``)
-and the training facts (``train/...``). The leaderboard's ranking number is ``backtest/sharpe_net``
+(``backtest/<baseline>/<key>``), the fitted baselines' ranked metrics (``baseline/<name>/<h>/...``: const_var, contrarian, rv_gauss, har among them), the network minus
+the honest references (``baseline_gap/<name>/<h>/<group>/<metric>`` and its noise z
+``baseline_margin_z/...``, NT-309) and the training facts (``train/...``). The leaderboard's ranking number is ``backtest/sharpe_net``
 (net Sharpe after costs) on dev rows.
 """
 from __future__ import annotations
@@ -85,6 +86,10 @@ def training_facts(result) -> Dict[str, Optional[float]]:
     return {k: v for k, v in _numbers({k: v for k, v in facts.items() if v is not None}).items()}
 
 
+#: The references whose gap to the network is written as ``baseline_gap/...`` (NT-309).
+HONEST_REFERENCES = ("rv_gauss", "har", "contrarian")
+
+
 def leaderboard_scores(report, backtest_result, result=None) -> Dict[str, Optional[float]]:
     """The flat scores of one scored run (see the module docstring for the key families)."""
     from neural_trade.evaluation.baselines import RELEVANT
@@ -99,6 +104,20 @@ def leaderboard_scores(report, backtest_result, result=None) -> Dict[str, Option
             for group in RELEVANT.get(name, ()):
                 vals = {k: v for k, v in (row.get(group) or {}).items() if k in ranked}
                 out.update(_numbers(vals, f"baseline/{name}/{h}/{group}/"))
+    # NT-309: the network minus each honest reference, per ranked metric: the signed difference and the report's
+    # own noise z (Diebold-Mariano for a mean loss, the paired block bootstrap otherwise; positive = the network wins)
+    from neural_trade.evaluation.report import margin_z
+
+    for name in HONEST_REFERENCES:
+        for key, per_h in ((report.baseline_margins or {}).get(name) or {}).items():
+            for h, mg in per_h.items():
+                m, b = mg.get("model"), mg.get("baseline")
+                if m is None or b is None or not (math.isfinite(m) and math.isfinite(b)):
+                    continue
+                out[f"baseline_gap/{name}/{h}/{key}"] = float(m) - float(b)
+                z, _ = margin_z(mg)
+                if z is not None:       # positive: the network is better than the reference
+                    out[f"baseline_margin_z/{name}/{h}/{key}"] = float(z)
     if result is not None:
         out.update(training_facts(result))
     return dict(sorted(out.items()))
@@ -277,7 +296,7 @@ def score_result(result, *, role: str, strategy: Optional[str] = None,
     their bars (:func:`save_predictions`: ``predictions_oos.npz``, ``predictions_cal.npz``).
     """
     from neural_trade.data.processor import split_arrays
-    from neural_trade.evaluation.baselines import BaselineSet
+    from neural_trade.evaluation.baselines import BaselineSet, attach_reference_context
     from neural_trade.evaluation.frame import PredictionFrame
     from neural_trade.evaluation.report import evaluate
     from neural_trade.strategy import Bars, Strategies
@@ -305,7 +324,10 @@ def score_result(result, *, role: str, strategy: Optional[str] = None,
         raise ScoringError("the run has no calibration-block predictions: the strategy's knobs are fitted on the "
                            "calibration block only (train with fit_calibration=True)")
     cal = PredictionFrame.from_result(result, "cal")
-    baselines = BaselineSet.fit(train["X"], train["y"], train["last_close"], float(cfg.DIR_DEADBAND_BPS))
+    steps = tuple(int(s) for s in cfg.HORIZON_STEPS)
+    baselines = BaselineSet.fit(train["X"], train["y"], train["last_close"], float(cfg.DIR_DEADBAND_BPS),
+                                horizon_steps=steps).fit_references(arrays, steps)    # rv_gauss and har: cal block (NT-309)
+    attach_reference_context(frame, arrays, "test")
 
     signals = BlockSignals.build(cal, frame)
     bars = Bars.from_frame(arrays["df"], test_block["anchor_bar"])

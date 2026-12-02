@@ -207,5 +207,9 @@ numbers, training record and backtest from its own saved files, on its dev (out-
 
 The evaluation report (`eval_report_*.md` / `.json` in a run directory) holds the same numbers the figures
 draw, per horizon, with the baselines (zero change, mean change, class prior, a logistic regression on
-trailing returns, constant variance) and whether the model beats each. A figure and the report must
+trailing returns, constant variance, and since NT-309 a contrarian one-feature reversal score, a
+trailing-volatility Gaussian `rv_gauss` and a HAR forecast `har`, the last two fitted on the calibration block)
+and whether the model beats each, with the noise test of each gap. `h*/direction/auc_unmasked` is the AUC on every
+bar that moved, without the deadband mask; `baseline_gap/<name>/<h>/<group>/<metric>` in `result.json` is the network
+minus that reference. A figure and the report must
 agree; if they do not, the figure is wrong.
