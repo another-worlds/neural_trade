@@ -128,12 +128,13 @@ def _note(fig, row: int, col: int, text: str) -> None:
 
 
 def _add(fig, row, col, x, y, *, name, color, dash=T.VAL_DASH, width=2, group=None, show=True, marker=False,
-         hover=None, mode=None, legend="legend"):
+         hover=None, mode=None, legend="legend", grouptitle=None):
     import plotly.graph_objects as go
 
     fig.add_trace(go.Scatter(
         x=x, y=y, mode=mode or ("lines+markers" if marker else "lines"), name=name, legendgroup=group or name,
         legend=legend, showlegend=show, line=dict(color=color, dash=dash, width=width), marker=dict(size=5, color=color),
+        **({"legendgrouptitle_text": grouptitle} if grouptitle else {}),
         connectgaps=False, hovertemplate=hover or f"{name}: %{{y:.4g}}<extra></extra>"), row=row, col=col)
 
 
@@ -155,7 +156,7 @@ def _legend_key(fig, row, col, entries):
 
     for name, dash in entries:
         fig.add_trace(go.Scatter(x=[None], y=[None], mode="lines", name=name, legendgroup="key-" + name,
-                                 line=dict(color=T.INK_2, dash=dash, width=2)), row=row, col=col)
+                                 line=dict(color=T.NEUTRAL, dash=dash, width=2)), row=row, col=col)
 
 
 def _horizon_color(h: str) -> str:
@@ -224,12 +225,14 @@ def loss_figure(view, *, height: int = 1180):
     xs_end = ends if ends is not None else ep
     if st:
         _add(fig, 1, 1, [s_["step"] for s_ in st], [s_.get("loss") for s_ in st], name="window loss (train, every N batches)",
-             color=T.INK_2, dash=T.TRAIN_DASH, width=1.5, hover="step %{x}: %{y:.4g}<extra>train window</extra>")
+             color=T.MUTED, dash=T.TRAIN_DASH, width=1.5, group="total", grouptitle="total loss", hover="step %{x}: %{y:.4g}<extra>train window</extra>")
     loss, val = _arr(rows, "loss"), _arr(rows, "val_loss")
     if loss is not None:
-        _add(fig, 1, 1, xs_end, loss, name="train loss (epoch mean)", color=T.INK_2, dash=T.TRAIN_DASH, marker=True)
+        _add(fig, 1, 1, xs_end, loss, name="train loss (epoch mean)", color=T.INK_2, dash=T.TRAIN_DASH, marker=True, group="total",
+             grouptitle="total loss")
     if val is not None:
-        _add(fig, 1, 1, xs_end, val, name="validation loss", color=T.INK, marker=True, width=2.5)
+        _add(fig, 1, 1, xs_end, val, name="validation loss", color=T.INK, marker=True, width=2.5, group="total",
+             grouptitle="total loss")
     if not (st or loss is not None or val is not None):
         _note(fig, 1, 1, "no step losses and no epoch loss yet")
     fig.update_xaxes(title_text="optimizer step" if (st or ends is not None) else "epoch", row=1, col=1)
@@ -255,10 +258,11 @@ def loss_figure(view, *, height: int = 1180):
             _note(fig, r, c, f"no {key.format(i='N')} in metrics.jsonl")
         fig.update_xaxes(title_text="epoch" if r == 3 else None, row=r, col=c)
     # -- regularisers and physics terms: one panel each, every term in its own fixed colour
-    for (r, c), terms, what in (((3, 3), regs, "regulariser"), ((4, 1), phys, "physics")):
+    for (r, c), terms, what, gt in (((3, 3), regs, "regulariser", "regularisers"), ((4, 1), phys, "physics", "physics terms")):
         if terms:
             for t, col in terms:
-                _add(fig, r, c, ep, T.positive(_arr(rows, col)), name=t, color=TERM_COLOR[t], marker=True, group="o" + t)
+                _add(fig, r, c, ep, T.positive(_arr(rows, col)), name=t, color=TERM_COLOR[t], marker=True, group=gt,
+                     grouptitle=gt)
             fig.update_yaxes(type="log", row=r, col=c)
         else:
             _note(fig, r, c, f"every {what} term is 0 or absent in this run")
@@ -267,6 +271,7 @@ def loss_figure(view, *, height: int = 1180):
     sub = ("a loss that jumps, stops falling from the first epoch, or leaves its validation twin far behind is the "
            "first sign of a bad run; direction BCE above ln 2 (dashed) is worse than a constant 0.5")
     _title(fig, view, "Losses per term", sub, height)
+    fig.update_layout(legend=dict(groupclick="toggleitem"))
     _epoch_axes(fig, len(rows))
     fig.update_xaxes(tickformat=None, dtick=None, row=1, col=1)
     return fig
@@ -337,7 +342,8 @@ def gradient_figure(view, *, height: int = 1000):
                                    ("grad_norm_max_indicator", "max, indicator group", _IND, T.TRAIN_DASH)):
         a = _arr(rows, key)
         if a is not None:
-            _add(fig, 1, 1, ep, T.positive(a), name=name, color=color, dash=dash, marker=True)
+            _add(fig, 1, 1, ep, T.positive(a), name=name, color=color, dash=dash, marker=True, group="gnorm",
+                 grouptitle="gradient norm")
             drawn = True
     clip = cfg.get("GRAD_CLIP_NORM")
     if drawn:
@@ -352,7 +358,8 @@ def gradient_figure(view, *, height: int = 1000):
     for key, name, color in (("grad_clip_steps_main", "main", _MAIN), ("grad_clip_steps_indicator", "indicator", _IND)):
         c = _arr(rows, key)
         if c is not None and n_steps is not None:
-            _add(fig, 1, 2, ep, c / np.maximum(n_steps, 1), name=f"clipped, {name}", color=color, marker=True)
+            _add(fig, 1, 2, ep, c / np.maximum(n_steps, 1), name=f"clipped, {name}", color=color, marker=True,
+                 group="clip", grouptitle="share of steps clipped")
             drawn = True
     thr = _threshold(view, "oscillation_clipped")
     if drawn:
@@ -366,7 +373,8 @@ def gradient_figure(view, *, height: int = 1000):
     for key, name, color in (("lr_used", "main", _MAIN), ("lr_indicator_used", "indicator", _IND)):
         a = _arr(rows, key)
         if a is not None:
-            _add(fig, 1, 3, ep, T.positive(a), name=f"lr {name}", color=color, marker=True)
+            _add(fig, 1, 3, ep, T.positive(a), name=f"lr {name}", color=color, marker=True, group="lr",
+                 grouptitle="learning rate")
             drawn = True
     if drawn:
         fig.update_yaxes(type="log", row=1, col=3)
@@ -429,7 +437,8 @@ def gradient_figure(view, *, height: int = 1000):
            "nearly all the gradient means the learning rate or a loss weight is wrong")
     _title(fig, view, "Gradients, learning rate and clipping", sub, height)
     fig.update_layout(
-        legend=dict(orientation="v", x=1.01, xanchor="left", y=1.0, yanchor="top", title=dict(text="norms, clipping, LR")),
+        legend=dict(orientation="v", x=1.01, xanchor="left", y=1.0, yanchor="top", title=dict(text="norms, clipping, LR"),
+                    groupclick="toggleitem"),
         legend2=dict(orientation="v", x=1.01, xanchor="left", y=0.66, yanchor="top", font=dict(size=10),
                      title=dict(text="loss terms")),
         legend3=dict(orientation="v", x=1.01, xanchor="left", y=0.30, yanchor="top", font=dict(size=9),
@@ -467,13 +476,13 @@ def saturation_figure(view, *, height: int = 760):
     # (1,1)
     x, y = _probe_series(view, "probe/gru_saturation")
     if x is not None:
-        _add(fig, 1, 1, x, y, name="share of |h| > bound", color=T.INK, marker=True)
+        _add(fig, 1, 1, x, y, name="share of |h| > bound", color=T.INK, marker=True, group="gru", grouptitle="Bi-GRU output")
         q = [p.get("gru_abs_q") for p in view.probe if p.get("gru_abs_q")]
         if q:
             qx = [int(p["epoch"]) + 1 for p in view.probe if p.get("gru_abs_q")]
             for k, lab in enumerate(("median |h|", "q90 |h|", "q99 |h|")):
-                _add(fig, 1, 1, qx, [v[k] for v in q], name=lab, color=(T.MUTED, T.INK_2, T.INK)[k], dash=T.ALT_DASH,
-                     width=1.5)
+                _add(fig, 1, 1, qx, [v[k] for v in q], name=lab, color=(T.MUTED, T.INK_2, _PAL[0])[k], dash=T.ALT_DASH,
+                     width=1.5, group="gru", grouptitle="Bi-GRU output")
         thr = _threshold(view, "gru_saturation")
         if thr is not None:
             _ref_line(fig, 1, 1, thr, _thr_text(view, "gru_saturation", "monitor"))
@@ -487,7 +496,7 @@ def saturation_figure(view, *, height: int = 760):
         for pre, dash, nm in (("val_", T.VAL_DASH, ""), ("train_", T.TRAIN_DASH, " train")):
             a = _arr(rows, f"{pre}pred_up_rate_{h}")
             if a is not None:
-                _add(fig, 1, 2, ep, a, name=_hlabel(view, h) + nm, color=_horizon_color(h), dash=dash, group=h + nm,
+                _add(fig, 1, 2, ep, a, name=_hlabel(view, h) + nm, color=_horizon_color(h), dash=dash, group=h,
                      show=first(h + nm), marker=(pre == "val_"), width=2 if pre == "val_" else 1.5)
                 drawn = True
     if drawn:
@@ -505,7 +514,7 @@ def saturation_figure(view, *, height: int = 760):
         for pre, dash, nm in (("val_", T.VAL_DASH, ""), ("", T.TRAIN_DASH, " train")):
             a = _arr(rows, f"{pre}var_at_floor_{h}")
             if a is not None:
-                _add(fig, 1, 3, ep, a, name=_hlabel(view, h) + nm, color=_horizon_color(h), dash=dash, group=h + nm,
+                _add(fig, 1, 3, ep, a, name=_hlabel(view, h) + nm, color=_horizon_color(h), dash=dash, group=h,
                      show=first(h + nm), marker=(pre == "val_"), width=2 if pre == "val_" else 1.5)
                 drawn = True
     if drawn:
@@ -544,11 +553,13 @@ def saturation_figure(view, *, height: int = 760):
     # (2,3) non-finite gradient steps
     a = _arr(rows, "nonfinite_grad_steps")
     if a is not None:
-        _add(fig, 2, 3, ep, a, name="non-finite steps", color=T.INK_2, marker=True)
+        _add(fig, 2, 3, ep, a, name="non-finite steps", color=T.INK_2, marker=True, group="nonfinite",
+              grouptitle="non-finite gradient steps")
         bad = np.where(a > 0, a, np.nan)
         if np.isfinite(bad).any():      # a status colour only as a shaped marker on the epochs that had one
             ok = np.isfinite(bad)
             fig.add_trace(go.Scatter(x=ep[ok], y=bad[ok], mode="markers", name="epoch with non-finite steps",
+                                     legendgroup="nonfinite", legendgrouptitle_text="non-finite gradient steps",
                                      marker=dict(symbol="x", size=11, color=T.CRITICAL, line=dict(width=2, color=T.CRITICAL)),
                                      hovertemplate="epoch %{x}: %{y:.0f} non-finite steps<extra></extra>"), row=2, col=3)
     else:

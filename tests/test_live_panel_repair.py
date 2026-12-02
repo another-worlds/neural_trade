@@ -288,3 +288,58 @@ def test_failed_telemetry_writes_log_once_with_a_traceback_then_are_only_counted
     assert m.n_write_errors == 5
     warns = records
     assert len(warns) == 1 and warns[0].exc_info
+
+
+# ---------------------------------------------------------------------- one legend, never two same-coloured entries unlabelled
+def _legend_entries(fig):
+    """{legend id: [(group, group title, name, colour)]} of the entries the figure shows in its legends."""
+    out = {}
+    for t in fig.data:
+        if t.showlegend is False or t.name is None or t.type == "table":
+            continue
+        if t.showlegend is None and t.type not in ("scatter", "bar"):
+            continue
+        col = getattr(getattr(t, "line", None), "color", None) or getattr(getattr(t, "marker", None), "color", None)
+        title = t.legendgrouptitle.text if t.legendgrouptitle is not None else None
+        out.setdefault(t.legend or "legend", []).append((t.legendgroup or t.name, title, t.name, col))
+    return out
+
+
+def _all_views(full_run, tmp_path):
+    v = RunView(full_run)
+    wide = RunView(_wide_run(tmp_path, "legend_wide"))
+    figs = [fn(x) for x in (v, wide) for fn in (L.loss_figure, L.gradient_figure, L.saturation_figure,
+                                                L.baseline_figure, L.distribution_figure)]
+    return figs
+
+
+def test_no_legend_group_holds_two_entries_of_one_colour_and_shared_colours_sit_under_group_titles(full_run, tmp_path):
+    for fig in _all_views(full_run, tmp_path):
+        for legend, entries in _legend_entries(fig).items():
+            by_group = {}
+            for group, _title, name, col in entries:
+                by_group.setdefault(group, []).append((name, col))
+            for group, items in by_group.items():
+                # a horizon's validation and training line ("h0", "h0 train") share its colour by the theme's rule
+                keys = [(n[: -len(" train")] if n.endswith(" train") else n, c) for n, c in items]
+                cols = [c for _, c in keys]
+                assert len(cols) == len(set(map(str, cols))) or len(set(k[0] for k in keys)) < len(keys), (legend, group, items)
+            seen = {}
+            for group, title, name, col in entries:
+                seen.setdefault(str(col), []).append((group, title, name))
+            for col, users in seen.items():
+                names = {n[: -len(" train")] if n.endswith(" train") else n for _, _, n in users}
+                groups = {g for g, _, _ in users}
+                if len(groups) > 1 and len(names) > 1 and col not in ("None", str(T.NEUTRAL)):
+                    assert all(t for _, t, _ in users), (legend, col, users)      # same colour, other group: it has a title
+                    assert len({t for _, t, _ in users}) == len(groups), (legend, col, users)
+
+
+def test_the_loss_figure_titles_its_term_groups(full_run, tmp_path):
+    fig = L.loss_figure(RunView(_wide_run(tmp_path, "titled")))
+    titles = {t.legendgrouptitle.text for t in fig.data if t.legendgrouptitle is not None and t.legendgrouptitle.text}
+    assert {"physics terms", "regularisers", "total loss"} <= titles
+    reg = [t for t in fig.data if t.legendgroup == "regularisers"]
+    phys = [t for t in fig.data if t.legendgroup == "physics terms"]
+    assert {"reg", "inter_reg"} <= {t.name for t in reg} and len(phys) == 6
+    assert fig.layout.legend.groupclick == "toggleitem"
