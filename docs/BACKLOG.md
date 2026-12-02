@@ -4413,6 +4413,186 @@ changes).
   3. A small helper or CLI report gives the paired per-fold ratio of sec_per_step between two arms from adjacent cells.
 - **source:** qa-deep report `D:/Разобрать/nt/nt_qa/funnel_night_v1/`, check 8.
 
+### NT-325
+
+**Training contract, part 1: the configuration (the effective config equals the requested one; every knob has an effect)**
+
+- **status:** todo
+- **priority / type / role:** P1 / feature / implementer
+- **area:**
+  - a new `src/neural_trade/training/preflight.py`, hooked into `training/trainer.py` before the first step (engine and
+    CLI runs alike);
+  - `core/config.py` field metadata (a declared-inactive rule per field);
+  - tests, RUNBOOK.
+- **depends on:** D-074
+- **why:** D-074. Settings have changed silently or done nothing:
+  - the calibration clamp lifted LAMBDA_VOL from 0 to 0.1 (D-058);
+  - WEIGHT_DECAY 0.004 has no effect under the default optimizer adam (`registries/optimizers.py`: adamw only);
+  - the original's loss weights stuck at the clamp of 1000.
+- **acceptance:**
+  1. **The effective config.** Before the first training step the trainer writes `preflight.json` to the run
+     directory. For every Config field the model, the losses and the optimizers use, it holds the requested value and
+     the effective value after every override, calibration and clamp. A difference that no declared rule explains
+     stops the run before training. The error names the field and the code that changed it.
+  2. **Every knob has an effect.** On a fixed, seeded tiny batch on the CPU, each field with `tunable=True` metadata is
+     moved (×1.5, or the next choice for a choice field). The move must change the initial loss, a gradient or the
+     graph by more than a stated tolerance. A field that changes nothing fails, unless the config declares it inactive
+     in this configuration with a reason (for example WEIGHT_DECAY while OPTIMIZER_NAME is adam).
+  3. **Blocking by default.** `PREFLIGHT: warn` turns failures into warnings and is recorded in `status.json`. It is
+     for exploration only; the comparator refuses a verdict on runs that used it.
+  4. **Each check catches its defect.** Tests inject each defect below and show that its check fails the run:
+     - a silent clamp of a loss weight;
+     - a tunable field the code never reads;
+     - WEIGHT_DECAY under adam without a declaration.
+  5. **Cost:** at most 30 s on the CPU at the reference config, measured and logged. Nothing is added to the per-step
+     path (D-018), and the golden run is unchanged.
+  6. Fast suite, `-m stability`, ruff; TESTING_DOCUMENTATION regenerated; a RUNBOOK section on reading
+     `preflight.json`.
+- **source:** D-074; [qa/2026-12-02-training-safety.md](qa/2026-12-02-training-safety.md).
+
+### NT-326
+
+**Training contract, part 2: the maths at initialisation (loss values and units, gradient census, one-batch overfit)**
+
+- **status:** todo
+- **priority / type / role:** P1 / feature / implementer
+- **area:**
+  - `src/neural_trade/training/preflight.py`;
+  - a table of expected initial values per loss term next to `losses/functions.py`;
+  - a thresholds file `configs/preflight_thresholds_v1.yaml`;
+  - tests.
+- **depends on:** NT-325 (the module and the hook)
+- **why:** D-074. Errors this would have caught before any GPU time:
+  - the original's ×20 forward multiplier on the indicator logits, which made the indicators constant;
+  - its trend term, computed from targets alone, so with zero gradient;
+  - its trend term in USD²;
+  - NT-104's unnormalised linear_indicators (loss 542,944);
+  - the untrained direction skip (NT-307).
+- **acceptance:**
+  1. **Loss at initialisation.** On the tiny batch at initialisation, every active loss term is within a stated
+     tolerance of its analytic expectation. One table lists them with the derivation, for example BCE at a zero logit
+     = ln 2.
+  2. **Units.** Every term is dimensionless: multiplying the prices by 10 changes no term by more than a tolerance.
+  3. **Gradient census.**
+     - Every term with a non-zero weight has a gradient above a stated floor to its declared parameter group.
+     - The per-term gradient shares (NT-037's probe) lie inside declared bounds.
+     - All of it is written to `preflight.json`.
+  4. **One-batch overfit.** K steps on one fixed batch lower its training loss by at least a stated fraction.
+  5. **Each check catches its defect.** Tests inject each defect below and show that its check fails:
+     - a forward ×20 on the indicator logits;
+     - a term computed from targets only;
+     - a term in price units;
+     - a `stop_gradient` on the direction skip.
+  6. **Thresholds.** K, the fractions, the floors and the bounds are fixed in a pre-registered file before the check
+     blocks anything (as D-064). They are calibrated on stored healthy runs: no healthy stored run fails.
+  7. **Cost:** with NT-325, at most 60 s on the CPU at the reference config. The golden run is unchanged.
+  8. Suites as NT-325.
+- **source:** D-074.
+
+### NT-327
+
+**Detectors during training: the machine watches every logged signal and raises alarms**
+
+- **status:** todo
+- **priority / type / role:** P1 / feature / implementer
+- **area:**
+  - a new `src/neural_trade/training/monitor.py` (a Keras callback, registered in the Callbacks registry);
+  - `telemetry/`;
+  - `configs/monitor_thresholds_v1.yaml`;
+  - reports and the leaderboard (alarm columns);
+  - tests, RUNBOOK.
+- **depends on:** D-074; NT-037 (the health fields)
+- **why:** D-074. The owner's lost panel made iterations take minutes, but "я не мог видеть все". Today only non-finite
+  values stop a run (StabilityGuard, NT-038). Spikes, plateaus, saturation, dead terms and overfitting stay unseen
+  until the final numbers.
+- **acceptance:**
+  1. **Detectors.** Every N steps and at each epoch's end, a callback evaluates detectors on signals the run already
+     logs: the losses per term and NT-037's gradient norms, clip counts, term shares and dead zones. Cheap output
+     statistics are added. The detectors:
+     - a loss spike;
+     - divergence;
+     - a flat loss from the start (the LR is too low, or a path is dead);
+     - oscillation with a high clipped share (the LR is too high);
+     - a term's gradient share near 0, or above its bound;
+     - saturation: GRU gates, or P(up) collapsed to a constant;
+     - sigma collapsing or exploding;
+     - learned periods at their bounds;
+     - loss weights at the calibration clamp;
+     - a growing train-validation gap;
+     - validation below the simple baseline after epoch 1, where the baseline is available.
+  2. **Alarms.** Each alarm goes to `alarms.jsonl`: time, step, detector, value, threshold, likely cause and what to
+     check.
+     - Hard alarms stop the run with an error that names the detector.
+     - Soft alarms do not stop it. They appear in the run's report and on the leaderboard.
+  3. **Thresholds.** A pre-registered file holds them, calibrated on the stored runs.
+     - On the stored healthy runs, the false-alarm rate stays at most the stated rate.
+     - Every detector fires on an injected fault, in a test or a stability-harness case.
+  4. **Cost:** at most 2% of `sec_per_step` (D-018, D-026), measured.
+  5. Fast suite, `-m stability`, ruff; TESTING_DOCUMENTATION; RUNBOOK.
+- **source:** D-074; [qa/2026-12-02-training-safety.md](qa/2026-12-02-training-safety.md).
+
+### NT-328
+
+**A live training panel in Jupyter: the owner's lost panel, rebuilt on today's signals and NT-327's alarms**
+
+- **status:** todo
+- **priority / type / role:** P1 / feature / implementer
+- **area:**
+  - `src/neural_trade/notebook/` (a live-panel module);
+  - `src/neural_trade/visualization/`;
+  - `scripts/notebooks/build.py`: notebook 10, or notebook 01 extended (D-028 decides);
+  - tests.
+- **depends on:** NT-327
+- **why:** D-074. The owner saw training status and anomalies live and iterated in minutes. What survives of that
+  panel:
+  - the 37e8d66f notebook cell: progress bar, Pause / Resume / Stop buttons, live loss and metric outputs;
+  - master 7002a716's `make_interactive_plot_callback`, today `visualization/plotly_training.py`, used by notebook 01.
+- **acceptance:**
+  1. **Attach to any run.** The notebook attaches to any running or finished run directory, as notebook 08 does: an
+     engine scenario cell (the funnel's screen runs) or notebook 01's own run.
+  2. **Live views:**
+     - the losses per term;
+     - the gradient shares, the LR and the clipped share;
+     - saturation;
+     - the distributions of sigma and P(up);
+     - the validation metrics against the simple baselines;
+     - the alarm strip with each alarm's hint;
+     - Pause / Resume / Stop for runs started from the notebook.
+  3. **Figures and notebooks.** Every figure follows D-014 (the theme, the horizon colours). The notebook is generated,
+     executed on a real run and committed with its outputs (D-013, D-028). Every figure was looked at.
+  4. No per-step cost beyond NT-327's.
+- **source:** D-074; [qa/2026-12-02-training-safety.md](qa/2026-12-02-training-safety.md).
+
+### NT-329
+
+**The learning rate by measurement: an LR range test, and each arm's own LR in an A/B**
+
+- **status:** todo
+- **priority / type / role:** P1 / feature / implementer (the rule in the planning docs: lead)
+- **area:**
+  - a new CLI command `neural-trade lr-range`;
+  - `training/preflight.py` (a warning check);
+  - tests;
+  - the lead's edit: OPERATING_MODEL "Sweeps and pre-registered studies" and `.claude/agents/experimenter.md`.
+- **depends on:** NT-325
+- **why:** D-074. Unexplained settings and a shared LR:
+  - LR 1e-3 is Adam's default;
+  - the indicator ×5 (INDICATOR_LR_MULT) and GRAD_CLIP_NORM 20 have no recorded choice;
+  - every A/B so far shared one LR across its arms, though an arm that changes scales (the hygiene bundle) may have a
+    different optimal LR. The Google Deep Learning Tuning Playbook treats the LR as a nuisance hyperparameter, tuned
+    for each arm.
+- **acceptance:**
+  1. **The range test.** `neural-trade lr-range <config>` runs an exponential LR sweep on the screen layout, in at most
+     2 min of GPU at the reference config (measured). It writes the curve to the run directory, with the LR of the
+     lowest smoothed loss and the LR at which the loss diverges.
+  2. **The warning.** The preflight warns, and records it, when the configured main or indicator LR lies outside the
+     band that this item's SPEC fixes before its first run.
+  3. **One measurement.** Today's defaults are measured against their bands on 3 dev folds of the screen layout, and
+     the result is recorded.
+  4. **The rule (lead).** An A/B SPEC states each arm's LR. It is chosen by the range test or by a 3-value sweep per
+     arm on the screen layout. A verdict whose arms share an untested LR says so.
+- **source:** D-074; [qa/2026-12-02-training-safety.md](qa/2026-12-02-training-safety.md).
+
 ## Done log
 
 Items closed at earlier milestone reviews: the remediation plan's phases 0, A (M1, M2, M4), B and C, and

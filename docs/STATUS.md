@@ -111,11 +111,22 @@ the funnel; in the morning, page 6 finished at the owner's request)._
   Q7 scope v1 (2026-10-16); commit `.claude/settings.json` (D-061); NT-143 `permissions.deny`; NT-144 env security
   updates; NT-050 budget heads-up.
 - **Not a question:** D-073 is the lead's decision. The owner may revoke it before NT-323 merges.
+- **Not a question:** D-074's readings are the lead's, and the owner may correct them:
+  - each A/B arm gets its own LR;
+  - the contract blocks, except on the LR, where it only warns until calibrated;
+  - the live panel lives in Jupyter.
 
 ## Next
 
 1. **Implementer slot:**
    - NT-323 (P1, the default edit; QA: Opus medium, a default change).
+   - **The training-safety track (D-074, owner, 2026-12-02):**
+     - NT-325 then NT-326, the training contract;
+     - NT-327, the detectors during training (disjoint files, so in parallel with the contract);
+     - then NT-328, the live panel;
+     - then NT-329, the LR by measurement.
+
+     These items edit training code, so their QA is escalated (OPERATING_MODEL).
    - Then NT-322 (P2), NT-309 and NT-310 (honest yardsticks, alignment guard), NT-107 (scale-free units), NT-319 (HAR
      conformal scale), NT-320 (unsigned head).
 2. **Lead, after NT-323 merges:**

@@ -144,7 +144,9 @@ HTML page in the owner's language with a dark space theme: as many visuals and a
 a source for every number, at most about 10 minutes of reading per section. A script builds it from data files with
 provenance, as [docs/presentation/strategy_vision/](docs/presentation/strategy_vision/README.md) does, and the page is
 checked in a headless browser before it is sent. Lead's reading: this covers reports to the owner (session findings,
-study outcomes, strategy). The evidence docs (SPEC, REPORT.md) stay in English as they are.
+study outcomes, strategy). The evidence docs (SPEC, REPORT.md) stay in English as they are. Numbers about settings, code
+and results on these pages come from the config, the code and the run files at build time, never typed by hand
+(owner, D-074; page 6 of 2026-12-02 quoted two settings from memory and got both wrong).
 
 ## Keep these instructions current
 

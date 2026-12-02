@@ -87,6 +87,7 @@ that extend or partly replace an entry.
 | D-071 | The tactical session's owner decisions of 2026-10-11/13, recorded late | owner (recorded by the lead) | |
 | D-072 | The night of 2026-12-01/02: the computer for tests under the new scheme (the funnel) | owner (the funnel and the budget readings: lead's) | |
 | D-073 | The hygiene bundle, as confirmed, becomes the default network; the default edit is NT-323 | lead (owner-revocable) | |
+| D-074 | Training mathematics: errors made impossible or loud by a contract before training, detectors and a live panel during it, and the LR by measurement | owner (the readings: lead's) | |
 
 ## D-001 Stay on TensorFlow 2.10 / Keras 2 (owner, 2026-09-22)
 - **Context:** TF 2.10 is the last release with native Windows GPU support; the owner trains on a
@@ -987,3 +988,53 @@ that extend or partly replace an entry.
   - Resuming a finished scenario whose `control` arm is `{}` after NT-323: its old control cells no longer match the
     resume identity (NT-083) and are retrained. Old hygiene cells match the new defaults.
 - **Evidence:** the REPORT and its files; qa-deep report `D:/Разобрать/nt/nt_qa/funnel_night_v1/`.
+
+## D-074 Training mathematics: errors made impossible or loud, before and during training (owner, 2026-12-02)
+- **Owner (verbatim):**
+  - "нужна систематика, которая не даст выбрать неправильный learning rate, игнорировать гиперпараметры и прочее";
+  - after the lead's proposal: "это звучит превосходно … не все можно проверить архитектурно и не стоит пытаться. Если
+    мы установим харнесс и/или систему автоматических проверок во время обучения, то сможем сделать его чувствительным
+    к ошибкам".
+  - On the owner's lost real-time training panel: "я даже без полных прогонов и долгих проверок мог практически сразу
+    обнаруживать аномалии в обучении … итерации сокращались до минут."
+  - The full record is [qa/2026-12-02-training-safety.md](qa/2026-12-02-training-safety.md).
+- **Context:** the project's training errors have mostly been silent; the qa record lists them with the check that
+  would have caught each. Other evidence:
+  - The first independent QA found a defect in 26 of 95 items with a QA verdict
+    (`docs/presentation/architecture_paths/data/qa_fail_rate.json`).
+  - LR 1e-3, the indicator ×5 and GRAD_CLIP_NORM 20 have no recorded choice.
+  - Every A/B so far shared one LR across its arms.
+  - WEIGHT_DECAY has no effect under the default optimizer.
+  - The config guard's failing-regions file is empty.
+- **Decision (owner: the direction):**
+  1. **Before training:** a contract of automatic checks blocks the run:
+     - the effective config equals the requested one;
+     - every tunable knob has an effect;
+     - every loss term's value and units at initialisation;
+     - a gradient census;
+     - a one-batch overfit.
+  2. **During training:**
+     - automatic detectors watch every logged signal;
+     - hard alarms stop the run, soft alarms are recorded with it;
+     - a live training panel in Jupyter, in the spirit of the owner's lost panel, shows the run and its alarms.
+  3. **The learning rate by measurement:** an LR range test, and in an A/B each arm gets its own LR.
+  4. **Numbers on owner pages and in reports** come from the config, the code and the run files at build time. They
+     are never typed by hand.
+- **Lead's readings (the owner may correct each):**
+  1. The three recommendations of round 1 are accepted:
+     - the LR is chosen per arm before an A/B verdict;
+     - the contract blocks on its configuration and maths checks and only warns on the LR until its thresholds are
+       calibrated;
+     - the spec is written now, and NT-323 proceeds in parallel.
+  2. "Не всё можно проверить архитектурно" means the contract stays limited to cheap checks before training, and the
+     dynamic part is the detectors.
+  3. Thresholds are pre-registered files calibrated on stored runs, as D-064 did for stability.
+  4. Every check and every detector must be shown to fire on an injected defect.
+  5. The panel lives in Jupyter (VISION: notebooks are the living interface). It builds on what survives of the
+     owner's panel: `visualization/plotly_training.py` and notebook 01.
+- **Consequence:**
+  - NT-325 and NT-326: the contract.
+  - NT-327: the detectors.
+  - NT-328: the panel.
+  - NT-329: the LR by measurement.
+  - CLAUDE.md "Reports for the owner" gains the rule of point 4.
