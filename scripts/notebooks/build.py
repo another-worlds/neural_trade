@@ -208,7 +208,7 @@ Visualizations.build("coherence_analytics", test, ctx.config, raw_delta=raw_test
 display(AT.styled(AT.magnitude_ordering_table(test, raw_delta=raw_test)))
 display(AT.styled(AT.alignment_table(test, ctx.config, raw_delta=raw_test)))
 """),
-    ("md", "Trailing move (the extended-trend feature and the momentum prior) vs the realised move; a correlation whose sign changes between blocks is not a stable edge."),
+    ("md", "Trailing move (the extended-trend feature behind the momentum prior, whose loss weight is 0 by default since D-073) vs the realised move; a correlation whose sign changes between blocks is not a stable edge."),
     ("code", """
 display(AT.styled(AT.trailing_move_table(
     {"cal": cal, "test": test}, ctx.config,
