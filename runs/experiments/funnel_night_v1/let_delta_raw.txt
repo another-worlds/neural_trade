@@ -1,0 +1,31 @@
+# NT-311 on stored predictions: delta_raw with the momentum prior off (hygiene) and on (hyg_noLET)
+# set A folds -10..-2, seed 0; auc = delta_raw direction AUC (5 bps mask); mom = Spearman of delta_raw
+# with the past move over the same h bars
+
+auc     means: control +0.5016  hygiene +0.5097  hyg_noLET +0.5085
+        hygiene - hyg_noLET: +0.0012 [-0.0061, +0.0085] p 0.710, folds > 0: 5/9
+auc_h0  means: control +0.4992  hygiene +0.5076  hyg_noLET +0.5086
+        hygiene - hyg_noLET: -0.0009 [-0.0086, +0.0068] p 0.792, folds > 0: 4/9
+auc_h1  means: control +0.5025  hygiene +0.5084  hyg_noLET +0.5062
+        hygiene - hyg_noLET: +0.0022 [-0.0056, +0.0101] p 0.531, folds > 0: 5/9
+auc_h2  means: control +0.5033  hygiene +0.5131  hyg_noLET +0.5108
+        hygiene - hyg_noLET: +0.0023 [-0.0095, +0.0142] p 0.661, folds > 0: 5/9
+mom     means: control -0.1815  hygiene -0.2286  hyg_noLET -0.0764
+        hygiene - hyg_noLET: -0.1522 [-0.2109, -0.0935] p 0.000, folds > 0: 0/9
+mom_h0  means: control -0.1230  hygiene -0.1763  hyg_noLET -0.0440
+        hygiene - hyg_noLET: -0.1322 [-0.1879, -0.0766] p 0.001, folds > 0: 0/9
+mom_h1  means: control -0.2142  hygiene -0.2281  hyg_noLET -0.1055
+        hygiene - hyg_noLET: -0.1226 [-0.1973, -0.0479] p 0.005, folds > 0: 0/9
+mom_h2  means: control -0.2074  hygiene -0.2816  hyg_noLET -0.0796
+        hygiene - hyg_noLET: -0.2019 [-0.2777, -0.1262] p 0.000, folds > 0: 0/9
+
+per fold (hygiene, hyg_noLET) auc / mom:
+  f-10  auc 0.4983 0.5102   mom -0.2826 -0.1747
+  f -9  auc 0.5336 0.5342   mom -0.2769 -0.1777
+  f -8  auc 0.5256 0.5193   mom -0.1425 -0.0277
+  f -7  auc 0.4989 0.4825   mom -0.1576 +0.0322
+  f -6  auc 0.5059 0.5157   mom -0.4353 -0.2535
+  f -5  auc 0.4947 0.5012   mom -0.2526 -0.1607
+  f -4  auc 0.5239 0.5190   mom -0.2763 +0.0577
+  f -3  auc 0.4880 0.4871   mom -0.0611 +0.0592
+  f -2  auc 0.5186 0.5074   mom -0.1729 -0.0424

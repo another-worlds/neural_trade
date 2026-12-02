@@ -6,7 +6,7 @@
 <title>Ночь по новой схеме</title>
 <style>
 /*__STYLE__*/
-.stage{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.stage{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
 .stage .pf b{color:var(--text)}
 .verdict{font-size:15px;line-height:1.5}
 @media (max-width:980px){.stage{grid-template-columns:1fr 1fr}}
@@ -55,7 +55,8 @@
   </div>
 </section>
 <footer>Сделано 2026-12-02. Источники: runs/experiments/funnel_night_v1 (SPEC.md, REPORT.md, SPEC_attribution.md, result_stage2/3.json,
-  rejudge_nt032.py, baselines_setB.py, cpu/REPORT_cpu.md, cpu/SPEC_cpu_confirm.md), D-072, OPERATING_MODEL «The funnel for exploratory work».
+  result_attrib.json, rejudge_nt032.py, baselines_setB.py, speed_cells.py, let_delta_raw.py, cpu/REPORT_cpu.md, cpu/SPEC_cpu_confirm.md),
+  D-072, D-073, OPERATING_MODEL «The funnel for exploratory work».
   Сборка: docs/presentation/night_funnel/build.py.</footer>
 </div>
 <div class="tip" id="tip"></div>
@@ -82,7 +83,8 @@ const C = DATA.confirm, F = DATA.families, G = DATA.gpu;
     ["CPU · ступень 3", "4 гипотезы на 18 нетронутых фолдах, поправка Холма", (() => { const n = v => ["H1", "H2", "H3", "H4"].filter(h => C[h].verdict === v).length;
       return `${n("confirmed")} подтверждены, ${n("inconclusive")} неопределённы (правило NT-032)`; })(), "минута CPU"],
     ["GPU · ступень 2", "контроль / починенная skip-ветка / гигиена; 9 нетронутых фолдов, 1 seed", G ? "проходят обе; финалист — гигиена (2 метрики из 2)" : "идёт", G ? `${ru(G.gpu_hours.stage2, 1)} GPU-ч, 27 прогонов` : "~3,3 GPU-ч"],
-    ["GPU · ступень 3", "финалист против контроля; 5 других нетронутых фолдов, 3 seed", G ? `размер ${G.rejudge.size.verdict === "confirmed" ? "подтверждён" : "не подтверждён"}; направление ${G.rejudge.direction.verdict === "confirmed" ? "подтверждено" : "неопределённо"}` : "идёт", G ? `${ru(G.gpu_hours.stage3, 1)} GPU-ч, 30 прогонов` : "~3,6 GPU-ч"]];
+    ["GPU · ступень 3", "финалист против контроля; 5 других нетронутых фолдов, 3 seed", G ? `размер ${G.rejudge.size.verdict === "confirmed" ? "подтверждён" : "не подтверждён"}; направление ${G.rejudge.direction.verdict === "confirmed" ? "подтверждено" : "неопределённо"}` : "идёт", G ? `${ru(G.gpu_hours.stage3, 1)} GPU-ч, 30 прогонов` : "~3,6 GPU-ч"],
+    ["GPU · разбор (разведка)", "гигиена без одного из трёх исправлений; 9 фолдов набора A, 1 seed", G && G.attrib ? `нужен контекст σ (${["VC", "TIN", "LET"].filter(k => G.attrib[k] && G.attrib[k].needed_size).length} из 3 по размеру); остальные — не доказано` : "идёт", G && G.gpu_hours.attrib ? `${ru(G.gpu_hours.attrib, 1)} GPU-ч, 27 прогонов` : "~2,5 GPU-ч"]];
   st.forEach(s => H("div", {class: "pf"}, el, `<div class="nm">${s[0]}</div><div class="ru">${s[1]}</div><div class="meta"><b>итог:</b> ${s[2]}</div><div class="meta"><b>цена:</b> ${s[3]}</div>`)); })();
 
 // generic dot + interval rows
@@ -135,7 +137,7 @@ function ATTRIB(el, A){ const LBL = {VC: "контекст σ · NT-306", TIN: "
         badge: need ? "нужен" : "не доказано", badgeColor: need ? "#7ee38f" : "#9aa6c2",
         tip: `<b>${FULL[X] || X}</b><br>гигиена − гигиена без него · ${ml}: ${sgn(v.mean)} [${sgn(v.lo)}; ${sgn(v.hi)}], 95%<br>фолдов в плюс ${v.pos}/${v.n}; порог «нужен»: среднее ≥ ${sgn(mn)} и нижняя граница > 0`}); }); });
   H("div", {class: "cap"}, el, "Насколько гигиена теряет, если убрать одно исправление. Набор A, 1 seed, без вердикта; ромб — порог «нужен». «Не доказано» не значит «бесполезно»: у одного seed мало мощности.");
-  dotRows(H("div", null, el), rows, {w: 560, lo: -0.03, hi: 0.07, ticks: [-0.02, 0, 0.02, 0.04, 0.06], l: 300, rh: 28, r: 96}); }
+  dotRows(H("div", null, el), rows, {w: 560, lo: -0.025, hi: 0.07, ticks: [0, 0.02, 0.04, 0.06], l: 250, rh: 28, r: 90}); }
 
 // --- 5.5 GPU ----------------------------------------------------------------------------------------------------------------
 (function(){ const el = $("#gpu");
@@ -183,7 +185,12 @@ function ATTRIB(el, A){ const LBL = {VC: "контекст σ · NT-306", TIN: "
   const A = G.attrib;
   if (!A) H("div", {class: "cap"}, c4, "Разбор по компонентам (SPEC_attribution.md) ещё идёт на GPU: гигиена без одного из трёх исправлений, 9 фолдов набора A, 1 seed.");
   else ATTRIB(c4, A);
-  H("div", {class: "note"}, el, `Цена: ${ru(G.gpu_hours.stage2, 1)} + ${ru(G.gpu_hours.stage3, 1)} GPU-ч (заявлено 6,9). Попыток: 4 на отсеве, 2 на подтверждении. ` +
+  if (G.let) { const a = G.let.auc.diff, m = G.let.mom; H("div", {class: "note"}, c4,
+    `<b>Штраф тренда (NT-311)</b> меняет не метрики, а характер ценовых голов. Без него они смотрят против прошлого хода: Спирмен с ходом за те же h минут ` +
+    `${ru(m.means.hygiene, 2)} против ${ru(m.means.hyg_noLET, 2)} со штрафом (${Math.max(m.diff.pos, m.diff.n - m.diff.pos)} из ${m.diff.n} фолдов в одну сторону). AUC их знака тот же: ${sgn(a.mean)} [${sgn(a.lo)}; ${sgn(a.hi)}].`); }
+  if (G.speed) H("div", {class: "note"}, el, `<b>Скорость шага (D-018).</b> На спокойной машине оба варианта учатся за ${ru(G.speed.floor, 3)} с/шаг: гигиена / контроль = ${ru(G.speed.ratio_fastest9, 4)} ` +
+    `(медианы 9 самых быстрых из 24 прогонов). Медленные прогоны (${G.speed.n_slow} из ${G.speed.n_cells}) приходятся на две полосы посторонней нагрузки и задевают оба варианта. Чередования внутри фолда не было (NT-324).`);
+  H("div", {class: "note"}, el, `Цена: ${ru(G.gpu_hours.stage2, 1)} + ${ru(G.gpu_hours.stage3, 1)} GPU-ч (заявлено 6,9)` + (G.gpu_hours.attrib ? ` и ${ru(G.gpu_hours.attrib, 1)} GPU-ч на разбор (заявлено 2,4–2,8)` : "") + `. Попыток: 4 на отсеве, 2 на подтверждении` + (G.attrib ? ", 6 на разборе (разведка)" : "") + `. ` +
     `Экспериментатор судил ступень 3 правилом ступени 2 и записал направление как подтверждённое; по правилу проекта NT-032 (вся полоса не ниже порога) — неопределённо. ` +
     `Исправлено в REPORT.md; тем же правилом CPU-гипотеза H2 стала неопределённой.`); })();
 
@@ -191,7 +198,7 @@ function ATTRIB(el, A){ const LBL = {VC: "контекст σ · NT-306", TIN: "
 (function(){ const el = $("#impl"); const cards = [
     ["Якорь", "Якорь должен знать размах high–low, а не только закрытия: Паркинсон, ATR, ширина полос. Плюс сезонность час × выходные."],
     ["Цель и индикаторы", "Касание барьера по пути (NT-320) — там, где индикаторы добавляют информацию. Обучаемым индикаторам нужны беззнаковые выходы (|отклонение|) с обучаемым периодом."],
-    ["Гигиена сети", "Четыре исправления подтверждены на размере движения и дотягивают сеть до простых моделей, но не выше. Кандидат в настройки по умолчанию — после проверки QA и скорости шага (D-018)."],
+    ["Гигиена сети", "Четыре исправления подтверждены на размере движения, скорость шага та же. Они дотягивают сеть до простых моделей, но не выше. Решение D-073: гигиена становится настройкой по умолчанию целиком, как её подтвердили (задача NT-323). Половину прироста размера несёт контекст σ (NT-306)."],
     ["Планка для сети", "Линейная модель: +0,011 AUC от индикаторов и ключей поверх якоря. Сеть с обучаемыми периодами должна побить именно эту планку — как поправка Δ к якорю."]];
   cards.forEach(c => H("div", {class: "card", style: "margin:0"}, el, `<h3>${c[0]}</h3><div class="cap">${c[1]}</div>`)); })();
 })();

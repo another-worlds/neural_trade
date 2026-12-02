@@ -1,4 +1,4 @@
-# funnel_night_v1: REPORT (GPU branch, 2026-12-01 21:15 to 2026-12-02 02:44)
+# funnel_night_v1: REPORT (GPU branch, 2026-12-01 21:15 to 2026-12-02 04:59)
 
 - **Who wrote it:** the lead, from the experimenter's final report. The experimenter's Write tool refused the file.
 - **Correction:** the lead corrected one point, the stage-3 verdict rule (see "Correction by the lead").
@@ -31,9 +31,15 @@ It was confirmed on size only. The check used 5 Binance folds nobody had scored,
   above them:
   - direction: hygiene +0.000 against a 13-feature logistic; control was −0.020;
   - size: hygiene −0.012 against HAR; control was −0.068.
-- **Not decomposed.** In stage 2, `skipfix` alone gave direction +0.016 and no size gain. The size gain therefore
-  comes from `VARIANCE_CONTEXT`, `TRUNK_INPUT_NORM`, `LAMBDA_EXTENDED_TREND: 0`, or their mix. The attribution screen
-  ([SPEC_attribution.md](SPEC_attribution.md)) runs in the rest of the window.
+- **What carries it (exploratory, one seed, set A; no verdict).** See "Attribution screen" below.
+  - `VARIANCE_CONTEXT` carries about half of the size gain; it is the only component the reading rule calls needed.
+  - `TRUNK_INPUT_NORM` may carry a smaller share (+0.008, interval includes 0).
+  - `LAMBDA_EXTENDED_TREND: 0` changes no metric. It does change what the price heads learn: without the prior they
+    lean contrarian (Spearman with the past move −0.23 against −0.08).
+  - The direction gain (about +0.02) comes with the skip fixes; it appears in every arm.
+- **Speed (D-018).** On a quiet machine both arms train at 0.428 s/step. The ratio of the medians of the 9 fastest of
+  24 cells per arm is 1.0009 ("Speed" below).
+- **Default.** The lead adopts the bundle as confirmed (D-073). The default edit is NT-323.
 
 ## Against the price-only baselines (exploratory, set B, no verdict)
 
@@ -111,6 +117,82 @@ Per-fold seed means, control then hygiene ([result_stage3.json](result_stage3.js
 | −7 | .5156 | .5387 | .2329 | .2852 | .0646 | .0923 |
 | −6 | .5118 | .5310 | .2425 | .2863 | .0838 | .0975 |
 
+## Attribution screen (exploratory, set A, folds −10..−2, seed 0, 27 cells; no verdict)
+
+[SPEC_attribution.md](SPEC_attribution.md) was committed (4d64918c, 02:49:18) before the first cell (02:49:46). Each
+arm leaves one component out of `hygiene` and pairs with stage 2's `hygiene` and `control` cells on the same fold
+([analyze_attrib.py](analyze_attrib.py), [result_attrib.json](result_attrib.json),
+[tables_attrib.txt](tables_attrib.txt), per-cell values and run ids in [cells_attrib.json](cells_attrib.json)).
+
+**Drop effect** = `hygiene` − the arm without the component, 9 folds, 95% t:
+
+| component | size | direction | CRPSS h1 | reading (SPEC rule) |
+|---|---|---|---|---|
+| `VARIANCE_CONTEXT` (NT-306) | +0.0233 [+0.0061, +0.0404], 9/9 | −0.0005 [−0.0021, +0.0012] | +0.0015 [−0.0034, +0.0063] | **needed for size** |
+| `TRUNK_INPUT_NORM` (NT-305) | +0.0078 [−0.0022, +0.0177], 7/9 | +0.0016 [−0.0035, +0.0067] | −0.0023 [−0.0100, +0.0054] | not shown needed |
+| `LAMBDA_EXTENDED_TREND: 0` (NT-311) | +0.0008 [−0.0035, +0.0050], 4/9 | −0.0012 [−0.0039, +0.0014] | −0.0033 [−0.0083, +0.0018] | not shown needed |
+
+**Each arm − `control`:**
+
+| arm | direction | size | CRPSS h1 |
+|---|---|---|---|
+| `hyg_noVC` | +0.0197 [+0.0054, +0.0341], 8/9 | +0.0231 [+0.0121, +0.0342], 8/9 | +0.0073 [+0.0016, +0.0130] |
+| `hyg_noTIN` | +0.0176 [+0.0004, +0.0348], 8/9 | +0.0386 [+0.0168, +0.0605], 9/9 | +0.0111 [+0.0022, +0.0200] |
+| `hyg_noLET` | +0.0205 [+0.0043, +0.0367], 8/9 | +0.0456 [+0.0234, +0.0679], 9/9 | +0.0120 [+0.0035, +0.0205] |
+| `hygiene` (stage 2) | +0.0193 | +0.0464 | +0.0087 |
+
+**Reading:**
+- Without `VARIANCE_CONTEXT` the size gain over control halves, from +0.046 to +0.023.
+- The direction gain is about +0.02 in every arm, so it comes with the skip fixes. None of the three components is
+  needed for it.
+- "Not shown needed" is not evidence that a component does nothing: one seed on 9 folds has low power.
+- A smaller bundle chosen from this screen would be a choice made on set A. It would need its own confirmation on
+  folds no stage has used. The adopted default is therefore the bundle that stage 3 confirmed (D-073).
+
+**Deviation (order).** The engine orders cells variant-major and has no cell filter. To keep a cut-short run paired,
+the experimenter wrote nine per-fold copies of the scenario ([attrib_fold_specs/](attrib_fold_specs/), identical to
+`configs/scenarios/funnel_night_v1_attrib.yaml` except `folds: [f]` and an absolute `base_config`). It ran them in
+turn into one store with [run_attrib.sh](run_attrib.sh), one cell per launch. The scenario name and per-cell configs
+are unchanged, so the cell ids are the normal ones. The lead checked that `scenario plan` on the full YAML shows
+27 of 27 cells done. The lead also spot-checked the three arms' `config.yaml` on fold −5: each lacks exactly its
+component.
+
+### NT-311 on the stored predictions (exploratory, CPU)
+
+[let_delta_raw.py](let_delta_raw.py) ([output](let_delta_raw.txt)) compares `hygiene` (prior off) with `hyg_noLET`
+(prior at 0.1). The two arms differ only in the prior.
+
+| measure (mean h0-h2) | prior off | prior on | off − on, 9 folds |
+|---|---|---|---|
+| `delta_raw` direction AUC (5 bps mask) | 0.5097 | 0.5085 | +0.0012 [−0.0061, +0.0085], 5/9 |
+| Spearman of `delta_raw` with the past move over h bars | −0.229 | −0.076 | −0.152 [−0.211, −0.094], 0/9 |
+
+The prior does what NT-311 said: it pulls the price heads toward momentum. Removing it lets them lean contrarian, as
+the data does. Their direction AUC does not move. The deep part's own direction AUC is not stored, so it was not
+measured.
+
+## Speed (D-018)
+
+[speed_cells.py](speed_cells.py) ([output](speed_cells.txt)) takes per cell the median `sec_per_step` over epochs 2
+and later; epoch 1 carries graph tracing. The cells were not interleaved (NT-324), and the machine was loaded by
+other work at times. So the comparison uses the floor each arm reaches on a quiet machine:
+
+| arm | cells | minimum | median of the 9 fastest | median of all |
+|---|---|---|---|---|
+| control | 24 | 0.4272 | 0.4277 | 0.4364 |
+| hygiene | 24 | 0.4275 | 0.4281 | 0.4422 |
+| attribution arms | 27 | 0.4268 | 0.4280-0.4283 | 0.4280-0.4283 |
+
+- **Ratio hygiene / control:** 1.0009 on the 9-fastest medians, 1.0006 on the minima.
+- **Floor:** the night's floor is 0.4268 s/step. Cells within 1% of it: control 10 of 24, hygiene 9 of 24, and
+  22 of 27 attribution cells.
+- **Where the slow cells are:** 37 cells sit more than 2% above the floor. All of them fall in two stretches of outside
+  load, 21:22-22:33 and 00:32-03:11 local. The first hit control and skipfix, the second control, hygiene and the
+  first attribution cells. The bundle adds no per-step work that would make it
+  more sensitive to load: its statistics are computed once, before training.
+- **Not interleaved.** NT-323 re-measures on notebook 01's run against the previous one, as the definition of done
+  asks.
+
 ## Tries
 
 - **Stage 2:** 4 screened hypotheses (2 arms × 2 primaries), as registered.
@@ -121,7 +203,9 @@ Per-fold seed means, control then hygiene ([result_stage3.json](result_stage3.js
     sets A and B;
   - `baselines_setB.py` did the same on set B after stage 3.
   These are judgements, not choices for the GPU arms, so the verdict is unaffected (qa-deep check 2).
-- The attribution screen adds 6 exploratory tries on set A (SPEC_attribution.md).
+- **Attribution screen:** 6 exploratory tries on set A (SPEC_attribution.md).
+- **NT-311 check:** 2 more exploratory measures on the same set-A cells: `delta_raw` AUC and its momentum loading.
+- Neither feeds a verdict.
 
 ## GPU time and the stop rule
 
@@ -132,8 +216,12 @@ Per-fold seed means, control then hygiene ([result_stage3.json](result_stage3.js
   minutes before the first launch, and the commit is the evidence.
 - **Stage 2:** 21:15:57 to 23:39:32, about 2.4 h ([driver_stage2.log](driver_stage2.log), 27 launches).
 - **Stage 3:** 23:40:22 to 02:44:29, about 3.1 h ([driver_stage3.log](driver_stage3.log), 30 launches).
-- **Total:** about 5.5 GPU-h, against the SPEC's estimate of 6.9.
-- **Stop rule:** no cell started after 06:15. nvidia-smi showed the GPU free before each launch.
+- **Total for stages 2-3:** about 5.5 GPU-h, against the SPEC's estimate of 6.9.
+- **Attribution:** 02:49:46 to 04:59:23, 2.16 h ([driver_attrib.log](driver_attrib.log), 27 launches, no GPU-busy
+  wait), against SPEC_attribution's estimate of 2.4-2.8 h.
+- **Night total:** about 7.6 GPU-h, inside the owner's window (D-072). The GPU was idle from 04:59.
+- **Stop rule:** no cell started after 06:15; the last launch was at 04:55. nvidia-smi showed the GPU free before each
+  launch.
 
 ## Deviations from the SPEC
 
@@ -154,6 +242,10 @@ Per-fold seed means, control then hygiene ([result_stage3.json](result_stage3.js
 - **Run stores:** `runs/scenarios/funnel_night_v1_screen/` (27 cells) and `runs/scenarios/funnel_night_v1_confirm/`
   (30 cells). Light files are committed; weights and predictions stay local (NT-010).
 - **Stage-3 scenario:** `configs/scenarios/funnel_night_v1_confirm.yaml`.
+- **Attribution:** scenario `configs/scenarios/funnel_night_v1_attrib.yaml`, its per-fold copies
+  [attrib_fold_specs/](attrib_fold_specs/), driver [run_attrib.sh](run_attrib.sh), run store
+  `runs/scenarios/funnel_night_v1_attrib/` (27 cells, light files committed).
+- **Lead's checks after the night:** [speed_cells.py](speed_cells.py), [let_delta_raw.py](let_delta_raw.py).
 
 ## QA (qa-deep, Opus high; 2026-12-02 ~03:30; read-only against aaf4a0ac)
 
@@ -186,8 +278,10 @@ The CPU erratum QA found missing at aaf4a0ac was committed in e29841bc.
 
 ## Follow-ups
 
-- **Attribution:** the SPEC_attribution.md screen, tonight.
+- **Attribution:** done (above, exploratory).
 - **Baselines:** done (above). The network with hygiene is level with HAR and the logistic, not above them.
-- **Speed:** `sec_per_step` of hygiene against control (D-018), before any default changes.
-- **Default:** whether to adopt the bundle (or its needed parts) is a decision after QA, the attribution and the
-  speed check.
+- **Speed:** done on the quiet floor (above). A clean interleaved measurement waits for NT-324.
+- **Default:** D-073 adopts the confirmed bundle. NT-323 edits the defaults, re-records the golden run, executes the
+  notebooks and re-measures the speed.
+- **Backlog:** NT-307 is done: its study (4) is this one. NT-311 is answered: the prior moves the price heads but no
+  metric. NT-305 and NT-306 get the attribution as notes.

@@ -1,0 +1,52 @@
+# attribution screen; set A folds [-10, -9, -8, -7, -6, -5, -4, -3, -2]; seed 0; cells found 27 of 27 new; paired with stage-2 hygiene and control
+
+Per-fold values (new arms, with stage-2 hygiene and control)
+  control   dir    +0.4860 +0.5007 +0.5111 +0.5140 +0.5095 +0.5099 +0.5138 +0.5090 +0.4969   mean +0.5057
+  control   size   +0.4034 +0.2530 +0.2222 +0.2662 +0.2277 +0.2102 +0.2840 +0.4787 +0.3895   mean +0.3039
+  control   crpss  +0.1303 +0.0169 +0.0060 +0.1346 +0.0822 +0.0318 +0.0384 +0.1097 +0.0307   mean +0.0645
+  hygiene   dir    +0.5338 +0.5498 +0.5262 +0.5371 +0.5156 +0.5195 +0.5304 +0.5003 +0.5117   mean +0.5249
+  hygiene   size   +0.4743 +0.2992 +0.2656 +0.3006 +0.2808 +0.2362 +0.3217 +0.5813 +0.3930   mean +0.3503
+  hygiene   crpss  +0.1337 +0.0284 +0.0104 +0.1498 +0.0842 +0.0300 +0.0464 +0.1452 +0.0312   mean +0.0732
+  hyg_noVC  dir    +0.5363 +0.5472 +0.5249 +0.5384 +0.5171 +0.5219 +0.5282 +0.4997 +0.5149   mean +0.5254
+  hyg_noVC  size   +0.4465 +0.2809 +0.2627 +0.2890 +0.2357 +0.2261 +0.3046 +0.5096 +0.3885   mean +0.3271
+  hyg_noVC  crpss  +0.1293 +0.0225 +0.0099 +0.1487 +0.0882 +0.0396 +0.0463 +0.1322 +0.0292   mean +0.0718
+  hyg_noTIN dir    +0.5422 +0.5471 +0.5205 +0.5355 +0.5183 +0.5201 +0.5185 +0.4908 +0.5166   mean +0.5233
+  hyg_noTIN size   +0.4704 +0.2620 +0.2637 +0.2953 +0.2685 +0.2459 +0.3094 +0.5745 +0.3930   mean +0.3425
+  hyg_noTIN crpss  +0.1414 +0.0143 +0.0153 +0.1458 +0.1055 +0.0396 +0.0431 +0.1445 +0.0309   mean +0.0756
+  hyg_noLET dir    +0.5363 +0.5591 +0.5238 +0.5378 +0.5168 +0.5214 +0.5290 +0.5007 +0.5104   mean +0.5262
+  hyg_noLET size   +0.4750 +0.2863 +0.2738 +0.2970 +0.2808 +0.2377 +0.3201 +0.5824 +0.3928   mean +0.3496
+  hyg_noLET crpss  +0.1484 +0.0239 +0.0126 +0.1503 +0.0983 +0.0311 +0.0475 +0.1452 +0.0312   mean +0.0765
+
+## component VC (arm hyg_noVC); n folds 9
+  drop (hygiene - hyg_noVC) dir    mean -0.0005  95% t [-0.0021, +0.0012]  p 0.538  folds positive 4/9
+  drop (hygiene - hyg_noVC) size   mean +0.0233  95% t [+0.0061, +0.0404]  p 0.014  folds positive 9/9
+  drop (hygiene - hyg_noVC) crpss  mean +0.0015  95% t [-0.0034, +0.0063]  p 0.502  folds positive 7/9
+  hyg_noVC - control dir    mean +0.0197  95% t [+0.0054, +0.0341]  p 0.013  folds positive 8/9
+  hyg_noVC - control size   mean +0.0231  95% t [+0.0121, +0.0342]  p 0.001  folds positive 8/9
+  hyg_noVC - control crpss  mean +0.0073  95% t [+0.0016, +0.0130]  p 0.019  folds positive 7/9
+  drop diffs size: +0.0279 +0.0183 +0.0029 +0.0116 +0.0451 +0.0101 +0.0172 +0.0717 +0.0046
+  drop diffs dir : -0.0025 +0.0026 +0.0014 -0.0014 -0.0015 -0.0024 +0.0022 +0.0005 -0.0031
+  READING: needed for size
+
+## component TIN (arm hyg_noTIN); n folds 9
+  drop (hygiene - hyg_noTIN) dir    mean +0.0016  95% t [-0.0035, +0.0067]  p 0.480  folds positive 5/9
+  drop (hygiene - hyg_noTIN) size   mean +0.0078  95% t [-0.0022, +0.0177]  p 0.109  folds positive 7/9
+  drop (hygiene - hyg_noTIN) crpss  mean -0.0023  95% t [-0.0100, +0.0054]  p 0.505  folds positive 5/9
+  hyg_noTIN - control dir    mean +0.0176  95% t [+0.0004, +0.0348]  p 0.046  folds positive 8/9
+  hyg_noTIN - control size   mean +0.0386  95% t [+0.0168, +0.0605]  p 0.004  folds positive 9/9
+  hyg_noTIN - control crpss  mean +0.0111  95% t [+0.0022, +0.0200]  p 0.021  folds positive 8/9
+  drop diffs size: +0.0039 +0.0372 +0.0019 +0.0053 +0.0123 -0.0097 +0.0123 +0.0068 -0.0000
+  drop diffs dir : -0.0085 +0.0026 +0.0057 +0.0016 -0.0027 -0.0006 +0.0120 +0.0095 -0.0048
+  READING: not shown needed
+
+## component LET (arm hyg_noLET); n folds 9
+  drop (hygiene - hyg_noLET) dir    mean -0.0012  95% t [-0.0039, +0.0014]  p 0.321  folds positive 3/9
+  drop (hygiene - hyg_noLET) size   mean +0.0008  95% t [-0.0035, +0.0050]  p 0.696  folds positive 4/9
+  drop (hygiene - hyg_noLET) crpss  mean -0.0033  95% t [-0.0083, +0.0018]  p 0.176  folds positive 2/9
+  hyg_noLET - control dir    mean +0.0205  95% t [+0.0043, +0.0367]  p 0.020  folds positive 8/9
+  hyg_noLET - control size   mean +0.0456  95% t [+0.0234, +0.0679]  p 0.001  folds positive 9/9
+  hyg_noLET - control crpss  mean +0.0120  95% t [+0.0035, +0.0205]  p 0.011  folds positive 8/9
+  drop diffs size: -0.0007 +0.0129 -0.0082 +0.0037 -0.0000 -0.0016 +0.0016 -0.0011 +0.0002
+  drop diffs dir : -0.0025 -0.0094 +0.0025 -0.0008 -0.0012 -0.0019 +0.0014 -0.0004 +0.0013
+  READING: not shown needed
+

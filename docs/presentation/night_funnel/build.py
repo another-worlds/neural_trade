@@ -1,8 +1,9 @@
 """Build presentations/7_night_funnel.html: the first night under the funnel (D-072), for the owner (Russian).
 
 Reads runs/experiments/funnel_night_v1/cpu/summary_*.json (the CPU branch) and, when present, the GPU branch's
-result_stage2.json, result_stage3.json, rejudge_nt032.json, baselines_setB.json and result_attrib.json. Style and chart
-helpers come from ../strategy_vision/template.html at build time.
+result_stage2.json, result_stage3.json, rejudge_nt032.json, baselines_setB.json, result_attrib.json, and the lead's
+checks after the night, speed_cells.json and let_delta_raw.json. Style and chart helpers come from
+../strategy_vision/template.html at build time.
 
     C:/Users/Step/miniforge3/envs/nt/python docs/presentation/night_funnel/build.py
 """
@@ -30,15 +31,18 @@ def gpu_data():
     if not all(p.exists() for p in need):
         return None
     s2, s3, rj, base = (load(p) for p in need)
-    att = EXP / "result_attrib.json"
+    opt = {k: (load(EXP / f) if (EXP / f).exists() else None)
+           for k, f in (("attrib", "result_attrib.json"), ("speed", "speed_cells.json"), ("let", "let_delta_raw.json"))}
+    hours = {k: driver_hours(EXP / f"driver_{k}.log") for k in ("stage2", "stage3")}
+    if (EXP / "driver_attrib.log").exists():
+        hours["attrib"] = driver_hours(EXP / "driver_attrib.log", r"^(\S+) (?:fold \S+ launching|attrib finished)")
     return {"stage2": {a: s2[a] for a in ("skipfix", "hygiene")}, "finalist": s2["finalist"], "stage3": s3["hygiene"],
-            "rejudge": rj["gpu"], "baselines": base, "attrib": load(att) if att.exists() else None,
-            "gpu_hours": {k: driver_hours(EXP / f"driver_{k}.log") for k in ("stage2", "stage3")}}
+            "rejudge": rj["gpu"], "baselines": base, **opt, "gpu_hours": hours}
 
 
-def driver_hours(path):
-    """GPU hours from a driver log: the first 'launching cell' line to the 'done' line."""
-    stamps = re.findall(r"^(\S+) \S+ (?:launching cell|done)", path.read_text(encoding="utf-8"), re.M)
+def driver_hours(path, pattern=r"^(\S+) \S+ (?:launching cell|done)"):
+    """GPU hours from a driver log: the first launch line to the last line ('done' or 'finished')."""
+    stamps = re.findall(pattern, path.read_text(encoding="utf-8"), re.M)
     t0, t1 = (datetime.fromisoformat(s) for s in (stamps[0], stamps[-1]))
     return round((t1 - t0).total_seconds() / 3600, 2)
 

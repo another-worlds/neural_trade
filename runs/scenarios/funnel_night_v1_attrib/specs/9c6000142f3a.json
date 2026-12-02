@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "name": "funnel_night_v1_attrib",
+  "description": "funnel_night_v1 attribution screen: hygiene minus one component (VARIANCE_CONTEXT, TRUNK_INPUT_NORM, LAMBDA_EXTENDED_TREND), Binance set A folds -10..-2, seed 0.",
+  "base_config": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_exp_funnel_night/configs/default.yaml",
+  "overrides": {
+    "CSV_PATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv",
+    "FOLD_LAYOUT": "timed",
+    "TRAIN_MINUTES": 43200,
+    "VAL_MINUTES": 30000,
+    "CAL_MINUTES": 30000,
+    "TEST_MINUTES": 14851,
+    "FOLD_STARTS": [
+      "2025-10-27T16:46:00",
+      "2025-11-27T15:19:00",
+      "2025-12-28T13:52:00",
+      "2026-01-28T12:25:00",
+      "2026-02-28T10:58:00",
+      "2026-03-31T09:31:00",
+      "2026-05-01T08:04:00",
+      "2026-06-01T06:37:00",
+      "2026-07-02T05:10:00",
+      "2026-07-22T20:12:00"
+    ],
+    "N_FOLDS": 10,
+    "SHUFFLE_BUFFER": 0,
+    "BATCH_SIZE": 1024,
+    "EPOCHS": 14
+  },
+  "variants": {
+    "hyg_noVC": {
+      "DIRECTION_SKIP_INIT": "logistic",
+      "DIRECTION_SKIP_STANDARDIZE": true,
+      "DIRECTION_DEEP_ZERO_INIT": true,
+      "TRUNK_INPUT_NORM": "standardize",
+      "LAMBDA_EXTENDED_TREND": 0.0
+    },
+    "hyg_noTIN": {
+      "DIRECTION_SKIP_INIT": "logistic",
+      "DIRECTION_SKIP_STANDARDIZE": true,
+      "DIRECTION_DEEP_ZERO_INIT": true,
+      "VARIANCE_CONTEXT": true,
+      "LAMBDA_EXTENDED_TREND": 0.0
+    },
+    "hyg_noLET": {
+      "DIRECTION_SKIP_INIT": "logistic",
+      "DIRECTION_SKIP_STANDARDIZE": true,
+      "DIRECTION_DEEP_ZERO_INIT": true,
+      "VARIANCE_CONTEXT": true,
+      "TRUNK_INPUT_NORM": "standardize"
+    }
+  },
+  "sweep": {
+    "mode": "grid",
+    "axes": {}
+  },
+  "folds": [
+    -5
+  ],
+  "seeds": [
+    0
+  ],
+  "strategy": {
+    "name": "calibrated_quantile",
+    "params": {}
+  },
+  "backtest": {},
+  "run": {
+    "calibrate": true,
+    "save_artifacts": false,
+    "indicator_report": false
+  }
+}

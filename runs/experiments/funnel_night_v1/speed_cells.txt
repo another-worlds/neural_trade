@@ -1,0 +1,98 @@
+# funnel_night_v1: training speed per cell (median sec_per_step over epochs >= 2)
+
+arm          n     min  fastest-9 median  all median     max
+control     24  0.4272            0.4277      0.4364  0.6180
+skipfix      9  0.4281            0.4392      0.4392  0.4856
+hygiene     24  0.4275            0.4281      0.4422  0.6073
+hyg_noVC     9  0.4268            0.4281      0.4281  0.4533
+hyg_noTIN    9  0.4272            0.4280      0.4280  0.5725
+hyg_noLET    9  0.4277            0.4283      0.4283  0.4404
+
+hygiene / control, fastest-9 medians: 1.0009; minima: 1.0006
+Quiet floor of the whole night (all 84 cells): 0.4268; cells within 1% of it: control 10/24, skipfix 3/9, hygiene 9/24, hyg_noVC 7/9, hyg_noTIN 7/9, hyg_noLET 8/9
+
+Timeline (UTC launch stamp; local time is UTC+5):
+  20261201T161602Z  screen  control    f-10 s0  0.4353
+  20261201T162200Z  screen  control    f -9 s0  0.4376  slow
+  20261201T162748Z  screen  control    f -8 s0  0.4416  slow
+  20261201T163323Z  screen  control    f -7 s0  0.4276
+  20261201T163825Z  screen  control    f -6 s0  0.4548  slow
+  20261201T164442Z  screen  control    f -5 s0  0.4497  slow
+  20261201T165040Z  screen  control    f -4 s0  0.4437  slow
+  20261201T165713Z  screen  control    f -3 s0  0.4719  slow
+  20261201T170309Z  screen  control    f -2 s0  0.4687  slow
+  20261201T170958Z  screen  skipfix    f-10 s0  0.4404  slow
+  20261201T171516Z  screen  skipfix    f -9 s0  0.4856  slow
+  20261201T172119Z  screen  skipfix    f -8 s0  0.4392  slow
+  20261201T172713Z  screen  skipfix    f -7 s0  0.4429  slow
+  20261201T173322Z  screen  skipfix    f -6 s0  0.4413  slow
+  20261201T173851Z  screen  skipfix    f -5 s0  0.4350
+  20261201T174402Z  screen  skipfix    f -4 s0  0.4288
+  20261201T174847Z  screen  skipfix    f -3 s0  0.4285
+  20261201T175345Z  screen  skipfix    f -2 s0  0.4281
+  20261201T175919Z  screen  hygiene    f-10 s0  0.4278
+  20261201T180348Z  screen  hygiene    f -9 s0  0.4286
+  20261201T180816Z  screen  hygiene    f -8 s0  0.4275
+  20261201T181243Z  screen  hygiene    f -7 s0  0.4280
+  20261201T181729Z  screen  hygiene    f -6 s0  0.4281
+  20261201T182155Z  screen  hygiene    f -5 s0  0.4292
+  20261201T182622Z  screen  hygiene    f -4 s0  0.4279
+  20261201T183050Z  screen  hygiene    f -3 s0  0.4286
+  20261201T183518Z  screen  hygiene    f -2 s0  0.4282
+  20261201T184026Z  confirm control    f-10 s0  0.4295
+  20261201T184600Z  confirm control    f-10 s1  0.4272
+  20261201T185133Z  confirm control    f-10 s2  0.4274
+  20261201T185629Z  confirm control    f -9 s0  0.4282
+  20261201T190144Z  confirm control    f -9 s1  0.4276
+  20261201T190639Z  confirm control    f -9 s2  0.4289
+  20261201T191153Z  confirm control    f -8 s0  0.4290
+  20261201T191612Z  confirm control    f -8 s1  0.4277
+  20261201T192109Z  confirm control    f -8 s2  0.4307
+  20261201T192651Z  confirm control    f -7 s0  0.4325
+  20261201T193251Z  confirm control    f -7 s1  0.5786  slow
+  20261201T193958Z  confirm control    f -7 s2  0.4378  slow
+  20261201T194509Z  confirm control    f -6 s0  0.5287  slow
+  20261201T195247Z  confirm control    f -6 s1  0.6180  slow
+  20261201T200103Z  confirm control    f -6 s2  0.4544  slow
+  20261201T200823Z  confirm hygiene    f-10 s0  0.5723  slow
+  20261201T201516Z  confirm hygiene    f-10 s1  0.5937  slow
+  20261201T202318Z  confirm hygiene    f-10 s2  0.4880  slow
+  20261201T203028Z  confirm hygiene    f -9 s0  0.5268  slow
+  20261201T203647Z  confirm hygiene    f -9 s1  0.5514  slow
+  20261201T204206Z  confirm hygiene    f -9 s2  0.5962  slow
+  20261201T204941Z  confirm hygiene    f -8 s0  0.6073  slow
+  20261201T205726Z  confirm hygiene    f -8 s1  0.4547  slow
+  20261201T210234Z  confirm hygiene    f -8 s2  0.5926  slow
+  20261201T210853Z  confirm hygiene    f -7 s0  0.4418  slow
+  20261201T211356Z  confirm hygiene    f -7 s1  0.5704  slow
+  20261201T212031Z  confirm hygiene    f -7 s2  0.4380  slow
+  20261201T212736Z  confirm hygiene    f -6 s0  0.4357  slow
+  20261201T213237Z  confirm hygiene    f -6 s1  0.4873  slow
+  20261201T213909Z  confirm hygiene    f -6 s2  0.4427  slow
+  20261201T214951Z  attrib  hyg_noVC   f-10 s0  0.4533  slow
+  20261201T215456Z  attrib  hyg_noTIN  f-10 s0  0.4504  slow
+  20261201T220022Z  attrib  hyg_noLET  f-10 s0  0.4404  slow
+  20261201T220551Z  attrib  hyg_noVC   f -9 s0  0.4375  slow
+  20261201T221113Z  attrib  hyg_noTIN  f -9 s0  0.5725  slow
+  20261201T221754Z  attrib  hyg_noLET  f -9 s0  0.4292
+  20261201T222240Z  attrib  hyg_noVC   f -8 s0  0.4281
+  20261201T222704Z  attrib  hyg_noTIN  f -8 s0  0.4281
+  20261201T223145Z  attrib  hyg_noLET  f -8 s0  0.4281
+  20261201T223611Z  attrib  hyg_noVC   f -7 s0  0.4275
+  20261201T224052Z  attrib  hyg_noTIN  f -7 s0  0.4276
+  20261201T224533Z  attrib  hyg_noLET  f -7 s0  0.4291
+  20261201T225018Z  attrib  hyg_noVC   f -6 s0  0.4288
+  20261201T225441Z  attrib  hyg_noTIN  f -6 s0  0.4282
+  20261201T225958Z  attrib  hyg_noLET  f -6 s0  0.4283
+  20261201T230424Z  attrib  hyg_noVC   f -5 s0  0.4294
+  20261201T230847Z  attrib  hyg_noTIN  f -5 s0  0.4280
+  20261201T231327Z  attrib  hyg_noLET  f -5 s0  0.4281
+  20261201T231752Z  attrib  hyg_noVC   f -4 s0  0.4271
+  20261201T232214Z  attrib  hyg_noTIN  f -4 s0  0.4272
+  20261201T232654Z  attrib  hyg_noLET  f -4 s0  0.4286
+  20261201T233121Z  attrib  hyg_noVC   f -3 s0  0.4268
+  20261201T233544Z  attrib  hyg_noTIN  f -3 s0  0.4273
+  20261201T234120Z  attrib  hyg_noLET  f -3 s0  0.4277
+  20261201T234547Z  attrib  hyg_noVC   f -2 s0  0.4278
+  20261201T235011Z  attrib  hyg_noTIN  f -2 s0  0.4276
+  20261201T235510Z  attrib  hyg_noLET  f -2 s0  0.4282
