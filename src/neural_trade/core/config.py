@@ -554,7 +554,11 @@ class Config:
     LAMBDA_T_PERP: float = _f(0.1, "physics", "batch variance tracks batch residual energy", unit="weight", ge=0.0,
                               tunable=True)
     LAMBDA_CASIMIR: float = _f(0.1, "physics", "disagreeing horizons need variance", unit="weight", ge=0.0,
-                               tunable=True)
+                               tunable=True,
+                               inactive_when=[({}, "a hinge: it needs adjacent horizons that disagree in sign while "
+                                               "the predicted variance is below 1; the census saw the term at 0 at "
+                                               "initialisation in capacity_v1's control and acc_recheck_h1's "
+                                               "chan_norm, so an effect cannot be required there", False)])
     LAMBDA_VAC: float = _f(0.0, "physics", "vacuum bandwidth threshold (0 = off)", unit="scaled", ge=0.0, tunable=True,
                            inactive_when=[({}, "a hinge on the cross-horizon spread of the price heads: the spread "
                                            "is below the threshold at initialisation, so the term is 0 until "

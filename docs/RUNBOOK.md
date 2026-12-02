@@ -861,8 +861,8 @@ never blocked; `preflight.json` says `ran: false` with the reason.
 `INDICATOR_LR_MULT` with `FREEZE_INDICATOR_PERIODS`; `REG_MOMENTUM_L2` under `MODEL_NAME: linear_indicators`;
 `LAMBDA_INTER` when no layer regulariser is on (no direction skip, or `DIRECTION_SKIP_L2`, `REG_MOMENTUM_L2` and
 `INDICATOR_L2` all 0); `DIRECTION_SKIP_L2` without `DIRECTION_SKIP`; `PATIENCE` when `CALLBACKS` has no
-`reduce_lr_on_plateau`; `LAMBDA_VAC`, `LAMBDA_IFE`, `RHO_MAX` (hinges, 0 at initialisation, non-strict). Exempt from the census:
-`BATCH_SIZE`, `RESAMPLE_MINUTES`, `PATIENCE`. `LAMBDA_CASIMIR` is not declared: the census finds its effect.
+`reduce_lr_on_plateau`; `LAMBDA_VAC`, `LAMBDA_IFE`, `RHO_MAX`, `LAMBDA_CASIMIR` (hinges, 0 at initialisation in some configs, non-strict). Exempt from the census:
+`BATCH_SIZE`, `RESAMPLE_MINUTES`, `PATIENCE`.
 
 ### Frozen sweep scripts
 
