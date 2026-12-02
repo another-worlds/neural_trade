@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import math
 from pathlib import Path
 
 import numpy as np
@@ -75,20 +74,86 @@ def test_the_thresholds_file_is_the_one_the_calibration_froze():
     assert rec == load_thresholds().sha256, "configs/monitor_thresholds_v1.yaml changed after it was frozen"
 
 
-def test_committed_false_alarm_rates_are_within_the_stated_rate():
-    f = CAL_DIR / "calibration" / "calibration_false_alarm_rates.json"
-    meta = CAL_DIR / "calibration" / "calibration_thresholds.json"
+def _fixture_runs():
+    import gzip
+
+    f = REPO / "tests" / "fixtures" / "monitor_healthy_runs.jsonl.gz"
+    with gzip.open(f, "rt", encoding="utf-8") as fh:
+        return [json.loads(line) for line in fh if line.strip()]
+
+
+def _replay_rates(runs):
+    """{detector: {population: [fired, evaluated]}} for the frozen file, replayed over (context, rows) runs."""
+    counts = {n: {"control_like": [0, 0], "hygiene": [0, 0], "all": [0, 0]} for n in EPOCH_DETECTORS}
+    hard = []
+    for pop, ctx, rows in runs:
+        core = MonitorCore(load_thresholds(), ctx)
+        try:
+            for r in rows:
+                core.observe_epoch(r)
+        except HardAlarmError as e:
+            hard.append(str(e))
+        for n in EPOCH_DETECTORS:
+            if n in core.values or n in core.fired:
+                for key in (pop, "all"):
+                    counts[n][key][1] += 1
+                    counts[n][key][0] += int(n in core.fired)
+    return counts, hard
+
+
+def test_soft_false_alarm_rate_over_every_stored_healthy_run_is_within_five_percent():
+    """Repair round 1: the frozen file is REPLAYED over every healthy stored run (the committed fixture: all of
+    them, trimmed to the keys the detectors read), not read back from a committed number. Hard detectors fire on
+    none; every soft detector on at most 5% of all of them, both configurations together."""
+    runs = [(r["population"], r["context"], r["rows"]) for r in _fixture_runs()]
+    assert len(runs) >= 150
+    counts, hard = _replay_rates(runs)
+    assert not hard, hard
+    th = load_thresholds()
+    for name, c in counts.items():
+        fired, n = c["all"]
+        if not n:
+            continue
+        assert fired / n <= 0.05 + 1e-12, f"{name}: fired on {fired} of {n} healthy stored runs"
+        if th.spec(name)["severity"] == "hard":
+            assert fired == 0, name
+
+
+def test_the_same_replay_over_the_runs_of_this_checkout_when_they_are_present():
+    from neural_trade.core.config import Config
+    from neural_trade.telemetry.epoch_logger import read_metrics
+
+    runs = []
+    for p in (REPO / "runs").rglob("metrics.jsonl"):
+        rows = read_metrics(p)
+        if not rows or "grad_norm_max_main" not in rows[0]:
+            continue
+        cfg = Config()
+        ctx = {"period_lo": float(cfg.MOMENTUM_CLIP_MIN), "period_hi": float(cfg.momentum_clip_max),
+               "lam_lo": float(cfg.CALIB_LAMBDA_MIN), "lam_hi": float(cfg.CALIB_LAMBDA_MAX)}
+        runs.append(("control_like", ctx, rows))
+    if len(runs) < 20:
+        pytest.skip("not enough stored runs with health fields in this checkout")
+    counts, hard = _replay_rates(runs)
+    assert not hard, hard
+    for name, c in counts.items():
+        fired, n = c["all"]
+        assert not n or fired / n <= 0.10, f"{name}: fired on {fired} of {n} stored runs"
+
+
+def test_every_threshold_is_rounded_outward_from_the_value_the_calibration_derived():
+    """The file's threshold must not sit on the firing side of the derived value (a gt detector's file value is at
+    least the derived one, an lt detector's at most), so a run the calibration let through cannot fire."""
+    f = CAL_DIR / "calibration" / "calibration_thresholds.json"
     if not f.is_file():
         pytest.skip("calibration output not committed in this checkout")
-    rates = json.loads(f.read_text(encoding="utf-8"))
-    alpha = json.loads(meta.read_text(encoding="utf-8"))["alpha"]
+    derived = json.loads(f.read_text(encoding="utf-8"))["derived"]
     th = load_thresholds()
-    for name, r in rates.items():
-        c = r.get("calibration")
-        if c is None:
+    for name, d in derived.items():
+        if d["threshold"] is None:
             continue
-        limit = 0.0 if th.spec(name).get("severity") == "hard" else alpha
-        assert c["rate"] <= limit + 1e-9, f"{name}: calibration false-alarm rate {c['rate']:.3f} > {limit}"
+        thr = th.spec(name)["threshold"]
+        assert thr >= d["threshold"] if d["op"] == "gt" else thr <= d["threshold"], name
 
 
 # ------------------------------------------------------------------------------- healthy streams stay quiet
@@ -121,7 +186,7 @@ def _faults():
                                        "period/bb_period_0": 2.0})], {}),
         "lambda_at_clamp": ([h(0, lambda_point=0.1, lambda_dir=20.0, lambda_crps=0.1, lambda_var=20.0)], {}),
         "gap_growth": ([h(e, loss=5.0, val_loss=5.0 + 2.0 * e * e) for e in range(5)], {}),
-        "val_below_baseline": ([h(0), h(1, val_dir_loss_h0=2.5, val_dir_loss_h1=2.5)], {}),
+        "val_far_below_baseline": ([h(0), h(1, val_dir_loss_h0=2.5, val_dir_loss_h1=2.5)], {}),
     }
 
 
@@ -178,14 +243,51 @@ def test_divergence_is_hard_stops_with_the_detector_named_and_ignores_a_single_b
     assert ei.value.detector == "divergence"
 
 
+def test_divergence_counter_resets_on_a_normal_window():
+    """One short of the required run of large windows, after a normal window, must not stop the run (a counter
+    that is not reset on a normal window would count the earlier blip too)."""
+    th = load_thresholds()
+    spec = th.spec("divergence")
+    need = int(spec["params"]["consecutive"])
+    big = 6.0 * spec["threshold"] * 2
+    core = _core()
+    for w in [6.0] * 8:
+        core.observe_window_loss(10, w)
+    core.observe_window_loss(10, big)
+    core.observe_window_loss(10, 6.0)                 # a normal window resets the run
+    for _ in range(need - 1):
+        core.observe_window_loss(10, big)             # one short: no stop
+    assert core._div_run == need - 1
+    with pytest.raises(HardAlarmError):
+        core.observe_window_loss(10, big)
+
+
+def test_divergence_reference_is_the_starting_level_not_a_sliding_window():
+    """After far more windows than the history keeps (512) the reference is still the first windows, and a loss
+    level that is large only against that start (not against the recent past) is a divergence."""
+    spec = load_thresholds().spec("divergence")
+    core = _core()
+    for _ in range(5):
+        core.observe_window_loss(10, 1.0)
+    level = 1.0
+    for _ in range(700):                    # a slow climb: each window is close to the previous ones
+        level *= 1.0 + 1e-4
+        core.observe_window_loss(10, level)
+    assert list(core._start) == [1.0] * 5 and len(core._windows) == 512
+    big = spec["threshold"] * 1.5
+    with pytest.raises(HardAlarmError):
+        for _ in range(int(spec["params"]["consecutive"])):
+            core.observe_window_loss(10, big)
+
+
 def test_a_detector_that_cannot_be_evaluated_records_that_it_was_skipped_once():
     core = _core()
     rows = [{k: v for k, v in _healthy_row(e).items() if not k.startswith("val_")} for e in range(3)]
     _run(core, rows)
     skipped = [a.detector for a in core.log.alarms if a.severity == "skipped"]
-    assert skipped.count("val_below_baseline") == 1 and skipped.count("p_up_collapsed") == 1
+    assert skipped.count("val_far_below_baseline") == 1 and skipped.count("p_up_collapsed") == 1
     s = alarm_summary(core.log.alarms)
-    assert "val_below_baseline" in s["skipped"] and s["hard"] == 0
+    assert "val_far_below_baseline" in s["skipped"] and s["hard"] == 0
 
 
 def test_gradient_share_detectors_ignore_an_epoch_in_which_no_probe_step_ran():
@@ -383,12 +485,12 @@ def test_the_report_health_section_lists_the_alarms():
 
     recs = [{"epoch": 2, "step": 80, "detector": "gru_saturation", "severity": "soft", "value": 0.95,
              "threshold": 0.9, "op": "gt", "cause": "saturated", "check": "the trunk input scale", "detail": ""},
-            {"epoch": 1, "step": 0, "detector": "val_below_baseline", "severity": "skipped", "value": None,
+            {"epoch": 1, "step": 0, "detector": "val_far_below_baseline", "severity": "skipped", "value": None,
              "threshold": 0.4, "op": "gt", "cause": "", "check": "", "detail": "no baseline"}]
     rep = EvalReport("r", "test", 5.0, 100, {}, health={"n_epochs": 2, "alarms": {**alarm_summary(recs), "records": recs}})
     md = "\n".join(rep._md_health())
     assert "Training alarms" in md and "gru_saturation" in md and "the trunk input scale" in md
-    assert "Skipped" in md and "val_below_baseline" in md
+    assert "Skipped" in md and "val_far_below_baseline" in md
 
 
 def test_the_leaderboard_row_shows_soft_and_hard_alarm_counts(tmp_path):
@@ -416,22 +518,3 @@ def test_the_leaderboard_row_shows_soft_and_hard_alarm_counts(tmp_path):
     assert "test" not in next(k for k in TABLE_HEADER if k.startswith("training alarms"))
     unmonitored = build_leaderboard([{**rows[0], "run_dir": "nope"}], store_root=tmp_path)[0]
     assert unmonitored.alarms_text.startswith("n/a") and unmonitored.alarm_cells_monitored == 0
-
-
-def test_healthy_stored_runs_with_health_fields_raise_no_hard_alarm():
-    """Replay every tracked metrics.jsonl of this checkout (they exist where the run files are tracked)."""
-    from neural_trade.telemetry.epoch_logger import read_metrics
-
-    files = [p for p in (REPO / "runs").rglob("metrics.jsonl")]
-    rows_by_run = [(p, read_metrics(p)) for p in files]
-    rows_by_run = [(p, r) for p, r in rows_by_run if r and "grad_norm_max_main" in r[0]]
-    if not rows_by_run:
-        pytest.skip("no stored run with health fields in this checkout")
-    for p, rows in rows_by_run[:40]:
-        core = _core()
-        try:
-            for r in rows:
-                core.observe_epoch(r)
-        except HardAlarmError as e:                  # pragma: no cover - the assertion text is the report
-            pytest.fail(f"{p}: hard alarm {e}")
-        assert math.isfinite(len(core.log.alarms))

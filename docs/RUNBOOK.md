@@ -778,9 +778,8 @@ learning-rate change (what an autopilot may do is STATUS question F).
   `build_monitor(..., thresholds_path=...)` or `TrainingMonitor(thresholds_path=...)`.
 - **Recalibrating (a v2 only).**
   `PYTHONPATH=<checkout>/src CUDA_VISIBLE_DEVICES=-1 python scripts/calibrate_monitor.py --runs runs --out <dir>` replays
-  every healthy stored `metrics.jsonl` through the same detector code and prints each detector's false-alarm rate on the
-  calibration set and on the holdout; `--tiny <json>` records the probe and step statistics stored runs lack on tiny
-  healthy CPU trainings; `--write-yaml <file> --tiny-json <json>` writes the thresholds file.
+  every healthy stored `metrics.jsonl` through the same detector code (all of them are the calibration set), writes the file rounded outward, replays it, and prints each detector's false-alarm rate per population (control-like, hygiene, all; `false_alarm_rates_replayed.md`).
+  `--tiny <json>` records the probe and step statistics stored runs lack on tiny healthy CPU trainings; `--write-yaml <file> --tiny-json <json>` writes the thresholds file.
 - **Cost.** The step hook reads one scalar every 10 batches; the epoch hook costs one probe forward pass per epoch.
   Measured numbers: `runs/impl_logs/nt-327/cost.md`.
 

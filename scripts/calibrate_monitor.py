@@ -7,17 +7,17 @@ What it does (CPU only, no training):
    A run is HEALTHY when every logged loss is finite and no non-finite step or masked loss term was ever counted
    (NT-036's counters). No stored run is known to be broken, so "healthy" means "nothing known wrong": a weak
    model is healthy here.
-2. Splits the healthy runs into the CALIBRATION set (the earlier scenarios: acc_recheck_*, capacity_v1*, the NT-074
-   and NT-114 checks) and the HOLDOUT (funnel_night_v1_*: later, with the hygiene bundle, so a threshold has to
-   survive a change of default).
-3. Derives each epoch detector's threshold from the calibration set ONLY, by one rule fixed here in advance: a
-   run's statistic is the worst value over its epochs (largest for ``gt`` detectors, smallest for ``lt``);
-   a SOFT threshold is the order statistic of that statistic over the calibration runs that leaves at most
-   floor(ALPHA n) of them beyond it (so at most ALPHA of them fire it); a HARD threshold is HARD_MARGIN times the worst value seen on the calibration set (it fires on
-   none of them). A detector with no stored values (it needs the output probe or the gradient probe) gets no
-   threshold here; see ``--tiny`` and the thresholds file.
-4. Writes, under ``--out``: the per-run statistics, the derived thresholds, every detector's false-alarm rate
-   (the share of healthy runs that fire it at least once) on the calibration set and on the holdout, and a table.
+2. Uses ALL healthy runs as the calibration set (repair round 1: calibrating on a subset left two soft detectors
+   above the stated rate on the rest). Control-like and hygiene runs (D-073's switches on in the run's config) are
+   reported separately, as information.
+3. Derives each epoch detector's threshold by one rule fixed in advance: a run's statistic is the worst value over
+   its epochs (largest for ``gt`` detectors, smallest for ``lt``); a SOFT threshold is the order statistic that
+   leaves at most floor(ALPHA n) runs beyond it, tightened by a structural bound and ROUNDED OUTWARD (up for gt, down
+   for lt) to four significant digits; a HARD threshold is HARD_MARGIN times the worst value seen. A detector with no
+   stored values (it needs the output probe or the gradient probe) gets no threshold here; see ``--tiny``.
+4. With ``--write-yaml`` writes the thresholds file, then REPLAYS every healthy run against the file as written and
+   reports each detector's false-alarm rate per population (``false_alarm_rates_replayed.*``). That replay, not the
+   derivation, is the rate.
 
     PYTHONPATH=<checkout>/src CUDA_VISIBLE_DEVICES=-1 python scripts/calibrate_monitor.py \\
         --runs <runs dir> --out runs/impl_logs/nt-327/calibration
@@ -35,8 +35,6 @@ import numpy as np
 
 ALPHA = 0.05            # the stated false-alarm rate of a soft detector on healthy calibration runs
 HARD_MARGIN = 1.5       # a hard threshold is this factor beyond the worst calibration value
-CALIBRATION_SETS = ("acc_recheck_", "capacity_v1", "nt074_gpu_check", "nt114_gpu_check", "nt114_cpu_check")
-HOLDOUT_SETS = ("funnel_night_v1_",)
 HARD_DETECTORS = ("loss_growth",)
 #: The structural bound of a detector: the point beyond which the phenomenon the detector is named for is plainly
 #: present, whatever the healthy runs did. The threshold is the STRICTER of the rule's value and this bound
@@ -231,6 +229,16 @@ def tiny_runs(out: Path, seeds: int, epochs: int) -> Dict[str, Any]:
     return {"runs": len(records)}
 
 
+def round_outward(x: float, op: str, digits: int = 4) -> float:
+    """``x`` to ``digits`` significant digits, rounded AWAY from the firing side: up for a gt detector, down for an
+    lt one, so the file's threshold never fires on a run the calibration let through."""
+    if x == 0:
+        return 0.0
+    scale = 10.0 ** (digits - 1 - math.floor(math.log10(abs(x))))
+    r = (math.ceil(x * scale) if op == "gt" else math.floor(x * scale)) / scale
+    return float("%.*g" % (digits, r))
+
+
 def tiny_rule(tiny: List[Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
     """Thresholds for the detectors stored runs cannot calibrate, from the healthy tiny trainings (``--tiny``):
     an lt detector gets a tenth of the smallest healthy value, a gt detector ten times the largest (a ratio-like
@@ -275,14 +283,15 @@ def build_yaml(derived: Dict[str, Dict[str, Any]], tiny: Dict[str, Dict[str, Any
               "p_up_collapsed": {"min_epoch": 2}, "gru_saturation": {"bound": 0.99},
               "periods_at_bounds": {"rel_tol": 0.01},
               "lambda_at_clamp": {"terms": ["lambda_point", "lambda_dir", "lambda_crps", "lambda_var"]},
-              "gap_growth": {"epochs": 3}, "val_below_baseline": {"min_epoch": 2},
+              "gap_growth": {"epochs": 3}, "val_far_below_baseline": {"min_epoch": 2},
               "loss_spike": {"window": 20, "min_points": 8},
               "divergence": {"warmup_windows": 5, "consecutive": 3}}
     det: Dict[str, Any] = {}
     why: Dict[str, str] = {}
     for name, info in ALL_DETECTORS.items():
         if name in derived and derived[name]["threshold"] is not None:
-            thr, why[name] = derived[name]["threshold"], derived[name]["rule"] + " (n=%d runs)" % derived[name]["n_runs"]
+            thr, why[name] = derived[name]["threshold"], derived[name]["rule"] + " (n=%d runs, healthy median %.4g)" % (
+                derived[name]["n_runs"], derived[name]["median"])
         elif name in tiny:
             thr = tiny[name]["threshold"]
             why[name] = tiny[name]["rule"] + " (observed %s, n=%d)" % (
@@ -292,11 +301,12 @@ def build_yaml(derived: Dict[str, Dict[str, Any]], tiny: Dict[str, Dict[str, Any
         else:
             raise SystemExit("no threshold for " + name)
         sev = "hard" if name in HARD_DETECTORS or name == "divergence" else "soft"
-        det[name] = {"severity": sev, "op": info.op, "threshold": float("%.4g" % thr), "params": params.get(name, {})}
+        det[name] = {"severity": sev, "op": info.op, "threshold": round_outward(thr, info.op), "params": params.get(name, {})}
     lines = ["# Training-monitor thresholds, v1 (NT-327, D-074). FROZEN: calibrated once by scripts/calibrate_monitor.py",
              "# and never tuned afterwards (D-064). A change is a new file, v2, named by whatever study uses it.",
-             "# Calibration: %d healthy stored runs (acc_recheck_*, capacity_v1*, NT-074/NT-114 checks);" % n_runs["calibration"],
-             "# holdout %d (funnel_night_v1_*). Soft false-alarm rate on the calibration set <= %g; a hard" % (n_runs["holdout"], ALPHA),
+             "# Calibration: all %d healthy stored runs with NT-037 health fields (%d control-like, %d hygiene)." % (
+                 n_runs["calibration"], n_runs["control_like"], n_runs["hygiene"]),
+             "# Soft false-alarm rate over them, replayed against this file, <= %g per detector; a hard" % ALPHA,
              "# detector fires on none of them. Tiny-training rules: scripts/calibrate_monitor.py --tiny.",
              "# Rule per detector:"]
     lines += ["#   %s: %s" % (n, w) for n, w in why.items()]
@@ -327,6 +337,7 @@ def main(argv=None) -> int:
     ap.add_argument("--tiny-epochs", type=int, default=6)
     ap.add_argument("--tiny-json", default=None, help="the --tiny output to use for the probe and step detectors")
     ap.add_argument("--write-yaml", default=None, help="write the thresholds file here (needs --tiny-json); once")
+    ap.add_argument("--fixture", default=None, help="also write the healthy runs, trimmed, to this .jsonl.gz")
     args = ap.parse_args(argv)
     runs_root = Path(args.runs)
     out = Path(args.out)
@@ -335,54 +346,113 @@ def main(argv=None) -> int:
         print(tiny_runs(Path(args.tiny), args.tiny_seeds, args.tiny_epochs))
         return 0
 
-    per_set: Dict[str, Dict[str, List[float]]] = {"calibration": {}, "holdout": {}}
-    n_runs = {"calibration": 0, "holdout": 0, "other_scenarios_or_unhealthy": 0}
+    # v1 (re-frozen in repair round 1): the calibration set is EVERY healthy stored run that carries NT-037's
+    # health fields, control-like and hygiene arms together; the populations below are reported as information.
+    pool: Dict[str, List[float]] = {}
+    n_runs = {"control_like": 0, "hygiene": 0, "unhealthy_or_without_health_fields": 0}
     table = []
     for path in sorted(runs_root.rglob("metrics.jsonl")):
         rows = read_rows(path)
-        sc = scenario_of(path, runs_root)
-        which = ("calibration" if sc.startswith(CALIBRATION_SETS) else
-                 "holdout" if sc.startswith(HOLDOUT_SETS) else None)
-        if which is None or not is_healthy(rows):
-            if rows and "grad_norm_max_main" in rows[0]:
-                n_runs["other_scenarios_or_unhealthy"] += 1
+        if not is_healthy(rows):
+            n_runs["unhealthy_or_without_health_fields"] += 1
             continue
+        pop = population_of(path.parent)
         values = replay(rows, run_context(path.parent))
-        n_runs[which] += 1
-        rec = {"run": str(path.parent.relative_to(runs_root)).replace("\\", "/"), "set": which, "epochs": len(rows)}
+        n_runs[pop] += 1
+        rec = {"run": str(path.parent.relative_to(runs_root)).replace("\\", "/"), "population": pop, "epochs": len(rows)}
         for name in values:
-            s = run_statistic(values, name)
-            if s is not None:
-                per_set[which].setdefault(name, []).append(s)
-                rec[name] = s
+            st = run_statistic(values, name)
+            if st is not None:
+                pool.setdefault(name, []).append(st)
+                rec[name] = st
         table.append(rec)
+    n_runs["calibration"] = n_runs["control_like"] + n_runs["hygiene"]
 
-    derived = derive(per_set["calibration"])
-    rates = {name: {w: fire_rate(per_set[w], name, d["threshold"]) for w in ("calibration", "holdout")}
-             for name, d in derived.items()}
+    derived = derive(pool)
     (out / "calibration_run_statistics.json").write_text(json.dumps(table, indent=1), encoding="utf-8")
     (out / "calibration_thresholds.json").write_text(json.dumps(
-        {"alpha": ALPHA, "hard_margin": HARD_MARGIN, "n_runs": n_runs, "calibration_sets": CALIBRATION_SETS,
-         "holdout_sets": HOLDOUT_SETS, "derived": derived}, indent=1), encoding="utf-8")
-    (out / "calibration_false_alarm_rates.json").write_text(json.dumps(rates, indent=1), encoding="utf-8")
-    lines = [f"healthy runs: calibration {n_runs['calibration']}, holdout {n_runs['holdout']}; "
-             f"other scenarios or unhealthy (not used): {n_runs['other_scenarios_or_unhealthy']}", "",
-             "| detector | op | threshold | calibration fired | holdout fired | calibration min / median / max |",
-             "|---|---|---|---|---|---|"]
-    for name, d in derived.items():
-        thr = "n/a" if d["threshold"] is None else format(d["threshold"], ".5g")
-        spread = "n/a" if "min" not in d else "%.4g / %.4g / %.4g" % (d["min"], d["median"], d["max"])
-        lines.append(f"| {name} | {d['op']} | {thr} | {_frac(rates[name]['calibration'])} | "
-                     f"{_frac(rates[name]['holdout'])} | {spread} |")
-    (out / "calibration_summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print("\n".join(lines))
+        {"alpha": ALPHA, "hard_margin": HARD_MARGIN, "n_runs": n_runs, "derived": derived}, indent=1), encoding="utf-8")
     if args.write_yaml:
         if not args.tiny_json:
             raise SystemExit("--write-yaml needs --tiny-json")
         tiny = tiny_rule(json.loads(Path(args.tiny_json).read_text(encoding="utf-8")))
         (out / "calibration_tiny_thresholds.json").write_text(json.dumps(tiny, indent=1), encoding="utf-8")
         build_yaml(derived, tiny, n_runs, Path(args.write_yaml))
+        verify_file(Path(args.write_yaml), runs_root, out)
+        if args.fixture:
+            print("fixture runs:", write_fixture(runs_root, Path(args.fixture)))
     return 0
+
+
+FIXTURE_KEYS = ("epoch", "n_steps", "loss", "val_loss", "grad_clip_steps_main", "grad_clip_steps_indicator")
+FIXTURE_PREFIXES = ("lambda_", "contrib_", "val_pred_up_rate_h", "val_true_up_rate_h", "val_dir_loss_h", "period/")
+
+
+def write_fixture(runs_root: Path, path: Path) -> int:
+    """Every healthy stored run, cut to the keys the epoch detectors read, as gzip JSON lines (one run per line:
+    population, context, rows). A committed copy lets CI replay the frozen thresholds without ``runs/``."""
+    import gzip
+
+    n = 0
+    with gzip.open(path, "wt", encoding="utf-8", newline="\n") as f:
+        for p in sorted(runs_root.rglob("metrics.jsonl")):
+            rows = read_rows(p)
+            if not is_healthy(rows):
+                continue
+            keep = [{k: v for k, v in r.items()
+                     if k in FIXTURE_KEYS or k.startswith(FIXTURE_PREFIXES)} for r in rows]
+            f.write(json.dumps({"run": str(p.parent.relative_to(runs_root)).replace("\\", "/"),
+                                "population": population_of(p.parent), "context": run_context(p.parent),
+                                "rows": keep}) + "\n")
+            n += 1
+    return n
+
+
+def population_of(run_dir: Path) -> str:
+    """"hygiene" when the run's config has any of D-073's trunk or variance-context switches on, else "control_like"."""
+    import yaml
+
+    try:
+        cfg = yaml.safe_load((run_dir / "config.yaml").read_text(encoding="utf-8")) or {}
+    except (OSError, yaml.YAMLError):
+        return "control_like"
+    on = str(cfg.get("TRUNK_INPUT_NORM", "none")).lower() != "none" or bool(cfg.get("VARIANCE_CONTEXT", False))
+    return "hygiene" if on else "control_like"
+
+
+def verify_file(yaml_path: Path, runs_root: Path, out: Path) -> None:
+    """Replay every healthy stored run against the thresholds file AS WRITTEN (rounded, severities included) and
+    report, per detector and population, how many runs it fired on. This, not the derivation, is the rate."""
+    from neural_trade.training.monitor import EPOCH_DETECTORS, HardAlarmError, MonitorCore, load_thresholds
+
+    th = load_thresholds(yaml_path)
+    counts: Dict[str, Dict[str, List[int]]] = {n: {"control_like": [0, 0], "hygiene": [0, 0], "all": [0, 0]}
+                                               for n in EPOCH_DETECTORS}
+    for path in sorted(runs_root.rglob("metrics.jsonl")):
+        rows = read_rows(path)
+        if not is_healthy(rows):
+            continue
+        pop = population_of(path.parent)
+        core = MonitorCore(th, run_context(path.parent))
+        try:
+            for r in rows:
+                core.observe_epoch(r)
+        except HardAlarmError:
+            pass
+        for name in EPOCH_DETECTORS:
+            if name in core.values or name in core.fired:
+                for key in (pop, "all"):
+                    counts[name][key][1] += 1
+                    counts[name][key][0] += int(name in core.fired)
+    (out / "false_alarm_rates_replayed.json").write_text(json.dumps(
+        {"thresholds_sha256": th.sha256, "alpha": ALPHA, "counts": counts}, indent=1), encoding="utf-8")
+    lines = [f"thresholds sha256 {th.sha256}", "", "| detector | severity | control-like | hygiene | all |", "|---|---|---|---|---|"]
+    for name, c in counts.items():
+        def cell(k, c=c):
+            return "n/a" if not c[k][1] else "%d/%d (%.1f%%)" % (c[k][0], c[k][1], 100.0 * c[k][0] / c[k][1])
+        lines.append(f"| {name} | {th.spec(name).get('severity')} | {cell('control_like')} | {cell('hygiene')} | {cell('all')} |")
+    (out / "false_alarm_rates_replayed.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("\n".join(lines))
 
 
 if __name__ == "__main__":

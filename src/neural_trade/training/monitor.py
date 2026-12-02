@@ -309,7 +309,7 @@ def _gap_growth(h, p, ctx):
     return gaps[-1] - gaps[0], f"relative gap (val - train)/train {gaps[0]:.3f} -> {gaps[-1]:.3f} over {k} epochs"
 
 
-def _val_below_baseline(h, p, ctx):
+def _val_far_below_baseline(h, p, ctx):
     if len(h) < int(p.get("min_epoch", 2)):
         return None
     hs = _horizons(h[-1], r"val_dir_loss_h(\d+)")
@@ -378,8 +378,9 @@ EPOCH_DETECTORS: Dict[str, DetectorInfo] = {
     "gap_growth": DetectorInfo(
         _gap_growth, "gt", "the train-validation gap grows every epoch: overfitting",
         "loss against val_loss per epoch; the epoch chosen by early stopping; the capacity"),
-    "val_below_baseline": DetectorInfo(
-        _val_below_baseline, "gt", "the validation direction loss is worse than the base-rate predictor after epoch 1",
+    "val_far_below_baseline": DetectorInfo(
+        _val_far_below_baseline, "gt", "the validation direction loss is FAR worse than the base-rate predictor after epoch 1 "
+        "(healthy stored runs sit about +0.19 nats above it, median; the threshold is in the thresholds file)",
         "val_dir_loss_h* against the base-rate BCE; the direction head; the temperature fit"),
 }
 STEP_DETECTORS: Dict[str, DetectorInfo] = {
@@ -409,6 +410,7 @@ class MonitorCore:
         self.step = 0
         self.epoch = 0
         self._windows: deque = deque(maxlen=512)
+        self._start: List[float] = []                # the first `warmup_windows` window losses: the starting level
         self._div_run = 0
         self._counts: Dict[str, int] = {}
         self._skipped: set = set()
@@ -459,8 +461,8 @@ class MonitorCore:
                                        info, "the loss is not finite", "gt"))
             else:
                 warm = int(p.get("warmup_windows", 5))
-                if len(self._windows) >= warm:
-                    ref = float(np.median(list(self._windows)[:warm]))
+                if len(self._start) >= warm:
+                    ref = float(np.median(self._start))
                     ratio = loss / ref if ref > _EPS else 0.0
                     self.step_values["divergence"].append(ratio)
                     self._div_run = self._div_run + 1 if ratio > float(s["threshold"]) else 0
@@ -484,6 +486,8 @@ class MonitorCore:
                                            f"{len(recent)} windows", "gt"))
         if math.isfinite(loss):
             self._windows.append(loss)
+            if len(self._start) < int(((self.th.spec("divergence").get("params")) or {}).get("warmup_windows", 5)):
+                self._start.append(loss)
         return self._finish(out)
 
     # -- epochs
