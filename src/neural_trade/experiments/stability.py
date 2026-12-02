@@ -19,8 +19,10 @@ Every setup must pass this before it is trusted (VISION MVP 3). The harness stre
 each with 3 seeds (the thresholds file's ``seeds``), in **strict mode** (``STRICT_LOSS_MASKS``: the loss masks
 off, so a non-finite term reaches the total instead of being hidden).
 
-**The per-term gradient probe** (``--probe off|on|failed``, NT-191) costs about 12x a reference cell on CPU (777 s
-against 58 s, identical numbers: the probe never changes training). ``failed`` (the reference profile's default):
+**The per-term gradient probe** (``--probe off|on|failed``, NT-191) costs about 1.7x a reference cell on CPU (NT-340: 142 s and
+2.8 GB against 85 s and 1.4 GB on the stock tiny cell, GRU unrolled, two probed steps; the first probe step
+builds the graph, a later one adds about 1.4 s; identical numbers: the probe never changes training).
+Before NT-340 the probe took over 600 s and over 8 GB there (777 s against 58 s in NT-191). ``failed`` (the reference profile's default):
 every cell runs with the probe OFF; a cell that fails a verdict check is re-run ONCE with the probe on
 (PROBE_EVERY 1) and the REPORT blames the loss term of that re-run's probe sample. ``on``: every cell probed
 (the earlier behaviour). ``off``: never (the tiny profile's default). A cell whose run ended in a resource error
@@ -70,8 +72,8 @@ STABILITY_DIR = "stability"
 GPU_NOTE = "GPU, NT-051"
 
 # Config overrides every case shares: strict mode (masks off). The per-term gradient probe is a profile's choice:
-# it costs about 10% of a GPU step but, on CPU, a tiny run's trace of 17 terms x 3 groups x 136 pairs took 200 s
-# against 30 s without it (measured 2026-10-06), so the tiny profile leaves it off (that check is then
+# on CPU a tiny cell takes about 1.7x as long with it (NT-340; 200 s against 30 s before NT-340, measured
+# 2026-10-06; D-026 had expected about 10% of a GPU step, not measured), so the tiny profile leaves it off (that check is then
 # reported "not evaluated"). PROFILES holds the probe's `on` setting; PROFILE_PROBE says when it is used.
 COMMON_OVERRIDES: Dict[str, Any] = {"STRICT_LOSS_MASKS": True}
 # The probe (NT-191): `off` never, `on` every cell (the profile's PROBE_EVERY), `failed` off first and a probe-on re-run
