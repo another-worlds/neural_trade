@@ -55,6 +55,19 @@ the funnel; in the morning, page 6 finished at the owner's request)._
     Any further confirmation needs question B or downloaded forward months: 4 blocks since 2026-10-12, one more every
     10.3 days.
   - The lead read "the interrupted HTML" as page 6, the work the night session cut off. Page 7 was finished and sent.
+- **Owner request, page 6 section 4.1:** "псевдокод и сниппеты реального кода при нажатии на элемент диаграммы … от 0 до
+  4", as a preliminary analysis. Done in beb21c36.
+  - **What a click shows:** the block's Russian pseudocode and 61 real code snippets, per level 0-4:
+    - the original network, `git show 7002a716`;
+    - today's `src/`;
+    - for levels 2-3, the night's CPU scripts and the window-free prototype kernel.
+  - **How the snippets stay current:** they are taken by anchors in `docs/presentation/architecture_paths/code_map.py`.
+    The build fails if code moves.
+  - **Readiness by level (changes in the package / partly / prototype or CPU script / no code):**
+    - level 1: 4 / 1 / 0 / 2;
+    - level 2: 1 / 3 / 3 / 1;
+    - level 3: 0 / 0 / 4 / 1;
+    - level 4: 1 / 0 / 0 / 2.
 - **Items:** NT-307 done; NT-311 done (answered); NT-323 filed (P1, the default edit); NT-324 filed (P3, interleave arms).
 - **Decisions:** D-073.
 - **GPU:** about 7.6 GPU-h, 21:15-04:59.
