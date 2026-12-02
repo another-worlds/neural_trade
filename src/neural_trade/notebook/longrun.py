@@ -756,7 +756,7 @@ def _run_config(run_dir: Path):
     from neural_trade.core.config import Config
 
     try:
-        return Config.from_yaml(run_dir / "config.yaml")
+        return Config.from_stored_yaml(run_dir / "config.yaml")
     except Exception:       # a half-written or older config: the dashboard works without it
         return None
 

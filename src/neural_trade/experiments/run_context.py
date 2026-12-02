@@ -76,7 +76,7 @@ class RunContext:
     def load(cls, run_dir) -> "RunContext":
         run_dir = Path(run_dir)
         meta = json.loads((run_dir / "meta.json").read_text(encoding="utf-8"))
-        return cls(meta["run_id"], run_dir, Config.from_yaml(run_dir / "config.yaml"), meta["seed"], meta.get("tags", []))
+        return cls(meta["run_id"], run_dir, Config.from_stored_yaml(run_dir / "config.yaml"), meta["seed"], meta.get("tags", []))
 
     def path(self, name: str) -> Path:
         return self.run_dir / name

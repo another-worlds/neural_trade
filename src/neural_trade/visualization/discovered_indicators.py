@@ -290,7 +290,8 @@ def family_lines(window_ohlcv, periods, config) -> Dict[str, Dict[str, np.ndarra
         # the variance-context channels (NT-306, default since D-073) ride after the series channels: not indicator input
         cols = {name: window[:, i] for i, name in enumerate(series_names)}
     else:
-        raise ValueError(f"window must be [L] or [L, {len(series_names)}] in INPUT_SERIES order, got {window.shape}")
+        raise ValueError(f"window must be [L] or [L, C] in INPUT_SERIES order with C = {len(series_names)} (the series) or "
+                         f"{len(series_names) + _context_size(config)} (series + variance-context channels), got {window.shape}")
 
     def prep(arr):
         return tf.constant(np.asarray(arr, dtype=np.float32)[None, :])

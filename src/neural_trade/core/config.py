@@ -44,6 +44,13 @@ _SCHEDULABLE_LAMBDA_KEYS = ('short', 'point', 'long', 'extended_trend', 'dir', '
                             'trend_outer', 'dir_outer', 'nll_outer', 'coherence_outer')
 #: the variance-context features of Config.VARIANCE_CONTEXT (NT-306), in channel order; computed by
 #: data/variance_context.py, read by the variance heads of models/gru_attention.py
+#: Values of the keys whose default changed, as they were before the change (D-073, NT-323). A stored run's or
+#: bundle's config.yaml that does not record one was written before the default changed (or before the key existed),
+#: so it means this value: :meth:`Config.from_stored_dict`. Add a row here whenever a default changes.
+STORED_CONFIG_FILL = {"DIRECTION_SKIP_INIT": "glorot", "DIRECTION_SKIP_STANDARDIZE": False,
+                      "DIRECTION_DEEP_ZERO_INIT": False, "VARIANCE_CONTEXT": False,
+                      "TRUNK_INPUT_NORM": "none", "LAMBDA_EXTENDED_TREND": 0.1}
+
 VARIANCE_CONTEXT_FEATURES = ("log_rv_15", "log_rv_60", "log_rv_240", "log_rv_1440",
                              "tod_sin", "tod_cos", "weekend")
 
@@ -1144,6 +1151,29 @@ class Config:
         hints = typing.get_type_hints(cls)
         kwargs = {k: _coerce(v, hints[k], k) for k, v in data.items() if k in names}
         return cls(**kwargs)
+
+    @classmethod
+    def from_stored_dict(cls, data: Dict[str, Any], *, strict: bool = True) -> "Config":
+        """A Config read back from a run directory or a serving bundle (not a user-authored file).
+
+        A key the stored file does not record is filled with its value before its default first changed
+        (:data:`STORED_CONFIG_FILL`), not with today's default: the file was written by a version that did not
+        have the key, so the run was trained as if it had that old value. New runs and bundles write every key
+        (``to_yaml``), so the fill never applies to them. ``Config()``, ``configs/*.yaml``, a scenario's
+        ``base_config`` and CLI configs keep today's defaults."""
+        filled = dict(STORED_CONFIG_FILL)
+        filled.update(data)
+        return cls.from_dict(filled, strict=strict)
+
+    @classmethod
+    def from_stored_yaml(cls, path) -> "Config":
+        """:meth:`from_stored_dict` of a ``config.yaml`` file (see there)."""
+        import yaml
+
+        data = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+        if not isinstance(data, dict):
+            raise InvalidConfigurationError(f"{path}: expected a mapping of Config fields")
+        return cls.from_stored_dict(data)
 
     def to_yaml(self, path=None) -> str:
         """Flat YAML (keys = field names), ordered and commented by group."""

@@ -120,7 +120,7 @@ def indicator_figures(run_dir):
 
     cfg_path = run_dir / "config.yaml"
     predictor = Predictor.from_artifacts(artifacts)
-    cfg = resolve_csv_path(Config.from_yaml(cfg_path) if cfg_path.is_file() else predictor.config)
+    cfg = resolve_csv_path(Config.from_stored_yaml(cfg_path) if cfg_path.is_file() else predictor.config)
     val = split_arrays(cfg)["val"]
     applied = applied_periods(predictor, val["X_model"], block="val")
     discovered = Visualizations.build(

@@ -34,7 +34,7 @@ def load_config(run_dir):
     """The run's own :class:`Config` (``config.yaml``); no CSV is read."""
     from neural_trade.core.config import Config
 
-    return Config.from_yaml(Path(run_dir) / "config.yaml")
+    return Config.from_stored_yaml(Path(run_dir) / "config.yaml")
 
 
 def load_saved_blocks(run_dir) -> Dict[str, Any]:

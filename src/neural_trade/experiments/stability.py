@@ -632,7 +632,7 @@ def evaluate_run(run_dir, case: Case, thresholds: Thresholds) -> Verdict:
     rows = read_metrics(d / "metrics.jsonl") if (d / "metrics.jsonl").is_file() else []
     if rows:
         with regions_disabled():     # a re-test of a configuration inside a known failing region
-            cfg = Config.from_yaml(d / "config.yaml")
+            cfg = Config.from_stored_yaml(d / "config.yaml")
         why = run_health(d, max_nonfinite_grad_steps=10 ** 9)
         add("loss_finite", 0.0 if why else 1.0, True, not why, why or "")
         losses = [float(r[k]) for r in rows for k in ("loss", "val_loss") if _finite(r.get(k))]

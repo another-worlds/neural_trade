@@ -99,12 +99,7 @@ class ArtifactBundle:
         meta = json.loads((d / "meta.json").read_text(encoding="utf-8"))
         if meta.get("format_version", 0) > FORMAT_VERSION:
             raise ValueError(f"artifact format {meta['format_version']} is newer than this code ({FORMAT_VERSION})")
-        import yaml
-
-        recorded = yaml.safe_load((d / "config.yaml").read_text(encoding="utf-8")) or {}
-        for key, old in PRE_D073_NETWORK.items():  # before validation: a legacy gru_small bundle is invalid with today's defaults
-            recorded.setdefault(key, old)
-        config = Config.from_dict(recorded)
+        config = Config.from_stored_yaml(d / "config.yaml")
         config = _pin_legacy_input(config, d / "config.yaml")
         calib = None
         if meta.get("has_calibration") and (d / "calibration").is_dir():
@@ -126,12 +121,6 @@ class ArtifactBundle:
         return model
 
 
-#: the six defaults D-073 changed, at their pre-D-073 values (what a bundle that does not record them was trained with)
-PRE_D073_NETWORK = {"DIRECTION_SKIP_INIT": "glorot", "DIRECTION_SKIP_STANDARDIZE": False,
-                    "DIRECTION_DEEP_ZERO_INIT": False, "VARIANCE_CONTEXT": False,
-                    "TRUNK_INPUT_NORM": "none", "LAMBDA_EXTENDED_TREND": 0.1}
-
-
 def _pin_legacy_input(config: Config, yaml_path: Path) -> Config:
     """Keep a bundle written before NT-047 on the model it was trained as.
 
@@ -149,11 +138,6 @@ def _pin_legacy_input(config: Config, yaml_path: Path) -> Config:
         pins["INPUT_SERIES"] = ["close"]
         if "INDICATOR_FAMILIES" not in keys:
             pins["INDICATOR_FAMILIES"] = {}
-    # NT-323 (D-073): the same for the six hygiene keys. A bundle that does not record one was trained before the
-    # bundle became the default (or before the switch existed): it keeps the old value, not today's default.
-    for key, old in PRE_D073_NETWORK.items():
-        if key not in keys:
-            pins[key] = old
     return config.override(**pins) if pins else config
 
 

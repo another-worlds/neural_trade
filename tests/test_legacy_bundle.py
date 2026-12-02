@@ -22,17 +22,17 @@ def test_legacy_config_pins_the_pre_nt047_model(tmp_path):
     from neural_trade.training.artifacts import _pin_legacy_input
     from neural_trade.core.config import Config
 
-    cfg = _pin_legacy_input(Config.from_yaml(BUNDLE / "config.yaml"), BUNDLE / "config.yaml")
+    cfg = _pin_legacy_input(Config.from_stored_yaml(BUNDLE / "config.yaml"), BUNDLE / "config.yaml")
     assert cfg.INPUT_SERIES == ["close"] and cfg.INDICATOR_FAMILIES == {}
     # an NT-046-era bundle records INDICATOR_FAMILIES: that value is kept
     text = (BUNDLE / "config.yaml").read_text(encoding="utf-8") + "INDICATOR_FAMILIES: {atr: [7]}\n"
     (tmp_path / "config.yaml").write_text(text, encoding="utf-8")
-    cfg46 = _pin_legacy_input(Config.from_yaml(tmp_path / "config.yaml"), tmp_path / "config.yaml")
+    cfg46 = _pin_legacy_input(Config.from_stored_yaml(tmp_path / "config.yaml"), tmp_path / "config.yaml")
     assert cfg46.INPUT_SERIES == ["close"] and cfg46.INDICATOR_FAMILIES == {"atr": [7]}
     # a key named only in a comment does not count as recorded (the YAML is parsed)
     text = (BUNDLE / "config.yaml").read_text(encoding="utf-8") + "# INPUT_SERIES was added by NT-047\n"
     (tmp_path / "config.yaml").write_text(text, encoding="utf-8")
-    assert _pin_legacy_input(Config.from_yaml(tmp_path / "config.yaml"),
+    assert _pin_legacy_input(Config.from_stored_yaml(tmp_path / "config.yaml"),
                              tmp_path / "config.yaml").INPUT_SERIES == ["close"]
     # a current bundle is left as recorded
     Config().to_yaml(tmp_path / "config.yaml")
