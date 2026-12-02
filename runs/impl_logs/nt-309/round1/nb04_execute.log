@@ -1,0 +1,88 @@
+0dfe2509795d4619958a6e275f412fe7b243bd0e
+(uncommitted round-1 changes on top)
+[nb] note: CUDA_VISIBLE_DEVICES=-1 hides the GPU; a notebook that trains will train on the CPU
+[nb] kernel python3 from C:\Users\Step\miniforge3\envs\nt\python.exe; cwd D:\Разобрать\nt\nt_309\notebooks; code from D:\Разобрать\nt\nt_309\src
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+2026-12-03 02:51:39.615653: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+2026-12-03 02:51:39.616803: I tensorflow/stream_executor/cuda/cuda_diagnostics.cc:169] retrieving CUDA diagnostic information for host: WS028-STP
+2026-12-03 02:51:39.616852: I tensorflow/stream_executor/cuda/cuda_diagnostics.cc:176] hostname: WS028-STP
+2026-12-03 02:51:39.617064: I tensorflow/core/platform/cpu_feature_guard.cc:193] This TensorFlow binary is optimized with oneAPI Deep Neural Network Library (oneDNN) to use the following CPU instructions in performance-critical operations:  AVX AVX2
+To enable them in other operations, rebuild TensorFlow with the appropriate compiler flags.
+[nb] 04_diagnostics: OK (96s)
+exit 0
+==== 00_data_and_splits.ipynb  0.3 MB
+  [2] fig 'Purged walk-forward split' traces=1 empty=[]
+  figures=1 errors=0 stderr=0 empty_panels=0 unexecuted=0 too_large=0  OK
+==== 01_train_and_monitor.ipynb  0.0 MB
+  [1] NOT EXECUTED (no execution count)
+  [2] NOT EXECUTED (no execution count)
+  [4] NOT EXECUTED (no execution count)
+  [5] NOT EXECUTED (no execution count)
+  [7] NOT EXECUTED (no execution count)
+  [9] NOT EXECUTED (no execution count)
+  [11] NOT EXECUTED (no execution count)
+  [13] NOT EXECUTED (no execution count)
+  [15] NOT EXECUTED (no execution count)
+  [17] NOT EXECUTED (no execution count)
+  [19] NOT EXECUTED (no execution count)
+  [21] NOT EXECUTED (no execution count)
+  [23] NOT EXECUTED (no execution count)
+  [25] NOT EXECUTED (no execution count)
+  figures=0 errors=0 stderr=0 empty_panels=0 unexecuted=14 too_large=0  FAIL
+==== 02_backtest.ipynb  2.0 MB
+  [4] fig 'calibrated_quantile' traces=22 empty=[]
+  [4] fig 'calibrated_quantile' traces=25 empty=[]
+  [4] fig 'calibrated_quantile: 112 trades' traces=34 empty=[]
+  [6] fig 'Strategies on the same block' traces=14 empty=[]
+  [widget 96e1f138] fig 'calibrated_quantile' traces=22 empty=[]
+  [widget a208f38f] fig 'calibrated_quantile: 112 trades' traces=34 empty=[]
+  figures=6 errors=0 stderr=0 empty_panels=0 unexecuted=0 too_large=0  OK
+==== 03_signals_and_trades.ipynb  0.2 MB
+  [2] fig 'calibrated_quantile' traces=25 empty=[]
+  [6] fig 'calibrated_quantile: 112 trades' traces=34 empty=[]
+  figures=2 errors=0 stderr=0 empty_panels=0 unexecuted=0 too_large=0  OK
+==== 04_diagnostics.ipynb  1.7 MB
+  [4] fig 'Training dashboard' traces=73 empty=[]
+  [4] fig 'Direction head per horizon' traces=61 empty=[]
+  [4] fig 'Loss terms per horizon (as logged)' traces=38 empty=[]
+  [8] fig 'Direction heads' traces=39 empty=[]
+  [8] fig 'Price heads (delta)' traces=54 empty=[]
+  [8] fig 'Variance heads' traces=59 empty=[]
+  [8] fig 'Direction confidence: is a more decided call a more accurate one?' traces=36 empty=[]
+  [8] fig 'Cross-horizon coherence' traces=14 empty=[]
+  [11] fig 'Learned indicator periods (base values)' traces=47 empty=[]
+  [11] fig 'Learned indicator periods, every family' traces=108 empty=[]
+  [11] fig 'Applied indicator periods (served model)' traces=14 empty=[]
+  [15] fig 'Direction reliability, h1 (15 bars)' traces=7 empty=[]
+  [15] fig 'Interval coverage, h1 (15 bars), test block (refit alpha 0.10)' traces=7 empty=[]
+  [widget 9c2cd61c] fig 'Direction reliability, h1 (15 bars)' traces=7 empty=[]
+  [widget f1abca18] fig 'Interval coverage, h1 (15 bars), test block (refit alpha 0.10)' traces=7 empty=[]
+  figures=15 errors=0 stderr=0 empty_panels=0 unexecuted=0 too_large=0  OK
+==== 05_compare_runs.ipynb  0.2 MB
+  [3] fig 'Run comparison: 11 runs' traces=24 empty=[]
+  [5] fig "Ablation: paired deltas against each metric's decision threshold (posi" traces=5 empty=[]
+  figures=2 errors=0 stderr=0 empty_panels=0 unexecuted=0 too_large=0  OK
+==== 06_control_panel.ipynb  0.2 MB
+  figures=0 errors=0 stderr=0 empty_panels=0 unexecuted=0 too_large=0  OK
+==== 07_discovered_indicators.ipynb  1.0 MB
+  [4] fig 'Discovered indicators: learned against the textbook periods' traces=563 empty=[]
+  [8] fig 'Learned indicator periods, every family' traces=108 empty=[]
+  [10] fig 'Indicator permutation importance' traces=7 empty=[]
+  figures=3 errors=0 stderr=0 empty_panels=0 unexecuted=0 too_large=0  OK
+==== 08_long_run.ipynb  0.2 MB
+  [4] fig 'Long run progress - long_360d' traces=15 empty=[]
+  [4] fig 'Training dashboard' traces=73 empty=[]
+  [4] fig 'Loss terms per horizon (as logged)' traces=38 empty=[]
+  figures=3 errors=0 stderr=0 empty_panels=0 unexecuted=0 too_large=0  OK
+==== 09_candidate_run.ipynb  3.9 MB
+  [9] fig 'Training dashboard' traces=70 empty=[]
+  [9] fig 'Loss terms per horizon (as logged)' traces=38 empty=[]
+  [10] fig 'Learned indicator periods (base values)' traces=45 empty=[]
+  [13] fig 'Direction heads' traces=39 empty=[]
+  [13] fig 'Price heads (delta)' traces=54 empty=[]
+  [13] fig 'Variance heads' traces=55 empty=[]
+  [15] fig 'calibrated_quantile' traces=22 empty=[]
+  [15] fig 'calibrated_quantile: 1968 trades' traces=36 empty=[]
+  figures=8 errors=0 stderr=0 empty_panels=0 unexecuted=0 too_large=0  OK
+10 notebook(s), 40 figures: FAIL in 01_train_and_monitor.ipynb
+check exit 1
