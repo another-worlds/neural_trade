@@ -320,6 +320,8 @@ def test_the_census_runs_in_subprocesses_and_merges_their_shards(tiny_close_only
     assert res["status"] == "done" and res["workers"] == 2 and res["cached"] is False, res.get("reason")
     assert sorted(res["fields"]) == ["LAMBDA_POINT", "LAMBDA_VAR", "LR", "WEIGHT_DECAY"]
     assert res["findings"] == []
+    # only shard 0 runs the training step; the merged used fields still hold what only the step reads
+    assert {"MOMENTUM_CLIP_MIN", "TRAIN_METRICS_EVERY", "PROBE_GRADIENTS"} <= set(res["used_fields"])
     assert list(tmp_path.glob("*.json")), "the result is cached"
     again = pf.run_census(cfg, fields=knobs, workers=2)
     assert again["cached"] is True and again["fields"].keys() == res["fields"].keys()
