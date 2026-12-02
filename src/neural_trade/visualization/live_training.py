@@ -389,7 +389,8 @@ def gradient_figure(view, *, height: int = 1000):
         _stack(fig, 2, 1, ep, rows, "probe_grad_share_", group, f"share of the {group} gradient", shown)
         fig.layout.annotations[3].text = f"gradient share per term ({group} group)"
     else:
-        _note(fig, 2, 1, "per-term gradient shares need PROBE_GRADIENTS: true (about 10% slower); this run has it off")
+        _note(fig, 2, 1, "per-term gradient shares need PROBE_GRADIENTS: true (on the CPU about 1.7-2x slower, "
+                         "NT-340); this run has it off")
     # (2,2) value shares
     if not _stack(fig, 2, 2, ep, rows, "contrib_", None, "share of the loss value", shown):
         _note(fig, 2, 2, "no contrib_* in metrics.jsonl")
