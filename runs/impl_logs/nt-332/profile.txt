@@ -1,0 +1,28 @@
+NT-332 profile of the stability harness's tiny control cell (CPU, synthetic bars, seed 0, DETERMINISTIC_GRU on unless noted).
+Script: profile_probe.py (RSS sampled each 1 s by psutil, self-kill above 8 GB). Base 0e834671. Machine busy with other jobs,
+so seconds are indicative. Size: MAX_SEQUENCE_COUNT 600 (700 in the stock profile; below 600 the folds do not fit), 2 epochs,
+batch 32. Train sequences: 215 at LOOKBACK 15, 95 in the test cell (stock lookback 60, 3 batches per epoch). The probe tests optimizer.iterations after the apply, so it fires at global step k when k % PROBE_EVERY == 0: the default 5 fires once in 2 epochs (step 5, epoch 2); the test uses PROBE_EVERY 3 (steps 3 and 6). Timings below used the default PROBE_EVERY 5, so they under-count the probe executions (not its compile).
+
+cell                                                         probe   wall s   peak RSS GB
+stock tiny (gru_attention, 3 horizons, GRU unrolled)         off        74      1.37
+stock tiny                                                   on      >600     >8 (killed in the FIRST step, before batch 1 finished)
+gru_small                                                    on      >600     >8 (killed in the first step)
+gru_attention, DETERMINISTIC_GRU false (no unroll)           on       219     4.16
+LOOKBACK 15 (unrolled over 15 steps)                         off       58      1.01
+LOOKBACK 15                                                  on       417     7.29
+linear_indicators, 3 horizons                                off       32      0.72
+linear_indicators, 3 horizons                                on      155      2.09
+linear_indicators, 2 horizons (the test's cell)              off       20      0.65
+linear_indicators, 2 horizons (the test's cell)              on       92      1.84
+
+Reading: the memory is not a growth over steps; it is reached inside the first training step that runs the probe branch
+(tf.cond in CustomTrainModel.train_step -> _run_gradient_probe, custom_model.py ~l.813-917). That branch records one persistent
+tape and, for each of the 3 variable groups (trunk, head, indicator; empty groups skipped) takes 18 gradients (17 loss terms +
+the total) through the whole network, i.e. up to 54 backward graphs, plus 136 pairwise dot products per group. TF runs the
+independent backward passes concurrently, so their buffers (e.g. conv1d_2 Conv2DBackpropInput [54,60,1920] float, the 15-tap
+convolution of gru_attention) are alive together; with the GRU unrolled over the 60-bar window (DETERMINISTIC_GRU, models/
+gru_attention.py unroll=...) each of those graphs is 60x longer. Removing the unroll cuts probe-on from >600 s / >8 GB to
+219 s / 4.2 GB; the probe is still 3x the cost of the off arm. Time is graph build plus first execution; it scales with
+the number of terms and horizons (3 -> 2 horizons: 155 -> 92 s).
+The lead's slow-suite log (nt_328, 5a6372d7) shows the same cell dying after 1085 s with ResourceExhaustedError on
+gradient_tape/cond_3/.../conv1d_2/Conv1D/Conv2DBackpropInput_14, OOM allocating shape [54,60,1920] float on CPU; alone it passed in 1105.9 s.

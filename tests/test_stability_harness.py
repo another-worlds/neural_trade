@@ -1531,7 +1531,18 @@ def test_the_probe_does_not_change_training_epoch_metrics_are_bitwise_equal_and_
     (the probe graph or run-to-run noise) is not established. Two runs of ONE setup differ
     in the 7th digit unless DETERMINISTIC_GRU is on (NT-114: 5.028296947 against 5.028297901 in nll_loss, probe off in
     both), so the comparison runs with it."""
-    monkeypatch.setitem(st.PROFILES["tiny"], "DETERMINISTIC_GRU", True)
+    # NT-332: the probe-on arm of the stock tiny cell (gru_attention, 3 horizons, GRU unrolled by DETERMINISTIC_GRU)
+    # costs about 1,000 s and 19 GB on the CPU, all of it graph build and first-step memory of the probe's 54
+    # persistent-tape backward passes through the unrolled GRU. The probe is model-agnostic, so the comparison runs on a
+    # cell where it is cheap: linear_indicators, two horizons, 2 epochs. The cell has 95 training sequences = 3 batches
+    # per epoch (steps 1-3, then 4-6). The probe tests `optimizer.iterations`, read after the apply, so at step k it
+    # sees k and fires when k % PROBE_EVERY == 0. PROBE_EVERY 3 fires at steps 3 and 6, once in each epoch (the
+    # largest cadence that does; the default 5 fired once, at step 4... only in epoch 2). The guard below checks that
+    # the probe really ran in every compared epoch. runs/impl_logs/nt-332/ has the profile.
+    for key, value in {"DETERMINISTIC_GRU": True, "MODEL_NAME": "linear_indicators", "TRUNK_INPUT_NORM": "none",
+                       "HORIZON_STEPS": [10, 15], "EXTENDED_TREND_PERIODS": [10, 15], "MAX_SEQUENCE_COUNT": 600,
+                       "EPOCHS": 2, "PROBE_EVERY": 3}.items():
+        monkeypatch.setitem(st.PROFILES["tiny"], key, value)
     off = st.run_harness(profile="tiny", csv=bars_csv, store=tmp_path / "off", case_ids=["control"], seeds=[0],
                          probe="off")
     on = st.run_harness(profile="tiny", csv=bars_csv, store=tmp_path / "on", case_ids=["control"], seeds=[0],
@@ -1543,8 +1554,10 @@ def test_the_probe_does_not_change_training_epoch_metrics_are_bitwise_equal_and_
         return read_metrics(root / row["run_dir"] / "metrics.jsonl")
 
     a, b = metrics(off, tmp_path / "off"), metrics(on, tmp_path / "on")
-    assert len(a) == len(b) >= 1
-    assert any(k.startswith("probe_") for k in b[0]) and not any(k.startswith("probe_") for k in a[0])
+    assert len(a) == len(b) >= 2
+    assert not any(k.startswith("probe_") for r in a for k in r)
+    for r in b:      # the probe RAN in this epoch: the value shares of a sampled step sum to 1 (0.0 when never sampled)
+        assert sum(v for k, v in r.items() if k.startswith("probe_value_share_")) == pytest.approx(1.0, abs=1e-3)
 
     def skip(k):
         # the probe's own keys, wall-clock keys and run identifiers (strings) are not training numbers
