@@ -49,6 +49,7 @@ from neural_trade.evaluation.report import (
     magnitude_ordering, margin_z,
 )
 from neural_trade.metrics.direction_labels import direction_labels_np
+from neural_trade.metrics.statistics import auc_score
 from neural_trade.visualization import stats as S
 from neural_trade.visualization.analytics_delta import corr_band, design_effect
 
@@ -143,6 +144,7 @@ def classification_table(frame, config=None, *, calibrated: bool = True, readout
         raise ValueError(f"readout must be 'head' or 'gaussian', got {readout!r}")
     deadband = _deadband(config, deadband_bps)
     labels = direction_labels_np(frame.y, frame.last_close, deadband)
+    labels0 = direction_labels_np(frame.y, frame.last_close, 0.0)      # no deadband mask (NT-309)
     cols: Dict[str, Dict[str, Any]] = {}
     const_h = []                    # horizons whose Gaussian readout is the constant 0.5 (served delta 0)
     for h in _hs(frame):
@@ -173,6 +175,7 @@ def classification_table(frame, config=None, *, calibrated: bool = True, readout
             "MCC": d["mcc"],
             "AUC": d["auc"],
             "AUC 95% CI (n_eff)": _interval(auc_lo, auc_hi, digits),
+            "AUC unmasked (every bar that moved, no deadband)": auc_score(labels0[h][0][labels0[h][1]], p[labels0[h][1]]),
             "Brier": d["brier"],
             "Brier of a constant = the up-rate (hindsight)": u * (1 - u) if math.isfinite(u) else float("nan"),
             "ECE (positive class)": d["ece_pos"],

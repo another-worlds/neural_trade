@@ -95,7 +95,7 @@ from IPython.display import HTML, Markdown, display
 import neural_trade  # first: on Windows it puts the CUDA DLLs on PATH before TensorFlow loads
 from neural_trade.core.config import Config
 from neural_trade.data.processor import split_arrays
-from neural_trade.evaluation.baselines import BaselineSet
+from neural_trade.evaluation.baselines import BaselineSet, attach_reference_context
 from neural_trade.evaluation.frame import PredictionFrame
 from neural_trade.evaluation.report import evaluate
 from neural_trade.experiments.run_context import RunContext
@@ -143,16 +143,18 @@ session.batch_figure().show()
     ("md", """
 ## Evaluate on the TEST block
 
-Baselines are fitted on the train block; the confidence threshold and calibration come from the cal block. The
+Baselines are fitted on the train block (the rv_gauss and HAR variance references on the cal block); the confidence threshold and calibration come from the cal block. The
 report scores the served heads and the raw price heads (before delta shrinkage) side by side; the baseline table
 gives the model and baseline values, the margin, a noise test (HAC Diebold-Mariano or block bootstrap) and the
 verdict.
 """),
     ("code", """
 blocks = split_arrays(ctx.config)
+steps = tuple(ctx.config.HORIZON_STEPS)
 baselines = BaselineSet.fit(blocks["train"]["X"], blocks["train"]["y"], blocks["train"]["last_close"],
-                            ctx.config.DIR_DEADBAND_BPS)
+                            ctx.config.DIR_DEADBAND_BPS, horizon_steps=steps).fit_references(blocks, steps)
 test = PredictionFrame.from_result(result, "test")
+attach_reference_context(test, blocks, "test")      # rv_gauss and HAR read bars before the window
 cal = PredictionFrame.from_result(result, "cal")
 raw_test = result.predictions["delta"]
 betas = result.calibration_pipeline.delta_scale if result.calibration_pipeline is not None else None
@@ -383,7 +385,7 @@ from pathlib import Path
 import pandas as pd
 from IPython.display import HTML, Markdown, display
 
-from neural_trade.evaluation.baselines import BaselineSet
+from neural_trade.evaluation.baselines import BaselineSet, attach_reference_context
 from neural_trade.evaluation.report import evaluate
 from neural_trade.notebook import CalibrationExplorer, load_run_blocks, pick_run
 from neural_trade.registries.visualizations import Visualizations
@@ -410,7 +412,11 @@ pipe = blocks["predictor"].bundle.calibration_pipeline
 betas = pipe.delta_scale if pipe is not None else None
 raw = blocks["test_raw"].delta
 tr = blocks["blocks"]["train"]
-report = evaluate(test, cfg, baselines=BaselineSet.fit(tr["X"], tr["y"], tr["last_close"], cfg.DIR_DEADBAND_BPS),
+steps = tuple(cfg.HORIZON_STEPS)
+base_set = BaselineSet.fit(tr["X"], tr["y"], tr["last_close"], cfg.DIR_DEADBAND_BPS, horizon_steps=steps)
+base_set.fit_references(blocks["blocks"], steps)
+attach_reference_context(test, blocks["blocks"], "test")
+report = evaluate(test, cfg, baselines=base_set,
                   cal_frame=blocks["cal"], run_id=run_dir.name, raw_delta=raw, delta_scale=betas)
 display(Markdown(report.to_markdown()))
 display(AT.styled(AT.baseline_table(report)))
