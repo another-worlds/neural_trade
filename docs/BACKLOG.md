@@ -4140,7 +4140,7 @@ changes).
 
 **Honest yardsticks in every report: rv_gauss and HAR references, unmasked AUC, a contrarian baseline, paired baseline gaps**
 
-- **status:** in-progress (2026-12-03 night, D-076): implementer (Sonnet medium) on `nt-309` from 0e834671. `scripts/notebooks/build.py` is also edited by NT-328 (notebook 10, in QA); NT-309 edits only the existing notebooks' table cells there. Implemented (Sonnet medium, ~237k tokens, ~1 h 36 min with waiting; `nt-309` 0dfe2509, code 4d4eb224, logs `runs/impl_logs/nt-309/`). It adds the baselines `rv_gauss`, `har` and `contrarian`, `auc_unmasked`, `baseline_gap/...` and `baseline_margin_z/...` (the report's own DM or bootstrap z), and the notebook 01 and 04 cells. The contrarian lag is each horizon's own (10/15/20), where acc_recheck used 15 for all; the lead accepts it (D-022: horizons are configuration). Golden equal. Fast suite: 3644 passed, 2 failed, both on the unexecuted notebooks 01 and 04. QA: qa-deep (statistics code).
+- **status:** in-progress (2026-12-03 night, D-076): implementer (Sonnet medium) on `nt-309` from 0e834671. `scripts/notebooks/build.py` is also edited by NT-328 (notebook 10, in QA); NT-309 edits only the existing notebooks' table cells there. Implemented (Sonnet medium, ~237k tokens, ~1 h 36 min with waiting; `nt-309` 0dfe2509, code 4d4eb224, logs `runs/impl_logs/nt-309/`). It adds the baselines `rv_gauss`, `har` and `contrarian`, `auc_unmasked`, `baseline_gap/...` and `baseline_margin_z/...` (the report's own DM or bootstrap z), and the notebook 01 and 04 cells. The contrarian lag is each horizon's own (10/15/20), where acc_recheck used 15 for all; the lead accepts it (D-022: horizons are configuration). Golden equal. Fast suite: 3644 passed, 2 failed, both on the unexecuted notebooks 01 and 04. QA: qa-deep (statistics code). qa-deep (Opus high, ~247k tokens, ~17 min; `D:/Разобрать/nt/nt_qa/nt309/`) **FAIL on "the notebooks' tables updated"**: notebook 04's setup cell does not import `attach_reference_context`, so executing 04 raises a NameError. Every other part PASS, recomputed independently from raw bars on 4 stored cells, equal to every printed digit. rv_gauss CRPSS against `const_var` +0.037 on capacity_v1 f-95, acc_recheck's figure. The network's Spearman gap to HAR is -0.026 to -0.093 (z -3.2 to -4.8). Own Newey-West DM equals the code's z to 4 decimals. No leakage. Repair round 1 (same implementer): the import, executing 04 on the CPU as proof; the CLI and walk-forward reports on the same baseline definitions (their contrarian used lag 15 at every horizon under the same name); no future realised variance stored for a scored block; `to_markdown` prints the new numbers; a sign note in the guide; a known-answer test for HAR's OLS. Notebook 09 also shows the classification table, so the routine executes 01, 04, 09 and 10.
 - **priority / type / role:** P2 / feature / implementer
 - **area:** `src/neural_trade/evaluation/baselines.py`, `evaluation/report.py`, `experiments/scorer.py`, notebooks that show the tables (through `scripts/notebooks/build.py`, D-028)
 - **depends on:** -
@@ -4900,6 +4900,36 @@ changes).
   5. `newest_notebook_run` ignores `runs/impl_logs`, or the notebook says which run it opened and why.
   6. Fast suite, ruff, the slow live-training file; notebook 10 re-executed if its figures change.
 - **source:** re-QA of NT-328 (2026-12-03).
+
+### NT-343
+
+**The notebook generator: a check for undefined names in generated code**
+
+- **status:** todo
+- **priority / type / role:** P2 / test / implementer
+- **area:** `scripts/notebooks/` (build or check), `tests/test_notebook_tooling.py`
+- **why:** QA of NT-309 (2026-12-03). Notebook 04's re-score cell called a function its setup cell never imported. No
+  test executes 04's code, so only the lead's notebook routine, or a reader, would have found the NameError. QA's
+  `D:/Разобрать/nt/nt_qa/nt309/nb_names.py` walks each code cell's syntax tree and finds names used before any
+  binding.
+- **acceptance:** a fast test runs that walk over every generated notebook, with an explicit allow-list for names the
+  kernel provides (`display`, IPython magics and similar). It fails on NT-309's original 04 cell (a fixture) and
+  passes on today's notebooks.
+- **source:** QA of NT-309 (2026-12-03).
+
+### NT-344
+
+**rv_gauss gives sigma 1e-12 on a bar with zero trailing variance**
+
+- **status:** todo
+- **priority / type / role:** P3 / bug / implementer
+- **area:** `src/neural_trade/evaluation/baselines.py` (rv_gauss, HAR), tests
+- **why:** QA of NT-309 (2026-12-03). A window whose trailing 60 returns are all 0 (a flat stretch, as in fold -2 of the
+  long file in acc_recheck) gets sigma 1e-12. Its NLL is huge but finite and can dominate a block's mean.
+- **acceptance:** a stated floor (for example the cal block's lowest positive rv60, or a fraction of its median),
+  applied the same way in the report and the scorer, with a test on a flat stretch. The reported numbers on the 4
+  cells QA re-scored move by less than 0.001 CRPSS, or the change is explained.
+- **source:** QA of NT-309 (2026-12-03).
 
 ## Done log
 
