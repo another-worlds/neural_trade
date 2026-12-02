@@ -1,0 +1,35 @@
+"""One arm of the probe-identity test (NT-335), run in a process of its own.
+
+``python tests/_probe_arm.py <csv> <store> <probe off|on> <out.json>`` trains the tiny ``control`` cell with the given
+probe setting and DETERMINISTIC_GRU on, then writes the epoch metrics (as the run store holds them) and the verdict's
+checks to ``out.json``. A process of its own because two trainings in one pytest process do not start from the same
+state (see the docstring of test_the_probe_does_not_change_training_...)."""
+from __future__ import annotations
+
+import json
+import os
+import sys
+from pathlib import Path
+
+os.environ.setdefault("TF_DETERMINISTIC_OPS", "1")      # as tests/conftest.py, before TensorFlow is imported
+os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
+
+
+def main(csv: str, store: str, probe: str, out: str) -> None:
+    from neural_trade.experiments import stability as st
+    from neural_trade.experiments.store import RunStore
+    from neural_trade.telemetry.epoch_logger import read_metrics
+
+    st.PROFILES["tiny"]["DETERMINISTIC_GRU"] = True
+    res = st.run_harness(profile="tiny", csv=csv, store=store, case_ids=["control"], seeds=[0], probe=probe)
+    (row,) = RunStore(store).index.rows(res.scenario)
+    verdict = res.verdicts[0]
+    Path(out).write_text(json.dumps({
+        "metrics": read_metrics(Path(store) / row["run_dir"] / "metrics.jsonl"),
+        "passed": verdict.passed,
+        "checks": [[c.name, c.value, c.passed] for c in verdict.checks],
+    }), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:5])
