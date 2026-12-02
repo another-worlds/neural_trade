@@ -783,6 +783,36 @@ learning-rate change (what an autopilot may do is STATUS question F).
 - **Cost.** The step hook reads one scalar every 10 batches; the epoch hook costs one probe forward pass per epoch.
   Measured numbers: `runs/impl_logs/nt-327/cost.md`.
 
+### Live training panel (NT-328, D-074)
+
+Notebook `10_live_training_panel` (code: `notebook/live_panel.py`, the reader `telemetry/run_view.py`, the figures
+`visualization/live_training.py`) shows a run in its first minutes. It attaches to **any** run directory, finished or
+still training: `LivePanel.attach("runs/<id>")`, or `attach()` for the newest notebook run (a run that has no serving
+bundle yet counts). `panel.widget()` has one tab per view and `panel.watch()` redraws the open tab every
+`REFRESH_SECONDS` (5) in its own thread, ending when the run is done; reading is incremental (only the bytes appended
+since the last refresh), never touches the training.
+
+- **Views.** Alarms (every detector of the thresholds file on a step axis, each alarm's value, likely cause and what to
+  check); losses per term (the total against optimizer steps, then every term per horizon, training dotted, validation
+  solid); gradients and the learning rate (norms against the clip level, the clipped share against the monitor's line,
+  LR, the gradient share per term, the terms' value shares, the loss weights against the calibration clamp);
+  saturation (Bi-GRU output, up calls, the variance floor, the spread of P(up), sigma against the target's spread,
+  non-finite steps); the distributions of P(up) and sigma on the monitor's fixed probe batch; validation against the
+  simple baselines (base-rate BCE, Brier skill, balanced accuracy, MCC inside their no-skill bands).
+- **Not logged is said, not drawn empty.** Each view names the missing file or column. Per-term gradient shares need
+  `PROBE_GRADIENTS: true` (about 10% slower, off by default). A run trained before the training monitor (NT-327) has no
+  `alarms.jsonl`; a run from before NT-328 has no `steps.jsonl` (window losses) or `probe.jsonl` (the histograms).
+- **Two small files the monitor writes** (at its own cadence: one line per 10 batches and one per epoch):
+  `steps.jsonl` (`step`, `epoch`, `batch`, `loss`: the window loss) and `probe.jsonl` (per epoch: the probe statistics,
+  20-bin histograms of P(up) on [0, 1] and of log10 sigma / the target's spread on [-2, 1], the 5-50-95% quantiles and
+  the Bi-GRU |h| quantiles). A failed write is logged and never stops the run.
+- **Controls.** `LivePanel.launch(cfg, "runs")` starts the training in a thread (`TrainingSession`): Pause holds it after
+  the current batch, Resume continues, Stop ends it after the current batch and the run is still evaluated. Every press is
+  appended to `<run dir>/control.jsonl` and a stopped run's `status.json` gets `stopped_by_user` and
+  `stopped_after_epochs`; the panel shows "stopped by user". The check is the session callback's event test at batch end
+  (O(1), no file access); the files are written only when a button is pressed. An attached run (another process) can only
+  be watched. Notebook 01 shows the compact version while it trains: the alarm strip beside its progress bars and buttons.
+
 ### Frozen sweep scripts
 
 What exists today (one GPU job at a time; `ablate.py` and `direction_experiments.py` resume,

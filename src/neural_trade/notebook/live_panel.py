@@ -23,9 +23,8 @@ from __future__ import annotations
 
 import logging
 import threading
-import time
 from pathlib import Path
-from typing import Callable, Dict, Optional
+from typing import Dict, Optional
 
 from neural_trade.notebook._display import show
 from neural_trade.telemetry.run_view import RunView, find_runs
@@ -36,7 +35,7 @@ logger = logging.getLogger(__name__)
 VIEWS = {"Alarms": "alarms_figure", "Losses": "losses_figure", "Gradients and LR": "gradients_figure",
          "Saturation": "saturation_figure", "P(up) and sigma": "distributions_figure",
          "Against baselines": "baselines_figure"}
-_DONE_STATES = ("finished", "stopped by user", "stopped by alarm", "failed")
+_DONE_STATES = ("finished", "stopped by user", "stopped by alarm")
 
 
 def newest_notebook_run(runs_dir="runs") -> Path:

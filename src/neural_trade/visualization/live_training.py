@@ -183,7 +183,7 @@ def loss_figure(view, *, height: int = 900):
     fig.update_xaxes(title_text="optimizer step" if (st or ends is not None) else "epoch", row=1, col=1)
     # -- terms per horizon
     first = T.legend_once()
-    for n, (key, title, _) in enumerate(_HORIZON_TERMS):
+    for n, (key, _title_text, _) in enumerate(_HORIZON_TERMS):
         r, c = n // 3 + 2, n % 3 + 1
         drawn = False
         for h in view.horizons:
@@ -776,7 +776,7 @@ def status_html(view) -> str:
     """The run's state, progress and counts in one line."""
     state, text = view.state()
     col = {"training": T.GOOD, "paused": T.WARNING, "finished": T.GOOD, "stopped by user": T.WARNING,
-           "stopped by alarm": T.CRITICAL, "failed": T.CRITICAL}.get(state, T.MUTED)
+           "stopped by alarm": T.CRITICAL, "stopping": T.WARNING}.get(state, T.MUTED)
     c = view.alarm_counts()
     last = view.rows[-1] if view.rows else {}
     bits = [f"<b style='color:{col}'>{html.escape(state)}</b> - {html.escape(text)}"]

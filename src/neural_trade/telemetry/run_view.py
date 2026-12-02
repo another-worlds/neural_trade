@@ -203,8 +203,8 @@ class RunView:
         return self._thresholds
 
     def state(self, now: Optional[float] = None) -> Tuple[str, str]:
-        """``(state, text)``. State: ``training``, ``paused``, ``finished``, ``stopped by user``, ``stopped by alarm``,
-        ``failed`` or ``idle`` (nothing was written for ``stale_after`` seconds and the run never said it is done)."""
+        """``(state, text)``. State: ``training``, ``paused``, ``stopping``, ``finished``, ``stopped by user``,
+        ``stopped by alarm`` or ``idle`` (nothing was written for ``stale_after`` seconds and the run never said it is done)."""
         now = time.time() if now is None else now
         n = len(self.rows)
         hard = next((a for a in self.alarms if a.get("severity") == HARD), None)
@@ -214,6 +214,8 @@ class RunView:
         if hard is not None:
             return "stopped by alarm", (f"hard alarm '{hard.get('detector')}' at step {hard.get('step')}, "
                                         f"epoch {hard.get('epoch')}")
+        if "stop" in acts and not self.status.get("done"):
+            return "stopping", "Stop was pressed: finishing the current batch, then evaluating"
         if self.status.get("done"):
             return "finished", f"finished, {self.status.get('epochs_completed', n)} epoch(s)"
         if acts and acts[-1] == "pause":

@@ -203,6 +203,36 @@ per horizon; then the per-epoch table, the training dashboard and loss terms, an
 buy-and-hold, always-flat and random entries, and the evaluation report. Notebook 09 shows one saved run's
 numbers, training record and backtest from its own saved files, on its dev (out-of-sample) block.
 
+## 10 Live training panel
+
+Notebook 10 (`LivePanel`, NT-328) reads a run directory while it trains, or after, and is built for spotting a bad run
+in its first minutes. A view whose signal the run did not log says "not logged" and why, instead of drawing nothing.
+Solid is validation, dotted is training; the grey and amber series are not horizons.
+
+- **`alarms_figure`:** one row per detector of the training monitor's frozen thresholds file, a marker per alarm (red
+  cross: hard, the run was stopped; amber diamond: soft, recorded only; hollow circle: the detector could not be
+  evaluated on this run). The table under it gives the alarm's value against its threshold, its likely cause and what
+  to check. No marker means the detector stayed under its threshold, not that it was off.
+- **`losses_figure`:** the total loss against optimizer steps (the monitor's window loss every 10 batches, dotted; the
+  epoch mean; the validation loss), then every term per horizon and the physics and regularisation terms on a log
+  axis. A validation line that climbs while its dotted training twin falls is overfitting; direction BCE above ln 2
+  (dashed) is worse than a constant 0.5.
+- **`gradients_figure`:** gradient norms against the clip level (red dashed), the share of steps clipped against the
+  monitor's oscillation line, the learning rates, the gradient share per term (needs `PROBE_GRADIENTS`) beside each
+  term's share of the loss value, and the loss weights; a weight that moved or sits at the calibration clamp (dashed
+  lines) gets its own colour. A term holding nearly all the gradient, or a clipped share above the line, means the
+  learning rate or a weight is wrong.
+- **`saturation_figure`:** the share of Bi-GRU outputs near +-1, the share of up calls with the collapse zones (below 3%
+  and above 97%) shaded, the variance head at its floor, the spread of P(up) and sigma against the target's spread on
+  the monitor's fixed probe batch, and non-finite gradient steps. Red dashed lines are the monitor's thresholds.
+- **`distributions_figure`:** per horizon, the histogram of P(up) and of log10 (sigma / the target's spread) at the first
+  and the latest epoch, and their 5-50-95% quantiles epoch by epoch. A P(up) histogram collapsing to one spike, or
+  sigma sliding away from the target's spread (the dashed zero), is the early look of a dead head.
+- **`baselines_figure`:** validation direction BCE against the base-rate predictor (dashed), the BCE and Brier skill
+  over it, balanced accuracy and MCC inside the band a head without skill stays in on this validation block
+  (n_eff = samples // horizon bars, D-012), and the share of up calls against the true up-rate. A head under its
+  baseline after the first epoch is what the monitor's `val_far_below_baseline` detector flags.
+
 ## Where each number comes from
 
 The evaluation report (`eval_report_*.md` / `.json` in a run directory) holds the same numbers the figures

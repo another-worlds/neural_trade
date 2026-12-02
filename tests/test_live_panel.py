@@ -37,7 +37,7 @@ def _epoch_row(e: int, *, grad=True, base=True, probe_grad=False):
         for k, v in (("point", 0.2), ("dir_loss", 0.69), ("nll", 1.0), ("crps", 0.5), ("soft_ece", 0.1)):
             r[f"{k}_h{i}"] = v + 0.01 * e + 0.005 * i
             r[f"val_{k}_h{i}"] = v + 0.02 * e + 0.005 * i
-        r[f"val_vol_loss"] = 0.05
+        r["val_vol_loss"] = 0.05
     for t in ("point", "dir", "nll", "crps", "vol"):
         r[f"contrib_{t}"] = 1.0 + 0.1 * len(t)
         r[f"lambda_{t}"] = 1.0
@@ -179,7 +179,7 @@ def test_every_view_draws_every_panel_on_a_full_run(full_run, name):
 def test_horizon_colours_and_dotted_training_in_the_loss_figure(full_run):
     fig = L.loss_figure(RunView(full_run))
     by_name = {t.name: t for t in fig.data if t.name}
-    for i, h in enumerate(H):
+    for h in H:
         solid = next(t for t in fig.data if t.name and t.name.startswith(h) and "train" not in t.name)
         assert solid.line.color == T.HORIZON_COLORS[h] and solid.line.dash == T.VAL_DASH
     train = [t for t in fig.data if t.name and t.name.endswith(" train")]
@@ -407,3 +407,65 @@ def test_the_default_is_the_newest_notebook_run_of_the_repository():
     d = newest_notebook_run(runs)
     assert json.loads((d / "meta.json").read_text())["tags"] == ["notebook"]
     assert np.isfinite(RunView(d).rows[-1]["loss"])
+
+
+# ------------------------------------------------------------------------------- the notebook-01 session
+def _session(tmp_path):
+    from types import SimpleNamespace
+
+    from neural_trade.core.config import Config
+    from neural_trade.notebook import TrainingSession
+
+    d = tmp_path / "run"
+    d.mkdir()
+    return TrainingSession(Config(EPOCHS=1), run_context=SimpleNamespace(run_dir=d)), d
+
+
+def test_session_buttons_append_to_control_jsonl_once_per_press(tmp_path):
+    s, d = _session(tmp_path)
+    s.status = "training"
+    s.pause()
+    s.resume()
+    s.stop()
+    s.stop()                                                  # a second press records nothing new
+    acts = [json.loads(ln)["action"] for ln in (d / "control.jsonl").read_text().splitlines()]
+    assert acts == ["pause", "resume", "stop"] and s.stopped_by_user
+    assert RunView(d).state()[0] == "stopping"
+
+
+def test_session_stop_marks_the_status_json_only_when_the_user_stopped(tmp_path):
+    s, d = _session(tmp_path)
+    (d / "status.json").write_text(json.dumps({"done": True, "epochs_completed": 2}))
+    s._record_stop_in_status()                                # not stopped: untouched
+    assert "stopped_by_user" not in json.loads((d / "status.json").read_text())
+    s.history = [{}, {}]
+    s.status = "training"
+    s.stop()
+    s._record_stop_in_status()
+    st = json.loads((d / "status.json").read_text())
+    assert st["stopped_by_user"] is True and st["stopped_after_epochs"] == 2 and st["done"] is True
+
+
+def test_session_without_a_run_directory_records_nothing_and_does_not_fail():
+    from neural_trade.core.config import Config
+    from neural_trade.notebook import TrainingSession
+
+    s = TrainingSession(Config(EPOCHS=1))
+    s.status = "training"
+    s.pause()
+    s.resume()
+    s.stop()
+    s._record_stop_in_status()
+
+
+def test_notebook_01_widget_shows_the_alarm_strip_from_the_run_directory(tmp_path):
+    pytest.importorskip("ipywidgets")
+    s, d = _session(tmp_path)
+    _jl(d / "monitor.json", [{"every_steps": 10}])
+    w = s.widget()
+    assert s._w["alarms"] in w.children
+    s._update_alarm_strip()
+    assert "no alarm so far" in s._w["alarms"].value
+    _jl(d / "alarms.jsonl", [_alarm("loss_spike", "soft", 50, 1)])
+    s._update_alarm_strip()
+    assert "loss_spike" in s._w["alarms"].value and "overfitting" in s._w["alarms"].value
