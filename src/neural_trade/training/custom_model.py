@@ -845,6 +845,30 @@ class CustomTrainModel(models.Model):
                 trunk.append(v)
         return {'trunk': trunk, 'head': head, 'indicator': indicator}
 
+    def _probe_term_values(self, c):
+        """The weighted loss terms the gradient probe splits the objective into, from the LossComponents ``c``.
+        One definition for the probe and for the training preflight's gradient census (NT-326)."""
+        hk = self.horizon_keys
+        return {
+            'point': _hsum(c, 'point_', hk),
+            'trend': self.lambda_trend_outer * _hsum(c, 'extended_', hk),
+            'dir': self.lambda_dir_outer * self.lambda_dir * _hsum(c, 'dir_', hk),
+            'dir_align': self.lambda_dir_align_outer * c.dir_align_val,
+            'nll': self.lambda_nll_outer * self.lambda_var * _hsum(c, 'nll_', hk),
+            'crps': self.lambda_crps * _hsum(c, 'crps_', hk),
+            'soft_ece': self.lambda_soft_ece * _hsum(c, 'soft_ece_', hk),
+            'vol': 0.1 * c.vol_loss,
+            'inter_reg': 0.1 * c.inter_reg,
+            't_perp': c.t_perp_total,
+            'casimir': c.casimir_val,
+            'hd': c.hd_val,
+            'ife': c.ife_val,
+            'vac_overflow': c.vac_overflow_val,
+            'vac': c.vac_val,
+            'pnl': c.pnl_val,
+            'coherence': self.lambda_coherence_outer * c.coherence_penalty_val,
+        }
+
     def _run_gradient_probe(self, x_window, y_true, last_close, extended_trends):
         """One backward pass per loss term (and one for the total), split by variable group
         afterwards (D-026, NT-037; QA repair round 1 fix 5; NT-340).
@@ -881,26 +905,7 @@ class CustomTrainModel(models.Model):
             y_pred_9 = y_pred_list[:3 * self.n_horizons]
             c = self.custom_loss(x_window, y_true, y_pred_9, last_close, extended_trends,
                                  vacuum_overflow=heads.vacuum_overflow)
-            hk = self.horizon_keys
-            terms = {
-                'point': _hsum(c, 'point_', hk),
-                'trend': self.lambda_trend_outer * _hsum(c, 'extended_', hk),
-                'dir': self.lambda_dir_outer * self.lambda_dir * _hsum(c, 'dir_', hk),
-                'dir_align': self.lambda_dir_align_outer * c.dir_align_val,
-                'nll': self.lambda_nll_outer * self.lambda_var * _hsum(c, 'nll_', hk),
-                'crps': self.lambda_crps * _hsum(c, 'crps_', hk),
-                'soft_ece': self.lambda_soft_ece * _hsum(c, 'soft_ece_', hk),
-                'vol': 0.1 * c.vol_loss,
-                'inter_reg': 0.1 * c.inter_reg,
-                't_perp': c.t_perp_total,
-                'casimir': c.casimir_val,
-                'hd': c.hd_val,
-                'ife': c.ife_val,
-                'vac_overflow': c.vac_overflow_val,
-                'vac': c.vac_val,
-                'pnl': c.pnl_val,
-                'coherence': self.lambda_coherence_outer * c.coherence_penalty_val,
-            }
+            terms = self._probe_term_values(c)
         for k, acc in self._mask_counters.items():
             acc.restore(mask_snapshot[k])
 

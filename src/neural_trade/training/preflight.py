@@ -560,12 +560,17 @@ def _recording(cfg: Config, reads: set) -> Config:
 class _Census:
     """One census: the baseline observed once, then every knob's variant, cheapest observable first."""
 
-    def __init__(self, cfg: Config, batch: int = 12, *, step: bool = True):
+    def __init__(self, cfg: Config, batch: int = 12, *, step: bool = True, price_mult: float = 1.0):
         import numpy as np
         import tensorflow as tf
         self.np, self.tf = np, tf
         self.cfg = cfg.copy(SEEDED_STOCHASTIC_LAYERS=True)
         self.batch = batch
+        # the price unit: the units check (NT-326) rebuilds the census with every quote-currency quantity times
+        # this factor (prices, deltas, the target scale and mean); the window inputs are window-relative
+        self.price_mult = float(price_mult)
+        self.pred_scale = PRED_SCALE * self.price_mult
+        self.pred_mean = PRED_MEAN * self.price_mult
         self.reads: set = set()        # fields read while building and running the base model
         self.loss_reads: set = set()   # fields read by the CustomTrainModel constructor and the loss
         self.opt_reads: set = set()    # fields read by the optimizer builders
@@ -613,11 +618,11 @@ class _Census:
         n_ext = len(cfg.EXTENDED_TREND_PERIODS)
         x = (np.cumsum(rng.randn(*shape), axis=1) * 0.3).astype("float32")
         y = rng.randn(n, n_h).astype("float32")
-        last_close = (PRICE + rng.randn(n) * 100.0).astype("float32")
-        ext = (rng.randn(n, n_ext) * PRED_SCALE).astype("float32")
+        last_close = ((PRICE + rng.randn(n) * 100.0) * self.price_mult).astype("float32")
+        ext = (rng.randn(n, n_ext) * self.pred_scale).astype("float32")
         b = self.batch
         return {
-            "windows": x, "y_raw": y * PRED_SCALE + PRED_MEAN, "last_close_all": last_close,
+            "windows": x, "y_raw": y * self.pred_scale + self.pred_mean, "last_close_all": last_close,
             "x": tf.constant(x[:b]), "y": tf.constant(y[:b]), "last_close": tf.constant(last_close[:b].reshape(-1, 1)),
             "ext": tf.constant(ext[:b]),
         }
@@ -637,7 +642,7 @@ class _Census:
         model_cfg = (_recording(cfg, self.loss_reads) if record else
                      _recording(cfg, reads) if reads is not None else cfg)
         model = CustomTrainModel(
-            base_model=base, pred_scale=PRED_SCALE, pred_mean=PRED_MEAN, lambda_point=cfg.LAMBDA_POINT,
+            base_model=base, pred_scale=self.pred_scale, pred_mean=self.pred_mean, lambda_point=cfg.LAMBDA_POINT,
             lambda_local_trend=cfg.LAMBDA_LOCAL_TREND, lambda_global_trend=cfg.LAMBDA_GLOBAL_TREND,
             lambda_extended_trend=cfg.LAMBDA_EXTENDED_TREND, lambda_dir=cfg.LAMBDA_DIR, config=model_cfg,
             indicator_optimizer=pair.indicator, inputs=base.inputs, outputs=base.outputs)
