@@ -97,6 +97,9 @@ the funnel; in the morning, page 6 finished at the owner's request)._
 
 - **NT-323** (the hygiene defaults): an implementer (Sonnet medium) works on branch `nt-323` in the worktree
   `D:/Разобрать/nt/nt_323`, started from f255e82f. Next: QA (Opus medium), merge, the notebook routine, the D-018 check.
+- **NT-327** (detectors during training): an implementer (Sonnet medium) on branch `nt-327`, worktree
+  `D:/Разобрать/nt/nt_327`, from 4c6d2a93. It may not touch `core/config.py` or `configs/default.yaml` (NT-323's
+  files); NT-325 waits for NT-323's merge for the same reason. QA will be escalated (training code).
 - **Pinned worktrees (keep):**
   - `nt_exp_funnel_night` (006d0d20, the night's code);
   - `nt_exp_acc_seeds`, `nt_exp_acc_binance`, `nt_exp_acc_h`;

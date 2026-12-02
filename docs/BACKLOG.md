@@ -4493,7 +4493,7 @@ changes).
 
 **Detectors during training: the machine watches every logged signal and raises alarms**
 
-- **status:** todo
+- **status:** in-progress (2026-12-02): implementer (Sonnet medium) on branch nt-327, worktree D:/Разобрать/nt/nt_327, from 4c6d2a93; in parallel with NT-323 on disjoint files (no core/config.py, no configs/default.yaml).
 - **priority / type / role:** P1 / feature / implementer
 - **area:**
   - a new `src/neural_trade/training/monitor.py` (a Keras callback, registered in the Callbacks registry);
