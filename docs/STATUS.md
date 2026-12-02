@@ -99,14 +99,15 @@ the funnel; in the morning, page 6 finished at the owner's request)._
 
 ## In progress / blocked
 
-- **NT-323** (the hygiene defaults), repair round 1 at the implementer.
+- **NT-323** (the hygiene defaults): repair round 1 done on ef1de52e; re-QA (Opus medium) running.
   - QA: FAIL on criterion 6 (resume identity of the pinned scenarios); the other criteria are met.
   - The cause is a regression: a stored run config that lacks one of the six keys reads it at the new default. Across
     `runs/`, 386 of 498 configs read as a different network and 28 no longer parse.
   - The repair adds one shared reader for stored configs (the old values for absent keys), used by every reader of
     run directories and bundles. NT-330 is folded into it.
   - Findings filed: NT-331 (screen context, P2), NT-332 (a 19 GB test, P2).
-- **NT-327** (detectors during training), repair round 1 at the implementer.
+- **NT-327** (detectors during training): repair round 1 done on e3cf260e (thresholds re-frozen, 4.7% and 4.5% overall);
+  re-QA (qa-deep) running.
   - qa-deep: FAIL on criterion 3; the other criteria are met. Training numbers are unchanged, the hard alarms fire on
     no healthy run, and the cost is 1.16-1.29% of a GPU step.
   - The cause: two soft detectors fire on 8-10% of healthy stored runs (17-21% on hygiene runs) against the stated 5%,
