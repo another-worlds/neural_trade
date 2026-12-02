@@ -43,6 +43,7 @@ from neural_trade.training.lambda_calibration import calibrate_loss_weights
 from neural_trade.training.lambdas import ablate
 from neural_trade.training.monitor import TrainingMonitor, build_monitor
 from neural_trade.training.optim import build_optimizers
+from neural_trade.training import preflight
 
 try:
     from neural_trade.calibration import CalibrationPipeline as _CalibrationPipeline
@@ -310,6 +311,7 @@ def train_and_evaluate(
         cfg.CSV_PATH = csv_path
     cfg = _apply_config_overrides(cfg, config_overrides)
     cfg.validate()  # P0-3 / P1-4: early enforcement (added in Config refactor)
+    requested = preflight.requested_of(cfg)  # NT-325: the configuration as requested, compared before the first step
     # Seed AFTER the overrides: seeding first ignored a SEED given in config_overrides.
     seed_everything(int(getattr(cfg, 'SEED', 42)))
     set_arithmetic_rewrite(cfg)   # explicit per run (NT-047; utils.seeding)
@@ -399,6 +401,12 @@ def train_and_evaluate(
     if extra_callbacks:
         callbacks_list += list(extra_callbacks)
 
+    # NT-325 (D-074): the preflight, before the first training step: the effective configuration against the
+    # requested one, and the knob census (preflight.json in a run directory; PREFLIGHT: block raises).
+    pf_record = preflight.gate(cfg, requested, custom_model, optimizer_pair, run_context=run_context,
+                               callbacks=callbacks_list, calib_lambdas=_calib_lambdas, calibrated=calibrate is True,
+                               trains=not (os.path.exists(cfg.MODEL_PATH) and not force))
+
     actual_epochs = int(epochs) if epochs is not None else int(cfg.EPOCHS)
     # The validation size, for live dashboards (a callback sees only the model): the chance band
     # of a validation metric depends on it.
@@ -444,6 +452,7 @@ def train_and_evaluate(
             # Second write: the per-epoch logger rewrites status.json wholesale on every epoch
             # (and once more on_train_end), which would otherwise erase the first write above.
             _record_calib_failure_in_status(run_context, _calib_lambdas)
+            preflight.record_in_status(run_context, pf_record)
         # NT-028: nothing loads SCALER_PATH; it is written only as part of a run directory's record
         # (RunContext.create points it there), never into a bare working directory.
         if getattr(run_context, 'run_dir', None) is not None:
