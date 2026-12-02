@@ -768,7 +768,8 @@ def test_reused_later_trial_matches_an_independent_fresh_run_with_default_dropou
 
     base_overrides = {"CSV_PATH": str(bars_csv), "MAX_SEQUENCE_COUNT": 1500, "N_FOLDS": 2,
                       "VAL_FRACTION": 0.1, "CAL_FRACTION": 0.1, "DATA_END_PROTECTED_DAYS": SAFE_PROTECTED_DAYS,
-                      "BATCH_SIZE": 32, "EPOCHS": 2, "DATA_END": SAFE_DATA_END}
+                      "BATCH_SIZE": 32, "EPOCHS": 2, "DATA_END": SAFE_DATA_END,
+                      "VARIANCE_CONTEXT": False}  # NT-323 (D-073): the screen's window cache builds no context channels
     base = Config().override(**base_overrides)
     trial_overrides = [
         dict(SEED=0, LR=1e-3),

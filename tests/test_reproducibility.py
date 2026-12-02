@@ -82,7 +82,7 @@ def test_seed_everything_seeds_python_numpy_and_tf(tf):
     assert (r1, n1, t1) == (random.random(), np.random.rand(), float(tf.random.uniform(())))
 
 
-CLOSE_ONLY = {"INPUT_SERIES": ["close"], "INDICATOR_FAMILIES": {}}
+CLOSE_ONLY = {"INPUT_SERIES": ["close"], "INDICATOR_FAMILIES": {}, "VARIANCE_CONTEXT": False}  # NT-323: the context needs a multi-series input
 
 
 def test_a_close_only_run_after_an_ohlcv_run_in_one_process_is_unchanged(tf, tmp_path, synthetic_bars, monkeypatch):

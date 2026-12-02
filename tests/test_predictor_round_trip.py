@@ -22,7 +22,8 @@ def trained(tmp_path_factory, synthetic_bars):
     try:
         tf.keras.utils.set_random_seed(0)
         synthetic_bars.to_csv(tmp / "bars.csv", index=False)
-        cfg = Config(EPOCHS=1, BATCH_SIZE=16, MAX_SEQUENCE_COUNT=1200, PATIENCE=1, EARLY=1,
+        # NT-323 (D-073): this round trip feeds plain series windows; the variance context has its own predictor tests
+        cfg = Config(EPOCHS=1, BATCH_SIZE=16, MAX_SEQUENCE_COUNT=1200, PATIENCE=1, EARLY=1, VARIANCE_CONTEXT=False,
                      CSV_PATH=str(tmp / "bars.csv"), MODEL_PATH=str(tmp / "w.h5"),
                      SCALER_PATH=str(tmp / "s.joblib"), ARTIFACTS_DIR=str(tmp / "artifacts"))
         result = train_and_evaluate(config=cfg, epochs=1, force=True, calibrate=False, save_artifacts=True)

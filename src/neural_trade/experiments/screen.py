@@ -335,6 +335,9 @@ class ScreenSpec:
                 raise ScreenError(f"{self.where()}: base_config {self.base_config!r} not found (looked at {path})")
             cfg = _step(lambda: Config.from_yaml(path), f"base_config {self.base_config}", self.where())
         overrides = dict(self.overrides)
+        # NT-323 (D-073): the screen's window cache does not build the variance-context channels (the default since
+        # D-073), so a screen trains the network without them unless its spec says otherwise (which would be refused).
+        overrides.setdefault("VARIANCE_CONTEXT", False)
         if self.run.epochs is not None:
             overrides["EPOCHS"] = int(self.run.epochs)
         self._check_fields(overrides, "overrides")

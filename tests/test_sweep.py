@@ -1197,6 +1197,7 @@ def test_a_real_parallel_optuna_sweep_trains_on_cpu_in_two_processes_through_the
     runs = tmp_path / "runs"
     d = scenario_dict(bars_csv)
     d["overrides"]["EPOCHS"] = 1
+    d["overrides"]["VARIANCE_CONTEXT"] = False  # NT-323 (D-073): the scenario's input is close-only
     d["name"] = "swreal"
     path = tmp_path / "swreal.yaml"
     path.write_text(yaml.safe_dump(d), encoding="utf-8")
