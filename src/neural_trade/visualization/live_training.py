@@ -38,6 +38,16 @@ _SEV_COLOR = {"hard": T.CRITICAL, "soft": T.WARNING, "skipped": T.MUTED}
 #: for anything that is not a horizon (terms, groups, weights): never the horizon colours (D-014)
 _PAL = T.OTHER_SERIES
 _MAIN, _IND = _PAL[0], _PAL[3]
+#: Every loss term has ONE colour in every figure and every run (never by magnitude or position). Terms are in three
+#: groups of at most 7 so a panel never needs more colours than the theme has; the groups are never mixed in one panel.
+_CORE_TERMS = ("point", "dir", "nll", "crps", "soft_ece", "trend", "coherence")
+_PHYSICS_TERMS = ("t_perp", "casimir", "hd", "ife", "vac", "vac_overflow")
+_REG_TERMS = ("vol", "reg", "inter_reg")
+TERM_COLOR = {t: _PAL[i] for grp in (_CORE_TERMS, _PHYSICS_TERMS, _REG_TERMS) for i, t in enumerate(grp)}
+#: the metrics.jsonl column of each physics / regulariser term (validation)
+_PHYSICS_COLS = {"t_perp": "val_t_perp_loss", "casimir": "val_casimir_loss", "hd": "val_hd_loss", "ife": "val_ife_loss",
+                 "vac": "val_vac_loss", "vac_overflow": "val_vac_overflow_loss"}
+_REG_COLS = {"vol": "val_vol_loss", "reg": "val_reg_loss", "inter_reg": "val_inter_reg"}
 
 
 # ----------------------------------------------------------------------------- helpers
@@ -71,6 +81,36 @@ def _threshold(view, name: str) -> Optional[float]:
         return float(view.thresholds[name]["threshold"])
     except (KeyError, TypeError, ValueError):
         return None
+
+
+def _thr_spec(view, name: str):
+    """(threshold, severity, op) of a detector from the run's thresholds file; None when the file lacks it."""
+    try:
+        spec = view.thresholds[name]
+        return float(spec["threshold"]), str(spec.get("severity", "soft")), str(spec.get("op", "gt"))
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def _thr_text(view, name: str, label: Optional[str] = None) -> Optional[str]:
+    """'<detector>: soft alarm above 0.9' or '<detector>: stops the run below 0.01', worded by the detector's severity
+    in the thresholds file (never typed by hand, D-074)."""
+    sp = _thr_spec(view, name)
+    if sp is None:
+        return None
+    thr, sev, op = sp
+    what = "stops the run" if sev == "hard" else "soft alarm"
+    return f"{label or name}: {what} {'above' if op == 'gt' else 'below'} {thr:g}"
+
+
+def _epoch_axes(fig, n_epochs: int, *, rows=None) -> None:
+    """Whole-epoch ticks (no 1.5, 2.5 on a short run)."""
+    kw = dict(tickformat="d", dtick=1 if n_epochs <= 12 else None)
+    if rows is None:
+        fig.update_xaxes(**kw)
+    else:
+        for r in rows:
+            fig.update_xaxes(row=r, **kw)
 
 
 def _note(fig, row: int, col: int, text: str) -> None:
@@ -150,28 +190,40 @@ def _empty_figure(view, title: str, reason: str, height: int = 260):
 _HORIZON_TERMS = (("point_h{i}", "point (Huber)", "linear"), ("dir_loss_h{i}", "direction BCE (dashed: ln 2)", "linear"),
                   ("nll_h{i}", "Gaussian NLL", "linear"), ("crps_h{i}", "CRPS", "linear"),
                   ("soft_ece_h{i}", "soft ECE", "linear"))
-_OTHER_TERMS = ("vol_loss", "t_perp_loss", "casimir_loss", "hd_loss", "ife_loss", "vac_overflow_loss", "vac_loss",
-                "reg_loss", "inter_reg")
 
 
-def loss_figure(view, *, height: int = 900):
+def loss_figure(view, *, height: int = 1180):
     """The total loss in training steps (the monitor's window losses, the epoch means and the validation loss) and every
-    loss term per horizon, validation solid and training dotted."""
+    loss term per horizon, validation solid and training dotted; the physics terms and the regularisers each in their own
+    panel, every term in its own fixed colour."""
     from plotly.subplots import make_subplots
 
     rows, why = view.rows, view.not_logged()["losses"]
     if why:
         return _empty_figure(view, "Losses", why)
-    titles = ["Total loss against training steps"] + [t for _, t, _ in _HORIZON_TERMS] + ["physics and regularisers (validation)"]
-    fig = make_subplots(rows=3, cols=3, subplot_titles=titles, vertical_spacing=0.11,
-                        horizontal_spacing=0.07, specs=[[{"colspan": 3}, None, None], [{}, {}, {}], [{}, {}, {}]])
+
+    def live_terms(cols):
+        used = [(t, c) for t, c in cols.items() if _arr(rows, c) is not None and np.nanmax(np.abs(_arr(rows, c))) > 0]
+        zero = [t for t in cols if t not in dict(used)]
+        return used, zero
+
+    phys, phys_zero = live_terms(_PHYSICS_COLS)
+    regs, regs_zero = live_terms(_REG_COLS)
+
+    def title(base, zero):
+        return base + (f"; exactly 0 or absent: {', '.join(zero)}" if zero else "")
+
+    titles = (["Total loss against training steps"] + [t for _, t, _ in _HORIZON_TERMS]
+              + [title("regularisers (validation, log)", regs_zero), title("physics terms (validation, log)", phys_zero)])
+    fig = make_subplots(rows=4, cols=3, subplot_titles=titles, vertical_spacing=0.085, horizontal_spacing=0.07,
+                        specs=[[{"colspan": 3}, None, None], [{}, {}, {}], [{}, {}, {}], [{"colspan": 3}, None, None]])
     # -- total loss
     st = view.steps
     ends = _epoch_end_steps(view)
     ep = _epochs(rows)
     xs_end = ends if ends is not None else ep
     if st:
-        _add(fig, 1, 1, [s["step"] for s in st], [s.get("loss") for s in st], name="window loss (train, every N batches)",
+        _add(fig, 1, 1, [s_["step"] for s_ in st], [s_.get("loss") for s_ in st], name="window loss (train, every N batches)",
              color=T.INK_2, dash=T.TRAIN_DASH, width=1.5, hover="step %{x}: %{y:.4g}<extra>train window</extra>")
     loss, val = _arr(rows, "loss"), _arr(rows, "val_loss")
     if loss is not None:
@@ -202,22 +254,21 @@ def loss_figure(view, *, height: int = 900):
         if not drawn:
             _note(fig, r, c, f"no {key.format(i='N')} in metrics.jsonl")
         fig.update_xaxes(title_text="epoch" if r == 3 else None, row=r, col=c)
-    # -- the rest of the terms (validation; not per horizon)
-    drawn = False
-    for k, name in enumerate(_OTHER_TERMS):
-        v = _arr(rows, "val_" + name)
-        if v is not None and np.nanmax(np.abs(v)) > 0:
-            _add(fig, 3, 3, ep, T.positive(v), name=name.replace("_loss", ""), color=T.OTHER_SERIES[k % len(T.OTHER_SERIES)],
-                 marker=True, group="o" + name)
-            drawn = True
-    if drawn:
-        fig.update_yaxes(type="log", row=3, col=3)
-    else:
-        _note(fig, 3, 3, "every physics and regularisation term is 0 or absent in this run")
+    # -- regularisers and physics terms: one panel each, every term in its own fixed colour
+    for (r, c), terms, what in (((3, 3), regs, "regulariser"), ((4, 1), phys, "physics")):
+        if terms:
+            for t, col in terms:
+                _add(fig, r, c, ep, T.positive(_arr(rows, col)), name=t, color=TERM_COLOR[t], marker=True, group="o" + t)
+            fig.update_yaxes(type="log", row=r, col=c)
+        else:
+            _note(fig, r, c, f"every {what} term is 0 or absent in this run")
+    fig.update_xaxes(title_text="epoch", row=4, col=1)
     _legend_key(fig, 1, 1, [("validation (solid)", T.VAL_DASH), ("training (dotted)", T.TRAIN_DASH)])
     sub = ("a loss that jumps, stops falling from the first epoch, or leaves its validation twin far behind is the "
            "first sign of a bad run; direction BCE above ln 2 (dashed) is worse than a constant 0.5")
     _title(fig, view, "Losses per term", sub, height)
+    _epoch_axes(fig, len(rows))
+    fig.update_xaxes(tickformat=None, dtick=None, row=1, col=1)
     return fig
 
 
@@ -241,22 +292,9 @@ def _term_shares(row: Dict[str, Any], prefix: str, group: Optional[str] = None) 
     return out
 
 
-def _term_colors(rows) -> Dict[str, str]:
-    """One colour per loss term, the same in every panel that stacks terms; the largest terms by value share come first."""
-    mean: Dict[str, List[float]] = {}
-    for r in rows:
-        sh = _term_shares(r, "contrib_")
-        tot = sum(sh.values()) or 1.0
-        for n, v in sh.items():
-            mean.setdefault(n, []).append(v / tot)
-    names = sorted(mean, key=lambda n: -float(np.mean(mean[n])))
-    names += sorted({str(k)[len("probe_grad_share_"):].rsplit("_", 1)[0] for r in rows for k in r
-                     if str(k).startswith("probe_grad_share_")} - set(names))
-    return {n: _PAL[i % len(_PAL)] for i, n in enumerate(names)}
-
-
-def _stack(fig, row, col, ep, rows, prefix, group, label, colors, shown, *, top=6):
-    """Stacked bars of each term's share; the ``top`` terms by mean share keep their own bar, the rest are 'other'."""
+def _stack(fig, row, col, ep, rows, prefix, group, label, shown):
+    """Stacked bars of each core term's share in its fixed colour; every other term (physics, regularisers, ...) is summed
+    into one grey 'other' bar."""
     import plotly.graph_objects as go
 
     names = sorted({n for r in rows for n in _term_shares(r, prefix, group)})
@@ -265,14 +303,15 @@ def _stack(fig, row, col, ep, rows, prefix, group, label, colors, shown, *, top=
         return False
     tot = np.nansum(np.vstack(list(series.values())), axis=0)
     share = {n: np.divide(y, tot, out=np.full_like(y, np.nan), where=(tot > 0)) for n, y in series.items()}
-    order = sorted(share, key=lambda n: -np.nanmean(share[n]))
-    keep, rest = order[:top], order[top:]
-    parts = [(n, share[n], colors.get(n, T.MUTED)) for n in keep]
+    keep = [t for t in _CORE_TERMS if t in share]
+    rest = [n for n in names if n not in keep]
+    parts = [(n, share[n], TERM_COLOR[n]) for n in keep]
     if rest:
-        parts.append((f"other ({len(rest)} terms)", np.nansum(np.vstack([share[n] for n in rest]), axis=0), T.NEUTRAL))
+        parts.append(("other terms", np.nansum(np.vstack([share[n] for n in rest]), axis=0), T.NEUTRAL))
     for n, y, c in parts:
+        what = f"other terms ({len(rest)}: {', '.join(rest)})" if n == "other terms" else n
         fig.add_trace(go.Bar(x=ep, y=y, name=n, marker_color=c, legend="legend2", legendgroup="bar-" + n,
-                             showlegend=n not in shown, hovertemplate=f"{n}: %{{y:.1%}}<extra></extra>"), row=row, col=col)
+                             showlegend=n not in shown, hovertemplate=f"{what}: %{{y:.1%}}<extra></extra>"), row=row, col=col)
         shown.add(n)
     fig.update_yaxes(range=[0, 1], tickformat=".0%", title_text=label, row=row, col=col)
     return True
@@ -303,7 +342,7 @@ def gradient_figure(view, *, height: int = 1000):
     clip = cfg.get("GRAD_CLIP_NORM")
     if drawn:
         if clip:
-            _ref_line(fig, 1, 1, float(clip), f"clip {float(clip):g}", color=T.CRITICAL, log=True)
+            _ref_line(fig, 1, 1, float(clip), f"clip {float(clip):g}", log=True)
         fig.update_yaxes(type="log", row=1, col=1)
     else:
         _note(fig, 1, 1, "no grad_global_norm / grad_norm_max_* (NT-037) in metrics.jsonl")
@@ -318,7 +357,7 @@ def gradient_figure(view, *, height: int = 1000):
     thr = _threshold(view, "oscillation_clipped")
     if drawn:
         if thr is not None:
-            _ref_line(fig, 1, 2, thr, f"monitor: oscillation above {thr:g}", color=T.WARNING)
+            _ref_line(fig, 1, 2, thr, _thr_text(view, "oscillation_clipped", "monitor"))
         fig.update_yaxes(range=[0, 1.02], tickformat=".0%", row=1, col=2)
     else:
         _note(fig, 1, 2, "no grad_clip_steps_* or n_steps in metrics.jsonl")
@@ -335,37 +374,48 @@ def gradient_figure(view, *, height: int = 1000):
         _note(fig, 1, 3, "no lr_used / lr_indicator_used in metrics.jsonl")
     # (2,1) gradient shares
     last = rows[-1]
-    colors, shown = _term_colors(rows), set()
+    shown = set()
     groups = sorted({k.rsplit("_", 1)[-1] for k in last if str(k).startswith("probe_grad_share_")})
     if groups:
         group = "trunk" if "trunk" in groups else groups[0]
-        _stack(fig, 2, 1, ep, rows, "probe_grad_share_", group, f"share of the {group} gradient", colors, shown)
+        _stack(fig, 2, 1, ep, rows, "probe_grad_share_", group, f"share of the {group} gradient", shown)
         fig.layout.annotations[3].text = f"gradient share per term ({group} group)"
     else:
         _note(fig, 2, 1, "per-term gradient shares need PROBE_GRADIENTS: true (about 10% slower); this run has it off")
     # (2,2) value shares
-    if not _stack(fig, 2, 2, ep, rows, "contrib_", None, "share of the loss value", colors, shown):
+    if not _stack(fig, 2, 2, ep, rows, "contrib_", None, "share of the loss value", shown):
         _note(fig, 2, 2, "no contrib_* in metrics.jsonl")
     fig.update_layout(barmode="stack")
-    # (2,3) loss weights: every weight is drawn; the ones that moved or sit at the calibration clamp get a colour and a legend key
+    # (2,3) loss weights: all drawn; the ones that moved or sit at the calibration clamp are highlighted. A core term keeps
+    # its fixed colour; every other weight is one neutral group (named in the hover).
+    import plotly.graph_objects as go
+
     drawn = False
     lo, hi = cfg.get("CALIB_LAMBDA_MIN"), cfg.get("CALIB_LAMBDA_MAX")
-    k = 0
+    n_other = 0
     for key in sorted(k_ for k_ in last if str(k_).startswith("lambda_")):
         a = _arr(rows, key)
         if a is None or not np.nanmax(np.abs(a)) > 0:
             continue
         name = key[len("lambda_"):]
+        term = name[:-len("_outer")] if name.endswith("_outer") else name
         at_clamp = any(c is not None and np.isfinite(a).any() and np.nanmin(np.abs(a - float(c)) / float(c)) < 1e-3
                        for c in (lo, hi))
         moved = np.nanmax(a) / max(np.nanmin(a), 1e-12) > 1.1
-        if at_clamp or moved:
-            _add(fig, 2, 3, ep, T.positive(a), name=name + (" (at clamp)" if at_clamp else ""),
-                 color=_PAL[k % len(_PAL)], marker=True, group="l" + key, legend="legend3")
-            k += 1
+        if (at_clamp or moved) and term in _CORE_TERMS:
+            _add(fig, 2, 3, ep, T.positive(a), name=name + (" (at clamp)" if at_clamp else ""), color=TERM_COLOR[term],
+                 marker=True, group="l" + key, legend="legend3")
+        elif at_clamp or moved:
+            n_other += 1
+            _add(fig, 2, 3, ep, T.positive(a), name=name + (" (at clamp)" if at_clamp else ""), color=T.INK_2, width=1.5,
+                 marker=True, group="l" + key, show=False, legend="legend3")
         else:
             _add(fig, 2, 3, ep, T.positive(a), name=name, color=T.MUTED, width=1, group="l" + key, show=False)
         drawn = True
+    if n_other:
+        fig.add_trace(go.Scatter(x=[None], y=[None], mode="lines", name=f"other weights that moved or sit at the clamp "
+                                 f"({n_other}; names in the hover)", line=dict(color=T.INK_2, width=1.5), legend="legend3", showlegend=True),
+                      row=2, col=3)
     if drawn:
         for key, name in (("CALIB_LAMBDA_MIN", "clamp min"), ("CALIB_LAMBDA_MAX", "clamp max")):
             if cfg.get(key):
@@ -384,6 +434,7 @@ def gradient_figure(view, *, height: int = 1000):
                      title=dict(text="loss terms")),
         legend3=dict(orientation="v", x=1.01, xanchor="left", y=0.30, yanchor="top", font=dict(size=9),
                      title=dict(text="weights that moved or sit at the clamp (grey: the others, in the hover)")))
+    _epoch_axes(fig, len(rows))
     return fig
 
 
@@ -392,16 +443,17 @@ def _probe_series(view, key: str) -> Tuple[Optional[np.ndarray], Optional[np.nda
     """(epochs 1-based, values) of a probe statistic; (None, None) when no probe line carries it."""
     xs, ys = [], []
     for p in view.probe:
-        v = (p.get("stats") or {}).get(key)
-        if v is not None:
+        stats = p.get("stats") or {}
+        if key in stats:
             xs.append(int(p.get("epoch", len(xs))) + 1)
-            ys.append(float(v))
+            ys.append(float("nan") if stats[key] is None else float(stats[key]))   # null = non-finite that epoch: a gap
     return (np.asarray(xs, float), np.asarray(ys, float)) if xs else (None, None)
 
 
 def saturation_figure(view, *, height: int = 760):
     """GRU saturation, the share of up calls (collapse zones), the variance head at its floor, the spread of P(up),
     sigma against the target's spread, non-finite gradient steps; the monitor's thresholds drawn where it has one."""
+    import plotly.graph_objects as go
     from plotly.subplots import make_subplots
 
     rows = view.rows
@@ -424,7 +476,7 @@ def saturation_figure(view, *, height: int = 760):
                      width=1.5)
         thr = _threshold(view, "gru_saturation")
         if thr is not None:
-            _ref_line(fig, 1, 1, thr, f"monitor stops above {thr:g}", color=T.CRITICAL)
+            _ref_line(fig, 1, 1, thr, _thr_text(view, "gru_saturation", "monitor"))
         fig.update_yaxes(range=[0, 1.02], row=1, col=1)
     else:
         _note(fig, 1, 1, "no probe/gru_saturation: no probe.jsonl (the monitor's output probe did not run)")
@@ -439,8 +491,10 @@ def saturation_figure(view, *, height: int = 760):
                      show=first(h + nm), marker=(pre == "val_"), width=2 if pre == "val_" else 1.5)
                 drawn = True
     if drawn:
-        for y0, y1 in ((0.0, 0.03), (0.97, 1.0)):
-            fig.add_hrect(y0=y0, y1=y1, fillcolor=T.CRITICAL, opacity=0.18, line_width=0, row=1, col=2)
+        zone = _threshold(view, "p_up_collapsed")           # the detector's own threshold: the minority call below it
+        if zone is not None:
+            for y0, y1 in ((0.0, zone), (1.0 - zone, 1.0)):
+                fig.add_hrect(y0=y0, y1=y1, fillcolor=T.CRITICAL, opacity=0.18, line_width=0, row=1, col=2)
         fig.add_hline(y=0.5, line=dict(color=T.NEUTRAL, dash="dash", width=1), row=1, col=2)
         fig.update_yaxes(range=[0, 1], row=1, col=2)
     else:
@@ -468,7 +522,7 @@ def saturation_figure(view, *, height: int = 760):
     if drawn:
         thr = _threshold(view, "p_up_constant")
         if thr is not None:
-            _ref_line(fig, 2, 1, thr, f"monitor stops below {thr:g}", color=T.CRITICAL)
+            _ref_line(fig, 2, 1, thr, _thr_text(view, "p_up_constant", "monitor"))
     else:
         _note(fig, 2, 1, "no probe/p_up_std_h*: no probe.jsonl")
     # (2,2) sigma ratio
@@ -483,20 +537,27 @@ def saturation_figure(view, *, height: int = 760):
         for nm in ("sigma_collapse", "sigma_explode"):
             thr = _threshold(view, nm)
             if thr is not None:
-                _ref_line(fig, 2, 2, thr, f"{nm.replace('_', ' ')} {thr:g}", color=T.CRITICAL, log=True)
+                _ref_line(fig, 2, 2, thr, _thr_text(view, nm), log=True)
         fig.update_yaxes(type="log", row=2, col=2)
     else:
         _note(fig, 2, 2, "no probe/sigma_ratio_h*: no probe.jsonl")
     # (2,3) non-finite gradient steps
     a = _arr(rows, "nonfinite_grad_steps")
     if a is not None:
-        _add(fig, 2, 3, ep, a, name="non-finite steps", color=T.CRITICAL, marker=True)
+        _add(fig, 2, 3, ep, a, name="non-finite steps", color=T.INK_2, marker=True)
+        bad = np.where(a > 0, a, np.nan)
+        if np.isfinite(bad).any():      # a status colour only as a shaped marker on the epochs that had one
+            ok = np.isfinite(bad)
+            fig.add_trace(go.Scatter(x=ep[ok], y=bad[ok], mode="markers", name="epoch with non-finite steps",
+                                     marker=dict(symbol="x", size=11, color=T.CRITICAL, line=dict(width=2, color=T.CRITICAL)),
+                                     hovertemplate="epoch %{x}: %{y:.0f} non-finite steps<extra></extra>"), row=2, col=3)
     else:
         _note(fig, 2, 3, "no nonfinite_grad_steps in metrics.jsonl")
     for c in (1, 2, 3):
         fig.update_xaxes(title_text="epoch", row=2, col=c)
+    _epoch_axes(fig, len(rows))
     sub = ("saturation near 1, up calls pinned to 0% or 100%, a constant P(up) or sigma far from the target's spread "
-           "are the collapse signatures; red dashed lines are the monitor's frozen thresholds")
+           "are the collapse signatures; dashed lines are the monitor's frozen thresholds, worded by their severity")
     _title(fig, view, "Saturation and collapse", sub, height)
     return fig
 
@@ -554,7 +615,8 @@ def distribution_figure(view, *, height: int = 1000):
                 fig.update_xaxes(title_text="log10 (sigma / target spread)", row=r, col=c)
             fig.update_yaxes(tickformat=".0%", row=r, col=c)
         for r, key in ((3, "p_up_q"), (4, "sigma_ratio_q")):
-            qs = [(int(p["epoch"]) + 1, (p.get(key) or {}).get(h)) for p in probe if (p.get(key) or {}).get(h)]
+            qs = [(int(p["epoch"]) + 1, (p.get(key) or {}).get(h)) for p in probe
+                  if (p.get(key) or {}).get(h) and None not in (p.get(key) or {}).get(h)]
             if not qs:
                 _note(fig, r, c, f"no {key} for {h}")
                 continue
@@ -571,6 +633,7 @@ def distribution_figure(view, *, height: int = 1000):
                 fig.update_yaxes(type="log", row=r, col=c)
             fig.update_xaxes(title_text="epoch" if r == 4 else None, row=r, col=c)
     fig.update_layout(barmode="overlay", bargap=0.02)
+    _epoch_axes(fig, len(probe), rows=(3, 4))
     sub = (f"{int(probe[-1].get('step', 0))} optimizer steps in; one fixed batch of validation windows (the monitor's probe), "
            "so the epochs are comparable; bands are the 5% to 95% range, the line the median")
     _title(fig, view, "Distributions of P(up) and sigma", sub, height)
@@ -626,7 +689,7 @@ def baseline_figure(view, *, height: int = 820):
             _add(fig, 1, 3, ep, skill, name=lab, color=col, group=h, show=False, marker=True)
             n = _n_eff(view, h, rows)
             if n:
-                fig.add_hline(y=S.Z95 ** 2 / n, line=dict(color=col, dash="dot", width=1), row=1, col=3)
+                fig.add_hline(y=S.Z95 ** 2 / n, line=dict(color=col, dash="dash", width=1), row=1, col=3)
                 any_band = True
         bal = _arr(rows, f"val_dir_bal_acc_{h}")
         if bal is not None:
@@ -657,9 +720,10 @@ def baseline_figure(view, *, height: int = 820):
     fig.add_hline(y=0.5, line=dict(color=T.NEUTRAL, dash="dash", width=1), row=2, col=3)
     for c in (1, 2, 3):
         fig.update_xaxes(title_text="epoch", row=2, col=c)
-    _legend_key(fig, 1, 1, [("solid: validation", T.VAL_DASH), ("dashed: the baseline", "dash")])
+    _legend_key(fig, 1, 1, [("solid: validation", T.VAL_DASH), ("dashed: the baseline or a no-skill ceiling", "dash")])
+    _epoch_axes(fig, len(rows))
     band = ("shaded bands: where a head without skill lands 95% of the time on this validation block (n_eff = "
-            "samples // horizon bars); dotted lines in Brier skill: the ceiling of no skill" if any_band else
+            "samples // horizon bars); dashed horizon-coloured lines in Brier skill: the ceiling of no skill" if any_band else
             "no noise bands: the validation size or the horizon steps are not in this run's logs")
     sub = ("the question of the first minutes: is the head at or above the base-rate predictor? " + band)
     _title(fig, view, "Validation against the simple baselines", sub, height)
@@ -775,11 +839,13 @@ def alarm_strip_html(view) -> str:
 def status_html(view) -> str:
     """The run's state, progress and counts in one line."""
     state, text = view.state()
-    col = {"training": T.GOOD, "paused": T.WARNING, "finished": T.GOOD, "stopped by user": T.WARNING,
-           "stopped by alarm": T.CRITICAL, "stopping": T.WARNING}.get(state, T.MUTED)
+    # status colours are for bad outcomes only, with a shape; every other state is neutral text
+    bad = state in ("stopped by alarm", "failed", "stalled")
+    col = T.CRITICAL if bad else T.INK
+    mark = "&#10006; " if bad else ""
     c = view.alarm_counts()
     last = view.rows[-1] if view.rows else {}
-    bits = [f"<b style='color:{col}'>{html.escape(state)}</b> - {html.escape(text)}"]
+    bits = [f"<b style='color:{col}'>{mark}{html.escape(state)}</b> - {html.escape(text)}"]
     if last.get("val_loss") is not None:
         bits.append(f"val loss {float(last['val_loss']):.4g}")
     if last.get("sec_per_step"):

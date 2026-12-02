@@ -217,14 +217,14 @@ Solid is validation, dotted is training; the grey and amber series are not horiz
   epoch mean; the validation loss), then every term per horizon and the physics and regularisation terms on a log
   axis. A validation line that climbs while its dotted training twin falls is overfitting; direction BCE above ln 2
   (dashed) is worse than a constant 0.5.
-- **`gradients_figure`:** gradient norms against the clip level (red dashed), the share of steps clipped against the
+- **`gradients_figure`:** gradient norms against the clip level (dashed), the share of steps clipped against the
   monitor's oscillation line, the learning rates, the gradient share per term (needs `PROBE_GRADIENTS`) beside each
   term's share of the loss value, and the loss weights; a weight that moved or sits at the calibration clamp (dashed
   lines) gets its own colour. A term holding nearly all the gradient, or a clipped share above the line, means the
   learning rate or a weight is wrong.
 - **`saturation_figure`:** the share of Bi-GRU outputs near +-1, the share of up calls with the collapse zones (below 3%
   and above 97%) shaded, the variance head at its floor, the spread of P(up) and sigma against the target's spread on
-  the monitor's fixed probe batch, and non-finite gradient steps. Red dashed lines are the monitor's thresholds.
+  the monitor's fixed probe batch, and non-finite gradient steps. Dashed lines are the monitor's thresholds, worded by severity (soft alarm or stops the run).
 - **`distributions_figure`:** per horizon, the histogram of P(up) and of log10 (sigma / the target's spread) at the first
   and the latest epoch, and their 5-50-95% quantiles epoch by epoch. A P(up) histogram collapsing to one spike, or
   sigma sliding away from the target's spread (the dashed zero), is the early look of a dead head.

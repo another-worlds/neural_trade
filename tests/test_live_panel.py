@@ -41,6 +41,7 @@ def _epoch_row(e: int, *, grad=True, base=True, probe_grad=False):
     for t in ("point", "dir", "nll", "crps", "vol"):
         r[f"contrib_{t}"] = 1.0 + 0.1 * len(t)
         r[f"lambda_{t}"] = 1.0
+    r.update(val_t_perp_loss=0.4, val_casimir_loss=0.001 * (e + 1), val_hd_loss=0.04)     # ife, vac, vac_overflow: absent
     r["lambda_pnl"] = 0.1 if e == 0 else 0.5            # one weight moves, one sits at the clamp (config below)
     if grad:
         r.update(grad_global_norm=8.0 - e, grad_norm_max_main=15.0, grad_norm_max_indicator=12.0,
@@ -132,7 +133,7 @@ def test_state_is_told_from_the_run_s_own_files(tmp_path):
     _jl(d / "metrics.jsonl", [_epoch_row(0)])
     v = RunView(d, stale_after=60)
     assert v.state()[0] == "training"
-    assert v.state(now=time.time() + 3600)[0] == "idle"                          # silent for an hour, never "done"
+    assert v.state(now=time.time() + 3600)[0] == "stalled"                          # silent for an hour, never "done"
     _jl(d / "control.jsonl", [{"action": "pause"}])
     v.refresh()
     assert v.state()[0] == "paused"
@@ -223,7 +224,7 @@ def test_gradient_figure_shows_shares_when_the_probe_is_on_and_says_why_when_it_
 def test_loss_weights_that_moved_or_sit_at_the_clamp_get_a_legend_key(full_run):
     fig = L.gradient_figure(RunView(full_run))
     keyed = [t.name for t in fig.data if t.legend == "legend3" and t.showlegend]
-    assert any(n.startswith("pnl") for n in keyed)                 # moved from 0.1 to 0.5, and at the clamp at epoch 0
+    assert any(n.startswith("other weights") for n in keyed)       # pnl moved 0.1 -> 0.5 and sat at the clamp: one neutral group key
     assert not any(n.startswith("point") for n in keyed)           # constant 1.0: grey, named in the hover only
 
 

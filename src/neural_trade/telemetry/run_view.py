@@ -86,7 +86,7 @@ def _read_json(path: Path) -> Optional[Dict[str, Any]]:
 class RunView:
     """The live view of one run directory; call :meth:`refresh` to pick up what was appended."""
 
-    def __init__(self, run_dir, *, stale_after: float = 180.0):
+    def __init__(self, run_dir, *, stale_after: float = 300.0):
         self.run_dir = Path(run_dir)
         if not self.run_dir.is_dir():
             raise FileNotFoundError(f"{self.run_dir} is not a run directory")
@@ -203,29 +203,36 @@ class RunView:
         return self._thresholds
 
     def state(self, now: Optional[float] = None) -> Tuple[str, str]:
-        """``(state, text)``. State: ``training``, ``paused``, ``stopping``, ``finished``, ``stopped by user``,
-        ``stopped by alarm`` or ``idle`` (nothing was written for ``stale_after`` seconds and the run never said it is done)."""
+        """``(state, text)``. States, in the order they are decided: ``failed`` (the launching session recorded an error),
+        ``stopped by user``, ``stopped by alarm`` (a hard alarm), ``stopping`` (Stop pressed, the run is still ending),
+        ``finished`` (``status.json`` says done), ``paused``, ``stalled`` (no file of the run changed for ``stale_after``
+        seconds and it never said it is done: a crashed or abandoned run), ``training``; ``idle`` when the directory holds
+        no training data at all."""
         now = time.time() if now is None else now
         n = len(self.rows)
         hard = next((a for a in self.alarms if a.get("severity") == HARD), None)
         acts = [c.get("action") for c in self.control]
+        if "failed" in acts:
+            err = next((c.get("error") for c in reversed(self.control) if c.get("action") == "failed"), "")
+            return "failed", f"the training raised: {err}"
         if self.status.get("stopped_by_user") or "stopped" in acts:
             return "stopped by user", f"stopped by the user after {n} epoch(s)"
         if hard is not None:
             return "stopped by alarm", (f"hard alarm '{hard.get('detector')}' at step {hard.get('step')}, "
                                         f"epoch {hard.get('epoch')}")
-        if "stop" in acts and not self.status.get("done"):
+        if "stop" in acts:
             return "stopping", "Stop was pressed: finishing the current batch, then evaluating"
         if self.status.get("done"):
             return "finished", f"finished, {self.status.get('epochs_completed', n)} epoch(s)"
         if acts and acts[-1] == "pause":
             return "paused", f"paused after {n} epoch(s)"
-        age = now - self.last_change if self.last_change else float("inf")
-        if age <= self.stale_after:
-            return "training", f"{n} epoch(s) done" + (f" of {self.total_epochs}" if self.total_epochs else "")
-        if n == 0 and not self.steps and not self.status:
+        if not (n or self.steps or self.status or self.last_change):
             return "idle", "no training data in this run directory"
-        return "idle", f"no update for {age / 60:.1f} min and the run never reported it is done"
+        age = now - self.last_change if self.last_change else float("inf")
+        if age > self.stale_after:
+            return "stalled", (f"no file of the run changed for {age / 60:.1f} min and it never reported it is done "
+                               f"(a crashed or abandoned run; the rule is {self.stale_after / 60:g} min)")
+        return "training", f"{n} epoch(s) done" + (f" of {self.total_epochs}" if self.total_epochs else "")
 
     def not_logged(self) -> Dict[str, str]:
         """For each live view, why it has nothing to draw ('' when it has data): the reason is shown instead of

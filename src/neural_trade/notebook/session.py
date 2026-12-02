@@ -124,11 +124,12 @@ class TrainingSession:
 
     def stop(self):
         already = self._stop.is_set()
+        live = self.status in ("training", "paused", "ready")
         self._stop.set()
         self._pause.clear()
-        if self.status in ("training", "paused", "ready"):
+        if live:
             self._set_status("stopping")
-        if not already:
+        if live and not already:               # a Stop on a run that is already over records nothing: no "stopping" forever
             self._record_control("stop")
 
     @property
@@ -214,6 +215,7 @@ class TrainingSession:
             self._set_status("stopped early - evaluated" if self._stop.is_set() else "finished")
         except BaseException as exc:  # surfaced by wait()
             self.error = exc
+            self._record_control("failed", error=f"{type(exc).__name__}: {exc}"[:300])
             self._set_status(f"failed: {exc!r}"[:200])
             logger.exception("training failed")
         finally:

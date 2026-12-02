@@ -35,7 +35,7 @@ logger = logging.getLogger(__name__)
 VIEWS = {"Alarms": "alarms_figure", "Losses": "losses_figure", "Gradients and LR": "gradients_figure",
          "Saturation": "saturation_figure", "P(up) and sigma": "distributions_figure",
          "Against baselines": "baselines_figure"}
-_DONE_STATES = ("finished", "stopped by user", "stopped by alarm")
+_DONE_STATES = ("finished", "stopped by user", "stopped by alarm", "failed", "stalled")
 
 
 def newest_notebook_run(runs_dir="runs") -> Path:
@@ -60,7 +60,7 @@ def newest_notebook_run(runs_dir="runs") -> Path:
 
 
 class LivePanel:
-    def __init__(self, run_dir, *, session=None, refresh_seconds: float = 5.0, stale_after: float = 180.0):
+    def __init__(self, run_dir, *, session=None, refresh_seconds: float = 5.0, stale_after: float = 300.0):
         self.view = RunView(run_dir, stale_after=stale_after)
         self.session = session
         self.refresh_seconds = float(refresh_seconds)
@@ -205,8 +205,11 @@ class LivePanel:
 
     # ------------------------------------------------------------------ polling
     def watch(self, *, interval: Optional[float] = None) -> "LivePanel":
-        """Redraw in a background thread every ``interval`` seconds while the run trains; it ends by itself once the run
-        is done (finished, stopped or failed) after one last redraw. Safe to call twice."""
+        """Redraw in a background thread every ``interval`` seconds while the run trains. It ends by itself, after one last
+        redraw, when the run reaches a final state: finished, stopped by the user, stopped by a hard alarm, failed (a
+        launched run whose training raised: the header shows the error) or stalled (an attached run in which no file
+        changed for ``stale_after`` seconds, default 300 = 5 min, without ever reporting done). A stalled run that
+        resumes needs ``watch()`` again. Safe to call twice."""
         if self._thread is not None and self._thread.is_alive():
             return self
         self._stop_watch.clear()
@@ -217,6 +220,8 @@ class LivePanel:
                 try:
                     changed = self.refresh()
                     state = self.view.state()[0]
+                    if state == "stalled" and self.session is not None and self.session.running:
+                        state = "training"          # our own thread is alive: a long epoch, not a dead run
                     if changed or state in _DONE_STATES or self._w is None:
                         self._redraw()
                     if state in _DONE_STATES and not changed:
