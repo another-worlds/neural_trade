@@ -20,6 +20,13 @@ overrides:
   SHUFFLE_BUFFER: 0
   BATCH_SIZE: 1024
   EPOCHS: 14
+  # NT-323 (D-073): the pre-D-073 network this study was run on, set explicitly now that the defaults are the hygiene bundle.
+  DIRECTION_SKIP_INIT: glorot
+  DIRECTION_SKIP_STANDARDIZE: false
+  DIRECTION_DEEP_ZERO_INIT: false
+  VARIANCE_CONTEXT: false
+  TRUNK_INPUT_NORM: none
+  LAMBDA_EXTENDED_TREND: 0.1
 variants:
   no_skip: {DIRECTION_SKIP: false}
   chan_norm: {TRUNK_INPUT_NORM: standardize}

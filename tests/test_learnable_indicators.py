@@ -8,9 +8,10 @@ import tensorflow as tf
 import neural_trade.utils.math as mh
 from neural_trade.core.config import Config
 from neural_trade.models.layers import LearnableIndicators
+from tests.pre_d073 import PRE_D073
 
 # the pre-NT-047 default this file pins: close-only input, the four families (18 logits)
-OLD = dict(INPUT_SERIES=["close"], INDICATOR_FAMILIES={})
+OLD = dict(INPUT_SERIES=["close"], INDICATOR_FAMILIES={}, **PRE_D073)
 
 B, T = 16, 60
 

@@ -13,7 +13,8 @@ from neural_trade.core.config import Config
 from neural_trade.core.exceptions import InvalidConfigurationError
 from neural_trade.indicators import Indicators, indicator_instances, num_learnable_logits
 
-SMALL = dict(MAX_SEQUENCE_COUNT=1500, EXTENDED_TREND_PERIODS=[10, 15, 20])
+# NT-323 (D-073): these tests are about the 5 OHLCV channels; the variance context (on by default) adds 7 more
+SMALL = dict(MAX_SEQUENCE_COUNT=1500, EXTENDED_TREND_PERIODS=[10, 15, 20], VARIANCE_CONTEXT=False)
 
 
 def _num_channels(cfg) -> int:
@@ -40,7 +41,7 @@ def test_more_or_fewer_instances_is_a_config_change():
 
 
 def test_input_series_is_validated():
-    assert Config(INPUT_SERIES=["close"]).input_series() == ("close",)
+    assert Config(INPUT_SERIES=["close"], VARIANCE_CONTEXT=False).input_series() == ("close",)
     assert Config().close_channel() == 3
     with pytest.raises(InvalidConfigurationError):
         Config(INPUT_SERIES=["open", "high", "low"])  # no close
@@ -53,7 +54,7 @@ def test_input_series_is_validated():
 def test_a_volume_family_with_a_close_only_input_is_refused(tf):
     from neural_trade.models.layers import LearnableIndicators
 
-    cfg = Config(INPUT_SERIES=["close"])  # default families include volume readers
+    cfg = Config(INPUT_SERIES=["close"], VARIANCE_CONTEXT=False)  # default families include volume readers
     layer = LearnableIndicators(cfg)
     with pytest.raises(ValueError, match="INPUT_SERIES"):
         layer([tf.zeros([2, cfg.LOOKBACK]), tf.zeros([2, num_learnable_logits(cfg)])])
@@ -123,9 +124,9 @@ def test_processor_blocks_scale_ohlcv_and_keep_close_raw_windows(real_slice):
 def test_model_input_shape_follows_input_series(tf):
     from neural_trade.models.gru_attention import build_gru_attention
 
-    m = build_gru_attention(Config())
+    m = build_gru_attention(Config(VARIANCE_CONTEXT=False))  # NT-323: 5 series channels, no context channels
     assert tuple(m.inputs[0].shape) == (None, 60, 5)
-    m_old = build_gru_attention(Config(INPUT_SERIES=["close"], INDICATOR_FAMILIES={}))
+    m_old = build_gru_attention(Config(INPUT_SERIES=["close"], INDICATOR_FAMILIES={}, VARIANCE_CONTEXT=False))
     assert tuple(m_old.inputs[0].shape) == (None, 60)
 
 

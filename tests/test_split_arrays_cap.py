@@ -9,6 +9,7 @@ import pandas as pd
 import pytest
 
 from neural_trade.core.config import Config
+from tests.pre_d073 import PRE_D073
 from neural_trade.data.processor import DataProcessor, _select_fold, split_arrays
 from neural_trade.data.scaling import WindowNormalizer, fit_target_scaler
 from neural_trade.data.splits import make_purged_splits
@@ -29,6 +30,7 @@ def _frame(n, seed=3):
 def _cfg(**kw):
     base = dict(LOOKBACK=60, HORIZON_STEPS=[10, 15, 20], EXTENDED_TREND_PERIODS=[10, 15, 20],
                 MAX_SEQUENCE_COUNT=1500, N_FOLDS=3, FOLD_INDEX=-1, INPUT_SERIES=["close"], WINDOW_STEP=1)
+    base.update(PRE_D073)  # NT-323 (D-073): this tests the windowing, not the context channels
     base.update(kw)
     return Config(**base)
 

@@ -22,7 +22,7 @@ LEGACY_DEFAULTS = {
     "CALIB_DAMPING_POINT": None, "CALIB_DAMPING_TREND": 0.0, "CALIB_DAMPING_DIR": None,
     "CALIB_DAMPING_VAR": None, "CALIB_DAMPING_CRPS": None, "CALIB_DAMPING_ECE": None,
     "CALIB_DAMPING_VOL": None, "CALIB_DAMPING_PHYSICS": 0.0, "CALIB_OUTER": False,
-    "LAMBDA_LOCAL_TREND": 1.0, "LAMBDA_GLOBAL_TREND": 1.0, "LAMBDA_EXTENDED_TREND": 0.1,
+    "LAMBDA_LOCAL_TREND": 1.0, "LAMBDA_GLOBAL_TREND": 1.0, "LAMBDA_EXTENDED_TREND": 0.0,  # 0.1 until D-073 (NT-323)
     "LAMBDA_QUANTILE": 1.0, "REG_MOMENTUM_L2": 0, "INDICATOR_L2": 0, "INDICATOR_LR_MULT": 5.0,
     "MOMENTUM_CLIP_MIN": 2.0, "EWMA_IMPL": "matrix", "MOMENTUM_CLIP_MAX": None, "USE_HUBER": True,
     "LAMBDA_SHORT": 1.0, "LAMBDA_POINT": 1.0, "LAMBDA_LONG": 1.0, "LAMBDA_DIR": 1.0, "LAMBDA_INTER": 1.0,
@@ -62,6 +62,29 @@ def test_loss_prune_defaults_ship_at_zero():
     data = yaml.safe_load((repo / "configs" / "default.yaml").read_text(encoding="utf-8"))
     assert float(data["LAMBDA_VOL"]) == 0.0
     assert float(data["LAMBDA_SOFT_ECE"]) == 0.0
+
+
+from tests.pre_d073 import PRE_D073  # noqa: E402
+
+HYGIENE_DEFAULTS = {"DIRECTION_SKIP_INIT": "logistic", "DIRECTION_SKIP_STANDARDIZE": True,
+                    "DIRECTION_DEEP_ZERO_INIT": True, "VARIANCE_CONTEXT": True,
+                    "TRUNK_INPUT_NORM": "standardize", "LAMBDA_EXTENDED_TREND": 0.0}
+PRE_D073_VALUES = PRE_D073
+
+
+def test_hygiene_bundle_ships_as_the_default():
+    """NT-323 (D-073): the six hygiene defaults in Config and configs/default.yaml; the old values stay reachable."""
+    import yaml
+    from pathlib import Path
+
+    cfg = Config()
+    for k, v in HYGIENE_DEFAULTS.items():
+        assert getattr(cfg, k) == v, k
+    repo = Path(__file__).resolve().parents[1]
+    data = yaml.safe_load((repo / "configs" / "default.yaml").read_text(encoding="utf-8"))
+    assert float(data["LAMBDA_EXTENDED_TREND"]) == 0.0
+    cfg.validate()
+    Config().override(**PRE_D073_VALUES).validate()
 
 
 def test_keyword_construction_and_real_fields():

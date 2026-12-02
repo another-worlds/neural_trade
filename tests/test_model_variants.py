@@ -15,7 +15,7 @@ BUNDLED_CSV = Path(__file__).resolve().parent.parent / "binance_btcusdt_1min_ccx
 
 
 def test_gru_attention_gru_small_linear_indicators_all_registered_with_ten_heads():
-    from neural_trade.core.config import Config
+    from tests.pre_d073 import old_config as Config  # NT-323 (D-073): this test is about the pre-D-073 network
     from neural_trade.core.outputs import PredictiveOutputs
     from neural_trade.models.registry import Models
 
@@ -39,7 +39,7 @@ def test_gru_attention_gru_small_linear_indicators_all_registered_with_ten_heads
 @pytest.mark.skipif(not BUNDLED_CSV.exists(), reason=f"{BUNDLED_CSV.name} is not present")
 @pytest.mark.parametrize("model_name", ["gru_small", "linear_indicators"])
 def test_variant_trains_one_cpu_epoch_and_serves_through_predictor(model_name, tmp_path, monkeypatch):
-    from neural_trade.core.config import Config
+    from tests.pre_d073 import old_config as Config  # NT-323 (D-073): this test is about the pre-D-073 network
     from neural_trade.serving.predictor import Predictor
     from neural_trade.training.trainer import train_and_evaluate
 
@@ -65,12 +65,13 @@ def test_variant_trains_one_cpu_epoch_and_serves_through_predictor(model_name, t
         assert np.all((batch.direction_prob[h] >= 0.0) & (batch.direction_prob[h] <= 1.0))
 
 
-def test_direction_deep_zero_init_starts_the_head_at_the_skip_logit_and_defaults_off():
-    from neural_trade.core.config import Config
+def test_direction_deep_zero_init_starts_the_head_at_the_skip_logit_and_defaults_on():
+    from neural_trade.core.config import Config as _Current
+    from tests.pre_d073 import old_config as Config  # NT-323 (D-073): this test is about the pre-D-073 network
     from neural_trade.models.direction_diagnostics import direction_skip_covariance_share
     from neural_trade.models.registry import Models
 
-    assert Config().DIRECTION_DEEP_ZERO_INIT is False  # golden run bit-for-bit default
+    assert _Current().DIRECTION_DEEP_ZERO_INIT is True  # the default since D-073; the golden run pins the old values explicitly
 
     x = tf.random.normal([64, 32, 5]).numpy()
 
@@ -93,7 +94,7 @@ def test_direction_deep_zero_init_starts_the_head_at_the_skip_logit_and_defaults
 
 
 def test_direction_skip_covariance_share_reports_per_horizon_and_needs_the_skip_layers():
-    from neural_trade.core.config import Config
+    from tests.pre_d073 import old_config as Config  # NT-323 (D-073): this test is about the pre-D-073 network
     from neural_trade.models.direction_diagnostics import direction_skip_covariance_share
     from neural_trade.models.registry import Models
 
@@ -121,7 +122,7 @@ def test_linear_indicators_loss_is_the_same_order_as_gru_small_and_not_saturated
     (models/linear_indicators.py) fixes both. Not the exact default config (shrunk for test speed),
     but the same comparison QA ran: trains both variants under identical settings and checks the
     loss stays within an order of magnitude and the trained model is not saturated on validation."""
-    from neural_trade.core.config import Config
+    from tests.pre_d073 import old_config as Config  # NT-323 (D-073): this test is about the pre-D-073 network
     from neural_trade.data.processor import DataProcessor
     from neural_trade.serving.predictor import Predictor
     from neural_trade.training.trainer import train_and_evaluate

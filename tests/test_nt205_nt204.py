@@ -94,7 +94,7 @@ def test_saved_branch_of_ece_na_names_the_saved_curve_on_a_no_signal_saved_horiz
 
 # ---------------------------------------------------------------- NT-204
 def _predictor(monkeypatch, signal, n=3):
-    cfg = Config()
+    cfg = Config(VARIANCE_CONTEXT=False)  # NT-323: the test feeds plain 5-channel windows
     preds = {k: {h: np.linspace(0.4, 0.6, n) for h in HORIZONS} for k in ("delta", "direction_prob", "variance")}
 
     class Pipe:

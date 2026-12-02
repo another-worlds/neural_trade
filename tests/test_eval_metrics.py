@@ -680,7 +680,8 @@ def test_direction_skip_share_matches_a_direct_numpy_computation():
     # NT-202: unseeded weights made the tower share (1 - skip share) whatever the draw gave; seed 71 gives -1.1e-3, where
     # the float32 logits (error ~1e-7 on sd ~1) leave a 1.7e-5 RELATIVE error (the old rel=1e-5 failed): cancellation. Shares are compared by absolute error.
     tf.keras.utils.set_random_seed(71)
-    cfg = Config(DIRECTION_SKIP=True, INPUT_SERIES=["close"], INDICATOR_FAMILIES={})
+    cfg = Config(DIRECTION_SKIP=True, INPUT_SERIES=["close"], INDICATOR_FAMILIES={}, VARIANCE_CONTEXT=False,
+                 DIRECTION_SKIP_INIT="glorot", DIRECTION_SKIP_STANDARDIZE=False, DIRECTION_DEEP_ZERO_INIT=False)  # NT-323: a zero-initialised deep logit has no variance to share
     base = Models.build(cfg.MODEL_NAME, cfg)
     m = CustomTrainModel(base_model=base, pred_scale=250.0, pred_mean=0.0, config=cfg,
                          inputs=base.inputs, outputs=base.outputs)
@@ -719,7 +720,8 @@ def test_direction_skip_share_matches_a_direct_numpy_computation_on_ohlcv():
     from neural_trade.registries.models import Models
     from neural_trade.training.custom_model import CustomTrainModel
 
-    cfg = Config(DIRECTION_SKIP=True)  # default INPUT_SERIES: all 5 OHLCV channels
+    cfg = Config(DIRECTION_SKIP=True, VARIANCE_CONTEXT=False,
+                 DIRECTION_SKIP_INIT="glorot", DIRECTION_SKIP_STANDARDIZE=False, DIRECTION_DEEP_ZERO_INIT=False)  # NT-323: 5 OHLCV channels, old skip; default INPUT_SERIES: all 5 OHLCV channels
     base = Models.build(cfg.MODEL_NAME, cfg)
     m = CustomTrainModel(base_model=base, pred_scale=250.0, pred_mean=0.0, config=cfg,
                          inputs=base.inputs, outputs=base.outputs)
@@ -756,7 +758,8 @@ def test_direction_skip_share_is_empty_when_the_flag_is_off():
     from neural_trade.registries.models import Models
     from neural_trade.training.custom_model import CustomTrainModel
 
-    cfg = Config(DIRECTION_SKIP=False, INPUT_SERIES=["close"], INDICATOR_FAMILIES={})
+    cfg = Config(DIRECTION_SKIP=False, INPUT_SERIES=["close"], INDICATOR_FAMILIES={}, VARIANCE_CONTEXT=False,
+                 DIRECTION_SKIP_INIT="glorot", DIRECTION_SKIP_STANDARDIZE=False)
     base = Models.build(cfg.MODEL_NAME, cfg)
     m = CustomTrainModel(base_model=base, pred_scale=250.0, pred_mean=0.0, config=cfg,
                          inputs=base.inputs, outputs=base.outputs)

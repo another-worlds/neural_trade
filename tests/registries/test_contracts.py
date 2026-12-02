@@ -8,6 +8,7 @@ import pytest
 from neural_trade.core.config import Config
 from neural_trade.core.exceptions import InvalidConfigurationError
 from neural_trade.core.registry import BaseRegistry
+from tests.pre_d073 import PRE_D073
 
 TRAINING_REGISTRIES = {"Models", "Optimizers", "Metrics", "Callbacks", "DataLoaders", "Layers",
                        "Preprocessors", "Losses", "Indicators"}
@@ -56,7 +57,7 @@ def test_load_all_resolves_the_default_config_and_rejects_unknown_components():
     assert len(regs) == 10 and not validate_config_components(Config())
     assert "total" in registry_summary()
     with pytest.raises(InvalidConfigurationError, match="Models:nope"):
-        load_all(Config(MODEL_NAME="nope"))
+        load_all(Config(MODEL_NAME="nope", **PRE_D073))  # NT-323: the bundle needs gru_attention; the unknown model must be what is refused
 
 
 @pytest.fixture

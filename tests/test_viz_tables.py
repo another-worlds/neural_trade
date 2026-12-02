@@ -365,7 +365,7 @@ def test_trailing_move_table_finds_a_contrarian_block_and_a_momentum_block(viz_c
 def test_run_settings_table_puts_the_effective_values_next_to_the_config(tmp_path):
     from neural_trade.core.config import Config
 
-    cfg = Config(EPOCHS=4)
+    cfg = Config(EPOCHS=4, LAMBDA_EXTENDED_TREND=0.1)  # the logged 0.1 below is this term's configured weight (default 0 since D-073)
     cfg.to_yaml(tmp_path / "config.yaml")
     rows = [{"epoch": e, "lr": 1e-3 if e < 2 else 5e-4, "lr_indicator": 5e-3, "lambda_dir": 0.659,
              "lambda_vol": 3.324, "lambda_extended_trend": 0.1} for e in range(3)]

@@ -16,6 +16,7 @@ import tensorflow as tf
 
 from neural_trade.core.config import Config
 from neural_trade.models.registry import Models
+from tests.pre_d073 import old_config
 
 _LOOKBACK = 24
 
@@ -34,7 +35,8 @@ def _recurrent_layers(model):
 
 
 def _build(name, **overrides):
-    return Models.build(name, Config(LOOKBACK=_LOOKBACK, **overrides))
+    # NT-323 (D-073): the recurrent layers of the pre-D-073 network (the bundle needs gru_attention and a multi-series input)
+    return Models.build(name, old_config(LOOKBACK=_LOOKBACK, **overrides))
 
 
 def test_default_is_off():

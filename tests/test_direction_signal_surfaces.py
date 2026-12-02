@@ -128,7 +128,7 @@ def test_served_batch_and_its_frame_carry_the_signal_flag(monkeypatch):
     from neural_trade.serving import predictor as pm
 
     rng = np.random.default_rng(5)
-    cfg = Config()
+    cfg = Config(VARIANCE_CONTEXT=False)  # NT-323: the test feeds plain 5-channel windows
     n = 4
     p, _ = _preds(rng, {h: "ok" for h in HORIZONS})
     preds = {k: {h: np.asarray(v[h])[:n] for h in HORIZONS} for k, v in p.items()}

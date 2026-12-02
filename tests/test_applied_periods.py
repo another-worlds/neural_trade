@@ -12,8 +12,9 @@ from neural_trade.core.config import Config
 from neural_trade.evaluation.applied_periods import (applied_period_samples, applied_period_stats,
                                                      write_applied_period_report)
 from neural_trade.models.registry import Models
+from tests.pre_d073 import PRE_D073
 
-OLD = dict(INPUT_SERIES=["close"], INDICATOR_FAMILIES={})  # the pre-NT-047 four families, 18 logits
+OLD = dict(INPUT_SERIES=["close"], INDICATOR_FAMILIES={}, **PRE_D073)  # the pre-NT-047 four families, 18 logits
 N, L = 64, 60
 
 

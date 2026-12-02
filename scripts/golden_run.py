@@ -1,7 +1,10 @@
 """Record or verify a small deterministic training run, to prove a refactor changed no behaviour.
 
     python scripts/golden_run.py record OUT.npz [--repo PATH]
-    python scripts/golden_run.py verify OUT.npz [--repo PATH] [--atol 1e-6]
+    python scripts/golden_run.py verify OUT.npz [--repo PATH] [--atol 1e-6] [--set KEY=VALUE ...]
+
+``--set`` (repeatable; value parsed as YAML: ``false``, ``0.1``, ``none``) adds config overrides to the run,
+for example to reach an old default after a default change (NT-323).
 
 Runs train_and_evaluate on CPU with TF_DETERMINISTIC_OPS, 3,000 sequences and 2 epochs
 (lambda calibration pass included), then stores the per-epoch history, calibrated
@@ -35,13 +38,13 @@ def _train_and_evaluate():
     return train_and_evaluate
 
 
-def run(repo: Path) -> dict:
+def run(repo: Path, extra_overrides: dict | None = None) -> dict:
     sys.path.insert(0, str(repo))
     sys.path.insert(0, str(repo / "src"))
     train_and_evaluate = _train_and_evaluate()
     work = Path(tempfile.mkdtemp(prefix="golden_"))
     os.chdir(work)
-    overrides = dict(OVERRIDES, MODEL_PATH=str(work / "w.h5"), SCALER_PATH=str(work / "s.joblib"))
+    overrides = dict(OVERRIDES, **(extra_overrides or {}), MODEL_PATH=str(work / "w.h5"), SCALER_PATH=str(work / "s.joblib"))
     res = train_and_evaluate(csv_path=str(repo / "binance_btcusdt_1min_ccxt.csv"),
                              config_overrides=overrides, epochs=EPOCHS, force=True,
                              calibrate=True, fit_calibration=True)
@@ -67,6 +70,18 @@ def run(repo: Path) -> dict:
         out[f"calibrated/direction_prob/{h}"] = np.asarray(v, dtype=np.float64)
     for h, rep in sorted((res.calibration_report or {}).items()):
         out[f"coverage/{h}"] = np.asarray([rep["coverage90"], rep["width90"]], dtype=np.float64)
+    return out
+
+
+def parse_sets(items) -> dict:
+    """``["KEY=VALUE", ...]`` -> {KEY: YAML-parsed VALUE}."""
+    import yaml
+    out = {}
+    for it in items or []:
+        key, sep, val = it.partition("=")
+        if not sep or not key.strip():
+            raise SystemExit(f"--set expects KEY=VALUE, got {it!r}")
+        out[key.strip()] = yaml.safe_load(val)
     return out
 
 
@@ -105,9 +120,12 @@ def main(argv=None) -> int:
     ap.add_argument("--rtol", type=float, default=1e-5)
     ap.add_argument("--skip", action="append", default=[], metavar="PREFIX",
                     help="ignore arrays whose key starts with PREFIX (e.g. hist/ after a logging change)")
+    ap.add_argument("--set", action="append", default=[], metavar="KEY=VALUE", dest="sets",
+                    help="extra config override, repeatable (value parsed as YAML)")
     args = ap.parse_args(argv)
     path = Path(args.path).resolve()
-    out = run(Path(args.repo).resolve())
+    sets = parse_sets(args.sets)
+    out = run(Path(args.repo).resolve(), sets) if sets else run(Path(args.repo).resolve())
 
     import numpy as np
     if args.mode == "record":

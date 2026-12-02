@@ -746,7 +746,7 @@ def test_sec_per_step_only_comes_from_a_run_of_exactly_the_same_setup(tmp_path, 
     sha = same.index.rows("same")[0]["dataset_sha256"]
     got, refused = latest_sec_per_step(same, base_cfg, sha, "cpu")
     assert got["sec_per_step"] == 0.5 and refused == []
-    for name, ov in {"batch": {"BATCH_SIZE": 64}, "lookback": {"LOOKBACK": 30}, "series": {"INPUT_SERIES": ["close"]},
+    for name, ov in {"batch": {"BATCH_SIZE": 64}, "lookback": {"LOOKBACK": 30}, "series": {"INPUT_SERIES": ["close"], "VARIANCE_CONTEXT": False},
                      "maxseq": {"MAX_SEQUENCE_COUNT": 1400}}.items():
         _run_with(root, bars_csv, overrides=ov, name=name, sec=9.99)
     other_csv = tmp_path / "other.csv"

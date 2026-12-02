@@ -195,7 +195,8 @@ def test_normaliser_round_trip_and_missing_fill():
 def test_switch_off_keeps_the_normaliser_record_and_the_config_default():
     from neural_trade.data.scaling import WindowNormalizer
 
-    assert Config().VARIANCE_CONTEXT is False and Config().variance_context_size() == 0
+    assert Config().VARIANCE_CONTEXT is True and Config().variance_context_size() == 7  # the default since D-073
+    assert Config(VARIANCE_CONTEXT=False).variance_context_size() == 0
     d = WindowNormalizer("window_relative", 2.0, None, ("close", "volume"), 3.0).to_dict()
     assert "variance_context" not in d          # artifacts/meta.json unchanged with the switch off
 

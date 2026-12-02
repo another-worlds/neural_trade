@@ -18,11 +18,12 @@ from neural_trade.indicators import (
     indicator_instances,
     num_learnable_logits,
 )
+from tests.pre_d073 import PRE_D073
 
 DATA = Path(__file__).parent / "data"
 # The pre-NT-047 default: close-only input, the four families alone. The NT-046 fixtures
 # were recorded there; NT-047's OHLCV default is pinned by tests/test_ohlcv_input.py.
-OLD = dict(INPUT_SERIES=["close"], INDICATOR_FAMILIES={})
+OLD = dict(INPUT_SERIES=["close"], INDICATOR_FAMILIES={}, **PRE_D073)
 DEFAULT_INSTANCES = {
     "ma": [5, 10, 30],
     "macd": [{"fast": 12, "slow": 26, "signal": 9}, {"fast": 5, "slow": 35, "signal": 5},

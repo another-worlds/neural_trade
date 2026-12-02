@@ -16,6 +16,7 @@ from neural_trade.experiments.runner import Runner
 from neural_trade.experiments.scenario import Scenario, ScenarioError
 from neural_trade.experiments.store import RunStore
 from neural_trade.experiments.sweep import SearchSpace, Sweep, SweepError, SweepOptions
+from tests.pre_d073 import PRE_D073
 from tests.test_experiment_engine import FakeTrainer, spec
 
 REPO = Path(__file__).resolve().parent.parent
@@ -74,8 +75,9 @@ def test_the_scenario_specs_validate_and_share_folds_data_and_costs():
 def test_the_frozen_twin_scenario_builds_a_network_with_the_learned_networks_parameter_count():
     from neural_trade.models.registry import Models
 
-    twin = Scenario.from_yaml(SCENARIOS / "nt033_frozen_twin.yaml").base()
-    learned = Scenario.from_yaml(SCENARIOS / "nt033_learned.yaml").base()
+    # NT-323 (D-073): the pre-D-073 network; the trunk's input normaliser adds non-trainable weights of its own
+    twin = Scenario.from_yaml(SCENARIOS / "nt033_frozen_twin.yaml").base().override(**PRE_D073)
+    learned = Scenario.from_yaml(SCENARIOS / "nt033_learned.yaml").base().override(**PRE_D073)
     a, b = Models.build(learned.MODEL_NAME, learned), Models.build(twin.MODEL_NAME, twin)
     assert a.count_params() == b.count_params()
     # exactly the period logits (18 families x 3 instances) moved from trainable to non-trainable weights

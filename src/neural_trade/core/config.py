@@ -405,7 +405,8 @@ class Config:
                                    ge=0.0, deprecated=True)
     LAMBDA_GLOBAL_TREND: float = _f(1.0, "loss_weights", "retired term (always 0 in the objective)", unit="weight",
                                     ge=0.0, deprecated=True)
-    LAMBDA_EXTENDED_TREND: float = _f(0.1, "loss_weights", "momentum prior; a regulariser, kept small", unit="weight",
+    LAMBDA_EXTENDED_TREND: float = _f(0.0, "loss_weights", "momentum prior; off by default since D-073 (the hygiene bundle; funnel_night_v1; "
+                                      "0.1 was the earlier default)", unit="weight",
                                       ge=0.0, tunable=True)
     LAMBDA_QUANTILE: float = _f(1.0, "loss_weights", "unused (no quantile term in the objective)", unit="weight",
                                 ge=0.0, deprecated=True)
@@ -601,10 +602,10 @@ class Config:
                         "learned query attends over the LOOKBACK positions, weighted sum -> Dense(32), also "
                         "independent of LOOKBACK)", unit="name", choices=("flatten", "mean", "attention"),
                         ignore_case=True)
-    TRUNK_INPUT_NORM: str = _f("none", "architecture",
+    TRUNK_INPUT_NORM: str = _f("standardize", "architecture",
                                "per-channel standardisation of the tensor that enters the first recurrent "
                                "layer of gru_attention / gru_small (NT-305, acc_recheck_v1 H1): 'none' "
-                               "(default, today's graph, no layer added); 'standardize' applies (x - mean_c) "
+                               "(the pre-D-073 graph, no layer added); 'standardize' (default since D-073) applies (x - mean_c) "
                                "/ std_c with mean_c and std_c measured on training-block windows only (at most "
                                "8,192, the indicators at their initial periods) before the first training "
                                "step, floored at 1e-3, frozen as non-trainable weights (saved with "
@@ -724,27 +725,27 @@ class Config:
                               unit="flag")
     DIRECTION_SKIP_L2: float = _f(1e-4, "direction", "L2 on the direction skip weights", unit="dimensionless",
                                   ge=0.0, tunable=True)
-    DIRECTION_DEEP_ZERO_INIT: bool = _f(False, "direction",
+    DIRECTION_DEEP_ZERO_INIT: bool = _f(True, "direction",
                                         "zero-initialise the deep (tower) direction logit's Dense kernel, so each "
                                         "direction head starts exactly at the DIRECTION_SKIP linear logit "
                                         "(has no effect when DIRECTION_SKIP is off: the bias is already 0, and "
                                         "without a skip there is nothing for the deep logit to start from - the "
-                                        "head keeps its usual glorot-initialised Dense(1, sigmoid)); default off "
-                                        "keeps the golden run bit-for-bit (NT-104)", unit="flag")
-    DIRECTION_SKIP_INIT: str = _f("glorot", "direction",
+                                        "head keeps its usual glorot-initialised Dense(1, sigmoid)); default on since "
+                                        "D-073 (off reproduces the pre-D-073 head, NT-104)", unit="flag")
+    DIRECTION_SKIP_INIT: str = _f("logistic", "direction",
                                   "how the DIRECTION_SKIP kernel starts (NT-307, acc_recheck_v1 C0): 'glorot' "
-                                  "(default, today's random start); 'zero' (the kernel starts at 0); 'logistic' "
+                                  "(the pre-D-073 random start); 'zero' (the kernel starts at 0); 'logistic' (default since D-073) "
                                   "(before the first training step, per horizon, the skip kernel and the direction "
                                   "head bias are set to an L2 logistic regression of the training-block direction "
                                   "labels, with the loss's deadband mask, on the skip features as the head reads them; "
                                   "penalty DIRECTION_SKIP_L2 against the mean BCE; training block only). Needs "
                                   "DIRECTION_SKIP (validate refuses a non-glorot value without it)",
                                   unit="name", choices=("glorot", "zero", "logistic"), ignore_case=True)
-    DIRECTION_SKIP_STANDARDIZE: bool = _f(False, "direction",
+    DIRECTION_SKIP_STANDARDIZE: bool = _f(True, "direction",
                                           "standardise the DIRECTION_SKIP features per feature with training-block "
                                           "statistics measured before the first step, frozen as non-trainable "
-                                          "weights saved with weights.h5 (NT-307; the NT-305 pattern); off (default) "
-                                          "adds no layer. Needs DIRECTION_SKIP (validate refuses it without)",
+                                          "weights saved with weights.h5 (NT-307; the NT-305 pattern); on by default since D-073; "
+                                          "off adds no layer. Needs DIRECTION_SKIP (validate refuses it without)",
                                           unit="flag")
     DIRECTION_LOSS: str = _f("bce", "direction",
                              "'bce' (proper scoring rule) or 'focal_dice' (legacy: its optimum is a constant extreme)",
@@ -769,7 +770,7 @@ class Config:
                                 "fixed degrees of freedom of the student_t NLL (NLL_KIND), unused otherwise; "
                                 "must be > 2 so Var[Y|x] = scale^2 * dof / (dof - 2) exists; larger values "
                                 "approach the gaussian NLL", unit="dimensionless", gt=2.0)
-    VARIANCE_CONTEXT: bool = _f(False, "variance",
+    VARIANCE_CONTEXT: bool = _f(True, "variance",
                                 "NT-306 (acc_recheck_v1 H2): give each horizon's variance head 7 HAR-style features of "
                                 "the decision bar t, from bars up to t only (data/variance_context.py): the log trailing "
                                 "mean squared log return over 15, 60, 240 and 1,440 bars, sin and cos of the UTC time "
@@ -777,8 +778,8 @@ class Config:
                                 "a zero-initialised, bias-free linear term to the head's pre-softplus value (the model "
                                 "starts exactly as with the switch off). They travel as extra constant channels after "
                                 "the INPUT_SERIES channels of the window, which only the variance heads read. Needs a "
-                                "multi-series INPUT_SERIES and MODEL_NAME gru_attention; default off keeps the golden "
-                                "run bit-for-bit", unit="flag")
+                                "multi-series INPUT_SERIES and MODEL_NAME gru_attention; default on since D-073 (off "
+                                "reproduces the pre-D-073 heads)", unit="flag")
 
     # ------------------------------------------------------------------ paths
     MODEL_PATH: str = _f("nn_learnable_indicators_v3.weights.h5", "paths", "weights file: model_checkpoint writes "

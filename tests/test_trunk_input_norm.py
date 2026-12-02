@@ -44,14 +44,14 @@ def _probe_out(model, norm, X):
 
 
 # ----------------------------------------------------------------------------- (1) default off
-def test_default_is_none_and_builds_no_layer(tiny_close_only_config):
+def test_none_builds_no_layer_and_standardize_is_the_default_since_d073(tiny_close_only_config):
     from neural_trade.core.config import Config
     from neural_trade.models.layers.trunk_input_norm import TrunkInputNorm, find_trunk_input_norm
     from neural_trade.registries.models import Models
 
-    assert Config().TRUNK_INPUT_NORM == "none"
+    assert Config().TRUNK_INPUT_NORM == "standardize"  # NT-323 (D-073); 'none' is the pre-D-073 graph
     for name in ("gru_attention", "gru_small"):
-        cfg = _small_cfg(tiny_close_only_config, MODEL_NAME=name)
+        cfg = _small_cfg(tiny_close_only_config, MODEL_NAME=name, TRUNK_INPUT_NORM="none")
         model = Models.build(name, cfg)
         assert find_trunk_input_norm(model) is None
         assert not any(isinstance(layer, TrunkInputNorm) for layer in model.layers)
