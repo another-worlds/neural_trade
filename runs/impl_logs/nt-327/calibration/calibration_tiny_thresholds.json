@@ -1,0 +1,56 @@
+{
+ "p_up_constant": {
+  "threshold": 0.00298275388777256,
+  "rule": "lt: a tenth of the smallest healthy tiny value",
+  "observed": [
+   0.0298275388777256,
+   0.24406644701957703
+  ],
+  "n": 162
+ },
+ "sigma_collapse": {
+  "threshold": 0.051611769797486697,
+  "rule": "lt: a tenth of the smallest healthy tiny value",
+  "observed": [
+   0.516117697974867,
+   2.7315493014366132
+  ],
+  "n": 162
+ },
+ "sigma_explode": {
+  "threshold": 27.315493014366133,
+  "rule": "gt: ten times the largest healthy tiny value",
+  "observed": [
+   0.516117697974867,
+   2.7315493014366132
+  ],
+  "n": 162
+ },
+ "gru_saturation": {
+  "threshold": 0.9,
+  "rule": "gt: 1.25 x the largest healthy tiny value, at least 0.9",
+  "observed": [
+   4.8828125e-05,
+   0.7179036458333333
+  ],
+  "n": 54
+ },
+ "loss_spike": {
+  "threshold": 15.00431875453869,
+  "observed": [
+   0.5377029118226206,
+   1.500431875453869
+  ],
+  "n": 576,
+  "rule": "gt: ten times the largest healthy single-step window ratio, at least 4"
+ },
+ "divergence": {
+  "threshold": 20.0,
+  "observed": [
+   0.3818779238388207,
+   1.3890414473492236
+  ],
+  "n": 603,
+  "rule": "gt (hard): ten times the largest healthy ratio to the starting level, at least 20"
+ }
+}
