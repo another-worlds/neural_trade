@@ -19,7 +19,7 @@ Every setup must pass this before it is trusted (VISION MVP 3). The harness stre
 each with 3 seeds (the thresholds file's ``seeds``), in **strict mode** (``STRICT_LOSS_MASKS``: the loss masks
 off, so a non-finite term reaches the total instead of being hidden).
 
-**The per-term gradient probe** (``--probe off|on|failed``, NT-191) costs about 1.7x a reference cell on CPU (NT-340: 142 s and
+**The per-term gradient probe** (``--probe off|on|failed``, NT-191) costs about 1.7-2x a probe-off run of the tiny cell on CPU (NT-340: 142 s and
 2.8 GB against 85 s and 1.4 GB on the stock tiny cell, GRU unrolled, two probed steps; the first probe step
 builds the graph, a later one adds about 1.4 s; identical numbers: the probe never changes training).
 Before NT-340 the probe took over 600 s and over 8 GB there (777 s against 58 s in NT-191). ``failed`` (the reference profile's default):
@@ -72,7 +72,7 @@ STABILITY_DIR = "stability"
 GPU_NOTE = "GPU, NT-051"
 
 # Config overrides every case shares: strict mode (masks off). The per-term gradient probe is a profile's choice:
-# on CPU a tiny cell takes about 1.7x as long with it (NT-340; 200 s against 30 s before NT-340, measured
+# on CPU a tiny cell takes about 1.7-2x as long with it (NT-340; 200 s against 30 s before NT-340, measured
 # 2026-10-06; D-026 had expected about 10% of a GPU step, not measured), so the tiny profile leaves it off (that check is then
 # reported "not evaluated"). PROFILES holds the probe's `on` setting; PROFILE_PROBE says when it is used.
 COMMON_OVERRIDES: Dict[str, Any] = {"STRICT_LOSS_MASKS": True}

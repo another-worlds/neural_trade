@@ -274,7 +274,8 @@ class CustomTrainModel(models.Model):
         # loss/val_loss over exactly the same steps, within float precision. Not a
         # tf.keras.metrics.Mean (would shift model.submodules - see _Accum's docstring).
         self._contrib_means = {k: _Accum("mean") for k in CONTRIB_KEYS}
-        # Per-loss-term gradient probe (D-026 "about 10%", NT-037 acceptance 6): off unless
+        # Per-loss-term gradient probe (NT-037 acceptance 6; its CPU cost is measured in NT-340, about 1.7-2x a
+        # probe-off run of the tiny cell, not D-026's unmeasured "about 10%"): off unless
         # Config.PROBE_GRADIENTS is set, in which case an extra persistent-tape backward pass every
         # PROBE_EVERY steps measures, per term and per variable GROUP (QA repair round 1 fix 5):
         # 'trunk' (shared body: everything but the per-horizon output heads and the indicator

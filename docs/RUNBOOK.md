@@ -704,7 +704,7 @@ retry; no run directory is created), else 0.
   54 separate backward graphs; every `probe_*` value equals the old one within 1e-6 relative; test
   `tests/test_probe_values_nt340.py`): the stock tiny cell on CPU, GRU unrolled, MAX_SEQUENCE_COUNT 600, 2 epochs,
   PROBE_EVERY 3 (probed at steps 3 and 6), took 141.6 s and 2.81 GB with the probe on against 84.9 s and 1.38 GB off
-  (1.7x, a busy machine). The first probe step builds the graph (epoch 1: 116 s against 65 s); a later probe step
+  (1.7x on a busy machine; QA's own run gave 124.7 s against 62.6 s, 2.0x, so about 1.7-2x). The first probe step builds the graph (epoch 1: 116 s against 65 s); a later probe step
   costs about 1.4 s (epoch 2: 2.0 s against 0.6 s). Before NT-340 the same cell was killed above 8 GB after 600 s
   (`runs/impl_logs/nt-332/profile.txt`; the figures below are from that older probe).** It cost about 12x a reference
   cell on CPU (older probe), because about 650 s of it is the host-side tracing of 17 terms x 3

@@ -329,6 +329,12 @@ that extend or partly replace an entry.
   NT-051 (first harness run), NT-052. The 2% cost is held to D-018. Once NT-036 exists, the
   definition of done runs the stability marker (OPERATING_MODEL).
 - **Evidence:** [qa/2026-09-28-vision-mvp.md](qa/2026-09-28-vision-mvp.md) Rounds 1 and 8.
+- **Note (2026-12-03, NT-332 and NT-340, lead):** "The per-term probe costs about 10%" was an estimate, never
+  measured. Measured on the CPU, on the stock tiny cell (GRU unrolled, two probed steps), the old probe passed 8 GB
+  in its first probe step. The probe rewritten by NT-340 takes 1.7-2.0 times the probe-off run: 125-142 s against
+  63-85 s, and 2.8 GB. The first probe step adds about 50 s of graph build, each later one about 1.4 s. The GPU cost
+  is not measured. Evidence: `runs/impl_logs/nt-332/profile.txt`, `runs/impl_logs/nt-340/`, QA of NT-340
+  (`D:/Разобрать/nt/nt_qa/nt340/`).
 
 ## D-027 Indicators extend through a registry; learned indicators on price first; D-014 on every figure (owner, 2026-09-28)
 - **Owner:** "Lets elaborate on that in a separate Q&A session. In general I want the list of
