@@ -4626,7 +4626,7 @@ changes).
 
 **The screen trains the default network: the variance context in the screen's window cache**
 
-- **status:** todo
+- **status:** in-progress (2026-12-03 night, D-076): implementer (Sonnet medium) on `nt-331` from 6a75dd80.
 - **priority / type / role:** P2 / feature / implementer
 - **area:** `src/neural_trade/experiments/screen.py`, `src/neural_trade/data/processor.py` (the context channels),
   tests
@@ -4646,7 +4646,7 @@ changes).
 
 **The probe stability test takes 19 GB and 18 minutes**
 
-- **status:** in-progress (2026-12-03 night, D-076): implementer (Sonnet medium) on `nt-332` from 5952752c. Raised to P1 on 2026-12-03 (lead): the test is in `-m stability`, which every training-code item's definition of done runs, and it is a memory hazard. On 2026-12-03 its probe-on arm died with an access violation inside TF while other suites ran (NT-335 round 2), and two copies running at once put the machine's commit charge at 87 of 96 GB.
+- **status:** in-progress (2026-12-03): implemented (Sonnet medium, ~187k tokens, ~59 min; `nt-332` acf7050b, logs `runs/impl_logs/nt-332/`). The test's cell is now `linear_indicators` with 2 horizons, 600 sequences and 2 epochs, `DETERMINISTIC_GRU` still on. It takes 116 s and 1.93 GB, against 1085-1106 s and about 19 GB. The assertion is unchanged; the guards are stronger: at least 2 rows, and `probe_*` keys in every probe-on row only. `-m stability` 19 passed with the test included; fast suite 3639 passed. The cost is in src/ (NT-340). QA: qa (Opus medium), in one call with the lead's NT-335 test rule (5952752c).
 - **priority / type / role:** P1 / test / implementer
 - **area:** `tests/test_stability_harness.py` (the probe test); the probe-on code path, if the cost is in the code
 - **why:** NT-323's implementer measured `test_the_probe_does_not_change_training_epoch_metrics_...` (marked stability
@@ -4816,6 +4816,38 @@ changes).
   earlier test sets a seed.
 - **acceptance:** the test seeds what it needs and passes alone, in its file and in the suite.
 - **source:** NT-325 (2026-12-03).
+
+### NT-340
+
+**The gradient probe builds up to 54 backward graphs: one gradient per term, split by variable group**
+
+- **status:** todo
+- **priority / type / role:** P2 / bug / implementer (QA escalated: training code)
+- **area:** `src/neural_trade/training/custom_model.py` (`_run_gradient_probe`, about lines 813-917), tests; the cost
+  statements in D-026's follow-up docs and the `experiments/stability.py` docstring
+- **depends on:** -
+- **why:** NT-332's profile (`nt-332` acf7050b, `runs/impl_logs/nt-332/profile.txt`).
+  - `_run_gradient_probe` records one persistent tape. It then takes each of 18 loss terms' gradients separately for
+    each of 3 variable groups (trunk, head, indicator): up to 54 backward graphs, plus 136 pairwise dot products per
+    group.
+  - With `DETERMINISTIC_GRU` the GRU is unrolled over the 60-bar window, so every graph is 60 times longer.
+  - On the CPU, the stock tiny cell with the probe on passes 8 GB in its first probe step and needed about 19 GB in the
+    test. Under `-n 8` it ran out of memory: "OOM allocating shape[54,60,1920] float on CPU" in a Conv1D backprop.
+  - Without the unroll, the probe still costs about 3 times the probe-off arm (219 s against 74 s). D-026 expected about
+    10%, and the stability docstring says 12 times.
+  - Runs with `PROBE_GRADIENTS` on need this path: NT-333 (monitor thresholds v2) and NT-098 (per-term gradient shares).
+- **acceptance:**
+  1. Each term's gradient is taken once over all trainable variables and split by group, or the probe is otherwise
+     restructured so that its graphs are not live together. Every `probe_*` value equals today's within float32
+     rounding on a fixed cell (a test).
+  2. The stock tiny cell with the probe on, on the CPU, with `DETERMINISTIC_GRU`: peak RSS and seconds measured before
+     and after. Target: under 4 GB and under 3 times the probe-off arm.
+  3. The probe's real cost is stated where the docs state it (D-026 follow-ups, the stability docstring), with the
+     measurement.
+  4. The other tests that run the probe-on harness on the stock cell (for example the fuzz cases) are measured, and any
+     above 4 GB is fixed or listed.
+  5. Fast suite, `-m stability`, ruff, golden equal (the probe is off by default).
+- **source:** NT-332 (2026-12-03).
 
 ## Done log
 
