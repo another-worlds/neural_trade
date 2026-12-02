@@ -806,7 +806,7 @@ class CustomTrainModel(models.Model):
         self._update_epoch_metrics(loss_components, y_true, y_pred_9, last_close,
                                    training=True, grad_global_norm=grad_global_norm)
 
-        # Per-loss-term gradient probe (D-026 "about 10%", NT-037 acceptance 6): a Python-level
+        # Per-loss-term gradient probe (NT-037 acceptance 6; cost: see _run_gradient_probe): a Python-level
         # branch, so with PROBE_GRADIENTS off (the default) none of this is even traced into the
         # graph - zero cost, and no probe_* key is ever written. When on, the cadence (every
         # PROBE_EVERY steps) IS a runtime tf.cond, so it can change without retracing.
@@ -845,8 +845,8 @@ class CustomTrainModel(models.Model):
         return {'trunk': trunk, 'head': head, 'indicator': indicator}
 
     def _run_gradient_probe(self, x_window, y_true, last_close, extended_trends):
-        """One persistent-tape backward pass per loss term, per variable group (D-026, NT-037;
-        QA repair round 1 fix 5).
+        """One backward pass per loss term (and one for the total), split by variable group
+        afterwards (D-026, NT-037; QA repair round 1 fix 5; NT-340).
 
         Recomputes the forward pass and the objective (the training step's own tape is not
         persistent, to keep the normal per-step cost at zero when the probe is off) and measures,
@@ -857,6 +857,12 @@ class CustomTrainModel(models.Model):
         summary, not the full pairwise matrix - logged as two scalars per group). The (ungrouped)
         value share is a property of the loss, not of a variable group. Mirrors
         ``docs/research/2026-09-30-math-report/scripts/probe.py``'s term decomposition.
+
+        Cost (NT-340, measured on the CPU, ``runs/impl_logs/nt-340/``): the stock tiny stability cell
+        (gru_attention, 3 horizons, GRU unrolled) ran 142 s and 2.8 GB with the probe on against 85 s
+        and 1.4 GB off. The first probe step adds graph building (epoch 1: 116 s against 65 s);
+        a later probe step costs about 1.4 s there. Not the "about 10%" of D-026; the cost is
+        paid once per probed step (every PROBE_EVERY steps), and a graph build on the first.
 
         Two things this does NOT do, on purpose:
         - it forwards with ``training=False`` (no dropout / stochastic-layer draw), so probing
@@ -902,20 +908,36 @@ class CustomTrainModel(models.Model):
         for name in terms:
             self._probe_means[f'probe_value_share_{name}'].update_state(abs_values[name] / value_sum)
 
-        def _flat_grad(target, vs, _tape=tape):
-            gs = _tape.gradient(target, vs)
-            return tf.concat([tf.reshape(g if g is not None else tf.zeros_like(v), [-1])
-                              for g, v in zip(gs, vs)], axis=0)
+        # NT-340: ONE Jacobian of the stacked terms (the total first) over ALL trainable variables,
+        # computed by a while loop over the rows (experimental_use_pfor=False), split by group
+        # afterwards. It was one tape.gradient per term per group (up to 3 x 18 backward graphs),
+        # and a first version with 18 separate passes still exhausted the memory with the GRU
+        # unrolled (DETERMINISTIC_GRU): the loop builds the backward graph once. pfor (vectorised rows) was not
+        # measured with the fix; the loop already reaches the memory target and is the safe choice for any op.
+        all_vars = list(self.trainable_variables)
+        group_ids = {g: {id(v) for v in vs} for g, vs in groups.items()}
+        targets = {'__total__': c.total, **terms}
+        flat_by_group = {g: {} for g in groups}
+        with tape:     # the stack is an op of the recorded graph (outside the `with` above it would not be)
+            stacked_targets = tf.stack([tf.cast(v, tf.float32) for v in targets.values()])
+        jac = tape.jacobian(stacked_targets, all_vars, experimental_use_pfor=False)
+        n_t = len(targets)
+        parts = [tf.reshape(j if j is not None else tf.zeros([n_t] + v.shape.as_list()), [n_t, -1])
+                 for j, v in zip(jac, all_vars)]
+        for gname in groups:
+            sel = [p_ for p_, v in zip(parts, all_vars) if id(v) in group_ids[gname]]
+            if sel:
+                rows = tf.concat(sel, axis=1)
+                for i, name in enumerate(targets):
+                    flat_by_group[gname][name] = rows[i]
 
         for gname, vs in groups.items():
             if not vs:
                 continue
-            total_flat = _flat_grad(c.total, vs)
+            flats = flat_by_group[gname]
+            total_flat = flats.pop('__total__')
             total_norm = tf.norm(total_flat)
-            flats, norms = {}, {}
-            for name, val in terms.items():
-                flats[name] = _flat_grad(val, vs)
-                norms[name] = tf.norm(flats[name])
+            norms = {name: tf.norm(flats[name]) for name in terms}
             norm_sum = tf.add_n(list(norms.values())) + self.eps
             for name in terms:
                 cos = tf.reduce_sum(flats[name] * total_flat) / (norms[name] * total_norm + self.eps)
