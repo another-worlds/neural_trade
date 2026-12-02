@@ -4140,7 +4140,7 @@ changes).
 
 **Honest yardsticks in every report: rv_gauss and HAR references, unmasked AUC, a contrarian baseline, paired baseline gaps**
 
-- **status:** in-progress (2026-12-03 night, D-076): implementer (Sonnet medium) on `nt-309` from 0e834671. `scripts/notebooks/build.py` is also edited by NT-328 (notebook 10, in QA); NT-309 edits only the existing notebooks' table cells there.
+- **status:** in-progress (2026-12-03 night, D-076): implementer (Sonnet medium) on `nt-309` from 0e834671. `scripts/notebooks/build.py` is also edited by NT-328 (notebook 10, in QA); NT-309 edits only the existing notebooks' table cells there. Implemented (Sonnet medium, ~237k tokens, ~1 h 36 min with waiting; `nt-309` 0dfe2509, code 4d4eb224, logs `runs/impl_logs/nt-309/`). It adds the baselines `rv_gauss`, `har` and `contrarian`, `auc_unmasked`, `baseline_gap/...` and `baseline_margin_z/...` (the report's own DM or bootstrap z), and the notebook 01 and 04 cells. The contrarian lag is each horizon's own (10/15/20), where acc_recheck used 15 for all; the lead accepts it (D-022: horizons are configuration). Golden equal. Fast suite: 3644 passed, 2 failed, both on the unexecuted notebooks 01 and 04. QA: qa-deep (statistics code).
 - **priority / type / role:** P2 / feature / implementer
 - **area:** `src/neural_trade/evaluation/baselines.py`, `evaluation/report.py`, `experiments/scorer.py`, notebooks that show the tables (through `scripts/notebooks/build.py`, D-028)
 - **depends on:** -
