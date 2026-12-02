@@ -83,6 +83,7 @@ import tensorflow as tf
 from neural_trade.core.config import Config
 from neural_trade.core.exceptions import InvalidConfigurationError
 from neural_trade.core.horizons import keys_for
+from neural_trade.data.variance_context import context_size
 from neural_trade.experiments.dataset import data_key
 from neural_trade.experiments.scenario import config_hash, short_hash
 
@@ -334,20 +335,7 @@ class ScreenSpec:
             if not path.is_file():
                 raise ScreenError(f"{self.where()}: base_config {self.base_config!r} not found (looked at {path})")
             cfg = _step(lambda: Config.from_yaml(path), f"base_config {self.base_config}", self.where())
-            import yaml
-
-            if (yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get("VARIANCE_CONTEXT"):
-                raise ScreenError(f"{self.where()}: base_config {self.base_config!r} sets VARIANCE_CONTEXT: true, which "
-                                  "the screen cannot train (its window cache builds no context channels); a screen "
-                                  "trains without them (NT-323)")
         overrides = dict(self.overrides)
-        # NT-323 (D-073): the screen's window cache does not build the variance-context channels (the default since
-        # D-073), so a screen trains the network WITHOUT them; a spec that asks for them is refused. The spec record
-        # and every result row say so ("variance_context": false).
-        if overrides.get("VARIANCE_CONTEXT"):
-            raise ScreenError(f"{self.where()}: overrides: VARIANCE_CONTEXT: true is not supported by the screen (its "
-                              "window cache builds no context channels); a screen trains without them (NT-323)")
-        overrides["VARIANCE_CONTEXT"] = False
         if self.run.epochs is not None:
             overrides["EPOCHS"] = int(self.run.epochs)
         self._check_fields(overrides, "overrides")
@@ -883,7 +871,7 @@ def _windowed_cached(cfg: Config, cache: Dict[str, Any]) -> Tuple[Any, Any, Any,
     ``(df, close)`` entry for the same key."""
     from neural_trade.data.processor import DataProcessor
 
-    key = "win:" + data_key(cfg)
+    key = _window_key(cfg)
     cached = cache.get(key)
     if cached is None:
         df, close = _load_cached(cfg, cache)
@@ -891,7 +879,16 @@ def _windowed_cached(cfg: Config, cache: Dict[str, Any]) -> Tuple[Any, Any, Any,
         cached = builder.build_windows(close, df)
         cache[key] = cached
         cache["plan:" + key] = (builder._plan, builder._lo)       # the folds were cut with the holes in view (NT-041)
+        # NT-331: the raw variance-context features of the same sequences (None when the context is off); the
+        # processor's own function builds them, and prepare_datasets_from_windows appends and standardises them
+        cache["ctx:" + key] = builder._context
     return cached
+
+
+def _window_key(cfg: Config) -> str:
+    """The window cache's key: :func:`data_key` plus whether the variance-context channels are built (NT-331;
+    VARIANCE_CONTEXT is not a data-group field, so ``data_key`` alone would reuse a cache built the other way)."""
+    return "win:" + data_key(cfg) + (":ctx" if context_size(cfg) else "")
 
 
 class _EpochTimer(tf.keras.callbacks.Callback):
@@ -963,11 +960,13 @@ def _prepare_trial_data(cfg: Config, cache: Dict[str, Any]) -> _PreparedTrial:
     t1 = time.perf_counter()
     X_seq, y_seq, last_close_seq, extended_trends, X_model = _windowed_cached(cfg, cache)
     dp = DataProcessor(cfg)
-    dp._plan, dp._lo = cache.get("plan:win:" + data_key(cfg), (None, None))
+    wkey = _window_key(cfg)
+    dp._plan, dp._lo = cache.get("plan:" + wkey, (None, None))
     (X_train_seq, y_train_scaled, last_close_train, extended_trends_train,
      X_test_seq, y_test_scaled, last_close_test, extended_trends_test,
      y_train, y_test, target_scaler) = dp.prepare_datasets_from_windows(X_seq, y_seq, last_close_seq,
-                                                                        extended_trends, X_model=X_model)
+                                                                        extended_trends, X_model=X_model,
+                                                                        context=cache.get("ctx:" + wkey))
     val_block = dp.val_block
     train_ds, val_ds = create_datasets(cfg, X_train_seq, y_train_scaled, last_close_train,
                                        extended_trends_train, val_block["X"], val_block["y_scaled"],
@@ -1369,8 +1368,8 @@ def run_trial(trial: Trial, spec: ScreenSpec, cache: Dict[str, Any],
           "trial_index": trial.index, "source": trial.source, "config_diff": trial.params,
           "data_end": trial.data_end, "seed": trial.seed, "health": health, "direction_auc": auc,
           "timings": timings, "passed": passed, "reasons": reasons, "wall_s": time.perf_counter() - t0,
-          # NT-323 (D-073): the screen trains without the variance context, whatever Config's default is
-          "variance_context": bool(trial.params.get("VARIANCE_CONTEXT", False))}
+          # NT-331: whether this trial trained with the variance-context channels (Config default: on, D-073)
+          "variance_context": bool(trial.config.VARIANCE_CONTEXT)}
     row, nonfinite_paths = _sanitize_nonfinite(row)
     if nonfinite_paths:
         row["passed"] = False
