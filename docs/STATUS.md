@@ -1,167 +1,104 @@
 # Status
 
-_Rewritten at the end of every session by the `/handoff` skill. Last update: 2026-12-02 ~10:45 (the night of D-072,
-the funnel; in the morning, page 6 finished at the owner's request)._
+_Rewritten at the end of every session by the `/handoff` skill. Last update: 2026-12-03 ~05:00 (the night of D-076)._
 
 ## Where things stand
 
 - **Branch** `remediation/plan` (master untouched at 7002a71; D-054). **Working copy `D:/Разобрать/nt/neural_trade`**: the
   editable install points at the deleted `D:/nt` path, so every command sets `PYTHONPATH=<checkout>/src` (question A).
-- **CI:** green on b7a68bef, the pushed head (run 46851005501), and on 4c6d2a93, the project hub (run 46846395730).
-  The STATUS, decision and backlog commits are docs-only, so CI skips them.
-- **Model quality:**
-  - Today's default network ([acc_recheck_v1](../runs/experiments/acc_recheck_v1/REPORT.md)): direction at or below
-    linear baselines; its variance head trails HAR by 0.068 Spearman.
-  - **The hygiene bundle** ([funnel_night_v1 REPORT](../runs/experiments/funnel_night_v1/REPORT.md), qa-deep PASS):
-    - size +0.055 Spearman, **confirmed** (5 never-scored folds × 3 seeds, NT-032 rule);
-    - direction +0.020, inconclusive against +0.010;
-    - CRPSS h1 +0.018;
-    - on the same bars it is **level with HAR and a 13-feature logistic, not above them**.
-  - **CPU** ([REPORT_cpu](../runs/experiments/funnel_night_v1/cpu/REPORT_cpu.md)):
-    - a range-aware anchor beats close-only HAR on the ±1σ barrier touch: +0.024 AUC, confirmed on 18 folds;
-    - indicators and regime keys add +0.011 over it, confirmed. The gain comes from unsigned stretch and hour ×
-      weekend, not the oscillators.
-- **Default change decided, not applied:** D-073 (lead, owner-revocable) adopts the hygiene bundle. NT-323 edits the
-  defaults. Until it merges, the defaults are unchanged.
-- **Known defects:** dollar units (NT-107); EWMA restarts at the window start; NT-322.
+- **CI:** green on ddfd9be5 (run 46970116426). Before the night's last push, on 9846037b: fast suite 3766 passed after one
+  evidence fix (`D:/Разобрать/nt/nt_qa/night_1203/fast_suite.log`), slow suite 79 passed (`slow_suite.log`), golden equal.
+  CI on the last push: see the backlog lines of NT-325, NT-328, NT-331, NT-309 and NT-340.
+- **Model quality** (unchanged tonight): the default network is the hygiene bundle (D-073, NT-323 done), level with HAR
+  and a 13-feature logistic on the same bars, not above them. New: every report carries the honest yardsticks (NT-309):
+  rv_gauss, HAR, contrarian, unmasked AUC, and the network-minus-baseline gaps with the report's own noise z. On four
+  stored cells the network's variance head loses to rv_gauss (CRPS) and to HAR (Spearman gap -0.026 to -0.093, z -3 to
+  -5; qa-deep recomputed them from raw bars).
+- **Training safety (D-074):** NT-325 (the preflight: the effective config and a knob census before the first step,
+  blocks by default, cold census about 23 s, cached 0.005 s), NT-327 (detectors) and NT-328 (live panel, notebook 10)
+  are in. NT-326 and NT-329 are next.
+- **Speed (D-018):** the reference step is 4.7% slower than on 2026-10-04 (0.1795 against 0.1714 s/step on a quiet
+  machine). NT-336 narrowed it to the first six commits after d1f6fa9; nt-037 (per-step gradient health and the probe's
+  `tf.cond`) is the first suspect by code. GPU cap reached: question G.
+- **Known defects:** dollar units (NT-107); EWMA restarts at the window start; NT-322; `val_loss` flips 2 float32 ULP
+  between processes (NT-337).
 - **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070).
 
-## Done this session (2026-12-01 21:00 to 2026-12-02 06:00; ultracode off)
+## Done this session (2026-12-02 22:20 to 2026-12-03 ~05:30, D-076; ultracode off)
 
-- **funnel_night_v1**, the first night under the funnel (D-072):
-  - **CPU:** stage 1 screens, a stage-3 confirmation on 18 folds, family attribution.
-  - **GPU stage 2:** 27 cells, the finalist is `hygiene`.
-  - **GPU stage 3:** 30 cells, verdicts above.
-  - **Attribution screen:** 27 cells, exploratory. `VARIANCE_CONTEXT` carries about half of the size gain; the other
-    two components are not shown needed.
-  - **Lead's checks:**
-    - price-only baselines on set B;
-    - the NT-032 re-judge;
-    - speed: quiet-machine floor, hygiene / control 1.0009;
-    - NT-311 on `delta_raw`: the prior moves the heads, not the metrics.
-- **Corrections:**
-  - The experimenter judged stage 3 by the stage-2 rule. Under NT-032, direction is inconclusive.
-  - CPU H2 is inconclusive (erratum).
-  - OPERATING_MODEL "The funnel" and `experimenter.md` now say the NT-032 rule decides, and a stage-3 SPEC is
-    committed alone.
-- **Owner page:** [7_night_funnel.html](../presentations/7_night_funnel.html), builder `docs/presentation/night_funnel/`.
-- **Morning, owner request ("закончи HTML, который был вчера оборван ночной сессией" + the fork of checks from 1 to
-  the maximum, with drawbacks):** [6_architecture_paths.html](../presentations/6_architecture_paths.html) finished,
-  968fbf05.
-  - 4.8 now shows each step's status after the night.
-  - New 4.10 is the fork: 1, 2, 5, 10 or 25 gates, each with GPU hours at the night's cost per cell, fresh folds,
-    pros and cons.
-  - Finding: all 27 Binance OOS blocks of the acc_recheck and night sets are scored; only the lockbox is untouched.
-    Any further confirmation needs question B or downloaded forward months: 4 blocks since 2026-10-12, one more every
-    10.3 days.
-  - The lead read "the interrupted HTML" as page 6, the work the night session cut off. Page 7 was finished and sent.
-- **Owner request, page 6 section 4.1:** "псевдокод и сниппеты реального кода при нажатии на элемент диаграммы … от 0 до
-  4", as a preliminary analysis. Done in beb21c36.
-  - **What a click shows:** the block's Russian pseudocode and 61 real code snippets, per level 0-4:
-    - the original network, `git show 7002a716`;
-    - today's `src/`;
-    - for levels 2-3, the night's CPU scripts and the window-free prototype kernel.
-  - **How the snippets stay current:** they are taken by anchors in `docs/presentation/architecture_paths/code_map.py`.
-    The build fails if code moves.
-  - **Readiness by level (changes in the package / partly / prototype or CPU script / no code):**
-    - level 1: 4 / 1 / 0 / 2;
-    - level 2: 1 / 3 / 3 / 1;
-    - level 3: 0 / 0 / 4 / 1;
-    - level 4: 1 / 0 / 0 / 2.
-- **Owner request, the documentation hub** (D-075; "Разщрешаю обновлять ссылку без моего разрешения"): one HTML page
-  and three shared documents, in simplified technical Russian. Routine and links: [docs/hub/README.md](hub/README.md).
-  - Hub: https://claude.ai/artifact/3dCtHYn7JJb8Cm1xAfiUWo (built by `docs/hub/build.py`; 50 features, 25 stack numbers
-    checked against their reports at build time).
-  - План и история (Sheet, owner + lead): https://claude.ai/artifact/DMbU5CBJxdakGgPfNPDr7G, revision 6.
-  - Стек (Doc, lead only): https://claude.ai/artifact/2KhVZ6SM6Qq8kPP2an7eqw.
-  - Холст (Whiteboard, owner + lead): https://claude.ai/artifact/J52p7zRBKJ1nnvbBb9V1Mk, seeded with four sections and
-    an unapproved sketch of the live training panel (NT-328).
-  - The `/handoff` skill now rebuilds and republishes the hub at every session end (step 6).
-- **Items:** NT-307 done; NT-311 done (answered); NT-323 filed (P1, the default edit) and started; NT-324 filed (P3,
-  interleave arms).
-- **Decisions:** D-073, D-074, D-075.
-- **GPU:** about 7.6 GPU-h, 21:15-04:59.
-  - Stated before launch: 6.9 for stages 2-3 (used 5.5), 2.4-2.8 for the attribution (used 2.2).
-  - No cell started after 06:15. The GPU has been idle since 04:59.
-- **Agent ledger:**
+- **Merged and pushed:**
+  - NT-323 + NT-327 (CI 46952032251 green);
+  - NT-332: the probe test now takes 116 s and 1.9 GB, against about 1,100 s and 19 GB;
+  - NT-328: the live panel;
+  - NT-331: the screen trains the default network; on the GPU it costs the same (ratio 0.998);
+  - NT-309: the honest yardsticks;
+  - NT-340: the gradient probe is one Jacobian, 1.7-2x the probe-off run and 2.8 GB, against over 8 GB before;
+  - NT-325: the preflight.
+- **Blocked:**
+  - NT-335: `val_loss`'s float32 total flips per process. The lead's test rule (5952752c) judges it within 4 ULP; NT-337
+    is filed.
+  - NT-336: GPU cap.
+- **Notebook routine:** 01, 04, 09 and 10 executed on run 20261202T223511Z-0d2047cd-dirty-09778eb4; `check.py` gives 61
+  figures, all clean. The lead looked at notebook 10 and a sample of 04. Golden equal on the merged head (841a2fba).
+- **The lead's error:** CPU-heavy suites ran in parallel with the NT-336 GPU timing and spoiled about 40% of its runs.
+  RUNBOOK "GPU rules" and `experimenter.md` now require a quiet CPU for timing runs.
+- **Filed:** NT-337 to NT-345 (follow-ups of tonight's QA). A note on D-026: the probe's cost was measured.
+- **GPU:** NT-336 about 2.75 GPU-h (cap 3.0); the notebook routine about 8 min; the NT-331 timing about 17 min.
+- **Agent ledger** (tokens; wall time):
 
-  | agent | role | model | tokens | time |
-  |---|---|---|---|---|
-  | funnel_night_v1 GPU | experimenter | Sonnet medium | ~225k | 21:13-05:00, two segments |
-  | funnel_night_v1 | qa-deep | Opus high | ~179k | ~9 min |
-  | NT-327 | implementer | Sonnet medium | ~359k | ~2 h 1 min |
-  | NT-323 | implementer | Sonnet medium | ~351k | ~3 h 18 min |
-  | NT-323 | qa | Opus medium | ~205k | ~20 min, FAIL criterion 6 |
-  | NT-327 | qa-deep | Opus high | ~231k | ~32 min, FAIL criterion 3 |
+  | item | implementer | QA rounds |
+  |---|---|---|
+  | NT-335 | Sonnet: 213k (2 h 28 min) and 166k (65 min), not fixed | - |
+  | NT-336 | experimenter Sonnet: 214k (4.5 h), blocked | - |
+  | NT-325 | Sonnet: 446k and 121k; Opus (round 2): 224k | qa-deep: 261k FAIL, 202k FAIL, 166k PASS |
+  | NT-328 | Sonnet: 402k, 130k, 27k | qa-deep: 219k FAIL, 284k PASS |
+  | NT-332 | Sonnet: 187k, 26k | qa Opus: 175k PASS (with the NT-335 rule) |
+  | NT-309 | Sonnet: 237k, 41k | qa-deep: 247k FAIL (one import), 174k PASS |
+  | NT-331 | Sonnet: 186k | qa Opus: 145k PASS |
+  | NT-340 | Sonnet: 185k | qa Opus: 168k PASS |
 
-  The CPU branch, the re-judge, the baselines, the speed and NT-311 checks, the page and the decisions were done by the
-  lead itself.
+  Earlier in the night: NT-323 re-QA 158k, NT-327 re-QA 128k, the D-018 speed experimenter 131k (about 71 GPU-min).
 
 ## In progress / blocked
 
-- **Night of 2026-12-02/03 (D-076), from 22:20:**
-  - **The NT-323 + NT-327 batch** is merged locally (0af53830, 16 commits ahead of origin, **not pushed**). Both re-QA
-    PASS; fast suite green; notebooks done; D-018 checked (`runs/experiments/nt323_speed/`).
-    - Slow suite on 55554c6f: 9 failed while the notebook figures rendered; 8 pass on a quiet rerun.
-    - One fails every time: the probe test's two in-process runs differ by 2 ULP in val_loss. NT-335 (implementer, `nt-335`)
-      fixes its isolation. The push waits for it.
-  - **NT-336** (the 4.1% slower step since 2026-10-04): experimenter bisection on the GPU. Budget stated before launch:
-    about 2.1 GPU-hours expected, **3.0 GPU-hours cap**. Output `runs/experiments/nt336_bisect/`.
-  - **NT-325** (contract part 1) and **NT-328** (live panel, notebook 10): implementers, disjoint files.
-- **Pinned worktrees (keep):**
-  - `nt_exp_funnel_night` (006d0d20, the night's code);
-  - `nt_exp_acc_seeds`, `nt_exp_acc_binance`, `nt_exp_acc_h`;
-  - merged branch worktrees `nt_305`, `nt_306`, `nt_307`, `nt_313`.
+- **Running at handoff:** NT-326 (contract part 2), implementer on `nt-326` from 1f937b7f since about 04:25. It
+  commits as it goes. The next session reads its report, or the branch if the report did not arrive, then sends it to
+  qa-deep.
+- **Blocked:** NT-336 (question G) and NT-335 (the residual in-process weight gap is not reproduced with
+  `DETERMINISTIC_GRU` on).
+- **Waiting for CI** on the night's last push: NT-325, NT-328, NT-331, NT-309, NT-340 are merged with every criterion
+  met. Each is set `done` when that run is green; if it is still red or running, the next session checks it first.
+- **Pinned worktrees (keep):** `nt_exp_funnel_night`, `nt_exp_acc_seeds`, `nt_exp_acc_binance`, `nt_exp_acc_h`; merged
+  branch worktrees `nt_305` to `nt_313`, `nt_323` to `nt_340`; NT-336's `nt_exp_bisect336` and `nt_exp_nb336`.
 - **Not ours, left as they are:** untracked `runs/nt_l2_run.log` and `runs/screens_smoke_console.log`;
-  `.claude/settings.json` (the owner's edit).
+  `.claude/settings.json` (the owner's edit); `C:\Users\Step\AppData\Local\Programs\Git\tmp_edit.py`, a 1.5 KB scratch
+  file an implementer left (the safety check refused the lead's delete; the owner may delete it).
 - **Pull requests:** none open into `remediation/plan`. #1 and #8 into `master` are the owner's.
 
-## Waiting for the owner (14 open)
+## Waiting for the owner (15 open)
 
-- **D. Which architecture path** (page 6, sections 4.8 and 4.10, the fork of checks)? The night adds evidence for (a):
-  - hygiene brings the network level with the simple models, not above them;
-  - the information sits in a range-aware anchor plus unsigned indicators on barrier targets.
-
-  Options:
-  - (a) staged, with gates (recommended);
-  - (b) hygiene only, then decide;
-  - (c) a full rework at once.
-- **2026-11-28:**
-  - A: re-point the editable install and repair the worktrees (recommended yes).
-  - B: NT-308, the long file (recommended (c), download Binance 2017-08..2025-09).
+- **G (new, 2026-12-03): GPU for NT-336.** The 4.7% slower step is narrowed to six commits, but 2.75 of the item's
+  3.0 GPU-h are spent. Finishing it needs about 1.3 GPU-h more: a quiet re-run of d1f6fa9 and positions 1, 3, 6 and 12
+  (three interleaved repeats each), plus the notebook-against-CLI gap.
+  - (a) Approve, run in a quiet window with nothing else on the machine (recommended).
+  - (b) First read the six diffs without the GPU, then probe only the suspects (about 0.5 GPU-h, still over the cap).
+  - (c) Accept the 4.7% (D-018: the owner may accept a slower step).
+- **D. Which architecture path** (page 6, sections 4.8 and 4.10): (a) staged with gates (recommended), (b) hygiene only,
+  (c) a full rework.
+- **F. What may the harness autopilot do on its own** (page 8): (a) stop and diagnose, (b) also roll back and lower the
+  LR, at most twice per run (recommended), (c) also change the architecture in exploratory stages.
+- **2026-11-28:** A, re-point the editable install (recommended yes); B, NT-308, download Binance 2017-08..2025-09
+  (recommended).
 - **Earlier (one line each):** desk Q1 VISION amendment, Q2 order, Q3 desk costs, Q5 security posture, Q6 chart spikes,
   Q7 scope v1 (2026-10-16); commit `.claude/settings.json` (D-061); NT-143 `permissions.deny`; NT-144 env security
   updates; NT-050 budget heads-up.
-- **Not a question:** D-073 is the lead's decision. The owner may revoke it before NT-323 merges.
-- **F (asked 2026-12-02; page 8, 8_training_control.html): what may the harness autopilot do on its own?**
-  - (a) only stop and diagnose;
-  - (b) also roll back to the last good checkpoint and lower the LR, at most twice per run, all logged (recommended);
-  - (c) also change the architecture or the hyperparameters, only in the funnel's exploratory stages and at run
-    level, through the lead.
-
-  In every option the harness repairs training health on its own, but never tunes toward prediction quality on
-  verdict data.
-- **Not a question:** D-074's readings are the lead's, and the owner may correct them:
-  - each A/B arm gets its own LR;
-  - the contract blocks, except on the LR, where it only warns until calibrated;
-  - the live panel lives in Jupyter.
+- **Not questions:** D-073 and D-074's readings are the lead's, and the owner may correct them.
 
 ## Next
 
-1. **Implementer slot:**
-   - NT-323 (P1, the default edit; QA: Opus medium, a default change).
-   - **The training-safety track (D-074, owner, 2026-12-02):**
-     - NT-325 then NT-326, the training contract;
-     - NT-327, the detectors during training (disjoint files, so in parallel with the contract);
-     - then NT-328, the live panel;
-     - then NT-329, the LR by measurement.
-
-     These items edit training code, so their QA is escalated (OPERATING_MODEL).
-   - Then NT-322 (P2), NT-309 and NT-310 (honest yardsticks, alignment guard), NT-107 (scale-free units), NT-319 (HAR
-     conformal scale), NT-320 (unsigned head).
-2. **Lead, after NT-323 merges:**
-   - the notebook routine on the new defaults (notebook 01 trains about 5 minutes on the GPU);
-   - the D-018 check against the previous notebook 01 run;
-   - the slow suite for the merge batch.
-3. **Experimenter slot:** nothing actionable without code. Barrier-touch targets (NT-320) and an anchor + Δ skeleton
-   need implementer items first, and question D decides the path.
+1. **Implementer slot (training safety, D-074):** finish NT-326 (running, above) and its qa-deep; then NT-329 (the LR by
+   measurement; it also edits `training/preflight.py`, so after NT-326). Then NT-334 (a per-run monitor switch), NT-338, NT-342 and NT-345
+   (tonight's follow-ups), NT-322, NT-310, NT-107, NT-319, NT-320.
+2. **Experimenter slot:** NT-333 (monitor thresholds v2 on hygiene runs with the probe on; NT-340 made the probe usable).
+   NT-336 after question G, in a quiet window with no suites on the machine.
+3. **Lead:** a code read of NT-336's six suspect diffs (no GPU) before any re-run.

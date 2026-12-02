@@ -4455,7 +4455,7 @@ changes).
 
 **Training contract, part 2: the maths at initialisation (loss values and units, gradient census, one-batch overfit)**
 
-- **status:** todo
+- **status:** in-progress (2026-12-03 ~04:25, D-076): implementer (Sonnet medium) on `nt-326` from 1f937b7f (NT-325 and NT-340 merged). The checks run in the census subprocesses; the thresholds file is committed alone before any check blocks (D-064). QA will be qa-deep (training code, statistics thresholds).
 - **priority / type / role:** P1 / feature / implementer
 - **area:**
   - `src/neural_trade/training/preflight.py`;
