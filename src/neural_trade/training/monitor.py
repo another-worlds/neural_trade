@@ -42,7 +42,6 @@ import numpy as np
 import tensorflow as tf
 import yaml
 
-from neural_trade.registries.callbacks import Callbacks
 from neural_trade.telemetry.alarms import HARD, SKIPPED, SOFT, Alarm, AlarmLog
 
 _log = logging.getLogger(__name__)
@@ -702,13 +701,6 @@ def build_monitor(config=None, run_dir=None, *, val_x=None, val_y=None, run_id=N
     px = None if val_x is None or n <= 0 else np.asarray(val_x)[:n]
     py = None if val_y is None or n <= 0 else np.asarray(val_y)[:n]
     return TrainingMonitor(run_dir, thresholds=th, probe_x=px, probe_y=py, run_id=run_id)
-
-
-@Callbacks.register(name="training_monitor", tags=["safety", "telemetry"])
-def build_training_monitor(config, context):
-    """The monitor as a registry entry (the trainer adds it itself with a probe batch; this entry builds one
-    without a probe, for a ``Config.CALLBACKS`` list or a custom loop)."""
-    return TrainingMonitor(context.run_dir, run_id=context.run_id)
 
 
 __all__ = ["ALL_DETECTORS", "EPOCH_DETECTORS", "STEP_DETECTORS", "HardAlarmError", "MonitorCore", "Skip",

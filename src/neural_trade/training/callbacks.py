@@ -471,3 +471,12 @@ def build_interactive_plot(config, context):
     from neural_trade.visualization.plotly_training import make_interactive_plot_callback
 
     return make_interactive_plot_callback(config=config, **dict(context.extra.get("interactive_plot", {})))
+
+
+@Callbacks.register(name="training_monitor", tags=["safety", "telemetry"])
+def build_training_monitor(config, context):
+    """NT-327: the detectors-during-training monitor, without an output probe (the trainer adds its own with
+    a validation batch; this entry is for a ``Config.CALLBACKS`` list or a custom loop)."""
+    from neural_trade.training.monitor import TrainingMonitor
+
+    return TrainingMonitor(context.run_dir, run_id=context.run_id)
