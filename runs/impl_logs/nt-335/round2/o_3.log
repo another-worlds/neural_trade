@@ -1,0 +1,91 @@
+2026-12-03 00:12:44.920057: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+[scenario stab-20261202T191244Z-tiny] cell 1/1 control__f-2__s0 (dev fold -2, seed 0)
+Starting enhanced model training with extended trend features...
+Dataset length after cleaning: 3000
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-13 04:29:00+00:00
+Sequences with extended trends: (700, 60), (700, 3), Extended: (700, 3)
+[OK] Limited sequence set from 2921 to 700 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 700
+   Train sequences: 136 (batches/epoch: 5)
+   Val sequences:   46   Cal sequences: 46   (purge gap: 80 sequences, fold 4)
+   Test sequences:  116 (batches: 4)
+TRUNK_INPUT_NORM: statistics of 11 channels from 136 training windows (std 0.1402..19.78, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 136 training windows (std 0.06458..1.098)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 108 masked training windows (51 up), |w| 6.838, b 0.2477
+DIRECTION_SKIP_INIT logistic: h1 fitted on 116 masked training windows (53 up), |w| 6.11, b -1.156
+DIRECTION_SKIP_INIT logistic: h2 fitted on 113 masked training windows (41 up), |w| 7.708, b -1.491
+[calib] Warm-up forward passes over 1/5 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/5 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=1.058759  1.0000 → 0.7291
+  λ_point        med=0.714710  1.0000 → 1.0800
+  λ_long         med=0.631270  1.0000 → 1.2228
+  λ_trend        med=0.731382  0.0000 → 0.0000
+  λ_dir          med=0.170980  1.0000 → 4.5147
+  λ_var          med=2.207641  1.0000 → 0.3497
+  λ_vol          med=0.449938  0.0000 → 0.1000
+  λ_crps         med=0.953480  1.0000 → 0.8096
+  λ_ece          med=0.071786  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=1.585924  0.1000 → 0.1000
+  λ_casimir      med=0.021276  0.1000 → 0.1000
+  λ_hd           med=0.656506  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.771915  d_global=1.0  warmup=1/5  sample=1/5  clamp=[0.1, 20.0]
+Training for 1 epochs...
+Training Progress:   0%|          | 0/1 [00:00<?, ?epoch/s]
+Epoch 1:   0%|          | 0/5 [00:00<?, ?batch/s][A
+Epoch 1:  20%|██        | 1/5 [00:35<02:21, 35.46s/batch][A
+Epoch 1:  40%|████      | 2/5 [00:35<00:44, 14.68s/batch][A
+Epoch 1:  60%|██████    | 3/5 [00:35<00:16,  8.03s/batch][A
+Epoch 1:  80%|████████  | 4/5 [00:35<00:04,  4.92s/batch][A
+Epoch 1: 100%|██████████| 5/5 [00:37<00:00,  3.82s/batch][A
+                                                         [ATraining Progress:   0%|          | 0/1 [00:45<?, ?epoch/s, Time: 45.3s | loss=7.7334 val_loss=188.7287]Training Progress: 100%|██████████| 1/1 [00:45<00:00, 45.31s/epoch, Time: 45.3s | loss=7.7334 val_loss=188.7287]Epoch 0: Indicator params logged to C:\Users\Step\AppData\Local\Temp\diag_r22s5y9t\0_off\scenarios\stab-20261202T191244Z-tiny\20261202T191245Z-8fc16d5a-dirty-82415ca0-control__f-2__s0-85334d\indicator_params_history.csv
+Training Progress: 100%|██████████| 1/1 [00:48<00:00, 45.31s/epoch, Completed in 48.8s]                         Training Progress: 100%|██████████| 1/1 [00:48<00:00, 48.84s/epoch, Completed in 48.8s]
+
+=== Indicator Learning Summary ===
+Total epochs tracked: 1
+Parameters logged per epoch: ~382
+CSV saved to: C:\Users\Step\AppData\Local\Temp\diag_r22s5y9t\0_off\scenarios\stab-20261202T191244Z-tiny\20261202T191245Z-8fc16d5a-dirty-82415ca0-control__f-2__s0-85334d\indicator_params_history.csv
+Serving the weights of epoch 1 of 1 (val_loss 188.7287): best validation epoch, restored after training (EarlyStopping did not stop the run: 1 epochs ran)
+model_checkpoint wrote the best-on-validation weights to C:\Users\Step\AppData\Local\Temp\diag_r22s5y9t\0_off\scenarios\stab-20261202T191244Z-tiny\20261202T191245Z-8fc16d5a-dirty-82415ca0-control__f-2__s0-85334d\weights.h5
+Evaluating enhanced model...
+
+[Diagnostic: Prediction Statistics]
+  h0(10min): pred_mean=-94.085663, true_mean=-16.144800 | pred_std=49.979389, true_std=196.629486
+         pred_range=[-189.018768, 33.047443], true_range=[-726.171875, 351.937500]
+  h1(15min): pred_mean=-161.902847, true_mean=-24.647158 | pred_std=86.607521, true_std=210.945587
+         pred_range=[-318.615509, 104.730797], true_range=[-703.531250, 373.882812]
+  h2(20min): pred_mean=-71.212357, true_mean=-35.381737 | pred_std=138.938522, true_std=243.637054
+         pred_range=[-429.207916, 240.740723], true_range=[-642.562500, 400.203125]
+
+Fitting CalibrationPipeline on the calibration split...
+CalibrationPipeline: fitting on 46 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 1000.0000
+  TemperatureScaler [h0]: T = 1000 is at the upper bound [0.01, 1000]: the NLL has no interior minimum on this block
+  TemperatureScaler [h1]: T = 6.2147
+  TemperatureScaler [h2]: T = 5.2670
+Delta shrinkage (least-squares scale of the price heads on this block): h0 0.391, h1 0.623, h2 0.000
+
+[2/2] Conformal regressors (price delta intervals, scale=realized_vol)...
+ConformalRegressor: fitted on 46 samples, median score = 0.4381
+  [h0] coverage @ alpha=0.10: 0.935 (target >= 0.90),  mean half-width 312.39 raw units
+ConformalRegressor: fitted on 46 samples, median score = 0.2724
+  [h1] coverage @ alpha=0.10: 0.935 (target >= 0.90),  mean half-width 203.56 raw units
+ConformalRegressor: fitted on 46 samples, median score = 0.3167
+  [h2] coverage @ alpha=0.10: 0.935 (target >= 0.90),  mean half-width 297.71 raw units
+
+CalibrationPipeline: fitting complete.
+  [test] h0: conformal coverage@90 = 0.853 (target >= 0.90), mean width = 574.24 raw units, T = 1000.000
+  [test] h1: conformal coverage@90 = 0.543 (target >= 0.90), mean width = 374.18 raw units, T = 6.215
+  [test] h2: conformal coverage@90 = 0.750 (target >= 0.90), mean width = 547.25 raw units, T = 5.267
+Dataset length after cleaning: 3000
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-13 04:29:00+00:00
+SignalFrame.build: no usable direction signal on ['h0'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+SignalFrame.build: no usable direction signal on ['h0'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+[scenario stab-20261202T191244Z-tiny] control__f-2__s0 done in 59.1 s -> C:\Users\Step\AppData\Local\Temp\diag_r22s5y9t\0_off\scenarios\stab-20261202T191244Z-tiny\20261202T191245Z-8fc16d5a-dirty-82415ca0-control__f-2__s0-85334d (net Sharpe 70.85378081618047, trades 7.0)
+off done 61 s

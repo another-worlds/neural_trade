@@ -1,0 +1,234 @@
+....F                                                                    [100%]
+================================== FAILURES ===================================
+_ test_the_probe_does_not_change_training_epoch_metrics_are_bitwise_equal_and_verdicts_equal _
+
+tmp_path = WindowsPath('C:/Users/Step/AppData/Local/Temp/pytest-of-Step/pytest-3115/test_the_probe_does_not_change0')
+bars_csv = WindowsPath('C:/Users/Step/AppData/Local/Temp/pytest-of-Step/pytest-3115/stability_data0/bars.csv')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001A038F03D90>
+
+    @pytest.mark.stability
+    @pytest.mark.slow
+    def test_the_probe_does_not_change_training_epoch_metrics_are_bitwise_equal_and_verdicts_equal(tmp_path, bars_csv,
+                                                                                                     monkeypatch):
+        """The acceptance of NT-191 (1): the same real tiny cell with the probe off and on. The keys a verdict reads are
+        exact: `loss`, every `val_*` key and every integer-valued counter (non-finite steps, masked-term counts) are
+        bitwise equal. Every other numeric key (period/*, lambda_*, lr, grad_norm_*, contrib_*, the per-term training sums
+        such as nll_loss) may differ by at most 2 * 1.19e-7 * max(|x|, 1) (2 to 4 float32 ULP of x). One comparison saw nll_loss differ by 1 ULP (5.028296947 off
+        against 5.028297424 on) while a later probe-on run was bitwise equal to probe-off, so the cause of that gap
+        (the probe graph or run-to-run noise) is not established. Two runs of ONE setup differ
+        in the 7th digit unless DETERMINISTIC_GRU is on (NT-114: 5.028296947 against 5.028297901 in nll_loss, probe off in
+        both), so the comparison runs with it."""
+        monkeypatch.setitem(st.PROFILES["tiny"], "DETERMINISTIC_GRU", True)
+        import os as _os; _os.environ["NT335_DUMP"] = _os.environ["NT335_ROOT"] + "/off"
+        off = st.run_harness(profile="tiny", csv=bars_csv, store=tmp_path / "off", case_ids=["control"], seeds=[0],
+                             probe="off")
+        _os.environ["NT335_DUMP"] = _os.environ["NT335_ROOT"] + "/on"
+        on = st.run_harness(profile="tiny", csv=bars_csv, store=tmp_path / "on", case_ids=["control"], seeds=[0],
+                            probe=_os.environ.get("NT335_PROBE2", "on"))
+        from neural_trade.telemetry.epoch_logger import read_metrics
+    
+        def metrics(res, root):
+            (row,) = RunStore(root).index.rows(res.scenario)
+            return read_metrics(root / row["run_dir"] / "metrics.jsonl")
+    
+        a, b = metrics(off, tmp_path / "off"), metrics(on, tmp_path / "on")
+        assert len(a) == len(b) >= 1
+>       assert any(k.startswith("probe_") for k in b[0]) and not any(k.startswith("probe_") for k in a[0])
+E       assert (False)
+E        +  where False = any(<generator object test_the_probe_does_not_change_training_epoch_metrics_are_bitwise_equal_and_verdicts_equal.<locals>.<genexpr> at 0x000001A098D518C0>)
+
+tests\test_stability_harness.py:1543: AssertionError
+---------------------------- Captured stdout call -----------------------------
+[scenario stab-20261202T182450Z-tiny] cell 1/1 control__f-2__s0 (dev fold -2, seed 0)
+Starting enhanced model training with extended trend features...
+Dataset length after cleaning: 3000
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-13 04:29:00+00:00
+Sequences with extended trends: (700, 60), (700, 3), Extended: (700, 3)
+[OK] Limited sequence set from 2921 to 700 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 700
+   Train sequences: 136 (batches/epoch: 5)
+   Val sequences:   46   Cal sequences: 46   (purge gap: 80 sequences, fold 4)
+   Test sequences:  116 (batches: 4)
+TRUNK_INPUT_NORM: statistics of 11 channels from 136 training windows (std 0.1402..19.78, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 136 training windows (std 0.06458..1.098)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 108 masked training windows (51 up), |w| 6.838, b 0.2477
+DIRECTION_SKIP_INIT logistic: h1 fitted on 116 masked training windows (53 up), |w| 6.11, b -1.156
+DIRECTION_SKIP_INIT logistic: h2 fitted on 113 masked training windows (41 up), |w| 7.708, b -1.491
+[calib] Warm-up forward passes over 1/5 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/5 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=1.058759  1.0000 → 0.7291
+  λ_point        med=0.714710  1.0000 → 1.0800
+  λ_long         med=0.631270  1.0000 → 1.2228
+  λ_trend        med=0.731382  0.0000 → 0.0000
+  λ_dir          med=0.170980  1.0000 → 4.5147
+  λ_var          med=2.207641  1.0000 → 0.3497
+  λ_vol          med=0.449938  0.0000 → 0.1000
+  λ_crps         med=0.953480  1.0000 → 0.8096
+  λ_ece          med=0.071786  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=1.585924  0.1000 → 0.1000
+  λ_casimir      med=0.021276  0.1000 → 0.1000
+  λ_hd           med=0.656506  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.771915  d_global=1.0  warmup=1/5  sample=1/5  clamp=[0.1, 20.0]
+Training for 1 epochs...
+Epoch 0: Indicator params logged to C:\Users\Step\AppData\Local\Temp\pytest-of-Step\pytest-3115\test_the_probe_does_not_change0\off\scenarios\stab-20261202T182450Z-tiny\20261202T182450Z-8fc16d5a-dirty-17d50e20-control__f-2__s0-194264\indicator_params_history.csv
+
+=== Indicator Learning Summary ===
+Total epochs tracked: 1
+Parameters logged per epoch: ~382
+CSV saved to: C:\Users\Step\AppData\Local\Temp\pytest-of-Step\pytest-3115\test_the_probe_does_not_change0\off\scenarios\stab-20261202T182450Z-tiny\20261202T182450Z-8fc16d5a-dirty-17d50e20-control__f-2__s0-194264\indicator_params_history.csv
+Serving the weights of epoch 1 of 1 (val_loss 188.7286): best validation epoch, restored after training (EarlyStopping did not stop the run: 1 epochs ran)
+model_checkpoint wrote the best-on-validation weights to C:\Users\Step\AppData\Local\Temp\pytest-of-Step\pytest-3115\test_the_probe_does_not_change0\off\scenarios\stab-20261202T182450Z-tiny\20261202T182450Z-8fc16d5a-dirty-17d50e20-control__f-2__s0-194264\weights.h5
+Evaluating enhanced model...
+
+[Diagnostic: Prediction Statistics]
+  h0(10min): pred_mean=-94.085663, true_mean=-16.144800 | pred_std=49.979389, true_std=196.629486
+         pred_range=[-189.018768, 33.047443], true_range=[-726.171875, 351.937500]
+  h1(15min): pred_mean=-161.902847, true_mean=-24.647158 | pred_std=86.607521, true_std=210.945587
+         pred_range=[-318.615509, 104.730797], true_range=[-703.531250, 373.882812]
+  h2(20min): pred_mean=-71.212357, true_mean=-35.381737 | pred_std=138.938522, true_std=243.637054
+         pred_range=[-429.207916, 240.740723], true_range=[-642.562500, 400.203125]
+
+Fitting CalibrationPipeline on the calibration split...
+CalibrationPipeline: fitting on 46 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 1000.0000
+  TemperatureScaler [h0]: T = 1000 is at the upper bound [0.01, 1000]: the NLL has no interior minimum on this block
+  TemperatureScaler [h1]: T = 6.2147
+  TemperatureScaler [h2]: T = 5.2670
+Delta shrinkage (least-squares scale of the price heads on this block): h0 0.391, h1 0.623, h2 0.000
+
+[2/2] Conformal regressors (price delta intervals, scale=realized_vol)...
+ConformalRegressor: fitted on 46 samples, median score = 0.4381
+  [h0] coverage @ alpha=0.10: 0.935 (target >= 0.90),  mean half-width 312.39 raw units
+ConformalRegressor: fitted on 46 samples, median score = 0.2724
+  [h1] coverage @ alpha=0.10: 0.935 (target >= 0.90),  mean half-width 203.56 raw units
+ConformalRegressor: fitted on 46 samples, median score = 0.3167
+  [h2] coverage @ alpha=0.10: 0.935 (target >= 0.90),  mean half-width 297.71 raw units
+
+CalibrationPipeline: fitting complete.
+  [test] h0: conformal coverage@90 = 0.853 (target >= 0.90), mean width = 574.24 raw units, T = 1000.000
+  [test] h1: conformal coverage@90 = 0.543 (target >= 0.90), mean width = 374.18 raw units, T = 6.215
+  [test] h2: conformal coverage@90 = 0.750 (target >= 0.90), mean width = 547.25 raw units, T = 5.267
+Dataset length after cleaning: 3000
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-13 04:29:00+00:00
+SignalFrame.build: no usable direction signal on ['h0'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+SignalFrame.build: no usable direction signal on ['h0'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+[scenario stab-20261202T182450Z-tiny] control__f-2__s0 done in 140.2 s -> C:\Users\Step\AppData\Local\Temp\pytest-of-Step\pytest-3115\test_the_probe_does_not_change0\off\scenarios\stab-20261202T182450Z-tiny\20261202T182450Z-8fc16d5a-dirty-17d50e20-control__f-2__s0-194264 (net Sharpe 70.85378081618047, trades 7.0)
+[scenario stab-20261202T182711Z-tiny] cell 1/1 control__f-2__s0 (dev fold -2, seed 0)
+Starting enhanced model training with extended trend features...
+Dataset length after cleaning: 3000
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-13 04:29:00+00:00
+Sequences with extended trends: (700, 60), (700, 3), Extended: (700, 3)
+[OK] Limited sequence set from 2921 to 700 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 700
+   Train sequences: 136 (batches/epoch: 5)
+   Val sequences:   46   Cal sequences: 46   (purge gap: 80 sequences, fold 4)
+   Test sequences:  116 (batches: 4)
+TRUNK_INPUT_NORM: statistics of 11 channels from 136 training windows (std 0.1402..19.78, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 136 training windows (std 0.06458..1.098)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 108 masked training windows (51 up), |w| 6.838, b 0.2477
+DIRECTION_SKIP_INIT logistic: h1 fitted on 116 masked training windows (53 up), |w| 6.11, b -1.156
+DIRECTION_SKIP_INIT logistic: h2 fitted on 113 masked training windows (41 up), |w| 7.708, b -1.491
+[calib] Warm-up forward passes over 1/5 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/5 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=1.058759  1.0000 → 0.7291
+  λ_point        med=0.714710  1.0000 → 1.0800
+  λ_long         med=0.631270  1.0000 → 1.2228
+  λ_trend        med=0.731382  0.0000 → 0.0000
+  λ_dir          med=0.170980  1.0000 → 4.5147
+  λ_var          med=2.207641  1.0000 → 0.3497
+  λ_vol          med=0.449938  0.0000 → 0.1000
+  λ_crps         med=0.953480  1.0000 → 0.8096
+  λ_ece          med=0.071786  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=1.585924  0.1000 → 0.1000
+  λ_casimir      med=0.021276  0.1000 → 0.1000
+  λ_hd           med=0.656506  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.771915  d_global=1.0  warmup=1/5  sample=1/5  clamp=[0.1, 20.0]
+Training for 1 epochs...
+Epoch 0: Indicator params logged to C:\Users\Step\AppData\Local\Temp\pytest-of-Step\pytest-3115\test_the_probe_does_not_change0\on\scenarios\stab-20261202T182711Z-tiny\20261202T182711Z-8fc16d5a-dirty-17d50e20-control__f-2__s0-7591ef\indicator_params_history.csv
+
+=== Indicator Learning Summary ===
+Total epochs tracked: 1
+Parameters logged per epoch: ~382
+CSV saved to: C:\Users\Step\AppData\Local\Temp\pytest-of-Step\pytest-3115\test_the_probe_does_not_change0\on\scenarios\stab-20261202T182711Z-tiny\20261202T182711Z-8fc16d5a-dirty-17d50e20-control__f-2__s0-7591ef\indicator_params_history.csv
+Serving the weights of epoch 1 of 1 (val_loss 188.7286): best validation epoch, restored after training (EarlyStopping did not stop the run: 1 epochs ran)
+model_checkpoint wrote the best-on-validation weights to C:\Users\Step\AppData\Local\Temp\pytest-of-Step\pytest-3115\test_the_probe_does_not_change0\on\scenarios\stab-20261202T182711Z-tiny\20261202T182711Z-8fc16d5a-dirty-17d50e20-control__f-2__s0-7591ef\weights.h5
+Evaluating enhanced model...
+
+[Diagnostic: Prediction Statistics]
+  h0(10min): pred_mean=-94.085663, true_mean=-16.144800 | pred_std=49.979389, true_std=196.629486
+         pred_range=[-189.018768, 33.047443], true_range=[-726.171875, 351.937500]
+  h1(15min): pred_mean=-161.902847, true_mean=-24.647158 | pred_std=86.607521, true_std=210.945587
+         pred_range=[-318.615509, 104.730797], true_range=[-703.531250, 373.882812]
+  h2(20min): pred_mean=-71.212357, true_mean=-35.381737 | pred_std=138.938522, true_std=243.637054
+         pred_range=[-429.207916, 240.740723], true_range=[-642.562500, 400.203125]
+
+Fitting CalibrationPipeline on the calibration split...
+CalibrationPipeline: fitting on 46 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 1000.0000
+  TemperatureScaler [h0]: T = 1000 is at the upper bound [0.01, 1000]: the NLL has no interior minimum on this block
+  TemperatureScaler [h1]: T = 6.2147
+  TemperatureScaler [h2]: T = 5.2670
+Delta shrinkage (least-squares scale of the price heads on this block): h0 0.391, h1 0.623, h2 0.000
+
+[2/2] Conformal regressors (price delta intervals, scale=realized_vol)...
+ConformalRegressor: fitted on 46 samples, median score = 0.4381
+  [h0] coverage @ alpha=0.10: 0.935 (target >= 0.90),  mean half-width 312.39 raw units
+ConformalRegressor: fitted on 46 samples, median score = 0.2724
+  [h1] coverage @ alpha=0.10: 0.935 (target >= 0.90),  mean half-width 203.56 raw units
+ConformalRegressor: fitted on 46 samples, median score = 0.3167
+  [h2] coverage @ alpha=0.10: 0.935 (target >= 0.90),  mean half-width 297.71 raw units
+
+CalibrationPipeline: fitting complete.
+  [test] h0: conformal coverage@90 = 0.853 (target >= 0.90), mean width = 574.24 raw units, T = 1000.000
+  [test] h1: conformal coverage@90 = 0.543 (target >= 0.90), mean width = 374.18 raw units, T = 6.215
+  [test] h2: conformal coverage@90 = 0.750 (target >= 0.90), mean width = 547.25 raw units, T = 5.267
+Dataset length after cleaning: 3000
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-13 04:29:00+00:00
+SignalFrame.build: no usable direction signal on ['h0'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+SignalFrame.build: no usable direction signal on ['h0'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+[scenario stab-20261202T182711Z-tiny] control__f-2__s0 done in 133.8 s -> C:\Users\Step\AppData\Local\Temp\pytest-of-Step\pytest-3115\test_the_probe_does_not_change0\on\scenarios\stab-20261202T182711Z-tiny\20261202T182711Z-8fc16d5a-dirty-17d50e20-control__f-2__s0-7591ef (net Sharpe 70.85378081618047, trades 7.0)
+---------------------------- Captured stderr call -----------------------------
+Training Progress:   0%|          | 0/1 [00:00<?, ?epoch/s]
+Epoch 1:   0%|          | 0/5 [00:00<?, ?batch/s][A
+Epoch 1:  20%|██        | 1/5 [01:21<05:25, 81.43s/batch][A
+Epoch 1:  40%|████      | 2/5 [01:21<01:41, 33.86s/batch][A
+Epoch 1:  60%|██████    | 3/5 [01:22<00:37, 18.65s/batch][A
+Epoch 1:  80%|████████  | 4/5 [01:23<00:11, 11.52s/batch][A
+Epoch 1: 100%|██████████| 5/5 [01:26<00:00,  8.57s/batch][A
+                                                         [ATraining Progress:   0%|          | 0/1 [01:44<?, ?epoch/s, Time: 104.6s | loss=7.7334 val_loss=188.7286]Training Progress: 100%|██████████| 1/1 [01:44<00:00, 104.57s/epoch, Time: 104.6s | loss=7.7334 val_loss=188.7286]Training Progress: 100%|██████████| 1/1 [01:52<00:00, 104.57s/epoch, Completed in 112.5s]                         Training Progress: 100%|██████████| 1/1 [01:52<00:00, 112.50s/epoch, Completed in 112.5s]
+Training Progress:   0%|          | 0/1 [00:00<?, ?epoch/s]
+Epoch 1:   0%|          | 0/5 [00:00<?, ?batch/s][A
+Epoch 1:  20%|██        | 1/5 [01:19<05:18, 79.70s/batch][A
+Epoch 1:  40%|████      | 2/5 [01:20<01:39, 33.14s/batch][A
+Epoch 1:  60%|██████    | 3/5 [01:20<00:36, 18.26s/batch][A
+Epoch 1:  80%|████████  | 4/5 [01:21<00:11, 11.25s/batch][A
+Epoch 1: 100%|██████████| 5/5 [01:23<00:00,  7.85s/batch][A
+                                                         [ATraining Progress:   0%|          | 0/1 [01:38<?, ?epoch/s, Time: 98.8s | loss=7.7334 val_loss=188.7286]Training Progress: 100%|██████████| 1/1 [01:38<00:00, 98.78s/epoch, Time: 98.8s | loss=7.7334 val_loss=188.7286]Training Progress: 100%|██████████| 1/1 [01:52<00:00, 98.78s/epoch, Completed in 112.4s]                        Training Progress: 100%|██████████| 1/1 [01:52<00:00, 112.36s/epoch, Completed in 112.4s]
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+tests/test_stability_harness.py: 462 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\random.py:370: DeprecationWarning: non-integer arguments to randrange() have been deprecated since Python 3.10 and will be removed in a subsequent version
+    return self.randrange(a, b+1)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_stability_harness.py::test_the_probe_does_not_change_training_epoch_metrics_are_bitwise_equal_and_verdicts_equal
+1 failed, 4 passed, 95 deselected, 463 warnings in 1022.30s (0:17:02)
