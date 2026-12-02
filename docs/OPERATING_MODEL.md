@@ -276,6 +276,8 @@ An item is `done` when all of these hold, with the evidence in the backlog entry
   not worse than before (within noise), or the owner accepted the cost (D-018);
 - if it moves or restructures code without meaning to change numbers: `scripts/golden_run.py verify`
   passes against a record made before the change (D-023);
+- if it changes a default: the old value gets a row in `core/config.py` `STORED_CONFIG_FILL`, so a stored run that
+  does not record the key keeps its meaning, and scenario variants that relied on the old default pin it (NT-323);
 - if it deletes anything: the D-029 evidence for each deletion is in the backlog entry;
 - if figures, notebooks or anything they display changed: the notebooks were updated through
   `scripts/notebooks/build.py` in the same item (D-028: 00-05 keep their numbers and roles, a new

@@ -85,7 +85,7 @@ def run_context(run_dir: Path) -> Dict[str, float]:
     from neural_trade.core.config import Config
 
     try:
-        cfg = Config.from_yaml(run_dir / "config.yaml")
+        cfg = Config.from_stored_yaml(run_dir / "config.yaml")  # a stored run keeps its meaning (NT-323)
     except Exception:
         cfg = Config()
     return {"period_lo": float(cfg.MOMENTUM_CLIP_MIN), "period_hi": float(cfg.momentum_clip_max),

@@ -42,8 +42,6 @@ _LAYER_ROLES = ("indicators", "positional_encoding", "vacuum_noise", "energy_gat
 _SCHEDULABLE_LAMBDA_KEYS = ('short', 'point', 'long', 'extended_trend', 'dir', 'var', 'vol',
                             'crps', 'soft_ece', 't_perp', 'casimir', 'hd', 'ife', 'vac_overflow', 'pnl',
                             'trend_outer', 'dir_outer', 'nll_outer', 'coherence_outer')
-#: the variance-context features of Config.VARIANCE_CONTEXT (NT-306), in channel order; computed by
-#: data/variance_context.py, read by the variance heads of models/gru_attention.py
 #: Values of the keys whose default changed, as they were before the change (D-073, NT-323). A stored run's or
 #: bundle's config.yaml that does not record one was written before the default changed (or before the key existed),
 #: so it means this value: :meth:`Config.from_stored_dict`. Add a row here whenever a default changes.
@@ -51,6 +49,8 @@ STORED_CONFIG_FILL = {"DIRECTION_SKIP_INIT": "glorot", "DIRECTION_SKIP_STANDARDI
                       "DIRECTION_DEEP_ZERO_INIT": False, "VARIANCE_CONTEXT": False,
                       "TRUNK_INPUT_NORM": "none", "LAMBDA_EXTENDED_TREND": 0.1}
 
+#: the variance-context features of Config.VARIANCE_CONTEXT (NT-306), in channel order; computed by
+#: data/variance_context.py, read by the variance heads of models/gru_attention.py
 VARIANCE_CONTEXT_FEATURES = ("log_rv_15", "log_rv_60", "log_rv_240", "log_rv_1440",
                              "tod_sin", "tod_cos", "weekend")
 
