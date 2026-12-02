@@ -1,0 +1,24 @@
+base 6a75dd80; nt-331 worktree HEAD 6a75dd80ad0ca515a0ec8cc8060e9904cb99f69b + working-tree changes
+before 0 {"process_wall": 279.481, "trials": 4, "sum_trial_wall": 266.838, "sum_prep": 0.113, "sum_train": 220.023, "first_prep": 0.053, "median_later_prep": 0.02, "median_trial_wall": 67.843, "context": [false]}
+after 0 {"process_wall": 290.027, "trials": 4, "sum_trial_wall": 272.006, "sum_prep": 0.426, "sum_train": 223.467, "first_prep": 0.214, "median_later_prep": 0.054, "median_trial_wall": 64.092, "context": [true]}
+before 1 {"process_wall": 212.921, "trials": 4, "sum_trial_wall": 202.432, "sum_prep": 0.1, "sum_train": 167.839, "first_prep": 0.053, "median_later_prep": 0.016, "median_trial_wall": 50.341, "context": [false]}
+after 1 {"process_wall": 218.239, "trials": 4, "sum_trial_wall": 207.361, "sum_prep": 0.286, "sum_train": 171.535, "first_prep": 0.16, "median_later_prep": 0.042, "median_trial_wall": 51.685, "context": [true]}
+before 2 {"process_wall": 252.73, "trials": 4, "sum_trial_wall": 240.034, "sum_prep": 0.106, "sum_train": 195.775, "first_prep": 0.051, "median_later_prep": 0.017, "median_trial_wall": 56.915, "context": [false]}
+after 2 {"process_wall": 299.124, "trials": 4, "sum_trial_wall": 286.08, "sum_prep": 0.358, "sum_train": 239.553, "first_prep": 0.199, "median_later_prep": 0.05, "median_trial_wall": 72.913, "context": [true]}
+before 3 {"process_wall": 275.784, "trials": 4, "sum_trial_wall": 262.413, "sum_prep": 0.115, "sum_train": 212.525, "first_prep": 0.058, "median_later_prep": 0.018, "median_trial_wall": 56.585, "context": [false]}
+after 3 {"process_wall": 299.254, "trials": 4, "sum_trial_wall": 283.072, "sum_prep": 0.651, "sum_train": 235.631, "first_prep": 0.507, "median_later_prep": 0.047, "median_trial_wall": 65.725, "context": [true]}
+
+summary (mean +- sd over repeats; ratio = after / before)
+process_wall         before  255.229 +- 30.588   after  276.661 +- 39.187   ratio 1.084
+sum_trial_wall       before  242.929 +- 29.437   after  262.130 +- 37.011   ratio 1.079
+median_trial_wall    before   57.921 +-  7.273   after   63.604 +-  8.821   ratio 1.098
+sum_prep             before    0.109 +-  0.007   after    0.430 +-  0.158   ratio 3.962
+sum_train            before  199.041 +- 23.139   after  217.547 +- 31.430   ratio 1.093
+first_prep           before    0.054 +-  0.003   after    0.270 +-  0.160   ratio 5.032
+median_later_prep    before    0.018 +-  0.002   after    0.048 +-  0.005   ratio 2.748
+
+paired per-repeat ratios after/before (repeat i vs i; arms alternated):
+process_wall [1.038, 1.025, 1.184, 1.085] mean 1.083 sd 0.072
+sum_train [1.016, 1.022, 1.224, 1.109] mean 1.093 sd 0.097
+median_trial_wall [0.945, 1.027, 1.281, 1.162] mean 1.104 sd 0.148
+context flag per arm: {'before': ['[False]'], 'after': ['[True]']}
