@@ -89,6 +89,7 @@ the funnel; in the morning, page 6 finished at the owner's request)._
   |---|---|---|---|---|
   | funnel_night_v1 GPU | experimenter | Sonnet medium | ~225k | 21:13-05:00, two segments |
   | funnel_night_v1 | qa-deep | Opus high | ~179k | ~9 min |
+  | NT-327 | implementer | Sonnet medium | ~359k | ~2 h 1 min |
 
   The CPU branch, the re-judge, the baselines, the speed and NT-311 checks, the page and the decisions were done by the
   lead itself.
@@ -97,9 +98,11 @@ the funnel; in the morning, page 6 finished at the owner's request)._
 
 - **NT-323** (the hygiene defaults): an implementer (Sonnet medium) works on branch `nt-323` in the worktree
   `D:/Разобрать/nt/nt_323`, started from f255e82f. Next: QA (Opus medium), merge, the notebook routine, the D-018 check.
-- **NT-327** (detectors during training): an implementer (Sonnet medium) on branch `nt-327`, worktree
-  `D:/Разобрать/nt/nt_327`, from 4c6d2a93. It may not touch `core/config.py` or `configs/default.yaml` (NT-323's
-  files); NT-325 waits for NT-323's merge for the same reason. QA will be escalated (training code).
+- **NT-327** (detectors during training): implemented on `nt-327` 3f23b5b7 (code 9ff0044e), worktree
+  `D:/Разобрать/nt/nt_327`. qa-deep (Opus high) is verifying it. Open points: two soft detectors exceed 5% false alarms
+  on the 84 held-out hygiene runs; the fast suite has not run on the final head. After a PASS: merge with NT-323 as
+  one batch, the slow suite (D-059), the GPU `sec_per_step` check (D-018), notebooks 01 and 06.
+- NT-325 waits for NT-323's merge (both edit `core/config.py`).
 - **Pinned worktrees (keep):**
   - `nt_exp_funnel_night` (006d0d20, the night's code);
   - `nt_exp_acc_seeds`, `nt_exp_acc_binance`, `nt_exp_acc_h`;

@@ -4493,7 +4493,7 @@ changes).
 
 **Detectors during training: the machine watches every logged signal and raises alarms**
 
-- **status:** in-progress (2026-12-02): implementer (Sonnet medium) on branch nt-327, worktree D:/Разобрать/nt/nt_327, from 4c6d2a93; in parallel with NT-323 on disjoint files (no core/config.py, no configs/default.yaml).
+- **status:** in-progress (2026-12-02): implemented on `nt-327` 3f23b5b7 (code 9ff0044e) by an implementer (Sonnet medium): 18 detectors, `configs/monitor_thresholds_v1.yaml` (sha256 f6a73888...), hard = divergence and loss_growth, projected cost 1.29% of a GPU step. Open points for QA: two soft detectors exceed 5% false alarms on the 84 hygiene runs it held out (gap_growth 9/84, val_below_baseline 11/84); the fast suite did not run on the final head. QA: qa-deep (training code).
 - **priority / type / role:** P1 / feature / implementer
 - **area:**
   - a new `src/neural_trade/training/monitor.py` (a Keras callback, registered in the Callbacks registry);
