@@ -7,8 +7,8 @@ the funnel)._
 
 - **Branch** `remediation/plan` (master untouched at 7002a71; D-054). **Working copy `D:/Разобрать/nt/neural_trade`**: the
   editable install points at the deleted `D:/nt` path, so every command sets `PYTHONPATH=<checkout>/src` (question A).
-- **CI:** green on 7fef337e (run 46755354141). d9b3601d (the night's evidence) was in progress at handoff (run
-  46776444052). The handoff commit is docs-only, so CI skips it.
+- **CI:** green on d9b3601d, the night's evidence (run 46776444052), and on 7fef337e (run 46755354141). The handoff
+  commits are docs-only, so CI skips them.
 - **Model quality:**
   - Today's default network ([acc_recheck_v1](../runs/experiments/acc_recheck_v1/REPORT.md)): direction at or below
     linear baselines; its variance head trails HAR by 0.068 Spearman.
