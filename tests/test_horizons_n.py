@@ -59,9 +59,9 @@ def _steps(n):
 
 
 def _cfg(n, **kw):
-    from neural_trade.core.config import Config
+    from tests.pre_d073 import old_config  # NT-323 (D-073): these tests are about N horizons, on the pre-D-073 network
 
-    return Config(HORIZON_STEPS=_steps(n), EXTENDED_TREND_PERIODS=_steps(n), **kw)
+    return old_config(HORIZON_STEPS=_steps(n), EXTENDED_TREND_PERIODS=_steps(n), **kw)
 
 
 @pytest.mark.parametrize("n", (2, 4, 5))

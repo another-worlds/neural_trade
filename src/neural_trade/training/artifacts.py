@@ -99,7 +99,7 @@ class ArtifactBundle:
         meta = json.loads((d / "meta.json").read_text(encoding="utf-8"))
         if meta.get("format_version", 0) > FORMAT_VERSION:
             raise ValueError(f"artifact format {meta['format_version']} is newer than this code ({FORMAT_VERSION})")
-        config = Config.from_yaml(d / "config.yaml")
+        config = Config.from_stored_yaml(d / "config.yaml")
         config = _pin_legacy_input(config, d / "config.yaml")
         calib = None
         if meta.get("has_calibration") and (d / "calibration").is_dir():

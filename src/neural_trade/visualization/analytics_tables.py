@@ -602,7 +602,7 @@ def run_settings_table(run_dir: Union[str, Path, None] = None, config=None, *,
             raise ValueError("pass run_dir or config")
         from neural_trade.core.config import Config
 
-        config = Config.from_yaml(run / "config.yaml")
+        config = Config.from_stored_yaml(run / "config.yaml")
     if metrics is None and run is not None and (run / "metrics.jsonl").exists():
         from neural_trade.telemetry.epoch_logger import read_metrics
 

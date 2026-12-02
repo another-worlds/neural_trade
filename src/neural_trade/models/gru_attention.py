@@ -83,7 +83,7 @@ def _attention_pool(x, key_dim=16):
 def _direction_head(config, tower, skip_features, name, bias_init):
     """P(up) head. Without the skip this is exactly the original Dense(1, sigmoid) layer.
 
-    ``Config.DIRECTION_DEEP_ZERO_INIT`` (NT-104, default off) zero-initialises the deep tower's
+    ``Config.DIRECTION_DEEP_ZERO_INIT`` (NT-104; default on since D-073) zero-initialises the deep tower's
     kernel so the head starts exactly at the DIRECTION_SKIP linear logit (the bias is already 0);
     off keeps today's glorot-uniform kernel, bit-for-bit (golden run)."""
     if skip_features is None:

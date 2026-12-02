@@ -22,6 +22,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from tests.pre_d073 import PRE_D073
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 BUNDLED_CSV = REPO_ROOT / "binance_btcusdt_1min_ccxt.csv"
 
@@ -187,6 +189,10 @@ def tiny_close_only_config(tiny_config):
     ma / macd / rsi / bb - one instance each, not zero)."""
     cfg = tiny_config
     cfg.INPUT_SERIES = ["close"]
+    # NT-323 (D-073): the close-only, small-family net is the pre-D-073 network (the variance context needs a
+    # multi-series input); a test whose subject is one of the six hygiene defaults sets it explicitly
+    for key, value in PRE_D073.items():
+        setattr(cfg, key, value)
     cfg.INDICATOR_FAMILIES = {}
     cfg.MA_SPANS = [5]
     cfg.MACD_SETTINGS = [{"fast": 12, "slow": 26, "signal": 9}]

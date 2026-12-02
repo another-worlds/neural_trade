@@ -1,0 +1,13 @@
+HEAD: f255e82f6bd92793695b5d037dc304149db93be9 + NT-323 working tree
+== verify base-commit record (f255e82f) with the six OLD values via --set
+[golden] compared 461 arrays; missing=[] extra=[]
+   by prefix (ok, fail): calib_lambda=14/0, calibrated=3/0, coverage=3/0, hist=375/0, period=54/0, pred=9/0, temperature=3/0
+{"golden_equal": true, "n_fail": 0, "n_missing": 0}
+== verify committed new record tests/fixtures/golden_nt323.npz (shipped defaults)
+[golden] compared 461 arrays; missing=[] extra=[]
+   by prefix (ok, fail): calib_lambda=14/0, calibrated=3/0, coverage=3/0, hist=375/0, period=54/0, pred=9/0, temperature=3/0
+{"golden_equal": true, "n_fail": 0, "n_missing": 0}
+== control: base record WITHOUT the --set (must FAIL: the defaults changed)
+[golden] compared 461 arrays; missing=[] extra=[]
+   by prefix (ok, fail): calib_lambda=6/8, calibrated=0/3, coverage=0/3, hist=152/223, period=0/54, pred=0/9, temperature=1/2
+{"golden_equal": false, "n_fail": 302, "n_missing": 0}

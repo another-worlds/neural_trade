@@ -236,7 +236,7 @@ def _run_config(path: Optional[Path]):
     try:
         from neural_trade.core.config import Config
 
-        return Config.from_yaml(f)
+        return Config.from_stored_yaml(f)
     except Exception:  # noqa: BLE001 - a config from another version must not break a figure
         return None
 

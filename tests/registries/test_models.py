@@ -4,7 +4,7 @@ from __future__ import annotations
 import pytest
 import tensorflow as tf
 
-from neural_trade.core.config import Config
+from tests.pre_d073 import old_config as Config  # NT-323 (D-073): the pre-D-073 network
 from neural_trade.core.exceptions import ComponentValidationError
 from neural_trade.core.outputs import PredictiveOutputs
 from neural_trade.registries.models import Models, ensure_predictive_outputs

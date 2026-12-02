@@ -44,7 +44,7 @@ CONFORMAL_SCALE: realized_vol  # conformal interval scale: 'realized_vol' (windo
 # ---- loss_weights
 LAMBDA_LOCAL_TREND: 1.0  # retired term (always 0 in the objective)
 LAMBDA_GLOBAL_TREND: 1.0  # retired term (always 0 in the objective)
-LAMBDA_EXTENDED_TREND: 0.1  # momentum prior; a regulariser, kept small
+LAMBDA_EXTENDED_TREND: 0.0  # momentum prior; off by default since D-073 (0.1 was the earlier default)
 LAMBDA_QUANTILE: 1.0  # unused (no quantile term in the objective)
 LAMBDA_SHORT: 1.0  # point loss weight, h0
 LAMBDA_POINT: 1.0  # point loss weight, h1

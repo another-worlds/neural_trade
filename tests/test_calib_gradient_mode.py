@@ -139,6 +139,8 @@ def test_gradient_mode_end_to_end_records_weights_and_gradient_shares(tiny_confi
     cfg.MODEL_PATH = str(tmp_path / "weights.h5")
     cfg.CALIB_MODE = "gradient"
     cfg.LAMBDA_SOFT_ECE = 1.0  # NT-117 ships 0 (inactive, not rescaled); keep ece among the measured terms
+    cfg.DIRECTION_DEEP_ZERO_INIT = False  # NT-323 (D-073): zero-init gives dir a trunk gradient of exactly 0 at the start
+    cfg.LAMBDA_EXTENDED_TREND = 0.1  # NT-323 (D-073): default 0 records an inactive 0 lambda, outside the clamp checked below
     cfg.validate()
 
     result = train_and_evaluate(config=cfg, epochs=0, force=True, calibrate=True, fit_calibration=False)
@@ -198,6 +200,10 @@ def test_active_terms_built_from_multiple_horizons_keep_a_nonzero_trunk_gradient
     cfg.MODEL_PATH = str(tmp_path / "weights.h5")
     cfg.CALIB_MODE = "gradient"
     cfg.DIR_DEADBAND_BPS = 0.0     # every example gets a direction label: 'dir' cannot be masked to 0
+    # NT-323 (D-073): the zero-initialised deep direction kernel makes dir's trunk gradient exactly 0 at the start
+    # (by design), and LAMBDA_EXTENDED_TREND defaults to 0; this test is about the tape scope of the old network
+    cfg.DIRECTION_DEEP_ZERO_INIT = False
+    cfg.LAMBDA_EXTENDED_TREND = 0.1
     cfg.CALIB_DAMPING_TREND = 1.0  # force 'ext' to be measured too (default 0 would skip it entirely)
     cfg.validate()
 
@@ -319,6 +325,7 @@ def test_default_model_gradient_mode_equalises_terms_as_they_enter_total(tmp_pat
     cfg.MODEL_PATH = str(tmp_path / "weights.h5")
     cfg.CALIB_MODE = "gradient"
     cfg.LAMBDA_SOFT_ECE = 1.0  # NT-117 ships 0 (inactive, not rescaled); keep ece among the measured terms
+    cfg.DIRECTION_DEEP_ZERO_INIT = False  # NT-323 (D-073): zero-init gives dir a trunk gradient of exactly 0 at the start
     cfg.LAMBDA_VOL = 1.0  # NT-117 ships 0, which the clamp lifts to 0.1 unequalised (D-058, NT-118)
     cfg.MAX_SEQUENCE_COUNT = 1200  # bound the real default model's calibration pass for a test
     cfg.DIR_DEADBAND_BPS = 0.0     # every example gets a direction label: 'dir'/'ece' can't mask to 0

@@ -96,6 +96,7 @@ PROFILES: Dict[str, Dict[str, Any]] = {
     # tiny: one close-only instance per family (the tests' NT-109 size: the OHLCV catalogue costs wall time)
     "tiny": {"MAX_SEQUENCE_COUNT": 700, "EPOCHS": 1, "BATCH_SIZE": 32, "PROBE_GRADIENTS": False, "TRAIN_METRICS_EVERY": 1,
              "INPUT_SERIES": ["close"], "INDICATOR_FAMILIES": {}, "MA_SPANS": [5],
+             "VARIANCE_CONTEXT": False,  # NT-323 (D-073): the context needs a multi-series input
              "MACD_SETTINGS": [{"fast": 12, "slow": 26, "signal": 9}], "RSI_PERIODS": [14], "BB_PERIODS": [20]},
     "reference": {"N_FOLDS": 2, "MAX_SEQUENCE_COUNT": 4500, "EPOCHS": 3, "PROBE_GRADIENTS": True, "PROBE_EVERY": 5,
                   "TRAIN_METRICS_EVERY": 1,
@@ -631,7 +632,7 @@ def evaluate_run(run_dir, case: Case, thresholds: Thresholds) -> Verdict:
     rows = read_metrics(d / "metrics.jsonl") if (d / "metrics.jsonl").is_file() else []
     if rows:
         with regions_disabled():     # a re-test of a configuration inside a known failing region
-            cfg = Config.from_yaml(d / "config.yaml")
+            cfg = Config.from_stored_yaml(d / "config.yaml")
         why = run_health(d, max_nonfinite_grad_steps=10 ** 9)
         add("loss_finite", 0.0 if why else 1.0, True, not why, why or "")
         losses = [float(r[k]) for r in rows for k in ("loss", "val_loss") if _finite(r.get(k))]

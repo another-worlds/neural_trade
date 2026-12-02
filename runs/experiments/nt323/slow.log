@@ -1,0 +1,42 @@
+HEAD a05713f9ee8deec81a3f279475cf93dcf139de39
+cmd: C:/Users/Step/miniforge3/envs/nt/python -m pytest -q -p no:cacheprovider -m slow -n 8
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+tests/test_applied_periods.py: 42 warnings
+tests/desk/test_predictions.py: 84 warnings
+tests/test_notebook_ui.py: 294 warnings
+tests/test_indicator_report.py: 84 warnings
+tests/test_docs_guides.py: 84 warnings
+tests/test_calib_gradient_mode.py: 45 warnings
+tests/test_ablation_harness.py: 84 warnings
+tests/test_predictor_round_trip.py: 294 warnings
+tests/test_model_variants.py: 76 warnings
+tests/test_reproducibility.py: 336 warnings
+tests/test_screen.py: 2120 warnings
+tests/test_cli.py: 168 warnings
+tests/test_stability_harness.py: 462 warnings
+tests/test_experiment_engine.py: 168 warnings
+tests/test_train_smoke.py: 84 warnings
+tests/test_variance_context.py: 84 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\random.py:370: DeprecationWarning: non-integer arguments to randrange() have been deprecated since Python 3.10 and will be removed in a subsequent version
+    return self.randrange(a, b+1)
+
+tests/test_notebooks_thin.py::test_all_notebooks_execute
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\zmq\_future.py:718: RuntimeWarning: Proactor event loop does not implement add_reader family of methods required for zmq. Registering an additional selector thread for add_reader support via tornado. Use `asyncio.set_event_loop_policy(WindowsSelectorEventLoopPolicy())` to avoid this warning.
+    self._get_loop()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_sweep.py::test_a_real_parallel_optuna_sweep_trains_on_cpu_in_two_processes_through_the_cli
+1 failed, 43 passed, 4519 warnings in 1895.90s (0:31:35)

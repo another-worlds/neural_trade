@@ -11,6 +11,7 @@ import pandas as pd
 import pytest
 
 from neural_trade.core.config import Config as _Config
+from tests.pre_d073 import PRE_D073
 from neural_trade.visualization import discovered_indicators as DI
 from neural_trade.visualization import stats as S
 from neural_trade.visualization import theme as T
@@ -26,6 +27,8 @@ def Config(**kw):
     periods; the OHLCV default is pinned by tests/test_ohlcv_input.py."""
     kw.setdefault("INPUT_SERIES", ["close"])
     kw.setdefault("INDICATOR_FAMILIES", {})
+    for key, value in PRE_D073.items():  # NT-323 (D-073): and the pre-D-073 network (no variance context)
+        kw.setdefault(key, value)
     return _Config(**kw)
 
 

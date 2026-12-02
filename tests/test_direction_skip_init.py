@@ -57,7 +57,7 @@ def test_defaults_and_validation(tiny_close_only_config):
     from neural_trade.core.exceptions import InvalidConfigurationError
 
     c = Config()
-    assert c.DIRECTION_SKIP_INIT == "glorot" and c.DIRECTION_SKIP_STANDARDIZE is False
+    assert c.DIRECTION_SKIP_INIT == "logistic" and c.DIRECTION_SKIP_STANDARDIZE is True  # D-073 (NT-323)
     spec = Config.__dataclass_fields__["DIRECTION_SKIP_INIT"].metadata
     assert spec["group"] == "direction" and spec["choices"] == ("glorot", "zero", "logistic")
     assert Config.__dataclass_fields__["DIRECTION_SKIP_STANDARDIZE"].metadata["group"] == "direction"

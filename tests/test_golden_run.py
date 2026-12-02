@@ -104,3 +104,17 @@ def test_by_prefix_agrees_with_verdict(golden, monkeypatch, tmp_path, capsys):
     code, out, verdict = _verify(golden, monkeypatch, tmp_path, capsys, rec, new)
     assert code == 1 and verdict["n_fail"] == 1
     assert "k2=0/1" in out and out.count("FAIL") == 1
+
+
+def test_set_option_parses_yaml_values_and_reaches_run(golden, monkeypatch, tmp_path, capsys):
+    """NT-323: ``--set KEY=VALUE`` (repeatable) reaches run() as parsed overrides; without it run() gets none."""
+    assert golden.parse_sets(["A=false", "B=0.1", "C=none", "D=glorot"]) == {"A": False, "B": 0.1, "C": "none", "D": "glorot"}
+    with pytest.raises(SystemExit):
+        golden.parse_sets(["no_equals_sign"])
+    seen = []
+    monkeypatch.setattr(golden, "run", lambda repo, extra=None: seen.append(extra) or {"a": np.asarray([1.0])})
+    rec = tmp_path / "rec.npz"
+    np.savez(rec, a=np.asarray([1.0]))
+    assert golden.main(["verify", str(rec), "--set", "X=true", "--set", "Y=2"]) == 0
+    assert seen == [{"X": True, "Y": 2}]
+    capsys.readouterr()

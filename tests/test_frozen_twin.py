@@ -12,8 +12,9 @@ import pytest
 
 from neural_trade.core.config import Config
 from neural_trade.models.registry import Models
+from tests.pre_d073 import PRE_D073
 
-OLD = dict(INPUT_SERIES=["close"], INDICATOR_FAMILIES={})
+OLD = dict(INPUT_SERIES=["close"], INDICATOR_FAMILIES={}, **PRE_D073)
 
 
 def _layer(model):

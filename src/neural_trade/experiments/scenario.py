@@ -33,8 +33,8 @@ what else changes a cell's numbers (strategy, backtest, the calibration pass); `
 the whole normalised spec, recorded with every run. Because a cell's meta.json records the
 ``config_hash`` computed by whatever engine version wrote it, resuming or rescoring a cell never
 trusts that recorded value: :func:`config_hash_of_dir` recomputes it from the cell's own
-``config.yaml`` (which ``Config.from_yaml`` reads with today's field set, filling in a field that
-did not exist back then at its current default), so it is directly comparable with a freshly
+``config.yaml`` (which ``Config.from_stored_yaml`` reads with today's field set, filling in a field that
+did not exist back then at its current default, or at its old value for the keys in ``STORED_CONFIG_FILL``), so it is directly comparable with a freshly
 computed identity from the current spec.
 
 Extension points (the schema version rises when a key changes meaning): NT-030 adds the optional
@@ -147,14 +147,15 @@ def config_hash(config: Config) -> str:
 def config_hash_of_dir(run_dir) -> Optional[str]:
     """:func:`config_hash` recomputed from a run directory's ``config.yaml`` (NT-083), instead of
     trusting the ``config_hash`` recorded in its meta.json (computed by whatever engine version
-    wrote it, under whatever hash rule was current then). ``Config.from_yaml`` builds the Config
-    with today's field set, so a field the cell predates is filled in at its current default and,
+    wrote it, under whatever hash rule was current then). ``Config.from_stored_yaml`` builds the Config
+    with today's field set, so a field the cell predates is filled in at its current default (a key whose default
+    changed, at its value before the change) and,
     since :func:`config_identity` ignores default-valued fields, does not affect the result: an old
     cell is recognised as done exactly when it should be. Returns None when ``config.yaml`` is
     missing or does not parse as a Config (the caller then treats the run as not matching)."""
     path = Path(run_dir) / "config.yaml"
     try:
-        cfg = Config.from_yaml(path)
+        cfg = Config.from_stored_yaml(path)
     except (OSError, InvalidConfigurationError, ValueError):
         return None
     return config_hash(cfg)

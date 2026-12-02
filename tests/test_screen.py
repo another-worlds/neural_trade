@@ -768,7 +768,8 @@ def test_reused_later_trial_matches_an_independent_fresh_run_with_default_dropou
 
     base_overrides = {"CSV_PATH": str(bars_csv), "MAX_SEQUENCE_COUNT": 1500, "N_FOLDS": 2,
                       "VAL_FRACTION": 0.1, "CAL_FRACTION": 0.1, "DATA_END_PROTECTED_DAYS": SAFE_PROTECTED_DAYS,
-                      "BATCH_SIZE": 32, "EPOCHS": 2, "DATA_END": SAFE_DATA_END}
+                      "BATCH_SIZE": 32, "EPOCHS": 2, "DATA_END": SAFE_DATA_END,
+                      "VARIANCE_CONTEXT": False}  # NT-323 (D-073): the screen's window cache builds no context channels
     base = Config().override(**base_overrides)
     trial_overrides = [
         dict(SEED=0, LR=1e-3),
@@ -1147,3 +1148,24 @@ def test_term_multiplier_uses_the_models_own_lambdas_not_cfg_when_a_model_is_giv
     assert _term_multiplier("crps_loss", cfg, model) == pytest.approx(60.0)
     assert _term_multiplier("soft_ece_loss", cfg, model) == pytest.approx(70.0)
     assert _term_multiplier("trend_loss", cfg, model) == pytest.approx(80.0)
+
+
+def test_the_screen_refuses_the_variance_context_and_records_that_it_trained_without(bars_csv, tmp_path):
+    """NT-323 (D-073): the context is on by default but the screen's window cache cannot build it. A spec that asks
+    for it (overrides or base_config) is refused; otherwise it is off and the spec record and the rows say so."""
+    with pytest.raises(ScreenError, match="VARIANCE_CONTEXT"):
+        ScreenSpec.from_dict({**spec_dict(bars_csv), "overrides": {**spec_dict(bars_csv)["overrides"],
+                                                                   "VARIANCE_CONTEXT": True}}).base()
+    base = tmp_path / "base.yaml"
+    base.write_text("VARIANCE_CONTEXT: true\n", encoding="utf-8")
+    with pytest.raises(ScreenError, match="base_config"):
+        ScreenSpec.from_dict({**spec_dict(bars_csv), "base_config": str(base)}).base()
+    spec = ScreenSpec.from_dict(spec_dict(bars_csv))
+    assert spec.base().VARIANCE_CONTEXT is False
+    store = tmp_path / "runs"
+    run_screen(spec, store=store, trainer=_stub_trainer)
+    out = store / "screens" / spec.name
+    record = json.loads(next(out.glob("spec-*.json")).read_text(encoding="utf-8"))
+    assert record["effective"] == {"VARIANCE_CONTEXT": False}
+    rows = [json.loads(line) for line in (out / "results.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+    assert rows and all(r["variance_context"] is False for r in rows)

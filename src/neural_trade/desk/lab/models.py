@@ -79,7 +79,7 @@ def bundle_facts(bundle: Path) -> Dict[str, Any]:
     from neural_trade.core.config import Config
 
     try:
-        cfg = Config.from_yaml(bundle / "config.yaml")
+        cfg = Config.from_stored_yaml(bundle / "config.yaml")
     except Exception as exc:        # a Config that does not load is a refused bundle, whatever the parser raised
         raise ModelError(f"{bundle.as_posix()}: config.yaml does not load: {type(exc).__name__}: {exc}") from exc
     return {"symbol": str(cfg.SYMBOL), "tf": int(cfg.RESAMPLE_MINUTES), "lookback": int(cfg.LOOKBACK),

@@ -1,0 +1,42 @@
+HEAD a05713f9ee8deec81a3f279475cf93dcf139de39
+cmd: C:/Users/Step/miniforge3/envs/nt/python -m pytest -q -p no:cacheprovider -m not slow -n 8
+tests/test_physics_terms_bounded.py: 90 warnings
+tests/test_nt033_baselines.py: 96 warnings
+tests/test_calib_gradient_mode.py: 221 warnings
+tests/test_ohlcv_input.py: 168 warnings
+tests/test_pnl_utility.py: 280 warnings
+tests/test_permutation_importance.py: 8 warnings
+tests/test_reset.py: 16 warnings
+tests/test_stability.py: 266 warnings
+tests/test_served_epoch.py: 49 warnings
+tests/test_stability_harness.py: 40 warnings
+tests/test_calib_zero_weights.py: 252 warnings
+tests/test_telemetry.py: 20 warnings
+tests/test_legacy_bundle.py: 48 warnings
+tests/test_variance_context.py: 252 warnings
+tests/test_trunk_input_norm.py: 476 warnings
+tests/test_calibration_pass.py: 84 warnings
+tests/test_train_smoke.py: 180 warnings
+tests/test_training_wiring.py: 40 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\random.py:370: DeprecationWarning: non-integer arguments to randrange() have been deprecated since Python 3.10 and will be removed in a subsequent version
+    return self.randrange(a, b+1)
+
+tests/test_control_panel_repair2.py::test_a_real_zero_beta_cell_shows_n_a_for_every_constant_statistic
+tests/test_control_panel.py::test_comparing_two_rows_draws_every_metric_per_horizon_with_both_spreads
+tests/test_control_panel.py::test_the_comparison_view_is_built_with_the_top_two_rows_and_a_compare_button
+tests/test_control_panel.py::test_the_comparison_view_is_built_with_the_top_two_rows_and_a_compare_button
+tests/test_control_panel.py::test_executing_the_notebook_on_a_store_with_a_sweep_shows_it_and_still_launches_nothing
+tests/test_control_panel_repair.py::test_viewing_a_verdict_and_executing_the_notebook_write_nothing_into_the_store
+tests/test_control_panel_repair.py::test_viewing_a_verdict_and_executing_the_notebook_write_nothing_into_the_store
+tests/test_control_panel_repair.py::test_concurrent_refreshes_from_several_threads_do_not_collide_and_the_sync_flag_is_per_thread
+  D:\Разобрать\nt\nt_323\src\neural_trade\notebook\panel_compare.py:520: FutureWarning: DataFrame.applymap has been deprecated. Use DataFrame.map instead.
+    return df.applymap(cell).to_html(max_rows=None, classes="nt-scores")
+
+tests/test_frozen_twin.py::test_one_epoch_cpu_run_leaves_every_applied_period_at_its_configured_value
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\data\ops\structured_function.py:264: UserWarning: Even though the `tf.config.experimental_run_functions_eagerly` option is set, this option does not apply to tf.data functions. To force eager execution of tf.data functions, please use `tf.data.experimental.enable_debug_mode()`.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_nt041_repair.py:133: no real index on this machine
+3584 passed, 1 skipped, 7774 warnings in 425.13s (0:07:05)

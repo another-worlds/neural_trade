@@ -22,8 +22,9 @@ from neural_trade.indicators.families import _macd_ratio_periods
 from neural_trade.models.layers import LearnableIndicators
 from neural_trade.models.layers.learnable_indicators import _RATIO_CLIP_MAX, _RATIO_CLIP_MIN
 from neural_trade.models.registry import Models
+from tests.pre_d073 import PRE_D073
 
-OLD = dict(INPUT_SERIES=["close"], INDICATOR_FAMILIES={})  # the pre-NT-047 four families
+OLD = dict(INPUT_SERIES=["close"], INDICATOR_FAMILIES={}, **PRE_D073)  # the pre-NT-047 four families
 B, L = 8, 60
 
 

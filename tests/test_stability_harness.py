@@ -24,6 +24,7 @@ from neural_trade.experiments.store import RunStore
 from neural_trade.experiments.sweep import FailingRegionHit, SearchSpace, SweepError, dev_net_sharpe, run_health
 from neural_trade.training.stability_guard import StabilityGuard, UnstableTrainingError, blame, describe
 
+from .pre_d073 import PRE_D073
 from .test_sweep import FakeTrainer as SweepFakeTrainer
 from .test_sweep import SEARCH, fake_result, make_sweep, scenario_dict
 
@@ -339,6 +340,14 @@ HEALTHY = REPO / "tests" / "fixtures" / "nt038_healthy"
 def _copy_fixture(name, tmp_path):
     d = tmp_path / name
     shutil.copytree(HEALTHY / name, d)
+    # NT-323 (D-073): these runs predate the six hygiene keys, so their config.yaml means the old network; a missing key
+    # would now read as the new default (and gru_small or a close-only input would be refused). Pin the old values.
+    cfg_path = d / "config.yaml"
+    if cfg_path.exists():
+        data = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
+        for key, value in PRE_D073.items():
+            data.setdefault(key, value)
+        cfg_path.write_text(yaml.safe_dump(data), encoding="utf-8")
     return d
 
 

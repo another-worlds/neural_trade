@@ -22,17 +22,17 @@ def test_legacy_config_pins_the_pre_nt047_model(tmp_path):
     from neural_trade.training.artifacts import _pin_legacy_input
     from neural_trade.core.config import Config
 
-    cfg = _pin_legacy_input(Config.from_yaml(BUNDLE / "config.yaml"), BUNDLE / "config.yaml")
+    cfg = _pin_legacy_input(Config.from_stored_yaml(BUNDLE / "config.yaml"), BUNDLE / "config.yaml")
     assert cfg.INPUT_SERIES == ["close"] and cfg.INDICATOR_FAMILIES == {}
     # an NT-046-era bundle records INDICATOR_FAMILIES: that value is kept
     text = (BUNDLE / "config.yaml").read_text(encoding="utf-8") + "INDICATOR_FAMILIES: {atr: [7]}\n"
     (tmp_path / "config.yaml").write_text(text, encoding="utf-8")
-    cfg46 = _pin_legacy_input(Config.from_yaml(tmp_path / "config.yaml"), tmp_path / "config.yaml")
+    cfg46 = _pin_legacy_input(Config.from_stored_yaml(tmp_path / "config.yaml"), tmp_path / "config.yaml")
     assert cfg46.INPUT_SERIES == ["close"] and cfg46.INDICATOR_FAMILIES == {"atr": [7]}
     # a key named only in a comment does not count as recorded (the YAML is parsed)
     text = (BUNDLE / "config.yaml").read_text(encoding="utf-8") + "# INPUT_SERIES was added by NT-047\n"
     (tmp_path / "config.yaml").write_text(text, encoding="utf-8")
-    assert _pin_legacy_input(Config.from_yaml(tmp_path / "config.yaml"),
+    assert _pin_legacy_input(Config.from_stored_yaml(tmp_path / "config.yaml"),
                              tmp_path / "config.yaml").INPUT_SERIES == ["close"]
     # a current bundle is left as recorded
     Config().to_yaml(tmp_path / "config.yaml")
@@ -64,3 +64,29 @@ def test_a_pre_nt047_bundle_loads_and_predicts_as_at_the_base_commit(tf):
     np.testing.assert_allclose(fr.to_numpy(np.float64), ref["values"], rtol=1e-4, atol=1e-3)
     last = p.predict_last(df["close"].to_numpy())
     np.testing.assert_allclose(last["h1"]["delta"], ref["last_h1_delta"][0], rtol=1e-4, atol=1e-3)
+
+
+def test_a_bundle_that_does_not_record_the_hygiene_keys_loads_as_the_old_network(tmp_path):
+    """NT-323 (D-073): a bundle without the six hygiene keys keeps their pre-D-073 values, even for a model the new
+    defaults would refuse (gru_small with the variance context); a key the bundle records is kept as recorded."""
+    import shutil
+
+    import yaml
+
+    from neural_trade.training.artifacts import ArtifactBundle
+
+    d = tmp_path / "bundle"
+    shutil.copytree(BUNDLE, d)
+    data = yaml.safe_load((d / "config.yaml").read_text(encoding="utf-8"))
+    for k in ("DIRECTION_SKIP_INIT", "DIRECTION_SKIP_STANDARDIZE", "DIRECTION_DEEP_ZERO_INIT", "VARIANCE_CONTEXT",
+              "TRUNK_INPUT_NORM", "LAMBDA_EXTENDED_TREND"):
+        data.pop(k, None)
+    data["MODEL_NAME"] = "gru_small"
+    (d / "config.yaml").write_text(yaml.safe_dump(data), encoding="utf-8")
+    cfg = ArtifactBundle.load(d).config
+    assert (cfg.DIRECTION_SKIP_INIT, cfg.DIRECTION_SKIP_STANDARDIZE, cfg.DIRECTION_DEEP_ZERO_INIT,
+            cfg.VARIANCE_CONTEXT, cfg.TRUNK_INPUT_NORM, cfg.LAMBDA_EXTENDED_TREND) == (
+        "glorot", False, False, False, "none", 0.1)
+    data["TRUNK_INPUT_NORM"] = "standardize"
+    (d / "config.yaml").write_text(yaml.safe_dump(data), encoding="utf-8")
+    assert ArtifactBundle.load(d).config.TRUNK_INPUT_NORM == "standardize"

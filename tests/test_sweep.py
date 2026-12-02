@@ -26,6 +26,7 @@ from neural_trade.experiments.sweep import (
     GpuStatus, SearchSpace, Sweep, SweepError, SweepOptions, cell_seconds, code_source_dir, dev_net_sharpe,
     exceeds_watch_level, gpu_status_from_dmon, held_out_columns, latest_sec_per_step, load_parallel_record,
     nvidia_smi_gpu_check, parse_dmon, record_setup_warnings, run_health, size_quick)
+from tests.pre_d073 import PRE_D073
 
 HORIZONS = ("h0", "h1", "h2")
 SEARCH = {"LR": {"low": 1e-4, "high": 1e-2, "log": True}, "LAMBDA_DIR": {"low": 0.1, "high": 2.0}}
@@ -746,7 +747,7 @@ def test_sec_per_step_only_comes_from_a_run_of_exactly_the_same_setup(tmp_path, 
     sha = same.index.rows("same")[0]["dataset_sha256"]
     got, refused = latest_sec_per_step(same, base_cfg, sha, "cpu")
     assert got["sec_per_step"] == 0.5 and refused == []
-    for name, ov in {"batch": {"BATCH_SIZE": 64}, "lookback": {"LOOKBACK": 30}, "series": {"INPUT_SERIES": ["close"]},
+    for name, ov in {"batch": {"BATCH_SIZE": 64}, "lookback": {"LOOKBACK": 30}, "series": {"INPUT_SERIES": ["close"], "VARIANCE_CONTEXT": False},
                      "maxseq": {"MAX_SEQUENCE_COUNT": 1400}}.items():
         _run_with(root, bars_csv, overrides=ov, name=name, sec=9.99)
     other_csv = tmp_path / "other.csv"
@@ -1197,6 +1198,11 @@ def test_a_real_parallel_optuna_sweep_trains_on_cpu_in_two_processes_through_the
     runs = tmp_path / "runs"
     d = scenario_dict(bars_csv)
     d["overrides"]["EPOCHS"] = 1
+    # NT-323 (D-073): the sweep plumbing is the subject. Observed: with only VARIANCE_CONTEXT turned off (the other five
+    # defaults new) both trials of this 1-epoch run ended with 0 trades on fold -2, so sweep.json had every trial
+    # ineligible ('min_trades') and no winner or rerun. With the six old values the sweep completes. Which of the five
+    # defaults changes the trade count was not isolated.
+    d["overrides"].update(PRE_D073)
     d["name"] = "swreal"
     path = tmp_path / "swreal.yaml"
     path.write_text(yaml.safe_dump(d), encoding="utf-8")

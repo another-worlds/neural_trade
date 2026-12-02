@@ -334,7 +334,20 @@ class ScreenSpec:
             if not path.is_file():
                 raise ScreenError(f"{self.where()}: base_config {self.base_config!r} not found (looked at {path})")
             cfg = _step(lambda: Config.from_yaml(path), f"base_config {self.base_config}", self.where())
+            import yaml
+
+            if (yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get("VARIANCE_CONTEXT"):
+                raise ScreenError(f"{self.where()}: base_config {self.base_config!r} sets VARIANCE_CONTEXT: true, which "
+                                  "the screen cannot train (its window cache builds no context channels); a screen "
+                                  "trains without them (NT-323)")
         overrides = dict(self.overrides)
+        # NT-323 (D-073): the screen's window cache does not build the variance-context channels (the default since
+        # D-073), so a screen trains the network WITHOUT them; a spec that asks for them is refused. The spec record
+        # and every result row say so ("variance_context": false).
+        if overrides.get("VARIANCE_CONTEXT"):
+            raise ScreenError(f"{self.where()}: overrides: VARIANCE_CONTEXT: true is not supported by the screen (its "
+                              "window cache builds no context channels); a screen trains without them (NT-323)")
+        overrides["VARIANCE_CONTEXT"] = False
         if self.run.epochs is not None:
             overrides["EPOCHS"] = int(self.run.epochs)
         self._check_fields(overrides, "overrides")
@@ -1355,7 +1368,9 @@ def run_trial(trial: Trial, spec: ScreenSpec, cache: Dict[str, Any],
     row = {"schema_version": SCHEMA_VERSION, "screen": spec.name, "trial_key": trial.key,
           "trial_index": trial.index, "source": trial.source, "config_diff": trial.params,
           "data_end": trial.data_end, "seed": trial.seed, "health": health, "direction_auc": auc,
-          "timings": timings, "passed": passed, "reasons": reasons, "wall_s": time.perf_counter() - t0}
+          "timings": timings, "passed": passed, "reasons": reasons, "wall_s": time.perf_counter() - t0,
+          # NT-323 (D-073): the screen trains without the variance context, whatever Config's default is
+          "variance_context": bool(trial.params.get("VARIANCE_CONTEXT", False))}
     row, nonfinite_paths = _sanitize_nonfinite(row)
     if nonfinite_paths:
         row["passed"] = False
@@ -1393,7 +1408,8 @@ def run_screen(spec: ScreenSpec, *, store="runs", shard: Optional[Tuple[int, int
     out_dir.mkdir(parents=True, exist_ok=True)
     spec_path = out_dir / f"spec-{spec.spec_hash}.json"
     if not spec_path.exists():
-        spec_path.write_text(json.dumps(spec.to_dict(), indent=2, default=str), encoding="utf-8")
+        record = dict(spec.to_dict(), effective={"VARIANCE_CONTEXT": bool(spec.base().VARIANCE_CONTEXT)})
+        spec_path.write_text(json.dumps(record, indent=2, default=str), encoding="utf-8")
     results_path = _shard_result_path(out_dir, shard)
     done_keys = _merged_existing_keys(out_dir, shard)
     cache: Dict[str, Any] = {}
