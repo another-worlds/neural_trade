@@ -7,8 +7,8 @@ the funnel; in the morning, page 6 finished at the owner's request)._
 
 - **Branch** `remediation/plan` (master untouched at 7002a71; D-054). **Working copy `D:/Разобрать/nt/neural_trade`**: the
   editable install points at the deleted `D:/nt` path, so every command sets `PYTHONPATH=<checkout>/src` (question A).
-- **CI:** green on beb21c36, the 4.1 code panel (run 46829232222), and on 968fbf05, the page 6 update (run
-  46815537467). The STATUS, decision and backlog commits are docs-only, so CI skips them.
+- **CI:** green on 4c6d2a93, the project hub (run 46846395730), and before it on beb21c36 (run 46829232222). The
+  STATUS, decision and backlog commits are docs-only, so CI skips them.
 - **Model quality:**
   - Today's default network ([acc_recheck_v1](../runs/experiments/acc_recheck_v1/REPORT.md)): direction at or below
     linear baselines; its variance head trails HAR by 0.068 Spearman.
