@@ -91,16 +91,20 @@ the funnel; in the morning, page 6 finished at the owner's request)._
   | funnel_night_v1 | qa-deep | Opus high | ~179k | ~9 min |
   | NT-327 | implementer | Sonnet medium | ~359k | ~2 h 1 min |
   | NT-323 | implementer | Sonnet medium | ~351k | ~3 h 18 min |
+  | NT-323 | qa | Opus medium | ~205k | ~20 min, FAIL criterion 6 |
 
   The CPU branch, the re-judge, the baselines, the speed and NT-311 checks, the page and the decisions were done by the
   lead itself.
 
 ## In progress / blocked
 
-- **NT-323** (the hygiene defaults): implemented on `nt-323` 26a2b437; QA (Opus medium) is verifying it. The old
-  network verifies equal with the six old values set. The new defaults broke code outside the item's area, which the
-  implementer fixed (bundle loading, the screen, the stability profile, the indicator figure, three scenario files).
-  Its findings are filed as NT-330 (stored configs, P1), NT-331 (screen context, P2) and NT-332 (a 19 GB test, P2).
+- **NT-323** (the hygiene defaults), repair round 1 at the implementer.
+  - QA: FAIL on criterion 6 (resume identity of the pinned scenarios); the other criteria are met.
+  - The cause is a regression: a stored run config that lacks one of the six keys reads it at the new default. Across
+    `runs/`, 386 of 498 configs read as a different network and 28 no longer parse.
+  - The repair adds one shared reader for stored configs (the old values for absent keys), used by every reader of
+    run directories and bundles. NT-330 is folded into it.
+  - Findings filed: NT-331 (screen context, P2), NT-332 (a 19 GB test, P2).
 - **NT-327** (detectors during training): implemented on `nt-327` 3f23b5b7 (code 9ff0044e), worktree
   `D:/Разобрать/nt/nt_327`. qa-deep (Opus high) is verifying it. Open points: two soft detectors exceed 5% false alarms
   on the 84 held-out hygiene runs; the fast suite has not run on the final head. After a PASS: merge with NT-323 as
