@@ -404,7 +404,8 @@ def train_and_evaluate(
     # NT-325 (D-074): the preflight, before the first training step: the effective configuration against the
     # requested one, and the knob census (preflight.json in a run directory; PREFLIGHT: block raises).
     pf_record = preflight.gate(cfg, requested, custom_model, optimizer_pair, run_context=run_context,
-                               callbacks=callbacks_list, calib_lambdas=_calib_lambdas, calibrated=calibrate is True)
+                               callbacks=callbacks_list, calib_lambdas=_calib_lambdas, calibrated=calibrate is True,
+                               trains=not (os.path.exists(cfg.MODEL_PATH) and not force))
 
     actual_epochs = int(epochs) if epochs is not None else int(cfg.EPOCHS)
     # The validation size, for live dashboards (a callback sees only the model): the chance band

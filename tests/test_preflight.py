@@ -13,11 +13,12 @@ from __future__ import annotations
 import dataclasses
 import json
 import os
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-from neural_trade.core.config import Config
+from neural_trade.core.config import Config, Lacks
 from neural_trade.core.exceptions import InvalidConfigurationError
 from neural_trade.training import preflight as pf
 
@@ -47,8 +48,9 @@ def test_nothing_changed_means_no_finding(make_loss_model):
     assert result["fields"]["LR"]["status"] == "equal"
     assert result["fields"]["ADAM_BETA2"]["effective"] == pytest.approx(cfg.ADAM_BETA2)
     assert result["fields"]["INDICATOR_LR_MULT"]["effective"] == pytest.approx(cfg.INDICATOR_LR_MULT)
-    # adam is the default optimizer: WEIGHT_DECAY has no live counterpart, so it is not compared (declared inactive)
-    assert "WEIGHT_DECAY" not in result["fields"]
+    # adam is the default optimizer: WEIGHT_DECAY has no live counterpart (no adamw), so its row is the Config's
+    assert result["fields"]["WEIGHT_DECAY"]["source"] == "config" and result["fields"]["LR"]["source"] == "live"
+    assert result["live_fields"] >= 25 and result["checked_fields"] > result["live_fields"]
 
 
 def _silent_clamp(model):
@@ -257,11 +259,12 @@ def test_exempt_knobs_are_listed_with_their_reason_and_a_range_with_no_second_va
 def test_every_declared_inactive_rule_names_real_fields_and_a_reason():
     specs = Config.field_specs()
     for name, spec in specs.items():
-        assert not (spec.census_exempt and spec.inactive_when), name
         for rule in spec.inactive_when:
             assert rule["reason"].strip(), name
             assert set(rule["when"]) <= set(specs), (name, rule)
             for field_name, values in rule["when"].items():
+                if isinstance(values, Lacks):
+                    continue
                 assert values and all(specs[field_name].check(v) is None for v in values), (name, field_name)
         if spec.census_exempt:
             assert spec.is_knob, f"{name}: census_exempt on a field that is no knob"
@@ -324,7 +327,8 @@ def test_the_census_runs_in_subprocesses_and_merges_their_shards(tiny_close_only
 
 def test_status_fields_are_small_and_the_comparator_reads_preflight_json(tmp_path):
     rec = {"mode": "warn", "passed": False, "findings": [{}], "census": {"status": "done"}}
-    assert pf.status_fields(rec) == {"preflight": "warn", "preflight_passed": False, "preflight_census": "done",
+    assert pf.status_fields(rec) == {"preflight": "warn", "preflight_ran": True, "preflight_passed": False,
+                                     "preflight_census": "done",
                                      "preflight_findings": 1}
     from neural_trade.experiments.comparator import preflight_refusal
 
@@ -377,3 +381,221 @@ def test_gate_blocks_or_warns_and_writes_the_record(make_loss_model, tmp_path, m
     assert rec["mode"] == "warn" and rec["passed"] is False
     assert json.loads((tmp_path / "status.json").read_text(encoding="utf-8"))["preflight"] == "warn"
     assert os.environ[pf.CENSUS_ENV] == "skip"
+
+
+# --------------------------------------------------------------------------------- repair round 1: optimizers
+def _opt_violations(cfg, make_loss_model, main=None, indicator=None, requested=None):
+    from neural_trade.training.optim import OptimizerPair, build_optimizers
+
+    requested = requested or pf.requested_of(cfg)
+    model = _model_and_optimizers(make_loss_model, cfg)[0]
+    pair = build_optimizers(cfg)
+    result = pf.check_effective(requested, cfg, model, OptimizerPair(main=main or pair.main,
+                                                                     indicator=indicator or pair.indicator))
+    return {f.field: f for f in _violations(result)}
+
+
+def test_q1_a_main_optimizer_built_with_another_epsilon_is_a_violation(make_loss_model):
+    import tensorflow as tf
+
+    cfg = Config()
+    main = tf.keras.optimizers.Adam(learning_rate=cfg.LR, beta_1=cfg.ADAM_BETA1, beta_2=cfg.ADAM_BETA2, epsilon=1e-3)
+    bad = _opt_violations(cfg, make_loss_model, main=main)
+    assert list(bad) == ["ADAM_EPSILON"] and "on the main optimizer" in bad["ADAM_EPSILON"].message
+    assert "registries/optimizers.py" in bad["ADAM_EPSILON"].message and "build_adam" in bad["ADAM_EPSILON"].message
+
+
+def test_q2_an_indicator_optimizer_of_another_class_is_a_violation(make_loss_model):
+    import tensorflow as tf
+
+    cfg = Config()
+    ind = tf.keras.optimizers.SGD(learning_rate=cfg.LR * cfg.INDICATOR_LR_MULT)
+    bad = _opt_violations(cfg, make_loss_model, indicator=ind)
+    assert list(bad) == ["INDICATOR_OPTIMIZER_NAME"] and "'SGD'" not in bad["INDICATOR_OPTIMIZER_NAME"].message
+    assert "effective 'sgd_momentum'" in bad["INDICATOR_OPTIMIZER_NAME"].message
+
+
+def test_q3_a_main_optimizer_of_another_class_is_named_as_such_not_as_an_unreadable_beta(make_loss_model):
+    import tensorflow as tf
+
+    cfg = Config()
+    bad = _opt_violations(cfg, make_loss_model, main=tf.keras.optimizers.RMSprop(learning_rate=cfg.LR))
+    assert list(bad) == ["OPTIMIZER_NAME"] and "effective 'rmsprop'" in bad["OPTIMIZER_NAME"].message
+
+
+def test_q4_sgd_momentum_and_nesterov_are_compared(make_loss_model):
+    import tensorflow as tf
+
+    cfg = Config(OPTIMIZER_NAME="sgd_momentum")
+    main = tf.keras.optimizers.SGD(learning_rate=cfg.LR, momentum=0.0, nesterov=False)
+    bad = _opt_violations(cfg, make_loss_model, main=main)
+    assert set(bad) == {"SGD_MOMENTUM", "SGD_NESTEROV"}
+    clean = _opt_violations(cfg, make_loss_model)
+    assert clean == {}
+
+
+def test_every_hyperparameter_of_the_indicator_optimizer_is_compared_too(make_loss_model):
+    import tensorflow as tf
+
+    cfg = Config()
+    ind = tf.keras.optimizers.Adam(learning_rate=cfg.LR * cfg.INDICATOR_LR_MULT, beta_1=0.5, beta_2=cfg.ADAM_BETA2,
+                                   epsilon=cfg.ADAM_EPSILON)
+    bad = _opt_violations(cfg, make_loss_model, indicator=ind)
+    assert list(bad) == ["ADAM_BETA1"] and "indicator optimizer" in bad["ADAM_BETA1"].message
+    ind = tf.keras.optimizers.Adam(learning_rate=cfg.LR, beta_1=cfg.ADAM_BETA1, beta_2=cfg.ADAM_BETA2,
+                                   epsilon=cfg.ADAM_EPSILON)   # the multiplier is lost
+    assert list(_opt_violations(cfg, make_loss_model, indicator=ind)) == ["INDICATOR_LR_MULT"]
+
+
+def test_weight_decay_is_compared_when_only_the_indicator_optimizer_is_adamw(make_loss_model):
+    import tensorflow as tf
+
+    cfg = Config(INDICATOR_OPTIMIZER_NAME="adamw")
+    assert _opt_violations(cfg, make_loss_model) == {}
+    wrong = tf.keras.optimizers.experimental.AdamW(learning_rate=cfg.LR * cfg.INDICATOR_LR_MULT, weight_decay=0.5,
+                                                   beta_1=cfg.ADAM_BETA1, beta_2=cfg.ADAM_BETA2,
+                                                   epsilon=cfg.ADAM_EPSILON)
+    bad = _opt_violations(cfg, make_loss_model, indicator=wrong)
+    assert list(bad) == ["WEIGHT_DECAY"] and "indicator optimizer" in bad["WEIGHT_DECAY"].message
+
+
+def test_a_plugin_optimizer_name_is_not_judged_by_a_class_it_does_not_have(make_loss_model):
+    from neural_trade.training.optim import build_optimizers
+
+    cfg = Config(OPTIMIZER_NAME="my_plugin_optimizer")
+    requested = pf.requested_of(cfg)
+    model = make_loss_model(config=cfg, lambda_point=cfg.LAMBDA_POINT, lambda_dir=cfg.LAMBDA_DIR,
+                            lambda_local_trend=cfg.LAMBDA_LOCAL_TREND, lambda_global_trend=cfg.LAMBDA_GLOBAL_TREND,
+                            lambda_extended_trend=cfg.LAMBDA_EXTENDED_TREND)
+    res = pf.check_effective(requested, cfg, model, build_optimizers(Config()))   # an adam, whatever the plugin built
+    assert _violations(res) == []
+
+
+# --------------------------------------------------------------------------------- repair round 1: rows and names
+def test_every_used_field_has_a_row_with_its_requested_and_effective_value(make_loss_model):
+    cfg = Config()
+    requested = pf.requested_of(cfg)
+    model, optimizers = _model_and_optimizers(make_loss_model, cfg)
+    used = ["LOOKBACK", "T_PERP_DIM", "HORIZON_STEPS", "LAMBDA_HD", "LR"]
+    res = pf.check_effective(requested, cfg, model, optimizers, used_fields=used)
+    for name in used:
+        row = res["fields"][name]
+        assert row["requested"] == requested[name] and "effective" in row and row["status"] == "equal"
+    assert res["fields"]["LOOKBACK"]["source"] == "config" and res["fields"]["LAMBDA_HD"]["source"] == "live"
+    cfg.T_PERP_DIM = 24      # written after the snapshot: the row says so
+    res = pf.check_effective(requested, cfg, model, optimizers, used_fields=used)
+    assert res["fields"]["T_PERP_DIM"]["status"] == "violation" and res["fields"]["T_PERP_DIM"]["effective"] == 24
+
+
+def _change_the_clip(model):
+    model.grad_clip_norm = 1.0
+
+
+def _write_the_config(cfg):
+    cfg.T_PERP_DIM = 24
+
+
+def test_the_code_that_changed_a_clip_a_config_field_or_an_optimizer_is_named(make_loss_model):
+    cfg = Config()
+    requested = pf.requested_of(cfg)
+    model, optimizers = _model_and_optimizers(make_loss_model, cfg)
+    _change_the_clip(model)
+    _write_the_config(cfg)
+    import tensorflow as tf
+
+    tf.keras.backend.set_value(optimizers.main.learning_rate, cfg.LR / 2)
+    bad = {f.field: f for f in _violations(pf.check_effective(requested, cfg, model, optimizers))}
+    assert "_change_the_clip" in bad["GRAD_CLIP_NORM"].message and "test_preflight.py" in bad["GRAD_CLIP_NORM"].message
+    assert "_write_the_config" in bad["T_PERP_DIM"].message
+    assert "build_adam" in bad["LR"].message and "registries/optimizers.py" in bad["LR"].message
+
+
+# --------------------------------------------------------------------------------- repair round 1: declarations
+def test_lambda_inter_is_declared_inactive_when_every_layer_regulariser_is_zero(census_cfg):
+    spec = Config.field_specs()["LAMBDA_INTER"]
+    cfg = census_cfg.copy(DIRECTION_SKIP_L2=0.0, REG_MOMENTUM_L2=0.0, INDICATOR_L2=0.0)
+    assert cfg.DIRECTION_SKIP is True and spec.inactive_reason(cfg.to_dict())
+    res = pf.census(cfg, fields=["LAMBDA_INTER"])
+    assert res["fields"]["LAMBDA_INTER"]["status"] == "declared_inactive" and res["findings"] == []
+    # with the skip's L2 on it has an effect and the declaration does not apply
+    cfg = census_cfg.copy(DIRECTION_SKIP_L2=1e-4, REG_MOMENTUM_L2=0.0, INDICATOR_L2=0.0)
+    assert spec.inactive_reason(cfg.to_dict()) is None
+    assert pf.census(cfg, fields=["LAMBDA_INTER"])["fields"]["LAMBDA_INTER"]["status"] == "effect"
+
+
+def test_patience_is_declared_inactive_without_the_plateau_callback_and_casimir_is_not_declared():
+    from neural_trade.core.config import Lacks
+
+    specs = Config.field_specs()
+    assert specs["PATIENCE"].inactive_reason(Config(CALLBACKS=["early_stopping"]).to_dict())
+    assert specs["PATIENCE"].inactive_reason(Config(CALLBACKS=["early_stopping", "reduce_lr_on_plateau"]).to_dict()) is None
+    assert isinstance(specs["PATIENCE"].inactive_when[0]["when"]["CALLBACKS"], Lacks)
+    assert specs["LAMBDA_CASIMIR"].inactive_when == ()
+    assert "BATCH_SIZE" not in specs["PATIENCE"].census_exempt   # the read-back comment is about PATIENCE only
+
+
+# --------------------------------------------------------------------------------- repair round 1: gate and cache
+def test_the_gate_does_not_run_or_block_when_nothing_trains(make_loss_model, tmp_path):
+    cfg = Config()
+    requested = pf.requested_of(cfg)
+    model, optimizers = _model_and_optimizers(make_loss_model, cfg)
+    _silent_clamp(model)
+    cfg.LAMBDA_DIR = 8.0   # a violation that would block a training run
+    requested = dict(requested, LAMBDA_DIR=8.0)
+    ctx = SimpleNamespace(run_dir=tmp_path)
+    rec = pf.gate(cfg, requested, model, optimizers, run_context=ctx, trains=False)
+    assert rec["ran"] is False and rec["passed"] is None and "no training" in rec["reason"]
+    saved = json.loads((tmp_path / "preflight.json").read_text(encoding="utf-8"))
+    assert saved["ran"] is False
+    assert json.loads((tmp_path / "status.json").read_text(encoding="utf-8"))["preflight_ran"] is False
+    from neural_trade.experiments.comparator import preflight_refusal
+    assert preflight_refusal(tmp_path) is None   # a run that trained nothing has no verdict to refuse
+
+
+def test_the_cache_lives_under_runs_by_default_is_ignored_by_git_and_is_pruned(tmp_path, monkeypatch):
+    import subprocess
+    import time
+
+    monkeypatch.delenv(pf.CACHE_ENV, raising=False)
+    cache = pf._cache_dir()
+    assert cache.parts[-2:] == ("runs", "preflight_cache") or cache.name == "neural_trade_preflight_cache"
+    repo = Path(__file__).resolve().parent.parent
+    if (repo / ".git").exists() or (repo / ".git").is_file():
+        out = subprocess.run(["git", "check-ignore", "-q", "runs/preflight_cache/x.json"], cwd=repo)
+        assert out.returncode == 0, "runs/preflight_cache/ must be in .gitignore"
+    old, fresh, big = tmp_path / "old.json", tmp_path / "fresh.json", tmp_path / "big.json"
+    for p, size in ((old, 10), (fresh, 10), (big, 3000)):
+        p.write_text("x" * size, encoding="utf-8")
+    long_ago = time.time() - 40 * 86400
+    os.utime(old, (long_ago, long_ago))
+    assert pf.prune_cache(tmp_path, max_age_days=30, max_bytes=2000) == 2   # old by age, then big by size
+    assert sorted(p.name for p in tmp_path.glob("*.json")) == ["fresh.json"]
+
+
+PLUGIN = """
+import tensorflow as tf
+from neural_trade.registries.optimizers import Optimizers
+
+
+@Optimizers.register(name="plugin_adam", tags=["plugin"])
+def build_plugin_adam(config, learning_rate=None):
+    return tf.keras.optimizers.Adam(learning_rate=config.LR if learning_rate is None else learning_rate)
+"""
+
+
+def test_the_census_loads_plugins_so_a_plugin_optimizer_resolves_and_the_key_follows_the_plugin(
+        tiny_close_only_config, tmp_path, monkeypatch):
+    plug = tmp_path / "plug"
+    plug.mkdir()
+    (plug / "my_opt.py").write_text(PLUGIN, encoding="utf-8")
+    cfg = tiny_close_only_config.copy(PLUGINS_DIR=str(plug), OPTIMIZER_NAME="plugin_adam")
+    key = pf.census_key(cfg)
+    assert key != pf.census_key(cfg.copy(PLUGINS_DIR=None, OPTIMIZER_NAME="adam"))
+    (plug / "my_opt.py").write_text(PLUGIN + "\n# edited\n", encoding="utf-8")
+    assert pf.census_key(cfg) != key
+    monkeypatch.delenv(pf.CENSUS_ENV, raising=False)
+    monkeypatch.setenv(pf.CACHE_ENV, str(tmp_path / "cache"))
+    res = pf.run_census(cfg, fields=["LR"], workers=1)    # the subprocess must load the plugin to build the model
+    assert res["status"] == "done", res.get("reason")
+    assert res["findings"] == [] and res["fields"]["LR"]["status"] == "effect"
+    assert "LR" in res["used_fields"]

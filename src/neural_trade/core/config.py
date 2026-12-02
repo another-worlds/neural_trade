@@ -119,7 +119,9 @@ class FieldSpec:
     # configurations in which a knob does nothing, with the reason: a tuple of {"when": {field: values},
     # "reason": text} rules, a rule applying when EVERY listed field has one of its values. ``census_exempt``
     # is the reason a knob cannot be observed on the census's tiny batch (it acts on the data pipeline or on
-    # the stopping rule); the preflight's configuration check reads its effective value instead.
+    # a callback). Only PATIENCE has a read-back (from the plateau callback, in the effective-config check);
+    # BATCH_SIZE and RESAMPLE_MINUTES have none: the data-layer tests cover them. A ``when`` value may also be
+    # ``Lacks(name)``: the rule applies when the list-valued field does not contain ``name``.
     knob: bool = False
     inactive_when: Tuple[Dict[str, Any], ...] = ()
     census_exempt: Optional[str] = None
@@ -136,7 +138,8 @@ class FieldSpec:
         effect (a stale declaration); a non-strict one says the effect cannot show at initialisation, and an
         observed effect is fine."""
         for rule in self.inactive_when:
-            if all(values.get(k) in v for k, v in rule["when"].items()):
+            if all(v.matches(values.get(k)) if isinstance(v, Lacks) else values.get(k) in v
+                   for k, v in rule["when"].items()):
                 return rule["reason"], bool(rule.get("strict", True))
         return None, True
 
@@ -216,6 +219,20 @@ def _numbers_in(value):
         yield None
 
 
+class Lacks:
+    """A ``FieldSpec.inactive_when`` condition on a list-valued field: true when the list does not contain ``name``
+    (``{"CALLBACKS": Lacks("reduce_lr_on_plateau")}``)."""
+
+    def __init__(self, name: str):
+        self.name = name
+
+    def matches(self, value) -> bool:
+        return self.name not in (value or [])
+
+    def __repr__(self) -> str:
+        return f"Lacks({self.name!r})"
+
+
 def _f(default, group: str, doc: str = "", *, unit: Optional[str] = None, ge=None, gt=None, le=None, lt=None,
        step=None, log: bool = False, choices=None, ignore_case: bool = False, tunable: bool = False,
        deprecated: bool = False, knob: bool = False, inactive_when=None, census_exempt: Optional[str] = None, **kw):
@@ -237,7 +254,7 @@ def _f(default, group: str, doc: str = "", *, unit: Optional[str] = None, ge=Non
             "step": step, "log": bool(log), "choices": tuple(choices) if choices is not None else None,
             "ignore_case": bool(ignore_case), "tunable": bool(tunable), "deprecated": bool(deprecated),
             "knob": bool(knob), "census_exempt": census_exempt,
-            "inactive_when": tuple({"when": {k: tuple(v) for k, v in rule[0].items()}, "reason": rule[1],
+            "inactive_when": tuple({"when": {k: (v if isinstance(v, Lacks) else tuple(v)) for k, v in rule[0].items()}, "reason": rule[1],
                                     "strict": bool(rule[2]) if len(rule) > 2 else True}
                                    for rule in (inactive_when or ()))}
     if isinstance(default, (list, dict)):
@@ -384,7 +401,9 @@ class Config:
                    tunable=True)
     PATIENCE: int = _f(3, "training", "ReduceLROnPlateau patience (was EPOCHS: disabled)", unit="epochs", ge=0, step=1,
                        tunable=True, census_exempt="a setting of the plateau scheduler callback; the preflight "
-                       "reads it back from the callback instead")
+                       "reads it back from the callback instead",
+                       inactive_when=[({"CALLBACKS": Lacks("reduce_lr_on_plateau")},
+                                       "CALLBACKS has no reduce_lr_on_plateau, so no scheduler uses the patience")])
     EARLY: int = _f(6, "training", "EarlyStopping patience on val_loss (was EPOCHS: disabled)", unit="epochs", ge=0,
                     step=1)
     SHUFFLE_BUFFER: int = _f(2048, "training", "shuffle buffer of the training dataset, in windows (0 = the whole "
@@ -468,7 +487,11 @@ class Config:
                              inactive_when=[({"DIRECTION_SKIP": [False], "REG_MOMENTUM_L2": [0.0],
                                               "INDICATOR_L2": [0.0]},
                                              "no layer regulariser is on (no direction skip, REG_MOMENTUM_L2 and "
-                                             "INDICATOR_L2 are 0), so model.losses is empty")])
+                                             "INDICATOR_L2 are 0), so model.losses is empty"),
+                                            ({"DIRECTION_SKIP_L2": [0.0], "REG_MOMENTUM_L2": [0.0],
+                                              "INDICATOR_L2": [0.0]},
+                                             "every layer regulariser is 0 (DIRECTION_SKIP_L2, REG_MOMENTUM_L2 and "
+                                             "INDICATOR_L2), so model.losses is 0")])
     LAMBDA_VOL: float = _f(0.0, "loss_weights", "prediction-spread vs target-spread penalty (0: the calibration "
                            "pass lifts it to CALIB_LAMBDA_MIN 0.1 while CALIB_VOL_ZERO_TO_FLOOR is on, the arm NT-099 "
                            "tested; without calibration, or with that switch off, a true 0, untested; D-057, D-058)",
@@ -531,10 +554,7 @@ class Config:
     LAMBDA_T_PERP: float = _f(0.1, "physics", "batch variance tracks batch residual energy", unit="weight", ge=0.0,
                               tunable=True)
     LAMBDA_CASIMIR: float = _f(0.1, "physics", "disagreeing horizons need variance", unit="weight", ge=0.0,
-                               tunable=True,
-                               inactive_when=[({}, "a hinge: it needs adjacent horizons that disagree in sign while "
-                                               "the predicted variance is below 1, which some initialisations "
-                                               "do not produce, so the term can be 0 at initialisation", False)])
+                               tunable=True)
     LAMBDA_VAC: float = _f(0.0, "physics", "vacuum bandwidth threshold (0 = off)", unit="scaled", ge=0.0, tunable=True,
                            inactive_when=[({}, "a hinge on the cross-horizon spread of the price heads: the spread "
                                            "is below the threshold at initialisation, so the term is 0 until "
@@ -1384,4 +1404,4 @@ def _coerce(value, hint, name):
     return value
 
 
-__all__ = ["Config", "FieldSpec", "GROUPS", "UNITS", "metadata_problems"]
+__all__ = ["Config", "FieldSpec", "Lacks", "GROUPS", "UNITS", "metadata_problems"]

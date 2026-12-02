@@ -79,3 +79,16 @@ def test_warn_trains_on_and_records_that_it_did(run, monkeypatch):
     assert status["preflight"] == "warn" and status["preflight_passed"] is False and status["done"] is True
     from neural_trade.experiments.comparator import preflight_refusal
     assert "PREFLIGHT: warn" in preflight_refusal(run.run_dir)
+
+
+def test_a_run_that_only_loads_existing_weights_is_not_preflighted_or_blocked(run, monkeypatch):
+    """No training happens when MODEL_PATH exists and force is false: the preflight records that it did not run
+    (even with a defect that would block a training run)."""
+    first = trainer_mod.train_and_evaluate(config=run.config, run_context=run, epochs=1, force=True, calibrate=False,
+                                           fit_calibration=False)
+    first.model.save_weights(run.config.MODEL_PATH)
+    _halve_the_learning_rate(monkeypatch)
+    trainer_mod.train_and_evaluate(config=run.config, run_context=run, epochs=1, force=False, calibrate=False,
+                                   fit_calibration=False)
+    record = json.loads((run.run_dir / "preflight.json").read_text(encoding="utf-8"))
+    assert record["ran"] is False and record["passed"] is None and "no training" in record["reason"]

@@ -120,6 +120,42 @@ def _install_lambda_tracing() -> None:
 
         _set._nt_traced = True
         setattr(CustomTrainModel, f"lambda_{key}", property(prop.fget, _set, doc=prop.__doc__))
+    clip = CustomTrainModel.__dict__.get("grad_clip_norm")
+    if clip is not None and not getattr(clip.fset, "_nt_traced", False):
+        def _set_clip(self, value, _orig=clip.fset):
+            _LAMBDA_WRITES.append((id(self), "grad_clip_norm", float(value), _caller(2)))
+            _orig(self, value)
+
+        _set_clip._nt_traced = True
+        CustomTrainModel.grad_clip_norm = property(clip.fget, _set_clip, doc=clip.__doc__)
+
+
+#: (id(config), field, value, "file:line in function") of writes to a watched Config after its snapshot
+_CFG_WRITES: "collections.deque" = collections.deque(maxlen=20000)
+_WATCHED_CFGS: set = set()
+
+
+def _install_cfg_tracing() -> None:
+    """Make ``Config.__setattr__`` record who writes a watched Config (idempotent; a set lookup per assignment)."""
+    if getattr(Config.__setattr__, "_nt_traced", False):
+        return
+    plain = Config.__setattr__
+
+    def traced(self, name, value):
+        if id(self) in _WATCHED_CFGS:
+            _CFG_WRITES.append((id(self), name, value, _caller(2)))
+        plain(self, name, value)
+
+    traced._nt_traced = True
+    Config.__setattr__ = traced
+
+
+def last_cfg_writer(cfg: Config, name: str) -> Optional[str]:
+    """``file:line (function)`` of the last traced write of ``cfg.<name>`` after its snapshot, if any."""
+    for cid, field_name, _v, where in reversed(_CFG_WRITES):
+        if cid == id(cfg) and field_name == name:
+            return where
+    return None
 
 
 def last_writer(model, key: str) -> Optional[str]:
@@ -141,8 +177,10 @@ _CALIBRATED_OUTER = ("LAMBDA_TREND_OUTER", "LAMBDA_DIR_OUTER", "LAMBDA_NLL_OUTER
 
 def requested_of(cfg: Config) -> Dict[str, Any]:
     """The requested configuration: a deep copy of every field, taken when ``train_and_evaluate`` has its final
-    Config and before it builds anything. Also arms the write tracing of the loss weights."""
+    Config and before it builds anything. Also arms the write tracing of the loss weights and of this Config."""
     _install_lambda_tracing()
+    _install_cfg_tracing()
+    _WATCHED_CFGS.add(id(cfg))
     return cfg.to_dict()
 
 
@@ -160,18 +198,60 @@ def _lr_of(opt) -> Optional[float]:
         return None
 
 
+#: registry key of a built-in optimizer -> class name of what its builder returns (registries/optimizers.py)
+_OPT_CLASS = {"adam": "Adam", "adamw": "AdamW", "sgd_momentum": "SGD", "rmsprop": "RMSprop", "nadam": "Nadam"}
+_LIVE_NAME = {v: k for k, v in _OPT_CLASS.items()}
+_ADAM_FAMILY = ("adam", "adamw", "nadam")
+
+
+def _sides(ctx):
+    """``(label, optimizer, requested registry key)`` of the main and the indicator optimizer."""
+    req = ctx["requested"]
+    return [("main", ctx["optimizers"].main, str(req.get("OPTIMIZER_NAME", "adam")).lower()),
+            ("indicator", ctx["optimizers"].indicator, str(req.get("INDICATOR_OPTIMIZER_NAME", "adam")).lower())]
+
+
+def _opt_value(opt, attr):
+    import tensorflow as tf
+    v = getattr(opt, attr)
+    if isinstance(v, (bool, int, float)):
+        return v
+    return float(tf.keras.backend.get_value(v))
+
+
 def _optimizer_reader(attr: str, names: Sequence[str]) -> Callable:
-    """``attr`` of the main optimizer when OPTIMIZER_NAME is one of ``names``, else not applicable."""
+    """``[(label, value)]`` of ``attr`` on every optimizer (main, indicator) whose requested key is one of ``names``
+    and whose class is the one that key builds (a wrong class is reported by the OPTIMIZER_NAME readers)."""
     def read(ctx):
-        if str(ctx["requested"].get("OPTIMIZER_NAME", "adam")).lower() not in names:
-            return None
-        import tensorflow as tf
-        return float(tf.keras.backend.get_value(getattr(ctx["optimizers"].main, attr)))
+        out = []
+        for label, opt, name in _sides(ctx):
+            if name not in names or type(opt).__name__ != _OPT_CLASS[name]:
+                continue
+            try:
+                out.append((label, _opt_value(opt, attr)))
+            except AttributeError:
+                out.append((label, f"missing on {type(opt).__name__}"))
+        return out or None
     return read
 
 
+def _class_reader(index: int) -> Callable:
+    def read(ctx):
+        label, opt, name = _sides(ctx)[index]
+        if name not in _OPT_CLASS:      # a plugin optimizer: its key has no known class
+            return None
+        return [(label, _LIVE_NAME.get(type(opt).__name__, type(opt).__name__))]
+    return read
+
+
+#: Config fields whose live counterpart is an optimizer: a difference names the builder (training/optim.py)
+_OPTIMIZER_FIELDS = ("OPTIMIZER_NAME", "INDICATOR_OPTIMIZER_NAME", "LR", "INDICATOR_LR_MULT", "ADAM_BETA1", "ADAM_BETA2",
+                     "ADAM_EPSILON", "SGD_MOMENTUM", "SGD_NESTEROV", "WEIGHT_DECAY")
+
+
 def _readers() -> Dict[str, Callable]:
-    """Config field -> function(ctx) returning the value the live objects hold (None: not applicable here)."""
+    """Config field -> function(ctx) returning the value the live objects hold: a number, or a list of
+    ``(label, value)`` pairs (one per optimizer that holds it), or None when it is not applicable here."""
     from neural_trade.training.lambdas import CONFIG_NAME_OF_KEY
 
     readers: Dict[str, Callable] = {}
@@ -179,16 +259,25 @@ def _readers() -> Dict[str, Callable]:
         readers[name] = lambda ctx, _k=key: float(getattr(ctx["model"], f"lambda_{_k}"))
     readers["LAMBDA_DIR_ALIGN_OUTER"] = lambda ctx: float(ctx["model"].lambda_dir_align_outer)
     readers["LAMBDA_VAC"] = lambda ctx: float(ctx["model"].config.LAMBDA_VAC)
-    readers["LR"] = lambda ctx: _lr_of(ctx["optimizers"].main)
+    readers["OPTIMIZER_NAME"] = _class_reader(0)
+    readers["INDICATOR_OPTIMIZER_NAME"] = _class_reader(1)
+
+    def main_lr(ctx):
+        lr = _lr_of(ctx["optimizers"].main)
+        return None if lr is None else [("main", lr)]
+    readers["LR"] = main_lr
 
     def indicator_mult(ctx):
-        main, ind = _lr_of(ctx["optimizers"].main), _lr_of(ctx["optimizers"].indicator)
-        return None if not main or ind is None else ind / main
+        lr, ind = ctx["requested"].get("LR"), _lr_of(ctx["optimizers"].indicator)
+        return None if not lr or ind is None else [("indicator", ind / float(lr))]
     readers["INDICATOR_LR_MULT"] = indicator_mult
     readers["GRAD_CLIP_NORM"] = lambda ctx: float(ctx["model"].grad_clip_norm.numpy())
     readers["HUBER_DELTA"] = lambda ctx: float(ctx["model"].huber_delta)
-    readers["ADAM_BETA1"] = _optimizer_reader("beta_1", ("adam", "adamw", "nadam"))
-    readers["ADAM_BETA2"] = _optimizer_reader("beta_2", ("adam", "adamw", "nadam"))
+    readers["ADAM_BETA1"] = _optimizer_reader("beta_1", _ADAM_FAMILY)
+    readers["ADAM_BETA2"] = _optimizer_reader("beta_2", _ADAM_FAMILY)
+    readers["ADAM_EPSILON"] = _optimizer_reader("epsilon", _ADAM_FAMILY)
+    readers["SGD_MOMENTUM"] = _optimizer_reader("momentum", ("sgd_momentum",))
+    readers["SGD_NESTEROV"] = _optimizer_reader("nesterov", ("sgd_momentum",))
     readers["WEIGHT_DECAY"] = _optimizer_reader("weight_decay", ("adamw",))
 
     def patience(ctx):
@@ -199,13 +288,45 @@ def _readers() -> Dict[str, Callable]:
     return readers
 
 
+#: where a live value that is neither a loss weight nor an optimizer setting lives (for the finding's text)
+_HOLDERS = {"GRAD_CLIP_NORM": "CustomTrainModel._grad_clip_norm_var (training/custom_model.py)",
+            "HUBER_DELTA": "CustomTrainModel.huber_delta (training/custom_model.py)",
+            "LAMBDA_VAC": "the model's Config (CustomTrainModel.config.LAMBDA_VAC)",
+            "LAMBDA_DIR_ALIGN_OUTER": "CustomTrainModel.lambda_dir_align_outer (training/custom_model.py)",
+            "PATIENCE": "the ReduceLROnPlateau callback (training/callbacks.py)"}
+
+
+def _builder_of(registry_key: str) -> str:
+    """``file:line (function)`` of the Optimizers-registry builder of ``registry_key``, and who calls it."""
+    try:
+        import inspect
+        from neural_trade.registries.optimizers import Optimizers
+        fn = Optimizers.registry[registry_key]
+        fn = getattr(fn, "component", fn)
+        path = Path(inspect.getsourcefile(fn)).as_posix().split("neural_trade/")[-1]
+        return f"{path}:{inspect.getsourcelines(fn)[1]} ({fn.__name__}), called from training/optim.py (build_optimizers)"
+    except Exception:
+        return f"the Optimizers registry builder of {registry_key!r} (training/optim.py build_optimizers)"
+
+
+def _same(effective, expected) -> bool:
+    if isinstance(expected, str) or isinstance(effective, str):
+        return str(effective).lower() == str(expected).lower()
+    if isinstance(expected, bool) or isinstance(effective, bool):
+        return bool(effective) == bool(expected)
+    return _close(float(effective), float(expected), 1e-5)
+
+
 def check_effective(requested: Mapping[str, Any], cfg: Config, model, optimizers, *, callbacks=None,
-                    calib_lambdas: Optional[Mapping[str, Any]] = None, calibrated: bool = False
-                    ) -> Dict[str, Any]:
+                    calib_lambdas: Optional[Mapping[str, Any]] = None, calibrated: bool = False,
+                    used_fields: Optional[Sequence[str]] = None) -> Dict[str, Any]:
     """Compare the requested configuration with what the live objects hold.
 
-    Returns ``{"fields": {name: {...}}, "findings": [Finding, ...]}``. ``calibrated`` says the loss-weight
-    calibration pass ran; ``calib_lambdas`` is what it returned (``training.lambda_calibration``)."""
+    Returns ``{"fields": {name: {...}}, "findings": [Finding, ...]}``: one row per used field (``used_fields``, the
+    fields the census saw the model, the losses and the optimizers read; every non-path field when it is not
+    known), with the requested and the effective value and where the effective one came from (``live``: a reader
+    of the live object; ``config``: the Config at gate time). ``calibrated`` says the loss-weight calibration pass
+    ran; ``calib_lambdas`` is what it returned (``training.lambda_calibration``)."""
     ctx = {"model": model, "optimizers": optimizers, "callbacks": callbacks, "requested": requested}
     fields_out: Dict[str, Dict[str, Any]] = {}
     findings: List[Finding] = []
@@ -222,32 +343,41 @@ def check_effective(requested: Mapping[str, Any], cfg: Config, model, optimizers
         if name not in requested:
             continue
         try:
-            effective = read(ctx)
+            raw = read(ctx)
         except Exception as exc:  # a reader that cannot read is itself a finding
             findings.append(Finding("effective_config", name, f"{name}: the live value could not be read ({exc!r})"))
             continue
-        if effective is None:
+        if raw is None:
             continue
+        pairs = list(raw) if isinstance(raw, list) else [("", raw)]
         want = requested[name]
-        entry = {"requested": want, "effective": effective}
         key = KEY_OF_CONFIG_NAME.get(name)
         expected, rule, by_calibration = want, None, False
         if name in ablated:
             expected, rule = 0.0, "ablation (ABLATE_LAMBDAS)"
         elif key is not None and calibrated and not calib_failed and f"lambda_{key}" in report:
             expected, rule, by_calibration = float(report[f"lambda_{key}"]), "the calibration pass's own report", True
-        if expected is not None and isinstance(expected, (int, float)) and isinstance(effective, (int, float)) \
-                and not isinstance(expected, bool):
-            ok = _close(float(effective), float(expected), 1e-5)
-        else:
-            ok = effective == expected
-        if not ok:
-            where = last_writer(model, key) if key is not None else None
-            msg = (f"{name}: requested {want!r}, effective {effective!r}"
-                   + (f", expected {expected!r} ({rule})" if rule else "")
-                   + "; no declared rule explains it"
-                   + (f"; the last write of this weight is {where}" if where else
-                      "; no traced write of it (the optimizer or another object was built with another value)"))
+        bad = [(label, eff) for label, eff in pairs if not _same(eff, expected)]
+        effective = pairs[0][1] if len({str(e) for _, e in pairs}) == 1 else {label: e for label, e in pairs}
+        entry = {"requested": want, "effective": effective, "source": "live"}
+        if bad:
+            label, eff = bad[0]
+            if name in _OPTIMIZER_FIELDS:
+                where = _builder_of(requested.get("INDICATOR_OPTIMIZER_NAME" if label == "indicator" else
+                                                  "OPTIMIZER_NAME", "adam"))
+                where_text = f"; built by {where}; no traced later set"
+            elif key is not None:
+                where = last_writer(model, key)
+                where_text = (f"; the last write of this weight is {where}" if where else "; no traced write of it")
+            else:
+                where = (last_writer(model, "grad_clip_norm") if name == "GRAD_CLIP_NORM" else None) \
+                    or last_cfg_writer(cfg, name)
+                holder = _HOLDERS.get(name, "the live object")
+                where_text = (f"; the last write is {where}" if where else
+                              f"; no traced write (held by {holder}, set from the Config when it was built; "
+                              f"something wrote it without the traced setter)")
+            msg = (f"{name}: requested {want!r}, effective {eff!r}" + (f" on the {label} optimizer" if label else "")
+                   + (f", expected {expected!r} ({rule})" if rule else "") + "; no declared rule explains it" + where_text)
             entry.update(status="violation", expected=expected, changed_by=where)
             findings.append(Finding("effective_config", name, msg, detail=entry.copy()))
         elif by_calibration and effective != effective:
@@ -282,29 +412,35 @@ def check_effective(requested: Mapping[str, Any], cfg: Config, model, optimizers
             entry.update(status="equal" if rule is None else "explained", **({"rule": rule} if rule else {}))
         fields_out[name] = entry
 
-    # 2. no other field changed after the snapshot (the model reads its Config object)
+    # 2. every other used field: the Config at gate time against the snapshot (the model reads its Config object)
     now = cfg.to_dict()
+    model_cfg = model.config.to_dict() if getattr(model, "config", cfg) is not cfg else now
     flagged = {f.field for f in findings}
+    if used_fields is None:
+        used = {n for n in requested if Config.field_specs()[n].group != "paths" and n not in _NO_KEY}
+    else:
+        used = set(used_fields)
     for name, was in requested.items():
         if name in flagged:
             continue
-        if now.get(name) != was:
-            if name in ablated or (name == "LAMBDA_VAC" and "LAMBDA_VAC" in ablated):
-                continue
-            findings.append(Finding(
-                "effective_config", name, f"{name}: requested {was!r}, the Config now holds {now.get(name)!r}; "
-                f"no declared rule explains it (the Config object was written after train_and_evaluate took its "
-                f"snapshot)", detail={"requested": was, "effective": now.get(name), "status": "violation"}))
-    if getattr(model, "config", cfg) is not cfg:
-        mc = model.config.to_dict()
-        for name, was in requested.items():
-            if mc.get(name) != was and name not in fields_out and name not in ablated:
+        for source, values in (("the Config", now), ("the model's Config", model_cfg)):
+            if values.get(name) != was and name not in ablated:
+                where = last_cfg_writer(cfg, name)
                 findings.append(Finding(
-                    "effective_config", name, f"{name}: requested {was!r}, the model's Config holds "
-                    f"{mc.get(name)!r}; no declared rule explains it", detail={"requested": was,
-                                                                                   "effective": mc.get(name)}))
-    return {"fields": fields_out, "findings": findings,
-            "checked_fields": len(fields_out), "unchanged_fields": len(requested) - len(fields_out)}
+                    "effective_config", name, f"{name}: requested {was!r}, {source} now holds {values.get(name)!r}; "
+                    f"no declared rule explains it (written after train_and_evaluate took its snapshot"
+                    + (f"; the last write is {where})" if where else "; no traced write)"),
+                    detail={"requested": was, "effective": values.get(name), "status": "violation",
+                            "changed_by": where}))
+                fields_out[name] = {"requested": was, "effective": values.get(name), "source": "config",
+                                    "status": "violation", "changed_by": where}
+                break
+        else:
+            if name in used and name not in fields_out:
+                fields_out[name] = {"requested": was, "effective": now.get(name), "source": "config",
+                                    "status": "explained" if name in ablated else "equal"}
+    return {"fields": fields_out, "findings": findings, "checked_fields": len(fields_out),
+            "live_fields": sum(1 for e in fields_out.values() if e["source"] == "live")}
 
 
 # ------------------------------------------------------------------------------------ the census
@@ -400,6 +536,7 @@ class _Census:
         self.batch = batch
         self.reads: set = set()        # fields read while building and running the base model
         self.loss_reads: set = set()   # fields read by the CustomTrainModel constructor and the loss
+        self.opt_reads: set = set()    # fields read by the optimizer builders
         self._base_grad: Optional[Dict[str, float]] = None
         self._base_delta: Optional[Dict[str, float]] = None
         self.base = self._build(self.cfg, record=True)
@@ -460,7 +597,7 @@ class _Census:
         are built from the plain Config)."""
         from neural_trade.training.custom_model import CustomTrainModel
         from neural_trade.training.optim import build_optimizers
-        pair = build_optimizers(cfg)
+        pair = build_optimizers(_recording(cfg, self.opt_reads) if record else cfg)
         model_cfg = _recording(cfg, self.loss_reads) if record else cfg
         model = CustomTrainModel(
             base_model=base, pred_scale=PRED_SCALE, pred_mean=PRED_MEAN, lambda_point=cfg.LAMBDA_POINT,
@@ -546,6 +683,8 @@ class _Census:
         row: Dict[str, Any] = {"value": getattr(self.cfg, spec.name)}
         if spec.census_exempt:
             row.update(status="exempt", reason=spec.census_exempt)
+            if inactive:
+                row["declared_inactive"] = inactive
             return row
         new = _move(spec, self.cfg)
         if new is None:
@@ -597,6 +736,8 @@ def census(cfg: Config, *, fields: Optional[Sequence[str]] = None, batch: int = 
     baseline. Returns ``{"fields": {name: row}, "findings": [...], ...}``.
     """
     t0 = time.perf_counter()
+    from neural_trade.registries import load_all
+    load_all(cfg, strict=False)   # the built-in registries and PLUGINS_DIR: a plugin model, loss or optimizer resolves
     specs = Config.field_specs()
     names = [n for n, s in specs.items() if s.is_knob] if fields is None else list(fields)
     c = _Census(cfg, batch=batch)
@@ -629,7 +770,7 @@ def census(cfg: Config, *, fields: Optional[Sequence[str]] = None, batch: int = 
                 f"changes {row['effect']['observable']}: the declaration is stale", detail=row["effect"]))
     return {"version": PREFLIGHT_VERSION, "seconds": round(time.perf_counter() - t0, 3), "seed": CENSUS_SEED,
             "batch": batch, "knobs": len(names), "fields": rows, "findings": [f.to_dict() for f in findings],
-            "base_model_reads": sorted(c.reads)}
+            "base_model_reads": sorted(c.reads), "used_fields": sorted(c.reads | c.loss_reads | c.opt_reads)}
 
 
 # ------------------------------------------------------------------------------------ the cache and the subprocess
@@ -654,21 +795,73 @@ def _code_hash() -> str:
     return _CODE_HASH
 
 
+def _plugins_hash(directory) -> Optional[str]:
+    """Hash of the plugin sources the config loads (an edited plugin recomputes the census)."""
+    if not directory or not Path(directory).is_dir():
+        return None
+    h = hashlib.sha256()
+    for p in sorted(Path(directory).rglob("*.py")):
+        h.update(p.relative_to(directory).as_posix().encode())
+        h.update(p.read_bytes())
+    return h.hexdigest()
+
+
 def census_key(cfg: Config, fields: Optional[Sequence[str]] = None) -> str:
     """Cache key of the census of ``cfg``: the census-relevant Config values (every field except the paths, the
     seed, the epoch count and PREFLIGHT itself), the sources of the packages it exercises, the TF version, and the
     knobs asked for (all by default)."""
     import tensorflow as tf
     specs = Config.field_specs()
-    values = {k: v for k, v in cfg.to_dict().items() if k not in _NO_KEY and specs[k].group != "paths"}
+    values = {k: v for k, v in cfg.to_dict().items()
+              if k not in _NO_KEY and (specs[k].group != "paths" or k == "PLUGINS_DIR")}
     blob = json.dumps({"v": PREFLIGHT_VERSION, "cfg": values, "code": _code_hash(), "tf": tf.__version__,
-                       "fields": sorted(fields) if fields else None},
+                       "fields": sorted(fields) if fields else None,
+                       "plugins": _plugins_hash(getattr(cfg, "PLUGINS_DIR", None))},
                       sort_keys=True, default=str)
     return hashlib.sha256(blob.encode()).hexdigest()[:32]
 
 
+#: cache entries older than this are deleted, and the oldest go first above CACHE_MAX_BYTES
+CACHE_MAX_AGE_DAYS = 30
+CACHE_MAX_BYTES = 50 * 1024 * 1024
+
+
 def _cache_dir() -> Path:
-    return Path(os.environ.get(CACHE_ENV) or Path(tempfile.gettempdir()) / "neural_trade_preflight_cache")
+    """``NT_PREFLIGHT_CACHE``, else ``<repo>/runs/preflight_cache`` (D:, ignored by git), else the temp directory."""
+    env = os.environ.get(CACHE_ENV)
+    if env:
+        return Path(env)
+    repo = Path(__file__).resolve().parents[3]
+    if (repo / "runs").is_dir():
+        return repo / "runs" / "preflight_cache"
+    return Path(tempfile.gettempdir()) / "neural_trade_preflight_cache"
+
+
+def prune_cache(directory: Path, *, max_age_days: float = CACHE_MAX_AGE_DAYS,
+                max_bytes: int = CACHE_MAX_BYTES) -> int:
+    """Delete cache entries older than ``max_age_days``, then the oldest until the folder is at most ``max_bytes``.
+    Returns how many entries were deleted (never raises)."""
+    deleted = 0
+    try:
+        files = sorted((p for p in Path(directory).glob("*.json")), key=lambda p: p.stat().st_mtime)
+        now = time.time()
+        keep = []
+        for p in files:
+            if now - p.stat().st_mtime > max_age_days * 86400:
+                p.unlink(missing_ok=True)
+                deleted += 1
+            else:
+                keep.append(p)
+        total = sum(p.stat().st_size for p in keep)
+        for p in keep:
+            if total <= max_bytes:
+                break
+            total -= p.stat().st_size
+            p.unlink(missing_ok=True)
+            deleted += 1
+    except OSError:
+        logger.debug("preflight cache pruning failed", exc_info=True)
+    return deleted
 
 
 def _workers() -> int:
@@ -734,6 +927,7 @@ def run_census(cfg: Config, *, fields: Optional[Sequence[str]] = None, use_cache
         res["fields"] = {n: row for part in parts for n, row in part["fields"].items()}
         res["findings"] = [f for part in parts for f in part["findings"]]
         res["knobs"] = sum(part["knobs"] for part in parts)
+        res["used_fields"] = sorted({n for part in parts for n in part.get("used_fields", [])})
         res["seconds"] = max(part["seconds"] for part in parts)
         res["workers"] = k
     res.update(status="done", cached=False, key=key)
@@ -742,6 +936,7 @@ def run_census(cfg: Config, *, fields: Optional[Sequence[str]] = None, use_cache
         tmp_path = path.with_suffix(f".{os.getpid()}.tmp")
         tmp_path.write_text(json.dumps(res), encoding="utf-8")
         os.replace(tmp_path, path)
+        prune_cache(path.parent)
     except OSError:
         logger.warning("could not write the preflight cache entry %s", path, exc_info=True)
     res["wall_seconds"] = round(time.perf_counter() - t0, 3)
@@ -750,32 +945,37 @@ def run_census(cfg: Config, *, fields: Optional[Sequence[str]] = None, use_cache
 
 # ------------------------------------------------------------------------------------ the gate
 def gate(cfg: Config, requested: Mapping[str, Any], model, optimizers, *, run_context=None, callbacks=None,
-         calib_lambdas: Optional[Mapping[str, Any]] = None, calibrated: bool = False) -> Dict[str, Any]:
+         calib_lambdas: Optional[Mapping[str, Any]] = None, calibrated: bool = False,
+         trains: bool = True) -> Dict[str, Any]:
     """The preflight hook of ``train_and_evaluate``: both checks, ``preflight.json``, and ``PreflightError`` in
-    'block' mode. Returns the record (also what ``status.json`` carries, see :func:`record_in_status`)."""
+    'block' mode. Returns the record (also what ``status.json`` carries, see :func:`record_in_status`).
+    ``trains=False`` (existing weights are loaded and nothing trains): nothing is checked or blocked, and the record
+    says the preflight was not run."""
     t0 = time.perf_counter()
     mode = str(getattr(cfg, "PREFLIGHT", "block"))
-    eff = check_effective(requested, cfg, model, optimizers, callbacks=callbacks, calib_lambdas=calib_lambdas,
-                          calibrated=calibrated)
+    if not trains:
+        _WATCHED_CFGS.discard(id(cfg))
+        record = {"version": PREFLIGHT_VERSION, "mode": mode, "ran": False, "passed": None, "findings": [],
+                  "reason": "no training: existing weights were loaded (MODEL_PATH exists and force is false)",
+                  "census": {"status": "not run"}, "created_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+        _write_record(run_context, record)
+        return record
     cen = run_census(Config.from_dict(requested))  # the census is of the REQUESTED configuration
+    eff = check_effective(requested, cfg, model, optimizers, callbacks=callbacks, calib_lambdas=calib_lambdas,
+                          calibrated=calibrated, used_fields=cen.get("used_fields"))
     findings = [f.to_dict() for f in eff["findings"]] + list(cen.get("findings", []))
     violations = [f for f in findings if f.get("level", "violation") == "violation"]
     record = {
-        "version": PREFLIGHT_VERSION, "mode": mode, "passed": not violations, "seconds": None,
+        "version": PREFLIGHT_VERSION, "mode": mode, "ran": True, "passed": not violations, "seconds": None,
         "created_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        "effective_config": {"checked_fields": eff["checked_fields"], "fields": eff["fields"]},
+        "effective_config": {"checked_fields": eff["checked_fields"], "live_fields": eff["live_fields"],
+                             "used_fields_known": cen.get("used_fields") is not None, "fields": eff["fields"]},
         "census": {k: v for k, v in cen.items() if k != "findings"},
         "findings": findings,
     }
     record["seconds"] = round(time.perf_counter() - t0, 3)
-    run_dir = getattr(run_context, "run_dir", None)
-    if run_dir is not None:
-        try:
-            (Path(run_dir) / "preflight.json").write_text(json.dumps(record, indent=2, default=str),
-                                                          encoding="utf-8")
-        except OSError:
-            logger.warning("could not write preflight.json in %s", run_dir, exc_info=True)
-    record_in_status(run_context, record)
+    _write_record(run_context, record)
+    _WATCHED_CFGS.discard(id(cfg))
     if violations:
         text = "\n".join(f"  - [{f['kind']}] {f['message']}" for f in violations)
         if mode == "block":
@@ -786,10 +986,21 @@ def gate(cfg: Config, requested: Mapping[str, Any], model, optimizers, *, run_co
     return record
 
 
+def _write_record(run_context, record: Mapping[str, Any]) -> None:
+    run_dir = getattr(run_context, "run_dir", None)
+    if run_dir is not None:
+        try:
+            (Path(run_dir) / "preflight.json").write_text(json.dumps(record, indent=2, default=str), encoding="utf-8")
+        except OSError:
+            logger.warning("could not write preflight.json in %s", run_dir, exc_info=True)
+    record_in_status(run_context, record)
+
+
 def status_fields(record: Mapping[str, Any]) -> Dict[str, Any]:
     """What ``status.json`` carries about the preflight (small; the detail is in preflight.json)."""
     census_status = (record.get("census") or {}).get("status")
-    return {"preflight": record.get("mode"), "preflight_passed": record.get("passed"),
+    return {"preflight": record.get("mode"), "preflight_ran": record.get("ran", True),
+            "preflight_passed": record.get("passed"),
             "preflight_census": census_status, "preflight_findings": len(record.get("findings", []))}
 
 

@@ -795,10 +795,16 @@ excluded with the reason, `experiments/comparator.preflight_refusal`); a run dir
 the preflight and is not refused. A stored config without the key reads as `block`: whether a preflight ran is in the
 run's `preflight.json`, not in its config.
 
-**1. The effective configuration** (`effective_config` in the file). One row per Config field that a live object
-holds: the loss weights (`model.lambda_*`), `LR`, `INDICATOR_LR_MULT`, `GRAD_CLIP_NORM`, `HUBER_DELTA`, `ADAM_BETA1/2`,
-`WEIGHT_DECAY` (only under adamw), `PATIENCE` (the plateau callback), `LAMBDA_VAC` and `LAMBDA_DIR_ALIGN_OUTER`. Each row
-has `requested`, `effective` and `status`:
+**1. The effective configuration** (`effective_config` in the file). One row for every Config field the model, the
+losses and the optimizers use (the census records which: `census.used_fields`; without a census, every field outside the
+`paths` group). A row has `requested`, `effective`, `source` and `status`. `source: live` means a reader looked at the
+live object: the loss weights (`model.lambda_*`), `LR`, `GRAD_CLIP_NORM`, `HUBER_DELTA`, `LAMBDA_VAC`,
+`LAMBDA_DIR_ALIGN_OUTER`, `PATIENCE` (the plateau callback) and every optimizer setting of **both** optimizers: the class
+(`OPTIMIZER_NAME`, `INDICATOR_OPTIMIZER_NAME`), `INDICATOR_LR_MULT` (the indicator LR over the requested LR), `ADAM_BETA1/2`,
+`ADAM_EPSILON`, `SGD_MOMENTUM`, `SGD_NESTEROV`, and `WEIGHT_DECAY` for whichever optimizer is adamw. `source: config` means the
+Config at gate time, compared with the snapshot. A difference names the code that made it: the last traced write of a loss
+weight or of `grad_clip_norm`, the last traced write to the Config after the snapshot, or for an optimizer the registry
+builder (`registries/optimizers.py`, function and line) that built it.
 
 | status | meaning |
 |---|---|
@@ -821,7 +827,7 @@ momentum or decay shows only here; Adam's first step ignores its betas). `census
 |---|---|
 | `effect` | moving it changed an observable |
 | `declared_inactive` | nothing changed, and `Config` declares the field inactive in this configuration with a reason (`FieldSpec.inactive_when`; the reason is in the row) |
-| `exempt` | acts on the data pipeline or a callback, not on the model graph (`census_exempt`, with its reason); the effective-config check reads `PATIENCE` back |
+| `exempt` | acts on the data pipeline or a callback, not on the model graph (`census_exempt`, with its reason); only `PATIENCE` is read back (from the plateau callback), `BATCH_SIZE` and `RESAMPLE_MINUTES` are covered by the data-layer tests |
 | `no_effect` | **a finding**: the code never reads the field, or it is inactive here and nobody said so. Declare it in `core/config.py` (`inactive_when=[({"OTHER": [values]}, "reason")]`) or fix the code |
 | `stale_declaration` | **a finding**: declared inactive, but moving it changed something |
 | `not_moved` | no valid second value inside the declared range |
@@ -834,8 +840,8 @@ only.
 the GPU), `NT_PREFLIGHT_WORKERS` of them side by side (default a quarter of the logical CPUs, at most 5), each taking a
 share of the knobs. Nothing is built in the training process: the real model's initial weights, the Keras name counters
 and the TF op-seed stream are untouched (`scripts/golden_run.py verify tests/fixtures/golden_nt323.npz`: 461 arrays,
-max|diff| 0). The result is cached in `%TEMP%/neural_trade_preflight_cache` (`NT_PREFLIGHT_CACHE` moves it), keyed by a hash
-of the census-relevant Config values, the sources of `core models losses training indicators registries utils metrics
+max|diff| 0). The result is cached in `runs/preflight_cache/` (git-ignored; `NT_PREFLIGHT_CACHE` moves it; entries older than 30 days are deleted and the folder is kept under 50 MB), keyed by a hash
+of the census-relevant Config values (`PLUGINS_DIR` and the plugin sources included; the census loads the plugins), the sources of `core models losses training indicators registries utils metrics
 data` and the TF version, so a changed line of code or a changed knob recomputes it. Cost at the reference config
 (`configs/default.yaml`, this machine, 32 logical CPUs): 25-27 s cold on a quiet machine (4-5 workers; 27.1 s and 26.0 s), 41-44 s cold while other sessions kept the CPU at about 40% (`runs/impl_logs/nt-325/preflight_cost.txt`), 0.005-0.009 s cached; the effective-config
 check costs a few milliseconds. `NT_PREFLIGHT_CENSUS=skip` skips the census; `tests/conftest.py` sets it for the suite
@@ -846,10 +852,17 @@ check costs a few milliseconds. `NT_PREFLIGHT_CENSUS=skip` skips the census; `te
 census as JSON and exits 1 on a finding. `tests/test_preflight_configs.py` (slow) runs it for `configs/default.yaml`,
 `configs/ci.yaml` and every configuration of every scenario.
 
+**A run that trains nothing** (`MODEL_PATH` exists and `force` is false: the weights are loaded) is not preflighted and
+never blocked; `preflight.json` says `ran: false` with the reason.
+
 **Fields declared inactive** (`inactive_when`; read them in `core/config.py`):
 `LAMBDA_TREND_OUTER` while `LAMBDA_EXTENDED_TREND` is 0; `LAMBDA_DIR_ALIGN` while `LAMBDA_DIR_ALIGN_OUTER` is 0;
 `LAMBDA_PNL`, `PNL_GAMMA`, `PNL_COST_BPS` under `LOSS_NAME: custom_loss`; `WEIGHT_DECAY` unless an optimizer is adamw;
-`LAMBDA_VAC`, `LAMBDA_IFE`, `RHO_MAX` (hinges, 0 at initialisation). Exempt: `BATCH_SIZE`, `RESAMPLE_MINUTES`, `PATIENCE`.
+`INDICATOR_LR_MULT` with `FREEZE_INDICATOR_PERIODS`; `REG_MOMENTUM_L2` under `MODEL_NAME: linear_indicators`;
+`LAMBDA_INTER` when no layer regulariser is on (no direction skip, or `DIRECTION_SKIP_L2`, `REG_MOMENTUM_L2` and
+`INDICATOR_L2` all 0); `DIRECTION_SKIP_L2` without `DIRECTION_SKIP`; `PATIENCE` when `CALLBACKS` has no
+`reduce_lr_on_plateau`; `LAMBDA_VAC`, `LAMBDA_IFE`, `RHO_MAX` (hinges, 0 at initialisation, non-strict). Exempt from the census:
+`BATCH_SIZE`, `RESAMPLE_MINUTES`, `PATIENCE`. `LAMBDA_CASIMIR` is not declared: the census finds its effect.
 
 ### Frozen sweep scripts
 
