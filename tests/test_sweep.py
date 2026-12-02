@@ -26,6 +26,7 @@ from neural_trade.experiments.sweep import (
     GpuStatus, SearchSpace, Sweep, SweepError, SweepOptions, cell_seconds, code_source_dir, dev_net_sharpe,
     exceeds_watch_level, gpu_status_from_dmon, held_out_columns, latest_sec_per_step, load_parallel_record,
     nvidia_smi_gpu_check, parse_dmon, record_setup_warnings, run_health, size_quick)
+from tests.pre_d073 import PRE_D073
 
 HORIZONS = ("h0", "h1", "h2")
 SEARCH = {"LR": {"low": 1e-4, "high": 1e-2, "log": True}, "LAMBDA_DIR": {"low": 0.1, "high": 2.0}}
@@ -1197,7 +1198,9 @@ def test_a_real_parallel_optuna_sweep_trains_on_cpu_in_two_processes_through_the
     runs = tmp_path / "runs"
     d = scenario_dict(bars_csv)
     d["overrides"]["EPOCHS"] = 1
-    d["overrides"]["VARIANCE_CONTEXT"] = False  # NT-323 (D-073): the scenario's input is close-only
+    # NT-323 (D-073): the sweep plumbing is the subject; the new default network trades 0 times on this tiny
+    # synthetic fold (every trial ineligible, no winner), and the scenario's input is close-only
+    d["overrides"].update(PRE_D073)
     d["name"] = "swreal"
     path = tmp_path / "swreal.yaml"
     path.write_text(yaml.safe_dump(d), encoding="utf-8")
