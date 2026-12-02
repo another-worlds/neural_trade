@@ -837,7 +837,7 @@ and the TF op-seed stream are untouched (`scripts/golden_run.py verify tests/fix
 max|diff| 0). The result is cached in `%TEMP%/neural_trade_preflight_cache` (`NT_PREFLIGHT_CACHE` moves it), keyed by a hash
 of the census-relevant Config values, the sources of `core models losses training indicators registries utils metrics
 data` and the TF version, so a changed line of code or a changed knob recomputes it. Cost at the reference config
-(`configs/default.yaml`, this machine, 32 logical CPUs): MEASURED_COLD cold, MEASURED_CACHED cached; the effective-config
+(`configs/default.yaml`, this machine, 32 logical CPUs): 25-27 s cold on a quiet machine (4-5 workers; 27.1 s and 26.0 s), 41-44 s cold while other sessions kept the CPU at about 40% (`runs/impl_logs/nt-325/preflight_cost.txt`), 0.005-0.009 s cached; the effective-config
 check costs a few milliseconds. `NT_PREFLIGHT_CENSUS=skip` skips the census; `tests/conftest.py` sets it for the suite
 (about 25 s per distinct config otherwise), and the file then says `census.status: skipped`, which the comparator refuses.
 
