@@ -1,7 +1,7 @@
 NT-332 profile of the stability harness's tiny control cell (CPU, synthetic bars, seed 0, DETERMINISTIC_GRU on unless noted).
 Script: profile_probe.py (RSS sampled each 1 s by psutil, self-kill above 8 GB). Base 0e834671. Machine busy with other jobs,
 so seconds are indicative. Size: MAX_SEQUENCE_COUNT 600 (700 in the stock profile; below 600 the folds do not fit), 2 epochs,
-batch 32, 215 train sequences = 7 steps per epoch; the probe fires at steps 0 and 5 of an epoch (PROBE_EVERY 5).
+batch 32. Train sequences: 215 at LOOKBACK 15, 95 in the test cell (stock lookback 60, 3 batches per epoch). The probe tests optimizer.iterations after the apply, so it fires at global step k when k % PROBE_EVERY == 0: the default 5 fires once in 2 epochs (step 5, epoch 2); the test uses PROBE_EVERY 3 (steps 3 and 6). Timings below used the default PROBE_EVERY 5, so they under-count the probe executions (not its compile).
 
 cell                                                         probe   wall s   peak RSS GB
 stock tiny (gru_attention, 3 horizons, GRU unrolled)         off        74      1.37
