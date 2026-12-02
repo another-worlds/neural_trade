@@ -1537,7 +1537,7 @@ def test_the_probe_does_not_change_training_epoch_metrics_are_bitwise_equal_and_
     # cell where it is cheap: linear_indicators, two horizons, 2 epochs. The cell has 95 training sequences = 3 batches
     # per epoch (steps 1-3, then 4-6). The probe tests `optimizer.iterations`, read after the apply, so at step k it
     # sees k and fires when k % PROBE_EVERY == 0. PROBE_EVERY 3 fires at steps 3 and 6, once in each epoch (the
-    # largest cadence that does; the default 5 fired once, at step 4... only in epoch 2). The guard below checks that
+    # largest cadence that does; the default 5 fired once, at step 5, in epoch 2 only). The guard below checks that
     # the probe really ran in every compared epoch. runs/impl_logs/nt-332/ has the profile.
     for key, value in {"DETERMINISTIC_GRU": True, "MODEL_NAME": "linear_indicators", "TRUNK_INPUT_NORM": "none",
                        "HORIZON_STEPS": [10, 15], "EXTENDED_TREND_PERIODS": [10, 15], "MAX_SEQUENCE_COUNT": 600,
