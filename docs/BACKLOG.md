@@ -4626,7 +4626,7 @@ changes).
 
 **The screen trains the default network: the variance context in the screen's window cache**
 
-- **status:** in-progress (2026-12-03): implemented (Sonnet medium, ~186k tokens, ~1 h 25 min; `nt-331` 3e9bc73c, code 53ab4a50, logs `runs/impl_logs/nt-331/`). The window cache keeps the processor's own context (no maths copied), and a cache key `_window_key` separates on from off. `ScreenSpec.base()` no longer turns the context off. The windows equal the processor's bitwise; a real CPU screen trains with `len(INPUT_SERIES)+7` channels and records it; the bitwise reuse tests pass with the context on. Fast suite 3640 passed. Criterion 3 open: +8% per trial on a loaded CPU (paired 1.025-1.184), almost all in `train_s`, the default network's 7 extra channels; the cache adds under 0.5 s over 4 trials. The lead re-times on the GPU once it is free (D-073 measured the bundle at 1.0009 there). QA: qa (Opus medium, a default change of the screen).
+- **status:** in-progress (2026-12-03): implemented (Sonnet medium, ~186k tokens, ~1 h 25 min; `nt-331` 3e9bc73c, code 53ab4a50, logs `runs/impl_logs/nt-331/`). The window cache keeps the processor's own context (no maths copied), and a cache key `_window_key` separates on from off. `ScreenSpec.base()` no longer turns the context off. The windows equal the processor's bitwise; a real CPU screen trains with `len(INPUT_SERIES)+7` channels and records it; the bitwise reuse tests pass with the context on. Fast suite 3640 passed. Criterion 3 open: +8% per trial on a loaded CPU (paired 1.025-1.184), almost all in `train_s`, the default network's 7 extra channels; the cache adds under 0.5 s over 4 trials. The lead re-times on the GPU once it is free (D-073 measured the bundle at 1.0009 there). QA: qa (Opus medium, a default change of the screen). QA (Opus medium, ~145k tokens, ~11 min; `D:/Разобрать/nt/nt_qa/nt331/`) **PASS on 1, 2 and 4**, criterion 3 met on the CPU. The context equals the processor's bitwise on 4 cases, one with 1,381 of 3,372 windows short of history. Causality: bars after t never move the context at t. The key `:ctx` is needed: without it a mixed cache fails loudly. QA's GPU rule for criterion 3: a quiet, paired, interleaved `train_s` ratio of at most 1.03, at least 3 processes per arm; 1.03-1.05 repeat once; above 1.05 fail. Merged cf390007, with TESTING_DOCUMENTATION regenerated; 71 screen and notebook tests and ruff on the merged tree. Left before done: the lead's GPU timing in a quiet window. Finding P2: NT-345.
 - **priority / type / role:** P2 / feature / implementer
 - **area:** `src/neural_trade/experiments/screen.py`, `src/neural_trade/data/processor.py` (the context channels),
   tests
@@ -4723,7 +4723,7 @@ changes).
 
 **The reference training step is 4.1% slower than on 2026-10-04: find the change (D-018)**
 
-- **status:** blocked (2026-12-03): GPU cap reached, acceptance 1 and 3 not met. Experimenter (Sonnet medium, ~214k tokens, 4.5 h wall, about 2.75 GPU-h of the 3.0 cap), `runs/experiments/nt336_bisect/REPORT.md`. The effect reproduces: on a quiet machine 63c72541 / d1f6fa9 = 1.047 (0.1795 against 0.1714 s/step, two runs each). The scan is a plateau of about +3.5 to +6% already at list position 6 (nt-106, 3299839, 1.036 from one clean run), with no clear step after it. So the cause is among the first six first-parent commits (nt-037, nt-104, nt-108, nt-101, nt-097, nt-106) or a base difference; 1 and 3 were not probed. The notebook gap is not measured: one notebook run against two CLI runs that differ by 7.5% on the same code. **The lead's error:** implementer and QA suites ran in parallel with this CPU-sensitive timing; system CPU was 34-60% from 22:50, the same step read +5% to +29%, and about 40% of the runs were unusable (REPORT section 4). RUNBOOK "GPU rules" now forbids it. **Next:** a quiet re-run of d1f6fa9 and positions 1, 3, 6 and 12, three interleaved repeats each, plus the notebook gap, about 1.3 GPU-h, over this item's cap: the owner's question G (STATUS). Without GPU, a read of the six diffs for per-step work can narrow it first.
+- **status:** blocked (2026-12-03): GPU cap reached, acceptance 1 and 3 not met. Experimenter (Sonnet medium, ~214k tokens, 4.5 h wall, about 2.75 GPU-h of the 3.0 cap), `runs/experiments/nt336_bisect/REPORT.md`. The effect reproduces: on a quiet machine 63c72541 / d1f6fa9 = 1.047 (0.1795 against 0.1714 s/step, two runs each). The scan is a plateau of about +3.5 to +6% already at list position 6 (nt-106, 3299839, 1.036 from one clean run), with no clear step after it. So the cause is among the first six first-parent commits (nt-037, nt-104, nt-108, nt-101, nt-097, nt-106) or a base difference; 1 and 3 were not probed. The notebook gap is not measured: one notebook run against two CLI runs that differ by 7.5% on the same code. **The lead's error:** implementer and QA suites ran in parallel with this CPU-sensitive timing; system CPU was 34-60% from 22:50, the same step read +5% to +29%, and about 40% of the runs were unusable (REPORT section 4). RUNBOOK "GPU rules" now forbids it. **Next:** a quiet re-run of d1f6fa9 and positions 1, 3, 6 and 12, three interleaved repeats each, plus the notebook gap, about 1.3 GPU-h, over this item's cap: the owner's question G (STATUS). Without GPU, a read of the six diffs for per-step work can narrow it first. The lead's code read of the six (no GPU): #1 nt-037 adds 369 lines to `custom_model.py`, the per-step gradient-health numbers and the probe's `tf.cond` inside `train_step` (D-026 allowed the health numbers 2%). It is the first suspect, then #5 nt-097 and #6 nt-106, which add indicator work to every forward pass. #2 nt-104 adds model variants, #3 nt-108 the reset seeds, #4 nt-101 a calibration mode that is off by default.
 - **priority / type / role:** P1 / bug / experimenter (the bisection), then implementer (a fix)
 - **area:** to be found by the bisection; `runs/experiments/nt336_bisect/`
 - **depends on:** -
@@ -4931,6 +4931,25 @@ changes).
   applied the same way in the report and the scorer, with a test on a flat stretch. The reported numbers on the 4
   cells QA re-scored move by less than 0.001 CRPSS, or the change is explained.
 - **source:** QA of NT-309 (2026-12-03).
+
+### NT-345
+
+**A resumed screen mixes rows with and without the variance context under one stale record**
+
+- **status:** todo
+- **priority / type / role:** P2 / bug / implementer
+- **area:** `src/neural_trade/experiments/screen.py` (around lines 1408-1411, the trial key, `merge_results`), tests
+- **depends on:** NT-331 (merged)
+- **why:** QA of NT-331 (2026-12-03, `D:/Разобрать/nt/nt_qa/nt331/resume_check.py`). A screen spec started before
+  NT-331, whose record says `effective.VARIANCE_CONTEXT: false`, resumes under the same spec hash. Its trial keys
+  (`config_hash(trial.config)`) now differ, so every trial runs again with the context on. `results.jsonl` ends with
+  both sets, 6 rows off and 16 on, and `merge_results` keeps both. The spec record is not rewritten, so it is wrong for
+  the new rows. Every screen started before NT-323 resumes this way. The `_windowed_cached` docstring still gives the
+  old key (`screen.py:870`).
+- **acceptance:** a resume whose stored `effective` differs from `spec.base()`'s refuses with a message, or the record
+  is kept per value and `merge_results` reports the mix; a test with a stub trainer; the docstring fixed; fast suite,
+  ruff.
+- **source:** QA of NT-331 (2026-12-03).
 
 ## Done log
 
