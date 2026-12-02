@@ -560,7 +560,7 @@ def _recording(cfg: Config, reads: set) -> Config:
 class _Census:
     """One census: the baseline observed once, then every knob's variant, cheapest observable first."""
 
-    def __init__(self, cfg: Config, batch: int = 12):
+    def __init__(self, cfg: Config, batch: int = 12, *, step: bool = True):
         import numpy as np
         import tensorflow as tf
         self.np, self.tf = np, tf
@@ -575,7 +575,8 @@ class _Census:
         self._base_delta: Optional[Dict[str, float]] = None
         self.base = self._build(self.cfg, record=True)
         self.base_obs = self._loss_obs(self.cfg, self.base, record=True)
-        self._step_reads()
+        if step:   # one shard runs it (census()): the rows need its reads once, the other shards skip its cost
+            self._step_reads()
 
     # -- model and data
     def _build(self, cfg: Config, *, record: bool = False):
@@ -800,7 +801,7 @@ def census(cfg: Config, *, fields: Optional[Sequence[str]] = None, batch: int = 
     load_all(cfg, strict=False)   # the built-in registries and PLUGINS_DIR: a plugin model, loss or optimizer resolves
     specs = Config.field_specs()
     names = [n for n, s in specs.items() if s.is_knob] if fields is None else list(fields)
-    c = _Census(cfg, batch=batch)
+    c = _Census(cfg, batch=batch, step=shard is None or int(shard[0]) == 0)
     if shard is not None:
         i, k = int(shard[0]), int(shard[1])
         heavy = [n for n in names if n in c.reads]
@@ -809,7 +810,7 @@ def census(cfg: Config, *, fields: Optional[Sequence[str]] = None, batch: int = 
                 [n for j, n in enumerate(light) if (j + len(heavy)) % k == i]
     rows: Dict[str, Any] = {}
     findings: List[Finding] = []
-    if c.step_error is not None and (shard is None or int(shard[0]) == 0):  # once over the shards; the rows would miss what only the training step reads: never a silent pass
+    if c.step_error is not None:  # (shard 0 only runs the step) the rows would miss what only the training step reads: never a silent pass
         findings.append(Finding("census_error", "(train_step)", "the census could not run one training step on its "
                                 f"batch, so the fields only the step reads are unknown: {c.step_error}"))
     for name in names:
