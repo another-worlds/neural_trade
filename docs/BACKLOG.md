@@ -4073,6 +4073,7 @@ changes).
 - **acceptance:** (1) `TRUNK_INPUT_NORM: none` (default) is bit-identical to today: `scripts/golden_run.py verify` passes against `tests/fixtures/golden_nt117.npz`, and the traced train-step graph is unchanged. (2) `standardize`: each channel of the tensor entering the first recurrent layer of `gru_attention` is (x - mean_c) / std_c with mean_c, std_c measured on training-block windows only (up to 8,192 windows, indicators at their initial periods) before the first training step, frozen (non-trainable), saved and loaded with the weights, identical at train and inference (no batch statistics); a test shows the statistics never read validation, calibration or out-of-sample windows (planted values in those blocks do not move them). (3) A test shows that on standardised input every channel's training-sample mean is about 0 and std about 1 (tolerances stated), and that std_c has a floor (no division by ~0 for a constant channel). (4) The engine trains and scores a CPU smoke cell with the switch on (screen or tiny layout), the stored predictions load, and `scenario plan` accepts the override. (5) Tier 1 tests, `-m stability` for the model tests, ruff clean; the fast suite on the branch; `TESTING_DOCUMENTATION.md` regenerated if tests were added.
 - **source:** acc_recheck_v1 (2026-11-27), input-audit finding F3; tactical AUDIT C3 on nt-tactical.
 - **note (lead, 2026-11-28, acc_recheck_v1 H1):** arm `chan_norm` on 9 Binance folds, 1 seed: h1 AUC +0.0009 [-0.0118, +0.0137], inconclusive; every guard-rail passed with small positive effects (AUC h0 +0.009, h2 +0.010; CRPSS +0.007 to +0.011), none significant. Carry it into a multi-seed confirmation (D-070) with NT-307.
+- **note (lead, 2026-12-02, funnel_night_v1):** part of the `hygiene` bundle that stage 3 confirmed on size; the default from NT-323 (D-073). Attribution screen (exploratory, 1 seed, set A): dropping it from the bundle loses size +0.0078 [−0.0022, +0.0177] (7/9 folds), direction +0.0016 [−0.0035, +0.0067]: not shown needed.
 
 ### NT-306
 
@@ -4086,12 +4087,22 @@ changes).
 - **acceptance:** (1) `VARIANCE_CONTEXT: false` (default) is bit-identical to today (golden verify passes; traced train-step graph unchanged). (2) `true`: per decision bar t, from bars up to t only: log of the trailing mean squared 1-minute log return over 15, 60, 240 and 1,440 bars, sin and cos of the UTC time of day, a UTC weekend flag (7 features); standardised with training-block anchor statistics only; a causality test (changing any bar after t leaves the features at t unchanged) and a no-leak test (planted values outside the training block do not move the standardisation statistics). Missing history at the data start is filled with the training mean (0 after standardisation) and counted in the run's meta. (3) The features enter each horizon's variance head as a linear term added to its pre-activation, initialised at exactly zero (a test: at initialisation the model's outputs equal the switch-off model's with the same seed). (4) The engine trains and scores a CPU smoke cell with the switch on, stored predictions load, `scenario plan` accepts the override; the CLI `predict` path either supports the switch or refuses it with a clear error (stated). (5) Tier 1 tests, `-m stability` for the model tests, ruff clean; the fast suite on the branch; `TESTING_DOCUMENTATION.md` regenerated if tests were added.
 - **source:** acc_recheck_v1 (2026-11-27), recompute and input-audit findings; tactical P2.
 - **note (lead, 2026-11-28, acc_recheck_v1 H2):** arm `var_context` on 9 Binance folds, 1 seed: h1 CRPSS +0.0026 [-0.0064, +0.0117], inconclusive (guard-rails passed; CRPSS h0 +0.0109 [+0.0004, +0.0214]); pre-registered secondaries: Spearman of sigma with |move| +0.056 / +0.044 / +0.042 (all intervals above 0), QLIKE better at h0 and h2; it closes 40-65% of the gap to HAR. A confirmation study needs fresh folds (its inputs were chosen after HAR was measured on months overlapping fold -10) and several seeds; combine with NT-107.
+- **note (lead, 2026-12-02, funnel_night_v1):** part of the `hygiene` bundle that stage 3 confirmed on size (+0.055 Spearman, 5/5 never-scored folds × 3 seeds); the default from NT-323 (D-073). Attribution screen (exploratory, 1 seed, set A): dropping it from the bundle loses size +0.0233 [+0.0061, +0.0404] (9/9 folds), about half of the bundle's size gain; direction unchanged. The only component the screen calls needed.
 
 ### NT-307
 
 **The direction skip is never trained: give it standardised features and a fitted start**
 
-- **status:** in-progress. Criteria (1)-(3) are done and merged; (4) waits for a GPU budget.
+- **status:** done (2026-12-02). (4) is `runs/experiments/funnel_night_v1/` (D-072), qa-deep PASS: the `hygiene`
+  bundle (these fixes with `DIRECTION_DEEP_ZERO_INIT: true`, plus NT-305, NT-306, NT-311) against control on 5
+  never-scored Binance folds × 3 seeds, NT-032 rule with Holm.
+  - Size +0.0554 [+0.0252, +0.0857]: confirmed.
+  - Direction +0.0197 [+0.0078, +0.0317] against +0.010: inconclusive, though 5/5 folds are positive.
+  - CRPSS h1 +0.0177: improved.
+  - Exploratory: `skipfix` alone screened direction +0.0163 [+0.0007, +0.0319] (stage 2, 1 seed). In the
+    attribution screen every arm keeps about +0.02 direction, so the direction gain comes with these fixes.
+  - The default follows in NT-323 (D-073). Follow-ups: NT-322.
+- **history:** (1)-(3) were done and merged before (4) ran.
   - (1)-(3) merged in ca93a60a (branch `nt-307`, cf62fbfc, implementer Opus medium). **qa-deep PASS** on cf62fbfc:
     - golden recorded and verified by QA, 461/461 bit-equal;
     - the default graph is identical, down to the sha256 of the seeded initial weights, for 3 models;
@@ -4152,7 +4163,17 @@ changes).
 
 **The momentum prior contradicts the data's reversal signal: ablate LAMBDA_EXTENDED_TREND**
 
-- **status:** todo
+- **status:** done (2026-12-02; lead's reading). `LAMBDA_EXTENDED_TREND: 0` is part of the `hygiene` bundle that
+  funnel_night_v1 confirmed (qa-deep PASS) and D-073 adopts (NT-323). The item's own question was answered on the
+  micro layout instead of the screen layout, exploratory, 1 seed, set A (REPORT "NT-311 on the stored predictions",
+  `let_delta_raw.txt`; attribution screen `tables_attrib.txt`).
+  - The prior does pull the price heads toward momentum. Spearman of `delta_raw` with the past move is −0.076 with the
+    prior and −0.229 without it: −0.152 [−0.211, −0.094], 9/9 folds.
+  - `delta_raw`'s direction AUC does not move: +0.0012 [−0.0061, +0.0085].
+  - The bundle with and without the prior differs in no metric: size +0.0008, direction −0.0012, CRPSS −0.0033, none
+    significant.
+  - So the "if it moves, a pre-registered study" step is not needed. The deep part's own direction AUC is not stored,
+    so it was not measured.
 - **priority / type / role:** P2 / research / experimenter
 - **area:** `losses/functions.py:322-358` (`extended_trend_loss`), `configs/default.yaml` (LAMBDA_EXTENDED_TREND 0.1)
 - **depends on:** NT-314 (study design)
@@ -4334,6 +4355,43 @@ changes).
      under its mutation.
 - **source:** qa-deep on NT-307, 2026-12-01.
 
+### NT-323
+
+**Shipped defaults: the hygiene bundle (D-073)**
+
+- **status:** todo
+- **priority / type / role:** P1 / feature / implementer
+- **area:** `src/neural_trade/core/config.py`, `configs/default.yaml`, `docs/guide/config-reference.md` (generated by
+  `scripts/gen_config_reference.py`), tests that pin these defaults or assume the old ones, the golden-run record
+  (`tests/fixtures/golden_*.npz` and its `.md`), `TESTING_DOCUMENTATION.md` if tests are added
+- **depends on:** D-073; NT-305, NT-306, NT-307 (1)-(3) (merged)
+- **why:** D-073. funnel_night_v1 confirmed the bundle against control on size, and its CRPSS guard-rail improved
+  (qa-deep PASS). Its quiet-machine step time equals control's.
+- **acceptance:**
+  1. The six defaults in `core/config.py`: `DIRECTION_SKIP_INIT: logistic`, `DIRECTION_SKIP_STANDARDIZE: true`,
+     `DIRECTION_DEEP_ZERO_INIT: true`, `VARIANCE_CONTEXT: true`, `TRUNK_INPUT_NORM: standardize`,
+     `LAMBDA_EXTENDED_TREND: 0`. `configs/default.yaml` agrees (today it sets `LAMBDA_EXTENDED_TREND: 0.1`). The field
+     docs cite D-073, and `gen_config_reference.py --check` passes.
+  2. A test pins the six defaults.
+  3. **The old network stays reachable.** With the six old values set explicitly (`glorot`, `false`, `false`, `false`,
+     `none`, `0.1`), `scripts/golden_run.py verify` passes against the record made before the change. QA checks this
+     on its own record.
+  4. A new golden record for the new defaults is committed, and the RUNBOOK or fixture note names it.
+  5. Tests that assumed the old defaults set the old values explicitly where their subject needs them. No test is
+     deleted or loosened to pass.
+  6. **Resume identity (NT-083).** A test or QA check plans a finished scenario whose `control` arm is `{}`, for example
+     `configs/scenarios/funnel_night_v1_screen.yaml`, against its stored cells. Its old control cells must show
+     pending, not done; its hygiene cells must show done.
+  7. Fast suite, `-m stability`, ruff clean. This touches training, so the slow suite runs once in the merge batch
+     (D-059).
+  8. **Lead, after the merge (work loop step 6):**
+     - the notebook routine on the new defaults, notebook 01 included;
+     - `sec_per_step` in notebook 01's `status.json` against the previous notebook 01 run (D-018), with
+       `runs/experiments/funnel_night_v1/speed_cells.txt` as the night's evidence;
+     - every changed figure looked at.
+  9. No other default changes. NT-322 (1) stays its own item.
+- **source:** D-073; `runs/experiments/funnel_night_v1/REPORT.md`.
+
 ### NT-324
 
 **Scenario runs interleave arms within each fold, so per-step speed can be compared inside a study**
@@ -4347,6 +4405,8 @@ changes).
   - The engine ran every control cell first, then every hygiene cell, so arm and time of day are confounded. The
     paired per-step ratio came out 0.91 in stage 2 and 1.11 in stage 3, and neither number can be used.
   - D-018 needs a clean comparison before a default changes.
+  - For the hygiene bundle, the lead compared quiet-machine floors instead (`speed_cells.txt`: 1.0009). NT-323
+    re-measures on notebook 01. Later studies need this item.
 - **acceptance:**
   1. `scenario run` orders cells fold-major, with the arms alternating inside each fold; a test pins the order.
   2. Resuming a scenario keeps its done cells; a test covers it.

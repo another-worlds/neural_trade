@@ -86,6 +86,7 @@ that extend or partly replace an entry.
 | D-070 | Verdicts between network arms use at least 3 seeds per judgement fold or at least 15 folds | lead | |
 | D-071 | The tactical session's owner decisions of 2026-10-11/13, recorded late | owner (recorded by the lead) | |
 | D-072 | The night of 2026-12-01/02: the computer for tests under the new scheme (the funnel) | owner (the funnel and the budget readings: lead's) | |
+| D-073 | The hygiene bundle, as confirmed, becomes the default network; the default edit is NT-323 | lead (owner-revocable) | |
 
 ## D-001 Stay on TensorFlow 2.10 / Keras 2 (owner, 2026-09-22)
 - **Context:** TF 2.10 is the last release with native Windows GPU support; the owner trains on a
@@ -944,3 +945,45 @@ that extend or partly replace an entry.
      (a) and (b).
 - **Consequence:** `runs/experiments/funnel_night_v1/` (the SPEC before any GPU time); OPERATING_MODEL "The funnel for
   exploratory work".
+
+## D-073 The hygiene bundle, as confirmed, becomes the default network; the default edit is NT-323 (lead, 2026-12-02)
+- **Context:** funnel_night_v1 (D-072), stage 3: 5 never-scored Binance folds × 3 seeds, judged by the NT-032 rule
+  with Holm ([REPORT](../runs/experiments/funnel_night_v1/REPORT.md), [rejudge_nt032.txt](../runs/experiments/funnel_night_v1/rejudge_nt032.txt);
+  qa-deep PASS).
+  - Size (h1 Spearman of sigma with |move|): +0.0554, 97.5% [+0.0252, +0.0857], against a minimum effect of +0.020.
+    **Confirmed.**
+  - Direction (mean AUC h0-h2): +0.0197 [+0.0078, +0.0317], against +0.010. **Inconclusive**, though better on 5 of 5
+    folds.
+  - Guard-rail CRPSS h1: improved, +0.0177 [+0.0094, +0.0260].
+  - Speed (D-018): on a quiet machine both arms train at about 0.428 s/step. Hygiene / control is 1.0009 on the
+    medians of the 9 fastest of 24 cells per arm (`speed_cells.txt`). The cells were not interleaved (NT-324).
+  - Exploratory attribution, one seed on set A: `VARIANCE_CONTEXT` carries about half of the size gain.
+    `TRUNK_INPUT_NORM` and `LAMBDA_EXTENDED_TREND: 0` are not shown needed. The direction gain comes with the skip
+    fixes.
+- **Decision (lead's):** the bundle as stage 3 confirmed it becomes the shipped default. The six values:
+  - `DIRECTION_SKIP_INIT: logistic`;
+  - `DIRECTION_SKIP_STANDARDIZE: true`;
+  - `DIRECTION_DEEP_ZERO_INIT: true`;
+  - `VARIANCE_CONTEXT: true`;
+  - `TRUNK_INPUT_NORM: standardize`;
+  - `LAMBDA_EXTENDED_TREND: 0`.
+- **The whole bundle.** It is adopted as confirmed, not cut to the parts the attribution calls needed. A smaller bundle
+  would be a choice made on set A and would need its own confirmation (SPEC_attribution).
+- **No edit here.** This entry does not edit `core/config.py` or `configs/default.yaml`; NT-323 does. Precedent: D-057
+  and NT-117.
+- **Why the lead decides this:**
+  - These are model defaults, not trading behaviour or what a signal means (OPERATING_MODEL "Escalate to the owner").
+  - Hygiene is the first step of both options (a) and (b) of question D (D-072 reading 3).
+  - **The owner may revoke it.** A revocation before NT-323 merges leaves the defaults unchanged.
+- **Not claimed:**
+  - The network with hygiene is level with the price-only baselines on the same bars, not above them. So this does
+    not answer question D.
+  - Direction is not confirmed at +0.010.
+  - The confirmation ran on the Binance timed layout. The reference setup's notebooks first see the bundle in NT-323.
+- **Consequence:**
+  - NT-323: the default edit, the golden re-record, the notebooks, the D-018 re-measure.
+  - NT-307: done.
+  - NT-311: answered. The prior moves the price heads (−0.15 Spearman with the past move) but no metric.
+  - Resuming a finished scenario whose `control` arm is `{}` after NT-323: its old control cells no longer match the
+    resume identity (NT-083) and are retrained. Old hygiene cells match the new defaults.
+- **Evidence:** the REPORT and its files; qa-deep report `D:/Разобрать/nt/nt_qa/funnel_night_v1/`.
