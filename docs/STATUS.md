@@ -1,7 +1,7 @@
 # Status
 
-_Rewritten at the end of every session by the `/handoff` skill. Last update: 2026-12-02 ~05:55 (the night of D-072,
-the funnel)._
+_Rewritten at the end of every session by the `/handoff` skill. Last update: 2026-12-02 ~10:45 (the night of D-072,
+the funnel; in the morning, page 6 finished at the owner's request)._
 
 ## Where things stand
 
@@ -45,6 +45,16 @@ the funnel)._
   - OPERATING_MODEL "The funnel" and `experimenter.md` now say the NT-032 rule decides, and a stage-3 SPEC is
     committed alone.
 - **Owner page:** [7_night_funnel.html](../presentations/7_night_funnel.html), builder `docs/presentation/night_funnel/`.
+- **Morning, owner request ("закончи HTML, который был вчера оборван ночной сессией" + the fork of checks from 1 to
+  the maximum, with drawbacks):** [6_architecture_paths.html](../presentations/6_architecture_paths.html) finished,
+  968fbf05.
+  - 4.8 now shows each step's status after the night.
+  - New 4.10 is the fork: 1, 2, 5, 10 or 25 gates, each with GPU hours at the night's cost per cell, fresh folds,
+    pros and cons.
+  - Finding: all 27 Binance OOS blocks of the acc_recheck and night sets are scored; only the lockbox is untouched.
+    Any further confirmation needs question B or downloaded forward months: 4 blocks since 2026-10-12, one more every
+    10.3 days.
+  - The lead read "the interrupted HTML" as page 6, the work the night session cut off. Page 7 was finished and sent.
 - **Items:** NT-307 done; NT-311 done (answered); NT-323 filed (P1, the default edit); NT-324 filed (P3, interleave arms).
 - **Decisions:** D-073.
 - **GPU:** about 7.6 GPU-h, 21:15-04:59.
@@ -73,7 +83,7 @@ the funnel)._
 
 ## Waiting for the owner (13 open)
 
-- **D. Which architecture path** (page 6, section 4.8)? The night adds evidence for (a):
+- **D. Which architecture path** (page 6, sections 4.8 and 4.10, the fork of checks)? The night adds evidence for (a):
   - hygiene brings the network level with the simple models, not above them;
   - the information sits in a range-aware anchor plus unsigned indicators on barrier targets.
 
