@@ -90,14 +90,17 @@ the funnel; in the morning, page 6 finished at the owner's request)._
   | funnel_night_v1 GPU | experimenter | Sonnet medium | ~225k | 21:13-05:00, two segments |
   | funnel_night_v1 | qa-deep | Opus high | ~179k | ~9 min |
   | NT-327 | implementer | Sonnet medium | ~359k | ~2 h 1 min |
+  | NT-323 | implementer | Sonnet medium | ~351k | ~3 h 18 min |
 
   The CPU branch, the re-judge, the baselines, the speed and NT-311 checks, the page and the decisions were done by the
   lead itself.
 
 ## In progress / blocked
 
-- **NT-323** (the hygiene defaults): an implementer (Sonnet medium) works on branch `nt-323` in the worktree
-  `D:/Разобрать/nt/nt_323`, started from f255e82f. Next: QA (Opus medium), merge, the notebook routine, the D-018 check.
+- **NT-323** (the hygiene defaults): implemented on `nt-323` 26a2b437; QA (Opus medium) is verifying it. The old
+  network verifies equal with the six old values set. The new defaults broke code outside the item's area, which the
+  implementer fixed (bundle loading, the screen, the stability profile, the indicator figure, three scenario files).
+  Its findings are filed as NT-330 (stored configs, P1), NT-331 (screen context, P2) and NT-332 (a 19 GB test, P2).
 - **NT-327** (detectors during training): implemented on `nt-327` 3f23b5b7 (code 9ff0044e), worktree
   `D:/Разобрать/nt/nt_327`. qa-deep (Opus high) is verifying it. Open points: two soft detectors exceed 5% false alarms
   on the 84 held-out hygiene runs; the fast suite has not run on the final head. After a PASS: merge with NT-323 as
