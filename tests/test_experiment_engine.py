@@ -22,7 +22,7 @@ import numpy as np
 import pytest
 import yaml
 
-from neural_trade.core.config import Config
+from neural_trade.core.config import STORED_CONFIG_FILL, Config
 from neural_trade.experiments.runner import Runner, cell_run_name
 from neural_trade.experiments.scenario import Scenario, ScenarioError, config_hash, config_hash_of_dir, config_identity
 from neural_trade.experiments.store import RunStore
@@ -659,15 +659,17 @@ def test_config_identity_treats_a_stored_ceiling_equal_to_lookback_as_unset(tmp_
     explicit 20 differs. LOOKBACK 240 with a stored 60.0 (the H4 micro_lookback cells) is NOT the
     same config: it really ran a ceiling of 60, while a spec cell now resolves to 240."""
     spec_cell = Config()
+    # NT-323 (D-073): a stored file that omits the six hygiene keys means the old network, so this file records today's
+    six = yaml.safe_dump({k: getattr(spec_cell, k) for k in STORED_CONFIG_FILL})
     old_dir = tmp_path / "old"
     old_dir.mkdir()
-    (old_dir / "config.yaml").write_text("LOOKBACK: 60\nMOMENTUM_CLIP_MAX: 60.0\n", encoding="utf-8")
+    (old_dir / "config.yaml").write_text("LOOKBACK: 60\nMOMENTUM_CLIP_MAX: 60.0\n" + six, encoding="utf-8")
     assert config_hash_of_dir(old_dir) == config_hash(spec_cell)
     assert "MOMENTUM_CLIP_MAX" not in config_identity(Config(MOMENTUM_CLIP_MAX=60.0))
     assert config_hash(Config(MOMENTUM_CLIP_MAX=20)) != config_hash(spec_cell)
     assert config_identity(Config(MOMENTUM_CLIP_MAX=20))["MOMENTUM_CLIP_MAX"] == 20
     h4 = tmp_path / "h4"
     h4.mkdir()
-    (h4 / "config.yaml").write_text("LOOKBACK: 240\nMOMENTUM_CLIP_MAX: 60.0\n", encoding="utf-8")
+    (h4 / "config.yaml").write_text("LOOKBACK: 240\nMOMENTUM_CLIP_MAX: 60.0\n" + six, encoding="utf-8")
     assert config_hash_of_dir(h4) != config_hash(Config(LOOKBACK=240))
     assert config_hash(Config(LOOKBACK=240)) == config_hash(Config(LOOKBACK=240, MOMENTUM_CLIP_MAX=240))
