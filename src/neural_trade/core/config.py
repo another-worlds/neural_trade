@@ -114,6 +114,35 @@ class FieldSpec:
     ignore_case: bool = False
     tunable: bool = False
     deprecated: bool = False
+    # NT-325 (D-074, the preflight): a knob is a hyperparameter whose effect the preflight census must see
+    # (every tunable field, and any field declared with knob=True). ``inactive_when`` declares the
+    # configurations in which a knob does nothing, with the reason: a tuple of {"when": {field: values},
+    # "reason": text} rules, a rule applying when EVERY listed field has one of its values. ``census_exempt``
+    # is the reason a knob cannot be observed on the census's tiny batch (it acts on the data pipeline or on
+    # the stopping rule); the preflight's configuration check reads its effective value instead.
+    knob: bool = False
+    inactive_when: Tuple[Dict[str, Any], ...] = ()
+    census_exempt: Optional[str] = None
+
+    @property
+    def is_knob(self) -> bool:
+        """True for a field the preflight census must find an effect for."""
+        return bool(self.tunable or self.knob)
+
+    def inactive_rule(self, values) -> Tuple[Optional[str], bool]:
+        """``(reason, strict)`` of the first declared rule that applies under ``values`` (a mapping of Config
+        field names to values, e.g. ``Config.to_dict()``), or ``(None, True)``. A rule with an empty ``when``
+        applies always. A strict rule says the field does nothing here, so the census fails when it finds an
+        effect (a stale declaration); a non-strict one says the effect cannot show at initialisation, and an
+        observed effect is fine."""
+        for rule in self.inactive_when:
+            if all(values.get(k) in v for k, v in rule["when"].items()):
+                return rule["reason"], bool(rule.get("strict", True))
+        return None, True
+
+    def inactive_reason(self, values) -> Optional[str]:
+        """The declared reason this field does nothing under ``values``, or ``None`` (see :meth:`inactive_rule`)."""
+        return self.inactive_rule(values)[0]
 
     @property
     def has_range(self) -> bool:
@@ -189,12 +218,16 @@ def _numbers_in(value):
 
 def _f(default, group: str, doc: str = "", *, unit: Optional[str] = None, ge=None, gt=None, le=None, lt=None,
        step=None, log: bool = False, choices=None, ignore_case: bool = False, tunable: bool = False,
-       deprecated: bool = False, **kw):
+       deprecated: bool = False, knob: bool = False, inactive_when=None, census_exempt: Optional[str] = None, **kw):
     """A dataclass field with its group, one-line doc and :class:`FieldSpec` metadata.
 
     ``ge`` / ``gt`` (lower bound) and ``le`` / ``lt`` (upper bound) declare the valid range,
     ``choices`` the valid names; ``tunable`` marks what a sweep may search and ``deprecated`` a
     legacy field. The metadata arguments are keyword-only, so ``_f(default, group, doc)`` still works.
+
+    ``knob``, ``inactive_when`` and ``census_exempt`` feed the training preflight (NT-325): see
+    :class:`FieldSpec`. ``inactive_when`` is a list of ``({field: [values]}, reason)`` pairs, or
+    ``({field: [values]}, reason, False)`` for a rule that only says the effect cannot show at initialisation.
     """
     if (ge is not None and gt is not None) or (le is not None and lt is not None):
         raise ValueError("give at most one of ge / gt and at most one of le / lt")
@@ -202,7 +235,11 @@ def _f(default, group: str, doc: str = "", *, unit: Optional[str] = None, ge=Non
             "minimum": gt if gt is not None else ge, "min_inclusive": gt is None,
             "maximum": lt if lt is not None else le, "max_inclusive": lt is None,
             "step": step, "log": bool(log), "choices": tuple(choices) if choices is not None else None,
-            "ignore_case": bool(ignore_case), "tunable": bool(tunable), "deprecated": bool(deprecated)}
+            "ignore_case": bool(ignore_case), "tunable": bool(tunable), "deprecated": bool(deprecated),
+            "knob": bool(knob), "census_exempt": census_exempt,
+            "inactive_when": tuple({"when": {k: tuple(v) for k, v in rule[0].items()}, "reason": rule[1],
+                                    "strict": bool(rule[2]) if len(rule) > 2 else True}
+                                   for rule in (inactive_when or ()))}
     if isinstance(default, (list, dict)):
         value = default
         return field(default_factory=lambda: _copy(value), metadata=meta, **kw)
@@ -270,7 +307,9 @@ class Config:
     WINDOW_STEP: int = _f(1, "data", "stride between consecutive training windows", unit="bars", ge=1, step=1)
     RESAMPLE_MINUTES: int = _f(1, "data", "aggregate to coarser bars (1 = native minute bars); every live "
                                "backtest path annualises Sharpe/Sortino from this bar size (NT-040)",
-                               unit="minutes", ge=1, step=1, tunable=True)
+                               unit="minutes", ge=1, step=1, tunable=True,
+                               census_exempt="the bar size resamples the data before windowing and sets the "
+                               "metrics' annualisation; no model, loss or optimizer reads it")
     MAX_SEQUENCE_COUNT: int = _f(1440 * 37, "data", "keep only the most recent N sequences (0 = keep all)",
                                  unit="sequences", ge=0, step=1)
     VAL_FRACTION: float = _f(0.066, "data", "validation block size (fraction of sequences)",
@@ -337,13 +376,15 @@ class Config:
 
     # ------------------------------------------------------------------ training
     BATCH_SIZE: int = _f(256, "training", "256: a step costs about the same at 64 or 256 on the GPU (launch-bound), so ~3.7x faster epochs",
-                         unit="count", ge=16, le=2048, step=1, log=True, tunable=True)
+                         unit="count", ge=16, le=2048, step=1, log=True, tunable=True,
+                         census_exempt="sizes the tf.data batches of the run; the census batch has its own size")
     EPOCHS: int = _f(20, "training", "maximum training epochs; EarlyStopping (EARLY) may stop sooner, and the "
                      "best-validation epoch is served (D-011)", unit="epochs", ge=1, step=1)
     LR: float = _f(1e-3, "training", "main optimizer learning rate", unit="dimensionless", gt=0.0, le=1.0, log=True,
                    tunable=True)
     PATIENCE: int = _f(3, "training", "ReduceLROnPlateau patience (was EPOCHS: disabled)", unit="epochs", ge=0, step=1,
-                       tunable=True)
+                       tunable=True, census_exempt="a setting of the plateau scheduler callback; the preflight "
+                       "reads it back from the callback instead")
     EARLY: int = _f(6, "training", "EarlyStopping patience on val_loss (was EPOCHS: disabled)", unit="epochs", ge=0,
                     step=1)
     SHUFFLE_BUFFER: int = _f(2048, "training", "shuffle buffer of the training dataset, in windows (0 = the whole "
@@ -432,7 +473,11 @@ class Config:
                            tunable=True)
     LAMBDA_TREND_OUTER: float = _f(1.0, "loss_weights", "outer multiplier of the summed extended-trend terms; "
                                    "rescaled by the calibration pass only with CALIB_OUTER", unit="weight", ge=0.0,
-                                   tunable=True)
+                                   tunable=True,
+                                   inactive_when=[({"LAMBDA_EXTENDED_TREND": [0.0]},
+                                                   "the trend term is the momentum prior (LAMBDA_EXTENDED_TREND), "
+                                                   "which is 0 in this configuration (D-073); its local and global "
+                                                   "parts are always 0 in the objective")])
     LAMBDA_DIR_OUTER: float = _f(1.0, "loss_weights", "outer multiplier of the direction loss (LAMBDA_DIR term); "
                                  "rescaled by the calibration pass only with CALIB_OUTER", unit="weight", ge=0.0,
                                  tunable=True)
@@ -449,14 +494,26 @@ class Config:
     LAMBDA_SOFT_ECE: float = _f(0.0, "loss_weights", "weight of the differentiable ECE of the direction heads, summed "
                                 "over the horizons (0 = off)", unit="weight", ge=0.0, tunable=True)
     LAMBDA_DIR_ALIGN: float = _f(0.7, "loss_weights", "inner weight of the alignment term", unit="weight", ge=0.0,
-                                 tunable=True)
+                                 tunable=True,
+                                 inactive_when=[({"LAMBDA_DIR_ALIGN_OUTER": [0.0]},
+                                                 "the alignment term is skipped entirely while its outer weight "
+                                                 "LAMBDA_DIR_ALIGN_OUTER is 0 (the default)")])
     LAMBDA_PNL: float = _f(0.0, "loss_weights", "weight of the mean-variance P&L utility on the direction heads' "
-                           "implied positions (0 = off; NT-087)", unit="weight", ge=0.0, tunable=True)
+                           "implied positions (0 = off; NT-087)", unit="weight", ge=0.0, tunable=True,
+                           inactive_when=[({"LOSS_NAME": ["custom_loss"]},
+                                           "the P&L utility exists only in the pnl_utility objective "
+                                           "(LOSS_NAME), not in custom_loss")])
     PNL_GAMMA: float = _f(1.0, "loss_weights", "risk-aversion coefficient of the pnl_utility objective's quadratic "
-                          "penalty", unit="dimensionless", gt=0.0, tunable=True)
+                          "penalty", unit="dimensionless", gt=0.0, tunable=True,
+                          inactive_when=[({"LOSS_NAME": ["custom_loss"]},
+                                           "the P&L utility exists only in the pnl_utility objective "
+                                           "(LOSS_NAME), not in custom_loss")])
     PNL_COST_BPS: float = _f(0.0, "loss_weights", "round-trip trading cost assumed by the pnl_utility objective "
                              "(matches strategy/variance_strategies.py's DEFAULT_COST; 0 by default, D-044)",
-                             unit="bps", ge=0.0, tunable=True)
+                             unit="bps", ge=0.0, tunable=True,
+                             inactive_when=[({"LOSS_NAME": ["custom_loss"]},
+                                           "the P&L utility exists only in the pnl_utility objective "
+                                           "(LOSS_NAME), not in custom_loss")])
     PNL_SIGMA_SOURCE: str = _f("realized_vol", "loss_weights", "volatility scale for the pnl_utility objective's "
                                "r~ = r_H / sigma_H: 'realized_vol' (causal, equal-weighted std of the input "
                                "window's bar-to-bar RAW-price returns, reconstructed from the normalised window "
@@ -471,12 +528,20 @@ class Config:
                               tunable=True)
     LAMBDA_CASIMIR: float = _f(0.1, "physics", "disagreeing horizons need variance", unit="weight", ge=0.0,
                                tunable=True)
-    LAMBDA_VAC: float = _f(0.0, "physics", "vacuum bandwidth threshold (0 = off)", unit="scaled", ge=0.0, tunable=True)
+    LAMBDA_VAC: float = _f(0.0, "physics", "vacuum bandwidth threshold (0 = off)", unit="scaled", ge=0.0, tunable=True,
+                           inactive_when=[({}, "a hinge on the cross-horizon spread of the price heads: the spread "
+                                           "is below the threshold at initialisation, so the term is 0 until "
+                                           "training spreads the heads", False)])
     LAMBDA_HD: float = _f(0.1, "physics", "variance ordered like realised volatility", unit="weight", ge=0.0,
                           tunable=True)
-    LAMBDA_IFE: float = _f(0.1, "physics", "cross-horizon correlation hinge", unit="weight", ge=0.0, tunable=True)
+    LAMBDA_IFE: float = _f(0.1, "physics", "cross-horizon correlation hinge", unit="weight", ge=0.0, tunable=True,
+                           inactive_when=[({}, "a hinge on the price heads' cross-horizon correlation above RHO_MAX: "
+                                           "the heads are not correlated that strongly at initialisation, so the "
+                                           "term is 0 until training correlates them", False)])
     RHO_MAX: float = _f(0.95, "physics", "max allowed cross-horizon correlation", unit="dimensionless", ge=0.0, le=1.0,
-                        tunable=True)
+                        tunable=True,
+                        inactive_when=[({}, "the threshold of the LAMBDA_IFE hinge, which is 0 at initialisation "
+                                        "(the heads are not correlated above it yet)", False)])
     VACUUM_E_MAX: float = _f(1.0, "physics", "per-dimension energy ceiling of the vacuum layer",
                              unit="dimensionless", gt=0.0, tunable=True)
     LAMBDA_VAC_OVERFLOW: float = _f(0.1, "physics", "overflow tracks residual magnitude", unit="weight", ge=0.0,
@@ -722,6 +787,18 @@ class Config:
     PROBE_EVERY: int = _f(50, "stability",
                           "run the per-loss-term gradient probe every N training steps when "
                           "PROBE_GRADIENTS is on", unit="steps", ge=1, step=1)
+    PREFLIGHT: str = _f(
+        "block", "stability",
+        "the training preflight (NT-325, D-074), run before the first training step: it compares the effective "
+        "configuration (loss weights after calibration, learning rates, clip, optimizer settings) with the "
+        "requested one, and checks that every knob (tunable field) changes the initial loss, a gradient, the "
+        "weights or the first optimizer updates on a fixed tiny CPU batch, unless the field is declared inactive "
+        "in this configuration with a reason. 'block' (default) stops the run before training on a violation; "
+        "'warn' only logs it. 'warn' is for exploration: the run records it in preflight.json and status.json "
+        "and the paired comparator refuses a verdict on it. Written to preflight.json in the run directory "
+        "(docs/RUNBOOK.md 'Preflight: reading preflight.json'). A stored config without the key reads as "
+        "'block': whether a preflight ran is in the run's preflight.json, not here.",
+        unit="name", choices=("block", "warn"))
 
     # ------------------------------------------------------------------ direction
     FOCAL_ALPHA: float = _f(0.5, "direction", "weight of the DOWN class", unit="fraction", ge=0.0, le=1.0)
@@ -828,7 +905,11 @@ class Config:
     ADAM_BETA2: float = _f(0.999, "optimizers", "second-moment decay of adam, adamw and nadam",
                            unit="dimensionless", ge=0.0, lt=1.0, tunable=True)
     ADAM_EPSILON: float = _f(1e-7, "optimizers", "Keras default", unit="dimensionless", gt=0.0, log=True)
-    WEIGHT_DECAY: float = _f(0.004, "optimizers", "adamw only", unit="dimensionless", ge=0.0)
+    WEIGHT_DECAY: float = _f(0.004, "optimizers", "adamw only", unit="dimensionless", ge=0.0, knob=True,
+                             inactive_when=[({"OPTIMIZER_NAME": ["adam", "sgd_momentum", "rmsprop", "nadam"],
+                                              "INDICATOR_OPTIMIZER_NAME": ["adam", "sgd_momentum", "rmsprop", "nadam"]},
+                                             "only the adamw optimizer applies weight decay, and neither the main "
+                                             "nor the indicator optimizer is adamw")])
     SGD_MOMENTUM: float = _f(0.9, "optimizers", "momentum of the sgd_momentum optimizer", unit="dimensionless",
                              ge=0.0, le=1.0)
     SGD_NESTEROV: bool = _f(True, "optimizers", "Nesterov momentum for the sgd_momentum optimizer", unit="flag")
@@ -868,7 +949,8 @@ class Config:
                     min_inclusive=m.get("min_inclusive", True), max_inclusive=m.get("max_inclusive", True),
                     step=m.get("step"), log=m.get("log", False), choices=m.get("choices"),
                     ignore_case=m.get("ignore_case", False), tunable=m.get("tunable", False),
-                    deprecated=m.get("deprecated", False))
+                    deprecated=m.get("deprecated", False), knob=m.get("knob", False),
+                    inactive_when=m.get("inactive_when", ()), census_exempt=m.get("census_exempt"))
             _SPECS[cls] = cached
         return dict(cached)
 

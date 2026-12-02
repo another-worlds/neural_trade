@@ -1,0 +1,81 @@
+"""NT-325: the preflight inside ``train_and_evaluate`` (the hook before the first training step).
+
+A real tiny training run (close-only config, eager) with a ``RunContext``: the clean run writes ``preflight.json``
+and records the mode in ``status.json`` (it survives the per-epoch status rewrites); an injected silent change of
+the learning rate stops the run before its first step under 'block' and is recorded, not stopped, under 'warn'.
+"""
+from __future__ import annotations
+
+import json
+
+import pytest
+
+import neural_trade.training.trainer as trainer_mod
+from neural_trade.experiments.run_context import RunContext
+from neural_trade.training import preflight as pf
+
+
+@pytest.fixture
+def run(tiny_close_only_config, tmp_path, synthetic_bars, monkeypatch, run_eagerly):
+    monkeypatch.chdir(tmp_path)
+    csv = tmp_path / "bars.csv"
+    synthetic_bars.to_csv(csv, index=False)
+    cfg = tiny_close_only_config
+    cfg.CSV_PATH = str(csv)
+    cfg.MAX_SEQUENCE_COUNT, cfg.BATCH_SIZE = 400, 32
+    cfg.CALLBACKS = ["early_stopping"]
+    ctx = RunContext.create(cfg, root=tmp_path / "runs")
+    return ctx
+
+
+def _halve_the_learning_rate(monkeypatch):
+    """The injected defect: the main optimizer is built with half the requested learning rate."""
+    real = trainer_mod.build_optimizers
+
+    def build(config):
+        pair = real(config)
+        import tensorflow as tf
+        tf.keras.backend.set_value(pair.main.learning_rate, config.LR / 2)
+        return pair
+
+    monkeypatch.setattr(trainer_mod, "build_optimizers", build)
+
+
+def test_a_clean_run_writes_preflight_json_and_records_it_in_status_json(run):
+    result = trainer_mod.train_and_evaluate(config=run.config, run_context=run, epochs=1, force=True,
+                                            calibrate=True, fit_calibration=False)
+    assert result.weights_epoch == 1
+    record = json.loads((run.run_dir / "preflight.json").read_text(encoding="utf-8"))
+    assert record["mode"] == "block" and record["passed"] is True and record["findings"] == []
+    assert record["census"]["status"] == "skipped"            # the suite's NT_PREFLIGHT_CENSUS=skip
+    eff = record["effective_config"]["fields"]
+    assert eff["LR"]["status"] == "equal" and eff["LAMBDA_DIR"]["status"] in ("equal", "explained")
+    status = json.loads((run.run_dir / "status.json").read_text(encoding="utf-8"))
+    assert status["done"] is True                              # written by the epoch logger, after the gate
+    assert status["preflight"] == "block" and status["preflight_passed"] is True
+    assert status["preflight_census"] == "skipped"
+
+
+def test_block_stops_the_run_before_the_first_step_on_a_silently_changed_learning_rate(run, monkeypatch):
+    _halve_the_learning_rate(monkeypatch)
+    with pytest.raises(pf.PreflightError, match="LR: requested"):
+        trainer_mod.train_and_evaluate(config=run.config, run_context=run, epochs=1, force=True, calibrate=False,
+                                       fit_calibration=False)
+    record = json.loads((run.run_dir / "preflight.json").read_text(encoding="utf-8"))
+    fields = {f["field"] for f in record["findings"]}
+    assert record["passed"] is False and "LR" in fields and fields <= {"LR", "INDICATOR_LR_MULT"}
+    assert not (run.run_dir / "metrics.jsonl").exists(), "no training step ran"
+
+
+def test_warn_trains_on_and_records_that_it_did(run, monkeypatch):
+    _halve_the_learning_rate(monkeypatch)
+    run.config.PREFLIGHT = "warn"
+    result = trainer_mod.train_and_evaluate(config=run.config, run_context=run, epochs=1, force=True,
+                                            calibrate=False, fit_calibration=False)
+    assert result.weights_epoch == 1
+    record = json.loads((run.run_dir / "preflight.json").read_text(encoding="utf-8"))
+    assert record["mode"] == "warn" and record["passed"] is False
+    status = json.loads((run.run_dir / "status.json").read_text(encoding="utf-8"))
+    assert status["preflight"] == "warn" and status["preflight_passed"] is False and status["done"] is True
+    from neural_trade.experiments.comparator import preflight_refusal
+    assert "PREFLIGHT: warn" in preflight_refusal(run.run_dir)

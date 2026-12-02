@@ -30,6 +30,10 @@ BUNDLED_CSV = REPO_ROOT / "binance_btcusdt_1min_ccxt.csv"
 # Environment that must be in place before TensorFlow is imported anywhere.
 os.environ.setdefault("TF_DETERMINISTIC_OPS", "1")
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
+# NT-325: the training preflight's knob census runs in CPU subprocesses (about 25 s cold); the suite skips it (the
+# preflight still runs its effective-configuration check in every training test, and records "skipped").
+# tests/test_preflight*.py switch it back on for themselves.
+os.environ.setdefault("NT_PREFLIGHT_CENSUS", "skip")
 if os.environ.get("NEURAL_TRADE_FORCE_CPU") == "1":  # set by CI; opt-in locally
     os.environ.setdefault("CUDA_VISIBLE_DEVICES", "-1")
 

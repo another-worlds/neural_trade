@@ -378,6 +378,21 @@ class Excluded:
 FINGERPRINT_FIELDS = ("dataset_sha256", "bar_minutes", "horizon_steps", "lookback")
 
 
+def preflight_refusal(run_dir) -> Optional[str]:
+    """Why a verdict must not use the run in ``run_dir`` (NT-325), or None. A run that trained with
+    ``PREFLIGHT: warn``, or whose knob census was skipped, ran without the training contract's full block; its
+    ``preflight.json`` says so. A run without that file predates the preflight and is not refused."""
+    try:
+        rec = json.loads((Path(run_dir) / "preflight.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if rec.get("mode") != "block":
+        return f"the run trained with PREFLIGHT: {rec.get('mode')} (preflight.json); a verdict needs PREFLIGHT: block"
+    if (rec.get("census") or {}).get("status") == "skipped":
+        return "the run's preflight knob census was skipped (preflight.json); a verdict needs the full preflight"
+    return None
+
+
 def _load_scenario_rows(scenario: str, root) -> List[Dict[str, Any]]:
     """Every engine run directory's row + scores + block bounds, read directly from meta.json /
     result.json (never through the sqlite index: :func:`compare` must not write it, F below)."""
@@ -392,6 +407,7 @@ def _load_scenario_rows(scenario: str, root) -> List[Dict[str, Any]]:
         row = dict(row)
         row["_scores"] = scores
         row["_blocks"] = meta.get("blocks") or {}
+        row["_preflight_refusal"] = preflight_refusal(d)
         out.append(row)
     return out
 
@@ -459,6 +475,12 @@ def _representative(entry: Any) -> Dict[str, Any]:
     return entry["__average__"][-1] if isinstance(entry, dict) and "__average__" in entry else entry
 
 
+def _entry_preflight_refusal(entry: Any) -> Optional[str]:
+    """The preflight refusal (:func:`preflight_refusal`) of any run behind a pair side (an averaged side has several)."""
+    rows = entry["__average__"] if isinstance(entry, dict) and "__average__" in entry else [entry]
+    return next((r["_preflight_refusal"] for r in rows if r.get("_preflight_refusal")), None)
+
+
 def _metric_value(entry: Any, metric: str) -> Optional[float]:
     if isinstance(entry, dict) and "__average__" in entry:
         vals = [r["_scores"].get(metric) for r in entry["__average__"]]
@@ -513,6 +535,10 @@ def pair_runs(spec: CompareSpec, *, metric: Optional[str] = None, direction: Opt
         if fold not in spec.judgment_folds:
             excluded.append(Excluded(seed, fold, a["run_id"], f"fold {fold} is not a judgement fold "
                                      f"{list(spec.judgment_folds)}"))
+            continue
+        why_a, why_b = _entry_preflight_refusal(entry_a), _entry_preflight_refusal(entry_b)
+        if why_a or why_b:
+            excluded.append(Excluded(seed, fold, a["run_id"], f"side {'A' if why_a else 'B'}: {why_a or why_b}"))
             continue
         mismatched = [f for f in FINGERPRINT_FIELDS if a.get(f) != b.get(f)]
         block_a, block_b = _block_fingerprint(a), _block_fingerprint(b)
