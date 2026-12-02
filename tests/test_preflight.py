@@ -633,8 +633,11 @@ def test_the_cache_lives_under_runs_by_default_is_ignored_by_git_and_is_pruned(t
     old, fresh, big = tmp_path / "old.json", tmp_path / "fresh.json", tmp_path / "big.json"
     for p, size in ((old, 10), (fresh, 10), (big, 3000)):
         p.write_text("x" * size, encoding="utf-8")
-    long_ago = time.time() - 40 * 86400
+    now = time.time()
+    long_ago = now - 40 * 86400
     os.utime(old, (long_ago, long_ago))
+    os.utime(big, (now - 60, now - 60))     # explicit ages: the oldest goes first above the size limit, and the
+    os.utime(fresh, (now, now))             # write order alone left fresh older than big under load (a flake)
     assert pf.prune_cache(tmp_path, max_age_days=30, max_bytes=2000) == 2   # old by age, then big by size
     assert sorted(p.name for p in tmp_path.glob("*.json")) == ["fresh.json"]
 
