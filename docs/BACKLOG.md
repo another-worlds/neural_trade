@@ -4494,7 +4494,7 @@ changes).
 
 **Detectors during training: the machine watches every logged signal and raises alarms**
 
-- **status:** in-progress (2026-12-02): implemented on `nt-327` 3f23b5b7 (code 9ff0044e) by an implementer (Sonnet medium): 18 detectors, `configs/monitor_thresholds_v1.yaml` (sha256 f6a73888...), hard = divergence and loss_growth, projected cost 1.29% of a GPU step. Open points for QA: two soft detectors exceed 5% false alarms on the 84 hygiene runs it held out (gap_growth 9/84, val_below_baseline 11/84); the fast suite did not run on the final head. QA: qa-deep (training code).
+- **status:** in-progress (2026-12-02), repair round 1. Implemented on `nt-327` 3f23b5b7 by an implementer (Sonnet medium, ~359k tokens, ~2 h). qa-deep (Opus high, ~231k tokens, ~32 min; `D:/Разобрать/nt/nt_qa/nt327/`): **FAIL on criterion 3**, criteria 1, 2, 4 and 5 met. The training numbers are unchanged with the monitor on (golden equal on 461 arrays, weights bit-identical). The hard detectors fire on 0 of 166 healthy runs. The cost is 1.16-1.29% of a GPU step. The fast suite on 3f23b5b7 passed (3618 passed, 1 skipped). Cause of the FAIL: two soft detectors exceed the stated 5% over all healthy stored runs (gap_growth 8.0%, val_below_baseline 9.6%; 17-21% on hygiene runs), and `%.4g` rounding put a calibration run over its threshold (4/73, not the committed 3/73). Repair round 1 (same implementer): recalibrate on all healthy runs and round outward; the test replays the file; rename val_below_baseline for what it detects; fix the divergence reference and pin its counter reset. **For the lead's D-018 check:** the probe's one-off trace in epoch 1 (2-11 s on CPU) is not in the cost measurement; measure it on the GPU.
 - **priority / type / role:** P1 / feature / implementer
 - **area:**
   - a new `src/neural_trade/training/monitor.py` (a Keras callback, registered in the Callbacks registry);
@@ -4659,6 +4659,60 @@ changes).
      item with the evidence instead.
   3. The fast and stability suites pass.
 - **source:** the NT-323 implementer report (2026-12-02).
+
+### NT-333
+
+**Monitor thresholds v2 on hygiene-default runs, with the gradient probe on**
+
+- **status:** todo
+- **priority / type / role:** P2 / research / implementer (the runs: experimenter)
+- **area:** `configs/monitor_thresholds_v2.yaml` (new, frozen), `scripts/calibrate_monitor.py`, a SPEC for the runs it
+  needs
+- **depends on:** NT-323 and NT-327 (merged)
+- **why:** qa-deep of NT-327. v1 is calibrated on stored runs. Few of those are hygiene runs, the configuration that
+  becomes the default with NT-323, and none carries probe shares. So `grad_share_*` has only structural thresholds, and
+  the probe-only detectors were calibrated on tiny CPU runs. The screen (`experiments/screen.py`) runs no monitor.
+- **acceptance:**
+  1. A SPEC names the runs before any GPU time: hygiene-default screen or micro runs, some with `PROBE_GRADIENTS` on,
+     within the GPU rules.
+  2. v2 is calibrated on them under v1's rules (5% per soft detector, thresholds rounded outward, replayed against the
+     file), frozen, and named in RUNBOOK. v1 stays.
+  3. The screen carries the monitor, or the SPEC states why not.
+- **source:** NT-327 QA (2026-12-02).
+
+### NT-334
+
+**A per-run switch for the training monitor**
+
+- **status:** todo
+- **priority / type / role:** P2 / feature / implementer
+- **area:** `core/config.py` (a monitor field), `training/monitor.py`, the engine's scenario overrides, tests
+- **depends on:** NT-325 (merged; it edits `core/config.py`), NT-327 (merged)
+- **why:** qa-deep of NT-327. The monitor is on for every `train_and_evaluate` run. The only way to turn it off is
+  `enabled: false` in the frozen thresholds file, which breaks its checksum test. Stress studies, high-LR range tests
+  (NT-329) and stability-harness cases need to turn it off or soften the hard alarms per run, and the run must record
+  that choice.
+- **acceptance:**
+  1. A Config field turns the monitor off, or makes its hard alarms soft, for one run or scenario arm, and the run
+     records it.
+  2. The default stays on, with v1's hard alarms.
+  3. Fast suite, ruff.
+- **source:** NT-327 QA (2026-12-02).
+
+### NT-335
+
+**Two identical compiled CPU runs in one process differ by about 4e-6**
+
+- **status:** todo
+- **priority / type / role:** P3 / test / implementer
+- **area:** the in-process identity tests (training, monitor, golden helpers)
+- **why:** qa-deep of NT-327. Two identical close-only compiled CPU trainings in one process differ by about 4.2e-6 in
+  the weights, with the monitor on or off alike. It does not come from NT-327, but in-process identity tests can
+  pass or fail on it.
+- **acceptance:**
+  1. Find the source (graph caching, RNG state, op order) and record it.
+  2. Make in-process identity tests either reset what differs or compare across processes.
+- **source:** NT-327 QA (2026-12-02).
 
 ## Done log
 

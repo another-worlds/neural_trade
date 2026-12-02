@@ -92,6 +92,7 @@ the funnel; in the morning, page 6 finished at the owner's request)._
   | NT-327 | implementer | Sonnet medium | ~359k | ~2 h 1 min |
   | NT-323 | implementer | Sonnet medium | ~351k | ~3 h 18 min |
   | NT-323 | qa | Opus medium | ~205k | ~20 min, FAIL criterion 6 |
+  | NT-327 | qa-deep | Opus high | ~231k | ~32 min, FAIL criterion 3 |
 
   The CPU branch, the re-judge, the baselines, the speed and NT-311 checks, the page and the decisions were done by the
   lead itself.
@@ -105,10 +106,18 @@ the funnel; in the morning, page 6 finished at the owner's request)._
   - The repair adds one shared reader for stored configs (the old values for absent keys), used by every reader of
     run directories and bundles. NT-330 is folded into it.
   - Findings filed: NT-331 (screen context, P2), NT-332 (a 19 GB test, P2).
-- **NT-327** (detectors during training): implemented on `nt-327` 3f23b5b7 (code 9ff0044e), worktree
-  `D:/Разобрать/nt/nt_327`. qa-deep (Opus high) is verifying it. Open points: two soft detectors exceed 5% false alarms
-  on the 84 held-out hygiene runs; the fast suite has not run on the final head. After a PASS: merge with NT-323 as
-  one batch, the slow suite (D-059), the GPU `sec_per_step` check (D-018), notebooks 01 and 06.
+- **NT-327** (detectors during training), repair round 1 at the implementer.
+  - qa-deep: FAIL on criterion 3; the other criteria are met. Training numbers are unchanged, the hard alarms fire on
+    no healthy run, and the cost is 1.16-1.29% of a GPU step.
+  - The cause: two soft detectors fire on 8-10% of healthy stored runs (17-21% on hygiene runs) against the stated 5%,
+    and a rounding defect.
+  - The repair recalibrates on all healthy runs and rounds outward.
+  - Follow-ups filed: NT-333 (thresholds v2), NT-334 (a per-run switch), NT-335 (in-process 4e-6).
+- **After both PASS:**
+  - merge NT-323 and NT-327 as one batch;
+  - the slow suite (D-059);
+  - the GPU `sec_per_step` check, including the monitor probe's one-off trace (D-018);
+  - notebooks 01 and 06, and the momentum-prior text in `scripts/notebooks/build.py`.
 - NT-325 waits for NT-323's merge (both edit `core/config.py`).
 - **Pinned worktrees (keep):**
   - `nt_exp_funnel_night` (006d0d20, the night's code);
