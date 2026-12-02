@@ -4536,7 +4536,7 @@ changes).
 
 **A live training panel in Jupyter: the owner's lost panel, rebuilt on today's signals and NT-327's alarms**
 
-- **status:** in-progress (2026-12-03): implemented (Sonnet medium, ~402k tokens, ~1 h 57 min; `nt-328` 770eb9eb, code on 5a6372d7, logs `runs/impl_logs/nt-328/`): notebook 10 `10_live_training_panel`, `notebook/live_panel.py`, `telemetry/run_view.py`, `visualization/live_training.py`; the monitor writes `steps.jsonl` (every 10 batches) and `probe.jsonl` (per epoch); notebook 01 gains the alarm strip only. Fast suite 3683 passed, golden equal. QA: qa-deep (the item edits `training/monitor.py` and `notebook/session.py`, code that runs during training). After the merge the lead executes notebook 10 on a fresh notebook-01 run and adds notebook 10's row to the root README. qa-deep (Opus high, ~219k tokens, ~75 min wall; `D:/Разобрать/nt/nt_qa/nt328/`) **FAIL on criterion 3**, PASS on 1, 2 and 4. With no button pressed, training numbers are bitwise equal to the base. The FAIL: four D-014 defects in `visualization/live_training.py`. A cycled colour gives two pairs of loss terms one colour. `T.CRITICAL` colours a series. Reference lines are dotted, which means training. Two soft detectors are labelled "monitor stops". Findings: the poller never ends on a crashed launched run (P2); `probe.jsonl` drops a line with a NaN statistic; an empty probe batch drops later detector inputs (histograms share the detectors' `try`). Repair round 1 (same implementer) covers all of them, plus the minor ones: a status colour for "training", the collapse zones not from the thresholds file, fractional epoch ticks, colours by magnitude rank, a noisy failed-write log, the stop race and the RUNBOOK bin count. QA accepted "simple baselines" as the base-rate predictor and the 0.5 constant.
+- **status:** in-progress (2026-12-03): implemented (Sonnet medium, ~402k tokens, ~1 h 57 min; `nt-328` 770eb9eb, code on 5a6372d7, logs `runs/impl_logs/nt-328/`): notebook 10 `10_live_training_panel`, `notebook/live_panel.py`, `telemetry/run_view.py`, `visualization/live_training.py`; the monitor writes `steps.jsonl` (every 10 batches) and `probe.jsonl` (per epoch); notebook 01 gains the alarm strip only. Fast suite 3683 passed, golden equal. QA: qa-deep (the item edits `training/monitor.py` and `notebook/session.py`, code that runs during training). After the merge the lead executes notebook 10 on a fresh notebook-01 run and adds notebook 10's row to the root README. qa-deep (Opus high, ~219k tokens, ~75 min wall; `D:/Разобрать/nt/nt_qa/nt328/`) **FAIL on criterion 3**, PASS on 1, 2 and 4. With no button pressed, training numbers are bitwise equal to the base. The FAIL: four D-014 defects in `visualization/live_training.py`. A cycled colour gives two pairs of loss terms one colour. `T.CRITICAL` colours a series. Reference lines are dotted, which means training. Two soft detectors are labelled "monitor stops". Findings: the poller never ends on a crashed launched run (P2); `probe.jsonl` drops a line with a NaN statistic; an empty probe batch drops later detector inputs (histograms share the detectors' `try`). Repair round 1 (same implementer) covers all of them, plus the minor ones: a status colour for "training", the collapse zones not from the thresholds file, fractional epoch ticks, colours by magnitude rank, a noisy failed-write log, the stop race and the RUNBOOK bin count. QA accepted "simple baselines" as the base-rate predictor and the 0.5 constant. Repair round 1 (same implementer, ~158k tokens; `nt-328` fc2ce9af): all items, plus legend groups with headings. Re-QA qa-deep (Opus high, ~284k tokens, ~36 min; `D:/Разобрать/nt/nt_qa/nt328r/`) **PASS on 1-4**: the four defects gone; no-button runs bitwise equal to base (`val_loss` included); about 5 µs per batch. Not confirmed: a Stop during the evaluation after fit is not shown (P2), and a hard alarm on a launched run reads "failed" (P3, from the repair); both are NT-342. Merged d707e74d, plus the lead's doc fix ddfd9be5 (collapse zones from the thresholds file); 177 targeted tests and ruff on the merged tree; pushed, CI pending. Left before done: the lead's notebook routine. Notebook 01 runs first, then notebook 10 on that run (`newest_notebook_run` picks by mtime, `runs/impl_logs` included), shared with NT-309's notebooks 01 and 04.
 - **priority / type / role:** P1 / feature / implementer
 - **area:**
   - `src/neural_trade/notebook/` (a live-panel module);
@@ -4866,6 +4866,40 @@ changes).
 - **acceptance:** the applied-period report is computed for `linear_indicators` and `gru_attention` (a test for each);
   golden equal.
 - **source:** QA of NT-332 (2026-12-03).
+
+### NT-342
+
+**NT-328 follow-ups: a Stop during evaluation, the alarm-stop state, and small figure and doc fixes**
+
+- **status:** todo
+- **priority / type / role:** P2 / bug / implementer
+- **area:** `src/neural_trade/notebook/live_panel.py`, `notebook/session.py`, `telemetry/run_view.py`,
+  `visualization/live_training.py`, `docs/guide/reading-figures.md`, tests
+- **depends on:** NT-328 (merged)
+- **why:** re-QA of NT-328 (2026-12-03, `D:/Разобрать/nt/nt_qa/nt328r/`).
+  1. (P2) `status.json` gets `done` when fit ends, before the evaluation. For a launched run, the poller ends on
+     "finished" there (`live_panel.py:223-229`), so a Stop pressed during the evaluation is never shown.
+     `session.py:126` also accepts a Stop after fit and labels a fully trained run "stopped by user".
+  2. (P3) A launched run stopped by a hard alarm records `failed`. `RunView.state()` checks it first, so the panel says
+     "failed: the training raised: HardAlarmError" instead of "stopped by alarm" (`run_view.py:215-219`).
+  3. (P3) "stalled" is never reached from "stopping" or "paused". An attached panel on a run whose kernel died while
+     paused polls for ever (`run_view.py:221-224`).
+  4. (P3) "other terms" (#9a9890) sits next to coherence (#8a8984, CIE76 ΔE 6.0) in the stacked share bars and their
+     legend (`live_training.py:315`).
+  5. (P3) The collapse zones are filled red for a soft detector, while the alarm figure shows soft as amber
+     (`live_training.py:506`, pre-existing).
+  6. (P3) The "soft alarm above 0.25" label is crossed by the clipped-share lines (`live_training.py:367`).
+  7. (P3) `newest_notebook_run` picks by file mtime across `runs/`, `runs/impl_logs` included (`run_view.py:285`,
+     `live_panel.py:40`).
+- **acceptance:**
+  1. A Stop pressed during the evaluation shows its final state, and a Stop after fit does not call the run stopped
+     early. A test for each.
+  2. A hard-alarm stop of a launched run reads "stopped by alarm".
+  3. A panel on a run that stopped writing while paused or stopping reaches "stalled".
+  4. Points 4-6 fixed, the figures re-rendered and looked at (D-014).
+  5. `newest_notebook_run` ignores `runs/impl_logs`, or the notebook says which run it opened and why.
+  6. Fast suite, ruff, the slow live-training file; notebook 10 re-executed if its figures change.
+- **source:** re-QA of NT-328 (2026-12-03).
 
 ## Done log
 
