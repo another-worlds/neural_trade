@@ -4708,7 +4708,7 @@ changes).
 
 **Two identical compiled CPU runs in one process differ by about 4e-6**
 
-- **status:** todo
+- **status:** in-progress (2026-12-02 night), raised to blocking for the NT-323 + NT-327 merge batch: the probe test fails in the batch's slow suite. Attempt 1 (implementer, Sonnet medium, ~213k tokens, ~2 h 28 min; `nt-335` 8fc16d5a, logs only, `runs/impl_logs/nt-335/`): not fixed, cause not found. In a file run (`pytest -m slow tests/test_stability_harness.py`) the probe-off arm gives val_loss 188.72866821289062 in 3 runs of 4, always the same alternative value; the probe-on arm and more than 20 fresh-process runs (monitor on and off, probe on and off, PYTHONHASHSEED 0-7, the pytest env vars) give 188.7286376953125. Separate processes per arm did not cure it. Repair round 1 (the last this session) localises by the first differing tensor; the lead's lead is the hygiene bundle's initialisation fits (OpenBLAS thread split, float32 rounding of the fitted weights).
 - **priority / type / role:** P3 / test / implementer
 - **area:** the in-process identity tests (training, monitor, golden helpers)
 - **why:** qa-deep of NT-327. Two identical close-only compiled CPU trainings in one process differ by about 4.2e-6 in
