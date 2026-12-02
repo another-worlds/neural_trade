@@ -1,0 +1,279 @@
+"""Read a run directory while it trains (or after): the data behind the live training panel (NT-328, D-074).
+
+:class:`RunView` attaches to any run directory, a notebook-01 run, an experiment-engine cell or a run another
+process is training right now. It only reads, never writes, and tolerates a missing or half-written file (a
+line without its newline is left for the next refresh). The JSONL files are read incrementally, from the byte
+offset the last refresh stopped at, so a refresh of a long run costs what was appended since the last one.
+
+The files (all written by the trainer's telemetry; a view of a signal that is absent is "not logged", with the
+reason in :meth:`RunView.not_logged`):
+
+* ``metrics.jsonl`` - one row per epoch (``telemetry.epoch_logger``): losses per term, NT-037's gradient norms,
+  clip counts, term value shares, loss weights, learning rates, learned periods, validation metrics;
+* ``steps.jsonl`` and ``probe.jsonl`` - the training monitor's window losses and output probe (NT-327, NT-328);
+* ``alarms.jsonl`` and ``monitor.json`` - the monitor's alarms and its thresholds file (NT-327);
+* ``status.json``, ``control.jsonl`` - the run's status and the user's Pause / Resume / Stop (notebook session);
+* ``config.yaml`` - the run's configuration (horizon labels, the number of epochs).
+"""
+from __future__ import annotations
+
+import json
+import logging
+import re
+import time
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any, Dict, List, Optional, Tuple
+
+import yaml
+
+from neural_trade.telemetry.alarms import HARD, SKIPPED, SOFT
+
+_log = logging.getLogger(__name__)
+
+_FILES = ("metrics.jsonl", "steps.jsonl", "probe.jsonl", "alarms.jsonl", "control.jsonl", "status.json",
+          "monitor.json", "config.yaml")
+THRESHOLDS_FILE = Path(__file__).resolve().parents[3] / "configs" / "monitor_thresholds_v1.yaml"
+
+
+class _Tail:
+    """An append-only JSONL file read incrementally: complete lines only, malformed lines skipped."""
+
+    def __init__(self, path: Path):
+        self.path = path
+        self.offset = 0
+        self.items: List[Dict[str, Any]] = []
+
+    def refresh(self) -> bool:
+        try:
+            size = self.path.stat().st_size
+        except OSError:
+            return False
+        if size < self.offset:                       # the file was rewritten: start again
+            self.offset, self.items = 0, []
+        if size == self.offset:
+            return False
+        try:
+            with open(self.path, "rb") as f:
+                f.seek(self.offset)
+                chunk = f.read()
+        except OSError:
+            return False
+        end = chunk.rfind(b"\n")
+        if end < 0:                                  # no complete line yet
+            return False
+        self.offset += end + 1
+        grew = False
+        for line in chunk[:end].decode("utf-8", "replace").splitlines():
+            try:
+                obj = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(obj, dict):
+                self.items.append(obj)
+                grew = True
+        return grew
+
+
+def _read_json(path: Path) -> Optional[Dict[str, Any]]:
+    try:
+        obj = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return obj if isinstance(obj, dict) else None
+
+
+class RunView:
+    """The live view of one run directory; call :meth:`refresh` to pick up what was appended."""
+
+    def __init__(self, run_dir, *, stale_after: float = 180.0):
+        self.run_dir = Path(run_dir)
+        if not self.run_dir.is_dir():
+            raise FileNotFoundError(f"{self.run_dir} is not a run directory")
+        self.stale_after = float(stale_after)
+        self._tails = {n: _Tail(self.run_dir / n) for n in ("metrics.jsonl", "steps.jsonl", "probe.jsonl",
+                                                            "alarms.jsonl", "control.jsonl")}
+        self.status: Dict[str, Any] = {}
+        self.monitor: Dict[str, Any] = {}
+        self._config: Optional[Dict[str, Any]] = None
+        self._thresholds: Optional[Dict[str, Any]] = None
+        self.last_change = 0.0                       # newest mtime among the run's files (seconds since the epoch)
+        self.n_refresh = 0
+        self.refresh()
+
+    # ------------------------------------------------------------------ reading
+    def refresh(self) -> bool:
+        """Read what is new; True when anything changed."""
+        changed = False
+        for t in self._tails.values():
+            changed |= t.refresh()
+        for name, attr in (("status.json", "status"), ("monitor.json", "monitor")):
+            obj = _read_json(self.run_dir / name) or {}
+            if obj != getattr(self, attr):
+                setattr(self, attr, obj)
+                changed = True
+        newest = 0.0
+        for n in _FILES:
+            try:
+                newest = max(newest, (self.run_dir / n).stat().st_mtime)
+            except OSError:
+                continue
+        self.last_change = newest
+        self.n_refresh += 1
+        return changed
+
+    @property
+    def rows(self) -> List[Dict[str, Any]]:
+        """Epoch rows of ``metrics.jsonl``."""
+        return self._tails["metrics.jsonl"].items
+
+    @property
+    def steps(self) -> List[Dict[str, Any]]:
+        """The monitor's window losses (``steps.jsonl``)."""
+        return self._tails["steps.jsonl"].items
+
+    @property
+    def probe(self) -> List[Dict[str, Any]]:
+        """The monitor's per-epoch output probe (``probe.jsonl``)."""
+        return self._tails["probe.jsonl"].items
+
+    @property
+    def alarms(self) -> List[Dict[str, Any]]:
+        return self._tails["alarms.jsonl"].items
+
+    @property
+    def control(self) -> List[Dict[str, Any]]:
+        return self._tails["control.jsonl"].items
+
+    @property
+    def config(self) -> Dict[str, Any]:
+        """The run's ``config.yaml`` as a dict (empty when absent or unreadable)."""
+        if self._config is None:
+            try:
+                obj = yaml.safe_load((self.run_dir / "config.yaml").read_text(encoding="utf-8"))
+                self._config = obj if isinstance(obj, dict) else {}
+            except (OSError, yaml.YAMLError):
+                self._config = {}
+        return self._config
+
+    @property
+    def display_config(self):
+        """What ``theme.horizon_label`` reads: the run's HORIZON_STEPS."""
+        return SimpleNamespace(HORIZON_STEPS=self.config.get("HORIZON_STEPS"))
+
+    @property
+    def horizons(self) -> Tuple[str, ...]:
+        """The horizon keys (h0, h1, ...) the run's logs carry, in order."""
+        idx = set()
+        rx = re.compile(r"^(?:val_)?(?:point|dir_loss|nll|crps)_h(\d+)$")
+        for r in self.rows[-1:] or []:
+            idx |= {int(m.group(1)) for k in r if (m := rx.match(str(k)))}
+        for p in self.probe[-1:]:
+            idx |= {int(k[1:]) for k in (p.get("p_up") or {}) if k[1:].isdigit()}
+        if not idx and self.config.get("HORIZON_STEPS"):
+            idx = set(range(len(self.config["HORIZON_STEPS"])))
+        return tuple(f"h{i}" for i in sorted(idx))
+
+    @property
+    def total_epochs(self) -> Optional[int]:
+        try:
+            return int(self.config.get("EPOCHS"))
+        except (TypeError, ValueError):
+            return None
+
+    # ------------------------------------------------------------------ state
+    @property
+    def thresholds(self) -> Dict[str, Any]:
+        """The detectors of the thresholds file the run recorded (``monitor.json``); the repository's v1 file when
+        that path is gone (another machine). ``{}`` when neither can be read."""
+        if self._thresholds is None:
+            cands = []
+            if self.monitor.get("thresholds_path"):
+                cands.append(Path(str(self.monitor["thresholds_path"])))
+            cands.append(THRESHOLDS_FILE)
+            self._thresholds = {}
+            for p in cands:
+                try:
+                    obj = yaml.safe_load(p.read_text(encoding="utf-8"))
+                except (OSError, yaml.YAMLError):
+                    continue
+                if isinstance(obj, dict) and isinstance(obj.get("detectors"), dict):
+                    self._thresholds = obj["detectors"]
+                    break
+        return self._thresholds
+
+    def state(self, now: Optional[float] = None) -> Tuple[str, str]:
+        """``(state, text)``. State: ``training``, ``paused``, ``finished``, ``stopped by user``, ``stopped by alarm``,
+        ``failed`` or ``idle`` (nothing was written for ``stale_after`` seconds and the run never said it is done)."""
+        now = time.time() if now is None else now
+        n = len(self.rows)
+        hard = next((a for a in self.alarms if a.get("severity") == HARD), None)
+        acts = [c.get("action") for c in self.control]
+        if self.status.get("stopped_by_user") or "stopped" in acts:
+            return "stopped by user", f"stopped by the user after {n} epoch(s)"
+        if hard is not None:
+            return "stopped by alarm", (f"hard alarm '{hard.get('detector')}' at step {hard.get('step')}, "
+                                        f"epoch {hard.get('epoch')}")
+        if self.status.get("done"):
+            return "finished", f"finished, {self.status.get('epochs_completed', n)} epoch(s)"
+        if acts and acts[-1] == "pause":
+            return "paused", f"paused after {n} epoch(s)"
+        age = now - self.last_change if self.last_change else float("inf")
+        if age <= self.stale_after:
+            return "training", f"{n} epoch(s) done" + (f" of {self.total_epochs}" if self.total_epochs else "")
+        if n == 0 and not self.steps and not self.status:
+            return "idle", "no training data in this run directory"
+        return "idle", f"no update for {age / 60:.1f} min and the run never reported it is done"
+
+    def not_logged(self) -> Dict[str, str]:
+        """For each live view, why it has nothing to draw ('' when it has data): the reason is shown instead of
+        an empty panel."""
+        rows, out = self.rows, {}
+        last = rows[-1] if rows else {}
+
+        def any_key(*pref) -> bool:
+            return any(str(k).startswith(pref) for k in last)
+
+        out["losses"] = "" if (rows or self.steps) else "no epoch finished yet and no step losses (steps.jsonl)"
+        out["gradients"] = "" if any_key("grad_global_norm", "grad_clip_steps", "lr_used") else (
+            "no gradient health fields (NT-037) in metrics.jsonl: a run from before NT-037 or with the logger off")
+        out["saturation"] = "" if (self.probe or any_key("var_at_floor", "val_pred_up_rate")) else (
+            "no output probe (probe.jsonl) and no var_at_floor / pred_up_rate columns: a run without the training "
+            "monitor (NT-327)")
+        out["distributions"] = "" if self.probe else (
+            "no probe.jsonl: the run was trained without the training monitor, or before NT-328 added the histograms")
+        out["baselines"] = "" if any_key("val_dir_loss_h", "val_true_up_rate_h") else (
+            "no validation direction columns (val_dir_loss_h*, val_true_up_rate_h*) in metrics.jsonl")
+        out["alarms"] = "" if (self.monitor or self.alarms) else (
+            "no monitor.json or alarms.jsonl: the run was trained without the training monitor (NT-327)")
+        return out
+
+    def alarm_counts(self) -> Dict[str, int]:
+        return {"hard": sum(1 for a in self.alarms if a.get("severity") == HARD),
+                "soft": sum(1 for a in self.alarms if a.get("severity") == SOFT),
+                "skipped": sum(1 for a in self.alarms if a.get("severity") == SKIPPED)}
+
+
+def find_runs(root, *, include_engine: bool = True, limit: int = 20) -> List[Path]:
+    """Run directories under ``root`` (a ``metrics.jsonl``, ``steps.jsonl`` or ``config.yaml`` with a
+    ``status.json`` beside it), newest change first. Unlike ``notebook.runs.servable_runs`` this finds a run that
+    has no serving bundle yet, because it is still training."""
+    root = Path(root)
+    if not root.is_dir():
+        return []
+    found = {}
+    for name in ("status.json", "steps.jsonl", "metrics.jsonl"):
+        for p in root.rglob(name):
+            d = p.parent
+            if d.name in ("artifacts", "calibration"):
+                continue
+            if not include_engine and "scenarios" in d.relative_to(root).parts[:1]:
+                continue
+            try:
+                found[d] = max(found.get(d, 0.0), p.stat().st_mtime)
+            except OSError:
+                continue
+    return [d for d, _ in sorted(found.items(), key=lambda kv: kv[1], reverse=True)][:limit]
+
+
+__all__ = ["RunView", "THRESHOLDS_FILE", "find_runs"]

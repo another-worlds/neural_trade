@@ -12,13 +12,17 @@ checks the pause/stop events after every batch and redraws the curves after ever
     result = session.wait()          # blocks until training (and evaluation) finished
 
 Stop ends training after the current batch; evaluation, calibration and the artifact bundle
-still run, so a stopped run is a complete, usable run.
+still run, so a stopped run is a complete, usable run. Every Pause / Resume / Stop is appended to the run
+directory's ``control.jsonl`` and a stopped run's ``status.json`` gets ``stopped_by_user`` (NT-328), which the
+live training panel (``notebook/live_panel.py``) shows.
 """
 from __future__ import annotations
 
+import json
 import logging
 import threading
 import time
+from pathlib import Path
 from typing import Dict, List, Optional
 
 from neural_trade.core.horizons import keys_for
@@ -103,23 +107,57 @@ class TrainingSession:
         self._thread: Optional[threading.Thread] = None
         self._warnings = ThreadWarnings(lambda: self._thread.ident if self._thread else None)
         self._w = None
+        self._alarm_view = None
 
     # ------------------------------------------------------------------ controls (safe to call from anywhere)
     def pause(self):
         if self.status == "training":
             self._pause.set()
             self._set_status("paused")
+            self._record_control("pause")
 
     def resume(self):
         if self._pause.is_set():
             self._pause.clear()
             self._set_status("training")
+            self._record_control("resume")
 
     def stop(self):
+        already = self._stop.is_set()
         self._stop.set()
         self._pause.clear()
         if self.status in ("training", "paused", "ready"):
             self._set_status("stopping")
+        if not already:
+            self._record_control("stop")
+
+    @property
+    def stopped_by_user(self) -> bool:
+        return self._stop.is_set()
+
+    def _record_control(self, action: str, **extra) -> None:
+        """Append one control event to ``<run dir>/control.jsonl`` (telemetry: never raises)."""
+        run_dir = getattr(self.run_context, "run_dir", None)
+        if run_dir is None:
+            return
+        try:
+            with open(Path(run_dir) / "control.jsonl", "a", encoding="utf-8") as f:
+                f.write(json.dumps({"time": time.time(), "action": action, "epochs_completed": len(self.history),
+                                    **extra}) + "\n")
+        except Exception:
+            logger.warning("could not record the %s in control.jsonl", action, exc_info=True)
+
+    def _record_stop_in_status(self) -> None:
+        run_dir = getattr(self.run_context, "run_dir", None)
+        if run_dir is None or not self._stop.is_set():
+            return
+        path = Path(run_dir) / "status.json"
+        try:
+            status = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+            status.update(stopped_by_user=True, stopped_after_epochs=len(self.history))
+            path.write_text(json.dumps(status, indent=2), encoding="utf-8")
+        except Exception:
+            logger.warning("could not record the user stop in %s", path, exc_info=True)
 
     @property
     def running(self) -> bool:
@@ -166,6 +204,9 @@ class TrainingSession:
                 config=cfg, run_context=self.run_context, epochs=self.epochs, force=True,
                 calibrate=self.calibrate, fit_calibration=self.fit_calibration,
                 save_artifacts=self.save_artifacts, extra_callbacks=[self._callback()] + self.extra_callbacks)
+            self._record_stop_in_status()
+            if self._stop.is_set():
+                self._record_control("stopped", served_epoch=getattr(self.result, "weights_epoch", None))
             if self.run_context is not None:
                 from neural_trade.serving.indicator_report import write_indicator_report
 
@@ -359,10 +400,11 @@ class TrainingSession:
         batch_curve = w.Output(layout=w.Layout(min_height="240px"))
         curves = w.Output(layout=w.Layout(min_height="420px"))
         table = w.HTML()
+        alarms = w.HTML()          # the training monitor's alarm strip (NT-328); the full panel is notebook 10
         log = w.Output(layout=w.Layout(max_height="220px", overflow="auto", border="1px solid #8884"))
-        box = w.VBox([w.HBox([pause, resume, stop, status]), w.HBox([epochs, batches]), table, batch_curve, curves,
+        box = w.VBox([w.HBox([pause, resume, stop, status]), w.HBox([epochs, batches]), alarms, table, batch_curve, curves,
                       w.Accordion(children=[log], titles=("Log",))])
-        self._w = dict(box=box, status=status, epochs=epochs, batches=batches, curves=curves, table=table, log=log,
+        self._w = dict(box=box, status=status, epochs=epochs, batches=batches, curves=curves, table=table, log=log, alarms=alarms,
                        batch_curve=batch_curve, last_batch_draw=0.0)
         self._set_status(self.status)
         return box
@@ -385,7 +427,25 @@ class TrainingSession:
             self._w["batches"].max = int(steps)
         self._w["batches"].value = int(batch)
 
+    def _update_alarm_strip(self) -> None:
+        """The alarm strip from the run directory's alarms.jsonl (incremental read; never raises)."""
+        run_dir = getattr(self.run_context, "run_dir", None)
+        if self._w is None or run_dir is None:
+            return
+        try:
+            from neural_trade.telemetry.run_view import RunView
+            from neural_trade.visualization.live_training import alarm_strip_html
+
+            if self._alarm_view is None:
+                self._alarm_view = RunView(run_dir)
+            else:
+                self._alarm_view.refresh()
+            self._w["alarms"].value = alarm_strip_html(self._alarm_view)
+        except Exception:
+            logger.debug("alarm strip unavailable", exc_info=True)
+
     def _redraw(self):
+        self._update_alarm_strip()
         if self._w is None or not self.history:
             return
         self._w["epochs"].value = min(len(self.history), self.epochs)
@@ -404,5 +464,6 @@ class TrainingSession:
         from neural_trade.visualization.training_dashboard import batch_loss_figure
 
         self._w["last_batch_draw"] = now
+        self._update_alarm_strip()
         show(self._w["batch_curve"], batch_loss_figure(self.batch_points, self.val_points,
                                                        dir_points=self.batch_dir_points or None))

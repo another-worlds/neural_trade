@@ -850,6 +850,101 @@ explorer.trade_analytics(res).show()
 """),
 ]
 
+# ---------------------------------------------------------------------------- 10
+live_panel = [
+    ("md", """
+# 10 - Live training panel
+
+The panel for the first minutes of a run (NT-328, D-074): losses per term, gradients and the learning rate,
+saturation and collapse, the distributions of P(up) and sigma, the validation metrics against the simple
+baselines, and the training monitor's alarms with each alarm's hint. Horizons keep their colours (h0 blue,
+h1 orange, h2 green); solid lines are validation, dotted lines training.
+
+It attaches to **any run directory**, finished or still training: a notebook-01 run, an experiment-engine
+cell, a run another process is training right now. Set `RUN_DIR`, or leave it `None` for the newest
+notebook run under `RUNS_DIR`. The tabs redraw every `REFRESH_SECONDS` while the run trains (and the
+controls Pause / Resume / Stop exist when this notebook started the run: set `LAUNCH = True`, which trains
+on the GPU, so check the GPU rules in `docs/RUNBOOK.md` first). A view whose signal the run did not log says
+so, with the reason; a run trained before the training monitor (NT-327) has no alarm or distribution data.
+
+Notebook 01 shows the compact version while it trains (progress, alarms, Pause / Resume / Stop); the
+figures live here only. The cells after the panel are a static record of the run, readable in the saved
+notebook without a running kernel.
+"""),
+    ("code", """
+# Parameters
+RUN_DIR = None              # a run directory (running or finished); None -> the newest notebook run under RUNS_DIR
+RUNS_DIR = "../runs"
+REFRESH_SECONDS = 5         # how often the tabs redraw while the run trains
+LAUNCH = False              # True: train from this notebook (GPU) with Pause / Resume / Stop
+CONFIG_PATH = "../configs/default.yaml"
+CSV_PATH = "../binance_btcusdt_1min_ccxt.csv"
+OVERRIDES = {}              # used with LAUNCH, e.g. {"EPOCHS": 5}
+""", "parameters"),
+    ("code", """
+from IPython.display import HTML, display
+
+import neural_trade  # first: on Windows it puts the CUDA DLLs on PATH before TensorFlow loads
+from neural_trade.notebook.live_panel import LivePanel
+
+if LAUNCH:
+    from neural_trade.core.config import Config
+
+    cfg = Config.from_yaml(CONFIG_PATH).override(CSV_PATH=CSV_PATH, **OVERRIDES)
+    panel = LivePanel.launch(cfg, RUNS_DIR, refresh_seconds=REFRESH_SECONDS)
+else:
+    panel = LivePanel.attach(RUN_DIR, RUNS_DIR, refresh_seconds=REFRESH_SECONDS)
+print("run:", panel.view.run_dir)
+"""),
+    ("md", "## The live panel\n\nTabs: alarms, losses, gradients and learning rate, saturation, P(up) and sigma, validation against the baselines. The tab that is open redraws while the run trains."),
+    ("code", """
+display(panel.widget())
+panel.watch()
+"""),
+    ("code", """
+if panel.session is not None:
+    panel.session.wait()      # blocks until the launched run (training, evaluation, calibration) finished
+panel.unwatch()
+panel.update()
+print(panel.view.state())
+"""),
+    ("md", """
+## Static record of the run
+
+### State and alarms
+
+Every detector of the training monitor is a row; a marker is an alarm (red cross: hard, it stopped the run;
+amber diamond: soft, recorded only; hollow circle: the detector could not be evaluated on this run). The table
+under it gives each alarm's value against its threshold, its likely cause and what to check. The thresholds
+are the monitor's frozen file `configs/monitor_thresholds_v1.yaml`.
+"""),
+    ("code", """
+display(HTML(panel.status_html()))
+display(HTML(panel.alarm_strip_html()))
+panel.alarms_figure().show()
+"""),
+    ("md", "### Losses per term\n\nThe total loss against optimizer steps (the monitor's window loss every few batches, the epoch means and the validation loss), then every term per horizon and the physics and regularisation terms."),
+    ("code", """
+panel.losses_figure().show()
+"""),
+    ("md", "### Gradients, learning rate and clipping\n\nGradient norms against the clip level, the share of steps clipped against the monitor's oscillation line, the learning rates, the gradient share per term (needs `PROBE_GRADIENTS`) beside each term's share of the loss value, and the loss weights against the calibration clamp."),
+    ("code", """
+panel.gradients_figure().show()
+"""),
+    ("md", "### Saturation and collapse\n\nBi-GRU output saturation, the share of up calls with the collapse zones, the variance head at its floor, the spread of P(up), sigma against the target's spread and non-finite gradient steps, with the monitor's thresholds."),
+    ("code", """
+panel.saturation_figure().show()
+"""),
+    ("md", "### Distributions of P(up) and sigma\n\nOne fixed batch of validation windows, so epochs are comparable: the histogram at the first and the latest epoch, and the 5-50-95% quantiles epoch by epoch, per horizon."),
+    ("code", """
+panel.distributions_figure().show()
+"""),
+    ("md", "### Validation against the simple baselines\n\nDirection BCE against the base-rate predictor, BCE and Brier skill, balanced accuracy and MCC inside the band a head without skill stays in (D-012), and the share of up calls against the true up-rate."),
+    ("code", """
+panel.baselines_figure().show()
+"""),
+]
+
 # ---------------------------------------------------------------------------- the notebooks, in run order
 NOTEBOOKS = {
     "00_data_and_splits": data,
@@ -862,6 +957,7 @@ NOTEBOOKS = {
     "07_discovered_indicators": discovered,
     "08_long_run": long_run,
     "09_candidate_run": candidate_run,
+    "10_live_training_panel": live_panel,
 }
 
 
