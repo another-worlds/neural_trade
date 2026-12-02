@@ -7,14 +7,19 @@ source; the expected effects are labelled estimates.
 
     C:/Users/Step/miniforge3/envs/nt/python docs/presentation/architecture_paths/build.py
 """
+import html
 import importlib.util
 import json
 import math
 import re
+import subprocess
 from datetime import date, datetime
 from pathlib import Path
 
 import numpy as np
+from pygments.formatters import HtmlFormatter
+from pygments.lexers import PythonLexer
+from pygments.token import STANDARD_TYPES
 from scipy import stats
 
 HERE = Path(__file__).resolve().parent
@@ -25,6 +30,9 @@ OUT = REPO / "presentations" / "6_architecture_paths.html"
 _spec = importlib.util.spec_from_file_location("sv_build", SV / "build.py")
 sv = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(sv)
+_cspec = importlib.util.spec_from_file_location("code_map", HERE / "code_map.py")
+cm = importlib.util.module_from_spec(_cspec)
+_cspec.loader.exec_module(cm)
 
 # --- measured references (acc_recheck_v1 REPORT 6.2 / REPORT_h.txt; Binance, 9 dev folds) ------------------------
 REF = {
@@ -445,6 +453,141 @@ def bank_data():
     return {"precision": prec, "paired": paired, "gbm": gbm["paired"], "tries": screen["tries"], "grid": screen["grid"]}
 
 
+# --- 4.1 code panel: snippets by anchor, highlighted at build time (code_map.py) ------------------------------------
+MAX_SNIPPET_LINES = 40
+_SOURCES = {}
+
+
+def _source(ref, path):
+    """A file's text at a git revision (``git show``) or in the working tree; cached."""
+    if (ref, path) not in _SOURCES:
+        if ref:
+            out = subprocess.run(["git", "show", f"{ref}:{path}"], cwd=REPO, capture_output=True, check=True)
+            _SOURCES[(ref, path)] = out.stdout.decode("utf-8")
+        else:
+            _SOURCES[(ref, path)] = (REPO / path).read_text(encoding="utf-8")
+    return _SOURCES[(ref, path)]
+
+
+def _token_class(tt):
+    while tt not in STANDARD_TYPES and tt.parent is not None:
+        tt = tt.parent
+    return STANDARD_TYPES.get(tt, "")
+
+
+def highlight_lines(lines):
+    """Python lines -> one HTML string per line (pygments tokens; a token that spans lines is split per line)."""
+    out, cur = [], []
+    for tt, val in PythonLexer(stripnl=False, ensurenl=True).get_tokens("\n".join(lines) + "\n"):
+        for j, part in enumerate(val.split("\n")):
+            if j:
+                out.append("".join(cur))
+                cur = []
+            if part:
+                c = _token_class(tt)
+                esc = html.escape(part, quote=False)
+                cur.append(f'<span class="{c}">{esc}</span>' if c else esc)
+    if cur:
+        out.append("".join(cur))
+    return out[:len(lines)]
+
+
+_PS_KW = re.compile(r"\b(for|in|if|else|return|while|yield|and|or|not|range)\b")
+_PS_NUM = re.compile(r"(?<![\w.])(\d+(?:[.,]\d+)?)(?![\w])")
+
+
+def highlight_pseudo(text):
+    """Pseudocode -> HTML lines: comments grey, a few keywords and numbers coloured."""
+    out = []
+    for line in text.split("\n"):
+        code, _, comment = line.partition("#")
+        code = _PS_NUM.sub(r'<span class="m">\1</span>', _PS_KW.sub(r'<span class="k">\1</span>', html.escape(code, quote=False)))
+        out.append(code + (f'<span class="c">#{html.escape(comment, quote=False)}</span>' if _ or comment else ""))
+    return out
+
+
+def extract_snippet(key, spec):
+    """One SNIPS entry -> label, source, line range and highlighted, dedented lines. Stops the build when an anchor
+    is missing or the snippet is too long, so the page never quotes code that is gone."""
+    text = _source(spec["ref"], spec["path"])
+    where = None
+    if spec["cell"]:
+        cells = json.loads(text)["cells"]
+        idx = next((i for i, c in enumerate(cells) if c.get("cell_type") == "code"
+                    and re.search(spec["cell"], "".join(c.get("source", [])))), None)
+        if idx is None:
+            raise SystemExit(f"code_map {key}: no code cell matches {spec['cell']!r} in {spec['path']}")
+        lines, where = "".join(cells[idx]["source"]).splitlines(), f"ячейка {idx}"
+    else:
+        lines = text.splitlines()
+    a = next((i for i, ln in enumerate(lines) if re.search(spec["start"], ln)), None)
+    if a is None:
+        raise SystemExit(f"code_map {key}: start {spec['start']!r} not found in {spec['path']}@{spec['ref'] or 'working tree'}")
+    if spec["n"]:
+        b = a + int(spec["n"]) - 1
+    else:
+        b = next((i for i in range(a, len(lines)) if re.search(spec["end"], lines[i])), None)
+        if b is None:
+            raise SystemExit(f"code_map {key}: end {spec['end']!r} not found after line {a + 1} of {spec['path']}")
+    if b - a + 1 > MAX_SNIPPET_LINES:
+        raise SystemExit(f"code_map {key}: {b - a + 1} lines is over {MAX_SNIPPET_LINES}")
+    chunk = lines[a:b + 1]
+    indent = min((len(ln) - len(ln.lstrip()) for ln in chunk if ln.strip()), default=0)
+    chunk = [ln[indent:] for ln in chunk]
+    marks = [any(re.search(m, lines[a + k]) for m in spec["mark"]) for k in range(len(chunk))]
+    for m in spec["mark"]:
+        if not any(re.search(m, ln) for ln in lines[a:b + 1]):
+            raise SystemExit(f"code_map {key}: mark {m!r} matches no line of the snippet")
+    return {"label": spec["label"], "path": spec["path"], "ref": spec["ref"], "where": where, "a": a + 1, "b": b + 1,
+            "lines": highlight_lines(chunk), "marks": marks}
+
+
+STATUS = {"src": "в пакете", "part": "частично в пакете", "proto": "прототип или CPU-скрипт", "none": "кода нет"}
+
+
+def code_data():
+    """Snippets, per-block level entries, the side panel's new components and a per-level readiness summary."""
+    snips = {k: extract_snippet(k, s) for k, s in cm.SNIPS.items()}
+
+    def entry(e):
+        missing = [k for k in e["snips"] if k not in snips]
+        if missing:
+            raise SystemExit(f"code_map: entry {e['title']!r} names unknown snippets {missing}")
+        return {**e, "pseudo": highlight_pseudo(e["pseudo"]), "note": e.get("note", "")}
+
+    blocks = {b: [entry(e) for e in es] for b, es in cm.ENTRIES.items()}
+    adds = {f"{lv},{i}": entry(e) for (lv, i), e in cm.ADDS.items()}
+    names = {b["id"]: b["name"] for b in sv.ARCH["blocks"]}
+    names["tower"] = "Башни 1, 5 и 15 мин"
+    for (lv, i) in cm.ADDS:                       # every new component of the side panel has an entry
+        if i >= len(LEVELS[lv]["adds"]):
+            raise SystemExit(f"code_map: ADDS ({lv}, {i}) has no matching component in LEVELS[{lv}]['adds']")
+    for lv in range(1, 5):
+        if len(LEVELS[lv]["adds"]) != sum(1 for (x, _) in cm.ADDS if x == lv):
+            raise SystemExit(f"code_map: level {lv} lists {len(LEVELS[lv]['adds'])} new components; ADDS covers a different number")
+    # readiness: distinct changes per level (a shared entry such as the small encoder counts once)
+    summary = []
+    for lv in range(5):
+        seen, items = set(), []
+        for b, es in cm.ENTRIES.items():
+            if b in ("t1", "t5", "t15"):
+                continue
+            for e in es:
+                key = b if lv == 0 else e["title"]          # level 0 counts blocks; later levels count changes
+                if e["lv"] == lv and key not in seen:
+                    seen.add(key)
+                    items.append({"name": names.get(b, b) if lv == 0 else e["title"], "code": e["code"]})
+        for (x, _), e in cm.ADDS.items():
+            if x == lv and e["title"] not in seen:
+                seen.add(e["title"])
+                items.append({"name": e["title"], "code": e["code"]})
+        summary.append({"lv": lv, "items": items})
+    css = "\n".join(line for line in HtmlFormatter(style="github-dark").get_style_defs(".cd").splitlines()
+                    if line.startswith(".cd .") and not line.startswith(".cd .hll"))
+    return {"snips": snips, "blocks": blocks, "adds": adds, "names": names, "summary": summary, "status": STATUS,
+            "css": css, "orig": cm.ORIG}
+
+
 def extract_house_style():
     """The <style> body and the chart helpers of the strategy page, so every report shares one look."""
     page = (SV / "template.html").read_text(encoding="utf-8")
@@ -459,8 +602,9 @@ def main():
     apply_night(night)
     path = [p | st for p, st in zip(PATH, path_status(night), strict=True)]
     fork = fork_data(night)
+    code = code_data()
     data = {"ref": REF, "levels": LEVELS, "grid": GRID, "orig": sv.ARCH, "neu": NEW, "gallery": GALLERY, "path": path,
-            "decision": DECISION, "bank": bank_data(), "night": night, "fork": fork}
+            "decision": DECISION, "bank": bank_data(), "night": night, "fork": fork, "code": code}
     page = (HERE / "template.html").read_text(encoding="utf-8")
     for marker in ("/*__STYLE__*/", "/*__HELPERS__*/", "/*__DATA__*/{}"):
         if page.count(marker) != 1:
@@ -472,6 +616,9 @@ def main():
           f"{len(NEW['blocks'])} new blocks, {len(GALLERY)} cards, {len(PATH)} steps, {len(fork['rungs'])} rungs")
     print("fork:", "; ".join(f"{r['k']}: {r['gpu']} GPU-h, {r['folds']} folds" for r in fork["rungs"]),
           "| unit", fork["unit"], "| folds", fork["folds"])
+    print(f"code: {len(code['snips'])} snippets, {len(cm.ENTRIES)} blocks, {len(code['adds'])} new components;",
+          "; ".join(f"level {s['lv']}: " + ", ".join(f"{k} {sum(1 for i in s['items'] if i['code'] == k)}" for k in STATUS)
+                    for s in code["summary"]))
 
 
 if __name__ == "__main__":

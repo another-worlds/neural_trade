@@ -19,6 +19,24 @@ The page has ten parts:
 
 and then the owner's question D.
 
+## The code panel of 4.1 (owner request 2026-12-02)
+
+The owner asked for "псевдокод и сниппеты реального кода при нажатии на элемент диаграммы … 4.1, от 0 до 4" as a
+preliminary analysis.
+- **Clicks.** A click on a block of 4.1's diagram, or on a new component in its side panel, opens a panel with one tab
+  per level at which the block changes.
+- **Content of a tab.** Each tab shows Russian pseudocode and the real code: the original network (`git show 7002a716`,
+  `model.py` and `inference.ipynb`), today's `src/neural_trade`, and, for levels 2-3, the night's CPU scripts and the
+  window-free plan's prototype kernel.
+- **Readiness bar.** Under the panel, a bar per level counts how many of the level's changes are in the package,
+  partly in it, only a prototype or CPU script, or have no code.
+
+`code_map.py` holds the map. It names every snippet by regex anchors (start and end, or a line count) and the lines
+to mark. It also holds the pseudocode and what code exists for each block and level. `build.py` (`code_data`)
+extracts the snippets at build time and highlights them with pygments. The build stops when an anchor or a mark finds
+no line, so the page never quotes code that has moved or gone. When the code changes, rebuild. If the build stops, fix
+the anchor in `code_map.py`.
+
 ## Sources of 4.8 and 4.10
 
 - `runs/experiments/funnel_night_v1/`: `rejudge_nt032.json` (verdicts under the NT-032 rule),

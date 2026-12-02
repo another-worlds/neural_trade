@@ -28,6 +28,33 @@ table.cmp td:last-child{border-radius:0 10px 10px 0}
 .opt{display:flex;gap:10px;align-items:flex-start;margin:6px 0;color:var(--text2);font-size:14px}
 .opt .k{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--surface2);border:1px solid #3e4f99;color:#fff;font-weight:700}
 .opt.rec .k{background:linear-gradient(90deg,#24357a,#352a78);border-color:#7b8cff}
+.lvcode{margin-top:12px;display:none;background:var(--surface);border:1px solid #3a4a85;border-radius:14px;padding:12px 14px;box-shadow:0 0 22px rgba(120,110,255,.12)}
+.lvcode.on{display:block}
+.lvcode .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.lvcode .hd h4{margin:0;font-size:16px}
+.lvcode .x{background:none;border:1px solid var(--line);color:var(--text2);border-radius:8px;padding:3px 10px;cursor:pointer;font:inherit;font-size:12.5px}
+.lvtabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px}
+.lvtabs button{background:var(--surface2);color:var(--text2);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font:inherit;font-size:12.5px;cursor:pointer}
+.lvtabs button.on{color:#fff;border-color:#7b8cff;box-shadow:0 0 0 1px rgba(123,140,255,.45)}
+.codegrid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:start}
+.ps,.cd{margin:0;background:#0a0f22;border:1px solid #243062;border-radius:10px;padding:8px 0;font:12.5px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;overflow-x:auto;color:#e6edf3}
+.ps .ln,.cd .ln{display:block;white-space:pre;padding-right:12px}
+.ps .ln{padding-left:12px}
+.cd .ln i{display:inline-block;width:40px;text-align:right;color:#5b6690;font-style:normal;margin-right:12px;user-select:none}
+.cd .ln.mk{background:rgba(210,142,5,.17);box-shadow:inset 3px 0 0 #d28e05}
+.ps .c{color:#7f8bb0;font-style:italic}.ps .k{color:#c3a6ff}.ps .m{color:#ffb86b}
+.snip{margin-bottom:10px}
+.snip .sh{font-size:12px;color:var(--text2);margin:0 0 4px;display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
+.snip .sh b{color:var(--text)}
+.snip .sh code{font-size:11.5px;color:#9fb0e0;word-break:break-all}
+.colh{font-size:12px;color:var(--text);font-weight:700;margin:0 0 4px}
+.cst{display:inline-block;border-radius:999px;padding:0 8px;font-size:11.5px;font-weight:600;border:1px solid}
+.cst.src{color:#7ee3c8;border-color:#1f6f5c;background:rgba(0,168,136,.12)}
+.cst.part{color:#9fc4ff;border-color:#2f5fa8;background:rgba(51,140,237,.14)}
+.cst.proto{color:#cbbcff;border-color:#5a4aa8;background:rgba(152,135,239,.14)}
+.cst.none{color:#a3aecb;border-color:#3a4568;background:rgba(80,90,130,.12)}
+.lvside li.cl{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.lvside li.cl:hover{color:var(--text)}
 .pst{display:inline-block;border-radius:999px;padding:0 8px;font-size:11.5px;font-weight:600;border:1px solid;margin:4px 0 0}
 .pst.pass{color:#7ee38f;border-color:#2f7a3a;background:rgba(10,172,35,.12)}
 .pst.edge{color:#ffd27a;border-color:#7d6224;background:rgba(251,179,21,.10)}
@@ -57,7 +84,8 @@ table.fork td:last-child{border-radius:0 10px 10px 0}
 .ev b{color:var(--text)}
 #fnote{color:var(--text);font-size:13.5px;background:linear-gradient(160deg,rgba(51,140,237,.14),rgba(152,135,239,.08));
   border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:12px}
-@media (max-width:980px){.lvgrid{grid-template-columns:1fr}.pcards{grid-template-columns:1fr 1fr}.grid3,.fdet{grid-template-columns:1fr}}
+@media (max-width:980px){.lvgrid{grid-template-columns:1fr}.pcards{grid-template-columns:1fr 1fr}.grid3,.fdet{grid-template-columns:1fr}
+  .codegrid{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:560px){.pcards{grid-template-columns:1fr}#c_fork{display:none}.ev{grid-template-columns:1fr}.ev b{margin-top:6px}}
 </style>
 </head>
@@ -83,9 +111,13 @@ table.fork td:last-child{border-radius:0 10px 10px 0}
   </div>
 
   <div class="card"><h3>4.1 · Ползунок глубины: что меняется в исходной сети</h3>
-    <div class="cap">Выберите уровень. Цвет блока показывает, что с ним происходит на этом уровне (накопительно с уровня 1). Наведите на блок — подробности.</div>
+    <div class="cap">Выберите уровень. Цвет блока показывает, что с ним происходит на этом уровне (накопительно с уровня 1). Наведите на блок — подробности.
+      <b>Нажмите на блок</b> — его псевдокод и настоящий код на уровнях 0–4: исходная сеть (master 7002a71), сегодняшний код и то, что есть для
+      следующих уровней. Новые компоненты в списке справа тоже нажимаются.</div>
     <div class="lvbar" id="lvbar"></div>
     <div class="lvwrap"><div id="c_lvarch"></div><div class="lvside" id="lvside"></div></div>
+    <div class="lvcode" id="lvcode"></div>
+    <div id="c_ready"></div>
   </div>
 
   <div class="grid2">
@@ -161,6 +193,7 @@ table.fork td:last-child{border-radius:0 10px 10px 0}
   backlog NT-064…NT-073, NT-107, NT-305…NT-320. Ночь 1–2 декабря: runs/experiments/funnel_night_v1 (REPORT.md, rejudge_nt032.json,
   baselines_setB.json, result_stage2.json, result_stage3.json, result_attrib.json, driver_*.log, cpu/REPORT_cpu.md, cpu/summary_families.json),
   D-046, D-070, D-072, D-073; доля ошибок, найденных первой проверкой: docs/BACKLOG.md через scripts/qa_fail_rate.py.
+  Код в 4.1: исходная сеть — git show 7002a71 (model.py, inference.ipynb), сегодняшний — src/neural_trade, уровни 2–3 — ночные CPU-скрипты и прототип безоконной модели; карта фрагментов — code_map.py, фрагменты берутся по якорям при сборке.
   Сборка: docs/presentation/architecture_paths/build.py.</footer>
 </div>
 <div class="tip" id="tip"></div>
@@ -176,7 +209,7 @@ const PRIO = ["keep", "done", "check", "fix", "add", "replace"];
 const chip = s => `<span class="st" style="background:${ST[s][1]};color:${ST[s][2]}">${ST[s][0]}</span>`;
 const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 
-function drawArch(el, A, styleOf, tipOf, legendItems){
+function drawArch(el, A, styleOf, tipOf, legendItems, onClick){
   el.innerHTML = ""; if (legendItems) legend(el, legendItems);
   const maxRow = Math.max(...A.blocks.map(b => b.row)); const f = frame(el, 1120, 20 + (maxRow + 1) * 74 + 6, {t: 10, r: 10, b: 10, l: 10});
   const uid = "arr" + Math.random().toString(36).slice(2, 8);
@@ -196,7 +229,8 @@ function drawArch(el, A, styleOf, tipOf, legendItems){
     S("text", {x: x + 10, y: y + 22, class: "lbl", style: "font-weight:600"}, g, b.name);
     if (st.sub) S("text", {x: x + 10, y: y + 41, style: `fill:${st.subColor};font-size:12px;font-weight:700`}, g, st.sub);
     else S("text", {x: x + 10, y: y + 40, class: "small"}, g, b.shape);
-    tipOn(g, tipOf(b)); }); }
+    tipOn(g, tipOf(b));
+    if (onClick){ g.style.cursor = "pointer"; g.addEventListener("click", () => { hideTip(); onClick(b); }); } }); }
 
 // --- 4.1 levels -------------------------------------------------------------------------------------------------
 const G = DATA.grid, LV = DATA.levels;
@@ -213,18 +247,70 @@ function renderLevel(){
   drawArch($("#c_lvarch"), DATA.orig, b => { const s = stOf(b.id); const c = ST[s][1];
       return {fill: hexA(c, s === "keep" ? 0.10 : 0.26), stroke: c, sw: s === "keep" ? 1 : 1.8, sub: "● " + ST[s][0], subColor: s === "keep" ? "#9aa6c2" : c}; },
     b => { const rows = blockRows[b.id] || []; const notes = rows.map(r => { const n = rowNotes(r, level); return n.length ? `<b>${r.name}</b>: ${n.join("; ")}` : ""; }).filter(Boolean);
-      return `<b>${b.name}</b><br>${b.shape}<br>` + (notes.length ? notes.join("<br>") : "без изменений на этом уровне"); },
-    ["done", "keep", "check", "fix", "add", "replace"].map(s => [ST[s][0], ST[s][1]]));
+      return `<b>${b.name}</b><br>${b.shape}<br>` + (notes.length ? notes.join("<br>") : "без изменений на этом уровне") + "<br><i>нажмите — псевдокод и код</i>"; },
+    ["done", "keep", "check", "fix", "add", "replace"].map(s => [ST[s][0], ST[s][1]]), b => openBlock(b.id));
   const l = LV[level], side = $("#lvside"); const fmt = v => ru(v, 3);
   let left = `<h4>Уровень ${l.n} · ${l.name} <span style="color:var(--text3);font-weight:400;font-size:13px">(${l.short})</span></h4><p style="margin:6px 0;font-size:13.5px">${l.summary}</p>`;
   if (l.result) left += `<p style="margin:6px 0;font-size:13.5px;color:var(--text2)">${l.result}</p><p style="margin:6px 0;font-size:13.5px"><b>Урок:</b> ${l.lesson}</p>`;
-  if (l.adds.length) left += `<b style="font-size:13px">Новые компоненты:</b><ul>${l.adds.map(a => `<li>${a}</li>`).join("")}</ul>`;
+  if (l.adds.length) left += `<b style="font-size:13px">Новые компоненты (нажмите — код):</b><ul>${l.adds.map((a, i) => `<li class="cl" data-add="${l.n},${i}">${a}</li>`).join("")}</ul>`;
   const right = l.eff ? `<div class="kv"><b>знак</b><span>${fmt(l.eff.dir[0])}–${fmt(l.eff.dir[1])} AUC (сегодня ${fmt(DATA.ref.dir_today)}; оценка)</span>` +
     `<b>размер</b><span>${fmt(l.eff.size[0])}–${fmt(l.eff.size[1])} Спирмена (сегодня ${fmt(DATA.ref.size_today)}; оценка)</span>` +
     `<b>цена</b><span>${l.cost[0]} задач · ~${l.cost[1]} GPU-ч накопительно (оценка)</span><b>риск</b><span>${l.risk}</span>` +
     `<b>стоп, если</b><span>${l.kill}</span><b>опора</b><span>${l.evidence}</span></div>` : `<div class="kv"><b>опора</b><span>${l.evidence}</span></div>`;
-  side.innerHTML = `<div class="lvgrid"><div>${left}</div><div>${right}</div></div>`; }
+  side.innerHTML = `<div class="lvgrid"><div>${left}</div><div>${right}</div></div>`;
+  side.querySelectorAll("li.cl").forEach(li => li.addEventListener("click", () => { const [lv, i] = li.dataset.add.split(",").map(Number); openAdd(lv, i); }));
+  if (codeSel && codeSel.kind === "block"){ codeSel.tab = null; renderCode(); } }
+
+// --- 4.1 code panel: pseudocode and real code per block and level (code_map.py) ---------------------------------------
+const CODE = DATA.code;
+{ const st = document.createElement("style"); st.textContent = CODE.css; document.head.appendChild(st); }
+let codeSel = null;   // {kind: "block" | "add", id, tab}
+function snipHtml(k){ const s = CODE.snips[k];
+  const src = s.ref ? `git show ${s.ref.slice(0, 7)}:${s.path}` : s.path;
+  const rng = (s.where ? s.where + ", " : "") + (s.a === s.b ? `строка ${s.a}` : `строки ${s.a}–${s.b}`);
+  const body = s.lines.map((l, i) => `<span class="ln${s.marks[i] ? " mk" : ""}"><i>${s.a + i}</i>${l || " "}</span>`).join("");
+  return `<div class="snip"><div class="sh"><b>${s.label}</b><code>${src}</code><span>${rng}</span></div><pre class="cd">${body}</pre></div>`; }
+function entryHtml(e){ const ps = e.pseudo.map(l => `<span class="ln">${l || " "}</span>`).join("");
+  const note = e.note ? `<div class="note" style="margin:4px 0 8px">${e.note}</div>` : "";
+  return `<div class="codegrid"><div><div class="colh">Псевдокод</div><pre class="ps">${ps}</pre></div>` +
+    `<div><div class="colh">Код <span class="cst ${e.code}">${CODE.status[e.code]}</span></div>${note}${e.snips.map(snipHtml).join("")}</div></div>`; }
+function renderCode(){ const el = $("#lvcode"); if (!codeSel){ el.classList.remove("on"); el.innerHTML = ""; return; }
+  const es = codeSel.kind === "block" ? CODE.blocks[codeSel.id] : [CODE.adds[codeSel.id]];
+  if (codeSel.tab == null || codeSel.tab >= es.length){ let t = 0; es.forEach((e, i) => { if (e.lv <= level) t = i; }); codeSel.tab = t; }
+  const e = es[codeSel.tab];
+  const title = codeSel.kind === "block" ? (CODE.names[codeSel.id] || codeSel.id) : e.title;
+  el.innerHTML = `<div class="hd"><h4>${title}</h4><button class="x">закрыть ×</button></div>` +
+    `<div class="lvtabs">${es.map((x, i) => `<button class="${i === codeSel.tab ? "on" : ""}" data-i="${i}">ур. ${x.lv} · ${chip(x.state)} ${x.title}</button>`).join("")}</div>` +
+    (codeSel.kind === "block" && es.length === 1 ? '<div class="note" style="margin:-4px 0 8px">На уровнях 1–4 этот блок не меняется.</div>' : "") + entryHtml(e);
+  el.classList.add("on");
+  el.querySelector(".x").addEventListener("click", () => { codeSel = null; renderCode(); });
+  el.querySelectorAll(".lvtabs button").forEach(b => b.addEventListener("click", () => { codeSel.tab = +b.dataset.i; renderCode(); })); }
+function openBlock(id){ codeSel = {kind: "block", id, tab: null}; renderCode(); $("#lvcode").scrollIntoView({behavior: "smooth", block: "nearest"}); }
+function openAdd(lv, i){ codeSel = {kind: "add", id: `${lv},${i}`, tab: 0}; renderCode(); $("#lvcode").scrollIntoView({behavior: "smooth", block: "nearest"}); }
+
 renderLevel();
+
+// --- 4.1 preliminary analysis: how much of each level exists in code ----------------------------------------------------
+(function(){ const el = $("#c_ready"), Sm = CODE.summary, KEYS = ["src", "part", "proto", "none"];
+  const COL = {src: ["#00a888", "#08101f"], part: ["#338ced", "#ffffff"], proto: ["#9887ef", "#08101f"], none: ["#5d6890", "#ffffff"]};
+  H("div", {class: "cap", style: "margin-top:14px"}, el, "<b>Предварительный анализ: сколько изменений каждого уровня уже есть в коде.</b> " +
+    "Уровень 0 — блоки исходной сети (у каждого есть исходный и сегодняшний код). Наведите на отрезок — какие изменения в нём.");
+  const maxN = Math.max(...Sm.map(s => s.items.length)), rh = 34;
+  const f = frame(H("div", null, el), 1120, 18 + Sm.length * rh + 30, {t: 10, r: 20, b: 30, l: 210}); const x = lin(0, maxN, f.m.l, f.w - f.m.r);
+  xGrid(f, x, [...Array(maxN + 1).keys()].filter(v => v % 2 === 0), v => String(v));
+  Sm.forEach((s, r) => { const y0 = f.m.t + r * rh, lab = s.lv === 0 ? "0 · исходная → сегодня" : `${s.lv} · ${LV[s.lv].name}`;
+    S("text", {x: f.m.l - 10, y: y0 + 19, "text-anchor": "end", class: "lbl"}, f.svg, lab);
+    let acc = 0;
+    KEYS.forEach(k => { const its = s.items.filter(i => i.code === k); if (!its.length) return;
+      const bar = rbar(f.svg, x(acc) + 1, y0 + 4, x(acc + its.length) - x(acc) - 2, 22, COL[k][0], 4);
+      if (x(acc + its.length) - x(acc) > 22) S("text", {x: (x(acc) + x(acc + its.length)) / 2, y: y0 + 19, "text-anchor": "middle",
+        style: `fill:${COL[k][1]};font-weight:700;font-size:12px;pointer-events:none`}, f.svg, String(its.length));
+      tipOn(bar, `<b>уровень ${s.lv}: ${CODE.status[k]}</b><br>` + its.map(i => "· " + i.name).join("<br>")); acc += its.length; }); });
+  S("text", {x: f.m.l + f.iw / 2, y: f.h - 4, "text-anchor": "middle", class: "small"}, f.svg, "число изменений уровня (у уровня 0 — блоков)");
+  legend(el, KEYS.map(k => [CODE.status[k], COL[k][0]]));
+  const cnt = (s, k) => s.items.filter(i => i.code === k).length;
+  H("div", {class: "note"}, el, Sm.filter(s => s.lv > 0).map(s => `ур. ${s.lv}: ${cnt(s, "src")} в пакете, ${cnt(s, "part")} частично, ` +
+    `${cnt(s, "proto")} прототип или CPU-скрипт, ${cnt(s, "none")} без кода`).join("; ") + "."); })();
 
 // --- 4.2 warm indicators ----------------------------------------------------------------------------------------
 (function(){ const sl = $("#wp"); const share = (p, L) => Math.pow(1 - 2 / (p + 1), L);
