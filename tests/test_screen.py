@@ -768,8 +768,7 @@ def test_reused_later_trial_matches_an_independent_fresh_run_with_default_dropou
 
     base_overrides = {"CSV_PATH": str(bars_csv), "MAX_SEQUENCE_COUNT": 1500, "N_FOLDS": 2,
                       "VAL_FRACTION": 0.1, "CAL_FRACTION": 0.1, "DATA_END_PROTECTED_DAYS": SAFE_PROTECTED_DAYS,
-                      "BATCH_SIZE": 32, "EPOCHS": 2, "DATA_END": SAFE_DATA_END,
-                      "VARIANCE_CONTEXT": False}  # NT-323 (D-073): the screen's window cache builds no context channels
+                      "BATCH_SIZE": 32, "EPOCHS": 2, "DATA_END": SAFE_DATA_END}
     base = Config().override(**base_overrides)
     trial_overrides = [
         dict(SEED=0, LR=1e-3),
@@ -1150,22 +1149,82 @@ def test_term_multiplier_uses_the_models_own_lambdas_not_cfg_when_a_model_is_giv
     assert _term_multiplier("trend_loss", cfg, model) == pytest.approx(80.0)
 
 
-def test_the_screen_refuses_the_variance_context_and_records_that_it_trained_without(bars_csv, tmp_path):
-    """NT-323 (D-073): the context is on by default but the screen's window cache cannot build it. A spec that asks
-    for it (overrides or base_config) is refused; otherwise it is off and the spec record and the rows say so."""
-    with pytest.raises(ScreenError, match="VARIANCE_CONTEXT"):
-        ScreenSpec.from_dict({**spec_dict(bars_csv), "overrides": {**spec_dict(bars_csv)["overrides"],
-                                                                   "VARIANCE_CONTEXT": True}}).base()
-    base = tmp_path / "base.yaml"
-    base.write_text("VARIANCE_CONTEXT: true\n", encoding="utf-8")
-    with pytest.raises(ScreenError, match="base_config"):
-        ScreenSpec.from_dict({**spec_dict(bars_csv), "base_config": str(base)}).base()
+def test_the_screen_keeps_the_variance_context_on_by_default_and_a_spec_may_turn_it_off(bars_csv, tmp_path):
+    """NT-331: ScreenSpec.base() keeps Config's default (context on, D-073); an explicit false (overrides or
+    base_config) is honoured; the spec record and every row say which was trained."""
     spec = ScreenSpec.from_dict(spec_dict(bars_csv))
-    assert spec.base().VARIANCE_CONTEXT is False
-    store = tmp_path / "runs"
-    run_screen(spec, store=store, trainer=_stub_trainer)
-    out = store / "screens" / spec.name
+    assert spec.base().VARIANCE_CONTEXT is True
+    off = ScreenSpec.from_dict({**spec_dict(bars_csv), "overrides": {**spec_dict(bars_csv)["overrides"],
+                                                                     "VARIANCE_CONTEXT": False}})
+    assert off.base().VARIANCE_CONTEXT is False
+    base = tmp_path / "base.yaml"
+    base.write_text("VARIANCE_CONTEXT: false\n", encoding="utf-8")
+    assert ScreenSpec.from_dict({**spec_dict(bars_csv), "base_config": str(base)}).base().VARIANCE_CONTEXT is False
+    for sp, expect in ((spec, True), (off, False)):
+        store = tmp_path / f"runs_{expect}"
+        run_screen(sp, store=store, trainer=_stub_trainer)
+        out = store / "screens" / sp.name
+        record = json.loads(next(out.glob("spec-*.json")).read_text(encoding="utf-8"))
+        assert record["effective"] == {"VARIANCE_CONTEXT": expect}
+        rows = [json.loads(line) for line in (out / "results.jsonl").read_text(encoding="utf-8").splitlines()
+                if line.strip()]
+        assert rows and all(r["variance_context"] is expect for r in rows)
+
+
+def test_the_screens_context_channels_equal_the_processors_and_the_cache_key_separates_on_from_off(bars_csv):
+    """NT-331: for the same config, the screen's windows plus its cached context give the processor's
+    train/val windows (bitwise: it is the processor's own function); a cache built with the context on is never
+    reused with it off, nor the reverse."""
+    from neural_trade.data.processor import DataProcessor
+    from neural_trade.experiments.screen import _prepare_trial_data, _window_key
+
+    ov = spec_dict(bars_csv)["overrides"]
+    cfg = Config().override(**ov, DATA_END=SAFE_DATA_END, BATCH_SIZE=32)
+    assert cfg.VARIANCE_CONTEXT is True
+    cfg_off = cfg.copy(VARIANCE_CONTEXT=False)
+    assert _window_key(cfg) != _window_key(cfg_off)
+    cache = {}
+    prepared = _prepare_trial_data(cfg, cache)
+    assert cache["ctx:" + _window_key(cfg)] is not None
+    n_ch = len(cfg.INPUT_SERIES) + 7
+    assert prepared.X_train.shape[-1] == n_ch
+    dp = DataProcessor(cfg)
+    df, close = dp.load_and_prepare_data()
+    ref = dp.prepare_datasets(df, close)
+    # X_train_seq (the processor's standardised-free raw windows with the context appended) is output 0
+    assert np.array_equal(ref[0], prepared.X_train)
+    assert np.array_equal(dp.val_block["X"], prepared.val_block["X"])
+    assert np.isfinite(prepared.val_block["X"]).all()
+    # the other way round: an off cache holds no context and has the plain channel count
+    prepared_off = _prepare_trial_data(cfg_off, cache)
+    assert cache["ctx:" + _window_key(cfg_off)] is None
+    assert prepared_off.X_train.shape[-1] == len(cfg.INPUT_SERIES)
+    assert prepared.X_train.shape[-1] == n_ch    # the on entry was not touched
+
+
+@pytest.mark.slow
+def test_a_default_screen_trains_the_default_network_with_the_variance_context_on_real_cpu_training(bars_csv, tmp_path):
+    """NT-331 criterion 2: a real tiny screen run with the defaults trains with the 7 context channels (the model's
+    input has C + 7 channels), the record and the row say so, and the trial is healthy."""
+    s = spec_dict(bars_csv, seeds=[0])
+    s["grid"] = {"axes": {"BATCH_SIZE": [32]}}
+    spec = ScreenSpec.from_dict(s)
+    seen = {}
+    import neural_trade.experiments.screen as screen_mod
+
+    original = screen_mod._prepare_trial_data
+
+    def spy(cfg, cache):
+        prepared = original(cfg, cache)
+        seen["channels"] = int(prepared.X_train.shape[-1])
+        return prepared
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(screen_mod, "_prepare_trial_data", spy)
+        run_screen(spec, store=str(tmp_path / "runs"))
+    assert seen["channels"] == len(spec.base().INPUT_SERIES) + 7
+    out = tmp_path / "runs" / "screens" / spec.name
     record = json.loads(next(out.glob("spec-*.json")).read_text(encoding="utf-8"))
-    assert record["effective"] == {"VARIANCE_CONTEXT": False}
+    assert record["effective"] == {"VARIANCE_CONTEXT": True}
     rows = [json.loads(line) for line in (out / "results.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
-    assert rows and all(r["variance_context"] is False for r in rows)
+    assert rows and all(r["variance_context"] is True and r["passed"] for r in rows), rows
