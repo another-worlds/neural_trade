@@ -147,6 +147,8 @@ def requested_of(cfg: Config) -> Dict[str, Any]:
 
 
 def _close(a: float, b: float, rel: float = 1e-6) -> bool:
+    if a != a and b != b:   # both NaN: a non-finite weight the calibration pass itself reports; the StabilityGuard
+        return True         # (NT-038) stops such a run on its first step with UnstableTrainingError
     return abs(a - b) <= rel * max(abs(a), abs(b)) + 1e-12
 
 
@@ -248,6 +250,9 @@ def check_effective(requested: Mapping[str, Any], cfg: Config, model, optimizers
                       "; no traced write of it (the optimizer or another object was built with another value)"))
             entry.update(status="violation", expected=expected, changed_by=where)
             findings.append(Finding("effective_config", name, msg, detail=entry.copy()))
+        elif by_calibration and effective != effective:
+            entry.update(status="explained", rule="a non-finite weight the calibration pass reports; the "
+                         "StabilityGuard (NT-038) stops the run on its first step")
         elif by_calibration and not _close(float(effective), float(want), 1e-5):
             # the calibration pass moved it: its change must itself follow the declared rule
             lifted = (want == 0 and name == "LAMBDA_VOL" and vol_floor)

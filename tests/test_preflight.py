@@ -132,6 +132,18 @@ def test_an_ablated_weight_is_explained_and_a_clamp_bound_weight_is_noted_not_bl
     assert res["fields"]["LAMBDA_DIR"]["at_clamp"] is True
 
 
+def test_a_non_finite_weight_the_calibration_reports_is_left_to_the_stability_guard(make_loss_model):
+    """A NaN in the input makes calibration report a NaN weight; the harness case fault_nan_input expects the
+    StabilityGuard's UnstableTrainingError, so the preflight must not stop that run first (NT-038)."""
+    cfg = Config()
+    requested = pf.requested_of(cfg)
+    model, optimizers = _model_and_optimizers(make_loss_model, cfg)
+    model.lambda_dir = float("nan")
+    res = pf.check_effective(requested, cfg, model, optimizers, calibrated=True,
+                             calib_lambdas={"lambda_dir": float("nan")})
+    assert _violations(res) == []
+
+
 def test_an_optimizer_built_with_another_learning_rate_is_a_violation(make_loss_model):
     cfg = Config()
     requested = pf.requested_of(cfg)
