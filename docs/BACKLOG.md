@@ -4626,7 +4626,7 @@ changes).
 
 **The screen trains the default network: the variance context in the screen's window cache**
 
-- **status:** in-progress (2026-12-03 night, D-076): implementer (Sonnet medium) on `nt-331` from 6a75dd80.
+- **status:** in-progress (2026-12-03): implemented (Sonnet medium, ~186k tokens, ~1 h 25 min; `nt-331` 3e9bc73c, code 53ab4a50, logs `runs/impl_logs/nt-331/`). The window cache keeps the processor's own context (no maths copied), and a cache key `_window_key` separates on from off. `ScreenSpec.base()` no longer turns the context off. The windows equal the processor's bitwise; a real CPU screen trains with `len(INPUT_SERIES)+7` channels and records it; the bitwise reuse tests pass with the context on. Fast suite 3640 passed. Criterion 3 open: +8% per trial on a loaded CPU (paired 1.025-1.184), almost all in `train_s`, the default network's 7 extra channels; the cache adds under 0.5 s over 4 trials. The lead re-times on the GPU once it is free (D-073 measured the bundle at 1.0009 there). QA: qa (Opus medium, a default change of the screen).
 - **priority / type / role:** P2 / feature / implementer
 - **area:** `src/neural_trade/experiments/screen.py`, `src/neural_trade/data/processor.py` (the context channels),
   tests
@@ -4823,7 +4823,7 @@ changes).
 
 **The gradient probe builds up to 54 backward graphs: one gradient per term, split by variable group**
 
-- **status:** in-progress (2026-12-03 night, D-076): implementer (Sonnet medium) on `nt-340` from 1f97e4ce. Picked ahead of earlier P2 rows because those overlap in files with the items in flight or need the GPU; it unblocks NT-333 and NT-098. QA will be qa-deep (training code).
+- **status:** in-progress (2026-12-03): implemented (Sonnet medium, ~185k tokens, ~56 min; `nt-340` ac300914, code b6347977, logs `runs/impl_logs/nt-340/`). One `tape.jacobian` of the stacked terms over all trainable variables (`experimental_use_pfor=False`), split by group. `probe_*` values equal the old code's within 9.8e-7 relative (250 keys). The stock tiny cell with the probe on: 141.6 s and 2.81 GB against 84.9 s and 1.38 GB off (1.67 times); before, killed above 600 s and 8 GB. The first probe step with its graph build takes about 50 s, each later one about 1.4 s. Every other probe-on test is under 4 GB. `-m stability` 19 passed; golden equal. QA: qa (Opus medium: P2 plus gradient code, one step up). Left for the lead: the PROBE_GRADIENTS text in `core/config.py` still says "about 10%" (after NT-325 merges), and a note on D-026.
 - **priority / type / role:** P2 / bug / implementer (QA escalated: training code)
 - **area:** `src/neural_trade/training/custom_model.py` (`_run_gradient_probe`, about lines 813-917), tests; the cost
   statements in D-026's follow-up docs and the `experiments/stability.py` docstring
