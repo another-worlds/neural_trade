@@ -92,3 +92,54 @@ def test_a_run_that_only_loads_existing_weights_is_not_preflighted_or_blocked(ru
                                    fit_calibration=False)
     record = json.loads((run.run_dir / "preflight.json").read_text(encoding="utf-8"))
     assert record["ran"] is False and record["passed"] is None and "no training" in record["reason"]
+
+
+#: Config fields read during ``fit`` that need no row: the NT-327 monitor (``training/monitor.py``) reads them to set
+#: its alarm bounds; neither the model, the losses nor the optimizers use them (the calibration pass reads them
+#: before the gate, and its result is checked through the loss-weight rows)
+_MONITOR_ONLY = {"CALIB_LAMBDA_MIN", "CALIB_LAMBDA_MAX"}
+
+
+def test_every_config_field_read_during_fit_has_a_row_in_preflight_json(run, monkeypatch):
+    """Criterion 1 (repair round 2): the rows of preflight.json cover every Config field a real training run reads
+    after the gate, the fields only ``train_step`` reads included (the census runs one step). The census runs in
+    this process on its baseline only (``fields=[]``: the rows come from its used fields, not from the knobs)."""
+    from neural_trade.core.config import Config
+    from neural_trade.training.custom_model import CustomTrainModel
+
+    monkeypatch.setattr(pf, "run_census", lambda cfg, **k: {**pf.census(cfg, fields=[]), "status": "done"})
+    names = set(Config.field_names())
+    reads: set = set()
+    real_fit = CustomTrainModel.fit
+
+    def fit(self, *a, **k):        # record every Config field read on the run's Config while fit runs
+        cfg = run.config
+        plain = type(cfg)
+
+        class _Recording(plain):
+            def __getattribute__(self, name):
+                if name in names:
+                    reads.add(name)
+                return super().__getattribute__(name)
+
+        cfg.__class__ = _Recording
+        try:
+            return real_fit(self, *a, **k)
+        finally:
+            cfg.__class__ = plain
+
+    monkeypatch.setattr(CustomTrainModel, "fit", fit)
+    trainer_mod.train_and_evaluate(config=run.config, run_context=run, epochs=1, force=True, calibrate=True,
+                                   fit_calibration=False)
+    record = json.loads((run.run_dir / "preflight.json").read_text(encoding="utf-8"))
+    assert record["passed"] is True and record["census"]["status"] == "done"
+    rows = record["effective_config"]["fields"]
+    assert {"MOMENTUM_CLIP_MIN", "MOMENTUM_CLIP_MAX", "TRAIN_METRICS_EVERY", "PROBE_GRADIENTS"} <= reads
+    assert sorted(reads - set(rows) - _MONITOR_ONLY) == []
+    for name in ("MOMENTUM_CLIP_MIN", "MOMENTUM_CLIP_MAX", "TRAIN_METRICS_EVERY", "PROBE_GRADIENTS"):
+        assert rows[name]["status"] == "equal" and rows[name]["requested"] == rows[name]["effective"]
+    # the exclusion is honest: the monitor reads them
+    from pathlib import Path
+    import neural_trade.training.monitor as monitor
+    source = Path(monitor.__file__).read_text(encoding="utf-8")
+    assert all(f"cfg.{n}" in source for n in _MONITOR_ONLY)

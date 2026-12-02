@@ -21,7 +21,9 @@ run directory (``docs/RUNBOOK.md`` "Preflight: reading preflight.json").
    (``inactive_when``); a declaration that the census contradicts also fails. The census runs in a subprocess so
    that nothing is built in the training process: the real model's initial weights, the Keras name counters and
    the TF op-seed stream are untouched (the golden run is unchanged). Its result is cached by a hash of the
-   census-relevant Config values, the code of the packages it exercises and the TF version.
+   census-relevant Config values, the code of the packages it exercises and the TF version. The census also runs
+   one ``train_step`` and one ``test_step`` of its base model (weights restored afterwards) under a recording
+   Config, so the fields it reports as used (the rows of check 1) include those only the training step reads.
 
 ``PREFLIGHT: block`` (default) raises :class:`PreflightError` before training on a violation; ``warn`` logs it,
 and the run records the mode so that the paired comparator refuses a verdict on it.
@@ -158,12 +160,40 @@ def last_cfg_writer(cfg: Config, name: str) -> Optional[str]:
     return None
 
 
-def last_writer(model, key: str) -> Optional[str]:
-    """``file:line (function)`` of the last traced write of ``model``'s loss weight ``key``, if any."""
-    for mid, k, _v, where in reversed(_LAMBDA_WRITES):
+def last_writer(model, key: str, value: Optional[float] = None) -> Optional[str]:
+    """``file:line (function)`` of the last traced write of ``model``'s loss weight ``key`` (or ``grad_clip_norm``).
+
+    With ``value`` (the live value) the writer is named only when the value it wrote equals the live one. A later
+    write that bypassed the traced setter (``model._lambda_vars[key].assign(...)``, or ``model.lambda_<key>.assign``,
+    since the property's getter returns the ``tf.Variable``) leaves the last traced write holding another value;
+    naming it would blame code that wrote the right value, so None is returned."""
+    for mid, k, v, where in reversed(_LAMBDA_WRITES):
         if mid == id(model) and k == key:
+            if value is not None and not _close(float(v), float(value), 1e-6):
+                return None
             return where
     return None
+
+
+def _untraced(holder: str) -> str:
+    """The finding's text when no traced write holds the live value."""
+    return (f"no traced write of the current value (held by {holder}; it was written without the traced "
+            f"setter, for example by a direct .assign() on the variable)")
+
+
+def _lambda_holder(key: str) -> str:
+    return f"the model's _lambda_vars[{key!r}] (CustomTrainModel.lambda_{key}, training/lambdas.py)"
+
+
+def _num_or_none(value) -> Optional[float]:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _writer_text(model, key: str, value) -> str:
+    return last_writer(model, key, _num_or_none(value)) or _untraced(_lambda_holder(key))
 
 
 # ------------------------------------------------------------------------------------ effective config
@@ -365,13 +395,14 @@ def check_effective(requested: Mapping[str, Any], cfg: Config, model, optimizers
             if name in _OPTIMIZER_FIELDS:
                 where = _builder_of(requested.get("INDICATOR_OPTIMIZER_NAME" if label == "indicator" else
                                                   "OPTIMIZER_NAME", "adam"))
-                where_text = f"; built by {where}; no traced later set"
+                where_text = f"; built by {where}; optimizer writes are not traced"
             elif key is not None:
-                where = last_writer(model, key)
-                where_text = (f"; the last write of this weight is {where}" if where else "; no traced write of it")
+                where = last_writer(model, key, _num_or_none(eff))
+                where_text = (f"; the last write of this weight is {where}" if where else
+                              "; " + _untraced(_lambda_holder(key)))
             else:
-                where = (last_writer(model, "grad_clip_norm") if name == "GRAD_CLIP_NORM" else None) \
-                    or last_cfg_writer(cfg, name)
+                where = (last_writer(model, "grad_clip_norm", _num_or_none(eff)) if name == "GRAD_CLIP_NORM"
+                         else None) or last_cfg_writer(cfg, name)
                 holder = _HOLDERS.get(name, "the live object")
                 where_text = (f"; the last write is {where}" if where else
                               f"; no traced write (held by {holder}, set from the Config when it was built; "
@@ -387,16 +418,17 @@ def check_effective(requested: Mapping[str, Any], cfg: Config, model, optimizers
             # the calibration pass moved it: its change must itself follow the declared rule
             lifted = (want == 0 and name == "LAMBDA_VOL" and vol_floor)
             if want == 0 and not lifted:
-                entry.update(status="violation", expected=want, changed_by=last_writer(model, key))
+                entry.update(status="violation", expected=want, changed_by=last_writer(model, key, effective))
                 findings.append(Finding(
                     "effective_config", name, f"{name}: configured 0 came out {effective:.6g}, and no declared "
                     f"rule lifts it (CALIB_VOL_ZERO_TO_FLOOR covers LAMBDA_VOL only; D-058); "
-                    f"last write {last_writer(model, key)}", detail=entry.copy()))
+                    f"last write {_writer_text(model, key, effective)}", detail=entry.copy()))
             elif want != 0 and not (lam_min * (1 - 1e-5) <= effective <= lam_max * (1 + 1e-5)):
-                entry.update(status="violation", expected=want, changed_by=last_writer(model, key))
+                entry.update(status="violation", expected=want, changed_by=last_writer(model, key, effective))
                 findings.append(Finding(
                     "effective_config", name, f"{name}: requested {want:.6g}, calibrated to {effective:.6g}, "
-                    f"outside the declared clamp [{lam_min:g}, {lam_max:g}]; last write {last_writer(model, key)}",
+                    f"outside the declared clamp [{lam_min:g}, {lam_max:g}]; last write "
+                    f"{_writer_text(model, key, effective)}",
                     detail=entry.copy()))
             else:
                 entry.update(status="explained", rule=("lift of a configured 0 to the floor "
@@ -537,10 +569,13 @@ class _Census:
         self.reads: set = set()        # fields read while building and running the base model
         self.loss_reads: set = set()   # fields read by the CustomTrainModel constructor and the loss
         self.opt_reads: set = set()    # fields read by the optimizer builders
+        self.step_reads: set = set()   # fields read by one train_step and one test_step (rows only, not the stages)
+        self.step_error: Optional[str] = None
         self._base_grad: Optional[Dict[str, float]] = None
         self._base_delta: Optional[Dict[str, float]] = None
         self.base = self._build(self.cfg, record=True)
         self.base_obs = self._loss_obs(self.cfg, self.base, record=True)
+        self._step_reads()
 
     # -- model and data
     def _build(self, cfg: Config, *, record: bool = False):
@@ -591,14 +626,15 @@ class _Census:
         reset_stateful_rngs(base, CENSUS_SEED)
         return base(data["x"], training=True)
 
-    def _custom(self, cfg: Config, base, *, record: bool = False):
+    def _custom(self, cfg: Config, base, *, record: bool = False, reads: Optional[set] = None):
         """The CustomTrainModel of ``cfg`` over ``base``, built as train_and_evaluate builds it. With ``record``
         the model holds a Config that records every field read by its constructor and its loss (the optimizers
-        are built from the plain Config)."""
+        are built from the plain Config). With ``reads`` the model's Config records into that set instead."""
         from neural_trade.training.custom_model import CustomTrainModel
         from neural_trade.training.optim import build_optimizers
         pair = build_optimizers(_recording(cfg, self.opt_reads) if record else cfg)
-        model_cfg = _recording(cfg, self.loss_reads) if record else cfg
+        model_cfg = (_recording(cfg, self.loss_reads) if record else
+                     _recording(cfg, reads) if reads is not None else cfg)
         model = CustomTrainModel(
             base_model=base, pred_scale=PRED_SCALE, pred_mean=PRED_MEAN, lambda_point=cfg.LAMBDA_POINT,
             lambda_local_trend=cfg.LAMBDA_LOCAL_TREND, lambda_global_trend=cfg.LAMBDA_GLOBAL_TREND,
@@ -606,6 +642,30 @@ class _Census:
             indicator_optimizer=pair.indicator, inputs=base.inputs, outputs=base.outputs)
         model.compile(optimizer=pair.main)
         return model, pair
+
+    def _step_reads(self) -> None:
+        """Run one ``train_step`` and one ``test_step`` of the base model on the census batch under a recording
+        Config, so that ``used_fields`` also holds what only the training step reads (the learned-period clip
+        MOMENTUM_CLIP_MIN/MAX, the metric cadence TRAIN_METRICS_EVERY, PROBE_GRADIENTS). The base model's weights
+        and its stochastic layers are restored afterwards, so no observable of the census changes; the reads go
+        to ``step_reads`` only, never to the sets that decide a knob's stages. A failure is kept in
+        ``step_error`` and reported by :func:`census` as a finding."""
+        from neural_trade.training.reset import reset_stateful_rngs
+        base, d = self.base["model"], self.base["data"]
+        saved = [w.numpy() for w in base.weights]
+        try:
+            model, _pair = self._custom(self.cfg, base, reads=self.step_reads)
+            batch = (d["x"], d["y"], d["last_close"], d["ext"])
+            reset_stateful_rngs(base, CENSUS_SEED)
+            model.train_step(batch)
+            model.test_step(batch)
+        except Exception as exc:
+            logger.exception("preflight census: the training step could not run")
+            self.step_error = f"{type(exc).__name__}: {exc}"
+        finally:
+            for w, value in zip(base.weights, saved):
+                w.assign(value)
+            reset_stateful_rngs(base, CENSUS_SEED)
 
     def _signature(self, base) -> Dict[str, float]:
         np = self.np
@@ -749,6 +809,9 @@ def census(cfg: Config, *, fields: Optional[Sequence[str]] = None, batch: int = 
                 [n for j, n in enumerate(light) if (j + len(heavy)) % k == i]
     rows: Dict[str, Any] = {}
     findings: List[Finding] = []
+    if c.step_error is not None and (shard is None or int(shard[0]) == 0):  # once over the shards; the rows would miss what only the training step reads: never a silent pass
+        findings.append(Finding("census_error", "(train_step)", "the census could not run one training step on its "
+                                f"batch, so the fields only the step reads are unknown: {c.step_error}"))
     for name in names:
         spec = specs[name]
         try:
@@ -770,7 +833,8 @@ def census(cfg: Config, *, fields: Optional[Sequence[str]] = None, batch: int = 
                 f"changes {row['effect']['observable']}: the declaration is stale", detail=row["effect"]))
     return {"version": PREFLIGHT_VERSION, "seconds": round(time.perf_counter() - t0, 3), "seed": CENSUS_SEED,
             "batch": batch, "knobs": len(names), "fields": rows, "findings": [f.to_dict() for f in findings],
-            "base_model_reads": sorted(c.reads), "used_fields": sorted(c.reads | c.loss_reads | c.opt_reads)}
+            "base_model_reads": sorted(c.reads), "train_step_reads": sorted(c.step_reads),
+            "used_fields": sorted(c.reads | c.loss_reads | c.opt_reads | c.step_reads)}
 
 
 # ------------------------------------------------------------------------------------ the cache and the subprocess

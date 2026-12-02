@@ -508,6 +508,69 @@ def test_the_code_that_changed_a_clip_a_config_field_or_an_optimizer_is_named(ma
     assert "_change_the_clip" in bad["GRAD_CLIP_NORM"].message and "test_preflight.py" in bad["GRAD_CLIP_NORM"].message
     assert "_write_the_config" in bad["T_PERP_DIM"].message
     assert "build_adam" in bad["LR"].message and "registries/optimizers.py" in bad["LR"].message
+    assert "optimizer writes are not traced" in bad["LR"].message
+
+
+# --------------------------------------------------------------------------------- repair round 2
+def _write_the_weight_through_the_setter(model):
+    model.lambda_hd = 0.0
+
+
+def test_a_traced_write_of_a_loss_weight_that_holds_the_live_value_is_named(make_loss_model):
+    cfg = Config()
+    requested = pf.requested_of(cfg)
+    model, optimizers = _model_and_optimizers(make_loss_model, cfg)
+    _write_the_weight_through_the_setter(model)
+    bad = {f.field: f for f in _violations(pf.check_effective(requested, cfg, model, optimizers))}
+    assert "the last write of this weight is" in bad["LAMBDA_HD"].message
+    assert "_write_the_weight_through_the_setter" in bad["LAMBDA_HD"].message
+    assert "test_preflight.py" in bad["LAMBDA_HD"].detail["changed_by"]
+
+
+@pytest.mark.parametrize("assign", ["variable", "property"])
+def test_a_direct_assign_of_a_loss_weight_does_not_blame_the_constructor_and_names_the_holder(make_loss_model,
+                                                                                              assign):
+    cfg = Config()
+    requested = pf.requested_of(cfg)
+    model, optimizers = _model_and_optimizers(make_loss_model, cfg)
+    assert pf.last_writer(model, "hd") is not None            # the constructor's traced write of the right value
+    if assign == "variable":
+        model._lambda_vars["hd"].assign(0.0)
+    else:
+        model.lambda_hd.assign(0.0)                            # the getter returns the tf.Variable
+    bad = {f.field: f for f in _violations(pf.check_effective(requested, cfg, model, optimizers))}
+    msg = bad["LAMBDA_HD"].message
+    assert "requested 0.1, effective 0.0" in msg
+    assert "no traced write of the current value" in msg and "_lambda_vars['hd']" in msg
+    assert "custom_model.py" not in msg and "__init__" not in msg
+    assert bad["LAMBDA_HD"].detail["changed_by"] is None
+
+
+def test_the_census_reads_what_only_the_training_step_reads_and_leaves_its_baseline_unchanged(census_cfg):
+    """MOMENTUM_CLIP_MIN/MAX (the learned-period clip), TRAIN_METRICS_EVERY and PROBE_GRADIENTS are read only by
+    CustomTrainModel.train_step: the census runs one step, so they are used fields (rows); the step does not
+    change the base model the knobs are compared with."""
+    c = pf._Census(census_cfg)
+    assert c.step_error is None
+    for name in ("MOMENTUM_CLIP_MIN", "MOMENTUM_CLIP_MAX", "TRAIN_METRICS_EVERY", "PROBE_GRADIENTS"):
+        assert name in c.step_reads
+        assert name not in c.loss_reads and name not in c.reads   # the stages of a knob are decided as before
+    assert c._loss_obs(c.cfg, c.base) == c.base_obs
+    res = pf.census(census_cfg, fields=[])
+    assert {"MOMENTUM_CLIP_MIN", "TRAIN_METRICS_EVERY"} <= set(res["used_fields"])
+    assert res["findings"] == []
+
+
+def test_a_training_step_the_census_cannot_run_is_a_finding(census_cfg, monkeypatch):
+    from neural_trade.training.custom_model import CustomTrainModel
+
+    def broken(self, data):
+        raise RuntimeError("injected")
+
+    monkeypatch.setattr(CustomTrainModel, "train_step", broken)
+    res = pf.census(census_cfg, fields=[])
+    assert [(f["kind"], f["field"]) for f in res["findings"]] == [("census_error", "(train_step)")]
+    assert "injected" in res["findings"][0]["message"]
 
 
 # --------------------------------------------------------------------------------- repair round 1: declarations

@@ -796,21 +796,26 @@ the preflight and is not refused. A stored config without the key reads as `bloc
 run's `preflight.json`, not in its config.
 
 **1. The effective configuration** (`effective_config` in the file). One row for every Config field the model, the
-losses and the optimizers use (the census records which: `census.used_fields`; without a census, every field outside the
-`paths` group). A row has `requested`, `effective`, `source` and `status`. `source: live` means a reader looked at the
+losses and the optimizers use (the census records which: `census.used_fields`, the reads while it builds the model, runs
+the loss, builds the optimizers and runs one `train_step` and one `test_step` on its batch, so the fields only the step
+reads, such as `MOMENTUM_CLIP_MIN/MAX`, `TRAIN_METRICS_EVERY` and `PROBE_GRADIENTS`, have rows too; without a census, every
+field outside the `paths` group). The one exclusion: `CALIB_LAMBDA_MIN/MAX`, which during `fit` only the NT-327 monitor
+reads for its alarm bounds, have no row (`tests/test_preflight_run.py` checks every field `fit` reads). A row has `requested`, `effective`, `source` and `status`. `source: live` means a reader looked at the
 live object: the loss weights (`model.lambda_*`), `LR`, `GRAD_CLIP_NORM`, `HUBER_DELTA`, `LAMBDA_VAC`,
 `LAMBDA_DIR_ALIGN_OUTER`, `PATIENCE` (the plateau callback) and every optimizer setting of **both** optimizers: the class
 (`OPTIMIZER_NAME`, `INDICATOR_OPTIMIZER_NAME`), `INDICATOR_LR_MULT` (the indicator LR over the requested LR), `ADAM_BETA1/2`,
 `ADAM_EPSILON`, `SGD_MOMENTUM`, `SGD_NESTEROV`, and `WEIGHT_DECAY` for whichever optimizer is adamw. `source: config` means the
 Config at gate time, compared with the snapshot. A difference names the code that made it: the last traced write of a loss
-weight or of `grad_clip_norm`, the last traced write to the Config after the snapshot, or for an optimizer the registry
-builder (`registries/optimizers.py`, function and line) that built it.
+weight or of `grad_clip_norm` (named only when the value it wrote is the live value; a direct `.assign()` on the variable
+bypasses the tracing, and the finding then says "no traced write of the current value" and names the variable that holds
+it), the last traced write to the Config after the snapshot, or for an optimizer the registry builder
+(`registries/optimizers.py`, function and line) that built it (optimizer writes are not traced).
 
 | status | meaning |
 |---|---|
 | `equal` | the live value is the requested one |
 | `explained` | a declared rule accounts for the difference: the calibration pass moved the weight (it must equal the pass's own report, and stay inside `[CALIB_LAMBDA_MIN, CALIB_LAMBDA_MAX]`; a configured 0 stays 0, except LAMBDA_VOL while `CALIB_VOL_ZERO_TO_FLOOR` is on, D-058), or `ABLATE_LAMBDAS` named it |
-| `violation` | nothing declared explains it: the finding names the field, both values and the last traced write of the weight (`file:line (function)`) |
+| `violation` | nothing declared explains it: the finding names the field, both values and the last traced write of the weight that holds the live value (`file:line (function)`), or the holder when there is none |
 
 A weight bound by the calibration clamp is a `note` (`at_clamp`), not a violation. Every other Config field is compared
 with the snapshot taken when `train_and_evaluate` had its final Config; a field written afterwards is a violation.
