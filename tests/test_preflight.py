@@ -18,6 +18,7 @@ from types import SimpleNamespace
 import pytest
 
 from neural_trade.core.config import Config
+from neural_trade.core.exceptions import InvalidConfigurationError
 from neural_trade.training import preflight as pf
 
 
@@ -266,7 +267,7 @@ def test_preflight_defaults_to_block_and_reads_back_from_a_stored_config_without
     stored = Config().to_dict()
     del stored["PREFLIGHT"]
     assert Config.from_stored_dict(stored).PREFLIGHT == "block"
-    with pytest.raises(Exception):
+    with pytest.raises(InvalidConfigurationError):
         Config(PREFLIGHT="off")
 
 

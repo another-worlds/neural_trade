@@ -54,8 +54,9 @@ CENSUS_SEED = 20251202
 CENSUS_ENV = "NT_PREFLIGHT_CENSUS"
 CACHE_ENV = "NT_PREFLIGHT_CACHE"
 #: the census's synthetic data: windows, price level, and the target scale / mean (dollars per sigma)
-_N_WINDOWS = 256
+_N_WINDOWS = 128
 PRICE, PRED_SCALE, PRED_MEAN = 40000.0, 100.0, 0.3
+_FIT_BATCH = 16   # small, so a long window (LOOKBACK 240+) of the full indicator catalogue fits in memory
 #: observables are equal within this relative tolerance (plus ABS_TOL); the float noise of a rebuilt model is about 1e-4
 REL_TOL = 1e-3
 ABS_TOL = 1e-9
@@ -414,8 +415,9 @@ class _Census:
         data = self._data(base, cfg)
         # what train_and_evaluate does right after building the model, on the census's synthetic windows
         if str(getattr(probe, "TRUNK_INPUT_NORM", "none")).lower() != "none":
-            fit_trunk_input_norm(base, data["windows"])
-        fit_direction_skip(base, probe, data["windows"], data["y_raw"], data["last_close_all"])
+            fit_trunk_input_norm(base, data["windows"], batch_size=_FIT_BATCH)
+        fit_direction_skip(base, probe, data["windows"], data["y_raw"], data["last_close_all"],
+                           batch_size=_FIT_BATCH)
         pred = self._forward(base, data)
         if record:
             probe.__class__ = type(cfg)  # stop recording
@@ -502,7 +504,7 @@ class _Census:
         ind = [g for g, v in zip(grads, variables) if g is not None and id(v) in model._indicator_var_ids]
         out["grad.norm_main"] = float(tf.linalg.global_norm(main)) if main else 0.0
         out["grad.norm_indicator"] = float(tf.linalg.global_norm(ind)) if ind else 0.0
-        for i, (g, v) in enumerate(zip(grads, variables)):
+        for i, (g, _v) in enumerate(zip(grads, variables)):
             out[f"grad.var{i}"] = 0.0 if g is None else float(tf.norm(tf.convert_to_tensor(g)))
         if keep:
             self._grads = (variables, grads, set(model._indicator_var_ids))
@@ -627,7 +629,11 @@ def census(cfg: Config, *, fields: Optional[Sequence[str]] = None, batch: int = 
 
 # ------------------------------------------------------------------------------------ the cache and the subprocess
 _CODE_HASH: Optional[str] = None
-_NO_KEY = {"SEED", "PREFLIGHT", "EPOCHS"}
+#: Config fields the census provably never reads (it builds synthetic windows): the seed, the mode itself, the
+#: data layout and the training budget. They are left out of the cache key so that the folds and seeds of a
+#: scenario share one census. Everything else is in the key.
+_NO_KEY = {"SEED", "PREFLIGHT", "EPOCHS", "EARLY", "FOLD_INDEX", "N_FOLDS", "FOLD_LAYOUT", "FOLD_STARTS", "TRAIN_MINUTES",
+           "VAL_MINUTES", "CAL_MINUTES", "TEST_MINUTES", "MAX_SEQUENCE_COUNT", "SHUFFLE_BUFFER", "CSV_PATH"}
 
 
 def _code_hash() -> str:

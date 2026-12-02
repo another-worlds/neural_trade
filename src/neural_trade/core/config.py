@@ -464,7 +464,11 @@ class Config:
     LAMBDA_DIR: float = _f(1.0, "loss_weights", "direction loss (DIRECTION_LOSS), summed over the horizons",
                            unit="weight", ge=0.0, tunable=True)
     LAMBDA_INTER: float = _f(1.0, "loss_weights", "weight of model.losses (layer regularisers)", unit="weight", ge=0.0,
-                             tunable=True)
+                             tunable=True,
+                             inactive_when=[({"DIRECTION_SKIP": [False], "REG_MOMENTUM_L2": [0.0],
+                                              "INDICATOR_L2": [0.0]},
+                                             "no layer regulariser is on (no direction skip, REG_MOMENTUM_L2 and "
+                                             "INDICATOR_L2 are 0), so model.losses is empty")])
     LAMBDA_VOL: float = _f(0.0, "loss_weights", "prediction-spread vs target-spread penalty (0: the calibration "
                            "pass lifts it to CALIB_LAMBDA_MIN 0.1 while CALIB_VOL_ZERO_TO_FLOOR is on, the arm NT-099 "
                            "tested; without calibration, or with that switch off, a true 0, untested; D-057, D-058)",
@@ -527,7 +531,10 @@ class Config:
     LAMBDA_T_PERP: float = _f(0.1, "physics", "batch variance tracks batch residual energy", unit="weight", ge=0.0,
                               tunable=True)
     LAMBDA_CASIMIR: float = _f(0.1, "physics", "disagreeing horizons need variance", unit="weight", ge=0.0,
-                               tunable=True)
+                               tunable=True,
+                               inactive_when=[({}, "a hinge: it needs adjacent horizons that disagree in sign while "
+                                               "the predicted variance is below 1, which some initialisations "
+                                               "do not produce, so the term can be 0 at initialisation", False)])
     LAMBDA_VAC: float = _f(0.0, "physics", "vacuum bandwidth threshold (0 = off)", unit="scaled", ge=0.0, tunable=True,
                            inactive_when=[({}, "a hinge on the cross-horizon spread of the price heads: the spread "
                                            "is below the threshold at initialisation, so the term is 0 until "
@@ -616,7 +623,10 @@ class Config:
                              "not toward its configured start, so a search must not tune it; NT-141)",
                              unit="dimensionless", ge=0.0)
     INDICATOR_LR_MULT: float = _f(5.0, "indicators", "indicator optimizer LR = LR * this", unit="dimensionless",
-                                  gt=0.0, log=True, tunable=True)
+                                  gt=0.0, log=True, tunable=True,
+                                  inactive_when=[({"FREEZE_INDICATOR_PERIODS": [True]},
+                                                  "the frozen-period twin has no trainable indicator variable, so "
+                                                  "the indicator optimizer has nothing to update")])
     INDICATOR_GRAD_MULT: float = _f(5.0, "indicators", "straight-through gradient scale on the indicator logits' "
                                     "backward pass; Adam normalises gradient magnitude, so this is a no-op under "
                                     "Adam except for how often the indicator group hits GRAD_CLIP_NORM (NT-097, "
@@ -654,7 +664,9 @@ class Config:
 
     # ------------------------------------------------------------------ architecture / activations
     REG_MOMENTUM_L2: float = _f(0.0, "architecture", "L2 on the dense towers", unit="dimensionless", ge=0.0,
-                                tunable=True)
+                                tunable=True,
+                                inactive_when=[({"MODEL_NAME": ["linear_indicators"]},
+                                                "the linear_indicators model has no dense towers to regularise")])
     ATTENTION_MODE: str = _f("time", "architecture",
                              "the cross-unit attention block after the Bi-GRU (gru_attention.py, "
                              "NT-105, B_model_indicators.md 1.4): 'time' (today) attends over the 128 GRU "
@@ -808,7 +820,9 @@ class Config:
                               "add a linear logit from trailing-return features of the window to each direction head",
                               unit="flag")
     DIRECTION_SKIP_L2: float = _f(1e-4, "direction", "L2 on the direction skip weights", unit="dimensionless",
-                                  ge=0.0, tunable=True)
+                                  ge=0.0, tunable=True,
+                                  inactive_when=[({"DIRECTION_SKIP": [False]},
+                                                  "there is no direction skip to regularise")])
     DIRECTION_DEEP_ZERO_INIT: bool = _f(True, "direction",
                                         "zero-initialise the deep (tower) direction logit's Dense kernel, so each "
                                         "direction head starts exactly at the DIRECTION_SKIP linear logit "
