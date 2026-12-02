@@ -68,8 +68,18 @@ the funnel; in the morning, page 6 finished at the owner's request)._
     - level 2: 1 / 3 / 3 / 1;
     - level 3: 0 / 0 / 4 / 1;
     - level 4: 1 / 0 / 0 / 2.
-- **Items:** NT-307 done; NT-311 done (answered); NT-323 filed (P1, the default edit); NT-324 filed (P3, interleave arms).
-- **Decisions:** D-073.
+- **Owner request, the documentation hub** (D-075; "Разщрешаю обновлять ссылку без моего разрешения"): one HTML page
+  and three shared documents, in simplified technical Russian. Routine and links: [docs/hub/README.md](hub/README.md).
+  - Hub: https://claude.ai/artifact/3dCtHYn7JJb8Cm1xAfiUWo (built by `docs/hub/build.py`; 50 features, 25 stack numbers
+    checked against their reports at build time).
+  - План и история (Sheet, owner + lead): https://claude.ai/artifact/DMbU5CBJxdakGgPfNPDr7G, revision 6.
+  - Стек (Doc, lead only): https://claude.ai/artifact/2KhVZ6SM6Qq8kPP2an7eqw.
+  - Холст (Whiteboard, owner + lead): https://claude.ai/artifact/J52p7zRBKJ1nnvbBb9V1Mk, seeded with four sections and
+    an unapproved sketch of the live training panel (NT-328).
+  - The `/handoff` skill now rebuilds and republishes the hub at every session end (step 6).
+- **Items:** NT-307 done; NT-311 done (answered); NT-323 filed (P1, the default edit) and started; NT-324 filed (P3,
+  interleave arms).
+- **Decisions:** D-073, D-074, D-075.
 - **GPU:** about 7.6 GPU-h, 21:15-04:59.
   - Stated before launch: 6.9 for stages 2-3 (used 5.5), 2.4-2.8 for the attribution (used 2.2).
   - No cell started after 06:15. The GPU has been idle since 04:59.
@@ -85,7 +95,8 @@ the funnel; in the morning, page 6 finished at the owner's request)._
 
 ## In progress / blocked
 
-- Nothing is running.
+- **NT-323** (the hygiene defaults): an implementer (Sonnet medium) works on branch `nt-323` in the worktree
+  `D:/Разобрать/nt/nt_323`, started from f255e82f. Next: QA (Opus medium), merge, the notebook routine, the D-018 check.
 - **Pinned worktrees (keep):**
   - `nt_exp_funnel_night` (006d0d20, the night's code);
   - `nt_exp_acc_seeds`, `nt_exp_acc_binance`, `nt_exp_acc_h`;

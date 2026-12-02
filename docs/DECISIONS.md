@@ -88,6 +88,7 @@ that extend or partly replace an entry.
 | D-072 | The night of 2026-12-01/02: the computer for tests under the new scheme (the funnel) | owner (the funnel and the budget readings: lead's) | |
 | D-073 | The hygiene bundle, as confirmed, becomes the default network; the default edit is NT-323 | lead (owner-revocable) | |
 | D-074 | Training mathematics: errors made impossible or loud by a contract before training, detectors and a live panel during it, and the LR by measurement | owner (the readings: lead's) | |
+| D-075 | A documentation hub: one HTML page and three shared documents, updated after every session without asking | owner (formats and checks: lead's) | |
 
 ## D-001 Stay on TensorFlow 2.10 / Keras 2 (owner, 2026-09-22)
 - **Context:** TF 2.10 is the last release with native Windows GPU support; the owner trains on a
@@ -1038,3 +1039,25 @@ that extend or partly replace an entry.
   - NT-328: the panel.
   - NT-329: the LR by measurement.
   - CLAUDE.md "Reports for the owner" gains the rule of point 4.
+
+## D-075 A documentation hub: one HTML page and three shared documents, updated after every session (owner, 2026-12-02)
+- **Owner (verbatim, key parts):** "наши HTML'ки сейчас разрозненны. Давай сдедаем на их основе пункт управления
+  документацией для проекта. Формат: 1 HTML общий документ со всеми нижними пунктами + отдельный документ (тип на твое
+  усмотрение) для каждого пункта в лучшем для него формате"; the three items: "План и история", "Стек", "Холст"
+  ("1) и 3) ведутся мной и тобой вместе, 2) - только тобой"); the style: "упрощённый технический русский язык (УТР)",
+  usable "и для СТО, и для нетехнического CEO"; not shown: "детальную реализацию и spec", "числа в описаниях кроме
+  крайне необходимых", "устаревшие и забытые задачи, заброшенные задачи из планов"; "Документ должен быть автоматически
+  обновляем по результатам завершения сессии. Разщрешаю обновлять ссылку без моего разрешения."
+- **Decision (owner):** the hub and its three documents exist and are updated at the end of every session; the lead
+  republishes them to the same links without asking. This is the owner's permission for these four Artifacts only.
+- **Lead's readings (the owner may correct each):**
+  1. Formats: the plan is a Sheet (a table both edit), the stack a Doc (the lead writes, with a diagram), the canvas a
+     Whiteboard (screenshots, sketches, comments). The hub is an HTML page in the owner's report look (page 5).
+  2. "Numbers only where crucial" applies to the plan and to the hub's descriptions; the stack part may show numbers
+     ("тут разрешаю цифры"). The build fails on a digit in a plan text and on a stack number not found in its source
+     (D-074).
+  3. A feature's status follows its backlog items, so the hub cannot drift from BACKLOG; dropped items never show.
+  4. The owner's edits to the shared Sheet and board win: the session-end routine merges them before it pushes
+     (`docs/hub/scripts/sheet_sync.py` refuses to push over an unmerged edit).
+- **Consequence:** `docs/hub/` (README, content, build, scripts); the `/handoff` skill step 6; OPERATING_MODEL
+  "Session protocol"; CLAUDE.md "Where things live" and "Project rules". Links: docs/hub/README.md.

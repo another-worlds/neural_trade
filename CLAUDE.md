@@ -56,6 +56,7 @@ horizons) is the reference setup, the only one tested in the MVP (D-022). Packag
 | Notebook workflow | [scripts/notebooks/README.md](scripts/notebooks/README.md) |
 | Evidence | `runs/gates/REPORT.md`, `runs/experiments/*/REPORT.md`, `runs/ablations/*/report.md` |
 | The trading desk track (D-067): plan, contracts, tasks, implementer entry point | [docs/desk/README.md](docs/desk/README.md) |
+| The project hub for the owner (D-075): its four links, content rules, session-end routine | [docs/hub/README.md](docs/hub/README.md) |
 
 ## Project rules (beyond OPERATING_MODEL)
 
@@ -79,6 +80,9 @@ Pointers only; the rule lives where the pointer says.
   `nt-tactical` ([docs/TACTICAL.md](docs/TACTICAL.md)). It shares the GPU in parallel with the MVP,
   runs of at most 2 minutes on ultra-short blocks, no GPU budget (D-063). The MVP lead reads its
   journal's "For the MVP lead" section between items and handles its PRs like a remote session's.
+- **Project hub** (owner, 2026-12-02, D-075): one HTML page and three shared documents (План и история, Стек, Холст),
+  in simplified technical Russian; rebuilt and republished to the same links at the end of every session without
+  asking (`/handoff`). Content rules and the routine: [docs/hub/README.md](docs/hub/README.md).
 - **Speed** (owner, D-018): the per-step training path must not get slower (definition of done).
 - **Evidence** (D-012, D-020, VISION "Principles"): no choice uses test-block numbers, the notebooks'
   and the leaderboard's test columns included.

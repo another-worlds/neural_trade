@@ -1,0 +1,580 @@
+<title>Пункт управления neural_trade</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+
+:root{
+  --bg:#050814; --bg2:#0a1124; --surface:#0f1730; --surface2:#15204a; --line:#26335f; --grid:#1c2650;
+  --text:#e8ecf7; --text2:#a3aecb; --text3:#717c9e;
+  --c1:#338ced; --c2:#e76624; --c3:#00a888; --c4:#d28e05; --c5:#e24d8b; --c6:#0aac23; --c7:#9887ef; --c8:#eb6263;
+  --h0:#3987e5; --h1:#d95926; --h2:#199e70;
+  --good:#0aac23; --warn:#fbb315; --bad:#dc3c3d;
+  --r:16px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  background:radial-gradient(1100px 620px at 85% -8%,rgba(120,90,230,.22),transparent 60%),
+             radial-gradient(900px 520px at -8% 28%,rgba(20,140,170,.16),transparent 60%),
+             radial-gradient(700px 500px at 60% 110%,rgba(230,90,140,.10),transparent 60%),var(--bg);min-height:100vh}
+#stars{position:fixed;inset:0;z-index:0;pointer-events:none}
+.wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 18px 80px}
+header.top{padding:34px 0 10px}
+.kicker{color:var(--c7);letter-spacing:.18em;text-transform:uppercase;font-size:12px;font-weight:600}
+h1{font-size:34px;line-height:1.15;margin:8px 0 6px;letter-spacing:-.01em}
+h1 .glow{background:linear-gradient(90deg,#9fc4ff,#c9b6ff 50%,#ffb38a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--text2);max-width:840px}
+nav.tabs{position:sticky;top:0;z-index:20;display:flex;gap:6px;flex-wrap:wrap;padding:12px 0;margin:18px 0 8px;
+  background:linear-gradient(180deg,rgba(5,8,20,.96),rgba(5,8,20,.85));backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav.tabs button{background:var(--surface);color:var(--text2);border:1px solid var(--line);border-radius:999px;padding:8px 14px;
+  font:inherit;font-size:14px;cursor:pointer;transition:.15s}
+nav.tabs button:hover{color:var(--text);border-color:#3a4a85}
+nav.tabs button.on{background:linear-gradient(90deg,#1b2b63,#2a1e5c);color:#fff;border-color:#5b6cc4;box-shadow:0 0 18px rgba(120,110,255,.25)}
+nav.tabs .min{opacity:.7;font-size:12px;margin-left:6px}
+section.tab{display:none;animation:fade .25s ease}
+section.tab.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+h2{font-size:26px;margin:22px 0 4px}
+h3{font-size:18px;margin:0 0 4px}
+.lead{color:var(--text2);margin:0 0 14px;max-width:880px}
+.strip{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0 18px}
+.strip div{background:linear-gradient(160deg,rgba(51,140,237,.14),rgba(152,135,239,.08));border:1px solid var(--line);
+  border-radius:var(--r);padding:12px 14px;color:var(--text);font-size:14px}
+.strip div b{color:#cfe0ff}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:rgba(15,23,48,.92);border:1px solid var(--line);border-radius:var(--r);padding:16px 16px 12px;margin:0 0 16px;
+  box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.card .cap{color:var(--text2);font-size:13.5px;margin:2px 0 8px}
+.card .note{color:var(--text3);font-size:12.5px;margin-top:6px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}
+.tile{background:rgba(15,23,48,.9);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.tile .big{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.tile .lbl{color:var(--text2);font-size:13px;margin-top:6px}
+.tile.a .big{color:#8fc0ff}.tile.b .big{color:#ffb08a}.tile.c .big{color:#7fe0c6}.tile.d .big{color:#d1c4ff}
+.hero{font-size:22px;line-height:1.35;margin:18px 0 6px;max-width:960px}
+.route{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:10px}
+.route button{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;color:var(--text);
+  font:inherit;cursor:pointer}
+.route button:hover{border-color:#4b5ca8}
+.route b{display:block;font-size:15px}.route span{color:var(--text2);font-size:12.5px}
+svg.chart{width:100%;height:auto;display:block;overflow:visible}
+svg text{fill:var(--text2);font:12px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+svg .grid{stroke:var(--grid);stroke-width:1}
+svg .axis{stroke:#34427a;stroke-width:1}
+svg .ref{stroke:#8a94b8;stroke-width:1;stroke-dasharray:4 4}
+svg .lbl{fill:var(--text);font-size:12.5px}
+svg .small{font-size:11px;fill:var(--text3)}
+svg .hit{fill:transparent;cursor:crosshair}
+.tip{position:fixed;z-index:50;display:none;pointer-events:none;max-width:320px;background:rgba(10,16,38,.97);color:var(--text);
+  border:1px solid #4a5aa0;border-radius:10px;padding:8px 10px;font-size:12.5px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.tip b{color:#cfe0ff}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--text2);margin:4px 0 6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px;color:var(--text2);margin:6px 0}
+.ctl input[type=range]{width:240px;accent-color:#7b8cff}
+.ctl output{color:var(--text);font-weight:600;min-width:70px}
+.badge{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:600;border:1px solid}
+.b-good{color:#7ee38f;border-color:#2f7a3a;background:rgba(10,172,35,.12)}
+.b-bad{color:#ff9c9c;border-color:#8a3434;background:rgba(220,60,61,.12)}
+.b-mid{color:#ffd27a;border-color:#7d6224;background:rgba(251,179,21,.10)}
+.b-info{color:#b7c6ff;border-color:#3d4c90;background:rgba(51,140,237,.10)}
+.gal{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.gal .g{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px}
+.gal .g h4{margin:6px 0 2px;font-size:14px}
+.gal .g p{margin:2px 0;color:var(--text2);font-size:12.5px}
+.cards4{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.ladder{display:flex;flex-direction:column;gap:8px}
+ol.src{color:var(--text2);font-size:13px;padding-left:20px}
+ol.src a{color:#9fc4ff}
+a{color:#9fc4ff}
+.two{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;align-items:start}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px;color:var(--text2)}
+.kv b{color:var(--text)}
+/* control panel */
+.panel{display:grid;grid-template-columns:230px 1fr 380px;gap:14px;align-items:start}
+.pgroups{position:sticky;top:70px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px;max-height:78vh;overflow:auto}
+.pgroups button{display:flex;justify-content:space-between;width:100%;background:none;border:1px solid transparent;color:var(--text2);
+  border-radius:10px;padding:6px 8px;font:inherit;font-size:13.5px;cursor:pointer;text-align:left}
+.pgroups button.on{background:var(--surface2);color:#fff;border-color:#3e4f99}
+.pgroups .cnt{color:var(--text3)}
+.pfields{display:flex;flex-direction:column;gap:10px}
+.pf{background:rgba(15,23,48,.92);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.pf.changed{border-color:#7b8cff;box-shadow:0 0 0 1px rgba(123,140,255,.35)}
+.pf .row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.pf .nm{font-family:ui-monospace,Consolas,monospace;font-size:13.5px;color:#dbe5ff}
+.pf .doc{color:var(--text3);font-size:12.5px;margin-top:3px}
+.pf .ru{color:var(--text);font-size:13px;margin-top:4px}
+.pf .meta{color:var(--text3);font-size:12px;margin-top:3px}
+.pf input[type=number],.pf input[type=text],.pf select,.pf textarea{background:#0b1230;color:var(--text);border:1px solid #33427a;border-radius:8px;
+  padding:5px 8px;font:13px ui-monospace,Consolas,monospace;min-width:120px}
+.pf textarea{width:100%;min-height:44px;margin-top:6px}
+.pf .err{color:#ff9c9c;font-size:12px}
+.pout{position:sticky;top:70px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;max-height:82vh;overflow:auto}
+.pout pre{background:#081029;border:1px solid #26335f;border-radius:10px;padding:10px;font:12px/1.45 ui-monospace,Consolas,monospace;color:#cfe0ff;white-space:pre;overflow-x:auto;margin:6px 0}
+.btn{background:linear-gradient(90deg,#24357a,#352a78);border:1px solid #5566c0;color:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
+.btn.ghost{background:none;color:var(--text2);border-color:var(--line)}
+.search{width:100%;background:#0b1230;color:var(--text);border:1px solid #33427a;border-radius:10px;padding:7px 10px;font:inherit;margin-bottom:8px}
+.toggle{display:flex;gap:6px;align-items:center;color:var(--text2);font-size:13px;margin:6px 0}
+footer{color:var(--text3);font-size:12.5px;margin-top:30px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:980px){.strip,.tiles,.route{grid-template-columns:1fr 1fr}.grid2,.two,.cards4{grid-template-columns:1fr}.gal{grid-template-columns:1fr 1fr}
+  .panel{grid-template-columns:1fr}.pgroups,.pout{position:static;max-height:none}}
+@media (max-width:560px){h1{font-size:26px}.strip,.tiles,.route,.gal{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){section.tab{animation:none}}
+
+/* Hub. The owner's report look (page 5: dark space), one look only. Layout: header, sticky tabs, five views:
+   overview, plan and history (versions x sections), stack, canvas, first steps. */
+:root{color-scheme:dark;
+  --ok:#62d27c;--ok-bg:rgba(10,172,35,.14);--ok-line:#2f7a3a;
+  --wip:#80b6ff;--wip-bg:rgba(51,140,237,.16);--wip-line:#3d6fc0;
+  --plan:#98a2c6;--plan-line:#4d5888;
+  --link:#9fc4ff;--sel:#7b8cff;--th:#0d1533;
+  --mono:ui-monospace,Consolas,"Cascadia Mono",monospace}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+.wrap{max-width:1320px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 80px}
+nav.tabs{top:env(safe-area-inset-top,0px)}
+nav.tabs button:focus-visible,.seg button:focus-visible,.sec:focus-visible,.fc:focus-visible,a:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+h1,h2,h3{text-wrap:balance}
+.stamp{color:var(--text3);font-size:12.5px;margin-top:10px}
+.stamp code,footer code{font:12px var(--mono);color:var(--text2)}
+.tip .tt{color:var(--text2);margin-top:4px}
+.tip .tm{color:var(--text3);font-size:11.5px;margin-top:4px}
+.tip code{font:11.5px var(--mono);color:#cfe0ff}
+/* status pills: shape + colour + word */
+.st{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;border-radius:999px;padding:1px 9px;border:1px solid;white-space:nowrap}
+.st::before,.fc::before{content:"";width:8px;height:8px;border-radius:50%;flex:none}
+.s-done.st{color:var(--ok);border-color:var(--ok-line);background:var(--ok-bg)}
+.s-wip.st{color:var(--wip);border-color:var(--wip-line);background:var(--wip-bg)}
+.s-plan.st{color:var(--plan);border-color:var(--plan-line);border-style:dashed}
+.s-done::before{background:var(--ok)}
+.s-wip::before{background:linear-gradient(90deg,var(--wip) 50%,transparent 50%);box-shadow:inset 0 0 0 1.5px var(--wip)}
+.s-plan::before{box-shadow:inset 0 0 0 1.5px var(--plan)}
+/* overview */
+.docs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0 6px}
+.doc{display:flex;flex-direction:column;gap:8px;text-decoration:none;color:var(--text);border:1px solid var(--line);border-radius:var(--r);padding:16px;
+  background:linear-gradient(160deg,rgba(51,140,237,.15),rgba(152,135,239,.07));transition:border-color .15s,transform .15s}
+.doc:hover{border-color:#5b6cc4;transform:translateY(-2px)}
+.doc .dk{display:flex;align-items:center;gap:10px;color:var(--text3);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.doc .dk svg{color:#c9b6ff;flex:none}
+.doc h3{font-size:21px;margin:0}
+.doc p{margin:0;color:var(--text2);font-size:14px}
+.doc .go{margin-top:auto;color:var(--link);font-size:14px;font-weight:600}
+.tile .big small{font-size:15px;font-weight:600;color:var(--text2);margin-left:8px;letter-spacing:0}
+.tile.t-done .big{color:var(--ok)}.tile.t-wip .big{color:var(--wip)}.tile.t-plan .big{color:var(--plan)}.tile.t-now .big{color:#d1c4ff}
+.secs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:6px 0 20px}
+.sec{display:flex;flex-direction:column;gap:9px;text-align:left;font:inherit;color:var(--text);background:rgba(15,23,48,.9);border:1px solid var(--line);
+  border-radius:14px;padding:14px;cursor:pointer;transition:border-color .15s}
+.sec:hover{border-color:#4b5ca8}
+.sec h3{font-size:15.5px;margin:0}
+.sec p{margin:0;color:var(--text2);font-size:13px}
+.sec .ln{font-size:12.5px;color:var(--text2)}
+.sec .ln b{font-weight:600}
+.sec .ln.w b{color:var(--wip)}.sec .ln.p b{color:var(--plan)}
+.bar{display:flex;gap:2px;height:8px;border-radius:999px;overflow:hidden;background:#141d3d}
+.bar span{display:block;height:100%}
+.bar .s-done{background:var(--ok)}.bar .s-wip{background:var(--wip)}
+.bar .s-plan{background:repeating-linear-gradient(135deg,#5e6894 0 3px,#2a3360 3px 6px)}
+ol.next{list-style:none;counter-reset:n;padding:0;margin:6px 0 10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ol.next li{counter-increment:n;display:grid;grid-template-columns:30px minmax(0,1fr);gap:4px 12px;background:rgba(15,23,48,.9);border:1px solid var(--line);
+  border-radius:14px;padding:12px 14px}
+ol.next li::before{content:counter(n);grid-row:span 2;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--surface2);
+  border:1px solid #3e4f99;font-weight:700;color:#fff}
+ol.next .t{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:600}
+ol.next p{margin:0;color:var(--text2);font-size:13.5px}
+/* plan: versions x sections */
+.ctlbar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:4px 0 12px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{background:var(--surface);color:var(--text2);border:0;border-right:1px solid var(--line);padding:6px 13px;font:inherit;font-size:13px;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:linear-gradient(90deg,#1b2b63,#2a1e5c);color:#fff}
+a.ext{color:var(--link);font-size:14px;font-weight:600;text-decoration:none}
+a.ext:hover{text-decoration:underline}
+.mwrap{overflow-x:auto;padding-bottom:6px}
+table.mx{border-collapse:separate;border-spacing:5px;width:100%;min-width:1180px;table-layout:fixed}
+table.mx col.c0{width:250px}
+table.mx thead th{font-size:12.5px;font-weight:600;color:var(--text);text-align:left;vertical-align:bottom;padding:7px 9px;background:rgba(21,32,74,.75);
+  border-radius:10px;line-height:1.3}
+table.mx thead th.corner{background:transparent;color:var(--text3);font-weight:500}
+table.mx tbody th{position:sticky;left:0;z-index:2;text-align:left;vertical-align:top;font-weight:400;padding:9px 10px;background:var(--th);
+  border:1px solid var(--line);border-radius:10px}
+table.mx td{vertical-align:top;padding:5px;background:rgba(15,23,48,.55);border-radius:10px}
+table.mx .hl{box-shadow:inset 0 0 0 1px var(--sel);background:rgba(60,70,160,.20)}
+.vh .vid{display:inline-block;font:700 12px var(--mono);color:#cfe0ff;background:var(--surface2);border:1px solid #3e4f99;border-radius:6px;padding:0 6px;margin-right:6px}
+.vh b{font-size:14px}
+.vh .when{display:block;color:var(--text3);font-size:12px;margin-top:2px}
+.vh .vt{display:block;color:var(--text2);font-size:12px;line-height:1.4;margin-top:5px}
+.vh .nowpill{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;color:#fff;background:linear-gradient(90deg,#3b4fb8,#6a46c2);border-radius:999px;padding:0 7px}
+tr.now th{border-color:var(--sel);box-shadow:0 0 0 1px rgba(123,140,255,.35),0 0 18px rgba(120,110,255,.28)}
+tr.future th{border-style:dashed}
+tr.future td{background:rgba(15,23,48,.32)}
+.stk{display:flex;flex-direction:column;gap:5px}
+.fc{display:flex;align-items:flex-start;gap:6px;width:100%;text-align:left;font:inherit;font-size:12.5px;line-height:1.3;color:var(--text);
+  background:rgba(20,30,64,.6);border:1px solid var(--line);border-radius:9px;padding:5px 7px;cursor:pointer;transition:opacity .15s;
+  overflow-wrap:anywhere;min-width:0}
+.fc::before{margin-top:4px}
+.fc.s-done{border-color:var(--ok-line);background:var(--ok-bg)}
+.fc.s-wip{border-color:var(--wip-line);background:var(--wip-bg)}
+.fc.s-plan{border-style:dashed;border-color:var(--plan-line);background:transparent;color:var(--text2)}
+.fc.dim{opacity:.18}
+/* stack */
+.dwrap{overflow-x:auto}
+.dwrap svg{min-width:860px}
+svg .part{cursor:default}
+svg .part:hover rect{fill:rgba(140,160,240,.2)}
+.lanes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:8px 0 20px;align-items:start}
+.lane{display:flex;flex-direction:column;gap:10px;min-width:0}
+.lane h3{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;margin:0;padding:8px 12px;border-radius:12px;border:1px solid}
+.lane.good h3{color:var(--ok);border-color:var(--ok-line);background:var(--ok-bg)}
+.lane.info h3{color:#b7c6ff;border-color:#3d4c90;background:rgba(51,140,237,.10)}
+.lane.mid h3{color:#ffd27a;border-color:#7d6224;background:rgba(251,179,21,.10)}
+.lane.off h3{color:var(--plan);border-color:var(--plan-line);border-style:dashed}
+.nc{background:rgba(15,23,48,.92);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.nc b{display:block;font-size:14px}
+.nc .k{color:var(--text3);font-size:12px}
+.nc p{margin:6px 0 4px;color:var(--text2);font-size:13px;line-height:1.45}
+.src{font:11.5px var(--mono);color:var(--text3);word-break:break-word}
+.twrap{overflow-x:auto}
+table.bt{width:100%;border-collapse:separate;border-spacing:0 6px;min-width:780px;font-size:13.5px}
+table.bt th{text-align:left;color:var(--text3);font-weight:600;font-size:12.5px;padding:2px 10px}
+table.bt td{background:rgba(20,30,64,.55);padding:9px 10px;vertical-align:top;color:var(--text2);line-height:1.45}
+table.bt td:first-child{color:var(--text);font-weight:600;border-radius:10px 0 0 10px}
+table.bt td:last-child{border-radius:0 10px 10px 0}
+table.bt td .src{display:block;margin-top:4px}
+table.bt .pick{color:#cfe0ff;font-weight:600}
+/* canvas */
+.cols4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:8px 0 16px}
+.cv{background:rgba(15,23,48,.9);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.cv h3{font-size:15.5px;margin:0}
+.cv p{margin:0;color:var(--text2);font-size:13px}
+.cv .cnt{font-size:12.5px;color:var(--text3)}
+.cv ul{margin:0;padding-left:18px;color:var(--text2);font-size:12.5px}
+.how ol{margin:6px 0 4px;padding-left:22px;color:var(--text2)}
+.how li{margin:5px 0}
+a.bigbtn{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(90deg,#24357a,#352a78);border:1px solid #5566c0;color:#fff;
+  border-radius:12px;padding:10px 18px;font-weight:600;text-decoration:none;margin-top:4px}
+a.bigbtn:hover{box-shadow:0 0 18px rgba(120,110,255,.35)}
+/* first steps */
+ol.steps{list-style:none;padding:0;margin:8px 0 20px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;counter-reset:s}
+ol.steps li{counter-increment:s;background:rgba(15,23,48,.9);border:1px solid var(--line);border-radius:14px;padding:12px}
+ol.steps li::before{content:counter(s);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--surface2);border:1px solid #3e4f99;
+  font-weight:700;color:#fff;margin-bottom:8px}
+ol.steps b{display:block;margin-bottom:4px}
+ol.steps p{margin:0;color:var(--text2);font-size:13.5px}
+.where{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;margin:8px 0 20px}
+.where div{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);gap:10px;padding:9px 12px;border-radius:10px;background:rgba(20,30,64,.5)}
+.where code{font:12.5px var(--mono);color:#cfe0ff;word-break:break-word}
+.where span{color:var(--text2);font-size:13.5px}
+dl.gloss{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0}
+dl.gloss div{background:rgba(15,23,48,.9);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+dl.gloss dt{font-weight:700;color:#cfe0ff}
+dl.gloss dd{margin:4px 0 0;color:var(--text2);font-size:13px}
+@media (max-width:1100px){.secs,.lanes,.cols4{grid-template-columns:repeat(2,minmax(0,1fr))}ol.steps{grid-template-columns:repeat(3,minmax(0,1fr))}
+  dl.gloss{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:700px){.docs,.secs,.lanes,.cols4,ol.next,ol.steps,.where,dl.gloss{grid-template-columns:minmax(0,1fr)}
+  .where div{grid-template-columns:minmax(0,1fr);gap:2px}table.mx{min-width:1080px}table.mx col.c0{width:130px}.vh .vt{display:none}}
+@media (max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tile .big small{display:block;margin:2px 0 0;font-size:13px}}
+@media (prefers-reduced-motion:reduce){.doc,.sec,.fc{transition:none}.doc:hover{transform:none}}
+</style>
+
+<canvas id="stars"></canvas>
+<div class="tip" id="tip" role="tooltip"></div>
+<div class="wrap">
+<header class="top">
+  <div class="kicker">neural_trade · пункт управления</div>
+  <h1><span class="glow">Весь проект на одной странице</span></h1>
+  <div class="sub">Сеть, которая сама подбирает торговые индикаторы и предсказывает цену, направление и волатильность. Здесь коротко:
+    где проект сейчас, как он рос, как устроен и что дальше. Подробности — в трёх документах ниже.</div>
+  <div class="stamp" id="stamp"></div>
+</header>
+<nav class="tabs" aria-label="Разделы страницы">
+  <button type="button" data-tab="obzor">Обзор</button>
+  <button type="button" data-tab="plan">План и история</button>
+  <button type="button" data-tab="stack">Стек</button>
+  <button type="button" data-tab="holst">Холст</button>
+  <button type="button" data-tab="start">Новичку</button>
+</nav>
+
+<section class="tab" id="tab-obzor">
+  <div class="docs" id="docs"></div>
+  <div class="tiles" id="tiles"></div>
+  <h2>Разделы проекта</h2>
+  <p class="lead">У каждого раздела своя большая цель. Полоса — доля функций: готово, в работе, в планах. Нажмите на раздел — откроется его история.</p>
+  <div class="secs" id="secs"></div>
+  <h2>Впереди</h2>
+  <p class="lead">Большие задачи по порядку. Статус берётся из задач проекта при каждой сборке страницы.</p>
+  <ol class="next" id="next"></ol>
+</section>
+
+<section class="tab" id="tab-plan">
+  <h2>Как рос проект</h2>
+  <p class="lead">Сверху вниз — версии, слева направо — разделы. Каждая плашка — функция; цвет и значок — её статус. Наведите на плашку
+    или нажмите на неё — что она делает. Устаревшее и брошенное сюда не попадает.</p>
+  <div class="ctlbar">
+    <div class="seg" role="group" aria-label="Показать функции" id="filt"></div>
+    <div class="legend" id="lg"></div>
+    <a class="ext" id="plan-link" target="_blank" rel="noopener">Таблица «План и история» →</a>
+  </div>
+  <div class="mwrap"><table class="mx" id="mx"></table></div>
+</section>
+
+<section class="tab" id="tab-stack">
+  <h2>Как устроено приложение</h2>
+  <p class="lead">Свеча проходит слева направо: данные, индикаторы, сеть, калибровка, стратегия. Обучение подстраивает индикаторы и сеть.
+    Эксперименты запускают всё это и сравнивают варианты. Наведите на блок — что внутри.</p>
+  <div class="card"><div class="dwrap" id="arch"></div></div>
+  <h2>Какие сети и модели мы пробовали</h2>
+  <p class="lead">Здесь есть цифры. Под каждой — отчёт, из которого она взята; сборка страницы сверяет её с этим файлом. Что такое AUC, Спирмен
+    и HAR — во вкладке «Новичку».</p>
+  <div class="lanes" id="nets"></div>
+  <h2>Какие сборки сравнивали</h2>
+  <div class="card"><div class="twrap"><table class="bt" id="builds"></table></div></div>
+  <a class="ext" id="stack-link" target="_blank" rel="noopener">Документ «Стек»: схема и сравнения подробнее →</a>
+</section>
+
+<section class="tab" id="tab-holst">
+  <h2>Холст: визуал проекта</h2>
+  <p class="lead">Общая доска для всего, что видно глазами: ошибки отображения, макеты будущих экранов, черновики. Ведём вместе.</p>
+  <div class="cols4" id="cv"></div>
+  <div class="card how">
+    <h3>Как это работает</h3>
+    <ol>
+      <li>Положите снимок экрана или набросок в нужную колонку доски и подпишите: где это и что не так.</li>
+      <li>В начале каждой сессии Claude читает холст.</li>
+      <li>Баг исправляется, а его карточка переезжает в «Принятое» со ссылкой на задачу.</li>
+      <li>Макет или черновик становится задачей, когда вы его одобрите.</li>
+    </ol>
+  </div>
+  <a class="bigbtn" id="canvas-link" target="_blank" rel="noopener">Открыть холст →</a>
+</section>
+
+<section class="tab" id="tab-start">
+  <h2>Первые полчаса в проекте</h2>
+  <ol class="steps" id="steps"></ol>
+  <h2>Где что лежит</h2>
+  <div class="where" id="where"></div>
+  <h2>Словарь</h2>
+  <dl class="gloss" id="gloss"></dl>
+</section>
+
+<footer id="foot"></footer>
+</div>
+
+<script>
+const DATA = {"versions":[{"id":"v0","name":"Исходная сеть","when":"январь — июнь 2026","text":"Сеть на внимании и GRU поверх обучаемых индикаторов. Ноутбук с живой панелью обучения. Весной — калибровка и правка градиента индикаторов."},{"id":"v1","name":"Ремонт","when":"сентябрь 2026","text":"Код стал пакетом с настройками и реестрами. Проверка стала честной: блоки данных не пересекаются, бэктест без заглядывания в будущее. Обучение перестало падать в NaN."},{"id":"v2","name":"Надёжная основа","when":"конец сентября 2026","text":"Зелёный CI, у каждой цифры есть прогон. Движок экспериментов: сценарий, запуск, хранение, оценка. Быстрые прогоны за минуты."},{"id":"v3","name":"Индикаторы и сравнение","when":"октябрь 2026","text":"Полный каталог индикаторов на свечах. Перебор, таблица лидеров и парное сравнение. Проверки устойчивости. Любое число горизонтов."},{"id":"v4","name":"Торговый стол","when":"октябрь 2026","text":"Основа своего торгового стола: модель рынка, риск, исполнение, бэктест и лаборатория моделей."},{"id":"v5","name":"Перепроверка точности","when":"ноябрь 2026","text":"Сеть сравнили с простыми моделями на настоящих данных Binance. Нашли причины слабости и уровень шума."},{"id":"v6","name":"Стратегия и воронка","when":"1–2 декабря 2026","text":"Новый порядок проверок: дешёвый отсев, потом подтверждение. Гигиена сети подтверждена. Найдено, где индикаторы дают информацию."},{"id":"v7","name":"Безопасное обучение","when":"декабрь 2026, идёт","text":"Контракт перед обучением, детекторы и живая панель во время обучения, LR по измерению. Пункт управления документацией."},{"id":"v8","name":"Сеть от информации","when":"следующий шаг","text":"Сеть «якорь + поправка» на целях, где есть информация: касание барьера и размер движения. Проверка на свежих данных Binance."}],"now":"v7","sections":[{"id":"net","name":"Сеть, которая учит индикаторы","goal":"Сеть сама подбирает индикаторы и их периоды. Человеку не нужно перебирать их вручную.","features":[{"name":"Обучаемые индикаторы","what":"Периоды индикаторов подбираются градиентным спуском вместе с сетью.","v":"v0","status":"готово","items":[]},{"name":"Каталог индикаторов на свечах","what":"Скользящие, осцилляторы, полосы, объём, тренд. Все обучаемы и включены по умолчанию.","v":"v3","status":"готово","items":["NT-046","NT-047"]},{"name":"Отчёт об открытых индикаторах","what":"Видно, какие периоды выучила сеть и чем они отличаются от учебных.","v":"v3","status":"готово","items":["NT-043","NT-048"]},{"name":"Гигиена сети","what":"Skip-ветка учится, голова σ видит контекст рынка, вход ствола нормирован. Подтверждено на свежих данных; переход в настройки по умолчанию идёт.","v":"v6","status":"в работе","items":["NT-305","NT-306","NT-307","NT-311","NT-323"]},{"name":"Головы без знака","what":"Сеть предсказывает касание барьера и большое движение. Там индикаторы дают информацию.","v":"v8","status":"в планах","items":["NT-320"]},{"name":"Сеть «якорь + поправка»","what":"Каждая голова начинает с простой модели и учит только поправку. Сеть не может быть хуже базы.","v":"v8","status":"в планах","items":[]},{"name":"Индикаторы потоком, без окна","what":"Индикаторы считаются от бара к бару, без холодного старта в каждом окне.","v":"после MVP","status":"в планах","items":["NT-064","NT-065","NT-066","NT-067","NT-068"]}]},{"id":"check","name":"Честная проверка","goal":"Каждой цифре можно верить. Выбор никогда не опирается на тестовые данные.","features":[{"name":"Блоки данных с зазором","what":"Обучение, проверка, калибровка и тест не пересекаются и разделены зазором.","v":"v1","status":"готово","items":[]},{"name":"Честный бэктест","what":"Вход по открытию следующего бара, стопы по максимуму и минимуму, случайный ноль для сравнения.","v":"v1","status":"готово","items":["NT-002","NT-123"]},{"name":"У каждой цифры есть прогон","what":"Любое число в отчёте ведёт к сохранённому прогону.","v":"v2","status":"готово","items":["NT-010","NT-160"]},{"name":"Парное сравнение «A лучше B»","what":"Вердикт — только по парному тесту на нескольких фолдах и семенах, с заранее заданным порогом.","v":"v3","status":"готово","items":["NT-032","NT-314"]},{"name":"Таблица лидеров","what":"Ранжирует по Шарпу после издержек на проверочных фолдах. Тест виден, но не ранжирует.","v":"v3","status":"готово","items":["NT-031","NT-179"]},{"name":"Ручной поиск для сравнения","what":"Сеть с учебными периодами и классические правила ТА проходят тот же поиск.","v":"v3","status":"готово","items":["NT-033"]},{"name":"Воронка проверок","what":"Много идей дёшево отсеиваем, лучшие подтверждаем на данных, которых никто не трогал.","v":"v6","status":"готово","items":[]},{"name":"История Binance для свежих проверок","what":"Свежие блоки данных на годе Binance закончились. Нужна история Binance — ждёт решения владельца.","v":"v8","status":"в планах","items":["NT-308"]}]},{"id":"engine","name":"Движок экспериментов","goal":"Любой опыт запускается одной командой, повторяется и хранится.","features":[{"name":"Движок сценариев","what":"Сценарий описывает варианты, фолды и семена. Запуск продолжается после обрыва.","v":"v2","status":"готово","items":["NT-026","NT-027","NT-028","NT-029","NT-083"]},{"name":"Быстрые прогоны","what":"Обучение на коротком отрезке за секунды. Для проверок математики и идей.","v":"v2","status":"готово","items":["NT-088","NT-092"]},{"name":"Пересчёт стратегий без обучения","what":"Прогнозы сохраняются, стратегии сравниваются на них за минуты.","v":"v2","status":"готово","items":["NT-076"]},{"name":"Длинный прогон из ноутбука","what":"Запуск и живой прогресс долгого обучения.","v":"v2","status":"готово","items":["NT-082"]},{"name":"Перебор: быстрый и Optuna","what":"Быстрый перебор за минуты или байесовский поиск на ночь с заранее посчитанным бюджетом.","v":"v3","status":"готово","items":["NT-030"]},{"name":"Пульт в ноутбуке","what":"Настройки, запуск и таблица лидеров в одном ноутбуке.","v":"v3","status":"готово","items":["NT-034"]},{"name":"Данные и время в настройках","what":"Инструмент, размер бара, окно и горизонты задаются в настройках. Горизонтов может быть сколько угодно.","v":"v3","status":"готово","items":["NT-040","NT-041","NT-042"]}]},{"id":"safe","name":"Безопасное обучение","goal":"Ошибка в математике обучения невозможна или сразу видна.","features":[{"name":"Ремонт исходного обучения","what":"Найдены и исправлены причины NaN. Градиент индикаторов и веса потерь приведены в норму.","v":"v1","status":"готово","items":[]},{"name":"Проверки устойчивости в CI","what":"Тесты ловят нечисловые значения и неограниченные потери.","v":"v3","status":"готово","items":["NT-036"]},{"name":"Здоровье градиентов в каждом прогоне","what":"Нормы градиентов, клип и вклад каждого члена потерь пишутся в журнал.","v":"v3","status":"готово","items":["NT-037"]},{"name":"Стенд устойчивости","what":"Проверяет обучение на сдвигах масштаба, выбросах и внесённых сбоях.","v":"v3","status":"готово","items":["NT-038"]},{"name":"Режим для честных сравнений","what":"Один и тот же прогон даёт один и тот же результат.","v":"v3","status":"готово","items":["NT-074","NT-114"]},{"name":"Контракт перед обучением","what":"До первого шага: настройки те, что заказаны, каждая ручка работает, градиенты доходят до всех частей.","v":"v7","status":"в планах","items":["NT-325","NT-326"]},{"name":"Детекторы во время обучения","what":"Машина смотрит все сигналы на каждом шаге и поднимает тревогу.","v":"v7","status":"в планах","items":["NT-327"]},{"name":"Живая панель обучения","what":"Ваша прежняя панель, собранная заново: статус, аномалии, пауза и стоп.","v":"v7","status":"в планах","items":["NT-328"]},{"name":"LR по измерению","what":"Скорость обучения выбирается тестом, а не по умолчанию. У каждого варианта — своя.","v":"v7","status":"в планах","items":["NT-329"]}]},{"id":"trade","name":"Торговые стратегии","goal":"Из прогноза получается торговое решение с честной оценкой.","features":[{"name":"Стратегии на калиброванной вероятности","what":"Пороги входа берутся из калибровочного блока.","v":"v1","status":"готово","items":[]},{"name":"Издержки и стратегии по волатильности","what":"Сделки учитывают издержки; размер позиции следует за прогнозом волатильности.","v":"v2","status":"готово","items":["NT-005","NT-077","NT-087"]},{"name":"Сырые головы для согласия","what":"Согласие горизонтов читается по сырым прогнозам, размер сделки — по сжатому.","v":"v3","status":"готово","items":["NT-007","NT-115","NT-119"]},{"name":"Нет сигнала — нет сделки","what":"Если в направлении нет сигнала, стратегия не торгует.","v":"v3","status":"готово","items":["NT-124","NT-174"]}]},{"id":"desk","name":"Торговый стол","goal":"Свой торговый стол: ручная торговля, автоматизация, бэктест и лаборатория моделей.","features":[{"name":"Основа стола","what":"Модель рынка, издержки, база данных, импорт данных.","v":"v4","status":"в работе","items":["NT-215","NT-216","NT-217","NT-218","NT-219","NT-220","NT-221","NT-284","NT-285","NT-288"]},{"name":"Движок и бэктест стола","what":"Портфель, риск, исполнение, симулятор брокера, стратегии.","v":"v4","status":"в работе","items":["NT-222","NT-223","NT-224","NT-225","NT-226","NT-227","NT-228","NT-229","NT-230","NT-231","NT-232","NT-233","NT-286","NT-289"]},{"name":"Лаборатория моделей","what":"Наборы данных, сценарии, прогоны и таблица лидеров для интерфейса.","v":"v4","status":"в работе","items":["NT-263","NT-264","NT-265","NT-266","NT-267","NT-268","NT-269","NT-270"]},{"name":"Индикаторы-плагины","what":"Свои индикаторы подключаются как плагины.","v":"v4","status":"в планах","items":["NT-276","NT-277","NT-278","NT-279","NT-280"]},{"name":"Рыночные данные и бумажная торговля","what":"Поток баров с биржи, боты, торговля без денег.","v":"v4","status":"в планах","items":["NT-234","NT-235","NT-236","NT-237","NT-238","NT-239","NT-240"]},{"name":"Веб-интерфейс стола","what":"Графики, панели, рисование, бэктест и реплей в браузере.","v":"v4","status":"в планах","items":["NT-241","NT-242","NT-243","NT-244","NT-245","NT-246","NT-247","NT-248","NT-249","NT-250","NT-251","NT-252","NT-253","NT-254","NT-255","NT-256","NT-257","NT-258","NT-259","NT-260","NT-261","NT-262"]},{"name":"Живая торговля с защитой","what":"Реальные сделки только после явного включения и с лимитами риска.","v":"v4","status":"в планах","items":["NT-271","NT-272","NT-273","NT-274","NT-275"]}]},{"id":"see","name":"Наглядность и документы","goal":"Видно, что выучила сеть, что происходит в обучении и где проект сейчас.","features":[{"name":"Ноутбуки на настоящих прогонах","what":"Ноутбуки собираются генератором, исполняются на реальных прогонах и хранятся с выводом.","v":"v1","status":"готово","items":["NT-011","NT-025","NT-095","NT-167"]},{"name":"Руководства и архитектура","what":"Описание проекта для владельца и для проверяющих.","v":"v3","status":"готово","items":["NT-044"]},{"name":"Страницы для владельца","what":"Стратегия, пути модернизации сети, ночь по воронке, контроль обучения.","v":"v6","status":"готово","items":[]},{"name":"Пункт управления документацией","what":"Эта страница: план и история, стек, холст. Обновляется после каждой сессии.","v":"v7","status":"в работе","items":[]}]},{"id":"acc","name":"Точность прогноза","goal":"Сеть предсказывает лучше простых моделей на настоящем рынке.","features":[{"name":"Перепроверка точности","what":"Сеть пока не лучше простых моделей. Найдены причины: необученная skip-ветка, единицы в долларах, насыщенный вход.","v":"v5","status":"готово","items":[]},{"name":"Уровень шума и правило семян","what":"Разные семена дают разброс, сравнимый с разницей фолдов. Вердикт — только по нескольким семенам на каждом фолде.","v":"v5","status":"готово","items":["NT-314"]},{"name":"Где индикаторы дают информацию","what":"На касании барьера: якорь с размахом цены и беззнаковые индикаторы. Знак на минутах почти не предсказуем.","v":"v6","status":"готово","items":[]},{"name":"Сеть лучше простых моделей","what":"Цель следующих шагов: гигиена, якорь с поправкой, головы без знака, честная проверка.","v":"v8","status":"в планах","items":[]}]}],"upcoming":[{"name":"Безопасное обучение","what":"Контракт, детекторы, живая панель и LR по измерению.","status":"в планах"},{"name":"Гигиена в настройках по умолчанию","what":"Подтверждённые исправления становятся стандартом.","status":"в работе"},{"name":"Сеть «якорь + поправка» и головы без знака","what":"Сеть начинает с простой модели и учит поправку на целях, где есть информация.","status":"в планах"},{"name":"Свежие данные для проверок","what":"История Binance для честных подтверждений.","status":"в планах"},{"name":"Торговый стол: данные и интерфейс","what":"Бумажная торговля, затем веб-интерфейс.","status":"в планах"},{"name":"Индикаторы потоком","what":"После MVP: безоконный движок, если он ускорит обучение.","status":"в планах"}],"arch":[{"layer":"Данные","color":"#338ced","parts":[["Загрузка и проверка","data"],["Блоки и зазоры","splits"],["Нормировка окон","scaling"]]},{"layer":"Индикаторы","color":"#9887ef","parts":[["Реестр семейств","indicators"],["Обучаемый слой","learnable_indicators"]]},{"layer":"Сеть","color":"#00a888","parts":[["Ствол GRU и внимание","gru_attention"],["Головы: цена, P(вверх), σ²","heads"],["Малая сеть","gru_small"]]},{"layer":"Обучение","color":"#d28e05","parts":[["Потери","losses"],["Калибровка весов","lambda_calibration"],["Здоровье и стенд","stability"]]},{"layer":"Калибровка и оценка","color":"#e24d8b","parts":[["Температура и интервалы","calibration"],["Метрики и базы","evaluation"]]},{"layer":"Стратегии","color":"#eb6263","parts":[["Стратегии","strategy"],["Честный бэктест","backtest"]]},{"layer":"Эксперименты","color":"#7fe0c6","parts":[["Движок сценариев","experiments"],["Перебор и лидеры","sweeps"],["Сравнение вариантов","comparator"]]},{"layer":"Интерфейсы","color":"#c9b6ff","parts":[["Ноутбуки и пульт","notebook"],["Командная строка","cli"],["Торговый стол","desk"]]}],"networks":[{"name":"Внимание + GRU над индикаторами","kind":"сеть по умолчанию","verdict":"база","result":"Направление ниже простой логистики на Binance; голова σ отстаёт от HAR на 0,068 Спирмена.","src":"runs/experiments/acc_recheck_v1/REPORT.md"},{"name":"Та же сеть с гигиеной","kind":"сеть по умолчанию после NT-323","verdict":"берём","result":"Размер движения +0,055 Спирмена (подтверждено); направление +0,020 (не подтверждено). Вровень с простыми моделями.","src":"runs/experiments/funnel_night_v1/REPORT.md"},{"name":"Малая сеть: один GRU","kind":"GRU без внимания","verdict":"проверяем","result":"Направление −0,012 AUC к сети по умолчанию, неопределённо; обе ниже логистики 0,552.","src":"runs/experiments/capacity_v1/REPORT.md"},{"name":"Линейная модель на индикаторах","kind":"без скрытых слоёв","verdict":"не берём","result":"Направление −0,026 AUC к сети по умолчанию, неопределённо.","src":"runs/experiments/capacity_v1/REPORT.md"},{"name":"Логистическая регрессия, 13 признаков","kind":"простая база","verdict":"база","result":"Направление 0,525 AUC на Binance; сеть с гигиеной её догнала, но не обогнала.","src":"runs/experiments/acc_recheck_v1/REPORT.md"},{"name":"HAR по волатильности","kind":"простая база","verdict":"база","result":"Ранжирует размер движения лучше сети; сеть с гигиеной отстаёт на 0,012.","src":"runs/experiments/funnel_night_v1/REPORT.md"},{"name":"Якорь с размахом + индикаторы без знака","kind":"линейная модель, CPU","verdict":"берём","result":"Касание барьера ±1σ: +0,024 AUC к HAR; индикаторы и время суток дают ещё +0,011 (подтверждено на 18 фолдах). Работают растяжение без знака и час × выходные, а не осцилляторы.","src":"runs/experiments/funnel_night_v1/cpu/REPORT_cpu.md"},{"name":"Бустинг на банке EMA","kind":"нелинейная модель, CPU","verdict":"не берём","result":"Ни на одной цели не выше логистики на HAR.","src":"runs/experiments/nt321_bank_screen/REPORT.md"},{"name":"Банк тёплых EMA","kind":"индикаторы, посчитанные заранее","verdict":"не берём","result":"Сверх HAR информации нет; тёплые длинные EMA дают то же, что холодные.","src":"runs/experiments/nt321_bank_screen/REPORT.md"},{"name":"Предобучение JEPA","kind":"тактическая сессия","verdict":"не берём","result":"Знак ниже логистики, волатильность не лучше HAR.","src":"nt-tactical:runs/tactical/LOG.md"},{"name":"Готовые модели рядов","kind":"Chronos-2, TTM, Kronos, VisionTS","verdict":"не берём","result":"Прибавка не больше +0,007; простой числовой контроль обогнал их в 35 сравнениях из 36.","src":"nt-tactical:runs/tactical/LOG.md"}],"builds":[{"topic":"Фреймворк обучения","options":"TensorFlow 2.10 и Keras 2 против Keras 3 и нового TensorFlow","choice":"TensorFlow 2.10","why":"Последняя версия с родной поддержкой GPU в Windows (D-001).","src":"docs/DECISIONS.md"},{"topic":"Индикаторы: окно или поток","options":"окно 60 баров против потокового движка","choice":"окно сейчас, поток после MVP","why":"Прототип потока на недельном блоке быстрее окна (0,72 его времени), на длинном — медленнее (1,13, выше порога). Пользы для точности банк EMA не нашёл (D-039, NT-321).","src":"runs/experiments/window_free_kit_v1/REPORT.md"},{"topic":"Веса членов потерь","options":"калибровка по значениям против калибровки по градиентам","choice":"по значениям, градиентная — переключатель","why":"Сравнение ждёт своего A/B (NT-039).","src":null},{"topic":"Воспроизводимость","options":"быстрый cuDNN GRU против детерминированного GRU","choice":"детерминированный — для сравнений","why":"Без него два одинаковых прогона расходятся до 0,035 AUC (NT-114).","src":"docs/DECISIONS.md"},{"topic":"Данные истории","options":"длинный файл (похоже, Bitstamp) против истории Binance","choice":"ждёт решения владельца","why":"Длинный файл не совпадает с рынком Binance и завышает предсказуемость (NT-308).","src":null},{"topic":"Интерфейс стола","options":"FastAPI + чистый JS против NiceGUI на FastAPI","choice":"NiceGUI на FastAPI","why":"Панели на Python, тесты без браузера, два JS-элемента для графиков (D-068).","src":"docs/DECISIONS.md"},{"topic":"Порядок проверок","options":"один долгий прогон против воронки","choice":"воронка","why":"Отсев за минуты, подтверждение только лучших (D-072).","src":null}],"onboarding":[["Что строим","Сеть, которая сама подбирает торговые индикаторы и предсказывает цену, направление и волатильность."],["Где правда","Состояние — в STATUS, решения — в DECISIONS, задачи — в BACKLOG. Эта страница — их краткий вид."],["Как запустить","Ноутбук обучения обучает сеть и показывает, как она учится. Движок сценариев запускает опыты одной командой."],["Как проверяем","Воронка: отсев, затем подтверждение на нетронутых данных. Тестовые данные не выбирают ничего."],["Что дальше","Безопасное обучение и сеть «якорь + поправка». Список — в разделе «Впереди»."]],"glossary":[["Фолд","Отрезок истории: сеть учится на его начале и проверяется на следующем куске, которого не видела."],["Семя","Случайный старт обучения. Разные семена дают немного разные сети, поэтому вердикт — по нескольким."],["AUC","Насколько хорошо модель отличает «вверх» от «вниз». Половина — угадывание монеткой."],["Спирмен","Насколько верно модель ранжирует размер будущего движения: большое от малого."],["HAR","Простая модель волатильности по прошлым движениям. Сильная база, которую сеть должна обогнать."],["Логистика","Простая линейная модель направления. Вторая база для сравнения."],["Касание барьера","Дойдёт ли цена до уровня выше или ниже текущей за горизонт. Здесь у индикаторов есть информация."],["Гигиена сети","Набор исправлений обучения: skip-ветка учится, голова σ видит рынок, вход нормирован."],["Воронка","Порядок проверок: много идей дёшево отсеиваем, лучшие подтверждаем на нетронутых данных."]],"canvas":[["Баги визуала","Здесь — снимки экрана с ошибками отображения: что видно, где и как повторить."],["Макеты","Наброски будущих экранов: живая панель обучения, торговый стол."],["Черновики","Идеи, схемы и заметки до того, как они станут задачами."],["Принятое","Что уже вошло в работу; ссылка на задачу или страницу."]],"canvas_snapshot":{"read_at":"2026-12-02","sections":[{"name":"Баги визуала","images":0,"notes":0,"recent":[]},{"name":"Макеты","images":1,"notes":0,"recent":["набросок: Живая панель обучения"]},{"name":"Черновики","images":0,"notes":0,"recent":[]},{"name":"Принятое","images":0,"notes":0,"recent":[]}]},"docs":[{"key":"plan","name":"План и история","kind":"таблица","who":"ведём вместе","what":"Все функции по разделам с начала проекта: что готово, что в работе, что в планах. Версии и ближайшие задачи."},{"key":"stack","name":"Стек","kind":"документ","who":"ведёт Claude","what":"Как устроено приложение, схема архитектуры, какие сборки и сети мы сравнивали и что выбрали."},{"key":"canvas","name":"Холст","kind":"доска","who":"ведём вместе","what":"Визуал проекта: баги отображения, макеты экранов, черновики. Снимки и комментарии прямо на доске."}],"links":{"hub":"https://claude.ai/artifact/3dCtHYn7JJb8Cm1xAfiUWo","plan":"https://claude.ai/artifact/DMbU5CBJxdakGgPfNPDr7G","stack":"https://claude.ai/artifact/2KhVZ6SM6Qq8kPP2an7eqw","canvas":"https://claude.ai/artifact/J52p7zRBKJ1nnvbBb9V1Mk"},"counts":{"готово":32,"в работе":5,"в планах":13},"head":{"sha":"60b6f0f4","date":"2026-12-02"}};
+const NS = "http://www.w3.org/2000/svg";
+const $ = (q, r) => (r || document).querySelector(q);
+const $$ = (q, r) => Array.from((r || document).querySelectorAll(q));
+function H(tag, attrs, parent, text){ const e = document.createElement(tag); if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; }
+function S(tag, attrs, parent, text){ const e = document.createElementNS(NS, tag); if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; }
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const STC = {"готово": "s-done", "в работе": "s-wip", "в планах": "s-plan"};
+const MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
+const ruDate = iso => { const [y, m, d] = iso.split("-").map(Number); return `${d} ${MONTHS[m - 1]} ${y}`; };
+const LATER = {id: "после MVP", name: "После MVP", when: "позже", text: "Работа, которую мы сознательно отложили до окончания MVP."};
+const VN = Object.fromEntries(DATA.versions.map(v => [v.id, v]));
+VN[LATER.id] = LATER;
+const ROWS = DATA.versions.map(v => v.id).concat([LATER.id]);
+const NOW_I = ROWS.indexOf(DATA.now);
+const pill = st => `<span class="st ${STC[st]}">${esc(st)}</span>`;
+function wrapWords(s, n){ const out = []; let line = ""; for (const w of s.split(" ")){ if ((line + " " + w).trim().length > n && line){ out.push(line); line = w; }
+  else line = (line + " " + w).trim(); } if (line) out.push(line); return out; }
+
+/* tooltip: hover with a mouse, focus with a keyboard, tap on a phone */
+const TIP = $("#tip");
+function showTip(x, y, html){ TIP.innerHTML = html; TIP.style.display = "block"; const w = TIP.offsetWidth, h = TIP.offsetHeight;
+  let L = x + 14, T = y + 14; if (L + w > innerWidth - 8) L = Math.max(8, x - w - 14); if (T + h > innerHeight - 8) T = Math.max(8, y - h - 14);
+  TIP.style.left = L + "px"; TIP.style.top = T + "px"; }
+function hideTip(){ TIP.style.display = "none"; }
+function tipOn(node, html){
+  node.addEventListener("mousemove", e => showTip(e.clientX, e.clientY, html()));
+  node.addEventListener("mouseleave", hideTip);
+  node.addEventListener("focus", () => { const r = node.getBoundingClientRect(); showTip(r.left, r.bottom, html()); });
+  node.addEventListener("blur", hideTip);
+  node.addEventListener("click", e => { e.stopPropagation(); const r = node.getBoundingClientRect();
+    showTip(e.clientX || r.left, e.clientY || r.bottom, html()); });
+}
+document.addEventListener("click", hideTip);
+addEventListener("scroll", hideTip, {passive: true});
+
+/* views */
+const TABS = ["obzor", "plan", "stack", "holst", "start"];
+function show(id){ if (!TABS.includes(id)) id = "obzor";
+  $$("nav.tabs button").forEach(b => { const on = b.dataset.tab === id; b.classList.toggle("on", on); b.setAttribute("aria-current", on ? "page" : "false"); });
+  $$("section.tab").forEach(s => s.classList.toggle("on", s.id === "tab-" + id)); hideTip(); }
+function go(id){ show(id); try { history.replaceState(null, "", "#" + id); } catch (e) { /* the frame may refuse; the view still changes */ }
+  window.scrollTo({top: 0}); }
+$$("nav.tabs button").forEach(b => b.addEventListener("click", () => go(b.dataset.tab)));
+addEventListener("hashchange", () => show(location.hash.slice(1)));
+
+/* ------------------------------------------------------------------ overview */
+const ICONS = {
+  plan: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16"/></svg>',
+  stack: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3l9 4.5-9 4.5-9-4.5z"/><path d="M3 12l9 4.5 9-4.5"/><path d="M3 16.5l9 4.5 9-4.5"/></svg>',
+  canvas: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="6" y="6" width="5" height="5" rx="1"/><rect x="13" y="8" width="5" height="5" rx="1"/><path d="M7 16.5h10"/></svg>'};
+function renderOverview(){
+  const docs = $("#docs");
+  for (const d of DATA.docs){ const a = H("a", {class: "doc", href: DATA.links[d.key], target: "_blank", rel: "noopener"}, docs);
+    const k = H("div", {class: "dk"}, a); k.innerHTML = ICONS[d.key]; H("span", null, k, d.kind + " · " + d.who);
+    H("h3", null, a, d.name); H("p", null, a, d.what); H("span", {class: "go"}, a, "Открыть →"); }
+  const c = DATA.counts, v = VN[DATA.now];
+  const tiles = $("#tiles");
+  [["t-done", c["готово"], "функций готово"], ["t-wip", c["в работе"], "функций в работе"], ["t-plan", c["в планах"], "функций в планах"]].forEach(([cls, n, lbl]) => {
+    const t = H("div", {class: "tile " + cls}, tiles); H("div", {class: "big"}, t, String(n)); H("div", {class: "lbl"}, t, lbl); });
+  const tv = H("div", {class: "tile t-now"}, tiles); const big = H("div", {class: "big"}, tv, v.id); H("small", null, big, v.name);
+  H("div", {class: "lbl"}, tv, "версия сейчас · " + v.when);
+  const secs = $("#secs");
+  for (const s of DATA.sections){ const b = H("button", {type: "button", class: "sec"}, secs);
+    H("h3", null, b, s.name); H("p", null, b, s.goal);
+    const bar = H("div", {class: "bar", role: "img"}, b); const n = s.features.length;
+    const by = st => s.features.filter(f => f.status === st);
+    bar.setAttribute("aria-label", Object.keys(STC).map(st => `${st}: ${by(st).length}`).join(", "));
+    for (const st of Object.keys(STC)){ const k = by(st).length; if (!k) continue;
+      const seg = H("span", {class: STC[st]}, bar); seg.style.width = (100 * k / n) + "%";
+      tipOn(seg, () => `<b>${esc(s.name)}</b><div class="tt">${pill(st)} ${by(st).map(f => esc(f.name)).join(", ")}</div>`); }
+    const list = (st, cls, label) => { const fs = by(st); if (!fs.length) return; const l = H("div", {class: "ln " + cls}, b);
+      H("b", null, l, label + ": "); l.append(fs.slice(0, 3).map(f => f.name).join(", ") + (fs.length > 3 ? " и ещё " + (fs.length - 3) : "")); };
+    list("в работе", "w", "В работе"); list("в планах", "p", "Дальше");
+    b.addEventListener("click", e => { e.stopPropagation(); go("plan"); flashSection(s.id); }); }
+  const nx = $("#next");
+  for (const u of DATA.upcoming){ const li = H("li", null, nx); const t = H("div", {class: "t"}, li); H("span", null, t, u.name);
+    t.insertAdjacentHTML("beforeend", pill(u.status)); H("p", null, li, u.what); }
+}
+
+/* -------------------------------------------------------------- plan matrix */
+let FILTER = "все";
+function renderPlan(){
+  $("#plan-link").href = DATA.links.plan;
+  const filt = $("#filt");
+  for (const [key, label] of [["все", "Все"], ["готово", "Готово"], ["в работе", "В работе"], ["в планах", "В планах"]]){
+    const b = H("button", {type: "button", "aria-pressed": String(key === FILTER)}, filt, label);
+    b.addEventListener("click", () => { FILTER = key; $$("button", filt).forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      $$(".fc").forEach(f => f.classList.toggle("dim", FILTER !== "все" && f.dataset.st !== FILTER)); }); }
+  const lg = $("#lg"); for (const st of Object.keys(STC)) lg.insertAdjacentHTML("beforeend", pill(st));
+  const mx = $("#mx");
+  const cg = H("colgroup", null, mx); H("col", {class: "c0"}, cg); DATA.sections.forEach(() => H("col", null, cg));
+  const hr = H("tr", null, H("thead", null, mx)); H("th", {class: "corner", scope: "col"}, hr, "Версия");
+  for (const s of DATA.sections){ const th = H("th", {scope: "col", "data-sec": s.id}, hr, s.name);
+    tipOn(th, () => `<b>${esc(s.name)}</b><div class="tt">${esc(s.goal)}</div>`); }
+  const tb = H("tbody", null, mx);
+  ROWS.forEach((vid, i) => { const v = VN[vid];
+    const tr = H("tr", {class: i === NOW_I ? "now" : (i > NOW_I ? "future" : "")}, tb);
+    const th = H("th", {scope: "row", class: "vh"}, tr);
+    if (vid !== LATER.id) H("span", {class: "vid"}, th, vid);
+    H("b", null, th, v.name); if (i === NOW_I) H("span", {class: "nowpill"}, th, "сейчас");
+    H("span", {class: "when"}, th, v.when); H("span", {class: "vt"}, th, v.text);
+    tipOn(th, () => `<b>${esc(vid === LATER.id ? v.name : vid + " · " + v.name)}</b><div class="tm">${esc(v.when)}</div><div class="tt">${esc(v.text)}</div>`);
+    for (const s of DATA.sections){ const td = H("td", {"data-sec": s.id}, tr); const stk = H("div", {class: "stk"}, td);
+      for (const f of s.features.filter(f => f.v === vid)){
+        const b = H("button", {type: "button", class: "fc " + STC[f.status], "data-st": f.status}, stk, f.name);
+        b.setAttribute("aria-label", `${f.name}: ${f.status}`);
+        tipOn(b, () => `<b>${esc(f.name)}</b> ${pill(f.status)}<div class="tt">${esc(f.what)}</div>` +
+          `<div class="tm">${esc(s.name)} · ${esc(vid === LATER.id ? v.name : vid + " · " + v.name)}</div>` +
+          (f.items.length ? `<div class="tm">Задачи: ${esc(f.items.length > 8 ? f.items.slice(0, 8).join(", ") + " и ещё " + (f.items.length - 8) : f.items.join(", "))}</div>` : "")); } } });
+}
+function flashSection(id){ $$(".hl", $("#mx")).forEach(e => e.classList.remove("hl")); $$(`[data-sec="${id}"]`, $("#mx")).forEach(e => e.classList.add("hl"));
+  const th = $(`thead th[data-sec="${id}"]`, $("#mx")); if (th) th.scrollIntoView({block: "nearest", inline: "center"}); }
+
+/* -------------------------------------------------------------------- stack */
+function renderStack(){
+  $("#stack-link").href = DATA.links.stack;
+  drawArch();
+  const nets = $("#nets");
+  for (const [key, title, cls] of [["берём", "Берём", "good"], ["база", "Базы для сравнения", "info"], ["проверяем", "Проверяем", "mid"], ["не берём", "Не берём", "off"]]){
+    const list = DATA.networks.filter(n => n.verdict === key); if (!list.length) continue;
+    const lane = H("div", {class: "lane " + cls}, nets); const h = H("h3", null, lane); H("span", null, h, title); H("span", null, h, String(list.length));
+    for (const n of list){ const c = H("div", {class: "nc"}, lane); H("b", null, c, n.name); H("span", {class: "k"}, c, n.kind);
+      H("p", null, c, n.result); H("div", {class: "src"}, c, "источник: " + n.src); } }
+  const bt = $("#builds");
+  const hr = H("tr", null, H("thead", null, bt)); for (const t of ["Тема", "Что сравнивали", "Выбор", "Почему"]) H("th", {scope: "col"}, hr, t);
+  const tb = H("tbody", null, bt);
+  for (const b of DATA.builds){ const tr = H("tr", null, tb); H("td", null, tr, b.topic); H("td", null, tr, b.options); H("td", {class: "pick"}, tr, b.choice);
+    const w = H("td", null, tr, b.why); if (b.src) H("span", {class: "src"}, w, "источник: " + b.src); }
+}
+function drawArch(){
+  const W = 1120, HT = 540, box = $("#arch");
+  const svg = S("svg", {viewBox: `0 0 ${W} ${HT}`, class: "chart", role: "img", "aria-label": "Схема приложения: слои и путь данных"}, box);
+  const mk = S("marker", {id: "ah", viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "7", markerHeight: "7", orient: "auto-start-reverse"}, S("defs", null, svg));
+  S("path", {d: "M0,0 L10,5 L0,10 z", fill: "#8a94b8"}, mk);
+  const L = Object.fromEntries(DATA.arch.map(a => [a.layer, a]));
+  const tipLayer = a => `<b>${esc(a.layer)}</b><div class="tt">${a.parts.map(p => esc(p[0])).join(" · ")}</div>`;
+  const tipPart = (a, p) => `<b>${esc(p[0])}</b><div class="tm">${esc(a.layer)} · модуль <code>${esc(p[1])}</code></div>`;
+  const arrow = (x1, y1, x2, y2) => S("line", {x1, y1, x2, y2, stroke: "#8a94b8", "stroke-width": 1.6, "marker-end": "url(#ah)"}, svg);
+  const chip = (g, a, p, x, y) => { const w = p[0].length * 7.1 + 26, c = S("g", {class: "part"}, g);
+    S("rect", {x, y, width: w, height: 30, rx: 15, fill: "rgba(120,140,220,.10)", stroke: a.color, "stroke-opacity": .55}, c);
+    S("text", {x: x + w / 2, y: y + 19.5, "text-anchor": "middle", class: "lbl"}, c, p[0]); tipOn(c, () => tipPart(a, p)); return w; };
+  function band(a, y, h, note){ const g = S("g", null, svg);
+    S("rect", {x: 10, y, width: W - 20, height: h, rx: 14, fill: "rgba(15,23,48,.92)", stroke: a.color, "stroke-opacity": .55}, g);
+    S("circle", {cx: 30, cy: y + h / 2, r: 5, fill: a.color}, g);
+    const t = S("text", {x: 44, y: y + h / 2 + 5, class: "lbl", "font-weight": "700", "font-size": "14"}, g, a.layer); tipOn(t, () => tipLayer(a));
+    let x = 200; for (const p of a.parts) x += chip(g, a, p, x, y + (h - 30) / 2) + 12;
+    if (note) S("text", {x: W - 28, y: y + h / 2 + 4, "text-anchor": "end", class: "small"}, g, note); }
+  band(L["Интерфейсы"], 10, 60, "через них человек запускает и смотрит всё ниже");
+  S("text", {x: 12, y: 104, class: "small"}, svg, "путь свечи: от данных до решения о сделке →");
+  const PIPE = ["Данные", "Индикаторы", "Сеть", "Калибровка и оценка", "Стратегии"], bw = 184, gap = 45, y0 = 118, bh = 200;
+  PIPE.forEach((name, i) => { const a = L[name], x = 10 + i * (bw + gap), g = S("g", null, svg);
+    S("rect", {x, y: y0, width: bw, height: bh, rx: 14, fill: "rgba(15,23,48,.96)", stroke: a.color, "stroke-opacity": .75, "stroke-width": 1.5}, g);
+    S("circle", {cx: x + 18, cy: y0 + 24, r: 5, fill: a.color}, g);
+    let y = y0 + 29; const head = wrapWords(a.layer, 15);
+    head.forEach((ln, k) => { const t = S("text", {x: x + 30, y: y + k * 18, class: "lbl", "font-weight": "700", "font-size": "14"}, g, ln); tipOn(t, () => tipLayer(a)); });
+    y += head.length * 18 + 14;
+    for (const p of a.parts){ const c = S("g", {class: "part"}, g), lines = wrapWords(p[0], 22);
+      S("rect", {x: x + 8, y: y - 15, width: bw - 16, height: lines.length * 17 + 9, rx: 8, fill: "rgba(120,140,220,.06)"}, c);
+      S("circle", {cx: x + 18, cy: y - 4, r: 2.5, fill: a.color}, c);
+      lines.forEach((ln, k) => S("text", {x: x + 28, y: y + k * 17, class: "lbl"}, c, ln));
+      tipOn(c, () => tipPart(a, p)); y += lines.length * 17 + 14; }
+    if (i < PIPE.length - 1) arrow(x + bw + 4, y0 + bh / 2, x + bw + gap - 5, y0 + bh / 2); });
+  const T = L["Обучение"], tx = 10 + (bw + gap), tw = 2 * bw + gap, ty = 370, th = 84, g = S("g", null, svg);
+  S("rect", {x: tx, y: ty, width: tw, height: th, rx: 14, fill: "rgba(15,23,48,.96)", stroke: T.color, "stroke-opacity": .75, "stroke-width": 1.5}, g);
+  S("circle", {cx: tx + 18, cy: ty + 22, r: 5, fill: T.color}, g);
+  const tt = S("text", {x: tx + 30, y: ty + 27, class: "lbl", "font-weight": "700", "font-size": "14"}, g, T.layer); tipOn(tt, () => tipLayer(T));
+  let cx = tx + 14; for (const p of T.parts) cx += chip(g, T, p, cx, ty + 42) + 10;
+  arrow(tx + 70, ty - 2, tx + 70, y0 + bh + 4); arrow(tx + bw + gap + 70, ty - 2, tx + bw + gap + 70, y0 + bh + 4);
+  arrow(tx + bw + gap + 140, y0 + bh + 2, tx + bw + gap + 140, ty - 4);
+  S("text", {x: tx + (bw + gap) / 2 + 70, y: 349, "text-anchor": "middle", class: "small"}, svg, "градиенты");
+  S("text", {x: tx + bw + gap + 148, y: 349, class: "small"}, svg, "прогноз и ошибка");
+  const nx = 10 + 3 * (bw + gap);
+  ["Калибровка и выбор настроек идут на своих", "блоках данных. Тестовый блок ничего не выбирает:", "он только показывает итог."]
+    .forEach((ln, k) => S("text", {x: nx, y: 398 + k * 18, class: "small"}, svg, ln));
+  band(L["Эксперименты"], 478, 54, "запускают обучение, хранят прогоны, сравнивают варианты");
+}
+
+/* ------------------------------------------------------------------- canvas */
+function renderCanvas(){
+  $("#canvas-link").href = DATA.links.canvas;
+  const snap = DATA.canvas_snapshot, cv = $("#cv");
+  for (const [name, desc] of DATA.canvas){ const c = H("div", {class: "cv"}, cv); H("h3", null, c, name); H("p", null, c, desc);
+    const s = snap && (snap.sections || []).find(x => x.name === name);
+    if (!snap) { H("div", {class: "cnt"}, c, "Состояние доски появится после первой сессии с ней."); continue; }
+    if (!s || !(s.images + s.notes)) { H("div", {class: "cnt"}, c, "Пока пусто."); continue; }
+    H("div", {class: "cnt"}, c, `снимков и набросков: ${s.images} · заметок: ${s.notes}`);
+    if (s.recent && s.recent.length){ const ul = H("ul", null, c); s.recent.slice(0, 4).forEach(t => H("li", null, ul, t)); } }
+  if (snap && snap.read_at) H("p", {class: "note"}, $(".how"), "Доска прочитана " + ruDate(snap.read_at) + ".");
+}
+
+/* ------------------------------------------------------------- first steps */
+const WHERE = [
+  ["docs/STATUS.md", "Где мы сейчас и что дальше. Переписывается в конце каждой сессии."],
+  ["docs/DECISIONS.md", "Все решения с причинами. Без новых данных не пересматриваются."],
+  ["docs/BACKLOG.md", "Все задачи с критериями приёмки."],
+  ["docs/ROADMAP.md", "Этапы проекта и их цели."],
+  ["docs/RUNBOOK.md", "Как всё запустить; ловушки этой машины."],
+  ["docs/VISION.md", "Зачем проект и каким он должен стать. Пишет владелец."],
+  ["presentations/", "Страницы для владельца: стратегия, пути сети, ночь по воронке, контроль обучения."],
+  ["notebooks/", "Ноутбуки на настоящих прогонах, с выводом."]];
+function renderStart(){
+  const st = $("#steps"); for (const [t, d] of DATA.onboarding){ const li = H("li", null, st); H("b", null, li, t); H("p", null, li, d); }
+  const wh = $("#where"); for (const [p, d] of WHERE){ const r = H("div", null, wh); H("code", null, r, p); H("span", null, r, d); }
+  const gl = $("#gloss"); for (const [t, d] of DATA.glossary){ const r = H("div", null, gl); H("dt", null, r, t); H("dd", null, r, d); }
+}
+
+/* -------------------------------------------------------------------- start */
+(function stars(){ const c = $("#stars"), x = c.getContext("2d"); function draw(){ c.width = innerWidth; c.height = innerHeight; let s = 12345;
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 260; i++){ const r = rnd() * 1.3 + 0.2; x.globalAlpha = 0.25 + rnd() * 0.6;
+  x.fillStyle = rnd() < 0.15 ? "#c9b6ff" : (rnd() < 0.2 ? "#9fc4ff" : "#ffffff"); x.beginPath(); x.arc(rnd() * c.width, rnd() * c.height, r, 0, 6.283); x.fill(); } }
+  draw(); addEventListener("resize", draw); })();
+$("#stamp").innerHTML = `Обновлено ${esc(ruDate(DATA.head.date))} · коммит <code>${esc(DATA.head.sha)}</code> · страница пересобирается в конце каждой сессии`;
+$("#foot").innerHTML = `Собрано из <code>docs/hub/content.py</code> и задач <code>docs/BACKLOG.md</code> · коммит <code>${esc(DATA.head.sha)}</code> · ` +
+  `${esc(ruDate(DATA.head.date))}. Цифры есть только во вкладке «Стек», и каждая сверена с отчётом, из которого взята.`;
+renderOverview(); renderPlan(); renderStack(); renderCanvas(); renderStart();
+show(location.hash.slice(1));
+</script>

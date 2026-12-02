@@ -30,11 +30,14 @@ In the tactical session (checkout `D:/nt/nt_tactical`, D-062) do not use this sk
      each;
    - **Next:** the next item(s) in the pick order of OPERATING_MODEL (priority, then ROADMAP
      "Order"), for the implementer slot and the experimenter slot.
-6. **Commit and push:** `git status` must show no modified tracked files you did not mean to commit;
+6. **Project hub** (owner, D-075): follow [docs/hub/README.md](../../../docs/hub/README.md) "At the end of every
+   session": board snapshot, Sheet sync (owner edits merged first), `content.py` for what the session changed, rebuild,
+   republish to the same links without asking, the Stack doc if the architecture or a comparison changed.
+7. **Commit and push:** `git status` must show no modified tracked files you did not mean to commit;
    the light files of this session's new runs are committed by path
    (`scripts/check_run_evidence.py --list-untracked` for cited runs; CLAUDE.md start step 2), and
    heavy run files stay ignored. Stage by path, commit
    ("Handoff: <date> <one-line summary>"), `git push origin remediation/plan`, then check CI on the
    pushed head (RUNBOOK "CI") and put the result in STATUS if it changed.
-7. Tell the owner in a few lines: what was done, how many questions wait for them (with any new one
+8. Tell the owner in a few lines: what was done, how many questions wait for them (with any new one
    spelled out), and what comes next.

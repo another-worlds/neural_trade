@@ -293,7 +293,8 @@ An item is `done` when all of these hold, with the evidence in the backlog entry
 **Start:** CLAUDE.md "Start of every session".
 
 **End (always, even when interrupted):** the `/handoff` skill: STATUS rewritten, BACKLOG and
-DECISIONS updated, owner Q&A answers recorded in `docs/qa/`, committed, pushed, CI checked.
+DECISIONS updated, owner Q&A answers recorded in `docs/qa/`, the project hub rebuilt and republished
+([docs/hub/README.md](hub/README.md), D-075), committed, pushed, CI checked.
 
 ## Keeping the instructions current
 
