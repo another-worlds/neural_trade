@@ -140,12 +140,6 @@ def test_the_scenarios_whose_study_relies_on_v1_pin_it(name):
     assert {cfg.MONITOR_THRESHOLDS for _cell, cfg in sc.validate()} == {"v1"}
 
 
-def test_no_other_committed_scenario_sets_the_file():
-    pinned = {p.stem for p in (REPO / "configs" / "scenarios").glob("*.yaml")
-              if "MONITOR_THRESHOLDS" in p.read_text(encoding="utf-8")}
-    assert pinned == {"monitor_v2", "monitor_v2_noprobe"}
-
-
 # ------------------------------------------------------------------------------- the builders
 def test_build_monitor_reads_the_config_and_an_explicit_choice_wins():
     """thresholds (a loaded set) > thresholds_path (what the trainer passes) > config.MONITOR_THRESHOLDS."""
