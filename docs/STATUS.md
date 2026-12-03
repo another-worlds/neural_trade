@@ -19,7 +19,8 @@ round 6, graphics first, after the owner's critique)._
 - **GPU budget, stated before each launch:**
   - NT-333 up to its 3 GPU-hours (used 1.42);
   - NT-354's criterion-5 cell up to 20 GPU-minutes (used about 12);
-  - NT-312's measurement up to 60 GPU-minutes (running).
+  - NT-312's measurement up to 60 GPU-minutes (used 39.5);
+  - NT-357's full-block overfit run up to 30 GPU-minutes (running).
   - NT-336 waits for question G.
 
 ## Where things stand

@@ -5808,7 +5808,20 @@ changes).
 
 **The overfitting detectors must be able to fire on the default network: a structural bound or a sensitivity test**
 
-- **status:** in-progress (2026-12-04 02:40, D-080): `implementer-maths` on `nt-357` from 3022fbff. Filed 2026-12-03 night by the lead from qa-deep on NT-333
+- **status:** in-progress (2026-12-04 02:40, D-080): `implementer-maths` on `nt-357` from 3022fbff. Filed 2026-12-03 night by the lead from qa-deep on NT-333.
+  - **Implemented** (Opus max, ~664k tokens, ~104 min; head 62c32ca7, local).
+    - The target was committed alone (317b2db7). Then `configs/monitor_thresholds_v3.yaml` was committed alone (0975fdac,
+      sha256 4c9987b3...); it is opt-in, and the default stays v2.
+    - v3 = v2 plus per-layout thresholds for the two overfitting detectors: reference 0.5 / 0.25 (structural bounds);
+      binance_timed v2's values; other layouts v2's. No within-run normalisation put both layouts on one scale.
+    - **Criterion 1 is half met.** An injected small-block overfit on the reference layout fires `gap_growth` (epoch 7;
+      v2 would not). `val_far_below_baseline` does not fire (peak 0.014 and 0.039 against 0.25, below healthy runs'
+      0.085-0.099).
+    - Criterion 2: false alarms 0/18 and 0/18 on NT-333's cells, 0/40 and 0/44 on healthy reference runs.
+    - Criterion 3: fast suite passed (3 stale tests fixed and re-run); golden equal with v2 and v3.
+    - Found, not done (P2): the step detectors never run when an epoch has fewer than 10 batches.
+  - **Running in parallel:** qa-deep on 62c32ca7, and an `experimenter` GPU run (cap 30 GPU-minutes): a full-block
+    reference run of 40 epochs with no early stopping, under v3, to see whether `val_far` can fire at all.
 - **priority / type / role:** P2 / feature / implementer-maths (detector maths, D-077); QA: qa-deep
 - **area:** `src/neural_trade/training/monitor.py`, a new frozen thresholds file if a value changes, tests
 - **depends on:** NT-333's implementer part (the same files)
