@@ -259,3 +259,80 @@ def test_off_runs_no_detector_and_records_the_mode(
     assert not (ctx.run_dir / ALARMS_FILE).exists() and not (ctx.run_dir / "monitor.json").exists()
     assert _status(ctx.run_dir)["monitor_mode"] == "off"
     assert res is not None and _status(ctx.run_dir)["epochs_completed"] == 3
+
+
+# ------------------------------------------------------------------------------- the Callbacks registry entry
+def test_the_registry_entry_follows_the_mode():
+    from neural_trade.registries.callbacks import build_callbacks
+    from neural_trade.training.callbacks import TrainContext
+
+    ctx = TrainContext(model=None, indicator_layer=None, run_dir=None, run_id=None)
+    for mode, want in (("on", "on"), ("soft", "soft"), ("off", None)):
+        cfg = Config()
+        cfg.MONITOR_MODE = mode
+        made = build_callbacks(cfg, ctx, ["training_monitor"])          # 'off' is skipped, not refused
+        mons = [c for c in made if isinstance(c, TrainingMonitor)]
+        assert [m.mode for m in mons] == ([want] if want else [])
+
+
+def _registry_run(cfg, tmp_path, synthetic_bars, monkeypatch, mode, holder):
+    """A tiny run with ``training_monitor`` in Config.CALLBACKS (the registry path); the trainer then adds no monitor
+    of its own (it skips one when a TrainingMonitor is already in the list). The registry's monitor loads the real
+    thresholds file, so it is given the small divergence set here."""
+    import neural_trade.training.monitor as mon
+    import neural_trade.training.trainer as trainer_mod
+
+    th = Thresholds(data=DIVERGENCE, sha256="test")
+    monkeypatch.setattr(mon, "load_thresholds", lambda *a, **k: th)
+    monkeypatch.setattr(trainer_mod, "build_monitor", lambda *a, **k: None)   # only the registry's monitor runs
+    orig_init = TrainingMonitor.__init__
+
+    def init(self, *a, **k):
+        orig_init(self, *a, **k)
+        holder.append(self)
+
+    monkeypatch.setattr(TrainingMonitor, "__init__", init)
+    monkeypatch.chdir(tmp_path)
+    from neural_trade.experiments.run_context import RunContext
+
+    csv = tmp_path / "bars.csv"
+    synthetic_bars.to_csv(csv, index=False)
+    cfg.CSV_PATH = str(csv)
+    cfg.MAX_SEQUENCE_COUNT, cfg.BATCH_SIZE = 400, 32
+    cfg.EARLY = cfg.PATIENCE = 50
+    cfg.CALLBACKS = ["early_stopping", "model_checkpoint", "training_monitor"]
+    cfg.MONITOR_MODE = mode
+    ctx = RunContext.create(cfg, root=tmp_path / "runs")
+    res = trainer_mod.train_and_evaluate(config=ctx.config, run_context=ctx, epochs=4, force=True, calibrate=False,
+                                fit_calibration=False, extra_callbacks=[_Corrupt(at_batch=6, factor=1e3)])
+    return ctx, res
+
+
+def test_registry_monitor_soft_records_the_alarm_and_does_not_stop(
+        tiny_close_only_config, tmp_path, synthetic_bars, monkeypatch, run_eagerly):
+    holder: list = []
+    ctx, res = _registry_run(tiny_close_only_config, tmp_path, synthetic_bars, monkeypatch, "soft", holder)
+    assert res is not None and [m.mode for m in holder] == ["soft"]
+    recs = [r for r in read_alarms(ctx.run_dir) if r["detector"] == "divergence"]
+    assert recs and all(r["severity"] == "soft" for r in recs)
+    st = _status(ctx.run_dir)
+    assert st["monitor_mode"] == "soft" and st["epochs_completed"] == 4
+
+
+def test_registry_monitor_off_builds_no_monitor(
+        tiny_close_only_config, tmp_path, synthetic_bars, monkeypatch, run_eagerly):
+    holder: list = []
+    ctx, res = _registry_run(tiny_close_only_config, tmp_path, synthetic_bars, monkeypatch, "off", holder)
+    assert res is not None and holder == []
+    assert not (ctx.run_dir / ALARMS_FILE).exists()
+    assert _status(ctx.run_dir)["monitor_mode"] == "off"
+
+
+def test_registry_monitor_on_stops_and_records_the_mode(
+        tiny_close_only_config, tmp_path, synthetic_bars, monkeypatch, run_eagerly):
+    holder: list = []
+    with pytest.raises(HardAlarmError):
+        _registry_run(tiny_close_only_config, tmp_path, synthetic_bars, monkeypatch, "on", holder)
+    assert [m.mode for m in holder] == ["on"]
+    run_dir = next((tmp_path / "runs").rglob(ALARMS_FILE)).parent
+    assert _status(run_dir)["monitor_mode"] == "on"

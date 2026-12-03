@@ -476,7 +476,12 @@ def build_interactive_plot(config, context):
 @Callbacks.register(name="training_monitor", tags=["safety", "telemetry"])
 def build_training_monitor(config, context):
     """NT-327: the detectors-during-training monitor, without an output probe (the trainer adds its own with
-    a validation batch; this entry is for a ``Config.CALLBACKS`` list or a custom loop)."""
-    from neural_trade.training.monitor import TrainingMonitor
+    a validation batch; this entry is for a ``Config.CALLBACKS`` list or a custom loop). ``Config.MONITOR_MODE``
+    (NT-334) applies here too: ``soft`` builds a monitor whose alarms never stop the run; ``off`` builds nothing
+    (an empty list, which ``build_callbacks`` skips; a bare ``None`` would be refused as not a Callback)."""
+    from neural_trade.training.monitor import TrainingMonitor, monitor_mode_of
 
-    return TrainingMonitor(context.run_dir, run_id=context.run_id)
+    mode = monitor_mode_of(config)
+    if mode == "off":
+        return []
+    return TrainingMonitor(context.run_dir, run_id=context.run_id, mode=mode)
