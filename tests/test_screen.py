@@ -1278,7 +1278,7 @@ def test_resuming_a_screen_whose_record_says_another_variance_context_refuses_an
     # the remedy: a record with ``effective`` (since NT-323) resumes by pinning the recorded value; a record written
     # before NT-323 cannot resume at all (NT-360: no pin gives its old trial keys back), so it is never told to pin
     assert ("pin VARIANCE_CONTEXT: false in the spec's overrides" in msg) is not legacy
-    assert ("predates NT-323" in msg and "cannot resume" in msg and "new screen name" in msg
+    assert ("predate NT-323" in msg and "cannot resume" in msg and "new screen name" in msg
             and "DIRECTION_SKIP_INIT: 'glorot'" in msg) is legacy
     assert calls == []
     assert (out / "results.jsonl").read_text(encoding="utf-8") == before
@@ -1336,13 +1336,40 @@ def test_a_stored_screen_from_before_nt323_is_refused_as_unresumable_and_never_t
         run_screen(spec, store=store, trainer=trainer)
     msg = str(err.value)
     assert "spec-0ac1a9f1e70a.json" in msg and "16 rows" in msg
-    assert "cannot resume" in msg and "predates NT-323" in msg and "Run it under a new screen name" in msg
+    assert "cannot resume" in msg and "predate NT-323" in msg and "Run it under a new screen name" in msg
     assert "To resume as recorded" not in msg and "in the spec's overrides; to train" not in msg
     assert calls == [] and {p.name: p.read_bytes() for p in out.iterdir()} == before
     # why: the advice the old message gave cannot work on this record
     for pins in ({"VARIANCE_CONTEXT": False}, {k: STORED_CONFIG_FILL[k] for k in D073_DEFAULT_CHANGES}):
         keys = {t.key for t in build_trials(_pinned(spec_path, data, pins))}
         assert len(keys) == 16 and not keys & stored_keys, pins
+
+
+@pytest.mark.parametrize("pin", ["variance_context", "all_six_d073_keys"])
+def test_a_stored_screen_from_before_nt323_is_refused_even_when_the_spec_pins_the_old_values(tmp_path, pin):
+    """NT-360 repair round 1 (QA): a spec that pins the recorded VARIANCE_CONTEXT (or all six D-073 keys at their old
+    values) made the recorded and the spec's values equal, so it passed the guard, trained all 16 trials of the
+    stored example_6h again and wrote a second record beside the old one. A directory holding a record without
+    ``effective`` is now refused whatever the spec pins: no trainer call, the directory byte-identical."""
+    store, spec_path, data = _stored_example_6h(tmp_path)
+    out = store / "screens" / "example_6h"
+    before = {p.name: p.read_bytes() for p in out.iterdir()}
+    pins = ({"VARIANCE_CONTEXT": False} if pin == "variance_context"
+            else {k: STORED_CONFIG_FILL[k] for k in D073_DEFAULT_CHANGES})
+    spec = _pinned(spec_path, data, pins)
+    calls = []
+
+    def trainer(cfg, cache, *, calibrate):
+        calls.append(cfg)
+        return _stub_trainer(cfg, cache, calibrate=calibrate)
+
+    with pytest.raises(ScreenError) as err:
+        run_screen(spec, store=store, trainer=trainer)
+    msg = str(err.value)
+    assert "spec-0ac1a9f1e70a.json" in msg and "predate NT-323" in msg and "cannot resume" in msg
+    assert "Run it under a new screen name" in msg and "To resume as recorded" not in msg
+    assert calls == []
+    assert {p.name: p.read_bytes() for p in out.iterdir()} == before
 
 
 def test_the_refusal_names_only_d073s_default_changes(tmp_path, monkeypatch):

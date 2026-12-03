@@ -551,9 +551,10 @@ engine above (`scenario run`'s scoring is untouched; a change here never touches
   this way, and **cannot resume** (NT-360): its record has no `effective`, its trial keys were hashed
   against the defaults of that time, and `config_identity` hashes a field only when it differs from
   today's default, so no pin gives the old keys back (pinning `VARIANCE_CONTEXT`, or all six D-073
-  keys, still retrains every trial beside the stored ones; QA of NT-345 checked the six stored
-  screens). Run it under a new screen name; the refusal says so and lists D-073's six keys at their
-  old values. For a record with `effective` (written since NT-323), pin the recorded
+  keys, would retrain every trial beside the stored ones; QA of NT-345 checked the six stored
+  screens). So a directory holding any record without `effective` is refused whatever the spec pins,
+  a pinned spec included. Run it under a new screen name; the refusal says so and lists D-073's six
+  keys at their old values. For a record with `effective` (written since NT-323), pin the recorded
   `VARIANCE_CONTEXT` in the spec's `overrides` to resume as recorded, or use a new screen name to
   train the other way. A stored trial is skipped only when its whole Config matches, so a later
   default change also makes it train again. `merge_results` logs a warning when a directory's rows
