@@ -358,7 +358,7 @@ changes).
 | [NT-326](#nt-326) | P1 | feature | implementer-maths | blocked | Training contract, part 2: the maths at initialisation (loss values and units, gradient census, one-batch overfit) |
 | [NT-327](#nt-327) | P1 | feature | implementer | done | Detectors during training: the machine watches every logged signal and raises alarms |
 | [NT-328](#nt-328) | P1 | feature | implementer | done | A live training panel in Jupyter: the owner's lost panel, rebuilt on today's signals and NT-327's alarms |
-| [NT-329](#nt-329) | P1 | feature | implementer-maths | todo | The learning rate by measurement: an LR range test, and each arm's own LR in an A/B |
+| [NT-329](#nt-329) | P1 | feature | implementer-maths | in-progress | The learning rate by measurement: an LR range test, and each arm's own LR in an A/B |
 | [NT-330](#nt-330) | P1 | bug | implementer | done | Stored run configs load as the network they trained |
 | [NT-331](#nt-331) | P2 | feature | implementer | done | The screen trains the default network: the variance context in the screen's window cache |
 | [NT-332](#nt-332) | P1 | test | implementer | done | The probe stability test takes 19 GB and 18 minutes |
@@ -4835,7 +4835,9 @@ changes).
 
 **The learning rate by measurement: an LR range test, and each arm's own LR in an A/B**
 
-- **status:** todo
+- **status:** in-progress (2026-12-04 04:55, D-080): the CPU part (the command, the warning, the band's SPEC, tests)
+  by `implementer-maths` on `nt-329` from e3c679a5. Then the `experimenter` measures criteria 1 (the GPU time) and 3; the
+  lead writes criterion 4's rule
 - **priority / type / role:** P1 / feature / implementer-maths (D-077; the rule in the planning docs: lead)
 - **area:**
   - a new CLI command `neural-trade lr-range`;
@@ -5754,6 +5756,8 @@ changes).
        probed step times are measured against the probe-off cell, at one sha, interleaved, on a quiet machine (no
        suite running).
     - `custom_model.py`'s probe code is also changed by NT-326's branch, so the repair starts after NT-326's verdict.
+  - **Repair round 1 running** (2026-12-04 04:55): the same `implementer-maths`, on `nt-354c` from e3c679a5, which
+    includes NT-326.
 - **priority / type / role:** P1 / bug / implementer-maths (the training step, D-077); QA: qa-deep
 - **area:** `src/neural_trade/training/custom_model.py` (the probe's cadence, about line 816), tests
 - **why:**
