@@ -88,10 +88,12 @@ CONSTANT_STD = 1e-6     # a learnable-indicator channel whose std over the batch
 def _rules(batch: int) -> Dict[str, str]:
     """The derivation rules of v4, fixed before its measurements (written into the file)."""
     return {**RULES, "batch": (
-        f"every part measures the census's first {batch} synthetic windows (v1-v3: 12). At 12 windows a few windows "
+        f"every part but the overfit measures the census's first min({batch}, 7680 // LOOKBACK) synthetic windows "
+        f"(preflight_maths.maths_batch: {batch} at the reference 60 bars, 32 at 240, whose indicator matrices are T x T: "
+        f"128 windows of 240 bars took 8 minutes and 30 GB on the CPU; v1-v3: 12). At 12 windows a few windows "
         f"whose variance head starts small dominate the NLL's gradient, and so every share's denominator. On the "
         f"default's development draws (runs/impl_logs/nt-326/round2/batch_pilot.*, batch_margin.py), NLL's norm "
-        f"spread 1.9 / 1.3 / 2.4 decades (trunk / head / indicator) over 20 draws at 12 windows, 1.0 / 0.9 / 1.3 over "
+        f"spread 1.9 / 1.3 / 2.4 decades (trunk / head / indicator) over 20 draws at 12 windows, 1.0 / 1.1 / 1.3 over "
         f"13 at 128, and the Casimir hinge was exactly 0 in 9 of the 20 and in none of the 13. With this file's "
         f"margin rule, the share bounds of the non-hinge terms were 3.1 decades wide (median) at 12 windows and 1.9 "
         f"at 128. The cost: the gradient census takes about 3 times as long")}
@@ -130,14 +132,15 @@ RULES = {
                       f"min(1, largest x M_hi)] over every draw that checks the (term, group), rounded outward to 3 "
                       f"significant digits; none when fewer than {MIN_DRAWS} draws check it. Each M is the smallest of "
                       f"{list(MARGIN_GRID)} at which two held-out replays of the calibration draws block no draw (each "
-                      f"draw judged against the bounds of the other seeds' draws, and against those of the other "
-                      f"configurations' draws), then one grid step above it, for draws and architectures the "
+                      f"draw judged against the bounds of the other seeds' draws, and against those of the other measured "
+                      f"models' draws, configurations whose measurements agree being one model), then one grid step above it, for draws and architectures the "
                       f"calibration did not see. The share was kept against the alternatives measured on the 210 v3 "
                       f"draws (runs/impl_logs/nt-326/round2/stat_candidates.*): without NLL in the denominator, or "
                       f"relative to the median or the geometric mean of the group's terms, the median spread between "
                       f"draws was 1.37-1.49 decades against the share's 1.56, and the widest 2.36-2.85 against 2.71: "
                       f"5-12% narrower at best, because the spread comes from the hinges and the variance terms as well "
-                      f"as from NLL. The larger census batch removed most of it (rule 'batch'). Only the share "
+                      f"as from NLL. The larger census batch did more: NLL's norm spread fell by about a decade and the bounds "
+                      f"the margin rule picks narrowed by 1.2 decades (rule 'batch'). Only the share "
                       f"saturates when one term takes over a group, which is what the upper bound must catch (Casimir "
                       f"x1000: 56-70% of a group)",
     "hinges": "a hinge (gradient.hinges) has no lower share bound: a draw can put a single window just past its "
@@ -150,9 +153,10 @@ RULES = {
     "indicator_output": f"FIXED: a channel whose std over the batch and the window is below {CONSTANT_STD:g} is "
                         f"constant; at most as many constant channels as any draw has, and a smallest channel std of "
                         f"at least a tenth of the smallest over the draws (rounded down)",
-    "overfit_steps": f"K = {K_STEPS} train_steps on the census batch, the stochastic layers and the metrics reset "
-                     f"before each (one fixed noise draw; the step's own loss, not Keras's running mean), then the "
-                     f"loss after the K-th update with the same draw",
+    "overfit_steps": f"K = {K_STEPS} train_steps on the first 12 census windows (preflight_maths.OVERFIT_BATCH: fitting one small batch is the question, and 10 steps on 128 windows cost about 35 s on the CPU), with the weights "
+                     f"the first training step uses, the stochastic layers and the metrics reset before each (one "
+                     f"fixed noise draw; the step's own loss, not Keras's running mean), then the loss after the "
+                     f"K-th update with the same draw",
     "overfit_min_reduction": f"the statistic 1 - mean(loss after the last {TAIL} updates) / |loss before the first|; "
                              f"the threshold is half of the smallest over all draws, rounded down to 0.01",
 }
@@ -268,6 +272,29 @@ def collect(runs_root: Path) -> Dict[str, Dict[str, Any]]:
 
 
 # ------------------------------------------------------------------------------------------------ measuring
+#: the marks of a failure of the machine, not of the measured code (memory, the paging file, a DLL that cannot load):
+#: such a draw is measured again and never counted as a healthy draw, a pass or a block
+INFRA_MARKERS = ("ResourceExhausted", "OOM when allocating", "MemoryError", "Unable to allocate", "bad_alloc",
+                 "paging file", "Файл подкачки", "DLL load failed")
+MAX_ATTEMPTS = 4
+
+
+def is_infrastructure_failure(text: str) -> bool:
+    return any(m in str(text) for m in INFRA_MARKERS)
+
+
+def needs_measuring(path: Path) -> bool:
+    """A draw is (re)measured when its file is missing, unreadable (a crash while writing) or records an
+    infrastructure failure."""
+    if not path.exists():
+        return True
+    try:
+        r = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return True
+    return bool(r.get("infrastructure")) or ("error" in r and is_infrastructure_failure(r["error"]))
+
+
 def measure_one(config_json: str, out_path: str, steps: int, parts=None, seed=None) -> int:
     import neural_trade  # noqa: F401  (CUDA DLL path before tensorflow)
     from neural_trade.core.config import Config
@@ -279,7 +306,8 @@ def measure_one(config_json: str, out_path: str, steps: int, parts=None, seed=No
     try:
         res = pm.measure(cfg, steps=steps, parts=tuple(parts or pm.PARTS), seed=seed)
     except Exception as exc:
-        res = {"error": f"{type(exc).__name__}: {exc}", "seed": seed}
+        text = f"{type(exc).__name__}: {exc}"
+        res = {"error": text, "infrastructure": is_infrastructure_failure(text), "seed": seed}
     res["wall_seconds"] = round(time.perf_counter() - t0, 2)
     old = Path(out_path)
     if parts and old.exists() and "error" not in res:   # re-measured parts replace their keys in the stored result
@@ -307,7 +335,7 @@ def run_all(runs_root: Path, out: Path, workers: int, limit: int, parts=None, dr
         cfg_path.parent.mkdir(exist_ok=True)
         cfg_path.write_text(json.dumps(rec["config"].to_dict(), default=str), encoding="utf-8")
         for k, seed in enumerate(seeds):
-            if parts or not (meas / f"{key}_d{k}.json").exists():
+            if parts or needs_measuring(meas / f"{key}_d{k}.json"):
                 pending.append((key, k, seed))
     lookback = {key: int(rec["config"].LOOKBACK) for key, rec in configs.items()}
     pending = [p for p in pending if (not keys or p[0] in keys) and min_lookback <= lookback[p[0]] <= max_lookback]
@@ -317,22 +345,49 @@ def run_all(runs_root: Path, out: Path, workers: int, limit: int, parts=None, dr
           flush=True)
     env = dict(os.environ, CUDA_VISIBLE_DEVICES="-1", TF_CPP_MIN_LOG_LEVEL="2", PYTHONIOENCODING="utf-8",
                PYTHONPATH=str(ROOT / "src") + os.pathsep + os.environ.get("PYTHONPATH", ""))
-    running: List[Tuple[str, subprocess.Popen]] = []
-    t0 = time.time()
+    run_measurements([(f"{key}_d{k}", out / "cfg" / f"{key}.json", meas / f"{key}_d{k}.json", seed)
+                      for key, k, seed in pending], workers, env, out / "reruns.jsonl", parts)
+
+
+def run_measurements(jobs, workers: int, env, rerun_log: Path, parts=None) -> int:
+    """Measure ``jobs`` ((label, config json, out json, seed)) in ``workers`` subprocesses of ``--one``. A draw that
+    fails on the machine (no output file, an unreadable one, or an infrastructure error: ``INFRA_MARKERS``) is
+    measured again, up to ``MAX_ATTEMPTS`` times; every re-run is appended to ``rerun_log`` with the tail of the
+    subprocess's stderr. Returns the number of re-runs."""
+    import tempfile
+    pending = [(label, cfg_path, out_path, seed, 1) for label, cfg_path, out_path, seed in jobs]
+    running: List[Tuple[Any, subprocess.Popen, Any]] = []
+    t0, reruns = time.time(), 0
     while pending or running:
         while pending and len(running) < workers:
-            key, k, seed = pending.pop(0)
-            cmd = [sys.executable, str(Path(__file__).resolve()), "--one", str(out / "cfg" / f"{key}.json"),
-                   str(meas / f"{key}_d{k}.json"), "--steps", str(K_STEPS), "--seed", str(seed)] + \
-                (["--parts", *parts] if parts else [])
-            running.append((f"{key}_d{k}", subprocess.Popen(cmd, env=env, stdout=subprocess.DEVNULL,
-                                                            stderr=subprocess.DEVNULL)))
+            job = pending.pop(0)
+            label, cfg_path, out_path, seed, attempt = job
+            cmd = [sys.executable, str(Path(__file__).resolve()), "--one", str(cfg_path), str(out_path),
+                   "--steps", str(K_STEPS), "--seed", str(seed)] + (["--parts", *parts] if parts else [])
+            err = tempfile.TemporaryFile()
+            running.append((job, subprocess.Popen(cmd, env=env, stdout=subprocess.DEVNULL, stderr=err), err))
         time.sleep(2.0)
         for item in list(running):
-            if item[1].poll() is not None:
-                running.remove(item)
-                print(f"done {item[0]} rc={item[1].returncode} ({len(pending)} pending, {time.time() - t0:.0f} s)",
-                      flush=True)
+            job, proc, err = item
+            if proc.poll() is None:
+                continue
+            running.remove(item)
+            label, cfg_path, out_path, seed, attempt = job
+            err.seek(0, 2)
+            err.seek(max(0, err.tell() - 2000))
+            tail = err.read().decode("utf-8", "replace")
+            err.close()
+            failed = needs_measuring(Path(out_path)) or (proc.returncode != 0 and not Path(out_path).exists())
+            if failed and attempt < MAX_ATTEMPTS:
+                reruns += 1
+                with open(rerun_log, "a", encoding="utf-8") as fh:
+                    fh.write(json.dumps({"draw": label, "attempt": attempt, "returncode": proc.returncode,
+                                         "time": time.strftime("%Y-%m-%dT%H:%M:%S"), "stderr_tail": tail[-600:]}) + "\n")
+                pending.append((label, cfg_path, out_path, seed, attempt + 1))
+            state = "done" if not failed else ("RERUN" if attempt < MAX_ATTEMPTS else "GAVE UP (infrastructure)")
+            print(f"{state} {label} rc={proc.returncode} attempt {attempt} ({len(pending)} pending, {reruns} re-runs, "
+                  f"{time.time() - t0:.0f} s)", flush=True)
+    return reruns
 
 
 # ------------------------------------------------------------------------------------------------ deriving
@@ -348,6 +403,19 @@ def _sig(x: float, direction: str) -> float:
 
 def _floor_to(x: float, step: float) -> float:
     return math.floor(x / step + 1e-9) * step
+
+
+def _model_groups(runs) -> Dict[str, str]:
+    """configuration key -> the key of the first configuration whose measured shares agree with its own at every
+    draw (to 6 significant digits): configurations that differ only in fields the census never reaches."""
+    sig: Dict[str, Tuple] = {}
+    for (key, k), r in sorted(runs.items()):
+        rows = tuple(sorted((t, grp, float(f"{rec['share']:.6g}")) for t, by in r["gradient"]["terms"].items()
+                            for grp, rec in by.items()))
+        sig.setdefault(key, ())
+        sig[key] = sig[key] + ((k, rows),)
+    first: Dict[Tuple, str] = {}
+    return {key: first.setdefault(s, key) for key, s in sorted(sig.items())}
 
 
 def _heldout_blocked(xs: List[Tuple[str, int, float]], m: float, side: str) -> set:
@@ -498,6 +566,12 @@ def derive(out: Path, measured: Optional[Path] = None) -> Dict[str, Any]:
         if term not in hinges and any(len(states) == 2 for states in by_key.values()):
             hinges[term] = ("exactly 0 in some draws and not in others of one configuration in the calibration: a "
                             "hinge at its threshold")
+    # leave-one-configuration-out holds out whole groups of configurations that measure the identical model (their
+    # shares at every draw agree to 6 digits): a held-out configuration must not stay in through its twins
+    model_of = _model_groups(runs)
+    shares_keyed = {p: [(model_of[key], k, x) for key, k, x in xs] for p, xs in shares_keyed.items()}
+    gshare_keyed = {g: [(model_of[key], k, x) for key, k, x in xs] for g, xs in gshare_keyed.items()}
+    stats["distinct_models"] = len(set(model_of.values()))
     series = {p: xs for p, xs in shares_keyed.items() if len(xs) >= MIN_DRAWS}
     m_hi, hi_counts = _choose_margin(series, "hi")
     m_lo, lo_counts = _choose_margin({p: xs for p, xs in series.items() if p[0] not in hinges}, "lo")
@@ -541,7 +615,8 @@ def derive(out: Path, measured: Optional[Path] = None) -> Dict[str, Any]:
                     "the configured weights, not the calibrated ones that train"}],
         "rules": _rules(pm.MATHS_BATCH),
         "calibration": {"n_configurations": len(index), "draws_per_configuration": len(seeds), "seeds": seeds,
-                        "batch": pm.MATHS_BATCH, "weights": "calibrated (train_and_evaluate(calibrate=True))",
+                        "batch": pm.MATHS_BATCH, "window_bars": pm.MATHS_WINDOW_BARS,
+                        "weights": "calibrated (train_and_evaluate(calibrate=True))",
                         "n_measurements": len(runs), "n_failed_to_run": len(failed),
                         "measurements": src.as_posix() + "/"},
         "loss_at_init": {"rel_tol": rel_tol, "abs_tol": abs_tol, "direction_ln2_band": DIRECTION_BAND},

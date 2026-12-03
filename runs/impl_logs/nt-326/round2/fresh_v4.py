@@ -14,9 +14,7 @@ import argparse
 import json
 import math
 import os
-import subprocess
 import sys
-import time
 from pathlib import Path
 
 K_FIRST, K_LAST = 61, 69         # 9 fresh seeds per (configuration, N): 6 x 2 x 9 = 108 draws
@@ -64,32 +62,21 @@ def stem(label, n, k):
 if args.measure:
     import neural_trade  # noqa: F401
     from neural_trade.training.preflight import CENSUS_SEED
-    pending = []
+    sys.path.insert(0, str(WT / "scripts"))
+    import calibrate_preflight as cp
+    jobs = []
     for label, n, cfg in configs():
         cfg_path = OUT / "cfg" / f"{stem(label, n, 0)[:-3]}.json"
         cfg_path.write_text(json.dumps(cfg.to_dict(), default=str), encoding="utf-8")
         for k in range(K_FIRST, K_LAST + 1):
-            if not (OUT / "measurements" / f"{stem(label, n, k)}.json").exists():
-                pending.append((label, n, k, cfg_path))
+            out = OUT / "measurements" / f"{stem(label, n, k)}.json"
+            if cp.needs_measuring(out):
+                jobs.append((stem(label, n, k), cfg_path, out, CENSUS_SEED + SEED_STEP * k))
     env = dict(os.environ, CUDA_VISIBLE_DEVICES="-1", TF_CPP_MIN_LOG_LEVEL="2", PYTHONIOENCODING="utf-8",
                PYTHONPATH=str(WT / "src") + os.pathsep + os.environ.get("PYTHONPATH", ""))
-    script = WT / "scripts" / "calibrate_preflight.py"
-    running, t0 = [], time.time()
-    print(f"{len(pending)} fresh draws to measure, {args.workers} workers", flush=True)
-    while pending or running:
-        while pending and len(running) < args.workers:
-            label, n, k, cfg_path = pending.pop(0)
-            out = OUT / "measurements" / f"{stem(label, n, k)}.json"
-            cmd = [sys.executable, str(script), "--one", str(cfg_path), str(out), "--steps", "10",
-                   "--seed", str(CENSUS_SEED + SEED_STEP * k)]
-            running.append((stem(label, n, k), subprocess.Popen(cmd, env=env, stdout=subprocess.DEVNULL,
-                                                                stderr=subprocess.DEVNULL)))
-        time.sleep(3.0)
-        for item in list(running):
-            if item[1].poll() is not None:
-                running.remove(item)
-                print(f"done {item[0]} rc={item[1].returncode} ({len(pending)} pending, {time.time() - t0:.0f} s)",
-                      flush=True)
+    print(f"{len(jobs)} fresh draws to measure, {args.workers} workers", flush=True)
+    reruns = cp.run_measurements(jobs, args.workers, env, OUT / "reruns.jsonl")
+    print(f"re-runs after an infrastructure failure: {reruns}", flush=True)
 
 if args.judge:
     import neural_trade  # noqa: F401
@@ -105,8 +92,9 @@ if args.judge:
                 rows.append({"config": label, "N": n, "k": k, "missing": True})
                 continue
             meas = json.loads(p.read_text(encoding="utf-8"))
-            if "error" in meas:
-                rows.append({"config": label, "N": n, "k": k, "error": meas["error"]})
+            if "error" in meas:   # never counted: an infrastructure failure is re-measured, a code error reported
+                rows.append({"config": label, "N": n, "k": k, "error": meas["error"],
+                             "infrastructure": bool(meas.get("infrastructure"))})
                 continue
             findings = pm.judge(meas, thr, cfg)
             viol = [f for f in findings if f.level == "violation"]
@@ -125,11 +113,15 @@ if args.judge:
                          "closest_share_margin": closest[:2]})
     measured = [r for r in rows if "violations" in r]
     blocked = [r for r in measured if r["violations"]]
+    rerun_log = OUT / "reruns.jsonl"
+    n_reruns = len(rerun_log.read_text(encoding="utf-8").splitlines()) if rerun_log.exists() else 0
     lines = [f"# NT-326 round 2: fresh draws against {pm.THRESHOLDS_PATH.name} (sha256 {thr['sha256']})", "",
              f"Configurations: {', '.join(c[0] for c in CONFIGS)}, each at N = 3 and 4; census seeds k = {K_FIRST}"
              f"..{K_LAST} (never used before this round). Target: at most 1 false block in at least 100 draws.", "",
              f"**{len(measured)} draws measured, {len(blocked)} blocked**; {len(rows) - len(measured)} missing or "
-             f"failed to run.", "", "| configuration | N | k | violations | closest share margin |", "|---|---|---|---|---|"]
+             f"failed to run (not counted). Draws re-measured after an infrastructure failure (memory, the paging "
+             f"file): {n_reruns} (reruns.jsonl).", "",
+             "| configuration | N | k | violations | closest share margin |", "|---|---|---|---|---|"]
     for r in rows:
         if "violations" not in r:
             lines.append(f"| {r['config']} | {r['N']} | {r['k']} | {r.get('error', 'missing')} | - |")
@@ -139,6 +131,7 @@ if args.judge:
         lines.append(f"| {r['config']} | {r['N']} | {r['k']} | {v} | {c} |")
     (OUT / "table.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     (OUT / "fresh.json").write_text(json.dumps(rows, indent=1, default=str), encoding="utf-8")
-    print(f"{len(measured)} draws measured, {len(blocked)} blocked; missing or failed: {len(rows) - len(measured)}")
+    print(f"{len(measured)} draws measured, {len(blocked)} blocked; missing or failed (not counted): "
+          f"{len(rows) - len(measured)}; re-runs after an infrastructure failure: {n_reruns}")
     for r in blocked:
         print(f"  BLOCKED {r['config']} N={r['N']} k={r['k']}: " + "; ".join(x["message"][:160] for x in r["violations"]))

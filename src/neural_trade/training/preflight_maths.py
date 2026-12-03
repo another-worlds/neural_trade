@@ -55,14 +55,22 @@ logger = logging.getLogger(__name__)
 #: the measurement this module makes (the forward, the overfit statistic, the recorded parts). A thresholds file is
 #: calibrated on one spec and judges only measurements of it (its ``spec``, :func:`thresholds_spec`)
 SPEC = 3
-#: the number of census windows the maths parts measure (the knob census keeps its own 12)
+#: the census windows the maths parts measure (the knob census keeps its own 12): at 12 a few windows whose
+#: variance head starts small dominate the NLL's gradient and so every share (scripts/calibrate_preflight.py). A
+#: budget of window-bars, 128 windows of the reference 60 bars: a longer LOOKBACK gets fewer windows (the learnable
+#: indicators build batch x T x T matrices: 128 windows of 240 bars took 8 minutes and 30 GB on the CPU)
+MATHS_WINDOW_BARS = 7680
 MATHS_BATCH = 128
+#: the windows the one-batch overfit trains on (the first of the census's): fitting one small batch is the question,
+#: and 10 steps on 128 windows cost about 35 s on the CPU against about 8 on 12
+OVERFIT_BATCH = 12
 _CONFIGS = Path(__file__).resolve().parents[3] / "configs"
 THRESHOLDS_PATH = _CONFIGS / "preflight_thresholds_v3.yaml"
 #: the earlier files, frozen (D-064) and no longer judged: v1 (the training=False gradient census, a running-mean
 #: overfit, the exemptions in code; spec 1) and v2 (spec 2, never wired: share bounds on the near-threshold hinges)
 THRESHOLDS_V1_PATH = _CONFIGS / "preflight_thresholds_v1.yaml"
 THRESHOLDS_V2_PATH = _CONFIGS / "preflight_thresholds_v2.yaml"
+THRESHOLDS_V3_PATH = _CONFIGS / "preflight_thresholds_v3.yaml"
 GROUPS = ("trunk", "head", "indicator")
 DEFAULT_STEPS = 10
 INDICATOR_LAYER = "learnable_indicators"
@@ -294,12 +302,14 @@ def _indicator_outputs(census) -> Optional[Dict[str, Any]]:
 
 
 def _overfit(census, model, steps: int) -> Dict[str, Any]:
-    """``steps`` ``train_step``s of the model's own optimizers on the census batch, the stochastic layers and the
-    metrics reset before each, so ``loss[k]`` is the training loss after ``k`` updates under one fixed noise draw;
-    ``loss[steps]`` and every component after the last update come from one more forward with the same draw."""
+    """``steps`` ``train_step``s of the model's own optimizers (and the weights the first training step uses) on the
+    first ``OVERFIT_BATCH`` census windows, the stochastic layers and the metrics reset before each, so ``loss[k]`` is
+    the training loss after ``k`` updates under one fixed noise draw; ``loss[steps]`` and every component after the
+    last update come from one more forward with the same draw."""
     from neural_trade.core.horizons import predictive_outputs_type
     from neural_trade.training.reset import reset_stateful_rngs
-    d = census.base["data"]
+    n = OVERFIT_BATCH
+    d = {key: census.base["data"][key][:n] for key in ("x", "y", "last_close", "ext")}
     base = census.base["model"]
     batch = (d["x"], d["y"], d["last_close"], d["ext"])
     history: List[float] = []
@@ -314,7 +324,7 @@ def _overfit(census, model, steps: int) -> Dict[str, Any]:
     comps = model.custom_loss(d["x"], d["y"], pred[:3 * model.n_horizons], d["last_close"], d["ext"],
                               vacuum_overflow=heads.vacuum_overflow)
     history.append(float(comps.total))
-    return {"steps": int(steps), "loss": history, "after": _floats(comps)}
+    return {"steps": int(steps), "batch": int(n), "loss": history, "after": _floats(comps)}
 
 
 def reduction(history: List[float], steps: int, tail: int = 3) -> float:
@@ -328,6 +338,13 @@ def reduction(history: List[float], steps: int, tail: int = 3) -> float:
 
 
 PARTS = ("terms", "units", "gradient", "overfit")
+
+
+def maths_batch(cfg) -> int:
+    """The census windows of the maths parts for ``cfg``: ``MATHS_WINDOW_BARS // LOOKBACK``, at most ``MATHS_BATCH``
+    (128 at the reference 60 bars, 64 at 120, 32 at 240) and at least ``OVERFIT_BATCH``."""
+    lookback = max(1, int(getattr(cfg, "LOOKBACK", 60) or 60))
+    return int(max(OVERFIT_BATCH, min(MATHS_BATCH, MATHS_WINDOW_BARS // lookback)))
 
 
 def _weight_names() -> Tuple[str, ...]:
@@ -371,7 +388,7 @@ def measure(cfg: Config, *, steps: int = DEFAULT_STEPS, parts=PARTS, seed: Optio
     "terms, units, gradient" and "overfit" in two subprocesses side by side). Plain numbers, no judgement. ``seed``
     is the census draw (the model's initial weights, the batch and the noise; ``preflight.CENSUS_SEED`` by default,
     which is what the preflight uses; the calibration measures other draws too). ``batch`` is the number of census
-    windows (``MATHS_BATCH`` by default). ``calibrated``: whether the run calibrates its loss weights before training
+    windows (``maths_batch(cfg)`` by default). ``calibrated``: whether the run calibrates its loss weights before training
     (``train_and_evaluate(calibrate=...)``); every part is measured with the weights the first training step uses.
 
     Runs in whichever process calls it (the preflight calls it in a CPU subprocess); the caller must have loaded the
@@ -380,7 +397,7 @@ def measure(cfg: Config, *, steps: int = DEFAULT_STEPS, parts=PARTS, seed: Optio
     from neural_trade.training.preflight import _Census
     t0 = time.perf_counter()
     timings: Dict[str, float] = {}
-    b = int(batch or MATHS_BATCH)
+    b = int(batch or maths_batch(cfg))
     census = _Census(cfg, batch=b, step=False, seed=seed)
     model, _pair = census._custom(census.cfg, census.base["model"])
     weights = _set_training_weights(census, model, calibrated)

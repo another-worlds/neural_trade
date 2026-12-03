@@ -1,0 +1,31 @@
+dc31e3fa55dad473bdd8d63f6b2b3004af5d3db7
+pilot: batch_pilot.py on configs/default.yaml, k=0..19 (development seeds), spec 3 code of dc31e3fa with the batch passed explicitly
+
+batch 12: 20 draws; seconds per draw median 17.9 (gradient part 8.9); casimir exactly 0 in 9 draws
+  share spread (decades, max/min) over (term, group): median 0.95, max 3.83 (('vac_overflow', 'indicator'))
+  NLL norm spread (decades): trunk 1.90, head 1.31, indicator 2.39
+  widest: vac_overflow/indicator 3.83, casimir/indicator 3.83, vac_overflow/trunk 2.78, casimir/trunk 2.23, casimir/head 1.82, point/indicator 1.56
+batch 64: 17 draws; seconds per draw median 26.0 (gradient part 16.4); casimir exactly 0 in 1 draws
+  share spread (decades, max/min) over (term, group): median 0.73, max 5.10 (('casimir', 'indicator'))
+  NLL norm spread (decades): trunk 1.56, head 1.30, indicator 1.89
+  widest: casimir/indicator 5.10, casimir/trunk 3.76, casimir/head 3.16, vac_overflow/indicator 2.63, vac_overflow/trunk 2.46, hd/indicator 1.82
+batch 128: 13 draws; seconds per draw median 37.4 (gradient part 26.9); casimir exactly 0 in 0 draws
+  share spread (decades, max/min) over (term, group): median 0.88, max 4.22 (('casimir', 'indicator'))
+  NLL norm spread (decades): trunk 1.03, head 1.08, indicator 1.28
+  widest: casimir/indicator 4.22, casimir/trunk 2.88, casimir/head 2.64, vac_overflow/indicator 1.56, hd/indicator 1.44, t_perp/indicator 1.37
+
+batch 12 (20 draws): upper blocked by M {1.5: 3, 2.0: 2, 3.0: 1, 5.0: 1, 10.0: 0, 20.0: 0} -> M_hi 20.0; lower blocked {1.5: 6, 2.0: 5, 3.0: 1, 5.0: 1, 10.0: 0, 20.0: 0} -> M_lo 20.0; bound width (decades, non-hinge pairs) median 3.07, max 3.93
+batch 64 (17 draws): upper blocked by M {1.5: 2, 2.0: 1, 3.0: 1, 5.0: 0, 10.0: 0, 20.0: 0} -> M_hi 10.0; lower blocked {1.5: 4, 2.0: 2, 3.0: 0, 5.0: 0, 10.0: 0, 20.0: 0} -> M_lo 5.0; bound width (decades, non-hinge pairs) median 2.30, max 3.13
+batch 128 (13 draws): upper blocked by M {1.5: 4, 2.0: 0, 3.0: 0, 5.0: 0, 10.0: 0, 20.0: 0} -> M_hi 3.0; lower blocked {1.5: 3, 2.0: 2, 3.0: 0, 5.0: 0, 10.0: 0, 20.0: 0} -> M_lo 5.0; bound width (decades, non-hinge pairs) median 1.88, max 2.61
+
+share statistics on v3's 210 draws (calibration_v2 measurements):
+210 draws, 42 configurations (calibration_v2)
+statistic     median spread  max spread  LOCO draws blocked at M = 1.5 / 2.0 / 3.0 / 5.0 / 10.0
+share                 1.558       2.714  3 / 2 / 1 / 0 / 0
+share_xnll            1.375       2.854  8 / 4 / 1 / 0 / 0
+rel_med               1.485       2.705  9 / 2 / 0 / 0 / 0
+rel_gmean             1.372        2.36  5 / 2 / 0 / 0 / 0
+odds                  1.799       2.717  4 / 3 / 1 / 0 / 0
+abs                   1.939       3.729  17 / 12 / 6 / 1 / 0
+widest share_xnll pairs: [(2.854, 'share_xnll:casimir:indicator'), (2.156, 'share_xnll:hd:indicator'), (2.018, 'share_xnll:t_perp:indicator'), (2.015, 'share_xnll:vac_overflow:indicator'), (1.978, 'share_xnll:hd:trunk'), (1.961, 'share_xnll:soft_ece:indicator'), (1.904, 'share_xnll:casimir:head'), (1.847, 'share_xnll:coherence:indicator')]
+widest share pairs: [(2.714, 'share:casimir:indicator'), (2.235, 'share:hd:head'), (2.215, 'share:hd:indicator'), (2.079, 'share:soft_ece:indicator'), (1.959, 'share:vac_overflow:indicator'), (1.955, 'share:hd:trunk'), (1.952, 'share:t_perp:indicator'), (1.938, 'share:coherence:indicator')]
