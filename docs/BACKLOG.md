@@ -378,9 +378,9 @@ changes).
 | [NT-346](#nt-346) | P3 | test | implementer | todo | The probe-value test compares against a Windows fixture: compute the old probe in the test instead |
 | [NT-347](#nt-347) | P2 | bug | lead | todo | The hub's live defects found by its critique (recs 7 and 8, and the question ages) |
 | [NT-348](#nt-348) | P2 | test infrastructure | implementer | todo | CI's `unit` job takes 40-53 minutes, against about 18 in OPERATING_MODEL: the 30-minute clause trips on every push |
-| [NT-349](#nt-349) | P1 | feature | implementer | in-progress | The hub's data model (phase P0): standard schemas, one generator from repository files, tolerances, the roles registry |
-| [NT-350](#nt-350) | P1 | feature | implementer | todo | The new hub page (phase P1): the owner's desk, the task relay, decisions, goals and milestones, health and resources, and the team with role holders |
-| [NT-351](#nt-351) | P1 | governance | lead | in-progress | Role holders: the owner's delegate and the newcomer test (D-079) |
+| [NT-349](#nt-349) | P1 | feature | implementer | done | The hub's data model (phase P0): standard schemas, one generator from repository files, tolerances, the roles registry |
+| [NT-350](#nt-350) | P1 | feature | implementer | in-progress | The new hub page (phase P1): the owner's desk, the task relay, decisions, goals and milestones, health and resources, and the team with role holders |
+| [NT-351](#nt-351) | P1 | governance | lead | done | Role holders: the owner's delegate and the newcomer test (D-079) |
 | [NT-352](#nt-352) | P3 | docs | lead | todo | Docs drift the newcomer test found: the BACKLOG index rows for NT-305 onward, and ROADMAP tracks for the training safety and accuracy work |
 
 ## Items
@@ -5093,7 +5093,8 @@ changes).
 
 **The hub's data model (phase P0): standard schemas, one generator from repository files, tolerances, the roles registry**
 
-- **status:** in-progress (2026-12-03 evening): `implementer` (Opus medium) on `nt-349` from 45946645, worktree
+- **status:** done (2026-12-03 night): QA PASS 8/8, merged dae10c62 (pushed in 43781917), CI green (run 47138459924).
+  History: `implementer` (Opus medium) on `nt-349` from 45946645, worktree
   `D:/Разобрать/nt/nt_349` (filed the same day by the lead; the owner approved G0, D-079).
   - Round 1 (~257k tokens, ~18 min): code 0b7b2ebf, logs 727c6144, all 8 criteria claimed.
     - 17 schemas, 20 tests; the model has 15 tolerances, 12 roles, 16 RAID entries and 19 items in flight;
@@ -5258,7 +5259,7 @@ changes).
 
 **Role holders: the owner's delegate and the newcomer test (D-079)**
 
-- **status:** in-progress (2026-12-03, the lead):
+- **status:** done (2026-12-03 night):
   - done: `owner-delegate.md`, `agent_guard.py` (the hook run on owner-delegate allow, Explore allow, general-purpose
     deny), OPERATING_MODEL, question J;
   - done: the baseline newcomer test (`Explore`, about 178k tokens, 8.8 min). Its report and triage are in
@@ -5272,7 +5273,8 @@ changes).
       the tracker.
     - The delegate is read-only and pinned. OPERATING_MODEL agrees with it and with `delegation.json`.
     - The newcomer report's triage was spot-checked. QA corrected the count of fixed gaps from fourteen to sixteen.
-  - **Done when CI is green on the pushed merge.**
+  - **Done:** QA PASS 5/5, CI green on 43781917 (run 47138459924). The newcomer test reruns at G2 on the new hub
+    (NT-350).
 - **priority / type / role:** P1 / governance / lead (agent files, the hook, OPERATING_MODEL); QA: `qa`, batched with
   NT-349
 - **area:** `.claude/agents/owner-delegate.md`, `.claude/hooks/agent_guard.py`, `docs/hub/newcomer_test.md`,

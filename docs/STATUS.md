@@ -30,6 +30,7 @@ round 6, graphics first, after the owner's critique)._
   - **CI green on 7f69de6e** (run 47084349126): the hub vision board, rounds 4 and 5. The `unit` job now runs 40-53
     minutes (NT-348).
   - **CI green on 427715b5** (run 47117563365): the hub vision's round 6, graphics first, and the text budget check (D-078).
+  - **CI green on 43781917** (run 47138459924): NT-349 merged (the hub's data model); NT-349 and NT-351 are done.
 - **Model quality** (unchanged tonight): the default network is the hygiene bundle (D-073, NT-323 done), level with HAR
   and a 13-feature logistic on the same bars, not above them. New: every report carries the honest yardsticks (NT-309):
   rv_gauss, HAR, contrarian, unmasked AUC, and the network-minus-baseline gaps with the report's own noise z. On four
