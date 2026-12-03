@@ -4384,7 +4384,7 @@ changes).
 
 **NT-307 follow-ups: the logistic start without a zero deep kernel, and three test gaps**
 
-- **status:** in-progress (2026-12-03 22:45, D-080): `implementer` (Opus medium) on `nt-322` from 76a932b1
+- **status:** in-progress (2026-12-03 22:25, D-080): `implementer` (Opus medium) on `nt-322` from 76a932b1
 - **priority / type / role:** P2 / bug (tests) / implementer
 - **area:** `src/neural_trade/core/config.py` (validate), `src/neural_trade/models/layers/direction_skip.py`,
   `tests/test_direction_skip_init.py`
@@ -4563,7 +4563,7 @@ changes).
     6. **Fallback, decided now.** If no statistic meets the target, the share check records a warning and does not
        block. The floors keep blocking, and the owner is told.
   - **Repair round 2 (the second this session):** the same `implementer-maths`, then qa-deep. If it fails at the same
-    step again, the item goes to the owner. Running since 2026-12-03 22:35 (the round-1 agent, resumed with the
+    step again, the item goes to the owner. Running since 2026-12-03 22:20 (the round-1 agent, resumed with the
     approach above; it first merges `origin/remediation/plan`).
 - **priority / type / role:** P1 / feature / implementer-maths (D-077)
 - **area:**
@@ -5017,7 +5017,7 @@ changes).
 
 **NT-328 follow-ups: a Stop during evaluation, the alarm-stop state, and small figure and doc fixes**
 
-- **status:** in-progress (2026-12-03 22:45, D-080): `implementer` (Opus medium) on `nt-342` from 76a932b1
+- **status:** in-progress (2026-12-03 22:25, D-080): `implementer` (Opus medium) on `nt-342` from 76a932b1
 - **priority / type / role:** P2 / bug / implementer
 - **area:** `src/neural_trade/notebook/live_panel.py`, `notebook/session.py`, `telemetry/run_view.py`,
   `visualization/live_training.py`, `docs/guide/reading-figures.md`, tests
