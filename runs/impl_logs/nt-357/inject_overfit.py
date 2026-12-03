@@ -5,6 +5,8 @@ the training block cut to its last ``--n-train`` windows (a short block), ``EPOC
 early stopping cannot stop it (many epochs). The validation, calibration and test blocks are unchanged. The cut wraps
 ``DataProcessor.prepare_datasets`` here; no source file changes for it, and the run's Config still matches the
 reference layout (its fold geometry, batch and shuffling are the defaults), so v3's reference thresholds apply.
+The post-hoc second injection (target_addendum.txt) adds ``--select spread`` (the windows evenly spread across the
+training block instead of its last ones) and ``--patience`` (the learning-rate schedule's patience; 30 keeps the rate).
 
 The run directory gets the usual light files (config.yaml, metrics.jsonl, alarms.jsonl, monitor.json, steps.jsonl,
 probe.jsonl, status.json) and ``injection.json`` (what was cut). Weights are not kept.
@@ -19,6 +21,8 @@ import json
 import sys
 import time
 
+import numpy as np
+
 import neural_trade  # noqa: F401  (before tensorflow: the CUDA DLL path; CPU here anyway)
 
 
@@ -28,6 +32,9 @@ def main(argv=None) -> int:
     ap.add_argument("--epochs", type=int, required=True, help="EPOCHS and EARLY (early stopping cannot stop it)")
     ap.add_argument("--root", required=True, help="the parent directory of the run directory")
     ap.add_argument("--name", default=None, help="a suffix for the run id")
+    ap.add_argument("--select", choices=("last", "spread"), default="last",
+                    help="which training windows to keep: the last N (default) or N evenly spread across the block")
+    ap.add_argument("--patience", type=int, default=None, help="PATIENCE, the learning-rate schedule's (default: as is)")
     args = ap.parse_args(argv)
 
     from neural_trade.core.config import Config
@@ -39,16 +46,22 @@ def main(argv=None) -> int:
     cfg.MONITOR_THRESHOLDS = "v3"
     cfg.EPOCHS = int(args.epochs)
     cfg.EARLY = int(args.epochs)
+    if args.patience is not None:
+        cfg.PATIENCE = int(args.patience)
     cfg.validate()
     ctx = RunContext.create(cfg, root=args.root, tags=["nt-357", "injected-overfit"], name=args.name)
 
-    record = {"n_train_kept": int(args.n_train), "epochs": int(args.epochs), "early": int(args.epochs)}
+    record = {"n_train_kept": int(args.n_train), "epochs": int(args.epochs), "early": int(args.epochs),
+              "select": args.select, "patience": int(cfg.PATIENCE)}
     real = proc_mod.DataProcessor.prepare_datasets
 
     def short_block(self, df, close_values):
         out = list(real(self, df, close_values))
         n_full = int(out[0].shape[0])
-        keep = slice(max(0, n_full - int(args.n_train)), n_full)
+        if args.select == "last":
+            keep = slice(max(0, n_full - int(args.n_train)), n_full)
+        else:                                                # evenly spread, the first and the last included
+            keep = np.unique(np.linspace(0, n_full - 1, int(args.n_train)).round().astype(int))
         # the five training outputs: X_train_seq, y_train_scaled, last_close_train, extended_trends_train ... y_train
         for i in (0, 1, 2, 3, 8):
             out[i] = out[i][keep]
