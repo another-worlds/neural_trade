@@ -15,17 +15,20 @@ on its heads. The number of horizons is configurable (two or more; three is the 
 
 ## What works and what does not
 
-Read this before the rest. The live state is [docs/STATUS.md](docs/STATUS.md); the evidence is
+Read this before the rest. The owner's control page, the hub, is built from [docs/hub/](docs/hub/README.md) (a
+private link). The live state is [docs/STATUS.md](docs/STATUS.md); the evidence is
 [runs/gates/REPORT.md](runs/gates/REPORT.md) and
 [runs/experiments/capacity_v1/REPORT.md](runs/experiments/capacity_v1/REPORT.md). This page carries no
 numbers (they go stale); the dated ones are in those two files and in STATUS.
 
-- **The direction head has no skill worth trading.** On the judgement folds of the long history the
-  default model shows no direction skill beyond a simple logistic regression on trailing returns, which
-  scores higher on the same blocks. The calibrated P(up) is not better than a constant 0.5 out of sample. When the calibration finds no usable signal for a horizon the run says
+- **The direction head has no skill worth trading.** The default network (the hygiene bundle, D-073: six training
+  fixes, among them a direction skip that now learns, a variance head that sees the market's recent volatility and a
+  normalised input) is level
+  with a simple logistic regression on trailing returns on the same bars, not above it (STATUS "Model quality"). The calibrated P(up) is not better than a constant 0.5 out of sample. When the calibration finds no usable signal for a horizon the run says
   so explicitly ("no usable direction signal") and the strategies that read P(up) stay flat on it.
-- **The variance heads and the conformal intervals are the edge that exists.** The variance forecast beats a
-  constant-variance forecast by a small margin, and the 90% conformal intervals hold their coverage.
+- **The variance heads lose to the simple baselines, and the conformal intervals hold.** The hygiene bundle ranks
+  the size of the move better than the previous network (D-073), but on the stored cells checked the variance head
+  still loses to HAR and to a Gaussian volatility forecast (NT-309). The 90% conformal intervals hold their coverage.
 - **The owner's trading goal (hit rate above 60%, drawdown under 5%) is not reached.**
 - **The learned indicators are the product, and they are only partly evidenced.** They can be drawn on price
   next to their textbook defaults (notebook 07). The comparison that would show them beating the same network
@@ -198,7 +201,7 @@ engine.
 ## Tests
 
 ```bash
-pytest -m "not slow" -n 8     # the fast suite (pytest-xdist; a few minutes on CPU)
+pytest -m "not slow" -n 8     # the fast suite (pytest-xdist; about 8 minutes on CPU; on the owner's machine see RUNBOOK "Tests, lint, coverage, docs")
 pytest -m slow -n 8           # end-to-end training, CLI round trip, reproducibility
 python scripts/golden_run.py verify <oracle.npz>   # a refactor changed no numbers
 ```

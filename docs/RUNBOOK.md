@@ -1,8 +1,11 @@
 # Runbook
 
 How to run everything, and the traps of this machine. Commands were verified on 2026-09-25 unless
-marked otherwise. Run them from the repository root. The repository is at `D:/nt/neural_trade` since
-2026-09-28 (D-030, see the last section); commands here use relative paths.
+marked otherwise. Run them from the repository root. The repository was at `D:/nt/neural_trade` from
+2026-09-28 (D-030, see the last section); **since 2026-11-27 it is at `D:/Разобрать/nt/neural_trade`**, so read every
+`D:/nt/...` path here as `D:/Разобрать/nt/...` (STATUS question A asks whether it stays). Commands here use relative
+paths. While the editable install still points at the old path, export `PYTHONPATH=<checkout>/src` for every command
+(CLAUDE.md "Environment essentials").
 
 ```bash
 PY=C:/Users/Step/miniforge3/envs/nt/python     # conda env nt: Python 3.10, TF 2.10 GPU. Do not use `conda run` (plugin crash).
@@ -43,7 +46,7 @@ project is about. Every result names the setup it was measured on.
 | Dataset | File | Used for |
 |---|---|---|
 | Reference dataset: BTC/USDT 1-minute, 30 days (2025-10-11 to 2025-11-10) | `binance_btcusdt_1min_ccxt.csv` (tracked, repo root) | the default `CSV_PATH`: training, tests, CI, notebooks |
-| Long history: BTC/USDT 1-minute, 2017-01-01 to 2025-09-29 | `Bitcoin_BTCUSDT.csv` (291 MB, repo root, gitignored, the owner's) | walk-forward folds over different months (D-022). No run, test or notebook uses it yet; NT-041 adds the 7-day training block, walk-forward folds over the long history and a dataset fingerprint in every run. |
+| Long history: BTC/USDT 1-minute, 2017-01-01 to 2025-09-29 | `Bitcoin_BTCUSDT.csv` (291 MB, repo root, gitignored, the owner's) | walk-forward folds over different months (D-022): the long-history studies use it since NT-041 (dataset fingerprint in every run). **It is not Binance data** (NT-308, STATUS question B), so a result on it is read with that caveat. |
 
 Today the data file is `CSV_PATH`, and the window (`LOOKBACK`), the horizons (`HORIZON_STEPS`,
 two or more; three in the reference setup) and the bar size (`RESAMPLE_MINUTES`) are Config keys in
@@ -59,10 +62,12 @@ NT-030 exists).
 
 ## Tests, lint, coverage, docs
 
+Commands are for Git Bash (POSIX syntax: `VAR=value cmd`, `$(pwd)`); PowerShell needs its own syntax.
+
 | Task | Command | Time |
 |---|---|---|
 | Tests for what changed (tier 1, D-060) | `$PY scripts/test_changed.py --run` (list only without `--run`; `--base <ref>`) | under a minute |
-| Fast suite | `CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m "not slow" -n 8` | 3 min 26 s at 8 workers (2026-10-01; 7 min 20 s serial; 16 workers are not faster: six ~30-55 s training tests bound it, NT-109). Never two full suites at once (D-048) |
+| Fast suite | `PYTHONPATH="$(pwd)/src" CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m "not slow" -n 8` (the `PYTHONPATH` prefix is needed while the editable install points at the old path) | about 8.5 min at 8 workers on 2026-12-03 (504 s, `nt_qa/night_1203/fast_suite.log`); 3 min 26 s on 2026-10-01 with a smaller suite. Never two full suites at once (D-048) |
 | Slow suite (training, CLI and predictor round trips, reproducibility, notebook execution on synthetic bars) | `CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m slow -n 8` | ~4 min serial on an idle machine; 38 min seen when three suites ran at once (2026-10-01) |
 | Stability invariants (NT-036) | `CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m stability` | not measured |
 | Lint | `$PY -m ruff check src tests scripts` (CI lints `src scripts` with ruff 0.6.9; locally 0.16.8) | seconds |
@@ -786,9 +791,12 @@ learning-rate change (what an autopilot may do is STATUS question F).
   detector counts; `n/a` where the monitor did not run).
 - **Thresholds.** `configs/monitor_thresholds_v1.yaml` is frozen (D-064): every severity, operator, threshold, the
   cadence and the on/off switch are in it, with the rule that produced each value in its header; its sha256 is in
-  `runs/impl_logs/nt-327/thresholds_v1.sha256` and a test fails when the file changes. Switch the monitor off with
-  `enabled: false` there (no Config field exists for it). A different set is a new file; build a monitor with
-  `build_monitor(..., thresholds_path=...)` or `TrainingMonitor(thresholds_path=...)`.
+  `runs/impl_logs/nt-327/thresholds_v1.sha256` and a test fails when the file changes. A different set is a new file;
+  build a monitor with `build_monitor(..., thresholds_path=...)` or `TrainingMonitor(thresholds_path=...)`.
+- **Per run: `MONITOR_MODE`** (NT-334; a Config field, so a scenario arm can set it): `on` (default, hard alarms stop
+  the run), `soft` (every alarm recorded, a hard one written as soft, nothing stops the run; for stress studies, LR range
+  tests and harness cases) or `off` (no monitor, no `alarms.jsonl`); recorded as `mode` in `monitor.json` and
+  `monitor_mode` in `status.json`. Never edit the frozen v1 file to switch it.
 - **Recalibrating (a v2 only).**
   `PYTHONPATH=<checkout>/src CUDA_VISIBLE_DEVICES=-1 python scripts/calibrate_monitor.py --runs runs --out <dir>` replays
   every healthy stored `metrics.jsonl` through the same detector code (all of them are the calibration set), writes the file rounded outward, replays it, and prints each detector's false-alarm rate per population (control-like, hygiene, all; `false_alarm_rates_replayed.md`).
@@ -1155,8 +1163,9 @@ included.
   scratch and renders go to D:. Delete your own scratch when done.
 - **Editable install.** `neural_trade` imports from the main checkout's `src/` (after the move, the
   D: copy's). In a worktree (including `../neural_trade_gates` and `../neural_trade_ablation`, both at
-  6dec27a), put the worktree's `src` first on `PYTHONPATH` for ad-hoc scripts; pytest and
-  `scripts/notebooks/*` do this themselves.
+  6dec27a), put the worktree's `src` first on `PYTHONPATH` for ad-hoc scripts. pytest and `scripts/notebooks/*` put
+  `src` on their own path, but a test that starts a subprocess needs `PYTHONPATH` exported (6 such tests fail without
+  it while the editable install points at the old path).
 - **Stale root files.** `MODEL_PATH` / `SCALER_PATH` default to repo-root files; old local copies
   exist there (gitignored). Real runs write into `runs/<id>/` through RunContext. NT-028 removes,
   under D-029, the defaults that write new files there; the existing root files are listed for the
@@ -1218,7 +1227,9 @@ env stays where it is (`$PY` does not change). The steps, for the record and for
    on the owner's explicit go-ahead. NT-009 closes then. Until then, never work in the C: copy
    (CLAUDE.md start step 2).
 
-After the move, the header of this file and the machine-local memory name `D:/neural_trade`; the
+**Path history:** C:/Users/Step/Documents/neural_trade, then `D:/neural_trade` (2026-09-28), then `D:/nt/neural_trade`
+(by 2026-10-06, D-058), then `D:/Разобрать/nt/neural_trade` (2026-11-27, D-069; question A). After the first move, the
+header of this file and the machine-local memory named `D:/neural_trade`; the
 relative worktree paths (`../neural_trade_gates`) and `$PY` keep working unchanged. Scratch, QA and
 experiment worktrees stay where they are (`D:/nt_qa/`, `D:/nt/nt_exp_<name>`). The C: disk trap stays:
 the Docker image is still there.

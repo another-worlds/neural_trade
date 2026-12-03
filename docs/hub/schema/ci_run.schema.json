@@ -1,0 +1,27 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "A CI run named in STATUS",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "sha",
+  "run",
+  "ok"
+ ],
+ "properties": {
+  "sha": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{7,8}$"
+  },
+  "run": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "pattern": "^\\d{8,}$"
+  },
+  "ok": {
+   "type": "boolean"
+  }
+ }
+}

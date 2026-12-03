@@ -1,0 +1,69 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "An MVP milestone of docs/ROADMAP.md with its exit items",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "id",
+  "name",
+  "done",
+  "exit",
+  "items"
+ ],
+ "properties": {
+  "id": {
+   "type": "string",
+   "pattern": "^MVP-\\d+$"
+  },
+  "name": {
+   "type": "string",
+   "minLength": 1
+  },
+  "done": {
+   "type": "boolean"
+  },
+  "exit": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^NT-\\d{3,}$"
+   }
+  },
+  "items": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "status",
+     "title",
+     "off"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^NT-\\d{3,}$"
+     },
+     "status": {
+      "enum": [
+       "done",
+       "in-progress",
+       "todo",
+       "blocked",
+       "dropped",
+       "owner",
+       "?"
+      ]
+     },
+     "title": {
+      "type": "string"
+     },
+     "off": {
+      "type": "boolean"
+     }
+    }
+   }
+  }
+ }
+}

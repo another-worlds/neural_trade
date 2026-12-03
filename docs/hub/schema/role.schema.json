@@ -1,0 +1,123 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "A role and its holder (D-079)",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "id",
+  "name",
+  "kind",
+  "holder",
+  "agent_file",
+  "model",
+  "effort",
+  "model_from",
+  "accountable",
+  "stand_in",
+  "stations",
+  "takes",
+  "gives",
+  "never"
+ ],
+ "properties": {
+  "id": {
+   "enum": [
+    "owner",
+    "lead",
+    "implementer",
+    "implementer-maths",
+    "experimenter",
+    "experimenter-maths",
+    "qa",
+    "qa-deep",
+    "tracker",
+    "owner-delegate",
+    "newcomer",
+    "newcomer-test"
+   ]
+  },
+  "name": {
+   "type": "string",
+   "minLength": 1
+  },
+  "kind": {
+   "enum": [
+    "human",
+    "agent"
+   ]
+  },
+  "holder": {
+   "type": "string",
+   "minLength": 1
+  },
+  "agent_file": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "pattern": "^\\.claude/agents/[\\w-]+\\.md$"
+  },
+  "model": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "effort": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "model_from": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "accountable": {
+   "type": "boolean"
+  },
+  "stand_in": {
+   "enum": [
+    "owner",
+    "lead",
+    "implementer",
+    "implementer-maths",
+    "experimenter",
+    "experimenter-maths",
+    "qa",
+    "qa-deep",
+    "tracker",
+    "owner-delegate",
+    "newcomer",
+    "newcomer-test",
+    "person",
+    null
+   ]
+  },
+  "stations": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^s([1-9]|10)$"
+   }
+  },
+  "takes": {
+   "type": "string",
+   "minLength": 1
+  },
+  "gives": {
+   "type": "string",
+   "minLength": 1
+  },
+  "never": {
+   "type": "string",
+   "minLength": 1
+  },
+  "note": {
+   "type": "string",
+   "minLength": 1
+  }
+ }
+}

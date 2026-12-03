@@ -27,7 +27,8 @@ def denial(agent_type, model):
     if agent_type not in ROLES and agent_type not in BUILTINS:
         return (f"D-061: '{agent_type}' is not a project role. Use subagent_type implementer, implementer-maths (maths "
                 "items, Opus max), experimenter, experimenter-maths (studies and statistics, Opus max), qa (Opus medium), "
-                "qa-deep (Opus high: maths items and escalations), tracker (Haiku), or the read-only built-ins Explore, "
+                "qa-deep (Opus high: maths items and escalations), tracker (Haiku), owner-delegate (D-079, read-only), or the "
+                "read-only built-ins Explore, "
                 "Plan, claude-code-guide. Research goes through a workflow (/research or the owner's 'ultracode'). See "
                 "docs/OPERATING_MODEL.md 'Models and task tracking'.")
     if model and "sonnet" in str(model).lower() and agent_type not in SONNET_ROLES:

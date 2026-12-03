@@ -1,0 +1,109 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "An item in flight: who holds the ball, on which step, and which owner question it waits for",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "id",
+  "title",
+  "status",
+  "priority",
+  "role",
+  "line",
+  "waits",
+  "holder",
+  "worker",
+  "step",
+  "why"
+ ],
+ "properties": {
+  "id": {
+   "type": "string",
+   "pattern": "^NT-\\d{3,}$"
+  },
+  "title": {
+   "type": "string",
+   "minLength": 1
+  },
+  "status": {
+   "enum": [
+    "done",
+    "in-progress",
+    "todo",
+    "blocked",
+    "dropped",
+    "owner",
+    "?"
+   ]
+  },
+  "priority": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "role": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "line": {
+   "type": "string"
+  },
+  "waits": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "holder": {
+   "enum": [
+    "owner",
+    "lead",
+    "implementer",
+    "implementer-maths",
+    "experimenter",
+    "experimenter-maths",
+    "qa",
+    "qa-deep",
+    "tracker",
+    "owner-delegate",
+    "newcomer",
+    "newcomer-test"
+   ]
+  },
+  "worker": {
+   "enum": [
+    "owner",
+    "lead",
+    "implementer",
+    "implementer-maths",
+    "experimenter",
+    "experimenter-maths",
+    "qa",
+    "qa-deep",
+    "tracker",
+    "owner-delegate",
+    "newcomer",
+    "newcomer-test"
+   ]
+  },
+  "step": {
+   "enum": [
+    "crit",
+    "impl",
+    "qa",
+    "fix"
+   ]
+  },
+  "why": {
+   "enum": [
+    "in progress",
+    "blocked",
+    "STATUS Next",
+    "owner question"
+   ]
+  }
+ }
+}

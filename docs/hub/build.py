@@ -9,7 +9,9 @@ Optional: data/canvas.json, the board snapshot written by scripts/canvas_snapsho
 Checks (the build fails on any): every feature's backlog items exist; no digit in the plan's texts (owner: numbers only
 on the stack part); every number on the stack part is found in the file its `src` names (D-074); the «Вопросы» tab
 (D-077) lists the same questions as STATUS "Waiting for the owner", in the same group (live or parked) and with the same
-date asked, and every number in a question is found in that question's own lines in STATUS.
+date asked, and every number in a question is found in that question's own lines in STATUS; the hub's data model
+(model.py, NT-349) builds from repository files and validates against its JSON Schemas (schema/), and is written to
+data/model.json.
 
     C:/Users/Step/miniforge3/envs/nt/python docs/hub/build.py
 
@@ -193,9 +195,77 @@ def questions(c):
     return out, checked
 
 
+def data_model():
+    """Build the hub's data model (model.py), validate it against schema/ and write data/model.json; fail on an error."""
+    hm = _load("hub_model", HERE / "model.py")
+    model = hm.build_model(REPO)
+    errors = hm.validate(model, REPO)
+    if errors:
+        raise SystemExit("data/model.json does not validate:\n" + "\n".join(errors))
+    hm.write(model)
+    return model
+
+
+def raid_titles(c, model):
+    """Russian titles of the model's RAID entries (criterion 12), keyed by the entry's stable id. A dependency on an owner
+    question without its own title is titled from the question's Russian title. The build fails on an entry without one."""
+    qs = {q["id"]: q for q in model["questions"]}
+    out, missing = {}, []
+    for r in model["raid"]:
+        t = c.RAID_TITLES.get(r["id"])
+        if not t and r["kind"] == "dependency" and r.get("question") in qs:
+            t = f"Ответ на вопрос {r['question']}: {qs[r['question']]['title']}"
+        if not t:
+            missing.append(r["id"])
+        out[r["id"]] = t
+    if missing:
+        raise SystemExit(f"content.py RAID_TITLES has no Russian title for the model's RAID entries {missing} (criterion 12)")
+    return out
+
+
+def newcomer():
+    """The newcomer module's facts from their sources: the fast-suite command and $PY from RUNBOOK, the first-task rule
+    from OPERATING_MODEL "Roles" (criterion 9). The build fails when a source no longer holds them."""
+    rb = (REPO / "docs" / "RUNBOOK.md").read_text(encoding="utf-8")
+    fast = re.search(r"^\| Fast suite \| `([^`]+)`", rb, re.M)
+    py = re.search(r"^(PY=\S+)", rb, re.M)
+    opm = (REPO / "docs" / "OPERATING_MODEL.md").read_text(encoding="utf-8")
+    rule = re.search(r"A \*\*newcomer's first task\*\* (is .*?\));", re.sub(r"\s+", " ", opm))
+    if not (fast and py and rule):
+        raise SystemExit("docs/RUNBOOK.md (the 'Fast suite' row, the PY= line) or docs/OPERATING_MODEL.md (the newcomer's "
+                         "first task) changed: the «Новичку» module cannot quote them")
+    return {"fast": fast.group(1), "py": py.group(1), "rule": "A newcomer's first task " + rule.group(1) + "."}
+
+
+def shown_titles(c, model):
+    """Russian titles of every item and decision the page names (criterion 12): the milestones' exit items, the items in
+    flight, the recent and the since-handoff done items, the first task, the yardstick, the items of RAID entries,
+    questions and tolerance use, and every decision. The build fails on an id without one, as for RAID."""
+    ids = {i["id"] for m in model["milestones"] for i in m["items"]} | {f["id"] for f in model["flight"]}
+    ids |= {x["id"] for x in model["backlog"]["done_recent"]} | set(model["backlog"]["done_since_handoff"]["ids"])
+    ids |= set(c.YARDSTICK) | {i for r in model["raid"] for i in r["items"]} | {i for q in model["questions"] for i in q["items"]}
+    ids |= {u["item"] for t in model["tolerances"] for u in t["use"]}
+    if model["facts"].get("first_task"):
+        ids.add(model["facts"]["first_task"]["id"])
+    miss = sorted(i for i in ids if i not in c.ITEM_TITLES)
+    dmiss = [d["id"] for d in model["decisions"] if d["id"] not in c.DECISION_TITLES]
+    mmiss = [m["id"] for m in model["milestones"] if m["id"] not in c.MILESTONE_TITLES]
+    if miss or dmiss or mmiss:
+        raise SystemExit(f"content.py has no Russian title for items {miss}, decisions {dmiss}, milestones {mmiss} that the "
+                         f"page shows (criterion 12)")
+    return len(ids), len(model["decisions"])
+
+
+def github_base():
+    url = git("remote", "get-url", "origin")
+    m = re.search(r"github\.com[:/](.+?)(?:\.git)?$", url)
+    return f"https://github.com/{m.group(1)}" if m else "https://github.com/another-worlds/neural_trade"
+
+
 def main():
     c = _load("hub_content", HERE / "content.py")
     items = backlog()
+    model = data_model()
     vnames = {v["id"]: v for v in c.VERSIONS}
     if c.NOW not in vnames:
         raise SystemExit(f"NOW {c.NOW!r} is not a version")
@@ -225,6 +295,10 @@ def main():
         upcoming.append({"name": u["name"], "what": u["what"], "status": status_of(u, items)})
     for t, d in list(c.ONBOARDING) + list(c.GLOSSARY) + list(c.CANVAS_SEED):
         check_no_digits(f"text {t!r}", t + " " + d)
+    check_no_digits("FIRST_TASK_RULE", c.FIRST_TASK_RULE.replace("P3", ""))
+    for name in ("RAID_TITLES", "ITEM_TITLES", "MILESTONE_TITLES", "DECISION_TITLES"):
+        for k, t in getattr(c, name).items():
+            check_no_digits(f"{name} {k}", t)
     for d in c.DOCS:
         check_no_digits(f"doc {d['key']}", d["what"])
     checked = 0
@@ -234,30 +308,45 @@ def main():
         checked += check_numbers(f"build {b['topic']!r}", [b["options"], b["choice"], b["why"]], b.get("src"))
     qs, qchecked = questions(c)
     checked += qchecked
+    raid_ru = raid_titles(c, model)
     canvas_snap = None
     snap = HERE / "data" / "canvas.json"
     if snap.exists():
         canvas_snap = json.loads(snap.read_text(encoding="utf-8"))
     counts = {st: sum(1 for r in rows if r["status"] == st) for st in STATUSES}
-    head = {"sha": git("rev-parse", "--short=8", "HEAD"), "date": date.today().isoformat()}
-    data = {"versions": c.VERSIONS, "now": c.NOW, "sections": sections, "upcoming": upcoming, "arch": c.ARCH,
-            "networks": c.NETWORKS, "builds": c.BUILDS, "onboarding": c.ONBOARDING, "glossary": c.GLOSSARY,
-            "canvas": c.CANVAS_SEED, "canvas_snapshot": canvas_snap, "docs": c.DOCS, "links": LINKS,
-            "questions": qs, "counts": counts, "head": head}
+    full = git("rev-parse", "HEAD")
+    head = {"sha": full[:8], "full": full, "date": date.today().isoformat()}
+    dsh = model["backlog"]["done_since_handoff"]
+    if not dsh["commit"]:
+        raise SystemExit("no commit whose message starts with 'Handoff:': the first visit has nothing to count from")
+    hand = [dsh["commit"], dsh["date"]]
+    n_items, n_dec = shown_titles(c, model)
+    base = github_base()
+    # the page reads the model and curated Russian texts only; no personal data (the repository is public)
+    data = {"model": model, "built": head, "handoff": {"sha": hand[0], "date": hand[1]},
+            "gh": f"{base}/blob/{full}/", "tree": f"{base}/tree/{full}/", "links": LINKS, "docs": c.DOCS,
+            "canvas": canvas_snap, "glossary": [list(g) for g in c.GLOSSARY], "raid_ru": raid_ru,
+            "item_ru": c.ITEM_TITLES, "ms_ru": c.MILESTONE_TITLES, "dec_ru": c.DECISION_TITLES, "yardstick": c.YARDSTICK,
+            "newcomer": dict(newcomer(), rule_ru=c.FIRST_TASK_RULE)}
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "plan_rows.json").write_text(json.dumps({"rows": rows, "versions": c.VERSIONS, "upcoming": upcoming},
                                                    ensure_ascii=False, indent=1), encoding="utf-8")
-    style = re.search(r"<style>(.*?)</style>", STYLE_FROM.read_text(encoding="utf-8"), re.S).group(1)
+    sv = STYLE_FROM.read_text(encoding="utf-8")
+    style = re.search(r"<style>(.*?)</style>", sv, re.S).group(1)
+    helpers = sv[sv.index('const NS = "http://www.w3.org/2000/svg";'):sv.index("const RENDER = {};")]
     page = (HERE / "template.html").read_text(encoding="utf-8")
-    for marker in ("/*__STYLE__*/", "/*__DATA__*/{}"):
+    for marker in ("/*__STYLE__*/", "/*__HELPERS__*/", "/*__VIZ__*/", "/*__DATA__*/{}"):
         if page.count(marker) != 1:
             raise SystemExit(f"template.html must contain {marker} exactly once")
     blob = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    (OUT / "hub.html").write_text(page.replace("/*__STYLE__*/", style).replace("/*__DATA__*/{}", blob), encoding="utf-8")
+    page = (page.replace("/*__STYLE__*/", style).replace("/*__HELPERS__*/", helpers)
+            .replace("/*__VIZ__*/", (HERE / "viz.js").read_text(encoding="utf-8")).replace("/*__DATA__*/{}", blob))
+    (OUT / "hub.html").write_text(page, encoding="utf-8", newline="\n")
     live = sum(q["state"] == "live" for q in qs)
     print(f"docs/hub/out: {len(rows)} features ({counts}), {len(upcoming)} upcoming, {len(qs)} questions ({live} live), "
-          f"{checked} numbers checked against their sources, canvas snapshot {'yes' if canvas_snap else 'no'}, "
-          f"HEAD {head['sha']}")
+          f"{checked} numbers checked against their sources, {len(raid_ru)} RAID titles, Russian titles for {n_items} items and {n_dec} decisions, canvas snapshot "
+          f"{'yes' if canvas_snap else 'no'}, HEAD {head['sha']}, last handoff {hand[1]}; data/model.json valid "
+          f"({len(model['roles'])} roles, {len(model['tolerances'])} tolerances, {len(model['raid'])} RAID)")
 
 
 if __name__ == "__main__":

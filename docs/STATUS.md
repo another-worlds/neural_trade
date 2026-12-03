@@ -3,6 +3,22 @@
 _Rewritten at the end of every session by the `/handoff` skill. Last update: 2026-12-03 evening (D-078: the hub vision board's
 round 6, graphics first, after the owner's critique)._
 
+## Tonight (2026-12-03 20:09 to 2026-12-04 09:00, D-080)
+
+- **Done tonight:**
+  - NT-349 (the hub's data model) and NT-351 (role holders), each with QA PASS and CI green (run 47138459924);
+  - NT-350, the new hub page: QA PASS in round 3, merged d0841765, published as version 11 (gate G1); CI green
+    (run 47152632080);
+  - NT-352 (docs drift);
+  - two newcomer tests: 80-95 to 50-55 minutes, and 27 to 12 gaps (`runs/impl_logs/newcomer/`).
+- **Running:**
+  - NT-326's re-QA (qa-deep), after repair round 1 (v3 thresholds);
+  - NT-334 (the monitor switch, implementer);
+  - NT-333 (thresholds v2, experimenter-maths, GPU).
+- **Next:** NT-329 after NT-326 merges, then STATUS "Next".
+- **GPU budget, stated before the first launch:** NT-333 up to its 3 GPU-hours. No other GPU job is planned; NT-336
+  waits for question G.
+
 ## Where things stand
 
 - **Branch** `remediation/plan` (master untouched at 7002a71; D-054). **Working copy `D:/Разобрать/nt/neural_trade`**: the
@@ -19,8 +35,10 @@ round 6, graphics first, after the owner's critique)._
   - **CI green on 7f69de6e** (run 47084349126): the hub vision board, rounds 4 and 5. The `unit` job now runs 40-53
     minutes (NT-348).
   - **CI green on 427715b5** (run 47117563365): the hub vision's round 6, graphics first, and the text budget check (D-078).
-- **Model quality** (unchanged tonight): the default network is the hygiene bundle (D-073, NT-323 done), level with HAR
-  and a 13-feature logistic on the same bars, not above them. New: every report carries the honest yardsticks (NT-309):
+  - **CI green on 43781917** (run 47138459924): NT-349 merged (the hub's data model); NT-349 and NT-351 are done.
+  - **CI green on a99c94eb** (run 47152632080): NT-350 merged (the new hub page), which is done.
+- **Model quality** (unchanged tonight): the default network is the hygiene bundle (D-073, NT-323 done). Its direction
+  is level with a 13-feature logistic on the same bars, not above it; its variance head loses to HAR and rv_gauss (below). New: every report carries the honest yardsticks (NT-309):
   rv_gauss, HAR, contrarian, unmasked AUC, and the network-minus-baseline gaps with the report's own noise z. On four
   stored cells the network's variance head loses to rv_gauss (CRPS) and to HAR (Spearman gap -0.026 to -0.093, z -3 to
   -5; qa-deep recomputed them from raw bars).
@@ -45,7 +63,7 @@ round 6, graphics first, after the owner's critique)._
   - NT-347 is filed for the live defects;
   - cost: 8 agents and 2.27M tokens against the ceiling of about 1M stated in advance. The estimate was wrong, and the
     `/research` skill now plans about 300k per agent.
-- **Hub vision board (G0, 2026-12-03; question I):**
+- **Hub vision board (G0 passed 2026-12-03, D-079; question I answered):**
   - the owner's request: a hub built around the work of each role, on industry standards, with the owner's proposals
     criticised (`docs/qa/2026-12-03-hub-vision.md`); the standards research is `docs/research/2026-12-03-hub-vision/`;
   - builders `docs/presentation/hub_vision/` read the repository files. The board, the concept and the owner's personal
@@ -106,17 +124,23 @@ round 6, graphics first, after the owner's critique)._
 
 ## In progress / blocked
 
-- **NT-326 (contract part 2)** is implemented on `nt-326` (b2fa0809). qa-deep: FAIL on criterion 3 only.
-  - Casimir and coherence are exempt from the gradient floor by name, so a dead Casimir passes.
-  - A 4-horizon config is blocked falsely.
-  - Repair round 1 is the next session's first implementer task (BACKLOG NT-326 lists every point). After a PASS:
-    merge, then one slow suite (D-059).
+- **NT-326 (contract part 2), repair round 1:** `implementer-maths` on `nt-326` since 2026-12-03 evening; qa-deep had
+  failed criterion 3 only (a dead Casimir passes; a 4-horizon config is blocked falsely). After a PASS: merge, then one
+  slow suite (D-059).
 - **Blocked:** NT-336 (question G) and NT-335 (the residual in-process weight gap is not reproduced with
   `DETERMINISTIC_GRU` on).
 - **Done tonight with CI green** (run 47010990905 on 4ae1f974): NT-323, NT-327, NT-330, NT-332, NT-328, NT-331, NT-309,
   NT-340, NT-325.
 - **Pinned worktrees (keep):** `nt_exp_funnel_night`, `nt_exp_acc_seeds`, `nt_exp_acc_binance`, `nt_exp_acc_h`; merged
   branch worktrees `nt_305` to `nt_313`, `nt_323` to `nt_340`; NT-336's `nt_exp_bisect336` and `nt_exp_nb336`.
+- **Worktree links (2026-12-03 night).** Two QA agents ran `git worktree prune`, as their role files then said.
+  - It removed the admin entries of about 40 old worktrees. The folder move of 2026-11-27 had already broken their links:
+    their `.git` files point to `D:/nt/...`. `nt_tactical` is among them.
+  - Their files and branches are intact.
+  - Relinking them, part of question A, now needs `git worktree add` rather than `repair`.
+  - The pinned worktrees are intact.
+  - `qa.md` and `qa-deep.md` now forbid prune. The QA worktrees `qa_326` and `qa_350c` remain, because the classifier
+    refused one removal; the lead leaves them.
 - **Not ours, left as they are:** untracked `runs/nt_l2_run.log` and `runs/screens_smoke_console.log`;
   `.claude/settings.json` (the owner's edit); `C:\Users\Step\AppData\Local\Programs\Git\tmp_edit.py`, a 1.5 KB scratch
   file an implementer left (the safety check refused the lead's delete; the owner may delete it).
@@ -181,9 +205,8 @@ Not questions: the readings in D-073, D-074 and D-077 are the lead's, and the ow
 
 ## Next
 
-0. **Track HUB (owner, D-079: «Запускай … Работай автономно до выполнения»), first:** NT-349, the data model
-   (`implementer`), then NT-350, the new hub page (`implementer`), each QA'd by `qa`. The lead runs NT-351 (role holders,
-   the newcomer test) and republishes the hub at G1 and G2.
+0. **Track HUB (owner, D-079):** P0 and P1 are done (NT-349, NT-350, NT-351). **G2 is the owner's:** walk the "owner's
+   morning" on the published hub and decide P2. NT-353 (P3 polish) waits.
 1. **Implementer slot (training safety, D-074):** NT-326 repair round 1 (`implementer-maths`, D-077), then its re-QA
    (qa-deep); then NT-329 (the LR by measurement, `implementer-maths`; it also edits `training/preflight.py`, so after
    NT-326). Then NT-334 (a per-run monitor switch), NT-338, NT-342 and NT-345

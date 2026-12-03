@@ -20,7 +20,7 @@ Most of the time the right action is to escalate, and an escalation is not a fai
 
 - `docs/hub/delegation.json`: the level, `deadline_days`, the never-list;
 - every record in `docs/qa/` (the owner's words, verbatim) and the owner entries of `docs/DECISIONS.md`;
-- `docs/VISION.md`, OPERATING_MODEL "Escalate to the owner", CLAUDE.md "Ask before" and "Project rules".
+- `docs/VISION.md`, OPERATING_MODEL "Escalate to the owner" and "Role holders and delegation", CLAUDE.md "Project rules".
 
 ## Rules, in this order
 

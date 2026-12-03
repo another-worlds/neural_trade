@@ -1,0 +1,39 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "A network passport",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "name",
+  "kind",
+  "verdict",
+  "result",
+  "source"
+ ],
+ "properties": {
+  "name": {
+   "type": "string",
+   "minLength": 1
+  },
+  "kind": {
+   "type": "string",
+   "minLength": 1
+  },
+  "verdict": {
+   "enum": [
+    "база",
+    "берём",
+    "проверяем",
+    "не берём"
+   ]
+  },
+  "result": {
+   "type": "string",
+   "minLength": 1
+  },
+  "source": {
+   "type": "string",
+   "minLength": 1
+  }
+ }
+}

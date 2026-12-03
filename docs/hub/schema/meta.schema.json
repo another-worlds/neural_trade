@@ -1,0 +1,36 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "The model's provenance",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "sha",
+  "date",
+  "generator",
+  "sources"
+ ],
+ "properties": {
+  "sha": {
+   "type": "string"
+  },
+  "date": {
+   "type": "string",
+   "pattern": "^20\\d\\d-\\d\\d-\\d\\d$"
+  },
+  "generator": {
+   "type": "string",
+   "minLength": 1
+  },
+  "sources": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "array",
+    "items": {
+     "type": "string",
+     "minLength": 1
+    },
+    "minItems": 1
+   }
+  }
+ }
+}

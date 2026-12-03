@@ -1,0 +1,205 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Single facts read from STATUS, DECISIONS and the config",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "d073_size",
+  "d073_size_min",
+  "d073_design",
+  "d073_dir",
+  "vs_har",
+  "qa_first",
+  "gpu_items",
+  "setup",
+  "speed_steps",
+  "speed_pct",
+  "gpu_spent",
+  "health",
+  "ci_latest",
+  "ci_run",
+  "first_task",
+  "status_date"
+ ],
+ "properties": {
+  "d073_size": {
+   "type": [
+    "array",
+    "null"
+   ],
+   "items": {
+    "type": "number"
+   }
+  },
+  "d073_size_min": {
+   "type": [
+    "number",
+    "null"
+   ]
+  },
+  "d073_design": {
+   "type": [
+    "array",
+    "null"
+   ],
+   "items": {
+    "type": "integer"
+   }
+  },
+  "d073_dir": {
+   "type": [
+    "array",
+    "null"
+   ],
+   "items": {
+    "type": "number"
+   }
+  },
+  "vs_har": {
+   "type": [
+    "object",
+    "null"
+   ]
+  },
+  "qa_first": {
+   "type": [
+    "object",
+    "null"
+   ]
+  },
+  "gpu_items": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "what",
+     "value",
+     "unit"
+    ],
+    "properties": {
+     "what": {
+      "type": "string",
+      "minLength": 1
+     },
+     "value": {
+      "type": "number"
+     },
+     "unit": {
+      "enum": [
+       "h",
+       "min"
+      ]
+     }
+    }
+   }
+  },
+  "setup": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "lookback",
+    "horizons",
+    "bar_minutes"
+   ],
+   "properties": {
+    "lookback": {
+     "type": "integer"
+    },
+    "horizons": {
+     "type": "array",
+     "items": {
+      "type": "integer"
+     },
+     "minItems": 1
+    },
+    "bar_minutes": {
+     "type": "integer"
+    }
+   }
+  },
+  "speed_steps": {
+   "type": [
+    "array",
+    "null"
+   ],
+   "items": {
+    "type": "number"
+   }
+  },
+  "speed_pct": {
+   "type": [
+    "number",
+    "null"
+   ]
+  },
+  "gpu_spent": {
+   "type": [
+    "array",
+    "null"
+   ],
+   "items": {
+    "type": "number"
+   }
+  },
+  "health": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "ci",
+    "speed",
+    "defects",
+    "data",
+    "quality"
+   ],
+   "properties": {
+    "ci": {
+     "type": "string"
+    },
+    "speed": {
+     "type": "string"
+    },
+    "defects": {
+     "type": "string"
+    },
+    "data": {
+     "type": "string"
+    },
+    "quality": {
+     "type": "string"
+    }
+   }
+  },
+  "ci_latest": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "sha",
+    "run"
+   ],
+   "properties": {
+    "sha": {
+     "type": "string"
+    },
+    "run": {
+     "type": "string",
+     "minLength": 1
+    }
+   }
+  },
+  "ci_run": {
+   "type": "string",
+   "minLength": 1
+  },
+  "first_task": {
+   "type": [
+    "object",
+    "null"
+   ]
+  },
+  "status_date": {
+   "type": "string",
+   "pattern": "^20\\d\\d-\\d\\d-\\d\\d$"
+  }
+ }
+}

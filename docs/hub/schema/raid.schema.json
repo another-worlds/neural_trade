@@ -1,0 +1,121 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "A RAID entry (risk, assumption, issue, dependency)",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "id",
+  "kind",
+  "title",
+  "likelihood",
+  "impact",
+  "owner_role",
+  "response",
+  "review",
+  "items",
+  "question",
+  "source",
+  "rule"
+ ],
+ "properties": {
+  "id": {
+   "type": "string",
+   "pattern": "^(issue|assumption|risk|dependency):[A-Za-z0-9-]+$"
+  },
+  "kind": {
+   "enum": [
+    "risk",
+    "assumption",
+    "issue",
+    "dependency"
+   ]
+  },
+  "title": {
+   "type": "string",
+   "minLength": 1
+  },
+  "likelihood": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 3
+  },
+  "impact": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 3
+  },
+  "owner_role": {
+   "enum": [
+    "owner",
+    "lead",
+    "implementer",
+    "implementer-maths",
+    "experimenter",
+    "experimenter-maths",
+    "qa",
+    "qa-deep",
+    "tracker",
+    "owner-delegate",
+    "newcomer",
+    "newcomer-test"
+   ]
+  },
+  "response": {
+   "type": "string",
+   "minLength": 1
+  },
+  "review": {
+   "type": "string",
+   "pattern": "^20\\d\\d-\\d\\d-\\d\\d$"
+  },
+  "items": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^NT-\\d{3,}$"
+   }
+  },
+  "question": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "source": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "file",
+    "quote"
+   ],
+   "properties": {
+    "file": {
+     "type": "string",
+     "minLength": 1
+    },
+    "section": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "line": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 1
+    },
+    "quote": {
+     "type": "string",
+     "minLength": 1
+    }
+   }
+  },
+  "rule": {
+   "type": "string",
+   "minLength": 1
+  }
+ },
+ "description": "Derived from STATUS by the rules in docs/hub/model.py raid(); likelihood and impact are the rule's estimate."
+}

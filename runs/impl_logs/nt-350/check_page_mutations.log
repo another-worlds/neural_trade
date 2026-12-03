@@ -1,0 +1,21 @@
+d881c4e00910753b9b0b44ba260df0c85c218d24
+check_page.py must FAIL on each injected defect (copies of out/hub.html in D:/Разобрать/nt/nt_qa/nt350_scratch):
+- mut_count: s2's bottom line carries data-v stop+1
+- mut_wide: a 700 px element after the module
+- mut_err: console.error at the start of s10
+- mut_english: every question tip says 'waiting for the owner answer:'
+== mut_count
+RESULT: FAIL, 1 problems:
+  - count key 'stop' has 2 values: '4' at ['s1@1440', 's2@1440', 's1@390', 's2@390']; '5' at ['s2@1440', 's2@390']
+== mut_wide
+RESULT: FAIL, 7 problems:
+  - s1@390: document 700 px wide in 390; 0 elements past the edge: 
+  - s2@390: document 700 px wide in 390; 0 elements past the edge: 
+== mut_err
+RESULT: FAIL, 2 problems:
+  - @1440: console error: injected
+  - @390: console error: injected
+== mut_english
+RESULT: FAIL, 48 problems:
+  - English text: s1@1440 tip: 'waiting for the owner answer' in 'A. Папка проекта: остаётся ли D:/Разобрать/nt
+тормозит: удобство работы — каждая команда з'

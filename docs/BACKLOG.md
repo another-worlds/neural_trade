@@ -335,6 +335,55 @@ changes).
 | [NT-302](#nt-302) | P2 | bug | implementer | todo | Lab scenarios: copy_with_edits must create exclusively (concurrent copies of one name overwrite each other) |
 | [NT-303](#nt-303) | P3 | polish | implementer | todo | Small follow-ups of the engine, strategy and Lab QA rounds of 2026-10-27 |
 | [NT-304](#nt-304) | P1 | feature | implementer | todo | LIVE venue-fact rules in the engine before DESK-6.1: explicit-qty excess booked in full, order events on REJECTED orders journalled, record quantities |
+| [NT-305](#nt-305) | P1 | feature | implementer | done | `TRUNK_INPUT_NORM`: per-channel standardisation of the recurrent trunk's input (opt-in; acc_recheck_v1 H1) |
+| [NT-306](#nt-306) | P1 | feature | implementer | done | `VARIANCE_CONTEXT`: HAR information for the variance heads (opt-in; acc_recheck_v1 H2) |
+| [NT-307](#nt-307) | P1 | bug | implementer | done | The direction skip is never trained: give it standardised features and a fitted start |
+| [NT-308](#nt-308) | P1 | owner-decision | owner | todo | The long history file is not the reference market (owner decision) |
+| [NT-309](#nt-309) | P2 | feature | implementer | done | Honest yardsticks in every report: rv_gauss and HAR references, unmasked AUC, a contrarian baseline, paired baseline gaps |
+| [NT-310](#nt-310) | P2 | feature | implementer | todo | Prediction-alignment guard in the scorer |
+| [NT-311](#nt-311) | P2 | research | experimenter | done | The momentum prior contradicts the data's reversal signal: ablate LAMBDA_EXTENDED_TREND |
+| [NT-312](#nt-312) | P2 | bug | implementer | todo | Runs are not reproducible run-to-run in the default training mode: measure, decide, and widen the golden record |
+| [NT-313](#nt-313) | P3 | bug | implementer | done | `scripts/check_run_evidence.py` breaks under a non-ASCII working-copy path |
+| [NT-314](#nt-314) | P2 | process | lead | done | Verdicts on network arms need several seeds per fold |
+| [NT-315](#nt-315) | P2 | research | implementer then experimenter | todo | Seed ensembles as a serving option |
+| [NT-317](#nt-317) | P3 | test | implementer | todo | TRUNK_INPUT_NORM: a leak test for the screen path |
+| [NT-318](#nt-318) | P3 | feature | implementer | todo | VARIANCE_CONTEXT follow-ups (serving and consumers) |
+| [NT-319](#nt-319) | P2 | feature then research | lead | todo | Adopt the HAR conformal scale (`CONFORMAL_SCALE: har`, branch nt-tactical-harscale) through QA and a paired study |
+| [NT-320](#nt-320) | P2 | research | implementer then experimenter | todo | An unsigned target head: barrier-hit and big-move probabilities |
+| [NT-321](#nt-321) | P2 | research then feature | experimenter | done | A precomputed indicator bank: EMAs on a log grid of periods, computed once per dataset; learned periods by interpolation |
+| [NT-322](#nt-322) | P2 | bug (tests) | implementer | todo | NT-307 follow-ups: the logistic start without a zero deep kernel, and three test gaps |
+| [NT-323](#nt-323) | P1 | feature | implementer | done | Shipped defaults: the hygiene bundle (D-073) |
+| [NT-324](#nt-324) | P3 | feature | implementer | todo | Scenario runs interleave arms within each fold, so per-step speed can be compared inside a study |
+| [NT-325](#nt-325) | P1 | feature | implementer | done | Training contract, part 1: the configuration (the effective config equals the requested one; every knob has an effect) |
+| [NT-326](#nt-326) | P1 | feature | implementer-maths | in-progress | Training contract, part 2: the maths at initialisation (loss values and units, gradient census, one-batch overfit) |
+| [NT-327](#nt-327) | P1 | feature | implementer | done | Detectors during training: the machine watches every logged signal and raises alarms |
+| [NT-328](#nt-328) | P1 | feature | implementer | done | A live training panel in Jupyter: the owner's lost panel, rebuilt on today's signals and NT-327's alarms |
+| [NT-329](#nt-329) | P1 | feature | implementer-maths | todo | The learning rate by measurement: an LR range test, and each arm's own LR in an A/B |
+| [NT-330](#nt-330) | P1 | bug | implementer | done | Stored run configs load as the network they trained |
+| [NT-331](#nt-331) | P2 | feature | implementer | done | The screen trains the default network: the variance context in the screen's window cache |
+| [NT-332](#nt-332) | P1 | test | implementer | done | The probe stability test takes 19 GB and 18 minutes |
+| [NT-333](#nt-333) | P2 | research | implementer-maths | in-progress | Monitor thresholds v2 on hygiene-default runs, with the gradient probe on |
+| [NT-334](#nt-334) | P2 | feature | implementer | in-progress | A per-run switch for the training monitor |
+| [NT-335](#nt-335) | P3 | test | implementer | blocked | Two identical compiled CPU runs in one process differ by about 4e-6 |
+| [NT-336](#nt-336) | P1 | bug | experimenter | blocked | The reference training step is slower than on 2026-10-04 (4.1% first measured, 4.7% on a quiet machine): find the change (D-018) |
+| [NT-337](#nt-337) | P3 | bug | implementer | todo | `val_loss` takes one of two float32 values from process to process: fix the summation order of the validation total |
+| [NT-338](#nt-338) | P2 | feature | implementer | todo | NT-325 follow-ups: declared knobs at every stage, the hinge knobs, a census per sweep structure, the screen |
+| [NT-339](#nt-339) | P3 | test | implementer | todo | `test_served_epoch` depends on an earlier test's seed state |
+| [NT-340](#nt-340) | P2 | bug | implementer | done | The gradient probe builds up to 54 backward graphs: one gradient per term, split by variable group |
+| [NT-341](#nt-341) | P3 | bug | implementer | todo | The applied-period report fails on `linear_indicators`: the meta-adjust layer has no name |
+| [NT-342](#nt-342) | P2 | bug | implementer | todo | NT-328 follow-ups: a Stop during evaluation, the alarm-stop state, and small figure and doc fixes |
+| [NT-343](#nt-343) | P2 | test | implementer | todo | The notebook generator: a check for undefined names in generated code |
+| [NT-344](#nt-344) | P3 | bug | implementer | todo | rv_gauss gives sigma 1e-12 on a bar with zero trailing variance |
+| [NT-345](#nt-345) | P2 | bug | implementer | in-progress | A resumed screen mixes rows with and without the variance context under one stale record |
+| [NT-346](#nt-346) | P3 | test | implementer | todo | The probe-value test compares against a Windows fixture: compute the old probe in the test instead |
+| [NT-347](#nt-347) | P2 | bug | lead | todo | The hub's live defects found by its critique (recs 7 and 8, and the question ages) |
+| [NT-348](#nt-348) | P2 | test infrastructure | implementer | todo | CI's `unit` job takes 40-53 minutes, against about 18 in OPERATING_MODEL: the 30-minute clause trips on every push |
+| [NT-349](#nt-349) | P1 | feature | implementer | done | The hub's data model (phase P0): standard schemas, one generator from repository files, tolerances, the roles registry |
+| [NT-350](#nt-350) | P1 | feature | implementer | done | The new hub page (phase P1): the owner's desk, the task relay, decisions, goals and milestones, health and resources, and the team with role holders |
+| [NT-351](#nt-351) | P1 | governance | lead | done | Role holders: the owner's delegate and the newcomer test (D-079) |
+| [NT-352](#nt-352) | P3 | docs | lead | done | Docs drift the newcomer test found: the BACKLOG index rows for NT-305 onward, and ROADMAP tracks for the training safety and accuracy work |
+| [NT-353](#nt-353) | P3 | polish | implementer | todo | Hub page follow-ups from NT-350's QA (P3) |
+| [NT-354](#nt-354) | P1 | bug | implementer-maths | in-progress | The gradient probe cannot train on the GPU: its int64 FloorMod is not pinned to the CPU |
 
 ## Items
 
@@ -4476,8 +4525,44 @@ changes).
     - calibrate per horizon count or normalise the shares by N;
     - correct RUNBOOK's vac_overflow and coherence sentences and the calibration script's docstring;
     - the P3s: the training=True/False forward mismatch, a maths-subprocess error message, the point derivation, the lock's wording.
-  - **Repair round 1 started 2026-12-03 evening:** `implementer-maths` (Opus max, D-077) on `nt-326`. It merges
-    `remediation/plan` first and runs only targeted tests until the fast suite is free (D-048). QA next: qa-deep.
+  - **Repair round 1 done** (2026-12-03 night; `implementer-maths`, Opus max, ~664k tokens, ~1 h 46 min; head 9272266a):
+    - `GRADIENT_OPTIONAL` is gone: only exact zeros are exempt, and they are recorded. A dead Casimir and a detached
+      coherence fail.
+    - The 4-horizon block was NLL's norm varying about 6x between draws, not N. The fix calibrates on 5 seeds per
+      config (210 draws).
+    - Thresholds: v2 was committed alone (5d50d376) and failed its own out-of-sample check (2 of 24 healthy blocked, on
+      the hinges' share bounds) before any code read it. v3 was committed alone (293d00fb; v2 plus `share_exempt` for
+      the hinges) and is read by the preflight; v1 and v2 stay frozen.
+    - v3 out of sample: 34 healthy cases pass; 26 defects caught.
+    - Cost 23.0 s; golden equal; fast suite 3795 passed; `-m stability` 19 passed.
+  - **Re-QA round 1: FAIL on criterion 3 again** (qa-deep, ~302k tokens, ~44 min; `D:/Разобрать/nt/nt_qa/nt326_r1/`).
+    - The floors are fixed: a dead or detached Casimir and coherence fail, at N = 3 and 4.
+    - **The share bounds fail.**
+      - v3 dropped the hinges' upper bounds on a false rationale: Casimir ×1000 holds 56-70% of a group with 0
+        violations.
+      - About 2% of 98 fresh healthy draws are falsely blocked (95% CI 0.25-7.1%), the default architecture at k = 38
+        among them (coherence trunk share 0.34 against 0.24).
+      - The cause: the share denominator is dominated by NLL, whose norm varies up to about 300× between draws.
+    - P2: the census judges the configured weights, while the calibration pass rescales 13 weights within [0.1, 20] and
+      lifts LAMBDA_VOL to 0.1, so vol trains unchecked.
+    - D-064's order held, but v3's written rationale is false.
+    - Criteria 1, 2 and 4-8 pass.
+  - **Blocked (2026-12-03 22:20; two failures at the same step), back to the lead. The lead's new approach, written before
+    repair round 2:**
+    1. **A share statistic robust to the initialisation draw.** For example, shares against a denominator without NLL, or
+       log-space margins around the calibrated range, or a larger census batch, or a combination. The implementer picks
+       by evidence.
+    2. **Target, fixed now.** On at least 100 fresh draws (census seeds ≥ 61, never used, the default and five other
+       configurations, N = 3 and 4): at most 1 false block. Every earlier injected defect is still caught, and so are
+       Casimir ×1000 and vac_overflow ×1000.
+    3. **Bounds.** Every term has an upper share bound. The hinges keep exempt lower bounds.
+    4. **The weights that train are judged.** The census applies the calibration pass's rescaling, including vol's lift
+       to 0.1, or judges both weightings, and vol gets its gradient check.
+    5. **v4 committed alone** (D-064), with a correct rationale. v1-v3 stay frozen.
+    6. **Fallback, decided now.** If no statistic meets the target, the share check records a warning and does not
+       block. The floors keep blocking, and the owner is told.
+  - **Repair round 2 (the second this session):** the same `implementer-maths`, then qa-deep. If it fails at the same
+    step again, the item goes to the owner.
 - **priority / type / role:** P1 / feature / implementer-maths (D-077)
 - **area:**
   - `src/neural_trade/training/preflight.py`;
@@ -4686,7 +4771,18 @@ changes).
 
 **Monitor thresholds v2 on hygiene-default runs, with the gradient probe on**
 
-- **status:** todo
+- **status:** in-progress (2026-12-03 night, D-080). The experimenter's part is done on `nt-333-exp`
+  (`experimenter-maths`, ~525k tokens, ~2 h; REPORT 663ee8dc).
+  - v2 is frozen alone (7a6a8a85, sha256 325fb159...), calibrated by v1's rules on 18 healthy default-network cells:
+    9 folds × 2 seeds, 1.42 GPU-h of 3.0.
+  - Six thresholds change.
+  - `gap_growth` and `val_far_below_baseline` fire on 3 of 42 runs out of sample (7.1%, 95% 1.5-19.5%), as v1 does.
+  - **Criterion 1 is not met:** the probe cannot train on the GPU (NT-354, P1), so the SPEC's fallback ran with the
+    probe off, and `grad_share` keeps v1's structural bounds.
+  - Criterion 3: the SPEC says why the screen should not carry the monitor.
+  - Criterion 4 (v1's test and text gaps) is an implementer's part, still todo.
+  - The trainer still loads v1. Switching is the lead's decision after QA.
+  - QA running: qa-deep on 663ee8dc.
 - **priority / type / role:** P2 / research / implementer-maths (the runs and thresholds: experimenter-maths; D-077)
 - **area:** `configs/monitor_thresholds_v2.yaml` (new, frozen), `scripts/calibrate_monitor.py`, a SPEC for the runs it
   needs
@@ -4711,7 +4807,12 @@ changes).
 
 **A per-run switch for the training monitor**
 
-- **status:** todo
+- **status:** in-progress (2026-12-03 night, D-080). `implementer` (Opus medium, ~206k tokens, ~22 min) on `nt-334`, at
+  69a30781, with 3 criteria claimed.
+  - `MONITOR_MODE` on/soft/off, default on: in `on`, the step is byte-identical; in `off`, nothing is built.
+  - `monitor.json` and `status.json` record the mode; 20 tests; fast suite 3812 passed; ruff clean.
+  - The lead's follow-up: the callbacks-registry path (`build_training_monitor`) bypassed the switch, and it closes before
+    QA. QA next: `qa`. The slow suite runs once for the NT-326 + NT-334 batch (D-059).
 - **priority / type / role:** P2 / feature / implementer
 - **area:** `core/config.py` (a monitor field), `training/monitor.py`, the engine's scenario overrides, tests
 - **depends on:** NT-325 (merged; it edits `core/config.py`), NT-327 (merged)
@@ -4743,7 +4844,7 @@ changes).
 
 ### NT-336
 
-**The reference training step is 4.1% slower than on 2026-10-04: find the change (D-018)**
+**The reference training step is slower than on 2026-10-04 (4.1% first measured, 4.7% on a quiet machine): find the change (D-018)**
 
 - **status:** blocked (2026-12-03): GPU cap reached, acceptance 1 and 3 not met. Experimenter (Sonnet medium, ~214k tokens, 4.5 h wall, about 2.75 GPU-h of the 3.0 cap), `runs/experiments/nt336_bisect/REPORT.md`. The effect reproduces: on a quiet machine 63c72541 / d1f6fa9 = 1.047 (0.1795 against 0.1714 s/step, two runs each). The scan is a plateau of about +3.5 to +6% already at list position 6 (nt-106, 3299839, 1.036 from one clean run), with no clear step after it. So the cause is among the first six first-parent commits (nt-037, nt-104, nt-108, nt-101, nt-097, nt-106) or a base difference; 1 and 3 were not probed. The notebook gap is not measured: one notebook run against two CLI runs that differ by 7.5% on the same code. **The lead's error:** implementer and QA suites ran in parallel with this CPU-sensitive timing; system CPU was 34-60% from 22:50, the same step read +5% to +29%, and about 40% of the runs were unusable (REPORT section 4). RUNBOOK "GPU rules" now forbids it. **Next:** a quiet re-run of d1f6fa9 and positions 1, 3, 6 and 12, three interleaved repeats each, plus the notebook gap, about 1.3 GPU-h, over this item's cap: the owner's question G (STATUS). Without GPU, a read of the six diffs for per-step work can narrow it first. The lead's code read of the six (no GPU): #1 nt-037 adds 369 lines to `custom_model.py`, the per-step gradient-health numbers and the probe's `tf.cond` inside `train_step` (D-026 allowed the health numbers 2%). It is the first suspect, then #5 nt-097 and #6 nt-106, which add indicator work to every forward pass. #2 nt-104 adds model variants, #3 nt-108 the reset seeds, #4 nt-101 a calibration mode that is off by default.
 - **priority / type / role:** P1 / bug / experimenter (the bisection), then implementer (a fix)
@@ -4966,7 +5067,7 @@ changes).
 
 **A resumed screen mixes rows with and without the variance context under one stale record**
 
-- **status:** todo
+- **status:** in-progress (2026-12-03 night, D-080): `implementer` (Opus medium) on `nt-345` from 8cd243ae
 - **priority / type / role:** P2 / bug / implementer
 - **area:** `src/neural_trade/experiments/screen.py` (around lines 1408-1411, the trial key, `merge_results`), tests
 - **depends on:** NT-331 (merged)
@@ -4994,7 +5095,7 @@ changes).
   absolute) and made it catch only gross defects elsewhere (2e-2, 2e-3); b539b0d1 and the commit after it.
 - **acceptance:** the test computes the old per-group probe (one `tape.gradient` per term per group, as at 1f97e4ce) on
   the same tiny cell in the same process, and compares the new probe with it within float32 rounding on every
-  platform; the fixture goes (D-029: no other use); the stack-outside-the-tape mutation still fails it.
+  platform; the fixture goes (D-029: no other use); the stack-outside-the-tape mutation (the per-term losses stacked outside the `GradientTape`, so the probe sees no gradient; see `tests/test_probe_values_nt340.py`) still fails it.
 - **source:** CI of the night of 2026-12-02/03.
 
 ### NT-347
@@ -5019,6 +5120,8 @@ changes).
   (3) the «тормозит» contrast is at least 4.5:1; (4) the 0,012 claim shows its interval or is gone; (5) the Холст promise
   is true or reworded, as question H decides; (6) the Doc's two facts are corrected; (7) `sheet_sync.py` refuses a payload
   whose build hash differs from the current build; (8) question ages count to the viewer's date.
+  (9) Found by NT-350 (2026-12-03): `build.py` `status_of()` maps a feature with a blocked item to «в работе» in the
+  Sheet's План rows; the new page shows «стоит».
 - **source:** the hub critique, recs 7, 8 and part of 9.
 
 ### NT-348
@@ -5044,8 +5147,33 @@ changes).
 
 **The hub's data model (phase P0): standard schemas, one generator from repository files, tolerances, the roles registry**
 
-- **status:** in-progress (2026-12-03 evening): `implementer` (Opus medium) on `nt-349` from 45946645, worktree
-  `D:/Разобрать/nt/nt_349` (filed the same day by the lead; the owner approved G0, D-079)
+- **status:** done (2026-12-03 night): QA PASS 8/8, merged dae10c62 (pushed in 43781917), CI green (run 47138459924).
+  History: `implementer` (Opus medium) on `nt-349` from 45946645, worktree
+  `D:/Разобрать/nt/nt_349` (filed the same day by the lead; the owner approved G0, D-079).
+  - Round 1 (~257k tokens, ~18 min): code 0b7b2ebf, logs 727c6144, all 8 criteria claimed.
+    - 17 schemas, 20 tests; the model has 15 tolerances, 12 roles, 16 RAID entries and 19 items in flight;
+    - fast suite 3787 passed (5 min 32 s); ruff clean on `src tests scripts docs/hub`. 38 older ruff errors in
+      `docs/presentation/strategy_vision/scripts/` predate the item.
+  - The lead's follow-up, before QA: reversibility comes from `content.py` (the lead's judgement), and `delegable` is a
+    separate property derived from the never-list; RAID entries get stable ids for NT-350's Russian titles.
+  - Follow-up done (~283k tokens in all, ~13 min; head 1fee6bdf, code 91e8ec86, merge aa0d19c4).
+    - `default` and `reversible` come from `content.py` and are required.
+    - `delegable` and `never_hits` come from the never-list.
+    - The RAID entries have stable ids.
+    - 25 hub model tests; fast suite 3792 passed (9 min 36 s); ruff clean.
+  - **QA PASS 8/8** (`qa`, Opus medium, ~171k tokens, ~5 min; evidence `D:/Разобрать/nt/nt_qa/nt349/`).
+    - 24 hand-made bad records fail validation; 4 mutations are each caught by one test.
+    - The tolerances' quotes sit on their lines; the roles equal their agent files; the ledger counting is right.
+  - Merged into `remediation/plan` as dae10c62. The code equals the QA'd 1fee6bdf, so the lead skipped its own suite
+    (D-060). `model.json` was rebuilt from the main checkout and counts the ledger: 3 hook self-test entries skipped.
+  - QA's findings:
+    - P2: `NEVER_MATCH` is case-sensitive, so NT-050 is delegable. Sent to NT-350 criterion 14, with NT-050 and B
+      listed explicitly.
+    - P3: `validate()` raises KeyError on a tolerance without a source (to NT-350, which touches `model.py`); three
+      count rules are not tolerances (noted).
+    - The lead's P3 fixes are in the next commit: the deadline wording, the delegate's sources, the hook's message,
+      the publish rule.
+  - **Done when CI is green on the pushed merge.**
 - **priority / type / role:** P1 / feature / implementer; QA: `qa` (owner-visible numbers)
 - **area:**
   - new: `docs/hub/schema/*.schema.json`, `docs/hub/model.py`, `docs/hub/roles.json`, `docs/hub/delegation.json`,
@@ -5100,13 +5228,66 @@ changes).
 
 **The new hub page (phase P1): the owner's desk, the task relay, decisions, goals and milestones, health and resources, and the team with role holders**
 
-- **status:** todo (depends on NT-349)
+- **status:** done (2026-12-03 night): QA PASS (round 3, qa-deep), merged d0841765, CI green on a99c94eb (run 47152632080), published as hub version 11 (gate G1). History: in-progress (2026-12-03 night, D-080): `implementer` (Opus medium) on `nt-350`, stacked on `nt-349` 1fee6bdf
+  while NT-349 was in QA; worktree `D:/Разобрать/nt/nt_350`.
+  - Implemented (~406k tokens, ~28 min; code 25664c07, logs 294d65e8, merges `remediation/plan` 43781917): 14
+    criteria claimed.
+    - 7 modules within the hub text budget: 47-103 words, 2-6 charts, visual share 0.37-0.53.
+    - `check_page.py` passes and catches its injected defects.
+    - `tests/test_hub_model.py` 30 passed; fast suite 3797 passed; ruff clean.
+  - The lead looked at s1 and s8 at 1440 px.
+  - Found, not done: `hub_vision/README` still names the old `viz.js` path (the lead fixes it at merge);
+    `build.py` `status_of()` shows a feature with a blocked item as «в работе» in the Sheet's rows (added to NT-347);
+    the decision tips before D-066 are in English (the log's language, D-019).
+  - **QA round 1 FAIL** (`qa`, Opus medium, ~207k tokens, ~10 min; `D:/Разобрать/nt/nt_qa/nt350/`): 11 of 14 met.
+    - (2) The desk's «готово с передачи смены» shows 10 against a true 1: it compares dates, not the items done since
+      the handoff commit.
+    - (11) NT-336 reads «ждёт ответа G», not «стоит», on s2.
+    - (12) 65 decision tips and several item tips are in English, and one rule chip shows raw Markdown.
+    - Also: the runs-per-week chart hides five missing weeks; `text_budget.py` ignores a page error; four P3 polish
+      points.
+  - **Repair round 1** (2026-12-03 night):
+    - the done set since the handoff is computed in `model.py`, and the page stores the done ids it showed;
+    - blocked items read «стоит» first;
+    - every shown decision and item gets a Russian title, with a build check, and `check_page.py` gets a guard against
+      English text;
+    - the weeks are continuous;
+    - `text_budget.py` fails on a page error;
+    - the P3 polish.
+  - Repair round 1 done (~473k tokens in all; head 459dae3a, code d881c4e0, merge ce007fbf).
+    - The desk shows 1, by ids.
+    - Blocked items read «стоит · ждёт ответа …».
+    - All 80 decisions and 71 items have Russian titles, with a build check; the language guard checked 3037 texts and
+      tips.
+    - The weeks are continuous; `text_budget.py` fails on a page error.
+    - 33 hub model tests pass.
+  - **Re-QA round 2** (`qa-deep`, ~231k tokens, ~13 min; `D:/Разобрать/nt/nt_qa/nt350_r2/`): FAIL on criterion 11 only.
+    - s6's RAID tips said NT-308 «(в очереди)».
+    - Criteria 2 and 12 held under independent recomputation: done since the handoff = [NT-352]; 53 Latin words, all
+      names; two injected English tips fail.
+    - P2: with the ledger present, s6 dropped the runs per week for an unlabelled calls chart.
+  - **The lead's small fixes** (574cffd0 on `nt-350`):
+    - the RAID texts call stopped items «стоит»;
+    - s6 shows the runs per week and a separate, named calls panel;
+    - the guard skips allowed names, which closes its hole;
+    - the handoff lookup reads subjects only;
+    - the D-006 and D-040 titles; the spark label.
+    - `check_page` PASS, 33 tests.
+  - **Narrow re-QA (round 3) PASS** (`qa-deep`, ~140k tokens, ~5 min; `D:/Разобрать/nt/nt_qa/nt350_r3/`):
+    - criterion 11 holds on every module and tip: 94 mentions of stopped items, 0 bad;
+    - the calls panel, built with the ledger, matches the raw jsonl counts, and `check_page` passes with and without the
+      ledger;
+    - the guard catches its earlier hole; the handoff lookup ignores body lines.
+    - P3s went to NT-353.
+  - **Merged** as d0841765. The code equals the QA'd 574cffd0, so no lead suite (D-060). The page was rebuilt from the
+    main checkout, with the calls panel, and `check_page` passes. **Done when CI is green.**
 - **priority / type / role:** P1 / feature / implementer; QA: `qa`
 - **area:**
   - `docs/hub/template.html`, replaced by the concept's shell;
   - `docs/hub/viz.js`, moved from `docs/presentation/hub_vision/viz.js`, where the board and the concept then read it;
   - `docs/hub/build.py`, `docs/hub/README.md` (the session-end routine);
-  - `docs/presentation/text_budget.py` (a `hub` profile).
+  - `docs/presentation/text_budget.py` (a `hub` profile);
+  - `docs/hub/content.py` (the glossary).
 - **why:** phase P1 of the hub vision board (D-079). Gate G1 is the owner seeing the desk on real data; gate G2 is the
   owner walking the "owner's morning" journey on the real screens.
 - **acceptance:**
@@ -5130,18 +5311,51 @@ changes).
      against the model's sources.
   7. The Sheet sync and the canvas snapshot keep working, and README's routine says how.
   8. QA renders every module at 1440 and 390 px and looks at them.
-- **source:** D-079; the board's chapter 6 (P1); the concept's screens s1, s2, s4, s5, s6, s8.
+  9. **The «Новичку» module**, ported from the concept's s10. It is kept from today's hub, not a P2 build. It has:
+     - the first-task rule of OPERATING_MODEL "Roles", with the item and a link to its criteria;
+     - the full fast-suite command for this machine, from RUNBOOK;
+     - links to the files at the build commit, with README, CLAUDE.md and OPERATING_MODEL in the map.
+     These close gaps 1, 4 and 8 of the baseline newcomer test (`runs/impl_logs/newcomer/2026-12-03-baseline.md`).
+  10. **The glossary** (`content.py`) gains the terms the newcomer test found undefined: the parts of hygiene
+      (skip-ветка, голова σ, нормированный вход), rv_gauss, contrarian, unmasked AUC, Holm, set A, the timed layout,
+      the NT-032 rule, «якорь + поправка», MVP, LR, Шарп. These are gaps 9, 10, 13 and 14.
+  11. **A blocked item shows «стоит»**, never «в работе», on every module (gap 17).
+  12. **The page is in Russian.** The RAID entries that NT-349 derives from STATUS lines carry English source wording.
+      The page shows them under Russian titles from `content.py`, keyed by the entry's stable id, and the build fails
+      when an entry lacks one.
+  13. Each question shows both marks from the model:
+      - reversible (↺) or hard to undo (⚠), from `content.py` (the lead's judgement);
+      - delegable or reserved to the owner, derived from the never-list (NT-349 follow-up).
+      These are separate properties.
+  14. **Explicit reserved rules per question.** NT-349's `NEVER_MATCH` regexes miss a reservation, for example
+      question B's option (c) against D-050. So `content.py` may list a question's reserved rules (`never`), and the
+      model unions them with the regex hits.
+      - B lists D-050, and NT-050 lists D-024: its "Budget" missed the case-sensitive `budget`, as QA of NT-349
+        found.
+      - The regexes match case-insensitively.
+      - `validate()` returns an error rather than raising KeyError on a tolerance without a source.
+- **source:** D-079; the board's chapter 6 (P1); the concept's screens s1, s2, s4, s5, s6, s8, s10; the newcomer test.
 
 ### NT-351
 
 **Role holders: the owner's delegate and the newcomer test (D-079)**
 
-- **status:** in-progress (2026-12-03, the lead):
+- **status:** done (2026-12-03 night):
   - done: `owner-delegate.md`, `agent_guard.py` (the hook run on owner-delegate allow, Explore allow, general-purpose
     deny), OPERATING_MODEL, question J;
-  - running: the baseline newcomer test (`Explore`) on today's docs and hub, before NT-350; it reruns at G2.
+  - done: the baseline newcomer test (`Explore`, about 178k tokens, 8.8 min). Its report and triage are in
+    `runs/impl_logs/newcomer/2026-12-03-baseline.md`: 27 gaps. Sixteen are fixed in the docs (commit e2f09187's message says fourteen, a miscount QA found), eight go to NT-350's
+    criteria, one to NT-349, and two to NT-352. Criterion 4 is met for the baseline; the test reruns at G2 on the new
+    hub.
   - The hook's self-test left three entries without a session id in the local agent ledger (19:43:05). They are kept,
     because the ledger is an audit log, and the counts skip them (NT-349 criterion 6).
+  - **QA PASS 5/5** (batched with NT-349).
+    - The hook, run through `denial()`, allows owner-delegate and Explore and denies generic agents and Sonnet outside
+      the tracker.
+    - The delegate is read-only and pinned. OPERATING_MODEL agrees with it and with `delegation.json`.
+    - The newcomer report's triage was spot-checked. QA corrected the count of fixed gaps from fourteen to sixteen.
+  - **Done:** QA PASS 5/5, CI green on 43781917 (run 47138459924). The newcomer test reruns at G2 on the new hub
+    (NT-350).
 - **priority / type / role:** P1 / governance / lead (agent files, the hook, OPERATING_MODEL); QA: `qa`, batched with
   NT-349
 - **area:** `.claude/agents/owner-delegate.md`, `.claude/hooks/agent_guard.py`, `docs/hub/newcomer_test.md`,
@@ -5158,6 +5372,75 @@ changes).
      `runs/impl_logs/newcomer/`. Every gap it reports becomes a backlog item or a docs fix.
   5. STATUS question J (the delegation level) is asked once, with options, a recommendation and the default `off`.
 - **source:** D-079.
+
+### NT-352
+
+**Docs drift the newcomer test found: the BACKLOG index rows for NT-305 onward, and ROADMAP tracks for the training safety and accuracy work**
+
+- **status:** done (2026-12-03 night, the lead; lead-verified, P3 docs).
+  - (1) 47 index rows NT-305 to NT-352 were generated from the items' own sections by a script, so the table has 349
+    rows for 349 items.
+  - (2) ROADMAP has Track SAFETY (D-074) and Track ACCURACY (D-069, D-072), and "Order" places them.
+  - (3) The MVP-2 to MVP-6 headings show "open", with the blocking item where one stops a milestone.
+- **priority / type / role:** P3 / docs / lead (the index rows are mechanical and may go to the `tracker`); QA: lead-verified
+- **area:** `docs/BACKLOG.md` (the index table), `docs/ROADMAP.md`
+- **why:**
+  - Pick rule 3(c) uses table order in BACKLOG, but the index table stops at NT-304.
+  - ROADMAP has no place for D-074's training-safety items (NT-325 to NT-329, NT-333, NT-334), nor for the accuracy
+    work of D-069 and D-072, nor a status for MVP-2 to MVP-6.
+- **acceptance:**
+  1. Every item from NT-305 to the newest has an index row in the table's format.
+  2. ROADMAP has a track for D-074 and one for D-069 and D-072, with their items and exit lines, and "Order" places them.
+  3. Every MVP milestone heading shows its status, as MVP-1's does.
+- **source:** `runs/impl_logs/newcomer/2026-12-03-baseline.md`.
+
+### NT-353
+
+**Hub page follow-ups from NT-350's QA (P3)**
+
+- **status:** todo (filed 2026-12-03 night by the lead, from qa-deep's rounds 2 and 3 of NT-350)
+- **priority / type / role:** P3 / polish / implementer; QA: lead-verified with `check_page.py`
+- **area:** `docs/hub/check_page.py`, `docs/hub/template.html`, `docs/hub/build.py`
+- **acceptance:**
+  1. **The language guard** also flags a run made of hyphenated or slashed words. For example, "re-run the cross-check
+     now" and "fix/merge/push the branch" fail. Code, paths and ids still pass: the rule tells them apart, for example
+     by a digit, a dot or an underscore, and a test shows both sides.
+  2. **The s6 calls panel at 390 px** shows the role names uncut, or wraps them.
+  3. **The page shows how many hand-run hook entries the calls count leaves out** (the model's
+     `agent_calls.without_session`).
+  4. **The «Новичку» first-task tip and the s1 spark** read well at 390 px.
+  5. **The Sheet's План rows** (`build.py` `status_of()`) show a feature with a blocked item as «стоит», not «в работе».
+     This is NT-347 (9); close it there or here, and say which.
+  6. **The «Новичку» command block** names its shell (Git Bash) and includes `export PYTHONIOENCODING=utf-8`, from RUNBOOK.
+- **source:** NT-350 QA rounds 2-3 (`D:/Разобрать/nt/nt_qa/nt350_r2/`, `nt350_r3/`).
+
+### NT-354
+
+**The gradient probe cannot train on the GPU: its int64 FloorMod is not pinned to the CPU**
+
+- **status:** in-progress (filed 2026-12-03 night by the lead from NT-333's GPU pilot): `implementer-maths` on
+  `nt-354`, stacked on `nt-326` 9272266a (both edit `custom_model.py`)
+- **priority / type / role:** P1 / bug / implementer-maths (the training step, D-077); QA: qa-deep
+- **area:** `src/neural_trade/training/custom_model.py` (the probe's cadence, about line 816), tests
+- **why:**
+  - NT-333's pilot cell `runs/scenarios/monitor_v2/20261203T153258Z-31e4106a-865fd87e-probe__f-10__s0-c0b84c` failed on
+    its first GPU step: `UnknownError: JIT compilation failed` at `FloorMod_1`, from
+    `tf.math.floormod(self.optimizer.iterations, probe_every)`.
+  - RUNBOOK "Traps on this machine" pins such ops to `/CPU:0`, as `custom_model.py` already does for
+    `TRAIN_METRICS_EVERY`.
+  - It blocks probe-on GPU training: NT-333's `grad_share` calibration, NT-051's `reference` profile, NT-098, and the
+    probe's GPU cost (D-026 note).
+- **acceptance:**
+  1. Every int64 op of the probe's cadence runs on `/CPU:0`. A test inspects the traced `train_step` graph with
+     `PROBE_GRADIENTS` on and asserts the device of each FloorMod op. A CPU-only run cannot see the failure itself, so
+     the test reads the placement.
+  2. A sweep test lists every int64 FloorMod or Mod op in the traced step, probe on and off, and fails on any that is
+     not pinned. It guards against the next one.
+  3. Nothing changes with the probe off: the same graph, and the golden run unchanged.
+  4. Fast suite, `-m stability`, ruff.
+  5. After the merge, the experimenter runs one probe-on GPU cell, which trains, and records the probe's GPU cost
+     against the probe-off cell of the same fold and seed.
+- **source:** NT-333 REPORT (`runs/experiments/monitor_v2/REPORT.md` on `nt-333-exp`).
 
 ## Done log
 

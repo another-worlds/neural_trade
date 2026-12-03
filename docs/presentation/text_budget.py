@@ -13,19 +13,25 @@ tabs carry 4-13 charts and a visual share of 0.23-0.55):
 
     profile  section                          words  charts  visual share
     concept  one screen of the hub concept     <=150     >=2         >=0.35
+    hub      one built module of the hub       <=150     >=2         >=0.35   (NT-350: the concept's budgets)
     board    one chapter of a vision board     <=250     >=1         >=0.30
 
 Run with the desk_venv interpreter (Playwright and the installed Chrome):
 
     D:/Разобрать/nt/desk_venv/Scripts/python.exe docs/presentation/text_budget.py concept <concept.html> [--json out]
     D:/Разобрать/nt/desk_venv/Scripts/python.exe docs/presentation/text_budget.py board <board.html> [--json out]
+    D:/Разобрать/nt/desk_venv/Scripts/python.exe docs/presentation/text_budget.py hub docs/hub/out/hub.html [--json out]
 """
 import json
 import sys
 from pathlib import Path
 
-BUDGET = {"concept": {"words": 150, "charts": 2, "share": 0.35}, "board": {"words": 250, "charts": 1, "share": 0.30}}
+BUDGET = {"concept": {"words": 150, "charts": 2, "share": 0.35}, "board": {"words": 250, "charts": 1, "share": 0.30},
+          "hub": {"words": 150, "charts": 2, "share": 0.35}}
 CONCEPT_SCREENS = [f"s{i}" for i in range(1, 11)]
+# the hub's built modules (NT-350); s3, s7 and s9 belong to phases P2 and P3 and are not built
+HUB_MODULES = ["s1", "s2", "s4", "s5", "s6", "s8", "s10"]
+SCREENS = {"concept": CONCEPT_SCREENS, "hub": HUB_MODULES}
 
 JS = r"""(root) => {
   const R = root.getBoundingClientRect();
@@ -57,18 +63,31 @@ def measure(page_path, profile):
     with sync_playwright() as p:
         br = p.chromium.launch(channel="chrome", headless=True)
         pg = br.new_page(viewport={"width": 1440, "height": 900})
-        if profile == "concept":
-            for s in CONCEPT_SCREENS:
+        # a section that throws while it draws is measured half-drawn: its error fails the budget (NT-350 QA)
+        errors = []
+        pg.on("pageerror", lambda e: errors.append(str(e)))
+        if profile in SCREENS:
+            for s in SCREENS[profile]:
+                del errors[:]
                 pg.goto(uri + "#" + s)
                 pg.wait_for_timeout(350)
                 rows[s] = pg.evaluate(JS, pg.query_selector("#screen"))
+                rows[s]["errors"] = list(errors)
         else:
             pg.goto(uri)
             pg.wait_for_timeout(900)
             for el in pg.query_selector_all("header.chapter[id], section.chapter[id]"):
                 rows[el.get_attribute("id")] = pg.evaluate(JS, el)
+                rows[el.get_attribute("id")]["errors"] = []
+            if errors:
+                rows.setdefault("page", {"words": 0, "charts": b_min(profile), "share": 1.0, "height": 0, "prose": []})
+                rows["page"]["errors"] = list(errors)
         br.close()
     return rows
+
+
+def b_min(profile):
+    return BUDGET[profile]["charts"]
 
 
 def violations(rows, profile):
@@ -82,6 +101,8 @@ def violations(rows, profile):
             out.append(f"{k}: visual share {v['share']:.2f} < {b['share']:.2f}")
         for t in v["prose"]:
             out.append(f"{k}: prose inside a chart: '{t}'")
+        for e in v.get("errors", []):
+            out.append(f"{k}: page error while it draws: {e}")
     return out
 
 
