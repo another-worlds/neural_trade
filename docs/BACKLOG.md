@@ -400,6 +400,7 @@ changes).
 | [NT-368](#nt-368) | P3 | feature | implementer-maths | todo | The future-information guard catches only gross leaks; the alignment message hides the differing field (P3) |
 | [NT-369](#nt-369) | P2 | bug | implementer-maths | todo | The indicator layer turns 1e-6 input noise into jumps of about 100 on two channels |
 | [NT-370](#nt-370) | P2 | bug | experimenter-maths | todo | Monitor v2's false-alarm rate out of sample: `p_up_collapsed` on the reference layout, and the k = 0 rule on held-out cells |
+| [NT-371](#nt-371) | P3 | bug | implementer | todo | Checked readers: name the run when the data file is missing; the remaining unchecked readers (P3) |
 
 ## Items
 
@@ -6069,7 +6070,16 @@ changes).
     - fast suite 3974 passed, with notebook 09 unexecuted as expected; ruff clean.
     - Trade-off: these readers now need the run's data file.
     - Found, not done: the desk lab reader and `scripts/presentation/extract*.py` still read without checks.
-  - **QA running:** `qa`; notebook 09 is the lead's to execute after the merge.
+  - **QA PASS** (`qa`, Opus medium, ~142k tokens, ~13 min; `D:/Разобрать/nt/nt_qa/nt367/`):
+    - QA planted six defects on a real stored cell, into cal and oos: early stamps, late content without stamps, y one
+      bar late, a gross leak, delta equal to the move, and a 40% partial leak. All are refused by both readers, naming
+      the run, and no rescore folder is written.
+    - The rescore before and after is byte-identical.
+    - The cache can go stale only on a deliberate same-size rewrite that restores the mtime.
+  - **The lead's decision on the trade-off (QA's recommendation):** a reader without the run's data file fails hard. A
+    warning would be the same silence the item fixes. An explicit opt-in that marks its output is a later option.
+  - **Merged** as d87f1cc5. Notebook 09 was executed (81 s), `check.py` passed, and the direction view was looked at.
+    **Done when the lead's fast suite and CI pass.**
 - **priority / type / role:** P2 / bug / implementer
 - **area:** `src/neural_trade/experiments/rescore.py` (about 266-267), `src/neural_trade/notebook/run_report.py`
   (about 51-52), `scripts/notebooks/build.py` (about 832), tests
@@ -6144,6 +6154,29 @@ changes).
      restated with its interval.
   3. Any new file is frozen alone; v1-v3 stay.
 - **source:** qa-deep on NT-357 (2026-12-04).
+
+### NT-371
+
+**Checked readers: name the run when the data file is missing; the remaining unchecked readers (P3)**
+
+- **status:** todo (filed 2026-12-04 night by the lead, from QA of NT-367)
+- **priority / type / role:** P3 / bug / implementer
+- **area:** `src/neural_trade/experiments/rescore.py` (about 273-278), `src/neural_trade/cli.py` (about 301),
+  `src/neural_trade/experiments/scorer.py` (`rebuilt_blocks`), `src/neural_trade/desk/lab/figures.py` (about 105),
+  `scripts/presentation/extract.py`, `extract_candidate.py`, tests
+- **depends on:** NT-367 (merged)
+- **why:** QA of NT-367.
+  1. Without the data file, the rescore raises a bare FileNotFoundError that does not name the run, and `scenario
+     rescore` ends in a traceback.
+  2. The cache key (path, size, mtime) misses a same-size rewrite that restores the mtime. This is contrived.
+  3. The desk lab and the presentation extractors still read stored predictions with an unchecked `load_block`.
+- **acceptance:**
+  1. A missing data file raises `RescoreError` or `ScoringError` naming the run and saying the check needs the file.
+  2. The cache keys on a content hash, or the limit is documented.
+  3. The remaining readers use the checked path, or say plainly that they do not, with the desk tests' fixtures
+     adjusted.
+  4. Tests.
+- **source:** QA of NT-367 (2026-12-04).
 
 ## Done log
 
