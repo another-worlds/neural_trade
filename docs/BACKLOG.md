@@ -386,7 +386,7 @@ changes).
 | [NT-354](#nt-354) | P1 | bug | implementer-maths | in-progress | The gradient probe cannot train on the GPU: its int64 FloorMod is not pinned to the CPU |
 | [NT-355](#nt-355) | P1 | performance | implementer-maths | todo | Cut nt-037's per-step overhead in the training step without changing a number (D-018) |
 | [NT-356](#nt-356) | P2 | research | experimenter-maths | todo | Monitor thresholds v3: `grad_share_*` calibrated on probe-on runs (after NT-354) |
-| [NT-357](#nt-357) | P2 | feature | implementer-maths | todo | The overfitting detectors must be able to fire on the default network |
+| [NT-357](#nt-357) | P2 | feature | implementer-maths | in-progress | The overfitting detectors must be able to fire on the default network |
 | [NT-358](#nt-358) | P2 | feature | implementer | todo | The screen checks each trial's output statistics with the monitor's thresholds |
 | [NT-359](#nt-359) | P3 | feature | implementer | todo | The preflight compiles one training step on the run's device |
 | [NT-360](#nt-360) | P2 | bug | implementer | in-progress | A screen refused for its stored variance context: the advice to pin cannot work for records made before NT-323 |
@@ -5737,7 +5737,7 @@ changes).
 
 **The overfitting detectors must be able to fire on the default network: a structural bound or a sensitivity test**
 
-- **status:** todo (filed 2026-12-03 night by the lead from qa-deep on NT-333)
+- **status:** in-progress (2026-12-04 02:40, D-080): `implementer-maths` on `nt-357` from 3022fbff. Filed 2026-12-03 night by the lead from qa-deep on NT-333
 - **priority / type / role:** P2 / feature / implementer-maths (detector maths, D-077); QA: qa-deep
 - **area:** `src/neural_trade/training/monitor.py`, a new frozen thresholds file if a value changes, tests
 - **depends on:** NT-333's implementer part (the same files)
