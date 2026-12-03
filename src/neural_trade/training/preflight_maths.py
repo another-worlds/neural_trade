@@ -27,7 +27,9 @@ constant there with no gradient; in ``train_step``'s forward it is live.)
    value (a weight of 0, or a hinge that is off), except coherence (its magnitude-ordering hinge: the sign-agreement
    and target-smoothness parts carry no gradient) and vac_overflow (the overflow head: the residual it is compared
    with is under ``stop_gradient``). Exempt terms, and (term, group) pairs declared zero, are written to the
-   measurement's ``gradient.checks`` with their reason.
+   measurement's ``gradient.checks`` with their reason. **The share bounds are advisory** (``SHARE_FINDING_LEVEL``):
+   a term's or a group's share outside its bounds is a ``warning``, recorded with its value and bounds and logged, and
+   it does not block; the floors, the families and the indicator outputs block.
 4. **One-batch overfit.** K steps of the model's own ``train_step`` (its optimizers and learning rates, as configured)
    on the one fixed batch. Before each step the stochastic layers are reset (the same noise draw every step, so the
    objective is fixed) and the metrics are reset (the logged loss is that step's own, not Keras's running mean over
@@ -73,6 +75,13 @@ THRESHOLDS_V1_PATH = _CONFIGS / "preflight_thresholds_v1.yaml"
 THRESHOLDS_V2_PATH = _CONFIGS / "preflight_thresholds_v2.yaml"
 THRESHOLDS_V3_PATH = _CONFIGS / "preflight_thresholds_v3.yaml"
 GROUPS = ("trunk", "head", "indicator")
+#: The level of a share-bound finding (``gradient_share``, a term's share in its group; ``gradient_group``, a group's
+#: share of the whole gradient). 'warning': recorded in preflight.json with its value and bounds and logged by the
+#: gate, never a block. NT-326's fallback, fixed by the lead before repair round 2 and applied after qa-deep's round 2:
+#: 3 of 78 fresh healthy draws were blocked by share bounds alone (trend, the layer regulariser), and NLL's and vol's
+#: upper bounds are 1 in every group, so they bound nothing. The share check stays advisory until the owner decides its
+#: design (the statistic, the margins); the thresholds file keeps its bounds (D-064: v4 is not edited).
+SHARE_FINDING_LEVEL = "warning"
 DEFAULT_STEPS = 10
 INDICATOR_LAYER = "learnable_indicators"
 UNITS_MULT = 10.0
@@ -576,8 +585,9 @@ def _judge_gradient(g: Dict[str, Any], gt: Mapping[str, Any], cfg: Optional[Conf
             if bnd and not (float(bnd[0]) <= rec["share"] <= float(bnd[1])):
                 findings.append(_finding(
                     "gradient_share", term, f"the share of loss term '{term}' in the {grp} group's gradient is "
-                    f"{rec['share']:.4f}, outside the declared bounds [{float(bnd[0]):.4g}, {float(bnd[1]):.4g}]",
-                    detail={"group": grp, "share": rec["share"], "bounds": list(bnd)}))
+                    f"{rec['share']:.4g}, outside the declared bounds [{float(bnd[0]):.4g}, {float(bnd[1]):.4g}] "
+                    f"(advisory: the share bounds do not block, NT-326)",
+                    detail={"group": grp, "share": rec["share"], "bounds": list(bnd)}, level=SHARE_FINDING_LEVEL))
         checks[term] = {"status": "active", "value": g["values"][term], "groups": groups}
         if groups and not any(s["status"] == "checked" for s in groups.values()):
             findings.append(_finding(
@@ -592,8 +602,9 @@ def _judge_gradient(g: Dict[str, Any], gt: Mapping[str, Any], cfg: Optional[Conf
             findings.append(_finding(
                 "gradient_group", grp, f"the {grp} group carries {share:.4f} of the whole loss's gradient norm, "
                 f"outside the declared bounds [{float(bnd[0]):.4g}, {float(bnd[1]):.4g}]: a group that learns "
-                f"nothing, or all of it (a forward multiplier that saturates the indicators, a detached trunk)",
-                detail={"group": grp, "share": share, "bounds": list(bnd)}))
+                f"nothing, or all of it (a forward multiplier that saturates the indicators, a detached trunk; "
+                f"advisory: the share bounds do not block, NT-326)",
+                detail={"group": grp, "share": share, "bounds": list(bnd)}, level=SHARE_FINDING_LEVEL))
     io, iot = g.get("indicator_output"), gt.get("indicator_output") or {}
     if io and iot:
         constant_std = float(iot.get("constant_std", 0.0))

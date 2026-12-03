@@ -27,10 +27,14 @@ run directory (``docs/RUNBOOK.md`` "Preflight: reading preflight.json").
 3. **The mathematics at initialisation** (NT-326, ``training/preflight_maths.py``): two more CPU subprocesses next to
    the knob shards measure, with the loss weights the first training step uses (after the calibration pass and
    ``ABLATE_LAMBDAS``), the loss terms against their expectations, their units, a gradient census and a one-batch
-   overfit, judged against ``configs/preflight_thresholds_v4.yaml``; their findings join the census's.
+   overfit, judged against ``configs/preflight_thresholds_v4.yaml``; their findings join the census's. The gradient
+   share bounds are advisory (NT-326's fallback until the owner decides their design): a share outside its bounds is
+   a ``warning`` finding, recorded and logged, never a block.
 
 ``PREFLIGHT: block`` (default) raises :class:`PreflightError` before training on a violation; ``warn`` logs it,
-and the run records the mode so that the paired comparator refuses a verdict on it.
+and the run records the mode so that the paired comparator refuses a verdict on it. A finding has a level:
+``violation`` (blocks under ``block``), ``warning`` (an advisory check that failed: recorded in ``preflight.json``,
+counted in ``status.json`` as ``preflight_warnings`` and logged, never blocking) or ``note`` (an observation).
 """
 from __future__ import annotations
 
@@ -79,11 +83,12 @@ class PreflightError(RuntimeError):
 
 @dataclass
 class Finding:
-    """One violation (or, with ``level='note'``, an observation that does not block)."""
-    kind: str                  # effective_config | no_effect | stale_declaration | census_error | note
+    """One violation; with ``level='warning'`` a failed advisory check (recorded and logged, it does not block: the
+    gradient share bounds, NT-326), with ``level='note'`` an observation that does not block."""
+    kind: str                  # effective_config | no_effect | stale_declaration | census_error | note | ...
     field: str
     message: str
-    level: str = "violation"   # violation | note
+    level: str = "violation"   # violation | warning | note
     detail: Dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:
@@ -1092,8 +1097,10 @@ def gate(cfg: Config, requested: Mapping[str, Any], model, optimizers, *, run_co
                           calibrated=calibrated, used_fields=cen.get("used_fields"))
     findings = [f.to_dict() for f in eff["findings"]] + list(cen.get("findings", []))
     violations = [f for f in findings if f.get("level", "violation") == "violation"]
+    advisory = [f for f in findings if f.get("level") == "warning"]
     record = {
         "version": PREFLIGHT_VERSION, "mode": mode, "ran": True, "passed": not violations, "seconds": None,
+        "warnings": len(advisory),
         "created_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "effective_config": {"checked_fields": eff["checked_fields"], "live_fields": eff["live_fields"],
                              "used_fields_known": cen.get("used_fields") is not None, "fields": eff["fields"]},
@@ -1103,11 +1110,17 @@ def gate(cfg: Config, requested: Mapping[str, Any], model, optimizers, *, run_co
     record["seconds"] = round(time.perf_counter() - t0, 3)
     _write_record(run_context, record)
     _WATCHED_CFGS.discard(id(cfg))
+    if advisory:
+        logger.warning("preflight: %d advisory finding(s), recorded in preflight.json and not blocking (the gradient "
+                       "share bounds are advisory until the owner decides their design, NT-326):\n%s", len(advisory),
+                       "\n".join(f"  - [{f['kind']}] {f['message']}" for f in advisory))
     if violations:
         text = "\n".join(f"  - [{f['kind']}] {f['message']}" for f in violations)
         if mode == "block":
+            more = (f"\n({len(advisory)} advisory finding(s) more, recorded in preflight.json and not blocking)"
+                    if advisory else "")
             raise PreflightError(f"preflight failed before training ({len(violations)} violation(s)); "
-                                 f"PREFLIGHT: warn would only log them:\n{text}")
+                                 f"PREFLIGHT: warn would only log them:\n{text}{more}")
         logger.warning("PREFLIGHT: warn - %d violation(s), training goes on; this run is refused by the "
                        "comparator:\n%s", len(violations), text)
     return record
@@ -1126,9 +1139,11 @@ def _write_record(run_context, record: Mapping[str, Any]) -> None:
 def status_fields(record: Mapping[str, Any]) -> Dict[str, Any]:
     """What ``status.json`` carries about the preflight (small; the detail is in preflight.json)."""
     census_status = (record.get("census") or {}).get("status")
+    findings = record.get("findings", [])
     return {"preflight": record.get("mode"), "preflight_ran": record.get("ran", True),
             "preflight_passed": record.get("passed"),
-            "preflight_census": census_status, "preflight_findings": len(record.get("findings", []))}
+            "preflight_census": census_status, "preflight_findings": len(findings),
+            "preflight_warnings": sum(1 for f in findings if f.get("level") == "warning")}
 
 
 def record_in_status(run_context, record: Optional[Mapping[str, Any]]) -> None:

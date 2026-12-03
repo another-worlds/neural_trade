@@ -1,0 +1,12 @@
+HEAD 87b9a1b556927db04415b4f2f72383ec74a0b29b + the fallback (uncommitted; the hinge test captures the package logger): targeted preflight tests, 2026-12-03T23:18:12Z
+pytest -q -p no:cacheprovider -n 4 tests/test_preflight_maths.py tests/test_preflight.py tests/test_preflight_run.py tests/test_preflight_configs.py -m "not slow"
+88 passed, 3293 warnings in 265.29s (0:04:25)
+pytest -q -p no:cacheprovider -n 3 tests/test_preflight_maths.py -m slow
+FAILED tests/test_preflight_maths.py::test_the_default_at_four_horizons_passes_and_a_dead_casimir_there_fails
+FAILED tests/test_preflight_maths.py::test_the_maths_run_inside_the_census_subprocesses
+2 failed, 1 passed, 169 warnings in 84.82s (0:01:24)
+finished 2026-12-03T23:24:06Z
+note: the two slow failures above did not reproduce. Their cause was not captured (this log keeps only the summary
+lines). Re-run alone: 2 passed (83.6 s); the same command again (-n 3 tests/test_preflight_maths.py -m slow): 3 passed
+(102.7 s). Both failing tests build the default at 128 windows next to other sessions' suites; an allocation failure
+on the full machine is the likely cause, not shown.

@@ -1,0 +1,5 @@
+HEAD 87b9a1b556927db04415b4f2f72383ec74a0b29b + the fallback (uncommitted), 2026-12-03T23:27:52Z
+CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m stability -n 8
+32 passed, 1033 warnings in 285.73s (0:04:45)
+$PY -m ruff check src tests scripts
+All checks passed!

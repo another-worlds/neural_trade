@@ -982,7 +982,9 @@ subprocesses next to the knob shards (`training/preflight_maths.py`; nothing is 
 the golden run is unchanged) and judges what they measure against `configs/preflight_thresholds_v4.yaml`. The table
 is `census.maths` in `preflight.json` (`terms`, `units`, `gradient` with `gradient.checks`, `overfit`, `weights`,
 `spec`, `thresholds_sha256`); a violation blocks under `PREFLIGHT: block` exactly like the knob census, and
-`NT_PREFLIGHT_CENSUS=skip` skips it too. A subprocess that fails is named in its finding: `(maths: terms units
+`NT_PREFLIGHT_CENSUS=skip` skips it too. **The share bounds are advisory** (below): a term's or a group's share
+outside its bounds is a `warning` finding, recorded with its value and bounds, counted in `status.json` as
+`preflight_warnings` and logged, and it never blocks. A subprocess that fails is named in its finding: `(maths: terms units
 gradient)`, `(maths: overfit)`, or `(census)` with its knob shard.
 
 **One forward.** Every part uses `train_step`'s forward: `training=True`, with the census's seeded stochastic layers
@@ -1023,7 +1025,7 @@ the first training batch of a real run.
 |---|---|---|
 | **1. Loss at initialisation** | every active term of `custom_loss` (weight not 0) against its expectation recomputed in NumPy from the census batch (`losses/expected_init.py`; the derivation of each is in `DERIVATIONS` and in each row's `derivation`), and the `total` against the weighted sum of them. Tolerance `rel 0.001 + abs 2.08e-05` (the worst error over 225 draws is 5.6e-06 relative). | `loss_at_init` |
 | **2. Units** | the census rebuilt with every quote-currency quantity x10 (last close, target delta, the target scale and mean, the past deltas; the trunk normaliser and the direction skip refitted on it; the window inputs are window-relative), with the same loss weights: no component may change by more than `rel 0.001 + abs 1e-05` (the worst change over 225 draws is 1.6e-07). A term in price units changes by the factor. | `units` |
-| **3. Gradient census** | one Jacobian (NT-340's machinery) of the total and the weighted terms over all trainable variables, split into trunk / head / indicator. Per checked term and group: the norm against a floor (a thousandth of the smallest healthy norm: a dead-gradient detector) and the share inside the group against bounds (below); per group, its share of the whole gradient; the variable families a term must reach (the direction skip for `dir`, the variance context for `nll`); the learnable indicators' output channels (none with a standard deviation below `1e-06`). | `gradient_floor`, `gradient_share`, `gradient_group`, `gradient_family`, `indicator_output`; notes `gradient_exemption`, `gradient_unchecked` |
+| **3. Gradient census** | one Jacobian (NT-340's machinery) of the total and the weighted terms over all trainable variables, split into trunk / head / indicator. Per checked term and group: the norm against a floor (a thousandth of the smallest healthy norm: a dead-gradient detector) and the share inside the group against bounds (below); per group, its share of the whole gradient; the variable families a term must reach (the direction skip for `dir`, the variance context for `nll`); the learnable indicators' output channels (none with a standard deviation below `1e-06`). | `gradient_floor`, `gradient_family`, `indicator_output`; warnings (advisory) `gradient_share`, `gradient_group`; notes `gradient_exemption`, `gradient_unchecked` |
 | **4. One-batch overfit** | K = 10 `train_step`s of the model's own optimizers and learning rates on the first 12 census windows, with the weights that train, the stochastic layers and the metrics reset before each step (one noise draw, so the objective is fixed; the logged loss is the step's own, not Keras's running mean), then the loss after the last update with the same draw: `1 - mean(loss after the last 3 updates) / abs(loss before the first)` must be at least 0.11 (the smallest of 225 draws is 0.222). | `overfit` |
 
 **What is checked, what is exempt, and why** (all of it in the thresholds file; `gradient.checks` in `preflight.json` lists
@@ -1050,8 +1052,8 @@ every term with its status and reason):
   (`gradient.hinges`: casimir, ife, vac, vac_overflow) have no lower bound (it is 0): their argument sits at its threshold at
   initialisation (the variance head starts near softplus(1) = 1.3 against Casimir's 1; the vacuum noise fills the
   saturated energy to `VACUUM_E_MAX` by design), so a draw puts anywhere from one window to many just inside them,
-  and their share has no healthy minimum. Their upper bound applies: Casimir and vac_overflow weighted x1000 are
-  caught. (v3 had dropped the hinges' upper bounds as well, on the false rationale that a dominating hinge would fail
+  and their share has no healthy minimum. Their upper bound applies: Casimir and vac_overflow weighted x1000 lie
+  above it (a warning, since the share check is advisory). (v3 had dropped the hinges' upper bounds as well, on the false rationale that a dominating hinge would fail
   the other terms' lower bounds; qa-deep showed Casimir x1000 holding 56-70% of a group with 0 violations.)
 - **The margins** are chosen by held-out replay over the grid 1.5, 2.0, 3.0, 5.0, 10.0, 20.0: each calibration draw is
   judged against the bounds of the other draws, once leaving its seed out (what a fresh seed meets) and once leaving
@@ -1081,6 +1083,20 @@ every term with its status and reason):
   225 draws the share has the smallest median spread of the six, 1.23 decades against
   1.32-2.09 (`runs/impl_logs/nt-326/round2/stat_candidates_v4draws.log`).
 
+**The share check is advisory until the owner decides its design** (NT-326's fallback, fixed by the lead before
+repair round 2 and applied after qa-deep's round 2; `preflight_maths.SHARE_FINDING_LEVEL`). On 78 fresh healthy draws
+of its own (seeds k >= 70, configurations chosen before measuring; `D:/Разобрать/nt/nt_qa/nt326_r2/fresh_judge.log`),
+qa-deep found 3 blocked by share bounds alone: the trend prior's share to the trunk and the indicators (0.129 and
+0.145 against 0.106 and 0.114; funnel_night_v1_attrib hyg_noLET at N = 4, k = 72) and the layer regulariser's to the
+head (1.02e-4 and 7.8e-5 against 5.27e-5; micro_pnl_e1 db26 at k = 71 and 72). Against the target of at most 1 false
+block, 3 of 78 is a fail. And NLL's and vol's upper bound is 1 in every group, so vol at any weight up to 100 and NLL x10
+to x100 pass with 0 violations (`upper_analysis.log` there). So a share outside its bounds is recorded and logged and
+does not block; every other check blocks (the floors, the loss at initialisation, the units, the overfit, the
+families, the indicator outputs, the census errors). `configs/preflight_thresholds_v4.yaml` keeps its bounds unchanged
+(v1-v3 stay frozen). The statistic, its margins and the overfit statistic are the owner's question; qa-deep noted that
+the median of the last 3 losses instead of their mean would have avoided the one overfit block of the target (k = 67).
+qa-deep's three draws are tests (`tests/fixtures/nt326_qa_r2/`, `test_qa_deeps_false_blocks_of_round_2_now_pass_with_warnings`).
+
 A fixed-prior note (`direction_prior`, level `note`, never blocks): `dir_hX` more than 0.25 from ln 2 = 0.693, the head
 starting away from 0.5 (an untrained skip, NT-307); 16 of the 45 calibration configurations do in at least one draw,
 all from before D-073.
@@ -1097,7 +1113,7 @@ horizon variants (`horizons`, before any derivation) and the per-term upper marg
 derivation). It was committed alone (868ff46c) before any code read it. **sha256 of the file with LF line endings
 (what git stores): `4007f5746c82aee8695b396082bde7a763084274e954832caeb008e9b491f233`**; `tests/test_preflight_maths.py` pins it, and the code hashes the LF form, so a Windows
 and a Linux checkout agree. Replaying the 225 draws against it: 0 violations. Out of sample: 108 fresh healthy draws (census seeds k = 61..69, never used before this round; acc_recheck_h1:no_skip, capacity_v1:control, capacity_v1:gru_small, capacity_v1:linear_indicators, default, nt033_frozen_twin:default, each at N = 3 and 4) give 1 blocked (default at N = 3, k = 67: overfit (train_step); no share bound blocked any of them) (`runs/impl_logs/nt-326/round2/fresh/table.md`; 6 draws re-measured after an infrastructure failure, never counted). The target, fixed by the lead before the calibration, was at most 1 in at least 100.
-24 injected defects on the default, at N = 3 and 4 under the census draws k = 0, 22 (`runs/impl_logs/nt-326/round2/defects/table.md`): 96 cases, all caught (0 missed). For information, not required: LAMBDA_CASIMIR x10 caught in 0 of 4; LAMBDA_CASIMIR x100 caught in 4 of 4; LAMBDA_HD x1000 caught in 4 of 4; LAMBDA_VAC_OVERFLOW x100 caught in 4 of 4 (under v3, qa-deep's Casimir x10 and x100 and vac_overflow x100 gave 0 violations). Never edited: a change is a new file (v5) named by the item that needs it.
+24 injected defects on the default, at N = 3 and 4 under the census draws k = 0, 22 (`runs/impl_logs/nt-326/round2/defects/table.md`): 96 cases, all caught (0 missed). For information, not required: LAMBDA_CASIMIR x10 caught in 0 of 4; LAMBDA_CASIMIR x100 caught in 4 of 4; LAMBDA_HD x1000 caught in 4 of 4; LAMBDA_VAC_OVERFLOW x100 caught in 4 of 4 (under v3, qa-deep's Casimir x10 and x100 and vac_overflow x100 gave 0 violations). Since the share check became advisory, 3 of them are caught by a share bound alone and so only warn (LAMBDA_CASIMIR x1000, LAMBDA_T_PERP x100, LAMBDA_VAC_OVERFLOW x1000); the other 21 still block. Never edited: a change is a new file (v5) named by the item that needs it.
 
 Three earlier files stay frozen and are no longer judged; a file applies only to the measurement it was calibrated on
 (its `spec`, else its `version`, equals `preflight_maths.SPEC`), otherwise the preflight blocks with a `census_error`.

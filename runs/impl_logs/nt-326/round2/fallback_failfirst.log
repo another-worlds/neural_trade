@@ -1,0 +1,32 @@
+fail-first: the new and changed tests and fixtures (the fallback's, uncommitted on top of 87b9a1b5) run against the code of 87b9a1b5 (git archive of src, tests, configs, scripts; the new test files copied in), 2026-12-03T23:09:31Z
+E       AssertionError: ["the share of loss term 'inter_reg' in the head group's gradient is 0.0001, outside the declared bounds [1.49e-08, 5.27e-05]"]
+E       assert [Finding(kind..., 5.27e-05]})] == []
+E       AssertionError: ["the share of loss term 'inter_reg' in the head group's gradient is 0.0001, outside the declared bounds [1.49e-08, 5.27e-05]"]
+E       assert [Finding(kind..., 5.27e-05]})] == []
+E       AssertionError: ["the share of loss term 'trend' in the trunk group's gradient is 0.1289, outside the declared bounds [0.000194, 0.106... share of loss term 'trend' in the indicator group's gradient is 0.1453, outside the declared bounds [0.00012, 0.114]"]
+E       assert [Finding(kind...012, 0.114]})] == []
+E       assert ([Finding(kind='gradient_share', field='t_perp', message="the share of loss term 't_perp' in the trunk group's gradient..., 0.664]", level='violation', detail={'group': 'indicator', 'share': 0.8406119959598016, 'bounds': [0.000222, 0.664]})] and {'violation'} == {'warning'}
+E       AssertionError: assert ([('head', 'violation')] == [('head', 'warning')]
+E       assert ('outside the declared bounds' in "the share of loss term 'casimir' in the trunk group's gradient is 0.4914, outside the declared bounds [0, 0.0529]" and 'advisory' in "the share of loss term 'casimir' in the trunk group's gradient is 0.4914, outside the declared bounds [0, 0.0529]")
+E       assert [Finding(kind..., 5.27e-05]})] == []
+        rec = {"mode": "warn", "passed": False, "findings": [{}], "census": {"status": "done"}}
+>       assert pf.status_fields(rec) == {"preflight": "warn", "preflight_ran": True, "preflight_passed": False,
+E       AssertionError: assert {'preflight':...': False, ...} == {'preflight':...': False, ...}
+E       assert ('outside the declared bounds' in "the share of loss term 'vac_overflow' in the trunk group's gradient is 0.2628, outside the declared bounds [0, 0.0458]" and 'advisory' in "the share of loss term 'vac_overflow' in the trunk group's gradient is 0.2628, outside the declared bounds [0, 0.0458]")
+FAILED tests/test_preflight_maths.py::test_qa_deeps_false_blocks_of_round_2_now_pass_with_warnings[micro_pnl_e1__db26_N3_k71]
+FAILED tests/test_preflight_maths.py::test_qa_deeps_false_blocks_of_round_2_now_pass_with_warnings[micro_pnl_e1__db26_N3_k72]
+FAILED tests/test_preflight_maths.py::test_qa_deeps_false_blocks_of_round_2_now_pass_with_warnings[funnel_attrib__hyg_noLET_N4_k72]
+FAILED tests/test_preflight_maths.py::test_a_floor_defect_still_blocks_next_to_an_advisory_share_finding
+FAILED tests/test_preflight_maths.py::test_a_group_share_outside_its_bounds_is_a_warning
+FAILED tests/test_preflight_maths.py::test_a_hinge_weighted_1000_times_is_recorded_above_its_upper_bound_as_a_warning_and_does_not_block[LAMBDA_CASIMIR-casimir]
+FAILED tests/test_preflight_maths.py::test_one_of_qa_deeps_false_block_draws_measured_again_gives_its_record_and_a_warning
+FAILED tests/test_preflight.py::test_status_fields_are_small_and_the_comparator_reads_preflight_json
+FAILED tests/test_preflight_maths.py::test_a_hinge_weighted_1000_times_is_recorded_above_its_upper_bound_as_a_warning_and_does_not_block[LAMBDA_VAC_OVERFLOW-vac_overflow]
+9 failed, 234 warnings in 70.44s (0:01:10)
+
+--- the hinge x1000 test again after putting its level assertion first, 2026-12-03T23:10:56Z
+E       AssertionError: assert ({'violation'} == {'warning'}
+E       AssertionError: assert ({'violation'} == {'warning'}
+FAILED tests/test_preflight_maths.py::test_a_hinge_weighted_1000_times_is_recorded_above_its_upper_bound_as_a_warning_and_does_not_block[LAMBDA_CASIMIR-casimir]
+FAILED tests/test_preflight_maths.py::test_a_hinge_weighted_1000_times_is_recorded_above_its_upper_bound_as_a_warning_and_does_not_block[LAMBDA_VAC_OVERFLOW-vac_overflow]
+2 failed, 121 warnings in 34.16s

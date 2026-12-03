@@ -3,16 +3,19 @@
 Criteria 1-6: the expectation of every loss term, the units, the gradient census, the one-batch overfit, each
 check against its injected defect, and the pre-registered thresholds files (v1-v3 frozen; v4 the one judged, repair
 round 2: measurement spec 3, 128 census windows, the weights the first training step uses, an upper share bound on
-every term and a lower one on every term but the hinges). The measurements run in-process here on a small close-only
-configuration (a few seconds each); the real preflight runs them in CPU subprocesses
-(``test_the_maths_run_inside_the_census_subprocesses``).
+every term and a lower one on every term but the hinges). The share bounds are advisory (NT-326's fallback after
+qa-deep's round 2, until the owner decides their design): a share outside its bounds is a warning, recorded and never
+a block; every other check blocks. The measurements run in-process here on a small close-only configuration (a few
+seconds each); the real preflight runs them in CPU subprocesses (``test_the_maths_run_inside_the_census_subprocesses``).
 """
 from __future__ import annotations
 
 import copy
 import hashlib
+import json
 import math
 import subprocess
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -392,11 +395,26 @@ def test_a_dead_coherence_fails_its_floor(maths_cfg, thr, monkeypatch):
     assert {f.detail["group"] for f in dead} == {"trunk", "head", "indicator"}
 
 
+def _gate_on(cfg, findings, monkeypatch, run_dir=None):
+    """``preflight.gate`` under ``cfg``'s PREFLIGHT mode with a census that returns ``findings`` (Finding objects, as
+    ``preflight_maths.judge`` gives them) and an effective-config check with nothing to report."""
+    dicts = [f.to_dict() for f in findings]
+    monkeypatch.setattr(pf, "run_census", lambda *a, **k: {"status": "done", "findings": dicts, "fields": {}})
+    monkeypatch.setattr(pf, "check_effective", lambda *a, **k: {"findings": [], "checked_fields": 0,
+                                                                  "live_fields": 0, "fields": {}})
+    ctx = SimpleNamespace(run_dir=run_dir) if run_dir is not None else None
+    return pf.gate(cfg, pf.requested_of(cfg), None, None, run_context=ctx)
+
+
 @pytest.mark.parametrize("field,term", [("LAMBDA_CASIMIR", "casimir"), ("LAMBDA_VAC_OVERFLOW", "vac_overflow")])
-def test_a_hinge_weighted_1000_times_fails_its_upper_share_bound(maths_cfg, thr, field, term):
-    """The lead's added defects of repair round 2: a hinge term over-weighted x1000 takes over its groups' gradient.
-    A hinge has no lower share bound, but it has an upper one, so this is caught. The calibration pass leaves both
-    weights as configured (Casimir's damping is 0; vac_overflow is never rescaled), so the x1000 is what trains."""
+def test_a_hinge_weighted_1000_times_is_recorded_above_its_upper_bound_as_a_warning_and_does_not_block(
+        maths_cfg, thr, field, term, monkeypatch, tmp_path, caplog):
+    """The lead's added defects of repair round 2: a hinge term over-weighted x1000 takes over its groups' gradient
+    and lies above its upper share bound. The calibration pass leaves both weights as configured (Casimir's damping
+    is 0; vac_overflow is never rescaled), so the x1000 is what trains. NT-326's fallback (qa-deep, round 2): the
+    share bounds are advisory, so the finding is a warning, recorded with its value and bounds and logged, and the
+    gate does not block under PREFLIGHT: block."""
+    import logging
     cfg = maths_cfg.copy(**{field: 1000.0 * getattr(maths_cfg, field)})
     meas = pm.measure(cfg, steps=0, parts=("gradient",))
     assert meas["weights"]["trained"][f"lambda_{term}"] == pytest.approx(1000.0 * getattr(maths_cfg, field), rel=1e-6)
@@ -404,7 +422,121 @@ def test_a_hinge_weighted_1000_times_fails_its_upper_share_bound(maths_cfg, thr,
     over = [f for f in findings if f.kind == "gradient_share" and f.field == term]
     assert over, [f.message for f in findings]
     assert all(f.detail["share"] > f.detail["bounds"][1] for f in over)
-    assert "outside the declared bounds" in over[0].message
+    assert {f.level for f in over} == {"warning"} and _violations(findings) == []
+    assert "outside the declared bounds" in over[0].message and "advisory" in over[0].message
+    assert cfg.PREFLIGHT == "block"
+    log = logging.getLogger("neural_trade.training.preflight")   # the package logger does not propagate to root
+    log.addHandler(caplog.handler)
+    try:
+        record = _gate_on(cfg, findings, monkeypatch, tmp_path)
+    finally:
+        log.removeHandler(caplog.handler)
+    assert record["passed"] is True and record["warnings"] == len([f for f in findings if f.level == "warning"])
+    saved = json.loads((tmp_path / "preflight.json").read_text(encoding="utf-8"))
+    recorded = [f for f in saved["findings"] if f["kind"] == "gradient_share" and f["field"] == term]
+    assert recorded and all(f["level"] == "warning" and f["detail"]["share"] > f["detail"]["bounds"][1]
+                            for f in recorded)
+    assert pf.status_fields(record)["preflight_warnings"] == record["warnings"] > 0
+    assert "advisory" in caplog.text and term in caplog.text
+
+
+def test_a_floor_defect_still_blocks_next_to_an_advisory_share_finding(maths_cfg, thr, monkeypatch, tmp_path):
+    """The fallback makes only the share bounds advisory. A dead Casimir (stop_gradient on the whole term) still
+    fails its floor and blocks, while T_perp weighted x100 (above its upper share bound) is only a warning: the
+    error names the floor and counts the warning apart, and preflight.json records both with their levels."""
+    import tensorflow as tf
+    from neural_trade.losses import functions as F
+    from neural_trade.training.preflight import PreflightError
+    real = F.casimir_interference_loss
+    monkeypatch.setattr(F, "casimir_interference_loss", lambda *a, **k: tf.stop_gradient(real(*a, **k)))
+    cfg = maths_cfg.copy(LAMBDA_T_PERP=100.0 * maths_cfg.LAMBDA_T_PERP)
+    meas = pm.measure(cfg, steps=0, parts=("gradient",))
+    findings = pm.judge(meas, thr, cfg)
+    floors = [f for f in findings if f.kind == "gradient_floor" and f.field == "casimir"]
+    shares = [f for f in findings if f.kind == "gradient_share" and f.field == "t_perp"]
+    assert floors and {f.level for f in floors} == {"violation"}, [f.message for f in findings]
+    assert shares and {f.level for f in shares} == {"warning"}
+    assert {f.kind for f in _violations(findings)} == {"gradient_floor"}
+    with pytest.raises(PreflightError) as err:
+        _gate_on(cfg, findings, monkeypatch, tmp_path)
+    text = str(err.value)
+    assert "casimir" in text and "floor" in text and "advisory finding(s) more" in text
+    assert "'t_perp' in the" not in text            # the warning is not listed as a violation
+    saved = json.loads((tmp_path / "preflight.json").read_text(encoding="utf-8"))
+    assert saved["passed"] is False and saved["warnings"] == len(shares)
+    assert {(f["kind"], f["level"]) for f in saved["findings"]} >= {("gradient_floor", "violation"),
+                                                                    ("gradient_share", "warning")}
+
+
+def test_a_group_share_outside_its_bounds_is_a_warning(thr):
+    """The groups' shares of the whole gradient are share bounds too: outside them is a warning, not a block."""
+    lo, hi = thr["gradient"]["group_share"]["head"]
+    g = {"values": {}, "parts": {}, "terms": {}, "group_share": {"head": lo / 10.0, "trunk": 0.5, "indicator": 0.5}}
+    findings = pm.judge({"spec": pm.SPEC, "gradient": g}, thr, None)
+    group = [f for f in findings if f.kind == "gradient_group"]
+    assert [(f.field, f.level) for f in group] == [("head", "warning")] and _violations(findings) == []
+    assert group[0].detail == {"group": "head", "share": lo / 10.0, "bounds": [lo, hi]}
+
+
+#: qa-deep's three fresh healthy draws of round 2 that v4's share bounds blocked (D:/Разобрать/nt/nt_qa/nt326_r2/,
+#: fresh_judge.log): the measurement files as qa-deep stored them, its configuration and its census seed
+QA_R2 = Path(__file__).resolve().parent / "fixtures" / "nt326_qa_r2"
+QA_R2_DRAWS = [   # (qa-deep's measurement file, scenario, configuration, N, k, the (term, group) shares above bounds)
+    ("micro_pnl_e1__db26_N3_k71.json", "micro_pnl_e1.yaml", "db26", 3, 71, {("inter_reg", "head")}),
+    ("micro_pnl_e1__db26_N3_k72.json", "micro_pnl_e1.yaml", "db26", 3, 72, {("inter_reg", "head")}),
+    ("funnel_attrib__hyg_noLET_N4_k72.json", "funnel_night_v1_attrib.yaml", "hyg_noLET", 4, 72,
+     {("trend", "trunk"), ("trend", "indicator")}),
+]
+
+
+def _qa_r2_config(path, name, n):
+    """qa-deep's configuration: the scenario's, with a fourth horizon at 1.5 x the last at N = 4 (its fresh_qa.py)."""
+    from neural_trade.experiments.scenario import Scenario
+    root = Path(__file__).resolve().parent.parent
+    cfg = next(c.config for c in Scenario.from_yaml(root / "configs" / "scenarios" / path).configurations()
+               if c.name == name)
+    if n == 4:
+        hz = list(cfg.HORIZON_STEPS) + [int(round(cfg.HORIZON_STEPS[-1] * 1.5))]
+        cfg = cfg.copy(HORIZON_STEPS=hz, EXTENDED_TREND_PERIODS=hz)
+    return cfg
+
+
+@pytest.mark.parametrize("stored,path,name,n,k,pairs", QA_R2_DRAWS, ids=[d[0][:-5] for d in QA_R2_DRAWS])
+def test_qa_deeps_false_blocks_of_round_2_now_pass_with_warnings(stored, path, name, n, k, pairs, thr, monkeypatch,
+                                                                 tmp_path):
+    """qa-deep's round 2 (78 fresh healthy draws, k >= 70): 3 were blocked by share bounds alone, the layer
+    regulariser's share to the head (micro_pnl_e1 db26, k = 71 and 72) and the trend prior's (funnel_night_v1_attrib
+    hyg_noLET at N = 4, k = 72) above their upper bounds. Judged again from qa-deep's own measurements: the shares
+    are recorded as warnings with their values and bounds, nothing is a violation, and the gate passes."""
+    from neural_trade.training.preflight import CENSUS_SEED
+    meas = json.loads((QA_R2 / stored).read_text(encoding="utf-8"))
+    assert meas["seed"] == CENSUS_SEED + 7919 * k and meas["horizons"] == n and meas["spec"] == pm.SPEC
+    cfg = _qa_r2_config(path, name, n)
+    findings = pm.judge(meas, thr, cfg)
+    assert _violations(findings) == [], [f.message for f in _violations(findings)]
+    shares = [f for f in findings if f.kind == "gradient_share"]
+    assert {(f.field, f.detail["group"]) for f in shares} == pairs
+    assert all(f.level == "warning" and f.detail["share"] > f.detail["bounds"][1] for f in shares)
+    record = _gate_on(cfg, findings, monkeypatch, tmp_path)
+    assert record["passed"] is True and record["warnings"] == len(shares)
+
+
+@pytest.mark.slow
+def test_one_of_qa_deeps_false_block_draws_measured_again_gives_its_record_and_a_warning(thr):
+    """micro_pnl_e1 db26 under qa-deep's seed k = 71, measured again here: the same share (its stored measurement is
+    this code's), above the layer regulariser's upper bound, now a warning and no violation."""
+    from neural_trade.registries import load_all
+    from neural_trade.training.preflight import CENSUS_SEED
+    cfg = _qa_r2_config("micro_pnl_e1.yaml", "db26", 3)
+    load_all(cfg, strict=False)
+    meas = pm.measure(cfg, steps=0, parts=("gradient",), seed=CENSUS_SEED + 7919 * 71)
+    stored = json.loads((QA_R2 / "micro_pnl_e1__db26_N3_k71.json").read_text(encoding="utf-8"))
+    assert meas["gradient"]["terms"]["inter_reg"]["head"]["share"] == pytest.approx(
+        stored["gradient"]["terms"]["inter_reg"]["head"]["share"], rel=1e-5)
+    findings = pm.judge(meas, thr, cfg)
+    assert _violations(findings) == []
+    assert [(f.kind, f.field, f.detail["group"], f.level) for f in findings if f.kind == "gradient_share"] == [
+        ("gradient_share", "inter_reg", "head", "warning")]
 
 
 def test_vol_is_checked_at_the_weight_it_trains_with(maths_cfg, thr, monkeypatch):
