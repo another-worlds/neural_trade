@@ -1,0 +1,1227 @@
+{
+  "version": 1,
+  "mode": "block",
+  "ran": true,
+  "passed": false,
+  "seconds": 34.563,
+  "created_utc": "2026-12-03T20:07:04Z",
+  "effective_config": {
+    "checked_fields": 145,
+    "live_fields": 31,
+    "used_fields_known": false,
+    "fields": {
+      "LAMBDA_SHORT": {
+        "requested": 1.0,
+        "effective": 1.4039394855499268,
+        "source": "live",
+        "status": "explained",
+        "rule": "calibration rescale inside [0.1, 20]"
+      },
+      "LAMBDA_POINT": {
+        "requested": 1.0,
+        "effective": 1.210076093673706,
+        "source": "live",
+        "status": "explained",
+        "rule": "calibration rescale inside [0.1, 20]"
+      },
+      "LAMBDA_LONG": {
+        "requested": 1.0,
+        "effective": 1.0306562185287476,
+        "source": "live",
+        "status": "explained",
+        "rule": "calibration rescale inside [0.1, 20]"
+      },
+      "LAMBDA_EXTENDED_TREND": {
+        "requested": 0.0,
+        "effective": 0.0,
+        "source": "live",
+        "status": "explained",
+        "rule": "the calibration pass's own report"
+      },
+      "LAMBDA_DIR": {
+        "requested": 1.0,
+        "effective": 0.8156768679618835,
+        "source": "live",
+        "status": "explained",
+        "rule": "calibration rescale inside [0.1, 20]"
+      },
+      "LAMBDA_VAR": {
+        "requested": 1.0,
+        "effective": 0.33901724219322205,
+        "source": "live",
+        "status": "explained",
+        "rule": "calibration rescale inside [0.1, 20]"
+      },
+      "LAMBDA_VOL": {
+        "requested": 0.0,
+        "effective": 0.10000000149011612,
+        "source": "live",
+        "status": "explained",
+        "rule": "lift of a configured 0 to the floor (CALIB_VOL_ZERO_TO_FLOOR, D-058, NT-118)"
+      },
+      "LAMBDA_CRPS": {
+        "requested": 1.0,
+        "effective": 0.8485929369926453,
+        "source": "live",
+        "status": "explained",
+        "rule": "calibration rescale inside [0.1, 20]"
+      },
+      "LAMBDA_SOFT_ECE": {
+        "requested": 0.0,
+        "effective": 0.0,
+        "source": "live",
+        "status": "explained",
+        "rule": "the calibration pass's own report"
+      },
+      "LAMBDA_T_PERP": {
+        "requested": 0.1,
+        "effective": 0.10000000149011612,
+        "source": "live",
+        "status": "explained",
+        "rule": "the calibration pass's own report"
+      },
+      "LAMBDA_CASIMIR": {
+        "requested": 0.1,
+        "effective": 0.10000000149011612,
+        "source": "live",
+        "status": "explained",
+        "rule": "the calibration pass's own report"
+      },
+      "LAMBDA_HD": {
+        "requested": 0.1,
+        "effective": 0.10000000149011612,
+        "source": "live",
+        "status": "explained",
+        "rule": "the calibration pass's own report"
+      },
+      "LAMBDA_IFE": {
+        "requested": 0.1,
+        "effective": 0.10000000149011612,
+        "source": "live",
+        "status": "explained",
+        "rule": "the calibration pass's own report"
+      },
+      "LAMBDA_VAC_OVERFLOW": {
+        "requested": 0.1,
+        "effective": 0.10000000149011612,
+        "source": "live",
+        "status": "equal"
+      },
+      "LAMBDA_PNL": {
+        "requested": 0.0,
+        "effective": 0.0,
+        "source": "live",
+        "status": "equal"
+      },
+      "LAMBDA_TREND_OUTER": {
+        "requested": 1.0,
+        "effective": 1.0,
+        "source": "live",
+        "status": "equal"
+      },
+      "LAMBDA_DIR_OUTER": {
+        "requested": 1.0,
+        "effective": 1.0,
+        "source": "live",
+        "status": "equal"
+      },
+      "LAMBDA_NLL_OUTER": {
+        "requested": 1.0,
+        "effective": 1.0,
+        "source": "live",
+        "status": "equal"
+      },
+      "LAMBDA_COHERENCE": {
+        "requested": 1.0,
+        "effective": 1.0,
+        "source": "live",
+        "status": "equal"
+      },
+      "LAMBDA_DIR_ALIGN_OUTER": {
+        "requested": 0.0,
+        "effective": 0.0,
+        "source": "live",
+        "status": "equal"
+      },
+      "LAMBDA_VAC": {
+        "requested": 0.0,
+        "effective": 0.0,
+        "source": "live",
+        "status": "equal"
+      },
+      "OPTIMIZER_NAME": {
+        "requested": "adam",
+        "effective": "adam",
+        "source": "live",
+        "status": "equal"
+      },
+      "INDICATOR_OPTIMIZER_NAME": {
+        "requested": "adam",
+        "effective": "adam",
+        "source": "live",
+        "status": "equal"
+      },
+      "LR": {
+        "requested": 0.001,
+        "effective": 0.0010000000474974513,
+        "source": "live",
+        "status": "equal"
+      },
+      "INDICATOR_LR_MULT": {
+        "requested": 5.0,
+        "effective": 4.999999888241291,
+        "source": "live",
+        "status": "equal"
+      },
+      "GRAD_CLIP_NORM": {
+        "requested": 20.0,
+        "effective": 20.0,
+        "source": "live",
+        "status": "equal"
+      },
+      "HUBER_DELTA": {
+        "requested": 1.0,
+        "effective": 1.0,
+        "source": "live",
+        "status": "equal"
+      },
+      "ADAM_BETA1": {
+        "requested": 0.9,
+        "effective": 0.8999999761581421,
+        "source": "live",
+        "status": "equal"
+      },
+      "ADAM_BETA2": {
+        "requested": 0.999,
+        "effective": 0.9990000128746033,
+        "source": "live",
+        "status": "equal"
+      },
+      "ADAM_EPSILON": {
+        "requested": 1e-07,
+        "effective": 1e-07,
+        "source": "live",
+        "status": "equal"
+      },
+      "PATIENCE": {
+        "requested": 3,
+        "effective": 3.0,
+        "source": "live",
+        "status": "equal"
+      },
+      "SYMBOL": {
+        "requested": "BTC/USDT",
+        "effective": "BTC/USDT",
+        "source": "config",
+        "status": "equal"
+      },
+      "QUOTE_CURRENCY": {
+        "requested": "USDT",
+        "effective": "USDT",
+        "source": "config",
+        "status": "equal"
+      },
+      "LOOKBACK": {
+        "requested": 60,
+        "effective": 60,
+        "source": "config",
+        "status": "equal"
+      },
+      "WINDOW_MINUTES": {
+        "requested": null,
+        "effective": null,
+        "source": "config",
+        "status": "equal"
+      },
+      "INPUT_SERIES": {
+        "requested": [
+          "open",
+          "high",
+          "low",
+          "close",
+          "volume"
+        ],
+        "effective": [
+          "open",
+          "high",
+          "low",
+          "close",
+          "volume"
+        ],
+        "source": "config",
+        "status": "equal"
+      },
+      "FEE_BPS": {
+        "requested": 0.0,
+        "effective": 0.0,
+        "source": "config",
+        "status": "equal"
+      },
+      "HALF_SPREAD_BPS": {
+        "requested": 0.0,
+        "effective": 0.0,
+        "source": "config",
+        "status": "equal"
+      },
+      "SLIPPAGE_BPS": {
+        "requested": 0.0,
+        "effective": 0.0,
+        "source": "config",
+        "status": "equal"
+      },
+      "WINDOW_STEP": {
+        "requested": 1,
+        "effective": 1,
+        "source": "config",
+        "status": "equal"
+      },
+      "RESAMPLE_MINUTES": {
+        "requested": 1,
+        "effective": 1,
+        "source": "config",
+        "status": "equal"
+      },
+      "VAL_FRACTION": {
+        "requested": 0.066,
+        "effective": 0.066,
+        "source": "config",
+        "status": "equal"
+      },
+      "CAL_FRACTION": {
+        "requested": 0.066,
+        "effective": 0.066,
+        "source": "config",
+        "status": "equal"
+      },
+      "GAP_POLICY": {
+        "requested": "drop",
+        "effective": "drop",
+        "source": "config",
+        "status": "equal"
+      },
+      "FOLD_SPACING_DAYS": {
+        "requested": 30.0,
+        "effective": 30.0,
+        "source": "config",
+        "status": "equal"
+      },
+      "DATA_END": {
+        "requested": null,
+        "effective": null,
+        "source": "config",
+        "status": "equal"
+      },
+      "DATA_END_PROTECTED_DAYS": {
+        "requested": 64.0,
+        "effective": 64.0,
+        "source": "config",
+        "status": "equal"
+      },
+      "EXTENDED_TREND_PERIODS": {
+        "requested": [
+          10,
+          15,
+          20
+        ],
+        "effective": [
+          10,
+          15,
+          20
+        ],
+        "source": "config",
+        "status": "equal"
+      },
+      "HORIZON_STEPS": {
+        "requested": [
+          10,
+          15,
+          20
+        ],
+        "effective": [
+          10,
+          15,
+          20
+        ],
+        "source": "config",
+        "status": "equal"
+      },
+      "HORIZON_MINUTES": {
+        "requested": null,
+        "effective": null,
+        "source": "config",
+        "status": "equal"
+      },
+      "EXTENDED_TREND_MINUTES": {
+        "requested": null,
+        "effective": null,
+        "source": "config",
+        "status": "equal"
+      },
+      "BATCH_SIZE": {
+        "requested": 1024,
+        "effective": 1024,
+        "source": "config",
+        "status": "equal"
+      },
+      "DAMPING": {
+        "requested": 0.5,
+        "effective": 0.5,
+        "source": "config",
+        "status": "equal"
+      },
+      "CALIB_WARMUP_FRACTION": {
+        "requested": 0.05,
+        "effective": 0.05,
+        "source": "config",
+        "status": "equal"
+      },
+      "CALIB_SAMPLE_FRACTION": {
+        "requested": 0.1,
+        "effective": 0.1,
+        "source": "config",
+        "status": "equal"
+      },
+      "CALIB_LAMBDA_MIN": {
+        "requested": 0.1,
+        "effective": 0.1,
+        "source": "config",
+        "status": "equal"
+      },
+      "CALIB_LAMBDA_MAX": {
+        "requested": 20.0,
+        "effective": 20.0,
+        "source": "config",
+        "status": "equal"
+      },
+      "CALIB_VOL_ZERO_TO_FLOOR": {
+        "requested": true,
+        "effective": true,
+        "source": "config",
+        "status": "equal"
+      },
+      "CALIB_DAMPING": {
+        "requested": 1.0,
+        "effective": 1.0,
+        "source": "config",
+        "status": "equal"
+      },
+      "CALIB_DAMPING_POINT": {
+        "requested": null,
+        "effective": null,
+        "source": "config",
+        "status": "equal"
+      },
+      "CALIB_DAMPING_TREND": {
+        "requested": 0.0,
+        "effective": 0.0,
+        "source": "config",
+        "status": "equal"
+      },
+      "CALIB_DAMPING_DIR": {
+        "requested": null,
+        "effective": null,
+        "source": "config",
+        "status": "equal"
+      },
+      "CALIB_DAMPING_VAR": {
+        "requested": null,
+        "effective": null,
+        "source": "config",
+        "status": "equal"
+      },
+      "CALIB_DAMPING_CRPS": {
+        "requested": null,
+        "effective": null,
+        "source": "config",
+        "status": "equal"
+      },
+      "CALIB_DAMPING_ECE": {
+        "requested": null,
+        "effective": null,
+        "source": "config",
+        "status": "equal"
+      },
+      "CALIB_DAMPING_VOL": {
+        "requested": null,
+        "effective": null,
+        "source": "config",
+        "status": "equal"
+      },
+      "CALIB_DAMPING_PHYSICS": {
+        "requested": 0.0,
+        "effective": 0.0,
+        "source": "config",
+        "status": "equal"
+      },
+      "CALIB_OUTER": {
+        "requested": false,
+        "effective": false,
+        "source": "config",
+        "status": "equal"
+      },
+      "CALIB_FAIL_LOUD": {
+        "requested": false,
+        "effective": false,
+        "source": "config",
+        "status": "equal"
+      },
+      "CALIB_MODE": {
+        "requested": "value",
+        "effective": "value",
+        "source": "config",
+        "status": "equal"
+      },
+      "DELTA_SHRINKAGE": {
+        "requested": true,
+        "effective": true,
+        "source": "config",
+        "status": "equal"
+      },
+      "CONFORMAL_SCALE": {
+        "requested": "realized_vol",
+        "effective": "realized_vol",
+        "source": "config",
+        "status": "equal"
+      },
+      "LAMBDA_LOCAL_TREND": {
+        "requested": 1.0,
+        "effective": 1.0,
+        "source": "config",
+        "status": "equal"
+      },
+      "LAMBDA_GLOBAL_TREND": {
+        "requested": 1.0,
+        "effective": 1.0,
+        "source": "config",
+        "status": "equal"
+      },
+      "LAMBDA_QUANTILE": {
+        "requested": 1.0,
+        "effective": 1.0,
+        "source": "config",
+        "status": "equal"
+      },
+      "LAMBDA_INTER": {
+        "requested": 1.0,
+        "effective": 1.0,
+        "source": "config",
+        "status": "equal"
+      },
+      "LAMBDA_DIR_ALIGN": {
+        "requested": 0.7,
+        "effective": 0.7,
+        "source": "config",
+        "status": "equal"
+      },
+      "PNL_GAMMA": {
+        "requested": 1.0,
+        "effective": 1.0,
+        "source": "config",
+        "status": "equal"
+      },
+      "PNL_COST_BPS": {
+        "requested": 0.0,
+        "effective": 0.0,
+        "source": "config",
+        "status": "equal"
+      },
+      "PNL_SIGMA_SOURCE": {
+        "requested": "realized_vol",
+        "effective": "realized_vol",
+        "source": "config",
+        "status": "equal"
+      },
+      "T_PERP_DIM": {
+        "requested": 16,
+        "effective": 16,
+        "source": "config",
+        "status": "equal"
+      },
+      "RHO_MAX": {
+        "requested": 0.95,
+        "effective": 0.95,
+        "source": "config",
+        "status": "equal"
+      },
+      "VACUUM_E_MAX": {
+        "requested": 1.0,
+        "effective": 1.0,
+        "source": "config",
+        "status": "equal"
+      },
+      "MA_SPANS": {
+        "requested": [
+          5,
+          10,
+          30
+        ],
+        "effective": [
+          5,
+          10,
+          30
+        ],
+        "source": "config",
+        "status": "equal"
+      },
+      "MACD_SETTINGS": {
+        "requested": [
+          {
+            "fast": 12,
+            "slow": 26,
+            "signal": 9
+          },
+          {
+            "fast": 5,
+            "slow": 35,
+            "signal": 5
+          },
+          {
+            "fast": 8,
+            "slow": 17,
+            "signal": 9
+          }
+        ],
+        "effective": [
+          {
+            "fast": 12,
+            "slow": 26,
+            "signal": 9
+          },
+          {
+            "fast": 5,
+            "slow": 35,
+            "signal": 5
+          },
+          {
+            "fast": 8,
+            "slow": 17,
+            "signal": 9
+          }
+        ],
+        "source": "config",
+        "status": "equal"
+      },
+      "MACD_PARAM": {
+        "requested": "independent",
+        "effective": "independent",
+        "source": "config",
+        "status": "equal"
+      },
+      "RSI_PERIODS": {
+        "requested": [
+          9,
+          14,
+          21
+        ],
+        "effective": [
+          9,
+          14,
+          21
+        ],
+        "source": "config",
+        "status": "equal"
+      },
+      "BB_PERIODS": {
+        "requested": [
+          10,
+          20,
+          25
+        ],
+        "effective": [
+          10,
+          20,
+          25
+        ],
+        "source": "config",
+        "status": "equal"
+      },
+      "INDICATOR_FAMILIES": {
+        "requested": {
+          "atr": [
+            7,
+            14,
+            28
+          ],
+          "stoch": [
+            {
+              "k_period": 14,
+              "d_period": 3
+            },
+            {
+              "k_period": 9,
+              "d_period": 3
+            },
+            {
+              "k_period": 21,
+              "d_period": 5
+            }
+          ],
+          "willr": [
+            7,
+            14,
+            28
+          ],
+          "keltner": [
+            {
+              "period": 20,
+              "atr_period": 10
+            },
+            {
+              "period": 10,
+              "atr_period": 10
+            },
+            {
+              "period": 40,
+              "atr_period": 20
+            }
+          ],
+          "obv": [
+            10,
+            20,
+            40
+          ],
+          "vwap": [
+            10,
+            20,
+            40
+          ],
+          "mfi": [
+            7,
+            14,
+            28
+          ],
+          "adx": [
+            7,
+            14,
+            28
+          ],
+          "cci": [
+            10,
+            20,
+            40
+          ],
+          "donchian": [
+            10,
+            20,
+            55
+          ]
+        },
+        "effective": {
+          "atr": [
+            7,
+            14,
+            28
+          ],
+          "stoch": [
+            {
+              "k_period": 14,
+              "d_period": 3
+            },
+            {
+              "k_period": 9,
+              "d_period": 3
+            },
+            {
+              "k_period": 21,
+              "d_period": 5
+            }
+          ],
+          "willr": [
+            7,
+            14,
+            28
+          ],
+          "keltner": [
+            {
+              "period": 20,
+              "atr_period": 10
+            },
+            {
+              "period": 10,
+              "atr_period": 10
+            },
+            {
+              "period": 40,
+              "atr_period": 20
+            }
+          ],
+          "obv": [
+            10,
+            20,
+            40
+          ],
+          "vwap": [
+            10,
+            20,
+            40
+          ],
+          "mfi": [
+            7,
+            14,
+            28
+          ],
+          "adx": [
+            7,
+            14,
+            28
+          ],
+          "cci": [
+            10,
+            20,
+            40
+          ],
+          "donchian": [
+            10,
+            20,
+            55
+          ]
+        },
+        "source": "config",
+        "status": "equal"
+      },
+      "ADAPTIVE_INDICATORS": {
+        "requested": true,
+        "effective": true,
+        "source": "config",
+        "status": "equal"
+      },
+      "FREEZE_INDICATOR_PERIODS": {
+        "requested": false,
+        "effective": false,
+        "source": "config",
+        "status": "equal"
+      },
+      "INDICATOR_L2": {
+        "requested": 0.0,
+        "effective": 0.0,
+        "source": "config",
+        "status": "equal"
+      },
+      "INDICATOR_GRAD_MULT": {
+        "requested": 5.0,
+        "effective": 5.0,
+        "source": "config",
+        "status": "equal"
+      },
+      "MOMENTUM_CLIP_MIN": {
+        "requested": 2.0,
+        "effective": 2.0,
+        "source": "config",
+        "status": "equal"
+      },
+      "MOMENTUM_CLIP_MAX": {
+        "requested": null,
+        "effective": null,
+        "source": "config",
+        "status": "equal"
+      },
+      "INDICATOR_BOUND_APPLIED": {
+        "requested": false,
+        "effective": false,
+        "source": "config",
+        "status": "equal"
+      },
+      "META_ADJUST_BIAS": {
+        "requested": true,
+        "effective": true,
+        "source": "config",
+        "status": "equal"
+      },
+      "LR_SCHEDULE_BOTH_OPTIMIZERS": {
+        "requested": false,
+        "effective": false,
+        "source": "config",
+        "status": "equal"
+      },
+      "EWMA_IMPL": {
+        "requested": "matrix",
+        "effective": "matrix",
+        "source": "config",
+        "status": "equal"
+      },
+      "REG_MOMENTUM_L2": {
+        "requested": 0.0,
+        "effective": 0.0,
+        "source": "config",
+        "status": "equal"
+      },
+      "ATTENTION_MODE": {
+        "requested": "time",
+        "effective": "time",
+        "source": "config",
+        "status": "equal"
+      },
+      "HEAD_POOL": {
+        "requested": "flatten",
+        "effective": "flatten",
+        "source": "config",
+        "status": "equal"
+      },
+      "TRUNK_INPUT_NORM": {
+        "requested": "standardize",
+        "effective": "standardize",
+        "source": "config",
+        "status": "equal"
+      },
+      "TRAIN_METRICS_EVERY": {
+        "requested": 10,
+        "effective": 10,
+        "source": "config",
+        "status": "equal"
+      },
+      "TANH_SCALE": {
+        "requested": 1.0,
+        "effective": 1.0,
+        "source": "config",
+        "status": "equal"
+      },
+      "SIGMOID_SCALE": {
+        "requested": 1.0,
+        "effective": 1.0,
+        "source": "config",
+        "status": "equal"
+      },
+      "USE_HUBER": {
+        "requested": true,
+        "effective": true,
+        "source": "config",
+        "status": "equal"
+      },
+      "SEEDED_STOCHASTIC_LAYERS": {
+        "requested": false,
+        "effective": false,
+        "source": "config",
+        "status": "equal"
+      },
+      "DETERMINISTIC_GRU": {
+        "requested": false,
+        "effective": false,
+        "source": "config",
+        "status": "equal"
+      },
+      "STRICT_LOSS_MASKS": {
+        "requested": false,
+        "effective": false,
+        "source": "config",
+        "status": "equal"
+      },
+      "LOSS_SAFE_STD": {
+        "requested": false,
+        "effective": false,
+        "source": "config",
+        "status": "equal"
+      },
+      "COHERENCE_MAGNITUDE_ONLY": {
+        "requested": false,
+        "effective": false,
+        "source": "config",
+        "status": "equal"
+      },
+      "PROBE_GRADIENTS": {
+        "requested": true,
+        "effective": true,
+        "source": "config",
+        "status": "equal"
+      },
+      "PROBE_EVERY": {
+        "requested": 50,
+        "effective": 50,
+        "source": "config",
+        "status": "equal"
+      },
+      "MONITOR_MODE": {
+        "requested": "on",
+        "effective": "on",
+        "source": "config",
+        "status": "equal"
+      },
+      "FOCAL_ALPHA": {
+        "requested": 0.5,
+        "effective": 0.5,
+        "source": "config",
+        "status": "equal"
+      },
+      "FOCAL_GAMMA": {
+        "requested": 2.0,
+        "effective": 2.0,
+        "source": "config",
+        "status": "equal"
+      },
+      "DIRECTION_SKIP": {
+        "requested": true,
+        "effective": true,
+        "source": "config",
+        "status": "equal"
+      },
+      "DIRECTION_SKIP_L2": {
+        "requested": 0.0001,
+        "effective": 0.0001,
+        "source": "config",
+        "status": "equal"
+      },
+      "DIRECTION_DEEP_ZERO_INIT": {
+        "requested": true,
+        "effective": true,
+        "source": "config",
+        "status": "equal"
+      },
+      "DIRECTION_SKIP_INIT": {
+        "requested": "logistic",
+        "effective": "logistic",
+        "source": "config",
+        "status": "equal"
+      },
+      "DIRECTION_SKIP_STANDARDIZE": {
+        "requested": true,
+        "effective": true,
+        "source": "config",
+        "status": "equal"
+      },
+      "DIRECTION_LOSS": {
+        "requested": "bce",
+        "effective": "bce",
+        "source": "config",
+        "status": "equal"
+      },
+      "DIR_DEADBAND_BPS": {
+        "requested": 5.0,
+        "effective": 5.0,
+        "source": "config",
+        "status": "equal"
+      },
+      "VAR_FLOOR": {
+        "requested": 0.0001,
+        "effective": 0.0001,
+        "source": "config",
+        "status": "equal"
+      },
+      "VAR_CAP": {
+        "requested": 1000.0,
+        "effective": 1000.0,
+        "source": "config",
+        "status": "equal"
+      },
+      "DELTA_MAPE_MIN_ABS": {
+        "requested": 1.0,
+        "effective": 1.0,
+        "source": "config",
+        "status": "equal"
+      },
+      "NLL_KIND": {
+        "requested": "gaussian",
+        "effective": "gaussian",
+        "source": "config",
+        "status": "equal"
+      },
+      "NLL_STUDENT_DOF": {
+        "requested": 5.0,
+        "effective": 5.0,
+        "source": "config",
+        "status": "equal"
+      },
+      "VARIANCE_CONTEXT": {
+        "requested": true,
+        "effective": true,
+        "source": "config",
+        "status": "equal"
+      },
+      "MODEL_NAME": {
+        "requested": "gru_attention",
+        "effective": "gru_attention",
+        "source": "config",
+        "status": "equal"
+      },
+      "LOSS_NAME": {
+        "requested": "custom_loss",
+        "effective": "custom_loss",
+        "source": "config",
+        "status": "equal"
+      },
+      "DATA_LOADER": {
+        "requested": "csv",
+        "effective": "csv",
+        "source": "config",
+        "status": "equal"
+      },
+      "PREPROCESSORS": {
+        "requested": [
+          "standardize_ohlcv",
+          "sort_dedupe",
+          "resample_bars",
+          "drop_missing_close"
+        ],
+        "effective": [
+          "standardize_ohlcv",
+          "sort_dedupe",
+          "resample_bars",
+          "drop_missing_close"
+        ],
+        "source": "config",
+        "status": "equal"
+      },
+      "WINDOW_NORMALIZER": {
+        "requested": "window_relative",
+        "effective": "window_relative",
+        "source": "config",
+        "status": "equal"
+      },
+      "LAYERS": {
+        "requested": {
+          "indicators": "learnable_indicators",
+          "positional_encoding": "positional_encoding",
+          "vacuum_noise": "vacuum_saturation_noise",
+          "energy_gate": "energy_gate"
+        },
+        "effective": {
+          "indicators": "learnable_indicators",
+          "positional_encoding": "positional_encoding",
+          "vacuum_noise": "vacuum_saturation_noise",
+          "energy_gate": "energy_gate"
+        },
+        "source": "config",
+        "status": "equal"
+      },
+      "METRICS": {
+        "requested": [
+          "mse",
+          "rmse",
+          "mae",
+          "explained_variance",
+          "corr",
+          "r2",
+          "safe_mape",
+          "smape",
+          "wape",
+          "direction_accuracy",
+          "direction_f1",
+          "mcc",
+          "brier",
+          "ece_pos",
+          "pit_ks",
+          "coverage"
+        ],
+        "effective": [
+          "mse",
+          "rmse",
+          "mae",
+          "explained_variance",
+          "corr",
+          "r2",
+          "safe_mape",
+          "smape",
+          "wape",
+          "direction_accuracy",
+          "direction_f1",
+          "mcc",
+          "brier",
+          "ece_pos",
+          "pit_ks",
+          "coverage"
+        ],
+        "source": "config",
+        "status": "equal"
+      },
+      "STEP_METRICS": {
+        "requested": [
+          "dir_acc",
+          "dir_sensitivity",
+          "dir_specificity",
+          "dir_bal_acc",
+          "dir_f1",
+          "dir_mcc",
+          "dir_brier",
+          "dir_ece",
+          "pred_up_rate",
+          "true_up_rate",
+          "mean_dir_prob"
+        ],
+        "effective": [
+          "dir_acc",
+          "dir_sensitivity",
+          "dir_specificity",
+          "dir_bal_acc",
+          "dir_f1",
+          "dir_mcc",
+          "dir_brier",
+          "dir_ece",
+          "pred_up_rate",
+          "true_up_rate",
+          "mean_dir_prob"
+        ],
+        "source": "config",
+        "status": "equal"
+      },
+      "CALLBACKS": {
+        "requested": [
+          "csv_logger",
+          "early_stopping",
+          "model_checkpoint",
+          "tqdm_progress",
+          "params_logger",
+          "reduce_lr_on_plateau"
+        ],
+        "effective": [
+          "csv_logger",
+          "early_stopping",
+          "model_checkpoint",
+          "tqdm_progress",
+          "params_logger",
+          "reduce_lr_on_plateau"
+        ],
+        "source": "config",
+        "status": "equal"
+      },
+      "VISUALIZATION": {
+        "requested": "plotly_interactive",
+        "effective": "plotly_interactive",
+        "source": "config",
+        "status": "equal"
+      },
+      "WEIGHT_DECAY": {
+        "requested": 0.004,
+        "effective": 0.004,
+        "source": "config",
+        "status": "equal"
+      },
+      "SGD_MOMENTUM": {
+        "requested": 0.9,
+        "effective": 0.9,
+        "source": "config",
+        "status": "equal"
+      },
+      "SGD_NESTEROV": {
+        "requested": true,
+        "effective": true,
+        "source": "config",
+        "status": "equal"
+      },
+      "LOSS_WEIGHT_SCHEDULE": {
+        "requested": null,
+        "effective": null,
+        "source": "config",
+        "status": "equal"
+      },
+      "ABLATE_LAMBDAS": {
+        "requested": [],
+        "effective": [],
+        "source": "config",
+        "status": "equal"
+      }
+    }
+  },
+  "census": {
+    "status": "error",
+    "reason": "census subprocess failed: exited 1: s\\nt\\lib\\site-packages\\tensorflow\\python\\__init__.py\", line 37, in <module>\n    from tensorflow.python.eager import context\n  File \"C:\\Users\\Step\\miniforge3\\envs\\nt\\lib\\site-packages\\tensorflow\\python\\eager\\context.py\", line 33, in <module>\n    from tensorflow.python import pywrap_tfe\n  File \"C:\\Users\\Step\\miniforge3\\envs\\nt\\lib\\site-packages\\tensorflow\\python\\pywrap_tfe.py\", line 25, in <module>\n    from tensorflow.python._pywrap_tfe import *\nImportError: DLL load failed while importing _pywrap_tfe: \u0420\u00a4\u0420\u00b0\u0420\u2116\u0420\u00bb \u0420\u0457\u0420\u0455\u0420\u0491\u0420\u0454\u0420\u00b0\u0421\u2021\u0420\u0454\u0420\u0451 \u0421\u0403\u0420\u00bb\u0420\u0451\u0421\u20ac\u0420\u0454\u0420\u0455\u0420\u0458 \u0420\u0458\u0420\u00b0\u0420\u00bb \u0420\u0491\u0420\u00bb\u0421\u040f \u0420\u00b7\u0420\u00b0\u0420\u0406\u0420\u00b5\u0421\u0402\u0421\u20ac\u0420\u00b5\u0420\u0405\u0420\u0451\u0421\u040f \u0420\u0455\u0420\u0457\u0420\u00b5\u0421\u0402\u0420\u00b0\u0421\u2020\u0420\u0451\u0420\u0451.\n",
+    "fields": {},
+    "cached": false,
+    "wall_seconds": 34.531
+  },
+  "findings": [
+    {
+      "kind": "census_error",
+      "field": "(census)",
+      "level": "violation",
+      "message": "the knob census subprocess failed: \\eager\\context.py\", line 33, in <module>\n    from tensorflow.python import pywrap_tfe\n  File \"C:\\Users\\Step\\miniforge3\\envs\\nt\\lib\\site-packages\\tensorflow\\python\\pywrap_tfe.py\", line 25, in <module>\n    from tensorflow.python._pywrap_tfe import *\nImportError: DLL load failed while importing _pywrap_tfe: \u0420\u00a4\u0420\u00b0\u0420\u2116\u0420\u00bb \u0420\u0457\u0420\u0455\u0420\u0491\u0420\u0454\u0420\u00b0\u0421\u2021\u0420\u0454\u0420\u0451 \u0421\u0403\u0420\u00bb\u0420\u0451\u0421\u20ac\u0420\u0454\u0420\u0455\u0420\u0458 \u0420\u0458\u0420\u00b0\u0420\u00bb \u0420\u0491\u0420\u00bb\u0421\u040f \u0420\u00b7\u0420\u00b0\u0420\u0406\u0420\u00b5\u0421\u0402\u0421\u20ac\u0420\u00b5\u0420\u0405\u0420\u0451\u0421\u040f \u0420\u0455\u0420\u0457\u0420\u00b5\u0421\u0402\u0420\u00b0\u0421\u2020\u0420\u0451\u0420\u0451.\n"
+    }
+  ]
+}
