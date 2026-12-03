@@ -391,6 +391,7 @@ changes).
 | [NT-359](#nt-359) | P3 | feature | implementer | todo | The preflight compiles one training step on the run's device |
 | [NT-360](#nt-360) | P2 | bug | implementer | todo | A screen refused for its stored variance context: the advice to pin cannot work for records made before NT-323 |
 | [NT-361](#nt-361) | P3 | docs | implementer | todo | Stale texts after D-073 and NT-322, and one stored scenario that no longer validates |
+| [NT-362](#nt-362) | P3 | polish | implementer | todo | Live panel polish from NT-342's QA (P3) |
 
 ## Items
 
@@ -5090,7 +5091,14 @@ changes).
   - Tests failing first; 108 live-panel tests pass. The fast suite ran on 9ba40d5b: 6 failures, 5 of them memory and
     1 the implementer's own, fixed in efbddf14; all 6 pass when re-run alone.
   - Notebook 10's figures change: the lead's notebook routine after the merge.
-  - **QA running:** `qa` (Opus medium), worktree `D:/Разобрать/nt/qa_342`, with one fast suite on d219a3a9.
+  - **QA PASS** (`qa`, Opus medium, ~144k tokens, ~30 min; `D:/Разобрать/nt/nt_qa/nt342/`):
+    - QA's own checks of the stop, alarm-stop and stalled states pass;
+    - QA recomputed ΔE 21.4 and rendered the views itself: only Gradients_and_LR and Saturation changed, with every
+      panel, legend and threshold line kept;
+    - the picker skips `runs/impl_logs`;
+    - fast suite on d219a3a9: 3843 passed, no failure; ruff clean.
+  - **Merged** as 21677794. The code equals the QA'd d219a3a9; TESTING_DOCUMENTATION.md was regenerated.
+  - Notebook 10 is re-executed by the lead's routine. **Done when it is committed and CI is green.**
 - **priority / type / role:** P2 / bug / implementer
 - **area:** `src/neural_trade/notebook/live_panel.py`, `notebook/session.py`, `telemetry/run_view.py`,
   `visualization/live_training.py`, `docs/guide/reading-figures.md`, tests
@@ -5694,6 +5702,23 @@ changes).
   `tests/test_config_metadata.py` passes; the scenario's `gru_small` variant pins `VARIANCE_CONTEXT: false` and every
   cell of the scenario validates; fast suite and ruff.
 - **source:** NT-322's implementer report (2026-12-03).
+
+### NT-362
+
+**Live panel polish from NT-342's QA (P3)**
+
+- **status:** todo (filed 2026-12-03 night by the lead, from QA of NT-342)
+- **priority / type / role:** P3 / polish / implementer; QA: lead-verified with the renders
+- **area:** `src/neural_trade/visualization/live_training.py`, `src/neural_trade/notebook/session.py`, tests
+- **depends on:** NT-342 (merged)
+- **why:** QA of NT-342 (`D:/Разобрать/nt/nt_qa/nt342/`).
+  1. In the gradient figure's panel (1,1), the "clip 20" label is crossed by the global-norm line on the funnel run
+     (`qa_funnel_Gradients_and_LR.png`). This predates NT-342; `_label_place` is not applied to it.
+  2. In `session.py` `on_train_batch_end`, when Keras gives no `params["steps"]`, any Stop counts as early. That errs on
+     the safe side, but a Stop on the last batch is then mislabelled.
+- **acceptance:** the clip label is placed clear of the lines (test as for the clipped-share label); without
+  `params["steps"]`, the last batch is detected another way or the Stop is labelled "unknown"; a test for each.
+- **source:** QA of NT-342 (2026-12-03).
 
 ## Done log
 
