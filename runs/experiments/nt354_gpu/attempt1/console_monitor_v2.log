@@ -1,0 +1,107 @@
+2026-12-04 01:05:12.776734: I tensorflow/core/platform/cpu_feature_guard.cc:193] This TensorFlow binary is optimized with oneAPI Deep Neural Network Library (oneDNN) to use the following CPU instructions in performance-critical operations:  AVX AVX2
+To enable them in other operations, rebuild TensorFlow with the appropriate compiler flags.
+2026-12-04 01:05:14.574518: W tensorflow/core/common_runtime/gpu/gpu_bfc_allocator.cc:42] Overriding orig_value setting because the TF_FORCE_GPU_ALLOW_GROWTH environment variable is set. Original config value was 0.
+2026-12-04 01:05:14.574691: I tensorflow/core/common_runtime/gpu/gpu_device.cc:1616] Created device /job:localhost/replica:0/task:0/device:GPU:0 with 9404 MB memory:  -> device: 0, name: NVIDIA GeForce RTX 4070 Ti, pci bus id: 0000:01:00.0, compute capability: 8.9
+[scenario monitor_v2] cell 1/17 probe__f-10__s1 (dev fold -10, seed 1)
+Training on /physical_device:GPU:0
+Starting enhanced model training with extended trend features...
+Dataset length after cleaning: 542880
+Date range after cleaning: 2025-10-01 00:00:00 to 2026-10-12 23:59:00
+Sequences with extended trends: (118288, 60), (118288, 3), Extended: (118288, 3)
+[OK] Limited sequence set from 542801 to 118288 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 118288
+   Train sequences: 43200 (batches/epoch: 43)
+   Val sequences:   30000   Cal sequences: 30000   (purge gap: 80 sequences, fold 1)
+   Test sequences:  14851 (batches: 15)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+2026-12-04 01:06:11.012336: I tensorflow/stream_executor/cuda/cuda_blas.cc:1614] TensorFloat-32 will be used for the matrix multiplication. This will only be logged once.
+TRUNK_INPUT_NORM: statistics of 82 channels from 8192 training windows (std 0.1273..214.7, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 43200 training windows (std 0.2678..1.952)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 30439 masked training windows (15101 up), |w| 0.1113, b -0.01251
+DIRECTION_SKIP_INIT logistic: h1 fitted on 32675 masked training windows (16230 up), |w| 0.1035, b -0.0115
+DIRECTION_SKIP_INIT logistic: h2 fitted on 34103 masked training windows (16944 up), |w| 0.0718, b -0.01086
+[calib] Warm-up forward passes over 2/43 batches (5% of epoch) to build the graph and layer losses before sampling...
+2026-12-04 01:06:22.916870: I tensorflow/stream_executor/cuda/cuda_dnn.cc:384] Loaded cuDNN version 8100
+2026-12-04 01:06:25.387647: E tensorflow/core/platform/windows/subprocess.cc:287] Call to CreateProcess failed. Error code: 2, command: '"ptxas.exe" "--version"'
+2026-12-04 01:06:25.388697: E tensorflow/core/platform/windows/subprocess.cc:287] Call to CreateProcess failed. Error code: 2, command: '"ptxas.exe" "--version"'
+2026-12-04 01:06:25.388731: W tensorflow/stream_executor/gpu/asm_compiler.cc:80] Couldn't get ptxas version string: INTERNAL: Couldn't invoke ptxas.exe --version
+2026-12-04 01:06:25.392496: E tensorflow/core/platform/windows/subprocess.cc:287] Call to CreateProcess failed. Error code: 2, command: '"ptxas.exe" "C:\Users\Step\AppData\Local\Temp\/tempfile-WS028-STP-8050-43312-661c04b4fa0d7" "-o" "C:\Users\Step\AppData\Local\Temp\/tempfile-WS028-STP-8050-43312-661c04b4fab56" "-arch=sm_89" "--warn-on-spills"'
+2026-12-04 01:06:25.392903: W tensorflow/stream_executor/gpu/redzone_allocator.cc:314] INTERNAL: Failed to launch ptxas
+Relying on driver to perform ptx compilation. 
+Modify $PATH to customize ptxas location.
+This message will be only logged once.
+[calib] Sampling loss magnitudes over 4/43 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.401156  1.0000 → 1.4039
+  λ_point        med=0.465424  1.0000 → 1.2101
+  λ_long         med=0.546447  1.0000 → 1.0307
+  λ_trend        med=0.481261  0.0000 → 0.0000
+  λ_dir          med=0.690468  1.0000 → 0.8157
+  λ_var          med=1.661268  1.0000 → 0.3390
+  λ_vol          med=0.322365  0.0000 → 0.1000
+  λ_crps         med=0.663685  1.0000 → 0.8486
+  λ_ece          med=0.023430  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=0.372859  0.1000 → 0.1000
+  λ_casimir      med=0.000580  0.1000 → 0.1000
+  λ_hd           med=1.080799  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.563199  d_global=1.0  warmup=2/43  sample=4/43  clamp=[0.1, 20.0]
+[scenario monitor_v2] probe__f-10__s1 failed
+Traceback (most recent call last):
+  File "D:\Разобрать\nt\nt_exp_354\src\neural_trade\experiments\runner.py", line 341, in run_cell
+    result = self.trainer(ctx, calibrate=sc.run.calibrate, save_artifacts=sc.run.save_artifacts)
+  File "D:\Разобрать\nt\nt_exp_354\src\neural_trade\experiments\runner.py", line 69, in train_cell
+    return train_and_evaluate(config=ctx.config, run_context=ctx, force=True, calibrate=calibrate,
+  File "D:\Разобрать\nt\nt_exp_354\src\neural_trade\training\trainer.py", line 425, in train_and_evaluate
+    pf_record = preflight.gate(cfg, requested, custom_model, optimizer_pair, run_context=run_context,
+  File "D:\Разобрать\nt\nt_exp_354\src\neural_trade\training\preflight.py", line 1047, in gate
+    raise PreflightError(f"preflight failed before training ({len(violations)} violation(s)); "
+neural_trade.training.preflight.PreflightError: preflight failed before training (1 violation(s)); PREFLIGHT: warn would only log them:
+  - [census_error] the knob census subprocess failed: \eager\context.py", line 33, in <module>
+    from tensorflow.python import pywrap_tfe
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\pywrap_tfe.py", line 25, in <module>
+    from tensorflow.python._pywrap_tfe import *
+ImportError: DLL load failed while importing _pywrap_tfe: Р¤Р°Р№Р» РїРѕРґРєР°С‡РєРё СЃР»РёС€РєРѕРј РјР°Р» РґР»СЏ Р·Р°РІРµСЂС€РµРЅРёСЏ РѕРїРµСЂР°С†РёРё.
+
+[scenario monitor_v2] probe__f-10__s1 failed in 79.5 s -> D:\Разобрать\nt\nt_exp_354\runs\scenarios\monitor_v2\20261203T200543Z-7bb657d0-78a86a9d-probe__f-10__s1-c0b84c (net Sharpe None, trades None)
+[scenario monitor_v2] stopped after 1 cells (max_cells); 16 pending: run the same command again to resume
+{
+  "scenario": "monitor_v2",
+  "store": "D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_354\\runs",
+  "index": "D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_354\\runs\\index.sqlite",
+  "n_cells": 18,
+  "skipped": [
+    "probe__f-10__s0"
+  ],
+  "ran": [
+    {
+      "cell": "probe__f-10__s1",
+      "status": "failed",
+      "run_dir": "D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_354\\runs\\scenarios\\monitor_v2\\20261203T200543Z-7bb657d0-78a86a9d-probe__f-10__s1-c0b84c"
+    }
+  ],
+  "failed": [
+    "probe__f-10__s1"
+  ],
+  "pending": [
+    "probe__f-6__s0",
+    "probe__f-6__s1",
+    "probe__f-2__s0",
+    "probe__f-2__s1",
+    "probe__f-8__s0",
+    "probe__f-8__s1",
+    "probe__f-4__s0",
+    "probe__f-4__s1",
+    "probe__f-9__s0",
+    "probe__f-9__s1",
+    "probe__f-5__s0",
+    "probe__f-5__s1",
+    "probe__f-3__s0",
+    "probe__f-3__s1",
+    "probe__f-7__s0",
+    "probe__f-7__s1"
+  ]
+}

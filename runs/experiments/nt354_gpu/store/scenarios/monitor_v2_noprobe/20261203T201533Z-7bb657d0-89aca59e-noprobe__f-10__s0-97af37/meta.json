@@ -1,0 +1,139 @@
+{
+  "run_id": "20261203T201533Z-7bb657d0-89aca59e-noprobe__f-10__s0-97af37",
+  "seed": 0,
+  "tags": [
+    "scenario",
+    "monitor_v2_noprobe",
+    "dev"
+  ],
+  "created_utc": "20261203T201533Z",
+  "dataset": {
+    "path": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv",
+    "sha256": "b2b2809957c746d25e73711fe1ae6c03890467e2f048d21833a9803d090a1bba",
+    "size_bytes": 35206667,
+    "loader": "csv",
+    "n_rows": 542880,
+    "n_bars": 542880,
+    "first_timestamp": "2025-10-01T00:00:00",
+    "last_timestamp": "2026-10-12T23:59:00",
+    "gaps": {
+      "policy": "drop",
+      "bar_minutes": 1.0,
+      "n_gaps": 0,
+      "n_missing_bars": 0,
+      "longest_gap_bars": 0,
+      "n_windows_dropped": 0,
+      "flat_runs": {
+        "n_runs": 0,
+        "n_bars": 0,
+        "longest_bars": 0
+      }
+    }
+  },
+  "setup": {
+    "bar_minutes": 1,
+    "LOOKBACK": 60,
+    "HORIZON_STEPS": [
+      10,
+      15,
+      20
+    ],
+    "symbol": "BTC/USDT",
+    "quote_currency": "USDT",
+    "window_minutes": 60,
+    "horizon_minutes": [
+      10,
+      15,
+      20
+    ],
+    "trend_minutes": [
+      10,
+      15,
+      20
+    ],
+    "cost_profile": {
+      "fee_bps": 0.0,
+      "half_spread_bps": 0.0,
+      "slippage_bps": 0.0
+    }
+  },
+  "engine": {
+    "schema_version": 1,
+    "scenario": "monitor_v2_noprobe",
+    "cell_key": "noprobe__f-10__s0",
+    "configuration": "noprobe",
+    "variant": "noprobe",
+    "params": {
+      "PROBE_GRADIENTS": false
+    },
+    "fold": -10,
+    "fold_id": 1,
+    "n_usable_folds": 10,
+    "role": "dev",
+    "seed": 0,
+    "config_hash": "9b6eb5f9f22c",
+    "settings_hash": "ff514fca1d28",
+    "spec_hash": "4539eb7eed37",
+    "commit": "7bb657d0",
+    "strategy": {
+      "name": "calibrated_quantile",
+      "params": {}
+    },
+    "backtest": {},
+    "run": {
+      "calibrate": true,
+      "save_artifacts": false,
+      "indicator_report": false
+    },
+    "spec": "configs\\scenarios\\monitor_v2_noprobe.yaml"
+  },
+  "blocks": {
+    "fold": -10,
+    "fold_id": 1,
+    "n_usable_folds": 10,
+    "gap": 80,
+    "train": {
+      "start": 23536,
+      "stop": 66736,
+      "n": 43200,
+      "n_dropped": 0,
+      "first_timestamp": "2025-10-17T09:15:00",
+      "last_timestamp": "2025-11-16T09:14:00"
+    },
+    "val": {
+      "start": 66815,
+      "stop": 96815,
+      "n": 30000,
+      "n_dropped": 0,
+      "first_timestamp": "2025-11-16T10:34:00",
+      "last_timestamp": "2025-12-07T06:33:00"
+    },
+    "cal": {
+      "start": 96894,
+      "stop": 126894,
+      "n": 30000,
+      "n_dropped": 0,
+      "first_timestamp": "2025-12-07T07:53:00",
+      "last_timestamp": "2025-12-28T03:52:00"
+    },
+    "test": {
+      "start": 126973,
+      "stop": 141824,
+      "n": 14851,
+      "n_dropped": 0,
+      "first_timestamp": "2025-12-28T05:12:00",
+      "last_timestamp": "2026-01-07T12:42:00"
+    },
+    "read_range": {
+      "first_timestamp": "2025-10-17T09:15:00",
+      "last_timestamp": "2026-01-07T12:42:00"
+    },
+    "planned_start": "2025-10-17T09:15:00",
+    "windows_dropped": {
+      "train": 0,
+      "val": 0,
+      "cal": 0,
+      "test": 0
+    }
+  }
+}

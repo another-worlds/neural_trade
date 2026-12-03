@@ -1,0 +1,213 @@
+2026-12-04 01:08:29.299530: I tensorflow/core/platform/cpu_feature_guard.cc:193] This TensorFlow binary is optimized with oneAPI Deep Neural Network Library (oneDNN) to use the following CPU instructions in performance-critical operations:  AVX AVX2
+To enable them in other operations, rebuild TensorFlow with the appropriate compiler flags.
+2026-12-04 01:08:30.674229: W tensorflow/core/common_runtime/gpu/gpu_bfc_allocator.cc:42] Overriding orig_value setting because the TF_FORCE_GPU_ALLOW_GROWTH environment variable is set. Original config value was 0.
+2026-12-04 01:08:30.674420: I tensorflow/core/common_runtime/gpu/gpu_device.cc:1616] Created device /job:localhost/replica:0/task:0/device:GPU:0 with 9404 MB memory:  -> device: 0, name: NVIDIA GeForce RTX 4070 Ti, pci bus id: 0000:01:00.0, compute capability: 8.9
+[scenario monitor_v2] cell 1/18 probe__f-10__s0 (dev fold -10, seed 0)
+Training on /physical_device:GPU:0
+Starting enhanced model training with extended trend features...
+Dataset length after cleaning: 542880
+Date range after cleaning: 2025-10-01 00:00:00 to 2026-10-12 23:59:00
+Sequences with extended trends: (118288, 60), (118288, 3), Extended: (118288, 3)
+[OK] Limited sequence set from 542801 to 118288 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 118288
+   Train sequences: 43200 (batches/epoch: 43)
+   Val sequences:   30000   Cal sequences: 30000   (purge gap: 80 sequences, fold 1)
+   Test sequences:  14851 (batches: 15)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+2026-12-04 01:08:55.553749: I tensorflow/stream_executor/cuda/cuda_blas.cc:1614] TensorFloat-32 will be used for the matrix multiplication. This will only be logged once.
+TRUNK_INPUT_NORM: statistics of 82 channels from 8192 training windows (std 0.05063..329.6, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 43200 training windows (std 0.2678..1.952)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 30439 masked training windows (15101 up), |w| 0.1113, b -0.01251
+DIRECTION_SKIP_INIT logistic: h1 fitted on 32675 masked training windows (16230 up), |w| 0.1035, b -0.0115
+DIRECTION_SKIP_INIT logistic: h2 fitted on 34103 masked training windows (16944 up), |w| 0.0718, b -0.01086
+[calib] Warm-up forward passes over 2/43 batches (5% of epoch) to build the graph and layer losses before sampling...
+2026-12-04 01:09:05.471364: I tensorflow/stream_executor/cuda/cuda_dnn.cc:384] Loaded cuDNN version 8100
+2026-12-04 01:09:07.761562: E tensorflow/core/platform/windows/subprocess.cc:287] Call to CreateProcess failed. Error code: 2, command: '"ptxas.exe" "--version"'
+2026-12-04 01:09:07.762659: E tensorflow/core/platform/windows/subprocess.cc:287] Call to CreateProcess failed. Error code: 2, command: '"ptxas.exe" "--version"'
+2026-12-04 01:09:07.762700: W tensorflow/stream_executor/gpu/asm_compiler.cc:80] Couldn't get ptxas version string: INTERNAL: Couldn't invoke ptxas.exe --version
+2026-12-04 01:09:07.767467: E tensorflow/core/platform/windows/subprocess.cc:287] Call to CreateProcess failed. Error code: 2, command: '"ptxas.exe" "C:\Users\Step\AppData\Local\Temp\/tempfile-WS028-STP-41e0-36580-661c054fd4220" "-o" "C:\Users\Step\AppData\Local\Temp\/tempfile-WS028-STP-41e0-36580-661c054fd521f" "-arch=sm_89" "--warn-on-spills"'
+2026-12-04 01:09:07.767723: W tensorflow/stream_executor/gpu/redzone_allocator.cc:314] INTERNAL: Failed to launch ptxas
+Relying on driver to perform ptx compilation. 
+Modify $PATH to customize ptxas location.
+This message will be only logged once.
+[calib] Sampling loss magnitudes over 4/43 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.966030  1.0000 → 0.7441
+  λ_point        med=0.385913  1.0000 → 1.8627
+  λ_long         med=0.485853  1.0000 → 1.4795
+  λ_trend        med=0.608668  0.0000 → 0.0000
+  λ_dir          med=0.691453  1.0000 → 1.0396
+  λ_var          med=1.985198  1.0000 → 0.3621
+  λ_vol          med=0.464856  0.0000 → 0.1000
+  λ_crps         med=0.793835  1.0000 → 0.9055
+  λ_ece          med=0.017260  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=1.022886  0.1000 → 0.1000
+  λ_casimir      med=0.026036  0.1000 → 0.1000
+  λ_hd           med=1.117945  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.718827  d_global=1.0  warmup=2/43  sample=4/43  clamp=[0.1, 20.0]
+Training for 14 epochs...
+Training Progress:   0%|          | 0/14 [00:00<?, ?epoch/s]
+Epoch 1:   0%|          | 0/43 [00:00<?, ?batch/s][A2026-12-04 01:12:16.416292: E tensorflow/core/grappler/optimizers/meta_optimizer.cc:954] function_optimizer failed: INVALID_ARGUMENT: Input 0 of node cond_4/then/_509/cond_4/while/enter/_4277 was passed float from cond_4/then/_509/cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:6 incompatible with expected variant.
+2026-12-04 01:12:20.752586: E tensorflow/core/grappler/optimizers/meta_optimizer.cc:954] shape_optimizer failed: OUT_OF_RANGE: src_output = 32, but num_outputs is only 25
+2026-12-04 01:12:22.500474: E tensorflow/core/grappler/optimizers/meta_optimizer.cc:954] layout failed: OUT_OF_RANGE: src_output = 32, but num_outputs is only 25
+2026-12-04 01:12:33.048731: E tensorflow/core/grappler/optimizers/tfg_optimizer_hook.cc:134] tfg_optimizer{tfg-consolidate-attrs,tfg-toposort,tfg-shape-inference{graph-version=0},tfg-prepare-attrs-export} failed: INVALID_ARGUMENT: Result #32 of node 'cond_4/then/_509/cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall' is out of bounds
+	when importing GraphDef to MLIR module in GrapplerHook
+2026-12-04 01:12:35.654233: E tensorflow/core/grappler/optimizers/meta_optimizer.cc:954] function_optimizer failed: INVALID_ARGUMENT: Input 0 of node cond_4/then/_509/cond_4/while/enter/_4277 was passed float from cond_4/then/_509/cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:6 incompatible with expected variant.
+2026-12-04 01:12:41.426796: E tensorflow/core/grappler/optimizers/meta_optimizer.cc:954] shape_optimizer failed: OUT_OF_RANGE: src_output = 32, but num_outputs is only 25
+2026-12-04 01:12:51.022324: E tensorflow/core/grappler/optimizers/tfg_optimizer_hook.cc:134] tfg_optimizer{tfg-consolidate-attrs,tfg-functional-to-region,tfg.func(tfg-cf-sink),tfg-region-to-functional{force-control-capture=true},tfg-lift-legacy-call,symbol-privatize{},symbol-dce,tfg-prepare-attrs-export} failed: INVALID_ARGUMENT: Result #32 of node 'cond_4/then/_509/cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall' is out of bounds
+	when importing GraphDef to MLIR module in GrapplerHook
+2026-12-04 01:12:51.383593: E tensorflow/core/grappler/optimizers/tfg_optimizer_hook.cc:134] tfg_optimizer{tfg-consolidate-attrs,tfg-functional-to-region,tfg.func(tfg-cf-sink),tfg-region-to-functional{force-control-capture=true},tfg-lift-legacy-call,symbol-privatize{},symbol-dce,tfg-prepare-attrs-export} failed: INVALID_ARGUMENT: Result #32 of node 'cond_4/then/_509/cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall' is out of bounds
+	when importing GraphDef to MLIR module in GrapplerHook
+2026-12-04 01:12:52.586522: W tensorflow/core/common_runtime/process_function_library_runtime.cc:941] Ignoring multi-device function optimization failure: INVALID_ARGUMENT: Input 0 of node cond_4/then/_509/cond_4/while/enter/_4277 was passed float from cond_4/then/_509/cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:6 incompatible with expected variant.
+
+Epoch 1:   2%|▏         | 1/43 [03:03<2:08:25, 183.47s/batch][A
+Epoch 1:   5%|▍         | 2/43 [03:04<51:56, 76.01s/batch]   [A
+Epoch 1:   7%|▋         | 3/43 [03:05<27:45, 41.65s/batch][A
+Epoch 1:   9%|▉         | 4/43 [03:05<16:34, 25.49s/batch][A
+Epoch 1:  12%|█▏        | 5/43 [03:06<10:30, 16.60s/batch][A
+Epoch 1:  14%|█▍        | 6/43 [03:07<06:54, 11.20s/batch][A
+Epoch 1:  16%|█▋        | 7/43 [03:08<04:40,  7.79s/batch][A
+Epoch 1:  19%|█▊        | 8/43 [03:08<03:14,  5.55s/batch][A
+Epoch 1:  21%|██        | 9/43 [03:09<02:16,  4.03s/batch][A
+Epoch 1:  23%|██▎       | 10/43 [03:10<01:40,  3.03s/batch][A
+Epoch 1:  26%|██▌       | 11/43 [03:10<01:13,  2.31s/batch][A
+Epoch 1:  28%|██▊       | 12/43 [03:11<00:56,  1.83s/batch][A
+Epoch 1:  30%|███       | 13/43 [03:12<00:44,  1.50s/batch][A
+Epoch 1:  33%|███▎      | 14/43 [03:13<00:37,  1.28s/batch][A
+Epoch 1:  35%|███▍      | 15/43 [03:14<00:32,  1.15s/batch][A
+Epoch 1:  37%|███▋      | 16/43 [03:14<00:27,  1.03s/batch][A
+Epoch 1:  40%|███▉      | 17/43 [03:15<00:24,  1.08batch/s][A
+Epoch 1:  42%|████▏     | 18/43 [03:16<00:21,  1.15batch/s][A
+Epoch 1:  44%|████▍     | 19/43 [03:16<00:19,  1.23batch/s][A
+Epoch 1:  47%|████▋     | 20/43 [03:17<00:18,  1.22batch/s][A
+Epoch 1:  49%|████▉     | 21/43 [03:18<00:18,  1.21batch/s][A
+Epoch 1:  51%|█████     | 22/43 [03:19<00:17,  1.20batch/s][A
+Epoch 1:  53%|█████▎    | 23/43 [03:20<00:16,  1.23batch/s][A
+Epoch 1:  56%|█████▌    | 24/43 [03:21<00:16,  1.19batch/s][A
+Epoch 1:  58%|█████▊    | 25/43 [03:21<00:14,  1.24batch/s][A
+Epoch 1:  60%|██████    | 26/43 [03:22<00:14,  1.21batch/s][A
+Epoch 1:  63%|██████▎   | 27/43 [03:23<00:13,  1.16batch/s][A
+Epoch 1:  65%|██████▌   | 28/43 [03:24<00:12,  1.17batch/s][A
+Epoch 1:  67%|██████▋   | 29/43 [03:25<00:12,  1.09batch/s][A
+Epoch 1:  70%|██████▉   | 30/43 [03:26<00:11,  1.11batch/s][A
+Epoch 1:  72%|███████▏  | 31/43 [03:27<00:11,  1.06batch/s][A
+Epoch 1:  74%|███████▍  | 32/43 [03:28<00:10,  1.08batch/s][A
+Epoch 1:  77%|███████▋  | 33/43 [03:29<00:09,  1.10batch/s][A
+Epoch 1:  79%|███████▉  | 34/43 [03:30<00:08,  1.08batch/s][A
+Epoch 1:  81%|████████▏ | 35/43 [03:31<00:07,  1.10batch/s][A
+Epoch 1:  84%|████████▎ | 36/43 [03:32<00:06,  1.03batch/s][A
+Epoch 1:  86%|████████▌ | 37/43 [03:33<00:05,  1.05batch/s][A
+Epoch 1:  88%|████████▊ | 38/43 [03:34<00:04,  1.05batch/s][A
+Epoch 1:  91%|█████████ | 39/43 [03:34<00:03,  1.06batch/s][A
+Epoch 1:  93%|█████████▎| 40/43 [03:35<00:02,  1.03batch/s][A
+Epoch 1:  95%|█████████▌| 41/43 [03:37<00:01,  1.01batch/s][A
+Epoch 1:  98%|█████████▊| 42/43 [03:37<00:00,  1.05batch/s][A
+Epoch 1: 100%|██████████| 43/43 [03:46<00:00,  3.18s/batch][A
+                                                           [ATraining Progress:   0%|          | 0/14 [04:13<?, ?epoch/s, Time: 253.9s | loss=6.8886 val_loss=6.7078]Training Progress:   7%|▋         | 1/14 [04:13<55:01, 253.92s/epoch, Time: 253.9s | loss=6.8886 val_loss=6.7078]Epoch 0: Indicator params logged to D:\Разобрать\nt\nt_exp_354\runs\experiments\nt354_gpu\store\scenarios\monitor_v2\20261203T200836Z-7bb657d0-47581946-probe__f-10__s0-c0b84c\indicator_params_history.csv
+
+Epoch 2:   0%|          | 0/43 [00:00<?, ?batch/s][A
+Epoch 2:   2%|▏         | 1/43 [00:01<00:53,  1.29s/batch][A
+Epoch 2:   5%|▍         | 2/43 [00:02<00:40,  1.01batch/s][A
+Epoch 2:   7%|▋         | 3/43 [00:02<00:37,  1.08batch/s][A
+Epoch 2:   9%|▉         | 4/43 [00:03<00:38,  1.02batch/s][A
+Epoch 2:  12%|█▏        | 5/43 [00:05<00:39,  1.05s/batch][A
+Epoch 2:  14%|█▍        | 6/43 [00:06<00:36,  1.01batch/s][A[scenario monitor_v2] probe__f-10__s0 failed
+Traceback (most recent call last):
+  File "D:\Разобрать\nt\nt_exp_354\src\neural_trade\experiments\runner.py", line 341, in run_cell
+    result = self.trainer(ctx, calibrate=sc.run.calibrate, save_artifacts=sc.run.save_artifacts)
+  File "D:\Разобрать\nt\nt_exp_354\src\neural_trade\experiments\runner.py", line 69, in train_cell
+    return train_and_evaluate(config=ctx.config, run_context=ctx, force=True, calibrate=calibrate,
+  File "D:\Разобрать\nt\nt_exp_354\src\neural_trade\training\trainer.py", line 456, in train_and_evaluate
+    history = custom_model.fit(
+  File "D:\Разобрать\nt\nt_exp_354\src\neural_trade\training\custom_model.py", line 442, in fit
+    return super().fit(*args, callbacks=cbs, **kwargs)
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\keras\utils\traceback_utils.py", line 70, in error_handler
+    raise e.with_traceback(filtered_tb) from None
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\execute.py", line 54, in quick_execute
+    tensors = pywrap_tfe.TFE_Py_Execute(ctx._handle, device_name, op_name,
+tensorflow.python.framework.errors_impl.UnimplementedError: Graph execution error:
+
+Detected at node 'gradient_tape/cond_4/UnsortedSegmentSum' defined at (most recent call last):
+    File "C:\Users\Step\miniforge3\envs\nt\lib\runpy.py", line 196, in _run_module_as_main
+      return _run_code(code, main_globals, None,
+    File "C:\Users\Step\miniforge3\envs\nt\lib\runpy.py", line 86, in _run_code
+      exec(code, run_globals)
+    File "D:\Разобрать\nt\nt_exp_354\src\neural_trade\cli.py", line 724, in <module>
+      sys.exit(main())
+    File "D:\Разобрать\nt\nt_exp_354\src\neural_trade\cli.py", line 718, in main
+      return int(args.func(args) or 0)
+    File "D:\Разобрать\nt\nt_exp_354\src\neural_trade\cli.py", line 252, in cmd_scenario
+      report = runner.run(max_cells=args.max_cells, retry_failed=args.retry_failed)
+    File "D:\Разобрать\nt\nt_exp_354\src\neural_trade\experiments\runner.py", line 260, in run
+      run_dir, status = self.run_cell(pc)
+    File "D:\Разобрать\nt\nt_exp_354\src\neural_trade\experiments\runner.py", line 341, in run_cell
+      result = self.trainer(ctx, calibrate=sc.run.calibrate, save_artifacts=sc.run.save_artifacts)
+    File "D:\Разобрать\nt\nt_exp_354\src\neural_trade\experiments\runner.py", line 69, in train_cell
+      return train_and_evaluate(config=ctx.config, run_context=ctx, force=True, calibrate=calibrate,
+    File "D:\Разобрать\nt\nt_exp_354\src\neural_trade\training\trainer.py", line 456, in train_and_evaluate
+      history = custom_model.fit(
+    File "D:\Разобрать\nt\nt_exp_354\src\neural_trade\training\custom_model.py", line 442, in fit
+      return super().fit(*args, callbacks=cbs, **kwargs)
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\keras\utils\traceback_utils.py", line 65, in error_handler
+      return fn(*args, **kwargs)
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\keras\engine\training.py", line 1564, in fit
+      tmp_logs = self.train_function(iterator)
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\keras\engine\training.py", line 1160, in train_function
+      return step_function(self, iterator)
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\keras\engine\training.py", line 1146, in step_function
+      outputs = model.distribute_strategy.run(run_step, args=(data,))
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\keras\engine\training.py", line 1135, in run_step
+      outputs = model.train_step(data)
+    File "D:\Разобрать\nt\nt_exp_354\src\neural_trade\training\custom_model.py", line 826, in train_step
+      tf.cond(do_probe, _run_probe, lambda: tf.constant(0.0))
+    File "D:\Разобрать\nt\nt_exp_354\src\neural_trade\training\custom_model.py", line 823, in _run_probe
+      self._run_gradient_probe(x_window, y_true, last_close, extended_trends)
+    File "D:\Разобрать\nt\nt_exp_354\src\neural_trade\training\custom_model.py", line 928, in _run_gradient_probe
+      jac = tape.jacobian(stacked_targets, all_vars, experimental_use_pfor=False)
+Node: 'gradient_tape/cond_4/UnsortedSegmentSum'
+Deterministic GPU implementation of unsorted segment reduction op not available.
+	 [[{{node gradient_tape/cond_4/UnsortedSegmentSum}}]] [Op:__inference_train_function_239615]
+Training Progress:   7%|▋         | 1/14 [04:32<59:05, 272.73s/epoch, Time: 253.9s | loss=6.8886 val_loss=6.7078]
+
+                                                          [A[scenario monitor_v2] probe__f-10__s0 failed in 364.1 s -> D:\Разобрать\nt\nt_exp_354\runs\experiments\nt354_gpu\store\scenarios\monitor_v2\20261203T200836Z-7bb657d0-47581946-probe__f-10__s0-c0b84c (net Sharpe None, trades None)
+[scenario monitor_v2] stopped after 1 cells (max_cells); 17 pending: run the same command again to resume
+{
+  "scenario": "monitor_v2",
+  "store": "D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_354\\runs\\experiments\\nt354_gpu\\store",
+  "index": "D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_354\\runs\\experiments\\nt354_gpu\\store\\index.sqlite",
+  "n_cells": 18,
+  "skipped": [],
+  "ran": [
+    {
+      "cell": "probe__f-10__s0",
+      "status": "failed",
+      "run_dir": "D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_354\\runs\\experiments\\nt354_gpu\\store\\scenarios\\monitor_v2\\20261203T200836Z-7bb657d0-47581946-probe__f-10__s0-c0b84c"
+    }
+  ],
+  "failed": [
+    "probe__f-10__s0"
+  ],
+  "pending": [
+    "probe__f-10__s1",
+    "probe__f-6__s0",
+    "probe__f-6__s1",
+    "probe__f-2__s0",
+    "probe__f-2__s1",
+    "probe__f-8__s0",
+    "probe__f-8__s1",
+    "probe__f-4__s0",
+    "probe__f-4__s1",
+    "probe__f-9__s0",
+    "probe__f-9__s1",
+    "probe__f-5__s0",
+    "probe__f-5__s1",
+    "probe__f-3__s0",
+    "probe__f-3__s1",
+    "probe__f-7__s0",
+    "probe__f-7__s1"
+  ]
+}
