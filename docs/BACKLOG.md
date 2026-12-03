@@ -4389,7 +4389,18 @@ changes).
 
 **NT-307 follow-ups: the logistic start without a zero deep kernel, and three test gaps**
 
-- **status:** in-progress (2026-12-03 22:25, D-080): `implementer` (Opus medium) on `nt-322` from 76a932b1
+- **status:** in-progress (2026-12-03 22:25, D-080): `implementer` (Opus medium) on `nt-322` from 76a932b1. Implemented
+  (~223k tokens, ~45 min by the clock; head 93bb3cdd, code 545e31e8, local):
+  - `validate` refuses `logistic` without the zero deep kernel; the default is unchanged;
+  - a scan of 40 scenarios and 630 stored configs finds 0 refused;
+  - golden equal (461 arrays);
+  - the frozen-statistics test fails under mutation c2, and the leak and screen tests fail under a3 and a5.
+  - Fast suite 3829 passed; `-m stability` 19 passed; ruff clean.
+  - One edit outside the assigned files: `tests/test_calib_gradient_mode.py` (three tests now set `glorot` with the zero
+    init off).
+  - Found, not done: the help text and the `direction_skip.py` docstring are stale; `binance_capacity_v1.yaml` does not
+    validate (pre-existing).
+  - **QA running:** `qa` (Opus medium), worktree `D:/Разобрать/nt/qa_322`.
 - **priority / type / role:** P2 / bug (tests) / implementer
 - **area:** `src/neural_trade/core/config.py` (validate), `src/neural_trade/models/layers/direction_skip.py`,
   `tests/test_direction_skip_init.py`
