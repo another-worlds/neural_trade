@@ -1863,7 +1863,7 @@ changes).
 
 **vac_overflow: a reachable target and an autodiff gradient whose sign matches finite differences**
 
-- **status:** todo
+- **status:** todo Evidence 2026-12-03 (NT-326's calibration, `runs/impl_logs/nt-326/` on `nt-326`): at initialisation the vac_overflow term has exactly zero gradient to every variable in all 42 configs checked, because the overflow signal is 0 there.
 - **priority / type / role:** P1 / bug / implementer
 - **area:** src/neural_trade/losses/functions.py, models/layers/vacuum_saturation_noise.py, models/gru_attention.py, tests/
 - **depends on:** none
@@ -4455,7 +4455,14 @@ changes).
 
 **Training contract, part 2: the maths at initialisation (loss values and units, gradient census, one-batch overfit)**
 
-- **status:** in-progress (2026-12-03 ~04:25, D-076): implementer (Sonnet medium) on `nt-326` from 1f937b7f (NT-325 and NT-340 merged). The checks run in the census subprocesses; the thresholds file is committed alone before any check blocks (D-064). QA will be qa-deep (training code, statistics thresholds).
+- **status:** in-progress (2026-12-03 ~04:25, D-076): implementer (Sonnet medium) on `nt-326` from 1f937b7f (NT-325 and NT-340 merged). The checks run in the census subprocesses; the thresholds file is committed alone before any check blocks (D-064). QA will be qa-deep (training code, statistics thresholds). Implemented (Sonnet medium, ~430k tokens, ~1 h 44 min; `nt-326` b2fa0809, logs `runs/impl_logs/nt-326/`). Commits in D-064 order: the measurements, the calibration on 42 configs, then `configs/preflight_thresholds_v1.yaml` alone (550a8d54; sha256 e49412bb..., LF; the commit message quotes the CRLF hash by mistake), then the wiring that blocks. Claimed:
+  - loss at initialisation against `losses/expected_init.py`, worst relative error 6.9e-7;
+  - units under prices x10, worst 1.6e-7;
+  - a gradient census through NT-340's Jacobian;
+  - a 10-step overfit at least 0.06 lower (worst 0.14);
+  - all four injected defects caught;
+  - cold census plus maths 26.2 s, golden equal; fast suite 3782 passed, `-m stability` 19 passed.
+  The hinges: Casimir activates after the overfit in all 42 configs, IFE never (NT-338 point 2, part). QA: qa-deep, running at handoff; the merge and the slow suite are the next session's.
 - **priority / type / role:** P1 / feature / implementer
 - **area:**
   - `src/neural_trade/training/preflight.py`;
@@ -4958,6 +4965,22 @@ changes).
   is kept per value and `merge_results` reports the mix; a test with a stub trainer; the docstring fixed; fast suite,
   ruff.
 - **source:** QA of NT-331 (2026-12-03).
+
+### NT-346
+
+**The probe-value test compares against a Windows fixture: compute the old probe in the test instead**
+
+- **status:** todo
+- **priority / type / role:** P3 / test / implementer
+- **area:** `tests/test_probe_values_nt340.py`, `tests/fixtures/nt340_probe_values.json`
+- **why:** CI on 2026-12-03 (runs 46997067853 and 47007026795). The fixture was written on Windows by the old per-group
+  probe. CI's Linux kernels reduce in another order, and the cosines differ by up to 5e-4 (probe_cos_coherence_indicator
+  0.31500 against 0.31450), so the test failed there twice. The lead kept it sharp on Windows (4e-6 relative, 1e-6
+  absolute) and made it catch only gross defects elsewhere (2e-2, 2e-3); b539b0d1 and the commit after it.
+- **acceptance:** the test computes the old per-group probe (one `tape.gradient` per term per group, as at 1f97e4ce) on
+  the same tiny cell in the same process, and compares the new probe with it within float32 rounding on every
+  platform; the fixture goes (D-029: no other use); the stack-outside-the-tape mutation still fails it.
+- **source:** CI of the night of 2026-12-02/03.
 
 ## Done log
 

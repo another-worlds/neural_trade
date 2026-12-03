@@ -61,9 +61,10 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 
 ## In progress / blocked
 
-- **Running at handoff:** NT-326 (contract part 2), implementer on `nt-326` from 1f937b7f since about 04:25. It
-  commits as it goes. The next session reads its report, or the branch if the report did not arrive, then sends it to
-  qa-deep.
+- **Running at handoff:** NT-326 (contract part 2) is implemented on `nt-326` (b2fa0809; every criterion claimed met,
+  cold census plus maths 26 s, golden equal). Its qa-deep started at about 06:10. The next session reads the verdict
+  from the agent or from `D:/Разобрать/nt/nt_qa/nt326/`. If PASS: merge it, then run one slow suite, since it touches
+  training code (D-059).
 - **Blocked:** NT-336 (question G) and NT-335 (the residual in-process weight gap is not reproduced with
   `DETERMINISTIC_GRU` on).
 - **Waiting for CI** on the night's last push: NT-325, NT-328, NT-331, NT-309, NT-340 are merged with every criterion
