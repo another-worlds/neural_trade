@@ -1,0 +1,19 @@
+91e8ec8664f7a8d1b675fc4fc775a53e30639ede
+$ scripts/test_changed.py --run (tier 1; it judged the change wide and ran the whole fast suite)
+3792 passed, 1 skipped, 9852 warnings in 576.07s (0:09:36)
+changed files: 33 (against origin/remediation/plan)
+WIDE change (requirements-ci.txt): run the whole fast suite: pytest -m 'not slow' -n 8
+
+$ docs/hub/model.py
+docs/hub/data/model.json: 17 questions, 79 decisions, 6 milestones, 19 in flight, 16 RAID, 12 roles, 15 tolerances, agent ledger absent; valid
+exit 0
+$ docs/hub/build.py
+docs/hub/out: 52 features ({'готово': 37, 'в работе': 5, 'в планах': 10}), 8 upcoming, 17 questions (7 live), 56 numbers checked against their sources, canvas snapshot yes, HEAD 91e8ec86; data/model.json valid (12 roles, 15 tolerances, 16 RAID)
+exit 0
+$ ruff check docs/hub docs/presentation/hub_vision src tests scripts
+All checks passed!
+$ pytest tests/test_hub_model.py
+25 passed, 3 warnings in 3.66s
+$ data_gen + build_concept + text_budget concept
+D:\Разобрать\nt\nt_qa\hub_vision\concept.html: 175 KB
+text budget: every concept section within budget
