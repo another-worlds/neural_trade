@@ -389,6 +389,7 @@ changes).
 | [NT-357](#nt-357) | P2 | feature | implementer-maths | todo | The overfitting detectors must be able to fire on the default network |
 | [NT-358](#nt-358) | P2 | feature | implementer | todo | The screen checks each trial's output statistics with the monitor's thresholds |
 | [NT-359](#nt-359) | P3 | feature | implementer | todo | The preflight compiles one training step on the run's device |
+| [NT-360](#nt-360) | P2 | bug | implementer | todo | A screen refused for its stored variance context: the advice to pin cannot work for records made before NT-323 |
 
 ## Items
 
@@ -5127,7 +5128,16 @@ changes).
   - 7 new test cases, 5 of 9 failing before the fix; fast suite 3807 passed, ruff clean.
   - Found, not done: the six stored screens cannot resume after D-073 even with the key pinned (the other five D-073
     keys changed); the mix warning also fires for a grid axis on the key.
-  - **QA running:** `qa` (Opus medium), worktree `D:/Разобрать/nt/qa_345`.
+  - **QA PASS** (`qa`, Opus medium, ~123k tokens, ~12 min; `D:/Разобрать/nt/nt_qa/nt345/`):
+    - QA's own reproduction of the defect is now refused, with nothing written and the trainer not called;
+    - a matching resume and a pinned resume still skip their stored trials;
+    - the CLI exits 2 on a stored screen's copy, which stays unchanged;
+    - 10 targeted tests pass; ruff is clean; the implementer's fast-suite log covers the code.
+    - **Refuted in its reason:** pinning all six D-073 keys does not restore a stored screen's trial keys either.
+      `config_identity` hashes only fields that differ from today's defaults, so no pin can reproduce a key stored
+      before D-073. The refusal's advice to pin is wrong for such records (P2, NT-360).
+  - **Merged** as 8d7d9dbd. The code equals the QA'd 4a052f8d, so there was no lead suite (D-060). **Done when CI is
+    green.**
 - **priority / type / role:** P2 / bug / implementer
 - **area:** `src/neural_trade/experiments/screen.py` (around lines 1408-1411, the trial key, `merge_results`), tests
 - **depends on:** NT-331 (merged)
@@ -5600,6 +5610,30 @@ changes).
   reported. A test with a planted device-only failure, for example an unpinned int64 op on the GPU, where a GPU is
   present.
 - **source:** QA of NT-333 (2026-12-03).
+
+### NT-360
+
+**A screen refused for its stored variance context: the advice to pin cannot work for records made before NT-323**
+
+- **status:** todo (filed 2026-12-03 night by the lead, from QA of NT-345)
+- **priority / type / role:** P2 / bug / implementer
+- **area:** `src/neural_trade/experiments/screen.py` (`_check_recorded_variance_context`'s message), `docs/RUNBOOK.md`
+  (the NT-345 bullet), tests
+- **depends on:** NT-345 (merged)
+- **why:** QA of NT-345 (`D:/Разобрать/nt/nt_qa/nt345/stored_keys_check.log`). For each of the six stored screens
+  (example_6h, l1_A to l1_E), none of the stored trial keys comes back, whether only `VARIANCE_CONTEXT` is pinned or
+  all six D-073 keys are. `config_identity` (`scenario.py:120-127`) hashes a field only when it differs from today's
+  default, so a pin puts into the hash the keys that the old hashes left out. The refusal message and the RUNBOOK say
+  that pinning resumes such a screen as recorded. Instead, the pinned spec passes the guard and retrains every trial
+  under a second record in the same directory.
+- **acceptance:**
+  1. For a record without `effective` (made before NT-323), the refusal says the screen cannot resume and must run under
+     a new name. A test checks this on a stored screen's copy.
+     - Or: trial keys are compared on identities with `STORED_CONFIG_FILL` applied, and the six stored screens resume
+       with their keys. A test shows the keys match.
+  2. RUNBOOK's NT-345 bullet says the same.
+  3. Fast suite and ruff.
+- **source:** QA of NT-345 (2026-12-03).
 
 ## Done log
 
