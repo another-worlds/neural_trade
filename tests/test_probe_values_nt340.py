@@ -49,6 +49,10 @@ def test_probe_values_equal_the_old_per_group_probe_within_float32_rounding():
     assert set(new) == set(ref)
     assert any(k.endswith("_indicator") for k in ref) and any(k.endswith("_head") for k in ref)
     # float32 sums in a different order: a few ULP of the 1.0-sized norms, which shows in cosines
-    # and shares of small value (cancellation); 4e-6 relative + 1e-6 absolute covers the measured 1e-6.
+    # and shares of small value (cancellation). On this machine the gap is about 1e-6, but the fixture was written on
+    # Windows and CI's Linux kernels differ by about 1e-5 on the cosines (CI run 46997067853:
+    # probe_conflict_mean_indicator 0.0492358 against 0.0492260). A real defect moves a value by 1e-2 or more
+    # (QA of NT-340: the stack built outside the tape gave 0.0 against 0.0614), so 1e-3 relative + 1e-4 absolute keeps
+    # the test sharp across platforms.
     for k, r in ref.items():
-        assert new[k] == pytest.approx(r, rel=4e-6, abs=1e-6), k
+        assert new[k] == pytest.approx(r, rel=1e-3, abs=1e-4), k

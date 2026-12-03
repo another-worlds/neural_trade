@@ -70,7 +70,11 @@ def panel_sweep(root, store, trainer, mode, monkeypatch, *, resume_id=None, stop
     if resume_id:
         p._w["resume_dd"].value = resume_id
     p._w["launch_b"].click()
-    p.wait(300)
+    # `wait` returns on its timeout without saying so. On CI's slower runner the quick sweep, whose fake cells are
+    # mostly scoring time since NT-309's references, outran 300 s; the CLI then resumed beside the still-running panel
+    # and retrained its in-flight trial (CI run 46997067853, t0058). Wait for the end and say so if it never comes.
+    p.wait(1800)
+    assert not p.running, "the panel's sweep did not finish within the wait"
     assert p.error is None and p.refusal is None, (p.error, p.refusal)
     return p
 
