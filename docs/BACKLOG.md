@@ -4245,7 +4245,7 @@ changes).
     - 39 stored cells across 22 scenario groups pass the content match, with float32 round trips included.
     - The bound is sound under D-012 but loose: it catches only gross leaks, and a one-future-bar leak (AUC about
       0.6) passes.
-  - **Merged** as 6b2109ae. **Done when the lead's fast suite on the merged tree passes and CI is green.**
+  - **Merged** as 6b2109ae. The batch's suites on the merged tree (`D:/Разобрать/nt/nt_qa/night_1204/`): fast suite on 6f2635d5, 3960 passed; slow suite (D-059) on 03f3e033, 60 passed plus 30 census tests; ruff clean. **Done when CI is green on 03f3e033.**
   - Follow-ups: NT-367 (P2) and NT-368 (P3).
 - **priority / type / role:** P2 / feature / implementer
 - **area:** `src/neural_trade/experiments/scorer.py:301-303`, `evaluation/frame.py:47-53`, `metrics/evaluate.py:85-89`, tests Also `cli.py:116-128` and `evaluation/walk_forward.py:25-34`, which attach the reference context to the test anchors without the scorer's length and `last_close` check (re-QA of NT-309, P3).
@@ -4892,7 +4892,7 @@ changes).
       test covers every hard threshold and severity, and resume and rescore matches are unchanged.
     - P3 findings: NT-366.
   - **Merged** as e40cf2f4. Notebook 10 was re-executed (it names the run's file), and `check.py` passed.
-  - **Done after CI and the batch's slow suite (D-059).** Criterion 1's probe-on part is NT-356.
+  - The batch's suites on the merged tree (`D:/Разобрать/nt/nt_qa/night_1204/`): fast suite on 6f2635d5, 3960 passed; slow suite (D-059) on 03f3e033, 60 passed plus 30 census tests; ruff clean. **Done when CI is green on 03f3e033.** Criterion 1's probe-on part is NT-356.
 - **priority / type / role:** P2 / research / implementer-maths (the runs and thresholds: experimenter-maths; D-077)
 - **area:** `configs/monitor_thresholds_v2.yaml` (new, frozen), `scripts/calibrate_monitor.py`, a SPEC for the runs it
   needs
@@ -4940,7 +4940,7 @@ changes).
     - no other monitor path ignores the mode.
   - **Merged** as bfc9309e. Fast suite on the merged tree: 3823 passed, and one evidence check failed, fixed in 76a932b1.
     **CI green on 76a932b1** (run 47161069548).
-  - Done after the batch's slow suite (D-059), which the lead runs tonight.
+  - The batch's suites on the merged tree (`D:/Разобрать/nt/nt_qa/night_1204/`): fast suite on 6f2635d5, 3960 passed; slow suite (D-059) on 03f3e033, 60 passed plus 30 census tests; ruff clean. **Done when CI is green on 03f3e033.**
 - **priority / type / role:** P2 / feature / implementer
 - **area:** `core/config.py` (a monitor field), `training/monitor.py`, the engine's scenario overrides, tests
 - **depends on:** NT-325 (merged; it edits `core/config.py`), NT-327 (merged)
@@ -5164,7 +5164,7 @@ changes).
     - fast suite on d219a3a9: 3843 passed, no failure; ruff clean.
   - **Merged** as 21677794. The code equals the QA'd d219a3a9; TESTING_DOCUMENTATION.md was regenerated.
   - The notebook routine ran: notebook 10 was re-executed (54c56212), `check.py` passed (61 figures clean), and the two
-    changed views were looked at. Lead's fast suite on the merged head a9544a4a: 3853 passed, with 1 memory failure that passes alone. **CI green on edf37d3e** (run 47182589002). **Done after the batch's slow suite (D-059).**
+    changed views were looked at. Lead's fast suite on the merged head a9544a4a: 3853 passed, with 1 memory failure that passes alone. **CI green on edf37d3e** (run 47182589002). The batch's suites on the merged tree (`D:/Разобрать/nt/nt_qa/night_1204/`): fast suite on 6f2635d5, 3960 passed; slow suite (D-059) on 03f3e033, 60 passed plus 30 census tests; ruff clean. **Done when CI is green on 03f3e033.**
 - **priority / type / role:** P2 / bug / implementer
 - **area:** `src/neural_trade/notebook/live_panel.py`, `notebook/session.py`, `telemetry/run_view.py`,
   `visualization/live_training.py`, `docs/guide/reading-figures.md`, tests
@@ -5814,8 +5814,7 @@ changes).
     - new screens resume as before, with matching skips and the pin advice on a mismatch;
     - `run_screen` is the only writer of records and always writes `effective`;
     - 70 screen tests pass; ruff is clean.
-  - **Merged.** The code equals the QA'd 11ab998a. **Done when the lead's fast suite on the merged tree passes and CI
-    is green.**
+  - **Merged** as 9ab6f9b3. The code equals the QA'd 11ab998a. The batch's suites on the merged tree (`D:/Разобрать/nt/nt_qa/night_1204/`): fast suite on 6f2635d5, 3960 passed; slow suite (D-059) on 03f3e033, 60 passed plus 30 census tests; ruff clean. **Done when CI is green on 03f3e033.**
 - **priority / type / role:** P2 / bug / implementer
 - **area:** `src/neural_trade/experiments/screen.py` (`_check_recorded_variance_context`'s message), `docs/RUNBOOK.md`
   (the NT-345 bullet), tests
