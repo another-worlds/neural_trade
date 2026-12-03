@@ -1,0 +1,21 @@
+e37b2d7c160aad3579fe8cc676e17446eea6178b
+pytest -m slow tests/test_live_panel_training.py -n 1
+started 2026-12-04 04:16:48
+bringing up nodes...
+bringing up nodes...
+
+......                                                                   [100%]
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+tests/test_live_panel_training.py: 84 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\random.py:370: DeprecationWarning: non-integer arguments to randrange() have been deprecated since Python 3.10 and will be removed in a subsequent version
+    return self.randrange(a, b+1)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+6 passed, 86 warnings in 119.38s (0:01:59)
+exit 0 at 2026-12-04 04:18:50
