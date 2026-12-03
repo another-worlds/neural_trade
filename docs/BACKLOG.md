@@ -351,7 +351,7 @@ changes).
 | [NT-319](#nt-319) | P2 | feature then research | lead | todo | Adopt the HAR conformal scale (`CONFORMAL_SCALE: har`, branch nt-tactical-harscale) through QA and a paired study |
 | [NT-320](#nt-320) | P2 | research | implementer then experimenter | todo | An unsigned target head: barrier-hit and big-move probabilities |
 | [NT-321](#nt-321) | P2 | research then feature | experimenter | done | A precomputed indicator bank: EMAs on a log grid of periods, computed once per dataset; learned periods by interpolation |
-| [NT-322](#nt-322) | P2 | bug (tests) | implementer | todo | NT-307 follow-ups: the logistic start without a zero deep kernel, and three test gaps |
+| [NT-322](#nt-322) | P2 | bug (tests) | implementer | in-progress | NT-307 follow-ups: the logistic start without a zero deep kernel, and three test gaps |
 | [NT-323](#nt-323) | P1 | feature | implementer | done | Shipped defaults: the hygiene bundle (D-073) |
 | [NT-324](#nt-324) | P3 | feature | implementer | todo | Scenario runs interleave arms within each fold, so per-step speed can be compared inside a study |
 | [NT-325](#nt-325) | P1 | feature | implementer | done | Training contract, part 1: the configuration (the effective config equals the requested one; every knob has an effect) |
@@ -371,7 +371,7 @@ changes).
 | [NT-339](#nt-339) | P3 | test | implementer | todo | `test_served_epoch` depends on an earlier test's seed state |
 | [NT-340](#nt-340) | P2 | bug | implementer | done | The gradient probe builds up to 54 backward graphs: one gradient per term, split by variable group |
 | [NT-341](#nt-341) | P3 | bug | implementer | todo | The applied-period report fails on `linear_indicators`: the meta-adjust layer has no name |
-| [NT-342](#nt-342) | P2 | bug | implementer | todo | NT-328 follow-ups: a Stop during evaluation, the alarm-stop state, and small figure and doc fixes |
+| [NT-342](#nt-342) | P2 | bug | implementer | in-progress | NT-328 follow-ups: a Stop during evaluation, the alarm-stop state, and small figure and doc fixes |
 | [NT-343](#nt-343) | P2 | test | implementer | todo | The notebook generator: a check for undefined names in generated code |
 | [NT-344](#nt-344) | P3 | bug | implementer | todo | rv_gauss gives sigma 1e-12 on a bar with zero trailing variance |
 | [NT-345](#nt-345) | P2 | bug | implementer | in-progress | A resumed screen mixes rows with and without the variance context under one stale record |
@@ -4383,7 +4383,7 @@ changes).
 
 **NT-307 follow-ups: the logistic start without a zero deep kernel, and three test gaps**
 
-- **status:** todo
+- **status:** in-progress (2026-12-03 22:45, D-080): `implementer` (Opus medium) on `nt-322` from 76a932b1
 - **priority / type / role:** P2 / bug (tests) / implementer
 - **area:** `src/neural_trade/core/config.py` (validate), `src/neural_trade/models/layers/direction_skip.py`,
   `tests/test_direction_skip_init.py`
@@ -4562,7 +4562,8 @@ changes).
     6. **Fallback, decided now.** If no statistic meets the target, the share check records a warning and does not
        block. The floors keep blocking, and the owner is told.
   - **Repair round 2 (the second this session):** the same `implementer-maths`, then qa-deep. If it fails at the same
-    step again, the item goes to the owner.
+    step again, the item goes to the owner. Running since 2026-12-03 22:35 (the round-1 agent, resumed with the
+    approach above; it first merges `origin/remediation/plan`).
 - **priority / type / role:** P1 / feature / implementer-maths (D-077)
 - **area:**
   - `src/neural_trade/training/preflight.py`;
@@ -4998,7 +4999,7 @@ changes).
 
 **NT-328 follow-ups: a Stop during evaluation, the alarm-stop state, and small figure and doc fixes**
 
-- **status:** todo
+- **status:** in-progress (2026-12-03 22:45, D-080): `implementer` (Opus medium) on `nt-342` from 76a932b1
 - **priority / type / role:** P2 / bug / implementer
 - **area:** `src/neural_trade/notebook/live_panel.py`, `notebook/session.py`, `telemetry/run_view.py`,
   `visualization/live_training.py`, `docs/guide/reading-figures.md`, tests
