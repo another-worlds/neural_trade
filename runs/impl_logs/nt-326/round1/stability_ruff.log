@@ -1,0 +1,10 @@
+HEAD b5e203fdf71b395c931c9cb40719562a1fd2250f
+started 2026-12-03T16:29:34Z
+CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m stability -n 8
+$PY -m ruff check src tests scripts
+tests/test_stability_harness.py: 13 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\numpy\core\_methods.py:233: RuntimeWarning: invalid value encountered in subtract
+    x = asanyarray(arr - arrmean)
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+19 passed, 789 warnings in 114.92s (0:01:54)
+All checks passed!

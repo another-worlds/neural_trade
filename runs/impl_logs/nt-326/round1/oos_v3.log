@@ -1,0 +1,131 @@
+293d00fb8173e49e4c77a0ae63f47c775d58d6e3
++ working tree: the wiring of commit D (THRESHOLDS_PATH = v3)
+thresholds preflight_thresholds_v3.yaml sha256 3c0677ca2208dcaef072177bbdd3189fe3a9d9c5a7fc7d0d11c046317245e6c2
+-- healthy, never measured by the calibration
+default N2: 0 violation(s) {} | overfit reduction 0.4198 (20 s)
+default N4: 0 violation(s) {} | overfit reduction 0.5559 (20 s)
+default N5: 0 violation(s) {} | overfit reduction 0.4275 (19 s)
+default N3 seed k=5: 0 violation(s) {} | overfit reduction 0.4990 (17 s)
+default N3 seed k=6: 0 violation(s) {} | overfit reduction 0.5090 (17 s)
+default N3 seed k=7: 0 violation(s) {} | overfit reduction 0.5043 (17 s)
+default N3 seed k=8: 0 violation(s) {} | overfit reduction 0.6321 (17 s)
+default N3 seed k=9: 0 violation(s) {} | overfit reduction 0.3359 (17 s)
+default N3 seed k=10: 0 violation(s) {} | overfit reduction 0.5106 (17 s)
+default N3 seed k=11: 0 violation(s) {} | overfit reduction 0.5164 (17 s)
+default N3 seed k=12: 0 violation(s) {} | overfit reduction 0.5538 (18 s)
+default N3 seed k=13: 0 violation(s) {} | overfit reduction 0.5989 (19 s)
+default N3 seed k=14: 0 violation(s) {} | overfit reduction 0.4346 (18 s)
+default N3 seed k=15: 0 violation(s) {} | overfit reduction 0.3709 (19 s)
+default N3 seed k=16: 0 violation(s) {} | overfit reduction 0.3795 (21 s)
+default N3 seed k=17: 0 violation(s) {} | overfit reduction 0.4071 (22 s)
+default N3 seed k=18: 0 violation(s) {} | overfit reduction 0.5517 (25 s)
+default N3 seed k=19: 0 violation(s) {} | overfit reduction 0.6483 (24 s)
+default N3 seed k=20: 0 violation(s) {} | overfit reduction 0.6590 (22 s)
+default N4 seed k=5: 0 violation(s) {} | overfit reduction 0.5956 (25 s)
+default N4 seed k=6: 0 violation(s) {} | overfit reduction 0.3613 (38 s)
+default N4 seed k=7: 0 violation(s) {} | overfit reduction 0.4878 (22 s)
+default N4 seed k=8: 0 violation(s) {} | overfit reduction 0.5945 (19 s)
+capacity_v1:control N4: 0 violation(s) {} | overfit reduction 0.5258 (25 s)
+capacity_v1:linear_indicators N4: 0 violation(s) {} | overfit reduction 0.2055 (12 s)
+capacity_v1:gru_small N4: 0 violation(s) {} | overfit reduction 0.4954 (13 s)
+tiny close-only N3: 0 violation(s) {} | overfit reduction 0.4157 (10 s)
+tiny close-only N4: 0 violation(s) {} | overfit reduction 0.5356 (10 s)
+default NLL_KIND=student_t: 0 violation(s) {} | overfit reduction 0.4812 (19 s)
+default OPTIMIZER_NAME=adamw: 0 violation(s) {} | overfit reduction 0.5444 (24 s)
+default DIRECTION_LOSS=focal_dice: 0 violation(s) {} | overfit reduction 0.6134 (19 s)
+default LOOKBACK=120: 0 violation(s) {} | overfit reduction 0.5390 (26 s)
+default WINDOW_NORMALIZER=per_lag_standard: 0 violation(s) {} | overfit reduction 0.5433 (18 s)
+default LR=0.0003: 0 violation(s) {} | overfit reduction 0.3951 (17 s)
+-- injected defects (each must fail)
+dead_casimir on default: 3 violation(s) {"gradient_floor": ["casimir"]} (10 s)
+    gradient_floor casimir: the gradient of loss term 'casimir' to the trunk group is 0, below the floor 1.18e-05: the term does not reach its parameters (computed from targets alone, behind a stop_
+    gradient_floor casimir: the gradient of loss term 'casimir' to the head group is 0, below the floor 1.11e-06: the term does not reach its parameters (computed from targets alone, behind a stop_g
+    gradient_floor casimir: the gradient of loss term 'casimir' to the indicator group is 0, below the floor 4.86e-06: the term does not reach its parameters (computed from targets alone, behind a s
+dead_coherence on default: 6 violation(s) {"gradient_floor": ["coherence"], "gradient_share": ["coherence"]} (9 s)
+    gradient_floor coherence: the gradient of loss term 'coherence' to the trunk group is 0, below the floor 0.00337: the term does not reach its parameters (computed from targets alone, behind a stop
+    gradient_share coherence: the share of loss term 'coherence' in the trunk group's gradient is 0.0000, outside the declared bounds [0.000729, 0.24]
+    gradient_floor coherence: the gradient of loss term 'coherence' to the head group is 0, below the floor 0.000209: the term does not reach its parameters (computed from targets alone, behind a stop
+dead_vac_overflow on default: 2 violation(s) {"gradient_floor": ["vac_overflow"]} (10 s)
+    gradient_floor vac_overflow: the gradient of loss term 'vac_overflow' to the trunk group is 0, below the floor 0.000103: the term does not reach its parameters (computed from targets alone, behind a 
+    gradient_floor vac_overflow: the gradient of loss term 'vac_overflow' to the indicator group is 0, below the floor 5.42e-06: the term does not reach its parameters (computed from targets alone, behin
+dead_point on default: 6 violation(s) {"gradient_floor": ["point"], "gradient_share": ["point"]} (10 s)
+    gradient_floor point: the gradient of loss term 'point' to the trunk group is 0, below the floor 0.00566: the term does not reach its parameters (computed from targets alone, behind a stop_gra
+    gradient_share point: the share of loss term 'point' in the trunk group's gradient is 0.0000, outside the declared bounds [0.00505, 0.847]
+    gradient_floor point: the gradient of loss term 'point' to the head group is 0, below the floor 0.000564: the term does not reach its parameters (computed from targets alone, behind a stop_gra
+dead_crps on default: 6 violation(s) {"gradient_floor": ["crps"], "gradient_share": ["crps"]} (10 s)
+    gradient_floor crps: the gradient of loss term 'crps' to the trunk group is 0, below the floor 0.00416: the term does not reach its parameters (computed from targets alone, behind a stop_grad
+    gradient_share crps: the share of loss term 'crps' in the trunk group's gradient is 0.0000, outside the declared bounds [0.00753, 0.416]
+    gradient_floor crps: the gradient of loss term 'crps' to the head group is 0, below the floor 0.000252: the term does not reach its parameters (computed from targets alone, behind a stop_grad
+dead_hd on default: 6 violation(s) {"gradient_floor": ["hd"], "gradient_share": ["hd"]} (10 s)
+    gradient_floor hd: the gradient of loss term 'hd' to the trunk group is 0, below the floor 0.000173: the term does not reach its parameters (computed from targets alone, behind a stop_gradi
+    gradient_share hd: the share of loss term 'hd' in the trunk group's gradient is 0.0000, outside the declared bounds [0.000477, 0.194]
+    gradient_floor hd: the gradient of loss term 'hd' to the head group is 0, below the floor 5.03e-05: the term does not reach its parameters (computed from targets alone, behind a stop_gradie
+dead_tperp on default: 6 violation(s) {"gradient_floor": ["t_perp"], "gradient_share": ["t_perp"]} (10 s)
+    gradient_floor t_perp: the gradient of loss term 't_perp' to the trunk group is 0, below the floor 0.000738: the term does not reach its parameters (computed from targets alone, behind a stop_g
+    gradient_share t_perp: the share of loss term 't_perp' in the trunk group's gradient is 0.0000, outside the declared bounds [0.00173, 0.475]
+    gradient_floor t_perp: the gradient of loss term 't_perp' to the head group is 0, below the floor 7.03e-05: the term does not reach its parameters (computed from targets alone, behind a stop_gr
+targets_only_tperp on default: 8 violation(s) {"gradient_floor": ["t_perp"], "gradient_share": ["t_perp"], "loss_at_init": ["t_perp_total", "total"]} (10 s)
+    loss_at_init t_perp_total: loss term t_perp_total at initialisation is 0.0268152, its expectation is 0.125851 (|diff| 0.099 > allowed 0.00015): the term is not what its derivation says (w_tp * sum_
+    loss_at_init total: loss term total at initialisation is 11.8224, its expectation is 11.9214 (|diff| 0.099 > allowed 0.0119): the term is not what its derivation says (the weighted sum of th
+    gradient_floor t_perp: the gradient of loss term 't_perp' to the trunk group is 0, below the floor 0.000738: the term does not reach its parameters (computed from targets alone, behind a stop_g
+units_point_dollars on default: 21 violation(s) {"gradient_share": ["coherence", "crps", "nll", "point", "t_perp"], "loss_at_init": ["point_h0", "point_h1", "point_h2", "total"], "units": ["point_h0", "point_h1", "point_h2", "total"]} (10 s)
+    loss_at_init point_h0: loss term point_h0 at initialisation is 75.6843, its expectation is 0.319812 (|diff| 75.4 > allowed 0.0757): the term is not what its derivation says (w_role * mean(log c
+    loss_at_init point_h1: loss term point_h1 at initialisation is 148.944, its expectation is 0.914062 (|diff| 148 > allowed 0.149): the term is not what its derivation says (w_role * mean(log cos
+    loss_at_init point_h2: loss term point_h2 at initialisation is 86.5334, its expectation is 0.444372 (|diff| 86.1 > allowed 0.0866): the term is not what its derivation says (w_role * mean(log c
+x20 on default: 2 violation(s) {"gradient_share": ["hd"], "indicator_output": ["learnable_indicators"]} (10 s)
+    gradient_share hd: the share of loss term 'hd' in the head group's gradient is 0.1676, outside the declared bounds [0.000204, 0.159]
+    indicator_output learnable_indicators: 12 of 82 indicator channels are constant on the census batch (std below 1e-06; smallest std 0, floor 0.00178, at most 0 constant allowed): the indicators carry no informa
+skip_stop on default: 1 violation(s) {"gradient_family": ["skip"]} (10 s)
+    gradient_family skip: loss term 'dir' gives variable direction_h0_skip/kernel:0 a gradient of 0, below the floor 3.08e-05: the skip path does not learn (a stop_gradient on it, or it is detache
+price_x1000 on default: 12 violation(s) {"gradient_share": ["coherence", "crps", "dir", "hd", "inter_reg", "point", "t_perp"]} (10 s)
+    gradient_share point: the share of loss term 'point' in the indicator group's gradient is 0.0040, outside the declared bounds [0.0074, 0.902]
+    gradient_share dir: the share of loss term 'dir' in the head group's gradient is 0.0000, outside the declared bounds [0.00319, 0.609]
+    gradient_share crps: the share of loss term 'crps' in the indicator group's gradient is 0.0040, outside the declared bounds [0.00811, 0.434]
+lr_tiny on default: 1 violation(s) {"overfit": ["(train_step)"]} | overfit reduction 0.0000 (11 s)
+    overfit (train_step): 10 optimizer steps on one fixed batch (one fixed noise draw) lowered its training loss by 0.0000 (from 11.92 to 11.92 after the last update); at least 0.11 is required: t
+dead_casimir on default N4: 3 violation(s) {"gradient_floor": ["casimir"]} (11 s)
+    gradient_floor casimir: the gradient of loss term 'casimir' to the trunk group is 0, below the floor 1.18e-05: the term does not reach its parameters (computed from targets alone, behind a stop_
+    gradient_floor casimir: the gradient of loss term 'casimir' to the head group is 0, below the floor 1.11e-06: the term does not reach its parameters (computed from targets alone, behind a stop_g
+    gradient_floor casimir: the gradient of loss term 'casimir' to the indicator group is 0, below the floor 4.86e-06: the term does not reach its parameters (computed from targets alone, behind a s
+dead_coherence on default N4: 6 violation(s) {"gradient_floor": ["coherence"], "gradient_share": ["coherence"]} (10 s)
+    gradient_floor coherence: the gradient of loss term 'coherence' to the trunk group is 0, below the floor 0.00337: the term does not reach its parameters (computed from targets alone, behind a stop
+    gradient_share coherence: the share of loss term 'coherence' in the trunk group's gradient is 0.0000, outside the declared bounds [0.000729, 0.24]
+    gradient_floor coherence: the gradient of loss term 'coherence' to the head group is 0, below the floor 0.000209: the term does not reach its parameters (computed from targets alone, behind a stop
+dead_vac_overflow on default N4: 2 violation(s) {"gradient_floor": ["vac_overflow"]} (11 s)
+    gradient_floor vac_overflow: the gradient of loss term 'vac_overflow' to the trunk group is 0, below the floor 0.000103: the term does not reach its parameters (computed from targets alone, behind a 
+    gradient_floor vac_overflow: the gradient of loss term 'vac_overflow' to the indicator group is 0, below the floor 5.42e-06: the term does not reach its parameters (computed from targets alone, behin
+dead_point on default N4: 6 violation(s) {"gradient_floor": ["point"], "gradient_share": ["point"]} (10 s)
+    gradient_floor point: the gradient of loss term 'point' to the trunk group is 0, below the floor 0.00566: the term does not reach its parameters (computed from targets alone, behind a stop_gra
+    gradient_share point: the share of loss term 'point' in the trunk group's gradient is 0.0000, outside the declared bounds [0.00505, 0.847]
+    gradient_floor point: the gradient of loss term 'point' to the head group is 0, below the floor 0.000564: the term does not reach its parameters (computed from targets alone, behind a stop_gra
+dead_crps on default N4: 6 violation(s) {"gradient_floor": ["crps"], "gradient_share": ["crps"]} (10 s)
+    gradient_floor crps: the gradient of loss term 'crps' to the trunk group is 0, below the floor 0.00416: the term does not reach its parameters (computed from targets alone, behind a stop_grad
+    gradient_share crps: the share of loss term 'crps' in the trunk group's gradient is 0.0000, outside the declared bounds [0.00753, 0.416]
+    gradient_floor crps: the gradient of loss term 'crps' to the head group is 0, below the floor 0.000252: the term does not reach its parameters (computed from targets alone, behind a stop_grad
+dead_hd on default N4: 6 violation(s) {"gradient_floor": ["hd"], "gradient_share": ["hd"]} (10 s)
+    gradient_floor hd: the gradient of loss term 'hd' to the trunk group is 0, below the floor 0.000173: the term does not reach its parameters (computed from targets alone, behind a stop_gradi
+    gradient_share hd: the share of loss term 'hd' in the trunk group's gradient is 0.0000, outside the declared bounds [0.000477, 0.194]
+    gradient_floor hd: the gradient of loss term 'hd' to the head group is 0, below the floor 5.03e-05: the term does not reach its parameters (computed from targets alone, behind a stop_gradie
+dead_tperp on default N4: 6 violation(s) {"gradient_floor": ["t_perp"], "gradient_share": ["t_perp"]} (10 s)
+    gradient_floor t_perp: the gradient of loss term 't_perp' to the trunk group is 0, below the floor 0.000738: the term does not reach its parameters (computed from targets alone, behind a stop_g
+    gradient_share t_perp: the share of loss term 't_perp' in the trunk group's gradient is 0.0000, outside the declared bounds [0.00173, 0.475]
+    gradient_floor t_perp: the gradient of loss term 't_perp' to the head group is 0, below the floor 7.03e-05: the term does not reach its parameters (computed from targets alone, behind a stop_gr
+targets_only_tperp on default N4: 8 violation(s) {"gradient_floor": ["t_perp"], "gradient_share": ["t_perp"], "loss_at_init": ["t_perp_total", "total"]} (11 s)
+    loss_at_init t_perp_total: loss term t_perp_total at initialisation is 0.0209268, its expectation is 0.0547381 (|diff| 0.0338 > allowed 7.88e-05): the term is not what its derivation says (w_tp * s
+    loss_at_init total: loss term total at initialisation is 15.186, its expectation is 15.2198 (|diff| 0.0338 > allowed 0.0152): the term is not what its derivation says (the weighted sum of th
+    gradient_floor t_perp: the gradient of loss term 't_perp' to the trunk group is 0, below the floor 0.000738: the term does not reach its parameters (computed from targets alone, behind a stop_g
+units_point_dollars on default N4: 24 violation(s) {"gradient_share": ["coherence", "crps", "hd", "nll", "point", "t_perp"], "loss_at_init": ["point_h0", "point_h1", "point_h2", "point_h3", "total"], "units": ["point_h0", "point_h1", "point_h2", "point_h3", "total"]} (11 s)
+    loss_at_init point_h0: loss term point_h0 at initialisation is 98.8846, its expectation is 0.523157 (|diff| 98.4 > allowed 0.0989): the term is not what its derivation says (w_role * mean(log c
+    loss_at_init point_h1: loss term point_h1 at initialisation is 128.947, its expectation is 0.765193 (|diff| 128 > allowed 0.129): the term is not what its derivation says (w_role * mean(log cos
+    loss_at_init point_h2: loss term point_h2 at initialisation is 78.223, its expectation is 0.361337 (|diff| 77.9 > allowed 0.0782): the term is not what its derivation says (w_role * mean(log co
+x20 on default N4: 1 violation(s) {"indicator_output": ["learnable_indicators"]} (14 s)
+    indicator_output learnable_indicators: 12 of 82 indicator channels are constant on the census batch (std below 1e-06; smallest std 0, floor 0.00178, at most 0 constant allowed): the indicators carry no informa
+skip_stop on default N4: 1 violation(s) {"gradient_family": ["skip"]} (14 s)
+    gradient_family skip: loss term 'dir' gives variable direction_h0_skip/kernel:0 a gradient of 0, below the floor 3.08e-05: the skip path does not learn (a stop_gradient on it, or it is detache
+price_x1000 on default N4: 9 violation(s) {"gradient_share": ["coherence", "dir", "hd", "inter_reg", "t_perp"]} (12 s)
+    gradient_share dir: the share of loss term 'dir' in the head group's gradient is 0.0000, outside the declared bounds [0.00319, 0.609]
+    gradient_share inter_reg: the share of loss term 'inter_reg' in the head group's gradient is 0.0000, outside the declared bounds [4.25e-08, 1.61e-05]
+    gradient_share t_perp: the share of loss term 't_perp' in the trunk group's gradient is 0.0000, outside the declared bounds [0.00173, 0.475]
+lr_tiny on default N4: 1 violation(s) {"overfit": ["(train_step)"]} | overfit reduction 0.0000 (12 s)
+    overfit (train_step): 10 optimizer steps on one fixed batch (one fixed noise draw) lowered its training loss by 0.0000 (from 15.22 to 15.22 after the last update); at least 0.11 is required: t
+-- 34 healthy cases, 0 with a violation []; 26 defects, 0 not caught []

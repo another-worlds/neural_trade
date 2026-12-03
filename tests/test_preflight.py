@@ -331,7 +331,10 @@ def test_status_fields_are_small_and_the_comparator_reads_preflight_json(tmp_pat
     rec = {"mode": "warn", "passed": False, "findings": [{}], "census": {"status": "done"}}
     assert pf.status_fields(rec) == {"preflight": "warn", "preflight_ran": True, "preflight_passed": False,
                                      "preflight_census": "done",
-                                     "preflight_findings": 1}
+                                     "preflight_findings": 1, "preflight_warnings": 0}
+    # NT-326's fallback: the advisory share findings are counted apart (they never block)
+    rec["findings"] = [{"level": "violation"}, {"level": "warning"}, {"level": "warning"}, {"level": "note"}]
+    assert pf.status_fields(rec)["preflight_findings"] == 4 and pf.status_fields(rec)["preflight_warnings"] == 2
     from neural_trade.experiments.comparator import preflight_refusal
 
     d = tmp_path / "run"

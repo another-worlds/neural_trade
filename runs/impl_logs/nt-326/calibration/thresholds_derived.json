@@ -1,0 +1,339 @@
+{
+ "thresholds": {
+  "version": 1,
+  "rules": {
+   "loss_rel_tol": "the larger of 1e-3 and 10 x the worst relative error over the calibration set",
+   "loss_abs_tol": "the larger of 1e-5 and 10 x the worst absolute error over the calibration set",
+   "direction_ln2_band": "FIXED at 0.25, a prior and not calibrated: the healthy stored runs of the pre-D-073 default start up to 1.2 away from ln 2 (the untrained direction skip, NT-307); it writes a note only",
+   "units_rel_tol": "the larger of 1e-3 and 10 x the worst relative change under x10 prices",
+   "units_abs_tol": "the larger of 1e-5 and 10 x the worst absolute change under x10 prices",
+   "gradient_floor": "a thousandth of the smallest norm of that (term, group) over the configurations where it is required (declared-zero cases excluded; declared_zero in preflight_maths). Absolute norms differ 20-fold between healthy models (one instance per family against the 14-family catalogue: the out-of-sample check of the first draft, which used a tenth, failed a healthy close-only model), so the floor only separates a dead gradient from a live one; a relative collapse is judged by the shares below",
+   "group_share": "[a tenth of the smallest share of the group in the whole loss's gradient norm, min(1, 1.5 x the largest)] per group (a third failed a healthy close-only model whose indicator group has 6 variables against 54, the first out-of-sample check)",
+   "indicator_output": "no constant channel (std below 1e-6 over the batch and the window) beyond the most any healthy configuration has, and a smallest channel std of a tenth of the smallest healthy one",
+   "gradient_share": "[a third of the smallest share, min(1, 1.5 x the largest share)] per (term, group); [0, 1] when fewer than 5 configurations have the term active (too few to bound)",
+   "family_floor": "a thousandth of the smallest norm of the family over the set",
+   "overfit_steps": "K = 10 (the cost: one eager train_step is about 2 s on the CPU)",
+   "overfit_min_reduction": "half of the smallest reduction over the set, rounded down to 0.01"
+  },
+  "calibration": {
+   "n_configurations": 42,
+   "n_failed_to_run": 0
+  },
+  "loss_at_init": {
+   "rel_tol": 0.001,
+   "abs_tol": 1.0357765773960637e-05,
+   "direction_ln2_band": 0.25
+  },
+  "units": {
+   "price_mult": 10.0,
+   "rel_tol": 0.001,
+   "abs_tol": 1e-05
+  },
+  "gradient": {
+   "floor": {
+    "crps": {
+     "head": 0.000229,
+     "indicator": 0.00164,
+     "trunk": 0.00358
+    },
+    "dir": {
+     "head": 0.000248,
+     "indicator": 0.0089,
+     "trunk": 0.0104
+    },
+    "hd": {
+     "head": 6.23e-05,
+     "indicator": 0.000164,
+     "trunk": 0.0015
+    },
+    "nll": {
+     "head": 0.00159,
+     "indicator": 0.0129,
+     "trunk": 0.0255
+    },
+    "point": {
+     "head": 0.000784,
+     "indicator": 0.00227,
+     "trunk": 0.00665
+    },
+    "soft_ece": {
+     "head": 0.000188,
+     "indicator": 0.0401,
+     "trunk": 0.0427
+    },
+    "t_perp": {
+     "head": 0.000104,
+     "indicator": 0.000109,
+     "trunk": 0.00076
+    },
+    "trend": {
+     "head": 4.52e-05,
+     "indicator": 0.000906,
+     "trunk": 0.0014
+    },
+    "vol": {
+     "head": 5.1e-05,
+     "indicator": 0.00184,
+     "trunk": 0.00351
+    }
+   },
+   "share": {
+    "crps": {
+     "head": [
+      0.0118,
+      0.276
+     ],
+     "indicator": [
+      0.00716,
+      0.32
+     ],
+     "trunk": [
+      0.0207,
+      0.315
+     ]
+    },
+    "dir": {
+     "head": [
+      0.00899,
+      0.39
+     ],
+     "indicator": [
+      0.035,
+      0.37
+     ],
+     "trunk": [
+      0.0352,
+      0.295
+     ]
+    },
+    "hd": {
+     "head": [
+      0.00128,
+      0.188
+     ],
+     "indicator": [
+      0.00174,
+      0.223
+     ],
+     "trunk": [
+      0.00305,
+      0.113
+     ]
+    },
+    "nll": {
+     "head": [
+      0.084,
+      1.0
+     ],
+     "indicator": [
+      0.047,
+      1.0
+     ],
+     "trunk": [
+      0.0959,
+      1.0
+     ]
+    },
+    "point": {
+     "head": [
+      0.0255,
+      0.318
+     ],
+     "indicator": [
+      0.0116,
+      0.399
+     ],
+     "trunk": [
+      0.0121,
+      0.395
+     ]
+    },
+    "soft_ece": {
+     "head": [
+      0.0,
+      1.0
+     ],
+     "indicator": [
+      0.0,
+      1.0
+     ],
+     "trunk": [
+      0.0,
+      1.0
+     ]
+    },
+    "t_perp": {
+     "head": [
+      0.00384,
+      0.0829
+     ],
+     "indicator": [
+      0.00116,
+      0.0877
+     ],
+     "trunk": [
+      0.00253,
+      0.055
+     ]
+    },
+    "trend": {
+     "head": [
+      0.00252,
+      0.0352
+     ],
+     "indicator": [
+      0.00222,
+      0.0848
+     ],
+     "trunk": [
+      0.00462,
+      0.0739
+     ]
+    },
+    "vol": {
+     "head": [
+      0.0,
+      1.0
+     ],
+     "indicator": [
+      0.0,
+      1.0
+     ],
+     "trunk": [
+      0.0,
+      1.0
+     ]
+    }
+   },
+   "group_share": {
+    "head": [
+     0.00172,
+     0.215
+    ],
+    "indicator": [
+     0.0163,
+     0.878
+    ],
+    "trunk": [
+     0.0289,
+     1.0
+    ]
+   },
+   "family_floor": {
+    "skip": 4.55e-05,
+    "context": 0.000114
+   },
+   "indicator_output": {
+    "max_constant_channels": 0,
+    "min_std_floor": 0.00892
+   }
+  },
+  "overfit": {
+   "steps": 10,
+   "min_reduction": 0.06
+  }
+ },
+ "stats": {
+  "n_configs": 42,
+  "failed": {},
+  "worst_rel_loss_err": 6.865683463274975e-07,
+  "worst_abs_loss_err": 1.0357765773960637e-06,
+  "worst_dir_dev_from_ln2": 1.1618591566058871,
+  "worst_units_rel": 1.583005486301264e-07,
+  "worst_units_abs": 7.450580596923828e-09,
+  "min_overfit_reduction": 0.13951746823354638,
+  "exact_zero_gradients": {
+   "inter_reg:indicator": 40,
+   "inter_reg:trunk": 41,
+   "vac_overflow:head": 42,
+   "vac_overflow:indicator": 41,
+   "vac_overflow:trunk": 42
+  },
+  "smallest_gradient_norm": {
+   "casimir:head": 0.00014400429790839553,
+   "casimir:indicator": 0.001823825528845191,
+   "casimir:trunk": 0.0052805691957473755,
+   "coherence:head": 0.17546014487743378,
+   "coherence:indicator": 0.3308759331703186,
+   "coherence:trunk": 3.070115327835083,
+   "crps:head": 0.22890524566173553,
+   "crps:indicator": 1.6370083093643188,
+   "crps:trunk": 3.575714588165283,
+   "dir:head": 0.24831704795360565,
+   "dir:indicator": 8.895846366882324,
+   "dir:trunk": 10.365357398986816,
+   "hd:head": 0.06231159716844559,
+   "hd:indicator": 0.16402529180049896,
+   "hd:trunk": 1.4950854778289795,
+   "inter_reg:head": 2.9498469302779995e-05,
+   "nll:head": 1.5867196321487427,
+   "nll:indicator": 12.910783767700195,
+   "nll:trunk": 25.4917049407959,
+   "point:head": 0.7842776775360107,
+   "point:indicator": 2.2695586681365967,
+   "point:trunk": 6.65102481842041,
+   "soft_ece:head": 0.18804652988910675,
+   "soft_ece:indicator": 40.125885009765625,
+   "soft_ece:trunk": 42.67970657348633,
+   "t_perp:head": 0.10405004769563675,
+   "t_perp:indicator": 0.10910927504301071,
+   "t_perp:trunk": 0.7595539093017578,
+   "trend:head": 0.045197490602731705,
+   "trend:indicator": 0.9056893587112427,
+   "trend:trunk": 1.4012588262557983,
+   "vol:head": 0.050997890532016754,
+   "vol:indicator": 1.8365010023117065,
+   "vol:trunk": 3.507614850997925
+  },
+  "hinges_after_overfit": {
+   "casimir_val": {
+    "active_configs": 42,
+    "zero_at_init": 9,
+    "nonzero_after_overfit": 42,
+    "zero_at_init_and_nonzero_after": 9,
+    "changed_by_overfit": 42
+   },
+   "ife_val": {
+    "active_configs": 42,
+    "zero_at_init": 42,
+    "nonzero_after_overfit": 0,
+    "zero_at_init_and_nonzero_after": 0,
+    "changed_by_overfit": 0
+   },
+   "coherence_penalty_val": {
+    "active_configs": 42,
+    "zero_at_init": 0,
+    "nonzero_after_overfit": 42,
+    "zero_at_init_and_nonzero_after": 0,
+    "changed_by_overfit": 42
+   },
+   "vac_overflow_val": {
+    "active_configs": 42,
+    "zero_at_init": 0,
+    "nonzero_after_overfit": 42,
+    "zero_at_init_and_nonzero_after": 0,
+    "changed_by_overfit": 42
+   }
+  },
+  "direction_band_exceeded_by": [
+   "run:experiments/nt074_gpu_check/baseline/20261001T060645Z-d71e3b4-3afcfb38-base_r1",
+   "run:experiments/nt074_gpu_check/seeded_layers/20261001T061145Z-d71e3b4-6f0834ac-seeded_r1",
+   "run:experiments/nt114_gpu_check/runs/20261006T061501Z-f9b60eb-995467d5-det_gru_r1",
+   "run:experiments/nt114_gpu_check/runs/20261006T062222Z-f9b60eb-b8e98292-det_cudnn_ref",
+   "run:experiments/nt323_speed/20261202T124028Z-55554c6f-28c04e42-OLD_r1",
+   "run:scenarios/acc_recheck_binance/20261127T180515Z-1cb46ac2-e09e069e-control__f-10__s0-d698d1",
+   "run:scenarios/acc_recheck_h2/20261127T213836Z-e3f02624-dd977eac-var_context__f-10__s0-125511",
+   "run:scenarios/capacity_v1/20261006T075146Z-61014d0-d9a2d6d3-control__f-96__s0",
+   "run:scenarios/capacity_v1/20261006T083939Z-61014d0-79ae6ea2-gru_small__f-96__s0",
+   "run:scenarios/capacity_v1/20261006T094854Z-61014d0-e76a3912-linear_indicators__f-96__s0",
+   "scenarios/acc_recheck_h1.yaml:chan_norm",
+   "scenarios/capacity_v1.yaml:control",
+   "scenarios/capacity_v1.yaml:gru_small",
+   "scenarios/capacity_v1.yaml:linear_indicators",
+   "scenarios/micro_l2.yaml:focal",
+   "scenarios/micro_pnl_e1.yaml:db26"
+  ],
+  "replay_violations": [],
+  "replay_notes": 26
+ }
+}

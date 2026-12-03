@@ -1,0 +1,1230 @@
+{
+ "thresholds_sha256": "5fa8a1962f63107d92ac80bf1c6d0bf93a55b358861f6e5ae37355ebecd3a617",
+ "healthy": [
+  {
+   "case": "default N2",
+   "violations": [],
+   "notes": []
+  },
+  {
+   "case": "default N4",
+   "violations": [],
+   "notes": []
+  },
+  {
+   "case": "default N5",
+   "violations": [],
+   "notes": []
+  },
+  {
+   "case": "default N3 seed k=5",
+   "violations": [
+    {
+     "kind": "gradient_share",
+     "field": "casimir",
+     "message": "the share of loss term 'casimir' in the indicator group's gradient is 0.0184, outside the declared bounds [4.93e-06, 0.0115]"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "case": "default N3 seed k=6",
+   "violations": [],
+   "notes": []
+  },
+  {
+   "case": "default N3 seed k=7",
+   "violations": [],
+   "notes": []
+  },
+  {
+   "case": "default N3 seed k=8",
+   "violations": [
+    {
+     "kind": "gradient_share",
+     "field": "casimir",
+     "message": "the share of loss term 'casimir' in the indicator group's gradient is 0.0000, outside the declared bounds [4.93e-06, 0.0115]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "vac_overflow",
+     "message": "the share of loss term 'vac_overflow' in the trunk group's gradient is 0.0000, outside the declared bounds [3.78e-05, 0.014]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "vac_overflow",
+     "message": "the share of loss term 'vac_overflow' in the indicator group's gradient is 0.0000, outside the declared bounds [3.68e-05, 0.0152]"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "case": "default N3 seed k=9",
+   "violations": [],
+   "notes": []
+  },
+  {
+   "case": "default N3 seed k=10",
+   "violations": [],
+   "notes": []
+  },
+  {
+   "case": "default N3 seed k=11",
+   "violations": [],
+   "notes": []
+  },
+  {
+   "case": "default N3 seed k=12",
+   "violations": [],
+   "notes": []
+  },
+  {
+   "case": "default N4 seed k=5",
+   "violations": [],
+   "notes": []
+  },
+  {
+   "case": "default N4 seed k=6",
+   "violations": [],
+   "notes": []
+  },
+  {
+   "case": "capacity_v1:control N4",
+   "violations": [],
+   "notes": [
+    "direction_prior",
+    "direction_prior"
+   ]
+  },
+  {
+   "case": "capacity_v1:linear_indicators N4",
+   "violations": [],
+   "notes": [
+    "direction_prior",
+    "direction_prior"
+   ]
+  },
+  {
+   "case": "capacity_v1:gru_small N4",
+   "violations": [],
+   "notes": [
+    "direction_prior",
+    "direction_prior",
+    "direction_prior"
+   ]
+  },
+  {
+   "case": "tiny close-only N3",
+   "violations": [],
+   "notes": [
+    "direction_prior",
+    "direction_prior"
+   ]
+  },
+  {
+   "case": "tiny close-only N4",
+   "violations": [],
+   "notes": [
+    "direction_prior",
+    "direction_prior"
+   ]
+  },
+  {
+   "case": "default NLL_KIND=student_t",
+   "violations": [],
+   "notes": []
+  },
+  {
+   "case": "default OPTIMIZER_NAME=adamw",
+   "violations": [],
+   "notes": []
+  },
+  {
+   "case": "default DIRECTION_LOSS=focal_dice",
+   "violations": [],
+   "notes": [
+    "direction_prior",
+    "direction_prior",
+    "direction_prior"
+   ]
+  },
+  {
+   "case": "default LOOKBACK=120",
+   "violations": [],
+   "notes": []
+  },
+  {
+   "case": "default WINDOW_NORMALIZER=per_lag_standard",
+   "violations": [],
+   "notes": []
+  },
+  {
+   "case": "default LR=0.0003",
+   "violations": [],
+   "notes": []
+  }
+ ],
+ "mutations": [
+  {
+   "case": "dead_casimir on default",
+   "violations": [
+    {
+     "kind": "gradient_floor",
+     "field": "casimir",
+     "message": "the gradient of loss term 'casimir' to the trunk group is 0, below the floor 1.18e-05: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "casimir",
+     "message": "the share of loss term 'casimir' in the trunk group's gradient is 0.0000, outside the declared bounds [3.24e-05, 0.00695]"
+    },
+    {
+     "kind": "gradient_floor",
+     "field": "casimir",
+     "message": "the gradient of loss term 'casimir' to the head group is 0, below the floor 1.11e-06: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "casimir",
+     "message": "the share of loss term 'casimir' in the head group's gradient is 0.0000, outside the declared bounds [3.96e-05, 0.0106]"
+    },
+    {
+     "kind": "gradient_floor",
+     "field": "casimir",
+     "message": "the gradient of loss term 'casimir' to the indicator group is 0, below the floor 4.86e-06: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "casimir",
+     "message": "the share of loss term 'casimir' in the indicator group's gradient is 0.0000, outside the declared bounds [4.93e-06, 0.0115]"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "case": "dead_coherence on default",
+   "violations": [
+    {
+     "kind": "gradient_floor",
+     "field": "coherence",
+     "message": "the gradient of loss term 'coherence' to the trunk group is 0, below the floor 0.00337: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "coherence",
+     "message": "the share of loss term 'coherence' in the trunk group's gradient is 0.0000, outside the declared bounds [0.000729, 0.24]"
+    },
+    {
+     "kind": "gradient_floor",
+     "field": "coherence",
+     "message": "the gradient of loss term 'coherence' to the head group is 0, below the floor 0.000209: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "coherence",
+     "message": "the share of loss term 'coherence' in the head group's gradient is 0.0000, outside the declared bounds [0.00372, 0.198]"
+    },
+    {
+     "kind": "gradient_floor",
+     "field": "coherence",
+     "message": "the gradient of loss term 'coherence' to the indicator group is 0, below the floor 0.000293: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "coherence",
+     "message": "the share of loss term 'coherence' in the indicator group's gradient is 0.0000, outside the declared bounds [0.000989, 0.386]"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "case": "dead_vac_overflow on default",
+   "violations": [
+    {
+     "kind": "gradient_floor",
+     "field": "vac_overflow",
+     "message": "the gradient of loss term 'vac_overflow' to the trunk group is 0, below the floor 0.000103: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "vac_overflow",
+     "message": "the share of loss term 'vac_overflow' in the trunk group's gradient is 0.0000, outside the declared bounds [3.78e-05, 0.014]"
+    },
+    {
+     "kind": "gradient_floor",
+     "field": "vac_overflow",
+     "message": "the gradient of loss term 'vac_overflow' to the indicator group is 0, below the floor 5.42e-06: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "vac_overflow",
+     "message": "the share of loss term 'vac_overflow' in the indicator group's gradient is 0.0000, outside the declared bounds [3.68e-05, 0.0152]"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "case": "dead_point on default",
+   "violations": [
+    {
+     "kind": "gradient_floor",
+     "field": "point",
+     "message": "the gradient of loss term 'point' to the trunk group is 0, below the floor 0.00566: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "point",
+     "message": "the share of loss term 'point' in the trunk group's gradient is 0.0000, outside the declared bounds [0.00505, 0.847]"
+    },
+    {
+     "kind": "gradient_floor",
+     "field": "point",
+     "message": "the gradient of loss term 'point' to the head group is 0, below the floor 0.000564: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "point",
+     "message": "the share of loss term 'point' in the head group's gradient is 0.0000, outside the declared bounds [0.0119, 0.491]"
+    },
+    {
+     "kind": "gradient_floor",
+     "field": "point",
+     "message": "the gradient of loss term 'point' to the indicator group is 0, below the floor 0.000855: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "point",
+     "message": "the share of loss term 'point' in the indicator group's gradient is 0.0000, outside the declared bounds [0.0074, 0.902]"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "case": "dead_crps on default",
+   "violations": [
+    {
+     "kind": "gradient_floor",
+     "field": "crps",
+     "message": "the gradient of loss term 'crps' to the trunk group is 0, below the floor 0.00416: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "crps",
+     "message": "the share of loss term 'crps' in the trunk group's gradient is 0.0000, outside the declared bounds [0.00753, 0.416]"
+    },
+    {
+     "kind": "gradient_floor",
+     "field": "crps",
+     "message": "the gradient of loss term 'crps' to the head group is 0, below the floor 0.000252: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "crps",
+     "message": "the share of loss term 'crps' in the head group's gradient is 0.0000, outside the declared bounds [0.012, 0.329]"
+    },
+    {
+     "kind": "gradient_floor",
+     "field": "crps",
+     "message": "the gradient of loss term 'crps' to the indicator group is 0, below the floor 0.000702: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "crps",
+     "message": "the share of loss term 'crps' in the indicator group's gradient is 0.0000, outside the declared bounds [0.00811, 0.434]"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "case": "dead_hd on default",
+   "violations": [
+    {
+     "kind": "gradient_floor",
+     "field": "hd",
+     "message": "the gradient of loss term 'hd' to the trunk group is 0, below the floor 0.000173: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "hd",
+     "message": "the share of loss term 'hd' in the trunk group's gradient is 0.0000, outside the declared bounds [0.000477, 0.194]"
+    },
+    {
+     "kind": "gradient_floor",
+     "field": "hd",
+     "message": "the gradient of loss term 'hd' to the head group is 0, below the floor 5.03e-05: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "hd",
+     "message": "the share of loss term 'hd' in the head group's gradient is 0.0000, outside the declared bounds [0.000204, 0.159]"
+    },
+    {
+     "kind": "gradient_floor",
+     "field": "hd",
+     "message": "the gradient of loss term 'hd' to the indicator group is 0, below the floor 0.000173: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "hd",
+     "message": "the share of loss term 'hd' in the indicator group's gradient is 0.0000, outside the declared bounds [0.000459, 0.34]"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "case": "dead_tperp on default",
+   "violations": [
+    {
+     "kind": "gradient_floor",
+     "field": "t_perp",
+     "message": "the gradient of loss term 't_perp' to the trunk group is 0, below the floor 0.000738: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "t_perp",
+     "message": "the share of loss term 't_perp' in the trunk group's gradient is 0.0000, outside the declared bounds [0.00173, 0.475]"
+    },
+    {
+     "kind": "gradient_floor",
+     "field": "t_perp",
+     "message": "the gradient of loss term 't_perp' to the head group is 0, below the floor 7.03e-05: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "t_perp",
+     "message": "the share of loss term 't_perp' in the head group's gradient is 0.0000, outside the declared bounds [0.004, 0.12]"
+    },
+    {
+     "kind": "gradient_floor",
+     "field": "t_perp",
+     "message": "the gradient of loss term 't_perp' to the indicator group is 0, below the floor 0.000104: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "t_perp",
+     "message": "the share of loss term 't_perp' in the indicator group's gradient is 0.0000, outside the declared bounds [0.00145, 0.587]"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "case": "targets_only_tperp on default",
+   "violations": [
+    {
+     "kind": "loss_at_init",
+     "field": "t_perp_total",
+     "message": "loss term t_perp_total at initialisation is 0.0268152, its expectation is 0.125851 (|diff| 0.099 > allowed 0.00015): the term is not what its derivation says (w_tp * sum_h (ln mean (y - p)^2 - ln mean v)^2; 0 where the mean variance equals the mean squared residual)"
+    },
+    {
+     "kind": "loss_at_init",
+     "field": "total",
+     "message": "loss term total at initialisation is 11.8224, its expectation is 11.9214 (|diff| 0.099 > allowed 0.0119): the term is not what its derivation says (the weighted sum of the above exactly as the objective adds them (a term that never enters the total shows here))"
+    },
+    {
+     "kind": "gradient_floor",
+     "field": "t_perp",
+     "message": "the gradient of loss term 't_perp' to the trunk group is 0, below the floor 0.000738: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "t_perp",
+     "message": "the share of loss term 't_perp' in the trunk group's gradient is 0.0000, outside the declared bounds [0.00173, 0.475]"
+    },
+    {
+     "kind": "gradient_floor",
+     "field": "t_perp",
+     "message": "the gradient of loss term 't_perp' to the head group is 0, below the floor 7.03e-05: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "t_perp",
+     "message": "the share of loss term 't_perp' in the head group's gradient is 0.0000, outside the declared bounds [0.004, 0.12]"
+    },
+    {
+     "kind": "gradient_floor",
+     "field": "t_perp",
+     "message": "the gradient of loss term 't_perp' to the indicator group is 0, below the floor 0.000104: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "t_perp",
+     "message": "the share of loss term 't_perp' in the indicator group's gradient is 0.0000, outside the declared bounds [0.00145, 0.587]"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "case": "units_point_dollars on default",
+   "violations": [
+    {
+     "kind": "loss_at_init",
+     "field": "point_h0",
+     "message": "loss term point_h0 at initialisation is 75.6843, its expectation is 0.319812 (|diff| 75.4 > allowed 0.0757): the term is not what its derivation says (w_role * mean(log cosh(y - p)); y the scaled target, p the price head. For y ~ N(0, 1) about w (0.375 + 0.303 p^2) for |p| <= 1 (E[log cosh Z] = 0.375, E[sech^2)"
+    },
+    {
+     "kind": "loss_at_init",
+     "field": "point_h1",
+     "message": "loss term point_h1 at initialisation is 148.944, its expectation is 0.914062 (|diff| 148 > allowed 0.149): the term is not what its derivation says (w_role * mean(log cosh(y - p)); y the scaled target, p the price head. For y ~ N(0, 1) about w (0.375 + 0.303 p^2) for |p| <= 1 (E[log cosh Z] = 0.375, E[sech^2)"
+    },
+    {
+     "kind": "loss_at_init",
+     "field": "point_h2",
+     "message": "loss term point_h2 at initialisation is 86.5334, its expectation is 0.444372 (|diff| 86.1 > allowed 0.0866): the term is not what its derivation says (w_role * mean(log cosh(y - p)); y the scaled target, p the price head. For y ~ N(0, 1) about w (0.375 + 0.303 p^2) for |p| <= 1 (E[log cosh Z] = 0.375, E[sech^2)"
+    },
+    {
+     "kind": "loss_at_init",
+     "field": "total",
+     "message": "loss term total at initialisation is 321.404, its expectation is 11.9214 (|diff| 309 > allowed 0.321): the term is not what its derivation says (the weighted sum of the above exactly as the objective adds them (a term that never enters the total shows here))"
+    },
+    {
+     "kind": "units",
+     "field": "total",
+     "message": "total is 321.404 and 3140.57 when every price is multiplied by 10 (allowed |diff| 3.14): the term carries price units, it must be dimensionless"
+    },
+    {
+     "kind": "units",
+     "field": "point_h0",
+     "message": "point_h0 is 75.6843 and 763.081 when every price is multiplied by 10 (allowed |diff| 0.763): the term carries price units, it must be dimensionless"
+    },
+    {
+     "kind": "units",
+     "field": "point_h1",
+     "message": "point_h1 is 148.944 and 1495.67 when every price is multiplied by 10 (allowed |diff| 1.5): the term carries price units, it must be dimensionless"
+    },
+    {
+     "kind": "units",
+     "field": "point_h2",
+     "message": "point_h2 is 86.5334 and 871.572 when every price is multiplied by 10 (allowed |diff| 0.872): the term carries price units, it must be dimensionless"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "point",
+     "message": "the share of loss term 'point' in the trunk group's gradient is 0.9579, outside the declared bounds [0.00505, 0.847]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "point",
+     "message": "the share of loss term 'point' in the head group's gradient is 0.9372, outside the declared bounds [0.0119, 0.491]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "point",
+     "message": "the share of loss term 'point' in the indicator group's gradient is 0.9482, outside the declared bounds [0.0074, 0.902]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "nll",
+     "message": "the share of loss term 'nll' in the trunk group's gradient is 0.0281, outside the declared bounds [0.0431, 1]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "nll",
+     "message": "the share of loss term 'nll' in the head group's gradient is 0.0402, outside the declared bounds [0.0754, 1]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "nll",
+     "message": "the share of loss term 'nll' in the indicator group's gradient is 0.0381, outside the declared bounds [0.0441, 1]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "crps",
+     "message": "the share of loss term 'crps' in the trunk group's gradient is 0.0070, outside the declared bounds [0.00753, 0.416]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "crps",
+     "message": "the share of loss term 'crps' in the head group's gradient is 0.0067, outside the declared bounds [0.012, 0.329]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "crps",
+     "message": "the share of loss term 'crps' in the indicator group's gradient is 0.0027, outside the declared bounds [0.00811, 0.434]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "t_perp",
+     "message": "the share of loss term 't_perp' in the trunk group's gradient is 0.0009, outside the declared bounds [0.00173, 0.475]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "t_perp",
+     "message": "the share of loss term 't_perp' in the head group's gradient is 0.0024, outside the declared bounds [0.004, 0.12]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "t_perp",
+     "message": "the share of loss term 't_perp' in the indicator group's gradient is 0.0010, outside the declared bounds [0.00145, 0.587]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "vac_overflow",
+     "message": "the share of loss term 'vac_overflow' in the indicator group's gradient is 0.0000, outside the declared bounds [3.68e-05, 0.0152]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "coherence",
+     "message": "the share of loss term 'coherence' in the head group's gradient is 0.0020, outside the declared bounds [0.00372, 0.198]"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "case": "x20 on default",
+   "violations": [
+    {
+     "kind": "gradient_share",
+     "field": "hd",
+     "message": "the share of loss term 'hd' in the head group's gradient is 0.1676, outside the declared bounds [0.000204, 0.159]"
+    },
+    {
+     "kind": "indicator_output",
+     "field": "learnable_indicators",
+     "message": "12 of 82 indicator channels are constant on the census batch (std below 1e-06; smallest std 0, floor 0.00178, at most 0 constant allowed): the indicators carry no information (a forward multiplier on the logits saturates the alphas)"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "case": "skip_stop on default",
+   "violations": [
+    {
+     "kind": "gradient_family",
+     "field": "skip",
+     "message": "loss term 'dir' gives variable direction_h0_skip/kernel:0 a gradient of 0, below the floor 3.08e-05: the skip path does not learn (a stop_gradient on it, or it is detached)"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "case": "price_x1000 on default",
+   "violations": [
+    {
+     "kind": "gradient_share",
+     "field": "point",
+     "message": "the share of loss term 'point' in the indicator group's gradient is 0.0040, outside the declared bounds [0.0074, 0.902]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "dir",
+     "message": "the share of loss term 'dir' in the head group's gradient is 0.0000, outside the declared bounds [0.00319, 0.609]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "crps",
+     "message": "the share of loss term 'crps' in the indicator group's gradient is 0.0040, outside the declared bounds [0.00811, 0.434]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "inter_reg",
+     "message": "the share of loss term 'inter_reg' in the head group's gradient is 0.0000, outside the declared bounds [4.25e-08, 1.61e-05]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "t_perp",
+     "message": "the share of loss term 't_perp' in the trunk group's gradient is 0.0001, outside the declared bounds [0.00173, 0.475]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "t_perp",
+     "message": "the share of loss term 't_perp' in the head group's gradient is 0.0002, outside the declared bounds [0.004, 0.12]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "t_perp",
+     "message": "the share of loss term 't_perp' in the indicator group's gradient is 0.0003, outside the declared bounds [0.00145, 0.587]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "casimir",
+     "message": "the share of loss term 'casimir' in the trunk group's gradient is 0.0000, outside the declared bounds [3.24e-05, 0.00695]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "casimir",
+     "message": "the share of loss term 'casimir' in the head group's gradient is 0.0000, outside the declared bounds [3.96e-05, 0.0106]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "casimir",
+     "message": "the share of loss term 'casimir' in the indicator group's gradient is 0.0000, outside the declared bounds [4.93e-06, 0.0115]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "hd",
+     "message": "the share of loss term 'hd' in the trunk group's gradient is 0.0000, outside the declared bounds [0.000477, 0.194]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "hd",
+     "message": "the share of loss term 'hd' in the head group's gradient is 0.0000, outside the declared bounds [0.000204, 0.159]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "hd",
+     "message": "the share of loss term 'hd' in the indicator group's gradient is 0.0000, outside the declared bounds [0.000459, 0.34]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "vac_overflow",
+     "message": "the share of loss term 'vac_overflow' in the trunk group's gradient is 0.0000, outside the declared bounds [3.78e-05, 0.014]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "vac_overflow",
+     "message": "the share of loss term 'vac_overflow' in the indicator group's gradient is 0.0000, outside the declared bounds [3.68e-05, 0.0152]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "coherence",
+     "message": "the share of loss term 'coherence' in the head group's gradient is 0.0021, outside the declared bounds [0.00372, 0.198]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "coherence",
+     "message": "the share of loss term 'coherence' in the indicator group's gradient is 0.0009, outside the declared bounds [0.000989, 0.386]"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "case": "lr_tiny on default",
+   "violations": [
+    {
+     "kind": "overfit",
+     "field": "(train_step)",
+     "message": "10 optimizer steps on one fixed batch (one fixed noise draw) lowered its training loss by 0.0000 (from 11.92 to 11.92 after the last update); at least 0.11 is required: the real setup cannot even fit one batch (learning rate, clip, a frozen or detached path)"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "case": "dead_casimir on default N4",
+   "violations": [
+    {
+     "kind": "gradient_floor",
+     "field": "casimir",
+     "message": "the gradient of loss term 'casimir' to the trunk group is 0, below the floor 1.18e-05: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "casimir",
+     "message": "the share of loss term 'casimir' in the trunk group's gradient is 0.0000, outside the declared bounds [3.24e-05, 0.00695]"
+    },
+    {
+     "kind": "gradient_floor",
+     "field": "casimir",
+     "message": "the gradient of loss term 'casimir' to the head group is 0, below the floor 1.11e-06: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "casimir",
+     "message": "the share of loss term 'casimir' in the head group's gradient is 0.0000, outside the declared bounds [3.96e-05, 0.0106]"
+    },
+    {
+     "kind": "gradient_floor",
+     "field": "casimir",
+     "message": "the gradient of loss term 'casimir' to the indicator group is 0, below the floor 4.86e-06: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "casimir",
+     "message": "the share of loss term 'casimir' in the indicator group's gradient is 0.0000, outside the declared bounds [4.93e-06, 0.0115]"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "case": "dead_coherence on default N4",
+   "violations": [
+    {
+     "kind": "gradient_floor",
+     "field": "coherence",
+     "message": "the gradient of loss term 'coherence' to the trunk group is 0, below the floor 0.00337: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "coherence",
+     "message": "the share of loss term 'coherence' in the trunk group's gradient is 0.0000, outside the declared bounds [0.000729, 0.24]"
+    },
+    {
+     "kind": "gradient_floor",
+     "field": "coherence",
+     "message": "the gradient of loss term 'coherence' to the head group is 0, below the floor 0.000209: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "coherence",
+     "message": "the share of loss term 'coherence' in the head group's gradient is 0.0000, outside the declared bounds [0.00372, 0.198]"
+    },
+    {
+     "kind": "gradient_floor",
+     "field": "coherence",
+     "message": "the gradient of loss term 'coherence' to the indicator group is 0, below the floor 0.000293: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "coherence",
+     "message": "the share of loss term 'coherence' in the indicator group's gradient is 0.0000, outside the declared bounds [0.000989, 0.386]"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "case": "dead_vac_overflow on default N4",
+   "violations": [
+    {
+     "kind": "gradient_floor",
+     "field": "vac_overflow",
+     "message": "the gradient of loss term 'vac_overflow' to the trunk group is 0, below the floor 0.000103: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "vac_overflow",
+     "message": "the share of loss term 'vac_overflow' in the trunk group's gradient is 0.0000, outside the declared bounds [3.78e-05, 0.014]"
+    },
+    {
+     "kind": "gradient_floor",
+     "field": "vac_overflow",
+     "message": "the gradient of loss term 'vac_overflow' to the indicator group is 0, below the floor 5.42e-06: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "vac_overflow",
+     "message": "the share of loss term 'vac_overflow' in the indicator group's gradient is 0.0000, outside the declared bounds [3.68e-05, 0.0152]"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "case": "dead_point on default N4",
+   "violations": [
+    {
+     "kind": "gradient_floor",
+     "field": "point",
+     "message": "the gradient of loss term 'point' to the trunk group is 0, below the floor 0.00566: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "point",
+     "message": "the share of loss term 'point' in the trunk group's gradient is 0.0000, outside the declared bounds [0.00505, 0.847]"
+    },
+    {
+     "kind": "gradient_floor",
+     "field": "point",
+     "message": "the gradient of loss term 'point' to the head group is 0, below the floor 0.000564: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "point",
+     "message": "the share of loss term 'point' in the head group's gradient is 0.0000, outside the declared bounds [0.0119, 0.491]"
+    },
+    {
+     "kind": "gradient_floor",
+     "field": "point",
+     "message": "the gradient of loss term 'point' to the indicator group is 0, below the floor 0.000855: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "point",
+     "message": "the share of loss term 'point' in the indicator group's gradient is 0.0000, outside the declared bounds [0.0074, 0.902]"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "case": "dead_crps on default N4",
+   "violations": [
+    {
+     "kind": "gradient_floor",
+     "field": "crps",
+     "message": "the gradient of loss term 'crps' to the trunk group is 0, below the floor 0.00416: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "crps",
+     "message": "the share of loss term 'crps' in the trunk group's gradient is 0.0000, outside the declared bounds [0.00753, 0.416]"
+    },
+    {
+     "kind": "gradient_floor",
+     "field": "crps",
+     "message": "the gradient of loss term 'crps' to the head group is 0, below the floor 0.000252: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "crps",
+     "message": "the share of loss term 'crps' in the head group's gradient is 0.0000, outside the declared bounds [0.012, 0.329]"
+    },
+    {
+     "kind": "gradient_floor",
+     "field": "crps",
+     "message": "the gradient of loss term 'crps' to the indicator group is 0, below the floor 0.000702: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "crps",
+     "message": "the share of loss term 'crps' in the indicator group's gradient is 0.0000, outside the declared bounds [0.00811, 0.434]"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "case": "dead_hd on default N4",
+   "violations": [
+    {
+     "kind": "gradient_floor",
+     "field": "hd",
+     "message": "the gradient of loss term 'hd' to the trunk group is 0, below the floor 0.000173: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "hd",
+     "message": "the share of loss term 'hd' in the trunk group's gradient is 0.0000, outside the declared bounds [0.000477, 0.194]"
+    },
+    {
+     "kind": "gradient_floor",
+     "field": "hd",
+     "message": "the gradient of loss term 'hd' to the head group is 0, below the floor 5.03e-05: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "hd",
+     "message": "the share of loss term 'hd' in the head group's gradient is 0.0000, outside the declared bounds [0.000204, 0.159]"
+    },
+    {
+     "kind": "gradient_floor",
+     "field": "hd",
+     "message": "the gradient of loss term 'hd' to the indicator group is 0, below the floor 0.000173: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "hd",
+     "message": "the share of loss term 'hd' in the indicator group's gradient is 0.0000, outside the declared bounds [0.000459, 0.34]"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "case": "dead_tperp on default N4",
+   "violations": [
+    {
+     "kind": "gradient_floor",
+     "field": "t_perp",
+     "message": "the gradient of loss term 't_perp' to the trunk group is 0, below the floor 0.000738: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "t_perp",
+     "message": "the share of loss term 't_perp' in the trunk group's gradient is 0.0000, outside the declared bounds [0.00173, 0.475]"
+    },
+    {
+     "kind": "gradient_floor",
+     "field": "t_perp",
+     "message": "the gradient of loss term 't_perp' to the head group is 0, below the floor 7.03e-05: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "t_perp",
+     "message": "the share of loss term 't_perp' in the head group's gradient is 0.0000, outside the declared bounds [0.004, 0.12]"
+    },
+    {
+     "kind": "gradient_floor",
+     "field": "t_perp",
+     "message": "the gradient of loss term 't_perp' to the indicator group is 0, below the floor 0.000104: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "t_perp",
+     "message": "the share of loss term 't_perp' in the indicator group's gradient is 0.0000, outside the declared bounds [0.00145, 0.587]"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "case": "targets_only_tperp on default N4",
+   "violations": [
+    {
+     "kind": "loss_at_init",
+     "field": "t_perp_total",
+     "message": "loss term t_perp_total at initialisation is 0.0209268, its expectation is 0.0547381 (|diff| 0.0338 > allowed 7.88e-05): the term is not what its derivation says (w_tp * sum_h (ln mean (y - p)^2 - ln mean v)^2; 0 where the mean variance equals the mean squared residual)"
+    },
+    {
+     "kind": "loss_at_init",
+     "field": "total",
+     "message": "loss term total at initialisation is 15.186, its expectation is 15.2198 (|diff| 0.0338 > allowed 0.0152): the term is not what its derivation says (the weighted sum of the above exactly as the objective adds them (a term that never enters the total shows here))"
+    },
+    {
+     "kind": "gradient_floor",
+     "field": "t_perp",
+     "message": "the gradient of loss term 't_perp' to the trunk group is 0, below the floor 0.000738: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "t_perp",
+     "message": "the share of loss term 't_perp' in the trunk group's gradient is 0.0000, outside the declared bounds [0.00173, 0.475]"
+    },
+    {
+     "kind": "gradient_floor",
+     "field": "t_perp",
+     "message": "the gradient of loss term 't_perp' to the head group is 0, below the floor 7.03e-05: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "t_perp",
+     "message": "the share of loss term 't_perp' in the head group's gradient is 0.0000, outside the declared bounds [0.004, 0.12]"
+    },
+    {
+     "kind": "gradient_floor",
+     "field": "t_perp",
+     "message": "the gradient of loss term 't_perp' to the indicator group is 0, below the floor 0.000104: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "t_perp",
+     "message": "the share of loss term 't_perp' in the indicator group's gradient is 0.0000, outside the declared bounds [0.00145, 0.587]"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "case": "units_point_dollars on default N4",
+   "violations": [
+    {
+     "kind": "loss_at_init",
+     "field": "point_h0",
+     "message": "loss term point_h0 at initialisation is 98.8846, its expectation is 0.523157 (|diff| 98.4 > allowed 0.0989): the term is not what its derivation says (w_role * mean(log cosh(y - p)); y the scaled target, p the price head. For y ~ N(0, 1) about w (0.375 + 0.303 p^2) for |p| <= 1 (E[log cosh Z] = 0.375, E[sech^2)"
+    },
+    {
+     "kind": "loss_at_init",
+     "field": "point_h1",
+     "message": "loss term point_h1 at initialisation is 128.947, its expectation is 0.765193 (|diff| 128 > allowed 0.129): the term is not what its derivation says (w_role * mean(log cosh(y - p)); y the scaled target, p the price head. For y ~ N(0, 1) about w (0.375 + 0.303 p^2) for |p| <= 1 (E[log cosh Z] = 0.375, E[sech^2)"
+    },
+    {
+     "kind": "loss_at_init",
+     "field": "point_h2",
+     "message": "loss term point_h2 at initialisation is 78.223, its expectation is 0.361337 (|diff| 77.9 > allowed 0.0782): the term is not what its derivation says (w_role * mean(log cosh(y - p)); y the scaled target, p the price head. For y ~ N(0, 1) about w (0.375 + 0.303 p^2) for |p| <= 1 (E[log cosh Z] = 0.375, E[sech^2)"
+    },
+    {
+     "kind": "loss_at_init",
+     "field": "point_h3",
+     "message": "loss term point_h3 at initialisation is 90.9198, its expectation is 0.422511 (|diff| 90.5 > allowed 0.0909): the term is not what its derivation says (w_role * mean(log cosh(y - p)); y the scaled target, p the price head. For y ~ N(0, 1) about w (0.375 + 0.303 p^2) for |p| <= 1 (E[log cosh Z] = 0.375, E[sech^2)"
+    },
+    {
+     "kind": "loss_at_init",
+     "field": "total",
+     "message": "loss term total at initialisation is 410.122, its expectation is 15.2198 (|diff| 395 > allowed 0.41): the term is not what its derivation says (the weighted sum of the above exactly as the objective adds them (a term that never enters the total shows here))"
+    },
+    {
+     "kind": "units",
+     "field": "total",
+     "message": "total is 410.122 and 4007.84 when every price is multiplied by 10 (allowed |diff| 4.01): the term carries price units, it must be dimensionless"
+    },
+    {
+     "kind": "units",
+     "field": "point_h0",
+     "message": "point_h0 is 98.8846 and 995.084 when every price is multiplied by 10 (allowed |diff| 0.995): the term carries price units, it must be dimensionless"
+    },
+    {
+     "kind": "units",
+     "field": "point_h1",
+     "message": "point_h1 is 128.947 and 1295.71 when every price is multiplied by 10 (allowed |diff| 1.3): the term carries price units, it must be dimensionless"
+    },
+    {
+     "kind": "units",
+     "field": "point_h2",
+     "message": "point_h2 is 78.223 and 788.469 when every price is multiplied by 10 (allowed |diff| 0.788): the term carries price units, it must be dimensionless"
+    },
+    {
+     "kind": "units",
+     "field": "point_h3",
+     "message": "point_h3 is 90.9198 and 915.437 when every price is multiplied by 10 (allowed |diff| 0.915): the term carries price units, it must be dimensionless"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "point",
+     "message": "the share of loss term 'point' in the trunk group's gradient is 0.9697, outside the declared bounds [0.00505, 0.847]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "point",
+     "message": "the share of loss term 'point' in the head group's gradient is 0.9541, outside the declared bounds [0.0119, 0.491]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "point",
+     "message": "the share of loss term 'point' in the indicator group's gradient is 0.9537, outside the declared bounds [0.0074, 0.902]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "nll",
+     "message": "the share of loss term 'nll' in the trunk group's gradient is 0.0198, outside the declared bounds [0.0431, 1]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "nll",
+     "message": "the share of loss term 'nll' in the head group's gradient is 0.0275, outside the declared bounds [0.0754, 1]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "nll",
+     "message": "the share of loss term 'nll' in the indicator group's gradient is 0.0304, outside the declared bounds [0.0441, 1]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "crps",
+     "message": "the share of loss term 'crps' in the trunk group's gradient is 0.0069, outside the declared bounds [0.00753, 0.416]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "crps",
+     "message": "the share of loss term 'crps' in the head group's gradient is 0.0065, outside the declared bounds [0.012, 0.329]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "crps",
+     "message": "the share of loss term 'crps' in the indicator group's gradient is 0.0070, outside the declared bounds [0.00811, 0.434]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "t_perp",
+     "message": "the share of loss term 't_perp' in the trunk group's gradient is 0.0004, outside the declared bounds [0.00173, 0.475]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "t_perp",
+     "message": "the share of loss term 't_perp' in the head group's gradient is 0.0011, outside the declared bounds [0.004, 0.12]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "t_perp",
+     "message": "the share of loss term 't_perp' in the indicator group's gradient is 0.0007, outside the declared bounds [0.00145, 0.587]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "hd",
+     "message": "the share of loss term 'hd' in the indicator group's gradient is 0.0004, outside the declared bounds [0.000459, 0.34]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "vac_overflow",
+     "message": "the share of loss term 'vac_overflow' in the indicator group's gradient is 0.0000, outside the declared bounds [3.68e-05, 0.0152]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "coherence",
+     "message": "the share of loss term 'coherence' in the head group's gradient is 0.0012, outside the declared bounds [0.00372, 0.198]"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "case": "x20 on default N4",
+   "violations": [
+    {
+     "kind": "indicator_output",
+     "field": "learnable_indicators",
+     "message": "12 of 82 indicator channels are constant on the census batch (std below 1e-06; smallest std 0, floor 0.00178, at most 0 constant allowed): the indicators carry no information (a forward multiplier on the logits saturates the alphas)"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "case": "skip_stop on default N4",
+   "violations": [
+    {
+     "kind": "gradient_family",
+     "field": "skip",
+     "message": "loss term 'dir' gives variable direction_h0_skip/kernel:0 a gradient of 0, below the floor 3.08e-05: the skip path does not learn (a stop_gradient on it, or it is detached)"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "case": "price_x1000 on default N4",
+   "violations": [
+    {
+     "kind": "gradient_share",
+     "field": "dir",
+     "message": "the share of loss term 'dir' in the head group's gradient is 0.0000, outside the declared bounds [0.00319, 0.609]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "inter_reg",
+     "message": "the share of loss term 'inter_reg' in the head group's gradient is 0.0000, outside the declared bounds [4.25e-08, 1.61e-05]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "t_perp",
+     "message": "the share of loss term 't_perp' in the trunk group's gradient is 0.0000, outside the declared bounds [0.00173, 0.475]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "t_perp",
+     "message": "the share of loss term 't_perp' in the head group's gradient is 0.0002, outside the declared bounds [0.004, 0.12]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "t_perp",
+     "message": "the share of loss term 't_perp' in the indicator group's gradient is 0.0001, outside the declared bounds [0.00145, 0.587]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "casimir",
+     "message": "the share of loss term 'casimir' in the trunk group's gradient is 0.0000, outside the declared bounds [3.24e-05, 0.00695]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "casimir",
+     "message": "the share of loss term 'casimir' in the head group's gradient is 0.0000, outside the declared bounds [3.96e-05, 0.0106]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "casimir",
+     "message": "the share of loss term 'casimir' in the indicator group's gradient is 0.0000, outside the declared bounds [4.93e-06, 0.0115]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "hd",
+     "message": "the share of loss term 'hd' in the trunk group's gradient is 0.0000, outside the declared bounds [0.000477, 0.194]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "hd",
+     "message": "the share of loss term 'hd' in the head group's gradient is 0.0000, outside the declared bounds [0.000204, 0.159]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "hd",
+     "message": "the share of loss term 'hd' in the indicator group's gradient is 0.0000, outside the declared bounds [0.000459, 0.34]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "vac_overflow",
+     "message": "the share of loss term 'vac_overflow' in the trunk group's gradient is 0.0000, outside the declared bounds [3.78e-05, 0.014]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "vac_overflow",
+     "message": "the share of loss term 'vac_overflow' in the indicator group's gradient is 0.0000, outside the declared bounds [3.68e-05, 0.0152]"
+    },
+    {
+     "kind": "gradient_share",
+     "field": "coherence",
+     "message": "the share of loss term 'coherence' in the head group's gradient is 0.0016, outside the declared bounds [0.00372, 0.198]"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "case": "lr_tiny on default N4",
+   "violations": [
+    {
+     "kind": "overfit",
+     "field": "(train_step)",
+     "message": "10 optimizer steps on one fixed batch (one fixed noise draw) lowered its training loss by 0.0000 (from 15.22 to 15.22 after the last update); at least 0.11 is required: the real setup cannot even fit one batch (learning rate, clip, a frozen or detached path)"
+    }
+   ],
+   "notes": []
+  }
+ ]
+}

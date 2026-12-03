@@ -1,0 +1,334 @@
+# Pre-registered thresholds of the training preflight's mathematics checks, version 2 (NT-326, D-074).
+# Derived by scripts/calibrate_preflight.py from the healthy configurations listed in
+# runs/impl_logs/nt-326/calibration_v2/table.md, each under several draws, by the rules and declarations below.
+# Committed alone, before any code blocks on it (D-064). Never edited: a change is a new file (v3) named
+# in the item that needs it. v1 (preflight_thresholds_v1.yaml) stays as it was.
+version: 2
+supersedes:
+  file: preflight_thresholds_v1.yaml
+  sha256: e49412bb5feac8fe0cec4ae55bb0a2547661e6e9b662f517862e0cdef93ef27c
+  why: 'qa-deep of NT-326 (2026-12-03): v1 exempted six terms from the gradient floor by name (a dead Casimir passed),
+    its exemptions lived in code, its share bounds came from one draw per configuration (a healthy N = 4 default,
+    and the N = 3 default under a new draw, fell outside them), and its gradient census and overfit did not use
+    train_step''s forward'
+rules:
+  draws: 'every configuration is measured under 5 census seeds (preflight.CENSUS_SEED + 7919 k, k = 0 the preflight''s
+    own): the initial weights, the batch and the noise. A new architecture is a new draw, so every bound below is
+    taken over all draws, not one'
+  forward: train_step's forward (training=True, the census's seeded stochastic layers reset to the census seed before
+    each forward) for the terms, the gradient census, the indicator outputs and every overfit step
+  loss_rel_tol: the larger of 1e-3 and 10 x the worst relative error over all draws
+  loss_abs_tol: the larger of 1e-5 and 10 x the worst absolute error over all draws
+  direction_ln2_band: 'FIXED at 0.25, a prior and not calibrated: the healthy stored runs of the pre-D-073 default
+    start up to 1.2 away from ln 2 (the untrained direction skip, NT-307); it writes a note only'
+  units_rel_tol: the larger of 1e-3 and 10 x the worst relative change under x10 prices over all draws
+  units_abs_tol: the larger of 1e-5 and 10 x the worst absolute change under x10 prices over all draws
+  exempt_when_zero: a term is exempt from its floor and its share bounds exactly when its differentiable part is
+    exactly 0 on the census batch (see gradient.exempt_when_zero); every exemption is written to preflight.json
+    with its reason
+  declared_zero: a (term, group) pair whose gradient is zero by construction in a configuration is declared in gradient.declared_zero
+    with the reason and the condition; it is neither floored nor bounded
+  gradient_floor: a thousandth of the smallest norm of that (term, group) over every draw that checks it (not exempt,
+    not declared zero), rounded down to 3 significant digits; none when fewer than 5 draws check it, or when a checked
+    draw has an exactly zero gradient (that is a finding of the calibration, listed in its table). The floor separates
+    a dead gradient from a live one; a relative collapse is judged by the shares
+  gradient_share: '[a third of the smallest share, min(1, 1.5 x the largest share)] per checked (term, group) over
+    every draw that checks it, rounded outward to 3 significant digits; none when fewer than 5 draws check it'
+  group_share: '[a tenth of the smallest share of the group in the whole loss''s gradient norm, min(1, 1.5 x the
+    largest)] per group over all draws, rounded outward'
+  families: the direction term must reach every direction-skip variable and the NLL every variance-context variable
+    (FIXED); floor a thousandth of the smallest such norm over the draws where the term is checked, rounded down
+  indicator_output: 'FIXED: a channel whose std over the batch and the window is below 1e-06 is constant; at most
+    as many constant channels as any draw has, and a smallest channel std of at least a tenth of the smallest over
+    the draws (rounded down)'
+  overfit_steps: K = 10 train_steps on the census batch, the stochastic layers and the metrics reset before each
+    (one fixed noise draw; the step's own loss, not Keras's running mean), then the loss after the K-th update with
+    the same draw
+  overfit_min_reduction: the statistic 1 - mean(loss after the last 3 updates) / |loss before the first|; the threshold
+    is half of the smallest over all draws, rounded down to 0.01
+calibration:
+  n_configurations: 42
+  draws_per_configuration: 5
+  seeds:
+  - 20251202
+  - 20259121
+  - 20267040
+  - 20274959
+  - 20282878
+  n_measurements: 210
+  n_failed_to_run: 0
+  measurements: runs/impl_logs/nt-326/calibration_v2/
+loss_at_init:
+  rel_tol: 0.001
+  abs_tol: 2.4041933244234315e-05
+  direction_ln2_band: 0.25
+units:
+  price_mult: 10.0
+  rel_tol: 0.001
+  abs_tol: 1.0e-05
+gradient:
+  forward: training
+  exempt_when_zero:
+    part:
+      coherence: coherence_magnitude
+      vac_overflow: vacuum_overflow_max
+    reason:
+      default: 'its value is exactly 0 at initialisation: a weight of 0, or a hinge that is not yet active, so its
+        gradient is 0 by construction'
+      casimir: 'the Casimir hinge is off at initialisation: no window has both a sign disagreement between neighbouring
+        price heads and a mean variance below 1 (its interference weight is under stop_gradient), so its gradient
+        is 0'
+      ife: 'the IFE hinge is off: no neighbouring pair of price heads correlates above RHO_MAX on the batch'
+      vac: 'the vacuum-bandwidth hinge is off: LAMBDA_VAC is 0, or the cross-horizon spread is below it'
+      coherence: the coherence penalty's magnitude-ordering hinge is 0 on the batch; its sign-agreement and target-smoothness
+        parts carry no gradient (tf.sign, tf.equal), so the term has none
+      vac_overflow: the vacuum overflow is 0 on every window (no energy above VACUUM_E_MAX); the residual it is
+        compared with is under stop_gradient, so the term is a constant with no gradient
+  declared_zero:
+  - terms:
+    - dir
+    - dir_align
+    - soft_ece
+    groups:
+    - trunk
+    - indicator
+    when:
+    - DIRECTION_DEEP_ZERO_INIT:
+      - true
+    reason: 'DIRECTION_DEEP_ZERO_INIT: the direction head''s deep logit kernel starts at 0, so a loss on the direction
+      probability reaches the head group only (the logit kernel, the skip, the bias)'
+  - terms:
+    - vac_overflow
+    groups:
+    - head
+    reason: the overflow is computed from the trunk's saturated T_perp projection and the residual it is compared
+      with is under stop_gradient, so no head variable is on its path
+  - terms:
+    - inter_reg
+    groups:
+    - trunk
+    when:
+    - REG_MOMENTUM_L2:
+      - 0
+      - 0.0
+    reason: 'REG_MOMENTUM_L2 is 0: no trunk variable carries a layer regulariser, so the regulariser term cannot
+      reach the trunk'
+  - terms:
+    - inter_reg
+    groups:
+    - indicator
+    when:
+    - INDICATOR_L2:
+      - 0
+      - 0.0
+    - FREEZE_INDICATOR_PERIODS:
+      - true
+    reason: 'INDICATOR_L2 is 0 (or the periods are frozen): no indicator variable carries a regulariser'
+  - terms:
+    - inter_reg
+    groups:
+    - head
+    when:
+    - DIRECTION_SKIP:
+      - false
+    - DIRECTION_SKIP_L2:
+      - 0
+      - 0.0
+    reason: 'no direction skip, or DIRECTION_SKIP_L2 is 0: no head variable carries a regulariser'
+  families:
+    context:
+      term: nll
+      floor: 0.000113
+    skip:
+      term: dir
+      floor: 3.08e-05
+  floor:
+    casimir:
+      head: 1.11e-06
+      indicator: 4.86e-06
+      trunk: 1.18e-05
+    coherence:
+      head: 0.000209
+      indicator: 0.000293
+      trunk: 0.00337
+    crps:
+      head: 0.000252
+      indicator: 0.000702
+      trunk: 0.00416
+    dir:
+      head: 0.0002
+      indicator: 0.00808
+      trunk: 0.00659
+    hd:
+      head: 5.03e-05
+      indicator: 0.000173
+      trunk: 0.000173
+    inter_reg:
+      head: 2.86e-08
+    nll:
+      head: 0.0015
+      indicator: 0.00362
+      trunk: 0.0217
+    point:
+      head: 0.000564
+      indicator: 0.000855
+      trunk: 0.00566
+    soft_ece:
+      head: 0.000175
+      indicator: 0.0091
+      trunk: 0.0149
+    t_perp:
+      head: 7.03e-05
+      indicator: 0.000104
+      trunk: 0.000738
+    trend:
+      head: 5.25e-05
+      indicator: 0.00111
+      trunk: 0.00147
+    vac_overflow:
+      indicator: 5.42e-06
+      trunk: 0.000103
+    vol:
+      head: 5.12e-05
+      indicator: 0.0022
+      trunk: 0.00224
+  share:
+    casimir:
+      head:
+      - 3.96e-05
+      - 0.0106
+      indicator:
+      - 4.93e-06
+      - 0.0115
+      trunk:
+      - 3.24e-05
+      - 0.00695
+    coherence:
+      head:
+      - 0.00372
+      - 0.198
+      indicator:
+      - 0.000989
+      - 0.386
+      trunk:
+      - 0.000729
+      - 0.24
+    crps:
+      head:
+      - 0.012
+      - 0.329
+      indicator:
+      - 0.00811
+      - 0.434
+      trunk:
+      - 0.00753
+      - 0.416
+    dir:
+      head:
+      - 0.00319
+      - 0.609
+      indicator:
+      - 0.00289
+      - 0.639
+      trunk:
+      - 0.00389
+      - 0.663
+    hd:
+      head:
+      - 0.000204
+      - 0.159
+      indicator:
+      - 0.000459
+      - 0.34
+      trunk:
+      - 0.000477
+      - 0.194
+    inter_reg:
+      head:
+      - 4.25e-08
+      - 1.61e-05
+    nll:
+      head:
+      - 0.0754
+      - 1.0
+      indicator:
+      - 0.0441
+      - 1.0
+      trunk:
+      - 0.0431
+      - 1.0
+    point:
+      head:
+      - 0.0119
+      - 0.491
+      indicator:
+      - 0.0074
+      - 0.902
+      trunk:
+      - 0.00505
+      - 0.847
+    soft_ece:
+      head:
+      - 0.00368
+      - 0.465
+      indicator:
+      - 0.00158
+      - 0.855
+      trunk:
+      - 0.00582
+      - 0.918
+    t_perp:
+      head:
+      - 0.004
+      - 0.12
+      indicator:
+      - 0.00145
+      - 0.587
+      trunk:
+      - 0.00173
+      - 0.475
+    trend:
+      head:
+      - 0.00128
+      - 0.0386
+      indicator:
+      - 0.000802
+      - 0.0786
+      trunk:
+      - 0.000894
+      - 0.0641
+    vac_overflow:
+      indicator:
+      - 3.68e-05
+      - 0.0152
+      trunk:
+      - 3.78e-05
+      - 0.014
+    vol:
+      head:
+      - 0.00112
+      - 0.0138
+      indicator:
+      - 0.000846
+      - 0.0372
+      trunk:
+      - 0.000414
+      - 0.0277
+  group_share:
+    head:
+    - 0.000101
+    - 0.463
+    indicator:
+    - 0.0057
+    - 1.0
+    trunk:
+    - 0.0136
+    - 1.0
+  indicator_output:
+    constant_std: 1.0e-06
+    max_constant_channels: 0
+    min_std_floor: 0.00178
+overfit:
+  steps: 10
+  tail: 3
+  min_reduction: 0.11

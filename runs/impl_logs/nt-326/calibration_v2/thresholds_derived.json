@@ -1,0 +1,593 @@
+{
+ "thresholds": {
+  "version": 2,
+  "supersedes": {
+   "file": "preflight_thresholds_v1.yaml",
+   "sha256": "e49412bb5feac8fe0cec4ae55bb0a2547661e6e9b662f517862e0cdef93ef27c",
+   "why": "qa-deep of NT-326 (2026-12-03): v1 exempted six terms from the gradient floor by name (a dead Casimir passed), its exemptions lived in code, its share bounds came from one draw per configuration (a healthy N = 4 default, and the N = 3 default under a new draw, fell outside them), and its gradient census and overfit did not use train_step's forward"
+  },
+  "rules": {
+   "draws": "every configuration is measured under 5 census seeds (preflight.CENSUS_SEED + 7919 k, k = 0 the preflight's own): the initial weights, the batch and the noise. A new architecture is a new draw, so every bound below is taken over all draws, not one",
+   "forward": "train_step's forward (training=True, the census's seeded stochastic layers reset to the census seed before each forward) for the terms, the gradient census, the indicator outputs and every overfit step",
+   "loss_rel_tol": "the larger of 1e-3 and 10 x the worst relative error over all draws",
+   "loss_abs_tol": "the larger of 1e-5 and 10 x the worst absolute error over all draws",
+   "direction_ln2_band": "FIXED at 0.25, a prior and not calibrated: the healthy stored runs of the pre-D-073 default start up to 1.2 away from ln 2 (the untrained direction skip, NT-307); it writes a note only",
+   "units_rel_tol": "the larger of 1e-3 and 10 x the worst relative change under x10 prices over all draws",
+   "units_abs_tol": "the larger of 1e-5 and 10 x the worst absolute change under x10 prices over all draws",
+   "exempt_when_zero": "a term is exempt from its floor and its share bounds exactly when its differentiable part is exactly 0 on the census batch (see gradient.exempt_when_zero); every exemption is written to preflight.json with its reason",
+   "declared_zero": "a (term, group) pair whose gradient is zero by construction in a configuration is declared in gradient.declared_zero with the reason and the condition; it is neither floored nor bounded",
+   "gradient_floor": "a thousandth of the smallest norm of that (term, group) over every draw that checks it (not exempt, not declared zero), rounded down to 3 significant digits; none when fewer than 5 draws check it, or when a checked draw has an exactly zero gradient (that is a finding of the calibration, listed in its table). The floor separates a dead gradient from a live one; a relative collapse is judged by the shares",
+   "gradient_share": "[a third of the smallest share, min(1, 1.5 x the largest share)] per checked (term, group) over every draw that checks it, rounded outward to 3 significant digits; none when fewer than 5 draws check it",
+   "group_share": "[a tenth of the smallest share of the group in the whole loss's gradient norm, min(1, 1.5 x the largest)] per group over all draws, rounded outward",
+   "families": "the direction term must reach every direction-skip variable and the NLL every variance-context variable (FIXED); floor a thousandth of the smallest such norm over the draws where the term is checked, rounded down",
+   "indicator_output": "FIXED: a channel whose std over the batch and the window is below 1e-06 is constant; at most as many constant channels as any draw has, and a smallest channel std of at least a tenth of the smallest over the draws (rounded down)",
+   "overfit_steps": "K = 10 train_steps on the census batch, the stochastic layers and the metrics reset before each (one fixed noise draw; the step's own loss, not Keras's running mean), then the loss after the K-th update with the same draw",
+   "overfit_min_reduction": "the statistic 1 - mean(loss after the last 3 updates) / |loss before the first|; the threshold is half of the smallest over all draws, rounded down to 0.01"
+  },
+  "calibration": {
+   "n_configurations": 42,
+   "draws_per_configuration": 5,
+   "seeds": [
+    20251202,
+    20259121,
+    20267040,
+    20274959,
+    20282878
+   ],
+   "n_measurements": 210,
+   "n_failed_to_run": 0,
+   "measurements": "runs/impl_logs/nt-326/calibration_v2/"
+  },
+  "loss_at_init": {
+   "rel_tol": 0.001,
+   "abs_tol": 2.4041933244234315e-05,
+   "direction_ln2_band": 0.25
+  },
+  "units": {
+   "price_mult": 10.0,
+   "rel_tol": 0.001,
+   "abs_tol": 1e-05
+  },
+  "gradient": {
+   "forward": "training",
+   "exempt_when_zero": {
+    "part": {
+     "coherence": "coherence_magnitude",
+     "vac_overflow": "vacuum_overflow_max"
+    },
+    "reason": {
+     "default": "its value is exactly 0 at initialisation: a weight of 0, or a hinge that is not yet active, so its gradient is 0 by construction",
+     "casimir": "the Casimir hinge is off at initialisation: no window has both a sign disagreement between neighbouring price heads and a mean variance below 1 (its interference weight is under stop_gradient), so its gradient is 0",
+     "ife": "the IFE hinge is off: no neighbouring pair of price heads correlates above RHO_MAX on the batch",
+     "vac": "the vacuum-bandwidth hinge is off: LAMBDA_VAC is 0, or the cross-horizon spread is below it",
+     "coherence": "the coherence penalty's magnitude-ordering hinge is 0 on the batch; its sign-agreement and target-smoothness parts carry no gradient (tf.sign, tf.equal), so the term has none",
+     "vac_overflow": "the vacuum overflow is 0 on every window (no energy above VACUUM_E_MAX); the residual it is compared with is under stop_gradient, so the term is a constant with no gradient"
+    }
+   },
+   "declared_zero": [
+    {
+     "terms": [
+      "dir",
+      "dir_align",
+      "soft_ece"
+     ],
+     "groups": [
+      "trunk",
+      "indicator"
+     ],
+     "when": [
+      {
+       "DIRECTION_DEEP_ZERO_INIT": [
+        true
+       ]
+      }
+     ],
+     "reason": "DIRECTION_DEEP_ZERO_INIT: the direction head's deep logit kernel starts at 0, so a loss on the direction probability reaches the head group only (the logit kernel, the skip, the bias)"
+    },
+    {
+     "terms": [
+      "vac_overflow"
+     ],
+     "groups": [
+      "head"
+     ],
+     "reason": "the overflow is computed from the trunk's saturated T_perp projection and the residual it is compared with is under stop_gradient, so no head variable is on its path"
+    },
+    {
+     "terms": [
+      "inter_reg"
+     ],
+     "groups": [
+      "trunk"
+     ],
+     "when": [
+      {
+       "REG_MOMENTUM_L2": [
+        0,
+        0.0
+       ]
+      }
+     ],
+     "reason": "REG_MOMENTUM_L2 is 0: no trunk variable carries a layer regulariser, so the regulariser term cannot reach the trunk"
+    },
+    {
+     "terms": [
+      "inter_reg"
+     ],
+     "groups": [
+      "indicator"
+     ],
+     "when": [
+      {
+       "INDICATOR_L2": [
+        0,
+        0.0
+       ]
+      },
+      {
+       "FREEZE_INDICATOR_PERIODS": [
+        true
+       ]
+      }
+     ],
+     "reason": "INDICATOR_L2 is 0 (or the periods are frozen): no indicator variable carries a regulariser"
+    },
+    {
+     "terms": [
+      "inter_reg"
+     ],
+     "groups": [
+      "head"
+     ],
+     "when": [
+      {
+       "DIRECTION_SKIP": [
+        false
+       ]
+      },
+      {
+       "DIRECTION_SKIP_L2": [
+        0,
+        0.0
+       ]
+      }
+     ],
+     "reason": "no direction skip, or DIRECTION_SKIP_L2 is 0: no head variable carries a regulariser"
+    }
+   ],
+   "families": {
+    "context": {
+     "term": "nll",
+     "floor": 0.000113
+    },
+    "skip": {
+     "term": "dir",
+     "floor": 3.08e-05
+    }
+   },
+   "floor": {
+    "casimir": {
+     "head": 1.11e-06,
+     "indicator": 4.86e-06,
+     "trunk": 1.18e-05
+    },
+    "coherence": {
+     "head": 0.000209,
+     "indicator": 0.000293,
+     "trunk": 0.00337
+    },
+    "crps": {
+     "head": 0.000252,
+     "indicator": 0.000702,
+     "trunk": 0.00416
+    },
+    "dir": {
+     "head": 0.0002,
+     "indicator": 0.00808,
+     "trunk": 0.00659
+    },
+    "hd": {
+     "head": 5.03e-05,
+     "indicator": 0.000173,
+     "trunk": 0.000173
+    },
+    "inter_reg": {
+     "head": 2.86e-08
+    },
+    "nll": {
+     "head": 0.0015,
+     "indicator": 0.00362,
+     "trunk": 0.0217
+    },
+    "point": {
+     "head": 0.000564,
+     "indicator": 0.000855,
+     "trunk": 0.00566
+    },
+    "soft_ece": {
+     "head": 0.000175,
+     "indicator": 0.0091,
+     "trunk": 0.0149
+    },
+    "t_perp": {
+     "head": 7.03e-05,
+     "indicator": 0.000104,
+     "trunk": 0.000738
+    },
+    "trend": {
+     "head": 5.25e-05,
+     "indicator": 0.00111,
+     "trunk": 0.00147
+    },
+    "vac_overflow": {
+     "indicator": 5.42e-06,
+     "trunk": 0.000103
+    },
+    "vol": {
+     "head": 5.12e-05,
+     "indicator": 0.0022,
+     "trunk": 0.00224
+    }
+   },
+   "share": {
+    "casimir": {
+     "head": [
+      3.96e-05,
+      0.0106
+     ],
+     "indicator": [
+      4.93e-06,
+      0.0115
+     ],
+     "trunk": [
+      3.24e-05,
+      0.00695
+     ]
+    },
+    "coherence": {
+     "head": [
+      0.00372,
+      0.198
+     ],
+     "indicator": [
+      0.000989,
+      0.386
+     ],
+     "trunk": [
+      0.000729,
+      0.24
+     ]
+    },
+    "crps": {
+     "head": [
+      0.012,
+      0.329
+     ],
+     "indicator": [
+      0.00811,
+      0.434
+     ],
+     "trunk": [
+      0.00753,
+      0.416
+     ]
+    },
+    "dir": {
+     "head": [
+      0.00319,
+      0.609
+     ],
+     "indicator": [
+      0.00289,
+      0.639
+     ],
+     "trunk": [
+      0.00389,
+      0.663
+     ]
+    },
+    "hd": {
+     "head": [
+      0.000204,
+      0.159
+     ],
+     "indicator": [
+      0.000459,
+      0.34
+     ],
+     "trunk": [
+      0.000477,
+      0.194
+     ]
+    },
+    "inter_reg": {
+     "head": [
+      4.25e-08,
+      1.61e-05
+     ]
+    },
+    "nll": {
+     "head": [
+      0.0754,
+      1.0
+     ],
+     "indicator": [
+      0.0441,
+      1.0
+     ],
+     "trunk": [
+      0.0431,
+      1.0
+     ]
+    },
+    "point": {
+     "head": [
+      0.0119,
+      0.491
+     ],
+     "indicator": [
+      0.0074,
+      0.902
+     ],
+     "trunk": [
+      0.00505,
+      0.847
+     ]
+    },
+    "soft_ece": {
+     "head": [
+      0.00368,
+      0.465
+     ],
+     "indicator": [
+      0.00158,
+      0.855
+     ],
+     "trunk": [
+      0.00582,
+      0.918
+     ]
+    },
+    "t_perp": {
+     "head": [
+      0.004,
+      0.12
+     ],
+     "indicator": [
+      0.00145,
+      0.587
+     ],
+     "trunk": [
+      0.00173,
+      0.475
+     ]
+    },
+    "trend": {
+     "head": [
+      0.00128,
+      0.0386
+     ],
+     "indicator": [
+      0.000802,
+      0.0786
+     ],
+     "trunk": [
+      0.000894,
+      0.0641
+     ]
+    },
+    "vac_overflow": {
+     "indicator": [
+      3.68e-05,
+      0.0152
+     ],
+     "trunk": [
+      3.78e-05,
+      0.014
+     ]
+    },
+    "vol": {
+     "head": [
+      0.00112,
+      0.0138
+     ],
+     "indicator": [
+      0.000846,
+      0.0372
+     ],
+     "trunk": [
+      0.000414,
+      0.0277
+     ]
+    }
+   },
+   "group_share": {
+    "head": [
+     0.000101,
+     0.463
+    ],
+    "indicator": [
+     0.0057,
+     1.0
+    ],
+    "trunk": [
+     0.0136,
+     1.0
+    ]
+   },
+   "indicator_output": {
+    "constant_std": 1e-06,
+    "max_constant_channels": 0,
+    "min_std_floor": 0.00178
+   }
+  },
+  "overfit": {
+   "steps": 10,
+   "tail": 3,
+   "min_reduction": 0.11
+  }
+ },
+ "stats": {
+  "n_configurations": 42,
+  "n_draws": 5,
+  "n_measurements": 210,
+  "failed": {},
+  "worst_rel_loss_err": 1.164362026220339e-06,
+  "worst_abs_loss_err": 2.4041933244234315e-06,
+  "worst_dir_dev_from_ln2": 1.3589622993442294,
+  "worst_units_rel": 1.898910006667073e-07,
+  "worst_units_abs": 2.9802322387695312e-08,
+  "min_overfit_reduction": 0.23679415249666194,
+  "exact_zero_gradients_of_checked_pairs": {},
+  "exempt_draws": {
+   "trend": 125,
+   "dir_align": 210,
+   "soft_ece": 190,
+   "vol": 200,
+   "ife": 210,
+   "vac": 210,
+   "pnl": 210,
+   "casimir": 80,
+   "inter_reg": 5
+  },
+  "declared_zero_draws": {
+   "dir:indicator": 130,
+   "dir:trunk": 135,
+   "inter_reg:indicator": 200,
+   "inter_reg:trunk": 205,
+   "soft_ece:indicator": 10,
+   "soft_ece:trunk": 10,
+   "vac_overflow:head": 210
+  },
+  "smallest_gradient_norm": {
+   "casimir:head": 0.0011157796252518892,
+   "casimir:indicator": 0.00486751738935709,
+   "casimir:trunk": 0.011866378597915173,
+   "coherence:head": 0.209506094455719,
+   "coherence:indicator": 0.29332977533340454,
+   "coherence:trunk": 3.3755886554718018,
+   "crps:head": 0.2523174285888672,
+   "crps:indicator": 0.7027633190155029,
+   "crps:trunk": 4.169060707092285,
+   "dir:head": 0.20063047111034393,
+   "dir:indicator": 8.089080810546875,
+   "dir:trunk": 6.590390682220459,
+   "hd:head": 0.05033019185066223,
+   "hd:indicator": 0.17380750179290771,
+   "hd:trunk": 0.17395395040512085,
+   "inter_reg:head": 2.8632137400563806e-05,
+   "nll:head": 1.500387191772461,
+   "nll:indicator": 3.626264810562134,
+   "nll:trunk": 21.708541870117188,
+   "point:head": 0.5645022988319397,
+   "point:indicator": 0.8557390570640564,
+   "point:trunk": 5.6614909172058105,
+   "soft_ece:head": 0.1756426990032196,
+   "soft_ece:indicator": 9.101167678833008,
+   "soft_ece:trunk": 14.912250518798828,
+   "t_perp:head": 0.07031671702861786,
+   "t_perp:indicator": 0.10476872324943542,
+   "t_perp:trunk": 0.738781213760376,
+   "trend:head": 0.052561141550540924,
+   "trend:indicator": 1.117517113685608,
+   "trend:trunk": 1.4717276096343994,
+   "vac_overflow:indicator": 0.005422510206699371,
+   "vac_overflow:trunk": 0.10304687917232513,
+   "vol:head": 0.05120151489973068,
+   "vol:indicator": 2.2000744342803955,
+   "vol:trunk": 2.246615171432495
+  },
+  "replay_violations": [],
+  "replay_notes": {
+   "direction_prior": 123
+  },
+  "smallest_floor_margin": {
+   "point:trunk": 1000.2634129338887,
+   "point:head": 1000.8906007658504,
+   "point:indicator": 1000.8643942269666,
+   "dir:head": 1003.1523555517197,
+   "nll:trunk": 1000.3936345676123,
+   "nll:head": 1000.2581278483073,
+   "nll:indicator": 1001.7306106525232,
+   "crps:trunk": 1002.1780545894917,
+   "crps:head": 1001.2596372574095,
+   "crps:indicator": 1001.0873490249329,
+   "inter_reg:head": 1001.1236853343988,
+   "t_perp:trunk": 1001.0585552308617,
+   "t_perp:head": 1000.2377955706665,
+   "t_perp:indicator": 1007.3915697061099,
+   "casimir:trunk": 1005.6253049080655,
+   "casimir:head": 1005.2068695962967,
+   "casimir:indicator": 1001.5467879335577,
+   "hd:trunk": 1005.5141641914499,
+   "hd:head": 1000.6002355996467,
+   "hd:indicator": 1004.6676404214319,
+   "vac_overflow:trunk": 1000.4551375953897,
+   "vac_overflow:indicator": 1000.4631377674117,
+   "coherence:trunk": 1001.658354739407,
+   "coherence:head": 1002.4215045728181,
+   "coherence:indicator": 1001.1255130832919,
+   "trend:trunk": 1001.1752446492513,
+   "trend:head": 1001.1646009626842,
+   "trend:indicator": 1006.7721744915385,
+   "dir:trunk": 1000.0592841002214,
+   "dir:indicator": 1001.1238626914449,
+   "soft_ece:head": 1003.6725657326834,
+   "soft_ece:trunk": 1000.82218246972,
+   "soft_ece:indicator": 1000.1283163552755,
+   "vol:trunk": 1002.953201532364,
+   "vol:head": 1000.0295878853649,
+   "vol:indicator": 1000.0338337638161
+  },
+  "hinges_after_overfit": {
+   "casimir_val": {
+    "active_draws": 210,
+    "zero_at_init": 80,
+    "nonzero_after_overfit": 204,
+    "zero_at_init_and_nonzero_after": 74,
+    "changed_by_overfit": 204
+   },
+   "ife_val": {
+    "active_draws": 210,
+    "zero_at_init": 210,
+    "nonzero_after_overfit": 0,
+    "zero_at_init_and_nonzero_after": 0,
+    "changed_by_overfit": 0
+   },
+   "coherence_penalty_val": {
+    "active_draws": 210,
+    "zero_at_init": 0,
+    "nonzero_after_overfit": 210,
+    "zero_at_init_and_nonzero_after": 0,
+    "changed_by_overfit": 210
+   },
+   "vac_overflow_val": {
+    "active_draws": 210,
+    "zero_at_init": 0,
+    "nonzero_after_overfit": 210,
+    "zero_at_init_and_nonzero_after": 0,
+    "changed_by_overfit": 210
+   }
+  },
+  "direction_band_exceeded_by": [
+   "run:experiments/nt074_gpu_check/baseline/20261001T060645Z-d71e3b4-3afcfb38-base_r1",
+   "run:experiments/nt074_gpu_check/seeded_layers/20261001T061145Z-d71e3b4-6f0834ac-seeded_r1",
+   "run:experiments/nt114_gpu_check/runs/20261006T061501Z-f9b60eb-995467d5-det_gru_r1",
+   "run:experiments/nt114_gpu_check/runs/20261006T062222Z-f9b60eb-b8e98292-det_cudnn_ref",
+   "run:experiments/nt323_speed/20261202T124028Z-55554c6f-28c04e42-OLD_r1",
+   "run:impl_logs/nt-328/round1/tiny_live_run",
+   "run:scenarios/acc_recheck_binance/20261127T180515Z-1cb46ac2-e09e069e-control__f-10__s0-d698d1",
+   "run:scenarios/acc_recheck_h2/20261127T213836Z-e3f02624-dd977eac-var_context__f-10__s0-125511",
+   "run:scenarios/capacity_v1/20261006T075146Z-61014d0-d9a2d6d3-control__f-96__s0",
+   "run:scenarios/capacity_v1/20261006T083939Z-61014d0-79ae6ea2-gru_small__f-96__s0",
+   "run:scenarios/capacity_v1/20261006T094854Z-61014d0-e76a3912-linear_indicators__f-96__s0",
+   "scenarios/acc_recheck_h1.yaml:chan_norm",
+   "scenarios/acc_recheck_h1.yaml:no_skip",
+   "scenarios/capacity_v1.yaml:control",
+   "scenarios/capacity_v1.yaml:gru_small",
+   "scenarios/capacity_v1.yaml:linear_indicators",
+   "scenarios/micro_l2.yaml:focal",
+   "scenarios/micro_pnl_e1.yaml:db26"
+  ]
+ }
+}

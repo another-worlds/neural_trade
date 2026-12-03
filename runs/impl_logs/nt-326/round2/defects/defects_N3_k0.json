@@ -1,0 +1,930 @@
+[
+ {
+  "mutation": "x20",
+  "N": 3,
+  "k": 0,
+  "required": true,
+  "caught": true,
+  "violations": {
+   "indicator_output": [
+    "learnable_indicators"
+   ]
+  },
+  "n_violations": 1,
+  "messages": [
+   "9 of 82 indicator channels are constant on the census batch (std below 1e-06; smallest std 0, floor 0.00272, at most 0 constant allowed): the indicators carry no information (a forward multiplier on the logits saturates the alphas)"
+  ],
+  "values": {
+   "casimir": 0.01112448051571846,
+   "vac_overflow": 0.07369846105575562,
+   "coherence": 0.4530918300151825,
+   "vol": 0.002112725982442498,
+   "t_perp": 0.09929541498422623
+  },
+  "trained_weights": {
+   "lambda_vol": 0.10000000149011612,
+   "lambda_t_perp": 0.10000000149011612,
+   "lambda_casimir": 0.10000000149011612,
+   "lambda_vac_overflow": 0.10000000149011612
+  }
+ },
+ {
+  "mutation": "targets_only_tperp",
+  "N": 3,
+  "k": 0,
+  "required": true,
+  "caught": true,
+  "violations": {
+   "loss_at_init": [
+    "t_perp_total",
+    "total"
+   ],
+   "gradient_floor": [
+    "t_perp"
+   ],
+   "gradient_share": [
+    "t_perp"
+   ]
+  },
+  "n_violations": 8,
+  "messages": [
+   "loss term t_perp_total at initialisation is 0.000616148, its expectation is 0.0921831 (|diff| 0.0916 > allowed 0.000113): the term is not what its derivation says (w_tp * sum_h (ln mean (y - p)^2 - ln mean v)^2; 0 where the mean variance equals the mean squared residual)",
+   "loss term total at initialisation is 7.23888, its expectation is 7.33045 (|diff| 0.0916 > allowed 0.00735): the term is not what its derivation says (the weighted sum of the above exactly as the objective adds them (a term that never enters the total shows here))",
+   "the gradient of loss term 't_perp' to the trunk group is 0, below the floor 0.000571: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)",
+   "the share of loss term 't_perp' in the trunk group's gradient is 0.0000, outside the declared bounds [0.000267, 0.463]"
+  ],
+  "values": {
+   "casimir": 0.007388472091406584,
+   "vac_overflow": 0.0747489407658577,
+   "coherence": 0.4982220232486725,
+   "vol": 0.002099523087963462,
+   "t_perp": 0.0006161479977890849
+  },
+  "trained_weights": {
+   "lambda_vol": 0.10000000149011612,
+   "lambda_t_perp": 0.10000000149011612,
+   "lambda_casimir": 0.10000000149011612,
+   "lambda_vac_overflow": 0.10000000149011612
+  }
+ },
+ {
+  "mutation": "units_point_dollars",
+  "N": 3,
+  "k": 0,
+  "required": true,
+  "caught": true,
+  "violations": {
+   "loss_at_init": [
+    "point_h0",
+    "point_h1",
+    "point_h2",
+    "total"
+   ],
+   "units": [
+    "point_h0",
+    "point_h1",
+    "point_h2",
+    "total"
+   ]
+  },
+  "n_violations": 8,
+  "messages": [
+   "loss term point_h0 at initialisation is 26.3182, its expectation is 0.132563 (|diff| 26.2 > allowed 0.0263): the term is not what its derivation says (w_role * mean(log cosh(y - p)); y the scaled target, p the price head. For y ~ N(0, 1) about w (0.375 + 0.303 p^2) for |p| <= 1 (E[log cosh Z] = 0.375, E[sech^2)",
+   "loss term point_h1 at initialisation is 24.8166, its expectation is 0.134796 (|diff| 24.7 > allowed 0.0248): the term is not what its derivation says (w_role * mean(log cosh(y - p)); y the scaled target, p the price head. For y ~ N(0, 1) about w (0.375 + 0.303 p^2) for |p| <= 1 (E[log cosh Z] = 0.375, E[sech^2)",
+   "loss term point_h2 at initialisation is 23.7956, its expectation is 0.127726 (|diff| 23.7 > allowed 0.0238): the term is not what its derivation says (w_role * mean(log cosh(y - p)); y the scaled target, p the price head. For y ~ N(0, 1) about w (0.375 + 0.303 p^2) for |p| <= 1 (E[log cosh Z] = 0.375, E[sech^2)",
+   "loss term total at initialisation is 230.701, its expectation is 156.166 (|diff| 74.5 > allowed 0.231): the term is not what its derivation says (the weighted sum of the above exactly as the objective adds them (a term that never enters the total shows here))"
+  ],
+  "values": {
+   "casimir": 0.007388472091406584,
+   "vac_overflow": 0.0747489407658577,
+   "coherence": 0.4982220232486725,
+   "vol": 0.002099523087963462,
+   "t_perp": 0.09218308329582214
+  },
+  "trained_weights": {
+   "lambda_vol": 0.10000000149011612,
+   "lambda_t_perp": 0.10000000149011612,
+   "lambda_casimir": 0.10000000149011612,
+   "lambda_vac_overflow": 0.10000000149011612
+  }
+ },
+ {
+  "mutation": "skip_stop",
+  "N": 3,
+  "k": 0,
+  "required": true,
+  "caught": true,
+  "violations": {
+   "gradient_family": [
+    "skip"
+   ]
+  },
+  "n_violations": 1,
+  "messages": [
+   "loss term 'dir' gives variable direction_h0_skip/kernel:0 a gradient of 0, below the floor 5.55e-08: the skip path does not learn (a stop_gradient on it, or it is detached)"
+  ],
+  "values": {
+   "casimir": 0.007388472091406584,
+   "vac_overflow": 0.0747489407658577,
+   "coherence": 0.4982220232486725,
+   "vol": 0.002099523087963462,
+   "t_perp": 0.09218308329582214
+  },
+  "trained_weights": {
+   "lambda_vol": 0.10000000149011612,
+   "lambda_t_perp": 0.10000000149011612,
+   "lambda_casimir": 0.10000000149011612,
+   "lambda_vac_overflow": 0.10000000149011612
+  }
+ },
+ {
+  "mutation": "dead_casimir",
+  "N": 3,
+  "k": 0,
+  "required": true,
+  "caught": true,
+  "violations": {
+   "gradient_floor": [
+    "casimir"
+   ]
+  },
+  "n_violations": 3,
+  "messages": [
+   "the gradient of loss term 'casimir' to the trunk group is 0, below the floor 1.79e-06: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)",
+   "the gradient of loss term 'casimir' to the head group is 0, below the floor 1.16e-07: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)",
+   "the gradient of loss term 'casimir' to the indicator group is 0, below the floor 5.59e-07: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+  ],
+  "values": {
+   "casimir": 0.007388472091406584,
+   "vac_overflow": 0.0747489407658577,
+   "coherence": 0.4982220232486725,
+   "vol": 0.002099523087963462,
+   "t_perp": 0.09218308329582214
+  },
+  "trained_weights": {
+   "lambda_vol": 0.10000000149011612,
+   "lambda_t_perp": 0.10000000149011612,
+   "lambda_casimir": 0.10000000149011612,
+   "lambda_vac_overflow": 0.10000000149011612
+  }
+ },
+ {
+  "mutation": "casimir_hinge_cut",
+  "N": 3,
+  "k": 0,
+  "required": true,
+  "caught": true,
+  "violations": {
+   "gradient_floor": [
+    "casimir"
+   ]
+  },
+  "n_violations": 3,
+  "messages": [
+   "the gradient of loss term 'casimir' to the trunk group is 0, below the floor 1.79e-06: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)",
+   "the gradient of loss term 'casimir' to the head group is 0, below the floor 1.16e-07: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)",
+   "the gradient of loss term 'casimir' to the indicator group is 0, below the floor 5.59e-07: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+  ],
+  "values": {
+   "casimir": 0.007388472091406584,
+   "vac_overflow": 0.0747489407658577,
+   "coherence": 0.4982220232486725,
+   "vol": 0.002099523087963462,
+   "t_perp": 0.09218308329582214
+  },
+  "trained_weights": {
+   "lambda_vol": 0.10000000149011612,
+   "lambda_t_perp": 0.10000000149011612,
+   "lambda_casimir": 0.10000000149011612,
+   "lambda_vac_overflow": 0.10000000149011612
+  }
+ },
+ {
+  "mutation": "dead_coherence",
+  "N": 3,
+  "k": 0,
+  "required": true,
+  "caught": true,
+  "violations": {
+   "gradient_floor": [
+    "coherence"
+   ],
+   "gradient_share": [
+    "coherence"
+   ]
+  },
+  "n_violations": 6,
+  "messages": [
+   "the gradient of loss term 'coherence' to the trunk group is 0, below the floor 0.00142: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)",
+   "the share of loss term 'coherence' in the trunk group's gradient is 0.0000, outside the declared bounds [0.000228, 0.829]",
+   "the gradient of loss term 'coherence' to the head group is 0, below the floor 0.00012: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)",
+   "the share of loss term 'coherence' in the head group's gradient is 0.0000, outside the declared bounds [0.000628, 0.762]"
+  ],
+  "values": {
+   "casimir": 0.007388472091406584,
+   "vac_overflow": 0.0747489407658577,
+   "coherence": 0.4982220232486725,
+   "vol": 0.002099523087963462,
+   "t_perp": 0.09218308329582214
+  },
+  "trained_weights": {
+   "lambda_vol": 0.10000000149011612,
+   "lambda_t_perp": 0.10000000149011612,
+   "lambda_casimir": 0.10000000149011612,
+   "lambda_vac_overflow": 0.10000000149011612
+  }
+ },
+ {
+  "mutation": "dead_coherence_hinge",
+  "N": 3,
+  "k": 0,
+  "required": true,
+  "caught": true,
+  "violations": {
+   "gradient_floor": [
+    "coherence"
+   ],
+   "gradient_share": [
+    "coherence"
+   ]
+  },
+  "n_violations": 6,
+  "messages": [
+   "the gradient of loss term 'coherence' to the trunk group is 0, below the floor 0.00142: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)",
+   "the share of loss term 'coherence' in the trunk group's gradient is 0.0000, outside the declared bounds [0.000228, 0.829]",
+   "the gradient of loss term 'coherence' to the head group is 0, below the floor 0.00012: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)",
+   "the share of loss term 'coherence' in the head group's gradient is 0.0000, outside the declared bounds [0.000628, 0.762]"
+  ],
+  "values": {
+   "casimir": 0.007388472091406584,
+   "vac_overflow": 0.0747489407658577,
+   "coherence": 0.4982220232486725,
+   "vol": 0.002099523087963462,
+   "t_perp": 0.09218308329582214
+  },
+  "trained_weights": {
+   "lambda_vol": 0.10000000149011612,
+   "lambda_t_perp": 0.10000000149011612,
+   "lambda_casimir": 0.10000000149011612,
+   "lambda_vac_overflow": 0.10000000149011612
+  }
+ },
+ {
+  "mutation": "casimir_zero",
+  "N": 3,
+  "k": 0,
+  "required": true,
+  "caught": true,
+  "violations": {
+   "loss_at_init": [
+    "casimir_val"
+   ]
+  },
+  "n_violations": 1,
+  "messages": [
+   "loss term casimir_val at initialisation is 0, its expectation is 0.00738847 (|diff| 0.00739 > allowed 2.82e-05): the term is not what its derivation says (w_c * s_N * mean(sum_pairs relu(-s_a s_b) relu(-ln(mean(v_a, v_b)))), s = tanh(p / 0.5); 0 when the heads agree in sign or the variance is at least 1)"
+  ],
+  "values": {
+   "casimir": 0.0,
+   "vac_overflow": 0.0747489407658577,
+   "coherence": 0.4982220232486725,
+   "vol": 0.002099523087963462,
+   "t_perp": 0.09218308329582214
+  },
+  "trained_weights": {
+   "lambda_vol": 0.10000000149011612,
+   "lambda_t_perp": 0.10000000149011612,
+   "lambda_casimir": 0.10000000149011612,
+   "lambda_vac_overflow": 0.10000000149011612
+  }
+ },
+ {
+  "mutation": "dead_vac_overflow",
+  "N": 3,
+  "k": 0,
+  "required": true,
+  "caught": true,
+  "violations": {
+   "gradient_floor": [
+    "vac_overflow"
+   ]
+  },
+  "n_violations": 2,
+  "messages": [
+   "the gradient of loss term 'vac_overflow' to the trunk group is 0, below the floor 6.55e-05: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)",
+   "the gradient of loss term 'vac_overflow' to the indicator group is 0, below the floor 8.3e-06: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)"
+  ],
+  "values": {
+   "casimir": 0.007388472091406584,
+   "vac_overflow": 0.0747489407658577,
+   "coherence": 0.4982220232486725,
+   "vol": 0.002099523087963462,
+   "t_perp": 0.09218308329582214
+  },
+  "trained_weights": {
+   "lambda_vol": 0.10000000149011612,
+   "lambda_t_perp": 0.10000000149011612,
+   "lambda_casimir": 0.10000000149011612,
+   "lambda_vac_overflow": 0.10000000149011612
+  }
+ },
+ {
+  "mutation": "point_zero",
+  "N": 3,
+  "k": 0,
+  "required": true,
+  "caught": true,
+  "violations": {
+   "loss_at_init": [
+    "point_h0",
+    "point_h1",
+    "point_h2",
+    "total"
+   ]
+  },
+  "n_violations": 4,
+  "messages": [
+   "loss term point_h0 at initialisation is 0, its expectation is 0.455913 (|diff| 0.456 > allowed 0.000477): the term is not what its derivation says (w_role * mean(log cosh(y - p)); y the scaled target, p the price head. For y ~ N(0, 1) about w (0.375 + 0.303 p^2) for |p| <= 1 (E[log cosh Z] = 0.375, E[sech^2)",
+   "loss term point_h1 at initialisation is 0, its expectation is 0.564282 (|diff| 0.564 > allowed 0.000585): the term is not what its derivation says (w_role * mean(log cosh(y - p)); y the scaled target, p the price head. For y ~ N(0, 1) about w (0.375 + 0.303 p^2) for |p| <= 1 (E[log cosh Z] = 0.375, E[sech^2)",
+   "loss term point_h2 at initialisation is 0, its expectation is 0.527285 (|diff| 0.527 > allowed 0.000548): the term is not what its derivation says (w_role * mean(log cosh(y - p)); y the scaled target, p the price head. For y ~ N(0, 1) about w (0.375 + 0.303 p^2) for |p| <= 1 (E[log cosh Z] = 0.375, E[sech^2)",
+   "loss term total at initialisation is 6.91973, its expectation is 8.46721 (|diff| 1.55 > allowed 0.00849): the term is not what its derivation says (the weighted sum of the above exactly as the objective adds them (a term that never enters the total shows here))"
+  ],
+  "values": {
+   "casimir": 0.007388472091406584,
+   "vac_overflow": 0.0747489407658577,
+   "coherence": 0.4982220232486725,
+   "vol": 0.002099523087963462,
+   "t_perp": 0.09218308329582214
+  },
+  "trained_weights": {
+   "lambda_vol": 0.10000000149011612,
+   "lambda_t_perp": 0.10000000149011612,
+   "lambda_casimir": 0.10000000149011612,
+   "lambda_vac_overflow": 0.10000000149011612
+  }
+ },
+ {
+  "mutation": "targets_only_crps",
+  "N": 3,
+  "k": 0,
+  "required": true,
+  "caught": true,
+  "violations": {
+   "loss_at_init": [
+    "crps_h0",
+    "crps_h1",
+    "crps_h2",
+    "total"
+   ],
+   "gradient_floor": [
+    "crps"
+   ],
+   "gradient_share": [
+    "crps"
+   ]
+  },
+  "n_violations": 10,
+  "messages": [
+   "loss term crps_h0 at initialisation is 0.567194, its expectation is 0.630309 (|diff| 0.0631 > allowed 0.000651): the term is not what its derivation says (mean(sigma (w (2 Phi(w) - 1) + 2 phi(w) - 1/sqrt(pi))), w = (y - p) / sigma; about 0.56 sigma for y ~ N(p, sigma^2))",
+   "loss term crps_h1 at initialisation is 0.556046, its expectation is 0.746921 (|diff| 0.191 > allowed 0.000768): the term is not what its derivation says (mean(sigma (w (2 Phi(w) - 1) + 2 phi(w) - 1/sqrt(pi))), w = (y - p) / sigma; about 0.56 sigma for y ~ N(p, sigma^2))",
+   "loss term crps_h2 at initialisation is 0.587472, its expectation is 0.736665 (|diff| 0.149 > allowed 0.000758): the term is not what its derivation says (mean(sigma (w (2 Phi(w) - 1) + 2 phi(w) - 1/sqrt(pi))), w = (y - p) / sigma; about 0.56 sigma for y ~ N(p, sigma^2))",
+   "loss term total at initialisation is 8.38013, its expectation is 8.83415 (|diff| 0.454 > allowed 0.00885): the term is not what its derivation says (the weighted sum of the above exactly as the objective adds them (a term that never enters the total shows here))"
+  ],
+  "values": {
+   "casimir": 0.007388472091406584,
+   "vac_overflow": 0.0747489407658577,
+   "coherence": 0.4982220232486725,
+   "vol": 0.002099523087963462,
+   "t_perp": 0.09218308329582214
+  },
+  "trained_weights": {
+   "lambda_vol": 0.10000000149011612,
+   "lambda_t_perp": 0.10000000149011612,
+   "lambda_casimir": 0.10000000149011612,
+   "lambda_vac_overflow": 0.10000000149011612
+  }
+ },
+ {
+  "mutation": "units_crps_dollars",
+  "N": 3,
+  "k": 0,
+  "required": true,
+  "caught": true,
+  "violations": {
+   "loss_at_init": [
+    "crps_h0",
+    "crps_h1",
+    "crps_h2",
+    "total"
+   ],
+   "units": [
+    "crps_h0",
+    "crps_h1",
+    "crps_h2",
+    "total"
+   ]
+  },
+  "n_violations": 8,
+  "messages": [
+   "loss term crps_h0 at initialisation is 56.3706, its expectation is 0.630309 (|diff| 55.7 > allowed 0.0564): the term is not what its derivation says (mean(sigma (w (2 Phi(w) - 1) + 2 phi(w) - 1/sqrt(pi))), w = (y - p) / sigma; about 0.56 sigma for y ~ N(p, sigma^2))",
+   "loss term crps_h1 at initialisation is 60.5374, its expectation is 0.746921 (|diff| 59.8 > allowed 0.0606): the term is not what its derivation says (mean(sigma (w (2 Phi(w) - 1) + 2 phi(w) - 1/sqrt(pi))), w = (y - p) / sigma; about 0.56 sigma for y ~ N(p, sigma^2))",
+   "loss term crps_h2 at initialisation is 57.9235, its expectation is 0.736665 (|diff| 57.2 > allowed 0.0579): the term is not what its derivation says (mean(sigma (w (2 Phi(w) - 1) + 2 phi(w) - 1/sqrt(pi))), w = (y - p) / sigma; about 0.56 sigma for y ~ N(p, sigma^2))",
+   "loss term total at initialisation is 66.9731, its expectation is 49.7013 (|diff| 17.3 > allowed 0.067): the term is not what its derivation says (the weighted sum of the above exactly as the objective adds them (a term that never enters the total shows here))"
+  ],
+  "values": {
+   "casimir": 0.007388472091406584,
+   "vac_overflow": 0.0747489407658577,
+   "coherence": 0.4982220232486725,
+   "vol": 0.002099523087963462,
+   "t_perp": 0.09218308329582214
+  },
+  "trained_weights": {
+   "lambda_vol": 0.10000000149011612,
+   "lambda_t_perp": 0.10000000149011612,
+   "lambda_casimir": 0.10000000149011612,
+   "lambda_vac_overflow": 0.10000000149011612
+  }
+ },
+ {
+  "mutation": "dead_point",
+  "N": 3,
+  "k": 0,
+  "required": true,
+  "caught": true,
+  "violations": {
+   "gradient_floor": [
+    "point"
+   ],
+   "gradient_share": [
+    "point"
+   ]
+  },
+  "n_violations": 6,
+  "messages": [
+   "the gradient of loss term 'point' to the trunk group is 0, below the floor 0.00608: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)",
+   "the share of loss term 'point' in the trunk group's gradient is 0.0000, outside the declared bounds [0.00284, 0.981]",
+   "the gradient of loss term 'point' to the head group is 0, below the floor 0.000523: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)",
+   "the share of loss term 'point' in the head group's gradient is 0.0000, outside the declared bounds [0.00736, 0.649]"
+  ],
+  "values": {
+   "casimir": 0.007388472091406584,
+   "vac_overflow": 0.0747489407658577,
+   "coherence": 0.4982220232486725,
+   "vol": 0.002099523087963462,
+   "t_perp": 0.09218308329582214
+  },
+  "trained_weights": {
+   "lambda_vol": 0.10000000149011612,
+   "lambda_t_perp": 0.10000000149011612,
+   "lambda_casimir": 0.10000000149011612,
+   "lambda_vac_overflow": 0.10000000149011612
+  }
+ },
+ {
+  "mutation": "dead_crps",
+  "N": 3,
+  "k": 0,
+  "required": true,
+  "caught": true,
+  "violations": {
+   "gradient_floor": [
+    "crps"
+   ],
+   "gradient_share": [
+    "crps"
+   ]
+  },
+  "n_violations": 6,
+  "messages": [
+   "the gradient of loss term 'crps' to the trunk group is 0, below the floor 0.00168: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)",
+   "the share of loss term 'crps' in the trunk group's gradient is 0.0000, outside the declared bounds [0.00214, 0.688]",
+   "the gradient of loss term 'crps' to the head group is 0, below the floor 0.000192: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)",
+   "the share of loss term 'crps' in the head group's gradient is 0.0000, outside the declared bounds [0.00286, 0.571]"
+  ],
+  "values": {
+   "casimir": 0.007388472091406584,
+   "vac_overflow": 0.0747489407658577,
+   "coherence": 0.4982220232486725,
+   "vol": 0.002099523087963462,
+   "t_perp": 0.09218308329582214
+  },
+  "trained_weights": {
+   "lambda_vol": 0.10000000149011612,
+   "lambda_t_perp": 0.10000000149011612,
+   "lambda_casimir": 0.10000000149011612,
+   "lambda_vac_overflow": 0.10000000149011612
+  }
+ },
+ {
+  "mutation": "dead_hd",
+  "N": 3,
+  "k": 0,
+  "required": true,
+  "caught": true,
+  "violations": {
+   "gradient_floor": [
+    "hd"
+   ],
+   "gradient_share": [
+    "hd"
+   ]
+  },
+  "n_violations": 6,
+  "messages": [
+   "the gradient of loss term 'hd' to the trunk group is 0, below the floor 0.000419: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)",
+   "the share of loss term 'hd' in the trunk group's gradient is 0.0000, outside the declared bounds [0.000218, 0.828]",
+   "the gradient of loss term 'hd' to the head group is 0, below the floor 1.59e-05: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)",
+   "the share of loss term 'hd' in the head group's gradient is 0.0000, outside the declared bounds [2.73e-05, 0.264]"
+  ],
+  "values": {
+   "casimir": 0.007388472091406584,
+   "vac_overflow": 0.0747489407658577,
+   "coherence": 0.4982220232486725,
+   "vol": 0.002099523087963462,
+   "t_perp": 0.09218308329582214
+  },
+  "trained_weights": {
+   "lambda_vol": 0.10000000149011612,
+   "lambda_t_perp": 0.10000000149011612,
+   "lambda_casimir": 0.10000000149011612,
+   "lambda_vac_overflow": 0.10000000149011612
+  }
+ },
+ {
+  "mutation": "dead_tperp",
+  "N": 3,
+  "k": 0,
+  "required": true,
+  "caught": true,
+  "violations": {
+   "gradient_floor": [
+    "t_perp"
+   ],
+   "gradient_share": [
+    "t_perp"
+   ]
+  },
+  "n_violations": 6,
+  "messages": [
+   "the gradient of loss term 't_perp' to the trunk group is 0, below the floor 0.000571: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)",
+   "the share of loss term 't_perp' in the trunk group's gradient is 0.0000, outside the declared bounds [0.000267, 0.463]",
+   "the gradient of loss term 't_perp' to the head group is 0, below the floor 9.34e-05: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)",
+   "the share of loss term 't_perp' in the head group's gradient is 0.0000, outside the declared bounds [0.00123, 0.266]"
+  ],
+  "values": {
+   "casimir": 0.007388472091406584,
+   "vac_overflow": 0.0747489407658577,
+   "coherence": 0.4982220232486725,
+   "vol": 0.002099523087963462,
+   "t_perp": 0.09218308329582214
+  },
+  "trained_weights": {
+   "lambda_vol": 0.10000000149011612,
+   "lambda_t_perp": 0.10000000149011612,
+   "lambda_casimir": 0.10000000149011612,
+   "lambda_vac_overflow": 0.10000000149011612
+  }
+ },
+ {
+  "mutation": "price_x1000",
+  "N": 3,
+  "k": 0,
+  "required": true,
+  "caught": true,
+  "violations": {
+   "gradient_floor": [
+    "vol"
+   ],
+   "gradient_share": [
+    "hd",
+    "inter_reg",
+    "vol"
+   ]
+  },
+  "n_violations": 9,
+  "messages": [
+   "the gradient of loss term 'vol' to the trunk group is 0, below the floor 3.62e-05: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)",
+   "the share of loss term 'vol' in the trunk group's gradient is 0.0000, outside the declared bounds [2.52e-05, 1]",
+   "the gradient of loss term 'vol' to the head group is 0, below the floor 4.67e-06: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)",
+   "the share of loss term 'vol' in the head group's gradient is 0.0000, outside the declared bounds [1.34e-05, 1]"
+  ],
+  "values": {
+   "casimir": 0.01510960515588522,
+   "vac_overflow": 0.09971600025892258,
+   "coherence": 3.6762783527374268,
+   "vol": 0.10000000149011612,
+   "t_perp": 25.066997528076172
+  },
+  "trained_weights": {
+   "lambda_vol": 0.10000000149011612,
+   "lambda_t_perp": 0.10000000149011612,
+   "lambda_casimir": 0.10000000149011612,
+   "lambda_vac_overflow": 0.10000000149011612
+  }
+ },
+ {
+  "mutation": "lr_tiny",
+  "N": 3,
+  "k": 0,
+  "required": true,
+  "caught": true,
+  "violations": {
+   "overfit": [
+    "(train_step)"
+   ]
+  },
+  "n_violations": 1,
+  "messages": [
+   "10 optimizer steps on one fixed batch (one fixed noise draw) lowered its training loss by 0.0000 (from 8.577 to 8.576 after the last update); at least 0.11 is required: the real setup cannot even fit one batch (learning rate, clip, a frozen or detached path)"
+  ],
+  "values": {
+   "casimir": null,
+   "vac_overflow": null,
+   "coherence": null,
+   "vol": null,
+   "t_perp": null
+  },
+  "trained_weights": {
+   "lambda_vol": 0.10000000149011612,
+   "lambda_t_perp": 0.10000000149011612,
+   "lambda_casimir": 0.10000000149011612,
+   "lambda_vac_overflow": 0.10000000149011612
+  }
+ },
+ {
+  "mutation": "noop_apply",
+  "N": 3,
+  "k": 0,
+  "required": true,
+  "caught": true,
+  "violations": {
+   "overfit": [
+    "(train_step)"
+   ]
+  },
+  "n_violations": 1,
+  "messages": [
+   "10 optimizer steps on one fixed batch (one fixed noise draw) lowered its training loss by 0.0000 (from 8.577 to 8.577 after the last update); at least 0.11 is required: the real setup cannot even fit one batch (learning rate, clip, a frozen or detached path)"
+  ],
+  "values": {
+   "casimir": null,
+   "vac_overflow": null,
+   "coherence": null,
+   "vol": null,
+   "t_perp": null
+  },
+  "trained_weights": {
+   "lambda_vol": 0.10000000149011612,
+   "lambda_t_perp": 0.10000000149011612,
+   "lambda_casimir": 0.10000000149011612,
+   "lambda_vac_overflow": 0.10000000149011612
+  }
+ },
+ {
+  "mutation": "dead_vol",
+  "N": 3,
+  "k": 0,
+  "required": true,
+  "caught": true,
+  "violations": {
+   "gradient_floor": [
+    "vol"
+   ],
+   "gradient_share": [
+    "vol"
+   ]
+  },
+  "n_violations": 6,
+  "messages": [
+   "the gradient of loss term 'vol' to the trunk group is 0, below the floor 3.62e-05: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)",
+   "the share of loss term 'vol' in the trunk group's gradient is 0.0000, outside the declared bounds [2.52e-05, 1]",
+   "the gradient of loss term 'vol' to the head group is 0, below the floor 4.67e-06: the term does not reach its parameters (computed from targets alone, behind a stop_gradient, or saturated)",
+   "the share of loss term 'vol' in the head group's gradient is 0.0000, outside the declared bounds [1.34e-05, 1]"
+  ],
+  "values": {
+   "casimir": 0.007388472091406584,
+   "vac_overflow": 0.0747489407658577,
+   "coherence": 0.4982220232486725,
+   "vol": 0.002099523087963462,
+   "t_perp": 0.09218308329582214
+  },
+  "trained_weights": {
+   "lambda_vol": 0.10000000149011612,
+   "lambda_t_perp": 0.10000000149011612,
+   "lambda_casimir": 0.10000000149011612,
+   "lambda_vac_overflow": 0.10000000149011612
+  }
+ },
+ {
+  "mutation": "lam:LAMBDA_CASIMIR:1000",
+  "N": 3,
+  "k": 0,
+  "required": true,
+  "caught": true,
+  "violations": {
+   "gradient_share": [
+    "casimir"
+   ]
+  },
+  "n_violations": 3,
+  "messages": [
+   "the share of loss term 'casimir' in the trunk group's gradient is 0.8192, outside the declared bounds [0, 0.0529]",
+   "the share of loss term 'casimir' in the head group's gradient is 0.8802, outside the declared bounds [0, 0.0992]",
+   "the share of loss term 'casimir' in the indicator group's gradient is 0.8231, outside the declared bounds [0, 0.163]"
+  ],
+  "values": {
+   "casimir": 7.388471603393555,
+   "vac_overflow": 0.0747489407658577,
+   "coherence": 0.4982220232486725,
+   "vol": 0.002099523087963462,
+   "t_perp": 0.09218308329582214
+  },
+  "trained_weights": {
+   "lambda_vol": 0.10000000149011612,
+   "lambda_t_perp": 0.10000000149011612,
+   "lambda_casimir": 100.0,
+   "lambda_vac_overflow": 0.10000000149011612
+  }
+ },
+ {
+  "mutation": "lam:LAMBDA_VAC_OVERFLOW:1000",
+  "N": 3,
+  "k": 0,
+  "required": true,
+  "caught": true,
+  "violations": {
+   "gradient_share": [
+    "vac_overflow"
+   ]
+  },
+  "n_violations": 2,
+  "messages": [
+   "the share of loss term 'vac_overflow' in the trunk group's gradient is 0.2978, outside the declared bounds [0, 0.0458]",
+   "the share of loss term 'vac_overflow' in the indicator group's gradient is 0.2790, outside the declared bounds [0, 0.0764]"
+  ],
+  "values": {
+   "casimir": 0.007388472091406584,
+   "vac_overflow": 74.74893951416016,
+   "coherence": 0.4982220232486725,
+   "vol": 0.002099523087963462,
+   "t_perp": 0.09218308329582214
+  },
+  "trained_weights": {
+   "lambda_vol": 0.10000000149011612,
+   "lambda_t_perp": 0.10000000149011612,
+   "lambda_casimir": 0.10000000149011612,
+   "lambda_vac_overflow": 100.0
+  }
+ },
+ {
+  "mutation": "lam:LAMBDA_T_PERP:100",
+  "N": 3,
+  "k": 0,
+  "required": true,
+  "caught": true,
+  "violations": {
+   "gradient_share": [
+    "t_perp"
+   ]
+  },
+  "n_violations": 3,
+  "messages": [
+   "the share of loss term 't_perp' in the trunk group's gradient is 0.8451, outside the declared bounds [0.000267, 0.463]",
+   "the share of loss term 't_perp' in the head group's gradient is 0.8815, outside the declared bounds [0.00123, 0.266]",
+   "the share of loss term 't_perp' in the indicator group's gradient is 0.8887, outside the declared bounds [0.000222, 0.664]"
+  ],
+  "values": {
+   "casimir": 0.007388472091406584,
+   "vac_overflow": 0.0747489407658577,
+   "coherence": 0.4982220232486725,
+   "vol": 0.002099523087963462,
+   "t_perp": 9.218308448791504
+  },
+  "trained_weights": {
+   "lambda_vol": 0.10000000149011612,
+   "lambda_t_perp": 10.0,
+   "lambda_casimir": 0.10000000149011612,
+   "lambda_vac_overflow": 0.10000000149011612
+  }
+ },
+ {
+  "mutation": "info:LAMBDA_CASIMIR:10",
+  "N": 3,
+  "k": 0,
+  "required": false,
+  "caught": false,
+  "violations": {},
+  "n_violations": 0,
+  "messages": [],
+  "values": {
+   "casimir": 0.07388471812009811,
+   "vac_overflow": 0.0747489407658577,
+   "coherence": 0.4982220232486725,
+   "vol": 0.002099523087963462,
+   "t_perp": 0.09218308329582214
+  },
+  "trained_weights": {
+   "lambda_vol": 0.10000000149011612,
+   "lambda_t_perp": 0.10000000149011612,
+   "lambda_casimir": 1.0,
+   "lambda_vac_overflow": 0.10000000149011612
+  }
+ },
+ {
+  "mutation": "info:LAMBDA_CASIMIR:100",
+  "N": 3,
+  "k": 0,
+  "required": false,
+  "caught": true,
+  "violations": {
+   "gradient_share": [
+    "casimir"
+   ]
+  },
+  "n_violations": 3,
+  "messages": [
+   "the share of loss term 'casimir' in the trunk group's gradient is 0.3119, outside the declared bounds [0, 0.0529]",
+   "the share of loss term 'casimir' in the head group's gradient is 0.4235, outside the declared bounds [0, 0.0992]",
+   "the share of loss term 'casimir' in the indicator group's gradient is 0.3175, outside the declared bounds [0, 0.163]"
+  ],
+  "values": {
+   "casimir": 0.7388471961021423,
+   "vac_overflow": 0.0747489407658577,
+   "coherence": 0.4982220232486725,
+   "vol": 0.002099523087963462,
+   "t_perp": 0.09218308329582214
+  },
+  "trained_weights": {
+   "lambda_vol": 0.10000000149011612,
+   "lambda_t_perp": 0.10000000149011612,
+   "lambda_casimir": 10.0,
+   "lambda_vac_overflow": 0.10000000149011612
+  }
+ },
+ {
+  "mutation": "info:LAMBDA_VAC_OVERFLOW:100",
+  "N": 3,
+  "k": 0,
+  "required": false,
+  "caught": true,
+  "violations": {
+   "gradient_share": [
+    "vac_overflow"
+   ]
+  },
+  "n_violations": 2,
+  "messages": [
+   "the share of loss term 'vac_overflow' in the trunk group's gradient is 0.1691, outside the declared bounds [0, 0.0458]",
+   "the share of loss term 'vac_overflow' in the indicator group's gradient is 0.1470, outside the declared bounds [0, 0.0764]"
+  ],
+  "values": {
+   "casimir": 0.007388472091406584,
+   "vac_overflow": 7.474894046783447,
+   "coherence": 0.4982220232486725,
+   "vol": 0.002099523087963462,
+   "t_perp": 0.09218308329582214
+  },
+  "trained_weights": {
+   "lambda_vol": 0.10000000149011612,
+   "lambda_t_perp": 0.10000000149011612,
+   "lambda_casimir": 0.10000000149011612,
+   "lambda_vac_overflow": 10.0
+  }
+ },
+ {
+  "mutation": "info:LAMBDA_HD:1000",
+  "N": 3,
+  "k": 0,
+  "required": false,
+  "caught": true,
+  "violations": {
+   "gradient_share": [
+    "crps",
+    "hd",
+    "nll",
+    "point",
+    "vol"
+   ]
+  },
+  "n_violations": 9,
+  "messages": [
+   "the share of loss term 'point' in the trunk group's gradient is 0.0024, outside the declared bounds [0.00284, 0.981]",
+   "the share of loss term 'point' in the indicator group's gradient is 0.0013, outside the declared bounds [0.00441, 1]",
+   "the share of loss term 'nll' in the trunk group's gradient is 0.0023, outside the declared bounds [0.00323, 1]",
+   "the share of loss term 'nll' in the indicator group's gradient is 0.0010, outside the declared bounds [0.00239, 1]"
+  ],
+  "values": {
+   "casimir": 0.007388472091406584,
+   "vac_overflow": 0.0747489407658577,
+   "coherence": 0.4982220232486725,
+   "vol": 0.002099523087963462,
+   "t_perp": 0.09218308329582214
+  },
+  "trained_weights": {
+   "lambda_vol": 0.10000000149011612,
+   "lambda_t_perp": 0.10000000149011612,
+   "lambda_casimir": 0.10000000149011612,
+   "lambda_vac_overflow": 0.10000000149011612
+  }
+ }
+]
