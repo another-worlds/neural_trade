@@ -792,7 +792,16 @@ learning-rate change (what an autopilot may do is STATUS question F).
   `runs/impl_logs/nt-327/thresholds_v1.sha256` and a test fails when the file changes. Switch the monitor off with
   `enabled: false` there (no Config field exists for it). A different set is a new file; build a monitor with
   `build_monitor(..., thresholds_path=...)` or `TrainingMonitor(thresholds_path=...)`.
-- **Recalibrating (a v2 only).**
+- **Thresholds v2** (NT-333): `configs/monitor_thresholds_v2.yaml`, frozen (D-064), sha256
+  `325fb15963c7640ce57274ca0bb65d0b1fea2d8332893e561d81a8662e73b078` (`runs/experiments/monitor_v2/thresholds_v2.sha256`;
+  no test pins it yet). It applies v1's rules to 18 healthy cells of the default network since NT-323 on the Binance
+  timed layout (9 dev folds x 2 seeds). Its output-probe and step detectors come from those cells' own `probe.jsonl`
+  and `steps.jsonl`, not from tiny CPU runs. Six thresholds differ from v1 (`loss_spike`, `p_up_constant`,
+  `sigma_collapse`, `sigma_explode`, `gap_growth`, `val_far_below_baseline`). `grad_share_*` keep v1's structural values,
+  because `PROBE_GRADIENTS: true` fails on the GPU. SPEC, numbers and limits: `runs/experiments/monitor_v2/REPORT.md`.
+  The trainer still loads v1. A run uses v2 only through `thresholds_path`. v1 is unchanged.
+- **Recalibrating (a new version only).** v2 was made by `runs/experiments/monitor_v2/calibrate_v2.py`. It calls this
+  script's functions on an explicit list of cells and feeds `tiny_rule` the cells' own `probe.jsonl` and `steps.jsonl`.
   `PYTHONPATH=<checkout>/src CUDA_VISIBLE_DEVICES=-1 python scripts/calibrate_monitor.py --runs runs --out <dir>` replays
   every healthy stored `metrics.jsonl` through the same detector code (all of them are the calibration set), writes the file rounded outward, replays it, and prints each detector's false-alarm rate per population (control-like, hygiene, all; `false_alarm_rates_replayed.md`).
   `--tiny <json>` records the probe and step statistics stored runs lack on tiny healthy CPU trainings; `--write-yaml <file> --tiny-json <json>` writes the thresholds file.
