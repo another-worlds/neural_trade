@@ -8,7 +8,12 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
   editable install points at the deleted `D:/nt` path, so every command sets `PYTHONPATH=<checkout>/src` (question A).
 - **CI:** green on ddfd9be5 (run 46970116426). Before the night's last push, on 9846037b: fast suite 3766 passed after one
   evidence fix (`D:/Разобрать/nt/nt_qa/night_1203/fast_suite.log`), slow suite 79 passed (`slow_suite.log`), golden equal.
-  CI on the last push: see the backlog lines of NT-325, NT-328, NT-331, NT-309 and NT-340.
+  - CI on 161c6b9b failed on two CI-only test issues, both fixed:
+    - the panel-resume test raced a sweep that outran its 300 s wait (b539b0d1);
+    - the NT-340 probe-value test compared Linux values with a Windows fixture (4ae1f974; NT-346).
+  - CI on 4ae1f974 (run 47010990905) was still running at 07:00. **Next session, first:** check that run. If green,
+    set NT-325, NT-328, NT-331, NT-309, NT-332 and NT-340 to done with that run id, and rebuild the hub (their features
+    become «готово»).
 - **Model quality** (unchanged tonight): the default network is the hygiene bundle (D-073, NT-323 done), level with HAR
   and a 13-feature logistic on the same bars, not above them. New: every report carries the honest yardsticks (NT-309):
   rv_gauss, HAR, contrarian, unmasked AUC, and the network-minus-baseline gaps with the report's own noise z. On four
