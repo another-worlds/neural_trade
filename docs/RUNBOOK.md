@@ -853,7 +853,9 @@ bundle yet counts). `panel.widget()` has one tab per view and `panel.watch()` re
 since the last refresh), never touches the training.
 
 - **Views.** Alarms (every detector of the thresholds file on a step axis, each alarm's value, likely cause and what to
-  check); losses per term (the total against optimizer steps, then every term per horizon, training dotted, validation
+  check; the subtitle names the run's own file, `RunView.thresholds_file`: `monitor.json`'s `thresholds_file`, and v1 for
+  a record from before NT-333; when the recorded full path is gone the panel reads that file in this checkout, NT-333);
+  losses per term (the total against optimizer steps, then every term per horizon, training dotted, validation
   solid); gradients and the learning rate (norms against the clip level, the clipped share against the monitor's line,
   LR, the gradient share per term, the terms' value shares, the loss weights against the calibration clamp);
   saturation (Bi-GRU output, up calls, the variance floor, the spread of P(up), sigma against the target's spread,
