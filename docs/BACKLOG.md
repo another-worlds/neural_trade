@@ -5045,7 +5045,14 @@ changes).
 **The hub's data model (phase P0): standard schemas, one generator from repository files, tolerances, the roles registry**
 
 - **status:** in-progress (2026-12-03 evening): `implementer` (Opus medium) on `nt-349` from 45946645, worktree
-  `D:/Разобрать/nt/nt_349` (filed the same day by the lead; the owner approved G0, D-079)
+  `D:/Разобрать/nt/nt_349` (filed the same day by the lead; the owner approved G0, D-079).
+  - Round 1 (~257k tokens, ~18 min): code 0b7b2ebf, logs 727c6144, all 8 criteria claimed.
+    - 17 schemas, 20 tests; the model has 15 tolerances, 12 roles, 16 RAID entries and 19 items in flight;
+    - fast suite 3787 passed (5 min 32 s); ruff clean on `src tests scripts docs/hub`. 38 older ruff errors in
+      `docs/presentation/strategy_vision/scripts/` predate the item.
+  - The lead's follow-up, before QA: reversibility comes from `content.py` (the lead's judgement), and `delegable` is a
+    separate property derived from the never-list; RAID entries get stable ids for NT-350's Russian titles.
+  - QA next: `qa`, batched with NT-351.
 - **priority / type / role:** P1 / feature / implementer; QA: `qa` (owner-visible numbers)
 - **area:**
   - new: `docs/hub/schema/*.schema.json`, `docs/hub/model.py`, `docs/hub/roles.json`, `docs/hub/delegation.json`,

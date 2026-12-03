@@ -3,6 +3,17 @@
 _Rewritten at the end of every session by the `/handoff` skill. Last update: 2026-12-03 evening (D-078: the hub vision board's
 round 6, graphics first, after the owner's critique)._
 
+## Tonight (2026-12-03 20:09 to 2026-12-04 09:00, D-080)
+
+- **Order:**
+  1. Track HUB: NT-349, then its QA batched with NT-351, then NT-350, then republishing the hub;
+  2. NT-326 repair round 1, then qa-deep, merge and the slow suite, then NT-329;
+  3. the experimenter slot: NT-333;
+  4. the lead: NT-336's code read;
+  5. then STATUS "Next".
+- **GPU budget, stated before the first launch:** NT-333 up to its 3 GPU-hours (its SPEC states the measured plan). No
+  other GPU job is planned; NT-336 waits for question G.
+
 ## Where things stand
 
 - **Branch** `remediation/plan` (master untouched at 7002a71; D-054). **Working copy `D:/Разобрать/nt/neural_trade`**: the

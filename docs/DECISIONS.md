@@ -93,6 +93,7 @@ that extend or partly replace an entry.
 | D-077 | Maths on Opus max; Sonnet only as a watcher; stale items off-plan; the owner's questions on a hub tab | owner (what counts as maths, the other roles' effort, the tab's form: lead's) | |
 | D-078 | Owner pages put graphics first, and a text budget checks every section | owner (the budgets and the check: lead's) | |
 | D-079 | G0 approved: the hub redesign runs P0 and P1 to gate G2; roles get holders, and an agent may hold a person's role within the owner's tolerances | owner (the design of holders and delegation: lead's) | |
+| D-080 | The night of 2026-12-03/04: the whole computer until 09:00; tasks autonomously in priority order | owner (the GPU and order readings: lead's) | |
 
 ## D-001 Stay on TensorFlow 2.10 / Keras 2 (owner, 2026-09-22)
 - **Context:** TF 2.10 is the last release with native Windows GPU support; the owner trains on a
@@ -1200,3 +1201,25 @@ that extend or partly replace an entry.
 - **Consequence:** NT-349 (P0: the data model, schemas, tolerances, roles registry), NT-350 (P1: the new hub page),
   NT-351 (the delegate and the newcomer agent); ROADMAP "Track HUB"; OPERATING_MODEL "Role holders and delegation";
   `.claude/hooks/agent_guard.py` (the two new roles).
+
+## D-080 The night of 2026-12-03/04: the whole computer until 09:00, tasks by priority (owner, 2026-12-03)
+- **Owner (verbatim, 20:09):** «оставляю эту сессию на ночь. полностью займи компьютер и ресурсы до 9 утра. работай над
+  задачами автономно в порядке приоритета»
+- **Decision (owner):** the lead works autonomously through the night until 09:00, uses the computer fully, and takes
+  tasks in priority order.
+- **Lead's readings (the owner may correct each):**
+  1. **The order is OPERATING_MODEL "Picking the next item":**
+     - first the items the owner named this session: Track HUB (NT-349, NT-350, NT-351);
+     - then STATUS "Next": NT-326's repair, NT-329, the monitor follow-ups;
+     - the experimenter slot: NT-333;
+     - the lead: NT-336's code read.
+     Two implementers and one experimenter may run in parallel on disjoint files.
+  2. **"Fully" means every slot works and the GPU runs the backlog's GPU items.** As in D-076, the standing limits hold:
+     - one GPU job at a time, under the RUNBOOK GPU rules;
+     - at most 3 GPU-hours per item;
+     - never two full suites at once (D-048);
+     - the owner's other project is never touched.
+  3. **The grant does not answer question G.** NT-336 needs a quiet machine, and tonight the machine is busy by the
+     owner's wish. NT-336's extra GPU time therefore waits for G.
+  4. The night ends with the handoff: STATUS, the hub rebuilt and republished, commit, push, CI.
+- **Consequence:** STATUS (the night's plan and GPU budget, stated before the first launch); the agent ledger of the night.
