@@ -215,7 +215,9 @@ def done_since_handoff(root, items):
     (NT-350 criterion 2: what a first visit to the desk counts). The older BACKLOG is read with `git show` and parsed by
     the same parser. Without that commit or its BACKLOG (a shallow clone, as in CI) the commit and date are null and the
     list is empty."""
-    head = git(root, "log", "-1", "--grep=^Handoff:", "--format=%H %cs").split()
+    # the newest commit whose subject (not a body line) starts with "Handoff:"
+    head = next(([h, d] for h, d, *sub in (ln.split(" ", 2) for ln in git(root, "log", "--format=%H %cs %s").splitlines())
+                 if sub and sub[0].startswith("Handoff:")), [])
     old = git(root, "show", f"{head[0]}:docs/BACKLOG.md") if len(head) == 2 else ""
     if not old:
         return {"commit": None, "date": None, "ids": []}

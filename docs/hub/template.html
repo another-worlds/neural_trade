@@ -368,7 +368,7 @@ function s1(el){
     <div class="col">${PN("Цель MVP: лучше простых моделей", "goal", SRC("docs/STATUS.md", "качество"), '<div class="chips" style="margin-top:8px"><span class="rule"><i>○</i>направление — вровень с логистикой</span></div>')}${PN("Вехи MVP", "miles1", SRC("docs/ROADMAP.md", "ROADMAP"))}</div></div>`;
   const byDay = {}; BL.done_recent.forEach(x => { byDay[x.date] = (byDay[x.date] || []).concat(x.id); });
   const d7 = Array.from({length: 7}, (_, i) => { const d = iso(new Date(noon(TODAY).getTime() - (6 - i) * 864e5)); return {v: (byDay[d] || []).length, tip: `<b>${dd(d)}</b>: готово ${(byDay[d] || []).length}<br>${(byDay[d] || []).join(", ")}`}; });
-  V.spark($("#k1"), d7, {first: "неделю назад", last: "сегодня"});
+  V.spark($("#k1"), d7, {first: "по дням закрытия · неделю назад", last: "сегодня"});
   V.tip(el.querySelector(".kpi .kb"), `<b>Готово ${LAST.handoff ? "с последней передачи смены" : "с вашего прошлого визита"}</b>: ${doneSince}<br>` +
     (LAST.ids.map(id => `${id} ${esc(titleOf(id, ""))}`).join("<br>") || "—") +
     (LAST.handoff ? `<br>сравнение с бэклогом коммита ${esc(DSH.commit || "")}` : "<br>сравнение с тем, что страница показала вам в прошлый раз") +
@@ -466,20 +466,24 @@ function s6(el){
   const issues = M.raid.filter(r => r.kind === "issue"), defects = issues.filter(r => r.rule === "known defect"), assum = M.raid.filter(r => r.kind === "assumption");
   const RT = DATA.raid_ru, KIND = {issue: ["Проблема", K.bad], risk: ["Риск", K.warn], assumption: ["Допущение", K.warn], dependency: ["Зависимость", K.owner]};
   const sp = FX.speed_steps, spDate = ((FX.health.speed || "").match(/on (\d{4}-\d\d-\d\d)/) || [])[1];
-  const ok = ciOk(), calls = M.agent_calls.source === "absent" ? [] : M.agent_calls.calls;
+  const ok = ciOk(), calls = M.agent_calls.source === "absent" ? [] : M.agent_calls.calls, cdays = calls.map(c => c.day).sort();
   el.innerHTML = HD("состояние", "Здоровье и ресурсы", "CI, скорость, дефекты, риски, затраты") +
   HL(`CI ${ok ? "зелёный" : "красный"}; ${defects.length} ${plural(defects.length, "дефект", "дефекта", "дефектов")}${FX.speed_pct != null ? `; шаг медленнее на ${ru(FX.speed_pct, 1)}%` : ""}`,
      M.raid.find(r => r.id === "issue:NT-336") ? `ведущий: ${item("NT-336")} после ответа G` : "") +
   `<div class="g4">${KPI(ok ? "● зелёный" : "▲ красный", "CI", "h1", ok ? "ok" : "bad")}${KPI(FX.speed_pct != null ? `+${ru(FX.speed_pct, 1)}%` : "—", "шаг обучения, с/шаг", "h2", "mid")}${KPI(`▲ ${defects.length}`, plural(defects.length, "известный дефект", "известных дефекта", "известных дефектов"), "h3", "bad")}${KPI(`◆ ${assum.length}`, plural(assum.length, "допущение о данных", "допущения о данных", "допущений о данных"), "h4", "mid")}</div>
   <div class="g2 w11">${PN('Риски, проблемы, допущения, зависимости <span class="est">оценка ведущего</span>', "raid", SRC("docs/STATUS.md", "STATUS"), '<div id="raidl" class="vzbox" style="margin-top:8px"></div>')}
     <div class="col">${PN("Пределы и их расход", "tol6", SRC("docs/OPERATING_MODEL.md", "OPERATING_MODEL"))}${PN("Токены по задачам, млн", "tok6", SRC("docs/STATUS.md", "журнал агентов"))}</div></div>
-  <div class="g2 w11">${PN("GPU по задачам", "gpu6", SRC("docs/STATUS.md", "STATUS"))}${calls.length ? PN("Вызовы агентов", "calls6", "") : PN("Прогоны по неделям", "runs6", `<a class="srcl" href="${TREE}runs" target="_blank" rel="noopener">↗ runs/</a>`)}</div>`;
+  <div class="g2 w11">${PN("GPU по задачам", "gpu6", SRC("docs/STATUS.md", "STATUS"))}${PN("Прогоны по неделям", "runs6", `<a class="srcl" href="${TREE}runs" target="_blank" rel="noopener">↗ runs/</a>`)}</div>` +
+  (calls.length ? PN(`Вызовы агентов, ${dd(cdays[0], "short")} — ${dd(cdays[cdays.length - 1], "short")}`, "calls6", "",
+    '<div class="note">источник — журнал вызовов на машине ведущего; в репозиторий он не входит</div>') : "");
   V.strip($("#h1"), CIH(), {lastText: FX.ci_latest.sha});
   if (sp) V.bars($("#h2"), [{label: spDate ? dd(spDate, "short") : "раньше", value: sp[1], text: ru(sp[1], 4), color: K.queue, tip: `эталонный прогон ${spDate || ""}`},
     {label: "сейчас", value: sp[0], text: ru(sp[0], 4), color: K.warn, tip: `сейчас: медленнее на ${ru(FX.speed_pct, 1)}% (D-018)`}], {labelW: 52, rowH: 22, valW: 52, top: 0});
   
   const STW = {todo: "в очереди", blocked: "стоит", "in-progress": "в работе", done: "готово", dropped: "снята"};
-  const resp = t => String(t || "").replace(/\((todo|blocked|in-progress|done|dropped)\)/g, (_, w) => `(${STW[w]})`);
+  const STOPID = new Set(F.filter(isStop).map(f => f.id));   // blocked or waiting for the owner: «стоит» (criterion 11)
+  const resp = t => String(t || "").replace(/(NT-\d+) \((todo|blocked|in-progress|done|dropped)\)/g, (m, id, w) => `${id} (${STOPID.has(id) ? "стоит" : STW[w]})`)
+    .replace(/\((todo|blocked|in-progress|done|dropped)\)/g, (_, w) => `(${STW[w]})`);
   const tipR = (r, n) => `<b>${n}. ${KIND[r.kind][0]}: ${esc(RT[r.id])}</b><br>вероятность ${r.likelihood} из 3 · влияние ${r.impact} из 3<br>владелец: ${esc((ROLE[r.owner_role] || {name: r.owner_role}).name)}<br>что делаем: ${esc(resp(r.response))}<br>пересмотр: ${dd(r.review)}`;
   V.waffle($("#h3"), defects.map(r => ({color: K.bad, sym: "▲", tip: `<b>${esc(RT[r.id])}</b><br>${esc(resp(r.response))}`})), {size: 24});
   V.waffle($("#h4"), assum.map(r => ({color: K.warn, sym: "◆", tip: `<b>${esc(RT[r.id])}</b><br>${esc(resp(r.response))}`})), {size: 24});
@@ -506,8 +510,11 @@ function s6(el){
     text: x.unit === "h" ? ru(x.value, 2) + " ч" : ru(x.value, 0) + " мин", color: K.warn, tip: `<b>${/NT-/.test(x.what) ? esc(x.what) + " " + esc(titleOf(x.what, "")) : "ноутбуки: обычный прогон ноутбуков"}</b>`})),
     gl != null ? {labelW: 80, rowH: 34, valW: 54, max: gl * 60, target: gl * 60, targetText: `предел задачи — ${gl} ч`} : {labelW: 80, rowH: 34, valW: 54});
   if (calls.length){ const by = {}; calls.forEach(c => { by[c.agent_type] = (by[c.agent_type] || 0) + c.n; });
-    V.bars($("#calls6"), Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, n]) => ({label: k, value: n, color: K.agent, tip: `<b>${esc(k)}</b>: вызовов ${n}`})), {labelW: 110, rowH: 26, valW: 34}); }
-  else { const wk = M.runs_per_week, byW = Object.fromEntries(wk.map(w => [w.week, w.n])), rows = [];
+    const BUILT = {Explore: "встроенный агент Explore", Plan: "встроенный агент Plan", "claude-code-guide": "встроенный справочный агент",
+      "general-purpose": "общий агент", claude: "общий агент"}, nm = k => (ROLE[k] && ROLE[k].name) || BUILT[k] || k;
+    V.bars($("#calls6"), Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, n]) => ({label: nm(k), value: n, color: K.agent,
+      tip: `<b>${esc(nm(k))}</b> · ${esc(k)}: вызовов ${n}`})), {labelW: 210, rowH: 26, valW: 40}); }
+  { const wk = M.runs_per_week, byW = Object.fromEntries(wk.map(w => [w.week, w.n])), rows = [];
     for (let t = noon(wk[0].week); iso(t) <= wk[wk.length - 1].week; t = new Date(t.getTime() + 7 * 864e5)){ const k = iso(t), n = byW[k] || 0;
       rows.push({v: n, tick: t.getDate() <= 7 ? dd(k, "short").replace(/^\d+ /, "") : "", tip: `<b>неделя с ${dd(k)}</b>: ${n ? "прогонов " + n : "прогонов нет"}`}); }
     V.columns($("#runs6"), rows, {h: 150}); }

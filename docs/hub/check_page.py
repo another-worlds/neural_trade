@@ -227,7 +227,9 @@ def latin_runs(text):
     runs, cur = [], []
     for tok in re.split(r"\s+", text):
         w = tok.strip("()[]{}«»\"',.:;!?—–·•…*")
-        word = bool(re.fullmatch(r"[A-Za-z][A-Za-z'’]+", w)) and w not in ALLOW   # one letter is a label (question A)
+        if w in ALLOW or re.fullmatch(r"[A-Za-z]", w):
+            continue   # a name or a one-letter label is skipped: it neither counts nor breaks a run (qa-deep, round 2)
+        word = bool(re.fullmatch(r"[A-Za-z][A-Za-z'’]+", w))
         if word:
             cur.append(w)
             continue
