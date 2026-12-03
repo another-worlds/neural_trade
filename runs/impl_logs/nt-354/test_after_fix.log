@@ -1,0 +1,1314 @@
+git rev-parse HEAD: 9272266a98a1082eef7c2a5ac618dc6506079e0b + the uncommitted pin (git diff --stat -- src: ' 1 file changed, 5 insertions(+), 1 deletion(-)') and the new test file
+test file sha256: 3aec4e3e829636930348ca7a43186feb6c2334ea1b24e83d1b06d1ca6bfc9b3d
+cmd: python -m pytest -q -p no:cacheprovider -m 'not slow' -n 4 tests/test_cpu_pins_nt354.py tests/test_probe_values_nt340.py tests/test_custom_loss.py::test_gradient_probe_off_by_default_writes_no_probe_key tests/test_custom_loss.py::test_gradient_probe_shares_sum_to_one_and_every_key_is_written tests/test_stability.py -k 'probe or cpu or check_finds or int64'
+Windows fatal exception: Windows fatal exception: access violationaccess violation
+
+
+
+Windows fatal exception: access violationThread 0x
+
+000042cc (most recent call first):
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\execnet\gateway_base.py", line 534 in read
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\execnet\gateway_base.py", line 567 in from_io
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\execnet\gateway_base.py", line 1160 in _thread_receiver
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\execnet\gateway_base.py", line 341 in run
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\execnet\gateway_base.py", line 411 in _perform_spawn
+
+Thread 0x0000391c (most recent call first):
+  File "<frozen importlib._bootstrap_external>", line 1073 in get_data
+  File "<frozen importlib._bootstrap_external>", line 975 in get_code
+  File "<frozen importlib._bootstrap_external>", line 879 in exec_module
+  File "<frozen importlib._bootstrap>", line 688 in _load_unlockedbringing up nodes...
+[gw0] node down: Not properly terminated
+bringing up nodes...
+
+..F.==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE06F50>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE05060>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE062F0>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE046A0>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE060E0>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE04C70>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE05360>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE04BB0>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE04D00>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE04400>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE04580>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE06FB0>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE07100>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE046D0>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE07310>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE05E70>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE04E50>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE06890>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE053F0>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE061A0>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE04490>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE040D0>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE04760>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE05300>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE07040>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE04310>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE04DF0>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE06860>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE068C0>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE07010>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE06F80>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE059F0>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE05A80>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE05120>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE07280>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE06110>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE05840>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE07C70>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE05810>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE05450>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE055A0>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE040A0>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE04A30>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE05B40>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE07A30>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE05CF0>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE04D90>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE04550>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE07BE0>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE06AD0>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE05EA0>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE063B0>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE058D0>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE078B0>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE05F90>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE07700>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE06620>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE06200>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE06500>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE049D0>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE06BC0>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE07850>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE07760>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE04220>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE076D0>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE057E0>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE04A00>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE07CA0>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE05B10>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE06920>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE06C20>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE07E20>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE07340>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE07F10>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE05990>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE063E0>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE06530>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE07E80>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE06650>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE07DC0>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE06B60>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE07EB0>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE06B90>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE066B0>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x0000027EDFE06680>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\backprop.py", line 1233, in jacobian
+    output = pfor_ops.for_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 93, in for_loop
+    ta_list = control_flow_ops.while_loop(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\control_flow_ops.py", line 2762, in while_loop
+    loop_vars = body(*loop_vars)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\ops\parallel_for\control_flow_ops.py", line 87, in while_body
+    return tuple([i + 1] + outputs)  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+...F.                                                                [100%]
+================================== FAILURES ===================================
+___ test_probe_values_equal_the_old_per_group_probe_within_float32_rounding ___
+[gw3] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+
+    def test_probe_values_equal_the_old_per_group_probe_within_float32_rounding():
+        ref = json.loads(FIXTURE.read_text())
+>       new = probe_cell_values()
+
+tests\test_probe_values_nt340.py:49: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_probe_values_nt340.py:42: in probe_cell_values
+    m.train_step((x, y, lc, ext))
+src\neural_trade\training\custom_model.py:826: in train_step
+    tf.cond(do_probe, _run_probe, lambda: tf.constant(0.0))
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\traceback_utils.py:153: in error_handler
+    raise e.with_traceback(filtered_tb) from None
+src\neural_trade\training\custom_model.py:823: in _run_probe
+    self._run_gradient_probe(x_window, y_true, last_close, extended_trends)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <neural_trade.training.custom_model.CustomTrainModel object at 0x0000027EDB75E170>
+x_window = <tf.Tensor: shape=(16, 60, 5), dtype=float32, numpy=
+array([[[ 2.04091907e+00, -2.55566502e+00,  4.18098837e-01,
+     ...      [ 7.50859261e-01,  6.18950985e-02,  1.95138186e-01,
+         -5.02805889e-01, -8.18406701e-01]]], dtype=float32)>
+y_true = <tf.Tensor: shape=(16, 3), dtype=float32, numpy=
+array([[-1.0406965 ,  1.3169264 , -0.78209937],
+       [ 0.08159975, ...541 ],
+       [-0.08786819, -0.189852  , -0.2862972 ],
+       [-1.4121413 , -1.0782664 , -0.5839354 ]], dtype=float32)>
+last_close = <tf.Tensor: shape=(16, 1), dtype=float32, numpy=
+array([[109913.35 ],
+       [109533.87 ],
+       [110950.01 ],
+      ...     [110199.586],
+       [110404.3  ],
+       [110510.63 ],
+       [109374.83 ],
+       [110511.56 ]], dtype=float32)>
+extended_trends = <tf.Tensor: shape=(16, 3), dtype=float32, numpy=
+array([[ 208.58823  ,   61.467163 ,   87.768936 ],
+       [   3.02026...
+       [ -13.129583 ,  -18.338413 , -157.87321  ],
+       [ 114.5618   ,  -17.004093 ,  -80.91385  ]], dtype=float32)>
+
+    def _run_gradient_probe(self, x_window, y_true, last_close, extended_trends):
+        """One backward pass per loss term (and one for the total), split by variable group
+        afterwards (D-026, NT-037; QA repair round 1 fix 5; NT-340).
+    
+        Recomputes the forward pass and the objective (the training step's own tape is not
+        persistent, to keep the normal per-step cost at zero when the probe is off) and measures,
+        per term and per group ('trunk', 'head', 'indicator' - see ``_probe_groups_of``): its
+        share of that group's gradient norm (``norm_i / sum_j norm_j``, so the shares sum to 1 by
+        construction) and its cosine with the group's total gradient; once per group, the mean and
+        the worst (most negative) pairwise cosine between any two terms' gradients (a "conflict"
+        summary, not the full pairwise matrix - logged as two scalars per group). The (ungrouped)
+        value share is a property of the loss, not of a variable group. Mirrors
+        ``docs/research/2026-09-30-math-report/scripts/probe.py``'s term decomposition.
+    
+        Cost (NT-340, measured on the CPU, ``runs/impl_logs/nt-340/``): the stock tiny stability cell
+        (gru_attention, 3 horizons, GRU unrolled) ran 142 s and 2.8 GB with the probe on against 85 s
+        and 1.4 GB off. The first probe step adds graph building (epoch 1: 116 s against 65 s);
+        a later probe step costs about 1.4 s there. Not the "about 10%" of D-026; the cost is
+        paid once per probed step (every PROBE_EVERY steps), and a graph build on the first.
+    
+        Two things this does NOT do, on purpose:
+        - it forwards with ``training=False`` (no dropout / stochastic-layer draw), so probing
+          never perturbs the legacy stateful-RNG stream the rest of training depends on - the
+          model reaches the same weights after N steps whether or not the probe is on;
+        - it snapshots and restores ``self._mask_counters`` around its own ``custom_loss`` call,
+          so this extra forward pass does not double-count a step ``train_step``'s own call
+          already counted.
+        """
+        groups = self._probe_groups_of()
+        mask_snapshot = {k: acc.snapshot() for k, acc in self._mask_counters.items()}
+        with tf.GradientTape(persistent=True) as tape:
+            y_pred_list = self(x_window, training=False)
+            heads = predictive_outputs_type(self.n_horizons)(*y_pred_list)
+            y_pred_9 = y_pred_list[:3 * self.n_horizons]
+            c = self.custom_loss(x_window, y_true, y_pred_9, last_close, extended_trends,
+                                 vacuum_overflow=heads.vacuum_overflow)
+            terms = self._probe_term_values(c)
+        for k, acc in self._mask_counters.items():
+            acc.restore(mask_snapshot[k])
+    
+        abs_values = {k: tf.abs(v) for k, v in terms.items()}
+        value_sum = tf.add_n(list(abs_values.values())) + self.eps
+        for name in terms:
+            self._probe_means[f'probe_value_share_{name}'].update_state(abs_values[name] / value_sum)
+    
+        # NT-340: ONE Jacobian of the stacked terms (the total first) over ALL trainable variables,
+        # computed by a while loop over the rows (experimental_use_pfor=False), split by group
+        # afterwards. It was one tape.gradient per term per group (up to 3 x 18 backward graphs),
+        # and a first version with 18 separate passes still exhausted the memory with the GRU
+        # unrolled (DETERMINISTIC_GRU): the loop builds the backward graph once. pfor (vectorised rows) was not
+        # measured with the fix; the loop already reaches the memory target and is the safe choice for any op.
+        all_vars = list(self.trainable_variables)
+        group_ids = {g: {id(v) for v in vs} for g, vs in groups.items()}
+        targets = {'__total__': c.total, **terms}
+        flat_by_group = {g: {} for g in groups}
+        with tape:     # the stack is an op of the recorded graph (outside the `with` above it would not be)
+            stacked_targets = tf.stack([tf.cast(v, tf.float32) for v in targets.values()])
+>       jac = tape.jacobian(stacked_targets, all_vars, experimental_use_pfor=False)
+E       tensorflow.python.framework.errors_impl.ResourceExhaustedError: {{function_node __wrapped__Mul_device_/job:localhost/replica:0/task:0/device:CPU:0}} OOM when allocating tensor with shape[16,12,60,60] and type float on /job:localhost/replica:0/task:0/device:CPU:0 by allocator cpu [Op:Mul]
+
+src\neural_trade\training\custom_model.py:933: ResourceExhaustedError
+_________ test_probe_on_or_off_reaches_the_same_weights_after_n_steps _________
+[gw4] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+
+tf = <module 'tensorflow' from 'C:\\Users\\Step\\miniforge3\\envs\\nt\\lib\\site-packages\\tensorflow\\__init__.py'>
+
+    def test_probe_on_or_off_reaches_the_same_weights_after_n_steps(tf):
+        """QA repair round 1 fix 5: the probe forwards with training=False (no dropout/noise draw), so
+        it must not perturb the legacy stateful-RNG stream the rest of training depends on - same
+        seed, same weights after N steps, whether or not PROBE_GRADIENTS is on."""
+        from neural_trade.core.config import Config
+        from neural_trade.registries.models import Models
+        from neural_trade.training.custom_model import CustomTrainModel
+        from neural_trade.utils.seeding import seed_everything
+    
+        def run(probe):
+            seed_everything(7)
+            tf.keras.backend.clear_session()
+            cfg = Config(PROBE_GRADIENTS=probe, PROBE_EVERY=1)
+            base = Models.build(cfg.MODEL_NAME, cfg)
+            m = CustomTrainModel(base_model=base, pred_scale=250.0, pred_mean=0.0, config=cfg,
+                                 inputs=base.inputs, outputs=base.outputs)
+            m.compile(optimizer=tf.keras.optimizers.Adam(1e-3))
+            rng = np.random.default_rng(0)
+            in_shape = base.input_shape[1:]  # (LOOKBACK,) or (LOOKBACK, n_channels) - NT-047 OHLCV
+            for _ in range(3):
+                x = tf.constant(rng.normal(0, 1, size=(16,) + tuple(in_shape)).astype(np.float32))
+                y = tf.constant(rng.normal(0, 1, size=(16, 3)).astype(np.float32))
+                lc = tf.constant((110_000.0 + rng.normal(0, 500, size=(16, 1))).astype(np.float32))
+                ext = tf.constant(rng.normal(0, 200, size=(16, 3)).astype(np.float32))
+                m.train_step((x, y, lc, ext))
+            return [w.numpy().copy() for w in m.trainable_variables]
+    
+        w_off = run(False)
+>       w_on = run(True)
+
+tests\test_stability.py:299: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_stability.py:295: in run
+    m.train_step((x, y, lc, ext))
+src\neural_trade\training\custom_model.py:826: in train_step
+    tf.cond(do_probe, _run_probe, lambda: tf.constant(0.0))
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\traceback_utils.py:153: in error_handler
+    raise e.with_traceback(filtered_tb) from None
+src\neural_trade\training\custom_model.py:823: in _run_probe
+    self._run_gradient_probe(x_window, y_true, last_close, extended_trends)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <neural_trade.training.custom_model.CustomTrainModel object at 0x000002095FB61780>
+x_window = <tf.Tensor: shape=(16, 60, 12), dtype=float32, numpy=
+array([[[ 0.4413904 , -1.7653095 ,  0.1407187 , ...,  0.612923  ...        [ 0.11669727, -0.09917418, -0.46347684, ...,  0.69172084,
+         -0.4452099 ,  0.10702554]]], dtype=float32)>
+y_true = <tf.Tensor: shape=(16, 3), dtype=float32, numpy=
+array([[ 0.59815526, -1.7291193 , -0.446191  ],
+       [-0.38903636, ...551 ],
+       [-0.6127564 ,  0.17097105, -0.4336467 ],
+       [-1.2191374 , -0.06068108, -0.99374914]], dtype=float32)>
+last_close = <tf.Tensor: shape=(16, 1), dtype=float32, numpy=
+array([[110626.36 ],
+       [109831.86 ],
+       [109811.66 ],
+      ...     [110002.484],
+       [109980.8  ],
+       [110653.29 ],
+       [109572.   ],
+       [110183.78 ]], dtype=float32)>
+extended_trends = <tf.Tensor: shape=(16, 3), dtype=float32, numpy=
+array([[-181.65802 ,  271.6568  ,  150.22572 ],
+       [-114.0263  , ...354 ],
+       [ -71.67597 ,  143.19478 ,  -38.8221  ],
+       [ -89.26179 ,  -29.563717,  111.6738  ]], dtype=float32)>
+
+    def _run_gradient_probe(self, x_window, y_true, last_close, extended_trends):
+        """One backward pass per loss term (and one for the total), split by variable group
+        afterwards (D-026, NT-037; QA repair round 1 fix 5; NT-340).
+    
+        Recomputes the forward pass and the objective (the training step's own tape is not
+        persistent, to keep the normal per-step cost at zero when the probe is off) and measures,
+        per term and per group ('trunk', 'head', 'indicator' - see ``_probe_groups_of``): its
+        share of that group's gradient norm (``norm_i / sum_j norm_j``, so the shares sum to 1 by
+        construction) and its cosine with the group's total gradient; once per group, the mean and
+        the worst (most negative) pairwise cosine between any two terms' gradients (a "conflict"
+        summary, not the full pairwise matrix - logged as two scalars per group). The (ungrouped)
+        value share is a property of the loss, not of a variable group. Mirrors
+        ``docs/research/2026-09-30-math-report/scripts/probe.py``'s term decomposition.
+    
+        Cost (NT-340, measured on the CPU, ``runs/impl_logs/nt-340/``): the stock tiny stability cell
+        (gru_attention, 3 horizons, GRU unrolled) ran 142 s and 2.8 GB with the probe on against 85 s
+        and 1.4 GB off. The first probe step adds graph building (epoch 1: 116 s against 65 s);
+        a later probe step costs about 1.4 s there. Not the "about 10%" of D-026; the cost is
+        paid once per probed step (every PROBE_EVERY steps), and a graph build on the first.
+    
+        Two things this does NOT do, on purpose:
+        - it forwards with ``training=False`` (no dropout / stochastic-layer draw), so probing
+          never perturbs the legacy stateful-RNG stream the rest of training depends on - the
+          model reaches the same weights after N steps whether or not the probe is on;
+        - it snapshots and restores ``self._mask_counters`` around its own ``custom_loss`` call,
+          so this extra forward pass does not double-count a step ``train_step``'s own call
+          already counted.
+        """
+        groups = self._probe_groups_of()
+        mask_snapshot = {k: acc.snapshot() for k, acc in self._mask_counters.items()}
+        with tf.GradientTape(persistent=True) as tape:
+            y_pred_list = self(x_window, training=False)
+            heads = predictive_outputs_type(self.n_horizons)(*y_pred_list)
+            y_pred_9 = y_pred_list[:3 * self.n_horizons]
+            c = self.custom_loss(x_window, y_true, y_pred_9, last_close, extended_trends,
+                                 vacuum_overflow=heads.vacuum_overflow)
+            terms = self._probe_term_values(c)
+        for k, acc in self._mask_counters.items():
+            acc.restore(mask_snapshot[k])
+    
+        abs_values = {k: tf.abs(v) for k, v in terms.items()}
+        value_sum = tf.add_n(list(abs_values.values())) + self.eps
+        for name in terms:
+            self._probe_means[f'probe_value_share_{name}'].update_state(abs_values[name] / value_sum)
+    
+        # NT-340: ONE Jacobian of the stacked terms (the total first) over ALL trainable variables,
+        # computed by a while loop over the rows (experimental_use_pfor=False), split by group
+        # afterwards. It was one tape.gradient per term per group (up to 3 x 18 backward graphs),
+        # and a first version with 18 separate passes still exhausted the memory with the GRU
+        # unrolled (DETERMINISTIC_GRU): the loop builds the backward graph once. pfor (vectorised rows) was not
+        # measured with the fix; the loop already reaches the memory target and is the safe choice for any op.
+        all_vars = list(self.trainable_variables)
+        group_ids = {g: {id(v) for v in vs} for g, vs in groups.items()}
+        targets = {'__total__': c.total, **terms}
+        flat_by_group = {g: {} for g in groups}
+        with tape:     # the stack is an op of the recorded graph (outside the `with` above it would not be)
+            stacked_targets = tf.stack([tf.cast(v, tf.float32) for v in targets.values()])
+>       jac = tape.jacobian(stacked_targets, all_vars, experimental_use_pfor=False)
+E       tensorflow.python.framework.errors_impl.ResourceExhaustedError: {{function_node __wrapped__SelectV2_device_/job:localhost/replica:0/task:0/device:CPU:0}} OOM when allocating tensor with shape[16,57,60,60] and type float on /job:localhost/replica:0/task:0/device:CPU:0 by allocator cpu [Op:SelectV2]
+
+src\neural_trade\training\custom_model.py:933: ResourceExhaustedError
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+tests/test_custom_loss.py: 20 warnings
+tests/test_stability.py: 94 warnings
+tests/test_probe_values_nt340.py: 10 warnings
+tests/test_cpu_pins_nt354.py: 40 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\random.py:370: DeprecationWarning: non-integer arguments to randrange() have been deprecated since Python 3.10 and will be removed in a subsequent version
+    return self.randrange(a, b+1)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=================================== PASSES ====================================
+=========================== short test summary info ===========================
+PASSED tests/test_custom_loss.py::test_gradient_probe_shares_sum_to_one_and_every_key_is_written
+PASSED tests/test_stability.py::test_probe_does_not_double_count_a_masked_step
+PASSED tests/test_custom_loss.py::test_gradient_probe_off_by_default_writes_no_probe_key
+PASSED tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_the_training_step_asks_for_the_cpu[probe_on]
+PASSED tests/test_cpu_pins_nt354.py::test_the_check_finds_an_unpinned_mod_at_every_depth
+PASSED tests/test_cpu_pins_nt354.py::test_the_probe_cadence_asks_for_the_cpu
+PASSED tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_the_training_step_asks_for_the_cpu[probe_off]
+FAILED tests/test_probe_values_nt340.py::test_probe_values_equal_the_old_per_group_probe_within_float32_rounding
+FAILED tests/test_stability.py::test_probe_on_or_off_reaches_the_same_weights_after_n_steps
+2 failed, 7 passed, 169 warnings in 111.64s (0:01:51)
+exit 1

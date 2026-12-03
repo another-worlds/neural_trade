@@ -130,7 +130,7 @@ changes).
 | [NT-095](#nt-095) | P2 | feature | implementer | done | Notebook 09: the candidate run (training, fit, backtest) |
 | [NT-096](#nt-096) | P1 | bug | implementer | done | Loss hygiene: epsilon inside every batch std, coherence without its zero-gradient parts and logged, stale comments |
 | [NT-097](#nt-097) | P2 | feature | implementer | in-progress | Indicator hygiene: bound the applied period, no meta bias, LR schedule for both optimizers, GRAD_MULT 1, applied-period report |
-| [NT-098](#nt-098) | P1 | research | experimenter | todo | Per-term gradient shares measured on real trainings (the probe of NT-037) |
+| [NT-098](#nt-098) | P1 | research | experimenter | dropped | Per-term gradient shares measured on real trainings (the probe of NT-037) |
 | [NT-099](#nt-099) | P1 | research | experimenter | done | Pre-registered A/B: soft ECE off, and soft ECE plus the vol penalty off |
 | [NT-100](#nt-100) | P2 | research | experimenter | in-progress | Pre-registered A/B: the NLL tail (lower variance weight, Student-t NLL) |
 | [NT-101](#nt-101) | P1 | feature | implementer | done | Gradient-norm loss-weight calibration mode (CALIB_MODE: gradient), default off |
@@ -340,9 +340,9 @@ changes).
 | [NT-307](#nt-307) | P1 | bug | implementer | done | The direction skip is never trained: give it standardised features and a fitted start |
 | [NT-308](#nt-308) | P1 | owner-decision | owner | todo | The long history file is not the reference market (owner decision) |
 | [NT-309](#nt-309) | P2 | feature | implementer | done | Honest yardsticks in every report: rv_gauss and HAR references, unmasked AUC, a contrarian baseline, paired baseline gaps |
-| [NT-310](#nt-310) | P2 | feature | implementer | todo | Prediction-alignment guard in the scorer |
+| [NT-310](#nt-310) | P2 | feature | implementer | in-progress | Prediction-alignment guard in the scorer |
 | [NT-311](#nt-311) | P2 | research | experimenter | done | The momentum prior contradicts the data's reversal signal: ablate LAMBDA_EXTENDED_TREND |
-| [NT-312](#nt-312) | P2 | bug | implementer | todo | Runs are not reproducible run-to-run in the default training mode: measure, decide, and widen the golden record |
+| [NT-312](#nt-312) | P2 | bug | implementer | in-progress | Runs are not reproducible run-to-run in the default training mode: measure, decide, and widen the golden record |
 | [NT-313](#nt-313) | P3 | bug | implementer | done | `scripts/check_run_evidence.py` breaks under a non-ASCII working-copy path |
 | [NT-314](#nt-314) | P2 | process | lead | done | Verdicts on network arms need several seeds per fold |
 | [NT-315](#nt-315) | P2 | research | implementer then experimenter | todo | Seed ensembles as a serving option |
@@ -351,7 +351,7 @@ changes).
 | [NT-319](#nt-319) | P2 | feature then research | lead | todo | Adopt the HAR conformal scale (`CONFORMAL_SCALE: har`, branch nt-tactical-harscale) through QA and a paired study |
 | [NT-320](#nt-320) | P2 | research | implementer then experimenter | todo | An unsigned target head: barrier-hit and big-move probabilities |
 | [NT-321](#nt-321) | P2 | research then feature | experimenter | done | A precomputed indicator bank: EMAs on a log grid of periods, computed once per dataset; learned periods by interpolation |
-| [NT-322](#nt-322) | P2 | bug (tests) | implementer | todo | NT-307 follow-ups: the logistic start without a zero deep kernel, and three test gaps |
+| [NT-322](#nt-322) | P2 | bug (tests) | implementer | done | NT-307 follow-ups: the logistic start without a zero deep kernel, and three test gaps |
 | [NT-323](#nt-323) | P1 | feature | implementer | done | Shipped defaults: the hygiene bundle (D-073) |
 | [NT-324](#nt-324) | P3 | feature | implementer | todo | Scenario runs interleave arms within each fold, so per-step speed can be compared inside a study |
 | [NT-325](#nt-325) | P1 | feature | implementer | done | Training contract, part 1: the configuration (the effective config equals the requested one; every knob has an effect) |
@@ -371,10 +371,10 @@ changes).
 | [NT-339](#nt-339) | P3 | test | implementer | todo | `test_served_epoch` depends on an earlier test's seed state |
 | [NT-340](#nt-340) | P2 | bug | implementer | done | The gradient probe builds up to 54 backward graphs: one gradient per term, split by variable group |
 | [NT-341](#nt-341) | P3 | bug | implementer | todo | The applied-period report fails on `linear_indicators`: the meta-adjust layer has no name |
-| [NT-342](#nt-342) | P2 | bug | implementer | todo | NT-328 follow-ups: a Stop during evaluation, the alarm-stop state, and small figure and doc fixes |
+| [NT-342](#nt-342) | P2 | bug | implementer | in-progress | NT-328 follow-ups: a Stop during evaluation, the alarm-stop state, and small figure and doc fixes |
 | [NT-343](#nt-343) | P2 | test | implementer | todo | The notebook generator: a check for undefined names in generated code |
 | [NT-344](#nt-344) | P3 | bug | implementer | todo | rv_gauss gives sigma 1e-12 on a bar with zero trailing variance |
-| [NT-345](#nt-345) | P2 | bug | implementer | in-progress | A resumed screen mixes rows with and without the variance context under one stale record |
+| [NT-345](#nt-345) | P2 | bug | implementer | done | A resumed screen mixes rows with and without the variance context under one stale record |
 | [NT-346](#nt-346) | P3 | test | implementer | todo | The probe-value test compares against a Windows fixture: compute the old probe in the test instead |
 | [NT-347](#nt-347) | P2 | bug | lead | todo | The hub's live defects found by its critique (recs 7 and 8, and the question ages) |
 | [NT-348](#nt-348) | P2 | test infrastructure | implementer | todo | CI's `unit` job takes 40-53 minutes, against about 18 in OPERATING_MODEL: the 30-minute clause trips on every push |
@@ -382,8 +382,20 @@ changes).
 | [NT-350](#nt-350) | P1 | feature | implementer | done | The new hub page (phase P1): the owner's desk, the task relay, decisions, goals and milestones, health and resources, and the team with role holders |
 | [NT-351](#nt-351) | P1 | governance | lead | done | Role holders: the owner's delegate and the newcomer test (D-079) |
 | [NT-352](#nt-352) | P3 | docs | lead | done | Docs drift the newcomer test found: the BACKLOG index rows for NT-305 onward, and ROADMAP tracks for the training safety and accuracy work |
-| [NT-353](#nt-353) | P3 | polish | implementer | todo | Hub page follow-ups from NT-350's QA (P3) |
+| [NT-353](#nt-353) | P3 | polish | implementer | done | Hub page follow-ups from NT-350's QA (P3) |
 | [NT-354](#nt-354) | P1 | bug | implementer-maths | in-progress | The gradient probe cannot train on the GPU: its int64 FloorMod is not pinned to the CPU |
+| [NT-355](#nt-355) | P1 | performance | implementer-maths | todo | Cut nt-037's per-step overhead in the training step without changing a number (D-018) |
+| [NT-356](#nt-356) | P2 | research | experimenter-maths | todo | Monitor thresholds v3: `grad_share_*` calibrated on probe-on runs (after NT-354) |
+| [NT-357](#nt-357) | P2 | feature | implementer-maths | todo | The overfitting detectors must be able to fire on the default network |
+| [NT-358](#nt-358) | P2 | feature | implementer | todo | The screen checks each trial's output statistics with the monitor's thresholds |
+| [NT-359](#nt-359) | P3 | feature | implementer | todo | The preflight compiles one training step on the run's device |
+| [NT-360](#nt-360) | P2 | bug | implementer | in-progress | A screen refused for its stored variance context: the advice to pin cannot work for records made before NT-323 |
+| [NT-361](#nt-361) | P3 | docs | implementer | todo | Stale texts after D-073 and NT-322, and one stored scenario that no longer validates |
+| [NT-362](#nt-362) | P3 | polish | implementer | todo | Live panel polish from NT-342's QA (P3) |
+| [NT-363](#nt-363) | P3 | bug | implementer | todo | The preflight's census key includes the monitor's fields, which change no census result |
+| [NT-364](#nt-364) | P3 | feature | implementer | todo | The leaderboard's alarms column names the thresholds file that watched each cell |
+| [NT-365](#nt-365) | P2 | bug | implementer | todo | The preflight census dies under host memory pressure, and with `PREFLIGHT: block` that kills the run |
+| [NT-366](#nt-366) | P3 | bug | implementer | todo | MONITOR_THRESHOLDS follow-ups from NT-333's QA (P3) |
 
 ## Items
 
@@ -1566,7 +1578,12 @@ changes).
 
 **Per-term gradient shares measured on real trainings (the probe of NT-037)**
 
-- **status:** todo
+- **status:** dropped (2026-12-04, the lead): folded into NT-356.
+  - Its gate (3) for NT-099 is moot: NT-099 adopted the soft-ECE prune by its own A/B (D-057), and the default changed
+    (NT-117).
+  - Its measurement, per-term gradient shares during real trainings, is what NT-356's probe-on runs of today's default
+    network record. NT-356's REPORT gives table (2) below for that network.
+  - The 360-day run and the micro runs of the pre-D-073 network are not worth their GPU time now.
 - **priority / type / role:** P1 / research / experimenter
 - **area:** runs/experiments/grad_shares_v1/ (SPEC, REPORT), no code
 - **depends on:** NT-037 (probe)
@@ -4201,7 +4218,20 @@ changes).
 
 **Prediction-alignment guard in the scorer**
 
-- **status:** todo
+- **status:** in-progress (2026-12-03 23:57, D-080): `implementer` (Opus medium) on `nt-310` from 9e414774. Implemented
+  (~273k tokens, ~94 min; head e2e817c1, code b253daf0, local):
+  - Stored predictions: anchors are checked against the rebuilt block's timestamps.
+  - A TrainResult has no timestamps, so its rows are checked by content: last close and targets, within 1e-6 relative.
+  - Lengths raise instead of truncating, at every site.
+  - A future-information guard refuses a head with |AUC − 0.5| > max(0.25, 5 null SE on n_eff). The largest honest gap
+    in 424 stored files and 1,323 report AUCs is 0.070.
+  - Four stored runs rescore byte-identically; golden equal; fast suite 3867 passed; ruff clean.
+  - Stated limit: a shift of the prediction arrays alone, against their own anchors, needs the trainer to stamp anchors.
+  - Found, not done:
+    - the TrainResult carries no anchors (`training/trainer.py`);
+    - rescore, the desk lab and the run report load npz without the check;
+    - `serving/predictor.py` still truncates `delta_raw`.
+  - **QA running:** `qa` (Opus medium), worktree `D:/Разобрать/nt/qa_310`.
 - **priority / type / role:** P2 / feature / implementer
 - **area:** `src/neural_trade/experiments/scorer.py:301-303`, `evaluation/frame.py:47-53`, `metrics/evaluate.py:85-89`, tests Also `cli.py:116-128` and `evaluation/walk_forward.py:25-34`, which attach the reference context to the test anchors without the scorer's length and `last_close` check (re-QA of NT-309, P3).
 - **depends on:** -
@@ -4235,7 +4265,10 @@ changes).
 
 **Runs are not reproducible run-to-run in the default training mode: measure, decide, and widen the golden record**
 
-- **status:** todo
+- **status:** in-progress (2026-12-04 01:40, D-080): points (1)-(2) by the `experimenter` (Opus medium) in the pinned
+  worktree `nt_exp_312` at 1211d6bd. One default-network cell, 3 runs in the default mode and 3 with
+  `DETERMINISTIC_GRU`, interleaved. GPU cap 60 minutes; the step-time cost is indicative under tonight's CPU load.
+  Point (3) is the lead's; point (4) is an implementer's, later
 - **priority / type / role:** P2 / bug / implementer
 - **area:** `scripts/golden_run.py`, `tests/fixtures/`, the data and training path
 - **depends on:** -
@@ -4383,7 +4416,25 @@ changes).
 
 **NT-307 follow-ups: the logistic start without a zero deep kernel, and three test gaps**
 
-- **status:** todo
+- **status:** done (2026-12-04). Was: in-progress (2026-12-03 22:25, D-080): `implementer` (Opus medium) on `nt-322` from 76a932b1. Implemented
+  (~223k tokens, ~45 min by the clock; head 93bb3cdd, code 545e31e8, local):
+  - `validate` refuses `logistic` without the zero deep kernel; the default is unchanged;
+  - a scan of 40 scenarios and 630 stored configs finds 0 refused;
+  - golden equal (461 arrays);
+  - the frozen-statistics test fails under mutation c2, and the leak and screen tests fail under a3 and a5.
+  - Fast suite 3829 passed; `-m stability` 19 passed; ruff clean.
+  - One edit outside the assigned files: `tests/test_calib_gradient_mode.py` (three tests now set `glorot` with the zero
+    init off).
+  - Found, not done: the help text and the `direction_skip.py` docstring are stale; `binance_capacity_v1.yaml` does not
+    validate (pre-existing).
+  - **QA PASS** (`qa`, Opus medium, ~126k tokens, ~15 min; `D:/Разобрать/nt/nt_qa/nt322/`):
+    - the refusal fires, `Config()` validates, and the new test fails on the base `config.py`;
+    - QA's re-run of the scan finds 42 scenarios and 648 configs with 0 refused; the three scenarios that turn the
+      zero init off also pin `glorot`;
+    - mutations c2, a3 and a5 each fail exactly the named test;
+    - the out-of-list test edit is acceptable: those tests assert structure, not the skip's start.
+  - **Merged** as db83267f. The code equals the QA'd 93bb3cdd; TESTING_DOCUMENTATION.md was regenerated. Lead's fast suite on the merged head a9544a4a: 3853 passed, with 1 memory failure that passes alone. **CI green on edf37d3e** (run 47182589002).
+    **Done.**
 - **priority / type / role:** P2 / bug (tests) / implementer
 - **area:** `src/neural_trade/core/config.py` (validate), `src/neural_trade/models/layers/direction_skip.py`,
   `tests/test_direction_skip_init.py`
@@ -4562,7 +4613,8 @@ changes).
     6. **Fallback, decided now.** If no statistic meets the target, the share check records a warning and does not
        block. The floors keep blocking, and the owner is told.
   - **Repair round 2 (the second this session):** the same `implementer-maths`, then qa-deep. If it fails at the same
-    step again, the item goes to the owner.
+    step again, the item goes to the owner. Running since 2026-12-03 22:20 (the round-1 agent, resumed with the
+    approach above; it first merges `origin/remediation/plan`).
 - **priority / type / role:** P1 / feature / implementer-maths (D-077)
 - **area:**
   - `src/neural_trade/training/preflight.py`;
@@ -4782,7 +4834,50 @@ changes).
   - Criterion 3: the SPEC says why the screen should not carry the monitor.
   - Criterion 4 (v1's test and text gaps) is an implementer's part, still todo.
   - The trainer still loads v1. Switching is the lead's decision after QA.
-  - QA running: qa-deep on 663ee8dc.
+  - **qa-deep (Opus high, ~293k tokens, ~19 min; `D:/Разобрать/nt/nt_qa/nt333/`):** criteria 2 and 3 **PASS**.
+    - All eight changed or bound thresholds were recomputed with QA's own code, which does not import neural_trade, and
+      they match. About 20 REPORT numbers match.
+    - The replay with v1 reproduces the live alarms on 18 of 18 cells, and v2 fires nothing in sample.
+    - D-064's order holds: the SPEC and the fallback came before the pilot, and v2 was committed alone.
+    - **Criterion 1 is met by the letter only.** The SPEC named 18 probe-on runs and a pre-registered fallback, but no
+      probe-on run exists. The lead's triage: the probe-on calibration of `grad_share_*` moves to NT-356, after NT-354.
+      It is not done here.
+    - Findings:
+      - P2: no Config route selects v2. Fixed in the RUNBOOK; the route is criterion 5 below.
+      - P2: the out-of-sample interval understates the uncertainty. The REPORT now says so.
+      - P2: the overfitting detectors cannot fire on the default network's overfitting (NT-357).
+      - P2: the screen's output statistics (NT-358).
+      - P3: two REPORT slips, corrected in an erratum.
+      - P3: the preflight compiles no device step (NT-359).
+  - **Merged** (the experimenter's part; the lead's merge carries the RUNBOOK fix and the REPORT erratum).
+  - **The lead's decision (D-081):** v2 becomes the trainer's default through a Config field, as criterion 5 below.
+  - **The implementer part** (criteria 4-6): `implementer-maths` on `nt-333` (Opus max, ~658k tokens over two runs,
+    ~76 min; head 0ec90896, local).
+    - C4: the climb test (stops at 882) fails under the old sliding reference. The cause text names the file and its
+      levels (v2: +0.03 / +0.29). The rounding test covers the tiny-rule thresholds. The replay test replays v2 over
+      its 18 cells; its v1 duplicate was removed, with D-029 evidence.
+    - C5: `MONITOR_THRESHOLDS` (default `v2`; bad values refused); `STORED_CONFIG_FILL` v1; `monitor.json` records the
+      file and its sha256; every text names the file in use, the live panel's alarms subtitle included (the lead's
+      follow-up); sha256 pins; the two monitor_v2 scenarios pin v1.
+    - C6: golden equal; fast suite 3894 passed plus the expected unexecuted notebook 10; `-m stability` 19 passed;
+      ruff clean.
+    - Two edits outside the assigned files, for QA to judge: `MONITOR_THRESHOLDS` is left out of the scenario
+      identity (`experiments/scenario.py`), so stored cells still resume; the callbacks registry passes the file.
+    - Found, not done: NT-363, NT-364, NT-360 (4).
+  - **qa-deep PASS on criteria 4-6** (Opus high, ~249k tokens, ~54 min; `D:/Разобрать/nt/nt_qa/nt333b/`):
+    - the levels were recomputed without neural_trade: the climb stops at 882; v1 0.06198 / 0.19252 on 157 runs; v2
+      0.03305 / 0.29118 on 18 cells;
+    - every mutation is caught: the sliding reference, a hard-coded or wrong-file cause, tiny-rule rounding, the
+      replay edits;
+    - refusals tried through three routes;
+    - QA's own tiny runs record v2 by default and v1 from a stored config without the key;
+    - golden equal on QA's own record; fast suite 3915 passed (one unexecuted notebook as expected, one memory error
+      that passes alone).
+    - The out-of-list changes are acceptable: v1 and v2 differ only in six soft thresholds and the version, the pin
+      test covers every hard threshold and severity, and resume and rescore matches are unchanged.
+    - P3 findings: NT-366.
+  - **Merged** as e40cf2f4. Notebook 10 was re-executed (it names the run's file), and `check.py` passed.
+  - **Done after CI and the batch's slow suite (D-059).** Criterion 1's probe-on part is NT-356.
 - **priority / type / role:** P2 / research / implementer-maths (the runs and thresholds: experimenter-maths; D-077)
 - **area:** `configs/monitor_thresholds_v2.yaml` (new, frozen), `scripts/calibrate_monitor.py`, a SPEC for the runs it
   needs
@@ -4801,6 +4896,16 @@ changes).
      - `val_far_below_baseline`'s cause text gives the typical healthy epoch (+0.06 nats) beside the per-run worst median (+0.19);
      - the rounding test also covers the tiny-run thresholds;
      - the checkout replay test applies the healthy filter and the stated rate, or goes as a duplicate of the fixture test.
+  5. **The switch to v2 (D-081; added by the lead before the implementer part starts):**
+     - a Config field `MONITOR_THRESHOLDS` (`v1`, `v2` or a path; default `v2`) beside `MONITOR_MODE` selects the file,
+       and `trainer.py` passes it to `build_monitor`;
+     - `STORED_CONFIG_FILL` gets `MONITOR_THRESHOLDS: v1`, so a stored run keeps its meaning;
+     - `monitor.json` records the file and its sha256;
+     - the report caption (`evaluation/report.py`), `scripts/notebooks/build.py` and the trainer comment name the file in
+       use instead of v1 by hand;
+     - `val_far_below_baseline`'s cause text quotes the file's own healthy median (v2: +0.29 nats);
+     - a sha256 pin test for v2 beside v1's.
+  6. Fast suite, ruff, the slow live-training test; golden equal; the notebooks rebuilt through `build.py`.
 - **source:** NT-327 QA (2026-12-02).
 
 ### NT-334
@@ -4813,6 +4918,14 @@ changes).
   - `monitor.json` and `status.json` record the mode; 20 tests; fast suite 3812 passed; ruff clean.
   - The lead's follow-up: the callbacks-registry path (`build_training_monitor`) bypassed the switch, and it closes before
     QA. QA next: `qa`. The slow suite runs once for the NT-326 + NT-334 batch (D-059).
+  - **QA PASS on 95b2015c** (`qa`, Opus medium, ~130k tokens, ~11 min; `D:/Разобрать/nt/nt_qa/nt334/`):
+    - QA's own trainings with an injected divergence: `on` stops with a hard alarm at step 89; `soft` records the same
+      alarm as soft and finishes; `off` writes no monitor file;
+    - through the engine, three arms record their mode, and a bad value is refused;
+    - no other monitor path ignores the mode.
+  - **Merged** as bfc9309e. Fast suite on the merged tree: 3823 passed, and one evidence check failed, fixed in 76a932b1.
+    **CI green on 76a932b1** (run 47161069548).
+  - Done after the batch's slow suite (D-059), which the lead runs tonight.
 - **priority / type / role:** P2 / feature / implementer
 - **area:** `core/config.py` (a monitor field), `training/monitor.py`, the engine's scenario overrides, tests
 - **depends on:** NT-325 (merged; it edits `core/config.py`), NT-327 (merged)
@@ -4847,6 +4960,23 @@ changes).
 **The reference training step is slower than on 2026-10-04 (4.1% first measured, 4.7% on a quiet machine): find the change (D-018)**
 
 - **status:** blocked (2026-12-03): GPU cap reached, acceptance 1 and 3 not met. Experimenter (Sonnet medium, ~214k tokens, 4.5 h wall, about 2.75 GPU-h of the 3.0 cap), `runs/experiments/nt336_bisect/REPORT.md`. The effect reproduces: on a quiet machine 63c72541 / d1f6fa9 = 1.047 (0.1795 against 0.1714 s/step, two runs each). The scan is a plateau of about +3.5 to +6% already at list position 6 (nt-106, 3299839, 1.036 from one clean run), with no clear step after it. So the cause is among the first six first-parent commits (nt-037, nt-104, nt-108, nt-101, nt-097, nt-106) or a base difference; 1 and 3 were not probed. The notebook gap is not measured: one notebook run against two CLI runs that differ by 7.5% on the same code. **The lead's error:** implementer and QA suites ran in parallel with this CPU-sensitive timing; system CPU was 34-60% from 22:50, the same step read +5% to +29%, and about 40% of the runs were unusable (REPORT section 4). RUNBOOK "GPU rules" now forbids it. **Next:** a quiet re-run of d1f6fa9 and positions 1, 3, 6 and 12, three interleaved repeats each, plus the notebook gap, about 1.3 GPU-h, over this item's cap: the owner's question G (STATUS). Without GPU, a read of the six diffs for per-step work can narrow it first. The lead's code read of the six (no GPU): #1 nt-037 adds 369 lines to `custom_model.py`, the per-step gradient-health numbers and the probe's `tf.cond` inside `train_step` (D-026 allowed the health numbers 2%). It is the first suspect, then #5 nt-097 and #6 nt-106, which add indicator work to every forward pass. #2 nt-104 adds model variants, #3 nt-108 the reset seeds, #4 nt-101 a calibration mode that is off by default.
+- **The lead's code read (2026-12-03 night, no GPU) of the six suspect merges:**
+  - **Only nt-037 (793221cb) adds work to every training step at the default config:**
+    - 37 `_finite_or_zero` guard sites in the loss, some inside per-horizon loops. Each adds a `reduce_all`, a
+      `logical_not`, a cast and one scalar Variable `assign_add` per step, in training and validation.
+    - 18 `contrib_*` accumulators, updated every step.
+    - Two pre-clip global norms per step for the gradient health. `tf.clip_by_global_norm` then computes the same two
+      norms again.
+  - **The other five do not:**
+    - nt-104 and nt-097 change initialisers and trace-time switches that are off by default.
+    - nt-108 changes the reset seeds, and nt-101 the calibration pass; both run outside the step.
+    - nt-106 adds two scalar computations to the per-step period clip.
+  - **Why the first check missed it.** NT-037 measured its cost on the CPU only ("CPU cost within noise"). On the GPU,
+    training is bound by kernel launches (D-010), so a few hundred extra small kernels per step plausibly cost the
+    measured 3.5-6%. This is an estimate, not a measurement.
+  - It fits the bisection: nt-037 is list position 1, and the plateau shows by position 6.
+  - The fix runs on the CPU and keeps every number: NT-355. Its timing check is this item's GPU and waits for
+    question G.
 - **priority / type / role:** P1 / bug / experimenter (the bisection), then implementer (a fix)
 - **area:** to be found by the bisection; `runs/experiments/nt336_bisect/`
 - **depends on:** -
@@ -4998,7 +5128,28 @@ changes).
 
 **NT-328 follow-ups: a Stop during evaluation, the alarm-stop state, and small figure and doc fixes**
 
-- **status:** todo
+- **status:** in-progress (2026-12-03 22:25, D-080): `implementer` (Opus medium) on `nt-342` from 76a932b1. Implemented
+  (~276k tokens, ~34 min; head d219a3a9, code efbddf14, local):
+  - a Stop after fit is recorded as `stop_after_fit`, the run stays finished, and the panel shows "evaluating" until the
+    session ends;
+  - a hard-alarm stop reads "stopped by alarm";
+  - paused or stopping runs reach "stalled";
+  - "other terms" is #55544f, hatched (CIE76 ΔE 21.4 against coherence, was 6.0);
+  - a soft collapse zone is amber;
+  - the clipped-share label is placed clear of the lines, and the gru label names the share series;
+  - the picker skips `runs/impl_logs`.
+  - Tests failing first; 108 live-panel tests pass. The fast suite ran on 9ba40d5b: 6 failures, 5 of them memory and
+    1 the implementer's own, fixed in efbddf14; all 6 pass when re-run alone.
+  - Notebook 10's figures change: the lead's notebook routine after the merge.
+  - **QA PASS** (`qa`, Opus medium, ~144k tokens, ~30 min; `D:/Разобрать/nt/nt_qa/nt342/`):
+    - QA's own checks of the stop, alarm-stop and stalled states pass;
+    - QA recomputed ΔE 21.4 and rendered the views itself: only Gradients_and_LR and Saturation changed, with every
+      panel, legend and threshold line kept;
+    - the picker skips `runs/impl_logs`;
+    - fast suite on d219a3a9: 3843 passed, no failure; ruff clean.
+  - **Merged** as 21677794. The code equals the QA'd d219a3a9; TESTING_DOCUMENTATION.md was regenerated.
+  - The notebook routine ran: notebook 10 was re-executed (54c56212), `check.py` passed (61 figures clean), and the two
+    changed views were looked at. Lead's fast suite on the merged head a9544a4a: 3853 passed, with 1 memory failure that passes alone. **CI green on edf37d3e** (run 47182589002). **Done after the batch's slow suite (D-059).**
 - **priority / type / role:** P2 / bug / implementer
 - **area:** `src/neural_trade/notebook/live_panel.py`, `notebook/session.py`, `telemetry/run_view.py`,
   `visualization/live_training.py`, `docs/guide/reading-figures.md`, tests
@@ -5067,7 +5218,24 @@ changes).
 
 **A resumed screen mixes rows with and without the variance context under one stale record**
 
-- **status:** in-progress (2026-12-03 night, D-080): `implementer` (Opus medium) on `nt-345` from 8cd243ae
+- **status:** done (2026-12-04). Was: in-progress (2026-12-03 night, D-080): `implementer` (Opus medium) on `nt-345` from 8cd243ae. Implemented (the
+  resumed run: ~246k tokens, ~28 min; code 4a052f8d, log 257845bc, pushed):
+  - a resume whose spec records under the screen's name trained another `VARIANCE_CONTEXT` is refused before anything
+    is written (a `ScreenError`; the CLI exits 2);
+  - `merge_results` warns on a mix;
+  - the docstring names `_window_key`;
+  - 7 new test cases, 5 of 9 failing before the fix; fast suite 3807 passed, ruff clean.
+  - Found, not done: the six stored screens cannot resume after D-073 even with the key pinned (the other five D-073
+    keys changed); the mix warning also fires for a grid axis on the key.
+  - **QA PASS** (`qa`, Opus medium, ~123k tokens, ~12 min; `D:/Разобрать/nt/nt_qa/nt345/`):
+    - QA's own reproduction of the defect is now refused, with nothing written and the trainer not called;
+    - a matching resume and a pinned resume still skip their stored trials;
+    - the CLI exits 2 on a stored screen's copy, which stays unchanged;
+    - 10 targeted tests pass; ruff is clean; the implementer's fast-suite log covers the code.
+    - **Refuted in its reason:** pinning all six D-073 keys does not restore a stored screen's trial keys either.
+      `config_identity` hashes only fields that differ from today's defaults, so no pin can reproduce a key stored
+      before D-073. The refusal's advice to pin is wrong for such records (P2, NT-360).
+  - **Merged** as 8d7d9dbd. The code equals the QA'd 4a052f8d. Lead's fast suite on the merged head a9544a4a: 3853 passed, with 1 memory failure that passes alone. **CI green on edf37d3e** (run 47182589002). **Done.**
 - **priority / type / role:** P2 / bug / implementer
 - **area:** `src/neural_trade/experiments/screen.py` (around lines 1408-1411, the trial key, `merge_results`), tests
 - **depends on:** NT-331 (merged)
@@ -5102,7 +5270,7 @@ changes).
 
 **The hub's live defects found by its critique (recs 7 and 8, and the question ages)**
 
-- **status:** todo (waits for the owner's question H; the critique proposes these defect fixes to go first)
+- **status:** todo (waits for the owner's question H; the critique proposes these defect fixes to go first) NT-347 (9) is closed by NT-353 (2026-12-04).
 - **priority / type / role:** P2 / bug / lead (the hub is the lead's, D-075); QA: lead-verified with a headless render
 - **area:** `docs/hub/template.html`, `content.py`, `build.py`, `scripts/sheet_sync.py`, `README.md`; the shared Doc «Стек»
 - **why:** the hub critique of 2026-12-03 (`docs/research/2026-12-03-hub-critique/`, workflow wf_ea525545-5c7, page 9) found
@@ -5398,7 +5566,17 @@ changes).
 
 **Hub page follow-ups from NT-350's QA (P3)**
 
-- **status:** todo (filed 2026-12-03 night by the lead, from qa-deep's rounds 2 and 3 of NT-350)
+- **status:** done (2026-12-04), lead-verified (D-060). `implementer` (Opus medium, ~214k tokens, ~10 min; a5979447).
+  - All six criteria are met: the language guard catches hyphenated and slashed runs (tests both ways); the calls
+    panel and the s1 tiles read well at 390 px; the page counts the 3 hand-run hook entries; the newcomer block names
+    Git Bash and `PYTHONIOENCODING`.
+  - `status_of()` returns «стоит» for a feature with a blocked item (8 test cases); the Sheet's dropdown offers it.
+    This closes NT-347 (9).
+  - One claim was inaccurate: no plan row shows «стоит» today. The training-speed feature (NT-336) is in the «Скоро»
+    list, not in the plan rows.
+  - Merged with the hub rebuilt on the merged head. `check_page` passes every check, and the lead looked at s1 and s6
+    at 390 px.
+  - Filed 2026-12-03 night by the lead, from qa-deep's rounds 2 and 3 of NT-350
 - **priority / type / role:** P3 / polish / implementer; QA: lead-verified with `check_page.py`
 - **area:** `docs/hub/check_page.py`, `docs/hub/template.html`, `docs/hub/build.py`
 - **acceptance:**
@@ -5419,7 +5597,55 @@ changes).
 **The gradient probe cannot train on the GPU: its int64 FloorMod is not pinned to the CPU**
 
 - **status:** in-progress (filed 2026-12-03 night by the lead from NT-333's GPU pilot): `implementer-maths` on
-  `nt-354`, stacked on `nt-326` 9272266a (both edit `custom_model.py`)
+  `nt-354`, stacked on `nt-326` 9272266a (both edit `custom_model.py`).
+  - **Implemented** (Opus max, ~461k tokens, ~98 min; `nt-354` 7937dcc3, pushed):
+    - the cadence's int64 FloorMod and Equal are computed under `/CPU:0`; the `tf.cond` and the probe stay unpinned;
+    - a sweep test finds every non-int32 integer mod in every step graph, at any depth;
+    - probe off, the step graphs are identical to the base; probe on, 4 nodes differ, in device only;
+    - golden equal; fast suite 3799 passed; `-m stability` 32 passed;
+    - the build's JIT kernel list says the probe's remaining ops have ordinary GPU kernels (static evidence only).
+  - **Rebased by the lead.** NT-326 failed QA twice, so the fix must not wait for it. Its three commits were
+    cherry-picked onto remediation/plan a9544a4a as `nt-354b` (6461050b, pushed). Only TESTING_DOCUMENTATION.md
+    needed regenerating.
+  - **qa-deep PASS on criteria 1-4** on `nt-354b` 6461050b (Opus high, ~171k tokens, ~68 min; `D:/Разобрать/nt/nt_qa/nt354/`):
+    - QA's own pin reversal fails the cadence and sweep tests. A pin around the whole `tf.cond` fails the cadence test
+      too.
+    - QA's own graph dumps: probe off, 0 differing nodes on all four networks; probe on, exactly 4 nodes differ, in
+      device only.
+    - Golden equal (461 arrays). `-m stability` 32 passed. Fast suite 3859 passed, with 4 memory failures that pass
+      alone.
+    - The static JIT evidence is sound within its limits.
+    - Two wordings confirmed: it is TF's own kernel generator, not XLA.
+    - P3: float FloorMod and Relu i64 are JIT kernels too; the sweep guards only integer mods (added to NT-359).
+  - **Merged** as 7bb657d0. The lead's merge corrects the two wordings, a comment and RUNBOOK; otherwise the code
+    equals the QA'd 6461050b.
+  - **Criterion 5 FAIL** (`experimenter`, Opus medium, ~198k tokens, ~16 min, about 12 of 20 GPU-minutes;
+    `runs/experiments/nt354_gpu/REPORT.md`, written by the lead from the experimenter's text; evidence merged in
+    2912615a).
+    - The FloorMod fix works: the probe-on cell (run 20261203T200836Z-7bb657d0-47581946-probe__f-10__s0-c0b84c) trains
+      its first 50 steps.
+    - The first probed step fails: `UnimplementedError: Deterministic GPU implementation of unsorted segment reduction
+      op not available` (`gradient_tape/cond_4/UnsortedSegmentSum`, `custom_model.py:928`, the Jacobian).
+    - `TF_DETERMINISTIC_OPS=1` (`__init__.py:26`, D-025) has no deterministic GPU kernel for it, and the backward pass
+      of a gather in the non-pfor Jacobian needs it. The CPU has the kernel, so no CPU test can see it.
+    - Grappler logged `function_optimizer failed ... incompatible with expected variant` at the first trace of the
+      probe branch.
+    - Unprobed steps with the probe compiled in ran at about 1.0 s against 0.45 s per step (the probe-off pilot, other
+      sha, other load). This is indicative only. If real, the failed function optimizer may slow every step of a
+      probe-on run.
+  - **Repair round 1 (the lead's plan, before it starts):**
+    1. **The probe's Jacobian trains on the GPU under `TF_DETERMINISTIC_OPS=1`.** The implementer picks by evidence:
+       - the Jacobian on `/CPU:0`;
+       - no gather whose gradient becomes `UnsortedSegmentSum`;
+       - another way that keeps determinism.
+    2. **A CPU-side test reads the traced probe-on step** and fails on any op placed off the CPU that has no
+       deterministic GPU kernel in TF 2.10, at any depth. It fails on today's code (as NT-354's int64 sweep does).
+    3. **The probe-on step graph passes Grappler's function optimizer**, with no "function_optimizer failed" in the
+       log, or the report says why it cannot.
+    4. **The experimenter's GPU run, then:** the probe-on cell passes at least two probed steps. Its unprobed and
+       probed step times are measured against the probe-off cell, at one sha, interleaved, on a quiet machine (no
+       suite running).
+    - `custom_model.py`'s probe code is also changed by NT-326's branch, so the repair starts after NT-326's verdict.
 - **priority / type / role:** P1 / bug / implementer-maths (the training step, D-077); QA: qa-deep
 - **area:** `src/neural_trade/training/custom_model.py` (the probe's cadence, about line 816), tests
 - **why:**
@@ -5441,6 +5667,264 @@ changes).
   5. After the merge, the experimenter runs one probe-on GPU cell, which trains, and records the probe's GPU cost
      against the probe-off cell of the same fold and seed.
 - **source:** NT-333 REPORT (`runs/experiments/monitor_v2/REPORT.md` on `nt-333-exp`).
+
+### NT-355
+
+**Cut nt-037's per-step overhead in the training step without changing a number (D-018, from NT-336)**
+
+- **status:** todo (filed 2026-12-03 night by the lead, from the code read in NT-336)
+- **priority / type / role:** P1 / performance / implementer-maths (the training step, D-077); QA: qa-deep
+- **area:** `src/neural_trade/training/custom_model.py` (`train_step`, `_Accum`, `_update_epoch_metrics`),
+  `src/neural_trade/losses/functions.py` (`_finite_or_zero`), tests
+- **depends on:** NT-354 (the same file; it merges first). The timing check (3) needs a quiet machine and question G.
+- **why:** NT-336 measured the reference step 4.7% slower than d1f6fa9's. The lead's code read (NT-336) finds
+  per-step work added by nt-037 only: 37 guard sites with one scalar Variable update each, 18 `contrib_*`
+  accumulators, and two global norms that the clip then computes again. Training is launch-bound (D-010).
+- **acceptance:**
+  1. **Numbers unchanged.**
+     - `scripts/golden_run.py verify` passes against a record made on the base commit.
+     - A test shows that every logged key (`masked_*`, `contrib_*`, `grad_norm_max_*`, `grad_clip_steps_*`) has the
+       same value on a tiny run as before.
+  2. **Fewer ops.** The traced `train_step` graph has fewer ops than on the base commit, counted on the CPU at the
+     reference config. The report gives both counts and the ops removed per source. At least:
+     - the clip reuses the pre-clip norms (`tf.clip_by_global_norm(..., use_norm=...)`);
+     - the mask counters and the `contrib_*` means each update one vector Variable per step, not one scalar Variable
+       per term.
+  3. **Speed (D-018), on a quiet machine.**
+     - The experimenter runs interleaved timing runs of the reference setup, base against the fix, under RUNBOOK
+       "GPU rules", with no suite or agent running.
+     - The fix is not slower, and the report states the gain with its noise.
+     - This GPU time counts against NT-336's cap, so it waits for question G.
+  4. Fast suite, ruff, `-m stability`, and the slow suite once in the merge batch (D-059).
+- **source:** NT-336, the lead's code read (2026-12-03 night).
+
+### NT-356
+
+**Monitor thresholds v3: `grad_share_*` calibrated on probe-on runs of the default network (after NT-354)**
+
+- **status:** todo (filed 2026-12-03 night by the lead: NT-333's criterion 1 in substance)
+- **priority / type / role:** P2 / research / experimenter-maths (SPEC, runs, thresholds); QA: qa-deep
+- **area:** `configs/monitor_thresholds_v3.yaml` (new, frozen), `runs/experiments/monitor_v3/`
+- **depends on:** NT-354 (the probe trains on the GPU), NT-333 (v2 and its implementer part)
+- **why:** NT-333 meant to calibrate the gradient-share detectors on real probe-on runs, but the probe failed on the GPU,
+  so `grad_share_*` keep structural bounds in v1 and v2.
+- **acceptance:**
+  1. A SPEC, committed alone before any GPU time, names the probe-on cells of the default network (the fold and seed
+     design and the expected sample sizes) within 3 GPU-hours. It states the probe's measured GPU cost from a pilot.
+  2. v3 is v2 plus `grad_share_*` calibrated on those cells under v1's rules. It is frozen alone (D-064) and replayed
+     against the cells. v1 and v2 stay.
+  3. Out of sample on cells no calibration used, the false-alarm rate is reported with its interval and its limits.
+  4. (from NT-098, folded in) The REPORT gives, per term, the gradient-norm share and the cosine with the total per
+     epoch (median and range), with the value share beside it, for the default network.
+- **source:** QA of NT-333 (2026-12-03); NT-098.
+
+### NT-357
+
+**The overfitting detectors must be able to fire on the default network: a structural bound or a sensitivity test**
+
+- **status:** todo (filed 2026-12-03 night by the lead from qa-deep on NT-333)
+- **priority / type / role:** P2 / feature / implementer-maths (detector maths, D-077); QA: qa-deep
+- **area:** `src/neural_trade/training/monitor.py`, a new frozen thresholds file if a value changes, tests
+- **depends on:** NT-333's implementer part (the same files)
+- **why:** v2 sets `gap_growth` (1.868) and `val_far_below_baseline` (0.540) at the worst of 18 Binance cells. On the
+  reference setup, the default network's worst values are 0.047 and 0.085, so these detectors cannot fire there, and
+  neither file has a measured sensitivity (D-074 reading 4).
+- **acceptance:**
+  1. An injected overfit is caught by each of the two detectors: a test or a tiny CPU run that overfits (for example many
+     epochs on a short block) fires it, and a healthy run of the same layout does not.
+  2. The thresholds hold per layout. A layout-relative or structural bound in a new frozen file is one way; another is a
+     rule that scales with the layout's own healthy values. The report shows both the reference and the Binance timed
+     layout.
+- **source:** QA of NT-333 (2026-12-03).
+
+### NT-358
+
+**The screen checks each trial's output statistics with the monitor's thresholds**
+
+- **status:** todo (filed 2026-12-03 night by the lead; proposed by NT-333's SPEC)
+- **priority / type / role:** P2 / feature / implementer
+- **area:** `src/neural_trade/experiments/screen.py`, tests
+- **depends on:** NT-345 and NT-338 (the same file)
+- **why:** the screen does not run the monitor, and NT-333's SPEC gives the reasons. So a trial whose P(up) collapses
+  to a constant, or whose sigma collapses or explodes, passes the screen's rules. The screen checks only `finite`,
+  non-finite steps, the clipped share, the loss drop and the term shares.
+- **acceptance:** at each trial's end the screen records P(up)'s spread, sigma's range and the GRU saturation on the
+  trial's validation windows. It judges them with the thresholds file the run uses. A test with a planted collapsed
+  head fails the trial, and the cost per trial is reported.
+- **source:** NT-333's SPEC and its QA (2026-12-03).
+
+### NT-359
+
+**The preflight compiles one training step on the run's device**
+
+- **status:** todo (filed 2026-12-03 night by the lead from qa-deep on NT-333)
+- **priority / type / role:** P3 / feature / implementer
+- **area:** `src/neural_trade/training/preflight.py`, tests
+- **depends on:** NT-326 (the same file)
+- **why:** NT-333's pilot passed the preflight and failed on its first GPU step: an XLA compile error in the probe
+  (NT-354). The preflight runs on the CPU and never compiles the run's training step on its device. The build's other
+  JIT-only kernels (float FloorMod; Relu i64; the 8/16-bit and unsigned integer kinds; `runs/impl_logs/nt-354/jit/`)
+  would fail the same way, and NT-354's sweep guards only integer mods.
+- **acceptance:** an optional preflight check (off on the CPU) compiles and runs one training step on the run's device
+  with the run's switches, the probe included, and blocks with the compiler's message on a failure. Its cost is
+  reported. A test with a planted device-only failure, for example an unpinned int64 op on the GPU, where a GPU is
+  present.
+- **source:** QA of NT-333 (2026-12-03).
+
+### NT-360
+
+**A screen refused for its stored variance context: the advice to pin cannot work for records made before NT-323**
+
+- **status:** in-progress (2026-12-04 00:42, D-080): `implementer` (Opus medium) on `nt-360` from ea73e156. Implemented
+  (~165k tokens, ~37 min; head 5fd4b7d4, code a15cbf8b, local):
+  - option (a): a record made before NT-323 is refused as unresumable, with "run it under a new name" and no pin
+    advice; a record with `effective` keeps the pin advice;
+  - a stored-screen test shows 0 of 16 keys come back with any pin;
+  - the refusal names only D-073's six keys;
+  - fail-first 3 failed; fast suite 3854 passed, with 2 load failures that pass alone; ruff clean.
+  - Found, not done: a `FileExistsError` traceback logged by `test_two_runners_never_train_t0` (a possible race in
+    the engine's spec write).
+  - **QA** (`qa`, Opus medium, ~108k tokens, ~5 min by the harness; `D:/Разобрать/nt/nt_qa/nt360/`): the four criteria pass on their
+    wording. But a spec that pins `VARIANCE_CONTEXT` (or all six keys) over a record made before NT-323 still passes the
+    guard, trains all 16 trials again (rows 16 to 32) and writes a second record, silently. That is the defect in
+    "why".
+  - **Repair round 1 (the lead's reading of criterion 1: "cannot resume" must hold in code):** any record without
+    `effective` in the directory refuses the run, whatever the spec pins. Tests fail first. Then a narrow re-QA.
+  - **Repair round 1 done** (~16k more tokens, ~6 min; head 11ab998a): any record without `effective` refuses the run,
+    whatever the spec pins. Both pinned specs are refused on a copy of the stored example_6h, with no trainer call
+    and the directory unchanged. The new tests fail first (2 failed); 62 screen and CLI tests pass; ruff is clean.
+  - **Narrow re-QA running** (the same `qa`).
+- **priority / type / role:** P2 / bug / implementer
+- **area:** `src/neural_trade/experiments/screen.py` (`_check_recorded_variance_context`'s message), `docs/RUNBOOK.md`
+  (the NT-345 bullet), tests
+- **depends on:** NT-345 (merged)
+- **why:** QA of NT-345 (`D:/Разобрать/nt/nt_qa/nt345/stored_keys_check.log`). For each of the six stored screens
+  (example_6h, l1_A to l1_E), none of the stored trial keys comes back, whether only `VARIANCE_CONTEXT` is pinned or
+  all six D-073 keys are. `config_identity` (`scenario.py:120-127`) hashes a field only when it differs from today's
+  default, so a pin puts into the hash the keys that the old hashes left out. The refusal message and the RUNBOOK say
+  that pinning resumes such a screen as recorded. Instead, the pinned spec passes the guard and retrains every trial
+  under a second record in the same directory.
+- **acceptance:**
+  1. For a record without `effective` (made before NT-323), the refusal says the screen cannot resume and must run under
+     a new name. A test checks this on a stored screen's copy.
+     - Or: trial keys are compared on identities with `STORED_CONFIG_FILL` applied, and the six stored screens resume
+       with their keys. A test shows the keys match.
+  2. RUNBOOK's NT-345 bullet says the same.
+  3. Fast suite and ruff.
+  4. (added by the lead from NT-333's implementer report) The refusal text (`screen.py` about line 1361) lists every
+     `STORED_CONFIG_FILL` key as "D-073 default changes", so after NT-333 it includes `MONITOR_THRESHOLDS: 'v1'`. It
+     names only D-073's six keys, or says plainly which decision each key's old value comes from.
+- **source:** QA of NT-345 (2026-12-03).
+
+### NT-361
+
+**Stale texts after D-073 and NT-322, and one stored scenario that no longer validates**
+
+- **status:** todo (filed 2026-12-03 night by the lead, from NT-322's implementer report)
+- **priority / type / role:** P3 / docs / implementer; QA: lead-verified (D-060)
+- **area:** `src/neural_trade/core/config.py` (the `DIRECTION_SKIP_INIT` help text), `docs/guide/config-reference.md`
+  (regenerated), `src/neural_trade/models/layers/direction_skip.py` (module docstring),
+  `runs/experiments/acc_recheck_v1/cpu_recheck/binance-layout/binance_capacity_v1.yaml`
+- **depends on:** NT-322 (merged)
+- **why:**
+  - The help text does not mention NT-322's rule (logistic needs the zero deep kernel).
+  - The `direction_skip.py` docstring still says "Two switches, both off by default", which has been stale since D-073.
+  - `binance_capacity_v1.yaml`'s `gru_small` variant no longer validates: the default `VARIANCE_CONTEXT` needs
+    `gru_attention`. NT-323's rule says variants that relied on an old default pin it.
+- **acceptance:** the help text and docstring are corrected; `config-reference.md` is regenerated and
+  `tests/test_config_metadata.py` passes; the scenario's `gru_small` variant pins `VARIANCE_CONTEXT: false` and every
+  cell of the scenario validates; fast suite and ruff.
+- **source:** NT-322's implementer report (2026-12-03).
+
+### NT-362
+
+**Live panel polish from NT-342's QA (P3)**
+
+- **status:** todo (filed 2026-12-03 night by the lead, from QA of NT-342)
+- **priority / type / role:** P3 / polish / implementer; QA: lead-verified with the renders
+- **area:** `src/neural_trade/visualization/live_training.py`, `src/neural_trade/notebook/session.py`, tests
+- **depends on:** NT-342 (merged)
+- **why:** QA of NT-342 (`D:/Разобрать/nt/nt_qa/nt342/`).
+  1. In the gradient figure's panel (1,1), the "clip 20" label is crossed by the global-norm line on the funnel run
+     (`qa_funnel_Gradients_and_LR.png`). This predates NT-342; `_label_place` is not applied to it.
+  2. In `session.py` `on_train_batch_end`, when Keras gives no `params["steps"]`, any Stop counts as early. That errs on
+     the safe side, but a Stop on the last batch is then mislabelled.
+- **acceptance:** the clip label is placed clear of the lines (test as for the clipped-share label); without
+  `params["steps"]`, the last batch is detected another way or the Stop is labelled "unknown"; a test for each.
+- **source:** QA of NT-342 (2026-12-03).
+
+### NT-363
+
+**The preflight's census key includes the monitor's fields, which change no census result**
+
+- **status:** todo (filed 2026-12-04 night by the lead, from NT-333's implementer report)
+- **priority / type / role:** P3 / bug / implementer; QA: lead-verified (D-060)
+- **area:** `src/neural_trade/training/preflight.py` (`census_key`, `_NO_KEY`), tests
+- **depends on:** NT-326 (the same file)
+- **why:** `census_key` hashes `MONITOR_THRESHOLDS` and `MONITOR_MODE`. Neither changes what the census measures. So the
+  v1 pin in `monitor_v2_noprobe` became its own slow census case (30 cases against 29), and the cache misses for no
+  reason.
+- **acceptance:** both fields are in `_NO_KEY`. A test shows that two configs differing only in them share one census
+  key, and that the slow census case list shrinks back. Fast suite and ruff.
+- **source:** NT-333's implementer report (2026-12-04).
+
+### NT-364
+
+**The leaderboard's alarms column names the thresholds file that watched each cell**
+
+- **status:** todo (filed 2026-12-04 night by the lead, from NT-333's implementer report)
+- **priority / type / role:** P3 / feature / implementer
+- **area:** the leaderboard (`experiments/leaderboard.py` or where the "training alarms" column is built), tests
+- **depends on:** NT-333 (the `thresholds` field in `monitor.json`)
+- **why:** after D-081, new cells are watched by v2, while stored cells were watched by v1. A resumed old scenario mixes
+  both, and the column does not say which.
+- **acceptance:** the column, or a note beside it, shows each cell's thresholds version (`v1`, `v2`, or none if no
+  monitor ran). A table that mixes versions says so in its caption. A test on a mixed fixture.
+- **source:** NT-333's implementer report (2026-12-04).
+
+### NT-365
+
+**The preflight census dies under host memory pressure, and with `PREFLIGHT: block` that kills the run**
+
+- **status:** todo (filed 2026-12-04 night by the lead, from NT-354's GPU run and tonight's suites)
+- **priority / type / role:** P2 / bug / implementer
+- **area:** `src/neural_trade/training/preflight.py` (the census subprocesses and how their errors are classified),
+  tests
+- **depends on:** NT-326 (the same file)
+- **why:** under memory pressure, the census subprocess fails in two ways (RUNBOOK "Traps on this machine", the first
+  bullet). One is "DLL load failed ... paging file too small"; the other is `ResourceExhaustedError` on some knobs.
+  Under `PREFLIGHT: block`, either one blocks the run as if the config were wrong. Two of NT-354's GPU cells were
+  blocked this way (`runs/experiments/nt354_gpu/REPORT.md`), and tonight's census tests failed the same way.
+- **acceptance:**
+  1. An infrastructure error in a census subprocess is classified apart from a finding, and retried once with a short
+     wait. These are a DLL load failure, an exit code 3221225477 or 3221225725, or `ResourceExhaustedError` /
+     `_ArrayMemoryError`.
+  2. If the error persists, the run stops with a message saying it is the machine, not the config, and `preflight.json`
+     records it as such.
+  3. Tests with each failure planted. A real violation is still blocked.
+- **source:** NT-354's GPU run (2026-12-04).
+
+### NT-366
+
+**MONITOR_THRESHOLDS follow-ups from NT-333's QA (P3)**
+
+- **status:** todo (filed 2026-12-04 night by the lead, from qa-deep on NT-333's implementer part)
+- **priority / type / role:** P3 / bug / implementer
+- **area:** `src/neural_trade/experiments/scenario.py` (`_IDENTITY_EXCLUDED`), `src/neural_trade/core/config.py`
+  (`_validate_monitor_thresholds`), `src/neural_trade/telemetry/run_view.py`, tests
+- **depends on:** NT-333 (merged)
+- **why:** qa-deep on 0ec90896 (`D:/Разобрать/nt/nt_qa/nt333b/`).
+  1. The identity exclusion is wider than its reason. A path value is excluded too, even a custom file with different
+     hard alarms, so a cell's done or failed status can carry across arms whose hard alarms differ.
+  2. A stored config whose `MONITOR_THRESHOLDS` is a path that no longer exists cannot be loaded. `from_stored_yaml`
+     raises, and `config_hash_of_dir` returns None. This breaks the run context, the run report and the lab after a
+     checkout move. No stored run uses a path yet.
+  3. For a run whose `monitor.json` records `thresholds_file` null, the panel says "not recorded" but draws v1's
+     thresholds.
+- **acceptance:** only the frozen versions whose hard alarms equal v1's leave the identity, and a path stays in it (a
+  test); a stored config with a missing path loads with a warning and the path kept as text (a test); the panel draws
+  no threshold lines when the file is not recorded, or labels them as v1's assumed values (a test).
+- **source:** qa-deep on NT-333 (2026-12-04).
 
 ## Done log
 

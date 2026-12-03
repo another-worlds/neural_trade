@@ -33,8 +33,8 @@ rules its type gives on `Artifact read` of its link (read before changing, pin e
 | `build.py` | builds `out/hub.html` from the model and `out/plan_rows.json` for the Sheet; links the three documents (`LINKS`) |
 | `template.html` | the page (NT-350): the shell of the approved concept (a rail of modules, a top bar, a phone strip, the tip) and its modules; style and helpers from page 5 (`docs/presentation/strategy_vision/template.html`), read at build time |
 | `viz.js` | the chart kit, shared with the hub vision's concept and board (`docs/presentation/hub_vision/`) |
-| `check_page.py` | the page check (run with the desk_venv Python): the text budget per module, one value per count key, no overflow at 390 px, no console error, the shared documents linked, «since the last visit» |
-| `scripts/backlog_items.py` | reads BACKLOG and ROADMAP into `data/backlog_items.json`; a feature's status follows its backlog items |
+| `check_page.py` | the page check (run with the desk_venv Python): the text budget per module, one value per count key, no overflow at 390 px, no console error, the shared documents linked, «since the last visit», and the language guard: no run of three or more Latin words, where hyphenated and slashed words count as words and a token with a digit, a dot or an underscore (code, paths, ids) breaks a run (NT-353; `tests/test_hub_page.py`) |
+| `scripts/backlog_items.py` | reads BACKLOG and ROADMAP into `data/backlog_items.json`; a feature's status follows its backlog items (`build.py` `status_of()`: all done → готово; any blocked → стоит; any done or in progress → в работе; else в планах) |
 | `scripts/sheet_sync.py` | keeps the Sheet and the build in step without overwriting the owner's edits |
 | `scripts/canvas_snapshot.py` | summarises the board into `data/canvas.json`; the page shows its date and newest notes in the tip of the «Холст» link |
 | `data/sheet_pushed.json` | what the last push left in the Sheet, with its revision |

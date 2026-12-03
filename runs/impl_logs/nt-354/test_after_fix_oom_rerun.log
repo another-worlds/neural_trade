@@ -1,0 +1,25 @@
+git rev-parse HEAD: 9272266a98a1082eef7c2a5ac618dc6506079e0b + the uncommitted pin (git diff --stat -- src: ' 1 file changed, 5 insertions(+), 1 deletion(-)')
+why: in test_after_fix.log these two tests failed with ResourceExhaustedError (CPU allocator OOM) while another session's full fast suite (-n 8), two other pytest runs and four preflight census subprocesses shared the machine; rerun alone, one process
+cmd: python -m pytest -q -p no:cacheprovider -p no:xdist tests/test_probe_values_nt340.py tests/test_stability.py::test_probe_on_or_off_reaches_the_same_weights_after_n_steps -rA
+..                                                                       [100%]
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+tests/test_probe_values_nt340.py: 10 warnings
+tests/test_stability.py: 84 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\random.py:370: DeprecationWarning: non-integer arguments to randrange() have been deprecated since Python 3.10 and will be removed in a subsequent version
+    return self.randrange(a, b+1)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=================================== PASSES ====================================
+___ test_probe_values_equal_the_old_per_group_probe_within_float32_rounding ___
+---------------------------- Captured stderr call -----------------------------
+2026-12-03 22:41:26.108926: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+=========================== short test summary info ===========================
+PASSED tests/test_probe_values_nt340.py::test_probe_values_equal_the_old_per_group_probe_within_float32_rounding
+PASSED tests/test_stability.py::test_probe_on_or_off_reaches_the_same_weights_after_n_steps
+2 passed, 95 warnings in 113.37s (0:01:53)
+exit 0

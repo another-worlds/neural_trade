@@ -1,0 +1,5 @@
+c0f5062df18d86e303a3e252d6d60c52bc4137b3
+targeted tests after the live-panel fix (on the merge with remediation/plan 06563e37): every tests/test_live_panel*.py file (the slow training one included), test_training_monitor, test_monitor_thresholds, and the notebook tooling and thinness tests (not slow); notebook 10 is rebuilt and unexecuted, so test_committed_notebooks_pass_check is expected to fail on it
+E         11 notebook(s), 54 figures: FAIL in 10_live_training_panel.ipynb
+FAILED tests/test_notebook_tooling.py::test_committed_notebooks_pass_check - ...
+1 failed, 233 passed, 379 warnings in 46.52s

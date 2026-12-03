@@ -80,7 +80,7 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 import numpy as np
 import tensorflow as tf
 
-from neural_trade.core.config import Config
+from neural_trade.core.config import STORED_CONFIG_FILL, Config
 from neural_trade.core.exceptions import InvalidConfigurationError
 from neural_trade.core.horizons import keys_for
 from neural_trade.data.variance_context import context_size
@@ -862,13 +862,15 @@ def _load_cached(cfg: Config, cache: Dict[str, Any]) -> Tuple[Any, Any]:
 def _windowed_cached(cfg: Config, cache: Dict[str, Any]) -> Tuple[Any, Any, Any, Any, Any]:
     """``(X_seq, y_seq, last_close_seq, extended_trends, X_model)`` of ``cfg``'s sliding windows
     (:meth:`DataProcessor.build_windows`, trimmed to ``MAX_SEQUENCE_COUNT``), computed once per
-    :func:`data_key` and cached in ``cache`` across trials that share it. Windowing loops every bar
+    :func:`_window_key` and cached in ``cache`` across trials that share it. Windowing loops every bar
     (``data/windowing.py:make_sequences_with_extended_trends``) and used to re-run on every trial even
     though every field it reads is already part of ``data_key`` (LOOKBACK, HORIZON_STEPS,
     EXTENDED_TREND_PERIODS, WINDOW_STEP, MAX_SEQUENCE_COUNT): a 10-18 second cost per trial on the
-    long file that this cache removes for every trial after the first sharing a data key. Kept under
-    a distinct cache key (``"win:" + data_key``) so it never collides with :func:`_load_cached`'s
-    ``(df, close)`` entry for the same key."""
+    long file that this cache removes for every trial after the first sharing a key. Kept under
+    :func:`_window_key` (``"win:"`` + :func:`data_key`, plus ``":ctx"`` when the variance-context channels
+    are built, NT-331), so it never collides with :func:`_load_cached`'s ``(df, close)`` entry for the
+    same data key and a trial without the context never reuses windows built with it (or the reverse).
+    The raw context features go under ``"ctx:" + key`` and the fold plan under ``"plan:" + key``."""
     from neural_trade.data.processor import DataProcessor
 
     key = _window_key(cfg)
@@ -1286,7 +1288,78 @@ def merge_results(store="runs", name: Optional[str] = None, *, n: Optional[int] 
     for path in paths:
         for row in _read_jsonl(path):
             rows.setdefault(row.get("trial_key"), row)
-    return list(rows.values())
+    merged = list(rows.values())
+    _report_variance_context_mix(str(name), merged)
+    return merged
+
+
+def _row_variance_context(row: Mapping[str, Any]) -> bool:
+    """Whether a result row trained with the variance-context channels; a row written before NT-323 has no
+    ``variance_context`` field and trained with Config's old default (:data:`STORED_CONFIG_FILL`, false)."""
+    return bool(row.get("variance_context", STORED_CONFIG_FILL["VARIANCE_CONTEXT"]))
+
+
+def _report_variance_context_mix(name: str, rows: Sequence[Mapping[str, Any]]) -> None:
+    """Warn (NT-345) when a screen's rows mix trials trained with and without the variance-context channels:
+    their numbers are not comparable, and before NT-345 a resume across the D-073 default change left exactly
+    this mix (every trial run again under new keys). :func:`run_screen` now refuses that resume; this reports a
+    directory that is already mixed, or one whose spec varies ``VARIANCE_CONTEXT`` on purpose."""
+    with_ctx = sum(_row_variance_context(r) for r in rows)
+    without = len(rows) - with_ctx
+    if with_ctx and without:
+        logger.warning("[screen %s] the results mix the variance context: %d rows trained with it and %d without "
+                       "(NT-345); compare only rows of one value (each row's 'variance_context')",
+                       name, with_ctx, without)
+
+
+def _recorded_variance_context(record: Mapping[str, Any]) -> bool:
+    """The ``VARIANCE_CONTEXT`` a stored spec record says its trials trained with: ``effective`` when the
+    record has it (written since NT-323); otherwise (a record written before NT-323) the record's own override,
+    else Config's default of that time (:data:`STORED_CONFIG_FILL`, false)."""
+    effective = record.get("effective")
+    if isinstance(effective, Mapping) and "VARIANCE_CONTEXT" in effective:
+        return bool(effective["VARIANCE_CONTEXT"])
+    overrides = record.get("overrides") or {}
+    return bool(overrides.get("VARIANCE_CONTEXT", STORED_CONFIG_FILL["VARIANCE_CONTEXT"]))
+
+
+def _check_recorded_variance_context(spec: "ScreenSpec", out_dir: Path, value: bool) -> None:
+    """Refuse (NT-345) to resume a screen directory whose stored spec record(s) say the trials trained with
+    another ``VARIANCE_CONTEXT`` than ``value`` (this spec's :meth:`ScreenSpec.base`). The trial key is the
+    config's hash, so such a resume found none of the stored trials, trained every one again with the other
+    value and left both sets in the results under a record that is wrong for the new rows. Every record in the
+    directory is checked, not only this spec's hash: one screen name holds one base value. Called before
+    anything is written."""
+    mismatched: List[str] = []
+    stored: Optional[bool] = None
+    legacy = False
+    for path in sorted(out_dir.glob("spec-*.json")):
+        try:
+            record = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise ScreenError(f"{spec.where()}: cannot read the stored spec record {path} ({exc}); it is needed to "
+                              "check what the stored trials trained with (NT-345)") from exc
+        if not isinstance(record, Mapping):
+            raise ScreenError(f"{spec.where()}: the stored spec record {path} is not a JSON object (NT-345)")
+        recorded = _recorded_variance_context(record)
+        if recorded != value:
+            mismatched.append(path.name)
+            stored = recorded
+            legacy = legacy or not isinstance(record.get("effective"), Mapping)
+    if mismatched:
+        n_rows = len(merge_results(out_dir.parent.parent, out_dir.name))
+        yaml_bool = "true" if stored else "false"
+        raise ScreenError(
+            f"{spec.where()}: cannot resume screen {spec.name!r} in {out_dir}: its record(s) {', '.join(mismatched)} "
+            f"say the stored trials ({n_rows} rows) trained with VARIANCE_CONTEXT: {yaml_bool}, but this spec trains "
+            f"with VARIANCE_CONTEXT: {'true' if value else 'false'} (Config's default is true since D-073). A resume "
+            "would train every trial again under new keys and mix both sets in one screen (NT-345). To resume as "
+            f"recorded, pin VARIANCE_CONTEXT: {yaml_bool} in the spec's overrides; to train the other way, run under "
+            "a new screen name. A stored trial is skipped only when its whole Config matches (its key is the config "
+            "hash), so any other default changed since the record also makes it train again"
+            + ("; this record predates NT-323, whose other D-073 default changes are, at their old values: "
+               + ", ".join(f"{k}: {v!r}" for k, v in STORED_CONFIG_FILL.items() if k != "VARIANCE_CONTEXT")
+               if legacy else "") + ".")
 
 
 def _merged_existing_keys(out_dir: Path, shard: Optional[Tuple[int, int]]) -> set:
@@ -1404,10 +1477,12 @@ def run_screen(spec: ScreenSpec, *, store="runs", shard: Optional[Tuple[int, int
     false`` keeps every trial on the original fresh-model-per-trial path (:func:`_run_trial_light`)."""
     trials = [t for t in build_trials(spec) if shard_of(t.index, shard)]
     out_dir = Path(store) / "screens" / spec.name
+    variance_context = bool(spec.base().VARIANCE_CONTEXT)
+    _check_recorded_variance_context(spec, out_dir, variance_context)     # NT-345: before anything is written
     out_dir.mkdir(parents=True, exist_ok=True)
     spec_path = out_dir / f"spec-{spec.spec_hash}.json"
     if not spec_path.exists():
-        record = dict(spec.to_dict(), effective={"VARIANCE_CONTEXT": bool(spec.base().VARIANCE_CONTEXT)})
+        record = dict(spec.to_dict(), effective={"VARIANCE_CONTEXT": variance_context})
         spec_path.write_text(json.dumps(record, indent=2, default=str), encoding="utf-8")
     results_path = _shard_result_path(out_dir, shard)
     done_keys = _merged_existing_keys(out_dir, shard)

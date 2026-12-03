@@ -38,13 +38,30 @@ VIEWS = {"Alarms": "alarms_figure", "Losses": "losses_figure", "Gradients and LR
 _DONE_STATES = ("finished", "stopped by user", "stopped by alarm", "failed", "stalled")
 
 
+#: folders under ``runs/`` that hold copies or evidence of runs, never a run to open by default (NT-342)
+_NOT_RUNS = ("impl_logs",)
+
+
+def _real_runs(root: Path, cands):
+    out = []
+    for d in cands:
+        try:
+            parts = d.relative_to(root).parts
+        except ValueError:
+            parts = d.parts
+        if not any(p in _NOT_RUNS for p in parts):
+            out.append(d)
+    return out
+
+
 def newest_notebook_run(runs_dir="runs") -> Path:
     """The newest run directory a notebook trained (``meta.json`` tag ``notebook``); else the newest run of any kind.
-    A run that is still training counts: it has no serving bundle yet."""
+    A run that is still training counts: it has no serving bundle yet. ``runs/impl_logs`` (agents' evidence, which may
+    hold copies of run files) is never picked (NT-342)."""
     import json
 
     root = Path(runs_dir)
-    cands = find_runs(root, include_engine=False, limit=200)
+    cands = _real_runs(root, find_runs(root, include_engine=False, limit=200))
     for d in cands:
         try:
             tags = json.loads((d / "meta.json").read_text(encoding="utf-8")).get("tags") or []
@@ -52,7 +69,7 @@ def newest_notebook_run(runs_dir="runs") -> Path:
             tags = []
         if "notebook" in tags:
             return d
-    cands = cands or find_runs(root, include_engine=True, limit=200)
+    cands = cands or _real_runs(root, find_runs(root, include_engine=True, limit=200))
     if not cands:
         raise FileNotFoundError(f"no run directory with training logs under {root.resolve()}: train one first "
                                 "(notebook 01_train_and_monitor) or pass RUN_DIR")
@@ -96,10 +113,29 @@ class LivePanel:
             self._changes += 1
         return changed
 
+    def state(self, now: Optional[float] = None):
+        """``(state, text)`` of the run as this panel shows it: :meth:`RunView.state`, except for a run this panel
+        launched whose session is still running. Its ``status.json`` says done as soon as fit ends, so "finished" is
+        shown as "evaluating" until the session ends (NT-342: a Stop pressed then shows its final state), and a long
+        silent epoch or a long pause is not "stalled" (the training thread is alive)."""
+        state = self.view.state(now)
+        if self.session is None or not getattr(self.session, "running", False):
+            return state
+        if state[0] == "finished":
+            n = self.view.status.get("epochs_completed", len(self.view.rows))
+            return "evaluating", (f"the training ended after {n} epoch(s); evaluation, calibration and the bundle "
+                                  "are running")
+        if state[0] == "stalled":                   # the state the files give when they are taken as fresh
+            fresh = self.view.state(self.view.last_change or None)
+            if fresh[0] in ("training", "stalled"):
+                return "training", f"{len(self.view.rows)} epoch(s) done; the training thread is alive (a long epoch)"
+            return fresh
+        return state
+
     def status_html(self) -> str:
         from neural_trade.visualization.live_training import status_html
 
-        return status_html(self.view)
+        return status_html(self.view, state=self.state())
 
     def alarm_strip_html(self) -> str:
         from neural_trade.visualization.live_training import alarm_strip_html
@@ -208,8 +244,9 @@ class LivePanel:
         """Redraw in a background thread every ``interval`` seconds while the run trains. It ends by itself, after one last
         redraw, when the run reaches a final state: finished, stopped by the user, stopped by a hard alarm, failed (a
         launched run whose training raised: the header shows the error) or stalled (an attached run in which no file
-        changed for ``stale_after`` seconds, default 300 = 5 min, without ever reporting done). A stalled run that
-        resumes needs ``watch()`` again. Safe to call twice."""
+        changed for ``stale_after`` seconds, default 300 = 5 min, without ever reporting done, also while paused or
+        stopping). A launched run is not final while its session runs: after fit it reads "evaluating" (NT-342). A
+        stalled run that resumes needs ``watch()`` again. Safe to call twice."""
         if self._thread is not None and self._thread.is_alive():
             return self
         self._stop_watch.clear()
@@ -219,9 +256,7 @@ class LivePanel:
             while not self._stop_watch.is_set():
                 try:
                     changed = self.refresh()
-                    state = self.view.state()[0]
-                    if state == "stalled" and self.session is not None and self.session.running:
-                        state = "training"          # our own thread is alive: a long epoch, not a dead run
+                    state = self.state()[0]         # a launched run is never final while its session runs (NT-342)
                     if changed or state in _DONE_STATES or self._w is None:
                         self._redraw()
                     if state in _DONE_STATES and not changed:

@@ -1,0 +1,1365 @@
+{
+  "version": 1,
+  "mode": "block",
+  "ran": true,
+  "passed": true,
+  "seconds": 54.131,
+  "created_utc": "2026-12-03T20:10:08Z",
+  "effective_config": {
+    "checked_fields": 80,
+    "live_fields": 31,
+    "used_fields_known": true,
+    "fields": {
+      "LAMBDA_SHORT": {
+        "requested": 1.0,
+        "effective": 0.7441040873527527,
+        "source": "live",
+        "status": "explained",
+        "rule": "calibration rescale inside [0.1, 20]"
+      },
+      "LAMBDA_POINT": {
+        "requested": 1.0,
+        "effective": 1.8626657724380493,
+        "source": "live",
+        "status": "explained",
+        "rule": "calibration rescale inside [0.1, 20]"
+      },
+      "LAMBDA_LONG": {
+        "requested": 1.0,
+        "effective": 1.4795145988464355,
+        "source": "live",
+        "status": "explained",
+        "rule": "calibration rescale inside [0.1, 20]"
+      },
+      "LAMBDA_EXTENDED_TREND": {
+        "requested": 0.0,
+        "effective": 0.0,
+        "source": "live",
+        "status": "explained",
+        "rule": "the calibration pass's own report"
+      },
+      "LAMBDA_DIR": {
+        "requested": 1.0,
+        "effective": 1.0395885705947876,
+        "source": "live",
+        "status": "explained",
+        "rule": "calibration rescale inside [0.1, 20]"
+      },
+      "LAMBDA_VAR": {
+        "requested": 1.0,
+        "effective": 0.36209338903427124,
+        "source": "live",
+        "status": "explained",
+        "rule": "calibration rescale inside [0.1, 20]"
+      },
+      "LAMBDA_VOL": {
+        "requested": 0.0,
+        "effective": 0.10000000149011612,
+        "source": "live",
+        "status": "explained",
+        "rule": "lift of a configured 0 to the floor (CALIB_VOL_ZERO_TO_FLOOR, D-058, NT-118)"
+      },
+      "LAMBDA_CRPS": {
+        "requested": 1.0,
+        "effective": 0.9055114388465881,
+        "source": "live",
+        "status": "explained",
+        "rule": "calibration rescale inside [0.1, 20]"
+      },
+      "LAMBDA_SOFT_ECE": {
+        "requested": 0.0,
+        "effective": 0.0,
+        "source": "live",
+        "status": "explained",
+        "rule": "the calibration pass's own report"
+      },
+      "LAMBDA_T_PERP": {
+        "requested": 0.1,
+        "effective": 0.10000000149011612,
+        "source": "live",
+        "status": "explained",
+        "rule": "the calibration pass's own report"
+      },
+      "LAMBDA_CASIMIR": {
+        "requested": 0.1,
+        "effective": 0.10000000149011612,
+        "source": "live",
+        "status": "explained",
+        "rule": "the calibration pass's own report"
+      },
+      "LAMBDA_HD": {
+        "requested": 0.1,
+        "effective": 0.10000000149011612,
+        "source": "live",
+        "status": "explained",
+        "rule": "the calibration pass's own report"
+      },
+      "LAMBDA_IFE": {
+        "requested": 0.1,
+        "effective": 0.10000000149011612,
+        "source": "live",
+        "status": "explained",
+        "rule": "the calibration pass's own report"
+      },
+      "LAMBDA_VAC_OVERFLOW": {
+        "requested": 0.1,
+        "effective": 0.10000000149011612,
+        "source": "live",
+        "status": "equal"
+      },
+      "LAMBDA_PNL": {
+        "requested": 0.0,
+        "effective": 0.0,
+        "source": "live",
+        "status": "equal"
+      },
+      "LAMBDA_TREND_OUTER": {
+        "requested": 1.0,
+        "effective": 1.0,
+        "source": "live",
+        "status": "equal"
+      },
+      "LAMBDA_DIR_OUTER": {
+        "requested": 1.0,
+        "effective": 1.0,
+        "source": "live",
+        "status": "equal"
+      },
+      "LAMBDA_NLL_OUTER": {
+        "requested": 1.0,
+        "effective": 1.0,
+        "source": "live",
+        "status": "equal"
+      },
+      "LAMBDA_COHERENCE": {
+        "requested": 1.0,
+        "effective": 1.0,
+        "source": "live",
+        "status": "equal"
+      },
+      "LAMBDA_DIR_ALIGN_OUTER": {
+        "requested": 0.0,
+        "effective": 0.0,
+        "source": "live",
+        "status": "equal"
+      },
+      "LAMBDA_VAC": {
+        "requested": 0.0,
+        "effective": 0.0,
+        "source": "live",
+        "status": "equal"
+      },
+      "OPTIMIZER_NAME": {
+        "requested": "adam",
+        "effective": "adam",
+        "source": "live",
+        "status": "equal"
+      },
+      "INDICATOR_OPTIMIZER_NAME": {
+        "requested": "adam",
+        "effective": "adam",
+        "source": "live",
+        "status": "equal"
+      },
+      "LR": {
+        "requested": 0.001,
+        "effective": 0.0010000000474974513,
+        "source": "live",
+        "status": "equal"
+      },
+      "INDICATOR_LR_MULT": {
+        "requested": 5.0,
+        "effective": 4.999999888241291,
+        "source": "live",
+        "status": "equal"
+      },
+      "GRAD_CLIP_NORM": {
+        "requested": 20.0,
+        "effective": 20.0,
+        "source": "live",
+        "status": "equal"
+      },
+      "HUBER_DELTA": {
+        "requested": 1.0,
+        "effective": 1.0,
+        "source": "live",
+        "status": "equal"
+      },
+      "ADAM_BETA1": {
+        "requested": 0.9,
+        "effective": 0.8999999761581421,
+        "source": "live",
+        "status": "equal"
+      },
+      "ADAM_BETA2": {
+        "requested": 0.999,
+        "effective": 0.9990000128746033,
+        "source": "live",
+        "status": "equal"
+      },
+      "ADAM_EPSILON": {
+        "requested": 1e-07,
+        "effective": 1e-07,
+        "source": "live",
+        "status": "equal"
+      },
+      "PATIENCE": {
+        "requested": 3,
+        "effective": 3.0,
+        "source": "live",
+        "status": "equal"
+      },
+      "LOOKBACK": {
+        "requested": 60,
+        "effective": 60,
+        "source": "config",
+        "status": "equal"
+      },
+      "INPUT_SERIES": {
+        "requested": [
+          "open",
+          "high",
+          "low",
+          "close",
+          "volume"
+        ],
+        "effective": [
+          "open",
+          "high",
+          "low",
+          "close",
+          "volume"
+        ],
+        "source": "config",
+        "status": "equal"
+      },
+      "HORIZON_STEPS": {
+        "requested": [
+          10,
+          15,
+          20
+        ],
+        "effective": [
+          10,
+          15,
+          20
+        ],
+        "source": "config",
+        "status": "equal"
+      },
+      "LAMBDA_INTER": {
+        "requested": 1.0,
+        "effective": 1.0,
+        "source": "config",
+        "status": "equal"
+      },
+      "T_PERP_DIM": {
+        "requested": 16,
+        "effective": 16,
+        "source": "config",
+        "status": "equal"
+      },
+      "RHO_MAX": {
+        "requested": 0.95,
+        "effective": 0.95,
+        "source": "config",
+        "status": "equal"
+      },
+      "VACUUM_E_MAX": {
+        "requested": 1.0,
+        "effective": 1.0,
+        "source": "config",
+        "status": "equal"
+      },
+      "MA_SPANS": {
+        "requested": [
+          5,
+          10,
+          30
+        ],
+        "effective": [
+          5,
+          10,
+          30
+        ],
+        "source": "config",
+        "status": "equal"
+      },
+      "MACD_SETTINGS": {
+        "requested": [
+          {
+            "fast": 12,
+            "slow": 26,
+            "signal": 9
+          },
+          {
+            "fast": 5,
+            "slow": 35,
+            "signal": 5
+          },
+          {
+            "fast": 8,
+            "slow": 17,
+            "signal": 9
+          }
+        ],
+        "effective": [
+          {
+            "fast": 12,
+            "slow": 26,
+            "signal": 9
+          },
+          {
+            "fast": 5,
+            "slow": 35,
+            "signal": 5
+          },
+          {
+            "fast": 8,
+            "slow": 17,
+            "signal": 9
+          }
+        ],
+        "source": "config",
+        "status": "equal"
+      },
+      "MACD_PARAM": {
+        "requested": "independent",
+        "effective": "independent",
+        "source": "config",
+        "status": "equal"
+      },
+      "RSI_PERIODS": {
+        "requested": [
+          9,
+          14,
+          21
+        ],
+        "effective": [
+          9,
+          14,
+          21
+        ],
+        "source": "config",
+        "status": "equal"
+      },
+      "BB_PERIODS": {
+        "requested": [
+          10,
+          20,
+          25
+        ],
+        "effective": [
+          10,
+          20,
+          25
+        ],
+        "source": "config",
+        "status": "equal"
+      },
+      "INDICATOR_FAMILIES": {
+        "requested": {
+          "atr": [
+            7,
+            14,
+            28
+          ],
+          "stoch": [
+            {
+              "k_period": 14,
+              "d_period": 3
+            },
+            {
+              "k_period": 9,
+              "d_period": 3
+            },
+            {
+              "k_period": 21,
+              "d_period": 5
+            }
+          ],
+          "willr": [
+            7,
+            14,
+            28
+          ],
+          "keltner": [
+            {
+              "period": 20,
+              "atr_period": 10
+            },
+            {
+              "period": 10,
+              "atr_period": 10
+            },
+            {
+              "period": 40,
+              "atr_period": 20
+            }
+          ],
+          "obv": [
+            10,
+            20,
+            40
+          ],
+          "vwap": [
+            10,
+            20,
+            40
+          ],
+          "mfi": [
+            7,
+            14,
+            28
+          ],
+          "adx": [
+            7,
+            14,
+            28
+          ],
+          "cci": [
+            10,
+            20,
+            40
+          ],
+          "donchian": [
+            10,
+            20,
+            55
+          ]
+        },
+        "effective": {
+          "atr": [
+            7,
+            14,
+            28
+          ],
+          "stoch": [
+            {
+              "k_period": 14,
+              "d_period": 3
+            },
+            {
+              "k_period": 9,
+              "d_period": 3
+            },
+            {
+              "k_period": 21,
+              "d_period": 5
+            }
+          ],
+          "willr": [
+            7,
+            14,
+            28
+          ],
+          "keltner": [
+            {
+              "period": 20,
+              "atr_period": 10
+            },
+            {
+              "period": 10,
+              "atr_period": 10
+            },
+            {
+              "period": 40,
+              "atr_period": 20
+            }
+          ],
+          "obv": [
+            10,
+            20,
+            40
+          ],
+          "vwap": [
+            10,
+            20,
+            40
+          ],
+          "mfi": [
+            7,
+            14,
+            28
+          ],
+          "adx": [
+            7,
+            14,
+            28
+          ],
+          "cci": [
+            10,
+            20,
+            40
+          ],
+          "donchian": [
+            10,
+            20,
+            55
+          ]
+        },
+        "source": "config",
+        "status": "equal"
+      },
+      "ADAPTIVE_INDICATORS": {
+        "requested": true,
+        "effective": true,
+        "source": "config",
+        "status": "equal"
+      },
+      "FREEZE_INDICATOR_PERIODS": {
+        "requested": false,
+        "effective": false,
+        "source": "config",
+        "status": "equal"
+      },
+      "INDICATOR_L2": {
+        "requested": 0.0,
+        "effective": 0.0,
+        "source": "config",
+        "status": "equal"
+      },
+      "INDICATOR_GRAD_MULT": {
+        "requested": 5.0,
+        "effective": 5.0,
+        "source": "config",
+        "status": "equal"
+      },
+      "MOMENTUM_CLIP_MIN": {
+        "requested": 2.0,
+        "effective": 2.0,
+        "source": "config",
+        "status": "equal"
+      },
+      "MOMENTUM_CLIP_MAX": {
+        "requested": null,
+        "effective": null,
+        "source": "config",
+        "status": "equal"
+      },
+      "INDICATOR_BOUND_APPLIED": {
+        "requested": false,
+        "effective": false,
+        "source": "config",
+        "status": "equal"
+      },
+      "META_ADJUST_BIAS": {
+        "requested": true,
+        "effective": true,
+        "source": "config",
+        "status": "equal"
+      },
+      "EWMA_IMPL": {
+        "requested": "matrix",
+        "effective": "matrix",
+        "source": "config",
+        "status": "equal"
+      },
+      "REG_MOMENTUM_L2": {
+        "requested": 0.0,
+        "effective": 0.0,
+        "source": "config",
+        "status": "equal"
+      },
+      "ATTENTION_MODE": {
+        "requested": "time",
+        "effective": "time",
+        "source": "config",
+        "status": "equal"
+      },
+      "HEAD_POOL": {
+        "requested": "flatten",
+        "effective": "flatten",
+        "source": "config",
+        "status": "equal"
+      },
+      "TRUNK_INPUT_NORM": {
+        "requested": "standardize",
+        "effective": "standardize",
+        "source": "config",
+        "status": "equal"
+      },
+      "TRAIN_METRICS_EVERY": {
+        "requested": 10,
+        "effective": 10,
+        "source": "config",
+        "status": "equal"
+      },
+      "SEEDED_STOCHASTIC_LAYERS": {
+        "requested": false,
+        "effective": false,
+        "source": "config",
+        "status": "equal"
+      },
+      "DETERMINISTIC_GRU": {
+        "requested": false,
+        "effective": false,
+        "source": "config",
+        "status": "equal"
+      },
+      "STRICT_LOSS_MASKS": {
+        "requested": false,
+        "effective": false,
+        "source": "config",
+        "status": "equal"
+      },
+      "LOSS_SAFE_STD": {
+        "requested": false,
+        "effective": false,
+        "source": "config",
+        "status": "equal"
+      },
+      "COHERENCE_MAGNITUDE_ONLY": {
+        "requested": false,
+        "effective": false,
+        "source": "config",
+        "status": "equal"
+      },
+      "PROBE_GRADIENTS": {
+        "requested": true,
+        "effective": true,
+        "source": "config",
+        "status": "equal"
+      },
+      "PROBE_EVERY": {
+        "requested": 50,
+        "effective": 50,
+        "source": "config",
+        "status": "equal"
+      },
+      "DIRECTION_SKIP": {
+        "requested": true,
+        "effective": true,
+        "source": "config",
+        "status": "equal"
+      },
+      "DIRECTION_SKIP_L2": {
+        "requested": 0.0001,
+        "effective": 0.0001,
+        "source": "config",
+        "status": "equal"
+      },
+      "DIRECTION_DEEP_ZERO_INIT": {
+        "requested": true,
+        "effective": true,
+        "source": "config",
+        "status": "equal"
+      },
+      "DIRECTION_SKIP_INIT": {
+        "requested": "logistic",
+        "effective": "logistic",
+        "source": "config",
+        "status": "equal"
+      },
+      "DIRECTION_SKIP_STANDARDIZE": {
+        "requested": true,
+        "effective": true,
+        "source": "config",
+        "status": "equal"
+      },
+      "DIRECTION_LOSS": {
+        "requested": "bce",
+        "effective": "bce",
+        "source": "config",
+        "status": "equal"
+      },
+      "DIR_DEADBAND_BPS": {
+        "requested": 5.0,
+        "effective": 5.0,
+        "source": "config",
+        "status": "equal"
+      },
+      "VAR_FLOOR": {
+        "requested": 0.0001,
+        "effective": 0.0001,
+        "source": "config",
+        "status": "equal"
+      },
+      "VAR_CAP": {
+        "requested": 1000.0,
+        "effective": 1000.0,
+        "source": "config",
+        "status": "equal"
+      },
+      "NLL_KIND": {
+        "requested": "gaussian",
+        "effective": "gaussian",
+        "source": "config",
+        "status": "equal"
+      },
+      "VARIANCE_CONTEXT": {
+        "requested": true,
+        "effective": true,
+        "source": "config",
+        "status": "equal"
+      },
+      "MODEL_NAME": {
+        "requested": "gru_attention",
+        "effective": "gru_attention",
+        "source": "config",
+        "status": "equal"
+      },
+      "LOSS_NAME": {
+        "requested": "custom_loss",
+        "effective": "custom_loss",
+        "source": "config",
+        "status": "equal"
+      },
+      "LAYERS": {
+        "requested": {
+          "indicators": "learnable_indicators",
+          "positional_encoding": "positional_encoding",
+          "vacuum_noise": "vacuum_saturation_noise",
+          "energy_gate": "energy_gate"
+        },
+        "effective": {
+          "indicators": "learnable_indicators",
+          "positional_encoding": "positional_encoding",
+          "vacuum_noise": "vacuum_saturation_noise",
+          "energy_gate": "energy_gate"
+        },
+        "source": "config",
+        "status": "equal"
+      },
+      "STEP_METRICS": {
+        "requested": [
+          "dir_acc",
+          "dir_sensitivity",
+          "dir_specificity",
+          "dir_bal_acc",
+          "dir_f1",
+          "dir_mcc",
+          "dir_brier",
+          "dir_ece",
+          "pred_up_rate",
+          "true_up_rate",
+          "mean_dir_prob"
+        ],
+        "effective": [
+          "dir_acc",
+          "dir_sensitivity",
+          "dir_specificity",
+          "dir_bal_acc",
+          "dir_f1",
+          "dir_mcc",
+          "dir_brier",
+          "dir_ece",
+          "pred_up_rate",
+          "true_up_rate",
+          "mean_dir_prob"
+        ],
+        "source": "config",
+        "status": "equal"
+      }
+    }
+  },
+  "census": {
+    "version": 1,
+    "seconds": 50.77,
+    "seed": 20251202,
+    "batch": 12,
+    "knobs": 39,
+    "fields": {
+      "T_PERP_DIM": {
+        "value": 16,
+        "moved_to": 24,
+        "rebuilt_model": true,
+        "seconds": 8.439,
+        "effect": {
+          "observable": "loss.casimir_val",
+          "base": 0.001272314810194075,
+          "variant": 0.001769477385096252
+        },
+        "stage": "loss",
+        "status": "effect"
+      },
+      "RESAMPLE_MINUTES": {
+        "value": 1,
+        "status": "exempt",
+        "reason": "the bar size resamples the data before windowing and sets the metrics' annualisation; no model, loss or optimizer reads it"
+      },
+      "LAMBDA_SHORT": {
+        "value": 1.0,
+        "moved_to": 1.5,
+        "rebuilt_model": false,
+        "seconds": 0.316,
+        "effect": {
+          "observable": "loss.point_h0",
+          "base": 0.31981202960014343,
+          "variant": 0.47971802949905396
+        },
+        "stage": "loss",
+        "status": "effect"
+      },
+      "LAMBDA_VOL": {
+        "value": 0.0,
+        "moved_to": 1.0,
+        "rebuilt_model": false,
+        "seconds": 0.297,
+        "effect": {
+          "observable": "loss.vol_loss",
+          "base": 0.0,
+          "variant": 0.44579529762268066
+        },
+        "stage": "loss",
+        "status": "effect"
+      },
+      "LAMBDA_COHERENCE": {
+        "value": 1.0,
+        "moved_to": 1.5,
+        "rebuilt_model": false,
+        "seconds": 0.334,
+        "effect": {
+          "observable": "loss.total",
+          "base": 11.921401977539062,
+          "variant": 12.112394332885742
+        },
+        "stage": "loss",
+        "status": "effect"
+      },
+      "LAMBDA_PNL": {
+        "value": 0.0,
+        "moved_to": 1.0,
+        "rebuilt_model": false,
+        "seconds": 0.33,
+        "status": "declared_inactive",
+        "reason": "the P&L utility exists only in the pnl_utility objective (LOSS_NAME), not in custom_loss"
+      },
+      "LAMBDA_VAC": {
+        "value": 0.0,
+        "moved_to": 1.0,
+        "rebuilt_model": false,
+        "seconds": 0.286,
+        "status": "declared_inactive",
+        "reason": "a hinge on the cross-horizon spread of the price heads: the spread is below the threshold at initialisation, so the term is 0 until training spreads the heads"
+      },
+      "INDICATOR_LR_MULT": {
+        "value": 5.0,
+        "moved_to": 7.5,
+        "rebuilt_model": false,
+        "seconds": 2.81,
+        "effect": {
+          "observable": "update.sum_indicator",
+          "base": -0.03848452866077423,
+          "variant": -0.057726845145225525
+        },
+        "stage": "optimizer_update",
+        "status": "effect"
+      },
+      "VACUUM_E_MAX": {
+        "value": 1.0,
+        "moved_to": 1.5,
+        "rebuilt_model": true,
+        "seconds": 8.037,
+        "effect": {
+          "observable": "loss.vac_overflow_val",
+          "base": 0.07312240451574326,
+          "variant": 0.06047029420733452
+        },
+        "stage": "loss",
+        "status": "effect"
+      },
+      "BATCH_SIZE": {
+        "value": 1024,
+        "status": "exempt",
+        "reason": "sizes the tf.data batches of the run; the census batch has its own size"
+      },
+      "LAMBDA_POINT": {
+        "value": 1.0,
+        "moved_to": 1.5,
+        "rebuilt_model": false,
+        "seconds": 0.323,
+        "effect": {
+          "observable": "loss.point_h1",
+          "base": 0.9140617251396179,
+          "variant": 1.3710925579071045
+        },
+        "stage": "loss",
+        "status": "effect"
+      },
+      "LAMBDA_VAR": {
+        "value": 1.0,
+        "moved_to": 1.5,
+        "rebuilt_model": false,
+        "seconds": 0.801,
+        "effect": {
+          "observable": "loss.total",
+          "base": 11.921401977539062,
+          "variant": 14.610021591186523
+        },
+        "stage": "loss",
+        "status": "effect"
+      },
+      "LAMBDA_NLL_OUTER": {
+        "value": 1.0,
+        "moved_to": 1.5,
+        "rebuilt_model": false,
+        "seconds": 0.339,
+        "effect": {
+          "observable": "loss.total",
+          "base": 11.921401977539062,
+          "variant": 14.610021591186523
+        },
+        "stage": "loss",
+        "status": "effect"
+      },
+      "PNL_GAMMA": {
+        "value": 1.0,
+        "moved_to": 1.5,
+        "rebuilt_model": false,
+        "seconds": 0.344,
+        "status": "declared_inactive",
+        "reason": "the P&L utility exists only in the pnl_utility objective (LOSS_NAME), not in custom_loss"
+      },
+      "LAMBDA_HD": {
+        "value": 0.1,
+        "moved_to": 0.15000000000000002,
+        "rebuilt_model": false,
+        "seconds": 0.263,
+        "effect": {
+          "observable": "loss.hd_val",
+          "base": 0.05750354751944542,
+          "variant": 0.08625531941652298
+        },
+        "stage": "loss",
+        "status": "effect"
+      },
+      "ADAM_BETA1": {
+        "value": 0.9,
+        "moved_to": 0.45,
+        "rebuilt_model": false,
+        "seconds": 2.487,
+        "effect": {
+          "observable": "update.norm_indicator",
+          "base": 0.07070770114660263,
+          "variant": 0.06836620718240738
+        },
+        "stage": "optimizer_update",
+        "status": "effect"
+      },
+      "INDICATOR_GRAD_MULT": {
+        "value": 5.0,
+        "moved_to": 7.5,
+        "rebuilt_model": true,
+        "seconds": 11.609,
+        "effect": {
+          "observable": "grad.var22",
+          "base": 0.009956024587154388,
+          "variant": 0.015002936124801636
+        },
+        "stage": "gradient",
+        "status": "effect"
+      },
+      "LR": {
+        "value": 0.001,
+        "moved_to": 0.0015,
+        "rebuilt_model": false,
+        "seconds": 0.906,
+        "effect": {
+          "observable": "update.sum_indicator",
+          "base": -0.03848452866077423,
+          "variant": -0.057726845145225525
+        },
+        "stage": "optimizer_update",
+        "status": "effect"
+      },
+      "LAMBDA_LONG": {
+        "value": 1.0,
+        "moved_to": 1.5,
+        "rebuilt_model": false,
+        "seconds": 0.288,
+        "effect": {
+          "observable": "loss.point_h2",
+          "base": 0.4443715810775757,
+          "variant": 0.6665573716163635
+        },
+        "stage": "loss",
+        "status": "effect"
+      },
+      "LAMBDA_TREND_OUTER": {
+        "value": 1.0,
+        "moved_to": 1.5,
+        "rebuilt_model": false,
+        "seconds": 0.287,
+        "status": "declared_inactive",
+        "reason": "the trend term is the momentum prior (LAMBDA_EXTENDED_TREND), which is 0 in this configuration (D-073); its local and global parts are always 0 in the objective"
+      },
+      "LAMBDA_CRPS": {
+        "value": 1.0,
+        "moved_to": 1.5,
+        "rebuilt_model": false,
+        "seconds": 0.388,
+        "effect": {
+          "observable": "loss.total",
+          "base": 11.921401977539062,
+          "variant": 13.022461891174316
+        },
+        "stage": "loss",
+        "status": "effect"
+      },
+      "PNL_COST_BPS": {
+        "value": 0.0,
+        "moved_to": 1.0,
+        "rebuilt_model": false,
+        "seconds": 0.232,
+        "status": "declared_inactive",
+        "reason": "the P&L utility exists only in the pnl_utility objective (LOSS_NAME), not in custom_loss"
+      },
+      "LAMBDA_IFE": {
+        "value": 0.1,
+        "moved_to": 0.15000000000000002,
+        "rebuilt_model": false,
+        "seconds": 0.381,
+        "status": "declared_inactive",
+        "reason": "a hinge on the price heads' cross-horizon correlation above RHO_MAX: the heads are not correlated that strongly at initialisation, so the term is 0 until training correlates them"
+      },
+      "ADAM_BETA2": {
+        "value": 0.999,
+        "moved_to": 0.4995,
+        "rebuilt_model": false,
+        "seconds": 0.653,
+        "effect": {
+          "observable": "update.norm_indicator",
+          "base": 0.07070770114660263,
+          "variant": 0.06791573762893677
+        },
+        "stage": "optimizer_update",
+        "status": "effect"
+      },
+      "REG_MOMENTUM_L2": {
+        "value": 0.0,
+        "moved_to": 1.0,
+        "rebuilt_model": true,
+        "seconds": 7.817,
+        "effect": {
+          "observable": "loss.inter_reg",
+          "base": 0.00038586248410865664,
+          "variant": 134.197021484375
+        },
+        "stage": "loss",
+        "status": "effect"
+      },
+      "PATIENCE": {
+        "value": 3,
+        "status": "exempt",
+        "reason": "a setting of the plateau scheduler callback; the preflight reads it back from the callback instead"
+      },
+      "LAMBDA_DIR": {
+        "value": 1.0,
+        "moved_to": 1.5,
+        "rebuilt_model": false,
+        "seconds": 0.528,
+        "effect": {
+          "observable": "loss.total",
+          "base": 11.921401977539062,
+          "variant": 12.93341064453125
+        },
+        "stage": "loss",
+        "status": "effect"
+      },
+      "LAMBDA_DIR_OUTER": {
+        "value": 1.0,
+        "moved_to": 1.5,
+        "rebuilt_model": false,
+        "seconds": 0.81,
+        "effect": {
+          "observable": "loss.total",
+          "base": 11.921401977539062,
+          "variant": 12.93341064453125
+        },
+        "stage": "loss",
+        "status": "effect"
+      },
+      "LAMBDA_SOFT_ECE": {
+        "value": 0.0,
+        "moved_to": 1.0,
+        "rebuilt_model": false,
+        "seconds": 0.419,
+        "effect": {
+          "observable": "loss.total",
+          "base": 11.921401977539062,
+          "variant": 12.768180847167969
+        },
+        "stage": "loss",
+        "status": "effect"
+      },
+      "LAMBDA_T_PERP": {
+        "value": 0.1,
+        "moved_to": 0.15000000000000002,
+        "rebuilt_model": false,
+        "seconds": 0.354,
+        "effect": {
+          "observable": "loss.t_perp_total",
+          "base": 0.12585142254829407,
+          "variant": 0.1887771338224411
+        },
+        "stage": "loss",
+        "status": "effect"
+      },
+      "RHO_MAX": {
+        "value": 0.95,
+        "moved_to": 0.475,
+        "rebuilt_model": false,
+        "seconds": 0.39,
+        "status": "declared_inactive",
+        "reason": "the threshold of the LAMBDA_IFE hinge, which is 0 at initialisation (the heads are not correlated above it yet)"
+      },
+      "WEIGHT_DECAY": {
+        "value": 0.004,
+        "moved_to": 0.006,
+        "rebuilt_model": false,
+        "seconds": 0.299,
+        "status": "declared_inactive",
+        "reason": "only the adamw optimizer applies weight decay, and neither the main nor the indicator optimizer is adamw"
+      },
+      "DIRECTION_SKIP_L2": {
+        "value": 0.0001,
+        "moved_to": 0.00015000000000000001,
+        "rebuilt_model": true,
+        "seconds": 8.007,
+        "effect": {
+          "observable": "loss.inter_reg",
+          "base": 0.00038586248410865664,
+          "variant": 0.0005759177729487419
+        },
+        "stage": "loss",
+        "status": "effect"
+      },
+      "LAMBDA_EXTENDED_TREND": {
+        "value": 0.0,
+        "moved_to": 1.0,
+        "rebuilt_model": false,
+        "seconds": 0.304,
+        "effect": {
+          "observable": "loss.extended_h1",
+          "base": 0.0,
+          "variant": 0.7751035094261169
+        },
+        "stage": "loss",
+        "status": "effect"
+      },
+      "LAMBDA_INTER": {
+        "value": 1.0,
+        "moved_to": 1.5,
+        "rebuilt_model": false,
+        "seconds": 0.678,
+        "effect": {
+          "observable": "loss.inter_reg",
+          "base": 0.00038586248410865664,
+          "variant": 0.0005787936970591545
+        },
+        "stage": "loss",
+        "status": "effect"
+      },
+      "LAMBDA_DIR_ALIGN_OUTER": {
+        "value": 0.0,
+        "moved_to": 1.0,
+        "rebuilt_model": false,
+        "seconds": 0.379,
+        "effect": {
+          "observable": "loss.dir_align_val",
+          "base": 0.0,
+          "variant": 1.624190330505371
+        },
+        "stage": "loss",
+        "status": "effect"
+      },
+      "LAMBDA_DIR_ALIGN": {
+        "value": 0.7,
+        "moved_to": 1.0499999999999998,
+        "rebuilt_model": false,
+        "seconds": 0.28,
+        "status": "declared_inactive",
+        "reason": "the alignment term is skipped entirely while its outer weight LAMBDA_DIR_ALIGN_OUTER is 0 (the default)"
+      },
+      "LAMBDA_CASIMIR": {
+        "value": 0.1,
+        "moved_to": 0.15000000000000002,
+        "rebuilt_model": false,
+        "seconds": 0.303,
+        "effect": {
+          "observable": "loss.casimir_val",
+          "base": 0.001272314810194075,
+          "variant": 0.0019084722734987736
+        },
+        "stage": "loss",
+        "status": "effect",
+        "declared_inactive": "a hinge: it needs adjacent horizons that disagree in sign while the predicted variance is below 1; the census saw the term at 0 at initialisation in capacity_v1's control and acc_recheck_h1's chan_norm, so an effect cannot be required there"
+      },
+      "LAMBDA_VAC_OVERFLOW": {
+        "value": 0.1,
+        "moved_to": 0.15000000000000002,
+        "rebuilt_model": false,
+        "seconds": 0.286,
+        "effect": {
+          "observable": "loss.vac_overflow_val",
+          "base": 0.07312240451574326,
+          "variant": 0.10968361049890518
+        },
+        "stage": "loss",
+        "status": "effect"
+      }
+    },
+    "base_model_reads": [
+      "ADAPTIVE_INDICATORS",
+      "ATTENTION_MODE",
+      "BB_PERIODS",
+      "DETERMINISTIC_GRU",
+      "DIRECTION_DEEP_ZERO_INIT",
+      "DIRECTION_SKIP",
+      "DIRECTION_SKIP_INIT",
+      "DIRECTION_SKIP_L2",
+      "DIRECTION_SKIP_STANDARDIZE",
+      "DIR_DEADBAND_BPS",
+      "EWMA_IMPL",
+      "FREEZE_INDICATOR_PERIODS",
+      "HEAD_POOL",
+      "HORIZON_STEPS",
+      "INDICATOR_BOUND_APPLIED",
+      "INDICATOR_FAMILIES",
+      "INDICATOR_GRAD_MULT",
+      "INDICATOR_L2",
+      "INPUT_SERIES",
+      "LAYERS",
+      "LOOKBACK",
+      "MACD_PARAM",
+      "MACD_SETTINGS",
+      "MA_SPANS",
+      "META_ADJUST_BIAS",
+      "MODEL_NAME",
+      "REG_MOMENTUM_L2",
+      "RSI_PERIODS",
+      "SEEDED_STOCHASTIC_LAYERS",
+      "TRUNK_INPUT_NORM",
+      "T_PERP_DIM",
+      "VACUUM_E_MAX",
+      "VARIANCE_CONTEXT"
+    ],
+    "train_step_reads": [
+      "COHERENCE_MAGNITUDE_ONLY",
+      "DIRECTION_LOSS",
+      "DIR_DEADBAND_BPS",
+      "GRAD_CLIP_NORM",
+      "HORIZON_STEPS",
+      "HUBER_DELTA",
+      "INPUT_SERIES",
+      "LAMBDA_CASIMIR",
+      "LAMBDA_COHERENCE",
+      "LAMBDA_CRPS",
+      "LAMBDA_DIR_ALIGN_OUTER",
+      "LAMBDA_DIR_OUTER",
+      "LAMBDA_HD",
+      "LAMBDA_IFE",
+      "LAMBDA_INTER",
+      "LAMBDA_LONG",
+      "LAMBDA_NLL_OUTER",
+      "LAMBDA_PNL",
+      "LAMBDA_SHORT",
+      "LAMBDA_SOFT_ECE",
+      "LAMBDA_TREND_OUTER",
+      "LAMBDA_T_PERP",
+      "LAMBDA_VAC",
+      "LAMBDA_VAC_OVERFLOW",
+      "LAMBDA_VAR",
+      "LAMBDA_VOL",
+      "LOOKBACK",
+      "LOSS_NAME",
+      "LOSS_SAFE_STD",
+      "MOMENTUM_CLIP_MAX",
+      "MOMENTUM_CLIP_MIN",
+      "NLL_KIND",
+      "PROBE_EVERY",
+      "PROBE_GRADIENTS",
+      "RHO_MAX",
+      "STEP_METRICS",
+      "STRICT_LOSS_MASKS",
+      "TRAIN_METRICS_EVERY",
+      "VAR_CAP",
+      "VAR_FLOOR"
+    ],
+    "used_fields": [
+      "ADAM_BETA1",
+      "ADAM_BETA2",
+      "ADAM_EPSILON",
+      "ADAPTIVE_INDICATORS",
+      "ATTENTION_MODE",
+      "BB_PERIODS",
+      "COHERENCE_MAGNITUDE_ONLY",
+      "DETERMINISTIC_GRU",
+      "DIRECTION_DEEP_ZERO_INIT",
+      "DIRECTION_LOSS",
+      "DIRECTION_SKIP",
+      "DIRECTION_SKIP_INIT",
+      "DIRECTION_SKIP_L2",
+      "DIRECTION_SKIP_STANDARDIZE",
+      "DIR_DEADBAND_BPS",
+      "EWMA_IMPL",
+      "FREEZE_INDICATOR_PERIODS",
+      "GRAD_CLIP_NORM",
+      "HEAD_POOL",
+      "HORIZON_STEPS",
+      "HUBER_DELTA",
+      "INDICATOR_BOUND_APPLIED",
+      "INDICATOR_FAMILIES",
+      "INDICATOR_GRAD_MULT",
+      "INDICATOR_L2",
+      "INDICATOR_LR_MULT",
+      "INDICATOR_OPTIMIZER_NAME",
+      "INPUT_SERIES",
+      "LAMBDA_CASIMIR",
+      "LAMBDA_COHERENCE",
+      "LAMBDA_CRPS",
+      "LAMBDA_DIR_ALIGN_OUTER",
+      "LAMBDA_DIR_OUTER",
+      "LAMBDA_HD",
+      "LAMBDA_IFE",
+      "LAMBDA_INTER",
+      "LAMBDA_LONG",
+      "LAMBDA_NLL_OUTER",
+      "LAMBDA_PNL",
+      "LAMBDA_SHORT",
+      "LAMBDA_SOFT_ECE",
+      "LAMBDA_TREND_OUTER",
+      "LAMBDA_T_PERP",
+      "LAMBDA_VAC",
+      "LAMBDA_VAC_OVERFLOW",
+      "LAMBDA_VAR",
+      "LAMBDA_VOL",
+      "LAYERS",
+      "LOOKBACK",
+      "LOSS_NAME",
+      "LOSS_SAFE_STD",
+      "LR",
+      "MACD_PARAM",
+      "MACD_SETTINGS",
+      "MA_SPANS",
+      "META_ADJUST_BIAS",
+      "MODEL_NAME",
+      "MOMENTUM_CLIP_MAX",
+      "MOMENTUM_CLIP_MIN",
+      "NLL_KIND",
+      "OPTIMIZER_NAME",
+      "PROBE_EVERY",
+      "PROBE_GRADIENTS",
+      "REG_MOMENTUM_L2",
+      "RHO_MAX",
+      "RSI_PERIODS",
+      "SEEDED_STOCHASTIC_LAYERS",
+      "STEP_METRICS",
+      "STRICT_LOSS_MASKS",
+      "TRAIN_METRICS_EVERY",
+      "TRUNK_INPUT_NORM",
+      "T_PERP_DIM",
+      "VACUUM_E_MAX",
+      "VARIANCE_CONTEXT",
+      "VAR_CAP",
+      "VAR_FLOOR"
+    ],
+    "workers": 5,
+    "status": "done",
+    "cached": false,
+    "key": "ff27bb4f33da1ac3d6d23f24ac0cca7a",
+    "wall_seconds": 54.111
+  },
+  "findings": []
+}

@@ -1,0 +1,39 @@
+cmd: python jit/jit_crosscheck.py jit/jit_kernels_all.txt TAG (TAG base = 9272266a dumps, after = 8e8b02aff42176beea553e5d30d232850a9f494a dumps)
+=== base
+tiny train_off: AddV2 i32 top device='' x10; Cast f32->i32 nested device='' x9; Cast i32->f32 top device='' x42; FloorMod i64 top device=cpu x1; Mul f32 nested device='' x215; Mul f32 top device='' x454; Mul f32 top device=cpu x1
+tiny train_on: AddV2 i32 nested device='' x12; AddV2 i32 top device='' x10; Cast f32->i32 nested device='' x9; Cast i32->f32 nested device='' x41; Cast i32->f32 top device='' x42; FloorMod i64 top device='' x1; FloorMod i64 top device=cpu x1; Identity i32 nested device='' x3; Mul f32 nested device='' x1038; Mul f32 top device='' x454; Mul f32 top device=cpu x1
+tiny test_off: Cast f32->i32 top device='' x9; Cast i32->f32 top device='' x1; Mul f32 top device='' x459
+linear_indicators train_off: AddV2 i32 top device='' x48; Cast f32->i32 nested device='' x9; Cast i32->f32 top device='' x64; FloorMod i64 top device=cpu x1; Mul f32 nested device='' x282; Mul f32 top device='' x1567; Mul f32 top device=cpu x2; Sub i32 top device='' x20
+linear_indicators train_on: AddV2 i32 nested device='' x50; AddV2 i32 top device='' x48; Cast f32->i32 nested device='' x9; Cast i32->f32 nested device='' x63; Cast i32->f32 top device='' x64; FloorMod i64 top device='' x1; FloorMod i64 top device=cpu x1; Identity i32 nested device='' x3; Mul f32 nested device='' x2937; Mul f32 top device='' x1567; Mul f32 top device=cpu x2; Sub i32 nested device='' x20; Sub i32 top device='' x20
+linear_indicators test_off: Cast f32->i32 top device='' x9; Cast i32->f32 top device='' x21; Mul f32 top device='' x923; Sub i32 top device='' x20
+gru_small train_off: AddV2 i32 nested device='' x5; AddV2 i32 top device='' x47; Cast f32->i32 nested device='' x9; Cast i32->f32 top device='' x64; FloorMod i64 top device=cpu x1; Identity i32 nested device='' x12; Mul f32 nested device='' x309; Mul f32 top device='' x1620; Mul f32 top device=cpu x2; Sub i32 top device='' x20
+gru_small train_on: AddV2 i32 nested device='' x59; AddV2 i32 top device='' x47; Cast f32->i32 nested device='' x9; Cast i32->f32 nested device='' x63; Cast i32->f32 top device='' x64; FloorMod i64 top device='' x1; FloorMod i64 top device=cpu x1; Identity i32 nested device='' x27; Mul f32 nested device='' x3028; Mul f32 top device='' x1620; Mul f32 top device=cpu x2; Sub i32 nested device='' x20; Sub i32 top device='' x20
+gru_small test_off: AddV2 i32 nested device='' x2; Cast f32->i32 top device='' x9; Cast i32->f32 top device='' x21; Identity i32 nested device='' x3; Mul f32 nested device='' x6; Mul f32 top device='' x938; Sub i32 top device='' x20
+gru_attention train_off: AddV2 i32 nested device='' x10; AddV2 i32 top device='' x47; Cast f32->i32 nested device='' x9; Cast i32->f32 top device='' x67; FloorMod i64 top device=cpu x1; Identity i32 nested device='' x24; Mul f32 nested device='' x395; Mul f32 top device='' x1727; Mul f32 top device=cpu x2; Sub i32 top device='' x20
+gru_attention train_on: AddV2 i32 nested device='' x69; AddV2 i32 top device='' x47; Cast f32->i32 nested device='' x9; Cast i32->f32 nested device='' x66; Cast i32->f32 top device='' x67; FloorMod i64 top device='' x1; FloorMod i64 top device=cpu x1; Identity i32 nested device='' x51; Mul f32 nested device='' x3220; Mul f32 top device='' x1727; Mul f32 top device=cpu x2; Sub i32 nested device='' x20; Sub i32 top device='' x20
+gru_attention test_off: AddV2 i32 nested device='' x4; Cast f32->i32 top device='' x9; Cast i32->f32 top device='' x24; Identity i32 nested device='' x6; Mul f32 nested device='' x12; Mul f32 top device='' x965; Sub i32 top device='' x20
+
+JIT-listed (op, dtype) kinds that the probe-on train_step would run off the CPU and the probe-off train_step (which trains on the GPU in every run of the default network) does not:
+   tiny: [('FloorMod', 'i64'), ('Identity', 'i32')]
+   linear_indicators: [('FloorMod', 'i64'), ('Identity', 'i32')]
+   gru_small: [('FloorMod', 'i64')]
+   gru_attention: [('FloorMod', 'i64')]
+=== after
+tiny train_off: AddV2 i32 top device='' x10; Cast f32->i32 nested device='' x9; Cast i32->f32 top device='' x42; FloorMod i64 top device=cpu x1; Mul f32 nested device='' x215; Mul f32 top device='' x454; Mul f32 top device=cpu x1
+tiny train_on: AddV2 i32 nested device='' x12; AddV2 i32 top device='' x10; Cast f32->i32 nested device='' x9; Cast i32->f32 nested device='' x41; Cast i32->f32 top device='' x42; FloorMod i64 top device=cpu x2; Identity i32 nested device='' x3; Mul f32 nested device='' x1038; Mul f32 top device='' x454; Mul f32 top device=cpu x1
+tiny test_off: Cast f32->i32 top device='' x9; Cast i32->f32 top device='' x1; Mul f32 top device='' x459
+linear_indicators train_off: AddV2 i32 top device='' x48; Cast f32->i32 nested device='' x9; Cast i32->f32 top device='' x64; FloorMod i64 top device=cpu x1; Mul f32 nested device='' x282; Mul f32 top device='' x1567; Mul f32 top device=cpu x2; Sub i32 top device='' x20
+linear_indicators train_on: AddV2 i32 nested device='' x50; AddV2 i32 top device='' x48; Cast f32->i32 nested device='' x9; Cast i32->f32 nested device='' x63; Cast i32->f32 top device='' x64; FloorMod i64 top device=cpu x2; Identity i32 nested device='' x3; Mul f32 nested device='' x2937; Mul f32 top device='' x1567; Mul f32 top device=cpu x2; Sub i32 nested device='' x20; Sub i32 top device='' x20
+linear_indicators test_off: Cast f32->i32 top device='' x9; Cast i32->f32 top device='' x21; Mul f32 top device='' x923; Sub i32 top device='' x20
+gru_small train_off: AddV2 i32 nested device='' x5; AddV2 i32 top device='' x47; Cast f32->i32 nested device='' x9; Cast i32->f32 top device='' x64; FloorMod i64 top device=cpu x1; Identity i32 nested device='' x12; Mul f32 nested device='' x309; Mul f32 top device='' x1620; Mul f32 top device=cpu x2; Sub i32 top device='' x20
+gru_small train_on: AddV2 i32 nested device='' x59; AddV2 i32 top device='' x47; Cast f32->i32 nested device='' x9; Cast i32->f32 nested device='' x63; Cast i32->f32 top device='' x64; FloorMod i64 top device=cpu x2; Identity i32 nested device='' x27; Mul f32 nested device='' x3028; Mul f32 top device='' x1620; Mul f32 top device=cpu x2; Sub i32 nested device='' x20; Sub i32 top device='' x20
+gru_small test_off: AddV2 i32 nested device='' x2; Cast f32->i32 top device='' x9; Cast i32->f32 top device='' x21; Identity i32 nested device='' x3; Mul f32 nested device='' x6; Mul f32 top device='' x938; Sub i32 top device='' x20
+gru_attention train_off: AddV2 i32 nested device='' x10; AddV2 i32 top device='' x47; Cast f32->i32 nested device='' x9; Cast i32->f32 top device='' x67; FloorMod i64 top device=cpu x1; Identity i32 nested device='' x24; Mul f32 nested device='' x395; Mul f32 top device='' x1727; Mul f32 top device=cpu x2; Sub i32 top device='' x20
+gru_attention train_on: AddV2 i32 nested device='' x69; AddV2 i32 top device='' x47; Cast f32->i32 nested device='' x9; Cast i32->f32 nested device='' x66; Cast i32->f32 top device='' x67; FloorMod i64 top device=cpu x2; Identity i32 nested device='' x51; Mul f32 nested device='' x3220; Mul f32 top device='' x1727; Mul f32 top device=cpu x2; Sub i32 nested device='' x20; Sub i32 top device='' x20
+gru_attention test_off: AddV2 i32 nested device='' x4; Cast f32->i32 top device='' x9; Cast i32->f32 top device='' x24; Identity i32 nested device='' x6; Mul f32 nested device='' x12; Mul f32 top device='' x965; Sub i32 top device='' x20
+
+JIT-listed (op, dtype) kinds that the probe-on train_step would run off the CPU and the probe-off train_step (which trains on the GPU in every run of the default network) does not:
+   tiny: [('Identity', 'i32')]
+   linear_indicators: [('Identity', 'i32')]
+   gru_small: none
+   gru_attention: none

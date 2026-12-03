@@ -16,8 +16,11 @@ round 6, graphics first, after the owner's critique)._
   - NT-334 (the monitor switch, implementer);
   - NT-333 (thresholds v2, experimenter-maths, GPU).
 - **Next:** NT-329 after NT-326 merges, then STATUS "Next".
-- **GPU budget, stated before the first launch:** NT-333 up to its 3 GPU-hours. No other GPU job is planned; NT-336
-  waits for question G.
+- **GPU budget, stated before each launch:**
+  - NT-333 up to its 3 GPU-hours (used 1.42);
+  - NT-354's criterion-5 cell up to 20 GPU-minutes (used about 12);
+  - NT-312's measurement up to 60 GPU-minutes (running).
+  - NT-336 waits for question G.
 
 ## Where things stand
 
@@ -170,7 +173,9 @@ Live (they block current work):
   - (c) the owner names the numbers.
 - **G** (2026-12-03) GPU for NT-336. The step is 4.7% slower; NT-336 narrowed it to six commits, but 2.75 of the item's
   3.0 GPU-h are spent. About 1.3 GPU-h more: a quiet re-run of d1f6fa9 and positions 1, 3, 6 and 12 (three interleaved
-  repeats each), plus the notebook-against-CLI gap.
+  repeats each), plus the notebook-against-CLI gap. New (2026-12-03 night): the lead's code read names nt-037 as the
+  only merge of the six that adds per-step work. The fix, NT-355, is built on the CPU; only its timing check
+  (about 0.3 GPU-h, an estimate) needs this answer.
   - (a) approve, in a quiet window (recommended);
   - (b) read the six diffs first, then probe the suspects (about 0.5 GPU-h, still over the cap);
   - (c) accept the 4.7% (D-018).

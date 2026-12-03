@@ -47,7 +47,29 @@ _SCHEDULABLE_LAMBDA_KEYS = ('short', 'point', 'long', 'extended_trend', 'dir', '
 #: so it means this value: :meth:`Config.from_stored_dict`. Add a row here whenever a default changes.
 STORED_CONFIG_FILL = {"DIRECTION_SKIP_INIT": "glorot", "DIRECTION_SKIP_STANDARDIZE": False,
                       "DIRECTION_DEEP_ZERO_INIT": False, "VARIANCE_CONTEXT": False,
-                      "TRUNK_INPUT_NORM": "none", "LAMBDA_EXTENDED_TREND": 0.1}
+                      "TRUNK_INPUT_NORM": "none", "LAMBDA_EXTENDED_TREND": 0.1,
+                      # NT-333 (D-081): every run before the key existed was watched with the v1 thresholds file
+                      "MONITOR_THRESHOLDS": "v1"}
+
+#: The project root (``src/neural_trade/core/config.py`` -> the checkout), for the relative files below.
+_PROJECT_ROOT = Path(__file__).resolve().parents[3]
+#: The frozen training-monitor thresholds files that ``Config.MONITOR_THRESHOLDS`` names by version, relative to the
+#: project root (NT-327: v1; NT-333: v2; D-064, D-081). ``training/monitor.py`` pins each file's sha256.
+MONITOR_THRESHOLDS_FILES = {"v1": "configs/monitor_thresholds_v1.yaml", "v2": "configs/monitor_thresholds_v2.yaml"}
+
+
+def monitor_thresholds_file(value) -> Path:
+    """The file a ``Config.MONITOR_THRESHOLDS`` value names. A version (``"v1"``, ``"v2"``) is its file under the
+    project root. Any other value is a path: as given (absolute, or relative to the working directory) when that file
+    exists, else relative to the project root (a committed scenario names it relative to the checkout, while a notebook
+    runs in ``notebooks/``). The file is not required to exist here; :meth:`Config.validate` refuses a missing one."""
+    text = str(value)
+    if text in MONITOR_THRESHOLDS_FILES:
+        return _PROJECT_ROOT / MONITOR_THRESHOLDS_FILES[text]
+    path = Path(text).expanduser()
+    if path.is_absolute() or path.is_file():
+        return path
+    return _PROJECT_ROOT / path
 
 #: the variance-context features of Config.VARIANCE_CONTEXT (NT-306), in channel order; computed by
 #: data/variance_context.py, read by the variance heads of models/gru_attention.py
@@ -839,13 +861,25 @@ class Config:
     MONITOR_MODE: str = _f(
         "on", "stability",
         "the training monitor's mode for this run (NT-334; the detectors of NT-327, D-074, thresholds in the frozen "
-        "configs/monitor_thresholds_v1.yaml). 'on' (default): every detector runs and a hard alarm stops the run. "
+        "file MONITOR_THRESHOLDS names). 'on' (default): every detector runs and a hard alarm stops the run. "
         "'soft': every detector runs and every alarm is recorded, but none stops the run (a hard alarm is written "
         "with severity 'soft' and its detail says so); for stress studies, LR range tests and stability-harness "
         "cases. 'off': no detector runs (no monitor callback, no alarms.jsonl, no monitor.json). The mode is "
         "recorded in monitor.json and in status.json ('monitor_mode'). A stored config without the key reads as "
         "'on'.",
         unit="name", choices=("on", "soft", "off"))
+    MONITOR_THRESHOLDS: str = _f(
+        "v2", "stability",
+        "the frozen thresholds file the training monitor reads (NT-333, D-081; a frozen file never changes, D-064). "
+        "'v2' (default): configs/monitor_thresholds_v2.yaml, calibrated on 18 healthy runs of the default network "
+        "since NT-323. 'v1': configs/monitor_thresholds_v1.yaml, NT-327's, calibrated on 166 healthy stored runs. "
+        "Otherwise the path of another frozen .yaml file (a new version is a new file, named by the study that uses "
+        "it), read as given when that file exists, else relative to the project root; a missing file is refused. "
+        "v1 and v2 have the same hard alarms; six soft thresholds differ. monitor.json records the file and its "
+        "sha256. A stored config without the key reads as 'v1', the file every earlier run used "
+        "(STORED_CONFIG_FILL). Not part of a cell's resume identity (NT-083): the monitor changes no trained "
+        "number.",
+        unit="name")
 
     # ------------------------------------------------------------------ direction
     FOCAL_ALPHA: float = _f(0.5, "direction", "weight of the DOWN class", unit="fraction", ge=0.0, le=1.0)
@@ -1120,6 +1154,12 @@ class Config:
                                           or self.DIRECTION_SKIP_STANDARDIZE):
             bad(f"DIRECTION_SKIP_INIT={self.DIRECTION_SKIP_INIT!r} / DIRECTION_SKIP_STANDARDIZE="
                 f"{self.DIRECTION_SKIP_STANDARDIZE!r} need DIRECTION_SKIP on (NT-307)")
+        elif str(self.DIRECTION_SKIP_INIT).lower() == "logistic" and not self.DIRECTION_DEEP_ZERO_INIT:
+            # NT-322: with a random deep kernel the head does not start at the fit (qa-deep on NT-307: |initial
+            # P(up) - fitted P(up)| up to 0.51 on the reference data), so the fitted start would be wasted
+            bad(f"DIRECTION_SKIP_INIT={self.DIRECTION_SKIP_INIT!r} needs DIRECTION_DEEP_ZERO_INIT on (NT-322): with a "
+                "glorot deep direction kernel the head does not start at the fitted P(up); with "
+                "DIRECTION_DEEP_ZERO_INIT off use 'glorot' or 'zero'")
         canonical = ("open", "high", "low", "close", "volume")
         series = list(self.INPUT_SERIES or [])
         if "close" not in series:
@@ -1151,6 +1191,7 @@ class Config:
         unknown_ablate = [n for n in self.ABLATE_LAMBDAS if n not in self.lambda_weights()]
         if unknown_ablate:
             bad(f"ABLATE_LAMBDAS names unknown LAMBDA_* fields: {unknown_ablate}")
+        self._validate_monitor_thresholds(bad)
         # The declared range or choices of every field (FieldSpec), after the rules above so their
         # established messages still win where both apply.
         problems = [msg for spec in self.field_specs().values()
@@ -1167,6 +1208,23 @@ class Config:
                     DeprecationWarning, stacklevel=2)
         from neural_trade.core.guard import check_config
         check_config(self)   # NT-038: failing regions (refused) and the GPU-memory warning
+
+    def _validate_monitor_thresholds(self, bad) -> None:
+        """``MONITOR_THRESHOLDS`` (NT-333) is a version of :data:`MONITOR_THRESHOLDS_FILES` or the path of an existing
+        ``.yaml`` file (:func:`monitor_thresholds_file`), so a typo is refused before any training, not when the
+        monitor is built. Plain Python: the config layer does not import the training package."""
+        value = self.MONITOR_THRESHOLDS
+        names = ", ".join(repr(v) for v in MONITOR_THRESHOLDS_FILES)
+        if not isinstance(value, str) or not value or value != value.strip():
+            bad(f"MONITOR_THRESHOLDS must be {names} or the path of a thresholds .yaml file, got {value!r}")
+        if value in MONITOR_THRESHOLDS_FILES:
+            return
+        if Path(value).suffix.lower() not in (".yaml", ".yml"):
+            bad(f"MONITOR_THRESHOLDS={value!r} is neither a version ({names}) nor the path of a .yaml file")
+        path = monitor_thresholds_file(value)
+        if not path.is_file():
+            bad(f"MONITOR_THRESHOLDS={value!r}: no such file ({path}); a relative path is read from the working "
+                "directory, else from the project root")
 
     def _validate_indicator_periods(self, bad) -> None:
         """Every configured starting period must be at least MOMENTUM_CLIP_MIN (refused) and at most the

@@ -27,13 +27,19 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import yaml
 
+from neural_trade.core.config import MONITOR_THRESHOLDS_FILES, STORED_CONFIG_FILL
 from neural_trade.telemetry.alarms import HARD, SKIPPED, SOFT
 
 _log = logging.getLogger(__name__)
 
 _FILES = ("metrics.jsonl", "steps.jsonl", "probe.jsonl", "alarms.jsonl", "control.jsonl", "status.json",
           "monitor.json", "config.yaml")
-THRESHOLDS_FILE = Path(__file__).resolve().parents[3] / "configs" / "monitor_thresholds_v1.yaml"
+_ROOT = Path(__file__).resolve().parents[3]
+#: The thresholds file of a run whose monitor.json predates NT-333's ``thresholds_file``: the one every run used then
+#: (v1), as ``STORED_CONFIG_FILL`` reads a stored config without ``MONITOR_THRESHOLDS``. Relative to the checkout.
+PRE_NT333_THRESHOLDS = MONITOR_THRESHOLDS_FILES[STORED_CONFIG_FILL["MONITOR_THRESHOLDS"]]
+#: The last fallback of :attr:`RunView.thresholds` (that file in this checkout)
+THRESHOLDS_FILE = _ROOT / PRE_NT333_THRESHOLDS
 
 
 class _Tail:
@@ -112,6 +118,8 @@ class RunView:
             if obj != getattr(self, attr):
                 setattr(self, attr, obj)
                 changed = True
+                if attr == "monitor":
+                    self._thresholds = None      # read again from the file the new record names (NT-333)
         newest = 0.0
         for n in _FILES:
             try:
@@ -183,13 +191,28 @@ class RunView:
 
     # ------------------------------------------------------------------ state
     @property
+    def thresholds_file(self) -> Optional[str]:
+        """The thresholds file the run's monitor read, as ``monitor.json`` records it (``thresholds_file``, relative to
+        the checkout; NT-333). A monitor.json written before that field existed means the file every run used then
+        (:data:`PRE_NT333_THRESHOLDS`, v1). None when the monitor did not run here (no monitor.json) or read a set built
+        in memory (the field recorded as null)."""
+        if not self.monitor:
+            return None
+        if "thresholds_file" in self.monitor:
+            return str(self.monitor["thresholds_file"]) if self.monitor["thresholds_file"] else None
+        return PRE_NT333_THRESHOLDS
+
+    @property
     def thresholds(self) -> Dict[str, Any]:
-        """The detectors of the thresholds file the run recorded (``monitor.json``); the repository's v1 file when
-        that path is gone (another machine). ``{}`` when neither can be read."""
+        """The detectors of the thresholds file the run recorded (``monitor.json``): its full path; when that path is
+        gone (another machine, a moved checkout), :attr:`thresholds_file` in this checkout (NT-333); last, the
+        checkout's v1 file. ``{}`` when none can be read."""
         if self._thresholds is None:
             cands = []
             if self.monitor.get("thresholds_path"):
                 cands.append(Path(str(self.monitor["thresholds_path"])))
+            if self.thresholds_file:
+                cands.append(_ROOT / self.thresholds_file)
             cands.append(THRESHOLDS_FILE)
             self._thresholds = {}
             for p in cands:
@@ -203,35 +226,53 @@ class RunView:
         return self._thresholds
 
     def state(self, now: Optional[float] = None) -> Tuple[str, str]:
-        """``(state, text)``. States, in the order they are decided: ``failed`` (the launching session recorded an error),
-        ``stopped by user``, ``stopped by alarm`` (a hard alarm), ``stopping`` (Stop pressed, the run is still ending),
-        ``finished`` (``status.json`` says done), ``paused``, ``stalled`` (no file of the run changed for ``stale_after``
-        seconds and it never said it is done: a crashed or abandoned run), ``training``; ``idle`` when the directory holds
-        no training data at all."""
+        """``(state, text)``. States, in the order they are decided:
+
+        * ``stopped by alarm`` - a hard alarm fired; for a launched run its session also records ``failed`` with the
+          ``HardAlarmError`` the monitor raised, which is this state, not ``failed`` (NT-342);
+        * ``failed`` - the launching session recorded an error;
+        * ``stopped by user`` - a Stop ended the training early;
+        * ``stopping`` - Stop pressed, the run is still ending;
+        * ``finished`` - ``status.json`` says done (for a launched run fit has ended; the panel shows "evaluating" while
+          its session still runs);
+        * ``paused``;
+        * ``stalled`` - no file of the run changed for ``stale_after`` seconds and it never said it is done: a crashed
+          or abandoned run, also one that stopped writing while ``paused`` or ``stopping`` (NT-342: a kernel that died
+          while paused);
+        * ``training``; ``idle`` when the directory holds no training data at all.
+
+        A Stop pressed after fit (``stop_after_fit``) or one fit never applied (``stop_unused``) is not a stop."""
         now = time.time() if now is None else now
         n = len(self.rows)
         hard = next((a for a in self.alarms if a.get("severity") == HARD), None)
         acts = [c.get("action") for c in self.control]
-        if "failed" in acts:
-            err = next((c.get("error") for c in reversed(self.control) if c.get("action") == "failed"), "")
+        err = next((c.get("error") for c in reversed(self.control) if c.get("action") == "failed"), None)
+        if hard is not None and (err is None or str(err).startswith("HardAlarmError")):
+            return "stopped by alarm", (f"hard alarm '{hard.get('detector')}' at step {hard.get('step')}, "
+                                        f"epoch {hard.get('epoch')}")
+        if err is not None:
             return "failed", f"the training raised: {err}"
         if self.status.get("stopped_by_user") or "stopped" in acts:
             return "stopped by user", f"stopped by the user after {n} epoch(s)"
-        if hard is not None:
-            return "stopped by alarm", (f"hard alarm '{hard.get('detector')}' at step {hard.get('step')}, "
-                                        f"epoch {hard.get('epoch')}")
-        if "stop" in acts:
-            return "stopping", "Stop was pressed: finishing the current batch, then evaluating"
-        if self.status.get("done"):
+        stop_acts = [a for a in acts if a in ("stop", "stop_unused")]
+        live = None
+        if stop_acts and stop_acts[-1] == "stop":
+            live = ("stopping", "Stop was pressed: finishing the current batch, then evaluating")
+        elif self.status.get("done"):
             return "finished", f"finished, {self.status.get('epochs_completed', n)} epoch(s)"
-        if acts and acts[-1] == "pause":
-            return "paused", f"paused after {n} epoch(s)"
-        if not (n or self.steps or self.status or self.last_change):
+        else:
+            pr = [a for a in acts if a in ("pause", "resume")]
+            if pr and pr[-1] == "pause":
+                live = ("paused", f"paused after {n} epoch(s)")
+        if live is None and not (n or self.steps or self.status or self.last_change):
             return "idle", "no training data in this run directory"
         age = now - self.last_change if self.last_change else float("inf")
         if age > self.stale_after:
-            return "stalled", (f"no file of the run changed for {age / 60:.1f} min and it never reported it is done "
+            was = f" while {live[0]}" if live else ""
+            return "stalled", (f"no file of the run changed for {age / 60:.1f} min{was} and it never reported it is done "
                                f"(a crashed or abandoned run; the rule is {self.stale_after / 60:g} min)")
+        if live is not None:
+            return live
         return "training", f"{n} epoch(s) done" + (f" of {self.total_epochs}" if self.total_epochs else "")
 
     def not_logged(self) -> Dict[str, str]:
@@ -285,4 +326,4 @@ def find_runs(root, *, include_engine: bool = True, limit: int = 20) -> List[Pat
     return [d for d, _ in sorted(found.items(), key=lambda kv: kv[1], reverse=True)][:limit]
 
 
-__all__ = ["RunView", "THRESHOLDS_FILE", "find_runs"]
+__all__ = ["PRE_NT333_THRESHOLDS", "RunView", "THRESHOLDS_FILE", "find_runs"]

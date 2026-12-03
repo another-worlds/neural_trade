@@ -1228,3 +1228,121 @@ def test_a_default_screen_trains_the_default_network_with_the_variance_context_o
     assert record["effective"] == {"VARIANCE_CONTEXT": True}
     rows = [json.loads(line) for line in (out / "results.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
     assert rows and all(r["variance_context"] is True and r["passed"] for r in rows), rows
+
+
+# ------------------------------------------------------------------ NT-345: a stale record never mixes rows
+def _results(out):
+    return [json.loads(line) for line in (out / "results.jsonl").read_text(encoding="utf-8").splitlines()
+            if line.strip()]
+
+
+def _stale_screen(bars_csv, tmp_path, *, legacy: bool):
+    """A screen directory as a run started before NT-331 (or before NT-323) left it: rows trained WITHOUT the
+    variance context, and a record under the CURRENT default spec's hash whose ``effective`` says false (or, for a
+    ``legacy`` record written before NT-323, no ``effective`` at all: Config's default was then false)."""
+    spec = ScreenSpec.from_dict(spec_dict(bars_csv))
+    off = ScreenSpec.from_dict({**spec_dict(bars_csv), "overrides": {**spec_dict(bars_csv)["overrides"],
+                                                                     "VARIANCE_CONTEXT": False}})
+    store = tmp_path / "runs"
+    run_screen(off, store=store, trainer=_stub_trainer)     # rows without the context, as the old screen trained
+    out = store / "screens" / spec.name
+    for p in out.glob("spec-*.json"):
+        p.unlink()
+    record = spec.to_dict() if legacy else dict(spec.to_dict(), effective={"VARIANCE_CONTEXT": False})
+    (out / f"spec-{spec.spec_hash}.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
+    return spec, off, store, out
+
+
+@pytest.mark.parametrize("legacy", [False, True])
+def test_resuming_a_screen_whose_record_says_another_variance_context_refuses_and_writes_nothing(
+        bars_csv, tmp_path, legacy):
+    """NT-345: the record says the stored trials trained without the context and today's spec.base() trains with
+    it; the trial keys differ, so a resume used to re-run every trial and leave both sets in results.jsonl under
+    the stale record. It must refuse with a message, before any trial runs."""
+    spec, _off, store, out = _stale_screen(bars_csv, tmp_path, legacy=legacy)
+    before = (out / "results.jsonl").read_text(encoding="utf-8")
+    records_before = sorted(p.name for p in out.glob("spec-*.json"))
+    calls = []
+
+    def trainer(cfg, cache, *, calibrate):
+        calls.append(cfg)
+        return _stub_trainer(cfg, cache, calibrate=calibrate)
+
+    with pytest.raises(ScreenError) as err:
+        run_screen(spec, store=store, trainer=trainer)
+    msg = str(err.value)
+    assert "VARIANCE_CONTEXT" in msg and f"spec-{spec.spec_hash}.json" in msg
+    assert "VARIANCE_CONTEXT: false" in msg       # the remedy: pin the recorded value
+    assert ("predates NT-323" in msg and "DIRECTION_SKIP_INIT: 'glorot'" in msg) is legacy
+    assert calls == []
+    assert (out / "results.jsonl").read_text(encoding="utf-8") == before
+    assert sorted(p.name for p in out.glob("spec-*.json")) == records_before
+    assert {r["variance_context"] for r in merge_results(store, spec.name)} == {False}
+
+
+def test_a_refused_stale_screen_resumes_as_recorded_when_the_spec_pins_the_recorded_value(bars_csv, tmp_path):
+    """NT-345: the remedy the message names works: pinning VARIANCE_CONTEXT: false gives the stored trials' keys
+    back, so the resume skips every one of them and trains nothing."""
+    spec, off, store, out = _stale_screen(bars_csv, tmp_path, legacy=True)
+    n = len(_results(out))
+    r = run_screen(off, store=store, trainer=_stub_trainer)
+    assert r.ran == 0 and r.skipped == n
+    assert len(_results(out)) == n
+
+
+def test_a_matching_record_resumes_as_before(bars_csv, tmp_path):
+    """NT-345: the check never refuses an ordinary resume (record and spec.base() agree), on or off."""
+    for overrides in ({}, {"VARIANCE_CONTEXT": False}):
+        spec = ScreenSpec.from_dict({**spec_dict(bars_csv), "overrides": {**spec_dict(bars_csv)["overrides"],
+                                                                          **overrides}})
+        store = tmp_path / f"runs{len(overrides)}"
+        r1 = run_screen(spec, store=store, max_trials=1, trainer=_stub_trainer)
+        r2 = run_screen(spec, store=store, trainer=_stub_trainer)
+        assert r1.ran == 1 and r2.skipped == 1 and r2.ran == r1.n_trials - 1
+
+
+def test_a_second_spec_under_the_same_name_with_another_variance_context_is_refused(bars_csv, tmp_path):
+    """NT-345: one screen directory holds one variance-context value at the base: a different spec (another hash)
+    under the same name whose base trains the other way is refused too, so its rows never join the old ones."""
+    off = ScreenSpec.from_dict({**spec_dict(bars_csv), "overrides": {**spec_dict(bars_csv)["overrides"],
+                                                                     "VARIANCE_CONTEXT": False}})
+    store = tmp_path / "runs"
+    run_screen(off, store=store, trainer=_stub_trainer)
+    on = ScreenSpec.from_dict(spec_dict(bars_csv, seeds=[0, 1, 2]))    # another hash, context on
+    with pytest.raises(ScreenError, match="VARIANCE_CONTEXT"):
+        run_screen(on, store=store, trainer=_stub_trainer)
+    assert not (store / "screens" / on.name / f"spec-{on.spec_hash}.json").exists()
+
+
+def test_merge_results_reports_a_screen_whose_rows_mix_the_variance_context(bars_csv, tmp_path):
+    """NT-345: a directory already mixed (by the bug, or by hand) is reported by merge_results: a warning with the
+    counts of rows with and without the context; the rows themselves are returned unchanged."""
+    spec, off, store, out = _stale_screen(bars_csv, tmp_path, legacy=False)
+    n_off = len(_results(out))
+    for p in out.glob("spec-*.json"):
+        p.unlink()
+    run_screen(spec, store=store, trainer=_stub_trainer)       # no record left to refuse on: the old bug's mix
+    records: list = []
+
+    class _Collect(logging.Handler):
+        def emit(self, record):
+            records.append((record.levelno, record.getMessage()))
+
+    logger = logging.getLogger("neural_trade.experiments.screen")
+    handler = _Collect()
+    logger.addHandler(handler)
+    try:
+        rows = merge_results(store, spec.name)
+    finally:
+        logger.removeHandler(handler)
+    assert sorted(r["variance_context"] for r in rows).count(False) == n_off
+    warns = [m for lvl, m in records if lvl >= logging.WARNING and "variance context" in m]
+    assert len(warns) == 1 and f"{n_off} without" in warns[0], records
+
+
+def test_windowed_cached_docstring_names_the_window_key_not_the_old_data_key():
+    """NT-345: the cache key is _window_key (data_key plus ':ctx' when the context is built), not 'win:' + data_key."""
+    from neural_trade.experiments.screen import _windowed_cached
+
+    doc = _windowed_cached.__doc__
+    assert "_window_key" in doc and '"win:" + data_key' not in doc

@@ -48,6 +48,13 @@ TERM_COLOR = {t: _PAL[i] for grp in (_CORE_TERMS, _PHYSICS_TERMS, _REG_TERMS) fo
 _PHYSICS_COLS = {"t_perp": "val_t_perp_loss", "casimir": "val_casimir_loss", "hd": "val_hd_loss", "ife": "val_ife_loss",
                  "vac": "val_vac_loss", "vac_overflow": "val_vac_overflow_loss"}
 _REG_COLS = {"vol": "val_vol_loss", "reg": "val_reg_loss", "inter_reg": "val_inter_reg"}
+#: The summed "other terms" bar of the stacked share panels: a dark warm grey, CIE76 dE >= 21 from every core term's
+#: colour (the nearest, coherence #8a8984, 21.4; the theme's NEUTRAL #9a9890 was 6.0 from it, NT-342) and 30 from the
+#: paper. It is also hatched, so it reads as an aggregate and not as one more term.
+OTHER_TERMS_COLOR = "#55544f"
+#: A reference line's label box, for choosing the side where no line crosses it (NT-342): the share of the panel's
+#: width the label takes (about 30 characters at 10 px in a 300 px panel), and its height in units of a 0-1 axis.
+_LABEL_FRAC, _LABEL_H = 0.6, 0.07
 
 
 # ----------------------------------------------------------------------------- helpers
@@ -138,16 +145,51 @@ def _add(fig, row, col, x, y, *, name, color, dash=T.VAL_DASH, width=2, group=No
         connectgaps=False, hovertemplate=hover or f"{name}: %{{y:.4g}}<extra></extra>"), row=row, col=col)
 
 
-def _ref_line(fig, row, col, y, text, *, color=T.NEUTRAL, dash="dash", log=False):
+def _label_place(lines, y: float, *, frac: float = _LABEL_FRAC, h: float = _LABEL_H) -> Tuple[str, str]:
+    """``(xanchor, yanchor)`` of a reference line's label at ``y`` on a linear axis so the panel's ``lines`` (a list of
+    ``(x, y)`` arrays) cross its box least: right above the line first, then left above, right below, left below. The
+    box spans ``frac`` of the x range on its side and ``h`` above (or below) the line."""
+    cands = (("right", "bottom"), ("left", "bottom"), ("right", "top"), ("left", "top"))
+    xs = [np.asarray(x, float) for x, _ in lines]
+    finite = [x[np.isfinite(x)] for x in xs]
+    if not lines or not any(len(x) for x in finite):
+        return cands[0]
+    lo, hi = min(float(x.min()) for x in finite if len(x)), max(float(x.max()) for x in finite if len(x))
+    span = hi - lo or 1.0
+    best, best_hits = cands[0], None
+    for xa, ya in cands:
+        hits = 0
+        for x, yv in lines:
+            x, yv = np.asarray(x, float), np.asarray(yv, float)
+            ok = np.isfinite(x) & np.isfinite(yv)
+            if ok.sum() == 0:
+                continue
+            fx = np.linspace(x[ok].min(), x[ok].max(), 400) if ok.sum() > 1 else x[ok]
+            fy = np.interp(fx, x[ok], yv[ok])
+            u = (fx - lo) / span
+            inx = (u >= 1 - frac) if xa == "right" else (u <= frac)
+            iny = ((fy >= y) & (fy <= y + h)) if ya == "bottom" else ((fy <= y) & (fy >= y - h))
+            hits += int(np.sum(inx & iny))
+        if best_hits is None or hits < best_hits:
+            best, best_hits = (xa, ya), hits
+    return best
+
+
+def _ref_line(fig, row, col, y, text, *, color=T.NEUTRAL, dash="dash", log=False, place=("right", "bottom"),
+              backdrop=False):
     """A horizontal reference line with its label inside the panel. The label is placed by hand because an
-    annotation on a log axis is positioned in log10 units: ``add_hline(annotation_text=...)`` would stretch the axis."""
+    annotation on a log axis is positioned in log10 units: ``add_hline(annotation_text=...)`` would stretch the axis.
+    ``place`` is the label's ``(xanchor, yanchor)``: at the right or left end, above or below the line; ``backdrop``
+    puts a translucent panel-coloured box behind the label, for a panel whose lines cannot all keep clear of it."""
     fig.add_hline(y=y, line=dict(color=color, dash=dash, width=1), row=row, col=col)
     if not text:
         return
     sp = fig.get_subplot(row, col)
     xid, yid = sp.xaxis.plotly_name.replace("xaxis", "x"), sp.yaxis.plotly_name.replace("yaxis", "y")
-    fig.add_annotation(x=1, y=math.log10(y) if log and y > 0 else y, xref=f"{xid} domain", yref=yid, text=text,
-                       showarrow=False, xanchor="right", yanchor="bottom", font=dict(size=10, color=T.MUTED))
+    xa, ya = place
+    fig.add_annotation(x=1 if xa == "right" else 0, y=math.log10(y) if log and y > 0 else y, xref=f"{xid} domain",
+                       yref=yid, text=text, showarrow=False, xanchor=xa, yanchor=ya, font=dict(size=10, color=T.MUTED),
+                       **({"bgcolor": T.rgba(T.SURFACE, 0.8)} if backdrop else {}))
 
 
 def _legend_key(fig, row, col, entries):
@@ -299,7 +341,7 @@ def _term_shares(row: Dict[str, Any], prefix: str, group: Optional[str] = None) 
 
 def _stack(fig, row, col, ep, rows, prefix, group, label, shown):
     """Stacked bars of each core term's share in its fixed colour; every other term (physics, regularisers, ...) is summed
-    into one grey 'other' bar."""
+    into one hatched dark-grey 'other terms' bar (:data:`OTHER_TERMS_COLOR`)."""
     import plotly.graph_objects as go
 
     names = sorted({n for r in rows for n in _term_shares(r, prefix, group)})
@@ -312,11 +354,13 @@ def _stack(fig, row, col, ep, rows, prefix, group, label, shown):
     rest = [n for n in names if n not in keep]
     parts = [(n, share[n], TERM_COLOR[n]) for n in keep]
     if rest:
-        parts.append(("other terms", np.nansum(np.vstack([share[n] for n in rest]), axis=0), T.NEUTRAL))
+        parts.append(("other terms", np.nansum(np.vstack([share[n] for n in rest]), axis=0), OTHER_TERMS_COLOR))
     for n, y, c in parts:
         what = f"other terms ({len(rest)}: {', '.join(rest)})" if n == "other terms" else n
-        fig.add_trace(go.Bar(x=ep, y=y, name=n, marker_color=c, legend="legend2", legendgroup="bar-" + n,
-                             showlegend=n not in shown, hovertemplate=f"{what}: %{{y:.1%}}<extra></extra>"), row=row, col=col)
+        pattern = dict(shape="/", fgcolor=T.MUTED, size=6, solidity=0.25) if n == "other terms" else None
+        fig.add_trace(go.Bar(x=ep, y=y, name=n, marker=dict(color=c, pattern=pattern), legend="legend2",
+                             legendgroup="bar-" + n, showlegend=n not in shown,
+                             hovertemplate=f"{what}: %{{y:.1%}}<extra></extra>"), row=row, col=col)
         shown.add(n)
     fig.update_yaxes(range=[0, 1], tickformat=".0%", title_text=label, row=row, col=col)
     return True
@@ -354,17 +398,20 @@ def gradient_figure(view, *, height: int = 1000):
         _note(fig, 1, 1, "no grad_global_norm / grad_norm_max_* (NT-037) in metrics.jsonl")
     # (1,2) clipped share
     n_steps = _arr(rows, "n_steps")
-    drawn = False
+    clipped = []
     for key, name, color in (("grad_clip_steps_main", "main", _MAIN), ("grad_clip_steps_indicator", "indicator", _IND)):
         c = _arr(rows, key)
         if c is not None and n_steps is not None:
-            _add(fig, 1, 2, ep, c / np.maximum(n_steps, 1), name=f"clipped, {name}", color=color, marker=True,
+            share = c / np.maximum(n_steps, 1)
+            _add(fig, 1, 2, ep, share, name=f"clipped, {name}", color=color, marker=True,
                  group="clip", grouptitle="share of steps clipped")
-            drawn = True
+            clipped.append((ep, share))
+    drawn = bool(clipped)
     thr = _threshold(view, "oscillation_clipped")
     if drawn:
-        if thr is not None:
-            _ref_line(fig, 1, 2, thr, _thr_text(view, "oscillation_clipped", "monitor"))
+        if thr is not None:      # the label goes where no clipped-share line crosses it (NT-342)
+            _ref_line(fig, 1, 2, thr, _thr_text(view, "oscillation_clipped", "monitor"),
+                      place=_label_place(clipped, thr))
         fig.update_yaxes(range=[0, 1.02], tickformat=".0%", row=1, col=2)
     else:
         _note(fig, 1, 2, "no grad_clip_steps_* or n_steps in metrics.jsonl")
@@ -485,8 +532,11 @@ def saturation_figure(view, *, height: int = 760):
                 _add(fig, 1, 1, qx, [v[k] for v in q], name=lab, color=(T.MUTED, T.INK_2, _PAL[0])[k], dash=T.ALT_DASH,
                      width=1.5, group="gru", grouptitle="Bi-GRU output")
         thr = _threshold(view, "gru_saturation")
-        if thr is not None:
-            _ref_line(fig, 1, 1, thr, _thr_text(view, "gru_saturation", "monitor"))
+        if thr is not None:      # the detector reads the share line only; the |h| quantiles may cross it (NT-342)
+            gru_lines = [(x, y)] + ([(qx, [v[k] for v in q]) for k in range(3)] if q else [])
+            _ref_line(fig, 1, 1, thr, _thr_text(view, "gru_saturation", "share of |h| > bound"), backdrop=True,
+                      place=_label_place(gru_lines, thr))
+            fig.layout.annotations[0].text = "Bi-GRU output saturation (the monitor reads the share line only)"
         fig.update_yaxes(range=[0, 1.02], row=1, col=1)
     else:
         _note(fig, 1, 1, "no probe/gru_saturation: no probe.jsonl (the monitor's output probe did not run)")
@@ -501,10 +551,12 @@ def saturation_figure(view, *, height: int = 760):
                      show=first(h + nm), marker=(pre == "val_"), width=2 if pre == "val_" else 1.5)
                 drawn = True
     if drawn:
-        zone = _threshold(view, "p_up_collapsed")           # the detector's own threshold: the minority call below it
-        if zone is not None:
+        spec = _thr_spec(view, "p_up_collapsed")           # the detector's own threshold: the minority call below it
+        if spec is not None:     # filled in its severity's colour, as in the alarm figure (soft amber, hard red; NT-342)
+            zone, sev = spec[0], spec[1]
             for y0, y1 in ((0.0, zone), (1.0 - zone, 1.0)):
-                fig.add_hrect(y0=y0, y1=y1, fillcolor=T.CRITICAL, opacity=0.18, line_width=0, row=1, col=2)
+                fig.add_hrect(y0=y0, y1=y1, fillcolor=_SEV_COLOR.get(sev, T.WARNING), opacity=0.18, line_width=0,
+                              row=1, col=2)
         fig.add_hline(y=0.5, line=dict(color=T.NEUTRAL, dash="dash", width=1), row=1, col=2)
         fig.update_yaxes(range=[0, 1], row=1, col=2)
     else:
@@ -816,8 +868,10 @@ def alarm_figure(view, *, height: Optional[int] = None):
                                cells=dict(values=[["every detector listed above has stayed under its threshold so far"]],
                                           fill_color=T.PAPER, font=dict(color=T.INK_2, size=12), align="left")), row=2, col=1)
         title_sub = "no alarm so far"
-    T.apply(fig, title="Alarms of the training monitor", subtitle=title_sub + "; thresholds: configs/monitor_thresholds_v1.yaml "
-            "(frozen); a hard alarm stops the run, a soft one is recorded", height=h)
+    # NT-333: the file the run's monitor read (monitor.json; v1 for a record from before the field), never one by hand
+    thresholds = f"{view.thresholds_file} (frozen)" if view.thresholds_file else "not recorded"
+    T.apply(fig, title="Alarms of the training monitor", subtitle=title_sub + f"; thresholds: {thresholds}; a hard alarm "
+            "stops the run, a soft one is recorded", height=h)
     fig.update_layout(margin=dict(t=100, b=30, l=60, r=30))
     return fig
 
@@ -848,9 +902,10 @@ def alarm_strip_html(view) -> str:
     return "".join(chips)
 
 
-def status_html(view) -> str:
-    """The run's state, progress and counts in one line."""
-    state, text = view.state()
+def status_html(view, *, state: Optional[Tuple[str, str]] = None) -> str:
+    """The run's state, progress and counts in one line. ``state`` overrides ``view.state()`` (the live panel passes the
+    state of a run it launched, e.g. "evaluating" while its session still runs)."""
+    state, text = state if state is not None else view.state()
     # status colours are for bad outcomes only, with a shape; every other state is neutral text
     bad = state in ("stopped by alarm", "failed", "stalled")
     col = T.CRITICAL if bad else T.INK

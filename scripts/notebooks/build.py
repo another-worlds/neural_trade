@@ -922,9 +922,11 @@ print(panel.view.state())
 Every detector of the training monitor is a row; a marker is an alarm (red cross: hard, it stopped the run;
 amber diamond: soft, recorded only; hollow circle: the detector could not be evaluated on this run). The table
 under it gives each alarm's value against its threshold, its likely cause and what to check. The thresholds
-are the monitor's frozen file `configs/monitor_thresholds_v1.yaml`.
+are the frozen file the run's monitor read (`Config.MONITOR_THRESHOLDS`), printed first from the run's
+`monitor.json` and named in the figure's subtitle too (a record from before NT-333 names no file: it means v1).
 """),
     ("code", """
+print("thresholds:", panel.view.thresholds_file or "none recorded (no monitor.json: the monitor did not run)")
 display(HTML(panel.status_html()))
 display(HTML(panel.alarm_strip_html()))
 panel.alarms_figure().show()

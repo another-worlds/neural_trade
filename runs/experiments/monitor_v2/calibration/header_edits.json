@@ -1,0 +1,42 @@
+[
+ {
+  "old": "# Training-monitor thresholds, v1 (NT-327, D-074). FROZEN: calibrated once by scripts/calibrate_monitor.py\n",
+  "new": "# Training-monitor thresholds, v2 (NT-333, D-074). FROZEN: calibrated once by scripts/calibrate_monitor.py's\n# rules (driver: runs/experiments/monitor_v2/calibrate_v2.py; SPEC: runs/experiments/monitor_v2/SPEC.md)\n",
+  "count": 1
+ },
+ {
+  "old": "# and never tuned afterwards (D-064). A change is a new file, v2, named by whatever study uses it.\n",
+  "new": "# and never tuned afterwards (D-064). v1 is unchanged. A change is a new file, v3, named by whatever study uses it.\n",
+  "count": 1
+ },
+ {
+  "old": "# Calibration: all 18 healthy stored runs with NT-037 health fields (0 control-like, 18 hygiene).\n",
+  "new": "# Calibration: the 18 healthy cells of runs/scenarios/monitor_v2_noprobe: the default network since NT-323 (D-073),\n# the gradient probe off (it failed on the GPU), Binance timed layout (train 30 days, batch 1024,\n# 43 steps per epoch), 9 dev folds x 2 seeds.\n",
+  "count": 1
+ },
+ {
+  "old": "# detector fires on none of them. Tiny-training rules: scripts/calibrate_monitor.py --tiny.\n",
+  "new": "# detector fires on none of them. tiny_rule's detectors (output probe, steps) read these cells' probe.jsonl and\n# steps.jsonl (10-batch windows), not tiny CPU trainings.\n",
+  "count": 1
+ },
+ {
+  "old": "healthy tiny value",
+  "new": "healthy cell value",
+  "count": 4
+ },
+ {
+  "old": "healthy single-step window ratio",
+  "new": "healthy 10-batch window ratio",
+  "count": 1
+ },
+ {
+  "old": "structural: no stored run carries the gradient probe (PROBE_GRADIENTS was off)",
+  "new": "structural: no calibration cell carries the gradient probe",
+  "count": 2
+ },
+ {
+  "old": "\nversion: 1\n",
+  "new": "\nversion: 2\n",
+  "count": 1
+ }
+]

@@ -1,0 +1,440 @@
+9ba40d5bb7ce995ae047db9d9ce75e355c6af9cc
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [  1%]
+........................................................................ [  3%]
+........................................................................ [  5%]
+........................................................................ [  7%]
+........................................................................ [  9%]
+........................................................................ [ 11%]
+........................................................................ [ 13%]
+........................................................................ [ 14%]
+........................................................................ [ 16%]
+........................................................................ [ 18%]
+........................................................................ [ 20%]
+........................................................................ [ 22%]
+........................................................................ [ 24%]
+........................................................................ [ 26%]
+........................................................................ [ 28%]
+........................................................................ [ 29%]
+........................................................................ [ 31%]
+........................................................F............... [ 33%]
+........................................................................ [ 35%]
+........................................................................ [ 37%]
+........................................................................ [ 39%]
+........................................................................ [ 41%]
+........................................................................ [ 43%]
+........................................................................ [ 44%]
+........................................................................ [ 46%]
+........................................................................ [ 48%]
+........................................................................ [ 50%]
+........................................................................ [ 52%]
+........................................................................ [ 54%]
+........................................................................ [ 56%]
+........................................................................ [ 58%]
+........................................................................ [ 59%]
+........................................................................ [ 61%]
+..............................................s..............F.......... [ 63%]
+............................Windows fatal exception: access violation
+
+Thread 0x000061fc (most recent call first):
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\execnet\gateway_base.py", line 534 in read
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\execnet\gateway_base.py", line 567 in from_io
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\execnet\gateway_base.py", line 1160 in _thread_receiver
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\execnet\gateway_base.py", line 341 in run
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\execnet\gateway_base.py", line 411 in _perform_spawn
+
+Current thread 0x00001520 (most recent call first):
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\execute.py", line 54 in quick_execute
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\function.py", line 499 in call
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\function.py", line 1862 in _call_flat
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\def_function.py", line 986 in _call
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\eager\def_function.py", line 915 in __call__
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\traceback_utils.py", line 150 in error_handler
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\keras\engine\training.py", line 2253 in predict
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\keras\utils\traceback_utils.py", line 65 in error_handler
+  File "D:\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\nt\nt_342\src\neural_trade\serving\predictor.py", line 156 in predict
+  File "D:\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\nt\nt_342\src\neural_trade\serving\predictor.py", line 214 in predict_windows_frame
+  File "D:\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\nt\nt_342\tests\test_ohlcv_input.py", line 155 in test_predictor_round_trips_ohlcv_windows
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\python.py", line 166 in pytest_pyfunc_call
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\pluggy\_callers.py", line 121 in _multicall
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\pluggy\_manager.py", line 120 in _hookexec
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\pluggy\_hooks.py", line 512 in __call__
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\python.py", line 1720 in runtest
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\runner.py", line 179 in pytest_runtest_call
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\pluggy\_callers.py", line 121 in _multicall
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\pluggy\_manager.py", line 120 in _hookexec
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\pluggy\_hooks.py", line 512 in __call__
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\runner.py", line 245 in <lambda>
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\runner.py", line 353 in from_call
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\runner.py", line 244 in call_and_report
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\runner.py", line 137 in runtestprotocol
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\runner.py", line 118 in pytest_runtest_protocol
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\pluggy\_callers.py", line 121 in _multicall
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\pluggy\_manager.py", line 120 in _hookexec
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\pluggy\_hooks.py", line 512 in __call__
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\xdist\remote.py", line 227 in run_one_test
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\xdist\remote.py", line 206 in pytest_runtestloop
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\pluggy\_callers.py", line 121 in _multicall
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\pluggy\_manager.py", line 120 in _hookexec
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\pluggy\_hooks.py", line 512 in __call__
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\main.py", line 372 in _main
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\main.py", line 318 in wrap_session
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\main.py", line 365 in pytest_cmdline_main
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\pluggy\_callers.py", line 121 in _multicall
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\pluggy\_manager.py", line 120 in _hookexec
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\pluggy\_hooks.py", line 512 in __call__
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\xdist\remote.py", line 427 in <module>
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\execnet\gateway_base.py", line 1291 in executetask
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\execnet\gateway_base.py", line 341 in run
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\execnet\gateway_base.py", line 411 in _perform_spawn
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\execnet\gateway_base.py", line 389 in integrate_as_primary_thread
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\execnet\gateway_base.py", line 1273 in serve
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\execnet\gateway_base.py", line 1806 in serve
+  File "<string>", line 8 in <module>
+  File "<string>", line 1 in <module>
+[gw0] node down: Not properly terminated
+FF...................................................................... [ 66%]
+........................................................................ [ 68%]
+...................................................F.................... [ 70%]
+........................................................................ [ 71%]
+........................................................................ [ 73%]
+........................................................................ [ 75%]
+........................................................................ [ 77%]
+........................................................................ [ 79%]
+........................................................................ [ 81%]
+........................................................F............... [ 83%]
+........................................................................ [ 85%]
+........................................................................ [ 86%]
+........................................................................ [ 88%]
+........................................................................ [ 90%]
+........................................................................ [ 92%]
+........................................................................ [ 94%]
+........................................................................ [ 96%]
+........................................................................ [ 98%]
+........................................................................ [100%]
+================================== FAILURES ===================================
+____________ test_flat_forward_filled_runs_are_counted_not_dropped ____________
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+
+tmp_path = WindowsPath('C:/Users/Step/AppData/Local/Temp/pytest-of-Step/pytest-3311/popen-gw0/test_flat_forward_filled_runs_0')
+
+    def test_flat_forward_filled_runs_are_counted_not_dropped(tmp_path):
+        path = _file(tmp_path / "flat.csv", days=10, flat=((2000, 300), (6000, 30)))
+        df = pd.read_csv(path)
+        df = df.rename(columns={"open": "Open", "high": "High", "low": "Low", "close": "Close", "volume": "Volume"})
+        assert flat_runs(df) == {"n_runs": 1, "n_bars": 300, "longest_bars": 300}      # the 30-bar run is under an hour
+>       arrays = split_arrays(Config(CSV_PATH=str(path), MAX_SEQUENCE_COUNT=0, N_FOLDS=2))
+
+tests\test_data_plan.py:241: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\neural_trade\data\processor.py:98: in split_arrays
+    Xm = append_context(Xm, context_at(df, anchors))
+src\neural_trade\data\variance_context.py:88: in append_context
+    return np.concatenate([X, tiled], axis=-1)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = ([array([[[100.00629 , 101.00629 ,  99.00629 , 100.00629 ,   1.      ],
+        [100.00768 , 101.00768 ,  99.00768 , 1...[-15.066352  , -14.525855  , -14.780509  , ...,  -0.09150162,
+           0.9958049 ,   0.        ]]], dtype=float32)],)
+kwargs = {'axis': -1}
+relevant_args = [array([[[100.00629 , 101.00629 ,  99.00629 , 100.00629 ,   1.      ],
+        [100.00768 , 101.00768 ,  99.00768 , 10...  [-15.066352  , -14.525855  , -14.780509  , ...,  -0.09150162,
+           0.9958049 ,   0.        ]]], dtype=float32)]
+
+>   ???
+E   numpy.core._exceptions._ArrayMemoryError: Unable to allocate 39.3 MiB for an array with shape (14321, 60, 12) and data type float32
+
+<__array_function__ internals>:180: MemoryError
+---------------------------- Captured stdout call -----------------------------
+Dataset length after cleaning: 14400
+Date range after cleaning: 2025-01-01 00:00:00 to 2025-01-10 23:59:00
+____________ test_a_significant_loss_is_called_significantly_worse ____________
+[gw2] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+
+    def test_a_significant_loss_is_called_significantly_worse():
+        train, test = _frame(seed=25), _frame(seed=26)
+        base = BaselineSet.fit(train.X_raw, train.y, train.last_close, 5.0)
+        worse = _frame(seed=26)
+        worse.delta = {h: -2 * test.delta[h] for h in HORIZONS}              # confidently wrong prices
+>       rep = evaluate(worse, Config(), baselines=base)
+
+tests\test_eval_metrics.py:549: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\neural_trade\evaluation\report.py:1149: in evaluate
+    bb = _boot_metric(bframe, i, group, metric, labels, W) if bm is not None else None
+src\neural_trade\evaluation\report.py:410: in _boot_metric
+    after = np.cumsum(Ws, axis=1) / sw
+<__array_function__ internals>:180: in cumsum
+    ???
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\numpy\core\fromnumeric.py:2571: in cumsum
+    return _wrapfunc(a, 'cumsum', axis=axis, dtype=dtype, out=out)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+obj = array([[0., 1., 0., ..., 1., 0., 0.],
+       [2., 1., 2., ..., 2., 0., 2.],
+       [3., 1., 3., ..., 5., 0., 2.],
+       ...,
+       [0., 0., 0., ..., 1., 1., 0.],
+       [3., 0., 0., ..., 0., 1., 0.],
+       [0., 0., 0., ..., 0., 2., 0.]])
+method = 'cumsum', args = (), kwds = {'axis': 1, 'dtype': None, 'out': None}
+bound = <built-in method cumsum of numpy.ndarray object at 0x0000016382C761F0>
+
+    def _wrapfunc(obj, method, *args, **kwds):
+        bound = getattr(obj, method, None)
+        if bound is None:
+            return _wrapit(obj, method, *args, **kwds)
+    
+        try:
+>           return bound(*args, **kwds)
+E           numpy.core._exceptions._ArrayMemoryError: Unable to allocate 22.9 MiB for an array with shape (500, 6000) and data type float64
+
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\numpy\core\fromnumeric.py:57: MemoryError
+__________________________ tests/test_ohlcv_input.py __________________________
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+worker 'gw0' crashed while running 'tests/test_ohlcv_input.py::test_predictor_round_trips_ohlcv_windows'
+____ test_direction_skip_share_matches_a_direct_numpy_computation_on_ohlcv ____
+[gw2] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+
+    def test_direction_skip_share_matches_a_direct_numpy_computation_on_ohlcv():
+        """QA repair round 2, fix A4: the OHLCV default (NT-047, [N, LOOKBACK, C], the volume channel
+        on its train-fit vol_scale) through the run's real WindowNormalizer.transform, not a hand
+        reconstruction - matches a direct numpy computation exactly like the close-only case."""
+        import numpy as np
+        import tensorflow as tf
+    
+        from neural_trade.data.scaling import WindowNormalizer, fit_target_scaler
+        from neural_trade.evaluation.report import direction_skip_share
+        from neural_trade.registries.models import Models
+        from neural_trade.training.custom_model import CustomTrainModel
+    
+        cfg = Config(DIRECTION_SKIP=True, VARIANCE_CONTEXT=False,
+                     DIRECTION_SKIP_INIT="glorot", DIRECTION_SKIP_STANDARDIZE=False, DIRECTION_DEEP_ZERO_INIT=False)  # NT-323: 5 OHLCV channels, old skip; default INPUT_SERIES: all 5 OHLCV channels
+        base = Models.build(cfg.MODEL_NAME, cfg)
+        m = CustomTrainModel(base_model=base, pred_scale=250.0, pred_mean=0.0, config=cfg,
+                             inputs=base.inputs, outputs=base.outputs)
+    
+        rng = np.random.default_rng(4)
+        n, c = 96, len(cfg.INPUT_SERIES)
+        X_model = rng.normal(110_000.0, 500.0, size=(n, cfg.LOOKBACK, c)).astype(np.float32)
+        vol_idx = cfg.INPUT_SERIES.index("volume")
+        X_model[..., vol_idx] = rng.gamma(2.0, 20.0, size=(n, cfg.LOOKBACK)).astype(np.float32)
+        lc = X_model[:, -1, cfg.INPUT_SERIES.index("close")]
+    
+        target_scaler = fit_target_scaler(rng.normal(0, 250.0, size=(500, 3)))
+        normalizer = WindowNormalizer.fit("window_relative", X_model, target_scaler,
+                                          input_series=tuple(cfg.INPUT_SERIES))
+        x_scaled = normalizer.transform(X_model, lc)
+        assert x_scaled.shape == X_model.shape  # still [N, LOOKBACK, C]: this is the real run shape
+    
+        out = direction_skip_share(m, x_scaled)
+>       assert set(out) == {"h0", "h1", "h2"}
+E       AssertionError: assert set() == {'h0', 'h1', 'h2'}
+E         
+E         Extra items in the right set:
+E         [0m[33m'[39;49;00m[33mh0[39;49;00m[33m'[39;49;00m[90m[39;49;00m
+E         [0m[33m'[39;49;00m[33mh1[39;49;00m[33m'[39;49;00m[90m[39;49;00m
+E         [0m[33m'[39;49;00m[33mh2[39;49;00m[33m'[39;49;00m[90m[39;49;00m
+E         Use -v to get more diff
+
+tests\test_eval_metrics.py:743: AssertionError
+_ test_cells_made_before_the_gap_policy_are_not_done_when_a_hole_is_in_their_blocks _
+[gw3] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+
+tmp_path = WindowsPath('C:/Users/Step/AppData/Local/Temp/pytest-of-Step/pytest-3311/popen-gw3/test_cells_made_before_the_gap0')
+
+    def test_cells_made_before_the_gap_policy_are_not_done_when_a_hole_is_in_their_blocks(tmp_path):
+        # the hole sits in the newest fold's blocks only (fold -1); fold -2 reads no hole
+        path = _file(tmp_path / "holey.csv", days=100, holes=((97 * DAY, 90),))
+        changes = dict(overrides={"CSV_PATH": str(path), "MAX_SEQUENCE_COUNT": 60_000, "EPOCHS": 1, "BATCH_SIZE": 32,
+                                  "N_FOLDS": 4, "VAL_FRACTION": 0.05, "CAL_FRACTION": 0.05}, seeds=[0], folds=[-2, -1])
+        sc = Scenario.from_dict(spec(path, name="resume", **changes))
+        root = tmp_path / "runs"
+        first = Runner(sc, root, trainer=FakeTrainer()).run()
+>       assert {r["status"] for r in first.ran} == {"done"}
+E       AssertionError: assert {'failed'} == {'done'}
+E         
+E         Extra items in the left set:
+E         [0m[33m'[39;49;00m[33mfailed[39;49;00m[33m'[39;49;00m[90m[39;49;00m
+E         Extra items in the right set:
+E         [0m[33m'[39;49;00m[33mdone[39;49;00m[33m'[39;49;00m[90m[39;49;00m
+E         Use -v to get more diff
+
+tests\test_nt041_repair.py:194: AssertionError
+---------------------------- Captured stdout call -----------------------------
+[scenario resume] cell 1/2 default__f-2__s0 (dev fold -2, seed 0)
+Dataset length after cleaning: 143910
+Date range after cleaning: 2025-01-01 00:00:00 to 2025-04-10 23:59:00
+Dataset length after cleaning: 143910
+Date range after cleaning: 2025-01-01 00:00:00 to 2025-04-10 23:59:00
+[scenario resume] default__f-2__s0 failed
+Traceback (most recent call last):
+  File "D:\Разобрать\nt\nt_342\src\neural_trade\experiments\runner.py", line 343, in run_cell
+    scored = score_result(result, role=pc.role, strategy=sc.strategy.name,
+  File "D:\Разобрать\nt\nt_342\src\neural_trade\experiments\scorer.py", line 345, in score_result
+    report = evaluate(frame, cfg, baselines=baselines, cal_frame=cal, run_id=run_id, backtest=bt)
+  File "D:\Разобрать\nt\nt_342\src\neural_trade\evaluation\report.py", line 1149, in evaluate
+    bb = _boot_metric(bframe, i, group, metric, labels, W) if bm is not None else None
+  File "D:\Разобрать\nt\nt_342\src\neural_trade\evaluation\report.py", line 411, in _boot_metric
+    return np.maximum((after - us).max(1), (us - after + Ws / sw).max(1))
+numpy.core._exceptions._ArrayMemoryError: Unable to allocate 45.8 MiB for an array with shape (500, 12000) and data type float64
+[scenario resume] default__f-2__s0 failed in 30.7 s -> C:\Users\Step\AppData\Local\Temp\pytest-of-Step\pytest-3311\popen-gw3\test_cells_made_before_the_gap0\runs\scenarios\resume\20261203T173851Z-9ba40d5b-e228ef8c-default__f-2__s0-a83a31 (net Sharpe None, trades None)
+[scenario resume] cell 2/2 default__f-1__s0 (test fold -1, seed 0)
+Dataset length after cleaning: 143910
+Date range after cleaning: 2025-01-01 00:00:00 to 2025-04-10 23:59:00
+Dataset length after cleaning: 143910
+Date range after cleaning: 2025-01-01 00:00:00 to 2025-04-10 23:59:00
+[scenario resume] default__f-1__s0 failed
+Traceback (most recent call last):
+  File "D:\Разобрать\nt\nt_342\src\neural_trade\experiments\runner.py", line 343, in run_cell
+    scored = score_result(result, role=pc.role, strategy=sc.strategy.name,
+  File "D:\Разобрать\nt\nt_342\src\neural_trade\experiments\scorer.py", line 345, in score_result
+    report = evaluate(frame, cfg, baselines=baselines, cal_frame=cal, run_id=run_id, backtest=bt)
+  File "D:\Разобрать\nt\nt_342\src\neural_trade\evaluation\report.py", line 1149, in evaluate
+    bb = _boot_metric(bframe, i, group, metric, labels, W) if bm is not None else None
+  File "D:\Разобрать\nt\nt_342\src\neural_trade\evaluation\report.py", line 411, in _boot_metric
+    return np.maximum((after - us).max(1), (us - after + Ws / sw).max(1))
+numpy.core._exceptions._ArrayMemoryError: Unable to allocate 45.5 MiB for an array with shape (500, 11921) and data type float64
+[scenario resume] default__f-1__s0 failed in 45.7 s -> C:\Users\Step\AppData\Local\Temp\pytest-of-Step\pytest-3311\popen-gw3\test_cells_made_before_the_gap0\runs\scenarios\resume\20261203T173922Z-9ba40d5b-185e624a-default__f-1__s0-a83a31 (net Sharpe None, trades None)
+_________ test_session_pause_blocks_the_training_thread_until_resume __________
+[gw4] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+
+    def test_session_pause_blocks_the_training_thread_until_resume():
+        from neural_trade.core.config import Config
+        from neural_trade.notebook import TrainingSession
+    
+        s = TrainingSession(Config(EPOCHS=1))
+        s.status = "training"
+        cb = s._callback()
+    
+        class _M:
+            stop_training = False
+    
+        cb.model = _M()
+        s.pause()
+        assert s.status == "paused"
+        t = threading.Thread(target=cb.on_train_batch_end, args=(1,))
+        t.start()
+        time.sleep(0.6)
+        assert t.is_alive(), "a paused session must hold the training thread"
+        s.resume()
+        t.join(2)
+        assert not t.is_alive() and not cb.model.stop_training
+        s.stop()
+>       cb.on_train_batch_end(2)
+
+tests\test_notebook_ui.py:81: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <neural_trade.notebook.session.TrainingSession._callback.<locals>._SessionCallback object at 0x000002288A886470>
+batch = 2, logs = None
+
+    def on_train_batch_end(self, batch, logs=None):
+        while session._pause.is_set() and not session._stop.is_set():
+            time.sleep(0.2)
+        if session._stop.is_set() and not self.model.stop_training:
+            self.model.stop_training = True
+>           steps, epochs = (self.params or {}).get("steps"), (self.params or {}).get("epochs", session.epochs)
+E           AttributeError: '_SessionCallback' object has no attribute 'params'
+
+src\neural_trade\notebook\session.py:271: AttributeError
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: 10 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+tests/test_config.py::test_values_from_yaml_or_the_cli_are_coerced_to_the_field_type
+  D:\Разобрать\nt\nt_342\src\neural_trade\core\config.py:1264: DeprecationWarning: Config.USE_HUBER is deprecated and has no effect (default True)
+    self.validate()
+
+tests/test_applied_periods.py: 336 warnings
+tests/test_direction_readout.py: 10 warnings
+tests/test_custom_loss.py: 320 warnings
+tests/test_horizons_n.py: 853 warnings
+tests/registries/test_layers.py: 1 warning
+tests/registries/test_metrics.py: 10 warnings
+tests/test_direction_skip_init.py: 767 warnings
+tests/test_attention_head_pool.py: 943 warnings
+tests/registries/test_models.py: 142 warnings
+tests/test_legacy_bundle.py: 48 warnings
+tests/test_frozen_twin.py: 240 warnings
+tests/test_deterministic_gru.py: 500 warnings
+tests/test_epoch_metrics.py: 40 warnings
+tests/test_macd_ratio.py: 144 warnings
+tests/test_indicator_families.py: 90 warnings
+tests/test_model_variants.py: 408 warnings
+tests/test_calib_fail_loud.py: 126 warnings
+tests/registries/test_callbacks.py: 30 warnings
+tests/registries/test_contracts.py: 48 warnings
+tests/test_nt033_baselines.py: 96 warnings
+tests/test_ohlcv_input.py: 84 warnings
+tests/test_eval_metrics.py: 141 warnings
+tests/test_preflight.py: 1165 warnings
+tests/test_losses_reference.py: 20 warnings
+tests/test_preflight_run.py: 347 warnings
+tests/test_calib_gradient_mode.py: 221 warnings
+tests/test_reset.py: 16 warnings
+tests/test_pnl_utility.py: 280 warnings
+tests/test_served_epoch.py: 49 warnings
+tests/test_stability.py: 266 warnings
+tests/test_probe_values_nt340.py: 10 warnings
+tests/test_calib_zero_weights.py: 252 warnings
+tests/test_monitor_mode.py: 288 warnings
+tests/test_training_monitor.py: 240 warnings
+tests/test_telemetry.py: 20 warnings
+tests/test_variance_context.py: 252 warnings
+tests/test_calibration_pass.py: 84 warnings
+tests/test_stability_harness.py: 40 warnings
+tests/test_train_smoke.py: 180 warnings
+tests/test_training_wiring.py: 40 warnings
+tests/test_trunk_input_norm.py: 476 warnings
+tests/test_permutation_importance.py: 8 warnings
+tests/test_physics_terms_bounded.py: 90 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\random.py:370: DeprecationWarning: non-integer arguments to randrange() have been deprecated since Python 3.10 and will be removed in a subsequent version
+    return self.randrange(a, b+1)
+
+tests/test_frozen_twin.py::test_one_epoch_cpu_run_leaves_every_applied_period_at_its_configured_value
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\data\ops\structured_function.py:264: UserWarning: Even though the `tf.config.experimental_run_functions_eagerly` option is set, this option does not apply to tf.data functions. To force eager execution of tf.data functions, please use `tf.data.experimental.enable_debug_mode()`.
+    warnings.warn(
+
+tests/test_control_panel.py::test_comparing_two_rows_draws_every_metric_per_horizon_with_both_spreads
+tests/test_control_panel.py::test_the_comparison_view_is_built_with_the_top_two_rows_and_a_compare_button
+tests/test_control_panel.py::test_the_comparison_view_is_built_with_the_top_two_rows_and_a_compare_button
+tests/test_control_panel.py::test_executing_the_notebook_on_a_store_with_a_sweep_shows_it_and_still_launches_nothing
+tests/test_control_panel_repair.py::test_viewing_a_verdict_and_executing_the_notebook_write_nothing_into_the_store
+tests/test_control_panel_repair.py::test_viewing_a_verdict_and_executing_the_notebook_write_nothing_into_the_store
+tests/test_control_panel_repair.py::test_concurrent_refreshes_from_several_threads_do_not_collide_and_the_sync_flag_is_per_thread
+tests/test_control_panel_repair2.py::test_a_real_zero_beta_cell_shows_n_a_for_every_constant_statistic
+  D:\Разобрать\nt\nt_342\src\neural_trade\notebook\panel_compare.py:520: FutureWarning: DataFrame.applymap has been deprecated. Use DataFrame.map instead.
+    return df.applymap(cell).to_html(max_rows=None, classes="nt-scores")
+
+tests/test_preflight.py::test_a_tunable_field_the_code_never_reads_fails_the_census
+tests/test_preflight.py::test_a_tunable_field_the_code_never_reads_fails_the_census
+  D:\Разобрать\nt\nt_342\src\neural_trade\core\config.py:1264: DeprecationWarning: Config.TANH_SCALE is deprecated and has no effect (default 1.0)
+    self.validate()
+
+tests/test_stability_harness.py: 53 warnings
+  D:\Разобрать\nt\nt_342\src\neural_trade\evaluation\baselines.py:232: RuntimeWarning: overflow encountered in exp
+    var["har"][h] = (self.har_k[h] * np.sqrt(np.exp(X @ self.har_beta[h])) * lc / scale) ** 2
+
+tests/test_stability_harness.py: 159 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\numpy\core\_methods.py:278: RuntimeWarning: invalid value encountered in subtract
+    return um.subtract(
+
+tests/test_stability_harness.py: 106 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\numpy\core\_methods.py:233: RuntimeWarning: invalid value encountered in subtract
+    x = asanyarray(arr - arrmean)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_nt041_repair.py:133: no real index on this machine
+FAILED tests/test_data_plan.py::test_flat_forward_filled_runs_are_counted_not_dropped
+FAILED tests/test_eval_metrics.py::test_a_significant_loss_is_called_significantly_worse
+FAILED tests/test_ohlcv_input.py::test_predictor_round_trips_ohlcv_windows - ...
+FAILED tests/test_eval_metrics.py::test_direction_skip_share_matches_a_direct_numpy_computation_on_ohlcv
+FAILED tests/test_nt041_repair.py::test_cells_made_before_the_gap_policy_are_not_done_when_a_hole_is_in_their_blocks
+FAILED tests/test_notebook_ui.py::test_session_pause_blocks_the_training_thread_until_resume
+6 failed, 3837 passed, 1 skipped, 10061 warnings in 697.45s (0:11:37)

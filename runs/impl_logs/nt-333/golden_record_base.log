@@ -1,0 +1,22 @@
+36dca13e02b292062d3e8564da01c8d81a08407f
+golden record on the base commit (before any NT-333 implementer change)
+  TemperatureScaler [h0]: T = 1000 is at the upper bound [0.01, 1000]: the NLL has no interior minimum on this block
+  TemperatureScaler [h1]: T = 1000.0000
+  TemperatureScaler [h1]: T = 1000 is at the upper bound [0.01, 1000]: the NLL has no interior minimum on this block
+  TemperatureScaler [h2]: T = 1000.0000
+  TemperatureScaler [h2]: T = 1000 is at the upper bound [0.01, 1000]: the NLL has no interior minimum on this block
+Delta shrinkage (least-squares scale of the price heads on this block): h0 0.553, h1 0.000, h2 0.000
+
+[2/2] Conformal regressors (price delta intervals, scale=realized_vol)...
+ConformalRegressor: fitted on 198 samples, median score = 0.4322
+  [h0] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 320.13 raw units
+ConformalRegressor: fitted on 198 samples, median score = 0.4887
+  [h1] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 460.68 raw units
+ConformalRegressor: fitted on 198 samples, median score = 0.5384
+  [h2] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 779.23 raw units
+
+CalibrationPipeline: fitting complete.
+  [test] h0: conformal coverage@90 = 0.904 (target >= 0.90), mean width = 696.72 raw units, T = 1000.000
+  [test] h1: conformal coverage@90 = 0.952 (target >= 0.90), mean width = 1002.62 raw units, T = 1000.000
+  [test] h2: conformal coverage@90 = 0.974 (target >= 0.90), mean width = 1695.88 raw units, T = 1000.000
+[golden] recorded 461 arrays -> D:\Разобрать\nt\nt_333_scratch\golden_base.npz

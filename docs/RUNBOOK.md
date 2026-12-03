@@ -246,6 +246,10 @@ into the frozen set.
 | Rebuild the index from the run directories | `$PY -m neural_trade.cli scenario reindex [--store runs]` |
 | Re-score a strategy study on the scenario's stored cells (CPU, no training) | `CUDA_VISIBLE_DEVICES=-1 $PY -m neural_trade.cli scenario rescore configs/scenarios/reference.yaml --study configs/strategy_studies/example.yaml [--store runs] [--random-seeds N]` |
 
+- **Re-running one cell from a checkout whose tracked `runs/` holds that scenario's cells (trap, NT-354, 2026-12-04):**
+  the engine skips done and failed cells and resumes the rest. So `--max-cells 1` runs the next unfinished cell, not the
+  one you meant, and a spec whose cells are all done trains nothing. For a deliberate re-run, pass a fresh
+  `--store <dir>` (for example `runs/experiments/<study>/store`).
 - **Spec** (YAML, `schema_version: 1`): `name`, `base_config` (a flat Config YAML, relative to
   the spec), `overrides`, `variants` (named Config overrides), `sweep: {mode: grid, axes: {FIELD:
   [values]}}`, `folds` (FOLD_INDEX values), `seeds`, `strategy: {name, params}` (Strategies registry,
@@ -542,6 +546,17 @@ engine above (`scenario run`'s scoring is untouched; a change here never touches
   resumability checks and for reporting total progress across shards. Resuming one shard only ever
   merges/considers shard files for the SAME total shard count `N`: shard files left over from a run
   with a different `N` are ignored, never merged in.
+- **One variance-context value per screen** (NT-345). The spec record `spec-<hash>.json` carries
+  `effective.VARIANCE_CONTEXT` (a record written before NT-323 has none: its trials trained without the
+  context, Config's old default), and every row carries `variance_context`. A resume whose base trains
+  the other way than any stored record in `<store>/screens/<name>/` is refused before anything is
+  written: the trial keys would all differ, so every trial would train again and the two sets would
+  mix under a stale record. Every screen started before NT-323 (D-073 turned the context on) is refused
+  this way. To resume it as recorded, pin `VARIANCE_CONTEXT: false` in the spec's `overrides`; to train
+  with the context, use a new screen name. A stored trial is skipped only when its whole Config matches,
+  so a screen older than another default change (for one started before NT-323, the other five D-073
+  keys of `core/config.py` `STORED_CONFIG_FILL`; the refusal lists them) trains again unless those are
+  pinned too. `merge_results` logs a warning when a directory's rows already mix both values.
 - **Level 2** (survivors, real quality): re-run through `scenario run` on a real block (a
   `configs/scenarios/micro_*.yaml`-style spec), not through screen mode again.
 - **Phase 2: reused-graph trials** (NT-092; `run: {reuse_graph: true}`, the default). GPU measurement
@@ -785,19 +800,47 @@ learning-rate change (what an autopilot may do is STATUS question F).
   are recorded as skipped.
 - **Where it writes.** `<run dir>/alarms.jsonl` (one JSON line per alarm: `time`, `step`, `epoch`, `detector`,
   `severity` hard / soft / skipped, `value`, `threshold`, `op`, `cause`, `check`, `detail`; at most 5 lines per detector)
-  and `<run dir>/monitor.json` (the thresholds file's sha256). A hard alarm raises `HardAlarmError` naming the detector,
-  so the cell fails with that text; soft alarms never stop a run. The run report's "Training health" section lists them
-  (`EvalReport.health["alarms"]`), and the leaderboard has a column "training alarms" (cells with soft and hard alarms,
-  detector counts; `n/a` where the monitor did not run).
-- **Thresholds.** `configs/monitor_thresholds_v1.yaml` is frozen (D-064): every severity, operator, threshold, the
-  cadence and the on/off switch are in it, with the rule that produced each value in its header; its sha256 is in
-  `runs/impl_logs/nt-327/thresholds_v1.sha256` and a test fails when the file changes. A different set is a new file;
-  build a monitor with `build_monitor(..., thresholds_path=...)` or `TrainingMonitor(thresholds_path=...)`.
+  and `<run dir>/monitor.json` (the thresholds in use: `thresholds` the frozen version or null, `thresholds_file` the
+  file relative to the checkout, `thresholds_path`, `thresholds_sha256`; NT-333). A hard alarm raises `HardAlarmError`
+  naming the detector, so the cell fails with that text; soft alarms never stop a run. The run report's "Training
+  health" section lists them (`EvalReport.health["alarms"]`) under a caption that names the file the run's Config chose,
+  and the leaderboard has a column "training alarms" (cells with soft and hard alarms, detector counts; `n/a` where the
+  monitor did not run).
+- **Thresholds: `MONITOR_THRESHOLDS`** (NT-333, D-081; a Config field beside `MONITOR_MODE`, so a scenario arm can set
+  it). `v2` (the default), `v1`, or the path of another frozen `.yaml` file (read as given when it exists, else relative
+  to the checkout); anything else, a missing file included, is refused by `Config.validate`. A stored config without the
+  key reads as `v1` (`STORED_CONFIG_FILL`): every run before NT-333 was watched with v1. The trainer passes the field to
+  `build_monitor`, and the Callbacks registry entry reads it too. It is not part of a cell's resume identity
+  (`experiments/scenario.py`, NT-083): the monitor changes no trained number and v1 and v2 have the same hard alarms, so a
+  stored cell watched with v1 still counts as done for a spec cell that would use v2. The scenarios `monitor_v2` and
+  `monitor_v2_noprobe` pin `v1` (their study compares v1's live alarms with v2). A frozen file holds every severity,
+  operator, threshold, the cadence and the on/off switch, with the rule that produced each value in its header; never
+  edit one (D-064), a different set is a new file. `training.monitor.FROZEN_SHA256` holds each version's sha256 and
+  `tests/test_training_monitor.py` pins both against their calibration records (v1:
+  `runs/impl_logs/nt-327/thresholds_v1.sha256`; v2: `runs/experiments/monitor_v2/thresholds_v2.sha256`); bytes that differ
+  load with a warning and no version name.
 - **Per run: `MONITOR_MODE`** (NT-334; a Config field, so a scenario arm can set it): `on` (default, hard alarms stop
   the run), `soft` (every alarm recorded, a hard one written as soft, nothing stops the run; for stress studies, LR range
   tests and harness cases) or `off` (no monitor, no `alarms.jsonl`); recorded as `mode` in `monitor.json` and
-  `monitor_mode` in `status.json`. Never edit the frozen v1 file to switch it.
-- **Recalibrating (a v2 only).**
+  `monitor_mode` in `status.json`. Never edit a frozen thresholds file to switch it.
+- **v1** (NT-327): `configs/monitor_thresholds_v1.yaml`, sha256 `98abc36410c1e44ac0445a632d16ec663fde154340aaff3214fd2d5552d6cd5a`,
+  calibrated on all 166 healthy stored runs with NT-037's health fields (2026-12-02); its tiny-rule detectors (output probe,
+  steps) on tiny healthy CPU trainings.
+- **v2** (NT-333, the default since D-081): `configs/monitor_thresholds_v2.yaml`, sha256
+  `325fb15963c7640ce57274ca0bb65d0b1fea2d8332893e561d81a8662e73b078`. It applies v1's rules to 18 healthy cells of the
+  default network since NT-323 on the Binance timed layout (9 dev folds x 2 seeds). Its output-probe and step detectors
+  come from those cells' own `probe.jsonl` and `steps.jsonl`, not from tiny CPU runs. Six soft thresholds differ from v1
+  (`loss_spike`, `p_up_constant`, `sigma_collapse`, `sigma_explode`, `gap_growth`, `val_far_below_baseline`); the hard
+  ones and the cadence are equal (a test pins both). `grad_share_*` keep v1's structural values, because
+  `PROBE_GRADIENTS: true` fails on the GPU (NT-356 calibrates them after NT-354). SPEC, numbers and limits:
+  `runs/experiments/monitor_v2/REPORT.md`.
+- **The cause of `val_far_below_baseline`** quotes the healthy levels of the file in use, both nats above the base-rate
+  BCE: a typical epoch (the median over every evaluated epoch) and the median run's worst epoch. v1: +0.06 and +0.19
+  (NT-327's 157 runs that evaluate it); v2: +0.03 and +0.29 (its 18 cells). They live in
+  `training.monitor.VAL_BASELINE_HEALTHY`, which a test recomputes from both calibration sets; a file without recorded
+  levels says so.
+- **Recalibrating (a new version only).** v2 was made by `runs/experiments/monitor_v2/calibrate_v2.py`. It calls this
+  script's functions on an explicit list of cells and feeds `tiny_rule` the cells' own `probe.jsonl` and `steps.jsonl`.
   `PYTHONPATH=<checkout>/src CUDA_VISIBLE_DEVICES=-1 python scripts/calibrate_monitor.py --runs runs --out <dir>` replays
   every healthy stored `metrics.jsonl` through the same detector code (all of them are the calibration set), writes the file rounded outward, replays it, and prints each detector's false-alarm rate per population (control-like, hygiene, all; `false_alarm_rates_replayed.md`).
   `--tiny <json>` records the probe and step statistics stored runs lack on tiny healthy CPU trainings; `--write-yaml <file> --tiny-json <json>` writes the thresholds file.
@@ -814,7 +857,9 @@ bundle yet counts). `panel.widget()` has one tab per view and `panel.watch()` re
 since the last refresh), never touches the training.
 
 - **Views.** Alarms (every detector of the thresholds file on a step axis, each alarm's value, likely cause and what to
-  check); losses per term (the total against optimizer steps, then every term per horizon, training dotted, validation
+  check; the subtitle names the run's own file, `RunView.thresholds_file`: `monitor.json`'s `thresholds_file`, and v1 for
+  a record from before NT-333; when the recorded full path is gone the panel reads that file in this checkout, NT-333);
+  losses per term (the total against optimizer steps, then every term per horizon, training dotted, validation
   solid); gradients and the learning rate (norms against the clip level, the clipped share against the monitor's line,
   LR, the gradient share per term, the terms' value shares, the loss weights against the calibration clamp);
   saturation (Bi-GRU output, up calls, the variance floor, the spread of P(up), sigma against the target's spread,
@@ -1139,6 +1184,18 @@ included.
 
 ## Traps on this machine
 
+- **Memory: the commit limit (2026-12-03 night).**
+  - Windows caps committed memory at about 80 GB: 64 GB of RAM plus the paging file. Free RAM can look ample while
+    commits fail.
+  - Each TF process commits 2-3.5 GB. A fast suite at `-n 8` commits about 17-20 GB. `tests/test_preflight_configs.py`
+    starts two census subprocesses per test, and a census calibration runs one process per draw.
+  - With several agents running at once, the limit was hit. The failures were `ResourceExhaustedError` or
+    `_ArrayMemoryError`, "paging file too small" (Файл подкачки слишком мал) at DLL load, and exit codes 3221225477
+    (0xC0000005) or 3221225725 (0xC00000FD) from census subprocesses.
+  - Such a failure is infrastructure, not a result: re-run the test alone.
+  - Before a suite, check the commit charge: `$o=Get-CimInstance Win32_OperatingSystem;
+    ($o.TotalVirtualMemorySize-$o.FreeVirtualMemory)/1MB` gives GB used.
+  - Under load, run the census tests apart from the suite at `-n 2`.
 - **Concurrent training (NT-035, 2026-09-29):** at most 3 training processes at once (runs/experiments/gpu_measurements_v1/parallel_n.json); with 4, one crashed (0xC00000FD) and the rest ran at half speed.
 - **Determinism:** `TF_DETERMINISTIC_OPS=1`, set by `import neural_trade`, already enables op determinism in TF 2.10 (`enable_op_determinism()` adds nothing); same-seed GPU runs still differ (NT-074). A GPU-free check can read a median sm of about 40% from the desktop alone: judge by fb (memory).
 
@@ -1147,8 +1204,10 @@ included.
   first trains on the CPU with only a log line. Opt out: `NEURAL_TRADE_NO_DLL_PATH=1`.
 - **`CUDA_VISIBLE_DEVICES=-1`** for tests and CPU scripts (TF then logs `CUDA_ERROR_NO_DEVICE`:
   expected). Never for real training or for executing notebook 01.
-- **`ptxas.exe ... CreateProcess failed`** lines are harmless. Ops that need XLA JIT on the GPU
-  (e.g. int64 FloorMod) fail: pin them to `/CPU:0`.
+- **`ptxas.exe ... CreateProcess failed`** lines are harmless. Some GPU kernels are compiled just in time by TF's own
+  MLIR kernel generator (not XLA), which needs ptxas, so they fail here (e.g. int64 FloorMod: "JIT compilation
+  failed"). Pin such ops to `/CPU:0`. `tests/test_cpu_pins_nt354.py` reads the device of every integer mod op but
+  int32 in the traced training step and fails on an unpinned one (NT-354).
 - **Concurrent training processes.** Training is kernel-launch bound (~0.1 s/step); two TF processes
   were seen to give no extra throughput and can page to system RAM. This is not yet measured
   systematically: NT-035's throughput test decides whether N > 1 ever helps (GPU rules above). Never

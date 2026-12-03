@@ -89,7 +89,7 @@ def test_soft_builds_the_same_monitor_with_the_soft_mode():
     cfg.MONITOR_MODE = "soft"
     m = build_monitor(cfg)
     assert isinstance(m, TrainingMonitor) and m.mode == "soft"
-    assert m.thresholds.sha256 == load_thresholds().sha256       # the same frozen v1 file
+    assert m.thresholds.sha256 == load_thresholds().sha256       # the same frozen file (the default, NT-333)
 
 
 def test_the_monitor_refuses_off_or_an_unknown_mode_directly():

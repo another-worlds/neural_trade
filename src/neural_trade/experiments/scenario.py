@@ -111,16 +111,21 @@ def _default_config_dict() -> Dict[str, Any]:
     return _DEFAULT_CONFIG_DICT
 
 
-_IDENTITY_EXCLUDED = {"MODEL_PATH", "SCALER_PATH", "ARTIFACTS_DIR"}   # RESERVED_FIELDS set to the
+_IDENTITY_EXCLUDED = {"MODEL_PATH", "SCALER_PATH", "ARTIFACTS_DIR",   # RESERVED_FIELDS set to the
+                      "MONITOR_THRESHOLDS"}
 # run directory only after the identity is first computed in Runner.plan() (run_context.RunContext
 # .create): a run's config.yaml always has them at that run's own paths, never at their class
 # default, so they would make config_hash_of_dir disagree with every cell's own pc.config_hash.
+# MONITOR_THRESHOLDS (NT-333, D-081): which frozen file the training monitor read. The monitor only detects and
+# records; it changes no trained number (tests/test_training_monitor.py), and v1 and v2 have the same hard alarms,
+# so a cell watched with v1 is the same result as one watched with v2. Every stored cell reads as v1
+# (STORED_CONFIG_FILL) against today's default v2: in the identity, no stored cell would match its spec cell again.
 
 
 def config_identity(config: Config) -> Dict[str, Any]:
     """``config``'s resume/rescore identity (NT-083): its VALUES (field docs and YAML layout do not
     count), but only the fields that differ from ``Config()``'s default, and never the run
-    directory's own paths (``_IDENTITY_EXCLUDED``). A field's identity contribution is the same
+    directory's own paths or the training monitor's thresholds file (``_IDENTITY_EXCLUDED``). A field's identity contribution is the same
     whether it was never set or set back to its own default, so a Config field added later that
     stays at its default leaves every existing cell's identity unchanged; setting it away from
     default changes the identity like any other field does."""

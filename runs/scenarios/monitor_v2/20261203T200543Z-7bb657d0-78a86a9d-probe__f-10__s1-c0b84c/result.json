@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "run_id": "20261203T200543Z-7bb657d0-78a86a9d-probe__f-10__s1-c0b84c",
+  "scenario": "monitor_v2",
+  "cell_key": "probe__f-10__s1",
+  "role": "dev",
+  "status": "failed",
+  "scores": {},
+  "error": {
+    "type": "PreflightError",
+    "message": "preflight failed before training (1 violation(s)); PREFLIGHT: warn would only log them:\n  - [census_error] the knob census subprocess failed: \\eager\\context.py\", line 33, in <module>\n    from tensorflow.python import pywrap_tfe\n  File \"C:\\Users\\Step\\miniforge3\\envs\\nt\\lib\\site-packages\\tensorflow\\python\\pywrap_tfe.py\", line 25, in <module>\n    from tensorflow.python._pywrap_tfe import *\nImportError: DLL load failed while importing _pywrap_tfe: \u0420\u00a4\u0420\u00b0\u0420\u2116\u0420\u00bb \u0420\u0457\u0420\u0455\u0420\u0491\u0420\u0454\u0420\u00b0\u0421\u2021\u0420\u0454\u0420\u0451 \u0421\u0403\u0420\u00bb\u0420\u0451\u0421\u20ac\u0420\u0454\u0420\u0455\u0420\u0458 \u0420\u0458\u0420\u00b0\u0420\u00bb \u0420\u0491\u0420\u00bb\u0421\u040f \u0420\u00b7\u0420\u00b0\u0420\u0406\u0420\u00b5\u0421\u0402\u0421\u20ac\u0420\u00b5\u0420\u0405\u0420\u0451\u0421\u040f \u0420\u0455\u0420\u0457\u0420\u00b5\u0421\u0402\u0420\u00b0\u0421\u2020\u0420\u0451\u0420\u0451.\n",
+    "winerror": null,
+    "traceback": "Traceback (most recent call last):\n  File \"D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_354\\src\\neural_trade\\experiments\\runner.py\", line 341, in run_cell\n    result = self.trainer(ctx, calibrate=sc.run.calibrate, save_artifacts=sc.run.save_artifacts)\n  File \"D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_354\\src\\neural_trade\\experiments\\runner.py\", line 69, in train_cell\n    return train_and_evaluate(config=ctx.config, run_context=ctx, force=True, calibrate=calibrate,\n  File \"D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_354\\src\\neural_trade\\training\\trainer.py\", line 425, in train_and_evaluate\n    pf_record = preflight.gate(cfg, requested, custom_model, optimizer_pair, run_context=run_context,\n  File \"D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_354\\src\\neural_trade\\training\\preflight.py\", line 1047, in gate\n    raise PreflightError(f\"preflight failed before training ({len(violations)} violation(s)); \"\nneural_trade.training.preflight.PreflightError: preflight failed before training (1 violation(s)); PREFLIGHT: warn would only log them:\n  - [census_error] the knob census subprocess failed: \\eager\\context.py\", line 33, in <module>\n    from tensorflow.python import pywrap_tfe\n  File \"C:\\Users\\Step\\miniforge3\\envs\\nt\\lib\\site-packages\\tensorflow\\python\\pywrap_tfe.py\", line 25, in <module>\n    from tensorflow.python._pywrap_tfe import *\nImportError: DLL load failed while importing _pywrap_tfe: \u0420\u00a4\u0420\u00b0\u0420\u2116\u0420\u00bb \u0420\u0457\u0420\u0455\u0420\u0491\u0420\u0454\u0420\u00b0\u0421\u2021\u0420\u0454\u0420\u0451 \u0421\u0403\u0420\u00bb\u0420\u0451\u0421\u20ac\u0420\u0454\u0420\u0455\u0420\u0458 \u0420\u0458\u0420\u00b0\u0420\u00bb \u0420\u0491\u0420\u00bb\u0421\u040f \u0420\u00b7\u0420\u00b0\u0420\u0406\u0420\u00b5\u0421\u0402\u0421\u20ac\u0420\u00b5\u0420\u0405\u0420\u0451\u0421\u040f \u0420\u0455\u0420\u0457\u0420\u00b5\u0421\u0402\u0420\u00b0\u0421\u2020\u0420\u0451\u0420\u0451.\n\n"
+  },
+  "finished_utc": "20261203T200704Z",
+  "wall_s": 79.52145870000822,
+  "sec_per_step": null
+}
