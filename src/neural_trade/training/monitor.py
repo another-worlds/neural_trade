@@ -159,7 +159,7 @@ class Thresholds:
         file without them (v1, v2)."""
         return {str(k): dict(v or {}) for k, v in (self.data.get("layouts") or {}).items()}
 
-    def spec(self, name: str, layout: Optional[str] = None) -> Dict[str, Any]:
+    def spec(self, name: str, *, layout: Optional[str] = None) -> Dict[str, Any]:
         """Detector ``name``'s entry. With ``layout``, its ``threshold`` is that layout's value when the detector has
         one (``layout_thresholds``), else the top-level value; without, the entry as written."""
         s = dict((self.data.get("detectors") or {}).get(name) or {})
@@ -533,7 +533,7 @@ STEP_DETECTORS: Dict[str, DetectorInfo] = {
 ALL_DETECTORS: Dict[str, DetectorInfo] = {**STEP_DETECTORS, **EPOCH_DETECTORS}
 
 
-def detector_cause(name: str, thresholds: Optional[Thresholds] = None, layout: Optional[str] = None) -> str:
+def detector_cause(name: str, thresholds: Optional[Thresholds] = None, *, layout: Optional[str] = None) -> str:
     """The likely cause an alarm of ``name`` records under ``thresholds``: the detector's text, and for
     ``val_far_below_baseline`` also the healthy levels of the file in use (:data:`VAL_BASELINE_HEALTHY`), named by that
     file, since a typical healthy epoch sits well below a run's worst epoch and both differ per calibration. A file with
@@ -573,7 +573,7 @@ class MonitorCore:
         self.ctx = dict(context or {})
         layout = self.ctx.get("layout")
         self.layout: Optional[str] = None if layout is None else str(layout)
-        self.causes: Dict[str, str] = {n: detector_cause(n, thresholds, self.layout) for n in ALL_DETECTORS}
+        self.causes: Dict[str, str] = {n: detector_cause(n, thresholds, layout=self.layout) for n in ALL_DETECTORS}
         self.log = log if log is not None else AlarmLog(None)
         self.history: List[Dict[str, Any]] = []
         self.step = 0
@@ -588,7 +588,7 @@ class MonitorCore:
         self.step_values: Dict[str, List[float]] = {"loss_spike": [], "divergence": []}   # per observation
 
     def _spec(self, name: str):
-        s = self.th.spec(name, self.layout)
+        s = self.th.spec(name, layout=self.layout)
         info = ALL_DETECTORS[name]
         if not s or s.get("threshold") is None or s.get("enabled") is False:
             return None
@@ -772,7 +772,7 @@ class TrainingMonitor(tf.keras.callbacks.Callback):
                 # is inside it, so the record reads the same on another machine), the full path and the sha256; the
                 # layout (NT-357) and the thresholds it gives the detectors that have one
                 layout = self.core.layout
-                by_layout = {n: self.thresholds.spec(n, layout)["threshold"] for n in ALL_DETECTORS
+                by_layout = {n: self.thresholds.spec(n, layout=layout)["threshold"] for n in ALL_DETECTORS
                              if self.thresholds.has_layout_threshold(n, layout)}
                 (self.log.path.parent / "monitor.json").write_text(json.dumps(
                     {"run_id": self.run_id, "mode": self.mode, "thresholds": self.thresholds.version,

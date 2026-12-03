@@ -124,13 +124,13 @@ def check_rule(v3: Thresholds, cal: Dict[str, List[Path]]) -> Dict[str, Any]:
         if gone:
             out["problems"].append(f"{lay}: calibration runs missing: {gone}")
             runs = [r for r in runs if (r / "metrics.jsonl").is_file()]
-        off = [rel(r) for r in runs if cm.run_context(r, v3).get("layout") != lay
+        off = [rel(r) for r in runs if cm.run_context(r, thresholds=v3).get("layout") != lay
                or not cm.is_healthy(cm.read_rows(r / "metrics.jsonl")) or injected_run(r)]
         if off:
             out["problems"].append(f"{lay}: calibration runs not healthy runs on the layout: {off}")
         rule = cm.layout_rule(cm.per_run_worst(runs))
         for n, r in rule.items():
-            want = v3.spec(n, lay)["threshold"]
+            want = v3.spec(n, layout=lay)["threshold"]
             r["file"] = want
             r["equal"] = r["threshold"] == want
             if not r["equal"]:
@@ -142,7 +142,7 @@ def check_rule(v3: Thresholds, cal: Dict[str, List[Path]]) -> Dict[str, Any]:
 # ------------------------------------------------------------------------------------------------ 3. replays
 def replay_epochs(run: Path, th: Thresholds, rows: Optional[List[Dict[str, Any]]] = None) -> MonitorCore:
     """The epoch rows of metrics.jsonl through MonitorCore with the run's context and layout (a hard alarm ends it)."""
-    core = MonitorCore(th, cm.run_context(run, th))
+    core = MonitorCore(th, cm.run_context(run, thresholds=th))
     try:
         for r in (cm.read_rows(run / "metrics.jsonl") if rows is None else rows):
             core.observe_epoch(r)
@@ -158,7 +158,7 @@ def replay_full(run: Path, th: Thresholds) -> MonitorCore:
     steps: Dict[int, List[Dict[str, Any]]] = {}
     for s in jsonl(run / "steps.jsonl"):
         steps.setdefault(int(s["epoch"]), []).append(s)
-    core = MonitorCore(th, cm.run_context(run, th))
+    core = MonitorCore(th, cm.run_context(run, thresholds=th))
     batches = 0
     try:
         for r in cm.read_rows(run / "metrics.jsonl"):
@@ -242,7 +242,7 @@ def injected(root: Path, v2: Thresholds, v3: Thresholds) -> List[Dict[str, Any]]
             first = {n: min((a.epoch for a in core.log.alarms if a.detector == n and a.severity in ("soft", "hard")),
                             default=None) for n in OVERFIT}
             rec[label] = {"layout": core.layout, "fired": core.fired,
-                          "thresholds": {n: th.spec(n, core.layout)["threshold"] for n in OVERFIT},
+                          "thresholds": {n: th.spec(n, layout=core.layout)["threshold"] for n in OVERFIT},
                           "worst": {n: max(core.values[n]) if core.values.get(n) else None for n in OVERFIT},
                           "first_firing_epoch": first}
         n_es = early_stop_epochs([float(r["val_loss"]) for r in rows], DEFAULT_EARLY)

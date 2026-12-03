@@ -61,7 +61,7 @@ def _v2_cells():
 
 
 def _replay(run: Path, th: Thresholds, cm) -> MonitorCore:
-    core = MonitorCore(th, cm.run_context(run, th))
+    core = MonitorCore(th, cm.run_context(run, thresholds=th))
     try:
         for r in cm.read_rows(run / "metrics.jsonl"):
             core.observe_epoch(r)
@@ -104,10 +104,10 @@ def test_v3_is_v2_plus_layout_thresholds_on_the_two_overfitting_detectors():
         assert set(by_layout) == set(v3.layouts)
         # a run on no listed layout keeps the outermost layout value, which is v2's
         assert v3.spec(name)["threshold"] == max(by_layout.values()) == v2.spec(name)["threshold"]
-    assert v3.spec("gap_growth", "reference")["threshold"] == 0.5
-    assert v3.spec("val_far_below_baseline", "reference")["threshold"] == 0.25
-    assert v3.spec("gap_growth", "binance_timed")["threshold"] == 1.868
-    assert v3.spec("val_far_below_baseline", "binance_timed")["threshold"] == 0.5401
+    assert v3.spec("gap_growth", layout="reference")["threshold"] == 0.5
+    assert v3.spec("val_far_below_baseline", layout="reference")["threshold"] == 0.25
+    assert v3.spec("gap_growth", layout="binance_timed")["threshold"] == 1.868
+    assert v3.spec("val_far_below_baseline", layout="binance_timed")["threshold"] == 0.5401
 
 
 # ------------------------------------------------------------------------------- which layout a run is on
@@ -171,7 +171,7 @@ def test_a_detector_uses_its_layouts_threshold_and_the_top_level_one_elsewhere()
         assert (set(OVERFIT) <= fired) == fires and (not fired & set(OVERFIT)) == (not fires), (th.version, layout)
         for a in alarms:
             if a.detector in OVERFIT:
-                assert a.threshold == th.spec(a.detector, "reference")["threshold"] < a.value
+                assert a.threshold == th.spec(a.detector, layout="reference")["threshold"] < a.value
                 assert "[the threshold of layout 'reference']" in a.detail
             else:                                   # no layout entry: the top-level threshold, the detail as before
                 assert "layout" not in a.detail
@@ -199,13 +199,13 @@ def test_v3_fires_exactly_where_v2_does_on_every_healthy_stored_run_of_no_listed
 
 def test_the_val_far_cause_quotes_the_healthy_levels_of_the_runs_layout():
     v3 = load_thresholds("v3")
-    ref = detector_cause("val_far_below_baseline", v3, "reference")
+    ref = detector_cause("val_far_below_baseline", v3, layout="reference")
     assert "configs/monitor_thresholds_v3.yaml on layout 'reference'" in ref
     assert "a typical epoch sits +0.02 nats above it" in ref and "the median run's worst epoch +0.03" in ref
-    bt = detector_cause("val_far_below_baseline", v3, "binance_timed")
+    bt = detector_cause("val_far_below_baseline", v3, layout="binance_timed")
     assert "+0.03 nats above it" in bt and "worst epoch +0.29" in bt
     assert "no healthy levels are recorded for configs/monitor_thresholds_v3.yaml on a run of no listed layout" in \
-        detector_cause("val_far_below_baseline", v3, None)
+        detector_cause("val_far_below_baseline", v3, layout=None)
     core = MonitorCore(v3, {**CTX, "layout": "reference"})
     assert core.causes["val_far_below_baseline"] == ref
     assert all(core.causes[n] == ALL_DETECTORS[n].cause for n in ALL_DETECTORS if n != "val_far_below_baseline")
@@ -223,7 +223,7 @@ def _reference_runs(cm, v3):
         pytest.skip("the healthy stored reference runs are not in this checkout")
     assert len(runs) == 54
     for r in runs:
-        assert cm.run_context(r, v3)["layout"] == "reference" and cm.is_healthy(cm.read_rows(r / "metrics.jsonl"))
+        assert cm.run_context(r, thresholds=v3)["layout"] == "reference" and cm.is_healthy(cm.read_rows(r / "metrics.jsonl"))
         assert "injected-overfit" not in json.loads((r / "meta.json").read_text(encoding="utf-8")).get("tags", [])
     return runs
 
@@ -238,10 +238,10 @@ def test_the_per_layout_rule_gives_the_files_layout_thresholds():
         pytest.skip("monitor_v2's cells are not in this checkout")
     ref = _reference_runs(cm, v3)
     for layout, runs in (("reference", ref), ("binance_timed", cells)):
-        assert all(cm.run_context(r, v3)["layout"] == layout for r in runs)
+        assert all(cm.run_context(r, thresholds=v3)["layout"] == layout for r in runs)
         rule = cm.layout_rule(cm.per_run_worst(runs))
         for name in OVERFIT:
-            assert rule[name]["threshold"] == v3.spec(name, layout)["threshold"], (layout, name, rule[name])
+            assert rule[name]["threshold"] == v3.spec(name, layout=layout)["threshold"], (layout, name, rule[name])
     ref_rule = cm.layout_rule(cm.per_run_worst(ref))
     assert all(ref_rule[n]["binds"] == "structural bound" for n in OVERFIT)
     assert ref_rule["gap_growth"]["n_runs"] == 40 and ref_rule["val_far_below_baseline"]["n_runs"] == 44
@@ -302,7 +302,7 @@ def test_the_injected_overfit_fires_both_detectors_and_the_healthy_reference_run
     live = {a["detector"]: a for a in read_alarms(run) if a["severity"] == "soft"}
     for name in OVERFIT:
         assert name in live, f"{name} did not fire live"
-        assert live[name]["threshold"] == v3.spec(name, "reference")["threshold"] < live[name]["value"]
+        assert live[name]["threshold"] == v3.spec(name, layout="reference")["threshold"] < live[name]["value"]
     core = _replay(run, v3, cm)
     assert core.layout == "reference" and set(OVERFIT) <= set(core.fired)
     assert not set(OVERFIT) & set(_replay(run, v2, cm).fired)

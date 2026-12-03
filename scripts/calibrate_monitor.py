@@ -101,7 +101,7 @@ def stored_config(run_dir: Path):
         return Config()
 
 
-def run_context(run_dir: Path, thresholds=None) -> Dict[str, Any]:
+def run_context(run_dir: Path, *, thresholds=None) -> Dict[str, Any]:
     """The context MonitorCore needs for a stored run: its period and loss-weight bounds, and, when ``thresholds`` has
     layouts (NT-357), the layout the run's stored Config is on (``layout``, None for none), as the live callback finds
     it. A run whose config cannot be read gets the defaults' bounds and no layout."""
@@ -458,7 +458,7 @@ def verify_file(yaml_path: Path, runs_root: Path, out: Path) -> None:
         if not is_healthy(rows):
             continue
         pop = population_of(path.parent)
-        ctx = run_context(path.parent, th)
+        ctx = run_context(path.parent, thresholds=th)
         core = MonitorCore(th, ctx)
         try:
             for r in rows:
@@ -504,7 +504,7 @@ def layout_runs(runs_root: Path, thresholds) -> Dict[str, List[Path]]:
     for path in sorted(runs_root.rglob("metrics.jsonl")):
         if not (path.parent / "config.yaml").is_file() or not is_healthy(read_rows(path)):
             continue
-        lay = run_context(path.parent, thresholds).get("layout")
+        lay = run_context(path.parent, thresholds=thresholds).get("layout")
         if lay is not None:
             out.setdefault(lay, []).append(path.parent)
     return out
