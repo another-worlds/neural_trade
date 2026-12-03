@@ -5140,6 +5140,13 @@ changes).
       (skip-ветка, голова σ, нормированный вход), rv_gauss, contrarian, unmasked AUC, Holm, set A, the timed layout,
       the NT-032 rule, «якорь + поправка», MVP, LR, Шарп. These are gaps 9, 10, 13 and 14.
   11. **A blocked item shows «стоит»**, never «в работе», on every module (gap 17).
+  12. **The page is in Russian.** The RAID entries that NT-349 derives from STATUS lines carry English source wording.
+      The page shows them under Russian titles from `content.py`, keyed by the entry's stable id, and the build fails
+      when an entry lacks one.
+  13. Each question shows both marks from the model:
+      - reversible (↺) or hard to undo (⚠), from `content.py` (the lead's judgement);
+      - delegable or reserved to the owner, derived from the never-list (NT-349 follow-up).
+      These are separate properties.
 - **source:** D-079; the board's chapter 6 (P1); the concept's screens s1, s2, s4, s5, s6, s8, s10; the newcomer test.
 
 ### NT-351
