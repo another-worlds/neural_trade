@@ -4476,6 +4476,8 @@ changes).
     - calibrate per horizon count or normalise the shares by N;
     - correct RUNBOOK's vac_overflow and coherence sentences and the calibration script's docstring;
     - the P3s: the training=True/False forward mismatch, a maths-subprocess error message, the point derivation, the lock's wording.
+  - **Repair round 1 started 2026-12-03 evening:** `implementer-maths` (Opus max, D-077) on `nt-326`. It merges
+    `remediation/plan` first and runs only targeted tests until the fast suite is free (D-048). QA next: qa-deep.
 - **priority / type / role:** P1 / feature / implementer-maths (D-077)
 - **area:**
   - `src/neural_trade/training/preflight.py`;
@@ -5042,7 +5044,8 @@ changes).
 
 **The hub's data model (phase P0): standard schemas, one generator from repository files, tolerances, the roles registry**
 
-- **status:** todo (filed 2026-12-03 by the lead; the owner approved G0, D-079)
+- **status:** in-progress (2026-12-03 evening): `implementer` (Opus medium) on `nt-349` from 45946645, worktree
+  `D:/Разобрать/nt/nt_349` (filed the same day by the lead; the owner approved G0, D-079)
 - **priority / type / role:** P1 / feature / implementer; QA: `qa` (owner-visible numbers)
 - **area:**
   - new: `docs/hub/schema/*.schema.json`, `docs/hub/model.py`, `docs/hub/roles.json`, `docs/hub/delegation.json`,
@@ -5133,7 +5136,12 @@ changes).
 
 **Role holders: the owner's delegate and the newcomer test (D-079)**
 
-- **status:** in-progress (2026-12-03, the lead)
+- **status:** in-progress (2026-12-03, the lead):
+  - done: `owner-delegate.md`, `agent_guard.py` (the hook run on owner-delegate allow, Explore allow, general-purpose
+    deny), OPERATING_MODEL, question J;
+  - running: the baseline newcomer test (`Explore`) on today's docs and hub, before NT-350; it reruns at G2.
+  - The hook's self-test left three entries without a session id in the local agent ledger (19:43:05). They are kept,
+    because the ledger is an audit log, and the counts skip them (NT-349 criterion 6).
 - **priority / type / role:** P1 / governance / lead (agent files, the hook, OPERATING_MODEL); QA: `qa`, batched with
   NT-349
 - **area:** `.claude/agents/owner-delegate.md`, `.claude/hooks/agent_guard.py`, `docs/hub/newcomer_test.md`,
