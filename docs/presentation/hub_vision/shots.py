@@ -1,14 +1,18 @@
 """Pictures for the hub vision board: every concept screen (and its states) at 1440 x 900 and at phone width (390 px,
-where a horizontal overflow fails the run), and today's hub tabs, all into <base>/img. Run with the desk_venv interpreter (Playwright, the installed Chrome).
+where a horizontal overflow fails the run), and today's hub tabs, all into <base>/img. It also measures the text budget
+of every screen (docs/presentation/text_budget.py) into <base>/data/visual_now.json and fails on a breach. Run with the desk_venv interpreter (Playwright, the installed Chrome).
 
     D:/Разобрать/nt/desk_venv/Scripts/python.exe docs/presentation/hub_vision/shots.py D:/Разобрать/nt/nt_qa/hub_vision
 """
+import json
 import sys
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
 REPO = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import text_budget  # noqa: E402  (docs/presentation/text_budget.py: the owner's graphics-first budget)
 SCREENS = ["s1", "s2", "s2:after", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10"]
 PHONE = ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10"]
 TODAY = ["obzor", "vopr", "plan", "stack", "holst", "start"]
@@ -52,6 +56,11 @@ def main(base):
             td.screenshot(path=str(base / "img/today" / f"{t}.png"))
         br.close()
     errors += consistency(marks)
+    # the text budget of every concept screen (fails the run); the board reads the numbers from visual_now.json
+    budget = text_budget.measure(base / "concept.html", "concept")
+    (base / "data" / "visual_now.json").write_text(json.dumps(budget, ensure_ascii=False, indent=1), encoding="utf-8")
+    errors += [("text budget", v) for v in text_budget.violations(budget, "concept")]
+    print("text budget:", {k: (v["words"], v["charts"], v["share"]) for k, v in budget.items()})
     print("shots done;", "problems:", errors or "none")
     if errors:
         raise SystemExit(1)

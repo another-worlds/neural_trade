@@ -52,3 +52,44 @@ about 1.5 to 2M tokens.
    Recorded in CLAUDE.md "Talking to the owner".
 4. **Question H** (what to do with the hub after its critique) stays open until the vision board's gate decision
    replaces it.
+
+## Follow-ups (2026-12-03, later the same day)
+
+**On the board's "work" chapter (verbatim):** «Также, что очень важно: в vision board указан раздел "work", который
+описывает ПРОЦЕСС РАБОТЫ юзера конкретной роли с приложением, вокруг чего строится UI/UX.»
+
+Lead's reading: the board's chapter 3 ("Работа") shows the roles and their relays. Each concept screen is a station of a
+relay, and the interface is built around them.
+
+**On round 5 of the board and the concept (verbatim):** «Моя критика: Очень мало визуализаций и графики. Перегруз
+текстом.»
+
+The measurement agreed with the critique:
+
+- the round-5 concept had 3,029 visible words on 10 screens and one picture (the context map of the newcomer screen);
+- the board had about 2,960 visible words and three charts.
+
+An earlier lead statement of "about 8,300 words, 4,900 in chapter 2" was wrong: it counted a folded table.
+
+The owner's approved format, page 5, carries 4 to 13 charts on each analytical tab, with a visual share of 0.23 to 0.55.
+
+Lead's readings (the owner may correct each):
+
+1. The critique answers question I with option (b): first change what the owner names. Question I stays open for the
+   reworked board.
+2. "Graphics first" is made checkable for every owner page, not only this one: `docs/presentation/text_budget.py`
+   (D-078).
+   - Its budgets were fixed before round 6 was drawn:
+     - a concept screen: at most 150 visible words, at least 2 charts, a visual share of at least 0.35;
+     - a board chapter: at most 250 words, at least 1 chart, a visual share of at least 0.30.
+   - The build fails on a breach, or on more than 8 words in one chart label.
+3. Descriptions move into tips that open on hover, keyboard focus and tap. A phone has no hover. Values stay labelled on
+   the charts.
+4. The reviewer's rubric had no criterion for text load. That is why round 5 graded 3.79 on screens the owner finds
+   overloaded. Round 6 is checked by the text budget instead of another reviewer round (the stop rule stands).
+
+Result, round 6, measured by `text_budget.py`:
+
+- the concept has 579 words on 10 screens (44 to 75 a screen) and 31 charts, with a visual share of 0.37 to 0.46;
+- the board has 726 words (32 to 139 a chapter), with a visual share of 0.35 to 0.67;
+- the round-5 concept, rebuilt from commit 7f69de6e, fails the same check on every screen.

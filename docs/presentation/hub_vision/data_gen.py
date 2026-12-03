@@ -54,7 +54,7 @@ def main(out):
         open_ids = [i for i in ex if items.get(i, {}).get("status") not in ("done", "dropped")]
         miles.append({"id": head.split(":")[0], "name": head.split(":", 1)[1].split("(")[0].strip(),
                       "done": "(done" in head, "exit": ex, "exit_status": dict(st),
-                      "items": [{"id": i, "status": items.get(i, {}).get("status", "?"),
+                      "items": [{"id": i, "status": items.get(i, {}).get("status", "?"), "title": items.get(i, {}).get("title", "")[:90],
                                  "off": "off-plan" in items.get(i, {}).get("status_line", "")} for i in ex],
                       "open": [{"id": i, "status": items.get(i, {}).get("status", "?"),
                                 "off": "off-plan" in items.get(i, {}).get("status_line", ""),
@@ -159,6 +159,34 @@ def main(out):
     rows = re.findall(r"^\| (D-\d+) \| ([^|]+) \| ([^|]+) \|([^|]*)\|", dec, re.M)
     decisions = [{"id": a, "title": b.strip(), "by": cc.strip().split(" ")[0], "see": d.strip()} for a, b, cc, d in rows][-12:]
 
+    # every decision with its date (the first date in its heading) and who decided (the index's "By" column)
+    by_of = {a: cc.strip().split(" ")[0] for a, b, cc, d in rows}
+    decisions_all = [{"id": i, "date": d, "by": by_of.get(i, "?"), "title": t.strip()}
+                     for i, t, d in re.findall(r"(?m)^## (D-\d+) ([^\n]*?)\(.*?(\d{4}-\d{2}-\d{2})", dec)]
+
+    # the CI runs STATUS names, in its order (green with a run id, or failed with its commit)
+    ci_block = line_of("CI:")
+    ci_hist = []
+    for mm in re.finditer(r"green on ([0-9a-f]{7,8})\**\s*\(run (\d{8,})\)|CI on ([0-9a-f]{7,8}) failed", ci_block):
+        sha = mm[1] or mm[3]
+        if sha not in {x["sha"] for x in ci_hist}:
+            ci_hist.append({"sha": sha, "run": mm[2], "ok": bool(mm[1])})
+
+    # the training step's speed: this reference run against the 2026-10-04 one, from STATUS "Speed"
+    msp = re.search(r"\((\d\.\d+) against (\d\.\d+) s/step", status)
+    speed_steps = [float(msp[1]), float(msp[2])] if msp else None
+
+    # run directories committed under runs/ (their light files), counted by the week of their timestamp
+    import subprocess
+    from datetime import date as _date, timedelta
+    tracked = subprocess.run(["git", "ls-files", "runs"], cwd=REPO, capture_output=True, text=True).stdout
+    stamps = set(re.findall(r"(?:^|/)(\d{8}T\d{6}Z[^/]*)", tracked, re.M))   # one per run directory
+    weeks = Counter()
+    for s in stamps:
+        d0 = _date(int(s[:4]), int(s[4:6]), int(s[6:8]))
+        weeks[(d0 - timedelta(days=d0.weekday())).isoformat()] += 1
+    runs_by_week = [{"week": k, "n": weeks[k]} for k in sorted(weeks)]
+
     # agent calls of this session
     ledger_file = REPO / ".claude/agent_ledger.jsonl"
     calls, call_days = Counter(), []
@@ -186,6 +214,7 @@ def main(out):
                    "gpu": [float(x) for x in (re.search(r"(\d+\.\d+) of the item's\s+(\d+\.\d+) GPU-h", status) or
                                               re.search(r"()()", "")).groups() if x] or None},
         "decisions": decisions, "d073_size": d073, "d073_design": d073_design, "setup": setup,
+        "decisions_all": decisions_all, "ci_hist": ci_hist, "speed_steps": speed_steps, "runs_by_week": runs_by_week,
         "ci_run": max(re.findall(r"run (\d{8,})", status) or ["0"], key=int),
         # the newest green CI run named in STATUS, with the commit it ran on (the build commit is always newer)
         "ci": max([{"sha": s, "run": r} for s, r in re.findall(r"green on ([0-9a-f]{7,8})\**\s*\(run (\d{8,})\)", status)]

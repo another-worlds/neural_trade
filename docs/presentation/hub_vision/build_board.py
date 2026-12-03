@@ -6,6 +6,9 @@ Inputs, all read at build time:
   repository is public;
 - <base>/data/standards.json: the standards research, docs/research/2026-12-03-hub-vision;
 - <base>/review_round*.json: the newest round of the independent reviewer's grades;
+- <base>/data/visual_round5.json, visual_now.json: the text budget of the concept screens (text_budget.py) before the
+  owner's critique and now;
+- viz.js: the chart kit, shared with the concept; board.js: the chapters' script;
 - <base>/img/{vision,today,phone}/*.png: shots.py; embedded as JPEG data URIs;
 - board_content.py: the lead's curated text;
 - board.html: the template.
@@ -75,16 +78,24 @@ def main(base):
                                                                      if s["today"] and f"today:{s['today']}" not in imgs]
     if missing:
         raise SystemExit(f"pictures missing: {missing}")
-    content = {k.lower(): getattr(bc, k) for k in ("THESIS", "MAP", "PRINCIPLES", "ROLES", "RELAYS", "RULES", "SCREENS", "JOURNEYS",
-                                                  "PHASES", "GATES", "RISKS", "DECISIONS", "STD_TAKE")}
+    content = {k.lower(): getattr(bc, k) for k in ("THESIS", "THESIS_SHORT", "MAP", "PRINCIPLES", "ROLES", "RELAYS", "RULES",
+                                                  "RULES_SHORT", "SCREENS", "JOURNEYS", "PHASES", "GATES", "RISKS", "DECISIONS",
+                                                  "STD_TAKE")}
+    # the text budget of the concept screens before the owner's critique (round 5) and now (text_budget.py)
+    visual = {k: json.loads((d / f"visual_{k}.json").read_text(encoding="utf-8")) for k in ("round5", "now")
+              if (d / f"visual_{k}.json").exists()}
     data = {"now": date.today().isoformat(), "content": content,
-            "project": {k: project[k] for k in ("questions", "backlog", "milestones", "networks", "agent_calls")},
+            "project": {k: project[k] for k in ("questions", "backlog", "milestones", "networks", "agent_calls")}, "visual": visual,
             "owner": json.loads((d / "owner_work.json").read_text(encoding="utf-8")),
             "portfolio": json.loads((d / "portfolio.json").read_text(encoding="utf-8")),
             "review": review, "review_history": history, "standards": standards, "imgs": imgs}
     page = (HERE / "board.html").read_text(encoding="utf-8")
-    if page.count("/*__DATA__*/{}") != 1:
-        raise SystemExit("board.html must contain the DATA marker exactly once")
+    for marker in ("/*__DATA__*/{}", "/*__VIZ__*/", "/*__BOARD_JS__*/"):
+        if page.count(marker) != 1:
+            raise SystemExit(f"board.html must contain {marker} exactly once")
+    # the chart kit (shared with the concept) and the chapters' script
+    page = (page.replace("/*__VIZ__*/", (HERE / "viz.js").read_text(encoding="utf-8"))
+            .replace("/*__BOARD_JS__*/", (HERE / "board.js").read_text(encoding="utf-8")))
     blob = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     out = base / "hub_vision_board.html"
     out.write_text(page.replace("/*__DATA__*/{}", blob), encoding="utf-8")

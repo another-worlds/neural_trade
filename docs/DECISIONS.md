@@ -91,6 +91,7 @@ that extend or partly replace an entry.
 | D-075 | A documentation hub: one HTML page and three shared documents, updated after every session without asking | owner (formats and checks: lead's) | |
 | D-076 | The night of 2026-12-02/03: backlog work until morning, the volume at the lead's discretion | owner (the end hour and the GPU reading: lead's) | |
 | D-077 | Maths on Opus max; Sonnet only as a watcher; stale items off-plan; the owner's questions on a hub tab | owner (what counts as maths, the other roles' effort, the tab's form: lead's) | |
+| D-078 | Owner pages put graphics first, and a text budget checks every section | owner (the budgets and the check: lead's) | |
 
 ## D-001 Stay on TensorFlow 2.10 / Keras 2 (owner, 2026-09-22)
 - **Context:** TF 2.10 is the last release with native Windows GPU support; the owner trains on a
@@ -1140,3 +1141,34 @@ that extend or partly replace an entry.
   - `.claude/agents/` (`implementer-maths.md`, `experimenter-maths.md`; Opus in `implementer.md` and
     `experimenter.md`), `.claude/hooks/agent_guard.py`, the `/next` and `/research` skills;
   - BACKLOG (the nine items), STATUS "Waiting for the owner", and the hub's «Вопросы» tab (`docs/hub/`).
+
+## D-078 Owner pages put graphics first, and a text budget checks every section (owner, 2026-12-03)
+- **Owner (verbatim):** «Моя критика: Очень мало визуализаций и графики. Перегруз текстом.» The critique was of round 5
+  of the hub vision board and its concept ([qa record](qa/2026-12-03-hub-vision.md), "Follow-ups").
+- **Context:**
+  - The owner's report format (2026-12-01) already asked for "as many visuals and as little text as possible", but no
+    page was checked against it.
+  - The round-5 concept had 3,029 visible words on 10 screens and one picture. The reviewer's rubric had no criterion
+    for text load, so it graded those screens 3.79.
+- **Decision (owner):** the owner's pages lead with graphics and carry little text.
+- **Lead's readings (the owner may correct each):**
+  1. The rule is checked by `docs/presentation/text_budget.py`, which measures each section in a headless browser and
+     fails the build on a breach:
+     - visible words of prose;
+     - charts of at least 120 x 80 px;
+     - the share of the section's area under charts;
+     - any chart label of more than 8 words.
+  2. The budgets were fixed before the reworked pages were drawn, from page 5 (4 to 13 charts on each analytical tab, a
+     visual share of 0.23 to 0.55):
+     - a concept screen: at most 150 words, at least 2 charts, a visual share of at least 0.35;
+     - a board chapter: at most 250 words, at least 1 chart, a visual share of at least 0.30.
+  3. Descriptions go into tips that open on hover, keyboard focus and tap. Every value stays labelled on its chart, so a
+     tip never gates a number (the dataviz method).
+  4. The critique answers question I with option (b). The reworked board waits for the owner's G0 answer.
+- **Consequence:**
+  - `docs/presentation/text_budget.py`;
+  - the hub vision's round 6: the chart kit `viz.js`, the concept and the board, and a check in `shots.py`;
+  - CLAUDE.md "Reports for the owner".
+- **Evidence:** round 6 measured
+  - the concept: 3,029 → 579 words and 1 → 31 charts; every screen within budget;
+  - the board: about 2,960 → 726 words; every chapter within budget.

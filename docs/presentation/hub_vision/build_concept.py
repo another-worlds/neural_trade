@@ -2,7 +2,7 @@
 
 Inputs: <data>/project.json (data_gen.py, from repository files), <data>/owner_work.json and <data>/portfolio.json (the
 owner's personal aggregates; local only, because the repository is public). Style and chart helpers come from
-../strategy_vision/template.html, as for the owner's report pages.
+../strategy_vision/template.html, as for the owner's report pages; the chart kit is viz.js (shared with the board).
 
     C:/Users/Step/miniforge3/envs/nt/python docs/presentation/hub_vision/build_concept.py D:/Разобрать/nt/nt_qa/hub_vision
 """
@@ -40,12 +40,14 @@ def main(base):
     style = re.search(r"<style>(.*?)</style>", sv, re.S).group(1)
     helpers = sv[sv.index('const NS = "http://www.w3.org/2000/svg";'):sv.index("const RENDER = {};")]
     page = (HERE / "concept.html").read_text(encoding="utf-8")
-    for marker in ("/*__STYLE__*/", "/*__HELPERS__*/", "/*__DATA__*/{}"):
+    viz = (HERE / "viz.js").read_text(encoding="utf-8")   # the chart kit shared with the board
+    for marker in ("/*__STYLE__*/", "/*__HELPERS__*/", "/*__VIZ__*/", "/*__DATA__*/{}"):
         if page.count(marker) != 1:
             raise SystemExit(f"concept.html must contain {marker} exactly once")
     blob = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     out = base / "concept.html"
-    out.write_text(page.replace("/*__STYLE__*/", style).replace("/*__HELPERS__*/", helpers).replace("/*__DATA__*/{}", blob),
+    out.write_text(page.replace("/*__STYLE__*/", style).replace("/*__HELPERS__*/", helpers).replace("/*__VIZ__*/", viz)
+                   .replace("/*__DATA__*/{}", blob),
                    encoding="utf-8")
     print(f"{out}: {out.stat().st_size / 1024:.0f} KB")
 

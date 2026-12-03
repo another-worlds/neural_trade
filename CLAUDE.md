@@ -161,6 +161,11 @@ study outcomes, strategy). The evidence docs (SPEC, REPORT.md) stay in English a
 and results on these pages come from the config, the code and the run files at build time, never typed by hand
 (owner, D-074; page 6 of 2026-12-02 quoted two settings from memory and got both wrong).
 
+**Graphics first, checked** (owner, 2026-12-03, on the hub vision board: «Очень мало визуализаций и графики. Перегруз
+текстом»; D-078). Every owner page passes `docs/presentation/text_budget.py` before it is sent. Each section must lead
+with charts. The budgets are in the script, and a breach fails the build. Descriptions go into tips that open on hover,
+focus and tap, and every value stays labelled on its chart.
+
 ## Keep these instructions current
 
 When the owner states a rule, preference, correction or Q&A answer, record it in the same session,

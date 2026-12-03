@@ -1,7 +1,7 @@
 # Status
 
-_Rewritten at the end of every session by the `/handoff` skill. Last update: 2026-12-03 ~15:20 (D-077, the hub vision board,
-after the night of D-076)._
+_Rewritten at the end of every session by the `/handoff` skill. Last update: 2026-12-03 evening (D-078: the hub vision board's
+round 6, graphics first, after the owner's critique)._
 
 ## Where things stand
 
@@ -56,7 +56,15 @@ after the night of D-076)._
     - today's hub scores 2.47;
     - the stop rule, written before round 5, ends the grading there; round 5's fixes are G0 debt for phase P0;
   - cost: the standards research 4 agents, 0.78M tokens. Rounds 4 and 5 took 130k and 140k tokens; rounds 1-3 are
-    estimated at about 120k each.
+    estimated at about 120k each;
+  - **round 6 (D-078):** the owner's critique of round 5: «Очень мало визуализаций и графики. Перегруз текстом». Read as
+    option (b) of question I. The lead's rework, with no agents:
+    - a chart kit `docs/presentation/hub_vision/viz.js` and the board's script `board.js`;
+    - the check `docs/presentation/text_budget.py`, whose budgets were fixed before the rework;
+    - the concept: 3,029 → 579 words, 1 → 31 charts, every screen at a visual share of 0.37-0.46;
+    - the board: about 2,960 → 726 words, every chapter at a visual share of 0.35-0.67;
+    - `shots.py` now fails on a breach of the budget;
+    - the reviewer did not grade round 6; the text budget checks it.
 
 ## Done this session (2026-12-02 22:20 to 2026-12-03 ~05:30, D-076; ultracode off)
 
@@ -120,7 +128,8 @@ Live (they block current work):
 
 - **I** (2026-12-03) Approve G0 of the hub vision board: the redesign of the hub around the work of each role. The board is
   local (`D:/Разобрать/nt/nt_qa/hub_vision/hub_vision_board.html`); its builder is `docs/presentation/hub_vision/`. It carries
-  eight decisions, each with a default.
+  eight decisions, each with a default. The owner answered round 5 with (b), «Очень мало визуализаций и графики. Перегруз
+  текстом»; round 6 (graphics first, D-078) waits for the G0 answer.
   - (a) approve G0 and start phase P0 (recommended);
   - (b) first change what the owner names;
   - (c) not now.
