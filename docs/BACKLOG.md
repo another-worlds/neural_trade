@@ -390,6 +390,7 @@ changes).
 | [NT-358](#nt-358) | P2 | feature | implementer | todo | The screen checks each trial's output statistics with the monitor's thresholds |
 | [NT-359](#nt-359) | P3 | feature | implementer | todo | The preflight compiles one training step on the run's device |
 | [NT-360](#nt-360) | P2 | bug | implementer | todo | A screen refused for its stored variance context: the advice to pin cannot work for records made before NT-323 |
+| [NT-361](#nt-361) | P3 | docs | implementer | todo | Stale texts after D-073 and NT-322, and one stored scenario that no longer validates |
 
 ## Items
 
@@ -4400,7 +4401,14 @@ changes).
     init off).
   - Found, not done: the help text and the `direction_skip.py` docstring are stale; `binance_capacity_v1.yaml` does not
     validate (pre-existing).
-  - **QA running:** `qa` (Opus medium), worktree `D:/Разобрать/nt/qa_322`.
+  - **QA PASS** (`qa`, Opus medium, ~126k tokens, ~15 min; `D:/Разобрать/nt/nt_qa/nt322/`):
+    - the refusal fires, `Config()` validates, and the new test fails on the base `config.py`;
+    - QA's re-run of the scan finds 42 scenarios and 648 configs with 0 refused; the three scenarios that turn the
+      zero init off also pin `glorot`;
+    - mutations c2, a3 and a5 each fail exactly the named test;
+    - the out-of-list test edit is acceptable: those tests assert structure, not the skip's start.
+  - **Merged** as db83267f. The code equals the QA'd 93bb3cdd; TESTING_DOCUMENTATION.md was regenerated. **Done when CI
+    is green.**
 - **priority / type / role:** P2 / bug (tests) / implementer
 - **area:** `src/neural_trade/core/config.py` (validate), `src/neural_trade/models/layers/direction_skip.py`,
   `tests/test_direction_skip_init.py`
@@ -5666,6 +5674,26 @@ changes).
   2. RUNBOOK's NT-345 bullet says the same.
   3. Fast suite and ruff.
 - **source:** QA of NT-345 (2026-12-03).
+
+### NT-361
+
+**Stale texts after D-073 and NT-322, and one stored scenario that no longer validates**
+
+- **status:** todo (filed 2026-12-03 night by the lead, from NT-322's implementer report)
+- **priority / type / role:** P3 / docs / implementer; QA: lead-verified (D-060)
+- **area:** `src/neural_trade/core/config.py` (the `DIRECTION_SKIP_INIT` help text), `docs/guide/config-reference.md`
+  (regenerated), `src/neural_trade/models/layers/direction_skip.py` (module docstring),
+  `runs/experiments/acc_recheck_v1/cpu_recheck/binance-layout/binance_capacity_v1.yaml`
+- **depends on:** NT-322 (merged)
+- **why:**
+  - The help text does not mention NT-322's rule (logistic needs the zero deep kernel).
+  - The `direction_skip.py` docstring still says "Two switches, both off by default", which has been stale since D-073.
+  - `binance_capacity_v1.yaml`'s `gru_small` variant no longer validates: the default `VARIANCE_CONTEXT` needs
+    `gru_attention`. NT-323's rule says variants that relied on an old default pin it.
+- **acceptance:** the help text and docstring are corrected; `config-reference.md` is regenerated and
+  `tests/test_config_metadata.py` passes; the scenario's `gru_small` variant pins `VARIANCE_CONTEXT: false` and every
+  cell of the scenario validates; fast suite and ruff.
+- **source:** NT-322's implementer report (2026-12-03).
 
 ## Done log
 
