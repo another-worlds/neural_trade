@@ -1,0 +1,13 @@
+base 8cd243ae8d141ebb123d0f7ebd12f05be5e8b964 + the new tests only (src unchanged)
+
+>       assert "_window_key" in doc and '"win:" + data_key' not in doc
+E       assert ('_window_key' in '``(X_seq, y_seq, last_close_seq, extended_trends, X_model)`` of ``cfg``\'s sliding windows\n    (:meth:`DataProcessor...(``"win:" + data_key``) so it never collides with :func:`_load_cached`\'s\n    ``(df, close)`` entry for the same key.')
+
+tests\test_screen.py:1347: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_screen.py::test_resuming_a_screen_whose_record_says_another_variance_context_refuses_and_writes_nothing[False]
+FAILED tests/test_screen.py::test_resuming_a_screen_whose_record_says_another_variance_context_refuses_and_writes_nothing[True]
+FAILED tests/test_screen.py::test_a_second_spec_under_the_same_name_with_another_variance_context_is_refused
+FAILED tests/test_screen.py::test_merge_results_reports_a_screen_whose_rows_mix_the_variance_context
+FAILED tests/test_screen.py::test_windowed_cached_docstring_names_the_window_key_not_the_old_data_key
+5 failed, 4 passed in 49.82s
