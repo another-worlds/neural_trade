@@ -271,13 +271,29 @@ def save_predictions(out_dir, frame, cal, arrays, *, bar_minutes: float) -> Dict
     return out
 
 
-def load_block(path):
-    """(PredictionFrame, Bars, extra arrays) of a file written by :func:`save_predictions`."""
-    from neural_trade.evaluation.frame import PredictionFrame
+def load_block(path, *, arrays=None, run: Optional[str] = None):
+    """(PredictionFrame, Bars, extra arrays) of a file written by :func:`save_predictions`.
+
+    With ``arrays`` (``data.processor.split_arrays`` of the run's config) the stored block is checked
+    against the rebuilt one first (NT-310): its stored ``anchor_timestamp`` must equal the rebuilt
+    block's anchor timestamps, and its last closes and realised targets the rebuilt ones, else
+    :class:`ScoringError` names the run (``run``, default the file's folder) and the first mismatching
+    anchor."""
+    from neural_trade.evaluation.frame import AlignmentError, PredictionFrame, check_block_alignment
     from neural_trade.strategy import Bars
 
     frame = PredictionFrame.load_npz(path)
     extra = frame.meta["extra"]
+    if arrays is not None:
+        name = str(extra.get("block", "test"))
+        if "anchor_timestamp" not in extra:
+            raise ScoringError(f"{path}: no anchor_timestamp stored with the predictions, so their alignment with "
+                               "the rebuilt block cannot be checked")
+        try:
+            check_block_alignment(frame, arrays[name], run=run or Path(path).parent.name, df=arrays.get("df"),
+                                  stored_timestamps=extra["anchor_timestamp"], what=f"{name} block")
+        except AlignmentError as exc:
+            raise ScoringError(str(exc)) from exc
     bars = Bars(extra["bar_open"], extra["bar_high"], extra["bar_low"], extra["bar_close"], extra.get("bar_break"))
     return frame, bars, extra
 
@@ -297,7 +313,8 @@ def score_result(result, *, role: str, strategy: Optional[str] = None,
     """
     from neural_trade.data.processor import split_arrays
     from neural_trade.evaluation.baselines import BaselineSet, attach_reference_context
-    from neural_trade.evaluation.frame import PredictionFrame
+    from neural_trade.evaluation.frame import (AlignmentError, FutureInformationError, PredictionFrame,
+                                              check_block_alignment, check_future_information)
     from neural_trade.evaluation.report import evaluate
     from neural_trade.strategy import Bars, Strategies
 
@@ -316,10 +333,15 @@ def score_result(result, *, role: str, strategy: Optional[str] = None,
     cfg = result.config
     arrays = arrays if arrays is not None else split_arrays(cfg)
     test_block, train = arrays["test"], arrays["train"]
-    frame = PredictionFrame.from_result(result, "test", X_raw=test_block["X"])
-    if len(frame) != len(test_block["y"]) or not np.allclose(frame.last_close, test_block["last_close"], rtol=1e-6):
-        raise ScoringError(f"the run's test predictions ({len(frame)}) do not line up with FOLD_INDEX "
-                           f"{cfg.FOLD_INDEX}'s rebuilt out-of-sample block ({len(test_block['y'])})")
+    try:
+        frame = PredictionFrame.from_result(result, "test", X_raw=test_block["X"])
+        # NT-310: anchor by anchor (last close and realised targets; the stored timestamps when a frame has
+        # them), then the future-information guard
+        check_block_alignment(frame, test_block, run=run_id, df=arrays.get("df"),
+                              what=f"out-of-sample block of FOLD_INDEX {cfg.FOLD_INDEX}")
+        check_future_information(frame, run=run_id)
+    except (AlignmentError, FutureInformationError) as exc:
+        raise ScoringError(str(exc)) from exc
     if getattr(result, "predictions_cal", None) is None:
         raise ScoringError("the run has no calibration-block predictions: the strategy's knobs are fitted on the "
                            "calibration block only (train with fit_calibration=True)")

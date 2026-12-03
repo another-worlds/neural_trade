@@ -284,6 +284,17 @@ into the frozen set.
   backtested with the scenario's strategy (knobs fitted on the fold's cal block, next-open fills,
   buy-and-hold, always-flat and the size-matched random null). The latest usable fold is `test`
   (shown, never ranks, D-020); the earlier folds are `dev`.
+- **Alignment and leak guards (NT-310).** Before a run is scored (the scorer, `neural-trade train`,
+  `walk_forward.evaluate_result`), its predictions are tied to the rebuilt block anchor by anchor:
+  equal lengths, and every row's last close and realised targets equal the block's
+  (`evaluation.frame.check_block_alignment`). `experiments.scorer.load_block(path, arrays=split_arrays(cfg))`
+  also compares the stored `anchor_timestamp` with the rebuilt block's. A mismatch raises (in the
+  engine a `ScoringError`, so the cell is marked failed) and names the run and the first mismatching
+  anchor; a PredictionFrame and the legacy metrics refuse arrays of different lengths instead of
+  truncating them. `check_future_information` then refuses a head (raw or calibrated P(up), the
+  served delta) whose direction AUC lies outside 0.5 +- max(0.25, 5 null SE on n_eff = N // horizon
+  bars): only a forecast that saw the outcome gets there. Every stored run lies within 0.5 +- 0.071
+  (`runs/impl_logs/nt-310/stored_auc_scan.txt`).
 - **Index.** `runs/index.sqlite` (tables `runs` and `scores`; `--index` moves it) is derived from
   the run directories' light JSON files; delete it freely, `scenario reindex` rebuilds it. Resume:
   a cell counts as finished when a `done` (or, without `--retry-failed`, `failed`) run with the same

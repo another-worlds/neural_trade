@@ -81,11 +81,13 @@ def _compute_all_horizon_metrics(
         # replace so sklearn metrics don't raise ValueError. Diagnostics will still surface the nans.
         y_p = np.nan_to_num(y_p, nan=0.0, posinf=0.0, neginf=0.0)
         thr = np.asarray(threshold_delta, dtype=float).reshape(-1)
-        n = min(len(y_t), len(y_p), len(lc), len(thr))
-        y_t = y_t[:n]
-        y_p = y_p[:n]
-        lc_h = lc[:n]
-        thr = thr[:n]
+        # NT-310: one prediction per realised target and last close; a mismatch used to be truncated to the
+        # shortest array silently, which scores misaligned rows
+        n = len(y_t)
+        if len(y_p) != n or len(lc) != n:
+            raise ValueError(f"{h_key}: {len(y_p)} predictions, {n} realised targets and {len(lc)} last closes: "
+                             "the lengths must be equal")
+        lc_h = lc
 
         # Delta-space metrics (raw price differences)
         mse_delta = mean_squared_error(y_t, y_p)
@@ -162,7 +164,9 @@ def _compute_all_horizon_metrics(
             dir_mask = np.abs(ret) > deadband
             true_dir = (ret > deadband)
         if dir_probs is not None and h_key in dir_probs and dir_probs[h_key] is not None:
-            p = np.asarray(dir_probs[h_key], dtype=float).reshape(-1)[:n]
+            p = np.asarray(dir_probs[h_key], dtype=float).reshape(-1)
+            if len(p) != n:
+                raise ValueError(f"{h_key}: {len(p)} direction probabilities against {n} realised targets")
             pred_dir = (p >= 0.5)
         else:
             pred_dir = (y_p > thr)

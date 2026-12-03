@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Optional
 
 from neural_trade.evaluation.baselines import BaselineSet, attach_reference_context
-from neural_trade.evaluation.frame import PredictionFrame
+from neural_trade.evaluation.frame import PredictionFrame, check_block_alignment, check_future_information
 from neural_trade.evaluation.report import EvalReport, evaluate
 
 
@@ -31,7 +31,10 @@ def evaluate_result(result, *, run_id: Optional[str] = None, with_baselines: boo
         steps = tuple(int(s) for s in cfg.HORIZON_STEPS)
         baselines = BaselineSet.fit(tr["X"], tr["y"], tr["last_close"], cfg.DIR_DEADBAND_BPS,
                                     horizon_steps=steps).fit_references(arrays, steps)    # NT-309: rv_gauss, HAR
+        # NT-310: the rebuilt test block must be the one the run predicted, anchor by anchor
+        check_block_alignment(frame, arrays["test"], run=run_id, df=arrays["df"], what="test block")
         attach_reference_context(frame, arrays, "test")
+    check_future_information(frame, run=run_id)
     report = evaluate(frame, cfg, baselines=baselines, cal_frame=cal, run_id=run_id, backtest=backtest)
     if out_dir is not None:
         out = Path(out_dir)

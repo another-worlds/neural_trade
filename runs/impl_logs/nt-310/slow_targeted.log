@@ -1,0 +1,7 @@
+9f2fcd0eb1a53102b10aa102ee76fb11b2d36926
+targeted slow tests (the scorer and the CLI train path); the full slow suite is the lead's per merge batch (D-059)
+=========================== short test summary info ===========================
+FAILED tests/test_screen.py::test_run_trial_reports_prep_build_epoch_timings_on_real_training
+FAILED tests/test_screen.py::test_reuse_graph_compiles_once_per_structural_group_not_once_per_trial
+2 failed, 16 passed, 2322 warnings in 1650.60s (0:27:30)
+rerun alone on 9f2fcd0eb1a53102b10aa102ee76fb11b2d36926 (the two failures are timing assertions under machine load; screen.py imports none of the changed code): 2 passed, 64 deselected, 637 warnings in 1008.96s

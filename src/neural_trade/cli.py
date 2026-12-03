@@ -99,7 +99,7 @@ def _load_config(path: Optional[str], sets: Dict[str, object]):
 # ------------------------------------------------------------------ commands
 def cmd_train(args) -> int:
     from neural_trade.evaluation.baselines import BaselineSet
-    from neural_trade.evaluation.frame import PredictionFrame
+    from neural_trade.evaluation.frame import PredictionFrame, check_block_alignment, check_future_information
     from neural_trade.evaluation.report import evaluate
     from neural_trade.experiments.run_context import RunContext
     from neural_trade.registries import load_all
@@ -125,7 +125,10 @@ def cmd_train(args) -> int:
         train, steps = arrays["train"], tuple(int(s) for s in ctx.config.HORIZON_STEPS)
         baselines = BaselineSet.fit(train["X"], train["y"], train["last_close"], float(ctx.config.DIR_DEADBAND_BPS),
                                     horizon_steps=steps).fit_references(arrays, steps)    # NT-309: rv_gauss, HAR
+        # NT-310: the rebuilt test block must be the one the run predicted, anchor by anchor
+        check_block_alignment(test, arrays["test"], run=ctx.run_id, df=arrays["df"], what="test block")
         attach_reference_context(test, arrays, "test")
+    check_future_information(test, run=ctx.run_id)
     report = evaluate(test, ctx.config, baselines=baselines, cal_frame=cal, run_id=ctx.run_id)
     report.to_json(ctx.path("eval_report_test.json"))
     report.to_markdown(ctx.path("eval_report_test.md"))
