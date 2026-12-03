@@ -1,0 +1,33 @@
+14d4763e0d8dc501adf9bad661eff2d90546d338
+docs/hub/check_page.py docs/hub/out/hub.html at 2026-12-04T01:12:53
+1. text budget, profile hub (words <= 150, charts >= 2, visual share >= 0.35), at 1440 px:
+   s1   words   50  charts  3  visual share 0.37  height 782
+   s2   words   56  charts  3  visual share 0.41  height 755
+   s4   words   56  charts  3  visual share 0.46  height 750
+   s5   words   47  charts  2  visual share 0.46  height 900
+   s6   words   86  charts  7  visual share 0.51  height 1544
+   s8   words  102  charts  4  visual share 0.53  height 1551
+   s10  words  107  charts  2  visual share 0.38  height 1260
+   PASS
+2. one value per count key (data-k) across modules and widths:
+   dlog       '0' (2 places)
+   done_since '6' (2 places)
+   hookman    '3' (2 places)
+   inprog     '7' (4 places)
+   live       '7' (30 places)
+   miles      '1/6' (16 places)
+   relay      '7 · 5' (14 places)
+   stop       '5' (6 places)
+   PASS
+3. no horizontal overflow at 390 px: PASS
+4. no console error or page error at 1440 and 390 px: PASS
+5. basics: shared documents linked ['План и история', 'Стек', 'Холст']; disabled modules ['Исследованияфаза P2', 'Моделифаза P2', 'Все проектыфаза P3']; built modules ['s1', 's2', 's4', 's5', 's6', 's8', 's10']; top bar 'собрано 4 декабря из коммита 14d4763e'; concept badge absent
+   PASS
+6. since the last visit, by item ids (criterion 2):
+   handoff d39817ba (2026-12-03): done since then ['NT-322', 'NT-345', 'NT-349', 'NT-350', 'NT-351', 'NT-352']
+   first visit: 'с последней передачи смены, 3 декабря', count 6; stored keys ['nt_hub_last_visit', 'nt_hub_seen_done']
+   stored visit 2026-11-28 that saw all but ['NT-351', 'NT-352']: 'с прошлого визита, 28 ноября', count 2; reload: 'с прошлого визита, 28 ноября', count 2
+   storage blocked: 'с последней передачи смены, 3 декабря', count 6; page errors none
+   PASS
+7. the page is in Russian: no run of 3+ Latin words in 3128 visible texts and tips at 1440 and 390 px: PASS
+RESULT: PASS, every check

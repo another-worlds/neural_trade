@@ -37,7 +37,7 @@ LINKS = {
     "canvas": "https://claude.ai/artifact/J52p7zRBKJ1nnvbBb9V1Mk",
 }
 
-STATUSES = ("готово", "в работе", "в планах")
+STATUSES = ("готово", "в работе", "стоит", "в планах")
 REF = re.compile(r"\b(?:D|NT|H|R|MVP)-?\d+\b")          # decision, item and hypothesis ids are names, not numbers
 RU_NUM = re.compile(r"(?<![\w.])\d+(?:,\d+)?")           # numbers as the page writes them: 0,055 · 18
 SRC_NUM = re.compile(r"(?<![\w])\d+(?:\.\d+)?")           # numbers as the English sources write them: 0.0554 · 18
@@ -74,7 +74,9 @@ def status_of(f, items):
         raise SystemExit(f"feature {f['name']!r}: none of its items {item_ids(f, items)} is in the backlog")
     if all(s == "done" for s in sts):
         return "готово"
-    if any(s in ("done", "in-progress", "blocked") for s in sts):
+    if "blocked" in sts:     # a blocked item stops the feature, as the page shows it (NT-347 (9), NT-353)
+        return "стоит"
+    if any(s in ("done", "in-progress") for s in sts):
         return "в работе"
     return "в планах"
 
@@ -229,12 +231,16 @@ def newcomer():
     rb = (REPO / "docs" / "RUNBOOK.md").read_text(encoding="utf-8")
     fast = re.search(r"^\| Fast suite \| `([^`]+)`", rb, re.M)
     py = re.search(r"^(PY=\S+)", rb, re.M)
+    enc = re.search(r"^(export PYTHONIOENCODING=\S+)", rb, re.M)
+    shell = re.search(r"^Commands are for (Git Bash)", rb, re.M)
     opm = (REPO / "docs" / "OPERATING_MODEL.md").read_text(encoding="utf-8")
     rule = re.search(r"A \*\*newcomer's first task\*\* (is .*?\));", re.sub(r"\s+", " ", opm))
-    if not (fast and py and rule):
-        raise SystemExit("docs/RUNBOOK.md (the 'Fast suite' row, the PY= line) or docs/OPERATING_MODEL.md (the newcomer's "
-                         "first task) changed: the «Новичку» module cannot quote them")
-    return {"fast": fast.group(1), "py": py.group(1), "rule": "A newcomer's first task " + rule.group(1) + "."}
+    if not (fast and py and enc and shell and rule):
+        raise SystemExit("docs/RUNBOOK.md (the 'Fast suite' row, the PY= and PYTHONIOENCODING lines, 'Commands are for Git "
+                         "Bash') or docs/OPERATING_MODEL.md (the newcomer's first task) changed: the «Новичку» module "
+                         "cannot quote them")
+    return {"fast": fast.group(1), "py": py.group(1), "enc": enc.group(1), "shell": shell.group(1),
+            "rule": "A newcomer's first task " + rule.group(1) + "."}
 
 
 def shown_titles(c, model):
