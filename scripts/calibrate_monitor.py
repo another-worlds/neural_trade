@@ -92,26 +92,28 @@ def is_healthy(rows: List[Dict[str, Any]]) -> bool:
 
 
 def stored_config(run_dir: Path):
-    """The run's Config as stored (NT-323's fill for keys it lacks); the defaults when it cannot be read."""
+    """The run's Config as stored (NT-323's fill for keys it lacks); None when it cannot be read."""
     from neural_trade.core.config import Config
 
     try:
         return Config.from_stored_yaml(run_dir / "config.yaml")  # a stored run keeps its meaning (NT-323)
     except Exception:
-        return Config()
+        return None
 
 
 def run_context(run_dir: Path, *, thresholds=None) -> Dict[str, Any]:
     """The context MonitorCore needs for a stored run: its period and loss-weight bounds, and, when ``thresholds`` has
     layouts (NT-357), the layout the run's stored Config is on (``layout``, None for none), as the live callback finds
-    it. A run whose config cannot be read gets the defaults' bounds and no layout."""
+    it. A run whose config cannot be read gets the defaults' bounds and no layout (the defaults are a layout)."""
+    from neural_trade.core.config import Config
     from neural_trade.training.monitor import match_layout
 
-    cfg = stored_config(run_dir)
+    stored = stored_config(run_dir)
+    cfg = stored if stored is not None else Config()
     ctx: Dict[str, Any] = {"period_lo": float(cfg.MOMENTUM_CLIP_MIN), "period_hi": float(cfg.momentum_clip_max),
                            "lam_lo": float(cfg.CALIB_LAMBDA_MIN), "lam_hi": float(cfg.CALIB_LAMBDA_MAX)}
     if thresholds is not None and thresholds.layouts:
-        ctx["layout"] = match_layout(thresholds.layouts, cfg) if (run_dir / "config.yaml").is_file() else None
+        ctx["layout"] = match_layout(thresholds.layouts, stored) if stored is not None else None
     return ctx
 
 
