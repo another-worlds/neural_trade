@@ -1,16 +1,28 @@
 """Record or verify a small deterministic training run, to prove a refactor changed no behaviour.
 
-    python scripts/golden_run.py record OUT.npz [--repo PATH]
-    python scripts/golden_run.py verify OUT.npz [--repo PATH] [--atol 1e-6] [--set KEY=VALUE ...]
+    python scripts/golden_run.py record OUT.npz [--setup tiny|wide] [--repo PATH]
+    python scripts/golden_run.py verify OUT.npz [--setup tiny|wide] [--repo PATH] [--atol 1e-6] [--set KEY=VALUE ...]
 
 ``--set`` (repeatable; value parsed as YAML: ``false``, ``0.1``, ``none``) adds config overrides to the run,
 for example to reach an old default after a default change (NT-323).
 
-Runs train_and_evaluate on CPU with TF_DETERMINISTIC_OPS, 3,000 sequences and 2 epochs
-(lambda calibration pass included), then stores the per-epoch history, calibrated
-lambdas, learned periods and the test predictions. `verify` re-runs and compares every
-array. A pure code move reproduces the numbers to float32 round-off or better; anything
-larger means the move changed behaviour.
+Runs train_and_evaluate on CPU with TF_DETERMINISTIC_OPS and 2 epochs (lambda calibration pass
+included), then stores the per-epoch history, calibrated lambdas, learned periods, the test
+predictions and the fold's block boundaries. `verify` re-runs and compares every array. A pure code
+move reproduces the numbers to float32 round-off or better; anything larger means the move changed
+behaviour.
+
+Two setups (``--setup``), both on the shipped defaults (OHLCV input with all 14 indicator families,
+D-047, and the hygiene bundle, D-073) and the bundled 30-day file:
+
+* ``tiny`` (the default, as before NT-312): the 'tscv' layout capped at 3,000 sequences, the
+  newest fold. Records golden_nt117 / nt124 / nt323.
+* ``wide`` (NT-312 point 4): the walk-forward 'timed' layout of the micro and Binance studies, with
+  wall-clock blocks (train 36 h, val / cal / test 6 h each, the 80-bar purge gap between them) on fold
+  -2 of 3 placed 7 days apart from the file's end, so the timed fold placement, the purge and the
+  span windowing are on the recorded path. Record golden_nt312.
+
+A record stores its setup under ``_setup``; ``verify`` uses it when ``--setup`` is not given.
 """
 from __future__ import annotations
 
@@ -27,7 +39,13 @@ os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 os.environ.setdefault("PYTHONHASHSEED", "0")
 
 OVERRIDES = {"MAX_SEQUENCE_COUNT": 3000, "BATCH_SIZE": 64}
+# NT-312 (4): the timed walk-forward split path at a size that still trains in minutes on the CPU.
+WIDE_OVERRIDES = {"FOLD_LAYOUT": "timed", "TRAIN_MINUTES": 2160.0, "VAL_MINUTES": 360.0, "CAL_MINUTES": 360.0,
+                  "TEST_MINUTES": 360.0, "N_FOLDS": 3, "FOLD_SPACING_DAYS": 7.0, "FOLD_INDEX": -2,
+                  "BATCH_SIZE": 64}
+SETUPS = {"tiny": OVERRIDES, "wide": WIDE_OVERRIDES}
 EPOCHS = 2
+META_KEY = "_setup"
 
 
 def _train_and_evaluate():
@@ -38,13 +56,13 @@ def _train_and_evaluate():
     return train_and_evaluate
 
 
-def run(repo: Path, extra_overrides: dict | None = None) -> dict:
+def run(repo: Path, extra_overrides: dict | None = None, setup: str = "tiny") -> dict:
     sys.path.insert(0, str(repo))
     sys.path.insert(0, str(repo / "src"))
     train_and_evaluate = _train_and_evaluate()
     work = Path(tempfile.mkdtemp(prefix="golden_"))
     os.chdir(work)
-    overrides = dict(OVERRIDES, **(extra_overrides or {}), MODEL_PATH=str(work / "w.h5"), SCALER_PATH=str(work / "s.joblib"))
+    overrides = dict(SETUPS[setup], **(extra_overrides or {}), MODEL_PATH=str(work / "w.h5"), SCALER_PATH=str(work / "s.joblib"))
     res = train_and_evaluate(csv_path=str(repo / "binance_btcusdt_1min_ccxt.csv"),
                              config_overrides=overrides, epochs=EPOCHS, force=True,
                              calibrate=True, fit_calibration=True)
@@ -70,6 +88,14 @@ def run(repo: Path, extra_overrides: dict | None = None) -> dict:
         out[f"calibrated/direction_prob/{h}"] = np.asarray(v, dtype=np.float64)
     for h, rep in sorted((res.calibration_report or {}).items()):
         out[f"coverage/{h}"] = np.asarray([rep["coverage90"], rep["width90"]], dtype=np.float64)
+    # NT-312 (4): the fold's blocks (first index, last index, length), so a split or purge change fails
+    # here by name, not only through the numbers it moves.
+    fold = res.fold
+    if fold is not None:
+        for b in ("train", "val", "cal", "test"):
+            idx = np.asarray(getattr(fold, b))
+            out[f"split/{b}"] = np.asarray([idx[0], idx[-1], len(idx)] if len(idx) else [0, 0, 0], dtype=np.float64)
+        out["split/gap"] = np.asarray([fold.gap], dtype=np.float64)
     return out
 
 
@@ -116,6 +142,8 @@ def main(argv=None) -> int:
     ap.add_argument("mode", choices=["record", "verify"])
     ap.add_argument("path")
     ap.add_argument("--repo", default=str(Path(__file__).resolve().parent.parent))
+    ap.add_argument("--setup", choices=sorted(SETUPS), default=None,
+                    help="tiny (default for record) or wide (NT-312); verify defaults to the record's own setup")
     ap.add_argument("--atol", type=float, default=1e-6)
     ap.add_argument("--rtol", type=float, default=1e-5)
     ap.add_argument("--skip", action="append", default=[], metavar="PREFIX",
@@ -125,15 +153,27 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     path = Path(args.path).resolve()
     sets = parse_sets(args.sets)
-    out = run(Path(args.repo).resolve(), sets) if sets else run(Path(args.repo).resolve())
 
     import numpy as np
+    ref = None
+    setup = args.setup
+    if args.mode == "verify":
+        ref = dict(np.load(path).items())
+        recorded = str(ref.pop(META_KEY)) if META_KEY in ref else "tiny"
+        if setup is None:
+            setup = recorded
+        elif setup != recorded:
+            raise SystemExit(f"--setup {setup} but {path.name} was recorded with setup {recorded}")
+    setup = setup or "tiny"
+    kwargs = {"setup": setup} if setup != "tiny" else {}
+    out = run(Path(args.repo).resolve(), sets, **kwargs) if sets else run(Path(args.repo).resolve(), **kwargs)
+
     if args.mode == "record":
-        np.savez_compressed(path, **out)
-        print(f"[golden] recorded {len(out)} arrays -> {path}")
+        np.savez_compressed(path, **out, **{META_KEY: np.asarray(setup)})
+        print(f"[golden] recorded {len(out)} arrays (setup {setup}) -> {path}")
         return 0
 
-    ref = {k: v for k, v in np.load(path).items() if not any(k.startswith(p) for p in args.skip)}
+    ref = {k: v for k, v in ref.items() if not any(k.startswith(p) for p in args.skip)}
     out = {k: v for k, v in out.items() if not any(k.startswith(p) for p in args.skip)}
     missing = sorted(set(ref) - set(out))
     extra = sorted(set(out) - set(ref))
@@ -143,7 +183,7 @@ def main(argv=None) -> int:
         worst.append((excess, k, msg))
     worst.sort(key=lambda w: (-w[0], w[1]))
     bad = [w for w in worst if w[0] > 0]
-    print(f"[golden] compared {len(worst)} arrays; missing={missing} extra={extra}")
+    print(f"[golden] setup {setup}: compared {len(worst)} arrays; missing={missing} extra={extra}")
     for excess, k, msg in worst[:12]:
         print(f"   {'FAIL' if excess > 0 else 'ok  '} {k:45s} {msg}")
     by_prefix = {}
