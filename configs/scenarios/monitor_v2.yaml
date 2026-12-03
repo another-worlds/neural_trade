@@ -30,6 +30,9 @@ overrides:
   SHUFFLE_BUFFER: 0
   BATCH_SIZE: 1024
   EPOCHS: 14
+  # NT-333 (D-081): the live monitor of these cells ran on v1 (above), which the study compares with v2; pinned now
+  # that Config.MONITOR_THRESHOLDS defaults to v2. Not part of a cell's resume identity.
+  MONITOR_THRESHOLDS: v1
 variants:
   probe: {PROBE_GRADIENTS: true, PROBE_EVERY: 50}
 folds: [-10, -6, -2, -8, -4, -9, -5, -3, -7]

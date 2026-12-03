@@ -19,6 +19,10 @@ overrides:
   SHUFFLE_BUFFER: 0
   BATCH_SIZE: 1024
   EPOCHS: 14
+  # NT-333 (D-081): the live monitor of these cells ran on v1, which the study compares with v2 and whose sha256
+  # calibrate_v2.py requires in each cell's monitor.json; pinned now that Config.MONITOR_THRESHOLDS defaults to v2.
+  # Not part of a cell's resume identity.
+  MONITOR_THRESHOLDS: v1
 variants:
   noprobe: {PROBE_GRADIENTS: false}
 folds: [-10, -6, -2, -8, -4, -9, -5, -3, -7]

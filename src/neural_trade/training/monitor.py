@@ -15,9 +15,10 @@ Two cadences, none inside the compiled step:
   ``probe_samples`` validation windows (the spread of P(up), the size of sigma against the target's spread, the
   saturation of the Bi-GRU output), go to the epoch detectors.
 
-Every threshold, every severity and the cadence live in a frozen, pre-registered file
-(``configs/monitor_thresholds_v1.yaml``, D-064's rule: it is calibrated once and never tuned afterwards; the
-run directory's ``monitor.json`` records the file's sha256).
+Every threshold, every severity and the cadence live in a frozen, pre-registered file (D-064's rule: it is calibrated
+once and never tuned afterwards). ``Config.MONITOR_THRESHOLDS`` chooses it (NT-333, D-081): a version of
+:data:`THRESHOLDS_FILES` (``v2`` by default; a stored config without the key reads as ``v1``) or the path of another
+frozen file. The run directory's ``monitor.json`` records the file, its version and its sha256.
 
 The mode of one run is ``Config.MONITOR_MODE`` (NT-334): ``on`` (default) as above; ``soft`` runs the same detectors
 and records every alarm, but a hard alarm is written with severity ``soft`` (its detail says it was hard) and never
@@ -52,11 +53,34 @@ import numpy as np
 import tensorflow as tf
 import yaml
 
+from neural_trade.core.config import MONITOR_THRESHOLDS_FILES, monitor_thresholds_file
 from neural_trade.telemetry.alarms import HARD, SKIPPED, SOFT, Alarm, AlarmLog
 
 _log = logging.getLogger(__name__)
 
-THRESHOLDS_FILE = Path(__file__).resolve().parents[3] / "configs" / "monitor_thresholds_v1.yaml"
+_PROJECT_ROOT = Path(__file__).resolve().parents[3]
+
+#: ``Config.MONITOR_THRESHOLDS``'s default (D-081). A stored config without the key reads as ``v1``
+#: (``core.config.STORED_CONFIG_FILL``): every run before NT-333 was watched with v1.
+DEFAULT_THRESHOLDS = "v2"
+#: The frozen thresholds files by version (``core.config.MONITOR_THRESHOLDS_FILES`` names them).
+THRESHOLDS_FILES: Dict[str, Path] = {v: monitor_thresholds_file(v) for v in MONITOR_THRESHOLDS_FILES}
+#: The sha256 each version was frozen with (LF-normalised bytes), as recorded by its calibration
+#: (``runs/impl_logs/nt-327/thresholds_v1.sha256``, ``runs/experiments/monitor_v2/thresholds_v2.sha256``; pinned by
+#: tests/test_training_monitor.py). Bytes that differ are not that version: :func:`load_thresholds` warns, and the
+#: run records no version for them.
+FROZEN_SHA256 = {"v1": "98abc36410c1e44ac0445a632d16ec663fde154340aaff3214fd2d5552d6cd5a",
+                 "v2": "325fb15963c7640ce57274ca0bb65d0b1fea2d8332893e561d81a8662e73b078"}
+#: The default file
+THRESHOLDS_FILE = THRESHOLDS_FILES[DEFAULT_THRESHOLDS]
+#: ``val_far_below_baseline`` on each version's healthy calibration runs, in nats above the base-rate BCE: the median
+#: over every evaluated epoch (a typical epoch) and the median over runs of each run's worst epoch (the per-run
+#: statistic the calibration ranks). v1: the 157 of NT-327's 166 healthy stored runs on which the detector is
+#: evaluated (tests/fixtures/monitor_healthy_runs.jsonl.gz); v2: the 18 cells of
+#: runs/experiments/monitor_v2/calibration/healthy.json. tests/test_training_monitor.py recomputes both numbers from
+#: those runs and the per-run one from each calibration's calibration_thresholds.json. A file not listed here has no
+#: recorded levels, and the alarm's cause says so.
+VAL_BASELINE_HEALTHY = {"v1": (0.0620, 0.1925), "v2": (0.0330, 0.2912)}
 _EPS = 1e-12
 #: Config.MONITOR_MODE values (NT-334): "on" (hard alarms stop the run), "soft" (none does), "off" (no monitor)
 MONITOR_MODES = ("on", "soft", "off")
@@ -82,6 +106,20 @@ class Thresholds:
     data: Dict[str, Any]
     sha256: str
     path: Optional[str] = None
+    #: the frozen version (a key of FROZEN_SHA256) whose sha256 these bytes have; None for any other file or set
+    version: Optional[str] = None
+
+    @property
+    def file(self) -> Optional[str]:
+        """The file relative to the project root (``configs/monitor_thresholds_v2.yaml``) when it lies inside it, else
+        its full path, with forward slashes either way; None for a set built in memory."""
+        if not self.path:
+            return None
+        p = Path(self.path)
+        try:
+            return p.resolve().relative_to(_PROJECT_ROOT).as_posix()
+        except (ValueError, OSError):
+            return p.as_posix()
 
     @property
     def enabled(self) -> bool:
@@ -104,11 +142,20 @@ class Thresholds:
 
 
 def load_thresholds(path=None) -> Thresholds:
-    """The thresholds file (default ``configs/monitor_thresholds_v1.yaml``) with the sha256 of its bytes."""
-    p = Path(path) if path is not None else THRESHOLDS_FILE
+    """A thresholds file with the sha256 of its bytes. ``path``: a version (``"v1"``, ``"v2"``), the path of a file
+    (:func:`neural_trade.core.config.monitor_thresholds_file` resolves a relative one), or None for the default
+    (:data:`DEFAULT_THRESHOLDS`). The result's ``version`` is the frozen version whose sha256 the bytes have (else
+    None); a version whose file no longer has its frozen bytes is loaded with a warning (D-064: it must not change)."""
+    spec = DEFAULT_THRESHOLDS if path is None else path
+    p = monitor_thresholds_file(spec)
     raw = p.read_bytes().replace(b"\r\n", b"\n")      # the same checksum on a CRLF checkout
-    return Thresholds(data=yaml.safe_load(raw.decode("utf-8")) or {}, sha256=hashlib.sha256(raw).hexdigest(),
-                      path=str(p))
+    sha = hashlib.sha256(raw).hexdigest()
+    version = next((v for v, s in FROZEN_SHA256.items() if s == sha), None)
+    if isinstance(spec, str) and spec in FROZEN_SHA256 and version != spec:
+        _log.warning("monitor thresholds %s (%s) have sha256 %s, not the frozen %s: the file changed after it was "
+                     "frozen (D-064)", spec, p, sha, FROZEN_SHA256[spec])
+    return Thresholds(data=yaml.safe_load(raw.decode("utf-8")) or {}, sha256=sha, path=str(p.resolve()),
+                      version=version)
 
 
 # --------------------------------------------------------------------------- detectors (pure)
@@ -396,9 +443,9 @@ EPOCH_DETECTORS: Dict[str, DetectorInfo] = {
         _gap_growth, "gt", "the train-validation gap grows every epoch: overfitting",
         "loss against val_loss per epoch; the epoch chosen by early stopping; the capacity"),
     "val_far_below_baseline": DetectorInfo(
-        _val_far_below_baseline, "gt", "the validation direction loss is FAR worse than the base-rate predictor after epoch 1 "
-        "(healthy stored runs sit about +0.19 nats above it, median; the threshold is in the thresholds file)",
-        "val_dir_loss_h* against the base-rate BCE; the direction head; the temperature fit"),
+        # an alarm's text adds the healthy levels of the file in use: detector_cause
+        _val_far_below_baseline, "gt", "the validation direction loss is FAR worse than the base-rate predictor after "
+        "epoch 1", "val_dir_loss_h* against the base-rate BCE; the direction head; the temperature fit"),
 }
 STEP_DETECTORS: Dict[str, DetectorInfo] = {
     "loss_spike": DetectorInfo(
@@ -409,6 +456,22 @@ STEP_DETECTORS: Dict[str, DetectorInfo] = {
         "the learning rate; grad_norm_max_*; the loss per term; the inputs' scale"),
 }
 ALL_DETECTORS: Dict[str, DetectorInfo] = {**STEP_DETECTORS, **EPOCH_DETECTORS}
+
+
+def detector_cause(name: str, thresholds: Optional[Thresholds] = None) -> str:
+    """The likely cause an alarm of ``name`` records under ``thresholds``: the detector's text, and for
+    ``val_far_below_baseline`` also the healthy levels of the file in use (:data:`VAL_BASELINE_HEALTHY`), named by that
+    file, since a typical healthy epoch sits well below a run's worst epoch and both differ per calibration."""
+    info = ALL_DETECTORS[name]
+    if name != "val_far_below_baseline":
+        return info.cause
+    file = (thresholds.file if thresholds is not None else None) or "this thresholds set"
+    levels = VAL_BASELINE_HEALTHY.get(thresholds.version or "") if thresholds is not None else None
+    if levels is None:
+        return f"{info.cause} (no healthy levels are recorded for {file})"
+    typical, worst = levels
+    return (f"{info.cause} (on the healthy calibration runs of {file} a typical epoch sits {typical:+.2f} nats above "
+            f"it, and the median run's worst epoch {worst:+.2f})")
 
 
 def _fires(value: float, op: str, thr: float) -> bool:
@@ -425,6 +488,7 @@ class MonitorCore:
             raise ValueError(f"MonitorCore mode must be 'on' or 'soft' ('off' builds no monitor), got {mode!r}")
         self.mode = mode
         self.th = thresholds
+        self.causes: Dict[str, str] = {n: detector_cause(n, thresholds) for n in ALL_DETECTORS}
         self.ctx = dict(context or {})
         self.log = log if log is not None else AlarmLog(None)
         self.history: List[Dict[str, Any]] = []
@@ -451,7 +515,7 @@ class MonitorCore:
             severity = SOFT
             detail = f"{detail} [hard in the thresholds file; recorded as soft under MONITOR_MODE 'soft']"
         a = Alarm(detector=name, severity=severity, step=self.step, epoch=self.epoch, value=value, threshold=thr,
-                  op=op, cause=info.cause, check=info.check, detail=detail)
+                  op=op, cause=self.causes.get(name, info.cause), check=info.check, detail=detail)
         prev = self.fired.get(name)
         if prev != HARD:
             self.fired[name] = severity
@@ -616,8 +680,11 @@ class TrainingMonitor(tf.keras.callbacks.Callback):
         if self.log.path is not None:
             try:
                 self.log.path.parent.mkdir(parents=True, exist_ok=True)
+                # the thresholds in use (NT-333): the frozen version, the file (relative to the project root when it
+                # is inside it, so the record reads the same on another machine), the full path and the sha256
                 (self.log.path.parent / "monitor.json").write_text(json.dumps(
-                    {"run_id": self.run_id, "mode": self.mode, "thresholds_path": self.thresholds.path,
+                    {"run_id": self.run_id, "mode": self.mode, "thresholds": self.thresholds.version,
+                     "thresholds_file": self.thresholds.file, "thresholds_path": self.thresholds.path,
                      "thresholds_sha256": self.thresholds.sha256, "every_steps": self._every,
                      "probe_samples": 0 if self.probe_x is None else int(len(self.probe_x))}, indent=2),
                     encoding="utf-8")
@@ -807,16 +874,25 @@ def monitor_mode_of(config=None) -> str:
     return mode
 
 
+def monitor_thresholds_of(config=None) -> str:
+    """``config.MONITOR_THRESHOLDS`` (NT-333): a version (``"v1"``, ``"v2"``) or a file path; :data:`DEFAULT_THRESHOLDS`
+    for no config or an object without the field. (A stored Config without the key already reads as ``"v1"``:
+    ``Config.from_stored_dict``.)"""
+    return str(getattr(config, "MONITOR_THRESHOLDS", None) or DEFAULT_THRESHOLDS)
+
+
 def build_monitor(config=None, run_dir=None, *, val_x=None, val_y=None, run_id=None,
                   thresholds_path=None, thresholds: Optional[Thresholds] = None) -> Optional[TrainingMonitor]:
     """The trainer's constructor: ``None`` when ``config.MONITOR_MODE`` is ``off`` (NT-334; nothing is loaded or built)
     or the thresholds file says ``enabled: false``. ``val_x`` / ``val_y`` (the validation windows and their scaled
-    targets) feed the output probe, cut to ``probe_samples``. ``thresholds`` (a loaded set) wins over
-    ``thresholds_path``."""
+    targets) feed the output probe, cut to ``probe_samples``. The thresholds: ``thresholds`` (a loaded set), else
+    ``thresholds_path`` (a version or a file), else ``config.MONITOR_THRESHOLDS`` (NT-333; the trainer passes it as
+    ``thresholds_path``)."""
     mode = monitor_mode_of(config)
     if mode == "off":
         return None
-    th = thresholds if thresholds is not None else load_thresholds(thresholds_path)
+    th = thresholds if thresholds is not None else load_thresholds(
+        thresholds_path if thresholds_path is not None else monitor_thresholds_of(config))
     if not th.enabled:
         return None
     n = th.probe_samples
@@ -826,4 +902,6 @@ def build_monitor(config=None, run_dir=None, *, val_x=None, val_y=None, run_id=N
 
 
 __all__ = ["DEFAULT_MONITOR_MODE", "MONITOR_MODES", "monitor_mode_of", "LOG10_SIGMA_EDGES", "PROBE_FILE", "P_UP_EDGES", "STEPS_FILE", "ALL_DETECTORS", "EPOCH_DETECTORS", "STEP_DETECTORS", "HardAlarmError", "MonitorCore", "Skip",
-           "Thresholds", "TrainingMonitor", "build_monitor", "load_thresholds"]
+           "Thresholds", "TrainingMonitor", "build_monitor", "load_thresholds",
+           "DEFAULT_THRESHOLDS", "FROZEN_SHA256", "THRESHOLDS_FILE", "THRESHOLDS_FILES", "VAL_BASELINE_HEALTHY",
+           "detector_cause", "monitor_thresholds_of"]

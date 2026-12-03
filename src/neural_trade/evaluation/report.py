@@ -496,6 +496,15 @@ def health_block(rows: List[Dict[str, Any]], config=None) -> Dict[str, Any]:
                 if abs(v - lo) <= tol * max(abs(lo), 1.0) or abs(v - hi) <= tol * max(abs(hi), 1.0):
                     periods_at_bound[k] = v
 
+    # NT-333: the thresholds file the run's training monitor read (Config.MONITOR_THRESHOLDS: a version or a path;
+    # a stored config without the key reads as v1), for the caption of the alarms section
+    thresholds = getattr(config, "MONITOR_THRESHOLDS", None) if config is not None else None
+    if thresholds is not None:
+        from neural_trade.core.config import MONITOR_THRESHOLDS_FILES
+        thresholds_file = MONITOR_THRESHOLDS_FILES.get(str(thresholds), str(thresholds))
+    else:
+        thresholds_file = None
+
     return {
         "n_epochs": len(rows),
         "grad_norm_max_main": _max("grad_norm_max_main"),
@@ -507,6 +516,7 @@ def health_block(rows: List[Dict[str, Any]], config=None) -> Dict[str, Any]:
         "masked_terms_total": masked,
         "periods_at_bound": periods_at_bound,
         "per_epoch": per_epoch,
+        "monitor_thresholds_file": thresholds_file,
     }
 
 
@@ -926,7 +936,11 @@ class EvalReport:
                     ", ".join(f"{k}={v:g}" for k, v in sorted(bound.items())) + ".")
         al = h.get("alarms")
         if al is not None:
-            L += ["", "### Training alarms (the monitor of NT-327; thresholds `configs/monitor_thresholds_v1.yaml`)", ""]
+            # NT-333: the file in use, from the run's Config (health_block); a health block built without the Config
+            # cannot name it, and the run's monitor.json does
+            where = (f"`{h['monitor_thresholds_file']}`" if h.get("monitor_thresholds_file")
+                     else "the frozen file named in the run's monitor.json")
+            L += ["", f"### Training alarms (the monitor of NT-327; thresholds {where})", ""]
             recs = [r for r in al.get("records") or [] if r.get("severity") in ("hard", "soft")]
             if not recs:
                 L.append("No detector fired" + (f"; skipped (could not be evaluated): {', '.join(al['skipped'])}"

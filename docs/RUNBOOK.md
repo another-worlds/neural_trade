@@ -796,28 +796,45 @@ learning-rate change (what an autopilot may do is STATUS question F).
   are recorded as skipped.
 - **Where it writes.** `<run dir>/alarms.jsonl` (one JSON line per alarm: `time`, `step`, `epoch`, `detector`,
   `severity` hard / soft / skipped, `value`, `threshold`, `op`, `cause`, `check`, `detail`; at most 5 lines per detector)
-  and `<run dir>/monitor.json` (the thresholds file's sha256). A hard alarm raises `HardAlarmError` naming the detector,
-  so the cell fails with that text; soft alarms never stop a run. The run report's "Training health" section lists them
-  (`EvalReport.health["alarms"]`), and the leaderboard has a column "training alarms" (cells with soft and hard alarms,
-  detector counts; `n/a` where the monitor did not run).
-- **Thresholds.** `configs/monitor_thresholds_v1.yaml` is frozen (D-064): every severity, operator, threshold, the
-  cadence and the on/off switch are in it, with the rule that produced each value in its header; its sha256 is in
-  `runs/impl_logs/nt-327/thresholds_v1.sha256` and a test fails when the file changes. A different set is a new file;
-  build a monitor with `build_monitor(..., thresholds_path=...)` or `TrainingMonitor(thresholds_path=...)`.
+  and `<run dir>/monitor.json` (the thresholds in use: `thresholds` the frozen version or null, `thresholds_file` the
+  file relative to the checkout, `thresholds_path`, `thresholds_sha256`; NT-333). A hard alarm raises `HardAlarmError`
+  naming the detector, so the cell fails with that text; soft alarms never stop a run. The run report's "Training
+  health" section lists them (`EvalReport.health["alarms"]`) under a caption that names the file the run's Config chose,
+  and the leaderboard has a column "training alarms" (cells with soft and hard alarms, detector counts; `n/a` where the
+  monitor did not run).
+- **Thresholds: `MONITOR_THRESHOLDS`** (NT-333, D-081; a Config field beside `MONITOR_MODE`, so a scenario arm can set
+  it). `v2` (the default), `v1`, or the path of another frozen `.yaml` file (read as given when it exists, else relative
+  to the checkout); anything else, a missing file included, is refused by `Config.validate`. A stored config without the
+  key reads as `v1` (`STORED_CONFIG_FILL`): every run before NT-333 was watched with v1. The trainer passes the field to
+  `build_monitor`, and the Callbacks registry entry reads it too. It is not part of a cell's resume identity
+  (`experiments/scenario.py`, NT-083): the monitor changes no trained number and v1 and v2 have the same hard alarms, so a
+  stored cell watched with v1 still counts as done for a spec cell that would use v2. The scenarios `monitor_v2` and
+  `monitor_v2_noprobe` pin `v1` (their study compares v1's live alarms with v2). A frozen file holds every severity,
+  operator, threshold, the cadence and the on/off switch, with the rule that produced each value in its header; never
+  edit one (D-064), a different set is a new file. `training.monitor.FROZEN_SHA256` holds each version's sha256 and
+  `tests/test_training_monitor.py` pins both against their calibration records (v1:
+  `runs/impl_logs/nt-327/thresholds_v1.sha256`; v2: `runs/experiments/monitor_v2/thresholds_v2.sha256`); bytes that differ
+  load with a warning and no version name.
 - **Per run: `MONITOR_MODE`** (NT-334; a Config field, so a scenario arm can set it): `on` (default, hard alarms stop
   the run), `soft` (every alarm recorded, a hard one written as soft, nothing stops the run; for stress studies, LR range
   tests and harness cases) or `off` (no monitor, no `alarms.jsonl`); recorded as `mode` in `monitor.json` and
-  `monitor_mode` in `status.json`. Never edit the frozen v1 file to switch it.
-- **Thresholds v2** (NT-333): `configs/monitor_thresholds_v2.yaml`, frozen (D-064), sha256
-  `325fb15963c7640ce57274ca0bb65d0b1fea2d8332893e561d81a8662e73b078` (`runs/experiments/monitor_v2/thresholds_v2.sha256`;
-  no test pins it yet). It applies v1's rules to 18 healthy cells of the default network since NT-323 on the Binance
-  timed layout (9 dev folds x 2 seeds). Its output-probe and step detectors come from those cells' own `probe.jsonl`
-  and `steps.jsonl`, not from tiny CPU runs. Six thresholds differ from v1 (`loss_spike`, `p_up_constant`,
-  `sigma_collapse`, `sigma_explode`, `gap_growth`, `val_far_below_baseline`). `grad_share_*` keep v1's structural values,
-  because `PROBE_GRADIENTS: true` fails on the GPU. SPEC, numbers and limits: `runs/experiments/monitor_v2/REPORT.md`.
-  The trainer still loads v1, and no Config field selects v2 yet: `trainer.py` builds the monitor without
-  `thresholds_path`, so only a direct `build_monitor(..., thresholds_path=...)` or `TrainingMonitor(thresholds_path=...)`
-  call uses it (QA of NT-333). The switch and a Config route are NT-333's implementer part. v1 is unchanged.
+  `monitor_mode` in `status.json`. Never edit a frozen thresholds file to switch it.
+- **v1** (NT-327): `configs/monitor_thresholds_v1.yaml`, sha256 `98abc36410c1e44ac0445a632d16ec663fde154340aaff3214fd2d5552d6cd5a`,
+  calibrated on all 166 healthy stored runs with NT-037's health fields (2026-12-02); its tiny-rule detectors (output probe,
+  steps) on tiny healthy CPU trainings.
+- **v2** (NT-333, the default since D-081): `configs/monitor_thresholds_v2.yaml`, sha256
+  `325fb15963c7640ce57274ca0bb65d0b1fea2d8332893e561d81a8662e73b078`. It applies v1's rules to 18 healthy cells of the
+  default network since NT-323 on the Binance timed layout (9 dev folds x 2 seeds). Its output-probe and step detectors
+  come from those cells' own `probe.jsonl` and `steps.jsonl`, not from tiny CPU runs. Six soft thresholds differ from v1
+  (`loss_spike`, `p_up_constant`, `sigma_collapse`, `sigma_explode`, `gap_growth`, `val_far_below_baseline`); the hard
+  ones and the cadence are equal (a test pins both). `grad_share_*` keep v1's structural values, because
+  `PROBE_GRADIENTS: true` fails on the GPU (NT-356 calibrates them after NT-354). SPEC, numbers and limits:
+  `runs/experiments/monitor_v2/REPORT.md`.
+- **The cause of `val_far_below_baseline`** quotes the healthy levels of the file in use, both nats above the base-rate
+  BCE: a typical epoch (the median over every evaluated epoch) and the median run's worst epoch. v1: +0.06 and +0.19
+  (NT-327's 157 runs that evaluate it); v2: +0.03 and +0.29 (its 18 cells). They live in
+  `training.monitor.VAL_BASELINE_HEALTHY`, which a test recomputes from both calibration sets; a file without recorded
+  levels says so.
 - **Recalibrating (a new version only).** v2 was made by `runs/experiments/monitor_v2/calibrate_v2.py`. It calls this
   script's functions on an explicit list of cells and feeds `tiny_rule` the cells' own `probe.jsonl` and `steps.jsonl`.
   `PYTHONPATH=<checkout>/src CUDA_VISIBLE_DEVICES=-1 python scripts/calibrate_monitor.py --runs runs --out <dir>` replays
