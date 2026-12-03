@@ -1,0 +1,53 @@
+stored prediction files scored: 424 (heads x horizons: 3816); refused by the guard: 0; unreadable (other formats): 14
+bound: |AUC - 0.5| <= max(0.25, 5 null SE on n_eff = N // horizon bars)
+max |AUC - 0.5| over stored prediction files: 0.0663
+eval_report_*.json direction AUCs read: 1323
+max |AUC - 0.5| over eval reports: 0.0701
+max |AUC - 0.5| 0.0701
+
+the 15 largest, stored prediction files (|AUC-0.5|, AUC, bound, head, horizon, file):
+  0.0663  0.4337  0.250  calibrated P(up) h0  scenarios\reference_default\20260929T094723Z-82a848f-7d9a6fef-default__f-1__s2\predictions_cal.npz
+  0.0663  0.4337  0.250  P(up)            h0  scenarios\reference_default\20260929T094723Z-82a848f-7d9a6fef-default__f-1__s2\predictions_cal.npz
+  0.0619  0.5619  0.250  delta            h2  scenarios\reference_default\20260929T091815Z-82a848f-dc68ab72-default__f-3__s0\predictions_oos.npz
+  0.0599  0.5599  0.380  delta            h2  scenarios\micro_pnl_e2\20260929T205905Z-3ffb863-ebf75e2e-lam_b__f-2__s1\predictions_cal.npz
+  0.0587  0.5587  0.380  delta            h2  scenarios\micro_l2\20260930T035258Z-ce1e2ed-e73ae16f-ece_low__f-2__s0\predictions_cal.npz
+  0.0583  0.5583  0.250  calibrated P(up) h0  scenarios\acc_recheck_h2\20261127T215444Z-e3f02624-57911e3b-var_context__f-8__s0-125511\predictions_oos.npz
+  0.0583  0.5583  0.250  P(up)            h0  scenarios\acc_recheck_h2\20261127T215444Z-e3f02624-57911e3b-var_context__f-8__s0-125511\predictions_oos.npz
+  0.0567  0.5567  0.380  delta            h2  scenarios\micro_l2\20260930T035931Z-ce1e2ed-b782ee25-calib_low__f-2__s0\predictions_cal.npz
+  0.0558  0.5558  0.250  delta            h2  scenarios\acc_recheck_h2\20261127T215444Z-e3f02624-57911e3b-var_context__f-8__s0-125511\predictions_oos.npz
+  0.0553  0.5553  0.380  delta            h2  scenarios\micro_l2\20260930T041123Z-ce1e2ed-8e47165b-focal__f-2__s2\predictions_cal.npz
+  0.0552  0.5552  0.380  delta            h2  scenarios\micro_l2\20260930T040844Z-ce1e2ed-ad958ab6-focal__f-2__s1\predictions_cal.npz
+  0.0542  0.5542  0.380  delta            h2  scenarios\micro_pnl_e1\20260929T180021Z-80fd54c-d716bdeb-db26__f-2__s2\predictions_cal.npz
+  0.0541  0.5541  0.250  delta            h2  scenarios\funnel_night_v1_confirm\20261201T204941Z-006d0d20-7fe61ec0-hygiene__f-8__s0-ea9dd3\predictions_oos.npz
+  0.0536  0.5536  0.380  delta            h2  scenarios\micro_pnl_e2\20260929T205134Z-3ffb863-bd7a4655-lam_a__f-2__s1\predictions_cal.npz
+  0.0535  0.5535  0.250  calibrated P(up) h2  scenarios\funnel_night_v1_attrib\20261201T221754Z-006d0d20-bbacd18e-hyg_noLET__f-9__s0-38921e\predictions_oos.npz
+
+the 10 largest, eval reports (|AUC-0.5|, AUC, horizon, file):
+  0.0701  0.5701  h1  scenarios\monitor_v2_noprobe\20261203T164749Z-31e4106a-35208446-noprobe__f-3__s1-97af37\eval_report_dev.json
+  0.0665  0.5665  h0  scenarios\acc_recheck_h2\20261127T215444Z-e3f02624-57911e3b-var_context__f-8__s0-125511\eval_report_dev.json
+  0.0640  0.5640  h2  scenarios\monitor_v2_noprobe\20261203T164749Z-31e4106a-35208446-noprobe__f-3__s1-97af37\eval_report_dev.json
+  0.0619  0.5619  h1  scenarios\acc_recheck_h1\20261127T212506Z-e3f02624-8157d8fb-chan_norm__f-3__s0-267f40\eval_report_dev.json
+  0.0615  0.5615  h0  scenarios\funnel_night_v1_confirm\20261201T204941Z-006d0d20-7fe61ec0-hygiene__f-8__s0-ea9dd3\eval_report_dev.json
+  0.0608  0.5608  h2  scenarios\funnel_night_v1_confirm\20261201T204941Z-006d0d20-7fe61ec0-hygiene__f-8__s0-ea9dd3\eval_report_dev.json
+  0.0603  0.5603  h0  scenarios\funnel_night_v1_confirm\20261201T205726Z-006d0d20-854bd776-hygiene__f-8__s1-ea9dd3\eval_report_dev.json
+  0.0598  0.5598  h1  scenarios\monitor_v2_noprobe\20261203T164148Z-31e4106a-4bcf8a8a-noprobe__f-3__s0-97af37\eval_report_dev.json
+  0.0597  0.5597  h2  scenarios\acc_recheck_seeds\20261127T173951Z-034e70ee-02b97f48-control__f-92__s1-4a6e68\eval_report_dev.json
+  0.0596  0.5596  h0  scenarios\funnel_night_v1_attrib\20261201T221754Z-006d0d20-bbacd18e-hyg_noLET__f-9__s0-38921e\eval_report_dev.json
+
+refused by the guard:
+
+unreadable:
+  gates\m1a\predictions_cal.npz: ValueError: D:\Разобрать\nt\neural_trade\runs\gates\m1a\predictions_cal.npz: not a PredictionFrame.save_npz file (no format_version)
+  gates\m1a\predictions_test.npz: ValueError: D:\Разобрать\nt\neural_trade\runs\gates\m1a\predictions_test.npz: not a PredictionFrame.save_npz file (no format_version)
+  gates\m1b\predictions_cal.npz: ValueError: D:\Разобрать\nt\neural_trade\runs\gates\m1b\predictions_cal.npz: not a PredictionFrame.save_npz file (no format_version)
+  gates\m1b\predictions_test.npz: ValueError: D:\Разобрать\nt\neural_trade\runs\gates\m1b\predictions_test.npz: not a PredictionFrame.save_npz file (no format_version)
+  gates\m2\predictions_cal.npz: ValueError: D:\Разобрать\nt\neural_trade\runs\gates\m2\predictions_cal.npz: not a PredictionFrame.save_npz file (no format_version)
+  gates\m2\predictions_test.npz: ValueError: D:\Разобрать\nt\neural_trade\runs\gates\m2\predictions_test.npz: not a PredictionFrame.save_npz file (no format_version)
+  gates\m3\predictions_cal.npz: ValueError: D:\Разобрать\nt\neural_trade\runs\gates\m3\predictions_cal.npz: not a PredictionFrame.save_npz file (no format_version)
+  gates\m3\predictions_test.npz: ValueError: D:\Разобрать\nt\neural_trade\runs\gates\m3\predictions_test.npz: not a PredictionFrame.save_npz file (no format_version)
+  gates\m4\predictions_cal.npz: ValueError: D:\Разобрать\nt\neural_trade\runs\gates\m4\predictions_cal.npz: not a PredictionFrame.save_npz file (no format_version)
+  gates\m4\predictions_test.npz: ValueError: D:\Разобрать\nt\neural_trade\runs\gates\m4\predictions_test.npz: not a PredictionFrame.save_npz file (no format_version)
+  gates\m5\predictions_cal.npz: ValueError: D:\Разобрать\nt\neural_trade\runs\gates\m5\predictions_cal.npz: not a PredictionFrame.save_npz file (no format_version)
+  gates\m5\predictions_test.npz: ValueError: D:\Разобрать\nt\neural_trade\runs\gates\m5\predictions_test.npz: not a PredictionFrame.save_npz file (no format_version)
+  gates\m6\predictions_cal.npz: ValueError: D:\Разобрать\nt\neural_trade\runs\gates\m6\predictions_cal.npz: not a PredictionFrame.save_npz file (no format_version)
+  gates\m6\predictions_test.npz: ValueError: D:\Разобрать\nt\neural_trade\runs\gates\m6\predictions_test.npz: not a PredictionFrame.save_npz file (no format_version)

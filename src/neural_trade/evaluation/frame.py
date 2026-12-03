@@ -15,6 +15,31 @@ HORIZONS = REFERENCE_HORIZONS
 NPZ_FORMAT_VERSION = 1          # PredictionFrame.save_npz / load_npz
 NPZ_EXTRA_PREFIX = "extra__"
 
+#: NT-310, the future-information guard (:func:`check_future_information`). An honest direction forecast
+#: a horizon of several bars ahead ranks up and down moves barely better than a coin: every stored run's
+#: direction AUC lies within 0.5 +- 0.071 (runs/impl_logs/nt-310/stored_auc_scan.txt: 424 stored prediction
+#: files and 1,323 eval-report AUCs, 2026-12-04).
+#: An AUC outside 0.5 +- 0.25 (that is, above 0.75 or below 0.25) means the scores rank three pairs of moves
+#: in four the right way, which only information about the realised move gives (a P(up) built from the
+#: target scores 1.0). On a short block the bound widens to FUTURE_INFO_Z null standard errors on the
+#: effective samples, n_eff = N // horizon bars (D-012), so a few dozen overlapping labels cannot trip it.
+FUTURE_INFO_AUC_MARGIN = 0.25
+FUTURE_INFO_Z = 5.0
+
+
+class AlignmentError(ValueError):
+    """Predictions and the outcomes or anchors they are scored against do not line up (NT-310)."""
+
+
+class FutureInformationError(ValueError):
+    """A forecast scores better than any honest forecast can: it has seen the realised outcome (NT-310)."""
+
+
+def _same_length(values: np.ndarray, n: int, name: str, split: str) -> np.ndarray:
+    if len(values) != n:
+        raise AlignmentError(f"PredictionFrame ({split}): {name} has {len(values)} rows, last_close {n}")
+    return values
+
 
 @dataclass
 class PredictionFrame:
@@ -41,16 +66,29 @@ class PredictionFrame:
     meta: dict = field(default_factory=dict)
 
     def __post_init__(self):
+        # NT-310: every per-sample array must have one row per anchor. A longer or shorter array used to be
+        # cut to len(last_close) silently, which hides a misaligned block; now it raises.
         self.y = np.asarray(self.y, dtype=float)
         self.last_close = np.asarray(self.last_close, dtype=float).reshape(-1)
         n = len(self.last_close)
+        if self.y.shape[0] != n:
+            raise AlignmentError(f"PredictionFrame ({self.split}): y has {self.y.shape[0]} rows, last_close {n}")
         keys = keys_of(self.delta)
         for name in ("delta", "direction_prob", "variance_scaled"):
             d = getattr(self, name)
-            setattr(self, name, {h: np.asarray(d[h], dtype=float).reshape(-1)[:n] for h in keys})
+            setattr(self, name, {h: _same_length(np.asarray(d[h], dtype=float).reshape(-1), n,
+                                                 f"{name}[{h}]", self.split) for h in keys})
         if self.direction_prob_calibrated is not None:
-            self.direction_prob_calibrated = {h: np.asarray(v, float).reshape(-1)[:n]
-                                              for h, v in self.direction_prob_calibrated.items()}
+            self.direction_prob_calibrated = {
+                h: _same_length(np.asarray(v, float).reshape(-1), n, f"direction_prob_calibrated[{h}]", self.split)
+                for h, v in self.direction_prob_calibrated.items()}
+        if self.intervals is not None:
+            for h, (lo, hi) in self.intervals.items():
+                _same_length(np.asarray(lo).reshape(-1), n, f"intervals[{h}] lower", self.split)
+                _same_length(np.asarray(hi).reshape(-1), n, f"intervals[{h}] upper", self.split)
+        if self.X_raw is not None and len(self.X_raw) != n:
+            raise AlignmentError(f"PredictionFrame ({self.split}): X_raw has {len(self.X_raw)} windows, "
+                                 f"last_close {n}")
 
     def __len__(self):
         return len(self.last_close)
@@ -102,8 +140,8 @@ class PredictionFrame:
                     tuple(result.config.HORIZON_STEPS), split, cal.get("direction_prob"), cal.get("intervals"),
                     X_raw)
         # evaluate() scores the raw price heads and records the betas from these (report.delta_raw group)
-        frame.meta["delta_raw"] = {h: np.asarray(preds["delta"][h], float).reshape(-1)[:len(frame)]
-                                   for h in frame.horizons}
+        frame.meta["delta_raw"] = {h: _same_length(np.asarray(preds["delta"][h], float).reshape(-1), len(frame),
+                                                   f"raw delta[{h}]", split) for h in frame.horizons}
         sig = getattr(result.calibration_pipeline, "direction_signal", None)
         if callable(sig):
             frame.meta["direction_signal"] = {h: str(v) for h, v in sig().items()}
@@ -199,3 +237,129 @@ class PredictionFrame:
                 frame.meta["direction_signal"] = {h: str(v) for h, v in dsig.items()}
             frame.meta["extra"] = {k[len(NPZ_EXTRA_PREFIX):]: z[k] for k in z.files if k.startswith(NPZ_EXTRA_PREFIX)}
         return frame
+
+
+# ---------------------------------------------------------------------- alignment and leak guards (NT-310)
+def anchor_timestamps(df, anchor_bars) -> np.ndarray:
+    """The ISO timestamps of ``df`` at the bar positions ``anchor_bars`` (the ``timestamp`` or ``Date``
+    column; an empty array when ``df`` has neither): the strings ``experiments.scorer.save_predictions``
+    stores as ``anchor_timestamp``."""
+    col = "timestamp" if "timestamp" in df.columns else ("Date" if "Date" in df.columns else None)
+    if col is None:
+        return np.asarray([], dtype=str)
+    times = df[col]
+
+    def iso(ts) -> str:
+        try:
+            return ts.isoformat()
+        except AttributeError:
+            return str(ts)
+
+    return np.asarray([iso(times.iloc[int(i)]) for i in np.asarray(anchor_bars).reshape(-1)], dtype=str)
+
+
+def check_block_alignment(frame: "PredictionFrame", block: Mapping[str, Any], *, run: Optional[str] = None,
+                          what: str = "out-of-sample block", df=None, stored_timestamps=None,
+                          rtol: float = 1e-6) -> None:
+    """Raise :class:`AlignmentError` unless ``frame`` lines up anchor by anchor with the rebuilt ``block``
+    (a ``data.processor.split_arrays`` block: ``y``, ``last_close``, ``anchor_bar``).
+
+    * The lengths are equal (nothing is truncated).
+    * ``stored_timestamps`` (the anchor timestamps stored with the predictions, ``predictions_*.npz``
+      ``anchor_timestamp``), when given, equal the rebuilt block's anchor timestamps (from ``df``) exactly.
+    * Every row's last close and realised targets equal the block's (relative tolerance ``rtol`` of the
+      price, which a float32 round-off stays within and a one-bar shift does not). A TrainResult carries no
+      anchor timestamps; this content check is how its anchors are tied to the rebuilt block's.
+
+    The message names the run and the first mismatching anchor (its timestamp when ``df`` has one).
+    """
+    who = f"run {run}" if run else "the run"
+    n, nb = len(frame), len(np.asarray(block["last_close"]).reshape(-1))
+    if n != nb:
+        raise AlignmentError(f"{who}: {n} predictions against {nb} anchors in the rebuilt {what}: the lengths differ")
+    bars = np.asarray(block.get("anchor_bar", np.arange(n))).reshape(-1)
+    rebuilt = anchor_timestamps(df, bars) if df is not None else None
+    if rebuilt is not None and len(rebuilt) == 0:
+        rebuilt = None
+
+    def label(k: int) -> str:
+        return f"row {k}, anchor {rebuilt[k]}" if rebuilt is not None else f"row {k}, anchor bar {int(bars[k])}"
+
+    if stored_timestamps is not None:
+        stored = np.asarray(stored_timestamps).astype(str).reshape(-1)
+        if rebuilt is None:
+            raise AlignmentError(f"{who}: the predictions carry anchor timestamps but the rebuilt {what} has none "
+                                 "to compare them with")
+        if len(stored) != n:
+            raise AlignmentError(f"{who}: {len(stored)} stored anchor timestamps against {n} predictions")
+        bad = np.flatnonzero(stored != rebuilt)
+        if bad.size:
+            k = int(bad[0])
+            raise AlignmentError(f"{who}: the predictions' anchor timestamps differ from the rebuilt {what}'s at "
+                                 f"{bad.size} of {n} anchors; the first mismatching anchor is row {k}: stored "
+                                 f"{stored[k]}, rebuilt {rebuilt[k]}")
+    lc_b = np.asarray(block["last_close"], dtype=float).reshape(-1)
+    y_b = np.asarray(block["y"], dtype=float)
+    if y_b.shape != frame.y.shape:
+        raise AlignmentError(f"{who}: realised targets of shape {frame.y.shape} against {y_b.shape} in the rebuilt "
+                             f"{what}")
+    tol = rtol * np.abs(lc_b) + 1e-8
+    bad_lc = ~(np.abs(frame.last_close - lc_b) <= tol) & ~(np.isnan(frame.last_close) & np.isnan(lc_b))
+    dy = np.abs(frame.y - y_b).reshape(n, -1)
+    bad_y = ~(dy <= tol[:, None]) & ~(np.isnan(frame.y) & np.isnan(y_b)).reshape(n, -1)
+    bad = np.flatnonzero(bad_lc | bad_y.any(axis=1))
+    if bad.size:
+        k = int(bad[0])
+        raise AlignmentError(f"{who}: the predictions do not line up with the rebuilt {what}: {bad.size} of {n} "
+                             f"anchors differ in last close or realised target; the first mismatching anchor is "
+                             f"{label(k)}: last close {frame.last_close[k]:.6g} against {lc_b[k]:.6g}")
+
+
+def direction_auc(score, y) -> Tuple[float, int, int]:
+    """(AUC of ``score`` for ``y > 0`` against ``y < 0``, n up, n down); zero moves and non-finite values are
+    left out; NaN when one side is empty. Ties get the mid rank."""
+    from scipy.stats import rankdata
+
+    score, y = np.asarray(score, float).reshape(-1), np.asarray(y, float).reshape(-1)
+    keep = np.isfinite(score) & np.isfinite(y) & (y != 0)
+    up = y[keep] > 0
+    n1, n2 = int(up.sum()), int((~up).sum())
+    if not n1 or not n2:
+        return float("nan"), n1, n2
+    ranks = rankdata(score[keep])
+    return float((ranks[up].sum() - n1 * (n1 + 1) / 2.0) / (n1 * n2)), n1, n2
+
+
+def check_future_information(frame: "PredictionFrame", *, run: Optional[str] = None,
+                             margin: float = FUTURE_INFO_AUC_MARGIN, z: float = FUTURE_INFO_Z) -> Dict[str, Any]:
+    """Raise :class:`FutureInformationError` when a head ranks the realised moves better than an honest
+    forecast can (see FUTURE_INFO_AUC_MARGIN): per horizon, the direction AUC of the raw P(up), the calibrated
+    P(up) and the served delta must lie within 0.5 +- max(``margin``, ``z`` null standard errors on the
+    effective samples, n_eff = N // horizon bars, D-012). Returns ``{horizon: {head: (auc, bound)}}``."""
+    out: Dict[str, Any] = {}
+    hits = []
+    steps = tuple(int(s) for s in frame.horizon_steps)
+    for i, h in enumerate(frame.horizons):
+        step = max(1, steps[i] if i < len(steps) else 1)
+        heads = {"P(up)": frame.direction_prob[h], "delta": frame.delta[h]}
+        if frame.direction_prob_calibrated is not None and h in frame.direction_prob_calibrated:
+            heads["calibrated P(up)"] = frame.direction_prob_calibrated[h]
+        out[h] = {}
+        for name, score in heads.items():
+            auc, n1, n2 = direction_auc(score, frame.y[:, i])
+            if not np.isfinite(auc):
+                continue
+            n_eff = max(2, (n1 + n2) // step)
+            e1 = max(1.0, n_eff * n1 / (n1 + n2))
+            e2 = max(1.0, n_eff - e1)
+            se0 = float(np.sqrt((e1 + e2 + 1.0) / (12.0 * e1 * e2)))      # Hanley-McNeil's null SE at AUC 0.5
+            bound = max(float(margin), float(z) * se0)
+            out[h][name] = (auc, bound)
+            if abs(auc - 0.5) > bound:
+                hits.append(f"{h} {name} AUC {auc:.4f} (n_eff {n_eff}, allowed 0.5 +- {bound:.3f})")
+    if hits:
+        who = f"run {run}" if run else "the run"
+        raise FutureInformationError(
+            f"{who}: a forecast ranks the realised moves better than any honest forecast can, so it has seen the "
+            f"outcome (a misaligned or leaked target): " + "; ".join(hits))
+    return out

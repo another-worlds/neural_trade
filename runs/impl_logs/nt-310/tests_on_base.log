@@ -1,0 +1,60 @@
+base commit 9e414774 (src and tests from git archive) + tests/test_prediction_alignment_nt310.py of nt-310
+        if _calib.get("calib_failed"):
+            # NT-111: a run whose pre-training loss-weight calibration failed must not be scored and
+            # same way as any other scoring failure and marks the run "failed" in result.json.
+                f"loss-weight calibration failed (CALIB_MODE={_calib.get('calib_mode', '?')}): "
+2026-12-04 00:11:28.558205: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+FAILED tests/test_prediction_alignment_nt310.py::test_a_prediction_frame_refuses_arrays_of_another_length_instead_of_truncating[delta]
+FAILED tests/test_prediction_alignment_nt310.py::test_a_prediction_frame_refuses_arrays_of_another_length_instead_of_truncating[variance_scaled]
+FAILED tests/test_prediction_alignment_nt310.py::test_a_prediction_frame_refuses_arrays_of_another_length_instead_of_truncating[calibrated]
+FAILED tests/test_prediction_alignment_nt310.py::test_a_prediction_frame_refuses_arrays_of_another_length_instead_of_truncating[direction_prob]
+FAILED tests/test_prediction_alignment_nt310.py::test_a_prediction_frame_refuses_arrays_of_another_length_instead_of_truncating[intervals]
+FAILED tests/test_prediction_alignment_nt310.py::test_a_prediction_frame_refuses_arrays_of_another_length_instead_of_truncating[y]
+FAILED tests/test_prediction_alignment_nt310.py::test_the_legacy_metrics_refuse_predictions_of_another_length
+FAILED tests/test_prediction_alignment_nt310.py::test_canary_stored_anchor_timestamps_one_bar_off_are_refused_on_load
+FAILED tests/test_prediction_alignment_nt310.py::test_canary_a_one_bar_shift_of_the_run_is_refused_by_the_scorer_naming_the_run_and_anchor
+FAILED tests/test_prediction_alignment_nt310.py::test_the_guard_also_runs_at_the_walk_forward_and_cli_scoring_sites
+FAILED tests/test_prediction_alignment_nt310.py::test_the_future_information_bound_lets_honest_and_short_noisy_blocks_through
+FAILED tests/test_prediction_alignment_nt310.py::test_canary_a_p_up_built_from_the_realised_target_trips_the_future_information_guard
+FAILED tests/test_prediction_alignment_nt310.py::test_the_stored_auc_scan_backs_the_bound
+13 failed, 3 warnings in 24.22s
+test_a_prediction_frame_refuses_arrays_of_another_length_instead_of_truncating[variance_scaled]
+test_a_prediction_frame_refuses_arrays_of_another_length_instead_of_truncating[delta]
+test_a_prediction_frame_refuses_arrays_of_another_length_instead_of_truncating[calibrated]
+test_a_prediction_frame_refuses_arrays_of_another_length_instead_of_truncating[direction_prob]
+test_a_prediction_frame_refuses_arrays_of_another_length_instead_of_truncating[intervals]
+test_a_prediction_frame_refuses_arrays_of_another_length_instead_of_truncating[y]
+test_the_legacy_metrics_refuse_predictions_of_another_length
+test_canary_stored_anchor_timestamps_one_bar_off_are_refused_on_load
+test_canary_a_one_bar_shift_of_the_run_is_refused_by_the_scorer_naming_the_run_and_anchor
+test_the_guard_also_runs_at_the_walk_forward_and_cli_scoring_sites
+test_the_future_information_bound_lets_honest_and_short_noisy_blocks_through
+test_canary_a_p_up_built_from_the_realised_target_trips_the_future_information_guard
+test_the_stored_auc_scan_backs_the_bound
+E   Failed: DID NOT RAISE <class 'ValueError'>
+D:\Разобрать\nt\nt_qa\nt310\base\tests\test_prediction_alignment_nt310.py:76: Failed: DID NOT RAISE <class 'ValueError'>
+E   Failed: DID NOT RAISE <class 'ValueError'>
+D:\Разобрать\nt\nt_qa\nt310\base\tests\test_prediction_alignment_nt310.py:76: Failed: DID NOT RAISE <class 'ValueError'>
+E   Failed: DID NOT RAISE <class 'ValueError'>
+D:\Разобрать\nt\nt_qa\nt310\base\tests\test_prediction_alignment_nt310.py:76: Failed: DID NOT RAISE <class 'ValueError'>
+E   Failed: DID NOT RAISE <class 'ValueError'>
+D:\Разобрать\nt\nt_qa\nt310\base\tests\test_prediction_alignment_nt310.py:76: Failed: DID NOT RAISE <class 'ValueError'>
+E   Failed: DID NOT RAISE <class 'ValueError'>
+D:\Разобрать\nt\nt_qa\nt310\base\tests\test_prediction_alignment_nt310.py:76: Failed: DID NOT RAISE <class 'ValueError'>
+E   Failed: DID NOT RAISE <class 'ValueError'>
+D:\Разобрать\nt\nt_qa\nt310\base\tests\test_prediction_alignment_nt310.py:76: Failed: DID NOT RAISE <class 'ValueError'>
+E   Failed: DID NOT RAISE <class 'ValueError'>
+D:\Разобрать\nt\nt_qa\nt310\base\tests\test_prediction_alignment_nt310.py:88: Failed: DID NOT RAISE <class 'ValueError'>
+E   neural_trade.experiments.scorer.ScoringError: the run's test predictions (486) do not line up with FOLD_INDEX -1's rebuilt out-of-sample block (486)
+E   AssertionError: Regex pattern did not match.
+D:\Разобрать\nt\nt_qa\nt310\base\tests\test_prediction_alignment_nt310.py:106: AssertionError: Regex pattern did not match.
+E   TypeError: load_block() got an unexpected keyword argument 'arrays'
+D:\Разобрать\nt\nt_qa\nt310\base\tests\test_prediction_alignment_nt310.py:125: TypeError: load_block() got an unexpected keyword argument 'arrays'
+E   Failed: DID NOT RAISE <class 'neural_trade.experiments.scorer.ScoringError'>
+D:\Разобрать\nt\nt_qa\nt310\base\tests\test_prediction_alignment_nt310.py:149: Failed: DID NOT RAISE <class 'neural_trade.experiments.scorer.ScoringError'>
+E   ImportError: cannot import name 'AlignmentError' from 'neural_trade.evaluation.frame' (D:\Разобрать\nt\nt_qa\nt310\base\src\neural_trade\evaluation\frame.py)
+D:\Разобрать\nt\nt_qa\nt310\base\tests\test_prediction_alignment_nt310.py:157: ImportError: cannot import name 'AlignmentError' from 'neural_trade.evaluation.frame' (D:\Разобрать\nt\nt_qa\nt310\base\src\neural_trade\evaluation\frame
+E   ImportError: cannot import name 'FUTURE_INFO_AUC_MARGIN' from 'neural_trade.evaluation.frame' (D:\Разобрать\nt\nt_qa\nt310\base\src\neural_trade\evaluation\frame.py)
+D:\Разобрать\nt\nt_qa\nt310\base\tests\test_prediction_alignment_nt310.py:184: ImportError: cannot import name 'FUTURE_INFO_AUC_MARGIN' from 'neural_trade.evaluation.frame' (D:\Разобрать\nt\nt_qa\nt310\base\src\neural_trade\evaluati
+E   ImportError: cannot import name 'FUTURE_INFO_AUC_MARGIN' from 'neural_trade.evaluation.frame' (D:\Разобрать\nt\nt_qa\nt310\base\src\neural_trade\evaluation\frame.py)
+D:\Разобрать\nt\nt_qa\nt310\base\tests\test_prediction_alignment_nt310.py:208: ImportError: cannot import name 'FUTURE_INFO_AUC_MARGIN' from 'neural_trade.evaluation.frame' (D:\Разобрать\nt\nt_qa\nt310\base\src\neural_trade\evaluati
