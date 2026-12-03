@@ -13,9 +13,9 @@
   "options",
   "recommendation",
   "default",
-  "default_from",
   "reversible",
-  "never",
+  "delegable",
+  "never_hits",
   "items",
   "age_days"
  ],
@@ -80,27 +80,20 @@
    "pattern": "^[a-z]$"
   },
   "default": {
-   "type": [
-    "string",
-    "null"
-   ],
-   "pattern": "^[a-z]$"
-  },
-  "default_from": {
-   "enum": [
-    "content.py",
-    "STATUS",
-    null
-   ]
+   "type": "string",
+   "minLength": 1
   },
   "reversible": {
    "type": "boolean"
   },
-  "never": {
+  "delegable": {
+   "type": "boolean"
+  },
+  "never_hits": {
    "type": "array",
    "items": {
     "type": "string",
-    "minLength": 1
+    "pattern": "^[a-z_]+$"
    }
   },
   "items": {
@@ -115,5 +108,5 @@
    "minimum": 0
   }
  },
- "description": "Russian texts from docs/hub/content.py QUESTIONS; the id, group and date asked from STATUS \"Waiting for the owner\". `default` is the option that holds while the owner has not answered (null: not stated). A question is not reversible for the delegate when it touches an entry of the never-list (`never`, delegation.json)."
+ "description": "Russian texts from docs/hub/content.py QUESTIONS; the id, group and date asked from STATUS \"Waiting for the owner\". `default` (what holds while the owner has not answered, Russian) and `reversible` are the lead's, from content.py only. `delegable` is false when the question's STATUS lines touch an entry of the never-list (`never_hits`, delegation.json): the owner's delegate never takes it."
 }

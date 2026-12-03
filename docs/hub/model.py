@@ -55,7 +55,8 @@ RECENT_DAYS = 14   # backlog["done_recent"]: items done in this many days before
 WORDS = {"one": 1, "once": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6}
 
 # Words in a question's STATUS lines that put it on the delegation's never-list (docs/hub/delegation.json `never`).
-# A question that touches one is not reversible for the owner's delegate (OPERATING_MODEL "Role holders and delegation").
+# A question that touches one is not delegable: the owner's delegate never takes it (OPERATING_MODEL "Role holders and
+# delegation"). Delegable is not reversible: reversibility is the lead's judgement, in content.py.
 NEVER_MATCH = {
     "gpu_over_limit": r"GPU-h|GPU time|GPU for|over the cap",
     "publish": r"publish",
@@ -244,19 +245,19 @@ def questions(c, status, delegation, items, today):
         q = by_id.get(qid, {})
         opts = [{"key": k, "text": t, "rec": bool(r)} for k, t, r in q.get("options", [])]
         rec = next((o["key"] for o in opts if o["rec"]), None)
-        default, default_from = q.get("default"), "content.py" if q.get("default") else None
-        if not default:
-            w = re.search(r"Until you answer, it is (\w+)|the default `?(\w+)`?", norm(lines))
-            word = w and (w.group(1) or w.group(2))
-            k = word and re.search(r"\(([a-z])\) " + re.escape(word) + r"\b", lines)
-            default, default_from = (k.group(1), "STATUS") if k else (None, None)
+        # never-list hits: whether the owner's delegate may take the question at all (delegable), a property apart from
+        # reversibility, which is the lead's judgement in content.py
         hits = [n["id"] for n in delegation["never"] if re.search(NEVER_MATCH.get(n["id"], r"(?!)"), norm(lines))]
-        reversible = q["reversible"] if "reversible" in q else not hits
-        out.append({"id": qid, "state": group, "asked": asked, "title": q.get("title", ""), "text": q.get("text", ""),
-                    "blocks": q.get("blocks", ""), "options": opts, "recommendation": rec, "default": default,
-                    "default_from": default_from, "reversible": reversible, "never": hits,
-                    "items": [i for i in ids_in(lines) if i in items],
-                    "age_days": max(0, (today - date.fromisoformat(asked)).days)})
+        rec_ = {"id": qid, "state": group, "asked": asked, "title": q.get("title", ""), "text": q.get("text", ""),
+                "blocks": q.get("blocks", ""), "options": opts, "recommendation": rec,
+                "delegable": not hits, "never_hits": hits,
+                "items": [i for i in ids_in(lines) if i in items],
+                "age_days": max(0, (today - date.fromisoformat(asked)).days)}
+        # `default` and `reversible` come only from content.py; a question without them fails validation (required)
+        for key in ("default", "reversible"):
+            if key in q:
+                rec_[key] = q[key]
+        out.append(rec_)
     return out
 
 
@@ -328,21 +329,31 @@ def _status_bullet(status, label):
     return norm(m.group(0)) if m else ""
 
 
-def raid(status, items, qs, deadline_days, today_status):
-    """RAID entries derived from STATUS by fixed rules (likelihood and impact on a 1-3 scale are the rule's estimate):
+def slug(text, words=5):
+    """A stable id part from a text: its first `words` words, lower case, letters and digits joined by '-'."""
+    return "-".join(re.findall(r"[a-z0-9]+", text.lower())[:words]) or "x"
 
-    - issue: each entry of "Known defects", and each blocked item (likelihood 3; impact by the item's priority:
-      P0/P1 3, P2 2, P3 1, none 2; owner role: the item's role; review: the STATUS date);
-    - assumption: the "Data:" line (likelihood 2; owner: the owner when it names a question);
-    - risk: "Model quality" when it says the network is level with the simple models, not above them (likelihood 2,
-      impact 3, owner: the owner; the question about the architecture path is its response);
-    - dependency: each live owner question (likelihood 3 once it waited `deadline_days`, else 2; impact by the
-      priority of the items it names; review: the date asked plus `deadline_days`).
+
+def raid(status, items, qs, deadline_days, today_status):
+    """RAID entries derived from STATUS by fixed rules (likelihood and impact on a 1-3 scale are the rule's estimate).
+
+    Each entry's `id` is stable between builds (NT-350 keys its Russian titles by it):
+
+    - `issue:<NT id>`: an entry of "Known defects" that names an item, or a blocked item (one id per item);
+      `issue:defect-<first words>` for a defect without an item. Likelihood 3; impact by the item's priority:
+      P0/P1 3, P2 2, P3 1, none 2; owner role: the item's role; review: the STATUS date.
+    - `assumption:data`: the "Data:" line (likelihood 2; owner: the owner when it names a question).
+    - `risk:model-quality`: "Model quality" when it says the network is level with the simple models, not above them
+      (likelihood 2, impact 3, owner: the owner; the question about the architecture path is its response).
+    - `dependency:question-<id>`: each live owner question (likelihood 3 once it waited `deadline_days`, else 2;
+      impact by the priority of the items it names; review: the date asked plus `deadline_days`).
     """
     out = []
 
-    def add(kind, title, lik, imp, owner, response, review, ids, question, quote, rule):
-        out.append({"id": f"R{len(out) + 1}", "kind": kind, "title": title, "likelihood": lik, "impact": imp,
+    def add(rid, kind, title, lik, imp, owner, response, review, ids, question, quote, rule):
+        if rid in {r["id"] for r in out}:
+            return
+        out.append({"id": rid, "kind": kind, "title": title, "likelihood": lik, "impact": imp,
                     "owner_role": owner, "response": response, "review": review, "items": ids, "question": question,
                     "source": {"file": "docs/STATUS.md", "section": None, "line": None, "quote": quote}, "rule": rule})
 
@@ -353,33 +364,34 @@ def raid(status, items, qs, deadline_days, today_status):
     body = re.sub(r"^- \*\*Known defects:\*\*\s*", "", defects).rstrip(".")
     for part in [p.strip() for p in body.split(";") if p.strip()]:
         ids = [i for i in ids_in(part) if i in items]
-        add("issue", part, 3, impact_of(ids, items), role_of(items[ids[0]]["role"]) if ids else "lead",
-            item_response(ids), today_status, ids, None, defects, "known defect")
+        add(f"issue:{ids[0]}" if ids else f"issue:defect-{slug(part)}", "issue", part, 3, impact_of(ids, items),
+            role_of(items[ids[0]]["role"]) if ids else "lead", item_response(ids), today_status, ids, None, defects,
+            "known defect")
     for k, v in items.items():
         if v["status"] == "blocked" and "off-plan" not in v.get("status_line", ""):
-            add("issue", f"{k} blocked: {v['title'][:80]}", 3, impact_of([k], items), "lead", item_response([k]),
-                today_status, [k], None, v["status_line"][:200] or k, "blocked item")
+            add(f"issue:{k}", "issue", f"{k} blocked: {v['title'][:80]}", 3, impact_of([k], items), "lead",
+                item_response([k]), today_status, [k], None, v["status_line"][:200] or k, "blocked item")
     data = _status_bullet(status, "Data:")
     if data:
         first = re.sub(r"^- \*\*Data:\*\*\s*", "", data).split(". ")[0]
         ids = [i for i in ids_in(first) if i in items]
         qm = re.search(r"question ([A-Z])\b", first)
-        add("assumption", first, 2, impact_of(ids, items), "owner" if qm else "lead",
+        add("assumption:data", "assumption", first, 2, impact_of(ids, items), "owner" if qm else "lead",
             (f"вопрос {qm.group(1)}; " if qm else "") + item_response(ids), today_status, ids,
             qm.group(1) if qm else None, data, "data caveat")
     quality = _status_bullet(status, "Model quality")
     if re.search(r"level with .*?not above them", quality):
         arch = next((q for q in qs if q["state"] == "live" and re.search(r"архитектур", q["title"])), None)
-        add("risk", re.search(r"level with [^.]*?not above them", quality).group(0), 2, 3, "owner",
+        add("risk:model-quality", "risk", re.search(r"level with [^.]*?not above them", quality).group(0), 2, 3, "owner",
             f"вопрос {arch['id']}" if arch else "вопрос не задан", today_status, [], arch["id"] if arch else None,
             quality[:300], "model quality level with the baselines")
     for q in qs:
         if q["state"] != "live":
             continue
         review = (date.fromisoformat(q["asked"]) + timedelta(days=deadline_days)).isoformat()
-        add("dependency", f"ответ владельца на вопрос {q['id']}: {q['title']}", 3 if q["age_days"] >= deadline_days else 2,
-            impact_of(q["items"], items), "owner",
-            f"вопрос {q['id']}; без ответа: " + (f"вариант {q['default']}" if q["default"] else "не указано"),
+        add(f"dependency:question-{q['id']}", "dependency", f"ответ владельца на вопрос {q['id']}: {q['title']}",
+            3 if q["age_days"] >= deadline_days else 2, impact_of(q["items"], items), "owner",
+            f"вопрос {q['id']}; без ответа: " + q.get("default", "не указано"),
             review, q["items"], q["id"], f"- **{q['id']}** ({q['asked']})", "live owner question")
     return out
 
@@ -661,6 +673,9 @@ def validate(model, repo_root=None):
             for e in v.iter_errors(rec):
                 path = "/".join(str(p) for p in e.absolute_path)
                 errors.append(f"{key}[{i}]{'.' + path if path else ''}: {e.message}")
+    raid_ids = [r.get("id") for r in model.get("raid", []) if isinstance(r, dict)]
+    if len(set(raid_ids)) != len(raid_ids):
+        errors.append(f"raid: an id repeats in {raid_ids}")
     role_ids = [r.get("id") for r in model.get("roles", []) if isinstance(r, dict)]
     if len(set(role_ids)) != len(role_ids):
         errors.append(f"roles: an id repeats in {role_ids}")

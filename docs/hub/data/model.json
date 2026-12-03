@@ -1,6 +1,6 @@
 {
  "meta": {
-  "sha": "0b7b2ebf",
+  "sha": "aa0d19c4",
   "date": "2026-12-03",
   "generator": "docs/hub/model.py",
   "sources": {
@@ -104,10 +104,8 @@
     }
    ],
    "recommendation": "b",
-   "default": "c",
-   "default_from": "STATUS",
-   "reversible": false,
-   "never": [
+   "delegable": false,
+   "never_hits": [
     "publish",
     "delete",
     "master_history",
@@ -116,7 +114,9 @@
     "delegation"
    ],
    "items": [],
-   "age_days": 0
+   "age_days": 0,
+   "default": "делегат выключен: агенты готовят, решаете вы",
+   "reversible": true
   },
   {
    "id": "H",
@@ -143,15 +143,15 @@
     }
    ],
    "recommendation": "a",
-   "default": null,
-   "default_from": null,
-   "reversible": false,
-   "never": [
+   "delegable": false,
+   "never_hits": [
     "publish",
     "direction"
    ],
    "items": [],
-   "age_days": 0
+   "age_days": 0,
+   "default": "хаб меняется только в рамках фаз P0 и P1; остальные рекомендации критики ждут",
+   "reversible": true
   },
   {
    "id": "G",
@@ -178,17 +178,17 @@
     }
    ],
    "recommendation": "a",
-   "default": null,
-   "default_from": null,
-   "reversible": false,
-   "never": [
+   "delegable": false,
+   "never_hits": [
     "gpu_over_limit",
     "reserved_cost"
    ],
    "items": [
     "NT-336"
    ],
-   "age_days": 0
+   "age_days": 0,
+   "default": "шаг остаётся медленнее, поиск причины стоит",
+   "reversible": true
   },
   {
    "id": "D",
@@ -215,14 +215,14 @@
     }
    ],
    "recommendation": "a",
-   "default": null,
-   "default_from": null,
-   "reversible": false,
-   "never": [
+   "delegable": false,
+   "never_hits": [
     "direction"
    ],
    "items": [],
-   "age_days": 2
+   "age_days": 2,
+   "default": "сеть остаётся на гигиене, новых шагов архитектуры нет",
+   "reversible": false
   },
   {
    "id": "F",
@@ -249,12 +249,12 @@
     }
    ],
    "recommendation": "b",
-   "default": null,
-   "default_from": null,
-   "reversible": true,
-   "never": [],
+   "delegable": true,
+   "never_hits": [],
    "items": [],
-   "age_days": 1
+   "age_days": 1,
+   "default": "автопилот только останавливает прогон и показывает диагноз",
+   "reversible": true
   },
   {
    "id": "A",
@@ -276,14 +276,14 @@
     }
    ],
    "recommendation": "a",
-   "default": null,
-   "default_from": null,
-   "reversible": false,
-   "never": [
+   "delegable": false,
+   "never_hits": [
     "environment"
    ],
    "items": [],
-   "age_days": 5
+   "age_days": 5,
+   "default": "каждая команда задаёт путь к коду вручную",
+   "reversible": true
   },
   {
    "id": "B",
@@ -310,14 +310,14 @@
     }
    ],
    "recommendation": "c",
-   "default": null,
-   "default_from": null,
-   "reversible": true,
-   "never": [],
+   "delegable": true,
+   "never_hits": [],
    "items": [
     "NT-308"
    ],
-   "age_days": 5
+   "age_days": 5,
+   "default": "длинный файл остаётся, выводы на нём идут с оговоркой",
+   "reversible": true
   },
   {
    "id": "Q1",
@@ -339,14 +339,14 @@
     }
    ],
    "recommendation": "a",
-   "default": null,
-   "default_from": null,
-   "reversible": false,
-   "never": [
+   "delegable": false,
+   "never_hits": [
     "direction"
    ],
    "items": [],
-   "age_days": 48
+   "age_days": 48,
+   "default": "VISION как есть, трек терминала на паузе",
+   "reversible": true
   },
   {
    "id": "Q2",
@@ -368,14 +368,14 @@
     }
    ],
    "recommendation": "a",
-   "default": null,
-   "default_from": null,
-   "reversible": false,
-   "never": [
+   "delegable": false,
+   "never_hits": [
     "direction"
    ],
    "items": [],
-   "age_days": 48
+   "age_days": 48,
+   "default": "терминал ждёт: трек на паузе",
+   "reversible": true
   },
   {
    "id": "Q3",
@@ -397,14 +397,14 @@
     }
    ],
    "recommendation": "a",
-   "default": null,
-   "default_from": null,
-   "reversible": false,
-   "never": [
+   "delegable": false,
+   "never_hits": [
     "reserved_cost"
    ],
    "items": [],
-   "age_days": 48
+   "age_days": 48,
+   "default": "в исследованиях издержки нулевые, счетов терминала нет",
+   "reversible": true
   },
   {
    "id": "Q5",
@@ -426,12 +426,12 @@
     }
    ],
    "recommendation": "a",
-   "default": null,
-   "default_from": null,
-   "reversible": true,
-   "never": [],
+   "delegable": true,
+   "never_hits": [],
    "items": [],
-   "age_days": 48
+   "age_days": 48,
+   "default": "терминал не запускается",
+   "reversible": true
   },
   {
    "id": "Q6",
@@ -453,12 +453,12 @@
     }
    ],
    "recommendation": "a",
-   "default": null,
-   "default_from": null,
-   "reversible": true,
-   "never": [],
+   "delegable": true,
+   "never_hits": [],
    "items": [],
-   "age_days": 48
+   "age_days": 48,
+   "default": "выбор библиотеки ждёт старта терминала",
+   "reversible": true
   },
   {
    "id": "Q7",
@@ -480,12 +480,12 @@
     }
    ],
    "recommendation": "a",
-   "default": null,
-   "default_from": null,
-   "reversible": true,
-   "never": [],
+   "delegable": true,
+   "never_hits": [],
    "items": [],
-   "age_days": 48
+   "age_days": 48,
+   "default": "объём первой версии решится при старте терминала",
+   "reversible": true
   },
   {
    "id": "S",
@@ -507,14 +507,14 @@
     }
    ],
    "recommendation": "a",
-   "default": null,
-   "default_from": null,
-   "reversible": false,
-   "never": [
+   "delegable": false,
+   "never_hits": [
     "environment"
    ],
    "items": [],
-   "age_days": 57
+   "age_days": 57,
+   "default": "правка настроек остаётся только на этом компьютере",
+   "reversible": true
   },
   {
    "id": "NT-143",
@@ -536,16 +536,16 @@
     }
    ],
    "recommendation": "a",
-   "default": null,
-   "default_from": null,
-   "reversible": false,
-   "never": [
+   "delegable": false,
+   "never_hits": [
     "environment"
    ],
    "items": [
     "NT-143"
    ],
-   "age_days": 57
+   "age_days": 57,
+   "default": "списка запретов в настройках нет, правила только в CLAUDE.md",
+   "reversible": true
   },
   {
    "id": "NT-144",
@@ -567,16 +567,16 @@
     }
    ],
    "recommendation": null,
-   "default": null,
-   "default_from": null,
-   "reversible": false,
-   "never": [
+   "delegable": false,
+   "never_hits": [
     "environment"
    ],
    "items": [
     "NT-144"
    ],
-   "age_days": 57
+   "age_days": 57,
+   "default": "окружение не трогаем",
+   "reversible": false
   },
   {
    "id": "NT-050",
@@ -598,14 +598,14 @@
     }
    ],
    "recommendation": "a",
-   "default": null,
-   "default_from": null,
-   "reversible": true,
-   "never": [],
+   "delegable": true,
+   "never_hits": [],
    "items": [
     "NT-050"
    ],
-   "age_days": 57
+   "age_days": 57,
+   "default": "большой перебор не запускается",
+   "reversible": true
   }
  ],
  "decisions": [
@@ -1589,7 +1589,7 @@
   },
   {
    "id": "NT-336",
-   "title": "The reference training step is 4.1% slower than on 2026-10-04: find the change (D-018)",
+   "title": "The reference training step is slower than on 2026-10-04 (4.1% first measured, 4.7% on a quiet machine): find ",
    "status": "blocked",
    "priority": "P1",
    "role": "experimenter (the bisection), then implementer (a fix)",
@@ -1601,30 +1601,30 @@
    "why": "blocked"
   },
   {
+   "id": "NT-349",
+   "title": "The hub's data model (phase P0): standard schemas, one generator from repository files, tolerances, the roles ",
+   "status": "in-progress",
+   "priority": "P1",
+   "role": "implementer; QA: `qa` (owner-visible numbers)",
+   "line": "in-progress (2026-12-03 evening): `implementer` (Opus medium) on `nt-349` from 45946645, worktree `D:/Разобрать/nt/nt_349` (filed the same day by the lead; the ",
+   "waits": null,
+   "holder": "implementer",
+   "worker": "implementer",
+   "step": "impl",
+   "why": "in progress"
+  },
+  {
    "id": "NT-351",
    "title": "Role holders: the owner's delegate and the newcomer test (D-079)",
    "status": "in-progress",
    "priority": "P1",
    "role": "lead (agent files, the hook, OPERATING_MODEL); QA: `qa`, batched with",
-   "line": "in-progress (2026-12-03, the lead)",
+   "line": "in-progress (2026-12-03, the lead): - done: `owner-delegate.md`, `agent_guard.py` (the hook run on owner-delegate allow, Explore allow, general-purpose deny), O",
    "waits": null,
    "holder": "lead",
    "worker": "lead",
    "step": "impl",
    "why": "in progress"
-  },
-  {
-   "id": "NT-349",
-   "title": "The hub's data model (phase P0): standard schemas, one generator from repository files, tolerances, the roles ",
-   "status": "todo",
-   "priority": "P1",
-   "role": "implementer; QA: `qa` (owner-visible numbers)",
-   "line": "todo (filed 2026-12-03 by the lead; the owner approved G0, D-079)",
-   "waits": null,
-   "holder": "lead",
-   "worker": "implementer",
-   "step": "crit",
-   "why": "STATUS Next"
   },
   {
    "id": "NT-350",
@@ -1798,7 +1798,7 @@
  ],
  "raid": [
   {
-   "id": "R1",
+   "id": "issue:NT-107",
    "kind": "issue",
    "title": "dollar units (NT-107)",
    "likelihood": 3,
@@ -1819,7 +1819,7 @@
    "rule": "known defect"
   },
   {
-   "id": "R2",
+   "id": "issue:defect-ewma-restarts-at-the-window",
    "kind": "issue",
    "title": "EWMA restarts at the window start",
    "likelihood": 3,
@@ -1838,7 +1838,7 @@
    "rule": "known defect"
   },
   {
-   "id": "R3",
+   "id": "issue:NT-322",
    "kind": "issue",
    "title": "NT-322",
    "likelihood": 3,
@@ -1859,7 +1859,7 @@
    "rule": "known defect"
   },
   {
-   "id": "R4",
+   "id": "issue:NT-337",
    "kind": "issue",
    "title": "`val_loss` flips 2 float32 ULP between processes (NT-337)",
    "likelihood": 3,
@@ -1880,7 +1880,7 @@
    "rule": "known defect"
   },
   {
-   "id": "R5",
+   "id": "issue:NT-051",
    "kind": "issue",
    "title": "NT-051 blocked: First stability-harness run on the reference setup against its pre-registered th",
    "likelihood": 3,
@@ -1901,7 +1901,7 @@
    "rule": "blocked item"
   },
   {
-   "id": "R6",
+   "id": "issue:NT-335",
    "kind": "issue",
    "title": "NT-335 blocked: Two identical compiled CPU runs in one process differ by about 4e-6",
    "likelihood": 3,
@@ -1922,9 +1922,9 @@
    "rule": "blocked item"
   },
   {
-   "id": "R7",
+   "id": "issue:NT-336",
    "kind": "issue",
-   "title": "NT-336 blocked: The reference training step is 4.1% slower than on 2026-10-04: find the change (",
+   "title": "NT-336 blocked: The reference training step is slower than on 2026-10-04 (4.1% first measured, 4",
    "likelihood": 3,
    "impact": 3,
    "owner_role": "lead",
@@ -1943,7 +1943,7 @@
    "rule": "blocked item"
   },
   {
-   "id": "R8",
+   "id": "assumption:data",
    "kind": "assumption",
    "title": "the long file is not Binance (NT-308, question B)",
    "likelihood": 2,
@@ -1964,7 +1964,7 @@
    "rule": "data caveat"
   },
   {
-   "id": "R9",
+   "id": "risk:model-quality",
    "kind": "risk",
    "title": "level with HAR and a 13-feature logistic on the same bars, not above them",
    "likelihood": 2,
@@ -1983,13 +1983,13 @@
    "rule": "model quality level with the baselines"
   },
   {
-   "id": "R10",
+   "id": "dependency:question-J",
    "kind": "dependency",
    "title": "ответ владельца на вопрос J: Насколько делегат владельца может решать за вас",
    "likelihood": 2,
    "impact": 2,
    "owner_role": "owner",
-   "response": "вопрос J; без ответа: вариант c",
+   "response": "вопрос J; без ответа: делегат выключен: агенты готовят, решаете вы",
    "review": "2026-12-24",
    "items": [],
    "question": "J",
@@ -2002,13 +2002,13 @@
    "rule": "live owner question"
   },
   {
-   "id": "R11",
+   "id": "dependency:question-H",
    "kind": "dependency",
    "title": "ответ владельца на вопрос H: Что делаем с хабом после критики",
    "likelihood": 2,
    "impact": 2,
    "owner_role": "owner",
-   "response": "вопрос H; без ответа: не указано",
+   "response": "вопрос H; без ответа: хаб меняется только в рамках фаз P0 и P1; остальные рекомендации критики ждут",
    "review": "2026-12-24",
    "items": [],
    "question": "H",
@@ -2021,13 +2021,13 @@
    "rule": "live owner question"
   },
   {
-   "id": "R12",
+   "id": "dependency:question-G",
    "kind": "dependency",
    "title": "ответ владельца на вопрос G: Время GPU на поиск замедления обучения",
    "likelihood": 2,
    "impact": 3,
    "owner_role": "owner",
-   "response": "вопрос G; без ответа: не указано",
+   "response": "вопрос G; без ответа: шаг остаётся медленнее, поиск причины стоит",
    "review": "2026-12-24",
    "items": [
     "NT-336"
@@ -2042,13 +2042,13 @@
    "rule": "live owner question"
   },
   {
-   "id": "R13",
+   "id": "dependency:question-D",
    "kind": "dependency",
    "title": "ответ владельца на вопрос D: Какой путь развития архитектуры сети",
    "likelihood": 2,
    "impact": 2,
    "owner_role": "owner",
-   "response": "вопрос D; без ответа: не указано",
+   "response": "вопрос D; без ответа: сеть остаётся на гигиене, новых шагов архитектуры нет",
    "review": "2026-12-22",
    "items": [],
    "question": "D",
@@ -2061,13 +2061,13 @@
    "rule": "live owner question"
   },
   {
-   "id": "R14",
+   "id": "dependency:question-F",
    "kind": "dependency",
    "title": "ответ владельца на вопрос F: Что автопилот обучения делает сам",
    "likelihood": 2,
    "impact": 2,
    "owner_role": "owner",
-   "response": "вопрос F; без ответа: не указано",
+   "response": "вопрос F; без ответа: автопилот только останавливает прогон и показывает диагноз",
    "review": "2026-12-23",
    "items": [],
    "question": "F",
@@ -2080,13 +2080,13 @@
    "rule": "live owner question"
   },
   {
-   "id": "R15",
+   "id": "dependency:question-A",
    "kind": "dependency",
    "title": "ответ владельца на вопрос A: Папка проекта: остаётся ли D:/Разобрать/nt",
    "likelihood": 2,
    "impact": 2,
    "owner_role": "owner",
-   "response": "вопрос A; без ответа: не указано",
+   "response": "вопрос A; без ответа: каждая команда задаёт путь к коду вручную",
    "review": "2026-12-19",
    "items": [],
    "question": "A",
@@ -2099,13 +2099,13 @@
    "rule": "live owner question"
   },
   {
-   "id": "R16",
+   "id": "dependency:question-B",
    "kind": "dependency",
    "title": "ответ владельца на вопрос B: Настоящая история Binance для проверки сети",
    "likelihood": 2,
    "impact": 3,
    "owner_role": "owner",
-   "response": "вопрос B; без ответа: не указано",
+   "response": "вопрос B; без ответа: длинный файл остаётся, выводы на нём идут с оговоркой",
    "review": "2026-12-19",
    "items": [
     "NT-308"
@@ -2418,7 +2418,7 @@
    "source": {
     "file": "docs/OPERATING_MODEL.md",
     "section": "Escalate to the owner",
-    "line": 304,
+    "line": 308,
     "quote": "GPU time over about **3 hours for one pre-registered study or other backlog item** (the sum over all runs in its SPEC: every variant, fold and seed, plus the judgement; splitting launches does not reset it), or any GPU job while the GPU is busy (RUNBOOK)."
    },
    "also": [],
@@ -2444,14 +2444,14 @@
    "source": {
     "file": "docs/OPERATING_MODEL.md",
     "section": "Sweeps and pre-registered studies",
-    "line": 244,
+    "line": 248,
     "quote": "**Cap** (lead's reading of D-024; the owner: \"optuna is measured, but can allow for overnight\"): one launch runs at most one night, about 12 GPU-hours (NT-030's `--max-hours` defaults to 12)."
    },
    "also": [
     {
      "file": "docs/OPERATING_MODEL.md",
      "section": "Escalate to the owner",
-     "line": 307,
+     "line": 311,
      "quote": "A sweep has its own cap instead: a budget over one night (about 12 GPU-hours) goes to the owner (above)."
     }
    ],
@@ -2466,7 +2466,7 @@
    "source": {
     "file": "docs/OPERATING_MODEL.md",
     "section": "Sweeps and pre-registered studies",
-    "line": 238,
+    "line": 242,
     "quote": "A **quick sweep** takes about 5 minutes wall-clock in total and needs no spec."
    },
    "also": [],
@@ -2481,7 +2481,7 @@
    "source": {
     "file": "docs/OPERATING_MODEL.md",
     "section": "Sweeps and pre-registered studies",
-    "line": 249,
+    "line": 253,
     "quote": "Parallel trials only as RUNBOOK \"GPU rules\" and NT-030 (4) define them (batches of N, N from NT-035's recorded throughput result; until then N = 1)."
    },
    "also": [],
@@ -2496,7 +2496,7 @@
    "source": {
     "file": "docs/OPERATING_MODEL.md",
     "section": "Sweeps and pre-registered studies",
-    "line": 250,
+    "line": 254,
     "quote": "One seed per trial per dev fold; the top 5 are re-run with 3 seeds and ranked by the seed mean."
    },
    "also": [],
@@ -2511,7 +2511,7 @@
    "source": {
     "file": "docs/OPERATING_MODEL.md",
     "section": "Sweeps and pre-registered studies",
-    "line": 250,
+    "line": 254,
     "quote": "One seed per trial per dev fold; the top 5 are re-run with 3 seeds and ranked by the seed mean."
    },
    "also": [],
@@ -2526,14 +2526,14 @@
    "source": {
     "file": "docs/OPERATING_MODEL.md",
     "section": "Sweeps and pre-registered studies",
-    "line": 255,
+    "line": 259,
     "quote": "The SPEC states the hypothesis, at most three variants, the metrics, the minimum effect and the guard-rails before any GPU time, and the GPU limit below applies."
    },
    "also": [
     {
      "file": "docs/OPERATING_MODEL.md",
      "section": "Sweeps and pre-registered studies",
-     "line": 270,
+     "line": 274,
      "quote": "**Exception:** a physics-term ablation (NT-006) may carry one condition per term plus the family (D-003) instead of at most three variants; its GPU time still needs the owner."
     }
    ],
@@ -2548,14 +2548,14 @@
    "source": {
     "file": "docs/OPERATING_MODEL.md",
     "section": "Sweeps and pre-registered studies",
-    "line": 261,
+    "line": 265,
     "quote": "Paired differences are averaged over a fold's seeds and the test runs over at least 5 distinct judgement folds that no choice used, named in the SPEC before any GPU time (the long history has 13 usable folds)."
    },
    "also": [
     {
      "file": "docs/OPERATING_MODEL.md",
      "section": "Sweeps and pre-registered studies",
-     "line": 280,
+     "line": 284,
      "quote": "At least 3 seeds per fold (D-070) and at least 5 folds (D-046)."
     }
    ],
@@ -2570,14 +2570,14 @@
    "source": {
     "file": "docs/OPERATING_MODEL.md",
     "section": "Sweeps and pre-registered studies",
-    "line": 265,
+    "line": 269,
     "quote": "**Seeds per fold** (D-070): a verdict between arms of the network (anything judged on its outputs) uses at least 3 seeds per judgement fold, paired on the per-fold seed mean, or at least 15 judgement folds with one seed; the SPEC states the expected power from the measured seed noise (within-fold seed sd of h1 AUC 0.025 and fold sd 0.023 on capacity_v1's folds, acc_recheck_v1 part S)."
    },
    "also": [
     {
      "file": "docs/OPERATING_MODEL.md",
      "section": "Sweeps and pre-registered studies",
-     "line": 280,
+     "line": 284,
      "quote": "At least 3 seeds per fold (D-070) and at least 5 folds (D-046)."
     }
    ],
@@ -2592,7 +2592,7 @@
    "source": {
     "file": "docs/OPERATING_MODEL.md",
     "section": "Sweeps and pre-registered studies",
-    "line": 265,
+    "line": 269,
     "quote": "**Seeds per fold** (D-070): a verdict between arms of the network (anything judged on its outputs) uses at least 3 seeds per judgement fold, paired on the per-fold seed mean, or at least 15 judgement folds with one seed; the SPEC states the expected power from the measured seed noise (within-fold seed sd of h1 AUC 0.025 and fold sd 0.023 on capacity_v1's folds, acc_recheck_v1 part S)."
    },
    "also": [],
@@ -2607,7 +2607,7 @@
    "source": {
     "file": "docs/OPERATING_MODEL.md",
     "section": "Sweeps and pre-registered studies",
-    "line": 273,
+    "line": 277,
     "quote": "An inconclusive ablation is re-run at most once before the owner decides."
    },
    "also": [],
@@ -2622,7 +2622,7 @@
    "source": {
     "file": "docs/OPERATING_MODEL.md",
     "section": "Sweeps and pre-registered studies",
-    "line": 277,
+    "line": 281,
     "quote": "**Short GPU screen:** 1 seed on at least 5 dev folds."
    },
    "also": [],
@@ -2637,7 +2637,7 @@
    "source": {
     "file": "docs/OPERATING_MODEL.md",
     "section": "Sweeps and pre-registered studies",
-    "line": 288,
+    "line": 292,
     "quote": "Stage 3 keeps the 3-hour cap unless the owner grants more."
    },
    "also": [],
@@ -2652,7 +2652,7 @@
    "source": {
     "file": "docs/OPERATING_MODEL.md",
     "section": "The work loop",
-    "line": 94,
+    "line": 98,
     "quote": "**At most two repair rounds per item per session**, then the item goes to `blocked` with the evidence."
    },
    "also": [],
@@ -2853,10 +2853,10 @@
    "todo": 218,
    "dropped": 3,
    "blocked": 3,
-   "in-progress": 2
+   "in-progress": 3
   },
   "off_plan": 9,
-  "total": 348,
+  "total": 349,
   "done_recent": [
    {
     "id": "NT-305",

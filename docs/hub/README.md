@@ -55,10 +55,13 @@ rules its type gives on `Artifact read` of its link (read before changing, pin e
   a worktree), `agent_calls.source` is `absent`. Only entries with a session id count; an entry without one comes from
   running the hook by hand.
 - **Derived values, with their rules in `model.py`:**
-  - a question's default: from `content.py`, or a STATUS line such as "Until you answer, it is off";
-  - a question's reversibility: it is not reversible for the delegate when its STATUS lines touch a never-list entry
-    (`NEVER_MATCH`);
-  - the RAID entries: from STATUS, with likelihood and impact on a 1-3 scale by fixed rules;
+  - a question's `default` and `reversible`: only from `content.py` (the lead's judgement). A question without them
+    fails the build;
+  - a question's `delegable` and `never_hits`: `delegable` is false when its STATUS lines touch a never-list entry
+    (`NEVER_MATCH`). The owner's delegate never takes such a question, reversible or not;
+  - the RAID entries: from STATUS, with likelihood and impact on a 1-3 scale by fixed rules. Each has a stable id:
+    `issue:<NT id>` (a known defect or a blocked item), `issue:defect-<first words>` (a defect without an item),
+    `assumption:data`, `risk:model-quality`, `dependency:question-<id>`;
   - the tolerances: each limit is matched in its source sentence, which the model quotes with its line;
   - an agent role's model and effort: from its file's frontmatter, and the lead's from the models table.
 - **Commands:** `$PY docs/hub/model.py` writes and validates; `docs/hub/build.py` runs it first and fails on any schema

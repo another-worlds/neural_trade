@@ -193,9 +193,59 @@ def test_delegation(model):
 
 def test_never_list_matchers_cover_the_delegation(hm, model):
     assert {n["id"] for n in model["delegation"]["never"]} == set(hm.NEVER_MATCH)
-    j = next((q for q in model["questions"] if q["id"] == "J"), None)
-    if j:   # the delegation question touches the delegation itself, so it is never the delegate's
-        assert "delegation" in j["never"] and j["reversible"] is False
+    qs = {q["id"]: q for q in model["questions"]}
+    if "J" in qs:   # the delegation question touches the delegation itself, so it is never the delegate's
+        assert "delegation" in qs["J"]["never_hits"]
+    for qid in ("J", "G", "D", "A"):   # reserved to the owner: the delegation, GPU over the cap, direction, the machine
+        if qid in qs:
+            assert qs[qid]["delegable"] is False and qs[qid]["never_hits"], qid
+    for q in qs.values():
+        assert q["delegable"] is (not q["never_hits"]), q["id"]
+
+
+def test_default_and_reversible_come_from_content_py_only(hm, model):
+    content = {q["id"]: q for q in hm._load("hub_content_t", HUB / "content.py").QUESTIONS}
+    for q in model["questions"]:
+        assert q["default"] == content[q["id"]]["default"], q["id"]
+        assert q["reversible"] is content[q["id"]]["reversible"], q["id"]
+    # reversible and delegable are separate properties: some question is reversible yet not delegable
+    assert any(q["reversible"] and not q["delegable"] for q in model["questions"])
+
+
+@pytest.mark.parametrize("key", ["reversible", "default"])
+def test_a_question_without_default_or_reversible_fails(hm, model, key):
+    bad = copy.deepcopy(model)
+    del bad["questions"][0][key]
+    assert any(e.startswith("questions[0]") and f"'{key}' is a required property" in e for e in hm.validate(bad))
+
+
+def test_a_content_question_without_reversible_fails_the_build(hm, monkeypatch):
+    """The model does not invent a missing `reversible`: built from a content.py that lacks it, it fails validation."""
+    real = hm._load
+
+    def patched(name, path):
+        mod = real(name, path)
+        if Path(path).name == "content.py":
+            mod.QUESTIONS = [dict(q) for q in mod.QUESTIONS]
+            del mod.QUESTIONS[0]["reversible"]
+        return mod
+
+    monkeypatch.setattr(hm, "_load", patched)
+    errors = hm.validate(hm.build_model(REPO))
+    assert any("'reversible' is a required property" in e for e in errors), errors
+
+
+def test_raid_ids_are_stable_and_unique(hm, model):
+    ids = [r["id"] for r in model["raid"]]
+    assert len(ids) == len(set(ids))
+    for r in model["raid"]:
+        assert r["id"].split(":")[0] == r["kind"], r["id"]
+    assert ids == [r["id"] for r in hm.build_model(REPO)["raid"]]   # the same on a second build
+    live = [q["id"] for q in model["questions"] if q["state"] == "live"]
+    assert {f"dependency:question-{q}" for q in live} <= set(ids)
+    bad = copy.deepcopy(model)
+    bad["raid"][1]["id"] = bad["raid"][0]["id"]
+    assert any(e.startswith("raid: an id repeats") for e in hm.validate(bad))
 
 
 def test_agent_calls_count_only_entries_with_a_session(hm, tmp_path):
