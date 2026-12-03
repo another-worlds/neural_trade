@@ -232,8 +232,8 @@ class DataProcessor:
         index and fitting a scaler on it is cheap next to building the windows themselves (no
         per-bar Python loop), so a caller that caches :meth:`build_windows` per data key (NT-088)
         still pays this part once per trial - the fields it reads beyond the window/data_key ones
-        (N_FOLDS, VAL_FRACTION, CAL_FRACTION, WINDOW_STEP, BATCH_SIZE, WINDOW_NORMALIZER, FOLD_INDEX)
-        may differ per trial even when the data key does not.
+        (N_FOLDS, VAL_FRACTION, CAL_FRACTION, WINDOW_STEP, BATCH_SIZE, WINDOW_NORMALIZER, WINDOW_SIGMA_FLOOR,
+        FOLD_INDEX) may differ per trial even when the data key does not.
 
         ``context`` (NT-306, required when ``Config.VARIANCE_CONTEXT`` is on): the ``[N, 7]`` raw
         variance-context features of the same sequences (``data.variance_context.context_at``, kept by
@@ -309,15 +309,28 @@ class DataProcessor:
         # (x - last_close) / target_scale). The previous per-lag-position StandardScaler z-scored the
         # absolute price LEVEL, so the model's dominant signal was "where is BTC vs. its multi-week
         # mean" - noise w.r.t. a delta target. See neural_trade.data.scaling.
-        normalizer = WindowNormalizer.fit(getattr(self.config, 'WINDOW_NORMALIZER', 'window_relative'),
+        normalizer_kind = getattr(self.config, 'WINDOW_NORMALIZER', 'window_relative')
+        # NT-107 (window_sigma): the horizons and the floor of each window's own scale, and the training windows'
+        # last closes for its level-free sigma feature (fit on TRAIN only, like everything else here)
+        sigma_kw = ({"horizon_steps": list(self.config.HORIZON_STEPS),
+                     "sigma_floor": float(self.config.WINDOW_SIGMA_FLOOR), "last_close": last_close_train}
+                    if normalizer_kind == 'window_sigma' else {})
+        normalizer = WindowNormalizer.fit(normalizer_kind,
                                           X_train_seq, target_scaler,
                                           input_series=series_names if X_train_seq.ndim == 3 else None,
-                                          **({"n_context": n_context} if n_context else {}))
+                                          **({"n_context": n_context} if n_context else {}), **sigma_kw)
         if n_context:
             normalizer.context_missing = missing_counts(context, {name: getattr(fold, name)
                                                                   for name in ("train", "val", "cal", "test")})
             logger.info("Variance context (NT-306): sequences with missing history per block %s",
                         normalizer.context_missing)
+        if normalizer_kind == 'window_sigma':
+            normalizer.sigma_floored = {name: normalizer.sigma_floored_count(block) for name, block in
+                                        (("train", X_train_seq), ("val", X_val_seq), ("cal", X_cal_seq),
+                                         ("test", X_test_seq))}
+            logger.info("Scale-free inputs (NT-107, window_sigma): sigma feature train mean %.4f std %.4f, windows at "
+                        "the scale floor %g per block %s", normalizer.sigma_mean, normalizer.sigma_std,
+                        normalizer.sigma_floor, normalizer.sigma_floored)
         input_scale = normalizer.scale
         _normalise = normalizer.transform
 

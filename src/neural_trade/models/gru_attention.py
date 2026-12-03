@@ -12,8 +12,21 @@ Custom layers are resolved by role through the Layers registry (``Config.LAYERS`
 ``Config.ATTENTION_MODE`` ('time' default, 'channels', 'none') and ``Config.HEAD_POOL``
 ('flatten' default, 'mean', 'attention') switch two blocks whose parameter count otherwise
 depends on LOOKBACK (NT-105, B_model_indicators.md 1.1/1.4/7.1): the default path is unchanged.
+
+``Config.WINDOW_NORMALIZER = 'window_sigma'`` (NT-107, scale-free inputs; B_model_indicators.md 5.2 and 7 item 14)
+puts the per-window normalisation and the output rescale into this graph (any other normaliser builds today's graph,
+untouched). The input then carries one more constant channel, the standardised sigma feature
+(``data.scaling.WindowNormalizer``). From the close channel the model computes the window's scale ``u`` [B, 1] in
+target-scaler units (:func:`window_scale`), divides the open / high / low / close channels by it (volume keeps its
+train-mean scale) before anything reads them, feeds the sigma feature to the trunk (a constant channel next to the
+indicator channels, in front of the trunk normalisation), to ``meta_adjust`` and, instead of the window's log
+volatility, to the direction skip, and multiplies each price head by ``u`` and each variance head by ``u**2`` after
+their clip and sanitise layers. Every output keeps today's units, so the losses, the calibration and serving are
+unchanged.
 """
 from __future__ import annotations
+
+import math
 
 import tensorflow as tf
 from tensorflow.keras import layers, models, regularizers
@@ -121,6 +134,70 @@ def _split_variance_context(config, inp, n_series):
     return series_window, context
 
 
+def _window_sigma_on(config) -> bool:
+    """``Config.WINDOW_NORMALIZER == 'window_sigma'`` (NT-107); any other normaliser builds today's graph."""
+    return str(getattr(config, 'WINDOW_NORMALIZER', 'window_relative')) == 'window_sigma'
+
+
+def window_scale(close_x, horizon_bars: float, floor: float):
+    """NT-107: the window's own scale ``u`` [B, 1] in target-scaler units, from its close channel ``close_x``
+    [B, L] in those units: the root mean square of its ``L - 1`` one-bar changes (not demeaned) times
+    ``sqrt(horizon_bars)``, floored at ``floor``; a non-finite value gives 1 (the training block's scale). It is a
+    statistic of the data, held fixed (``stop_gradient``). The numpy twin is ``data.scaling.window_sigma_dollars``."""
+    d = close_x[:, 1:] - close_x[:, :-1]
+    raw = tf.sqrt(tf.reduce_mean(tf.square(d), axis=1, keepdims=True)) * math.sqrt(float(horizon_bars))
+    u = tf.where(tf.math.is_finite(raw), tf.maximum(raw, float(floor)), tf.ones_like(raw))
+    return tf.stop_gradient(u)
+
+
+def _split_window_sigma(config, inp, series):
+    """``(normalised_series, variance_context, sigma_feature, u)`` for ``WINDOW_NORMALIZER='window_sigma'`` (NT-107).
+
+    The input carries the series channels (window-relative, target-scaler units), then the 7 variance-context
+    channels when ``Config.VARIANCE_CONTEXT`` is on, then the sigma feature. ``u`` [B, 1] is the window's scale
+    (:func:`window_scale`, from the close channel, with the horizons and the floor of the Config); every series
+    channel but volume is divided by it. ``variance_context`` is ``None`` with the context off; ``sigma_feature``
+    is [B, 1]."""
+    n_series = len(series)
+    n_ctx = _variance_context_size(config)
+    ci = series.index('close')
+    steps = [float(h) for h in config.HORIZON_STEPS]
+    horizon_bars, floor = sum(steps) / len(steps), float(config.WINDOW_SIGMA_FLOOR)
+    price_mask = [0.0 if name == 'volume' else 1.0 for name in series]
+
+    raw_series = layers.Lambda(lambda t: t[:, :, :n_series], name='input_series_channels')(inp)
+    var_context = None
+    if n_ctx:
+        var_context = layers.Lambda(lambda t: t[:, -1, n_series:n_series + n_ctx], name='variance_context')(inp)
+    sigma_feature = layers.Lambda(lambda t: t[:, -1, n_series + n_ctx:n_series + n_ctx + 1],
+                                  name='window_sigma_feature')(inp)
+    u = layers.Lambda(lambda t: window_scale(t[:, :, ci], horizon_bars, floor), name='window_sigma_scale')(raw_series)
+
+    def _normalise(tu):
+        mask = tf.constant(price_mask, dtype=tf.float32)                  # [C]: 1 for a price channel, 0 for volume
+        factor = (1.0 / tu[1])[:, :, None] * mask + (1.0 - mask)        # [B, 1, C]
+        return tu[0] * factor
+
+    normalised = layers.Lambda(_normalise, name='window_sigma_series')([raw_series, u])
+    return normalised, var_context, sigma_feature, u
+
+
+def _with_sigma_channel(seq, sigma_feature):
+    """``seq`` [B, L, K] with the sigma feature [B, 1] appended as a constant channel: [B, L, K + 1] (static L)."""
+    return layers.Lambda(lambda ts: tf.concat([ts[0], tf.ones_like(ts[0][:, :, :1]) * ts[1][:, None, :]], axis=-1),
+                         name='window_sigma_trunk_input')([seq, sigma_feature])
+
+
+def _trailing_return_and_sigma_features(ts, lags=SKIP_LAGS):
+    """NT-107 (window_sigma) twin of :func:`_trailing_return_features`: the same trailing changes of the normalised
+    close (now in units of the window's own scale), and the level-free sigma feature in place of the log of the
+    window's one-bar volatility, which the per-window normalisation makes nearly constant. [B, len(lags) + 2]."""
+    x, sigma_feature = ts
+    last = x[:, -1:]
+    cols = [last - x[:, -1 - k:-k] for k in lags] + [last - x[:, :1]]
+    return tf.concat(cols + [sigma_feature], axis=1)
+
+
 def _variance_head_with_context(var_input, var_context, h, var_bias_init):
     """The variance head of horizon ``h`` with the NT-306 context term: ``softplus(Dense(var_input) +
     context @ w_h)``, ``w_h`` a bias-free kernel initialised at exactly zero, so at initialisation the
@@ -144,19 +221,28 @@ def build_gru_attention(config) -> tf.keras.Model:
     channel (window statistics of the whole input)."""
     series = tuple(getattr(config, 'INPUT_SERIES', None) or ['close'])
     var_context = None   # NT-306: [B, 7] variance-context features, only with Config.VARIANCE_CONTEXT
+    # NT-107 (WINDOW_NORMALIZER 'window_sigma'): the sigma feature [B, 1] and the window scale u [B, 1]; otherwise
+    # None, and no layer below is created for them (today's graph)
+    window_sigma = _window_sigma_on(config)
+    sigma_feature = scale_u = None
     if len(series) > 1:
-        inp = layers.Input(shape=(config.LOOKBACK, len(series) + _variance_context_size(config)),
+        inp = layers.Input(shape=(config.LOOKBACK, len(series) + _variance_context_size(config) + int(window_sigma)),
                            name='input_window')
         model_input = inp
-        inp, var_context = _split_variance_context(config, inp, len(series))
+        if window_sigma:
+            inp, var_context, sigma_feature, scale_u = _split_window_sigma(config, inp, series)
+        else:
+            inp, var_context = _split_variance_context(config, inp, len(series))
         _ci = series.index('close')
         close_seq = layers.Lambda(lambda t: t[:, :, _ci], name='close_channel')(inp)
-        # meta_adjust reads avg/max pooled stats of EVERY input channel
+        # meta_adjust reads avg/max pooled stats of EVERY input channel (window_sigma: and the sigma feature)
         meta_inp = layers.Concatenate()([
             layers.GlobalAveragePooling1D()(inp),
             layers.GlobalMaxPooling1D()(inp)
-        ])
+        ] + ([sigma_feature] if window_sigma else []))
     else:
+        if window_sigma:   # Config.validate refuses it first; a hand-built config object gets this message
+            raise ValueError("WINDOW_NORMALIZER 'window_sigma' needs a multi-series INPUT_SERIES")
         inp = layers.Input(shape=(config.LOOKBACK,), name='close_sequence')
         model_input = inp
         close_seq = inp
@@ -193,6 +279,10 @@ def build_gru_attention(config) -> tf.keras.Model:
     # DETERMINISTIC_GRU (NT-114): unroll=True bypasses the cuDNN-fused GRU kernel (same maths,
     # same weights layout) that TF 2.10's enable_op_determinism() does not cover (NT-074 GPU check).
     _deterministic_gru = bool(getattr(config, 'DETERMINISTIC_GRU', False))
+    if window_sigma:
+        # NT-107: the per-window normalisation removed the volatility level from every channel; the level-free sigma
+        # feature gives it back to the trunk as one constant channel (standardised with the rest just below)
+        ind_seq = _with_sigma_channel(ind_seq, sigma_feature)
     # TRUNK_INPUT_NORM (NT-305): 'standardize' puts a frozen per-channel standardisation in front of
     # the first recurrent layer (statistics measured on training windows before the first step,
     # models/layers/trunk_input_norm.py); 'none' (default) adds no layer: today's graph.
@@ -333,7 +423,11 @@ def build_gru_attention(config) -> tf.keras.Model:
     # the deep path alone did not recover.
     skip_features = None
     if bool(getattr(config, 'DIRECTION_SKIP', False)):
-        skip_features = layers.Lambda(_trailing_return_features, name='direction_skip_features')(close_seq)
+        if window_sigma:   # NT-107: the level-free sigma feature replaces the (now near-constant) log volatility
+            skip_features = layers.Lambda(_trailing_return_and_sigma_features,
+                                          name='direction_skip_features')([close_seq, sigma_feature])
+        else:
+            skip_features = layers.Lambda(_trailing_return_features, name='direction_skip_features')(close_seq)
         # DIRECTION_SKIP_STANDARDIZE (NT-307): a frozen per-feature standardisation measured on the
         # training windows before the first step; off (default) adds no layer.
         skip_features = apply_direction_skip_norm(config, skip_features)
@@ -355,6 +449,9 @@ def build_gru_attention(config) -> tf.keras.Model:
             lambda t: tf.where(tf.math.is_finite(t), tf.clip_by_value(t, -100.0, 100.0), tf.zeros_like(t)),
             name=f'price_{h}_clip'
         )(price)
+        if window_sigma:
+            # NT-107: the head predicts in units of the window's own scale; back to target-scaler units
+            price = layers.Lambda(lambda pu: pu[0] * pu[1], name=f'price_{h}_rescaled')([price, scale_u])
         direction = _direction_head(config, tower, skip_features, f'direction_{h}', dir_bias_init)
         # Clip dir probs to [0,1]. Mathematically a no-op (the head's sigmoid activation already
         # guarantees [0,1], and clip_by_value does not sanitize NaN/Inf: clip(nan, 0, 1) == nan) -
@@ -383,6 +480,11 @@ def build_gru_attention(config) -> tf.keras.Model:
             lambda t: tf.where(tf.math.is_finite(t), t, tf.ones_like(t)),
             name=f'variance_{h}_clip'
         )(variance)
+        if window_sigma:
+            # NT-107: a variance in units of the window's scale squared; back to target-scaler units squared (the
+            # sanitised fallback 1 becomes the window's own random-walk variance u^2)
+            variance = layers.Lambda(lambda vu: vu[0] * tf.square(vu[1]),
+                                     name=f'variance_{h}_rescaled')([variance, scale_u])
         horizon_outputs += [price, direction, variance]
 
     # === FINAL MODEL: 3N + 1 outputs (N horizons x 3 heads + vacuum_overflow) ===
