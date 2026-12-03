@@ -4769,7 +4769,12 @@ changes).
 
 **A per-run switch for the training monitor**
 
-- **status:** todo
+- **status:** in-progress (2026-12-03 night, D-080). `implementer` (Opus medium, ~206k tokens, ~22 min) on `nt-334`, at
+  69a30781, with 3 criteria claimed.
+  - `MONITOR_MODE` on/soft/off, default on: in `on`, the step is byte-identical; in `off`, nothing is built.
+  - `monitor.json` and `status.json` record the mode; 20 tests; fast suite 3812 passed; ruff clean.
+  - The lead's follow-up: the callbacks-registry path (`build_training_monitor`) bypassed the switch, and it closes before
+    QA. QA next: `qa`. The slow suite runs once for the NT-326 + NT-334 batch (D-059).
 - **priority / type / role:** P2 / feature / implementer
 - **area:** `core/config.py` (a monitor field), `training/monitor.py`, the engine's scenario overrides, tests
 - **depends on:** NT-325 (merged; it edits `core/config.py`), NT-327 (merged)
