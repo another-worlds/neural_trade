@@ -9,7 +9,9 @@ Optional: data/canvas.json, the board snapshot written by scripts/canvas_snapsho
 Checks (the build fails on any): every feature's backlog items exist; no digit in the plan's texts (owner: numbers only
 on the stack part); every number on the stack part is found in the file its `src` names (D-074); the «Вопросы» tab
 (D-077) lists the same questions as STATUS "Waiting for the owner", in the same group (live or parked) and with the same
-date asked, and every number in a question is found in that question's own lines in STATUS.
+date asked, and every number in a question is found in that question's own lines in STATUS; the hub's data model
+(model.py, NT-349) builds from repository files and validates against its JSON Schemas (schema/), and is written to
+data/model.json.
 
     C:/Users/Step/miniforge3/envs/nt/python docs/hub/build.py
 
@@ -193,9 +195,21 @@ def questions(c):
     return out, checked
 
 
+def data_model():
+    """Build the hub's data model (model.py), validate it against schema/ and write data/model.json; fail on an error."""
+    hm = _load("hub_model", HERE / "model.py")
+    model = hm.build_model(REPO)
+    errors = hm.validate(model, REPO)
+    if errors:
+        raise SystemExit("data/model.json does not validate:\n" + "\n".join(errors))
+    hm.write(model)
+    return model
+
+
 def main():
     c = _load("hub_content", HERE / "content.py")
     items = backlog()
+    model = data_model()
     vnames = {v["id"]: v for v in c.VERSIONS}
     if c.NOW not in vnames:
         raise SystemExit(f"NOW {c.NOW!r} is not a version")
@@ -257,7 +271,8 @@ def main():
     live = sum(q["state"] == "live" for q in qs)
     print(f"docs/hub/out: {len(rows)} features ({counts}), {len(upcoming)} upcoming, {len(qs)} questions ({live} live), "
           f"{checked} numbers checked against their sources, canvas snapshot {'yes' if canvas_snap else 'no'}, "
-          f"HEAD {head['sha']}")
+          f"HEAD {head['sha']}; data/model.json valid ({len(model['roles'])} roles, "
+          f"{len(model['tolerances'])} tolerances, {len(model['raid'])} RAID)")
 
 
 if __name__ == "__main__":

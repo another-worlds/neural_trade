@@ -1,0 +1,45 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "A decision of docs/DECISIONS.md",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "id",
+  "title",
+  "by",
+  "by_note",
+  "date",
+  "see"
+ ],
+ "properties": {
+  "id": {
+   "type": "string",
+   "pattern": "^D-\\d{3}$"
+  },
+  "title": {
+   "type": "string",
+   "minLength": 1
+  },
+  "by": {
+   "enum": [
+    "owner",
+    "lead"
+   ]
+  },
+  "by_note": {
+   "type": "string",
+   "minLength": 1
+  },
+  "date": {
+   "type": "string",
+   "pattern": "^20\\d\\d-\\d\\d-\\d\\d$"
+  },
+  "see": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^D-\\d{3}$"
+   }
+  }
+ }
+}

@@ -1,0 +1,47 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "The backlog's counts",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "counts",
+  "off_plan",
+  "total",
+  "done_recent"
+ ],
+ "properties": {
+  "counts": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "integer"
+   }
+  },
+  "off_plan": {
+   "type": "integer"
+  },
+  "total": {
+   "type": "integer"
+  },
+  "done_recent": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "date"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^NT-\\d{3,}$"
+     },
+     "date": {
+      "type": "string",
+      "pattern": "^20\\d\\d-\\d\\d-\\d\\d$"
+     }
+    }
+   }
+  }
+ }
+}

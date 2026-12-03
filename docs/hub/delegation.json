@@ -1,0 +1,21 @@
+{
+ "_about": "The owner's delegation (owner, D-079; OPERATING_MODEL \"Role holders and delegation\"). The level is the owner's (STATUS question J); until the owner answers it stays \"off\". The lead appends each record of the owner's delegate to the log.",
+ "level": "off",
+ "levels": [
+  {"id": "off", "ru": "Выключен: агенты готовят, решает владелец."},
+  {"id": "precedent", "ru": "По прецеденту: делегат отвечает, только когда вопрос решён записанными словами владельца, и цитирует их."},
+  {"id": "precedent_and_defaults", "ru": "По прецеденту и по умолчанию: ещё применяет умолчание обратимого вопроса, а не рекомендацию, после срока ожидания."}
+ ],
+ "deadline_days": 21,
+ "never": [
+  {"id": "gpu_over_limit", "ru": "время GPU сверх лимита", "rule": "D-024; OPERATING_MODEL \"Escalate to the owner\""},
+  {"id": "publish", "ru": "публикация вне репозитория", "rule": "CLAUDE.md \"Ask before\" (~/.claude/CLAUDE.md)"},
+  {"id": "delete", "ru": "удаление прогонов, данных или веток", "rule": "D-029; OPERATING_MODEL \"Escalate to the owner\""},
+  {"id": "master_history", "ru": "ветка master и история git", "rule": "D-004; D-054"},
+  {"id": "environment", "ru": "окружение nt и всё остальное на машине владельца", "rule": "OPERATING_MODEL \"Escalate to the owner\""},
+  {"id": "reserved_cost", "ru": "затрата или выбор, закреплённые за владельцем записанным решением", "rule": "D-018; D-024"},
+  {"id": "direction", "ru": "направление проекта (VISION)", "rule": "VISION"},
+  {"id": "delegation", "ru": "само делегирование и его уровень", "rule": "D-079"}
+ ],
+ "log": "docs/hub/data/delegate_log.json"
+}
