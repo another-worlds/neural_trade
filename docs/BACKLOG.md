@@ -396,6 +396,8 @@ changes).
 | [NT-364](#nt-364) | P3 | feature | implementer | todo | The leaderboard's alarms column names the thresholds file that watched each cell |
 | [NT-365](#nt-365) | P2 | bug | implementer | todo | The preflight census dies under host memory pressure, and with `PREFLIGHT: block` that kills the run |
 | [NT-366](#nt-366) | P3 | bug | implementer | todo | MONITOR_THRESHOLDS follow-ups from NT-333's QA (P3) |
+| [NT-367](#nt-367) | P2 | bug | implementer | todo | The rescore, the run report and the notebooks read stored predictions without the alignment and leak checks |
+| [NT-368](#nt-368) | P3 | feature | implementer-maths | todo | The future-information guard catches only gross leaks; the alignment message hides the differing field (P3) |
 
 ## Items
 
@@ -4233,7 +4235,18 @@ changes).
     - the TrainResult carries no anchors (`training/trainer.py`);
     - rescore, the desk lab and the run report load npz without the check;
     - `serving/predictor.py` still truncates `delta_raw`.
-  - **QA running:** `qa` (Opus medium), worktree `D:/Разобрать/nt/qa_310`.
+  - **QA PASS** (`qa`, Opus medium, ~156k tokens, ~18 min; `D:/Разобрать/nt/nt_qa/nt310q/`):
+    - planted shifts on a real stored cell: anchors moved, the whole run moved, and the run moved with its anchors
+      kept are each refused, naming the run and the row;
+    - every length mismatch raises;
+    - planted leaks trip the future guard;
+    - QA's own scan of 424 files and 1,323 reports refuses none (max 0.070);
+    - QA's rescore of four runs is identical;
+    - 39 stored cells across 22 scenario groups pass the content match, with float32 round trips included.
+    - The bound is sound under D-012 but loose: it catches only gross leaks, and a one-future-bar leak (AUC about
+      0.6) passes.
+  - **Merged** as 6b2109ae. **Done when the lead's fast suite on the merged tree passes and CI is green.**
+  - Follow-ups: NT-367 (P2) and NT-368 (P3).
 - **priority / type / role:** P2 / feature / implementer
 - **area:** `src/neural_trade/experiments/scorer.py:301-303`, `evaluation/frame.py:47-53`, `metrics/evaluate.py:85-89`, tests Also `cli.py:116-128` and `evaluation/walk_forward.py:25-34`, which attach the reference context to the test anchors without the scorer's length and `last_close` check (re-QA of NT-309, P3).
 - **depends on:** -
@@ -5927,6 +5940,45 @@ changes).
   test); a stored config with a missing path loads with a warning and the path kept as text (a test); the panel draws
   no threshold lines when the file is not recorded, or labels them as v1's assumed values (a test).
 - **source:** qa-deep on NT-333 (2026-12-04).
+
+### NT-367
+
+**The rescore, the run report and the notebooks read stored predictions without the alignment and leak checks**
+
+- **status:** todo (filed 2026-12-04 night by the lead, from QA of NT-310)
+- **priority / type / role:** P2 / bug / implementer
+- **area:** `src/neural_trade/experiments/rescore.py` (about 266-267), `src/neural_trade/notebook/run_report.py`
+  (about 51-52), `scripts/notebooks/build.py` (about 832), tests
+- **depends on:** NT-310 (merged)
+- **why:** NT-310's stored-anchor check runs only when the caller passes `arrays=`, and no production reader does. So
+  the rescore leaderboard never checks stored anchors and never runs the future-information guard. A leaked stored
+  P(up) would inflate a rescored Sharpe silently.
+- **acceptance:** each reader rebuilds the block (`split_arrays`) and runs the anchor check and the future guard. A
+  stored cell made before the stamps is handled by the content match. A test plants a shifted and a leaked stored file
+  for each reader and expects the refusal. The rescore of stored scenarios is unchanged (a sample before and after).
+  Fast suite and ruff. If the notebooks' cells change, they are rebuilt through `build.py`.
+- **source:** QA of NT-310 (2026-12-04).
+
+### NT-368
+
+**The future-information guard catches only gross leaks; the alignment message hides the differing field (P3)**
+
+- **status:** todo (filed 2026-12-04 night by the lead, from QA of NT-310)
+- **priority / type / role:** P3 / feature / implementer-maths (a statistics bound, D-077)
+- **area:** `src/neural_trade/evaluation/frame.py` (`FUTURE_INFO_AUC_MARGIN`, `check_block_alignment`), tests
+- **depends on:** NT-310 (merged)
+- **why:** QA of NT-310.
+  - A P(up) built from one future bar scored AUC 0.63 / 0.61 / 0.59 and passed. The guard is inert at n_eff ≤ 33,
+    for example on screen-layout blocks at h2.
+  - Honest stored runs reach at most |AUC − 0.5| = 0.070, so a margin near 0.15 still clears them twice over.
+  - When the mismatch is in y, the alignment message prints only the last close ("95291.4 against 95291.4").
+- **acceptance:**
+  1. The margin is chosen from the stored scan with its stated headroom, and a one-future-bar canary is caught or the
+     limit is stated.
+  2. The short-block case is handled or documented.
+  3. The message names the differing field.
+  4. Tests for each.
+- **source:** QA of NT-310 (2026-12-04).
 
 ## Done log
 
