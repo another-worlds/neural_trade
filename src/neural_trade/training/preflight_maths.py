@@ -58,13 +58,19 @@ def load_thresholds(path: Optional[Path] = None) -> Optional[Dict[str, Any]]:
         return None
     raw = p.read_bytes()
     data = yaml.safe_load(raw) or {}
-    data["sha256"] = hashlib.sha256(raw).hexdigest()
+    data["sha256"] = _sha256(raw)
     return data
+
+
+def _sha256(raw: bytes) -> str:
+    """sha256 of the file with LF line endings (what git stores: ``*.yaml text eol=lf``), so a Windows working copy
+    and a Linux checkout give the same hash."""
+    return hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest()
 
 
 def thresholds_hash() -> Optional[str]:
     """sha256 of the thresholds file (part of the census cache key), None when it is absent."""
-    return hashlib.sha256(THRESHOLDS_PATH.read_bytes()).hexdigest() if THRESHOLDS_PATH.exists() else None
+    return _sha256(THRESHOLDS_PATH.read_bytes()) if THRESHOLDS_PATH.exists() else None
 
 
 def declared_zero(cfg: Optional[Config], term: str, group: str) -> Optional[str]:

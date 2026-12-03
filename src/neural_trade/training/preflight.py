@@ -884,8 +884,10 @@ def census_key(cfg: Config, fields: Optional[Sequence[str]] = None) -> str:
     specs = Config.field_specs()
     values = {k: v for k, v in cfg.to_dict().items()
               if k not in _NO_KEY and (specs[k].group != "paths" or k == "PLUGINS_DIR")}
+    from neural_trade.training.preflight_maths import thresholds_hash
     blob = json.dumps({"v": PREFLIGHT_VERSION, "cfg": values, "code": _code_hash(), "tf": tf.__version__,
                        "fields": sorted(fields) if fields else None,
+                       "maths": thresholds_hash() if fields is None else None,
                        "plugins": _plugins_hash(getattr(cfg, "PLUGINS_DIR", None))},
                       sort_keys=True, default=str)
     return hashlib.sha256(blob.encode()).hexdigest()[:32]
@@ -944,10 +946,12 @@ def _workers() -> int:
 
 
 def run_census(cfg: Config, *, fields: Optional[Sequence[str]] = None, use_cache: bool = True,
-               timeout: float = 900.0, workers: Optional[int] = None) -> Dict[str, Any]:
+               timeout: float = 900.0, workers: Optional[int] = None, maths: bool = True) -> Dict[str, Any]:
     """The knob census of ``cfg`` from the cache, or computed in CPU subprocesses (nothing is built in this
     process): the knobs are split over ``workers`` subprocesses that run side by side, and the parts are merged.
-    Adds ``cached`` and ``wall_seconds`` (this call's own cost) to the result."""
+    Adds ``cached`` and ``wall_seconds`` (this call's own cost) to the result. Unless ``fields`` restricts the knobs
+    or ``maths`` is False, two more subprocesses measure the mathematics at initialisation (NT-326,
+    ``training/preflight_maths.py``) and their judgement joins the findings."""
     t0 = time.perf_counter()
     if os.environ.get(CENSUS_ENV, "").lower() == "skip":
         return {"status": "skipped", "reason": f"{CENSUS_ENV}=skip", "findings": [], "fields": {}, "cached": False,
@@ -975,7 +979,34 @@ def run_census(cfg: Config, *, fields: Optional[Sequence[str]] = None, use_cache
                    str(out), "--shard", str(i), str(k)] + (["--fields", *fields] if fields else [])
             procs.append((out, subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                                 text=True)))
+        # NT-326: the mathematics at initialisation, in two more CPU subprocesses side by side with the knob shards
+        maths_procs = []
+        thr = None
+        if fields is None and maths:
+            from neural_trade.training import preflight_maths as pm
+            thr = pm.load_thresholds()
+            steps = int((thr or {}).get("overfit", {}).get("steps", pm.DEFAULT_STEPS))
+            for name, part, extra in (("a", ["terms", "units", "gradient"], []),
+                                      ("b", ["overfit"], ["--steps", str(steps)])):
+                out = Path(tmp) / f"maths_{name}.json"
+                cmd = [sys.executable, "-m", "neural_trade.training.preflight", "--maths-json", str(cfg_path),
+                       str(out), "--parts", *part] + extra
+                maths_procs.append((out, subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE,
+                                                          stderr=subprocess.PIPE, text=True)))
+        maths_parts = []
         parts, failures = [], []
+        for out, proc in maths_procs:
+            try:
+                stdout, stderr = proc.communicate(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                stdout, stderr = proc.communicate()
+                failures.append(f"maths timed out after {timeout:g} s")
+                continue
+            if proc.returncode != 0 or not out.exists():
+                failures.append(f"maths exited {proc.returncode}: {(stderr or stdout or '')[-600:]}")
+            else:
+                maths_parts.append(json.loads(out.read_text(encoding="utf-8")))
         for out, proc in procs:
             try:
                 stdout, stderr = proc.communicate(timeout=timeout)
@@ -1000,6 +1031,17 @@ def run_census(cfg: Config, *, fields: Optional[Sequence[str]] = None, use_cache
         res["used_fields"] = sorted({n for part in parts for n in part.get("used_fields", [])})
         res["seconds"] = max(part["seconds"] for part in parts)
         res["workers"] = k
+        if maths_parts:
+            from neural_trade.training import preflight_maths as pm
+            meas = pm.merge(*maths_parts)
+            if thr is None:
+                res["findings"].append(Finding(
+                    "census_error", "(maths)", f"the thresholds file {pm.THRESHOLDS_PATH.name} is missing, so the "
+                    f"mathematics checks cannot be judged").to_dict())
+            else:
+                meas["thresholds_sha256"] = thr["sha256"]
+                res["findings"] += [f.to_dict() for f in pm.judge(meas, thr, Config.from_dict(cfg.to_dict()))]
+            res["maths"] = meas
     res.update(status="done", cached=False, key=key)
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -1095,6 +1137,10 @@ def _main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--census-json", nargs=2, metavar=("CONFIG_JSON", "OUT_JSON"),
                     help="run the census of a Config dict (JSON) and write the result (used by the preflight)")
     ap.add_argument("--census", metavar="CONFIG_YAML", help="run the census of a config YAML and print it")
+    ap.add_argument("--maths-json", nargs=2, metavar=("CONFIG_JSON", "OUT_JSON"),
+                    help="measure the mathematics at initialisation of a Config dict (JSON) and write it (NT-326)")
+    ap.add_argument("--parts", nargs="*", help="with --maths-json: terms units gradient overfit")
+    ap.add_argument("--steps", type=int, default=None, help="with --maths-json: overfit steps")
     ap.add_argument("--fields", nargs="*", help="restrict to these knobs")
     ap.add_argument("--shard", nargs=2, type=int, metavar=("I", "K"), help="run the I-th of K parts of the knobs")
     ap.add_argument("--no-cache", action="store_true")
@@ -1104,6 +1150,16 @@ def _main(argv: Optional[Sequence[str]] = None) -> int:
         cfg_path, out_path = args.census_json
         cfg = Config.from_dict(json.loads(Path(cfg_path).read_text(encoding="utf-8")))
         Path(out_path).write_text(json.dumps(census(cfg, fields=args.fields, shard=args.shard), default=str), encoding="utf-8")
+        return 0
+    if args.maths_json:
+        from neural_trade.registries import load_all
+        from neural_trade.training import preflight_maths as pm
+        cfg_path, out_path = args.maths_json
+        cfg = Config.from_dict(json.loads(Path(cfg_path).read_text(encoding="utf-8")))
+        load_all(cfg, strict=False)
+        kw = {"steps": args.steps} if args.steps is not None else {}
+        Path(out_path).write_text(json.dumps(pm.measure(cfg, parts=tuple(args.parts or pm.PARTS), **kw), default=str),
+                                  encoding="utf-8")
         return 0
     if args.census:
         cfg = Config.from_yaml(args.census) if hasattr(Config, "from_yaml") else Config()

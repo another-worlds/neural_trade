@@ -44,6 +44,10 @@ def test_the_shipped_configuration_passes_the_preflight_census(label, cfg, monke
     monkeypatch.delenv(pf.CENSUS_ENV, raising=False)
     res = pf.run_census(cfg, workers=2)
     assert res["status"] == "done", res.get("reason")
-    assert res["findings"] == [], "\n".join(f["message"] for f in res["findings"])
+    # NT-326: the maths checks run in the same call; a note (the direction head starting away from ln 2, the
+    # pre-D-073 configurations) is not a block
+    blocking = [f for f in res["findings"] if f.get("level", "violation") == "violation"]
+    assert blocking == [], "\n".join(f["message"] for f in blocking)
+    assert "maths" in res and res["maths"]["thresholds_sha256"]
     statuses = {row["status"] for row in res["fields"].values()}
     assert statuses <= {"effect", "declared_inactive", "exempt", "not_moved"}, statuses

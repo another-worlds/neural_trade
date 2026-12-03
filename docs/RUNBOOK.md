@@ -924,6 +924,71 @@ never blocked; `preflight.json` says `ran: false` with the reason.
 `reduce_lr_on_plateau`; `LAMBDA_VAC`, `LAMBDA_IFE`, `RHO_MAX`, `LAMBDA_CASIMIR` (hinges, 0 at initialisation in some configs, non-strict). Exempt from the census:
 `BATCH_SIZE`, `RESAMPLE_MINUTES`, `PATIENCE`.
 
+**Part 2: the mathematics at initialisation (NT-326, D-074).** The same call (`run_census`) also starts two more CPU
+subprocesses next to the knob shards (`training/preflight_maths.py`; nothing is built in the training process, so
+the golden run is unchanged) and judges what they measure against `configs/preflight_thresholds_v1.yaml`. The table
+is `census.maths` in `preflight.json` (`terms`, `units`, `gradient`, `overfit`, `thresholds_sha256`); a violation blocks
+under `PREFLIGHT: block` exactly like the knob census, and `NT_PREFLIGHT_CENSUS=skip` skips it too.
+
+| check | what it does | finding kind |
+|---|---|---|
+| **1. Loss at initialisation** | every active term of `custom_loss` (weight not 0) against its expectation recomputed in NumPy from the census batch (`losses/expected_init.py`; the derivation of each is in `DERIVATIONS` and in each row's `derivation`), and the `total` against the weighted sum of them. Tolerance `rel 1e-3 + abs 1.04e-5` (the worst error over 42 configurations is 6.9e-7 relative). | `loss_at_init` |
+| **2. Units** | the census rebuilt with every quote-currency quantity x10 (last close, target delta, the target scale and mean, the past deltas; the trunk normaliser and the direction skip refitted on it; the window inputs are window-relative): no component may change by more than `rel 1e-3 + abs 1e-5` (the worst change over 42 configurations is 1.6e-7). A term in price units changes by the factor. | `units` |
+| **3. Gradient census** | one Jacobian (NT-340's machinery, `CustomTrainModel._probe_term_values`) of the total and the weighted terms over all trainable variables, split into trunk / head / indicator. Per active term and group: the norm against a floor (a thousandth of the smallest healthy norm: a dead-gradient detector) and the share inside the group against bounds; per group, its share of the whole gradient; the variable families a term must reach (the direction skip for `dir`, the variance context for `nll`); the learnable indicators' output channels (no constant channel). | `gradient_floor`, `gradient_share`, `gradient_group`, `gradient_family`, `indicator_output` |
+| **4. One-batch overfit** | K = 10 `train_step`s of the model's own optimizers and learning rates on the one fixed batch (about 15 s eager, the longest part): the training loss must fall by at least 0.06 (`1 - mean(last 3) / first`; the smallest of 42 configurations falls by 0.14). | `overfit` |
+
+Declared exceptions (in code, `preflight_maths.py`): `declared_zero` - with `DIRECTION_DEEP_ZERO_INIT` the direction
+logit's deep kernel starts at 0, so a loss on the direction probability (`dir`, `dir_align`, `soft_ece`) reaches the head
+group only; `GRADIENT_OPTIONAL` - `casimir`, `vac`, `ife`, `coherence`, `inter_reg` and `vac_overflow` may have a zero
+gradient at initialisation (hinges that are off, a regulariser with nothing to regularise, an overflow signal that is 0).
+A fixed-prior note (`direction_prior`, level `note`, never blocks): `dir_hX` more than 0.25 from ln 2 = 0.693, the head
+starting away from 0.5 (an untrained skip, NT-307); 16 of the 42 calibration configurations, all from before D-073, do.
+
+**The thresholds file** `configs/preflight_thresholds_v1.yaml` (D-064): derived by `scripts/calibrate_preflight.py` from
+the 42 distinct configurations of the healthy stored runs (`scripts/calibrate_monitor.py`'s filter) and of every shipped
+configuration (default, ci, every scenario variant), by the rules written in the file; the raw measurements, the table
+and the replay are in `runs/impl_logs/nt-326/calibration/`. It was committed alone (550a8d54) before any code blocked
+on it. **sha256 of the file with LF line endings (what git stores):
+`e49412bb5feac8fe0cec4ae55bb0a2547661e6e9b662f517862e0cdef93ef27c`**. The code hashes the LF form, so a Windows and a Linux
+checkout agree, and `tests/test_preflight_maths.py` pins it (the commit message of 550a8d54 quotes `f65ae216...`, the CRLF
+working-copy hash of the file as first written). Replaying the 42 configurations against it: 0 violations, 26 notes.
+Never edited: a change is a new file (v2) named by the item that needs it.
+
+**Expectations at initialisation, one line each** (`{h}` a horizon; `w_*` the live weights):
+
+| term | expectation at initialisation |
+|---|---|
+| `point_{h}` | `w_role * mean(log cosh(y - p))`, about `w * 0.37 * (1 + p^2)` for `y ~ N(0, 1)`, `p` near 0 |
+| `extended_{h}` | `w_ext * mean(log cosh(p - past_delta / pred_scale))`; 0 when `LAMBDA_EXTENDED_TREND` is 0 |
+| `dir_{h}` | masked mean BCE; exactly `ln 2` at a zero logit (`q = 0.5`) |
+| `nll_{h}` | `mean(0.5 (ln 2 pi + ln v) + 0.5 (y - p)^2 / v)`; 1.419 at `v = 1`, `p = 0` (Student-t: its own density) |
+| `crps_{h}` | closed-form Gaussian CRPS; about `0.56 sigma` for `y ~ N(p, sigma^2)` |
+| `soft_ece_{h}` | kernel-binned `abs(acc - conf)`; weight 0 by default |
+| `vol_loss` | `w_vol * min(abs(std(p_primary) - std(y_primary)), 10)`; 0 while `LAMBDA_VOL` is 0 |
+| `t_perp_total` | `w_tp * sum_h (ln mean (y - p)^2 - ln mean v)^2` |
+| `casimir_val` | `w_c * s_N * mean(sum_pairs relu(-s_a s_b) relu(-ln mean(v_a, v_b)))`; 0 when the heads agree in sign or `v >= 1` (hinge) |
+| `vac_val` | `mean(relu(std(p) - LAMBDA_VAC))`; exactly 0 while `LAMBDA_VAC` is 0 (hinge off by construction) |
+| `hd_val` | `w_hd * (1 - Pearson(z(ln local_vol), z(ln mean v)))` |
+| `ife_val` | `w_ife * s_N * sum_pairs relu(abs(corr) - RHO_MAX)`; 0 below `RHO_MAX` (hinge) |
+| `vac_overflow_val` | `w_vo * (mean overflow - mean abs(y - p))^2 / (mean abs(y - p)^2 + 1e-8)` |
+| `coherence_penalty_val` | `(sign disagreement + s_N * magnitude hinge + target smoothness) / 3` |
+| `total` | the weighted sum of the above as `custom_loss` adds it |
+| `reg_loss`, `inter_reg`, `dir_align_val`, `dir_{h}` under `focal_dice` | no independent formula: finite, and they enter the total with their measured value |
+
+**What the calibration and the one-batch overfit showed** (42 configurations;
+`runs/impl_logs/nt-326/calibration/table.md`): the hinge terms at initialisation and after the 10-step overfit.
+`casimir_val` is 0 at initialisation in 9 configurations and non-zero after the overfit in all 42, so the overfit
+activates it. `ife_val` is 0 at initialisation and still 0 after in all 42: the 0.95 correlation hinge is never reached on
+the census batch, so no check here shows that IFE's code is read. `coherence_penalty_val` changes in all 42, but its
+gradient needs the magnitude hinge, which is off at initialisation. The `vac_overflow` term has an exactly zero gradient to
+every variable in all 42 configurations at initialisation (its overflow signal is 0), which is why it is
+`GRADIENT_OPTIONAL`.
+
+**Cost** (cold, empty `NT_PREFLIGHT_CACHE`, `configs/default.yaml`, 32 logical CPUs at 2-5% load): 26.2 s wall for the
+knob census and the maths together (5 knob shards plus the two maths processes: 20.5 s, of which build 5.6, units 5.9 and
+gradient 7.8 in one, build and overfit 14.9 in the other, side by side); the knob census alone was 22-24 s. The cache key
+now includes the thresholds file's hash.
+
 ### Frozen sweep scripts
 
 What exists today (one GPU job at a time; `ablate.py` and `direction_experiments.py` resume,
