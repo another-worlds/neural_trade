@@ -16,7 +16,8 @@ import json
 import os
 import sys
 
-ROLES = {"implementer", "implementer-maths", "experimenter", "experimenter-maths", "qa", "qa-deep", "tracker"}
+ROLES = {"implementer", "implementer-maths", "experimenter", "experimenter-maths", "qa", "qa-deep", "tracker",
+         "owner-delegate"}  # owner-delegate: D-079, read-only, within the owner's delegation level
 BUILTINS = {"Explore", "Plan", "claude-code-guide", "statusline-setup"}
 SONNET_ROLES = {"tracker"}  # owner, D-077: Sonnet only as a watcher of runs and small fixes
 

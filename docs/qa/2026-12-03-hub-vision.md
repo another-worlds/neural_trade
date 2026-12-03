@@ -93,3 +93,43 @@ Result, round 6, measured by `text_budget.py`:
 - the concept has 579 words on 10 screens (44 to 75 a screen) and 31 charts, with a visual share of 0.37 to 0.46;
 - the board has 726 words (32 to 139 a chapter), with a visual share of 0.35 to 0.67;
 - the round-5 concept, rebuilt from commit 7f69de6e, fails the same check on every screen.
+
+## The G0 answer (2026-12-03, evening)
+
+**The owner (verbatim):** «Запускай. также сделай возможность замены людей на ролях на агентов. Работай автономно до
+выполнения»
+
+Lead's readings (the owner may correct each):
+
+1. **G0 is approved.** «Запускай» is option (a) of question I. As chapter 1 of the board says, one «да» covers phases P0
+   (the data foundation) and P1 (the desk and the relays). Gate G1 is the owner seeing the desk on real data. The next
+   gate where the owner decides is G2.
+2. **The board's decisions 2-8 take their defaults.** The board said «где ответа нет, действует умолчание»:
+   - 2: the board comes as files;
+   - 3: tasks and decisions stay in repository files;
+   - 4: notebook 10 is the live console;
+   - 5: the Sheet stays as it is;
+   - 6: goal badges show «не измерено»;
+   - 7: only neural_trade;
+   - 8: question H stays open.
+3. **Roles, not people (the critique the project rule asks for).** Assigning roles rather than people is the industry
+   norm (RACI, Team Topologies), and it serves the owner's goals of modularity and collaboration. But accountability
+   cannot move to an agent. Human oversight of consequential decisions is the standard for AI agents (NIST AI RMF;
+   EU AI Act, article 14), and this project's own rule is «агент предлагает, человек подтверждает, проверка решает».
+   The design therefore:
+   - every role names its holder kind (a person or an agent) in one registry. The hub, the agent files and the operating
+     model read it, and the build fails on drift;
+   - a role held by a person can be taken by an agent:
+     - the newcomer role by a fresh-context **newcomer agent**, which walks the onboarding path as a test of the hub;
+     - the owner's role by an **owner's delegate**, which works within the owner's tolerances (PRINCE2 "management by
+       exception"). It never authors the questions it answers, every decision is logged and reversible, and the owner's
+       desk shows it;
+   - the delegate never decides:
+     - GPU time over a limit, publishing outside the repository, deleting runs or data, `master`, history, or the `nt`
+       environment;
+     - a cost or a choice that a recorded owner decision reserves (D-018 speed, D-024 budgets, D-029 deletion), or the
+       direction (VISION);
+     - its own scope;
+   - the delegation level is the owner's question J. Until it is answered, the delegate is off.
+4. **«Работай автономно до выполнения»** is D-017's mode for this work: P0 and P1 to gate G2, then the backlog in the order
+   of STATUS "Next".

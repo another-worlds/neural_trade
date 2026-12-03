@@ -92,6 +92,7 @@ that extend or partly replace an entry.
 | D-076 | The night of 2026-12-02/03: backlog work until morning, the volume at the lead's discretion | owner (the end hour and the GPU reading: lead's) | |
 | D-077 | Maths on Opus max; Sonnet only as a watcher; stale items off-plan; the owner's questions on a hub tab | owner (what counts as maths, the other roles' effort, the tab's form: lead's) | |
 | D-078 | Owner pages put graphics first, and a text budget checks every section | owner (the budgets and the check: lead's) | |
+| D-079 | G0 approved: the hub redesign runs P0 and P1 to gate G2; roles get holders, and an agent may hold a person's role within the owner's tolerances | owner (the design of holders and delegation: lead's) | |
 
 ## D-001 Stay on TensorFlow 2.10 / Keras 2 (owner, 2026-09-22)
 - **Context:** TF 2.10 is the last release with native Windows GPU support; the owner trains on a
@@ -1172,3 +1173,30 @@ that extend or partly replace an entry.
 - **Evidence:** round 6 measured
   - the concept: 3,029 → 579 words and 1 → 31 charts; every screen within budget;
   - the board: about 2,960 → 726 words; every chapter within budget.
+
+## D-079 G0 approved: the hub redesign runs P0 and P1; roles get holders, and an agent may hold a person's role (owner, 2026-12-03)
+- **Owner (verbatim):** «Запускай. также сделай возможность замены людей на ролях на агентов. Работай автономно до
+  выполнения» ([qa record](qa/2026-12-03-hub-vision.md), "The G0 answer").
+- **Decision (owner):**
+  1. G0 of the hub vision board is approved.
+  2. The ability to replace people in roles with agents is built.
+  3. The work runs autonomously until it is done.
+- **Lead's readings (the owner may correct each):**
+  1. **The scope of the approval.** One «да» covers P0 (the data foundation) and P1 (the desk and the relays), as the
+     board states. G2 is the next owner decision. The board's decisions 2-8 take their defaults (the qa record).
+  2. **Roles have holders.** One registry names each role's holder kind and holder (`docs/hub/roles.json`, NT-349). The
+     agents' model and effort come from their files; the build fails on drift.
+  3. **The newcomer's role** can be held by a fresh-context newcomer agent (`.claude/agents/newcomer.md`). Its walk of
+     the onboarding path is a test of the hub and the docs.
+  4. **The owner's role** can be held, within limits, by an owner's delegate (`.claude/agents/owner-delegate.md`). It
+     acts within the owner's tolerances (PRINCE2 management by exception). Accountability stays with the owner.
+     - The delegate never answers a question it wrote; the lead writes the questions.
+     - Every decision is logged, reversible, and shown on the owner's desk.
+     - The never-list: GPU time over a limit, publishing outside the repository, deleting runs or data, `master`, history,
+       the `nt` environment, a cost or a choice that a recorded owner decision reserves, the direction (VISION), and the
+       delegation itself.
+     - Its level is question J; until J is answered the level is "off".
+  5. **«Автономно до выполнения»:** D-017 for P0 and P1, then the backlog.
+- **Consequence:** NT-349 (P0: the data model, schemas, tolerances, roles registry), NT-350 (P1: the new hub page),
+  NT-351 (the delegate and the newcomer agent); ROADMAP "Track HUB"; OPERATING_MODEL "Role holders and delegation";
+  `.claude/hooks/agent_guard.py` (the two new roles).

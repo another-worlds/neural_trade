@@ -58,6 +58,8 @@ round 6, graphics first, after the owner's critique)._
     - the stop rule, written before round 5, ends the grading there; round 5's fixes are G0 debt for phase P0;
   - cost: the standards research 4 agents, 0.78M tokens. Rounds 4 and 5 took 130k and 140k tokens; rounds 1-3 are
     estimated at about 120k each;
+  - **G0 approved (owner, D-079: «Запускай»)**: phases P0 and P1 run to gate G2 (Track HUB: NT-349, NT-350, NT-351); the
+    board's decisions 2-8 take their defaults; roles get holders, and an agent may hold a person's role within limits;
   - **round 6 (D-078):** the owner's critique of round 5: «Очень мало визуализаций и графики. Перегруз текстом». Read as
     option (b) of question I. The lead's rework, with no agents:
     - a chart kit `docs/presentation/hub_vision/viz.js` and the board's script `board.js`;
@@ -127,13 +129,14 @@ The hub's «Вопросы» tab shows these in Russian (D-077). Its build check
 
 Live (they block current work):
 
-- **I** (2026-12-03) Approve G0 of the hub vision board: the redesign of the hub around the work of each role. The board is
-  local (`D:/Разобрать/nt/nt_qa/hub_vision/hub_vision_board.html`); its builder is `docs/presentation/hub_vision/`. It carries
-  eight decisions, each with a default. The owner answered round 5 with (b), «Очень мало визуализаций и графики. Перегруз
-  текстом»; round 6 (graphics first, D-078) waits for the G0 answer.
-  - (a) approve G0 and start phase P0 (recommended);
-  - (b) first change what the owner names;
-  - (c) not now.
+- **J** (2026-12-03) How far may the owner's delegate decide for you (D-079)? It acts only within your level. Each of its
+  decisions is logged, reversible and shown on your desk. The never-list stays yours: GPU over limits, publishing,
+  deletions, `master`, the environment, reserved costs, the direction, and the delegation itself. Until you answer, it is
+  off.
+  - (a) precedent: it answers only when your recorded words settle a question, and quotes them;
+  - (b) precedent and defaults: it also applies a reversible question's default, not the recommendation, after 21 days
+    (recommended);
+  - (c) off: agents prepare, you decide.
 - **H** (2026-12-03) The hub after its critique (page 9 of the reports, 14 recommendations;
   `docs/research/2026-12-03-hub-critique/`):
   - (a) the defects first (recs 7 and 8), then 1, 3, 5, 6, 9, 10 and 12-14 in order, and 2, 4 and 11 as recommended:
@@ -178,6 +181,9 @@ Not questions: the readings in D-073, D-074 and D-077 are the lead's, and the ow
 
 ## Next
 
+0. **Track HUB (owner, D-079: «Запускай … Работай автономно до выполнения»), first:** NT-349, the data model
+   (`implementer`), then NT-350, the new hub page (`implementer`), each QA'd by `qa`. The lead runs NT-351 (role holders,
+   the newcomer test) and republishes the hub at G1 and G2.
 1. **Implementer slot (training safety, D-074):** NT-326 repair round 1 (`implementer-maths`, D-077), then its re-QA
    (qa-deep); then NT-329 (the LR by measurement, `implementer-maths`; it also edits `training/preflight.py`, so after
    NT-326). Then NT-334 (a per-run monitor switch), NT-338, NT-342 and NT-345

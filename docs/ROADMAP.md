@@ -128,6 +128,17 @@ implementer entry point [desk/README.md](desk/README.md). Items NT-215 to NT-283
 - **Gates before the first implementer item:** the owner's answers to questions 0 (stack) and 4 (environment
   install) in STATUS; DESK-0.3 is the lead's.
 
+## Track HUB: the hub redesign (owner: G0 approved 2026-12-03, D-079; D-075, D-078)
+
+The hub vision board's plan. One «да» covers P0 and P1; the owner decides again at G2.
+
+- **P0, the data foundation:** NT-349 (schemas, the model generator, tolerances, the roles registry), NT-351 (role holders:
+  the owner's delegate, the newcomer test). **G1:** the owner sees the desk on real project data.
+- **P1, the desk and the relays:** NT-350 (the new hub page). **G2:** the owner walks the "owner's morning" journey on the
+  real screens, and decides P2.
+- **P2** (research, models, the newcomer screen) and **P3** (the portfolio) are not started before G2.
+- **Exit of P0-P1:** NT-349, NT-350 and NT-351 are done, the hub is republished at its link, and the newcomer test is run.
+
 ## R5: merge and publish
 
 - Items: NT-008 (owner: merge `remediation/plan` into `master`, after NT-001), NT-017 (licence: left
@@ -148,7 +159,8 @@ determinism).
 
 Pick rule 3(b) of OPERATING_MODEL "Picking the next item" uses this one total order:
 **R1, MVP-1, MVP-6, MVP-2, MVP-3, MVP-4, MVP-5, then R2-R4 and R6 (research tracks); R5 whenever the owner
-is ready, after R1.** MVP-6 right after MVP-1 is the lead's reading: the indicator catalogue is part of
+is ready, after R1.** Track HUB runs alongside, in the lead's and one implementer's slot, because the owner named it
+(D-079; pick rule 1). MVP-6 right after MVP-1 is the lead's reading: the indicator catalogue is part of
 the structure, and the indicator Q&A did not place it. NT-043 (MVP-5) may run in parallel from the
 start (a second implementer, disjoint files). Implementer and experimenter slots are picked separately
 by the same order (OPERATING_MODEL); never two GPU jobs at once.

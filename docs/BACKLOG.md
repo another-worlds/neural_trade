@@ -5038,6 +5038,119 @@ changes).
   deleted without the D-029 evidence; (4) the fast suite's local wall time with `-n 8` is not slower.
 - **source:** the lead's CI watch of 2026-12-03 (the curl jobs call in RUNBOOK "CI").
 
+### NT-349
+
+**The hub's data model (phase P0): standard schemas, one generator from repository files, tolerances, the roles registry**
+
+- **status:** todo (filed 2026-12-03 by the lead; the owner approved G0, D-079)
+- **priority / type / role:** P1 / feature / implementer; QA: `qa` (owner-visible numbers)
+- **area:**
+  - new: `docs/hub/schema/*.schema.json`, `docs/hub/model.py`, `docs/hub/roles.json`, `docs/hub/delegation.json`,
+    `tests/test_hub_model.py`;
+  - changed: `docs/hub/build.py` (it calls the model and keeps its checks), `docs/hub/README.md`;
+  - `docs/presentation/hub_vision/data_gen.py` may become a thin reader of the model.
+- **why:**
+  - Phase P0 of the hub vision board (G0 approved, D-079).
+  - Today the concept's facts come from an ad hoc presentation script (`docs/presentation/hub_vision/data_gen.py`).
+    The hub needs one validated model that every module reads. That is also the round-5 G0 debt: one count model
+    shared by every screen.
+- **acceptance:**
+  1. `docs/hub/model.py` writes `docs/hub/data/model.json` from repository files only, and nothing from outside the
+     repository enters it. Its sources:
+     - STATUS; `docs/hub/data/backlog_items.json`; BACKLOG; DECISIONS; ROADMAP; OPERATING_MODEL;
+     - `configs/default.yaml`; the frontmatter of `.claude/agents/*.md`; `docs/hub/content.py`;
+     - `roles.json`, `delegation.json`; `git ls-files runs`.
+  2. JSON Schemas (draft 2020-12) in `docs/hub/schema/`, and `model.json` validates against them with `jsonschema`. The
+     build fails on an error. One schema each for:
+     - an owner question (options, recommendation, default, reversible, asked);
+     - a decision (id, title, by, date, see);
+     - a milestone with its exit items;
+     - an item in flight (holder, step, waits);
+     - a RAID entry (kind, likelihood 1-3, impact 1-3, owner role, response, review date);
+     - a role (id, Russian name, holder kind `human|agent`, holder, agent file, model, effort, accountable, who may stand
+       in);
+     - a tolerance (limit, unit, source line, use per item);
+     - a network passport (name, kind, verdict, result, source);
+     - a CI run; the runs per week.
+  3. `tests/test_hub_model.py` runs in the fast suite and checks that:
+     - the model builds on the repository and validates;
+     - a mutated record fails validation (a required field removed, and a value outside its enum);
+     - every STATUS question (live and parked) is in the model with its asked date;
+     - every agent role names an existing agent file, and its model and effort equal that file's frontmatter.
+  4. The tolerances. Every numeric limit in OPERATING_MODEL "Escalate to the owner" and "Sweeps and pre-registered
+     studies", and the repair-round limit of "The work loop", is in `model.json` with its source line. Its use per item
+     is there too where STATUS records one (the GPU per item, the agent ledger).
+  5. The roles and the delegation.
+     - `docs/hub/roles.json` lists owner, lead, implementer, implementer-maths, experimenter, experimenter-maths, qa,
+       qa-deep, tracker, newcomer, owner-delegate. Each has its holder kind and holder, and the role that may stand in:
+       the owner-delegate for the owner, the newcomer test (`Explore`) for the newcomer, a person for any agent role.
+     - `docs/hub/delegation.json` has level `off`, the levels `off`, `precedent` and `precedent_and_defaults`,
+       `deadline_days` 21, and the never-list of OPERATING_MODEL "Role holders and delegation", each entry with its
+       rule.
+  6. Agent calls are counted from `.claude/agent_ledger.jsonl` entries that carry a session id. An entry without one comes
+     from running the hook by hand, and the model says so.
+  7. The concept builder (`docs/presentation/hub_vision/`) still builds, and `text_budget.py concept` passes.
+  8. The fast suite and ruff are green. `docs/hub/build.py` passes all its existing checks.
+- **source:** D-079; the board's chapter 6 (P0).
+
+### NT-350
+
+**The new hub page (phase P1): the owner's desk, the task relay, decisions, goals and milestones, health and resources, and the team with role holders**
+
+- **status:** todo (depends on NT-349)
+- **priority / type / role:** P1 / feature / implementer; QA: `qa`
+- **area:**
+  - `docs/hub/template.html`, replaced by the concept's shell;
+  - `docs/hub/viz.js`, moved from `docs/presentation/hub_vision/viz.js`, where the board and the concept then read it;
+  - `docs/hub/build.py`, `docs/hub/README.md` (the session-end routine);
+  - `docs/presentation/text_budget.py` (a `hub` profile).
+- **why:** phase P1 of the hub vision board (D-079). Gate G1 is the owner seeing the desk on real data; gate G2 is the
+  owner walking the "owner's morning" journey on the real screens.
+- **acceptance:**
+  1. `docs/hub/build.py` builds `docs/hub/out/hub.html` from `model.json`, with these modules:
+     - Стол владельца, Задачи, Решения, Цели и вехи, Здоровье и ресурсы, Команда и правила;
+     - Исследования, Модели, Новичку, Портфель show in the rail as «фаза P2» or «фаза P3» and are not built;
+     - the links to the three shared documents (План и история, Стек, Холст) stay on the page.
+  2. «С прошлого визита» counts from the viewer's last visit, kept in the browser (localStorage in try/catch). A first
+     visit counts from the last handoff commit. No personal data is embedded.
+  3. Question ages count to the viewer's date (fixes NT-347 (8)).
+  4. The checks are scripted, and their log is committed under `runs/impl_logs/nt-350/`:
+     - `text_budget.py hub` passes on every module, with the concept's budgets;
+     - one value per count key across modules;
+     - no horizontal overflow at 390 px;
+     - no console error.
+  5. The team module shows, from `roles.json` and `delegation.json`:
+     - every role's holder kind, holder, and who may stand in;
+     - the delegation level;
+     - the delegate's log, which is empty until it acts.
+  6. Every number on the page comes from `model.json` (D-074). The existing number check runs, or an equivalent check
+     against the model's sources.
+  7. The Sheet sync and the canvas snapshot keep working, and README's routine says how.
+  8. QA renders every module at 1440 and 390 px and looks at them.
+- **source:** D-079; the board's chapter 6 (P1); the concept's screens s1, s2, s4, s5, s6, s8.
+
+### NT-351
+
+**Role holders: the owner's delegate and the newcomer test (D-079)**
+
+- **status:** in-progress (2026-12-03, the lead)
+- **priority / type / role:** P1 / governance / lead (agent files, the hook, OPERATING_MODEL); QA: `qa`, batched with
+  NT-349
+- **area:** `.claude/agents/owner-delegate.md`, `.claude/hooks/agent_guard.py`, `docs/hub/newcomer_test.md`,
+  OPERATING_MODEL "Role holders and delegation" and the models table, STATUS question J
+- **why:** the owner asked for the ability to replace people in roles with agents (D-079). Accountability stays with the
+  owner, so the owner's role is delegated within tolerances, and the newcomer's role becomes a test of the docs.
+- **acceptance:**
+  1. `owner-delegate.md` pins its model and effort, has read-only tools, and states the levels, the never-list,
+     separation of duties and the JSON record it returns.
+  2. `agent_guard.py` allows `owner-delegate`, and still denies a generic agent and Sonnet outside the tracker. This is
+     shown by running the hook on the three cases.
+  3. OPERATING_MODEL "Role holders and delegation" matches `owner-delegate.md` and `delegation.json` (NT-349).
+  4. The first newcomer test (`Explore` with `docs/hub/newcomer_test.md`) is run, and its report is committed under
+     `runs/impl_logs/newcomer/`. Every gap it reports becomes a backlog item or a docs fix.
+  5. STATUS question J (the delegation level) is asked once, with options, a recommendation and the default `off`.
+- **source:** D-079.
+
 ## Done log
 
 Items closed at earlier milestone reviews: the remediation plan's phases 0, A (M1, M2, M4), B and C, and

@@ -20,6 +20,41 @@ Each role owns different things. A role does not do another role's job.
 
 The lead may make small edits itself (a one-line fix, a doc update, a merge conflict).
 
+## Role holders and delegation (owner, D-079)
+
+Roles, not people. `docs/hub/roles.json` names each role's holder: a person or an agent, and who may stand in. An
+agent's model and effort come from its file in `.claude/agents/`, and the hub's build fails when the registry and the
+files differ.
+
+- **An agent's role held by a person.** Any agent role may be held by a person, and the registry names them. The role's
+  rules (the table above) apply unchanged.
+- **The newcomer's role held by an agent.** The built-in `Explore` agent runs the newcomer test (`docs/hub/newcomer_test.md`)
+  at gate G2 of the hub redesign and after a change to the onboarding path. It starts without the project's instructions,
+  so it sees the docs as a newcomer does. Every gap it reports becomes a backlog item.
+- **The owner's role held by an agent, within limits.** The owner stays accountable. The owner's delegate
+  (`.claude/agents/owner-delegate.md`, read-only) acts at the level set in `docs/hub/delegation.json`:
+  - `off`: agents prepare and the owner decides. This holds until the owner chooses a level (STATUS question J).
+  - `precedent`: it answers a reversible question only when the owner's own recorded words settle it, and quotes them.
+  - `precedent_and_defaults`: as `precedent`; it also applies a reversible question's default, never its
+    recommendation, once the question has waited `deadline_days`.
+- **Never delegated** (`never` in `delegation.json`):
+  - GPU time over a limit;
+  - publishing outside the repository;
+  - deleting runs, data or branches;
+  - `master` and history;
+  - the `nt` environment or anything else on the owner's machine;
+  - a cost or a choice that a recorded owner decision reserves;
+  - the direction (VISION);
+  - the delegation itself.
+- **Separation and audit.**
+  - The lead writes the questions. The delegate is a fresh context and never answers a question it wrote.
+  - The lead applies the delegate's record: it appends the record to `docs/hub/data/delegate_log.json` and updates
+    STATUS.
+  - The owner's desk shows the decision and how to undo it: the owner answers in chat, and the lead records the new
+    answer and reverts.
+- **When.** Only when the level is not `off`, at session start and before each pick. The delegate takes the questions
+  that are past their deadline, or that a new owner record may settle.
+
 ## Picking the next item
 
 In this order:
@@ -93,6 +128,8 @@ behaviour or `master` goes to the owner.
   | QA of P0/P1, of any number, loss, metric, indicator, default or definition change (D-060), and of non-mechanical P2/P3 | Opus 5.5 | medium | `.claude/agents/qa.md` |
   | QA of mechanical P2/P3 | none: lead-verified (D-060) | - | - |
   | tracker: waiting with an action on failure, dictated mechanical fixes | Haiku 4.5; Sonnet 5.5 per call when the watch includes small fixes | Haiku has none; Sonnet's is not pinned | `.claude/agents/tracker.md` |
+  | owner's delegate: one owner question, within the owner's delegation level (D-079) | Opus 5.5 | high | `.claude/agents/owner-delegate.md` |
+  | newcomer test: a fresh-context walk of the onboarding path (D-079) | built-in `Explore` | not pinned | `docs/hub/newcomer_test.md` |
   | waiting with no action (CI, a suite, a GPU run) | no agent: a background command | - | - |
   | read-only lookups | `Explore` / `claude-code-guide`, or the lead itself in 1-2 calls | - | built-ins |
 

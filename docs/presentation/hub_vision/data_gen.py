@@ -193,7 +193,9 @@ def main(out):
     if ledger_file.exists():
         for line in ledger_file.read_text(encoding="utf-8").splitlines():
             e = json.loads(line)
-            if e.get("ts", "") >= "2026-11-27" and e.get("decision") == "allow":
+            # a harness call carries its session id; an entry without one comes from running the hook by hand (its
+            # self-test of 2026-12-03, D-079), not from an agent call
+            if e.get("ts", "") >= "2026-11-27" and e.get("decision") == "allow" and e.get("session"):
                 calls[e["agent_type"]] += 1
                 call_days.append(e["ts"][:10])
 
