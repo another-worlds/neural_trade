@@ -1120,6 +1120,12 @@ class Config:
                                           or self.DIRECTION_SKIP_STANDARDIZE):
             bad(f"DIRECTION_SKIP_INIT={self.DIRECTION_SKIP_INIT!r} / DIRECTION_SKIP_STANDARDIZE="
                 f"{self.DIRECTION_SKIP_STANDARDIZE!r} need DIRECTION_SKIP on (NT-307)")
+        elif str(self.DIRECTION_SKIP_INIT).lower() == "logistic" and not self.DIRECTION_DEEP_ZERO_INIT:
+            # NT-322: with a random deep kernel the head does not start at the fit (qa-deep on NT-307: |initial
+            # P(up) - fitted P(up)| up to 0.51 on the reference data), so the fitted start would be wasted
+            bad(f"DIRECTION_SKIP_INIT={self.DIRECTION_SKIP_INIT!r} needs DIRECTION_DEEP_ZERO_INIT on (NT-322): with a "
+                "glorot deep direction kernel the head does not start at the fitted P(up); with "
+                "DIRECTION_DEEP_ZERO_INIT off use 'glorot' or 'zero'")
         canonical = ("open", "high", "low", "close", "volume")
         series = list(self.INPUT_SERIES or [])
         if "close" not in series:

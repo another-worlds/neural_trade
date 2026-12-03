@@ -78,6 +78,31 @@ def test_defaults_and_validation(tiny_close_only_config):
             bad.validate()
 
 
+def test_logistic_needs_the_zero_deep_kernel(tiny_close_only_config):
+    """NT-322 (1): 'logistic' with a glorot deep kernel does not start at the fit (qa-deep on NT-307: |initial
+    P(up) - fitted P(up)| up to 0.42 / 0.51 / 0.44 at h0 / h1 / h2 on the reference data), so validate refuses
+    it. The shipped default (D-073: both on) and the other skip starts with either deep kernel stay valid."""
+    from neural_trade.core.config import Config
+    from neural_trade.core.exceptions import InvalidConfigurationError
+
+    Config().validate()
+    assert Config().DIRECTION_SKIP_INIT == "logistic" and Config().DIRECTION_DEEP_ZERO_INIT is True
+    with pytest.raises(InvalidConfigurationError, match="needs DIRECTION_DEEP_ZERO_INIT on"):
+        Config(DIRECTION_DEEP_ZERO_INIT=False)
+    with pytest.raises(InvalidConfigurationError, match="needs DIRECTION_DEEP_ZERO_INIT on"):
+        Config(DIRECTION_SKIP_INIT="LOGISTIC", DIRECTION_DEEP_ZERO_INIT=False)   # the choice ignores case
+    cfg = tiny_close_only_config                       # PRE_D073: glorot, deep kernel glorot
+    for init in ("glorot", "zero"):
+        for deep in (False, True):
+            cfg.copy(DIRECTION_SKIP_INIT=init, DIRECTION_DEEP_ZERO_INIT=deep)
+    cfg.copy(DIRECTION_SKIP_INIT="logistic", DIRECTION_DEEP_ZERO_INIT=True)
+    with pytest.raises(InvalidConfigurationError, match="needs DIRECTION_DEEP_ZERO_INIT on"):
+        cfg.copy(DIRECTION_SKIP_INIT="logistic")
+    # the skip off: the existing rule names the missing skip, whatever the deep kernel
+    with pytest.raises(InvalidConfigurationError, match="need DIRECTION_SKIP on"):
+        cfg.copy(DIRECTION_SKIP=False, DIRECTION_SKIP_INIT="logistic", DIRECTION_DEEP_ZERO_INIT=True)
+
+
 @pytest.mark.parametrize("name", MODELS)
 def test_default_builds_todays_skip(tiny_close_only_config, name):
     """No norm layer; the skip Dense keeps Keras's own glorot-uniform default (no initializer passed),
@@ -145,6 +170,42 @@ def test_standardize_feeds_every_skip_and_is_frozen(tiny_close_only_config, name
     assert tape.gradient(loss, [norm.mean, norm.std]) == [None, None]
 
 
+@pytest.mark.parametrize("name", MODELS)
+def test_standardize_applies_the_stored_statistics_to_other_windows(tiny_close_only_config, name):
+    """NT-322 (2): the norm is frozen, not per-batch. Fitted on the training windows, it maps a subset of them
+    and windows of another distribution (validation-like: another walk, twice the scale, a ramp) through the
+    STORED training mean and std, ``(raw - stored mean) / stored std``, in inference and in training mode. A
+    layer that standardised with the batch's own statistics would centre every batch; the shifted windows keep
+    their offset here."""
+    import tensorflow as tf
+
+    from neural_trade.models.layers.direction_skip import STD_FLOOR, fit_direction_skip
+    from neural_trade.registries.models import Models
+
+    cfg = _cfg(tiny_close_only_config, MODEL_NAME=name, DIRECTION_SKIP_STANDARDIZE=True)
+    model = Models.build(name, cfg)
+    X, y, lc = _data(800)
+    summary = fit_direction_skip(model, cfg, X, y, lc)
+    norm = model.get_layer("direction_skip_norm")
+    mean, std = norm.mean.numpy().astype(np.float64), norm.std.numpy().astype(np.float64)
+    # the stored statistics are the training windows' (float32 storage)
+    np.testing.assert_allclose(mean, summary["norm_mean"], rtol=1e-6, atol=1e-6)
+    np.testing.assert_allclose(std, np.maximum(summary["norm_std"], STD_FLOOR), rtol=1e-6, atol=1e-6)
+
+    X_val, _, _ = _data(300, seed=7)
+    X_val = (2.0 * X_val + np.linspace(-3.0, 3.0, X_val.shape[1])).astype(np.float32)
+    raw_probe = tf.keras.Model(model.inputs, model.get_layer("direction_skip_features").output)
+    norm_probe = tf.keras.Model(model.inputs, norm.output)
+    for windows in (X[:16], X[100:117], X_val):
+        raw = np.asarray(raw_probe(windows, training=False), dtype=np.float64)
+        expected = (raw - mean) / std
+        for training in (False, True):
+            got = np.asarray(norm_probe(windows, training=training), dtype=np.float64)
+            np.testing.assert_allclose(got, expected, rtol=1e-5, atol=1e-5)
+    z_val = np.asarray(norm_probe(X_val, training=False), dtype=np.float64)
+    assert np.max(np.abs(z_val.mean(axis=0))) > 0.1, "the shifted windows must keep an offset under the frozen norm"
+
+
 # ----------------------------------------------------------------------------- (2)+(3) logistic = sklearn
 @pytest.mark.parametrize("name", MODELS)
 @pytest.mark.parametrize("standardize", [False, True])
@@ -206,7 +267,7 @@ def test_too_few_labels_fall_back_to_zero(tiny_close_only_config):
     from neural_trade.models.layers.direction_skip import fit_direction_skip
     from neural_trade.registries.models import Models
 
-    cfg = _cfg(tiny_close_only_config, DIRECTION_SKIP_INIT="logistic")
+    cfg = _cfg(tiny_close_only_config, DIRECTION_SKIP_INIT="logistic", DIRECTION_DEEP_ZERO_INIT=True)
     model = Models.build("gru_attention", cfg)
     X, _, lc = _data(200)
     y = np.full((200, 3), 100.0)                # every move up: one class only
@@ -223,7 +284,7 @@ def test_statistics_and_fit_round_trip_through_weights_h5(tiny_close_only_config
     from neural_trade.registries.models import Models
 
     cfg = _cfg(tiny_close_only_config, MODEL_NAME=name, DIRECTION_SKIP_INIT="logistic",
-               DIRECTION_SKIP_STANDARDIZE=True)
+               DIRECTION_SKIP_STANDARDIZE=True, DIRECTION_DEEP_ZERO_INIT=True)
     model = Models.build(name, cfg)
     X, y, lc = _data(600)
     fit_direction_skip(model, cfg, X, y, lc)
@@ -259,7 +320,8 @@ def _trainer_fit(cfg, df, tmp_path, monkeypatch, tag):
     def _capture(model, config, X, y, lc, **kw):
         real(model, config, X, y, lc, **kw)
         norm = model.get_layer("direction_skip_norm")
-        seen.update(X=np.asarray(X).copy(), y=np.asarray(y).copy(), mean=norm.mean.numpy().copy(),
+        seen.update(X=np.asarray(X).copy(), y=np.asarray(y).copy(), lc=np.asarray(lc).copy(),
+                    mean=norm.mean.numpy().copy(),
                     std=norm.std.numpy().copy(),
                     w=[model.get_layer(f"direction_h{i}_skip").kernel.numpy().copy() for i in range(3)],
                     b=[model.get_layer(f"direction_h{i}_logit").bias.numpy().copy() for i in range(3)])
@@ -273,12 +335,30 @@ def _trainer_fit(cfg, df, tmp_path, monkeypatch, tag):
     prepared = dp.prepare_datasets(d, c)
     np.testing.assert_array_equal(seen["X"], prepared[0])     # the training windows
     np.testing.assert_array_equal(seen["y"], prepared[8])     # their raw targets
+    # NT-322 (3): the labels' last closes are the training block's closes (mutation a3 shifted them)
+    np.testing.assert_array_equal(seen["lc"], _training_block_closes(dp, c, d))
     return seen, np.asarray(dp.val_block["X"]), np.asarray(dp.cal_block["X"])
+
+
+def _training_block_closes(dp, close_values, df):
+    """The last close of every training window, read from the raw (unnormalised) close windows of the
+    processor's own split (``dp.fold.train``), not from the ``last_close`` arrays the code under test passes;
+    checked against the bar series itself."""
+    X_seq, _, _, _, _ = dp.build_windows(close_values, df)
+    raw = np.asarray(X_seq)
+    if raw.ndim == 3:                                        # [N, L, C]: the close channel
+        raw = raw[..., list(dp.config.INPUT_SERIES).index("close")]
+    closes = raw[np.asarray(dp.fold.train), -1]
+    assert closes.size > 0 and np.all(np.isin(closes, np.asarray(close_values))), \
+        "every training window must end on a bar of the series"
+    assert np.unique(closes).size > closes.size // 2, "a real block's closes vary (a shifted copy must differ)"
+    return closes
 
 
 def test_fit_never_reads_validation_calibration_or_test_bars(
         tiny_close_only_config, synthetic_bars, tmp_path, monkeypatch):
-    cfg = _cfg(tiny_close_only_config, DIRECTION_SKIP_INIT="logistic", DIRECTION_SKIP_STANDARDIZE=True)
+    cfg = _cfg(tiny_close_only_config, DIRECTION_SKIP_INIT="logistic", DIRECTION_SKIP_STANDARDIZE=True,
+               DIRECTION_DEEP_ZERO_INIT=True)
     clean = synthetic_bars.copy()
     base, val_clean, cal_clean = _trainer_fit(cfg, clean, tmp_path, monkeypatch, "clean")
 
@@ -315,6 +395,28 @@ def test_screen_hook_fits_on_the_trial_training_windows(tiny_close_only_config, 
     prepared = SimpleNamespace(X_train="X", y_train="y", last_close_train="lc")
     screen._fit_direction_skip(tiny_close_only_config, "model", prepared)
     assert calls == []                                          # defaults: nothing runs
-    cfg = tiny_close_only_config.copy(DIRECTION_SKIP_INIT="logistic")
+    cfg = tiny_close_only_config.copy(DIRECTION_SKIP_INIT="logistic", DIRECTION_DEEP_ZERO_INIT=True)
     screen._fit_direction_skip(cfg, "model", prepared)
     assert calls == [("model", cfg, "X", "y", "lc")]
+
+
+def test_screen_prepares_the_training_block_closes(tiny_close_only_config, synthetic_bars, tmp_path):
+    """NT-322 (3): the screen's prepared trial carries the training windows and the training block's last
+    closes (what the hook above passes to the fit); mutation a5 stored the validation block's closes."""
+    import neural_trade.experiments.screen as screen
+    from neural_trade.data.processor import DataProcessor
+
+    csv = tmp_path / "bars.csv"
+    synthetic_bars.to_csv(csv, index=False)
+    cfg = tiny_close_only_config.copy(CSV_PATH=str(csv), DIRECTION_SKIP_INIT="logistic",
+                                      DIRECTION_SKIP_STANDARDIZE=True, DIRECTION_DEEP_ZERO_INIT=True)
+    prepared = screen._prepare_trial_data(cfg, {})
+
+    dp = DataProcessor(cfg)
+    d, c = dp.load_and_prepare_data()
+    reference = dp.prepare_datasets(d, c)
+    closes = _training_block_closes(dp, c, d)
+    np.testing.assert_array_equal(np.asarray(prepared.last_close_train), closes)
+    np.testing.assert_array_equal(np.asarray(prepared.X_train), reference[0])
+    np.testing.assert_array_equal(np.asarray(prepared.y_train), reference[8])
+    assert not np.array_equal(np.resize(np.asarray(dp.val_block["last_close"]), closes.shape), closes)
