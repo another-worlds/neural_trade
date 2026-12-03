@@ -883,10 +883,11 @@ def _plugins_hash(directory) -> Optional[str]:
     return h.hexdigest()
 
 
-def census_key(cfg: Config, fields: Optional[Sequence[str]] = None) -> str:
+def census_key(cfg: Config, fields: Optional[Sequence[str]] = None, *, calibrated: bool = True) -> str:
     """Cache key of the census of ``cfg``: the census-relevant Config values (every field except the paths, the
-    seed, the epoch count and PREFLIGHT itself), the sources of the packages it exercises, the TF version, and the
-    knobs asked for (all by default)."""
+    seed, the epoch count and PREFLIGHT itself), the sources of the packages it exercises, the TF version, the
+    knobs asked for (all by default), and for the maths part the thresholds file and whether the run calibrates its
+    loss weights (the maths judge the weights the first training step uses)."""
     import tensorflow as tf
     specs = Config.field_specs()
     values = {k: v for k, v in cfg.to_dict().items()
@@ -894,7 +895,7 @@ def census_key(cfg: Config, fields: Optional[Sequence[str]] = None) -> str:
     from neural_trade.training.preflight_maths import thresholds_hash
     blob = json.dumps({"v": PREFLIGHT_VERSION, "cfg": values, "code": _code_hash(), "tf": tf.__version__,
                        "fields": sorted(fields) if fields else None,
-                       "maths": thresholds_hash() if fields is None else None,
+                       "maths": [thresholds_hash(), bool(calibrated)] if fields is None else None,
                        "plugins": _plugins_hash(getattr(cfg, "PLUGINS_DIR", None))},
                       sort_keys=True, default=str)
     return hashlib.sha256(blob.encode()).hexdigest()[:32]
@@ -953,17 +954,20 @@ def _workers() -> int:
 
 
 def run_census(cfg: Config, *, fields: Optional[Sequence[str]] = None, use_cache: bool = True,
-               timeout: float = 900.0, workers: Optional[int] = None, maths: bool = True) -> Dict[str, Any]:
+               timeout: float = 900.0, workers: Optional[int] = None, maths: bool = True,
+               calibrated: bool = True) -> Dict[str, Any]:
     """The knob census of ``cfg`` from the cache, or computed in CPU subprocesses (nothing is built in this
     process): the knobs are split over ``workers`` subprocesses that run side by side, and the parts are merged.
     Adds ``cached`` and ``wall_seconds`` (this call's own cost) to the result. Unless ``fields`` restricts the knobs
     or ``maths`` is False, two more subprocesses measure the mathematics at initialisation (NT-326,
-    ``training/preflight_maths.py``) and their judgement joins the findings."""
+    ``training/preflight_maths.py``) and their judgement joins the findings. ``calibrated``: whether the run
+    calibrates its loss weights before training (``train_and_evaluate(calibrate=...)``): the maths measure the
+    weights the first training step uses, so they apply the calibration pass (and ``ABLATE_LAMBDAS``) first."""
     t0 = time.perf_counter()
     if os.environ.get(CENSUS_ENV, "").lower() == "skip":
         return {"status": "skipped", "reason": f"{CENSUS_ENV}=skip", "findings": [], "fields": {}, "cached": False,
                 "wall_seconds": 0.0}
-    key = census_key(cfg, fields)
+    key = census_key(cfg, fields, calibrated=calibrated)
     path = _cache_dir() / f"{key}.json"
     if use_cache and path.exists():
         try:
@@ -1006,7 +1010,7 @@ def run_census(cfg: Config, *, fields: Optional[Sequence[str]] = None, use_cache
                                           ("b", ["overfit"], ["--steps", str(steps)])):
                     out = Path(tmp) / f"maths_{name}.json"
                     cmd = [sys.executable, "-m", "neural_trade.training.preflight", "--maths-json", str(cfg_path),
-                           str(out), "--parts", *part] + extra
+                           str(out), "--parts", *part] + extra + ([] if calibrated else ["--uncalibrated"])
                     maths_procs.append((f"maths subprocess ({', '.join(part)})", f"(maths: {' '.join(part)})", out,
                                         subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE,
                                                          stderr=subprocess.PIPE, text=True)))
@@ -1081,7 +1085,8 @@ def gate(cfg: Config, requested: Mapping[str, Any], model, optimizers, *, run_co
                   "census": {"status": "not run"}, "created_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
         _write_record(run_context, record)
         return record
-    cen = run_census(Config.from_dict(requested))  # the census is of the REQUESTED configuration
+    # the census is of the REQUESTED configuration; its maths judge the weights the first step uses (calibrated?)
+    cen = run_census(Config.from_dict(requested), calibrated=bool(calibrated))
     eff = check_effective(requested, cfg, model, optimizers, callbacks=callbacks, calib_lambdas=calib_lambdas,
                           calibrated=calibrated, used_fields=cen.get("used_fields"))
     findings = [f.to_dict() for f in eff["findings"]] + list(cen.get("findings", []))
@@ -1150,6 +1155,8 @@ def _main(argv: Optional[Sequence[str]] = None) -> int:
                     help="measure the mathematics at initialisation of a Config dict (JSON) and write it (NT-326)")
     ap.add_argument("--parts", nargs="*", help="with --maths-json: terms units gradient overfit")
     ap.add_argument("--steps", type=int, default=None, help="with --maths-json: overfit steps")
+    ap.add_argument("--uncalibrated", action="store_true", help="with --maths-json: the run does not calibrate its "
+                    "loss weights (train_and_evaluate(calibrate=False)): measure with the configured weights")
     ap.add_argument("--fields", nargs="*", help="restrict to these knobs")
     ap.add_argument("--shard", nargs=2, type=int, metavar=("I", "K"), help="run the I-th of K parts of the knobs")
     ap.add_argument("--no-cache", action="store_true")
@@ -1167,6 +1174,7 @@ def _main(argv: Optional[Sequence[str]] = None) -> int:
         cfg = Config.from_dict(json.loads(Path(cfg_path).read_text(encoding="utf-8")))
         load_all(cfg, strict=False)
         kw = {"steps": args.steps} if args.steps is not None else {}
+        kw["calibrated"] = not args.uncalibrated
         Path(out_path).write_text(json.dumps(pm.measure(cfg, parts=tuple(args.parts or pm.PARTS), **kw), default=str),
                                   encoding="utf-8")
         return 0

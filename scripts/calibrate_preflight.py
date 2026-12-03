@@ -1,15 +1,26 @@
 """Calibrate the training preflight's maths thresholds on healthy configurations (NT-326, D-074; D-064's rule:
 calibrate, freeze, commit the thresholds file alone before any code blocks on it; an earlier file never changes).
 
-This script derives ``configs/preflight_thresholds_v3.yaml`` from the measurements of
-``runs/impl_logs/nt-326/calibration_v2/`` (``--measured``). Earlier files, all frozen:
+This script derives ``configs/preflight_thresholds_v4.yaml`` (measurement spec 3: the census's 128 synthetic windows,
+the weights the first training step uses). Earlier files, all frozen and no longer judged:
 
 * v1, derived by this script as it stood at 8899ef8d (one draw per configuration, the gradient census in the
   ``training=False`` forward, a running-mean overfit statistic, the exemptions in code; measurements in
   ``runs/impl_logs/nt-326/calibration/``);
-* v2, derived at d29b4a8e from the same 210 measurements as v3. Out of sample it blocked 2 of 24 healthy cases, both
-  on the share bounds of Casimir and vac_overflow (``runs/impl_logs/nt-326/round1/oos_v2.log``). v3 differs from v2
-  only there: those near-threshold hinges keep their floors and have no share bounds (``SHARE_EXEMPT``).
+* v2, derived at d29b4a8e (5 draws per configuration, 12 windows, the configured weights;
+  ``runs/impl_logs/nt-326/calibration_v2/``). Never wired: out of sample it blocked 2 of 24 healthy cases, on the share
+  bounds of Casimir and vac_overflow (``runs/impl_logs/nt-326/round1/oos_v2.log``);
+* v3, v2 without share bounds for Casimir, vac_overflow, IFE and vac (``runs/impl_logs/nt-326/calibration_v3/``).
+  qa-deep failed it: dropping the hinges' upper bounds let Casimir x1000 pass (56-70% of a group, 0 violations);
+  about 2% of fresh healthy draws were still blocked, because at 12 windows NLL's gradient norm, which dominates
+  every share's denominator, varies up to about 300x between draws; and it judged the configured weights, while the
+  calibration pass rescales them before the first step (and lifts LAMBDA_VOL from 0 to 0.1).
+
+v4: the census measures 128 windows (on the default's development draws NLL's norm spread fell from about 2.4 to 1.3
+decades, and the share bounds the margin rule picks from about 3.1 to 1.9 decades wide:
+``runs/impl_logs/nt-326/round2/batch_pilot.*``, ``batch_margin.py``); it judges the weights after the calibration pass;
+every term has an upper share bound and only the hinges (``HINGES``) lack a lower one; the margins of the share bounds
+are picked by held-out replay (``_choose_margin``).
 
 The calibration set is the distinct configurations of
 
@@ -38,11 +49,14 @@ v1's rules were written before its measurements and two of them (the gradient fl
 lower bound) were widened after its first out-of-sample check, before that file was committed (the rule texts in v1
 say so). v2's rules and declarations were fixed after the v1 measurements, qa-deep's report on them and an 8-draw
 measurement of the default (``runs/impl_logs/nt-326/round1/``), and before any v2 measurement was made. v3's one
-change (``SHARE_EXEMPT``) was made after v2's out-of-sample check, on the same measurements; every other rule and
-value is v2's.
+change was made after v2's out-of-sample check, on the same measurements. v4's rules were fixed after qa-deep's report
+on v3, the comparison of share statistics on v3's 210 draws (``runs/impl_logs/nt-326/round2/stat_candidates.*``) and
+the batch pilot on the default's development draws (seeds k < 61), and before any v4 measurement was made; the target
+it is judged against (at most 1 false block in at least 100 fresh draws, seeds k >= 61) was fixed by the lead before.
 
-    PYTHONPATH=<checkout>/src CUDA_VISIBLE_DEVICES=-1 python scripts/calibrate_preflight.py --runs runs --out <dir> --workers 6
-    ... --derive --out <dir v3> --measured <dir> --write-yaml configs/preflight_thresholds_v3.yaml
+    PYTHONPATH=<checkout>/src CUDA_VISIBLE_DEVICES=-1 python scripts/calibrate_preflight.py --runs runs --out <dir> --workers 4 --max-lookback 120
+    ... the same with --min-lookback 121 --workers 1     (the long windows: their indicator matrices are T x T)
+    ... --derive --out <dir> --write-yaml configs/preflight_thresholds_v4.yaml
 """
 from __future__ import annotations
 
@@ -57,24 +71,45 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 ROOT = Path(__file__).resolve().parent.parent
-VERSION = 3
+VERSION = 4
 V1_SHA256 = "e49412bb5feac8fe0cec4ae55bb0a2547661e6e9b662f517862e0cdef93ef27c"
 V2_SHA256 = "5fa8a1962f63107d92ac80bf1c6d0bf93a55b358861f6e5ae37355ebecd3a617"
+V3_SHA256 = "3c0677ca2208dcaef072177bbdd3189fe3a9d9c5a7fc7d0d11c046317245e6c2"
 K_STEPS = 10
 TAIL = 3
 DRAWS = 5
 SEED_STEP = 7919
 DIRECTION_BAND = 0.25
 MIN_DRAWS = 5           # a (term, group) checked in fewer draws gets no floor and no share bound
+#: The margins a share bound may take ([min / M, max * M]); derive() picks one per side by held-out replay.
+MARGIN_GRID = (1.5, 2.0, 3.0, 5.0, 10.0, 20.0)
 CONSTANT_STD = 1e-6     # a learnable-indicator channel whose std over the batch and the window is below this is constant
 
-#: The derivation rules, fixed before the v2 measurements (written into the file).
+def _rules(batch: int) -> Dict[str, str]:
+    """The derivation rules of v4, fixed before its measurements (written into the file)."""
+    return {**RULES, "batch": (
+        f"every part measures the census's first {batch} synthetic windows (v1-v3: 12). At 12 windows a few windows "
+        f"whose variance head starts small dominate the NLL's gradient, and so every share's denominator. On the "
+        f"default's development draws (runs/impl_logs/nt-326/round2/batch_pilot.*, batch_margin.py), NLL's norm "
+        f"spread 1.9 / 1.3 / 2.4 decades (trunk / head / indicator) over 20 draws at 12 windows, 1.0 / 0.9 / 1.3 over "
+        f"13 at 128, and the Casimir hinge was exactly 0 in 9 of the 20 and in none of the 13. With this file's "
+        f"margin rule, the share bounds of the non-hinge terms were 3.1 decades wide (median) at 12 windows and 1.9 "
+        f"at 128. The cost: the gradient census takes about 3 times as long")}
+
+
+#: The derivation rules (v4; written into the file with _rules()).
 RULES = {
     "draws": f"every configuration is measured under {DRAWS} census seeds (preflight.CENSUS_SEED + {SEED_STEP} k, k = "
              f"0 the preflight's own): the initial weights, the batch and the noise. A new architecture is a new draw, "
              f"so every bound below is taken over all draws, not one",
     "forward": "train_step's forward (training=True, the census's seeded stochastic layers reset to the census seed "
                "before each forward) for the terms, the gradient census, the indicator outputs and every overfit step",
+    "weights": "the weights the first training step uses: train_and_evaluate builds the model with the configured "
+               "weights, runs calibrate_loss_weights when it calibrates (its default), then ABLATE_LAMBDAS, then "
+               "trains; the census runs the same two calls (the calibration pass on the census batch) unless the run "
+               "does not calibrate. The calibration set is measured calibrated, as every production path trains (v1-v3 "
+               "judged the configured weights, so the calibration pass's lift of LAMBDA_VOL from 0 to "
+               "CALIB_LAMBDA_MIN trained unchecked)",
     "loss_rel_tol": "the larger of 1e-3 and 10 x the worst relative error over all draws",
     "loss_abs_tol": "the larger of 1e-5 and 10 x the worst absolute error over all draws",
     "direction_ln2_band": "FIXED at 0.25, a prior and not calibrated: the healthy stored runs of the pre-D-073 default "
@@ -91,17 +126,24 @@ RULES = {
                       f"{MIN_DRAWS} draws check it, or when a checked draw has an exactly zero gradient (that is a "
                       f"finding of the calibration, listed in its table). The floor separates a dead gradient from a "
                       f"live one; a relative collapse is judged by the shares",
-    "gradient_share": f"[a third of the smallest share, min(1, 1.5 x the largest share)] per checked (term, group) "
-                      f"over every draw that checks it, rounded outward to 3 significant digits; none when fewer than "
-                      f"{MIN_DRAWS} draws check it, and none for the terms of gradient.share_exempt",
-    "share_exempt": "FIXED in v3 (the one change from v2): a hinge whose argument sits at its threshold at "
-                    "initialisation has a share that runs from 0 (the hinge just active on one window) up to a heavy "
-                    "tail, so neither bound can be calibrated; such terms keep their floor (dead against live) and have "
-                    "no share bounds. v2's bounds on them, from 130 and 210 draws, blocked 2 of 24 healthy "
-                    "out-of-sample cases (runs/impl_logs/nt-326/round1/oos_v2.log); a hinge that dominated would "
-                    "still fail the other terms' lower share bounds",
-    "group_share": "[a tenth of the smallest share of the group in the whole loss's gradient norm, min(1, 1.5 x the "
-                   "largest)] per group over all draws, rounded outward",
+    "gradient_share": f"the share of a term in its group's gradient, n_k / sum_j n_j, bounded by [smallest / M_lo, "
+                      f"min(1, largest x M_hi)] over every draw that checks the (term, group), rounded outward to 3 "
+                      f"significant digits; none when fewer than {MIN_DRAWS} draws check it. Each M is the smallest of "
+                      f"{list(MARGIN_GRID)} at which two held-out replays of the calibration draws block no draw (each "
+                      f"draw judged against the bounds of the other seeds' draws, and against those of the other "
+                      f"configurations' draws), then one grid step above it, for draws and architectures the "
+                      f"calibration did not see. The share was kept against the alternatives measured on the 210 v3 "
+                      f"draws (runs/impl_logs/nt-326/round2/stat_candidates.*): without NLL in the denominator, or "
+                      f"relative to the median or the geometric mean of the group's terms, the median spread between "
+                      f"draws was 1.37-1.49 decades against the share's 1.56, and the widest 2.36-2.85 against 2.71: "
+                      f"5-12% narrower at best, because the spread comes from the hinges and the variance terms as well "
+                      f"as from NLL. The larger census batch removed most of it (rule 'batch'). Only the share "
+                      f"saturates when one term takes over a group, which is what the upper bound must catch (Casimir "
+                      f"x1000: 56-70% of a group)",
+    "hinges": "a hinge (gradient.hinges) has no lower share bound: a draw can put a single window just past its "
+              "threshold, so its share has no healthy minimum; its upper bound applies, and so does its floor wherever "
+              "it is not exactly 0 (v3 had dropped the hinges' upper bounds as well, so Casimir x1000 passed)",
+    "group_share": "the share of a group in the whole loss's gradient norm, with the share's bounds and margin rule",
     "families": "the direction term must reach every direction-skip variable and the NLL every variance-context "
                 "variable (FIXED); floor a thousandth of the smallest such norm over the draws where the term is "
                 "checked, rounded down",
@@ -158,15 +200,16 @@ DECLARED_ZERO = [
 #: The variable family a term must reach (``preflight_maths.FAMILY_MARKERS`` names the variables).
 FAMILIES = {"skip": "dir", "context": "nll"}
 
-#: Terms with no share bounds (v3): hinges whose argument sits at its threshold at initialisation.
-SHARE_EXEMPT = {
-    "casimir": "a hinge at its threshold at initialisation: the variance head starts near softplus(1) = 1.3 against "
-               "the hinge's 1, so the draw puts anywhere from 0 to a few windows just inside it, and its per-window "
-               "gradient grows as 1 / mean variance; 80 of 210 calibration draws have it exactly 0",
-    "vac_overflow": "a hinge at its threshold at initialisation: the vacuum noise fills the saturated energy to "
-                    "VACUUM_E_MAX by design, so the draw puts anywhere from one to most windows just over it",
-    "ife": "a hinge (the neighbouring correlation against RHO_MAX); 0 in every calibration draw",
-    "vac": "a hinge (the cross-horizon spread against LAMBDA_VAC); 0 in every calibration draw",
+#: The hinges (v4): no LOWER share bound (a hinge just past its threshold has a share near 0); their UPPER bound and
+#: their floor (where they are not exactly 0) apply like any term's. Any other term found exactly 0 in some draws and
+#: non-zero in others of one configuration joins them (derive()).
+HINGES = {
+    "casimir": "the Casimir hinge (a sign disagreement where the mean variance is below 1): a draw can put a single "
+               "window just inside it",
+    "vac_overflow": "the vacuum overflow (energy above VACUUM_E_MAX, which the vacuum noise fills to by design): a "
+                    "draw can put a single window just over it",
+    "ife": "the IFE hinge (a neighbouring correlation above RHO_MAX)",
+    "vac": "the vacuum-bandwidth hinge (the cross-horizon spread above LAMBDA_VAC)",
 }
 
 
@@ -248,7 +291,8 @@ def measure_one(config_json: str, out_path: str, steps: int, parts=None, seed=No
     return 0
 
 
-def run_all(runs_root: Path, out: Path, workers: int, limit: int, parts=None, draws: int = DRAWS) -> None:
+def run_all(runs_root: Path, out: Path, workers: int, limit: int, parts=None, draws: int = DRAWS,
+            keys=None, min_lookback: int = 0, max_lookback: int = 10 ** 9) -> None:
     import os
     configs = collect(runs_root)
     meas = out / "measurements"
@@ -265,6 +309,8 @@ def run_all(runs_root: Path, out: Path, workers: int, limit: int, parts=None, dr
         for k, seed in enumerate(seeds):
             if parts or not (meas / f"{key}_d{k}.json").exists():
                 pending.append((key, k, seed))
+    lookback = {key: int(rec["config"].LOOKBACK) for key, rec in configs.items()}
+    pending = [p for p in pending if (not keys or p[0] in keys) and min_lookback <= lookback[p[0]] <= max_lookback]
     if limit:
         pending = pending[:limit]
     print(f"{len(configs)} distinct configurations x {draws} draws, {len(pending)} to measure, {workers} workers",
@@ -302,6 +348,40 @@ def _sig(x: float, direction: str) -> float:
 
 def _floor_to(x: float, step: float) -> float:
     return math.floor(x / step + 1e-9) * step
+
+
+def _heldout_blocked(xs: List[Tuple[str, int, float]], m: float, side: str) -> set:
+    """The draws (configuration, seed) of one series that a bound with margin ``m`` on ``side`` ('lo' or 'hi') would
+    block when each draw is judged against the bounds of the OTHER draws: leaving its seed out (what a fresh seed
+    meets) and, separately, leaving its configuration out (what another configuration meets)."""
+    blocked = set()
+    for split in (1, 0):                       # 1: leave one seed out; 0: leave one configuration out
+        for held in {x[split] for x in xs}:
+            train = [x[2] for x in xs if x[split] != held]
+            if len(train) < MIN_DRAWS:
+                continue
+            lo, hi = min(train), max(train)
+            for x in xs:
+                if x[split] == held and ((side == "hi" and x[2] > hi * m) or (side == "lo" and x[2] < lo / m)):
+                    blocked.add((x[0], x[1]))
+    return blocked
+
+
+def _choose_margin(series: Dict[Any, List[Tuple[str, int, float]]], side: str) -> Tuple[float, Dict[str, int]]:
+    """The margin of one side of the share bounds: the smallest ``MARGIN_GRID`` value at which the held-out replays of
+    every series block no draw, then one grid step above it (room for draws and architectures the calibration did not
+    see); the largest grid value when none reaches 0. Returns it and the blocked-draw count at every grid value."""
+    counts: Dict[str, int] = {}
+    for m in MARGIN_GRID:
+        blocked: set = set()
+        for xs in series.values():
+            blocked |= _heldout_blocked(xs, m, side)
+        counts[str(m)] = len(blocked)
+    zero = [m for m in MARGIN_GRID if counts[str(m)] == 0]
+    if not zero:
+        return MARGIN_GRID[-1], counts
+    i = MARGIN_GRID.index(zero[0])
+    return MARGIN_GRID[min(i + 1, len(MARGIN_GRID) - 1)], counts
 
 
 def _load(src: Path):
@@ -372,13 +452,18 @@ def derive(out: Path, measured: Optional[Path] = None) -> Dict[str, Any]:
     declared: Dict[Tuple[str, str], int] = {}
     fam: Dict[str, List[float]] = {}
     gshare: Dict[str, List[float]] = {}
+    shares_keyed: Dict[Tuple[str, str], List[Tuple[str, int, float]]] = {}   # (term, group) -> (config, draw, share)
+    gshare_keyed: Dict[str, List[Tuple[str, int, float]]] = {}
+    hinge_seen: Dict[str, Dict[str, set]] = {}     # term -> config -> {exempt?} over its draws (both = a hinge)
     io_const: List[int] = []
     io_min: List[float] = []
     for (key, k), r in runs.items():
         g, cfg = r["gradient"], r["_cfg"]
         active = set()
         for term in g["values"]:
-            if pm.exemption(g, term, EXEMPT_WHEN_ZERO) is not None:
+            is_exempt = pm.exemption(g, term, EXEMPT_WHEN_ZERO) is not None
+            hinge_seen.setdefault(term, {}).setdefault(key, set()).add(is_exempt)
+            if is_exempt:
                 exempt[term] = exempt.get(term, 0) + 1
                 continue
             active.add(term)
@@ -390,12 +475,14 @@ def derive(out: Path, measured: Optional[Path] = None) -> Dict[str, Any]:
                 else:
                     norms.setdefault((term, grp), []).append(rec["norm"])
                     shares.setdefault((term, grp), []).append(rec["share"])
+                    shares_keyed.setdefault((term, grp), []).append((key, k, rec["share"]))
         for family, term in FAMILIES.items():
             rec = (g.get("families", {}).get(family) or {}).get("terms", {}).get(term)
             if rec is not None and term in active:
                 fam.setdefault(family, []).append(rec["min_norm"])
         for grp, v in g.get("group_share", {}).items():
             gshare.setdefault(grp, []).append(v)
+            gshare_keyed.setdefault(grp, []).append((key, k, v))
         io = g.get("indicator_output")
         if io:
             io_const.append(sum(1 for s in io["stds"] if s < CONSTANT_STD))
@@ -405,10 +492,28 @@ def derive(out: Path, measured: Optional[Path] = None) -> Dict[str, Any]:
     for (term, grp), v in sorted(norms.items()):
         if len(v) >= MIN_DRAWS and (term, grp) not in zeros:
             floor.setdefault(term, {})[grp] = _sig(min(v) / 1000.0, "down")
-    for (term, grp), v in sorted(shares.items()):
-        if len(v) >= MIN_DRAWS and term not in SHARE_EXEMPT:
-            share.setdefault(term, {})[grp] = [_sig(min(v) / 3.0, "down"), min(1.0, _sig(1.5 * max(v), "up"))]
-    group_share = {g: [_sig(min(v) / 10.0, "down"), min(1.0, _sig(1.5 * max(v), "up"))] for g, v in sorted(gshare.items())}
+    # the hinges: declared, plus any term exactly 0 in some draws and non-zero in others of one configuration
+    hinges = dict(HINGES)
+    for term, by_key in hinge_seen.items():
+        if term not in hinges and any(len(states) == 2 for states in by_key.values()):
+            hinges[term] = ("exactly 0 in some draws and not in others of one configuration in the calibration: a "
+                            "hinge at its threshold")
+    series = {p: xs for p, xs in shares_keyed.items() if len(xs) >= MIN_DRAWS}
+    m_hi, hi_counts = _choose_margin(series, "hi")
+    m_lo, lo_counts = _choose_margin({p: xs for p, xs in series.items() if p[0] not in hinges}, "lo")
+    for (term, grp), xs in sorted(series.items()):
+        v = [x for _, _, x in xs]
+        share.setdefault(term, {})[grp] = [0.0 if term in hinges else _sig(min(v) / m_lo, "down"),
+                                           min(1.0, _sig(max(v) * m_hi, "up"))]
+    gseries = {(grp, "group"): xs for grp, xs in gshare_keyed.items() if len(xs) >= MIN_DRAWS}
+    mg_hi, ghi_counts = _choose_margin(gseries, "hi")
+    mg_lo, glo_counts = _choose_margin(gseries, "lo")
+    group_share = {grp: [_sig(min(x for _, _, x in xs) / mg_lo, "down"),
+                         min(1.0, _sig(max(x for _, _, x in xs) * mg_hi, "up"))] for (grp, _), xs in sorted(gseries.items())}
+    stats["margin_selection"] = {"grid": list(MARGIN_GRID), "share_upper": {"chosen": m_hi, "blocked": hi_counts},
+                                 "share_lower": {"chosen": m_lo, "blocked": lo_counts},
+                                 "group_upper": {"chosen": mg_hi, "blocked": ghi_counts},
+                                 "group_lower": {"chosen": mg_lo, "blocked": glo_counts}}
     families = {f: {"term": FAMILIES[f], "floor": _sig(min(v) / 1000.0, "down")} for f, v in sorted(fam.items())}
     indicator_output = {"constant_std": CONSTANT_STD, "max_constant_channels": max(io_const) if io_const else 0,
                         "min_std_floor": _sig(min(io_min) / 10.0, "down") if io_min else 0.0}
@@ -425,18 +530,26 @@ def derive(out: Path, measured: Optional[Path] = None) -> Dict[str, Any]:
                     "configuration (a healthy N = 4 default, and the N = 3 default under a new draw, fell outside "
                     "them), and its gradient census and overfit did not use train_step's forward"},
             {"file": "preflight_thresholds_v2.yaml", "sha256": V2_SHA256,
-             "why": "out of sample, v2's share bounds on Casimir and vac_overflow blocked 2 of 24 healthy cases (new "
-                    "draws of the default at N = 3: runs/impl_logs/nt-326/round1/oos_v2.log); v3 is v2 without "
-                    "share bounds for the near-threshold hinges (share_exempt), on the same measurements"}],
-        "rules": RULES,
+             "why": "never wired: out of sample its share bounds on Casimir and vac_overflow blocked 2 of 24 healthy "
+                    "cases (runs/impl_logs/nt-326/round1/oos_v2.log)"},
+            {"file": "preflight_thresholds_v3.yaml", "sha256": V3_SHA256,
+             "why": "qa-deep of round 1 (2026-12-03, D:/Разобрать/nt/nt_qa/nt326_r1/): v3 dropped the hinges' upper "
+                    "share bounds too (its rationale that a dominating hinge fails the other terms' lower bounds "
+                    "was false: Casimir x1000 took 56-70% of a group with 0 violations); about 2% of 98 fresh "
+                    "healthy draws were still blocked, because at 12 census windows NLL's gradient norm, which "
+                    "dominates every share's denominator, varies up to about 300x between draws; and it judged "
+                    "the configured weights, not the calibrated ones that train"}],
+        "rules": _rules(pm.MATHS_BATCH),
         "calibration": {"n_configurations": len(index), "draws_per_configuration": len(seeds), "seeds": seeds,
+                        "batch": pm.MATHS_BATCH, "weights": "calibrated (train_and_evaluate(calibrate=True))",
                         "n_measurements": len(runs), "n_failed_to_run": len(failed),
                         "measurements": src.as_posix() + "/"},
         "loss_at_init": {"rel_tol": rel_tol, "abs_tol": abs_tol, "direction_ln2_band": DIRECTION_BAND},
         "units": {"price_mult": pm.UNITS_MULT, "rel_tol": max(1e-3, 10 * u_rel), "abs_tol": max(1e-5, 10 * u_abs)},
         "gradient": {"forward": "training", "exempt_when_zero": EXEMPT_WHEN_ZERO, "declared_zero": DECLARED_ZERO,
-                     "share_exempt": SHARE_EXEMPT, "families": families, "floor": floor, "share": share,
-                     "group_share": group_share, "indicator_output": indicator_output},
+                     "hinges": hinges, "families": families, "floor": floor, "share": share,
+                     "share_margins": {"lower": m_lo, "upper": m_hi}, "group_share": group_share,
+                     "group_share_margins": {"lower": mg_lo, "upper": mg_hi}, "indicator_output": indicator_output},
         "overfit": {"steps": K_STEPS, "tail": TAIL, "min_reduction": min_red},
     }
     stats.update({"worst_rel_loss_err": worst_rel, "worst_abs_loss_err": worst_abs, "worst_dir_dev_from_ln2": dir_dev,
@@ -507,7 +620,8 @@ def _table(out, index, runs, failed, thr, stats, norms, shares, zeros, gshare, f
                      f"{max(shares[(term, grp)]):.3g} | {sb if sb else 'none'} |")
     lines += ["", "Checked pairs with an exactly zero gradient in a healthy draw (findings; no floor for them): "
               + (json.dumps({f"{t}:{g}": v[:4] for (t, g), v in sorted(zeros.items())}) if zeros else "none"),
-              "", "No share bounds (share_exempt, v3): " + ", ".join(sorted(gt.get("share_exempt", {}))),
+              "", "Hinges (no lower share bound; upper bound and floor apply): " + ", ".join(sorted(gt.get("hinges", {}))),
+              "", "Margin selection (draws blocked by the held-out replays at each grid margin; chosen = one step above the smallest with none): " + json.dumps(stats.get("margin_selection")),
               "", "Exempt (differentiable part exactly 0), draws per term: " + json.dumps(stats["exempt_draws"]),
               "", "Declared zero, draws per (term, group): " + json.dumps(stats["declared_zero_draws"]), "",
               "Families: " + json.dumps({f: {"smallest": min(v), "floor": gt["families"][f]["floor"],
@@ -570,6 +684,10 @@ def main() -> int:
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--draws", type=int, default=DRAWS, help="census seeds per configuration")
     ap.add_argument("--limit", type=int, default=0, help="measure at most this many draws (smoke)")
+    ap.add_argument("--keys", nargs="*", default=None, help="measure only these configuration keys")
+    ap.add_argument("--min-lookback", type=int, default=0, help="measure only configurations with at least this LOOKBACK")
+    ap.add_argument("--max-lookback", type=int, default=10 ** 9, help="... and at most this LOOKBACK (memory: the "
+                    "indicators build batch x T x T matrices, so long windows run with fewer workers)")
     ap.add_argument("--derive", action="store_true")
     ap.add_argument("--write-yaml", default=None)
     ap.add_argument("--measured", default=None, help="with --derive: the calibration folder whose measurements are "
@@ -591,7 +709,8 @@ def main() -> int:
         if args.write_yaml:
             write_yaml(res["thresholds"], Path(args.write_yaml), out)
         return 0
-    run_all(Path(args.runs), out, args.workers, args.limit, args.parts, args.draws)
+    run_all(Path(args.runs), out, args.workers, args.limit, args.parts, args.draws, args.keys, args.min_lookback,
+            args.max_lookback)
     return 0
 
 

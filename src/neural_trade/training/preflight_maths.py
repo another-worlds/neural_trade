@@ -46,7 +46,7 @@ import logging
 import math
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Optional, Sequence
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from neural_trade.core.config import Config
 
@@ -54,7 +54,9 @@ logger = logging.getLogger(__name__)
 
 #: the measurement this module makes (the forward, the overfit statistic, the recorded parts). A thresholds file is
 #: calibrated on one spec and judges only measurements of it (its ``spec``, :func:`thresholds_spec`)
-SPEC = 2
+SPEC = 3
+#: the number of census windows the maths parts measure (the knob census keeps its own 12)
+MATHS_BATCH = 128
 _CONFIGS = Path(__file__).resolve().parents[3] / "configs"
 THRESHOLDS_PATH = _CONFIGS / "preflight_thresholds_v3.yaml"
 #: the earlier files, frozen (D-064) and no longer judged: v1 (the training=False gradient census, a running-mean
@@ -328,23 +330,64 @@ def reduction(history: List[float], steps: int, tail: int = 3) -> float:
 PARTS = ("terms", "units", "gradient", "overfit")
 
 
-def measure(cfg: Config, *, steps: int = DEFAULT_STEPS, parts=PARTS, seed: Optional[int] = None) -> Dict[str, Any]:
+def _weight_names() -> Tuple[str, ...]:
+    """Every loss weight of ``CustomTrainModel``: the variable-backed ``lambda_<key>`` properties and the plain
+    ``lambda_dir_align_outer``."""
+    from neural_trade.training.lambdas import _LAMBDA_VARIABLE_KEYS
+    return tuple(f"lambda_{k}" for k in _LAMBDA_VARIABLE_KEYS) + ("lambda_dir_align_outer",)
+
+
+def _weights(model) -> Dict[str, float]:
+    return {n: float(getattr(model, n)) for n in _weight_names() if getattr(model, n, None) is not None}
+
+
+def _set_training_weights(census, model, calibrated: bool) -> Dict[str, Any]:
+    """Give ``model`` the loss weights the first training step of ``train_and_evaluate`` uses: the trainer builds the
+    model with the configured weights, runs ``calibrate_loss_weights`` when it calibrates (its default; the gate knows
+    which), then ``ablate`` with ``ABLATE_LAMBDAS``, then trains. The same two calls run here, the calibration pass on
+    the census batch (one warm-up and one sampled batch). The record holds both weightings."""
+    import tensorflow as tf
+    from neural_trade.training.lambda_calibration import calibrate_loss_weights
+    from neural_trade.training.lambdas import ablate
+    from neural_trade.training.reset import reset_stateful_rngs
+    rec: Dict[str, Any] = {"calibrated": bool(calibrated), "configured": _weights(model)}
+    if calibrated:
+        d = census.base["data"]
+        ds = tf.data.Dataset.from_tensors((d["x"], d["y"], d["last_close"], d["ext"])).repeat()
+        reset_stateful_rngs(census.base["model"], census.seed)
+        res = calibrate_loss_weights(model, ds, census.cfg, int(census.cfg.BATCH_SIZE))
+        rec["calibration"] = None if res is None else {
+            k: (float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else v) for k, v in res.items()}
+    ablations = list(getattr(census.cfg, "ABLATE_LAMBDAS", None) or [])
+    if ablations:
+        rec["ablated"] = ablate(model, ablations)
+    rec["trained"] = _weights(model)
+    return rec
+
+
+def measure(cfg: Config, *, steps: int = DEFAULT_STEPS, parts=PARTS, seed: Optional[int] = None,
+            batch: Optional[int] = None, calibrated: bool = True) -> Dict[str, Any]:
     """The four measurements of the module docstring for ``cfg`` (``parts`` selects which: the preflight runs
     "terms, units, gradient" and "overfit" in two subprocesses side by side). Plain numbers, no judgement. ``seed``
     is the census draw (the model's initial weights, the batch and the noise; ``preflight.CENSUS_SEED`` by default,
-    which is what the preflight uses; the calibration measures other draws too).
+    which is what the preflight uses; the calibration measures other draws too). ``batch`` is the number of census
+    windows (``MATHS_BATCH`` by default). ``calibrated``: whether the run calibrates its loss weights before training
+    (``train_and_evaluate(calibrate=...)``); every part is measured with the weights the first training step uses.
 
     Runs in whichever process calls it (the preflight calls it in a CPU subprocess); the caller must have loaded the
     registries (``registries.load_all``) so that plugin models, losses and optimizers resolve."""
+    from neural_trade.training.lambdas import ablate
     from neural_trade.training.preflight import _Census
     t0 = time.perf_counter()
     timings: Dict[str, float] = {}
-    census = _Census(cfg, step=False, seed=seed)
+    b = int(batch or MATHS_BATCH)
+    census = _Census(cfg, batch=b, step=False, seed=seed)
     model, _pair = census._custom(census.cfg, census.base["model"])
+    weights = _set_training_weights(census, model, calibrated)
     timings["build"] = round(time.perf_counter() - t0, 2)
     out: Dict[str, Any] = {"spec": SPEC, "seed": census.seed, "forward": "training", "batch": census.batch,
                            "horizons": model.n_horizons, "objective": str(getattr(cfg, "LOSS_NAME", "custom_loss")),
-                           "parts": list(parts)}
+                           "parts": list(parts), "weights": weights}
     if "terms" in parts:
         comps_t, heads = _loss_and_heads(census, model)
         comps = _floats(comps_t)
@@ -352,8 +395,12 @@ def measure(cfg: Config, *, steps: int = DEFAULT_STEPS, parts=PARTS, seed: Optio
         out["terms"] = _terms_check(census.cfg, census, model, comps, heads)
     if "units" in parts:
         t1 = time.perf_counter()
-        scaled = _Census(cfg, step=False, price_mult=UNITS_MULT, seed=seed)
+        scaled = _Census(cfg, batch=b, step=False, price_mult=UNITS_MULT, seed=seed)
         smodel, _ = scaled._custom(scaled.cfg, scaled.base["model"])
+        for name, value in weights["trained"].items():   # the same weights: the units check compares one weighting
+            setattr(smodel, name, value)
+        if weights.get("ablated"):
+            ablate(smodel, weights["ablated"])
         out["units"] = {"price_mult": UNITS_MULT, "components": _floats(_loss_and_heads(scaled, smodel)[0])}
         timings["units"] = round(time.perf_counter() - t1, 2)
     if "gradient" in parts:
@@ -477,7 +524,7 @@ def _judge_gradient(g: Dict[str, Any], gt: Mapping[str, Any], cfg: Optional[Conf
     floors, shares = gt.get("floor", {}) or {}, gt.get("share", {}) or {}
     exempt_rules = gt.get("exempt_when_zero", {}) or {}
     zero_rules = gt.get("declared_zero", []) or []
-    unbounded = gt.get("share_exempt", {}) or {}     # terms whose share has no bounds (their floor still applies)
+    hinges = gt.get("hinges", {}) or {}     # no lower share bound (their bounds start at 0); upper bound and floor apply
     checks: Dict[str, Any] = {}
     for term in g.get("values", {}):
         ex = exemption(g, term, exempt_rules)
@@ -497,11 +544,11 @@ def _judge_gradient(g: Dict[str, Any], gt: Mapping[str, Any], cfg: Optional[Conf
                 groups[grp] = {"status": "declared_zero", "reason": why, "norm": rec["norm"]}
                 continue
             fl = (floors.get(term) or {}).get(grp)
-            bnd = None if term in unbounded else (shares.get(term) or {}).get(grp)
+            bnd = (shares.get(term) or {}).get(grp)
             groups[grp] = {"status": "checked" if fl is not None else "no_floor", "norm": rec["norm"],
                            "share": rec["share"], "floor": fl, "bounds": bnd}
-            if term in unbounded:
-                groups[grp]["share_unbounded"] = str(unbounded[term])
+            if term in hinges:
+                groups[grp]["hinge"] = str(hinges[term])
             if fl is not None and rec["norm"] < float(fl):
                 findings.append(_finding(
                     "gradient_floor", term, f"the gradient of loss term '{term}' to the {grp} group is "
