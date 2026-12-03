@@ -23,7 +23,8 @@ OLD = dict(PRE_D073)  # an independent copy of the six old values
 
 
 def test_the_fill_table_is_the_six_old_values_and_every_key_is_a_field():
-    assert STORED_CONFIG_FILL == OLD
+    """D-073's six old values, and NT-333's: before MONITOR_THRESHOLDS existed every run was watched with v1 (D-081)."""
+    assert STORED_CONFIG_FILL == {**OLD, "MONITOR_THRESHOLDS": "v1"}
     assert set(STORED_CONFIG_FILL) <= set(Config.field_names())
 
 

@@ -1,0 +1,16 @@
+788551d429f02ff6a813731d704165395d944a36
+fast suite (-m 'not slow' -n 8) on the NT-333 head; notebook 10 is rebuilt and not executed (the lead executes it), so test_committed_notebooks_pass_check is expected to fail on it
+E       AssertionError: ==== 00_data_and_splits.ipynb  0.3 MB
+E           [1] NOT EXECUTED (no execution count)
+E           [2] NOT EXECUTED (no execution count)
+E           [4] NOT EXECUTED (no execution count)
+E           [5] NOT EXECUTED (no execution count)
+E           [7] NOT EXECUTED (no execution count)
+E           [9] NOT EXECUTED (no execution count)
+E           [11] NOT EXECUTED (no execution count)
+E           [13] NOT EXECUTED (no execution count)
+E           [15] NOT EXECUTED (no execution count)
+E           [17] NOT EXECUTED (no execution count)
+E         11 notebook(s), 54 figures: FAIL in 10_live_training_panel.ipynb
+FAILED tests/test_notebook_tooling.py::test_committed_notebooks_pass_check - ...
+1 failed, 3894 passed, 1 skipped, 10260 warnings in 792.06s (0:13:12)

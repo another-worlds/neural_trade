@@ -478,10 +478,12 @@ def build_training_monitor(config, context):
     """NT-327: the detectors-during-training monitor, without an output probe (the trainer adds its own with
     a validation batch; this entry is for a ``Config.CALLBACKS`` list or a custom loop). ``Config.MONITOR_MODE``
     (NT-334) applies here too: ``soft`` builds a monitor whose alarms never stop the run; ``off`` builds nothing
-    (an empty list, which ``build_callbacks`` skips; a bare ``None`` would be refused as not a Callback)."""
-    from neural_trade.training.monitor import TrainingMonitor, monitor_mode_of
+    (an empty list, which ``build_callbacks`` skips; a bare ``None`` would be refused as not a Callback). So does
+    ``Config.MONITOR_THRESHOLDS`` (NT-333): the monitor reads the file it names."""
+    from neural_trade.training.monitor import TrainingMonitor, monitor_mode_of, monitor_thresholds_of
 
     mode = monitor_mode_of(config)
     if mode == "off":
         return []
-    return TrainingMonitor(context.run_dir, run_id=context.run_id, mode=mode)
+    return TrainingMonitor(context.run_dir, run_id=context.run_id, mode=mode,
+                           thresholds_path=monitor_thresholds_of(config))

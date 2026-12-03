@@ -27,13 +27,19 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import yaml
 
+from neural_trade.core.config import MONITOR_THRESHOLDS_FILES, STORED_CONFIG_FILL
 from neural_trade.telemetry.alarms import HARD, SKIPPED, SOFT
 
 _log = logging.getLogger(__name__)
 
 _FILES = ("metrics.jsonl", "steps.jsonl", "probe.jsonl", "alarms.jsonl", "control.jsonl", "status.json",
           "monitor.json", "config.yaml")
-THRESHOLDS_FILE = Path(__file__).resolve().parents[3] / "configs" / "monitor_thresholds_v1.yaml"
+_ROOT = Path(__file__).resolve().parents[3]
+#: The thresholds file of a run whose monitor.json predates NT-333's ``thresholds_file``: the one every run used then
+#: (v1), as ``STORED_CONFIG_FILL`` reads a stored config without ``MONITOR_THRESHOLDS``. Relative to the checkout.
+PRE_NT333_THRESHOLDS = MONITOR_THRESHOLDS_FILES[STORED_CONFIG_FILL["MONITOR_THRESHOLDS"]]
+#: The last fallback of :attr:`RunView.thresholds` (that file in this checkout)
+THRESHOLDS_FILE = _ROOT / PRE_NT333_THRESHOLDS
 
 
 class _Tail:
@@ -112,6 +118,8 @@ class RunView:
             if obj != getattr(self, attr):
                 setattr(self, attr, obj)
                 changed = True
+                if attr == "monitor":
+                    self._thresholds = None      # read again from the file the new record names (NT-333)
         newest = 0.0
         for n in _FILES:
             try:
@@ -183,13 +191,28 @@ class RunView:
 
     # ------------------------------------------------------------------ state
     @property
+    def thresholds_file(self) -> Optional[str]:
+        """The thresholds file the run's monitor read, as ``monitor.json`` records it (``thresholds_file``, relative to
+        the checkout; NT-333). A monitor.json written before that field existed means the file every run used then
+        (:data:`PRE_NT333_THRESHOLDS`, v1). None when the monitor did not run here (no monitor.json) or read a set built
+        in memory (the field recorded as null)."""
+        if not self.monitor:
+            return None
+        if "thresholds_file" in self.monitor:
+            return str(self.monitor["thresholds_file"]) if self.monitor["thresholds_file"] else None
+        return PRE_NT333_THRESHOLDS
+
+    @property
     def thresholds(self) -> Dict[str, Any]:
-        """The detectors of the thresholds file the run recorded (``monitor.json``); the repository's v1 file when
-        that path is gone (another machine). ``{}`` when neither can be read."""
+        """The detectors of the thresholds file the run recorded (``monitor.json``): its full path; when that path is
+        gone (another machine, a moved checkout), :attr:`thresholds_file` in this checkout (NT-333); last, the
+        checkout's v1 file. ``{}`` when none can be read."""
         if self._thresholds is None:
             cands = []
             if self.monitor.get("thresholds_path"):
                 cands.append(Path(str(self.monitor["thresholds_path"])))
+            if self.thresholds_file:
+                cands.append(_ROOT / self.thresholds_file)
             cands.append(THRESHOLDS_FILE)
             self._thresholds = {}
             for p in cands:
@@ -303,4 +326,4 @@ def find_runs(root, *, include_engine: bool = True, limit: int = 20) -> List[Pat
     return [d for d, _ in sorted(found.items(), key=lambda kv: kv[1], reverse=True)][:limit]
 
 
-__all__ = ["RunView", "THRESHOLDS_FILE", "find_runs"]
+__all__ = ["PRE_NT333_THRESHOLDS", "RunView", "THRESHOLDS_FILE", "find_runs"]

@@ -41,7 +41,7 @@ from neural_trade.training.callbacks import TrainContext
 from neural_trade.training.custom_model import CustomTrainModel
 from neural_trade.training.lambda_calibration import calibrate_loss_weights
 from neural_trade.training.lambdas import ablate
-from neural_trade.training.monitor import HardAlarmError, TrainingMonitor, build_monitor
+from neural_trade.training.monitor import HardAlarmError, TrainingMonitor, build_monitor, monitor_thresholds_of
 from neural_trade.training.optim import build_optimizers
 from neural_trade.training import preflight
 
@@ -407,12 +407,14 @@ def train_and_evaluate(
     # First: the learning rates of each epoch, read before any callback can change them (LearningRateInEffect).
     callbacks_list = [LearningRateInEffect()] + build_callbacks(cfg, context, names)
     # NT-327 (D-074): the detectors watch the signals the run logs and raise alarms (alarms.jsonl in a run
-    # directory); a hard alarm stops the run. Thresholds and cadence live in configs/monitor_thresholds_v1.yaml;
+    # directory); a hard alarm stops the run. Thresholds and cadence live in the frozen file that
+    # Config.MONITOR_THRESHOLDS names (NT-333), and monitor.json records which file it was and its sha256;
     # Config.MONITOR_MODE (NT-334) picks 'on', 'soft' (no alarm stops the run) or 'off' (build_monitor returns None:
     # no callback at all). Last of the built-in callbacks, so it reads the epoch logs after every other callback
     # has added to them.
     monitor = build_monitor(cfg, run_dir=getattr(run_context, 'run_dir', None), val_x=_vb["X"],
-                            val_y=_vb["y_scaled"], run_id=getattr(run_context, 'run_id', None))
+                            val_y=_vb["y_scaled"], run_id=getattr(run_context, 'run_id', None),
+                            thresholds_path=monitor_thresholds_of(cfg))
     if monitor is not None and not any(isinstance(c, TrainingMonitor) for c in callbacks_list):
         callbacks_list.append(monitor)
     if extra_callbacks:

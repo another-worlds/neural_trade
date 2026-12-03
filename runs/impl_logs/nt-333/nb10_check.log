@@ -1,0 +1,14 @@
+788551d429f02ff6a813731d704165395d944a36
+notebook 10, a COPY executed in attach mode on the confirmation runs (no training; the committed notebook stays unexecuted for the lead's routine): the thresholds line
+== default/20261203T190533Z-0f1a0600-dirty-19de62b5
+  self._get_loop()
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+cell 7 stdout: thresholds: configs/monitor_thresholds_v2.yaml
+errors in the executed copy: 0
+== stored_without_key/20261203T190904Z-788551d4-51e4f894
+  self._get_loop()
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+cell 7 stdout: thresholds: configs/monitor_thresholds_v1.yaml
+errors in the executed copy: 0
+== found, not done (outside the assigned files): on the v2 run, the alarms figure's subtitle (visualization/live_training.py:819) still names v1 by hand:
+cell 7 (run 20261203T190533Z-0f1a0600-dirty-19de62b5, watched with v2): <span style='font-size:12px;color:#898781'>no alarm so far; thresholds: configs/monitor_thresholds_v1.yaml (frozen); a hard alarm stops the run, a soft one is recorded</span>
