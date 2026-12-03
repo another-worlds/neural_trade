@@ -4630,6 +4630,20 @@ changes).
   - **Repair round 2 (the second this session):** the same `implementer-maths`, then qa-deep. If it fails at the same
     step again, the item goes to the owner. Running since 2026-12-03 22:20 (the round-1 agent, resumed with the
     approach above; it first merges `origin/remediation/plan`).
+  - **Repair round 2 done** (Opus max, ~570k tokens, ~4 h 18 min; head 87b9a1b5, pushed):
+    - v4 committed alone at 868ff46c (sha256 4007f574...); v1-v3 frozen.
+    - The statistic: the share on 128 census windows instead of 12. NLL's norm spread shrank from about 2 decades to
+      about 1. Per-term upper margins.
+    - **Target:** 108 fresh draws (k = 61..69, six configs, N = 3 and 4). 1 was blocked, by the overfit check: a spike
+      at the last step, 0.1001 against 0.11. The share bounds blocked 0. All 96 required defect cases are caught,
+      Casimir ×1000 and vac_overflow ×1000 among them.
+    - The census judges the trained weights (vol at 0.1), and a test reads a real run's first-step weights.
+    - Two calibration rules were changed on development draws before the commit: the default at N = 2, 4 and 5 joined
+      the set, and the upper margin became per term.
+    - Stated limit: an upper bound of 1 (no bound) for nll, vol and four single groups.
+    - Cold cost 37-41 s under load; golden equal; fast suite 3977 passed; `-m stability` 32 passed.
+  - **Re-QA round 2 running:** qa-deep with its own fresh draws (k ≥ 70) and a defect battery that adds vol ×1000,
+    nll ×0.001 and soft_ece ×1000.
 - **priority / type / role:** P1 / feature / implementer-maths (D-077)
 - **area:**
   - `src/neural_trade/training/preflight.py`;
