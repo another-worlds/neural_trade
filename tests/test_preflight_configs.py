@@ -8,6 +8,10 @@ seeds, data layout, epochs: ``preflight._NO_KEY``) are one census. Each runs the
 """
 from __future__ import annotations
 
+import contextlib
+import os
+import tempfile
+import time
 from pathlib import Path
 
 import pytest
@@ -33,6 +37,34 @@ def _shipped():
 SHIPPED = _shipped()
 
 
+@contextlib.contextmanager
+def _at_most_two_censuses_at_a_time():
+    """Each census is 5 knob shards and 2 maths processes (NT-326), a few GB each: eight xdist workers starting one
+    each exhausted the commit limit (``ResourceExhaustedError``, an out-of-memory in a layer that needs 20 MB). A
+    cross-process lock (two slots, created exclusively, stale after 30 minutes) keeps two running at once."""
+    root = Path(tempfile.gettempdir()) / "nt_preflight_census_slots"
+    root.mkdir(exist_ok=True)
+    held = None
+    while held is None:
+        for slot in (root / "0.lock", root / "1.lock"):
+            with contextlib.suppress(OSError):
+                if slot.exists() and time.time() - slot.stat().st_mtime > 1800:
+                    slot.unlink()
+            try:
+                os.close(os.open(slot, os.O_CREAT | os.O_EXCL))
+                held = slot
+                break
+            except OSError:
+                continue
+        else:
+            time.sleep(2.0)
+    try:
+        yield
+    finally:
+        with contextlib.suppress(OSError):
+            held.unlink()
+
+
 def test_the_shipped_configurations_are_collected():
     labels = [label for label, _ in SHIPPED]
     assert "configs/default.yaml" in labels and len(SHIPPED) >= 20
@@ -42,7 +74,8 @@ def test_the_shipped_configurations_are_collected():
 @pytest.mark.parametrize("label,cfg", SHIPPED, ids=[label for label, _ in SHIPPED])
 def test_the_shipped_configuration_passes_the_preflight_census(label, cfg, monkeypatch):
     monkeypatch.delenv(pf.CENSUS_ENV, raising=False)
-    res = pf.run_census(cfg, workers=2)
+    with _at_most_two_censuses_at_a_time():
+        res = pf.run_census(cfg, workers=2)
     assert res["status"] == "done", res.get("reason")
     # NT-326: the maths checks run in the same call; a note (the direction head starting away from ln 2, the
     # pre-D-073 configurations) is not a block
