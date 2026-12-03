@@ -17,11 +17,13 @@ orchestration). The question is the skill's argument; if it is empty, ask the ow
      evidence, official docs, external literature or practice); structured findings with sources and
      confidence.
    - *Analyse or design*: 2-3 independent agents from different angles when there is a choice to make.
-   - *Verify*: an adversarial agent (`effort: 'xhigh'`) that tries to refute the key claims and the
-     numbers; anything refuted is corrected or dropped.
+   - *Verify*: an adversarial agent (`effort: 'xhigh'`; `'max'` when the question is about mathematics:
+     losses, gradients, training dynamics, statistics, indicator maths, owner D-077) that tries to refute
+     the key claims and the numbers; anything refuted is corrected or dropped.
    - *Synthesise*: one agent with a completeness critic; it lists what is still unverified.
    Agents inherit the lead's model (Opus 5.5) and effort (high) unless a stage sets `model` / `effort`;
-   use `effort: 'low'` for mechanical stages. Agents are read-only: no edits, commits or GPU runs.
+   use `effort: 'low'` for mechanical stages. Never set `model: 'sonnet'` (D-077: Sonnet only watches runs).
+   Agents are read-only: no edits, commits or GPU runs.
 4. **Report** to the owner: the answer first, then the evidence, what was refuted, what is unverified,
    and the cost (agents, tokens, minutes from the completion notice). Record the result where the
    project keeps it (docs/research/<date>-<topic>/ or the item's BACKLOG entry) and any decision in

@@ -13,14 +13,17 @@ Run the work loop of `docs/OPERATING_MODEL.md` (authoritative; this is the check
 3. **Specify:** objective criteria checkable at QA time, the files that may change, the relevant
    DECISIONS entries. If the item changes what a notebook shows, the `build.py` update is part of
    it (D-028); a deletion carries the D-029 evidence. Tighten the item in the backlog if needed.
-4. **Delegate:** code → the `implementer` agent (branch `nt-<id>`, its own worktree; parallel
-   implementers need disjoint files). GPU experiments → the `experimenter` agent, as a sweep (D-024),
+4. **Delegate:** code → the `implementer` agent, or `implementer-maths` for a maths item (D-077: loss
+   terms, gradients, the training step, metrics, statistics, indicator maths, calibration; branch
+   `nt-<id>`, its own worktree; parallel implementers need disjoint files). GPU experiments → the
+   `experimenter` agent, or `experimenter-maths` for a study or any statistics, as a sweep (D-024),
    a pre-registered study (D-025) or a funnel stage (D-072: CPU screen → 1-seed GPU screen →
    confirmation → lockbox), per OPERATING_MODEL "Sweeps and pre-registered studies"; once
    NT-026 exists, both run through the experiment engine, not the frozen set (D-023). Code the
    experiment needs is an implementer item first. Give each agent the item ID, the criteria, the
    files, the branch.
-5. **Verify:** the `qa` agent with the same criteria and the commit sha (it makes its own worktree).
+5. **Verify:** the `qa` agent with the same criteria and the commit sha (it makes its own worktree);
+   `qa-deep` for a maths item or an escalation trigger (OPERATING_MODEL "Models and task tracking").
 6. **Repair** at most twice per item per session; then `blocked` with the evidence.
 7. **Integrate:** merge into `remediation/plan`; fast suite + ruff (the slow suite, the `stability`
    marker once NT-036 exists, and `scripts/golden_run.py verify` when the definition of done

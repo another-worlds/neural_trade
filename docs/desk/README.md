@@ -1,7 +1,8 @@
 # Trading desk: how an implementer session works here
 
 This folder is the whole brief for building the trading desk (`src/neural_trade/desk/`) with Sonnet 5.5
-medium implementers under the project's work loop. Read this page, then only what your item points to.
+medium implementers under the project's work loop (since 2026-12-03 the implementers run on Opus 5.5, D-077; the
+brief is unchanged). Read this page, then only what your item points to.
 
 ## What you are building
 

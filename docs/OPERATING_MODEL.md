@@ -34,6 +34,9 @@ An item that waits on an owner answer (today NT-047, on the window research of
 `docs/qa/2026-09-28-indicators.md` Round B) is not picked until the answer is recorded in `docs/qa/`
 and DECISIONS and the item's criteria are written from it.
 
+An item whose status line says `off-plan` (owner, D-077) is not picked by rule 3. It returns to the plan when the owner
+names it or a re-plan removes the mark, with the reason written into its status line.
+
 Implementer and experimenter slots are picked separately, by the same order: while implementers work
 on CPU items, the experimenter takes the first actionable experimenter item (GPU rules permitting).
 While a GPU job runs (a sweep included), the lead may take a CPU item in parallel; never two GPU
@@ -72,36 +75,46 @@ the PR's own claims plus the definition of done's general clauses when it is not
 integrated as in step 6 (D-033). A PR that would change a recorded decision, default trading
 behaviour or `master` goes to the owner.
 
-## Models and task tracking (owner, D-036, D-061)
+## Models and task tracking (owner, D-036, D-061, D-077)
 
-- **Models and effort (owner, D-061; supersedes the model parts of D-035, D-036, D-043).** One standard,
-  pinned where the tooling enforces it, so it applies to every session without anyone passing it:
+- **Models and effort (owner, D-061 and D-077; supersede the model parts of D-035, D-036, D-043).** One standard,
+  pinned where the tooling enforces it, so it applies to every session without anyone passing it. The owner, 2026-12-03:
+  "Математика - Опус макс" and "Соннет можем позволить себе только как вотчер прогонов и малых ошибок" (D-077).
 
   | role or task | model | effort | where it is pinned |
   |---|---|---|---|
   | lead: decisions, criteria, verdicts, merges; plan-making | Opus 5.5 | high | `.claude/settings.json` (`model`, `effortLevel`) |
-  | research | a workflow (`/research`, or the owner's "ultracode") | agents inherit the lead; the verify stage `xhigh` | `.claude/skills/research` |
-  | QA of P0/P1 and of any number, loss, metric, indicator, default or definition change (D-060) | Opus 5.5 | medium | `.claude/agents/qa.md` |
-  | QA on an escalation trigger (below) | Opus 5.5 | high | `.claude/agents/qa-deep.md` |
-  | QA of non-mechanical P2/P3 | Sonnet 5.5 | medium | `qa` with the per-call model `sonnet` |
+  | research | a workflow (`/research`, or the owner's "ultracode") | agents inherit the lead; the verify stage `xhigh`, `max` on a maths question | `.claude/skills/research` |
+  | implementer of a maths item (below) | Opus 5.5 | max | `.claude/agents/implementer-maths.md` |
+  | implementer of any other item | Opus 5.5 | medium | `.claude/agents/implementer.md` |
+  | experimenter for maths work: a pre-registered study (SPEC, verdicts, REPORT), thresholds from run statistics, other statistics | Opus 5.5 | max | `.claude/agents/experimenter-maths.md` |
+  | experimenter for other GPU work: sweeps, timing runs, a bisection | Opus 5.5 | medium | `.claude/agents/experimenter.md` |
+  | QA of a maths item, and QA on an escalation trigger (below) | Opus 5.5 | high | `.claude/agents/qa-deep.md` |
+  | QA of P0/P1, of any number, loss, metric, indicator, default or definition change (D-060), and of non-mechanical P2/P3 | Opus 5.5 | medium | `.claude/agents/qa.md` |
   | QA of mechanical P2/P3 | none: lead-verified (D-060) | - | - |
-  | implementer | Sonnet 5.5 | medium | `.claude/agents/implementer.md` |
-  | experimenter | Sonnet 5.5 | medium | `.claude/agents/experimenter.md` |
-  | tracker: waiting with an action on failure, dictated mechanical fixes | Haiku 4.5 | not supported | `.claude/agents/tracker.md` |
+  | tracker: waiting with an action on failure, dictated mechanical fixes | Haiku 4.5; Sonnet 5.5 per call when the watch includes small fixes | Haiku has none; Sonnet's is not pinned | `.claude/agents/tracker.md` |
   | waiting with no action (CI, a suite, a GPU run) | no agent: a background command | - | - |
   | read-only lookups | `Explore` / `claude-code-guide`, or the lead itself in 1-2 calls | - | built-ins |
 
+  - **A maths item** (lead's reading of D-077): its code or its analysis touches a loss term, gradients, the training
+    step or the optimiser, a metric or statistics (the comparator, verdicts, noise bands, a SPEC's power, thresholds
+    from run statistics), indicator maths, or calibration. The lead marks it in the item's role field
+    (`implementer-maths` or `experimenter-maths`) when it specifies the item.
+  - **Sonnet 5.5 runs only as a watcher of runs and for small fixes** (owner, D-077): the tracker with the per-call
+    model `sonnet`. No other role, workflow stage or lookup runs on it.
   - **Enforced by a hook:** `.claude/hooks/agent_guard.py` (PreToolUse on Agent) denies a generic agent
-    (`general-purpose`, `claude`), which would inherit Opus high and bypass the table, and logs every agent
-    call to `.claude/agent_ledger.jsonl` (local). Workflow agents do not pass through it; a workflow names a
-    role with `agentType` or sets `model` / `effort` per stage.
-  - **Escalation:** a second repair round, a FAIL on a wrong number, or an edit to loss, gradient, training or
-    statistics code moves the role one step up for that item only (Sonnet medium, then Opus medium via the
-    per-call model `opus`, then `qa-deep`). Two failures at the same step: blocked, back to the lead.
-    De-escalation only between items, after 5 clean items of one class.
-  - **Effort is pinned in frontmatter only** (the Agent tool takes a model, not an effort). Lowering the lead's
-    effort with `/effort` for a run of routine turns keeps the prompt cache on Opus 5.5; switching the lead's
-    model mid-session does not, so model switches wait for a task boundary.
+    (`general-purpose`, `claude`), which would inherit Opus high and bypass the table, denies a per-call model
+    `sonnet` on any role but the tracker, and logs every agent call (with any model or effort override) to
+    `.claude/agent_ledger.jsonl` (local). Workflow agents do not pass through it; a workflow names a role with
+    `agentType` or sets `model` / `effort` per stage, and never `sonnet`.
+  - **Escalation:** a second repair round or a FAIL on a wrong number moves the role one step up for that item only:
+    QA from `qa` to `qa-deep`; the implementer or experimenter to its `-maths` agent (Opus max). A maths item starts
+    at the top (`implementer-maths` or `experimenter-maths`, QA by `qa-deep`). Two failures at the same step: blocked,
+    back to the lead. De-escalation only between items, after 5 clean items of one class.
+  - **Effort is pinned in the agent files.** The Agent tool also takes a per-call effort, but the lead does not pass
+    one: a pinned file applies in every session. Lowering the lead's effort with `/effort` for a run of routine turns
+    keeps the prompt cache on Opus 5.5; switching the lead's model mid-session does not, so model switches wait for a
+    task boundary.
   - **Control point:** the owner talks to the lead; the lead delegates, waits for completion notices and
     records each agent's role, model, effort, tokens, minutes and outcome in the item's BACKLOG status line
     and the session's STATUS "Agent ledger". The tracker (Haiku) is the cheap watcher; the lead keeps every

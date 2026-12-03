@@ -27,7 +27,8 @@ In the tactical session (checkout `D:/nt/nt_tactical`, D-062) do not use this sk
      GPU budget and the used part, how to check and resume them);
    - **Waiting for the owner:** new questions with options, a recommendation and the date asked
      (none that `docs/qa/` or DECISIONS already answer); questions already asked stay as one line
-     each;
+     each. Keep the `- **<id>** (<date asked>)` lines under "Live" and "Parked": the hub's «Вопросы»
+     tab is built from them and the hub build fails when `docs/hub/content.py` `QUESTIONS` differs (D-077);
    - **Next:** the next item(s) in the pick order of OPERATING_MODEL (priority, then ROADMAP
      "Order"), for the implementer slot and the experimenter slot.
 6. **Project hub** (owner, D-075): follow [docs/hub/README.md](../../../docs/hub/README.md) "At the end of every

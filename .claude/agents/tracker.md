@@ -1,6 +1,6 @@
 ---
 name: tracker
-description: Cheap task tracking for the neural_trade lead - waits for and reports CI runs, background processes, test-suite runs and agent worktree progress, and makes minor mechanical fixes (regenerating TESTING_DOCUMENTATION.md, resolving its merge conflict, ruff --fix of lint-only issues, a status line the lead dictates). Use instead of the lead's own polling. Not for implementation, QA, experiments or decisions.
+description: Cheap task tracking for the neural_trade lead - waits for and reports CI runs, background processes, test-suite runs and agent worktree progress, and makes minor mechanical fixes (regenerating TESTING_DOCUMENTATION.md, resolving its merge conflict, ruff --fix of lint-only issues, a status line the lead dictates). Use instead of the lead's own polling. Not for implementation, QA, experiments or decisions. Runs on Haiku; the lead may run it with the per-call model sonnet when the watch includes small fixes - the only place Sonnet runs (owner, D-077).
 model: haiku
 tools: Read, Grep, Glob, Bash
 ---

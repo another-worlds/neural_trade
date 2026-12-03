@@ -1,6 +1,7 @@
 # Status
 
-_Rewritten at the end of every session by the `/handoff` skill. Last update: 2026-12-03 ~05:00 (the night of D-076)._
+_Rewritten at the end of every session by the `/handoff` skill. Last update: 2026-12-03 ~12:00 (D-077, after the night of
+D-076)._
 
 ## Where things stand
 
@@ -27,6 +28,12 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 - **Known defects:** dollar units (NT-107); EWMA restarts at the window start; NT-322; `val_loss` flips 2 float32 ULP
   between processes (NT-337).
 - **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070).
+- **Organisation (owner, D-077, 2026-12-03 day):**
+  - maths items run on Opus 5.5 max (`implementer-maths`, `experimenter-maths`; QA by qa-deep);
+  - the other implementer and experimenter work runs on Opus 5.5 medium;
+  - Sonnet runs only on the tracker, and the agent hook denies it elsewhere;
+  - the nine items stale in-progress since early October are `todo (off-plan)`;
+  - the owner's questions are on the hub's «Вопросы» tab.
 
 ## Done this session (2026-12-02 22:20 to 2026-12-03 ~05:30, D-076; ultracode off)
 
@@ -81,30 +88,54 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
   file an implementer left (the safety check refused the lead's delete; the owner may delete it).
 - **Pull requests:** none open into `remediation/plan`. #1 and #8 into `master` are the owner's.
 
-## Waiting for the owner (15 open)
+## Waiting for the owner (15 open: 5 live, 10 parked)
 
-- **G (new, 2026-12-03): GPU for NT-336.** The 4.7% slower step is narrowed to six commits, but 2.75 of the item's
-  3.0 GPU-h are spent. Finishing it needs about 1.3 GPU-h more: a quiet re-run of d1f6fa9 and positions 1, 3, 6 and 12
-  (three interleaved repeats each), plus the notebook-against-CLI gap.
-  - (a) Approve, run in a quiet window with nothing else on the machine (recommended).
-  - (b) First read the six diffs without the GPU, then probe only the suspects (about 0.5 GPU-h, still over the cap).
-  - (c) Accept the 4.7% (D-018: the owner may accept a slower step).
-- **D. Which architecture path** (page 6, sections 4.8 and 4.10): (a) staged with gates (recommended), (b) hygiene only,
-  (c) a full rework.
-- **F. What may the harness autopilot do on its own** (page 8): (a) stop and diagnose, (b) also roll back and lower the
-  LR, at most twice per run (recommended), (c) also change the architecture in exploratory stages.
-- **2026-11-28:** A, re-point the editable install (recommended yes); B, NT-308, download Binance 2017-08..2025-09
-  (recommended).
-- **Earlier (one line each):** desk Q1 VISION amendment, Q2 order, Q3 desk costs, Q5 security posture, Q6 chart spikes,
-  Q7 scope v1 (2026-10-16); commit `.claude/settings.json` (D-061); NT-143 `permissions.deny`; NT-144 env security
-  updates; NT-050 budget heads-up.
-- **Not questions:** D-073 and D-074's readings are the lead's, and the owner may correct them.
+The hub's «Вопросы» tab shows these in Russian (D-077). Its build checks this list against `docs/hub/content.py`
+`QUESTIONS`, so keep one line per question, starting `- **<id>** (<date asked>)`.
+
+Live (they block current work):
+
+- **G** (2026-12-03) GPU for NT-336. The step is 4.7% slower; NT-336 narrowed it to six commits, but 2.75 of the item's
+  3.0 GPU-h are spent. About 1.3 GPU-h more: a quiet re-run of d1f6fa9 and positions 1, 3, 6 and 12 (three interleaved
+  repeats each), plus the notebook-against-CLI gap.
+  - (a) approve, in a quiet window (recommended);
+  - (b) read the six diffs first, then probe the suspects (about 0.5 GPU-h, still over the cap);
+  - (c) accept the 4.7% (D-018).
+- **D** (2026-12-01) Which architecture path (page 6, sections 4.8 and 4.10): (a) staged with gates (recommended),
+  (b) hygiene only, (c) a full rework.
+- **F** (2026-12-02) What the harness autopilot may do on its own (page 8):
+  - (a) stop and diagnose;
+  - (b) also roll back and lower the LR, at most twice per run (recommended);
+  - (c) also change the architecture in exploratory stages.
+- **A** (2026-11-28) Is `D:/Разобрать/nt` permanent? If so, re-point the editable install and repair the moved worktrees
+  (recommended: yes).
+- **B** (2026-11-28) NT-308, the long file is not Binance:
+  - (a) keep it, documented;
+  - (b) re-stamp its clock and mask the seams;
+  - (c) download Binance BTC/USDT 1-minute 2017-08..2025-09 (recommended).
+
+Parked (a paused track, or work runs on a default meanwhile):
+
+- **Q1** (2026-10-16) Desk: amend VISION "Not in the MVP" for the desk (recommended: yes, as D-067 reads it).
+- **Q2** (2026-10-16) Desk order: after MVP-5 (recommended) or interleaved.
+- **Q3** (2026-10-16) Desk costs: paper and live accounts at Binance spot taker 10 bps (recommended); research stays at 0.
+- **Q5** (2026-10-16) Desk security: localhost-only on the Python 3.10 stack with the PLAN "Risks" mitigations
+  (recommended), or a separate service later.
+- **Q6** (2026-10-16) Desk chart spikes: two one-day spikes (recommended), or lightweight-charts by default.
+- **Q7** (2026-10-16) Desk scope v1: the basic drawing tools (recommended); the rest later.
+- **S** (2026-10-07) Commit the owner's `.claude/settings.json` edit (D-061: the lead's model and effort, the agent hook).
+- **NT-143** (2026-10-07) A `permissions.deny` list for the git commands CLAUDE.md forbids (only the owner can write it).
+- **NT-144** (2026-10-07) Security updates of the `nt` env (TF 2.10.1 and 12 packages).
+- **NT-050** (2026-10-07) Budget heads-up for the first Optuna sweep: two launches of up to one night each.
+
+Not questions: the readings in D-073, D-074 and D-077 are the lead's, and the owner may correct them.
 
 ## Next
 
-1. **Implementer slot (training safety, D-074):** NT-326 repair round 1, then its re-QA (qa-deep); then NT-329 (the LR by
-   measurement; it also edits `training/preflight.py`, so after NT-326). Then NT-334 (a per-run monitor switch), NT-338, NT-342 and NT-345
+1. **Implementer slot (training safety, D-074):** NT-326 repair round 1 (`implementer-maths`, D-077), then its re-QA
+   (qa-deep); then NT-329 (the LR by measurement, `implementer-maths`; it also edits `training/preflight.py`, so after
+   NT-326). Then NT-334 (a per-run monitor switch), NT-338, NT-342 and NT-345
    (tonight's follow-ups), NT-322, NT-310, NT-107, NT-319, NT-320.
-2. **Experimenter slot:** NT-333 (monitor thresholds v2 on hygiene runs with the probe on; NT-340 made the probe usable).
-   NT-336 after question G, in a quiet window with no suites on the machine.
+2. **Experimenter slot:** NT-333 (monitor thresholds v2 on hygiene runs with the probe on, `experimenter-maths`; NT-340
+   made the probe usable). NT-336 (`experimenter`) after question G, in a quiet window with no suites on the machine.
 3. **Lead:** a code read of NT-336's six suspect diffs (no GPU) before any re-run.

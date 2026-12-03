@@ -533,7 +533,7 @@ changes).
 
 **Owner decision: licence**
 
-- **status:** in-progress (2026-10-03): the owner chose MIT (D-056). LICENSE is that text and the README points at it. QA has not passed the file, so the item is not done.
+- **status:** todo (off-plan: owner 2026-12-03, D-077; a stale in-progress returned to todo, not picked until the owner names it or a re-plan removes the mark). Before: in-progress (2026-10-03): the owner chose MIT (D-056). LICENSE is that text and the README points at it. QA has not passed the file, so the item is not done.
 - **priority / type / role:** P3 / owner-decision / owner
 - **area:** LICENSE, README.md 'Licence' section
 - **why:** There is no LICENSE file. README 'Licence' says the choice belongs to the repository owner, and the plan's B16 lists a LICENSE. Nothing is blocked by it, but the repository is public on GitHub without terms. The owner left the licence open (owner Q&A 2026-09-28, round 9); the lead lowered it to P3 because the MVP audience, the owner and a few reviewers, does not need one (D-019).
@@ -1072,7 +1072,7 @@ changes).
 
 **GPU run of the window-free benchmark kit (G-A2)**
 
-- **status:** in-progress (2026-10-04): the kit records `fwd_sha256` and calls `enable_op_determinism` on `--device gpu` (`d1f6fa9`). The two GPU runs are `runs/experiments/window_free_kit_v1/run_a.json` and `run_b.json`; the write-up is `runs/experiments/window_free_kit_v1/REPORT.md`. Precision passes, and the ten window-free forwards match. Today's layer hash does not: its meta Dense is a new draw in each process. The A2 layer at 30,720 bars is 1.128 times today's layer on run B, above the 1.10 gate. That failure is recorded in the report and the kit was not changed. QA has not passed this item, so it is not done.
+- **status:** todo (off-plan: owner 2026-12-03, D-077; a stale in-progress returned to todo, not picked until the owner names it or a re-plan removes the mark). Before: in-progress (2026-10-04): the kit records `fwd_sha256` and calls `enable_op_determinism` on `--device gpu` (`d1f6fa9`). The two GPU runs are `runs/experiments/window_free_kit_v1/run_a.json` and `run_b.json`; the write-up is `runs/experiments/window_free_kit_v1/REPORT.md`. Precision passes, and the ten window-free forwards match. Today's layer hash does not: its meta Dense is a new draw in each process. The A2 layer at 30,720 bars is 1.128 times today's layer on run B, above the 1.10 gate. That failure is recorded in the report and the kit was not changed. QA has not passed this item, so it is not done.
 - **priority / type / role:** P1 / infra / experimenter
 - **area:** runs/experiments/window_free_kit_v1/
 - **depends on:** NT-059
@@ -1370,7 +1370,7 @@ changes).
 
 **The micro loop (D-041): minutes-long runs iterating toward predictive power and PnL**
 
-- **status:** in-progress (2026-10-03): the owner declined a new data source (D-050). No taker-buy volume, basis, or funding. The loop stops; close it on the existing journal. No further hypotheses.
+- **status:** todo (off-plan: owner 2026-12-03, D-077; a stale in-progress returned to todo, not picked until the owner names it or a re-plan removes the mark). Before: in-progress (2026-10-03): the owner declined a new data source (D-050). No taker-buy volume, basis, or funding. The loop stops; close it on the existing journal. No further hypotheses.
 - **priority / type / role:** P1 / research / lead+experimenter
 - **area:** runs/experiments/micro_loop_v1/LOG.md (the journal), configs/scenarios/micro_*.yaml, configs/strategy_studies/
 - **why:** D-041. The 360-day run showed data volume is not the limit; the zero-cost re-score showed a real but tiny timing signal. The loop tests one hypothesis at a time on micro setups (~10-day train, batch 2048, ~4 min per cell; CPU rescore where no retraining is needed) and records each in the journal.
@@ -1505,7 +1505,7 @@ changes).
 
 **Indicator hygiene: bound the applied period, no meta bias, LR schedule for both optimizers, GRAD_MULT 1, applied-period report**
 
-- **status:** in-progress (2026-10-01): criteria (1)-(6) met, QA PASS on 1812682 (golden run equal, 455 arrays; fast 1198 passed); merged be63e6e with all switches at today's values; (4) kept default 5 by the lead's ruling (no-op under Adam, documented), the change goes to the A/B; (7) the A/B is open.
+- **status:** todo (off-plan: owner 2026-12-03, D-077; a stale in-progress returned to todo, not picked until the owner names it or a re-plan removes the mark). Before: in-progress (2026-10-01): criteria (1)-(6) met, QA PASS on 1812682 (golden run equal, 455 arrays; fast 1198 passed); merged be63e6e with all switches at today's values; (4) kept default 5 by the lead's ruling (no-op under Adam, documented), the change goes to the A/B; (7) the A/B is open.
 - **priority / type / role:** P2 / feature / implementer
 - **area:** src/neural_trade/models/layers/learnable_indicators.py, src/neural_trade/models/gru_attention.py (meta_adjust), src/neural_trade/training/callbacks.py, src/neural_trade/training/optim.py, src/neural_trade/core/config.py, src/neural_trade/evaluation/, tests/
 - **depends on:** NT-032 (comparator, for the A/B)
@@ -1542,7 +1542,7 @@ changes).
 
 **Pre-registered A/B: the NLL tail (lower variance weight, Student-t NLL)**
 
-- **status:** in-progress (2026-10-01): (1) code merged a24f52f: NLL_KIND gaussian|student_t, NLL_STUDENT_DOF (default 5, > 2); the variance head keeps Var[Y|x] (scale^2 = var (dof-2)/dof), so served variance, conformal and CRPS are unchanged; QA PASS on 0a0e17b (scipy t.logpdf match to 1.6e-7; at |e| = 1e3 sigma the gradient is 9.4e-5 vs gaussian 15.6; dof 1e6 = gaussian; golden equal); integration: fast 1879, slow 30, stability 11, ruff clean. (2)-(3) the SPEC and A/B wait for NT-099's verdict (owner question 9). SPEC note: the student_t arm with dof 4-7.
+- **status:** todo (off-plan: owner 2026-12-03, D-077; a stale in-progress returned to todo, not picked until the owner names it or a re-plan removes the mark). Before: in-progress (2026-10-01): (1) code merged a24f52f: NLL_KIND gaussian|student_t, NLL_STUDENT_DOF (default 5, > 2); the variance head keeps Var[Y|x] (scale^2 = var (dof-2)/dof), so served variance, conformal and CRPS are unchanged; QA PASS on 0a0e17b (scipy t.logpdf match to 1.6e-7; at |e| = 1e3 sigma the gradient is 9.4e-5 vs gaussian 15.6; dof 1e6 = gaussian; golden equal); integration: fast 1879, slow 30, stability 11, ruff clean. (2)-(3) the SPEC and A/B wait for NT-099's verdict (owner question 9). SPEC note: the student_t arm with dof 4-7.
 - **priority / type / role:** P2 / research / experimenter
 - **area:** runs/experiments/nll_tail_v1/; src/neural_trade/losses/functions.py (NLL_KIND option), src/neural_trade/core/config.py, tests/ (through an implementer sub-item)
 - **depends on:** NT-099
@@ -1605,7 +1605,7 @@ changes).
 
 **Attention across the indicator channels and pooling instead of Flatten; then an A/B**
 
-- **status:** in-progress (2026-10-01): (1)-(2) met: ATTENTION_MODE time|channels|none (channels = attention across the 82 indicator channels of the OHLCV 14-family default, scores [B, heads, 82, 82], before the GRU) and HEAD_POOL flatten|mean|attention; parameters independent of L under the new switches (channels/mean 255,876 at L 60 and 120; default 316,751 / 378,371); golden equal 455/455; QA PASS on 0f10e08 (QA timing: default 0.062, channels/mean 0.044, none/mean 0.044 s/step on a tiny CPU setup; the implementer's none-slower ordering did not reproduce); merged b5cd772 (fast 1866, ruff clean, slow 27 + the two known NT-074 screen failures). (3) the A/B is open.
+- **status:** todo (off-plan: owner 2026-12-03, D-077; a stale in-progress returned to todo, not picked until the owner names it or a re-plan removes the mark). Before: in-progress (2026-10-01): (1)-(2) met: ATTENTION_MODE time|channels|none (channels = attention across the 82 indicator channels of the OHLCV 14-family default, scores [B, heads, 82, 82], before the GRU) and HEAD_POOL flatten|mean|attention; parameters independent of L under the new switches (channels/mean 255,876 at L 60 and 120; default 316,751 / 378,371); golden equal 455/455; QA PASS on 0f10e08 (QA timing: default 0.062, channels/mean 0.044, none/mean 0.044 s/step on a tiny CPU setup; the implementer's none-slower ordering did not reproduce); merged b5cd772 (fast 1866, ruff clean, slow 27 + the two known NT-074 screen failures). (3) the A/B is open.
 - **priority / type / role:** P2 / feature / implementer
 - **area:** src/neural_trade/models/gru_attention.py, tests/
 - **depends on:** NT-104
@@ -1617,7 +1617,7 @@ changes).
 
 **MACD parametrised as fast = r x slow; a fast leg may reach the price; then an A/B**
 
-- **status:** in-progress (2026-10-01): criteria (1)-(2) met; repair round 1 (the ratio logit was period-clipped to r in [0.033, 0.667], fast >= 1.82; now ParamSpec.kind='ratio' is clipped as a fraction [1e-3, 1-2e-4]); re-QA PASS on 76bea90 (fast reaches 1.016-1.034 at slow 17-35; golden 455/455 equal; fast 1835, stability 11 passed, ruff clean); merged. (3) the A/B is open.
+- **status:** todo (off-plan: owner 2026-12-03, D-077; a stale in-progress returned to todo, not picked until the owner names it or a re-plan removes the mark). Before: in-progress (2026-10-01): criteria (1)-(2) met; repair round 1 (the ratio logit was period-clipped to r in [0.033, 0.667], fast >= 1.82; now ParamSpec.kind='ratio' is clipped as a fraction [1e-3, 1-2e-4]); re-QA PASS on 76bea90 (fast reaches 1.016-1.034 at slow 17-35; golden 455/455 equal; fast 1835, stability 11 passed, ruff clean); merged. (3) the A/B is open.
 - **priority / type / role:** P3 / feature / implementer
 - **area:** src/neural_trade/indicators/families.py, src/neural_trade/models/layers/learnable_indicators.py, tests/
 - **depends on:** NT-097
@@ -1762,7 +1762,7 @@ changes).
 
 **Calibration keeps a configured LAMBDA_VOL of 0 at 0; then an A/B of 0 against the 0.1 floor**
 
-- **status:** in-progress (2026-10-06): (1), (2), (4) done: nt-118 2bb9f8d (implementer, Sonnet medium), merged as ba3f2dd; QA (Opus medium) PASS on 2bb9f8d: golden_nt117 455/455 equal (QA's own run); the 13 calibrated lambdas identical to the last digit against the base 96e761a in value AND gradient mode; switch off gives lambda_vol 0.0 in metrics.jsonl and vol unmeasured in gradient mode; damping-0 defaults all 0.1 (= the floor), so no default moves; tests/test_calib_zero_weights.py (11), stability 11, ruff clean; mutations (clamp back for damping 0; switch default flipped) caught. Open: (3), the experimenter A/B of CALIB_VOL_ZERO_TO_FLOOR=false (vol 0) against the default (0.1 floor). Follow-ups: NT-162.
+- **status:** todo (off-plan: owner 2026-12-03, D-077; a stale in-progress returned to todo, not picked until the owner names it or a re-plan removes the mark). Before: in-progress (2026-10-06): (1), (2), (4) done: nt-118 2bb9f8d (implementer, Sonnet medium), merged as ba3f2dd; QA (Opus medium) PASS on 2bb9f8d: golden_nt117 455/455 equal (QA's own run); the 13 calibrated lambdas identical to the last digit against the base 96e761a in value AND gradient mode; switch off gives lambda_vol 0.0 in metrics.jsonl and vol unmeasured in gradient mode; damping-0 defaults all 0.1 (= the floor), so no default moves; tests/test_calib_zero_weights.py (11), stability 11, ruff clean; mutations (clamp back for damping 0; switch default flipped) caught. Open: (3), the experimenter A/B of CALIB_VOL_ZERO_TO_FLOOR=false (vol 0) against the default (0.1 floor). Follow-ups: NT-162.
 - **note (2026-10-06, PR #15 review sweep, re-checked on f9b60eb):** Widened by the sweep's CPU-05: `rescale_weight` (training/lambda_calibration.py:111-122) clips every measured weight, also those with damping 0 that config.py:299, :311 document as 'not rescaled'. Add to (1): with calibrate on, LAMBDA_HD 0.03, LAMBDA_T_PERP 0.02, LAMBDA_CASIMIR 25 and LAMBDA_EXTENDED_TREND 0.05 come out unchanged; LAMBDA_EXTENDED_TREND 0 stays 0; damping > 0 weights still respect [CALIB_LAMBDA_MIN, CALIB_LAMBDA_MAX] and a binding clip logs a WARNING; the golden diff is confined to the affected weights.
 - **priority / type / role:** P2 / bug / implementer, then experimenter
 - **area:** src/neural_trade/training/lambda_calibration.py, src/neural_trade/core/config.py, configs/default.yaml, tests/
@@ -2427,7 +2427,7 @@ changes).
 
 **Re-measure the GPU parallel-trials record (NT-035) on the D-047 default before any sweep with --parallel above 1**
 
-- **status:** in-progress (2026-10-07): the SPEC and the scripts are written on branch nt-173 (worktree D:/nt/nt_wt_173; SPEC commit 42ebd64: D-047 default, batch 256, N = 1, 2, 3 with 3 repeats each, N = 4 only if N = 3 leaves 2 GB; decision rule: allowed_n = the largest N with aggregate throughput >= 1.15x N = 1, peak fb <= 10746 MB and no crash; the record stores the raw measured peak because the sweep adds WATCH_FB_MARGIN_MB 1024 itself; about 0.35 GPU-hours), but the MEASUREMENT HAS NOT RUN: every GPU-free check failed on memory (fb 10,280-10,520 MB steady, sm 16-63%) because three concurrent `screen` shards of the tactical session (D-063: GPU in parallel, no budget) hold about 10 GB of the 12 GB card. A throughput measurement beside another trainer is not evidence. Needs the owner's decision on GPU sharing (STATUS question 7). To run: `bash D:/nt/nt_wt_173/runs/experiments/gpu_measurements_v2/run_v2.sh` (it waits up to 50 minutes for fb < 2000 MB and exits 3 otherwise); then build parallel_n.json and the REPORT; the sweep reads v2 after a one-line change (DEFAULT_PARALLEL_RECORD in experiments/sweep.py:89 and the --parallel-record default in cli.py:577).
+- **status:** todo (off-plan: owner 2026-12-03, D-077; a stale in-progress returned to todo, not picked until the owner names it or a re-plan removes the mark). Before: in-progress (2026-10-07): the SPEC and the scripts are written on branch nt-173 (worktree D:/nt/nt_wt_173; SPEC commit 42ebd64: D-047 default, batch 256, N = 1, 2, 3 with 3 repeats each, N = 4 only if N = 3 leaves 2 GB; decision rule: allowed_n = the largest N with aggregate throughput >= 1.15x N = 1, peak fb <= 10746 MB and no crash; the record stores the raw measured peak because the sweep adds WATCH_FB_MARGIN_MB 1024 itself; about 0.35 GPU-hours), but the MEASUREMENT HAS NOT RUN: every GPU-free check failed on memory (fb 10,280-10,520 MB steady, sm 16-63%) because three concurrent `screen` shards of the tactical session (D-063: GPU in parallel, no budget) hold about 10 GB of the 12 GB card. A throughput measurement beside another trainer is not evidence. Needs the owner's decision on GPU sharing (STATUS question 7). To run: `bash D:/nt/nt_wt_173/runs/experiments/gpu_measurements_v2/run_v2.sh` (it waits up to 50 minutes for fb < 2000 MB and exits 3 otherwise); then build parallel_n.json and the REPORT; the sweep reads v2 after a one-line change (DEFAULT_PARALLEL_RECORD in experiments/sweep.py:89 and the --parallel-record default in cli.py:577).
 - **priority / type / role:** P1 / research / experimenter
 - **area:** runs/experiments/gpu_measurements_v1/ (a new parallel_n.json), docs/RUNBOOK.md "GPU rules"
 - **depends on:** NT-030
@@ -4476,7 +4476,7 @@ changes).
     - calibrate per horizon count or normalise the shares by N;
     - correct RUNBOOK's vac_overflow and coherence sentences and the calibration script's docstring;
     - the P3s: the training=True/False forward mismatch, a maths-subprocess error message, the point derivation, the lock's wording.
-- **priority / type / role:** P1 / feature / implementer
+- **priority / type / role:** P1 / feature / implementer-maths (D-077)
 - **area:**
   - `src/neural_trade/training/preflight.py`;
   - a table of expected initial values per loss term next to `losses/functions.py`;
@@ -4589,7 +4589,7 @@ changes).
 **The learning rate by measurement: an LR range test, and each arm's own LR in an A/B**
 
 - **status:** todo
-- **priority / type / role:** P1 / feature / implementer (the rule in the planning docs: lead)
+- **priority / type / role:** P1 / feature / implementer-maths (D-077; the rule in the planning docs: lead)
 - **area:**
   - a new CLI command `neural-trade lr-range`;
   - `training/preflight.py` (a warning check);
@@ -4685,7 +4685,7 @@ changes).
 **Monitor thresholds v2 on hygiene-default runs, with the gradient probe on**
 
 - **status:** todo
-- **priority / type / role:** P2 / research / implementer (the runs: experimenter)
+- **priority / type / role:** P2 / research / implementer-maths (the runs and thresholds: experimenter-maths; D-077)
 - **area:** `configs/monitor_thresholds_v2.yaml` (new, frozen), `scripts/calibrate_monitor.py`, a SPEC for the runs it
   needs
 - **depends on:** NT-323 and NT-327 (merged)

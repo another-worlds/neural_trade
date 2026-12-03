@@ -2,8 +2,8 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /*__STYLE__*/
-/* Hub. The owner's report look (page 5: dark space), one look only. Layout: header, sticky tabs, five views:
-   overview, plan and history (versions x sections), stack, canvas, first steps. */
+/* Hub. The owner's report look (page 5: dark space), one look only. Layout: header, sticky tabs, six views:
+   overview, the owner's questions (D-077), plan and history (versions x sections), stack, canvas, first steps. */
 :root{color-scheme:dark;
   --ok:#62d27c;--ok-bg:rgba(10,172,35,.14);--ok-line:#2f7a3a;
   --wip:#80b6ff;--wip-bg:rgba(51,140,237,.16);--wip-line:#3d6fc0;
@@ -148,6 +148,35 @@ dl.gloss{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;mar
 dl.gloss div{background:rgba(15,23,48,.9);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 dl.gloss dt{font-weight:700;color:#cfe0ff}
 dl.gloss dd{margin:4px 0 0;color:var(--text2);font-size:13px}
+/* questions (D-077) */
+.qbadge{display:inline-block;margin-left:7px;min-width:18px;padding:0 6px;border-radius:999px;background:#5a3fb0;color:#fff;font-size:11.5px;
+  font-weight:700;line-height:18px;text-align:center}
+.qs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:10px 0 16px;align-items:start}
+.q{background:rgba(15,23,48,.9);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.q.live{border-color:#5566c0;box-shadow:0 0 18px rgba(120,110,255,.16)}
+.qh{display:flex;align-items:flex-start;gap:10px}
+.qh h3{font-size:16px;margin:4px 0 0;flex:1;min-width:0}
+.qid{flex:none;display:grid;place-items:center;min-width:32px;height:30px;padding:0 7px;border-radius:9px;font:700 13px var(--mono);color:#fff;
+  background:linear-gradient(135deg,#2b3f9a,#5a3fb0);border:1px solid #6a7ad6}
+.q .age{flex:none;font-size:12px;color:var(--text3);white-space:nowrap;margin-top:7px}
+.q .age.old{color:#ffd27a}
+.q>p{margin:0;color:var(--text2);font-size:14px;line-height:1.5}
+ol.opts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+ol.opts li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:5px 10px;align-items:start;padding:8px 10px;border-radius:10px;
+  background:rgba(20,30,64,.55);border:1px solid transparent;font-size:13.5px;line-height:1.45;color:var(--text2)}
+ol.opts li b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--surface2);border:1px solid #3e4f99;color:#fff;
+  font:700 12px var(--mono)}
+ol.opts li.rec{border-color:var(--sel);background:rgba(60,70,160,.22);color:var(--text)}
+ol.opts li.rec b{background:#3b4fb8;border-color:var(--sel)}
+ol.opts .recb{grid-column:2;justify-self:start;font-style:normal;font-size:11.5px;font-weight:700;color:#d1c4ff;border:1px solid var(--sel);
+  border-radius:999px;padding:0 8px}
+.qf{font-size:12.5px;color:var(--text3)}
+details.qpark{margin:4px 0 16px}
+details.qpark summary{cursor:pointer;color:var(--text);font-weight:600;padding:8px 2px}
+details.qpark summary span{color:var(--text3);font-weight:400}
+details.qpark summary:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.how code{font:12.5px var(--mono);color:#cfe0ff}
+@media (max-width:1100px){.qs{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:1100px){.secs,.lanes,.cols4{grid-template-columns:repeat(2,minmax(0,1fr))}ol.steps{grid-template-columns:repeat(3,minmax(0,1fr))}
   dl.gloss{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:700px){.docs,.secs,.lanes,.cols4,ol.next,ol.steps,.where,dl.gloss{grid-template-columns:minmax(0,1fr)}
@@ -168,6 +197,7 @@ dl.gloss dd{margin:4px 0 0;color:var(--text2);font-size:13px}
 </header>
 <nav class="tabs" aria-label="Разделы страницы">
   <button type="button" data-tab="obzor">Обзор</button>
+  <button type="button" data-tab="vopr">Вопросы<span class="qbadge" id="q-badge"></span></button>
   <button type="button" data-tab="plan">План и история</button>
   <button type="button" data-tab="stack">Стек</button>
   <button type="button" data-tab="holst">Холст</button>
@@ -183,6 +213,24 @@ dl.gloss dd{margin:4px 0 0;color:var(--text2);font-size:13px}
   <h2>Впереди</h2>
   <p class="lead">Большие задачи по порядку. Статус берётся из задач проекта при каждой сборке страницы.</p>
   <ol class="next" id="next"></ol>
+</section>
+
+<section class="tab" id="tab-vopr">
+  <h2>Вопросы к владельцу</h2>
+  <p class="lead">Решения, которые принимает только владелец. Сверху — вопросы, которые сейчас тормозят работу. Ниже — отложенные: их
+    направление на паузе или работа пока идёт с вариантом по умолчанию. Рядом с вариантами — рекомендация Claude. Ответить можно в
+    чате с Claude: буква вопроса и вариант, например «G: a».</p>
+  <div class="qs" id="q-live"></div>
+  <details class="qpark"><summary id="q-park-sum"></summary><div class="qs" id="q-park"></div></details>
+  <div class="card how">
+    <h3>Как это работает</h3>
+    <ol>
+      <li>Список вопросов ведётся в <code>docs/STATUS.md</code>. Страница сверяет себя с ним при каждой сборке и не соберётся, если
+        списки разошлись.</li>
+      <li>Ответ записывается дословно в протокол <code>docs/qa</code> и в журнал решений <code>docs/DECISIONS.md</code>.</li>
+      <li>Отвеченный вопрос уходит с этой вкладки при следующей сборке.</li>
+    </ol>
+  </div>
 </section>
 
 <section class="tab" id="tab-plan">
@@ -279,7 +327,7 @@ document.addEventListener("click", hideTip);
 addEventListener("scroll", hideTip, {passive: true});
 
 /* views */
-const TABS = ["obzor", "plan", "stack", "holst", "start"];
+const TABS = ["obzor", "vopr", "plan", "stack", "holst", "start"];
 function show(id){ if (!TABS.includes(id)) id = "obzor";
   $$("nav.tabs button").forEach(b => { const on = b.dataset.tab === id; b.classList.toggle("on", on); b.setAttribute("aria-current", on ? "page" : "false"); });
   $$("section.tab").forEach(s => s.classList.toggle("on", s.id === "tab-" + id)); hideTip(); }
@@ -430,7 +478,34 @@ function renderCanvas(){
     if (!s || !(s.images + s.notes)) { H("div", {class: "cnt"}, c, "Пока пусто."); continue; }
     H("div", {class: "cnt"}, c, `снимков и набросков: ${s.images} · заметок: ${s.notes}`);
     if (s.recent && s.recent.length){ const ul = H("ul", null, c); s.recent.slice(0, 4).forEach(t => H("li", null, ul, t)); } }
-  if (snap && snap.read_at) H("p", {class: "note"}, $(".how"), "Доска прочитана " + ruDate(snap.read_at) + ".");
+  if (snap && snap.read_at) H("p", {class: "note"}, $("#tab-holst .how"), "Доска прочитана " + ruDate(snap.read_at) + ".");
+}
+
+/* --------------------------------------------------------------- questions */
+function plural(n, one, few, many){ const a = n % 10, b = n % 100;
+  return a === 1 && b !== 11 ? one : (a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many); }
+function qCard(q, parent){
+  const a = H("article", {class: "q" + (q.state === "live" ? " live" : "")}, parent);
+  const h = H("div", {class: "qh"}, a);
+  H("span", {class: "qid"}, h, q.id);
+  H("h3", null, h, q.title);
+  const days = Math.max(0, Math.round((Date.parse(DATA.head.date) - Date.parse(q.asked)) / 864e5));
+  H("span", {class: "age" + (days > 21 ? " old" : "")}, h,
+    days === 0 ? "задан сегодня" : `ждёт ${days} ${plural(days, "день", "дня", "дней")}`);
+  H("p", null, a, q.text);
+  const ol = H("ol", {class: "opts", "aria-label": "Варианты ответа"}, a);
+  for (const o of q.options){ const li = H("li", o.rec ? {class: "rec"} : null, ol); H("b", null, li, o.key); H("span", null, li, o.text);
+    if (o.rec) H("em", {class: "recb"}, li, "рекомендует Claude"); }
+  H("div", {class: "qf"}, a, `Задан ${ruDate(q.asked)} · тормозит: ${q.blocks}`);
+}
+function renderQuestions(){
+  const live = DATA.questions.filter(q => q.state === "live"), park = DATA.questions.filter(q => q.state === "parked");
+  live.forEach(q => qCard(q, $("#q-live")));
+  if (!live.length) H("p", {class: "lead"}, $("#q-live"), "Сейчас ни один вопрос не тормозит работу.");
+  park.forEach(q => qCard(q, $("#q-park")));
+  $("#q-park-sum").innerHTML = `Отложенные вопросы: ${park.length} <span>· нажмите, чтобы раскрыть</span>`;
+  $("#q-badge").textContent = live.length || "";
+  $("#q-badge").hidden = !live.length;
 }
 
 /* ------------------------------------------------------------- first steps */
@@ -456,7 +531,7 @@ function renderStart(){
   draw(); addEventListener("resize", draw); })();
 $("#stamp").innerHTML = `Обновлено ${esc(ruDate(DATA.head.date))} · коммит <code>${esc(DATA.head.sha)}</code> · страница пересобирается в конце каждой сессии`;
 $("#foot").innerHTML = `Собрано из <code>docs/hub/content.py</code> и задач <code>docs/BACKLOG.md</code> · коммит <code>${esc(DATA.head.sha)}</code> · ` +
-  `${esc(ruDate(DATA.head.date))}. Цифры есть только во вкладке «Стек», и каждая сверена с отчётом, из которого взята.`;
-renderOverview(); renderPlan(); renderStack(); renderCanvas(); renderStart();
+  `${esc(ruDate(DATA.head.date))}. Цифры есть только во вкладках «Стек» и «Вопросы», и каждая сверена с файлом, из которого взята.`;
+renderOverview(); renderQuestions(); renderPlan(); renderStack(); renderCanvas(); renderStart();
 show(location.hash.slice(1));
 </script>
