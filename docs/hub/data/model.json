@@ -1,7 +1,7 @@
 {
  "meta": {
-  "sha": "d0841765",
-  "date": "2026-12-03",
+  "sha": "14d4763e",
+  "date": "2026-12-04",
   "generator": "docs/hub/model.py",
   "sources": {
    "questions": [
@@ -114,7 +114,7 @@
     "delegation"
    ],
    "items": [],
-   "age_days": 0,
+   "age_days": 1,
    "default": "делегат выключен: агенты готовят, решаете вы",
    "reversible": true
   },
@@ -149,7 +149,7 @@
     "direction"
    ],
    "items": [],
-   "age_days": 0,
+   "age_days": 1,
    "default": "хаб меняется только в рамках фаз P0 и P1; остальные рекомендации критики ждут",
    "reversible": true
   },
@@ -184,9 +184,10 @@
     "reserved_cost"
    ],
    "items": [
-    "NT-336"
+    "NT-336",
+    "NT-355"
    ],
-   "age_days": 0,
+   "age_days": 1,
    "default": "шаг остаётся медленнее, поиск причины стоит",
    "reversible": true
   },
@@ -220,7 +221,7 @@
     "direction"
    ],
    "items": [],
-   "age_days": 2,
+   "age_days": 3,
    "default": "сеть остаётся на гигиене, новых шагов архитектуры нет",
    "reversible": false
   },
@@ -252,7 +253,7 @@
    "delegable": true,
    "never_hits": [],
    "items": [],
-   "age_days": 1,
+   "age_days": 2,
    "default": "автопилот только останавливает прогон и показывает диагноз",
    "reversible": true
   },
@@ -281,7 +282,7 @@
     "environment"
    ],
    "items": [],
-   "age_days": 5,
+   "age_days": 6,
    "default": "каждая команда задаёт путь к коду вручную",
    "reversible": true
   },
@@ -317,7 +318,7 @@
    "items": [
     "NT-308"
    ],
-   "age_days": 5,
+   "age_days": 6,
    "default": "длинный файл остаётся, выводы на нём идут с оговоркой",
    "reversible": true
   },
@@ -346,7 +347,7 @@
     "direction"
    ],
    "items": [],
-   "age_days": 48,
+   "age_days": 49,
    "default": "VISION как есть, трек терминала на паузе",
    "reversible": true
   },
@@ -375,7 +376,7 @@
     "direction"
    ],
    "items": [],
-   "age_days": 48,
+   "age_days": 49,
    "default": "терминал ждёт: трек на паузе",
    "reversible": true
   },
@@ -404,7 +405,7 @@
     "reserved_cost"
    ],
    "items": [],
-   "age_days": 48,
+   "age_days": 49,
    "default": "в исследованиях издержки нулевые, счетов терминала нет",
    "reversible": true
   },
@@ -431,7 +432,7 @@
    "delegable": true,
    "never_hits": [],
    "items": [],
-   "age_days": 48,
+   "age_days": 49,
    "default": "терминал не запускается",
    "reversible": true
   },
@@ -458,7 +459,7 @@
    "delegable": true,
    "never_hits": [],
    "items": [],
-   "age_days": 48,
+   "age_days": 49,
    "default": "выбор библиотеки ждёт старта терминала",
    "reversible": true
   },
@@ -485,7 +486,7 @@
    "delegable": true,
    "never_hits": [],
    "items": [],
-   "age_days": 48,
+   "age_days": 49,
    "default": "объём первой версии решится при старте терминала",
    "reversible": true
   },
@@ -514,7 +515,7 @@
     "environment"
    ],
    "items": [],
-   "age_days": 57,
+   "age_days": 58,
    "default": "правка настроек остаётся только на этом компьютере",
    "reversible": true
   },
@@ -545,7 +546,7 @@
    "items": [
     "NT-143"
    ],
-   "age_days": 57,
+   "age_days": 58,
    "default": "списка запретов в настройках нет, правила только в CLAUDE.md",
    "reversible": true
   },
@@ -576,7 +577,7 @@
    "items": [
     "NT-144"
    ],
-   "age_days": 57,
+   "age_days": 58,
    "default": "окружение не трогаем",
    "reversible": false
   },
@@ -607,7 +608,7 @@
    "items": [
     "NT-050"
    ],
-   "age_days": 57,
+   "age_days": 58,
    "default": "большой перебор не запускается",
    "reversible": true
   }
@@ -1291,6 +1292,14 @@
    "by_note": "owner (the GPU and order readings: lead's)",
    "date": "2026-12-03",
    "see": []
+  },
+  {
+   "id": "D-081",
+   "title": "Monitor thresholds v2 become the trainer's default, through a Config field",
+   "by": "lead",
+   "by_note": "lead (owner-revocable)",
+   "date": "2026-12-03",
+   "see": []
   }
  ],
  "milestones": [
@@ -1574,6 +1583,19 @@
    "why": "blocked"
   },
   {
+   "id": "NT-310",
+   "title": "Prediction-alignment guard in the scorer",
+   "status": "in-progress",
+   "priority": "P2",
+   "role": "implementer",
+   "line": "in-progress (2026-12-03 23:57, D-080): `implementer` (Opus medium) on `nt-310` from 9e414774",
+   "waits": null,
+   "holder": "implementer",
+   "worker": "implementer",
+   "step": "impl",
+   "why": "in progress"
+  },
+  {
    "id": "NT-326",
    "title": "Training contract, part 2: the maths at initialisation (loss values and units, gradient census, one-batch over",
    "status": "in-progress",
@@ -1584,6 +1606,32 @@
    "holder": "implementer-maths",
    "worker": "implementer-maths",
    "step": "fix",
+   "why": "in progress"
+  },
+  {
+   "id": "NT-333",
+   "title": "Monitor thresholds v2 on hygiene-default runs, with the gradient probe on",
+   "status": "in-progress",
+   "priority": "P2",
+   "role": "implementer-maths (the runs and thresholds: experimenter-maths; D-077)",
+   "line": "in-progress (2026-12-03 night, D-080). The experimenter's part is done on `nt-333-exp` (`experimenter-maths`, ~525k tokens, ~2 h; REPORT 663ee8dc). - v2 is froz",
+   "waits": null,
+   "holder": "implementer-maths",
+   "worker": "implementer-maths",
+   "step": "impl",
+   "why": "in progress"
+  },
+  {
+   "id": "NT-334",
+   "title": "A per-run switch for the training monitor",
+   "status": "in-progress",
+   "priority": "P2",
+   "role": "implementer",
+   "line": "in-progress (2026-12-03 night, D-080). `implementer` (Opus medium, ~206k tokens, ~22 min) on `nt-334`, at 69a30781, with 3 criteria claimed. - `MONITOR_MODE` on",
+   "waits": null,
+   "holder": "implementer",
+   "worker": "implementer",
+   "step": "impl",
    "why": "in progress"
   },
   {
@@ -1613,17 +1661,56 @@
    "why": "blocked"
   },
   {
-   "id": "NT-350",
-   "title": "The new hub page (phase P1): the owner's desk, the task relay, decisions, goals and milestones, health and res",
+   "id": "NT-342",
+   "title": "NT-328 follow-ups: a Stop during evaluation, the alarm-stop state, and small figure and doc fixes",
    "status": "in-progress",
-   "priority": "P1",
-   "role": "implementer; QA: `qa`",
-   "line": "in-progress (2026-12-03 night, D-080): `implementer` (Opus medium) on `nt-350`, stacked on `nt-349` 1fee6bdf while NT-349 was in QA; worktree `D:/Разобрать/nt/n",
+   "priority": "P2",
+   "role": "implementer",
+   "line": "in-progress (2026-12-03 22:25, D-080): `implementer` (Opus medium) on `nt-342` from 76a932b1. Implemented (~276k tokens, ~34 min; head d219a3a9, code efbddf14, ",
    "waits": null,
    "holder": "implementer",
    "worker": "implementer",
-   "step": "fix",
+   "step": "impl",
    "why": "in progress"
+  },
+  {
+   "id": "NT-354",
+   "title": "The gradient probe cannot train on the GPU: its int64 FloorMod is not pinned to the CPU",
+   "status": "in-progress",
+   "priority": "P1",
+   "role": "implementer-maths (the training step, D-077); QA: qa-deep",
+   "line": "in-progress (filed 2026-12-03 night by the lead from NT-333's GPU pilot): `implementer-maths` on `nt-354`, stacked on `nt-326` 9272266a (both edit `custom_model",
+   "waits": null,
+   "holder": "implementer-maths",
+   "worker": "implementer-maths",
+   "step": "impl",
+   "why": "in progress"
+  },
+  {
+   "id": "NT-360",
+   "title": "A screen refused for its stored variance context: the advice to pin cannot work for records made before NT-323",
+   "status": "in-progress",
+   "priority": "P2",
+   "role": "implementer",
+   "line": "in-progress (2026-12-04 00:42, D-080): `implementer` (Opus medium) on `nt-360` from ea73e156",
+   "waits": null,
+   "holder": "implementer",
+   "worker": "implementer",
+   "step": "impl",
+   "why": "in progress"
+  },
+  {
+   "id": "NT-353",
+   "title": "Hub page follow-ups from NT-350's QA (P3)",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer; QA: lead-verified with `check_page.py`",
+   "line": "todo (filed 2026-12-03 night by the lead, from qa-deep's rounds 2 and 3 of NT-350)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
   },
   {
    "id": "NT-329",
@@ -1639,73 +1726,8 @@
    "why": "STATUS Next"
   },
   {
-   "id": "NT-334",
-   "title": "A per-run switch for the training monitor",
-   "status": "todo",
-   "priority": "P2",
-   "role": "implementer",
-   "line": "todo",
-   "waits": null,
-   "holder": "lead",
-   "worker": "implementer",
-   "step": "crit",
-   "why": "STATUS Next"
-  },
-  {
    "id": "NT-338",
    "title": "NT-325 follow-ups: declared knobs at every stage, the hinge knobs, a census per sweep structure, the screen",
-   "status": "todo",
-   "priority": "P2",
-   "role": "implementer",
-   "line": "todo",
-   "waits": null,
-   "holder": "lead",
-   "worker": "implementer",
-   "step": "crit",
-   "why": "STATUS Next"
-  },
-  {
-   "id": "NT-342",
-   "title": "NT-328 follow-ups: a Stop during evaluation, the alarm-stop state, and small figure and doc fixes",
-   "status": "todo",
-   "priority": "P2",
-   "role": "implementer",
-   "line": "todo",
-   "waits": null,
-   "holder": "lead",
-   "worker": "implementer",
-   "step": "crit",
-   "why": "STATUS Next"
-  },
-  {
-   "id": "NT-345",
-   "title": "A resumed screen mixes rows with and without the variance context under one stale record",
-   "status": "todo",
-   "priority": "P2",
-   "role": "implementer",
-   "line": "todo",
-   "waits": null,
-   "holder": "lead",
-   "worker": "implementer",
-   "step": "crit",
-   "why": "STATUS Next"
-  },
-  {
-   "id": "NT-322",
-   "title": "NT-307 follow-ups: the logistic start without a zero deep kernel, and three test gaps",
-   "status": "todo",
-   "priority": "P2",
-   "role": "implementer",
-   "line": "todo",
-   "waits": null,
-   "holder": "lead",
-   "worker": "implementer",
-   "step": "crit",
-   "why": "STATUS Next"
-  },
-  {
-   "id": "NT-310",
-   "title": "Prediction-alignment guard in the scorer",
    "status": "todo",
    "priority": "P2",
    "role": "implementer",
@@ -1756,17 +1778,17 @@
    "why": "STATUS Next"
   },
   {
-   "id": "NT-333",
-   "title": "Monitor thresholds v2 on hygiene-default runs, with the gradient probe on",
+   "id": "NT-355",
+   "title": "Cut nt-037's per-step overhead in the training step without changing a number (D-018, from NT-336)",
    "status": "todo",
-   "priority": "P2",
-   "role": "implementer-maths (the runs and thresholds: experimenter-maths; D-077)",
-   "line": "todo",
-   "waits": null,
-   "holder": "lead",
+   "priority": "P1",
+   "role": "implementer-maths (the training step, D-077); QA: qa-deep",
+   "line": "todo (filed 2026-12-03 night by the lead, from the code read in NT-336)",
+   "waits": "G",
+   "holder": "owner",
    "worker": "implementer-maths",
    "step": "crit",
-   "why": "STATUS Next"
+   "why": "owner question"
   },
   {
    "id": "NT-308",
@@ -1830,7 +1852,7 @@
    "likelihood": 3,
    "impact": 2,
    "owner_role": "implementer",
-   "response": "задача NT-322 (todo)",
+   "response": "задача NT-322 (done)",
    "review": "2026-12-03",
    "items": [
     "NT-322"
@@ -1950,25 +1972,6 @@
    "rule": "data caveat"
   },
   {
-   "id": "risk:model-quality",
-   "kind": "risk",
-   "title": "level with HAR and a 13-feature logistic on the same bars, not above them",
-   "likelihood": 2,
-   "impact": 3,
-   "owner_role": "owner",
-   "response": "вопрос D",
-   "review": "2026-12-03",
-   "items": [],
-   "question": "D",
-   "source": {
-    "file": "docs/STATUS.md",
-    "section": null,
-    "line": null,
-    "quote": "- **Model quality** (unchanged tonight): the default network is the hygiene bundle (D-073, NT-323 done), level with HAR and a 13-feature logistic on the same bars, not above them. New: every report carries the honest yardsticks (NT-309): rv_gauss, HAR, contrarian, unmasked AUC, and the network-minus"
-   },
-   "rule": "model quality level with the baselines"
-  },
-  {
    "id": "dependency:question-J",
    "kind": "dependency",
    "title": "ответ владельца на вопрос J: Насколько делегат владельца может решать за вас",
@@ -2016,7 +2019,8 @@
    "response": "вопрос G; без ответа: шаг остаётся медленнее, поиск причины стоит",
    "review": "2026-12-24",
    "items": [
-    "NT-336"
+    "NT-336",
+    "NT-355"
    ],
    "question": "G",
    "source": {
@@ -2806,6 +2810,11 @@
    "sha": "43781917",
    "run": "47138459924",
    "ok": true
+  },
+  {
+   "sha": "a99c94eb",
+   "run": "47152632080",
+   "ok": true
   }
  ],
  "runs_per_week": [
@@ -2827,13 +2836,13 @@
   },
   {
    "week": "2026-11-30",
-   "n": 141
+   "n": 167
   }
  ],
  "agent_calls": {
   "source": "present",
   "file": ".claude/agent_ledger.jsonl",
-  "with_session": 307,
+  "with_session": 324,
   "without_session": 3,
   "note": "считаются только вызовы с номером сессии; записи без него — ручной запуск хука, их 3",
   "calls": [
@@ -3075,7 +3084,7 @@
    {
     "day": "2026-12-03",
     "agent_type": "Explore",
-    "n": 1
+    "n": 2
    },
    {
     "day": "2026-12-03",
@@ -3085,35 +3094,50 @@
    {
     "day": "2026-12-03",
     "agent_type": "implementer",
-    "n": 9
+    "n": 13
    },
    {
     "day": "2026-12-03",
     "agent_type": "implementer-maths",
-    "n": 1
+    "n": 3
    },
    {
     "day": "2026-12-03",
     "agent_type": "qa",
-    "n": 10
+    "n": 14
    },
    {
     "day": "2026-12-03",
     "agent_type": "qa-deep",
-    "n": 11
+    "n": 13
+   },
+   {
+    "day": "2026-12-04",
+    "agent_type": "experimenter",
+    "n": 1
+   },
+   {
+    "day": "2026-12-04",
+    "agent_type": "implementer",
+    "n": 2
+   },
+   {
+    "day": "2026-12-04",
+    "agent_type": "qa-deep",
+    "n": 1
    }
   ]
  },
  "backlog": {
   "counts": {
-   "done": 125,
-   "todo": 216,
+   "done": 128,
+   "todo": 220,
    "dropped": 3,
    "blocked": 3,
-   "in-progress": 2
+   "in-progress": 7
   },
   "off_plan": 9,
-  "total": 349,
+  "total": 361,
   "done_recent": [
    {
     "id": "NT-305",
@@ -3148,6 +3172,10 @@
     "date": "2026-12-01"
    },
    {
+    "id": "NT-322",
+    "date": "2026-12-04"
+   },
+   {
     "id": "NT-323",
     "date": "2026-12-03"
    },
@@ -3180,7 +3208,15 @@
     "date": "2026-12-03"
    },
    {
+    "id": "NT-345",
+    "date": "2026-12-04"
+   },
+   {
     "id": "NT-349",
+    "date": "2026-12-03"
+   },
+   {
+    "id": "NT-350",
     "date": "2026-12-03"
    },
    {
@@ -3307,6 +3343,7 @@
    "NT-313",
    "NT-314",
    "NT-321",
+   "NT-322",
    "NT-323",
    "NT-325",
    "NT-327",
@@ -3315,7 +3352,9 @@
    "NT-331",
    "NT-332",
    "NT-340",
+   "NT-345",
    "NT-349",
+   "NT-350",
    "NT-351",
    "NT-352"
   ],
@@ -3323,7 +3362,10 @@
    "commit": "d39817ba",
    "date": "2026-12-03",
    "ids": [
+    "NT-322",
+    "NT-345",
     "NT-349",
+    "NT-350",
     "NT-351",
     "NT-352"
    ]
@@ -3555,20 +3597,20 @@
    3.0
   ],
   "health": {
-   "ci": "- **CI:** green on ddfd9be5 (run 46970116426). Before the night's last push, on 9846037b: fast suite 3766 passed after one evidence fix (`D:/Разобрать/nt/nt_qa/night_1203/fast_suite.log`), slow suite 79 passed (`slow_suite.log`), golden equal. - CI on 161c6b9b failed on two CI-only test issues, both fixed: - the panel-resume test raced a sweep that outran its 300 s wait (b539b0d1); - the NT-340 probe-value test compared Linux values with a Windows fixture (4ae1f974; NT-346). - **CI green on 4ae1f974** (run 47010990905). NT-325, NT-328, NT-331, NT-309, NT-332 and NT-340 are done with that run, and the hub is rebuilt. - **CI green on 2311b06c** (run 47054006884): D-077 (roles, hook, off-plan items) and the hub's «Вопросы» tab. - **CI green on b8144e2c** (run 47067420819): the hub critique's page and research. - **CI green on 7f69de6e** (run 47084349126): the hub vision board, rounds 4 and 5. The `unit` job now runs 40-53 minutes (NT-348). - **CI green on 427715b5** (run 47117563365): the hub vision's round 6, graphics first, and the text budget check (D-078). - **CI green on 43781917** (run 47138459924): NT-349 merged (the hub's data model); NT-349 and NT-351 are done.",
+   "ci": "- **CI:** green on ddfd9be5 (run 46970116426). Before the night's last push, on 9846037b: fast suite 3766 passed after one evidence fix (`D:/Разобрать/nt/nt_qa/night_1203/fast_suite.log`), slow suite 79 passed (`slow_suite.log`), golden equal. - CI on 161c6b9b failed on two CI-only test issues, both fixed: - the panel-resume test raced a sweep that outran its 300 s wait (b539b0d1); - the NT-340 probe-value test compared Linux values with a Windows fixture (4ae1f974; NT-346). - **CI green on 4ae1f974** (run 47010990905). NT-325, NT-328, NT-331, NT-309, NT-332 and NT-340 are done with that run, and the hub is rebuilt. - **CI green on 2311b06c** (run 47054006884): D-077 (roles, hook, off-plan items) and the hub's «Вопросы» tab. - **CI green on b8144e2c** (run 47067420819): the hub critique's page and research. - **CI green on 7f69de6e** (run 47084349126): the hub vision board, rounds 4 and 5. The `unit` job now runs 40-53 minutes (NT-348). - **CI green on 427715b5** (run 47117563365): the hub vision's round 6, graphics first, and the text budget check (D-078). - **CI green on 43781917** (run 47138459924): NT-349 merged (the hub's data model); NT-349 and NT-351 are done. - **CI green on a99c94eb** (run 47152632080): NT-350 merged (the new hub page), which is done.",
    "speed": "- **Speed (D-018):** the reference step is 4.7% slower than on 2026-10-04 (0.1795 against 0.1714 s/step on a quiet machine). NT-336 narrowed it to the first six commits after d1f6fa9; nt-037 (per-step gradient health and the probe's `tf.cond`) is the first suspect by code. GPU cap reached: question G.",
    "defects": "- **Known defects:** dollar units (NT-107); EWMA restarts at the window start; NT-322; `val_loss` flips 2 float32 ULP between processes (NT-337).",
    "data": "- **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070).",
-   "quality": "- **Model quality** (unchanged tonight): the default network is the hygiene bundle (D-073, NT-323 done), level with HAR and a 13-feature logistic on the same bars, not above them. New: every report carries the honest yardsticks (NT-309): rv_gauss, HAR, contrarian, unmasked AUC, and the network-minus-baseline gaps with the report's own noise z. On four stored cells the network's variance head loses to rv_gauss (CRPS) and to HAR (Spearman gap -0.026 to -0.093, z -3 to -5; qa-deep recomputed them from raw bars)."
+   "quality": "- **Model quality** (unchanged tonight): the default network is the hygiene bundle (D-073, NT-323 done). Its direction is level with a 13-feature logistic on the same bars, not above it; its variance head loses to HAR and rv_gauss (below). New: every report carries the honest yardsticks (NT-309): rv_gauss, HAR, contrarian, unmasked AUC, and the network-minus-baseline gaps with the report's own noise z. On four stored cells the network's variance head loses to rv_gauss (CRPS) and to HAR (Spearman gap -0.026 to -0.093, z -3 to -5; qa-deep recomputed them from raw bars)."
   },
   "ci_latest": {
-   "sha": "43781917",
-   "run": "47138459924"
+   "sha": "a99c94eb",
+   "run": "47152632080"
   },
-  "ci_run": "47138459924",
+  "ci_run": "47152632080",
   "first_task": {
-   "id": "NT-346",
-   "title": "The probe-value test compares against a Windows fixture: compute the old probe in the test",
+   "id": "NT-364",
+   "title": "The leaderboard's alarms column names the thresholds file that watched each cell",
    "status": "todo",
    "role": "implementer",
    "priority": "P3"

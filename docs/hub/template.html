@@ -250,6 +250,16 @@ const tipRules = root => root.querySelectorAll(".rule[data-tip]").forEach(e => {
 const STL = k => V.ST[k];
 const stLegend = (el, keys) => V.legend(el, keys.map(k => [STL(k)[2], STL(k)[0], STL(k)[1]]));
 const tokensK = () => M.ledger.reduce((a, r) => a + r.tokens_k, 0);
+// a tile's spark drawn at the tile's own width: the kit's svg() keeps at least 240 px and scales a narrower box down,
+// which shrank the end labels to about 6 px in a phone-width tile (NT-353); the marks are the kit's spark
+function tileSpark(el, vals, o){ o = o || {}; el.innerHTML = "";
+  const W = Math.round(el.getBoundingClientRect().width || el.clientWidth || 240), H = o.h || 40;
+  const v = V.s("svg", {viewBox: `0 0 ${W} ${H}`, width: "100%", class: "vz", role: "img"}, el), n = vals.length, gw = (W - 2) / n,
+    bw = Math.max(3, Math.min(14, gw - 3)), max = Math.max(1, ...vals.map(x => x.v));
+  vals.forEach((x, i) => { const hh = x.v ? Math.max(3, (H - 14) * x.v / max) : 1.5, g = V.s("g", null, v);
+    V.s("rect", {x: i * gw, y: 0, width: gw, height: H, fill: "transparent"}, g);
+    V.rrect(g, i * gw + (gw - bw) / 2, H - 12 - hh, bw, hh, Math.min(2, bw / 2), {fill: x.v ? (o.color || K.good) : K.grid}); V.tip(g, x.tip); });
+  if (o.first) V.T(v, 0, H - 1, o.first, {fs: 10.5, c: K.mute}); if (o.last) V.T(v, W, H - 1, o.last, {a: "end", fs: 10.5, c: K.mute}); return v; }
 const CIH = () => M.ci_runs.map(c => ({ok: c.ok, tip: `<b>${c.ok ? "✓ зелёный" : "▲ красный"}</b> · коммит ${esc(c.sha)}${c.run ? `<br>запуск ${esc(c.run)}` : ""}`}));
 const ciOk = () => M.ci_runs.length && M.ci_runs[M.ci_runs.length - 1].ok;
 const lim = id => TOL[id] ? TOL[id].limit : null;
@@ -368,14 +378,15 @@ function s1(el){
     <div class="col">${PN("Цель MVP: лучше простых моделей", "goal", SRC("docs/STATUS.md", "качество"), '<div class="chips" style="margin-top:8px"><span class="rule"><i>○</i>направление — вровень с логистикой</span></div>')}${PN("Вехи MVP", "miles1", SRC("docs/ROADMAP.md", "ROADMAP"))}</div></div>`;
   const byDay = {}; BL.done_recent.forEach(x => { byDay[x.date] = (byDay[x.date] || []).concat(x.id); });
   const d7 = Array.from({length: 7}, (_, i) => { const d = iso(new Date(noon(TODAY).getTime() - (6 - i) * 864e5)); return {v: (byDay[d] || []).length, tip: `<b>${dd(d)}</b>: готово ${(byDay[d] || []).length}<br>${(byDay[d] || []).join(", ")}`}; });
-  V.spark($("#k1"), d7, {first: "по дням закрытия · неделю назад", last: "сегодня"});
+  // short end labels so a phone-width tile holds them beside the bars; each column's tip names its day (NT-353)
+  tileSpark($("#k1"), d7, {first: "7 дней назад", last: "сегодня"});
   V.tip(el.querySelector(".kpi .kb"), `<b>Готово ${LAST.handoff ? "с последней передачи смены" : "с вашего прошлого визита"}</b>: ${doneSince}<br>` +
     (LAST.ids.map(id => `${id} ${esc(titleOf(id, ""))}`).join("<br>") || "—") +
     (LAST.handoff ? `<br>сравнение с бэклогом коммита ${esc(DSH.commit || "")}` : "<br>сравнение с тем, что страница показала вам в прошлый раз") +
     "<br>дата и список хранятся только в этом браузере");
   V.waffle($("#k2"), F.map(f => { const st = stateOf(f), [c, sym] = V.ST[st]; return {color: f.waits ? K.owner : c, sym, hollow: st === "queue", tip: `<b>${f.id}</b> ${esc(titleOf(f.id, f.title))}<br>${why(f)}`}; }), {size: 17});
   V.strip($("#k3"), CIH(), {lastText: FX.ci_latest.sha});
-  V.spark($("#k4"), M.ledger.map(r => ({v: r.tokens_k, tip: `<b>${r.item}</b>: ${ru(r.tokens_k / 1000, 2)} млн токенов`})), {color: K.run, first: "по задачам"});
+  tileSpark($("#k4"), M.ledger.map(r => ({v: r.tokens_k, tip: `<b>${r.item}</b>: ${ru(r.tokens_k / 1000, 2)} млн токенов`})), {color: K.run, first: "по задачам"});
   ageChart($("#ages"), live, parked);
   const h = FX.vs_har;
   if (h) V.forest($("#goal"), [
@@ -475,7 +486,7 @@ function s6(el){
     <div class="col">${PN("Пределы и их расход", "tol6", SRC("docs/OPERATING_MODEL.md", "OPERATING_MODEL"))}${PN("Токены по задачам, млн", "tok6", SRC("docs/STATUS.md", "журнал агентов"))}</div></div>
   <div class="g2 w11">${PN("GPU по задачам", "gpu6", SRC("docs/STATUS.md", "STATUS"))}${PN("Прогоны по неделям", "runs6", `<a class="srcl" href="${TREE}runs" target="_blank" rel="noopener">↗ runs/</a>`)}</div>` +
   (calls.length ? PN(`Вызовы агентов, ${dd(cdays[0], "short")} — ${dd(cdays[cdays.length - 1], "short")}`, "calls6", "",
-    '<div class="note">источник — журнал вызовов на машине ведущего; в репозиторий он не входит</div>') : "");
+    `<div class="note">источник — журнал вызовов на машине ведущего; в репозиторий он не входит. Не в счёте: <span data-k="hookman" data-v="${M.agent_calls.without_session}">${M.agent_calls.without_session}</span> ${plural(M.agent_calls.without_session, "запись", "записи", "записей")} ручного запуска хука, без номера сессии</div>`) : "");
   V.strip($("#h1"), CIH(), {lastText: FX.ci_latest.sha});
   if (sp) V.bars($("#h2"), [{label: spDate ? dd(spDate, "short") : "раньше", value: sp[1], text: ru(sp[1], 4), color: K.queue, tip: `эталонный прогон ${spDate || ""}`},
     {label: "сейчас", value: sp[0], text: ru(sp[0], 4), color: K.warn, tip: `сейчас: медленнее на ${ru(FX.speed_pct, 1)}% (D-018)`}], {labelW: 52, rowH: 22, valW: 52, top: 0});
@@ -512,8 +523,16 @@ function s6(el){
   if (calls.length){ const by = {}; calls.forEach(c => { by[c.agent_type] = (by[c.agent_type] || 0) + c.n; });
     const BUILT = {Explore: "встроенный агент Explore", Plan: "встроенный агент Plan", "claude-code-guide": "встроенный справочный агент",
       "general-purpose": "общий агент", claude: "общий агент"}, nm = k => (ROLE[k] && ROLE[k].name) || BUILT[k] || k;
-    V.bars($("#calls6"), Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, n]) => ({label: nm(k), value: n, color: K.agent,
-      tip: `<b>${esc(nm(k))}</b> · ${esc(k)}: вызовов ${n}`})), {labelW: 210, rowH: 26, valW: 40}); }
+    const crow = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, n]) => ({label: nm(k), value: n, color: K.agent,
+      tip: `<b>${esc(nm(k))}</b> · ${esc(k)}: вызовов ${n}`})), cbox = $("#calls6");
+    if (cbox.clientWidth >= 480) V.bars(cbox, crow, {labelW: 210, rowH: 26, valW: 40});
+    else { // a phone width: the name on its own line, the bar under it, so no name is cut (NT-353)
+      const rh = 38, v = V.svg(cbox, crow.length * rh + 4), W = v.W, vw = 40, mx = Math.max(...crow.map(r => r.value));
+      crow.forEach((r, i) => { const y = i * rh, g = V.s("g", null, v), bw = Math.max(4, (W - vw) * r.value / mx);
+        V.s("rect", {x: 0, y, width: W, height: rh, fill: "transparent"}, g);
+        V.T(g, 0, y + 14, r.label, {fs: 12.5, c: K.ink});
+        V.rrect(g, 0, y + 21, W - vw, 8, 4, {fill: K.track}); V.bar(g, 0, y + 21, bw, 8, r.color);
+        V.T(g, bw + 7, y + 29, String(r.value), {fw: 600, fs: 12.5, c: K.ink}); V.tip(g, r.tip); }); } }
   { const wk = M.runs_per_week, byW = Object.fromEntries(wk.map(w => [w.week, w.n])), rows = [];
     for (let t = noon(wk[0].week); iso(t) <= wk[wk.length - 1].week; t = new Date(t.getTime() + 7 * 864e5)){ const k = iso(t), n = byW[k] || 0;
       rows.push({v: n, tick: t.getDate() <= 7 ? dd(k, "short").replace(/^\d+ /, "") : "", tip: `<b>неделя с ${dd(k)}</b>: ${n ? "прогонов " + n : "прогонов нет"}`}); }
@@ -589,12 +608,14 @@ function s10(el){
   `<div class="g2 w11"><section class="pn"><h3>Первая задача${SRC("docs/OPERATING_MODEL.md", "правило")}</h3>
       ${ft ? `<div class="qhead">${L("docs/BACKLOG.md#" + ft.id.toLowerCase(), esc(ft.id), "qid")}<b>${esc(titleOf(ft.id, ft.title))}</b></div>` : ""}
       <div class="chips"><span class="rule" id="ftrule"><i>≡</i>самая новая P3 · todo · исполнитель · в плане</span>${ft ? `<a class="rule" href="${GH}docs/BACKLOG.md#${ft.id.toLowerCase()}" target="_blank" rel="noopener"><i>↗</i>критерии приёмки</a>` : ""}</div>
-      <div class="passk">быстрые тесты на этой машине</div><pre class="cmd">${esc(nc.py)}\n${esc(nc.fast)}</pre></section>
+      <div class="passk">быстрые тесты на этой машине · ${esc(nc.shell)}</div><pre class="cmd"># ${esc(nc.shell)}\n${esc(nc.py)}\n${esc(nc.enc)}\n${esc(nc.fast)}</pre></section>
     ${PN("Картина контекста", "ctx10")}</div>` +
   PN("Где что лежит", "files10", SRC("docs/RUNBOOK.md", "RUNBOOK")) +
   `<section class="pn"><h3>Словарь${SRC("docs/hub/content.py", "словарь хаба")}</h3><div class="chips">${GLOSS.map(([k], i) => `<span class="gchip" data-g="${i}">${esc(k)}</span>`).join("")}</div></section>`;
   el.querySelectorAll(".gchip").forEach(e => { const [k, d] = GLOSS[+e.dataset.g]; V.tip(e, `<b>${esc(k)}</b><br>${esc(d)}`); });
-  V.tip($("#ftrule"), `<b>Правило OPERATING_MODEL</b><br>${esc(nc.rule_ru)}${ft ? `<br>сейчас: ${esc(ft.id)}, ${esc(ft.priority)}, ${esc(ft.status)}, роль ${esc(ft.role)}` : ""}`);
+  // the tip in Russian: the status and the role by their page names, not BACKLOG's English words (NT-353)
+  const FTS = {todo: "в очереди", "in-progress": "в работе", blocked: "стоит", done: "готово"};
+  V.tip($("#ftrule"), `<b>Правило OPERATING_MODEL</b><br>${esc(nc.rule_ru)}${ft ? `<br><b>сейчас: ${esc(ft.id)}</b> · ${esc(ft.priority)} · ${esc(FTS[ft.status] || ft.status)} · ${esc((ROLE[ft.role] || {name: ft.role}).name.toLowerCase())}` : ""}`);
   V.chevrons($("#path10"), [{label: "Что это", v: 1, sub: "картина ниже", color: K.lead, tip: "Картина контекста: владелец, ведущий и агенты, данные, машина с GPU, GitHub и CI."},
     {label: "Где правда", v: 1, sub: "STATUS, DECISIONS", color: K.lead, tip: "STATUS — где мы; DECISIONS — почему; BACKLOG — что дальше; VISION — зачем."},
     {label: "Запуск", v: 1, sub: "RUNBOOK, тесты", color: K.agent, tip: "RUNBOOK и команда быстрых тестов ниже; потом ноутбук обучения на настоящих данных."},

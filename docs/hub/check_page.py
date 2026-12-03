@@ -203,10 +203,13 @@ def visits(page_path):
 
 
 # 7. the page is in Russian (criterion 12): no run of LATIN_RUN or more Latin-alphabet words in any visible text or tip.
-# A token with a digit, a dot, a slash, an underscore, `=`, `$` or `-` inside (code, paths, ids, versions) breaks a run,
-# while the names in ALLOW (proper names and fixed terms the glossary defines) and one-letter labels are skipped: they
-# neither count nor break a run. <pre> and <code> are code.
+# A word is Latin letters, possibly joined by single hyphens or slashes ("re-run", "cross-check", "fix/merge/push" are
+# one word each, NT-353). A token with a digit, a dot, an underscore, `=`, `$`, or a hyphen or slash at its start or end
+# or doubled (code, paths, ids, versions, flags) breaks a run, while the names in ALLOW (proper names and fixed terms the
+# glossary defines), a slashed pair of them ("BTC/USDT") and one-letter labels are skipped: they neither count nor break
+# a run. <pre> and <code> are code.
 LATIN_RUN = 3
+LATIN_WORD = r"[A-Za-z][A-Za-z'’]*(?:[-/][A-Za-z][A-Za-z'’]*)*"
 ALLOW = {"PASS", "FAIL", "CI", "GPU", "AUC", "HAR", "MVP", "LR", "Opus", "Sonnet", "Haiku", "Binance", "BTC", "USDT",
          "GitHub", "Explore", "Claude", "TensorFlow", "Keras", "Plotly", "MIT", "OHLCV", "EWMA", "Holm", "STATUS",
          "DECISIONS", "BACKLOG", "ROADMAP", "RUNBOOK", "VISION", "README", "OPERATING_MODEL", "Optuna", "Spearman"}
@@ -228,9 +231,9 @@ def latin_runs(text):
     runs, cur = [], []
     for tok in re.split(r"\s+", text):
         w = tok.strip("()[]{}«»\"',.:;!?—–·•…*")
-        if w in ALLOW or re.fullmatch(r"[A-Za-z]", w):
+        if w in ALLOW or re.fullmatch(r"[A-Za-z]", w) or ("/" in w and all(x in ALLOW for x in w.split("/"))):
             continue   # a name or a one-letter label is skipped: it neither counts nor breaks a run (qa-deep, round 2)
-        word = bool(re.fullmatch(r"[A-Za-z][A-Za-z'’]+", w))
+        word = len(w) > 1 and bool(re.fullmatch(LATIN_WORD, w))
         if word:
             cur.append(w)
             continue

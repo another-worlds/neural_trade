@@ -38,6 +38,7 @@ SHEETS = {"Функции": 6, "Версии": 4, "Впереди": 3}
 STATUS_COL = {"Функции": "C", "Впереди": "B"}
 STATUS_OPTIONS = [{"label": "готово", "color": {"kind": "standard", "hue": "green", "shade": 200}},
                   {"label": "в работе", "color": {"kind": "standard", "hue": "blue", "shade": 200}},
+                  {"label": "стоит", "color": {"kind": "standard", "hue": "red", "shade": 200}},
                   {"label": "в планах", "color": {"kind": "standard", "hue": "gray", "shade": 200}}]
 COLS = "ABCDEF"
 
