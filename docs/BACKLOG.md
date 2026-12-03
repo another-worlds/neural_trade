@@ -340,7 +340,7 @@ changes).
 | [NT-307](#nt-307) | P1 | bug | implementer | done | The direction skip is never trained: give it standardised features and a fitted start |
 | [NT-308](#nt-308) | P1 | owner-decision | owner | todo | The long history file is not the reference market (owner decision) |
 | [NT-309](#nt-309) | P2 | feature | implementer | done | Honest yardsticks in every report: rv_gauss and HAR references, unmasked AUC, a contrarian baseline, paired baseline gaps |
-| [NT-310](#nt-310) | P2 | feature | implementer | todo | Prediction-alignment guard in the scorer |
+| [NT-310](#nt-310) | P2 | feature | implementer | in-progress | Prediction-alignment guard in the scorer |
 | [NT-311](#nt-311) | P2 | research | experimenter | done | The momentum prior contradicts the data's reversal signal: ablate LAMBDA_EXTENDED_TREND |
 | [NT-312](#nt-312) | P2 | bug | implementer | todo | Runs are not reproducible run-to-run in the default training mode: measure, decide, and widen the golden record |
 | [NT-313](#nt-313) | P3 | bug | implementer | done | `scripts/check_run_evidence.py` breaks under a non-ASCII working-copy path |
@@ -4209,7 +4209,7 @@ changes).
 
 **Prediction-alignment guard in the scorer**
 
-- **status:** todo
+- **status:** in-progress (2026-12-03 23:57, D-080): `implementer` (Opus medium) on `nt-310` from 9e414774
 - **priority / type / role:** P2 / feature / implementer
 - **area:** `src/neural_trade/experiments/scorer.py:301-303`, `evaluation/frame.py:47-53`, `metrics/evaluate.py:85-89`, tests Also `cli.py:116-128` and `evaluation/walk_forward.py:25-34`, which attach the reference context to the test anchors without the scorer's length and `last_close` check (re-QA of NT-309, P3).
 - **depends on:** -
