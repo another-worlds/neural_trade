@@ -293,7 +293,7 @@ def test_the_collapse_zone_of_a_soft_detector_is_amber_and_of_a_hard_one_red(ful
 
 
 # ---------------------------------------------------------------------- 6. the clipped-share label is not crossed
-def _label_box_hits(fig, ann, xs, ys, panel_w_frac=0.5, h=0.06):
+def _label_box_hits(fig, ann, xs, ys, panel_w_frac=L._LABEL_FRAC, h=L._LABEL_H):
     """How many points of the polylines (xs, ys) fall in the label's box (x as a share of the panel, y in data units)."""
     lo, hi = float(min(xs[0])), float(max(xs[0]))
     hits = 0
@@ -344,4 +344,6 @@ def test_the_gru_saturation_threshold_names_the_series_the_detector_reads(full_r
     fig = L.saturation_figure(RunView(full_run))
     texts = [a.text for a in fig.layout.annotations if a.text and "0.9" in a.text]
     assert texts and all("share of |h| > bound" in t for t in texts), texts
-    assert any("not the |h| quantiles" in t for t in texts)
+    assert fig.layout.annotations[0].text == "Bi-GRU output saturation (the monitor reads the share line only)"
+    lab = next(a for a in fig.layout.annotations if a.text and "0.9" in a.text)
+    assert lab.bgcolor, "the |h| quantile lines may pass under the label: it keeps a backdrop to stay readable"
