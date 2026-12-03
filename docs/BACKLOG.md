@@ -5821,7 +5821,7 @@ changes).
     - Criterion 2: false alarms 0/18 and 0/18 on NT-333's cells, 0/40 and 0/44 on healthy reference runs.
     - Criterion 3: fast suite passed (3 stale tests fixed and re-run); golden equal with v2 and v3.
     - Found, not done (P2): the step detectors never run when an epoch has fewer than 10 batches.
-  - **qa-deep** (Opus high, ~150k tokens, ~55 min; `D:/Разобрать/nt/nt_qa/nt357/`):
+  - **qa-deep** (Opus high, ~193k tokens, ~12 min by the harness; `D:/Разобрать/nt/nt_qa/nt357/`):
     - **Criterion 1: FAIL as written.** The gap_growth half is met; the val_far half is not.
     - **The rest passes:**
       - the D-064 order was verified by timestamps, and the addendum came before its run;
