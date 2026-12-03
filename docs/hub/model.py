@@ -211,7 +211,7 @@ def backlog_items(root):
 
 
 def done_since_handoff(root, items):
-    """The items done in today's BACKLOG that were not done at the newest commit whose message starts with "Handoff:"
+    """The items done in today's BACKLOG that were not done at the newest commit whose subject starts with "Handoff:"
     (NT-350 criterion 2: what a first visit to the desk counts). The older BACKLOG is read with `git show` and parsed by
     the same parser. Without that commit or its BACKLOG (a shallow clone, as in CI) the commit and date are null and the
     list is empty."""

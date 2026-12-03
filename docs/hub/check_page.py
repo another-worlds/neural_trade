@@ -204,7 +204,8 @@ def visits(page_path):
 
 # 7. the page is in Russian (criterion 12): no run of LATIN_RUN or more Latin-alphabet words in any visible text or tip.
 # A token with a digit, a dot, a slash, an underscore, `=`, `$` or `-` inside (code, paths, ids, versions) breaks a run,
-# as do the names in ALLOW (proper names and fixed terms the glossary defines); <pre> and <code> are code.
+# while the names in ALLOW (proper names and fixed terms the glossary defines) and one-letter labels are skipped: they
+# neither count nor break a run. <pre> and <code> are code.
 LATIN_RUN = 3
 ALLOW = {"PASS", "FAIL", "CI", "GPU", "AUC", "HAR", "MVP", "LR", "Opus", "Sonnet", "Haiku", "Binance", "BTC", "USDT",
          "GitHub", "Explore", "Claude", "TensorFlow", "Keras", "Plotly", "MIT", "OHLCV", "EWMA", "Holm", "STATUS",

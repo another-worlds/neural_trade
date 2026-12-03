@@ -1,6 +1,6 @@
 {
  "meta": {
-  "sha": "459dae3a",
+  "sha": "d0841765",
   "date": "2026-12-03",
   "generator": "docs/hub/model.py",
   "sources": {
@@ -1613,19 +1613,6 @@
    "why": "blocked"
   },
   {
-   "id": "NT-349",
-   "title": "The hub's data model (phase P0): standard schemas, one generator from repository files, tolerances, the roles ",
-   "status": "in-progress",
-   "priority": "P1",
-   "role": "implementer; QA: `qa` (owner-visible numbers)",
-   "line": "in-progress (2026-12-03 evening): `implementer` (Opus medium) on `nt-349` from 45946645, worktree `D:/Разобрать/nt/nt_349` (filed the same day by the lead; the ",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
    "id": "NT-350",
    "title": "The new hub page (phase P1): the owner's desk, the task relay, decisions, goals and milestones, health and res",
    "status": "in-progress",
@@ -1635,20 +1622,7 @@
    "waits": null,
    "holder": "implementer",
    "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-351",
-   "title": "Role holders: the owner's delegate and the newcomer test (D-079)",
-   "status": "in-progress",
-   "priority": "P1",
-   "role": "lead (agent files, the hook, OPERATING_MODEL); QA: `qa`, batched with",
-   "line": "in-progress (2026-12-03, the lead): - done: `owner-delegate.md`, `agent_guard.py` (the hook run on owner-delegate allow, Explore allow, general-purpose deny), O",
-   "waits": null,
-   "holder": "lead",
-   "worker": "lead",
-   "step": "impl",
+   "step": "fix",
    "why": "in progress"
   },
   {
@@ -2827,6 +2801,11 @@
    "sha": "427715b5",
    "run": "47117563365",
    "ok": true
+  },
+  {
+   "sha": "43781917",
+   "run": "47138459924",
+   "ok": true
   }
  ],
  "runs_per_week": [
@@ -2852,20 +2831,286 @@
   }
  ],
  "agent_calls": {
-  "source": "absent",
+  "source": "present",
   "file": ".claude/agent_ledger.jsonl",
-  "with_session": 0,
-  "without_session": 0,
-  "note": "журнал агентов локальный и не в git; здесь его нет",
-  "calls": []
+  "with_session": 307,
+  "without_session": 3,
+  "note": "считаются только вызовы с номером сессии; записи без него — ручной запуск хука, их 3",
+  "calls": [
+   {
+    "day": "2026-10-06",
+    "agent_type": "Explore",
+    "n": 3
+   },
+   {
+    "day": "2026-10-06",
+    "agent_type": "experimenter",
+    "n": 2
+   },
+   {
+    "day": "2026-10-06",
+    "agent_type": "implementer",
+    "n": 23
+   },
+   {
+    "day": "2026-10-06",
+    "agent_type": "qa",
+    "n": 18
+   },
+   {
+    "day": "2026-10-06",
+    "agent_type": "qa-deep",
+    "n": 5
+   },
+   {
+    "day": "2026-10-07",
+    "agent_type": "experimenter",
+    "n": 1
+   },
+   {
+    "day": "2026-10-07",
+    "agent_type": "implementer",
+    "n": 9
+   },
+   {
+    "day": "2026-10-07",
+    "agent_type": "qa",
+    "n": 5
+   },
+   {
+    "day": "2026-10-07",
+    "agent_type": "qa-deep",
+    "n": 2
+   },
+   {
+    "day": "2026-10-08",
+    "agent_type": "Explore",
+    "n": 1
+   },
+   {
+    "day": "2026-10-08",
+    "agent_type": "experimenter",
+    "n": 3
+   },
+   {
+    "day": "2026-10-08",
+    "agent_type": "implementer",
+    "n": 15
+   },
+   {
+    "day": "2026-10-08",
+    "agent_type": "qa",
+    "n": 4
+   },
+   {
+    "day": "2026-10-08",
+    "agent_type": "qa-deep",
+    "n": 5
+   },
+   {
+    "day": "2026-10-09",
+    "agent_type": "Plan",
+    "n": 1
+   },
+   {
+    "day": "2026-10-09",
+    "agent_type": "implementer",
+    "n": 10
+   },
+   {
+    "day": "2026-10-10",
+    "agent_type": "implementer",
+    "n": 4
+   },
+   {
+    "day": "2026-10-11",
+    "agent_type": "experimenter",
+    "n": 2
+   },
+   {
+    "day": "2026-10-11",
+    "agent_type": "implementer",
+    "n": 20
+   },
+   {
+    "day": "2026-10-13",
+    "agent_type": "experimenter",
+    "n": 1
+   },
+   {
+    "day": "2026-10-13",
+    "agent_type": "implementer",
+    "n": 27
+   },
+   {
+    "day": "2026-10-13",
+    "agent_type": "qa",
+    "n": 3
+   },
+   {
+    "day": "2026-10-13",
+    "agent_type": "qa-deep",
+    "n": 1
+   },
+   {
+    "day": "2026-10-14",
+    "agent_type": "implementer",
+    "n": 2
+   },
+   {
+    "day": "2026-10-15",
+    "agent_type": "implementer",
+    "n": 7
+   },
+   {
+    "day": "2026-10-16",
+    "agent_type": "implementer",
+    "n": 4
+   },
+   {
+    "day": "2026-10-16",
+    "agent_type": "qa",
+    "n": 4
+   },
+   {
+    "day": "2026-10-17",
+    "agent_type": "experimenter",
+    "n": 10
+   },
+   {
+    "day": "2026-10-17",
+    "agent_type": "implementer",
+    "n": 2
+   },
+   {
+    "day": "2026-10-18",
+    "agent_type": "experimenter",
+    "n": 1
+   },
+   {
+    "day": "2026-10-23",
+    "agent_type": "implementer",
+    "n": 24
+   },
+   {
+    "day": "2026-10-23",
+    "agent_type": "qa",
+    "n": 20
+   },
+   {
+    "day": "2026-10-23",
+    "agent_type": "qa-deep",
+    "n": 4
+   },
+   {
+    "day": "2026-10-24",
+    "agent_type": "implementer",
+    "n": 2
+   },
+   {
+    "day": "2026-11-27",
+    "agent_type": "experimenter",
+    "n": 3
+   },
+   {
+    "day": "2026-11-27",
+    "agent_type": "implementer",
+    "n": 2
+   },
+   {
+    "day": "2026-11-27",
+    "agent_type": "qa",
+    "n": 2
+   },
+   {
+    "day": "2026-11-28",
+    "agent_type": "qa-deep",
+    "n": 1
+   },
+   {
+    "day": "2026-11-28",
+    "agent_type": "tracker",
+    "n": 1
+   },
+   {
+    "day": "2026-12-01",
+    "agent_type": "Explore",
+    "n": 2
+   },
+   {
+    "day": "2026-12-01",
+    "agent_type": "experimenter",
+    "n": 1
+   },
+   {
+    "day": "2026-12-01",
+    "agent_type": "implementer",
+    "n": 2
+   },
+   {
+    "day": "2026-12-01",
+    "agent_type": "qa-deep",
+    "n": 1
+   },
+   {
+    "day": "2026-12-02",
+    "agent_type": "experimenter",
+    "n": 2
+   },
+   {
+    "day": "2026-12-02",
+    "agent_type": "implementer",
+    "n": 6
+   },
+   {
+    "day": "2026-12-02",
+    "agent_type": "qa",
+    "n": 2
+   },
+   {
+    "day": "2026-12-02",
+    "agent_type": "qa-deep",
+    "n": 3
+   },
+   {
+    "day": "2026-12-03",
+    "agent_type": "Explore",
+    "n": 1
+   },
+   {
+    "day": "2026-12-03",
+    "agent_type": "experimenter-maths",
+    "n": 1
+   },
+   {
+    "day": "2026-12-03",
+    "agent_type": "implementer",
+    "n": 9
+   },
+   {
+    "day": "2026-12-03",
+    "agent_type": "implementer-maths",
+    "n": 1
+   },
+   {
+    "day": "2026-12-03",
+    "agent_type": "qa",
+    "n": 10
+   },
+   {
+    "day": "2026-12-03",
+    "agent_type": "qa-deep",
+    "n": 11
+   }
+  ]
  },
  "backlog": {
   "counts": {
-   "done": 123,
+   "done": 125,
    "todo": 216,
    "dropped": 3,
    "blocked": 3,
-   "in-progress": 4
+   "in-progress": 2
   },
   "off_plan": 9,
   "total": 349,
@@ -2932,6 +3177,14 @@
    },
    {
     "id": "NT-340",
+    "date": "2026-12-03"
+   },
+   {
+    "id": "NT-349",
+    "date": "2026-12-03"
+   },
+   {
+    "id": "NT-351",
     "date": "2026-12-03"
    },
    {
@@ -3062,12 +3315,16 @@
    "NT-331",
    "NT-332",
    "NT-340",
+   "NT-349",
+   "NT-351",
    "NT-352"
   ],
   "done_since_handoff": {
    "commit": "d39817ba",
    "date": "2026-12-03",
    "ids": [
+    "NT-349",
+    "NT-351",
     "NT-352"
    ]
   }
@@ -3298,17 +3555,17 @@
    3.0
   ],
   "health": {
-   "ci": "- **CI:** green on ddfd9be5 (run 46970116426). Before the night's last push, on 9846037b: fast suite 3766 passed after one evidence fix (`D:/Разобрать/nt/nt_qa/night_1203/fast_suite.log`), slow suite 79 passed (`slow_suite.log`), golden equal. - CI on 161c6b9b failed on two CI-only test issues, both fixed: - the panel-resume test raced a sweep that outran its 300 s wait (b539b0d1); - the NT-340 probe-value test compared Linux values with a Windows fixture (4ae1f974; NT-346). - **CI green on 4ae1f974** (run 47010990905). NT-325, NT-328, NT-331, NT-309, NT-332 and NT-340 are done with that run, and the hub is rebuilt. - **CI green on 2311b06c** (run 47054006884): D-077 (roles, hook, off-plan items) and the hub's «Вопросы» tab. - **CI green on b8144e2c** (run 47067420819): the hub critique's page and research. - **CI green on 7f69de6e** (run 47084349126): the hub vision board, rounds 4 and 5. The `unit` job now runs 40-53 minutes (NT-348). - **CI green on 427715b5** (run 47117563365): the hub vision's round 6, graphics first, and the text budget check (D-078).",
+   "ci": "- **CI:** green on ddfd9be5 (run 46970116426). Before the night's last push, on 9846037b: fast suite 3766 passed after one evidence fix (`D:/Разобрать/nt/nt_qa/night_1203/fast_suite.log`), slow suite 79 passed (`slow_suite.log`), golden equal. - CI on 161c6b9b failed on two CI-only test issues, both fixed: - the panel-resume test raced a sweep that outran its 300 s wait (b539b0d1); - the NT-340 probe-value test compared Linux values with a Windows fixture (4ae1f974; NT-346). - **CI green on 4ae1f974** (run 47010990905). NT-325, NT-328, NT-331, NT-309, NT-332 and NT-340 are done with that run, and the hub is rebuilt. - **CI green on 2311b06c** (run 47054006884): D-077 (roles, hook, off-plan items) and the hub's «Вопросы» tab. - **CI green on b8144e2c** (run 47067420819): the hub critique's page and research. - **CI green on 7f69de6e** (run 47084349126): the hub vision board, rounds 4 and 5. The `unit` job now runs 40-53 minutes (NT-348). - **CI green on 427715b5** (run 47117563365): the hub vision's round 6, graphics first, and the text budget check (D-078). - **CI green on 43781917** (run 47138459924): NT-349 merged (the hub's data model); NT-349 and NT-351 are done.",
    "speed": "- **Speed (D-018):** the reference step is 4.7% slower than on 2026-10-04 (0.1795 against 0.1714 s/step on a quiet machine). NT-336 narrowed it to the first six commits after d1f6fa9; nt-037 (per-step gradient health and the probe's `tf.cond`) is the first suspect by code. GPU cap reached: question G.",
    "defects": "- **Known defects:** dollar units (NT-107); EWMA restarts at the window start; NT-322; `val_loss` flips 2 float32 ULP between processes (NT-337).",
    "data": "- **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070).",
    "quality": "- **Model quality** (unchanged tonight): the default network is the hygiene bundle (D-073, NT-323 done), level with HAR and a 13-feature logistic on the same bars, not above them. New: every report carries the honest yardsticks (NT-309): rv_gauss, HAR, contrarian, unmasked AUC, and the network-minus-baseline gaps with the report's own noise z. On four stored cells the network's variance head loses to rv_gauss (CRPS) and to HAR (Spearman gap -0.026 to -0.093, z -3 to -5; qa-deep recomputed them from raw bars)."
   },
   "ci_latest": {
-   "sha": "427715b5",
-   "run": "47117563365"
+   "sha": "43781917",
+   "run": "47138459924"
   },
-  "ci_run": "47117563365",
+  "ci_run": "47138459924",
   "first_task": {
    "id": "NT-346",
    "title": "The probe-value test compares against a Windows fixture: compute the old probe in the test",

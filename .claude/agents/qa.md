@@ -29,7 +29,9 @@ reason the lead can trust "done". A criterion is met only if you checked it.
    `scripts/notebooks/*` do it themselves). The reference dataset (`binance_btcusdt_1min_ccxt.csv`)
    is tracked, so your worktree has it. Read run directories (`runs/<id>/`) and gitignored data (the
    long-history file, RUNBOOK "Data") from the main checkout by absolute path. At the end:
-   `git worktree remove --force <path>` from the main checkout, then `git worktree prune`.
+   `git worktree remove --force <your path>` from the main checkout, for your own worktree only. **Never run
+   `git worktree prune`**: worktrees that moved with the folder (2026-11-27) await repair (STATUS question A), and
+   prune deletes their links (it did on 2026-12-03). If the removal is refused, leave the worktree and say so.
 2. Run the checks yourself (D-048: the tests the item touches, then ONE full run of each suite, with `-n 8`; never
    while another full suite runs elsewhere): `CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m "not slow" -n 8`,
    the slow suite if training, serving or notebooks are involved, and `$PY -m ruff check src tests scripts`

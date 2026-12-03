@@ -381,7 +381,8 @@ changes).
 | [NT-349](#nt-349) | P1 | feature | implementer | done | The hub's data model (phase P0): standard schemas, one generator from repository files, tolerances, the roles registry |
 | [NT-350](#nt-350) | P1 | feature | implementer | in-progress | The new hub page (phase P1): the owner's desk, the task relay, decisions, goals and milestones, health and resources, and the team with role holders |
 | [NT-351](#nt-351) | P1 | governance | lead | done | Role holders: the owner's delegate and the newcomer test (D-079) |
-| [NT-352](#nt-352) | P3 | docs | lead | done | Docs drift the newcomer test found: the BACKLOG index rows for NT-305 onward, and ROADMAP tracks for the training safety and accuracy work |
+| [NT-352](#nt-352) | P3 | docs | lead | done |
+| [NT-353](#nt-353) | P3 | polish | implementer | todo | Hub page follow-ups from NT-350's QA (P3) | Docs drift the newcomer test found: the BACKLOG index rows for NT-305 onward, and ROADMAP tracks for the training safety and accuracy work |
 
 ## Items
 
@@ -5229,7 +5230,14 @@ changes).
     - the handoff lookup reads subjects only;
     - the D-006 and D-040 titles; the spark label.
     - `check_page` PASS, 33 tests.
-  - **Narrow re-QA running:** `qa-deep`, worktree `D:/Разобрать/nt/qa_350c`.
+  - **Narrow re-QA (round 3) PASS** (`qa-deep`, ~140k tokens, ~5 min; `D:/Разобрать/nt/nt_qa/nt350_r3/`):
+    - criterion 11 holds on every module and tip: 94 mentions of stopped items, 0 bad;
+    - the calls panel, built with the ledger, matches the raw jsonl counts, and `check_page` passes with and without the
+      ledger;
+    - the guard catches its earlier hole; the handoff lookup ignores body lines.
+    - P3s went to NT-353.
+  - **Merged** as d0841765. The code equals the QA'd 574cffd0, so no lead suite (D-060). The page was rebuilt from the
+    main checkout, with the calls panel, and `check_page` passes. **Done when CI is green.**
 - **priority / type / role:** P1 / feature / implementer; QA: `qa`
 - **area:**
   - `docs/hub/template.html`, replaced by the concept's shell;
@@ -5342,6 +5350,25 @@ changes).
   2. ROADMAP has a track for D-074 and one for D-069 and D-072, with their items and exit lines, and "Order" places them.
   3. Every MVP milestone heading shows its status, as MVP-1's does.
 - **source:** `runs/impl_logs/newcomer/2026-12-03-baseline.md`.
+
+### NT-353
+
+**Hub page follow-ups from NT-350's QA (P3)**
+
+- **status:** todo (filed 2026-12-03 night by the lead, from qa-deep's rounds 2 and 3 of NT-350)
+- **priority / type / role:** P3 / polish / implementer; QA: lead-verified with `check_page.py`
+- **area:** `docs/hub/check_page.py`, `docs/hub/template.html`, `docs/hub/build.py`
+- **acceptance:**
+  1. **The language guard** also flags a run made of hyphenated or slashed words. For example, "re-run the cross-check
+     now" and "fix/merge/push the branch" fail. Code, paths and ids still pass: the rule tells them apart, for example
+     by a digit, a dot or an underscore, and a test shows both sides.
+  2. **The s6 calls panel at 390 px** shows the role names uncut, or wraps them.
+  3. **The page shows how many hand-run hook entries the calls count leaves out** (the model's
+     `agent_calls.without_session`).
+  4. **The «Новичку» first-task tip and the s1 spark** read well at 390 px.
+  5. **The Sheet's План rows** (`build.py` `status_of()`) show a feature with a blocked item as «стоит», not «в работе».
+     This is NT-347 (9); close it there or here, and say which.
+- **source:** NT-350 QA rounds 2-3 (`D:/Разобрать/nt/nt_qa/nt350_r2/`, `nt350_r3/`).
 
 ## Done log
 

@@ -130,6 +130,14 @@ round 6, graphics first, after the owner's critique)._
   NT-340, NT-325.
 - **Pinned worktrees (keep):** `nt_exp_funnel_night`, `nt_exp_acc_seeds`, `nt_exp_acc_binance`, `nt_exp_acc_h`; merged
   branch worktrees `nt_305` to `nt_313`, `nt_323` to `nt_340`; NT-336's `nt_exp_bisect336` and `nt_exp_nb336`.
+- **Worktree links (2026-12-03 night).** Two QA agents ran `git worktree prune`, as their role files then said.
+  - It removed the admin entries of about 40 old worktrees. The folder move of 2026-11-27 had already broken their links:
+    their `.git` files point to `D:/nt/...`. `nt_tactical` is among them.
+  - Their files and branches are intact.
+  - Relinking them, part of question A, now needs `git worktree add` rather than `repair`.
+  - The pinned worktrees are intact.
+  - `qa.md` and `qa-deep.md` now forbid prune. The QA worktrees `qa_326` and `qa_350c` remain, because the classifier
+    refused one removal; the lead leaves them.
 - **Not ours, left as they are:** untracked `runs/nt_l2_run.log` and `runs/screens_smoke_console.log`;
   `.claude/settings.json` (the owner's edit); `C:\Users\Step\AppData\Local\Programs\Git\tmp_edit.py`, a 1.5 KB scratch
   file an implementer left (the safety check refused the lead's delete; the owner may delete it).

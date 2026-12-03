@@ -49,7 +49,7 @@ $PW docs/presentation/text_budget.py board $OUT/hub_vision_board.html   # the bo
 | `build_concept.py`, `shots.py` | Build the concept, then shoot every screen and state at 1440 px, two screens at phone width, and today's hub tabs. |
 | `board_content.py` | The lead's curated Russian text: the thesis, the principles, what is taken from the standards, the roles and relays, the screens, the journeys, the plan, the risks and the decisions. |
 | `board.html`, `board.js`, `build_board.py` | The board template, its chapters' script and its builder. Numbers come from the data at build time (D-074); the plan's dates come from a pace switch. |
-| `viz.js` | The chart kit shared by the concept and the board: bars, waffles, forest plots, bullets, strips, timelines, a likelihood × impact grid, relays as chevrons, graphs, dot matrices, 100% bars, scatters. A chart lays out at its container's width; a tip opens on hover, focus and tap. |
+| `../../hub/viz.js` | The chart kit, moved to `docs/hub/viz.js` by NT-350; the hub, the concept and the board read it: bars, waffles, forest plots, bullets, strips, timelines, a likelihood × impact grid, relays as chevrons, graphs, dot matrices, 100% bars, scatters. A chart lays out at its container's width; a tip opens on hover, focus and tap. |
 | `../text_budget.py` | The owner's graphics-first rule as a check (D-078): visible words, charts and the visual share of every screen and chapter, with budgets fixed in advance. |
 
 ## Inputs and grades
