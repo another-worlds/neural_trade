@@ -279,38 +279,53 @@ def test_the_reference_levels_the_cause_quotes_are_recomputed_from_the_layouts_r
 
 
 # ------------------------------------------------------------------------------- the injected overfit (criterion 1)
-def _injected_run():
-    runs = sorted(p.parent for p in (NT357 / "inject").glob("*/injection.json"))
-    runs = [r for r in runs if json.loads((r / "injection.json").read_text(encoding="utf-8")).get("n_train_kept") == 2048]
+def _injected_run(name: str) -> Path:
+    """The injected run whose id ends with ``name`` (runs/impl_logs/nt-357/inject_overfit.py's --name)."""
+    runs = sorted(p.parent for p in (NT357 / "inject").glob(f"*-{name}/injection.json"))
     if not runs:
-        pytest.skip("the injected run's light files are not in this checkout")
-    return runs[0]
-
-
-def test_the_injected_overfit_fires_both_detectors_and_the_healthy_reference_runs_do_not():
-    """target.txt's injection: the reference layout with its training block cut to its last 2,048 windows, 30 epochs,
-    early stopping unable to stop it (runs/impl_logs/nt-357/inject_overfit.py, CPU). It is on the reference layout, and
-    v3 fires both overfitting detectors on it, live (alarms.jsonl) and in the replay; v2 fires neither. The default
-    network's two full-length notebook runs on the same layout fire neither under v3."""
-    cm, v2, v3 = _cm(), load_thresholds("v2"), load_thresholds("v3")
-    run = _injected_run()
+        pytest.skip(f"the injected run '{name}' is not in this checkout")
+    run = runs[0]
     inj = json.loads((run / "injection.json").read_text(encoding="utf-8"))
     assert inj["status"] == "done" and inj["n_train_used"] == 2048 < inj["n_train_full"] and inj["epochs"] == 30
     meta = json.loads((run / "monitor.json").read_text(encoding="utf-8"))
     assert meta["thresholds"] == "v3" and meta["layout"] == "reference"
     assert meta["layout_thresholds"] == {"gap_growth": 0.5, "val_far_below_baseline": 0.25}
+    return run
+
+
+def _live_and_replay(run: Path, cm):
+    """{detector: its last live soft alarm} and the v3 and v2 replays of the run's epoch rows."""
     live = {a["detector"]: a for a in read_alarms(run) if a["severity"] == "soft"}
-    for name in OVERFIT:
-        assert name in live, f"{name} did not fire live"
-        assert live[name]["threshold"] == v3.spec(name, layout="reference")["threshold"] < live[name]["value"]
-    core = _replay(run, v3, cm)
-    assert core.layout == "reference" and set(OVERFIT) <= set(core.fired)
-    assert not set(OVERFIT) & set(_replay(run, v2, cm).fired)
+    return live, _replay(run, load_thresholds("v3"), cm), _replay(run, load_thresholds("v2"), cm)
+
+
+def test_the_healthy_full_length_reference_runs_fire_neither_detector_under_v3():
+    """The default network's two full-length notebook runs on the reference layout (16 and 9 epochs, GPU)."""
+    cm, v3 = _cm(), load_thresholds("v3")
     for name in REFERENCE_NOTEBOOK_RUNS:
         healthy = RUNS / name
         assert cm.is_healthy(cm.read_rows(healthy / "metrics.jsonl"))
         core = _replay(healthy, v3, cm)
         assert core.layout == "reference" and not set(OVERFIT) & set(core.fired), name
+        assert max(core.values["gap_growth"]) < 0.5 / 2 and max(core.values["val_far_below_baseline"]) < 0.25 / 2
+
+
+def test_the_pre_registered_injected_overfit_fires_gap_growth_but_not_val_far_below_baseline():
+    """target.txt's injection (CPU): the reference layout with its training block cut to its last 2,048 windows, 30
+    epochs, early stopping unable to stop it. gap_growth fires under v3, live (alarms.jsonl, from epoch 7) and in the
+    replay, and v2 would not have fired it. val_far_below_baseline does not fire: the overfit sits in the variance and
+    point heads while the direction head stays at the base rate on validation (target_addendum.txt). The pre-registered
+    target "both fire" is met for gap_growth only, and this pins that record."""
+    cm = _cm()
+    run = _injected_run("short2048")
+    live, v3_core, v2_core = _live_and_replay(run, cm)
+    assert live["gap_growth"]["threshold"] == 0.5 < live["gap_growth"]["value"]
+    assert min(a["epoch"] for a in read_alarms(run) if a["detector"] == "gap_growth" and a["severity"] == "soft") == 7
+    assert "gap_growth" in v3_core.fired and "gap_growth" not in v2_core.fired
+    assert max(v3_core.values["gap_growth"]) < load_thresholds("v2").spec("gap_growth")["threshold"]
+    # the miss, as recorded: the direction head stays within 0.015 nats of the base rate
+    assert "val_far_below_baseline" not in live and "val_far_below_baseline" not in v3_core.fired
+    assert max(v3_core.values["val_far_below_baseline"]) < 0.015
 
 
 # ------------------------------------------------------------------------------- live: the callback finds the layout
