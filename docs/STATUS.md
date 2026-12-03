@@ -16,8 +16,11 @@ round 6, graphics first, after the owner's critique)._
   - NT-334 (the monitor switch, implementer);
   - NT-333 (thresholds v2, experimenter-maths, GPU).
 - **Next:** NT-329 after NT-326 merges, then STATUS "Next".
-- **GPU budget, stated before the first launch:** NT-333 up to its 3 GPU-hours. No other GPU job is planned; NT-336
-  waits for question G.
+- **GPU budget, stated before each launch:**
+  - NT-333 up to its 3 GPU-hours (used 1.42);
+  - NT-354's criterion-5 cell up to 20 GPU-minutes (used about 12);
+  - NT-312's measurement up to 60 GPU-minutes (running).
+  - NT-336 waits for question G.
 
 ## Where things stand
 
