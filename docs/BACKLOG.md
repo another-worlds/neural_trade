@@ -5366,9 +5366,9 @@ changes).
   3. **The page shows how many hand-run hook entries the calls count leaves out** (the model's
      `agent_calls.without_session`).
   4. **The «Новичку» first-task tip and the s1 spark** read well at 390 px.
-  6. **The «Новичку» command block** names its shell (Git Bash) and includes `export PYTHONIOENCODING=utf-8`, from RUNBOOK.
   5. **The Sheet's План rows** (`build.py` `status_of()`) show a feature with a blocked item as «стоит», not «в работе».
      This is NT-347 (9); close it there or here, and say which.
+  6. **The «Новичку» command block** names its shell (Git Bash) and includes `export PYTHONIOENCODING=utf-8`, from RUNBOOK.
 - **source:** NT-350 QA rounds 2-3 (`D:/Разобрать/nt/nt_qa/nt350_r2/`, `nt350_r3/`).
 
 ## Done log
