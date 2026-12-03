@@ -395,6 +395,7 @@ changes).
 | [NT-363](#nt-363) | P3 | bug | implementer | todo | The preflight's census key includes the monitor's fields, which change no census result |
 | [NT-364](#nt-364) | P3 | feature | implementer | todo | The leaderboard's alarms column names the thresholds file that watched each cell |
 | [NT-365](#nt-365) | P2 | bug | implementer | todo | The preflight census dies under host memory pressure, and with `PREFLIGHT: block` that kills the run |
+| [NT-366](#nt-366) | P3 | bug | implementer | todo | MONITOR_THRESHOLDS follow-ups from NT-333's QA (P3) |
 
 ## Items
 
@@ -4863,7 +4864,20 @@ changes).
     - Two edits outside the assigned files, for QA to judge: `MONITOR_THRESHOLDS` is left out of the scenario
       identity (`experiments/scenario.py`), so stored cells still resume; the callbacks registry passes the file.
     - Found, not done: NT-363, NT-364, NT-360 (4).
-  - **QA running:** qa-deep on 0ec90896.
+  - **qa-deep PASS on criteria 4-6** (Opus high, ~249k tokens, ~54 min; `D:/Разобрать/nt/nt_qa/nt333b/`):
+    - the levels were recomputed without neural_trade: the climb stops at 882; v1 0.06198 / 0.19252 on 157 runs; v2
+      0.03305 / 0.29118 on 18 cells;
+    - every mutation is caught: the sliding reference, a hard-coded or wrong-file cause, tiny-rule rounding, the
+      replay edits;
+    - refusals tried through three routes;
+    - QA's own tiny runs record v2 by default and v1 from a stored config without the key;
+    - golden equal on QA's own record; fast suite 3915 passed (one unexecuted notebook as expected, one memory error
+      that passes alone).
+    - The out-of-list changes are acceptable: v1 and v2 differ only in six soft thresholds and the version, the pin
+      test covers every hard threshold and severity, and resume and rescore matches are unchanged.
+    - P3 findings: NT-366.
+  - **Merged** as e40cf2f4. Notebook 10 was re-executed (it names the run's file), and `check.py` passed.
+  - **Done after CI and the batch's slow suite (D-059).** Criterion 1's probe-on part is NT-356.
 - **priority / type / role:** P2 / research / implementer-maths (the runs and thresholds: experimenter-maths; D-077)
 - **area:** `configs/monitor_thresholds_v2.yaml` (new, frozen), `scripts/calibrate_monitor.py`, a SPEC for the runs it
   needs
@@ -5889,6 +5903,28 @@ changes).
      records it as such.
   3. Tests with each failure planted. A real violation is still blocked.
 - **source:** NT-354's GPU run (2026-12-04).
+
+### NT-366
+
+**MONITOR_THRESHOLDS follow-ups from NT-333's QA (P3)**
+
+- **status:** todo (filed 2026-12-04 night by the lead, from qa-deep on NT-333's implementer part)
+- **priority / type / role:** P3 / bug / implementer
+- **area:** `src/neural_trade/experiments/scenario.py` (`_IDENTITY_EXCLUDED`), `src/neural_trade/core/config.py`
+  (`_validate_monitor_thresholds`), `src/neural_trade/telemetry/run_view.py`, tests
+- **depends on:** NT-333 (merged)
+- **why:** qa-deep on 0ec90896 (`D:/Разобрать/nt/nt_qa/nt333b/`).
+  1. The identity exclusion is wider than its reason. A path value is excluded too, even a custom file with different
+     hard alarms, so a cell's done or failed status can carry across arms whose hard alarms differ.
+  2. A stored config whose `MONITOR_THRESHOLDS` is a path that no longer exists cannot be loaded. `from_stored_yaml`
+     raises, and `config_hash_of_dir` returns None. This breaks the run context, the run report and the lab after a
+     checkout move. No stored run uses a path yet.
+  3. For a run whose `monitor.json` records `thresholds_file` null, the panel says "not recorded" but draws v1's
+     thresholds.
+- **acceptance:** only the frozen versions whose hard alarms equal v1's leave the identity, and a path stays in it (a
+  test); a stored config with a missing path loads with a warning and the path kept as text (a test); the panel draws
+  no threshold lines when the file is not recorded, or labels them as v1's assumed values (a test).
+- **source:** qa-deep on NT-333 (2026-12-04).
 
 ## Done log
 
