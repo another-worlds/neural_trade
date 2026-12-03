@@ -24,6 +24,9 @@ run directory (``docs/RUNBOOK.md`` "Preflight: reading preflight.json").
    census-relevant Config values, the code of the packages it exercises and the TF version. The census also runs
    one ``train_step`` and one ``test_step`` of its base model (weights restored afterwards) under a recording
    Config, so the fields it reports as used (the rows of check 1) include those only the training step reads.
+3. **The mathematics at initialisation** (NT-326, ``training/preflight_maths.py``): two more CPU subprocesses next to
+   the knob shards measure the loss terms against their expectations, their units, a gradient census and a
+   one-batch overfit, judged against ``configs/preflight_thresholds_v3.yaml``; their findings join the census's.
 
 ``PREFLIGHT: block`` (default) raises :class:`PreflightError` before training on a violation; ``warn`` logs it,
 and the run records the mode so that the paired comparator refuses a verdict on it.
@@ -992,11 +995,12 @@ def run_census(cfg: Config, *, fields: Optional[Sequence[str]] = None, use_cache
         if fields is None and maths:
             from neural_trade.training import preflight_maths as pm
             thr = pm.load_thresholds()
-            if thr is not None and int(thr.get("version", 0) or 0) != pm.SPEC:
+            if thr is not None and pm.thresholds_spec(thr) != pm.SPEC:
                 maths_mismatch = Finding(
                     "census_error", "(maths)", f"the mathematics checks were not run: the thresholds file "
-                    f"{pm.THRESHOLDS_PATH.name} is version {thr.get('version')} and the measurement is spec "
-                    f"{pm.SPEC} (training/preflight_maths.py SPEC), so its numbers do not apply", level="note")
+                    f"{pm.THRESHOLDS_PATH.name} was calibrated on measurement spec {pm.thresholds_spec(thr)} and the "
+                    f"measurement is spec {pm.SPEC} (training/preflight_maths.py SPEC), so its numbers do not apply",
+                    level="note")
             else:
                 steps = int((thr or {}).get("overfit", {}).get("steps", pm.DEFAULT_STEPS))
                 for name, part, extra in (("a", ["terms", "units", "gradient"], []),

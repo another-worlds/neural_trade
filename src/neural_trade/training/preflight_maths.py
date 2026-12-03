@@ -2,7 +2,7 @@
 
 Four measurements on the census batch (the seeded synthetic windows of ``training/preflight.py``, CPU, in a
 subprocess, never in the training process), then one judgement against a pre-registered thresholds file
-(``configs/preflight_thresholds_v2.yaml``; D-064's rule: calibrated on stored healthy configurations, committed alone,
+(``configs/preflight_thresholds_v3.yaml``; D-064's rule: calibrated on stored healthy configurations, committed alone,
 before any code blocks on it; its sha256 is in RUNBOOK and in every ``preflight.json``). Everything that decides what
 blocks is in that file: the tolerances, floors and bounds, which terms are exempt and when, the (term, group) pairs
 that are zero by construction, the constant-channel threshold, and the variable families a term must reach.
@@ -53,13 +53,14 @@ from neural_trade.core.config import Config
 logger = logging.getLogger(__name__)
 
 #: the measurement this module makes (the forward, the overfit statistic, the recorded parts). A thresholds file is
-#: calibrated on one spec and judges only measurements of it (its ``version``)
+#: calibrated on one spec and judges only measurements of it (its ``spec``, :func:`thresholds_spec`)
 SPEC = 2
 _CONFIGS = Path(__file__).resolve().parents[3] / "configs"
 THRESHOLDS_PATH = _CONFIGS / "preflight_thresholds_v1.yaml"
-#: the first file (NT-326 as first implemented: the training=False gradient census, a running-mean overfit, the
-#: exemptions in code). Frozen (D-064); the preflight no longer judges against it
+#: the earlier files, frozen (D-064) and no longer judged: v1 (the training=False gradient census, a running-mean
+#: overfit, the exemptions in code; spec 1) and v2 (spec 2, never wired: share bounds on the near-threshold hinges)
 THRESHOLDS_V1_PATH = _CONFIGS / "preflight_thresholds_v1.yaml"
+THRESHOLDS_V2_PATH = _CONFIGS / "preflight_thresholds_v2.yaml"
 GROUPS = ("trunk", "head", "indicator")
 DEFAULT_STEPS = 10
 INDICATOR_LAYER = "learnable_indicators"
@@ -92,6 +93,12 @@ def _sha256(raw: bytes) -> str:
 def thresholds_hash() -> Optional[str]:
     """sha256 of the thresholds file (part of the census cache key), None when it is absent."""
     return _sha256(THRESHOLDS_PATH.read_bytes()) if THRESHOLDS_PATH.exists() else None
+
+
+def thresholds_spec(thr: Mapping[str, Any]) -> int:
+    """The measurement spec a thresholds file was calibrated on: its ``spec``, else its ``version`` (v1 and v2, whose
+    version and spec are the same number)."""
+    return int(thr.get("spec", thr.get("version", 0)) or 0)
 
 
 def _same(a, b) -> bool:
@@ -399,11 +406,12 @@ def judge(meas: Mapping[str, Any], thr: Mapping[str, Any], cfg: Optional[Config]
     it."""
     from neural_trade.losses.expected_init import tolerance
     findings: List[Any] = []
-    if int(thr.get("version", 0) or 0) != int(meas.get("spec", 0) or 0):
+    if thresholds_spec(thr) != int(meas.get("spec", 0) or 0):
         findings.append(_finding(
-            "census_error", "(maths)", f"the thresholds file is version {thr.get('version')} but the measurement is "
-            f"spec {meas.get('spec')} (training/preflight_maths.py SPEC): its numbers were calibrated on another "
-            f"measurement, so the mathematics checks were not judged"))
+            "census_error", "(maths)", f"the thresholds file (version {thr.get('version')}) was calibrated on "
+            f"measurement spec {thresholds_spec(thr)} but the measurement is spec {meas.get('spec')} "
+            f"(training/preflight_maths.py SPEC): its numbers do not apply, so the mathematics checks were not "
+            f"judged"))
         return findings
     li = thr.get("loss_at_init", {})
     rel, ab = float(li.get("rel_tol", 1e-3)), float(li.get("abs_tol", 1e-5))
@@ -469,6 +477,7 @@ def _judge_gradient(g: Dict[str, Any], gt: Mapping[str, Any], cfg: Optional[Conf
     floors, shares = gt.get("floor", {}) or {}, gt.get("share", {}) or {}
     exempt_rules = gt.get("exempt_when_zero", {}) or {}
     zero_rules = gt.get("declared_zero", []) or []
+    unbounded = gt.get("share_exempt", {}) or {}     # terms whose share has no bounds (their floor still applies)
     checks: Dict[str, Any] = {}
     for term in g.get("values", {}):
         ex = exemption(g, term, exempt_rules)
@@ -488,9 +497,11 @@ def _judge_gradient(g: Dict[str, Any], gt: Mapping[str, Any], cfg: Optional[Conf
                 groups[grp] = {"status": "declared_zero", "reason": why, "norm": rec["norm"]}
                 continue
             fl = (floors.get(term) or {}).get(grp)
-            bnd = (shares.get(term) or {}).get(grp)
+            bnd = None if term in unbounded else (shares.get(term) or {}).get(grp)
             groups[grp] = {"status": "checked" if fl is not None else "no_floor", "norm": rec["norm"],
                            "share": rec["share"], "floor": fl, "bounds": bnd}
+            if term in unbounded:
+                groups[grp]["share_unbounded"] = str(unbounded[term])
             if fl is not None and rec["norm"] < float(fl):
                 findings.append(_finding(
                     "gradient_floor", term, f"the gradient of loss term '{term}' to the {grp} group is "

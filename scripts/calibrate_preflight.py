@@ -1,9 +1,15 @@
 """Calibrate the training preflight's maths thresholds on healthy configurations (NT-326, D-074; D-064's rule:
 calibrate, freeze, commit the thresholds file alone before any code blocks on it; an earlier file never changes).
 
-This script derives ``configs/preflight_thresholds_v2.yaml``. The v1 file was derived by this script as it stood at
-8899ef8d (one draw per configuration, the gradient census in the ``training=False`` forward, a running-mean overfit
-statistic, the exemptions in code); its measurements are in ``runs/impl_logs/nt-326/calibration/``.
+This script derives ``configs/preflight_thresholds_v3.yaml`` from the measurements of
+``runs/impl_logs/nt-326/calibration_v2/`` (``--measured``). Earlier files, all frozen:
+
+* v1, derived by this script as it stood at 8899ef8d (one draw per configuration, the gradient census in the
+  ``training=False`` forward, a running-mean overfit statistic, the exemptions in code; measurements in
+  ``runs/impl_logs/nt-326/calibration/``);
+* v2, derived at d29b4a8e from the same 210 measurements as v3. Out of sample it blocked 2 of 24 healthy cases, both
+  on the share bounds of Casimir and vac_overflow (``runs/impl_logs/nt-326/round1/oos_v2.log``). v3 differs from v2
+  only there: those near-threshold hinges keep their floors and have no share bounds (``SHARE_EXEMPT``).
 
 The calibration set is the distinct configurations of
 
@@ -31,10 +37,12 @@ by the rules in ``RULES`` and the declarations below them, which are written int
 v1's rules were written before its measurements and two of them (the gradient floor's factor and the group-share
 lower bound) were widened after its first out-of-sample check, before that file was committed (the rule texts in v1
 say so). v2's rules and declarations were fixed after the v1 measurements, qa-deep's report on them and an 8-draw
-measurement of the default (``runs/impl_logs/nt-326/round1/``), and before any v2 measurement was made.
+measurement of the default (``runs/impl_logs/nt-326/round1/``), and before any v2 measurement was made. v3's one
+change (``SHARE_EXEMPT``) was made after v2's out-of-sample check, on the same measurements; every other rule and
+value is v2's.
 
     PYTHONPATH=<checkout>/src CUDA_VISIBLE_DEVICES=-1 python scripts/calibrate_preflight.py --runs runs --out <dir> --workers 6
-    ... --derive --out <dir> --write-yaml configs/preflight_thresholds_v2.yaml
+    ... --derive --out <dir v3> --measured <dir> --write-yaml configs/preflight_thresholds_v3.yaml
 """
 from __future__ import annotations
 
@@ -46,11 +54,12 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 ROOT = Path(__file__).resolve().parent.parent
-VERSION = 2
+VERSION = 3
 V1_SHA256 = "e49412bb5feac8fe0cec4ae55bb0a2547661e6e9b662f517862e0cdef93ef27c"
+V2_SHA256 = "5fa8a1962f63107d92ac80bf1c6d0bf93a55b358861f6e5ae37355ebecd3a617"
 K_STEPS = 10
 TAIL = 3
 DRAWS = 5
@@ -84,7 +93,13 @@ RULES = {
                       f"live one; a relative collapse is judged by the shares",
     "gradient_share": f"[a third of the smallest share, min(1, 1.5 x the largest share)] per checked (term, group) "
                       f"over every draw that checks it, rounded outward to 3 significant digits; none when fewer than "
-                      f"{MIN_DRAWS} draws check it",
+                      f"{MIN_DRAWS} draws check it, and none for the terms of gradient.share_exempt",
+    "share_exempt": "FIXED in v3 (the one change from v2): a hinge whose argument sits at its threshold at "
+                    "initialisation has a share that runs from 0 (the hinge just active on one window) up to a heavy "
+                    "tail, so neither bound can be calibrated; such terms keep their floor (dead against live) and have "
+                    "no share bounds. v2's bounds on them, from 130 and 210 draws, blocked 2 of 24 healthy "
+                    "out-of-sample cases (runs/impl_logs/nt-326/round1/oos_v2.log); a hinge that dominated would "
+                    "still fail the other terms' lower share bounds",
     "group_share": "[a tenth of the smallest share of the group in the whole loss's gradient norm, min(1, 1.5 x the "
                    "largest)] per group over all draws, rounded outward",
     "families": "the direction term must reach every direction-skip variable and the NLL every variance-context "
@@ -142,6 +157,17 @@ DECLARED_ZERO = [
 
 #: The variable family a term must reach (``preflight_maths.FAMILY_MARKERS`` names the variables).
 FAMILIES = {"skip": "dir", "context": "nll"}
+
+#: Terms with no share bounds (v3): hinges whose argument sits at its threshold at initialisation.
+SHARE_EXEMPT = {
+    "casimir": "a hinge at its threshold at initialisation: the variance head starts near softplus(1) = 1.3 against "
+               "the hinge's 1, so the draw puts anywhere from 0 to a few windows just inside it, and its per-window "
+               "gradient grows as 1 / mean variance; 80 of 210 calibration draws have it exactly 0",
+    "vac_overflow": "a hinge at its threshold at initialisation: the vacuum noise fills the saturated energy to "
+                    "VACUUM_E_MAX by design, so the draw puts anywhere from one to most windows just over it",
+    "ife": "a hinge (the neighbouring correlation against RHO_MAX); 0 in every calibration draw",
+    "vac": "a hinge (the cross-horizon spread against LAMBDA_VAC); 0 in every calibration draw",
+}
 
 
 def census_values_key(cfg) -> str:
@@ -278,16 +304,17 @@ def _floor_to(x: float, step: float) -> float:
     return math.floor(x / step + 1e-9) * step
 
 
-def _load(out: Path):
+def _load(src: Path):
+    """The configurations, the draw seeds and every measurement of the calibration folder ``src``."""
     from neural_trade.core.config import Config
-    index = json.loads((out / "configs.json").read_text(encoding="utf-8"))
-    draws = json.loads((out / "draws.json").read_text(encoding="utf-8"))["seeds"]
+    index = json.loads((src / "configs.json").read_text(encoding="utf-8"))
+    draws = json.loads((src / "draws.json").read_text(encoding="utf-8"))["seeds"]
     runs: Dict[Tuple[str, int], Dict[str, Any]] = {}
     failed: Dict[str, str] = {}
     for key in index:
-        cfg = Config.from_dict(json.loads((out / "cfg" / f"{key}.json").read_text(encoding="utf-8")))
+        cfg = Config.from_dict(json.loads((src / "cfg" / f"{key}.json").read_text(encoding="utf-8")))
         for k in range(len(draws)):
-            p = out / "measurements" / f"{key}_d{k}.json"
+            p = src / "measurements" / f"{key}_d{k}.json"
             if not p.exists():
                 failed[f"{key}_d{k}"] = "not measured"
                 continue
@@ -300,9 +327,12 @@ def _load(out: Path):
     return index, draws, runs, failed
 
 
-def derive(out: Path) -> Dict[str, Any]:
+def derive(out: Path, measured: Optional[Path] = None) -> Dict[str, Any]:
+    """Derive the thresholds from the measurements in ``measured`` (default ``out``) and write the table, the replay
+    and the derived thresholds to ``out``."""
     from neural_trade.training import preflight_maths as pm
-    index, seeds, runs, failed = _load(out)
+    src = Path(measured) if measured else out
+    index, seeds, runs, failed = _load(src)
     stats: Dict[str, Any] = {"n_configurations": len(index), "n_draws": len(seeds), "n_measurements": len(runs),
                              "failed": failed}
     # 1. loss at initialisation
@@ -376,7 +406,7 @@ def derive(out: Path) -> Dict[str, Any]:
         if len(v) >= MIN_DRAWS and (term, grp) not in zeros:
             floor.setdefault(term, {})[grp] = _sig(min(v) / 1000.0, "down")
     for (term, grp), v in sorted(shares.items()):
-        if len(v) >= MIN_DRAWS:
+        if len(v) >= MIN_DRAWS and term not in SHARE_EXEMPT:
             share.setdefault(term, {})[grp] = [_sig(min(v) / 3.0, "down"), min(1.0, _sig(1.5 * max(v), "up"))]
     group_share = {g: [_sig(min(v) / 10.0, "down"), min(1.0, _sig(1.5 * max(v), "up"))] for g, v in sorted(gshare.items())}
     families = {f: {"term": FAMILIES[f], "floor": _sig(min(v) / 1000.0, "down")} for f, v in sorted(fam.items())}
@@ -387,21 +417,26 @@ def derive(out: Path) -> Dict[str, Any]:
     min_red = _floor_to(min(reds) / 2.0, 0.01) if reds else 0.0
     thresholds = {
         "version": VERSION,
-        "supersedes": {"file": "preflight_thresholds_v1.yaml", "sha256": V1_SHA256,
-                       "why": "qa-deep of NT-326 (2026-12-03): v1 exempted six terms from the gradient floor by name "
-                              "(a dead Casimir passed), its exemptions lived in code, its share bounds came from one "
-                              "draw per configuration (a healthy N = 4 default, and the N = 3 default under a new "
-                              "draw, fell outside them), and its gradient census and overfit did not use train_step's "
-                              "forward"},
+        "spec": pm.SPEC,
+        "supersedes": [
+            {"file": "preflight_thresholds_v1.yaml", "sha256": V1_SHA256,
+             "why": "qa-deep of NT-326 (2026-12-03): v1 exempted six terms from the gradient floor by name (a dead "
+                    "Casimir passed), its exemptions lived in code, its share bounds came from one draw per "
+                    "configuration (a healthy N = 4 default, and the N = 3 default under a new draw, fell outside "
+                    "them), and its gradient census and overfit did not use train_step's forward"},
+            {"file": "preflight_thresholds_v2.yaml", "sha256": V2_SHA256,
+             "why": "out of sample, v2's share bounds on Casimir and vac_overflow blocked 2 of 24 healthy cases (new "
+                    "draws of the default at N = 3: runs/impl_logs/nt-326/round1/oos_v2.log); v3 is v2 without "
+                    "share bounds for the near-threshold hinges (share_exempt), on the same measurements"}],
         "rules": RULES,
         "calibration": {"n_configurations": len(index), "draws_per_configuration": len(seeds), "seeds": seeds,
                         "n_measurements": len(runs), "n_failed_to_run": len(failed),
-                        "measurements": "runs/impl_logs/nt-326/calibration_v2/"},
+                        "measurements": src.as_posix() + "/"},
         "loss_at_init": {"rel_tol": rel_tol, "abs_tol": abs_tol, "direction_ln2_band": DIRECTION_BAND},
         "units": {"price_mult": pm.UNITS_MULT, "rel_tol": max(1e-3, 10 * u_rel), "abs_tol": max(1e-5, 10 * u_abs)},
         "gradient": {"forward": "training", "exempt_when_zero": EXEMPT_WHEN_ZERO, "declared_zero": DECLARED_ZERO,
-                     "families": families, "floor": floor, "share": share, "group_share": group_share,
-                     "indicator_output": indicator_output},
+                     "share_exempt": SHARE_EXEMPT, "families": families, "floor": floor, "share": share,
+                     "group_share": group_share, "indicator_output": indicator_output},
         "overfit": {"steps": K_STEPS, "tail": TAIL, "min_reduction": min_red},
     }
     stats.update({"worst_rel_loss_err": worst_rel, "worst_abs_loss_err": worst_abs, "worst_dir_dev_from_ln2": dir_dev,
@@ -472,6 +507,7 @@ def _table(out, index, runs, failed, thr, stats, norms, shares, zeros, gshare, f
                      f"{max(shares[(term, grp)]):.3g} | {sb if sb else 'none'} |")
     lines += ["", "Checked pairs with an exactly zero gradient in a healthy draw (findings; no floor for them): "
               + (json.dumps({f"{t}:{g}": v[:4] for (t, g), v in sorted(zeros.items())}) if zeros else "none"),
+              "", "No share bounds (share_exempt, v3): " + ", ".join(sorted(gt.get("share_exempt", {}))),
               "", "Exempt (differentiable part exactly 0), draws per term: " + json.dumps(stats["exempt_draws"]),
               "", "Declared zero, draws per (term, group): " + json.dumps(stats["declared_zero_draws"]), "",
               "Families: " + json.dumps({f: {"smallest": min(v), "floor": gt["families"][f]["floor"],
@@ -522,8 +558,8 @@ def write_yaml(thresholds: Dict[str, Any], path: Path, out: Path) -> None:
             "D-074).\n"
             "# Derived by scripts/calibrate_preflight.py from the healthy configurations listed in\n"
             f"# {out.as_posix()}/table.md, each under several draws, by the rules and declarations below.\n"
-            "# Committed alone, before any code blocks on it (D-064). Never edited: a change is a new file (v3) named\n"
-            "# in the item that needs it. v1 (preflight_thresholds_v1.yaml) stays as it was.\n")
+            f"# Committed alone, before any code blocks on it (D-064). Never edited: a change is a new file (v{VERSION + 1})\n"
+            "# named in the item that needs it. v1 and v2 (preflight_thresholds_v1.yaml, _v2.yaml) stay as they were.\n")
     path.write_text(head + yaml.safe_dump(thresholds, sort_keys=False, width=110), encoding="utf-8")
 
 
@@ -536,6 +572,8 @@ def main() -> int:
     ap.add_argument("--limit", type=int, default=0, help="measure at most this many draws (smoke)")
     ap.add_argument("--derive", action="store_true")
     ap.add_argument("--write-yaml", default=None)
+    ap.add_argument("--measured", default=None, help="with --derive: the calibration folder whose measurements are "
+                    "read (default --out); the table, replay and derived thresholds go to --out")
     ap.add_argument("--parts", nargs="*", default=None, help="re-measure only these parts (terms units gradient overfit) "
                     "into the stored measurements")
     ap.add_argument("--one", nargs=2, metavar=("CONFIG_JSON", "OUT_JSON"), help="(internal) measure one draw")
@@ -549,7 +587,7 @@ def main() -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     if args.derive:
-        res = derive(out)
+        res = derive(out, Path(args.measured) if args.measured else None)
         if args.write_yaml:
             write_yaml(res["thresholds"], Path(args.write_yaml), out)
         return 0
