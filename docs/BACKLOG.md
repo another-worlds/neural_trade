@@ -5754,7 +5754,7 @@ changes).
   - fail-first 3 failed; fast suite 3854 passed, with 2 load failures that pass alone; ruff clean.
   - Found, not done: a `FileExistsError` traceback logged by `test_two_runners_never_train_t0` (a possible race in
     the engine's spec write).
-  - **QA** (`qa`, Opus medium, ~45k tokens, ~15 min; `D:/Разобрать/nt/nt_qa/nt360/`): the four criteria pass on their
+  - **QA** (`qa`, Opus medium, ~108k tokens, ~5 min by the harness; `D:/Разобрать/nt/nt_qa/nt360/`): the four criteria pass on their
     wording. But a spec that pins `VARIANCE_CONTEXT` (or all six keys) over a record made before NT-323 still passes the
     guard, trains all 16 trials again (rows 16 to 32) and writes a second record, silently. That is the defect in
     "why".
