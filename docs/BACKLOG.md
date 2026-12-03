@@ -4848,6 +4848,14 @@ changes).
   - `monitor.json` and `status.json` record the mode; 20 tests; fast suite 3812 passed; ruff clean.
   - The lead's follow-up: the callbacks-registry path (`build_training_monitor`) bypassed the switch, and it closes before
     QA. QA next: `qa`. The slow suite runs once for the NT-326 + NT-334 batch (D-059).
+  - **QA PASS on 95b2015c** (`qa`, Opus medium, ~130k tokens, ~11 min; `D:/Разобрать/nt/nt_qa/nt334/`):
+    - QA's own trainings with an injected divergence: `on` stops with a hard alarm at step 89; `soft` records the same
+      alarm as soft and finishes; `off` writes no monitor file;
+    - through the engine, three arms record their mode, and a bad value is refused;
+    - no other monitor path ignores the mode.
+  - **Merged** as bfc9309e. Fast suite on the merged tree: 3823 passed, and one evidence check failed, fixed in 76a932b1.
+    **CI green on 76a932b1** (run 47161069548).
+  - Done after the batch's slow suite (D-059), which the lead runs tonight.
 - **priority / type / role:** P2 / feature / implementer
 - **area:** `core/config.py` (a monitor field), `training/monitor.py`, the engine's scenario overrides, tests
 - **depends on:** NT-325 (merged; it edits `core/config.py`), NT-327 (merged)
