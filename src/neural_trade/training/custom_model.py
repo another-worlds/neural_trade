@@ -813,7 +813,11 @@ class CustomTrainModel(models.Model):
         # PROBE_EVERY steps) IS a runtime tf.cond, so it can change without retracing.
         if bool(getattr(self.config, 'PROBE_GRADIENTS', False)):
             probe_every = max(1, int(getattr(self.config, 'PROBE_EVERY', 50)))
-            do_probe = tf.equal(tf.math.floormod(self.optimizer.iterations, probe_every), 0)
+            # The cadence's int64 FloorMod and Equal run on the CPU, like the TRAIN_METRICS_EVERY cadence in
+            # _update_epoch_metrics: on this machine's GPU an int64 FloorMod fails with "JIT compilation failed"
+            # (NT-354, NT-333's pilot). The pin covers the predicate only; the tf.cond and the probe stay where they were.
+            with tf.device("/CPU:0"):
+                do_probe = tf.equal(tf.math.floormod(self.optimizer.iterations, probe_every), 0)
 
             def _run_probe():
                 self._run_gradient_probe(x_window, y_true, last_close, extended_trends)
