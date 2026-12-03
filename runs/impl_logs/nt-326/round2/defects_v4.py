@@ -3,7 +3,8 @@
 The defects: criterion 5's four (x20 on the indicator logits, a term from targets only, a term in price units, a
 stop_gradient on the direction skip); dead or detached Casimir and coherence (round 1's and qa-deep's variants);
 qa-deep's other mutations of round 1 (D:/Разобрать/nt/nt_qa/nt326_r1/mutate_r1.py, mut_lam.json); a dead point, CRPS,
-HD, T_perp and vac_overflow; the price heads x1000; an LR that cannot fit one batch; and the two the lead added,
+HD, T_perp and vac_overflow; the price heads x1000; an LR that cannot fit one batch and an optimizer that applies
+nothing (qa-deep's overfit mutations, D:/Разобрать/nt/nt_qa/nt326_r1/overfit_mut.py); and the two the lead added,
 LAMBDA_CASIMIR x1000 and LAMBDA_VAC_OVERFLOW x1000. Each runs on the reference default at the given N and census
 draw k, measured as the preflight measures (spec 3, calibrated weights), and must give at least one violation.
 
@@ -33,7 +34,7 @@ MUTATIONS = [
     "x20", "targets_only_tperp", "units_point_dollars", "skip_stop",                       # criterion 5
     "dead_casimir", "casimir_hinge_cut", "dead_coherence", "dead_coherence_hinge",         # Casimir and coherence
     "casimir_zero", "dead_vac_overflow", "point_zero", "targets_only_crps", "units_crps_dollars",   # qa-deep, r1
-    "dead_point", "dead_crps", "dead_hd", "dead_tperp", "price_x1000", "lr_tiny",
+    "dead_point", "dead_crps", "dead_hd", "dead_tperp", "price_x1000", "lr_tiny", "noop_apply",
     "lam:LAMBDA_CASIMIR:1000", "lam:LAMBDA_VAC_OVERFLOW:1000", "lam:LAMBDA_T_PERP:100",     # over-weighted terms
 ]
 
@@ -129,6 +130,8 @@ def mutation(name):
                 return dense
         mut = name
         patch(ga, "layers", _Layers())
+    elif name == "noop_apply":                  # the optimizers apply nothing (qa-deep, round 1)
+        patch(tf.keras.optimizers.Optimizer, "apply_gradients", lambda self, *a, **k: None)
     elif name == "lr_tiny" or name.startswith("lam:"):
         pass                                    # a config change, below
     else:
@@ -149,6 +152,8 @@ for name in MUTATIONS:
     cfg, parts, steps = BASE, ("terms", "units", "gradient"), 0
     if name == "lr_tiny":
         cfg, parts, steps = BASE.copy(LR=1e-9), ("overfit",), 10
+    elif name == "noop_apply":
+        parts, steps = ("overfit",), 10
     elif name.startswith("lam:"):
         _, field, mult = name.split(":")
         cfg = BASE.copy(**{field: getattr(BASE, field) * float(mult)})

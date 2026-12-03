@@ -1,9 +1,11 @@
 """NT-326 (D-074, training contract part 2): the mathematics at initialisation.
 
 Criteria 1-6: the expectation of every loss term, the units, the gradient census, the one-batch overfit, each
-check against its injected defect, and the pre-registered thresholds files (v1 frozen; v2 the one judged, repair
-round 1). The measurements run in-process here on a small close-only configuration (a few seconds each); the real
-preflight runs them in CPU subprocesses (``test_the_maths_run_inside_the_census_subprocesses``).
+check against its injected defect, and the pre-registered thresholds files (v1-v3 frozen; v4 the one judged, repair
+round 2: measurement spec 3, 128 census windows, the weights the first training step uses, an upper share bound on
+every term and a lower one on every term but the hinges). The measurements run in-process here on a small close-only
+configuration (a few seconds each); the real preflight runs them in CPU subprocesses
+(``test_the_maths_run_inside_the_census_subprocesses``).
 """
 from __future__ import annotations
 
@@ -20,11 +22,12 @@ from neural_trade.losses import expected_init as ei
 from neural_trade.training import preflight as pf
 from neural_trade.training import preflight_maths as pm
 
-#: D-064: a thresholds file is frozen once committed. v1 (spec 1) and v2 (spec 2, never wired) are no longer judged;
-#: v3 is the one the preflight reads. A change is a new file (v4) named in the item that needs it.
+#: D-064: a thresholds file is frozen once committed. v1 (spec 1), v2 (spec 2, never wired) and v3 (spec 2) are no
+#: longer judged; v4 (spec 3) is the one the preflight reads. A change is a new file (v5) named in the item that needs it.
 THRESHOLDS_V1_SHA256 = "e49412bb5feac8fe0cec4ae55bb0a2547661e6e9b662f517862e0cdef93ef27c"
 THRESHOLDS_V2_SHA256 = "5fa8a1962f63107d92ac80bf1c6d0bf93a55b358861f6e5ae37355ebecd3a617"
-THRESHOLDS_SHA256 = "3c0677ca2208dcaef072177bbdd3189fe3a9d9c5a7fc7d0d11c046317245e6c2"
+THRESHOLDS_V3_SHA256 = "3c0677ca2208dcaef072177bbdd3189fe3a9d9c5a7fc7d0d11c046317245e6c2"
+THRESHOLDS_SHA256 = "FILLED-IN-AFTER-THE-V4-COMMIT"
 FOUR = [10, 15, 20, 30]
 
 
@@ -52,7 +55,7 @@ def _tiny_close_only():
 @pytest.fixture(scope="module")
 def thr():
     t = pm.load_thresholds()
-    assert t is not None, "configs/preflight_thresholds_v2.yaml is missing"
+    assert t is not None, f"{pm.THRESHOLDS_PATH.name} is missing"
     return t
 
 
@@ -101,19 +104,23 @@ def _patch_objective(monkeypatch, wrapped):
 
 # ------------------------------------------------------------------------------------------ 6. the thresholds files
 def test_the_earlier_thresholds_files_are_unchanged():
-    for path, sha in ((pm.THRESHOLDS_V1_PATH, THRESHOLDS_V1_SHA256), (pm.THRESHOLDS_V2_PATH, THRESHOLDS_V2_SHA256)):
+    for path, sha in ((pm.THRESHOLDS_V1_PATH, THRESHOLDS_V1_SHA256), (pm.THRESHOLDS_V2_PATH, THRESHOLDS_V2_SHA256),
+                      (pm.THRESHOLDS_V3_PATH, THRESHOLDS_V3_SHA256)):
         raw = path.read_bytes().replace(b"\r\n", b"\n")     # git stores LF (*.yaml text eol=lf)
         assert hashlib.sha256(raw).hexdigest() == sha, path.name
 
 
-def test_the_thresholds_file_is_v3_frozen_and_complete(thr):
-    assert pm.THRESHOLDS_PATH.name == "preflight_thresholds_v3.yaml"
+def test_the_thresholds_file_is_v4_frozen_and_complete(thr):
+    assert pm.THRESHOLDS_PATH.name == "preflight_thresholds_v4.yaml"
     raw = pm.THRESHOLDS_PATH.read_bytes().replace(b"\r\n", b"\n")
     assert hashlib.sha256(raw).hexdigest() == THRESHOLDS_SHA256 == thr["sha256"]
-    assert thr["version"] == 3 and thr["spec"] == pm.thresholds_spec(thr) == pm.SPEC == 2
-    assert [s["sha256"] for s in thr["supersedes"]] == [THRESHOLDS_V1_SHA256, THRESHOLDS_V2_SHA256]
+    assert thr["version"] == 4 and thr["spec"] == pm.thresholds_spec(thr) == pm.SPEC == 3
+    assert [s["sha256"] for s in thr["supersedes"]] == [THRESHOLDS_V1_SHA256, THRESHOLDS_V2_SHA256,
+                                                         THRESHOLDS_V3_SHA256]
     assert {"rules", "calibration", "loss_at_init", "units", "gradient", "overfit"} <= set(thr)
-    assert thr["calibration"]["n_configurations"] >= 30 and thr["calibration"]["draws_per_configuration"] >= 5
+    cal = thr["calibration"]
+    assert cal["n_configurations"] >= 30 and cal["draws_per_configuration"] >= 5 and cal["batch"] == pm.MATHS_BATCH
+    assert cal["weights"].startswith("calibrated")
     assert thr["overfit"]["steps"] >= 5 and 0 < thr["overfit"]["min_reduction"] < 1
     g = thr["gradient"]
     # what decides a block lives in the file (QA of NT-326: GRADIENT_OPTIONAL, declared_zero, CONSTANT_STD in code)
@@ -122,13 +129,17 @@ def test_the_thresholds_file_is_v3_frozen_and_complete(thr):
     assert g["declared_zero"] and all({"terms", "groups", "reason"} <= set(rule) for rule in g["declared_zero"])
     assert g["indicator_output"]["constant_std"] == 1e-6
     assert {f: v["term"] for f, v in g["families"].items()} == {"skip": "dir", "context": "nll"}
-    for term in ("point", "nll", "crps", "t_perp", "hd", "dir", "casimir", "coherence", "vac_overflow"):
-        assert term in g["floor"], term
-    # v3's one change from v2: the hinges at their threshold at initialisation keep their floors, lose their shares
-    assert set(g["share_exempt"]) == {"casimir", "vac_overflow", "ife", "vac"}
-    assert not set(g["share_exempt"]) & set(g["share"])
-    for term in ("point", "nll", "crps", "t_perp", "hd", "dir", "coherence"):
-        assert term in g["share"], term
+    assert "share_exempt" not in g
+    for term in ("point", "nll", "crps", "t_perp", "hd", "dir", "casimir", "coherence", "vac_overflow", "vol"):
+        assert term in g["floor"] and term in g["share"], term      # vol trains at 0.1 after the calibration pass
+    # QA of round 1: every term has an upper share bound; only the hinges lack a lower one
+    assert {"casimir", "vac_overflow", "ife", "vac"} <= set(g["hinges"])
+    for term, by_group in g["share"].items():
+        for grp, (lo, hi) in by_group.items():
+            assert 0 < hi <= 1, (term, grp)
+            assert (lo == 0) == (term in g["hinges"]), (term, grp, lo)
+    assert g["share"]["casimir"]["trunk"][1] < 0.5 and g["share"]["vac_overflow"]["trunk"][1] < 0.5
+    assert {"lower", "upper"} == set(g["share_margins"])
     assert set(g["floor"]["casimir"]) == {"trunk", "head", "indicator"}
     assert set(g["floor"]["vac_overflow"]) == {"trunk", "indicator"}       # head: declared zero
 
@@ -270,21 +281,25 @@ def test_every_active_term_is_checked_in_its_groups_and_every_exemption_is_recor
     assert _violations(findings) == []
     checks = meas["gradient"]["checks"]
     rules = thr["gradient"]["declared_zero"]
-    for term in ("point", "nll", "crps", "t_perp", "hd", "dir", "casimir", "coherence", "vac_overflow"):
+    hinges = thr["gradient"]["hinges"]
+    # vol is checked: the calibration pass lifts its configured 0 to CALIB_LAMBDA_MIN, and that is what trains
+    assert meas["weights"]["configured"]["lambda_vol"] == 0.0 < meas["weights"]["trained"]["lambda_vol"]
+    for term in ("point", "nll", "crps", "t_perp", "hd", "dir", "casimir", "coherence", "vac_overflow", "vol"):
         assert checks[term]["status"] == "active", term
         for grp, st in checks[term]["groups"].items():
             if pm.declared_zero(healthy[0], term, grp, rules):
                 assert st["status"] == "declared_zero" and st["reason"]
                 continue
             assert st["status"] == "checked" and st["norm"] > st["floor"] > 0, (term, grp, st)
-            if term in thr["gradient"]["share_exempt"]:      # a hinge at its threshold: its floor only
-                assert st["bounds"] is None and st["share_unbounded"] == thr["gradient"]["share_exempt"][term]
-                continue
-            lo, hi = st["bounds"]
-            assert lo <= st["share"] <= hi
+            lo, hi = st["bounds"]                   # QA of round 1: every checked term has an upper bound
+            assert lo <= st["share"] <= hi and 0 < hi <= 1, (term, grp, st)
+            if term in hinges:                      # a hinge: no lower bound (its share can start near 0)
+                assert lo == 0 and st["hinge"] == hinges[term], (term, grp, st)
+            else:
+                assert lo > 0 and "hinge" not in st, (term, grp, st)
     assert checks["vac_overflow"]["groups"]["head"]["status"] == "declared_zero"
     # the terms of value 0 here are recorded as exempt, each with the file's reason
-    for term in ("ife", "vac", "soft_ece", "vol"):
+    for term in ("ife", "vac", "soft_ece"):
         assert checks[term]["status"] == "exempt" and checks[term]["part_value"] == 0.0
         assert checks[term]["reason"] == thr["gradient"]["exempt_when_zero"]["reason"].get(
             term, thr["gradient"]["exempt_when_zero"]["reason"]["default"])
@@ -374,6 +389,51 @@ def test_a_dead_coherence_fails_its_floor(maths_cfg, thr, monkeypatch):
     assert {f.detail["group"] for f in dead} == {"trunk", "head", "indicator"}
 
 
+@pytest.mark.parametrize("field,term", [("LAMBDA_CASIMIR", "casimir"), ("LAMBDA_VAC_OVERFLOW", "vac_overflow")])
+def test_a_hinge_weighted_1000_times_fails_its_upper_share_bound(maths_cfg, thr, field, term):
+    """The lead's added defects of repair round 2: a hinge term over-weighted x1000 takes over its groups' gradient.
+    A hinge has no lower share bound, but it has an upper one, so this is caught. The calibration pass leaves both
+    weights as configured (Casimir's damping is 0; vac_overflow is never rescaled), so the x1000 is what trains."""
+    cfg = maths_cfg.copy(**{field: 1000.0 * getattr(maths_cfg, field)})
+    meas = pm.measure(cfg, steps=0, parts=("gradient",))
+    assert meas["weights"]["trained"][f"lambda_{term}"] == pytest.approx(1000.0 * getattr(maths_cfg, field), rel=1e-6)
+    findings = pm.judge(meas, thr, cfg)
+    over = [f for f in findings if f.kind == "gradient_share" and f.field == term]
+    assert over, [f.message for f in findings]
+    assert all(f.detail["share"] > f.detail["bounds"][1] for f in over)
+    assert "outside the declared bounds" in over[0].message
+
+
+def test_vol_is_checked_at_the_weight_it_trains_with(maths_cfg, thr, monkeypatch):
+    """A configured LAMBDA_VOL of 0 trains at CALIB_LAMBDA_MIN when the run calibrates (the default; D-058, NT-118).
+    The census judges that weight, so vol's gradient is checked, and a detached vol fails its floor. A run that does
+    not calibrate trains vol at 0, and there vol is exempt (its value is 0)."""
+    import tensorflow as tf
+    from neural_trade.losses import functions as F
+    assert maths_cfg.LAMBDA_VOL == 0.0 and maths_cfg.CALIB_VOL_ZERO_TO_FLOOR
+    cal = pm.measure(maths_cfg, steps=0, parts=("gradient",))
+    unc = pm.measure(maths_cfg, steps=0, parts=("gradient",), calibrated=False)
+    assert cal["weights"]["configured"]["lambda_vol"] == 0.0
+    assert cal["weights"]["trained"]["lambda_vol"] == pytest.approx(maths_cfg.CALIB_LAMBDA_MIN)
+    assert unc["weights"]["trained"]["lambda_vol"] == 0.0 and "calibration" not in unc["weights"]
+    assert _violations(pm.judge(cal, thr, maths_cfg)) == [] and _violations(pm.judge(unc, thr, maths_cfg)) == []
+    vol = cal["gradient"]["checks"]["vol"]
+    assert vol["status"] == "active" and vol["groups"]
+    assert all(st["status"] == "checked" and st["norm"] > st["floor"] for st in vol["groups"].values())
+    assert unc["gradient"]["checks"]["vol"]["status"] == "exempt"
+    real = F._finite_or_zero
+
+    def detached(model, x, term, *a, **k):
+        out = real(model, x, term, *a, **k)
+        return tf.stop_gradient(out) if term == "vol_loss" else out
+
+    monkeypatch.setattr(F, "_finite_or_zero", detached)
+    dead = pm.measure(maths_cfg, steps=0, parts=("gradient",))
+    assert dead["gradient"]["values"]["vol"] > 0.0
+    floors = [f for f in pm.judge(dead, thr, maths_cfg) if f.kind == "gradient_floor" and f.field == "vol"]
+    assert {f.detail["group"] for f in floors} == set(vol["groups"])
+
+
 def test_four_horizons_pass_and_a_defect_at_four_horizons_still_fails(maths_cfg, thr, monkeypatch):
     """The regression of the first round: every 4-horizon configuration was blocked (t_perp's share outside bounds
     that one draw per 3-horizon configuration had set). A 4-horizon configuration passes every check; the same
@@ -433,11 +493,14 @@ def test_a_stop_gradient_on_the_direction_skip_fails_the_skip_family(maths_cfg, 
 
 
 def test_a_thresholds_file_of_another_measurement_spec_is_not_judged(healthy, monkeypatch, tmp_path):
-    v1 = pm.load_thresholds(pm.THRESHOLDS_V1_PATH)
+    v1, v3 = pm.load_thresholds(pm.THRESHOLDS_V1_PATH), pm.load_thresholds(pm.THRESHOLDS_V3_PATH)
     assert pm.thresholds_spec(v1) == 1 and pm.thresholds_spec(pm.load_thresholds(pm.THRESHOLDS_V2_PATH)) == 2
-    findings = pm.judge(copy.deepcopy(healthy[1]), v1, healthy[0])
-    assert [(f.kind, f.level) for f in findings] == [("census_error", "violation")]
-    assert "measurement spec 1" in findings[0].message and "spec 2" in findings[0].message
+    assert pm.thresholds_spec(v3) == 2 and healthy[1]["spec"] == pm.SPEC == 3    # v3: 12 windows, configured weights
+    for old in (v1, v3):
+        findings = pm.judge(copy.deepcopy(healthy[1]), old, healthy[0])
+        assert [(f.kind, f.level) for f in findings] == [("census_error", "violation")]
+        spec = pm.thresholds_spec(old)
+        assert f"measurement spec {spec}" in findings[0].message and "spec 3" in findings[0].message
     # the preflight itself: a mismatched file blocks (a violation) without running the maths subprocesses
     monkeypatch.delenv(pf.CENSUS_ENV, raising=False)
     monkeypatch.setenv(pf.CACHE_ENV, str(tmp_path))
@@ -469,7 +532,8 @@ def test_the_one_batch_overfit_lowers_the_loss_by_the_stated_fraction(healthy, t
     k = thr["overfit"]["steps"]
     history = meas["overfit"]["loss"]
     assert len(history) == k + 1          # the loss after 0..K updates
-    assert history[0] == pytest.approx(meas["components"]["total"], rel=1e-6)   # the census's own draw, before any update
+    # on the first OVERFIT_BATCH of the census's windows (the other parts read all of them), with the trained weights
+    assert meas["overfit"]["batch"] == pm.OVERFIT_BATCH < meas["batch"] == pm.maths_batch(healthy[0])
     assert meas["overfit"]["reduction"] == pm.reduction(history, k) >= thr["overfit"]["min_reduction"]
     assert [f for f in findings if f.kind == "overfit"] == []
     assert set(pm.HINGES) <= set(meas["overfit"]["after"])     # the hinge terms are read again after it
@@ -482,6 +546,11 @@ def test_the_overfit_history_is_each_steps_own_loss_under_one_noise_draw(maths_c
     one = pm.measure(maths_cfg, steps=1, parts=("overfit",))["overfit"]["loss"]
     two = pm.measure(maths_cfg, steps=2, parts=("overfit",))["overfit"]["loss"]
     assert len(one) == 2 and len(two) == 3
+    # a census of OVERFIT_BATCH windows: the overfit trains on all of them, and its loss before the first update is
+    # the terms check's total (one forward, one noise draw, the same trained weights)
+    small = pm.measure(maths_cfg, steps=1, parts=("terms", "overfit"), batch=pm.OVERFIT_BATCH)
+    assert small["batch"] == small["overfit"]["batch"] == pm.OVERFIT_BATCH
+    assert small["overfit"]["loss"][0] == pytest.approx(small["components"]["total"], rel=1e-6)
     assert two[0] == pytest.approx(one[0], rel=1e-6)
     assert two[1] == pytest.approx(one[1], rel=1e-6)
     assert abs(two[1] - (one[0] + one[1]) / 2) > 1e-3 * abs(one[0])     # not the running mean of the steps
@@ -521,6 +590,93 @@ def test_a_failed_maths_check_blocks_the_gate_by_default(tiny_close_only_config,
         pf.gate(cfg, pf.requested_of(cfg), None, None)
     warn = cfg.copy(PREFLIGHT="warn")
     assert pf.gate(warn, pf.requested_of(warn), None, None)["passed"] is False
+
+
+def test_the_gate_tells_the_census_whether_the_run_calibrates(tiny_close_only_config, monkeypatch, tmp_path):
+    """The maths judge the weights the first training step uses, so the census must know whether the run calibrates:
+    the gate passes ``calibrated`` to ``run_census``, which caches the two apart and gives the maths subprocesses
+    ``--uncalibrated`` when the run does not calibrate."""
+    cfg = tiny_close_only_config.copy(PREFLIGHT="warn")
+    real_census, seen = pf.run_census, []
+
+    def census(c, **kw):
+        seen.append(kw.get("calibrated"))
+        return {"status": "done", "findings": [], "fields": {}}
+
+    monkeypatch.setattr(pf, "run_census", census)
+    monkeypatch.setattr(pf, "check_effective", lambda *a, **k: {"findings": [], "checked_fields": 0,
+                                                                  "live_fields": 0, "fields": {}})
+    for calibrated in (True, False):
+        pf.gate(cfg, pf.requested_of(cfg), None, None, calibrated=calibrated)
+    assert seen == [True, False]
+    assert pf.census_key(cfg, calibrated=True) != pf.census_key(cfg, calibrated=False)
+    monkeypatch.setattr(pf, "run_census", real_census)
+    cmds = []
+
+    class _Record:
+        returncode = 1
+
+        def __init__(self, cmd, **kw):
+            cmds.append(list(cmd))
+
+        def communicate(self, timeout=None):
+            return "", "not run"
+
+    monkeypatch.delenv(pf.CENSUS_ENV, raising=False)
+    monkeypatch.setenv(pf.CACHE_ENV, str(tmp_path))
+    monkeypatch.setattr(subprocess, "Popen", _Record)
+    for calibrated in (True, False):
+        cmds.clear()
+        pf.run_census(tiny_close_only_config, workers=1, use_cache=False, calibrated=calibrated)
+        maths = [c for c in cmds if "--maths-json" in c]
+        assert len(maths) == 2 and all(("--uncalibrated" in c) is (not calibrated) for c in maths), maths
+
+
+def test_the_first_training_step_uses_the_weights_the_census_judges(tf, tiny_close_only_config, tmp_path,
+                                                                    synthetic_bars, monkeypatch):
+    """Which weights does the first training step use? ``train_and_evaluate`` builds the model with the configured
+    weights, runs ``calibrate_loss_weights`` (``calibrate=True``, its default), then ``ablate`` with ABLATE_LAMBDAS,
+    then the gate, then ``fit`` (training/trainer.py). A callback reads the weights at the first training batch:
+    they are the calibration pass's (vol lifted from 0 to CALIB_LAMBDA_MIN) with the ablated term at 0. The census
+    makes the same two calls (``preflight_maths._set_training_weights``): vol, the ablated term and the weights the
+    pass does not rescale come out the same; the rescaled ones differ only through the batch the pass samples."""
+    from neural_trade.training.trainer import train_and_evaluate
+    monkeypatch.chdir(tmp_path)
+    synthetic_bars.to_csv(tmp_path / "bars.csv", index=False)
+    cfg = tiny_close_only_config
+    cfg.CSV_PATH = str(tmp_path / "bars.csv")
+    cfg.SCALER_PATH = str(tmp_path / "scaler.joblib")
+    cfg.MODEL_PATH = str(tmp_path / "weights.h5")
+    cfg.ABLATE_LAMBDAS = ["LAMBDA_HD"]
+    assert cfg.LAMBDA_VOL == 0.0 and cfg.LAMBDA_HD > 0.0
+    first = {}
+
+    class _FirstStep(tf.keras.callbacks.Callback):
+        def on_train_batch_begin(self, batch, logs=None):
+            if not first:
+                first.update(self.model.get_lambda_values())
+                first["lambda_dir_align_outer"] = float(self.model.lambda_dir_align_outer)
+
+        def on_train_batch_end(self, batch, logs=None):
+            self.model.stop_training = True
+
+    result = train_and_evaluate(config=cfg, epochs=1, force=True, calibrate=True, fit_calibration=False,
+                                extra_callbacks=[_FirstStep()])
+    assert first, "no training batch ran"
+    calibrated = {k: v for k, v in (result.calibration_lambdas or {}).items() if k.startswith("lambda_")}
+    assert calibrated, "the calibration pass recorded nothing"
+    for name, value in calibrated.items():
+        assert first[name] == pytest.approx(0.0 if name == "lambda_hd" else value, rel=1e-6, abs=1e-12), name
+    assert first["lambda_vol"] == pytest.approx(cfg.CALIB_LAMBDA_MIN) and first["lambda_hd"] == 0.0
+    census = pm.measure(cfg, steps=0, parts=("terms",))["weights"]
+    assert census["calibrated"] is True and census["ablated"] == ["LAMBDA_HD"]
+    assert census["configured"]["lambda_vol"] == 0.0
+    assert census["configured"]["lambda_hd"] == pytest.approx(cfg.LAMBDA_HD)      # a float32 variable
+    for name in ("lambda_vol", "lambda_hd", "lambda_t_perp", "lambda_casimir", "lambda_ife", "lambda_vac_overflow",
+                 "lambda_dir_align_outer"):
+        assert census["trained"][name] == pytest.approx(first[name], rel=1e-6, abs=1e-12), name
+    unc = pm.measure(cfg, steps=0, parts=("terms",), calibrated=False)["weights"]
+    assert unc["trained"]["lambda_vol"] == 0.0 and unc["trained"]["lambda_hd"] == 0.0
 
 
 def test_a_failed_subprocess_is_named_in_its_finding(tiny_close_only_config, monkeypatch, tmp_path):
