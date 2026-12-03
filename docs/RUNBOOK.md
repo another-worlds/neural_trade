@@ -1062,8 +1062,10 @@ included.
   first trains on the CPU with only a log line. Opt out: `NEURAL_TRADE_NO_DLL_PATH=1`.
 - **`CUDA_VISIBLE_DEVICES=-1`** for tests and CPU scripts (TF then logs `CUDA_ERROR_NO_DEVICE`:
   expected). Never for real training or for executing notebook 01.
-- **`ptxas.exe ... CreateProcess failed`** lines are harmless. Ops that need XLA JIT on the GPU
-  (e.g. int64 FloorMod) fail: pin them to `/CPU:0`.
+- **`ptxas.exe ... CreateProcess failed`** lines are harmless. Some GPU kernels are compiled just in time by TF's own
+  MLIR kernel generator (not XLA), which needs ptxas, so they fail here (e.g. int64 FloorMod: "JIT compilation
+  failed"). Pin such ops to `/CPU:0`. `tests/test_cpu_pins_nt354.py` reads the device of every integer mod op but
+  int32 in the traced training step and fails on an unpinned one (NT-354).
 - **Concurrent training processes.** Training is kernel-launch bound (~0.1 s/step); two TF processes
   were seen to give no extra throughput and can page to system RAM. This is not yet measured
   systematically: NT-035's throughput test decides whether N > 1 ever helps (GPU rules above). Never

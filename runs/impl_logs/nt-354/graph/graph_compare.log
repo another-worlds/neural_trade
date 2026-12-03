@@ -1,0 +1,138 @@
+base dumps made on 9272266a (graph/dump_base.log), after dumps on 8e8b02aff42176beea553e5d30d232850a9f494a (graph/dump_after.log); cmd: bash graph/compare_all.sh
+after dumps made on: 8e8b02aff42176beea553e5d30d232850a9f494a
+tiny train_step probe off: base_tiny_train_off.json vs after_tiny_train_off.json; 9 graphs (top level + library functions) before, 9 after
+  int mods before: [('<top>', 'FloorMod', 'int64', '/device:CPU:0')]
+  int mods after:  [('<top>', 'FloorMod', 'int64', '/device:CPU:0')]
+  strict: IDENTICAL (6968 node records)
+  masked: IDENTICAL (6968 node records)
+  exit 0
+tiny train_step probe on: base_tiny_train_on.json vs after_tiny_train_on.json; 19 graphs (top level + library functions) before, 19 after
+  int mods before: [('<top>', 'FloorMod', 'int64', '/device:CPU:0'), ('<top>', 'FloorMod_1', 'int64', '')]
+  int mods after:  [('<top>', 'FloorMod', 'int64', '/device:CPU:0'), ('<top>', 'FloorMod_1', 'int64', '/device:CPU:0')]
+  strict: DIFFERENT, 4 node records only before, 4 only after
+    - before <top> FloorMod_1/y Const '' 
+    - before <top> FloorMod_1 FloorMod '' int64
+    - before <top> Equal_6/y Const '' 
+    - before <top> Equal_6 Equal '' int64
+    + after  <top> FloorMod_1/y Const '/device:CPU:0' 
+    + after  <top> FloorMod_1 FloorMod '/device:CPU:0' int64
+    + after  <top> Equal_6/y Const '/device:CPU:0' 
+    + after  <top> Equal_6 Equal '/device:CPU:0' int64
+  masked: DIFFERENT, 4 node records only before, 4 only after
+    - before <top> FloorMod_1/y Const '' 
+    - before <top> FloorMod_1 FloorMod '' int64
+    - before <top> Equal_6/y Const '' 
+    - before <top> Equal_6 Equal '' int64
+    + after  <top> FloorMod_1/y Const '/device:CPU:0' 
+    + after  <top> FloorMod_1 FloorMod '/device:CPU:0' int64
+    + after  <top> Equal_6/y Const '/device:CPU:0' 
+    + after  <top> Equal_6 Equal '/device:CPU:0' int64
+  exit 1
+tiny test_step probe off: base_tiny_test_off.json vs after_tiny_test_off.json; 3 graphs (top level + library functions) before, 3 after
+  int mods before: []
+  int mods after:  []
+  strict: IDENTICAL (5172 node records)
+  masked: IDENTICAL (5172 node records)
+  exit 0
+linear_indicators train_step probe off: base_linear_indicators_train_off.json vs after_linear_indicators_train_off.json; 11 graphs (top level + library functions) before, 11 after
+  int mods before: [('<top>', 'FloorMod', 'int64', '/device:CPU:0')]
+  int mods after:  [('<top>', 'FloorMod', 'int64', '/device:CPU:0')]
+  strict: IDENTICAL (18702 node records)
+  masked: IDENTICAL (18702 node records)
+  exit 0
+linear_indicators train_step probe on: base_linear_indicators_train_on.json vs after_linear_indicators_train_on.json; 21 graphs (top level + library functions) before, 21 after
+  int mods before: [('<top>', 'FloorMod', 'int64', '/device:CPU:0'), ('<top>', 'FloorMod_1', 'int64', '')]
+  int mods after:  [('<top>', 'FloorMod', 'int64', '/device:CPU:0'), ('<top>', 'FloorMod_1', 'int64', '/device:CPU:0')]
+  strict: DIFFERENT, 4 node records only before, 4 only after
+    - before <top> FloorMod_1/y Const '' 
+    - before <top> FloorMod_1 FloorMod '' int64
+    - before <top> Equal_6/y Const '' 
+    - before <top> Equal_6 Equal '' int64
+    + after  <top> FloorMod_1/y Const '/device:CPU:0' 
+    + after  <top> FloorMod_1 FloorMod '/device:CPU:0' int64
+    + after  <top> Equal_6/y Const '/device:CPU:0' 
+    + after  <top> Equal_6 Equal '/device:CPU:0' int64
+  masked: DIFFERENT, 4 node records only before, 4 only after
+    - before <top> FloorMod_1/y Const '' 
+    - before <top> FloorMod_1 FloorMod '' int64
+    - before <top> Equal_6/y Const '' 
+    - before <top> Equal_6 Equal '' int64
+    + after  <top> FloorMod_1/y Const '/device:CPU:0' 
+    + after  <top> FloorMod_1 FloorMod '/device:CPU:0' int64
+    + after  <top> Equal_6/y Const '/device:CPU:0' 
+    + after  <top> Equal_6 Equal '/device:CPU:0' int64
+  exit 1
+linear_indicators test_step probe off: base_linear_indicators_test_off.json vs after_linear_indicators_test_off.json; 3 graphs (top level + library functions) before, 3 after
+  int mods before: []
+  int mods after:  []
+  strict: IDENTICAL (9633 node records)
+  masked: IDENTICAL (9633 node records)
+  exit 0
+gru_small train_step probe off: base_gru_small_train_off.json vs after_gru_small_train_off.json; 23 graphs (top level + library functions) before, 23 after
+  int mods before: [('<top>', 'FloorMod', 'int64', '/device:CPU:0')]
+  int mods after:  [('<top>', 'FloorMod', 'int64', '/device:CPU:0')]
+  strict: IDENTICAL (19809 node records)
+  masked: IDENTICAL (19809 node records)
+  exit 0
+gru_small train_step probe on: base_gru_small_train_on.json vs after_gru_small_train_on.json; 39 graphs (top level + library functions) before, 39 after
+  int mods before: [('<top>', 'FloorMod', 'int64', '/device:CPU:0'), ('<top>', 'FloorMod_1', 'int64', '')]
+  int mods after:  [('<top>', 'FloorMod', 'int64', '/device:CPU:0'), ('<top>', 'FloorMod_1', 'int64', '/device:CPU:0')]
+  strict: DIFFERENT, 4 node records only before, 4 only after
+    - before <top> FloorMod_1/y Const '' 
+    - before <top> FloorMod_1 FloorMod '' int64
+    - before <top> Equal_6/y Const '' 
+    - before <top> Equal_6 Equal '' int64
+    + after  <top> FloorMod_1/y Const '/device:CPU:0' 
+    + after  <top> FloorMod_1 FloorMod '/device:CPU:0' int64
+    + after  <top> Equal_6/y Const '/device:CPU:0' 
+    + after  <top> Equal_6 Equal '/device:CPU:0' int64
+  masked: DIFFERENT, 4 node records only before, 4 only after
+    - before <top> FloorMod_1/y Const '' 
+    - before <top> FloorMod_1 FloorMod '' int64
+    - before <top> Equal_6/y Const '' 
+    - before <top> Equal_6 Equal '' int64
+    + after  <top> FloorMod_1/y Const '/device:CPU:0' 
+    + after  <top> FloorMod_1 FloorMod '/device:CPU:0' int64
+    + after  <top> Equal_6/y Const '/device:CPU:0' 
+    + after  <top> Equal_6 Equal '/device:CPU:0' int64
+  exit 1
+gru_small test_step probe off: base_gru_small_test_off.json vs after_gru_small_test_off.json; 9 graphs (top level + library functions) before, 9 after
+  int mods before: []
+  int mods after:  []
+  strict: IDENTICAL (9999 node records)
+  masked: IDENTICAL (9999 node records)
+  exit 0
+gru_attention train_step probe off: base_gru_attention_train_off.json vs after_gru_attention_train_off.json; 29 graphs (top level + library functions) before, 29 after
+  int mods before: [('<top>', 'FloorMod', 'int64', '/device:CPU:0')]
+  int mods after:  [('<top>', 'FloorMod', 'int64', '/device:CPU:0')]
+  strict: IDENTICAL (23323 node records)
+  masked: IDENTICAL (23323 node records)
+  exit 0
+gru_attention train_step probe on: base_gru_attention_train_on.json vs after_gru_attention_train_on.json; 51 graphs (top level + library functions) before, 51 after
+  int mods before: [('<top>', 'FloorMod', 'int64', '/device:CPU:0'), ('<top>', 'FloorMod_1', 'int64', '')]
+  int mods after:  [('<top>', 'FloorMod', 'int64', '/device:CPU:0'), ('<top>', 'FloorMod_1', 'int64', '/device:CPU:0')]
+  strict: DIFFERENT, 4 node records only before, 4 only after
+    - before <top> FloorMod_1/y Const '' 
+    - before <top> FloorMod_1 FloorMod '' int64
+    - before <top> Equal_6/y Const '' 
+    - before <top> Equal_6 Equal '' int64
+    + after  <top> FloorMod_1/y Const '/device:CPU:0' 
+    + after  <top> FloorMod_1 FloorMod '/device:CPU:0' int64
+    + after  <top> Equal_6/y Const '/device:CPU:0' 
+    + after  <top> Equal_6 Equal '/device:CPU:0' int64
+  masked: DIFFERENT, 4 node records only before, 4 only after
+    - before <top> FloorMod_1/y Const '' 
+    - before <top> FloorMod_1 FloorMod '' int64
+    - before <top> Equal_6/y Const '' 
+    - before <top> Equal_6 Equal '' int64
+    + after  <top> FloorMod_1/y Const '/device:CPU:0' 
+    + after  <top> FloorMod_1 FloorMod '/device:CPU:0' int64
+    + after  <top> Equal_6/y Const '/device:CPU:0' 
+    + after  <top> Equal_6 Equal '/device:CPU:0' int64
+  exit 1
+gru_attention test_step probe off: base_gru_attention_test_off.json vs after_gru_attention_test_off.json; 10 graphs (top level + library functions) before, 10 after
+  int mods before: []
+  int mods after:  []
+  strict: IDENTICAL (11014 node records)
+  masked: IDENTICAL (11014 node records)
+  exit 0
