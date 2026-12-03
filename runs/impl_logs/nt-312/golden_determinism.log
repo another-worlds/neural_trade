@@ -1,0 +1,29 @@
+git rev-parse HEAD (base of every run below; src/ unchanged by NT-312): 7599c7c02f1e4796acc365416d2b6f9db1b37d91
+Wide-setup records, two processes, then a byte-by-byte comparison:
+--- record_1.log
+head 7599c7c02f1e4796acc365416d2b6f9db1b37d91 (worktree diff:  1 file changed, 54 insertions(+), 14 deletions(-))
+cmd: golden_run.py record D:/Разобрать/nt/nt_qa/nt312_golden/wide_1.npz --setup wide
+   Total sequences: 3477
+   Train sequences: 2160 (batches/epoch: 34)
+   Val sequences:   360   Cal sequences: 360   (purge gap: 80 sequences, fold 2)
+   Test sequences:  360 (batches: 6)
+         pred_range=[-89.260048, 67.899246], true_range=[-831.359375, 436.109375]
+         pred_range=[-96.760780, 58.746788], true_range=[-837.703125, 390.398438]
+         pred_range=[-135.967026, 118.176094], true_range=[-932.976562, 404.953125]
+[golden] recorded 466 arrays (setup wide) -> D:\Разобрать\nt\nt_qa\nt312_golden\wide_1.npz
+exit 0 wall 286 s
+--- record_2.log
+head 7599c7c02f1e4796acc365416d2b6f9db1b37d91 (worktree diff:  3 files changed, 123 insertions(+), 15 deletions(-))
+cmd: golden_run.py record D:/Разобрать/nt/nt_qa/nt312_golden/wide_2.npz --setup wide
+   Total sequences: 3477
+   Train sequences: 2160 (batches/epoch: 34)
+   Val sequences:   360   Cal sequences: 360   (purge gap: 80 sequences, fold 2)
+   Test sequences:  360 (batches: 6)
+         pred_range=[-89.260048, 67.899246], true_range=[-831.359375, 436.109375]
+         pred_range=[-96.760780, 58.746788], true_range=[-837.703125, 390.398438]
+         pred_range=[-135.967026, 118.176094], true_range=[-932.976562, 404.953125]
+[golden] recorded 466 arrays (setup wide) -> D:\Разобрать\nt\nt_qa\nt312_golden\wide_2.npz
+exit 0 wall 200 s
+--- comparison
+bit-identical arrays: 466 of 466 ; setup wide
+{'split/train': [0.0, 2159.0, 2160.0], 'split/val': [2239.0, 2598.0, 360.0], 'split/cal': [2678.0, 3037.0, 360.0], 'split/test': [3117.0, 3476.0, 360.0], 'split/gap': [80.0]}

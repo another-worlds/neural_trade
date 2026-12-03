@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import pytest
 
 SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "golden_run.py"
@@ -118,3 +119,70 @@ def test_set_option_parses_yaml_values_and_reaches_run(golden, monkeypatch, tmp_
     assert golden.main(["verify", str(rec), "--set", "X=true", "--set", "Y=2"]) == 0
     assert seen == [{"X": True, "Y": 2}]
     capsys.readouterr()
+
+
+# ---------------------------------------------------------------- NT-312 (4): the wide setup
+def _stub_run(golden, monkeypatch, seen, arrays=None):
+    def fake(repo, extra=None, **kw):
+        seen.append(kw.get("setup", "tiny"))
+        return {k: np.asarray(v, dtype=np.float64) for k, v in (arrays or {"a/x": [1.0]}).items()}
+    monkeypatch.setattr(golden, "run", fake)
+
+
+def test_a_record_stores_its_setup_and_verify_reuses_it(golden, monkeypatch, tmp_path, capsys):
+    """NT-312: ``record --setup wide`` stores the setup; ``verify`` without --setup re-runs that setup, and the
+    stored setup is metadata, never compared as an array."""
+    seen = []
+    _stub_run(golden, monkeypatch, seen)
+    rec = tmp_path / "wide.npz"
+    assert golden.main(["record", str(rec), "--setup", "wide"]) == 0
+    assert str(np.load(rec)[golden.META_KEY]) == "wide"
+    assert golden.main(["verify", str(rec)]) == 0
+    out = capsys.readouterr().out
+    assert seen == ["wide", "wide"]
+    assert "setup wide: compared 1 arrays" in out and golden.META_KEY not in out.split("setup wide:")[1]
+    with pytest.raises(SystemExit, match="recorded with setup wide"):
+        golden.main(["verify", str(rec), "--setup", "tiny"])
+
+
+def test_an_old_record_without_a_setup_verifies_on_the_tiny_setup(golden, monkeypatch, tmp_path, capsys):
+    """The records made before NT-312 (golden_nt117 / nt124 / nt323) carry no setup and stay on the tiny one."""
+    seen = []
+    _stub_run(golden, monkeypatch, seen)
+    rec = tmp_path / "old.npz"
+    np.savez(rec, **{"a/x": np.asarray([1.0])})
+    assert golden.main(["verify", str(rec)]) == 0
+    assert golden.main(["record", str(tmp_path / "new.npz")]) == 0
+    assert seen == ["tiny", "tiny"] and str(np.load(tmp_path / "new.npz")[golden.META_KEY]) == "tiny"
+    capsys.readouterr()
+
+
+def test_the_tiny_setup_is_unchanged(golden):
+    """The old records stay valid only if the tiny setup keeps its overrides and epochs."""
+    assert golden.OVERRIDES == {"MAX_SEQUENCE_COUNT": 3000, "BATCH_SIZE": 64} and golden.EPOCHS == 2
+    assert golden.SETUPS["tiny"] is golden.OVERRIDES
+
+
+def test_the_wide_setup_is_a_timed_walk_forward_fold_with_purge_gaps_on_the_bundled_file(golden):
+    """NT-312 (4): the wide setup trains on the timed layout's fold -2 (not the newest) of the bundled file, with
+    the configured wall-clock blocks and the purge gap between them, on the default OHLCV input with all 14
+    indicator families (D-047)."""
+    from neural_trade.core.config import Config
+    from neural_trade.experiments.dataset import data_layout
+
+    repo = SCRIPT.parent.parent
+    cfg = Config(**dict(golden.WIDE_OVERRIDES, CSV_PATH=str(repo / "binance_btcusdt_1min_ccxt.csv")))
+    assert cfg.FOLD_LAYOUT == "timed" and cfg.FOLD_INDEX == -2
+    assert list(cfg.INPUT_SERIES) == ["open", "high", "low", "close", "volume"]
+    assert len(cfg.INDICATOR_FAMILIES) == 10  # plus ma / macd / rsi / bb from their own fields: 14 families
+    layout = data_layout(cfg)
+    assert len(layout.folds) == 3
+    fold = layout.folds[cfg.FOLD_INDEX]
+    b = fold["blocks"]
+    want = [int(cfg.TRAIN_MINUTES), int(cfg.VAL_MINUTES), int(cfg.CAL_MINUTES), int(cfg.TEST_MINUTES)]
+    assert [b[k]["n"] for k in ("train", "val", "cal", "test")] == want
+    gap = cfg.LOOKBACK + max(cfg.HORIZON_STEPS)
+    for a, nxt in (("train", "val"), ("val", "cal"), ("cal", "test")):
+        assert pd.Timestamp(b[nxt]["first_timestamp"]) - pd.Timestamp(b[a]["last_timestamp"]) == pd.Timedelta(minutes=gap)
+    newest = layout.folds[-1]["blocks"]["test"]["last_timestamp"]
+    assert pd.Timestamp(b["test"]["last_timestamp"]) < pd.Timestamp(newest)

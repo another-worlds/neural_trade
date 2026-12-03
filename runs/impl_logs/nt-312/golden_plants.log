@@ -1,0 +1,150 @@
+git rev-parse HEAD: 7599c7c02f1e4796acc365416d2b6f9db1b37d91
+Each plant is a copy of src/ (plus configs/ and the bundled CSV) with one edit, run with --repo <plant>:
+--- plant p1_gap:
+diff -r -x __pycache__ src/neural_trade/data/plan.py "D:/\320\240\320\260\320\267\320\276\320\261\321\200\320\260\321\202\321\214/nt/nt_qa/nt312_golden/p1_gap/src/neural_trade/data/plan.py"
+94c94
+<     gap_bars = int(config.LOOKBACK) + int(max(config.HORIZON_STEPS))
+---
+>     gap_bars = int(config.LOOKBACK) + int(max(config.HORIZON_STEPS)) + 1  # PLANT
+--- plant p2_atr:
+diff -r -x __pycache__ src/neural_trade/core/config.py "D:/\320\240\320\260\320\267\320\276\320\261\321\200\320\260\321\202\321\214/nt/nt_qa/nt312_golden/p2_atr/src/neural_trade/core/config.py"
+637c637
+<         "atr": [7, 14, 28],
+---
+>         "atr": [7, 14, 29],  # PLANT
+--- plant p3_willr_ulp:
+diff -r -x __pycache__ src/neural_trade/indicators/families_ohlcv.py "D:/\320\240\320\260\320\267\320\276\320\261\321\200\320\260\321\202\321\214/nt/nt_qa/nt312_golden/p3_willr_ulp/src/neural_trade/indicators/families_ohlcv.py"
+138c138
+<         return [tf.clip_by_value(100.0 * (_position_in_range(ctx.close, ll, hh, 0.5) - 1.0), -100.0, 0.0)]
+---
+>         return [tf.clip_by_value(100.00001 * (_position_in_range(ctx.close, ll, hh, 0.5) - 1.0), -100.0, 0.0)]
+=== verify_clean.log
+head 7599c7c02f1e4796acc365416d2b6f9db1b37d91 (worktree diff:  3 files changed, 123 insertions(+), 15 deletions(-))
+cmd: golden_run.py verify D:/Разобрать/nt/nt_312/tests/fixtures/golden_nt312.npz
+   Total sequences: 3477
+   Train sequences: 2160 (batches/epoch: 34)
+   Val sequences:   360   Cal sequences: 360   (purge gap: 80 sequences, fold 2)
+   Test sequences:  360 (batches: 6)
+         pred_range=[-89.260048, 67.899246], true_range=[-831.359375, 436.109375]
+         pred_range=[-96.760780, 58.746788], true_range=[-837.703125, 390.398438]
+         pred_range=[-135.967026, 118.176094], true_range=[-932.976562, 404.953125]
+[golden] setup wide: compared 466 arrays; missing=[] extra=[]
+   ok   calib_lambda/lambda_extended_trend            max|diff|=0
+   ok   calib_lambda/lambda_soft_ece                  max|diff|=0
+   ok   hist/contrib_dir_align                        max|diff|=0
+   ok   hist/contrib_ife                              max|diff|=0
+   ok   hist/contrib_pnl                              max|diff|=0
+   ok   hist/contrib_reg                              max|diff|=0
+   ok   hist/contrib_soft_ece                         max|diff|=0
+   ok   hist/contrib_trend                            max|diff|=0
+   ok   hist/contrib_vac                              max|diff|=0
+   ok   hist/extended_h0                              max|diff|=0
+   ok   hist/extended_h1                              max|diff|=0
+   ok   hist/extended_h2                              max|diff|=0
+   by prefix (ok, fail): calib_lambda=14/0, calibrated=3/0, coverage=3/0, hist=375/0, period=54/0, pred=9/0, split=5/0, temperature=3/0
+{"golden_equal": true, "n_fail": 0, "n_missing": 0}
+exit 0 wall 168 s
+=== verify_p1_gap.log
+head 7599c7c02f1e4796acc365416d2b6f9db1b37d91 (worktree diff:  3 files changed, 123 insertions(+), 15 deletions(-))
+cmd: golden_run.py verify D:/Разобрать/nt/nt_312/tests/fixtures/golden_nt312.npz --repo D:/Разобрать/nt/nt_qa/nt312_golden/p1_gap
+   Total sequences: 3480
+   Train sequences: 2160 (batches/epoch: 34)
+   Val sequences:   360   Cal sequences: 360   (purge gap: 81 sequences, fold 2)
+   Test sequences:  360 (batches: 6)
+         pred_range=[-36.862679, 53.257595], true_range=[-831.359375, 436.109375]
+         pred_range=[-87.756088, 87.428642], true_range=[-837.703125, 390.398438]
+         pred_range=[-225.401016, 93.357643], true_range=[-932.976562, 404.953125]
+[golden] setup wide: compared 466 arrays; missing=[] extra=[]
+   FAIL pred/delta/h2                                 max|diff|=189
+   FAIL pred/delta/h1                                 max|diff|=108
+   FAIL pred/delta/h0                                 max|diff|=101
+   FAIL hist/grad_norm_max_main                       max|diff|=64.8
+   FAIL hist/grad_norm_max_indicator                  max|diff|=34.2
+   FAIL hist/dir_n_h2                                 max|diff|=10
+   FAIL hist/dir_n_h1                                 max|diff|=9
+   FAIL coverage/h1                                   max|diff|=5.4
+   FAIL hist/grad_clip_steps_indicator                max|diff|=3
+   FAIL split/test                                    max|diff|=3
+   FAIL period/keltner_2_period                       max|diff|=2.38
+   FAIL period/donchian_period_2                      max|diff|=2.13
+   by prefix (ok, fail): calib_lambda=7/7, calibrated=0/3, coverage=1/2, hist=155/220, period=0/54, pred=0/9, split=1/4, temperature=0/3
+{"golden_equal": false, "n_fail": 302, "n_missing": 0}
+exit 1 wall 408 s
+=== verify_p2_atr.log
+head 7599c7c02f1e4796acc365416d2b6f9db1b37d91 (worktree diff:  3 files changed, 123 insertions(+), 15 deletions(-))
+cmd: golden_run.py verify D:/Разобрать/nt/nt_312/tests/fixtures/golden_nt312.npz --repo D:/Разобрать/nt/nt_qa/nt312_golden/p2_atr
+   Total sequences: 3477
+   Train sequences: 2160 (batches/epoch: 34)
+   Val sequences:   360   Cal sequences: 360   (purge gap: 80 sequences, fold 2)
+   Test sequences:  360 (batches: 6)
+         pred_range=[-96.527092, 68.680054], true_range=[-831.359375, 436.109375]
+         pred_range=[-90.913177, 68.420135], true_range=[-837.703125, 390.398438]
+         pred_range=[-148.171356, 101.887993], true_range=[-932.976562, 404.953125]
+[golden] setup wide: compared 466 arrays; missing=[] extra=[]
+   FAIL pred/delta/h2                                 max|diff|=54.4
+   FAIL pred/delta/h0                                 max|diff|=36
+   FAIL pred/delta/h1                                 max|diff|=26.8
+   FAIL hist/grad_norm_max_indicator                  max|diff|=26.2
+   FAIL hist/grad_norm_max_main                       max|diff|=14
+   FAIL hist/grad_clip_steps_indicator                max|diff|=1
+   FAIL hist/grad_clip_steps_main                     max|diff|=1
+   FAIL period/donchian_period_1                      max|diff|=0.991
+   FAIL period/atr_period_2                           max|diff|=0.85
+   FAIL period/donchian_period_2                      max|diff|=0.634
+   FAIL hist/grad_global_norm                         max|diff|=0.551
+   FAIL period/willr_period_1                         max|diff|=0.543
+   by prefix (ok, fail): calib_lambda=7/7, calibrated=0/3, coverage=3/0, hist=190/185, period=0/54, pred=0/9, split=5/0, temperature=0/3
+{"golden_equal": false, "n_fail": 261, "n_missing": 0}
+exit 1 wall 416 s
+=== verify_p3_willr_ulp.log
+head 7599c7c02f1e4796acc365416d2b6f9db1b37d91 (worktree diff:  3 files changed, 123 insertions(+), 15 deletions(-))
+cmd: golden_run.py verify D:/Разобрать/nt/nt_312/tests/fixtures/golden_nt312.npz --repo D:/Разобрать/nt/nt_qa/nt312_golden/p3_willr_ulp
+   Total sequences: 3477
+   Train sequences: 2160 (batches/epoch: 34)
+   Val sequences:   360   Cal sequences: 360   (purge gap: 80 sequences, fold 2)
+   Test sequences:  360 (batches: 6)
+         pred_range=[-91.126045, 66.941429], true_range=[-831.359375, 436.109375]
+         pred_range=[-97.662209, 60.509586], true_range=[-837.703125, 390.398438]
+         pred_range=[-139.407883, 120.152077], true_range=[-932.976562, 404.953125]
+[golden] setup wide: compared 466 arrays; missing=[] extra=[]
+   FAIL pred/delta/h2                                 max|diff|=9.92
+   FAIL pred/delta/h1                                 max|diff|=7.78
+   FAIL pred/delta/h0                                 max|diff|=5.9
+   FAIL period/willr_period_2                         max|diff|=0.693
+   FAIL hist/grad_global_norm                         max|diff|=0.538
+   FAIL hist/grad_norm_max_indicator                  max|diff|=0.504
+   FAIL hist/grad_norm_max_main                       max|diff|=0.483
+   FAIL period/stoch_0_k_period                       max|diff|=0.368
+   FAIL hist/val_nll_loss                             max|diff|=0.347
+   FAIL period/donchian_period_0                      max|diff|=0.211
+   FAIL hist/val_nll_h2                               max|diff|=0.203
+   FAIL hist/val_loss                                 max|diff|=0.167
+   by prefix (ok, fail): calib_lambda=14/0, calibrated=0/3, coverage=3/0, hist=206/169, period=1/53, pred=0/9, split=5/0, temperature=0/3
+{"golden_equal": false, "n_fail": 237, "n_missing": 0}
+exit 1 wall 393 s
+=== tiny_p1_gap.log
+head 7599c7c02f1e4796acc365416d2b6f9db1b37d91 (worktree diff:  3 files changed, 123 insertions(+), 15 deletions(-))
+cmd: golden_run.py verify D:/Разобрать/nt/nt_312/tests/fixtures/golden_nt323.npz --repo D:/Разобрать/nt/nt_qa/nt312_golden/p1_gap
+   Total sequences: 3000
+   Train sequences: 1864 (batches/epoch: 30)
+   Val sequences:   198   Cal sequences: 198   (purge gap: 80 sequences, fold 5)
+   Test sequences:  500 (batches: 8)
+         pred_range=[-165.698380, 132.302429], true_range=[-450.296875, 743.109375]
+         pred_range=[-122.520576, 154.252396], true_range=[-536.187500, 1133.867188]
+         pred_range=[-166.963593, 209.029373], true_range=[-600.976562, 1293.578125]
+[golden] setup tiny: compared 461 arrays; missing=[] extra=['split/cal', 'split/gap', 'split/test', 'split/train', 'split/val']
+   ok   calib_lambda/lambda_extended_trend            max|diff|=0
+   ok   calib_lambda/lambda_soft_ece                  max|diff|=0
+   ok   hist/contrib_dir_align                        max|diff|=0
+   ok   hist/contrib_ife                              max|diff|=0
+   ok   hist/contrib_pnl                              max|diff|=0
+   ok   hist/contrib_reg                              max|diff|=0
+   ok   hist/contrib_soft_ece                         max|diff|=0
+   ok   hist/contrib_trend                            max|diff|=0
+   ok   hist/contrib_vac                              max|diff|=0
+   ok   hist/extended_h0                              max|diff|=0
+   ok   hist/extended_h1                              max|diff|=0
+   ok   hist/extended_h2                              max|diff|=0
+   by prefix (ok, fail): calib_lambda=14/0, calibrated=3/0, coverage=3/0, hist=375/0, period=54/0, pred=9/0, temperature=3/0
+{"golden_equal": true, "n_fail": 0, "n_missing": 0}
+exit 0 wall 289 s
