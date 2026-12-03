@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Хаб: доска видения</title>
+<style>
+/* The hub's G0 vision board (2026-12-03), in the format of the owner's Infospace boards: a gate report that reads as one
+   story in the order of the reader's questions; three levels of detail (eight lines, the chapters, the parts that
+   unfold); every number tagged measured, estimate, vision, concept or unverified, and computed from the data files at
+   build time; every date computed from the plan and the pace switch. */
+:root{--bg:#070a14;--surface:#0e1426;--surface2:#151d36;--ink:#eaf0fb;--ink2:#b7c2da;--muted:#8a99b8;--line:#243052;
+  --brand:#8ab6ff;--soft:#121a30;--m:#3ddc97;--m-bg:#0c2a1f;--e:#c3cee4;--e-bg:#18213a;--v:#c3a2ff;--v-bg:#1d1838;
+  --u:#ffc34d;--u-bg:#2b2208;--bad:#ff8f8f;--bad-bg:#2c1113;--c-plan:#5f93f0;--c-done:#2fb880;
+  --display:"Space Grotesk","Segoe UI",system-ui,sans-serif;--body:"Inter","Segoe UI",system-ui,sans-serif;--mono:"IBM Plex Mono",Consolas,ui-monospace,monospace;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--body);margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding:26px max(16px,env(safe-area-inset-right,0px)) 72px max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:64px}
+h1,h2,h3,h4{font-family:var(--display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.08}
+h2{font-size:clamp(22px,3vw,30px);line-height:1.15;font-weight:600}
+h3{font-size:19px;line-height:1.25;font-weight:600}
+h4{font-size:16px;line-height:1.3;font-weight:600}
+p{margin:0;max-width:72ch}
+a{color:var(--brand)}
+.eyebrow{font:600 12.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.lead{font-size:18px;color:var(--ink2);max-width:80ch}
+.lead b{color:var(--ink)}
+.small{font-size:14.5px;color:var(--ink2)}
+.small b{color:var(--ink)}
+.src{font:500 12.5px/1.4 var(--mono);color:var(--muted)}
+.tag{display:inline-flex;align-items:center;gap:6px;font:600 11.5px/1 var(--mono);padding:4px 7px;border-radius:5px;border:1px solid;white-space:nowrap;vertical-align:middle}
+.tag::before{content:"";width:7px;height:7px;border-radius:50%;flex:none}
+.tag.m{color:var(--m);border-color:var(--m);background:var(--m-bg)}.tag.m::before{background:var(--m)}
+.tag.e{color:var(--e);border-color:var(--e);background:repeating-linear-gradient(135deg,var(--e-bg) 0 4px,transparent 4px 8px)}.tag.e::before{box-shadow:0 0 0 1.2px var(--e) inset}
+.tag.v{color:var(--v);border-color:var(--v);border-style:dashed}.tag.v::before{box-shadow:0 0 0 1.5px var(--v) inset}
+.tag.c{color:var(--v);border-color:var(--v);background:var(--v-bg)}.tag.c::before{background:var(--v)}
+.tag.u{color:var(--u);border-color:var(--u);border-style:dashed;background:var(--u-bg)}.tag.u::before{box-shadow:0 0 0 1.5px var(--u) inset}
+.chapters{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px solid var(--line)}
+.chapters .in{max-width:1180px;margin:0 auto;padding:7px 16px;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.chapters a{flex:none;display:inline-flex;align-items:center;gap:7px;font:600 13.5px/1 var(--body);text-decoration:none;color:var(--ink2);padding:8px 11px;border-radius:999px;border:1px solid transparent}
+.chapters a b{font:600 12px/1 var(--mono);color:var(--muted)}
+.chapters a[aria-current="true"]{background:var(--surface);border-color:var(--brand);color:var(--ink)}
+.chapter{scroll-margin-top:60px;display:flex;flex-direction:column;gap:18px;min-width:0}
+.chead{display:grid;grid-template-columns:auto 1fr;gap:2px 16px;align-items:start}
+.cnum{grid-row:1 / span 2;font:700 clamp(38px,5.4vw,54px)/.95 var(--display);color:var(--brand)}
+.cq{font:600 12.5px/1.3 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding-top:4px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px 13px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.tile .big{font:600 clamp(26px,3.2vw,34px)/1.05 var(--body);letter-spacing:-.02em}
+.tile .what{font-size:14.5px;line-height:1.4;color:var(--ink2)}
+.tile .ft{margin-top:auto;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.decide{display:grid;grid-template-columns:1.25fr 1fr;gap:16px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.box.key{border-color:var(--brand);border-width:2px}
+.box ul,.box ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.story{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
+.story a{display:grid;grid-template-columns:26px 150px 1fr auto;gap:12px;align-items:baseline;padding:11px 16px;text-decoration:none;color:var(--ink);border-top:1px solid var(--line)}
+.story li:first-child a{border-top:0}
+.story a:hover{background:var(--soft)}
+.story .n{font:700 15px/1 var(--mono);color:var(--brand)}
+.story .k{font:600 12px/1.3 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.story .go{color:var(--brand);font:600 13px/1 var(--mono)}
+.path{display:flex;flex-wrap:wrap;align-items:center;gap:8px 4px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.path .ph{height:32px;border-radius:6px;display:flex;align-items:center;justify-content:center;font:600 12px/1 var(--mono);color:var(--ink);border:1.6px solid var(--c-plan);background:var(--soft);padding:0 10px}
+.path .gt{display:flex;flex-direction:column;align-items:center;gap:4px;width:44px}
+.path .gt i{width:13px;height:13px;border:2.2px solid var(--ink);transform:rotate(45deg);background:var(--surface)}
+.path .gt.now i{background:var(--ink)}
+.path .gt small{font:600 11px/1 var(--mono);color:var(--ink2)}
+.path .cov{display:flex;gap:4px;align-items:center;outline:2px solid var(--brand);outline-offset:5px;border-radius:8px;position:relative;margin:0 10px}
+.path .cov b{position:absolute;top:-26px;left:0;font:600 12px/1 var(--mono);color:var(--brand);white-space:nowrap}
+.path .cap{flex-basis:100%;font-size:13.5px;color:var(--ink2);margin-top:12px}
+details.fold{border:1px solid var(--line);border-radius:12px;background:var(--surface);min-width:0}
+details.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 14px;font:600 15px/1.3 var(--body)}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::after{content:"раскрыть ↓";margin-left:auto;font:600 12px/1 var(--mono);color:var(--brand);white-space:nowrap}
+details.fold[open]>summary::after{content:"свернуть ↑"}
+details.fold>.fb{padding:2px 14px 14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.pmap{display:grid;grid-template-columns:1fr auto 1.3fr auto 1fr;gap:10px;align-items:stretch}
+.band{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.band .bn{font:600 12px/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.band .it{font-size:14px;color:var(--ink)}
+.band .it small{display:block;color:var(--muted);font-size:12.5px}
+.band .chip{display:inline-block;margin:2px 4px 2px 0;padding:5px 9px;border-radius:999px;border:1px solid var(--line);background:var(--soft);font:600 13px/1 var(--body);color:var(--ink)}
+.arrow{display:flex;align-items:center;color:var(--brand);font-size:22px}
+.princ{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pr{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:7px}
+.pr h4 b{font:700 13px/1 var(--mono);color:var(--brand);margin-right:8px}
+.pr p{font-size:14.5px;color:var(--ink2)}
+.std{display:flex;flex-wrap:wrap;gap:5px}
+.std a,.std span{font:600 11.5px/1 var(--mono);padding:4px 7px;border-radius:5px;border:1px solid var(--line);color:var(--ink2);text-decoration:none;background:var(--soft)}
+.std a:hover{border-color:var(--brand);color:var(--ink)}
+.inputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+table.tb{width:100%;border-collapse:collapse;font-size:14px}
+table.tb th{font:600 12px/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left;padding:5px 10px 7px 0;border-bottom:1px solid var(--line)}
+table.tb td{padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top;color:var(--ink2)}
+table.tb td:first-child{color:var(--ink);font-weight:600}
+.tscroll{overflow-x:auto}
+.relay{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.relay header{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline}
+.relay header b{font:700 13px/1 var(--mono);color:var(--brand)}
+.steps{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(150px,1fr);gap:8px;overflow-x:auto;padding-bottom:4px}
+.st{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 10px;display:flex;flex-direction:column;gap:4px;min-width:0;position:relative}
+.st .sn{font:700 12px/1 var(--mono);color:var(--ink)}
+.st .sr{font:600 11.5px/1.2 var(--mono);color:var(--brand)}
+.st .io{font-size:12.5px;color:var(--ink2);line-height:1.35}
+.st .ck{font-size:12px;color:var(--m)}
+.st .rec{font:500 11px/1.3 var(--mono);color:var(--muted)}
+.st.owner{border-color:#8a6a24;background:rgba(138,106,36,.14)}
+.rules{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;color:var(--ink2)}
+.gradefig{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.gradefig svg{width:100%;height:auto;display:block}
+details.scr{background:var(--surface);border:1px solid var(--line);border-radius:14px;min-width:0}
+details.scr>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:150px 1fr auto auto;gap:14px;align-items:center;padding:10px 14px 10px 10px}
+details.scr>summary::-webkit-details-marker{display:none}
+details.scr>summary::after{content:"раскрыть ↓";font:600 12px/1 var(--mono);color:var(--brand);white-space:nowrap}
+details.scr[open]>summary::after{content:"свернуть ↑"}
+.thumb{aspect-ratio:16/10;border-radius:8px;border:1px solid var(--line);background:#04070d center top/cover no-repeat}
+.sm{display:flex;flex-direction:column;gap:4px;min-width:0}
+.sm .sn{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px}
+.sm .sn .n{font:600 12.5px/1 var(--mono);color:var(--muted)}
+.sm .sn strong{font:600 18px/1.2 var(--display)}
+.sm .one{font-size:14.5px;color:var(--ink2)}
+.sm .bi{font:500 12.5px/1.35 var(--mono);color:var(--muted)}
+.sg{display:flex;flex-direction:column;align-items:flex-end;gap:4px;white-space:nowrap}
+.sg .gr{font:600 17px/1 var(--body)}
+.sg .gr small{font:500 12px/1 var(--mono);color:var(--muted)}
+.sb{padding:6px 18px 18px;display:flex;flex-direction:column;gap:14px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+figure{margin:0;display:flex;flex-direction:column;gap:7px;min-width:0}
+figcaption{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font:600 12px/1 var(--mono);letter-spacing:.08em;color:var(--muted)}
+figcaption b{color:var(--ink)}
+.shot{display:block;width:100%;aspect-ratio:16/10;border-radius:10px;border:1px solid var(--line);background:#04070d center top/cover no-repeat;cursor:zoom-in;padding:0}
+.none{aspect-ratio:16/10;border-radius:10px;border:1.5px dashed var(--line);display:grid;place-items:center;text-align:center;padding:16px;color:var(--muted)}
+.none b{display:block;font:600 17px/1.3 var(--display);color:var(--ink2)}
+.crit{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;font:600 11.5px/1 var(--mono);text-align:center}
+.crit div{padding:6px 0;border-radius:5px;background:var(--soft);border:1px solid var(--line);color:var(--ink2)}
+.crit div.lo{color:var(--bad);border-color:var(--bad);background:var(--bad-bg)}.crit div.hi{color:var(--m);border-color:var(--m);background:var(--m-bg)}
+.crit .h{background:none;border:0;color:var(--muted);font-size:10.5px}
+.changes{margin:0;padding-left:20px;color:var(--ink2);font-size:14.5px;display:flex;flex-direction:column;gap:4px}
+.jr{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.jr header{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline}
+.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.fr{display:flex;flex-direction:column;gap:6px;min-width:0}
+.fr .crop{display:block;aspect-ratio:16/10;border-radius:9px;border:1px solid var(--line);background-color:#04070d;background-repeat:no-repeat;cursor:zoom-in;padding:0;width:100%}
+.fr .cap{font-size:14px;line-height:1.35;color:var(--ink2)}
+.fr .cap b{font:600 12px/1 var(--mono);color:var(--brand);margin-right:6px}
+.tlbox{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.seg{display:inline-grid;grid-template-columns:repeat(3,auto);border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--soft)}
+.seg button{font:600 13px/1.2 var(--body);color:var(--ink2);background:none;border:0;border-left:1px solid var(--line);padding:8px 12px;cursor:pointer;text-align:left}
+.seg button:first-child{border-left:0}
+.seg button small{display:block;font:500 11.5px/1.3 var(--mono);color:var(--muted)}
+.seg button[aria-checked="true"]{background:var(--surface);color:var(--ink);box-shadow:inset 0 -3px 0 var(--brand)}
+.tl svg{width:100%;height:auto;display:block}
+.phase{display:grid;grid-template-columns:44px 1fr;gap:4px 14px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--surface)}
+.phase .pid{font:600 14px/1.2 var(--mono);color:var(--brand)}
+.phase h4 small{font:500 12.5px var(--mono);color:var(--muted);margin-left:8px}
+.phase p{font-size:14.5px;color:var(--ink2)}
+.phase ul{margin:4px 0 0;padding-left:18px;color:var(--ink2);font-size:14px}
+.gate{display:grid;grid-template-columns:44px 1fr;gap:4px 14px;border:1px solid var(--line);border-left:4px solid var(--ink);border-radius:12px;padding:10px 14px;background:var(--surface)}
+.gate .gi{font:600 14px/1.2 var(--mono)}
+.gate .gd{grid-column:2;font:500 12.5px/1.35 var(--mono);color:var(--muted)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.risk{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:auto auto 1fr;gap:6px 10px;align-items:baseline;align-content:start}
+.risk .rn{font:700 13px/1 var(--mono);color:var(--muted)}
+.risk .lv{font:600 11.5px/1 var(--mono);padding:4px 6px;border-radius:5px;border:1px solid}
+.risk .lv.h{color:var(--bad);border-color:var(--bad);background:var(--bad-bg)}.risk .lv.md{color:var(--u);border-color:var(--u);background:var(--u-bg)}
+.risk p{grid-column:1 / -1;font-size:14.5px;color:var(--ink2)}
+.risk p b{color:var(--ink)}
+.q{border-top:1px solid var(--line);padding:11px 0;display:grid;grid-template-columns:34px 70px 1fr;gap:3px 10px}
+.q .qn{font:600 13px/1.5 var(--mono);color:var(--muted)}
+.q .qw{font:600 12px/1.6 var(--mono);color:var(--brand)}
+.q b{font-weight:600}
+.q span.qa{grid-column:3;font-size:14.5px;color:var(--ink2)}
+.foot{font-size:13.5px;color:var(--muted);display:flex;flex-direction:column;gap:6px}
+.foot ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:3px;font:500 12px/1.4 var(--mono)}
+.foot ol a{word-break:break-all}
+#lb{position:fixed;inset:0;background:rgba(3,5,10,.94);z-index:50;display:flex;flex-direction:column}
+#lb[hidden]{display:none}
+#lb .bar{display:flex;align-items:center;gap:12px;padding:10px 16px;color:#e9effb;font:600 14px/1.2 var(--body)}
+#lb .bar span{flex:1}
+#lb button{font:600 14px/1 var(--body);color:#e9effb;background:#1a2440;border:1px solid #5a6b96;border-radius:8px;padding:9px 13px;cursor:pointer}
+#lb .view{flex:1;overflow:auto;padding:0 16px 16px}
+#lb img{display:block;width:100%;height:auto;border-radius:8px}
+.tip{position:fixed;z-index:60;max-width:300px;background:#e9effb;color:#0b1020;font:500 13px/1.4 var(--body);padding:8px 10px;border-radius:8px;pointer-events:none;display:none}
+@media (max-width:980px){.pmap{grid-template-columns:1fr}.arrow{justify-content:center;transform:rotate(90deg)}.inputs{grid-template-columns:1fr}}
+@media (max-width:760px){
+  .wrap{gap:48px}
+  .chapters a:not([aria-current="true"]) span{display:none}
+  .decide,.pair,.grid2,.princ{grid-template-columns:1fr}
+  .tiles{grid-template-columns:1fr 1fr}
+  .story a{grid-template-columns:22px 1fr auto;gap:2px 10px}.story .k{grid-column:2}.story .t{grid-column:2}.story .go{grid-column:3;grid-row:1 / span 2}
+  details.scr>summary{grid-template-columns:90px 1fr;gap:10px}details.scr>summary .sg{grid-column:2;flex-direction:row;align-items:baseline;justify-content:flex-start;gap:10px}
+  details.scr>summary::after{grid-column:2}
+  .crit{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .q{grid-template-columns:30px 1fr}.q .qw{grid-column:2}.q span.qa,.q b{grid-column:2}
+}
+</style>
+</head>
+<body>
+<nav class="chapters" aria-label="Главы"><div class="in" id="chapters">
+  <a href="#decision"><b>1</b><span>Решение</span></a><a href="#idea"><b>2</b><span>Идея</span></a><a href="#work"><b>3</b><span>Работа</span></a>
+  <a href="#screens"><b>4</b><span>Экраны</span></a><a href="#journeys"><b>5</b><span>Сценарии</span></a><a href="#plan"><b>6</b><span>План</span></a>
+  <a href="#risks"><b>7</b><span>Риски</span></a><a href="#decisions"><b>8</b><span>Ваши решения</span></a>
+</div></nav>
+<div class="wrap">
+
+<header class="chapter" id="decision">
+  <span class="eyebrow" id="eyebrow"></span>
+  <h1>Утвердить G0 — перестроить хаб вокруг работы ролей?</h1>
+  <p class="lead" id="reco"></p>
+  <div class="tiles" id="tiles"></div>
+  <div class="path" id="path"></div>
+  <div class="decide">
+    <div class="box key">
+      <h3>Что покрывает одно «да»</h3>
+      <ol id="yes"></ol>
+      <p class="small"><b>Как сказать «да»:</b> напишите в чате «G0 утверждено». Ответы главы 8 можно дать сразу; где ответа нет, действует умолчание.</p>
+      <p class="small"><b>Без отдельного «да» не начинается:</b> трата GPU сверх лимитов, публикация наружу, перенос задач в другие системы, правка хабов
+        других проектов.</p>
+      <p class="small"><span class="tag e">оценка</span> Даты считаются из плана главы 6 и темпа, который вы выбираете. <a href="#plan">План на календаре →</a></p>
+    </div>
+    <div class="box">
+      <h3>Если пока не утверждаете</h3>
+      <p class="small">Напишите в чате, что поменять первым: идею (глава 2), работу ролей (глава 3), экран (глава 4) или план (глава 6).</p>
+      <h3>Как читать</h3>
+      <p class="small">Три уровня. Полминуты — восемь строк ниже. Десять минут — главы. Всё — каждая часть раскрывается, каждая картинка открывается целиком.</p>
+      <div class="legend"><span class="tag m">измерено</span><span class="tag e">оценка</span><span class="tag v">видение</span><span class="tag c">концепт</span><span class="tag u">не проверено</span></div>
+      <p class="src">измерено — число посчитано из файла или журнала · оценка — суждение · видение — цель · концепт — картинка видения, ничего из неё
+        не построено · не проверено — источник не открыт</p>
+    </div>
+  </div>
+  <div class="chapter" style="gap:10px"><h3>История в восьми строках</h3><ol class="story" id="story"></ol></div>
+</header>
+
+<section class="chapter" id="idea">
+  <div class="chead"><span class="cnum">2</span><span class="cq">Что такое хаб теперь?</span>
+    <h2>Пункт управления, построенный вокруг работы ролей, где каждый факт выведен из источника правды</h2></div>
+  <p class="lead" id="thesis"></p>
+  <div class="pmap" id="pmap"></div>
+  <h3>Из чего это видение</h3>
+  <div class="inputs" id="inputs"></div>
+  <h3>Десять принципов</h3>
+  <p class="small">Каждый принцип опирается на стандарты индустрии; чип стандарта ведёт к источнику, открытому в исследовании этого дня.</p>
+  <div class="princ" id="princ"></div>
+  <h3>Что видение берёт из стандартов</h3>
+  <p class="small">Не методологию целиком, а механизмы, которые решают наши задачи. Остальное записано в таблице ниже как «лишнее здесь».</p>
+  <div class="princ" id="take"></div>
+  <details class="fold"><summary>Все элементы стандартов: что берём и что считаем лишним</summary><div class="fb" id="cross"></div></details>
+</section>
+
+<section class="chapter" id="work">
+  <div class="chead"><span class="cnum">3</span><span class="cq">Как устроена работа?</span>
+    <h2>Семь ролей и пять эстафет: интерфейс строится вокруг них</h2></div>
+  <p class="lead">Каждый шаг эстафеты — это роль, вход, выход, проверка и запись. Каждый экран хаба — станция эстафеты: на нём роль видит свой
+    мяч и передаёт его дальше. Жёлтым отмечены шаги, где мяч у вас. <span class="tag v">видение</span></p>
+  <div class="tscroll"><table class="tb" id="roles"></table></div>
+  <div id="relays" style="display:flex;flex-direction:column;gap:12px"></div>
+  <div class="box"><h3>Правила, общие для всех эстафет</h3><ul class="rules" id="rules"></ul>
+    <p class="src">Это не новые правила: так проект уже работает (OPERATING_MODEL, D-016, D-060, D-061, D-074, D-077). Хаб делает их видимыми.</p></div>
+</section>
+
+<section class="chapter" id="screens">
+  <div class="chead"><span class="cnum">4</span><span class="cq">Что я увижу?</span><h2 id="scrh"></h2></div>
+  <p class="lead">Для каждого экрана — сегодняшний хаб рядом с концептом. Каждый концепт — картинка на настоящих данных проекта; ничего ещё не
+    построено. <span class="tag c">концепт</span></p>
+  <div class="gradefig" id="grades"></div>
+  <div id="rows" style="display:flex;flex-direction:column;gap:10px"></div>
+</section>
+
+<section class="chapter" id="journeys">
+  <div class="chead"><span class="cnum">5</span><span class="cq">Как этим пользоваться?</span><h2>Три сценария от начала до конца</h2></div>
+  <p class="lead">Каждый кадр вырезан из концепта главы 4. Под кадром — кто действует: ● человек, ◆ агент, ◌ система. Сценарии подтверждаются
+    настоящими снимками на воротах G2. <span class="tag c">концепт</span></p>
+  <div id="jrs" style="display:flex;flex-direction:column;gap:14px"></div>
+</section>
+
+<section class="chapter" id="plan">
+  <div class="chead"><span class="cnum">6</span><span class="cq">Когда и как строим?</span><h2>Четыре фазы и четыре ворот</h2></div>
+  <p class="lead">Каждая фаза кончается тем, что вы можете увидеть, и на каждых воротах вы решаете снова. Даты следуют из двух чисел: темпа
+    сессий, который вы выбираете, и числа сессий фазы — это оценка.</p>
+  <div class="tlbox">
+    <div style="display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between">
+      <h3>План на календаре</h3>
+      <div class="seg" role="radiogroup" aria-label="Темп" id="pace"></div>
+    </div>
+    <div class="tl" id="tl"></div>
+    <p class="src" id="pacenote"></p>
+  </div>
+  <div id="phases" style="display:flex;flex-direction:column;gap:10px"></div>
+</section>
+
+<section class="chapter" id="risks">
+  <div class="chead"><span class="cnum">7</span><span class="cq">Что может пойти не так?</span><h2 id="riskh"></h2></div>
+  <div class="grid2" id="riskgrid"></div>
+</section>
+
+<section class="chapter" id="decisions">
+  <div class="chead"><span class="cnum">8</span><span class="cq">Что нужно решить?</span><h2 id="dech"></h2></div>
+  <p class="lead">Решения доски — с моментом, когда нужен ответ, рекомендацией и умолчанием. Уже открытые вопросы проекта остаются на экране «Решения».</p>
+  <div class="box" id="declist"></div>
+</section>
+
+<footer class="foot" id="foot"></footer>
+</div>
+<div id="lb" hidden><div class="bar"><span id="lbt"></span><button type="button" id="lbx">Закрыть</button></div><div class="view"><img id="lbi" alt=""></div></div>
+<div class="tip" id="tip"></div>
+<script>
+const DATA = /*__DATA__*/{};
+(function(){
+"use strict";
+const $ = (q, r) => (r || document).querySelector(q), $$ = (q, r) => Array.from((r || document).querySelectorAll(q));
+const H = (tag, attrs, parent, html) => { const e = document.createElement(tag); if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]); if (html != null) e.innerHTML = html; if (parent) parent.appendChild(e); return e; };
+const S = (tag, attrs, parent, text) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; };
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const ru = (v, d) => Number(v).toFixed(d == null ? 1 : d).replace(".", ",");
+const plural = (n, a, b, c) => { const x = n % 10, y = n % 100; return x === 1 && y !== 11 ? a : (x >= 2 && x <= 4 && (y < 12 || y > 14) ? b : c); };
+const D = DATA, C = D.content, P = D.project, W = D.owner, R = D.review;
+const NOW = new Date(D.now + "T12:00:00");
+const fmt = d => d.toLocaleDateString("ru-RU", {day: "numeric", month: "short"});
+const IMG = k => D.imgs[k] || "";
+const TIP = $("#tip");
+function tipOn(node, html){ node.addEventListener("mousemove", e => { TIP.innerHTML = html; TIP.style.display = "block";
+  TIP.style.left = Math.min(innerWidth - 310, e.clientX + 12) + "px"; TIP.style.top = (e.clientY + 14) + "px"; }); node.addEventListener("mouseleave", () => TIP.style.display = "none"); }
+function lb(key, title){ $("#lbi").src = IMG(key + "-full") || IMG(key); $("#lbt").textContent = title; $("#lb").hidden = false; }
+$("#lbx").onclick = () => { $("#lb").hidden = true; };
+addEventListener("keydown", e => { if (e.key === "Escape") $("#lb").hidden = true; });
+
+// ---- numbers used across chapters, all from the data files
+const nt = (W.projects || {}).neural_trade || {};
+const others = (D.portfolio.projects || []).filter(p => !p.this && p.key && (W.projects || {})[p.key]);
+const top = others.sort((a, b) => W.projects[b.key].last_30_days_active - W.projects[a.key].last_30_days_active)[0];
+const tr = top ? Object.assign({name: top.name}, W.projects[top.key]) : {};
+const live = P.questions.filter(q => q.state === "live").length, parked = P.questions.filter(q => q.state === "parked").length;
+const rv = R ? Object.fromEntries(R.screens.map(s => [s.id, s])) : {};
+const atTarget = R ? C.screens.filter(s => (rv[s.id] || {}).avg >= 4).length : null;
+
+// ---- chapter 1
+$("#eyebrow").textContent = `Ворота G0 · доска видения хаба · ${NOW.toLocaleDateString("ru-RU", {day: "numeric", month: "long", year: "numeric"})} · приватно`;
+$("#reco").innerHTML = `<b>Моя рекомендация: утвердить.</b> Видение нарисовано для ${C.screens.length} экранов. Каждая роль получает свой стол,
+  каждый процесс — эстафету, каждый факт — источник.`;
+[[`${C.screens.length}`, `экранов нарисовано на настоящих данных проекта`, "c", "концепт"],
+ [R ? `${atTarget} из ${C.screens.length}` : "—", `экранов концепта достигают цели 4,0 у независимого рецензента`, "e", "оценка"],
+ [`${nt.last_30_days_active || "—"} из 30`, `дней с вашими сообщениями в этом проекте за последний месяц`, "m", "измерено"],
+ [`${live}`, `вопросов ждут вашего ответа сейчас, ещё ${parked} отложены`, "m", "измерено"]]
+ .forEach(([b, w, t, tt]) => H("div", {class: "tile"}, $("#tiles"), `<div class="big">${b}</div><div class="what">${w}</div><div class="ft"><span class="tag ${t}">${tt}</span></div>`));
+(function(){ const el = $("#path"); const g = id => `<div class="gt${id === "G0" ? " now" : ""}"><i></i><small>${id}</small></div>`;
+  el.innerHTML = g("G0") + `<div class="cov"><b>одно «да» покрывает</b><div class="ph">P0</div>${g("G1")}<div class="ph">P1</div></div>` + g("G2") +
+    `<div class="ph" style="opacity:.55">P2</div>` + g("G3") + `<div class="ph" style="opacity:.55">P3</div>` + g("G4") +
+    `<div class="cap">Фазы и ворота от вашего «да» до портфеля. Рамка — что покрывает одно «да»: основа данных и стол со эстафетами; на воротах G2 вы решаете снова.</div>`; })();
+C.phases.slice(0, 2).forEach(p => H("li", null, $("#yes"), `<b>${p.id} · ${esc(p.name)}.</b> ${esc(p.see)}`));
+const STORY = [["decision", "Решение", "Утвердить G0: перестроить хаб вокруг работы ролей"], ["idea", "Идея", "Хаб — место работы, факты выведены из источников"],
+  ["work", "Работа", "Семь ролей и пять эстафет — основа интерфейса"], ["screens", "Экраны", R ? `${C.screens.length} концептов, ${atTarget} на цели рецензента` : `${C.screens.length} концептов`],
+  ["journeys", "Сценарии", "Утро владельца, гипотеза до вердикта, новичок за полчаса"], ["plan", "План", "Четыре фазы, ворота на каждой"],
+  ["risks", "Риски", `${C.risks.length} риска, ${C.risks.filter(r => r.lv === "h").length} высоких`], ["decisions", "Ваши решения", `${C.decisions.length} вопросов, у каждого умолчание`]];
+STORY.forEach(([id, k, t], i) => H("li", null, $("#story"), `<a href="#${id}"><span class="n">${i + 1}</span><span class="k">${k}</span><span class="t">${esc(t)}</span><span class="go">→</span></a>`));
+
+// ---- chapter 2
+$("#thesis").innerHTML = esc(C.thesis) + ' <span class="tag v">видение</span>';
+(function(){ const M = C.map;
+  $("#pmap").innerHTML = `<div class="band"><span class="bn">Источники правды</span>${M.sources.map(([a, b]) => `<div class="it">${esc(a)}<small>${esc(b)}</small></div>`).join("")}</div>
+    <div class="arrow">→</div><div class="band"><span class="bn">Модули хаба — виды, а не копии</span><div>${M.modules.map(([a]) => `<span class="chip">${esc(a)}</span>`).join("")}</div>
+    <p class="small">Каждый модуль читает свой источник при сборке; сборка падает, если вид и источник расходятся.</p></div>
+    <div class="arrow">→</div><div class="band"><span class="bn">Роли</span>${M.roles.map(r => `<div class="it">${esc(r)}</div>`).join("")}</div>`; })();
+(function(){ const X = D.standards;
+  const box = (title, tag, tagt, lines) => H("div", {class: "box"}, $("#inputs"), `<h4>${title}</h4>${lines.map(l => `<p class="small">${l}</p>`).join("")}<div class="legend"><span class="tag ${tag}">${tagt}</span></div>`);
+  box("Стандарты индустрии", X ? "m" : "u", X ? "проверено в исследовании" : "не проверено", X ? [`${X.items.length} элементов стандартов из ${X.areas} областей; ${X.confirmed} подтверждены проверкой, ${X.refuted} опровергнуты и убраны.`,
+    "Управление проектами и портфелем, жизненный цикл ML, метрики поставки и командной работы, переносимость."] : ["Исследование ещё идёт."]);
+  box("Специфика проекта", "m", "измерено", [`В бэклоге ${P.backlog.total} задач, готово ${P.backlog.counts.done || 0}; вне плана ${P.backlog.off_plan}.`,
+    `Вех MVP ${P.milestones.length}, закрыта ${P.milestones.filter(m => m.done).length}. Сетей испробовано ${P.networks.length}.`,
+    `Агентов вызвано за сессию: ${Object.values(P.agent_calls).reduce((a, b) => a + b, 0)}, в ${Object.keys(P.agent_calls).length} ролях.`]);
+  box("Специфика вашей работы", "m", "измерено", [`В neural_trade вы пишете в ${nt.last_30_days_active} днях из последних 30, медиана — ${ru(nt.owner_messages_per_active_day_median, 1)} сообщения в такой день.`,
+    `Рабочий отрезок — медиана ${ru(nt.block_hours_median, 1)} ч; ночей автономной работы — ${nt.autonomous_stretches_over_3h}.`,
+    `Больше всего вашего времени забирает «${esc(tr.name || "")}»: ${tr.last_30_days_active} дней из 30. В ${W.days_with_two_or_more_projects} из ${W.days_with_owner_messages} дней вы работаете в нескольких проектах.`]); })();
+(function(){ const SRC = (D.standards && D.standards.links) || {};
+  C.principles.forEach((p, i) => H("div", {class: "pr"}, $("#princ"), `<h4><b>${i + 1}</b>${esc(p.t)}</h4><p>${esc(p.d)}</p>
+    <div class="std">${p.std.map(s => SRC[s] ? `<a href="${esc(SRC[s])}" target="_blank" rel="noopener">${esc(s)}</a>` : `<span>${esc(s)}</span>`).join("")}</div>`)); })();
+(function(){ const SRC = (D.standards && D.standards.links) || {};
+  C.std_take.forEach((p, i) => H("div", {class: "pr"}, $("#take"), `<h4><b>${String.fromCharCode(1040 + i)}</b>${esc(p.t)}</h4><p>${esc(p.d)}</p>
+    <div class="std">${SRC[p.k] ? `<a href="${esc(SRC[p.k])}" target="_blank" rel="noopener">${esc(p.k)}</a>` : `<span>${esc(p.k)}</span>`}</div>`)); })();
+(function(){ const X = D.standards, el = $("#cross");
+  if (!X){ el.innerHTML = '<p class="small">Исследование стандартов ещё идёт.</p>'; return; }
+  el.innerHTML = `<p class="small">Элемент стандарта → модуль хаба → что берём → что лишнее для одного владельца и команды агентов. Тексты — по исследованию
+    (на английском, как в источниках). <span class="tag m">проверено</span> — источник открыт и подтверждён проверкой.</p>
+    <div class="tscroll"><table class="tb"><tr><th>стандарт</th><th>модуль</th><th>что берём</th><th>лишнее</th><th></th></tr>${X.items.map(x =>
+    `<tr><td>${esc(x.standard)}<br><span class="src">${esc(x.element)}</span></td><td>${esc(x.module_ru)}</td><td>${esc(x.minimal_artifact)}</td><td>${esc(x.overkill_here)}</td>
+    <td>${x.verified ? '<span class="tag m">проверено</span>' : (x.refuted ? '<span class="tag u">опровергнуто</span>' : '<span class="tag e">из сборщика</span>')}</td></tr>`).join("")}</table></div>`; })();
+
+// ---- chapter 3
+(function(){ $("#roles").innerHTML = `<tr><th>роль</th><th>кто</th><th>принимает</th><th>отдаёт</th><th>никогда не</th><th>свой стол</th></tr>` +
+  C.roles.map(r => `<tr><td>${esc(r.r)}</td><td>${esc(r.who)}</td><td>${esc(r.takes)}</td><td>${esc(r.gives)}</td><td>${esc(r.never)}</td><td>${esc((C.screens.find(s => s.id === r.home) || {}).name || "")}</td></tr>`).join("");
+  C.relays.forEach(rl => { const el = H("div", {class: "relay"}, $("#relays"), `<header><b>${rl.id}</b><h4>${esc(rl.t)}</h4><span class="src">станция: ${esc((C.screens.find(s => s.id === rl.screen) || {}).name || "")}</span></header>`);
+    H("div", {class: "steps"}, el, rl.steps.map(([n, role, i, o, ck, rec]) => `<div class="st${/Владелец/.test(role) ? " owner" : ""}"><span class="sn">${esc(n)}</span><span class="sr">${esc(role)}</span>
+      <span class="io">${esc(i)} → <b>${esc(o)}</b></span>${ck !== "—" ? `<span class="ck">✓ ${esc(ck)}</span>` : ""}${rec !== "—" ? `<span class="rec">запись: ${esc(rec)}</span>` : ""}</div>`).join("")); });
+  C.rules.forEach(r => H("li", null, $("#rules"), esc(r))); })();
+
+// ---- chapter 4
+(function(){ $("#scrh").textContent = R ? `${C.screens.length} экранов нарисованы; ${atTarget} достигают цели рецензента` : `${C.screens.length} экранов нарисованы`;
+  const el = $("#grades");
+  if (!R){ el.innerHTML = '<p class="small">Оценка рецензента ещё не готова.</p>'; } else {
+    const W0 = 900, rh = 30, top = 30, f = S("svg", {viewBox: `0 0 ${W0} ${top + C.screens.length * rh + 34}`}, el);
+    const x = v => 250 + v / 5 * (W0 - 280);
+    [0, 1, 2, 3, 4, 5].forEach(t => { S("line", {x1: x(t), x2: x(t), y1: top - 8, y2: top + C.screens.length * rh, stroke: "#243052"}, f); S("text", {x: x(t), y: top + C.screens.length * rh + 18, "text-anchor": "middle", fill: "#8a99b8", "font-size": 12}, f, String(t)); });
+    S("line", {x1: x(4), x2: x(4), y1: top - 12, y2: top + C.screens.length * rh, stroke: "#3ddc97", "stroke-width": 2, "stroke-dasharray": "5 4"}, f);
+    S("text", {x: x(4) + 6, y: top - 14, fill: "#3ddc97", "font-size": 12}, f, "цель 4,0");
+    C.screens.forEach((s, i) => { const y = top + i * rh + rh / 2; S("text", {x: 240, y: y + 4, "text-anchor": "end", fill: "#eaf0fb", "font-size": 13}, f, s.name);
+      const t = s.today ? rv["today:" + s.today] : null, v = rv[s.id];
+      if (t && v) S("line", {x1: x(t.avg), x2: x(v.avg), y1: y, y2: y, stroke: "#5f6b8a", "stroke-width": 2}, f);
+      if (t){ const c = S("circle", {cx: x(t.avg), cy: y, r: 6, fill: "#8a99b8"}, f); tipOn(c, `<b>сегодня</b>: ${ru(t.avg, 2)}`); }
+      if (v){ const c = S("circle", {cx: x(v.avg), cy: y, r: 7, fill: "none", stroke: "#8ab6ff", "stroke-width": 2.5}, f); tipOn(c, `<b>концепт</b>: ${ru(v.avg, 2)}`); } });
+    H("p", {class: "src"}, el, `● серая точка — сегодняшний хаб · ○ кольцо — концепт · оценка независимого рецензента по рубрике из 10 критериев, по картинкам, раунд ${R.round} · <span class="tag e">оценка</span>`);
+    if (D.review_history && D.review_history.length > 1) H("p", {class: "small"}, el, `<b>Как росли оценки.</b> ${D.review_history.map(r => `раунд ${r.round}: концепт ${ru(r.vision, 2)}, сегодня ${ru(r.today, 2)}, на цели ${r.at} из ${r.n}`).join(" · ")}. Каждый раунд — новый рецензент без памяти о прошлых; между раундами ведущий исправлял найденное.`); }
+  const CR = ["работа роли", "главное", "источник", "честность", "решение", "поток", "след", "ясность", "телефон", "сопровождение"];
+  C.screens.forEach((s, i) => { const v = rv[s.id], t = s.today ? rv["today:" + s.today] : null;
+    const d = H("details", {class: "scr", id: "s-" + s.id}, $("#rows"));
+    d.innerHTML = `<summary><span class="thumb" style="background-image:url(${IMG(s.id)})"></span><div class="sm"><div class="sn"><span class="n">${String(i + 1).padStart(2, "0")}</span><strong>${esc(s.name)}</strong></div>
+      <span class="one">${esc(s.one)}</span><span class="bi">роль: ${esc(s.role)} · эстафета: ${esc(s.relay)} · строится в ${s.phase}</span></div>
+      <div class="sg">${t ? `<span class="gr">${ru(t.avg, 1)} <small>сегодня</small></span>` : '<span class="gr"><small>сегодня нет</small></span>'}${v ? `<span class="gr">${ru(v.avg, 1)} <small>концепт</small></span>` : ""}</div></summary>
+      <div class="sb"><div class="pair"><figure><figcaption><b>СЕГОДНЯ</b>${s.today ? "вкладка текущего хаба" : ""}</figcaption>${s.today ? `<button class="shot" data-k="today:${s.today}" style="background-image:url(${IMG("today:" + s.today)})" aria-label="Открыть снимок"></button>` : '<div class="none"><b>Такого экрана нет</b>сегодня это знание живёт только в файлах</div>'}</figure>
+        <figure><figcaption><b>ВИДЕНИЕ</b><span class="tag c">концепт</span></figcaption><button class="shot" data-k="${s.id}" style="background-image:url(${IMG(s.id)})" aria-label="Открыть концепт"></button></figure></div>
+        <div><h4>Что меняется</h4><ul class="changes">${s.changes.map(c => `<li>${esc(c)}</li>`).join("")}</ul></div>
+        ${v ? `<div><h4>Оценка рецензента по критериям · концепт</h4><div class="crit">${CR.map(c => `<div class="h">${c}</div>`).join("")}${v.scores.map(x => `<div class="${x === "n/a" ? "" : (x < 3 ? "lo" : (x >= 4 ? "hi" : ""))}">${x === "n/a" ? "—" : x}</div>`).join("")}</div>
+          <p class="small" style="margin-top:6px"><b>Слабее всего:</b> ${esc(v.lowest)}</p>${v.fixes && v.fixes.length ? `<p class="src">что исправить: ${v.fixes.map(esc).join(" · ")}</p>` : ""}</div>` : ""}</div>`; });
+  $$(".shot").forEach(b => b.addEventListener("click", () => lb(b.dataset.k, b.getAttribute("aria-label")))); })();
+
+// ---- chapter 5
+(function(){ const WHO = {o: "●", a: "◆", s: "◌"};
+  C.journeys.forEach(j => { const el = H("div", {class: "jr"}, $("#jrs"), `<header><b style="font:700 13px var(--mono);color:var(--brand)">${j.id}</b><h3>${esc(j.t)}</h3><span class="src">кто: ${esc(j.who)}</span></header>`);
+    const st = H("div", {class: "strip"}, el);
+    j.frames.forEach(([img, x, y, z, w, cap], i) => { const fr = H("div", {class: "fr"}, st);
+      const b = H("button", {class: "crop", type: "button", "aria-label": "Открыть кадр целиком"}, fr);
+      b.style.backgroundImage = `url(${IMG(img)})`; b.style.backgroundSize = `${z}% auto`; b.style.backgroundPosition = `${x}% ${y}%`;
+      b.onclick = () => lb(img, cap);
+      H("div", {class: "cap"}, fr, `<b>${i + 1}</b>${WHO[w]} ${esc(cap)}`); }); }); })();
+
+// ---- chapter 6
+(function(){ const PH = C.phases, G = C.gates;
+  const measured = Math.max(1, Math.round((nt.last_30_days_active || 4) / 30 * 7));
+  let pace = Math.min(3, measured);
+  const seg = $("#pace");
+  [1, 2, 3].forEach(p => { const b = H("button", {type: "button", role: "radio", "aria-checked": String(p === pace)}, seg, `${p} ${plural(p, "сессия", "сессии", "сессий")} в неделю<small>${p === measured ? "ваш темп за месяц" : (p < measured ? "медленнее" : "быстрее")}</small>`);
+    b.onclick = () => { pace = p; $$("button", seg).forEach(x => x.setAttribute("aria-checked", String(x === b))); draw(); }; });
+  $("#pacenote").innerHTML = `<span class="tag m">измерено</span> ваш темп: ${nt.last_30_days_active} дней с сообщениями за последние 30 — около ${measured} в неделю. <span class="tag e">оценка</span> сессии каждой фазы.`;
+  function draw(){ const el = $("#tl"); el.innerHTML = ""; const day = 864e5;
+    let t0 = 0, rows = []; PH.forEach(p => { const a = p.sessions[0] / pace * 7, b = p.sessions[1] / pace * 7; rows.push({p, s: t0, e1: t0 + a, e2: t0 + b}); t0 += b; });
+    const total = t0 + 5, W0 = 900, f = S("svg", {viewBox: `0 0 ${W0} ${60 + PH.length * 44}`}, el), x = d => 120 + d / total * (W0 - 140);
+    for (let d = 0; d <= total; d += 7){ S("line", {x1: x(d), x2: x(d), y1: 20, y2: 40 + PH.length * 44, stroke: "#1c2644"}, f);
+      S("text", {x: x(d), y: 14, "text-anchor": "middle", fill: "#8a99b8", "font-size": 11}, f, fmt(new Date(NOW.getTime() + d * day))); }
+    rows.forEach((r, i) => { const y = 34 + i * 44; S("text", {x: 110, y: y + 17, "text-anchor": "end", fill: "#eaf0fb", "font-size": 13}, f, `${r.p.id} · ${r.p.name}`);
+      S("rect", {x: x(r.s), y, width: Math.max(4, x(r.e1) - x(r.s)), height: 24, rx: 5, fill: "#5f93f0"}, f);
+      S("rect", {x: x(r.e1), y, width: Math.max(2, x(r.e2) - x(r.e1)), height: 24, rx: 5, fill: "none", stroke: "#5f93f0", "stroke-dasharray": "4 3"}, f);
+      const g = G.find(q => q.after === r.p.id); if (g){ const gx = x(r.e2) + 8; S("rect", {x: gx - 7, y: y + 5, width: 14, height: 14, transform: `rotate(45 ${gx} ${y + 12})`, fill: "#070a14", stroke: "#eaf0fb", "stroke-width": 2}, f);
+        S("text", {x: gx + 12, y: y + 17, fill: "#eaf0fb", "font-size": 12}, f, `${g.id}: ${fmt(new Date(NOW.getTime() + r.e1 * day))}–${fmt(new Date(NOW.getTime() + r.e2 * day))}`); } }); }
+  draw();
+  PH.forEach(p => { const g = G.find(q => q.after === p.id);
+    H("div", {class: "phase"}, $("#phases"), `<span class="pid">${p.id}</span><div><h4>${esc(p.name)}<small>${p.sessions[0]}–${p.sessions[1]} сессии · оценка</small></h4><p>${esc(p.see)}</p><ul>${p.builds.map(b => `<li>${esc(b)}</li>`).join("")}</ul></div>`);
+    if (g) H("div", {class: "gate"}, $("#phases"), `<span class="gi">${g.id}</span><span>${esc(g.t)}</span><span class="gd">ворота: вы смотрите и решаете</span>`); }); })();
+
+// ---- chapters 7 and 8, the footer
+$("#riskh").textContent = `Открыто ${C.risks.length} рисков, ${C.risks.filter(r => r.lv === "h").length} из них высокие`;
+C.risks.forEach(r => H("div", {class: "risk"}, $("#riskgrid"), `<span class="rn">${r.n}</span><span class="lv ${r.lv}">${r.lv === "h" ? "высокий" : "средний"}</span><b>${esc(r.t)}</b>
+  <p>${esc(r.d)}</p><p><b>Что делаем:</b> ${esc(r.fix)}</p><p class="src">где кусается: ${r.at}</p>`));
+$("#dech").textContent = `${C.decisions.length} вопросов к вам; у каждого есть умолчание`;
+C.decisions.forEach(q => H("div", {class: "q"}, $("#declist"), `<span class="qn">${q.n}</span><span class="qw">${q.when}</span><b>${esc(q.q)}</b>
+  <span class="qa">Рекомендую: ${esc(q.rec)} Без ответа: ${esc(q.default)}</span>`));
+$("#foot").innerHTML = `<p>Сделано ${NOW.toLocaleDateString("ru-RU")} ведущим по вашему запросу и в формате ваших досок Infospace. Числа посчитаны при сборке из файлов
+  проекта и журналов на этой машине; личные данные не попадают в репозиторий, он публичный. Концепты — картинки нового хаба на настоящих данных; ничего ещё не построено.
+  ${R ? `Оценки — независимый рецензент, раунд ${R.round}, по рубрике из 10 критериев; каждый раунд — новый рецензент.` : ""}</p>${D.standards ? `<p>Источники стандартов (открыты в исследовании):</p><ol>${Object.entries(D.standards.links).map(([k, u]) => `<li>${esc(k)} — <a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a></li>`).join("")}</ol>` : ""}`;
+
+// chapter bar follows the reader
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ $$("#chapters a").forEach(a => a.setAttribute("aria-current", String(a.getAttribute("href") === "#" + e.target.id))); } }), {rootMargin: "-40% 0px -55% 0px"});
+$$(".chapter[id]").forEach(c => io.observe(c));
+})();
+</script>
+</body>
+</html>

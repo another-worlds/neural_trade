@@ -1,0 +1,1034 @@
+{
+ "gathered": [
+  {
+   "area": "project and portfolio management",
+   "items": [
+    {
+     "standard": "PMBOK Guide, 8th edition (PMI, November 2025)",
+     "element": "Six principles and seven performance domains: governance, scope, schedule, finance, stakeholders, resources, risk",
+     "asks": "PMI keeps the 7th edition's principles-and-domains base, cuts it to six principles and seven domains, adds AI, PMO and procurement coverage and brings back process guidance in a non-prescriptive form. The 7th edition (12 principles, 8 domains) was available from PMI only until 8 July 2026, so SCOPE's 'PMBOK 7' names a superseded edition.",
+     "minimal_artifact": "Use the seven domains as the hub's coverage check: one bridge line per domain, each derived from a repo file (governance: open decisions and gates; scope: milestone exits; schedule: flow and age; finance: GPU-hours and tokens; stakeholders: the owner's queue; resources: agent slots and the GPU; risk: the risk card).",
+     "overkill_here": "Process groups, a project management plan with subsidiary plans, earned value and a PMO; one owner with agent roles needs the checklist, not that machinery.",
+     "hub_module": "bridge (summary)",
+     "sources": [
+      {
+       "url": "https://www.pmi.org/standards/pmbok",
+       "title": "PMI, PMBOK Guide 8 page (HTTP 403; facts from PMI's pages as shown in search snippets)",
+       "opened": false
+      },
+      {
+       "url": "https://www.pmi.org/standards/pmbok/about",
+       "title": "PMI, About the PMBOK Guide 8 (HTTP 403)",
+       "opened": false
+      }
+     ],
+     "confidence": "medium"
+    },
+    {
+     "standard": "PRINCE2 7 (PeopleCert, 2023): the tailoring principle; PMBOK tailoring",
+     "element": "A recorded tailoring decision: which method elements the project uses, adapts or drops, and why",
+     "asks": "PeopleCert asks to 'apply and tailor the PRINCE2 Project Management method to suit the specific needs' and says PRINCE2 7 accommodates 'agile, waterfall or a hybrid' and works with Agile, Lean and ITIL. The manual records the tailoring in the initiation documentation (manual not opened).",
+     "minimal_artifact": "One generated 'how this project is run' card: each standard element is marked used, adapted or not used, with the reason and the file that implements it (OPERATING_MODEL, DECISIONS, BACKLOG, RUNBOOK). The same card, with the same element list, is the template for the owner's other projects.",
+     "overkill_here": "A full project initiation document with separate quality, risk, change, communication, digital-and-data and sustainability approaches; OPERATING_MODEL and RUNBOOK already hold these rules.",
+     "hub_module": "team and process",
+     "sources": [
+      {
+       "url": "https://www.peoplecert.org/browse-certifications/project-programme-and-portfolio-management/PRINCE2-2/PRINCE2-7-foundation-3579",
+       "title": "PeopleCert, PRINCE2 7 Foundation (seven principles, practices, processes; tailoring)",
+       "opened": true
+      },
+      {
+       "url": "https://www.peoplecert.org/news-and-announcements/2023/new-prince2-7",
+       "title": "PeopleCert, What's New in PRINCE2 7?",
+       "opened": true
+      },
+      {
+       "url": "https://www.peoplecert.org/news-and-announcements/prince2-receives-major-update",
+       "title": "PeopleCert unveils PRINCE2 7",
+       "opened": true
+      }
+     ],
+     "confidence": "high"
+    },
+    {
+     "standard": "Stage-Gate (Cooper; Stage-Gate International), with PRINCE2 7 'manage by stages' and 'continued business justification'",
+     "element": "Gates at stage ends: deliverables, criteria (readiness and value) and outputs (Go/Kill/Hold/Recycle, resources, next gate date)",
+     "asks": "A gate is 'a go/kill and resource-allocation decision point'. A Go 'confirms the resourcing for the next Stage' and sets 'the date of the next Gate', and the process should be 'right-sized for context and risk'. PRINCE2 adds that the business justification is re-checked at every stage boundary and that the project stops when it no longer holds (manual not opened).",
+     "minimal_artifact": "At each milestone or research-track close, a gate card goes into the owner's queue. It holds the ROADMAP exit items as must-meet deliverables with their evidence, one paragraph on the case for continuing (the yardstick result against the baselines, the spend so far), the lead's recommended Go/Kill/Hold/Recycle, the GPU-hours and tokens asked for the next stage, and the next gate's trigger.",
+     "overkill_here": "Five fixed gates, gatekeeper boards, scored value scorecards and expected-commercial-value models; the owner is the only gatekeeper, and VISION's yardstick already defines value.",
+     "hub_module": "decisions and questions",
+     "sources": [
+      {
+       "url": "https://www.stage-gate.com/blog/the-stage-gate-model-an-overview/",
+       "title": "Stage-Gate International, The Stage-Gate Model: An Overview",
+       "opened": true
+      },
+      {
+       "url": "https://knowledgetrain.co.uk/project-management/prince2/prince2-course/prince2-7th-edition",
+       "title": "Knowledge Train, PRINCE2 7th edition: what's different (secondary)",
+       "opened": false
+      }
+     ],
+     "confidence": "high"
+    },
+    {
+     "standard": "PRINCE2 7: 'manage by exception' (tolerances, exception report)",
+     "element": "Delegated tolerances, with escalation to the decider only when a breach is forecast",
+     "asks": "The board sets tolerances (time, cost, scope, quality, benefits, risk) and is engaged only when one is forecast to be exceeded, through an exception report with options (manual not opened). PeopleCert's co-author sums PRINCE2 7 up as 'simply the principles and agreed tolerances', and it 'adds sustainability as a core aspect of project performance'.",
+     "minimal_artifact": "A tolerance table generated from OPERATING_MODEL, showing use against each limit: about 3 GPU-hours per item, about 12 per night, 2 repair rounds per item per session, the D-018 step-speed rule, and each research scope's token ceiling. A forecast breach opens an exception card with options in the owner's queue, as question G for NT-336 did by hand; the hub critique's run used about 2.3 times its token ceiling with no exception raised.",
+     "overkill_here": "Money and benefit tolerances and per-work-package tolerance sheets for every backlog item; the project spends GPU-hours, tokens and the owner's attention, not budget lines.",
+     "hub_module": "resources and spend",
+     "sources": [
+      {
+       "url": "https://www.peoplecert.org/news-and-announcements/2023/new-prince2-7",
+       "title": "PeopleCert, What's New in PRINCE2 7? ('agreed tolerances', sustainability)",
+       "opened": true
+      },
+      {
+       "url": "https://knowledgetrain.co.uk/project-management/prince2/prince2-course/prince2-7th-edition",
+       "title": "Knowledge Train, PRINCE2 7th edition (secondary)",
+       "opened": false
+      }
+     ],
+     "confidence": "medium"
+    },
+    {
+     "standard": "PRINCE2 7 management products: the project log (risk register, issue register, quality register, lessons log, product register, daily log)",
+     "element": "Registers kept during the work: risks with responses, issues, quality results, products",
+     "asks": "Risks are recorded with cause, effect, probability, impact, owner and response, and reviewed; issues and quality results are logged; highlight reports pass the key ones upward. Secondary sources say v7 groups these records into one project log of six parts; PeopleCert's public pages do not confirm this.",
+     "minimal_artifact": "One new file: a risk register of about ten live risks (for example, the long data file is not Binance, the shared GPU, the network only level with its baselines, the broken editable install), each with trigger, response, owner and review date. The other registers are views of what exists: BACKLOG bugs as issues, QA verdicts with commit and run id as quality records, milestone exit items as products.",
+     "overkill_here": "A daily log, separate issue reports, risk budgets and quantitative risk analysis (Monte Carlo, expected monetary value).",
+     "hub_module": "risks and health",
+     "sources": [
+      {
+       "url": "https://open-exam-prep.com/study-guides/prince2-practitioner/tailoring-products-exam-technique/management-products-logs",
+       "title": "Open Exam Prep, Management products and the v7 project log (secondary)",
+       "opened": false
+      },
+      {
+       "url": "https://knowledgetrain.co.uk/project-management/prince2/prince2-course/prince2-7th-edition",
+       "title": "Knowledge Train, PRINCE2 7th edition (secondary)",
+       "opened": false
+      }
+     ],
+     "confidence": "medium"
+    },
+    {
+     "standard": "PRINCE2 7 'learn from experience'; ISO 21502:2020 clause 7.18 Lessons learned; Scrum Guide 2020 Sprint Retrospective",
+     "element": "Lessons identified during the work and passed on as changed practice",
+     "asks": "ISO 21502 splits the practice into identifying and disseminating lessons (contents list, text not opened). The Scrum Retrospective exists 'to plan ways to increase quality and effectiveness', and PRINCE2 asks that lessons be sought, logged and passed on (manual not opened).",
+     "minimal_artifact": "A generated lessons list: each lesson with the rule or file it changed and the commit. Example: on the night of 2026-12-03, parallel suites spoiled about 40% of NT-336's timing runs, and RUNBOOK 'GPU rules' and experimenter.md changed. A lesson with no rule change shows as open.",
+     "overkill_here": "A lessons report per stage and an organisational lessons repository in each repo; cross-project lessons belong in the private portfolio view.",
+     "hub_module": "team and process",
+     "sources": [
+      {
+       "url": "https://scrumguides.org/scrum-guide.html",
+       "title": "The Scrum Guide 2020 (Sprint Retrospective)",
+       "opened": true
+      },
+      {
+       "url": "https://www.din.de/de/mitwirken/normenausschuesse/nqsz/veroeffentlichungen/wdc-beuth:din21:334145134/toc-3233385/download",
+       "title": "DIN, ISO 21502 contents (7.18.2 identifying, 7.18.3 disseminating lessons), seen in search",
+       "opened": false
+      }
+     ],
+     "confidence": "high"
+    },
+    {
+     "standard": "ISO 21502:2020 Guidance on project management: 7.15 Reporting and 7.16 Information and documentation management",
+     "element": "Planned reporting and managed project information",
+     "asks": "Reports are planned, managed and delivered. The information to be managed is identified, stored and kept retrievable. These are clause titles from the published contents; the text was not opened.",
+     "minimal_artifact": "A generated report register on the hub: each report (STATUS per session, the hub, the owner's report pages, each study's SPEC and REPORT, the agent ledger) with its reader, trigger, source of truth and last date, so a missing or stale report becomes visible.",
+     "overkill_here": "A communication management plan, document approval workflows and version control beyond git.",
+     "hub_module": "evidence and reports",
+     "sources": [
+      {
+       "url": "https://store.standards.org.au/product/as-iso-21502-2022",
+       "title": "Standards Australia, AS ISO 21502:2022 (identical adoption; contents seen in search)",
+       "opened": false
+      },
+      {
+       "url": "https://www.iso.org/standard/74947.html",
+       "title": "ISO 21502:2020 (HTTP 403)",
+       "opened": false
+      },
+      {
+       "url": "https://committee.iso.org/sites/tc258/home/projects/published/iso-21504.html",
+       "title": "ISO/TC 258 page listing ISO 21502:2020 as published guidance (title only)",
+       "opened": true
+      }
+     ],
+     "confidence": "medium"
+    },
+    {
+     "standard": "ISO 21504:2022 Guidance on portfolio management (ISO/TC 258)",
+     "element": "Governing several projects as one portfolio aligned to the owner's goals",
+     "asks": "It gives 'guidance on the principles of project and programme portfolio management' for any organisation and is 'intended to be adapted to suit the specific environment of each project and programme portfolio'. Its contents cover principles, prerequisites, a framework and improvement (contents not opened).",
+     "minimal_artifact": "A private portfolio page outside the public repos, one row per project (neural_trade, Hyperspace, landair): goal, current gate, derived health, spend this week, open owner decisions, last session. It works only if every hub uses the same module names and data fields, and it shows shared resources such as the GPU that another of the owner's projects also uses.",
+     "overkill_here": "Scoring and balancing models, efficient-frontier selection, a portfolio board and cross-project capacity planning for three projects and one decider.",
+     "hub_module": "portfolio (across projects)",
+     "sources": [
+      {
+       "url": "https://committee.iso.org/sites/tc258/home/projects/published/iso-21504.html",
+       "title": "ISO/TC 258, ISO 21504:2022 Guidance on portfolio management",
+       "opened": true
+      },
+      {
+       "url": "https://www.iso.org/standard/82867.html",
+       "title": "ISO 21504:2022 on iso.org",
+       "opened": false
+      }
+     ],
+     "confidence": "medium"
+    },
+    {
+     "standard": "Scrum Guide 2020 (Schwaber, Sutherland)",
+     "element": "Product Goal, Sprint Goal, and the Increment that meets the Definition of Done",
+     "asks": "The Product Goal 'describes a future state of the product' to plan against; 'The Sprint Goal is the single objective for the Sprint'; 'Work cannot be considered part of an Increment unless it meets the Definition of Done'. Low-transparency artifacts 'can lead to decisions that diminish value and increase risk'.",
+     "minimal_artifact": "The hub states the one current Product Goal (VISION's MVP) and each session's or night's goal. The session's increment lists only items that met OPERATING_MODEL's definition of done (QA PASS, suites, CI green); everything else stays visible as work in progress.",
+     "overkill_here": "Fixed-length Sprints, Daily Scrums, story points and velocity, and a separate Scrum Master; sessions and nights already set the cadence.",
+     "hub_module": "work and flow",
+     "sources": [
+      {
+       "url": "https://scrumguides.org/scrum-guide.html",
+       "title": "The Scrum Guide (2020)",
+       "opened": true
+      }
+     ],
+     "confidence": "high"
+    },
+    {
+     "standard": "Scrum Guide Expansion Pack (Jocham, Coleman, Sutherland; 2025-06-11; CC BY-SA 4.0)",
+     "element": "AI agents as team members, under human accountability",
+     "asks": "It says 'Create agents as AI team members' but requires 'clear human accountability for all outcomes'. 'The Product Owner must be human', 'The Scrum Master must be human', and 'At least one Product Developer should be human'.",
+     "minimal_artifact": "A roster: each role (owner, lead, implementer, QA, experimenter, tracker) with human or AI, what it is accountable for and its limits. For each period, which decisions were the owner's and which were the lead's readings that the owner may correct. The missing human developer is recorded as a tailoring deviation.",
+     "overkill_here": "Adding human roles to satisfy the pack; the owner stays the single accountable human, and the record of who decided what is the safeguard.",
+     "hub_module": "team and process",
+     "sources": [
+      {
+       "url": "https://books.librescrum.org/books/scrum-guide-expansion-pack/export/html",
+       "title": "Scrum Guide Expansion Pack, full CC BY-SA text (librescrum.org mirror)",
+       "opened": true
+      },
+      {
+       "url": "https://scrumexpansion.org",
+       "title": "Scrum Guide Expansion Pack, official site",
+       "opened": false
+      }
+     ],
+     "confidence": "medium"
+    },
+    {
+     "standard": "Scrum Guide Expansion Pack (2025): Definition of Output Done and Definition of Outcome Done",
+     "element": "Evidence that work is finished (output), kept separate from evidence that it created value (outcome)",
+     "asks": "The Increment is judged by a 'Definition of Output Done'. 'The Definition of Outcome Done is a commitment' that 'describes the observable evidence measures ... required to demonstrate realized benefits', is best set 'before realization starts', and should 'Favor direct evidence over circumstantial evidence'.",
+     "minimal_artifact": "Every milestone and feature gets two marks side by side: output done (the definition of done met) and outcome done (VISION's yardstick: dev-fold net Sharpe against the manual-search baselines, by the paired test with its pre-registered effect). A network that is built and tested but only level with HAR shows as output-done, outcome-not-done.",
+     "overkill_here": "Outcome measures for internal tooling items (CI, hub, runbook); only items that claim model or trading value need an outcome mark.",
+     "hub_module": "evidence and reports",
+     "sources": [
+      {
+       "url": "https://books.librescrum.org/books/scrum-guide-expansion-pack/export/html",
+       "title": "Scrum Guide Expansion Pack, full CC BY-SA text (librescrum.org mirror)",
+       "opened": true
+      }
+     ],
+     "confidence": "medium"
+    },
+    {
+     "standard": "The Kanban Guide (kanbanguides.org, v2025.5, updated 1 May 2025)",
+     "element": "Definition of Workflow, WIP control, and the four flow metrics with a service level expectation",
+     "asks": "The workflow defines units, start and finish, states, 'how WIP will be controlled', explicit policies and an SLE. The minimum metrics are WIP, throughput, Work Item Age ('the elapsed time between when a work item started and the current date') and cycle time; items 'must be managed actively', 'using the SLE as a reference'.",
+     "minimal_artifact": "A flow card derived from BACKLOG and its git history: WIP per slot (implementer, experimenter, QA, one GPU job), items finished per week, and the age of every started or blocked item against an SLE computed from past cycle times. For example, NT-051, an MVP-3 exit item, has been blocked since 2026-10-08 (56 days).",
+     "overkill_here": "Cumulative flow diagrams, Monte Carlo forecasts and per-column WIP limits for a team of one to three parallel slots.",
+     "hub_module": "work and flow",
+     "sources": [
+      {
+       "url": "https://kanbanguides.org/english/",
+       "title": "The Kanban Guide (v2025.5)",
+       "opened": true
+      }
+     ],
+     "confidence": "high"
+    },
+    {
+     "standard": "Evidence-Based Management Guide (Scrum.org, version of 7 May 2024)",
+     "element": "Four Key Value Areas, a goal ladder, and hypothesis-driven experiments",
+     "asks": "Value is tracked in Current Value, Unrealized Value, Ability to Innovate and Time-to-Market, under Strategic, Intermediate and Immediate Tactical Goals. EBM fixes no measures, warns that 'measuring activities and outputs is easy, while measuring outcomes is difficult', and loops hypothesis, experiment, inspect, adapt.",
+     "minimal_artifact": "Four tiles, one derived measure each, under the ladder VISION > MVP points > session goals. Current value is the default network against its baselines on the yardstick; unrealized value is the gap to beating them; ability to innovate is the share of finished items that add capability rather than repair it; Time-to-Learn is the days from a study's SPEC commit to its REPORT verdict.",
+     "overkill_here": "Customer, market-share and employee-satisfaction measures; the project has no customers yet, and its team is agents.",
+     "hub_module": "training and experiments",
+     "sources": [
+      {
+       "url": "https://www.scrum.org/resources/online-evidence-based-management-guide",
+       "title": "Scrum.org, Evidence-Based Management Guide (online)",
+       "opened": true
+      },
+      {
+       "url": "https://www.scrum.org/resources/evidence-based-management-guide",
+       "title": "Scrum.org, EBM Guide landing page (2024 version)",
+       "opened": true
+      }
+     ],
+     "confidence": "high"
+    },
+    {
+     "standard": "OKRs (Google re:Work guide 'Set goals with OKRs')",
+     "element": "A few ambitious objectives with measurable key results, graded at the end of the period",
+     "asks": "'Pick just three to five objectives' with 'around three key results' each. Key results 'should describe outcomes, not activities', with evidence 'available, credible, and easily discoverable'; grade 0.0-1.0, with 'the sweet spot ... in the 60-70% range'. OKRs are public, 'not a shared to-do list' and not employee evaluations.",
+     "minimal_artifact": "For each owner period (a month or a night's grant), at most three objectives with about three key results, graded from run and backlog files. Each is labelled committed (1.0 expected, e.g. CI green, training-safety items done) or aspirational (0.6-0.7 is normal, e.g. beating HAR on h1 by the pre-registered effect); a Now/Next/Later roadmap holds these objectives, not backlog items.",
+     "overkill_here": "Cascading OKRs per agent role, weekly confidence check-ins and OKR software; never grade agents by OKRs.",
+     "hub_module": "goals and milestones",
+     "sources": [
+      {
+       "url": "https://rework.withgoogle.com/en/guides/set-goals-with-okrs",
+       "title": "Google re:Work, Set goals with OKRs",
+       "opened": true
+      },
+      {
+       "url": "https://www.whatmatters.com/resources/google-okr-playbook",
+       "title": "Google's OKR Playbook on whatmatters.com (committed vs aspirational)",
+       "opened": false
+      }
+     ],
+     "confidence": "high"
+    }
+   ],
+   "notes": "Coverage. The items cover:\n- PMBOK (8th edition; the 7th is superseded);\n- PRINCE2 7;\n- ISO 21502 and ISO 21504;\n- the Scrum Guide 2020 and its 2025 Expansion Pack;\n- the Kanban Guide 2025;\n- EBM 2024;\n- OKR;\n- Stage-Gate.\n\nOutcome and Now/Next/Later roadmaps are folded into the OKR item rather than listed again, because the hub critique already cited ProdPad for them.\n\nSources opened in this run (11 pages): scrumguides.org; kanbanguides.org; two Scrum.org EBM pages; the ISO/TC 258 page for ISO 21504; three PeopleCert PRINCE2 7 pages; Google re:Work on OKRs; Stage-Gate International's model overview; and the Expansion Pack's CC BY-SA text on books.librescrum.org. That last one is a mirror; the official scrumexpansion.org was not opened.\n\nNot opened:\n- pmi.org: HTTP 403 on two URLs;\n- iso.org and two ANSI preview PDFs: HTTP 403;\n- the TC 258 page for ISO 21502: HTTP 404;\n- a hosted PRINCE2 7 syllabus: HTTP 404.\n\nI also tried pmi.org once more with curl and a browser user agent. The permission system refused it, and I did not try again.\n\nAs a result, three groups of facts rest on weaker sources:\n- The PMBOK 8 facts come from PMI's own pages, but only as search snippets.\n- ISO 21502's clause titles come from published contents lists, also seen only as search snippets.\n- PRINCE2's principle, practice and product names come from the manual's known content and from study sites. PeopleCert's public pages confirm only seven principles, practices and processes, the people element, tailoring, 'agreed tolerances', sustainability and agile compatibility. The v7 'project log' grouping is not verified.\n\nFindings beyond the brief:\n1. SCOPE names PMBOK 7, but PMBOK 8 (November 2025) superseded it: six principles, seven domains, and new coverage of AI and PMOs.\n2. Of the sources opened here, only the Expansion Pack speaks to AI agents in the team. It allows them, but it keeps human accountability for all outcomes and requires a human Product Owner and Scrum Master. It also says at least one developer should be human, which this project lacks: a deviation to record.\n3. The Expansion Pack separates Output Done from Outcome Done. Outcome Done is a natural home for VISION's yardstick.\n4. The Kanban Guide v2025.5 says 'WIP control', not 'WIP limits'.\n5. ISO/TC 258 now lists ISO 21513:2026 (guidance on post-project and programme evaluation) and ISO 21505:2017 (governance). I saw only their titles. ISO 21513 is a candidate if milestones should be evaluated after they close.\n\nThe project already does several of these things without naming them:\n- a definition of done;\n- tolerances with escalation to the owner;\n- measures fixed before results (pre-registration);\n- a negative result accepted as a valid close.\n\nThe gaps these standards point to:\n- no risk register;\n- no check that a lesson actually changed a rule;\n- no work-item age or SLE;\n- no re-check of the case for continuing when a milestone closes;\n- no committed or aspirational label on targets;\n- no portfolio view.\n\nConstraint on the portfolio item: this repository is public (see the docstring of docs/presentation/hub_vision/data_gen.py), so cross-project data must stay outside it.\n\nOne reading I have not checked against the actual Infospace board: the owner's 'G0 vision board' is a gate document, so Stage-Gate's triple of deliverables, criteria and outputs may fit its frame.\n\nProject facts used for the tailoring notes (read from the repo):\n- 344 backlog items: 215 todo, 122 done, 3 blocked, 1 in progress, 3 dropped (docs/hub/data/backlog_items.json).\n- NT-051 has been blocked since 2026-10-08 and is on the MVP-3 exit (ROADMAP).\n- OPERATING_MODEL's limits: about 3 GPU-hours per item, about 12 GPU-hours per night, 2 repair rounds per item per session.\n- STATUS: the 40% of NT-336 timing runs spoiled by parallel suites; question G.\n- The hub critique README: that run used about 2.3 times its token ceiling."
+  },
+  {
+   "area": "ML life cycle and training control",
+   "items": [
+    {
+     "standard": "CRISP-ML(Q) (Studer et al., Machine Learning and Knowledge Extraction, 2021)",
+     "element": "Six phases, each with a quality-assurance loop and an exit gate",
+     "asks": "Six phases: business and data understanding, data preparation, modeling, evaluation, deployment, and monitoring and maintenance. Every task defines its requirements and constraints, identifies risks and picks a QA method to mitigate them; success criteria are set up front on three levels (business, ML, economic), and evaluation compares results against them, then deploys, backtracks to modeling or data preparation, or stops the project.",
+     "minimal_artifact": "One line per workstream: its current phase, that phase's success criterion with today's state, and the last gate outcome (continue, backtrack or stop) with its decision id. The three criterion levels map onto VISION (beating manual search, beating price-only baselines, dev-fold net Sharpe); today the network sits in modeling and evaluation with its ML criterion unmet, and questions D (architecture path) and B (data file) are its backtrack gates.",
+     "overkill_here": "The full task catalogue with an FMEA per task, or a separate risk document per phase. The deployment phase's tasks wait for the desk track.",
+     "hub_module": "goals and milestones",
+     "sources": [
+      {
+       "url": "https://arxiv.org/pdf/2003.05155",
+       "opened": true,
+       "title": "Studer et al., Towards CRISP-ML(Q), arXiv v2 (24 Feb 2021); full text read with pdftotext"
+      },
+      {
+       "url": "https://www.mdpi.com/2504-4990/3/2/20",
+       "opened": true,
+       "title": "Same paper, MAKE 3(2):392-413, 2021 (fetched, but the page served only metadata)"
+      }
+     ],
+     "confidence": "high"
+    },
+    {
+     "standard": "Google Cloud: MLOps levels 0, 1 and 2",
+     "element": "Automation level and experimental-operational symmetry",
+     "asks": "Level 0 is manual, notebook-driven work handed over to engineers, with no CI/CD or monitoring. Level 1 automates the training pipeline (continuous training, data and model validation, a metadata store, triggers), level 2 adds CI/CD for the pipeline itself, and the pipeline used in experiments is the one used in production.",
+     "minimal_artifact": "One honest line per stage. Experiments are level-1-like: one engine with a run store, and the same engine behind the CLI and the notebook panel. Deployment and monitoring of served predictions are level 0 or not applicable until the desk trades the model.",
+     "overkill_here": "Continuous training, a feature store, retraining triggers, canary or A/B serving and pipeline CI/CD: the MVP serves no model live. When the desk serves one, symmetry means the desk uses the training code's feature path.",
+     "hub_module": "team and process",
+     "sources": [
+      {
+       "url": "https://docs.cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning",
+       "opened": true,
+       "title": "Google Cloud: MLOps: Continuous delivery and automation pipelines in machine learning (the old cloud.google.com address redirects here)"
+      }
+     ],
+     "confidence": "high"
+    },
+    {
+     "standard": "The ML Test Score (Breck, Cai, Nielsen, Salib, Sculley; Google, IEEE Big Data 2017)",
+     "element": "A 28-test readiness rubric scored by its weakest section",
+     "asks": "28 tests in four sections of seven: data, model development, infrastructure and monitoring. A test run by hand with documented results earns half a point and an automated, repeated test a full point; the final score is the minimum of the four section sums, and 0 means 'more of a research project than a productionized system'.",
+     "minimal_artifact": "A generated 28-row health table: each test marked automated (a CI test or detector), manual (a REPORT), missing or not applicable, with its evidence link, shown per section rather than as one number. Today it would show Model 5 ('a simpler model is not better') failing, since HAR and rv_gauss beat the variance head and the logistic ties on direction; Infra 1 (reproducible training) partial (NT-335, NT-337, the cuDNN GRU); Model 3 (all hyperparameters tuned) open (the learning rate, NT-329); and Monitor 6 (performance not regressed) checked only by hand (NT-336).",
+     "overkill_here": "Chasing the headline minimum. The serving-only tests (canary, rollback, training/serving skew, privacy, inclusion) do not apply until the desk serves the model, so the minimum stays 0 by construction.",
+     "hub_module": "risks and health",
+     "sources": [
+      {
+       "url": "https://static.googleusercontent.com/media/research.google.com/en//pubs/archive/aad9f93b86b7addfea4c419b9100c6cdd26cacea.pdf",
+       "opened": true,
+       "title": "Breck et al., The ML Test Score: A Rubric for ML Production Readiness and Technical Debt Reduction; full text read with pdftotext"
+      }
+     ],
+     "confidence": "high"
+    },
+    {
+     "standard": "MLflow Tracking; Google's ML metadata store",
+     "element": "A run record and a searchable run table",
+     "asks": "Every run records its parameters, metrics, tags, artifacts, start and end time and input datasets; runs group into experiments, and a UI searches and compares them. Google's metadata store adds component versions, pointers to artifacts, a pointer to the previous model for rollback, and training and test metrics.",
+     "minimal_artifact": "The run store already keeps this record: runs/index.sqlite (tables runs and scores), meta.json with the dataset fingerprint, and the commit in the run id. The hub needs only a generated summary: the runs since the last build, by scenario and end state, each with its commit, data file, headline score and link.",
+     "overkill_here": "An MLflow server and database next to the run store. It would be a second source of truth and a change to the nt env, which needs the owner.",
+     "hub_module": "training and experiments",
+     "sources": [
+      {
+       "url": "https://mlflow.org/docs/latest/ml/tracking/",
+       "opened": true,
+       "title": "MLflow Tracking (MLflow 3 docs)"
+      },
+      {
+       "url": "https://docs.cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning",
+       "opened": true,
+       "title": "Google Cloud MLOps page: what the ML metadata store records"
+      }
+     ],
+     "confidence": "high"
+    },
+    {
+     "standard": "TensorBoard; the ML Test Score, section V (monitoring)",
+     "element": "Training control centre: a live console, separate from the summaries",
+     "asks": "TensorBoard's dashboards (scalars or time series, graphs, histograms, distributions) are read while training is still running, and the ML Test Score asks for a constantly updated dashboard plus automatic alerts when metrics deviate. The live part needs a running process; run tables, leaderboards, registries and reports are summaries.",
+     "minimal_artifact": "The live part stays in notebook 10's live panel, which already shows alarms, losses, gradients and LR, saturation, P(up) and sigma, and baselines, with Pause/Resume/Stop. The hub gets only a static training block: what ran since the last build, how each run ended (finished, stopped by user, stopped by alarm, failed, stalled), open alarms, the budget used, and a link to the panel.",
+     "overkill_here": "A hub page that polls run directories, or TensorBoard on by default as a second console. TensorBoard 2.10.1 is installed and registered as an opt-in callback.",
+     "hub_module": "training and experiments",
+     "sources": [
+      {
+       "url": "https://www.tensorflow.org/tensorboard/get_started",
+       "opened": true,
+       "title": "Get started with TensorBoard"
+      },
+      {
+       "url": "https://static.googleusercontent.com/media/research.google.com/en//pubs/archive/aad9f93b86b7addfea4c419b9100c6cdd26cacea.pdf",
+       "opened": true,
+       "title": "ML Test Score, section V: a constantly-updated dashboard and automatic alerts"
+      }
+     ],
+     "confidence": "high"
+    },
+    {
+     "standard": "Weights & Biases: run alerts and Automations",
+     "element": "Alerts that reach a person during a run",
+     "asks": "run.alert(title, text, level, wait_duration) sends a rate-limited message to Slack or email, for example when accuracy falls below a threshold. Built-in 'run finished' and 'run crashed' alerts need no code (the finished alert does not fire for Jupyter runs), and Automations notify on a metric threshold without code.",
+     "minimal_artifact": "The detectors already check hard and soft alarms against a pre-registered thresholds file, and a hard alarm stops the run. The hub lists the alarms since the last build by detector and run; only a hard alarm during an unattended night run deserves a push to the owner, and everything else waits for the session-end summary.",
+     "overkill_here": "Slack or email integrations, and per-metric threshold rules outside the frozen thresholds file (calibrated once under D-064's rule).",
+     "hub_module": "training and experiments",
+     "sources": [
+      {
+       "url": "https://docs.coreweave.com/models/runs/alert",
+       "opened": true,
+       "title": "W&B docs: Send an alert (docs.wandb.ai/models/runs/alert redirects here)"
+      }
+     ],
+     "confidence": "high"
+    },
+    {
+     "standard": "DVC: dvc exp show",
+     "element": "An experiments table that shows only the columns that differ",
+     "asks": "Experiments appear in one customisable table with their parameters and metrics. The table sorts with --sort-by, keeps only the columns that differ with --only-changed (or --keep and --drop), spans commits or branches, exports as Markdown, CSV or JSON, and can hide queued and failed experiments.",
+     "minimal_artifact": "One generated table per study: arms as rows, only the config keys that differ between arms, the dev-fold metrics with their fold spread, the folds x seeds count and the verdict. It is built from the scenario and the run store, not typed by hand (D-074 point 4).",
+     "overkill_here": "Adopting DVC itself (pipelines, remotes, git-ref experiments) on top of the run store.",
+     "hub_module": "evidence and reports",
+     "sources": [
+      {
+       "url": "https://doc.dvc.org/command-reference/exp/show",
+       "opened": true,
+       "title": "DVC command reference: exp show"
+      }
+     ],
+     "confidence": "high"
+    },
+    {
+     "standard": "Model cards (Mitchell et al., FAT* 2019) as practised on the Hugging Face Hub; datasheets for datasets (Gebru et al.)",
+     "element": "A passport for each model: a metadata header plus short text",
+     "asks": "A Markdown card with a YAML header: license, datasets, base model, tags, and structured evaluation results that each name their source. Its text covers the model, intended uses and limitations, training parameters with a link to the experiment tracker, the training datasets and the evaluation results; a datasheet gives each dataset its source, composition and known limits.",
+     "minimal_artifact": "A generated passport for each architecture tried: id, parent and relation, superseded-by, data files by fingerprint, each result with its REPORT and verdict, parameters and sec/step. Add four short texts (what it is, intended use, known limits and defects, decision id); the three data files get the same short passport.",
+     "overkill_here": "Mitchell's ethics and inclusion sections, the Hub's CO2 reporting, and publishing the cards to the Hub.",
+     "hub_module": "models and architectures",
+     "sources": [
+      {
+       "url": "https://huggingface.co/docs/hub/model-cards",
+       "opened": true,
+       "title": "Hugging Face Hub: Model Cards (metadata and text)"
+      },
+      {
+       "url": "https://arxiv.org/abs/1810.03993",
+       "opened": false,
+       "title": "Mitchell et al., Model Cards for Model Reporting (not opened in this run; opened by the 2026-12-03 critique)"
+      },
+      {
+       "url": "https://arxiv.org/abs/1803.09010",
+       "opened": false,
+       "title": "Gebru et al., Datasheets for Datasets (not opened in this run; opened by the 2026-12-03 critique)"
+      }
+     ],
+     "confidence": "high"
+    },
+    {
+     "standard": "Hugging Face model tree (base_model, base_model_relation, new_version, model-index); model-zoo tables such as Keras Applications",
+     "element": "A catalogue of every architecture tried, with lineage and uniform columns",
+     "asks": "The Hub links each model to its base model with a relation type (finetune, adapter, quantized, merge) and to its newer version, and users can filter by these fields; model-index results name the task, the dataset, the metric value and the source of the number. Zoo pages list every model in one table with the same columns.",
+     "minimal_artifact": "Turn the Stack's 11-entry NETWORKS list (a verdict and one free-text result each) into a family tree: the attention-GRU default and its variants, with the baselines and the other model families as separate roots. Each node is one row with the same columns: dev-fold metric against each baseline with spread, folds x seeds, sec/step, the data file, and the decision or REPORT behind the verdict.",
+     "overkill_here": "Downloadable weights, a public leaderboard, or a model-index export: nothing leaves the project.",
+     "hub_module": "models and architectures",
+     "sources": [
+      {
+       "url": "https://huggingface.co/docs/hub/model-cards",
+       "opened": true,
+       "title": "HF Model Cards: base_model and its relation, new_version, model-index with a source per result"
+      },
+      {
+       "url": "https://keras.io/api/applications/",
+       "opened": false,
+       "title": "Keras Applications: one table of models with the same columns (not opened in this run)"
+      }
+     ],
+     "confidence": "medium"
+    },
+    {
+     "standard": "MLflow Model Registry: versions, aliases and tags",
+     "element": "One champion alias plus review tags, instead of status columns",
+     "asks": "A registered model has numbered versions. An alias is a mutable name for one version (models:/name@champion); tags such as validation_status pending or approved record the review state, a Markdown description records the method and data, and each version links to the run or notebook that produced it. The docs page still describes stages; MLflow's team planned to deprecate them from 2.9 (issue 10336, not opened).",
+     "minimal_artifact": "Going past the single champion the 2026-12-03 critique proposed: tag each challenger with its funnel stage (CPU screen, GPU screen, confirmation, lockbox; D-072). The champion (today the hygiene bundle, D-073) shows its commit and confirming study, and its history is the list of decisions that moved it.",
+     "overkill_here": "A registry server, approval workflows, and stage columns that duplicate the backlog status.",
+     "hub_module": "models and architectures",
+     "sources": [
+      {
+       "url": "https://mlflow.org/docs/latest/ml/model-registry/",
+       "opened": true,
+       "title": "MLflow Model Registry (aliases, tags, descriptions, lineage; the page still mentions stages)"
+      },
+      {
+       "url": "https://github.com/mlflow/mlflow/issues/10336",
+       "opened": false,
+       "title": "MLflow issue 10336: plan to deprecate stages from 2.9 (search snippet only, not opened)"
+      }
+     ],
+     "confidence": "medium"
+    },
+    {
+     "standard": "Keras plot_model (TensorFlow 2.10); TensorBoard Graphs; Netron; torchview",
+     "element": "Architecture diagrams generated from the model, not drawn by hand",
+     "asks": "plot_model draws a built Keras model to an image (show_shapes, expand_nested for sub-models, layer_range, rankdir) and raises ImportError without pydot and graphviz. TensorBoard's Graphs dashboard shows the Keras graph of layers so you can check it was built correctly; Netron opens saved model files (Keras supported, TensorFlow experimental), and torchview is for PyTorch.",
+     "minimal_artifact": "One diagram per architecture, generated at build time from its config and linked from its passport. pydot and graphviz are not in the nt env (installing them needs the owner), so the no-install routes are a small SVG drawn by the hub build from the model's layer config, or one run with the opt-in TensorBoard callback and write_graph turned on.",
+     "overkill_here": "torchview (PyTorch only), and hand-drawn diagrams, which drift: the critique found the hub's drawn diagram broken.",
+     "hub_module": "models and architectures",
+     "sources": [
+      {
+       "url": "https://www.tensorflow.org/versions/r2.10/api_docs/python/tf/keras/utils/plot_model",
+       "opened": true,
+       "title": "tf.keras.utils.plot_model, TensorFlow 2.10 API"
+      },
+      {
+       "url": "https://www.tensorflow.org/tensorboard/get_started",
+       "opened": true,
+       "title": "TensorBoard: the Graphs dashboard shows the Keras graph of layers"
+      },
+      {
+       "url": "https://github.com/lutzroeder/netron",
+       "opened": false,
+       "title": "Netron (search snippet only: Keras supported, TensorFlow experimental)"
+      },
+      {
+       "url": "https://pypi.org/project/torchview/",
+       "opened": false,
+       "title": "torchview, PyTorch only (search snippet only)"
+      }
+     ],
+     "confidence": "medium"
+    },
+    {
+     "standard": "CRISP-ML(Q) monitoring and maintenance; Google's retraining triggers; ML Test Score tests Model 4 and Monitor 4",
+     "element": "Staleness and drift of the champion",
+     "asks": "Performance degrades when training data and live data stop sharing one distribution, and CRISP-ML(Q) names stock-market data as the volatile example. Google lists retraining triggers (schedule, new data, a performance drop, a distribution change); the ML Test Score asks that the impact of staleness be known and that models not be too stale.",
+     "minimal_artifact": "One line under the champion: its spread across walk-forward folds from different months, and the date and result of its last check on forward months that no choice used (the lockbox stage of D-072).",
+     "overkill_here": "Production drift monitors and automatic retraining triggers, until the desk serves predictions live.",
+     "hub_module": "risks and health",
+     "sources": [
+      {
+       "url": "https://arxiv.org/pdf/2003.05155",
+       "opened": true,
+       "title": "CRISP-ML(Q), section 3.6 Monitoring and Maintenance"
+      },
+      {
+       "url": "https://docs.cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning",
+       "opened": true,
+       "title": "Google Cloud MLOps: monitoring and pipeline triggers"
+      },
+      {
+       "url": "https://static.googleusercontent.com/media/research.google.com/en//pubs/archive/aad9f93b86b7addfea4c419b9100c6cdd26cacea.pdf",
+       "opened": true,
+       "title": "ML Test Score: Model 4 and Monitor 4 (staleness)"
+      }
+     ],
+     "confidence": "high"
+    },
+    {
+     "standard": "CRISP-ML(Q), modeling phase: method and result reproducibility, experimental documentation",
+     "element": "Report the mean and variance over seeds, and record what changed and why",
+     "asks": "Validate the mean performance and its variance over random seeds, because reporting only the top run is 'common but dubious practice'. Record the algorithm, data, hyperparameters, environment and seeds, and track which change moved the model's performance.",
+     "minimal_artifact": "Every model number on the hub is a fold mean of seed means, with its spread and its folds x seeds count, as D-070 already requires for verdicts. D-070 itself records the exact case the standard warns about: the MVP's headline AUC of 0.535 was the best of three seeds (mean 0.523).",
+     "overkill_here": "Re-running old single-seed rows just to fill the column: label them '1 seed' instead.",
+     "hub_module": "evidence and reports",
+     "sources": [
+      {
+       "url": "https://arxiv.org/pdf/2003.05155",
+       "opened": true,
+       "title": "CRISP-ML(Q), section 3.3: method reproducibility, result reproducibility, experimental documentation"
+      }
+     ],
+     "confidence": "high"
+    }
+   ],
+   "notes": "Coverage: CRISP-ML(Q), Google's MLOps levels 0-2, the ML Test Score, MLflow Tracking and Model Registry, W&B alerts and Automations, TensorBoard, DVC exp show, Hugging Face model card metadata and Keras plot_model; Netron and torchview from search snippets only. Not repeated from the 2026-12-03 critique: W&B Reports, dvc metrics diff, model cards and datasheets as such (folded into the passport item), and the champion alias (deepened here into review tags per funnel stage). Budget: 11 pages fetched with content, plus 2 redirect stubs and 4 searches. The MDPI page served only metadata, so CRISP-ML(Q) was read from the arXiv PDF; both PDFs were read with pdftotext from copies in C:\\Users\\Step\\AppData\\Local\\Temp\\claude\\4114ecd83f67b572\\574071de-1b33-4e29-8c38-362b67f1e890\\scratchpad\\txt. Not opened in this run: Mitchell and Gebru (opened by the critique), Keras Applications, Netron, torchview, MLflow issue 10336, and Microsoft's MLOps maturity model and W&B Sweeps (neither covered). For the verifier: (1) the MLflow registry docs page, as summarised by the fetch, has no deprecation note and still describes stages, so the stages deprecation rests on issue 10336 alone; (2) the W&B page shows only AlertLevel.WARN and does not state the unit of wait_duration (seconds is implied by '300 = at least 5 minutes apart'); (3) MLflow run status values are still unverified, since the tracking page shows only FINISHED. Project facts checked locally: the nt env has tensorboard 2.10.1 but no pydot, graphviz, mlflow, wandb or dvc, and no graphviz 'dot' on PATH; the 'tensorboard' callback is registered (training/callbacks.py:461-464, write_graph=False) but not in the default CALLBACKS (configs/default.yaml:129); docs/hub/content.py NETWORKS has 11 entries, each with one verdict and one free-text result and no date, commit, parameter count, sec/step or seed count; the live panel's end states are finished, stopped by user, stopped by alarm, failed and stalled (notebook/live_panel.py). Portfolio note (lead's call): the training and model modules are ML-only, so a hub template shared with Hyperspace and landair would make them optional modules. Read-only: nothing in the repository was changed."
+  },
+  {
+   "area": "delivery, agent teams and portability",
+   "items": [
+    {
+     "standard": "DORA software delivery performance metrics (dora.dev guide, last updated 2026-01-05)",
+     "element": "Throughput: change lead time, deployment frequency, failed deployment recovery time",
+     "asks": "Measure, per application or service, the time from commit to production, how often deployments happen and how long recovery from a failed deployment takes. Use several metrics in tension, never as goals, and do not compare unlike teams.",
+     "minimal_artifact": "Agents measure change lead time (first commit on nt-<id> to a CI-green merge into remediation/plan), merges per session and red-to-green CI time, and the owner sees the three with their counts per session (16 items were done in the last one). Today the dates sit only in BACKLOG status prose and git, so a generated per-item event list is the missing piece.",
+     "overkill_here": "DORA's performance tiers and the production-deployment framing: there is no production service, and a dozen or so items per session make percentiles and tier labels noise.",
+     "hub_module": "work and flow",
+     "sources": [
+      {
+       "url": "https://dora.dev/guides/dora-metrics/",
+       "opened": true,
+       "title": "DORA's software delivery performance metrics (last updated 2026-01-05)"
+      }
+     ],
+     "confidence": "high"
+    },
+    {
+     "standard": "DORA software delivery performance metrics (dora.dev guide, last updated 2026-01-05)",
+     "element": "Instability: change fail rate and deployment rework rate",
+     "asks": "Track the share of deployments that need immediate intervention and the share that are unplanned fixes, as the counterweight to throughput. The guide warns that metrics set as goals get gamed (Goodhart's law).",
+     "minimal_artifact": "For the agent team, change fail rate = items whose first QA round fails (26 of 95 by docs/presentation/architecture_paths/scripts/qa_fail_rate.py; 6 of 14 in the last session) plus red CI found after a push, and rework rate = repair rounds and reopened items. The owner sees both as counts by role and model, beside throughput.",
+     "overkill_here": "A target such as 'QA failures under 20%' or a ranking of agents: it would reward QA for passing more and implementers for picking easy items.",
+     "hub_module": "risks and health",
+     "sources": [
+      {
+       "url": "https://dora.dev/guides/dora-metrics/",
+       "opened": true,
+       "title": "DORA's software delivery performance metrics (last updated 2026-01-05)"
+      }
+     ],
+     "confidence": "high"
+    },
+    {
+     "standard": "SPACE framework (Forsgren, Storey, Maddila, Zimmermann, Houck, Butler; ACM Queue 19(1), 2021)",
+     "element": "Five dimensions: Satisfaction and well-being, Performance, Activity, Communication and collaboration, Efficiency and flow",
+     "asks": "Productivity 'cannot be measured by a single metric or dimension' and is more than activity levels, so several dimensions are measured together. The article's advice of at least three dimensions, one of them perceptual, is from memory: its pages returned 403 in this run.",
+     "minimal_artifact": "A team card with one measure per dimension: Performance = milestone exits and verdicts; Activity = items done, never shown alone; Collaboration = age of open owner questions (10 of 15 were older than three weeks); Efficiency and flow = stalled items; Satisfaction = the owner's one-line rating of each session.",
+     "overkill_here": "Surveys, well-being scores for agents or per-agent productivity scores: the owner is the only human, and his session rating is the whole perceptual input.",
+     "hub_module": "team and process",
+     "sources": [
+      {
+       "url": "https://www.microsoft.com/en-us/research/publication/the-space-of-developer-productivity-theres-more-to-it-than-you-think/",
+       "opened": true,
+       "title": "Microsoft Research publication page (abstract, venue and authors only)"
+      },
+      {
+       "url": "https://queue.acm.org/detail.cfm?id=3454124",
+       "opened": false,
+       "title": "ACM Queue: The SPACE of Developer Productivity (fetch returned HTTP 403)"
+      },
+      {
+       "url": "https://cacm.acm.org/practice/the-space-of-developer-productivity/",
+       "opened": false,
+       "title": "CACM reprint, June 2021 (fetch returned HTTP 403)"
+      }
+     ],
+     "confidence": "medium"
+    },
+    {
+     "standard": "The Kanban Guide (v2025.5, May 2025)",
+     "element": "Four flow measures (WIP, throughput, work item age, cycle time), a service level expectation (SLE) and explicit WIP control",
+     "asks": "Define the work items, their start and finish points and how WIP is controlled; track WIP, throughput, work item age and cycle time and publish an SLE, an elapsed time with a probability taken from past cycle times. Make at least these elements visible on a board.",
+     "minimal_artifact": "Derive WIP per slot and the age of every started item from BACKLOG, with an SLE line from past cycle times, and show the owner the oldest open items first. The nine items left in-progress since early October would have crossed that line within weeks instead of surfacing in a review.",
+     "overkill_here": "Cumulative flow diagrams, Monte Carlo forecasts or a many-column board: with one item per implementer slot, an age-sorted list with a WIP limit per slot is enough.",
+     "hub_module": "work and flow",
+     "sources": [
+      {
+       "url": "https://kanbanguides.org/english/",
+       "opened": true,
+       "title": "The Kanban Guide, v2025.5 (May 2025)"
+      }
+     ],
+     "confidence": "high"
+    },
+    {
+     "standard": "Flow Framework (Mik Kersten, Project to Product, 2018)",
+     "element": "Flow distribution over features, defects, risks and debts, with flow load and flow efficiency",
+     "asks": "Show what share of the work in flow goes to new value, fixes, risk work and debt, and how much of an item's elapsed time is active rather than waiting.",
+     "minimal_artifact": "Map BACKLOG's type column (feature, bug, research, infra, polish, owner-decision) to the four kinds and show the owner each kind's share of done items and of agent tokens per session. Agents log waiting on the owner and on the GPU apart from working time.",
+     "overkill_here": "A value-stream management tool or minute-level flow efficiency: sessions and nights make 'active time' fuzzy, so the token share per kind is the honest proxy.",
+     "hub_module": "resources and spend",
+     "sources": [
+      {
+       "url": "https://flowframework.org/",
+       "opened": false,
+       "title": "Flow Framework: What is the Flow Framework? (not opened; search snippet only)"
+      }
+     ],
+     "confidence": "medium"
+    },
+    {
+     "standard": "Team Topologies (Skelton and Pais; key concepts)",
+     "element": "Four team types, three interaction modes, limits on cognitive load, the thinnest viable platform",
+     "asks": "Align a team to a flow of work, support it with enabling, complicated-subsystem and platform teams, make interactions explicit (collaboration, X-as-a-Service, facilitation) and actively reduce unnecessary complexity.",
+     "minimal_artifact": "A one-screen team map: the lead owns the flow, implementer, QA and experimenter are X-as-a-Service roles whose input and output contract is generated from .claude/agents/*.md, and CI, the run store, the harness and the hub kit are the platform. Agents measure cognitive load as the size of the always-loaded instructions against a budget (about 163 KB today, DECISIONS 102 KB of it).",
+     "overkill_here": "Team splits, org charts or long collaboration modes between agents: there is one stream and one owner, and the work loop keeps roles separate on purpose.",
+     "hub_module": "team and process",
+     "sources": [
+      {
+       "url": "https://teamtopologies.com/key-concepts",
+       "opened": true,
+       "title": "Team Topologies: key concepts"
+      },
+      {
+       "url": "https://code.claude.com/docs/en/sub-agents",
+       "opened": false,
+       "title": "Claude Code docs: subagents (role files in .claude/agents/; not opened)"
+      }
+     ],
+     "confidence": "medium"
+    },
+    {
+     "standard": "RACI responsibility assignment matrix (PMBOK Guide)",
+     "element": "Responsible, Accountable (exactly one per activity), Consulted, Informed",
+     "asks": "For each activity, deliverable or decision, name who does the work, the one person who answers for it, who is consulted before and who is informed after.",
+     "minimal_artifact": "One generated matrix of about ten decision classes by the six roles, read from OPERATING_MODEL's role table and escalation list: the owner is accountable for the vision, owner-decision items, master and spend over the caps, the lead for 'done', and QA is responsible for verdict evidence. The owner sees at a glance which decisions are his and which are delegated.",
+     "overkill_here": "A RACI per backlog item (about 300 rows) or per task: the role table already fixes who is responsible, and per-item matrices would be bookkeeping nobody reads.",
+     "hub_module": "decisions and questions",
+     "sources": [
+      {
+       "url": "https://www.pmi.org/blog/stakeholder-management-raci",
+       "opened": false,
+       "title": "PMI blog: stakeholder management and RACI (fetch returned HTTP 403)"
+      },
+      {
+       "url": "https://www.atlassian.com/work-management/project-management/raci-chart",
+       "opened": false,
+       "title": "Atlassian: RACI chart (fetched, but only site navigation came back)"
+      }
+     ],
+     "confidence": "medium"
+    },
+    {
+     "standard": "Anthropic Engineering: How we built our multi-agent research system (2025-06-13)",
+     "element": "Orchestrator-worker roles, token cost, early end-state evaluation, tracing, outputs passed by reference",
+     "asks": "Delegate from a lead to parallel subagents where work parallelises (most coding parallelises less than research), expecting about 15 times the tokens of chat; token use alone explained 80% of the performance variance in their evaluation. Evaluate end states early on small samples with an LLM judge plus human review, trace agent decisions, and let subagents store outputs and pass back references.",
+     "minimal_artifact": "Extend .claude/agent_ledger.jsonl (291 rows with time, role and description but no tokens, minutes or outcome) with a completion record per call: item, tokens, minutes, verdict. Cost per done item and per first-round PASS is then computed rather than copied into BACKLOG prose, and the owner sees it by role per session (NT-325 alone took about 1.42M tokens).",
+     "overkill_here": "Tracing every agent turn, rainbow deployments or an LLM-judge pipeline for routine items: the project needs cost and outcome per call, and QA already judges end states.",
+     "hub_module": "resources and spend",
+     "sources": [
+      {
+       "url": "https://www.anthropic.com/engineering/multi-agent-research-system",
+       "opened": true,
+       "title": "How we built our multi-agent research system (Anthropic, 2025-06-13)"
+      }
+     ],
+     "confidence": "high"
+    },
+    {
+     "standard": "Anthropic Engineering: Effective harnesses for long-running agents (Justin Young, 2025-11-26)",
+     "element": "A machine-readable feature list with pass flags, a progress file, descriptive commits, a start-of-session check and a clean state at session end",
+     "asks": "Keep a JSON feature list in which agents may only flip a passes field, a progress log and descriptive commits; each session reads them, runs a basic end-to-end check first, works on one feature and ends in a state fit to merge.",
+     "minimal_artifact": "Generate from ROADMAP and BACKLOG a JSON view of each milestone's exit criteria and items with pass state and dates, and build the hub from it rather than from prose. The owner sees milestones as criteria passed out of total, and each session's end as clean or not (tree clean, CI green, handoff written).",
+     "overkill_here": "An initializer agent or a hand-edited JSON backlog: STATUS and BACKLOG already are the progress file and the feature list, and only a generated, checked view is missing.",
+     "hub_module": "goals and milestones",
+     "sources": [
+      {
+       "url": "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents",
+       "opened": true,
+       "title": "Effective harnesses for long-running agents (Anthropic, 2025-11-26)"
+      }
+     ],
+     "confidence": "high"
+    },
+    {
+     "standard": "GitHub Projects and Issues (GitHub Docs: About Projects)",
+     "element": "Issues and pull requests as items of a user- or organisation-level project, with table, board and roadmap views, custom fields, built-in workflows and charts, synced both ways",
+     "asks": "Keep work items as issues linked to pull requests and plan them in a project whose fields, views and charts update automatically as the items change.",
+     "minimal_artifact": "Keep BACKLOG.md the one editable source, changed in the same commit as the code. If the owner wants a phone-friendly board across neural_trade, Hyperspace and landair, add a one-way generated mirror into one user-level project.",
+     "overkill_here": "Moving the 302 items into Issues or syncing both ways: every status change becomes an API call, nights depend on the network, and two editable sources drift.",
+     "hub_module": "portfolio (across projects)",
+     "sources": [
+      {
+       "url": "https://docs.github.com/en/issues/planning-and-tracking-with-projects/learning-about-projects/about-projects",
+       "opened": true,
+       "title": "GitHub Docs: About Projects"
+      }
+     ],
+     "confidence": "medium"
+    },
+    {
+     "standard": "Conventional Commits 1.0.0 with git trailers",
+     "element": "A commit header type(scope): description, and footers in git-trailer form",
+     "asks": "Structure commit messages so that tools can parse them: a type such as feat or fix, an optional scope, a description, and footers such as BREAKING CHANGE or Refs.",
+     "minimal_artifact": "A trailer on every commit ('Refs: NT-325', 'Decision: D-077'), checked by a commit-msg hook and the same in every project, so lead time, fix commits per item and the owner's 'what changed this session' come from git. Today 199 of the last 300 commits name an item only in free text.",
+     "overkill_here": "Semantic versioning and release automation (semantic-release, release-please): the repository has no releases and no consumers.",
+     "hub_module": "evidence and reports",
+     "sources": [
+      {
+       "url": "https://www.conventionalcommits.org/en/v1.0.0/",
+       "opened": false,
+       "title": "Conventional Commits 1.0.0 (not opened)"
+      },
+      {
+       "url": "https://git-scm.com/docs/git-interpret-trailers",
+       "opened": false,
+       "title": "git interpret-trailers (not opened)"
+      }
+     ],
+     "confidence": "medium"
+    },
+    {
+     "standard": "GitHub CODEOWNERS",
+     "element": "A file mapping path patterns to owners, who are requested for review automatically; branch protection can require their approval",
+     "asks": "Declare in the repository who owns each path, so review requests route themselves and everyone can see ownership.",
+     "minimal_artifact": "A path-to-role map in the same pattern syntax (VISION to the owner; DECISIONS, STATUS and BACKLOG to the lead; src and tests to the implementer; runs/experiments/*/SPEC.md to the experimenter), shown on the hub as 'who keeps what' and shared by every project. A new agent or a newcomer reads it before editing.",
+     "overkill_here": "A real CODEOWNERS with required reviews: GitHub wants accounts rather than agent roles, agents merge locally, and required reviews would stall the nights.",
+     "hub_module": "onboarding",
+     "sources": [
+      {
+       "url": "https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners",
+       "opened": false,
+       "title": "GitHub Docs: About code owners (not opened)"
+      }
+     ],
+     "confidence": "medium"
+    },
+    {
+     "standard": "Architecture Decision Records (Nygard 2011; MADR 4.0.0)",
+     "element": "One record per decision with status (proposed, accepted, superseded by), date, decision-makers, consulted and informed",
+     "asks": "Record each significant decision briefly with its context, decision and consequences, and supersede it instead of editing it. MADR's front matter adds status, date and who decided, was consulted and was informed.",
+     "minimal_artifact": "Keep DECISIONS.md (77 entries, 102 KB, loaded into every lead session) as the log, but give each entry fields for status, supersedes, decided by and date. The hub then generates the decision trail, the lead could load an index plus the active entries, and the same fields work in every project.",
+     "overkill_here": "Splitting the 77 entries into separate files or adopting ADR tooling such as log4brains: the append-only log works, and a format change would churn every D-0xx reference.",
+     "hub_module": "decisions and questions",
+     "sources": [
+      {
+       "url": "https://adr.github.io/madr/",
+       "opened": false,
+       "title": "MADR 4.0.0 (opened by the 2026-12-03 critique run, not this one)"
+      },
+      {
+       "url": "https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions",
+       "opened": false,
+       "title": "Nygard, Documenting Architecture Decisions, 2011 (opened by the critique run, not this one)"
+      }
+     ],
+     "confidence": "medium"
+    },
+    {
+     "standard": "Backstage Software Templates and golden paths (Spotify); Copier for template updates",
+     "element": "Parameterised project templates that start every project on one supported path, and a way to carry template changes into projects already created",
+     "asks": "Create projects from versioned skeletons with input parameters and steps, published to a repository, so every project follows the same supported path.",
+     "minimal_artifact": "A versioned 'hub kit' (the STATUS, BACKLOG, DECISIONS and OPERATING_MODEL skeleton, the role files, the hub builder with per-project content and one status JSON schema) applied to neural_trade, Hyperspace and landair with Copier, whose update command re-applies kit changes from a recorded answers file. A portfolio page then reads the three status files.",
+     "overkill_here": "Running Backstage, a portal service with a database, for three projects: its scaffolder creates projects, and the opened page shows no way to update ones already created ('Start Over' makes a new run).",
+     "hub_module": "portfolio (across projects)",
+     "sources": [
+      {
+       "url": "https://backstage.io/docs/features/software-templates/",
+       "opened": true,
+       "title": "Backstage: Software Templates"
+      },
+      {
+       "url": "https://copier.readthedocs.io/en/latest/updating/",
+       "opened": false,
+       "title": "Copier: Updating a project (not opened; search snippet only)"
+      },
+      {
+       "url": "https://engineering.atspotify.com/2020/8/how-we-use-golden-paths-to-solve-fragmentation-in-our-software-ecosystem",
+       "opened": false,
+       "title": "Spotify Engineering: How We Use Golden Paths to Solve Fragmentation (2020; not opened)"
+      }
+     ],
+     "confidence": "medium"
+    }
+   ],
+   "notes": "Lead's mapping of the delivery standards onto the agent team (a reading, not a standard): DORA change lead time = first commit on nt-<id> to a CI-green merge; deployment frequency = merges into remediation/plan per session; change fail rate = first-round QA FAIL plus red CI found after a push; recovery time = red-to-green CI; rework rate = repair rounds and reopened items; Kanban cycle time and work item age = in-progress to done and the age of started items; cost per item = tokens and minutes from a completion record per agent call. The dora.dev guide (updated 2026-01-05) defines five delivery metrics and no separate reliability metric; the nearest reliability signal here is the share of sessions that end clean (item 9). DORA, SPACE and the Kanban Guide agree: several measures in tension, never targets, never one number. With about 16 items done in the last week-long session, show counts with their denominators ('6 of 14') and rolling windows, not percentage trends. Items 4 and 9 give standard backing to the critique's rec 1 (derived «стоит») and rec 4 (measure milestones, not activity). Repository facts used, measured 2026-12-03: dates and agent costs live only in BACKLOG status prose; .claude/agent_ledger.jsonl has 291 rows with no tokens, minutes or outcome; 199 of the last 300 commits name an item only in free text; there is no CODEOWNERS; docs/hub/ is specific to this project, with no kit shared with Hyperspace or landair; the lead's always-loaded instructions are about 163 KB (DECISIONS is 102 KB of that, with 77 entries); the QA failure script is docs/presentation/architecture_paths/scripts/qa_fail_rate.py. Not opened in this run: the SPACE article (ACM Queue and CACM returned 403; only the Microsoft Research abstract page was read), PMI's RACI page (403), Atlassian's RACI page (only navigation came back), the Flow Framework, Conventional Commits, git trailers, CODEOWNERS, Copier, Spotify's golden paths post, the Claude Code subagent docs, MADR and Nygard. AGENTS.md was covered by the critique and is not listed again. For portability, the kit in item 14 should carry one instruction file per repository; whether Claude Code reads AGENTS.md natively was not checked. Budget: 13 WebFetch calls, 8 of which returned content, so the failed attempts took the run past the budget of about 10 fetches. Nothing in the repository was edited."
+  }
+ ],
+ "verify": {
+  "checks": [
+   {
+    "claim": "PMBOK Guide 8 (PMI, November 2025) has six principles and seven performance domains (governance, scope, schedule, finance, stakeholders, resources, risk). It supersedes the 7th edition, which PMI sold only until 8 July 2026. Tailoring: use the domains as a coverage check, with no EVM or PMO.",
+    "verdict": "unverifiable",
+    "evidence": "pmi.org was not fetched (it returned HTTP 403 to the gatherer). Two web searches returned the text of PMI's own pages, and both agree: November 2025, six principles, the seven named domains, and the 7th edition available from PMI through 8 July 2026.",
+    "correction": "Keep it, labelled 'from PMI pages via search, not opened'. SCOPE's 'PMBOK 7' should read PMBOK 8. The tailoring holds."
+   },
+   {
+    "claim": "PRINCE2 7's tailoring principle backs one generated card, 'how this project is run', that marks each standard element as used, adapted or not used, and is shared with the owner's other projects.",
+    "verdict": "confirmed",
+    "evidence": "PeopleCert's 'What's New in PRINCE2 7?' page, opened: 'Tailoring PRINCE2 7 to the unique needs of every project is easier than ever'. Portman: 'Whether you choose agile, waterfall or a hybrid... PRINCE2 7 will accommodate this'. Van den Akker: no minimum requirements, 'simply the principles and agreed tolerances'.",
+    "correction": "Limit the card to the elements the hub actually uses. A card listing every PRINCE2 and PMBOK element would itself be overkill. That PRINCE2 records the tailoring in the initiation documentation is still unverified, because the manual was not opened."
+   },
+   {
+    "claim": "PRINCE2 7 'manage by exception': tolerances on time, cost, scope, quality, benefits and risk, and an exception report when a breach is forecast. Tailoring: a generated tolerance table (3 GPU-h per item, about 12 per night, 2 repair rounds, D-018, token ceilings) that opens exception cards.",
+    "verdict": "corrected",
+    "evidence": "PeopleCert's page confirms only 'agreed tolerances' and sustainability 'as a core aspect of project performance'. A search (an AXELOS blog and study sites) shows that PRINCE2 7 has seven performance targets including sustainability, each with its own tolerance, and that a level escalates when a breach is forecast. The critique README confirms the run used 2.3 times its token ceiling.",
+    "correction": "The list has seven targets: add sustainability. The details of the exception report rest on secondary sources. The tailoring is sound and cheap: it is one of the best-supported items."
+   },
+   {
+    "claim": "In PRINCE2 7, the registers are grouped into one 'project log' of six parts. The minimal artifact is a new risk register of about ten live risks, plus views of BACKLOG bugs, QA verdicts and milestone exits.",
+    "verdict": "unverifiable",
+    "evidence": "The PeopleCert page that was opened says nothing about management products, registers, the project log, 'manage by stages' or 'continued business justification'. Only study sites describe the grouping.",
+    "correction": "Recommend the risk register on its own merit, not as 'PRINCE2 7's project log'. The minimal artifact is reasonable as it stands."
+   },
+   {
+    "claim": "Stage-Gate: a gate is 'a go/kill and resource-allocation decision point' that sets the next gate's date and is 'right-sized'. Tailoring: a gate card with Go, Kill, Hold or Recycle at each milestone or track close.",
+    "verdict": "unverifiable",
+    "evidence": "The verifier did not re-open the Stage-Gate page (budget). The gate idea is independently supported by CRISP-ML(Q)'s evaluation step, which was opened: 'one might backtrack to earlier phases ... or stop the project'.",
+    "correction": "None to the tailoring. The quotes rest on the gatherer's fetch only."
+   },
+   {
+    "claim": "Scrum Guide 2020: Product Goal, 'The Sprint Goal is the single objective for the Sprint', 'Work cannot be considered part of an Increment unless it meets the Definition of Done', the transparency warning, and the Retrospective's purpose.",
+    "verdict": "unverifiable",
+    "evidence": "Not re-opened in this run. The quotes match the 2020 text as the verifier knows it.",
+    "correction": "Low risk. Keep them as gatherer-verified."
+   },
+   {
+    "claim": "The Scrum Guide Expansion Pack (2025-06-11, CC BY-SA) says 'Create agents as AI team members' with 'clear human accountability for all outcomes'; the Product Owner and the Scrum Master must be human; 'at least one Product Developer should be human'.",
+    "verdict": "corrected",
+    "evidence": "The official page scrumexpansion.org/scrum-guide-expanded/ was opened. It is v2026.1, updated 2026-01-18, under CC BY-SA 4.0, and has every quote verbatim, plus 'A Product Developer may be human or automated.'",
+    "correction": "Cite the official v2026.1 page, not the 2025-06-11 release on a mirror. The rule for the human developer is 'should', not 'must', so recording it as a tailoring deviation is the right handling."
+   },
+   {
+    "claim": "The Expansion Pack separates the Definition of Output Done from the Definition of Outcome Done (observable evidence of realized benefits, set before realization). Tailoring: two marks per milestone, the outcome mark being VISION's yardstick.",
+    "verdict": "confirmed",
+    "evidence": "Same official page: 'The Definition of Outcome Done is a commitment.'; 'observable evidence measures (quantitative or qualitative) required to demonstrate realized benefits'; 'best to define the measures for value validation before realization starts'; 'Favor direct evidence over circumstantial evidence.'",
+    "correction": "None. This maps directly onto the pre-registered yardstick (D-020, D-025) and is the strongest single fit found."
+   },
+   {
+    "claim": "Kanban Guide v2025.5: the Definition of Workflow, WIP control, four flow metrics and an SLE. Tailoring: WIP per slot, throughput, and the age of each started or blocked item against an SLE taken from past cycle times (NT-051 blocked for 56 days).",
+    "verdict": "corrected",
+    "evidence": "kanbanguides.org was opened (v2025.5, 1 May 2025). It requires 'how WIP will be controlled' and an SLE ('a period of elapsed time and a probability'), names four mandatory metrics, and says items 'must be managed actively' 'using the SLE as a reference'. It never says 'WIP limits'. BACKLOG confirms NT-051 blocked since 2026-10-08, which is 56 days on 2026-12-03.",
+    "correction": "One SLE pooled over research items, bugs and owner decisions would mislead, so compute it per item type or show ages only. Item dates exist only in status prose, so a generated per-item event list must come first."
+   },
+   {
+    "claim": "'Nine items left in-progress since early October' (delivery area), against '1 in progress' (PM area, from docs/hub/data/backlog_items.json).",
+    "verdict": "corrected",
+    "evidence": "BACKLOG.md's table still marks NT-017, 060, 085, 097, 100, 105, 106, 118 and 173 as 'in-progress'. Their status lines, and the hub JSON, say 'todo (off-plan ... D-077)'. The JSON counts only NT-326 as in progress.",
+    "correction": "Both numbers are right for different moments: D-077 returned the nine to todo today. But BACKLOG's table column now contradicts its own status lines. Any derived age view must read the status lines. The drift is a defect for the lead to fix."
+   },
+   {
+    "claim": "EBM (Scrum.org, 2024): four Key Value Areas, a goal ladder, hypothesis-driven loops. Tailoring: four tiles, Current Value, Unrealized Value, Ability to Innovate and Time-to-Learn.",
+    "verdict": "unverifiable",
+    "evidence": "Not re-opened (budget). Judged against the repo instead: Current and Unrealized Value both reduce to the same yardstick gap that the Outcome Done item already shows.",
+    "correction": "Merge it with the Outcome Done mark. Keep only Time-to-Learn (from the SPEC commit to the REPORT verdict) as a new derived measure."
+   },
+   {
+    "claim": "OKRs (Google re:Work): 3 to 5 objectives with about 3 key results each, graded, labelled committed or aspirational. Tailoring: up to three objectives per owner period, graded from files, held in a Now/Next/Later roadmap.",
+    "verdict": "corrected",
+    "evidence": "The source was not re-opened. The tailoring was judged against the repo: VISION, the ROADMAP milestone exits, session goals and the Outcome Done mark already give three goal layers.",
+    "correction": "A monthly OKR set would add a fourth goal layer for an owner who is not a project manager. The minimal artifact is only the committed or aspirational label on existing milestone targets. Drop the separate OKR period."
+   },
+   {
+    "claim": "CRISP-ML(Q): six phases, each task with requirements, risks and a QA method; success criteria at three levels (business, ML, economic); evaluation leads to deploy, backtrack or stop. Tailoring: one line per workstream with its phase, criterion and last gate.",
+    "verdict": "confirmed",
+    "evidence": "The arXiv 2003.05155 PDF was read with pdftotext. It has six phases, QA methodology per task and 'business success criteria, the ML success criteria and the economic success criteria'. Evaluation compares results 'to the business and ML success criteria ... one might backtrack to earlier phases (modeling or even data preparation) or stop the project.'",
+    "correction": "The paper names no 'exit gate': completing a phase starts the next one, with backtracking. Mapping VISION onto the three levels is the gatherer's reading, so label it that way."
+   },
+   {
+    "claim": "Google MLOps levels 0, 1 and 2. Tailoring: 'Experiments are level-1-like: one engine with a run store, and the same engine behind the CLI and the notebook panel.'",
+    "verdict": "corrected",
+    "evidence": "The Google Cloud page was opened. Level 1's goal is 'continuous training of the model by automating the ML pipeline', with data validation before retraining, model validation, metadata and triggers. Level 0 is manual and notebook-driven, with no CI/CD.",
+    "correction": "'Level-1-like' overstates it: the project has no continuous training, no triggers and no automated data validation before retraining. The honest label is level 0 with two level-1 practices: one pipeline for the CLI and the notebook, and a metadata or run store."
+   },
+   {
+    "claim": "The ML Test Score: 28 tests in four sections; half a point for a manual, documented test and a full point for an automated one; the final score is the minimum over the sections; 0 means a research project. Tailoring: a 28-row health table per section.",
+    "verdict": "confirmed",
+    "evidence": "The PDF was read: 'half a point is awarded for executing the test manually, with the results documented and distributed'; 'minimum of the scores aggregated for each of the 4 sections'; '0 More of a research project than a productionized system.' Model 3, Model 5, Infra 1 and Monitor 4 and 6 have the titles cited. Monitor 6 is computing performance, which fits NT-336.",
+    "correction": "Show only the tests that apply before serving (data, model, infra). A 28-row table with about ten not-applicable rows is heavier than minimal."
+   },
+   {
+    "claim": "The live console stays in notebook 10, with the end states finished, stopped by user, stopped by alarm, failed and stalled. TensorBoard is installed and registered but not a default callback. The hub shows only a static training block. The ML Test Score asks for a dashboard and automatic alerts.",
+    "verdict": "confirmed",
+    "evidence": "The ML Test Score text: 'a constantly-updated \"dashboard\" ... and to automatically alert the engineering team'. live_panel.py:38 has _DONE_STATES as quoted. callbacks.py registers 'tensorboard' with write_graph=False. The CALLBACKS line of default.yaml leaves it out. The nt env has tensorboard but no pydot, graphviz, mlflow, wandb or dvc.",
+    "correction": "None."
+   },
+   {
+    "claim": "The run store already keeps an MLflow-like run record (runs/index.sqlite with tables runs and scores, meta.json with the data fingerprint); Google's metadata store adds a rollback pointer and train and test metrics.",
+    "verdict": "confirmed",
+    "evidence": "runs/index.sqlite has the tables meta, runs and scores (read-only query). The Google page, opened: 'A pointer to the previous trained model if you need to roll back' and evaluation metrics 'for both the training and the testing sets'. The MLflow Tracking page was not re-opened.",
+    "correction": "None."
+   },
+   {
+    "claim": "Hugging Face model cards: a YAML header (license, datasets, base_model, tags), with structured results 'that each name their source'; the text covers the model, uses and limits, training parameters linked to a tracker, datasets and results. Tailoring: a generated passport per architecture.",
+    "verdict": "corrected",
+    "evidence": "huggingface.co/docs/hub/model-cards, opened: it confirms the header fields, the text sections, the tracker link and a CO2 section. On results: 'You could also link the source from where the eval results has been computed.' There is also a newer, simpler eval-results format.",
+    "correction": "In HF, the source of a result is optional. Requiring one for every number is the project's own D-074 rule, which is stricter. The passport tailoring holds."
+   },
+   {
+    "claim": "The HF model tree (base_model with a relation of finetune, adapter, quantized or merge, plus new_version) backs a family tree of every architecture tried.",
+    "verdict": "corrected",
+    "evidence": "The same page: the Hub infers the relation ('\"adapter\", \"merge\", \"quantized\", \"finetune\"'), new_version links to the latest version, and users can filter by base model.",
+    "correction": "Those four relations do not describe config variants of a network trained from scratch. The tree needs the project's own relation words (for example: adds a switch, changes a default, a new architecture). The pattern of parent, relation and superseded-by stands."
+   },
+   {
+    "claim": "MLflow Model Registry: a mutable alias (models:/name@champion), review tags such as validation_status, Markdown descriptions and lineage to the producing run. Stages are deprecated from 2.9. Tailoring: tag each challenger with its funnel stage.",
+    "verdict": "corrected",
+    "evidence": "mlflow.org/docs/latest/ml/model-registry/ was opened. It confirms 'a mutable, named reference', models:/MyModel@champion, the validation_status pending and approved tags, Markdown annotation, and the link to the run or notebook. It carries no deprecation notice and still describes Staging and Production transitions.",
+    "correction": "Do not claim that stages are deprecated: that rests on issue 10336, which was not opened. Say that aliases and tags are the documented pattern. The funnel-stage tags are fine."
+   },
+   {
+    "claim": "Staleness and seeds: CRISP-ML(Q) names stock-market data as volatile and calls reporting only the top run 'common but dubious practice'. Google lists retraining triggers. D-070 records the 0.535 best of three seeds against a 0.523 mean.",
+    "verdict": "confirmed",
+    "evidence": "The PDF has 'Data of the stock market are very volatile' and 'Reporting only the top performance of the model ... is common but dubious practice.' Google's five triggers include performance degradation and distribution changes. DECISIONS D-070 has 0.535 against a mean of 0.523.",
+    "correction": "None."
+   },
+   {
+    "claim": "DORA throughput metrics (dora.dev, updated 2026-01-05): change lead time, deployment frequency, failed-deployment recovery time, per service and never as goals. Overkill: DORA's performance tiers. 16 items were done in the last session.",
+    "verdict": "corrected",
+    "evidence": "dora.dev was opened, updated January 5, 2026. It confirms the three throughput metrics, that they are 'best suited for measuring one application or service at a time', and the Goodhart warning. The page defines no elite, high, medium or low tiers. STATUS lists 9 items done with CI green in the night of 2026-12-02/03.",
+    "correction": "The tiers come from the yearly State of DevOps reports, not this guide. The figure of '16 items done' is not supported by STATUS. Derive the count from BACKLOG dates."
+   },
+   {
+    "claim": "DORA instability mapped onto the agents: change fail rate = items whose first QA round fails (26 of 95; 6 of 14 in the last session) plus red CI after a push; rework rate = repair rounds and reopened items.",
+    "verdict": "corrected",
+    "evidence": "dora.dev: the change fail rate is the 'share of deployments that need urgent intervention, such as a rollback or hotfix'; the rework rate is the share 'unplanned and triggered by a production incident'. qa_fail_rate.json confirms 26 of 95. '6 of 14' could not be traced.",
+    "correction": "A first-round QA FAIL happens before the merge, so it is a review catch, not DORA's change fail rate. Map the change fail rate to red CI or a reopen after a merge into remediation/plan, and show the QA first-round FAIL rate separately as a quality signal."
+   },
+   {
+    "claim": "SPACE (Forsgren et al. 2021): five dimensions; productivity 'cannot be measured by a single metric or dimension'; use at least three dimensions, one of them perceptual. Tailoring: one measure per dimension, with the owner's session rating as the perceptual one (10 of 15 open questions older than three weeks).",
+    "verdict": "confirmed",
+    "evidence": "A course-hosted copy of the CACM article (DOI 10.1145/3453928) was read: 'capture several metrics across multiple dimensions of the framework--at least three are recommended'; 'at least one of the metrics include perceptual measures such as survey data'; 'cannot be measured by a single metric or dimension'.",
+    "correction": "The source is a mirror, because the ACM sites return 403. STATUS now lists 16 open owner questions, 10 of them parked since October, not 10 of 15."
+   },
+   {
+    "claim": "Team Topologies: four team types, three interaction modes, reducing cognitive load, the thinnest viable platform. Tailoring: a team map, with cognitive load measured as the always-loaded instructions (about 163 KB, DECISIONS 102 KB).",
+    "verdict": "confirmed",
+    "evidence": "teamtopologies.com/key-concepts, opened: it confirms the four types, the three modes, 'Actively monitoring and reducing unnecessary complexity' and TVP 'just enough capability'. Measured: CLAUDE.md 13.7 + STATUS 11.0 + VISION 8.9 + OPERATING_MODEL 26.9 + DECISIONS 102.4 KB = about 163 KB; DECISIONS has 77 entries.",
+    "correction": "Measuring cognitive load by instruction size is the lead's analogy for agents, not Team Topologies'. Label it that way."
+   },
+   {
+    "claim": "Anthropic's multi-agent research system: about 15 times the tokens of chat; token use explains 80% of the performance variance; coding parallelises less; evaluate end states early; trace; pass outputs by reference. Tailoring: a completion record per agent call (NT-325 about 1.42M tokens; the ledger has 291 rows).",
+    "verdict": "confirmed",
+    "evidence": "Opened (2025-06-13): 'multi-agent systems use about 15× more tokens than chats'; 'token usage by itself explains 80% of the variance' (BrowseComp); 'most coding tasks involve fewer truly parallelizable tasks than research'; subagents 'pass lightweight references back'. The STATUS ledger sums NT-325 to 1,420k tokens. agent_ledger.jsonl now has 292 lines.",
+    "correction": "None material."
+   },
+   {
+    "claim": "Anthropic's 'Effective harnesses for long-running agents' (Justin Young, 2025-11-26): a JSON feature list where agents only flip a passes field, a progress file, descriptive commits, a basic test at session start, one feature at a time, a clean state fit to merge.",
+    "verdict": "confirmed",
+    "evidence": "Opened. It has all the quoted elements, including claude-progress.txt, 'only by changing the status of a passes field', and 'appropriate for merging to a main branch', written by Justin Young and dated Nov 26, 2025.",
+    "correction": "None. The tailoring (a generated JSON view of milestone exits, and a clean-or-not mark per session) is sound."
+   },
+   {
+    "claim": "Portfolio: ISO 21504:2022 guidance, a private portfolio page outside the public repos, a Copier hub kit and an optional one-way GitHub Projects mirror (of '302 items').",
+    "verdict": "unverifiable",
+    "evidence": "ISO, Copier and GitHub pages were not re-opened. Local checks: the docstring of hub_vision/data_gen.py states the repository is public. BACKLOG.md has 302 table rows, but docs/hub/data/backlog_items.json has 344 items.",
+    "correction": "Keep the privacy constraint: cross-project data stays outside the repo. Name the file behind each backlog count (302 table rows against 344 JSON items), because the gatherers disagree."
+   },
+   {
+    "claim": "Commits name items only in free text (199 of the last 300), so add Conventional Commits trailers ('Refs: NT-325', 'Decision: D-077') enforced by a commit-msg hook.",
+    "verdict": "confirmed",
+    "evidence": "git log: 199 of the last 300 subjects mention NT-xxx, and none carries a Refs: or Decision: trailer. The Conventional Commits and git-trailers pages were not opened.",
+    "correction": "A commit-msg hook is not versioned unless core.hooksPath points into the repo. That is a git config change on the owner's machine (OPERATING_MODEL escalation), so check the trailers in CI or in the hub build instead."
+   },
+   {
+    "claim": "ISO 21502:2020 clauses 7.15 Reporting, 7.16 Information and documentation management, and 7.18 Lessons learned (identifying and disseminating) back a report register and a derived lessons list.",
+    "verdict": "unverifiable",
+    "evidence": "No ISO page with the contents was opened by the gatherer or the verifier: iso.org returned 403, and the TC 258 page for 21502 returned 404. The clause titles come from search snippets of contents lists.",
+    "correction": "Cite them as clause titles from published contents lists, not opened. Both artifacts are cheap and sensible: a lesson with no rule change shows as open."
+   },
+   {
+    "claim": "Other items rest on sources nobody in this run opened, or only the gatherer did: W&B alerts, DVC exp show, Keras plot_model, RACI (PMI), the Flow Framework, CODEOWNERS, MADR and Nygard, and Backstage templates.",
+    "verdict": "unverifiable",
+    "evidence": "The verifier did not re-open these (the fetch budget was spent on the items above). The local facts they cite were confirmed: there is no pydot or graphviz in nt, DECISIONS has 77 entries and is 102 KB, and there is no CODEOWNERS file.",
+    "correction": "Keep them labelled gatherer-only or not opened. None of them is load-bearing for the hub's core modules."
+   }
+  ],
+  "summary": "I checked 31 claims: 12 confirmed, 11 corrected, 8 unverifiable, none refuted. For 21 of them I opened the source myself; together they cover 23 of the gathered items.\n\n**Sources opened** (14 page fetches and 4 searches, over the budget of about 10 fetches):\n- the official Expansion Pack page;\n- the Kanban Guide;\n- CRISP-ML(Q) and the ML Test Score (both PDFs, read with pdftotext);\n- Google's MLOps levels page;\n- the MLflow Model Registry and Hugging Face model card docs;\n- the dora.dev guide and Team Topologies' key concepts;\n- the two Anthropic engineering posts;\n- PeopleCert's PRINCE2 7 page;\n- the SPACE article, from a course-hosted mirror.\n\n**Corrections the hub design should take:**\n1. **MLOps level.** The experiment engine is level 0 with two level-1 practices (one pipeline for the CLI and the notebook, and a run store). It is not 'level-1-like': there is no continuous training and no retraining trigger.\n2. **DORA change fail rate.** A first-round QA FAIL happens before the merge, so it is not DORA's change fail rate. Map that rate to red CI or a reopen after a merge, and show the QA failure rate separately.\n3. **PRINCE2 7 tolerances.** It has seven tolerance targets: sustainability is the one missing from the gathered list.\n4. **Expansion Pack version.** The current version is v2026.1 (2026-01-18). The quotes about human accountability hold, and the human developer is a 'should', not a 'must'.\n5. **Hugging Face model cards.** The relation types (finetune, adapter, quantized, merge) do not fit config variants of a network trained from scratch, and a source per result is optional in HF. The project's own D-074 rule is stricter.\n6. **MLflow stages.** That stages are deprecated is not stated on the MLflow docs page.\n7. **SLE.** One SLE pooled over research items, bugs and owner decisions would mislead. Compute it per item type, or show ages only.\n8. **OKRs.** A monthly OKR set would add a fourth goal layer. Keep only the committed or aspirational label on existing milestone targets.\n9. **EBM.** Its value tiles duplicate the Outcome Done mark. Merge them, and keep only Time-to-Learn as a new measure.\n\n**Repository facts:**\n- **A drift found:** BACKLOG.md's table still marks 9 items in-progress, while their status lines and the hub JSON say todo after D-077.\n- **Not supported:** '16 items done last session' and '6 of 14' (STATUS lists 9 items done in the night). The owner's open questions now number 16, not 15.\n- **Confirmed:** 26 of 95, 163 KB of always-loaded instructions, the NT-325 cost of 1.42M tokens, NT-051's 56 days, and the 199-of-300 commit count.\n\n**What is still unverifiable:**\n- PMBOK 8, ISO 21502 and ISO 21504: PMI and ISO return 403. Search snippets of PMI's own pages consistently support the PMBOK 8 facts, including the 7th edition's 8 July 2026 cutoff.\n- PRINCE2 7's 'project log' grouping: only study sites describe it.\n- Sources the verifier did not re-open: the Scrum Guide, EBM, OKR, Stage-Gate, W&B, DVC, RACI and Flow.\n\n**Strongest fits for the hub:**\n- Outcome Done against Output Done, mapped onto VISION's pre-registered yardstick;\n- PRINCE2 7's tolerances with exception cards;\n- Kanban work-item age;\n- SPACE's 'at least three dimensions, one perceptual'.\n\nRead-only: no repository files were changed. The extracted PDF text is in C:\\Users\\Step\\AppData\\Local\\Temp\\claude\\4114ecd83f67b572\\574071de-1b33-4e29-8c38-362b67f1e890\\scratchpad\\verify."
+ }
+}

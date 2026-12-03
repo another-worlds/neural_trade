@@ -95,13 +95,19 @@ D-076)._
   file an implementer left (the safety check refused the lead's delete; the owner may delete it).
 - **Pull requests:** none open into `remediation/plan`. #1 and #8 into `master` are the owner's.
 
-## Waiting for the owner (16 open: 6 live, 10 parked)
+## Waiting for the owner (17 open: 7 live, 10 parked)
 
 The hub's «Вопросы» tab shows these in Russian (D-077). Its build checks this list against `docs/hub/content.py`
 `QUESTIONS`, so keep one line per question, starting `- **<id>** (<date asked>)`.
 
 Live (they block current work):
 
+- **I** (2026-12-03) Approve G0 of the hub vision board: the redesign of the hub around the work of each role. The board is
+  local (`D:/Разобрать/nt/nt_qa/hub_vision/hub_vision_board.html`); its builder is `docs/presentation/hub_vision/`. It carries
+  eight decisions, each with a default.
+  - (a) approve G0 and start phase P0 (recommended);
+  - (b) first change what the owner names;
+  - (c) not now.
 - **H** (2026-12-03) The hub after its critique (page 9 of the reports, 14 recommendations;
   `docs/research/2026-12-03-hub-critique/`):
   - (a) the defects first (recs 7 and 8), then 1, 3, 5, 6, 9, 10 and 12-14 in order, and 2, 4 and 11 as recommended:

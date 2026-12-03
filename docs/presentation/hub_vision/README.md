@@ -1,0 +1,59 @@
+# The hub's G0 vision board (2026-12-03)
+
+This folder builds the vision board of the hub's redesign. The owner asked for it on 2026-12-03
+([qa record](../../qa/2026-12-03-hub-vision.md)), in the format of their Infospace vision boards: a gate report in the
+reader's order. It has eight chapters:
+
+1. the decision;
+2. the idea;
+3. the work: roles and relays;
+4. the screens: today beside the concept;
+5. the journeys;
+6. the plan with phases and gates;
+7. the risks;
+8. the owner's decisions.
+
+## Where the outputs live
+
+The board and its concept screens show the owner's personal aggregates: their work rhythm and their other projects. The
+repository is public, so the outputs and those aggregates never enter git. They live in the local folder
+`D:/Разобрать/nt/nt_qa/hub_vision/`:
+
+| path | what |
+|---|---|
+| `data/` | `project.json` from `data_gen.py`; the local `owner_work.json`, `portfolio.json` and `standards.json` |
+| `img/` | the concept shots, today's hub and the phone views |
+| `review_round*.json` | the independent reviewer's grades |
+| `concept.html` | the interactive concept of the new hub |
+| `hub_vision_board.html` | the board, one self-contained file |
+
+## Build
+
+```bash
+PY=C:/Users/Step/miniforge3/envs/nt/python
+OUT=D:/Разобрать/nt/nt_qa/hub_vision
+$PY docs/presentation/hub_vision/data_gen.py $OUT/data          # project facts from repository files
+$PY docs/presentation/hub_vision/build_concept.py $OUT          # the concept screens
+D:/Разобрать/nt/desk_venv/Scripts/python.exe docs/presentation/hub_vision/shots.py $OUT   # pictures (Playwright)
+$PY docs/presentation/hub_vision/build_board.py $OUT            # the board
+```
+
+## Files
+
+| file | role |
+|---|---|
+| `data_gen.py` | The project's facts from repository files. It builds one model of the items in flight: who holds the ball, on which step, and which owner question each item waits for. |
+| `concept.html` | The concept template: a shell for every role and ten screens, each a station of a relay. Every fact links to its source at the build commit. |
+| `build_concept.py`, `shots.py` | Build the concept, then shoot every screen and state at 1440 px, two screens at phone width, and today's hub tabs. |
+| `board_content.py` | The lead's curated Russian text: the thesis, the principles, what is taken from the standards, the roles and relays, the screens, the journeys, the plan, the risks and the decisions. |
+| `board.html`, `build_board.py` | The board template and its builder. Numbers come from the data at build time (D-074); the plan's dates come from a pace switch. |
+
+## Inputs and grades
+
+**The standards input** is [docs/research/2026-12-03-hub-vision/](../../research/2026-12-03-hub-vision/README.md).
+
+**The grades:**
+
+- The rubric is fixed before grading: ten criteria, 0 to 5, with a target of 4.0. It is in `RUBRIC.md` of the local folder
+  and is quoted on the board.
+- A fresh-context QA agent grades each round from the pictures. It sees neither the lead's notes nor the earlier rounds.
