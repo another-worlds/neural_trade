@@ -382,7 +382,7 @@ changes).
 | [NT-350](#nt-350) | P1 | feature | implementer | done | The new hub page (phase P1): the owner's desk, the task relay, decisions, goals and milestones, health and resources, and the team with role holders |
 | [NT-351](#nt-351) | P1 | governance | lead | done | Role holders: the owner's delegate and the newcomer test (D-079) |
 | [NT-352](#nt-352) | P3 | docs | lead | done | Docs drift the newcomer test found: the BACKLOG index rows for NT-305 onward, and ROADMAP tracks for the training safety and accuracy work |
-| [NT-353](#nt-353) | P3 | polish | implementer | in-progress | Hub page follow-ups from NT-350's QA (P3) |
+| [NT-353](#nt-353) | P3 | polish | implementer | done | Hub page follow-ups from NT-350's QA (P3) |
 | [NT-354](#nt-354) | P1 | bug | implementer-maths | in-progress | The gradient probe cannot train on the GPU: its int64 FloorMod is not pinned to the CPU |
 | [NT-355](#nt-355) | P1 | performance | implementer-maths | todo | Cut nt-037's per-step overhead in the training step without changing a number (D-018) |
 | [NT-356](#nt-356) | P2 | research | experimenter-maths | todo | Monitor thresholds v3: `grad_share_*` calibrated on probe-on runs (after NT-354) |
@@ -5239,7 +5239,7 @@ changes).
 
 **The hub's live defects found by its critique (recs 7 and 8, and the question ages)**
 
-- **status:** todo (waits for the owner's question H; the critique proposes these defect fixes to go first)
+- **status:** todo (waits for the owner's question H; the critique proposes these defect fixes to go first) NT-347 (9) is closed by NT-353 (2026-12-04).
 - **priority / type / role:** P2 / bug / lead (the hub is the lead's, D-075); QA: lead-verified with a headless render
 - **area:** `docs/hub/template.html`, `content.py`, `build.py`, `scripts/sheet_sync.py`, `README.md`; the shared Doc «Стек»
 - **why:** the hub critique of 2026-12-03 (`docs/research/2026-12-03-hub-critique/`, workflow wf_ea525545-5c7, page 9) found
@@ -5535,7 +5535,17 @@ changes).
 
 **Hub page follow-ups from NT-350's QA (P3)**
 
-- **status:** in-progress (2026-12-04 01:15, D-080): `implementer` (Opus medium) on `nt-353` from 14d4763e. Filed 2026-12-03 night by the lead, from qa-deep's rounds 2 and 3 of NT-350
+- **status:** done (2026-12-04), lead-verified (D-060). `implementer` (Opus medium, ~214k tokens, ~10 min; a5979447).
+  - All six criteria are met: the language guard catches hyphenated and slashed runs (tests both ways); the calls
+    panel and the s1 tiles read well at 390 px; the page counts the 3 hand-run hook entries; the newcomer block names
+    Git Bash and `PYTHONIOENCODING`.
+  - `status_of()` returns «стоит» for a feature with a blocked item (8 test cases); the Sheet's dropdown offers it.
+    This closes NT-347 (9).
+  - One claim was inaccurate: no plan row shows «стоит» today. The training-speed feature (NT-336) is in the «Скоро»
+    list, not in the plan rows.
+  - Merged with the hub rebuilt on the merged head. `check_page` passes every check, and the lead looked at s1 and s6
+    at 390 px.
+  - Filed 2026-12-03 night by the lead, from qa-deep's rounds 2 and 3 of NT-350
 - **priority / type / role:** P3 / polish / implementer; QA: lead-verified with `check_page.py`
 - **area:** `docs/hub/check_page.py`, `docs/hub/template.html`, `docs/hub/build.py`
 - **acceptance:**
