@@ -5050,7 +5050,20 @@ changes).
 
 **NT-328 follow-ups: a Stop during evaluation, the alarm-stop state, and small figure and doc fixes**
 
-- **status:** in-progress (2026-12-03 22:25, D-080): `implementer` (Opus medium) on `nt-342` from 76a932b1
+- **status:** in-progress (2026-12-03 22:25, D-080): `implementer` (Opus medium) on `nt-342` from 76a932b1. Implemented
+  (~276k tokens, ~34 min; head d219a3a9, code efbddf14, local):
+  - a Stop after fit is recorded as `stop_after_fit`, the run stays finished, and the panel shows "evaluating" until the
+    session ends;
+  - a hard-alarm stop reads "stopped by alarm";
+  - paused or stopping runs reach "stalled";
+  - "other terms" is #55544f, hatched (CIE76 ΔE 21.4 against coherence, was 6.0);
+  - a soft collapse zone is amber;
+  - the clipped-share label is placed clear of the lines, and the gru label names the share series;
+  - the picker skips `runs/impl_logs`.
+  - Tests failing first; 108 live-panel tests pass. The fast suite ran on 9ba40d5b: 6 failures, 5 of them memory and
+    1 the implementer's own, fixed in efbddf14; all 6 pass when re-run alone.
+  - Notebook 10's figures change: the lead's notebook routine after the merge.
+  - **QA running:** `qa` (Opus medium), worktree `D:/Разобрать/nt/qa_342`, with one fast suite on d219a3a9.
 - **priority / type / role:** P2 / bug / implementer
 - **area:** `src/neural_trade/notebook/live_panel.py`, `notebook/session.py`, `telemetry/run_view.py`,
   `visualization/live_training.py`, `docs/guide/reading-figures.md`, tests
