@@ -1,0 +1,21 @@
+a15cbf8b1e8e335ba7279111c0043c50214e0243
+      _write_new(path, self.scenario.to_dict())
+    File "D:\Разобрать\nt\nt_360\src\neural_trade\experiments\runner.py", line 133, in _write_new
+      with open(path, "x", encoding="utf-8", newline="\n") as fh:
+  FileExistsError: [Errno 17] File exists: 'C:\\Users\\Step\\AppData\\Local\\Temp\\pytest-of-Step\\pytest-3371\\popen-gw8\\test_two_runners_never_train_t0\\runs2\\scenarios\\sw\\specs\\90f9633d47bc.json'
+  
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+    warnings.warn(pytest.PytestUnhandledThreadExceptionWarning(msg))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_nt041_repair.py:133: no real index on this machine
+FAILED tests/test_calib_zero_weights.py::test_default_path_still_lifts_vol_zero_to_the_floor[gradient]
+FAILED tests/test_stability.py::test_short_run_on_the_default_config_has_zero_nonfinite_steps_and_finite_state
+2 failed, 3854 passed, 1 skipped, 10172 warnings in 1005.92s (0:16:45)
+--- tests/test_preflight_configs.py apart at -n 2
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1 passed, 3 warnings in 15.42s

@@ -1323,16 +1323,24 @@ def _recorded_variance_context(record: Mapping[str, Any]) -> bool:
     return bool(overrides.get("VARIANCE_CONTEXT", STORED_CONFIG_FILL["VARIANCE_CONTEXT"]))
 
 
+#: the six default changes of D-073 (the hygiene bundle, NT-323), named by the NT-345/NT-360 refusal. Not every key
+#: of :data:`STORED_CONFIG_FILL`: that table also holds old values of later default changes (NT-360 point 4).
+D073_DEFAULT_CHANGES = ("DIRECTION_SKIP_INIT", "DIRECTION_SKIP_STANDARDIZE", "DIRECTION_DEEP_ZERO_INIT",
+                        "VARIANCE_CONTEXT", "TRUNK_INPUT_NORM", "LAMBDA_EXTENDED_TREND")
+
+
 def _check_recorded_variance_context(spec: "ScreenSpec", out_dir: Path, value: bool) -> None:
     """Refuse (NT-345) to resume a screen directory whose stored spec record(s) say the trials trained with
     another ``VARIANCE_CONTEXT`` than ``value`` (this spec's :meth:`ScreenSpec.base`). The trial key is the
     config's hash, so such a resume found none of the stored trials, trained every one again with the other
     value and left both sets in the results under a record that is wrong for the new rows. Every record in the
-    directory is checked, not only this spec's hash: one screen name holds one base value. Called before
-    anything is written."""
+    directory is checked, not only this spec's hash: one screen name holds one base value. A directory holding any
+    record written before NT-323 (no ``effective``) is refused whatever the spec pins (NT-360): no spec gives its
+    trial keys back. Called before anything is written."""
     mismatched: List[str] = []
+    legacy: List[str] = []
     stored: Optional[bool] = None
-    legacy = False
+    legacy_value: Optional[bool] = None
     for path in sorted(out_dir.glob("spec-*.json")):
         try:
             record = json.loads(path.read_text(encoding="utf-8"))
@@ -1342,24 +1350,39 @@ def _check_recorded_variance_context(spec: "ScreenSpec", out_dir: Path, value: b
         if not isinstance(record, Mapping):
             raise ScreenError(f"{spec.where()}: the stored spec record {path} is not a JSON object (NT-345)")
         recorded = _recorded_variance_context(record)
-        if recorded != value:
+        if not isinstance(record.get("effective"), Mapping):
+            legacy.append(path.name)
+            legacy_value = recorded
+        elif recorded != value:
             mismatched.append(path.name)
             stored = recorded
-            legacy = legacy or not isinstance(record.get("effective"), Mapping)
-    if mismatched:
-        n_rows = len(merge_results(out_dir.parent.parent, out_dir.name))
-        yaml_bool = "true" if stored else "false"
+    if not (legacy or mismatched):
+        return
+    n_rows = len(merge_results(out_dir.parent.parent, out_dir.name))
+    if legacy:
+        # NT-360: a record written before NT-323 (no ``effective``) hashed its trial keys against the defaults of
+        # that time, and config_identity hashes only the fields that differ from TODAY's default: pinning the old
+        # values puts into the hash keys the old hashes left out, so no spec gives the stored keys back. Refused
+        # whatever this spec pins and whatever its hash: a pinned spec would pass a value check and train every
+        # trial again beside the stored ones under a second record.
         raise ScreenError(
-            f"{spec.where()}: cannot resume screen {spec.name!r} in {out_dir}: its record(s) {', '.join(mismatched)} "
-            f"say the stored trials ({n_rows} rows) trained with VARIANCE_CONTEXT: {yaml_bool}, but this spec trains "
-            f"with VARIANCE_CONTEXT: {'true' if value else 'false'} (Config's default is true since D-073). A resume "
-            "would train every trial again under new keys and mix both sets in one screen (NT-345). To resume as "
-            f"recorded, pin VARIANCE_CONTEXT: {yaml_bool} in the spec's overrides; to train the other way, run under "
-            "a new screen name. A stored trial is skipped only when its whole Config matches (its key is the config "
-            "hash), so any other default changed since the record also makes it train again"
-            + ("; this record predates NT-323, whose other D-073 default changes are, at their old values: "
-               + ", ".join(f"{k}: {v!r}" for k, v in STORED_CONFIG_FILL.items() if k != "VARIANCE_CONTEXT")
-               if legacy else "") + ".")
+            f"{spec.where()}: cannot resume screen {spec.name!r} in {out_dir}: its record(s) {', '.join(legacy)} "
+            f"predate NT-323 (no 'effective'; the stored trials, {n_rows} rows, trained with VARIANCE_CONTEXT: "
+            f"{'true' if legacy_value else 'false'}), so this screen cannot resume: its trial keys were hashed against "
+            "the defaults of that time, and no pin in the spec's overrides gives them back (pinning VARIANCE_CONTEXT, "
+            "or all of D-073's default changes ("
+            + ", ".join(f"{k}: {STORED_CONFIG_FILL[k]!r}" for k in D073_DEFAULT_CHANGES)
+            + "), would train every trial again beside the stored ones; NT-345, NT-360). Run it under a new screen "
+            "name.")
+    yaml_bool = "true" if stored else "false"
+    raise ScreenError(
+        f"{spec.where()}: cannot resume screen {spec.name!r} in {out_dir}: its record(s) {', '.join(mismatched)} say "
+        f"the stored trials ({n_rows} rows) trained with VARIANCE_CONTEXT: {yaml_bool}, but this spec trains with "
+        f"VARIANCE_CONTEXT: {'true' if value else 'false'} (Config's default is true since D-073). A resume would "
+        "train every trial again under new keys and mix both sets in one screen (NT-345). To resume as recorded, pin "
+        f"VARIANCE_CONTEXT: {yaml_bool} in the spec's overrides; to train the other way, run under a new screen name. "
+        "A stored trial is skipped only when its whole Config matches (its key is the config hash), so any other "
+        "default changed since the record also makes it train again.")
 
 
 def _merged_existing_keys(out_dir: Path, shard: Optional[Tuple[int, int]]) -> set:
