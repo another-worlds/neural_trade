@@ -115,7 +115,8 @@ Pointers only; the rule lives where the pointer says.
 - **Since 2026-11-27 the owner keeps the folder at `D:/Разобрать/nt/`** (D-069 (3); `D:/nt` is gone, so read every
   `D:/nt/...` path in these docs as `D:/Разобрать/nt/...`; whether it stays there is STATUS question A). The editable
   install still points at the deleted `D:\nt\neural_trade\src`: every command sets `PYTHONPATH=<checkout>/src` (6
-  subprocess tests fail locally without it exported), and `tests/test_run_evidence.py` fails locally until NT-313.
+  subprocess tests fail locally without it exported). `tests/test_run_evidence.py` passes since NT-313 (2026-12-01)
+  once a session's cited runs have their light files committed.
   The old worktrees are listed as "prunable" by git (their folders moved too). A folder named `nt — копия` beside it is
   the owner's copy: never touch it.
 - Bash heredocs with nested quotes break easily here: write scripts with the Write tool.
@@ -127,7 +128,7 @@ Pointers only; the rule lives where the pointer says.
 ```bash
 PY=C:/Users/Step/miniforge3/envs/nt/python
 $PY scripts/test_changed.py --run                                              # tier 1: tests of the changed modules (D-060)
-CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m "not slow" -n 8   # fast suite, ~3.5 min (pytest-xdist, D-048)
+CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m "not slow" -n 8   # fast suite, ~8.5 min on 2026-12-03 (pytest-xdist, D-048)
 CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m slow -n 8   # slow suite; never two full suites at once (D-048)
 $PY -m ruff check src tests scripts
 $PY scripts/notebooks/build.py            # regenerate notebooks/ from the generator
@@ -139,7 +140,8 @@ CUDA_VISIBLE_DEVICES=-1 $PY scripts/test_inventory.py   # regenerate TESTING_DOC
 
 ## Talking to the owner
 
-Short and factual; the owner writes English and Russian (the docs are in English, D-019). Lead with
+Short and factual; the owner writes English and Russian (the docs are in English, D-019; the hub and the owner's
+report pages are in Russian, D-075). Lead with
 what changed and what they can open to see it. Every claim with its evidence. Say plainly when
 something failed or was not checked. Ask a question once (check `docs/qa/` and DECISIONS first),
 with options and a recommendation, record it in STATUS with the date, and afterwards only say how

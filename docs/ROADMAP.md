@@ -130,7 +130,8 @@ implementer entry point [desk/README.md](desk/README.md). Items NT-215 to NT-283
 
 ## Track HUB: the hub redesign (owner: G0 approved 2026-12-03, D-079; D-075, D-078)
 
-The hub vision board's plan. One «да» covers P0 and P1; the owner decides again at G2.
+The hub vision board's plan. **G0** (passed 2026-12-03, D-079) was the owner approving the board. One «да» covers P0
+and P1; the owner decides again at G2.
 
 - **P0, the data foundation:** NT-349 (schemas, the model generator, tolerances, the roles registry), NT-351 (role holders:
   the owner's delegate, the newcomer test). **G1:** the owner sees the desk on real project data.

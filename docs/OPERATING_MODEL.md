@@ -18,7 +18,10 @@ Each role owns different things. A role does not do another role's job.
 | **Tactical session** | a second local Claude session in `D:/nt/nt_tactical` (D-062) | exploratory experiments on branch `nt-tactical` and their journal, under [TACTICAL.md](TACTICAL.md); delegates to implementer and experimenter like the lead | commit to `remediation/plan`; edit STATUS, BACKLOG, ROADMAP or DECISIONS; change a default; run a GPU job longer than 2 minutes (D-063) |
 | **Experimenter** | subagent `.claude/agents/experimenter.md` | GPU work: sweeps (their stated budget, the run, the leaderboard) and pre-registered studies (the SPEC, running it in a pinned worktree, the REPORT against the SPEC); see "Sweeps and pre-registered studies" | edit `src/` or `tests/` (code an experiment needs is an implementer item first); choose anything on test data; change criteria after results; run two GPU jobs at once (a sweep's parallel trials only as "Sweeps and pre-registered studies" allows) |
 
-The lead may make small edits itself (a one-line fix, a doc update, a merge conflict).
+The lead may make small edits itself (a one-line fix, a doc update, a merge conflict). The role variants
+`implementer-maths`, `experimenter-maths`, `qa-deep` and the `tracker`, and the model and effort of every role, are in
+"Models and task tracking" below. A **newcomer's first task** is the newest `todo` P3 item for the `implementer` role
+that is on the plan (not `off-plan`); the hub's «Новичку» module shows it with its acceptance criteria.
 
 ## Role holders and delegation (owner, D-079)
 
@@ -60,7 +63,8 @@ files differ.
 In this order:
 
 1. the item the owner named in this session;
-2. otherwise the item STATUS "Next" names first;
+2. otherwise the item STATUS "Next" names first, skipping an item that already has a holder (`in-progress` with an
+   agent or a person on it);
 3. otherwise a `todo` item whose `depends on` items are `done` and whose role is not `owner`, by
    (a) priority (P0 first), then (b) the earliest open milestone in ROADMAP "Order", then (c) table
    order in BACKLOG.
