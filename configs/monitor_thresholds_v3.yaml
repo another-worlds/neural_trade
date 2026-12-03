@@ -1,0 +1,165 @@
+# Training-monitor thresholds, v3 (NT-357, D-074). FROZEN: written once by the rule below and never tuned afterwards
+# (D-064). v1 and v2 are unchanged. A change is a new file, v4, named by whatever study uses it (NT-356 builds v4 on
+# this file for grad_share_*: copy it, change those two detectors, keep the layouts).
+# Pre-registration: runs/impl_logs/nt-357/target.txt (committed before this file).
+# What v3 adds to v2: per-layout thresholds for the two overfitting detectors, gap_growth and val_far_below_baseline
+# (each detector's layout_thresholds). Every other line of the detectors block is v2's, byte for byte.
+# Why: their healthy level is a property of the layout. Healthy runs on the Binance timed layout overfit hard in their
+# early-stopping patience epochs; on the reference layout they barely do. v2's values (1.868, 0.5401, the worst of 18
+# Binance cells) cannot fire on the reference layout, where the default network's full-length runs reach 0.1824 and
+# 0.09923 at worst.
+# Rule, per layout L and detector d (both gt): the threshold is the larger of d's structural bound and v1's soft
+# order statistic (at most floor(0.05 n) of L's n per-run worst values beyond it) over L's calibration runs, rounded
+# outward to 4 significant digits. A run on no listed layout keeps the detector's top-level threshold, the largest
+# listed one (v2's values), so v3 behaves as v2 there.
+#   structural bounds: gap_growth 0.5 (NT-327: the relative train-validation gap grew by 0.5 over 3 epochs);
+#   val_far_below_baseline 0.25 nats (NT-357: the validation direction BCE a quarter nat above the base rate's, what
+#   an uninformative head with a logit standard deviation of about 1.56 costs; P(up) mostly 0.17-0.83 on a target it
+#   cannot predict).
+#   calibration runs: reference: every healthy stored run on the layout in this checkout (scripts/calibrate_monitor.py
+#   is_healthy; 54 runs); binance_timed: NT-333's 18 healthy cells (v2's calibration set,
+#   runs/experiments/monitor_v2/calibration/healthy.json).
+# Per layout and detector: structural bound; order statistic (n runs evaluated, k beyond); threshold.
+#   reference gap_growth: 0.5; 0.08765 (n=40, k=2; healthy median 0, max 0.1824); 0.5
+#   reference val_far_below_baseline: 0.25; 0.06698 (n=44, k=2; healthy median 0.03478, max 0.09923); 0.25
+#   binance_timed gap_growth: 0.5; 1.868 (n=18, k=0; healthy median 1.076); 1.868
+#   binance_timed val_far_below_baseline: 0.25; 0.5400 (n=18, k=0; healthy median 0.2912); 0.5401
+# The other detectors' rules: configs/monitor_thresholds_v2.yaml's header.
+
+version: 3
+enabled: true          # the trainer builds the monitor unless this is false
+every_steps: 10        # step detectors read the loss of the last N batches (TRAIN_METRICS_EVERY's cadence)
+probe_samples: 256     # validation windows the output probe runs on, once per epoch end
+max_alarms_per_detector: 5   # alarms.jsonl lines per detector per run (later ones only count)
+
+# A layout is the Config keys that fix the data, its blocks, the window, the horizons, the batch and the shuffling.
+# A run is on a layout when every listed key equals its Config's value (CSV_PATH compares the file name only); the
+# first listed layout that matches wins. The fold index, the seed, the learning rate, the epochs, early stopping and
+# the model are not part of a layout, so a run that overfits because of them is judged against its layout.
+layouts:
+  reference:           # the shipped defaults: the bundled 30-day file, TimeSeriesSplit (VISION "The reference setup")
+    CSV_PATH: binance_btcusdt_1min_ccxt.csv
+    FOLD_LAYOUT: tscv
+    MAX_SEQUENCE_COUNT: 53280
+    N_FOLDS: 5
+    VAL_FRACTION: 0.066
+    CAL_FRACTION: 0.066
+    LOOKBACK: 60
+    WINDOW_MINUTES: null
+    HORIZON_STEPS: [10, 15, 20]
+    HORIZON_MINUTES: null
+    RESAMPLE_MINUTES: 1
+    WINDOW_STEP: 1
+    DATA_END: null
+    BATCH_SIZE: 256
+    SHUFFLE_BUFFER: 2048
+  binance_timed:       # acc_recheck_binance's timed layout: train 30 days, val and cal 30,000 bars, OOS 14,851 bars
+    CSV_PATH: BTCUSDT_1m_2025-10_onward.csv
+    FOLD_LAYOUT: timed
+    TRAIN_MINUTES: 43200
+    VAL_MINUTES: 30000
+    CAL_MINUTES: 30000
+    TEST_MINUTES: 14851
+    LOOKBACK: 60
+    WINDOW_MINUTES: null
+    HORIZON_STEPS: [10, 15, 20]
+    HORIZON_MINUTES: null
+    RESAMPLE_MINUTES: 1
+    WINDOW_STEP: 1
+    DATA_END: null
+    BATCH_SIZE: 1024
+    SHUFFLE_BUFFER: 0
+
+detectors:
+  loss_spike:
+    severity: soft
+    op: gt
+    threshold: 9.949
+    params: {"window": 20, "min_points": 8}
+  divergence:
+    severity: hard
+    op: gt
+    threshold: 20
+    params: {"warmup_windows": 5, "consecutive": 3}
+  loss_flat:
+    severity: soft
+    op: lt
+    threshold: 0.01
+    params: {"epochs": 3}
+  loss_growth:
+    severity: hard
+    op: gt
+    threshold: 2
+    params: {}
+  oscillation_clipped:
+    severity: soft
+    op: gt
+    threshold: 0.25
+    params: {"window": 4}
+  grad_share_low:
+    severity: soft
+    op: lt
+    threshold: 0.0001
+    params: {"group": "trunk", "core_terms": ["point", "dir", "crps", "nll"]}
+  grad_share_high:
+    severity: soft
+    op: gt
+    threshold: 0.95
+    params: {"group": "trunk"}
+  value_share_low:
+    severity: soft
+    op: lt
+    threshold: 0.01
+    params: {"core_terms": ["point", "dir", "crps", "nll"]}
+  value_share_high:
+    severity: soft
+    op: gt
+    threshold: 0.8
+    params: {}
+  p_up_collapsed:
+    severity: soft
+    op: lt
+    threshold: 0.02
+    params: {"min_epoch": 2}
+  p_up_constant:
+    severity: soft
+    op: lt
+    threshold: 0.0008957
+    params: {}
+  sigma_collapse:
+    severity: soft
+    op: lt
+    threshold: 0.03744
+    params: {}
+  sigma_explode:
+    severity: soft
+    op: gt
+    threshold: 36.69
+    params: {}
+  gru_saturation:
+    severity: soft
+    op: gt
+    threshold: 0.9
+    params: {"bound": 0.99}
+  periods_at_bounds:
+    severity: soft
+    op: gt
+    threshold: 0.25
+    params: {"rel_tol": 0.01}
+  lambda_at_clamp:
+    severity: soft
+    op: gt
+    threshold: 0.5
+    params: {"terms": ["lambda_point", "lambda_dir", "lambda_crps", "lambda_var"]}
+  gap_growth:
+    severity: soft
+    op: gt
+    threshold: 1.868
+    params: {"epochs": 3}
+    layout_thresholds: {"reference": 0.5, "binance_timed": 1.868}
+  val_far_below_baseline:
+    severity: soft
+    op: gt
+    threshold: 0.5401
+    params: {"min_epoch": 2}
+    layout_thresholds: {"reference": 0.25, "binance_timed": 0.5401}
