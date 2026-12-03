@@ -1,0 +1,95 @@
+9afc1f855c27febae183eff0280bf16d9396ef83
+# NT-107 CPU scale check (indicative; the A/B decides) on 5 capacity_v1 control folds
+fold -96: s $31.34, k(h1 dollar std test/train) 2.10
+  input std test/train: window_relative 2.080, window_sigma 0.884; sigma feature on test +0.98 train sd
+  u (target units) train p0.01 0.136 p50 0.647 mean u^2 0.90; test p0.01 0.500 p50 1.375; windows below the floor {'train': 0, 'test': 0}; train input std window_sigma / window_relative 0.94
+  h0 test E[r^2]/E[v]: stored head 2.50, const dollar 4.55 (train 1), const scale-free 0.42 (train 0.46), acc_recheck oracle 1.08 | test mean z^2: stored head 2.92, const dollar 4.55, const scale-free 0.58 (both constants 1 in-sample)
+  h1 test E[r^2]/E[v]: stored head 4.01, const dollar 4.40 (train 1), const scale-free 0.39 (train 0.44), acc_recheck oracle 1.44 | test mean z^2: stored head 4.13, const dollar 4.40, const scale-free 0.55 (both constants 1 in-sample)
+  h2 test E[r^2]/E[v]: stored head 3.28, const dollar 4.35 (train 1), const scale-free 0.36 (train 0.42), acc_recheck oracle 1.41 | test mean z^2: stored head 3.62, const dollar 4.35, const scale-free 0.54 (both constants 1 in-sample)
+fold -95: s $26.75, k(h1 dollar std test/train) 2.08
+  input std test/train: window_relative 1.987, window_sigma 0.923; sigma feature on test +0.90 train sd
+  u (target units) train p0.01 0.118 p50 0.646 mean u^2 0.91; test p0.01 0.253 p50 1.467; windows below the floor {'train': 0, 'test': 0}; train input std window_sigma / window_relative 0.94
+  h0 test E[r^2]/E[v]: stored head 3.68, const dollar 4.43 (train 1), const scale-free 0.45 (train 0.50), acc_recheck oracle 1.49 | test mean z^2: stored head 4.37, const dollar 4.43, const scale-free 0.62 (both constants 1 in-sample)
+  h1 test E[r^2]/E[v]: stored head 4.23, const dollar 4.33 (train 1), const scale-free 0.42 (train 0.48), acc_recheck oracle 1.66 | test mean z^2: stored head 4.19, const dollar 4.33, const scale-free 0.59 (both constants 1 in-sample)
+  h2 test E[r^2]/E[v]: stored head 3.62, const dollar 4.21 (train 1), const scale-free 0.40 (train 0.46), acc_recheck oracle 1.49 | test mean z^2: stored head 3.89, const dollar 4.21, const scale-free 0.56 (both constants 1 in-sample)
+fold -94: s $28.70, k(h1 dollar std test/train) 1.52
+  input std test/train: window_relative 1.461, window_sigma 0.912; sigma feature on test +0.46 train sd
+  u (target units) train p0.01 0.107 p50 0.619 mean u^2 0.93; test p0.01 0.091 p50 1.071; windows below the floor {'train': 0, 'test': 0}; train input std window_sigma / window_relative 0.92
+  h0 test E[r^2]/E[v]: stored head 2.93, const dollar 2.36 (train 1), const scale-free 0.47 (train 0.50), acc_recheck oracle 1.96 | test mean z^2: stored head 3.76, const dollar 2.36, const scale-free 0.80 (both constants 1 in-sample)
+  h1 test E[r^2]/E[v]: stored head 3.45, const dollar 2.33 (train 1), const scale-free 0.44 (train 0.48), acc_recheck oracle 2.26 | test mean z^2: stored head 4.30, const dollar 2.33, const scale-free 0.79 (both constants 1 in-sample)
+  h2 test E[r^2]/E[v]: stored head 3.52, const dollar 2.28 (train 1), const scale-free 0.42 (train 0.47), acc_recheck oracle 2.33 | test mean z^2: stored head 4.11, const dollar 2.28, const scale-free 0.79 (both constants 1 in-sample)
+fold -93: s $25.88, k(h1 dollar std test/train) 2.64
+  input std test/train: window_relative 2.622, window_sigma 0.940; sigma feature on test +1.23 train sd
+  u (target units) train p0.01 0.073 p50 0.589 mean u^2 0.93; test p0.01 0.430 p50 1.810; windows below the floor {'train': 0, 'test': 0}; train input std window_sigma / window_relative 0.95
+  h0 test E[r^2]/E[v]: stored head 2.41, const dollar 7.00 (train 1), const scale-free 0.49 (train 0.50), acc_recheck oracle 0.72 | test mean z^2: stored head 2.50, const dollar 7.00, const scale-free 0.63 (both constants 1 in-sample)
+  h1 test E[r^2]/E[v]: stored head 3.02, const dollar 6.96 (train 1), const scale-free 0.48 (train 0.49), acc_recheck oracle 0.72 | test mean z^2: stored head 2.64, const dollar 6.96, const scale-free 0.62 (both constants 1 in-sample)
+  h2 test E[r^2]/E[v]: stored head 2.85, const dollar 6.97 (train 1), const scale-free 0.47 (train 0.48), acc_recheck oracle 0.76 | test mean z^2: stored head 2.60, const dollar 6.97, const scale-free 0.61 (both constants 1 in-sample)
+fold -92: s $24.89, k(h1 dollar std test/train) 2.18
+  input std test/train: window_relative 2.234, window_sigma 0.895; sigma feature on test +1.02 train sd
+  u (target units) train p0.01 0.050 p50 0.569 mean u^2 0.92; test p0.01 0.320 p50 1.508; windows below the floor {'train': 32, 'test': 0}; train input std window_sigma / window_relative 0.96
+  h0 test E[r^2]/E[v]: stored head 2.13, const dollar 4.63 (train 1), const scale-free 0.50 (train 0.50), acc_recheck oracle 0.96 | test mean z^2: stored head 2.41, const dollar 4.63, const scale-free 0.68 (both constants 1 in-sample)
+  h1 test E[r^2]/E[v]: stored head 2.18, const dollar 4.77 (train 1), const scale-free 0.50 (train 0.49), acc_recheck oracle 0.95 | test mean z^2: stored head 2.56, const dollar 4.77, const scale-free 0.73 (both constants 1 in-sample)
+  h2 test E[r^2]/E[v]: stored head 2.39, const dollar 4.83 (train 1), const scale-free 0.49 (train 0.48), acc_recheck oracle 1.01 | test mean z^2: stored head 2.95, const dollar 4.83, const scale-free 0.77 (both constants 1 in-sample)
+  graph window_scale vs numpy twin: max relative difference 3.29e-07
+reference file binance_btcusdt_1min_ccxt.csv: 43421 windows, s $257.01, u quantiles {'p0.01': 0.167, 'p0.1': 0.219, 'p1': 0.263, 'p50': 0.822, 'p99': 2.495}, mean u^2 1.08, windows below the floor 0
+summary: {
+ "head": "9afc1f855c27febae183eff0280bf16d9396ef83",
+ "folds": [
+  -96,
+  -95,
+  -94,
+  -93,
+  -92
+ ],
+ "input_std_ratio_window_relative": [
+  2.08,
+  1.987,
+  1.461,
+  2.622,
+  2.234
+ ],
+ "input_std_ratio_window_sigma": [
+  0.884,
+  0.923,
+  0.912,
+  0.94,
+  0.895
+ ],
+ "Er2_over_Ev_geomean": {
+  "h0": {
+   "stored_head": 2.678035939452772,
+   "const_dollar": 4.340328214254226,
+   "const_scale_free": 0.4638667714416849,
+   "const_scale_free_train": 0.49087870360075364
+  },
+  "h1": {
+   "stored_head": 3.287491786671325,
+   "const_dollar": 4.3027441190264675,
+   "const_scale_free": 0.4444644402287538,
+   "const_scale_free_train": 0.4744549700869933
+  },
+  "h2": {
+   "stored_head": 3.0990692903348243,
+   "const_dollar": 4.262953632629097,
+   "const_scale_free": 0.4273702850480941,
+   "const_scale_free_train": 0.4604656234688184
+  }
+ },
+ "mean_z2_geomean": {
+  "h0": {
+   "mean_z2_stored_head": 3.106388556927271,
+   "mean_z2_const_dollar": 4.340328214254226,
+   "mean_z2_const_scale_free": 0.6556215507626084
+  },
+  "h1": {
+   "mean_z2_stored_head": 3.470478882119059,
+   "mean_z2_const_dollar": 4.3027441190264675,
+   "mean_z2_const_scale_free": 0.649693127965222
+  },
+  "h2": {
+   "mean_z2_stored_head": 3.3868593818616506,
+   "mean_z2_const_dollar": 4.262953632629097,
+   "mean_z2_const_scale_free": 0.64350312015308
+  }
+ }
+}
