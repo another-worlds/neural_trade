@@ -261,3 +261,112 @@ def test_agent_calls_count_only_entries_with_a_session(hm, tmp_path):
     assert rec["source"] == "present" and rec["with_session"] == 3 and rec["without_session"] == 1
     assert rec["calls"] == [{"day": "2026-12-03", "agent_type": "qa", "n": 2}]
     assert "1" in rec["note"]
+
+
+def test_explicit_reserved_rules_join_the_regex_hits(hm, model):
+    """NT-350 criterion 14: content.py may list a question's reserved rules (`never`); the model unions them with the
+    NEVER_MATCH hits. Question B's option (c) is an exception to the owner's D-050, which no regex sees."""
+    content = {q["id"]: q for q in hm._load("hub_content_t14", HUB / "content.py").QUESTIONS}
+    assert content["B"]["never"] == ["D-050"]
+    assert content["NT-050"]["never"] == ["D-024"]
+    qs = {q["id"]: q for q in model["questions"]}
+    for qid in ("B", "NT-050"):
+        if qid in qs:
+            assert qs[qid]["delegable"] is False, qid
+            assert "reserved_cost" in qs[qid]["never_hits"], qid
+
+
+def test_never_match_ignores_case(hm, model):
+    """QA of NT-349: the case-sensitive `budget` missed NT-050's "Budget heads-up"."""
+    dlg = model["delegation"]
+    for text, rule in (("Budget heads-up for the first sweep", "reserved_cost"), ("PUBLISH the page", "publish"),
+                       ("the Architecture Path", "direction")):
+        assert hm.re.search(hm.NEVER_MATCH[rule], hm.norm(text), hm.re.IGNORECASE), text
+    # the model's own matching ignores case too: a question whose only hit is an upper-case word is not delegable
+    status = ("## Waiting for the owner (1 open: 0 live, 1 parked)\n\nParked (x):\n\n"
+              "- **Z9** (2026-10-07) BUDGET heads-up for a sweep.\n")
+
+    class C:
+        QUESTIONS = [{"id": "Z9", "options": [("a", "да", True)], "default": "нет", "reversible": True}]
+    qs = hm.questions(C, status, dlg, {}, hm.date(2026, 12, 3))
+    assert qs[0]["never_hits"] == ["reserved_cost"] and qs[0]["delegable"] is False
+
+
+def test_validate_reports_a_tolerance_without_source(hm, model):
+    bad = copy.deepcopy(model)
+    del bad["tolerances"][0]["source"]
+    errors = hm.validate(bad, REPO)     # an error list, not a KeyError
+    assert any(e.startswith("tolerances[0]") and "'source' is a required property" in e for e in errors), errors
+    assert any("no source" in e for e in errors), errors
+
+
+def test_reserved_hits_map_rules_and_refuse_unknown_ones(hm, model):
+    dlg = model["delegation"]
+    owner = {d["id"] for d in model["decisions"] if d["by"] == "owner"}
+    lead = next(d["id"] for d in model["decisions"] if d["by"] == "lead")
+    assert hm.reserved_hits("X", ["publish"], dlg, owner) == ["publish"]
+    assert hm.reserved_hits("X", ["D-050"], dlg, owner) == ["reserved_cost"]
+    assert hm.reserved_hits("X", None, dlg, owner) == []
+    for bad in (lead, "D-999", "no_such_rule"):
+        with pytest.raises(SystemExit, match="reserved rule"):
+            hm.reserved_hits("X", [bad], dlg, owner)
+
+
+def test_reserved_rules_are_a_union_not_a_replacement(hm, monkeypatch):
+    """A question with regex hits keeps them when content.py adds a rule; the order follows the never-list."""
+    real = hm._load
+
+    def patched(name, path):
+        mod = real(name, path)
+        if Path(path).name == "content.py":
+            mod.QUESTIONS = [dict(q) for q in mod.QUESTIONS]
+            for q in mod.QUESTIONS:
+                if q["id"] == "G":
+                    q["never"] = ["delete"]
+        return mod
+
+    monkeypatch.setattr(hm, "_load", patched)
+    model = hm.build_model(REPO)
+    qs = {q["id"]: q for q in model["questions"]}
+    if "G" not in qs:
+        pytest.skip("question G is answered")
+    order = [n["id"] for n in model["delegation"]["never"]]
+    hits = qs["G"]["never_hits"]
+    assert "delete" in hits and "gpu_over_limit" in hits
+    assert hits == [i for i in order if i in hits]
+
+
+def test_done_since_handoff_compares_with_the_handoff_backlog(hm, tmp_path):
+    """NT-350 criterion 2: a first visit counts the items done now that were not done at the newest "Handoff:" commit,
+    parsed from that commit's BACKLOG by the same parser (an item done before the handoff does not count again)."""
+    import subprocess
+
+    def run(*a):
+        subprocess.run(["git", *a], cwd=tmp_path, check=True, capture_output=True)
+
+    (tmp_path / "docs").mkdir()
+    backlog = ("### NT-101\n\n**Old done**\n\n- **status:** done (2026-12-01)\n\n"
+               "### NT-102\n\n**Then todo**\n\n- **status:** todo\n\n"
+               "### NT-103\n\n**Then blocked**\n\n- **status:** blocked (2026-12-02)\n")
+    (tmp_path / "docs" / "BACKLOG.md").write_text(backlog, encoding="utf-8")
+    run("init", "-q")
+    run("-c", "user.name=t", "-c", "user.email=t@t", "add", "docs/BACKLOG.md")
+    run("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "Handoff: test")
+    run("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "later work")
+    now = {"NT-101": {"status": "done"}, "NT-102": {"status": "done"}, "NT-103": {"status": "blocked"},
+           "NT-104": {"status": "done"}}
+    got = hm.done_since_handoff(tmp_path, now)
+    assert got["ids"] == ["NT-102", "NT-104"]
+    assert re.fullmatch(r"[0-9a-f]{8}", got["commit"]) and re.fullmatch(r"20\d\d-\d\d-\d\d", got["date"])
+
+
+def test_done_since_handoff_without_history_is_empty(hm, tmp_path):
+    assert hm.done_since_handoff(tmp_path, {"NT-101": {"status": "done"}}) == {"commit": None, "date": None, "ids": []}
+
+
+def test_model_counts_done_since_the_last_handoff(model):
+    d = model["backlog"]["done_since_handoff"]
+    assert set(d["ids"]) <= set(model["backlog"]["done_ids"])
+    if d["commit"] is None:
+        pytest.skip("no Handoff: commit in this clone (shallow)")
+    assert len(d["ids"]) < len(model["backlog"]["done_ids"])

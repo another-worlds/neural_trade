@@ -169,7 +169,11 @@ const V = (function(){
     return v; }
 
   // ---- a likelihood x impact grid with numbered markers
-  function heat(el, items, o){ const lw = 74, top = 6, bot = 34; const v = svg(el, 10, o.aria), W = v.W, cw = (W - lw) / 3, ch = o.ch || Math.min(64, Math.max(46, cw * 0.42));
+  function heat(el, items, o){ const lw = 74, top = 6, bot = 34; const v = svg(el, 10, o.aria), W = v.W, cw = (W - lw) / 3;
+    // dots that share a cell wrap into rows that fit the cell; the cell grows to hold its rows
+    const tot = {}, cnt = {}; items.forEach(it => { const k = it.x + "," + it.y; tot[k] = (tot[k] || 0) + 1; });
+    const per = Math.max(1, Math.floor((cw - 6) / 27)), nrows = k => Math.ceil(tot[k] / per);
+    const ch = Math.max(o.ch || Math.min(64, Math.max(46, cw * 0.42)), Math.max(1, ...Object.keys(tot).map(nrows)) * 25 + 8);
     fit(v, top + 3 * ch + bot);
     for (let x = 0; x < 3; x++) for (let y = 0; y < 3; y++){ const sev = x + (2 - y);   // 0..4
       rrect(v, lw + x * cw + 2, top + y * ch + 2, cw - 4, ch - 4, 6, {fill: K.bad, "fill-opacity": 0.06 + sev * 0.07}); }
@@ -177,9 +181,9 @@ const V = (function(){
     (o.x || ["низкая", "средняя", "высокая"]).forEach((t, i) => T(v, lw + i * cw + cw / 2, top + 3 * ch + 15, t, {a: "middle", fs: 11.5, c: K.ink2}));
     T(v, lw + 1.5 * cw, top + 3 * ch + 30, o.xTitle || "вероятность →", {a: "middle", fs: 11, c: K.mute});
     T(v, 0, top + 10, o.yTitle || "влияние", {fs: 11, c: K.mute});
-    const tot = {}, cnt = {}; items.forEach(it => { const k = it.x + "," + it.y; tot[k] = (tot[k] || 0) + 1; });
-    items.forEach(it => { const k = it.x + "," + it.y, j = (cnt[k] = (cnt[k] || 0) + 1) - 1;
-      const cx = lw + it.x * cw + cw / 2 + (j - (tot[k] - 1) / 2) * 28, cy = top + (2 - it.y) * ch + ch / 2, g = s("g", null, v);
+    items.forEach(it => { const k = it.x + "," + it.y, j = (cnt[k] = (cnt[k] || 0) + 1) - 1, nr = nrows(k), r = Math.floor(j / per), c = j % per;
+      const inRow = r < nr - 1 ? per : tot[k] - r * per;
+      const cx = lw + it.x * cw + cw / 2 + (c - (inRow - 1) / 2) * 27, cy = top + (2 - it.y) * ch + ch / 2 + (r - (nr - 1) / 2) * 25, g = s("g", null, v);
       s("circle", {cx, cy, r: 12, fill: it.color || K.warn, stroke: K.surf, "stroke-width": 2}, g);
       T(g, cx, cy + 4.5, String(it.n), {a: "middle", fs: 12, fw: 800, c: "#0b1020"}); tip(g, it.tip); });
     return v; }

@@ -444,7 +444,7 @@ function s6(el){
   HL(`CI зелёный; ${DF.length} ${plural(DF.length, "дефект", "дефекта", "дефектов")}; шаг медленнее на ${ru(P.speed_pct, 1)}%`, `ведущий: ${item("NT-336")} после ответа G`) +
   `<div class="g4">${KPI("● зелёный", "CI", "h1", null, "ok")}${KPI(`+${ru(P.speed_pct, 1)}%`, "шаг обучения, с/шаг", "h2", null, "mid")}${KPI(`▲ ${DF.length}`, "известных дефекта", "h3", null, "bad")}${KPI("◆ оговорка", "данные: длинный файл", "h4", null, "mid")}</div>
   <div class="g2 w11">${PN('Риски <span class="est">оценка ведущего</span>', "raid", SRC("docs/STATUS.md", "STATUS"), '<div id="raidl"></div>')}${PN("Токены по задачам ночи, млн", "tok6", SRC("docs/STATUS.md", "журнал агентов"))}</div>
-  <div class="g2 w11">${PN("GPU по задачам", "gpu6", SRC("docs/STATUS.md", "STATUS"))}${PN(`Вызовы агентов с ${dd(P.calls_window[0])}`, "calls6", SRC(".claude/hooks/agent_guard.py", "журнал вызовов"))}</div>`;
+  <div class="g2 w11">${PN("GPU по задачам", "gpu6", SRC("docs/STATUS.md", "STATUS"))}${P.calls_window ? PN(`Вызовы агентов с ${dd(P.calls_window[0])}`, "calls6", SRC(".claude/hooks/agent_guard.py", "журнал вызовов")) : PN("Прогоны по неделям", "calls6", SRC("runs/EXTERNAL_RUNS.md", "runs/"))}</div>`;
   V.strip($("#h1"), CIH(), {lastText: P.ci.sha});
   V.bars($("#h2"), [{label: "4 окт", value: P.speed_steps[1], text: ru(P.speed_steps[1], 4), color: K.queue, tip: "эталонный прогон 2026-10-04"},
     {label: "сейчас", value: P.speed_steps[0], text: ru(P.speed_steps[0], 4), color: K.warn, tip: `сейчас: медленнее на ${ru(P.speed_pct, 1)}% (D-018)`}], {labelW: 52, rowH: 22, valW: 52, top: 0});
@@ -455,7 +455,12 @@ function s6(el){
   $("#raidl").innerHTML = `<div class="chips" style="margin-top:8px">${RAID.map(r => `<span class="rule"><i>${r.n}</i>${esc(r.t)}</span>`).join("")}</div>`;
   V.bars($("#tok6"), P.ledger.slice().sort((a, b) => b.tokens_k - a.tokens_k).map(r => ({label: r.item, value: r.tokens_k, text: ru(r.tokens_k / 1000, 2),
     color: K.run, tip: `<b>${r.item}</b>: исполнитель ${ru(r.impl_k / 1000, 2)} млн, проверка ${ru(r.qa_k / 1000, 2)} млн`})), {labelW: 70, rowH: 30, valW: 44});
-  V.bars($("#calls6"), Object.entries(P.agent_calls).sort((a, b) => b[1] - a[1]).map(([k, n]) => ({label: k, value: n, color: K.agent, tip: `<b>${k}</b>: ${n} вызовов`})), {labelW: 110, rowH: 26, valW: 34});
+  // without the local agent ledger (a worktree, CI) the panel shows the runs per week instead of an empty chart
+  if (!P.calls_window){ const wk = P.runs_by_week, byW = Object.fromEntries(wk.map(w => [w.week, w.n])), rows = [];
+    for (let t = new Date(wk[0].week + "T12:00:00"); t.toISOString().slice(0, 10) <= wk[wk.length - 1].week; t = new Date(t.getTime() + 7 * 864e5)){
+      const k = t.toISOString().slice(0, 10), n = byW[k] || 0; rows.push({v: n, tick: t.getDate() <= 7 ? dd(k, "short").replace(/^\d+ /, "") : "", tip: `<b>неделя с ${dd(k)}</b>: ${n} прогонов`}); }
+    V.columns($("#calls6"), rows, {h: 160}); }
+  else V.bars($("#calls6"), Object.entries(P.agent_calls).sort((a, b) => b[1] - a[1]).map(([k, n]) => ({label: k, value: n, color: K.agent, tip: `<b>${k}</b>: ${n} вызовов`})), {labelW: 110, rowH: 26, valW: 34});
   V.bars($("#gpu6"), (P.gpu_items || []).map(x => ({label: /NT-/.test(x.what) ? x.what : "ноутбуки", value: x.unit === "h" ? x.value * 60 : x.value,
     text: x.unit === "h" ? ru(x.value, 2) + " ч" : ru(x.value, 0) + " мин", color: K.warn, tip: `<b>${x.what}</b>`})), {labelW: 80, rowH: 34, valW: 54, max: 180, target: 180, targetText: "лимит задачи — 3 ч"});
 }

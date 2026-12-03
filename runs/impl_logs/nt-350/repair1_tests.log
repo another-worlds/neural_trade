@@ -1,0 +1,20 @@
+d881c4e00910753b9b0b44ba260df0c85c218d24
+(the tests ran on ce007fbf plus the repair changes, committed as 9911b691 with no further code change)
+ 
+33 passed, 3 warnings in 4.54s
+== ruff
+All checks passed!
+== tier 1 (scripts/test_changed.py --run --base origin/remediation/plan)
+1.81s setup    tests/test_hub_model.py::test_model_builds_on_the_repository_and_validates
+1.80s setup    tests/test_hub_model.py::test_a_mutated_record_fails_validation[roles-<lambda>-'holder' is a required property]
+1.77s setup    tests/test_hub_model.py::test_a_mutated_record_fails_validation[roles-<lambda>-'robot' is not one of]
+1.53s setup    tests/test_hub_model.py::test_committed_model_json_validates
+0.32s call     tests/test_hub_model.py::test_done_since_handoff_compares_with_the_handoff_backlog
+0.25s call     tests/test_hub_model.py::test_raid_ids_are_stable_and_unique
+0.25s setup    tests/test_hub_model.py::test_a_mutated_record_fails_validation[questions-<lambda>-'asked' is a required property]
+0.19s call     tests/test_hub_model.py::test_a_content_question_without_reversible_fails_the_build
+33 passed, 5 warnings in 4.68s
+changed files: 25 (against origin/remediation/plan)
+  tests/test_hub_model.py
+1 test file(s) selected
+tier 1 is not wide (one test file); the fast suite was not rerun (D-048)

@@ -7,7 +7,9 @@
   "counts",
   "off_plan",
   "total",
-  "done_recent"
+  "done_recent",
+  "done_ids",
+  "done_since_handoff"
  ],
  "properties": {
   "counts": {
@@ -42,6 +44,46 @@
      }
     }
    }
+  },
+  "done_ids": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "pattern": "^NT-\\d{3,}$"
+   }
+  },
+  "done_since_handoff": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "commit",
+    "date",
+    "ids"
+   ],
+   "properties": {
+    "commit": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^[0-9a-f]{7,40}$"
+    },
+    "date": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^20\\d\\d-\\d\\d-\\d\\d$"
+    },
+    "ids": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^NT-\\d{3,}$"
+     }
+    }
+   },
+   "description": "Items done now and not done in BACKLOG at the newest \"Handoff:\" commit; null commit and date without git history."
   }
  }
 }

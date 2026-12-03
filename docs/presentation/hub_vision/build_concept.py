@@ -2,7 +2,7 @@
 
 Inputs: <data>/project.json (data_gen.py, from repository files), <data>/owner_work.json and <data>/portfolio.json (the
 owner's personal aggregates; local only, because the repository is public). Style and chart helpers come from
-../strategy_vision/template.html, as for the owner's report pages; the chart kit is viz.js (shared with the board).
+../strategy_vision/template.html, as for the owner's report pages; the chart kit is docs/hub/viz.js (shared with the board and the hub).
 
     C:/Users/Step/miniforge3/envs/nt/python docs/presentation/hub_vision/build_concept.py D:/Разобрать/nt/nt_qa/hub_vision
 """
@@ -40,7 +40,7 @@ def main(base):
     style = re.search(r"<style>(.*?)</style>", sv, re.S).group(1)
     helpers = sv[sv.index('const NS = "http://www.w3.org/2000/svg";'):sv.index("const RENDER = {};")]
     page = (HERE / "concept.html").read_text(encoding="utf-8")
-    viz = (HERE / "viz.js").read_text(encoding="utf-8")   # the chart kit shared with the board
+    viz = (HERE.parents[1] / "hub" / "viz.js").read_text(encoding="utf-8")   # the chart kit shared with the board
     for marker in ("/*__STYLE__*/", "/*__HELPERS__*/", "/*__VIZ__*/", "/*__DATA__*/{}"):
         if page.count(marker) != 1:
             raise SystemExit(f"concept.html must contain {marker} exactly once")
