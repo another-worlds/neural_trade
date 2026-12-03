@@ -5773,6 +5773,10 @@ changes).
     "why".
   - **Repair round 1 (the lead's reading of criterion 1: "cannot resume" must hold in code):** any record without
     `effective` in the directory refuses the run, whatever the spec pins. Tests fail first. Then a narrow re-QA.
+  - **Repair round 1 done** (~16k more tokens, ~6 min; head 11ab998a): any record without `effective` refuses the run,
+    whatever the spec pins. Both pinned specs are refused on a copy of the stored example_6h, with no trainer call
+    and the directory unchanged. The new tests fail first (2 failed); 62 screen and CLI tests pass; ruff is clean.
+  - **Narrow re-QA running** (the same `qa`).
 - **priority / type / role:** P2 / bug / implementer
 - **area:** `src/neural_trade/experiments/screen.py` (`_check_recorded_variance_context`'s message), `docs/RUNBOOK.md`
   (the NT-345 bullet), tests
