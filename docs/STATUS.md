@@ -159,7 +159,8 @@ Live (they block current work):
 
 - **K** (2026-12-04) NT-326's share bounds failed QA twice. The preflight's share check now warns and does not block (the
   fallback fixed before round 2); every other check blocks. qa-deep's own fresh draws: 3 of 78 healthy runs falsely
-  blocked; NLL and vol have no upper bound, so a vol over-weight up to ×1000 passes.
+  blocked; NLL and vol have no upper bound. The fallback's cost: 27 of 47 injected defects now only warn, among them a
+  nearly dead NLL and any loss weight ×100 to ×1000. Dead terms, units and the loss at initialisation still block.
   - (a) keep the warning-only share check; the floors, loss and units checks and the detectors cover the rest;
   - (b) also make the lower share bounds block again (0 false blocks in 186 fresh draws), with the upper bounds
     warning (recommended);

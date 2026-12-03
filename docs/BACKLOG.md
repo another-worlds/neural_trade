@@ -355,7 +355,7 @@ changes).
 | [NT-323](#nt-323) | P1 | feature | implementer | done | Shipped defaults: the hygiene bundle (D-073) |
 | [NT-324](#nt-324) | P3 | feature | implementer | todo | Scenario runs interleave arms within each fold, so per-step speed can be compared inside a study |
 | [NT-325](#nt-325) | P1 | feature | implementer | done | Training contract, part 1: the configuration (the effective config equals the requested one; every knob has an effect) |
-| [NT-326](#nt-326) | P1 | feature | implementer-maths | in-progress | Training contract, part 2: the maths at initialisation (loss values and units, gradient census, one-batch overfit) |
+| [NT-326](#nt-326) | P1 | feature | implementer-maths | blocked | Training contract, part 2: the maths at initialisation (loss values and units, gradient census, one-batch overfit) |
 | [NT-327](#nt-327) | P1 | feature | implementer | done | Detectors during training: the machine watches every logged signal and raises alarms |
 | [NT-328](#nt-328) | P1 | feature | implementer | done | A live training panel in Jupyter: the owner's lost panel, rebuilt on today's signals and NT-327's alarms |
 | [NT-329](#nt-329) | P1 | feature | implementer-maths | todo | The learning rate by measurement: an LR range test, and each arm's own LR in an A/B |
@@ -4621,7 +4621,7 @@ changes).
 
 **Training contract, part 2: the maths at initialisation (loss values and units, gradient census, one-batch overfit)**
 
-- **status:** in-progress (2026-12-03 ~04:25, D-076): implementer (Sonnet medium) on `nt-326` from 1f937b7f (NT-325 and NT-340 merged). The checks run in the census subprocesses; the thresholds file is committed alone before any check blocks (D-064). QA will be qa-deep (training code, statistics thresholds). Implemented (Sonnet medium, ~430k tokens, ~1 h 44 min; `nt-326` b2fa0809, logs `runs/impl_logs/nt-326/`). Commits in D-064 order: the measurements, the calibration on 42 configs, then `configs/preflight_thresholds_v1.yaml` alone (550a8d54; sha256 e49412bb..., LF; the commit message quotes the CRLF hash by mistake), then the wiring that blocks. Claimed:
+- **status:** blocked (2026-12-04, owner: question K; merged d89815d0 with the share check advisory). Was: in-progress (2026-12-03 ~04:25, D-076): implementer (Sonnet medium) on `nt-326` from 1f937b7f (NT-325 and NT-340 merged). The checks run in the census subprocesses; the thresholds file is committed alone before any check blocks (D-064). QA will be qa-deep (training code, statistics thresholds). Implemented (Sonnet medium, ~430k tokens, ~1 h 44 min; `nt-326` b2fa0809, logs `runs/impl_logs/nt-326/`). Commits in D-064 order: the measurements, the calibration on 42 configs, then `configs/preflight_thresholds_v1.yaml` alone (550a8d54; sha256 e49412bb..., LF; the commit message quotes the CRLF hash by mistake), then the wiring that blocks. Claimed:
   - loss at initialisation against `losses/expected_init.py`, worst relative error 6.9e-7;
   - units under prices x10, worst 1.6e-7;
   - a gradient census through NT-340's Jacobian;
@@ -4715,7 +4715,14 @@ changes).
       32 pass; ruff clean.
     - **The cost:** 3 of the 24 required defects (Casimir ×1000, vac_overflow ×1000, t_perp ×100) are caught only by
       share bounds, so now they only warn.
-  - **Narrow re-QA of the fallback running** (the round-2 qa-deep).
+  - **Narrow re-QA of the fallback: PASS** (qa-deep, ~33k more tokens, ~14 min; `D:/Разобрать/nt/nt_qa/nt326_r2/`):
+    - c409a66f implements the fallback exactly: only the share findings changed level; v4 is unchanged;
+    - QA's 78 fresh draws give 0 violations and 4 warnings;
+    - **the full cost, from QA's battery:** 27 of 47 defect cases now only warn and 20 still block. Among those that
+      warn are a nearly dead NLL (×0.001) and any loss weight ×100 to ×1000. Dead terms, units, loss at init and the
+      four criterion-5 defects still block.
+  - **Merged** as d89815d0, with the share check advisory.
+  - **Status: blocked on the owner (question K)** for the share-bound design; the rest of the contract is in force.
 - **priority / type / role:** P1 / feature / implementer-maths (D-077)
 - **area:**
   - `src/neural_trade/training/preflight.py`;
