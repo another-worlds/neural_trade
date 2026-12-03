@@ -4828,8 +4828,20 @@ changes).
       - P3: the preflight compiles no device step (NT-359).
   - **Merged** (the experimenter's part; the lead's merge carries the RUNBOOK fix and the REPORT erratum).
   - **The lead's decision (D-081):** v2 becomes the trainer's default through a Config field, as criterion 5 below.
-  - **The implementer part** (criteria 4-6): `implementer-maths` on `nt-333` from 36dca13e since 2026-12-03 23:20, then
-    qa-deep. NT-322 has merged, and NT-342 leaves `build.py` unchanged.
+  - **The implementer part** (criteria 4-6): `implementer-maths` on `nt-333` (Opus max, ~658k tokens over two runs,
+    ~76 min; head 0ec90896, local).
+    - C4: the climb test (stops at 882) fails under the old sliding reference. The cause text names the file and its
+      levels (v2: +0.03 / +0.29). The rounding test covers the tiny-rule thresholds. The replay test replays v2 over
+      its 18 cells; its v1 duplicate was removed, with D-029 evidence.
+    - C5: `MONITOR_THRESHOLDS` (default `v2`; bad values refused); `STORED_CONFIG_FILL` v1; `monitor.json` records the
+      file and its sha256; every text names the file in use, the live panel's alarms subtitle included (the lead's
+      follow-up); sha256 pins; the two monitor_v2 scenarios pin v1.
+    - C6: golden equal; fast suite 3894 passed plus the expected unexecuted notebook 10; `-m stability` 19 passed;
+      ruff clean.
+    - Two edits outside the assigned files, for QA to judge: `MONITOR_THRESHOLDS` is left out of the scenario
+      identity (`experiments/scenario.py`), so stored cells still resume; the callbacks registry passes the file.
+    - Found, not done: NT-363, NT-364, NT-360 (4).
+  - **QA running:** qa-deep on 0ec90896.
 - **priority / type / role:** P2 / research / implementer-maths (the runs and thresholds: experimenter-maths; D-077)
 - **area:** `configs/monitor_thresholds_v2.yaml` (new, frozen), `scripts/calibrate_monitor.py`, a SPEC for the runs it
   needs
