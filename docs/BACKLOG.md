@@ -130,7 +130,7 @@ changes).
 | [NT-095](#nt-095) | P2 | feature | implementer | done | Notebook 09: the candidate run (training, fit, backtest) |
 | [NT-096](#nt-096) | P1 | bug | implementer | done | Loss hygiene: epsilon inside every batch std, coherence without its zero-gradient parts and logged, stale comments |
 | [NT-097](#nt-097) | P2 | feature | implementer | in-progress | Indicator hygiene: bound the applied period, no meta bias, LR schedule for both optimizers, GRAD_MULT 1, applied-period report |
-| [NT-098](#nt-098) | P1 | research | experimenter | todo | Per-term gradient shares measured on real trainings (the probe of NT-037) |
+| [NT-098](#nt-098) | P1 | research | experimenter | dropped | Per-term gradient shares measured on real trainings (the probe of NT-037) |
 | [NT-099](#nt-099) | P1 | research | experimenter | done | Pre-registered A/B: soft ECE off, and soft ECE plus the vol penalty off |
 | [NT-100](#nt-100) | P2 | research | experimenter | in-progress | Pre-registered A/B: the NLL tail (lower variance weight, Student-t NLL) |
 | [NT-101](#nt-101) | P1 | feature | implementer | done | Gradient-norm loss-weight calibration mode (CALIB_MODE: gradient), default off |
@@ -382,7 +382,7 @@ changes).
 | [NT-350](#nt-350) | P1 | feature | implementer | done | The new hub page (phase P1): the owner's desk, the task relay, decisions, goals and milestones, health and resources, and the team with role holders |
 | [NT-351](#nt-351) | P1 | governance | lead | done | Role holders: the owner's delegate and the newcomer test (D-079) |
 | [NT-352](#nt-352) | P3 | docs | lead | done | Docs drift the newcomer test found: the BACKLOG index rows for NT-305 onward, and ROADMAP tracks for the training safety and accuracy work |
-| [NT-353](#nt-353) | P3 | polish | implementer | todo | Hub page follow-ups from NT-350's QA (P3) |
+| [NT-353](#nt-353) | P3 | polish | implementer | in-progress | Hub page follow-ups from NT-350's QA (P3) |
 | [NT-354](#nt-354) | P1 | bug | implementer-maths | in-progress | The gradient probe cannot train on the GPU: its int64 FloorMod is not pinned to the CPU |
 | [NT-355](#nt-355) | P1 | performance | implementer-maths | todo | Cut nt-037's per-step overhead in the training step without changing a number (D-018) |
 | [NT-356](#nt-356) | P2 | research | experimenter-maths | todo | Monitor thresholds v3: `grad_share_*` calibrated on probe-on runs (after NT-354) |
@@ -1576,7 +1576,12 @@ changes).
 
 **Per-term gradient shares measured on real trainings (the probe of NT-037)**
 
-- **status:** todo
+- **status:** dropped (2026-12-04, the lead): folded into NT-356.
+  - Its gate (3) for NT-099 is moot: NT-099 adopted the soft-ECE prune by its own A/B (D-057), and the default changed
+    (NT-117).
+  - Its measurement, per-term gradient shares during real trainings, is what NT-356's probe-on runs of today's default
+    network record. NT-356's REPORT gives table (2) below for that network.
+  - The 360-day run and the micro runs of the pre-D-073 network are not worth their GPU time now.
 - **priority / type / role:** P1 / research / experimenter
 - **area:** runs/experiments/grad_shares_v1/ (SPEC, REPORT), no code
 - **depends on:** NT-037 (probe)
@@ -5530,7 +5535,7 @@ changes).
 
 **Hub page follow-ups from NT-350's QA (P3)**
 
-- **status:** todo (filed 2026-12-03 night by the lead, from qa-deep's rounds 2 and 3 of NT-350)
+- **status:** in-progress (2026-12-04 01:15, D-080): `implementer` (Opus medium) on `nt-353` from 14d4763e. Filed 2026-12-03 night by the lead, from qa-deep's rounds 2 and 3 of NT-350
 - **priority / type / role:** P3 / polish / implementer; QA: lead-verified with `check_page.py`
 - **area:** `docs/hub/check_page.py`, `docs/hub/template.html`, `docs/hub/build.py`
 - **acceptance:**
@@ -5643,7 +5648,9 @@ changes).
   2. v3 is v2 plus `grad_share_*` calibrated on those cells under v1's rules. It is frozen alone (D-064) and replayed
      against the cells. v1 and v2 stay.
   3. Out of sample on cells no calibration used, the false-alarm rate is reported with its interval and its limits.
-- **source:** QA of NT-333 (2026-12-03).
+  4. (from NT-098, folded in) The REPORT gives, per term, the gradient-norm share and the cosine with the total per
+     epoch (median and range), with the value share beside it, for the default network.
+- **source:** QA of NT-333 (2026-12-03); NT-098.
 
 ### NT-357
 
