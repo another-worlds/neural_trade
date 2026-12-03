@@ -5537,7 +5537,18 @@ changes).
 **The gradient probe cannot train on the GPU: its int64 FloorMod is not pinned to the CPU**
 
 - **status:** in-progress (filed 2026-12-03 night by the lead from NT-333's GPU pilot): `implementer-maths` on
-  `nt-354`, stacked on `nt-326` 9272266a (both edit `custom_model.py`)
+  `nt-354`, stacked on `nt-326` 9272266a (both edit `custom_model.py`).
+  - **Implemented** (Opus max, ~461k tokens, ~98 min; `nt-354` 7937dcc3, pushed):
+    - the cadence's int64 FloorMod and Equal are computed under `/CPU:0`; the `tf.cond` and the probe stay unpinned;
+    - a sweep test finds every non-int32 integer mod in every step graph, at any depth;
+    - probe off, the step graphs are identical to the base; probe on, 4 nodes differ, in device only;
+    - golden equal; fast suite 3799 passed; `-m stability` 32 passed;
+    - the build's JIT kernel list says the probe's remaining ops have ordinary GPU kernels (static evidence only).
+  - **Rebased by the lead.** NT-326 failed QA twice, so the fix must not wait for it. Its three commits were
+    cherry-picked onto remediation/plan a9544a4a as `nt-354b` (6461050b, pushed). Only TESTING_DOCUMENTATION.md
+    needed regenerating.
+  - **QA running:** qa-deep on `nt-354b`, re-running the checks there.
+  - Criterion 5 (the experimenter's GPU run) follows the merge.
 - **priority / type / role:** P1 / bug / implementer-maths (the training step, D-077); QA: qa-deep
 - **area:** `src/neural_trade/training/custom_model.py` (the probe's cadence, about line 816), tests
 - **why:**
