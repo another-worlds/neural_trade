@@ -83,7 +83,7 @@ def test_terms_with_zero_values_are_named_in_their_panel_title(full_run):
 def test_gradient_bars_use_the_fixed_term_colours(full_run):
     fig = L.gradient_figure(RunView(full_run))
     bars = [t for t in fig.data if t.type == "bar"]
-    assert bars and all(t.marker.color == TERM_COLOR.get(t.name, T.NEUTRAL) for t in bars)
+    assert bars and all(t.marker.color == TERM_COLOR.get(t.name, L.OTHER_TERMS_COLOR) for t in bars)
 
 
 # ---------------------------------------------------------------------- 2, 3, 5, 6, 7
@@ -109,10 +109,10 @@ def test_threshold_labels_follow_the_severity_in_the_thresholds_file(full_run):
     v = RunView(full_run)
     text = " ".join(a.text or "" for a in L.saturation_figure(v).layout.annotations)
     assert v.thresholds["gru_saturation"]["severity"] == "soft"
-    assert "monitor: soft alarm above 0.9" in text and "monitor: soft alarm below" in text
+    assert "share of |h| > bound: soft alarm above 0.9" in text and "monitor: soft alarm below" in text
     assert "stops the run" not in text
     v._thresholds = {**v.thresholds, "gru_saturation": {"threshold": 0.8, "severity": "hard", "op": "gt"}}
-    assert "monitor: stops the run above 0.8" in " ".join(a.text or "" for a in L.saturation_figure(v).layout.annotations)
+    assert "share of |h| > bound: stops the run above 0.8" in " ".join(a.text or "" for a in L.saturation_figure(v).layout.annotations)
     v._thresholds = {}
     assert "above" not in " ".join(a.text or "" for a in L.saturation_figure(v).layout.annotations)
     # the same for the clipped-share line of the gradient figure
@@ -124,10 +124,10 @@ def test_collapse_zones_are_drawn_from_the_detector_threshold(full_run):
     v = RunView(full_run)
     thr = v.thresholds["p_up_collapsed"]["threshold"]
     zones = sorted((sh.y0, sh.y1) for sh in L.saturation_figure(v).layout.shapes
-                   if sh.type == "rect" and sh.fillcolor == T.CRITICAL)
+                   if sh.type == "rect" and sh.fillcolor == T.WARNING)      # soft: amber (NT-342)
     assert thr == 0.02 and zones == [(0.0, thr), (1.0 - thr, 1.0)]
     v._thresholds = {}
-    assert not [sh for sh in L.saturation_figure(v).layout.shapes if sh.type == "rect" and sh.fillcolor == T.CRITICAL]
+    assert not [sh for sh in L.saturation_figure(v).layout.shapes if sh.type == "rect"]
 
 
 def test_status_html_is_neutral_unless_the_outcome_is_bad(tmp_path):
