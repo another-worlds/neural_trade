@@ -394,6 +394,7 @@ changes).
 | [NT-362](#nt-362) | P3 | polish | implementer | todo | Live panel polish from NT-342's QA (P3) |
 | [NT-363](#nt-363) | P3 | bug | implementer | todo | The preflight's census key includes the monitor's fields, which change no census result |
 | [NT-364](#nt-364) | P3 | feature | implementer | todo | The leaderboard's alarms column names the thresholds file that watched each cell |
+| [NT-365](#nt-365) | P2 | bug | implementer | todo | The preflight census dies under host memory pressure, and with `PREFLIGHT: block` that kills the run |
 
 ## Items
 
@@ -5588,8 +5589,33 @@ changes).
     - P3: float FloorMod and Relu i64 are JIT kernels too; the sweep guards only integer mods (added to NT-359).
   - **Merged** as 7bb657d0. The lead's merge corrects the two wordings, a comment and RUNBOOK; otherwise the code
     equals the QA'd 6461050b.
-  - **Criterion 5 running:** `experimenter` (Opus medium) re-runs NT-333's pilot cell, probe on, and its probe-off twin
-    on the GPU. Cap: 20 GPU-minutes.
+  - **Criterion 5 FAIL** (`experimenter`, Opus medium, ~198k tokens, ~16 min, about 12 of 20 GPU-minutes;
+    `runs/experiments/nt354_gpu/REPORT.md`, written by the lead from the experimenter's text; evidence merged in
+    2912615a).
+    - The FloorMod fix works: the probe-on cell (run 20261203T200836Z-7bb657d0-47581946-probe__f-10__s0-c0b84c) trains
+      its first 50 steps.
+    - The first probed step fails: `UnimplementedError: Deterministic GPU implementation of unsorted segment reduction
+      op not available` (`gradient_tape/cond_4/UnsortedSegmentSum`, `custom_model.py:928`, the Jacobian).
+    - `TF_DETERMINISTIC_OPS=1` (`__init__.py:26`, D-025) has no deterministic GPU kernel for it, and the backward pass
+      of a gather in the non-pfor Jacobian needs it. The CPU has the kernel, so no CPU test can see it.
+    - Grappler logged `function_optimizer failed ... incompatible with expected variant` at the first trace of the
+      probe branch.
+    - Unprobed steps with the probe compiled in ran at about 1.0 s against 0.45 s per step (the probe-off pilot, other
+      sha, other load). This is indicative only. If real, the failed function optimizer may slow every step of a
+      probe-on run.
+  - **Repair round 1 (the lead's plan, before it starts):**
+    1. **The probe's Jacobian trains on the GPU under `TF_DETERMINISTIC_OPS=1`.** The implementer picks by evidence:
+       - the Jacobian on `/CPU:0`;
+       - no gather whose gradient becomes `UnsortedSegmentSum`;
+       - another way that keeps determinism.
+    2. **A CPU-side test reads the traced probe-on step** and fails on any op placed off the CPU that has no
+       deterministic GPU kernel in TF 2.10, at any depth. It fails on today's code (as NT-354's int64 sweep does).
+    3. **The probe-on step graph passes Grappler's function optimizer**, with no "function_optimizer failed" in the
+       log, or the report says why it cannot.
+    4. **The experimenter's GPU run, then:** the probe-on cell passes at least two probed steps. Its unprobed and
+       probed step times are measured against the probe-off cell, at one sha, interleaved, on a quiet machine (no
+       suite running).
+    - `custom_model.py`'s probe code is also changed by NT-326's branch, so the repair starts after NT-326's verdict.
 - **priority / type / role:** P1 / bug / implementer-maths (the training step, D-077); QA: qa-deep
 - **area:** `src/neural_trade/training/custom_model.py` (the probe's cadence, about line 816), tests
 - **why:**
@@ -5816,6 +5842,28 @@ changes).
 - **acceptance:** the column, or a note beside it, shows each cell's thresholds version (`v1`, `v2`, or none if no
   monitor ran). A table that mixes versions says so in its caption. A test on a mixed fixture.
 - **source:** NT-333's implementer report (2026-12-04).
+
+### NT-365
+
+**The preflight census dies under host memory pressure, and with `PREFLIGHT: block` that kills the run**
+
+- **status:** todo (filed 2026-12-04 night by the lead, from NT-354's GPU run and tonight's suites)
+- **priority / type / role:** P2 / bug / implementer
+- **area:** `src/neural_trade/training/preflight.py` (the census subprocesses and how their errors are classified),
+  tests
+- **depends on:** NT-326 (the same file)
+- **why:** under memory pressure, the census subprocess fails in two ways (RUNBOOK "Traps on this machine", the first
+  bullet). One is "DLL load failed ... paging file too small"; the other is `ResourceExhaustedError` on some knobs.
+  Under `PREFLIGHT: block`, either one blocks the run as if the config were wrong. Two of NT-354's GPU cells were
+  blocked this way (`runs/experiments/nt354_gpu/REPORT.md`), and tonight's census tests failed the same way.
+- **acceptance:**
+  1. An infrastructure error in a census subprocess is classified apart from a finding, and retried once with a short
+     wait. These are a DLL load failure, an exit code 3221225477 or 3221225725, or `ResourceExhaustedError` /
+     `_ArrayMemoryError`.
+  2. If the error persists, the run stops with a message saying it is the machine, not the config, and `preflight.json`
+     records it as such.
+  3. Tests with each failure planted. A real violation is still blocked.
+- **source:** NT-354's GPU run (2026-12-04).
 
 ## Done log
 
