@@ -270,6 +270,9 @@ live here only; RUNBOOK, the agent files and the backlog point here.
     judgement folds with one seed; the SPEC states the expected power from the measured seed noise
     (within-fold seed sd of h1 AUC 0.025 and fold sd 0.023 on capacity_v1's folds, acc_recheck_v1
     part S). Price-only baselines and CPU rescoring need no seeds.
+  - **Deterministic arms** (D-082): a verdict study sets `DETERMINISTIC_GRU: true` in every arm, so its cells
+    reproduce bit for bit, and its SPEC states the mode's GPU cost from a quiet pilot. Screens and sweeps stay on
+    the fast path.
   - **Exception:** a physics-term ablation (NT-006) may carry one condition per term plus the
     family (D-003) instead of at most three variants; its GPU time still needs the owner.
   - The v1 physics ablation stays the record under its own criteria (D-003, D-025). A negative or

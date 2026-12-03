@@ -4280,10 +4280,18 @@ changes).
 
 **Runs are not reproducible run-to-run in the default training mode: measure, decide, and widen the golden record**
 
-- **status:** in-progress (2026-12-04 01:40, D-080): points (1)-(2) by the `experimenter` (Opus medium) in the pinned
-  worktree `nt_exp_312` at 1211d6bd. One default-network cell, 3 runs in the default mode and 3 with
-  `DETERMINISTIC_GRU`, interleaved. GPU cap 60 minutes; the step-time cost is indicative under tonight's CPU load.
-  Point (3) is the lead's; point (4) is an implementer's, later
+- **status:** in-progress (2026-12-04, D-080). Points (1)-(3) are done; point (4) is open (implementer).
+  - **Points (1)-(2):** `experimenter` (Opus medium, ~194k tokens, ~72 min, 39.5 of 60 GPU-minutes);
+    `runs/experiments/nt312_determinism/REPORT.md`, written by the lead from the experimenter's text; evidence 55967e2e.
+    - `DETERMINISTIC_GRU: true` is bit-identical in 3 processes, served weights included.
+    - The default mode diverges from the calibration pass's first gradients (cuDNN GRU). The divergence is small at
+      served epoch 2 (AUC range at most 0.0008) and grows with training.
+    - The cost is about +34% per step, indicative only (CPU loaded).
+    - `TF_DETERMINISTIC_OPS=1` already equals `enable_op_determinism()` in TF 2.10.
+  - **Point (3):** D-082. Verdict studies set `DETERMINISTIC_GRU` in every arm, and the SPEC states its cost from a
+    quiet pilot.
+  - The experimenter wrote its stores in the main checkout, not in its pinned worktree. The light files were tracked
+    by path (byte-identical to its branch), and nested store indexes are now ignored.
 - **priority / type / role:** P2 / bug / implementer
 - **area:** `scripts/golden_run.py`, `tests/fixtures/`, the data and training path
 - **depends on:** -

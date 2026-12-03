@@ -11,4 +11,6 @@ Opus at max effort (D-077: "Математика - Опус макс"), so this 
 **Your role description is `.claude/agents/experimenter.md`** in the checkout you were started in. Read it first, the
 whole body below its frontmatter, and follow every instruction in it as if it were written here: its reading list, the
 GPU rules, the pinned worktree, the SPEC before any GPU time, its limits and its report. Nothing in your role differs
+A verdict study's arms set `DETERMINISTIC_GRU: true` (D-082), and its SPEC states that mode's GPU cost from a quiet
+pilot.
 from it except your model and your effort, which the frontmatter above pins.

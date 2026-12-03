@@ -95,6 +95,7 @@ that extend or partly replace an entry.
 | D-079 | G0 approved: the hub redesign runs P0 and P1 to gate G2; roles get holders, and an agent may hold a person's role within the owner's tolerances | owner (the design of holders and delegation: lead's) | |
 | D-080 | The night of 2026-12-03/04: the whole computer until 09:00; tasks autonomously in priority order | owner (the GPU and order readings: lead's) | |
 | D-081 | Monitor thresholds v2 become the trainer's default, through a Config field | lead (owner-revocable) | |
+| D-082 | Verdict studies run with `DETERMINISTIC_GRU`; D-025's note on the deterministic mode corrected | lead (owner-revocable; applies D-025) | |
 
 ## D-001 Stay on TensorFlow 2.10 / Keras 2 (owner, 2026-09-22)
 - **Context:** TF 2.10 is the last release with native Windows GPU support; the owner trains on a
@@ -1254,4 +1255,33 @@ that extend or partly replace an entry.
   - D-064 and D-074 reading 3 already make thresholds pre-registered files calibrated on runs.
   - **The owner may revoke it**; a revocation before the edit merges leaves v1 as the default.
 - **Evidence:** the REPORT with its erratum; the qa-deep report `D:/Разобрать/nt/nt_qa/nt333/`.
+
+## D-082 Verdict studies run with `DETERMINISTIC_GRU`; D-025's note on the deterministic mode corrected (lead, 2026-12-04)
+- **Context:** NT-312 points 1 and 2 (`runs/experiments/nt312_determinism/REPORT.md`; one default-network cell, three
+  runs per mode, interleaved).
+  - With `DETERMINISTIC_GRU: true`, the three processes are bit-identical: every loss, every score and the served
+    weights' hash.
+  - The default mode diverges from the first gradient evaluation (the cuDNN-fused GRU). The divergence is small at
+    an early served epoch (AUC range at most 0.0008) and grows with training (val_loss 0.2 apart by epoch 6).
+    acc_recheck_v1 saw run-to-run AUC gaps of 0.035 on setups served later.
+  - The cost is about +34% per step (+20% to +48%). This is indicative only: the CPU was loaded.
+  - In TF 2.10, `TF_DETERMINISTIC_OPS=1`, which `import neural_trade` sets, already enables op determinism, so
+    `seed_everything(seed, deterministic=True)` adds nothing.
+- **Decision (lead's, applying D-025: "a deterministic TF mode is opt-in for comparison studies, after a measured
+  speed test"):**
+  1. A verdict study sets `DETERMINISTIC_GRU: true` in every arm. A verdict study is a stage-3 confirmation or a
+     pre-registered A/B judged by the paired comparator. This way a re-run reproduces its cells, and run-to-run noise
+     does not enter the paired differences.
+  2. Screens, sweeps, stage-1 and stage-2 work and the shipped default stay on the fast cuDNN path.
+  3. The study's SPEC states the mode's GPU cost from its own pilot on a quiet machine. If that cost is more than +50%
+     per step, the lead revisits this entry before the study runs.
+  4. D-070 stands: seeds still differ, and 3 seeds per fold carry the seed noise.
+- **Correction of D-025's note.** The note read: "The mode is `seed_everything(seed, deterministic=True)`, not the
+  `TF_DETERMINISTIC_OPS=1` that every run already sets". In TF 2.10 the two are the same. The nondeterminism left is the
+  cuDNN GRU, and `DETERMINISTIC_GRU` removes it.
+- **Why the lead decides this:**
+  - It applies the owner's D-025, and the default is unchanged (D-018).
+  - **The owner may revoke it.**
+- **Consequence:** NT-312 point 3 is done by this entry; point 4, the wider golden record, stays open.
+  OPERATING_MODEL "Sweeps and pre-registered studies" and `.claude/agents/experimenter-maths.md` gain a line.
 
