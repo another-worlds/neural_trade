@@ -12,9 +12,12 @@ Pinned here:
 * the thresholds follow the pre-registered rule (``runs/impl_logs/nt-357/target.txt``) on the committed runs, and the
   false alarms stay within v1's rule (at most floor(0.05 n)) on NT-333's 18 cells and on every healthy stored
   reference run;
-* the injected overfit (the reference layout with its training block cut to 2,048 windows, 30 epochs, early stopping
-  unable to stop it) fires both detectors under v3, live and in the replay, and under v2 neither; the healthy
-  full-length reference runs fire neither under v3.
+* the injected overfits on the reference layout (``runs/impl_logs/nt-357/inject``: its training block cut to its last
+  2,048 windows, 30 epochs, early stopping unable to stop it, pre-registered; and post hoc the same with the windows
+  spread across the block and the learning-rate schedule off) fire ``gap_growth`` under v3, live and in the replay,
+  where v2 would not; the healthy full-length reference runs fire neither detector under v3. Neither injected run
+  fires ``val_far_below_baseline``: the direction head stays within 0.04 nats of the base rate on validation, below
+  the healthy runs' worst epochs (target_addendum.txt), and these tests pin that record.
 """
 from __future__ import annotations
 
@@ -326,6 +329,25 @@ def test_the_pre_registered_injected_overfit_fires_gap_growth_but_not_val_far_be
     # the miss, as recorded: the direction head stays within 0.015 nats of the base rate
     assert "val_far_below_baseline" not in live and "val_far_below_baseline" not in v3_core.fired
     assert max(v3_core.values["val_far_below_baseline"]) < 0.015
+
+
+def test_the_post_hoc_injected_overfit_also_fires_gap_growth_only():
+    """target_addendum.txt's second injection, designed after the first: the same, with the 2,048 windows spread across
+    the training block and PATIENCE 30 (the learning rate kept). The direction head memorises its windows (train gain
+    0.29 nats per horizon) yet stays within 0.04 nats of the base rate on validation, below the healthy full-length
+    runs' 0.085 and 0.099; gap_growth fires from epoch 27, live and in the replay, and v2 would not."""
+    cm = _cm()
+    run = _injected_run("spread2048")
+    inj = json.loads((run / "injection.json").read_text(encoding="utf-8"))
+    assert inj["select"] == "spread" and inj["patience"] == 30
+    live, v3_core, v2_core = _live_and_replay(run, cm)
+    assert live["gap_growth"]["threshold"] == 0.5 < live["gap_growth"]["value"]
+    assert "gap_growth" in v3_core.fired and "gap_growth" not in v2_core.fired
+    assert "val_far_below_baseline" not in live and "val_far_below_baseline" not in v3_core.fired
+    worst = max(v3_core.values["val_far_below_baseline"])
+    healthy = [max(_replay(RUNS / n, load_thresholds("v3"), cm).values["val_far_below_baseline"])
+               for n in REFERENCE_NOTEBOOK_RUNS]
+    assert worst < 0.04 < min(healthy)
 
 
 # ------------------------------------------------------------------------------- live: the callback finds the layout
