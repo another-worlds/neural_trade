@@ -11,9 +11,8 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
   - CI on 161c6b9b failed on two CI-only test issues, both fixed:
     - the panel-resume test raced a sweep that outran its 300 s wait (b539b0d1);
     - the NT-340 probe-value test compared Linux values with a Windows fixture (4ae1f974; NT-346).
-  - CI on 4ae1f974 (run 47010990905) was still running at 07:00. **Next session, first:** check that run. If green,
-    set NT-325, NT-328, NT-331, NT-309, NT-332 and NT-340 to done with that run id, and rebuild the hub (their features
-    become «готово»).
+  - **CI green on 4ae1f974** (run 47010990905). NT-325, NT-328, NT-331, NT-309, NT-332 and NT-340 are done with that
+    run, and the hub is rebuilt.
 - **Model quality** (unchanged tonight): the default network is the hygiene bundle (D-073, NT-323 done), level with HAR
   and a 13-feature logistic on the same bars, not above them. New: every report carries the honest yardsticks (NT-309):
   rv_gauss, HAR, contrarian, unmasked AUC, and the network-minus-baseline gaps with the report's own noise z. On four
@@ -73,8 +72,8 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
     merge, then one slow suite (D-059).
 - **Blocked:** NT-336 (question G) and NT-335 (the residual in-process weight gap is not reproduced with
   `DETERMINISTIC_GRU` on).
-- **Waiting for CI** on the night's last push: NT-325, NT-328, NT-331, NT-309, NT-340 are merged with every criterion
-  met. Each is set `done` when that run is green; if it is still red or running, the next session checks it first.
+- **Done tonight with CI green** (run 47010990905 on 4ae1f974): NT-323, NT-327, NT-330, NT-332, NT-328, NT-331, NT-309,
+  NT-340, NT-325.
 - **Pinned worktrees (keep):** `nt_exp_funnel_night`, `nt_exp_acc_seeds`, `nt_exp_acc_binance`, `nt_exp_acc_h`; merged
   branch worktrees `nt_305` to `nt_313`, `nt_323` to `nt_340`; NT-336's `nt_exp_bisect336` and `nt_exp_nb336`.
 - **Not ours, left as they are:** untracked `runs/nt_l2_run.log` and `runs/screens_smoke_console.log`;
