@@ -21,7 +21,9 @@ private link). The live state is [docs/STATUS.md](docs/STATUS.md); the evidence 
 [runs/experiments/capacity_v1/REPORT.md](runs/experiments/capacity_v1/REPORT.md). This page carries no
 numbers (they go stale); the dated ones are in those two files and in STATUS.
 
-- **The direction head has no skill worth trading.** The default network (the hygiene bundle, D-073) is level
+- **The direction head has no skill worth trading.** The default network (the hygiene bundle, D-073: six training
+  fixes, among them a direction skip that now learns, a variance head that sees the market's recent volatility and a
+  normalised input) is level
   with a simple logistic regression on trailing returns on the same bars, not above it (STATUS "Model quality"). The calibrated P(up) is not better than a constant 0.5 out of sample. When the calibration finds no usable signal for a horizon the run says
   so explicitly ("no usable direction signal") and the strategies that read P(up) stay flat on it.
 - **The variance heads lose to the simple baselines, and the conformal intervals hold.** The hygiene bundle ranks
@@ -199,7 +201,7 @@ engine.
 ## Tests
 
 ```bash
-pytest -m "not slow" -n 8     # the fast suite (pytest-xdist; about 8 minutes on CPU; on the owner's machine see RUNBOOK "Tests")
+pytest -m "not slow" -n 8     # the fast suite (pytest-xdist; about 8 minutes on CPU; on the owner's machine see RUNBOOK "Tests, lint, coverage, docs")
 pytest -m slow -n 8           # end-to-end training, CLI round trip, reproducibility
 python scripts/golden_run.py verify <oracle.npz>   # a refactor changed no numbers
 ```

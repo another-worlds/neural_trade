@@ -128,7 +128,7 @@ Pointers only; the rule lives where the pointer says.
 ```bash
 PY=C:/Users/Step/miniforge3/envs/nt/python
 $PY scripts/test_changed.py --run                                              # tier 1: tests of the changed modules (D-060)
-CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m "not slow" -n 8   # fast suite, ~8.5 min on 2026-12-03 (pytest-xdist, D-048)
+PYTHONPATH="$(pwd)/src" CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m "not slow" -n 8   # fast suite, ~8.5 min on 2026-12-03 (D-048; Git Bash)
 CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m slow -n 8   # slow suite; never two full suites at once (D-048)
 $PY -m ruff check src tests scripts
 $PY scripts/notebooks/build.py            # regenerate notebooks/ from the generator

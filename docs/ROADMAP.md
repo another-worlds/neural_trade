@@ -169,7 +169,8 @@ and P1; the owner decides again at G2.
   the owner's delegate, the newcomer test). **G1:** the owner sees the desk on real project data.
 - **P1, the desk and the relays:** NT-350 (the new hub page). **G2:** the owner walks the "owner's morning" journey on the
   real screens, and decides P2.
-- **P2** (research, models, the newcomer screen) and **P3** (the portfolio) are not started before G2.
+- **P2** (research, models, the full newcomer path) and **P3** (the portfolio) are not started before G2. NT-350 kept
+  today's newcomer module, ported.
 - **Exit of P0-P1:** NT-349, NT-350 and NT-351 are done, the hub is republished at its link, and the newcomer test is run.
 
 ## R5: merge and publish

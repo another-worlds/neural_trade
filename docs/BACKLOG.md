@@ -381,8 +381,8 @@ changes).
 | [NT-349](#nt-349) | P1 | feature | implementer | done | The hub's data model (phase P0): standard schemas, one generator from repository files, tolerances, the roles registry |
 | [NT-350](#nt-350) | P1 | feature | implementer | in-progress | The new hub page (phase P1): the owner's desk, the task relay, decisions, goals and milestones, health and resources, and the team with role holders |
 | [NT-351](#nt-351) | P1 | governance | lead | done | Role holders: the owner's delegate and the newcomer test (D-079) |
-| [NT-352](#nt-352) | P3 | docs | lead | done |
-| [NT-353](#nt-353) | P3 | polish | implementer | todo | Hub page follow-ups from NT-350's QA (P3) | Docs drift the newcomer test found: the BACKLOG index rows for NT-305 onward, and ROADMAP tracks for the training safety and accuracy work |
+| [NT-352](#nt-352) | P3 | docs | lead | done | Docs drift the newcomer test found: the BACKLOG index rows for NT-305 onward, and ROADMAP tracks for the training safety and accuracy work |
+| [NT-353](#nt-353) | P3 | polish | implementer | todo | Hub page follow-ups from NT-350's QA (P3) |
 
 ## Items
 
@@ -5052,7 +5052,7 @@ changes).
   absolute) and made it catch only gross defects elsewhere (2e-2, 2e-3); b539b0d1 and the commit after it.
 - **acceptance:** the test computes the old per-group probe (one `tape.gradient` per term per group, as at 1f97e4ce) on
   the same tiny cell in the same process, and compares the new probe with it within float32 rounding on every
-  platform; the fixture goes (D-029: no other use); the stack-outside-the-tape mutation still fails it.
+  platform; the fixture goes (D-029: no other use); the stack-outside-the-tape mutation (the per-term losses stacked outside the `GradientTape`, so the probe sees no gradient; see `tests/test_probe_values_nt340.py`) still fails it.
 - **source:** CI of the night of 2026-12-02/03.
 
 ### NT-347
@@ -5366,6 +5366,7 @@ changes).
   3. **The page shows how many hand-run hook entries the calls count leaves out** (the model's
      `agent_calls.without_session`).
   4. **The «Новичку» first-task tip and the s1 spark** read well at 390 px.
+  6. **The «Новичку» command block** names its shell (Git Bash) and includes `export PYTHONIOENCODING=utf-8`, from RUNBOOK.
   5. **The Sheet's План rows** (`build.py` `status_of()`) show a feature with a blocked item as «стоит», not «в работе».
      This is NT-347 (9); close it there or here, and say which.
 - **source:** NT-350 QA rounds 2-3 (`D:/Разобрать/nt/nt_qa/nt350_r2/`, `nt350_r3/`).

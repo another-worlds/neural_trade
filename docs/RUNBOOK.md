@@ -62,6 +62,8 @@ NT-030 exists).
 
 ## Tests, lint, coverage, docs
 
+Commands are for Git Bash (POSIX syntax: `VAR=value cmd`, `$(pwd)`); PowerShell needs its own syntax.
+
 | Task | Command | Time |
 |---|---|---|
 | Tests for what changed (tier 1, D-060) | `$PY scripts/test_changed.py --run` (list only without `--run`; `--base <ref>`) | under a minute |
@@ -1103,7 +1105,9 @@ env stays where it is (`$PY` does not change). The steps, for the record and for
    on the owner's explicit go-ahead. NT-009 closes then. Until then, never work in the C: copy
    (CLAUDE.md start step 2).
 
-After the move, the header of this file and the machine-local memory name `D:/neural_trade`; the
+**Path history:** C:/Users/Step/Documents/neural_trade, then `D:/neural_trade` (2026-09-28), then `D:/nt/neural_trade`
+(by 2026-10-06, D-058), then `D:/Разобрать/nt/neural_trade` (2026-11-27, D-069; question A). After the first move, the
+header of this file and the machine-local memory named `D:/neural_trade`; the
 relative worktree paths (`../neural_trade_gates`) and `$PY` keep working unchanged. Scratch, QA and
 experiment worktrees stay where they are (`D:/nt_qa/`, `D:/nt/nt_exp_<name>`). The C: disk trap stays:
 the Docker image is still there.

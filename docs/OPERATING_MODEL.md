@@ -21,7 +21,7 @@ Each role owns different things. A role does not do another role's job.
 The lead may make small edits itself (a one-line fix, a doc update, a merge conflict). The role variants
 `implementer-maths`, `experimenter-maths`, `qa-deep` and the `tracker`, and the model and effort of every role, are in
 "Models and task tracking" below. A **newcomer's first task** is the newest `todo` P3 item for the `implementer` role
-that is on the plan (not `off-plan`); the hub's «Новичку» module shows it with its acceptance criteria.
+that is on the plan (not `off-plan`); the hub's «Новичку» module shows it with a link to its acceptance criteria. The hub is rebuilt at session end, so between builds BACKLOG is the source.
 
 ## Role holders and delegation (owner, D-079)
 
