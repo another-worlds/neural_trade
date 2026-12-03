@@ -342,7 +342,7 @@ changes).
 | [NT-309](#nt-309) | P2 | feature | implementer | done | Honest yardsticks in every report: rv_gauss and HAR references, unmasked AUC, a contrarian baseline, paired baseline gaps |
 | [NT-310](#nt-310) | P2 | feature | implementer | in-progress | Prediction-alignment guard in the scorer |
 | [NT-311](#nt-311) | P2 | research | experimenter | done | The momentum prior contradicts the data's reversal signal: ablate LAMBDA_EXTENDED_TREND |
-| [NT-312](#nt-312) | P2 | bug | implementer | todo | Runs are not reproducible run-to-run in the default training mode: measure, decide, and widen the golden record |
+| [NT-312](#nt-312) | P2 | bug | implementer | in-progress | Runs are not reproducible run-to-run in the default training mode: measure, decide, and widen the golden record |
 | [NT-313](#nt-313) | P3 | bug | implementer | done | `scripts/check_run_evidence.py` breaks under a non-ASCII working-copy path |
 | [NT-314](#nt-314) | P2 | process | lead | done | Verdicts on network arms need several seeds per fold |
 | [NT-315](#nt-315) | P2 | research | implementer then experimenter | todo | Seed ensembles as a serving option |
@@ -4264,7 +4264,10 @@ changes).
 
 **Runs are not reproducible run-to-run in the default training mode: measure, decide, and widen the golden record**
 
-- **status:** todo
+- **status:** in-progress (2026-12-04 01:40, D-080): points (1)-(2) by the `experimenter` (Opus medium) in the pinned
+  worktree `nt_exp_312` at 1211d6bd. One default-network cell, 3 runs in the default mode and 3 with
+  `DETERMINISTIC_GRU`, interleaved. GPU cap 60 minutes; the step-time cost is indicative under tonight's CPU load.
+  Point (3) is the lead's; point (4) is an implementer's, later
 - **priority / type / role:** P2 / bug / implementer
 - **area:** `scripts/golden_run.py`, `tests/fixtures/`, the data and training path
 - **depends on:** -
