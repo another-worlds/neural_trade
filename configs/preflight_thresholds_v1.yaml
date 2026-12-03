@@ -1,0 +1,187 @@
+# Pre-registered thresholds of the training preflight's mathematics checks (NT-326, D-074).
+# Derived by scripts/calibrate_preflight.py from the healthy configurations listed in
+# runs/impl_logs/nt-326/calibration/table.md (committed under runs/impl_logs/nt-326/calibration/), by the rules below.
+# Committed alone, before any code blocks on it (D-064). Never edited: a change is a new file (v2) named
+# in the item that needs it.
+version: 1
+rules:
+  loss_rel_tol: the larger of 1e-3 and 10 x the worst relative error over the calibration set
+  loss_abs_tol: the larger of 1e-5 and 10 x the worst absolute error over the calibration set
+  direction_ln2_band: 'FIXED at 0.25, a prior and not calibrated: the healthy stored runs of the pre-D-073 default
+    start up to 1.2 away from ln 2 (the untrained direction skip, NT-307); it writes a note only'
+  units_rel_tol: the larger of 1e-3 and 10 x the worst relative change under x10 prices
+  units_abs_tol: the larger of 1e-5 and 10 x the worst absolute change under x10 prices
+  gradient_floor: 'a thousandth of the smallest norm of that (term, group) over the configurations where it is required
+    (declared-zero cases excluded; declared_zero in preflight_maths). Absolute norms differ 20-fold between healthy
+    models (one instance per family against the 14-family catalogue: the out-of-sample check of the first draft,
+    which used a tenth, failed a healthy close-only model), so the floor only separates a dead gradient from a live
+    one; a relative collapse is judged by the shares below'
+  group_share: '[a tenth of the smallest share of the group in the whole loss''s gradient norm, min(1, 1.5 x the
+    largest)] per group (a third failed a healthy close-only model whose indicator group has 6 variables against
+    54, the first out-of-sample check)'
+  indicator_output: no constant channel (std below 1e-6 over the batch and the window) beyond the most any healthy
+    configuration has, and a smallest channel std of a tenth of the smallest healthy one
+  gradient_share: '[a third of the smallest share, min(1, 1.5 x the largest share)] per (term, group); [0, 1] when
+    fewer than 5 configurations have the term active (too few to bound)'
+  family_floor: a thousandth of the smallest norm of the family over the set
+  overfit_steps: 'K = 10 (the cost: one eager train_step is about 2 s on the CPU)'
+  overfit_min_reduction: half of the smallest reduction over the set, rounded down to 0.01
+calibration:
+  n_configurations: 42
+  n_failed_to_run: 0
+loss_at_init:
+  rel_tol: 0.001
+  abs_tol: 1.0357765773960637e-05
+  direction_ln2_band: 0.25
+units:
+  price_mult: 10.0
+  rel_tol: 0.001
+  abs_tol: 1.0e-05
+gradient:
+  floor:
+    crps:
+      head: 0.000229
+      indicator: 0.00164
+      trunk: 0.00358
+    dir:
+      head: 0.000248
+      indicator: 0.0089
+      trunk: 0.0104
+    hd:
+      head: 6.23e-05
+      indicator: 0.000164
+      trunk: 0.0015
+    nll:
+      head: 0.00159
+      indicator: 0.0129
+      trunk: 0.0255
+    point:
+      head: 0.000784
+      indicator: 0.00227
+      trunk: 0.00665
+    soft_ece:
+      head: 0.000188
+      indicator: 0.0401
+      trunk: 0.0427
+    t_perp:
+      head: 0.000104
+      indicator: 0.000109
+      trunk: 0.00076
+    trend:
+      head: 4.52e-05
+      indicator: 0.000906
+      trunk: 0.0014
+    vol:
+      head: 5.1e-05
+      indicator: 0.00184
+      trunk: 0.00351
+  share:
+    crps:
+      head:
+      - 0.0118
+      - 0.276
+      indicator:
+      - 0.00716
+      - 0.32
+      trunk:
+      - 0.0207
+      - 0.315
+    dir:
+      head:
+      - 0.00899
+      - 0.39
+      indicator:
+      - 0.035
+      - 0.37
+      trunk:
+      - 0.0352
+      - 0.295
+    hd:
+      head:
+      - 0.00128
+      - 0.188
+      indicator:
+      - 0.00174
+      - 0.223
+      trunk:
+      - 0.00305
+      - 0.113
+    nll:
+      head:
+      - 0.084
+      - 1.0
+      indicator:
+      - 0.047
+      - 1.0
+      trunk:
+      - 0.0959
+      - 1.0
+    point:
+      head:
+      - 0.0255
+      - 0.318
+      indicator:
+      - 0.0116
+      - 0.399
+      trunk:
+      - 0.0121
+      - 0.395
+    soft_ece:
+      head:
+      - 0.0
+      - 1.0
+      indicator:
+      - 0.0
+      - 1.0
+      trunk:
+      - 0.0
+      - 1.0
+    t_perp:
+      head:
+      - 0.00384
+      - 0.0829
+      indicator:
+      - 0.00116
+      - 0.0877
+      trunk:
+      - 0.00253
+      - 0.055
+    trend:
+      head:
+      - 0.00252
+      - 0.0352
+      indicator:
+      - 0.00222
+      - 0.0848
+      trunk:
+      - 0.00462
+      - 0.0739
+    vol:
+      head:
+      - 0.0
+      - 1.0
+      indicator:
+      - 0.0
+      - 1.0
+      trunk:
+      - 0.0
+      - 1.0
+  group_share:
+    head:
+    - 0.00172
+    - 0.215
+    indicator:
+    - 0.0163
+    - 0.878
+    trunk:
+    - 0.0289
+    - 1.0
+  family_floor:
+    skip: 4.55e-05
+    context: 0.000114
+  indicator_output:
+    max_constant_channels: 0
+    min_std_floor: 0.00892
+overfit:
+  steps: 10
+  min_reduction: 0.06
