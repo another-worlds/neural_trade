@@ -384,6 +384,7 @@ changes).
 | [NT-352](#nt-352) | P3 | docs | lead | done | Docs drift the newcomer test found: the BACKLOG index rows for NT-305 onward, and ROADMAP tracks for the training safety and accuracy work |
 | [NT-353](#nt-353) | P3 | polish | implementer | todo | Hub page follow-ups from NT-350's QA (P3) |
 | [NT-354](#nt-354) | P1 | bug | implementer-maths | in-progress | The gradient probe cannot train on the GPU: its int64 FloorMod is not pinned to the CPU |
+| [NT-355](#nt-355) | P1 | performance | implementer-maths | todo | Cut nt-037's per-step overhead in the training step without changing a number (D-018) |
 
 ## Items
 
@@ -4848,6 +4849,23 @@ changes).
 **The reference training step is slower than on 2026-10-04 (4.1% first measured, 4.7% on a quiet machine): find the change (D-018)**
 
 - **status:** blocked (2026-12-03): GPU cap reached, acceptance 1 and 3 not met. Experimenter (Sonnet medium, ~214k tokens, 4.5 h wall, about 2.75 GPU-h of the 3.0 cap), `runs/experiments/nt336_bisect/REPORT.md`. The effect reproduces: on a quiet machine 63c72541 / d1f6fa9 = 1.047 (0.1795 against 0.1714 s/step, two runs each). The scan is a plateau of about +3.5 to +6% already at list position 6 (nt-106, 3299839, 1.036 from one clean run), with no clear step after it. So the cause is among the first six first-parent commits (nt-037, nt-104, nt-108, nt-101, nt-097, nt-106) or a base difference; 1 and 3 were not probed. The notebook gap is not measured: one notebook run against two CLI runs that differ by 7.5% on the same code. **The lead's error:** implementer and QA suites ran in parallel with this CPU-sensitive timing; system CPU was 34-60% from 22:50, the same step read +5% to +29%, and about 40% of the runs were unusable (REPORT section 4). RUNBOOK "GPU rules" now forbids it. **Next:** a quiet re-run of d1f6fa9 and positions 1, 3, 6 and 12, three interleaved repeats each, plus the notebook gap, about 1.3 GPU-h, over this item's cap: the owner's question G (STATUS). Without GPU, a read of the six diffs for per-step work can narrow it first. The lead's code read of the six (no GPU): #1 nt-037 adds 369 lines to `custom_model.py`, the per-step gradient-health numbers and the probe's `tf.cond` inside `train_step` (D-026 allowed the health numbers 2%). It is the first suspect, then #5 nt-097 and #6 nt-106, which add indicator work to every forward pass. #2 nt-104 adds model variants, #3 nt-108 the reset seeds, #4 nt-101 a calibration mode that is off by default.
+- **The lead's code read (2026-12-03 night, no GPU) of the six suspect merges:**
+  - **Only nt-037 (793221cb) adds work to every training step at the default config:**
+    - 37 `_finite_or_zero` guard sites in the loss, some inside per-horizon loops. Each adds a `reduce_all`, a
+      `logical_not`, a cast and one scalar Variable `assign_add` per step, in training and validation.
+    - 18 `contrib_*` accumulators, updated every step.
+    - Two pre-clip global norms per step for the gradient health. `tf.clip_by_global_norm` then computes the same two
+      norms again.
+  - **The other five do not:**
+    - nt-104 and nt-097 change initialisers and trace-time switches that are off by default.
+    - nt-108 changes the reset seeds, and nt-101 the calibration pass; both run outside the step.
+    - nt-106 adds two scalar computations to the per-step period clip.
+  - **Why the first check missed it.** NT-037 measured its cost on the CPU only ("CPU cost within noise"). On the GPU,
+    training is bound by kernel launches (D-010), so a few hundred extra small kernels per step plausibly cost the
+    measured 3.5-6%. This is an estimate, not a measurement.
+  - It fits the bisection: nt-037 is list position 1, and the plateau shows by position 6.
+  - The fix runs on the CPU and keeps every number: NT-355. Its timing check is this item's GPU and waits for
+    question G.
 - **priority / type / role:** P1 / bug / experimenter (the bisection), then implementer (a fix)
 - **area:** to be found by the bisection; `runs/experiments/nt336_bisect/`
 - **depends on:** -
@@ -5442,6 +5460,36 @@ changes).
   5. After the merge, the experimenter runs one probe-on GPU cell, which trains, and records the probe's GPU cost
      against the probe-off cell of the same fold and seed.
 - **source:** NT-333 REPORT (`runs/experiments/monitor_v2/REPORT.md` on `nt-333-exp`).
+
+### NT-355
+
+**Cut nt-037's per-step overhead in the training step without changing a number (D-018, from NT-336)**
+
+- **status:** todo (filed 2026-12-03 night by the lead, from the code read in NT-336)
+- **priority / type / role:** P1 / performance / implementer-maths (the training step, D-077); QA: qa-deep
+- **area:** `src/neural_trade/training/custom_model.py` (`train_step`, `_Accum`, `_update_epoch_metrics`),
+  `src/neural_trade/losses/functions.py` (`_finite_or_zero`), tests
+- **depends on:** NT-354 (the same file; it merges first). The timing check (3) needs a quiet machine and question G.
+- **why:** NT-336 measured the reference step 4.7% slower than d1f6fa9's. The lead's code read (NT-336) finds
+  per-step work added by nt-037 only: 37 guard sites with one scalar Variable update each, 18 `contrib_*`
+  accumulators, and two global norms that the clip then computes again. Training is launch-bound (D-010).
+- **acceptance:**
+  1. **Numbers unchanged.**
+     - `scripts/golden_run.py verify` passes against a record made on the base commit.
+     - A test shows that every logged key (`masked_*`, `contrib_*`, `grad_norm_max_*`, `grad_clip_steps_*`) has the
+       same value on a tiny run as before.
+  2. **Fewer ops.** The traced `train_step` graph has fewer ops than on the base commit, counted on the CPU at the
+     reference config. The report gives both counts and the ops removed per source. At least:
+     - the clip reuses the pre-clip norms (`tf.clip_by_global_norm(..., use_norm=...)`);
+     - the mask counters and the `contrib_*` means each update one vector Variable per step, not one scalar Variable
+       per term.
+  3. **Speed (D-018), on a quiet machine.**
+     - The experimenter runs interleaved timing runs of the reference setup, base against the fix, under RUNBOOK
+       "GPU rules", with no suite or agent running.
+     - The fix is not slower, and the report states the gain with its noise.
+     - This GPU time counts against NT-336's cap, so it waits for question G.
+  4. Fast suite, ruff, `-m stability`, and the slow suite once in the merge batch (D-059).
+- **source:** NT-336, the lead's code read (2026-12-03 night).
 
 ## Done log
 

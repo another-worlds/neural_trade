@@ -170,7 +170,9 @@ Live (they block current work):
   - (c) the owner names the numbers.
 - **G** (2026-12-03) GPU for NT-336. The step is 4.7% slower; NT-336 narrowed it to six commits, but 2.75 of the item's
   3.0 GPU-h are spent. About 1.3 GPU-h more: a quiet re-run of d1f6fa9 and positions 1, 3, 6 and 12 (three interleaved
-  repeats each), plus the notebook-against-CLI gap.
+  repeats each), plus the notebook-against-CLI gap. New (2026-12-03 night): the lead's code read names nt-037 as the
+  only merge of the six that adds per-step work. The fix, NT-355, is built on the CPU; only its timing check
+  (about 0.3 GPU-h, an estimate) needs this answer.
   - (a) approve, in a quiet window (recommended);
   - (b) read the six diffs first, then probe the suspects (about 0.5 GPU-h, still over the cap);
   - (c) accept the 4.7% (D-018).
