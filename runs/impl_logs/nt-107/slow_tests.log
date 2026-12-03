@@ -1,0 +1,4 @@
+cd6a25a69a4bb713b853bf657fd6c78ee1729664
+PYTHONPATH=<worktree>/src CUDA_VISIBLE_DEVICES=-1 python -m pytest -q -p no:cacheprovider -m slow -n 4 tests/test_window_sigma.py tests/test_variance_context.py tests/test_predictor_round_trip.py tests/test_train_smoke.py tests/test_model_variants.py tests/test_indicator_report.py tests/test_cpu_pins_nt354.py tests/test_calib_gradient_mode.py (the slow tests of the files covering data/scaling, data/processor, models/gru_attention, core/config)
+exit 0
+20 passed, 879 warnings in 1006.22s (0:16:46)
