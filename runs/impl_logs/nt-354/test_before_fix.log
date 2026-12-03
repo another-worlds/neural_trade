@@ -1,0 +1,89 @@
+git rev-parse HEAD: 9272266a98a1082eef7c2a5ac618dc6506079e0b (the base; src unchanged: git diff --stat -- src = ''; the new test file is uncommitted)
+test file sha256: fdc6a87cc699bbfd87e29e5f1656b38eb8e5d59a3a5abee394f820602d463ca5
+cmd: python -m pytest -q -p no:cacheprovider -m 'not slow' -n 3 tests/test_cpu_pins_nt354.py
+bringing up nodes...
+bringing up nodes...
+
+.FF.                                                                     [100%]
+================================== FAILURES ===================================
+____ test_every_int64_mod_in_the_training_step_asks_for_the_cpu[probe_on] _____
+[gw2] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+
+make_loss_model = <function make_loss_model.<locals>._factory at 0x000001E1A10EB010>
+probe = True
+
+    @pytest.mark.parametrize("probe", [False, True], ids=["probe_off", "probe_on"])
+    def test_every_int64_mod_in_the_training_step_asks_for_the_cpu(make_loss_model, probe):
+        """NT-354 (2), the sweep: every integer mod op but int32 in the traced train_step asks for /CPU:0, with the probe
+        off and on. TRAIN_METRICS_EVERY keeps its default (above 1), so the diagnostics' cadence pin is traced: the sweep
+        finds it (one int64 FloorMod without the probe, two with it) and passes it."""
+        model = _tiny(make_loss_model, PROBE_GRADIENTS=probe)
+        assert int(model.config.TRAIN_METRICS_EVERY) > 1
+        nodes = _step_nodes(model)
+        int64_floormods = [nd.name for _, nd in nodes if nd.op == "FloorMod" and _dtype(nd) == tf.int64]
+        assert len(int64_floormods) == (2 if probe else 1), int64_floormods
+        bad = _unpinned(nodes)
+>       assert not bad, "\n".join(bad)
+E       AssertionError: <top level>: FloorMod_1 (FloorMod int64, device '')
+E       assert not ["<top level>: FloorMod_1 (FloorMod int64, device '')"]
+
+tests\test_cpu_pins_nt354.py:138: AssertionError
+---------------------------- Captured stderr setup ----------------------------
+2026-12-03 22:30:59.720179: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+___________________ test_the_probe_cadence_asks_for_the_cpu ___________________
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+
+make_loss_model = <function make_loss_model.<locals>._factory at 0x000001FA43EEEF80>
+
+    def test_the_probe_cadence_asks_for_the_cpu(make_loss_model):
+        """NT-354 (1). With TRAIN_METRICS_EVERY 1 the training diagnostics trace no cadence op, so without the probe the
+        step has no int64 FloorMod, and with it the only one is the probe's ``iterations % PROBE_EVERY``. That FloorMod,
+        its constant divisor and the Equal that makes it the predicate of the probe's tf.cond all ask for /CPU:0. The
+        variable read that feeds it stays with the variable, as every read of ``iterations`` does (the optimizer's own
+        reads and the TRAIN_METRICS_EVERY pin's run on the GPU in every training).
+    
+        The pin covers the predicate only: the probe's tf.cond, and the forward pass and the Jacobian in its branch, must
+        not ask for the CPU. A device scope around the tf.cond would reach every op of its branch functions and run the
+        whole probe on the CPU (D-018)."""
+        off = _step_nodes(_tiny(make_loss_model, TRAIN_METRICS_EVERY=1))
+        assert not [nd.name for _, nd in off if _guarded(nd)]
+    
+        on = _step_nodes(_tiny(make_loss_model, TRAIN_METRICS_EVERY=1, PROBE_GRADIENTS=True))
+        cadence = [(fn, nd) for fn, nd in on if nd.op == "FloorMod" and _dtype(nd) == tf.int64]
+        assert len(cadence) == 1 and cadence[0][0] == "", [(fn, nd.name) for fn, nd in cadence]
+        floormod = cadence[0][1]
+        top = {nd.name: nd for fn, nd in on if fn == ""}
+        divisor = top[floormod.input[1].split(":")[0]]
+        (equal,) = _readers(top, floormod.name)
+        (cond,) = _readers(top, equal.name)
+        assert equal.op == "Equal" and cond.op in ("If", "StatelessIf")
+        assert cond.input[0].split(":")[0] == equal.name          # the probe's tf.cond predicate
+        for node in (floormod, divisor, equal):
+>           assert _on_cpu(node.device), f"{node.name} ({node.op}) asks for {node.device!r}, not the CPU"
+E           AssertionError: FloorMod (FloorMod) asks for '', not the CPU
+E           assert False
+E            +  where False = _on_cpu('')
+E            +    where '' = name: "FloorMod"\nop: "FloorMod"\ninput: "FloorMod/ReadVariableOp"\ninput: "FloorMod/y"\nattr {\n  key: "T"\n  value {\n    type: DT_INT64\n  }\n}\n.device
+
+tests\test_cpu_pins_nt354.py:116: AssertionError
+---------------------------- Captured stderr setup ----------------------------
+2026-12-03 22:30:59.713765: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+tests/test_cpu_pins_nt354.py: 40 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\random.py:370: DeprecationWarning: non-integer arguments to randrange() have been deprecated since Python 3.10 and will be removed in a subsequent version
+    return self.randrange(a, b+1)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_the_training_step_asks_for_the_cpu[probe_on]
+FAILED tests/test_cpu_pins_nt354.py::test_the_probe_cadence_asks_for_the_cpu
+2 failed, 2 passed, 44 warnings in 69.79s (0:01:09)
+exit 1

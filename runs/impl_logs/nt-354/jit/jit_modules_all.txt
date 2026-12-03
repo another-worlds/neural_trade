@@ -1,0 +1,127 @@
+"tf.Abs"(%arg0) : (tensor<*xi16>) -> tensor<*xi16>
+"tf.Abs"(%arg0) : (tensor<*xi8>) -> tensor<*xi8>
+"tf.Abs"(%r_max) : (tensor<1xf32>) -> tensor<1xf32>
+"tf.Abs"(%r_min) : (tensor<1xf32>) -> tensor<1xf32>
+"tf.AddV2"(%0, %bias) : (tensor<*xi32>, tensor<*xi32>) -> tensor<*xi32>
+"tf.AddV2"(%4, %out_zp) : (tensor<*xi32>, tensor<*xi32>) -> tensor<*xi32>
+"tf.AddV2"(%cast, %zp) : (tensor<*xi32>, tensor<*xi32>) -> tensor<*xi32>
+"tf.AddV2"(%r_abs_max_cast, %r_abs_max_cast) : (tensor<1xf64>, tensor<1xf64>) -> tensor<1xf64>
+"tf.Cast"(%0) {Truncate = false} : (tensor<*xi32>) -> tensor<*xi8>
+"tf.Cast"(%1) {Truncate = false} : (tensor<*xi32>) -> tensor<*xf32>
+"tf.Cast"(%3) {Truncate = false} : (tensor<*xf32>) -> tensor<*xi32>
+"tf.Cast"(%5) : (tensor<*xf32>) -> tensor<*xi32>
+"tf.Cast"(%accumulation) {Truncate = false} : (tensor<*xi32>) -> tensor<*xf32>
+"tf.Cast"(%add) : (tensor<*xi32>) -> tensor<*xi8>
+"tf.Cast"(%filter) {Truncate = false} : (tensor<*xi8>) -> tensor<*xi32>
+"tf.Cast"(%i8_act_max_0) {Truncate = false} : (tensor<i8>) -> tensor<i32>
+"tf.Cast"(%i8_max) : (tensor<i32>) -> tensor<f64>
+"tf.Cast"(%i8_min) : (tensor<i32>) -> tensor<f64>
+"tf.Cast"(%identity) {Truncate = false} : (tensor<*xi32>) -> tensor<*xf32>
+"tf.Cast"(%input) : (tensor<*xi8>) -> tensor<*xi32>
+"tf.Cast"(%input) {Truncate = false} : (tensor<*xi32>) -> tensor<*xf32>
+"tf.Cast"(%input) {Truncate = false} : (tensor<*xi8>) -> tensor<*xi32>
+"tf.Cast"(%output) : (tensor<*xi32>) -> tensor<*xf32>
+"tf.Cast"(%r_abs_max) : (tensor<1xf32>) -> tensor<1xf64>
+"tf.Cast"(%round) : (tensor<*xf32>) -> tensor<*xi32>
+"tf.Cast"(%scale_double) : (tensor<1xf64>) -> tensor<1xf32>
+"tf.Cast"(%weight) {Truncate = false} : (tensor<*xi8>) -> tensor<*xi32>
+"tf.ClipByValue"(%accumulation, %clip_min, %clip_max) : (tensor<*xi32>, tensor<i32>, tensor<i32>) -> tensor<*xi32>
+"tf.ClipByValue"(%accumulation, %clip_min, %i8_max) : (tensor<*xi32>, tensor<i32>, tensor<i32>) -> tensor<*xi32>
+"tf.ClipByValue"(%accumulation, %i8_min, %i8_max) : (tensor<*xi32>, tensor<i32>, tensor<i32>) -> tensor<*xi32>
+"tf.Cos"(%arg0) : (tensor<*xcomplex<f32>>) -> tensor<*xcomplex<f32>
+"tf.Cos"(%arg0) : (tensor<*xcomplex<f64>>) -> tensor<*xcomplex<f64>
+"tf.Cosh"(%arg0) : (tensor<*xcomplex<f32>>) -> tensor<*xcomplex<f32>
+"tf.Cosh"(%arg0) : (tensor<*xcomplex<f64>>) -> tensor<*xcomplex<f64>
+"tf.Div"(%arg0, %arg1) {T = i8, device = ""} : (tensor<*xi8>, tensor<*xi8>) -> tensor<*xi8>
+"tf.Div"(%arg0, %arg1) {T = ui32, device = ""} : (tensor<*xui32>, tensor<*xui32>) -> tensor<*xui32>
+"tf.Div"(%arg0, %arg1) {T = ui64, device = ""} : (tensor<*xui64>, tensor<*xui64>) -> tensor<*xui64>
+"tf.Div"(%input, %scale) : (tensor<*xf32>, tensor<*xf32>) -> tensor<*xf32>
+"tf.Div"(%range_nume, %range_deno) : (tensor<1xf64>, tensor<f64>) -> tensor<1xf64>
+"tf.Div"(%scale_prod, %out_scale) : (tensor<*xf32>, tensor<*xf32>) -> tensor<*xf32>
+"tf.FloorDiv"(%arg0, %arg1) {T = i8, device = ""} : (tensor<*xi8>, tensor<*xi8>) -> tensor<*xi8>
+"tf.FloorDiv"(%arg0, %arg1) {T = ui32, device = ""} : (tensor<*xui32>, tensor<*xui32>) -> tensor<*xui32>
+"tf.FloorDiv"(%arg0, %arg1) {T = ui64, device = ""} : (tensor<*xui64>, tensor<*xui64>) -> tensor<*xui64>
+"tf.FloorMod"(%arg0, %arg1) {T = f16, device = ""} : (tensor<*xf16>, tensor<*xf16>) -> tensor<*xf16>
+"tf.FloorMod"(%arg0, %arg1) {T = f32, device = ""} : (tensor<*xf32>, tensor<*xf32>) -> tensor<*xf32>
+"tf.FloorMod"(%arg0, %arg1) {T = f64, device = ""} : (tensor<*xf64>, tensor<*xf64>) -> tensor<*xf64>
+"tf.FloorMod"(%arg0, %arg1) {T = i16, device = ""} : (tensor<*xi16>, tensor<*xi16>) -> tensor<*xi16>
+"tf.FloorMod"(%arg0, %arg1) {T = i64, device = ""} : (tensor<*xi64>, tensor<*xi64>) -> tensor<*xi64>
+"tf.FloorMod"(%arg0, %arg1) {T = i8, device = ""} : (tensor<*xi8>, tensor<*xi8>) -> tensor<*xi8>
+"tf.FloorMod"(%arg0, %arg1) {T = ui16, device = ""} : (tensor<*xui16>, tensor<*xui16>) -> tensor<*xui16>
+"tf.FloorMod"(%arg0, %arg1) {T = ui32, device = ""} : (tensor<*xui32>, tensor<*xui32>) -> tensor<*xui32>
+"tf.FloorMod"(%arg0, %arg1) {T = ui64, device = ""} : (tensor<*xui64>, tensor<*xui64>) -> tensor<*xui64>
+"tf.FloorMod"(%arg0, %arg1) {T = ui8, device = ""} : (tensor<*xui8>, tensor<*xui8>) -> tensor<*xui8>
+"tf.Identity"(%3) : (tensor<*xi32>) -> tensor<*xi32>
+"tf.Maximum"(%arg0, %arg1) {T = i8, device = ""} : (tensor<*xi8>, tensor<*xi8>) -> tensor<*xi8>
+"tf.Maximum"(%arg0, %arg1) {T = ui16, device = ""} : (tensor<*xui16>, tensor<*xui16>) -> tensor<*xui16>
+"tf.Maximum"(%arg0, %arg1) {T = ui32, device = ""} : (tensor<*xui32>, tensor<*xui32>) -> tensor<*xui32>
+"tf.Maximum"(%arg0, %arg1) {T = ui64, device = ""} : (tensor<*xui64>, tensor<*xui64>) -> tensor<*xui64>
+"tf.Maximum"(%i8_min, %out_zp) : (tensor<i32>, tensor<*xi32>) -> tensor<i32>
+"tf.Maximum"(%r_max_abs, %r_min_abs) : (tensor<1xf32>, tensor<1xf32>) -> tensor<1xf32>
+"tf.Minimum"(%arg0, %arg1) {T = i8, device = ""} : (tensor<*xi8>, tensor<*xi8>) -> tensor<*xi8>
+"tf.Minimum"(%arg0, %arg1) {T = ui16, device = ""} : (tensor<*xui16>, tensor<*xui16>) -> tensor<*xui16>
+"tf.Minimum"(%arg0, %arg1) {T = ui32, device = ""} : (tensor<*xui32>, tensor<*xui32>) -> tensor<*xui32>
+"tf.Minimum"(%arg0, %arg1) {T = ui64, device = ""} : (tensor<*xui64>, tensor<*xui64>) -> tensor<*xui64>
+"tf.Minimum"(%i8_max, %i8_act_max_1) : (tensor<i32>, tensor<i32>) -> tensor<i32>
+"tf.Mul"(%0, %1) : (tensor<*xf32>, tensor<*xf32>) -> tensor<*xf32>
+"tf.Mul"(%0, %scale_prod) : (tensor<*xf32>, tensor<*xf32>) -> tensor<*xf32>
+"tf.Mul"(%cast, %scale) : (tensor<*xf32>, tensor<*xf32>) -> tensor<*xf32>
+"tf.Mul"(%input_scale, %filter_scale) : (tensor<*xf32>, tensor<*xf32>) -> tensor<*xf32>
+"tf.Mul"(%input_scale, %weight_scale) : (tensor<*xf32>, tensor<*xf32>) -> tensor<*xf32>
+"tf.OnesLike"(%arg0) : (tensor<*xi16>) -> tensor<*xi16>
+"tf.OnesLike"(%arg0) : (tensor<*xi8>) -> tensor<*xi8>
+"tf.OnesLike"(%arg0) : (tensor<*xui16>) -> tensor<*xui16>
+"tf.OnesLike"(%arg0) : (tensor<*xui32>) -> tensor<*xui32>
+"tf.OnesLike"(%arg0) : (tensor<*xui64>) -> tensor<*xui64>
+"tf.OnesLike"(%arg0) : (tensor<*xui8>) -> tensor<*xui8>
+"tf.Pow"(%arg0, %arg1) {T = i16, device = ""} : (tensor<*xi16>, tensor<*xi16>) -> tensor<*xi16>
+"tf.Pow"(%arg0, %arg1) {T = i8, device = ""} : (tensor<*xi8>, tensor<*xi8>) -> tensor<*xi8>
+"tf.Relu"(%arg0) : (tensor<*xi16>) -> tensor<*xi16>
+"tf.Relu"(%arg0) : (tensor<*xi64>) -> tensor<*xi64>
+"tf.Relu"(%arg0) : (tensor<*xi8>) -> tensor<*xi8>
+"tf.Relu"(%arg0) : (tensor<*xui16>) -> tensor<*xui16>
+"tf.Relu"(%arg0) : (tensor<*xui32>) -> tensor<*xui32>
+"tf.Relu"(%arg0) : (tensor<*xui64>) -> tensor<*xui64>
+"tf.Relu"(%arg0) : (tensor<*xui8>) -> tensor<*xui8>
+"tf.Reshape"(%input, %shape) : (tensor<*xf32>, tensor<1xi32>) -> tensor<?xf32>
+"tf.Rint"(%arg0) : (tensor<*xf16>) -> tensor<*xf16>
+"tf.Round"(%2) : (tensor<*xf32>) -> tensor<*xf32>
+"tf.Round"(%div) : (tensor<*xf32>) -> tensor<*xf32>
+"tf.SelectV2"(%arg0, %arg1, %arg2) {T = i16, device = ""} : (tensor<*xi1>, tensor<*xi16>, tensor<*xi16>) -> tensor<*xi16>
+"tf.SelectV2"(%arg0, %arg1, %arg2) {T = i8, device = ""} : (tensor<*xi1>, tensor<*xi8>, tensor<*xi8>) -> tensor<*xi8>
+"tf.SelectV2"(%arg0, %arg1, %arg2) {T = ui16, device = ""} : (tensor<*xi1>, tensor<*xui16>, tensor<*xui16>) -> tensor<*xui16>
+"tf.SelectV2"(%arg0, %arg1, %arg2) {T = ui32, device = ""} : (tensor<*xi1>, tensor<*xui32>, tensor<*xui32>) -> tensor<*xui32>
+"tf.SelectV2"(%arg0, %arg1, %arg2) {T = ui64, device = ""} : (tensor<*xi1>, tensor<*xui64>, tensor<*xui64>) -> tensor<*xui64>
+"tf.SelectV2"(%arg0, %arg1, %arg2) {T = ui8, device = ""} : (tensor<*xi1>, tensor<*xui8>, tensor<*xui8>) -> tensor<*xui8>
+"tf.Sign"(%arg0) : (tensor<*xi16>) -> tensor<*xi16>
+"tf.Sign"(%arg0) : (tensor<*xi8>) -> tensor<*xi8>
+"tf.Sin"(%arg0) : (tensor<*xcomplex<f32>>) -> tensor<*xcomplex<f32>
+"tf.Sin"(%arg0) : (tensor<*xcomplex<f64>>) -> tensor<*xcomplex<f64>
+"tf.Sinh"(%arg0) : (tensor<*xcomplex<f32>>) -> tensor<*xcomplex<f32>
+"tf.Sinh"(%arg0) : (tensor<*xcomplex<f64>>) -> tensor<*xcomplex<f64>
+"tf.Square"(%arg0) : (tensor<*xi16>) -> tensor<*xi16>
+"tf.Square"(%arg0) : (tensor<*xi8>) -> tensor<*xi8>
+"tf.Square"(%arg0) : (tensor<*xui16>) -> tensor<*xui16>
+"tf.Square"(%arg0) : (tensor<*xui32>) -> tensor<*xui32>
+"tf.Square"(%arg0) : (tensor<*xui64>) -> tensor<*xui64>
+"tf.Square"(%arg0) : (tensor<*xui8>) -> tensor<*xui8>
+"tf.Sub"(%0, %input_zp) : (tensor<*xi32>, tensor<*xi32>) -> tensor<*xi32>
+"tf.Sub"(%2, %filter_zp) : (tensor<*xi32>, tensor<*xi32>) -> tensor<*xi32>
+"tf.Sub"(%2, %weight_zp) : (tensor<*xi32>, tensor<*xi32>) -> tensor<*xi32>
+"tf.Sub"(%arg0, %arg1) {T = i16, device = ""} : (tensor<*xi16>, tensor<*xi16>) -> tensor<*xi16>
+"tf.Sub"(%arg0, %arg1) {T = i8, device = ""} : (tensor<*xi8>, tensor<*xi8>) -> tensor<*xi8>
+"tf.Sub"(%arg0, %arg1) {T = ui16, device = ""} : (tensor<*xui16>, tensor<*xui16>) -> tensor<*xui16>
+"tf.Sub"(%arg0, %arg1) {T = ui8, device = ""} : (tensor<*xui8>, tensor<*xui8>) -> tensor<*xui8>
+"tf.Sub"(%i8_max_cast, %i8_min_cast) : (tensor<f64>, tensor<f64>) -> tensor<f64>
+"tf.Sub"(%input_i32, %zp) : (tensor<*xi32>, tensor<*xi32>) -> tensor<*xi32>
+"tf.Tan"(%arg0) : (tensor<*xcomplex<f32>>) -> tensor<*xcomplex<f32>
+"tf.Tan"(%arg0) : (tensor<*xcomplex<f64>>) -> tensor<*xcomplex<f64>
+"tf.TruncateDiv"(%arg0, %arg1) {T = i8, device = ""} : (tensor<*xi8>, tensor<*xi8>) -> tensor<*xi8>
+"tf.TruncateDiv"(%arg0, %arg1) {T = ui32, device = ""} : (tensor<*xui32>, tensor<*xui32>) -> tensor<*xui32>
+"tf.TruncateDiv"(%arg0, %arg1) {T = ui64, device = ""} : (tensor<*xui64>, tensor<*xui64>) -> tensor<*xui64>
+"tf.ZerosLike"(%arg0) : (tensor<*xi16>) -> tensor<*xi16>
+"tf.ZerosLike"(%arg0) : (tensor<*xi8>) -> tensor<*xi8>
+"tf.ZerosLike"(%arg0) : (tensor<*xui16>) -> tensor<*xui16>
+"tf.ZerosLike"(%arg0) : (tensor<*xui32>) -> tensor<*xui32>
+"tf.ZerosLike"(%arg0) : (tensor<*xui64>) -> tensor<*xui64>
+"tf.ZerosLike"(%arg0) : (tensor<*xui8>) -> tensor<*xui8>

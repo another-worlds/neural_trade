@@ -1,0 +1,7 @@
+cmd: python runs/impl_logs/nt-354/nested_device.py (does a tf.device scope around tf.cond / tf.while_loop reach the ops in their branch functions?)
+top cond If '/device:CPU:0'
+top cond_1 If ''
+top while While '/device:CPU:0'
+fn cond_1_true_23 cond_1/FloorMod FloorMod ''
+fn while_body_41 while/FloorMod FloorMod '/device:CPU:0'
+fn cond_true_7 cond/FloorMod FloorMod '/device:CPU:0'

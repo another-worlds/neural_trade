@@ -1,0 +1,25 @@
+git rev-parse HEAD: 8e8b02aff42176beea553e5d30d232850a9f494a  diff-stat: 
+{"model": "tiny", "probe": "off", "step": "train", "build_s": 0.72, "trace_s": 14.76, "n_nodes": 6968, "n_functions": 9}
+  MOD fn='' name=FloorMod op=FloorMod T=int64 device='/device:CPU:0'
+{"model": "tiny", "probe": "on", "step": "train", "build_s": 0.74, "trace_s": 25.83, "n_nodes": 13682, "n_functions": 19}
+  MOD fn='' name=FloorMod op=FloorMod T=int64 device='/device:CPU:0'
+  MOD fn='' name=FloorMod_1 op=FloorMod T=int64 device='/device:CPU:0'
+{"model": "tiny", "probe": "off", "step": "test", "build_s": 0.49, "trace_s": 10.23, "n_nodes": 5172, "n_functions": 3}
+{"model": "linear_indicators", "probe": "off", "step": "train", "build_s": 5.01, "trace_s": 39.21, "n_nodes": 18702, "n_functions": 11}
+  MOD fn='' name=FloorMod op=FloorMod T=int64 device='/device:CPU:0'
+{"model": "linear_indicators", "probe": "on", "step": "train", "build_s": 9.06, "trace_s": 76.48, "n_nodes": 39419, "n_functions": 21}
+  MOD fn='' name=FloorMod op=FloorMod T=int64 device='/device:CPU:0'
+  MOD fn='' name=FloorMod_1 op=FloorMod T=int64 device='/device:CPU:0'
+{"model": "linear_indicators", "probe": "off", "step": "test", "build_s": 6.44, "trace_s": 11.49, "n_nodes": 9633, "n_functions": 3}
+{"model": "gru_small", "probe": "off", "step": "train", "build_s": 6.08, "trace_s": 26.6, "n_nodes": 19809, "n_functions": 23}
+  MOD fn='' name=FloorMod op=FloorMod T=int64 device='/device:CPU:0'
+{"model": "gru_small", "probe": "on", "step": "train", "build_s": 5.72, "trace_s": 48.19, "n_nodes": 41676, "n_functions": 39}
+  MOD fn='' name=FloorMod op=FloorMod T=int64 device='/device:CPU:0'
+  MOD fn='' name=FloorMod_1 op=FloorMod T=int64 device='/device:CPU:0'
+{"model": "gru_small", "probe": "off", "step": "test", "build_s": 6.69, "trace_s": 14.44, "n_nodes": 9999, "n_functions": 9}
+{"model": "gru_attention", "probe": "off", "step": "train", "build_s": 11.77, "trace_s": 55.75, "n_nodes": 23323, "n_functions": 29}
+  MOD fn='' name=FloorMod op=FloorMod T=int64 device='/device:CPU:0'
+{"model": "gru_attention", "probe": "on", "step": "train", "build_s": 15.46, "trace_s": 121.99, "n_nodes": 48799, "n_functions": 51}
+  MOD fn='' name=FloorMod op=FloorMod T=int64 device='/device:CPU:0'
+  MOD fn='' name=FloorMod_1 op=FloorMod T=int64 device='/device:CPU:0'
+{"model": "gru_attention", "probe": "off", "step": "test", "build_s": 7.52, "trace_s": 22.37, "n_nodes": 11014, "n_functions": 10}

@@ -1,0 +1,102 @@
+Abs | i16 -> i16
+Abs | i8 -> i8
+Abs | tensor<1xf32> -> tensor<1xf32>
+AddV2 | i32, i32 -> i32
+AddV2 | tensor<1xf64>, tensor<1xf64> -> tensor<1xf64>
+Cast | f32 -> i32
+Cast | i32 -> f32
+Cast | i32 -> i8
+Cast | i8 -> i32
+Cast | tensor<1xf32> -> tensor<1xf64>
+Cast | tensor<1xf64> -> tensor<1xf32>
+Cast | tensor<i32> -> tensor<f64>
+Cast | tensor<i8> -> tensor<i32>
+ClipByValue | i32, tensor<i32>, tensor<i32> -> i32
+Cos | tensor<*xcomplex<f32>> -> tensor<*xcomplex<f32>
+Cos | tensor<*xcomplex<f64>> -> tensor<*xcomplex<f64>
+Cosh | tensor<*xcomplex<f32>> -> tensor<*xcomplex<f32>
+Cosh | tensor<*xcomplex<f64>> -> tensor<*xcomplex<f64>
+Div | f32, f32 -> f32
+Div | i8, i8 -> i8
+Div | tensor<1xf64>, tensor<f64> -> tensor<1xf64>
+Div | ui32, ui32 -> ui32
+Div | ui64, ui64 -> ui64
+FloorDiv | i8, i8 -> i8
+FloorDiv | ui32, ui32 -> ui32
+FloorDiv | ui64, ui64 -> ui64
+FloorMod | f16, f16 -> f16
+FloorMod | f32, f32 -> f32
+FloorMod | f64, f64 -> f64
+FloorMod | i16, i16 -> i16
+FloorMod | i64, i64 -> i64
+FloorMod | i8, i8 -> i8
+FloorMod | ui16, ui16 -> ui16
+FloorMod | ui32, ui32 -> ui32
+FloorMod | ui64, ui64 -> ui64
+FloorMod | ui8, ui8 -> ui8
+Identity | i32 -> i32
+Maximum | i8, i8 -> i8
+Maximum | tensor<1xf32>, tensor<1xf32> -> tensor<1xf32>
+Maximum | tensor<i32>, i32 -> tensor<i32>
+Maximum | ui16, ui16 -> ui16
+Maximum | ui32, ui32 -> ui32
+Maximum | ui64, ui64 -> ui64
+Minimum | i8, i8 -> i8
+Minimum | tensor<i32>, tensor<i32> -> tensor<i32>
+Minimum | ui16, ui16 -> ui16
+Minimum | ui32, ui32 -> ui32
+Minimum | ui64, ui64 -> ui64
+Mul | f32, f32 -> f32
+OnesLike | i16 -> i16
+OnesLike | i8 -> i8
+OnesLike | ui16 -> ui16
+OnesLike | ui32 -> ui32
+OnesLike | ui64 -> ui64
+OnesLike | ui8 -> ui8
+Pow | i16, i16 -> i16
+Pow | i8, i8 -> i8
+Relu | i16 -> i16
+Relu | i64 -> i64
+Relu | i8 -> i8
+Relu | ui16 -> ui16
+Relu | ui32 -> ui32
+Relu | ui64 -> ui64
+Relu | ui8 -> ui8
+Reshape | f32, tensor<1xi32> -> tensor<?xf32>
+Rint | f16 -> f16
+Round | f32 -> f32
+SelectV2 | i1, i16, i16 -> i16
+SelectV2 | i1, i8, i8 -> i8
+SelectV2 | i1, ui16, ui16 -> ui16
+SelectV2 | i1, ui32, ui32 -> ui32
+SelectV2 | i1, ui64, ui64 -> ui64
+SelectV2 | i1, ui8, ui8 -> ui8
+Sign | i16 -> i16
+Sign | i8 -> i8
+Sin | tensor<*xcomplex<f32>> -> tensor<*xcomplex<f32>
+Sin | tensor<*xcomplex<f64>> -> tensor<*xcomplex<f64>
+Sinh | tensor<*xcomplex<f32>> -> tensor<*xcomplex<f32>
+Sinh | tensor<*xcomplex<f64>> -> tensor<*xcomplex<f64>
+Square | i16 -> i16
+Square | i8 -> i8
+Square | ui16 -> ui16
+Square | ui32 -> ui32
+Square | ui64 -> ui64
+Square | ui8 -> ui8
+Sub | i16, i16 -> i16
+Sub | i32, i32 -> i32
+Sub | i8, i8 -> i8
+Sub | tensor<f64>, tensor<f64> -> tensor<f64>
+Sub | ui16, ui16 -> ui16
+Sub | ui8, ui8 -> ui8
+Tan | tensor<*xcomplex<f32>> -> tensor<*xcomplex<f32>
+Tan | tensor<*xcomplex<f64>> -> tensor<*xcomplex<f64>
+TruncateDiv | i8, i8 -> i8
+TruncateDiv | ui32, ui32 -> ui32
+TruncateDiv | ui64, ui64 -> ui64
+ZerosLike | i16 -> i16
+ZerosLike | i8 -> i8
+ZerosLike | ui16 -> ui16
+ZerosLike | ui32 -> ui32
+ZerosLike | ui64 -> ui64
+ZerosLike | ui8 -> ui8
