@@ -57,7 +57,8 @@ import numpy as np
 from neural_trade.core.exceptions import InvalidConfigurationError
 from neural_trade.experiments.scenario import (DERIVED_STRATEGY_PARAMS, RESERVED_BACKTEST, NAME_RE, Scenario,
                                                canonical_json, config_hash, config_hash_of_dir, short_hash)
-from neural_trade.experiments.scorer import PREDICTION_FILES, BlockSignals, fit_and_backtest, load_block
+from neural_trade.experiments.scorer import (PREDICTION_FILES, BlockSignals, ScoringError, fit_and_backtest,
+                                             load_checked_block, rebuilt_blocks)
 from neural_trade.experiments.store import RESULT_FILE, RunStore
 
 logger = logging.getLogger(__name__)
@@ -262,9 +263,19 @@ class StoredCell:
         return _rel(self.run_dir, root)
 
     def load(self):
-        """(BlockSignals fitted on the cal block, the out-of-sample Bars, the out-of-sample frame)."""
-        cal, _, _ = load_block(self.run_dir / PREDICTION_FILES["cal"])
-        oos, bars, _ = load_block(self.run_dir / PREDICTION_FILES["oos"])
+        """(BlockSignals fitted on the cal block, the out-of-sample Bars, the out-of-sample frame).
+
+        Both stored blocks are first tied to the blocks rebuilt from the run's config.yaml (anchor timestamps,
+        or content for a file without them) and passed through the future-information guard (NT-367;
+        experiments.scorer.load_checked_block); a failure raises RescoreError naming the run."""
+        from neural_trade.core.config import Config
+
+        try:
+            blocks = rebuilt_blocks(Config.from_stored_yaml(self.run_dir / "config.yaml"))
+            cal, _, _ = load_checked_block(self.run_dir / PREDICTION_FILES["cal"], blocks, run=self.run_id)
+            oos, bars, _ = load_checked_block(self.run_dir / PREDICTION_FILES["oos"], blocks, run=self.run_id)
+        except ScoringError as exc:
+            raise RescoreError(f"{self.run_dir}: the stored predictions fail the alignment or leak check: {exc}") from exc
         if len(bars) != len(oos) or not np.allclose(bars.close, oos.last_close, rtol=1e-6):
             raise RescoreError(f"{self.run_dir}: the stored bars ({len(bars)}) do not line up with the stored "
                                f"predictions ({len(oos)})")

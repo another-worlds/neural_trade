@@ -1,0 +1,7 @@
+f1e8eff11711d3f0e6a5dce531a8df9bcb593003
+PYTHONPATH=<nt_367>/src CUDA_VISIBLE_DEVICES=-1 pytest -q -p no:cacheprovider -m "not slow" -n 8 --deselect tests/test_preflight_configs.py
+FAILED tests/test_notebook_tooling.py::test_committed_notebooks_pass_check - ...
+1 failed, 3974 passed, 1 skipped, 10300 warnings in 776.55s (0:12:56)
+--- tests/test_preflight_configs.py apart at -n 2
+1 passed, 3 warnings in 30.07s
+The one failure: test_committed_notebooks_pass_check reports '09_candidate_run.ipynb ... unexecuted=9 FAIL': notebook 09 was rebuilt by build.py (cells changed) and is not executed (the lead executes it, D-013).

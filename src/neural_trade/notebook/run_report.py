@@ -1,14 +1,18 @@
 """Notebook 09: one run's summary, training record, fit evaluation and backtest, so a saved run can
-be reviewed without retraining or touching the training CSV (dataset D-041 / RUNBOOK "Long runs").
+be reviewed without retraining (dataset D-041 / RUNBOOK "Long runs").
 
-Everything here reads only what a scored cell writes to its run directory: ``meta.json``,
-``status.json``, ``config.yaml``, ``metrics.jsonl``, ``eval_report_<role>.json`` and the saved
-prediction blocks (``predictions_oos.npz``, ``predictions_cal.npz``, written by
+Everything here reads what a scored cell writes to its run directory (and its data file, for the
+checks below): ``meta.json``, ``status.json``, ``config.yaml``, ``metrics.jsonl``,
+``eval_report_<role>.json`` and the saved prediction blocks (``predictions_oos.npz``, ``predictions_cal.npz``, written by
 ``experiments.scorer.save_predictions``). The backtest is refitted at the notebook's own strategy,
 knobs and costs (:func:`load_saved_blocks` feeds :class:`neural_trade.notebook.BacktestExplorer`,
 which fits on the calibration block and runs the out-of-sample block, matching
-``experiments.scorer.fit_and_backtest``'s BlockSignals/var_scale recipe), so it never touches the
-big CSV either.
+``experiments.scorer.fit_and_backtest``'s BlockSignals/var_scale recipe). There is no re-inference.
+
+The saved blocks are read through :func:`load_checked_block` (NT-367): the run's data file is read once to
+rebuild its blocks (``experiments.scorer.rebuilt_blocks`` of the stored config), each saved block is tied
+to the rebuilt one anchor by anchor, and the future-information guard refuses a head that has seen the
+outcome. A failure raises ``experiments.scorer.ScoringError`` naming the run.
 """
 from __future__ import annotations
 
@@ -37,19 +41,31 @@ def load_config(run_dir):
     return Config.from_stored_yaml(Path(run_dir) / "config.yaml")
 
 
+def load_checked_block(run_dir, block: str = "oos"):
+    """``(PredictionFrame, Bars, extra)`` of ``run_dir``'s saved ``predictions_<block>.npz`` (``oos`` or
+    ``cal``), checked against the block rebuilt from the run's own ``config.yaml`` (stored anchor timestamps,
+    or content for a file without them) and by the future-information guard
+    (``experiments.scorer.load_checked_block``, NT-367). Raises ``ScoringError`` naming the run."""
+    from neural_trade.experiments.scorer import PREDICTION_FILES, load_checked_block as _checked, rebuilt_blocks
+
+    run_dir = Path(run_dir)
+    blocks = rebuilt_blocks(load_config(run_dir))
+    return _checked(run_dir / PREDICTION_FILES[block], blocks, run=run_dir.name)
+
+
 def load_saved_blocks(run_dir) -> Dict[str, Any]:
     """``run_dir``'s saved blocks as :class:`neural_trade.notebook.BacktestExplorer` expects them
     (the same shape ``backtest_ui.load_run_blocks`` builds from a fresh inference pass), built
-    instead from the cell's saved predictions: no CSV, no re-inference. ``predictor`` only serves its
-    ``var_scale`` (fitted once at train time on the same calibration predictions
-    ``experiments.scorer.BlockSignals.build`` would recompute, so the two agree)."""
-    from neural_trade.experiments.scorer import load_block
+    instead from the cell's saved predictions (no re-inference), each checked by
+    :func:`load_checked_block`. ``predictor`` only serves its ``var_scale`` (fitted once at train time
+    on the same calibration predictions ``experiments.scorer.BlockSignals.build`` would recompute, so
+    the two agree)."""
     from neural_trade.serving.predictor import Predictor
 
     run_dir = Path(run_dir)
     predictor = Predictor.from_artifacts(run_dir / "artifacts")
-    test, bars, extra = load_block(run_dir / "predictions_oos.npz")
-    cal, _, _ = load_block(run_dir / "predictions_cal.npz")
+    test, bars, extra = load_checked_block(run_dir, "oos")
+    cal, _, _ = load_checked_block(run_dir, "cal")
     return {"run_dir": run_dir, "predictor": predictor, "config": predictor.config.copy(), "test": test, "cal": cal,
             "bars": bars, "times": extra.get("anchor_timestamp")}
 
@@ -187,4 +203,4 @@ def backtest_headline(run_dir, *, role: str = "dev") -> Dict[str, Optional[float
 
 __all__ = ["DEFAULT_STRATEGY", "DEFAULT_STRATEGY_PARAMS", "ZERO_COST_PARAMS", "backtest_headline",
            "blocks_table", "candidate_cells_table", "candidate_context", "key_numbers_table", "load_config",
-           "load_saved_blocks", "overview_markdown", "run_overview"]
+           "load_checked_block", "load_saved_blocks", "overview_markdown", "run_overview"]

@@ -752,8 +752,10 @@ candidate_run = [
 
 One saved run, end to end: what it is, its training record, how its heads score on the out-of-sample
 (dev) block against the baselines, and a backtest at the notebook's own strategy and costs. Everything
-here reads the run's saved files (config, metrics, the evaluation report, the saved prediction blocks)
-so it needs neither the training CSV nor a fresh inference pass (`neural_trade.notebook.run_report`).
+here reads the run's saved files (config, metrics, the evaluation report, the saved prediction blocks),
+with no fresh inference pass (`neural_trade.notebook.run_report`). The run's data file is read once: each
+saved prediction block is checked against the block rebuilt from the run's config, anchor by anchor, and
+a head that has seen the outcome is refused (NT-367).
 
 The default `RUN_DIR` is candidate **C1** (owner "сохрани 1-3", `configs/candidates/README.md`): the
 360-day model's fold -2, seed 0 cell, `calibrated_quantile` at `entry_quantile` 0.9, full size, at
@@ -824,12 +826,11 @@ coverage tables, all from the saved `predictions_oos.npz`.
 """),
     ("code", """
 from neural_trade.evaluation.report import EvalReport
-from neural_trade.experiments.scorer import load_block
 
 report = EvalReport.from_json(run_dir / "eval_report_dev.json")
 display(Markdown(report.to_markdown()))
 display(AT.styled(AT.baseline_table(report)))
-oos_frame, oos_bars, oos_extra = load_block(run_dir / "predictions_oos.npz")
+oos_frame, oos_bars, oos_extra = run_report.load_checked_block(run_dir, "oos")    # alignment and leak checks (NT-367)
 raw_delta = oos_frame.meta.get("delta_raw")
 display(AT.styled(AT.classification_table(oos_frame, cfg)))
 display(AT.styled(AT.delta_quality_table(oos_frame, cfg, raw_delta=raw_delta)))
