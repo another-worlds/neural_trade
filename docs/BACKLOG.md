@@ -340,7 +340,7 @@ changes).
 | [NT-307](#nt-307) | P1 | bug | implementer | done | The direction skip is never trained: give it standardised features and a fitted start |
 | [NT-308](#nt-308) | P1 | owner-decision | owner | todo | The long history file is not the reference market (owner decision) |
 | [NT-309](#nt-309) | P2 | feature | implementer | done | Honest yardsticks in every report: rv_gauss and HAR references, unmasked AUC, a contrarian baseline, paired baseline gaps |
-| [NT-310](#nt-310) | P2 | feature | implementer | in-progress | Prediction-alignment guard in the scorer |
+| [NT-310](#nt-310) | P2 | feature | implementer | done | Prediction-alignment guard in the scorer |
 | [NT-311](#nt-311) | P2 | research | experimenter | done | The momentum prior contradicts the data's reversal signal: ablate LAMBDA_EXTENDED_TREND |
 | [NT-312](#nt-312) | P2 | bug | implementer | in-progress | Runs are not reproducible run-to-run in the default training mode: measure, decide, and widen the golden record |
 | [NT-313](#nt-313) | P3 | bug | implementer | done | `scripts/check_run_evidence.py` breaks under a non-ASCII working-copy path |
@@ -362,8 +362,8 @@ changes).
 | [NT-330](#nt-330) | P1 | bug | implementer | done | Stored run configs load as the network they trained |
 | [NT-331](#nt-331) | P2 | feature | implementer | done | The screen trains the default network: the variance context in the screen's window cache |
 | [NT-332](#nt-332) | P1 | test | implementer | done | The probe stability test takes 19 GB and 18 minutes |
-| [NT-333](#nt-333) | P2 | research | implementer-maths | in-progress | Monitor thresholds v2 on hygiene-default runs, with the gradient probe on |
-| [NT-334](#nt-334) | P2 | feature | implementer | in-progress | A per-run switch for the training monitor |
+| [NT-333](#nt-333) | P2 | research | implementer-maths | done | Monitor thresholds v2 on hygiene-default runs, with the gradient probe on |
+| [NT-334](#nt-334) | P2 | feature | implementer | done | A per-run switch for the training monitor |
 | [NT-335](#nt-335) | P3 | test | implementer | blocked | Two identical compiled CPU runs in one process differ by about 4e-6 |
 | [NT-336](#nt-336) | P1 | bug | experimenter | blocked | The reference training step is slower than on 2026-10-04 (4.1% first measured, 4.7% on a quiet machine): find the change (D-018) |
 | [NT-337](#nt-337) | P3 | bug | implementer | todo | `val_loss` takes one of two float32 values from process to process: fix the summation order of the validation total |
@@ -371,7 +371,7 @@ changes).
 | [NT-339](#nt-339) | P3 | test | implementer | todo | `test_served_epoch` depends on an earlier test's seed state |
 | [NT-340](#nt-340) | P2 | bug | implementer | done | The gradient probe builds up to 54 backward graphs: one gradient per term, split by variable group |
 | [NT-341](#nt-341) | P3 | bug | implementer | todo | The applied-period report fails on `linear_indicators`: the meta-adjust layer has no name |
-| [NT-342](#nt-342) | P2 | bug | implementer | in-progress | NT-328 follow-ups: a Stop during evaluation, the alarm-stop state, and small figure and doc fixes |
+| [NT-342](#nt-342) | P2 | bug | implementer | done | NT-328 follow-ups: a Stop during evaluation, the alarm-stop state, and small figure and doc fixes |
 | [NT-343](#nt-343) | P2 | test | implementer | todo | The notebook generator: a check for undefined names in generated code |
 | [NT-344](#nt-344) | P3 | bug | implementer | todo | rv_gauss gives sigma 1e-12 on a bar with zero trailing variance |
 | [NT-345](#nt-345) | P2 | bug | implementer | done | A resumed screen mixes rows with and without the variance context under one stale record |
@@ -389,7 +389,7 @@ changes).
 | [NT-357](#nt-357) | P2 | feature | implementer-maths | in-progress | The overfitting detectors must be able to fire on the default network |
 | [NT-358](#nt-358) | P2 | feature | implementer | todo | The screen checks each trial's output statistics with the monitor's thresholds |
 | [NT-359](#nt-359) | P3 | feature | implementer | todo | The preflight compiles one training step on the run's device |
-| [NT-360](#nt-360) | P2 | bug | implementer | in-progress | A screen refused for its stored variance context: the advice to pin cannot work for records made before NT-323 |
+| [NT-360](#nt-360) | P2 | bug | implementer | done | A screen refused for its stored variance context: the advice to pin cannot work for records made before NT-323 |
 | [NT-361](#nt-361) | P3 | docs | implementer | todo | Stale texts after D-073 and NT-322, and one stored scenario that no longer validates |
 | [NT-362](#nt-362) | P3 | polish | implementer | todo | Live panel polish from NT-342's QA (P3) |
 | [NT-363](#nt-363) | P3 | bug | implementer | todo | The preflight's census key includes the monitor's fields, which change no census result |
@@ -4222,7 +4222,7 @@ changes).
 
 **Prediction-alignment guard in the scorer**
 
-- **status:** in-progress (2026-12-03 23:57, D-080): `implementer` (Opus medium) on `nt-310` from 9e414774. Implemented
+- **status:** done (2026-12-04). Was: in-progress (2026-12-03 23:57, D-080): `implementer` (Opus medium) on `nt-310` from 9e414774. Implemented
   (~273k tokens, ~94 min; head e2e817c1, code b253daf0, local):
   - Stored predictions: anchors are checked against the rebuilt block's timestamps.
   - A TrainResult has no timestamps, so its rows are checked by content: last close and targets, within 1e-6 relative.
@@ -4245,7 +4245,7 @@ changes).
     - 39 stored cells across 22 scenario groups pass the content match, with float32 round trips included.
     - The bound is sound under D-012 but loose: it catches only gross leaks, and a one-future-bar leak (AUC about
       0.6) passes.
-  - **Merged** as 6b2109ae. The batch's suites on the merged tree (`D:/Разобрать/nt/nt_qa/night_1204/`): fast suite on 6f2635d5, 3960 passed; slow suite (D-059) on 03f3e033, 60 passed plus 30 census tests; ruff clean. **Done when CI is green on 03f3e033.**
+  - **Merged** as 6b2109ae. The batch's suites on the merged tree (`D:/Разобрать/nt/nt_qa/night_1204/`): fast suite on 6f2635d5, 3960 passed; slow suite (D-059) on 03f3e033, 60 passed plus 30 census tests; ruff clean. **CI green on 03f3e033** (run 47208134644). **Done.**
   - Follow-ups: NT-367 (P2) and NT-368 (P3).
 - **priority / type / role:** P2 / feature / implementer
 - **area:** `src/neural_trade/experiments/scorer.py:301-303`, `evaluation/frame.py:47-53`, `metrics/evaluate.py:85-89`, tests Also `cli.py:116-128` and `evaluation/walk_forward.py:25-34`, which attach the reference context to the test anchors without the scorer's length and `last_close` check (re-QA of NT-309, P3).
@@ -4860,7 +4860,7 @@ changes).
 
 **Monitor thresholds v2 on hygiene-default runs, with the gradient probe on**
 
-- **status:** in-progress (2026-12-03 night, D-080). The experimenter's part is done on `nt-333-exp`
+- **status:** done (2026-12-04). Was: in-progress (2026-12-03 night, D-080). The experimenter's part is done on `nt-333-exp`
   (`experimenter-maths`, ~525k tokens, ~2 h; REPORT 663ee8dc).
   - v2 is frozen alone (7a6a8a85, sha256 325fb159...), calibrated by v1's rules on 18 healthy default-network cells:
     9 folds × 2 seeds, 1.42 GPU-h of 3.0.
@@ -4914,7 +4914,7 @@ changes).
       test covers every hard threshold and severity, and resume and rescore matches are unchanged.
     - P3 findings: NT-366.
   - **Merged** as e40cf2f4. Notebook 10 was re-executed (it names the run's file), and `check.py` passed.
-  - The batch's suites on the merged tree (`D:/Разобрать/nt/nt_qa/night_1204/`): fast suite on 6f2635d5, 3960 passed; slow suite (D-059) on 03f3e033, 60 passed plus 30 census tests; ruff clean. **Done when CI is green on 03f3e033.** Criterion 1's probe-on part is NT-356.
+  - The batch's suites on the merged tree (`D:/Разобрать/nt/nt_qa/night_1204/`): fast suite on 6f2635d5, 3960 passed; slow suite (D-059) on 03f3e033, 60 passed plus 30 census tests; ruff clean. **CI green on 03f3e033** (run 47208134644). **Done.** Criterion 1's probe-on part is NT-356.
 - **priority / type / role:** P2 / research / implementer-maths (the runs and thresholds: experimenter-maths; D-077)
 - **area:** `configs/monitor_thresholds_v2.yaml` (new, frozen), `scripts/calibrate_monitor.py`, a SPEC for the runs it
   needs
@@ -4949,7 +4949,7 @@ changes).
 
 **A per-run switch for the training monitor**
 
-- **status:** in-progress (2026-12-03 night, D-080). `implementer` (Opus medium, ~206k tokens, ~22 min) on `nt-334`, at
+- **status:** done (2026-12-04). Was: in-progress (2026-12-03 night, D-080). `implementer` (Opus medium, ~206k tokens, ~22 min) on `nt-334`, at
   69a30781, with 3 criteria claimed.
   - `MONITOR_MODE` on/soft/off, default on: in `on`, the step is byte-identical; in `off`, nothing is built.
   - `monitor.json` and `status.json` record the mode; 20 tests; fast suite 3812 passed; ruff clean.
@@ -4962,7 +4962,7 @@ changes).
     - no other monitor path ignores the mode.
   - **Merged** as bfc9309e. Fast suite on the merged tree: 3823 passed, and one evidence check failed, fixed in 76a932b1.
     **CI green on 76a932b1** (run 47161069548).
-  - The batch's suites on the merged tree (`D:/Разобрать/nt/nt_qa/night_1204/`): fast suite on 6f2635d5, 3960 passed; slow suite (D-059) on 03f3e033, 60 passed plus 30 census tests; ruff clean. **Done when CI is green on 03f3e033.**
+  - The batch's suites on the merged tree (`D:/Разобрать/nt/nt_qa/night_1204/`): fast suite on 6f2635d5, 3960 passed; slow suite (D-059) on 03f3e033, 60 passed plus 30 census tests; ruff clean. **CI green on 03f3e033** (run 47208134644). **Done.**
 - **priority / type / role:** P2 / feature / implementer
 - **area:** `core/config.py` (a monitor field), `training/monitor.py`, the engine's scenario overrides, tests
 - **depends on:** NT-325 (merged; it edits `core/config.py`), NT-327 (merged)
@@ -5165,7 +5165,7 @@ changes).
 
 **NT-328 follow-ups: a Stop during evaluation, the alarm-stop state, and small figure and doc fixes**
 
-- **status:** in-progress (2026-12-03 22:25, D-080): `implementer` (Opus medium) on `nt-342` from 76a932b1. Implemented
+- **status:** done (2026-12-04). Was: in-progress (2026-12-03 22:25, D-080): `implementer` (Opus medium) on `nt-342` from 76a932b1. Implemented
   (~276k tokens, ~34 min; head d219a3a9, code efbddf14, local):
   - a Stop after fit is recorded as `stop_after_fit`, the run stays finished, and the panel shows "evaluating" until the
     session ends;
@@ -5186,7 +5186,7 @@ changes).
     - fast suite on d219a3a9: 3843 passed, no failure; ruff clean.
   - **Merged** as 21677794. The code equals the QA'd d219a3a9; TESTING_DOCUMENTATION.md was regenerated.
   - The notebook routine ran: notebook 10 was re-executed (54c56212), `check.py` passed (61 figures clean), and the two
-    changed views were looked at. Lead's fast suite on the merged head a9544a4a: 3853 passed, with 1 memory failure that passes alone. **CI green on edf37d3e** (run 47182589002). The batch's suites on the merged tree (`D:/Разобрать/nt/nt_qa/night_1204/`): fast suite on 6f2635d5, 3960 passed; slow suite (D-059) on 03f3e033, 60 passed plus 30 census tests; ruff clean. **Done when CI is green on 03f3e033.**
+    changed views were looked at. Lead's fast suite on the merged head a9544a4a: 3853 passed, with 1 memory failure that passes alone. **CI green on edf37d3e** (run 47182589002). The batch's suites on the merged tree (`D:/Разобрать/nt/nt_qa/night_1204/`): fast suite on 6f2635d5, 3960 passed; slow suite (D-059) on 03f3e033, 60 passed plus 30 census tests; ruff clean. **CI green on 03f3e033** (run 47208134644). **Done.**
 - **priority / type / role:** P2 / bug / implementer
 - **area:** `src/neural_trade/notebook/live_panel.py`, `notebook/session.py`, `telemetry/run_view.py`,
   `visualization/live_training.py`, `docs/guide/reading-figures.md`, tests
@@ -5812,7 +5812,7 @@ changes).
 
 **A screen refused for its stored variance context: the advice to pin cannot work for records made before NT-323**
 
-- **status:** in-progress (2026-12-04 00:42, D-080): `implementer` (Opus medium) on `nt-360` from ea73e156. Implemented
+- **status:** done (2026-12-04). Was: in-progress (2026-12-04 00:42, D-080): `implementer` (Opus medium) on `nt-360` from ea73e156. Implemented
   (~165k tokens, ~37 min; head 5fd4b7d4, code a15cbf8b, local):
   - option (a): a record made before NT-323 is refused as unresumable, with "run it under a new name" and no pin
     advice; a record with `effective` keeps the pin advice;
@@ -5836,7 +5836,7 @@ changes).
     - new screens resume as before, with matching skips and the pin advice on a mismatch;
     - `run_screen` is the only writer of records and always writes `effective`;
     - 70 screen tests pass; ruff is clean.
-  - **Merged** as 9ab6f9b3. The code equals the QA'd 11ab998a. The batch's suites on the merged tree (`D:/Разобрать/nt/nt_qa/night_1204/`): fast suite on 6f2635d5, 3960 passed; slow suite (D-059) on 03f3e033, 60 passed plus 30 census tests; ruff clean. **Done when CI is green on 03f3e033.**
+  - **Merged** as 9ab6f9b3. The code equals the QA'd 11ab998a. The batch's suites on the merged tree (`D:/Разобрать/nt/nt_qa/night_1204/`): fast suite on 6f2635d5, 3960 passed; slow suite (D-059) on 03f3e033, 60 passed plus 30 census tests; ruff clean. **CI green on 03f3e033** (run 47208134644). **Done.**
 - **priority / type / role:** P2 / bug / implementer
 - **area:** `src/neural_trade/experiments/screen.py` (`_check_recorded_variance_context`'s message), `docs/RUNBOOK.md`
   (the NT-345 bullet), tests
