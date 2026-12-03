@@ -237,7 +237,25 @@ def status_date(status):
     return m.group(1) if m else date.today().isoformat()
 
 
-def questions(c, status, delegation, items, today):
+def reserved_hits(qid, rules, delegation, owner_decisions):
+    """A question's explicit reserved rules (content.py `never`, NT-350 criterion 14) as never-list ids.
+
+    A rule is a never-list id itself, or a recorded owner decision (`D-050`), which reserves a choice to the owner and so
+    maps to `reserved_cost`. Anything else fails the build: an unknown id would silently leave the question delegable."""
+    ids = {n["id"] for n in delegation["never"]}
+    out = []
+    for r in rules or []:
+        if r in ids:
+            out.append(r)
+        elif re.fullmatch(r"D-\d{3}", r) and r in owner_decisions:
+            out.append("reserved_cost")
+        else:
+            raise SystemExit(f"question {qid}: reserved rule {r!r} is neither a never-list id {sorted(ids)} nor an owner "
+                             f"decision in DECISIONS")
+    return out
+
+
+def questions(c, status, delegation, items, today, owner_decisions=frozenset()):
     st = status_questions(status)
     by_id = {q["id"]: q for q in c.QUESTIONS}
     out = []
@@ -246,8 +264,12 @@ def questions(c, status, delegation, items, today):
         opts = [{"key": k, "text": t, "rec": bool(r)} for k, t, r in q.get("options", [])]
         rec = next((o["key"] for o in opts if o["rec"]), None)
         # never-list hits: whether the owner's delegate may take the question at all (delegable), a property apart from
-        # reversibility, which is the lead's judgement in content.py
-        hits = [n["id"] for n in delegation["never"] if re.search(NEVER_MATCH.get(n["id"], r"(?!)"), norm(lines))]
+        # reversibility, which is the lead's judgement in content.py. The regexes miss a reservation that the lines do
+        # not spell out (question B's option (c) against D-050), so content.py may list the rules (`never`); the hits
+        # are the union of both, in the never-list's order.
+        found = {n["id"] for n in delegation["never"] if re.search(NEVER_MATCH.get(n["id"], r"(?!)"), norm(lines))}
+        found |= set(reserved_hits(qid, q.get("never"), delegation, owner_decisions))
+        hits = [n["id"] for n in delegation["never"] if n["id"] in found]
         rec_ = {"id": qid, "state": group, "asked": asked, "title": q.get("title", ""), "text": q.get("text", ""),
                 "blocks": q.get("blocks", ""), "options": opts, "recommendation": rec,
                 "delegable": not hits, "never_hits": hits,
@@ -594,7 +616,8 @@ def build_model(repo_root=REPO):
     items = backlog_items(root)
     today = date.today()
     dlg = delegation(root)
-    qs = questions(c, status, dlg, items, today)
+    owner_decisions = {d["id"] for d in decisions(dec) if d["by"] == "owner"}
+    qs = questions(c, status, dlg, items, today, owner_decisions)
     ledger = ledger_rows(status)
     counts = Counter(v["status"] for v in items.values())
     sha = git(root, "rev-parse", "--short=8", "HEAD").strip()

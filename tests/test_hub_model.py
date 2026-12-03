@@ -261,3 +261,50 @@ def test_agent_calls_count_only_entries_with_a_session(hm, tmp_path):
     assert rec["source"] == "present" and rec["with_session"] == 3 and rec["without_session"] == 1
     assert rec["calls"] == [{"day": "2026-12-03", "agent_type": "qa", "n": 2}]
     assert "1" in rec["note"]
+
+
+def test_explicit_reserved_rules_join_the_regex_hits(hm, model):
+    """NT-350 criterion 14: content.py may list a question's reserved rules (`never`); the model unions them with the
+    NEVER_MATCH hits. Question B's option (c) is an exception to the owner's D-050, which no regex sees."""
+    content = {q["id"]: q for q in hm._load("hub_content_t14", HUB / "content.py").QUESTIONS}
+    assert content["B"]["never"] == ["D-050"]
+    qs = {q["id"]: q for q in model["questions"]}
+    if "B" in qs:
+        assert qs["B"]["delegable"] is False
+        assert "reserved_cost" in qs["B"]["never_hits"]
+
+
+def test_reserved_hits_map_rules_and_refuse_unknown_ones(hm, model):
+    dlg = model["delegation"]
+    owner = {d["id"] for d in model["decisions"] if d["by"] == "owner"}
+    lead = next(d["id"] for d in model["decisions"] if d["by"] == "lead")
+    assert hm.reserved_hits("X", ["publish"], dlg, owner) == ["publish"]
+    assert hm.reserved_hits("X", ["D-050"], dlg, owner) == ["reserved_cost"]
+    assert hm.reserved_hits("X", None, dlg, owner) == []
+    for bad in (lead, "D-999", "no_such_rule"):
+        with pytest.raises(SystemExit, match="reserved rule"):
+            hm.reserved_hits("X", [bad], dlg, owner)
+
+
+def test_reserved_rules_are_a_union_not_a_replacement(hm, monkeypatch):
+    """A question with regex hits keeps them when content.py adds a rule; the order follows the never-list."""
+    real = hm._load
+
+    def patched(name, path):
+        mod = real(name, path)
+        if Path(path).name == "content.py":
+            mod.QUESTIONS = [dict(q) for q in mod.QUESTIONS]
+            for q in mod.QUESTIONS:
+                if q["id"] == "G":
+                    q["never"] = ["delete"]
+        return mod
+
+    monkeypatch.setattr(hm, "_load", patched)
+    model = hm.build_model(REPO)
+    qs = {q["id"]: q for q in model["questions"]}
+    if "G" not in qs:
+        pytest.skip("question G is answered")
+    order = [n["id"] for n in model["delegation"]["never"]]
+    hits = qs["G"]["never_hits"]
+    assert "delete" in hits and "gpu_over_limit" in hits
+    assert hits == [i for i in order if i in hits]

@@ -8,7 +8,7 @@ Inputs, all read at build time:
 - <base>/review_round*.json: the newest round of the independent reviewer's grades;
 - <base>/data/visual_round5.json, visual_now.json: the text budget of the concept screens (text_budget.py) before the
   owner's critique and now;
-- viz.js: the chart kit, shared with the concept; board.js: the chapters' script;
+- docs/hub/viz.js: the chart kit, shared with the concept and the hub; board.js: the chapters' script;
 - <base>/img/{vision,today,phone}/*.png: shots.py; embedded as JPEG data URIs;
 - board_content.py: the lead's curated text;
 - board.html: the template.
@@ -94,7 +94,7 @@ def main(base):
         if page.count(marker) != 1:
             raise SystemExit(f"board.html must contain {marker} exactly once")
     # the chart kit (shared with the concept) and the chapters' script
-    page = (page.replace("/*__VIZ__*/", (HERE / "viz.js").read_text(encoding="utf-8"))
+    page = (page.replace("/*__VIZ__*/", (HERE.parents[1] / "hub" / "viz.js").read_text(encoding="utf-8"))
             .replace("/*__BOARD_JS__*/", (HERE / "board.js").read_text(encoding="utf-8")))
     blob = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     out = base / "hub_vision_board.html"
