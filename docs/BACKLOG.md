@@ -5754,7 +5754,12 @@ changes).
   - fail-first 3 failed; fast suite 3854 passed, with 2 load failures that pass alone; ruff clean.
   - Found, not done: a `FileExistsError` traceback logged by `test_two_runners_never_train_t0` (a possible race in
     the engine's spec write).
-  - **QA running:** `qa` (Opus medium), worktree `D:/Разобрать/nt/qa_360`.
+  - **QA** (`qa`, Opus medium, ~45k tokens, ~15 min; `D:/Разобрать/nt/nt_qa/nt360/`): the four criteria pass on their
+    wording. But a spec that pins `VARIANCE_CONTEXT` (or all six keys) over a record made before NT-323 still passes the
+    guard, trains all 16 trials again (rows 16 to 32) and writes a second record, silently. That is the defect in
+    "why".
+  - **Repair round 1 (the lead's reading of criterion 1: "cannot resume" must hold in code):** any record without
+    `effective` in the directory refuses the run, whatever the spec pins. Tests fail first. Then a narrow re-QA.
 - **priority / type / role:** P2 / bug / implementer
 - **area:** `src/neural_trade/experiments/screen.py` (`_check_recorded_variance_context`'s message), `docs/RUNBOOK.md`
   (the NT-345 bullet), tests
