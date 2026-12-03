@@ -4217,7 +4217,20 @@ changes).
 
 **Prediction-alignment guard in the scorer**
 
-- **status:** in-progress (2026-12-03 23:57, D-080): `implementer` (Opus medium) on `nt-310` from 9e414774
+- **status:** in-progress (2026-12-03 23:57, D-080): `implementer` (Opus medium) on `nt-310` from 9e414774. Implemented
+  (~273k tokens, ~94 min; head e2e817c1, code b253daf0, local):
+  - Stored predictions: anchors are checked against the rebuilt block's timestamps.
+  - A TrainResult has no timestamps, so its rows are checked by content: last close and targets, within 1e-6 relative.
+  - Lengths raise instead of truncating, at every site.
+  - A future-information guard refuses a head with |AUC − 0.5| > max(0.25, 5 null SE on n_eff). The largest honest gap
+    in 424 stored files and 1,323 report AUCs is 0.070.
+  - Four stored runs rescore byte-identically; golden equal; fast suite 3867 passed; ruff clean.
+  - Stated limit: a shift of the prediction arrays alone, against their own anchors, needs the trainer to stamp anchors.
+  - Found, not done:
+    - the TrainResult carries no anchors (`training/trainer.py`);
+    - rescore, the desk lab and the run report load npz without the check;
+    - `serving/predictor.py` still truncates `delta_raw`.
+  - **QA running:** `qa` (Opus medium), worktree `D:/Разобрать/nt/qa_310`.
 - **priority / type / role:** P2 / feature / implementer
 - **area:** `src/neural_trade/experiments/scorer.py:301-303`, `evaluation/frame.py:47-53`, `metrics/evaluate.py:85-89`, tests Also `cli.py:116-128` and `evaluation/walk_forward.py:25-34`, which attach the reference context to the test anchors without the scorer's length and `last_close` check (re-QA of NT-309, P3).
 - **depends on:** -
