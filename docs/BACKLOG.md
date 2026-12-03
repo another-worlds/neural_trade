@@ -5808,7 +5808,14 @@ changes).
   - **Repair round 1 done** (~16k more tokens, ~6 min; head 11ab998a): any record without `effective` refuses the run,
     whatever the spec pins. Both pinned specs are refused on a copy of the stored example_6h, with no trainer call
     and the directory unchanged. The new tests fail first (2 failed); 62 screen and CLI tests pass; ruff is clean.
-  - **Narrow re-QA running** (the same `qa`).
+  - **Re-QA PASS on 11ab998a** (the same `qa`, ~25k more tokens; `D:/Разобрать/nt/nt_qa/nt360/`):
+    - both pinned specs and the no-pin spec are refused on a copy of the stored example_6h, with 0 trainer calls and the
+      directory byte-identical;
+    - new screens resume as before, with matching skips and the pin advice on a mismatch;
+    - `run_screen` is the only writer of records and always writes `effective`;
+    - 70 screen tests pass; ruff is clean.
+  - **Merged.** The code equals the QA'd 11ab998a. **Done when the lead's fast suite on the merged tree passes and CI
+    is green.**
 - **priority / type / role:** P2 / bug / implementer
 - **area:** `src/neural_trade/experiments/screen.py` (`_check_recorded_variance_context`'s message), `docs/RUNBOOK.md`
   (the NT-345 bullet), tests
