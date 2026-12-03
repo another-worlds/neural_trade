@@ -33,7 +33,7 @@ family inconclusive ([report](../runs/ablations/ablate_physics_v1-full/report.md
 - **Exit:** NT-026 to NT-029 done; VISION point 1 holds on the merged head, with notebooks 00-05
   executed and checked on it (D-013, D-028).
 
-## MVP-6: indicator catalogue (VISION "Also in the MVP"; D-027, D-031)
+## MVP-6: indicator catalogue (open; VISION "Also in the MVP"; D-027, D-031)
 
 - Items (scope: [qa/2026-09-28-indicators.md](qa/2026-09-28-indicators.md)): NT-046 (indicators
   package and registry with today's four families: one entry per family, 3 instances each, the
@@ -47,7 +47,7 @@ family inconclusive ([report](../runs/ablations/ablate_physics_v1-full/report.md
   NT-054 (fixed costs and launches) sits in Continuous.
 - **Exit:** NT-046 to NT-048, NT-053, NT-059, NT-060 and NT-061 done; VISION "Also in the MVP" holds with the design of D-031.
 
-## MVP-2: control panel and model comparison (point 2, "The yardstick"; D-020, D-023 to D-025)
+## MVP-2: control panel and model comparison (open: NT-050 remains; point 2, "The yardstick"; D-020, D-023 to D-025)
 
 - Items: NT-030 (sweeps: quick and Optuna, `neural-trade sweep`), NT-031 (leaderboard by dev-fold net
   Sharpe after costs), NT-032 (paired comparator), NT-033 (manual-search baselines: frozen twin and
@@ -59,7 +59,7 @@ family inconclusive ([report](../runs/ablations/ablate_physics_v1-full/report.md
   leaderboard in notebook 06 and from the CLI, and its verdicts learned-vs-frozen and
   learned-vs-TA-rules are recorded (a negative verdict is a valid outcome).
 
-## MVP-3: gradient stability (point 3; D-026)
+## MVP-3: gradient stability (open: NT-051 blocked; point 3; D-026)
 
 - Items: NT-036 (stability invariants in CI, strict mode), NT-037 (per-run gradient health, at most 2%
   of `sec_per_step`; absorbs NT-012), NT-038 (stability harness and config guard), NT-039
@@ -68,7 +68,7 @@ family inconclusive ([report](../runs/ablations/ablate_physics_v1-full/report.md
 - **Exit:** NT-036 to NT-039 and NT-051 done: the harness passes its pre-registered thresholds on the
   reference setup (NT-051); NT-039 has the comparator's verdict (a negative one closes it).
 
-## MVP-4: generality (point 4; D-022)
+## MVP-4: generality (open; point 4; D-022)
 
 - Items: NT-040 (annualisation uses the bar size; P0 before any other bar size runs), NT-041 (dataset
   spec, wall-clock window and horizons, 7-day training block, walk-forward folds over the long
@@ -78,7 +78,7 @@ family inconclusive ([report](../runs/ablations/ablate_physics_v1-full/report.md
   (NT-042), and the harness passes for N = 2 and N = 4 (NT-052); VISION point 4 holds. Only the
   reference setup is tested (VISION "Not in the MVP").
 
-## MVP-5: visual comprehension (point 5; D-014, D-027, D-028)
+## MVP-5: visual comprehension (open; point 5; D-014, D-027, D-028)
 
 - Items: NT-043 (learned indicators on price against the textbook defaults, notebook 07; may run in
   parallel from the start), NT-044 (guides for the owner and reviewers, README landing page,
@@ -128,6 +128,38 @@ implementer entry point [desk/README.md](desk/README.md). Items NT-215 to NT-283
 - **Gates before the first implementer item:** the owner's answers to questions 0 (stack) and 4 (environment
   install) in STATUS; DESK-0.3 is the lead's.
 
+## Track SAFETY: training mathematics made safe (owner, D-074)
+
+Errors in the training mathematics are made impossible or loud: a contract blocks a bad configuration before training,
+detectors watch every run, and the learning rate comes from a measurement.
+
+- **Done:** NT-325 (contract, part 1), NT-327 (detectors), NT-328 (live panel), NT-340 (cheap probe), NT-332.
+- **Open:**
+  - NT-326 (contract, part 2: the maths at initialisation);
+  - NT-329 (the LR by measurement; after NT-326, same file);
+  - NT-333 (detector thresholds v2);
+  - NT-334 (a per-run monitor switch);
+  - the follow-ups NT-337, NT-338, NT-342, NT-345.
+- **Exit:**
+  - NT-326, NT-329 and NT-333 are done;
+  - a run with any of the defects D-074 names is blocked before its first step or stopped by a detector, which tests
+    show.
+
+## Track ACCURACY: the networks' accuracy and predictive power (owner, D-069, D-072; D-070, D-073)
+
+- **Done:**
+  - the re-check (`acc_recheck_v1`, D-069) and the funnel night (`funnel_night_v1`, D-072);
+  - the hygiene bundle as the default (NT-305 to NT-307, NT-311, NT-323, NT-330, NT-331);
+  - the honest yardsticks (NT-309);
+  - the indicator bank screen (NT-321).
+- **Open:**
+  - NT-308 (the data: question B);
+  - NT-310, NT-312, NT-315, NT-317 to NT-320, NT-322, NT-324, NT-344.
+  - The architecture path is question D.
+- **Exit:**
+  - the network beats the simple baselines (HAR, the logistic regression) on folds no choice used, under the D-025 rule;
+  - or a recorded negative answer.
+
 ## Track HUB: the hub redesign (owner: G0 approved 2026-12-03, D-079; D-075, D-078)
 
 The hub vision board's plan. **G0** (passed 2026-12-03, D-079) was the owner approving the board. One «да» covers P0
@@ -161,7 +193,8 @@ determinism).
 Pick rule 3(b) of OPERATING_MODEL "Picking the next item" uses this one total order:
 **R1, MVP-1, MVP-6, MVP-2, MVP-3, MVP-4, MVP-5, then R2-R4 and R6 (research tracks); R5 whenever the owner
 is ready, after R1.** Track HUB runs alongside, in the lead's and one implementer's slot, because the owner named it
-(D-079; pick rule 1). MVP-6 right after MVP-1 is the lead's reading: the indicator catalogue is part of
+(D-079; pick rule 1). Track SAFETY comes before MVP-2's last exit item NT-050, because the first big sweep should train
+under the contract and the detectors. Track ACCURACY then follows STATUS "Next" and question D. MVP-6 right after MVP-1 is the lead's reading: the indicator catalogue is part of
 the structure, and the indicator Q&A did not place it. NT-043 (MVP-5) may run in parallel from the
 start (a second implementer, disjoint files). Implementer and experimenter slots are picked separately
 by the same order (OPERATING_MODEL); never two GPU jobs at once.
