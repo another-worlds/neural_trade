@@ -56,7 +56,8 @@ WORDS = {"one": 1, "once": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six":
 
 # Words in a question's STATUS lines that put it on the delegation's never-list (docs/hub/delegation.json `never`).
 # A question that touches one is not delegable: the owner's delegate never takes it (OPERATING_MODEL "Role holders and
-# delegation"). Delegable is not reversible: reversibility is the lead's judgement, in content.py.
+# delegation"). The match ignores case ("Budget" is "budget"). Delegable is not reversible: reversibility is the lead's
+# judgement, in content.py.
 NEVER_MATCH = {
     "gpu_over_limit": r"GPU-h|GPU time|GPU for|over the cap",
     "publish": r"publish",
@@ -267,7 +268,8 @@ def questions(c, status, delegation, items, today, owner_decisions=frozenset()):
         # reversibility, which is the lead's judgement in content.py. The regexes miss a reservation that the lines do
         # not spell out (question B's option (c) against D-050), so content.py may list the rules (`never`); the hits
         # are the union of both, in the never-list's order.
-        found = {n["id"] for n in delegation["never"] if re.search(NEVER_MATCH.get(n["id"], r"(?!)"), norm(lines))}
+        found = {n["id"] for n in delegation["never"]
+                 if re.search(NEVER_MATCH.get(n["id"], r"(?!)"), norm(lines), re.IGNORECASE)}
         found |= set(reserved_hits(qid, q.get("never"), delegation, owner_decisions))
         hits = [n["id"] for n in delegation["never"] if n["id"] in found]
         rec_ = {"id": qid, "state": group, "asked": asked, "title": q.get("title", ""), "text": q.get("text", ""),
@@ -707,7 +709,14 @@ def validate(model, repo_root=None):
             errors.append(f"roles: {r.get('id')} stands in by unknown role {r.get('stand_in')!r}")
     if repo_root is not None:
         for t in model.get("tolerances", []):
-            for src in [t["source"]] + t.get("also", []):
+            if not isinstance(t, dict):
+                continue    # the schema check above reports it
+            srcs = ([t["source"]] if "source" in t else []) + list(t.get("also") or [])
+            if "source" not in t:
+                errors.append(f"tolerances {t.get('id')}: no source to check its limit against")
+            for src in srcs:
+                if not isinstance(src, dict) or not {"file", "quote"} <= set(src) or "limit" not in t:
+                    continue    # the schema check above reports the missing field
                 text = norm(_read(repo_root, src["file"]))
                 if norm(src["quote"]) not in text:
                     errors.append(f"tolerances {t['id']}: the quote is not in {src['file']}: {src['quote']!r}")

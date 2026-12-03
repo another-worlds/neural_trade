@@ -268,10 +268,36 @@ def test_explicit_reserved_rules_join_the_regex_hits(hm, model):
     NEVER_MATCH hits. Question B's option (c) is an exception to the owner's D-050, which no regex sees."""
     content = {q["id"]: q for q in hm._load("hub_content_t14", HUB / "content.py").QUESTIONS}
     assert content["B"]["never"] == ["D-050"]
+    assert content["NT-050"]["never"] == ["D-024"]
     qs = {q["id"]: q for q in model["questions"]}
-    if "B" in qs:
-        assert qs["B"]["delegable"] is False
-        assert "reserved_cost" in qs["B"]["never_hits"]
+    for qid in ("B", "NT-050"):
+        if qid in qs:
+            assert qs[qid]["delegable"] is False, qid
+            assert "reserved_cost" in qs[qid]["never_hits"], qid
+
+
+def test_never_match_ignores_case(hm, model):
+    """QA of NT-349: the case-sensitive `budget` missed NT-050's "Budget heads-up"."""
+    dlg = model["delegation"]
+    for text, rule in (("Budget heads-up for the first sweep", "reserved_cost"), ("PUBLISH the page", "publish"),
+                       ("the Architecture Path", "direction")):
+        assert hm.re.search(hm.NEVER_MATCH[rule], hm.norm(text), hm.re.IGNORECASE), text
+    # the model's own matching ignores case too: a question whose only hit is an upper-case word is not delegable
+    status = ("## Waiting for the owner (1 open: 0 live, 1 parked)\n\nParked (x):\n\n"
+              "- **Z9** (2026-10-07) BUDGET heads-up for a sweep.\n")
+
+    class C:
+        QUESTIONS = [{"id": "Z9", "options": [("a", "да", True)], "default": "нет", "reversible": True}]
+    qs = hm.questions(C, status, dlg, {}, hm.date(2026, 12, 3))
+    assert qs[0]["never_hits"] == ["reserved_cost"] and qs[0]["delegable"] is False
+
+
+def test_validate_reports_a_tolerance_without_source(hm, model):
+    bad = copy.deepcopy(model)
+    del bad["tolerances"][0]["source"]
+    errors = hm.validate(bad, REPO)     # an error list, not a KeyError
+    assert any(e.startswith("tolerances[0]") and "'source' is a required property" in e for e in errors), errors
+    assert any("no source" in e for e in errors), errors
 
 
 def test_reserved_hits_map_rules_and_refuse_unknown_ones(hm, model):
