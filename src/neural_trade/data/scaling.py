@@ -46,6 +46,7 @@ from sklearn.preprocessing import StandardScaler
 WINDOW_NORMALIZERS = ("window_relative", "per_lag_standard", "window_sigma")
 #: NT-107: the name of the window_sigma feature channel (the last channel of the model input)
 WINDOW_SIGMA_FEATURE = "log_window_sigma_over_last_close"
+_CHUNK = 65536   # windows per float64 block in window_sigma_dollars
 
 
 def window_sigma_dollars(close_windows: np.ndarray, horizon_bars: float, floor: float):
@@ -54,11 +55,14 @@ def window_sigma_dollars(close_windows: np.ndarray, horizon_bars: float, floor: 
     ``sqrt(horizon_bars)``, floored at ``floor`` (the same units as the closes); ``floored`` [N] marks the windows
     whose raw value was below the floor. A non-finite raw value gives ``u = nan`` (not floored): the caller treats
     it as missing. This is the numpy twin of the model's in-graph scale (``models/gru_attention.py``)."""
-    c = np.asarray(close_windows, dtype=np.float64)
+    c = np.asarray(close_windows)
     if c.ndim != 2 or c.shape[1] < 2:
         raise ValueError(f"window_sigma needs [N, L >= 2] close windows, got {c.shape}")
-    d = np.diff(c, axis=1)
-    raw = np.sqrt(np.mean(d * d, axis=1)) * np.sqrt(float(horizon_bars))
+    raw = np.empty(c.shape[0], dtype=np.float64)
+    for lo in range(0, c.shape[0], _CHUNK):            # bounded float64 temporaries on long blocks
+        d = np.diff(c[lo:lo + _CHUNK].astype(np.float64), axis=1)
+        raw[lo:lo + _CHUNK] = np.sqrt(np.mean(d * d, axis=1))
+    raw *= np.sqrt(float(horizon_bars))
     finite = np.isfinite(raw)
     floored = finite & (raw < float(floor))
     u = np.where(finite, np.maximum(raw, float(floor)), np.nan)
