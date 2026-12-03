@@ -5200,6 +5200,14 @@ changes).
     - the weeks are continuous;
     - `text_budget.py` fails on a page error;
     - the P3 polish.
+  - Repair round 1 done (~473k tokens in all; head 459dae3a, code d881c4e0, merge ce007fbf).
+    - The desk shows 1, by ids.
+    - Blocked items read «стоит · ждёт ответа …».
+    - All 80 decisions and 71 items have Russian titles, with a build check; the language guard checked 3037 texts and
+      tips.
+    - The weeks are continuous; `text_budget.py` fails on a page error.
+    - 33 hub model tests pass.
+  - **Re-QA running:** `qa-deep`, escalated because round 1 failed on a wrong number; worktree `D:/Разобрать/nt/qa_350b`.
 - **priority / type / role:** P1 / feature / implementer; QA: `qa`
 - **area:**
   - `docs/hub/template.html`, replaced by the concept's shell;
