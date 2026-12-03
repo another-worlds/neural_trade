@@ -5719,7 +5719,16 @@ changes).
 
 **A screen refused for its stored variance context: the advice to pin cannot work for records made before NT-323**
 
-- **status:** in-progress (2026-12-04 00:42, D-080): `implementer` (Opus medium) on `nt-360` from ea73e156
+- **status:** in-progress (2026-12-04 00:42, D-080): `implementer` (Opus medium) on `nt-360` from ea73e156. Implemented
+  (~165k tokens, ~37 min; head 5fd4b7d4, code a15cbf8b, local):
+  - option (a): a record made before NT-323 is refused as unresumable, with "run it under a new name" and no pin
+    advice; a record with `effective` keeps the pin advice;
+  - a stored-screen test shows 0 of 16 keys come back with any pin;
+  - the refusal names only D-073's six keys;
+  - fail-first 3 failed; fast suite 3854 passed, with 2 load failures that pass alone; ruff clean.
+  - Found, not done: a `FileExistsError` traceback logged by `test_two_runners_never_train_t0` (a possible race in
+    the engine's spec write).
+  - **QA running:** `qa` (Opus medium), worktree `D:/Разобрать/nt/qa_360`.
 - **priority / type / role:** P2 / bug / implementer
 - **area:** `src/neural_trade/experiments/screen.py` (`_check_recorded_variance_context`'s message), `docs/RUNBOOK.md`
   (the NT-345 bullet), tests
