@@ -396,7 +396,7 @@ changes).
 | [NT-364](#nt-364) | P3 | feature | implementer | todo | The leaderboard's alarms column names the thresholds file that watched each cell |
 | [NT-365](#nt-365) | P2 | bug | implementer | todo | The preflight census dies under host memory pressure, and with `PREFLIGHT: block` that kills the run |
 | [NT-366](#nt-366) | P3 | bug | implementer | todo | MONITOR_THRESHOLDS follow-ups from NT-333's QA (P3) |
-| [NT-367](#nt-367) | P2 | bug | implementer | todo | The rescore, the run report and the notebooks read stored predictions without the alignment and leak checks |
+| [NT-367](#nt-367) | P2 | bug | implementer | in-progress | The rescore, the run report and the notebooks read stored predictions without the alignment and leak checks |
 | [NT-368](#nt-368) | P3 | feature | implementer-maths | todo | The future-information guard catches only gross leaks; the alignment message hides the differing field (P3) |
 
 ## Items
@@ -5945,7 +5945,7 @@ changes).
 
 **The rescore, the run report and the notebooks read stored predictions without the alignment and leak checks**
 
-- **status:** todo (filed 2026-12-04 night by the lead, from QA of NT-310)
+- **status:** in-progress (2026-12-04 01:52, D-080): `implementer` (Opus medium) on `nt-367` from e5dc2db5. Filed 2026-12-04 night by the lead, from QA of NT-310
 - **priority / type / role:** P2 / bug / implementer
 - **area:** `src/neural_trade/experiments/rescore.py` (about 266-267), `src/neural_trade/notebook/run_report.py`
   (about 51-52), `scripts/notebooks/build.py` (about 832), tests
