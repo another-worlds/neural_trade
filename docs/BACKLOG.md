@@ -5159,7 +5159,8 @@ changes).
 
 **The new hub page (phase P1): the owner's desk, the task relay, decisions, goals and milestones, health and resources, and the team with role holders**
 
-- **status:** todo (depends on NT-349)
+- **status:** in-progress (2026-12-03 night, D-080): `implementer` (Opus medium) on `nt-350`, stacked on `nt-349` 1fee6bdf
+  while NT-349 is in QA; worktree `D:/Разобрать/nt/nt_350`
 - **priority / type / role:** P1 / feature / implementer; QA: `qa`
 - **area:**
   - `docs/hub/template.html`, replaced by the concept's shell;
