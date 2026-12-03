@@ -303,21 +303,23 @@ def load_block(path, *, arrays=None, run: Optional[str] = None, require_timestam
     return frame, bars, extra
 
 
-# the rebuilt blocks of recent (data, fold) pairs: rebuilding one costs a CSV read and the fold's windows (NT-367)
+# the rebuilt blocks of recent (data, fold) pairs: rebuilding one costs a CSV read and the fold's windows (NT-367).
+# An entry is light (per block y, last_close, anchor_bar; the bars' timestamp column, shared by the folds of one data
+# file), so a rescore that walks the folds once per arm still rebuilds each fold once.
 _BLOCK_CACHE: "Dict[tuple, Dict[str, Any]]" = {}
-_BLOCK_CACHE_SIZE = 4
+_BLOCK_CACHE_SIZE = 32
 
 
 def rebuilt_blocks(config) -> Dict[str, Any]:
     """The light part of ``data.processor.split_arrays(config)`` that the stored-prediction checks read:
-    ``df`` and, per block (train / val / cal / test), ``y``, ``last_close`` and ``anchor_bar``.
+    ``df`` (only its timestamp column) and, per block (train / val / cal / test), ``y``, ``last_close`` and
+    ``anchor_bar``.
 
     Cached per (data file, its size and modification time, :func:`experiments.dataset.data_key`, FOLD_INDEX):
-    the cells of one fold share a rebuild whatever their model settings. The last few pairs are kept."""
+    the cells of one fold share a rebuild whatever their model settings. The last 32 pairs are kept."""
+    from neural_trade.data.loaders import resolve_data_path
     from neural_trade.data.processor import split_arrays
     from neural_trade.experiments.dataset import data_key
-
-    from neural_trade.data.loaders import resolve_data_path
 
     path = resolve_data_path(str(getattr(config, "CSV_PATH", "")))
     try:
@@ -325,11 +327,15 @@ def rebuilt_blocks(config) -> Dict[str, Any]:
         stamp = (str(path.resolve()), st.st_size, st.st_mtime_ns)
     except OSError:                         # no such file (another loader): key on the configured text only
         stamp = (str(path),)
-    key = (stamp, data_key(config), int(getattr(config, "FOLD_INDEX", -1)))
+    data = (stamp, data_key(config))
+    key = (data, int(getattr(config, "FOLD_INDEX", -1)))
     hit = _BLOCK_CACHE.pop(key, None)
     if hit is None:
         arrays = split_arrays(config)
-        hit = {"df": arrays["df"]}
+        df = next((v["df"] for k, v in _BLOCK_CACHE.items() if k[0] == data), None)
+        if df is None:
+            df = arrays["df"][[c for c in ("timestamp", "Date") if c in arrays["df"].columns]]
+        hit = {"df": df}
         for name in ("train", "val", "cal", "test"):
             hit[name] = {k: arrays[name][k] for k in ("y", "last_close", "anchor_bar")}
         while len(_BLOCK_CACHE) >= _BLOCK_CACHE_SIZE:
