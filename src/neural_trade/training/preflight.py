@@ -560,12 +560,16 @@ def _recording(cfg: Config, reads: set) -> Config:
 class _Census:
     """One census: the baseline observed once, then every knob's variant, cheapest observable first."""
 
-    def __init__(self, cfg: Config, batch: int = 12, *, step: bool = True, price_mult: float = 1.0):
+    def __init__(self, cfg: Config, batch: int = 12, *, step: bool = True, price_mult: float = 1.0,
+                 seed: Optional[int] = None):
         import numpy as np
         import tensorflow as tf
         self.np, self.tf = np, tf
         self.cfg = cfg.copy(SEEDED_STOCHASTIC_LAYERS=True)
         self.batch = batch
+        # the draw: the model's initial weights, the synthetic batch and the stochastic layers' noise. The preflight
+        # always uses CENSUS_SEED; the calibration of the maths thresholds (NT-326) measures other draws too
+        self.seed = CENSUS_SEED if seed is None else int(seed)
         # the price unit: the units check (NT-326) rebuilds the census with every quote-currency quantity times
         # this factor (prices, deltas, the target scale and mean); the window inputs are window-relative
         self.price_mult = float(price_mult)
@@ -592,7 +596,7 @@ class _Census:
         from neural_trade.utils.seeding import seed_everything
 
         probe = _recording(cfg, self.reads) if record else cfg
-        seed_everything(CENSUS_SEED)
+        seed_everything(self.seed)
         with seeded_stochastic_layers():
             base = Models.build(getattr(probe, "MODEL_NAME", None), probe)
         data = self._data(base, cfg)
@@ -611,7 +615,7 @@ class _Census:
         scaled to unit standard deviation (raw = scaled * PRED_SCALE + PRED_MEAN dollars, about 25 bps per sigma at
         the census price), raw past deltas for the extended trends."""
         np, tf = self.np, self.tf
-        rng = np.random.RandomState(CENSUS_SEED)
+        rng = np.random.RandomState(self.seed)
         n = _N_WINDOWS
         shape = [n] + [int(d) for d in base.inputs[0].shape[1:]]
         n_h = len(cfg.HORIZON_STEPS)
@@ -629,7 +633,7 @@ class _Census:
 
     def _forward(self, base, data):
         from neural_trade.training.reset import reset_stateful_rngs
-        reset_stateful_rngs(base, CENSUS_SEED)
+        reset_stateful_rngs(base, self.seed)
         return base(data["x"], training=True)
 
     def _custom(self, cfg: Config, base, *, record: bool = False, reads: Optional[set] = None):
@@ -662,7 +666,7 @@ class _Census:
         try:
             model, _pair = self._custom(self.cfg, base, reads=self.step_reads)
             batch = (d["x"], d["y"], d["last_close"], d["ext"])
-            reset_stateful_rngs(base, CENSUS_SEED)
+            reset_stateful_rngs(base, self.seed)
             model.train_step(batch)
             model.test_step(batch)
         except Exception as exc:
@@ -671,7 +675,7 @@ class _Census:
         finally:
             for w, value in zip(base.weights, saved):
                 w.assign(value)
-            reset_stateful_rngs(base, CENSUS_SEED)
+            reset_stateful_rngs(base, self.seed)
 
     def _signature(self, base) -> Dict[str, float]:
         np = self.np
@@ -699,7 +703,7 @@ class _Census:
         from neural_trade.training.reset import reset_stateful_rngs
         model, _pair = self._custom(cfg, built["model"])
         d = built["data"]
-        reset_stateful_rngs(built["model"], CENSUS_SEED)
+        reset_stateful_rngs(built["model"], self.seed)
         with tf.GradientTape() as tape:
             pred = model(d["x"], training=True)
             heads = predictive_outputs_type(model.n_horizons)(*pred)
@@ -837,7 +841,7 @@ def census(cfg: Config, *, fields: Optional[Sequence[str]] = None, batch: int = 
             findings.append(Finding(
                 "stale_declaration", name, f"{name} is declared inactive here ({row['reason']}) but moving it "
                 f"changes {row['effect']['observable']}: the declaration is stale", detail=row["effect"]))
-    return {"version": PREFLIGHT_VERSION, "seconds": round(time.perf_counter() - t0, 3), "seed": CENSUS_SEED,
+    return {"version": PREFLIGHT_VERSION, "seconds": round(time.perf_counter() - t0, 3), "seed": c.seed,
             "batch": batch, "knobs": len(names), "fields": rows, "findings": [f.to_dict() for f in findings],
             "base_model_reads": sorted(c.reads), "train_step_reads": sorted(c.step_reads),
             "used_fields": sorted(c.reads | c.loss_reads | c.opt_reads | c.step_reads)}
@@ -972,58 +976,58 @@ def run_census(cfg: Config, *, fields: Optional[Sequence[str]] = None, use_cache
         env = dict(os.environ, CUDA_VISIBLE_DEVICES="-1", TF_CPP_MIN_LOG_LEVEL="2", PYTHONIOENCODING="utf-8")
         src_root = str(Path(__file__).resolve().parents[2])
         env["PYTHONPATH"] = src_root + os.pathsep + env.get("PYTHONPATH", "")
+        # (label, the field a failure is reported under, out path, process): every subprocess is named, so a failure
+        # says which one failed
         procs = []
         for i in range(k):
             out = Path(tmp) / f"census_{i}.json"
             cmd = [sys.executable, "-m", "neural_trade.training.preflight", "--census-json", str(cfg_path),
                    str(out), "--shard", str(i), str(k)] + (["--fields", *fields] if fields else [])
-            procs.append((out, subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                                text=True)))
+            procs.append((f"knob census shard {i + 1} of {k}", "(census)", out,
+                          subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)))
         # NT-326: the mathematics at initialisation, in two more CPU subprocesses side by side with the knob shards
         maths_procs = []
         thr = None
+        maths_mismatch = None
         if fields is None and maths:
             from neural_trade.training import preflight_maths as pm
             thr = pm.load_thresholds()
-            steps = int((thr or {}).get("overfit", {}).get("steps", pm.DEFAULT_STEPS))
-            for name, part, extra in (("a", ["terms", "units", "gradient"], []),
-                                      ("b", ["overfit"], ["--steps", str(steps)])):
-                out = Path(tmp) / f"maths_{name}.json"
-                cmd = [sys.executable, "-m", "neural_trade.training.preflight", "--maths-json", str(cfg_path),
-                       str(out), "--parts", *part] + extra
-                maths_procs.append((out, subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE,
-                                                          stderr=subprocess.PIPE, text=True)))
+            if thr is not None and int(thr.get("version", 0) or 0) != pm.SPEC:
+                maths_mismatch = Finding(
+                    "census_error", "(maths)", f"the mathematics checks were not run: the thresholds file "
+                    f"{pm.THRESHOLDS_PATH.name} is version {thr.get('version')} and the measurement is spec "
+                    f"{pm.SPEC} (training/preflight_maths.py SPEC), so its numbers do not apply", level="note")
+            else:
+                steps = int((thr or {}).get("overfit", {}).get("steps", pm.DEFAULT_STEPS))
+                for name, part, extra in (("a", ["terms", "units", "gradient"], []),
+                                          ("b", ["overfit"], ["--steps", str(steps)])):
+                    out = Path(tmp) / f"maths_{name}.json"
+                    cmd = [sys.executable, "-m", "neural_trade.training.preflight", "--maths-json", str(cfg_path),
+                           str(out), "--parts", *part] + extra
+                    maths_procs.append((f"maths subprocess ({', '.join(part)})", f"(maths: {' '.join(part)})", out,
+                                        subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE,
+                                                         stderr=subprocess.PIPE, text=True)))
         maths_parts = []
         parts, failures = [], []
-        for out, proc in maths_procs:
+        for label, where, out, proc in maths_procs + procs:
             try:
                 stdout, stderr = proc.communicate(timeout=timeout)
             except subprocess.TimeoutExpired:
                 proc.kill()
                 stdout, stderr = proc.communicate()
-                failures.append(f"maths timed out after {timeout:g} s")
+                failures.append((label, where, f"timed out after {timeout:g} s"))
                 continue
             if proc.returncode != 0 or not out.exists():
-                failures.append(f"maths exited {proc.returncode}: {(stderr or stdout or '')[-600:]}")
+                failures.append((label, where, f"exited {proc.returncode}: {(stderr or stdout or '')[-600:]}"))
             else:
-                maths_parts.append(json.loads(out.read_text(encoding="utf-8")))
-        for out, proc in procs:
-            try:
-                stdout, stderr = proc.communicate(timeout=timeout)
-            except subprocess.TimeoutExpired:
-                proc.kill()
-                stdout, stderr = proc.communicate()
-                failures.append(f"timed out after {timeout:g} s")
-                continue
-            if proc.returncode != 0 or not out.exists():
-                failures.append(f"exited {proc.returncode}: {(stderr or stdout or '')[-600:]}")
-            else:
-                parts.append(json.loads(out.read_text(encoding="utf-8")))
+                (maths_parts if where.startswith("(maths") else parts).append(
+                    json.loads(out.read_text(encoding="utf-8")))
         if failures:
-            return {"status": "error", "reason": "census subprocess failed: " + " | ".join(failures),
-                    "findings": [Finding("census_error", "(census)", "the knob census subprocess failed: "
-                                         + failures[0][-400:]).to_dict()], "fields": {}, "cached": False,
-                    "wall_seconds": round(time.perf_counter() - t0, 3)}
+            return {"status": "error",
+                    "reason": "preflight subprocess failed: " + " | ".join(f"{lb}: {tx}" for lb, _w, tx in failures),
+                    "findings": [Finding("census_error", where, f"the preflight's {label} failed: {text[-400:]}")
+                                 .to_dict() for label, where, text in failures],
+                    "fields": {}, "cached": False, "wall_seconds": round(time.perf_counter() - t0, 3)}
         res = dict(parts[0])
         res["fields"] = {n: row for part in parts for n, row in part["fields"].items()}
         res["findings"] = [f for part in parts for f in part["findings"]]
@@ -1031,6 +1035,8 @@ def run_census(cfg: Config, *, fields: Optional[Sequence[str]] = None, use_cache
         res["used_fields"] = sorted({n for part in parts for n in part.get("used_fields", [])})
         res["seconds"] = max(part["seconds"] for part in parts)
         res["workers"] = k
+        if maths_mismatch is not None:
+            res["findings"].append(maths_mismatch.to_dict())
         if maths_parts:
             from neural_trade.training import preflight_maths as pm
             meas = pm.merge(*maths_parts)
