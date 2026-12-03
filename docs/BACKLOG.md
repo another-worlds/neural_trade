@@ -362,7 +362,7 @@ changes).
 | [NT-330](#nt-330) | P1 | bug | implementer | done | Stored run configs load as the network they trained |
 | [NT-331](#nt-331) | P2 | feature | implementer | done | The screen trains the default network: the variance context in the screen's window cache |
 | [NT-332](#nt-332) | P1 | test | implementer | done | The probe stability test takes 19 GB and 18 minutes |
-| [NT-333](#nt-333) | P2 | research | implementer-maths | todo | Monitor thresholds v2 on hygiene-default runs, with the gradient probe on |
+| [NT-333](#nt-333) | P2 | research | implementer-maths | in-progress | Monitor thresholds v2 on hygiene-default runs, with the gradient probe on |
 | [NT-334](#nt-334) | P2 | feature | implementer | in-progress | A per-run switch for the training monitor |
 | [NT-335](#nt-335) | P3 | test | implementer | blocked | Two identical compiled CPU runs in one process differ by about 4e-6 |
 | [NT-336](#nt-336) | P1 | bug | experimenter | blocked | The reference training step is slower than on 2026-10-04 (4.1% first measured, 4.7% on a quiet machine): find the change (D-018) |
@@ -383,6 +383,7 @@ changes).
 | [NT-351](#nt-351) | P1 | governance | lead | done | Role holders: the owner's delegate and the newcomer test (D-079) |
 | [NT-352](#nt-352) | P3 | docs | lead | done | Docs drift the newcomer test found: the BACKLOG index rows for NT-305 onward, and ROADMAP tracks for the training safety and accuracy work |
 | [NT-353](#nt-353) | P3 | polish | implementer | todo | Hub page follow-ups from NT-350's QA (P3) |
+| [NT-354](#nt-354) | P1 | bug | implementer-maths | in-progress | The gradient probe cannot train on the GPU: its int64 FloorMod is not pinned to the CPU |
 
 ## Items
 
@@ -4744,7 +4745,18 @@ changes).
 
 **Monitor thresholds v2 on hygiene-default runs, with the gradient probe on**
 
-- **status:** todo
+- **status:** in-progress (2026-12-03 night, D-080). The experimenter's part is done on `nt-333-exp`
+  (`experimenter-maths`, ~525k tokens, ~2 h; REPORT 663ee8dc).
+  - v2 is frozen alone (7a6a8a85, sha256 325fb159...), calibrated by v1's rules on 18 healthy default-network cells:
+    9 folds × 2 seeds, 1.42 GPU-h of 3.0.
+  - Six thresholds change.
+  - `gap_growth` and `val_far_below_baseline` fire on 3 of 42 runs out of sample (7.1%, 95% 1.5-19.5%), as v1 does.
+  - **Criterion 1 is not met:** the probe cannot train on the GPU (NT-354, P1), so the SPEC's fallback ran with the
+    probe off, and `grad_share` keeps v1's structural bounds.
+  - Criterion 3: the SPEC says why the screen should not carry the monitor.
+  - Criterion 4 (v1's test and text gaps) is an implementer's part, still todo.
+  - The trainer still loads v1. Switching is the lead's decision after QA.
+  - QA running: qa-deep on 663ee8dc.
 - **priority / type / role:** P2 / research / implementer-maths (the runs and thresholds: experimenter-maths; D-077)
 - **area:** `configs/monitor_thresholds_v2.yaml` (new, frozen), `scripts/calibrate_monitor.py`, a SPEC for the runs it
   needs
@@ -5375,6 +5387,34 @@ changes).
      This is NT-347 (9); close it there or here, and say which.
   6. **The «Новичку» command block** names its shell (Git Bash) and includes `export PYTHONIOENCODING=utf-8`, from RUNBOOK.
 - **source:** NT-350 QA rounds 2-3 (`D:/Разобрать/nt/nt_qa/nt350_r2/`, `nt350_r3/`).
+
+### NT-354
+
+**The gradient probe cannot train on the GPU: its int64 FloorMod is not pinned to the CPU**
+
+- **status:** in-progress (filed 2026-12-03 night by the lead from NT-333's GPU pilot): `implementer-maths` on
+  `nt-354`, stacked on `nt-326` 9272266a (both edit `custom_model.py`)
+- **priority / type / role:** P1 / bug / implementer-maths (the training step, D-077); QA: qa-deep
+- **area:** `src/neural_trade/training/custom_model.py` (the probe's cadence, about line 816), tests
+- **why:**
+  - NT-333's pilot cell `runs/scenarios/monitor_v2/20261203T153258Z-31e4106a-865fd87e-probe__f-10__s0-c0b84c` failed on
+    its first GPU step: `UnknownError: JIT compilation failed` at `FloorMod_1`, from
+    `tf.math.floormod(self.optimizer.iterations, probe_every)`.
+  - RUNBOOK "Traps on this machine" pins such ops to `/CPU:0`, as `custom_model.py` already does for
+    `TRAIN_METRICS_EVERY`.
+  - It blocks probe-on GPU training: NT-333's `grad_share` calibration, NT-051's `reference` profile, NT-098, and the
+    probe's GPU cost (D-026 note).
+- **acceptance:**
+  1. Every int64 op of the probe's cadence runs on `/CPU:0`. A test inspects the traced `train_step` graph with
+     `PROBE_GRADIENTS` on and asserts the device of each FloorMod op. A CPU-only run cannot see the failure itself, so
+     the test reads the placement.
+  2. A sweep test lists every int64 FloorMod or Mod op in the traced step, probe on and off, and fails on any that is
+     not pinned. It guards against the next one.
+  3. Nothing changes with the probe off: the same graph, and the golden run unchanged.
+  4. Fast suite, `-m stability`, ruff.
+  5. After the merge, the experimenter runs one probe-on GPU cell, which trains, and records the probe's GPU cost
+     against the probe-off cell of the same fold and seed.
+- **source:** NT-333 REPORT (`runs/experiments/monitor_v2/REPORT.md` on `nt-333-exp`).
 
 ## Done log
 
