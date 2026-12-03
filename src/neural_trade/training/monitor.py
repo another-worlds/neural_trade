@@ -18,6 +18,11 @@ Two cadences, none inside the compiled step:
 Every threshold, every severity and the cadence live in a frozen, pre-registered file
 (``configs/monitor_thresholds_v1.yaml``, D-064's rule: it is calibrated once and never tuned afterwards; the
 run directory's ``monitor.json`` records the file's sha256).
+
+The mode of one run is ``Config.MONITOR_MODE`` (NT-334): ``on`` (default) as above; ``soft`` runs the same detectors
+and records every alarm, but a hard alarm is written with severity ``soft`` (its detail says it was hard) and never
+stops the run; ``off`` builds no monitor (:func:`build_monitor` returns ``None``), so the run has no callback and no
+cost. ``monitor.json`` and ``status.json`` record the mode (``mode``, ``monitor_mode``).
 The detector functions below are pure (no TensorFlow): ``scripts/calibrate_monitor.py`` replays stored
 ``metrics.jsonl`` files through the very same code.
 
@@ -53,6 +58,9 @@ _log = logging.getLogger(__name__)
 
 THRESHOLDS_FILE = Path(__file__).resolve().parents[3] / "configs" / "monitor_thresholds_v1.yaml"
 _EPS = 1e-12
+#: Config.MONITOR_MODE values (NT-334): "on" (hard alarms stop the run), "soft" (none does), "off" (no monitor)
+MONITOR_MODES = ("on", "soft", "off")
+DEFAULT_MONITOR_MODE = "on"
 STEPS_FILE = "steps.jsonl"
 PROBE_FILE = "probe.jsonl"
 P_UP_EDGES = [round(i / 20, 2) for i in range(21)]                       # 20 bins on [0, 1]
@@ -411,7 +419,11 @@ class MonitorCore:
     """The detectors and their state; no TensorFlow, no files. ``context`` carries the run's bounds:
     ``period_lo``, ``period_hi``, ``lam_lo``, ``lam_hi``."""
 
-    def __init__(self, thresholds: Thresholds, context: Optional[Mapping[str, Any]] = None, *, log: Optional[AlarmLog] = None):
+    def __init__(self, thresholds: Thresholds, context: Optional[Mapping[str, Any]] = None, *, log: Optional[AlarmLog] = None,
+                 mode: str = DEFAULT_MONITOR_MODE):
+        if mode not in ("on", "soft"):
+            raise ValueError(f"MonitorCore mode must be 'on' or 'soft' ('off' builds no monitor), got {mode!r}")
+        self.mode = mode
         self.th = thresholds
         self.ctx = dict(context or {})
         self.log = log if log is not None else AlarmLog(None)
@@ -435,6 +447,9 @@ class MonitorCore:
         return s, info
 
     def _raise(self, name, severity, value, thr, info, detail, op) -> Alarm:
+        if severity == HARD and self.mode == "soft":      # NT-334: recorded, never stops the run
+            severity = SOFT
+            detail = f"{detail} [hard in the thresholds file; recorded as soft under MONITOR_MODE 'soft']"
         a = Alarm(detector=name, severity=severity, step=self.step, epoch=self.epoch, value=value, threshold=thr,
                   op=op, cause=info.cause, check=info.check, detail=detail)
         prev = self.fired.get(name)
@@ -563,8 +578,11 @@ class TrainingMonitor(tf.keras.callbacks.Callback):
     statistics; ``None`` skips them (their detectors record "skipped")."""
 
     def __init__(self, run_dir=None, *, thresholds: Optional[Thresholds] = None, thresholds_path=None,
-                 probe_x=None, probe_y=None, run_id: Optional[str] = None):
+                 probe_x=None, probe_y=None, run_id: Optional[str] = None, mode: str = DEFAULT_MONITOR_MODE):
         super().__init__()
+        if mode not in ("on", "soft"):
+            raise ValueError(f"TrainingMonitor mode must be 'on' or 'soft' ('off' builds no monitor), got {mode!r}")
+        self.mode = mode
         self.thresholds = thresholds or load_thresholds(thresholds_path)
         self.log = AlarmLog(run_dir)
         self.run_id = run_id
@@ -592,14 +610,14 @@ class TrainingMonitor(tf.keras.callbacks.Callback):
     # -- setup
     def on_train_begin(self, logs=None):
         ctx = _bounds_of(self.model)
-        self.core = MonitorCore(self.thresholds, ctx, log=self.log)
+        self.core = MonitorCore(self.thresholds, ctx, log=self.log, mode=self.mode)
         self._build_probe()
         self._batches = 0
         if self.log.path is not None:
             try:
                 self.log.path.parent.mkdir(parents=True, exist_ok=True)
                 (self.log.path.parent / "monitor.json").write_text(json.dumps(
-                    {"run_id": self.run_id, "thresholds_path": self.thresholds.path,
+                    {"run_id": self.run_id, "mode": self.mode, "thresholds_path": self.thresholds.path,
                      "thresholds_sha256": self.thresholds.sha256, "every_steps": self._every,
                      "probe_samples": 0 if self.probe_x is None else int(len(self.probe_x))}, indent=2),
                     encoding="utf-8")
@@ -781,18 +799,31 @@ class TrainingMonitor(tf.keras.callbacks.Callback):
                 "seconds_epoch_total": self.seconds_epoch}
 
 
+def monitor_mode_of(config=None) -> str:
+    """``config.MONITOR_MODE`` (NT-334); ``"on"`` for no config or a config object without the field."""
+    mode = str(getattr(config, "MONITOR_MODE", DEFAULT_MONITOR_MODE) or DEFAULT_MONITOR_MODE)
+    if mode not in MONITOR_MODES:
+        raise ValueError(f"MONITOR_MODE={mode!r} is not one of {', '.join(MONITOR_MODES)}")
+    return mode
+
+
 def build_monitor(config=None, run_dir=None, *, val_x=None, val_y=None, run_id=None,
-                  thresholds_path=None) -> Optional[TrainingMonitor]:
-    """The trainer's constructor: ``None`` when the thresholds file says ``enabled: false``. ``val_x`` / ``val_y``
-    (the validation windows and their scaled targets) feed the output probe, cut to ``probe_samples``."""
-    th = load_thresholds(thresholds_path)
+                  thresholds_path=None, thresholds: Optional[Thresholds] = None) -> Optional[TrainingMonitor]:
+    """The trainer's constructor: ``None`` when ``config.MONITOR_MODE`` is ``off`` (NT-334; nothing is loaded or built)
+    or the thresholds file says ``enabled: false``. ``val_x`` / ``val_y`` (the validation windows and their scaled
+    targets) feed the output probe, cut to ``probe_samples``. ``thresholds`` (a loaded set) wins over
+    ``thresholds_path``."""
+    mode = monitor_mode_of(config)
+    if mode == "off":
+        return None
+    th = thresholds if thresholds is not None else load_thresholds(thresholds_path)
     if not th.enabled:
         return None
     n = th.probe_samples
     px = None if val_x is None or n <= 0 else np.asarray(val_x)[:n]
     py = None if val_y is None or n <= 0 else np.asarray(val_y)[:n]
-    return TrainingMonitor(run_dir, thresholds=th, probe_x=px, probe_y=py, run_id=run_id)
+    return TrainingMonitor(run_dir, thresholds=th, probe_x=px, probe_y=py, run_id=run_id, mode=mode)
 
 
-__all__ = ["LOG10_SIGMA_EDGES", "PROBE_FILE", "P_UP_EDGES", "STEPS_FILE", "ALL_DETECTORS", "EPOCH_DETECTORS", "STEP_DETECTORS", "HardAlarmError", "MonitorCore", "Skip",
+__all__ = ["DEFAULT_MONITOR_MODE", "MONITOR_MODES", "monitor_mode_of", "LOG10_SIGMA_EDGES", "PROBE_FILE", "P_UP_EDGES", "STEPS_FILE", "ALL_DETECTORS", "EPOCH_DETECTORS", "STEP_DETECTORS", "HardAlarmError", "MonitorCore", "Skip",
            "Thresholds", "TrainingMonitor", "build_monitor", "load_thresholds"]

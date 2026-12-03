@@ -789,9 +789,12 @@ learning-rate change (what an autopilot may do is STATUS question F).
   detector counts; `n/a` where the monitor did not run).
 - **Thresholds.** `configs/monitor_thresholds_v1.yaml` is frozen (D-064): every severity, operator, threshold, the
   cadence and the on/off switch are in it, with the rule that produced each value in its header; its sha256 is in
-  `runs/impl_logs/nt-327/thresholds_v1.sha256` and a test fails when the file changes. Switch the monitor off with
-  `enabled: false` there (no Config field exists for it). A different set is a new file; build a monitor with
-  `build_monitor(..., thresholds_path=...)` or `TrainingMonitor(thresholds_path=...)`.
+  `runs/impl_logs/nt-327/thresholds_v1.sha256` and a test fails when the file changes. A different set is a new file;
+  build a monitor with `build_monitor(..., thresholds_path=...)` or `TrainingMonitor(thresholds_path=...)`.
+- **Per run: `MONITOR_MODE`** (NT-334; a Config field, so a scenario arm can set it): `on` (default, hard alarms stop
+  the run), `soft` (every alarm recorded, a hard one written as soft, nothing stops the run; for stress studies, LR range
+  tests and harness cases) or `off` (no monitor, no `alarms.jsonl`); recorded as `mode` in `monitor.json` and
+  `monitor_mode` in `status.json`. Never edit the frozen v1 file to switch it.
 - **Recalibrating (a v2 only).**
   `PYTHONPATH=<checkout>/src CUDA_VISIBLE_DEVICES=-1 python scripts/calibrate_monitor.py --runs runs --out <dir>` replays
   every healthy stored `metrics.jsonl` through the same detector code (all of them are the calibration set), writes the file rounded outward, replays it, and prints each detector's false-alarm rate per population (control-like, hygiene, all; `false_alarm_rates_replayed.md`).

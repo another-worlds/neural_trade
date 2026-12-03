@@ -41,7 +41,7 @@ from neural_trade.training.callbacks import TrainContext
 from neural_trade.training.custom_model import CustomTrainModel
 from neural_trade.training.lambda_calibration import calibrate_loss_weights
 from neural_trade.training.lambdas import ablate
-from neural_trade.training.monitor import TrainingMonitor, build_monitor
+from neural_trade.training.monitor import HardAlarmError, TrainingMonitor, build_monitor
 from neural_trade.training.optim import build_optimizers
 from neural_trade.training import preflight
 
@@ -201,6 +201,22 @@ def _serve_best_weights(model, callbacks_list, history) -> Tuple[Optional[int], 
     if val:
         return len(val), _finite_or_none(val[-1]), "last epoch (no EarlyStopping restoring the best val_loss)"
     return None, None, "unknown (no validation history)"
+
+
+def _record_monitor_mode_in_status(run_context, mode: str) -> None:
+    """Add ``monitor_mode`` (NT-334: how the training monitor watched this run, 'on', 'soft' or 'off') to the run's
+    status.json (telemetry: never raises). Called after ``fit`` and when a hard alarm stops it, because the per-epoch
+    logger rewrites status.json wholesale."""
+    run_dir = getattr(run_context, "run_dir", None)
+    if run_dir is None:
+        return
+    path = Path(run_dir) / "status.json"
+    try:
+        status = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        status["monitor_mode"] = mode
+        path.write_text(json.dumps(status, indent=2), encoding="utf-8")
+    except Exception:
+        logger.warning("could not record the monitor mode in %s", path, exc_info=True)
 
 
 def _record_served_epoch_in_status(run_context, epoch, val_loss, source) -> None:
@@ -391,15 +407,18 @@ def train_and_evaluate(
     # First: the learning rates of each epoch, read before any callback can change them (LearningRateInEffect).
     callbacks_list = [LearningRateInEffect()] + build_callbacks(cfg, context, names)
     # NT-327 (D-074): the detectors watch the signals the run logs and raise alarms (alarms.jsonl in a run
-    # directory); a hard alarm stops the run. Thresholds, cadence and on/off live in
-    # configs/monitor_thresholds_v1.yaml. Last of the built-in callbacks, so it reads the epoch logs after
-    # every other callback has added to them.
+    # directory); a hard alarm stops the run. Thresholds and cadence live in configs/monitor_thresholds_v1.yaml;
+    # Config.MONITOR_MODE (NT-334) picks 'on', 'soft' (no alarm stops the run) or 'off' (build_monitor returns None:
+    # no callback at all). Last of the built-in callbacks, so it reads the epoch logs after every other callback
+    # has added to them.
     monitor = build_monitor(cfg, run_dir=getattr(run_context, 'run_dir', None), val_x=_vb["X"],
                             val_y=_vb["y_scaled"], run_id=getattr(run_context, 'run_id', None))
     if monitor is not None and not any(isinstance(c, TrainingMonitor) for c in callbacks_list):
         callbacks_list.append(monitor)
     if extra_callbacks:
         callbacks_list += list(extra_callbacks)
+    # how this run is actually watched (status.json 'monitor_mode'): the mode of the monitor in the callbacks, else off
+    monitor_mode = next((getattr(c, "mode", "on") for c in callbacks_list if isinstance(c, TrainingMonitor)), "off")
 
     # NT-325 (D-074): the preflight, before the first training step: the effective configuration against the
     # requested one, and the knob census (preflight.json in a run directory; PREFLIGHT: block raises).
@@ -433,13 +452,17 @@ def train_and_evaluate(
                 logger.warning("existing weights %s not loaded; training from scratch", cfg.MODEL_PATH,
                                exc_info=True)
         logger.info(f"Training for {actual_epochs} epochs...")
-        history = custom_model.fit(
-            train_ds,
-            validation_data=val_ds,
-            epochs=actual_epochs,
-            callbacks=callbacks_list,
-            verbose=0,
-        )
+        try:
+            history = custom_model.fit(
+                train_ds,
+                validation_data=val_ds,
+                epochs=actual_epochs,
+                callbacks=callbacks_list,
+                verbose=0,
+            )
+        except HardAlarmError:
+            _record_monitor_mode_in_status(run_context, monitor_mode)
+            raise
         # Before anything is predicted, calibrated or saved: serve the best-validation weights.
         weights_epoch, weights_val_loss, weights_source = _serve_best_weights(custom_model, callbacks_list, history)
         n_run = len((getattr(history, "history", None) or {}).get("val_loss", []) or [])
@@ -453,6 +476,7 @@ def train_and_evaluate(
             # (and once more on_train_end), which would otherwise erase the first write above.
             _record_calib_failure_in_status(run_context, _calib_lambdas)
             preflight.record_in_status(run_context, pf_record)
+            _record_monitor_mode_in_status(run_context, monitor_mode)
         # NT-028: nothing loads SCALER_PATH; it is written only as part of a run directory's record
         # (RunContext.create points it there), never into a bare working directory.
         if getattr(run_context, 'run_dir', None) is not None:

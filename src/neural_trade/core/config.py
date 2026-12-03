@@ -836,6 +836,16 @@ class Config:
         "(docs/RUNBOOK.md 'Preflight: reading preflight.json'). A stored config without the key reads as "
         "'block': whether a preflight ran is in the run's preflight.json, not here.",
         unit="name", choices=("block", "warn"))
+    MONITOR_MODE: str = _f(
+        "on", "stability",
+        "the training monitor's mode for this run (NT-334; the detectors of NT-327, D-074, thresholds in the frozen "
+        "configs/monitor_thresholds_v1.yaml). 'on' (default): every detector runs and a hard alarm stops the run. "
+        "'soft': every detector runs and every alarm is recorded, but none stops the run (a hard alarm is written "
+        "with severity 'soft' and its detail says so); for stress studies, LR range tests and stability-harness "
+        "cases. 'off': no detector runs (no monitor callback, no alarms.jsonl, no monitor.json). The mode is "
+        "recorded in monitor.json and in status.json ('monitor_mode'). A stored config without the key reads as "
+        "'on'.",
+        unit="name", choices=("on", "soft", "off"))
 
     # ------------------------------------------------------------------ direction
     FOCAL_ALPHA: float = _f(0.5, "direction", "weight of the DOWN class", unit="fraction", ge=0.0, le=1.0)
