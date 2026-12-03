@@ -4476,6 +4476,8 @@ changes).
     - calibrate per horizon count or normalise the shares by N;
     - correct RUNBOOK's vac_overflow and coherence sentences and the calibration script's docstring;
     - the P3s: the training=True/False forward mismatch, a maths-subprocess error message, the point derivation, the lock's wording.
+  - **Repair round 1 started 2026-12-03 evening:** `implementer-maths` (Opus max, D-077) on `nt-326`. It merges
+    `remediation/plan` first and runs only targeted tests until the fast suite is free (D-048). QA next: qa-deep.
 - **priority / type / role:** P1 / feature / implementer-maths (D-077)
 - **area:**
   - `src/neural_trade/training/preflight.py`;
@@ -4741,7 +4743,7 @@ changes).
 
 ### NT-336
 
-**The reference training step is 4.1% slower than on 2026-10-04: find the change (D-018)**
+**The reference training step is slower than on 2026-10-04 (4.1% first measured, 4.7% on a quiet machine): find the change (D-018)**
 
 - **status:** blocked (2026-12-03): GPU cap reached, acceptance 1 and 3 not met. Experimenter (Sonnet medium, ~214k tokens, 4.5 h wall, about 2.75 GPU-h of the 3.0 cap), `runs/experiments/nt336_bisect/REPORT.md`. The effect reproduces: on a quiet machine 63c72541 / d1f6fa9 = 1.047 (0.1795 against 0.1714 s/step, two runs each). The scan is a plateau of about +3.5 to +6% already at list position 6 (nt-106, 3299839, 1.036 from one clean run), with no clear step after it. So the cause is among the first six first-parent commits (nt-037, nt-104, nt-108, nt-101, nt-097, nt-106) or a base difference; 1 and 3 were not probed. The notebook gap is not measured: one notebook run against two CLI runs that differ by 7.5% on the same code. **The lead's error:** implementer and QA suites ran in parallel with this CPU-sensitive timing; system CPU was 34-60% from 22:50, the same step read +5% to +29%, and about 40% of the runs were unusable (REPORT section 4). RUNBOOK "GPU rules" now forbids it. **Next:** a quiet re-run of d1f6fa9 and positions 1, 3, 6 and 12, three interleaved repeats each, plus the notebook gap, about 1.3 GPU-h, over this item's cap: the owner's question G (STATUS). Without GPU, a read of the six diffs for per-step work can narrow it first. The lead's code read of the six (no GPU): #1 nt-037 adds 369 lines to `custom_model.py`, the per-step gradient-health numbers and the probe's `tf.cond` inside `train_step` (D-026 allowed the health numbers 2%). It is the first suspect, then #5 nt-097 and #6 nt-106, which add indicator work to every forward pass. #2 nt-104 adds model variants, #3 nt-108 the reset seeds, #4 nt-101 a calibration mode that is off by default.
 - **priority / type / role:** P1 / bug / experimenter (the bisection), then implementer (a fix)
@@ -5042,7 +5044,8 @@ changes).
 
 **The hub's data model (phase P0): standard schemas, one generator from repository files, tolerances, the roles registry**
 
-- **status:** todo (filed 2026-12-03 by the lead; the owner approved G0, D-079)
+- **status:** in-progress (2026-12-03 evening): `implementer` (Opus medium) on `nt-349` from 45946645, worktree
+  `D:/Разобрать/nt/nt_349` (filed the same day by the lead; the owner approved G0, D-079)
 - **priority / type / role:** P1 / feature / implementer; QA: `qa` (owner-visible numbers)
 - **area:**
   - new: `docs/hub/schema/*.schema.json`, `docs/hub/model.py`, `docs/hub/roles.json`, `docs/hub/delegation.json`,
@@ -5103,7 +5106,8 @@ changes).
   - `docs/hub/template.html`, replaced by the concept's shell;
   - `docs/hub/viz.js`, moved from `docs/presentation/hub_vision/viz.js`, where the board and the concept then read it;
   - `docs/hub/build.py`, `docs/hub/README.md` (the session-end routine);
-  - `docs/presentation/text_budget.py` (a `hub` profile).
+  - `docs/presentation/text_budget.py` (a `hub` profile);
+  - `docs/hub/content.py` (the glossary).
 - **why:** phase P1 of the hub vision board (D-079). Gate G1 is the owner seeing the desk on real data; gate G2 is the
   owner walking the "owner's morning" journey on the real screens.
 - **acceptance:**
@@ -5127,13 +5131,37 @@ changes).
      against the model's sources.
   7. The Sheet sync and the canvas snapshot keep working, and README's routine says how.
   8. QA renders every module at 1440 and 390 px and looks at them.
-- **source:** D-079; the board's chapter 6 (P1); the concept's screens s1, s2, s4, s5, s6, s8.
+  9. **The «Новичку» module**, ported from the concept's s10. It is kept from today's hub, not a P2 build. It has:
+     - the first-task rule of OPERATING_MODEL "Roles", with the item and a link to its criteria;
+     - the full fast-suite command for this machine, from RUNBOOK;
+     - links to the files at the build commit, with README, CLAUDE.md and OPERATING_MODEL in the map.
+     These close gaps 1, 4 and 8 of the baseline newcomer test (`runs/impl_logs/newcomer/2026-12-03-baseline.md`).
+  10. **The glossary** (`content.py`) gains the terms the newcomer test found undefined: the parts of hygiene
+      (skip-ветка, голова σ, нормированный вход), rv_gauss, contrarian, unmasked AUC, Holm, set A, the timed layout,
+      the NT-032 rule, «якорь + поправка», MVP, LR, Шарп. These are gaps 9, 10, 13 and 14.
+  11. **A blocked item shows «стоит»**, never «в работе», on every module (gap 17).
+  12. **The page is in Russian.** The RAID entries that NT-349 derives from STATUS lines carry English source wording.
+      The page shows them under Russian titles from `content.py`, keyed by the entry's stable id, and the build fails
+      when an entry lacks one.
+  13. Each question shows both marks from the model:
+      - reversible (↺) or hard to undo (⚠), from `content.py` (the lead's judgement);
+      - delegable or reserved to the owner, derived from the never-list (NT-349 follow-up).
+      These are separate properties.
+- **source:** D-079; the board's chapter 6 (P1); the concept's screens s1, s2, s4, s5, s6, s8, s10; the newcomer test.
 
 ### NT-351
 
 **Role holders: the owner's delegate and the newcomer test (D-079)**
 
-- **status:** in-progress (2026-12-03, the lead)
+- **status:** in-progress (2026-12-03, the lead):
+  - done: `owner-delegate.md`, `agent_guard.py` (the hook run on owner-delegate allow, Explore allow, general-purpose
+    deny), OPERATING_MODEL, question J;
+  - done: the baseline newcomer test (`Explore`, about 178k tokens, 8.8 min). Its report and triage are in
+    `runs/impl_logs/newcomer/2026-12-03-baseline.md`: 27 gaps. Fourteen are fixed in the docs, eight go to NT-350's
+    criteria, one to NT-349, and two to NT-352. Criterion 4 is met for the baseline; the test reruns at G2 on the new
+    hub.
+  - The hook's self-test left three entries without a session id in the local agent ledger (19:43:05). They are kept,
+    because the ledger is an audit log, and the counts skip them (NT-349 criterion 6).
 - **priority / type / role:** P1 / governance / lead (agent files, the hook, OPERATING_MODEL); QA: `qa`, batched with
   NT-349
 - **area:** `.claude/agents/owner-delegate.md`, `.claude/hooks/agent_guard.py`, `docs/hub/newcomer_test.md`,
@@ -5150,6 +5178,23 @@ changes).
      `runs/impl_logs/newcomer/`. Every gap it reports becomes a backlog item or a docs fix.
   5. STATUS question J (the delegation level) is asked once, with options, a recommendation and the default `off`.
 - **source:** D-079.
+
+### NT-352
+
+**Docs drift the newcomer test found: the BACKLOG index rows for NT-305 onward, and ROADMAP tracks for the training safety and accuracy work**
+
+- **status:** todo (filed 2026-12-03 by the lead, from the baseline newcomer test, gaps 24 and 25)
+- **priority / type / role:** P3 / docs / lead (the index rows are mechanical and may go to the `tracker`); QA: lead-verified
+- **area:** `docs/BACKLOG.md` (the index table), `docs/ROADMAP.md`
+- **why:**
+  - Pick rule 3(c) uses table order in BACKLOG, but the index table stops at NT-304.
+  - ROADMAP has no place for D-074's training-safety items (NT-325 to NT-329, NT-333, NT-334), nor for the accuracy
+    work of D-069 and D-072, nor a status for MVP-2 to MVP-6.
+- **acceptance:**
+  1. Every item from NT-305 to the newest has an index row in the table's format.
+  2. ROADMAP has a track for D-074 and one for D-069 and D-072, with their items and exit lines, and "Order" places them.
+  3. Every MVP milestone heading shows its status, as MVP-1's does.
+- **source:** `runs/impl_logs/newcomer/2026-12-03-baseline.md`.
 
 ## Done log
 

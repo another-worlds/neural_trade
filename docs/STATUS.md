@@ -45,7 +45,7 @@ round 6, graphics first, after the owner's critique)._
   - NT-347 is filed for the live defects;
   - cost: 8 agents and 2.27M tokens against the ceiling of about 1M stated in advance. The estimate was wrong, and the
     `/research` skill now plans about 300k per agent.
-- **Hub vision board (G0, 2026-12-03; question I):**
+- **Hub vision board (G0 passed 2026-12-03, D-079; question I answered):**
   - the owner's request: a hub built around the work of each role, on industry standards, with the owner's proposals
     criticised (`docs/qa/2026-12-03-hub-vision.md`); the standards research is `docs/research/2026-12-03-hub-vision/`;
   - builders `docs/presentation/hub_vision/` read the repository files. The board, the concept and the owner's personal
@@ -106,11 +106,12 @@ round 6, graphics first, after the owner's critique)._
 
 ## In progress / blocked
 
-- **NT-326 (contract part 2)** is implemented on `nt-326` (b2fa0809). qa-deep: FAIL on criterion 3 only.
-  - Casimir and coherence are exempt from the gradient floor by name, so a dead Casimir passes.
-  - A 4-horizon config is blocked falsely.
-  - Repair round 1 is the next session's first implementer task (BACKLOG NT-326 lists every point). After a PASS:
-    merge, then one slow suite (D-059).
+- **NT-349 (the hub's data model, P0):** `implementer` on `nt-349` since 2026-12-03 evening.
+- **NT-326 (contract part 2), repair round 1:** `implementer-maths` on `nt-326` since 2026-12-03 evening; qa-deep had
+  failed criterion 3 only (a dead Casimir passes; a 4-horizon config is blocked falsely). After a PASS: merge, then one
+  slow suite (D-059).
+- **NT-351 (role holders):** the lead; the delegate and the hook are in, the baseline newcomer test is done
+  (`runs/impl_logs/newcomer/2026-12-03-baseline.md`, 27 gaps triaged).
 - **Blocked:** NT-336 (question G) and NT-335 (the residual in-process weight gap is not reproduced with
   `DETERMINISTIC_GRU` on).
 - **Done tonight with CI green** (run 47010990905 on 4ae1f974): NT-323, NT-327, NT-330, NT-332, NT-328, NT-331, NT-309,
