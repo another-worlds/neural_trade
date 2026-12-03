@@ -11,6 +11,10 @@ orchestration). The question is the skill's argument; if it is empty, ask the ow
    acceptance criteria before any agent runs (owner's rule: criteria before experiments).
 2. **Budget**: state an agent cap (default under 10, the session's workflow size guideline) and a
    token ceiling in the reply before launching; above about 1M projected tokens, ask the owner first.
+   Project from measured runs, not from hope. The hub critique of 2026-12-03 projected 0.7 to 1.0M and
+   used 2.27M: its 8 agents took 200k to 325k tokens each, whether they read the web, the repo or
+   their predecessors' output (`docs/research/2026-12-03-hub-critique/README.md` "Cost"). So plan
+   about 300k per agent, and cut the agent count or the inputs to fit the ceiling.
    No GPU jobs inside a research workflow (GPU work is the experimenter's, under its own caps).
 3. **Author the workflow** (load the `workflow-authoring` skill if its reference is not in context):
    - *Gather*: 3-4 agents in parallel, each a different angle (project docs and runs, git/BACKLOG

@@ -4995,6 +4995,30 @@ changes).
   platform; the fixture goes (D-029: no other use); the stack-outside-the-tape mutation still fails it.
 - **source:** CI of the night of 2026-12-02/03.
 
+### NT-347
+
+**The hub's live defects found by its critique (recs 7 and 8, and the question ages)**
+
+- **status:** todo (waits for the owner's question H; the critique proposes these defect fixes to go first)
+- **priority / type / role:** P2 / bug / lead (the hub is the lead's, D-075); QA: lead-verified with a headless render
+- **area:** `docs/hub/template.html`, `content.py`, `build.py`, `scripts/sheet_sync.py`, `README.md`; the shared Doc «Стек»
+- **why:** the hub critique of 2026-12-03 (`docs/research/2026-12-03-hub-critique/`, workflow wf_ea525545-5c7, page 9) found
+  errors on the owner's page that are not design choices:
+  - two chips of the «Обучение» band sit outside it and cover lines 2-3 of the note (since commit 1f937b7f, hub v4);
+  - the tooltips name the modules `heads` and `sweeps`, which do not exist (`models/head_kit.py`, `experiments/sweep.py`);
+  - the «тормозит» line has a contrast of 4.35:1, below WCAG AA's 4.5:1;
+  - «сеть с гигиеной отстаёт на 0,012» rests on an interval that includes zero;
+  - the Холст tab promises a board read at every session start that the routine does not make;
+  - the Stack Doc lost «примерно» before 0,02 AUC and still says «Ноутбуки 00–09»;
+  - the documented Sheet route can send a payload made before the final build (rec 8);
+  - question ages are counted from the build date, so they freeze between sessions (rec 9, introduced 2026-12-03 by the lead).
+- **acceptance:** (1) a headless render at 1400 and 390 px shows every chip inside its band and no text box over another
+  (the check is scripted and its log committed); (2) every module name in ARCH exists under `src/neural_trade/`;
+  (3) the «тормозит» contrast is at least 4.5:1; (4) the 0,012 claim shows its interval or is gone; (5) the Холст promise
+  is true or reworded, as question H decides; (6) the Doc's two facts are corrected; (7) `sheet_sync.py` refuses a payload
+  whose build hash differs from the current build; (8) question ages count to the viewer's date.
+- **source:** the hub critique, recs 7, 8 and part of 9.
+
 ## Done log
 
 Items closed at earlier milestone reviews: the remediation plan's phases 0, A (M1, M2, M4), B and C, and

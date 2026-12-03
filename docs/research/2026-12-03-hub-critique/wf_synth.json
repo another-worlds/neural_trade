@@ -1,0 +1,1129 @@
+{
+ "answer": "The hub is built the right way: statuses come from BACKLOG, the questions are checked against STATUS, the stack numbers are checked against their sources, and the published page is the same as the built one. But at a glance it misleads its main reader, the owner as CEO. It counts finished activities and shows blocked or paused work as «в работе» (only 1 of the 5 such features is really in progress). It paints «Точность прогноза» 75% green while that goal is not met, and it never says how far the MVP milestones or VISION's yardstick are. It also misses the core of the D-075 brief: none of the owner's report pages is linked. On top of that it keeps no decision trail, freezes between sessions, shows a broken architecture diagram, and carries a hand-copied Stack Doc that has drifted from the page. The surveyed practice points one way: derive goal states and blocked states instead of counting activity, put the bottom line and the open decisions first, link the evidence, show each number with its noise, and reconcile or remove hand-kept copies (sources: portal scorecards, defined status markers and the watermelon warning, MADR and DACI decision records, model cards and the NeurIPS checklist, docs-as-tests and living documentation). Of the 14 ranked recommendations, three need the owner (recs 2, 4 and 11). D-077 defers the hub to the owner's discussion, so only the defect fixes (recs 7 and 8) are proposed to go first. The research meets five of the six SCOPE criteria. Verification is partial: 12 of the 40 cited tools and practices were opened only by the gatherers, and the ranks of five merged recommendations had no adversarial check.",
+ "strengths": [
+  {
+   "title": "Statuses and questions are derived, and the build fails on drift",
+   "detail": "41 of the 52 features take their status from BACKLOG at every build. The «Вопросы» tab must match STATUS in ids, group (live or parked), date asked and numbers. build.py has 19 failure conditions. This works like catalog ingestion with a strict build, and it is stricter than the decision templates surveyed, which are wiki pages that can drift.",
+   "viewpoints": [
+    "maintainer",
+    "decider",
+    "CTO"
+   ],
+   "evidence": [
+    "docs/hub/build.py:51-77, 138-193",
+    "docs/hub/content.py:5-11",
+    "audit measurement: 41/52 statuses derived, 19 raise SystemExit conditions"
+   ]
+  },
+  {
+   "title": "The «Вопросы» tab puts the owner's open decisions in one place",
+   "detail": "The tab shows the 5 live questions first, with a count badge, and folds the 10 parked ones. Each card shows its options, the highlighted recommendation, what it blocks and how long it has waited (amber after 21 days).",
+   "viewpoints": [
+    "decider",
+    "CEO"
+   ],
+   "evidence": [
+    "docs/hub/template.html:152-178, 200, 487-509",
+    "docs/hub/content.py:322-439",
+    "desktop_vopr.png"
+   ]
+  },
+  {
+   "title": "Comparisons keep negative results and name a checked source for every number",
+   "detail": "The Стек tab shows 11 networks in four verdict lanes, «Базы» and «Не берём» included, and 7 builds with their decision ids. The build fails when a number is not in its cited file. None of the tools surveyed has a counterpart to this check (rec 6 tightens it).",
+   "viewpoints": [
+    "CTO",
+    "CEO",
+    "maintainer"
+   ],
+   "evidence": [
+    "docs/hub/content.py:229-286",
+    "docs/hub/build.py:101-126, 231-234",
+    "docs/hub/template.html:411-421",
+    "desktop_stack.png"
+   ]
+  },
+  {
+   "title": "Plain, short Russian and honest wording",
+   "detail": "The page has 226 sentences: mean 8.4 words, longest 19. Latin tokens are 5.2% of words. Uncertainty and failure are stated openly («не подтверждено», «неопределённо», and question G admits Claude's own error). Status is always shown as shape, colour and word together.",
+   "viewpoints": [
+    "CEO",
+    "newcomer",
+    "CTO"
+   ],
+   "evidence": [
+    "audit measurement over DATA in docs/hub/out/hub.html",
+    "docs/hub/content.py:4-5, 229-261, 325-327",
+    "docs/hub/template.html:23-31"
+   ]
+  },
+  {
+   "title": "A first-steps tab that names the sources of truth",
+   "detail": "«Новичку» gives 5 first steps. «Где правда» sends the reader to STATUS, DECISIONS and BACKLOG and calls the page their short view. The tab also lists 8 key paths and a glossary of 9 terms.",
+   "viewpoints": [
+    "newcomer"
+   ],
+   "evidence": [
+    "docs/hub/content.py:288-308",
+    "docs/hub/template.html:512-525",
+    "desktop_start.png",
+    "phone_start.png"
+   ]
+  },
+  {
+   "title": "Co-editing protects the owner's edits",
+   "detail": "sheet_sync stops with exit 2 rather than push over an owner edit that is not merged yet. Board content is read as data and cut to excerpts of at most 70 characters.",
+   "viewpoints": [
+    "maintainer",
+    "decider"
+   ],
+   "evidence": [
+    "docs/hub/scripts/sheet_sync.py:79-99",
+    "docs/hub/scripts/canvas_snapshot.py:10-11, 31-39"
+   ]
+  },
+  {
+   "title": "One light, self-contained page that is the same as what is published",
+   "detail": "The page is 97,937 bytes, makes 0 external requests and is built by a standard-library script. The audit read the published link and found it identical to out/hub.html, apart from the platform wrapper.",
+   "viewpoints": [
+    "maintainer",
+    "CEO",
+    "CTO"
+   ],
+   "evidence": [
+    "docs/hub/build.py:18-23",
+    "audit measurement: page weight, 0 external requests",
+    "Artifact read of claude.ai/artifact/3dCtHYn7JJb8Cm1xAfiUWo diffed with docs/hub/out/hub.html"
+   ]
+  },
+  {
+   "title": "Each shared document names who keeps it",
+   "detail": "The document cards say «ведём вместе» or «ведёт Claude». Google's documentation practice asks for exactly this: a named owner per document.",
+   "viewpoints": [
+    "CEO",
+    "maintainer"
+   ],
+   "evidence": [
+    "docs/hub/content.py:24-31",
+    "desktop_obzor.png"
+   ]
+  }
+ ],
+ "weaknesses": [
+  {
+   "title": "The overview counts activity, not outcome",
+   "detail": "- **Accuracy bar.** «Точность прогноза» is 75% green: 3 of its 4 features are done, and 2 of those 3 statuses are set by hand. Its goal «лучше простых моделей» is not met: STATUS says the network is level with HAR and the logistic model, and its variance head loses to HAR.\n- **MVP milestones.** Only MVP-1 is closed:\n  - MVP-2 waits on NT-050;\n  - MVP-3 on NT-039 and NT-051 (blocked);\n  - MVP-4 on NT-052;\n  - MVP-5 on NT-045;\n  - MVP-6 on NT-060 (off-plan) and NT-061.\n  Even so, «Перебор: быстрый и Optuna» shows «готово».\n- **Yardstick.** VISION's yardstick (dev-fold net Sharpe against the frozen twin and the TA rules) appears nowhere on the page.\n- **Coverage.** 155 of the 218 open backlog items (25 of them P1) are not linked to any hub feature.",
+   "viewpoints": [
+    "CEO",
+    "CTO",
+    "decider"
+   ],
+   "severity": "high",
+   "evidence": [
+    "docs/hub/content.py:115-116, 181-195",
+    "docs/hub/template.html:211, 356-367",
+    "docs/STATUS.md:17-21",
+    "docs/ROADMAP.md:48, 58, 68, 77, 86",
+    "docs/VISION.md:38-55",
+    "docs/hub/data/backlog_items.json (coverage computed by the audit, recomputed by the verifier)",
+    "desktop_obzor.png"
+   ]
+  },
+  {
+   "title": "Blocked, paused and hand-set work shows as «в работе»",
+   "detail": "build.py maps any feature with a done, in-progress or blocked item to «в работе». Of the 5 features shown that way, only 1 has an in-progress item: NT-326, the only in-progress item in BACKLOG. 3 others are desk features whose items stopped in October (2026-10-16 to 2026-10-27), while the Вопросы tab calls the desk paused. The fifth is the hub's own card: its status is set by hand, and BACKLOG has no item for the hub. In «Впереди», «Скорость шага обучения» says «в работе» while NT-336 waits for the owner's answer to G, and «Свежие данные» says «в планах» while it waits for B.",
+   "viewpoints": [
+    "CEO",
+    "decider",
+    "newcomer",
+    "maintainer"
+   ],
+   "severity": "high",
+   "evidence": [
+    "docs/hub/build.py:73-77",
+    "docs/hub/content.py:158-168, 178-179, 198-209, 377",
+    "docs/hub/data/backlog_items.json (in-progress: NT-326 only; NT-336 blocked)",
+    "desktop_obzor.png (tiles 37/5/10; «Впереди» #3 and #5)"
+   ]
+  },
+  {
+   "title": "The owner's report pages and the decision trail are missing",
+   "detail": "The owner asked for the hub to be built from the scattered HTML pages («на их основе»), yet the page links none of them. presentations/ appears only as plain text, and pages 5-8 are not published. STATUS points to page 6 (sections 4.8 and 4.10) as the evidence for D and to page 8 for F; neither is linked. An answered question leaves the tab at the next build, and DECISIONS cannot be browsed from the hub. The DECISIONS index does not show which entries were superseded: the rows of D-036 and D-043 do not point to D-061.",
+   "viewpoints": [
+    "decider",
+    "CEO",
+    "newcomer",
+    "CTO"
+   ],
+   "severity": "high",
+   "evidence": [
+    "docs/DECISIONS.md:1052-1053 (owner verbatim)",
+    "docs/STATUS.md:104, 106",
+    "docs/hub/template.html:231, 519",
+    "docs/hub/build.py:31-36 (the only links: the four hub artifacts)",
+    "Artifact list in the verify stage: pages 1-4 published 2026-09-30, pages 5-8 absent",
+    "docs/DECISIONS.md:52, 59 (index rows of D-036 and D-043, 'See also' empty)"
+   ]
+  },
+  {
+   "title": "The first screen has no bottom line",
+   "detail": "On a phone, the first 844 px hold the header, a two-row tab bar and the document cards. On a desktop, the first screen holds the document cards and the 37/5/10 tiles, which have no target or earlier value to compare with. Live questions reach Обзор only as a tab badge, and nothing says what changed since the last visit. The subtitle sends readers to three documents, but two of them copy the page.",
+   "viewpoints": [
+    "CEO",
+    "decider"
+   ],
+   "severity": "medium",
+   "evidence": [
+    "phone_obzor.png",
+    "desktop_obzor.png",
+    "docs/hub/template.html:194-195, 200, 207-216, 349-354, 532"
+   ]
+  },
+  {
+   "title": "Question cards are thin on reasons and partly unchecked",
+   "detail": "- **Reasons.** Only G states a cost per option. D, F, A and B give no cost, no risk and nothing on what happens while they wait. NT-144 has no recommendation.\n- **Legibility.** The «тормозит» line is 12.5 px text at 4.35:1 contrast on the card, below the 4.5:1 of WCAG AA.\n- **Checks.** For options, the build checks only that the letters are unique and that at most one is recommended. So S, NT-143 and NT-050 show options and a recommendation that no STATUS line holds; NT-050's «Уложить всё в одну ночь» comes from an older STATUS.",
+   "viewpoints": [
+    "decider",
+    "CEO",
+    "maintainer"
+   ],
+   "severity": "medium",
+   "evidence": [
+    "docs/hub/content.py:323-369, 410-438 (NT-144: 425-431)",
+    "docs/hub/template.html:173, 499",
+    "docs/hub/build.py:183-185",
+    "docs/STATUS.md:126-129",
+    "desktop_vopr.png",
+    "contrast computed by the audit and recomputed by the verifier"
+   ]
+  },
+  {
+   "title": "Numbers without their noise, and a source check that proves little",
+   "detail": "- **Noise.** «сеть с гигиеной отстаёт на 0,012» is −0.0124 with a 95% interval of [−0.0277, +0.0028] in its report, with 1 of 5 folds above zero, so it does not support «отстаёт». «+0,055 … подтверждено» leaves out its 97.5% interval of [+0.025, +0.086]. VISION says a number without its noise level is not a finding.\n- **Source check.** The check passes a number found anywhere in the cited file. Applied to arbitrary values, it passes:\n  - in BACKLOG.md: 100 of 100 integers and 81 of 100 two-decimal values;\n  - in DECISIONS.md: 90 of 100 integers.\n- **Other gaps.**\n  - Three builds cite docs/*.md as their number source.\n  - Numbers written as words pass both rules.\n  - The number regex skips the '10' in 'TensorFlow 2.10'.\n  - Texts in template.html are never checked.",
+   "viewpoints": [
+    "CTO",
+    "maintainer",
+    "CEO"
+   ],
+   "severity": "medium",
+   "evidence": [
+    "docs/hub/content.py:231, 234, 245, 266, 276, 280, 325-326, 428",
+    "runs/experiments/funnel_night_v1/REPORT.md:22, 54",
+    "runs/experiments/acc_recheck_v1/REPORT.md:212",
+    "docs/hub/build.py:101-132",
+    "docs/hub/README.md:40-43",
+    "docs/VISION.md 'Noise-aware statistics'"
+   ]
+  },
+  {
+   "title": "The architecture diagram is broken on desktop and cut on a phone",
+   "detail": "The «Обучение» band is 413 px wide, but its five chips run to about x 1034. Two chips, «Детекторы и живая панель» and «Здоровье и стенд», sit outside the band and cover lines 2-3 of the note. The defect came in with commit 1f937b7f (hub v4) and survived v5 and v6. On a phone the diagram (min-width 860 px) and the builds table (min-width 780 px) are cut off. The diagram has no legend and no labels on its arrows. Its tooltips name the modules `heads` and `sweeps`, which do not exist; the real ones are models/head_kit.py and experiments/sweep.py.",
+   "viewpoints": [
+    "CTO",
+    "maintainer",
+    "newcomer"
+   ],
+   "severity": "medium",
+   "evidence": [
+    "desktop_stack.png",
+    "phone_stack.png",
+    "docs/hub/template.html:101, 117, 432-434, 455-467",
+    "docs/hub/content.py:213-225",
+    "git log -S (1f937b7f added the two chips)",
+    "module check under src/neural_trade in the verify stage"
+   ]
+  },
+  {
+   "title": "No view of health, risks or spend",
+   "detail": "The hub shows no CI result, no list of known defects and no list of blocked work. The 4.7% slower training step appears only as an upcoming task and inside question G. The TF 2.10 security exposure appears only in parked questions. STATUS keeps GPU hours and an agent token ledger, and the 2026-12-03 Q&A record gives about 6M tokens for one night. But STATUS is rewritten every session and the hub shows none of it, although D-077 promises the owner a cost comparison across sessions.",
+   "viewpoints": [
+    "CTO",
+    "CEO",
+    "decider"
+   ],
+   "severity": "medium",
+   "evidence": [
+    "docs/STATUS.md:10-16, 25-30, 57-71",
+    "docs/hub/content.py:202, 325",
+    "docs/qa/2026-12-03-organisation.md:24",
+    "docs/DECISIONS.md:1132-1133"
+   ]
+  },
+  {
+   "title": "The newcomer path stops before 'how do I run it'",
+   "detail": "«Как запустить» describes what runs but gives no command and no link. The 8 key paths are plain text, although the repository is public. The glossary has 9 terms, while LR, CI, GRU, σ, MVP, бэктест, голова, калибровка, Optuna, NaN, EMA, cuDNN and JEPA stay undefined. The glossary's own entry «Гигиена сети» is explained with the undefined «skip-ветка» and «голова σ». On a phone only 2 of the 8 plan columns are visible. Russian words break mid-word because the page uses overflow-wrap:anywhere with no hyphens and no lang attribute.",
+   "viewpoints": [
+    "newcomer",
+    "CEO"
+   ],
+   "severity": "medium",
+   "evidence": [
+    "docs/hub/content.py:72, 215, 231, 248 (σ used outside the glossary), 290-292, 298-308",
+    "docs/hub/template.html:73, 93, 183, 512-523",
+    "phone_plan.png",
+    "desktop_start.png",
+    "docs/DECISIONS.md:697 (the repository is public)"
+   ]
+  },
+  {
+   "title": "The page freezes between sessions, and its stamp names the wrong commit",
+   "detail": "- **Ages.** Question ages are counted from the build date, so G says «задан сегодня» until the next build.\n- **One date for everything.** A single «Обновлено» date covers every tab, changed or not.\n- **Stamp.** The stamp takes HEAD before the session-end commit, so it names a commit that does not contain the page's content. v6 first named d39817ba and needed the one-line re-stamp commit 2311b06c.\n- **Sheet revision.** The Sheet's revision is stored but not shown.",
+   "viewpoints": [
+    "decider",
+    "CEO",
+    "maintainer"
+   ],
+   "severity": "medium",
+   "evidence": [
+    "docs/hub/template.html:492, 532",
+    "docs/hub/build.py:242",
+    "docs/hub/README.md:64-70",
+    "git show --stat 2311b06c",
+    "docs/hub/data/sheet_pushed.json:2",
+    "desktop_vopr.png"
+   ]
+  },
+  {
+   "title": "The Stack Doc is an unchecked copy that has drifted",
+   "detail": "The Doc repeats 18 rows of the Стек tab. 9 of them differ after punctuation is normalised, and all 18 differ strictly. It drops «примерно» from «примерно на 0,02 AUC», which commit 0b84f81b claimed to fix. It still says «Ноутбуки 00–09», although notebook 10 exists. It carries at least 8 hand-typed numbers that the D-074 number check never sees. It reached revision 19 in about 1.5 days.",
+   "viewpoints": [
+    "CTO",
+    "maintainer"
+   ],
+   "severity": "medium",
+   "evidence": [
+    "D:/Разобрать/nt/nt_qa/hub_critique/stack_doc.md:1, 19-32, 23-30, 42, 81, 100-102",
+    "docs/hub/content.py:279",
+    "git show 0b84f81b",
+    "notebooks/10_live_training_panel.ipynb"
+   ]
+  },
+  {
+   "title": "A long manual routine with failure modes nobody would notice",
+   "detail": "- **Size.** The session-end routine has 7 steps: 10-12 operations every session, up to about 20 with the conditional ones, across five tool families.\n- **No automatic checks.** No test, workflow or script references docs/hub. The page is looked at in a browser only when the layout code changes.\n- **Sheet route.** The documented route can send a payload made before the rebuild and then record the new build as pushed. After the first owner edit, that would leave a wrong baseline for every later sync. A stale out/sheet_payload.json is already on disk.",
+   "viewpoints": [
+    "maintainer",
+    "decider"
+   ],
+   "severity": "medium",
+   "evidence": [
+    "docs/hub/README.md:50-70 (step 4: line 64)",
+    "docs/hub/scripts/sheet_sync.py:34, 99, 115, 128-130, 143-147",
+    "docs/hub/out/sheet_payload.json",
+    "audit grep of tests/, .github/, scripts/: 0 references"
+   ]
+  },
+  {
+   "title": "The Холст tab promises a read that does not happen and mirrors frozen counts",
+   "detail": "The tab says «В начале каждой сессии Claude читает холст», but only the session-end routine reads the board. Its counts and the line «Доска прочитана …» stop updating between reads. Neither co-edited document has an owner edit yet: Sheet revisions 6-8 all came from the lead's pushes, and the board has held one item since it was created.",
+   "viewpoints": [
+    "decider",
+    "maintainer"
+   ],
+   "severity": "low",
+   "evidence": [
+    "docs/hub/template.html:266-275, 474-481",
+    "docs/hub/README.md:54-57",
+    "CLAUDE.md 'Start of every session' (no board step)",
+    "git log docs/hub/data/sheet_pushed.json and docs/hub/data/canvas.json",
+    "desktop_holst.png"
+   ]
+  },
+  {
+   "title": "Small traps in hand-set content and a hidden style dependency",
+   "detail": "v8 «Сеть от информации» is labelled «следующий шаг», and its features carry hand-set statuses, although question D and the lead's proposal to turn to predictive power are both unanswered. 11 of the 52 statuses are set by hand and no check covers them. The build copies its style from page 5 every time it runs, so editing page 5 silently restyles the hub.",
+   "viewpoints": [
+    "CEO",
+    "decider",
+    "maintainer"
+   ],
+   "severity": "low",
+   "evidence": [
+    "docs/hub/content.py:11, 56-58, 76-77, 193-194",
+    "docs/hub/build.py:28, 250",
+    "docs/DECISIONS.md:1134-1135 (D-077 'Not answered')"
+   ]
+  }
+ ],
+ "practices": [
+  {
+   "area": "internal developer portals and documentation hubs",
+   "name": "Backstage Software Catalog",
+   "lesson": "Keeps each component's metadata in a file next to its code; the owning team maintains it, and the portal ingests it after each merge. The hub ingests statuses and questions this way (equal), but re-types versions, networks and builds by hand in content.py (worse). A small structured header in each study REPORT, read by build.py, would make the Stack numbers exact by construction.",
+   "sources": [
+    "https://backstage.io/docs/features/software-catalog/ (opened by a gatherer only)"
+   ]
+  },
+  {
+   "area": "internal developer portals and documentation hubs",
+   "name": "Backstage Tech Insights",
+   "lesson": "Re-collects facts on a cron schedule and keeps them for a set lifetime, so its checks stay current between edits. The hub is evaluated only at session end, so question ages and «Обновлено» freeze (worse). Count the ages when the page is viewed, and warn when the page is stale.",
+   "sources": [
+    "https://raw.githubusercontent.com/backstage/community-plugins/main/workspaces/tech-insights/plugins/tech-insights-backend/README.md"
+   ]
+  },
+  {
+   "area": "internal developer portals and documentation hubs",
+   "name": "Scorecards: Port and Cortex",
+   "lesson": "Both grade each entity by rules grouped into levels. Cortex re-evaluates continuously (every 4 hours by default), keeps scorecards as code, and adds deadlines through Initiatives. The hub's bars count finished features instead of testing whether a section's goal holds, and 11 of its 52 statuses are hand-set with no completeness rule (worse). 'Decide by' deadlines on the questions would change how the owner is asked, so they need the owner.",
+   "sources": [
+    "https://docs.port.io/promote-scorecards/",
+    "https://docs.cortex.io/standardize/scorecards"
+   ]
+  },
+  {
+   "area": "docs-as-code and documentation frameworks",
+   "name": "Backstage TechDocs (docs-like-code)",
+   "lesson": "Docs are Markdown kept with the code, built from the repository and shown where the reader already is. The hub page works this way (equal). The Stack Doc does not: it lives only in claude.ai, with hand-typed numbers and no check (worse).",
+   "sources": [
+    "https://backstage.io/docs/features/techdocs/"
+   ]
+  },
+  {
+   "area": "docs-as-code and documentation frameworks",
+   "name": "Material for MkDocs (git dates and source links)",
+   "lesson": "Shows each page's last-update date, taken from git, and 'view source' and 'edit' links. The hub has one build date for every tab and cites files as plain text (worse). Borrow the features, not the site: a docs site would break D-075's single page.",
+   "sources": [
+    "https://squidfunk.github.io/mkdocs-material/setup/adding-a-git-repository/ (opened by a gatherer only)"
+   ]
+  },
+  {
+   "area": "docs-as-code and documentation frameworks",
+   "name": "Documentation owners and freshness dates (Software Engineering at Google, ch. 10)",
+   "lesson": "Treats docs like code: each has a named owner, a freshness date and a 'last reviewed by' line. The hub names each document's keeper (equal), but shows a review date only for the board (worse).",
+   "sources": [
+    "https://abseil.io/resources/swe-book/html/ch10.html"
+   ]
+  },
+  {
+   "area": "docs-as-code and documentation frameworks",
+   "name": "Diataxis",
+   "lesson": "Splits docs into tutorials, how-tos, reference and explanation, so a reader who wants to do something gets steps. «Новичку» has explanation and reference, but «Как запустить» describes instead of instructing (worse). Link it to the RUNBOOK first-run section and notebook 01.",
+   "sources": [
+    "https://diataxis.fr/ (opened by a gatherer only)",
+    "https://diataxis.fr/compass/ (opened by a gatherer only)"
+   ]
+  },
+  {
+   "area": "docs-as-code and documentation frameworks",
+   "name": "C4 model (system context and notation)",
+   "lesson": "Draws the system as one box among its people and outside systems, for technical and non-technical readers alike. Its notation asks for a title, a key, labelled one-way arrows and explained acronyms. The hub's only diagram shows the inside of the system, with no key, unlabelled arrows and unexplained acronyms, and its hand-placed «Обучение» band broke (worse).",
+   "sources": [
+    "https://c4model.com/diagrams/system-context (opened by a gatherer only)",
+    "https://c4model.com/diagrams/notation"
+   ]
+  },
+  {
+   "area": "docs-as-code and documentation frameworks",
+   "name": "arc42",
+   "lesson": "An adaptable 12-section architecture template that includes 'Risks & Technical Debt', quality requirements and a glossary. The Стек tab covers strategy, building blocks, decisions and the glossary (equal), but has no list of risks or technical debt (worse).",
+   "sources": [
+    "https://arc42.org/overview (opened by a gatherer only)"
+   ]
+  },
+  {
+   "area": "docs-as-code and documentation frameworks",
+   "name": "Vale prose linter (conditional rule)",
+   "lesson": "A prose linter. Its conditional check flags an acronym that has no definition. The hub enforces only 'no digits': 16 acronyms reach the page, and the glossary defines 2 of them (worse). Write the same rule as a regex in build.py: Vale on Russian text is unverified, and installing it would need the owner.",
+   "sources": [
+    "https://docs.vale.sh/checks/conditional"
+   ]
+  },
+  {
+   "area": "docs-as-code and documentation frameworks",
+   "name": "lychee link checker",
+   "lesson": "Checks every link in Markdown or HTML, runs in CI and exits with code 2 on a broken link. build.py never checks the document links, the file map or the Doc's GitHub links (worse). Check the paths and links in the data at build time, and check the private claude.ai links with the Artifact tool.",
+   "sources": [
+    "https://github.com/lycheeverse/lychee"
+   ]
+  },
+  {
+   "area": "decision records",
+   "name": "Architecture Decision Records (Nygard, 2011)",
+   "lesson": "One numbered record per decision, each with a status; a reversed decision is kept and marked superseded. DECISIONS.md is richer, with verbatim owner quotes and evidence (better). But its index does not show which entries were superseded, and the hub shows no decisions at all (worse).",
+   "sources": [
+    "https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions"
+   ]
+  },
+  {
+   "area": "decision records",
+   "name": "MADR 4.0.0",
+   "lesson": "Lists the decision drivers, gives each option 'Good, because / Bad, because', and states how the choice will be checked. The hub's cards give options and one recommendation, and only G gives a cost per option (worse).",
+   "sources": [
+    "https://adr.github.io/madr/"
+   ]
+  },
+  {
+   "area": "decision records",
+   "name": "log4brains",
+   "lesson": "Builds a searchable timeline of decisions from the ADRs in git, in CI; a record never changes except for its status. The hub drops an answered question at the next build and keeps no trail (worse). A short strip of recent owner decisions is enough, not a full site; log4brains' maintenance status is unknown.",
+   "sources": [
+    "https://github.com/thomvaill/log4brains"
+   ]
+  },
+  {
+   "area": "decision records",
+   "name": "DACI decision template (Atlassian)",
+   "lesson": "Names one approver and records the status, impact, due date, a colour-coded cost per option and the outcome. The hub's build-enforced match with STATUS is stricter than a wiki page (better). It lacks the impact and a cost per option (worse).",
+   "sources": [
+    "https://www.atlassian.com/software/confluence/templates/decision"
+   ]
+  },
+  {
+   "area": "decision records",
+   "name": "One-way and two-way doors (Amazon 2015 shareholder letter)",
+   "lesson": "Decisions that cannot be undone are made slowly and carefully; reversible ones are made fast by one person or a small group. The hub treats all questions alike, and the parked ones have waited 48-57 days (worse). A tag saying whether a choice can be undone is cheap. Letting the lead act on a reversible question after a stated date would change the escalation rules, so that part needs the owner.",
+   "sources": [
+    "https://www.sec.gov/Archives/edgar/data/1018724/000119312516530910/d168744dex991.htm"
+   ]
+  },
+  {
+   "area": "roadmap and executive status",
+   "name": "Now / Next / Later roadmap (ProdPad)",
+   "lesson": "A roadmap without dates, in three horizons of falling certainty, with every initiative tied to an objective. Each hub section has a goal (equal). But «Впереди» mixes current, next and after-MVP work in one list and hides which items wait on the owner (worse).",
+   "sources": [
+    "https://www.prodpad.com/blog/invented-now-next-later-roadmap/"
+   ]
+  },
+  {
+   "area": "roadmap and executive status",
+   "name": "Defined status markers (Atlassian Loop; UK IPA delivery confidence)",
+   "lesson": "The Loop has a team agree its status definitions in advance and get the decision maker's sign-off. The IPA treats delivery confidence as a reviewer's judgement, 'not a calculation'. The hub has three mechanical states and shows blocked work as «в работе» (worse). A goal state would be a judgement, so its rule must be written down and the owner should sign it off.",
+   "sources": [
+    "https://atlassian.com/dam/jcr:d164f7ba-1fe7-4c1f-bec7-22967945c8b4/Loop-Technique_3-3_define-your-status-markers.pdf",
+    "https://assets.publishing.service.gov.uk/government/uploads/system/uploads/attachment_data/file/638436/delivery_confidence_guide_for_review_teams.pdf"
+   ]
+  },
+  {
+   "area": "roadmap and executive status",
+   "name": "Watermelon status",
+   "lesson": "A status that is green outside and red inside: a measure of activity reads green while the outcome is red. «Точность прогноза» is this case: its bar is 75% green while its goal is not met.",
+   "sources": [
+    "https://learn.microsoft.com/en-us/archive/blogs/anitag/theres-no-room-for-watermelons"
+   ]
+  },
+  {
+   "area": "roadmap and executive status",
+   "name": "Hill Charts (Shape Up, chapter 13)",
+   "lesson": "Separates figuring out the approach (uphill) from carrying out known steps (downhill). Task counts mislead, and 'a dot that doesn't move is effectively a raised hand'. The hub weighs an open research question the same as a known engineering task, and no status shows its age (worse).",
+   "sources": [
+    "https://basecamp.com/shapeup/3.4-chapter-13"
+   ]
+  },
+  {
+   "area": "roadmap and executive status",
+   "name": "Project updates with a health value (Linear)",
+   "lesson": "Each update is dated and carries a health value (on track, at risk, off track); the updates are kept as a history, with scheduled reminders. The hub shows only the current state, with no health value and no history (worse). A short session update generated from STATUS would fill the gap.",
+   "sources": [
+    "https://linear.app/docs/initiative-and-project-updates"
+   ]
+  },
+  {
+   "area": "roadmap and executive status",
+   "name": "Bottom line first (Amazon narrative memos)",
+   "lesson": "The memo puts the conclusion and the request first and is read before any discussion. The hub's first screen is navigation and counts (worse). A two-to-three-sentence «Главное» block would fix it. The Army source usually cited for 'bottom line up front' was not opened.",
+   "sources": [
+    "https://www.sec.gov/Archives/edgar/data/1018724/000119312518121161/d456916dex991.htm"
+   ]
+  },
+  {
+   "area": "roadmap and executive status",
+   "name": "Stephen Few's dashboard pitfalls (2006)",
+   "lesson": "A dashboard fits on one screen, gives every number its context ('compared to what?') and does not spend the prime top-left on navigation. Обзор is 1,755 px tall on a desktop, starts with navigation cards, and «37 готово» has no target or earlier value (worse).",
+   "sources": [
+    "https://www.perceptualedge.com/articles/Whitepapers/Common_Pitfalls.pdf"
+   ]
+  },
+  {
+   "area": "roadmap and executive status",
+   "name": "Information radiator (Cockburn; Agile Alliance)",
+   "lesson": "A display placed where everyone sees it, showing the latest state at a glance. The hub is a page the owner must open behind a private link, and it freezes between sessions (worse). Count ages at view time, and put the bottom line in the session-end message.",
+   "sources": [
+    "https://www.agilealliance.org/glossary/information-radiators/"
+   ]
+  },
+  {
+   "area": "ML dashboards and experiment tracking",
+   "name": "Experiment trackers: W&B Reports and MLflow Model Registry",
+   "lesson": "W&B reports put charts of logged metrics beside the written findings. MLflow gives model versions a movable 'champion' alias and tags, and links each version to the run that produced it. The Стек lanes work like registry stages (equal). But the hub has no quality chart, and a card shows no version, date, commit or link (worse).",
+   "sources": [
+    "https://docs.coreweave.com/guides/reports/ (opened by a gatherer only)",
+    "https://mlflow.org/docs/latest/ml/model-registry/ (opened by a gatherer only)"
+   ]
+  },
+  {
+   "area": "ML dashboards and experiment tracking",
+   "name": "DVC metrics diff",
+   "lesson": "Lists only the metrics that changed between two git revisions. The hub has no 'what changed since the last build' (worse).",
+   "sources": [
+    "https://doc.dvc.org/command-reference/metrics/diff"
+   ]
+  },
+  {
+   "area": "ML dashboards and experiment tracking",
+   "name": "Model cards (Mitchell et al., 2019)",
+   "lesson": "A short card for each model: its intended and out-of-scope uses, its metrics with their uncertainty, its known bugs and caveats. The hub has no card for the default network, and the network's known defects appear nowhere (worse).",
+   "sources": [
+    "https://arxiv.org/abs/1810.03993 (opened by a gatherer only)"
+   ]
+  },
+  {
+   "area": "ML dashboards and experiment tracking",
+   "name": "Datasheets for datasets (Gebru et al.)",
+   "lesson": "Records each dataset's motivation, composition, collection and limits. The hub's facts about the data are spread over six places, and the long file's provenance problem reached the owner late, as question B (worse).",
+   "sources": [
+    "https://arxiv.org/abs/1803.09010 (opened by a gatherer only)"
+   ]
+  },
+  {
+   "area": "ML dashboards and experiment tracking",
+   "name": "NeurIPS paper checklist",
+   "lesson": "Asks for error bars with their method, the compute used per experiment, and the limitations. The hub's stack numbers drop their intervals (worse). Question G does state the GPU time spent and still needed (equal).",
+   "sources": [
+    "https://neurips.cc/public/guides/PaperChecklist"
+   ]
+  },
+  {
+   "area": "documentation maintained by AI agents",
+   "name": "Agent instruction files: AGENTS.md and Claude Code path-scoped rules",
+   "lesson": "AGENTS.md is a README for agents next to the code, and the nearest file wins. Claude Code loads `.claude/rules` files that carry `paths` only when matching files are touched; CLAUDE.md only informs, and a PreToolUse hook is what enforces. The hub enforces its rules in code (better), but its written rules reach an agent only through /handoff (worse). A short rule for docs/hub/** that points to the README would fix that. A hook that blocks publishing would live in settings.json, which only the owner applies.",
+   "sources": [
+    "https://agents.md/ (opened by a gatherer only)",
+    "https://code.claude.com/docs/en/memory"
+   ]
+  },
+  {
+   "area": "documentation maintained by AI agents",
+   "name": "Microsoft Learn principles for AI-generated content",
+   "lesson": "A human author reviews AI-generated content; it is published only after passing validation tests, and it says that AI helped write it. The hub has the validation step (the build) and names who keeps each document (equal), but no human reviews a publish (worse). A short change note per publish and «проверено владельцем» dates would make review after the fact cheap. A gate before publishing would change D-075, so it needs the owner.",
+   "sources": [
+    "https://learn.microsoft.com/en-us/principles-for-ai-generated-content"
+   ]
+  },
+  {
+   "area": "documentation maintained by AI agents",
+   "name": "Docs as tests (Doc Detective)",
+   "lesson": "Runs the actions a document describes against the real product and reports PASS or FAIL. The hub tests its facts but not how it renders (worse). Doc Detective has no layout or containment check, so the hub's render check must be custom code (Playwright).",
+   "sources": [
+    "https://github.com/doc-detective/doc-detective"
+   ]
+  },
+  {
+   "area": "documentation maintained by AI agents",
+   "name": "Living Documentation (Martraire, 2019)",
+   "lesson": "Docs that change as fast as the code, with a reconciliation test for every duplicated copy. The hub's statuses and questions are reconciled with their sources (equal). The Stack Doc is not (worse).",
+   "sources": [
+    "https://www.informit.com/store/living-documentation-continuous-knowledge-sharing-by-9780134689326 (opened by a gatherer only; table of contents)"
+   ]
+  },
+  {
+   "area": "documentation maintained by AI agents",
+   "name": "Keep a Changelog 1.1.0 and release-please",
+   "lesson": "Keep a Changelog is a curated changelog: latest first, with dates and types of change. release-please drafts it from commit prefixes in a pull request that a person merges. The hub's versions run oldest first, with month ranges for dates (worse). None of the last 300 commit subjects uses a Conventional Commits prefix, so 'what changed' has to come from diffs of the backlog and the page data. A person-merged gate before publishing would change D-075, so it needs the owner.",
+   "sources": [
+    "https://keepachangelog.com/en/1.1.0/",
+    "https://github.com/googleapis/release-please (opened by a gatherer only)"
+   ]
+  }
+ ],
+ "recommendations": [
+  {
+   "rank": 1,
+   "title": "Show the real state of work: «стоит» with its reason, derived, never hand-set",
+   "what": "- **Status rule** (build.py:73-77): «в работе» only when an item is in progress. A new derived state «стоит» applies when:\n  - an item is blocked;\n  - a live question blocks it;\n  - a track has stopped: some items done, the rest todo, none in progress.\n  The card names the reason: «ждёт ответа G», «заблокировано» or «трек на паузе».\n- **Question links.** Give each question a `blocks` list of item ids, checked against BACKLOG.\n- **No hand-set live statuses.** The build refuses any hand-set status other than «готово». File a BACKLOG item for the hub and one for «якорь + поправка». v8's cards take their state from question D («предложение, ждёт ответа на D») instead of «следующий шаг».\n- **«Впереди».** Group it into Сейчас / Дальше / Позже, and tag each card with its section goal and the question it waits for.\n- **Look.** «стоит» gets its own colour and shape in the status labels, the legend and the Sheet dropdown. sheet_sync re-sends the dropdown only when the row count changes, so that code changes too.",
+   "why": "The tile «5 функций в работе» is right for only 1 of the 5. Three are desk features stopped since October, and one is the hub's own card with a hand-set status. «Скорость шага обучения» says «в работе» while NT-336 waits for the owner's answer to G. «Свежие данные» says «в планах» while it waits for B. So the owner cannot see that the next move is his. Comparable practice:\n- Hill Charts treat a dot that does not move as a raised hand.\n- Atlassian's Loop defines status markers in advance.\n- A Now/Next/Later roadmap ties each item to an objective.",
+   "viewpoints": [
+    "CEO",
+    "decider",
+    "newcomer",
+    "maintainer"
+   ],
+   "impact": "high",
+   "effort": "M (core S: blocked and idle work becomes «стоит»)",
+   "risks": "- One more state to support in the build, the template and the Sheet.\n- The idle rule marks a track paused on purpose as «стоит». That is true, but the card needs the reason line.\n- The page turns less green.\n- The two definitions appear in the co-edited Sheet, so show them to the owner; the Loop asks the decision maker to sign them off.",
+   "decision_check": "- D-013/D-028: no notebook change.\n- D-014: «стоит» is a bad outcome, so it gets a status colour plus a shape.\n- D-074 point 4: states are derived from BACKLOG and the question links; none is typed.\n- D-075 content: statuses follow the backlog (reading 3), dropped items stay hidden, no digits. The Sheet accepts the new value without overwriting owner edits (reading 4). Republishing is unchanged.\n- D-077: off-plan items stay todo; v8's label follows D-077 'Not answered'.\n- Like every change that is not a defect fix, it waits for the owner's hub discussion (D-077 point 5).",
+   "needs_owner": false,
+   "sources": [
+    "https://atlassian.com/dam/jcr:d164f7ba-1fe7-4c1f-bec7-22967945c8b4/Loop-Technique_3-3_define-your-status-markers.pdf",
+    "https://assets.publishing.service.gov.uk/government/uploads/system/uploads/attachment_data/file/638436/delivery_confidence_guide_for_review_teams.pdf",
+    "https://basecamp.com/shapeup/3.4-chapter-13",
+    "https://www.prodpad.com/blog/invented-now-next-later-roadmap/"
+   ],
+   "hub_evidence": [
+    "docs/hub/build.py:73-77",
+    "docs/hub/content.py:56-58, 76-77, 158-168, 178-179, 193, 198-209, 377",
+    "docs/hub/data/backlog_items.json (in-progress: NT-326 only; NT-336 blocked)",
+    "docs/hub/scripts/sheet_sync.py:124",
+    "desktop_obzor.png (tiles 37/5/10; «Впереди» #3 and #5)"
+   ]
+  },
+  {
+   "rank": 2,
+   "title": "Gather the owner's report pages and a short decision trail",
+   "what": "- **Report pages.** Add a «Отчёты и решения» strip on Обзор and a list on Новичку. Each owner page gets its date, one line on what it shows, its state (актуально / история) and the questions it informs.\n- **Links.** Link pages 1-4 by their existing artifact links. Carry pages 5-8 as supporting files of the hub's link, or publish them as their own artifacts, as the owner chooses; together they are about 740 KB, self-contained, lang=ru, with no external scripts. Link D to page 6 (#fork, #decision) and F to page 8 (#decision). The build fails when a linked file or anchor is missing.\n- **Decision trail.** A strip of the latest owner decisions: id, title, date and «в силе» or «частично заменено D-xxx», so an answered question has a visible outcome. Derive the state from the index's 'See also' column and the entries' 'Supersedes' lines, so DECISIONS stays append-only. First fill the missing links: D-036 and D-043 should point to D-061.",
+   "why": "The owner's request behind D-075 was to build the hub from the scattered HTML pages («наши HTML'ки сейчас разрозненны … на их основе»), yet the page links none of them. STATUS cites pages 6 and 8 as the evidence for D and F. An answered question leaves the tab and DECISIONS cannot be browsed, so the decider cannot see what was settled. Comparable practice:\n- Nygard's ADRs keep superseded records with their status.\n- log4brains builds a decision timeline from git.\n- Backstage shows the docs where the reader already is.",
+   "viewpoints": [
+    "decider",
+    "CEO",
+    "newcomer",
+    "CTO"
+   ],
+   "impact": "high",
+   "effort": "M (linking and carrying the pages alone: S-M)",
+   "risks": "- D-075's permission covers four Artifacts only.\n- Carried pages must be re-sent whenever they are rebuilt, and links between files of one Artifact are untried in the claude.ai viewer.\n- Page 6 once quoted two settings from memory, so each page must pass its own number check before it is carried.\n- Pages 1-4 are in English and from an earlier stage: label them «история».\n- The decision strip adds one more derivation to maintain.",
+   "decision_check": "- D-075 permission: it covers four Artifacts only, so carrying or publishing pages 5-8 needs the owner, and the global rule also says to ask before publishing. Linking the already-published pages 1-4 does not.\n- D-075 content: one line per page, no digits beyond ids, no specs.\n- D-074 point 4: the pages are built from data files, and the strip derives from DECISIONS.\n- D-077: answered questions still leave the tab, answers stay in the chat, and the trail is a separate strip.\n- D-013/D-028: notebooks stay the living interface; they are linked, not replaced.\n- D-014: the pages keep their own look.",
+   "needs_owner": true,
+   "sources": [
+    "https://github.com/thomvaill/log4brains",
+    "https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions",
+    "https://backstage.io/docs/features/techdocs/"
+   ],
+   "hub_evidence": [
+    "docs/DECISIONS.md:1052-1053",
+    "docs/STATUS.md:104, 106",
+    "docs/hub/template.html:231, 519",
+    "docs/hub/build.py:31-36",
+    "Artifact list in the verify stage: pages 1-4 published 2026-09-30, pages 5-8 absent",
+    "presentations/5_strategy_vision.html to 8_training_control.html: 739,485 B together; anchors 'fork' and 'decision'",
+    "docs/DECISIONS.md:52, 59 (D-036 and D-043 rows with no link to D-061)"
+   ]
+  },
+  {
+   "rank": 3,
+   "title": "Put the bottom line on the first screen",
+   "what": "Open Обзор with a «Главное» block, with no digits:\n- (a) «Где мы против цели»: one sentence summarising STATUS 'Model quality' (later taken from rec 4's goal state), linked to its report. Today: «Сеть пока не лучше простых моделей».\n- (b) «Нужно ваше решение»: the live question letters and titles, each linked to its card.\n- (c) «С прошлой сборки»: at most five lines, newest first: items done, new «стоит» items, questions asked or answered, decisions added. Build it by comparing the DATA blob of the last committed out/hub.html with the new build.\nMove the 37/5/10 tiles to План and the document cards below the sections, and drop «Подробности — в трёх документах ниже». In the session-end message, repeat (a) next to the hub link.",
+   "why": "On a phone the first 844 px hold the header, two rows of tabs and the document cards; on a desktop, the document cards and activity counts. Live questions reach Обзор only as a badge, and nothing says what changed. Comparable practice:\n- Few warns against spending the prime top-left on navigation and against numbers with no 'compared to what'.\n- Amazon's memos put the conclusion first.\n- DVC's metrics diff and Keep a Changelog show only what changed, newest first.\n- Linear's updates pair a health value with the change.",
+   "viewpoints": [
+    "CEO",
+    "decider",
+    "CTO"
+   ],
+   "impact": "high",
+   "effort": "M",
+   "risks": "- Sentence (a) is the lead's summary and could spin. Store a hash of the STATUS 'Model quality' line, and fail the build when that line changes but (a) was not re-confirmed.\n- The comparison needs out/hub.html to stay tracked in git, so do not untrack it.\n- The block must stay short.",
+   "decision_check": "- D-075 content: no digits; dropped items never appear in (c); the page-5 look stays and only the order changes. Republishing is unchanged.\n- D-074 point 4: every line comes from committed files or a checked STATUS line.\n- D-077: the strip only links to the tab, which stays the questions' home; answers stay in the chat.\n- D-014: no new figure, and status marks keep their shape and colour.\n- D-013/D-028: none.\n- CLAUDE.md 'Talking to the owner': the chat still gives only the count of open questions.",
+   "needs_owner": false,
+   "sources": [
+    "https://www.perceptualedge.com/articles/Whitepapers/Common_Pitfalls.pdf",
+    "https://www.sec.gov/Archives/edgar/data/1018724/000119312518121161/d456916dex991.htm",
+    "https://doc.dvc.org/command-reference/metrics/diff",
+    "https://keepachangelog.com/en/1.1.0/",
+    "https://linear.app/docs/initiative-and-project-updates",
+    "https://www.agilealliance.org/glossary/information-radiators/"
+   ],
+   "hub_evidence": [
+    "phone_obzor.png",
+    "desktop_obzor.png",
+    "docs/hub/template.html:194-195, 200, 207-216, 349-354, 532",
+    "docs/STATUS.md:17-21",
+    "docs/hub/.gitignore:2 (backlog_items.json ignored; out/hub.html tracked)"
+   ]
+  },
+  {
+   "rank": 4,
+   "title": "Measure goals and MVP milestones, not activity",
+   "what": "Keep each section's feature bar, and add:\n- **An MVP strip:** one segment per milestone, MVP-1 to MVP-6, closed or open, with its open exit items and the question or state each waits for. Take the ids from the ROADMAP **Exit:** lines only, and check them against backlog statuses.\n- **The yardstick:** VISION's yardstick, shown as «ещё не измерено: первый настоящий перебор не запускался» (NT-050).\n- **Goal badges:** one per section (достигнута / частично / не достигнута / не измерено), with its evidence link. A written rule sets each badge: from an exit line where one exists, otherwise from a cited STATUS line that the build re-checks.",
+   "why": "«Точность прогноза» is 75% green (3 of 4 features done, 2 of them hand-set) while its goal «лучше простых моделей» is not met. Only MVP-1 is closed:\n- MVP-2 waits on NT-050;\n- MVP-3 on NT-039 and on NT-051, which is blocked;\n- MVP-4 on NT-052;\n- MVP-5 on NT-045;\n- MVP-6 on NT-060 (off-plan) and NT-061.\nYet «Перебор: быстрый и Optuna» shows «готово». This is the watermelon pattern. Port and Cortex grade by rules, not by activity, and Shape Up warns that task counts mislead.",
+   "viewpoints": [
+    "CEO",
+    "CTO",
+    "decider"
+   ],
+   "impact": "high",
+   "effort": "L (the MVP strip alone: M)",
+   "risks": "- Exit lines mix ids with conditions in prose (ROADMAP:58), so only the ids can be parsed. Parsing the whole section would wrongly put NT-054, NT-064 and NT-068 into MVP-6.\n- Goal badges are judgements (the IPA: 'not a calculation'), which goes against the hub's derived-only principle. So the rule is written once and the owner signs it off.\n- Most badges will read «не достигнута». That is honest, since VISION accepts a clear negative answer, but the page will look less green.",
+   "decision_check": "- D-075 content: the badges and the strip carry no digits (MVP and NT ids count as names). But the MVP-6 segment would show NT-060, which D-077 took off-plan, and D-075 excludes «заброшенные задачи из планов». That display needs the owner.\n- D-014: badges need a shape as well as a colour.\n- D-074 point 4 and D-020: states come from exit ids, backlog statuses and checked STATUS lines; no substitute metric is invented.\n- D-077: NT-060's off-plan mark is shown, not changed.\n- D-013/D-028: none. Republishing is unchanged.",
+   "needs_owner": true,
+   "sources": [
+    "https://learn.microsoft.com/en-us/archive/blogs/anitag/theres-no-room-for-watermelons",
+    "https://atlassian.com/dam/jcr:d164f7ba-1fe7-4c1f-bec7-22967945c8b4/Loop-Technique_3-3_define-your-status-markers.pdf",
+    "https://assets.publishing.service.gov.uk/government/uploads/system/uploads/attachment_data/file/638436/delivery_confidence_guide_for_review_teams.pdf",
+    "https://docs.port.io/promote-scorecards/",
+    "https://docs.cortex.io/standardize/scorecards",
+    "https://basecamp.com/shapeup/3.4-chapter-13"
+   ],
+   "hub_evidence": [
+    "docs/hub/content.py:115-116, 181-195",
+    "docs/hub/template.html:211, 356-367",
+    "docs/STATUS.md:17-21",
+    "docs/ROADMAP.md:44-48, 58, 68, 77, 86",
+    "docs/hub/data/backlog_items.json (NT-051 blocked; NT-060 todo, off-plan)",
+    "docs/VISION.md:38-55",
+    "desktop_obzor.png"
+   ]
+  },
+  {
+   "rank": 5,
+   "title": "Make the live question cards ready for a decision, and every card match its source",
+   "what": "- **Now:** move «тормозит» under the title and raise its contrast to at least 4.5:1 (it is 12.5 px at 4.35:1).\n- **For each live question, add:**\n  - an «Основание» link: its BACKLOG item and docs/qa record, and page 6 or 8 for D and F after rec 2;\n  - one «плюс / минус» or «цена» line per option, the recommended one included;\n  - «Пока нет ответа: …»;\n  - a tag «можно отменить» or «трудно отменить».\n- **One source for the options:** a short file per open question under docs/qa/, written when the question is asked. It holds the options, the per-option lines, what runs while waiting, and the links. STATUS keeps its one line with the id and date. The build checks the card's option letters and recommended letter against that file, and the id, group and date against STATUS.\n- **Parked cards** show only what their source holds.",
+   "why": "Only G gives a cost per option, none says what runs while the owner waits, and the blocking line is the least legible text on the card. The match check covers only ids, groups, dates and digits. So S, NT-143 and NT-050 show options and a recommendation that no STATUS line holds, and NT-144 shows no recommendation. The options cannot live in STATUS: the handoff keeps asked questions to one line each, and STATUS is already 141 lines against a target of about 80. Comparable practice:\n- MADR asks for 'Good, because / Bad, because' per option.\n- DACI asks for a cost and an impact.\n- Bezos separates choices that can be undone from those that cannot.",
+   "viewpoints": [
+    "decider",
+    "CEO",
+    "maintainer"
+   ],
+   "impact": "medium-high",
+   "effort": "M (the contrast fix alone: S)",
+   "risks": "- Вопросы is already the longest tab (1,033 words, 507 for the live questions), so keep one line per option.\n- The lead writes the trade-offs and could tilt them, so a minus for the recommended option is required.\n- Moving options out of STATUS revises the lead's reading 4 of D-077 and the CLAUDE.md wording 'record it in STATUS'. Record a new DECISIONS entry and change the handoff skill in the same commit.\n- Left out on purpose: 'decide by' dates and defaults applied after a deadline (they change the escalation rules, so they need the owner), and answer buttons on the page (D-077: answers come in the chat).",
+   "decision_check": "- D-077: the owner's points 4 and 5 stand (the tab; the hub discussed later). The DECISIONS index lists the tab's form as the lead's, so only lead readings change; raise it in the hub discussion. Answers stay in the chat.\n- D-074 point 4: any cost given as a number must be in the question's file and is checked.\n- D-075 content: one line per option, no overloaded descriptions. Republishing is unchanged.\n- D-014: the contrast fix keeps the look.\n- D-013/D-028: none.",
+   "needs_owner": false,
+   "sources": [
+    "https://adr.github.io/madr/",
+    "https://www.atlassian.com/software/confluence/templates/decision",
+    "https://www.sec.gov/Archives/edgar/data/1018724/000119312516530910/d168744dex991.htm",
+    "https://www.w3.org/TR/WCAG22/#contrast-minimum (not opened in this run)"
+   ],
+   "hub_evidence": [
+    "docs/hub/content.py:323-369, 410-438",
+    "docs/hub/template.html:173, 499",
+    "docs/hub/build.py:178-190",
+    "docs/STATUS.md:104-106, 126-129 (141 lines in all)",
+    ".claude/skills/handoff/SKILL.md:22, 29-31",
+    "docs/DECISIONS.md:93 (D-077 index row: the tab's form is the lead's), 1129-1131",
+    "desktop_vopr.png"
+   ]
+  },
+  {
+   "rank": 6,
+   "title": "Make the number check meaningful, and show the noise",
+   "what": "- **Anchored sources.** A stack number cites a run, config or code file plus a short quote from it. The build checks that the quote is in the file and that the number is in the quote. docs/*.md files are refused as number sources; three builds use them today.\n- **Noise.** Every stack number shows its interval, or its folds × seeds, in the card or its tooltip.\n- **Hidden numbers.** The no-digit rule and the number check also read numbers written as words (one to twenty, «дюжина», with a short list of allowed idioms). The regex stops skipping the '10' in 'TensorFlow 2.10'.\n- **Unchecked texts.** The visible texts in template.html (the file map, «После MVP», the how-to blocks) move into content.py, so the checks reach them.",
+   "why": "A match anywhere in the cited file passes 100 of 100 integers and 81 of 100 two-decimal values in BACKLOG.md, 90 of 100 integers in DECISIONS.md, and 92 of 100 values in the tactical LOG; the README itself calls the check 'not a proof'. «+0,055 … подтверждено» leaves out its 97.5% interval, and «отстаёт на 0,012» rests on an interval that includes zero. VISION says a number without its noise level is not a finding. The NeurIPS checklist asks for error bars and how they were computed; model cards ask for metrics with their uncertainty.",
+   "viewpoints": [
+    "CTO",
+    "maintainer",
+    "CEO"
+   ],
+   "impact": "medium-high",
+   "effort": "M",
+   "risks": "- A quote breaks when a report is re-worded. That is rare once a study is closed, and the build names the broken source.\n- The number-word list needs an allow-list for idioms such as «одна из».\n- About 16 sources need a one-time rewrite.\n- Intervals add text, so put them in tooltips.",
+   "decision_check": "- D-074 point 4: enforced literally; numbers come from run, config and code files at build time.\n- D-012 and VISION's noise rule: applied.\n- D-075 content: numbers stay on the stack part, and none are added to plan texts. Republishing is unchanged.\n- D-077: questions keep their own number source.\n- D-014, D-013/D-028: none.",
+   "needs_owner": false,
+   "sources": [
+    "https://neurips.cc/public/guides/PaperChecklist",
+    "https://arxiv.org/abs/1810.03993 (opened by a gatherer only)",
+    "https://docs.vale.sh/checks/conditional"
+   ],
+   "hub_evidence": [
+    "docs/hub/build.py:101-132",
+    "docs/hub/content.py:231, 234, 245, 266, 276, 280, 325-326, 428",
+    "runs/experiments/funnel_night_v1/REPORT.md:22, 54",
+    "runs/experiments/acc_recheck_v1/REPORT.md:212",
+    "docs/hub/README.md:40-43",
+    "acceptance rates re-run by the verifier with build.in_text"
+   ]
+  },
+  {
+   "rank": 7,
+   "title": "Fix the live defects now",
+   "what": "One small batch, which may go ahead before the owner's hub discussion:\n1. The «Обучение» band: wrap its five chips to a second row, or size the box from its chips, with the note below.\n2. The tooltips' `heads` and `sweeps` become the real modules: models/head_kit.py and experiments/sweep.py.\n3. The «тормозит» contrast (see rec 5).\n4. «сеть с гигиеной отстаёт на 0,012» either shows that the gap is within noise (its interval includes zero) or is dropped. The card's first clause stays, on its own evidence.\n5. The Холст line «В начале каждой сессии Claude читает холст» is made true (rec 9) or reworded.\n6. In the Stack Doc, restore «примерно на 0,02 AUC» and replace «Ноутбуки 00–09», since notebook 10 exists.\nThe stale Sheet payload is rec 8.",
+   "why": "These are errors on an owner page, not design choices:\n- the overlap hides lines 2-3 of the note and survived three publishes;\n- two module names do not exist;\n- the contrast fails WCAG AA;\n- the «0,012» lag is not supported by its own interval;\n- the board promise is false;\n- the Doc keeps a stale fact and a correction that commit 0b84f81b claimed but did not apply.\nThe verifier named the overlap, the contrast, the module names and the stale payload as pure defect fixes. Items 4-6 are content errors of the same kind; that grouping is the synthesis's reading.",
+   "viewpoints": [
+    "CTO",
+    "decider",
+    "CEO",
+    "maintainer"
+   ],
+   "impact": "medium",
+   "effort": "S",
+   "risks": "- The redrawn band must keep page 5's look.\n- Rewording the Холст line instead of changing the routine removes a promise the owner may rely on, so prefer rec 9.",
+   "decision_check": "- D-014: same visual system.\n- D-074 point 4: the corrected number and its interval come from the report.\n- D-075: republishing to the same links is permitted; no digits are added to plan texts; the Doc stays the lead's.\n- D-077, D-013/D-028: none.",
+   "needs_owner": false,
+   "sources": [
+    "https://c4model.com/diagrams/notation",
+    "https://www.w3.org/TR/WCAG22/#contrast-minimum (not opened in this run)",
+    "https://neurips.cc/public/guides/PaperChecklist"
+   ],
+   "hub_evidence": [
+    "desktop_stack.png",
+    "docs/hub/template.html:173, 270, 432-434, 456-467",
+    "docs/hub/content.py:215, 217-219, 222, 245",
+    "runs/experiments/funnel_night_v1/REPORT.md:54",
+    "D:/Разобрать/nt/nt_qa/hub_critique/stack_doc.md:42, 81",
+    "git show 0b84f81b (touched only content.py and out/hub.html)",
+    "notebooks/10_live_training_panel.ipynb"
+   ]
+  },
+  {
+   "rank": 8,
+   "title": "Tie the Sheet push to the final build",
+   "what": "Make README step 5, after the final build, the only place a payload is made. If the Sheet revision moved, re-read the three tables and run `check` again after the build, and drop «(or the payload `check` wrote)». sheet_sync should:\n- write the build's hash into the payload;\n- delete out/sheet_payload.json when there is nothing to send;\n- record in `mark-pushed` the rows actually sent;\n- refuse when the build changed after the payload was made.",
+   "why": "`check` runs at step 2, before the content edit and the rebuild, so it writes a payload from the previous build. If that payload is sent, the Sheet gets the old rows while `mark-pushed` records the new build as pushed. Later diffs then use a baseline the Sheet does not hold, and the next `check` reports owner edits that nobody made. This can happen at the first owner edit, which is the very event the co-editing exists for. A stale payload (07:06, four cells) is already on disk. Living Documentation asks for a reconciliation test for every copy.",
+   "viewpoints": [
+    "maintainer",
+    "decider"
+   ],
+   "impact": "medium (latent: no owner edit yet, and the file is gitignored)",
+   "effort": "S",
+   "risks": "- Sessions with owner edits need one more readCells round.\n- A hash mismatch blocks the push until a rebuild, which is intended.",
+   "decision_check": "- D-075 reading 4 (the owner's edits win): enforced, not changed. Republishing is unchanged.\n- D-074 point 4, D-014, D-013/D-028, D-077: none.\n- A pure defect fix that may go ahead before the hub discussion.",
+   "needs_owner": false,
+   "sources": [
+    "https://www.informit.com/store/living-documentation-continuous-knowledge-sharing-by-9780134689326 (opened by a gatherer only)"
+   ],
+   "hub_evidence": [
+    "docs/hub/README.md:58-68",
+    "docs/hub/scripts/sheet_sync.py:34, 93, 99, 115, 128-130, 143-147",
+    "docs/hub/out/sheet_payload.json (writeCells C16, C19, C32, C33)",
+    "docs/hub/.gitignore:3",
+    "git log docs/hub/data/sheet_pushed.json (revisions 6-8 in the lead's commits 4c6d2a93, 1f937b7f, d39817ba)"
+   ]
+  },
+  {
+   "rank": 9,
+   "title": "Freshness you can trust: ages at view time, honest stamps, a board read at session start",
+   "what": "- **Ages.** Count question ages and «собрано N дней назад» on the viewer's clock; the asked dates and the build date still come from the build. Show a stale-page banner after a set age, for example 7 days.\n- **Stamp.** Stamp the page with the build date and a short hash of its inputs, plus «есть незакоммиченные правки» when content.py, STATUS or BACKLOG differ from HEAD. This replaces the HEAD taken before the session-end commit. Keep out/hub.html tracked in git.\n- **Document cards.** Each shows «обновлено <дата> · ревизия N»: the Sheet's from sheet_pushed.json, the Doc's from its last update, recorded at handoff.\n- **Board.** Move the board read (README step 1) into CLAUDE.md 'Start of every session', so an owner's display bug is handled in the same session. Drop the board mirror (counts, excerpts, «Доска прочитана …») from Холст.\n- **CI.** Add docs/hub/** to the CI paths-ignore list; no test reads it.",
+   "why": "- Ages freeze at the build date, so G says «задан сегодня» until the next build.\n- One «Обновлено» date covers every tab.\n- The stamp named a commit without the page's content and needed the re-stamp commit 2311b06c.\n- The Sheet's revision is stored but not shown.\n- The Холст promise is false, and its counts freeze.\n- A hub-only push runs the full CI: 14 to 57 minutes per run over the last 40 runs.\nComparable practice: Tech Insights re-evaluates its facts on a schedule; Google's practice shows freshness dates and 'last reviewed' lines; an information radiator shows the current state at a glance.",
+   "viewpoints": [
+    "decider",
+    "CEO",
+    "maintainer"
+   ],
+   "impact": "medium",
+   "effort": "S",
+   "risks": "- The viewer's clock can be wrong (rare).\n- A stale banner shows during a deliberate pause; that is true information.\n- Two more tool calls at every session start.\n- With docs/hub ignored by CI, the build is tested only at the session end, which is where it runs anyway.",
+   "decision_check": "- D-074 point 4: ages are computed from build-stamped dates, never typed. 'At build time' governs the sources; counting elapsed days at view time is derivation.\n- D-077: the asked dates still come from STATUS.\n- D-075: the Холст tab and the co-edited board stay. Republishing is unchanged.\n- D-060: extends its skip list in its own spirit, as presentations/** already is.\n- D-014, D-013/D-028: none.\n- CLAUDE.md's start steps change; that is a project rule the lead records in the same session.",
+   "needs_owner": false,
+   "sources": [
+    "https://raw.githubusercontent.com/backstage/community-plugins/main/workspaces/tech-insights/plugins/tech-insights-backend/README.md",
+    "https://abseil.io/resources/swe-book/html/ch10.html",
+    "https://www.agilealliance.org/glossary/information-radiators/",
+    "https://squidfunk.github.io/mkdocs-material/setup/adding-a-git-repository/ (opened by a gatherer only)"
+   ],
+   "hub_evidence": [
+    "docs/hub/template.html:266-275, 474-481, 492, 532",
+    "docs/hub/build.py:242",
+    "docs/hub/data/sheet_pushed.json:2",
+    "docs/hub/README.md:54-57, 64-70",
+    "CLAUDE.md 'Start of every session' (no board step)",
+    ".github/workflows/ci.yml:8 (paths-ignore has presentations/** but not docs/hub/**)",
+    "git show --stat 2311b06c; GitHub Actions API read in the analysis stage",
+    "desktop_vopr.png",
+    "desktop_holst.png"
+   ]
+  },
+  {
+   "rank": 10,
+   "title": "One source for the Stack Doc: link to the page instead of copying it",
+   "what": "- Replace the Doc's copied tables (networks, builds, key paths) with a link to the page's Стек tab.\n- Keep only the narrative the page cannot hold: how the parts fit and why each build was chosen. It carries no numbers, or only numbers that pass the same source check.\n- Delete the dated section «Что добавилось в ночь на 3 декабря».\n- At session end, read the Doc and fail on any number not found in its source.\n- If the owner wants tables in the Doc, generate them from content.py and push them the way the Sheet payload is pushed.",
+   "why": "The Doc repeats 18 rows of the tab, and 9 differ after punctuation is normalised. It drops «примерно», which commit 0b84f81b claimed to restore, and still says «Ноутбуки 00–09». It carries at least 8 hand-typed numbers outside the D-074 check. It reached revision 19 in about 1.5 days, and each update depends on a judgement step that can be skipped without anyone noticing. Comparable practice: Living Documentation gives every copy a reconciliation test, and TechDocs builds docs from the repository.",
+   "viewpoints": [
+    "CTO",
+    "maintainer",
+    "CEO"
+   ],
+   "impact": "medium",
+   "effort": "S (generated tables instead: M-L)",
+   "risks": "- The Doc gets thinner, and it must still read as a document 'in the best format for it' (D-075).\n- How the Docs connector replaces a section while keeping the diagram and the comments is unverified.\n- Dropping the Doc altogether would change D-075, so that needs the owner.",
+   "decision_check": "- D-075: the Doc stays, written by the lead only, in the simplest style. Republishing the four Artifacts is unchanged.\n- D-074 point 4: the Doc's numbers come under the check.\n- D-014: the diagram keeps the visual system.\n- D-077, D-013/D-028: none.",
+   "needs_owner": false,
+   "sources": [
+    "https://www.informit.com/store/living-documentation-continuous-knowledge-sharing-by-9780134689326 (opened by a gatherer only)",
+    "https://backstage.io/docs/features/techdocs/",
+    "https://keepachangelog.com/en/1.1.0/"
+   ],
+   "hub_evidence": [
+    "D:/Разобрать/nt/nt_qa/hub_critique/stack_doc.md:1, 19-32, 23-30, 42, 59-60, 81, 100-102",
+    "docs/hub/content.py:229-286, 279",
+    "git show 0b84f81b",
+    "docs/hub/README.md:69"
+   ]
+  },
+  {
+   "rank": 11,
+   "title": "The co-edited Sheet: generated columns, an owner-notes column and a dated review of its use",
+   "what": "- In the Sheet, mark the status, version and items columns as generated: no status dropdown, and a header line saying they follow the backlog.\n- The owner edits names and descriptions, plus a new «Заметка владельца» column that the sync keeps and reports.\n- Each handoff records whether the owner edited the Sheet or the board.\n- After about four weeks with no owner edit, ask the owner once whether to freeze both as generated, read-only views. Freezing would retire the three-way merge, sheet_pushed.json and the board read.",
+   "why": "Three of the six «Функции» columns are computed or lossy, yet the status column has a dropdown. An owner's status edit cannot be merged: status follows the backlog, and «done» needs a QA PASS. So `check` would stop the handoff with exit 2. The machinery costs 159 lines of code, a 513-line baseline and 3 to 8 operations per session, and Sheet revisions 6-8 were all the lead's own pushes. One and a half days is too little evidence for a cut, so set a review date instead. Google's practice and Microsoft Learn's AI-content principles both rest on a named human reviewer.",
+   "viewpoints": [
+    "maintainer",
+    "decider",
+    "CEO"
+   ],
+   "impact": "medium",
+   "effort": "S",
+   "risks": "- It narrows «ведём вместе».\n- A later freeze would remove a channel the owner may want.\n- The review must tell the owner's revisions apart from the lead's pushes.",
+   "decision_check": "- D-075: the owner said «1) и 3) ведутся мной и тобой вместе», and the lead's reading 4 says the owner's edits win. Narrowing what the owner edits needs the owner.\n- D-074 point 4, D-014, D-013/D-028, D-077: none.\n- CLAUDE.md: ask the review question once, with options and a recommendation.",
+   "needs_owner": true,
+   "sources": [
+    "https://abseil.io/resources/swe-book/html/ch10.html",
+    "https://learn.microsoft.com/en-us/principles-for-ai-generated-content",
+    "https://docs.cortex.io/standardize/scorecards"
+   ],
+   "hub_evidence": [
+    "docs/hub/build.py:218-220",
+    "docs/hub/scripts/sheet_sync.py:39-41, 95-98, 124-127",
+    "docs/hub/content.py:11",
+    "docs/OPERATING_MODEL.md:281-283",
+    "docs/hub/README.md:58-68",
+    "git log docs/hub/data/sheet_pushed.json"
+   ]
+  },
+  {
+   "rank": 12,
+   "title": "Checks that run at every build, not only when someone remembers",
+   "what": "1. A headless render at 1400 and 390 px at every publish, with one scripted assertion: every chip inside its band, no text box over another, no page-wide horizontal scroll. Run it with Playwright from desk_venv; the containment test is custom code.\n2. Every ARCH module name must exist under src/, and every path and link in the data must resolve. claude.ai links are checked with the Artifact tool, not over HTTP.\n3. The build prints the exact publish call with the hub URL and the hash of page 5's style. A new session then cannot fork the link, and a restyle through page 5 shows up.\n4. A short pointer rule for docs/hub/** (a .claude/rules file or docs/hub/CLAUDE.md) that sends any agent to the README and says 'build, then look'. It copies no rules.\nA build check in CI is not proposed: STATUS-only pushes skip CI, and the session-end build already fails on a STATUS error in the same session.",
+   "why": "The overlap came from content (two chips added in 1f937b7f), not from layout code. The v6 look ('no console errors, no overflow') missed it because it checked page overflow, not whether elements stay inside their boxes. The README asks for a look only when the layout changes. `heads` and `sweeps` passed because names are not checked, and no test, workflow or script references docs/hub. Comparable practice:\n- lychee checks links in CI.\n- C4's notation asks for a key and labelled arrows.\n- Claude Code loads path-scoped rules only for matching files.",
+   "viewpoints": [
+    "maintainer",
+    "CTO"
+   ],
+   "impact": "medium",
+   "effort": "M (the containment assertion alone: S)",
+   "risks": "- It depends on Playwright in desk_venv; nothing new goes into nt.\n- A few seconds per publish.\n- The pointer rule is one more file, kept to a pointer so it cannot drift.\n- A hook that blocks publishing would live in .claude/settings.json, which the owner applies, so it is not proposed.",
+   "decision_check": "- D-014: the redrawn layout keeps the look.\n- D-075: republishing is unchanged.\n- D-074 point 4: unchanged.\n- D-077, D-013/D-028: none.\n- OPERATING_MODEL 'Escalate to the owner': no package change in nt (Playwright is in desk_venv, D-068).\n- D-061: settings.json is not touched.",
+   "needs_owner": false,
+   "sources": [
+    "https://github.com/doc-detective/doc-detective (the idea only; it has no containment check)",
+    "https://github.com/lycheeverse/lychee",
+    "https://c4model.com/diagrams/notation",
+    "https://code.claude.com/docs/en/memory",
+    "https://agents.md/ (opened by a gatherer only)"
+   ],
+   "hub_evidence": [
+    "desktop_stack.png",
+    "docs/hub/template.html:432-434, 456-467",
+    "docs/hub/content.py:215, 217-219, 222",
+    "docs/hub/README.md:64",
+    "git show 7828605b (message: 'no console errors, no overflow')",
+    "git log -S (1f937b7f added the two chips)",
+    "docs/hub/build.py:28, 31-36, 250",
+    "audit: 0 references to docs/hub in tests/, .github/, scripts/"
+   ]
+  },
+  {
+   "rank": 13,
+   "title": "A plain-words card for health, risks and spend, and a short card for the default network",
+   "what": "On Стек, where numbers are allowed:\n- **«Здоровье и риски».** One card with:\n  - CI on the last pushed head (green or red);\n  - what is known to be broken, and why it matters;\n  - what is blocked, and on what;\n  - the training-step speed against the reference;\n  - the data caveat (the long file is not Binance data);\n  - the last session's spend (GPU hours, agent tokens per item), from a committed ledger file.\n  Each line comes from its STATUS line or the ledger and is checked the way the questions are.\n- **The default network.** Five lines: what it predicts; that it is evaluated on folds × seeds; where it is level with, behind or ahead of each baseline, with intervals; its known limits.\n- **The data.** One line per data file: source, period, known issues.",
+   "why": "The CTO's health question gets almost no answer. There is no CI result, no defect list and no blocked list; the slower step appears only inside question G, and the TF 2.10 exposure only in parked questions. The spend ledger lives only in STATUS, which is rewritten every session, although D-077 promises the owner a cost comparison. The long file's provenance problem reached the owner late, as question B. Comparable practice:\n- arc42 has 'Risks & Technical Debt'.\n- Model cards report metrics with their uncertainty and caveats.\n- Datasheets record where data came from.\n- The NeurIPS checklist asks for the compute spent.",
+   "viewpoints": [
+    "CTO",
+    "CEO",
+    "decider"
+   ],
+   "impact": "medium",
+   "effort": "M",
+   "risks": "- D-075 excludes implementation details: no run ids, test counts or ULP-level defects.\n- More numbers mean more checks; keep each card to about six lines.\n- The ledger needs a committed file.\n- Showing spend on Обзор rather than Стек would need the owner to call it crucial.",
+   "decision_check": "- D-075 content: numbers are allowed on the stack part; plain words, no specs. Republishing is unchanged.\n- D-074 point 4: every line is derived and checked.\n- D-012 and VISION: intervals shown.\n- D-077 reading 5: delivers the promised cost comparison.\n- D-014: no new figure.\n- D-013/D-028: none.",
+   "needs_owner": false,
+   "sources": [
+    "https://arc42.org/overview (opened by a gatherer only)",
+    "https://arxiv.org/abs/1810.03993 (opened by a gatherer only)",
+    "https://arxiv.org/abs/1803.09010 (opened by a gatherer only)",
+    "https://neurips.cc/public/guides/PaperChecklist",
+    "https://mlflow.org/docs/latest/ml/model-registry/ (opened by a gatherer only)"
+   ],
+   "hub_evidence": [
+    "docs/STATUS.md:10-16, 25-30, 57-71",
+    "docs/hub/content.py:202, 325",
+    "docs/DECISIONS.md:1132-1133",
+    "docs/qa/2026-12-03-organisation.md:24",
+    "desktop_stack.png"
+   ]
+  },
+  {
+   "rank": 14,
+   "title": "A newcomer path that works in half an hour",
+   "what": "- **Links.** Every path on Новичку becomes a GitHub link at a pushed commit, and NT and D ids in the texts become links.\n- **How to run.** «Как запустить» links to the RUNBOOK first-run section and to notebook 01, with no commands on the page.\n- **Context picture.** A C4 system-context picture: the owner, the Claude lead and its agent roles, the data files, the GPU machine, GitHub CI and the three shared documents.\n- **Glossary.** A rule in build.py: every acronym and listed jargon word on the page must be in the glossary (a regex in the style of Vale's check). Glossary tooltips appear where the terms are used.\n- **Hyphenation.** Set lang=ru on the .wrap container (template.html:190) and use hyphens:auto.\n- **Phones.** Show the plan as a list per section, newest first, instead of the 1,080 px matrix.",
+   "why": "The tab answers 'what is this' and 'where is the truth', but not 'how do I run it'. The glossary has 9 terms, while LR, CI, GRU, σ, MVP, бэктест, голова, Optuna and others stay undefined. The paths are plain text although the repository is public. On a phone, 2 of the 8 plan columns are visible and words break mid-word. Comparable practice:\n- Diataxis: a reader who wants to do something gets steps.\n- C4: the context view is meant for technical and non-technical readers.\n- Material for MkDocs: every page links to its source.",
+   "viewpoints": [
+    "newcomer",
+    "CEO",
+    "CTO"
+   ],
+   "impact": "medium",
+   "effort": "M",
+   "risks": "- Links must point to a pushed commit. The routine publishes (step 4) before it commits and pushes (step 7), so link to the branch or stamp a pushed sha.\n- The glossary rule will flag many terms at first.\n- The picture must stay at the context level.",
+   "decision_check": "- D-075 content: link to RUNBOOK rather than putting commands on the page; no numbers; no implementation detail in the picture. Republishing is unchanged.\n- D-013/D-028: notebook 01 stays the living interface and is only linked.\n- D-014: the picture uses the one visual system.\n- D-056: the repository is public, so GitHub links work.\n- D-074 point 4, D-077: none.",
+   "needs_owner": false,
+   "sources": [
+    "https://diataxis.fr/ (opened by a gatherer only)",
+    "https://diataxis.fr/compass/ (opened by a gatherer only)",
+    "https://c4model.com/diagrams/system-context (opened by a gatherer only)",
+    "https://squidfunk.github.io/mkdocs-material/setup/adding-a-git-repository/ (opened by a gatherer only)",
+    "https://docs.vale.sh/checks/conditional"
+   ],
+   "hub_evidence": [
+    "docs/hub/template.html:73, 93, 183, 190, 512-523",
+    "docs/hub/content.py:72, 215, 231, 248, 290-292, 298-308",
+    "phone_plan.png",
+    "desktop_start.png",
+    "docs/DECISIONS.md:697"
+   ]
+  }
+ ],
+ "keep": [
+  "Statuses derived from BACKLOG at every build, with the build failing on drift (build.py:51-77). Extend them with «стоит» (rec 1); do not replace them.",
+  "The «Вопросы» tab's structure and its match with STATUS (template.html:152-178, 487-509; build.py:138-193), and answers given in the chat (D-077).",
+  "The number-to-source check on Стек (build.py:101-126). None of the tools surveyed has an equivalent. Tighten it (rec 6); do not drop it.",
+  "The verdict lanes with «Базы» and «Не берём» (content.py:229-261): negative results stay visible, as VISION asks.",
+  "Plain short Russian (mean 8.4 words per sentence, longest 19) and the no-digit rule on plan texts (build.py:129-132).",
+  "One self-contained page: 0 external requests and a standard-library build; one link, six tabs and the page-5 look; status shown as shape, colour and word (template.html:23-31; D-014).",
+  "sheet_sync's refusal to push over an unmerged owner edit (sheet_sync.py:79-99), and reading the board as data in short excerpts (canvas_snapshot.py:10-11, 31-39).",
+  "«Где правда», which names STATUS, DECISIONS and BACKLOG as the sources (content.py:290).",
+  "Republishing to the same links at every session end (D-075), with out/hub.html tracked in git: it records what was published and is the comparison base for rec 3.",
+  "content.py as the single curated source for both the page and the Sheet.",
+  "The co-edited Sheet and board, on probation until rec 11's dated review: they were created on 2026-12-02 and have no owner edit yet.",
+  "A build with no added tools: rules in the style of Vale, lychee and MkDocs become checks in build.py, not new tools. Installing tools needs the owner, and a docs site would break D-075's single page."
+ ],
+ "refuted": [
+  "Refuted: MIN-2's needs_owner=false for carrying pages 5-8 inside the hub. D-075's republish permission covers four Artifacts only, and the global rule says to ask before publishing. Merged into rec 2 with needs_owner=true.",
+  "Refuted: 'R-03 and MIN-5 are independent'. MIN-5's optional untracking of out/hub.html and out/plan_rows.json would break rec 3's «С прошлой сборки» comparison, and it lacks the D-029 evidence a removal needs. The untracking is dropped, and out/hub.html stays tracked.",
+  "Corrected: Doc Detective as the precedent for catching the diagram overlap. It checks that elements exist, not where they sit, so the containment check must be custom code (Playwright in desk_venv). It stays only as the 'docs as tests' idea.",
+  "Corrected: 'four BUILDS numbers cite docs/*.md' (MIN-3) is three (content.py:266, 276, 280); content.py:283 holds no number. The verifier also found a new gap: the number regex skips the '10' in 'TensorFlow 2.10'.",
+  "Corrected: the Stack Doc drift counts of 7 of 18 rows (audit) and 10 of 18 (MIN-4). All 18 rows differ strictly, and 9 of 18 after punctuation is normalised. The substantive drift stands: the missing «примерно» and the stale «Ноутбуки 00–09».",
+  "Corrected: 'the re-stamp commit 2311b06c cost an extra 40.5-minute CI run' (MIN-5). Concurrency cancelled the run on 7828605b, which would have run in full anyway. The general point stands: a hub-only push runs the full CI.",
+  "Refined: the two chips cover lines 2-3 of the diagram's note; line 1 stays readable.",
+  "Refuted by the synthesis: the verifier's remark that σ and «голова» occur only inside the «Гигиена сети» glossary entry. content.py:72, 215, 231 and 248 use σ outside the glossary, and «голова/головы» appears at content.py:72, 74, 77, 153, 194, 204, 215 and 231. The audit's glossary gap stands, with «калибровк-» counted 6 times, not 4.",
+  "Corrected: 'set lang=ru on the published page' (R-08) cannot be verified on the platform wrapper. Set lang=ru on the .wrap container instead: that is template.html:190, while the verifier's line 186 is the closing </style>.",
+  "Corrected rankings:\n- R-01: high/S to medium-high/M (the contrast fix alone stays S);\n- R-02: S to M (core S);\n- R-04: M to L (the MVP strip alone M);\n- MIN-1: high to medium (latent);\n- MIN-2: S to S-M, and it needs the owner;\n- MIN-3: high/S to medium-high/M;\n- MIN-4: high/M to medium, with the link fallback (S) recommended first.",
+  "Corrected: 'needs_owner=false items may be implemented now'. D-077 point 5 defers the hub to the owner's discussion, so only the defect fixes (recs 7 and 8) are proposed to go first.",
+  "Corrected decision checks:\n- MIN-7 revises the lead's reading 4 of D-077, so it goes to the hub discussion.\n- R-04's display of the off-plan NT-060 touches D-075's content rule, so it needs the owner.\n- R-07's card loses run ids, test counts and ULP-level defects, because D-075 excludes implementation detail.\n- R-01's per-option lines cannot sit in STATUS without changing the handoff rule (asked questions stay one line each), so rec 5 gives the options their own file.",
+  "Dropped: Amplitude's North Star playbook as a source for R-04, because only its introduction came back. The argument rests on Port, Cortex, the watermelon post and Shape Up.",
+  "Refined facts about external sources:\n- Linear shows 'Update Missing' only when the last update was On Track and is overdue by one cycle plus three days.\n- TechDocs speaks of the MkDocs plugin ecosystem rather than saying it is 'built with MkDocs'.\n- Google's 'three months' freshness example is approximate.\n- The IPA treats delivery confidence as a judgement, not a calculation, which limits rec 4's goal badges."
+ ],
+ "unverified": [
+  "12 sources were opened only by the gatherers and never re-opened by the verifier: Backstage Software Catalog, Material for MkDocs, Diataxis (both pages), the C4 System Context page, arc42, W&B Reports, MLflow Model Registry, Model cards (Mitchell et al.), Datasheets for Datasets, AGENTS.md, release-please, and Living Documentation (the publisher's table of contents only).",
+  "Not opened by any stage:\n- Amplitude's North Star chapter (only the introduction came back);\n- the Army regulation AR 25-50 behind 'bottom line up front';\n- the WCAG 2 contrast threshold of 4.5:1 used for the «тормозит» line.",
+  "Tool behaviour not checked:\n- whether log4brains is still maintained;\n- how Vale behaves on Russian text;\n- how lychee treats private claude.ai links;\n- whether W&B report panels update live;\n- MLflow's run status values.",
+  "Platform behaviour not checked:\n- whether relative links between files of one Artifact work in the claude.ai viewer (rec 2);\n- whether an <html lang> written in the page survives the publish wrapper (rec 14);\n- how the Docs connector replaces a section while keeping the diagram and the comments (rec 10).",
+  "Whether a headless Playwright check from desk_venv runs reliably inside the session-end routine (rec 12). Running it in CI would need Playwright in requirements-ci.txt.",
+  "The ranks of recs 11-14 and the board part of rec 9 had no adversarial check; they are the synthesis's own.",
+  "The tab bar drawn mid-page in desktop_vopr.png, desktop_stack.png and desktop_plan.png is probably an artifact of the full-page capture of the sticky header; it was not judged.",
+  "Whether the owner reads the hub mostly on a phone or on a desktop. This decides how much the phone findings weigh (the diagram, the plan matrix, the first screen).",
+  "The Stack Doc beyond its text snapshot (revision 19), and the Sheet and board after the audit read them.",
+  "Whether the forward Binance file nt_fwd_data/ is fingerprinted in the run store (the data-card idea in rec 13).",
+  "Two costs, neither measured: per-question files against the handoff skill's target of about 80 STATUS lines (rec 5), and the agent time the session-end routine costs today (10-12 operations, up to about 20).",
+  "The gatherer's reading that questions S, A and Q6 are reversible (two-way doors) is a judgement and was not checked."
+ ],
+ "criteria": [
+  {
+   "criterion": "1. Evidence: every strength or weakness of the hub cites a file and line, a screenshot or a section of a shared document; every claim about an external tool or practice cites a URL, preferring official documentation or the primary source.",
+   "met": true,
+   "note": "Each of the 8 strengths and 14 weaknesses cites file:line, a screenshot or the Stack Doc snapshot. Each of the 34 practice entries cites a URL: official documentation or the primary source, with Living Documentation through its publisher's page. Three external references were never opened: the WCAG 4.5:1 threshold, BLUF's AR 25-50 and Amplitude's North Star chapter. All three are listed as unverified, and no recommendation rests on them alone."
+  },
+  {
+   "criterion": "2. Coverage: each of the five viewpoints gets at least three findings; each of the six research areas gets at least two named tools or practices; each says what it does that the hub does not, or does better or worse.",
+   "met": true,
+   "note": "- **Findings per viewpoint** (strengths plus weaknesses; a finding counts for each viewpoint it touches): CEO 15, CTO 10, newcomer 6, decider 13, maintainer 14.\n- **Named tools or practices per area:**\n  - internal developer portals: 4 (Backstage Software Catalog, Tech Insights, Port, Cortex);\n  - docs-as-code and frameworks: 8, including three frameworks (Diataxis, C4, arc42), so the frameworks count;\n  - decision records: 5;\n  - roadmap and executive status: 8 (North Star dropped as unopened);\n  - ML dashboards: 6;\n  - documentation maintained by AI agents: 7.\n- **Comparison:** every practice entry says what it does that the hub does not, or does better or worse.\n- **Caveat:** in ML dashboards only DVC and the NeurIPS checklist were re-opened by the verifier; the other four rest on the gatherer's reading."
+  },
+  {
+   "criterion": "3. Recommendations: ranked by impact and effort (S, M or L); each states its risks and viewpoints; each is checked against D-013, D-014, D-028, D-074 point 4, D-075's content rules and permission to republish, and D-077; a change to an owner decision is labelled 'needs the owner'.",
+   "met": true,
+   "note": "- **Ranking:** 14 recommendations, ranked by impact (4 high, 2 medium-high, 8 medium) and then by effort, stated as S, M or L. Where a cheaper core exists, it is named.\n- **Contents:** each states its risks and viewpoints. Each decision check covers D-013/D-028, D-014, D-074 point 4, D-075 (content rules and the republish permission) and D-077.\n- **Needs the owner:** three are labelled:\n  - rec 2: publishing pages 5-8 goes beyond D-075's four Artifacts;\n  - rec 4: showing an off-plan item conflicts with D-075's content rule, and the goal rule needs sign-off;\n  - rec 11: it narrows D-075's «ведём вместе».\n- **Timing:** every other change also waits for the owner's hub discussion (D-077 point 5), except the defect fixes in recs 7 and 8."
+  },
+  {
+   "criterion": "4. Verification: a verify stage tries to refute the tool facts (by opening the source), the hub facts (by opening the file) and the ranking; a refuted claim is dropped or corrected and listed.",
+   "met": false,
+   "note": "Partly met.\n- **Done:** the verify stage re-opened 27 external sources (25 confirmed, Doc Detective corrected, Amplitude unverifiable). It checked 22 hub facts (19 confirmed, some refined, 3 corrected), re-ranked 10 of the 20 analysis recommendations and checked 12 decision conflicts. Its 2 refutations and all its corrections are applied here and listed under 'refuted'.\n- **Missing:**\n  - (a) 12 cited sources were never re-opened: Backstage Software Catalog, Material for MkDocs, Diataxis, the C4 System Context page, arc42, W&B Reports, MLflow Model Registry, Model cards, Datasheets for Datasets, AGENTS.md, release-please, Living Documentation.\n  - (b) The ranks of R-07, R-08, R-09/MIN-9, MIN-8 and MIN-10 had no adversarial ranking check. They became recs 13, 14 and 12, part of rec 9, and rec 11.\n  - (c) One verifier remark, that σ and «голова» appear only in the glossary, was wrong; the synthesis corrected it from content.py."
+  },
+  {
+   "criterion": "5. Open points: the synthesis lists what is still unverified.",
+   "met": true,
+   "note": "The 'unverified' list names 12 open points:\n- sources that were not re-opened or never opened;\n- tool and platform behaviour (Artifact supporting-file links, the lang wrapper, the Docs connector, Vale on Russian, lychee on private links);\n- a likely capture artifact in the screenshots;\n- the owner's usual device;\n- unmeasured costs;\n- the unchecked ranks."
+  },
+  {
+   "criterion": "6. Read-only: the research edits nothing in the hub or the shared documents.",
+   "met": true,
+   "note": "- **Repository:** at synthesis time, `git status -sb` shows no change under docs/hub and no new file from the run. The only changes are the owner's modified .claude/settings.json and two old untracked logs that STATUS lists as not ours. The branch is one commit ahead of origin, with the lead's SCOPE commit 1e8ac5b9, made before the run.\n- **Agents:** the stages report writing only scratchpad files (image crops, text extracts, a measurement script) and only reading the hub link, the Artifact list and the shared documents.\n- **Shared documents:** the Sheet and board revisions were not read again after the audit, so for them this rests on the stages' reports."
+  }
+ ]
+}

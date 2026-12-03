@@ -1,0 +1,516 @@
+{
+ "checks": [
+  {
+   "claim": "MADR 4.0.0 has front-matter status/date/decision-makers/consulted/informed, decision drivers, considered options, outcome with 'Good, because / Bad, because', a Confirmation section and pros/cons per option (R-01, MIN-7)",
+   "kind": "tool_fact",
+   "verdict": "confirmed",
+   "evidence": "Opened https://adr.github.io/madr/ this run: all elements present. Most are marked optional, and 4.0.0 is dated 2024-09-17 (the page shows the development template).",
+   "correction": ""
+  },
+  {
+   "claim": "DACI template: single Approver, header with status, impact, due date and outcome; options with pros, cons and colour-coded cost; action items (R-01)",
+   "kind": "tool_fact",
+   "verdict": "confirmed",
+   "evidence": "Opened https://www.atlassian.com/software/confluence/templates/decision: 'assigning a single approver who ultimately makes the call'; 'decision status, the impact, the involved parties, the due date, and the outcome'; 'simple color-coding for high, medium, and low cost'.",
+   "correction": ""
+  },
+  {
+   "claim": "Bezos 2015: Type 1 decisions 'methodically, carefully, slowly'; Type 2 'quickly by high judgment individuals or small groups'; misuse causes 'slowness, unthoughtful risk aversion, failure to experiment sufficiently' (R-01)",
+   "kind": "tool_fact",
+   "verdict": "confirmed",
+   "evidence": "Opened https://www.sec.gov/Archives/edgar/data/1018724/000119312516530910/d168744dex991.htm: all three quotes present.",
+   "correction": ""
+  },
+  {
+   "claim": "Shape Up ch.13: to-do lists grow as work progresses; uphill/downhill hill; 'a dot that doesn't move is effectively a raised hand' (R-02, R-04, MIN-6)",
+   "kind": "tool_fact",
+   "verdict": "confirmed",
+   "evidence": "Opened https://basecamp.com/shapeup/3.4-chapter-13: all three quotes present.",
+   "correction": ""
+  },
+  {
+   "claim": "Atlassian Loop 3.3: On Track/At Risk/Off Track defined in advance as a social contract, embedded in reporting tools, names watermelon reporting (R-02, R-04, MIN-6)",
+   "kind": "tool_fact",
+   "verdict": "confirmed",
+   "evidence": "Fetched the PDF this run. WebFetch returned binary, so I read the saved copy (2 pages): 'social contract among all teams for when and why to change your project's status'; Step 5 'embed in all status reporting process documents and reporting tools'. Step 4: 'Share your proposed status definitions to an appropriate champion/decision maker for feedback. Iterate and finalize.'",
+   "correction": "Add the nuance: per the Loop, the stakeholder (here the owner) signs off new status definitions. R-02 and MIN-6 introduce «стоит»/«на паузе» on the lead's say alone."
+  },
+  {
+   "claim": "Microsoft 2010 'watermelon' post: 'reporting the status that you think managers want to see instead of reporting the actual status' (R-04)",
+   "kind": "tool_fact",
+   "verdict": "confirmed",
+   "evidence": "Opened https://learn.microsoft.com/en-us/archive/blogs/anitag/theres-no-room-for-watermelons: exact quote; ms.date 2010-12-06.",
+   "correction": ""
+  },
+  {
+   "claim": "Few 2006: dashboard = 'single screen ... monitored at a glance'; pitfalls include exceeding one screen, inadequate context ('Compared to what? ... Are we on track?'), wasting the prime top-left, weak highlighting, useless decoration (R-03)",
+   "kind": "tool_fact",
+   "verdict": "confirmed",
+   "evidence": "Fetched the PDF and read the saved copy with pdftotext: definition line 42; pitfalls #1, #2 (quote present), #10, #11; the top-left 'What a waste of prime real estate!' is under pitfall #9 'Arranging the data poorly'. Dated February 2006.",
+   "correction": ""
+  },
+  {
+   "claim": "Linear project updates carry On track/At risk/Off track, an Updates tab with history, scheduled reminders, 'Update Missing', and agent-drafted updates (R-03)",
+   "kind": "tool_fact",
+   "verdict": "confirmed",
+   "evidence": "Opened https://linear.app/docs/initiative-and-project-updates: all five present.",
+   "correction": "Refinement: 'Update Missing' appears only when the last update was On Track and the update is overdue by one reminder cycle plus three days."
+  },
+  {
+   "claim": "Now/Next/Later: horizons without dates, falling certainty, 'big boulder blocks', 'Each product initiative must connect to a business objective' (R-02)",
+   "kind": "tool_fact",
+   "verdict": "confirmed",
+   "evidence": "Opened https://www.prodpad.com/blog/invented-now-next-later-roadmap/: all quotes present.",
+   "correction": ""
+  },
+  {
+   "claim": "Port scorecards: rules grouped into levels (Basic first), an entity moves up only after passing all rules of a level; results on the entity tab, catalog columns and dashboards (R-04)",
+   "kind": "tool_fact",
+   "verdict": "confirmed",
+   "evidence": "Opened https://docs.port.io/promote-scorecards/.",
+   "correction": ""
+  },
+  {
+   "claim": "Cortex scorecards: evaluated continuously (default every 4 hours), levels or points, scorecards as code, Initiatives add deadlines (R-04, MIN-6)",
+   "kind": "tool_fact",
+   "verdict": "confirmed",
+   "evidence": "Opened https://docs.cortex.io/standardize/scorecards: 'The default is every four (4) hours'; 'Initiatives add a deadline'; GitOps scorecards as code.",
+   "correction": ""
+  },
+  {
+   "claim": "UK IPA delivery confidence: five colours; whether the project 'as constituted and on its current trajectory' will succeed; 'not a calculation' (R-02)",
+   "kind": "tool_fact",
+   "verdict": "confirmed",
+   "evidence": "Fetched the PDF and read the saved copy with pdftotext, lines 28 and 33: both phrases present; R/A/G defined, with Amber-Red and Amber-Green in between.",
+   "correction": "Nuance for R-04: IPA confidence is a reviewer's judgement, not a derived value. It supports a judged goal state, which goes against the hub's 'derived, never hand-set' principle (MIN-6). The synthesis should say so."
+  },
+  {
+   "claim": "Agile Alliance: information radiator in a 'highly visible location', coined by Cockburn in 2001; benefits (R-03, R-06, MIN-8)",
+   "kind": "tool_fact",
+   "verdict": "confirmed",
+   "evidence": "Opened https://www.agilealliance.org/glossary/information-radiators/: definition, Cockburn 2001; benefits listed as openness/confronting problems, responsibility, conversation.",
+   "correction": ""
+  },
+  {
+   "claim": "`dvc metrics diff` compares two revisions (or a revision and the workspace), lists only changed metrics with a Change column, and outputs Markdown/JSON (R-03)",
+   "kind": "tool_fact",
+   "verdict": "confirmed",
+   "evidence": "Opened https://doc.dvc.org/command-reference/metrics/diff.",
+   "correction": ""
+  },
+  {
+   "claim": "Keep a Changelog 1.1.0: for humans, latest first, dates, Added/Changed/Deprecated/Removed/Fixed/Security, Unreleased on top, git-log diffs 'a bad idea' (R-03, MIN-4)",
+   "kind": "tool_fact",
+   "verdict": "confirmed",
+   "evidence": "Opened https://keepachangelog.com/en/1.1.0/: all six points quoted.",
+   "correction": ""
+  },
+  {
+   "claim": "log4brains: ADRs as Markdown in git (MADR default), CLI creation, searchable static site with a timeline, CI publishing, ADRs immutable except status (R-05)",
+   "kind": "tool_fact",
+   "verdict": "confirmed",
+   "evidence": "Opened https://github.com/thomvaill/log4brains: all features present; 'an ADR is immutable. Only its status can change.'",
+   "correction": "Maintenance status is unverifiable: the README is silent and mentions installing a beta."
+  },
+  {
+   "claim": "Nygard ADRs: title, context, decision, status, consequences; numbered monotonically, never reused; reversed decisions kept and marked superseded (R-05)",
+   "kind": "tool_fact",
+   "verdict": "confirmed",
+   "evidence": "Opened https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions.",
+   "correction": ""
+  },
+  {
+   "claim": "Backstage Tech Insights: cron cadence, lifecycle (maxItems/TTL), checks via json-rules-engine, built-in retrievers (R-06, MIN-5)",
+   "kind": "tool_fact",
+   "verdict": "confirmed",
+   "evidence": "Opened the raw README of tech-insights-backend: cadence plus lifecycle; json-rules-engine; three built-in retrievers (entity metadata, entity ownership, techdocs).",
+   "correction": ""
+  },
+  {
+   "claim": "Doc Detective as precedent for a render/containment check of the hub diagram (R-09, MIN-9)",
+   "kind": "tool_fact",
+   "verdict": "corrected",
+   "evidence": "Opened https://github.com/doc-detective/doc-detective: actions goTo/find/click/httpRequest/runShell/runCode/screenshot and JSON PASS/FAIL are confirmed. The page describes no layout, overlap or containment check; 'find' only checks that an element exists.",
+   "correction": "Doc Detective would not have caught the Обучение overlap. The containment assertion must be custom code, e.g. Playwright, which made the screenshots and is installed in desk_venv, not in nt. Keep Doc Detective only as the 'docs as tests' idea."
+  },
+  {
+   "claim": "Claude Code memory docs: subdirectory CLAUDE.md loads on demand; .claude/rules with `paths` load only for matching files; under about 200 lines; imports do not cut context cost; CLAUDE.md is context, not enforcement, so use a PreToolUse hook to block (R-09, MIN drop list)",
+   "kind": "tool_fact",
+   "verdict": "confirmed",
+   "evidence": "Opened https://code.claude.com/docs/en/memory (saved output): line 36 (PreToolUse), line 90 (200 lines, imports do not reduce cost, path-scoped rules), line 148 (subdirectory loading).",
+   "correction": ""
+  },
+  {
+   "claim": "NeurIPS checklist asks for error bars with variability factors, method and 1-sigma/SE/CI, compute per run, limitations and exact reproduction commands (R-07, MIN-3)",
+   "kind": "tool_fact",
+   "verdict": "confirmed",
+   "evidence": "Opened https://neurips.cc/public/guides/PaperChecklist: questions 2, 5, 7, 8 quoted.",
+   "correction": ""
+  },
+  {
+   "claim": "lychee: Markdown/HTML/CSS/XML, CLI/Action/pre-commit, exit code 2, regex excludes, cache, fragments, JS-anchor caveat (R-09)",
+   "kind": "tool_fact",
+   "verdict": "confirmed",
+   "evidence": "Opened https://github.com/lycheeverse/lychee: all points quoted.",
+   "correction": ""
+  },
+  {
+   "claim": "Vale 'conditional' check flags an acronym with no definition ('%s' has no definition), with exceptions and vocabulary (R-08, MIN-3)",
+   "kind": "tool_fact",
+   "verdict": "confirmed",
+   "evidence": "Opened https://docs.vale.sh/checks/conditional.",
+   "correction": "Behaviour on Russian text remains unverified. Installing Vale would need the owner (machine change), so a regex rule in build.py is the realistic form."
+  },
+  {
+   "claim": "Microsoft Learn: AI content is reviewed by an author, published only after passing validation tests, and disclosed at the end of the article (MIN-10)",
+   "kind": "tool_fact",
+   "verdict": "confirmed",
+   "evidence": "Opened https://learn.microsoft.com/en-us/principles-for-ai-generated-content: 'eligible for publishing only after passing all validation tests'; disclosure 'at the end of the article'.",
+   "correction": ""
+  },
+  {
+   "claim": "Backstage TechDocs: docs-like-code, Markdown with the code, built with MkDocs, shown on the catalog page (R-05, R-10, MIN-4)",
+   "kind": "tool_fact",
+   "verdict": "confirmed",
+   "evidence": "Opened https://backstage.io/docs/features/techdocs/: 'docs-like-code', Markdown files 'live together with their code', discoverable from the service's catalog page.",
+   "correction": "Minor: the page mentions the 'ecosystem of MkDocs plugins' but does not say outright that sites are built with MkDocs."
+  },
+  {
+   "claim": "Google SWE book ch.10: freshness dates trigger reminders, 'Last reviewed by' byline aided adoption, docs have owners, singular purpose, primary audience (R-06, R-10)",
+   "kind": "tool_fact",
+   "verdict": "confirmed",
+   "evidence": "Opened https://abseil.io/resources/swe-book/html/ch10.html: all quoted.",
+   "correction": "The 'three months' example did not appear in my fetch; treat it as approximate."
+  },
+  {
+   "claim": "C4 notation: title with type and scope, key/legend, explicit element types, unidirectional labelled lines, acronyms explained, consistent colours (R-08, R-09, MIN-9)",
+   "kind": "tool_fact",
+   "verdict": "confirmed",
+   "evidence": "Opened https://c4model.com/diagrams/notation: all rules quoted; colours: only 'consistent' coding is required.",
+   "correction": ""
+  },
+  {
+   "claim": "Amazon 2017 letter: 'narratively structured six-page memos', read silently, a great memo 'probably should take a week or more' (R-03)",
+   "kind": "tool_fact",
+   "verdict": "confirmed",
+   "evidence": "Opened https://www.sec.gov/Archives/edgar/data/1018724/000119312518121161/d456916dex991.htm.",
+   "correction": ""
+  },
+  {
+   "claim": "Amplitude North Star playbook supports an outcome tile on the overview (R-04)",
+   "kind": "tool_fact",
+   "verdict": "unverifiable",
+   "evidence": "Not opened by me; the gatherer reports only the introduction came back. R-04 does not depend on it: Port, Cortex, the watermelon post and Shape Up carry the argument.",
+   "correction": "Drop Amplitude from R-04's sources or mark it intro-only."
+  },
+  {
+   "claim": "Setting lang=\"ru\" on the published page wrapper is possible (R-08)",
+   "kind": "tool_fact",
+   "verdict": "unverifiable",
+   "evidence": "The platform adds the wrapper at publish time (Artifact tool docs). template.html has no <html> element (line 1 is <title>). Pages 5-8 carry lang=ru, but they were never published, so whether an authored <html lang> survives is untested.",
+   "correction": "Use lang=\"ru\" on the .wrap container (template.html:186), which enables hyphens:auto regardless of the wrapper."
+  },
+  {
+   "claim": "The «Обучение» band overflows: box x 239-652, its 5 chips run from 253 to about 1034; 2 chips lie fully outside and cover the note (audit, R-09, MIN-9)",
+   "kind": "hub_fact",
+   "verdict": "confirmed",
+   "evidence": "Recomputed from template.html:432,456-467: chip ends 331.6/481.2/677.6/884/1033.6; note at x 697, y 398/416/434. A crop of desktop_stack.png shows «Детекторы и живая панель» and «Здоровье и стенд» outside the box. Chips were added in 1f937b7f (git log -S).",
+   "correction": "Small correction: chips cover note lines 2-3 (y 416, 434); line 1 stays readable."
+  },
+  {
+   "claim": "The «тормозит» line is 12.5 px --text3 at 4.35:1 on the card, below WCAG AA (R-01)",
+   "kind": "hub_fact",
+   "verdict": "confirmed",
+   "evidence": "template.html:173 (.qf 12.5px var(--text3)); --text3 #717c9e (strategy_vision/template.html:10); card rgba(15,23,48,.9) over #050814 gives 4.349:1 (computed); 4.83:1 on the page background.",
+   "correction": ""
+  },
+  {
+   "claim": "build.py maps a blocked item to «в работе»; NT-336 (blocked) shows «в работе» in Впереди #3 (R-02, MIN-6)",
+   "kind": "hub_fact",
+   "verdict": "confirmed",
+   "evidence": "build.py:75; backlog_items.json NT-336 status blocked; crop of desktop_obzor.png: card 3 «Скорость шага обучения · в работе».",
+   "correction": ""
+  },
+  {
+   "claim": "5 features show «в работе»; only 1 has an in-progress item (NT-326); 3 are desk features; the hub's own card is hand-set (audit, R-02, MIN-6)",
+   "kind": "hub_fact",
+   "verdict": "confirmed",
+   "evidence": "Recomputed with build.status_of on data/backlog_items.json: Контракт (NT-325 done, NT-326 in-progress); desk 0/1/5 = 6/4, 8/6, 6/2 done/todo, latest dates 2026-10-16 and 2026-10-27; «Пункт управления документацией» hand-set (content.py:178). Counts 37/5/10; 11 hand-set features. The only in-progress item in the backlog is NT-326.",
+   "correction": ""
+  },
+  {
+   "claim": "«Точность прогноза» bar is 3/4 green while the goal is unmet; 2 of the 3 done features are hand-set (audit, R-04)",
+   "kind": "hub_fact",
+   "verdict": "confirmed",
+   "evidence": "content.py:181-195 (184 and 190 hand-set «готово», 187 NT-314 done); crop of desktop_obzor.png; STATUS.md:17-21 'level with HAR and a 13-feature logistic ... not above them'.",
+   "correction": ""
+  },
+  {
+   "claim": "MVP-2 to MVP-6 each wait on open exit items: NT-050; NT-039 and NT-051 (blocked); NT-052; NT-045; NT-060 and NT-061 (R-04)",
+   "kind": "hub_fact",
+   "verdict": "confirmed",
+   "evidence": "ROADMAP.md exit lines 48, 58, 68, 77, 86; backlog_items.json: NT-050 todo, NT-039 todo, NT-051 blocked, NT-052 todo, NT-045 todo, NT-060 todo, NT-061 todo. NT-054, NT-064 and NT-068 are tagged MVP-6 in backlog_items.json but are not in the exit line (ROADMAP:44-48).",
+   "correction": ""
+  },
+  {
+   "claim": "218 open backlog items, 63 linked from the hub, 155 not (P1 25, P2 66, P3 64) (audit)",
+   "kind": "hub_fact",
+   "verdict": "confirmed",
+   "evidence": "Recomputed from content.py item ids plus desk mapping against backlog_items.json: 218/63/155, P1 25, P2 66, P3 64.",
+   "correction": ""
+  },
+  {
+   "claim": "«отстаёт на 0,012» comes from −0.0124 [−0.0277, +0.0028], 1/5 folds; the network vs HAR is −0.068 [−0.104, −0.032]; +0.055 has 97.5% [+0.0252, +0.0857] (audit, R-07, MIN-3)",
+   "kind": "hub_fact",
+   "verdict": "confirmed",
+   "evidence": "runs/experiments/funnel_night_v1/REPORT.md:54 and :22; runs/experiments/acc_recheck_v1/REPORT.md:212; content.py:231, 234, 245.",
+   "correction": ""
+  },
+  {
+   "claim": "The anywhere-in-file number check accepts BACKLOG 100/100 integers and 81/100 two-decimal values, DECISIONS 90/100 integers, tactical LOG 92/100 (audit, MIN-3)",
+   "kind": "hub_fact",
+   "verdict": "confirmed",
+   "evidence": "Re-ran build.in_text on synthetic values: BACKLOG 100 ints, 81 two-decimal; DECISIONS 90 ints; nt-tactical LOG.md 92 two-decimal; acc_recheck 59/100 for 0.000-0.099; window_free_kit 25/100 ints.",
+   "correction": ""
+  },
+  {
+   "claim": "Four BUILDS numbers cite docs/*.md (content.py:266, 276, 280, 283) (MIN-3)",
+   "kind": "hub_fact",
+   "verdict": "corrected",
+   "evidence": "build.numbers per build: 266 (DECISIONS) ['2','2','3','2']; 276 (DECISIONS) ['0,035']; 280 (BACKLOG) ['0,02']; 283 (DECISIONS) has no number, so it is never checked.",
+   "correction": "Three builds carry numbers sourced from docs/*.md, not four. A further gap: RU_NUM drops the '10' in 'TensorFlow 2.10' (lookbehind on '.'), so a wrong minor version would pass."
+  },
+  {
+   "claim": "The hub shows lettered options and a recommendation for S, NT-143 and NT-050 that STATUS does not hold, e.g. NT-050 (b) «Уложить всё в одну ночь»; the build checks only unique letters and at most one recommended (R-01, MIN-7)",
+   "kind": "hub_fact",
+   "verdict": "confirmed",
+   "evidence": "STATUS.md:126-129 (one line each, no options); content.py:410-438; build.py:183-185.",
+   "correction": "This is structural: handoff SKILL.md step 5 says 'questions already asked stay as one line each', so parked options can never come from STATUS."
+  },
+  {
+   "claim": "Question ages are computed from the build date, so G reads «задан сегодня» until the next build (R-06, MIN-5)",
+   "kind": "hub_fact",
+   "verdict": "confirmed",
+   "evidence": "template.html:492 (Date.parse(DATA.head.date)); desktop_vopr.png crop: G «задан сегодня», D «ждёт 2 дня».",
+   "correction": ""
+  },
+  {
+   "claim": "The Холст tab promises the board is read at the start of every session, but only the session-end routine reads it (R-06, MIN-8)",
+   "kind": "hub_fact",
+   "verdict": "confirmed",
+   "evidence": "template.html:270; README.md:54-57 (step 1 of the end routine); CLAUDE.md 'Start of every session' steps 1-4 have no board step.",
+   "correction": ""
+  },
+  {
+   "claim": "The diagram tooltips name modules `heads` and `sweeps`, which do not exist (R-09)",
+   "kind": "hub_fact",
+   "verdict": "confirmed",
+   "evidence": "Checked all 23 ARCH module names under src/neural_trade: only heads and sweeps are missing; models/head_kit.py and experiments/sweep.py exist.",
+   "correction": ""
+  },
+  {
+   "claim": "The Stack Doc repeats 18 rows; 7 (audit) / 10 (MIN-4) differ; one in substance (missing «примерно»); «Ноутбуки 00–09» is stale; 0b84f81b claimed the Doc was corrected",
+   "kind": "hub_fact",
+   "verdict": "corrected",
+   "evidence": "Parsed stack_doc.md tables against content.py: 18/18 differ strictly, 9/18 after normalising punctuation and '+'/'и'. stack_doc.md:81 lacks «примерно» (content.py:279 has it); :42 says 00–09 while :24 mentions notebook 10 and notebooks/10_live_training_panel.ipynb exists; git show 0b84f81b touched only content.py and out/hub.html.",
+   "correction": "The diff count depends on normalisation (9 of 18 under a punctuation-insensitive compare). The substantive findings stand."
+  },
+  {
+   "claim": "A stale out/sheet_payload.json (07:06, 4 edits) remains, and README step 5's '(or the payload check wrote)' can push old rows while mark-pushed records the new build (MIN-1)",
+   "kind": "hub_fact",
+   "verdict": "confirmed",
+   "evidence": "out/sheet_payload.json: writeCells C16, C19, C32, C33; sheet_sync.py:99 (check writes the payload from current out/plan_rows.json), 128-130 (return without deleting), 143-147 (mark-pushed records build_tables()); README.md:58-68 (check at step 2, build at step 4).",
+   "correction": "Context: the file is gitignored (.gitignore:3), and the route has never run. Sheet revisions 6/7/8 are all in lead commits 4c6d2a93, 1f937b7f and d39817ba, with no owner edit."
+  },
+  {
+   "claim": "The page stamps a pre-commit HEAD; the one-line re-stamp commit 2311b06c cost a full 40.5-minute CI run (MIN-5)",
+   "kind": "hub_fact",
+   "verdict": "corrected",
+   "evidence": "Stamp confirmed: hub.html in 7828605b carried sha d39817ba; 2311b06c changed only that line. GitHub API, opened this run: 2311b06c success 06:57:18-07:37:51Z; 7828605b cancelled after 23 s. 7828605b changed .claude/hooks/agent_guard.py, build.py and other non-ignored paths. ci.yml:8 paths-ignore has no docs/hub, and 0 references to docs/hub in tests/.github/scripts.",
+   "correction": "The re-stamp caused no extra CI here: concurrency cancelled 7828605b's run, which would have run in full anyway. The general point holds: a hub-only push triggers full CI."
+  },
+  {
+   "claim": "Pages 5-8 are not published, and the hub links none of the report pages; they are self-contained (doctype, lang=ru, no external scripts, ~740 KB, ids decision/fork) (R-05, MIN-2)",
+   "kind": "hub_fact",
+   "verdict": "confirmed",
+   "evidence": "Artifact list this run: 186 entries. Pages 1-4 present (2026-09-30: Climb to C1, Seed Ensemble C3, Gated Trend Rule, 'Gradient, Loss, Search'); no strategy/architecture-paths/funnel/training-control pages. presentations/ sizes 224160+401178+68228+45919 = 739,485 B; no <script src>; id=decision in 6 and 8, id=fork in 6. build.py:31-36: the only links are the four hub artifacts.",
+   "correction": ""
+  },
+  {
+   "claim": "On a phone the first 844 px hold the header, a two-row tab bar and the doc cards (audit, R-03)",
+   "kind": "hub_fact",
+   "verdict": "confirmed",
+   "evidence": "Cropped phone_obzor.png 0-844 px: header, tabs in two rows, the «План и история» card and most of «Стек».",
+   "correction": ""
+  },
+  {
+   "claim": "Glossary of 9 terms misses LR, CI, GRU, σ, MVP, бэктест, голова, Optuna, NaN, EMA, cuDNN, JEPA (audit, R-08)",
+   "kind": "hub_fact",
+   "verdict": "confirmed",
+   "evidence": "Counted in the DATA blob outside the glossary: LR 3, CI 6, GRU 7, MVP 5, бэктест 7, Optuna 2, NaN 2, EMA 4, cuDNN 1, JEPA 1. σ and голова appear only inside the «Гигиена сети» definition (content.py:306), not as terms.",
+   "correction": "Stem counts differ slightly (калибровк- 6, not 4); the substance holds."
+  },
+  {
+   "claim": "No BACKLOG item covers the hub; backlog_items.json is gitignored while out/hub.html is tracked (R-02, R-03, MIN-6)",
+   "kind": "hub_fact",
+   "verdict": "confirmed",
+   "evidence": "grep docs/BACKLOG.md for docs/hub|D-075: 0; docs/hub/.gitignore:2-3; git log -- docs/hub/out/hub.html tracked.",
+   "correction": ""
+  },
+  {
+   "claim": "A render check needs a headless browser outside nt (R-09, MIN-9)",
+   "kind": "hub_fact",
+   "verdict": "confirmed",
+   "evidence": "The scratchpad's hub_v6_shots.py uses playwright chromium channel=chrome; playwright is installed in D:/Разобрать/nt/desk_venv (True) and not in nt (False).",
+   "correction": "Feasible without touching nt: desk_venv is the owner-approved venv of D-068."
+  },
+  {
+   "claim": "R-01 is high impact, effort S",
+   "kind": "ranking",
+   "verdict": "corrected",
+   "evidence": "The tab went live the same day (D-077), so there is no evidence of chat round trips to remove. Per-option ± lines, a default-while-waiting line and a reversibility tag must sit in STATUS for parity. STATUS is already 141 lines against handoff SKILL.md's 'under about 80 lines', and the skill keeps asked questions to one line each. The D and F evidence links depend on R-05, which needs the owner.",
+   "correction": "Impact medium-high, effort M (STATUS format, handoff skill and build parity changes). The contrast fix alone is S and can go first."
+  },
+  {
+   "claim": "R-02 is high impact, effort S",
+   "kind": "ranking",
+   "verdict": "corrected",
+   "evidence": "Impact is justified: 4 of 5 «в работе» are wrong and blocked work is hidden. Effort is understated: it touches build.py, the template (pills, legend, filters), sheet_sync STATUS_OPTIONS, question blocks→item-id parsing, the desk-pause derivation, the Now/Next/Later regroup and the v8 relabel. sheet_sync.py:124 re-sends makeDropdown only when the row count changes, so the Sheet would not gain the new value without a code change.",
+   "correction": "Impact high, effort M. Split out the cheap core (blocked → «стоит», S) from the regrouping (M)."
+  },
+  {
+   "claim": "R-03 is high impact, effort M",
+   "kind": "ranking",
+   "verdict": "confirmed",
+   "evidence": "Few pitfalls #2 and #9 and the first-screen crops support it. The diff base (tracked out/hub.html) exists today.",
+   "correction": "Note the dependency: MIN-5 proposes untracking out/hub.html, which would break R-03's «С прошлой сборки». Sentence (a) is a lead judgement, so the STATUS-hash guard it proposes is needed."
+  },
+  {
+   "claim": "R-04 is high impact, effort M",
+   "kind": "ranking",
+   "verdict": "corrected",
+   "evidence": "Impact is confirmed (watermelon case, open MVP exits). But ROADMAP exit lines mix item ranges with prose conditions ('VISION point 2 holds: NT-050's sweep appears on the …', ROADMAP:58), which cannot be parsed into pass/fail. Goal states for sections without exit rules are hand-set judgements (IPA: 'not a calculation'), the opposite of MIN-6's rule.",
+   "correction": "Impact high, effort M-L. The MVP strip from exit item ids is M; the section goal badges need a stated judgement rule or the owner's sign-off on the definitions (Loop step 4)."
+  },
+  {
+   "claim": "R-05 is high impact, effort M, needs the owner",
+   "kind": "ranking",
+   "verdict": "confirmed",
+   "evidence": "D-075's owner words build the hub 'на их основе' (DECISIONS.md:1052); 0 report pages are linked; pages 5-8 are unpublished (Artifact list).",
+   "correction": ""
+  },
+  {
+   "claim": "MIN-1 is high impact, effort S",
+   "kind": "ranking",
+   "verdict": "corrected",
+   "evidence": "The defect is real, but it needs a moved Sheet revision plus the lead choosing README's '(or the payload check wrote)'. No owner edit has occurred (revisions 6-8 are lead pushes), and the stale file is gitignored.",
+   "correction": "Impact medium (latent), effort S. Still worth fixing before the owner's first Sheet edit."
+  },
+  {
+   "claim": "MIN-2 is high impact, effort S",
+   "kind": "ranking",
+   "verdict": "corrected",
+   "evidence": "Impact is high (same target as R-05). Effort S assumes relative links between files of one Artifact work in the claude.ai viewer, which is untried (MIN-2 says so). It also needs an owner answer (see the decision checks).",
+   "correction": "Impact high, effort S-M, blocked on the owner."
+  },
+  {
+   "claim": "MIN-3 is high impact, effort S",
+   "kind": "ranking",
+   "verdict": "corrected",
+   "evidence": "Covers quote-anchored sources for about 16 cards, number words with an allowlist, moving template texts into content.py, file-map path checks and interval display. The weakness is measured (BACKLOG accepts 100/100 integers), but no wrong number has been shown to pass. 'Four' docs/*.md sources is in fact three.",
+   "correction": "Impact medium-high, effort M."
+  },
+  {
+   "claim": "MIN-4 is high impact, effort M",
+   "kind": "ranking",
+   "verdict": "corrected",
+   "evidence": "Drift found: one substantive wording loss and one stale fact. How the Docs connector replaces sections while keeping the diagram node and owner comments is unverified.",
+   "correction": "Impact medium, effort M-L. The fallback (replace the duplicated tables with a link to the Стек tab) is S and removes most of the drift."
+  },
+  {
+   "claim": "MIN-5 is medium impact, effort S",
+   "kind": "ranking",
+   "verdict": "confirmed",
+   "evidence": "Stamp and frozen-age problems confirmed (template.html:492, 532; build.py:242).",
+   "correction": "Its CI-cost evidence is overstated (see the stamp check). Its 'optionally untrack out/hub.html' conflicts with R-03 and needs D-029 evidence; drop that part or choose it explicitly."
+  },
+  {
+   "claim": "MIN-2 needs_owner=false (pages 5-8 bundled as supporting files of the hub Artifact)",
+   "kind": "decision_conflict",
+   "verdict": "refuted",
+   "evidence": "D-075 Decision: 'This is the owner's permission for these four Artifacts only.' Global CLAUDE.md: ask before 'publishing anything outside the repo, unless the owner asked for it in this session'. Pages 5-8 have never been published (Artifact list). R-05 makes the same proposal and flags needs_owner=true.",
+   "correction": "needs_owner=true: ask once whether the republish permission covers carrying pages 5-8 inside the hub link."
+  },
+  {
+   "claim": "MIN-7 needs_owner=false (parked cards show only what STATUS holds)",
+   "kind": "decision_conflict",
+   "verdict": "corrected",
+   "evidence": "D-077 reading 4 ('each question comes with its options and the lead's recommendation') is the lead's, so a new DECISIONS entry can revise it. But D-077 point 5 'Хаб - обсудим после' defers the hub to the owner, and the tab was made at his request the same day.",
+   "correction": "Technically lead-revisable. Flag 'raise in the owner's hub discussion' rather than act alone."
+  },
+  {
+   "claim": "R-04 needs_owner=false; the MVP strip shows NT-060 as off-plan",
+   "kind": "decision_conflict",
+   "verdict": "corrected",
+   "evidence": "D-075 content rule: do not show 'заброшенные задачи из планов' (DECISIONS.md:1052-1058). D-077 point 3 took NT-060 off-plan. The MVP-6 exit still names NT-060 (ROADMAP:48).",
+   "correction": "Show it as 'вне плана, ждёт владельца' and say so to the owner, or ask. Flag the off-plan display as an owner point."
+  },
+  {
+   "claim": "R-07 decision_check: health card fits D-075 because numbers are allowed on the stack part",
+   "kind": "decision_conflict",
+   "verdict": "corrected",
+   "evidence": "D-075 also excludes 'implementation details and specs'. The STATUS 'Known defects' line (EWMA restarts, val_loss 2 float32 ULP, NT ids) and CI run ids or test counts are implementation detail.",
+   "correction": "Keep the card in plain words (what is broken and why it matters), with no run ids or ULP-level items. Spend numbers on Стек are fine. needs_owner stays false only in that form."
+  },
+  {
+   "claim": "R-01 decision_check: parity extended within D-077, no other conflict",
+   "kind": "decision_conflict",
+   "verdict": "corrected",
+   "evidence": "handoff SKILL.md step 5: STATUS 'under about 80 lines' and asked questions 'stay as one line each'; STATUS is 141 lines. OPERATING_MODEL 'Keeping the instructions current': a change to the loop goes into the skills in the same commit.",
+   "correction": "Not an owner decision, but R-01 must include the handoff-skill change or move the per-option lines to a separate source. The latter would change D-077's 'STATUS is the source' (a lead reading), so it needs a new decision entry."
+  },
+  {
+   "claim": "R-03 and MIN-5 are independent",
+   "kind": "decision_conflict",
+   "verdict": "refuted",
+   "evidence": "R-03 builds «С прошлой сборки» by diffing the committed out/hub.html. MIN-5 proposes untracking out/hub.html (and plan_rows.json). D-029 needs deletion evidence for removing a tracked file.",
+   "correction": "The synthesis must pick one. Recommend keeping out/hub.html tracked (it also records what was published)."
+  },
+  {
+   "claim": "R-06/MIN-5 viewer-clock ages are consistent with D-074 point 4",
+   "kind": "decision_conflict",
+   "verdict": "confirmed",
+   "evidence": "D-074 point 4: numbers 'come from the config, the code and the run files at build time. They are never typed by hand.' Ages derive from the build-stamped asked dates, computed in the page, not typed.",
+   "correction": "State the reading: 'at build time' governs the sources; computing elapsed days at view time is derivation, not hand-typing."
+  },
+  {
+   "claim": "R-02/MIN-6 new status values need no owner",
+   "kind": "decision_conflict",
+   "verdict": "confirmed",
+   "evidence": "Statuses follow the backlog by the lead's reading 3 of D-075; D-014 is satisfied with colour plus shape. The Loop (step 4) recommends stakeholder sign-off on status definitions.",
+   "correction": "needs_owner=false holds. Showing the two definitions to the owner in the hub discussion is advisable, since they appear in the co-edited Sheet."
+  },
+  {
+   "claim": "R-05 and MIN-10 correctly flagged needs_owner=true",
+   "kind": "decision_conflict",
+   "verdict": "confirmed",
+   "evidence": "R-05: D-075 permission is scoped to four Artifacts. MIN-10: narrows 'ведём вместе' (D-075 owner words: «1) и 3) ведутся мной и тобой вместе»).",
+   "correction": ""
+  },
+  {
+   "claim": "R-09/MIN-9 render check needs no owner",
+   "kind": "decision_conflict",
+   "verdict": "confirmed",
+   "evidence": "Playwright is already in desk_venv (D-068 venv), not nt; .claude/settings.json hooks are excluded by R-09 itself (D-061, owner applies).",
+   "correction": "Running the render check in CI would need playwright in requirements-ci.txt (test infrastructure, allowed by CLAUDE.md 'Packages')."
+  },
+  {
+   "claim": "Recommendations flagged needs_owner=false may be implemented now",
+   "kind": "decision_conflict",
+   "verdict": "corrected",
+   "evidence": "D-077 Decision point 5: 'The rest of the hub is discussed later' (owner: «Хаб - обсудим после»); SCOPE.md 'The decision it feeds': 'the research changes nothing in the hub; the owner decides on its recommendations'.",
+   "correction": "needs_owner marks only conflicts with recorded decisions. Implementation of every recommendation waits for the owner's hub discussion, except perhaps pure defect fixes (diagram overlap, contrast, heads/sweeps names, stale payload), which the lead could propose to do first."
+  }
+ ],
+ "summary": "Adversarial verification, read-only. I opened 27 external sources this run: 25 confirmed or confirmed with minor refinements; 1 corrected (Doc Detective has no layout or containment check, so it cannot stand as precedent for catching the diagram overlap); Amplitude was not opened and stays unverifiable. Two PDFs (Atlassian Loop, IPA) and Few's paper came back as binary from WebFetch, so I read the saved copies. An extra wrapper-lang claim (R-08) is also unverifiable.\n\nHub facts, 22 checked against files, screenshots and recomputation:\n- Confirmed: the diagram overflow (computed chip positions plus a crop of desktop_stack.png); the 4.35:1 contrast; blocked shown as «в работе»; only 1 of the 5 «в работе» features is real; the 3/4-green accuracy bar, with 2 of its 3 done features set by hand; open exits for MVP-2 to MVP-6; backlog coverage 218/63/155; the intervals behind «0,012»; the weak number check (BACKLOG 100/100, DECISIONS 90/100); parked options missing from STATUS; ages frozen at build; the board promise; the `heads` and `sweeps` names; pages 5-8 unpublished and unlinked; the stale payload file.\n- Corrected:\n  - MIN-3's 'four docs/*.md number sources' is three; separately, the number regex ignores the '10' in 'TensorFlow 2.10', so a wrong minor version would pass.\n  - The Stack-Doc drift count depends on normalisation: 9 of 18 rows under a punctuation-insensitive compare, against the audit's 7 and MIN-4's 10. The substantive drift is confirmed.\n  - MIN-5's CI-cost claim is wrong: the re-stamp commit's run replaced a cancelled run that would have run anyway.\n\nRanking. Effort is understated for R-01 (S→M; it grows STATUS against the handoff skill's 80-line and one-line-per-asked-question rules), R-02 (S→M; sheet_sync only re-sends the dropdown when the row count changes), R-04 (M→M-L; the exit lines contain prose conditions and the goal badges are judgements) and MIN-3 (S→M). Impact is overstated for MIN-1 (latent; no owner has edited the Sheet yet) and MIN-4 (one substantive drift).\n\nDecision conflicts:\n- MIN-2 needs_owner=false is refuted. D-075 limits the republish permission to four Artifacts, and the global rule says to ask before publishing; R-05 rightly flags the same idea.\n- MIN-7 is lead-revisable, but it should go to the owner's deferred hub discussion (D-077 point 5).\n- R-04's MVP strip would show the off-plan NT-060, which touches D-075's 'abandoned tasks' rule.\n- R-07's defect list includes implementation detail that D-075 excludes.\n- R-03 and MIN-5 conflict over whether out/hub.html stays tracked.\n- Overall, D-077 point 5 means even the needs_owner=false items wait for the owner's hub discussion. Pure defect fixes are the exception: the overlap, the contrast, the module names and the stale payload.\n\nScratch crops and text extracts: C:\\Users\\Step\\AppData\\Local\\Temp\\claude\\4114ecd83f67b572\\574071de-1b33-4e29-8c38-362b67f1e890\\scratchpad\\verify\\"
+}

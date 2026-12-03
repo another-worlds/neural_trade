@@ -14,6 +14,7 @@ D-076)._
     - the NT-340 probe-value test compared Linux values with a Windows fixture (4ae1f974; NT-346).
   - **CI green on 4ae1f974** (run 47010990905). NT-325, NT-328, NT-331, NT-309, NT-332 and NT-340 are done with that
     run, and the hub is rebuilt.
+  - **CI green on 2311b06c** (run 47054006884): D-077 (roles, hook, off-plan items) and the hub's «Вопросы» tab.
 - **Model quality** (unchanged tonight): the default network is the hygiene bundle (D-073, NT-323 done), level with HAR
   and a 13-feature logistic on the same bars, not above them. New: every report carries the honest yardsticks (NT-309):
   rv_gauss, HAR, contrarian, unmasked AUC, and the network-minus-baseline gaps with the report's own noise z. On four
@@ -34,6 +35,12 @@ D-076)._
   - Sonnet runs only on the tracker, and the agent hook denies it elsewhere;
   - the nine items stale in-progress since early October are `todo (off-plan)`;
   - the owner's questions are on the hub's «Вопросы» tab.
+- **Hub critique (2026-12-03, `/research`, workflow wf_ea525545-5c7):**
+  - outputs: `docs/research/2026-12-03-hub-critique/`, and page 9 `presentations/9_hub_critique.html` for the owner;
+  - 14 ranked recommendations; 3 need the owner, and they are question H;
+  - NT-347 is filed for the live defects;
+  - cost: 8 agents and 2.27M tokens against the ceiling of about 1M stated in advance. The estimate was wrong, and the
+    `/research` skill now plans about 300k per agent.
 
 ## Done this session (2026-12-02 22:20 to 2026-12-03 ~05:30, D-076; ultracode off)
 
@@ -88,13 +95,20 @@ D-076)._
   file an implementer left (the safety check refused the lead's delete; the owner may delete it).
 - **Pull requests:** none open into `remediation/plan`. #1 and #8 into `master` are the owner's.
 
-## Waiting for the owner (15 open: 5 live, 10 parked)
+## Waiting for the owner (16 open: 6 live, 10 parked)
 
 The hub's «Вопросы» tab shows these in Russian (D-077). Its build checks this list against `docs/hub/content.py`
 `QUESTIONS`, so keep one line per question, starting `- **<id>** (<date asked>)`.
 
 Live (they block current work):
 
+- **H** (2026-12-03) The hub after its critique (page 9 of the reports, 14 recommendations;
+  `docs/research/2026-12-03-hub-critique/`):
+  - (a) the defects first (recs 7 and 8), then 1, 3, 5, 6, 9, 10 and 12-14 in order, and 2, 4 and 11 as recommended:
+    pages 5-8 published as separate private links, the MVP strip and goal badges under a rule the owner signs off, the
+    Sheet with an owner-notes column and a review after four weeks (recommended);
+  - (b) only the defects (7 and 8) now, the rest after the discussion;
+  - (c) the owner names the numbers.
 - **G** (2026-12-03) GPU for NT-336. The step is 4.7% slower; NT-336 narrowed it to six commits, but 2.75 of the item's
   3.0 GPU-h are spent. About 1.3 GPU-h more: a quiet re-run of d1f6fa9 and positions 1, 3, 6 and 12 (three interleaved
   repeats each), plus the notebook-against-CLI gap.

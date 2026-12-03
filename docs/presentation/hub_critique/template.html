@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Критика хаба</title>
+<style>
+/*__STYLE__*/
+.vtag{display:inline-block;margin:2px 4px 0 0;padding:0 7px;border-radius:999px;font-size:11px;border:1px solid #3e4f99;color:#cfd8ff;background:rgba(62,79,153,.22)}
+.jobs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.jobs .col{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-width:0}
+.jobs h4{margin:0 0 8px;font-size:14px}
+.jobs h4 small{color:var(--text3);font-weight:400;margin-left:6px}
+.jq{display:grid;grid-template-columns:18px minmax(0,1fr);gap:6px;align-items:start;font-size:13px;color:var(--text2);padding:5px 0;border-top:1px solid rgba(255,255,255,.05);cursor:default}
+.jq .m{font-size:14px;line-height:1.2;text-align:center}
+.jq .m.yes{color:#7ee38f}.jq .m.partly{color:#ffd27a}.jq .m.no{color:#ff9c9c}
+.list{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.it{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:11px 13px;min-width:0}
+.it h4{margin:4px 0 5px;font-size:14.5px;line-height:1.35}
+.it p{margin:0 0 6px;color:var(--text2);font-size:13px;line-height:1.5}
+.it .ev{font-size:11.5px;color:#9fb0e0;cursor:default;text-decoration:underline dotted}
+.sev-high{border-left:4px solid #eb6263}.sev-medium{border-left:4px solid #d9a441}.sev-low{border-left:4px solid #6c7aa8}
+.areas{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.area{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:11px 13px;min-width:0}
+.area h4{margin:0 0 6px;font-size:14.5px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.area h4 span{font-weight:400;font-size:12px;color:var(--text3)}
+.pr{padding:7px 0;border-top:1px solid rgba(255,255,255,.06);font-size:13px;color:var(--text2);line-height:1.5}
+.pr b{color:var(--text)}
+.mk{display:inline-block;min-width:18px;text-align:center;font-weight:700;margin-right:2px}
+.mk.worse{color:#ff9c9c}.mk.equal{color:#9fb0e0}.mk.better{color:#7ee38f}
+.cites a{color:#9fb0e0;font-size:11.5px;margin-left:3px}
+.recs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.rec{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}
+.rec.own{border-color:#7d6224;box-shadow:0 0 16px rgba(251,179,21,.10)}
+.rec .hd{display:flex;gap:10px;align-items:flex-start}
+.rec .no{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;background:linear-gradient(135deg,#2b3f9a,#5a3fb0);border:1px solid #6a7ad6}
+.rec.own .no{border-radius:8px;background:linear-gradient(135deg,#6b4f12,#8a5a14);border-color:#d9a441}
+.rec h4{margin:3px 0 0;font-size:14.5px;line-height:1.35}
+.rec .bd{margin:6px 0 4px}
+.rec p{margin:6px 0 0;color:var(--text2);font-size:13px;line-height:1.5}
+.rec p b{color:var(--text);font-weight:600}
+.two2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.two2 h4,.card h4.sub{margin:12px 0 6px;font-size:14px}
+.two2 ul{margin:0;padding-left:18px;color:var(--text2);font-size:13px;line-height:1.5}
+.two2 li{margin:4px 0}
+.crit{display:grid;grid-template-columns:24px minmax(0,1fr);gap:4px 8px;font-size:13px;color:var(--text2);margin:4px 0}
+.crit .ok{color:#7ee38f;font-weight:700}.crit .part{color:#ffd27a;font-weight:700}
+.opt{display:flex;gap:10px;align-items:flex-start;margin:8px 0;color:var(--text2);font-size:14px;line-height:1.5}
+.opt .k{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--surface2);border:1px solid #3e4f99;color:#fff;font-weight:700}
+.opt.rec2{color:var(--text)}
+.opt.rec2 .k{background:linear-gradient(90deg,#24357a,#352a78);border-color:#7b8cff}
+ol.srcs{color:var(--text2);font-size:12.5px;padding-left:22px;margin:6px 0 0}
+ol.srcs a{color:#9fb0e0;word-break:break-word}
+.cwrap{overflow-x:auto}
+#c_map svg{min-width:640px}
+@media (max-width:1100px){.jobs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:980px){.list,.areas,.recs,.two2{grid-template-columns:1fr}}
+@media (max-width:560px){.jobs{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div class="wrap">
+<header class="top">
+  <div class="kicker">neural_trade · критика хаба · 3 декабря 2026</div>
+  <h1><span class="glow">Хаб глазами пяти читателей</span></h1>
+  <div class="sub" id="verdict"></div>
+</header>
+<section class="tab on" id="s0">
+  <div class="tiles" id="tiles"></div>
+
+  <div class="card"><h3>9.1 · Что читатель находит в хабе</h3>
+    <div class="cap">Вопросы, с которыми каждый читатель приходит в хаб, и есть ли на них ответ: ● да, ◐ частично, ○ нет. Наведите
+      на вопрос — где ответ или чего не хватает.</div>
+    <div class="jobs" id="jobs"></div>
+  </div>
+
+  <div class="card"><h3>9.2 · Слабые места</h3>
+    <div class="cap">От важных к мелким; полоса слева — важность. Под заголовком — чьими глазами видна проблема. Наведите на
+      «доказательства» — файлы и снимки, на которые опирается находка.</div>
+    <div class="list" id="weak"></div>
+  </div>
+
+  <div class="card"><h3>9.3 · Что сделано хорошо</h3>
+    <div class="cap">Это стоит сохранить при любой переделке.</div>
+    <div class="list" id="strong"></div>
+  </div>
+
+  <div class="card"><h3>9.4 · Как это делают другие</h3>
+    <div class="cap" id="praccap"></div>
+    <div class="areas" id="prac"></div>
+  </div>
+
+  <div class="card"><h3>9.5 · Что предлагаю</h3>
+    <div class="cap">Каждая точка — рекомендация с номером в общем порядке: выше — сильнее польза, левее — дешевле. Ромб — без
+      вашего ответа не начнётся. Наведите на точку — что это.</div>
+    <div class="cwrap"><div id="c_map"></div></div>
+    <div class="recs" id="recs"></div>
+  </div>
+
+  <div class="card"><h3>9.6 · Проверка и цена исследования</h3>
+    <div class="cap">Отдельный агент пытался опровергнуть главные утверждения: открывал источники, файлы хаба и проверял
+      ранжирование и решения проекта.</div>
+    <div id="c_verify"></div>
+    <div class="two2">
+      <div><h4>Опровергнуто и исправлено</h4><ul id="refuted"></ul></div>
+      <div><h4>Не проверено</h4><ul id="unverified"></ul></div>
+    </div>
+    <h4 class="sub">Критерии, заданные до запуска</h4><div id="crit"></div>
+    <h4 class="sub">Цена</h4><div id="c_cost"></div><div class="note" id="costnote"></div>
+  </div>
+
+  <div class="card" id="decision"></div>
+</section>
+<footer>Сделано 2026-12-03 по исследованию docs/research/2026-12-03-hub-critique (критерии — SCOPE.md, записаны до запуска;
+  данные агентов — wf_*.json). Плитки пересчитаны при сборке из файлов проекта. Сборка: docs/presentation/hub_critique/build.py.
+  Источники:<ol class="srcs" id="srcs"></ol></footer>
+</div>
+<div class="tip" id="tip"></div>
+<script>
+const DATA = /*__DATA__*/{};
+(function(){
+"use strict";
+/*__HELPERS__*/
+const VP = DATA.viewpoints, esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const fmtInt = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+const vtags = vps => vps.map(v => `<span class="vtag">${esc(VP[v] || v)}</span>`).join("");
+const cites = ns => ns.length ? `<span class="cites">${ns.map(n => `<a href="${esc(DATA.sources[n - 1].url)}" target="_blank" rel="noopener">[${n}]</a>`).join("")}</span>` : "";
+$("#verdict").textContent = DATA.verdict;
+
+// --- tiles ------------------------------------------------------------------------------------------------------
+DATA.tiles.forEach(t => { const d = H("div", {class: "tile " + t.cls}, $("#tiles"), `<div class="big">${esc(t.big)}</div><div class="lbl">${esc(t.lbl)}</div>`);
+  tipOn(d, `<b>как посчитано</b><br>${esc(t.how)}`); });
+
+// --- 9.1 jobs -------------------------------------------------------------------------------------------------------
+(function(){ const MARK = {yes: "●", partly: "◐", no: "○"}, WORD = {yes: "да", partly: "частично", no: "нет"};
+  Object.keys(VP).forEach(v => { const js = DATA.jobs.filter(x => x.vp === v); if (!js.length) return;
+    const yes = js.filter(x => x.ans === "yes").length;
+    const col = H("div", {class: "col"}, $("#jobs"), `<h4>${esc(VP[v])}<small>ответ есть: ${yes} из ${js.length}</small></h4>`);
+    js.forEach(x => { const r = H("div", {class: "jq"}, col, `<span class="m ${x.ans}" aria-label="${WORD[x.ans]}">${MARK[x.ans]}</span><span>${esc(x.q)}</span>`);
+      tipOn(r, `<b>${esc(x.q)}</b><br>${WORD[x.ans]}: ${esc(x.gap)}`); }); }); })();
+
+// --- 9.2 weaknesses, 9.3 strengths ----------------------------------------------------------------------------------
+(function(){ const SEV = {high: ["высокая", "b-bad", "▲"], medium: ["средняя", "b-mid", "◆"], low: ["низкая", "b-mid", "▽"]};
+  DATA.weaknesses.forEach(w => { const s = SEV[w.sev];
+    const d = H("div", {class: "it sev-" + w.sev}, $("#weak"), `<span class="badge ${s[1]}">${s[2]} важность ${s[0]}</span>` +
+      `<h4>${esc(w.title)}</h4><div>${vtags(w.vps)}</div><p>${esc(w.line)}</p><span class="ev">доказательства</span>`);
+    tipOn($(".ev", d), `<b>опирается на</b><br>${w.ev.map(esc).join("<br>")}`); });
+  DATA.strengths.forEach(x => { const d = H("div", {class: "it"}, $("#strong"), `<span class="badge b-good">✓ сохранить</span>` +
+      `<h4>${esc(x.title)}</h4><div>${vtags(x.vps)}</div><p>${esc(x.line)}</p><span class="ev">доказательства</span>`);
+    tipOn($(".ev", d), `<b>опирается на</b><br>${x.ev.map(esc).join("<br>")}`); }); })();
+
+// --- 9.4 practices --------------------------------------------------------------------------------------------------
+(function(){ const MK = {worse: ["✗", "у нас хуже"], equal: ["=", "у нас так же"], better: ["★", "у нас лучше"]};
+  const areas = [...new Set(DATA.practices.map(p => p.area))];
+  const all = DATA.practices.flatMap(p => p.marks);
+  $("#praccap").innerHTML = `Практик: ${DATA.practices.length} в ${areas.length} областях. Отметка — сравнение с нашим хабом по оценке ` +
+    `исследования: <span class="mk worse">✗</span> у нас хуже (${all.filter(m => m === "worse").length}), <span class="mk equal">=</span> так же ` +
+    `(${all.filter(m => m === "equal").length}), <span class="mk better">★</span> у нас лучше (${all.filter(m => m === "better").length}). Номер в скобках — источник внизу страницы.`;
+  areas.forEach(a => { const ps = DATA.practices.filter(p => p.area === a), ms = ps.flatMap(p => p.marks);
+    const el = H("div", {class: "area"}, $("#prac"), `<h4>${esc(a)}<span>✗ ${ms.filter(m => m === "worse").length} · = ${ms.filter(m => m === "equal").length} · ★ ${ms.filter(m => m === "better").length}</span></h4>`);
+    ps.forEach(p => { const r = H("div", {class: "pr"}, el, `${p.marks.map(m => `<span class="mk ${m}" title="${MK[m][1]}">${MK[m][0]}</span>`).join("")}` +
+      `<b>${esc(p.name)}</b>. ${esc(p.lesson)} ${cites(p.src)}`); }); }); })();
+
+// --- 9.5 recommendations: the impact x effort map and the list -------------------------------------------------------
+(function(){ const R = DATA.recs;
+  const eff = r => (r.effort.match(/^(S|M|L)/) || [null, "M"])[1];
+  const imp = r => r.impact.startsWith("high") ? 2 : r.impact.startsWith("medium-high") ? 1 : r.impact.startsWith("medium") ? 0 : -1;
+  const EX = {S: 0, M: 1, L: 2}, EN = ["дёшево · S", "средне · M", "дорого · L"], IN = ["умеренная", "заметная", "сильная"];
+  const f = frame($("#c_map"), 900, 360, {t: 24, r: 20, b: 40, l: 110});
+  const cw = f.iw / 3, ch = f.ih / 3;
+  for (let i = 0; i < 3; i++){ for (let k = 0; k < 3; k++){ rbar(f.svg, f.m.l + i * cw + 3, f.m.t + (2 - k) * ch + 3, cw - 6, ch - 6, `rgba(123,140,255,${0.04 + 0.05 * k + (i === 0 ? 0.04 : 0)})`, 10); } }
+  EN.forEach((t, i) => S("text", {x: f.m.l + i * cw + cw / 2, y: f.h - 12, "text-anchor": "middle", class: "lbl"}, f.svg, t));
+  IN.forEach((t, k) => S("text", {x: f.m.l - 10, y: f.m.t + (2 - k) * ch + ch / 2 + 4, "text-anchor": "end", class: "lbl"}, f.svg, t));
+  S("text", {x: 12, y: 16, class: "small"}, f.svg, "польза ↑");
+  const cells = {};
+  R.forEach(r => { const key = eff(r) + imp(r); (cells[key] = cells[key] || []).push(r); });
+  Object.values(cells).forEach(rs => rs.forEach((r, n) => {
+    const per = 6, col = n % per, row = Math.floor(n / per);
+    const cx = f.m.l + EX[eff(r)] * cw + 30 + col * 44, cy = f.m.t + (2 - imp(r)) * ch + 30 + row * 40;
+    const g = S("g", {style: "cursor:default"}, f.svg);
+    if (r.owner){ S("rect", {x: cx - 13, y: cy - 13, width: 26, height: 26, rx: 4, transform: `rotate(45 ${cx} ${cy})`, fill: "#8a5a14", stroke: "#ffd27a", "stroke-width": 1.5}, g); }
+    else S("circle", {cx, cy, r: 15, fill: "#3b4fb8", stroke: "#9fb0ff", "stroke-width": 1.5}, g);
+    S("text", {x: cx, y: cy + 4.5, "text-anchor": "middle", style: "fill:#fff;font-size:13px;font-weight:700"}, g, String(r.rank));
+    tipOn(g, `<b>${r.rank}. ${esc(r.title)}</b><br>${esc(r.what)}${r.owner ? "<br><i>нужен ваш ответ</i>" : ""}`); }));
+  const IMP = {2: "польза сильная", 1: "польза заметная", 0: "польза умеренная", "-1": "польза малая"};
+  R.forEach(r => H("div", {class: "rec" + (r.owner ? " own" : "")}, $("#recs"),
+    `<div class="hd"><span class="no">${r.rank}</span><h4>${esc(r.title)}</h4></div>` +
+    `<div class="bd"><span class="badge b-mid">${IMP[imp(r)]}</span> <span class="badge" style="color:#cfd8ff;border-color:#3e4f99">цена ${eff(r)}</span>` +
+    `${r.owner ? ' <span class="badge b-mid">◆ нужен ваш ответ</span>' : ""} ${vtags(r.viewpoints)}</div>` +
+    `<p>${esc(r.what)}</p><p><b>Зачем.</b> ${esc(r.why)}</p><p><b>Риск.</b> ${esc(r.risk)} ${cites(r.src)}</p>`)); })();
+
+// --- 9.6 verification, criteria, cost --------------------------------------------------------------------------------
+(function(){ const KIND = {tool_fact: "факты об инструментах", hub_fact: "факты о хабе", ranking: "ранжирование", decision_conflict: "решения проекта"};
+  const VER = [["confirmed", "подтверждено", "#2f8f4a", "✓"], ["corrected", "исправлено", "#b8862b", "◐"], ["refuted", "опровергнуто", "#b54646", "✗"], ["unverifiable", "не проверить", "#5d6890", "?"]];
+  const kinds = Object.keys(KIND).filter(k => DATA.verify.some(v => v[0] === k));
+  const cnt = (k, v) => (DATA.verify.find(x => x[0] === k && x[1] === v) || [0, 0, 0])[2];
+  const maxT = Math.max(...kinds.map(k => VER.reduce((s, [v]) => s + cnt(k, v), 0)));
+  const f = frame($("#c_verify"), 900, 34 * kinds.length + 30, {t: 6, r: 20, b: 24, l: 190});
+  const x = lin(0, maxT, 0, f.iw);
+  kinds.forEach((k, i) => { const y = f.m.t + i * 34; let x0 = f.m.l;
+    S("text", {x: f.m.l - 10, y: y + 18, "text-anchor": "end", class: "lbl"}, f.svg, KIND[k]);
+    VER.forEach(([v, name, col, sh]) => { const n = cnt(k, v); if (!n) return; const w = x(n);
+      const g = S("g", null, f.svg); rbar(g, x0, y + 4, w - 2, 22, col, 6);
+      if (w > 34) S("text", {x: x0 + w / 2, y: y + 19, "text-anchor": "middle", style: "fill:#fff;font-size:12px;font-weight:700"}, g, `${sh} ${n}`);
+      tipOn(g, `<b>${KIND[k]}</b><br>${name}: ${n}`); x0 += w; }); });
+  legend($("#c_verify"), VER.map(([, name, col, sh]) => [`${sh} ${name}`, col]));
+  DATA.refuted.forEach(t => H("li", null, $("#refuted"), esc(t)));
+  DATA.unverified.forEach(t => H("li", null, $("#unverified"), esc(t)));
+  DATA.criteria.forEach(c => H("div", {class: "crit"}, $("#crit"), `<span class="${c.met ? "ok" : "part"}">${c.met ? "✓" : "◐"}</span><span>${esc(c.text)}${c.met ? "" : " <i>Выполнено частично.</i>"}</span>`));
+  const C = DATA.cost, A = C.per_agent;
+  const g = frame($("#c_cost"), 900, 26 * A.length + 30, {t: 6, r: 120, b: 24, l: 230});
+  const xs = lin(0, Math.max(...A.map(a => a.tokens)), 0, g.iw);
+  A.forEach((a, i) => { const y = g.m.t + i * 26;
+    S("text", {x: g.m.l - 10, y: y + 15, "text-anchor": "end", class: "lbl"}, g.svg, a.label);
+    const b = rbar(g.svg, g.m.l, y + 3, xs(a.tokens), 18, "#4a6fd0", 5);
+    S("text", {x: g.m.l + xs(a.tokens) + 8, y: y + 16, class: "small"}, g.svg, `${ru(a.tokens / 1000, 0)} тыс. · ${a.minutes} мин`);
+    tipOn(b, `<b>${esc(a.label)}</b><br>${fmtInt(a.tokens)} токенов, ${a.minutes} мин, ${a.tools} вызовов инструментов`); });
+  const over = C.tokens / (C.ceiling_m * 1e6);
+  const web = A.filter(a => a.label.startsWith("gather:") && a.label !== "gather:hub-audit");
+  const webMean = web.reduce((s, a) => s + a.tokens, 0) / web.length;
+  $("#costnote").innerHTML = `Всего ${ru(C.tokens / 1e6, 2)} млн токенов, ${C.agents} агентов, ${C.minutes} мин, ${C.tools} вызовов инструментов. ` +
+    `До запуска я заявил потолок около ${ru(C.ceiling_m, 0)} млн — <b>оценка ошиблась в ${ru(over, 1)} раза</b>: сборщики и проверка открыли много страниц и файлов. ` +
+    `Для следующих исследований закладываю на агента, который ищет в сети, столько, сколько в среднем ушло здесь: около ${ru(webMean / 1000, 0)} тыс. токенов.`; })();
+
+// --- decision and sources -----------------------------------------------------------------------------------------------
+(function(){ const Q = DATA.question, el = $("#decision");
+  H("h3", null, el, `Решение для вас: ${Q.id}. ${esc(Q.title)}`);
+  H("p", {class: "cap"}, el, esc(Q.text));
+  Q.options.forEach(o => H("div", {class: "opt" + (o.rec ? " rec2" : "")}, el, `<span class="k">${o.key}</span><span>${esc(o.text)}` +
+    `${o.rec ? ' <span class="badge" style="color:#d1c4ff;border-color:#7b8cff">рекомендует Claude</span>' : ""}</span>`));
+  H("div", {class: "note"}, el, `Ответ — в чате, например «${Q.id}: a». Вопрос ${Q.id} есть и во вкладке «Вопросы» хаба.`);
+  DATA.sources.forEach(s => H("li", null, $("#srcs"), `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a>${s.note ? ` <i>(${esc(s.note.replace("opened by a gatherer only", "открыт только сборщиком").replace("not opened in this run", "не открывался"))})</i>` : ""}`)); })();
+})();
+</script>
+</body>
+</html>
