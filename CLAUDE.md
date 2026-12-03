@@ -145,6 +145,12 @@ something failed or was not checked. Ask a question once (check `docs/qa/` and D
 with options and a recommendation, record it in STATUS with the date, and afterwards only say how
 many questions are still open.
 
+**The owner's proposals get a critique, not obedience** (owner, 2026-12-03, [qa record](docs/qa/2026-12-03-hub-vision.md)):
+"сделать критику моих решений, опираясь на здравый смысл, стандарты индустрии and be reasonably ambitious ... я не хочу,
+чтобы мы сделали какую-то вещь, которая будет эпизодиально подходить к моим промптам, но не работать в системе". When
+the owner proposes a design, test it against common sense and industry standards. Say where it falls short, and aim
+reasonably high: «амбициозно, но в меру». Build for the system, not for one prompt.
+
 **Reports for the owner** (owner, 2026-12-01: «Это очень крутой формат отчетов»; [qa record](docs/qa/2026-12-01-strategy.md)):
 use the format of [presentations/5_strategy_vision.html](presentations/5_strategy_vision.html). It is one self-contained
 HTML page in the owner's language with a dark space theme: as many visuals and as little text as possible, hover tooltips,
