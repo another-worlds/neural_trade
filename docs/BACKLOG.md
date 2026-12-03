@@ -1863,7 +1863,7 @@ changes).
 
 **vac_overflow: a reachable target and an autodiff gradient whose sign matches finite differences**
 
-- **status:** todo Evidence 2026-12-03 (NT-326's calibration, `runs/impl_logs/nt-326/` on `nt-326`): at initialisation the vac_overflow term has exactly zero gradient to every variable in all 42 configs checked, because the overflow signal is 0 there.
+- **status:** todo Note 2026-12-03 (NT-326 and its qa-deep): in the `training=False` forward that the census and NT-037's probe use, vac_overflow is exactly 0 (tanh^2 below E_max), so the probe cannot see it. In the `training=True` forward of `train_step` (vacuum noise on) it is live: value 0.063-0.073, gradient trunk 0.22-0.33, indicator 0.03-0.48 (`D:/Разобрать/nt/nt_qa/nt326/vac_overflow.py`). It is not a dead term.
 - **priority / type / role:** P1 / bug / implementer
 - **area:** src/neural_trade/losses/functions.py, models/layers/vacuum_saturation_noise.py, models/gru_attention.py, tests/
 - **depends on:** none
@@ -4463,6 +4463,19 @@ changes).
   - all four injected defects caught;
   - cold census plus maths 26.2 s, golden equal; fast suite 3782 passed, `-m stability` 19 passed.
   The hinges: Casimir activates after the overfit in all 42 configs, IFE never (NT-338 point 2, part). QA: qa-deep, running at handoff; the merge and the slow suite are the next session's.
+  qa-deep (Opus high, ~263k tokens, ~51 min; `D:/Разобрать/nt/nt_qa/nt326/`) **FAIL on criterion 3**, PASS on 1, 2 and 4-8.
+  - 24 loss-at-init values recomputed independently agree within 1.4e-7; all four defects caught on the reference default.
+  - The D-064 order holds (550a8d54 alone, sha256 e49412bb..., never changed). 0 healthy stored configs fall outside the 42, and 4 more configs give no false block.
+  - Cold cost 26.7 s, golden equal, fast suite 3782 passed.
+  - **The FAIL:** `GRADIENT_OPTIONAL` in `preflight_maths.py` exempts casimir, coherence, vac_overflow, inter_reg, ife and vac from the floor by name, whatever their weight or value. At the default, Casimir (weight 0.1, value 0.0037) and coherence (value 0.42) have live gradients, and a `dead_casimir` mutation gives 0 violations.
+  - **Regression (P2):** any 4-horizon config is blocked: t_perp/indicator share 0.0954 against a bound of 0.0877, because all 42 calibration configs have 3 horizons. NT-052 runs N = 4.
+  - **Repair round 1 (next session):**
+    - calibrate floors and shares for casimir and coherence where they are non-zero;
+    - exempt only terms that are exactly 0;
+    - put the exemptions (and `declared_zero`, `CONSTANT_STD`) in a v2 thresholds file committed alone;
+    - calibrate per horizon count or normalise the shares by N;
+    - correct RUNBOOK's vac_overflow and coherence sentences and the calibration script's docstring;
+    - the P3s: the training=True/False forward mismatch, a maths-subprocess error message, the point derivation, the lock's wording.
 - **priority / type / role:** P1 / feature / implementer
 - **area:**
   - `src/neural_trade/training/preflight.py`;

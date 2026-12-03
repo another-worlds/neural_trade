@@ -66,10 +66,11 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 
 ## In progress / blocked
 
-- **Running at handoff:** NT-326 (contract part 2) is implemented on `nt-326` (b2fa0809; every criterion claimed met,
-  cold census plus maths 26 s, golden equal). Its qa-deep started at about 06:10. The next session reads the verdict
-  from the agent or from `D:/Разобрать/nt/nt_qa/nt326/`. If PASS: merge it, then run one slow suite, since it touches
-  training code (D-059).
+- **NT-326 (contract part 2)** is implemented on `nt-326` (b2fa0809). qa-deep: FAIL on criterion 3 only.
+  - Casimir and coherence are exempt from the gradient floor by name, so a dead Casimir passes.
+  - A 4-horizon config is blocked falsely.
+  - Repair round 1 is the next session's first implementer task (BACKLOG NT-326 lists every point). After a PASS:
+    merge, then one slow suite (D-059).
 - **Blocked:** NT-336 (question G) and NT-335 (the residual in-process weight gap is not reproduced with
   `DETERMINISTIC_GRU` on).
 - **Waiting for CI** on the night's last push: NT-325, NT-328, NT-331, NT-309, NT-340 are merged with every criterion
@@ -102,7 +103,7 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 
 ## Next
 
-1. **Implementer slot (training safety, D-074):** finish NT-326 (running, above) and its qa-deep; then NT-329 (the LR by
+1. **Implementer slot (training safety, D-074):** NT-326 repair round 1, then its re-QA (qa-deep); then NT-329 (the LR by
    measurement; it also edits `training/preflight.py`, so after NT-326). Then NT-334 (a per-run monitor switch), NT-338, NT-342 and NT-345
    (tonight's follow-ups), NT-322, NT-310, NT-107, NT-319, NT-320.
 2. **Experimenter slot:** NT-333 (monitor thresholds v2 on hygiene runs with the probe on; NT-340 made the probe usable).
