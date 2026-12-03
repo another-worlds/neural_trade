@@ -1,7 +1,7 @@
 """NT-333 criterion 5 (D-081): ``Config.MONITOR_THRESHOLDS`` chooses the training monitor's frozen thresholds file.
 
-The default is v2; ``v1``, ``v2`` or the path of another frozen file are valid and anything else is refused at
-validation; a stored config without the key reads as v1 (``STORED_CONFIG_FILL``), the file every run used before; the
+The default is v2; ``v1``, ``v2``, ``v3`` (NT-357) or the path of another frozen file are valid and anything else is
+refused at validation; a stored config without the key reads as v1 (``STORED_CONFIG_FILL``), the file every run used before; the
 trainer and the Callbacks registry entry both read the file the field names; the field is not part of a cell's resume
 identity (the monitor changes no trained number), so the stored cells of every scenario still match their spec cells;
 the scenarios whose study relies on v1 pin it. The trainer path with a real training is in test_training_monitor.py.
@@ -33,10 +33,10 @@ def _without_key(**changes):
 
 
 # ------------------------------------------------------------------------------- the field
-def test_the_default_is_v2_and_the_versions_are_v1_and_v2():
+def test_the_default_is_v2_and_the_versions_are_v1_v2_and_v3():
     assert Config().MONITOR_THRESHOLDS == "v2" == DEFAULT_THRESHOLDS
-    assert set(MONITOR_THRESHOLDS_FILES) == set(FROZEN_SHA256) == set(THRESHOLDS_FILES) == {"v1", "v2"}
-    for v in ("v1", "v2"):
+    assert set(MONITOR_THRESHOLDS_FILES) == set(FROZEN_SHA256) == set(THRESHOLDS_FILES) == {"v1", "v2", "v3"}
+    for v in ("v1", "v2", "v3"):
         assert monitor_thresholds_file(v) == THRESHOLDS_FILES[v] == REPO / MONITOR_THRESHOLDS_FILES[v]
         assert THRESHOLDS_FILES[v].is_file()
     spec = Config.field_specs()["MONITOR_THRESHOLDS"]
@@ -45,7 +45,7 @@ def test_the_default_is_v2_and_the_versions_are_v1_and_v2():
     assert names.index("MONITOR_THRESHOLDS") == names.index("MONITOR_MODE") + 1     # beside MONITOR_MODE
 
 
-@pytest.mark.parametrize("bad", ["v3", "V2", "", " v2", "v2 ", "latest", "configs/monitor_thresholds_v2.json",
+@pytest.mark.parametrize("bad", ["v4", "V2", "", " v2", "v2 ", "latest", "configs/monitor_thresholds_v2.json",
                                  "configs/no_such_thresholds.yaml", "D:/nowhere/monitor_thresholds_v9.yaml"])
 def test_validate_refuses_a_bad_value(bad):
     cfg = Config()
@@ -59,7 +59,7 @@ def test_validate_refuses_a_bad_value(bad):
 def test_validate_accepts_a_version_or_an_existing_yaml_file(tmp_path, monkeypatch):
     copy_ = tmp_path / "frozen_copy.yaml"
     copy_.write_bytes(THRESHOLDS_FILES["v1"].read_bytes())
-    for good in ("v1", "v2", "configs/monitor_thresholds_v1.yaml", str(THRESHOLDS_FILES["v2"]), str(copy_)):
+    for good in ("v1", "v2", "v3", "configs/monitor_thresholds_v1.yaml", str(THRESHOLDS_FILES["v2"]), str(copy_)):
         assert Config(MONITOR_THRESHOLDS=good).MONITOR_THRESHOLDS == good
     # a relative path is read from the working directory first, else from the project root
     monkeypatch.chdir(tmp_path)
@@ -124,7 +124,7 @@ def test_a_scenario_arm_sets_the_file_like_any_override_and_a_bad_one_is_refused
     got = {cell.configuration.name: cfg.MONITOR_THRESHOLDS for cell, cfg in Scenario.from_dict(spec).validate()}
     assert got == {"control": "v2", "v1": "v1"}
     bad = copy.deepcopy(spec)
-    bad["variants"]["v1"]["MONITOR_THRESHOLDS"] = "v3"
+    bad["variants"]["v1"]["MONITOR_THRESHOLDS"] = "v4"
     with pytest.raises((ScenarioError, InvalidConfigurationError), match="MONITOR_THRESHOLDS"):
         Scenario.from_dict(bad).validate()
 
