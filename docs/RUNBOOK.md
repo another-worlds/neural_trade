@@ -542,6 +542,17 @@ engine above (`scenario run`'s scoring is untouched; a change here never touches
   resumability checks and for reporting total progress across shards. Resuming one shard only ever
   merges/considers shard files for the SAME total shard count `N`: shard files left over from a run
   with a different `N` are ignored, never merged in.
+- **One variance-context value per screen** (NT-345). The spec record `spec-<hash>.json` carries
+  `effective.VARIANCE_CONTEXT` (a record written before NT-323 has none: its trials trained without the
+  context, Config's old default), and every row carries `variance_context`. A resume whose base trains
+  the other way than any stored record in `<store>/screens/<name>/` is refused before anything is
+  written: the trial keys would all differ, so every trial would train again and the two sets would
+  mix under a stale record. Every screen started before NT-323 (D-073 turned the context on) is refused
+  this way. To resume it as recorded, pin `VARIANCE_CONTEXT: false` in the spec's `overrides`; to train
+  with the context, use a new screen name. A stored trial is skipped only when its whole Config matches,
+  so a screen older than another default change (for one started before NT-323, the other five D-073
+  keys of `core/config.py` `STORED_CONFIG_FILL`; the refusal lists them) trains again unless those are
+  pinned too. `merge_results` logs a warning when a directory's rows already mix both values.
 - **Level 2** (survivors, real quality): re-run through `scenario run` on a real block (a
   `configs/scenarios/micro_*.yaml`-style spec), not through screen mode again.
 - **Phase 2: reused-graph trials** (NT-092; `run: {reuse_graph: true}`, the default). GPU measurement
