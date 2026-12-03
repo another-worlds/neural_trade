@@ -363,7 +363,7 @@ changes).
 | [NT-331](#nt-331) | P2 | feature | implementer | done | The screen trains the default network: the variance context in the screen's window cache |
 | [NT-332](#nt-332) | P1 | test | implementer | done | The probe stability test takes 19 GB and 18 minutes |
 | [NT-333](#nt-333) | P2 | research | implementer-maths | todo | Monitor thresholds v2 on hygiene-default runs, with the gradient probe on |
-| [NT-334](#nt-334) | P2 | feature | implementer | todo | A per-run switch for the training monitor |
+| [NT-334](#nt-334) | P2 | feature | implementer | in-progress | A per-run switch for the training monitor |
 | [NT-335](#nt-335) | P3 | test | implementer | blocked | Two identical compiled CPU runs in one process differ by about 4e-6 |
 | [NT-336](#nt-336) | P1 | bug | experimenter | blocked | The reference training step is slower than on 2026-10-04 (4.1% first measured, 4.7% on a quiet machine): find the change (D-018) |
 | [NT-337](#nt-337) | P3 | bug | implementer | todo | `val_loss` takes one of two float32 values from process to process: fix the summation order of the validation total |
@@ -374,7 +374,7 @@ changes).
 | [NT-342](#nt-342) | P2 | bug | implementer | todo | NT-328 follow-ups: a Stop during evaluation, the alarm-stop state, and small figure and doc fixes |
 | [NT-343](#nt-343) | P2 | test | implementer | todo | The notebook generator: a check for undefined names in generated code |
 | [NT-344](#nt-344) | P3 | bug | implementer | todo | rv_gauss gives sigma 1e-12 on a bar with zero trailing variance |
-| [NT-345](#nt-345) | P2 | bug | implementer | todo | A resumed screen mixes rows with and without the variance context under one stale record |
+| [NT-345](#nt-345) | P2 | bug | implementer | in-progress | A resumed screen mixes rows with and without the variance context under one stale record |
 | [NT-346](#nt-346) | P3 | test | implementer | todo | The probe-value test compares against a Windows fixture: compute the old probe in the test instead |
 | [NT-347](#nt-347) | P2 | bug | lead | todo | The hub's live defects found by its critique (recs 7 and 8, and the question ages) |
 | [NT-348](#nt-348) | P2 | test infrastructure | implementer | todo | CI's `unit` job takes 40-53 minutes, against about 18 in OPERATING_MODEL: the 30-minute clause trips on every push |
@@ -5029,7 +5029,7 @@ changes).
 
 **A resumed screen mixes rows with and without the variance context under one stale record**
 
-- **status:** todo
+- **status:** in-progress (2026-12-03 night, D-080): `implementer` (Opus medium) on `nt-345` from 8cd243ae
 - **priority / type / role:** P2 / bug / implementer
 - **area:** `src/neural_trade/experiments/screen.py` (around lines 1408-1411, the trial key, `merge_results`), tests
 - **depends on:** NT-331 (merged)
