@@ -1,0 +1,16 @@
+e4017ad721264d26e07d20b6bf2c10eb765b05f6
+the merged head e4017ad7 (THRESHOLDS_PATH = v4); record golden_base_58e76b8a.npz made on 58e76b8a before any NT-326 change to src; verified 2026-12-03T20:49:41Z
+   ok   hist/contrib_soft_ece                         max|diff|=0
+   ok   hist/contrib_trend                            max|diff|=0
+   ok   hist/contrib_vac                              max|diff|=0
+   ok   hist/extended_h0                              max|diff|=0
+   ok   hist/extended_h1                              max|diff|=0
+   ok   hist/extended_h2                              max|diff|=0
+   by prefix (ok, fail): calib_lambda=14/0, calibrated=3/0, coverage=3/0, hist=375/0, period=54/0, pred=9/0, temperature=3/0
+{"golden_equal": true, "n_fail": 0, "n_missing": 0}
+
+--- and against the committed record tests/fixtures/golden_nt323.npz, 2026-12-03T20:53:29Z, HEAD e4017ad721264d26e07d20b6bf2c10eb765b05f6
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+[golden] compared 461 arrays; missing=[] extra=[]
+   by prefix (ok, fail): calib_lambda=14/0, calibrated=3/0, coverage=3/0, hist=375/0, period=54/0, pred=9/0, temperature=3/0
+{"golden_equal": true, "n_fail": 0, "n_missing": 0}

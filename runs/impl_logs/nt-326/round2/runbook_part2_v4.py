@@ -50,9 +50,23 @@ f_ks = sorted({r["k"] for r in fresh})
 defects = []
 for p in sorted((R2 / "defects").glob("defects_N*_k*.json")):
     defects += json.loads(p.read_text(encoding="utf-8"))
-d_names = sorted({r["mutation"] for r in defects})
-d_missed = sorted({f"{r['mutation']} (N = {r['N']}, k = {r['k']})" for r in defects if not r["caught"]})
+required = [r for r in defects if r.get("required", True)]
+info = [r for r in defects if not r.get("required", True)]
+d_names = sorted({r["mutation"] for r in required})
+d_missed = sorted({f"{r['mutation']} (N = {r['N']}, k = {r['k']})" for r in required if not r["caught"]})
 d_cells = sorted({(r["N"], r["k"]) for r in defects})
+info_line = "; ".join(
+    f"{name.split(':', 1)[1].replace(':', ' x')} caught in {sum(r['caught'] for r in info if r['mutation'] == name)} of "
+    f"{sum(1 for r in info if r['mutation'] == name)}" for name in sorted({r["mutation"] for r in info}))
+f_kinds = sorted({v["kind"] for r in f_block for v in r["violations"]})
+f_detail = "; ".join(f"{r['config']} at N = {r['N']}, k = {r['k']}: " + ", ".join(
+    f"{v['kind']} {v['field']}" for v in r["violations"]) for r in f_block)
+v4_rows = {name: (float(a), float(b)) for name, a, b in re.findall(
+    r"^(share|share_xnll|rel_med|rel_gmean|odds|abs)\s+([\d.]+)\s+([\d.]+)",
+    (R2 / "stat_candidates_v4draws.log").read_text(encoding="utf-8"), re.M)}
+_others = [v[0] for k, v in v4_rows.items() if k != "share"]
+v4_stats = {"draws": int(re.search(r"(\d+) draws", (R2 / "stat_candidates_v4draws.log").read_text(encoding="utf-8")).group(1)),
+            "share": v4_rows["share"], "others": (min(_others), max(_others))}
 
 # the cost (round2/cost.log: the JSON lines of round1/cost.py)
 cost = [json.loads(line) for line in (R2 / "cost.log").read_text(encoding="utf-8").splitlines()
@@ -83,13 +97,16 @@ if found_hinges:
                   "of one configuration: " + ", ".join(found_hinges) + ".")
 fresh_line = (f"{len(f_meas)} fresh healthy draws (census seeds k = {f_ks[0]}..{f_ks[-1]}, never used before this "
               f"round; {', '.join(f_configs)}, each at N = 3 and 4) give {len(f_block)} blocked "
-              f"(`runs/impl_logs/nt-326/round2/fresh/table.md`; {f_reruns} draws re-measured after an infrastructure "
+              + (f"({f_detail}; no share bound blocked any of them)" if f_block else "")
+              + f" (`runs/impl_logs/nt-326/round2/fresh/table.md`; {f_reruns} draws re-measured after an infrastructure "
               f"failure, never counted). The target, fixed by the lead before the calibration, was at most 1 in at "
               f"least 100")
 defect_line = (f"{len(d_names)} injected defects on the default, at N = 3 and 4 under the census draws k = "
                f"{', '.join(str(k) for k in sorted({k for _, k in d_cells}))} "
-               f"(`runs/impl_logs/nt-326/round2/defects/`): {len(defects)} cases, "
-               + (f"{len(d_missed)} missed: {'; '.join(d_missed)}" if d_missed else "all caught (0 missed)"))
+               f"(`runs/impl_logs/nt-326/round2/defects/table.md`): {len(required)} cases, "
+               + (f"{len(d_missed)} missed: {'; '.join(d_missed)}" if d_missed else "all caught (0 missed)")
+               + (f". For information, not required: {info_line} (under v3, qa-deep's Casimir x10 and x100 and "
+                  f"vac_overflow x100 gave 0 violations)" if info else ""))
 cost_line = "; ".join(
     f"{r['cold_s']} s (CPU load {r['mean_cpu_load_pct_during_cold']}% during it; maths {r['maths_seconds']} s: "
     + ", ".join(f"{k} {v}" for k, v in (r["maths_timings_s"] or {}).items()) + ")" for r in cost)
@@ -112,10 +129,10 @@ gradient; in `train_step`'s forward the vacuum noise lifts the energy over `VACU
 gradient reaches the trunk and the indicators (never the heads: the residual it is compared with is under
 `stop_gradient`).
 
-**The census windows** (measurement spec {thr['spec']}). The maths parts read the first `min({c['batch']}, {c['window_bars']} // LOOKBACK)`
+**The census windows** (measurement spec {thr['spec']}). The maths parts read the first `max(12, min({c['batch']}, {c['window_bars']} // LOOKBACK))`
 of the census's synthetic windows (`preflight_maths.maths_batch`: {c['batch']} at the reference 60 bars, 64 at 120, 32 at
 240; the learnable indicators build batch x T x T matrices, so the budget is in window-bars); the knob census keeps
-its 12, and the one-batch overfit trains on the first 12. Spec 2 (v1-v3) read 12 windows. There a few windows whose
+its 12, and the one-batch overfit trains on the first 12. Specs 1 and 2 (v1-v3) read 12 windows. There a few windows whose
 variance head starts small dominated the NLL's gradient, the NLL's norm dominates every share's denominator, and so
 every share moved with the initialisation draw. On the default's development draws (seeds k < 61;
 `runs/impl_logs/nt-326/round2/pilot_and_statistics.log`) the NLL's norm spread over {nll[12][0]:.1f} / {nll[12][1]:.1f} /
@@ -192,9 +209,11 @@ every term with its status and reason):
   then the widest pair): the share {stats_rows['share'][0]:.2f} ({stats_rows['share'][1]:.2f}); without the NLL in the denominator
   {stats_rows['share_xnll'][0]:.2f} ({stats_rows['share_xnll'][1]:.2f}); relative to the group's median term {stats_rows['rel_med'][0]:.2f} ({stats_rows['rel_med'][1]:.2f}); relative to its geometric mean
   {stats_rows['rel_gmean'][0]:.2f} ({stats_rows['rel_gmean'][1]:.2f}); the odds share / (1 - share) {stats_rows['odds'][0]:.2f} ({stats_rows['odds'][1]:.2f}); the absolute norm {stats_rows['abs'][0]:.2f} ({stats_rows['abs'][1]:.2f}). The best
-  alternatives were 5-12% narrower in the median and no better in the widest pair: the spread is not only the NLL's.
-  The larger batch removed more of it (above), and the share saturates when one term takes over its group, which is
-  what the upper bound must catch. So v4 keeps the share and measures 128 windows.
+  alternatives were 5-12% narrower in the median (the geometric-mean one also in the widest pair): the spread is not
+  only the NLL's. The larger batch removed more of it (above), and the share is bounded (0 to 1) and reads directly as
+  the part of a group's gradient a term carries. So v4 keeps the share and measures 128 windows. On v4's own
+  {v4_stats['draws']} draws the share has the smallest median spread of the six, {v4_stats['share'][0]:.2f} decades against
+  {v4_stats['others'][0]:.2f}-{v4_stats['others'][1]:.2f} (`runs/impl_logs/nt-326/round2/stat_candidates_v4draws.log`).
 
 A fixed-prior note (`direction_prior`, level `note`, never blocks): `dir_hX` more than 0.25 from ln 2 = 0.693, the head
 starting away from 0.5 (an untrained skip, NT-307); {len(st['direction_band_exceeded_by'])} of the {c['n_configurations']} calibration configurations do in at least one draw,
@@ -202,7 +221,8 @@ all from before D-073.
 
 **The thresholds file** `configs/preflight_thresholds_v4.yaml` (D-064): derived by `scripts/calibrate_preflight.py` from
 the {c['n_configurations']} distinct configurations of the healthy stored runs (`scripts/calibrate_monitor.py`'s filter) and of every
-shipped configuration (default, ci, every scenario variant), each under {c['draws_per_configuration']} census seeds ({c['n_measurements']} draws): a seed
+shipped configuration (default, ci, every scenario variant), plus the reference default at N = 2, 4 and 5, each under
+{c['draws_per_configuration']} census seeds ({c['n_measurements']} draws): a seed
 fixes the initial weights, the batch and the noise, and a new architecture (another horizon count, window or layer) is
 in effect a new draw. The measurements, the table, the derivation and the replay are in
 `runs/impl_logs/nt-326/calibration_v4/` ({c['n_failed_to_run']} draws failed to run). Its rules were fixed before any v4
@@ -257,8 +277,8 @@ Three earlier files stay frozen and are no longer judged; a file applies only to
 - `ife_val` is 0 at initialisation in {hinge['ife_val']['zero_at_init']} of {hinge['ife_val']['active_draws']} draws and non-zero after the overfit in {hinge['ife_val']['nonzero_after_overfit']}: the
   correlation hinge is {'never' if hinge['ife_val']['nonzero_after_overfit'] == 0 else 'rarely'} reached on the census batch, so no check here shows that IFE's code is read (NT-338 point 2).
 - `coherence_penalty_val` is never 0 (its sign-agreement and smoothness parts), and its magnitude hinge, the part with a
-  gradient, is on wherever coherence was checked (the reference default under the census seed: coherence
-  {fmt(d0g['terms']['coherence']['trunk']['norm'])} to the trunk; Casimir, value {fmt(d0g['values']['casimir'])}, {fmt(d0g['terms']['casimir']['trunk']['norm'])}; vol {fmt(d0g['terms']['vol']['trunk']['norm'])}).
+  gradient, is on wherever coherence was checked (the reference default under the census seed, gradient norms to the
+  trunk: coherence {fmt(d0g['terms']['coherence']['trunk']['norm'])}; Casimir (value {fmt(d0g['values']['casimir'])}) {fmt(d0g['terms']['casimir']['trunk']['norm'])}; vol {fmt(d0g['terms']['vol']['trunk']['norm'])}).
 - `vac_overflow_val` is live in `train_step`'s forward: its gradient reaches the trunk and the indicators wherever the
   overflow head is not 0 on every window ({st['exempt_draws'].get('vac_overflow', 0)} of {c['n_measurements']} draws exempt).
 

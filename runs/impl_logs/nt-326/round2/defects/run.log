@@ -1,0 +1,11 @@
+HEAD 868ff46cb9e45ae638515e613b2c2fa0f7941a06 (src unchanged since eaf09f91); thresholds configs/preflight_thresholds_v4.yaml (868ff46c); started 2026-12-03T19:43:12Z
+first launch: all four cells at once next to the fresh-draw measurement; all four died at about 73 s with an allocation failure (OOM when allocating a [128,60,60] tensor: the machine's commit charge was 88.4 of 94.8 GB); no defect had been judged (no .json written). Restarted by run_defects.py, two cells at a time, 2026-12-03T19:46:38Z
+N=3 k=0 attempt 1: rc 1, RESTART (1188 s)
+N=4 k=0 attempt 1: rc 1, RESTART (1218 s)
+N=3 k=22 attempt 1: rc 1, RESTART (1819 s)
+N=4 k=22 attempt 1: rc 1, RESTART (1849 s)
+N=3 k=0 attempt 2: rc 0, finished (2556 s)
+N=4 k=0 attempt 2: rc 0, finished (2621 s)
+N=3 k=22 attempt 2: rc 0, finished (3573 s)
+N=4 k=22 attempt 2: rc 0, finished (3633 s)
+exit 0 at 2026-12-03T20:47:19Z

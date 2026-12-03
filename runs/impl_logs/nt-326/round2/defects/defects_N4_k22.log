@@ -1,0 +1,1025 @@
+thresholds preflight_thresholds_v4.yaml sha256 4007f5746c82aee8695b396082bde7a763084274e954832caeb008e9b491f233; default N=4 k=22
+2026-12-04 00:43:19.045039: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+WARNING:tensorflow:AutoGraph could not transform <bound method mutation.<locals>.<lambda> of <neural_trade.models.layers.learnable_indicators.LearnableIndicators object at 0x000001A8C147CE50>> and will run it as-is.
+Please report this to the TensorFlow team. When filing the bug, set the verbosity to 10 (on Linux, `export AUTOGRAPH_VERBOSITY=10`) and attach the full output.
+Cause: Unknown node type <gast.gast.Expr object at 0x000001A8C2906860>
+To silence this warning, decorate the function with @tf.autograph.experimental.do_not_convert
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0..5.677e+06, 10 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+[calib] Warm-up forward passes over 1/1 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/1 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.535844  1.0000 → 1.3470
+  λ_point        med=0.479873  1.0000 → 1.5041
+  λ_long         med=0.577160  1.0000 → 1.2505
+  λ_trend        med=0.560048  0.0000 → 0.0000
+  λ_dir          med=0.657714  1.0000 → 1.0974
+  λ_var          med=1.963879  1.0000 → 0.3675
+  λ_vol          med=0.624551  0.0000 → 0.1000
+  λ_crps         med=0.715451  1.0000 → 1.0088
+  λ_ece          med=0.073456  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=1.621815  0.1000 → 0.1000
+  λ_casimir      med=0.023063  0.1000 → 0.1000
+  λ_hd           med=0.823357  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.721763  d_global=1.0  warmup=1/1  sample=1/1  clamp=[0.1, 20.0]
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0..5.677e+06, 10 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+Traceback (most recent call last):
+  File "D:\Разобрать\nt\nt_326\runs\impl_logs\nt-326\round2\defects_v4.py", line 177, in <module>
+    meas = pm.measure(cfg, steps=steps, parts=parts, seed=SEED)
+  File "D:\Разобрать\nt\nt_326\src\neural_trade\training\preflight_maths.py", line 425, in measure
+    out["gradient"] = _gradient_census(census, model)
+  File "D:\Разобрать\nt\nt_326\src\neural_trade\training\preflight_maths.py", line 235, in _gradient_census
+    pred = model(d["x"], training=True)
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\keras\utils\traceback_utils.py", line 70, in error_handler
+    raise e.with_traceback(filtered_tb) from None
+  File "D:\Разобрать\nt\nt_326\src\neural_trade\training\custom_model.py", line 609, in call
+    return self.base_model(inputs, training=training)
+  File "D:\Разобрать\nt\nt_326\src\neural_trade\models\layers\learnable_indicators.py", line 188, in call
+    return self._call_batched(x, meta_adjust)
+  File "D:\Разобрать\nt\nt_326\src\neural_trade\models\layers\learnable_indicators.py", line 283, in _call_batched
+    return self._run(x, meta_adjust, batched=True)
+  File "D:\Разобрать\nt\nt_326\src\neural_trade\models\layers\learnable_indicators.py", line 275, in _run
+    features.extend(family.outputs(ctx, alphas, s1[k], s2[k], caches[k]))
+  File "D:\Разобрать\nt\nt_326\src\neural_trade\indicators\families_ohlcv.py", line 330, in outputs
+    lower = soft_rolling_extremum(ctx.low, alphas["period"], -1.0)
+  File "D:\Разобрать\nt\nt_326\src\neural_trade\indicators\base.py", line 324, in soft_rolling_extremum
+    lo = tf.reduce_min(tf.where(inside, xk, xt), axis=2)
+tensorflow.python.framework.errors_impl.ResourceExhaustedError: Exception encountered when calling layer "learnable_indicators" "                 f"(type LearnableIndicators).
+
+{{function_node __wrapped__SelectV2_device_/job:localhost/replica:0/task:0/device:CPU:0}} OOM when allocating tensor with shape[128,60,60] and type float on /job:localhost/replica:0/task:0/device:CPU:0 by allocator cpu [Op:SelectV2]
+
+Call arguments received by layer "learnable_indicators" "                 f"(type LearnableIndicators):
+  • inputs=['tf.Tensor(shape=(128, 60, 5), dtype=float32)', 'tf.Tensor(shape=(128, 54), dtype=float32)']
+  • training=True
+--- attempt 1, 2026-12-04T01:07:34
+thresholds preflight_thresholds_v4.yaml sha256 4007f5746c82aee8695b396082bde7a763084274e954832caeb008e9b491f233; default N=4 k=22
+2026-12-04 01:07:40.438027: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+WARNING:tensorflow:AutoGraph could not transform <bound method mutation.<locals>.<lambda> of <neural_trade.models.layers.learnable_indicators.LearnableIndicators object at 0x00000290D8338970>> and will run it as-is.
+Please report this to the TensorFlow team. When filing the bug, set the verbosity to 10 (on Linux, `export AUTOGRAPH_VERBOSITY=10`) and attach the full output.
+Cause: Unknown node type <gast.gast.Expr object at 0x00000290D969F5E0>
+To silence this warning, decorate the function with @tf.autograph.experimental.do_not_convert
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0..5.677e+06, 10 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+[calib] Warm-up forward passes over 1/1 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/1 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.535844  1.0000 → 1.3470
+  λ_point        med=0.479873  1.0000 → 1.5041
+  λ_long         med=0.577160  1.0000 → 1.2505
+  λ_trend        med=0.560048  0.0000 → 0.0000
+  λ_dir          med=0.657714  1.0000 → 1.0974
+  λ_var          med=1.963879  1.0000 → 0.3675
+  λ_vol          med=0.624551  0.0000 → 0.1000
+  λ_crps         med=0.715451  1.0000 → 1.0088
+  λ_ece          med=0.073456  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=1.621815  0.1000 → 0.1000
+  λ_casimir      med=0.023063  0.1000 → 0.1000
+  λ_hd           med=0.823357  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.721763  d_global=1.0  warmup=1/1  sample=1/1  clamp=[0.1, 20.0]
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0..5.677e+06, 10 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+x20 N=4 k=22: CAUGHT {"indicator_output": ["learnable_indicators"]} (65 s)
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+[calib] Warm-up forward passes over 1/1 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/1 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.523008  1.0000 → 1.1719
+  λ_point        med=0.508129  1.0000 → 1.2063
+  λ_long         med=0.598302  1.0000 → 1.0245
+  λ_trend        med=0.580568  0.0000 → 0.0000
+  λ_dir          med=0.657714  1.0000 → 0.9319
+  λ_var          med=2.013751  1.0000 → 0.3044
+  λ_vol          med=0.643896  0.0000 → 0.1000
+  λ_crps         med=0.731402  1.0000 → 0.8380
+  λ_ece          med=0.073456  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=0.013110  0.1000 → 0.1000
+  λ_casimir      med=0.046786  0.1000 → 0.1000
+  λ_hd           med=0.959892  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.612938  d_global=1.0  warmup=1/1  sample=1/1  clamp=[0.1, 20.0]
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+targets_only_tperp N=4 k=22: CAUGHT {"loss_at_init": ["t_perp_total", "total"], "gradient_floor": ["t_perp"], "gradient_share": ["t_perp"]} (63 s)
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+[calib] Warm-up forward passes over 1/1 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/1 batches (10% of epoch)...
+[calib] lambda_dir weight 39.3678 clipped to 20 (clamp [0.1, 20])
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] lambda_crps weight 35.4015 clipped to 20 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=98.243828  1.0000 → 0.2636
+  λ_point        med=96.306213  1.0000 → 0.2689
+  λ_long         med=108.213852  1.0000 → 0.2393
+  λ_trend        med=0.580568  0.0000 → 0.0000
+  λ_dir          med=0.657714  1.0000 → 20.0000
+  λ_var          med=2.013751  1.0000 → 12.8580
+  λ_vol          med=0.643896  0.0000 → 0.1000
+  λ_crps         med=0.731402  1.0000 → 20.0000
+  λ_ece          med=0.073456  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=2.236020  0.1000 → 0.1000
+  λ_casimir      med=0.046786  0.1000 → 0.1000
+  λ_hd           med=0.959892  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=25.892719  d_global=1.0  warmup=1/1  sample=1/1  clamp=[0.1, 20.0]
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+units_point_dollars N=4 k=22: CAUGHT {"loss_at_init": ["point_h0", "point_h1", "point_h2", "point_h3", "total"], "units": ["point_h0", "point_h1", "point_h2", "point_h3", "total"]} (56 s)
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+[calib] Warm-up forward passes over 1/1 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/1 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.523008  1.0000 → 1.5261
+  λ_point        med=0.508129  1.0000 → 1.5708
+  λ_long         med=0.598302  1.0000 → 1.3341
+  λ_trend        med=0.580568  0.0000 → 0.0000
+  λ_dir          med=0.657714  1.0000 → 1.2136
+  λ_var          med=2.013751  1.0000 → 0.3964
+  λ_vol          med=0.643896  0.0000 → 0.1000
+  λ_crps         med=0.731402  1.0000 → 1.0913
+  λ_ece          med=0.073456  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=2.236020  0.1000 → 0.1000
+  λ_casimir      med=0.046786  0.1000 → 0.1000
+  λ_hd           med=0.959892  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.798181  d_global=1.0  warmup=1/1  sample=1/1  clamp=[0.1, 20.0]
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+skip_stop N=4 k=22: CAUGHT {"gradient_family": ["skip"]} (54 s)
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+[calib] Warm-up forward passes over 1/1 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/1 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.523008  1.0000 → 1.5261
+  λ_point        med=0.508129  1.0000 → 1.5708
+  λ_long         med=0.598302  1.0000 → 1.3341
+  λ_trend        med=0.580568  0.0000 → 0.0000
+  λ_dir          med=0.657714  1.0000 → 1.2136
+  λ_var          med=2.013751  1.0000 → 0.3964
+  λ_vol          med=0.643896  0.0000 → 0.1000
+  λ_crps         med=0.731402  1.0000 → 1.0913
+  λ_ece          med=0.073456  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=2.236020  0.1000 → 0.1000
+  λ_casimir      med=0.046786  0.1000 → 0.1000
+  λ_hd           med=0.959892  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.798181  d_global=1.0  warmup=1/1  sample=1/1  clamp=[0.1, 20.0]
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+dead_casimir N=4 k=22: CAUGHT {"gradient_floor": ["casimir"]} (49 s)
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+[calib] Warm-up forward passes over 1/1 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/1 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.523008  1.0000 → 1.5261
+  λ_point        med=0.508129  1.0000 → 1.5708
+  λ_long         med=0.598302  1.0000 → 1.3341
+  λ_trend        med=0.580568  0.0000 → 0.0000
+  λ_dir          med=0.657714  1.0000 → 1.2136
+  λ_var          med=2.013751  1.0000 → 0.3964
+  λ_vol          med=0.643896  0.0000 → 0.1000
+  λ_crps         med=0.731402  1.0000 → 1.0913
+  λ_ece          med=0.073456  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=2.236020  0.1000 → 0.1000
+  λ_casimir      med=0.046786  0.1000 → 0.1000
+  λ_hd           med=0.959892  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.798181  d_global=1.0  warmup=1/1  sample=1/1  clamp=[0.1, 20.0]
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+casimir_hinge_cut N=4 k=22: CAUGHT {"gradient_floor": ["casimir"]} (54 s)
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+[calib] Warm-up forward passes over 1/1 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/1 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.523008  1.0000 → 1.5261
+  λ_point        med=0.508129  1.0000 → 1.5708
+  λ_long         med=0.598302  1.0000 → 1.3341
+  λ_trend        med=0.580568  0.0000 → 0.0000
+  λ_dir          med=0.657714  1.0000 → 1.2136
+  λ_var          med=2.013751  1.0000 → 0.3964
+  λ_vol          med=0.643896  0.0000 → 0.1000
+  λ_crps         med=0.731402  1.0000 → 1.0913
+  λ_ece          med=0.073456  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=2.236020  0.1000 → 0.1000
+  λ_casimir      med=0.046786  0.1000 → 0.1000
+  λ_hd           med=0.959892  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.798181  d_global=1.0  warmup=1/1  sample=1/1  clamp=[0.1, 20.0]
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+dead_coherence N=4 k=22: CAUGHT {"gradient_floor": ["coherence"], "gradient_share": ["coherence"]} (59 s)
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+[calib] Warm-up forward passes over 1/1 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/1 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.523008  1.0000 → 1.5261
+  λ_point        med=0.508129  1.0000 → 1.5708
+  λ_long         med=0.598302  1.0000 → 1.3341
+  λ_trend        med=0.580568  0.0000 → 0.0000
+  λ_dir          med=0.657714  1.0000 → 1.2136
+  λ_var          med=2.013751  1.0000 → 0.3964
+  λ_vol          med=0.643896  0.0000 → 0.1000
+  λ_crps         med=0.731402  1.0000 → 1.0913
+  λ_ece          med=0.073456  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=2.236020  0.1000 → 0.1000
+  λ_casimir      med=0.046786  0.1000 → 0.1000
+  λ_hd           med=0.959892  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.798181  d_global=1.0  warmup=1/1  sample=1/1  clamp=[0.1, 20.0]
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+dead_coherence_hinge N=4 k=22: CAUGHT {"gradient_floor": ["coherence"], "gradient_share": ["coherence"]} (68 s)
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+[calib] Warm-up forward passes over 1/1 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/1 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.523008  1.0000 → 1.6567
+  λ_point        med=0.508129  1.0000 → 1.7053
+  λ_long         med=0.598302  1.0000 → 1.4482
+  λ_trend        med=0.580568  0.0000 → 0.0000
+  λ_dir          med=0.657714  1.0000 → 1.3174
+  λ_var          med=2.013751  1.0000 → 0.4303
+  λ_vol          med=0.643896  0.0000 → 0.1000
+  λ_crps         med=0.731402  1.0000 → 1.1847
+  λ_ece          med=0.073456  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=2.236020  0.1000 → 0.1000
+  λ_casimir      med=0.000000  0.1000 → 0.1000
+  λ_hd           med=0.959892  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.866489  d_global=1.0  warmup=1/1  sample=1/1  clamp=[0.1, 20.0]
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+casimir_zero N=4 k=22: CAUGHT {"loss_at_init": ["casimir_val"]} (64 s)
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+[calib] Warm-up forward passes over 1/1 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/1 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.523008  1.0000 → 1.5261
+  λ_point        med=0.508129  1.0000 → 1.5708
+  λ_long         med=0.598302  1.0000 → 1.3341
+  λ_trend        med=0.580568  0.0000 → 0.0000
+  λ_dir          med=0.657714  1.0000 → 1.2136
+  λ_var          med=2.013751  1.0000 → 0.3964
+  λ_vol          med=0.643896  0.0000 → 0.1000
+  λ_crps         med=0.731402  1.0000 → 1.0913
+  λ_ece          med=0.073456  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=2.236020  0.1000 → 0.1000
+  λ_casimir      med=0.046786  0.1000 → 0.1000
+  λ_hd           med=0.959892  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.798181  d_global=1.0  warmup=1/1  sample=1/1  clamp=[0.1, 20.0]
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+Traceback (most recent call last):
+  File "D:\Разобрать\nt\nt_326\runs\impl_logs\nt-326\round2\defects_v4.py", line 177, in <module>
+    meas = pm.measure(cfg, steps=steps, parts=parts, seed=SEED)
+  File "D:\Разобрать\nt\nt_326\src\neural_trade\training\preflight_maths.py", line 425, in measure
+    out["gradient"] = _gradient_census(census, model)
+  File "D:\Разобрать\nt\nt_326\src\neural_trade\training\preflight_maths.py", line 235, in _gradient_census
+    pred = model(d["x"], training=True)
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\keras\utils\traceback_utils.py", line 70, in error_handler
+    raise e.with_traceback(filtered_tb) from None
+  File "D:\Разобрать\nt\nt_326\src\neural_trade\training\custom_model.py", line 609, in call
+    return self.base_model(inputs, training=training)
+tensorflow.python.framework.errors_impl.ResourceExhaustedError: Exception encountered when calling layer "backward_gru" "                 f"(type GRU).
+
+{{function_node __wrapped__Sigmoid_device_/job:localhost/replica:0/task:0/device:CPU:0}} OOM when allocating tensor with shape[128,64] and type float on /job:localhost/replica:0/task:0/device:CPU:0 by allocator cpu [Op:Sigmoid]
+
+Call arguments received by layer "backward_gru" "                 f"(type GRU):
+  • inputs=tf.Tensor(shape=(128, 60, 82), dtype=float32)
+  • mask=None
+  • training=True
+  • initial_state=None
+ERROR:tensorflow:==================================
+Object was never used (type <class 'tensorflow.python.ops.tensor_array_ops.TensorArray'>):
+<tensorflow.python.ops.tensor_array_ops.TensorArray object at 0x00000290E0069E10>
+If you want to mark it as used call its "mark_used()" method.
+It was originally created here:
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\keras\backend.py", line 5129, in <genexpr>
+    output_ta_t = tuple(  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\util\tf_should_use.py", line 243, in wrapped
+    return _add_should_use_warning(fn(*args, **kwargs),
+==================================
+--- attempt 2, 2026-12-04T01:30:27
+thresholds preflight_thresholds_v4.yaml sha256 4007f5746c82aee8695b396082bde7a763084274e954832caeb008e9b491f233; default N=4 k=22
+2026-12-04 01:30:31.874260: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+[calib] Warm-up forward passes over 1/1 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/1 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.523008  1.0000 → 1.5261
+  λ_point        med=0.508129  1.0000 → 1.5708
+  λ_long         med=0.598302  1.0000 → 1.3341
+  λ_trend        med=0.580568  0.0000 → 0.0000
+  λ_dir          med=0.657714  1.0000 → 1.2136
+  λ_var          med=2.013751  1.0000 → 0.3964
+  λ_vol          med=0.643896  0.0000 → 0.1000
+  λ_crps         med=0.731402  1.0000 → 1.0913
+  λ_ece          med=0.073456  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=2.236020  0.1000 → 0.1000
+  λ_casimir      med=0.046786  0.1000 → 0.1000
+  λ_hd           med=0.959892  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.798181  d_global=1.0  warmup=1/1  sample=1/1  clamp=[0.1, 20.0]
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+dead_vac_overflow N=4 k=22: CAUGHT {"gradient_floor": ["vac_overflow"]} (50 s)
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+[calib] Warm-up forward passes over 1/1 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/1 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.000000  1.0000 → 1.0000
+  λ_point        med=0.000000  1.0000 → 1.0000
+  λ_long         med=0.000000  1.0000 → 1.0000
+  λ_trend        med=0.580568  0.0000 → 0.0000
+  λ_dir          med=0.657714  1.0000 → 1.3428
+  λ_var          med=2.013751  1.0000 → 0.4386
+  λ_vol          med=0.643896  0.0000 → 0.1000
+  λ_crps         med=0.731402  1.0000 → 1.2075
+  λ_ece          med=0.073456  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=2.236020  0.1000 → 0.1000
+  λ_casimir      med=0.046786  0.1000 → 0.1000
+  λ_hd           med=0.959892  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.883192  d_global=1.0  warmup=1/1  sample=1/1  clamp=[0.1, 20.0]
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+point_zero N=4 k=22: CAUGHT {"loss_at_init": ["point_h0", "point_h1", "point_h2", "point_h3", "total"]} (37 s)
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+[calib] Warm-up forward passes over 1/1 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/1 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.523008  1.0000 → 1.4980
+  λ_point        med=0.508129  1.0000 → 1.5419
+  λ_long         med=0.598302  1.0000 → 1.3095
+  λ_trend        med=0.580568  0.0000 → 0.0000
+  λ_dir          med=0.657714  1.0000 → 1.1912
+  λ_var          med=2.013751  1.0000 → 0.3891
+  λ_vol          med=0.643896  0.0000 → 0.1000
+  λ_crps         med=0.554769  1.0000 → 1.4122
+  λ_ece          med=0.073456  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=2.236020  0.1000 → 0.1000
+  λ_casimir      med=0.046786  0.1000 → 0.1000
+  λ_hd           med=0.959892  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.783461  d_global=1.0  warmup=1/1  sample=1/1  clamp=[0.1, 20.0]
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+targets_only_crps N=4 k=22: CAUGHT {"loss_at_init": ["crps_h0", "crps_h1", "crps_h2", "crps_h3", "total"], "gradient_floor": ["crps"], "gradient_share": ["crps"]} (57 s)
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+[calib] Warm-up forward passes over 1/1 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/1 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] lambda_crps weight 0.095579 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.523008  1.0000 → 11.0021
+  λ_point        med=0.508129  1.0000 → 11.3243
+  λ_long         med=0.598302  1.0000 → 9.6175
+  λ_trend        med=0.580568  0.0000 → 0.0000
+  λ_dir          med=0.657714  1.0000 → 8.7488
+  λ_var          med=2.013751  1.0000 → 2.8574
+  λ_vol          med=0.643896  0.0000 → 0.1000
+  λ_crps         med=60.203472  1.0000 → 0.1000
+  λ_ece          med=0.073456  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=2.236020  0.1000 → 0.1000
+  λ_casimir      med=0.046786  0.1000 → 0.1000
+  λ_hd           med=0.959892  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=5.754187  d_global=1.0  warmup=1/1  sample=1/1  clamp=[0.1, 20.0]
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+units_crps_dollars N=4 k=22: CAUGHT {"loss_at_init": ["crps_h0", "crps_h1", "crps_h2", "crps_h3", "total"], "units": ["crps_h0", "crps_h1", "crps_h2", "crps_h3", "total"]} (52 s)
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+[calib] Warm-up forward passes over 1/1 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/1 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.523008  1.0000 → 1.5261
+  λ_point        med=0.508129  1.0000 → 1.5708
+  λ_long         med=0.598302  1.0000 → 1.3341
+  λ_trend        med=0.580568  0.0000 → 0.0000
+  λ_dir          med=0.657714  1.0000 → 1.2136
+  λ_var          med=2.013751  1.0000 → 0.3964
+  λ_vol          med=0.643896  0.0000 → 0.1000
+  λ_crps         med=0.731402  1.0000 → 1.0913
+  λ_ece          med=0.073456  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=2.236020  0.1000 → 0.1000
+  λ_casimir      med=0.046786  0.1000 → 0.1000
+  λ_hd           med=0.959892  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.798181  d_global=1.0  warmup=1/1  sample=1/1  clamp=[0.1, 20.0]
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+dead_point N=4 k=22: CAUGHT {"gradient_floor": ["point"], "gradient_share": ["point"]} (63 s)
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+[calib] Warm-up forward passes over 1/1 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/1 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.523008  1.0000 → 1.5261
+  λ_point        med=0.508129  1.0000 → 1.5708
+  λ_long         med=0.598302  1.0000 → 1.3341
+  λ_trend        med=0.580568  0.0000 → 0.0000
+  λ_dir          med=0.657714  1.0000 → 1.2136
+  λ_var          med=2.013751  1.0000 → 0.3964
+  λ_vol          med=0.643896  0.0000 → 0.1000
+  λ_crps         med=0.731402  1.0000 → 1.0913
+  λ_ece          med=0.073456  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=2.236020  0.1000 → 0.1000
+  λ_casimir      med=0.046786  0.1000 → 0.1000
+  λ_hd           med=0.959892  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.798181  d_global=1.0  warmup=1/1  sample=1/1  clamp=[0.1, 20.0]
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+dead_crps N=4 k=22: CAUGHT {"gradient_floor": ["crps"], "gradient_share": ["crps"]} (58 s)
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+[calib] Warm-up forward passes over 1/1 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/1 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.523008  1.0000 → 1.5261
+  λ_point        med=0.508129  1.0000 → 1.5708
+  λ_long         med=0.598302  1.0000 → 1.3341
+  λ_trend        med=0.580568  0.0000 → 0.0000
+  λ_dir          med=0.657714  1.0000 → 1.2136
+  λ_var          med=2.013751  1.0000 → 0.3964
+  λ_vol          med=0.643896  0.0000 → 0.1000
+  λ_crps         med=0.731402  1.0000 → 1.0913
+  λ_ece          med=0.073456  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=2.236020  0.1000 → 0.1000
+  λ_casimir      med=0.046786  0.1000 → 0.1000
+  λ_hd           med=0.959892  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.798181  d_global=1.0  warmup=1/1  sample=1/1  clamp=[0.1, 20.0]
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+dead_hd N=4 k=22: CAUGHT {"gradient_floor": ["hd"], "gradient_share": ["hd"]} (57 s)
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+[calib] Warm-up forward passes over 1/1 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/1 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.523008  1.0000 → 1.5261
+  λ_point        med=0.508129  1.0000 → 1.5708
+  λ_long         med=0.598302  1.0000 → 1.3341
+  λ_trend        med=0.580568  0.0000 → 0.0000
+  λ_dir          med=0.657714  1.0000 → 1.2136
+  λ_var          med=2.013751  1.0000 → 0.3964
+  λ_vol          med=0.643896  0.0000 → 0.1000
+  λ_crps         med=0.731402  1.0000 → 1.0913
+  λ_ece          med=0.073456  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=2.236020  0.1000 → 0.1000
+  λ_casimir      med=0.046786  0.1000 → 0.1000
+  λ_hd           med=0.959892  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.798181  d_global=1.0  warmup=1/1  sample=1/1  clamp=[0.1, 20.0]
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+dead_tperp N=4 k=22: CAUGHT {"gradient_floor": ["t_perp"], "gradient_share": ["t_perp"]} (71 s)
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+[calib] Warm-up forward passes over 1/1 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/1 batches (10% of epoch)...
+[calib] lambda_dir weight 916.99 clipped to 20 (clamp [0.1, 20])
+[calib] lambda_var weight 0.0938096 clipped to 0.1 (clamp [0.1, 20])
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=93.602661  1.0000 → 6.4434
+  λ_point        med=90.672844  1.0000 → 6.6516
+  λ_long         med=93.426956  1.0000 → 6.4555
+  λ_trend        med=92.175064  0.0000 → 0.0000
+  λ_dir          med=0.657714  1.0000 → 20.0000
+  λ_var          med=6429.155273  1.0000 → 0.1000
+  λ_vol          med=10.000000  0.0000 → 0.1000
+  λ_crps         med=92.086304  1.0000 → 6.5495
+  λ_ece          med=0.073456  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=334.477112  0.1000 → 0.1000
+  λ_casimir      med=0.084876  0.1000 → 0.1000
+  λ_hd           med=0.959892  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=603.116538  d_global=1.0  warmup=1/1  sample=1/1  clamp=[0.1, 20.0]
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+price_x1000 N=4 k=22: CAUGHT {"gradient_share": ["dir", "hd", "inter_reg", "t_perp", "vol"], "gradient_floor": ["vol"]} (68 s)
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+[calib] Warm-up forward passes over 1/1 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/1 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.523008  1.0000 → 1.5261
+  λ_point        med=0.508129  1.0000 → 1.5708
+  λ_long         med=0.598302  1.0000 → 1.3341
+  λ_trend        med=0.580568  0.0000 → 0.0000
+  λ_dir          med=0.657714  1.0000 → 1.2136
+  λ_var          med=2.013751  1.0000 → 0.3964
+  λ_vol          med=0.643896  0.0000 → 0.1000
+  λ_crps         med=0.731402  1.0000 → 1.0913
+  λ_ece          med=0.073456  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=2.236020  0.1000 → 0.1000
+  λ_casimir      med=0.046786  0.1000 → 0.1000
+  λ_hd           med=0.959892  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.798181  d_global=1.0  warmup=1/1  sample=1/1  clamp=[0.1, 20.0]
+lr_tiny N=4 k=22: CAUGHT {"overfit": ["(train_step)"]} (56 s)
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+[calib] Warm-up forward passes over 1/1 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/1 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.523008  1.0000 → 1.5261
+  λ_point        med=0.508129  1.0000 → 1.5708
+  λ_long         med=0.598302  1.0000 → 1.3341
+  λ_trend        med=0.580568  0.0000 → 0.0000
+  λ_dir          med=0.657714  1.0000 → 1.2136
+  λ_var          med=2.013751  1.0000 → 0.3964
+  λ_vol          med=0.643896  0.0000 → 0.1000
+  λ_crps         med=0.731402  1.0000 → 1.0913
+  λ_ece          med=0.073456  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=2.236020  0.1000 → 0.1000
+  λ_casimir      med=0.046786  0.1000 → 0.1000
+  λ_hd           med=0.959892  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.798181  d_global=1.0  warmup=1/1  sample=1/1  clamp=[0.1, 20.0]
+noop_apply N=4 k=22: CAUGHT {"overfit": ["(train_step)"]} (37 s)
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+[calib] Warm-up forward passes over 1/1 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/1 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.523008  1.0000 → 1.5261
+  λ_point        med=0.508129  1.0000 → 1.5708
+  λ_long         med=0.598302  1.0000 → 1.3341
+  λ_trend        med=0.580568  0.0000 → 0.0000
+  λ_dir          med=0.657714  1.0000 → 1.2136
+  λ_var          med=2.013751  1.0000 → 0.3964
+  λ_vol          med=0.643896  0.0000 → 0.1000
+  λ_crps         med=0.731402  1.0000 → 1.0913
+  λ_ece          med=0.073456  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=2.236020  0.1000 → 0.1000
+  λ_casimir      med=0.046786  0.1000 → 0.1000
+  λ_hd           med=0.959892  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.798181  d_global=1.0  warmup=1/1  sample=1/1  clamp=[0.1, 20.0]
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+dead_vol N=4 k=22: CAUGHT {"gradient_floor": ["vol"], "gradient_share": ["vol"]} (62 s)
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+[calib] Warm-up forward passes over 1/1 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/1 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.523008  1.0000 → 1.5261
+  λ_point        med=0.508129  1.0000 → 1.5708
+  λ_long         med=0.598302  1.0000 → 1.3341
+  λ_trend        med=0.580568  0.0000 → 0.0000
+  λ_dir          med=0.657714  1.0000 → 1.2136
+  λ_var          med=2.013751  1.0000 → 0.3964
+  λ_vol          med=0.643896  0.0000 → 0.1000
+  λ_crps         med=0.731402  1.0000 → 1.0913
+  λ_ece          med=0.073456  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=2.236020  0.1000 → 0.1000
+  λ_casimir      med=0.046786  100.0000 → 100.0000
+  λ_hd           med=0.959892  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.798181  d_global=1.0  warmup=1/1  sample=1/1  clamp=[0.1, 20.0]
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+lam:LAMBDA_CASIMIR:1000 N=4 k=22: CAUGHT {"gradient_share": ["casimir"]} (45 s)
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+[calib] Warm-up forward passes over 1/1 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/1 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.523008  1.0000 → 14.0533
+  λ_point        med=0.508129  1.0000 → 14.4648
+  λ_long         med=0.598302  1.0000 → 12.2848
+  λ_trend        med=0.580568  0.0000 → 0.0000
+  λ_dir          med=0.657714  1.0000 → 11.1751
+  λ_var          med=2.013751  1.0000 → 3.6499
+  λ_vol          med=0.643896  0.0000 → 0.1000
+  λ_crps         med=0.731402  1.0000 → 10.0492
+  λ_ece          med=0.073456  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=2.236020  0.1000 → 0.1000
+  λ_casimir      med=0.046786  0.1000 → 0.1000
+  λ_hd           med=0.959892  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=7.350002  d_global=1.0  warmup=1/1  sample=1/1  clamp=[0.1, 20.0]
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+lam:LAMBDA_VAC_OVERFLOW:1000 N=4 k=22: CAUGHT {"gradient_share": ["vac_overflow"]} (64 s)
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+[calib] Warm-up forward passes over 1/1 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/1 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.523008  1.0000 → 1.5261
+  λ_point        med=0.508129  1.0000 → 1.5708
+  λ_long         med=0.598302  1.0000 → 1.3341
+  λ_trend        med=0.580568  0.0000 → 0.0000
+  λ_dir          med=0.657714  1.0000 → 1.2136
+  λ_var          med=2.013751  1.0000 → 0.3964
+  λ_vol          med=0.643896  0.0000 → 0.1000
+  λ_crps         med=0.731402  1.0000 → 1.0913
+  λ_ece          med=0.073456  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=2.236020  10.0000 → 10.0000
+  λ_casimir      med=0.046786  0.1000 → 0.1000
+  λ_hd           med=0.959892  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.798181  d_global=1.0  warmup=1/1  sample=1/1  clamp=[0.1, 20.0]
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+lam:LAMBDA_T_PERP:100 N=4 k=22: CAUGHT {"gradient_share": ["t_perp"]} (58 s)
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+[calib] Warm-up forward passes over 1/1 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/1 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.523008  1.0000 → 1.5261
+  λ_point        med=0.508129  1.0000 → 1.5708
+  λ_long         med=0.598302  1.0000 → 1.3341
+  λ_trend        med=0.580568  0.0000 → 0.0000
+  λ_dir          med=0.657714  1.0000 → 1.2136
+  λ_var          med=2.013751  1.0000 → 0.3964
+  λ_vol          med=0.643896  0.0000 → 0.1000
+  λ_crps         med=0.731402  1.0000 → 1.0913
+  λ_ece          med=0.073456  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=2.236020  0.1000 → 0.1000
+  λ_casimir      med=0.046786  1.0000 → 1.0000
+  λ_hd           med=0.959892  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.798181  d_global=1.0  warmup=1/1  sample=1/1  clamp=[0.1, 20.0]
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+info:LAMBDA_CASIMIR:10 N=4 k=22: MISSED {} (52 s)
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+[calib] Warm-up forward passes over 1/1 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/1 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.523008  1.0000 → 1.5261
+  λ_point        med=0.508129  1.0000 → 1.5708
+  λ_long         med=0.598302  1.0000 → 1.3341
+  λ_trend        med=0.580568  0.0000 → 0.0000
+  λ_dir          med=0.657714  1.0000 → 1.2136
+  λ_var          med=2.013751  1.0000 → 0.3964
+  λ_vol          med=0.643896  0.0000 → 0.1000
+  λ_crps         med=0.731402  1.0000 → 1.0913
+  λ_ece          med=0.073456  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=2.236020  0.1000 → 0.1000
+  λ_casimir      med=0.046786  10.0000 → 10.0000
+  λ_hd           med=0.959892  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.798181  d_global=1.0  warmup=1/1  sample=1/1  clamp=[0.1, 20.0]
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+info:LAMBDA_CASIMIR:100 N=4 k=22: CAUGHT {"gradient_share": ["casimir"]} (49 s)
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+[calib] Warm-up forward passes over 1/1 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/1 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.523008  1.0000 → 2.7676
+  λ_point        med=0.508129  1.0000 → 2.8486
+  λ_long         med=0.598302  1.0000 → 2.4193
+  λ_trend        med=0.580568  0.0000 → 0.0000
+  λ_dir          med=0.657714  1.0000 → 2.2007
+  λ_var          med=2.013751  1.0000 → 0.7188
+  λ_vol          med=0.643896  0.0000 → 0.1000
+  λ_crps         med=0.731402  1.0000 → 1.9790
+  λ_ece          med=0.073456  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=2.236020  0.1000 → 0.1000
+  λ_casimir      med=0.046786  0.1000 → 0.1000
+  λ_hd           med=0.959892  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=1.447460  d_global=1.0  warmup=1/1  sample=1/1  clamp=[0.1, 20.0]
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+info:LAMBDA_VAC_OVERFLOW:100 N=4 k=22: CAUGHT {"gradient_share": ["vac_overflow"]} (37 s)
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+[calib] Warm-up forward passes over 1/1 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/1 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.523008  1.0000 → 1.5261
+  λ_point        med=0.508129  1.0000 → 1.5708
+  λ_long         med=0.598302  1.0000 → 1.3341
+  λ_trend        med=0.580568  0.0000 → 0.0000
+  λ_dir          med=0.657714  1.0000 → 1.2136
+  λ_var          med=2.013751  1.0000 → 0.3964
+  λ_vol          med=0.643896  0.0000 → 0.1000
+  λ_crps         med=0.731402  1.0000 → 1.0913
+  λ_ece          med=0.073456  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=2.236020  0.1000 → 0.1000
+  λ_casimir      med=0.046786  0.1000 → 0.1000
+  λ_hd           med=0.959892  100.0000 → 100.0000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.798181  d_global=1.0  warmup=1/1  sample=1/1  clamp=[0.1, 20.0]
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.07396..625.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.09634..2.211)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 104 masked training windows (51 up), |w| 0.5815, b -0.03878
+DIRECTION_SKIP_INIT logistic: h1 fitted on 101 masked training windows (54 up), |w| 0.7839, b 0.1863
+DIRECTION_SKIP_INIT logistic: h2 fitted on 112 masked training windows (68 up), |w| 0.8227, b 0.4832
+DIRECTION_SKIP_INIT logistic: h3 fitted on 105 masked training windows (54 up), |w| 1.355, b 0.07491
+info:LAMBDA_HD:1000 N=4 k=22: CAUGHT {"gradient_share": ["hd", "vol"]} (30 s)
+-- default N=4 k=22: 24 required defects, 0 missed []; information only (caught?): {'info:LAMBDA_CASIMIR:10': False, 'info:LAMBDA_CASIMIR:100': True, 'info:LAMBDA_VAC_OVERFLOW:100': True, 'info:LAMBDA_HD:1000': True}
