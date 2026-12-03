@@ -1,0 +1,122 @@
+# Training-monitor thresholds, v1 (NT-327, D-074). FROZEN: calibrated once by scripts/calibrate_monitor.py
+# and never tuned afterwards (D-064). A change is a new file, v2, named by whatever study uses it.
+# Calibration: all 18 healthy stored runs with NT-037 health fields (0 control-like, 18 hygiene).
+# Soft false-alarm rate over them, replayed against this file, <= 0.05 per detector; a hard
+# detector fires on none of them. Tiny-training rules: scripts/calibrate_monitor.py --tiny.
+# Rule per detector:
+#   loss_spike: gt: ten times the largest healthy single-step window ratio, at least 4 (observed [0.616, 0.9949], n=464)
+#   divergence: gt (hard): ten times the largest healthy ratio to the starting level, at least 20 (observed [0.4534, 0.9954], n=518)
+#   loss_flat: soft: the order statistic with at most floor(0.05 n) = 0 of 18 per-run worst values beyond it; stricter of that and the structural bound 0.01 (n=18 runs, healthy median 0.07578)
+#   loss_growth: hard: 1.5 x the largest calibration value; stricter of that and the structural bound 2 (n=18 runs, healthy median 0.9748)
+#   oscillation_clipped: soft: the order statistic with at most floor(0.05 n) = 0 of 18 per-run worst values beyond it; stricter of that and the structural bound 0.25 (n=18 runs, healthy median 0)
+#   grad_share_low: structural: no stored run carries the gradient probe (PROBE_GRADIENTS was off)
+#   grad_share_high: structural: no stored run carries the gradient probe (PROBE_GRADIENTS was off)
+#   value_share_low: soft: the order statistic with at most floor(0.05 n) = 0 of 18 per-run worst values beyond it; stricter of that and the structural bound 0.01 (n=18 runs, healthy median 0.1645)
+#   value_share_high: soft: the order statistic with at most floor(0.05 n) = 0 of 18 per-run worst values beyond it; stricter of that and the structural bound 0.8 (n=18 runs, healthy median 0.3389)
+#   p_up_collapsed: soft: the order statistic with at most floor(0.05 n) = 0 of 18 per-run worst values beyond it; stricter of that and the structural bound 0.02 (n=18 runs, healthy median 0.2222)
+#   p_up_constant: lt: a tenth of the smallest healthy tiny value (observed [0.008957, 0.37], n=456)
+#   sigma_collapse: lt: a tenth of the smallest healthy tiny value (observed [0.3745, 3.669], n=456)
+#   sigma_explode: gt: ten times the largest healthy tiny value (observed [0.3745, 3.669], n=456)
+#   gru_saturation: gt: 1.25 x the largest healthy tiny value, at least 0.9 (observed [5.086e-07, 0.00497], n=152)
+#   periods_at_bounds: soft: the order statistic with at most floor(0.05 n) = 0 of 18 per-run worst values beyond it; stricter of that and the structural bound 0.25 (n=18 runs, healthy median 0)
+#   lambda_at_clamp: soft: the order statistic with at most floor(0.05 n) = 0 of 18 per-run worst values beyond it; stricter of that and the structural bound 0.5 (n=18 runs, healthy median 0)
+#   gap_growth: soft: the order statistic with at most floor(0.05 n) = 0 of 18 per-run worst values beyond it; stricter of that and the structural bound 0.5 (n=18 runs, healthy median 1.076)
+#   val_far_below_baseline: soft: the order statistic with at most floor(0.05 n) = 0 of 18 per-run worst values beyond it (n=18 runs, healthy median 0.2912)
+
+version: 1
+enabled: true          # the trainer builds the monitor unless this is false
+every_steps: 10        # step detectors read the loss of the last N batches (TRAIN_METRICS_EVERY's cadence)
+probe_samples: 256     # validation windows the output probe runs on, once per epoch end
+max_alarms_per_detector: 5   # alarms.jsonl lines per detector per run (later ones only count)
+
+detectors:
+  loss_spike:
+    severity: soft
+    op: gt
+    threshold: 9.949
+    params: {"window": 20, "min_points": 8}
+  divergence:
+    severity: hard
+    op: gt
+    threshold: 20
+    params: {"warmup_windows": 5, "consecutive": 3}
+  loss_flat:
+    severity: soft
+    op: lt
+    threshold: 0.01
+    params: {"epochs": 3}
+  loss_growth:
+    severity: hard
+    op: gt
+    threshold: 2
+    params: {}
+  oscillation_clipped:
+    severity: soft
+    op: gt
+    threshold: 0.25
+    params: {"window": 4}
+  grad_share_low:
+    severity: soft
+    op: lt
+    threshold: 0.0001
+    params: {"group": "trunk", "core_terms": ["point", "dir", "crps", "nll"]}
+  grad_share_high:
+    severity: soft
+    op: gt
+    threshold: 0.95
+    params: {"group": "trunk"}
+  value_share_low:
+    severity: soft
+    op: lt
+    threshold: 0.01
+    params: {"core_terms": ["point", "dir", "crps", "nll"]}
+  value_share_high:
+    severity: soft
+    op: gt
+    threshold: 0.8
+    params: {}
+  p_up_collapsed:
+    severity: soft
+    op: lt
+    threshold: 0.02
+    params: {"min_epoch": 2}
+  p_up_constant:
+    severity: soft
+    op: lt
+    threshold: 0.0008957
+    params: {}
+  sigma_collapse:
+    severity: soft
+    op: lt
+    threshold: 0.03744
+    params: {}
+  sigma_explode:
+    severity: soft
+    op: gt
+    threshold: 36.69
+    params: {}
+  gru_saturation:
+    severity: soft
+    op: gt
+    threshold: 0.9
+    params: {"bound": 0.99}
+  periods_at_bounds:
+    severity: soft
+    op: gt
+    threshold: 0.25
+    params: {"rel_tol": 0.01}
+  lambda_at_clamp:
+    severity: soft
+    op: gt
+    threshold: 0.5
+    params: {"terms": ["lambda_point", "lambda_dir", "lambda_crps", "lambda_var"]}
+  gap_growth:
+    severity: soft
+    op: gt
+    threshold: 1.868
+    params: {"epochs": 3}
+  val_far_below_baseline:
+    severity: soft
+    op: gt
+    threshold: 0.5401
+    params: {"min_epoch": 2}

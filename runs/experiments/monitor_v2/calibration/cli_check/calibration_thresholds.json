@@ -1,0 +1,138 @@
+{
+ "alpha": 0.05,
+ "hard_margin": 1.5,
+ "n_runs": {
+  "control_like": 0,
+  "hygiene": 18,
+  "unhealthy_or_without_health_fields": 0,
+  "calibration": 18
+ },
+ "derived": {
+  "loss_flat": {
+   "threshold": 0.01,
+   "n_runs": 18,
+   "rule": "soft: the order statistic with at most floor(0.05 n) = 0 of 18 per-run worst values beyond it; stricter of that and the structural bound 0.01",
+   "op": "lt",
+   "min": 0.05684454952675397,
+   "median": 0.0757841588540881,
+   "max": 0.10175937137644388
+  },
+  "loss_growth": {
+   "threshold": 2.0,
+   "n_runs": 18,
+   "rule": "hard: 1.5 x the largest calibration value; stricter of that and the structural bound 2",
+   "op": "gt",
+   "min": 0.9566109356982508,
+   "median": 0.9748480472344727,
+   "max": 0.986534705839959
+  },
+  "oscillation_clipped": {
+   "threshold": 0.25,
+   "n_runs": 18,
+   "rule": "soft: the order statistic with at most floor(0.05 n) = 0 of 18 per-run worst values beyond it; stricter of that and the structural bound 0.25",
+   "op": "gt",
+   "min": 0.0,
+   "median": 0.0,
+   "max": 0.0
+  },
+  "grad_share_low": {
+   "threshold": null,
+   "n_runs": 0,
+   "rule": "no stored values",
+   "op": "lt"
+  },
+  "grad_share_high": {
+   "threshold": null,
+   "n_runs": 0,
+   "rule": "no stored values",
+   "op": "gt"
+  },
+  "value_share_low": {
+   "threshold": 0.01,
+   "n_runs": 18,
+   "rule": "soft: the order statistic with at most floor(0.05 n) = 0 of 18 per-run worst values beyond it; stricter of that and the structural bound 0.01",
+   "op": "lt",
+   "min": 0.15857909300577103,
+   "median": 0.16452684611731902,
+   "max": 0.17719456953592477
+  },
+  "value_share_high": {
+   "threshold": 0.8,
+   "n_runs": 18,
+   "rule": "soft: the order statistic with at most floor(0.05 n) = 0 of 18 per-run worst values beyond it; stricter of that and the structural bound 0.8",
+   "op": "gt",
+   "min": 0.30742997590315085,
+   "median": 0.3388550459394841,
+   "max": 0.36622193220838467
+  },
+  "p_up_collapsed": {
+   "threshold": 0.02,
+   "n_runs": 18,
+   "rule": "soft: the order statistic with at most floor(0.05 n) = 0 of 18 per-run worst values beyond it; stricter of that and the structural bound 0.02",
+   "op": "lt",
+   "min": 0.11543487757444382,
+   "median": 0.22216075658798218,
+   "max": 0.402163565158844
+  },
+  "p_up_constant": {
+   "threshold": null,
+   "n_runs": 0,
+   "rule": "no stored values",
+   "op": "lt"
+  },
+  "sigma_collapse": {
+   "threshold": null,
+   "n_runs": 0,
+   "rule": "no stored values",
+   "op": "lt"
+  },
+  "sigma_explode": {
+   "threshold": null,
+   "n_runs": 0,
+   "rule": "no stored values",
+   "op": "gt"
+  },
+  "gru_saturation": {
+   "threshold": null,
+   "n_runs": 0,
+   "rule": "no stored values",
+   "op": "gt"
+  },
+  "periods_at_bounds": {
+   "threshold": 0.25,
+   "n_runs": 18,
+   "rule": "soft: the order statistic with at most floor(0.05 n) = 0 of 18 per-run worst values beyond it; stricter of that and the structural bound 0.25",
+   "op": "gt",
+   "min": 0.0,
+   "median": 0.0,
+   "max": 0.018518518518518517
+  },
+  "lambda_at_clamp": {
+   "threshold": 0.5,
+   "n_runs": 18,
+   "rule": "soft: the order statistic with at most floor(0.05 n) = 0 of 18 per-run worst values beyond it; stricter of that and the structural bound 0.5",
+   "op": "gt",
+   "min": 0.0,
+   "median": 0.0,
+   "max": 0.0
+  },
+  "gap_growth": {
+   "threshold": 1.8677800749569675,
+   "n_runs": 18,
+   "rule": "soft: the order statistic with at most floor(0.05 n) = 0 of 18 per-run worst values beyond it; stricter of that and the structural bound 0.5",
+   "op": "gt",
+   "min": 0.7367847321696805,
+   "median": 1.0760968132058997,
+   "max": 1.8677800749569675
+  },
+  "val_far_below_baseline": {
+   "threshold": 0.5400172363474742,
+   "n_runs": 18,
+   "rule": "soft: the order statistic with at most floor(0.05 n) = 0 of 18 per-run worst values beyond it",
+   "op": "gt",
+   "min": 0.11353231377947089,
+   "median": 0.2911794382334385,
+   "max": 0.5400172363474742
+  }
+ }
+}
