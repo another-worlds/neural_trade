@@ -5066,6 +5066,8 @@ changes).
   (3) the «тормозит» contrast is at least 4.5:1; (4) the 0,012 claim shows its interval or is gone; (5) the Холст promise
   is true or reworded, as question H decides; (6) the Doc's two facts are corrected; (7) `sheet_sync.py` refuses a payload
   whose build hash differs from the current build; (8) question ages count to the viewer's date.
+  (9) Found by NT-350 (2026-12-03): `build.py` `status_of()` maps a feature with a blocked item to «в работе» in the
+  Sheet's План rows; the new page shows «стоит».
 - **source:** the hub critique, recs 7, 8 and part of 9.
 
 ### NT-348
@@ -5172,7 +5174,17 @@ changes).
 **The new hub page (phase P1): the owner's desk, the task relay, decisions, goals and milestones, health and resources, and the team with role holders**
 
 - **status:** in-progress (2026-12-03 night, D-080): `implementer` (Opus medium) on `nt-350`, stacked on `nt-349` 1fee6bdf
-  while NT-349 is in QA; worktree `D:/Разобрать/nt/nt_350`
+  while NT-349 was in QA; worktree `D:/Разобрать/nt/nt_350`.
+  - Implemented (~406k tokens, ~28 min; code 25664c07, logs 294d65e8, merges `remediation/plan` 43781917): 14
+    criteria claimed.
+    - 7 modules within the hub text budget: 47-103 words, 2-6 charts, visual share 0.37-0.53.
+    - `check_page.py` passes and catches its injected defects.
+    - `tests/test_hub_model.py` 30 passed; fast suite 3797 passed; ruff clean.
+  - The lead looked at s1 and s8 at 1440 px.
+  - Found, not done: `hub_vision/README` still names the old `viz.js` path (the lead fixes it at merge);
+    `build.py` `status_of()` shows a feature with a blocked item as «в работе» in the Sheet's rows (added to NT-347);
+    the decision tips before D-066 are in English (the log's language, D-019).
+  - QA running: `qa`, worktree `D:/Разобрать/nt/qa_350`.
 - **priority / type / role:** P1 / feature / implementer; QA: `qa`
 - **area:**
   - `docs/hub/template.html`, replaced by the concept's shell;
