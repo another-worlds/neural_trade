@@ -25,8 +25,9 @@ run directory (``docs/RUNBOOK.md`` "Preflight: reading preflight.json").
    one ``train_step`` and one ``test_step`` of its base model (weights restored afterwards) under a recording
    Config, so the fields it reports as used (the rows of check 1) include those only the training step reads.
 3. **The mathematics at initialisation** (NT-326, ``training/preflight_maths.py``): two more CPU subprocesses next to
-   the knob shards measure the loss terms against their expectations, their units, a gradient census and a
-   one-batch overfit, judged against ``configs/preflight_thresholds_v3.yaml``; their findings join the census's.
+   the knob shards measure, with the loss weights the first training step uses (after the calibration pass and
+   ``ABLATE_LAMBDAS``), the loss terms against their expectations, their units, a gradient census and a one-batch
+   overfit, judged against ``configs/preflight_thresholds_v4.yaml``; their findings join the census's.
 
 ``PREFLIGHT: block`` (default) raises :class:`PreflightError` before training on a violation; ``warn`` logs it,
 and the run records the mode so that the paired comparator refuses a verdict on it.

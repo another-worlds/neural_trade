@@ -67,6 +67,13 @@ d0g = d0["gradient"]
 w_tr, w_cf = d0["weights"]["trained"], d0["weights"]["configured"]
 
 hinge_names = ", ".join(sorted(g["hinges"]))
+upper_margins = ", ".join(f"{t} {m:g}" for t, m in sorted(ms["share_upper"]["chosen"].items()))
+_open = {}
+for _t, _by in sorted(g["share"].items()):
+    for _grp, (_lo, _hi) in sorted(_by.items()):
+        if _hi >= 1.0:
+            _open.setdefault(_t, []).append(_grp)
+no_upper = "; ".join(f"{t} ({', '.join(grps)})" for t, grps in _open.items())
 found_line = ""
 declared_hinges = {"casimir", "vac_overflow", "ife", "vac"}
 found_hinges = sorted(set(g["hinges"]) - declared_hinges)
@@ -113,7 +120,7 @@ variance head starts small dominated the NLL's gradient, the NLL's norm dominate
 every share moved with the initialisation draw. On the default's development draws (seeds k < 61;
 `runs/impl_logs/nt-326/round2/pilot_and_statistics.log`) the NLL's norm spread over {nll[12][0]:.1f} / {nll[12][1]:.1f} /
 {nll[12][2]:.1f} decades (trunk / head / indicator) in {pdraws[12]} draws at 12 windows and {nll[128][0]:.1f} / {nll[128][1]:.1f} /
-{nll[128][2]:.1f} in {pdraws[128]} draws at 128, and the share bounds the margin rule below picks were {width[12]:.1f} and
+{nll[128][2]:.1f} in {pdraws[128]} draws at 128, and with one margin for all terms the share bounds were {width[12]:.1f} and
 {width[128]:.1f} decades wide (median over the non-hinge pairs).
 
 **The weights that train.** `train_and_evaluate` builds the model with the configured weights, runs the calibration
@@ -156,21 +163,30 @@ every term with its status and reason):
   with no calibrated floor (fewer than 5 healthy draws check it) is recorded as `no_floor`, and a term with no checked
   group at all is a note (`gradient_unchecked`).
 - **Share bounds.** Every (term, group) pair checked in at least 5 calibration draws has bounds `[smallest healthy
-  share / M_lo, min(1, largest healthy share x M_hi)]`, rounded outward to 3 significant digits ({n_pairs} pairs). The hinges
+  share / M_lo, min(1, largest healthy share x M_hi[term])]`, rounded outward to 3 significant digits ({n_pairs} pairs). The hinges
   (`gradient.hinges`: {hinge_names}) have no lower bound (it is 0): their argument sits at its threshold at
   initialisation (the variance head starts near softplus(1) = 1.3 against Casimir's 1; the vacuum noise fills the
   saturated energy to `VACUUM_E_MAX` by design), so a draw puts anywhere from one window to many just inside them,
   and their share has no healthy minimum. Their upper bound applies: Casimir and vac_overflow weighted x1000 are
   caught. (v3 had dropped the hinges' upper bounds as well, on the false rationale that a dominating hinge would fail
   the other terms' lower bounds; qa-deep showed Casimir x1000 holding 56-70% of a group with 0 violations.){found_line}
-- **The margins** M_lo and M_hi are chosen by held-out replay over the grid {', '.join(str(x) for x in ms['grid'])}: each
-  calibration draw is judged against the bounds of the other draws, once leaving its seed out (what a fresh seed
-  meets) and once leaving its configuration out (what another configuration meets; configurations whose shares agree
-  to 6 digits at every draw measure the same model and are held out together: {st['distinct_models']} distinct models among the
-  {c['n_configurations']} configurations). The chosen margin is one grid step above the smallest at which no draw is blocked:
-  M_lo = {ms['share_lower']['chosen']:g} and M_hi = {ms['share_upper']['chosen']:g} (blocked draws at each grid margin: lower
-  {json.dumps(ms['share_lower']['blocked'])}, upper {json.dumps(ms['share_upper']['blocked'])}). The group shares use the
-  same rule (M_lo {ms['group_lower']['chosen']:g}, M_hi {ms['group_upper']['chosen']:g}).
+- **The margins** are chosen by held-out replay over the grid {', '.join(str(x) for x in ms['grid'])}: each calibration draw is
+  judged against the bounds of the other draws, once leaving its seed out (what a fresh seed meets) and once leaving
+  its configuration out (what another configuration meets; configurations whose shares agree to 6 digits at every
+  draw measure the same model and are held out together: {st['distinct_models']} distinct models among the {c['n_configurations']} configurations). The
+  margin is one grid step above the smallest at which no draw is blocked (the largest when none is). The lower margin
+  is one for every term but the hinges, M_lo = {ms['share_lower']['chosen']:g} (blocked draws at each grid margin
+  {json.dumps(ms['share_lower']['blocked'])}): a share's lower tail is heavy (a term whose gradient can vanish at
+  initialisation: t_perp's squared log ratio, the kink of vol's absolute value, coherence's ordering hinge, the layer
+  regulariser), and the floors catch a dead gradient. The upper margin is chosen per term, over its groups:
+  {upper_margins}. One upper margin for all terms would have been {ms['share_upper_one_for_all_terms']['chosen']:g}
+  (blocked {json.dumps(ms['share_upper_one_for_all_terms']['blocked'])}), set by vol alone: one stored model's vol share
+  was x48 the other models' largest, its weight lifted by the calibration pass to its clamp of 20
+  (`runs/impl_logs/nt-326/round2/margin_diag_v4.log`). That left the upper bound of every term but the hinges at 1 and
+  let t_perp x100 pass with 0 violations (`check_first_margin.log`), so the rule became one margin per term after that
+  first derivation and before the file was committed (the file's rule `gradient_share` says so). An upper bound of 1
+  is no bound: {no_upper}. The group shares use one margin per side over the three groups (M_lo
+  {ms['group_lower']['chosen']:g}, M_hi {ms['group_upper']['chosen']:g}).
 - **Why the share of the group's gradient norm.** On v3's 210 draws (`runs/impl_logs/nt-326/round2/stat_candidates.py`;
   the spread of a (term, group) is its largest over its smallest healthy value, in decades; median over the pairs,
   then the widest pair): the share {stats_rows['share'][0]:.2f} ({stats_rows['share'][1]:.2f}); without the NLL in the denominator
@@ -190,7 +206,9 @@ shipped configuration (default, ci, every scenario variant), each under {c['draw
 fixes the initial weights, the batch and the noise, and a new architecture (another horizon count, window or layer) is
 in effect a new draw. The measurements, the table, the derivation and the replay are in
 `runs/impl_logs/nt-326/calibration_v4/` ({c['n_failed_to_run']} draws failed to run). Its rules were fixed before any v4
-measurement. It was committed alone ({V4_COMMIT}) before any code read it. **sha256 of the file with LF line endings
+measurement, with two later changes, both made before the file was committed and both written into its rules: the
+horizon variants (`horizons`, before any derivation) and the per-term upper margin (`gradient_share`, after the first
+derivation). It was committed alone ({V4_COMMIT}) before any code read it. **sha256 of the file with LF line endings
 (what git stores): `{sha}`**; `tests/test_preflight_maths.py` pins it, and the code hashes the LF form, so a Windows
 and a Linux checkout agree. Replaying the {c['n_measurements']} draws against it: {len(st['replay_violations'])} violations. Out of sample: {fresh_line}.
 {defect_line}. Never edited: a change is a new file (v5) named by the item that needs it.

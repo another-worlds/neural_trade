@@ -8,7 +8,9 @@ nothing (qa-deep's overfit mutations, D:/Разобрать/nt/nt_qa/nt326_r1/ov
 LAMBDA_CASIMIR x1000 and LAMBDA_VAC_OVERFLOW x1000. Each runs on the reference default at the given N and census
 draw k, measured as the preflight measures (spec 3, calibrated weights), and must give at least one violation.
 
-    PYTHONPATH=<worktree>/src CUDA_VISIBLE_DEVICES=-1 python defects_v4.py <worktree> <out.json> <N: 3|4> <k>
+    PYTHONPATH=<worktree>/src CUDA_VISIBLE_DEVICES=-1 python defects_v4.py <worktree> <out.json> <N: 3|4> <k> [thresholds]
+
+(the thresholds file defaults to the one the preflight reads)
 """
 import contextlib
 import json
@@ -25,7 +27,8 @@ from neural_trade.training import preflight as pf
 from neural_trade.training import preflight_maths as pm
 
 WT, OUT, N, K = Path(sys.argv[1]), Path(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
-THR = pm.load_thresholds()
+THR_PATH = Path(sys.argv[5]) if len(sys.argv) > 5 else pm.THRESHOLDS_PATH
+THR = pm.load_thresholds(THR_PATH)
 default = Config.from_yaml(WT / "configs" / "default.yaml")
 BASE = default if N == 3 else default.copy(HORIZON_STEPS=[10, 15, 20, 30], EXTENDED_TREND_PERIODS=[10, 15, 20, 30])
 SEED = pf.CENSUS_SEED + 7919 * K
@@ -35,7 +38,11 @@ MUTATIONS = [
     "dead_casimir", "casimir_hinge_cut", "dead_coherence", "dead_coherence_hinge",         # Casimir and coherence
     "casimir_zero", "dead_vac_overflow", "point_zero", "targets_only_crps", "units_crps_dollars",   # qa-deep, r1
     "dead_point", "dead_crps", "dead_hd", "dead_tperp", "price_x1000", "lr_tiny", "noop_apply",
+    "dead_vol",                                                                            # vol trains at 0.1
     "lam:LAMBDA_CASIMIR:1000", "lam:LAMBDA_VAC_OVERFLOW:1000", "lam:LAMBDA_T_PERP:100",     # over-weighted terms
+    # information only (not required): qa-deep's smaller over-weights of round 1, which v3 did not catch either, and
+    # the third physics term the calibration pass leaves unscaled
+    "info:LAMBDA_CASIMIR:10", "info:LAMBDA_CASIMIR:100", "info:LAMBDA_VAC_OVERFLOW:100", "info:LAMBDA_HD:1000",
 ]
 
 
@@ -87,6 +94,13 @@ def mutation(name):
             out = real(model, x, term, *a, **k)
             return tf.stop_gradient(out) if term == "magnitude_loss" else out
         patch(F, "_finite_or_zero", fz)
+    elif name == "dead_vol":                    # vol detached: the calibration pass lifts its weight from 0 to 0.1
+        real_fz = F._finite_or_zero
+
+        def fz_vol(model, x, term, *a, **k):
+            out = real_fz(model, x, term, *a, **k)
+            return tf.stop_gradient(out) if term == "vol_loss" else out
+        patch(F, "_finite_or_zero", fz_vol)
     elif name == "point_zero":                  # a term with a weight that returns 0 (qa-deep)
         real = F.point_huber
         patch(F, "point_huber", lambda *a, **k: 0.0 * real(*a, **k))
@@ -132,7 +146,7 @@ def mutation(name):
         patch(ga, "layers", _Layers())
     elif name == "noop_apply":                  # the optimizers apply nothing (qa-deep, round 1)
         patch(tf.keras.optimizers.Optimizer, "apply_gradients", lambda self, *a, **k: None)
-    elif name == "lr_tiny" or name.startswith("lam:"):
+    elif name == "lr_tiny" or name.startswith(("lam:", "info:")):
         pass                                    # a config change, below
     else:
         raise SystemExit(name)
@@ -145,7 +159,7 @@ def mutation(name):
 
 res = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else []
 done = {r["mutation"] for r in res}
-print(f"thresholds {pm.THRESHOLDS_PATH.name} sha256 {THR['sha256']}; default N={N} k={K}", flush=True)
+print(f"thresholds {THR_PATH.name} sha256 {THR['sha256']}; default N={N} k={K}", flush=True)
 for name in MUTATIONS:
     if name in done:
         continue
@@ -154,7 +168,7 @@ for name in MUTATIONS:
         cfg, parts, steps = BASE.copy(LR=1e-9), ("overfit",), 10
     elif name == "noop_apply":
         parts, steps = ("overfit",), 10
-    elif name.startswith("lam:"):
+    elif name.startswith(("lam:", "info:")):
         _, field, mult = name.split(":")
         cfg = BASE.copy(**{field: getattr(BASE, field) * float(mult)})
     load_all(cfg, strict=False)
@@ -163,13 +177,17 @@ for name in MUTATIONS:
         meas = pm.measure(cfg, steps=steps, parts=parts, seed=SEED)
     findings = pm.judge(meas, THR, cfg)
     viol = [f for f in findings if f.level == "violation"]
+    if meas["weights"].get("calibrated") and meas["weights"].get("calibration") is None and name != "noop_apply":
+        raise SystemExit(f"{name}: the calibration pass failed in this measurement (a full machine?): not judged, "
+                         f"run the battery again")
     by = {}
     for f in viol:
         by.setdefault(f.kind, set()).add(f.field)
     g = meas.get("gradient") or {}
-    row = {"mutation": name, "N": N, "k": K, "caught": bool(viol), "violations": {k: sorted(v) for k, v in by.items()},
+    row = {"mutation": name, "N": N, "k": K, "required": not name.startswith("info:"), "caught": bool(viol),
+           "violations": {k: sorted(v) for k, v in by.items()},
            "n_violations": len(viol), "messages": [f.message for f in viol[:4]],
-           "values": {t: g.get("values", {}).get(t) for t in ("casimir", "vac_overflow", "coherence")},
+           "values": {t: g.get("values", {}).get(t) for t in ("casimir", "vac_overflow", "coherence", "vol", "t_perp")},
            "trained_weights": {k: v for k, v in meas["weights"]["trained"].items()
                                if k in ("lambda_casimir", "lambda_vac_overflow", "lambda_t_perp", "lambda_vol")}}
     res.append(row)
@@ -177,5 +195,7 @@ for name in MUTATIONS:
           f"({time.time() - t0:.0f} s)", flush=True)
     OUT.write_text(json.dumps(res, indent=1, default=str), encoding="utf-8")
     tf.keras.backend.clear_session()
-missed = [r["mutation"] for r in res if not r["caught"]]
-print(f"-- default N={N} k={K}: {len(res)} defects, {len(missed)} missed {missed}")
+missed = [r["mutation"] for r in res if not r["caught"] and r.get("required", True)]
+info = {r["mutation"]: r["caught"] for r in res if not r.get("required", True)}
+print(f"-- default N={N} k={K}: {sum(r.get('required', True) for r in res)} required defects, {len(missed)} missed "
+      f"{missed}; information only (caught?): {info}")

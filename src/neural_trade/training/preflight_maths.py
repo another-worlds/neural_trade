@@ -2,7 +2,7 @@
 
 Four measurements on the census batch (the seeded synthetic windows of ``training/preflight.py``, CPU, in a
 subprocess, never in the training process), then one judgement against a pre-registered thresholds file
-(``configs/preflight_thresholds_v3.yaml``; D-064's rule: calibrated on stored healthy configurations, committed alone,
+(``configs/preflight_thresholds_v4.yaml``; D-064's rule: calibrated on stored healthy configurations, committed alone,
 before any code blocks on it; its sha256 is in RUNBOOK and in every ``preflight.json``). Everything that decides what
 blocks is in that file: the tolerances, floors and bounds, which terms are exempt and when, the (term, group) pairs
 that are zero by construction, the constant-channel threshold, and the variable families a term must reach.
@@ -65,9 +65,10 @@ MATHS_BATCH = 128
 #: and 10 steps on 128 windows cost about 35 s on the CPU against about 8 on 12
 OVERFIT_BATCH = 12
 _CONFIGS = Path(__file__).resolve().parents[3] / "configs"
-THRESHOLDS_PATH = _CONFIGS / "preflight_thresholds_v3.yaml"
+THRESHOLDS_PATH = _CONFIGS / "preflight_thresholds_v4.yaml"
 #: the earlier files, frozen (D-064) and no longer judged: v1 (the training=False gradient census, a running-mean
-#: overfit, the exemptions in code; spec 1) and v2 (spec 2, never wired: share bounds on the near-threshold hinges)
+#: overfit, the exemptions in code; spec 1), v2 (spec 2, never wired: share bounds on the near-threshold hinges)
+#: and v3 (spec 2: 12 census windows, the configured weights, no share bound at all on the four hinges)
 THRESHOLDS_V1_PATH = _CONFIGS / "preflight_thresholds_v1.yaml"
 THRESHOLDS_V2_PATH = _CONFIGS / "preflight_thresholds_v2.yaml"
 THRESHOLDS_V3_PATH = _CONFIGS / "preflight_thresholds_v3.yaml"

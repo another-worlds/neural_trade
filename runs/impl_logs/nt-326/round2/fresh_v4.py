@@ -4,8 +4,9 @@ block under the thresholds the preflight reads.
 
     --measure: every (configuration, N, k) not yet measured, in --workers subprocesses (scripts/calibrate_preflight.py
                --one: the full measurement, spec 3, calibrated as the default training path);
-    --judge:   every stored measurement judged against preflight_maths.load_thresholds(); writes table.md and
-               fresh.json (every violation, and each draw's closest share margin) and prints the count.
+    --judge:   every stored measurement judged against --thresholds (default: preflight_maths.load_thresholds(), the
+               file the preflight reads); writes table.md and fresh.json (every violation, and each draw's closest
+               share margin) and prints the count.
 
     PYTHONPATH=<worktree>/src CUDA_VISIBLE_DEVICES=-1 python fresh_v4.py <worktree> <out dir> --measure --workers 4
     ... --judge
@@ -32,6 +33,7 @@ ap.add_argument("out")
 ap.add_argument("--measure", action="store_true")
 ap.add_argument("--judge", action="store_true")
 ap.add_argument("--workers", type=int, default=4)
+ap.add_argument("--thresholds", default=None, help="with --judge: a thresholds file (default: the one the preflight reads)")
 args = ap.parse_args()
 WT, OUT = Path(args.worktree), Path(args.out)
 (OUT / "cfg").mkdir(parents=True, exist_ok=True)
@@ -82,7 +84,8 @@ if args.judge:
     import neural_trade  # noqa: F401
     from neural_trade.core.config import Config
     from neural_trade.training import preflight_maths as pm
-    thr = pm.load_thresholds()
+    thr_path = Path(args.thresholds) if args.thresholds else pm.THRESHOLDS_PATH
+    thr = pm.load_thresholds(thr_path)
     rows, lines = [], []
     for label, n, _cfg in configs():
         cfg = Config.from_dict(json.loads((OUT / "cfg" / f"{stem(label, n, 0)[:-3]}.json").read_text(encoding="utf-8")))
@@ -95,6 +98,13 @@ if args.judge:
             if "error" in meas:   # never counted: an infrastructure failure is re-measured, a code error reported
                 rows.append({"config": label, "N": n, "k": k, "error": meas["error"],
                              "infrastructure": bool(meas.get("infrastructure"))})
+                continue
+            w = meas.get("weights") or {}
+            if w.get("calibrated") and w.get("calibration") is None:
+                # the calibration pass failed inside the measurement (it restores the configured weights and goes on,
+                # e.g. after an allocation failure on a full machine): not the weights that train, so not counted
+                rows.append({"config": label, "N": n, "k": k, "error": "the calibration pass failed in this draw",
+                             "infrastructure": True})
                 continue
             findings = pm.judge(meas, thr, cfg)
             viol = [f for f in findings if f.level == "violation"]
@@ -115,7 +125,7 @@ if args.judge:
     blocked = [r for r in measured if r["violations"]]
     rerun_log = OUT / "reruns.jsonl"
     n_reruns = len(rerun_log.read_text(encoding="utf-8").splitlines()) if rerun_log.exists() else 0
-    lines = [f"# NT-326 round 2: fresh draws against {pm.THRESHOLDS_PATH.name} (sha256 {thr['sha256']})", "",
+    lines = [f"# NT-326 round 2: fresh draws against {thr_path.name} (sha256 {thr['sha256']})", "",
              f"Configurations: {', '.join(c[0] for c in CONFIGS)}, each at N = 3 and 4; census seeds k = {K_FIRST}"
              f"..{K_LAST} (never used before this round). Target: at most 1 false block in at least 100 draws.", "",
              f"**{len(measured)} draws measured, {len(blocked)} blocked**; {len(rows) - len(measured)} missing or "

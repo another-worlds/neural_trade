@@ -27,7 +27,7 @@ from neural_trade.training import preflight_maths as pm
 THRESHOLDS_V1_SHA256 = "e49412bb5feac8fe0cec4ae55bb0a2547661e6e9b662f517862e0cdef93ef27c"
 THRESHOLDS_V2_SHA256 = "5fa8a1962f63107d92ac80bf1c6d0bf93a55b358861f6e5ae37355ebecd3a617"
 THRESHOLDS_V3_SHA256 = "3c0677ca2208dcaef072177bbdd3189fe3a9d9c5a7fc7d0d11c046317245e6c2"
-THRESHOLDS_SHA256 = "FILLED-IN-AFTER-THE-V4-COMMIT"
+THRESHOLDS_SHA256 = "4007f5746c82aee8695b396082bde7a763084274e954832caeb008e9b491f233"
 FOUR = [10, 15, 20, 30]
 
 
@@ -140,6 +140,9 @@ def test_the_thresholds_file_is_v4_frozen_and_complete(thr):
             assert (lo == 0) == (term in g["hinges"]), (term, grp, lo)
     assert g["share"]["casimir"]["trunk"][1] < 0.5 and g["share"]["vac_overflow"]["trunk"][1] < 0.5
     assert {"lower", "upper"} == set(g["share_margins"])
+    # one lower margin for every term; the upper margin per term (one heterogeneous term must not loosen the others)
+    assert g["share_margins"]["lower"] > 1 and set(g["share_margins"]["upper"]) == set(g["share"])
+    assert {"horizons", "weights", "batch", "gradient_share", "hinges"} <= set(thr["rules"])
     assert set(g["floor"]["casimir"]) == {"trunk", "head", "indicator"}
     assert set(g["floor"]["vac_overflow"]) == {"trunk", "indicator"}       # head: declared zero
 
