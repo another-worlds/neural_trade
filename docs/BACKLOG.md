@@ -4535,8 +4535,34 @@ changes).
       the hinges) and is read by the preflight; v1 and v2 stay frozen.
     - v3 out of sample: 34 healthy cases pass; 26 defects caught.
     - Cost 23.0 s; golden equal; fast suite 3795 passed; `-m stability` 19 passed.
-  - **Re-QA running:** qa-deep, worktree `D:/Разобрать/nt/qa_326`. It also judges the v2-to-v3 step: D-064, and the
-    independence of v3's out-of-sample cases.
+  - **Re-QA round 1: FAIL on criterion 3 again** (qa-deep, ~302k tokens, ~44 min; `D:/Разобрать/nt/nt_qa/nt326_r1/`).
+    - The floors are fixed: a dead or detached Casimir and coherence fail, at N = 3 and 4.
+    - **The share bounds fail.**
+      - v3 dropped the hinges' upper bounds on a false rationale: Casimir ×1000 holds 56-70% of a group with 0
+        violations.
+      - About 2% of 98 fresh healthy draws are falsely blocked (95% CI 0.25-7.1%), the default architecture at k = 38
+        among them (coherence trunk share 0.34 against 0.24).
+      - The cause: the share denominator is dominated by NLL, whose norm varies up to about 300× between draws.
+    - P2: the census judges the configured weights, while the calibration pass rescales 13 weights within [0.1, 20] and
+      lifts LAMBDA_VOL to 0.1, so vol trains unchecked.
+    - D-064's order held, but v3's written rationale is false.
+    - Criteria 1, 2 and 4-8 pass.
+  - **Blocked (2026-12-03 22:20; two failures at the same step), back to the lead. The lead's new approach, written before
+    repair round 2:**
+    1. **A share statistic robust to the initialisation draw.** For example, shares against a denominator without NLL, or
+       log-space margins around the calibrated range, or a larger census batch, or a combination. The implementer picks
+       by evidence.
+    2. **Target, fixed now.** On at least 100 fresh draws (census seeds ≥ 61, never used, the default and five other
+       configurations, N = 3 and 4): at most 1 false block. Every earlier injected defect is still caught, and so are
+       Casimir ×1000 and vac_overflow ×1000.
+    3. **Bounds.** Every term has an upper share bound. The hinges keep exempt lower bounds.
+    4. **The weights that train are judged.** The census applies the calibration pass's rescaling, including vol's lift
+       to 0.1, or judges both weightings, and vol gets its gradient check.
+    5. **v4 committed alone** (D-064), with a correct rationale. v1-v3 stay frozen.
+    6. **Fallback, decided now.** If no statistic meets the target, the share check records a warning and does not
+       block. The floors keep blocking, and the owner is told.
+  - **Repair round 2 (the second this session):** the same `implementer-maths`, then qa-deep. If it fails at the same
+    step again, the item goes to the owner.
 - **priority / type / role:** P1 / feature / implementer-maths (D-077)
 - **area:**
   - `src/neural_trade/training/preflight.py`;
