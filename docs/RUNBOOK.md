@@ -926,39 +926,88 @@ never blocked; `preflight.json` says `ran: false` with the reason.
 
 **Part 2: the mathematics at initialisation (NT-326, D-074).** The same call (`run_census`) also starts two more CPU
 subprocesses next to the knob shards (`training/preflight_maths.py`; nothing is built in the training process, so
-the golden run is unchanged) and judges what they measure against `configs/preflight_thresholds_v1.yaml`. The table
-is `census.maths` in `preflight.json` (`terms`, `units`, `gradient`, `overfit`, `thresholds_sha256`); a violation blocks
-under `PREFLIGHT: block` exactly like the knob census, and `NT_PREFLIGHT_CENSUS=skip` skips it too.
+the golden run is unchanged) and judges what they measure against `configs/preflight_thresholds_v3.yaml`. The table
+is `census.maths` in `preflight.json` (`terms`, `units`, `gradient` with `gradient.checks`, `overfit`, `spec`,
+`thresholds_sha256`); a violation blocks under `PREFLIGHT: block` exactly like the knob census, and
+`NT_PREFLIGHT_CENSUS=skip` skips it too. A subprocess that fails is named in its finding: `(maths: terms units
+gradient)`, `(maths: overfit)`, or `(census)` with its knob shard.
+
+**One forward.** Every part uses `train_step`'s forward: `training=True`, with the census's seeded stochastic layers
+reset to the census seed before each forward, so the terms, their gradients, the indicator outputs and every overfit
+step see one noise draw of what `train_step` optimises. NT-037's in-training probe forwards with `training=False` so
+that it never touches the training RNG stream: its shares use the same decomposition
+(`CustomTrainModel._probe_term_values`) but are not these numbers. In the `training=False` forward the vacuum overflow
+is 0 on every window (its `tanh^2` energy stays below `VACUUM_E_MAX`), so vac_overflow is a constant there with no
+gradient; in `train_step`'s forward the vacuum noise lifts the energy over `VACUUM_E_MAX` on some windows, and its
+gradient reaches the trunk and the indicators (never the heads: the residual it is compared with is under
+`stop_gradient`).
 
 | check | what it does | finding kind |
 |---|---|---|
-| **1. Loss at initialisation** | every active term of `custom_loss` (weight not 0) against its expectation recomputed in NumPy from the census batch (`losses/expected_init.py`; the derivation of each is in `DERIVATIONS` and in each row's `derivation`), and the `total` against the weighted sum of them. Tolerance `rel 1e-3 + abs 1.04e-5` (the worst error over 42 configurations is 6.9e-7 relative). | `loss_at_init` |
-| **2. Units** | the census rebuilt with every quote-currency quantity x10 (last close, target delta, the target scale and mean, the past deltas; the trunk normaliser and the direction skip refitted on it; the window inputs are window-relative): no component may change by more than `rel 1e-3 + abs 1e-5` (the worst change over 42 configurations is 1.6e-7). A term in price units changes by the factor. | `units` |
-| **3. Gradient census** | one Jacobian (NT-340's machinery, `CustomTrainModel._probe_term_values`) of the total and the weighted terms over all trainable variables, split into trunk / head / indicator. Per active term and group: the norm against a floor (a thousandth of the smallest healthy norm: a dead-gradient detector) and the share inside the group against bounds; per group, its share of the whole gradient; the variable families a term must reach (the direction skip for `dir`, the variance context for `nll`); the learnable indicators' output channels (no constant channel). | `gradient_floor`, `gradient_share`, `gradient_group`, `gradient_family`, `indicator_output` |
-| **4. One-batch overfit** | K = 10 `train_step`s of the model's own optimizers and learning rates on the one fixed batch (about 15 s eager, the longest part): the training loss must fall by at least 0.06 (`1 - mean(last 3) / first`; the smallest of 42 configurations falls by 0.14). | `overfit` |
+| **1. Loss at initialisation** | every active term of `custom_loss` (weight not 0) against its expectation recomputed in NumPy from the census batch (`losses/expected_init.py`; the derivation of each is in `DERIVATIONS` and in each row's `derivation`), and the `total` against the weighted sum of them. Tolerance `rel 0.001 + abs 2.4e-05` (the worst error over 210 draws is 1.2e-06 relative). | `loss_at_init` |
+| **2. Units** | the census rebuilt with every quote-currency quantity x10 (last close, target delta, the target scale and mean, the past deltas; the trunk normaliser and the direction skip refitted on it; the window inputs are window-relative): no component may change by more than `rel 0.001 + abs 1e-05` (the worst change over 210 draws is 1.9e-07). A term in price units changes by the factor. | `units` |
+| **3. Gradient census** | one Jacobian (NT-340's machinery) of the total and the weighted terms over all trainable variables, split into trunk / head / indicator. Per checked term and group: the norm against a floor (a thousandth of the smallest healthy norm: a dead-gradient detector) and the share inside the group against bounds; per group, its share of the whole gradient; the variable families a term must reach (the direction skip for `dir`, the variance context for `nll`); the learnable indicators' output channels (none with a standard deviation below `1e-06`). | `gradient_floor`, `gradient_share`, `gradient_group`, `gradient_family`, `indicator_output`; notes `gradient_exemption`, `gradient_unchecked` |
+| **4. One-batch overfit** | K = 10 `train_step`s of the model's own optimizers and learning rates on the one fixed batch, the stochastic layers and the metrics reset before each step (one noise draw, so the objective is fixed; the logged loss is the step's own, not Keras's running mean), then the loss after the last update with the same draw: `1 - mean(loss after the last 3 updates) / abs(loss before the first)` must be at least 0.11 (the smallest of 210 draws is 0.237). | `overfit` |
 
-Declared exceptions (in code, `preflight_maths.py`): `declared_zero` - with `DIRECTION_DEEP_ZERO_INIT` the direction
-logit's deep kernel starts at 0, so a loss on the direction probability (`dir`, `dir_align`, `soft_ece`) reaches the head
-group only; `GRADIENT_OPTIONAL` - `casimir`, `vac`, `ife`, `coherence`, `inter_reg` and `vac_overflow` may have a zero
-gradient at initialisation (hinges that are off, a regulariser with nothing to regularise, an overflow signal that is 0).
+**What is checked, what is exempt, and why** (all of it in the thresholds file; `gradient.checks` in `preflight.json` lists
+every term with its status and reason):
+
+- A term is exempt from its floor and its share bounds only when its differentiable part is exactly 0 on the batch
+  (`gradient.exempt_when_zero`): its own value (a weight of 0; a hinge that is off: Casimir when no window has both a
+  sign disagreement between neighbouring price heads and a mean variance below 1, IFE below `RHO_MAX`, the vacuum
+  bandwidth while `LAMBDA_VAC` is 0); for coherence, its magnitude-ordering hinge (the sign-agreement and
+  target-smoothness parts carry no gradient: `tf.sign`, `tf.equal`); for vac_overflow, the overflow head (0 on every
+  window: the term is a constant). An exempt term whose gradient is live anyway is a note (`gradient_exemption`): the
+  rule no longer describes the code.
+- Declared zero (`gradient.declared_zero`, a (term, group) pair zero by construction in a configuration): `dir`,
+  `dir_align` and `soft_ece` in trunk and indicator under `DIRECTION_DEEP_ZERO_INIT`; `vac_overflow` in head, always;
+  `inter_reg` in trunk while `REG_MOMENTUM_L2` is 0, in indicator while `INDICATOR_L2` is 0 or the periods are
+  frozen, in head without a direction skip or with `DIRECTION_SKIP_L2` 0.
+- Everything else with a non-zero part is checked. At the reference default Casimir (weight 0.1) and coherence are
+  checked in all three groups like any term: a dead Casimir or a detached coherence fails its floor
+  (`tests/test_preflight_maths.py`). A pair with no calibrated floor (fewer than 5 healthy draws check it) is
+  recorded as `no_floor`, and a term with no checked group at all is a note (`gradient_unchecked`).
+- No share bounds (`gradient.share_exempt`; their floors apply): Casimir, vac_overflow, IFE and the vacuum bandwidth.
+  They are hinges whose argument sits at its threshold at initialisation (the variance head starts near
+  softplus(1) = 1.3 against Casimir's 1; the vacuum noise fills the saturated energy to `VACUUM_E_MAX` by design), so
+  a draw puts anywhere from one window to many just inside them: their share runs from 0 up to a heavy tail, and
+  neither bound can be calibrated. A hinge that dominated a group would still fail the other terms' lower bounds.
+
 A fixed-prior note (`direction_prior`, level `note`, never blocks): `dir_hX` more than 0.25 from ln 2 = 0.693, the head
-starting away from 0.5 (an untrained skip, NT-307); 16 of the 42 calibration configurations, all from before D-073, do.
+starting away from 0.5 (an untrained skip, NT-307); 18 of the 42 calibration configurations do in at least one draw,
+all from before D-073.
 
-**The thresholds file** `configs/preflight_thresholds_v1.yaml` (D-064): derived by `scripts/calibrate_preflight.py` from
-the 42 distinct configurations of the healthy stored runs (`scripts/calibrate_monitor.py`'s filter) and of every shipped
-configuration (default, ci, every scenario variant), by the rules written in the file; the raw measurements, the table
-and the replay are in `runs/impl_logs/nt-326/calibration/`. It was committed alone (550a8d54) before any code blocked
-on it. **sha256 of the file with LF line endings (what git stores):
-`e49412bb5feac8fe0cec4ae55bb0a2547661e6e9b662f517862e0cdef93ef27c`**. The code hashes the LF form, so a Windows and a Linux
-checkout agree, and `tests/test_preflight_maths.py` pins it (the commit message of 550a8d54 quotes `f65ae216...`, the CRLF
-working-copy hash of the file as first written). Replaying the 42 configurations against it: 0 violations, 26 notes.
-Never edited: a change is a new file (v2) named by the item that needs it.
+**The thresholds file** `configs/preflight_thresholds_v3.yaml` (D-064): derived by `scripts/calibrate_preflight.py`
+from the 42 distinct configurations of the healthy stored runs (`scripts/calibrate_monitor.py`'s filter) and of every
+shipped configuration (default, ci, every scenario variant), each under 5 census seeds (210 draws): a seed fixes the
+initial weights, the batch and the noise, and a new architecture (another horizon count, window or layer) is in effect
+a new draw. The raw measurements are in `runs/impl_logs/nt-326/calibration_v2/`, v3's table, derivation and replay in
+`runs/impl_logs/nt-326/calibration_v3/`. It was committed alone (293d00fb) before any code blocked on it. **sha256 of
+the file with LF line endings (what git stores): `3c0677ca2208dcaef072177bbdd3189fe3a9d9c5a7fc7d0d11c046317245e6c2`**;
+`tests/test_preflight_maths.py` pins it, and the code hashes the LF form, so a Windows and a Linux checkout agree.
+Replaying the 210 draws against it: 0 violations. Out of sample (`runs/impl_logs/nt-326/round1/oos_v3.log`): 34
+healthy cases the calibration never measured (the default at N = 2, 4 and 5; at N = 3 under 16 other seeds and at N =
+4 under 4; three capacity_v1 architectures at N = 4; the tests' tiny configuration at N = 3 and 4; qa-deep's six
+variants of the default) give 0 violations; 26 injected defects on the default and on the default at N = 4 are all
+caught (0 missed). Never edited: a change is a new file (v4) named by the item that needs it.
+
+Two earlier files stay frozen and are no longer judged; a file applies only to the measurement it was calibrated on
+(its `spec`, else its `version`, equals `preflight_maths.SPEC`), otherwise the preflight blocks with a `census_error`.
+- `configs/preflight_thresholds_v1.yaml` (550a8d54, sha256
+  `e49412bb5feac8fe0cec4ae55bb0a2547661e6e9b662f517862e0cdef93ef27c`, spec 1). qa-deep failed it: it exempted six terms
+  from the floor by name (a dead Casimir passed), its exemptions lived in code, and its share bounds came from one draw
+  per configuration, so the healthy default fell outside them at N = 4 and, under one of seven new seeds, at N = 3
+  (`runs/impl_logs/nt-326/round1/v1_draws.log`).
+- `configs/preflight_thresholds_v2.yaml` (5d50d376, sha256
+  `5fa8a1962f63107d92ac80bf1c6d0bf93a55b358861f6e5ae37355ebecd3a617`, spec 2), never wired: from the same 210 draws as
+  v3, but with share bounds on Casimir and vac_overflow, which blocked 2 of 24 healthy out-of-sample cases
+  (`runs/impl_logs/nt-326/round1/oos_v2.log`). v3 is v2 with `share_exempt` and nothing else changed.
 
 **Expectations at initialisation, one line each** (`{h}` a horizon; `w_*` the live weights):
 
 | term | expectation at initialisation |
 |---|---|
-| `point_{h}` | `w_role * mean(log cosh(y - p))`, about `w * 0.37 * (1 + p^2)` for `y ~ N(0, 1)`, `p` near 0 |
+| `point_{h}` | `w_role * mean(log cosh(y - p))`; for `y ~ N(0, 1)` about `w (0.375 + 0.303 p^2)` for `abs(p) <= 1` (`E[log cosh Z]` = 0.375, `E[sech^2 Z] / 2` = 0.303), about `w (abs(p) - ln 2)` for `abs(p) >= 3` |
 | `extended_{h}` | `w_ext * mean(log cosh(p - past_delta / pred_scale))`; 0 when `LAMBDA_EXTENDED_TREND` is 0 |
 | `dir_{h}` | masked mean BCE; exactly `ln 2` at a zero logit (`q = 0.5`) |
 | `nll_{h}` | `mean(0.5 (ln 2 pi + ln v) + 0.5 (y - p)^2 / v)`; 1.419 at `v = 1`, `p = 0` (Student-t: its own density) |
@@ -970,24 +1019,29 @@ Never edited: a change is a new file (v2) named by the item that needs it.
 | `vac_val` | `mean(relu(std(p) - LAMBDA_VAC))`; exactly 0 while `LAMBDA_VAC` is 0 (hinge off by construction) |
 | `hd_val` | `w_hd * (1 - Pearson(z(ln local_vol), z(ln mean v)))` |
 | `ife_val` | `w_ife * s_N * sum_pairs relu(abs(corr) - RHO_MAX)`; 0 below `RHO_MAX` (hinge) |
-| `vac_overflow_val` | `w_vo * (mean overflow - mean abs(y - p))^2 / (mean abs(y - p)^2 + 1e-8)` |
-| `coherence_penalty_val` | `(sign disagreement + s_N * magnitude hinge + target smoothness) / 3` |
+| `vac_overflow_val` | `w_vo * (mean overflow - mean abs(y - p))^2 / (mean abs(y - p)^2 + 1e-8)`; `w_vo` (about 0.1) when the overflow is 0 on every window |
+| `coherence_penalty_val` | `(sign disagreement + s_N * magnitude hinge + target smoothness) / 3`; only the magnitude hinge has a gradient |
 | `total` | the weighted sum of the above as `custom_loss` adds it |
 | `reg_loss`, `inter_reg`, `dir_align_val`, `dir_{h}` under `focal_dice` | no independent formula: finite, and they enter the total with their measured value |
 
-**What the calibration and the one-batch overfit showed** (42 configurations;
-`runs/impl_logs/nt-326/calibration/table.md`): the hinge terms at initialisation and after the 10-step overfit.
-`casimir_val` is 0 at initialisation in 9 configurations and non-zero after the overfit in all 42, so the overfit
-activates it. `ife_val` is 0 at initialisation and still 0 after in all 42: the 0.95 correlation hinge is never reached on
-the census batch, so no check here shows that IFE's code is read. `coherence_penalty_val` changes in all 42, but its
-gradient needs the magnitude hinge, which is off at initialisation. The `vac_overflow` term has an exactly zero gradient to
-every variable in all 42 configurations at initialisation (its overflow signal is 0), which is why it is
-`GRADIENT_OPTIONAL`.
+**What the calibration and the one-batch overfit showed** (210 draws, `train_step`'s forward;
+`runs/impl_logs/nt-326/calibration_v3/table.md`):
+- `casimir_val` is 0 at initialisation in 80 of 210 draws (exempt there) and non-zero after the overfit in
+  204.
+- `ife_val` is 0 at initialisation in 210 of 210 draws and non-zero after the overfit in 0: the 0.95 correlation
+  hinge is never reached on the census batch, not even after the overfit, so no check here shows that IFE's code
+  is read (NT-338 point 2).
+- `coherence_penalty_val` is never 0 (its sign-agreement and smoothness parts), and its magnitude hinge, the part with a
+  gradient, is on wherever coherence was checked: its gradient reaches all three groups (the reference default under
+  the census seed: coherence 9.64 to the trunk; Casimir, value 0.00127, 0.126).
+- `vac_overflow_val` is live in `train_step`'s forward: its gradient reaches the trunk and the indicators wherever the
+  overflow head is not 0 on every window (0 of 210 draws exempt).
 
-**Cost** (cold, empty `NT_PREFLIGHT_CACHE`, `configs/default.yaml`, 32 logical CPUs at 2-5% load): 26.2 s wall for the
-knob census and the maths together (5 knob shards plus the two maths processes: 20.5 s, of which build 5.6, units 5.9 and
-gradient 7.8 in one, build and overfit 14.9 in the other, side by side); the knob census alone was 22-24 s. The cache key
-now includes the thresholds file's hash.
+**Cost** (cold, empty `NT_PREFLIGHT_CACHE`, `configs/default.yaml`, 32 logical CPUs;
+`runs/impl_logs/nt-326/round1/cost.log`): 23.0 s and 19.8 s wall for the knob census and the maths together (5 knob
+shards plus the two maths processes side by side; the maths 16.3 and 15.8 s: build 6.1, units 4.1 and gradient 4.8 in
+one, build and the overfit's 10.2 in the other). The load during the runs was 37-38%, most of it the census's own
+subprocesses (10% just before). Cached: 0.006 s. The cache key includes the thresholds file's hash.
 
 ### Frozen sweep scripts
 

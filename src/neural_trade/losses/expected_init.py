@@ -13,9 +13,10 @@ What the expectation depends on:
 * the batch's targets, past deltas, last closes and window (all synthetic and seeded in the census).
 
 Terms that are 0 at initialisation by construction (hinges: ``LAMBDA_VAC`` while it is 0, the IFE correlation hinge
-below ``RHO_MAX``, the Casimir hinge once the variance is at least 1, the coherence ordering hinge when the price
-heads are ordered) are tabulated like the others: the expectation is the formula, which is 0 there. The one-batch
-overfit (``training/preflight.py``) records their values after it, which is where they can be non-zero.
+below ``RHO_MAX``, the Casimir hinge once the variance is at least 1; within the coherence penalty, its ordering hinge
+when the price heads are ordered) are tabulated like the others: the expectation is the formula, which is 0 there. The
+one-batch overfit (``training/preflight_maths.py``) records their values after it, which is where they can be
+non-zero.
 """
 from __future__ import annotations
 
@@ -36,8 +37,9 @@ from neural_trade.core.horizons import (
 #: One line per term: the derivation. ``{h}`` is a horizon key (h0, h1, ...). Weights are the live
 #: ``model.lambda_*`` values (``w_*`` below).
 DERIVATIONS: Dict[str, str] = {
-    "point_{h}": "w_role * mean(log cosh(y - p)); y the scaled target, p the price head. About w * 0.37 * (1 + p^2) "
-                 "for y ~ N(0, 1) and p near 0",
+    "point_{h}": "w_role * mean(log cosh(y - p)); y the scaled target, p the price head. For y ~ N(0, 1) about "
+                 "w (0.375 + 0.303 p^2) for |p| <= 1 (E[log cosh Z] = 0.375, E[sech^2 Z] / 2 = 0.303; at p = 1 it "
+                 "gives 0.677, the exact value is 0.663) and about w (|p| - ln 2) for |p| >= 3",
     "extended_{h}": "w_ext * mean(log cosh(p - past_delta / pred_scale)): the price head against the scaled past move "
                     "of the horizon's period; 0 when w_ext = 0",
     "dir_{h}": "masked mean BCE(label, q) over the windows whose |return| leaves the deadband; = ln 2 at q = 0.5 "
@@ -57,9 +59,10 @@ DERIVATIONS: Dict[str, str] = {
     "vac_val": "mean(relu(std(p_0..p_N-1) - LAMBDA_VAC)) when LAMBDA_VAC > 0, else exactly 0 (a hinge off by construction)",
     "hd_val": "w_hd * (1 - Pearson(z(ln local_vol), z(ln mean v))); 1 for uncorrelated, in [0, 2]",
     "ife_val": "w_ife * s_N * sum_pairs relu(|corr(p_a, p_b)| - RHO_MAX); 0 below RHO_MAX (a hinge)",
-    "vac_overflow_val": "w_vo * (mean overflow - mean |y - p|)^2 / (mean |y - p|^2 + 1e-8)",
+    "vac_overflow_val": "w_vo * (mean overflow - mean |y - p|)^2 / (mean |y - p|^2 + 1e-8); about w_vo, a constant "
+                        "with no gradient, when the overflow is 0 on every window",
     "coherence_penalty_val": "(mean sign disagreement + s_N mean(sum_pairs relu(|p_a| - |p_b|)) + target sign "
-                             "smoothness) / 3",
+                             "smoothness) / 3; only the magnitude hinge (the middle part) has a gradient",
     "total": "the weighted sum of the above exactly as the objective adds them (a term that never enters the total "
              "shows here)",
 }

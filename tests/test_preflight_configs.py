@@ -37,25 +37,52 @@ def _shipped():
 SHIPPED = _shipped()
 
 
+#: a slot older than this is free even when its owner cannot be checked (no census here takes a minute and a half)
+_SLOT_STALE_S = 1800
+
+
+def _slot_is_stale(slot: Path) -> bool:
+    """The slot's owner (the PID written in it) has died, or the slot is older than ``_SLOT_STALE_S``. Without
+    psutil only the age counts. A slot that is empty or unreadable (its owner is writing its PID) is not stale."""
+    try:
+        age = time.time() - slot.stat().st_mtime
+        pid = int(slot.read_text(encoding="ascii").strip() or 0)
+    except (OSError, ValueError):
+        return False
+    if age > _SLOT_STALE_S:
+        return True
+    try:
+        import psutil
+    except ImportError:
+        return False
+    return bool(pid) and not psutil.pid_exists(pid)
+
+
 @contextlib.contextmanager
 def _at_most_two_censuses_at_a_time():
-    """Each census is 5 knob shards and 2 maths processes (NT-326), a few GB each: eight xdist workers starting one
-    each exhausted the commit limit (``ResourceExhaustedError``, an out-of-memory in a layer that needs 20 MB). A
-    cross-process lock (two slots, created exclusively, stale after 30 minutes) keeps two running at once."""
+    """Each census here is 2 knob shards (``workers=2``) and 2 maths subprocesses (NT-326), up to about 2 GB each:
+    eight xdist workers starting one each exhausted the commit limit (``ResourceExhaustedError``, an out-of-memory in
+    a layer that needs 20 MB). A cross-process lock keeps at most two censuses running at once: two slot files, each
+    created exclusively and holding its owner's PID, released in a ``finally``. A slot whose owner has died (a killed
+    worker or session) is free at once when psutil is importable, otherwise after ``_SLOT_STALE_S``. Two waiters that
+    see the same stale slot at the same moment can, in a narrow window, both take it: then three censuses run at once
+    for a while, never a deadlock."""
     root = Path(tempfile.gettempdir()) / "nt_preflight_census_slots"
     root.mkdir(exist_ok=True)
     held = None
     while held is None:
         for slot in (root / "0.lock", root / "1.lock"):
-            with contextlib.suppress(OSError):
-                if slot.exists() and time.time() - slot.stat().st_mtime > 1800:
+            if slot.exists() and _slot_is_stale(slot):
+                with contextlib.suppress(OSError):
                     slot.unlink()
             try:
-                os.close(os.open(slot, os.O_CREAT | os.O_EXCL))
-                held = slot
-                break
+                fd = os.open(slot, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
             except OSError:
                 continue
+            with os.fdopen(fd, "w", encoding="ascii") as fh:
+                fh.write(str(os.getpid()))
+            held = slot
+            break
         else:
             time.sleep(2.0)
     try:
@@ -63,6 +90,29 @@ def _at_most_two_censuses_at_a_time():
     finally:
         with contextlib.suppress(OSError):
             held.unlink()
+
+
+def test_a_census_slot_is_stale_only_when_its_owner_died_or_it_is_old(tmp_path):
+    import subprocess
+    import sys
+    psutil = pytest.importorskip("psutil")
+    slot = tmp_path / "0.lock"
+    slot.write_text(str(os.getpid()), encoding="ascii")
+    assert not _slot_is_stale(slot)                    # its owner is alive
+    slot.write_text("", encoding="ascii")
+    assert not _slot_is_stale(slot)                    # its owner is still writing its PID
+    child = subprocess.Popen([sys.executable, "-c", "pass"])
+    pid = child.pid
+    child.wait()
+    del child
+    if psutil.pid_exists(pid):
+        pytest.skip("the exited child is still listed by the OS")
+    slot.write_text(str(pid), encoding="ascii")
+    assert _slot_is_stale(slot)                        # its owner has exited: free at once, not after 30 minutes
+    slot.write_text(str(os.getpid()), encoding="ascii")
+    old = time.time() - _SLOT_STALE_S - 60
+    os.utime(slot, (old, old))
+    assert _slot_is_stale(slot)                        # too old, whoever holds it
 
 
 def test_the_shipped_configurations_are_collected():

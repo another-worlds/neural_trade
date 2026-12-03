@@ -995,12 +995,11 @@ def run_census(cfg: Config, *, fields: Optional[Sequence[str]] = None, use_cache
         if fields is None and maths:
             from neural_trade.training import preflight_maths as pm
             thr = pm.load_thresholds()
-            if thr is not None and pm.thresholds_spec(thr) != pm.SPEC:
+            if thr is not None and pm.thresholds_spec(thr) != pm.SPEC:     # never a silent pass: it blocks
                 maths_mismatch = Finding(
                     "census_error", "(maths)", f"the mathematics checks were not run: the thresholds file "
                     f"{pm.THRESHOLDS_PATH.name} was calibrated on measurement spec {pm.thresholds_spec(thr)} and the "
-                    f"measurement is spec {pm.SPEC} (training/preflight_maths.py SPEC), so its numbers do not apply",
-                    level="note")
+                    f"measurement is spec {pm.SPEC} (training/preflight_maths.py SPEC), so its numbers do not apply")
             else:
                 steps = int((thr or {}).get("overfit", {}).get("steps", pm.DEFAULT_STEPS))
                 for name, part, extra in (("a", ["terms", "units", "gradient"], []),

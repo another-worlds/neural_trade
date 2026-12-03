@@ -56,7 +56,7 @@ logger = logging.getLogger(__name__)
 #: calibrated on one spec and judges only measurements of it (its ``spec``, :func:`thresholds_spec`)
 SPEC = 2
 _CONFIGS = Path(__file__).resolve().parents[3] / "configs"
-THRESHOLDS_PATH = _CONFIGS / "preflight_thresholds_v1.yaml"
+THRESHOLDS_PATH = _CONFIGS / "preflight_thresholds_v3.yaml"
 #: the earlier files, frozen (D-064) and no longer judged: v1 (the training=False gradient census, a running-mean
 #: overfit, the exemptions in code; spec 1) and v2 (spec 2, never wired: share bounds on the near-threshold hinges)
 THRESHOLDS_V1_PATH = _CONFIGS / "preflight_thresholds_v1.yaml"
