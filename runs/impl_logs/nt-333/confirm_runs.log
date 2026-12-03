@@ -1,0 +1,27 @@
+0f1a060063f6fd94bf4832abb6895fa2b7f5d0bd
+NT-333 criterion 5 confirmed on real CPU trainings (runs/impl_logs/nt-333/confirm_runs.py; run directories in D:/Разобрать/nt/nt_333_scratch/confirm_runs, not committed)
+[OK] Limited sequence set from 43421 to 3000 (most recent window)
+[INFO] Dataset Statistics:
+[calib] Warm-up forward passes over 2/30 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 3/30 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+[calib] ref_loss=0.558488  d_global=1.0  warmup=2/30  sample=3/30  clamp=[0.1, 20.0]
+[Diagnostic: Prediction Statistics]
+[default] run 20261203T190533Z-0f1a0600-dirty-19de62b5 in 211 s; Config.MONITOR_THRESHOLDS='v2'; status monitor_mode='on'
+[default] monitor.json: {"thresholds": "v2", "thresholds_file": "configs/monitor_thresholds_v2.yaml", "thresholds_sha256": "325fb15963c7640ce57274ca0bb65d0b1fea2d8332893e561d81a8662e73b078", "mode": "on", "every_steps": 10, "probe_samples": 198}
+[default] alarms.jsonl: ['grad_share_low:skipped', 'grad_share_high:skipped']
+[stored] runs/scenarios/monitor_v2_noprobe/20261203T153645Z-31e4106a-f4bc6c8b-noprobe__f-10__s0-97af37/config.yaml: no MONITOR_THRESHOLDS key; Config.from_stored_yaml -> 'v1'; build_monitor -> version 'v1', sha256 98abc36410c1e44ac0445a632d16ec663fde154340aaff3214fd2d5552d6cd5a
+[OK] Limited sequence set from 43421 to 3000 (most recent window)
+[INFO] Dataset Statistics:
+[calib] Warm-up forward passes over 2/30 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 3/30 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+[calib] ref_loss=0.558488  d_global=1.0  warmup=2/30  sample=3/30  clamp=[0.1, 20.0]
+[Diagnostic: Prediction Statistics]
+[stored_without_key] run 20261203T190904Z-788551d4-51e4f894 in 224 s; Config.MONITOR_THRESHOLDS='v1'; status monitor_mode='on'
+[stored_without_key] monitor.json: {"thresholds": "v1", "thresholds_file": "configs/monitor_thresholds_v1.yaml", "thresholds_sha256": "98abc36410c1e44ac0445a632d16ec663fde154340aaff3214fd2d5552d6cd5a", "mode": "on", "every_steps": 10, "probe_samples": 198}
+[stored_without_key] alarms.jsonl: ['grad_share_low:skipped', 'grad_share_high:skipped']
+CONFIRMED: default run -> v2 (sha256 325fb15963c7640ce57274ca0bb65d0b1fea2d8332893e561d81a8662e73b078); stored config without the key -> v1 (sha256 98abc36410c1e44ac0445a632d16ec663fde154340aaff3214fd2d5552d6cd5a)
+exit 0

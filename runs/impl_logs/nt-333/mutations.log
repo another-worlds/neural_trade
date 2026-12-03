@@ -1,0 +1,72 @@
+0f1a060063f6fd94bf4832abb6895fa2b7f5d0bd
+NT-333 criterion 4: each new test against the defect it pins, in fresh git-archive copies (script: runs/impl_logs/nt-333/mutate.py; the checkout and its frozen files were never mutated)
+worktree head 0f1a060063f6fd94bf4832abb6895fa2b7f5d0bd; base 36dca13e02b292062d3e8564da01c8d81a08407f; every mutation in a fresh `git archive` copy under D:\Разобрать\nt\nt_333_scratch\mut
+
+=== F_sliding_reference (NT-327 re-QA mutation F: the divergence reference slides with the 512-window history)
+--- unmutated copy of 0f1a0600, the new test(s):
+(rc 0)
+PASSED tests/test_training_monitor.py::test_divergence_reference_is_the_starting_level_not_a_sliding_window[v1]
+PASSED tests/test_training_monitor.py::test_divergence_reference_is_the_starting_level_not_a_sliding_window[v2]
+2 passed, 75 deselected, 1 warning in 15.73s
+--- mutated copy of 0f1a0600, the new test(s):
+(rc 1)
+        after a slow climb) passed under that sliding reference too."""
+        after a slow climb) passed under that sliding reference too."""
+FAILED tests/test_training_monitor.py::test_divergence_reference_is_the_starting_level_not_a_sliding_window[v1]
+FAILED tests/test_training_monitor.py::test_divergence_reference_is_the_starting_level_not_a_sliding_window[v2]
+2 failed, 75 deselected, 1 warning in 14.18s
+--- mutated copy of the BASE 36dca13e, its own version of the test:
+(rc 0)
+PASSED tests/test_training_monitor.py::test_divergence_reference_is_the_starting_level_not_a_sliding_window
+1 passed, 40 deselected, 1 warning in 9.10s
+
+=== T1_v1_sigma_explode_rounded_inward (27.32 -> 27.31, under its derived 27.3155)
+--- unmutated copy of 0f1a0600, the new test(s):
+(rc 0)
+PASSED tests/test_training_monitor.py::test_every_threshold_is_rounded_outward_from_the_value_the_calibration_derived[v1]
+PASSED tests/test_training_monitor.py::test_every_threshold_is_rounded_outward_from_the_value_the_calibration_derived[v2]
+2 passed, 75 deselected, 1 warning in 14.56s
+--- mutated copy of 0f1a0600, the new test(s):
+(rc 1)
+PASSED tests/test_training_monitor.py::test_every_threshold_is_rounded_outward_from_the_value_the_calibration_derived[v2]
+FAILED tests/test_training_monitor.py::test_every_threshold_is_rounded_outward_from_the_value_the_calibration_derived[v1]
+1 failed, 1 passed, 75 deselected, 1 warning in 18.27s
+--- mutated copy of the BASE 36dca13e, its own version of the test:
+(rc 0)
+PASSED tests/test_training_monitor.py::test_every_threshold_is_rounded_outward_from_the_value_the_calibration_derived
+1 passed, 40 deselected, 1 warning in 9.52s
+
+=== T2_v2_p_up_constant_rounded_inward (0.0008957 -> 0.0008958, over its derived 0.00089574)
+--- unmutated copy of 0f1a0600, the new test(s):
+(rc 0)
+PASSED tests/test_training_monitor.py::test_every_threshold_is_rounded_outward_from_the_value_the_calibration_derived[v1]
+PASSED tests/test_training_monitor.py::test_every_threshold_is_rounded_outward_from_the_value_the_calibration_derived[v2]
+2 passed, 75 deselected, 1 warning in 6.35s
+--- mutated copy of 0f1a0600, the new test(s):
+(rc 1)
+PASSED tests/test_training_monitor.py::test_every_threshold_is_rounded_outward_from_the_value_the_calibration_derived[v1]
+FAILED tests/test_training_monitor.py::test_every_threshold_is_rounded_outward_from_the_value_the_calibration_derived[v2]
+1 failed, 1 passed, 75 deselected, 1 warning in 10.37s
+
+=== R1_v2_gap_growth_tightened (1.868 -> 1.8: one of the 18 calibration cells, 1.8678, now fires)
+--- unmutated copy of 0f1a0600, the new test(s):
+(rc 0)
+PASSED tests/test_training_monitor.py::test_v2_replayed_over_its_calibration_cells_in_this_checkout_stays_within_the_stated_rate
+1 passed, 76 deselected, 1 warning in 16.18s
+--- mutated copy of 0f1a0600, the new test(s):
+(rc 1)
+FAILED tests/test_training_monitor.py::test_v2_replayed_over_its_calibration_cells_in_this_checkout_stays_within_the_stated_rate
+1 failed, 76 deselected, 1 warning in 22.00s
+
+=== C1_cause_text_hard_coded (the cause quotes v1's +0.19 for every file, as before NT-333)
+--- unmutated copy of 0f1a0600, the new test(s):
+(rc 0)
+PASSED tests/test_training_monitor.py::test_val_far_below_baseline_cause_gives_the_files_typical_epoch_beside_its_worst_median[v1]
+PASSED tests/test_training_monitor.py::test_val_far_below_baseline_cause_gives_the_files_typical_epoch_beside_its_worst_median[v2]
+2 passed, 75 deselected, 1 warning in 12.76s
+--- mutated copy of 0f1a0600, the new test(s):
+(rc 1)
+FAILED tests/test_training_monitor.py::test_val_far_below_baseline_cause_gives_the_files_typical_epoch_beside_its_worst_median[v1]
+FAILED tests/test_training_monitor.py::test_val_far_below_baseline_cause_gives_the_files_typical_epoch_beside_its_worst_median[v2]
+2 failed, 75 deselected, 1 warning in 13.76s
+exit 0
