@@ -139,7 +139,7 @@ changes).
 | [NT-104](#nt-104) | P1 | feature | implementer | done | Capacity variants through the Models registry, deep direction logit zero-initialised; then the capacity A/B |
 | [NT-105](#nt-105) | P2 | feature | implementer | in-progress | Attention across the indicator channels and pooling instead of Flatten; then an A/B |
 | [NT-106](#nt-106) | P3 | feature | implementer | in-progress | MACD parametrised as fast = r x slow; a fast leg may reach the price; then an A/B |
-| [NT-107](#nt-107) | P2 | feature | implementer | todo | Scale-free inputs: each window normalised by its own sigma, the dollar target rescaled at the output; then an A/B |
+| [NT-107](#nt-107) | P2 | feature | implementer-maths | in-progress | Scale-free inputs: each window normalised by its own sigma, the dollar target rescaled at the output; then an A/B |
 | [NT-108](#nt-108) | P2 | bug | implementer | done | Stochastic-layer reset seeds derived from model.submodules position: any new tf.Module attribute silently changes screen-mode numbers |
 | [NT-109](#nt-109) | P2 | performance | implementer | done | Shrink the six slowest fast-suite tests (28-55 s default-config trainings) |
 | [NT-110](#nt-110) | P2 | bug | implementer | done | One DIRECTION_SKIP share helper, defined as a true decomposition (cov(skip, logit) / var(logit)) |
@@ -1695,7 +1695,9 @@ changes).
 
 **Scale-free inputs: each window normalised by its own sigma, the dollar target rescaled at the output; then an A/B**
 
-- **status:** todo
+- **status:** in-progress (2026-12-04 01:45, D-080): points (1)-(2) by `implementer-maths` (Opus max, the lead's
+  reading of D-077: input and output maths) on `nt-107` from af6a22ce. Point (3), the A/B, waits for NT-329's per-arm
+  LR (D-074) and a GPU budget
 - **priority / type / role:** P2 / feature / implementer
 - **area:** src/neural_trade/data/scaling.py, src/neural_trade/data/processor.py, src/neural_trade/models/gru_attention.py (a sigma input), src/neural_trade/training/trainer.py, tests/
 - **depends on:** NT-041 (units), NT-032
