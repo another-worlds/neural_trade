@@ -392,6 +392,8 @@ changes).
 | [NT-360](#nt-360) | P2 | bug | implementer | todo | A screen refused for its stored variance context: the advice to pin cannot work for records made before NT-323 |
 | [NT-361](#nt-361) | P3 | docs | implementer | todo | Stale texts after D-073 and NT-322, and one stored scenario that no longer validates |
 | [NT-362](#nt-362) | P3 | polish | implementer | todo | Live panel polish from NT-342's QA (P3) |
+| [NT-363](#nt-363) | P3 | bug | implementer | todo | The preflight's census key includes the monitor's fields, which change no census result |
+| [NT-364](#nt-364) | P3 | feature | implementer | todo | The leaderboard's alarms column names the thresholds file that watched each cell |
 
 ## Items
 
@@ -5692,6 +5694,9 @@ changes).
        with their keys. A test shows the keys match.
   2. RUNBOOK's NT-345 bullet says the same.
   3. Fast suite and ruff.
+  4. (added by the lead from NT-333's implementer report) The refusal text (`screen.py` about line 1361) lists every
+     `STORED_CONFIG_FILL` key as "D-073 default changes", so after NT-333 it includes `MONITOR_THRESHOLDS: 'v1'`. It
+     names only D-073's six keys, or says plainly which decision each key's old value comes from.
 - **source:** QA of NT-345 (2026-12-03).
 
 ### NT-361
@@ -5730,6 +5735,35 @@ changes).
 - **acceptance:** the clip label is placed clear of the lines (test as for the clipped-share label); without
   `params["steps"]`, the last batch is detected another way or the Stop is labelled "unknown"; a test for each.
 - **source:** QA of NT-342 (2026-12-03).
+
+### NT-363
+
+**The preflight's census key includes the monitor's fields, which change no census result**
+
+- **status:** todo (filed 2026-12-04 night by the lead, from NT-333's implementer report)
+- **priority / type / role:** P3 / bug / implementer; QA: lead-verified (D-060)
+- **area:** `src/neural_trade/training/preflight.py` (`census_key`, `_NO_KEY`), tests
+- **depends on:** NT-326 (the same file)
+- **why:** `census_key` hashes `MONITOR_THRESHOLDS` and `MONITOR_MODE`. Neither changes what the census measures. So the
+  v1 pin in `monitor_v2_noprobe` became its own slow census case (30 cases against 29), and the cache misses for no
+  reason.
+- **acceptance:** both fields are in `_NO_KEY`. A test shows that two configs differing only in them share one census
+  key, and that the slow census case list shrinks back. Fast suite and ruff.
+- **source:** NT-333's implementer report (2026-12-04).
+
+### NT-364
+
+**The leaderboard's alarms column names the thresholds file that watched each cell**
+
+- **status:** todo (filed 2026-12-04 night by the lead, from NT-333's implementer report)
+- **priority / type / role:** P3 / feature / implementer
+- **area:** the leaderboard (`experiments/leaderboard.py` or where the "training alarms" column is built), tests
+- **depends on:** NT-333 (the `thresholds` field in `monitor.json`)
+- **why:** after D-081, new cells are watched by v2, while stored cells were watched by v1. A resumed old scenario mixes
+  both, and the column does not say which.
+- **acceptance:** the column, or a note beside it, shows each cell's thresholds version (`v1`, `v2`, or none if no
+  monitor ran). A table that mixes versions says so in its caption. A test on a mixed fixture.
+- **source:** NT-333's implementer report (2026-12-04).
 
 ## Done log
 
