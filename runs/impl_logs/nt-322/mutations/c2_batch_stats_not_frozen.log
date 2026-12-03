@@ -1,0 +1,8 @@
+HEAD 545e31e8f8051e8fed8f715d0f01b7707d330e1c + mutation c2_batch_stats_not_frozen
+applied c2_batch_stats_not_frozen -> src/neural_trade/models/layers/direction_skip.py
+ src/neural_trade/models/layers/direction_skip.py | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+FAILED tests/test_direction_skip_init.py::test_standardize_applies_the_stored_statistics_to_other_windows[gru_small]
+FAILED tests/test_direction_skip_init.py::test_standardize_applies_the_stored_statistics_to_other_windows[linear_indicators]
+FAILED tests/test_direction_skip_init.py::test_standardize_applies_the_stored_statistics_to_other_windows[gru_attention]
+3 failed, 24 passed, 5 warnings in 26.20s
