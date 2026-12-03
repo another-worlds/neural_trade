@@ -4318,6 +4318,15 @@ changes).
     quiet pilot.
   - The experimenter wrote its stores in the main checkout, not in its pinned worktree. The light files were tracked
     by path (byte-identical to its branch), and nested store indexes are now ignored.
+  - **Point (4) implemented** (`implementer`, Opus medium, ~226k tokens, ~87 min; head a6c4db9a, code 35694969, local):
+    - `golden_run.py --setup wide` covers the shipped defaults (OHLCV, 14 families, the hygiene bundle) on a timed fold
+      -2 with purge gaps. It takes 3-5 minutes on the loaded CPU.
+    - Two processes give 466/466 byte-identical arrays.
+    - The plants fail it: purge gap +1, an ATR default, and a 1-ULP Williams %R constant. The tiny record misses the gap
+      plant.
+    - New record `golden_nt312.npz`; the old records are kept; RUNBOOK names the wide record for refactors.
+    - Fast suite 3964 passed; ruff clean.
+    - **QA running:** `qa` (Opus medium), worktree `D:/Разобрать/nt/qa_312`.
 - **priority / type / role:** P2 / bug / implementer
 - **area:** `scripts/golden_run.py`, `tests/fixtures/`, the data and training path
 - **depends on:** -
