@@ -1,11 +1,12 @@
 """NT-327 (D-074): the detectors during training; NT-333: the thresholds files v1 and v2.
 
 Pinned here: every detector fires on an injected fault, with the thresholds of each frozen file
-(``configs/monitor_thresholds_v1.yaml``, ``configs/monitor_thresholds_v2.yaml``, the default since NT-333); none fires
-on a healthy stream; a hard alarm stops a run with an error that names the detector; the monitor changes no number of a
-run; alarms reach ``alarms.jsonl``, the report and the leaderboard. Each calibration's own claims (false-alarm rates,
-thresholds rounded outward, the files' checksums, the healthy levels an alarm's cause quotes) are checked against its
-committed output and its calibration runs.
+(``configs/monitor_thresholds_v1.yaml``, ``configs/monitor_thresholds_v2.yaml``, the default since NT-333, and
+``configs/monitor_thresholds_v3.yaml`` on a run of no listed layout, where it is v2); none fires on a healthy stream; a
+hard alarm stops a run with an error that names the detector; the monitor changes no number of a run; alarms reach
+``alarms.jsonl``, the report and the leaderboard. Each calibration's own claims (false-alarm rates, thresholds rounded
+outward, the files' checksums, the healthy levels an alarm's cause quotes) are checked against its committed output and
+its calibration runs. v3's layouts (NT-357): tests/test_monitor_layouts.py.
 """
 from __future__ import annotations
 
@@ -34,9 +35,13 @@ V2_DIR = REPO / "runs" / "experiments" / "monitor_v2"
 CALIBRATION = {"v1": CAL_DIR / "calibration", "v2": V2_DIR / "calibration"}
 #: the sha256 each file was frozen with (LF-normalised bytes), typed here once more so the module's table cannot drift
 PINNED_SHA256 = {"v1": "98abc36410c1e44ac0445a632d16ec663fde154340aaff3214fd2d5552d6cd5a",
-                 "v2": "325fb15963c7640ce57274ca0bb65d0b1fea2d8332893e561d81a8662e73b078"}
-FROZEN_RECORD = {"v1": CAL_DIR / "thresholds_v1.sha256", "v2": V2_DIR / "thresholds_v2.sha256"}
+                 "v2": "325fb15963c7640ce57274ca0bb65d0b1fea2d8332893e561d81a8662e73b078",
+                 "v3": "4c9987b31555d55334ec36a4c502b426d1d60dd32ee893f5ec96cc309c1db34d"}
+FROZEN_RECORD = {"v1": CAL_DIR / "thresholds_v1.sha256", "v2": V2_DIR / "thresholds_v2.sha256",
+                 "v3": REPO / "runs" / "impl_logs" / "nt-357" / "thresholds_v3.sha256"}
 VERSIONS = ("v1", "v2")
+#: every frozen file; v3 (NT-357) is v2 on a run of no listed layout, which is what the generic tests here build
+ALL_VERSIONS = ("v1", "v2", "v3")
 CTX = {"period_lo": 2.0, "period_hi": 60.0, "lam_lo": 0.1, "lam_hi": 20.0}
 
 
@@ -74,7 +79,7 @@ def _calibrate_monitor():
 
 
 # ------------------------------------------------------------------------------- the frozen files
-@pytest.mark.parametrize("version", VERSIONS)
+@pytest.mark.parametrize("version", ALL_VERSIONS)
 def test_every_detector_has_a_spec_with_a_severity_and_a_threshold_in_the_file(version):
     th = load_thresholds(version)
     assert th.enabled and th.every_steps >= 1 and th.probe_samples > 0
@@ -95,10 +100,10 @@ def test_the_default_file_is_v2():
     assert load_thresholds().sha256 == load_thresholds("v2").sha256 == PINNED_SHA256["v2"]
 
 
-@pytest.mark.parametrize("version", VERSIONS)
+@pytest.mark.parametrize("version", ALL_VERSIONS)
 def test_the_thresholds_file_is_the_one_the_calibration_froze(version):
     """D-064: calibrate once, freeze. Each file's bytes have the sha256 typed in this test, in the module's table and in
-    the record its calibration committed (v1: NT-327; v2: NT-333's study)."""
+    the record its calibration committed (v1: NT-327; v2: NT-333's study; v3: NT-357)."""
     assert FROZEN_SHA256 == PINNED_SHA256
     assert load_thresholds(version).sha256 == PINNED_SHA256[version], \
         f"configs/monitor_thresholds_{version}.yaml changed after it was frozen"
@@ -319,7 +324,7 @@ def test_the_rounding_check_catches_a_tiny_threshold_rounded_inward():
 
 
 # ------------------------------------------------------------------------------- healthy streams stay quiet
-@pytest.mark.parametrize("version", VERSIONS)
+@pytest.mark.parametrize("version", ALL_VERSIONS)
 def test_a_healthy_stream_raises_nothing(version):
     core = _core(version)
     assert _run(core, [_healthy_row(e) for e in range(8)]) == []
@@ -353,7 +358,7 @@ def _faults():
     }
 
 
-@pytest.mark.parametrize("version", VERSIONS)
+@pytest.mark.parametrize("version", ALL_VERSIONS)
 @pytest.mark.parametrize("name", sorted(EPOCH_DETECTORS))
 def test_each_epoch_detector_fires_on_its_injected_fault(name, version):
     rows, _ = _faults()[name]
