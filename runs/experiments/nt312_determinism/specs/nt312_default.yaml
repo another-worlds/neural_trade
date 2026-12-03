@@ -1,0 +1,29 @@
+# NT-312 (1): run-to-run spread, default mode. monitor_v2_noprobe's cell noprobe fold -10 seed 0, unchanged
+# except save_artifacts (to hash the served weights). Each run gets its own fresh --store.
+schema_version: 1
+name: nt312_default
+description: "NT-312 determinism measurement: default mode, fold -10 seed 0 of monitor_v2_noprobe"
+base_config: ../../../../configs/default.yaml
+overrides:
+  CSV_PATH: D:/Разобрать/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv
+  FOLD_LAYOUT: timed
+  TRAIN_MINUTES: 43200
+  VAL_MINUTES: 30000
+  CAL_MINUTES: 30000
+  TEST_MINUTES: 14851
+  FOLD_STARTS: ["2025-10-17T09:15:00", "2025-11-17T07:48:00", "2025-12-18T06:21:00", "2026-01-18T04:54:00",
+                "2026-02-18T03:27:00", "2026-03-21T02:00:00", "2026-04-21T00:33:00", "2026-05-21T23:06:00",
+                "2026-06-21T21:39:00", "2026-07-22T20:12:00"]
+  N_FOLDS: 10
+  SHUFFLE_BUFFER: 0
+  BATCH_SIZE: 1024
+  EPOCHS: 14
+variants:
+  noprobe: {PROBE_GRADIENTS: false}
+folds: [-10]
+seeds: [0]
+strategy: {name: calibrated_quantile, params: {}}
+backtest: {}
+run:
+  calibrate: true
+  save_artifacts: true
