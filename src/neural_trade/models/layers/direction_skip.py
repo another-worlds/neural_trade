@@ -18,7 +18,9 @@ Two switches, both off by default (the default graph is today's, bit for bit; go
   the head sees them (standardised when the other switch is on), and writes its coefficients into the
   ``direction_<h>_skip`` kernel and its intercept into the ``direction_<h>_logit`` bias. The skip path's
   initial logit is then exactly the fit's; with ``DIRECTION_DEEP_ZERO_INIT`` the whole head starts at
-  the fitted P(up).
+  the fitted P(up). ``Config.validate`` refuses 'logistic' without ``DIRECTION_DEEP_ZERO_INIT`` (NT-322):
+  a glorot deep kernel adds a random logit that moves the initial P(up) far from the fit (up to 0.5 on the
+  reference data, qa-deep on NT-307), so the fitted start would be lost.
 
 The fit minimises ``mean BCE + DIRECTION_SKIP_L2 * ||w||^2`` over the masked training windows (the
 intercept is not penalised), i.e. the direction BCE (a mean over masked samples) plus the Keras
