@@ -1,0 +1,811 @@
+[
+ {
+  "area": "portals and docs-as-code",
+  "items": [
+   {
+    "name": "Backstage Software Catalog (metadata files next to the code)",
+    "kind": "tool",
+    "what": "Backstage's catalog is 'a centralized system that keeps track of ownership and metadata for all the software'. The metadata lives in YAML files in source control next to the code, the owning team maintains it, and Backstage shows the update automatically after a merge.",
+    "lesson_for_hub": "The hub already ingests like a catalog for statuses (from BACKLOG, docs/hub/build.py:63-77) and questions (from STATUS, build.py:138-193), but it re-types versions, networks and builds by hand in docs/hub/content.py:33-59 and 229-286, and its number guard only finds a number 'anywhere in the cited file' (docs/hub/README.md:40-43). A small structured header in each study REPORT (name, verdict, headline numbers) that build.py reads would let the Stack tab and the Doc quote exact values, which meets D-074 point 4 by construction (effort M; risk: the REPORT format changes across many files).",
+    "viewpoints": [
+     "maintainer",
+     "CTO"
+    ],
+    "sources": [
+     {
+      "url": "https://backstage.io/docs/features/software-catalog/",
+      "opened": true,
+      "title": "Backstage Software Catalog overview"
+     }
+    ],
+    "confidence": "medium"
+   },
+   {
+    "name": "Backstage TechDocs (docs-like-code)",
+    "kind": "tool",
+    "what": "TechDocs is Backstage's 'docs-like-code' system: Markdown files that 'live together with their code', built with the MkDocs plugin ecosystem and shown on the component's catalog page.",
+    "lesson_for_hub": "Only the hub page is docs-as-code. The Stack Doc exists only in claude.ai with no git copy and no build check (D:/Разобрать/nt/nt_qa/hub_critique/stack_doc.md:100-102), repeats the Stack tab's tables (stack_doc.md:51-83 against content.py:229-286), and carries hand-typed numbers the build never sees ('в 4 раза' and 'в 42 раза меньше параметров', '2,8 ГБ', '0,998': stack_doc.md:23-30, 59-60), so it falls outside the D-074 point 4 rule that the page enforces. Generate the Doc's tables from content.py and push them the way the Sheet payload is pushed (docs/hub/scripts/sheet_sync.py), and run the number check on the Doc's free text before each update (effort M).",
+    "viewpoints": [
+     "maintainer",
+     "CTO"
+    ],
+    "sources": [
+     {
+      "url": "https://backstage.io/docs/features/techdocs/",
+      "opened": true,
+      "title": "Backstage TechDocs overview"
+     }
+    ],
+    "confidence": "high"
+   },
+   {
+    "name": "Backstage Tech Insights (scheduled facts and checks)",
+    "kind": "tool",
+    "what": "A Backstage plugin whose fact retrievers run on a cron 'cadence' and keep facts for a set lifecycle (maxItems or timeToLive). Its checks are rules run by json-rules-engine, and the built-in retrievers check entity metadata completeness, spec.owner quality and TechDocs completeness.",
+    "lesson_for_hub": "The hub is evaluated only when the lead builds it at session end (docs/hub/README.md:50-71), and a question's age is computed from the build date, not the viewing date (docs/hub/template.html:492). So 'ждёт N дней' and 'Обновлено …' (template.html:532, build.py:242) freeze between sessions and under-report how long the owner has waited. Compute the ages and a 'собрано N дней назад' line at view time, and show a stale-page warning past a set age (effort S).",
+    "viewpoints": [
+     "decider",
+     "maintainer"
+    ],
+    "sources": [
+     {
+      "url": "https://raw.githubusercontent.com/backstage/community-plugins/main/workspaces/tech-insights/plugins/tech-insights-backend/README.md",
+      "opened": true,
+      "title": "Tech Insights backend README (backstage/community-plugins)"
+     }
+    ],
+    "confidence": "high"
+   },
+   {
+    "name": "Port scorecards (rules and levels per entity)",
+    "kind": "tool",
+    "what": "A Port scorecard grades each catalog entity by rules (conditions on its properties) grouped into levels, Basic, Bronze, Silver and Gold by default; an entity moves up only after it passes all rules of a level. Results show on the entity's scorecards tab, as one catalog column per rule with pass rates, and on dashboards.",
+    "lesson_for_hub": "The hub's section bars measure delivery, the share of features done (template.html:356-367), not whether the section's goal holds. «Точность прогноза» shows three of four features done (desktop_obzor.png), while its goal «Сеть предсказывает лучше простых моделей» (content.py:182) is unmet: the network is level with HAR and the logistic model, not above them (docs/STATUS.md:17). A per-section scorecard of pass/fail goal rules taken from the ROADMAP exit criteria, shown as badges without digits, would show a CEO the real state (effort M; risk: the rules must come from ROADMAP and VISION, not from the lead's wording).",
+    "viewpoints": [
+     "CEO",
+     "CTO"
+    ],
+    "sources": [
+     {
+      "url": "https://docs.port.io/promote-scorecards/",
+      "opened": true,
+      "title": "Port: Scorecards, concepts and structure"
+     }
+    ],
+    "confidence": "medium"
+   },
+   {
+    "name": "Cortex scorecards (continuous rules, scorecards as code, Initiatives)",
+    "kind": "tool",
+    "what": "Cortex scorecards measure catalog entities against rules 'continuously and automatically' (the default evaluation window is four hours), by levels or weighted points. Example rules: 'the entity has an owner', a runbook exists. Scorecards can be managed as code, results roll up into reports, and Initiatives add deadlines.",
+    "lesson_for_hub": "A completeness rule would surface what content.py:11 allows by design: 11 of 52 features carry a hand-set status with no backlog item (docs/hub/out/plan_rows.json). Among them is the hub's own «Пункт управления документацией», and BACKLOG has no item for the hub. Initiatives suggest a 'decide by' date for live questions, which today show only their age (template.html:487-500); that changes how the owner is asked, so it needs the owner (D-077 point 5) (effort S each).",
+    "viewpoints": [
+     "maintainer",
+     "decider"
+    ],
+    "sources": [
+     {
+      "url": "https://docs.cortex.io/standardize/scorecards",
+      "opened": true,
+      "title": "Cortex: Scorecards"
+     }
+    ],
+    "confidence": "medium"
+   },
+   {
+    "name": "Material for MkDocs (page dates, edit and source links)",
+    "kind": "tool",
+    "what": "A docs-as-code theme for MkDocs. It offers 'Edit this page' and 'View source of this page' buttons (content.action.edit and content.action.view with edit_uri), a per-page last-update date and an optional creation date from git (git-revision-date-localized), and page authors from git (git-authors).",
+    "lesson_for_hub": "The hub has one date for the whole page, the build date (build.py:242; template.html:532), so every rebuild says 'Обновлено' today even for tabs whose content did not change. Its sources, file map and question cards cite files as plain text with no link (template.html:416, 421, 499, 523). Borrow the features, not the toolchain, which would break the single-page Artifact of D-075: a per-card last-changed date from the git log of the cited source, and links to the file at the commit the page shows (effort S-M).",
+    "viewpoints": [
+     "CTO",
+     "newcomer",
+     "decider"
+    ],
+    "sources": [
+     {
+      "url": "https://squidfunk.github.io/mkdocs-material/setup/adding-a-git-repository/",
+      "opened": true,
+      "title": "Material for MkDocs: Adding a git repository"
+     }
+    ],
+    "confidence": "high"
+   },
+   {
+    "name": "Diataxis (four kinds of documentation and the compass)",
+    "kind": "framework",
+    "what": "Diataxis divides documentation into tutorials, how-to guides, reference and explanation, one kind per user need. Its compass sorts any text by two questions: action or cognition, and acquisition or application. Action plus acquisition is a tutorial.",
+    "lesson_for_hub": "The «Новичку» tab has explanation (Что строим, Как проверяем) and reference (Где что лежит, Словарь), but no tutorial or how-to: «Как запустить» answers an action question with a description and gives no step, command or link (content.py:291-292; desktop_start.png). Link it to one real first run (the RUNBOOK commands, notebook 01) and make the file map clickable. Link out rather than inline the commands, because the owner's rules count them as implementation detail (docs/hub/README.md:23) (effort S).",
+    "viewpoints": [
+     "newcomer"
+    ],
+    "sources": [
+     {
+      "url": "https://diataxis.fr/",
+      "opened": true,
+      "title": "Diataxis"
+     },
+     {
+      "url": "https://diataxis.fr/compass/",
+      "opened": true,
+      "title": "Diataxis: the compass"
+     }
+    ],
+    "confidence": "high"
+   },
+   {
+    "name": "C4 model: System Context diagram",
+    "kind": "framework",
+    "what": "The C4 model's top level draws 'your system as a box in the centre', with the people who use it and the external systems around it. Its intended audience is 'Everybody, both technical and non-technical people', and it is 'recommended for all software development teams'.",
+    "lesson_for_hub": "The hub's only diagram (template.html:423-469; desktop_stack.png) shows the inside of the app. Nothing shows what surrounds it: the owner, the Claude sessions that build and run it, Binance and the long history file, the GPU machine, GitHub CI and the three claude.ai documents. C4 aims that outside view at non-technical readers, so a context picture on «Обзор» would serve the CEO and the newcomer first (effort S-M).",
+    "viewpoints": [
+     "CEO",
+     "newcomer"
+    ],
+    "sources": [
+     {
+      "url": "https://c4model.com/",
+      "opened": true,
+      "title": "The C4 model"
+     },
+     {
+      "url": "https://c4model.com/diagrams/system-context",
+      "opened": true,
+      "title": "C4: System context diagram"
+     }
+    ],
+    "confidence": "high"
+   },
+   {
+    "name": "C4 notation rules (title, key, labelled relationships)",
+    "kind": "practice",
+    "what": "C4's notation rules: every diagram has a title stating its type and scope, and a key/legend. Element types are explicit, each relationship is a labelled one-way line, colours stay consistent, and acronyms are understandable by all audiences or explained in the key.",
+    "lesson_for_hub": "The architecture diagram has no legend for its eight layer colours (content.py:213-225), no labels on the arrows between pipeline stages (template.html:455), and unexplained acronyms (GRU, σ², P(вверх); GRU is also missing from the glossary, content.py:298-308). The hand-placed SVG has already broken as the content grew: the «Обучение» band lays its five chips in one fixed row, so «Детекторы и живая панель» and «Здоровье и стенд» spill out of the box and cover the note's last line (desktop_stack.png; template.html:456-467; content.py:217-219), and the README asks for a browser check only when the layout code changes (docs/hub/README.md:64). Add a key and labels, wrap the chips, and check the rendered page after every content change (effort S).",
+    "viewpoints": [
+     "CTO",
+     "maintainer"
+    ],
+    "sources": [
+     {
+      "url": "https://c4model.com/diagrams/notation",
+      "opened": true,
+      "title": "C4: Notation"
+     }
+    ],
+    "confidence": "high"
+   },
+   {
+    "name": "arc42 architecture template",
+    "kind": "framework",
+    "what": "A pragmatic, 'tailorable' 12-section architecture template: goals, constraints, context and scope, solution strategy, building blocks, runtime, deployment, crosscutting concepts, decisions ('unless described elsewhere'), quality requirements, 'Risks & Technical Debt' ('Known problems and risks') and a glossary. An arc42 canvas covers a whole system on one page.",
+    "lesson_for_hub": "The Stack tab and the Doc cover arc42's solution strategy, building blocks, decisions (the builds table with D-ids) and glossary, but have no risks and technical-debt list and no quality requirements. Of the known defects in docs/STATUS.md:28, only the dollar units appear, as a found cause inside a done feature (content.py:185); the 4.7% slower step (STATUS.md:25) appears only as an upcoming task and in question G (content.py:202, 325). A short plain-words risks list on the Stack tab, where numbers are allowed, would serve the CTO and tell the CEO what is still broken (effort S).",
+    "viewpoints": [
+     "CTO",
+     "CEO"
+    ],
+    "sources": [
+     {
+      "url": "https://arc42.org/overview",
+      "opened": true,
+      "title": "arc42 overview"
+     }
+    ],
+    "confidence": "high"
+   },
+   {
+    "name": "Vale prose linter (conditional acronym rule)",
+    "kind": "tool",
+    "what": "Vale is a prose linter driven by YAML rule files. Its 'conditional' check flags a match of a first pattern when a second pattern is absent; the documented example reports an acronym with no earlier definition as \"'%s' has no definition\", with exceptions and a project vocabulary.",
+    "lesson_for_hub": "content.py promises УТР (short sentences, active voice, common words; content.py:4-5), but the build enforces only 'no digits' (build.py:129-132). The hub texts use 16 Latin acronyms (GPU, LR, MVP, CI, NaN, GRU, EMA and others) and the glossary defines two, AUC and HAR (content.py:298-308), so «LR по измерению» reaches the CEO's «Обзор» unexplained (content.py:143, 199; desktop_obzor.png). A Vale-style rule that every acronym must be in the glossary, plus a sentence-length cap in build.py, is effort S; Vale itself is not verified on Russian text, so plain regex rules in build.py may suit better.",
+    "viewpoints": [
+     "CEO",
+     "maintainer"
+    ],
+    "sources": [
+     {
+      "url": "https://docs.vale.sh/checks/conditional",
+      "opened": true,
+      "title": "Vale: conditional check"
+     }
+    ],
+    "confidence": "medium"
+   },
+   {
+    "name": "lychee link checker",
+    "kind": "tool",
+    "what": "lychee is a fast link checker for Markdown, HTML, CSS, XML and plain text. It runs as a CLI, a GitHub Action or a pre-commit hook and exits with code 2 on broken links. It has regex excludes, a cache and fragment checks, and it warns that anchors created by JavaScript may be missed.",
+    "lesson_for_hub": "build.py reads a cited source only when the cited text holds a number (otherwise build.py:117-125 returns first). It never checks the four document links (build.py:31-36), the file map (template.html:512-520) or the Doc's GitHub links (stack_doc.md:96-98). Check every path and link in the data at build time, not in hub.html, whose links JavaScript builds from a JSON blob (template.html:535); the claude.ai links are private, so verify them with the Artifact tool rather than over HTTP (effort S).",
+    "viewpoints": [
+     "maintainer",
+     "newcomer"
+    ],
+    "sources": [
+     {
+      "url": "https://github.com/lycheeverse/lychee",
+      "opened": true,
+      "title": "lychee (GitHub README)"
+     }
+    ],
+    "confidence": "high"
+   },
+   {
+    "name": "Documentation freshness dates and named owners (Google)",
+    "kind": "practice",
+    "what": "Software Engineering at Google (ch. 10) treats docs 'like code', with clear owners, source control, review and issue tracking. 'Freshness dates' in a doc's metadata trigger reminders when a doc 'hasn't been touched in, for example, three months', a 'Last reviewed by...' byline helped adoption, and each document should have 'a singular purpose' and a primary audience.",
+    "lesson_for_hub": "The hub names who keeps each document (content.py:24-31), as Google advises, but shows a review date only for the board (template.html:481). The Sheet's revision is stored but not shown (docs/hub/data/sheet_pushed.json:2), and the hub does not track when the Doc was last updated. Show 'проверено <дата> · ревизия N' on each document card, and let the build warn when ARCH, NETWORKS or BUILDS change after the Doc's last update (effort S).",
+    "viewpoints": [
+     "CEO",
+     "maintainer"
+    ],
+    "sources": [
+     {
+      "url": "https://abseil.io/resources/swe-book/html/ch10.html",
+      "opened": true,
+      "title": "Software Engineering at Google, ch. 10: Documentation"
+     }
+    ],
+    "confidence": "high"
+   }
+  ],
+  "notes": "Read-only: nothing in docs/hub or the shared documents was edited, built or published. One crop was written to C:\\Users\\Step\\AppData\\Local\\Temp\\claude\\4114ecd83f67b572\\574071de-1b33-4e29-8c38-362b67f1e890\\scratchpad\\crops\\stack_training.png to confirm the diagram overlap in desktop_stack.png. Budget used: 15 page fetches (plus one redirect) and 3 searches.\n\nWhere the hub already matches these practices:\n- Statuses and questions are derived from their sources, and the build fails on drift. This works like catalog ingestion with a strict build.\n- Each document names who keeps it.\n- Numbers are checked against files. None of the tools opened here has a counterpart to this check.\n- The one-page overview is close to the arc42 canvas idea.\n\nLargest gaps, by this gatherer's judgement (the analysis stage should re-rank them):\n1. The section bars show delivery, not whether the goal holds, so «Точность прогноза» looks mostly done while its goal is unmet.\n2. The Stack Doc is outside docs-as-code and outside the number check, and it duplicates the Stack tab.\n3. Freshness is frozen at build time (question ages, the page stamp), and no document card shows a review date.\n4. The architecture diagram has a live overlap defect, no legend and no context view.\n5. Acronyms reach the CEO without definitions.\n6. Links and most cited paths are never checked.\n7. There is no risks or technical-debt list.\n\nNot verified:\n- OpsLevel and Docusaurus pages were not opened because of the budget. Port and Cortex cover the scorecard requirement, and Material for MkDocs covers the docs-as-code toolchain.\n- How Vale behaves on Russian text.\n- How lychee treats private claude.ai links.\n- The fetched summary of the Tech Insights README says its cadence example is inconsistent (a 15-minute cron string against 'every 6 hours' in the text), so only 'a cron cadence' is relied on.\n- The tab bar drawn mid-page in desktop_vopr.png and desktop_stack.png looks like a full-page-capture artifact of the sticky navigation. It was not judged.\n\nDecision checks for the synthesis:\n- The Cortex 'decide by' idea and any on-page answering would change how the owner is asked (D-077 reading 4: answers in the chat), so they need the owner.\n- A full MkDocs or Docusaurus site would conflict with D-075's single-page Artifact.\n- The Diataxis tutorial should link out, not inline commands (D-075 content rules).\n- The catalog-header and TechDocs items strengthen D-074 point 4 rather than change it."
+ },
+ {
+  "area": "decisions, roadmaps and executive status",
+  "items": [
+   {
+    "name": "Architecture Decision Records (Nygard, 2011)",
+    "kind": "practice",
+    "what": "One short record per decision with title, context, decision, status and consequences, numbered monotonically with numbers never reused. A reversed decision is kept and marked superseded; status runs proposed, accepted, then deprecated or superseded.",
+    "lesson_for_hub": "DECISIONS.md already has the core (append-only, numbered, context/decision/consequence, plus verbatim owner quotes and evidence, which is richer than a typical ADR). But only one of its 77 entries has a Status line, no heading is marked superseded, and the index gives no D-061 link on D-036 or D-043, although D-061 superseded their model parts (DECISIONS.md lines 52, 59, 777). The hub shows no decision state at all while «Новичку» sends newcomers to DECISIONS (content.py line 290); a status column in the index, checked by the build the way the questions are, would show which rule is in force.",
+    "viewpoints": [
+     "newcomer",
+     "CTO",
+     "maintainer",
+     "decider"
+    ],
+    "sources": [
+     {
+      "url": "https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions",
+      "opened": true,
+      "title": "Documenting Architecture Decisions - Michael Nygard, Cognitect blog (2011)"
+     }
+    ],
+    "confidence": "high"
+   },
+   {
+    "name": "MADR 4.0.0 (Markdown Any Decision Records)",
+    "kind": "framework",
+    "what": "A Markdown template whose front matter holds status (proposed, rejected, accepted, deprecated, superseded by ADR-x), date, decision-makers, consulted and informed. The body has the problem, decision drivers, considered options, the outcome with 'Good, because / Bad, because' consequences, a Confirmation of how the decision will be checked, and pros and cons for each option.",
+    "lesson_for_hub": "The «Вопросы» cards give options and one recommendation (content.py lines 322-439; desktop_vopr.png) but no decision drivers, no consequence per option and no check that the choice worked. For example, question D's three architecture paths carry no trade-off line (content.py lines 333-341). One short «плюс / минус» line per option would let the owner decide without asking back; it must stay short because D-075 rules out overloaded descriptions.",
+    "viewpoints": [
+     "decider",
+     "CEO",
+     "CTO"
+    ],
+    "sources": [
+     {
+      "url": "https://adr.github.io/madr/",
+      "opened": true,
+      "title": "MADR - Markdown Architectural Decision Records (4.0.0, 2024-09-17)"
+     }
+    ],
+    "confidence": "high"
+   },
+   {
+    "name": "log4brains (docs-as-code ADR site generator)",
+    "kind": "tool",
+    "what": "Keeps ADRs as Markdown files in git (MADR template by default), creates them from a CLI and builds a searchable static site with a timeline, published from CI to GitHub Pages, GitLab Pages or S3. ADRs are immutable except for their status.",
+    "lesson_for_hub": "It applies the hub's own build-from-the-repo pattern to decisions, which the hub lacks. An answered question just leaves the «Вопросы» tab at the next build (template.html line 231), so the owner never sees what was decided recently or what it replaced. A «Решения» timeline generated from the DECISIONS index (owner entries first, with status) would close that loop; it changes the hub's structure, so it needs the owner (D-075, D-077 point 5), and Russian titles add curation work every session.",
+    "viewpoints": [
+     "decider",
+     "newcomer",
+     "CEO",
+     "maintainer"
+    ],
+    "sources": [
+     {
+      "url": "https://github.com/thomvaill/log4brains",
+      "opened": true,
+      "title": "thomvaill/log4brains README (GitHub)"
+     }
+    ],
+    "confidence": "medium"
+   },
+   {
+    "name": "One-way and two-way door decisions (Bezos, 2015 shareholder letter)",
+    "kind": "practice",
+    "what": "Irreversible Type 1 decisions are made 'methodically, carefully, slowly', while reversible Type 2 decisions 'can and should be made quickly by high judgment individuals or small groups'. Pushing Type 2 decisions through the heavy process leads to 'slowness, unthoughtful risk aversion, failure to experiment sufficiently'.",
+    "lesson_for_hub": "The tab treats every question alike and does not say whether a choice can be undone. Parked questions wait 48 to 57 days (desktop_vopr.png), and D-077 counted 10 of 15 older than three weeks, although by my reading several are two-way doors (S: commit settings.json; A: re-point the install; Q6: try two chart libraries). A reversibility tag is a small content change; letting the lead act on a two-way door's recommendation after a stated date would change OPERATING_MODEL's escalation rules, so that part needs the owner.",
+    "viewpoints": [
+     "decider",
+     "CEO",
+     "maintainer"
+    ],
+    "sources": [
+     {
+      "url": "https://www.sec.gov/Archives/edgar/data/1018724/000119312516530910/d168744dex991.htm",
+      "opened": true,
+      "title": "Amazon 2015 letter to shareholders (SEC exhibit 99.1)"
+     }
+    ],
+    "confidence": "high"
+   },
+   {
+    "name": "DACI decision template (Atlassian Confluence)",
+    "kind": "framework",
+    "what": "Names a Driver, a single Approver 'who ultimately makes the call', Contributors and Informed, with a header for decision status, impact, the people involved, due date and outcome. It lists at least three options, each with pros, cons and a colour-coded cost estimate, followed by action items and the recorded outcome.",
+    "lesson_for_hub": "The hub card already has the approver (the owner), the driver's recommendation, what the question blocks and its age, and the build's sync with STATUS (build.py lines 168-193) is stricter than a wiki page that can drift. It lacks a due date, an impact level, a cost per option (only G's option b names GPU hours, content.py lines 329-330) and follow-up actions, and NT-144 has no recommended option (content.py lines 425-431). «Решить до» and «цена ожидания» fields, with dates taken from STATUS lines as D-074 point 4 requires, would let the owner sort the queue by urgency.",
+    "viewpoints": [
+     "decider",
+     "CEO"
+    ],
+    "sources": [
+     {
+      "url": "https://www.atlassian.com/software/confluence/templates/decision",
+      "opened": true,
+      "title": "DACI: decision documentation - Atlassian Confluence template"
+     }
+    ],
+    "confidence": "high"
+   },
+   {
+    "name": "Now / Next / Later roadmap (ProdPad, Janna Bastow)",
+    "kind": "practice",
+    "what": "A roadmap without dates, in three horizons of falling certainty: Now (fully specified), Next (less detailed) and Later ('big boulder blocks'). 'Each product initiative must connect to a business objective', and the commitment lives in objectives and key results, not in dates.",
+    "lesson_for_hub": "Each hub section carries a goal (content.py lines 61-196; template.html line 211), which matches the outcome idea, but «Впереди» is one numbered list that mixes in-progress, planned and post-MVP work with no horizon and no goal tag (content.py lines 198-209; desktop_obzor.png). It also hides which items wait on an owner answer: fresh Binance data waits on B and the anchor network on D. Grouping the list into Сейчас / Дальше / Позже, with a goal tag and a link to the blocking question, is a small change within D-075's rules.",
+    "viewpoints": [
+     "CEO",
+     "CTO",
+     "newcomer",
+     "decider"
+    ],
+    "sources": [
+     {
+      "url": "https://www.prodpad.com/blog/invented-now-next-later-roadmap/",
+      "opened": true,
+      "title": "Why I invented the Now-Next-Later roadmap - ProdPad"
+     }
+    ],
+    "confidence": "high"
+   },
+   {
+    "name": "Project and initiative updates with health (Linear)",
+    "kind": "tool",
+    "what": "Project leads post periodic updates that carry a health value (On track, At risk, Off track) and text on status, challenges and next steps; an Updates tab keeps the history. Reminders follow a set schedule, an overdue project shows 'Update Missing', and an agent can draft an update from the changes since the last one.",
+    "lesson_for_hub": "The hub shows only the current state: no health value, no «что изменилось с прошлой сессии» (STATUS 'Done this session' is not surfaced) and no history beyond the commit stamp (template.html line 532). The lead already writes a session summary at /handoff. Keeping it as a short dated update with a health value would show the CEO what changed and give the maintainer one unit of work, provided it is generated from or checked against STATUS so the two cannot drift.",
+    "viewpoints": [
+     "CEO",
+     "CTO",
+     "maintainer"
+    ],
+    "sources": [
+     {
+      "url": "https://linear.app/docs/initiative-and-project-updates",
+      "opened": true,
+      "title": "Initiative and project updates - Linear Docs"
+     }
+    ],
+    "confidence": "high"
+   },
+   {
+    "name": "Defined status markers: RAG delivery confidence (UK IPA) and On Track / At Risk / Off Track (Atlassian Loop)",
+    "kind": "practice",
+    "what": "The UK Infrastructure and Projects Authority rates confidence that a project 'as constituted and on its current trajectory' will deliver its aims and benefits, on five defined colours, and says the assessment 'is not a calculation'. Atlassian's Loop asks teams to define On Track, At Risk and Off Track in advance as a 'social contract' and to embed those definitions in every reporting tool.",
+    "lesson_for_hub": "The hub has three mechanical states and shows a `blocked` backlog item as «в работе» (build.py lines 38 and 75): NT-336 is blocked, yet «Скорость шага обучения» reads «в работе» in «Впереди» (desktop_obzor.png). A defined fourth state («стоит» or «ждёт решения»), derived from backlog `blocked` and from the questions' «тормозит» links and explained on the page, is a small change. It needs its own colour and shape (D-014), and the Sheet and sheet_sync.py must accept the new status value.",
+    "viewpoints": [
+     "CEO",
+     "decider",
+     "CTO"
+    ],
+    "sources": [
+     {
+      "url": "https://assets.publishing.service.gov.uk/government/uploads/system/uploads/attachment_data/file/638436/delivery_confidence_guide_for_review_teams.pdf",
+      "opened": true,
+      "title": "IPA Project Assurance Reviews: Delivery Confidence Guide for Review Teams (2017)"
+     },
+     {
+      "url": "https://atlassian.com/dam/jcr:d164f7ba-1fe7-4c1f-bec7-22967945c8b4/Loop-Technique_3-3_define-your-status-markers.pdf",
+      "opened": true,
+      "title": "Atlassian The Loop, technique 3.3: Define your status markers (2021)"
+     }
+    ],
+    "confidence": "high"
+   },
+   {
+    "name": "Watermelon status (green outside, red inside)",
+    "kind": "pattern",
+    "what": "A status that reads green while the real outcome is red, usually because the measure tracks activity or leaves out the hard cases, or because red feels unsafe. A 2010 Microsoft post defines it as 'reporting the status that you think managers want to see instead of reporting the actual status'.",
+    "lesson_for_hub": "The section bars invite it by design. «Точность прогноза» is mostly green because three of its four features are done (the re-check, the seed-noise rule, where indicators carry information; content.py lines 181-195; desktop_obzor.png), while its goal 'лучше простых моделей' is not met (STATUS.md line 17: level with HAR and the logistic, not above them). Showing goal attainment beside feature completion (per section: не достигнута / частично / достигнута, with the evidence file) keeps a green bar from reading as a reached goal.",
+    "viewpoints": [
+     "CEO",
+     "CTO",
+     "decider"
+    ],
+    "sources": [
+     {
+      "url": "https://learn.microsoft.com/en-us/archive/blogs/anitag/theres-no-room-for-watermelons",
+      "opened": true,
+      "title": "There's No Room For Watermelons - Microsoft Learn archive (2010)"
+     },
+     {
+      "url": "https://atlassian.com/dam/jcr:d164f7ba-1fe7-4c1f-bec7-22967945c8b4/Loop-Technique_3-3_define-your-status-markers.pdf",
+      "opened": true,
+      "title": "Atlassian The Loop 3.3 (names 'Watermelon status reporting')"
+     }
+    ],
+    "confidence": "high"
+   },
+   {
+    "name": "Hill Charts (Basecamp, Shape Up chapter 13)",
+    "kind": "practice",
+    "what": "Each piece of work is a dot on a hill: uphill while the approach is still being figured out, downhill while known steps are carried out. Task counts mislead because 'to-do lists actually grow as the team makes progress', and 'a dot that doesn't move is effectively a raised hand'.",
+    "lesson_for_hub": "The hub counts every feature as an equal unit (tiles 37/5/10 and the bars), so an open research question such as «Сеть лучше простых моделей» weighs the same as a known engineering task. Statuses also carry no age, so an item stuck for weeks looks like one started today (none of the nine items D-077 found stale since early October is in content.py). Marking open items «ищем способ» or «делаем», and flagging those unchanged for several sessions, would expose both; deriving the uphill mark where possible (an experiment without a verdict) limits the lead's own judgement.",
+    "viewpoints": [
+     "CEO",
+     "CTO",
+     "maintainer"
+    ],
+    "sources": [
+     {
+      "url": "https://basecamp.com/shapeup/3.4-chapter-13",
+      "opened": true,
+      "title": "Shape Up, chapter 13: Show Progress (Basecamp)"
+     }
+    ],
+    "confidence": "high"
+   },
+   {
+    "name": "Bottom line first: narrative memos (Amazon) and BLUF",
+    "kind": "practice",
+    "what": "Amazon replaces slides with 'narratively structured six-page memos' that are read silently at the start of a meeting, and says a great memo 'probably should take a week or more'. BLUF ('bottom line up front'), usually traced to the US Army correspondence regulation AR 25-50 (not opened in this run), puts the conclusion and the request first.",
+    "lesson_for_hub": "The overview opens with a title, a description of the page and three navigation cards (desktop_obzor.png). The bottom line, meaning where the project stands against its goal and what the owner must decide, exists only in STATUS 'Where things stand'. A «Главное» block of two or three sentences, written at /handoff from STATUS, fits D-075; full narratives would contradict the owner's visual, low-text report format (CLAUDE.md 'Reports for the owner') and would need the owner.",
+    "viewpoints": [
+     "CEO",
+     "decider",
+     "newcomer"
+    ],
+    "sources": [
+     {
+      "url": "https://www.sec.gov/Archives/edgar/data/1018724/000119312518121161/d456916dex991.htm",
+      "opened": true,
+      "title": "Amazon 2017 letter to shareholders (SEC exhibit 99.1, filed 2018)"
+     },
+     {
+      "url": "https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN42124-AR_25-50-007-WEB-13.pdf",
+      "opened": false,
+      "title": "Army Regulation 25-50, Preparing and Managing Correspondence"
+     }
+    ],
+    "confidence": "medium"
+   },
+   {
+    "name": "Stephen Few's dashboard design rules (Common Pitfalls in Dashboard Design, 2006)",
+    "kind": "practice",
+    "what": "A dashboard is 'a visual display of the most important information needed to achieve one or more objectives ... on a single screen so the information can be monitored at a glance'; it should let the viewer see the big picture, focus on what needs attention, then drill in. His 13 pitfalls include exceeding one screen, missing context ('Compared to what? ... Are we on track?'), spending the prime top-left on navigation, weak highlighting and useless decoration.",
+    "lesson_for_hub": "The overview is 1755 px tall at 1400 px width and «Вопросы» is 3303 px (7402 px on a phone). Its top row holds navigation cards, the counter «37 функций готово» has no target or previous value, and the five live questions reach the overview only as a tab badge, while blocked work does not reach it at all (desktop_obzor.png; template.html lines 200, 208-209). A first screen with the bottom line, «нужно ваше решение», «стоит» and the goal state, with the document links moved lower, would follow Few; the dark star theme is the owner's chosen look (page 5), so removing decoration needs the owner.",
+    "viewpoints": [
+     "CEO",
+     "decider",
+     "CTO"
+    ],
+    "sources": [
+     {
+      "url": "https://www.perceptualedge.com/articles/Whitepapers/Common_Pitfalls.pdf",
+      "opened": true,
+      "title": "Common Pitfalls in Dashboard Design - Stephen Few, Perceptual Edge (2006)"
+     }
+    ],
+    "confidence": "high"
+   },
+   {
+    "name": "Information radiator (Cockburn, 2001)",
+    "kind": "pattern",
+    "what": "A display that a team places 'in a highly visible location' so that team members and passers-by 'can see the latest information at a glance'; Alistair Cockburn coined the term in 2001. The Agile Alliance lists responsibility, confronting problems and provoking conversation as its benefits.",
+    "lesson_for_hub": "The hub is a pull page behind a private link, and it freezes between sessions. Even a question's age is counted from the build date rather than the viewer's (template.html line 492), so «ждёт 5 дней» stays at 5 for as long as no session runs. Counting ages and a «страница не обновлялась N дней» warning from the viewer's clock, and repeating the bottom line and the live question letters in the session-end chat message that already carries the hub link, would make the hub radiate; both changes are small and touch no decision.",
+    "viewpoints": [
+     "decider",
+     "CEO",
+     "maintainer"
+    ],
+    "sources": [
+     {
+      "url": "https://www.agilealliance.org/glossary/information-radiators/",
+      "opened": true,
+      "title": "Information Radiators - Agile Alliance glossary"
+     }
+    ],
+    "confidence": "high"
+   },
+   {
+    "name": "North Star metric (Amplitude North Star Playbook)",
+    "kind": "framework",
+    "what": "Organises product work around one North Star Metric and the few input metrics that drive it. The pages opened here returned only the playbook's introduction ('defining and uniting your teams behind a clear North Star Metric can be the key to unlocking improved outcomes'), not the chapter that defines it.",
+    "lesson_for_hub": "The overview's headline numbers are outputs (features done, in work and planned; template.html lines 350-353). The project's own yardstick, dev-fold net Sharpe after costs against manual-search baselines (VISION.md lines 38-42), and its interim proxy, the network against HAR and the logistic (STATUS.md line 17), do not appear on it; the first real sweep that would produce the yardstick (NT-050) is still todo and its question is parked. One outcome tile with a qualitative state and its source file would anchor the page, but a number on the overview needs the owner (D-075: numbers only where crucial; D-074 point 4).",
+    "viewpoints": [
+     "CEO",
+     "CTO",
+     "decider"
+    ],
+    "sources": [
+     {
+      "url": "https://amplitude.com/books/north-star/about-the-north-star-framework.md",
+      "opened": true,
+      "title": "North Star Playbook - Amplitude (introduction only came back)"
+     },
+     {
+      "url": "https://amplitude.com/books/north-star/about-north-star-framework",
+      "opened": true,
+      "title": "North Star Playbook, chapter 1 URL - Amplitude (served the introduction and table of contents only)"
+     }
+    ],
+    "confidence": "medium"
+   }
+  ],
+  "notes": "Read-only; nothing in the hub was edited or built. Hub facts come from content.py, build.py, template.html, DECISIONS.md, STATUS.md, VISION.md, backlog_items.json and the screenshots desktop_obzor.png and desktop_vopr.png (heights read from the PNG headers).\n\nStrengths found:\n- the questions are synced to STATUS by the build;\n- answers are recorded verbatim in docs/qa and DECISIONS;\n- every section has a goal;\n- question ages turn amber after 21 days;\n- statuses come from the backlog, so nobody can polish them by hand;\n- the visual system is consistent.\n\nMain gaps:\n1. Progress bars measure features done, not whether a goal is reached. This is the watermelon pattern; «Точность прогноза» is the clear case.\n2. A blocked item is shown as «в работе» (build.py line 75).\n3. The first screen has no bottom line and no outcome measure.\n4. Owner questions carry no due date, no note on whether the choice can be undone, and no consequence per option.\n5. An answered question disappears, and DECISIONS has no status per entry.\n6. The page freezes between sessions.\n\nEffort hints for the synthesis:\n- S: a fourth status; a «Главное» block; ages from the viewer's clock; Now/Next/Later horizons and goal tags in «Впереди»; a strip of recent decisions; a status column in the DECISIONS index; a reversibility tag.\n- M: per-section goal attainment with its evidence file; a dated session-update feed with a health value; an «ищем способ / делаем» state.\n- Needs the owner: a number on the overview; a default after a deadline for reversible questions; a decisions tab; first-screen or decoration changes.\n\nCaveats:\n- AR 25-50 was not opened: maine.gov returned 403 and ssilrc.army.mil did not resolve.\n- Atlassian's DACI playbook page rendered no content, so the template page was used instead.\n- Amplitude returned only its introduction.\n- log4brains' maintenance status is unknown.\n- The IPA guide is the 2017 version.\n- Calling questions S, A and Q6 two-way doors is my reading.\n- The tab bar over cards F and A in desktop_vopr.png is probably an artifact of the full-page capture; I did not check it live.\n- Drift example: BACKLOG.md line 4744 still says NT-336 is 4.1% slower, while STATUS and question G say 4.7%.\n\nBudget: 24 fetch calls, of which 14 gave usable content (three of those were PDFs read from saved copies). That is over the budget of about 15."
+ },
+ {
+  "area": "ML dashboards; AI-maintained docs",
+  "items": [
+   {
+    "name": "W&B Reports (ML dashboards)",
+    "kind": "tool",
+    "what": "W&B Reports group logged runs, embed charts drawn from the metrics those runs logged, and put the written findings beside the charts. A report is published to the project and shared, or exported as PDF or LaTeX.",
+    "lesson_for_hub": "W&B reports are built around charts of the logged metrics. The hub's Обзор leads with feature counts instead (37/5/10, desktop_obzor.png), and its «Точность прогноза» bar is three-quarters green (content.py:181-195) although the section's goal, beating simple models, is not met (docs/STATUS.md:17-18). build.py:75 also shows a blocked item as «в работе» (NT-336, «Впереди» #3). Give «заблокировано» its own state (S). Add one quality-vs-baselines panel built from the reports: on the Stack tab now, and on Обзор only with the owner's agreement, since D-075 keeps numbers to the stack part.",
+    "viewpoints": [
+     "CEO",
+     "decider",
+     "CTO"
+    ],
+    "sources": [
+     {
+      "url": "https://docs.coreweave.com/guides/reports/",
+      "opened": true,
+      "title": "W&B Reports (W&B docs, now served from docs.coreweave.com)"
+     },
+     {
+      "url": "https://docs.wandb.ai/guides/reports/",
+      "opened": false,
+      "title": "W&B Reports, old address (301 redirect to the page above)"
+     }
+    ],
+    "confidence": "high"
+   },
+   {
+    "name": "MLflow Model Registry and run lineage (ML dashboards)",
+    "kind": "tool",
+    "what": "The registry gives each model numbered versions, movable aliases such as `champion`, key-value tags (for example pending or approved) and Markdown notes per version. Every version links to the run or notebook that produced it.",
+    "lesson_for_hub": "The Stack tab's columns Берём / Базы / Проверяем / Не берём (desktop_stack.png) work like registry stages, but a card has no version, date, commit or link. Its source is a plain-text REPORT path, although the repo is public (docs/DECISIONS.md:697) and the Stack Doc already links the same reports to GitHub (stack_doc.md:96). Add to each card the date it was measured, the commit and a GitHub link, and mark the current default as the single 'champion'; the page already stamps its own build commit (template.html:532).",
+    "viewpoints": [
+     "CTO",
+     "newcomer",
+     "maintainer"
+    ],
+    "sources": [
+     {
+      "url": "https://mlflow.org/docs/latest/ml/model-registry/",
+      "opened": true,
+      "title": "MLflow Model Registry"
+     }
+    ],
+    "confidence": "high"
+   },
+   {
+    "name": "DVC `dvc metrics diff` (ML dashboards)",
+    "kind": "tool",
+    "what": "`dvc metrics diff` compares metrics between two git revisions, or between a revision and the workspace. It lists only the metrics that changed, with a Change column, prints Markdown or JSON, and works in any git repo.",
+    "lesson_for_hub": "The hub shows only the current state. No block says what changed since the last build (desktop_obzor.png; no such text in template.html or content.py), so an owner who is away for a few days has to compare from memory. The build could diff data/backlog_items.json and the stack numbers between the last published commit and HEAD, then show «Что нового с прошлой сборки»: items done, statuses moved, numbers changed (S-M, no owner decision needed).",
+    "viewpoints": [
+     "CEO",
+     "decider",
+     "maintainer"
+    ],
+    "sources": [
+     {
+      "url": "https://doc.dvc.org/command-reference/metrics/diff",
+      "opened": true,
+      "title": "DVC command reference: metrics diff"
+     },
+     {
+      "url": "https://dvc.org/doc/command-reference/metrics/diff",
+      "opened": false,
+      "title": "old address (301 redirect to the page above)"
+     }
+    ],
+    "confidence": "high"
+   },
+   {
+    "name": "Model cards, Mitchell et al. 2019 (ML dashboards)",
+    "kind": "research",
+    "what": "A short document for each trained model, with fixed sections: model details (the version, how it differs from the previous one, its known bugs), intended and out-of-scope uses, factors, metrics with their uncertainty (sd, variance or CIs), evaluation data, training data, quantitative analyses, ethical considerations, and caveats and recommendations.",
+    "lesson_for_hub": "The hub has no card for the default network. Its known defects (docs/STATUS.md:28: dollar units NT-107, EWMA restarts, NT-322, NT-337) appear nowhere in content.py, and nothing states its intended or out-of-scope use. A «Карточка сети по умолчанию» on the Stack tab, built from the config and the reports (D-074 point 4), would show the CEO the caveats and the CTO the evaluation data in one place (M). Risk: D-075 excludes implementation detail, so the card stays short.",
+    "viewpoints": [
+     "CEO",
+     "CTO",
+     "newcomer"
+    ],
+    "sources": [
+     {
+      "url": "https://arxiv.org/abs/1810.03993",
+      "opened": true,
+      "title": "Mitchell et al., Model Cards for Model Reporting (FAT* 2019)"
+     },
+     {
+      "url": "https://arxiv.org/pdf/1810.03993",
+      "opened": true,
+      "title": "Full text; the section 4 outline was read from the saved PDF with pdftotext"
+     }
+    ],
+    "confidence": "high"
+   },
+   {
+    "name": "Datasheets for datasets, Gebru et al. (ML dashboards)",
+    "kind": "research",
+    "what": "Every dataset should come with a datasheet that records its motivation, composition, collection process and recommended uses, so that its users learn where it came from and what its limits are before they use it.",
+    "lesson_for_hub": "The hub's facts about the data are spread over at least six places (content.py:49, 101-102, 206, 277-279, 362-364; stack_doc.md:43-44). The long file's provenance problem (probably Bitstamp, with shifted times) reached the owner late, as question B (desktop_vopr.png). Add one «Данные» card per file: the bundled 30-day Binance file, the 2017-2025 file and the forward Binance file. Each card gives the source, period, fingerprint, known issues and the studies that used the file, fed from the run store (docs/VISION.md:81: every run records its dataset), so such problems show up early (M).",
+    "viewpoints": [
+     "CTO",
+     "decider",
+     "newcomer"
+    ],
+    "sources": [
+     {
+      "url": "https://arxiv.org/abs/1803.09010",
+      "opened": true,
+      "title": "Gebru et al., Datasheets for Datasets"
+     }
+    ],
+    "confidence": "high"
+   },
+   {
+    "name": "NeurIPS paper checklist (ML dashboards)",
+    "kind": "practice",
+    "what": "Authors answer each question yes, no or NA and point to where the answer is. Error bars must name the factors of variability, the method, and whether they are 1-sigma, a standard error or a CI. The checklist also asks for the compute per experiment, the limitations and the exact commands to reproduce the results.",
+    "lesson_for_hub": "The Stack tab drops the noise levels its reports give. It shows «+0,055 Спирмена (подтверждено)» (content.py:234), where the report has 97.5% [+0.0252, +0.0857] on 5 folds × 3 seeds (runs/experiments/funnel_night_v1/REPORT.md:22; docs/DECISIONS.md:960-963). It shows «отстаёт от HAR на 0,068» (content.py:231), where the report has −0.068 [−0.104, −0.032] at h0 (runs/experiments/acc_recheck_v1/REPORT.md:212). Both break the project's own rule (docs/VISION.md:97-99). build.py could require an interval or 'folds × seeds' next to every stack number, shown in the card or its tooltip (S). Question G already states the compute spent and still needed, as the checklist asks (desktop_vopr.png).",
+    "viewpoints": [
+     "CTO",
+     "CEO",
+     "maintainer"
+    ],
+    "sources": [
+     {
+      "url": "https://neurips.cc/public/guides/PaperChecklist",
+      "opened": true,
+      "title": "NeurIPS Paper Checklist Guidelines"
+     }
+    ],
+    "confidence": "high"
+   },
+   {
+    "name": "AGENTS.md open format (AI-maintained docs)",
+    "kind": "practice",
+    "what": "An open, plain-Markdown 'README for agents' that holds build and test commands, conventions and gotchas. Each subproject can have its own file, the closest file takes precedence, and agents try to run the listed checks before they finish.",
+    "lesson_for_hub": "The hub's maintenance rules are in a README written for people (docs/hub/README.md:19-26 for the content rules, 50-71 for the routine) and in step 6 of /handoff. The repo has no agent file for the folder: no docs/hub/CLAUDE.md, no AGENTS.md, no .claude/rules. An agent that edits the hub outside /handoff sees the rules only if it opens the README. A short agent file inside the folder, with the content rules and 'run build.py, then look at the page', would keep the rules next to the files (S).",
+    "viewpoints": [
+     "maintainer"
+    ],
+    "sources": [
+     {
+      "url": "https://agents.md/",
+      "opened": true,
+      "title": "AGENTS.md"
+     }
+    ],
+    "confidence": "high"
+   },
+   {
+    "name": "Claude Code memory: CLAUDE.md, path-scoped rules, hooks (AI-maintained docs)",
+    "kind": "practice",
+    "what": "Per Anthropic's docs, a CLAUDE.md in a subdirectory loads once Claude reads or edits a file there, and `.claude/rules/*.md` files with a `paths` field load only for matching files. Each file should stay under about 200 lines; imports do not reduce the context cost. CLAUDE.md is context, not enforcement: to block an action, use a PreToolUse hook.",
+    "lesson_for_hub": "The hub already enforces its rules where the docs recommend, in code (build.py checks, docs/hub/README.md:40-48), but its written rules reach an agent only through /handoff. A rule file with `paths: docs/hub/**` would load the УТР, digit and source rules whenever an agent touches the hub (S). A PreToolUse hook that refuses to publish out/hub.html unless the build passed at HEAD would need the owner, because the owner applies .claude/settings.json (docs/DECISIONS.md:779-781).",
+    "viewpoints": [
+     "maintainer"
+    ],
+    "sources": [
+     {
+      "url": "https://code.claude.com/docs/en/memory",
+      "opened": true,
+      "title": "Claude Code docs: How Claude remembers your project"
+     }
+    ],
+    "confidence": "high"
+   },
+   {
+    "name": "Keep a Changelog (AI-maintained docs)",
+    "kind": "practice",
+    "what": "A curated changelog written for people: one entry per version, latest first, each with its release date, changes grouped as Added, Changed, Deprecated, Removed, Fixed and Security, and an Unreleased section at the top. It calls raw git-log diffs a bad idea.",
+    "lesson_for_hub": "The hub follows the core idea: VERSIONS is curated text (content.py:33-59), and v8 and «После MVP» play the Unreleased role. But the versions run oldest first (desktop_plan.png), the dates are month ranges («январь — июнь 2026»), and fixes are not told apart from additions. A latest-first «Что нового» and exact dates are S. Showing Removed or Deprecated would show dropped work, which D-075 excludes, so that needs the owner.",
+    "viewpoints": [
+     "CEO",
+     "newcomer"
+    ],
+    "sources": [
+     {
+      "url": "https://keepachangelog.com/en/1.1.0/",
+      "opened": true,
+      "title": "Keep a Changelog 1.1.0"
+     }
+    ],
+    "confidence": "high"
+   },
+   {
+    "name": "release-please with Conventional Commits (AI-maintained docs)",
+    "kind": "tool",
+    "what": "release-please reads Conventional Commit prefixes (feat, fix, `!` for breaking changes) and keeps one Release PR up to date as work merges. Only when a person merges that PR does it write CHANGELOG.md, tag the version and create the GitHub Release.",
+    "lesson_for_hub": "Generating a change list from commits would not work here: none of the last 300 commit subjects uses a Conventional prefix (git log). A better machine source is data/backlog_items.json, which has a status and a date for each item (for example, NT-336 blocked, 2026-12-03). The Release PR pattern, a prepared draft that a person merges, is the gate the hub skips by design: D-075 lets the lead republish without asking, so adding a gate needs the owner.",
+    "viewpoints": [
+     "maintainer",
+     "decider"
+    ],
+    "sources": [
+     {
+      "url": "https://github.com/googleapis/release-please",
+      "opened": true,
+      "title": "release-please README"
+     }
+    ],
+    "confidence": "high"
+   },
+   {
+    "name": "Doc Detective, docs as tests (AI-maintained docs)",
+    "kind": "tool",
+    "what": "An open-source framework that reads docs and test specs for actions (goTo, find, click, httpRequest, runShell, runCode, screenshot) and runs them against the real product. It reports PASS or FAIL as JSON, so a doc that no longer matches the product fails.",
+    "lesson_for_hub": "build.py tests the hub's facts (item ids, numbers found in the cited files, QUESTIONS matching STATUS; docs/hub/README.md:40-48) but not how the page renders or whether its module names exist. The «Обучение» box has a fixed width (template.html:456-460), and its five parts (content.py:217-219) spill over the diagram's caption (desktop_stack.png, crop x 780-1360, y 820-950). The tooltips name modules `heads` and `sweeps` (content.py:215, 222; template.html:430) that do not exist; the real ones are models/head_kit.py and experiments/sweep.py. A headless-browser check (no overlaps, every chip inside its box) plus a check that the ARCH module names exist would catch both (S).",
+    "viewpoints": [
+     "maintainer",
+     "CTO"
+    ],
+    "sources": [
+     {
+      "url": "https://github.com/doc-detective/doc-detective",
+      "opened": true,
+      "title": "Doc Detective README"
+     },
+     {
+      "url": "https://docs.doc-detective.com/",
+      "opened": false,
+      "title": "Doc Detective docs site (HTTP 503 during this run)"
+     }
+    ],
+    "confidence": "high"
+   },
+   {
+    "name": "Living Documentation, Martraire 2019 (AI-maintained docs)",
+    "kind": "practice",
+    "what": "Documentation that changes as fast as the code, built on four principles: reliable, low effort, collaborative and insightful. Glossaries and diagrams are generated automatically, and any duplicated copy gets a reconciliation mechanism, that is, consistency tests.",
+    "lesson_for_hub": "The hub's strongest parts already work this way: statuses follow the backlog (content.py:5-9) and the questions are reconciled with STATUS. The Stack Doc does not: it is a hand-edited copy of the networks and builds tables with nothing checking it against content.py (D:/Разобрать/nt/nt_qa/hub_critique/stack_doc.md:100-102), so the two can drift apart. Generate the Doc's tables from content.py or test its snapshot against it, and draw the architecture from the package tree instead of a hand-written list (M).",
+    "viewpoints": [
+     "maintainer",
+     "CTO"
+    ],
+    "sources": [
+     {
+      "url": "https://www.informit.com/store/living-documentation-continuous-knowledge-sharing-by-9780134689326",
+      "opened": true,
+      "title": "Martraire, Living Documentation (Addison-Wesley, 2019), publisher page with table of contents"
+     }
+    ],
+    "confidence": "medium"
+   },
+   {
+    "name": "Microsoft Learn: review and disclosure of AI-generated content (AI-maintained docs)",
+    "kind": "practice",
+    "what": "Microsoft tests and reviews AI-generated content before publishing it. The author reviews and revises it, the article can be published only after it passes the standard validation tests, and every article with AI content says so at its end.",
+    "lesson_for_hub": "The hub has the validation step (build.py) and labels who keeps each document («ведёт Claude» / «ведём вместе», desktop_obzor.png), but no human review before or after a publish. D-075 lets the lead republish without asking, and the owner's channel is almost unused (docs/hub/data/canvas.json: one sketch, no notes, «Принятое» empty). Without changing D-075, each publish could carry a short «что изменилось на странице» note and each section a 'last checked by the owner' date, so reviewing after the fact is cheap (S). A gate before publishing needs the owner.",
+    "viewpoints": [
+     "decider",
+     "CEO",
+     "maintainer"
+    ],
+    "sources": [
+     {
+      "url": "https://learn.microsoft.com/en-us/principles-for-ai-generated-content",
+      "opened": true,
+      "title": "Microsoft Learn: Principles for AI-Generated Content"
+     }
+    ],
+    "confidence": "high"
+   }
+  ],
+  "notes": "Fetches: 16 attempts, 13 returned content. Workarounds: W&B docs answered with a 301 to docs.coreweave.com and DVC docs with a 301 to doc.dvc.org; doc-detective.com redirected and docs.doc-detective.com returned 503, so I used the GitHub README. WebFetch could not read the model-cards PDF, so I read the saved copy locally with pdftotext. Read-only was kept: nothing in the repo or the shared documents was edited, and build.py was not run. The only files written are scratch: a crop of desktop_stack.png and the PDF text, in the session scratchpad.\n\nMy ranking for the synthesis (impact, then effort):\n1. Stack numbers are shown without their noise level, which breaks docs/VISION.md:97-99. Effort S; extend build.py so every number needs an interval or folds × seeds. No owner decision needed.\n2. Обзор shows activity, not outcome. The accuracy bar is green while the goal is unmet, and blocked items show as «в работе» (build.py:75). The blocked state is S; a quality metric on Обзор needs the owner (D-075).\n3. A «Что нового с прошлой сборки» block, built from diffs of backlog_items.json. Effort S-M.\n4. New defect found this run: the «Обучение» box in the Stack diagram overflows onto its caption (template.html:456-467; desktop_stack.png, confirmed on a crop), and the tooltips name modules that do not exist, `heads` and `sweeps` (content.py:215, 222). Effort S to guard with checks. This is separate from the canvas-caption bug fixed earlier.\n5. A card for the default network and one per dataset, with known defects and provenance. Effort M.\n6. One source for the Stack Doc and the Stack tab, or a test that reconciles them. Effort M.\n7. A path-scoped rule file for the hub (S). A PreToolUse guard on publishing needs the owner (settings.json).\n8. Cheap review after each publish: a change note and 'checked by the owner' dates. A gate before publishing would change D-075 and needs the owner.\n\nNot verified:\n- Whether W&B report panels update live when runs change; the page I opened does not say.\n- MLflow run status values; no page on them was opened.\n- Martraire's principles come only from the publisher's table of contents.\n- In the full-page shots desktop_vopr, desktop_stack and desktop_plan, the tab bar appears mid-page over the content. This is probably a capture artifact of a sticky header, so I do not claim it as a bug.\n- Whether the forward Binance file nt_fwd_data/ is fingerprinted in the run store."
+ }
+]

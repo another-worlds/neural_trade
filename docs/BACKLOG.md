@@ -533,7 +533,7 @@ changes).
 
 **Owner decision: licence**
 
-- **status:** in-progress (2026-10-03): the owner chose MIT (D-056). LICENSE is that text and the README points at it. QA has not passed the file, so the item is not done.
+- **status:** todo (off-plan: owner 2026-12-03, D-077; a stale in-progress returned to todo, not picked until the owner names it or a re-plan removes the mark). Before: in-progress (2026-10-03): the owner chose MIT (D-056). LICENSE is that text and the README points at it. QA has not passed the file, so the item is not done.
 - **priority / type / role:** P3 / owner-decision / owner
 - **area:** LICENSE, README.md 'Licence' section
 - **why:** There is no LICENSE file. README 'Licence' says the choice belongs to the repository owner, and the plan's B16 lists a LICENSE. Nothing is blocked by it, but the repository is public on GitHub without terms. The owner left the licence open (owner Q&A 2026-09-28, round 9); the lead lowered it to P3 because the MVP audience, the owner and a few reviewers, does not need one (D-019).
@@ -1072,7 +1072,7 @@ changes).
 
 **GPU run of the window-free benchmark kit (G-A2)**
 
-- **status:** in-progress (2026-10-04): the kit records `fwd_sha256` and calls `enable_op_determinism` on `--device gpu` (`d1f6fa9`). The two GPU runs are `runs/experiments/window_free_kit_v1/run_a.json` and `run_b.json`; the write-up is `runs/experiments/window_free_kit_v1/REPORT.md`. Precision passes, and the ten window-free forwards match. Today's layer hash does not: its meta Dense is a new draw in each process. The A2 layer at 30,720 bars is 1.128 times today's layer on run B, above the 1.10 gate. That failure is recorded in the report and the kit was not changed. QA has not passed this item, so it is not done.
+- **status:** todo (off-plan: owner 2026-12-03, D-077; a stale in-progress returned to todo, not picked until the owner names it or a re-plan removes the mark). Before: in-progress (2026-10-04): the kit records `fwd_sha256` and calls `enable_op_determinism` on `--device gpu` (`d1f6fa9`). The two GPU runs are `runs/experiments/window_free_kit_v1/run_a.json` and `run_b.json`; the write-up is `runs/experiments/window_free_kit_v1/REPORT.md`. Precision passes, and the ten window-free forwards match. Today's layer hash does not: its meta Dense is a new draw in each process. The A2 layer at 30,720 bars is 1.128 times today's layer on run B, above the 1.10 gate. That failure is recorded in the report and the kit was not changed. QA has not passed this item, so it is not done.
 - **priority / type / role:** P1 / infra / experimenter
 - **area:** runs/experiments/window_free_kit_v1/
 - **depends on:** NT-059
@@ -1370,7 +1370,7 @@ changes).
 
 **The micro loop (D-041): minutes-long runs iterating toward predictive power and PnL**
 
-- **status:** in-progress (2026-10-03): the owner declined a new data source (D-050). No taker-buy volume, basis, or funding. The loop stops; close it on the existing journal. No further hypotheses.
+- **status:** todo (off-plan: owner 2026-12-03, D-077; a stale in-progress returned to todo, not picked until the owner names it or a re-plan removes the mark). Before: in-progress (2026-10-03): the owner declined a new data source (D-050). No taker-buy volume, basis, or funding. The loop stops; close it on the existing journal. No further hypotheses.
 - **priority / type / role:** P1 / research / lead+experimenter
 - **area:** runs/experiments/micro_loop_v1/LOG.md (the journal), configs/scenarios/micro_*.yaml, configs/strategy_studies/
 - **why:** D-041. The 360-day run showed data volume is not the limit; the zero-cost re-score showed a real but tiny timing signal. The loop tests one hypothesis at a time on micro setups (~10-day train, batch 2048, ~4 min per cell; CPU rescore where no retraining is needed) and records each in the journal.
@@ -1505,7 +1505,7 @@ changes).
 
 **Indicator hygiene: bound the applied period, no meta bias, LR schedule for both optimizers, GRAD_MULT 1, applied-period report**
 
-- **status:** in-progress (2026-10-01): criteria (1)-(6) met, QA PASS on 1812682 (golden run equal, 455 arrays; fast 1198 passed); merged be63e6e with all switches at today's values; (4) kept default 5 by the lead's ruling (no-op under Adam, documented), the change goes to the A/B; (7) the A/B is open.
+- **status:** todo (off-plan: owner 2026-12-03, D-077; a stale in-progress returned to todo, not picked until the owner names it or a re-plan removes the mark). Before: in-progress (2026-10-01): criteria (1)-(6) met, QA PASS on 1812682 (golden run equal, 455 arrays; fast 1198 passed); merged be63e6e with all switches at today's values; (4) kept default 5 by the lead's ruling (no-op under Adam, documented), the change goes to the A/B; (7) the A/B is open.
 - **priority / type / role:** P2 / feature / implementer
 - **area:** src/neural_trade/models/layers/learnable_indicators.py, src/neural_trade/models/gru_attention.py (meta_adjust), src/neural_trade/training/callbacks.py, src/neural_trade/training/optim.py, src/neural_trade/core/config.py, src/neural_trade/evaluation/, tests/
 - **depends on:** NT-032 (comparator, for the A/B)
@@ -1542,7 +1542,7 @@ changes).
 
 **Pre-registered A/B: the NLL tail (lower variance weight, Student-t NLL)**
 
-- **status:** in-progress (2026-10-01): (1) code merged a24f52f: NLL_KIND gaussian|student_t, NLL_STUDENT_DOF (default 5, > 2); the variance head keeps Var[Y|x] (scale^2 = var (dof-2)/dof), so served variance, conformal and CRPS are unchanged; QA PASS on 0a0e17b (scipy t.logpdf match to 1.6e-7; at |e| = 1e3 sigma the gradient is 9.4e-5 vs gaussian 15.6; dof 1e6 = gaussian; golden equal); integration: fast 1879, slow 30, stability 11, ruff clean. (2)-(3) the SPEC and A/B wait for NT-099's verdict (owner question 9). SPEC note: the student_t arm with dof 4-7.
+- **status:** todo (off-plan: owner 2026-12-03, D-077; a stale in-progress returned to todo, not picked until the owner names it or a re-plan removes the mark). Before: in-progress (2026-10-01): (1) code merged a24f52f: NLL_KIND gaussian|student_t, NLL_STUDENT_DOF (default 5, > 2); the variance head keeps Var[Y|x] (scale^2 = var (dof-2)/dof), so served variance, conformal and CRPS are unchanged; QA PASS on 0a0e17b (scipy t.logpdf match to 1.6e-7; at |e| = 1e3 sigma the gradient is 9.4e-5 vs gaussian 15.6; dof 1e6 = gaussian; golden equal); integration: fast 1879, slow 30, stability 11, ruff clean. (2)-(3) the SPEC and A/B wait for NT-099's verdict (owner question 9). SPEC note: the student_t arm with dof 4-7.
 - **priority / type / role:** P2 / research / experimenter
 - **area:** runs/experiments/nll_tail_v1/; src/neural_trade/losses/functions.py (NLL_KIND option), src/neural_trade/core/config.py, tests/ (through an implementer sub-item)
 - **depends on:** NT-099
@@ -1605,7 +1605,7 @@ changes).
 
 **Attention across the indicator channels and pooling instead of Flatten; then an A/B**
 
-- **status:** in-progress (2026-10-01): (1)-(2) met: ATTENTION_MODE time|channels|none (channels = attention across the 82 indicator channels of the OHLCV 14-family default, scores [B, heads, 82, 82], before the GRU) and HEAD_POOL flatten|mean|attention; parameters independent of L under the new switches (channels/mean 255,876 at L 60 and 120; default 316,751 / 378,371); golden equal 455/455; QA PASS on 0f10e08 (QA timing: default 0.062, channels/mean 0.044, none/mean 0.044 s/step on a tiny CPU setup; the implementer's none-slower ordering did not reproduce); merged b5cd772 (fast 1866, ruff clean, slow 27 + the two known NT-074 screen failures). (3) the A/B is open.
+- **status:** todo (off-plan: owner 2026-12-03, D-077; a stale in-progress returned to todo, not picked until the owner names it or a re-plan removes the mark). Before: in-progress (2026-10-01): (1)-(2) met: ATTENTION_MODE time|channels|none (channels = attention across the 82 indicator channels of the OHLCV 14-family default, scores [B, heads, 82, 82], before the GRU) and HEAD_POOL flatten|mean|attention; parameters independent of L under the new switches (channels/mean 255,876 at L 60 and 120; default 316,751 / 378,371); golden equal 455/455; QA PASS on 0f10e08 (QA timing: default 0.062, channels/mean 0.044, none/mean 0.044 s/step on a tiny CPU setup; the implementer's none-slower ordering did not reproduce); merged b5cd772 (fast 1866, ruff clean, slow 27 + the two known NT-074 screen failures). (3) the A/B is open.
 - **priority / type / role:** P2 / feature / implementer
 - **area:** src/neural_trade/models/gru_attention.py, tests/
 - **depends on:** NT-104
@@ -1617,7 +1617,7 @@ changes).
 
 **MACD parametrised as fast = r x slow; a fast leg may reach the price; then an A/B**
 
-- **status:** in-progress (2026-10-01): criteria (1)-(2) met; repair round 1 (the ratio logit was period-clipped to r in [0.033, 0.667], fast >= 1.82; now ParamSpec.kind='ratio' is clipped as a fraction [1e-3, 1-2e-4]); re-QA PASS on 76bea90 (fast reaches 1.016-1.034 at slow 17-35; golden 455/455 equal; fast 1835, stability 11 passed, ruff clean); merged. (3) the A/B is open.
+- **status:** todo (off-plan: owner 2026-12-03, D-077; a stale in-progress returned to todo, not picked until the owner names it or a re-plan removes the mark). Before: in-progress (2026-10-01): criteria (1)-(2) met; repair round 1 (the ratio logit was period-clipped to r in [0.033, 0.667], fast >= 1.82; now ParamSpec.kind='ratio' is clipped as a fraction [1e-3, 1-2e-4]); re-QA PASS on 76bea90 (fast reaches 1.016-1.034 at slow 17-35; golden 455/455 equal; fast 1835, stability 11 passed, ruff clean); merged. (3) the A/B is open.
 - **priority / type / role:** P3 / feature / implementer
 - **area:** src/neural_trade/indicators/families.py, src/neural_trade/models/layers/learnable_indicators.py, tests/
 - **depends on:** NT-097
@@ -1762,7 +1762,7 @@ changes).
 
 **Calibration keeps a configured LAMBDA_VOL of 0 at 0; then an A/B of 0 against the 0.1 floor**
 
-- **status:** in-progress (2026-10-06): (1), (2), (4) done: nt-118 2bb9f8d (implementer, Sonnet medium), merged as ba3f2dd; QA (Opus medium) PASS on 2bb9f8d: golden_nt117 455/455 equal (QA's own run); the 13 calibrated lambdas identical to the last digit against the base 96e761a in value AND gradient mode; switch off gives lambda_vol 0.0 in metrics.jsonl and vol unmeasured in gradient mode; damping-0 defaults all 0.1 (= the floor), so no default moves; tests/test_calib_zero_weights.py (11), stability 11, ruff clean; mutations (clamp back for damping 0; switch default flipped) caught. Open: (3), the experimenter A/B of CALIB_VOL_ZERO_TO_FLOOR=false (vol 0) against the default (0.1 floor). Follow-ups: NT-162.
+- **status:** todo (off-plan: owner 2026-12-03, D-077; a stale in-progress returned to todo, not picked until the owner names it or a re-plan removes the mark). Before: in-progress (2026-10-06): (1), (2), (4) done: nt-118 2bb9f8d (implementer, Sonnet medium), merged as ba3f2dd; QA (Opus medium) PASS on 2bb9f8d: golden_nt117 455/455 equal (QA's own run); the 13 calibrated lambdas identical to the last digit against the base 96e761a in value AND gradient mode; switch off gives lambda_vol 0.0 in metrics.jsonl and vol unmeasured in gradient mode; damping-0 defaults all 0.1 (= the floor), so no default moves; tests/test_calib_zero_weights.py (11), stability 11, ruff clean; mutations (clamp back for damping 0; switch default flipped) caught. Open: (3), the experimenter A/B of CALIB_VOL_ZERO_TO_FLOOR=false (vol 0) against the default (0.1 floor). Follow-ups: NT-162.
 - **note (2026-10-06, PR #15 review sweep, re-checked on f9b60eb):** Widened by the sweep's CPU-05: `rescale_weight` (training/lambda_calibration.py:111-122) clips every measured weight, also those with damping 0 that config.py:299, :311 document as 'not rescaled'. Add to (1): with calibrate on, LAMBDA_HD 0.03, LAMBDA_T_PERP 0.02, LAMBDA_CASIMIR 25 and LAMBDA_EXTENDED_TREND 0.05 come out unchanged; LAMBDA_EXTENDED_TREND 0 stays 0; damping > 0 weights still respect [CALIB_LAMBDA_MIN, CALIB_LAMBDA_MAX] and a binding clip logs a WARNING; the golden diff is confined to the affected weights.
 - **priority / type / role:** P2 / bug / implementer, then experimenter
 - **area:** src/neural_trade/training/lambda_calibration.py, src/neural_trade/core/config.py, configs/default.yaml, tests/
@@ -1863,7 +1863,7 @@ changes).
 
 **vac_overflow: a reachable target and an autodiff gradient whose sign matches finite differences**
 
-- **status:** todo
+- **status:** todo Note 2026-12-03 (NT-326 and its qa-deep): in the `training=False` forward that the census and NT-037's probe use, vac_overflow is exactly 0 (tanh^2 below E_max), so the probe cannot see it. In the `training=True` forward of `train_step` (vacuum noise on) it is live: value 0.063-0.073, gradient trunk 0.22-0.33, indicator 0.03-0.48 (`D:/Разобрать/nt/nt_qa/nt326/vac_overflow.py`). It is not a dead term.
 - **priority / type / role:** P1 / bug / implementer
 - **area:** src/neural_trade/losses/functions.py, models/layers/vacuum_saturation_noise.py, models/gru_attention.py, tests/
 - **depends on:** none
@@ -2427,7 +2427,7 @@ changes).
 
 **Re-measure the GPU parallel-trials record (NT-035) on the D-047 default before any sweep with --parallel above 1**
 
-- **status:** in-progress (2026-10-07): the SPEC and the scripts are written on branch nt-173 (worktree D:/nt/nt_wt_173; SPEC commit 42ebd64: D-047 default, batch 256, N = 1, 2, 3 with 3 repeats each, N = 4 only if N = 3 leaves 2 GB; decision rule: allowed_n = the largest N with aggregate throughput >= 1.15x N = 1, peak fb <= 10746 MB and no crash; the record stores the raw measured peak because the sweep adds WATCH_FB_MARGIN_MB 1024 itself; about 0.35 GPU-hours), but the MEASUREMENT HAS NOT RUN: every GPU-free check failed on memory (fb 10,280-10,520 MB steady, sm 16-63%) because three concurrent `screen` shards of the tactical session (D-063: GPU in parallel, no budget) hold about 10 GB of the 12 GB card. A throughput measurement beside another trainer is not evidence. Needs the owner's decision on GPU sharing (STATUS question 7). To run: `bash D:/nt/nt_wt_173/runs/experiments/gpu_measurements_v2/run_v2.sh` (it waits up to 50 minutes for fb < 2000 MB and exits 3 otherwise); then build parallel_n.json and the REPORT; the sweep reads v2 after a one-line change (DEFAULT_PARALLEL_RECORD in experiments/sweep.py:89 and the --parallel-record default in cli.py:577).
+- **status:** todo (off-plan: owner 2026-12-03, D-077; a stale in-progress returned to todo, not picked until the owner names it or a re-plan removes the mark). Before: in-progress (2026-10-07): the SPEC and the scripts are written on branch nt-173 (worktree D:/nt/nt_wt_173; SPEC commit 42ebd64: D-047 default, batch 256, N = 1, 2, 3 with 3 repeats each, N = 4 only if N = 3 leaves 2 GB; decision rule: allowed_n = the largest N with aggregate throughput >= 1.15x N = 1, peak fb <= 10746 MB and no crash; the record stores the raw measured peak because the sweep adds WATCH_FB_MARGIN_MB 1024 itself; about 0.35 GPU-hours), but the MEASUREMENT HAS NOT RUN: every GPU-free check failed on memory (fb 10,280-10,520 MB steady, sm 16-63%) because three concurrent `screen` shards of the tactical session (D-063: GPU in parallel, no budget) hold about 10 GB of the 12 GB card. A throughput measurement beside another trainer is not evidence. Needs the owner's decision on GPU sharing (STATUS question 7). To run: `bash D:/nt/nt_wt_173/runs/experiments/gpu_measurements_v2/run_v2.sh` (it waits up to 50 minutes for fb < 2000 MB and exits 3 otherwise); then build parallel_n.json and the REPORT; the sweep reads v2 after a one-line change (DEFAULT_PARALLEL_RECORD in experiments/sweep.py:89 and the --parallel-record default in cli.py:577).
 - **priority / type / role:** P1 / research / experimenter
 - **area:** runs/experiments/gpu_measurements_v1/ (a new parallel_n.json), docs/RUNBOOK.md "GPU rules"
 - **depends on:** NT-030
@@ -4140,7 +4140,7 @@ changes).
 
 **Honest yardsticks in every report: rv_gauss and HAR references, unmasked AUC, a contrarian baseline, paired baseline gaps**
 
-- **status:** in-progress (2026-12-03 night, D-076): implementer (Sonnet medium) on `nt-309` from 0e834671. `scripts/notebooks/build.py` is also edited by NT-328 (notebook 10, in QA); NT-309 edits only the existing notebooks' table cells there. Implemented (Sonnet medium, ~237k tokens, ~1 h 36 min with waiting; `nt-309` 0dfe2509, code 4d4eb224, logs `runs/impl_logs/nt-309/`). It adds the baselines `rv_gauss`, `har` and `contrarian`, `auc_unmasked`, `baseline_gap/...` and `baseline_margin_z/...` (the report's own DM or bootstrap z), and the notebook 01 and 04 cells. The contrarian lag is each horizon's own (10/15/20), where acc_recheck used 15 for all; the lead accepts it (D-022: horizons are configuration). Golden equal. Fast suite: 3644 passed, 2 failed, both on the unexecuted notebooks 01 and 04. QA: qa-deep (statistics code). qa-deep (Opus high, ~247k tokens, ~17 min; `D:/Разобрать/nt/nt_qa/nt309/`) **FAIL on "the notebooks' tables updated"**: notebook 04's setup cell does not import `attach_reference_context`, so executing 04 raises a NameError. Every other part PASS, recomputed independently from raw bars on 4 stored cells, equal to every printed digit. rv_gauss CRPSS against `const_var` +0.037 on capacity_v1 f-95, acc_recheck's figure. The network's Spearman gap to HAR is -0.026 to -0.093 (z -3.2 to -4.8). Own Newey-West DM equals the code's z to 4 decimals. No leakage. Repair round 1 (same implementer): the import, executing 04 on the CPU as proof; the CLI and walk-forward reports on the same baseline definitions (their contrarian used lag 15 at every horizon under the same name); no future realised variance stored for a scored block; `to_markdown` prints the new numbers; a sign note in the guide; a known-answer test for HAR's OLS. Notebook 09 also shows the classification table, so the routine executes 01, 04, 09 and 10. Repair round 1 (same implementer, ~41k tokens; `nt-309` ba13deaf, code 2d9976e3): the import; the CLI and walk-forward reports on the same definitions, with the references; no future variance stored for a scored block; `to_markdown` rows; the sign note; a HAR known-answer test. Fast suite: 3649 passed, the 2 known notebook failures. Re-QA qa-deep (~174k tokens, ~22 min; `D:/Разобрать/nt/nt_qa/nt309r/`) **PASS on all eight parts**. Notebook 04 executes clean (15 figures); no unbound names in notebooks 00-09; 111 recomputed values bit-identical to round 1; walk-forward and scorer give the same 135 keys (max diff 0). Merged c6111b77, with TESTING_DOCUMENTATION regenerated; `build.py --check`, 135 tests and ruff on the merged tree. Left before done: the lead's notebook routine (01, 04, 09, 10). P3 findings: the alignment guard in NT-310, the rest in NT-344. Notebook routine (lead, 2026-12-03, on 0d2047cd): 01 executed on the GPU (run 20261202T223511Z-0d2047cd-dirty-09778eb4, 508 s), then 04, 09 and 10; `check.py`: 11 notebooks, 61 figures, all clean. The lead looked at notebook 10's 7 figures and a sample of 04's. The panel's "PROBE_GRADIENTS ... about 10% slower" note now gives NT-340's 1.7-2x. Notebooks 01 and 04 show the AUC-unmasked row and the rv_gauss, HAR and contrarian rows.
+- **status:** done (2026-12-03; CI 47010990905 green on 4ae1f974). Before: in-progress (2026-12-03 night, D-076): implementer (Sonnet medium) on `nt-309` from 0e834671. `scripts/notebooks/build.py` is also edited by NT-328 (notebook 10, in QA); NT-309 edits only the existing notebooks' table cells there. Implemented (Sonnet medium, ~237k tokens, ~1 h 36 min with waiting; `nt-309` 0dfe2509, code 4d4eb224, logs `runs/impl_logs/nt-309/`). It adds the baselines `rv_gauss`, `har` and `contrarian`, `auc_unmasked`, `baseline_gap/...` and `baseline_margin_z/...` (the report's own DM or bootstrap z), and the notebook 01 and 04 cells. The contrarian lag is each horizon's own (10/15/20), where acc_recheck used 15 for all; the lead accepts it (D-022: horizons are configuration). Golden equal. Fast suite: 3644 passed, 2 failed, both on the unexecuted notebooks 01 and 04. QA: qa-deep (statistics code). qa-deep (Opus high, ~247k tokens, ~17 min; `D:/Разобрать/nt/nt_qa/nt309/`) **FAIL on "the notebooks' tables updated"**: notebook 04's setup cell does not import `attach_reference_context`, so executing 04 raises a NameError. Every other part PASS, recomputed independently from raw bars on 4 stored cells, equal to every printed digit. rv_gauss CRPSS against `const_var` +0.037 on capacity_v1 f-95, acc_recheck's figure. The network's Spearman gap to HAR is -0.026 to -0.093 (z -3.2 to -4.8). Own Newey-West DM equals the code's z to 4 decimals. No leakage. Repair round 1 (same implementer): the import, executing 04 on the CPU as proof; the CLI and walk-forward reports on the same baseline definitions (their contrarian used lag 15 at every horizon under the same name); no future realised variance stored for a scored block; `to_markdown` prints the new numbers; a sign note in the guide; a known-answer test for HAR's OLS. Notebook 09 also shows the classification table, so the routine executes 01, 04, 09 and 10. Repair round 1 (same implementer, ~41k tokens; `nt-309` ba13deaf, code 2d9976e3): the import; the CLI and walk-forward reports on the same definitions, with the references; no future variance stored for a scored block; `to_markdown` rows; the sign note; a HAR known-answer test. Fast suite: 3649 passed, the 2 known notebook failures. Re-QA qa-deep (~174k tokens, ~22 min; `D:/Разобрать/nt/nt_qa/nt309r/`) **PASS on all eight parts**. Notebook 04 executes clean (15 figures); no unbound names in notebooks 00-09; 111 recomputed values bit-identical to round 1; walk-forward and scorer give the same 135 keys (max diff 0). Merged c6111b77, with TESTING_DOCUMENTATION regenerated; `build.py --check`, 135 tests and ruff on the merged tree. Left before done: the lead's notebook routine (01, 04, 09, 10). P3 findings: the alignment guard in NT-310, the rest in NT-344. Notebook routine (lead, 2026-12-03, on 0d2047cd): 01 executed on the GPU (run 20261202T223511Z-0d2047cd-dirty-09778eb4, 508 s), then 04, 09 and 10; `check.py`: 11 notebooks, 61 figures, all clean. The lead looked at notebook 10's 7 figures and a sample of 04's. The panel's "PROBE_GRADIENTS ... about 10% slower" note now gives NT-340's 1.7-2x. Notebooks 01 and 04 show the AUC-unmasked row and the rv_gauss, HAR and contrarian rows.
 - **priority / type / role:** P2 / feature / implementer
 - **area:** `src/neural_trade/evaluation/baselines.py`, `evaluation/report.py`, `experiments/scorer.py`, notebooks that show the tables (through `scripts/notebooks/build.py`, D-028)
 - **depends on:** -
@@ -4418,7 +4418,7 @@ changes).
 
 **Training contract, part 1: the configuration (the effective config equals the requested one; every knob has an effect)**
 
-- **status:** in-progress (2026-12-03): implemented (Sonnet medium, ~446k tokens, ~2 h 11 min; `nt-325` 017dfce5, logs `runs/impl_logs/nt-325/`): `training/preflight.py` (the effective-config check and a knob census in CPU subprocesses, cached by config values and source hashes), two hunks in `trainer.py`, `FieldSpec` `knob` / `inactive_when` / `census_exempt`, a new field `PREFLIGHT` (block or warn), the comparator's refusal of warn and census-skipped runs. The implementer reports criterion 5 at 26-27 s cold on a quiet machine and 41-44 s under load (cached 0.01 s), and criterion 8 not measurable under tonight's load; the full fast suite, golden and `-m stability` were not rerun on 017dfce5. QA: qa-deep (training code), told to judge 5 without competing load (as D-018 timings) and 8 by summed test durations, and to close the three gaps on 017dfce5. qa-deep (Opus high, ~261k tokens, ~35 min; `D:/Разобрать/nt/nt_qa/nt325/`) **FAIL on criterion 1**, PASS on 2-9. Criterion 5: cold census 22.4 and 20.7 s at 12-22% load, cached 0.004 s. Criterion 8: the new tests add 2.1% of the summed test time, the effective check milliseconds. Golden equal with the census running. Fast suite 3668 passed. `-m stability` 18 passed (probe test deselected). The FAIL: the effective check reads only the main optimizer's LR, betas and weight decay. A wrong epsilon, a wrong indicator optimizer, or SGD momentum or nesterov off pass with no finding. `preflight.json` rows cover only the 27-30 fields with a live reader. Only loss-weight findings name the code that changed them. Repair round 1 (same implementer) covers these, plus false blocks and small defects the item introduces: LAMBDA_INTER's rule misses DIRECTION_SKIP_L2 = 0, the census subprocess loads no plugins, the gate can block a run that does not train, the cache sits unpruned on C:, PATIENCE is dead without a plateau callback, Casimir's declaration is unnecessary, and the RUNBOOK's declared list is incomplete. The rest is NT-338. Repair round 1 (same implementer, ~121k tokens, ~63 min; `nt-325` e1957543, suites on 645c35a6, logs `runs/impl_logs/nt-325/round1/`): readers for both optimizers' class and hyperparameters; a row per used field (71 at the reference config); a `Config.__setattr__` tracer, with registry builders named; the LAMBDA_INTER rule; plugins in the census and its key; no gate block without training; the cache under `runs/preflight_cache` (git-ignored, pruned); PATIENCE inactive without the plateau callback; the RUNBOOK list. LAMBDA_CASIMIR's non-strict declaration kept, with evidence: without it, two shipped configs (capacity_v1 control, acc_recheck_h1 chan_norm) are blocked, because Casimir is 0 at initialisation there. Fast suite 3683 passed, `-m stability` 18 passed (probe test deselected), golden equal with the census running, cold census 26.4 s. Re-QA: qa-deep. Re-QA qa-deep (~202k tokens, ~23 min; `D:/Разобрать/nt/nt_qa/nt325r/`) **FAIL on criterion 1, narrowly**, PASS on 2-9. Q1-Q4 and M1a-d are caught, each naming the field and the code; repaired items 4-10 confirmed, Casimir's evidence holds. Cold census 22.6 s; fast suite 3683 passed; golden equal with the census running; new tests 2.7% of the summed time. The two gaps: no rows for 4 fields only the train step reads (MOMENTUM_CLIP_MIN/MAX, TRAIN_METRICS_EVERY, PROBE_GRADIENTS; changes to them are still caught), and a direct `.assign()` on a loss-weight variable names the constructor as its writer. **Repair round 2** (the last this session; implementer escalated to Opus medium) fixes exactly these and a wording nit. Repair round 2 (implementer escalated to Opus medium, ~224k tokens, ~47 min; `nt-325` e65b5de5, code 55cb75a7, logs `runs/impl_logs/nt-325/round2/`): the census runs one `train_step` and `test_step` in shard 0 and records the fields they read; a writer is named only when its value equals the live one, otherwise the holder; the optimizer wording; a flaky pruning test given explicit file ages. Fast suite 3689 passed, `-m stability` 18 passed (probe test deselected), golden equal with a fresh census. Re-QA 2 qa-deep (`D:/Разобрать/nt/nt_qa/nt325r2/`) **PASS on all criteria**. Only CALIB_LAMBDA_MIN/MAX lack a row: they are read during fit by the NT-327 monitor alone, as stated. The 39 census rows and the stage sets are identical with and without the step; M2a, M3a, M1a-e and Q1-Q9 are caught. Cold census 22.6-24.1 s quiet (31-37 s under a competing suite). The preflight test files, the 28 shipped configs included, give 78 passed. Merge after the lead's notebook routine; P3 findings in NT-338. Merged 841a2fba. The lead resolved the RUNBOOK conflict, keeping the live-panel and preflight sections, and the PROBE_GRADIENTS text in `core/config.py` now gives NT-340's measured cost, with the config reference regenerated. 259 targeted tests and ruff on the merged tree.
+- **status:** done (2026-12-03; CI 47010990905 green on 4ae1f974). Before: in-progress (2026-12-03): implemented (Sonnet medium, ~446k tokens, ~2 h 11 min; `nt-325` 017dfce5, logs `runs/impl_logs/nt-325/`): `training/preflight.py` (the effective-config check and a knob census in CPU subprocesses, cached by config values and source hashes), two hunks in `trainer.py`, `FieldSpec` `knob` / `inactive_when` / `census_exempt`, a new field `PREFLIGHT` (block or warn), the comparator's refusal of warn and census-skipped runs. The implementer reports criterion 5 at 26-27 s cold on a quiet machine and 41-44 s under load (cached 0.01 s), and criterion 8 not measurable under tonight's load; the full fast suite, golden and `-m stability` were not rerun on 017dfce5. QA: qa-deep (training code), told to judge 5 without competing load (as D-018 timings) and 8 by summed test durations, and to close the three gaps on 017dfce5. qa-deep (Opus high, ~261k tokens, ~35 min; `D:/Разобрать/nt/nt_qa/nt325/`) **FAIL on criterion 1**, PASS on 2-9. Criterion 5: cold census 22.4 and 20.7 s at 12-22% load, cached 0.004 s. Criterion 8: the new tests add 2.1% of the summed test time, the effective check milliseconds. Golden equal with the census running. Fast suite 3668 passed. `-m stability` 18 passed (probe test deselected). The FAIL: the effective check reads only the main optimizer's LR, betas and weight decay. A wrong epsilon, a wrong indicator optimizer, or SGD momentum or nesterov off pass with no finding. `preflight.json` rows cover only the 27-30 fields with a live reader. Only loss-weight findings name the code that changed them. Repair round 1 (same implementer) covers these, plus false blocks and small defects the item introduces: LAMBDA_INTER's rule misses DIRECTION_SKIP_L2 = 0, the census subprocess loads no plugins, the gate can block a run that does not train, the cache sits unpruned on C:, PATIENCE is dead without a plateau callback, Casimir's declaration is unnecessary, and the RUNBOOK's declared list is incomplete. The rest is NT-338. Repair round 1 (same implementer, ~121k tokens, ~63 min; `nt-325` e1957543, suites on 645c35a6, logs `runs/impl_logs/nt-325/round1/`): readers for both optimizers' class and hyperparameters; a row per used field (71 at the reference config); a `Config.__setattr__` tracer, with registry builders named; the LAMBDA_INTER rule; plugins in the census and its key; no gate block without training; the cache under `runs/preflight_cache` (git-ignored, pruned); PATIENCE inactive without the plateau callback; the RUNBOOK list. LAMBDA_CASIMIR's non-strict declaration kept, with evidence: without it, two shipped configs (capacity_v1 control, acc_recheck_h1 chan_norm) are blocked, because Casimir is 0 at initialisation there. Fast suite 3683 passed, `-m stability` 18 passed (probe test deselected), golden equal with the census running, cold census 26.4 s. Re-QA: qa-deep. Re-QA qa-deep (~202k tokens, ~23 min; `D:/Разобрать/nt/nt_qa/nt325r/`) **FAIL on criterion 1, narrowly**, PASS on 2-9. Q1-Q4 and M1a-d are caught, each naming the field and the code; repaired items 4-10 confirmed, Casimir's evidence holds. Cold census 22.6 s; fast suite 3683 passed; golden equal with the census running; new tests 2.7% of the summed time. The two gaps: no rows for 4 fields only the train step reads (MOMENTUM_CLIP_MIN/MAX, TRAIN_METRICS_EVERY, PROBE_GRADIENTS; changes to them are still caught), and a direct `.assign()` on a loss-weight variable names the constructor as its writer. **Repair round 2** (the last this session; implementer escalated to Opus medium) fixes exactly these and a wording nit. Repair round 2 (implementer escalated to Opus medium, ~224k tokens, ~47 min; `nt-325` e65b5de5, code 55cb75a7, logs `runs/impl_logs/nt-325/round2/`): the census runs one `train_step` and `test_step` in shard 0 and records the fields they read; a writer is named only when its value equals the live one, otherwise the holder; the optimizer wording; a flaky pruning test given explicit file ages. Fast suite 3689 passed, `-m stability` 18 passed (probe test deselected), golden equal with a fresh census. Re-QA 2 qa-deep (`D:/Разобрать/nt/nt_qa/nt325r2/`) **PASS on all criteria**. Only CALIB_LAMBDA_MIN/MAX lack a row: they are read during fit by the NT-327 monitor alone, as stated. The 39 census rows and the stage sets are identical with and without the step; M2a, M3a, M1a-e and Q1-Q9 are caught. Cold census 22.6-24.1 s quiet (31-37 s under a competing suite). The preflight test files, the 28 shipped configs included, give 78 passed. Merge after the lead's notebook routine; P3 findings in NT-338. Merged 841a2fba. The lead resolved the RUNBOOK conflict, keeping the live-panel and preflight sections, and the PROBE_GRADIENTS text in `core/config.py` now gives NT-340's measured cost, with the config reference regenerated. 259 targeted tests and ruff on the merged tree.
 - **priority / type / role:** P1 / feature / implementer
 - **area:**
   - a new `src/neural_trade/training/preflight.py`, hooked into `training/trainer.py` before the first step (engine and
@@ -4455,8 +4455,30 @@ changes).
 
 **Training contract, part 2: the maths at initialisation (loss values and units, gradient census, one-batch overfit)**
 
-- **status:** todo
-- **priority / type / role:** P1 / feature / implementer
+- **status:** in-progress (2026-12-03 ~04:25, D-076): implementer (Sonnet medium) on `nt-326` from 1f937b7f (NT-325 and NT-340 merged). The checks run in the census subprocesses; the thresholds file is committed alone before any check blocks (D-064). QA will be qa-deep (training code, statistics thresholds). Implemented (Sonnet medium, ~430k tokens, ~1 h 44 min; `nt-326` b2fa0809, logs `runs/impl_logs/nt-326/`). Commits in D-064 order: the measurements, the calibration on 42 configs, then `configs/preflight_thresholds_v1.yaml` alone (550a8d54; sha256 e49412bb..., LF; the commit message quotes the CRLF hash by mistake), then the wiring that blocks. Claimed:
+  - loss at initialisation against `losses/expected_init.py`, worst relative error 6.9e-7;
+  - units under prices x10, worst 1.6e-7;
+  - a gradient census through NT-340's Jacobian;
+  - a 10-step overfit at least 0.06 lower (worst 0.14);
+  - all four injected defects caught;
+  - cold census plus maths 26.2 s, golden equal; fast suite 3782 passed, `-m stability` 19 passed.
+  The hinges: Casimir activates after the overfit in all 42 configs, IFE never (NT-338 point 2, part). QA: qa-deep, running at handoff; the merge and the slow suite are the next session's.
+  qa-deep (Opus high, ~263k tokens, ~51 min; `D:/Разобрать/nt/nt_qa/nt326/`) **FAIL on criterion 3**, PASS on 1, 2 and 4-8.
+  - 24 loss-at-init values recomputed independently agree within 1.4e-7; all four defects caught on the reference default.
+  - The D-064 order holds (550a8d54 alone, sha256 e49412bb..., never changed). 0 healthy stored configs fall outside the 42, and 4 more configs give no false block.
+  - Cold cost 26.7 s, golden equal, fast suite 3782 passed.
+  - **The FAIL:** `GRADIENT_OPTIONAL` in `preflight_maths.py` exempts casimir, coherence, vac_overflow, inter_reg, ife and vac from the floor by name, whatever their weight or value. At the default, Casimir (weight 0.1, value 0.0037) and coherence (value 0.42) have live gradients, and a `dead_casimir` mutation gives 0 violations.
+  - **Regression (P2):** any 4-horizon config is blocked: t_perp/indicator share 0.0954 against a bound of 0.0877, because all 42 calibration configs have 3 horizons. NT-052 runs N = 4.
+  - **Repair round 1 (next session):**
+    - calibrate floors and shares for casimir and coherence where they are non-zero;
+    - exempt only terms that are exactly 0;
+    - put the exemptions (and `declared_zero`, `CONSTANT_STD`) in a v2 thresholds file committed alone;
+    - calibrate per horizon count or normalise the shares by N;
+    - correct RUNBOOK's vac_overflow and coherence sentences and the calibration script's docstring;
+    - the P3s: the training=True/False forward mismatch, a maths-subprocess error message, the point derivation, the lock's wording.
+  - **Repair round 1 started 2026-12-03 evening:** `implementer-maths` (Opus max, D-077) on `nt-326`. It merges
+    `remediation/plan` first and runs only targeted tests until the fast suite is free (D-048). QA next: qa-deep.
+- **priority / type / role:** P1 / feature / implementer-maths (D-077)
 - **area:**
   - `src/neural_trade/training/preflight.py`;
   - a table of expected initial values per loss term next to `losses/functions.py`;
@@ -4536,7 +4558,7 @@ changes).
 
 **A live training panel in Jupyter: the owner's lost panel, rebuilt on today's signals and NT-327's alarms**
 
-- **status:** in-progress (2026-12-03): implemented (Sonnet medium, ~402k tokens, ~1 h 57 min; `nt-328` 770eb9eb, code on 5a6372d7, logs `runs/impl_logs/nt-328/`): notebook 10 `10_live_training_panel`, `notebook/live_panel.py`, `telemetry/run_view.py`, `visualization/live_training.py`; the monitor writes `steps.jsonl` (every 10 batches) and `probe.jsonl` (per epoch); notebook 01 gains the alarm strip only. Fast suite 3683 passed, golden equal. QA: qa-deep (the item edits `training/monitor.py` and `notebook/session.py`, code that runs during training). After the merge the lead executes notebook 10 on a fresh notebook-01 run and adds notebook 10's row to the root README. qa-deep (Opus high, ~219k tokens, ~75 min wall; `D:/Разобрать/nt/nt_qa/nt328/`) **FAIL on criterion 3**, PASS on 1, 2 and 4. With no button pressed, training numbers are bitwise equal to the base. The FAIL: four D-014 defects in `visualization/live_training.py`. A cycled colour gives two pairs of loss terms one colour. `T.CRITICAL` colours a series. Reference lines are dotted, which means training. Two soft detectors are labelled "monitor stops". Findings: the poller never ends on a crashed launched run (P2); `probe.jsonl` drops a line with a NaN statistic; an empty probe batch drops later detector inputs (histograms share the detectors' `try`). Repair round 1 (same implementer) covers all of them, plus the minor ones: a status colour for "training", the collapse zones not from the thresholds file, fractional epoch ticks, colours by magnitude rank, a noisy failed-write log, the stop race and the RUNBOOK bin count. QA accepted "simple baselines" as the base-rate predictor and the 0.5 constant. Repair round 1 (same implementer, ~158k tokens; `nt-328` fc2ce9af): all items, plus legend groups with headings. Re-QA qa-deep (Opus high, ~284k tokens, ~36 min; `D:/Разобрать/nt/nt_qa/nt328r/`) **PASS on 1-4**: the four defects gone; no-button runs bitwise equal to base (`val_loss` included); about 5 µs per batch. Not confirmed: a Stop during the evaluation after fit is not shown (P2), and a hard alarm on a launched run reads "failed" (P3, from the repair); both are NT-342. Merged d707e74d, plus the lead's doc fix ddfd9be5 (collapse zones from the thresholds file); 177 targeted tests and ruff on the merged tree; pushed, CI pending. Left before done: the lead's notebook routine. Notebook 01 runs first, then notebook 10 on that run (`newest_notebook_run` picks by mtime, `runs/impl_logs` included), shared with NT-309's notebooks 01 and 04. Notebook routine (lead, 2026-12-03, on 0d2047cd): 01 executed on the GPU (run 20261202T223511Z-0d2047cd-dirty-09778eb4, 508 s), then 04, 09 and 10; `check.py`: 11 notebooks, 61 figures, all clean. The lead looked at notebook 10's 7 figures and a sample of 04's. The panel's "PROBE_GRADIENTS ... about 10% slower" note now gives NT-340's 1.7-2x. The figures are right. The run shows direction overfitting from epoch 5 (validation BCE above ln 2) and the max group gradient norm rising to about 1,000 by epoch 9, with no alarm fired. The saturation threshold line is NT-342 point 8.
+- **status:** done (2026-12-03; CI 47010990905 green on 4ae1f974). Before: in-progress (2026-12-03): implemented (Sonnet medium, ~402k tokens, ~1 h 57 min; `nt-328` 770eb9eb, code on 5a6372d7, logs `runs/impl_logs/nt-328/`): notebook 10 `10_live_training_panel`, `notebook/live_panel.py`, `telemetry/run_view.py`, `visualization/live_training.py`; the monitor writes `steps.jsonl` (every 10 batches) and `probe.jsonl` (per epoch); notebook 01 gains the alarm strip only. Fast suite 3683 passed, golden equal. QA: qa-deep (the item edits `training/monitor.py` and `notebook/session.py`, code that runs during training). After the merge the lead executes notebook 10 on a fresh notebook-01 run and adds notebook 10's row to the root README. qa-deep (Opus high, ~219k tokens, ~75 min wall; `D:/Разобрать/nt/nt_qa/nt328/`) **FAIL on criterion 3**, PASS on 1, 2 and 4. With no button pressed, training numbers are bitwise equal to the base. The FAIL: four D-014 defects in `visualization/live_training.py`. A cycled colour gives two pairs of loss terms one colour. `T.CRITICAL` colours a series. Reference lines are dotted, which means training. Two soft detectors are labelled "monitor stops". Findings: the poller never ends on a crashed launched run (P2); `probe.jsonl` drops a line with a NaN statistic; an empty probe batch drops later detector inputs (histograms share the detectors' `try`). Repair round 1 (same implementer) covers all of them, plus the minor ones: a status colour for "training", the collapse zones not from the thresholds file, fractional epoch ticks, colours by magnitude rank, a noisy failed-write log, the stop race and the RUNBOOK bin count. QA accepted "simple baselines" as the base-rate predictor and the 0.5 constant. Repair round 1 (same implementer, ~158k tokens; `nt-328` fc2ce9af): all items, plus legend groups with headings. Re-QA qa-deep (Opus high, ~284k tokens, ~36 min; `D:/Разобрать/nt/nt_qa/nt328r/`) **PASS on 1-4**: the four defects gone; no-button runs bitwise equal to base (`val_loss` included); about 5 µs per batch. Not confirmed: a Stop during the evaluation after fit is not shown (P2), and a hard alarm on a launched run reads "failed" (P3, from the repair); both are NT-342. Merged d707e74d, plus the lead's doc fix ddfd9be5 (collapse zones from the thresholds file); 177 targeted tests and ruff on the merged tree; pushed, CI pending. Left before done: the lead's notebook routine. Notebook 01 runs first, then notebook 10 on that run (`newest_notebook_run` picks by mtime, `runs/impl_logs` included), shared with NT-309's notebooks 01 and 04. Notebook routine (lead, 2026-12-03, on 0d2047cd): 01 executed on the GPU (run 20261202T223511Z-0d2047cd-dirty-09778eb4, 508 s), then 04, 09 and 10; `check.py`: 11 notebooks, 61 figures, all clean. The lead looked at notebook 10's 7 figures and a sample of 04's. The panel's "PROBE_GRADIENTS ... about 10% slower" note now gives NT-340's 1.7-2x. The figures are right. The run shows direction overfitting from epoch 5 (validation BCE above ln 2) and the max group gradient norm rising to about 1,000 by epoch 9, with no alarm fired. The saturation threshold line is NT-342 point 8.
 - **priority / type / role:** P1 / feature / implementer
 - **area:**
   - `src/neural_trade/notebook/` (a live-panel module);
@@ -4569,7 +4591,7 @@ changes).
 **The learning rate by measurement: an LR range test, and each arm's own LR in an A/B**
 
 - **status:** todo
-- **priority / type / role:** P1 / feature / implementer (the rule in the planning docs: lead)
+- **priority / type / role:** P1 / feature / implementer-maths (D-077; the rule in the planning docs: lead)
 - **area:**
   - a new CLI command `neural-trade lr-range`;
   - `training/preflight.py` (a warning check);
@@ -4626,7 +4648,7 @@ changes).
 
 **The screen trains the default network: the variance context in the screen's window cache**
 
-- **status:** in-progress (2026-12-03): implemented (Sonnet medium, ~186k tokens, ~1 h 25 min; `nt-331` 3e9bc73c, code 53ab4a50, logs `runs/impl_logs/nt-331/`). The window cache keeps the processor's own context (no maths copied), and a cache key `_window_key` separates on from off. `ScreenSpec.base()` no longer turns the context off. The windows equal the processor's bitwise; a real CPU screen trains with `len(INPUT_SERIES)+7` channels and records it; the bitwise reuse tests pass with the context on. Fast suite 3640 passed. Criterion 3 open: +8% per trial on a loaded CPU (paired 1.025-1.184), almost all in `train_s`, the default network's 7 extra channels; the cache adds under 0.5 s over 4 trials. The lead re-times on the GPU once it is free (D-073 measured the bundle at 1.0009 there). QA: qa (Opus medium, a default change of the screen). QA (Opus medium, ~145k tokens, ~11 min; `D:/Разобрать/nt/nt_qa/nt331/`) **PASS on 1, 2 and 4**, criterion 3 met on the CPU. The context equals the processor's bitwise on 4 cases, one with 1,381 of 3,372 windows short of history. Causality: bars after t never move the context at t. The key `:ctx` is needed: without it a mixed cache fails loudly. QA's GPU rule for criterion 3: a quiet, paired, interleaved `train_s` ratio of at most 1.03, at least 3 processes per arm; 1.03-1.05 repeat once; above 1.05 fail. Merged cf390007, with TESTING_DOCUMENTATION regenerated; 71 screen and notebook tests and ruff on the merged tree. Left before done: the lead's GPU timing in a quiet window. Finding P2: NT-345. Criterion 3, the lead's GPU timing on a quiet machine (2026-12-03 ~04:00, system CPU 0.3-1.0% before each run and about 4% during; a9eaf39a against cf390007, 3 interleaved repeats of example_6h cut to 1 slice x 1 seed, a fresh process each; `runs/impl_logs/nt-331/timing_gpu.log`, `time_screen_gpu.py`): `train_s` ratio 0.9978 (paired 0.9957, 0.9947, 1.0031), process wall 1.0032, prep +0.17 s over 4 trials. **Met** under QA's rule (at most 1.03): on the GPU the context costs nothing measurable; the CPU's +8% is compute the GPU hides.
+- **status:** done (2026-12-03; CI 47010990905 green on 4ae1f974). Before: in-progress (2026-12-03): implemented (Sonnet medium, ~186k tokens, ~1 h 25 min; `nt-331` 3e9bc73c, code 53ab4a50, logs `runs/impl_logs/nt-331/`). The window cache keeps the processor's own context (no maths copied), and a cache key `_window_key` separates on from off. `ScreenSpec.base()` no longer turns the context off. The windows equal the processor's bitwise; a real CPU screen trains with `len(INPUT_SERIES)+7` channels and records it; the bitwise reuse tests pass with the context on. Fast suite 3640 passed. Criterion 3 open: +8% per trial on a loaded CPU (paired 1.025-1.184), almost all in `train_s`, the default network's 7 extra channels; the cache adds under 0.5 s over 4 trials. The lead re-times on the GPU once it is free (D-073 measured the bundle at 1.0009 there). QA: qa (Opus medium, a default change of the screen). QA (Opus medium, ~145k tokens, ~11 min; `D:/Разобрать/nt/nt_qa/nt331/`) **PASS on 1, 2 and 4**, criterion 3 met on the CPU. The context equals the processor's bitwise on 4 cases, one with 1,381 of 3,372 windows short of history. Causality: bars after t never move the context at t. The key `:ctx` is needed: without it a mixed cache fails loudly. QA's GPU rule for criterion 3: a quiet, paired, interleaved `train_s` ratio of at most 1.03, at least 3 processes per arm; 1.03-1.05 repeat once; above 1.05 fail. Merged cf390007, with TESTING_DOCUMENTATION regenerated; 71 screen and notebook tests and ruff on the merged tree. Left before done: the lead's GPU timing in a quiet window. Finding P2: NT-345. Criterion 3, the lead's GPU timing on a quiet machine (2026-12-03 ~04:00, system CPU 0.3-1.0% before each run and about 4% during; a9eaf39a against cf390007, 3 interleaved repeats of example_6h cut to 1 slice x 1 seed, a fresh process each; `runs/impl_logs/nt-331/timing_gpu.log`, `time_screen_gpu.py`): `train_s` ratio 0.9978 (paired 0.9957, 0.9947, 1.0031), process wall 1.0032, prep +0.17 s over 4 trials. **Met** under QA's rule (at most 1.03): on the GPU the context costs nothing measurable; the CPU's +8% is compute the GPU hides.
 - **priority / type / role:** P2 / feature / implementer
 - **area:** `src/neural_trade/experiments/screen.py`, `src/neural_trade/data/processor.py` (the context channels),
   tests
@@ -4646,7 +4668,7 @@ changes).
 
 **The probe stability test takes 19 GB and 18 minutes**
 
-- **status:** in-progress (2026-12-03): implemented (Sonnet medium, ~187k tokens, ~59 min; `nt-332` acf7050b, logs `runs/impl_logs/nt-332/`). The test's cell is now `linear_indicators` with 2 horizons, 600 sequences and 2 epochs, `DETERMINISTIC_GRU` still on. It takes 116 s and 1.93 GB, against 1085-1106 s and about 19 GB. The assertion is unchanged; the guards are stronger: at least 2 rows, and `probe_*` keys in every probe-on row only. `-m stability` 19 passed with the test included; fast suite 3639 passed. The cost is in src/ (NT-340). QA: qa (Opus medium), in one call with the lead's NT-335 test rule (5952752c). QA (Opus medium, ~175k tokens, ~18 min; `D:/Разобрать/nt/nt_qa/nt332/`) **PASS on 1-3**, and PASS on the lead's NT-335 rule: a probe that changes a weight by 1e-6 fails the test on other keys, and a `val_loss` gap of 5 ULP fails it. Finding (P2): the cell has 3 batches per epoch, so the probe fires once (epoch 2), and the keys-present guard passes on epoch 1 with no probe step. The test's comment says otherwise. The same implementer makes the probe fire every epoch, guards on the probe shares, and corrects the comment. The time is 116 s quiet and 129-158 s under load, against the 2-minute criterion. Follow-up (same implementer, ~26k tokens; `nt-332` 66c12c32 code, d15c7f92 logs): `PROBE_EVERY` 3 makes the probe fire at steps 3 and 6, once in each epoch. The guard asserts the `probe_value_share_*` sum is 1 within 1e-3 in every probe-on row. Comment and `profile.txt` corrected. 107 s and 1.93 GB under load; `-m stability` 19 passed on 66c12c32. Lead-verified: QA's `w_trunk` mutation fails the test on `val_contrib_coherence`, not on `val_loss`. Merged 7433b75c, plus the lead's comment fix 1f97e4ce; pushed, CI pending.
+- **status:** done (2026-12-03; CI 47010990905 green on 4ae1f974). Before: in-progress (2026-12-03): implemented (Sonnet medium, ~187k tokens, ~59 min; `nt-332` acf7050b, logs `runs/impl_logs/nt-332/`). The test's cell is now `linear_indicators` with 2 horizons, 600 sequences and 2 epochs, `DETERMINISTIC_GRU` still on. It takes 116 s and 1.93 GB, against 1085-1106 s and about 19 GB. The assertion is unchanged; the guards are stronger: at least 2 rows, and `probe_*` keys in every probe-on row only. `-m stability` 19 passed with the test included; fast suite 3639 passed. The cost is in src/ (NT-340). QA: qa (Opus medium), in one call with the lead's NT-335 test rule (5952752c). QA (Opus medium, ~175k tokens, ~18 min; `D:/Разобрать/nt/nt_qa/nt332/`) **PASS on 1-3**, and PASS on the lead's NT-335 rule: a probe that changes a weight by 1e-6 fails the test on other keys, and a `val_loss` gap of 5 ULP fails it. Finding (P2): the cell has 3 batches per epoch, so the probe fires once (epoch 2), and the keys-present guard passes on epoch 1 with no probe step. The test's comment says otherwise. The same implementer makes the probe fire every epoch, guards on the probe shares, and corrects the comment. The time is 116 s quiet and 129-158 s under load, against the 2-minute criterion. Follow-up (same implementer, ~26k tokens; `nt-332` 66c12c32 code, d15c7f92 logs): `PROBE_EVERY` 3 makes the probe fire at steps 3 and 6, once in each epoch. The guard asserts the `probe_value_share_*` sum is 1 within 1e-3 in every probe-on row. Comment and `profile.txt` corrected. 107 s and 1.93 GB under load; `-m stability` 19 passed on 66c12c32. Lead-verified: QA's `w_trunk` mutation fails the test on `val_contrib_coherence`, not on `val_loss`. Merged 7433b75c, plus the lead's comment fix 1f97e4ce; pushed, CI pending.
 - **priority / type / role:** P1 / test / implementer
 - **area:** `tests/test_stability_harness.py` (the probe test); the probe-on code path, if the cost is in the code
 - **why:** NT-323's implementer measured `test_the_probe_does_not_change_training_epoch_metrics_...` (marked stability
@@ -4665,7 +4687,7 @@ changes).
 **Monitor thresholds v2 on hygiene-default runs, with the gradient probe on**
 
 - **status:** todo
-- **priority / type / role:** P2 / research / implementer (the runs: experimenter)
+- **priority / type / role:** P2 / research / implementer-maths (the runs and thresholds: experimenter-maths; D-077)
 - **area:** `configs/monitor_thresholds_v2.yaml` (new, frozen), `scripts/calibrate_monitor.py`, a SPEC for the runs it
   needs
 - **depends on:** NT-323 and NT-327 (merged)
@@ -4825,7 +4847,7 @@ changes).
 
 **The gradient probe builds up to 54 backward graphs: one gradient per term, split by variable group**
 
-- **status:** done (2026-12-03), CI pending: implemented (Sonnet medium, ~185k tokens, ~56 min; `nt-340` ac300914, code b6347977, logs `runs/impl_logs/nt-340/`). One `tape.jacobian` of the stacked terms over all trainable variables (`experimental_use_pfor=False`), split by group. `probe_*` values equal the old code's within 9.8e-7 relative (250 keys). The stock tiny cell with the probe on: 141.6 s and 2.81 GB against 84.9 s and 1.38 GB off (1.67 times); before, killed above 600 s and 8 GB. The first probe step with its graph build takes about 50 s, each later one about 1.4 s. Every other probe-on test is under 4 GB. `-m stability` 19 passed; golden equal. QA: qa (Opus medium: P2 plus gradient code, one step up). Left for the lead: the PROBE_GRADIENTS text in `core/config.py` still says "about 10%" (after NT-325 merges), and a note on D-026. QA (Opus medium, ~168k tokens, ~41 min; `D:/Разобрать/nt/nt_qa/nt340/`) **PASS on 1-5**. On the default model (gru_attention, 3 horizons, the variance context on), old against new: all 125 `probe_*` keys, the 189 other keys and the final weights are bitwise equal. Through the harness in graph mode the training keys and all 230 weight datasets are bitwise equal; probe cosines differ by at most 3.2e-6 (graph-level rounding). The old probe passed 8 GB in graph mode even with LOOKBACK 60 and the GRU not unrolled. Stock tiny cell: 124.7 s and 2.84 GB on, 62.6 s off (2.0x; the implementer 1.7x). The stack-outside-the-tape mutation fails three tests. Golden equal; `-m stability` 19 passed. Merged 0972db44. The lead corrected the cost wording (the `custom_model.py` comment, the stability docstring, RUNBOOK: about 1.7-2x) and added a note to D-026. Left: the PROBE_GRADIENTS text in `core/config.py` and the generated config reference, after NT-325 merges.
+- **status:** done (2026-12-03; CI 47010990905 green on 4ae1f974): implemented (Sonnet medium, ~185k tokens, ~56 min; `nt-340` ac300914, code b6347977, logs `runs/impl_logs/nt-340/`). One `tape.jacobian` of the stacked terms over all trainable variables (`experimental_use_pfor=False`), split by group. `probe_*` values equal the old code's within 9.8e-7 relative (250 keys). The stock tiny cell with the probe on: 141.6 s and 2.81 GB against 84.9 s and 1.38 GB off (1.67 times); before, killed above 600 s and 8 GB. The first probe step with its graph build takes about 50 s, each later one about 1.4 s. Every other probe-on test is under 4 GB. `-m stability` 19 passed; golden equal. QA: qa (Opus medium: P2 plus gradient code, one step up). Left for the lead: the PROBE_GRADIENTS text in `core/config.py` still says "about 10%" (after NT-325 merges), and a note on D-026. QA (Opus medium, ~168k tokens, ~41 min; `D:/Разобрать/nt/nt_qa/nt340/`) **PASS on 1-5**. On the default model (gru_attention, 3 horizons, the variance context on), old against new: all 125 `probe_*` keys, the 189 other keys and the final weights are bitwise equal. Through the harness in graph mode the training keys and all 230 weight datasets are bitwise equal; probe cosines differ by at most 3.2e-6 (graph-level rounding). The old probe passed 8 GB in graph mode even with LOOKBACK 60 and the GRU not unrolled. Stock tiny cell: 124.7 s and 2.84 GB on, 62.6 s off (2.0x; the implementer 1.7x). The stack-outside-the-tape mutation fails three tests. Golden equal; `-m stability` 19 passed. Merged 0972db44. The lead corrected the cost wording (the `custom_model.py` comment, the stability docstring, RUNBOOK: about 1.7-2x) and added a note to D-026. Left: the PROBE_GRADIENTS text in `core/config.py` and the generated config reference, after NT-325 merges.
 - **priority / type / role:** P2 / bug / implementer (QA escalated: training code)
 - **area:** `src/neural_trade/training/custom_model.py` (`_run_gradient_probe`, about lines 813-917), tests; the cost
   statements in D-026's follow-up docs and the `experiments/stability.py` docstring
@@ -4958,6 +4980,184 @@ changes).
   is kept per value and `merge_results` reports the mix; a test with a stub trainer; the docstring fixed; fast suite,
   ruff.
 - **source:** QA of NT-331 (2026-12-03).
+
+### NT-346
+
+**The probe-value test compares against a Windows fixture: compute the old probe in the test instead**
+
+- **status:** todo
+- **priority / type / role:** P3 / test / implementer
+- **area:** `tests/test_probe_values_nt340.py`, `tests/fixtures/nt340_probe_values.json`
+- **why:** CI on 2026-12-03 (runs 46997067853 and 47007026795). The fixture was written on Windows by the old per-group
+  probe. CI's Linux kernels reduce in another order, and the cosines differ by up to 5e-4 (probe_cos_coherence_indicator
+  0.31500 against 0.31450), so the test failed there twice. The lead kept it sharp on Windows (4e-6 relative, 1e-6
+  absolute) and made it catch only gross defects elsewhere (2e-2, 2e-3); b539b0d1 and the commit after it.
+- **acceptance:** the test computes the old per-group probe (one `tape.gradient` per term per group, as at 1f97e4ce) on
+  the same tiny cell in the same process, and compares the new probe with it within float32 rounding on every
+  platform; the fixture goes (D-029: no other use); the stack-outside-the-tape mutation still fails it.
+- **source:** CI of the night of 2026-12-02/03.
+
+### NT-347
+
+**The hub's live defects found by its critique (recs 7 and 8, and the question ages)**
+
+- **status:** todo (waits for the owner's question H; the critique proposes these defect fixes to go first)
+- **priority / type / role:** P2 / bug / lead (the hub is the lead's, D-075); QA: lead-verified with a headless render
+- **area:** `docs/hub/template.html`, `content.py`, `build.py`, `scripts/sheet_sync.py`, `README.md`; the shared Doc «Стек»
+- **why:** the hub critique of 2026-12-03 (`docs/research/2026-12-03-hub-critique/`, workflow wf_ea525545-5c7, page 9) found
+  errors on the owner's page that are not design choices:
+  - two chips of the «Обучение» band sit outside it and cover lines 2-3 of the note (since commit 1f937b7f, hub v4);
+  - the tooltips name the modules `heads` and `sweeps`, which do not exist (`models/head_kit.py`, `experiments/sweep.py`);
+  - the «тормозит» line has a contrast of 4.35:1, below WCAG AA's 4.5:1;
+  - «сеть с гигиеной отстаёт на 0,012» rests on an interval that includes zero;
+  - the Холст tab promises a board read at every session start that the routine does not make;
+  - the Stack Doc lost «примерно» before 0,02 AUC and still says «Ноутбуки 00–09»;
+  - the documented Sheet route can send a payload made before the final build (rec 8);
+  - question ages are counted from the build date, so they freeze between sessions (rec 9, introduced 2026-12-03 by the lead).
+- **acceptance:** (1) a headless render at 1400 and 390 px shows every chip inside its band and no text box over another
+  (the check is scripted and its log committed); (2) every module name in ARCH exists under `src/neural_trade/`;
+  (3) the «тормозит» contrast is at least 4.5:1; (4) the 0,012 claim shows its interval or is gone; (5) the Холст promise
+  is true or reworded, as question H decides; (6) the Doc's two facts are corrected; (7) `sheet_sync.py` refuses a payload
+  whose build hash differs from the current build; (8) question ages count to the viewer's date.
+- **source:** the hub critique, recs 7, 8 and part of 9.
+
+### NT-348
+
+**CI's `unit` job takes 40-53 minutes, against about 18 in OPERATING_MODEL: the 30-minute clause trips on every push**
+
+- **status:** todo (filed 2026-12-03 by the lead)
+- **priority / type / role:** P2 / test infrastructure / implementer; QA: `qa` (it changes what CI runs)
+- **area:** `.github/workflows/ci.yml`, `pytest.ini` / `pyproject.toml` markers, the slowest tests; OPERATING_MODEL "Test tiers"
+- **why:** the `unit` job ran 52.9 minutes on b8144e2c (run 47067420819, 08:32-09:25 UTC), and the 2311b06c run took about
+  40 minutes (run 47054006884). OPERATING_MODEL "Test tiers" says about 18 minutes, and the definition of done keeps an item
+  in progress when CI has not finished 30 minutes after the push. Recent items added heavy tests, for example the NT-340 probe
+  test (116 s locally) and the NT-325 preflight census (about 23 s cold). The job prints no per-test durations, so the cause
+  is not measured yet.
+- **acceptance:** (1) the `unit` job prints the slowest tests (`--durations=25`), and the first run's list is committed under
+  `runs/impl_logs/nt-348/`; (2) the job finishes in under 30 minutes on three consecutive pushes to `remediation/plan`, or the
+  lead records the measured duration in OPERATING_MODEL "Test tiers" and asks the owner to change the 30-minute clause;
+  (3) a test leaves the fast suite only for the `slow` marker (nightly and the lead's per-batch run, D-059), and no test is
+  deleted without the D-029 evidence; (4) the fast suite's local wall time with `-n 8` is not slower.
+- **source:** the lead's CI watch of 2026-12-03 (the curl jobs call in RUNBOOK "CI").
+
+### NT-349
+
+**The hub's data model (phase P0): standard schemas, one generator from repository files, tolerances, the roles registry**
+
+- **status:** in-progress (2026-12-03 evening): `implementer` (Opus medium) on `nt-349` from 45946645, worktree
+  `D:/Разобрать/nt/nt_349` (filed the same day by the lead; the owner approved G0, D-079)
+- **priority / type / role:** P1 / feature / implementer; QA: `qa` (owner-visible numbers)
+- **area:**
+  - new: `docs/hub/schema/*.schema.json`, `docs/hub/model.py`, `docs/hub/roles.json`, `docs/hub/delegation.json`,
+    `tests/test_hub_model.py`;
+  - changed: `docs/hub/build.py` (it calls the model and keeps its checks), `docs/hub/README.md`;
+  - `docs/presentation/hub_vision/data_gen.py` may become a thin reader of the model.
+- **why:**
+  - Phase P0 of the hub vision board (G0 approved, D-079).
+  - Today the concept's facts come from an ad hoc presentation script (`docs/presentation/hub_vision/data_gen.py`).
+    The hub needs one validated model that every module reads. That is also the round-5 G0 debt: one count model
+    shared by every screen.
+- **acceptance:**
+  1. `docs/hub/model.py` writes `docs/hub/data/model.json` from repository files only, and nothing from outside the
+     repository enters it. Its sources:
+     - STATUS; `docs/hub/data/backlog_items.json`; BACKLOG; DECISIONS; ROADMAP; OPERATING_MODEL;
+     - `configs/default.yaml`; the frontmatter of `.claude/agents/*.md`; `docs/hub/content.py`;
+     - `roles.json`, `delegation.json`; `git ls-files runs`.
+  2. JSON Schemas (draft 2020-12) in `docs/hub/schema/`, and `model.json` validates against them with `jsonschema`. The
+     build fails on an error. One schema each for:
+     - an owner question (options, recommendation, default, reversible, asked);
+     - a decision (id, title, by, date, see);
+     - a milestone with its exit items;
+     - an item in flight (holder, step, waits);
+     - a RAID entry (kind, likelihood 1-3, impact 1-3, owner role, response, review date);
+     - a role (id, Russian name, holder kind `human|agent`, holder, agent file, model, effort, accountable, who may stand
+       in);
+     - a tolerance (limit, unit, source line, use per item);
+     - a network passport (name, kind, verdict, result, source);
+     - a CI run; the runs per week.
+  3. `tests/test_hub_model.py` runs in the fast suite and checks that:
+     - the model builds on the repository and validates;
+     - a mutated record fails validation (a required field removed, and a value outside its enum);
+     - every STATUS question (live and parked) is in the model with its asked date;
+     - every agent role names an existing agent file, and its model and effort equal that file's frontmatter.
+  4. The tolerances. Every numeric limit in OPERATING_MODEL "Escalate to the owner" and "Sweeps and pre-registered
+     studies", and the repair-round limit of "The work loop", is in `model.json` with its source line. Its use per item
+     is there too where STATUS records one (the GPU per item, the agent ledger).
+  5. The roles and the delegation.
+     - `docs/hub/roles.json` lists owner, lead, implementer, implementer-maths, experimenter, experimenter-maths, qa,
+       qa-deep, tracker, newcomer, owner-delegate. Each has its holder kind and holder, and the role that may stand in:
+       the owner-delegate for the owner, the newcomer test (`Explore`) for the newcomer, a person for any agent role.
+     - `docs/hub/delegation.json` has level `off`, the levels `off`, `precedent` and `precedent_and_defaults`,
+       `deadline_days` 21, and the never-list of OPERATING_MODEL "Role holders and delegation", each entry with its
+       rule.
+  6. Agent calls are counted from `.claude/agent_ledger.jsonl` entries that carry a session id. An entry without one comes
+     from running the hook by hand, and the model says so.
+  7. The concept builder (`docs/presentation/hub_vision/`) still builds, and `text_budget.py concept` passes.
+  8. The fast suite and ruff are green. `docs/hub/build.py` passes all its existing checks.
+- **source:** D-079; the board's chapter 6 (P0).
+
+### NT-350
+
+**The new hub page (phase P1): the owner's desk, the task relay, decisions, goals and milestones, health and resources, and the team with role holders**
+
+- **status:** todo (depends on NT-349)
+- **priority / type / role:** P1 / feature / implementer; QA: `qa`
+- **area:**
+  - `docs/hub/template.html`, replaced by the concept's shell;
+  - `docs/hub/viz.js`, moved from `docs/presentation/hub_vision/viz.js`, where the board and the concept then read it;
+  - `docs/hub/build.py`, `docs/hub/README.md` (the session-end routine);
+  - `docs/presentation/text_budget.py` (a `hub` profile).
+- **why:** phase P1 of the hub vision board (D-079). Gate G1 is the owner seeing the desk on real data; gate G2 is the
+  owner walking the "owner's morning" journey on the real screens.
+- **acceptance:**
+  1. `docs/hub/build.py` builds `docs/hub/out/hub.html` from `model.json`, with these modules:
+     - Стол владельца, Задачи, Решения, Цели и вехи, Здоровье и ресурсы, Команда и правила;
+     - Исследования, Модели, Новичку, Портфель show in the rail as «фаза P2» or «фаза P3» and are not built;
+     - the links to the three shared documents (План и история, Стек, Холст) stay on the page.
+  2. «С прошлого визита» counts from the viewer's last visit, kept in the browser (localStorage in try/catch). A first
+     visit counts from the last handoff commit. No personal data is embedded.
+  3. Question ages count to the viewer's date (fixes NT-347 (8)).
+  4. The checks are scripted, and their log is committed under `runs/impl_logs/nt-350/`:
+     - `text_budget.py hub` passes on every module, with the concept's budgets;
+     - one value per count key across modules;
+     - no horizontal overflow at 390 px;
+     - no console error.
+  5. The team module shows, from `roles.json` and `delegation.json`:
+     - every role's holder kind, holder, and who may stand in;
+     - the delegation level;
+     - the delegate's log, which is empty until it acts.
+  6. Every number on the page comes from `model.json` (D-074). The existing number check runs, or an equivalent check
+     against the model's sources.
+  7. The Sheet sync and the canvas snapshot keep working, and README's routine says how.
+  8. QA renders every module at 1440 and 390 px and looks at them.
+- **source:** D-079; the board's chapter 6 (P1); the concept's screens s1, s2, s4, s5, s6, s8.
+
+### NT-351
+
+**Role holders: the owner's delegate and the newcomer test (D-079)**
+
+- **status:** in-progress (2026-12-03, the lead):
+  - done: `owner-delegate.md`, `agent_guard.py` (the hook run on owner-delegate allow, Explore allow, general-purpose
+    deny), OPERATING_MODEL, question J;
+  - running: the baseline newcomer test (`Explore`) on today's docs and hub, before NT-350; it reruns at G2.
+  - The hook's self-test left three entries without a session id in the local agent ledger (19:43:05). They are kept,
+    because the ledger is an audit log, and the counts skip them (NT-349 criterion 6).
+- **priority / type / role:** P1 / governance / lead (agent files, the hook, OPERATING_MODEL); QA: `qa`, batched with
+  NT-349
+- **area:** `.claude/agents/owner-delegate.md`, `.claude/hooks/agent_guard.py`, `docs/hub/newcomer_test.md`,
+  OPERATING_MODEL "Role holders and delegation" and the models table, STATUS question J
+- **why:** the owner asked for the ability to replace people in roles with agents (D-079). Accountability stays with the
+  owner, so the owner's role is delegated within tolerances, and the newcomer's role becomes a test of the docs.
+- **acceptance:**
+  1. `owner-delegate.md` pins its model and effort, has read-only tools, and states the levels, the never-list,
+     separation of duties and the JSON record it returns.
+  2. `agent_guard.py` allows `owner-delegate`, and still denies a generic agent and Sonnet outside the tracker. This is
+     shown by running the hook on the three cases.
+  3. OPERATING_MODEL "Role holders and delegation" matches `owner-delegate.md` and `delegation.json` (NT-349).
+  4. The first newcomer test (`Explore` with `docs/hub/newcomer_test.md`) is run, and its report is committed under
+     `runs/impl_logs/newcomer/`. Every gap it reports becomes a backlog item or a docs fix.
+  5. STATUS question J (the delegation level) is asked once, with options, a recommendation and the default `off`.
+- **source:** D-079.
 
 ## Done log
 

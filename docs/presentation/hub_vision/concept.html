@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Хаб: концепт</title>
+<style>
+/*__STYLE__*/
+/* The concept of the new hub (2026-12-03, round 6: graphics first, after the owner's critique «Очень мало визуализаций
+   и графики. Перегруз текстом»). A shell for every role: a rail of modules (each a view over its own source of truth),
+   a top bar, and screens that are stations of the relays. Every screen answers its question with charts (viz.js); the
+   visible text is titles, labels and one bottom line; descriptions open in the tip (hover, focus or tap). Every count
+   comes from one model of items and questions (project.json), and every fact links to its source at the build commit. */
+:root{--mono:ui-monospace,Consolas,"Cascadia Mono",monospace;--text3:#9aa5c4}
+body{overflow-x:hidden}
+a.lk{color:inherit;text-decoration:none;border-bottom:1px dotted rgba(159,176,255,.55)}
+a.srcl{margin-left:auto;font:500 11px var(--mono);color:#9fb0ff;text-decoration:none;border:1px solid #33427a;border-radius:6px;padding:2px 6px}
+.app{position:relative;z-index:1;display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+.rail{background:rgba(9,14,32,.92);border-right:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column;gap:14px}
+.logo{font:700 15px var(--mono);color:#cfe0ff;letter-spacing:.04em;padding:4px 8px}
+.logo small{display:block;font:500 11px var(--mono);color:var(--text3);letter-spacing:.08em;text-transform:uppercase;margin-top:3px}
+.who{display:flex;align-items:center;gap:8px;background:linear-gradient(90deg,#1b2b63,#2a1e5c);border:1px solid #5566c0;border-radius:12px;padding:9px 10px;color:#fff;font-weight:600;font-size:13.5px}
+.who i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#3b4fb8;font-style:normal;font-size:12px}
+.who span{flex:1}.who b{font-weight:400;color:#cfd6ff}
+.nav h6{margin:10px 8px 4px;font:600 10.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--text3)}
+.nav a{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:9px;color:var(--text2);text-decoration:none;font-size:13.5px}
+.nav a.on{background:rgba(123,140,255,.16);color:#fff;box-shadow:inset 3px 0 0 #7b8cff}
+.nav a .bd{margin-left:auto;font:600 11px/1 var(--mono);padding:3px 6px;border-radius:999px;background:#2a3460;color:#cfd6ff}
+.nav a .bd.me{background:#8a5a14;color:#ffe2a8}
+.main{display:flex;flex-direction:column;min-width:0}
+.topbar{display:flex;align-items:center;gap:14px;padding:12px 22px;border-bottom:1px solid var(--line);background:rgba(9,14,32,.7);flex-wrap:wrap}
+.proj{display:flex;align-items:center;gap:8px;font-weight:600;color:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13.5px}
+.proj small{color:var(--text3);font-weight:400}
+.fresh{font-size:12.5px;color:var(--text3)}
+.fresh b{color:#7fe0c6;font-weight:600}
+.fresh code{font:12px var(--mono);color:#cfe0ff}
+.cbadge{font:600 11px var(--mono);color:#cfd6ff;border:1px dashed #7b8cff;border-radius:6px;padding:3px 7px}
+.srch{margin-left:auto;width:300px;border:1px solid var(--line);border-radius:10px;padding:7px 12px;color:var(--text3);font-size:13px;background:rgba(15,23,48,.8)}
+.scr{padding:18px 22px 26px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.hd{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.hd h2{margin:0;font-size:24px}
+.hd p{margin:0;color:var(--text2);font-size:14px}
+.kick{font:600 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#9fb0ff}
+.pn{background:rgba(15,23,48,.92);border:1px solid var(--line);border-radius:14px;padding:13px 15px;min-width:0}
+.pn h3{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:8px}
+.pn h3 .n{font:600 11.5px/1 var(--mono);color:#cfd6ff;background:#2a3460;border-radius:999px;padding:3px 7px}
+.pn h3 .est,.pn h3 .n.me{background:#8a5a14;color:#ffe2a8}
+.g2{display:grid;grid-template-columns:1.3fr 1fr;gap:14px}
+.g2.w11{grid-template-columns:1fr 1fr}.g2.w21{grid-template-columns:2fr 1fr}.g2.w12{grid-template-columns:1fr 1.25fr}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.hl{display:flex;gap:6px 12px;align-items:baseline;flex-wrap:wrap;border:1px solid #5566c0;background:rgba(36,53,122,.28);border-radius:12px;padding:10px 14px;font-size:14px;color:#eaf0fb}
+.hl b{color:#9fb0ff;font-weight:700}
+.hl .nx{margin-left:auto;font-size:13px;color:#ffe2a8;border:1px solid #7d6224;border-radius:8px;padding:3px 9px;background:rgba(138,90,20,.18)}
+.note{font-size:12px;color:var(--text3);margin-top:6px}
+.est{font:600 10.5px var(--mono);color:#d9c08a;border:1px dashed #7d6224;border-radius:5px;padding:1px 5px}
+.bt{display:inline-block;font:600 12.5px/1.3 inherit;color:#fff;background:linear-gradient(90deg,#24357a,#352a78);border:1px solid #5566c0;border-radius:8px;padding:6px 10px;margin-top:8px;text-decoration:none}
+.kpi .kb{font-size:26px;font-weight:700;color:#fff;line-height:1.15;white-space:nowrap}
+.kpi .kb.ok{color:#9ff0ae}.kpi .kb.bad{color:#ffb0b0}.kpi .kb.mid{color:#ffd27a}
+.kpi .kb small{font-size:14px;font-weight:600;color:var(--text2)}
+.kpi .kl{font-size:12.5px;color:var(--text2);margin:2px 0 8px}
+svg.vz{display:block;overflow:visible}
+svg.vz text{font-family:"Segoe UI",system-ui,-apple-system,sans-serif}
+svg.vz [tabindex]{outline:none}
+svg.vz [tabindex]:focus-visible>*:first-child{stroke:#8ab6ff;stroke-width:2}
+.vzbox{min-width:0}
+.vz-leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--text3);margin-top:8px}
+.vz-leg i{font-style:normal;margin-right:5px;font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.rule,.gchip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12.5px;color:var(--text2);background:rgba(20,30,64,.7)}
+.rule i{font-style:normal;color:#9fb0ff;font-weight:800}
+.gchip{cursor:help;color:#eaf0fb}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ot{border-radius:12px;border:1px solid var(--line);background:rgba(15,23,48,.9);padding:10px 12px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.ot.rec{border-color:#7b8cff;box-shadow:inset 0 0 0 1px #7b8cff;background:rgba(60,70,160,.2)}
+.ot .k{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#24357a;color:#fff;font:700 13px var(--mono)}
+.ot b{color:#fff;font-size:14px;font-weight:600}
+.ot .p{color:#9ff0ae;font-size:12.5px}.ot .m{color:#ffb0b0;font-size:12.5px}
+.ot .r{font:600 11px var(--mono);color:#9fb0ff}
+.optl{display:flex;flex-direction:column;gap:5px;margin-top:8px}
+.ol{display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:9px;background:rgba(15,23,48,.8);font-size:13px;color:var(--text2);cursor:help}
+.ol.rec{box-shadow:inset 0 0 0 1px #7b8cff;background:rgba(60,70,160,.2);color:#fff}
+.ol .k{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#24357a;color:#fff;font:700 12px var(--mono);flex:none}
+.ol .r{margin-left:auto;font:600 11px var(--mono);color:#9fb0ff;white-space:nowrap}
+.qhead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.qid{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;font:700 14px var(--mono);color:#fff;background:linear-gradient(135deg,#8a5a14,#b8862b);text-decoration:none;flex:none}
+.qhead b{font-size:16px;color:#fff}
+.qhead .age{margin-left:auto;font:600 11.5px var(--mono);color:var(--text3)}
+.pass h4{margin:0;font-size:16px;color:#fff}
+.passk{font:600 10.5px var(--mono);color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin:12px 0 4px}
+abbr.gl{text-decoration:none;border-bottom:1px dotted #9fb0ff;cursor:help}
+.pnav,.rlist{display:none}
+.cd{overflow-wrap:anywhere;hyphens:auto;border-radius:9px;padding:6px 8px;font-size:12.5px;line-height:1.3;color:var(--text);background:rgba(30,42,90,.95);border:1px solid #4b5ca8;margin-bottom:6px}
+.cd a{font:700 11.5px var(--mono);color:#9fb0ff;display:block;text-decoration:none}
+.cd.stop{border-color:#8a3434;background:rgba(80,24,30,.6)}.cd.stop a{color:#ffb0b0}
+.cd.run{border-color:#5566c0}
+.cd i{display:block;font-style:normal;color:#b7c2da;font-size:11.5px;margin-top:2px}
+.rlist h4{margin:10px 0 6px;font-size:13px;color:#fff}.rlist h4:first-child{margin-top:0}
+@media (max-width:700px){
+  .app{grid-template-columns:1fr}
+  .rail{display:none}
+  .topbar{padding:10px 14px}.srch{display:none}
+  .scr{padding:14px 14px 22px}
+  .g2,.g2.w11,.g2.w21,.g2.w12,.g3,.opts{grid-template-columns:1fr}
+  .g4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi .kb{font-size:21px}
+  .pnav{display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px 10px;border-bottom:1px solid var(--line);background:rgba(9,14,32,.85)}
+  .pnav a{font-size:12.5px;color:var(--text2);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 9px;background:rgba(20,30,64,.7)}
+  .pnav a.on{color:#fff;border-color:#7b8cff;background:rgba(123,140,255,.22)}.pnav a b{color:#ffe2a8;font-weight:600}
+  .pnav .who2{color:#cfd6ff;font-weight:600;border-style:dashed}
+  .hl .nx{margin-left:0}
+  .hd h2{font-size:21px}
+  .desk-only{display:none}.rlist{display:block}
+}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div class="app">
+  <aside class="rail">
+    <div class="logo">neural_trade<small>пункт управления</small></div>
+    <div class="who" id="who"></div>
+    <nav class="nav" id="nav"></nav>
+  </aside>
+  <div class="main">
+    <div class="topbar">
+      <div class="proj" id="proj">neural_trade</div>
+      <div class="fresh" id="fresh"></div>
+      <span class="cbadge">концепт</span>
+      <div class="srch">Найти задачу, решение, прогон, модель…</div>
+    </div>
+    <nav class="pnav" id="pnav" aria-label="Разделы"></nav>
+    <main class="scr" id="screen"></main>
+  </div>
+</div>
+<div class="tip" id="tip"></div>
+<script>
+const DATA = /*__DATA__*/{};
+(function(){
+"use strict";
+/*__HELPERS__*/
+/*__VIZ__*/
+const P = DATA.project, OW = DATA.owner_work, PF = DATA.portfolio, GH = DATA.gh, K = V.K;
+const NOW = new Date(DATA.now + "T12:00:00");
+const esc = V.esc;
+const days = iso => Math.max(0, Math.round((NOW - new Date(iso + "T12:00:00")) / 864e5));
+const plural = (n, a, b, c) => { const x = n % 10, y = n % 100; return x === 1 && y !== 11 ? a : (x >= 2 && x <= 4 && (y < 12 || y > 14) ? b : c); };
+const dn = n => `${n} ${plural(n, "день", "дня", "дней")}`;
+const dd = (iso, m) => new Date(iso + "T12:00:00").toLocaleDateString("ru-RU", {day: "numeric", month: m || "long"});
+const L = (path, text, cls) => `<a class="${cls || "lk"}" href="${GH}${path}" target="_blank" rel="noopener">${text}</a>`;
+const SRC = (path, label) => L(path, "↗ " + label, "srcl");
+const REPO = GH.split("/blob/")[0];
+const item = id => L("docs/BACKLOG.md#" + id.toLowerCase(), id);
+const live = P.questions.filter(q => q.state === "live"), parked = P.questions.filter(q => q.state === "parked");
+const BL = P.backlog;
+const RU = {"NT-326": "Контракт обучения, часть 2", "NT-329": "Скорость обучения по замеру", "NT-333": "Пороги тревог, версия 2",
+  "NT-334": "Выключатель мониторинга", "NT-336": "Найти замедление шага", "NT-335": "Расхождение потерь между запусками", "NT-347": "Дефекты хаба",
+  "NT-338": "Доработка после проверки", "NT-342": "Доработка после проверки", "NT-345": "Доработка после проверки", "NT-051": "Первый прогон стенда устойчивости",
+  "NT-050": "Первый большой перебор", "NT-039": "Веса потерь по градиентам", "NT-052": "Проверка на четырёх горизонтах", "NT-045": "Наложения ноутбуков",
+  "NT-060": "Набор для обучения без фиксированного окна", "NT-061": "Решение о быстрой арифметике видеокарты (TF32)",
+  "NT-346": "Тест замера градиентов: сравнивать с расчётом в самом тесте"};
+const MVPRU = {"MVP-1": "Структура и движок", "MVP-2": "Панель и сравнение", "MVP-3": "Устойчивость обучения", "MVP-4": "Общность", "MVP-5": "Наглядность", "MVP-6": "Каталог индикаторов"};
+const DRU = {"D-066": "«Нет сигнала» вместо ложной уверенности", "D-067": "Трек торгового стола", "D-068": "Стек стола в своём окружении",
+  "D-069": "Перепроверка точности сетей", "D-070": "Вердикт — три запуска на отрезок", "D-071": "Решения тактической сессии", "D-072": "Ночь по воронке",
+  "D-073": "Гигиена сети — по умолчанию", "D-074": "Математика обучения под контролем", "D-075": "Хаб документации", "D-076": "Ночь работы по бэклогу",
+  "D-077": "Математика — Opus max; Sonnet — только наблюдатель прогонов и мелкие правки"};
+const DEF = {J: ["делегат выключен", "two"], I: ["доска остаётся проектом; хаб работает как сейчас", "two"], H: ["хаб остаётся как есть", "two"], G: ["шаг остаётся медленнее", "two"], D: ["остаёмся на гигиене", "one"],
+  F: ["автопилот только останавливает", "two"], A: ["команды задают путь вручную", "two"], B: ["длинный файл с оговоркой", "two"]};
+const GLOSS = P.glossary.concat([["σ", "Разброс: насколько далеко цена может уйти за горизонт."],
+  ["EWMA", "Экспоненциальное среднее: свежие свечи весят больше старых."],
+  ["TF32", "Быстрый режим арифметики видеокарты с немного меньшей точностью."],
+  ["CI", "Автоматическая проверка кода на GitHub после каждой отправки."],
+  ["GPU", "Видеокарта: на ней обучается сеть. Время на ней ограничено правилами."],
+  ["PASS", "Проверяющий подтвердил каждый критерий своими доказательствами."]]);
+const GLP = [["AUC", /AUC/], ["HAR", /HAR/], ["σ", /σ/], ["Фолд", /[Фф]олд[а-яё]*/], ["Спирмен", /Спирмен[а-яё]*/],
+  ["Логистика", /[Лл]огистик[а-яё]*/], ["EWMA", /EWMA/], ["TF32", /TF32/], ["CI", /\bCI\b/], ["GPU", /GPU/], ["PASS", /\bPASS\b/],
+  ["Гигиена сети", /[Гг]игиен[а-яё]*/], ["Воронка", /[Вв]оронк[а-яё]*/], ["Касание барьера", /[Кк]асание барьера/], ["Семя", /[Сс]емен[а-яё]*/]];
+function glossify(root){
+  const def = new Map(GLOSS.map(([k, v]) => [k, v])), used = new Set();
+  const skip = n => n.closest("a,abbr,script,style,svg,h2,h3,.kick,code,.bt,.qid,.pnav,.gchip,.passk");
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), nodes = [];
+  while (walk.nextNode()) nodes.push(walk.currentNode);
+  for (const node of nodes){
+    if (!node.parentElement || skip(node.parentElement)) continue;
+    for (const [term, rx] of GLP){
+      if (used.has(term) || !def.has(term)) continue;
+      const m = rx.exec(node.nodeValue); if (!m) continue;
+      const after = node.splitText(m.index); after.splitText(m[0].length);
+      const ab = document.createElement("abbr"); ab.className = "gl"; ab.textContent = m[0];
+      after.parentNode.replaceChild(ab, after); used.add(term);
+      V.tip(ab, `<b>${esc(term)}</b><br>${esc(def.get(term))}`);
+      break; }
+  }
+}
+const liveQ = after => live.filter(q => !(after && q.id === "G"));
+function flight(after){ return BL.flight.map(f => { const x = Object.assign({}, f);
+  if (after && x.waits === "G"){ x.waits = null; x.holder = x.worker; x.status = "in-progress"; } return x; }); }
+const isStop = f => f.status === "blocked" || !!f.waits;
+const inProg = after => flight(after).filter(f => f.status === "in-progress").length;
+const stateOf = f => isStop(f) ? "stop" : (f.status === "in-progress" ? "run" : "queue");
+const MODS = [
+  ["Мой стол", [["s1", "Стол владельца", a => [liveQ(a).length, true, "live"]]]],
+  ["Эстафеты", [["s2", "Задачи", a => [inProg(a) + " · " + flight(a).filter(isStop).length, false, "relay"]], ["s3", "Исследования", () => ["", false]],
+                 ["s4", "Решения", a => [liveQ(a).length, true, "live"]]]],
+  ["Состояние", [["s5", "Цели и вехи", () => [P.milestones.filter(m => m.done).length + "/" + P.milestones.length, false]], ["s6", "Здоровье и ресурсы", () => ["", false]]]],
+  ["Знания", [["s7", "Модели", () => [P.networks.length, false]], ["s8", "Команда и правила", () => ["", false]], ["s10", "Новичку", () => ["", false]]]],
+  ["Портфель", [["s9", "Все проекты", () => [PF.projects.length, false]]]]];
+const ROLE_OF = {s1: ["В", "Владелец", "решает"], s2: ["Л", "Ведущий", "ведёт"], s3: ["Э", "Экспериментатор", "исследует"], s4: ["В", "Владелец", "решает"],
+  s5: ["В", "Владелец", "решает"], s6: ["Л", "Ведущий", "ведёт"], s7: ["Л", "Ведущий", "ведёт"], s8: ["Н", "Новичок", "знакомится"], s9: ["В", "Владелец", "решает"], s10: ["Н", "Новичок", "знакомится"]};
+
+function shell(id, state){
+  const r = ROLE_OF[id], after = state === "after";
+  $("#who").innerHTML = `<i>${r[0]}</i><span>Вы: ${r[1]}<br><b>${r[2]}</b></span>▾`;
+  $("#nav").innerHTML = MODS.map(([g, items]) => `<h6>${g}</h6>` + items.map(([k, name, b]) => { const [v, me, dk] = b(after);
+    return `<a class="${k === id ? "on" : ""}" href="#${k}">${name}${v !== "" ? `<span class="bd${me ? " me" : ""}"${dk ? ` data-k="${dk}" data-v="${v}"` : ""}>${v}</span>` : ""}</a>`; }).join("")).join("");
+  $("#pnav").innerHTML = `<a class="who2" href="#${id}">Вы: ${r[1]} ▾</a>` + MODS.flatMap(([, items]) => items).map(([k, name, b]) => { const [v, me] = b(after);
+    return `<a class="${k === id ? "on" : ""}" href="#${k}">${name}${v !== "" ? ` <b${me ? "" : ' style="color:#cfd6ff"'}>${v}</b>` : ""}</a>`; }).join("");
+  const nOther = PF.projects.length - 1;
+  $("#proj").innerHTML = `neural_trade <small>▾ ещё ${nOther} ${plural(nOther, "проект", "проекта", "проектов")}</small>`;
+  $("#fresh").innerHTML = `собрано <b>${dd(DATA.now)}</b> из коммита <code>${esc(DATA.sha)}</code>`;
+}
+
+// ---- small HTML pieces: the screen header, the bottom line, a panel, a KPI tile
+const HD = (kick, title, sub) => `<div class="hd"><span class="kick">${kick}</span><h2>${title}</h2>${sub ? `<p>${sub}</p>` : ""}</div>`;
+const HL = (main, nx) => `<div class="hl"><b>Главное:</b><span>${main}</span>${nx ? `<span class="nx">${nx}</span>` : ""}</div>`;
+const PN = (title, id, src, extra) => `<section class="pn"><h3>${title}${src || ""}</h3><div id="${id}" class="vzbox"></div>${extra || ""}</section>`;
+const KPI = (big, label, id, dk, cls) => `<section class="pn kpi"><div class="kb ${cls || ""}"${dk ? ` data-k="${dk[0]}" data-v="${dk[1]}"` : ""}>${big}</div><div class="kl">${label}</div><div id="${id}" class="vzbox"></div></section>`;
+const RULES = rs => `<div class="chips">${rs.map(([i, t, tp]) => `<span class="rule" data-tip="${esc(tp || "")}"><i>${i}</i>${t}</span>`).join("")}</div>`;
+const tipRules = root => root.querySelectorAll(".rule[data-tip]").forEach(e => { if (e.dataset.tip) V.tip(e, esc(e.dataset.tip)); });
+const STL = k => V.ST[k];
+const stLegend = (el, keys) => V.legend(el, keys.map(k => [STL(k)[2], STL(k)[0], STL(k)[1]]));
+function tipQ(q){ const df = DEF[q.id] || ["—", "two"];
+  return `<b>${q.id}. ${esc(q.title)}</b><br>тормозит: ${esc(q.blocks)}<br>${q.options.map(o => `${o.rec ? "<b>" : ""}${o.key}) ${esc(o.text)}${o.rec ? " — рекомендую</b>" : ""}`).join("<br>")}<br>без ответа: ${esc(df[0])}<br>${df[1] === "two" ? "↺ можно пересмотреть" : "⚠ трудно отменить"} · ответ — в чате, например «${q.id}: a»`; }
+const tokensK = () => P.ledger.reduce((a, r) => a + r.tokens_k, 0);
+const CIH = () => P.ci_hist.map(c => ({ok: c.ok, tip: `<b>${c.ok ? "✓ зелёный" : "▲ красный"}</b> · коммит ${c.sha}${c.run ? `<br>запуск ${c.run}` : ""}`}));
+
+// age chart of the owner's questions: live as bars, parked as hollow dots on the same day scale
+function ageChart(el, lv, pk){
+  const all = lv.concat(pk), mx = Math.max(7, ...all.map(q => days(q.asked))), rh = 28, top = 4, stack = {};
+  pk.forEach(q => { const d = days(q.asked); stack[d] = (stack[d] || 0) + 1; });
+  const band = pk.length ? 26 + Math.max(...Object.values(stack)) * 7 : 0;
+  const v = V.svg(el, top + lv.length * rh + band + 24), W = v.W, lw = Math.min(250, Math.round(W * (W < 420 ? 0.46 : 0.42))), x0 = lw + 8, x1 = W - 58;
+  const X = d => x0 + (x1 - x0) * d / mx;
+  const tstep = [7, 14, 28].find(t => (x1 - x0) * t / mx >= 40) || 28;
+  for (let t = 0; t <= mx; t += tstep){ V.s("line", {x1: X(t), x2: X(t), y1: top, y2: v.H - 22, stroke: K.grid}, v);
+    V.T(v, X(t), v.H - 6, t ? t + " дн" : "0", {a: "middle", fs: 10.5, c: K.mute}); }
+  lv.forEach((q, i) => { const y = top + i * rh, cy = y + rh / 2, g = V.s("g", null, v), d = days(q.asked), df = DEF[q.id] || ["", "two"];
+    V.s("rect", {x: 0, y, width: W, height: rh, fill: "transparent"}, g);
+    V.rrect(g, 0, cy - 10, 26, 20, 5, {fill: K.owner}); V.T(g, 13, cy + 4.5, q.id, {a: "middle", fs: 12, fw: 800, c: "#0b1020"});
+    V.T(g, 34, cy + 4.5, V.cut(q.title, lw - 40, 12.5), {fs: 12.5, c: K.ink});
+    if (d) V.bar(g, x0, cy - 4, X(d) - x0, 8, K.owner); else V.s("circle", {cx: x0 + 3, cy, r: 3, fill: K.owner}, g);
+    V.T(g, (d ? X(d) : x0 + 3) + 8, cy + 4.5, (d ? dn(d) : "сегодня") + (df[1] === "two" ? " ↺" : " ⚠"), {fs: 12, fw: 600, c: K.ink});
+    V.tip(g, tipQ(q)); });
+  if (!pk.length) return v;
+  const py = top + lv.length * rh + band - 8, g2 = V.s("g", null, v), seen = {};
+  V.T(g2, 0, py + 4, `отложены: ${pk.length}`, {fs: 12, fw: 600, c: K.ink2});
+  V.s("line", {x1: x0, x2: x1, y1: py + 6, y2: py + 6, stroke: K.grid, "stroke-dasharray": "2 3"}, g2);
+  pk.forEach(q => { const d = days(q.asked), k = (seen[d] = (seen[d] || 0) + 1) - 1, g = V.s("g", null, v);
+    V.s("circle", {cx: X(d), cy: py - k * 7, r: 4.5, fill: "none", stroke: K.mute, "stroke-width": 1.6}, g);
+    V.tip(g, `<b>${esc(q.id)}</b> · отложен · ${esc(q.title)}<br>ждёт ${dn(d)}`); });
+  return v; }
+
+// the six MVP milestones as cards of exit items, coloured by state
+function milesChart(el){
+  const M = P.milestones, v = V.svg(el, 10), W = v.W, n = M.length, per = Math.max(1, Math.min(n, Math.floor(W / 150))), gap = 10,
+    cw = (W - gap * (per - 1)) / per, sz = 21, sg = 4, inPer = Math.max(1, Math.floor((cw - 16 + sg) / (sz + sg)));
+  const rowsOf = m => Math.ceil(m.items.length / inPer), ch = 64 + Math.max(...M.map(rowsOf)) * (sz + sg) + 24, lines = Math.ceil(n / per);
+  V.fit(v, lines * ch + (lines - 1) * gap);
+  M.forEach((m, i) => { const x = (i % per) * (cw + gap), y = Math.floor(i / per) * (ch + gap), stuck = m.open.some(o => o.status === "blocked");
+    const st = m.done ? "done" : (stuck ? "stop" : "run"), dnN = m.items.filter(o => o.status === "done").length;
+    V.rrect(v, x, y, cw, ch, 12, {fill: "#0d1533", stroke: m.done ? K.good : (stuck ? K.bad : K.grid), "stroke-width": 1.4});
+    V.T(v, x + 10, y + 22, m.id, {fs: 13.5, fw: 800, c: K.ink}); V.T(v, x + cw - 10, y + 22, `${dnN}/${m.items.length}`, {a: "end", fs: 13, fw: 700, c: m.done ? K.goodT : K.ink});
+    V.T(v, x + 10, y + 40, V.cut(MVPRU[m.id] || m.name, cw - 20, 11.5), {fs: 11.5, c: K.ink2});
+    m.items.forEach((o, k) => { const s = o.off ? "off" : (o.status === "done" ? "done" : o.status === "blocked" ? "stop" : o.status === "in-progress" ? "run" : "queue");
+      const [col, sym, word] = V.ST[s], cx = x + 10 + (k % inPer) * (sz + sg), cy = y + 52 + Math.floor(k / inPer) * (sz + sg), g = V.s("g", null, v), hol = s === "queue" || s === "off";
+      V.rrect(g, cx, cy, sz, sz, 4, {fill: hol ? "none" : col, stroke: col, "stroke-width": 1.5, "stroke-dasharray": s === "off" ? "3 2" : null});
+      V.T(g, cx + sz / 2, cy + sz / 2 + 4, sym, {a: "middle", fs: 10, fw: 800, c: hol ? col : "#0b1020"});
+      V.tip(g, `<b>${o.id}</b> · ${word}<br>${esc(RU[o.id] || o.title || "")}`); });
+    V.T(v, x + 10, y + ch - 10, m.done ? "✓ закрыта" : (stuck ? "▲ стоит" : "◐ открыта"), {fs: 11.5, fw: 700, c: m.done ? K.goodT : (stuck ? K.badT : K.warnT)}); });
+  return v; }
+
+// the task relay as a chart: rows are roles, columns are steps, tokens are items
+const STEPS = [["idea", "Идея"], ["crit", "Критерии"], ["impl", "Реализация"], ["qa", "Проверка"], ["fix", "Ремонт"], ["merge", "Слияние и CI"], ["done", "Готово"]];
+const ROWS = [["owner", "Владелец", "решает"], ["lead", "Ведущий", "критерии, слияние"], ["impl", "Исполнитель", "код и тесты"], ["exp", "Экспериментатор", "прогоны GPU"], ["qa", "Проверка", "никогда не автор"]];
+const WIP = {impl: "≤ 1 на слот", qa: "1 проход", fix: "≤ 2 раунда"};
+function why(f){ if (f.waits) return `ждёт ответа ${f.waits}`; if (f.status === "blocked") return (f.id === "NT-335" ? "две попытки без успеха" : "стоит") + " · решает ведущий";
+  if (f.status === "in-progress") return f.step === "fix" ? "ремонт после проверки" : "в работе"; return "очередь"; }
+function relayChart(el, F){
+  const v = V.svg(el, 10), W = v.W, lw = 122, top = 40, rh = 66, cw = (W - lw) / STEPS.length, th = 22;
+  V.fit(v, top + ROWS.length * rh);
+  STEPS.forEach(([sk, sn], j) => { const x = lw + j * cw + cw / 2; V.T(v, x, 14, V.cut(sn, cw - 4, 12), {a: "middle", fs: 12, fw: 700, c: K.ink2});
+    if (WIP[sk]) V.T(v, x, 30, V.cut(WIP[sk], cw - 2, 10.5), {a: "middle", fs: 10.5, c: "#d9c08a"}); });
+  ROWS.forEach(([rk, rn, rs], i) => { const y = top + i * rh;
+    V.rrect(v, 0, y + 3, lw - 8, rh - 6, 9, {fill: rk === "owner" ? "rgba(210,142,5,.16)" : "#0d1533", stroke: rk === "owner" ? K.owner : K.grid});
+    V.T(v, 10, y + rh / 2 - 1, rn, {fs: 13, fw: 700, c: K.ink}); V.T(v, 10, y + rh / 2 + 15, rs, {fs: 10.5, c: K.mute});
+    STEPS.forEach(([sk], j) => { const x = lw + j * cw; V.rrect(v, x + 2, y + 3, cw - 4, rh - 6, 8, {fill: rk === "owner" ? "rgba(210,142,5,.07)" : "rgba(15,23,48,.6)"});
+      const here = F.filter(f => f.holder === rk && f.step === sk), show = here.length > 2 ? here.slice(0, 1) : here;
+      show.forEach((f, k) => { const st = stateOf(f), [col, sym] = V.ST[st], ty = y + 9 + k * (th + 5), g = V.s("g", null, v), hol = st === "queue";
+        V.rrect(g, x + 6, ty, cw - 12, th, 7, {fill: hol ? "none" : col, "fill-opacity": hol ? 1 : 0.85, stroke: col, "stroke-width": 1.4});
+        if (f.waits) V.s("circle", {cx: x + 14, cy: ty + th / 2, r: 4.5, fill: K.owner, stroke: "#0b1020", "stroke-width": 1.2}, g);
+        V.T(g, x + (f.waits ? 22 : 12), ty + th / 2 + 4.5, V.cut(sym + " " + f.id, cw - (f.waits ? 30 : 20), 11.5), {fs: 11.5, fw: 700, c: hol ? K.ink : "#0b1020"});
+        V.tip(g, `<b>${f.id}</b> ${esc(RU[f.id] || f.title)}<br>шаг: ${STEPS.find(s => s[0] === f.step)[1]} · ${why(f)}`); });
+      if (here.length > 2){ const rest = here.slice(1), ty = y + 9 + th + 5, g = V.s("g", null, v);
+        V.rrect(g, x + 6, ty, cw - 12, th, 7, {fill: "none", stroke: K.queue, "stroke-dasharray": "3 2"});
+        V.T(g, x + 12, ty + th / 2 + 4.5, `+${rest.length} ○`, {fs: 11.5, fw: 700, c: K.ink2});
+        V.tip(g, rest.map(f => `<b>${f.id}</b> ${esc(RU[f.id] || f.title)} · ${why(f)}`).join("<br>")); }
+      if (rk === "lead" && sk === "done"){ const g = V.s("g", null, v), ty = y + 9;
+        V.rrect(g, x + 6, ty, cw - 12, th, 7, {fill: "none", stroke: K.good, "stroke-dasharray": "3 2"});
+        V.T(g, x + 12, ty + th / 2 + 4.5, `✓ ${BL.done_recent.length}`, {fs: 11.5, fw: 700, c: K.goodT});
+        V.tip(g, `<b>Готово с 27 ноября: ${BL.done_recent.length}</b><br>${BL.done_recent.map(x => x.id).join(", ")}`); } }); });
+  return v; }
+function relayList(el, F){ const SN = Object.fromEntries(STEPS);
+  el.innerHTML = ROWS.map(([rk, rn]) => { const here = F.filter(f => f.holder === rk); if (!here.length) return "";
+    return `<h4>${rn}</h4>` + here.map(f => `<div class="cd ${stateOf(f) === "stop" ? "stop" : (stateOf(f) === "run" ? "run" : "")}">${item(f.id)}${esc(RU[f.id] || "")}<i>${SN[f.step]} · ${why(f)}</i></div>`).join(""); }).join(""); }
+
+// ---------------------------------------------------------------- screens
+function s1(el){
+  const ad = ((OW.projects || {}).neural_trade || {}).active_dates || [], prev = ad.filter(d => d < DATA.now).pop() || "2026-11-27";
+  const doneN = BL.done_recent.filter(x => x.date > prev).length, F = flight(), stop = F.filter(isStop), ok = P.ci_hist.length && P.ci_hist[P.ci_hist.length - 1].ok;
+  el.innerHTML = HD("станция: решения", "Стол владельца", `с прошлого визита, ${dd(prev)}`) +
+  `<div class="g4">${KPI(`✓ ${doneN}`, "готово с визита", "k1", null, "ok")}${KPI(`<span data-k="inprog" data-v="${inProg(false)}">■ ${inProg(false)}</span> · <span data-k="stop" data-v="${stop.length}">▲ ${stop.length}</span>`, "в работе · стоят", "k2")}
+    ${KPI(ok ? "● зелёный" : "▲ красный", "CI, последние проверки", "k3", null, ok ? "ok" : "bad")}${KPI(`≈${ru(tokensK() / 1000, 1)} <small>млн</small>`, "токенов агентов за ночь", "k4")}</div>
+  <div class="g2">${PN(`Ждёт вас <span class="n me" data-k="live" data-v="${live.length}">${live.length}</span>`, "ages", SRC("docs/STATUS.md", "STATUS"), '<div class="note">↺ можно пересмотреть · ⚠ трудно отменить · подробности — наведите или коснитесь</div>')}
+    <div class="col">${PN("Цель MVP: лучше простых моделей", "goal", SRC("docs/STATUS.md", "качество"), '<div class="chips" style="margin-top:8px"><span class="rule"><i>○</i>направление — вровень с логистикой</span></div>')}${PN("Вехи MVP", "miles1", SRC("docs/ROADMAP.md", "ROADMAP"))}</div></div>`;
+  const byDay = {}; BL.done_recent.forEach(x => { byDay[x.date] = (byDay[x.date] || []).concat(x.id); });
+  const d7 = Array.from({length: 7}, (_, i) => { const d = new Date(NOW.getTime() - (6 - i) * 864e5).toISOString().slice(0, 10); return {v: (byDay[d] || []).length, tip: `<b>${dd(d)}</b>: готово ${(byDay[d] || []).length}<br>${(byDay[d] || []).join(", ")}`}; });
+  V.spark($("#k1"), d7, {first: "7 дн назад", last: "сегодня"});
+  V.waffle($("#k2"), F.map(f => { const st = stateOf(f), [c, sym, w] = V.ST[st]; return {color: f.waits ? K.owner : c, sym, hollow: st === "queue", tip: `<b>${f.id}</b> ${esc(RU[f.id] || f.title)}<br>${w} · ${why(f)}`}; }), {size: 17});
+  V.strip($("#k3"), CIH(), {lastText: P.ci.sha});
+  V.spark($("#k4"), P.ledger.map(r => ({v: r.tokens_k, tip: `<b>${r.item}</b>: ${ru(r.tokens_k / 1000, 2)} млн токенов`})), {color: K.run, first: "по задачам ночи"});
+  ageChart($("#ages"), live, parked);
+  const h = P.vs_har; V.forest($("#goal"), [
+    {label: "Сеть против HAR", sub: `разброс, ${h.cells} прогона`, est: (h.gap[0] + h.gap[1]) / 2, lo: h.gap[1], hi: h.gap[0], bad: true, verdict: "▲ уступает",
+     tip: `<b>Прогноз разброса против HAR</b><br>разница Спирмена от ${ru(h.gap[0], 3)} до ${ru(h.gap[1], 3)}, z от ${h.z[0]} до ${h.z[1]}<br>на ${h.cells} сохранённых прогонах (STATUS, NT-309)<br>отрезок — диапазон по прогонам, точка — его середина`}],
+    {d: 3, fmt: t => ru(t, 2)});
+  milesChart($("#miles1"));
+}
+
+function s2(el, state){
+  const after = state === "after", F = flight(after), stop = F.filter(isStop);
+  el.innerHTML = HD("эстафета задач", "Задачи: у кого мяч", "строка — роль, столбец — шаг") +
+  HL(`${stop.length} ${plural(stop.length, "стоит", "стоят", "стоят")}, ${stop.filter(f => f.waits).length} ждут вас; в работе ${inProg(after)}`, `ведущий: ${item("NT-326")} — ремонт`) +
+  `<div class="g2 w21"><section class="pn"><div id="relay" class="vzbox desk-only"></div><div class="rlist" id="rlist"></div><div id="leg2"></div></section>
+    <div class="col">${PN(`Стоят <span class="n" data-k="stop" data-v="${stop.length}">${stop.length}</span>`, "stopw", SRC("docs/BACKLOG.md", "BACKLOG"))}
+      ${PN("С первого раза", "first", SRC("docs/DECISIONS.md", "D-077"))}${PN("Токены на задачу, млн", "tok2", SRC("docs/STATUS.md", "журнал"), '<div id="leg2b"></div>')}</div></div>` +
+  RULES([["⇄", "проверяет не автор"], ["2×", "два ремонта — «стоит»", "Два ремонта без успеха — задача «стоит» и возвращается к ведущему."], ["∑", "математика — Opus max", "D-077: maths items go to implementer-maths and experimenter-maths."], ["✓", "готово = PASS + CI"]]);
+  relayChart($("#relay"), F); relayList($("#rlist"), F); stLegend($("#leg2"), ["run", "queue", "stop", "owner", "done"]);
+  V.waffle($("#stopw"), stop.map(f => ({color: f.waits ? K.owner : K.bad, sym: f.waits ? "●" : "▲", tip: `<b>${f.id}</b> ${esc(RU[f.id] || f.title)}<br>${why(f)}`})), {size: 22});
+  const Q = P.qa_first; V.stack100($("#first"), [
+    {label: "Эта сессия", sub: `${Q.session[1]} задач`, parts: [{v: Q.session[1] - Q.session[0], color: K.good, label: `✓ ${Q.session[1] - Q.session[0]}`, tip: `прошли проверку с первого раза: ${Q.session[1] - Q.session[0]} из ${Q.session[1]}`}, {v: Q.session[0], color: K.bad, label: `▲ ${Q.session[0]}`, tip: `провалили первый раунд: ${Q.session[0]} из ${Q.session[1]}`}]},
+    {label: "До неё", sub: `${Q.before[1]} задач`, parts: [{v: Q.before[1] - Q.before[0], color: K.good, label: `✓ ${Q.before[1] - Q.before[0]}`, tip: `с первого раза: ${Q.before[1] - Q.before[0]} из ${Q.before[1]}`}, {v: Q.before[0], color: K.bad, label: `▲ ${Q.before[0]}`, tip: `провалили первый раунд: ${Q.before[0]} из ${Q.before[1]}`}]}]);
+  const tk = P.ledger.map(r => r.tokens_k).sort((a, b) => a - b), med = (tk[(tk.length - 1) >> 1] + tk[tk.length >> 1]) / 2;
+  V.bars($("#tok2"), P.ledger.slice().sort((a, b) => b.tokens_k - a.tokens_k).map(r => ({label: r.item, value: r.tokens_k, text: ru(r.tokens_k / 1000, 2),
+    color: r.fails ? K.warn : K.run, tip: `<b>${r.item}</b>: ${ru(r.tokens_k / 1000, 2)} млн токенов<br>исполнитель ${ru(r.impl_k / 1000, 2)}, проверка ${ru(r.qa_k / 1000, 2)}<br>раундов с FAIL: ${r.fails}`})),
+    {labelW: 70, rowH: 22, valW: 44, target: med, targetText: `медиана ${ru(med / 1000, 2)} млн`});
+  V.legend($("#leg2b"), [["был провал проверки", K.warn, "■"], ["без провала", K.run, "■"]]);
+  tipRules(el);
+}
+
+function s3(el){
+  const g = P.health.gpu || [0, 0], R = p => GH + "runs/experiments/" + p + "/REPORT.md", sz = P.d073_size, dr = P.d073_dir;
+  el.innerHTML = HD("эстафета исследования", "Исследования", "от гипотезы до вердикта") +
+  HL("размер движения — подтверждено, направление — нет; сеть вровень с простыми моделями", `экспериментатор: ${item("NT-333")}`) +
+  PN("Воронка: где каждая гипотеза", "fun", SRC("docs/OPERATING_MODEL.md", "правила воронки")) +
+  `<div class="g2">${PN("Гигиена против прежней сети · 97,5%", "for3", SRC("docs/DECISIONS.md", "D-073"), `<div class="passk">вердикт: ${P.d073_design[0]} отрезков × ${P.d073_design[1]} запуска</div><div id="des3" class="vzbox"></div>`)}
+    <div class="col">${PN("GPU задачи NT-336", "gpu3", SRC("docs/STATUS.md", "STATUS"), `<a class="bt" href="${GH}notebooks/10_live_training_panel.ipynb" target="_blank" rel="noopener">живая панель обучения — ноутбук 10 →</a>`)}
+      ${PN("Прогоны по неделям", "runs3", SRC("runs/EXTERNAL_RUNS.md", "runs/"))}</div></div>` +
+  RULES([["▤", "план — до GPU"], ["⊘", "тест ничего не выбирает"], ["3×", "три запуска на отрезок", "D-070: at least 3 seeds per judgement fold."]]);
+  const nm = n => (P.networks.find(x => x.name.startsWith(n)) || {result: ""}).result;
+  V.columns2($("#fun"), [
+    {name: "1 · Процессор", sub: "минуты, без плана", items: [{label: "Банк средних", color: K.queue, sym: "○", tip: `<b>Банк заранее посчитанных средних</b><br>не берём: ${esc(nm("Банк тёплых"))}`}]},
+    {name: "2 · Экран GPU", sub: "1 запуск на отрезок", items: [{label: "Размер сети", color: K.queue, sym: "○", tip: "<b>Размер сети</b><br>неопределённо: остаётся как есть (capacity_v1)"}]},
+    {name: "3 · Подтверждение", sub: "3 запуска, свежие отрезки", items: [
+      {label: "Гигиена сети", color: K.good, sym: "✓", sel: true, tip: `<b>Гигиена сети</b> → по умолчанию (D-073)<br>размер +${ru(sz[0], 3)} [${ru(sz[1], 3)}…${ru(sz[2], 3)}] — подтверждено<br>направление +${ru(dr[0], 3)} [${ru(dr[1], 3)}…${ru(dr[2], 3)}] — нет`},
+      {label: "Обрезка потерь", color: K.good, sym: "✓", tip: "<b>Обрезка лишних членов потерь</b><br>принято (loss_prune_v1, D-057)"},
+      {label: "Якорь с размахом", color: K.good, sym: "✓", tip: `<b>Якорь с размахом · процессор</b><br>${esc(nm("Якорь").split(". Работают")[0])}`}]},
+    {name: "4 · Сейф", sub: "один взгляд", items: [], empty: "ещё не открывали"}], {funnel: true, tokH: 28});
+  V.forest($("#for3"), [
+    {label: "Размер движения", sub: "Спирмен σ с |движением|", est: sz[0], lo: sz[1], hi: sz[2], min: P.d073_size_min, ok: true, verdict: "✓ подтверждено",
+     tip: `<b>Размер движения</b>: +${ru(sz[0], 4)}<br>97,5%: +${ru(sz[1], 4)} … +${ru(sz[2], 4)}<br>порог, записанный до прогонов: +${ru(P.d073_size_min, 3)}<br>${P.d073_design[0]} отрезков Binance × ${P.d073_design[1]} запуска`},
+    {label: "Направление", sub: "AUC, среднее h0–h2", est: dr[0], lo: dr[1], hi: dr[2], min: dr[3], ok: false, verdict: "○ не подтверждено",
+     tip: `<b>Направление</b>: +${ru(dr[0], 4)}<br>97,5%: +${ru(dr[1], 4)} … +${ru(dr[2], 4)}<br>нижняя граница ниже порога +${ru(dr[3], 3)} — не подтверждено`}], {d: 3, fmt: t => ru(t, 2)});
+  V.waffle($("#des3"), Array.from({length: P.d073_design[0] * P.d073_design[1]}, (_, i) => ({color: K.lead, sym: "",
+    tip: `отрезок ${i % P.d073_design[0] + 1}, запуск ${Math.floor(i / P.d073_design[0]) + 1}`})), {cols: P.d073_design[0], size: 28});
+  V.bullet($("#gpu3"), {value: g[0], max: g[1], valueText: `${ru(g[0], 2)} из ${ru(g[1], 0)} ГПУ-часов`, maxText: "лимит задачи", tip: "<b>NT-336</b>: лимит одной задачи — 3 ГПУ-часа<br>дальше — только после ответа G"});
+  const wk = P.runs_by_week, t0 = new Date(wk[0].week + "T12:00:00"), t1 = new Date(wk[wk.length - 1].week + "T12:00:00"), byW = Object.fromEntries(wk.map(w => [w.week, w.n])), rows = [];
+  for (let t = t0; t <= t1; t = new Date(t.getTime() + 7 * 864e5)){ const k = t.toISOString().slice(0, 10), n = byW[k] || 0;
+    rows.push({v: n, tick: t.getDate() <= 7 ? dd(k, "short").replace(/^\d+ /, "") : "", tip: `<b>неделя с ${dd(k)}</b>: ${n ? n + " " + plural(n, "прогон", "прогона", "прогонов") : "прогонов нет"}`}); }
+  V.columns($("#runs3"), rows, {h: 160});
+  tipRules(el);
+}
+
+function s4(el){
+  const g = P.questions.find(q => q.id === "G"), PM = [["закончим поиск причины", "ещё время GPU"], ["дешевле: сначала чтение кода", "тоже сверх лимита"], ["ничего не тратим", "шаг остаётся медленнее"]];
+  const short = t => t.split(/: |, | \(|\. /)[0].replace(/\.$/, "").trim();
+  el.innerHTML = HD("эстафета решения", "Решения", "вопрос → варианты → ответ → запись") +
+  `<div class="g2 w12"><section class="pn"><div class="qhead">${L("docs/STATUS.md", g.id, "qid")}<b>${esc(g.title)}</b><span class="age">${days(g.asked) ? "ждёт " + dn(days(g.asked)) : "сегодня"} · ↺</span></div>
+      <div class="opts">${g.options.map((o, i) => `<div class="ot${o.rec ? " rec" : ""}" data-tip="${esc(o.text)}"><span class="k">${o.key}</span><b>${esc(short(o.text))}</b><span class="p">+ ${PM[i][0]}</span><span class="m">− ${PM[i][1]}</span>${o.rec ? '<span class="r">рекомендую</span>' : ""}</div>`).join("")}</div>
+      <div id="dep" class="vzbox" style="margin-top:12px"></div></section>
+    ${PN(`Ещё ждут вас <span class="n me">${live.length - 1}</span>`, "ages4", SRC("docs/STATUS.md", "STATUS"))}</div>` +
+  PN(`След решений: ${P.decisions_all.length}`, "trail", SRC("docs/DECISIONS.md", "DECISIONS"));
+  el.querySelectorAll(".ot[data-tip]").forEach(e => V.tip(e, esc(e.dataset.tip)));
+  V.graph($("#dep"), [{id: "q", x: 0.12, y: 0.5, t: "Вопрос G", s: "время GPU", group: "owner", w: 120, h: 46, tip: tipQ(g)},
+    {id: "i", x: 0.5, y: 0.5, t: "NT-336", s: "найти замедление", group: "agent", w: 140, h: 46, tip: "<b>NT-336</b> стоит: лимит GPU задачи исчерпан"},
+    {id: "r", x: 0.86, y: 0.5, t: `шаг +${ru(P.speed_pct, 1)}%`, s: "медленнее", color: K.bad, w: 120, h: 46, tip: `<b>Шаг обучения</b>: ${ru(P.speed_steps[0], 4)} против ${ru(P.speed_steps[1], 4)} с/шаг (STATUS, D-018)`}],
+    [{a: "q", b: "i"}, {a: "i", b: "r"}], {h: 84, maxW: 0.3});
+  ageChart($("#ages4"), live.filter(q => q.id !== "G"), []);
+  const DA = P.decisions_all, last = DA[DA.length - 1];
+  V.timeline($("#trail"), DA.map(d => ({lane: d.by === "owner" ? "owner" : "lead", date: d.date, big: d === last, label: d === last ? d.id : "",
+    tip: `<b>${d.id}</b> · ${d.date}<br>${esc(DRU[d.id] || d.title)}`})), {from: DA[0].date, to: DATA.now,
+    lanes: [["owner", "владелец", DA.filter(d => d.by === "owner").length, K.owner], ["lead", "ведущий", DA.filter(d => d.by !== "owner").length, K.lead]]
+      .map(([key, name, n, color]) => ({key, name, color, sub: `${n} ${plural(n, "решение", "решения", "решений")}`})),
+    ticks: ["2026-09-22", "2026-10-01", "2026-10-15", "2026-11-01", "2026-11-15", "2026-12-01"].map(d => [d, dd(d, "short")]), laneH: 88});
+}
+
+function s5(el){
+  const done = P.milestones.filter(m => m.done).length;
+  const MV2 = (P.milestones.find(m => m.id === "MVP-2") || {items: []}).items, stOf = id => (MV2.find(o => o.id === id) || {}).status;
+  const YS = [["NT-030", "Переборы"], ["NT-031", "Таблица лидеров"], ["NT-032", "Правило вердикта"], ["NT-033", "Базы ручного поиска"], ["NT-050", "Первый большой перебор"]];
+  el.innerHTML = HD("состояние", "Цели и вехи", "статус вехи — по её задачам выхода") +
+  HL(`закрыта ${done} ${plural(done, "веха", "вехи", "вех")} из ${P.milestones.length}; главное мерило не измерено`, "владелец: вопрос D") +
+  PN("Вехи MVP и их задачи выхода", "miles5", SRC("docs/ROADMAP.md", "ROADMAP"), '<div id="leg5"></div>') +
+  PN("Главное мерило VISION: чего не хватает", "vis5", SRC("docs/VISION.md", "VISION")) +
+  PN("Сейчас · дальше · позже", "nnl", SRC("docs/STATUS.md", "STATUS"));
+  milesChart($("#miles5")); stLegend($("#leg5"), ["done", "run", "stop", "queue", "off"]);
+  V.chevrons($("#vis5"), YS.map(([id, nm]) => { const d = stOf(id) === "done";
+    return {name: nm, role: `${id} · ${d ? "✓ готово" : "○ не запускался"}`, color: d ? K.good : K.queue, me: !d,
+      tip: `<b>${id}</b> ${nm}: ${d ? "готово" : "ещё не запускался"}<br>мерило VISION — чистый Шарп на проверочных отрезках против ручного поиска`}; }));
+  const tok = i => ({label: `${i} ${RU[i] || ""}`, color: K.run, tip: `<b>${i}</b> ${esc(RU[i] || "")}`});
+  V.columns2($("#nnl"), [{name: "Сейчас", items: ["NT-326", "NT-329"].map(tok)}, {name: "Дальше", items: ["NT-333", "NT-334", "NT-347"].map(tok)},
+    {name: "Позже", color: K.mute, items: [{label: "Торговый стол", color: K.off, dash: true, tip: "трек на паузе (D-067)"}, {label: "Без окна истории", color: K.off, dash: true, tip: "после MVP (D-039)"}]}], {tokH: 30});
+}
+
+function s6(el){
+  const DF = [["NT-107", "цель в долларах, а не в долях"], ["EWMA", "экспоненциальные средние начинают заново в начале окна"],
+    ["NT-322", "старт короткой ветки направления: доработки и пробелы в тестах"], ["NT-337", "потери на проверке плавают между запусками"]];
+  const RAID = [{n: 1, k: "Риск", t: "Сеть не обгоняет простые модели", th: "MVP без ценности", x: 2, y: 2, own: "владелец", act: "путь архитектуры — вопрос D"},
+    {n: 2, k: "Риск", t: "Хаб врастает в привычки одного читателя", th: "не масштабируется на людей", x: 1, y: 1, own: "ведущий", act: "стандартные схемы данных"},
+    {n: 3, k: "Проблема", t: "Шаг обучения медленнее", th: "все прогоны дороже", x: 2, y: 1, own: "ведущий", act: "поиск причины — вопрос G"},
+    {n: 4, k: "Допущение", t: "Длинный файл похож на рынок Binance", th: "выводы смещены", x: 1, y: 2, own: "владелец", act: "скачать историю — вопрос B"},
+    {n: 5, k: "Зависимость", t: "Ответы владельца", th: "задачи стоят", x: 2, y: 1, own: "владелец", act: "умолчания у вопросов"}];
+  el.innerHTML = HD("состояние", "Здоровье и ресурсы", "CI, скорость, дефекты, риски, затраты") +
+  HL(`CI зелёный; ${DF.length} ${plural(DF.length, "дефект", "дефекта", "дефектов")}; шаг медленнее на ${ru(P.speed_pct, 1)}%`, `ведущий: ${item("NT-336")} после ответа G`) +
+  `<div class="g4">${KPI("● зелёный", "CI", "h1", null, "ok")}${KPI(`+${ru(P.speed_pct, 1)}%`, "шаг обучения, с/шаг", "h2", null, "mid")}${KPI(`▲ ${DF.length}`, "известных дефекта", "h3", null, "bad")}${KPI("◆ оговорка", "данные: длинный файл", "h4", null, "mid")}</div>
+  <div class="g2 w11">${PN('Риски <span class="est">оценка ведущего</span>', "raid", SRC("docs/STATUS.md", "STATUS"), '<div id="raidl"></div>')}${PN("Токены по задачам ночи, млн", "tok6", SRC("docs/STATUS.md", "журнал агентов"))}</div>
+  <div class="g2 w11">${PN("GPU по задачам", "gpu6", SRC("docs/STATUS.md", "STATUS"))}${PN(`Вызовы агентов с ${dd(P.calls_window[0])}`, "calls6", SRC(".claude/hooks/agent_guard.py", "журнал вызовов"))}</div>`;
+  V.strip($("#h1"), CIH(), {lastText: P.ci.sha});
+  V.bars($("#h2"), [{label: "4 окт", value: P.speed_steps[1], text: ru(P.speed_steps[1], 4), color: K.queue, tip: "эталонный прогон 2026-10-04"},
+    {label: "сейчас", value: P.speed_steps[0], text: ru(P.speed_steps[0], 4), color: K.warn, tip: `сейчас: медленнее на ${ru(P.speed_pct, 1)}% (D-018)`}], {labelW: 52, rowH: 22, valW: 52, top: 0});
+  V.waffle($("#h3"), DF.map(([k, t]) => ({color: K.bad, sym: "▲", tip: `<b>${k}</b>: ${esc(t)}`})), {size: 24});
+  V.waffle($("#h4"), [{color: K.warn, sym: "◆", tip: "<b>Длинная история не с Binance</b> (NT-308)<br>вопрос B: скачать настоящую историю"}], {size: 24});
+  V.heat($("#raid"), RAID.map(r => ({n: r.n, x: r.x, y: r.y, color: r.k === "Проблема" ? K.bad : K.warn,
+    tip: `<b>${r.n}. ${r.k}: ${esc(r.t)}</b><br>чем грозит: ${esc(r.th)}<br>владелец: ${r.own}<br>что делаем: ${esc(r.act)}`})), {ch: 70});
+  $("#raidl").innerHTML = `<div class="chips" style="margin-top:8px">${RAID.map(r => `<span class="rule"><i>${r.n}</i>${esc(r.t)}</span>`).join("")}</div>`;
+  V.bars($("#tok6"), P.ledger.slice().sort((a, b) => b.tokens_k - a.tokens_k).map(r => ({label: r.item, value: r.tokens_k, text: ru(r.tokens_k / 1000, 2),
+    color: K.run, tip: `<b>${r.item}</b>: исполнитель ${ru(r.impl_k / 1000, 2)} млн, проверка ${ru(r.qa_k / 1000, 2)} млн`})), {labelW: 70, rowH: 30, valW: 44});
+  V.bars($("#calls6"), Object.entries(P.agent_calls).sort((a, b) => b[1] - a[1]).map(([k, n]) => ({label: k, value: n, color: K.agent, tip: `<b>${k}</b>: ${n} вызовов`})), {labelW: 110, rowH: 26, valW: 34});
+  V.bars($("#gpu6"), (P.gpu_items || []).map(x => ({label: /NT-/.test(x.what) ? x.what : "ноутбуки", value: x.unit === "h" ? x.value * 60 : x.value,
+    text: x.unit === "h" ? ru(x.value, 2) + " ч" : ru(x.value, 0) + " мин", color: K.warn, tip: `<b>${x.what}</b>`})), {labelW: 80, rowH: 34, valW: 54, max: 180, target: 180, targetText: "лимит задачи — 3 ч"});
+}
+
+function s7(el){
+  const sel = P.networks.find(n => n.name === "Та же сеть с гигиеной"), sz = P.d073_size, dr = P.d073_dir, h = P.vs_har;
+  const LANE = [["берём", K.good, "✓"], ["база", K.lead, "◆"], ["проверяем", K.warn, "◐"], ["не берём", K.off, "○"]];
+  el.innerHTML = HD("знания", "Модели", "всё, что пробовали, и паспорт") +
+  HL("по умолчанию — сеть с гигиеной; в целом вровень с простыми моделями", `ведущий: паспорт каждой из ${P.networks.length} сетей`) +
+  PN(`Все сети: ${P.networks.length}`, "lanes7", SRC("docs/hub/content.py", "реестр сетей")) +
+  `<section class="pn pass"><h4>Паспорт: ${esc(sel.name)} <span class="rule" style="margin-left:6px;color:#9ff0ae">✓ по умолчанию</span></h4>
+    <div class="g2 w11"><div><div class="passk">схема</div><div id="arch7" class="vzbox"></div><div class="passk">условия и происхождение</div>
+      <div class="chips"><span class="rule">Binance BTC/USDT</span><span class="rule">${P.setup.bar_minutes} мин</span><span class="rule">окно ${P.setup.lookback} мин</span><span class="rule">горизонты ${P.setup.horizons.join(" · ")}</span>
+        <span class="rule">${L("docs/DECISIONS.md", "D-073")}</span><span class="rule">${item("NT-323")}</span><span class="rule" style="color:#ffd27a">◆ длинная история — не Binance</span></div></div>
+    <div><div class="passk">против прежней сети · 97,5%</div><div id="for7" class="vzbox"></div><div class="passk">против простых моделей</div><div id="har7" class="vzbox"></div></div></div></section>`;
+  V.columns2($("#lanes7"), LANE.map(([l, c, sym]) => ({name: `${l} · ${P.networks.filter(n => n.verdict === l).length}`, color: c, items: P.networks.filter(n => n.verdict === l).map(n => ({label: n.name, color: c, sym, sel: n === sel,
+    tip: `<b>${esc(n.name)}</b> · ${esc(n.kind)}<br>${esc(n.result)}`}))})), {tokH: 28});
+  V.graph($("#arch7"), [{id: "a", x: 0.1, y: 0.5, t: "свечи", s: "OHLCV", group: "sys", w: 96, h: 46, tip: "вход: свечи OHLCV"},
+    {id: "b", x: 0.37, y: 0.5, t: "14 × 3", s: "индикаторы", group: "lead", w: 110, h: 46, tip: "14 семейств индикаторов по 3 экземпляра (D-047)"},
+    {id: "c", x: 0.63, y: 0.5, t: "внимание", s: "+ GRU", group: "lead", w: 104, h: 46, tip: "внимание и GRU"},
+    {id: "d", x: 0.9, y: 0.5, t: "3 × 3", s: "выхода", group: "agent", w: 96, h: 46, tip: `изменение цены, P(рост), разброс × горизонты ${P.setup.horizons.join(", ")} мин`}],
+    [{a: "a", b: "b"}, {a: "b", b: "c"}, {a: "c", b: "d"}], {h: 70, maxW: 0.24});
+  V.forest($("#for7"), [{label: "Размер движения", est: sz[0], lo: sz[1], hi: sz[2], min: P.d073_size_min, ok: true, verdict: "✓ да", tip: `+${ru(sz[0], 4)} [${ru(sz[1], 4)}…${ru(sz[2], 4)}], порог +${ru(P.d073_size_min, 3)}`},
+    {label: "Направление", est: dr[0], lo: dr[1], hi: dr[2], min: dr[3], verdict: "○ нет", tip: `+${ru(dr[0], 4)} [${ru(dr[1], 4)}…${ru(dr[2], 4)}], порог +${ru(dr[3], 3)}`}], {d: 3, fmt: t => ru(t, 2), rowH: 44, verdW: 60});
+  V.forest($("#har7"), [{label: "Разброс против HAR", est: (h.gap[0] + h.gap[1]) / 2, lo: h.gap[1], hi: h.gap[0], bad: true, verdict: "▲ хуже",
+    tip: `разница Спирмена от ${ru(h.gap[0], 3)} до ${ru(h.gap[1], 3)}, z от ${h.z[0]} до ${h.z[1]}, ${h.cells} прогона (NT-309)`}], {d: 3, fmt: t => ru(t, 2), rowH: 44, verdW: 60});
+}
+
+function s8(el){
+  const Q = P.qa_first, im = P.ledger.reduce((a, r) => a + r.impl_k, 0), qk = P.ledger.reduce((a, r) => a + r.qa_k, 0), R = P.roles;
+  const RL = [[0, "Ведущий", K.lead], [3, "Исполнитель", K.agent], [2, "Исполнитель · мат.", K.agent], [5, "Экспериментатор", K.agent], [4, "Экспериментатор · мат.", K.agent],
+    [7, "Проверка", K.agent], [6, "Проверка глубокая", K.agent], [9, "Наблюдатель", K.off]].filter(([i]) => R[i]);
+  const EF = ["medium", "high", "max", "—"], efOf = r => /max/.test(r.effort) ? 2 : /high/.test(r.effort) ? 1 : /medium/.test(r.effort) ? 0 : 3;
+  el.innerHTML = HD("знания", "Команда и правила", "кто что принимает и отдаёт") +
+  HL("агент предлагает, человек подтверждает, проверка решает", "новичок: экран «Новичку»") +
+  `<div class="g2 w21">${PN("Роли и передачи", "roles8", SRC("docs/OPERATING_MODEL.md", "OPERATING_MODEL"), '<div id="leg8"></div>')}
+    <div class="col">${PN("С первого раза", "first8", SRC("docs/DECISIONS.md", "D-077"))}${PN("Токены ночи: кто тратит", "split8", SRC("docs/STATUS.md", "журнал"), '<div id="leg8b"></div>')}</div></div>
+  <div class="g2 w11">${PN("Кто за что на шагах", "raci8", "", RULES([["2×", "два ремонта — «стоит»", "Два ремонта без успеха — задача «стоит» и возвращается к ведущему; повторная блокировка — вопрос владельцу."],
+      ["↑", "эскалация на ступень", "Второй ремонт или ошибка в числе поднимает роль на ступень только для этой задачи."], ["3 ч", "GPU на задачу", "Не больше 3 ГПУ-часов на задачу; больше — только с ответа владельца."]]).replace('class="chips"', 'class="chips" style="margin-top:10px"'))}
+    ${PN("Модель и усилие по ролям", "eff8", SRC("docs/OPERATING_MODEL.md", "таблица моделей"), RULES([["∑", "математика — Opus max", "Потери, градиенты, метрики, статистика: implementer-maths и experimenter-maths; проверяет qa-deep (D-077)."],
+      ["S", "Sonnet — только наблюдатель", "Хук .claude/hooks/agent_guard.py запрещает Sonnet в других ролях (D-077)."]]).replace('class="chips"', 'class="chips" style="margin-top:10px"'))}</div>`;
+  const mdl = i => R[i] ? `${R[i].model.replace("Opus 5.5", "Opus")} · ${R[i].effort}` : "";
+  V.graph($("#roles8"), [
+    {id: "o", x: 0.13, y: 0.17, t: "Владелец", s: "решения, бюджеты", group: "owner", badge: "человек", tip: "<b>Владелец</b><br>принимает: сводки, вопросы с вариантами<br>отдаёт: решения, направление, бюджеты<br>никогда: не пишет код"},
+    {id: "l", x: 0.36, y: 0.55, t: "Ведущий", s: "критерии, слияние", group: "lead", badge: mdl(0), tip: "<b>Ведущий</b><br>принимает: решения, бэклог, работу агентов<br>отдаёт: критерии, слияния, STATUS, вопросы<br>никогда: «готово» без PASS"},
+    {id: "i", x: 0.66, y: 0.17, t: "Исполнитель", s: "код и тесты", group: "agent", badge: `Opus · ${R[3] ? R[3].effort : ""} / max`, tip: "<b>Исполнитель</b><br>принимает: задачу с критериями<br>отдаёт: ветку с тестами и журналами<br>никогда: не расширяет задачу"},
+    {id: "e", x: 0.66, y: 0.92, t: "Экспериментатор", s: "прогоны GPU", group: "agent", badge: `Opus · ${R[5] ? R[5].effort : ""} / max`, tip: "<b>Экспериментатор</b><br>принимает: план и бюджет GPU<br>отдаёт: прогоны, отчёт, вердикт<br>никогда: не выбирает на тестовых данных"},
+    {id: "q", x: 0.9, y: 0.55, t: "Проверка", s: "PASS / FAIL", group: "agent", badge: `Opus · ${R[7] ? R[7].effort : ""} / high`, tip: "<b>Проверка</b><br>принимает: критерии и коммит<br>отдаёт: PASS/FAIL с доказательствами<br>никогда: не проверяет своё"},
+    {id: "w", x: 0.13, y: 0.92, t: "Наблюдатель", s: "CI, прогоны", group: "sys", dash: true, badge: "Haiku", tip: "<b>Наблюдатель</b> (Haiku 4.5; Sonnet 5.5 по вызову для мелких правок)<br>ждёт CI и прогоны, ничего не решает"}],
+    [{a: "o", b: "l", label: "решения", bend: 0.24}, {a: "l", b: "o", label: "вопросы", bend: 0.24}, {a: "l", b: "i", label: "критерии"}, {a: "l", b: "e", label: "план"},
+     {a: "i", b: "q", label: "коммит"}, {a: "e", b: "q", label: "отчёт"}, {a: "q", b: "l", label: "вердикт", color: K.good}, {a: "w", b: "l", label: "статус", dash: true}], {h: 330, maxW: 0.22});
+  V.legend($("#leg8"), [["владелец", K.owner, "■"], ["ведущий", K.lead, "■"], ["агенты", K.agent, "■"], ["наблюдатель", K.off, "▭"]]);
+  V.stack100($("#first8"), [
+    {label: "Эта сессия", sub: `${Q.session[1]} задач`, parts: [{v: Q.session[1] - Q.session[0], color: K.good, label: `✓ ${Q.session[1] - Q.session[0]}`}, {v: Q.session[0], color: K.bad, label: `▲ ${Q.session[0]}`}]},
+    {label: "До неё", sub: `${Q.before[1]} задач`, parts: [{v: Q.before[1] - Q.before[0], color: K.good, label: `✓ ${Q.before[1] - Q.before[0]}`}, {v: Q.before[0], color: K.bad, label: `▲ ${Q.before[0]}`}]}]);
+  V.stack100($("#split8"), [{label: "Все задачи ночи", sub: `≈${ru((im + qk) / 1000, 2)} млн`, parts: [{v: im, color: K.agent, label: " ", tip: `исполнители: ${ru(im / 1000, 2)} млн токенов`},
+    {v: qk, color: K.lead, label: " ", tip: `проверка: ${ru(qk / 1000, 2)} млн токенов`}]}]);
+  V.legend($("#leg8b"), [[`исполнители ${ru(im / 1000, 2)} млн`, K.agent, "■"], [`проверка ${ru(qk / 1000, 2)} млн`, K.lead, "■"]]);
+  const RA = [["Владелец", "A", "", "", "", "", "", ""], ["Ведущий", "R", "A", "A", "A", "A", "A", "A"], ["Исполнитель", "", "C", "R", "", "R", "C", ""],
+    ["Экспериментатор", "", "C", "R", "", "", "", ""], ["Проверка", "", "C", "", "R", "C", "", ""], ["Наблюдатель", "", "", "", "", "", "C", ""]];
+  const W8 = {A: "отвечает (один на шаг)", R: "делает", C: "советует"}, col = r => r === 0 ? K.owner : (r === 1 ? K.lead : K.agent);
+  V.matrix($("#raci8"), RA.map(r => r[0]), STEPS.map(s => s[1]), (i, j) => { const x = RA[i][j + 1]; return x ? {letter: x, color: col(i), solid: x === "A", tip: `<b>${RA[i][0]}</b> на шаге «${STEPS[j][1]}»: ${W8[x]}`} : null; }, {labelW: 120, rowH: 28});
+  V.matrix($("#eff8"), RL.map(r => r[1]), ["medium", "high", "max", "без усилия"], (i, j) => { const r = R[RL[i][0]]; if (efOf(r) !== j) return null;
+    return {color: RL[i][2], tip: `<b>${RL[i][1]}</b>: ${esc(r.model)} · ${esc(r.effort)}<br>закреплено: ${esc(r.pinned.replace(/`/g, ""))}`}; }, {labelW: 150, rowH: 26, colH: 30});
+  tipRules(el);
+}
+
+function s9(el){
+  const W9 = OW.projects || {}, BD7 = (DATA.board_decisions || []).find(x => x.n === 7) || {when: "", q: "", rec: "", default: ""};
+  const MOD = ["стол владельца", "задачи", "решения", "цели и вехи", "здоровье", "модели"];
+  const HAS = {"стол владельца": ["статус", "пункт управления"], "цели и вехи": ["план и история"], "модели": ["стек"], "решения": ["доска видения G0"]};
+  const has = (p, m) => p.this || (HAS[m] || []).some(x => p.hub.includes(x)), PJ = PF.projects;
+  el.innerHTML = HD("портфель", "Все проекты", "один стандарт хаба для всех") +
+  HL(`стандарт хаба есть в 1 проекте из ${PJ.length}`, "владелец: решение 7 доски") +
+  PN("Модули хаба по проектам", "mx9", "", '<div id="leg9"></div>') +
+  `<section class="pn"><h3>Решение 7: кто вторым</h3><div class="g2 w11"><div id="sc9" class="vzbox"></div><div><div class="optl" style="margin-top:0">${[["а", BD7.rec, "+ стандарт проверен вторым проектом; − работа в чужом репозитории", true],
+      ["б", "Самый активный проект без хаба", "+ польза там, где вы чаще; − хаб строится с нуля"], ["в", BD7.default, "+ ничего не тратим; − стандарт проверен на одном проекте"]]
+      .map(([k, t, pm, rec]) => `<div class="ol${rec ? " rec" : ""}" data-tip="${esc(pm)}"><b class="k">${k}</b><span>${esc(t)}</span>${rec ? '<span class="r">рекомендую</span>' : ""}</div>`).join("")}</div>
+      <div class="note">«а» и «б» на графике — кандидаты по правилу варианта; внимание — дни с вашими сообщениями на этой машине</div></div></div></section>`;
+  el.querySelectorAll(".ol[data-tip]").forEach(e => V.tip(e, esc(e.dataset.tip)));
+  V.matrix($("#mx9"), PJ.map(p => p.name), MOD, (i, j) => { const p = PJ[i], m = MOD[j], ok = has(p, m);
+    return {hollow: !ok, color: ok ? K.agent : K.mute, tip: `<b>${esc(p.name)}</b> · ${m}<br>${ok ? "модуль есть" : "появится на общем стандарте"}<br>сейчас: ${esc(p.hub.join(", ") || "отдельные отчёты")}`}; }, {labelW: 120, rowH: 32, colH: 58});
+  V.legend($("#leg9"), [["модуль есть", K.agent, "●"], ["появится на стандарте", K.mute, "○"]]);
+  const att = p => (W9[p.key || p.name] || {}).last_30_days_active || 0, nmod = p => MOD.filter(m => has(p, m)).length;
+  const others = PJ.filter(p => !p.this), pick = arr => arr.slice().sort((a, b) => att(b) - att(a))[0];
+  const candA = pick(others.filter(p => nmod(p) > 0 && att(p) > 0)), candB = pick(others.filter(p => nmod(p) === 0));
+  V.scatter($("#sc9"), PJ.map(p => { const w = W9[p.key || p.name], n = nmod(p);
+    return {x: w ? w.last_30_days_active : 0, y: n, label: p.name + (w ? "" : " · нет данных"), color: p.this ? K.owner : K.run, hollow: !w,
+      mark: p === candA ? "а" : (p === candB ? "б" : ""),
+      tip: `<b>${esc(p.name)}</b> · ${esc(p.kind)}<br>внимание: ${w ? `${w.last_30_days_active} ${plural(w.last_30_days_active, "день", "дня", "дней")} из 30` : "нет данных на этой машине"}<br>модулей хаба: ${n} из ${MOD.length}`}; }),
+    {xMax: 30, yMax: MOD.length, xTicks: [0, 10, 20, 30], yTicks: [0, 2, 4, 6], xTitle: "дней с вашими сообщениями из 30", yTitle: "модулей хаба", h: 250});
+}
+
+const WHERE = [["docs/STATUS.md", "где мы", "где мы сейчас и что дальше; переписывается в конце каждой сессии"],
+  ["docs/DECISIONS.md", "почему", "все решения с причинами"], ["docs/BACKLOG.md", "что дальше", "все задачи с критериями приёмки"],
+  ["docs/ROADMAP.md", "вехи", "вехи проекта и их условия выхода"], ["docs/RUNBOOK.md", "как запустить", "как всё запустить; ловушки этой машины"],
+  ["docs/VISION.md", "зачем", "зачем проект; пишет владелец"], ["docs/OPERATING_MODEL.md", "правила", "роли, правила работы, пределы"],
+  ["notebooks/", "ноутбуки", "ноутбуки на настоящих прогонах, с выводом"]];
+function s10(el){
+  const ft = P.first_task;
+  el.innerHTML = HD("знания", "Новичку", "полчаса до первой задачи") +
+  HL("пять шагов; каждый ведёт в источник правды", `первая задача: ${ft ? item(ft.id) : "P3"}`) +
+  PN("Путь: 30 минут", "path10") +
+  `<div class="g2 w11">${PN("Картина контекста", "ctx10")}${PN("Где что лежит", "files10", SRC("docs/RUNBOOK.md", "RUNBOOK"))}</div>` +
+  `<section class="pn"><h3>Словарь${SRC("docs/hub/content.py", "словарь хаба")}</h3><div class="chips">${GLOSS.map(([k], i) => `<span class="gchip" data-g="${i}">${esc(k)}</span>`).join("")}</div></section>`;
+  el.querySelectorAll(".gchip").forEach(e => { const [k, d] = GLOSS[+e.dataset.g]; V.tip(e, `<b>${esc(k)}</b><br>${esc(d)}`); });
+  V.segments($("#path10"), [{label: "Что это", v: 5, sub: "5 мин · картина ниже", color: K.lead, tip: "Картина контекста: владелец, ведущий и агенты, данные, машина с GPU, GitHub и CI."},
+    {label: "Где правда", v: 5, sub: "5 мин · STATUS, DECISIONS", color: K.lead, tip: "STATUS — где мы; DECISIONS — почему; BACKLOG — что дальше; VISION — зачем."},
+    {label: "Запуск", v: 10, sub: "10 мин · RUNBOOK, ноутбук 01", color: K.agent, tip: "RUNBOOK, раздел первого запуска, и ноутбук 01 на настоящих данных."},
+    {label: "Первая задача", v: 10, sub: `10 мин · ${ft ? ft.id : "P3"}`, color: K.owner, tip: ft ? `<b>${ft.id}</b> — ${esc(RU[ft.id] || ft.title)}<br>${ft.priority}, в очереди, роль — исполнитель; ещё никем не взята` : "малая задача P3"},
+    {label: "Словарь", v: 3, sub: "по ходу", color: K.off, tip: "Словарь — внизу; сокращения на экранах подчёркнуты точками."}]);
+  V.graph($("#ctx10"), [{id: "o", x: 0.12, y: 0.14, t: "Владелец", s: "решения", group: "owner", w: 124},
+    {id: "l", x: 0.5, y: 0.14, t: "Ведущий и агенты", s: "роли, эстафеты", group: "lead", w: 150},
+    {id: "h", x: 0.12, y: 0.86, t: "Хаб и документы", s: "статус, вопросы", group: "sys", w: 136},
+    {id: "d", x: 0.88, y: 0.14, t: "Данные", s: "Binance, история", group: "sys", w: 124},
+    {id: "g", x: 0.88, y: 0.5, t: "Машина с GPU", s: "обучение", group: "sys", w: 124},
+    {id: "c", x: 0.88, y: 0.86, t: "GitHub и CI", s: "код, проверки", group: "sys", w: 124}],
+    [{a: "o", b: "l", label: "диалог", both: true}, {a: "l", b: "h", label: "пишет"}, {a: "h", b: "o", label: "читает"}, {a: "l", b: "d", label: "читают"},
+     {a: "l", b: "g", label: "обучают"}, {a: "l", b: "c", label: "код"}], {h: 290, maxW: 0.28});
+  const WF = WHERE, v = V.svg($("#files10"), WF.length * 34 + 6), Wf = v.W, rx = 4, fx = Math.min(210, Wf * 0.52);
+  V.s("line", {x1: rx + 8, x2: rx + 8, y1: 14, y2: (WF.length - 1) * 34 + 20, stroke: K.grid, "stroke-width": 2}, v);
+  WF.forEach(([pth, w2, d], i) => { const y = i * 34 + 4, g = V.s("g", null, v);
+    V.s("line", {x1: rx + 8, x2: rx + 22, y1: y + 16, y2: y + 16, stroke: K.grid, "stroke-width": 2}, g);
+    V.rrect(g, rx + 22, y + 2, fx - 26, 28, 7, {fill: "#13204a", stroke: "#33427a"}); V.T(g, rx + 31, y + 20.5, V.cut(pth.replace("docs/", ""), fx - 40, 12.5), {fs: 12.5, fw: 600, c: "#cfe0ff"});
+    V.T(g, rx + fx + 8, y + 20.5, V.cut(w2, Wf - fx - 16, 12.5), {fs: 12.5, c: K.ink2});
+    V.tip(g, `<b>${pth}</b><br>${esc(d)}`); g.addEventListener("dblclick", () => window.open(GH + pth, "_blank", "noopener")); });
+}
+
+const SCREENS = {s1, s2, s3, s4, s5, s6, s7, s8, s9, s10};
+function route(){ const [id, state] = (location.hash.slice(1) || "s1").split(":"); const fn = SCREENS[id] || s1;
+  shell(SCREENS[id] ? id : "s1", state); fn($("#screen"), state); glossify($("#screen")); }
+addEventListener("hashchange", route); route();
+let rz = 0; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(route, 180); });
+})();
+</script>
+</body>
+</html>

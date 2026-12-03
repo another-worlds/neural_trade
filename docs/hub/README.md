@@ -29,7 +29,7 @@ rules its type gives on `Artifact read` of its link (read before changing, pin e
 
 | file | role |
 |---|---|
-| `content.py` | the curated content: versions, sections with their goals and features, upcoming tasks, architecture, networks and builds tried, onboarding, glossary |
+| `content.py` | the curated content: versions, sections with their goals and features, upcoming tasks, architecture, networks and builds tried, onboarding, glossary, and `QUESTIONS`, the owner's open questions for the «Вопросы» tab (D-077) |
 | `build.py` | builds `out/hub.html` and `out/plan_rows.json`; links the three documents (`LINKS`) |
 | `template.html` | the page; its style is page 5's (`docs/presentation/strategy_vision/template.html`), read at build time |
 | `scripts/backlog_items.py` | reads BACKLOG and ROADMAP into `data/backlog_items.json`; a feature's status follows its backlog items |
@@ -41,6 +41,11 @@ rules its type gives on `Artifact read` of its link (read before changing, pin e
 numbers in descriptions), or when a number on the stack part is not found in the file its `src` names, to the digits
 written (D-074: numbers come from files). Matching anywhere in the cited file is a guard against typos and memory, not
 a proof that the number is the right one; the lead still quotes from the report's verdict line.
+
+**The «Вопросы» tab** (owner, D-077) shows the questions waiting for the owner, live and parked, with their options and
+the lead's recommendation. STATUS "Waiting for the owner" is their source. The build fails when `QUESTIONS` and STATUS
+list different ids, put a question in a different group (live or parked) or give another date asked, and when a number in
+a question is not in that question's own lines in STATUS. The owner answers in the chat.
 
 ## At the end of every session (the `/handoff` skill)
 
@@ -54,7 +59,8 @@ Set `PY=C:/Users/Step/miniforge3/envs/nt/python`, `PYTHONIOENCODING=utf-8`, and 
    the three tables (`readCells`), save their `rows` to one JSON file and run `sheet_sync.py check <file>`; bring every
    owner edit it lists into `content.py` or the backlog first.
 3. **Content.** Update `content.py` for what the session changed: new features and versions, networks or builds tried,
-   the upcoming list. Statuses need no edit: they follow the backlog.
+   the upcoming list, and `QUESTIONS` when STATUS "Waiting for the owner" changed (a question asked, answered or
+   parked). Statuses need no edit: they follow the backlog.
 4. **Build and publish.** `$PY docs/hub/build.py`. If the page's layout changed, look at it once in a headless browser.
    Publish `docs/hub/out/hub.html` with the Artifact tool. In the session that published it, the same `file_path`
    keeps the link. In a new session, first `Artifact read` the hub's link, then publish with `url` set to it.

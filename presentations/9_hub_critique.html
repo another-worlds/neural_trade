@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Критика хаба</title>
+<style>
+
+:root{
+  --bg:#050814; --bg2:#0a1124; --surface:#0f1730; --surface2:#15204a; --line:#26335f; --grid:#1c2650;
+  --text:#e8ecf7; --text2:#a3aecb; --text3:#717c9e;
+  --c1:#338ced; --c2:#e76624; --c3:#00a888; --c4:#d28e05; --c5:#e24d8b; --c6:#0aac23; --c7:#9887ef; --c8:#eb6263;
+  --h0:#3987e5; --h1:#d95926; --h2:#199e70;
+  --good:#0aac23; --warn:#fbb315; --bad:#dc3c3d;
+  --r:16px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  background:radial-gradient(1100px 620px at 85% -8%,rgba(120,90,230,.22),transparent 60%),
+             radial-gradient(900px 520px at -8% 28%,rgba(20,140,170,.16),transparent 60%),
+             radial-gradient(700px 500px at 60% 110%,rgba(230,90,140,.10),transparent 60%),var(--bg);min-height:100vh}
+#stars{position:fixed;inset:0;z-index:0;pointer-events:none}
+.wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 18px 80px}
+header.top{padding:34px 0 10px}
+.kicker{color:var(--c7);letter-spacing:.18em;text-transform:uppercase;font-size:12px;font-weight:600}
+h1{font-size:34px;line-height:1.15;margin:8px 0 6px;letter-spacing:-.01em}
+h1 .glow{background:linear-gradient(90deg,#9fc4ff,#c9b6ff 50%,#ffb38a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--text2);max-width:840px}
+nav.tabs{position:sticky;top:0;z-index:20;display:flex;gap:6px;flex-wrap:wrap;padding:12px 0;margin:18px 0 8px;
+  background:linear-gradient(180deg,rgba(5,8,20,.96),rgba(5,8,20,.85));backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav.tabs button{background:var(--surface);color:var(--text2);border:1px solid var(--line);border-radius:999px;padding:8px 14px;
+  font:inherit;font-size:14px;cursor:pointer;transition:.15s}
+nav.tabs button:hover{color:var(--text);border-color:#3a4a85}
+nav.tabs button.on{background:linear-gradient(90deg,#1b2b63,#2a1e5c);color:#fff;border-color:#5b6cc4;box-shadow:0 0 18px rgba(120,110,255,.25)}
+nav.tabs .min{opacity:.7;font-size:12px;margin-left:6px}
+section.tab{display:none;animation:fade .25s ease}
+section.tab.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+h2{font-size:26px;margin:22px 0 4px}
+h3{font-size:18px;margin:0 0 4px}
+.lead{color:var(--text2);margin:0 0 14px;max-width:880px}
+.strip{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0 18px}
+.strip div{background:linear-gradient(160deg,rgba(51,140,237,.14),rgba(152,135,239,.08));border:1px solid var(--line);
+  border-radius:var(--r);padding:12px 14px;color:var(--text);font-size:14px}
+.strip div b{color:#cfe0ff}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:rgba(15,23,48,.92);border:1px solid var(--line);border-radius:var(--r);padding:16px 16px 12px;margin:0 0 16px;
+  box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.card .cap{color:var(--text2);font-size:13.5px;margin:2px 0 8px}
+.card .note{color:var(--text3);font-size:12.5px;margin-top:6px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}
+.tile{background:rgba(15,23,48,.9);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.tile .big{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.tile .lbl{color:var(--text2);font-size:13px;margin-top:6px}
+.tile.a .big{color:#8fc0ff}.tile.b .big{color:#ffb08a}.tile.c .big{color:#7fe0c6}.tile.d .big{color:#d1c4ff}
+.hero{font-size:22px;line-height:1.35;margin:18px 0 6px;max-width:960px}
+.route{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:10px}
+.route button{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;color:var(--text);
+  font:inherit;cursor:pointer}
+.route button:hover{border-color:#4b5ca8}
+.route b{display:block;font-size:15px}.route span{color:var(--text2);font-size:12.5px}
+svg.chart{width:100%;height:auto;display:block;overflow:visible}
+svg text{fill:var(--text2);font:12px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+svg .grid{stroke:var(--grid);stroke-width:1}
+svg .axis{stroke:#34427a;stroke-width:1}
+svg .ref{stroke:#8a94b8;stroke-width:1;stroke-dasharray:4 4}
+svg .lbl{fill:var(--text);font-size:12.5px}
+svg .small{font-size:11px;fill:var(--text3)}
+svg .hit{fill:transparent;cursor:crosshair}
+.tip{position:fixed;z-index:50;display:none;pointer-events:none;max-width:320px;background:rgba(10,16,38,.97);color:var(--text);
+  border:1px solid #4a5aa0;border-radius:10px;padding:8px 10px;font-size:12.5px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.tip b{color:#cfe0ff}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--text2);margin:4px 0 6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13.5px;color:var(--text2);margin:6px 0}
+.ctl input[type=range]{width:240px;accent-color:#7b8cff}
+.ctl output{color:var(--text);font-weight:600;min-width:70px}
+.badge{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:600;border:1px solid}
+.b-good{color:#7ee38f;border-color:#2f7a3a;background:rgba(10,172,35,.12)}
+.b-bad{color:#ff9c9c;border-color:#8a3434;background:rgba(220,60,61,.12)}
+.b-mid{color:#ffd27a;border-color:#7d6224;background:rgba(251,179,21,.10)}
+.b-info{color:#b7c6ff;border-color:#3d4c90;background:rgba(51,140,237,.10)}
+.gal{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.gal .g{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px}
+.gal .g h4{margin:6px 0 2px;font-size:14px}
+.gal .g p{margin:2px 0;color:var(--text2);font-size:12.5px}
+.cards4{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.ladder{display:flex;flex-direction:column;gap:8px}
+ol.src{color:var(--text2);font-size:13px;padding-left:20px}
+ol.src a{color:#9fc4ff}
+a{color:#9fc4ff}
+.two{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;align-items:start}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px;color:var(--text2)}
+.kv b{color:var(--text)}
+/* control panel */
+.panel{display:grid;grid-template-columns:230px 1fr 380px;gap:14px;align-items:start}
+.pgroups{position:sticky;top:70px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px;max-height:78vh;overflow:auto}
+.pgroups button{display:flex;justify-content:space-between;width:100%;background:none;border:1px solid transparent;color:var(--text2);
+  border-radius:10px;padding:6px 8px;font:inherit;font-size:13.5px;cursor:pointer;text-align:left}
+.pgroups button.on{background:var(--surface2);color:#fff;border-color:#3e4f99}
+.pgroups .cnt{color:var(--text3)}
+.pfields{display:flex;flex-direction:column;gap:10px}
+.pf{background:rgba(15,23,48,.92);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.pf.changed{border-color:#7b8cff;box-shadow:0 0 0 1px rgba(123,140,255,.35)}
+.pf .row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.pf .nm{font-family:ui-monospace,Consolas,monospace;font-size:13.5px;color:#dbe5ff}
+.pf .doc{color:var(--text3);font-size:12.5px;margin-top:3px}
+.pf .ru{color:var(--text);font-size:13px;margin-top:4px}
+.pf .meta{color:var(--text3);font-size:12px;margin-top:3px}
+.pf input[type=number],.pf input[type=text],.pf select,.pf textarea{background:#0b1230;color:var(--text);border:1px solid #33427a;border-radius:8px;
+  padding:5px 8px;font:13px ui-monospace,Consolas,monospace;min-width:120px}
+.pf textarea{width:100%;min-height:44px;margin-top:6px}
+.pf .err{color:#ff9c9c;font-size:12px}
+.pout{position:sticky;top:70px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;max-height:82vh;overflow:auto}
+.pout pre{background:#081029;border:1px solid #26335f;border-radius:10px;padding:10px;font:12px/1.45 ui-monospace,Consolas,monospace;color:#cfe0ff;white-space:pre;overflow-x:auto;margin:6px 0}
+.btn{background:linear-gradient(90deg,#24357a,#352a78);border:1px solid #5566c0;color:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
+.btn.ghost{background:none;color:var(--text2);border-color:var(--line)}
+.search{width:100%;background:#0b1230;color:var(--text);border:1px solid #33427a;border-radius:10px;padding:7px 10px;font:inherit;margin-bottom:8px}
+.toggle{display:flex;gap:6px;align-items:center;color:var(--text2);font-size:13px;margin:6px 0}
+footer{color:var(--text3);font-size:12.5px;margin-top:30px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:980px){.strip,.tiles,.route{grid-template-columns:1fr 1fr}.grid2,.two,.cards4{grid-template-columns:1fr}.gal{grid-template-columns:1fr 1fr}
+  .panel{grid-template-columns:1fr}.pgroups,.pout{position:static;max-height:none}}
+@media (max-width:560px){h1{font-size:26px}.strip,.tiles,.route,.gal{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){section.tab{animation:none}}
+
+.vtag{display:inline-block;margin:2px 4px 0 0;padding:0 7px;border-radius:999px;font-size:11px;border:1px solid #3e4f99;color:#cfd8ff;background:rgba(62,79,153,.22)}
+.jobs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.jobs .col{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-width:0}
+.jobs h4{margin:0 0 8px;font-size:14px}
+.jobs h4 small{color:var(--text3);font-weight:400;margin-left:6px}
+.jq{display:grid;grid-template-columns:18px minmax(0,1fr);gap:6px;align-items:start;font-size:13px;color:var(--text2);padding:5px 0;border-top:1px solid rgba(255,255,255,.05);cursor:default}
+.jq .m{font-size:14px;line-height:1.2;text-align:center}
+.jq .m.yes{color:#7ee38f}.jq .m.partly{color:#ffd27a}.jq .m.no{color:#ff9c9c}
+.list{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.it{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:11px 13px;min-width:0}
+.it h4{margin:4px 0 5px;font-size:14.5px;line-height:1.35}
+.it p{margin:0 0 6px;color:var(--text2);font-size:13px;line-height:1.5}
+.it .ev{font-size:11.5px;color:#9fb0e0;cursor:default;text-decoration:underline dotted}
+.sev-high{border-left:4px solid #eb6263}.sev-medium{border-left:4px solid #d9a441}.sev-low{border-left:4px solid #6c7aa8}
+.areas{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.area{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:11px 13px;min-width:0}
+.area h4{margin:0 0 6px;font-size:14.5px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.area h4 span{font-weight:400;font-size:12px;color:var(--text3)}
+.pr{padding:7px 0;border-top:1px solid rgba(255,255,255,.06);font-size:13px;color:var(--text2);line-height:1.5}
+.pr b{color:var(--text)}
+.mk{display:inline-block;min-width:18px;text-align:center;font-weight:700;margin-right:2px}
+.mk.worse{color:#ff9c9c}.mk.equal{color:#9fb0e0}.mk.better{color:#7ee38f}
+.cites a{color:#9fb0e0;font-size:11.5px;margin-left:3px}
+.recs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.rec{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}
+.rec.own{border-color:#7d6224;box-shadow:0 0 16px rgba(251,179,21,.10)}
+.rec .hd{display:flex;gap:10px;align-items:flex-start}
+.rec .no{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;background:linear-gradient(135deg,#2b3f9a,#5a3fb0);border:1px solid #6a7ad6}
+.rec.own .no{border-radius:8px;background:linear-gradient(135deg,#6b4f12,#8a5a14);border-color:#d9a441}
+.rec h4{margin:3px 0 0;font-size:14.5px;line-height:1.35}
+.rec .bd{margin:6px 0 4px}
+.rec p{margin:6px 0 0;color:var(--text2);font-size:13px;line-height:1.5}
+.rec p b{color:var(--text);font-weight:600}
+.two2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.two2 h4,.card h4.sub{margin:12px 0 6px;font-size:14px}
+.two2 ul{margin:0;padding-left:18px;color:var(--text2);font-size:13px;line-height:1.5}
+.two2 li{margin:4px 0}
+.crit{display:grid;grid-template-columns:24px minmax(0,1fr);gap:4px 8px;font-size:13px;color:var(--text2);margin:4px 0}
+.crit .ok{color:#7ee38f;font-weight:700}.crit .part{color:#ffd27a;font-weight:700}
+.opt{display:flex;gap:10px;align-items:flex-start;margin:8px 0;color:var(--text2);font-size:14px;line-height:1.5}
+.opt .k{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--surface2);border:1px solid #3e4f99;color:#fff;font-weight:700}
+.opt.rec2{color:var(--text)}
+.opt.rec2 .k{background:linear-gradient(90deg,#24357a,#352a78);border-color:#7b8cff}
+ol.srcs{color:var(--text2);font-size:12.5px;padding-left:22px;margin:6px 0 0}
+ol.srcs a{color:#9fb0e0;word-break:break-word}
+.cwrap{overflow-x:auto}
+#c_map svg{min-width:640px}
+@media (max-width:1100px){.jobs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:980px){.list,.areas,.recs,.two2{grid-template-columns:1fr}}
+@media (max-width:560px){.jobs{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div class="wrap">
+<header class="top">
+  <div class="kicker">neural_trade · критика хаба · 3 декабря 2026</div>
+  <h1><span class="glow">Хаб глазами пяти читателей</span></h1>
+  <div class="sub" id="verdict"></div>
+</header>
+<section class="tab on" id="s0">
+  <div class="tiles" id="tiles"></div>
+
+  <div class="card"><h3>9.1 · Что читатель находит в хабе</h3>
+    <div class="cap">Вопросы, с которыми каждый читатель приходит в хаб, и есть ли на них ответ: ● да, ◐ частично, ○ нет. Наведите
+      на вопрос — где ответ или чего не хватает.</div>
+    <div class="jobs" id="jobs"></div>
+  </div>
+
+  <div class="card"><h3>9.2 · Слабые места</h3>
+    <div class="cap">От важных к мелким; полоса слева — важность. Под заголовком — чьими глазами видна проблема. Наведите на
+      «доказательства» — файлы и снимки, на которые опирается находка.</div>
+    <div class="list" id="weak"></div>
+  </div>
+
+  <div class="card"><h3>9.3 · Что сделано хорошо</h3>
+    <div class="cap">Это стоит сохранить при любой переделке.</div>
+    <div class="list" id="strong"></div>
+  </div>
+
+  <div class="card"><h3>9.4 · Как это делают другие</h3>
+    <div class="cap" id="praccap"></div>
+    <div class="areas" id="prac"></div>
+  </div>
+
+  <div class="card"><h3>9.5 · Что предлагаю</h3>
+    <div class="cap">Каждая точка — рекомендация с номером в общем порядке: выше — сильнее польза, левее — дешевле. Ромб — без
+      вашего ответа не начнётся. Наведите на точку — что это.</div>
+    <div class="cwrap"><div id="c_map"></div></div>
+    <div class="recs" id="recs"></div>
+  </div>
+
+  <div class="card"><h3>9.6 · Проверка и цена исследования</h3>
+    <div class="cap">Отдельный агент пытался опровергнуть главные утверждения: открывал источники, файлы хаба и проверял
+      ранжирование и решения проекта.</div>
+    <div id="c_verify"></div>
+    <div class="two2">
+      <div><h4>Опровергнуто и исправлено</h4><ul id="refuted"></ul></div>
+      <div><h4>Не проверено</h4><ul id="unverified"></ul></div>
+    </div>
+    <h4 class="sub">Критерии, заданные до запуска</h4><div id="crit"></div>
+    <h4 class="sub">Цена</h4><div id="c_cost"></div><div class="note" id="costnote"></div>
+  </div>
+
+  <div class="card" id="decision"></div>
+</section>
+<footer>Сделано 2026-12-03 по исследованию docs/research/2026-12-03-hub-critique (критерии — SCOPE.md, записаны до запуска;
+  данные агентов — wf_*.json). Плитки пересчитаны при сборке из файлов проекта. Сборка: docs/presentation/hub_critique/build.py.
+  Источники:<ol class="srcs" id="srcs"></ol></footer>
+</div>
+<div class="tip" id="tip"></div>
+<script>
+const DATA = {"verdict":"Хаб устроен правильно: статусы берутся из бэклога, вопросы сверяются со STATUS, числа стека — с отчётами, а опубликованная страница совпадает с собранной. Но с первого взгляда он вводит в заблуждение главного читателя — владельца в роли CEO. Хаб считает сделанные функции, а не достигнутые цели: «Точность прогноза» зелёная на 75%, хотя цель «лучше простых моделей» не достигнута, а из пяти функций «в работе» по-настоящему в работе одна. Нет пути к вехам MVP и мерилу из VISION, нет ссылок на ваши страницы-отчёты и следа решений; страница замирает между сессиями, схема архитектуры сломана, а документ «Стек» — ручная копия, которая уже разошлась со страницей. Практика похожих систем говорит одно: выводить состояние целей и блокировки, а не считать активность; главное и открытые решения — на первый экран; у каждого числа — шум и ссылка на доказательство; ручные копии — сверять или убирать.","tiles":[{"big":"1 из 5","cls":"b","lbl":"функций с пометкой «в работе» действительно в работе: у остальных задачи заблокированы, остановлены или статус выставлен вручную","how":"посчитано при сборке: статусы функций по правилу хаба (docs/hub/build.py) и статусы задач из docs/hub/data/backlog_items.json"},{"big":"75%","cls":"a","lbl":"зелёной полосы у раздела «Точность прогноза», хотя его цель «лучше простых моделей» не достигнута","how":"доля готовых функций раздела в docs/hub/content.py; цель и вывод о ней — STATUS «Model quality»"},{"big":"0 из 4","cls":"d","lbl":"ваших страниц-отчётов 5–8 связаны с хабом","how":"поиск имён файлов presentations/5…8 в опубликованной странице docs/hub/out/hub.html"},{"big":"1 из 6","cls":"c","lbl":"вех MVP закрыта, а на «Обзоре» вех нет вовсе — только счётчики функций","how":"заголовки вех в docs/ROADMAP.md с пометкой «done»"}],"viewpoints":{"CEO":"CEO","CTO":"CTO","newcomer":"новичок","decider":"решающий","maintainer":"сопровождение"},"jobs":[{"vp":"CEO","ans":"partly","q":"Сеть лучше простых моделей?","gap":"На «Обзоре» ответа нет, на «Стеке» — «вровень». Зелёная на 75% «Точность прогноза» намекает на прогресс, которого нет."},{"vp":"CEO","ans":"no","q":"Что изменилось с прошлого раза?","gap":"Только дата и коммит в штампе; журнала изменений нет."},{"vp":"CEO","ans":"no","q":"Сколько это стоило: GPU, токены, деньги?","gap":"Учёт есть в STATUS, в хабе — ничего."},{"vp":"CEO","ans":"no","q":"Каковы главные риски?","gap":"Раздела рисков нет; известные дефекты не показаны, часть рисков рассыпана по вопросам G и B."},{"vp":"CEO","ans":"no","q":"Далеко ли до MVP?","gap":"Вех нет: у каждой из MVP-2…MVP-6 есть открытые задачи, а плитки показывают 37 готовых функций."},{"vp":"CTO","ans":"partly","q":"Как устроена система?","gap":"Схема с модулями в подсказках, но полоса «Обучение» налезает на пояснение, а на телефоне схема обрезана."},{"vp":"CTO","ans":"yes","q":"Что пробовали и чем подтверждено?","gap":"11 сетей и 7 сборок с файлом-источником и проверкой; нет интервалов и кликабельных ссылок."},{"vp":"CTO","ans":"partly","q":"Каково техническое здоровье: CI, тесты, скорость, дефекты, блокировки?","gap":"Только замедление на 4,7% внутри вопроса G; нет ни CI, ни тестов, ни списка дефектов, а заблокированное показано «в работе»."},{"vp":"CTO","ans":"no","q":"Растёт ли качество модели от версии к версии?","gap":"Один снимок сравнений: нет тренда и нет мерила (чистый Шарп)."},{"vp":"newcomer","ans":"yes","q":"Что это за проект?","gap":"Подзаголовок и первый шаг вкладки «Новичку»."},{"vp":"newcomer","ans":"partly","q":"Где источники правды и ключевые файлы?","gap":"8 путей и «Где правда», но ни одной ссылки, даже на репозиторий."},{"vp":"newcomer","ans":"no","q":"Как это запустить?","gap":"Ни команды, ни окружения, ни ловушки с PYTHONPATH."},{"vp":"newcomer","ans":"partly","q":"Что значат термины?","gap":"9 терминов в словаре; LR, CI, GRU, σ, MVP, бэктест, «голова» и другие без объяснений."},{"vp":"newcomer","ans":"partly","q":"Над чем работают сейчас?","gap":"«Впереди» и v7 отвечают, но 3 из 5 функций «в работе» — из остановленного торгового стола."},{"vp":"decider","ans":"yes","q":"Что мне нужно решить сейчас?","gap":"Вкладка «Вопросы»: счётчик 5, актуальные сверху, отложенные свёрнуты."},{"vp":"decider","ans":"partly","q":"Что рекомендовано и почему?","gap":"Рекомендация выделена, но плюсов, минусов и цены по вариантам почти нет — цену даёт только G."},{"vp":"decider","ans":"no","q":"Где основание этого вопроса?","gap":"Нет ссылок на страницы 6 и 8 и на протоколы qa, хотя в STATUS они есть."},{"vp":"decider","ans":"partly","q":"Что он тормозит и что будет, если ждать?","gap":"Строка «тормозит» — мелким бледным текстом; что идёт по умолчанию без ответа, не сказано."},{"vp":"decider","ans":"no","q":"Что я уже решал по этой теме?","gap":"Отвеченные вопросы исчезают, а журнал решений из хаба не открыть."},{"vp":"maintainer","ans":"yes","q":"Что обновить в конце сессии?","gap":"README хаба: 7 шагов, и шаг 6 в /handoff."},{"vp":"maintainer","ans":"partly","q":"Поймает ли сборка мои ошибки?","gap":"19 проверок, но ни одной для вариантов ответов, вёрстки, документа «Стек» и ручных статусов; нет тестов и CI."},{"vp":"maintainer","ans":"yes","q":"Правил ли владелец общие документы?","gap":"Ревизия таблицы сравнивается с сохранённой, затем идёт трёхсторонняя сверка; доска даёт только снимок счётчиков."},{"vp":"maintainer","ans":"partly","q":"Совпадают ли страница, опубликованная ссылка и документ?","gap":"Страница и ссылка совпадают; документ со страницей не сверяется и уже разошёлся с ней."}],"strengths":[{"title":"Статусы и вопросы выводятся из источников, сборка падает при расхождении","line":"41 из 52 функций берут статус из бэклога при каждой сборке, вкладка «Вопросы» сверяется со STATUS, в build.py 19 условий отказа.","vps":["maintainer","decider","CTO"],"ev":["docs/hub/build.py:51-77, 138-193","docs/hub/content.py:5-11","audit measurement: 41/52 statuses derived, 19 raise SystemExit conditions"]},{"title":"Вкладка «Вопросы» собирает ваши решения в одном месте","line":"Актуальные вопросы сверху со счётчиком, отложенные свёрнуты; у карточки варианты, рекомендация, что тормозит и сколько ждёт.","vps":["decider","CEO"],"ev":["docs/hub/template.html:152-178, 200, 487-509","docs/hub/content.py:322-439","desktop_vopr.png"]},{"title":"Сравнения хранят отрицательные результаты, у числа — проверенный источник","line":"«Стек» показывает 11 сетей в четырёх дорожках, включая «Базы» и «Не берём», и 7 сборок; сборка падает, если числа нет в цитируемом файле.","vps":["CTO","CEO","maintainer"],"ev":["docs/hub/content.py:229-286","docs/hub/build.py:101-126, 231-234","docs/hub/template.html:411-421","desktop_stack.png"]},{"title":"Простой короткий русский и честные формулировки","line":"226 предложений, в среднем 8,4 слова; неудачи и неопределённость названы прямо; статус показан формой, цветом и словом.","vps":["CEO","newcomer","CTO"],"ev":["audit measurement over DATA in docs/hub/out/hub.html","docs/hub/content.py:4-5, 229-261, 325-327","docs/hub/template.html:23-31"]},{"title":"Вкладка для новичка называет источники правды","line":"5 первых шагов, ссылка на STATUS, DECISIONS и BACKLOG как на правду, 8 ключевых мест и словарь из 9 терминов.","vps":["newcomer"],"ev":["docs/hub/content.py:288-308","docs/hub/template.html:512-525","desktop_start.png","phone_start.png"]},{"title":"Совместная правка бережёт ваши правки","line":"sheet_sync не отправит таблицу поверх вашей неслитой правки; доска читается как данные, выдержками до 70 символов.","vps":["maintainer","decider"],"ev":["docs/hub/scripts/sheet_sync.py:79-99","docs/hub/scripts/canvas_snapshot.py:10-11, 31-39"]},{"title":"Одна лёгкая самодостаточная страница, равная опубликованной","line":"97 937 байт, ни одного внешнего запроса, сборка стандартной библиотекой; опубликованная ссылка совпала с out/hub.html.","vps":["maintainer","CEO","CTO"],"ev":["docs/hub/build.py:18-23","audit measurement: page weight, 0 external requests","Artifact read of claude.ai/artifact/3dCtHYn7JJb8Cm1xAfiUWo diffed with docs/hub/out/hub.html"]},{"title":"У каждого документа назван хранитель","line":"Карточки документов говорят «ведём вместе» или «ведёт Claude» — как в практике Google, где у документа есть владелец.","vps":["CEO","maintainer"],"ev":["docs/hub/content.py:24-31","desktop_obzor.png"]}],"weaknesses":[{"title":"Обзор считает активность, а не результат","line":"«Точность прогноза» зелёная на 75%, хотя цель «лучше простых моделей» не достигнута. Закрыта только веха MVP-1, мерила VISION (чистый Шарп на dev-фолдах) на странице нет, а 155 из 218 открытых задач не привязаны ни к одной функции.","vps":["CEO","CTO","decider"],"sev":"high","ev":["docs/hub/content.py:115-116, 181-195","docs/hub/template.html:211, 356-367","docs/STATUS.md:17-21","docs/ROADMAP.md:48, 58, 68, 77, 86","docs/VISION.md:38-55","docs/hub/data/backlog_items.json (coverage computed by the audit, recomputed by the verifier)","desktop_obzor.png"]},{"title":"Заблокированное, остановленное и выставленное вручную показано «в работе»","line":"Задача в работе есть у одной из пяти таких функций (NT-326). Три — функции торгового стола, остановленные в октябре, пятая — карточка самого хаба со статусом вручную. «Скорость шага» ждёт вашего ответа на G, а помечена «в работе».","vps":["CEO","decider","newcomer","maintainer"],"sev":"high","ev":["docs/hub/build.py:73-77","docs/hub/content.py:158-168, 178-179, 198-209, 377","docs/hub/data/backlog_items.json (in-progress: NT-326 only; NT-336 blocked)","desktop_obzor.png (tiles 37/5/10; «Впереди» #3 and #5)"]},{"title":"Нет ваших страниц-отчётов и следа решений","line":"Хаб просили собрать «на основе» разрозненных страниц, но ни одна не связана; STATUS называет страницы 6 и 8 основанием вопросов D и F. Отвеченный вопрос исчезает, а журнал решений из хаба не открыть.","vps":["decider","CEO","newcomer","CTO"],"sev":"high","ev":["docs/DECISIONS.md:1052-1053 (owner verbatim)","docs/STATUS.md:104, 106","docs/hub/template.html:231, 519","docs/hub/build.py:31-36 (the only links: the four hub artifacts)","Artifact list in the verify stage: pages 1-4 published 2026-09-30, pages 5-8 absent","docs/DECISIONS.md:52, 59 (index rows of D-036 and D-043, 'See also' empty)"]},{"title":"На первом экране нет главного","line":"На телефоне первые 844 пикселя — шапка, две строки вкладок и карточки документов; на компьютере — карточки и счётчики 37/5/10 без цели и сравнения. Что изменилось с прошлого раза, не сказано.","vps":["CEO","decider"],"sev":"medium","ev":["phone_obzor.png","desktop_obzor.png","docs/hub/template.html:194-195, 200, 207-216, 349-354, 532"]},{"title":"Карточкам вопросов не хватает оснований, часть не сверяется","line":"Цену вариантов называет только G, у NT-144 нет рекомендации. Строка «тормозит» — мелкий текст с контрастом 4,35:1, ниже нормы WCAG 4,5:1. Варианты S, NT-143 и NT-050 не сверяются ни с одной строкой STATUS.","vps":["decider","CEO","maintainer"],"sev":"medium","ev":["docs/hub/content.py:323-369, 410-438 (NT-144: 425-431)","docs/hub/template.html:173, 499","docs/hub/build.py:183-185","docs/STATUS.md:126-129","desktop_vopr.png","contrast computed by the audit and recomputed by the verifier"]},{"title":"Числа без шума, а проверка источника доказывает мало","line":"«Отстаёт на 0,012» — при интервале от −0,0277 до +0,0028, то есть в пределах шума; у «+0,055» интервал не показан. Проверка находит число где угодно в файле: в BACKLOG.md она «подтвердила» бы 100 из 100 случайных целых.","vps":["CTO","maintainer","CEO"],"sev":"medium","ev":["docs/hub/content.py:231, 234, 245, 266, 276, 280, 325-326, 428","runs/experiments/funnel_night_v1/REPORT.md:22, 54","runs/experiments/acc_recheck_v1/REPORT.md:212","docs/hub/build.py:101-132","docs/hub/README.md:40-43","docs/VISION.md 'Noise-aware statistics'"]},{"title":"Схема архитектуры сломана на компьютере и обрезана на телефоне","line":"Две плашки «Обучения» вылезли из своей полосы и закрыли строки 2–3 пояснения, начиная с версии v4. В подсказках модули heads и sweeps, которых нет; настоящие — models/head_kit.py и experiments/sweep.py.","vps":["CTO","maintainer","newcomer"],"sev":"medium","ev":["desktop_stack.png","phone_stack.png","docs/hub/template.html:101, 117, 432-434, 455-467","docs/hub/content.py:213-225","git log -S (1f937b7f added the two chips)","module check under src/neural_trade in the verify stage"]},{"title":"Не видно здоровья, рисков и затрат","line":"Нет результата CI, списка известных дефектов и заблокированного; замедление шага на 4,7% видно только в вопросе G. Расход GPU и токенов записан в STATUS, но в хаб не попадает.","vps":["CTO","CEO","decider"],"sev":"medium","ev":["docs/STATUS.md:10-16, 25-30, 57-71","docs/hub/content.py:202, 325","docs/qa/2026-12-03-organisation.md:24","docs/DECISIONS.md:1132-1133"]},{"title":"Путь новичка обрывается на «как запустить»","line":"Ни команды, ни ссылки; 8 путей — простой текст; в словаре 9 терминов, а LR, CI, GRU, σ, MVP и другие не объяснены. На телефоне видно 2 из 8 столбцов плана, слова рвутся посередине.","vps":["newcomer","CEO"],"sev":"medium","ev":["docs/hub/content.py:72, 215, 231, 248 (σ used outside the glossary), 290-292, 298-308","docs/hub/template.html:73, 93, 183, 512-523","phone_plan.png","desktop_start.png","docs/DECISIONS.md:697 (the repository is public)"]},{"title":"Страница замирает между сессиями, а штамп называет не тот коммит","line":"Возраст вопросов считается от даты сборки, поэтому G «задан сегодня» до следующей сборки. Одна дата «Обновлено» на все вкладки, а штамп берёт коммит, сделанный до коммита с содержимым страницы.","vps":["decider","CEO","maintainer"],"sev":"medium","ev":["docs/hub/template.html:492, 532","docs/hub/build.py:242","docs/hub/README.md:64-70","git show --stat 2311b06c","docs/hub/data/sheet_pushed.json:2","desktop_vopr.png"]},{"title":"Документ «Стек» — непроверяемая копия, и она разошлась","line":"Он повторяет 18 строк вкладки, 9 отличаются по смыслу. Потеряно «примерно» у 0,02 AUC, осталось «Ноутбуки 00–09»; минимум 8 чисел набраны вручную, вне проверки D-074.","vps":["CTO","maintainer"],"sev":"medium","ev":["D:/Разобрать/nt/nt_qa/hub_critique/stack_doc.md:1, 19-32, 23-30, 42, 81, 100-102","docs/hub/content.py:279","git show 0b84f81b","notebooks/10_live_training_panel.ipynb"]},{"title":"Длинная ручная процедура с незаметными сбоями","line":"7 шагов и 10–12 операций в конце каждой сессии; ни тест, ни CI не смотрят на docs/hub. Порядок шагов позволяет отправить в таблицу строки старой сборки.","vps":["maintainer","decider"],"sev":"medium","ev":["docs/hub/README.md:50-70 (step 4: line 64)","docs/hub/scripts/sheet_sync.py:34, 99, 115, 128-130, 143-147","docs/hub/out/sheet_payload.json","audit grep of tests/, .github/, scripts/: 0 references"]},{"title":"Вкладка «Холст» обещает чтение, которого нет","line":"Доску читает только процедура конца сессии, а вкладка обещает «в начале каждой сессии». Ваших правок в общих документах пока не было.","vps":["decider","maintainer"],"sev":"low","ev":["docs/hub/template.html:266-275, 474-481","docs/hub/README.md:54-57","CLAUDE.md 'Start of every session' (no board step)","git log docs/hub/data/sheet_pushed.json and docs/hub/data/canvas.json","desktop_holst.png"]},{"title":"Мелкие ловушки в ручном содержимом и скрытая зависимость стиля","line":"Версия v8 подписана «следующий шаг», хотя вопрос D не решён; 11 из 52 статусов выставлены вручную без проверки; правка страницы 5 незаметно перекрасит хаб.","vps":["CEO","decider","maintainer"],"sev":"low","ev":["docs/hub/content.py:11, 56-58, 76-77, 193-194","docs/hub/build.py:28, 250","docs/DECISIONS.md:1134-1135 (D-077 'Not answered')"]}],"practices":[{"area":"Порталы разработчиков","name":"Backstage Software Catalog","lesson":"Метаданные лежат рядом с кодом, портал забирает их после каждого слияния. Хаб так забирает статусы и вопросы, но версии, сети и сборки перепечатывает руками.","marks":["equal","worse"],"src":[1]},{"area":"Порталы разработчиков","name":"Backstage Tech Insights","lesson":"Пересобирает факты по расписанию, и проверки свежие между правками. Хаб считается только в конце сессии, поэтому возраст вопросов и «Обновлено» замирают.","marks":["worse"],"src":[2]},{"area":"Порталы разработчиков","name":"Scorecards: Port and Cortex","lesson":"Оценивают каждую сущность по правилам с уровнями; Cortex пересчитывает каждые 4 часа. Полосы хаба считают готовые функции, а не проверяют, достигнута ли цель раздела.","marks":["worse"],"src":[3,4]},{"area":"Документация как код","name":"Backstage TechDocs (docs-like-code)","lesson":"Документация собирается из репозитория и показывается там, где читатель. Страница хаба так и работает, документ «Стек» — нет: он живёт только в claude.ai с числами, набранными вручную.","marks":["equal","worse"],"src":[5]},{"area":"Документация как код","name":"Material for MkDocs (git dates and source links)","lesson":"Показывает дату правки из git и ссылки «исходник» и «править». У хаба одна дата на все вкладки, а файлы — простой текст. Брать приёмы, а не сайт: сайт сломал бы одну страницу.","marks":["worse"],"src":[6]},{"area":"Документация как код","name":"Documentation owners and freshness dates (Software Engineering at Google, ch. 10)","lesson":"У документа есть владелец, дата свежести и строка «последняя проверка». Хаб называет хранителя, но дату проверки показывает только у доски.","marks":["equal","worse"],"src":[7]},{"area":"Документация как код","name":"Diataxis","lesson":"Делит документацию на обучение, инструкции, справку и объяснение: кто хочет сделать, получает шаги. «Как запустить» описывает, а не учит.","marks":["worse"],"src":[8,9]},{"area":"Документация как код","name":"C4 model (system context and notation)","lesson":"Рисует систему одной коробкой среди людей и внешних систем, понятно и нетехническому читателю; требует легенду и подписанные стрелки. Единственная схема хаба — внутренности без легенды.","marks":["worse"],"src":[10,11]},{"area":"Документация как код","name":"arc42","lesson":"Шаблон из 12 разделов, среди них «Риски и технический долг». У «Стека» нет списка рисков и долга.","marks":["equal","worse"],"src":[12]},{"area":"Документация как код","name":"Vale prose linter (conditional rule)","lesson":"Условное правило линтера ловит аббревиатуру без определения. Хаб проверяет только «нет цифр»: на странице 16 аббревиатур, а словарь объясняет 2.","marks":["worse"],"src":[13]},{"area":"Документация как код","name":"lychee link checker","lesson":"Проверяет все ссылки и падает с кодом 2 на битой. build.py ссылки не проверяет вовсе.","marks":["worse"],"src":[14]},{"area":"Журналы решений","name":"Architecture Decision Records (Nygard, 2011)","lesson":"Одна запись на решение со статусом; отменённое не удаляют, а помечают «заменено». DECISIONS богаче, с цитатами и доказательствами, но индекс не показывает замен, а хаб — решений.","marks":["better","worse"],"src":[15]},{"area":"Журналы решений","name":"MADR 4.0.0","lesson":"Для каждого варианта — «хорошо, потому что» и «плохо, потому что», и как проверим выбор. Карточки хаба дают варианты и рекомендацию, цену — только G.","marks":["worse"],"src":[16]},{"area":"Журналы решений","name":"log4brains","lesson":"Строит из записей в git ленту решений с поиском. Хаб теряет отвеченный вопрос на следующей сборке; хватит короткой ленты последних решений.","marks":["worse"],"src":[17]},{"area":"Журналы решений","name":"DACI decision template (Atlassian)","lesson":"Один утверждающий, статус, влияние, цена каждого варианта и итог. Сверка хаба со STATUS строже вики-страницы, но влияния и цены по вариантам нет.","marks":["better","worse"],"src":[18]},{"area":"Журналы решений","name":"One-way and two-way doors (Amazon 2015 shareholder letter)","lesson":"Необратимые решения принимают медленно и тщательно, обратимые — быстро. Хаб их не различает, а отложенные вопросы ждут 48–57 дней.","marks":["worse"],"src":[19]},{"area":"Дорожные карты и статус для руководителя","name":"Now / Next / Later roadmap (ProdPad)","lesson":"Карта без дат в трёх горизонтах, каждая инициатива привязана к цели. «Впереди» смешивает текущее, следующее и то, что после MVP, и прячет, что ждёт владельца.","marks":["equal","worse"],"src":[20]},{"area":"Дорожные карты и статус для руководителя","name":"Defined status markers (Atlassian Loop; UK IPA delivery confidence)","lesson":"Смысл статусов договаривают заранее и согласуют с тем, кто решает; уверенность — суждение, а не расчёт. У хаба три механических статуса, и блокировка выглядит как «в работе».","marks":["worse"],"src":[21,22]},{"area":"Дорожные карты и статус для руководителя","name":"Watermelon status","lesson":"Зелёный снаружи, красный внутри: мера активности зелёная, а результат красный. «Точность прогноза» — ровно этот случай.","marks":[],"src":[23]},{"area":"Дорожные карты и статус для руководителя","name":"Hill Charts (Shape Up, chapter 13)","lesson":"Отделяет поиск решения («в гору») от выполнения известного («с горы»); точка, которая не движется, — поднятая рука. Хаб считает открытый исследовательский вопрос обычной задачей.","marks":["worse"],"src":[24]},{"area":"Дорожные карты и статус для руководителя","name":"Project updates with a health value (Linear)","lesson":"Каждое обновление датировано и несёт здоровье: в графике, под угрозой, отстаёт; история хранится. Хаб показывает только текущее состояние.","marks":["worse"],"src":[25]},{"area":"Дорожные карты и статус для руководителя","name":"Bottom line first (Amazon narrative memos)","lesson":"Вывод и просьба — в начале. Первый экран хаба — навигация и счётчики; блок «Главное» в две-три фразы это исправит.","marks":["worse"],"src":[26]},{"area":"Дорожные карты и статус для руководителя","name":"Stephen Few's dashboard pitfalls (2006)","lesson":"Дашборд помещается на экран, у числа есть «по сравнению с чем», левый верх не тратится на навигацию. «Обзор» высотой 1 755 пикселей начинается с карточек, у «37 готово» нет ни цели, ни прошлого значения.","marks":["worse"],"src":[27]},{"area":"Дорожные карты и статус для руководителя","name":"Information radiator (Cockburn; Agile Alliance)","lesson":"Экран на виду у всех со свежим состоянием. Хаб нужно открыть по приватной ссылке, и он замирает между сессиями.","marks":["worse"],"src":[28]},{"area":"Дашборды ML","name":"Experiment trackers: W&B Reports and MLflow Model Registry","lesson":"Отчёт W&B ставит графики метрик рядом с выводами, реестр MLflow держит версии моделей с меткой «чемпион» и ссылкой на прогон. Дорожки «Стека» похожи на стадии реестра, но тренда качества нет.","marks":["equal","worse"],"src":[29,30]},{"area":"Дашборды ML","name":"DVC metrics diff","lesson":"Показывает только метрики, которые изменились между двумя ревизиями git. У хаба нет «что изменилось с прошлой сборки».","marks":["worse"],"src":[31]},{"area":"Дашборды ML","name":"Model cards (Mitchell et al., 2019)","lesson":"Короткая карточка модели: назначение, метрики с неопределённостью, известные ошибки. У сети по умолчанию такой карточки нет, её дефекты нигде не названы.","marks":["worse"],"src":[32]},{"area":"Дашборды ML","name":"Datasheets for datasets (Gebru et al.)","lesson":"Записывает происхождение, состав и ограничения набора данных. Факты о данных рассыпаны по шести местам, и проблема длинного файла дошла до владельца поздно — вопросом B.","marks":["worse"],"src":[33]},{"area":"Дашборды ML","name":"NeurIPS paper checklist","lesson":"Требует интервалы с методом расчёта, затраты вычислений и ограничения. Числа «Стека» без интервалов; вопрос G честно называет потраченное и нужное время GPU.","marks":["equal","worse"],"src":[34]},{"area":"Документация, которую ведут агенты","name":"Agent instruction files: AGENTS.md and Claude Code path-scoped rules","lesson":"Инструкции для агента лежат рядом с кодом; правила для путей Claude Code загружает только при работе с этими файлами, а исполнение обеспечивает хук. У docs/hub такого указателя для агента нет.","marks":["better","worse"],"src":[35,36]},{"area":"Документация, которую ведут агенты","name":"Microsoft Learn principles for AI-generated content","lesson":"Текст ИИ проверяет человек, публикация — только после проверок, и сказано, что помогал ИИ. У хаба есть автоматическая проверка и названы хранители, но публикацию человек не просматривает.","marks":["equal","worse"],"src":[37]},{"area":"Документация, которую ведут агенты","name":"Docs as tests (Doc Detective)","lesson":"Выполняет описанные в документе действия на настоящем продукте и даёт PASS или FAIL. Хаб проверяет факты, но не то, как он выглядит; проверку вёрстки придётся писать самим.","marks":["worse"],"src":[38]},{"area":"Документация, которую ведут агенты","name":"Living Documentation (Martraire, 2019)","lesson":"Документация меняется так же быстро, как код, и у каждой копии есть сверочный тест. Статусы и вопросы хаба сверяются, документ «Стек» — нет.","marks":["equal","worse"],"src":[39]},{"area":"Документация, которую ведут агенты","name":"Keep a Changelog 1.1.0 and release-please","lesson":"Журнал изменений: новое сверху, с датами и видами изменений; release-please собирает его из префиксов коммитов. Версии хаба идут от старых к новым, с месяцами вместо дат.","marks":["worse"],"src":[40,41]}],"recs":[{"rank":1,"impact":"high","effort":"M (core S: blocked and idle work becomes «стоит»)","owner":false,"viewpoints":["CEO","decider","newcomer","maintainer"],"src":[21,22,24,20],"title":"Показывать настоящее состояние работы: «стоит» с причиной","what":"«В работе» — только если задача действительно в работе. Новый выводимый статус «стоит»: задача заблокирована, ждёт вашего ответа или трек на паузе, и причина видна на карточке («ждёт ответа G»). Ручные статусы, кроме «готово», сборка не принимает; «Впереди» делится на «Сейчас / Дальше / Позже».","why":"Плитка «5 в работе» верна для одной функции из пяти, и вы не видите, что следующий ход — ваш. Так устроены Hill Charts, Loop и Now / Next / Later.","risk":"Ещё один статус в сборке, шаблоне и таблице; страница станет менее зелёной."},{"rank":2,"impact":"high","effort":"M (linking and carrying the pages alone: S-M)","owner":true,"viewpoints":["decider","CEO","newcomer","CTO"],"src":[17,15,5],"title":"Собрать ваши страницы-отчёты и короткий след решений","what":"Полоса «Отчёты и решения» на «Обзоре»: у каждой страницы дата, строка о чём она и пометка «актуально» или «история»; вопрос D ведёт на страницу 6, F — на страницу 8. Лента последних решений владельца с пометкой «в силе» или «заменено».","why":"Хаб просили собрать из разрозненных страниц, а ни одна не связана; отвеченный вопрос исчезает бесследно. Так делают ADR и log4brains.","risk":"Публиковать страницы 5–8 можно только с вашего разрешения; страницы 1–4 на английском — пометить «история»."},{"rank":3,"impact":"high","effort":"M","owner":false,"viewpoints":["CEO","decider","CTO"],"src":[27,26,31,40,25,28],"title":"Главное — на первый экран","what":"Блок «Главное» без цифр: где мы против цели (сегодня: «сеть пока не лучше простых моделей»), какие решения ждут вас, со ссылками на карточки, и не больше пяти строк «с прошлой сборки». Счётчики 37/5/10 уходят на вкладку «План».","why":"Первый экран занят навигацией и счётчиками без «по сравнению с чем». Так советуют Few, мемо Amazon и журнал изменений DVC.","risk":"Фраза о цели — пересказ ведущего: сборка должна падать, если строка STATUS о качестве изменилась, а фразу не перепроверили."},{"rank":4,"impact":"high","effort":"L (the MVP strip alone: M)","owner":true,"viewpoints":["CEO","CTO","decider"],"src":[23,21,22,3,4,24],"title":"Мерить цели и вехи MVP, а не активность","what":"Полоса вех MVP-1…MVP-6: закрыта или открыта, какие задачи выхода остались и чего они ждут. Мерило VISION показано как «ещё не измерено». У каждого раздела значок цели по письменному правилу, которое вы подтверждаете.","why":"«Точность прогноза» зелёная на 75% при недостигнутой цели — это «арбуз». Port и Cortex оценивают по правилам, а не по активности.","risk":"Значки — суждения, и почти все будут «не достигнута». Полоса покажет отложенную NT-060, а D-075 прячет брошенное, поэтому нужен ваш ответ."},{"rank":5,"impact":"medium-high","effort":"M (the contrast fix alone: S)","owner":false,"viewpoints":["decider","CEO","maintainer"],"src":[16,18,19,42],"title":"Сделать актуальные вопросы готовыми к решению","what":"Строку «тормозит» поднять под заголовок и сделать контрастнее. У каждого актуального вопроса: «Основание» (задача, протокол, страница), плюс и минус каждого варианта, «пока нет ответа: …» и метка «можно отменить» или «трудно отменить». Варианты живут в коротком файле вопроса в docs/qa, сборка сверяет с ним.","why":"Цену называет только G, а варианты S, NT-143 и NT-050 не сверяются ни с чем. MADR, DACI и «двери» Безоса требуют плюсов, минусов и обратимости.","risk":"Вкладка и так самая длинная; минус у рекомендуемого варианта обязателен, иначе выйдет подбор аргументов."},{"rank":6,"impact":"medium-high","effort":"M","owner":false,"viewpoints":["CTO","maintainer","CEO"],"src":[34,32,13],"title":"Сделать проверку чисел осмысленной и показать шум","what":"Число на «Стеке» ссылается на файл прогона или кода и на короткую цитату из него; сборка проверяет цитату. У каждого числа — интервал или «фолды × семена» в подсказке. Числа, написанные словами, тоже проверяются.","why":"Проверка «где угодно в файле» пропускает 100 из 100 случайных целых в BACKLOG.md, а VISION говорит: число без шума — не находка.","risk":"Цитаты ломаются при правке отчёта; около 16 источников нужно один раз переписать."},{"rank":7,"impact":"medium","effort":"S","owner":false,"viewpoints":["CTO","decider","CEO","maintainer"],"src":[11,42,34],"title":"Исправить живые дефекты сейчас","what":"Одной небольшой партией: полоса «Обучение» в две строки; модули heads и sweeps — настоящими именами; контраст «тормозит»; «отстаёт на 0,012» — с интервалом или убрать; обещание «Холста» сделать правдой; в «Стеке» вернуть «примерно» и поправить «Ноутбуки 00–09».","why":"Это ошибки на вашей странице, а не выбор дизайна; наложение плашек пережило три публикации.","risk":"Перерисованная полоса должна сохранить вид страницы 5."},{"rank":8,"impact":"medium (latent: no owner edit yet, and the file is gitignored)","effort":"S","owner":false,"viewpoints":["maintainer","decider"],"src":[39],"title":"Привязать отправку таблицы к финальной сборке","what":"Готовить данные для таблицы только после финальной сборки, вписывать в них отпечаток сборки и отказываться, если сборка изменилась после их подготовки.","why":"Сейчас можно отправить строки старой сборки и записать новую как отправленную; после первой вашей правки сверка пойдёт от ложной базы.","risk":"Ещё одно чтение таблицы в сессиях, где вы её правили."},{"rank":9,"impact":"medium","effort":"S","owner":false,"viewpoints":["decider","CEO","maintainer"],"src":[2,7,28,6],"title":"Свежесть, которой можно верить","what":"Возраст вопросов и «собрано N дней назад» — по часам читателя, с плашкой «страница устарела» через неделю. В штампе — дата сборки и отпечаток входов, у документов — «обновлено · ревизия». Доску читать в начале сессии; docs/hub — в исключения CI.","why":"Сейчас G «задан сегодня» до следующей сборки, а штамп называл коммит без содержимого. Так делают Tech Insights и практика Google.","risk":"Часы читателя бывают неверны; два лишних вызова в начале сессии."},{"rank":10,"impact":"medium","effort":"S (generated tables instead: M-L)","owner":false,"viewpoints":["CTO","maintainer","CEO"],"src":[39,5,40],"title":"Один источник для документа «Стек»","what":"Вместо скопированных таблиц — ссылка на вкладку «Стек»; в документе остаётся рассказ, как части сходятся и почему выбраны сборки. Раздел «Что добавилось в ночь на 3 декабря» убрать; в конце сессии проверять числа документа.","why":"Документ повторяет 18 строк, и 9 уже разошлись. Living Documentation требует сверки для каждой копии.","risk":"Документ станет тоньше; убрать его совсем — уже ваше решение (D-075)."},{"rank":11,"impact":"medium","effort":"S","owner":true,"viewpoints":["maintainer","decider","CEO"],"src":[7,37,4],"title":"Совместная таблица: столбцы из бэклога, ваши заметки, пересмотр по дате","what":"Статус, версия и задачи в таблице помечены «из бэклога», без выпадающего списка; вы правите названия, описания и новый столбец «Заметка владельца». Если четыре недели нет ваших правок — один вопрос: не превратить ли таблицу и доску в витрины только для чтения.","why":"Вашу правку статуса нельзя слить, потому что статус следует бэклогу, а сверка таблицы стоит 3–8 операций каждую сессию; правок владельца пока не было.","risk":"Сужает «ведём вместе», поэтому нужен ваш ответ."},{"rank":12,"impact":"medium","effort":"M (the containment assertion alone: S)","owner":false,"viewpoints":["maintainer","CTO"],"src":[38,14,11,36,35],"title":"Проверки при каждой сборке, а не по памяти","what":"Снимок в браузере на 1400 и 390 пикселях при каждой публикации с проверкой «плашки внутри полос, текст не налезает»; имена модулей и пути сверяются с репозиторием; сборка печатает точный вызов публикации; короткое правило-указатель для агентов в docs/hub.","why":"Наложение пришло вместе с содержимым, и осмотр v6 его пропустил: смотрели прокрутку страницы, а не вложенность элементов.","risk":"Зависит от Playwright в desk_venv; несколько секунд на публикацию."},{"rank":13,"impact":"medium","effort":"M","owner":false,"viewpoints":["CTO","CEO","decider"],"src":[12,32,33,34,30],"title":"Карточка здоровья, рисков и затрат и короткая карточка сети","what":"На «Стеке», где цифры разрешены: CI на последнем коммите, известные дефекты, заблокированное, скорость шага, оговорка о данных, расход последней сессии из записанного журнала. Карточка сети по умолчанию — пять строк, по строке на каждый файл данных.","why":"У CTO нет ответа о здоровье, а учёт затрат живёт только в STATUS. Так делают arc42, карточки моделей и паспорта данных.","risk":"D-075 запрещает детали реализации; каждая карточка — около шести строк."},{"rank":14,"impact":"medium","effort":"M","owner":false,"viewpoints":["newcomer","CEO","CTO"],"src":[8,9,10,6,13],"title":"Путь новичка за полчаса","what":"Пути — ссылки на GitHub, номера задач и решений — тоже ссылки; «Как запустить» ведёт в RUNBOOK и ноутбук 01; картинка контекста по C4; правило сборки «каждая аббревиатура — в словаре»; язык страницы и переносы; на телефоне план — списком.","why":"Вкладка отвечает «что это» и «где правда», но не «как запустить». Так советуют Diataxis, C4 и Material for MkDocs.","risk":"Ссылки должны вести на отправленный коммит; правило словаря сначала пометит много терминов."}],"verify":[["decision_conflict","confirmed",4],["decision_conflict","corrected",5],["decision_conflict","refuted",2],["hub_fact","confirmed",19],["hub_fact","corrected",3],["ranking","confirmed",3],["ranking","corrected",7],["tool_fact","confirmed",27],["tool_fact","corrected",1],["tool_fact","unverifiable",2]],"refuted":["Опровергнуто: что страницы 5–8 можно публиковать без вас. Разрешение D-075 — только на четыре документа, а общее правило — спрашивать перед публикацией; поэтому рекомендация 2 требует вашего ответа.","Опровергнуто: что out/hub.html можно убрать из git — это сломало бы «с прошлой сборки» из рекомендации 3.","Исправлено: Doc Detective не проверяет, где стоят элементы, поэтому проверку вёрстки придётся писать самим.","Исправлено: документ «Стек» расходится со страницей в 9 из 18 строк после нормализации, а не в 7 и не в 10.","Исправлено: оценки части рекомендаций по влиянию и сложности; где есть дешёвое ядро, оно названо.","Убрано: плейбук North Star от Amplitude как источник — открылось только введение."],"unverified":["12 источников открыли только сборщики; проверка их не перепроверяла.","Не открыты стандарт WCAG с порогом контраста 4,5:1 и армейский устав о выводе в начале.","Не проверено поведение платформы: работают ли ссылки между файлами одного артефакта и сохраняется ли язык страницы при публикации.","Не проверено, как Vale работает с русским текстом и как lychee видит приватные ссылки claude.ai.","Ранги рекомендаций 11–14 не проходили состязательную проверку.","С какого устройства вы чаще читаете хаб — от этого зависит вес находок для телефона."],"criteria":[{"text":"Доказательства: у каждой сильной и слабой стороны — файл и строка, снимок или раздел документа; у каждой практики — ссылка.","met":true},{"text":"Охват: не меньше трёх находок на каждую точку зрения и двух практик на каждую область.","met":true},{"text":"Рекомендации ранжированы по влиянию и сложности, с рисками и проверкой по решениям; требующие владельца помечены.","met":true},{"text":"Проверка: перепроверено 27 внешних источников и 22 факта о хабе; 12 источников открыли только сборщики, а ранги рекомендаций 11–14 не проверялись.","met":false},{"text":"Открытые места перечислены.","met":true},{"text":"Только чтение: исследование ничего не меняло в хабе и документах.","met":true}],"question":{"id":"H","title":"Что делаем с хабом после критики","text":"Критика хаба дала 14 рекомендаций (страница 9 отчётов). Дефекты, рекомендации 7 и 8, можно чинить сразу. Рекомендации 2, 4 и 11 меняют ваши правила, поэтому без вашего ответа они не начнутся.","options":[{"key":"a","text":"Сначала дефекты (7 и 8), затем по порядку 1, 3, 5, 6, 9, 10, 12–14; по 2, 4 и 11 — как рекомендует Claude: страницы 5–8 — отдельными приватными ссылками, вехи MVP и значки целей — по правилу, которое вы подтвердите, в таблице — ваш столбец заметок и пересмотр через четыре недели.","rec":true},{"key":"b","text":"Сейчас только дефекты (7 и 8), остальное — после разговора.","rec":false},{"key":"c","text":"Вы называете номера сами.","rec":false}]},"cost":{"agents":8,"tokens":2273790,"tools":419,"minutes":61,"ceiling_m":1.0,"per_agent":[{"label":"gather:hub-audit","tokens":309234,"minutes":14,"tools":74},{"label":"gather:portals-docs","tokens":225121,"minutes":11,"tools":50},{"label":"gather:decisions-roadmaps-status","tokens":324797,"minutes":14,"tools":55},{"label":"gather:ml-and-ai-docs","tokens":203154,"minutes":10,"tools":50},{"label":"analyse:user-value","tokens":291124,"minutes":13,"tools":40},{"label":"analyse:maintainability","tokens":309223,"minutes":16,"tools":60},{"label":"verify:adversarial","tokens":313076,"minutes":11,"tools":81},{"label":"synthesise","tokens":298061,"minutes":20,"tools":9}]},"sources":[{"url":"https://backstage.io/docs/features/software-catalog/","note":"opened by a gatherer only"},{"url":"https://raw.githubusercontent.com/backstage/community-plugins/main/workspaces/tech-insights/plugins/tech-insights-backend/README.md","note":""},{"url":"https://docs.port.io/promote-scorecards/","note":""},{"url":"https://docs.cortex.io/standardize/scorecards","note":""},{"url":"https://backstage.io/docs/features/techdocs/","note":""},{"url":"https://squidfunk.github.io/mkdocs-material/setup/adding-a-git-repository/","note":"opened by a gatherer only"},{"url":"https://abseil.io/resources/swe-book/html/ch10.html","note":""},{"url":"https://diataxis.fr/","note":"opened by a gatherer only"},{"url":"https://diataxis.fr/compass/","note":"opened by a gatherer only"},{"url":"https://c4model.com/diagrams/system-context","note":"opened by a gatherer only"},{"url":"https://c4model.com/diagrams/notation","note":""},{"url":"https://arc42.org/overview","note":"opened by a gatherer only"},{"url":"https://docs.vale.sh/checks/conditional","note":""},{"url":"https://github.com/lycheeverse/lychee","note":""},{"url":"https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions","note":""},{"url":"https://adr.github.io/madr/","note":""},{"url":"https://github.com/thomvaill/log4brains","note":""},{"url":"https://www.atlassian.com/software/confluence/templates/decision","note":""},{"url":"https://www.sec.gov/Archives/edgar/data/1018724/000119312516530910/d168744dex991.htm","note":""},{"url":"https://www.prodpad.com/blog/invented-now-next-later-roadmap/","note":""},{"url":"https://atlassian.com/dam/jcr:d164f7ba-1fe7-4c1f-bec7-22967945c8b4/Loop-Technique_3-3_define-your-status-markers.pdf","note":""},{"url":"https://assets.publishing.service.gov.uk/government/uploads/system/uploads/attachment_data/file/638436/delivery_confidence_guide_for_review_teams.pdf","note":""},{"url":"https://learn.microsoft.com/en-us/archive/blogs/anitag/theres-no-room-for-watermelons","note":""},{"url":"https://basecamp.com/shapeup/3.4-chapter-13","note":""},{"url":"https://linear.app/docs/initiative-and-project-updates","note":""},{"url":"https://www.sec.gov/Archives/edgar/data/1018724/000119312518121161/d456916dex991.htm","note":""},{"url":"https://www.perceptualedge.com/articles/Whitepapers/Common_Pitfalls.pdf","note":""},{"url":"https://www.agilealliance.org/glossary/information-radiators/","note":""},{"url":"https://docs.coreweave.com/guides/reports/","note":"opened by a gatherer only"},{"url":"https://mlflow.org/docs/latest/ml/model-registry/","note":"opened by a gatherer only"},{"url":"https://doc.dvc.org/command-reference/metrics/diff","note":""},{"url":"https://arxiv.org/abs/1810.03993","note":"opened by a gatherer only"},{"url":"https://arxiv.org/abs/1803.09010","note":"opened by a gatherer only"},{"url":"https://neurips.cc/public/guides/PaperChecklist","note":""},{"url":"https://agents.md/","note":"opened by a gatherer only"},{"url":"https://code.claude.com/docs/en/memory","note":""},{"url":"https://learn.microsoft.com/en-us/principles-for-ai-generated-content","note":""},{"url":"https://github.com/doc-detective/doc-detective","note":""},{"url":"https://www.informit.com/store/living-documentation-continuous-knowledge-sharing-by-9780134689326","note":"opened by a gatherer only; table of contents"},{"url":"https://keepachangelog.com/en/1.1.0/","note":""},{"url":"https://github.com/googleapis/release-please","note":"opened by a gatherer only"},{"url":"https://www.w3.org/TR/WCAG22/#contrast-minimum","note":"not opened in this run"}]};
+(function(){
+"use strict";
+const NS = "http://www.w3.org/2000/svg";
+const $ = (q, r) => (r || document).querySelector(q);
+const $$ = (q, r) => Array.from((r || document).querySelectorAll(q));
+function S(tag, attrs, parent, text){ const e = document.createElementNS(NS, tag); if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; }
+function H(tag, attrs, parent, html){ const e = document.createElement(tag); if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]); if (html != null) e.innerHTML = html; if (parent) parent.appendChild(e); return e; }
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const ru = (v, d) => (v == null || isNaN(v)) ? "—" : Number(v).toFixed(d == null ? 3 : d).replace(".", ",");
+const TIP = $("#tip");
+function showTip(e, html){ TIP.innerHTML = html; TIP.style.display = "block"; const w = TIP.offsetWidth, h = TIP.offsetHeight;
+  let x = e.clientX + 14, y = e.clientY + 14; if (x + w > innerWidth - 8) x = e.clientX - w - 14; if (y + h > innerHeight - 8) y = e.clientY - h - 14;
+  TIP.style.left = x + "px"; TIP.style.top = y + "px"; }
+function hideTip(){ TIP.style.display = "none"; }
+function tipOn(node, html){ node.addEventListener("mousemove", e => showTip(e, typeof html === "function" ? html(e) : html)); node.addEventListener("mouseleave", hideTip); }
+function frame(el, w, h, m){ el.innerHTML = ""; const svg = S("svg", {viewBox: `0 0 ${w} ${h}`, class: "chart", role: "img"}, el); return {svg, w, h, m, iw: w - m.l - m.r, ih: h - m.t - m.b}; }
+const lin = (d0, d1, r0, r1) => v => r0 + (v - d0) / (d1 - d0) * (r1 - r0);
+const lg = (d0, d1, r0, r1) => { const a = Math.log10(d0), b = Math.log10(d1); return v => r0 + (Math.log10(v) - a) / (b - a) * (r1 - r0); };
+function yGrid(f, y, ticks, fmt){ for (const t of ticks){ const yy = y(t); S("line", {x1: f.m.l, x2: f.w - f.m.r, y1: yy, y2: yy, class: "grid"}, f.svg); S("text", {x: f.m.l - 8, y: yy + 4, "text-anchor": "end"}, f.svg, fmt(t)); } }
+function xGrid(f, x, ticks, fmt){ for (const t of ticks){ const xx = x(t); S("line", {x1: xx, x2: xx, y1: f.m.t, y2: f.h - f.m.b, class: "grid"}, f.svg); S("text", {x: xx, y: f.h - f.m.b + 16, "text-anchor": "middle"}, f.svg, fmt(t)); } }
+function legend(el, items){ const d = H("div", {class: "legend"}, el); for (const [name, color] of items) H("span", null, d, `<i style="background:${color}"></i>${name}`); return d; }
+function rbar(svg, x, y, w, h, color, r){ r = Math.min(r == null ? 4 : r, Math.abs(w) / 2, Math.abs(h) / 2); return S("rect", {x, y, width: Math.max(0, w), height: Math.max(0, h), rx: r, fill: color}, svg); }
+
+/* ------------------------------------------------------------ tabs + stars */
+function go(id){ $$("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === id)); $$("section.tab").forEach(s => s.classList.toggle("on", s.id === id));
+  history.replaceState(null, "", "#" + id); window.scrollTo({top: 0}); if (RENDER[id] && !RENDER[id].done){ RENDER[id](); RENDER[id].done = true; } }
+$$("nav.tabs button").forEach(b => b.addEventListener("click", () => go(b.dataset.tab)));
+$$("[data-go]").forEach(b => b.addEventListener("click", () => go(b.dataset.go)));
+(function stars(){ const c = $("#stars"), x = c.getContext("2d"); function draw(){ c.width = innerWidth; c.height = innerHeight; let s = 12345;
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 260; i++){ const r = rnd() * 1.3 + 0.2; x.globalAlpha = 0.25 + rnd() * 0.6;
+  x.fillStyle = rnd() < 0.15 ? "#c9b6ff" : (rnd() < 0.2 ? "#9fc4ff" : "#ffffff"); x.beginPath(); x.arc(rnd() * c.width, rnd() * c.height, r, 0, 6.283); x.fill(); } }
+  draw(); addEventListener("resize", draw); })();
+
+/* ------------------------------------------------------------ math helpers */
+function invNorm(p){ // Acklam
+  const a = [-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02, 1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00];
+  const b = [-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02, 6.680131188771972e+01, -1.328068155288572e+01];
+  const c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00, -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00];
+  const d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00, 3.754408661907416e+00];
+  const pl = 0.02425; let q, r;
+  if (p < pl){ q = Math.sqrt(-2 * Math.log(p)); return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+  if (p > 1 - pl){ q = Math.sqrt(-2 * Math.log(1 - p)); return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) / ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+  q = p - 0.5; r = q * q; return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q / (((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1); }
+const expMax = N => N <= 1 ? 0 : invNorm((N - 0.375) / (N + 0.25)); // Blom
+const fmtMin = t => t < 1 ? "6 с" : t < 60 ? t + " мин" : (t / 60) + " ч";
+function wrapText(s, n){ const out = []; let line = ""; s.split(" ").forEach(w => { if ((line + " " + w).trim().length > n && line){ out.push(line.trim()); line = w; } else line += " " + w; });
+  if (line.trim()) out.push(line.trim()); return out; }
+const halfPP = n => 196 * Math.sqrt(0.25 / n);
+
+
+const VP = DATA.viewpoints, esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const fmtInt = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+const vtags = vps => vps.map(v => `<span class="vtag">${esc(VP[v] || v)}</span>`).join("");
+const cites = ns => ns.length ? `<span class="cites">${ns.map(n => `<a href="${esc(DATA.sources[n - 1].url)}" target="_blank" rel="noopener">[${n}]</a>`).join("")}</span>` : "";
+$("#verdict").textContent = DATA.verdict;
+
+// --- tiles ------------------------------------------------------------------------------------------------------
+DATA.tiles.forEach(t => { const d = H("div", {class: "tile " + t.cls}, $("#tiles"), `<div class="big">${esc(t.big)}</div><div class="lbl">${esc(t.lbl)}</div>`);
+  tipOn(d, `<b>как посчитано</b><br>${esc(t.how)}`); });
+
+// --- 9.1 jobs -------------------------------------------------------------------------------------------------------
+(function(){ const MARK = {yes: "●", partly: "◐", no: "○"}, WORD = {yes: "да", partly: "частично", no: "нет"};
+  Object.keys(VP).forEach(v => { const js = DATA.jobs.filter(x => x.vp === v); if (!js.length) return;
+    const yes = js.filter(x => x.ans === "yes").length;
+    const col = H("div", {class: "col"}, $("#jobs"), `<h4>${esc(VP[v])}<small>ответ есть: ${yes} из ${js.length}</small></h4>`);
+    js.forEach(x => { const r = H("div", {class: "jq"}, col, `<span class="m ${x.ans}" aria-label="${WORD[x.ans]}">${MARK[x.ans]}</span><span>${esc(x.q)}</span>`);
+      tipOn(r, `<b>${esc(x.q)}</b><br>${WORD[x.ans]}: ${esc(x.gap)}`); }); }); })();
+
+// --- 9.2 weaknesses, 9.3 strengths ----------------------------------------------------------------------------------
+(function(){ const SEV = {high: ["высокая", "b-bad", "▲"], medium: ["средняя", "b-mid", "◆"], low: ["низкая", "b-mid", "▽"]};
+  DATA.weaknesses.forEach(w => { const s = SEV[w.sev];
+    const d = H("div", {class: "it sev-" + w.sev}, $("#weak"), `<span class="badge ${s[1]}">${s[2]} важность ${s[0]}</span>` +
+      `<h4>${esc(w.title)}</h4><div>${vtags(w.vps)}</div><p>${esc(w.line)}</p><span class="ev">доказательства</span>`);
+    tipOn($(".ev", d), `<b>опирается на</b><br>${w.ev.map(esc).join("<br>")}`); });
+  DATA.strengths.forEach(x => { const d = H("div", {class: "it"}, $("#strong"), `<span class="badge b-good">✓ сохранить</span>` +
+      `<h4>${esc(x.title)}</h4><div>${vtags(x.vps)}</div><p>${esc(x.line)}</p><span class="ev">доказательства</span>`);
+    tipOn($(".ev", d), `<b>опирается на</b><br>${x.ev.map(esc).join("<br>")}`); }); })();
+
+// --- 9.4 practices --------------------------------------------------------------------------------------------------
+(function(){ const MK = {worse: ["✗", "у нас хуже"], equal: ["=", "у нас так же"], better: ["★", "у нас лучше"]};
+  const areas = [...new Set(DATA.practices.map(p => p.area))];
+  const all = DATA.practices.flatMap(p => p.marks);
+  $("#praccap").innerHTML = `Практик: ${DATA.practices.length} в ${areas.length} областях. Отметка — сравнение с нашим хабом по оценке ` +
+    `исследования: <span class="mk worse">✗</span> у нас хуже (${all.filter(m => m === "worse").length}), <span class="mk equal">=</span> так же ` +
+    `(${all.filter(m => m === "equal").length}), <span class="mk better">★</span> у нас лучше (${all.filter(m => m === "better").length}). Номер в скобках — источник внизу страницы.`;
+  areas.forEach(a => { const ps = DATA.practices.filter(p => p.area === a), ms = ps.flatMap(p => p.marks);
+    const el = H("div", {class: "area"}, $("#prac"), `<h4>${esc(a)}<span>✗ ${ms.filter(m => m === "worse").length} · = ${ms.filter(m => m === "equal").length} · ★ ${ms.filter(m => m === "better").length}</span></h4>`);
+    ps.forEach(p => { const r = H("div", {class: "pr"}, el, `${p.marks.map(m => `<span class="mk ${m}" title="${MK[m][1]}">${MK[m][0]}</span>`).join("")}` +
+      `<b>${esc(p.name)}</b>. ${esc(p.lesson)} ${cites(p.src)}`); }); }); })();
+
+// --- 9.5 recommendations: the impact x effort map and the list -------------------------------------------------------
+(function(){ const R = DATA.recs;
+  const eff = r => (r.effort.match(/^(S|M|L)/) || [null, "M"])[1];
+  const imp = r => r.impact.startsWith("high") ? 2 : r.impact.startsWith("medium-high") ? 1 : r.impact.startsWith("medium") ? 0 : -1;
+  const EX = {S: 0, M: 1, L: 2}, EN = ["дёшево · S", "средне · M", "дорого · L"], IN = ["умеренная", "заметная", "сильная"];
+  const f = frame($("#c_map"), 900, 360, {t: 24, r: 20, b: 40, l: 110});
+  const cw = f.iw / 3, ch = f.ih / 3;
+  for (let i = 0; i < 3; i++){ for (let k = 0; k < 3; k++){ rbar(f.svg, f.m.l + i * cw + 3, f.m.t + (2 - k) * ch + 3, cw - 6, ch - 6, `rgba(123,140,255,${0.04 + 0.05 * k + (i === 0 ? 0.04 : 0)})`, 10); } }
+  EN.forEach((t, i) => S("text", {x: f.m.l + i * cw + cw / 2, y: f.h - 12, "text-anchor": "middle", class: "lbl"}, f.svg, t));
+  IN.forEach((t, k) => S("text", {x: f.m.l - 10, y: f.m.t + (2 - k) * ch + ch / 2 + 4, "text-anchor": "end", class: "lbl"}, f.svg, t));
+  S("text", {x: 12, y: 16, class: "small"}, f.svg, "польза ↑");
+  const cells = {};
+  R.forEach(r => { const key = eff(r) + imp(r); (cells[key] = cells[key] || []).push(r); });
+  Object.values(cells).forEach(rs => rs.forEach((r, n) => {
+    const per = 6, col = n % per, row = Math.floor(n / per);
+    const cx = f.m.l + EX[eff(r)] * cw + 30 + col * 44, cy = f.m.t + (2 - imp(r)) * ch + 30 + row * 40;
+    const g = S("g", {style: "cursor:default"}, f.svg);
+    if (r.owner){ S("rect", {x: cx - 13, y: cy - 13, width: 26, height: 26, rx: 4, transform: `rotate(45 ${cx} ${cy})`, fill: "#8a5a14", stroke: "#ffd27a", "stroke-width": 1.5}, g); }
+    else S("circle", {cx, cy, r: 15, fill: "#3b4fb8", stroke: "#9fb0ff", "stroke-width": 1.5}, g);
+    S("text", {x: cx, y: cy + 4.5, "text-anchor": "middle", style: "fill:#fff;font-size:13px;font-weight:700"}, g, String(r.rank));
+    tipOn(g, `<b>${r.rank}. ${esc(r.title)}</b><br>${esc(r.what)}${r.owner ? "<br><i>нужен ваш ответ</i>" : ""}`); }));
+  const IMP = {2: "польза сильная", 1: "польза заметная", 0: "польза умеренная", "-1": "польза малая"};
+  R.forEach(r => H("div", {class: "rec" + (r.owner ? " own" : "")}, $("#recs"),
+    `<div class="hd"><span class="no">${r.rank}</span><h4>${esc(r.title)}</h4></div>` +
+    `<div class="bd"><span class="badge b-mid">${IMP[imp(r)]}</span> <span class="badge" style="color:#cfd8ff;border-color:#3e4f99">цена ${eff(r)}</span>` +
+    `${r.owner ? ' <span class="badge b-mid">◆ нужен ваш ответ</span>' : ""} ${vtags(r.viewpoints)}</div>` +
+    `<p>${esc(r.what)}</p><p><b>Зачем.</b> ${esc(r.why)}</p><p><b>Риск.</b> ${esc(r.risk)} ${cites(r.src)}</p>`)); })();
+
+// --- 9.6 verification, criteria, cost --------------------------------------------------------------------------------
+(function(){ const KIND = {tool_fact: "факты об инструментах", hub_fact: "факты о хабе", ranking: "ранжирование", decision_conflict: "решения проекта"};
+  const VER = [["confirmed", "подтверждено", "#2f8f4a", "✓"], ["corrected", "исправлено", "#b8862b", "◐"], ["refuted", "опровергнуто", "#b54646", "✗"], ["unverifiable", "не проверить", "#5d6890", "?"]];
+  const kinds = Object.keys(KIND).filter(k => DATA.verify.some(v => v[0] === k));
+  const cnt = (k, v) => (DATA.verify.find(x => x[0] === k && x[1] === v) || [0, 0, 0])[2];
+  const maxT = Math.max(...kinds.map(k => VER.reduce((s, [v]) => s + cnt(k, v), 0)));
+  const f = frame($("#c_verify"), 900, 34 * kinds.length + 30, {t: 6, r: 20, b: 24, l: 190});
+  const x = lin(0, maxT, 0, f.iw);
+  kinds.forEach((k, i) => { const y = f.m.t + i * 34; let x0 = f.m.l;
+    S("text", {x: f.m.l - 10, y: y + 18, "text-anchor": "end", class: "lbl"}, f.svg, KIND[k]);
+    VER.forEach(([v, name, col, sh]) => { const n = cnt(k, v); if (!n) return; const w = x(n);
+      const g = S("g", null, f.svg); rbar(g, x0, y + 4, w - 2, 22, col, 6);
+      if (w > 34) S("text", {x: x0 + w / 2, y: y + 19, "text-anchor": "middle", style: "fill:#fff;font-size:12px;font-weight:700"}, g, `${sh} ${n}`);
+      tipOn(g, `<b>${KIND[k]}</b><br>${name}: ${n}`); x0 += w; }); });
+  legend($("#c_verify"), VER.map(([, name, col, sh]) => [`${sh} ${name}`, col]));
+  DATA.refuted.forEach(t => H("li", null, $("#refuted"), esc(t)));
+  DATA.unverified.forEach(t => H("li", null, $("#unverified"), esc(t)));
+  DATA.criteria.forEach(c => H("div", {class: "crit"}, $("#crit"), `<span class="${c.met ? "ok" : "part"}">${c.met ? "✓" : "◐"}</span><span>${esc(c.text)}${c.met ? "" : " <i>Выполнено частично.</i>"}</span>`));
+  const C = DATA.cost, A = C.per_agent;
+  const g = frame($("#c_cost"), 900, 26 * A.length + 30, {t: 6, r: 120, b: 24, l: 230});
+  const xs = lin(0, Math.max(...A.map(a => a.tokens)), 0, g.iw);
+  A.forEach((a, i) => { const y = g.m.t + i * 26;
+    S("text", {x: g.m.l - 10, y: y + 15, "text-anchor": "end", class: "lbl"}, g.svg, a.label);
+    const b = rbar(g.svg, g.m.l, y + 3, xs(a.tokens), 18, "#4a6fd0", 5);
+    S("text", {x: g.m.l + xs(a.tokens) + 8, y: y + 16, class: "small"}, g.svg, `${ru(a.tokens / 1000, 0)} тыс. · ${a.minutes} мин`);
+    tipOn(b, `<b>${esc(a.label)}</b><br>${fmtInt(a.tokens)} токенов, ${a.minutes} мин, ${a.tools} вызовов инструментов`); });
+  const over = C.tokens / (C.ceiling_m * 1e6);
+  const web = A.filter(a => a.label.startsWith("gather:") && a.label !== "gather:hub-audit");
+  const webMean = web.reduce((s, a) => s + a.tokens, 0) / web.length;
+  $("#costnote").innerHTML = `Всего ${ru(C.tokens / 1e6, 2)} млн токенов, ${C.agents} агентов, ${C.minutes} мин, ${C.tools} вызовов инструментов. ` +
+    `До запуска я заявил потолок около ${ru(C.ceiling_m, 0)} млн — <b>оценка ошиблась в ${ru(over, 1)} раза</b>: сборщики и проверка открыли много страниц и файлов. ` +
+    `Для следующих исследований закладываю на агента, который ищет в сети, столько, сколько в среднем ушло здесь: около ${ru(webMean / 1000, 0)} тыс. токенов.`; })();
+
+// --- decision and sources -----------------------------------------------------------------------------------------------
+(function(){ const Q = DATA.question, el = $("#decision");
+  H("h3", null, el, `Решение для вас: ${Q.id}. ${esc(Q.title)}`);
+  H("p", {class: "cap"}, el, esc(Q.text));
+  Q.options.forEach(o => H("div", {class: "opt" + (o.rec ? " rec2" : "")}, el, `<span class="k">${o.key}</span><span>${esc(o.text)}` +
+    `${o.rec ? ' <span class="badge" style="color:#d1c4ff;border-color:#7b8cff">рекомендует Claude</span>' : ""}</span>`));
+  H("div", {class: "note"}, el, `Ответ — в чате, например «${Q.id}: a». Вопрос ${Q.id} есть и во вкладке «Вопросы» хаба.`);
+  DATA.sources.forEach(s => H("li", null, $("#srcs"), `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a>${s.note ? ` <i>(${esc(s.note.replace("opened by a gatherer only", "открыт только сборщиком").replace("not opened in this run", "не открывался"))})</i>` : ""}`)); })();
+})();
+</script>
+</body>
+</html>

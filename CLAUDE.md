@@ -66,11 +66,14 @@ Pointers only; the rule lives where the pointer says.
   history rewrite) and D-019 onward (the vision, the yardstick, the MVP plan).
 - **Autonomy and pushing** (D-017): push `remediation/plan` and `nt-*` without asking; never
   `master`, never `--force`. This overrides the global "ask before pushing".
-- **Models and effort** (owner, D-061): OPERATING_MODEL "Models and task tracking". Lead and plans Opus 5.5
-  high (`.claude/settings.json`); research through `/research` workflows; roles pinned in `.claude/agents/`
-  (implementer and experimenter Sonnet 5.5 medium, qa Opus 5.5 medium, qa-deep Opus 5.5 high, tracker Haiku);
-  delegate only to these roles (a hook denies generic agents). Open this folder, not `D:/nt`, as the workspace:
-  `.claude/` loads only from the session's working directory.
+- **Models and effort** (owner, D-061, D-077): OPERATING_MODEL "Models and task tracking". Lead and plans Opus 5.5
+  high (`.claude/settings.json`); research through `/research` workflows; roles pinned in `.claude/agents/`.
+  **Maths on Opus 5.5 max** (owner, 2026-12-03: "Математика - Опус макс"): `implementer-maths` and
+  `experimenter-maths`, QA by qa-deep (Opus 5.5 high). Other implementer and experimenter work Opus 5.5 medium, qa
+  Opus 5.5 medium, tracker Haiku. **Sonnet only as a watcher of runs and for small fixes** (owner, D-077: "Соннет
+  можем позволить себе только как вотчер прогонов и малых ошибок"): the tracker with the per-call model `sonnet`,
+  nowhere else. Delegate only to these roles (a hook denies generic agents and Sonnet elsewhere). Open this folder,
+  not `D:/nt`, as the workspace: `.claude/` loads only from the session's working directory.
 - **No pinging** (owner, 2026-09-29, D-042): the lead never polls or checks running agents, runs or suites
   itself and never answers an interim "still running" notification; it waits for the completion notice.
   Any waiting that needs active polling goes to the Haiku 4.5 `tracker`.
@@ -142,6 +145,12 @@ something failed or was not checked. Ask a question once (check `docs/qa/` and D
 with options and a recommendation, record it in STATUS with the date, and afterwards only say how
 many questions are still open.
 
+**The owner's proposals get a critique, not obedience** (owner, 2026-12-03, [qa record](docs/qa/2026-12-03-hub-vision.md)):
+"сделать критику моих решений, опираясь на здравый смысл, стандарты индустрии and be reasonably ambitious ... я не хочу,
+чтобы мы сделали какую-то вещь, которая будет эпизодиально подходить к моим промптам, но не работать в системе". When
+the owner proposes a design, test it against common sense and industry standards. Say where it falls short, and aim
+reasonably high: «амбициозно, но в меру». Build for the system, not for one prompt.
+
 **Reports for the owner** (owner, 2026-12-01: «Это очень крутой формат отчетов»; [qa record](docs/qa/2026-12-01-strategy.md)):
 use the format of [presentations/5_strategy_vision.html](presentations/5_strategy_vision.html). It is one self-contained
 HTML page in the owner's language with a dark space theme: as many visuals and as little text as possible, hover tooltips,
@@ -151,6 +160,11 @@ checked in a headless browser before it is sent. Lead's reading: this covers rep
 study outcomes, strategy). The evidence docs (SPEC, REPORT.md) stay in English as they are. Numbers about settings, code
 and results on these pages come from the config, the code and the run files at build time, never typed by hand
 (owner, D-074; page 6 of 2026-12-02 quoted two settings from memory and got both wrong).
+
+**Graphics first, checked** (owner, 2026-12-03, on the hub vision board: «Очень мало визуализаций и графики. Перегруз
+текстом»; D-078). Every owner page passes `docs/presentation/text_budget.py` before it is sent. Each section must lead
+with charts. The budgets are in the script, and a breach fails the build. Descriptions go into tips that open on hover,
+focus and tap, and every value stays labelled on its chart.
 
 ## Keep these instructions current
 

@@ -74,7 +74,7 @@ that extend or partly replace an entry.
 | D-058 | Reconciling the 2026-10-03/04 takeover: vol is the 0.1 floor, the working copy is D:/nt | owner (plan) and lead | |
 | D-059 | The slow suite runs once per merge batch, not per item | owner | |
 | D-060 | QA by risk; test tiers; CI only on the integration branch | owner | |
-| D-061 | Models and effort: one pinned standard; lead and plans Opus 5.5 high; research by workflow | owner (the non-lead rows: lead's proposal) | |
+| D-061 | Models and effort: one pinned standard; lead and plans Opus 5.5 high; research by workflow | owner (the non-lead rows: lead's proposal) | D-077 |
 | D-062 | A separate tactical-experiment session: its own worktree, MVP priority on the GPU, exploratory rigour | owner | D-063 |
 | D-063 | Tactical session: GPU in parallel with the MVP, no budget, at most 2 minutes per run on ultra-short blocks | owner | |
 | D-064 | Stability thresholds are pre-registered files: v1 frozen, v2 for NT-051 on the reference profile | lead | |
@@ -90,6 +90,9 @@ that extend or partly replace an entry.
 | D-074 | Training mathematics: errors made impossible or loud by a contract before training, detectors and a live panel during it, and the LR by measurement | owner (the readings: lead's) | |
 | D-075 | A documentation hub: one HTML page and three shared documents, updated after every session without asking | owner (formats and checks: lead's) | |
 | D-076 | The night of 2026-12-02/03: backlog work until morning, the volume at the lead's discretion | owner (the end hour and the GPU reading: lead's) | |
+| D-077 | Maths on Opus max; Sonnet only as a watcher; stale items off-plan; the owner's questions on a hub tab | owner (what counts as maths, the other roles' effort, the tab's form: lead's) | |
+| D-078 | Owner pages put graphics first, and a text budget checks every section | owner (the budgets and the check: lead's) | |
+| D-079 | G0 approved: the hub redesign runs P0 and P1 to gate G2; roles get holders, and an agent may hold a person's role within the owner's tolerances | owner (the design of holders and delegation: lead's) | |
 
 ## D-001 Stay on TensorFlow 2.10 / Keras 2 (owner, 2026-09-22)
 - **Context:** TF 2.10 is the last release with native Windows GPU support; the owner trains on a
@@ -1082,3 +1085,118 @@ that extend or partly replace an entry.
   3. The implementer, experimenter and QA slots run in parallel on disjoint files (OPERATING_MODEL). The pick order is
      STATUS "Next".
 - **Consequence:** STATUS "Done this session" and its agent ledger; the handoff at the end of the night.
+
+## D-077 Maths on Opus max; Sonnet only as a watcher; stale items off-plan; the owner's questions on a hub tab (owner, 2026-12-03)
+- **Owner (verbatim):** "Я думаю, что можно принять несколько решений. * Математика - Опус макс * Соннет можем позволить
+  себе только как вотчер прогонов и малых ошибок. * Да, давай переведем учетные задачи в todo вне плана, чтобы сейчас
+  заняться другим. * Вопросы давай сделаем отдельной вкладкой хаба * Хаб - обсудим после"
+  ([qa record](qa/2026-12-03-organisation.md), with the lead's review it answers).
+- **Context:** the lead's review of the session (2026-11-27 to 2026-12-03).
+  - QA failed 6 of 14 items on their first round. That is 43%, against 26 of 95 items before
+    (`docs/presentation/architecture_paths/data/qa_fail_rate.json`).
+  - All five settings and training-safety items failed their first round, each on a real defect: NT-323 and NT-325 to
+    NT-328.
+  - NT-325 failed twice with a Sonnet implementer and passed after an Opus round: about 1.42M agent tokens for one item
+    (STATUS agent ledger).
+  - Nine backlog items had stayed in-progress since 2026-10-01 to 2026-10-07.
+  - 10 of the 15 open owner questions were older than three weeks.
+- **Decision (owner):**
+  1. Maths work runs on Opus 5.5 at max effort.
+  2. Sonnet runs only as a watcher of runs and for small fixes.
+  3. The stale in-progress items go back to todo, outside the plan.
+  4. The questions waiting for the owner get their own tab in the hub.
+  5. The rest of the hub is discussed later.
+- **Lead's readings (the owner may correct each):**
+  1. **A maths item:** its code or its analysis touches a loss term, gradients, the training step or the optimiser, a
+     metric or statistics (the comparator, verdicts, noise bands, a SPEC's power, thresholds from run statistics),
+     indicator maths or calibration. Who does the maths work:
+     - two new roles, `implementer-maths` and `experimenter-maths` (Opus 5.5 max), do the work itself;
+     - a research question about maths runs its verify stage at max;
+     - QA of a maths item stays `qa-deep` (Opus 5.5 high). QA was not the weak link: it caught all six first-round
+       failures;
+     - the lead stays at Opus 5.5 high (D-061).
+  2. **The other roles leave Sonnet:**
+     - the implementer and the experimenter run on Opus 5.5 medium, the model's default effort;
+     - QA of non-mechanical P2/P3 items goes to `qa` (Opus 5.5 medium);
+     - the tracker stays on Haiku 4.5 (D-036, D-042), and the lead may run it with the per-call model `sonnet` when a
+       watch includes small fixes;
+     - `.claude/hooks/agent_guard.py` denies `sonnet` on every other role.
+  3. **The nine items:** "учетные задачи" are the nine items listed as in-progress since early October: NT-017, NT-060,
+     NT-085, NT-097, NT-100, NT-105, NT-106, NT-118 and NT-173. Their status is `todo` with the mark `off-plan`. The
+     pick order skips them until the owner names one or a re-plan removes the mark (OPERATING_MODEL "Picking the next
+     item").
+  4. **The questions tab:**
+     - it shows every open question, both live (it blocks current work) and parked (it waits for a paused track or runs
+       on a default);
+     - each question comes with its options and the lead's recommendation, in simplified technical Russian;
+     - STATUS "Waiting for the owner" stays the source, and the hub build fails when the two list different questions;
+     - the owner answers in the chat.
+  5. **Cost:** not measured. The agent ledger keeps the tokens per item, so the owner can compare later items with
+     the night of D-076.
+- **Not answered:** the lead's third proposal (after NT-326 and NT-329, turn the implementer slot to predictive power,
+  which needs question D). STATUS "Next" is unchanged.
+- **Supersedes:** D-061's implementer, experimenter and P2/P3-QA rows (the lead's proposal there) and its escalation
+  ladder. D-036 and D-042 (the Haiku tracker) stand.
+- **Consequence:**
+  - OPERATING_MODEL "Models and task tracking" and "Picking the next item"; CLAUDE.md;
+  - `.claude/agents/` (`implementer-maths.md`, `experimenter-maths.md`; Opus in `implementer.md` and
+    `experimenter.md`), `.claude/hooks/agent_guard.py`, the `/next` and `/research` skills;
+  - BACKLOG (the nine items), STATUS "Waiting for the owner", and the hub's «Вопросы» tab (`docs/hub/`).
+
+## D-078 Owner pages put graphics first, and a text budget checks every section (owner, 2026-12-03)
+- **Owner (verbatim):** «Моя критика: Очень мало визуализаций и графики. Перегруз текстом.» The critique was of round 5
+  of the hub vision board and its concept ([qa record](qa/2026-12-03-hub-vision.md), "Follow-ups").
+- **Context:**
+  - The owner's report format (2026-12-01) already asked for "as many visuals and as little text as possible", but no
+    page was checked against it.
+  - The round-5 concept had 3,029 visible words on 10 screens and one picture. The reviewer's rubric had no criterion
+    for text load, so it graded those screens 3.79.
+- **Decision (owner):** the owner's pages lead with graphics and carry little text.
+- **Lead's readings (the owner may correct each):**
+  1. The rule is checked by `docs/presentation/text_budget.py`, which measures each section in a headless browser and
+     fails the build on a breach:
+     - visible words of prose;
+     - charts of at least 120 x 80 px;
+     - the share of the section's area under charts;
+     - any chart label of more than 8 words.
+  2. The budgets were fixed before the reworked pages were drawn, from page 5 (4 to 13 charts on each analytical tab, a
+     visual share of 0.23 to 0.55):
+     - a concept screen: at most 150 words, at least 2 charts, a visual share of at least 0.35;
+     - a board chapter: at most 250 words, at least 1 chart, a visual share of at least 0.30.
+  3. Descriptions go into tips that open on hover, keyboard focus and tap. Every value stays labelled on its chart, so a
+     tip never gates a number (the dataviz method).
+  4. The critique answers question I with option (b). The reworked board waits for the owner's G0 answer.
+- **Consequence:**
+  - `docs/presentation/text_budget.py`;
+  - the hub vision's round 6: the chart kit `viz.js`, the concept and the board, and a check in `shots.py`;
+  - CLAUDE.md "Reports for the owner".
+- **Evidence:** round 6 measured
+  - the concept: 3,029 → 579 words and 1 → 31 charts; every screen within budget;
+  - the board: about 2,960 → 726 words; every chapter within budget.
+
+## D-079 G0 approved: the hub redesign runs P0 and P1; roles get holders, and an agent may hold a person's role (owner, 2026-12-03)
+- **Owner (verbatim):** «Запускай. также сделай возможность замены людей на ролях на агентов. Работай автономно до
+  выполнения» ([qa record](qa/2026-12-03-hub-vision.md), "The G0 answer").
+- **Decision (owner):**
+  1. G0 of the hub vision board is approved.
+  2. The ability to replace people in roles with agents is built.
+  3. The work runs autonomously until it is done.
+- **Lead's readings (the owner may correct each):**
+  1. **The scope of the approval.** One «да» covers P0 (the data foundation) and P1 (the desk and the relays), as the
+     board states. G2 is the next owner decision. The board's decisions 2-8 take their defaults (the qa record).
+  2. **Roles have holders.** One registry names each role's holder kind and holder (`docs/hub/roles.json`, NT-349). The
+     agents' model and effort come from their files; the build fails on drift.
+  3. **The newcomer's role** can be held by a fresh-context newcomer agent (`.claude/agents/newcomer.md`). Its walk of
+     the onboarding path is a test of the hub and the docs.
+  4. **The owner's role** can be held, within limits, by an owner's delegate (`.claude/agents/owner-delegate.md`). It
+     acts within the owner's tolerances (PRINCE2 management by exception). Accountability stays with the owner.
+     - The delegate never answers a question it wrote; the lead writes the questions.
+     - Every decision is logged, reversible, and shown on the owner's desk.
+     - The never-list: GPU time over a limit, publishing outside the repository, deleting runs or data, `master`, history,
+       the `nt` environment, a cost or a choice that a recorded owner decision reserves, the direction (VISION), and the
+       delegation itself.
+     - Its level is question J; until J is answered the level is "off".
+  5. **«Автономно до выполнения»:** D-017 for P0 and P1, then the backlog.
+- **Consequence:** NT-349 (P0: the data model, schemas, tolerances, roles registry), NT-350 (P1: the new hub page),
+  NT-351 (the delegate and the newcomer agent); ROADMAP "Track HUB"; OPERATING_MODEL "Role holders and delegation";
+  `.claude/hooks/agent_guard.py` (the two new roles).
