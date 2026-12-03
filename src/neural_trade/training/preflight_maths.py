@@ -37,6 +37,9 @@ logger = logging.getLogger(__name__)
 
 THRESHOLDS_PATH = Path(__file__).resolve().parents[3] / "configs" / "preflight_thresholds_v1.yaml"
 GROUPS = ("trunk", "head", "indicator")
+DEFAULT_STEPS = 10
+INDICATOR_LAYER = "learnable_indicators"
+CONSTANT_STD = 1e-6      # a channel whose standard deviation over the batch and the window is below this is constant
 UNITS_MULT = 10.0
 #: terms whose gradient may be exactly zero at initialisation (a hinge that is off, a term with no weight on the
 #: layers it regularises, a part-constant sum); they are exempt from the gradient floor
@@ -66,10 +69,13 @@ def thresholds_hash() -> Optional[str]:
 
 def declared_zero(cfg: Optional[Config], term: str, group: str) -> Optional[str]:
     """The reason a (term, group) gradient is zero at initialisation by design, or None. With
-    ``DIRECTION_DEEP_ZERO_INIT`` the direction head's deep logit kernel starts at 0, so at initialisation the direction
-    loss reaches only the head group (the logit kernel, the skip, the bias), not the trunk or the indicators."""
-    if cfg is not None and term == "dir" and group in ("trunk", "indicator")             and bool(getattr(cfg, "DIRECTION_DEEP_ZERO_INIT", False)):
-        return "DIRECTION_DEEP_ZERO_INIT: the deep logit kernel starts at 0, so the direction loss reaches the head only"
+    ``DIRECTION_DEEP_ZERO_INIT`` the direction head's deep logit kernel starts at 0, so at initialisation a loss on
+    the direction probability (the direction term, its Gaussian alignment, the soft ECE) reaches only the head group
+    (the logit kernel, the skip, the bias), not the trunk or the indicators."""
+    if (cfg is not None and term in ("dir", "dir_align", "soft_ece") and group in ("trunk", "indicator")
+            and bool(getattr(cfg, "DIRECTION_DEEP_ZERO_INIT", False))):
+        return ("DIRECTION_DEEP_ZERO_INIT: the deep logit kernel starts at 0, so a loss on the direction "
+                "probability reaches the head only")
     return None
 
 
@@ -137,10 +143,10 @@ def _gradient_census(census, model) -> Dict[str, Any]:
         terms = model._probe_term_values(c)
         values = {k: float(terms[k]) for k in terms}
         names = [k for k in terms if values[k] != 0.0]   # a term of value 0 has no weight (or is a hinge that is off)
-        stacked = tf.stack([tf.cast(terms[k], tf.float32) for k in names])
+        stacked = tf.stack([tf.cast(c.total, tf.float32)] + [tf.cast(terms[k], tf.float32) for k in names])
     all_vars = list(model.trainable_variables)
     jac = tape.jacobian(stacked, all_vars, experimental_use_pfor=False)
-    n_t = len(names)
+    n_t = len(names) + 1     # the total first
     parts = [tf.reshape(j if j is not None else tf.zeros([n_t] + v.shape.as_list()), [n_t, -1])
              for j, v in zip(jac, all_vars)]
     del tape
@@ -148,13 +154,17 @@ def _gradient_census(census, model) -> Dict[str, Any]:
     out: Dict[str, Any] = {"groups": {g: len(vs) for g, vs in groups.items()},
                            "values": values, "terms": {}, "families": {}}
     norms: Dict[str, Dict[str, float]] = {k: {} for k in names}
+    total_norm: Dict[str, float] = {}
     for g in GROUPS:
         sel = [p for p, v in zip(parts, all_vars) if id(v) in ids[g]]
         if not sel:
             continue
         rows = tf.concat(sel, axis=1)
+        total_norm[g] = float(tf.norm(rows[0]))
         for i, k in enumerate(names):
-            norms[k][g] = float(tf.norm(rows[i]))
+            norms[k][g] = float(tf.norm(rows[i + 1]))
+    out["total"] = total_norm
+    out["group_share"] = {g: v / (sum(total_norm.values()) + 1e-8) for g, v in total_norm.items()}
     for g in GROUPS:
         total = sum(norms[k].get(g, 0.0) for k in names) + 1e-8
         for k in names:
@@ -163,11 +173,30 @@ def _gradient_census(census, model) -> Dict[str, Any]:
     for term, (family, marker) in REQUIRED_FAMILIES.items():
         idx = [i for i, v in enumerate(all_vars) if marker in v.name + "/"]
         if idx and term in names:
-            row = names.index(term)
+            row = names.index(term) + 1
             per_var = {all_vars[i].name: float(tf.norm(parts[i][row])) for i in idx}
             out["families"][family] = {"term": term, "n_vars": len(idx), "min_norm": min(per_var.values()),
                                        "norms": per_var}
     return out
+
+
+def _indicator_outputs(census) -> Optional[Dict[str, Any]]:
+    """The learnable-indicator layer's output on the census batch: the standard deviation of every channel over the
+    batch and the window. A channel that is constant is an indicator that carries nothing (the original's forward
+    x20 on the indicator logits saturated the alphas and made indicators constant). None for a model without the
+    layer."""
+    import numpy as np
+    import tensorflow as tf
+    base = census.base["model"]
+    try:
+        layer = base.get_layer(INDICATOR_LAYER)
+    except ValueError:
+        return None
+    sub = tf.keras.Model(base.inputs, layer.output)
+    out = np.asarray(sub(census.base["data"]["x"], training=False))
+    sd = out.reshape(-1, out.shape[-1]).std(axis=0)
+    return {"channels": int(sd.size), "constant_channels": int((sd < CONSTANT_STD).sum()), "min_std": float(sd.min()),
+            "median_std": float(np.median(sd))}
 
 
 def _overfit(census, model, steps: int) -> Dict[str, Any]:
@@ -200,7 +229,7 @@ def reduction(history: List[float], steps: int, tail: int = 3) -> float:
 PARTS = ("terms", "units", "gradient", "overfit")
 
 
-def measure(cfg: Config, *, steps: int = 10, parts=PARTS) -> Dict[str, Any]:
+def measure(cfg: Config, *, steps: int = DEFAULT_STEPS, parts=PARTS) -> Dict[str, Any]:
     """The four measurements of the module docstring for ``cfg`` (``parts`` selects which: the preflight runs
     "terms, units, gradient" and "overfit" in two subprocesses side by side). Plain numbers, no judgement.
 
@@ -228,6 +257,7 @@ def measure(cfg: Config, *, steps: int = 10, parts=PARTS) -> Dict[str, Any]:
     if "gradient" in parts:
         t1 = time.perf_counter()
         out["gradient"] = _gradient_census(census, model)
+        out["gradient"]["indicator_output"] = _indicator_outputs(census)
         timings["gradient"] = round(time.perf_counter() - t1, 2)
     if "overfit" in parts and steps:
         t1 = time.perf_counter()
@@ -261,9 +291,9 @@ def _family(name: str) -> str:
     return head if head and tail.startswith("h") and tail[1:].isdigit() else name
 
 
-def _finding(kind: str, field: str, message: str, detail=None):
+def _finding(kind: str, field: str, message: str, detail=None, level: str = "violation"):
     from neural_trade.training.preflight import Finding
-    return Finding(kind, field, message, detail=detail)
+    return Finding(kind, field, message, level=level, detail=detail or {})
 
 
 def judge(meas: Mapping[str, Any], thr: Mapping[str, Any], cfg: Optional[Config] = None, *,
@@ -297,8 +327,9 @@ def judge(meas: Mapping[str, Any], thr: Mapping[str, Any], cfg: Optional[Config]
                 findings.append(_finding(
                     "direction_prior", name, f"{name} at initialisation is {row['measured']:.4f}; BCE at a zero logit "
                     f"is ln 2 = {ln2:.4f} and the direction head may start at most {band:g} from it: the direction "
-                    f"skip or the head starts away from 0.5 (an untrained skip, NT-307)",
-                    detail={"measured": row["measured"], "ln2": ln2}))
+                    f"skip or the head starts away from 0.5 (an untrained skip, NT-307). A note, not a block: the "
+                    f"band is a fixed prior, not a calibrated threshold, and the pre-D-073 configurations start "
+                    f"there", detail={"measured": row["measured"], "ln2": ln2}, level="note"))
     un = thr.get("units", {})
     if "units" in meas:
         urel, uabs = float(un.get("rel_tol", 1e-2)), float(un.get("abs_tol", 1e-4))
@@ -334,6 +365,23 @@ def judge(meas: Mapping[str, Any], thr: Mapping[str, Any], cfg: Optional[Config]
                         "gradient_share", term, f"the share of loss term '{term}' in the {grp} group's gradient is "
                         f"{rec['share']:.4f}, outside the declared bounds [{float(bnd[0]):.4g}, {float(bnd[1]):.4g}]",
                         detail={"group": grp, "share": rec["share"], "bounds": list(bnd)}))
+        for grp, bnd in (gt.get("group_share", {}) or {}).items():
+            share = (g.get("group_share") or {}).get(grp)
+            if share is not None and not (float(bnd[0]) <= share <= float(bnd[1])):
+                findings.append(_finding(
+                    "gradient_group", grp, f"the {grp} group carries {share:.4f} of the whole loss's gradient norm, "
+                    f"outside the declared bounds [{float(bnd[0]):.4g}, {float(bnd[1]):.4g}]: a group that learns "
+                    f"nothing, or all of it (a forward multiplier that saturates the indicators, a detached trunk)",
+                    detail={"group": grp, "share": share, "bounds": list(bnd)}))
+        io, iot = g.get("indicator_output"), gt.get("indicator_output") or {}
+        if io and iot:
+            if io["constant_channels"] > int(iot.get("max_constant_channels", 0)) or                     io["min_std"] < float(iot.get("min_std_floor", 0.0)):
+                findings.append(_finding(
+                    "indicator_output", "learnable_indicators", f"{io['constant_channels']} of {io['channels']} "
+                    f"indicator channels are constant on the census batch (smallest std {io['min_std']:.3g}, floor "
+                    f"{float(iot.get('min_std_floor', 0.0)):.3g}, at most {int(iot.get('max_constant_channels', 0))} "
+                    f"constant allowed): the indicators carry no information (a forward multiplier on the logits "
+                    f"saturates the alphas)", detail=dict(io)))
         fam_floor = gt.get("family_floor", {}) or {}
         for fam, rec in g.get("families", {}).items():
             fl = fam_floor.get(fam)

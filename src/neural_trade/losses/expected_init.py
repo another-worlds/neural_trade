@@ -147,7 +147,9 @@ def expected_terms(*, model, cfg, x_window, y_scaled, y_raw, last_close, extende
         q = np.clip(prob[i], 1e-7, 1.0 - 1e-7)
         bce = -(lab * np.log(q) + (1.0 - lab) * np.log(1.0 - q))
         val = np.sum(bce * mask) / (np.sum(mask) + 1e-8)
-        add(f"dir_{h}", val, w_dir, "dir_{h}")
+        # the legacy focal + dice objective (DIRECTION_LOSS: focal_dice) has no formula here
+        add(f"dir_{h}", val, w_dir, "dir_{h}",
+            kind="structural" if str(getattr(cfg, "DIRECTION_LOSS", "bce")) == "focal_dice" else "formula")
     # Gaussian (or Student-t) NLL
     w_nll = _w(model, "lambda_nll_outer") * _w(model, "lambda_var")
     kind = str(getattr(cfg, "NLL_KIND", "gaussian"))
@@ -273,7 +275,9 @@ def expected_total(model, exp: Dict[str, Expected], measured: Dict[str, float], 
     keys = horizon_keys(n)
 
     def hs(prefix):
-        return sum(exp[f"{prefix}_{h}"].value for h in keys)
+        # a structural term (no formula here) enters with its measured value
+        return sum(measured[f"{prefix}_{h}"] if exp[f"{prefix}_{h}"].kind == "structural"
+                   else exp[f"{prefix}_{h}"].value for h in keys)
 
     return float(
         hs("point")

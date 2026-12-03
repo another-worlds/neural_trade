@@ -41,17 +41,29 @@ ROOT = Path(__file__).resolve().parent.parent
 RULES = {
     "loss_rel_tol": "the larger of 1e-3 and 10 x the worst relative error over the calibration set",
     "loss_abs_tol": "the larger of 1e-5 and 10 x the worst absolute error over the calibration set",
-    "direction_ln2_band": "1.5 x the largest |dir_h - ln 2| over the set, rounded up to 0.01",
+    "direction_ln2_band": "FIXED at 0.25, a prior and not calibrated: the healthy stored runs of the pre-D-073 default "
+                          "start up to 1.2 away from ln 2 (the untrained direction skip, NT-307); it writes a note only",
     "units_rel_tol": "the larger of 1e-3 and 10 x the worst relative change under x10 prices",
     "units_abs_tol": "the larger of 1e-5 and 10 x the worst absolute change under x10 prices",
-    "gradient_floor": "a tenth of the smallest norm of that (term, group) over the configurations where it is "
-                      "required (declared-zero cases and exact zeros excluded; ZERO_DECLARED in preflight_maths)",
-    "gradient_share": "[a third of the smallest share, min(1, 1.5 x the largest share)] per (term, group)",
-    "family_floor": "a tenth of the smallest norm of the family over the set",
+    "gradient_floor": "a thousandth of the smallest norm of that (term, group) over the configurations where it is "
+                      "required (declared-zero cases excluded; declared_zero in preflight_maths). Absolute norms "
+                      "differ 20-fold between healthy models (one instance per family against the 14-family "
+                      "catalogue: the out-of-sample check of the first draft, which used a tenth, failed a healthy "
+                      "close-only model), so the floor only separates a dead gradient from a live one; a relative "
+                      "collapse is judged by the shares below",
+    "group_share": "[a tenth of the smallest share of the group in the whole loss's gradient norm, min(1, 1.5 x the "
+                   "largest)] per group (a third failed a healthy close-only model whose indicator group has 6 "
+                   "variables against 54, the first out-of-sample check)",
+    "indicator_output": "no constant channel (std below 1e-6 over the batch and the window) beyond the most any "
+                        "healthy configuration has, and a smallest channel std of a tenth of the smallest healthy one",
+    "gradient_share": "[a third of the smallest share, min(1, 1.5 x the largest share)] per (term, group); [0, 1] when "
+                      "fewer than 5 configurations have the term active (too few to bound)",
+    "family_floor": "a thousandth of the smallest norm of the family over the set",
     "overfit_steps": "K = 10 (the cost: one eager train_step is about 2 s on the CPU)",
     "overfit_min_reduction": "half of the smallest reduction over the set, rounded down to 0.01",
 }
 K_STEPS = 10
+DIRECTION_BAND = 0.25
 
 
 def census_values_key(cfg) -> str:
@@ -104,7 +116,7 @@ def collect(runs_root: Path) -> Dict[str, Dict[str, Any]]:
 
 
 # ------------------------------------------------------------------------------------------------ measuring
-def measure_one(config_json: str, out_path: str, steps: int) -> int:
+def measure_one(config_json: str, out_path: str, steps: int, parts=None) -> int:
     import neural_trade  # noqa: F401  (CUDA DLL path before tensorflow)
     from neural_trade.core.config import Config
     from neural_trade.registries import load_all
@@ -113,15 +125,21 @@ def measure_one(config_json: str, out_path: str, steps: int) -> int:
     load_all(cfg, strict=False)
     t0 = time.perf_counter()
     try:
-        res = pm.measure(cfg, steps=steps)
+        res = pm.measure(cfg, steps=steps, parts=tuple(parts or pm.PARTS))
     except Exception as exc:
         res = {"error": f"{type(exc).__name__}: {exc}"}
     res["wall_seconds"] = round(time.perf_counter() - t0, 2)
+    old = Path(out_path)
+    if parts and old.exists() and "error" not in res:   # re-measured parts replace their keys in the stored result
+        stored = json.loads(old.read_text(encoding="utf-8"))
+        stored.update({k: v for k, v in res.items() if k in parts})
+        stored["timings"] = {**stored.get("timings", {}), **res.get("timings", {})}
+        res = stored
     Path(out_path).write_text(json.dumps(res, default=str), encoding="utf-8")
     return 0
 
 
-def run_all(runs_root: Path, out: Path, workers: int, limit: int) -> None:
+def run_all(runs_root: Path, out: Path, workers: int, limit: int, parts=None) -> None:
     import os
     configs = collect(runs_root)
     meas = out / "measurements"
@@ -130,7 +148,7 @@ def run_all(runs_root: Path, out: Path, workers: int, limit: int) -> None:
     (out / "configs.json").write_text(json.dumps(index, indent=1), encoding="utf-8")
     pending = []
     for key, rec in configs.items():
-        if not (meas / f"{key}.json").exists():
+        if parts or not (meas / f"{key}.json").exists():
             cfg_path = out / "cfg" / f"{key}.json"
             cfg_path.parent.mkdir(exist_ok=True)
             cfg_path.write_text(json.dumps(rec["config"].to_dict(), default=str), encoding="utf-8")
@@ -145,7 +163,7 @@ def run_all(runs_root: Path, out: Path, workers: int, limit: int) -> None:
         while pending and len(running) < workers:
             key = pending.pop(0)
             cmd = [sys.executable, str(Path(__file__).resolve()), "--one", str(out / "cfg" / f"{key}.json"),
-                   str(meas / f"{key}.json"), "--steps", str(K_STEPS)]
+                   str(meas / f"{key}.json"), "--steps", str(K_STEPS)] + (["--parts", *parts] if parts else [])
             running.append((key, subprocess.Popen(cmd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)))
         time.sleep(2.0)
         for item in list(running):
@@ -239,12 +257,23 @@ def derive(out: Path) -> Dict[str, Any]:
     for (term, grp), v in sorted(norms.items()):
         if term in pm.GRADIENT_OPTIONAL or zeros.get((term, grp)):
             continue
-        floor.setdefault(term, {})[grp] = float(f"{min(v) / 10:.3g}")
+        floor.setdefault(term, {})[grp] = float(f"{min(v) / 1000:.3g}")
     for (term, grp), v in sorted(shares.items()):
         if term in pm.GRADIENT_OPTIONAL:
             continue
-        share.setdefault(term, {})[grp] = [float(f"{min(v) / 3:.3g}"), float(f"{min(1.0, 1.5 * max(v)):.3g}")]
-    family_floor = {f: float(f"{min(v) / 10:.3g}") for f, v in fam.items()}
+        if len(v) < 5:
+            share.setdefault(term, {})[grp] = [0.0, 1.0]
+        else:
+            share.setdefault(term, {})[grp] = [float(f"{min(v) / 3:.3g}"), float(f"{min(1.0, 1.5 * max(v)):.3g}")]
+    family_floor = {f: float(f"{min(v) / 1000:.3g}") for f, v in fam.items()}
+    gshare: Dict[str, List[float]] = {}
+    for r in runs.values():
+        for grp, v in r["gradient"].get("group_share", {}).items():
+            gshare.setdefault(grp, []).append(v)
+    ios = [r["gradient"]["indicator_output"] for r in runs.values() if r["gradient"].get("indicator_output")]
+    indicator_output = {"max_constant_channels": max(i["constant_channels"] for i in ios) if ios else 0,
+                        "min_std_floor": float(f"{min(i['min_std'] for i in ios) / 10:.3g}") if ios else 0.0}
+    group_share = {g: [float(f"{min(v) / 10:.3g}"), float(f"{min(1.0, 1.5 * max(v)):.3g}")] for g, v in sorted(gshare.items())}
     # 4. overfit
     reds = [pm.reduction(r["overfit"]["loss"], K_STEPS) for r in runs.values() if "overfit" in r]
     min_red = _floor(min(reds) / 2.0, 0.01) if reds else 0.0
@@ -253,9 +282,10 @@ def derive(out: Path) -> Dict[str, Any]:
         "rules": RULES,
         "calibration": {"n_configurations": len(runs), "n_failed_to_run": len(failed)},
         "loss_at_init": {"rel_tol": rel_tol, "abs_tol": abs_tol,
-                         "direction_ln2_band": _ceil(1.5 * dir_dev, 0.01)},
+                         "direction_ln2_band": DIRECTION_BAND},
         "units": {"price_mult": pm.UNITS_MULT, "rel_tol": max(1e-3, 10 * u_rel), "abs_tol": max(1e-5, 10 * u_abs)},
-        "gradient": {"floor": floor, "share": share, "family_floor": family_floor},
+        "gradient": {"floor": floor, "share": share, "group_share": group_share, "family_floor": family_floor,
+                     "indicator_output": indicator_output},
         "overfit": {"steps": K_STEPS, "min_reduction": min_red},
     }
     stats.update({"worst_rel_loss_err": worst_rel, "worst_abs_loss_err": worst_abs, "worst_dir_dev_from_ln2": dir_dev,
@@ -275,6 +305,8 @@ def derive(out: Path) -> Dict[str, Any]:
              f"x{thresholds['units']['rel_tol'] / max(u_rel, 1e-12):.3g} |",
              f"| overfit reduction (K={K_STEPS}) | {min(reds) if reds else float('nan'):.4f} (smallest) | "
              f"{min_red:.2f} | x{(min(reds) / min_red) if reds and min_red else float('nan'):.3g} |", ""]
+    lines += ["Group share of the whole loss's gradient norm (smallest, largest, bounds): "
+              + json.dumps({g: [min(v), max(v), group_share[g]] for g, v in sorted(gshare.items())}), ""]
     lines += ["| term | group | smallest norm | floor | smallest share | largest share | share bounds |",
               "|---|---|---|---|---|---|---|"]
     for (term, grp), v in sorted(norms.items()):
@@ -287,17 +319,51 @@ def derive(out: Path) -> Dict[str, Any]:
     lines += ["", "Exact zeros (term, group): " + (json.dumps(stats["exact_zero_gradients"]) or "none"), "",
               "Families: " + json.dumps({f: {"smallest": min(v), "floor": family_floor[f]} for f, v in fam.items()}),
               "", "Failed to run:", ""] + [f"- {k} {index[k][:2]}: {e[:200]}" for k, e in failed.items()]
+    hinge: Dict[str, Dict[str, int]] = {}
+    for r in runs.values():
+        if "overfit" not in r:
+            continue
+        for name in pm.HINGES + ("vac_overflow_val",):
+            row = r["terms"].get(name)
+            if not row or not row.get("active"):
+                continue
+            h = hinge.setdefault(name, {"active_configs": 0, "zero_at_init": 0, "nonzero_after_overfit": 0,
+                                        "zero_at_init_and_nonzero_after": 0})
+            h["active_configs"] += 1
+            at0 = abs(row["measured"]) <= 1e-9
+            after = abs(r["overfit"]["after"].get(name, 0.0)) > 1e-9
+            h["zero_at_init"] += int(at0)
+            h["nonzero_after_overfit"] += int(after)
+            h["zero_at_init_and_nonzero_after"] += int(at0 and after)
+            h["changed_by_overfit"] = h.get("changed_by_overfit", 0) + int(
+                abs(r["overfit"]["after"].get(name, 0.0) - row["measured"]) > 1e-6 * max(1.0, abs(row["measured"])))
+    stats["hinges_after_overfit"] = hinge
+    lines += ["", "Hinge terms (active weight) at initialisation and after the %d-step overfit:" % K_STEPS, "",
+              "| term | active configs | 0 at init | non-zero after | 0 at init and non-zero after | value changed |",
+              "|---|---|---|---|---|---|"]
+    lines += [f"| {n} | {h['active_configs']} | {h['zero_at_init']} | {h['nonzero_after_overfit']} | "
+              f"{h['zero_at_init_and_nonzero_after']} | {h.get('changed_by_overfit', 0)} |" for n, h in hinge.items()]
+    far = sorted(index[k][0] for k, r in runs.items()
+                 if any(n.startswith("dir_h") and row.get("active") and abs(row["measured"] - math.log(2)) > DIRECTION_BAND
+                        for n, row in r["terms"].items()))
+    stats["direction_band_exceeded_by"] = far
+    lines += ["", f"Configurations whose direction BCE at initialisation is more than {DIRECTION_BAND} from ln 2 "
+              f"({len(far)} of {len(runs)}; a note, never a block):", ""] + [f"- {x}" for x in far]
     (out / "table.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    # the replay: every measured configuration judged against the derived thresholds. A violation here would mean a
+    # healthy configuration fails: the thresholds are wrong, or the check found a real defect (reported either way)
+    replay = []
+    for key, r in runs.items():
+        for f in pm.judge(r, thresholds, r["_cfg"]):
+            replay.append({"config": index[key][:2], "kind": f.kind, "level": f.level, "field": f.field,
+                           "message": f.message[:300]})
+    stats["replay_violations"] = [x for x in replay if x["level"] == "violation"]
+    stats["replay_notes"] = len([x for x in replay if x["level"] == "note"])
+    (out / "replay.json").write_text(json.dumps(replay, indent=1), encoding="utf-8")
     (out / "thresholds_derived.json").write_text(json.dumps({"thresholds": thresholds, "stats": stats}, indent=1),
                                                  encoding="utf-8")
-    # the replay: every measured configuration judged against the derived thresholds
-    bad = []
-    for key, r in runs.items():
-        for f in pm.judge(r, thresholds, r['_cfg']):
-            bad.append({"config": index[key][:2], "kind": f.kind, "field": f.field, "message": f.message[:300]})
-    stats["replay_failures"] = bad
-    (out / "replay.json").write_text(json.dumps(bad, indent=1), encoding="utf-8")
-    print(f"{len(runs)} configurations, {len(failed)} failed to run, {len(bad)} replay failures")
+    print(f"{len(runs)} configurations, {len(failed)} failed to run, {len(stats['replay_violations'])} replay "
+          f"violations, {stats['replay_notes']} notes")
     return {"thresholds": thresholds, "stats": stats}
 
 
@@ -319,11 +385,13 @@ def main() -> int:
     ap.add_argument("--limit", type=int, default=0, help="measure at most this many configurations (smoke)")
     ap.add_argument("--derive", action="store_true")
     ap.add_argument("--write-yaml", default=None)
+    ap.add_argument("--parts", nargs="*", default=None, help="re-measure only these parts (terms units gradient overfit) "
+                    "into the stored measurements")
     ap.add_argument("--one", nargs=2, metavar=("CONFIG_JSON", "OUT_JSON"), help="(internal) measure one configuration")
     ap.add_argument("--steps", type=int, default=K_STEPS)
     args = ap.parse_args()
     if args.one:
-        return measure_one(args.one[0], args.one[1], args.steps)
+        return measure_one(args.one[0], args.one[1], args.steps, args.parts)
     if not args.out:
         ap.error("--out is required")
     out = Path(args.out)
@@ -333,7 +401,7 @@ def main() -> int:
         if args.write_yaml:
             write_yaml(res["thresholds"], Path(args.write_yaml), out)
         return 0
-    run_all(Path(args.runs), out, args.workers, args.limit)
+    run_all(Path(args.runs), out, args.workers, args.limit, args.parts)
     return 0
 
 
