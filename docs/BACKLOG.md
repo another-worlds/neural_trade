@@ -5086,7 +5086,16 @@ changes).
 
 **A resumed screen mixes rows with and without the variance context under one stale record**
 
-- **status:** in-progress (2026-12-03 night, D-080): `implementer` (Opus medium) on `nt-345` from 8cd243ae
+- **status:** in-progress (2026-12-03 night, D-080): `implementer` (Opus medium) on `nt-345` from 8cd243ae. Implemented (the
+  resumed run: ~246k tokens, ~28 min; code 4a052f8d, log 257845bc, pushed):
+  - a resume whose spec records under the screen's name trained another `VARIANCE_CONTEXT` is refused before anything
+    is written (a `ScreenError`; the CLI exits 2);
+  - `merge_results` warns on a mix;
+  - the docstring names `_window_key`;
+  - 7 new test cases, 5 of 9 failing before the fix; fast suite 3807 passed, ruff clean.
+  - Found, not done: the six stored screens cannot resume after D-073 even with the key pinned (the other five D-073
+    keys changed); the mix warning also fires for a grid axis on the key.
+  - **QA running:** `qa` (Opus medium), worktree `D:/Разобрать/nt/qa_345`.
 - **priority / type / role:** P2 / bug / implementer
 - **area:** `src/neural_trade/experiments/screen.py` (around lines 1408-1411, the trial key, `merge_results`), tests
 - **depends on:** NT-331 (merged)
