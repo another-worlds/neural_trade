@@ -5099,7 +5099,12 @@ changes).
       `docs/presentation/strategy_vision/scripts/` predate the item.
   - The lead's follow-up, before QA: reversibility comes from `content.py` (the lead's judgement), and `delegable` is a
     separate property derived from the never-list; RAID entries get stable ids for NT-350's Russian titles.
-  - QA next: `qa`, batched with NT-351.
+  - Follow-up done (~283k tokens in all, ~13 min; head 1fee6bdf, code 91e8ec86, merge aa0d19c4).
+    - `default` and `reversible` come from `content.py` and are required.
+    - `delegable` and `never_hits` come from the never-list.
+    - The RAID entries have stable ids.
+    - 25 hub model tests; fast suite 3792 passed (9 min 36 s); ruff clean.
+  - QA running (2026-12-03 night): `qa`, batched with NT-351, worktree `D:/Разобрать/nt/qa_349`.
 - **priority / type / role:** P1 / feature / implementer; QA: `qa` (owner-visible numbers)
 - **area:**
   - new: `docs/hub/schema/*.schema.json`, `docs/hub/model.py`, `docs/hub/roles.json`, `docs/hub/delegation.json`,
@@ -5201,6 +5206,9 @@ changes).
       - reversible (↺) or hard to undo (⚠), from `content.py` (the lead's judgement);
       - delegable or reserved to the owner, derived from the never-list (NT-349 follow-up).
       These are separate properties.
+  14. **Explicit reserved rules per question.** NT-349's `NEVER_MATCH` regexes miss a reservation, for example
+      question B's option (c) against D-050. So `content.py` may list a question's reserved rules (`never`), and the
+      model unions them with the regex hits. B lists D-050.
 - **source:** D-079; the board's chapter 6 (P1); the concept's screens s1, s2, s4, s5, s6, s8, s10; the newcomer test.
 
 ### NT-351
