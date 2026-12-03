@@ -4825,8 +4825,8 @@ changes).
       - P3: the preflight compiles no device step (NT-359).
   - **Merged** (the experimenter's part; the lead's merge carries the RUNBOOK fix and the REPORT erratum).
   - **The lead's decision (D-081):** v2 becomes the trainer's default through a Config field, as criterion 5 below.
-  - **Next: the implementer part** (criteria 4-6), `implementer-maths`, then qa-deep. It touches `core/config.py` and
-    `scripts/notebooks/build.py`, so it starts after NT-322 and NT-342 merge.
+  - **The implementer part** (criteria 4-6): `implementer-maths` on `nt-333` from 36dca13e since 2026-12-03 23:20, then
+    qa-deep. NT-322 has merged, and NT-342 leaves `build.py` unchanged.
 - **priority / type / role:** P2 / research / implementer-maths (the runs and thresholds: experimenter-maths; D-077)
 - **area:** `configs/monitor_thresholds_v2.yaml` (new, frozen), `scripts/calibrate_monitor.py`, a SPEC for the runs it
   needs
