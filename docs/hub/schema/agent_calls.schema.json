@@ -1,0 +1,65 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Agent calls from .claude/agent_ledger.jsonl (local, gitignored)",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "source",
+  "file",
+  "with_session",
+  "without_session",
+  "note",
+  "calls"
+ ],
+ "properties": {
+  "source": {
+   "enum": [
+    "present",
+    "absent"
+   ]
+  },
+  "file": {
+   "type": "string",
+   "minLength": 1
+  },
+  "with_session": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "without_session": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "note": {
+   "type": "string",
+   "minLength": 1
+  },
+  "calls": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "day",
+     "agent_type",
+     "n"
+    ],
+    "properties": {
+     "day": {
+      "type": "string",
+      "pattern": "^20\\d\\d-\\d\\d-\\d\\d$"
+     },
+     "agent_type": {
+      "type": "string",
+      "minLength": 1
+     },
+     "n": {
+      "type": "integer",
+      "minimum": 1
+     }
+    }
+   }
+  }
+ },
+ "description": "Counts only allowed calls that carry a session id; an entry without one comes from running the hook by hand."
+}

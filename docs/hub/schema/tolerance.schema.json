@@ -1,0 +1,129 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "A tolerance: a numeric limit with its source line and its use per item",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "id",
+  "ru",
+  "limit",
+  "unit",
+  "kind",
+  "source",
+  "also",
+  "use"
+ ],
+ "properties": {
+  "id": {
+   "type": "string",
+   "pattern": "^[a-z0-9_]+$"
+  },
+  "ru": {
+   "type": "string",
+   "minLength": 1
+  },
+  "limit": {
+   "type": "number"
+  },
+  "unit": {
+   "type": "string",
+   "minLength": 1
+  },
+  "kind": {
+   "enum": [
+    "max",
+    "min"
+   ]
+  },
+  "source": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "file",
+    "quote"
+   ],
+   "properties": {
+    "file": {
+     "type": "string",
+     "minLength": 1
+    },
+    "section": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "line": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 1
+    },
+    "quote": {
+     "type": "string",
+     "minLength": 1
+    }
+   }
+  },
+  "also": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "file",
+     "quote"
+    ],
+    "properties": {
+     "file": {
+      "type": "string",
+      "minLength": 1
+     },
+     "section": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "line": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 1
+     },
+     "quote": {
+      "type": "string",
+      "minLength": 1
+     }
+    }
+   }
+  },
+  "use": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "item",
+     "value",
+     "from"
+    ],
+    "properties": {
+     "item": {
+      "type": "string",
+      "minLength": 1
+     },
+     "value": {
+      "type": "number"
+     },
+     "from": {
+      "type": "string",
+      "minLength": 1
+     }
+    }
+   }
+  }
+ }
+}

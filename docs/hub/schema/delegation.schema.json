@@ -1,0 +1,88 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "The owner's delegation (docs/hub/delegation.json, D-079)",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "level",
+  "levels",
+  "deadline_days",
+  "never",
+  "log",
+  "log_entries"
+ ],
+ "properties": {
+  "level": {
+   "enum": [
+    "off",
+    "precedent",
+    "precedent_and_defaults"
+   ]
+  },
+  "levels": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "ru"
+    ],
+    "properties": {
+     "id": {
+      "enum": [
+       "off",
+       "precedent",
+       "precedent_and_defaults"
+      ]
+     },
+     "ru": {
+      "type": "string",
+      "minLength": 1
+     }
+    }
+   },
+   "minItems": 3,
+   "maxItems": 3
+  },
+  "deadline_days": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "never": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "ru",
+     "rule"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z_]+$"
+     },
+     "ru": {
+      "type": "string",
+      "minLength": 1
+     },
+     "rule": {
+      "type": "string",
+      "minLength": 1
+     }
+    }
+   },
+   "minItems": 1
+  },
+  "log": {
+   "type": "string",
+   "minLength": 1
+  },
+  "log_entries": {
+   "type": "integer",
+   "minimum": 0
+  }
+ }
+}

@@ -1,0 +1,35 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "A row of STATUS's agent ledger table",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "item",
+  "tokens_k",
+  "impl_k",
+  "qa_k",
+  "fails",
+  "rounds"
+ ],
+ "properties": {
+  "item": {
+   "type": "string",
+   "minLength": 1
+  },
+  "tokens_k": {
+   "type": "number"
+  },
+  "impl_k": {
+   "type": "number"
+  },
+  "qa_k": {
+   "type": "number"
+  },
+  "fails": {
+   "type": "integer"
+  },
+  "rounds": {
+   "type": "integer"
+  }
+ }
+}

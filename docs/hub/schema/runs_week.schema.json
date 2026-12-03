@@ -1,0 +1,20 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Run directories committed under runs/, per week of their timestamp",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "week",
+  "n"
+ ],
+ "properties": {
+  "week": {
+   "type": "string",
+   "pattern": "^20\\d\\d-\\d\\d-\\d\\d$"
+  },
+  "n": {
+   "type": "integer",
+   "minimum": 1
+  }
+ }
+}

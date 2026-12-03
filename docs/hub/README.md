@@ -36,6 +36,37 @@ rules its type gives on `Artifact read` of its link (read before changing, pin e
 | `scripts/sheet_sync.py` | keeps the Sheet and the build in step without overwriting the owner's edits |
 | `scripts/canvas_snapshot.py` | summarises the board into `data/canvas.json`, which the hub's «Холст» tab shows |
 | `data/sheet_pushed.json` | what the last push left in the Sheet, with its revision |
+| `model.py` | the hub's data model (NT-349): builds `data/model.json` from repository files only and validates it against `schema/` |
+| `schema/*.schema.json` | one JSON Schema (draft 2020-12, closed) per record kind of the model |
+| `roles.json` | the role holders (D-079): each role's holder kind and holder, who may stand in, its stations and hand-offs |
+| `delegation.json` | the owner's delegation (D-079): the level (`off` until question J), the levels, `deadline_days`, the never-list with each entry's rule |
+| `data/delegate_log.json` | the owner's delegate's decision records, appended by the lead; empty until the delegate acts |
+| `data/model.json` | the generated model, committed (light, repository facts only) |
+
+**The data model** (`model.py`, NT-349) is the one source every hub module reads (D-074: numbers come from files).
+
+- **Parts:** the owner questions, decisions, MVP milestones, items in flight, RAID entries, roles, the delegation,
+  tolerances, network passports, CI runs, runs per week, agent calls, the backlog counts, STATUS's agent ledger,
+  OPERATING_MODEL's models table and single facts, plus `meta` (the build commit, the date, the source files of each
+  part). Each part has its schema in `schema/`.
+- **Sources:** STATUS, BACKLOG (through `scripts/backlog_items.py`), DECISIONS, ROADMAP, OPERATING_MODEL,
+  `configs/default.yaml`, the research skill, the frontmatter of `.claude/agents/*.md`, `content.py`, `roles.json`,
+  `delegation.json` and `git ls-files runs`. `.claude/agent_ledger.jsonl` is local and gitignored. When it is absent (CI,
+  a worktree), `agent_calls.source` is `absent`. Only entries with a session id count; an entry without one comes from
+  running the hook by hand.
+- **Derived values, with their rules in `model.py`:**
+  - a question's `default` and `reversible`: only from `content.py` (the lead's judgement). A question without them
+    fails the build;
+  - a question's `delegable` and `never_hits`: `delegable` is false when its STATUS lines touch a never-list entry
+    (`NEVER_MATCH`). The owner's delegate never takes such a question, reversible or not;
+  - the RAID entries: from STATUS, with likelihood and impact on a 1-3 scale by fixed rules. Each has a stable id:
+    `issue:<NT id>` (a known defect or a blocked item), `issue:defect-<first words>` (a defect without an item),
+    `assumption:data`, `risk:model-quality`, `dependency:question-<id>`;
+  - the tolerances: each limit is matched in its source sentence, which the model quotes with its line;
+  - an agent role's model and effort: from its file's frontmatter, and the lead's from the models table.
+- **Commands:** `$PY docs/hub/model.py` writes and validates; `docs/hub/build.py` runs it first and fails on any schema
+  error. `tests/test_hub_model.py` runs in the fast suite. The concept builder of the hub vision board
+  (`docs/presentation/hub_vision/data_gen.py`) reads the same model.
 
 **The build fails** when a feature names a backlog item that does not exist, when a plan text holds a digit (owner: no
 numbers in descriptions), or when a number on the stack part is not found in the file its `src` names, to the digits
@@ -61,7 +92,7 @@ Set `PY=C:/Users/Step/miniforge3/envs/nt/python`, `PYTHONIOENCODING=utf-8`, and 
 3. **Content.** Update `content.py` for what the session changed: new features and versions, networks or builds tried,
    the upcoming list, and `QUESTIONS` when STATUS "Waiting for the owner" changed (a question asked, answered or
    parked). Statuses need no edit: they follow the backlog.
-4. **Build and publish.** `$PY docs/hub/build.py`. If the page's layout changed, look at it once in a headless browser.
+4. **Build and publish.** `$PY docs/hub/build.py` (it also rewrites and validates `data/model.json`). If the page's layout changed, look at it once in a headless browser.
    Publish `docs/hub/out/hub.html` with the Artifact tool. In the session that published it, the same `file_path`
    keeps the link. In a new session, first `Artifact read` the hub's link, then publish with `url` set to it.
 5. **Sheet push.** `$PY docs/hub/scripts/sheet_sync.py payload` (or the payload `check` wrote), send it with `update`

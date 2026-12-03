@@ -1,0 +1,12 @@
+0b7b2ebfa76d14f7b59fa1626a8e4ffeac1aaae0
+$ ruff check src tests scripts
+All checks passed!
+$ ruff check docs/hub docs/presentation/hub_vision
+All checks passed!
+$ ruff check src tests scripts docs/hub docs/presentation (pre-existing errors only in docs/presentation/strategy_vision/scripts/, untouched by NT-349)
+21	E402	[ ] module-import-not-at-top-of-file
+ 8	E401	[*] multiple-imports-on-one-line
+ 6	E702	[ ] multiple-statements-on-one-line-semicolon
+ 3	E741	[ ] ambiguous-variable-name
+Found 38 errors.
+[*] 8 fixable with the `--fix` option.
