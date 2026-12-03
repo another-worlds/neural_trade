@@ -271,14 +271,16 @@ def save_predictions(out_dir, frame, cal, arrays, *, bar_minutes: float) -> Dict
     return out
 
 
-def load_block(path, *, arrays=None, run: Optional[str] = None):
+def load_block(path, *, arrays=None, run: Optional[str] = None, require_timestamps: bool = True):
     """(PredictionFrame, Bars, extra arrays) of a file written by :func:`save_predictions`.
 
     With ``arrays`` (``data.processor.split_arrays`` of the run's config) the stored block is checked
     against the rebuilt one first (NT-310): its stored ``anchor_timestamp`` must equal the rebuilt
     block's anchor timestamps, and its last closes and realised targets the rebuilt ones, else
     :class:`ScoringError` names the run (``run``, default the file's folder) and the first mismatching
-    anchor."""
+    anchor. A file without stamps (none stored, or an empty array: the data had no timestamp column) is
+    refused, unless ``require_timestamps`` is False: then it is tied to the rebuilt block by content alone
+    (lengths, last closes, realised targets; NT-367)."""
     from neural_trade.evaluation.frame import AlignmentError, PredictionFrame, check_block_alignment
     from neural_trade.strategy import Bars
 
@@ -286,15 +288,70 @@ def load_block(path, *, arrays=None, run: Optional[str] = None):
     extra = frame.meta["extra"]
     if arrays is not None:
         name = str(extra.get("block", "test"))
-        if "anchor_timestamp" not in extra:
+        stamps = extra.get("anchor_timestamp")
+        if stamps is not None and np.asarray(stamps).size == 0:
+            stamps = None
+        if stamps is None and require_timestamps:
             raise ScoringError(f"{path}: no anchor_timestamp stored with the predictions, so their alignment with "
                                "the rebuilt block cannot be checked")
         try:
             check_block_alignment(frame, arrays[name], run=run or Path(path).parent.name, df=arrays.get("df"),
-                                  stored_timestamps=extra["anchor_timestamp"], what=f"{name} block")
+                                  stored_timestamps=stamps, what=f"{name} block")
         except AlignmentError as exc:
             raise ScoringError(str(exc)) from exc
     bars = Bars(extra["bar_open"], extra["bar_high"], extra["bar_low"], extra["bar_close"], extra.get("bar_break"))
+    return frame, bars, extra
+
+
+# the rebuilt blocks of recent (data, fold) pairs: rebuilding one costs a CSV read and the fold's windows (NT-367)
+_BLOCK_CACHE: "Dict[tuple, Dict[str, Any]]" = {}
+_BLOCK_CACHE_SIZE = 4
+
+
+def rebuilt_blocks(config) -> Dict[str, Any]:
+    """The light part of ``data.processor.split_arrays(config)`` that the stored-prediction checks read:
+    ``df`` and, per block (train / val / cal / test), ``y``, ``last_close`` and ``anchor_bar``.
+
+    Cached per (data file, its size and modification time, :func:`experiments.dataset.data_key`, FOLD_INDEX):
+    the cells of one fold share a rebuild whatever their model settings. The last few pairs are kept."""
+    from neural_trade.data.processor import split_arrays
+    from neural_trade.experiments.dataset import data_key
+
+    from neural_trade.data.loaders import resolve_data_path
+
+    path = resolve_data_path(str(getattr(config, "CSV_PATH", "")))
+    try:
+        st = path.stat()
+        stamp = (str(path.resolve()), st.st_size, st.st_mtime_ns)
+    except OSError:                         # no such file (another loader): key on the configured text only
+        stamp = (str(path),)
+    key = (stamp, data_key(config), int(getattr(config, "FOLD_INDEX", -1)))
+    hit = _BLOCK_CACHE.pop(key, None)
+    if hit is None:
+        arrays = split_arrays(config)
+        hit = {"df": arrays["df"]}
+        for name in ("train", "val", "cal", "test"):
+            hit[name] = {k: arrays[name][k] for k in ("y", "last_close", "anchor_bar")}
+        while len(_BLOCK_CACHE) >= _BLOCK_CACHE_SIZE:
+            _BLOCK_CACHE.pop(next(iter(_BLOCK_CACHE)))
+    _BLOCK_CACHE[key] = hit                 # most recently used last
+    return hit
+
+
+def load_checked_block(path, blocks: Mapping[str, Any], *, run: Optional[str] = None):
+    """:func:`load_block` for a reader of stored predictions (the rescore, the run report, the notebooks;
+    NT-367): the stored block is tied to the rebuilt one (``blocks``: :func:`rebuilt_blocks` or
+    ``split_arrays`` of the run's config) by its stored anchor timestamps, or by content for a file without
+    them, and then :func:`evaluation.frame.check_future_information` refuses a head that has seen the
+    outcome. Either failure raises :class:`ScoringError` naming the run (``run``, default the file's folder)."""
+    from neural_trade.evaluation.frame import FutureInformationError, check_future_information
+
+    who = run or Path(path).parent.name
+    frame, bars, extra = load_block(path, arrays=blocks, run=who, require_timestamps=False)
+    try:
+        check_future_information(frame, run=who)
+    except FutureInformationError as exc:
+        raise ScoringError(f"{exc} [{Path(path).name}]") from exc
     return frame, bars, extra
 
 
@@ -489,5 +546,6 @@ def scores_json(scores: Mapping[str, Optional[float]]) -> str:
 
 
 __all__ = ["BlockSignals", "PREDICTION_FILES", "ROLES", "Scored", "ScoringError", "engine_markdown",
-           "fit_and_backtest", "leaderboard_scores", "load_block", "save_predictions", "score_result",
+           "fit_and_backtest", "leaderboard_scores", "load_block", "load_checked_block", "rebuilt_blocks",
+           "save_predictions", "score_result",
            "score_strategy_only", "strategy_only_scores", "training_facts"]

@@ -295,6 +295,13 @@ into the frozen set.
   served delta) whose direction AUC lies outside 0.5 +- max(0.25, 5 null SE on n_eff = N // horizon
   bars): only a forecast that saw the outcome gets there. Every stored run lies within 0.5 +- 0.071
   (`runs/impl_logs/nt-310/stored_auc_scan.txt`).
+  Readers of stored predictions run the same checks (NT-367): `scenario rescore` (`StoredCell.load`),
+  `notebook.run_report` (`load_checked_block`, `load_saved_blocks`) and notebook 09 load each saved
+  block through `experiments.scorer.load_checked_block`. It rebuilds the run's blocks from its
+  `config.yaml` (`rebuilt_blocks`, cached per data file and fold), so a reader reads the run's data
+  file. It ties the stored block to the rebuilt one (the stored anchor timestamps, or the content for
+  a file without them) and runs `check_future_information`. A failure names the run, and the rescore
+  then writes no leaderboard.
 - **Index.** `runs/index.sqlite` (tables `runs` and `scores`; `--index` moves it) is derived from
   the run directories' light JSON files; delete it freely, `scenario reindex` rebuilds it. Resume:
   a cell counts as finished when a `done` (or, without `--retry-failed`, `failed`) run with the same
