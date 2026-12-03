@@ -760,8 +760,14 @@ class TrainingMonitor(tf.keras.callbacks.Callback):
     # -- setup
     def on_train_begin(self, logs=None):
         ctx = _bounds_of(self.model)
-        # NT-357: the file's layout this run is on, from the model's Config (None without layouts or without a match)
-        ctx["layout"] = match_layout(self.thresholds.layouts, getattr(self.model, "config", None))
+        # NT-357: the file's layout this run is on, from the model's Config (None without layouts or without a match;
+        # telemetry: a failure to match only leaves the run on no layout, with v2's values in v3)
+        try:
+            ctx["layout"] = match_layout(self.thresholds.layouts, getattr(self.model, "config", None))
+        except Exception:
+            ctx["layout"] = None
+            _log.warning("TrainingMonitor: the run's layout was not matched; the top-level thresholds apply",
+                         exc_info=True)
         self.core = MonitorCore(self.thresholds, ctx, log=self.log, mode=self.mode)
         self._build_probe()
         self._batches = 0
