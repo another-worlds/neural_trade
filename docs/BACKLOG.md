@@ -5561,8 +5561,20 @@ changes).
   - **Rebased by the lead.** NT-326 failed QA twice, so the fix must not wait for it. Its three commits were
     cherry-picked onto remediation/plan a9544a4a as `nt-354b` (6461050b, pushed). Only TESTING_DOCUMENTATION.md
     needed regenerating.
-  - **QA running:** qa-deep on `nt-354b`, re-running the checks there.
-  - Criterion 5 (the experimenter's GPU run) follows the merge.
+  - **qa-deep PASS on criteria 1-4** on `nt-354b` 6461050b (Opus high, ~171k tokens, ~68 min; `D:/Разобрать/nt/nt_qa/nt354/`):
+    - QA's own pin reversal fails the cadence and sweep tests. A pin around the whole `tf.cond` fails the cadence test
+      too.
+    - QA's own graph dumps: probe off, 0 differing nodes on all four networks; probe on, exactly 4 nodes differ, in
+      device only.
+    - Golden equal (461 arrays). `-m stability` 32 passed. Fast suite 3859 passed, with 4 memory failures that pass
+      alone.
+    - The static JIT evidence is sound within its limits.
+    - Two wordings confirmed: it is TF's own kernel generator, not XLA.
+    - P3: float FloorMod and Relu i64 are JIT kernels too; the sweep guards only integer mods (added to NT-359).
+  - **Merged** as 7bb657d0. The lead's merge corrects the two wordings, a comment and RUNBOOK; otherwise the code
+    equals the QA'd 6461050b.
+  - **Criterion 5 running:** `experimenter` (Opus medium) re-runs NT-333's pilot cell, probe on, and its probe-off twin
+    on the GPU. Cap: 20 GPU-minutes.
 - **priority / type / role:** P1 / bug / implementer-maths (the training step, D-077); QA: qa-deep
 - **area:** `src/neural_trade/training/custom_model.py` (the probe's cadence, about line 816), tests
 - **why:**
@@ -5677,7 +5689,9 @@ changes).
 - **area:** `src/neural_trade/training/preflight.py`, tests
 - **depends on:** NT-326 (the same file)
 - **why:** NT-333's pilot passed the preflight and failed on its first GPU step: an XLA compile error in the probe
-  (NT-354). The preflight runs on the CPU and never compiles the run's training step on its device.
+  (NT-354). The preflight runs on the CPU and never compiles the run's training step on its device. The build's other
+  JIT-only kernels (float FloorMod; Relu i64; the 8/16-bit and unsigned integer kinds; `runs/impl_logs/nt-354/jit/`)
+  would fail the same way, and NT-354's sweep guards only integer mods.
 - **acceptance:** an optional preflight check (off on the CPU) compiles and runs one training step on the run's device
   with the run's switches, the probe included, and blocks with the compiler's message on a failure. Its cost is
   reported. A test with a planted device-only failure, for example an unpinned int64 op on the GPU, where a GPU is
