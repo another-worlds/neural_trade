@@ -1,0 +1,679 @@
+{
+ "thresholds": {
+  "version": 4,
+  "spec": 3,
+  "supersedes": [
+   {
+    "file": "preflight_thresholds_v1.yaml",
+    "sha256": "e49412bb5feac8fe0cec4ae55bb0a2547661e6e9b662f517862e0cdef93ef27c",
+    "why": "qa-deep of NT-326 (2026-12-03): v1 exempted six terms from the gradient floor by name (a dead Casimir passed), its exemptions lived in code, its share bounds came from one draw per configuration (a healthy N = 4 default, and the N = 3 default under a new draw, fell outside them), and its gradient census and overfit did not use train_step's forward"
+   },
+   {
+    "file": "preflight_thresholds_v2.yaml",
+    "sha256": "5fa8a1962f63107d92ac80bf1c6d0bf93a55b358861f6e5ae37355ebecd3a617",
+    "why": "never wired: out of sample its share bounds on Casimir and vac_overflow blocked 2 of 24 healthy cases (runs/impl_logs/nt-326/round1/oos_v2.log)"
+   },
+   {
+    "file": "preflight_thresholds_v3.yaml",
+    "sha256": "3c0677ca2208dcaef072177bbdd3189fe3a9d9c5a7fc7d0d11c046317245e6c2",
+    "why": "qa-deep of round 1 (2026-12-03, D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_qa/nt326_r1/): v3 dropped the hinges' upper share bounds too (its rationale that a dominating hinge fails the other terms' lower bounds was false: Casimir x1000 took 56-70% of a group with 0 violations); about 2% of 98 fresh healthy draws were still blocked, because at 12 census windows NLL's gradient norm, which dominates every share's denominator, varies up to about 300x between draws; and it judged the configured weights, not the calibrated ones that train"
+   }
+  ],
+  "rules": {
+   "draws": "every configuration is measured under 5 census seeds (preflight.CENSUS_SEED + 7919 k, k = 0 the preflight's own): the initial weights, the batch and the noise. A new architecture is a new draw, so every bound below is taken over all draws, not one",
+   "horizons": "every shipped configuration and every healthy stored run has 3 horizons, and the preflight must accept any number (D-022; round 1's regression was a false block of every 4-horizon configuration): the reference default joins the set at N = 2, 4 and 5 (HORIZON_STEPS and EXTENDED_TREND_PERIODS [10, 20], [10, 15, 20, 30], [10, 15, 20, 30, 40]), each a configuration of its own. Added while the v4 measurements ran and before any v4 derivation: on development draws (runs/impl_logs/nt-326/round2/dev_shift.log, seeds k <= 10) the default's shares of non-hinge terms left its own range over its 5 calibration draws at N = 3 by up to x6.9 under new seeds at N = 3 and by up to x11.8 at N = 4 (t_perp to the indicators)",
+   "forward": "train_step's forward (training=True, the census's seeded stochastic layers reset to the census seed before each forward) for the terms, the gradient census, the indicator outputs and every overfit step",
+   "weights": "the weights the first training step uses: train_and_evaluate builds the model with the configured weights, runs calibrate_loss_weights when it calibrates (its default), then ABLATE_LAMBDAS, then trains; the census runs the same two calls (the calibration pass on the census batch) unless the run does not calibrate. The calibration set is measured calibrated, as every production path trains (v1-v3 judged the configured weights, so the calibration pass's lift of LAMBDA_VOL from 0 to CALIB_LAMBDA_MIN trained unchecked)",
+   "loss_rel_tol": "the larger of 1e-3 and 10 x the worst relative error over all draws",
+   "loss_abs_tol": "the larger of 1e-5 and 10 x the worst absolute error over all draws",
+   "direction_ln2_band": "FIXED at 0.25, a prior and not calibrated: the healthy stored runs of the pre-D-073 default start up to 1.2 away from ln 2 (the untrained direction skip, NT-307); it writes a note only",
+   "units_rel_tol": "the larger of 1e-3 and 10 x the worst relative change under x10 prices over all draws",
+   "units_abs_tol": "the larger of 1e-5 and 10 x the worst absolute change under x10 prices over all draws",
+   "exempt_when_zero": "a term is exempt from its floor and its share bounds exactly when its differentiable part is exactly 0 on the census batch (see gradient.exempt_when_zero); every exemption is written to preflight.json with its reason",
+   "declared_zero": "a (term, group) pair whose gradient is zero by construction in a configuration is declared in gradient.declared_zero with the reason and the condition; it is neither floored nor bounded",
+   "gradient_floor": "a thousandth of the smallest norm of that (term, group) over every draw that checks it (not exempt, not declared zero), rounded down to 3 significant digits; none when fewer than 5 draws check it, or when a checked draw has an exactly zero gradient (that is a finding of the calibration, listed in its table). The floor separates a dead gradient from a live one; a relative collapse is judged by the shares",
+   "gradient_share": "the share of a term in its group's gradient, n_k / sum_j n_j, bounded by [smallest / M_lo, min(1, largest x M_hi)] over every draw that checks the (term, group), rounded outward to 3 significant digits; none when fewer than 5 draws check it. Each M is the smallest of [1.5, 2.0, 3.0, 5.0, 10.0, 20.0] at which two held-out replays of the calibration draws block no draw (each draw judged against the bounds of the other seeds' draws, and against those of the other measured models' draws, configurations whose measurements agree being one model), then one grid step above it, for draws and architectures the calibration did not see. The share was kept against the alternatives measured on the 210 v3 draws (runs/impl_logs/nt-326/round2/stat_candidates.*): without NLL in the denominator, or relative to the median or the geometric mean of the group's terms, the median spread between draws was 1.37-1.49 decades against the share's 1.56, and the widest 2.36-2.85 against 2.71: 5-12% narrower at best, because the spread comes from the hinges and the variance terms as well as from NLL. The larger census batch did more: NLL's norm spread fell by about a decade and the bounds the margin rule picks narrowed by 1.2 decades (rule 'batch'). Only the share saturates when one term takes over a group, which is what the upper bound must catch (Casimir x1000: 56-70% of a group)",
+   "hinges": "a hinge (gradient.hinges) has no lower share bound: a draw can put a single window just past its threshold, so its share has no healthy minimum; its upper bound applies, and so does its floor wherever it is not exactly 0 (v3 had dropped the hinges' upper bounds as well, so Casimir x1000 passed)",
+   "group_share": "the share of a group in the whole loss's gradient norm, with the share's bounds and margin rule",
+   "families": "the direction term must reach every direction-skip variable and the NLL every variance-context variable (FIXED); floor a thousandth of the smallest such norm over the draws where the term is checked, rounded down",
+   "indicator_output": "FIXED: a channel whose std over the batch and the window is below 1e-06 is constant; at most as many constant channels as any draw has, and a smallest channel std of at least a tenth of the smallest over the draws (rounded down)",
+   "overfit_steps": "K = 10 train_steps on the first 12 census windows (preflight_maths.OVERFIT_BATCH: fitting one small batch is the question, and 10 steps on 128 windows cost about 35 s on the CPU), with the weights the first training step uses, the stochastic layers and the metrics reset before each (one fixed noise draw; the step's own loss, not Keras's running mean), then the loss after the K-th update with the same draw",
+   "overfit_min_reduction": "the statistic 1 - mean(loss after the last 3 updates) / |loss before the first|; the threshold is half of the smallest over all draws, rounded down to 0.01",
+   "batch": "every part but the overfit measures the census's first min(128, 7680 // LOOKBACK) synthetic windows (preflight_maths.maths_batch: 128 at the reference 60 bars, 32 at 240, whose indicator matrices are T x T: 128 windows of 240 bars took 8 minutes and 30 GB on the CPU; v1-v3: 12). At 12 windows a few windows whose variance head starts small dominate the NLL's gradient, and so every share's denominator. On the default's development draws (runs/impl_logs/nt-326/round2/batch_pilot.*, batch_margin.py), NLL's norm spread 1.9 / 1.3 / 2.4 decades (trunk / head / indicator) over 20 draws at 12 windows, 1.0 / 1.1 / 1.3 over 13 at 128, and the Casimir hinge was exactly 0 in 9 of the 20 and in none of the 13. With this file's margin rule, the share bounds of the non-hinge terms were 3.1 decades wide (median) at 12 windows and 1.9 at 128. The cost: the gradient census takes about 3 times as long"
+  },
+  "calibration": {
+   "n_configurations": 45,
+   "draws_per_configuration": 5,
+   "seeds": [
+    20251202,
+    20259121,
+    20267040,
+    20274959,
+    20282878
+   ],
+   "batch": 128,
+   "window_bars": 7680,
+   "weights": "calibrated (train_and_evaluate(calibrate=True))",
+   "n_measurements": 225,
+   "n_failed_to_run": 0,
+   "measurements": "runs/impl_logs/nt-326/calibration_v4/"
+  },
+  "loss_at_init": {
+   "rel_tol": 0.001,
+   "abs_tol": 2.084563167414899e-05,
+   "direction_ln2_band": 0.25
+  },
+  "units": {
+   "price_mult": 10.0,
+   "rel_tol": 0.001,
+   "abs_tol": 1e-05
+  },
+  "gradient": {
+   "forward": "training",
+   "exempt_when_zero": {
+    "part": {
+     "coherence": "coherence_magnitude",
+     "vac_overflow": "vacuum_overflow_max"
+    },
+    "reason": {
+     "default": "its value is exactly 0 at initialisation: a weight of 0, or a hinge that is not yet active, so its gradient is 0 by construction",
+     "casimir": "the Casimir hinge is off at initialisation: no window has both a sign disagreement between neighbouring price heads and a mean variance below 1 (its interference weight is under stop_gradient), so its gradient is 0",
+     "ife": "the IFE hinge is off: no neighbouring pair of price heads correlates above RHO_MAX on the batch",
+     "vac": "the vacuum-bandwidth hinge is off: LAMBDA_VAC is 0, or the cross-horizon spread is below it",
+     "coherence": "the coherence penalty's magnitude-ordering hinge is 0 on the batch; its sign-agreement and target-smoothness parts carry no gradient (tf.sign, tf.equal), so the term has none",
+     "vac_overflow": "the vacuum overflow is 0 on every window (no energy above VACUUM_E_MAX); the residual it is compared with is under stop_gradient, so the term is a constant with no gradient"
+    }
+   },
+   "declared_zero": [
+    {
+     "terms": [
+      "dir",
+      "dir_align",
+      "soft_ece"
+     ],
+     "groups": [
+      "trunk",
+      "indicator"
+     ],
+     "when": [
+      {
+       "DIRECTION_DEEP_ZERO_INIT": [
+        true
+       ]
+      }
+     ],
+     "reason": "DIRECTION_DEEP_ZERO_INIT: the direction head's deep logit kernel starts at 0, so a loss on the direction probability reaches the head group only (the logit kernel, the skip, the bias)"
+    },
+    {
+     "terms": [
+      "vac_overflow"
+     ],
+     "groups": [
+      "head"
+     ],
+     "reason": "the overflow is computed from the trunk's saturated T_perp projection and the residual it is compared with is under stop_gradient, so no head variable is on its path"
+    },
+    {
+     "terms": [
+      "inter_reg"
+     ],
+     "groups": [
+      "trunk"
+     ],
+     "when": [
+      {
+       "REG_MOMENTUM_L2": [
+        0,
+        0.0
+       ]
+      }
+     ],
+     "reason": "REG_MOMENTUM_L2 is 0: no trunk variable carries a layer regulariser, so the regulariser term cannot reach the trunk"
+    },
+    {
+     "terms": [
+      "inter_reg"
+     ],
+     "groups": [
+      "indicator"
+     ],
+     "when": [
+      {
+       "INDICATOR_L2": [
+        0,
+        0.0
+       ]
+      },
+      {
+       "FREEZE_INDICATOR_PERIODS": [
+        true
+       ]
+      }
+     ],
+     "reason": "INDICATOR_L2 is 0 (or the periods are frozen): no indicator variable carries a regulariser"
+    },
+    {
+     "terms": [
+      "inter_reg"
+     ],
+     "groups": [
+      "head"
+     ],
+     "when": [
+      {
+       "DIRECTION_SKIP": [
+        false
+       ]
+      },
+      {
+       "DIRECTION_SKIP_L2": [
+        0,
+        0.0
+       ]
+      }
+     ],
+     "reason": "no direction skip, or DIRECTION_SKIP_L2 is 0: no head variable carries a regulariser"
+    }
+   ],
+   "hinges": {
+    "casimir": "the Casimir hinge (a sign disagreement where the mean variance is below 1): a draw can put a single window just inside it",
+    "vac_overflow": "the vacuum overflow (energy above VACUUM_E_MAX, which the vacuum noise fills to by design): a draw can put a single window just over it",
+    "ife": "the IFE hinge (a neighbouring correlation above RHO_MAX)",
+    "vac": "the vacuum-bandwidth hinge (the cross-horizon spread above LAMBDA_VAC)"
+   },
+   "families": {
+    "context": {
+     "term": "nll",
+     "floor": 1.6e-05
+    },
+    "skip": {
+     "term": "dir",
+     "floor": 5.55e-08
+    }
+   },
+   "floor": {
+    "casimir": {
+     "head": 1.16e-07,
+     "indicator": 5.59e-07,
+     "trunk": 1.79e-06
+    },
+    "coherence": {
+     "head": 0.00012,
+     "indicator": 8.14e-05,
+     "trunk": 0.00142
+    },
+    "crps": {
+     "head": 0.000192,
+     "indicator": 0.000254,
+     "trunk": 0.00168
+    },
+    "dir": {
+     "head": 8.27e-05,
+     "indicator": 0.00514,
+     "trunk": 0.00334
+    },
+    "hd": {
+     "head": 1.59e-05,
+     "indicator": 4.27e-05,
+     "trunk": 0.000419
+    },
+    "inter_reg": {
+     "head": 2.27e-08
+    },
+    "nll": {
+     "head": 0.000365,
+     "indicator": 0.000431,
+     "trunk": 0.00384
+    },
+    "point": {
+     "head": 0.000523,
+     "indicator": 0.000501,
+     "trunk": 0.00608
+    },
+    "soft_ece": {
+     "head": 0.000857,
+     "indicator": 0.0757,
+     "trunk": 0.0354
+    },
+    "t_perp": {
+     "head": 9.34e-05,
+     "indicator": 3.9e-05,
+     "trunk": 0.000571
+    },
+    "trend": {
+     "head": 4.54e-05,
+     "indicator": 0.000995,
+     "trunk": 0.000618
+    },
+    "vac_overflow": {
+     "indicator": 8.3e-06,
+     "trunk": 6.55e-05
+    },
+    "vol": {
+     "head": 4.67e-06,
+     "indicator": 4.33e-06,
+     "trunk": 3.62e-05
+    }
+   },
+   "share": {
+    "casimir": {
+     "head": [
+      0.0,
+      0.397
+     ],
+     "indicator": [
+      0.0,
+      0.651
+     ],
+     "trunk": [
+      0.0,
+      0.212
+     ]
+    },
+    "coherence": {
+     "head": [
+      0.000628,
+      1.0
+     ],
+     "indicator": [
+      0.000201,
+      1.0
+     ],
+     "trunk": [
+      0.000228,
+      1.0
+     ]
+    },
+    "crps": {
+     "head": [
+      0.00286,
+      1.0
+     ],
+     "indicator": [
+      0.00267,
+      1.0
+     ],
+     "trunk": [
+      0.00214,
+      1.0
+     ]
+    },
+    "dir": {
+     "head": [
+      0.000788,
+      1.0
+     ],
+     "indicator": [
+      0.00129,
+      1.0
+     ],
+     "trunk": [
+      0.00134,
+      1.0
+     ]
+    },
+    "hd": {
+     "head": [
+      2.73e-05,
+      1.0
+     ],
+     "indicator": [
+      9.88e-05,
+      1.0
+     ],
+     "trunk": [
+      0.000218,
+      1.0
+     ]
+    },
+    "inter_reg": {
+     "head": [
+      1.49e-08,
+      0.000527
+     ]
+    },
+    "nll": {
+     "head": [
+      0.0047,
+      1.0
+     ],
+     "indicator": [
+      0.00239,
+      1.0
+     ],
+     "trunk": [
+      0.00323,
+      1.0
+     ]
+    },
+    "point": {
+     "head": [
+      0.00736,
+      1.0
+     ],
+     "indicator": [
+      0.00441,
+      1.0
+     ],
+     "trunk": [
+      0.00284,
+      1.0
+     ]
+    },
+    "soft_ece": {
+     "head": [
+      0.00549,
+      1.0
+     ],
+     "indicator": [
+      0.00671,
+      1.0
+     ],
+     "trunk": [
+      0.00863,
+      1.0
+     ]
+    },
+    "t_perp": {
+     "head": [
+      0.00123,
+      1.0
+     ],
+     "indicator": [
+      0.000222,
+      1.0
+     ],
+     "trunk": [
+      0.000267,
+      1.0
+     ]
+    },
+    "trend": {
+     "head": [
+      0.000431,
+      0.701
+     ],
+     "indicator": [
+      0.00012,
+      1.0
+     ],
+     "trunk": [
+      0.000194,
+      1.0
+     ]
+    },
+    "vac_overflow": {
+     "indicator": [
+      0.0,
+      0.306
+     ],
+     "trunk": [
+      0.0,
+      0.183
+     ]
+    },
+    "vol": {
+     "head": [
+      1.34e-05,
+      1.0
+     ],
+     "indicator": [
+      1.28e-05,
+      1.0
+     ],
+     "trunk": [
+      2.52e-05,
+      1.0
+     ]
+    }
+   },
+   "share_margins": {
+    "lower": 20.0,
+    "upper": 20.0
+   },
+   "group_share": {
+    "head": [
+     7.63e-05,
+     1.0
+    ],
+    "indicator": [
+     0.00213,
+     1.0
+    ],
+    "trunk": [
+     0.00823,
+     1.0
+    ]
+   },
+   "group_share_margins": {
+    "lower": 20.0,
+    "upper": 5.0
+   },
+   "indicator_output": {
+    "constant_std": 1e-06,
+    "max_constant_channels": 0,
+    "min_std_floor": 0.00272
+   }
+  },
+  "overfit": {
+   "steps": 10,
+   "tail": 3,
+   "min_reduction": 0.11
+  }
+ },
+ "stats": {
+  "n_configurations": 45,
+  "n_draws": 5,
+  "n_measurements": 225,
+  "failed": {},
+  "distinct_models": 22,
+  "margin_selection": {
+   "grid": [
+    1.5,
+    2.0,
+    3.0,
+    5.0,
+    10.0,
+    20.0
+   ],
+   "share_upper": {
+    "chosen": 20.0,
+    "blocked": {
+     "1.5": 18,
+     "2.0": 12,
+     "3.0": 5,
+     "5.0": 1,
+     "10.0": 1,
+     "20.0": 1
+    }
+   },
+   "share_lower": {
+    "chosen": 20.0,
+    "blocked": {
+     "1.5": 13,
+     "2.0": 8,
+     "3.0": 5,
+     "5.0": 1,
+     "10.0": 0,
+     "20.0": 0
+    }
+   },
+   "group_upper": {
+    "chosen": 5.0,
+    "blocked": {
+     "1.5": 2,
+     "2.0": 1,
+     "3.0": 0,
+     "5.0": 0,
+     "10.0": 0,
+     "20.0": 0
+    }
+   },
+   "group_lower": {
+    "chosen": 20.0,
+    "blocked": {
+     "1.5": 6,
+     "2.0": 5,
+     "3.0": 4,
+     "5.0": 4,
+     "10.0": 0,
+     "20.0": 0
+    }
+   }
+  },
+  "worst_rel_loss_err": 5.578656382934371e-06,
+  "worst_abs_loss_err": 2.084563167414899e-06,
+  "worst_dir_dev_from_ln2": 0.8432022352191685,
+  "worst_units_rel": 1.6472323449225464e-07,
+  "worst_units_abs": 1.4901161193847656e-08,
+  "min_overfit_reduction": 0.22156599012322478,
+  "exact_zero_gradients_of_checked_pairs": {},
+  "exempt_draws": {
+   "trend": 140,
+   "dir_align": 225,
+   "soft_ece": 205,
+   "ife": 225,
+   "vac": 225,
+   "pnl": 225,
+   "inter_reg": 5,
+   "casimir": 12
+  },
+  "declared_zero_draws": {
+   "dir:indicator": 145,
+   "dir:trunk": 150,
+   "inter_reg:indicator": 215,
+   "inter_reg:trunk": 220,
+   "soft_ece:indicator": 10,
+   "soft_ece:trunk": 10,
+   "vac_overflow:head": 225
+  },
+  "smallest_gradient_norm": {
+   "casimir:head": 0.00011654647096293047,
+   "casimir:indicator": 0.0005599067080765963,
+   "casimir:trunk": 0.0017910980386659503,
+   "coherence:head": 0.12066477537155151,
+   "coherence:indicator": 0.08146321028470993,
+   "coherence:trunk": 1.4205029010772705,
+   "crps:head": 0.19279322028160095,
+   "crps:indicator": 0.2543162405490875,
+   "crps:trunk": 1.6887913942337036,
+   "dir:head": 0.08274813741445541,
+   "dir:indicator": 5.141704559326172,
+   "dir:trunk": 3.3471248149871826,
+   "hd:head": 0.015976600348949432,
+   "hd:indicator": 0.0427793525159359,
+   "hd:trunk": 0.419275164604187,
+   "inter_reg:head": 2.2735755919711664e-05,
+   "nll:head": 0.36583665013313293,
+   "nll:indicator": 0.43146151304244995,
+   "nll:trunk": 3.8484854698181152,
+   "point:head": 0.5239153504371643,
+   "point:indicator": 0.5011559724807739,
+   "point:trunk": 6.0878705978393555,
+   "soft_ece:head": 0.8571438789367676,
+   "soft_ece:indicator": 75.74201965332031,
+   "soft_ece:trunk": 35.432132720947266,
+   "t_perp:head": 0.09341273456811905,
+   "t_perp:indicator": 0.03900434076786041,
+   "t_perp:trunk": 0.5710048079490662,
+   "trend:head": 0.045406121760606766,
+   "trend:indicator": 0.9955294728279114,
+   "trend:trunk": 0.6184784173965454,
+   "vac_overflow:indicator": 0.008304408751428127,
+   "vac_overflow:trunk": 0.06556664407253265,
+   "vol:head": 0.004676387179642916,
+   "vol:indicator": 0.004330275114625692,
+   "vol:trunk": 0.036229684948921204
+  },
+  "replay_violations": [],
+  "replay_notes": {
+   "direction_prior": 136
+  },
+  "smallest_floor_margin": {
+   "point:trunk": 1001.2945062235782,
+   "point:head": 1001.750192040467,
+   "point:indicator": 1000.3113223169139,
+   "dir:head": 1000.5820727261839,
+   "nll:trunk": 1002.2097577651341,
+   "nll:head": 1002.2921921455697,
+   "nll:indicator": 1001.0707959221576,
+   "crps:trunk": 1005.2329727581568,
+   "crps:head": 1004.1313556333382,
+   "crps:indicator": 1001.2450415318407,
+   "vol:trunk": 1000.820026213293,
+   "vol:head": 1001.3677044203246,
+   "vol:indicator": 1000.063536865056,
+   "inter_reg:head": 1001.5751506480909,
+   "t_perp:trunk": 1000.0084202260354,
+   "t_perp:head": 1000.1363444124096,
+   "t_perp:indicator": 1000.1113017400106,
+   "casimir:trunk": 1000.6134294223186,
+   "casimir:head": 1004.7109565769867,
+   "casimir:indicator": 1001.6220180261114,
+   "hd:trunk": 1000.6567174324273,
+   "hd:head": 1004.8176320093983,
+   "hd:indicator": 1001.8583727385455,
+   "vac_overflow:trunk": 1001.0174667562236,
+   "vac_overflow:indicator": 1000.5311748708586,
+   "coherence:trunk": 1000.3541556882186,
+   "coherence:head": 1005.5397947629292,
+   "coherence:indicator": 1000.7765391242007,
+   "trend:trunk": 1000.7741381821124,
+   "trend:head": 1000.1348405419993,
+   "trend:indicator": 1000.5321334953883,
+   "dir:trunk": 1002.133178139875,
+   "dir:indicator": 1000.3316263280491,
+   "soft_ece:head": 1000.1678867406856,
+   "soft_ece:trunk": 1000.9077039815611,
+   "soft_ece:indicator": 1000.5550812856052
+  },
+  "hinges_after_overfit": {
+   "casimir_val": {
+    "active_draws": 225,
+    "zero_at_init": 12,
+    "nonzero_after_overfit": 223,
+    "zero_at_init_and_nonzero_after": 10,
+    "changed_by_overfit": 223
+   },
+   "ife_val": {
+    "active_draws": 225,
+    "zero_at_init": 225,
+    "nonzero_after_overfit": 0,
+    "zero_at_init_and_nonzero_after": 0,
+    "changed_by_overfit": 0
+   },
+   "coherence_penalty_val": {
+    "active_draws": 225,
+    "zero_at_init": 0,
+    "nonzero_after_overfit": 225,
+    "zero_at_init_and_nonzero_after": 0,
+    "changed_by_overfit": 225
+   },
+   "vac_overflow_val": {
+    "active_draws": 225,
+    "zero_at_init": 0,
+    "nonzero_after_overfit": 225,
+    "zero_at_init_and_nonzero_after": 0,
+    "changed_by_overfit": 225
+   }
+  },
+  "direction_band_exceeded_by": [
+   "run:experiments/nt074_gpu_check/baseline/20261001T060645Z-d71e3b4-3afcfb38-base_r1",
+   "run:experiments/nt074_gpu_check/seeded_layers/20261001T061145Z-d71e3b4-6f0834ac-seeded_r1",
+   "run:experiments/nt114_gpu_check/runs/20261006T061501Z-f9b60eb-995467d5-det_gru_r1",
+   "run:experiments/nt114_gpu_check/runs/20261006T062222Z-f9b60eb-b8e98292-det_cudnn_ref",
+   "run:experiments/nt323_speed/20261202T124028Z-55554c6f-28c04e42-OLD_r1",
+   "run:scenarios/acc_recheck_binance/20261127T180515Z-1cb46ac2-e09e069e-control__f-10__s0-d698d1",
+   "run:scenarios/acc_recheck_h2/20261127T213836Z-e3f02624-dd977eac-var_context__f-10__s0-125511",
+   "run:scenarios/capacity_v1/20261006T075146Z-61014d0-d9a2d6d3-control__f-96__s0",
+   "run:scenarios/capacity_v1/20261006T083939Z-61014d0-79ae6ea2-gru_small__f-96__s0",
+   "run:scenarios/capacity_v1/20261006T094854Z-61014d0-e76a3912-linear_indicators__f-96__s0",
+   "scenarios/acc_recheck_h1.yaml:chan_norm",
+   "scenarios/capacity_v1.yaml:control",
+   "scenarios/capacity_v1.yaml:gru_small",
+   "scenarios/capacity_v1.yaml:linear_indicators",
+   "scenarios/micro_l2.yaml:focal",
+   "scenarios/micro_pnl_e1.yaml:db26"
+  ]
+ }
+}

@@ -16,18 +16,22 @@ the weights the first training step uses). Earlier files, all frozen and no long
   every share's denominator, varies up to about 300x between draws; and it judged the configured weights, while the
   calibration pass rescales them before the first step (and lifts LAMBDA_VOL from 0 to 0.1).
 
-v4: the census measures 128 windows (on the default's development draws NLL's norm spread fell from about 2.4 to 1.3
-decades, and the share bounds the margin rule picks from about 3.1 to 1.9 decades wide:
+v4: the census measures 128 windows (on the default's development draws NLL's norm spread fell from 1.9 / 1.3 / 2.4
+decades (trunk / head / indicator) to 1.0 / 1.1 / 1.3, and the share bounds the margin rule picks from about 3.1 to
+1.9 decades wide:
 ``runs/impl_logs/nt-326/round2/batch_pilot.*``, ``batch_margin.py``); it judges the weights after the calibration pass;
 every term has an upper share bound and only the hinges (``HINGES``) lack a lower one; the margins of the share bounds
-are picked by held-out replay (``_choose_margin``).
+are picked by held-out replay (``_choose_margin``): one for the lower side, one per term for the upper side (rule
+'gradient_share': changed after the first v4 derivation, before the file was committed).
 
 The calibration set is the distinct configurations of
 
 * every HEALTHY stored run (``scripts/calibrate_monitor.py`` ``is_healthy``: NT-037's health fields present, every
   logged loss finite, no non-finite step and no masked term ever counted), read through ``Config.from_stored_yaml``;
 * every shipped configuration: ``configs/default.yaml``, ``configs/ci.yaml`` and every configuration of every scenario
-  (the list of ``tests/test_preflight_configs.py``).
+  (the list of ``tests/test_preflight_configs.py``);
+* the reference default at N = 2, 4 and 5 horizons (``horizon_variants``; rule 'horizons'): every configuration
+  above has 3.
 
 Two configurations that agree on every census-relevant value are one (``preflight.census_key`` without its code part:
 the Config values outside ``preflight._NO_KEY`` and the paths). Each configuration is measured under ``--draws``
@@ -53,6 +57,10 @@ change was made after v2's out-of-sample check, on the same measurements. v4's r
 on v3, the comparison of share statistics on v3's 210 draws (``runs/impl_logs/nt-326/round2/stat_candidates.*``) and
 the batch pilot on the default's development draws (seeds k < 61), and before any v4 measurement was made; the target
 it is judged against (at most 1 false block in at least 100 fresh draws, seeds k >= 61) was fixed by the lead before.
+Two changes came later, both before the file was committed and both recorded in their rules: the horizon variants
+(rule 'horizons') joined the set while the v4 measurements ran, after the development out-of-sample draws
+(``runs/impl_logs/nt-326/round2/dev_shift.log``) and before any v4 derivation; and the upper share margin became one per
+term after the first derivation (rule 'gradient_share'; ``runs/impl_logs/nt-326/round2/margin_variants.log``).
 
     PYTHONPATH=<checkout>/src CUDA_VISIBLE_DEVICES=-1 python scripts/calibrate_preflight.py --runs runs --out <dir> --workers 4 --max-lookback 120
     ... the same with --min-lookback 121 --workers 1     (the long windows: their indicator matrices are T x T)
@@ -88,15 +96,15 @@ CONSTANT_STD = 1e-6     # a learnable-indicator channel whose std over the batch
 def _rules(batch: int) -> Dict[str, str]:
     """The derivation rules of v4, fixed before its measurements (written into the file)."""
     return {**RULES, "batch": (
-        f"every part but the overfit measures the census's first min({batch}, 7680 // LOOKBACK) synthetic windows "
-        f"(preflight_maths.maths_batch: {batch} at the reference 60 bars, 32 at 240, whose indicator matrices are T x T: "
+        f"every part but the overfit measures the census's first max(12, min({batch}, 7680 // LOOKBACK)) synthetic "
+        f"windows (preflight_maths.maths_batch: {batch} at the reference 60 bars, 32 at 240, whose indicator matrices are T x T: "
         f"128 windows of 240 bars took 8 minutes and 30 GB on the CPU; v1-v3: 12). At 12 windows a few windows "
         f"whose variance head starts small dominate the NLL's gradient, and so every share's denominator. On the "
         f"default's development draws (runs/impl_logs/nt-326/round2/batch_pilot.*, batch_margin.py), NLL's norm "
         f"spread 1.9 / 1.3 / 2.4 decades (trunk / head / indicator) over 20 draws at 12 windows, 1.0 / 1.1 / 1.3 over "
-        f"13 at 128, and the Casimir hinge was exactly 0 in 9 of the 20 and in none of the 13. With this file's "
-        f"margin rule, the share bounds of the non-hinge terms were 3.1 decades wide (median) at 12 windows and 1.9 "
-        f"at 128. The cost: the gradient census takes about 3 times as long")}
+        f"13 at 128, and the Casimir hinge was exactly 0 in 9 of the 20 and in none of the 13. With one margin for "
+        f"all terms (rule 'gradient_share' as first written), the share bounds of the non-hinge terms were 3.1 decades "
+        f"wide (median) at 12 windows and 1.9 at 128. The cost: the gradient census takes about 3 times as long")}
 
 
 #: The derivation rules (v4; written into the file with _rules()).
@@ -104,14 +112,24 @@ RULES = {
     "draws": f"every configuration is measured under {DRAWS} census seeds (preflight.CENSUS_SEED + {SEED_STEP} k, k = "
              f"0 the preflight's own): the initial weights, the batch and the noise. A new architecture is a new draw, "
              f"so every bound below is taken over all draws, not one",
+    "horizons": "every shipped configuration and every healthy stored run has 3 horizons, and the preflight must "
+                "accept any number (D-022; round 1's regression was a false block of every 4-horizon "
+                "configuration): the reference default joins the set at N = 2, 4 and 5 (HORIZON_STEPS and "
+                "EXTENDED_TREND_PERIODS [10, 20], [10, 15, 20, 30], [10, 15, 20, 30, 40]), each a configuration of "
+                "its own. Added while the v4 measurements ran and before any v4 derivation: on development draws "
+                "(runs/impl_logs/nt-326/round2/dev_shift.log, seeds k <= 10) the default's shares of non-hinge "
+                "terms left its own range over its 5 calibration draws at N = 3 by up to x6.9 under new seeds at "
+                "N = 3 and by up to x11.8 at N = 4 (t_perp to the indicators)",
     "forward": "train_step's forward (training=True, the census's seeded stochastic layers reset to the census seed "
                "before each forward) for the terms, the gradient census, the indicator outputs and every overfit step",
     "weights": "the weights the first training step uses: train_and_evaluate builds the model with the configured "
                "weights, runs calibrate_loss_weights when it calibrates (its default), then ABLATE_LAMBDAS, then "
                "trains; the census runs the same two calls (the calibration pass on the census batch) unless the run "
-               "does not calibrate. The calibration set is measured calibrated, as every production path trains (v1-v3 "
-               "judged the configured weights, so the calibration pass's lift of LAMBDA_VOL from 0 to "
-               "CALIB_LAMBDA_MIN trained unchecked)",
+               "does not calibrate. The calibration set is measured calibrated, as train_and_evaluate does by default "
+               "and every shipped scenario sets it; a run that does not calibrate is judged on its configured "
+               "weights against the same bounds (runs/impl_logs/nt-326/round2/dev_oos/ measured three such cases). "
+               "v1-v3 judged the configured weights, so the calibration pass's lift of LAMBDA_VOL from 0 to "
+               "CALIB_LAMBDA_MIN trained unchecked",
     "loss_rel_tol": "the larger of 1e-3 and 10 x the worst relative error over all draws",
     "loss_abs_tol": "the larger of 1e-5 and 10 x the worst absolute error over all draws",
     "direction_ln2_band": "FIXED at 0.25, a prior and not calibrated: the healthy stored runs of the pre-D-073 default "
@@ -129,24 +147,38 @@ RULES = {
                       f"finding of the calibration, listed in its table). The floor separates a dead gradient from a "
                       f"live one; a relative collapse is judged by the shares",
     "gradient_share": f"the share of a term in its group's gradient, n_k / sum_j n_j, bounded by [smallest / M_lo, "
-                      f"min(1, largest x M_hi)] over every draw that checks the (term, group), rounded outward to 3 "
-                      f"significant digits; none when fewer than {MIN_DRAWS} draws check it. Each M is the smallest of "
+                      f"min(1, largest x M_hi[term])] over every draw that checks the (term, group), rounded outward to "
+                      f"3 significant digits; none when fewer than {MIN_DRAWS} draws check it. Each M is the smallest of "
                       f"{list(MARGIN_GRID)} at which two held-out replays of the calibration draws block no draw (each "
-                      f"draw judged against the bounds of the other seeds' draws, and against those of the other measured "
-                      f"models' draws, configurations whose measurements agree being one model), then one grid step above it, for draws and architectures the "
-                      f"calibration did not see. The share was kept against the alternatives measured on the 210 v3 "
-                      f"draws (runs/impl_logs/nt-326/round2/stat_candidates.*): without NLL in the denominator, or "
-                      f"relative to the median or the geometric mean of the group's terms, the median spread between "
-                      f"draws was 1.37-1.49 decades against the share's 1.56, and the widest 2.36-2.85 against 2.71: "
-                      f"5-12% narrower at best, because the spread comes from the hinges and the variance terms as well "
-                      f"as from NLL. The larger census batch did more: NLL's norm spread fell by about a decade and the bounds "
-                      f"the margin rule picks narrowed by 1.2 decades (rule 'batch'). Only the share "
-                      f"saturates when one term takes over a group, which is what the upper bound must catch (Casimir "
-                      f"x1000: 56-70% of a group)",
+                      f"draw judged against the bounds of the other seeds' draws, and against those of the other "
+                      f"measured models' draws, configurations whose measurements agree being one model), then one grid "
+                      f"step above it, for draws and architectures the calibration did not see; the largest grid value "
+                      f"when every grid value still blocks a draw. M_lo is one margin for every term but the hinges: a share's lower tail "
+                      f"is heavy (a term whose gradient can vanish at initialisation: t_perp's squared log ratio, the "
+                      f"kink of vol's absolute value, coherence's ordering hinge, the layer regulariser), and the floors "
+                      f"catch a dead gradient. M_hi is chosen per term, over its groups: the upper side is where an "
+                      f"over-weighted term shows, and one term whose share varies a lot between models must not loosen "
+                      f"every other term's upper bound. Changed after the first v4 derivation, before the file was "
+                      f"committed: with one M_hi for all terms (v4's rule as first written) the replay picked 20 because "
+                      f"of vol alone (one stored model's vol share at x48 the other models' largest, its weight lifted by "
+                      f"the calibration pass to its clamp of 20: runs/impl_logs/nt-326/round2/margin_diag_v4.log), which "
+                      f"left the upper bound of every term but the four hinges at 1 and let t_perp x100 pass with 0 "
+                      f"violations (runs/impl_logs/nt-326/round2/margin_variants.log, check_first_margin.log). The share "
+                      f"was kept against the alternatives "
+                      f"measured on the 210 v3 draws (runs/impl_logs/nt-326/round2/stat_candidates.*): without NLL in the "
+                      f"denominator, or relative to the median or the geometric mean of the group's terms, the median "
+                      f"spread between draws was 1.37-1.49 decades against the share's 1.56, and the widest 2.36-2.85 "
+                      f"against 2.71: 5-12% narrower at best, because the spread comes from the hinges and the variance "
+                      f"terms as well as from NLL. The larger census batch did more: NLL's norm spread fell from 1.9 / 1.3 "
+                      f"/ 2.4 to 1.0 / 1.1 / 1.3 decades and the bounds the margin rule picks narrowed by 1.2 decades "
+                      f"(rule 'batch'). And the share is bounded (0 to 1) and reads directly as the part of a group's "
+                      f"gradient a term carries, so its upper bound says how much of a group a term may take (Casimir "
+                      f"x1000 took 56-70% of a group under v3)",
     "hinges": "a hinge (gradient.hinges) has no lower share bound: a draw can put a single window just past its "
               "threshold, so its share has no healthy minimum; its upper bound applies, and so does its floor wherever "
               "it is not exactly 0 (v3 had dropped the hinges' upper bounds as well, so Casimir x1000 passed)",
-    "group_share": "the share of a group in the whole loss's gradient norm, with the share's bounds and margin rule",
+    "group_share": "the share of a group in the whole loss's gradient norm, bounded like a term's share, with one "
+                   "held-out margin per side over the three groups",
     "families": "the direction term must reach every direction-skip variable and the NLL every variance-context "
                 "variable (FIXED); floor a thousandth of the smallest such norm over the draws where the term is "
                 "checked, rounded down",
@@ -262,10 +294,22 @@ def stored_configs(runs_root: Path) -> List[Tuple[str, Any]]:
     return found
 
 
+#: the horizon counts the reference default is calibrated at besides its own 3 (rule 'horizons')
+HORIZON_VARIANTS = ([10, 20], [10, 15, 20, 30], [10, 15, 20, 30, 40])
+
+
+def horizon_variants() -> List[Tuple[str, Any]]:
+    """The reference default with HORIZON_STEPS and EXTENDED_TREND_PERIODS set to each of ``HORIZON_VARIANTS``."""
+    from neural_trade.core.config import Config
+    default = Config.from_yaml(ROOT / "configs" / "default.yaml")
+    return [(f"configs/default.yaml at N = {len(hz)} {list(hz)}",
+             default.copy(HORIZON_STEPS=list(hz), EXTENDED_TREND_PERIODS=list(hz))) for hz in HORIZON_VARIANTS]
+
+
 def collect(runs_root: Path) -> Dict[str, Dict[str, Any]]:
-    """key -> {"labels": [...], "config": Config}, shipped configurations first."""
+    """key -> {"labels": [...], "config": Config}, shipped configurations first, then the horizon variants."""
     out: Dict[str, Dict[str, Any]] = {}
-    for label, cfg in shipped_configs() + stored_configs(runs_root):
+    for label, cfg in shipped_configs() + horizon_variants() + stored_configs(runs_root):
         key = census_values_key(cfg)
         out.setdefault(key, {"labels": [], "config": cfg})["labels"].append(label)
     return out
@@ -573,18 +617,24 @@ def derive(out: Path, measured: Optional[Path] = None) -> Dict[str, Any]:
     gshare_keyed = {g: [(model_of[key], k, x) for key, k, x in xs] for g, xs in gshare_keyed.items()}
     stats["distinct_models"] = len(set(model_of.values()))
     series = {p: xs for p, xs in shares_keyed.items() if len(xs) >= MIN_DRAWS}
-    m_hi, hi_counts = _choose_margin(series, "hi")
+    # the upper margin per term (rule 'gradient_share'); what one margin for all terms would have been is recorded
+    m_hi_all, hi_counts_all = _choose_margin(series, "hi")
+    m_hi: Dict[str, float] = {}
+    hi_counts: Dict[str, Dict[str, int]] = {}
+    for term in sorted({t for t, _ in series}):
+        m_hi[term], hi_counts[term] = _choose_margin({p: xs for p, xs in series.items() if p[0] == term}, "hi")
     m_lo, lo_counts = _choose_margin({p: xs for p, xs in series.items() if p[0] not in hinges}, "lo")
     for (term, grp), xs in sorted(series.items()):
         v = [x for _, _, x in xs]
         share.setdefault(term, {})[grp] = [0.0 if term in hinges else _sig(min(v) / m_lo, "down"),
-                                           min(1.0, _sig(max(v) * m_hi, "up"))]
+                                           min(1.0, _sig(max(v) * m_hi[term], "up"))]
     gseries = {(grp, "group"): xs for grp, xs in gshare_keyed.items() if len(xs) >= MIN_DRAWS}
     mg_hi, ghi_counts = _choose_margin(gseries, "hi")
     mg_lo, glo_counts = _choose_margin(gseries, "lo")
     group_share = {grp: [_sig(min(x for _, _, x in xs) / mg_lo, "down"),
                          min(1.0, _sig(max(x for _, _, x in xs) * mg_hi, "up"))] for (grp, _), xs in sorted(gseries.items())}
     stats["margin_selection"] = {"grid": list(MARGIN_GRID), "share_upper": {"chosen": m_hi, "blocked": hi_counts},
+                                 "share_upper_one_for_all_terms": {"chosen": m_hi_all, "blocked": hi_counts_all},
                                  "share_lower": {"chosen": m_lo, "blocked": lo_counts},
                                  "group_upper": {"chosen": mg_hi, "blocked": ghi_counts},
                                  "group_lower": {"chosen": mg_lo, "blocked": glo_counts}}
@@ -607,7 +657,7 @@ def derive(out: Path, measured: Optional[Path] = None) -> Dict[str, Any]:
              "why": "never wired: out of sample its share bounds on Casimir and vac_overflow blocked 2 of 24 healthy "
                     "cases (runs/impl_logs/nt-326/round1/oos_v2.log)"},
             {"file": "preflight_thresholds_v3.yaml", "sha256": V3_SHA256,
-             "why": "qa-deep of round 1 (2026-12-03, D:/Разобрать/nt/nt_qa/nt326_r1/): v3 dropped the hinges' upper "
+             "why": "qa-deep of round 1 (2026-12-03; its findings in BACKLOG NT-326): v3 dropped the hinges' upper "
                     "share bounds too (its rationale that a dominating hinge fails the other terms' lower bounds "
                     "was false: Casimir x1000 took 56-70% of a group with 0 violations); about 2% of 98 fresh "
                     "healthy draws were still blocked, because at 12 census windows NLL's gradient norm, which "
@@ -748,7 +798,8 @@ def write_yaml(thresholds: Dict[str, Any], path: Path, out: Path) -> None:
             "# Derived by scripts/calibrate_preflight.py from the healthy configurations listed in\n"
             f"# {out.as_posix()}/table.md, each under several draws, by the rules and declarations below.\n"
             f"# Committed alone, before any code blocks on it (D-064). Never edited: a change is a new file (v{VERSION + 1})\n"
-            "# named in the item that needs it. v1 and v2 (preflight_thresholds_v1.yaml, _v2.yaml) stay as they were.\n")
+            "# named in the item that needs it. v1, v2 and v3 (preflight_thresholds_v1.yaml, _v2.yaml, _v3.yaml) stay as "
+            "they were.\n")
     path.write_text(head + yaml.safe_dump(thresholds, sort_keys=False, width=110), encoding="utf-8")
 
 
