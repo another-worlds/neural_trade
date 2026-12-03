@@ -1,0 +1,30 @@
+tests\test_live_panel_nt342.py:211: AttributeError
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_live_panel_nt342.py::test_a_launched_run_stopped_by_a_hard_alarm_reads_stopped_by_alarm
+FAILED tests/test_live_panel_nt342.py::test_a_run_that_stopped_writing_while_paused_or_stopping_reaches_stalled[acts0-paused]
+FAILED tests/test_live_panel_nt342.py::test_a_run_that_stopped_writing_while_paused_or_stopping_reaches_stalled[acts1-stopping]
+FAILED tests/test_live_panel_nt342.py::test_a_run_that_stopped_writing_while_paused_or_stopping_reaches_stalled[acts2-stopping]
+FAILED tests/test_live_panel_nt342.py::test_the_panel_of_a_launched_run_keeps_polling_through_the_evaluation_and_shows_the_final_state
+FAILED tests/test_live_panel_nt342.py::test_an_attached_run_whose_status_says_done_is_finished_without_a_session
+FAILED tests/test_live_panel_nt342.py::test_newest_notebook_run_ignores_runs_impl_logs
+FAILED tests/test_live_panel_nt342.py::test_other_terms_is_distinguishable_from_every_term_in_the_stacked_share_bars
+FAILED tests/test_live_panel_nt342.py::test_the_collapse_zone_of_a_soft_detector_is_amber_and_of_a_hard_one_red
+FAILED tests/test_live_panel_nt342.py::test_the_clipped_share_label_is_not_crossed_by_the_lines
+FAILED tests/test_live_panel_nt342.py::test_the_gru_saturation_threshold_names_the_series_the_detector_reads
+FAILED tests/test_live_panel_nt342.py::test_a_stop_after_fit_does_not_call_the_run_stopped_early
+FAILED tests/test_live_panel_nt342.py::test_a_stop_in_the_last_validation_that_no_batch_honoured_is_not_a_stop
+FAILED tests/test_live_panel_nt342.py::test_a_stop_on_the_very_last_batch_is_not_a_stop_either
+FAILED tests/test_live_panel_nt342.py::test_an_attached_panel_on_a_run_paused_for_ever_ends
+FAILED tests/test_live_panel_nt342.py::test_a_launched_run_paused_for_long_is_paused_not_stalled
+16 failed, 3 passed, 5 warnings in 16.25s

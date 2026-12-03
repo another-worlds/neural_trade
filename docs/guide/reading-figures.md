@@ -209,6 +209,14 @@ Notebook 10 (`LivePanel`, NT-328) reads a run directory while it trains, or afte
 in its first minutes. A view whose signal the run did not log says "not logged" and why, instead of drawing nothing.
 Solid is validation, dotted is training; the grey and amber series are not horizons.
 
+The header names the run's state: `training`, `paused`, `stopping` (Stop pressed, the current batch ends, then the
+evaluation), `evaluating` (a run this notebook launched: the training ended, evaluation, calibration and the bundle
+still run), `finished`, `stopped by user` (a Stop ended the training early), `stopped by alarm` (a hard alarm stopped
+it), `failed` (the training raised: the error is shown) or `stalled` (no file of the run changed for 5 minutes and it
+never reported done, also while it was paused or stopping: a kernel that died). A Stop pressed after the training ended
+does not make a run "stopped by user". With `RUN_DIR = None` the panel opens the newest notebook run under `runs/`
+(never one under `runs/impl_logs`) and prints which one.
+
 - **`alarms_figure`:** one row per detector of the training monitor's frozen thresholds file, a marker per alarm (red
   cross: hard, the run was stopped; amber diamond: soft, recorded only; hollow circle: the detector could not be
   evaluated on this run). The table under it gives the alarm's value against its threshold, its likely cause and what
@@ -218,12 +226,15 @@ Solid is validation, dotted is training; the grey and amber series are not horiz
   axis. A validation line that climbs while its dotted training twin falls is overfitting; direction BCE above ln 2
   (dashed) is worse than a constant 0.5.
 - **`gradients_figure`:** gradient norms against the clip level (dashed), the share of steps clipped against the
-  monitor's oscillation line, the learning rates, the gradient share per term (needs `PROBE_GRADIENTS`) beside each
-  term's share of the loss value, and the loss weights; a core term's weight that moved or sits at the calibration
+  monitor's oscillation line (its label sits at the end the clipped-share lines keep clear of), the learning rates, the gradient share per term (needs `PROBE_GRADIENTS`) beside each
+  term's share of the loss value (every term outside the core seven is summed into one hatched dark-grey "other
+  terms" bar, named in the hover), and the loss weights; a core term's weight that moved or sits at the calibration
   clamp (dashed lines) keeps its term's colour, and the other weights form one grey group named in the hover. A term
   holding nearly all the gradient, or a clipped share above the line, means the learning rate or a weight is wrong.
-- **`saturation_figure`:** the share of Bi-GRU outputs near +-1, the share of up calls with the collapse zones shaded
-  (below and above the `p_up_collapsed` threshold of the monitor's thresholds file: 2% and 98% in v1), the variance
+- **`saturation_figure`:** the share of Bi-GRU outputs near +-1 (the white line: the `gru_saturation` threshold applies to
+  it only; the median, q90 and q99 of |h| beside it may cross that line without an alarm), the share of up calls with
+  the collapse zones shaded in the detector's severity colour (amber soft, red hard; below and above the
+  `p_up_collapsed` threshold of the monitor's thresholds file: 2% and 98% in v1), the variance
   head at its floor, the spread of P(up) and sigma against the target's spread on
   the monitor's fixed probe batch, and non-finite gradient steps. Dashed lines are the monitor's thresholds, worded by severity (soft alarm or stops the run).
 - **`distributions_figure`:** per horizon, the histogram of P(up) and of log10 (sigma / the target's spread) at the first

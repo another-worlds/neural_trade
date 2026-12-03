@@ -15,6 +15,11 @@ Stop ends training after the current batch; evaluation, calibration and the arti
 still run, so a stopped run is a complete, usable run. Every Pause / Resume / Stop is appended to the run
 directory's ``control.jsonl`` and a stopped run's ``status.json`` gets ``stopped_by_user`` (NT-328), which the
 live training panel (``notebook/live_panel.py``) shows.
+
+Only a Stop that ended the training early counts as one (NT-342). A Stop pressed after fit ended (while the run is
+"evaluating") cannot shorten anything: it is recorded as ``stop_after_fit`` and the run stays "finished". A Stop that
+no batch applied before fit ended on its own (pressed during the last epoch's validation, or on its very last batch)
+is recorded as ``stop_unused`` after the ``stop``, so the panel does not wait in "stopping".
 """
 from __future__ import annotations
 
@@ -103,6 +108,8 @@ class TrainingSession:
         self.error: Optional[BaseException] = None
         self._pause = threading.Event()
         self._stop = threading.Event()
+        self._fit_done = threading.Event()       # Keras fit ended (on_train_end): evaluation, calibration, bundle follow
+        self._stopped_early = False               # the callback applied a Stop before the last batch of the last epoch
         self._done = threading.Event()
         self._thread: Optional[threading.Thread] = None
         self._warnings = ThreadWarnings(lambda: self._thread.ident if self._thread else None)
@@ -123,6 +130,11 @@ class TrainingSession:
             self._record_control("resume")
 
     def stop(self):
+        if self._fit_done.is_set() and self.status == "evaluating":
+            # the training is over: a Stop cannot shorten it, and the run is not "stopped early" (NT-342)
+            if not self._stop.is_set():
+                self._record_control("stop_after_fit")
+            return
         already = self._stop.is_set()
         live = self.status in ("training", "paused", "ready")
         self._stop.set()
@@ -134,7 +146,13 @@ class TrainingSession:
 
     @property
     def stopped_by_user(self) -> bool:
+        """True when the user pressed Stop before the training ended (see :attr:`stopped_early` for whether it took effect)."""
         return self._stop.is_set()
+
+    @property
+    def stopped_early(self) -> bool:
+        """True when a Stop ended the training before its last batch (the run is then labelled stopped by the user)."""
+        return self._stopped_early
 
     def _record_control(self, action: str, **extra) -> None:
         """Append one control event to ``<run dir>/control.jsonl`` (telemetry: never raises)."""
@@ -150,7 +168,7 @@ class TrainingSession:
 
     def _record_stop_in_status(self) -> None:
         run_dir = getattr(self.run_context, "run_dir", None)
-        if run_dir is None or not self._stop.is_set():
+        if run_dir is None or not self._stopped_early:
             return
         path = Path(run_dir) / "status.json"
         try:
@@ -206,13 +224,15 @@ class TrainingSession:
                 calibrate=self.calibrate, fit_calibration=self.fit_calibration,
                 save_artifacts=self.save_artifacts, extra_callbacks=[self._callback()] + self.extra_callbacks)
             self._record_stop_in_status()
-            if self._stop.is_set():
+            if self._stopped_early:
                 self._record_control("stopped", served_epoch=getattr(self.result, "weights_epoch", None))
+            elif self._stop.is_set():          # pressed, but fit ended on its own first: the run trained every epoch
+                self._record_control("stop_unused")
             if self.run_context is not None:
                 from neural_trade.serving.indicator_report import write_indicator_report
 
                 write_indicator_report(self.run_context.run_dir)
-            self._set_status("stopped early - evaluated" if self._stop.is_set() else "finished")
+            self._set_status("stopped early - evaluated" if self._stopped_early else "finished")
         except BaseException as exc:  # surfaced by wait()
             self.error = exc
             self._record_control("failed", error=f"{type(exc).__name__}: {exc}"[:300])
@@ -240,13 +260,18 @@ class TrainingSession:
 
             def on_epoch_begin(self, epoch, logs=None):
                 self._t0 = time.time()
+                self._epoch = epoch
                 session._progress(epoch, 0, (self.params or {}).get("steps"))
 
             def on_train_batch_end(self, batch, logs=None):
                 while session._pause.is_set() and not session._stop.is_set():
                     time.sleep(0.2)
-                if session._stop.is_set():
+                if session._stop.is_set() and not self.model.stop_training:
                     self.model.stop_training = True
+                    params = getattr(self, "params", None) or {}      # absent when no fit set it (a bare callback)
+                    steps, epochs = params.get("steps"), params.get("epochs", session.epochs)
+                    last = (getattr(self, "_epoch", 0) + 1 >= (epochs or 0)) and bool(steps) and batch + 1 >= steps
+                    session._stopped_early = session._stopped_early or not last   # the last batch: nothing was cut
                 if batch % session.redraw_every == 0:
                     steps = (self.params or {}).get("steps")
                     loss = (logs or {}).get("loss")
@@ -256,6 +281,11 @@ class TrainingSession:
                         self._direction_point(len(session.history) + (batch + 1) / steps)
                     session._progress(len(session.history), batch + 1, steps)
                     session._redraw_batches()
+
+            def on_train_end(self, logs=None):
+                session._fit_done.set()
+                if session.status in ("training", "paused", "stopping"):
+                    session._set_status("evaluating")
 
             def _direction_point(self, x):
                 """The running share of up calls per horizon over this epoch (the class-collapse signal), from

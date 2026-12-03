@@ -1059,6 +1059,18 @@ included.
 
 ## Traps on this machine
 
+- **Memory: the commit limit (2026-12-03 night).**
+  - Windows caps committed memory at about 80 GB: 64 GB of RAM plus the paging file. Free RAM can look ample while
+    commits fail.
+  - Each TF process commits 2-3.5 GB. A fast suite at `-n 8` commits about 17-20 GB. `tests/test_preflight_configs.py`
+    starts two census subprocesses per test, and a census calibration runs one process per draw.
+  - With several agents running at once, the limit was hit. The failures were `ResourceExhaustedError` or
+    `_ArrayMemoryError`, "paging file too small" (Файл подкачки слишком мал) at DLL load, and exit codes 3221225477
+    (0xC0000005) or 3221225725 (0xC00000FD) from census subprocesses.
+  - Such a failure is infrastructure, not a result: re-run the test alone.
+  - Before a suite, check the commit charge: `$o=Get-CimInstance Win32_OperatingSystem;
+    ($o.TotalVirtualMemorySize-$o.FreeVirtualMemory)/1MB` gives GB used.
+  - Under load, run the census tests apart from the suite at `-n 2`.
 - **Concurrent training (NT-035, 2026-09-29):** at most 3 training processes at once (runs/experiments/gpu_measurements_v1/parallel_n.json); with 4, one crashed (0xC00000FD) and the rest ran at half speed.
 - **Determinism:** `TF_DETERMINISTIC_OPS=1`, set by `import neural_trade`, already enables op determinism in TF 2.10 (`enable_op_determinism()` adds nothing); same-seed GPU runs still differ (NT-074). A GPU-free check can read a median sm of about 40% from the desktop alone: judge by fb (memory).
 

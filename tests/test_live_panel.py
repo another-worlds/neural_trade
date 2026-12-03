@@ -442,6 +442,9 @@ def test_session_stop_marks_the_status_json_only_when_the_user_stopped(tmp_path)
     s.history = [{}, {}]
     s.status = "training"
     s.stop()
+    s._record_stop_in_status()                                # pressed, but no batch applied it yet: untouched (NT-342)
+    assert "stopped_by_user" not in json.loads((d / "status.json").read_text())
+    s._stopped_early = True                                   # the Keras callback applied it before the last batch
     s._record_stop_in_status()
     st = json.loads((d / "status.json").read_text())
     assert st["stopped_by_user"] is True and st["stopped_after_epochs"] == 2 and st["done"] is True
