@@ -1,0 +1,43 @@
+HEAD b5e203fdf71b395c931c9cb40719562a1fd2250f
+started 2026-12-03T16:22:43Z
+CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m "not slow" -n 8
+  D:\Разобрать\nt\nt_326\src\neural_trade\core\config.py:1254: DeprecationWarning: Config.USE_HUBER is deprecated and has no effect (default True)
+    self.validate()
+tests/test_preflight.py::test_a_tunable_field_the_code_never_reads_fails_the_census
+tests/test_preflight.py::test_a_tunable_field_the_code_never_reads_fails_the_census
+  D:\Разобрать\nt\nt_326\src\neural_trade\core\config.py:1254: DeprecationWarning: Config.TANH_SCALE is deprecated and has no effect (default 1.0)
+    self.validate()
+tests/test_stability_harness.py: 53 warnings
+  D:\Разобрать\nt\nt_326\src\neural_trade\evaluation\baselines.py:232: RuntimeWarning: overflow encountered in exp
+    var["har"][h] = (self.har_k[h] * np.sqrt(np.exp(X @ self.har_beta[h])) * lc / scale) ** 2
+tests/test_stability_harness.py: 159 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\numpy\core\_methods.py:278: RuntimeWarning: invalid value encountered in subtract
+    return um.subtract(
+tests/test_stability_harness.py: 106 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\numpy\core\_methods.py:233: RuntimeWarning: invalid value encountered in subtract
+    x = asanyarray(arr - arrmean)
+tests/test_sweep.py::test_two_runners_never_train_the_same_cell
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\threadexception.py:58: PytestUnhandledThreadExceptionWarning: Exception in thread Thread-35 (<lambda>)
+  
+  Traceback (most recent call last):
+    File "C:\Users\Step\miniforge3\envs\nt\lib\threading.py", line 1016, in _bootstrap_inner
+      self.run()
+    File "C:\Users\Step\miniforge3\envs\nt\lib\threading.py", line 953, in run
+      self._target(*self._args, **self._kwargs)
+    File "D:\Разобрать\nt\nt_326\tests\test_sweep.py", line 481, in <lambda>
+      threads = [threading.Thread(target=lambda t=t: Runner(sc, store2, trainer=t, claim_cells=True).run()) for t in ts]
+    File "D:\Разобрать\nt\nt_326\src\neural_trade\experiments\runner.py", line 242, in run
+      self._save_spec()
+    File "D:\Разобрать\nt\nt_326\src\neural_trade\experiments\runner.py", line 283, in _save_spec
+      _write_new(path, self.scenario.to_dict())
+    File "D:\Разобрать\nt\nt_326\src\neural_trade\experiments\runner.py", line 133, in _write_new
+      with open(path, "x", encoding="utf-8", newline="\n") as fh:
+  FileExistsError: [Errno 17] File exists: 'C:\\Users\\Step\\AppData\\Local\\Temp\\pytest-of-Step\\pytest-3274\\popen-gw5\\test_two_runners_never_train_t0\\runs2\\scenarios\\sw\\specs\\3cb61b23dfc0.json'
+  
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+    warnings.warn(pytest.PytestUnhandledThreadExceptionWarning(msg))
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_nt041_repair.py:133: no real index on this machine
+3795 passed, 1 skipped, 10934 warnings in 397.86s (0:06:37)
