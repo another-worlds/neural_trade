@@ -192,5 +192,106 @@ class _FakeModel:
     """Just enough of a Keras model for ``on_train_begin`` without a probe batch."""
     config = Config()
 
+
+# ------------------------------------------------------------------------------- the live panel names the file in use
+#: a stored cell watched with v1 before NT-333 (committed light files): its monitor.json has no thresholds_file, and its
+#: thresholds_path is the experimenter's worktree, gone on any other machine
+STORED_V1_CELL = (REPO / "runs" / "scenarios" / "monitor_v2_noprobe"
+                  / "20261203T153645Z-31e4106a-f4bc6c8b-noprobe__f-10__s0-97af37")
+
+
+def _monitored_run(tmp_path, value) -> Path:
+    """A run directory whose monitor.json today's monitor wrote while reading ``value`` (no training)."""
+    run_dir = tmp_path / f"run_{Path(str(value)).stem}"
+    mon = TrainingMonitor(run_dir, thresholds_path=value, run_id=run_dir.name)
+    mon.set_model(_FakeModel())
+    mon.on_train_begin()
+    return run_dir
+
+
+def _write_monitor_json(run_dir: Path, record: dict) -> Path:
+    import json
+
+    run_dir.mkdir(parents=True, exist_ok=True)
+    (run_dir / "monitor.json").write_text(json.dumps(record), encoding="utf-8")
+    return run_dir
+
+
+def test_the_run_view_names_the_file_the_run_recorded(tmp_path):
+    """RunView.thresholds_file (NT-333): monitor.json's thresholds_file; a record from before that field means v1 (as
+    STORED_CONFIG_FILL reads a stored config); none when the monitor did not run or read a set built in memory."""
+    from neural_trade.telemetry.run_view import PRE_NT333_THRESHOLDS, RunView
+
+    assert PRE_NT333_THRESHOLDS == MONITOR_THRESHOLDS_FILES[STORED_CONFIG_FILL["MONITOR_THRESHOLDS"]]
+    assert PRE_NT333_THRESHOLDS == "configs/monitor_thresholds_v1.yaml"
+    for value in ("v1", "v2"):
+        assert RunView(_monitored_run(tmp_path, value)).thresholds_file == MONITOR_THRESHOLDS_FILES[value]
+    old = _write_monitor_json(tmp_path / "old", {"thresholds_path": "gone/never.yaml", "every_steps": 10})
+    assert RunView(old).thresholds_file == "configs/monitor_thresholds_v1.yaml"
+    none = tmp_path / "no_monitor"
+    none.mkdir()
+    assert RunView(none).thresholds_file is None
+    memory = _write_monitor_json(tmp_path / "memory", {"thresholds_file": None, "thresholds_path": None})
+    assert RunView(memory).thresholds_file is None
+    if STORED_V1_CELL.is_dir():
+        assert RunView(STORED_V1_CELL).thresholds_file == "configs/monitor_thresholds_v1.yaml"
+
+
+def test_a_gone_path_reads_the_recorded_file_in_this_checkout_before_falling_back_to_v1(tmp_path):
+    """A record whose full path is gone (another machine, a moved checkout) is read from thresholds_file in this
+    checkout: a v2 run draws v2's thresholds, not v1's. A record from before NT-333 with its path gone still reads v1."""
+    import json
+
+    from neural_trade.telemetry.run_view import RunView
+
+    v1_spike = load_thresholds("v1").spec("loss_spike")["threshold"]
+    v2_spike = load_thresholds("v2").spec("loss_spike")["threshold"]
+    assert (v1_spike, v2_spike) == (15.01, 9.949)
+    run = _monitored_run(tmp_path, "v2")
+    meta = json.loads((run / "monitor.json").read_text(encoding="utf-8"))
+    meta["thresholds_path"] = str(tmp_path / "another_machine" / "configs" / "monitor_thresholds_v2.yaml")
+    _write_monitor_json(run, meta)
+    view = RunView(run)
+    assert not Path(meta["thresholds_path"]).exists() and view.thresholds_file == "configs/monitor_thresholds_v2.yaml"
+    assert view.thresholds["loss_spike"]["threshold"] == v2_spike
+    old = _write_monitor_json(tmp_path / "old", {"thresholds_path": str(tmp_path / "gone" / "x.yaml")})
+    assert RunView(old).thresholds["loss_spike"]["threshold"] == v1_spike
+
+
+def test_the_view_rereads_the_thresholds_when_monitor_json_appears(tmp_path):
+    """A panel attached before the monitor wrote monitor.json must not keep the v1 fallback for a v2 run."""
+    from neural_trade.telemetry.run_view import RunView
+
+    run = tmp_path / "late"
+    run.mkdir()
+    view = RunView(run)
+    assert view.thresholds["loss_spike"]["threshold"] == 15.01          # nothing recorded yet: the fallback
+    mon = TrainingMonitor(run, thresholds_path="v2", run_id="late")
+    mon.set_model(_FakeModel())
+    mon.on_train_begin()
+    view.refresh()
+    assert view.thresholds_file == "configs/monitor_thresholds_v2.yaml"
+    assert view.thresholds["loss_spike"]["threshold"] == 9.949
+
+
+def test_the_alarms_figure_names_the_file_the_run_was_watched_with(tmp_path):
+    """The live panel's alarms figure (notebook 10): its subtitle names the run's own file, a v2 run v2 and a stored
+    run from before NT-333 v1, never a file typed by hand; everything else in the figure is as before."""
+    from neural_trade.telemetry.run_view import RunView
+    from neural_trade.visualization import live_training as L
+
+    v2 = L.alarm_figure(RunView(_monitored_run(tmp_path, "v2"))).layout.title.text
+    assert "thresholds: configs/monitor_thresholds_v2.yaml (frozen); a hard alarm stops the run" in v2
+    assert "monitor_thresholds_v1" not in v2
+    old = _write_monitor_json(tmp_path / "old", {"thresholds_path": "gone/never.yaml", "every_steps": 10})
+    text = L.alarm_figure(RunView(old)).layout.title.text
+    assert "thresholds: configs/monitor_thresholds_v1.yaml (frozen)" in text and "monitor_thresholds_v2" not in text
+    memory = _write_monitor_json(tmp_path / "memory", {"thresholds_file": None, "thresholds_path": None})
+    assert "thresholds: not recorded;" in L.alarm_figure(RunView(memory)).layout.title.text
+    if not STORED_V1_CELL.is_dir():
+        pytest.skip("the stored v1 cell is not in this checkout")
+    stored = L.alarm_figure(RunView(STORED_V1_CELL)).layout.title.text
+    assert "thresholds: configs/monitor_thresholds_v1.yaml (frozen)" in stored and "monitor_thresholds_v2" not in stored
+
     def __init__(self):
         self.stop_training = False

@@ -868,8 +868,10 @@ def alarm_figure(view, *, height: Optional[int] = None):
                                cells=dict(values=[["every detector listed above has stayed under its threshold so far"]],
                                           fill_color=T.PAPER, font=dict(color=T.INK_2, size=12), align="left")), row=2, col=1)
         title_sub = "no alarm so far"
-    T.apply(fig, title="Alarms of the training monitor", subtitle=title_sub + "; thresholds: configs/monitor_thresholds_v1.yaml "
-            "(frozen); a hard alarm stops the run, a soft one is recorded", height=h)
+    # NT-333: the file the run's monitor read (monitor.json; v1 for a record from before the field), never one by hand
+    thresholds = f"{view.thresholds_file} (frozen)" if view.thresholds_file else "not recorded"
+    T.apply(fig, title="Alarms of the training monitor", subtitle=title_sub + f"; thresholds: {thresholds}; a hard alarm "
+            "stops the run, a soft one is recorded", height=h)
     fig.update_layout(margin=dict(t=100, b=30, l=60, r=30))
     return fig
 
