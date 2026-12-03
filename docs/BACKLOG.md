@@ -4523,8 +4523,18 @@ changes).
     - calibrate per horizon count or normalise the shares by N;
     - correct RUNBOOK's vac_overflow and coherence sentences and the calibration script's docstring;
     - the P3s: the training=True/False forward mismatch, a maths-subprocess error message, the point derivation, the lock's wording.
-  - **Repair round 1 started 2026-12-03 evening:** `implementer-maths` (Opus max, D-077) on `nt-326`. It merges
-    `remediation/plan` first and runs only targeted tests until the fast suite is free (D-048). QA next: qa-deep.
+  - **Repair round 1 done** (2026-12-03 night; `implementer-maths`, Opus max, ~664k tokens, ~1 h 46 min; head 9272266a):
+    - `GRADIENT_OPTIONAL` is gone: only exact zeros are exempt, and they are recorded. A dead Casimir and a detached
+      coherence fail.
+    - The 4-horizon block was NLL's norm varying about 6x between draws, not N. The fix calibrates on 5 seeds per
+      config (210 draws).
+    - Thresholds: v2 was committed alone (5d50d376) and failed its own out-of-sample check (2 of 24 healthy blocked, on
+      the hinges' share bounds) before any code read it. v3 was committed alone (293d00fb; v2 plus `share_exempt` for
+      the hinges) and is read by the preflight; v1 and v2 stay frozen.
+    - v3 out of sample: 34 healthy cases pass; 26 defects caught.
+    - Cost 23.0 s; golden equal; fast suite 3795 passed; `-m stability` 19 passed.
+  - **Re-QA running:** qa-deep, worktree `D:/Разобрать/nt/qa_326`. It also judges the v2-to-v3 step: D-064, and the
+    independence of v3's out-of-sample cases.
 - **priority / type / role:** P1 / feature / implementer-maths (D-077)
 - **area:**
   - `src/neural_trade/training/preflight.py`;
