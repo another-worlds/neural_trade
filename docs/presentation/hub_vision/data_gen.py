@@ -55,6 +55,7 @@ def main(out):
         miles.append({"id": head.split(":")[0], "name": head.split(":", 1)[1].split("(")[0].strip(),
                       "done": "(done" in head, "exit": ex, "exit_status": dict(st),
                       "open": [{"id": i, "status": items.get(i, {}).get("status", "?"),
+                                "off": "off-plan" in items.get(i, {}).get("status_line", ""),
                                 "title": items.get(i, {}).get("title", "")[:90]} for i in open_ids]})
     miles.sort(key=lambda m: int(m["id"].split("-")[1]))
 
@@ -154,6 +155,12 @@ def main(out):
                    "gpu": [float(x) for x in (re.search(r"(\d+\.\d+) of the item's\s+(\d+\.\d+) GPU-h", status) or
                                               re.search(r"()()", "")).groups() if x] or None},
         "decisions": decisions, "d073_size": d073, "d073_design": d073_design, "setup": setup,
+        "ci_run": max(re.findall(r"run (\d{8,})", status) or ["0"], key=int),
+        "speed_pct": float((re.search(r"(\d+\.\d+)% slower", status) or re.search(r"()", "")).group(1) or 0) or None,
+        # a real first task for a newcomer: the first P3 implementer item in the queue that is on the plan
+        "first_task": next(({"id": k, "title": v["title"][:90]} for k, v in sorted(items.items(), key=lambda kv: -int(kv[0][3:]))
+                            if v["status"] == "todo" and (v.get("priority") or "").startswith("P3") and "implementer" in (v.get("role") or "")
+                            and "off-plan" not in v.get("status_line", "")), None),
     }
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)

@@ -68,28 +68,31 @@ a.srcl{margin-left:auto;font:500 11px var(--mono);color:#9fb0ff;text-decoration:
 .badge2.part{color:#ffd27a;border-color:#7d6224;background:rgba(251,179,21,.10)}
 .badge2.yes{color:#9ff0ae;border-color:#2f7a3a;background:rgba(10,172,35,.12)}
 .mvp{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:8px 0}
-.mvp a{border-radius:8px;padding:7px 6px;text-align:center;font:600 11.5px/1.25 var(--mono);border:1px solid #4d5888;color:var(--text2);text-decoration:none}
+.mvp a{border-radius:8px;padding:7px 6px;text-align:center;font:600 12.5px/1.3 var(--mono);border:1px solid #4d5888;color:var(--text2);text-decoration:none}
 .mvp a.done{background:rgba(10,172,35,.16);border-color:#2f7a3a;color:#9ff0ae}
 .mvp a.stuck{border-color:#8a3434;color:#ffb0b0;background:rgba(80,24,30,.45)}
 .badge2.na{color:#c3cee4;border-color:#4d5888;border-style:dashed}
-.mvp a small{display:block;font-weight:500;color:var(--text3);margin-top:3px}
+.mvp a small{display:block;font-weight:500;color:var(--text2);margin-top:3px;font-size:11.5px}
 .mini{display:flex;flex-direction:column;gap:7px;font-size:13px;color:var(--text2)}
 .mini .r{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .mini .r b{color:#fff;font-weight:600}
 .mk{width:18px;text-align:center;font-weight:700;flex:none}
 .mk.ok{color:#7ee38f}.mk.bad{color:#ff9c9c}.mk.mid{color:#ffd27a}
 .note{font-size:12px;color:var(--text3)}
+.hl{display:flex;gap:6px 12px;align-items:baseline;flex-wrap:wrap;border:1px solid #5566c0;background:rgba(36,53,122,.28);border-radius:12px;padding:10px 14px;font-size:14px;color:#eaf0fb}
+.hl b{color:#9fb0ff;font-weight:700}
+.hl .nx{margin-left:auto;font-size:13px;color:#ffe2a8;border:1px solid #7d6224;border-radius:8px;padding:3px 9px;background:rgba(138,90,20,.18)}
 .relay{display:grid;grid-template-columns:112px repeat(7,minmax(0,1fr));gap:5px}
 .relay .ch{font:600 10.5px/1.2 var(--mono);color:var(--text3);text-transform:uppercase;letter-spacing:.05em;text-align:center;padding:6px 2px}
 .relay .rh{display:flex;flex-direction:column;justify-content:center;padding:6px 8px;border-radius:10px;background:#0d1533;border:1px solid var(--line);font-size:13px;color:#fff;font-weight:600}
 .relay .rh small{font-weight:400;color:var(--text3);font-size:11px}
 .relay .cell{min-height:74px;border-radius:10px;background:rgba(15,23,48,.55);padding:5px;display:flex;flex-direction:column;gap:5px}
 .relay .cell.mine{background:rgba(138,90,20,.16);outline:1px dashed #7d6224}
-.cd{border-radius:9px;padding:6px 7px;font-size:12px;line-height:1.3;color:var(--text);background:rgba(30,42,90,.95);border:1px solid #4b5ca8}
+.cd{border-radius:9px;padding:6px 7px;font-size:12.5px;line-height:1.3;color:var(--text);background:rgba(30,42,90,.95);border:1px solid #4b5ca8}
 .cd a{font:700 11px var(--mono);color:#9fb0ff;display:block;text-decoration:none}
 .cd.stop{border-color:#8a3434;background:rgba(80,24,30,.6)}.cd.stop a{color:#ffb0b0}
 .cd.run{border-color:#2f7a3a;background:rgba(10,80,30,.35)}.cd.run a{color:#9ff0ae}
-.cd i{display:block;font-style:normal;color:var(--text3);font-size:11px;margin-top:2px}
+.cd i{display:block;font-style:normal;color:#b7c2da;font-size:11.5px;margin-top:2px}
 .cd.stack{background:rgba(120,130,170,.14);border-color:#6c7aa8;border-style:dashed}.cd.stack a{color:#c3cee4}
 .ball{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ffd27a;margin-right:4px;vertical-align:1px}
 .metric{display:flex;align-items:baseline;gap:8px;padding:6px 0;border-top:1px solid rgba(255,255,255,.06)}
@@ -215,12 +218,12 @@ const RU = {"NT-326": "Контракт обучения, часть 2", "NT-329
   "NT-334": "Выключатель мониторинга", "NT-336": "Найти замедление шага", "NT-335": "Расхождение потерь между запусками", "NT-347": "Дефекты хаба",
   "NT-338": "Доработка после проверки", "NT-342": "Доработка после проверки", "NT-345": "Доработка после проверки", "NT-051": "Первый прогон стенда устойчивости",
   "NT-050": "Первый большой перебор", "NT-039": "Веса потерь по градиентам", "NT-052": "Проверка на четырёх горизонтах", "NT-045": "Наложения ноутбуков",
-  "NT-060": "Набор для безоконного движка", "NT-061": "Решение о TF32"};
+  "NT-060": "Набор для безоконного движка", "NT-061": "Решение о TF32", "NT-346": "Тест замера градиентов без эталона с Windows"};
 const MVPRU = {"MVP-1": "Структура и движок", "MVP-2": "Панель и сравнение", "MVP-3": "Устойчивость обучения", "MVP-4": "Общность", "MVP-5": "Наглядность", "MVP-6": "Каталог индикаторов"};
 const DRU = {"D-066": "«Нет сигнала» вместо ложной уверенности", "D-067": "Трек торгового стола", "D-068": "Стек стола в своём окружении",
   "D-069": "Перепроверка точности сетей", "D-070": "Вердикт — три запуска на отрезок", "D-071": "Решения тактической сессии", "D-072": "Ночь по воронке",
   "D-073": "Гигиена сети — по умолчанию", "D-074": "Математика обучения под контролем", "D-075": "Хаб документации", "D-076": "Ночь работы по бэклогу",
-  "D-077": "Математика — Opus max, Sonnet — наблюдатель"};
+  "D-077": "Математика — Opus max; Sonnet — только для мелких правок наблюдателя"};
 const DEF = {H: ["хаб остаётся как есть", "two"], G: ["шаг остаётся медленнее", "two"], D: ["остаёмся на гигиене", "one"],
   F: ["автопилот только останавливает", "two"], A: ["команды задают путь вручную", "two"], B: ["длинный файл с оговоркой", "two"]};
 const liveQ = after => live.filter(q => !(after && q.id === "G"));
@@ -268,7 +271,7 @@ function s1(el){
       <div class="goal">Сеть пока не лучше простых моделей</div>
       <span class="badge2 no">▲ цель «лучше простых моделей» не достигнута</span>
       <div class="note" style="margin:10px 0 2px">Вехи MVP</div><div class="mvp">${P.milestones.map(m => { const st = m.open.some(o => o.status === "blocked");
-        return `<a class="${m.done ? "done" : (st ? "stuck" : "")}" href="${GH}docs/ROADMAP.md" target="_blank" rel="noopener">${m.id}<small>${MVPRU[m.id] || ""}</small><small>${m.done ? "✓ закрыта" : (st ? "▲ стоит" : "открыто задач: " + m.open.length)}</small></a>`; }).join("")}</div>
+        return `<a class="${m.done ? "done" : (st ? "stuck" : "")}" href="${GH}docs/ROADMAP.md" target="_blank" rel="noopener">${m.id}<small>${MVPRU[m.id] || ""}</small><small>${m.done ? "✓ закрыта" : (st ? "▲ стоит" : "открыто задач: " + m.open.filter(o => !o.off).length)}${m.open.some(o => o.off) ? " · ещё вне плана" : ""}</small></a>`; }).join("")}</div>
       <div class="mini"><div class="r"><span class="badge2 na">○ не измерено</span>Главное мерило VISION — прибыльность с учётом риска на проверочных отрезках истории</div></div>
     </section></div>
   <div class="g3">
@@ -294,6 +297,7 @@ function s2(el, state){
   const after = state === "after", F = flight(after).filter(f => ["NT-326", "NT-329", "NT-333", "NT-336", "NT-335", "NT-347", "NT-051"].includes(f.id));
   const stop = flight(after).filter(isStop);
   el.innerHTML = `<div class="hd"><span class="kick">эстафета задач</span><h2>Задачи: у кого мяч</h2><p>Строка — роль, столбец — шаг. Карточка стоит в строке того, кто её сейчас держит.</p></div>
+  <div class="hl"><b>Главное:</b><span>${stop.length} ${plural(stop.length, "задача стоит", "задачи стоят", "задач стоят")}, из них ${stop.filter(f => f.waits).length} ждут владельца; в работе ${inProg(after)}</span><span class="nx">Следующий шаг · ведущий: ${item("NT-326")} ремонт после проверки, затем ${item("NT-329")}</span></div>
   <div class="g2 w270">
     <section class="pn"><div class="relay" id="relay"></div>
       <div class="legendx"><span><span class="ball"></span>мяч у владельца</span><span>красная — стоит</span><span>зелёная — в работе</span><span>синяя — в очереди</span><span>пунктир ✓ — готово</span>${SRC("docs/BACKLOG.md", "все задачи")}</div></section>
@@ -318,17 +322,19 @@ function s2(el, state){
 function s3(el){
   const g = P.health.gpu || [0, 0], R = p => GH + "runs/experiments/" + p + "/REPORT.md";
   el.innerHTML = `<div class="hd"><span class="kick">эстафета исследования</span><h2>Исследования и обучение</h2><p>От гипотезы до вердикта по воронке. Живые прогоны — в ноутбуке, здесь их реестр.</p></div>
+  <div class="hl"><b>Главное:</b><span>подтверждена гигиена сети${P.d073_size ? ` (+${ru(P.d073_size[0], 3)}, 97,5%: +${ru(P.d073_size[1], 3)}…+${ru(P.d073_size[2], 3)})` : ""}; поиск замедления стоит</span><span class="nx">Следующий шаг · экспериментатор: ${item("NT-333")} пороги тревог, версия 2 — первый в очереди</span></div>
   <div class="funnel">
     <div class="stage"><h4>1 · Отсев на процессоре</h4><p>минуты, без плана исследования</p>
       <a class="sc no" href="${R("nt321_bank_screen")}" target="_blank" rel="noopener"><b>Банк заранее посчитанных средних</b><span>не берём: ничего сверх простой модели волатильности</span></a>
-      <a class="sc ok" href="${R("funnel_night_v1")}" target="_blank" rel="noopener"><b>Якорь с размахом</b><span>прошёл дальше</span></a></div>
+</div>
     <div class="stage"><h4>2 · Короткий экран на GPU</h4><p>один запуск на каждый проверочный отрезок</p>
       <a class="sc" href="${R("capacity_v1")}" target="_blank" rel="noopener"><b>Размер сети</b><span>неопределённо: остаётся как есть</span></a>
 </div>
     <div class="stage"><h4>3 · Подтверждение</h4><p>три запуска на отрезок, свежие отрезки, план и независимая проверка</p>
       <a class="sc ok" href="${R("funnel_night_v1")}" target="_blank" rel="noopener"><b>Гигиена сети</b><span>подтверждено → настройка по умолчанию</span>
         <span>${P.d073_size ? `ранжирование размера движения +${ru(P.d073_size[0], 3)}, 97,5%-интервал +${ru(P.d073_size[1], 3)}…+${ru(P.d073_size[2], 3)}` : ""}${P.d073_design ? `; ${P.d073_design[0]} отрезков Binance × ${P.d073_design[1]} запуска` : ""}</span></a>
-      <a class="sc ok" href="${R("loss_prune_v1")}" target="_blank" rel="noopener"><b>Обрезка лишних членов потерь</b><span>принято</span></a></div>
+      <a class="sc ok" href="${R("loss_prune_v1")}" target="_blank" rel="noopener"><b>Обрезка лишних членов потерь</b><span>принято</span></a>
+      <a class="sc ok" href="${GH}runs/experiments/funnel_night_v1/cpu/REPORT_cpu.md" target="_blank" rel="noopener"><b>Якорь с размахом · на процессоре</b><span>${esc((P.networks.find(n => n.name.startsWith("Якорь")) || {result: ""}).result.split(". Работают")[0])}</span></a></div>
     <div class="stage"><h4>4 · Сейф</h4><p>один взгляд на нетронутые месяцы</p><div class="note" style="margin-top:20px">Ещё не открывали.</div></div></div>
   <section class="pn"><h3>Вне воронки: замеры и поиск причин</h3><div class="mini">
     <div class="r"><a class="sc stop" style="margin:0" href="${R("nt336_bisect")}" target="_blank" rel="noopener"><b>Поиск замедления шага · ${"NT-336"}</b><span>стоит: лимит GPU задачи исчерпан, ждёт вопроса G</span></a></div></div></section>
@@ -369,11 +375,12 @@ function s4(el){
 function s5(el){
   const ST = {todo: "в очереди", blocked: "стоит", "in-progress": "в работе"};
   el.innerHTML = `<div class="hd"><span class="kick">состояние</span><h2>Цели и вехи</h2><p>Видение → вехи MVP с условиями выхода → «сейчас, дальше, позже». Статус вехи — по её задачам выхода.</p></div>
+  <div class="hl"><b>Главное:</b><span>закрыта ${P.milestones.filter(m => m.done).length} ${plural(P.milestones.filter(m => m.done).length, "веха", "вехи", "вех")} из ${P.milestones.length}; главное мерило не измерено</span><span class="nx">Следующий шаг · владелец: ответить на вопрос D — путь архитектуры решает следующие задачи качества</span></div>
   <section class="pn"><div class="goal" style="font-size:16px">Видение: сеть сама находит индикаторы и обгоняет ручной поиск по прибыльности с учётом риска</div>
     <div class="mini"><div class="r"><span class="mk mid">○</span>Главное мерило: <b>ещё не измерено</b> — первый большой перебор (${item("NT-050")}) не запускался</div></div></section>
   <div class="g6">${P.milestones.map(m => `<section class="pn"><h3>${L("docs/ROADMAP.md", m.id)}</h3><div class="note" style="margin:-6px 0 8px">${MVPRU[m.id] || ""}</div>
     <span class="badge2 ${m.done ? "yes" : (m.open.some(o => o.status === "blocked") ? "no" : "part")}">${m.done ? "✓ закрыта" : (m.open.some(o => o.status === "blocked") ? "▲ стоит" : "◐ открыта")}</span>
-    <div class="mini" style="margin-top:8px">${m.done ? '<div class="r">Все задачи выхода готовы</div>' : m.open.map(o => `<div class="r">${item(o.id)} ${ST[o.status] || o.status}<span class="note">${RU[o.id] || ""}</span></div>`).join("")}</div></section>`).join("")}</div>
+    <div class="mini" style="margin-top:8px">${m.done ? '<div class="r">Все задачи выхода готовы</div>' : m.open.map(o => `<div class="r"${o.off ? ' style="opacity:.7"' : ""}>${item(o.id)} ${o.off ? "вне плана" : (ST[o.status] || o.status)}<span class="note">${RU[o.id] || ""}</span></div>`).join("")}</div></section>`).join("")}</div>
   <div class="g3">
     <section class="pn"><h3>Сейчас</h3><div class="mini">${["NT-326", "NT-329"].map(i => `<div class="r">${item(i)} ${RU[i]}</div>`).join("")}</div></section>
     <section class="pn"><h3>Дальше</h3><div class="mini">${["NT-333", "NT-334", "NT-347"].map(i => `<div class="r">${item(i)} ${RU[i]}</div>`).join("")}</div></section>
@@ -383,11 +390,12 @@ function s5(el){
 function s6(el){
   const Lg = P.ledger.slice().sort((a, b) => b.tokens_k - a.tokens_k), mx = Lg[0].tokens_k;
   const C = Object.entries(P.agent_calls).sort((a, b) => b[1] - a[1]), mc = C[0][1];
-  const DF = [["NT-107", "цель в долларах, а не в долях"], ["EWMA", "средние перезапускаются в начале окна"], ["NT-322", "доработки старта логистики"], ["NT-337", "потери на проверке плавают между запусками"]];
+  const DF = [["NT-107", "цель в долларах, а не в долях"], ["EWMA · без задачи", "средние перезапускаются в начале окна"], ["NT-322", "доработки старта логистики"], ["NT-337", "потери на проверке плавают между запусками"]];
   el.innerHTML = `<div class="hd"><span class="kick">состояние</span><h2>Здоровье, риски и ресурсы</h2><p>Реестр рисков, допущений, проблем и зависимостей; затраты по задачам и ролям.</p></div>
+  <div class="hl"><b>Главное:</b><span>CI зелёный; ${DF.length} известных дефекта; шаг обучения медленнее${P.speed_pct ? ` на ${ru(P.speed_pct, 1)}%` : ""}</span><span class="nx">Следующий шаг · ведущий: после ответа G — поиск причины замедления (${item("NT-336")})</span></div>
   <div class="g4">
-    <section class="pn"><h3>CI${SRC("docs/STATUS.md", "STATUS")}</h3><div class="goal" style="color:#9ff0ae">● зелёный</div><div class="note">последний отправленный коммит</div></section>
-    <section class="pn"><h3>Скорость шага</h3><div class="goal" style="color:#ffd27a">◆ медленнее</div><div class="note">ждёт решения G · ${item("NT-336")}</div></section>
+    <section class="pn"><h3>CI${SRC("docs/STATUS.md", "STATUS")}</h3><div class="goal" style="color:#9ff0ae">● зелёный</div><div class="note">запуск ${P.ci_run}</div></section>
+    <section class="pn"><h3>Скорость шага</h3><div class="goal" style="color:#ffd27a">◆ медленнее${P.speed_pct ? ` на ${ru(P.speed_pct, 1)}%` : ""}</div><div class="note">ждёт решения G · ${item("NT-336")}</div></section>
     <section class="pn"><h3>Дефекты${SRC("docs/STATUS.md", "STATUS")}</h3><div class="goal" style="color:#ffb0b0">▲ ${DF.length} известных</div>
       <div class="mini">${DF.map(([k, t]) => `<div class="r">${/NT-/.test(k) ? item(k) : k}<span class="note">${t}</span></div>`).join("")}</div></section>
     <section class="pn"><h3>Данные</h3><div class="goal" style="color:#ffd27a">◆ оговорка</div><div class="note">длинный файл не с Binance — вопрос B</div></section></div>
@@ -411,6 +419,7 @@ const LANE = {"берём": "take", "база": "base", "проверяем": "c
 function s7(el){
   const lanes = ["берём", "база", "проверяем", "не берём"], sel = P.networks.find(n => n.name === "Та же сеть с гигиеной"), d = P.d073_size;
   el.innerHTML = `<div class="hd"><span class="kick">знания</span><h2>Модели и архитектуры</h2><p>Всё, что пробовали, с паспортом: назначение, схема из кода, метрики с шумом против простых моделей, ограничения, происхождение.</p></div>
+  <div class="hl"><b>Главное:</b><span>по умолчанию — сеть с гигиеной: размер движения ранжирует лучше, но в целом она вровень с простыми моделями</span><span class="nx">Следующий шаг · ведущий: паспорт для каждой сети — фаза P2</span></div>
   <div class="g2 w380">
     <div class="lanes">${lanes.map(l => `<div class="lane ${LANE[l]}"><h4>${l} · ${P.networks.filter(n => n.verdict === l).length}</h4>${P.networks.filter(n => n.verdict === l).map(n =>
       `<div class="mc${n === sel ? " sel" : ""}"><b>${esc(n.name)}</b>${esc(n.kind)}<div class="ps">${L(n.src, "отчёт ↗")}</div></div>`).join("")}</div>`).join("")}</div>
@@ -431,6 +440,7 @@ function s8(el){
     ["Проверка", P.roles[7].model + " · " + P.roles[7].effort + " / " + P.roles[6].effort, "критерии и коммит", "PASS/FAIL с доказательствами", "не проверяет своё"],
     ["Наблюдатель", "Haiku", "что ждать: CI, прогон", "статус", "ничего не решает"]];
   el.innerHTML = `<div class="hd"><span class="kick">знания</span><h2>Команда и правила</h2><p>Кто что принимает и отдаёт. Агент предлагает, человек подтверждает, проверка решает.</p></div>
+  <div class="hl"><b>Главное:</b><span>${R.length} ролей; у каждой — что принимает, что отдаёт и чего никогда не делает</span><span class="nx">Следующий шаг · новичок: прочитать правила и взять первую задачу на экране «Новичку»</span></div>
   <section class="pn"><h3>Роли${SRC("docs/OPERATING_MODEL.md", "OPERATING_MODEL")}</h3><table class="t"><tr><th>роль</th><th>модель</th><th>принимает</th><th>отдаёт</th><th>никогда не</th></tr>
     ${R.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table></section>
   <div class="g2">
@@ -449,6 +459,7 @@ function s9(el){
   const MOD = ["стол владельца", "задачи", "решения", "цели и вехи", "здоровье", "модели"];
   const HAS = {"стол владельца": ["статус", "пункт управления"], "цели и вехи": ["план и история"], "модели": ["стек"], "решения": ["доска видения G0"]};
   el.innerHTML = `<div class="hd"><span class="kick">портфель</span><h2>Все проекты</h2><p>Один стандарт хаба для всех проектов: одни модули, одни схемы данных, один стол владельца.</p></div>
+  <div class="hl"><b>Главное:</b><span>стандарт хаба есть в 1 проекте из ${PF.projects.length}; в остальных — свои наборы страниц</span><span class="nx">Следующий шаг · владелец: выбрать второй проект для стандарта — решение 7 доски</span></div>
   <div class="pfx">${PF.projects.map(p => { const w = W[p.key || p.name] || null;
     return `<div class="pc${p.this ? " this" : ""}"><h4>${esc(p.name)}</h4><div class="kind">${esc(p.kind)}</div>
       <div class="note">ваше внимание: ${w ? `${w.last_30_days_active} ${plural(w.last_30_days_active, "день", "дня", "дней")} из последних 30` : "нет данных на этой машине"}</div>
@@ -462,23 +473,24 @@ function s9(el){
 
 function s10(el){
   el.innerHTML = `<div class="hd"><span class="kick">знания</span><h2>Новичку: полчаса до первой задачи</h2><p>Пять шагов; каждый ведёт в источник правды, а не пересказывает его.</p></div>
+  <div class="hl"><b>Главное:</b><span>полчаса до первой задачи: пять шагов, у каждого ссылка на источник</span><span class="nx">Следующий шаг · новичок: картина контекста, затем ${P.first_task ? item(P.first_task.id) : "задача P3"}</span></div>
   <div class="path5">
     <div class="step"><div class="no">1</div><h4>Что это</h4><p>Картина контекста ниже: владелец, ведущий и агенты, данные, машина с GPU, GitHub и CI.</p><div class="tm">5 минут</div></div>
     <div class="step"><div class="no">2</div><h4>Где правда</h4><p>${L("docs/STATUS.md", "STATUS")} — где мы; ${L("docs/DECISIONS.md", "DECISIONS")} — почему; ${L("docs/BACKLOG.md", "BACKLOG")} — что дальше; ${L("docs/VISION.md", "VISION")} — зачем.</p><div class="tm">5 минут</div></div>
     <div class="step"><div class="no">3</div><h4>Как запустить</h4><p>${L("docs/RUNBOOK.md", "RUNBOOK")}, раздел первого запуска, и ноутбук 01 на настоящих данных.</p><div class="tm">10 минут</div></div>
-    <div class="step"><div class="no">4</div><h4>Первая задача</h4><p>Малые задачи P3 с критериями и проверкой. Метка «для начала» появится в фазе P2.</p><div class="tm">10 минут</div></div>
+    <div class="step"><div class="no">4</div><h4>Первая задача</h4><p>${P.first_task ? `${item(P.first_task.id)} — ${esc(RU[P.first_task.id] || P.first_task.title)}: малая, с критериями и проверкой.` : "Малая задача P3 с критериями."}</p><div class="tm">10 минут</div></div>
     <div class="step"><div class="no">5</div><h4>Словарь</h4><p>Каждое сокращение на страницах хаба есть в словаре — сборка это проверяет.</p><div class="tm">по ходу</div></div></div>
   <section class="pn"><h3>Картина контекста</h3><div id="ctx"></div></section>`;
-  const f = frame($("#ctx"), 1100, 250, {t: 10, r: 10, b: 10, l: 10});
+  const f = frame($("#ctx"), 1100, 320, {t: 10, r: 10, b: 10, l: 10});
   const box = (x, y, w, t, s, col) => { rbar(f.svg, x, y, w, 64, col, 12); S("text", {x: x + w / 2, y: y + 28, "text-anchor": "middle", style: "fill:#fff;font-size:14px;font-weight:700"}, f.svg, t);
     S("text", {x: x + w / 2, y: y + 47, "text-anchor": "middle", style: "fill:#cfd6ff;font-size:11.5px"}, f.svg, s); };
   const ln = (x1, y1, x2, y2, t) => { S("line", {x1, y1, x2, y2, stroke: "#7b8cff", "stroke-width": 1.6}, f.svg);
     S("text", {x: (x1 + x2) / 2, y: (y1 + y2) / 2 - 6, "text-anchor": "middle", class: "small"}, f.svg, t); };
   box(20, 90, 170, "Владелец", "решения, направление", "#5a3fb0"); box(330, 90, 200, "Ведущий и агенты", "роли, эстафеты, правила", "#2b3f9a");
-  box(650, 20, 180, "Данные", "Binance 30 дней; длинная история", "#1e3a5a"); box(650, 160, 180, "Машина с GPU", "обучение, прогоны", "#1e3a5a");
+  box(650, 20, 180, "Данные", "Binance и длинная история", "#1e3a5a"); box(650, 160, 180, "Машина с GPU", "обучение, прогоны", "#1e3a5a");
   box(900, 90, 180, "GitHub и CI", "код, проверки", "#1e3a5a");
-  ln(190, 122, 330, 122, "вопросы ↔ ответы"); ln(530, 110, 650, 52, "читают"); ln(530, 135, 650, 192, "обучают"); S("path", {d: "M430,154 C 520,250 800,250 990,154", fill: "none", stroke: "#7b8cff", "stroke-width": 1.6}, f.svg);
-  S("text", {x: 720, y: 236, "text-anchor": "middle", class: "small"}, f.svg, "отправляют код и ждут проверок");
+  ln(190, 122, 330, 122, "вопросы ↔ ответы"); ln(530, 110, 650, 52, "читают"); ln(530, 135, 650, 192, "обучают"); S("path", {d: "M430,154 C 470,300 940,300 990,154", fill: "none", stroke: "#7b8cff", "stroke-width": 1.6}, f.svg);
+  S("text", {x: 720, y: 300, "text-anchor": "middle", class: "small"}, f.svg, "отправляют код и ждут проверок");
 }
 
 const SCREENS = {s1, s2, s3, s4, s5, s6, s7, s8, s9, s10};

@@ -15,6 +15,7 @@ D-076)._
   - **CI green on 4ae1f974** (run 47010990905). NT-325, NT-328, NT-331, NT-309, NT-332 and NT-340 are done with that
     run, and the hub is rebuilt.
   - **CI green on 2311b06c** (run 47054006884): D-077 (roles, hook, off-plan items) and the hub's «Вопросы» tab.
+  - **CI green on b8144e2c** (run 47067420819): the hub critique's page and research.
 - **Model quality** (unchanged tonight): the default network is the hygiene bundle (D-073, NT-323 done), level with HAR
   and a 13-feature logistic on the same bars, not above them. New: every report carries the honest yardsticks (NT-309):
   rv_gauss, HAR, contrarian, unmasked AUC, and the network-minus-baseline gaps with the report's own noise z. On four
