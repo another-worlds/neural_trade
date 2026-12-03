@@ -268,7 +268,8 @@ class TrainingSession:
                     time.sleep(0.2)
                 if session._stop.is_set() and not self.model.stop_training:
                     self.model.stop_training = True
-                    steps, epochs = (self.params or {}).get("steps"), (self.params or {}).get("epochs", session.epochs)
+                    params = getattr(self, "params", None) or {}      # absent when no fit set it (a bare callback)
+                    steps, epochs = params.get("steps"), params.get("epochs", session.epochs)
                     last = (getattr(self, "_epoch", 0) + 1 >= (epochs or 0)) and bool(steps) and batch + 1 >= steps
                     session._stopped_early = session._stopped_early or not last   # the last batch: nothing was cut
                 if batch % session.redraw_every == 0:
