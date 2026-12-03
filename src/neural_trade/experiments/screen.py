@@ -1323,6 +1323,12 @@ def _recorded_variance_context(record: Mapping[str, Any]) -> bool:
     return bool(overrides.get("VARIANCE_CONTEXT", STORED_CONFIG_FILL["VARIANCE_CONTEXT"]))
 
 
+#: the six default changes of D-073 (the hygiene bundle, NT-323), named by the NT-345/NT-360 refusal. Not every key
+#: of :data:`STORED_CONFIG_FILL`: that table also holds old values of later default changes (NT-360 point 4).
+D073_DEFAULT_CHANGES = ("DIRECTION_SKIP_INIT", "DIRECTION_SKIP_STANDARDIZE", "DIRECTION_DEEP_ZERO_INIT",
+                        "VARIANCE_CONTEXT", "TRUNK_INPUT_NORM", "LAMBDA_EXTENDED_TREND")
+
+
 def _check_recorded_variance_context(spec: "ScreenSpec", out_dir: Path, value: bool) -> None:
     """Refuse (NT-345) to resume a screen directory whose stored spec record(s) say the trials trained with
     another ``VARIANCE_CONTEXT`` than ``value`` (this spec's :meth:`ScreenSpec.base`). The trial key is the
@@ -1349,17 +1355,25 @@ def _check_recorded_variance_context(spec: "ScreenSpec", out_dir: Path, value: b
     if mismatched:
         n_rows = len(merge_results(out_dir.parent.parent, out_dir.name))
         yaml_bool = "true" if stored else "false"
+        head = (f"{spec.where()}: cannot resume screen {spec.name!r} in {out_dir}: its record(s) "
+                f"{', '.join(mismatched)} say the stored trials ({n_rows} rows) trained with VARIANCE_CONTEXT: "
+                f"{yaml_bool}, but this spec trains with VARIANCE_CONTEXT: {'true' if value else 'false'} (Config's "
+                "default is true since D-073). A resume would train every trial again under new keys and mix both "
+                "sets in one screen (NT-345). ")
+        if legacy:
+            # NT-360: a record written before NT-323 (no ``effective``) hashed its trial keys against the defaults
+            # of that time, and config_identity hashes only the fields that differ from TODAY's default: pinning
+            # the old values puts into the hash keys the old hashes left out, so no pin gives the stored keys back.
+            raise ScreenError(
+                head + "This record predates NT-323, so this screen cannot resume: its trial keys were hashed "
+                "against the defaults of that time, and no pin in the spec's overrides gives them back (pinning "
+                "VARIANCE_CONTEXT, or all of D-073's default changes ("
+                + ", ".join(f"{k}: {STORED_CONFIG_FILL[k]!r}" for k in D073_DEFAULT_CHANGES)
+                + "), would train every trial again beside the stored ones). Run it under a new screen name.")
         raise ScreenError(
-            f"{spec.where()}: cannot resume screen {spec.name!r} in {out_dir}: its record(s) {', '.join(mismatched)} "
-            f"say the stored trials ({n_rows} rows) trained with VARIANCE_CONTEXT: {yaml_bool}, but this spec trains "
-            f"with VARIANCE_CONTEXT: {'true' if value else 'false'} (Config's default is true since D-073). A resume "
-            "would train every trial again under new keys and mix both sets in one screen (NT-345). To resume as "
-            f"recorded, pin VARIANCE_CONTEXT: {yaml_bool} in the spec's overrides; to train the other way, run under "
-            "a new screen name. A stored trial is skipped only when its whole Config matches (its key is the config "
-            "hash), so any other default changed since the record also makes it train again"
-            + ("; this record predates NT-323, whose other D-073 default changes are, at their old values: "
-               + ", ".join(f"{k}: {v!r}" for k, v in STORED_CONFIG_FILL.items() if k != "VARIANCE_CONTEXT")
-               if legacy else "") + ".")
+            head + f"To resume as recorded, pin VARIANCE_CONTEXT: {yaml_bool} in the spec's overrides; to train the "
+            "other way, run under a new screen name. A stored trial is skipped only when its whole Config matches "
+            "(its key is the config hash), so any other default changed since the record also makes it train again.")
 
 
 def _merged_existing_keys(out_dir: Path, shard: Optional[Tuple[int, int]]) -> set:

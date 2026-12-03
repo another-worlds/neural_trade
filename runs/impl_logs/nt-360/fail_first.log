@@ -1,0 +1,16 @@
+base ea73e1562346219092428a037b2342b74f3c434d + old screen.py with only the D073_DEFAULT_CHANGES constant added (fail-first check)
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+tests/test_screen.py: 106 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\random.py:370: DeprecationWarning: non-integer arguments to randrange() have been deprecated since Python 3.10 and will be removed in a subsequent version
+    return self.randrange(a, b+1)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_screen.py::test_resuming_a_screen_whose_record_says_another_variance_context_refuses_and_writes_nothing[True]
+FAILED tests/test_screen.py::test_the_refusal_names_only_d073s_default_changes
+FAILED tests/test_screen.py::test_a_stored_screen_from_before_nt323_is_refused_as_unresumable_and_never_told_to_pin
+3 failed, 6 passed, 109 warnings in 184.19s (0:03:04)

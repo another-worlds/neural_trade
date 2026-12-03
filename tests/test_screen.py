@@ -12,17 +12,20 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import shutil
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
+import yaml
 
-from neural_trade.core.config import Config  # import neural_trade before tensorflow (CUDA DLLs on PATH)
+from neural_trade.core.config import STORED_CONFIG_FILL, Config  # import neural_trade before tensorflow (CUDA DLLs on PATH)
 import tensorflow as tf
 from neural_trade.data.processor import DataProcessor, apply_data_end
 from neural_trade.experiments.dataset import data_layout
-from neural_trade.experiments.screen import (ScreenError, ScreenSpec, _load_cached, _sanitize_nonfinite,
-                                             _windowed_cached, apply_rules, build_trials, merge_results,
+from neural_trade.experiments.screen import (D073_DEFAULT_CHANGES, ScreenError, ScreenSpec, _load_cached,
+                                             _sanitize_nonfinite, _windowed_cached, apply_rules, build_trials, merge_results,
                                              parse_shard, run_screen, run_trial, shard_of)
 
 # The synthetic_bars fixture (tests/conftest.py) is a fixed 3,000-minute series starting
@@ -1272,8 +1275,11 @@ def test_resuming_a_screen_whose_record_says_another_variance_context_refuses_an
         run_screen(spec, store=store, trainer=trainer)
     msg = str(err.value)
     assert "VARIANCE_CONTEXT" in msg and f"spec-{spec.spec_hash}.json" in msg
-    assert "VARIANCE_CONTEXT: false" in msg       # the remedy: pin the recorded value
-    assert ("predates NT-323" in msg and "DIRECTION_SKIP_INIT: 'glorot'" in msg) is legacy
+    # the remedy: a record with ``effective`` (since NT-323) resumes by pinning the recorded value; a record written
+    # before NT-323 cannot resume at all (NT-360: no pin gives its old trial keys back), so it is never told to pin
+    assert ("pin VARIANCE_CONTEXT: false in the spec's overrides" in msg) is not legacy
+    assert ("predates NT-323" in msg and "cannot resume" in msg and "new screen name" in msg
+            and "DIRECTION_SKIP_INIT: 'glorot'" in msg) is legacy
     assert calls == []
     assert (out / "results.jsonl").read_text(encoding="utf-8") == before
     assert sorted(p.name for p in out.glob("spec-*.json")) == records_before
@@ -1281,13 +1287,75 @@ def test_resuming_a_screen_whose_record_says_another_variance_context_refuses_an
 
 
 def test_a_refused_stale_screen_resumes_as_recorded_when_the_spec_pins_the_recorded_value(bars_csv, tmp_path):
-    """NT-345: the remedy the message names works: pinning VARIANCE_CONTEXT: false gives the stored trials' keys
-    back, so the resume skips every one of them and trains nothing."""
-    spec, off, store, out = _stale_screen(bars_csv, tmp_path, legacy=True)
+    """NT-345: the remedy the message names for a record with ``effective`` (written since NT-323) works: pinning
+    VARIANCE_CONTEXT: false gives the stored trials' keys back, so the resume skips every one of them and trains
+    nothing. (A record written before NT-323 is never told to pin: NT-360, the stored-screen test below.)"""
+    spec, off, store, out = _stale_screen(bars_csv, tmp_path, legacy=False)
     n = len(_results(out))
     r = run_screen(off, store=store, trainer=_stub_trainer)
     assert r.ran == 0 and r.skipped == n
     assert len(_results(out)) == n
+
+
+_REPO = Path(__file__).resolve().parents[1]
+
+
+def _stored_example_6h(tmp_path):
+    """A copy of the stored screen runs/screens/example_6h (16 rows, a record written before NT-323: no
+    ``effective``) in a scratch store, and its spec configs/screens/example_6h.yaml as it is today."""
+    store = tmp_path / "runs"
+    shutil.copytree(_REPO / "runs" / "screens" / "example_6h", store / "screens" / "example_6h")
+    spec_path = _REPO / "configs" / "screens" / "example_6h.yaml"
+    return store, spec_path, yaml.safe_load(spec_path.read_text(encoding="utf-8"))
+
+
+def _pinned(spec_path, data, pins):
+    return ScreenSpec.from_dict(dict(data, overrides=dict(data.get("overrides") or {}, **pins)),
+                                source=spec_path, base_dir=spec_path.parent)
+
+
+def test_a_stored_screen_from_before_nt323_is_refused_as_unresumable_and_never_told_to_pin(tmp_path):
+    """NT-360: on a copy of a real stored screen (example_6h, recorded before NT-323) the refusal says the screen
+    cannot resume and must run under a new name, and gives no pinning advice: config_identity hashes a field only
+    when it differs from today's default, so a pin puts into the hash keys the old hashes left out, and neither
+    pinning VARIANCE_CONTEXT nor all six D-073 keys gives back one stored trial key (QA of NT-345,
+    stored_keys_check.log). Nothing is written and nothing trains."""
+    store, spec_path, data = _stored_example_6h(tmp_path)
+    out = store / "screens" / "example_6h"
+    before = {p.name: p.read_bytes() for p in out.iterdir()}
+    stored_keys = {r["trial_key"] for r in merge_results(store, "example_6h")}
+    assert len(stored_keys) == 16
+    calls = []
+
+    def trainer(cfg, cache, *, calibrate):
+        calls.append(cfg)
+        return _stub_trainer(cfg, cache, calibrate=calibrate)
+
+    spec = ScreenSpec.from_yaml(spec_path)
+    with pytest.raises(ScreenError) as err:
+        run_screen(spec, store=store, trainer=trainer)
+    msg = str(err.value)
+    assert "spec-0ac1a9f1e70a.json" in msg and "16 rows" in msg
+    assert "cannot resume" in msg and "predates NT-323" in msg and "Run it under a new screen name" in msg
+    assert "To resume as recorded" not in msg and "in the spec's overrides; to train" not in msg
+    assert calls == [] and {p.name: p.read_bytes() for p in out.iterdir()} == before
+    # why: the advice the old message gave cannot work on this record
+    for pins in ({"VARIANCE_CONTEXT": False}, {k: STORED_CONFIG_FILL[k] for k in D073_DEFAULT_CHANGES}):
+        keys = {t.key for t in build_trials(_pinned(spec_path, data, pins))}
+        assert len(keys) == 16 and not keys & stored_keys, pins
+
+
+def test_the_refusal_names_only_d073s_default_changes(tmp_path, monkeypatch):
+    """NT-360 point 4: STORED_CONFIG_FILL also holds old values of later default changes (after NT-333,
+    MONITOR_THRESHOLDS: 'v1', not a D-073 key); the refusal lists only D-073's six keys as its default changes."""
+    monkeypatch.setitem(STORED_CONFIG_FILL, "MONITOR_THRESHOLDS", "v1")
+    store, spec_path, _data = _stored_example_6h(tmp_path)
+    with pytest.raises(ScreenError) as err:
+        run_screen(ScreenSpec.from_yaml(spec_path), store=store, trainer=_stub_trainer)
+    msg = str(err.value)
+    assert "MONITOR_THRESHOLDS" not in msg
+    assert all(f"{k}: {STORED_CONFIG_FILL[k]!r}" in msg for k in D073_DEFAULT_CHANGES)
+    assert len(D073_DEFAULT_CHANGES) == 6 and set(D073_DEFAULT_CHANGES) <= set(STORED_CONFIG_FILL)
 
 
 def test_a_matching_record_resumes_as_before(bars_csv, tmp_path):
