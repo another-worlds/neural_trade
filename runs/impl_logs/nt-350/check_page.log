@@ -1,17 +1,17 @@
-25664c0792c22e15cdb9ba866f1aed189fd59ac0
-docs/hub/check_page.py docs/hub/out/hub.html at 2026-12-03T20:42:14
+d881c4e00910753b9b0b44ba260df0c85c218d24
+docs/hub/check_page.py docs/hub/out/hub.html at 2026-12-03T21:10:59
 1. text budget, profile hub (words <= 150, charts >= 2, visual share >= 0.35), at 1440 px:
    s1   words   50  charts  3  visual share 0.37  height 782
    s2   words   58  charts  3  visual share 0.41  height 755
    s4   words   64  charts  3  visual share 0.43  height 753
    s5   words   47  charts  2  visual share 0.44  height 864
-   s6   words   60  charts  6  visual share 0.47  height 1220
+   s6   words   61  charts  6  visual share 0.47  height 1220
    s8   words  102  charts  4  visual share 0.53  height 1551
    s10  words  103  charts  2  visual share 0.38  height 1260
    PASS
 2. one value per count key (data-k) across modules and widths:
    dlog       '0' (2 places)
-   done_since '10' (2 places)
+   done_since '1' (2 places)
    inprog     '4' (4 places)
    live       '7' (30 places)
    miles      '1/6' (16 places)
@@ -20,11 +20,13 @@ docs/hub/check_page.py docs/hub/out/hub.html at 2026-12-03T20:42:14
    PASS
 3. no horizontal overflow at 390 px: PASS
 4. no console error or page error at 1440 and 390 px: PASS
-5. basics: shared documents linked ['План и история', 'Стек', 'Холст']; disabled modules ['Исследованияфаза P2', 'Моделифаза P2', 'Все проектыфаза P3']; built modules ['s1', 's2', 's4', 's5', 's6', 's8', 's10']; top bar 'собрано 3 декабря из коммита 565524cb'; concept badge absent
+5. basics: shared documents linked ['План и история', 'Стек', 'Холст']; disabled modules ['Исследованияфаза P2', 'Моделифаза P2', 'Все проектыфаза P3']; built modules ['s1', 's2', 's4', 's5', 's6', 's8', 's10']; top bar 'собрано 3 декабря из коммита 9911b691'; concept badge absent
    PASS
-6. since the last visit (criterion 2):
-   first visit: 'с последней передачи смены, 3 декабря' (last handoff 2026-12-03); stored: {'nt_hub_last_visit': '2026-12-03'}
-   stored visit 2026-11-28: 'с прошлого визита, 28 ноября'; reload in the same session: 'с прошлого визита, 28 ноября'
-   storage blocked: 'с последней передачи смены, 3 декабря'; page errors none
+6. since the last visit, by item ids (criterion 2):
+   handoff d39817ba (2026-12-03): done since then ['NT-352']
+   first visit: 'с последней передачи смены, 3 декабря', count 1; stored keys ['nt_hub_last_visit', 'nt_hub_seen_done']
+   stored visit 2026-11-28 that saw all but ['NT-340', 'NT-352']: 'с прошлого визита, 28 ноября', count 2; reload: 'с прошлого визита, 28 ноября', count 2
+   storage blocked: 'с последней передачи смены, 3 декабря', count 1; page errors none
    PASS
+7. the page is in Russian: no run of 3+ Latin words in 3037 visible texts and tips at 1440 and 390 px: PASS
 RESULT: PASS, every check
