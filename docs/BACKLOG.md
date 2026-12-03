@@ -379,7 +379,7 @@ changes).
 | [NT-347](#nt-347) | P2 | bug | lead | todo | The hub's live defects found by its critique (recs 7 and 8, and the question ages) |
 | [NT-348](#nt-348) | P2 | test infrastructure | implementer | todo | CI's `unit` job takes 40-53 minutes, against about 18 in OPERATING_MODEL: the 30-minute clause trips on every push |
 | [NT-349](#nt-349) | P1 | feature | implementer | done | The hub's data model (phase P0): standard schemas, one generator from repository files, tolerances, the roles registry |
-| [NT-350](#nt-350) | P1 | feature | implementer | in-progress | The new hub page (phase P1): the owner's desk, the task relay, decisions, goals and milestones, health and resources, and the team with role holders |
+| [NT-350](#nt-350) | P1 | feature | implementer | done | The new hub page (phase P1): the owner's desk, the task relay, decisions, goals and milestones, health and resources, and the team with role holders |
 | [NT-351](#nt-351) | P1 | governance | lead | done | Role holders: the owner's delegate and the newcomer test (D-079) |
 | [NT-352](#nt-352) | P3 | docs | lead | done | Docs drift the newcomer test found: the BACKLOG index rows for NT-305 onward, and ROADMAP tracks for the training safety and accuracy work |
 | [NT-353](#nt-353) | P3 | polish | implementer | todo | Hub page follow-ups from NT-350's QA (P3) |
@@ -5202,7 +5202,7 @@ changes).
 
 **The new hub page (phase P1): the owner's desk, the task relay, decisions, goals and milestones, health and resources, and the team with role holders**
 
-- **status:** in-progress (2026-12-03 night, D-080): `implementer` (Opus medium) on `nt-350`, stacked on `nt-349` 1fee6bdf
+- **status:** done (2026-12-03 night): QA PASS (round 3, qa-deep), merged d0841765, CI green on a99c94eb (run 47152632080), published as hub version 11 (gate G1). History: in-progress (2026-12-03 night, D-080): `implementer` (Opus medium) on `nt-350`, stacked on `nt-349` 1fee6bdf
   while NT-349 was in QA; worktree `D:/Разобрать/nt/nt_350`.
   - Implemented (~406k tokens, ~28 min; code 25664c07, logs 294d65e8, merges `remediation/plan` 43781917): 14
     criteria claimed.

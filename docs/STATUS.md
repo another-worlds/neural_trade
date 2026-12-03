@@ -7,8 +7,8 @@ round 6, graphics first, after the owner's critique)._
 
 - **Done tonight:**
   - NT-349 (the hub's data model) and NT-351 (role holders), each with QA PASS and CI green (run 47138459924);
-  - NT-350, the new hub page: QA PASS in round 3, merged d0841765, published as version 11 (gate G1); CI pending on
-    a99c94eb;
+  - NT-350, the new hub page: QA PASS in round 3, merged d0841765, published as version 11 (gate G1); CI green
+    (run 47152632080);
   - NT-352 (docs drift);
   - two newcomer tests: 80-95 to 50-55 minutes, and 27 to 12 gaps (`runs/impl_logs/newcomer/`).
 - **Running:**
@@ -36,6 +36,7 @@ round 6, graphics first, after the owner's critique)._
     minutes (NT-348).
   - **CI green on 427715b5** (run 47117563365): the hub vision's round 6, graphics first, and the text budget check (D-078).
   - **CI green on 43781917** (run 47138459924): NT-349 merged (the hub's data model); NT-349 and NT-351 are done.
+  - **CI green on a99c94eb** (run 47152632080): NT-350 merged (the new hub page), which is done.
 - **Model quality** (unchanged tonight): the default network is the hygiene bundle (D-073, NT-323 done). Its direction
   is level with a 13-feature logistic on the same bars, not above it; its variance head loses to HAR and rv_gauss (below). New: every report carries the honest yardsticks (NT-309):
   rv_gauss, HAR, contrarian, unmasked AUC, and the network-minus-baseline gaps with the report's own noise z. On four
