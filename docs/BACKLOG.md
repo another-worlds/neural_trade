@@ -389,7 +389,7 @@ changes).
 | [NT-357](#nt-357) | P2 | feature | implementer-maths | todo | The overfitting detectors must be able to fire on the default network |
 | [NT-358](#nt-358) | P2 | feature | implementer | todo | The screen checks each trial's output statistics with the monitor's thresholds |
 | [NT-359](#nt-359) | P3 | feature | implementer | todo | The preflight compiles one training step on the run's device |
-| [NT-360](#nt-360) | P2 | bug | implementer | todo | A screen refused for its stored variance context: the advice to pin cannot work for records made before NT-323 |
+| [NT-360](#nt-360) | P2 | bug | implementer | in-progress | A screen refused for its stored variance context: the advice to pin cannot work for records made before NT-323 |
 | [NT-361](#nt-361) | P3 | docs | implementer | todo | Stale texts after D-073 and NT-322, and one stored scenario that no longer validates |
 | [NT-362](#nt-362) | P3 | polish | implementer | todo | Live panel polish from NT-342's QA (P3) |
 | [NT-363](#nt-363) | P3 | bug | implementer | todo | The preflight's census key includes the monitor's fields, which change no census result |
@@ -5688,7 +5688,7 @@ changes).
 
 **A screen refused for its stored variance context: the advice to pin cannot work for records made before NT-323**
 
-- **status:** todo (filed 2026-12-03 night by the lead, from QA of NT-345)
+- **status:** in-progress (2026-12-04 00:42, D-080): `implementer` (Opus medium) on `nt-360` from ea73e156
 - **priority / type / role:** P2 / bug / implementer
 - **area:** `src/neural_trade/experiments/screen.py` (`_check_recorded_variance_context`'s message), `docs/RUNBOOK.md`
   (the NT-345 bullet), tests
