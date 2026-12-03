@@ -398,6 +398,7 @@ changes).
 | [NT-366](#nt-366) | P3 | bug | implementer | todo | MONITOR_THRESHOLDS follow-ups from NT-333's QA (P3) |
 | [NT-367](#nt-367) | P2 | bug | implementer | in-progress | The rescore, the run report and the notebooks read stored predictions without the alignment and leak checks |
 | [NT-368](#nt-368) | P3 | feature | implementer-maths | todo | The future-information guard catches only gross leaks; the alignment message hides the differing field (P3) |
+| [NT-369](#nt-369) | P2 | bug | implementer-maths | todo | The indicator layer turns 1e-6 input noise into jumps of about 100 on two channels |
 
 ## Items
 
@@ -1712,7 +1713,19 @@ changes).
       ruff clean.
     - Found: the window's 60-bar scale overstates near-term variance in volatile windows (a head must learn it; the
       A/B checks); volume levels still shift.
-  - **QA running:** qa-deep on f6c7f808.
+  - **qa-deep PASS** (Opus high, ~243k tokens, ~29 min; `D:/Разобрать/nt/nt_qa/nt107/`):
+    - u, the feature, the division and the output rescale were recomputed in QA's own numpy, bit for bit where
+      expected;
+    - an independent trained switch-on bundle, served from raw bars, matches its reported predictions;
+    - the default is unchanged: QA's own golden record and the same traced graph;
+    - the validation and composition cases all build or refuse as stated;
+    - QA's own CPU scale check matches: test/train std 2.08-2.62 today against 0.88-0.94 with the switch.
+    - **Under the switch, `hyper_decoherence_coupling_loss` is mostly satisfied by the u² factor** (Pearson 0.83
+      pooled, 0.66 per batch). The A/B's SPEC must read that term with this in mind.
+    - P2, older than NT-107: the indicator layer amplifies 1e-6 input noise into jumps of about 100 on two channels
+      (NT-369).
+  - **Merged** as 00454b4b. **Points (1)-(2) are done when the lead's fast suite and CI pass.** Point (3), the A/B,
+    stays open: it needs NT-329 and a GPU budget.
 - **priority / type / role:** P2 / feature / implementer
 - **area:** src/neural_trade/data/scaling.py, src/neural_trade/data/processor.py, src/neural_trade/models/gru_attention.py (a sigma input), src/neural_trade/training/trainer.py, tests/
 - **depends on:** NT-041 (units), NT-032
@@ -4663,8 +4676,22 @@ changes).
       the set, and the upper margin became per term.
     - Stated limit: an upper bound of 1 (no bound) for nll, vol and four single groups.
     - Cold cost 37-41 s under load; golden equal; fast suite 3977 passed; `-m stability` 32 passed.
-  - **Re-QA round 2 running:** qa-deep with its own fresh draws (k ≥ 70) and a defect battery that adds vol ×1000,
-    nll ×0.001 and soft_ece ×1000.
+  - **Re-QA round 2: FAIL on criterion 3, target points 2 and 3** (qa-deep, Opus high, ~299k tokens, ~83 min;
+    `D:/Разобрать/nt/nt_qa/nt326_r2/`). Criteria 1, 2 and 4-8 pass.
+    - **QA's own fresh draws:** k ≥ 70, configurations chosen before measuring, duplicates counted once. 3 of 78 were
+      blocked, all by share bounds: 3.8%, 95% CI 0.8-10.8%.
+      - funnel_attrib:hyg_noLET, trend share 0.129 against 0.106;
+      - micro_pnl_e1:db26, inter_reg/head 1.0e-4 and 7.8e-5 against 5.3e-5.
+      - Five calibration draws per configuration miss the tails.
+    - **No upper bound for NLL or vol** (1 in every group). A vol over-weight up to ×1000 (weight 100) and NLL ×10 to
+      ×100 pass with 0 violations. v4's commit message ("Every term has an upper share bound") is false.
+    - The two rule changes were made on development data before the commit (timestamps verified).
+    - The overfit's k = 67 block is a real fragility: NLL blows up as h1's sigma shrinks. A median of the last 3 steps
+      would have avoided it.
+  - **Two failures at the same step: the share-bound design goes to the owner (question K).**
+  - **The fallback fixed before round 2 is applied:** the share check records and warns but does not block. The
+    floors and every other check keep blocking. The same `implementer-maths` is making that change, then a narrow
+    re-QA.
 - **priority / type / role:** P1 / feature / implementer-maths (D-077)
 - **area:**
   - `src/neural_trade/training/preflight.py`;
@@ -6020,6 +6047,27 @@ changes).
   3. The message names the differing field.
   4. Tests for each.
 - **source:** QA of NT-310 (2026-12-04).
+
+### NT-369
+
+**The indicator layer turns 1e-6 input noise into jumps of about 100 on two channels**
+
+- **status:** todo (filed 2026-12-04 night by the lead, from qa-deep on NT-107)
+- **priority / type / role:** P2 / bug / implementer-maths (indicator maths, D-077); QA: qa-deep
+- **area:** `src/neural_trade/models/layers/learnable_indicators.py`, `src/neural_trade/indicators/families.py`, tests
+- **depends on:** -
+- **why:** qa-deep on NT-107 (`D:/Разобрать/nt/nt_qa/nt107/qa_sensitivity.json`). On the default config at random
+  initialisation, 1e-6 noise on the inputs moves channels 15 and 71 of `learnable_indicators` by about 100, and P(up)
+  by up to 0.053 (0.089 with `window_sigma`). Scaling every price by 3 or 0.37 moves P(up) by up to 0.10 through float32
+  rounding. A likely cause is a range ratio whose denominator is near 0 on flat stretches (for example Williams %R or
+  Stochastic over a flat window).
+- **acceptance:**
+  1. Name the two channels' families and the cause.
+  2. A floor or a smooth form keeps each channel's response to 1e-6 noise below a stated bound. A test plants a flat
+     stretch.
+  3. The default's numbers change only where the guard binds: golden, or a stated diff with its reason, and the A/B
+     rule if a default number moves (D-025).
+- **source:** qa-deep on NT-107 (2026-12-04).
 
 ## Done log
 

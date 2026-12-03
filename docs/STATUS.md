@@ -149,13 +149,21 @@ round 6, graphics first, after the owner's critique)._
   file an implementer left (the safety check refused the lead's delete; the owner may delete it).
 - **Pull requests:** none open into `remediation/plan`. #1 and #8 into `master` are the owner's.
 
-## Waiting for the owner (17 open: 7 live, 10 parked)
+## Waiting for the owner (18 open: 8 live, 10 parked)
 
 The hub's «Вопросы» tab shows these in Russian (D-077). Its build checks this list against `docs/hub/content.py`
 `QUESTIONS`, so keep one line per question, starting `- **<id>** (<date asked>)`.
 
 Live (they block current work):
 
+- **K** (2026-12-04) NT-326's share bounds failed QA twice. The preflight's share check now warns and does not block (the
+  fallback fixed before round 2); every other check blocks. qa-deep's own fresh draws: 3 of 78 healthy runs falsely
+  blocked; NLL and vol have no upper bound, so a vol over-weight up to ×1000 passes.
+  - (a) keep the warning-only share check; the floors, loss and units checks and the detectors cover the rest;
+  - (b) also make the lower share bounds block again (0 false blocks in 186 fresh draws), with the upper bounds
+    warning (recommended);
+  - (c) fund a v5 round: odds-space upper bounds, vol bounds by its trained weight, 20 draws per configuration, a new
+    fresh test (about one night of agent time, an estimate).
 - **J** (2026-12-03) How far may the owner's delegate decide for you (D-079)? It acts only within your level. Each of its
   decisions is logged, reversible and shown on your desk. The never-list stays yours: GPU over limits, publishing,
   deletions, `master`, the environment, reserved costs, the direction, and the delegation itself. Until you answer, it is
