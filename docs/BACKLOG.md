@@ -5019,6 +5019,25 @@ changes).
   whose build hash differs from the current build; (8) question ages count to the viewer's date.
 - **source:** the hub critique, recs 7, 8 and part of 9.
 
+### NT-348
+
+**CI's `unit` job takes 40-53 minutes, against about 18 in OPERATING_MODEL: the 30-minute clause trips on every push**
+
+- **status:** todo (filed 2026-12-03 by the lead)
+- **priority / type / role:** P2 / test infrastructure / implementer; QA: `qa` (it changes what CI runs)
+- **area:** `.github/workflows/ci.yml`, `pytest.ini` / `pyproject.toml` markers, the slowest tests; OPERATING_MODEL "Test tiers"
+- **why:** the `unit` job ran 52.9 minutes on b8144e2c (run 47067420819, 08:32-09:25 UTC), and the 2311b06c run took about
+  40 minutes (run 47054006884). OPERATING_MODEL "Test tiers" says about 18 minutes, and the definition of done keeps an item
+  in progress when CI has not finished 30 minutes after the push. Recent items added heavy tests, for example the NT-340 probe
+  test (116 s locally) and the NT-325 preflight census (about 23 s cold). The job prints no per-test durations, so the cause
+  is not measured yet.
+- **acceptance:** (1) the `unit` job prints the slowest tests (`--durations=25`), and the first run's list is committed under
+  `runs/impl_logs/nt-348/`; (2) the job finishes in under 30 minutes on three consecutive pushes to `remediation/plan`, or the
+  lead records the measured duration in OPERATING_MODEL "Test tiers" and asks the owner to change the 30-minute clause;
+  (3) a test leaves the fast suite only for the `slow` marker (nightly and the lead's per-batch run, D-059), and no test is
+  deleted without the D-029 evidence; (4) the fast suite's local wall time with `-n 8` is not slower.
+- **source:** the lead's CI watch of 2026-12-03 (the curl jobs call in RUNBOOK "CI").
+
 ## Done log
 
 Items closed at earlier milestone reviews: the remediation plan's phases 0, A (M1, M2, M4), B and C, and
