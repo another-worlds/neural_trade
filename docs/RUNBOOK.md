@@ -327,6 +327,30 @@ into the frozen set.
 - Notebooks 02-05 never pick an engine run by default (`pick_run` skips `runs/scenarios/` and any
   run whose meta.json has an `engine` section).
 
+### Scale-free inputs: the `window_sigma` arm (NT-107)
+
+An A/B arm sets `WINDOW_NORMALIZER: window_sigma` (default `window_relative`, unchanged; `WINDOW_SIGMA_FLOOR`
+0.05). It needs the default multi-series `INPUT_SERIES` and `MODEL_NAME: gru_attention`; `Config.validate`
+refuses anything else.
+
+- **What changes.** Each window is divided inside `gru_attention` by its own scale u: the root mean square of
+  its one-bar close changes times sqrt(mean `HORIZON_STEPS`), in target-scaler units, floored at
+  `WINDOW_SIGMA_FLOOR`. Volume keeps its own scale. The heads are multiplied back: price by u, variance by u^2.
+  The targets, the losses, the calibration and the served dollars keep their units.
+- **The sigma feature.** The standardised log of u over the last close is one extra input channel. It is
+  level-free and reaches the trunk, `meta_adjust` and the direction skip.
+- **Composition.** With `TRUNK_INPUT_NORM: standardize` the sigma channel is standardised with the indicator
+  channels. With `VARIANCE_CONTEXT` on, its 7 channels sit between the series and the sigma channel, and the
+  variance heads read them as before (the context term then corrects a variance in units of u^2).
+- **The record.** `artifacts/meta.json` holds `normalizer.window_sigma`: the feature's training mean and std,
+  the mean horizon, the floor and `n_floored`, the windows per block at the floor (the train log prints it too).
+- **Indicative CPU check** (`runs/impl_logs/nt-107/cpu_scale_check.py`, capacity_v1 control folds -96..-92). The
+  test/train std of the close input is 1.46-2.62 with `window_relative` and 0.88-0.94 with `window_sigma`. A
+  constant variance level in units of u^2 keeps its in-sample E[r^2]/E[v] out of sample (0.36-0.50 against
+  0.42-0.50). A constant dollar variance is 2.3-7.0 times too narrow there. The window's own 60-bar scale
+  overstates the next 10-20 bars' variance in its high-volatility windows, so a trained head must learn that
+  correction. The A/B decides; it needs NT-329's per-arm learning rate (D-074).
+
 ### Paired comparator ("A beats B", NT-032, D-025, D-046)
 
 `src/neural_trade/experiments/comparator.py`: a pre-registered paired test over two engine scenarios'

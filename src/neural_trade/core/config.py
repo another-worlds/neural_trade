@@ -301,7 +301,7 @@ _DEFAULT_MACD = [
 
 # The valid WINDOW_NORMALIZER names; equal to neural_trade.data.scaling.WINDOW_NORMALIZERS (tested),
 # repeated here so that importing the Config does not import scikit-learn.
-_WINDOW_NORMALIZERS = ("window_relative", "per_lag_standard")
+_WINDOW_NORMALIZERS = ("window_relative", "per_lag_standard", "window_sigma")
 
 
 @dataclass
@@ -966,8 +966,21 @@ class Config:
     DATA_LOADER: str = _f("csv", "registries", "DataLoaders key", unit="key")
     PREPROCESSORS: List[str] = _f(["standardize_ohlcv", "sort_dedupe", "resample_bars", "drop_missing_close"],
                                   "registries", "Preprocessors keys, applied in order", unit="key")
-    WINDOW_NORMALIZER: str = _f("window_relative", "registries", "input normalisation of the windows", unit="name",
-                                choices=_WINDOW_NORMALIZERS)
+    WINDOW_NORMALIZER: str = _f("window_relative", "registries",
+                                "input normalisation of the windows (data/scaling.py): 'window_relative' (default) is "
+                                "(x - last close) / the training block's target scale; 'per_lag_standard' is the legacy "
+                                "close-only per-lag z-score; 'window_sigma' (NT-107, scale-free) divides each window's "
+                                "price channels by the window's own scale u (its root-mean-square one-bar close change "
+                                "times sqrt(mean HORIZON_STEPS), floored at WINDOW_SIGMA_FLOOR) inside gru_attention, feeds "
+                                "the standardised log of u / last close as a feature (trunk, meta_adjust, direction skip) "
+                                "and multiplies the price heads by u and the variance heads by u^2, so the targets, the "
+                                "losses and the served dollar predictions keep today's units; needs a multi-series "
+                                "INPUT_SERIES and MODEL_NAME gru_attention", unit="name", choices=_WINDOW_NORMALIZERS)
+    WINDOW_SIGMA_FLOOR: float = _f(0.05, "registries",
+                                   "WINDOW_NORMALIZER 'window_sigma' only (NT-107): the floor of a window's scale u, in "
+                                   "target-scaler units (a fraction of the training block's pooled target std); a flat "
+                                   "or near-flat window is divided by this instead of by about 0, and its heads are "
+                                   "rescaled by it; ignored by the other normalisers", unit="scaled", gt=0.0, log=True)
     LAYERS: Dict[str, str] = _f({"indicators": "learnable_indicators", "positional_encoding": "positional_encoding",
                                  "vacuum_noise": "vacuum_saturation_noise", "energy_gate": "energy_gate"},
                                 "registries", "Layers keys by role in the architecture", unit="key")
@@ -1173,6 +1186,18 @@ class Config:
                     f"of the [B, LOOKBACK, C] window), got {series}")
             if self.MODEL_NAME != "gru_attention":
                 bad(f"VARIANCE_CONTEXT is built into MODEL_NAME 'gru_attention' only, got {self.MODEL_NAME!r}")
+        if self.WINDOW_NORMALIZER == "window_sigma":
+            # NT-107: the sigma feature rides as an extra channel of the 3-D window; the per-window division and the
+            # output rescale are built into gru_attention only
+            if len(series) < 2:
+                bad("WINDOW_NORMALIZER 'window_sigma' needs a multi-series INPUT_SERIES (its sigma feature rides as an "
+                    f"extra channel of the [B, LOOKBACK, C] window), got {series}")
+            if self.LOOKBACK < 2:
+                bad(f"WINDOW_NORMALIZER 'window_sigma' needs LOOKBACK >= 2 (a window's scale is its one-bar close "
+                    f"changes), got {self.LOOKBACK}")
+            if self.MODEL_NAME != "gru_attention":
+                bad(f"WINDOW_NORMALIZER 'window_sigma' is built into MODEL_NAME 'gru_attention' only, got "
+                    f"{self.MODEL_NAME!r}")
         if not (1 < self.MOMENTUM_CLIP_MIN < self.momentum_clip_max):
             bad("need 1 < MOMENTUM_CLIP_MIN < MOMENTUM_CLIP_MAX (a period of 1 or less saturates the logit)")
         if not self.RHO_MAX < 1.0:  # a closed [0, 1] field range keeps the sweep metadata finite; 1 is refused here
