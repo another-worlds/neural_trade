@@ -1201,6 +1201,11 @@ that extend or partly replace an entry.
 - **Consequence:** NT-349 (P0: the data model, schemas, tolerances, roles registry), NT-350 (P1: the new hub page),
   NT-351 (the delegate and the newcomer agent); ROADMAP "Track HUB"; OPERATING_MODEL "Role holders and delegation";
   `.claude/hooks/agent_guard.py` (the two new roles).
+- **Note (2026-12-03 night, the lead, from QA of NT-351):**
+  - Reading 3's newcomer runs as the built-in `Explore` agent with the prompt `docs/hub/newcomer_test.md`. A built-in
+    starts without the project's instructions, which a newcomer test needs, so `.claude/agents/newcomer.md` was not
+    written.
+  - Only `owner-delegate` is a new role in the hook.
 
 ## D-080 The night of 2026-12-03/04: the whole computer until 09:00, tasks by priority (owner, 2026-12-03)
 - **Owner (verbatim, 20:09):** «оставляю эту сессию на ночь. полностью займи компьютер и ресурсы до 9 утра. работай над

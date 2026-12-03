@@ -5104,7 +5104,19 @@ changes).
     - `delegable` and `never_hits` come from the never-list.
     - The RAID entries have stable ids.
     - 25 hub model tests; fast suite 3792 passed (9 min 36 s); ruff clean.
-  - QA running (2026-12-03 night): `qa`, batched with NT-351, worktree `D:/Разобрать/nt/qa_349`.
+  - **QA PASS 8/8** (`qa`, Opus medium, ~171k tokens, ~5 min; evidence `D:/Разобрать/nt/nt_qa/nt349/`).
+    - 24 hand-made bad records fail validation; 4 mutations are each caught by one test.
+    - The tolerances' quotes sit on their lines; the roles equal their agent files; the ledger counting is right.
+  - Merged into `remediation/plan` as dae10c62. The code equals the QA'd 1fee6bdf, so the lead skipped its own suite
+    (D-060). `model.json` was rebuilt from the main checkout and counts the ledger: 3 hook self-test entries skipped.
+  - QA's findings:
+    - P2: `NEVER_MATCH` is case-sensitive, so NT-050 is delegable. Sent to NT-350 criterion 14, with NT-050 and B
+      listed explicitly.
+    - P3: `validate()` raises KeyError on a tolerance without a source (to NT-350, which touches `model.py`); three
+      count rules are not tolerances (noted).
+    - The lead's P3 fixes are in the next commit: the deadline wording, the delegate's sources, the hook's message,
+      the publish rule.
+  - **Done when CI is green on the pushed merge.**
 - **priority / type / role:** P1 / feature / implementer; QA: `qa` (owner-visible numbers)
 - **area:**
   - new: `docs/hub/schema/*.schema.json`, `docs/hub/model.py`, `docs/hub/roles.json`, `docs/hub/delegation.json`,
@@ -5209,7 +5221,11 @@ changes).
       These are separate properties.
   14. **Explicit reserved rules per question.** NT-349's `NEVER_MATCH` regexes miss a reservation, for example
       question B's option (c) against D-050. So `content.py` may list a question's reserved rules (`never`), and the
-      model unions them with the regex hits. B lists D-050.
+      model unions them with the regex hits.
+      - B lists D-050, and NT-050 lists D-024: its "Budget" missed the case-sensitive `budget`, as QA of NT-349
+        found.
+      - The regexes match case-insensitively.
+      - `validate()` returns an error rather than raising KeyError on a tolerance without a source.
 - **source:** D-079; the board's chapter 6 (P1); the concept's screens s1, s2, s4, s5, s6, s8, s10; the newcomer test.
 
 ### NT-351
@@ -5220,11 +5236,17 @@ changes).
   - done: `owner-delegate.md`, `agent_guard.py` (the hook run on owner-delegate allow, Explore allow, general-purpose
     deny), OPERATING_MODEL, question J;
   - done: the baseline newcomer test (`Explore`, about 178k tokens, 8.8 min). Its report and triage are in
-    `runs/impl_logs/newcomer/2026-12-03-baseline.md`: 27 gaps. Fourteen are fixed in the docs, eight go to NT-350's
+    `runs/impl_logs/newcomer/2026-12-03-baseline.md`: 27 gaps. Sixteen are fixed in the docs (commit e2f09187's message says fourteen, a miscount QA found), eight go to NT-350's
     criteria, one to NT-349, and two to NT-352. Criterion 4 is met for the baseline; the test reruns at G2 on the new
     hub.
   - The hook's self-test left three entries without a session id in the local agent ledger (19:43:05). They are kept,
     because the ledger is an audit log, and the counts skip them (NT-349 criterion 6).
+  - **QA PASS 5/5** (batched with NT-349).
+    - The hook, run through `denial()`, allows owner-delegate and Explore and denies generic agents and Sonnet outside
+      the tracker.
+    - The delegate is read-only and pinned. OPERATING_MODEL agrees with it and with `delegation.json`.
+    - The newcomer report's triage was spot-checked. QA corrected the count of fixed gaps from fourteen to sixteen.
+  - **Done when CI is green on the pushed merge.**
 - **priority / type / role:** P1 / governance / lead (agent files, the hook, OPERATING_MODEL); QA: `qa`, batched with
   NT-349
 - **area:** `.claude/agents/owner-delegate.md`, `.claude/hooks/agent_guard.py`, `docs/hub/newcomer_test.md`,

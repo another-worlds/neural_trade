@@ -39,7 +39,7 @@ files differ.
   - `off`: agents prepare and the owner decides. This holds until the owner chooses a level (STATUS question J).
   - `precedent`: it answers a reversible question only when the owner's own recorded words settle it, and quotes them.
   - `precedent_and_defaults`: as `precedent`; it also applies a reversible question's default, never its
-    recommendation, once the question has waited `deadline_days`.
+    recommendation, once the question has waited more than `deadline_days`.
 - **Never delegated** (`never` in `delegation.json`):
   - GPU time over a limit;
   - publishing outside the repository;
