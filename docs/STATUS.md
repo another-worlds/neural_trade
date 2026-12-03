@@ -16,6 +16,8 @@ after the night of D-076)._
     run, and the hub is rebuilt.
   - **CI green on 2311b06c** (run 47054006884): D-077 (roles, hook, off-plan items) and the hub's «Вопросы» tab.
   - **CI green on b8144e2c** (run 47067420819): the hub critique's page and research.
+  - **CI green on 7f69de6e** (run 47084349126): the hub vision board, rounds 4 and 5. The `unit` job now runs 40-53
+    minutes (NT-348).
 - **Model quality** (unchanged tonight): the default network is the hygiene bundle (D-073, NT-323 done), level with HAR
   and a 13-feature logistic on the same bars, not above them. New: every report carries the honest yardsticks (NT-309):
   rv_gauss, HAR, contrarian, unmasked AUC, and the network-minus-baseline gaps with the report's own noise z. On four
