@@ -128,6 +128,8 @@ details.scr[open]>summary::after{content:"свернуть ↑"}
 .sg .gr small{font:500 12px/1 var(--mono);color:var(--muted)}
 .sb{padding:6px 18px 18px;display:flex;flex-direction:column;gap:14px}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pair.p3{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 128px}
+.shot.ph{aspect-ratio:auto;height:calc(100% - 26px);min-height:150px}
 figure{margin:0;display:flex;flex-direction:column;gap:7px;min-width:0}
 figcaption{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font:600 12px/1 var(--mono);letter-spacing:.08em;color:var(--muted)}
 figcaption b{color:var(--ink)}
@@ -189,6 +191,7 @@ figcaption b{color:var(--ink)}
   .wrap{gap:48px}
   .chapters a:not([aria-current="true"]) span{display:none}
   .decide,.pair,.grid2,.princ{grid-template-columns:1fr}
+  .pair.p3{grid-template-columns:1fr}.shot.ph{height:auto;aspect-ratio:390/600}
   .tiles{grid-template-columns:1fr 1fr}
   .story a{grid-template-columns:22px 1fr auto;gap:2px 10px}.story .k{grid-column:2}.story .t{grid-column:2}.story .go{grid-column:3;grid-row:1 / span 2}
   details.scr>summary{grid-template-columns:90px 1fr;gap:10px}details.scr>summary .sg{grid-column:2;flex-direction:row;align-items:baseline;justify-content:flex-start;gap:10px}
@@ -410,18 +413,19 @@ $("#thesis").innerHTML = esc(C.thesis) + ' <span class="tag v">видение</s
       if (t){ const c = S("circle", {cx: x(t.avg), cy: y, r: 6, fill: "#8a99b8"}, f); tipOn(c, `<b>сегодня</b>: ${ru(t.avg, 2)}`); }
       if (v){ const c = S("circle", {cx: x(v.avg), cy: y, r: 7, fill: "none", stroke: "#8ab6ff", "stroke-width": 2.5}, f); tipOn(c, `<b>концепт</b>: ${ru(v.avg, 2)}`); } });
     H("p", {class: "src"}, el, `● серая точка — сегодняшний хаб · ○ кольцо — концепт · оценка независимого рецензента по рубрике из 10 критериев, по картинкам, раунд ${R.round} · <span class="tag e">оценка</span>`);
-    if (D.review_history && D.review_history.length > 1) H("p", {class: "small"}, el, `<b>Как росли оценки.</b> ${D.review_history.map(r => `раунд ${r.round}: концепт ${ru(r.vision, 2)}, сегодня ${ru(r.today, 2)}, на цели ${r.at} из ${r.n}`).join(" · ")}. Каждый раунд — новый рецензент без памяти о прошлых; между раундами ведущий исправлял найденное.`); }
+    if (D.review_history && D.review_history.length > 1) H("p", {class: "small"}, el, `<b>Как росли оценки.</b> ${D.review_history.map(r => `раунд ${r.round}: концепт ${ru(r.vision, 2)}, сегодня ${ru(r.today, 2)}, на цели ${r.at} из ${r.n}`).join(" · ")}. Каждый раунд — новый рецензент без памяти о прошлых; между раундами ведущий исправлял найденное. Разброс между рецензентами велик: в раунде 4 средняя упала, хотя исправления раунда 3 были внесены; рецензент был строже и нашёл новые ошибки, в том числе одну, внесённую ведущим при исправлении. Правило остановки записано до раунда 5: он последний перед показом вам. Экраны ниже 4,0 остаются долгом G0, их исправления — первая работа фазы P0.`); }
   const CR = ["работа роли", "главное", "источник", "честность", "решение", "поток", "след", "ясность", "телефон", "сопровождение"];
   C.screens.forEach((s, i) => { const v = rv[s.id], t = s.today ? rv["today:" + s.today] : null;
     const d = H("details", {class: "scr", id: "s-" + s.id}, $("#rows"));
     d.innerHTML = `<summary><span class="thumb" style="background-image:url(${IMG(s.id)})"></span><div class="sm"><div class="sn"><span class="n">${String(i + 1).padStart(2, "0")}</span><strong>${esc(s.name)}</strong></div>
       <span class="one">${esc(s.one)}</span><span class="bi">роль: ${esc(s.role)} · эстафета: ${esc(s.relay)} · строится в ${s.phase}</span></div>
       <div class="sg">${t ? `<span class="gr">${ru(t.avg, 1)} <small>сегодня</small></span>` : '<span class="gr"><small>сегодня нет</small></span>'}${v ? `<span class="gr">${ru(v.avg, 1)} <small>концепт</small></span>` : ""}</div></summary>
-      <div class="sb"><div class="pair"><figure><figcaption><b>СЕГОДНЯ</b>${s.today ? "вкладка текущего хаба" : ""}</figcaption>${s.today ? `<button class="shot" data-k="today:${s.today}" style="background-image:url(${IMG("today:" + s.today)})" aria-label="Открыть снимок"></button>` : '<div class="none"><b>Такого экрана нет</b>сегодня это знание живёт только в файлах</div>'}</figure>
-        <figure><figcaption><b>ВИДЕНИЕ</b><span class="tag c">концепт</span></figcaption><button class="shot" data-k="${s.id}" style="background-image:url(${IMG(s.id)})" aria-label="Открыть концепт"></button></figure></div>
+      <div class="sb"><div class="pair${IMG("phone:" + s.id) ? " p3" : ""}"><figure><figcaption><b>СЕГОДНЯ</b>${s.today ? "вкладка текущего хаба" : ""}</figcaption>${s.today ? `<button class="shot" data-k="today:${s.today}" style="background-image:url(${IMG("today:" + s.today)})" aria-label="Открыть снимок"></button>` : '<div class="none"><b>Такого экрана нет</b>сегодня это знание живёт только в файлах</div>'}</figure>
+        <figure><figcaption><b>ВИДЕНИЕ</b><span class="tag c">концепт</span></figcaption><button class="shot" data-k="${s.id}" style="background-image:url(${IMG(s.id)})" aria-label="Открыть концепт"></button></figure>${IMG("phone:" + s.id) ? `
+        <figure><figcaption><b>ТЕЛЕФОН</b>390 px</figcaption><button class="shot ph" data-k="phone:${s.id}" style="background-image:url(${IMG("phone:" + s.id)})" aria-label="Открыть вид на телефоне"></button></figure>` : ""}</div>
         <div><h4>Что меняется</h4><ul class="changes">${s.changes.map(c => `<li>${esc(c)}</li>`).join("")}</ul></div>
         ${v ? `<div><h4>Оценка рецензента по критериям · концепт</h4><div class="crit">${CR.map(c => `<div class="h">${c}</div>`).join("")}${v.scores.map(x => `<div class="${x === "n/a" ? "" : (x < 3 ? "lo" : (x >= 4 ? "hi" : ""))}">${x === "n/a" ? "—" : x}</div>`).join("")}</div>
-          <p class="small" style="margin-top:6px"><b>Слабее всего:</b> ${esc(v.lowest)}</p>${v.fixes && v.fixes.length ? `<p class="src">что исправить: ${v.fixes.map(esc).join(" · ")}</p>` : ""}</div>` : ""}</div>`; });
+          <p class="small" style="margin-top:6px"><b>Слабее всего</b> <span class="src">(слова рецензента, по-английски)</span>: ${esc(v.lowest)}</p>${v.fixes && v.fixes.length ? `<p class="src">что исправить: ${v.fixes.map(esc).join(" · ")}</p>` : ""}</div>` : ""}</div>`; });
   $$(".shot").forEach(b => b.addEventListener("click", () => lb(b.dataset.k, b.getAttribute("aria-label")))); })();
 
 // ---- chapter 5

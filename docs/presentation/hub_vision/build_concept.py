@@ -6,6 +6,7 @@ owner's personal aggregates; local only, because the repository is public). Styl
 
     C:/Users/Step/miniforge3/envs/nt/python docs/presentation/hub_vision/build_concept.py D:/Разобрать/nt/nt_qa/hub_vision
 """
+import importlib.util
 import json
 import re
 import subprocess
@@ -17,6 +18,13 @@ HERE = Path(__file__).resolve().parent
 SV = HERE.parent / "strategy_vision" / "template.html"
 
 
+def board_decisions():
+    spec = importlib.util.spec_from_file_location("board_content", HERE / "board_content.py")
+    bc = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bc)
+    return bc.DECISIONS
+
+
 def main(base):
     base = Path(base)
     d = base / "data"
@@ -25,7 +33,9 @@ def main(base):
             "gh": f"https://github.com/another-worlds/neural_trade/blob/{sha}/",
             "project": json.loads((d / "project.json").read_text(encoding="utf-8")),
             "owner_work": json.loads((d / "owner_work.json").read_text(encoding="utf-8")),
-            "portfolio": json.loads((d / "portfolio.json").read_text(encoding="utf-8"))}
+            "portfolio": json.loads((d / "portfolio.json").read_text(encoding="utf-8")),
+            # the board's decisions (board_content.py), for the screens that ask one of them
+            "board_decisions": board_decisions()}
     sv = SV.read_text(encoding="utf-8")
     style = re.search(r"<style>(.*?)</style>", sv, re.S).group(1)
     helpers = sv[sv.index('const NS = "http://www.w3.org/2000/svg";'):sv.index("const RENDER = {};")]

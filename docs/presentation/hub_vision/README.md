@@ -57,3 +57,9 @@ $PY docs/presentation/hub_vision/build_board.py $OUT            # the board
 - The rubric is fixed before grading: ten criteria, 0 to 5, with a target of 4.0. It is in `RUBRIC.md` of the local folder
   and is quoted on the board.
 - A fresh-context QA agent grades each round from the pictures. It sees neither the lead's notes nor the earlier rounds.
+- Every screen is shot at 1440 px and at 390 px. A horizontal overflow at 390 px fails `shots.py`, and so does a count
+  that differs between two screens of one state.
+- Every round's grades are kept (`review_round*.json` in the local folder), and the board shows them on its history
+  line. Reviewers differ: round 4 graded lower than round 3 after round 3's fixes, partly because it found new errors.
+- **Stop rule** (2026-12-03, written before round 5): round 5 is the last round before the owner sees the board.
+  Screens below 4.0 stay as G0 debt, and their fixes are the first work of phase P0.

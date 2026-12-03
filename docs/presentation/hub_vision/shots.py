@@ -1,5 +1,5 @@
-"""Pictures for the hub vision board: every concept screen (and its states) at 1440 x 900, two screens at phone width,
-and today's hub tabs, all into <base>/img. Run with the desk_venv interpreter (Playwright, the installed Chrome).
+"""Pictures for the hub vision board: every concept screen (and its states) at 1440 x 900 and at phone width (390 px,
+where a horizontal overflow fails the run), and today's hub tabs, all into <base>/img. Run with the desk_venv interpreter (Playwright, the installed Chrome).
 
     D:/Разобрать/nt/desk_venv/Scripts/python.exe docs/presentation/hub_vision/shots.py D:/Разобрать/nt/nt_qa/hub_vision
 """
@@ -10,7 +10,7 @@ from playwright.sync_api import sync_playwright
 
 REPO = Path(__file__).resolve().parents[3]
 SCREENS = ["s1", "s2", "s2:after", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10"]
-PHONE = ["s1", "s4"]
+PHONE = ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10"]
 TODAY = ["obzor", "vopr", "plan", "stack", "holst", "start"]
 
 
@@ -42,6 +42,9 @@ def main(base):
             ph.goto(concept + "#" + s)
             ph.wait_for_timeout(350)
             ph.screenshot(path=str(base / "img/phone" / f"{s}.png"), full_page=True)
+            over = ph.evaluate("document.documentElement.scrollWidth - innerWidth")
+            if over > 1:
+                errors.append((f"phone {s}", f"horizontal overflow {over}px"))
         td = br.new_page(viewport={"width": 1440, "height": 900})
         for t in TODAY:
             td.goto(hub + "#" + t)

@@ -227,7 +227,7 @@ ARCH = [
 
 # Networks and models we tried. result: the comparison, with numbers (the stack part allows them).
 NETWORKS = [
-    dict(name="Внимание + GRU над индикаторами", kind="сеть по умолчанию", verdict="база",
+    dict(name="Внимание + GRU над индикаторами", kind="прежняя сеть по умолчанию", verdict="база",
          result="Направление ниже простой логистики на Binance; голова σ отстаёт от HAR на 0,068 Спирмена.",
          src="runs/experiments/acc_recheck_v1/REPORT.md"),
     dict(name="Та же сеть с гигиеной", kind="сеть по умолчанию после NT-323", verdict="берём",

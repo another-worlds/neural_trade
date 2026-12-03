@@ -1,7 +1,7 @@
 # Status
 
-_Rewritten at the end of every session by the `/handoff` skill. Last update: 2026-12-03 ~12:00 (D-077, after the night of
-D-076)._
+_Rewritten at the end of every session by the `/handoff` skill. Last update: 2026-12-03 ~15:20 (D-077, the hub vision board,
+after the night of D-076)._
 
 ## Where things stand
 
@@ -42,6 +42,19 @@ D-076)._
   - NT-347 is filed for the live defects;
   - cost: 8 agents and 2.27M tokens against the ceiling of about 1M stated in advance. The estimate was wrong, and the
     `/research` skill now plans about 300k per agent.
+- **Hub vision board (G0, 2026-12-03; question I):**
+  - the owner's request: a hub built around the work of each role, on industry standards, with the owner's proposals
+    criticised (`docs/qa/2026-12-03-hub-vision.md`); the standards research is `docs/research/2026-12-03-hub-vision/`;
+  - builders `docs/presentation/hub_vision/` read the repository files. The board, the concept and the owner's personal
+    aggregates stay local (`D:/Разобрать/nt/nt_qa/hub_vision/`), because the repository is public;
+  - 10 concept screens on the project's data, shot at 1440 and 390 px. The shots fail when a count differs between two
+    screens of one state or a page overflows at 390 px;
+  - an independent reviewer graded five rounds against a fixed rubric, with a target of 4.0 per screen:
+    - the concept's mean went 3.31, 3.58, 3.78, 3.45, 3.79; in round 5, 4 of 10 screens reach 4.0;
+    - today's hub scores 2.47;
+    - the stop rule, written before round 5, ends the grading there; round 5's fixes are G0 debt for phase P0;
+  - cost: the standards research 4 agents, 0.78M tokens. Rounds 4 and 5 took 130k and 140k tokens; rounds 1-3 are
+    estimated at about 120k each.
 
 ## Done this session (2026-12-02 22:20 to 2026-12-03 ~05:30, D-076; ultracode off)
 
