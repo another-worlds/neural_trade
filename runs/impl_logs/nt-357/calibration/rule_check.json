@@ -1,0 +1,67 @@
+{
+ "layouts": {
+  "reference": {
+   "runs": 54,
+   "rule": {
+    "gap_growth": {
+     "op": "gt",
+     "structural": 0.5,
+     "order_statistic": 0.08764553360643816,
+     "n_runs": 40,
+     "k": 2,
+     "binds": "structural bound",
+     "threshold": 0.5,
+     "median": 0.0,
+     "max": 0.1823504257040054,
+     "file": 0.5,
+     "equal": true
+    },
+    "val_far_below_baseline": {
+     "op": "gt",
+     "structural": 0.25,
+     "order_statistic": 0.06698114614064199,
+     "n_runs": 44,
+     "k": 2,
+     "binds": "structural bound",
+     "threshold": 0.25,
+     "median": 0.03478224400918687,
+     "max": 0.09922760053715114,
+     "file": 0.25,
+     "equal": true
+    }
+   }
+  },
+  "binance_timed": {
+   "runs": 18,
+   "rule": {
+    "gap_growth": {
+     "op": "gt",
+     "structural": 0.5,
+     "order_statistic": 1.8677800749569675,
+     "n_runs": 18,
+     "k": 0,
+     "binds": "order statistic",
+     "threshold": 1.868,
+     "median": 1.0760968132058997,
+     "max": 1.8677800749569675,
+     "file": 1.868,
+     "equal": true
+    },
+    "val_far_below_baseline": {
+     "op": "gt",
+     "structural": 0.25,
+     "order_statistic": 0.5400172363474742,
+     "n_runs": 18,
+     "k": 0,
+     "binds": "order statistic",
+     "threshold": 0.5401,
+     "median": 0.2911794382334385,
+     "max": 0.5400172363474742,
+     "file": 0.5401,
+     "equal": true
+    }
+   }
+  }
+ },
+ "problems": []
+}

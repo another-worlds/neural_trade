@@ -295,7 +295,7 @@ def main(argv=None) -> int:
     print("other layouts: v3 differs from v2 on", len(fa["other_layouts"]["v3_differs_from_v2"]), "of",
           fa["other_layouts"]["runs"])
 
-    inj = injected(Path(args.injected), v2, v3) if args.injected else []
+    inj = injected(Path(args.injected).resolve(), v2, v3) if args.injected else []
     (out / "injected.json").write_text(json.dumps(inj, indent=1), encoding="utf-8")
 
     def cell(c):
