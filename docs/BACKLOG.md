@@ -4327,7 +4327,13 @@ changes).
       plant.
     - New record `golden_nt312.npz`; the old records are kept; RUNBOOK names the wide record for refactors.
     - Fast suite 3964 passed; ruff clean.
-    - **QA running:** `qa` (Opus medium), worktree `D:/Разобрать/nt/qa_312`.
+    - **QA PASS** (`qa`, Opus medium, ~127k tokens, ~19 min; `D:/Разобрать/nt/nt_qa/nt312/`):
+      - QA's own wide record, made in a separate process, is byte-identical to the committed one (467 of 467);
+      - QA's four plants each fail verify: an instance count, the train block one bar shorter, a 1-ULP CCI constant, and
+        LAMBDA_CRPS +0.001;
+      - the tiny record still verifies;
+      - an untagged record counts as tiny, and a mismatched `--setup` is refused.
+    - **Merged.** The lead's fast suite and CI close it.
 - **priority / type / role:** P2 / bug / implementer
 - **area:** `scripts/golden_run.py`, `tests/fixtures/`, the data and training path
 - **depends on:** -
