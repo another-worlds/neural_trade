@@ -335,6 +335,53 @@ changes).
 | [NT-302](#nt-302) | P2 | bug | implementer | todo | Lab scenarios: copy_with_edits must create exclusively (concurrent copies of one name overwrite each other) |
 | [NT-303](#nt-303) | P3 | polish | implementer | todo | Small follow-ups of the engine, strategy and Lab QA rounds of 2026-10-27 |
 | [NT-304](#nt-304) | P1 | feature | implementer | todo | LIVE venue-fact rules in the engine before DESK-6.1: explicit-qty excess booked in full, order events on REJECTED orders journalled, record quantities |
+| [NT-305](#nt-305) | P1 | feature | implementer | done | `TRUNK_INPUT_NORM`: per-channel standardisation of the recurrent trunk's input (opt-in; acc_recheck_v1 H1) |
+| [NT-306](#nt-306) | P1 | feature | implementer | done | `VARIANCE_CONTEXT`: HAR information for the variance heads (opt-in; acc_recheck_v1 H2) |
+| [NT-307](#nt-307) | P1 | bug | implementer | done | The direction skip is never trained: give it standardised features and a fitted start |
+| [NT-308](#nt-308) | P1 | owner-decision | owner | todo | The long history file is not the reference market (owner decision) |
+| [NT-309](#nt-309) | P2 | feature | implementer | done | Honest yardsticks in every report: rv_gauss and HAR references, unmasked AUC, a contrarian baseline, paired baseline gaps |
+| [NT-310](#nt-310) | P2 | feature | implementer | todo | Prediction-alignment guard in the scorer |
+| [NT-311](#nt-311) | P2 | research | experimenter | done | The momentum prior contradicts the data's reversal signal: ablate LAMBDA_EXTENDED_TREND |
+| [NT-312](#nt-312) | P2 | bug | implementer | todo | Runs are not reproducible run-to-run in the default training mode: measure, decide, and widen the golden record |
+| [NT-313](#nt-313) | P3 | bug | implementer | done | `scripts/check_run_evidence.py` breaks under a non-ASCII working-copy path |
+| [NT-314](#nt-314) | P2 | process | lead | done | Verdicts on network arms need several seeds per fold |
+| [NT-315](#nt-315) | P2 | research | implementer then experimenter | todo | Seed ensembles as a serving option |
+| [NT-317](#nt-317) | P3 | test | implementer | todo | TRUNK_INPUT_NORM: a leak test for the screen path |
+| [NT-318](#nt-318) | P3 | feature | implementer | todo | VARIANCE_CONTEXT follow-ups (serving and consumers) |
+| [NT-319](#nt-319) | P2 | feature then research | lead | todo | Adopt the HAR conformal scale (`CONFORMAL_SCALE: har`, branch nt-tactical-harscale) through QA and a paired study |
+| [NT-320](#nt-320) | P2 | research | implementer then experimenter | todo | An unsigned target head: barrier-hit and big-move probabilities |
+| [NT-321](#nt-321) | P2 | research then feature | experimenter | done | A precomputed indicator bank: EMAs on a log grid of periods, computed once per dataset; learned periods by interpolation |
+| [NT-322](#nt-322) | P2 | bug (tests) | implementer | todo | NT-307 follow-ups: the logistic start without a zero deep kernel, and three test gaps |
+| [NT-323](#nt-323) | P1 | feature | implementer | done | Shipped defaults: the hygiene bundle (D-073) |
+| [NT-324](#nt-324) | P3 | feature | implementer | todo | Scenario runs interleave arms within each fold, so per-step speed can be compared inside a study |
+| [NT-325](#nt-325) | P1 | feature | implementer | done | Training contract, part 1: the configuration (the effective config equals the requested one; every knob has an effect) |
+| [NT-326](#nt-326) | P1 | feature | implementer-maths | in-progress | Training contract, part 2: the maths at initialisation (loss values and units, gradient census, one-batch overfit) |
+| [NT-327](#nt-327) | P1 | feature | implementer | done | Detectors during training: the machine watches every logged signal and raises alarms |
+| [NT-328](#nt-328) | P1 | feature | implementer | done | A live training panel in Jupyter: the owner's lost panel, rebuilt on today's signals and NT-327's alarms |
+| [NT-329](#nt-329) | P1 | feature | implementer-maths | todo | The learning rate by measurement: an LR range test, and each arm's own LR in an A/B |
+| [NT-330](#nt-330) | P1 | bug | implementer | done | Stored run configs load as the network they trained |
+| [NT-331](#nt-331) | P2 | feature | implementer | done | The screen trains the default network: the variance context in the screen's window cache |
+| [NT-332](#nt-332) | P1 | test | implementer | done | The probe stability test takes 19 GB and 18 minutes |
+| [NT-333](#nt-333) | P2 | research | implementer-maths | todo | Monitor thresholds v2 on hygiene-default runs, with the gradient probe on |
+| [NT-334](#nt-334) | P2 | feature | implementer | todo | A per-run switch for the training monitor |
+| [NT-335](#nt-335) | P3 | test | implementer | blocked | Two identical compiled CPU runs in one process differ by about 4e-6 |
+| [NT-336](#nt-336) | P1 | bug | experimenter | blocked | The reference training step is slower than on 2026-10-04 (4.1% first measured, 4.7% on a quiet machine): find the change (D-018) |
+| [NT-337](#nt-337) | P3 | bug | implementer | todo | `val_loss` takes one of two float32 values from process to process: fix the summation order of the validation total |
+| [NT-338](#nt-338) | P2 | feature | implementer | todo | NT-325 follow-ups: declared knobs at every stage, the hinge knobs, a census per sweep structure, the screen |
+| [NT-339](#nt-339) | P3 | test | implementer | todo | `test_served_epoch` depends on an earlier test's seed state |
+| [NT-340](#nt-340) | P2 | bug | implementer | done | The gradient probe builds up to 54 backward graphs: one gradient per term, split by variable group |
+| [NT-341](#nt-341) | P3 | bug | implementer | todo | The applied-period report fails on `linear_indicators`: the meta-adjust layer has no name |
+| [NT-342](#nt-342) | P2 | bug | implementer | todo | NT-328 follow-ups: a Stop during evaluation, the alarm-stop state, and small figure and doc fixes |
+| [NT-343](#nt-343) | P2 | test | implementer | todo | The notebook generator: a check for undefined names in generated code |
+| [NT-344](#nt-344) | P3 | bug | implementer | todo | rv_gauss gives sigma 1e-12 on a bar with zero trailing variance |
+| [NT-345](#nt-345) | P2 | bug | implementer | todo | A resumed screen mixes rows with and without the variance context under one stale record |
+| [NT-346](#nt-346) | P3 | test | implementer | todo | The probe-value test compares against a Windows fixture: compute the old probe in the test instead |
+| [NT-347](#nt-347) | P2 | bug | lead | todo | The hub's live defects found by its critique (recs 7 and 8, and the question ages) |
+| [NT-348](#nt-348) | P2 | test infrastructure | implementer | todo | CI's `unit` job takes 40-53 minutes, against about 18 in OPERATING_MODEL: the 30-minute clause trips on every push |
+| [NT-349](#nt-349) | P1 | feature | implementer | in-progress | The hub's data model (phase P0): standard schemas, one generator from repository files, tolerances, the roles registry |
+| [NT-350](#nt-350) | P1 | feature | implementer | todo | The new hub page (phase P1): the owner's desk, the task relay, decisions, goals and milestones, health and resources, and the team with role holders |
+| [NT-351](#nt-351) | P1 | governance | lead | in-progress | Role holders: the owner's delegate and the newcomer test (D-079) |
+| [NT-352](#nt-352) | P3 | docs | lead | todo | Docs drift the newcomer test found: the BACKLOG index rows for NT-305 onward, and ROADMAP tracks for the training safety and accuracy work |
 
 ## Items
 
@@ -5045,7 +5092,31 @@ changes).
 **The hub's data model (phase P0): standard schemas, one generator from repository files, tolerances, the roles registry**
 
 - **status:** in-progress (2026-12-03 evening): `implementer` (Opus medium) on `nt-349` from 45946645, worktree
-  `D:/Разобрать/nt/nt_349` (filed the same day by the lead; the owner approved G0, D-079)
+  `D:/Разобрать/nt/nt_349` (filed the same day by the lead; the owner approved G0, D-079).
+  - Round 1 (~257k tokens, ~18 min): code 0b7b2ebf, logs 727c6144, all 8 criteria claimed.
+    - 17 schemas, 20 tests; the model has 15 tolerances, 12 roles, 16 RAID entries and 19 items in flight;
+    - fast suite 3787 passed (5 min 32 s); ruff clean on `src tests scripts docs/hub`. 38 older ruff errors in
+      `docs/presentation/strategy_vision/scripts/` predate the item.
+  - The lead's follow-up, before QA: reversibility comes from `content.py` (the lead's judgement), and `delegable` is a
+    separate property derived from the never-list; RAID entries get stable ids for NT-350's Russian titles.
+  - Follow-up done (~283k tokens in all, ~13 min; head 1fee6bdf, code 91e8ec86, merge aa0d19c4).
+    - `default` and `reversible` come from `content.py` and are required.
+    - `delegable` and `never_hits` come from the never-list.
+    - The RAID entries have stable ids.
+    - 25 hub model tests; fast suite 3792 passed (9 min 36 s); ruff clean.
+  - **QA PASS 8/8** (`qa`, Opus medium, ~171k tokens, ~5 min; evidence `D:/Разобрать/nt/nt_qa/nt349/`).
+    - 24 hand-made bad records fail validation; 4 mutations are each caught by one test.
+    - The tolerances' quotes sit on their lines; the roles equal their agent files; the ledger counting is right.
+  - Merged into `remediation/plan` as dae10c62. The code equals the QA'd 1fee6bdf, so the lead skipped its own suite
+    (D-060). `model.json` was rebuilt from the main checkout and counts the ledger: 3 hook self-test entries skipped.
+  - QA's findings:
+    - P2: `NEVER_MATCH` is case-sensitive, so NT-050 is delegable. Sent to NT-350 criterion 14, with NT-050 and B
+      listed explicitly.
+    - P3: `validate()` raises KeyError on a tolerance without a source (to NT-350, which touches `model.py`); three
+      count rules are not tolerances (noted).
+    - The lead's P3 fixes are in the next commit: the deadline wording, the delegate's sources, the hook's message,
+      the publish rule.
+  - **Done when CI is green on the pushed merge.**
 - **priority / type / role:** P1 / feature / implementer; QA: `qa` (owner-visible numbers)
 - **area:**
   - new: `docs/hub/schema/*.schema.json`, `docs/hub/model.py`, `docs/hub/roles.json`, `docs/hub/delegation.json`,
@@ -5100,7 +5171,8 @@ changes).
 
 **The new hub page (phase P1): the owner's desk, the task relay, decisions, goals and milestones, health and resources, and the team with role holders**
 
-- **status:** todo (depends on NT-349)
+- **status:** in-progress (2026-12-03 night, D-080): `implementer` (Opus medium) on `nt-350`, stacked on `nt-349` 1fee6bdf
+  while NT-349 is in QA; worktree `D:/Разобрать/nt/nt_350`
 - **priority / type / role:** P1 / feature / implementer; QA: `qa`
 - **area:**
   - `docs/hub/template.html`, replaced by the concept's shell;
@@ -5147,6 +5219,13 @@ changes).
       - reversible (↺) or hard to undo (⚠), from `content.py` (the lead's judgement);
       - delegable or reserved to the owner, derived from the never-list (NT-349 follow-up).
       These are separate properties.
+  14. **Explicit reserved rules per question.** NT-349's `NEVER_MATCH` regexes miss a reservation, for example
+      question B's option (c) against D-050. So `content.py` may list a question's reserved rules (`never`), and the
+      model unions them with the regex hits.
+      - B lists D-050, and NT-050 lists D-024: its "Budget" missed the case-sensitive `budget`, as QA of NT-349
+        found.
+      - The regexes match case-insensitively.
+      - `validate()` returns an error rather than raising KeyError on a tolerance without a source.
 - **source:** D-079; the board's chapter 6 (P1); the concept's screens s1, s2, s4, s5, s6, s8, s10; the newcomer test.
 
 ### NT-351
@@ -5157,11 +5236,17 @@ changes).
   - done: `owner-delegate.md`, `agent_guard.py` (the hook run on owner-delegate allow, Explore allow, general-purpose
     deny), OPERATING_MODEL, question J;
   - done: the baseline newcomer test (`Explore`, about 178k tokens, 8.8 min). Its report and triage are in
-    `runs/impl_logs/newcomer/2026-12-03-baseline.md`: 27 gaps. Fourteen are fixed in the docs, eight go to NT-350's
+    `runs/impl_logs/newcomer/2026-12-03-baseline.md`: 27 gaps. Sixteen are fixed in the docs (commit e2f09187's message says fourteen, a miscount QA found), eight go to NT-350's
     criteria, one to NT-349, and two to NT-352. Criterion 4 is met for the baseline; the test reruns at G2 on the new
     hub.
   - The hook's self-test left three entries without a session id in the local agent ledger (19:43:05). They are kept,
     because the ledger is an audit log, and the counts skip them (NT-349 criterion 6).
+  - **QA PASS 5/5** (batched with NT-349).
+    - The hook, run through `denial()`, allows owner-delegate and Explore and denies generic agents and Sonnet outside
+      the tracker.
+    - The delegate is read-only and pinned. OPERATING_MODEL agrees with it and with `delegation.json`.
+    - The newcomer report's triage was spot-checked. QA corrected the count of fixed gaps from fourteen to sixteen.
+  - **Done when CI is green on the pushed merge.**
 - **priority / type / role:** P1 / governance / lead (agent files, the hook, OPERATING_MODEL); QA: `qa`, batched with
   NT-349
 - **area:** `.claude/agents/owner-delegate.md`, `.claude/hooks/agent_guard.py`, `docs/hub/newcomer_test.md`,
@@ -5183,7 +5268,11 @@ changes).
 
 **Docs drift the newcomer test found: the BACKLOG index rows for NT-305 onward, and ROADMAP tracks for the training safety and accuracy work**
 
-- **status:** todo (filed 2026-12-03 by the lead, from the baseline newcomer test, gaps 24 and 25)
+- **status:** done (2026-12-03 night, the lead; lead-verified, P3 docs).
+  - (1) 47 index rows NT-305 to NT-352 were generated from the items' own sections by a script, so the table has 349
+    rows for 349 items.
+  - (2) ROADMAP has Track SAFETY (D-074) and Track ACCURACY (D-069, D-072), and "Order" places them.
+  - (3) The MVP-2 to MVP-6 headings show "open", with the blocking item where one stops a milestone.
 - **priority / type / role:** P3 / docs / lead (the index rows are mechanical and may go to the `tracker`); QA: lead-verified
 - **area:** `docs/BACKLOG.md` (the index table), `docs/ROADMAP.md`
 - **why:**

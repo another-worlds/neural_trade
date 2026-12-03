@@ -1,6 +1,6 @@
 {
  "meta": {
-  "sha": "91e8ec86",
+  "sha": "dae10c62",
   "date": "2026-12-03",
   "generator": "docs/hub/model.py",
   "sources": {
@@ -1279,6 +1279,14 @@
    "by_note": "owner (the design of holders and delegation: lead's)",
    "date": "2026-12-03",
    "see": []
+  },
+  {
+   "id": "D-080",
+   "title": "The night of 2026-12-03/04: the whole computer until 09:00; tasks autonomously in priority order",
+   "by": "owner",
+   "by_note": "owner (the GPU and order readings: lead's)",
+   "date": "2026-12-03",
+   "see": []
   }
  ],
  "milestones": [
@@ -1614,6 +1622,19 @@
    "why": "in progress"
   },
   {
+   "id": "NT-350",
+   "title": "The new hub page (phase P1): the owner's desk, the task relay, decisions, goals and milestones, health and res",
+   "status": "in-progress",
+   "priority": "P1",
+   "role": "implementer; QA: `qa`",
+   "line": "in-progress (2026-12-03 night, D-080): `implementer` (Opus medium) on `nt-350`, stacked on `nt-349` 1fee6bdf while NT-349 is in QA; worktree `D:/Разобрать/nt/nt",
+   "waits": null,
+   "holder": "implementer",
+   "worker": "implementer",
+   "step": "impl",
+   "why": "in progress"
+  },
+  {
    "id": "NT-351",
    "title": "Role holders: the owner's delegate and the newcomer test (D-079)",
    "status": "in-progress",
@@ -1625,19 +1646,6 @@
    "worker": "lead",
    "step": "impl",
    "why": "in progress"
-  },
-  {
-   "id": "NT-350",
-   "title": "The new hub page (phase P1): the owner's desk, the task relay, decisions, goals and milestones, health and res",
-   "status": "todo",
-   "priority": "P1",
-   "role": "implementer; QA: `qa`",
-   "line": "todo (depends on NT-349)",
-   "waits": null,
-   "holder": "lead",
-   "worker": "implementer",
-   "step": "crit",
-   "why": "STATUS Next"
   },
   {
    "id": "NT-329",
@@ -2372,7 +2380,7 @@
    {
     "id": "publish",
     "ru": "публикация вне репозитория",
-    "rule": "CLAUDE.md \"Ask before\" (~/.claude/CLAUDE.md)"
+    "rule": "D-079; OPERATING_MODEL \"Escalate to the owner\""
    },
    {
     "id": "delete",
@@ -2840,20 +2848,286 @@
   }
  ],
  "agent_calls": {
-  "source": "absent",
+  "source": "present",
   "file": ".claude/agent_ledger.jsonl",
-  "with_session": 0,
-  "without_session": 0,
-  "note": "журнал агентов локальный и не в git; здесь его нет",
-  "calls": []
+  "with_session": 302,
+  "without_session": 3,
+  "note": "считаются только вызовы с номером сессии; записи без него — ручной запуск хука, их 3",
+  "calls": [
+   {
+    "day": "2026-10-06",
+    "agent_type": "Explore",
+    "n": 3
+   },
+   {
+    "day": "2026-10-06",
+    "agent_type": "experimenter",
+    "n": 2
+   },
+   {
+    "day": "2026-10-06",
+    "agent_type": "implementer",
+    "n": 23
+   },
+   {
+    "day": "2026-10-06",
+    "agent_type": "qa",
+    "n": 18
+   },
+   {
+    "day": "2026-10-06",
+    "agent_type": "qa-deep",
+    "n": 5
+   },
+   {
+    "day": "2026-10-07",
+    "agent_type": "experimenter",
+    "n": 1
+   },
+   {
+    "day": "2026-10-07",
+    "agent_type": "implementer",
+    "n": 9
+   },
+   {
+    "day": "2026-10-07",
+    "agent_type": "qa",
+    "n": 5
+   },
+   {
+    "day": "2026-10-07",
+    "agent_type": "qa-deep",
+    "n": 2
+   },
+   {
+    "day": "2026-10-08",
+    "agent_type": "Explore",
+    "n": 1
+   },
+   {
+    "day": "2026-10-08",
+    "agent_type": "experimenter",
+    "n": 3
+   },
+   {
+    "day": "2026-10-08",
+    "agent_type": "implementer",
+    "n": 15
+   },
+   {
+    "day": "2026-10-08",
+    "agent_type": "qa",
+    "n": 4
+   },
+   {
+    "day": "2026-10-08",
+    "agent_type": "qa-deep",
+    "n": 5
+   },
+   {
+    "day": "2026-10-09",
+    "agent_type": "Plan",
+    "n": 1
+   },
+   {
+    "day": "2026-10-09",
+    "agent_type": "implementer",
+    "n": 10
+   },
+   {
+    "day": "2026-10-10",
+    "agent_type": "implementer",
+    "n": 4
+   },
+   {
+    "day": "2026-10-11",
+    "agent_type": "experimenter",
+    "n": 2
+   },
+   {
+    "day": "2026-10-11",
+    "agent_type": "implementer",
+    "n": 20
+   },
+   {
+    "day": "2026-10-13",
+    "agent_type": "experimenter",
+    "n": 1
+   },
+   {
+    "day": "2026-10-13",
+    "agent_type": "implementer",
+    "n": 27
+   },
+   {
+    "day": "2026-10-13",
+    "agent_type": "qa",
+    "n": 3
+   },
+   {
+    "day": "2026-10-13",
+    "agent_type": "qa-deep",
+    "n": 1
+   },
+   {
+    "day": "2026-10-14",
+    "agent_type": "implementer",
+    "n": 2
+   },
+   {
+    "day": "2026-10-15",
+    "agent_type": "implementer",
+    "n": 7
+   },
+   {
+    "day": "2026-10-16",
+    "agent_type": "implementer",
+    "n": 4
+   },
+   {
+    "day": "2026-10-16",
+    "agent_type": "qa",
+    "n": 4
+   },
+   {
+    "day": "2026-10-17",
+    "agent_type": "experimenter",
+    "n": 10
+   },
+   {
+    "day": "2026-10-17",
+    "agent_type": "implementer",
+    "n": 2
+   },
+   {
+    "day": "2026-10-18",
+    "agent_type": "experimenter",
+    "n": 1
+   },
+   {
+    "day": "2026-10-23",
+    "agent_type": "implementer",
+    "n": 24
+   },
+   {
+    "day": "2026-10-23",
+    "agent_type": "qa",
+    "n": 20
+   },
+   {
+    "day": "2026-10-23",
+    "agent_type": "qa-deep",
+    "n": 4
+   },
+   {
+    "day": "2026-10-24",
+    "agent_type": "implementer",
+    "n": 2
+   },
+   {
+    "day": "2026-11-27",
+    "agent_type": "experimenter",
+    "n": 3
+   },
+   {
+    "day": "2026-11-27",
+    "agent_type": "implementer",
+    "n": 2
+   },
+   {
+    "day": "2026-11-27",
+    "agent_type": "qa",
+    "n": 2
+   },
+   {
+    "day": "2026-11-28",
+    "agent_type": "qa-deep",
+    "n": 1
+   },
+   {
+    "day": "2026-11-28",
+    "agent_type": "tracker",
+    "n": 1
+   },
+   {
+    "day": "2026-12-01",
+    "agent_type": "Explore",
+    "n": 2
+   },
+   {
+    "day": "2026-12-01",
+    "agent_type": "experimenter",
+    "n": 1
+   },
+   {
+    "day": "2026-12-01",
+    "agent_type": "implementer",
+    "n": 2
+   },
+   {
+    "day": "2026-12-01",
+    "agent_type": "qa-deep",
+    "n": 1
+   },
+   {
+    "day": "2026-12-02",
+    "agent_type": "experimenter",
+    "n": 2
+   },
+   {
+    "day": "2026-12-02",
+    "agent_type": "implementer",
+    "n": 6
+   },
+   {
+    "day": "2026-12-02",
+    "agent_type": "qa",
+    "n": 2
+   },
+   {
+    "day": "2026-12-02",
+    "agent_type": "qa-deep",
+    "n": 3
+   },
+   {
+    "day": "2026-12-03",
+    "agent_type": "Explore",
+    "n": 1
+   },
+   {
+    "day": "2026-12-03",
+    "agent_type": "experimenter-maths",
+    "n": 1
+   },
+   {
+    "day": "2026-12-03",
+    "agent_type": "implementer",
+    "n": 8
+   },
+   {
+    "day": "2026-12-03",
+    "agent_type": "implementer-maths",
+    "n": 1
+   },
+   {
+    "day": "2026-12-03",
+    "agent_type": "qa",
+    "n": 9
+   },
+   {
+    "day": "2026-12-03",
+    "agent_type": "qa-deep",
+    "n": 8
+   }
+  ]
  },
  "backlog": {
   "counts": {
-   "done": 122,
-   "todo": 218,
+   "done": 123,
+   "todo": 216,
    "dropped": 3,
    "blocked": 3,
-   "in-progress": 3
+   "in-progress": 4
   },
   "off_plan": 9,
   "total": 349,
@@ -2920,6 +3194,10 @@
    },
    {
     "id": "NT-340",
+    "date": "2026-12-03"
+   },
+   {
+    "id": "NT-352",
     "date": "2026-12-03"
    }
   ]
