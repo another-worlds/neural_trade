@@ -1,0 +1,72 @@
+=== base: python jit/int64_only_with_probe.py base
+tiny: int64 op kinds in probe-off 8, probe-on 10; only or more with the probe on:
+   Cast                     nested +1  devices(on) {"''": 1}
+   Const                    nested +21  devices(on) {"''": 21}
+   Const                    top    +2  devices(on) {'/job:localhost/replica:0/task:0/device:CPU:0': 1, "''": 3, '/device:CPU:0': 3}
+   Equal                    top    +1  devices(on) {'/device:CPU:0': 1, "''": 1}
+   FloorMod                 top    +1  devices(on) {'/device:CPU:0': 1, "''": 1}
+   ReadVariableOp           top    +1  devices(on) {"''": 3}
+linear_indicators: int64 op kinds in probe-off 8, probe-on 10; only or more with the probe on:
+   Cast                     nested +1  devices(on) {"''": 1}
+   Const                    nested +86  devices(on) {"''": 86}
+   Const                    top    +2  devices(on) {'/job:localhost/replica:0/task:0/device:CPU:0': 2, "''": 4, '/device:CPU:0': 3}
+   Equal                    top    +1  devices(on) {'/device:CPU:0': 1, "''": 1}
+   FloorMod                 top    +1  devices(on) {'/device:CPU:0': 1, "''": 1}
+   ReadVariableOp           top    +1  devices(on) {"''": 4}
+gru_small: int64 op kinds in probe-off 8, probe-on 10; only or more with the probe on:
+   Cast                     nested +1  devices(on) {"''": 1}
+   Const                    nested +95  devices(on) {"''": 95}
+   Const                    top    +2  devices(on) {'/job:localhost/replica:0/task:0/device:CPU:0': 2, "''": 4, '/device:CPU:0': 3}
+   Equal                    top    +1  devices(on) {'/device:CPU:0': 1, "''": 1}
+   FloorMod                 top    +1  devices(on) {'/device:CPU:0': 1, "''": 1}
+   ReadVariableOp           top    +1  devices(on) {"''": 4}
+gru_attention: int64 op kinds in probe-off 8, probe-on 10; only or more with the probe on:
+   Cast                     nested +1  devices(on) {"''": 1}
+   Const                    nested +163  devices(on) {"''": 163}
+   Const                    top    +2  devices(on) {'/job:localhost/replica:0/task:0/device:CPU:0': 2, "''": 4, '/device:CPU:0': 3}
+   Equal                    top    +1  devices(on) {'/device:CPU:0': 1, "''": 1}
+   FloorMod                 top    +1  devices(on) {'/device:CPU:0': 1, "''": 1}
+   ReadVariableOp           top    +1  devices(on) {"''": 4}
+=== base: python jit/int64_casts.py base
+tiny probe off: {('DT_INT64', 'DT_FLOAT', 'top'): 1}
+tiny probe on:  {('DT_INT64', 'DT_FLOAT', 'top'): 1, ('DT_INT64', 'DT_INT32', 'nested'): 1}
+   only with the probe: ('DT_INT64', 'DT_INT32', 'nested') [('cond_3_while_body_N', 'gradient_tape/cond_3/while/Cast', '')]
+gru_attention probe off: {('DT_INT64', 'DT_FLOAT', 'top'): 2}
+gru_attention probe on:  {('DT_INT64', 'DT_FLOAT', 'top'): 2, ('DT_INT64', 'DT_INT32', 'nested'): 1}
+   only with the probe: ('DT_INT64', 'DT_INT32', 'nested') [('cond_4_while_body_N', 'gradient_tape/cond_4/while/Cast', '')]
+=== after: python jit/int64_only_with_probe.py after
+tiny: int64 op kinds in probe-off 8, probe-on 10; only or more with the probe on:
+   Cast                     nested +1  devices(on) {"''": 1}
+   Const                    nested +21  devices(on) {"''": 21}
+   Const                    top    +2  devices(on) {'/job:localhost/replica:0/task:0/device:CPU:0': 1, "''": 1, '/device:CPU:0': 5}
+   Equal                    top    +1  devices(on) {'/device:CPU:0': 2}
+   FloorMod                 top    +1  devices(on) {'/device:CPU:0': 2}
+   ReadVariableOp           top    +1  devices(on) {"''": 3}
+linear_indicators: int64 op kinds in probe-off 8, probe-on 10; only or more with the probe on:
+   Cast                     nested +1  devices(on) {"''": 1}
+   Const                    nested +86  devices(on) {"''": 86}
+   Const                    top    +2  devices(on) {'/job:localhost/replica:0/task:0/device:CPU:0': 2, "''": 2, '/device:CPU:0': 5}
+   Equal                    top    +1  devices(on) {'/device:CPU:0': 2}
+   FloorMod                 top    +1  devices(on) {'/device:CPU:0': 2}
+   ReadVariableOp           top    +1  devices(on) {"''": 4}
+gru_small: int64 op kinds in probe-off 8, probe-on 10; only or more with the probe on:
+   Cast                     nested +1  devices(on) {"''": 1}
+   Const                    nested +95  devices(on) {"''": 95}
+   Const                    top    +2  devices(on) {'/job:localhost/replica:0/task:0/device:CPU:0': 2, "''": 2, '/device:CPU:0': 5}
+   Equal                    top    +1  devices(on) {'/device:CPU:0': 2}
+   FloorMod                 top    +1  devices(on) {'/device:CPU:0': 2}
+   ReadVariableOp           top    +1  devices(on) {"''": 4}
+gru_attention: int64 op kinds in probe-off 8, probe-on 10; only or more with the probe on:
+   Cast                     nested +1  devices(on) {"''": 1}
+   Const                    nested +163  devices(on) {"''": 163}
+   Const                    top    +2  devices(on) {'/job:localhost/replica:0/task:0/device:CPU:0': 2, "''": 2, '/device:CPU:0': 5}
+   Equal                    top    +1  devices(on) {'/device:CPU:0': 2}
+   FloorMod                 top    +1  devices(on) {'/device:CPU:0': 2}
+   ReadVariableOp           top    +1  devices(on) {"''": 4}
+=== after: python jit/int64_casts.py after
+tiny probe off: {('DT_INT64', 'DT_FLOAT', 'top'): 1}
+tiny probe on:  {('DT_INT64', 'DT_FLOAT', 'top'): 1, ('DT_INT64', 'DT_INT32', 'nested'): 1}
+   only with the probe: ('DT_INT64', 'DT_INT32', 'nested') [('cond_3_while_body_N', 'gradient_tape/cond_3/while/Cast', '')]
+gru_attention probe off: {('DT_INT64', 'DT_FLOAT', 'top'): 2}
+gru_attention probe on:  {('DT_INT64', 'DT_FLOAT', 'top'): 2, ('DT_INT64', 'DT_INT32', 'nested'): 1}
+   only with the probe: ('DT_INT64', 'DT_INT32', 'nested') [('cond_4_while_body_N', 'gradient_tape/cond_4/while/Cast', '')]

@@ -1,0 +1,58 @@
+git rev-parse HEAD: 9272266a98a1082eef7c2a5ac618dc6506079e0b + the uncommitted pin (git diff --stat -- src: ' 1 file changed, 5 insertions(+), 1 deletion(-)') and the new test file
+test file sha256: 3aec4e3e829636930348ca7a43186feb6c2334ea1b24e83d1b06d1ca6bfc9b3d
+cmd: python -m pytest -q -p no:cacheprovider -m slow -n 3 tests/test_cpu_pins_nt354.py -rA --durations=0
+bringing up nodes...
+bringing up nodes...
+
+.........                                                                [100%]
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+tests/test_cpu_pins_nt354.py: 204 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\random.py:370: DeprecationWarning: non-integer arguments to randrange() have been deprecated since Python 3.10 and will be removed in a subsequent version
+    return self.randrange(a, b+1)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=================================== PASSES ====================================
+_ test_every_int64_mod_in_each_registered_networks_steps_asks_for_the_cpu[gru_attention-test_step] _
+[gw1] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+---------------------------- Captured stderr call -----------------------------
+2026-12-03 22:43:37.337982: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+_ test_every_int64_mod_in_each_registered_networks_steps_asks_for_the_cpu[gru_attention-train_step_probe_off] _
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+---------------------------- Captured stderr call -----------------------------
+2026-12-03 22:43:37.337973: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+_ test_every_int64_mod_in_each_registered_networks_steps_asks_for_the_cpu[gru_small-train_step_probe_on] _
+[gw2] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+---------------------------- Captured stderr call -----------------------------
+2026-12-03 22:43:37.378008: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+============================== slowest durations ==============================
+68.28s call     tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_each_registered_networks_steps_asks_for_the_cpu[gru_small-train_step_probe_on]
+57.53s call     tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_each_registered_networks_steps_asks_for_the_cpu[gru_attention-train_step_probe_on]
+44.64s call     tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_each_registered_networks_steps_asks_for_the_cpu[linear_indicators-train_step_probe_on]
+39.80s call     tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_each_registered_networks_steps_asks_for_the_cpu[gru_attention-train_step_probe_off]
+27.25s call     tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_each_registered_networks_steps_asks_for_the_cpu[linear_indicators-train_step_probe_off]
+25.55s call     tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_each_registered_networks_steps_asks_for_the_cpu[gru_small-train_step_probe_off]
+20.29s call     tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_each_registered_networks_steps_asks_for_the_cpu[gru_attention-test_step]
+7.37s call     tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_each_registered_networks_steps_asks_for_the_cpu[gru_small-test_step]
+6.17s call     tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_each_registered_networks_steps_asks_for_the_cpu[linear_indicators-test_step]
+
+(18 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ===========================
+PASSED tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_each_registered_networks_steps_asks_for_the_cpu[gru_attention-test_step]
+PASSED tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_each_registered_networks_steps_asks_for_the_cpu[gru_attention-train_step_probe_off]
+PASSED tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_each_registered_networks_steps_asks_for_the_cpu[gru_small-train_step_probe_off]
+PASSED tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_each_registered_networks_steps_asks_for_the_cpu[gru_small-train_step_probe_on]
+PASSED tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_each_registered_networks_steps_asks_for_the_cpu[linear_indicators-train_step_probe_off]
+PASSED tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_each_registered_networks_steps_asks_for_the_cpu[gru_small-test_step]
+PASSED tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_each_registered_networks_steps_asks_for_the_cpu[linear_indicators-test_step]
+PASSED tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_each_registered_networks_steps_asks_for_the_cpu[gru_attention-train_step_probe_on]
+PASSED tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_each_registered_networks_steps_asks_for_the_cpu[linear_indicators-train_step_probe_on]
+9 passed, 208 warnings in 155.41s (0:02:35)
+exit 0
