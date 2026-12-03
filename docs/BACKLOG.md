@@ -5184,7 +5184,21 @@ changes).
   - Found, not done: `hub_vision/README` still names the old `viz.js` path (the lead fixes it at merge);
     `build.py` `status_of()` shows a feature with a blocked item as «в работе» in the Sheet's rows (added to NT-347);
     the decision tips before D-066 are in English (the log's language, D-019).
-  - QA running: `qa`, worktree `D:/Разобрать/nt/qa_350`.
+  - **QA round 1 FAIL** (`qa`, Opus medium, ~207k tokens, ~10 min; `D:/Разобрать/nt/nt_qa/nt350/`): 11 of 14 met.
+    - (2) The desk's «готово с передачи смены» shows 10 against a true 1: it compares dates, not the items done since
+      the handoff commit.
+    - (11) NT-336 reads «ждёт ответа G», not «стоит», on s2.
+    - (12) 65 decision tips and several item tips are in English, and one rule chip shows raw Markdown.
+    - Also: the runs-per-week chart hides five missing weeks; `text_budget.py` ignores a page error; four P3 polish
+      points.
+  - **Repair round 1** (2026-12-03 night):
+    - the done set since the handoff is computed in `model.py`, and the page stores the done ids it showed;
+    - blocked items read «стоит» first;
+    - every shown decision and item gets a Russian title, with a build check, and `check_page.py` gets a guard against
+      English text;
+    - the weeks are continuous;
+    - `text_budget.py` fails on a page error;
+    - the P3 polish.
 - **priority / type / role:** P1 / feature / implementer; QA: `qa`
 - **area:**
   - `docs/hub/template.html`, replaced by the concept's shell;
