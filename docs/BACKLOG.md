@@ -381,7 +381,7 @@ changes).
 | [NT-349](#nt-349) | P1 | feature | implementer | done | The hub's data model (phase P0): standard schemas, one generator from repository files, tolerances, the roles registry |
 | [NT-350](#nt-350) | P1 | feature | implementer | in-progress | The new hub page (phase P1): the owner's desk, the task relay, decisions, goals and milestones, health and resources, and the team with role holders |
 | [NT-351](#nt-351) | P1 | governance | lead | done | Role holders: the owner's delegate and the newcomer test (D-079) |
-| [NT-352](#nt-352) | P3 | docs | lead | todo | Docs drift the newcomer test found: the BACKLOG index rows for NT-305 onward, and ROADMAP tracks for the training safety and accuracy work |
+| [NT-352](#nt-352) | P3 | docs | lead | done | Docs drift the newcomer test found: the BACKLOG index rows for NT-305 onward, and ROADMAP tracks for the training safety and accuracy work |
 
 ## Items
 
@@ -5207,7 +5207,19 @@ changes).
       tips.
     - The weeks are continuous; `text_budget.py` fails on a page error.
     - 33 hub model tests pass.
-  - **Re-QA running:** `qa-deep`, escalated because round 1 failed on a wrong number; worktree `D:/Разобрать/nt/qa_350b`.
+  - **Re-QA round 2** (`qa-deep`, ~231k tokens, ~13 min; `D:/Разобрать/nt/nt_qa/nt350_r2/`): FAIL on criterion 11 only.
+    - s6's RAID tips said NT-308 «(в очереди)».
+    - Criteria 2 and 12 held under independent recomputation: done since the handoff = [NT-352]; 53 Latin words, all
+      names; two injected English tips fail.
+    - P2: with the ledger present, s6 dropped the runs per week for an unlabelled calls chart.
+  - **The lead's small fixes** (574cffd0 on `nt-350`):
+    - the RAID texts call stopped items «стоит»;
+    - s6 shows the runs per week and a separate, named calls panel;
+    - the guard skips allowed names, which closes its hole;
+    - the handoff lookup reads subjects only;
+    - the D-006 and D-040 titles; the spark label.
+    - `check_page` PASS, 33 tests.
+  - **Narrow re-QA running:** `qa-deep`, worktree `D:/Разобрать/nt/qa_350c`.
 - **priority / type / role:** P1 / feature / implementer; QA: `qa`
 - **area:**
   - `docs/hub/template.html`, replaced by the concept's shell;
