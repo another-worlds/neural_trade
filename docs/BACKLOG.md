@@ -1699,7 +1699,20 @@ changes).
 
 - **status:** in-progress (2026-12-04 01:45, D-080): points (1)-(2) by `implementer-maths` (Opus max, the lead's
   reading of D-077: input and output maths) on `nt-107` from af6a22ce. Point (3), the A/B, waits for NT-329's per-arm
-  LR (D-074) and a GPU budget
+  LR (D-074) and a GPU budget.
+  - **Points (1)-(2) implemented** (Opus max, ~598k tokens, ~115 min; head f6c7f808, source 7c0d3ba9, local):
+    - `WINDOW_NORMALIZER: window_sigma` (default `window_relative`; `WINDOW_SIGMA_FLOOR` 0.05) normalises in the model
+      graph, so losses and serving are unchanged.
+    - u is the window's RMS one-bar move × sqrt(mean horizon), with stop_gradient. Price × u and variance × u² at the
+      output; direction is unchanged.
+    - A level-free sigma feature, log(u / last close), feeds the trunk, meta_adjust and the skip.
+    - Doubling every price gives bit-identical inputs and P(up), and a doubled delta and sigma.
+    - CPU check on capacity_v1's folds -96..-92: test/train input std 1.46-2.62 today, 0.88-0.94 with the switch.
+    - Default byte-identical: golden equal (atol 0), the same traced graph. Fast suite 3960 passed; `-m stability` 33;
+      ruff clean.
+    - Found: the window's 60-bar scale overstates near-term variance in volatile windows (a head must learn it; the
+      A/B checks); volume levels still shift.
+  - **QA running:** qa-deep on f6c7f808.
 - **priority / type / role:** P2 / feature / implementer
 - **area:** src/neural_trade/data/scaling.py, src/neural_trade/data/processor.py, src/neural_trade/models/gru_attention.py (a sigma input), src/neural_trade/training/trainer.py, tests/
 - **depends on:** NT-041 (units), NT-032
