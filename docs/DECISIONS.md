@@ -94,6 +94,7 @@ that extend or partly replace an entry.
 | D-078 | Owner pages put graphics first, and a text budget checks every section | owner (the budgets and the check: lead's) | |
 | D-079 | G0 approved: the hub redesign runs P0 and P1 to gate G2; roles get holders, and an agent may hold a person's role within the owner's tolerances | owner (the design of holders and delegation: lead's) | |
 | D-080 | The night of 2026-12-03/04: the whole computer until 09:00; tasks autonomously in priority order | owner (the GPU and order readings: lead's) | |
+| D-081 | Monitor thresholds v2 become the trainer's default, through a Config field | lead (owner-revocable) | |
 
 ## D-001 Stay on TensorFlow 2.10 / Keras 2 (owner, 2026-09-22)
 - **Context:** TF 2.10 is the last release with native Windows GPU support; the owner trains on a
@@ -1228,3 +1229,29 @@ that extend or partly replace an entry.
      owner's wish. NT-336's extra GPU time therefore waits for G.
   4. The night ends with the handoff: STATUS, the hub rebuilt and republished, commit, push, CI.
 - **Consequence:** STATUS (the night's plan and GPU budget, stated before the first launch); the agent ledger of the night.
+
+## D-081 Monitor thresholds v2 become the trainer's default, through a Config field (lead, 2026-12-03)
+- **Context:** NT-333's study `runs/experiments/monitor_v2/`:
+  - the SPEC 36ec1f48 came before any GPU time; v2 is 7a6a8a85, sha256 325fb159...;
+  - qa-deep PASS on criteria 2 and 3, all numbers recomputed.
+- **What v2 changes:**
+  - v2 calibrates the step and output-statistics detectors on 18 healthy cells of the default network, using real
+    10-batch windows. v1 had them from older stored runs and tiny CPU runs.
+  - No hard threshold changes.
+  - Out of sample, v2 fires on the same runs as v1 (3 of 42).
+  - `loss_spike` becomes more sensitive (15.01 to 9.949). Healthy windows reach at most 0.995 in the cells and 1.116 on
+    notebook 01's reference run, so it keeps about 9x headroom.
+- **Decision (lead's):**
+  - v2 becomes the trainer's default thresholds file, through a Config field `MONITOR_THRESHOLDS` beside
+    `MONITOR_MODE`.
+  - Stored runs keep v1 through `STORED_CONFIG_FILL` (NT-323's rule). v1 stays frozen.
+  - The edit is NT-333's implementer part (criterion 5); this entry changes no code.
+- **Not claimed:**
+  - `grad_share_*` are structural in both files; NT-356 calibrates them after NT-354.
+  - The overfitting detectors have no measured sensitivity on the default network (NT-357).
+- **Why the lead decides this:**
+  - These are training-safety defaults, not trading behaviour.
+  - D-064 and D-074 reading 3 already make thresholds pre-registered files calibrated on runs.
+  - **The owner may revoke it**; a revocation before the edit merges leaves v1 as the default.
+- **Evidence:** the REPORT with its erratum; the qa-deep report `D:/Разобрать/nt/nt_qa/nt333/`.
+

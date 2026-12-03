@@ -385,6 +385,10 @@ changes).
 | [NT-353](#nt-353) | P3 | polish | implementer | todo | Hub page follow-ups from NT-350's QA (P3) |
 | [NT-354](#nt-354) | P1 | bug | implementer-maths | in-progress | The gradient probe cannot train on the GPU: its int64 FloorMod is not pinned to the CPU |
 | [NT-355](#nt-355) | P1 | performance | implementer-maths | todo | Cut nt-037's per-step overhead in the training step without changing a number (D-018) |
+| [NT-356](#nt-356) | P2 | research | experimenter-maths | todo | Monitor thresholds v3: `grad_share_*` calibrated on probe-on runs (after NT-354) |
+| [NT-357](#nt-357) | P2 | feature | implementer-maths | todo | The overfitting detectors must be able to fire on the default network |
+| [NT-358](#nt-358) | P2 | feature | implementer | todo | The screen checks each trial's output statistics with the monitor's thresholds |
+| [NT-359](#nt-359) | P3 | feature | implementer | todo | The preflight compiles one training step on the run's device |
 
 ## Items
 
@@ -4784,7 +4788,25 @@ changes).
   - Criterion 3: the SPEC says why the screen should not carry the monitor.
   - Criterion 4 (v1's test and text gaps) is an implementer's part, still todo.
   - The trainer still loads v1. Switching is the lead's decision after QA.
-  - QA running: qa-deep on 663ee8dc.
+  - **qa-deep (Opus high, ~293k tokens, ~19 min; `D:/Разобрать/nt/nt_qa/nt333/`):** criteria 2 and 3 **PASS**.
+    - All eight changed or bound thresholds were recomputed with QA's own code, which does not import neural_trade, and
+      they match. About 20 REPORT numbers match.
+    - The replay with v1 reproduces the live alarms on 18 of 18 cells, and v2 fires nothing in sample.
+    - D-064's order holds: the SPEC and the fallback came before the pilot, and v2 was committed alone.
+    - **Criterion 1 is met by the letter only.** The SPEC named 18 probe-on runs and a pre-registered fallback, but no
+      probe-on run exists. The lead's triage: the probe-on calibration of `grad_share_*` moves to NT-356, after NT-354.
+      It is not done here.
+    - Findings:
+      - P2: no Config route selects v2. Fixed in the RUNBOOK; the route is criterion 5 below.
+      - P2: the out-of-sample interval understates the uncertainty. The REPORT now says so.
+      - P2: the overfitting detectors cannot fire on the default network's overfitting (NT-357).
+      - P2: the screen's output statistics (NT-358).
+      - P3: two REPORT slips, corrected in an erratum.
+      - P3: the preflight compiles no device step (NT-359).
+  - **Merged** (the experimenter's part; the lead's merge carries the RUNBOOK fix and the REPORT erratum).
+  - **The lead's decision (D-081):** v2 becomes the trainer's default through a Config field, as criterion 5 below.
+  - **Next: the implementer part** (criteria 4-6), `implementer-maths`, then qa-deep. It touches `core/config.py` and
+    `scripts/notebooks/build.py`, so it starts after NT-322 and NT-342 merge.
 - **priority / type / role:** P2 / research / implementer-maths (the runs and thresholds: experimenter-maths; D-077)
 - **area:** `configs/monitor_thresholds_v2.yaml` (new, frozen), `scripts/calibrate_monitor.py`, a SPEC for the runs it
   needs
@@ -4803,6 +4825,16 @@ changes).
      - `val_far_below_baseline`'s cause text gives the typical healthy epoch (+0.06 nats) beside the per-run worst median (+0.19);
      - the rounding test also covers the tiny-run thresholds;
      - the checkout replay test applies the healthy filter and the stated rate, or goes as a duplicate of the fixture test.
+  5. **The switch to v2 (D-081; added by the lead before the implementer part starts):**
+     - a Config field `MONITOR_THRESHOLDS` (`v1`, `v2` or a path; default `v2`) beside `MONITOR_MODE` selects the file,
+       and `trainer.py` passes it to `build_monitor`;
+     - `STORED_CONFIG_FILL` gets `MONITOR_THRESHOLDS: v1`, so a stored run keeps its meaning;
+     - `monitor.json` records the file and its sha256;
+     - the report caption (`evaluation/report.py`), `scripts/notebooks/build.py` and the trainer comment name the file in
+       use instead of v1 by hand;
+     - `val_far_below_baseline`'s cause text quotes the file's own healthy median (v2: +0.29 nats);
+     - a sha256 pin test for v2 beside v1's.
+  6. Fast suite, ruff, the slow live-training test; golden equal; the notebooks rebuilt through `build.py`.
 - **source:** NT-327 QA (2026-12-02).
 
 ### NT-334
@@ -5499,6 +5531,75 @@ changes).
      - This GPU time counts against NT-336's cap, so it waits for question G.
   4. Fast suite, ruff, `-m stability`, and the slow suite once in the merge batch (D-059).
 - **source:** NT-336, the lead's code read (2026-12-03 night).
+
+### NT-356
+
+**Monitor thresholds v3: `grad_share_*` calibrated on probe-on runs of the default network (after NT-354)**
+
+- **status:** todo (filed 2026-12-03 night by the lead: NT-333's criterion 1 in substance)
+- **priority / type / role:** P2 / research / experimenter-maths (SPEC, runs, thresholds); QA: qa-deep
+- **area:** `configs/monitor_thresholds_v3.yaml` (new, frozen), `runs/experiments/monitor_v3/`
+- **depends on:** NT-354 (the probe trains on the GPU), NT-333 (v2 and its implementer part)
+- **why:** NT-333 meant to calibrate the gradient-share detectors on real probe-on runs, but the probe failed on the GPU,
+  so `grad_share_*` keep structural bounds in v1 and v2.
+- **acceptance:**
+  1. A SPEC, committed alone before any GPU time, names the probe-on cells of the default network (the fold and seed
+     design and the expected sample sizes) within 3 GPU-hours. It states the probe's measured GPU cost from a pilot.
+  2. v3 is v2 plus `grad_share_*` calibrated on those cells under v1's rules. It is frozen alone (D-064) and replayed
+     against the cells. v1 and v2 stay.
+  3. Out of sample on cells no calibration used, the false-alarm rate is reported with its interval and its limits.
+- **source:** QA of NT-333 (2026-12-03).
+
+### NT-357
+
+**The overfitting detectors must be able to fire on the default network: a structural bound or a sensitivity test**
+
+- **status:** todo (filed 2026-12-03 night by the lead from qa-deep on NT-333)
+- **priority / type / role:** P2 / feature / implementer-maths (detector maths, D-077); QA: qa-deep
+- **area:** `src/neural_trade/training/monitor.py`, a new frozen thresholds file if a value changes, tests
+- **depends on:** NT-333's implementer part (the same files)
+- **why:** v2 sets `gap_growth` (1.868) and `val_far_below_baseline` (0.540) at the worst of 18 Binance cells. On the
+  reference setup, the default network's worst values are 0.047 and 0.085, so these detectors cannot fire there, and
+  neither file has a measured sensitivity (D-074 reading 4).
+- **acceptance:**
+  1. An injected overfit is caught by each of the two detectors: a test or a tiny CPU run that overfits (for example many
+     epochs on a short block) fires it, and a healthy run of the same layout does not.
+  2. The thresholds hold per layout. A layout-relative or structural bound in a new frozen file is one way; another is a
+     rule that scales with the layout's own healthy values. The report shows both the reference and the Binance timed
+     layout.
+- **source:** QA of NT-333 (2026-12-03).
+
+### NT-358
+
+**The screen checks each trial's output statistics with the monitor's thresholds**
+
+- **status:** todo (filed 2026-12-03 night by the lead; proposed by NT-333's SPEC)
+- **priority / type / role:** P2 / feature / implementer
+- **area:** `src/neural_trade/experiments/screen.py`, tests
+- **depends on:** NT-345 and NT-338 (the same file)
+- **why:** the screen does not run the monitor, and NT-333's SPEC gives the reasons. So a trial whose P(up) collapses
+  to a constant, or whose sigma collapses or explodes, passes the screen's rules. The screen checks only `finite`,
+  non-finite steps, the clipped share, the loss drop and the term shares.
+- **acceptance:** at each trial's end the screen records P(up)'s spread, sigma's range and the GRU saturation on the
+  trial's validation windows. It judges them with the thresholds file the run uses. A test with a planted collapsed
+  head fails the trial, and the cost per trial is reported.
+- **source:** NT-333's SPEC and its QA (2026-12-03).
+
+### NT-359
+
+**The preflight compiles one training step on the run's device**
+
+- **status:** todo (filed 2026-12-03 night by the lead from qa-deep on NT-333)
+- **priority / type / role:** P3 / feature / implementer
+- **area:** `src/neural_trade/training/preflight.py`, tests
+- **depends on:** NT-326 (the same file)
+- **why:** NT-333's pilot passed the preflight and failed on its first GPU step: an XLA compile error in the probe
+  (NT-354). The preflight runs on the CPU and never compiles the run's training step on its device.
+- **acceptance:** an optional preflight check (off on the CPU) compiles and runs one training step on the run's device
+  with the run's switches, the probe included, and blocks with the compiler's message on a failure. Its cost is
+  reported. A test with a planted device-only failure, for example an unpinned int64 op on the GPU, where a GPU is
+  present.
+- **source:** QA of NT-333 (2026-12-03).
 
 ## Done log
 
