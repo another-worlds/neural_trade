@@ -334,3 +334,39 @@ def test_reserved_rules_are_a_union_not_a_replacement(hm, monkeypatch):
     hits = qs["G"]["never_hits"]
     assert "delete" in hits and "gpu_over_limit" in hits
     assert hits == [i for i in order if i in hits]
+
+
+def test_done_since_handoff_compares_with_the_handoff_backlog(hm, tmp_path):
+    """NT-350 criterion 2: a first visit counts the items done now that were not done at the newest "Handoff:" commit,
+    parsed from that commit's BACKLOG by the same parser (an item done before the handoff does not count again)."""
+    import subprocess
+
+    def run(*a):
+        subprocess.run(["git", *a], cwd=tmp_path, check=True, capture_output=True)
+
+    (tmp_path / "docs").mkdir()
+    backlog = ("### NT-101\n\n**Old done**\n\n- **status:** done (2026-12-01)\n\n"
+               "### NT-102\n\n**Then todo**\n\n- **status:** todo\n\n"
+               "### NT-103\n\n**Then blocked**\n\n- **status:** blocked (2026-12-02)\n")
+    (tmp_path / "docs" / "BACKLOG.md").write_text(backlog, encoding="utf-8")
+    run("init", "-q")
+    run("-c", "user.name=t", "-c", "user.email=t@t", "add", "docs/BACKLOG.md")
+    run("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "Handoff: test")
+    run("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "later work")
+    now = {"NT-101": {"status": "done"}, "NT-102": {"status": "done"}, "NT-103": {"status": "blocked"},
+           "NT-104": {"status": "done"}}
+    got = hm.done_since_handoff(tmp_path, now)
+    assert got["ids"] == ["NT-102", "NT-104"]
+    assert re.fullmatch(r"[0-9a-f]{8}", got["commit"]) and re.fullmatch(r"20\d\d-\d\d-\d\d", got["date"])
+
+
+def test_done_since_handoff_without_history_is_empty(hm, tmp_path):
+    assert hm.done_since_handoff(tmp_path, {"NT-101": {"status": "done"}}) == {"commit": None, "date": None, "ids": []}
+
+
+def test_model_counts_done_since_the_last_handoff(model):
+    d = model["backlog"]["done_since_handoff"]
+    assert set(d["ids"]) <= set(model["backlog"]["done_ids"])
+    if d["commit"] is None:
+        pytest.skip("no Handoff: commit in this clone (shallow)")
+    assert len(d["ids"]) < len(model["backlog"]["done_ids"])

@@ -131,19 +131,24 @@ def check(page_path, shots=None):
         if not cond]
     bad += bbad
     lines.append("   " + ("PASS" if not bbad else "FAIL: " + "; ".join(bbad)))
-    vlines, vbad = visits(page_path)
-    lines += vlines
-    bad += vbad
+    for part in (visits, language):
+        plines, pbad = part(page_path)
+        lines += plines
+        bad += pbad
     return lines, bad
 
 
 def visits(page_path):
-    """6. «С прошлого визита» (criterion 2): a first visit counts from the last handoff commit; a stored visit counts from
-    that date; a reload in the same browser session keeps the reference; with the browser's storage blocked the page still
-    renders without an error and counts from the handoff. Nothing but the date is stored."""
+    """6. «С прошлого визита» (criterion 2), counted by item ids, not dates:
+    - a first visit counts the model's done_since_handoff ids (done now, not done in BACKLOG at the handoff commit);
+    - a stored visit counts today's done ids minus the ids the page stored then (nt_hub_seen_done), under that date;
+    - a reload in the same browser session keeps the reference;
+    - with storage blocked the page renders without an error and counts the handoff set.
+    The page stores only the visit date and the done ids."""
     from playwright.sync_api import sync_playwright
     uri = Path(page_path).resolve().as_uri() + "#s1"
     sub = "() => document.querySelector('.hd p').textContent"
+    num = "() => document.querySelector('[data-k=done_since]').dataset.v"
     out, bad = [], []
     with sync_playwright() as p:
         br = p.chromium.launch(channel="chrome", headless=True)
@@ -153,16 +158,20 @@ def visits(page_path):
         pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.goto(uri)
         pg.wait_for_timeout(300)
-        hand = pg.evaluate("() => DATA.handoff.date")
-        first = pg.evaluate(sub)
+        dsh = pg.evaluate("() => DATA.model.backlog.done_since_handoff")
+        done = pg.evaluate("() => DATA.model.backlog.done_ids")
+        first, n_first = pg.evaluate(sub), pg.evaluate(num)
         stored = pg.evaluate("() => ({...localStorage})")
-        pg.evaluate("() => { localStorage.setItem('nt_hub_last_visit', '2026-11-28'); sessionStorage.clear(); }")
+        drop = done[-2:]       # pretend the last visit saw everything but the two newest done ids
+        pg.evaluate("([ids]) => { localStorage.setItem('nt_hub_last_visit', '2026-11-28'); "
+                    "localStorage.setItem('nt_hub_seen_done', JSON.stringify(ids)); sessionStorage.clear(); }",
+                    [[i for i in done if i not in drop]])
         pg.reload()
         pg.wait_for_timeout(300)
-        second = pg.evaluate(sub)
+        second, n_second = pg.evaluate(sub), pg.evaluate(num)
         pg.reload()
         pg.wait_for_timeout(300)
-        third = pg.evaluate(sub)
+        third, n_third = pg.evaluate(sub), pg.evaluate(num)
         ctx.close()
         ctx = br.new_context()
         ctx.add_init_script("for (const k of ['localStorage', 'sessionStorage']) Object.defineProperty(window, k, "
@@ -172,23 +181,85 @@ def visits(page_path):
         pg.on("pageerror", lambda e: perr.append(str(e)))
         pg.goto(uri)
         pg.wait_for_timeout(300)
-        blocked = pg.evaluate(sub)
+        blocked, n_blocked = pg.evaluate(sub), pg.evaluate(num)
         ctx.close()
         br.close()
-    out.append("6. since the last visit (criterion 2):")
-    out.append(f"   first visit: '{first}' (last handoff {hand}); stored: {stored}")
-    out.append(f"   stored visit 2026-11-28: '{second}'; reload in the same session: '{third}'")
-    out.append(f"   storage blocked: '{blocked}'; page errors {perr or 'none'}")
-    want_first = "передачи смены"
-    for cond, msg in ((want_first in first, "a first visit does not count from the handoff"),
-                      (set(stored) <= {"nt_hub_last_visit"}, f"the page stores more than the visit date: {stored}"),
-                      ("прошлого визита" in second and "28 ноября" in second, "a stored visit is not the reference"),
-                      (third == second, "a reload in the same session moved the reference"),
-                      (want_first in blocked and not perr and not errs, "the page fails with storage blocked")):
+    out.append("6. since the last visit, by item ids (criterion 2):")
+    out.append(f"   handoff {dsh['commit']} ({dsh['date']}): done since then {dsh['ids']}")
+    out.append(f"   first visit: '{first}', count {n_first}; stored keys {sorted(stored)}")
+    out.append(f"   stored visit 2026-11-28 that saw all but {drop}: '{second}', count {n_second}; reload: '{third}', count {n_third}")
+    out.append(f"   storage blocked: '{blocked}', count {n_blocked}; page errors {perr or 'none'}")
+    for cond, msg in (("передачи смены" in first and int(n_first) == len(dsh["ids"]), "a first visit does not count the handoff set"),
+                      (set(stored) <= {"nt_hub_last_visit", "nt_hub_seen_done"}, f"the page stores more than the visit: {sorted(stored)}"),
+                      ("прошлого визита" in second and "28 ноября" in second and int(n_second) == len(drop),
+                       "a stored visit does not count today's done ids minus the stored ones"),
+                      ((third, n_third) == (second, n_second), "a reload in the same session moved the reference"),
+                      ("передачи смены" in blocked and int(n_blocked) == len(dsh["ids"]) and not perr and not errs,
+                       "the page fails, or does not count the handoff set, with storage blocked")):
         if not cond:
             bad.append("last visit: " + msg)
     out.append("   " + ("PASS" if not bad else "FAIL: " + "; ".join(bad)))
     return out, bad
+
+
+# 7. the page is in Russian (criterion 12): no run of LATIN_RUN or more Latin-alphabet words in any visible text or tip.
+# A token with a digit, a dot, a slash, an underscore, `=`, `$` or `-` inside (code, paths, ids, versions) breaks a run,
+# as do the names in ALLOW (proper names and fixed terms the glossary defines); <pre> and <code> are code.
+LATIN_RUN = 3
+ALLOW = {"PASS", "FAIL", "CI", "GPU", "AUC", "HAR", "MVP", "LR", "Opus", "Sonnet", "Haiku", "Binance", "BTC", "USDT",
+         "GitHub", "Explore", "Claude", "TensorFlow", "Keras", "Plotly", "MIT", "OHLCV", "EWMA", "Holm", "STATUS",
+         "DECISIONS", "BACKLOG", "ROADMAP", "RUNBOOK", "VISION", "README", "OPERATING_MODEL", "Optuna", "Spearman"}
+LATIN_JS = r"""() => {
+  const texts = [];
+  const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let n; while ((n = tw.nextNode())) { const p = n.parentElement; if (!p || p.closest('script, style, pre, code, #tip')) continue;
+    if (!p.getClientRects().length) continue; const t = n.textContent.trim(); if (t) texts.push(['text', t]); }
+  // every tip: focus each element the chart kit made focusable and read the tip it opens
+  const tip = document.getElementById('tip');
+  for (const e of document.querySelectorAll('[tabindex]')) { tip.innerHTML = ''; e.dispatchEvent(new FocusEvent('focus'));
+    const t = tip.innerText.trim(); if (t) texts.push(['tip', t]); e.dispatchEvent(new FocusEvent('blur')); }
+  return texts; }"""
+
+
+def latin_runs(text):
+    """Runs of LATIN_RUN or more consecutive Latin-alphabet words in `text`."""
+    import re
+    runs, cur = [], []
+    for tok in re.split(r"\s+", text):
+        w = tok.strip("()[]{}«»\"',.:;!?—–·•…*")
+        word = bool(re.fullmatch(r"[A-Za-z][A-Za-z'’]+", w)) and w not in ALLOW   # one letter is a label (question A)
+        if word:
+            cur.append(w)
+            continue
+        if len(cur) >= LATIN_RUN:
+            runs.append(" ".join(cur))
+        cur = []
+    if len(cur) >= LATIN_RUN:
+        runs.append(" ".join(cur))
+    return runs
+
+
+def language(page_path):
+    from playwright.sync_api import sync_playwright
+    uri = Path(page_path).resolve().as_uri()
+    found, n = [], 0
+    with sync_playwright() as p:
+        br = p.chromium.launch(channel="chrome", headless=True)
+        for w in WIDTHS:
+            pg = br.new_page(viewport={"width": w, "height": 900})
+            for m in MODULES:
+                pg.goto(uri + "#" + m)
+                pg.wait_for_timeout(350)
+                for kind, t in pg.evaluate(LATIN_JS):
+                    n += 1
+                    for r in latin_runs(t):
+                        found.append(f"{m}@{w} {kind}: '{r}' in '{t[:90]}'")
+            pg.close()
+        br.close()
+    found = sorted(set(found))
+    lines = [f"7. the page is in Russian: no run of {LATIN_RUN}+ Latin words in {n} visible texts and tips at 1440 and 390 px: "
+             + ("PASS" if not found else f"FAIL ({len(found)})")] + ["   " + f for f in found[:40]]
+    return lines, [f"English text: {f}" for f in found]
 
 
 def main(argv):

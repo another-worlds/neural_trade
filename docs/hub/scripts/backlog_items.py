@@ -14,8 +14,10 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 
 
-def parse_backlog():
-    text = (REPO / "docs" / "BACKLOG.md").read_text(encoding="utf-8")
+def parse_backlog(text=None):
+    """The items of a BACKLOG text: today's docs/BACKLOG.md, or an older one (`git show <commit>:docs/BACKLOG.md`)."""
+    if text is None:
+        text = (REPO / "docs" / "BACKLOG.md").read_text(encoding="utf-8")
     parts = re.split(r"(?m)^### (NT-\d+)\b", text)
     items = {}
     for i in range(1, len(parts) - 1, 2):

@@ -210,6 +210,21 @@ def backlog_items(root):
     return items
 
 
+def done_since_handoff(root, items):
+    """The items done in today's BACKLOG that were not done at the newest commit whose message starts with "Handoff:"
+    (NT-350 criterion 2: what a first visit to the desk counts). The older BACKLOG is read with `git show` and parsed by
+    the same parser. Without that commit or its BACKLOG (a shallow clone, as in CI) the commit and date are null and the
+    list is empty."""
+    head = git(root, "log", "-1", "--grep=^Handoff:", "--format=%H %cs").split()
+    old = git(root, "show", f"{head[0]}:docs/BACKLOG.md") if len(head) == 2 else ""
+    if not old:
+        return {"commit": None, "date": None, "ids": []}
+    bi = _load("hub_backlog_items_old", HERE / "scripts" / "backlog_items.py")
+    before = bi.parse_backlog(old)
+    ids = [k for k, v in items.items() if v["status"] == "done" and before.get(k, {}).get("status") != "done"]
+    return {"commit": head[0][:8], "date": head[1], "ids": sorted(ids, key=lambda x: int(x[3:]))}
+
+
 QID = re.compile(r"^- \*\*([A-Z]{1,2}\d*|NT-\d+)\*\* \((20\d\d-\d\d-\d\d)\)")
 
 
@@ -663,7 +678,10 @@ def build_model(repo_root=REPO):
                     # done in the RECENT_DAYS before the STATUS date
                     "done_recent": sorted([{"id": k, "date": v["date"]} for k, v in items.items()
                                            if v["status"] == "done" and (v.get("date") or "") >= recent_from],
-                                          key=lambda x: int(x["id"][3:]))},
+                                          key=lambda x: int(x["id"][3:])),
+                    # every done id (the page stores what it showed; done since a visit is the difference)
+                    "done_ids": sorted([k for k, v in items.items() if v["status"] == "done"], key=lambda x: int(x[3:])),
+                    "done_since_handoff": done_since_handoff(root, items)},
         "ledger": ledger,
         "model_table": model_table(opm),
         "facts": facts(root, status, dec, items),
