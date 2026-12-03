@@ -364,6 +364,8 @@ ITEM_TITLES = {
     "NT-345": "Смешанные строки при продолжении отбора", "NT-346": "Тест замера градиентов: расчёт в самом тесте",
     "NT-347": "Дефекты хаба", "NT-349": "Модель данных хаба", "NT-350": "Новая страница хаба",
     "NT-351": "Держатели ролей: делегат и тест новичка",
+    # work without a backlog id that the model names (tolerance use)
+    "Hub critique": "Критика хаба", "Hub vision board": "Доска видения хаба",
 }
 
 # Russian names of the MVP milestones (ROADMAP names them in English).

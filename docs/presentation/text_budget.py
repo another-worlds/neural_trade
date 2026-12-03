@@ -13,19 +13,25 @@ tabs carry 4-13 charts and a visual share of 0.23-0.55):
 
     profile  section                          words  charts  visual share
     concept  one screen of the hub concept     <=150     >=2         >=0.35
+    hub      one built module of the hub       <=150     >=2         >=0.35   (NT-350: the concept's budgets)
     board    one chapter of a vision board     <=250     >=1         >=0.30
 
 Run with the desk_venv interpreter (Playwright and the installed Chrome):
 
     D:/Разобрать/nt/desk_venv/Scripts/python.exe docs/presentation/text_budget.py concept <concept.html> [--json out]
     D:/Разобрать/nt/desk_venv/Scripts/python.exe docs/presentation/text_budget.py board <board.html> [--json out]
+    D:/Разобрать/nt/desk_venv/Scripts/python.exe docs/presentation/text_budget.py hub docs/hub/out/hub.html [--json out]
 """
 import json
 import sys
 from pathlib import Path
 
-BUDGET = {"concept": {"words": 150, "charts": 2, "share": 0.35}, "board": {"words": 250, "charts": 1, "share": 0.30}}
+BUDGET = {"concept": {"words": 150, "charts": 2, "share": 0.35}, "board": {"words": 250, "charts": 1, "share": 0.30},
+          "hub": {"words": 150, "charts": 2, "share": 0.35}}
 CONCEPT_SCREENS = [f"s{i}" for i in range(1, 11)]
+# the hub's built modules (NT-350); s3, s7 and s9 belong to phases P2 and P3 and are not built
+HUB_MODULES = ["s1", "s2", "s4", "s5", "s6", "s8", "s10"]
+SCREENS = {"concept": CONCEPT_SCREENS, "hub": HUB_MODULES}
 
 JS = r"""(root) => {
   const R = root.getBoundingClientRect();
@@ -57,8 +63,8 @@ def measure(page_path, profile):
     with sync_playwright() as p:
         br = p.chromium.launch(channel="chrome", headless=True)
         pg = br.new_page(viewport={"width": 1440, "height": 900})
-        if profile == "concept":
-            for s in CONCEPT_SCREENS:
+        if profile in SCREENS:
+            for s in SCREENS[profile]:
                 pg.goto(uri + "#" + s)
                 pg.wait_for_timeout(350)
                 rows[s] = pg.evaluate(JS, pg.query_selector("#screen"))

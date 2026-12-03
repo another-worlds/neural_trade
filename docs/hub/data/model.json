@@ -1,6 +1,6 @@
 {
  "meta": {
-  "sha": "dae10c62",
+  "sha": "565524cb",
   "date": "2026-12-03",
   "generator": "docs/hub/model.py",
   "sources": {
@@ -310,8 +310,10 @@
     }
    ],
    "recommendation": "c",
-   "delegable": true,
-   "never_hits": [],
+   "delegable": false,
+   "never_hits": [
+    "reserved_cost"
+   ],
    "items": [
     "NT-308"
    ],
@@ -598,8 +600,10 @@
     }
    ],
    "recommendation": "a",
-   "delegable": true,
-   "never_hits": [],
+   "delegable": false,
+   "never_hits": [
+    "reserved_cost"
+   ],
    "items": [
     "NT-050"
    ],
@@ -2848,278 +2852,12 @@
   }
  ],
  "agent_calls": {
-  "source": "present",
+  "source": "absent",
   "file": ".claude/agent_ledger.jsonl",
-  "with_session": 302,
-  "without_session": 3,
-  "note": "считаются только вызовы с номером сессии; записи без него — ручной запуск хука, их 3",
-  "calls": [
-   {
-    "day": "2026-10-06",
-    "agent_type": "Explore",
-    "n": 3
-   },
-   {
-    "day": "2026-10-06",
-    "agent_type": "experimenter",
-    "n": 2
-   },
-   {
-    "day": "2026-10-06",
-    "agent_type": "implementer",
-    "n": 23
-   },
-   {
-    "day": "2026-10-06",
-    "agent_type": "qa",
-    "n": 18
-   },
-   {
-    "day": "2026-10-06",
-    "agent_type": "qa-deep",
-    "n": 5
-   },
-   {
-    "day": "2026-10-07",
-    "agent_type": "experimenter",
-    "n": 1
-   },
-   {
-    "day": "2026-10-07",
-    "agent_type": "implementer",
-    "n": 9
-   },
-   {
-    "day": "2026-10-07",
-    "agent_type": "qa",
-    "n": 5
-   },
-   {
-    "day": "2026-10-07",
-    "agent_type": "qa-deep",
-    "n": 2
-   },
-   {
-    "day": "2026-10-08",
-    "agent_type": "Explore",
-    "n": 1
-   },
-   {
-    "day": "2026-10-08",
-    "agent_type": "experimenter",
-    "n": 3
-   },
-   {
-    "day": "2026-10-08",
-    "agent_type": "implementer",
-    "n": 15
-   },
-   {
-    "day": "2026-10-08",
-    "agent_type": "qa",
-    "n": 4
-   },
-   {
-    "day": "2026-10-08",
-    "agent_type": "qa-deep",
-    "n": 5
-   },
-   {
-    "day": "2026-10-09",
-    "agent_type": "Plan",
-    "n": 1
-   },
-   {
-    "day": "2026-10-09",
-    "agent_type": "implementer",
-    "n": 10
-   },
-   {
-    "day": "2026-10-10",
-    "agent_type": "implementer",
-    "n": 4
-   },
-   {
-    "day": "2026-10-11",
-    "agent_type": "experimenter",
-    "n": 2
-   },
-   {
-    "day": "2026-10-11",
-    "agent_type": "implementer",
-    "n": 20
-   },
-   {
-    "day": "2026-10-13",
-    "agent_type": "experimenter",
-    "n": 1
-   },
-   {
-    "day": "2026-10-13",
-    "agent_type": "implementer",
-    "n": 27
-   },
-   {
-    "day": "2026-10-13",
-    "agent_type": "qa",
-    "n": 3
-   },
-   {
-    "day": "2026-10-13",
-    "agent_type": "qa-deep",
-    "n": 1
-   },
-   {
-    "day": "2026-10-14",
-    "agent_type": "implementer",
-    "n": 2
-   },
-   {
-    "day": "2026-10-15",
-    "agent_type": "implementer",
-    "n": 7
-   },
-   {
-    "day": "2026-10-16",
-    "agent_type": "implementer",
-    "n": 4
-   },
-   {
-    "day": "2026-10-16",
-    "agent_type": "qa",
-    "n": 4
-   },
-   {
-    "day": "2026-10-17",
-    "agent_type": "experimenter",
-    "n": 10
-   },
-   {
-    "day": "2026-10-17",
-    "agent_type": "implementer",
-    "n": 2
-   },
-   {
-    "day": "2026-10-18",
-    "agent_type": "experimenter",
-    "n": 1
-   },
-   {
-    "day": "2026-10-23",
-    "agent_type": "implementer",
-    "n": 24
-   },
-   {
-    "day": "2026-10-23",
-    "agent_type": "qa",
-    "n": 20
-   },
-   {
-    "day": "2026-10-23",
-    "agent_type": "qa-deep",
-    "n": 4
-   },
-   {
-    "day": "2026-10-24",
-    "agent_type": "implementer",
-    "n": 2
-   },
-   {
-    "day": "2026-11-27",
-    "agent_type": "experimenter",
-    "n": 3
-   },
-   {
-    "day": "2026-11-27",
-    "agent_type": "implementer",
-    "n": 2
-   },
-   {
-    "day": "2026-11-27",
-    "agent_type": "qa",
-    "n": 2
-   },
-   {
-    "day": "2026-11-28",
-    "agent_type": "qa-deep",
-    "n": 1
-   },
-   {
-    "day": "2026-11-28",
-    "agent_type": "tracker",
-    "n": 1
-   },
-   {
-    "day": "2026-12-01",
-    "agent_type": "Explore",
-    "n": 2
-   },
-   {
-    "day": "2026-12-01",
-    "agent_type": "experimenter",
-    "n": 1
-   },
-   {
-    "day": "2026-12-01",
-    "agent_type": "implementer",
-    "n": 2
-   },
-   {
-    "day": "2026-12-01",
-    "agent_type": "qa-deep",
-    "n": 1
-   },
-   {
-    "day": "2026-12-02",
-    "agent_type": "experimenter",
-    "n": 2
-   },
-   {
-    "day": "2026-12-02",
-    "agent_type": "implementer",
-    "n": 6
-   },
-   {
-    "day": "2026-12-02",
-    "agent_type": "qa",
-    "n": 2
-   },
-   {
-    "day": "2026-12-02",
-    "agent_type": "qa-deep",
-    "n": 3
-   },
-   {
-    "day": "2026-12-03",
-    "agent_type": "Explore",
-    "n": 1
-   },
-   {
-    "day": "2026-12-03",
-    "agent_type": "experimenter-maths",
-    "n": 1
-   },
-   {
-    "day": "2026-12-03",
-    "agent_type": "implementer",
-    "n": 8
-   },
-   {
-    "day": "2026-12-03",
-    "agent_type": "implementer-maths",
-    "n": 1
-   },
-   {
-    "day": "2026-12-03",
-    "agent_type": "qa",
-    "n": 9
-   },
-   {
-    "day": "2026-12-03",
-    "agent_type": "qa-deep",
-    "n": 8
-   }
-  ]
+  "with_session": 0,
+  "without_session": 0,
+  "note": "журнал агентов локальный и не в git; здесь его нет",
+  "calls": []
  },
  "backlog": {
   "counts": {
