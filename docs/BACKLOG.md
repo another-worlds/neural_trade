@@ -4699,9 +4699,16 @@ changes).
     - The overfit's k = 67 block is a real fragility: NLL blows up as h1's sigma shrinks. A median of the last 3 steps
       would have avoided it.
   - **Two failures at the same step: the share-bound design goes to the owner (question K).**
-  - **The fallback fixed before round 2 is applied:** the share check records and warns but does not block. The
-    floors and every other check keep blocking. The same `implementer-maths` is making that change, then a narrow
-    re-QA.
+  - **The fallback fixed before round 2 is applied** (the same `implementer-maths`, ~35 min; c409a66f, pushed):
+    - share findings (`gradient_share`, `gradient_group`) are `warning`s, recorded with their values, and never block;
+    - floors, loss at initialisation, units, overfit, families, indicator outputs and census errors still block;
+    - v4 and every threshold are unchanged;
+    - 9 new or changed tests fail on 87b9a1b5, and qa-deep's three draws are fixtures that now pass with warnings;
+    - 88 targeted tests, 3 slow maths tests (two passed only on re-run, the cause not captured) and `-m stability`
+      32 pass; ruff clean.
+    - **The cost:** 3 of the 24 required defects (Casimir ×1000, vac_overflow ×1000, t_perp ×100) are caught only by
+      share bounds, so now they only warn.
+  - **Narrow re-QA of the fallback running** (the round-2 qa-deep).
 - **priority / type / role:** P1 / feature / implementer-maths (D-077)
 - **area:**
   - `src/neural_trade/training/preflight.py`;
