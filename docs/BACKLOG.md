@@ -351,7 +351,7 @@ changes).
 | [NT-319](#nt-319) | P2 | feature then research | lead | todo | Adopt the HAR conformal scale (`CONFORMAL_SCALE: har`, branch nt-tactical-harscale) through QA and a paired study |
 | [NT-320](#nt-320) | P2 | research | implementer then experimenter | todo | An unsigned target head: barrier-hit and big-move probabilities |
 | [NT-321](#nt-321) | P2 | research then feature | experimenter | done | A precomputed indicator bank: EMAs on a log grid of periods, computed once per dataset; learned periods by interpolation |
-| [NT-322](#nt-322) | P2 | bug (tests) | implementer | in-progress | NT-307 follow-ups: the logistic start without a zero deep kernel, and three test gaps |
+| [NT-322](#nt-322) | P2 | bug (tests) | implementer | done | NT-307 follow-ups: the logistic start without a zero deep kernel, and three test gaps |
 | [NT-323](#nt-323) | P1 | feature | implementer | done | Shipped defaults: the hygiene bundle (D-073) |
 | [NT-324](#nt-324) | P3 | feature | implementer | todo | Scenario runs interleave arms within each fold, so per-step speed can be compared inside a study |
 | [NT-325](#nt-325) | P1 | feature | implementer | done | Training contract, part 1: the configuration (the effective config equals the requested one; every knob has an effect) |
@@ -374,7 +374,7 @@ changes).
 | [NT-342](#nt-342) | P2 | bug | implementer | in-progress | NT-328 follow-ups: a Stop during evaluation, the alarm-stop state, and small figure and doc fixes |
 | [NT-343](#nt-343) | P2 | test | implementer | todo | The notebook generator: a check for undefined names in generated code |
 | [NT-344](#nt-344) | P3 | bug | implementer | todo | rv_gauss gives sigma 1e-12 on a bar with zero trailing variance |
-| [NT-345](#nt-345) | P2 | bug | implementer | in-progress | A resumed screen mixes rows with and without the variance context under one stale record |
+| [NT-345](#nt-345) | P2 | bug | implementer | done | A resumed screen mixes rows with and without the variance context under one stale record |
 | [NT-346](#nt-346) | P3 | test | implementer | todo | The probe-value test compares against a Windows fixture: compute the old probe in the test instead |
 | [NT-347](#nt-347) | P2 | bug | lead | todo | The hub's live defects found by its critique (recs 7 and 8, and the question ages) |
 | [NT-348](#nt-348) | P2 | test infrastructure | implementer | todo | CI's `unit` job takes 40-53 minutes, against about 18 in OPERATING_MODEL: the 30-minute clause trips on every push |
@@ -4393,7 +4393,7 @@ changes).
 
 **NT-307 follow-ups: the logistic start without a zero deep kernel, and three test gaps**
 
-- **status:** in-progress (2026-12-03 22:25, D-080): `implementer` (Opus medium) on `nt-322` from 76a932b1. Implemented
+- **status:** done (2026-12-04). Was: in-progress (2026-12-03 22:25, D-080): `implementer` (Opus medium) on `nt-322` from 76a932b1. Implemented
   (~223k tokens, ~45 min by the clock; head 93bb3cdd, code 545e31e8, local):
   - `validate` refuses `logistic` without the zero deep kernel; the default is unchanged;
   - a scan of 40 scenarios and 630 stored configs finds 0 refused;
@@ -4410,8 +4410,8 @@ changes).
       zero init off also pin `glorot`;
     - mutations c2, a3 and a5 each fail exactly the named test;
     - the out-of-list test edit is acceptable: those tests assert structure, not the skip's start.
-  - **Merged** as db83267f. The code equals the QA'd 93bb3cdd; TESTING_DOCUMENTATION.md was regenerated. **Done when CI
-    is green.**
+  - **Merged** as db83267f. The code equals the QA'd 93bb3cdd; TESTING_DOCUMENTATION.md was regenerated. Lead's fast suite on the merged head a9544a4a: 3853 passed, with 1 memory failure that passes alone. **CI green on edf37d3e** (run 47182589002).
+    **Done.**
 - **priority / type / role:** P2 / bug (tests) / implementer
 - **area:** `src/neural_trade/core/config.py` (validate), `src/neural_trade/models/layers/direction_skip.py`,
   `tests/test_direction_skip_init.py`
@@ -5112,7 +5112,8 @@ changes).
     - the picker skips `runs/impl_logs`;
     - fast suite on d219a3a9: 3843 passed, no failure; ruff clean.
   - **Merged** as 21677794. The code equals the QA'd d219a3a9; TESTING_DOCUMENTATION.md was regenerated.
-  - Notebook 10 is re-executed by the lead's routine. **Done when it is committed and CI is green.**
+  - The notebook routine ran: notebook 10 was re-executed (54c56212), `check.py` passed (61 figures clean), and the two
+    changed views were looked at. Lead's fast suite on the merged head a9544a4a: 3853 passed, with 1 memory failure that passes alone. **CI green on edf37d3e** (run 47182589002). **Done after the batch's slow suite (D-059).**
 - **priority / type / role:** P2 / bug / implementer
 - **area:** `src/neural_trade/notebook/live_panel.py`, `notebook/session.py`, `telemetry/run_view.py`,
   `visualization/live_training.py`, `docs/guide/reading-figures.md`, tests
@@ -5181,7 +5182,7 @@ changes).
 
 **A resumed screen mixes rows with and without the variance context under one stale record**
 
-- **status:** in-progress (2026-12-03 night, D-080): `implementer` (Opus medium) on `nt-345` from 8cd243ae. Implemented (the
+- **status:** done (2026-12-04). Was: in-progress (2026-12-03 night, D-080): `implementer` (Opus medium) on `nt-345` from 8cd243ae. Implemented (the
   resumed run: ~246k tokens, ~28 min; code 4a052f8d, log 257845bc, pushed):
   - a resume whose spec records under the screen's name trained another `VARIANCE_CONTEXT` is refused before anything
     is written (a `ScreenError`; the CLI exits 2);
@@ -5198,8 +5199,7 @@ changes).
     - **Refuted in its reason:** pinning all six D-073 keys does not restore a stored screen's trial keys either.
       `config_identity` hashes only fields that differ from today's defaults, so no pin can reproduce a key stored
       before D-073. The refusal's advice to pin is wrong for such records (P2, NT-360).
-  - **Merged** as 8d7d9dbd. The code equals the QA'd 4a052f8d, so there was no lead suite (D-060). **Done when CI is
-    green.**
+  - **Merged** as 8d7d9dbd. The code equals the QA'd 4a052f8d. Lead's fast suite on the merged head a9544a4a: 3853 passed, with 1 memory failure that passes alone. **CI green on edf37d3e** (run 47182589002). **Done.**
 - **priority / type / role:** P2 / bug / implementer
 - **area:** `src/neural_trade/experiments/screen.py` (around lines 1408-1411, the trial key, `merge_results`), tests
 - **depends on:** NT-331 (merged)
