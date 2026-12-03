@@ -6035,7 +6035,17 @@ changes).
 
 **The rescore, the run report and the notebooks read stored predictions without the alignment and leak checks**
 
-- **status:** in-progress (2026-12-04 01:52, D-080): `implementer` (Opus medium) on `nt-367` from e5dc2db5. Filed 2026-12-04 night by the lead, from QA of NT-310
+- **status:** in-progress (2026-12-04 01:52, D-080): `implementer` (Opus medium) on `nt-367` from e5dc2db5. Filed 2026-12-04 night by the lead, from QA of NT-310.
+  - **Implemented** (~242k tokens, ~155 min; head 0dd86768, local):
+    - the rescore, the run report and notebook 09 rebuild the run's blocks (cached per data file and fold) and run the
+      anchor check and the future guard;
+    - planted shifted or leaked files are refused, naming the run, with no leaderboard written (19 tests; 16 fail on
+      the base);
+    - three scenarios rescore with identical outputs; the check costs about 4-5 s per cell under load;
+    - fast suite 3974 passed, with notebook 09 unexecuted as expected; ruff clean.
+    - Trade-off: these readers now need the run's data file.
+    - Found, not done: the desk lab reader and `scripts/presentation/extract*.py` still read without checks.
+  - **QA running:** `qa`; notebook 09 is the lead's to execute after the merge.
 - **priority / type / role:** P2 / bug / implementer
 - **area:** `src/neural_trade/experiments/rescore.py` (about 266-267), `src/neural_trade/notebook/run_report.py`
   (about 51-52), `scripts/notebooks/build.py` (about 832), tests
