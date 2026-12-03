@@ -399,6 +399,7 @@ changes).
 | [NT-367](#nt-367) | P2 | bug | implementer | in-progress | The rescore, the run report and the notebooks read stored predictions without the alignment and leak checks |
 | [NT-368](#nt-368) | P3 | feature | implementer-maths | todo | The future-information guard catches only gross leaks; the alignment message hides the differing field (P3) |
 | [NT-369](#nt-369) | P2 | bug | implementer-maths | todo | The indicator layer turns 1e-6 input noise into jumps of about 100 on two channels |
+| [NT-370](#nt-370) | P2 | bug | experimenter-maths | todo | Monitor v2's false-alarm rate out of sample: `p_up_collapsed` on the reference layout, and the k = 0 rule on held-out cells |
 
 ## Items
 
@@ -5820,8 +5821,18 @@ changes).
     - Criterion 2: false alarms 0/18 and 0/18 on NT-333's cells, 0/40 and 0/44 on healthy reference runs.
     - Criterion 3: fast suite passed (3 stale tests fixed and re-run); golden equal with v2 and v3.
     - Found, not done (P2): the step detectors never run when an epoch has fewer than 10 batches.
-  - **Running in parallel:** qa-deep on 62c32ca7, and an `experimenter` GPU run (cap 30 GPU-minutes): a full-block
-    reference run of 40 epochs with no early stopping, under v3, to see whether `val_far` can fire at all.
+  - **qa-deep** (Opus high, ~150k tokens, ~55 min; `D:/Разобрать/nt/nt_qa/nt357/`):
+    - **Criterion 1: FAIL as written.** The gap_growth half is met; the val_far half is not.
+    - **The rest passes:**
+      - the D-064 order was verified by timestamps, and the addendum came before its run;
+      - QA recomputed every v3 number independently, and the 0.25-nat bound checks out (E[softplus(z)] − ln 2 at
+        s = 1.56 is 0.248);
+      - layout matching is correct on every shipped scenario;
+      - the default stays v2, and golden is equal.
+    - The step-detector gap is confirmed (P2).
+    - New P2s on v2: NT-370.
+  - **The lead waits for the GPU injection** (full block, 40 epochs, no early stopping; `experimenter`, running) before
+    ruling on criterion 1. The criterion is not re-scoped after results.
 - **priority / type / role:** P2 / feature / implementer-maths (detector maths, D-077); QA: qa-deep
 - **area:** `src/neural_trade/training/monitor.py`, a new frozen thresholds file if a value changes, tests
 - **depends on:** NT-333's implementer part (the same files)
@@ -6100,6 +6111,26 @@ changes).
   3. The default's numbers change only where the guard binds: golden, or a stated diff with its reason, and the A/B
      rule if a default number moves (D-025).
 - **source:** qa-deep on NT-107 (2026-12-04).
+
+### NT-370
+
+**Monitor v2's false-alarm rate out of sample: `p_up_collapsed` on the reference layout, and the k = 0 rule on held-out cells**
+
+- **status:** todo (filed 2026-12-04 night by the lead, from qa-deep on NT-357)
+- **priority / type / role:** P2 / bug / experimenter-maths (thresholds from run statistics, D-077)
+- **area:** a new frozen thresholds file if values change (D-064), `scripts/calibrate_monitor.py`, the study folder
+- **depends on:** NT-357 (the layouts)
+- **why:** qa-deep on NT-357 (`D:/Разобрать/nt/nt_qa/nt357/`).
+  1. Under the default v2, `p_up_collapsed` fires on 6 of 44 healthy reference runs (13.6% against the 5% rule; minima
+     0.0144-0.0190 against 0.02). All six are old-code runs from NT-336's bisection. NT-333's REPORT had noted it.
+  2. On the 24 held-out funnel cells, v2's binance_timed `gap_growth` and `val_far_below_baseline` each fire on 2
+     (limit 1). The worst-of-18 rule (k = 0) exceeds its stated rate out of sample.
+- **acceptance:**
+  1. A SPEC before any change states the rule for k at small n, for example more cells or a smoothed order statistic.
+  2. Each detector's out-of-sample rate is within the stated budget on cells no calibration used, or the budget is
+     restated with its interval.
+  3. Any new file is frozen alone; v1-v3 stay.
+- **source:** qa-deep on NT-357 (2026-12-04).
 
 ## Done log
 
