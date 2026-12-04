@@ -902,8 +902,8 @@ class CustomTrainModel(models.Model):
         - it forwards with ``training=False`` (no dropout / stochastic-layer draw), so probing
           never perturbs the legacy stateful-RNG stream the rest of training depends on - the
           model reaches the same weights after N steps whether or not the probe is on;
-        - it snapshots and restores ``self._mask_counters`` around its own ``custom_loss`` call,
-          so this extra forward pass does not double-count a step ``train_step``'s own call
+        - it snapshots ``self._mask_counters`` before the row loop and restores them after it, so its
+          ``custom_loss`` calls (one per row) do not count again a step ``train_step``'s own call
           already counted.
         """
         groups = self._probe_groups_of()
