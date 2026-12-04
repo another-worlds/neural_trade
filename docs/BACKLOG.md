@@ -408,6 +408,7 @@ changes).
 | [NT-376](#nt-376) | P2 | bug | implementer | todo | Some tests use TF random ops before any seed and pass only after another test has seeded their worker |
 | [NT-377](#nt-377) | P2 | performance | implementer-maths | todo | The finite-gradient guard runs one IsFinite and one All per gradient each step; one check over all gradients gives the same answer |
 | [NT-378](#nt-378) | P2 | performance | implementer-maths | todo | A sweep trial's preflight still takes about 37 seconds: the maths check runs for every configuration |
+| [NT-379](#nt-379) | P3 | test | implementer | todo | CI's per-push suite never makes a mask counter fire: the golden record has every `masked_*` at 0 |
 
 ## Items
 
@@ -5160,6 +5161,10 @@ changes).
   `val_gauss_dir_f1_h1` bit patterns, 1 ULP apart; with it off, every build agreed. That contradicts
   `utils/seeding.set_arithmetic_rewrite`'s docstring for close-only configs. The harness tiny cell is close-only, so
   it trains with the rewrite on: a likely cause of this item, not shown for `val_loss`.
+- **more evidence (2026-12-04, qa-deep on NT-355, `D:/Разобрать/nt/nt_qa/nt355/tiny/base_rwon_s1*.npz`):** with the
+  rewrite on, the unchanged base gave a 1-ULP different `train_gauss_dir_f1_h0` across processes at
+  `PYTHONHASHSEED=0`, under heavy load. That contradicts `src/neural_trade/utils/seeding.py:28-30`. Grappler timeouts
+  under load are a possible cause, not checked.
 - **why:** NT-335 round 2 (`nt-335` 3530ba06, `runs/impl_logs/nt-335/round2/`). The same harness tiny cell, probe off,
   in fresh processes: `val_loss` is 188.7286376953125 in 8 runs of 10 and 188.72866821289062 (2 float32 ULP more) in 2,
   while the weights after the build, the fits, calibration and training and the 183 other logged keys, every `val_*`
@@ -5915,8 +5920,21 @@ changes).
       and gradient health −355), `test_step` 11,014 → 10,653;
     - criterion 4: fast suite 4120 passed, `-m stability` 45 passed, ruff clean. An early parallel run had 3
       failures that passed alone; their error text was lost.
-  - QA: `qa-deep` on 3c3a3010, running. Findings: NT-377 (P2, the finite-gradient guard), a hypothesis for NT-337
-    (the arithmetic rewrite), a stale comment in `metrics/tf_direction.py` (the lead fixes it at the merge).
+  - **QA PASS** on criteria 1, 2 and 4 (`qa-deep`, Opus high, 260k tokens, 142 tool calls, about 94 minutes;
+    `D:/Разобрать/nt/nt_qa/nt355/`):
+    - golden, zero tolerance: the wide record 466/466 equal on the base and the head; a close-only record QA made on
+      the base (the arithmetic rewrite on) also verifies on the head;
+    - QA's own tiny runs from each commit's own `src`, NaN injected and the clip on: base equals head bit for bit
+      with the rewrite off (masks on and strict, 708/708 arrays) and with the probe on (833/833). With the rewrite
+      on and strict, one key differed by 1 ULP, as it does between base runs (NT-337);
+    - the test's base copy is verbatim; QA's four mutations are each caught (the golden is blind to the mask one:
+      NT-379);
+    - ops by QA's own count: train −586 (masks −148, contrib −83, clip −355), test −361;
+    - fast suite 4120 passed, `-m stability` 45 passed, ruff clean. The implementer's three early failures did not
+      reproduce; one other test failed once on the memory trap and passes alone.
+  - **Merged** locally as 20257183 with the lead's comment fix in `metrics/tf_direction.py`. It is pushed with
+    NT-338 after the merge batch's fast and slow suites (D-059). The item stays in progress: criterion 3, the GPU
+    timing, waits for question G.
 - **priority / type / role:** P1 / performance / implementer-maths (the training step, D-077); QA: qa-deep
 - **area:** `src/neural_trade/training/custom_model.py` (`train_step`, `_Accum`, `_update_epoch_metrics`),
   `src/neural_trade/losses/functions.py` (`_finite_or_zero`), tests
@@ -6529,6 +6547,22 @@ changes).
      stated.
   3. No check that blocks today stops blocking for a verdict study or a single run.
 - **source:** the NT-338 implementer (2026-12-04).
+
+### NT-379
+
+**CI's per-push suite never makes a mask counter fire: the golden record has every `masked_*` at 0**
+
+- **status:** todo (filed 2026-12-04 by the lead, from qa-deep on NT-355)
+- **priority / type / role:** P3 / test / implementer
+- **area:** tests (a fast test through the real `train_step`)
+- **why:** qa-deep on NT-355 (`D:/Разобрать/nt/nt_qa/nt355/`). Every `masked_*` key is 0 in `golden_nt312.npz`, so the
+  golden verify cannot see mask counting: QA's mutant that drops the `crps_loss` tally passed it. The tests that make
+  the counters fire, `tests/test_step_bookkeeping.py`'s training comparisons, are slow-marked: they run under
+  `-m stability` and in the slow suite, not in CI's per-push suite.
+- **acceptance:** a fast test (seconds) trains a few steps through the real `train_step` with NaN injected into two
+  loss terms, one with several guard sites, and asserts the exact `masked_*` counts; QA's mutant (the `crps_loss` tally
+  dropped) fails it.
+- **source:** qa-deep on NT-355 (2026-12-04).
 
 ## Done log
 

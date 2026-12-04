@@ -84,8 +84,9 @@ PIT_N_BINS = 200
 #: the live ``model.lambda_*`` variables, mirroring the ``total = (...)`` formula in
 #: ``losses/functions.py`` term for term; their sum equals ``loss``/``val_loss`` within 1e-4
 #: relative (``tests/test_custom_loss.py``). Accumulated via ``CustomTrainModel._contrib_means``
-#: (plain ``_Accum`` objects, NOT ``tf.keras.metrics.Mean``/``STEP_MEAN_KEYS``: a ``Metric`` is a
-#: ``tf.Module`` and would shift ``model.submodules`` - QA repair round 1, see ``_Accum``'s
+#: (one ``_AccumGroup``, a ``[2, len(CONTRIB_KEYS)]`` Variable updated once per step since NT-355,
+#: NOT ``tf.keras.metrics.Mean``/``STEP_MEAN_KEYS``: a ``Metric`` is a ``tf.Module`` and would
+#: shift ``model.submodules`` - QA repair round 1, see ``_Accum``'s
 #: docstring), updated every step, train and val alike (not gated by ``TRAIN_METRICS_EVERY`` the
 #: way the rest of the training diagnostics are), so their sum matches ``loss``/``val_loss`` over
 #: exactly the same steps.
