@@ -5958,6 +5958,7 @@ changes).
     - slow: 65 passed, 1 failed and 1 error; census tests 28 passed and 2 failed (`slow_0468194b.log`). Every
       failure was a `ResourceExhaustedError` while other agents ran, and all four passed alone
       (`slow_0468194b_rerun_alone.log`).
+    - Pushed in abb74e01; CI green (run 47318098901).
 - **priority / type / role:** P1 / performance / implementer-maths (the training step, D-077); QA: qa-deep
 - **area:** `src/neural_trade/training/custom_model.py` (`train_step`, `_Accum`, `_update_epoch_metrics`),
   `src/neural_trade/losses/functions.py` (`_finite_or_zero`), tests
@@ -6476,6 +6477,8 @@ changes).
       and 10.5.
     - Push 3 of 5: run 47300518886 on d6389b6c, green. The stage took 17.3 minutes; the shards 6.3, 7.5, 16.6, 11.2
       and 8.6.
+    - Push 4 of 5: run 47318098901 on abb74e01, green. The stage took 14.4 minutes; the shards 8.6, 8.0, 12.0, 13.8
+      and 10.5.
   - QA's findings: NT-375 (P3: the refresh tool and the data-file count) and NT-376 (P2: tests that use TF random
     ops before any seed).
 - **priority / type / role:** P1 / infra / implementer; QA: `qa` (P1)
