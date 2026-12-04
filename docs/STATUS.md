@@ -1,27 +1,24 @@
 # Status
 
-_Rewritten at the end of every session by the `/handoff` skill. Last update: 2026-12-04 morning (the night of D-080,
-2026-12-03 20:09 to 2026-12-04 09:00)._
+_Rewritten at the end of every session by the `/handoff` skill. Last update: 2026-12-04 evening (the day after the night
+of D-080; paused at 18:50 for the owner's Visum run, see "In progress / blocked")._
 
 ## Where things stand
 
 - **Branch** `remediation/plan` (master untouched at 7002a71; D-054). **Working copy `D:/Разобрать/nt/neural_trade`**: the
   editable install points at the deleted `D:/nt` path, so every command sets `PYTHONPATH=<checkout>/src` (question A).
-- **CI:** green on 82926fbc (run 47338194775), with NT-338 and NT-373 merged; green on 001691d2 (run 47325337315);
-  green on aff1649f (run 47322866675), with NT-370 merged, 10.7 minutes
-  in five shards; green on abb74e01 (run
-  47318098901), with NT-355 merged, 14.4 minutes; green on d6389b6c (run
-  47300518886), 17.3 minutes; green on 16a71769 (run 47292462364), 14.3 minutes; green on 6b69b05c (run 47280505050), the
-  first run in five shards (NT-374): 15.7 minutes from the first shard to the coverage job, against 31-57 minutes for
-  the single job before. Before it: green on ef81d2c0 (run 47271438939)
-  and green on 8aa28df9 (run 47257707932). CI on 31c0c791 failed (run 47251816719): the hub model could not parse this
-  line; 8aa28df9 fixed it. On ae0a671e (docs and hub data only), run 47262900039 was cancelled at the old 60-minute
-  limit, with no test failed.
+- **CI:** green on 82926fbc (run 47338194775), with NT-338 and NT-373 merged; green on aff1649f (run 47322866675),
+  with NT-370 merged. Since NT-374 the tests run in five shards: 10.7-17.3 minutes against 31-57 before. CI on
+  31c0c791 failed (run 47251816719): the hub model could not parse this line; 8aa28df9 fixed it.
 - **Final suites on fa61730e** (NT-329 and NT-357 merged): fast 4111 passed; slow 63 passed plus 30 census, and one
   load flake that passes alone (NT-337's kind). NT-354, merged after, ran its slow probe tests on its branch.
 - **The batch's suites on 5d45614d** (`D:/Разобрать/nt/nt_qa/night_1204/`): fast suite 4036 passed; slow suite 64 passed
   plus 30 census tests (D-059); ruff clean. Golden: refactors now verify against the wide record `golden_nt312.npz`.
-- **Model quality** (unchanged tonight): the default network is the hygiene bundle (D-073). Its direction is level with a
+- **Money (D-084, experiment 1, `runs/experiments/vol_sizing_s1/`):** the default strategy trades 46 times a day with a
+  gross edge of 0.48 bps per round trip; at 10 bps per side it loses about half its equity per 10-day block (question
+  L). Sizing by predicted volatility cuts risk 7-10% per unit of exposure but does not pay off, and the network's sigma
+  is worse than HAR's for it. Experiment 2 (NT-388, fewer trades on large predicted moves) is paused mid-run.
+- **Model quality:** the default network is the hygiene bundle (D-073). Its direction is level with a
   13-feature logistic on the same bars, not above it; its variance head loses to HAR and rv_gauss (NT-309). New
   tonight, behind a switch (default unchanged): `WINDOW_NORMALIZER: window_sigma` (NT-107). It removes the input scale
   shift that acc_recheck C1 blamed for the variance head's under-dispersion: test/train input std went from 1.46-2.62
@@ -35,15 +32,33 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
     now trains on the GPU (NT-354).
 - **Determinism (D-082):** `DETERMINISTIC_GRU` gives bit-identical runs across processes (NT-312), at about +34% per
   step (indicative). Verdict studies use it in every arm; screens, sweeps and the default stay fast.
-- **Speed (D-018):** the step is 4.7% slower than on 2026-10-04 (NT-336). The lead's code read names nt-037's per-step
-  counters and duplicate norms; the CPU fix is NT-355, and its timing needs question G.
+- **Speed (D-018):** the step was 4.7% slower than on 2026-10-04 (NT-336). NT-355, merged, removes 586 of 23,323 ops
+  per training step with every number bit-identical; its timing, and NT-336's, need question G.
 - **Known defects:**
   - dollar units without the switch (NT-107's A/B);
-  - with the probe on, gru_attention's training leaves the probe-off trajectory after the first probed step (NT-373);
-  - the indicator layer amplifies 1e-6 input noise on two channels (NT-369);
+  - the indicator layer amplifies 1e-6 input noise on two channels (NT-369, paused mid-work);
+  - after a masked step, `contrib_*` and `probe_*` epoch means are NaN (NT-385, implemented, its QA paused), and so are
+    `crps_h*` and `soft_ece_h*` (NT-387);
   - `val_loss` flips 2 float32 ULP between processes (NT-337).
 - **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070), in deterministic
   mode (D-082).
+
+## Done today (2026-12-04, 09:00 to 18:50)
+
+- **Done, QA PASS and CI green:** NT-354 and NT-357 (closed on 8aa28df9); NT-370 (the monitor's rates out of
+  sample; D-083 keeps v2); NT-338 (the census follow-ups, after one repair round); NT-373 (the probe changes no state
+  training reads: Grappler's arithmetic rewrite caused the drift).
+- **Merged, one part open:** NT-374 (CI in five shards; the live annotation on GitHub is still unseen); NT-355 (-586
+  ops per training step; its GPU timing waits for question G).
+- **The owner:** confirmed the direction and asked for fast, bold and realistic experiments with a material payoff
+  (D-084, with a note: the foundation keeps its full scope); `docs/qa/2026-12-04-status-feedback.md`.
+- **Experiments (D-084):** experiment 1, `vol_sizing_s1`, is done (see "Money" above); experiment 2, NT-388, is paused.
+- **Decisions:** D-083, D-084. **Asked:** question L.
+- **Filed:** NT-374 to NT-388. **GPU:** NT-370 2.81 GPU-h.
+- **Machine:** at 18:50 four agents at once filled C: through the page file; the lead stopped them (RUNBOOK "Traps on
+  this machine": at most two agents with TensorFlow work at once).
+- **Agent ledger** (harness tokens): 18 agent runs and about 6 million tokens, not counting the share of the four
+  runs stopped at 18:50. Each item's BACKLOG line has its own.
 
 ## Done tonight (2026-12-03 20:09 to 2026-12-04 09:00, D-080)
 
@@ -90,7 +105,7 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
     - NT-385's qa-deep;
     - NT-388's experimenter.
     Each item's BACKLOG line says what is committed and what is in progress.
-- **Running at handoff:** none.
+- **Running at handoff:** none (paused, above).
 - **Merged at the end of the night; CI is green on them (the CI line above):**
   - NT-354 (done): the probe trains on the GPU. It took two repairs, after a determinism kernel and then GPU memory; criterion
     5 passes on the GPU.
