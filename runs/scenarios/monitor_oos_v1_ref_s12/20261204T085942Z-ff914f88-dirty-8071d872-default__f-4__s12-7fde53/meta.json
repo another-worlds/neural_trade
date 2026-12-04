@@ -1,0 +1,136 @@
+{
+  "run_id": "20261204T085942Z-ff914f88-dirty-8071d872-default__f-4__s12-7fde53",
+  "seed": 12,
+  "tags": [
+    "scenario",
+    "monitor_oos_v1_ref_s12",
+    "dev"
+  ],
+  "created_utc": "20261204T085942Z",
+  "dataset": {
+    "path": "binance_btcusdt_1min_ccxt.csv",
+    "sha256": "a57ee1e43981934097527c8c92d72a0ea0525a6272696023ee5048d2dc80dc92",
+    "size_bytes": 3205632,
+    "loader": "csv",
+    "n_rows": 43500,
+    "n_bars": 43500,
+    "first_timestamp": "2025-10-11T02:30:00+00:00",
+    "last_timestamp": "2025-11-10T07:29:00+00:00",
+    "gaps": {
+      "policy": "drop",
+      "bar_minutes": 1.0,
+      "n_gaps": 0,
+      "n_missing_bars": 0,
+      "longest_gap_bars": 0,
+      "n_windows_dropped": 0,
+      "flat_runs": {
+        "n_runs": 0,
+        "n_bars": 0,
+        "longest_bars": 0
+      }
+    }
+  },
+  "setup": {
+    "bar_minutes": 1,
+    "LOOKBACK": 60,
+    "HORIZON_STEPS": [
+      10,
+      15,
+      20
+    ],
+    "symbol": "BTC/USDT",
+    "quote_currency": "USDT",
+    "window_minutes": 60,
+    "horizon_minutes": [
+      10,
+      15,
+      20
+    ],
+    "trend_minutes": [
+      10,
+      15,
+      20
+    ],
+    "cost_profile": {
+      "fee_bps": 0.0,
+      "half_spread_bps": 0.0,
+      "slippage_bps": 0.0
+    }
+  },
+  "engine": {
+    "schema_version": 1,
+    "scenario": "monitor_oos_v1_ref_s12",
+    "cell_key": "default__f-4__s12",
+    "configuration": "default",
+    "variant": "default",
+    "params": {},
+    "fold": -4,
+    "fold_id": 2,
+    "n_usable_folds": 5,
+    "role": "dev",
+    "seed": 12,
+    "config_hash": "85cf411d9e56",
+    "settings_hash": "ff514fca1d28",
+    "spec_hash": "f00ee013329b",
+    "commit": "ff914f88-dirty",
+    "strategy": {
+      "name": "calibrated_quantile",
+      "params": {}
+    },
+    "backtest": {},
+    "run": {
+      "calibrate": true,
+      "save_artifacts": false,
+      "indicator_report": false
+    },
+    "spec": "configs\\scenarios\\monitor_oos_v1_ref_s12.yaml"
+  },
+  "blocks": {
+    "fold": -4,
+    "fold_id": 2,
+    "n_usable_folds": 5,
+    "gap": 80,
+    "train": {
+      "start": 0,
+      "stop": 8505,
+      "n": 8505,
+      "n_dropped": 0,
+      "first_timestamp": "2025-10-11T03:29:00+00:00",
+      "last_timestamp": "2025-10-17T01:13:00+00:00"
+    },
+    "val": {
+      "start": 8585,
+      "stop": 11451,
+      "n": 2866,
+      "n_dropped": 0,
+      "first_timestamp": "2025-10-17T02:34:00+00:00",
+      "last_timestamp": "2025-10-19T02:19:00+00:00"
+    },
+    "cal": {
+      "start": 11531,
+      "stop": 14397,
+      "n": 2866,
+      "n_dropped": 0,
+      "first_timestamp": "2025-10-19T03:40:00+00:00",
+      "last_timestamp": "2025-10-21T03:25:00+00:00"
+    },
+    "test": {
+      "start": 14477,
+      "stop": 21713,
+      "n": 7236,
+      "n_dropped": 0,
+      "first_timestamp": "2025-10-21T04:46:00+00:00",
+      "last_timestamp": "2025-10-26T05:21:00+00:00"
+    },
+    "read_range": {
+      "first_timestamp": "2025-10-11T03:29:00+00:00",
+      "last_timestamp": "2025-10-26T05:21:00+00:00"
+    },
+    "windows_dropped": {
+      "train": 0,
+      "val": 0,
+      "cal": 0,
+      "test": 0
+    }
+  }
+}

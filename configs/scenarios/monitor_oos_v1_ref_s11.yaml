@@ -1,0 +1,22 @@
+# NT-370 held-out cells (SPEC: runs/experiments/monitor_oos_v1/SPEC.md): the default network on the reference layout
+# (the shipped defaults: the bundled 30-day file, TimeSeriesSplit, batch 256), dev folds -2, -3 and -4, seed 11.
+# Not run: fold -1, the reference setup's test fold (D-020), and fold -5, whose training block (1,269 windows, under a
+# day) is smaller than the 2,048-window block NT-357 used to INJECT an overfit. No calibration used a run with this
+# seed on these folds.
+# MONITOR_MODE soft: every alarm is recorded and none stops the run; the monitor changes no trained number.
+# MONITOR_THRESHOLDS is the default (v2); the study replays v2, v3 and v4.
+schema_version: 1
+name: monitor_oos_v1_ref_s11
+description: "NT-370 held out: the default network on the reference layout, dev folds -2..-4, seed 11."
+base_config: ../default.yaml
+overrides:
+  MONITOR_MODE: soft
+variants:
+  default: {}
+folds: [-2, -4, -3]
+seeds: [11]
+strategy: {name: calibrated_quantile, params: {}}
+backtest: {}
+run:
+  calibrate: true
+  save_artifacts: false

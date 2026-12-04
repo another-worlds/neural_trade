@@ -1,0 +1,159 @@
+# Training-monitor thresholds, v4 (NT-370, D-074). FROZEN: written once by the rule below and never tuned afterwards
+# (D-064). v1, v2 and v3 are unchanged. A change is a new file, v5, named by whatever study uses it.
+# Pre-registration: runs/experiments/monitor_oos_v1/SPEC.md (committed alone before this file); driver:
+# runs/experiments/monitor_oos_v1/calibrate_v4.py; outputs: runs/experiments/monitor_oos_v1/calibration/.
+# What v4 changes in v3: the binance_timed layout_thresholds of gap_growth and val_far_below_baseline, set by the
+# SPEC's rule R_W, and version. Every other line below this header is v3's, byte for byte: the layouts, every other
+# detector, the reference values, and the top-level thresholds that a run on no listed layout uses.
+# Rule R_W (rank thresholds over fold windows): a run's statistic is its worst epoch; a window's (one training
+# block) is the most extreme over its runs; with W windows, k = floor(0.05 (W + 1)) - 1, and the threshold is the
+# (k + 1)-th most extreme window statistic, then the larger of it and the structural bound (gap_growth 0.5;
+# val_far_below_baseline 0.25 nats), rounded outward to 4 significant digits. On a new run on a new window the
+# expected false-alarm rate is at most (k + 1)/(W + 1), whatever the correlation of runs within a window (windows
+# exchangeable; windows of one year of data overlap, so that is an assumption).
+# Calibration (binance_timed): the 42 healthy cells of the default network (D-073) on 23 windows: NT-333's 18
+# (runs/scenarios/monitor_v2_noprobe: grid B, 9 windows x 2 seeds) and funnel_night_v1's 24 hygiene cells
+# (funnel_night_v1_screen: grid A, 9 windows x 1 seed; funnel_night_v1_confirm: grid B', 5 windows x 3 seeds).
+#   binance_timed gap_growth: W=23, k=0; window statistic 2.33024 (runs: median 1.076, max 2.33024); threshold 2.331;
+#     expected rate at most 1/24 = 0.042 (Beta(1, 23) 5%-95%: 0.0022-0.1221). v3: 1.868.
+#   binance_timed val_far_below_baseline: W=23, k=0; window statistic 0.673658 (runs: median 0.2967, max 0.673658);
+#     threshold 0.6737; expected rate at most 1/24 = 0.042 (Beta(1, 23) 5%-95%: 0.0022-0.1221). v3: 0.5401.
+# The other detectors' rules: configs/monitor_thresholds_v2.yaml's and configs/monitor_thresholds_v3.yaml's headers.
+
+version: 4
+enabled: true          # the trainer builds the monitor unless this is false
+every_steps: 10        # step detectors read the loss of the last N batches (TRAIN_METRICS_EVERY's cadence)
+probe_samples: 256     # validation windows the output probe runs on, once per epoch end
+max_alarms_per_detector: 5   # alarms.jsonl lines per detector per run (later ones only count)
+
+# A layout is the Config keys that fix the data, its blocks, the window, the horizons, the batch and the shuffling.
+# A run is on a layout when every listed key equals its Config's value (CSV_PATH compares the file name only); the
+# first listed layout that matches wins. The fold index, the seed, the learning rate, the epochs, early stopping and
+# the model are not part of a layout, so a run that overfits because of them is judged against its layout.
+layouts:
+  reference:           # the shipped defaults: the bundled 30-day file, TimeSeriesSplit (VISION "The reference setup")
+    CSV_PATH: binance_btcusdt_1min_ccxt.csv
+    FOLD_LAYOUT: tscv
+    MAX_SEQUENCE_COUNT: 53280
+    N_FOLDS: 5
+    VAL_FRACTION: 0.066
+    CAL_FRACTION: 0.066
+    LOOKBACK: 60
+    WINDOW_MINUTES: null
+    HORIZON_STEPS: [10, 15, 20]
+    HORIZON_MINUTES: null
+    RESAMPLE_MINUTES: 1
+    WINDOW_STEP: 1
+    DATA_END: null
+    BATCH_SIZE: 256
+    SHUFFLE_BUFFER: 2048
+  binance_timed:       # acc_recheck_binance's timed layout: train 30 days, val and cal 30,000 bars, OOS 14,851 bars
+    CSV_PATH: BTCUSDT_1m_2025-10_onward.csv
+    FOLD_LAYOUT: timed
+    TRAIN_MINUTES: 43200
+    VAL_MINUTES: 30000
+    CAL_MINUTES: 30000
+    TEST_MINUTES: 14851
+    LOOKBACK: 60
+    WINDOW_MINUTES: null
+    HORIZON_STEPS: [10, 15, 20]
+    HORIZON_MINUTES: null
+    RESAMPLE_MINUTES: 1
+    WINDOW_STEP: 1
+    DATA_END: null
+    BATCH_SIZE: 1024
+    SHUFFLE_BUFFER: 0
+
+detectors:
+  loss_spike:
+    severity: soft
+    op: gt
+    threshold: 9.949
+    params: {"window": 20, "min_points": 8}
+  divergence:
+    severity: hard
+    op: gt
+    threshold: 20
+    params: {"warmup_windows": 5, "consecutive": 3}
+  loss_flat:
+    severity: soft
+    op: lt
+    threshold: 0.01
+    params: {"epochs": 3}
+  loss_growth:
+    severity: hard
+    op: gt
+    threshold: 2
+    params: {}
+  oscillation_clipped:
+    severity: soft
+    op: gt
+    threshold: 0.25
+    params: {"window": 4}
+  grad_share_low:
+    severity: soft
+    op: lt
+    threshold: 0.0001
+    params: {"group": "trunk", "core_terms": ["point", "dir", "crps", "nll"]}
+  grad_share_high:
+    severity: soft
+    op: gt
+    threshold: 0.95
+    params: {"group": "trunk"}
+  value_share_low:
+    severity: soft
+    op: lt
+    threshold: 0.01
+    params: {"core_terms": ["point", "dir", "crps", "nll"]}
+  value_share_high:
+    severity: soft
+    op: gt
+    threshold: 0.8
+    params: {}
+  p_up_collapsed:
+    severity: soft
+    op: lt
+    threshold: 0.02
+    params: {"min_epoch": 2}
+  p_up_constant:
+    severity: soft
+    op: lt
+    threshold: 0.0008957
+    params: {}
+  sigma_collapse:
+    severity: soft
+    op: lt
+    threshold: 0.03744
+    params: {}
+  sigma_explode:
+    severity: soft
+    op: gt
+    threshold: 36.69
+    params: {}
+  gru_saturation:
+    severity: soft
+    op: gt
+    threshold: 0.9
+    params: {"bound": 0.99}
+  periods_at_bounds:
+    severity: soft
+    op: gt
+    threshold: 0.25
+    params: {"rel_tol": 0.01}
+  lambda_at_clamp:
+    severity: soft
+    op: gt
+    threshold: 0.5
+    params: {"terms": ["lambda_point", "lambda_dir", "lambda_crps", "lambda_var"]}
+  gap_growth:
+    severity: soft
+    op: gt
+    threshold: 1.868
+    params: {"epochs": 3}
+    layout_thresholds: {"reference": 0.5, "binance_timed": 2.331}
+  val_far_below_baseline:
+    severity: soft
+    op: gt
+    threshold: 0.5401
+    params: {"min_epoch": 2}
+    layout_thresholds: {"reference": 0.25, "binance_timed": 0.6737}

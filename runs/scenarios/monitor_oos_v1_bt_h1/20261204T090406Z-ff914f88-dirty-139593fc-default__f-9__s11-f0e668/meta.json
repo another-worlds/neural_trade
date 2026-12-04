@@ -1,0 +1,137 @@
+{
+  "run_id": "20261204T090406Z-ff914f88-dirty-139593fc-default__f-9__s11-f0e668",
+  "seed": 11,
+  "tags": [
+    "scenario",
+    "monitor_oos_v1_bt_h1",
+    "dev"
+  ],
+  "created_utc": "20261204T090406Z",
+  "dataset": {
+    "path": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv",
+    "sha256": "b2b2809957c746d25e73711fe1ae6c03890467e2f048d21833a9803d090a1bba",
+    "size_bytes": 35206667,
+    "loader": "csv",
+    "n_rows": 542880,
+    "n_bars": 542880,
+    "first_timestamp": "2025-10-01T00:00:00",
+    "last_timestamp": "2026-10-12T23:59:00",
+    "gaps": {
+      "policy": "drop",
+      "bar_minutes": 1.0,
+      "n_gaps": 0,
+      "n_missing_bars": 0,
+      "longest_gap_bars": 0,
+      "n_windows_dropped": 0,
+      "flat_runs": {
+        "n_runs": 0,
+        "n_bars": 0,
+        "longest_bars": 0
+      }
+    }
+  },
+  "setup": {
+    "bar_minutes": 1,
+    "LOOKBACK": 60,
+    "HORIZON_STEPS": [
+      10,
+      15,
+      20
+    ],
+    "symbol": "BTC/USDT",
+    "quote_currency": "USDT",
+    "window_minutes": 60,
+    "horizon_minutes": [
+      10,
+      15,
+      20
+    ],
+    "trend_minutes": [
+      10,
+      15,
+      20
+    ],
+    "cost_profile": {
+      "fee_bps": 0.0,
+      "half_spread_bps": 0.0,
+      "slippage_bps": 0.0
+    }
+  },
+  "engine": {
+    "schema_version": 1,
+    "scenario": "monitor_oos_v1_bt_h1",
+    "cell_key": "default__f-9__s11",
+    "configuration": "default",
+    "variant": "default",
+    "params": {},
+    "fold": -9,
+    "fold_id": 2,
+    "n_usable_folds": 10,
+    "role": "dev",
+    "seed": 11,
+    "config_hash": "60f98c7374f6",
+    "settings_hash": "ff514fca1d28",
+    "spec_hash": "1a27689eecf4",
+    "commit": "ff914f88-dirty",
+    "strategy": {
+      "name": "calibrated_quantile",
+      "params": {}
+    },
+    "backtest": {},
+    "run": {
+      "calibrate": true,
+      "save_artifacts": false,
+      "indicator_report": false
+    },
+    "spec": "configs\\scenarios\\monitor_oos_v1_bt_h1.yaml"
+  },
+  "blocks": {
+    "fold": -9,
+    "fold_id": 2,
+    "n_usable_folds": 10,
+    "gap": 80,
+    "train": {
+      "start": 75515,
+      "stop": 118715,
+      "n": 43200,
+      "n_dropped": 0,
+      "first_timestamp": "2025-11-22T11:34:00",
+      "last_timestamp": "2025-12-22T11:33:00"
+    },
+    "val": {
+      "start": 118794,
+      "stop": 148794,
+      "n": 30000,
+      "n_dropped": 0,
+      "first_timestamp": "2025-12-22T12:53:00",
+      "last_timestamp": "2026-01-12T08:52:00"
+    },
+    "cal": {
+      "start": 148873,
+      "stop": 178873,
+      "n": 30000,
+      "n_dropped": 0,
+      "first_timestamp": "2026-01-12T10:12:00",
+      "last_timestamp": "2026-02-02T06:11:00"
+    },
+    "test": {
+      "start": 178952,
+      "stop": 193803,
+      "n": 14851,
+      "n_dropped": 0,
+      "first_timestamp": "2026-02-02T07:31:00",
+      "last_timestamp": "2026-02-12T15:01:00"
+    },
+    "read_range": {
+      "first_timestamp": "2025-11-22T11:34:00",
+      "last_timestamp": "2026-02-12T15:01:00"
+    },
+    "planned_start": "2025-11-22T11:34:00",
+    "windows_dropped": {
+      "train": 0,
+      "val": 0,
+      "cal": 0,
+      "test": 0
+    }
+  }
+}

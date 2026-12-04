@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "run_id": "20261204T091203Z-ff914f88-dirty-21e41344-default__f-9__s12-2107e4",
+  "scenario": "monitor_oos_v1_bt_h2",
+  "cell_key": "default__f-9__s12",
+  "role": "dev",
+  "status": "failed",
+  "scores": {},
+  "error": {
+    "type": "MemoryError",
+    "message": "Unable to allocate 88.6 MiB for an array with shape (1000, 11615) and data type float64",
+    "winerror": null,
+    "traceback": "Traceback (most recent call last):\n  File \"D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_370\\src\\neural_trade\\experiments\\runner.py\", line 343, in run_cell\n    scored = score_result(result, role=pc.role, strategy=sc.strategy.name,\n  File \"D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_370\\src\\neural_trade\\experiments\\scorer.py\", line 430, in score_result\n    report = evaluate(frame, cfg, baselines=baselines, cal_frame=cal, run_id=run_id, backtest=bt)\n  File \"D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_370\\src\\neural_trade\\evaluation\\report.py\", line 1139, in evaluate\n    scored = score_frame(bframe, deadband)\n  File \"D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_370\\src\\neural_trade\\evaluation\\report.py\", line 328, in score_frame\n    row[\"confidence_gap\"] = confidence_gap(correct[mask], conf[mask], thr,\n  File \"D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_370\\src\\neural_trade\\evaluation\\report.py\", line 230, in confidence_gap\n    gaps = (c * h).sum(1) / h.sum(1) - (c * ~h).sum(1) / (~h).sum(1)\nnumpy.core._exceptions._ArrayMemoryError: Unable to allocate 88.6 MiB for an array with shape (1000, 11615) and data type float64\n"
+  },
+  "finished_utc": "20261204T091940Z",
+  "wall_s": 456.06713340000715,
+  "sec_per_step": 0.837678216224493
+}
