@@ -1,0 +1,27 @@
+HEAD 5f6de772a52cb0173d8f5a76b224066eeb42f5d7 + the v2 code change, committed as the next commit (code identical)
+cmd: CUDA_VISIBLE_DEVICES=-1 python -m pytest -q -p no:cacheprovider -m 'not slow' tests/test_lr_range.py tests/test_preflight_lr_band.py tests/test_preflight_run.py tests/test_cli.py -n 4
+Fri Dec  4 06:28:56     2026
+bringing up nodes...
+bringing up nodes...
+
+...................................................                      [100%]
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+tests/test_preflight_run.py: 347 warnings
+tests/test_lr_range.py: 118 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\random.py:370: DeprecationWarning: non-integer arguments to randrange() have been deprecated since Python 3.10 and will be removed in a subsequent version
+    return self.randrange(a, b+1)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+51 passed, 470 warnings in 18.63s
+exit 0
+All checks passed!
+ruff exit 0

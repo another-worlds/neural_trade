@@ -10,6 +10,8 @@
     neural-trade screen configs/screens/<name>.yaml [--shard i/N] [--store runs] [--max-trials N]
     neural-trade stability [--profile tiny|reference] [--csv FILE] [--store runs] [--cases a,b] [--seeds 0,1,2] [--probe off|on|failed] [--max-probe-reruns K] [--retry-non-verdict [ID]]
     neural-trade compare configs/compares/<name>.yaml [--out DIR] [--simulate] [--n-sim N]
+    neural-trade lr-range CONFIG [--set KEY=VALUE ...] [--data-end TS ...] [--seeds N ...]
+                             [--groups main indicator] [--lr-min 1e-6] [--lr-max 1] [--runs-dir runs]
     neural-trade leaderboard [SCENARIO ...] [--scenario a,b,c] [--store runs] [--index runs/index.sqlite]
                                   [--spec FILE] [--out DIR] [--max-drawdown F] [--min-trades N]
                                   [--random-null-percentile P] [--no-beat-buy-and-hold] [--no-beat-random-null]
@@ -45,6 +47,11 @@ the comparator pairs their runs by (seed, fold), refuses a mismatched pair or to
 prints the paired estimate, its interval and the verdict (JSON to stdout, plus <out>/result.json and
 <out>/report.md when --out is given). ``--simulate`` adds the calibrated null/power check (spec
 needs noise_sd, or seed_sd and block_sd).
+
+``lr-range`` (neural_trade.experiments.lr_range, NT-329, D-074) is the learning-rate range test: on the screen
+layout, an exponential sweep of the main optimizer's LR and one of the indicator optimizer's LR, each from the same
+start, through the preflight; per (slice, seed) a run directory with lr_range.json (the LR of the lowest smoothed
+loss, the LR of divergence, the band) and lr_range_curve.csv. Rules: runs/experiments/lr_range_v2/SPEC.md.
 
 ``leaderboard`` (neural_trade.experiments.leaderboard, NT-031, D-020) prints, per scenario (one
 named, or every scenario under --store when none is given), one Markdown table row per
@@ -402,6 +409,35 @@ def cmd_screen(args) -> int:
     return 0
 
 
+def cmd_lr_range(args) -> int:
+    from neural_trade.core.exceptions import InvalidConfigurationError
+    from neural_trade.experiments.lr_range import run_range_tests, screen_layout_config
+    from neural_trade.training.preflight import PreflightError
+
+    try:
+        # the config, then the screen layout, then --set (an explicit setting wins over the layout)
+        cfg = screen_layout_config(_load_config(args.config, {}), _parse_sets(args.set))
+        if args.csv:
+            cfg = cfg.copy(CSV_PATH=args.csv)
+        results = run_range_tests(cfg, data_ends=args.data_end, seeds=args.seeds, groups=args.groups,
+                                  calibrate=not args.no_calibrate, runs_dir=args.runs_dir, name=args.name,
+                                  tags=args.tag or [], lr_lo=args.lr_min, lr_hi=args.lr_max,
+                                  steps_per_decade=args.steps_per_decade, config_label=args.config)
+    except (InvalidConfigurationError, ValueError) as exc:
+        logger.error("lr-range refused, nothing was run: %s", exc)
+        return 2
+    except PreflightError as exc:
+        logger.error("lr-range: the preflight blocked the range test before its first step:\n%s", exc)
+        return 1
+    print(json.dumps([{"run_dir": r["run_dir"], "identity": r["identity"], "data_end": r["layout"]["DATA_END"],  # noqa: T201
+                       "seed": r["seed"],
+                       "groups": {g: {k: v.get(k) for k in ("status", "steps", "lr_at_min", "lr_diverge", "band")}
+                                  for g, v in r["groups"].items()},
+                       "timing": {k: r["timing"].get(k) for k in ("total_s", "gpu_part_s", "sec_per_step", "trace_s")}}
+                      for r in results], indent=2, default=str))
+    return 0
+
+
 def cmd_stability(args) -> int:
     from neural_trade.experiments.stability import EXIT_REFUSED, dry_run, run_harness
 
@@ -623,6 +659,34 @@ def build_parser() -> argparse.ArgumentParser:
     sc.add_argument("--max-trials", type=int, default=None,
                     help="run at most N pending trials, then stop (the same command resumes)")
     sc.set_defaults(func=cmd_screen)
+
+    lr = sub.add_parser("lr-range", help="the learning-rate range test (NT-329, D-074): an exponential LR sweep of "
+                                         "the main and of the indicator optimizer on the screen layout, the curve and "
+                                         "its band in a run directory",
+                        description="One run directory per (slice, seed) under --runs-dir: lr_range.json (per sweep: "
+                                    "the LR of the lowest smoothed loss, the LR at which the loss diverges, the band "
+                                    "[lr_at_min / 10, lr_diverge / 3]), lr_range_curve.csv (one row per step), "
+                                    "preflight.json and the engine's light files. Rules: "
+                                    "runs/experiments/lr_range_v2/SPEC.md. The config is put on the screen layout "
+                                    "(N_FOLDS 2, fractions 0.1, MAX_SEQUENCE_COUNT 4500, FOLD_INDEX -2); --set wins "
+                                    "over it. Exit 2 when refused before anything ran (a slice inside the protected "
+                                    "span), 1 when the preflight blocked it.")
+    lr.add_argument("config", help="flat YAML of Config fields (e.g. configs/default.yaml)")
+    lr.add_argument("--set", action="append", metavar="KEY=VALUE")
+    lr.add_argument("--csv", default=None, help="OHLCV CSV (overrides CSV_PATH)")
+    lr.add_argument("--data-end", nargs="+", default=None, metavar="TIMESTAMP",
+                    help="the slices (DATA_END), one test each (default: the config's DATA_END)")
+    lr.add_argument("--seeds", nargs="+", type=int, default=None, help="one test per seed and slice (default: SEED)")
+    lr.add_argument("--groups", nargs="+", default=["main", "indicator"], choices=["main", "indicator"],
+                    help="which optimizer's LR to sweep (default both, one sweep each)")
+    lr.add_argument("--lr-min", type=float, default=1e-6, help="the sweep's first LR (default 1e-6)")
+    lr.add_argument("--lr-max", type=float, default=1.0, help="the sweep's last LR (default 1.0)")
+    lr.add_argument("--steps-per-decade", type=int, default=20, help="steps per decade of LR (default 20)")
+    lr.add_argument("--no-calibrate", action="store_true", help="skip the loss-weight calibration pass")
+    lr.add_argument("--runs-dir", default="runs", help="where the run directories go")
+    lr.add_argument("--name", default=None, help="suffix of the run id (default lr-range-<slice>-s<seed>)")
+    lr.add_argument("--tag", action="append")
+    lr.set_defaults(func=cmd_lr_range)
 
     sb = sub.add_parser("stability", help="the on-demand stability harness (NT-038, D-026): scale / volatility / "
                                           "extreme-input / fault-injection cases, 3 seeds, strict mode, judged "

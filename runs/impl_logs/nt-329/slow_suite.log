@@ -1,0 +1,69 @@
+HEAD 34b0f737143d38f7bcf3365df5b2f477f335d36b
+cmd: CUDA_VISIBLE_DEVICES=-1 python -m pytest -q -p no:cacheprovider -m slow -n 8 --ignore=tests/test_preflight_configs.py (that file runs apart at -n 2: slow_preflight_configs.log)
+Fri Dec  4 05:47:26     2026
+bringing up nodes...
+bringing up nodes...
+
+................................................................         [100%]
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+tests/test_cpu_pins_nt354.py: 204 warnings
+tests/test_applied_periods.py: 42 warnings
+tests/desk/test_predictions.py: 84 warnings
+tests/test_live_panel_training.py: 336 warnings
+tests/test_ablation_harness.py: 84 warnings
+tests/test_docs_guides.py: 84 warnings
+tests/test_predictor_round_trip.py: 252 warnings
+tests/test_notebook_ui.py: 378 warnings
+tests/test_calib_gradient_mode.py: 48 warnings
+tests/test_preflight_maths.py: 221 warnings
+tests/test_model_variants.py: 76 warnings
+tests/test_cli.py: 168 warnings
+tests/test_reproducibility.py: 336 warnings
+tests/test_screen.py: 2226 warnings
+tests/test_experiment_engine.py: 168 warnings
+tests/test_stability_harness.py: 394 warnings
+tests/test_train_smoke.py: 84 warnings
+tests/test_indicator_report.py: 84 warnings
+tests/test_window_sigma.py: 84 warnings
+tests/test_variance_context.py: 84 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\random.py:370: DeprecationWarning: non-integer arguments to randrange() have been deprecated since Python 3.10 and will be removed in a subsequent version
+    return self.randrange(a, b+1)
+
+tests/test_notebooks_thin.py::test_all_notebooks_execute
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\zmq\_future.py:718: RuntimeWarning: Proactor event loop does not implement add_reader family of methods required for zmq. Registering an additional selector thread for add_reader support via tornado. Use `asyncio.set_event_loop_policy(WindowsSelectorEventLoopPolicy())` to avoid this warning.
+    self._get_loop()
+
+tests/test_stability_harness.py::test_the_fuzz_cases_change_the_epoch_metrics_against_the_control_in_a_real_tiny_run
+tests/test_stability_harness.py::test_the_fuzz_cases_change_the_epoch_metrics_against_the_control_in_a_real_tiny_run
+tests/test_stability_harness.py::test_the_fuzz_cases_change_the_epoch_metrics_against_the_control_in_a_real_tiny_run
+tests/test_stability_harness.py::test_fuzz_constant_in_a_real_tiny_run_has_no_constant_baseline_artefact_and_still_shows_its_metrics
+tests/test_stability_harness.py::test_fuzz_constant_in_a_real_tiny_run_has_no_constant_baseline_artefact_and_still_shows_its_metrics
+tests/test_stability_harness.py::test_a_tiny_cpu_harness_run_passes_a_clean_case_and_stops_a_faulted_one_naming_the_loss_term
+  D:\Разобрать\nt\nt_329\src\neural_trade\evaluation\baselines.py:232: RuntimeWarning: overflow encountered in exp
+    var["har"][h] = (self.har_k[h] * np.sqrt(np.exp(X @ self.har_beta[h])) * lc / scale) ** 2
+
+tests/test_stability_harness.py: 19 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\numpy\core\_methods.py:278: RuntimeWarning: invalid value encountered in subtract
+    return um.subtract(
+
+tests/test_stability_harness.py: 13 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\numpy\core\_methods.py:233: RuntimeWarning: invalid value encountered in subtract
+    x = asanyarray(arr - arrmean)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+64 passed, 5485 warnings in 1056.58s (0:17:36)
+exit 0
+Fri Dec  4 06:05:07     2026
