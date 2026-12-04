@@ -13,6 +13,8 @@ import logging
 import numpy as np
 import tensorflow as tf
 from tensorflow.keras import models
+# The loop tape.jacobian(experimental_use_pfor=False) runs (TF 2.10, D-001): the gradient probe's rows (NT-354).
+from tensorflow.python.ops.parallel_for.control_flow_ops import for_loop as _for_loop
 
 import neural_trade.losses.functions as _losses
 import neural_trade.utils.math as mh
@@ -877,7 +879,8 @@ class CustomTrainModel(models.Model):
         """One backward pass per loss term (and one for the total), split by variable group
         afterwards (D-026, NT-037; QA repair round 1 fix 5; NT-340).
 
-        Recomputes the forward pass and the objective (the training step's own tape is not
+        Recomputes the forward pass and the objective once per row of the Jacobian, inside the row loop
+        (NT-354 repair round 1: the comment in the body says why; the training step's own tape is not
         persistent, to keep the normal per-step cost at zero when the probe is off) and measures,
         per term and per group ('trunk', 'head', 'indicator' - see ``_probe_groups_of``): its
         share of that group's gradient norm (``norm_i / sum_j norm_j``, so the shares sum to 1 by
@@ -902,43 +905,56 @@ class CustomTrainModel(models.Model):
           already counted.
         """
         groups = self._probe_groups_of()
+        all_vars = list(self.trainable_variables)
+        group_ids = {g: {id(v) for v in vs} for g, vs in groups.items()}
+        names = list(self._probe_terms)      # the order of _probe_term_values
+        n_t = 1 + len(names)                 # the total first
+
+        # NT-340: ONE Jacobian of the stacked terms (the total first) over ALL trainable variables, by a while loop
+        # over the rows, split by group afterwards. It was one tape.gradient per term per group (up to 3 x 18 backward
+        # graphs), and a first version with 18 separate passes still exhausted the memory with the GRU unrolled
+        # (DETERMINISTIC_GRU): the loop builds the backward graph once.
+        # NT-354 repair round 1: each row now runs its own forward pass and one vector-Jacobian product (the gradient of
+        # the stacked targets against the row's unit vector) on its own tape, inside the loop. tape.jacobian took one
+        # forward pass outside the loop and picked row i with a gather, which broke both ways on this machine's GPU:
+        # - the gather's gradient becomes dense through UnsortedSegmentSum, which has no deterministic GPU kernel in
+        #   TF 2.10: under TF_DETERMINISTIC_OPS=1 the first probed step raised (runs/experiments/nt354_gpu/REPORT.md);
+        # - the loop captured the forward pass's Keras GRU intermediates, and Grappler's implementation selector swaps
+        #   that GRU call for cuDNN on the GPU, whose outputs differ: "function_optimizer failed ... while/enter ...
+        #   incompatible with expected variant". With the forward pass in the loop body, the GRU call and its gradient
+        #   sit in one function, as in train_step itself. The cost is one forward pass per row.
         mask_snapshot = {k: acc.snapshot() for k, acc in self._mask_counters.items()}
-        with tf.GradientTape(persistent=True) as tape:
-            y_pred_list = self(x_window, training=False)
-            heads = predictive_outputs_type(self.n_horizons)(*y_pred_list)
-            y_pred_9 = y_pred_list[:3 * self.n_horizons]
-            c = self.custom_loss(x_window, y_true, y_pred_9, last_close, extended_trends,
-                                 vacuum_overflow=heads.vacuum_overflow)
-            terms = self._probe_term_values(c)
+
+        def _row(i):
+            with tf.GradientTape() as tape:
+                y_pred_list = self(x_window, training=False)
+                heads = predictive_outputs_type(self.n_horizons)(*y_pred_list)
+                y_pred_9 = y_pred_list[:3 * self.n_horizons]
+                c = self.custom_loss(x_window, y_true, y_pred_9, last_close, extended_trends,
+                                     vacuum_overflow=heads.vacuum_overflow)
+                terms = self._probe_term_values(c)
+                targets = tf.stack([tf.cast(c.total, tf.float32)] + [tf.cast(terms[k], tf.float32) for k in names])
+            grads = tape.gradient(targets, all_vars, output_gradients=tf.one_hot(i, n_t, dtype=tf.float32),
+                                  unconnected_gradients=tf.UnconnectedGradients.ZERO)
+            return list(grads) + [targets]
+
+        rows_out = _for_loop(_row, [tf.float32] * (len(all_vars) + 1), n_t)
         for k, acc in self._mask_counters.items():
             acc.restore(mask_snapshot[k])
 
-        abs_values = {k: tf.abs(v) for k, v in terms.items()}
+        values = rows_out[-1][0]             # row 0's targets; every row's forward pass computes the same values
+        abs_values = {name: tf.abs(values[1 + k]) for k, name in enumerate(names)}
         value_sum = tf.add_n(list(abs_values.values())) + self.eps
-        for name in terms:
+        for name in names:
             self._probe_means[f'probe_value_share_{name}'].update_state(abs_values[name] / value_sum)
 
-        # NT-340: ONE Jacobian of the stacked terms (the total first) over ALL trainable variables,
-        # computed by a while loop over the rows (experimental_use_pfor=False), split by group
-        # afterwards. It was one tape.gradient per term per group (up to 3 x 18 backward graphs),
-        # and a first version with 18 separate passes still exhausted the memory with the GRU
-        # unrolled (DETERMINISTIC_GRU): the loop builds the backward graph once. pfor (vectorised rows) was not
-        # measured with the fix; the loop already reaches the memory target and is the safe choice for any op.
-        all_vars = list(self.trainable_variables)
-        group_ids = {g: {id(v) for v in vs} for g, vs in groups.items()}
-        targets = {'__total__': c.total, **terms}
+        parts = [tf.reshape(j, [n_t, -1]) for j in rows_out[:-1]]
         flat_by_group = {g: {} for g in groups}
-        with tape:     # the stack is an op of the recorded graph (outside the `with` above it would not be)
-            stacked_targets = tf.stack([tf.cast(v, tf.float32) for v in targets.values()])
-        jac = tape.jacobian(stacked_targets, all_vars, experimental_use_pfor=False)
-        n_t = len(targets)
-        parts = [tf.reshape(j if j is not None else tf.zeros([n_t] + v.shape.as_list()), [n_t, -1])
-                 for j, v in zip(jac, all_vars)]
         for gname in groups:
             sel = [p_ for p_, v in zip(parts, all_vars) if id(v) in group_ids[gname]]
             if sel:
                 rows = tf.concat(sel, axis=1)
-                for i, name in enumerate(targets):
+                for i, name in enumerate(['__total__'] + names):
                     flat_by_group[gname][name] = rows[i]
 
         for gname, vs in groups.items():
@@ -947,13 +963,12 @@ class CustomTrainModel(models.Model):
             flats = flat_by_group[gname]
             total_flat = flats.pop('__total__')
             total_norm = tf.norm(total_flat)
-            norms = {name: tf.norm(flats[name]) for name in terms}
+            norms = {name: tf.norm(flats[name]) for name in names}
             norm_sum = tf.add_n(list(norms.values())) + self.eps
-            for name in terms:
+            for name in names:
                 cos = tf.reduce_sum(flats[name] * total_flat) / (norms[name] * total_norm + self.eps)
                 self._probe_means[f'probe_cos_{name}_{gname}'].update_state(cos)
                 self._probe_means[f'probe_grad_share_{name}_{gname}'].update_state(norms[name] / norm_sum)
-            names = list(terms)
             pair_cos = []
             for i in range(len(names)):
                 for j in range(i + 1, len(names)):
@@ -964,7 +979,6 @@ class CustomTrainModel(models.Model):
                 stacked = tf.stack(pair_cos)
                 self._probe_means[f'probe_conflict_mean_{gname}'].update_state(tf.reduce_mean(stacked))
                 self._probe_means[f'probe_conflict_min_{gname}'].update_state(tf.reduce_min(stacked))
-        del tape
 
     def _compute_direction_metrics(self, *arrays, prefix="", **mask_kw):
         """Direction metrics (acc, sensitivity, specificity, balanced acc, F1, MCC, Brier,
