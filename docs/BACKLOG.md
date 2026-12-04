@@ -6390,6 +6390,8 @@ changes).
     needs a pull request, because this machine has no GitHub auth, or the first red shard.
     - Push 1 of 5: run 47280505050 on 6b69b05c, green. The stage took 15.7 minutes; the shards 7.8, 5.4, 13.8, 12.3 and
       15.0, the coverage job 0.7, cli-smoke 3.6. The shards are uneven; NT-375's refresh can rebalance them.
+    - Push 2 of 5: run 47292462364 on 16a71769, green. The stage took 14.3 minutes; the shards 8.1, 10.1, 13.3, 13.6
+      and 10.5.
   - QA's findings: NT-375 (P3: the refresh tool and the data-file count) and NT-376 (P2: tests that use TF random
     ops before any seed).
 - **priority / type / role:** P1 / infra / implementer; QA: `qa` (P1)
