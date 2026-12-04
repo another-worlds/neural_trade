@@ -1,6 +1,6 @@
 {
  "meta": {
-  "sha": "f9bcc1ef",
+  "sha": "cc1e0169",
   "date": "2026-12-04",
   "generator": "docs/hub/model.py",
   "sources": {
@@ -2955,9 +2955,19 @@
  ],
  "ci_runs": [
   {
+   "sha": "e874e82e",
+   "run": "47247184981",
+   "ok": true
+  },
+  {
    "sha": "5d45614d",
    "run": "47237805130",
    "ok": true
+  },
+  {
+   "sha": "31c0c791",
+   "run": null,
+   "ok": false
   }
  ],
  "runs_per_week": [
@@ -3552,24 +3562,9 @@
    "NT-367"
   ],
   "done_since_handoff": {
-   "commit": "d39817ba",
-   "date": "2026-12-03",
-   "ids": [
-    "NT-310",
-    "NT-312",
-    "NT-322",
-    "NT-333",
-    "NT-334",
-    "NT-342",
-    "NT-345",
-    "NT-349",
-    "NT-350",
-    "NT-351",
-    "NT-352",
-    "NT-353",
-    "NT-360",
-    "NT-367"
-   ]
+   "commit": "31c0c791",
+   "date": "2026-12-04",
+   "ids": []
   }
  },
  "ledger": [],
@@ -3720,17 +3715,17 @@
    3.0
   ],
   "health": {
-   "ci": "- **CI:** green on 5d45614d (run 47237805130); earlier tonight on 03f3e033 (run 47208134644) and edf37d3e (run 47182589002).",
+   "ci": "- **CI:** green on e874e82e (run 47247184981) and green on 5d45614d (run 47237805130). CI on 31c0c791 failed (run 47251816719): the hub model could not parse this line after the handoff edit. The line is fixed in the next push.",
    "speed": "- **Speed (D-018):** the step is 4.7% slower than on 2026-10-04 (NT-336). The lead's code read names nt-037's per-step counters and duplicate norms; the CPU fix is NT-355, and its timing needs question G.",
    "defects": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - with the probe on, gru_attention's training leaves the probe-off trajectory after the first probed step (NT-373); - the indicator layer amplifies 1e-6 input noise on two channels (NT-369); - `val_loss` flips 2 float32 ULP between processes (NT-337).",
    "data": "- **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070), in deterministic mode (D-082).",
    "quality": "- **Model quality** (unchanged tonight): the default network is the hygiene bundle (D-073). Its direction is level with a 13-feature logistic on the same bars, not above it; its variance head loses to HAR and rv_gauss (NT-309). New tonight, behind a switch (default unchanged): `WINDOW_NORMALIZER: window_sigma` (NT-107). It removes the input scale shift that acc_recheck C1 blamed for the variance head's under-dispersion: test/train input std went from 1.46-2.62 to 0.88-0.94. Its A/B is still to come."
   },
   "ci_latest": {
-   "sha": "5d45614d",
-   "run": "47237805130"
+   "sha": "e874e82e",
+   "run": "47247184981"
   },
-  "ci_run": "47237805130",
+  "ci_run": "47247184981",
   "first_task": {
    "id": "NT-372",
    "title": "LR range test: three boundary tests, a non-numeric edge, the median's definition (P3)",

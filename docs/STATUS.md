@@ -7,8 +7,8 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 
 - **Branch** `remediation/plan` (master untouched at 7002a71; D-054). **Working copy `D:/Разобрать/nt/neural_trade`**: the
   editable install points at the deleted `D:/nt` path, so every command sets `PYTHONPATH=<checkout>/src` (question A).
-- **CI:** green on e874e82e (run 47247184981, NT-329 merged) and 5d45614d (run 47237805130); the final push's run is
-  pending at handoff.
+- **CI:** green on e874e82e (run 47247184981) and green on 5d45614d (run 47237805130). CI on 31c0c791 failed (run
+  47251816719): the hub model could not parse this line after the handoff edit. The line is fixed in the next push.
 - **Final suites on fa61730e** (NT-329 and NT-357 merged): fast 4111 passed; slow 63 passed plus 30 census, and one
   load flake that passes alone (NT-337's kind). NT-354, merged after, ran its slow probe tests on its branch.
 - **The batch's suites on 5d45614d** (`D:/Разобрать/nt/nt_qa/night_1204/`): fast suite 4036 passed; slow suite 64 passed
