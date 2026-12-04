@@ -398,7 +398,7 @@ changes).
 | [NT-366](#nt-366) | P3 | bug | implementer | todo | MONITOR_THRESHOLDS follow-ups from NT-333's QA (P3) |
 | [NT-367](#nt-367) | P2 | bug | implementer | done | The rescore, the run report and the notebooks read stored predictions without the alignment and leak checks |
 | [NT-368](#nt-368) | P3 | feature | implementer-maths | todo | The future-information guard catches only gross leaks; the alignment message hides the differing field (P3) |
-| [NT-369](#nt-369) | P2 | bug | implementer-maths | todo | The indicator layer turns 1e-6 input noise into jumps of about 100 on two channels |
+| [NT-369](#nt-369) | P2 | bug | implementer-maths | in-progress | The indicator layer turns 1e-6 input noise into jumps of about 100 on two channels |
 | [NT-370](#nt-370) | P2 | bug | experimenter-maths | done | Monitor v2's false-alarm rate out of sample: `p_up_collapsed` on the reference layout, and the k = 0 rule on held-out cells |
 | [NT-371](#nt-371) | P3 | bug | implementer | todo | Checked readers: name the run when the data file is missing; the remaining unchecked readers (P3) |
 | [NT-372](#nt-372) | P3 | test | implementer-maths | todo | LR range test: three boundary tests, a non-numeric edge, the median's definition (P3) |
@@ -416,6 +416,7 @@ changes).
 | [NT-384](#nt-384) | P3 | research | implementer-maths | todo | The attention layers' key biases have zero gradient in exact arithmetic, and Adam drives them with rounding noise |
 | [NT-385](#nt-385) | P2 | bug | implementer-maths | in-progress | After one masked step, an epoch's `probe_*` and `contrib_*` means are NaN |
 | [NT-386](#nt-386) | P3 | bug | implementer-maths | todo | The census reads a loss weight of about 1e-6 as `no_effect` |
+| [NT-387](#nt-387) | P2 | bug | implementer-maths | todo | The step-mean diagnostics `crps_h*` and `soft_ece_h*` are still NaN for an epoch with a masked step |
 
 ## Items
 
@@ -6364,7 +6365,8 @@ changes).
 
 **The indicator layer turns 1e-6 input noise into jumps of about 100 on two channels**
 
-- **status:** todo (filed 2026-12-04 night by the lead, from qa-deep on NT-107)
+- **status:** in-progress (2026-12-04 18:25): `implementer-maths` (Opus max) on `nt-369` from 172602de. Filed
+  2026-12-04 night by the lead, from qa-deep on NT-107.
 - **priority / type / role:** P2 / bug / implementer-maths (indicator maths, D-077); QA: qa-deep
 - **area:** `src/neural_trade/models/layers/learnable_indicators.py`, `src/neural_trade/indicators/families.py`, tests
 - **depends on:** -
@@ -6798,6 +6800,21 @@ changes).
 
 - **status:** in-progress (2026-12-04 16:40): `implementer-maths` (Opus max) on `nt-385` from the lead's local
   07b8d1e6. Filed 2026-12-04 by the lead, from the NT-373 implementer.
+  - **Implemented** (`implementer-maths`, Opus max, 590k tokens, 193 tool calls, about 109 minutes; `nt-385` 8711126f,
+    code 28490fe1, pushed; evidence `runs/impl_logs/nt-385/`):
+    - the definition, justified as criterion 1 allows: `contrib_*` is the mean of each addend as it entered `total`,
+      so a masked term counts as 0 on its masked steps and the terms still sum to `loss` (NT-037's contract);
+      `masked_*` keeps the counts;
+    - the probe differentiates the terms as they entered `total`, and counts a probed step for a family of keys only
+      when that family's statistics are finite;
+    - the monitor's value-share detectors skip an epoch with a non-finite `contrib_*` instead of sharing the loss
+      among the finite terms, which had inflated them (a false `value_share_high` in the test);
+    - no mask: golden 466/466 equal at zero tolerance, a probe-on comparison bit for bit; new tests fail on the base;
+      9 mutations caught; fast suite 4141 passed, `-m stability` 46 passed, ruff clean; `train_step` +6 kernel ops.
+  - QA: `qa-deep` on 8711126f, running, with one regression to judge: the screen's `finite` health flag caught a
+    masked crps or soft_ece step only through the NaN `contrib_*`.
+  - Found, not done: NT-387 (P2, the step-mean diagnostics). Notes: `monitor._grad_shares` still drops a non-finite
+    share silently (only runs logged before NT-385 can have one); a `pnl_utility` edge case is unreachable.
 - **priority / type / role:** P2 / bug / implementer-maths (the training step, D-077); QA: qa-deep
 - **area:** `src/neural_trade/training/custom_model.py` (`_contrib_terms`, the probe's terms), tests
 - **why:** the NT-373 implementer. The probe's terms and the logged `contrib_*` read the per-term loss values before
@@ -6825,6 +6842,24 @@ changes).
   tolerance relative to the knob's own term rather than to the total, or `Config.validate` and the sweep spaces refuse
   weights below the census's resolution, with the floor stated in RUNBOOK. A test at 1e-6.
 - **source:** NT-338 (2026-12-04).
+
+### NT-387
+
+**The step-mean diagnostics `crps_h*` and `soft_ece_h*` are still NaN for an epoch with a masked step**
+
+- **status:** todo (filed 2026-12-04 by the lead, from the NT-385 implementer)
+- **priority / type / role:** P2 / bug / implementer-maths (the training step's diagnostics, D-077); QA: qa-deep
+- **area:** `src/neural_trade/training/custom_model.py` (`_update_diagnostics`), tests
+- **depends on:** NT-385 (the same file and the same definition)
+- **why:** the NT-385 implementer, by code reading. `_update_diagnostics` reads `crps_loss`, `crps_h*`, `soft_ece_loss`
+  and `soft_ece_h*` from before the finite guard. On a masked diagnostics step (each `TRAIN_METRICS_EVERY` training
+  step, and every validation step), they make that epoch's mean NaN. `nll_h*`, `point_h*` and `dir_loss_h*` already read
+  guarded values.
+- **acceptance:**
+  1. A test with one masked step: those diagnostics' epoch means are finite, by the definition NT-385 chose for
+     `contrib_*` or another one the record justifies.
+  2. With no masked step, the numbers are unchanged (golden at zero tolerance).
+- **source:** the NT-385 implementer (2026-12-04).
 
 ## Done log
 
