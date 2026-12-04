@@ -1726,7 +1726,7 @@ changes).
       pooled, 0.66 per batch). The A/B's SPEC must read that term with this in mind.
     - P2, older than NT-107: the indicator layer amplifies 1e-6 input noise into jumps of about 100 on two channels
       (NT-369).
-  - **Merged** as 00454b4b. **Points (1)-(2) are done when the lead's fast suite and CI pass.** Point (3), the A/B,
+  - **Merged** as 00454b4b. The batch's suites on 5d45614d: fast 4036 passed, slow 64 passed plus 30 census tests, ruff clean (`D:/Разобрать/nt/nt_qa/night_1204/`). **Points (1)-(2) are done when CI is green on 5d45614d.** Point (3), the A/B,
     stays open: it needs NT-329 and a GPU budget.
 - **priority / type / role:** P2 / feature / implementer
 - **area:** src/neural_trade/data/scaling.py, src/neural_trade/data/processor.py, src/neural_trade/models/gru_attention.py (a sigma input), src/neural_trade/training/trainer.py, tests/
@@ -4334,7 +4334,7 @@ changes).
         LAMBDA_CRPS +0.001;
       - the tiny record still verifies;
       - an untagged record counts as tiny, and a mismatched `--setup` is refused.
-    - **Merged.** The lead's fast suite and CI close it.
+    - **Merged** as ec456c4e. The batch's suites on 5d45614d: fast 4036 passed, slow 64 passed plus 30 census tests, ruff clean (`D:/Разобрать/nt/nt_qa/night_1204/`). **Done when CI is green on 5d45614d.**
 - **priority / type / role:** P2 / bug / implementer
 - **area:** `scripts/golden_run.py`, `tests/fixtures/`, the data and training path
 - **depends on:** -
@@ -4721,7 +4721,7 @@ changes).
     - **the full cost, from QA's battery:** 27 of 47 defect cases now only warn and 20 still block. Among those that
       warn are a nearly dead NLL (×0.001) and any loss weight ×100 to ×1000. Dead terms, units, loss at init and the
       four criterion-5 defects still block.
-  - **Merged** as d89815d0, with the share check advisory.
+  - **Merged** as d89815d0, with the share check advisory. The batch's suites on 5d45614d: fast 4036 passed, slow 64 passed plus 30 census tests, ruff clean (`D:/Разобрать/nt/nt_qa/night_1204/`).
   - **Status: blocked on the owner (question K)** for the share-bound design; the rest of the contract is in force.
 - **priority / type / role:** P1 / feature / implementer-maths (D-077)
 - **area:**
@@ -6090,7 +6090,7 @@ changes).
   - **The lead's decision on the trade-off (QA's recommendation):** a reader without the run's data file fails hard. A
     warning would be the same silence the item fixes. An explicit opt-in that marks its output is a later option.
   - **Merged** as d87f1cc5. Notebook 09 was executed (81 s), `check.py` passed, and the direction view was looked at.
-    **Done when the lead's fast suite and CI pass.**
+    The batch's suites on 5d45614d: fast 4036 passed, slow 64 passed plus 30 census tests, ruff clean (`D:/Разобрать/nt/nt_qa/night_1204/`). **Done when CI is green on 5d45614d.**
 - **priority / type / role:** P2 / bug / implementer
 - **area:** `src/neural_trade/experiments/rescore.py` (about 266-267), `src/neural_trade/notebook/run_report.py`
   (about 51-52), `scripts/notebooks/build.py` (about 832), tests
