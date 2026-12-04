@@ -1181,13 +1181,25 @@ class CustomTrainModel(models.Model):
         repair round 1 each row also runs a forward pass, so a probed step costs more; unprobed steps do not
         change. The CPU measurement, against the single-forward Jacobian: runs/impl_logs/nt-354/round1/cost.txt.
 
-        Two things this does NOT do, on purpose:
+        It writes no state that training reads:
         - it forwards with ``training=False`` (no dropout / stochastic-layer draw), so probing
-          never perturbs the legacy stateful-RNG stream the rest of training depends on - the
-          model reaches the same weights after N steps whether or not the probe is on;
+          never perturbs the legacy stateful-RNG stream the rest of training depends on;
         - it snapshots ``self._mask_counters`` before the row loop and restores them after it, so its
           ``custom_loss`` calls (one per row) do not count again a step ``train_step``'s own call
-          already counted.
+          already counted. Apart from them it writes only the ``probe_*`` means.
+
+        Whether a probe-on run trains the probe-off weights (NT-373; evidence: ``runs/impl_logs/nt-373/``):
+        - **Bit for bit** in graph mode on the CPU when Grappler's arithmetic rewrite is off. That is the trainer's
+          setting for a multi-series input (``utils.seeding.set_arithmetic_rewrite``), the default network's included.
+          The default network was checked over 5 steps with the probe firing every step, every 2 steps or never. A
+          small gru_attention trained through ``fit`` at PROBE_EVERY 1 and 2 is pinned by
+          ``tests/test_probe_neutral_nt373.py``.
+        - **Not reproducibly** with the rewrite on: a close-only input, or TensorFlow's default. The probe's second
+          forward pass in the step's function changes how the rewrite rounds the training step's own sums. It does so
+          from the first step, and whether or not the probe fires. Two probe-off builds already differ by about 1 ULP.
+          The attention key biases, whose gradient is zero in exact arithmetic, turn either difference into Adam steps
+          of about the learning rate. So a probe-on run there is its own trajectory, as any rebuild is.
+        - **Not shown** on the GPU. Without DETERMINISTIC_GRU the cuDNN GRU differs from run to run anyway.
         """
         groups = self._probe_groups_of()
         all_vars = list(self.trainable_variables)

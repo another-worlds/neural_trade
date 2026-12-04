@@ -21,10 +21,15 @@ off, so a non-finite term reaches the total instead of being hidden).
 
 **The per-term gradient probe** (``--probe off|on|failed``, NT-191) costs about 1.7-2x a probe-off run of the tiny cell on CPU (NT-340: 142 s and
 2.8 GB against 85 s and 1.4 GB on the stock tiny cell, GRU unrolled, two probed steps; the first probe step
-builds the graph, a later one adds about 1.4 s; identical numbers: the probe never changes training).
-Before NT-340 the probe took over 600 s and over 8 GB there (777 s against 58 s in NT-191). ``failed`` (the reference profile's default):
+builds the graph, a later one adds about 1.4 s).
+Before NT-340 the probe took over 600 s and over 8 GB there (777 s against 58 s in NT-191). The probe writes no state
+that training reads, but a probe-on run is another graph build (NT-373). On the CPU with Grappler's arithmetic rewrite
+off, the trainer's setting for a multi-series input such as the reference profile's, it trains the probe-off numbers bit
+for bit. It is its own trajectory with the rewrite on (a close-only input: the tiny profile) and on the GPU without
+DETERMINISTIC_GRU. ``failed`` (the reference profile's default):
 every cell runs with the probe OFF; a cell that fails a verdict check is re-run ONCE with the probe on
-(PROBE_EVERY 1) and the REPORT blames the loss term of that re-run's probe sample. ``on``: every cell probed
+(PROBE_EVERY 1) and the REPORT blames the loss term of that re-run's probe sample, saying whether the re-run trained the
+failing run's numbers (:func:`same_training`). ``on``: every cell probed
 (the earlier behaviour). ``off``: never (the tiny profile's default). A cell whose run ended in a resource error
 (``ResourceExhaustedError``, ``MemoryError``, ``OSError``, a worker crash) is **not a verdict**: it is reported as
 such, left out of the pass and fail counts and re-run by ``--retry-non-verdict <harness id>`` as a new launch.
@@ -511,6 +516,9 @@ class Verdict:
     retry_of: str = ""               # retry: the run id of the non-verdict run it replaces
     blame_source: str = ""           # where `blamed` came from: the error text, masked-term counters, the probe sample
     blame_reason: str = ""           # when nothing is blamed: why
+    # probe_rerun (NT-373): whether it logged the first run's training bit for bit (`same_training`); None: not compared
+    same_training: Optional[bool] = None
+    training_difference: str = ""    # the first key that differs, when it did not
 
     def to_dict(self) -> Dict[str, Any]:
         return {"case": self.case, "run_id": self.run_id, "cell_key": self.cell_key, "seed": self.seed,
@@ -518,6 +526,7 @@ class Verdict:
                 "thresholds_sha256": self.thresholds_sha256, "non_verdict": self.non_verdict, "kind": self.kind,
                 "probe": self.probe, "rerun_of": self.rerun_of, "retry_of": self.retry_of,
                 "blame_source": self.blame_source, "blame_reason": self.blame_reason,
+                "same_training": self.same_training, "training_difference": self.training_difference,
                 "checks": [c.to_dict() for c in self.checks]}
 
     @classmethod
@@ -528,7 +537,8 @@ class Verdict:
                    list(d.get("blamed") or []), d.get("status", "done"), d.get("error", ""),
                    d.get("thresholds_sha256", ""), bool(d.get("non_verdict", False)), d.get("kind", "primary"),
                    bool(d.get("probe", False)), d.get("rerun_of", ""), d.get("retry_of", ""),
-                   d.get("blame_source", ""), d.get("blame_reason", ""))
+                   d.get("blame_source", ""), d.get("blame_reason", ""), d.get("same_training"),
+                   d.get("training_difference", ""))
 
     @property
     def failed_checks(self) -> List[Check]:
@@ -576,6 +586,46 @@ def probe_blame(rows: Sequence[Mapping[str, Any]]):
             share, group, term = max((v, g, t) for g, sh in valid.items() for t, v in sh.items())
             return term, group, share, r.get("epoch")
     return None
+
+
+# A metrics.jsonl epoch row's keys that are not training numbers (telemetry.epoch_logger): the wall clock and the run id.
+NOT_TRAINING_KEYS = ("time", "epoch_seconds", "sec_per_step", "run_id")
+
+
+def same_training(first: Sequence[Mapping[str, Any]], rerun: Sequence[Mapping[str, Any]]):
+    """(same, difference): whether a probe re-run logged the first run's training bit for bit (NT-373).
+
+    Every epoch row of the first run must come back with every numeric value equal (NaN equal to NaN), except the
+    probe's own ``probe_*`` keys and :data:`NOT_TRAINING_KEYS`; the re-run may add ``probe_*`` keys only. ``difference``
+    names the first key that differs ("" when the training is the same).
+
+    Why it is measured: the probe writes no state that training reads, so on the CPU with Grappler's arithmetic rewrite
+    off (the trainer's setting for a multi-series input, as on the reference profile) the re-run trains the first run's
+    numbers bit for bit. With the rewrite on (a close-only input, as on the tiny profile) every graph build rounds its
+    own way, and the probe's second forward pass in the training step changes that rounding too. On the GPU, the cuDNN
+    GRU differs from run to run unless DETERMINISTIC_GRU is on. Then the re-run is its own trajectory, and its probe
+    sample describes the re-run, not the failing run."""
+    if len(first) != len(rerun):
+        return False, f"{len(first)} epochs logged, {len(rerun)} in the re-run"
+
+    def same_value(x, y) -> bool:
+        if isinstance(x, (int, float)) and isinstance(y, (int, float)) and not isinstance(x, bool):
+            return float(x) == float(y) or (math.isnan(float(x)) and math.isnan(float(y)))
+        return x == y
+
+    for a, b in zip(first, rerun):
+        epoch = a.get("epoch")
+        extra = sorted(k for k in set(b) - set(a) if not k.startswith("probe_") and k not in NOT_TRAINING_KEYS)
+        if extra:
+            return False, f"epoch {epoch}: the re-run logged {extra[0]}, the first run did not"
+        for k in sorted(a):
+            if k.startswith("probe_") or k in NOT_TRAINING_KEYS:
+                continue
+            if k not in b:
+                return False, f"epoch {epoch}: {k} is missing in the re-run"
+            if not same_value(a[k], b[k]):
+                return False, f"epoch {epoch}: {k} {a[k]!r} against {b[k]!r}"
+    return True, ""
 
 
 def _verdict_passed(checks: Sequence[Check]) -> bool:
@@ -998,9 +1048,21 @@ def _judge(rows, by_id: Mapping[str, Case], st, T: Thresholds, *, kind: str, pro
     return out
 
 
-def _attribute(v: Verdict, run_dir: Optional[Path], *, mode: str, reran: bool, rerun_error: str = "") -> None:
+def _same_training_of(first_dir: Optional[Path], rerun_dir: Optional[Path]):
+    """:func:`same_training` of two run directories' ``metrics.jsonl``; (None, why) when either has none."""
+    from neural_trade.telemetry.epoch_logger import read_metrics
+
+    paths = [Path(d) / "metrics.jsonl" if d is not None else None for d in (first_dir, rerun_dir)]
+    if not all(p is not None and p.is_file() for p in paths):
+        return None, "not compared: a run logged no metrics.jsonl"
+    return same_training(read_metrics(paths[0]), read_metrics(paths[1]))
+
+
+def _attribute(v: Verdict, run_dir: Optional[Path], *, mode: str, reran: bool, rerun_error: str = "",
+               rerun: Optional[Verdict] = None) -> None:
     """Fill the blame of a failed cell that the run itself did not name: from the probe sample of ``run_dir`` (the
-    probe re-run, or the run itself in mode ``on``); else the reason there is none."""
+    probe re-run ``rerun``, or the run itself in mode ``on``); else the reason there is none. A sample from a re-run
+    says whether the re-run trained this run's numbers (:func:`same_training`, NT-373)."""
     from neural_trade.telemetry.epoch_logger import read_metrics
 
     if v.blamed:
@@ -1012,6 +1074,11 @@ def _attribute(v: Verdict, run_dir: Optional[Path], *, mode: str, reran: bool, r
         term, group, share, epoch = sample
         v.blamed, v.blame_source = [term], PROBE_SOURCE
         v.blame_reason = f"{group} group, {share:.2f} of its gradient norm, epoch {epoch}"
+        if rerun is not None and rerun.same_training is True:
+            v.blame_reason += "; the re-run trained this run's numbers bit for bit"
+        elif rerun is not None and rerun.same_training is False:
+            v.blame_reason += (f"; the re-run is its own trajectory ({rerun.training_difference}), so the share is "
+                               "the re-run's")
     elif mode == "capped":
         v.blame_reason = v.blame_reason or NOT_RERUN_CAP
     elif reran and rerun_error:
@@ -1169,11 +1236,13 @@ def run_harness(*, profile: Optional[str] = "tiny", csv=None, store="runs", case
                          dirs=dirs)
             for g in got:
                 g.rerun_of = v.run_id
+                if not g.non_verdict:                 # NT-373: did the re-run train the failing run's numbers?
+                    g.same_training, g.training_difference = _same_training_of(dirs.get(v.run_id), dirs[g.run_id])
                 write_verdict(dirs[g.run_id], g)
             reruns += got
             crash = got[0].error if got and got[0].non_verdict else ("" if got else "no run was produced")
             _attribute(v, dirs[got[0].run_id] if got and not got[0].non_verdict else None, mode=mode, reran=True,
-                       rerun_error=crash)
+                       rerun_error=crash, rerun=got[0] if got and not got[0].non_verdict else None)
         else:
             _attribute(v, dirs.get(v.run_id) if mode == "on" else None, mode=mode, reran=False)
         write_verdict(dirs[v.run_id], v)
@@ -1211,6 +1280,15 @@ def _blame_text(v: Verdict) -> str:
     if v.blamed:
         return f"{', '.join(v.blamed)} ({v.blame_source})"
     return f"- ({v.blame_reason})" if v.blame_reason else "-"
+
+
+def _same_text(rerun: Verdict) -> str:
+    """The REPORT's `same training` cell of a probe re-run (NT-373)."""
+    if rerun.same_training is True:
+        return "yes"
+    if rerun.same_training is False:
+        return f"no: {rerun.training_difference}".replace("|", "\\|")
+    return f"- ({rerun.training_difference})".replace("|", "\\|") if rerun.training_difference else "-"
 
 
 def render_report(res: HarnessResult, T: Thresholds, cases: Sequence[Case], profile: str, seeds: Sequence[int],
@@ -1285,14 +1363,19 @@ def render_report(res: HarnessResult, T: Thresholds, cases: Sequence[Case], prof
     if res.reruns:
         first = {v.run_id: v for v in res.verdicts}
         L += ["## Probe re-runs", "",
-              "Each failed cell ran once with the probe off and once with it on (PROBE_EVERY 1). The probe never "
-              "changes training: the re-run's verdict is shown beside the first run's, and the first run's verdict "
-              "is the one that counts.", "",
-              "| case | seed | first run | probe re-run | first verdict | re-run verdict | blamed |", "|---|---|---|---|---|---|---|"]
+              "Each failed cell ran once with the probe off and once with it on (PROBE_EVERY 1); the first run's "
+              "verdict is the one that counts. The probe writes no state that training reads, but the re-run is "
+              "another graph build (NT-373). It trains the first run's numbers bit for bit only where a build is "
+              "reproducible: on the CPU with Grappler's arithmetic rewrite off, the trainer's setting for a "
+              "multi-series input. Elsewhere it is its own trajectory, and its probe sample describes the re-run: a "
+              "close-only input keeps the rewrite on, and on the GPU the cuDNN GRU differs from run to run unless "
+              "DETERMINISTIC_GRU is on. `same training` says which held, from the two runs' logged epochs.", "",
+              "| case | seed | first run | probe re-run | first verdict | re-run verdict | same training | blamed |",
+              "|---|---|---|---|---|---|---|---|"]
         for r in res.reruns:
             f = first.get(r.rerun_of)
             L.append(f"| {r.case} | {r.seed} | `{r.rerun_of}` | `{r.run_id}` | {'PASS' if f and f.passed else 'FAIL'} | "
-                     f"{NOT_A_VERDICT if r.non_verdict else 'PASS' if r.passed else 'FAIL'} | "
+                     f"{NOT_A_VERDICT if r.non_verdict else 'PASS' if r.passed else 'FAIL'} | {_same_text(r)} | "
                      f"{_blame_text(f) if f else '-'} |")
         L.append("")
     nv_now = [v for v in res.verdicts if v.non_verdict]
@@ -1334,4 +1417,4 @@ __all__ = ["COMMON_OVERRIDES", "NOT_A_VERDICT", "PROBE_MODES", "PROBE_SOURCE", "
            "THRESHOLDS_V2_FILE", "Thresholds", "Verdict", "VERDICT_FILE", "FUZZ_CONSTANT_BARS", "PROFILE_THRESHOLDS",
            "resolve_thresholds_path", "build_scenario", "default_cases", "evaluate_run",
            "fault_context", "file_sha256", "load_thresholds", "region_for_case", "render_report", "run_harness",
-           "transform_bars", "write_case_data", "write_verdict"]
+           "transform_bars", "write_case_data", "write_verdict", "NOT_TRAINING_KEYS", "same_training"]
