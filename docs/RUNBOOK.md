@@ -883,10 +883,11 @@ learning-rate change (what an autopilot may do is STATUS question F).
     are all finite and the sum its shares divide by is above 0. A probed step with a non-finite gradient (the
     finite-gradient guard zeroed its update) therefore counts for the value shares only. An epoch where no probed
     step counted logs 0, as an epoch the probe did not sample.
-  - `value_share_low/high` evaluate an epoch with masked steps like any other: a core term masked on most steps
-    reads as a small share and fires `value_share_low`, and the alarm's detail names the guards that fired. An epoch
-    with a non-finite `contrib_*` (strict mode, or a run logged before NT-385) has no shares and is not evaluated;
-    the detectors used to share the loss among the finite terms, which inflated the others.
+  - `value_share_low/high` evaluate an epoch with masked steps like any other. A masked term's share shrinks in
+    proportion to its masked steps, so a core term masked on nearly every step fires `value_share_low`; an alarm's
+    detail names the guards that fired that epoch. An epoch with a non-finite `contrib_*` (strict mode, or a run
+    logged before NT-385) has no shares and is not evaluated; the detectors used to share the loss among the finite
+    terms, which inflated the others.
   - Strict mode (`STRICT_LOSS_MASKS`) masks nothing: a non-finite term reaches `total`, the epoch's `loss` and its
     `contrib_*`, and `StabilityGuard` stops the run.
 - **Where it writes.** `<run dir>/alarms.jsonl` (one JSON line per alarm: `time`, `step`, `epoch`, `detector`,
