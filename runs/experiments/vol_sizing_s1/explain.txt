@@ -1,0 +1,39 @@
+# vol_sizing_s1 explain.py (EXPLORATORY; no verdict)
+
+## E1: Part 1, cost 0, band 0.10: Sharpe(VT-X) - Sharpe(BHm-X) = timing + sizing
+- net: timing -0.599  boot [-1.168, -0.055]  fold -0.679 [-1.536, +0.178]  (4/14 > 0)
+       sizing +0.090  boot [-0.129, +0.351]  fold +0.266 [-0.419, +0.951]  (7/14 > 0)
+- HAR: timing -0.820  boot [-1.637, -0.040]  fold -1.056 [-2.406, +0.294]  (5/14 > 0)
+       sizing +0.127  boot [-0.183, +0.498]  fold +0.526 [-0.610, +1.662]  (7/14 > 0)
+- EWMA: timing -0.669  boot [-1.524, +0.109]  fold -1.035 [-2.493, +0.423]  (5/14 > 0)
+        sizing +0.097  boot [-0.148, +0.422]  fold +0.676 [-0.705, +2.058]  (7/14 > 0)
+
+## E3: Part 2, cost 0: risk ratios (above 1 = less risk)
+- sd(CQm-net) / sd(CQ-net): +1.101  boot [+1.076, +1.128]  fold +1.114 [+1.069, +1.160]  (14/14 > 0)
+- sd(CQm-HAR) / sd(CQ-HAR): +1.133  boot [+1.099, +1.170]  fold +1.145 [+1.091, +1.199]  (14/14 > 0)
+- [sd(CQ-net) / mean size 0.825] / [sd(CQ-HAR) / mean size 0.783]: +1.036  boot [+1.014, +1.060]  fold +1.031 [+0.985, +1.077]  (14/14 > 0)
+
+## E4: Part 2, 10 bps: the same split (mean term + risk term)
+- CQ-net - CQm-net: mean term -0.133  boot [-2.443, +2.334]  fold -0.133 [-0.933, +0.667]  (5/14 > 0)
+                   risk term -6.272  boot [-8.694, -4.109]  fold -7.499 [-11.329, -3.670]  (0/14 > 0)
+- CQ-HAR - CQm-HAR: mean term -0.080  boot [-3.083, +3.035]  fold -0.114 [-1.144, +0.916]  (6/14 > 0)
+                   risk term -8.007  boot [-11.179, -4.969]  fold -8.962 [-13.205, -4.719]  (0/14 > 0)
+- CQ-net - CQ-HAR: mean term -5.551  boot [-6.875, -4.285]  fold -5.337 [-8.046, -2.627]  (2/14 > 0)
+                  risk term +7.567  boot [+5.732, +9.440]  fold +6.815 [+2.949, +10.682]  (12/14 > 0)
+
+## E2: VT-HAR's decision bars: the next 60 bars' BTC return (open t+1 to close t+60, bps) by quintile of log(sigma_hat / sigma*)
+
+| quintile | n | mean log(sigma_hat/sigma*) | mean target | mean return, bps [+-1 se] | mean abs return, bps |
+|---|---|---|---|---|---|
+| 1 | 681 | -0.691 | 1.000 | -0.98 [0.98] | 16.5 |
+| 2 | 680 | -0.291 | 1.000 | -1.43 [1.42] | 24.5 |
+| 3 | 680 | -0.074 | 0.997 | +0.81 [1.53] | 26.2 |
+| 4 | 680 | +0.163 | 0.852 | +0.47 [1.60] | 30.2 |
+| 5 | 681 | +0.620 | 0.553 | +3.28 [2.42] | 45.1 |
+- top minus bottom quintile: +4.25 bps (se 2.61)
+- corr(target, next-60-bar return) per block: mean -0.0350 [-0.0801, +0.0102] (t over 14 blocks); pooled -0.0342; 9/14 blocks negative
+
+## E5: break-even round-trip cost at cost 0 (gross P&L / traded notional x 2e4), pooled over 24 cells
+- CQ-1: +0.481 bps per round trip (18/24 cells above 0; per-cell range -1.17 .. +2.49)
+- CQ-net: +0.421 bps per round trip (18/24 cells above 0; per-cell range -1.35 .. +2.40)
+- CQ-HAR: +0.395 bps per round trip (17/24 cells above 0; per-cell range -1.43 .. +2.45)
