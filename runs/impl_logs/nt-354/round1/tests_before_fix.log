@@ -1,0 +1,323 @@
+code: e3c679a5 (remediation/plan, the base of nt-354c: the cadence pin, the gather Jacobian), with nt-354c's tests/test_cpu_pins_nt354.py at 6837dcd1 copied in (sha256 3beca28fc5c7472b53d79fc7bd9d7c4383d4654bcfce9bcb5198964a78754081); worktree D:/Разобрать/nt/nt_354c_base
+cmd: python -m pytest -q -p no:cacheprovider -n 4 tests/test_cpu_pins_nt354.py -rA (slow tests included)
+bringing up nodes...
+bringing up nodes...
+
+.F..F...F....F.F.                                                        [100%]
+================================== FAILURES ===================================
+_ test_no_loop_or_branch_of_the_probe_on_step_takes_a_backend_selectable_layers_outputs _
+[gw2] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+
+    def test_no_loop_or_branch_of_the_probe_on_step_takes_a_backend_selectable_layers_outputs():
+        """NT-354 repair round 1 (3): in the traced probe-on train_step of a model with a Keras GRU, no While, If or Case
+        takes an output of the GRU's backend-selectable call. Before the repair the probe's Jacobian loop captured the
+        probe forward pass's GRU intermediates (its TensorList accumulators), and on the GPU Grappler's implementation
+        selector swapped that call for cuDNN under the loop: ``function_optimizer failed ... incompatible with expected
+        variant`` (NT-354's GPU run). The probe now runs each row's forward pass inside the loop, so the GRU call and its
+        gradient sit in one function, as they do in the training step itself."""
+        graph_def = _step_graph(_tiny_gru(PROBE_GRADIENTS=True))
+        assert any("api_implements" in f.attr for f in graph_def.library.function)    # the GRU is backend-selectable
+        bad = _backend_selectable_captures(graph_def)
+>       assert not bad, "\n".join(bad)
+E       AssertionError: cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:0 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:1 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:2 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:4 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:6 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:13 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:14 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:15 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:16 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:17 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:18 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:19 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:20 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:21 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:22 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:23 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:24 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:25 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:26 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:27 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:28 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:29 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:30 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:31 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:32 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:33 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:34 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:35 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:36 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:37 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:38 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:39 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:5 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:11 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:12 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:7 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:9 (__forward_standard_gru_32588)
+E         cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:40 (__forward_standard_gru_32588)
+E       assert not ['cond_3_true_30753: StatelessWhile cond_3/while <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:o...ile <- cond_3/custom_train_model/tiny_gru_base/tiny_gru/PartitionedCall:output:13 (__forward_standard_gru_32588)', ...]
+
+tests\test_cpu_pins_nt354.py:282: AssertionError
+---------------------------- Captured stderr call -----------------------------
+2026-12-04 05:15:21.397877: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+_ test_the_probe_on_step_asks_the_gpu_for_no_kernel_without_a_deterministic_implementation _
+[gw1] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+
+make_loss_model = <function make_loss_model.<locals>._factory at 0x00000188873B6A70>
+
+    def test_the_probe_on_step_asks_the_gpu_for_no_kernel_without_a_deterministic_implementation(make_loss_model):
+        """NT-354 repair round 1 (2): the traced probe-on train_step has no op off the CPU whose GPU kernel raises under
+        ``TF_DETERMINISTIC_OPS=1``, at any depth. Before the repair the probe's Jacobian loop held one
+        (``gradient_tape/cond_3/UnsortedSegmentSum``, the gradient of the gather that picked a row), and NT-354's GPU run
+        failed on it at the first probed step."""
+        bad = _without_deterministic_gpu_kernel(_step_nodes(_tiny(make_loss_model, PROBE_GRADIENTS=True)))
+>       assert not bad, "\n".join(bad)
+E       AssertionError: cond_3_while_body_62812: gradient_tape/cond_3/UnsortedSegmentSum (UnsortedSegmentSum, device ''): Deterministic GPU implementation of unsorted segment reduction op not available
+E       assert not ["cond_3_while_body_62812: gradient_tape/cond_3/UnsortedSegmentSum (UnsortedSegmentSum, device ''): Deterministic GPU implementation of unsorted segment reduction op not available"]
+
+tests\test_cpu_pins_nt354.py:269: AssertionError
+_ test_every_int64_mod_in_each_registered_networks_steps_asks_for_the_cpu[gru_attention-train_step_probe_on] _
+[gw3] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+
+model_name = 'gru_attention', probe = True, step = 'train'
+
+    @pytest.mark.slow
+    @pytest.mark.parametrize("probe, step", [(False, "train"), (True, "train"), (False, "test")],
+                             ids=["train_step_probe_off", "train_step_probe_on", "test_step"])
+    @pytest.mark.parametrize("model_name", _model_names())
+    def test_every_int64_mod_in_each_registered_networks_steps_asks_for_the_cpu(model_name, probe, step):
+        """NT-354 (2) and repair round 1 (2, 3) on the networks themselves. The tiny models above have no indicator or
+        attention layer, so an op in a network would reach the GPU unseen by the fast tests. Each registered model, with
+        the shipped defaults: train_step with the probe off and on, and test_step (the validation forward pass, the graph
+        inference runs). Every int64 mod op asks for the CPU, no op off the CPU lacks a deterministic GPU kernel, and no
+        loop or branch takes a backend-selectable call's outputs. A training step carries the diagnostics' cadence pin
+        (and the probe's), so the sweep sees at least one pinned int64 FloorMod there (two with the probe). One trace per
+        test: 6 to 68 s each on this machine's CPU under load (runs/impl_logs/nt-354/test_slow_sweep_after_fix.log)."""
+        graph_def = _step_graph(_registered(model_name, PROBE_GRADIENTS=probe), step)
+        nodes = _graph_nodes(graph_def)
+        if step == "train":
+            int64_floormods = [nd.name for _, nd in nodes if nd.op == "FloorMod" and _dtype(nd) == tf.int64]
+            assert len(int64_floormods) >= (2 if probe else 1), int64_floormods
+        bad = _unpinned(nodes) + _without_deterministic_gpu_kernel(nodes) + _backend_selectable_captures(graph_def)
+>       assert not bad, "\n".join(bad)
+E       AssertionError: cond_4_while_body_112332: gradient_tape/cond_4/UnsortedSegmentSum (UnsortedSegmentSum, device ''): Deterministic GPU implementation of unsorted segment reduction op not available
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:1 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:0 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:2 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:4 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:6 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:13 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:14 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:15 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:16 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:17 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:18 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:19 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:20 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:21 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:22 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:23 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:24 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:25 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:26 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:27 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:28 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:29 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:30 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:31 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:32 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:33 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:34 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:35 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:36 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:37 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:38 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:39 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:5 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:11 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:12 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:7 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:9 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:40 (__forward_standard_gru_106159)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:0 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:2 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:4 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:6 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:13 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:14 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:15 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:16 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:17 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:18 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:19 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:20 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:21 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:22 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:23 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:24 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:25 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:26 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:27 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:28 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:29 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:30 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:31 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:32 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:33 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:34 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:35 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:36 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:37 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:38 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:39 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:5 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:11 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:12 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:7 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:9 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:40 (__forward_standard_gru_108125)
+E         cond_4_true_100497: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/bidirectional/backward_gru/PartitionedCall:output:41 (__forward_standard_gru_108125)
+E       assert not ["cond_4_while_body_112332: gradient_tape/cond_4/UnsortedSegmentSum (UnsortedSegmentSum, device ''): Deterministic GPU...nd_4/custom_train_model/model/bidirectional/forward_gru/PartitionedCall:output:6 (__forward_standard_gru_106159)', ...]
+
+tests\test_cpu_pins_nt354.py:334: AssertionError
+---------------------------- Captured stderr call -----------------------------
+2026-12-04 05:15:21.397875: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+_ test_every_int64_mod_in_each_registered_networks_steps_asks_for_the_cpu[gru_small-train_step_probe_on] _
+[gw2] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+
+model_name = 'gru_small', probe = True, step = 'train'
+
+    @pytest.mark.slow
+    @pytest.mark.parametrize("probe, step", [(False, "train"), (True, "train"), (False, "test")],
+                             ids=["train_step_probe_off", "train_step_probe_on", "test_step"])
+    @pytest.mark.parametrize("model_name", _model_names())
+    def test_every_int64_mod_in_each_registered_networks_steps_asks_for_the_cpu(model_name, probe, step):
+        """NT-354 (2) and repair round 1 (2, 3) on the networks themselves. The tiny models above have no indicator or
+        attention layer, so an op in a network would reach the GPU unseen by the fast tests. Each registered model, with
+        the shipped defaults: train_step with the probe off and on, and test_step (the validation forward pass, the graph
+        inference runs). Every int64 mod op asks for the CPU, no op off the CPU lacks a deterministic GPU kernel, and no
+        loop or branch takes a backend-selectable call's outputs. A training step carries the diagnostics' cadence pin
+        (and the probe's), so the sweep sees at least one pinned int64 FloorMod there (two with the probe). One trace per
+        test: 6 to 68 s each on this machine's CPU under load (runs/impl_logs/nt-354/test_slow_sweep_after_fix.log)."""
+        graph_def = _step_graph(_registered(model_name, PROBE_GRADIENTS=probe), step)
+        nodes = _graph_nodes(graph_def)
+        if step == "train":
+            int64_floormods = [nd.name for _, nd in nodes if nd.op == "FloorMod" and _dtype(nd) == tf.int64]
+            assert len(int64_floormods) >= (2 if probe else 1), int64_floormods
+        bad = _unpinned(nodes) + _without_deterministic_gpu_kernel(nodes) + _backend_selectable_captures(graph_def)
+>       assert not bad, "\n".join(bad)
+E       AssertionError: cond_4_while_body_196356: gradient_tape/cond_4/UnsortedSegmentSum (UnsortedSegmentSum, device ''): Deterministic GPU implementation of unsorted segment reduction op not available
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:0 (__forward_standard_gru_193089)
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:2 (__forward_standard_gru_193089)
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:4 (__forward_standard_gru_193089)
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:6 (__forward_standard_gru_193089)
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:13 (__forward_standard_gru_193089)
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:14 (__forward_standard_gru_193089)
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:15 (__forward_standard_gru_193089)
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:16 (__forward_standard_gru_193089)
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:17 (__forward_standard_gru_193089)
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:18 (__forward_standard_gru_193089)
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:19 (__forward_standard_gru_193089)
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:20 (__forward_standard_gru_193089)
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:21 (__forward_standard_gru_193089)
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:22 (__forward_standard_gru_193089)
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:23 (__forward_standard_gru_193089)
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:24 (__forward_standard_gru_193089)
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:25 (__forward_standard_gru_193089)
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:26 (__forward_standard_gru_193089)
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:27 (__forward_standard_gru_193089)
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:28 (__forward_standard_gru_193089)
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:29 (__forward_standard_gru_193089)
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:30 (__forward_standard_gru_193089)
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:31 (__forward_standard_gru_193089)
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:32 (__forward_standard_gru_193089)
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:33 (__forward_standard_gru_193089)
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:34 (__forward_standard_gru_193089)
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:35 (__forward_standard_gru_193089)
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:36 (__forward_standard_gru_193089)
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:37 (__forward_standard_gru_193089)
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:38 (__forward_standard_gru_193089)
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:39 (__forward_standard_gru_193089)
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:5 (__forward_standard_gru_193089)
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:11 (__forward_standard_gru_193089)
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:12 (__forward_standard_gru_193089)
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:7 (__forward_standard_gru_193089)
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:9 (__forward_standard_gru_193089)
+E         cond_4_true_187431: StatelessWhile cond_4/while <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:40 (__forward_standard_gru_193089)
+E       assert not ["cond_4_while_body_196356: gradient_tape/cond_4/UnsortedSegmentSum (UnsortedSegmentSum, device ''): Deterministic GPU... <- cond_4/custom_train_model/model/gru_small_backbone/PartitionedCall:output:13 (__forward_standard_gru_193089)', ...]
+
+tests\test_cpu_pins_nt354.py:334: AssertionError
+_ test_every_int64_mod_in_each_registered_networks_steps_asks_for_the_cpu[linear_indicators-train_step_probe_on] _
+[gw1] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+
+model_name = 'linear_indicators', probe = True, step = 'train'
+
+    @pytest.mark.slow
+    @pytest.mark.parametrize("probe, step", [(False, "train"), (True, "train"), (False, "test")],
+                             ids=["train_step_probe_off", "train_step_probe_on", "test_step"])
+    @pytest.mark.parametrize("model_name", _model_names())
+    def test_every_int64_mod_in_each_registered_networks_steps_asks_for_the_cpu(model_name, probe, step):
+        """NT-354 (2) and repair round 1 (2, 3) on the networks themselves. The tiny models above have no indicator or
+        attention layer, so an op in a network would reach the GPU unseen by the fast tests. Each registered model, with
+        the shipped defaults: train_step with the probe off and on, and test_step (the validation forward pass, the graph
+        inference runs). Every int64 mod op asks for the CPU, no op off the CPU lacks a deterministic GPU kernel, and no
+        loop or branch takes a backend-selectable call's outputs. A training step carries the diagnostics' cadence pin
+        (and the probe's), so the sweep sees at least one pinned int64 FloorMod there (two with the probe). One trace per
+        test: 6 to 68 s each on this machine's CPU under load (runs/impl_logs/nt-354/test_slow_sweep_after_fix.log)."""
+        graph_def = _step_graph(_registered(model_name, PROBE_GRADIENTS=probe), step)
+        nodes = _graph_nodes(graph_def)
+        if step == "train":
+            int64_floormods = [nd.name for _, nd in nodes if nd.op == "FloorMod" and _dtype(nd) == tf.int64]
+            assert len(int64_floormods) >= (2 if probe else 1), int64_floormods
+        bad = _unpinned(nodes) + _without_deterministic_gpu_kernel(nodes) + _backend_selectable_captures(graph_def)
+>       assert not bad, "\n".join(bad)
+E       AssertionError: cond_4_while_body_204776: gradient_tape/cond_4/UnsortedSegmentSum (UnsortedSegmentSum, device ''): Deterministic GPU implementation of unsorted segment reduction op not available
+E       assert not ["cond_4_while_body_204776: gradient_tape/cond_4/UnsortedSegmentSum (UnsortedSegmentSum, device ''): Deterministic GPU implementation of unsorted segment reduction op not available"]
+
+tests\test_cpu_pins_nt354.py:334: AssertionError
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+tests/test_cpu_pins_nt354.py: 269 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\random.py:370: DeprecationWarning: non-integer arguments to randrange() have been deprecated since Python 3.10 and will be removed in a subsequent version
+    return self.randrange(a, b+1)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=================================== PASSES ====================================
+____ test_every_int64_mod_in_the_training_step_asks_for_the_cpu[probe_on] _____
+[gw1] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+---------------------------- Captured stderr setup ----------------------------
+2026-12-04 05:15:21.392843: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+___________________ test_the_probe_cadence_asks_for_the_cpu ___________________
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+---------------------------- Captured stderr setup ----------------------------
+2026-12-04 05:15:21.384361: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+=========================== short test summary info ===========================
+PASSED tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_the_training_step_asks_for_the_cpu[probe_on]
+PASSED tests/test_cpu_pins_nt354.py::test_the_probe_cadence_asks_for_the_cpu
+PASSED tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_the_training_step_asks_for_the_cpu[probe_off]
+PASSED tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_each_registered_networks_steps_asks_for_the_cpu[gru_small-test_step]
+PASSED tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_each_registered_networks_steps_asks_for_the_cpu[gru_attention-train_step_probe_off]
+PASSED tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_each_registered_networks_steps_asks_for_the_cpu[gru_small-train_step_probe_off]
+PASSED tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_each_registered_networks_steps_asks_for_the_cpu[linear_indicators-train_step_probe_off]
+PASSED tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_each_registered_networks_steps_asks_for_the_cpu[linear_indicators-test_step]
+PASSED tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_each_registered_networks_steps_asks_for_the_cpu[gru_attention-test_step]
+PASSED tests/test_cpu_pins_nt354.py::test_the_capture_check_finds_a_gru_intermediate_captured_into_a_jacobian_loop
+PASSED tests/test_cpu_pins_nt354.py::test_the_check_finds_an_unpinned_mod_at_every_depth
+PASSED tests/test_cpu_pins_nt354.py::test_the_determinism_check_finds_a_kernel_without_a_deterministic_implementation_at_every_depth
+FAILED tests/test_cpu_pins_nt354.py::test_no_loop_or_branch_of_the_probe_on_step_takes_a_backend_selectable_layers_outputs
+FAILED tests/test_cpu_pins_nt354.py::test_the_probe_on_step_asks_the_gpu_for_no_kernel_without_a_deterministic_implementation
+FAILED tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_each_registered_networks_steps_asks_for_the_cpu[gru_attention-train_step_probe_on]
+FAILED tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_each_registered_networks_steps_asks_for_the_cpu[gru_small-train_step_probe_on]
+FAILED tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_each_registered_networks_steps_asks_for_the_cpu[linear_indicators-train_step_probe_on]
+5 failed, 12 passed, 274 warnings in 119.22s (0:01:59)
+exit 1
