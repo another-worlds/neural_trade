@@ -1,0 +1,66 @@
+# NT-374: --durations=60 of the per-push selection (-m 'not gpu and not slow'), local -n 8 with coverage, head:
+ef81d2c0b703b8a296cb75aa71fd5b0ae7d455e6
+============================ slowest 60 durations =============================
+105.55s call     tests/test_stability.py::test_short_run_on_the_default_config_has_zero_nonfinite_steps_and_finite_state
+88.85s call     tests/test_control_panel_repair2.py::test_a_panel_sweep_from_notebooks_resumes_in_the_cli_without_retraining[quick]
+83.55s call     tests/test_control_panel_repair2.py::test_a_cli_sweep_resumes_in_the_panel_from_notebooks_without_retraining[quick]
+75.73s call     tests/test_nt041_repair.py::test_cells_made_before_the_gap_policy_are_not_done_when_a_hole_is_in_their_blocks
+74.58s call     tests/test_stability.py::test_probe_on_or_off_reaches_the_same_weights_after_n_steps
+67.52s call     tests/test_stored_config_fill.py::test_every_stored_run_config_reads_with_the_six_values_it_was_written_with
+67.26s call     tests/test_model_variants.py::test_variant_trains_one_cpu_epoch_and_serves_through_predictor[linear_indicators]
+61.02s call     tests/test_probe_values_nt340.py::test_probe_values_equal_the_old_per_group_probe_within_float32_rounding
+52.64s call     tests/test_calib_fail_loud.py::test_calib_failure_is_recorded_in_meta_json_and_status_json
+49.01s call     tests/test_model_variants.py::test_variant_trains_one_cpu_epoch_and_serves_through_predictor[gru_small]
+48.78s call     tests/test_cpu_pins_nt354.py::test_the_probe_cadence_asks_for_the_cpu
+45.42s call     tests/test_preflight_maths.py::test_four_horizons_pass_and_a_defect_at_four_horizons_still_fails
+44.88s setup    tests/test_horizons_n.py::test_tiny_training_run_end_to_end[N4]
+40.59s call     tests/test_preflight_maths.py::test_vol_is_checked_at_the_weight_it_trains_with
+38.51s call     tests/test_preflight_maths.py::test_the_first_training_step_uses_the_weights_the_census_judges
+38.45s setup    tests/test_horizons_n.py::test_tiny_training_run_end_to_end[N2]
+34.94s call     tests/test_train_smoke.py::test_clip_learned_periods_receives_the_resolved_ceiling[20.0-60]
+33.74s call     tests/test_train_smoke.py::test_clip_learned_periods_receives_the_resolved_ceiling[None-48]
+29.53s call     tests/test_calib_gradient_mode.py::test_gradient_mode_cost_is_reported
+28.46s call     tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[mean-none]
+27.32s call     tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[attention-time]
+27.07s call     tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[mean-channels]
+26.11s call     tests/test_stability_harness.py::test_a_sweep_never_runs_a_configuration_inside_a_failing_region
+25.10s call     tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[attention-none]
+24.77s setup    tests/test_preflight_maths.py::test_a_forward_multiplier_of_20_on_the_indicator_logits_makes_indicators_constant_and_is_found
+24.76s call     tests/test_monitor_layouts.py::test_the_per_layout_rule_gives_the_files_layout_thresholds
+23.87s call     tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[attention-channels]
+23.84s call     tests/test_monitor_mode.py::test_registry_monitor_soft_records_the_alarm_and_does_not_stop
+23.28s call     tests/test_sweep.py::test_a_trial_unstable_only_in_its_rerun_seeds_cannot_win
+22.72s call     tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[mean-time]
+22.32s setup    tests/test_preflight_maths.py::test_every_active_loss_term_is_at_its_expectation_and_the_table_names_each
+22.31s call     tests/test_cpu_pins_nt354.py::test_the_probes_row_loop_runs_one_row_at_a_time
+21.31s call     tests/test_pnl_utility.py::test_no_edge_stays_flat[1]
+20.82s call     tests/test_sweep.py::test_the_winner_and_the_rerun_order_follow_the_dev_seed_mean_not_the_test_column_nor_one_seed
+20.33s call     tests/test_variance_context.py::test_train_steps_with_extreme_context_stay_finite_and_train_the_context_kernel
+19.12s call     tests/test_training_monitor.py::test_a_dead_loss_term_is_seen_in_a_real_probe_run
+19.04s call     tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[flatten-time]
+18.93s call     tests/test_stability_harness.py::test_the_sweep_records_an_unstable_run_as_failed_naming_the_term
+18.76s call     tests/test_pnl_utility.py::test_no_edge_stays_flat[0]
+18.61s call     tests/test_model_variants.py::test_direction_deep_zero_init_starts_the_head_at_the_skip_logit_and_defaults_on
+18.42s call     tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[flatten-none]
+17.42s call     tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[flatten-channels]
+16.83s call     tests/test_sweep.py::test_an_optuna_study_stops_after_two_trials_and_resumes_to_four_without_repeating
+16.72s call     tests/test_monitor_mode.py::test_soft_the_same_diverging_run_records_the_alarm_and_finishes
+16.01s call     tests/test_preflight_maths.py::test_a_forward_multiplier_of_20_on_the_indicator_logits_makes_indicators_constant_and_is_found
+15.82s call     tests/test_cpu_pins_nt354.py::test_no_loop_or_branch_of_the_probe_on_step_takes_a_backend_selectable_layers_outputs
+15.72s call     tests/test_preflight_maths.py::test_a_hinge_weighted_1000_times_is_recorded_above_its_upper_bound_as_a_warning_and_does_not_block[LAMBDA_CASIMIR-casimir]
+15.71s call     tests/test_calib_gradient_mode.py::test_active_terms_built_from_multiple_horizons_keep_a_nonzero_trunk_gradient
+15.69s call     tests/test_preflight_maths.py::test_a_dead_coherence_fails_its_floor
+15.65s call     tests/test_calib_zero_weights.py::test_default_path_still_lifts_vol_zero_to_the_floor[gradient]
+15.64s call     tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_the_training_step_asks_for_the_cpu[probe_on]
+15.58s call     tests/test_pnl_utility.py::test_planted_edge_above_cost_grows_the_position_and_improves_utility
+15.46s call     tests/test_preflight_maths.py::test_the_overfit_history_is_each_steps_own_loss_under_one_noise_draw
+15.40s call     tests/test_window_sigma.py::test_train_steps_on_flat_and_wild_windows_stay_finite
+15.40s call     tests/test_preflight_maths.py::test_a_stop_gradient_on_the_direction_skip_fails_the_skip_family
+14.89s call     tests/test_preflight_maths.py::test_a_dead_casimir_fails_its_floor
+14.72s call     tests/test_lr_range.py::test_the_command_writes_its_run_directory_and_both_sweeps_start_from_one_state
+14.56s call     tests/test_control_panel_repair2.py::test_a_cli_sweep_resumes_in_the_panel_from_notebooks_without_retraining[optuna]
+14.47s call     tests/test_calib_zero_weights.py::test_default_path_still_lifts_vol_zero_to_the_floor[value]
+14.09s call     tests/test_preflight_maths.py::test_a_hinge_weighted_1000_times_is_recorded_above_its_upper_bound_as_a_warning_and_does_not_block[LAMBDA_VAC_OVERFLOW-vac_overflow]
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_nt041_repair.py:133: no real index on this machine
+4116 passed, 1 skipped, 12535 warnings in 517.42s (0:08:37)

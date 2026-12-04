@@ -37,3 +37,15 @@ cp "D:/Разобрать/nt/nt_374/pyproject.toml" .   # the [tool.coverage] co
 $PY -m coverage combine .coverage.shard*
 $PY -m coverage json -o coverage_sharded.json
 $PY -m coverage report | tail -n 2
+cd "D:/Разобрать/nt/nt_374"
+echo "=== coverage: sharded-and-combined against the unsharded run (run_unsharded.sh)"
+$PY -c "
+import json
+a = json.load(open('D:/Разобрать/nt/nt_qa/nt374/coverage_unsharded.json'))
+b = json.load(open('$S/coverage_sharded.json'))
+ta, tb = a['totals']['percent_covered'], b['totals']['percent_covered']
+print(f'unsharded {ta:.3f}%  ({a[\"totals\"][\"covered_lines\"]}/{a[\"totals\"][\"num_statements\"]})')
+print(f'sharded   {tb:.3f}%  ({b[\"totals\"][\"covered_lines\"]}/{b[\"totals\"][\"num_statements\"]})')
+print(f'difference {tb - ta:+.3f} points; within 0.1: {abs(tb - ta) <= 0.1}')
+"
+$PY scripts/check_coverage.py "$S/coverage_sharded.json"

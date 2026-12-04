@@ -1,0 +1,58 @@
+67b777bbbd245473750355976f7c17a34385250a
+=== shard 1/4 Fri Dec  4 10:39:58     2026
+    return df.applymap(cell).to_html(max_rows=None, classes="nt-scores")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1426 passed, 3949 warnings in 202.14s (0:03:22)
+EXIT shard 1 0 wall 204 s
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2 passed, 3 warnings in 5.92s
+EXIT shard 1 census 0
+=== shard 2/4 Fri Dec  4 10:43:30     2026
+    self.validate()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+848 passed, 4791 warnings in 184.51s (0:03:04)
+EXIT shard 2 0 wall 186 s
+=== shard 3/4 Fri Dec  4 10:46:36     2026
+    x = asanyarray(arr - arrmean)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1103 passed, 2214 warnings in 122.93s (0:02:02)
+EXIT shard 3 0 wall 124 s
+=== shard 4/4 Fri Dec  4 10:48:40     2026
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_nt041_repair.py:133: no real index on this machine
+739 passed, 1 skipped, 1726 warnings in 252.72s (0:04:12)
+EXIT shard 4 0 wall 254 s
+=== combine Fri Dec  4 10:52:54     2026
+Combined data file .coverage.shard1
+Combined data file .coverage.shard2
+Combined data file .coverage.shard3
+Combined data file .coverage.shard4
+Wrote JSON report to coverage_sharded.json
+
+69 files skipped due to complete coverage.
+=== coverage: sharded-and-combined against the unsharded run (run_unsharded.sh)
+unsharded 92.455%  (31468/34036)
+sharded   92.449%  (31466/34036)
+difference -0.006 points; within 0.1: True
+ok   calibration      96.0%  (gate 80%)
+ok   core             96.5%  (gate 95%)
+ok   data             92.3%  (gate 75%)
+     desk             97.1%
+ok   evaluation       96.9%  (gate 85%)
+     experiments      89.5%
+     indicators       97.0%
+ok   losses           91.9%  (gate 85%)
+     metrics          89.9%
+ok   models           95.1%  (gate 50%)
+     notebook         90.4%
+     registries       92.6%
+     serving          78.0%
+ok   strategy         96.9%  (gate 85%)
+     telemetry        96.8%
+ok   training         90.5%  (gate 50%)
+     utils            87.1%
+     visualization    92.1%

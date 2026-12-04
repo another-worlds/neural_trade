@@ -1,0 +1,65 @@
+7ebd50e240ae46e39355a84bc6e9dae3d24194f2
+=== shard 1/5 Fri Dec  4 10:54:25     2026
+    self.validate()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+782 passed, 4332 warnings in 168.45s (0:02:48)
+EXIT shard 1 0 wall 170 s
+=== shard 2/5 Fri Dec  4 10:57:15     2026
+    return self.randrange(a, b+1)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+736 passed, 2866 warnings in 116.82s (0:01:56)
+EXIT shard 2 0 wall 119 s
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2 passed, 3 warnings in 5.93s
+EXIT shard 2 census 0
+=== shard 3/5 Fri Dec  4 10:59:21     2026
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_nt041_repair.py:133: no real index on this machine
+635 passed, 1 skipped, 1410 warnings in 116.10s (0:01:56)
+EXIT shard 3 0 wall 118 s
+=== shard 4/5 Fri Dec  4 11:01:19     2026
+    return self.randrange(a, b+1)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1408 passed, 1705 warnings in 190.67s (0:03:10)
+EXIT shard 4 0 wall 192 s
+=== shard 5/5 Fri Dec  4 11:04:31     2026
+    return df.applymap(cell).to_html(max_rows=None, classes="nt-scores")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+555 passed, 2495 warnings in 186.62s (0:03:06)
+EXIT shard 5 0 wall 187 s
+=== combine Fri Dec  4 11:07:38     2026
+Combined data file .coverage.shard1
+Combined data file .coverage.shard2
+Combined data file .coverage.shard3
+Combined data file .coverage.shard4
+Combined data file .coverage.shard5
+Wrote JSON report to coverage_sharded.json
+
+69 files skipped due to complete coverage.
+=== coverage: sharded-and-combined against the unsharded run (run_unsharded.sh)
+unsharded 92.455%  (31468/34036)
+sharded   92.455%  (31468/34036)
+difference +0.000 points; within 0.1: True
+ok   calibration      96.0%  (gate 80%)
+ok   core             96.5%  (gate 95%)
+ok   data             92.3%  (gate 75%)
+     desk             97.1%
+ok   evaluation       96.9%  (gate 85%)
+     experiments      89.5%
+     indicators       97.0%
+ok   losses           91.9%  (gate 85%)
+     metrics          89.9%
+ok   models           95.1%  (gate 50%)
+     notebook         90.4%
+     registries       92.6%
+     serving          78.0%
+ok   strategy         96.9%  (gate 85%)
+     telemetry        96.8%
+ok   training         90.5%  (gate 50%)
+     utils            87.1%
+     visualization    92.1%
