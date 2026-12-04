@@ -1,0 +1,140 @@
+# NT-373 evidence: TF_CPP_VMODULE=meta_optimizer=1 grappler_log.py never:noinline (Grappler's per-optimizer summary of the train step, rewrite on)
+# code: the training code of c4808b5a (the nt-373 worktree's src before any NT-373 edit; NT-373 changes no training code), CPU (CUDA_VISIBLE_DEVICES=-1), 2026-12-04
+2026-12-04 15:04:37.497450: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+2026-12-04 15:04:37.500131: I tensorflow/stream_executor/cuda/cuda_diagnostics.cc:169] retrieving CUDA diagnostic information for host: WS028-STP
+2026-12-04 15:04:37.500211: I tensorflow/stream_executor/cuda/cuda_diagnostics.cc:176] hostname: WS028-STP
+2026-12-04 15:04:37.500510: I tensorflow/core/platform/cpu_feature_guard.cc:193] This TensorFlow binary is optimized with oneAPI Deep Neural Network Library (oneDNN) to use the following CPU instructions in performance-critical operations:  AVX AVX2
+To enable them in other operations, rebuild TensorFlow with the appropriate compiler flags.
+concrete: b'__inference_train_step_100997'
+2026-12-04 15:05:43.843699: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:1045] Starting optimization for grappler item: __inference_train_step_100997
+2026-12-04 15:05:43.928622: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:1066] Deleted 12 unreachable functions from the graph (library size = 55)
+2026-12-04 15:05:44.161653: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] model_pruner: Graph size after: 17750 nodes (-3286), 28318 edges (-4631), time = 196.829ms.
+2026-12-04 15:05:44.709565: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] tfg_optimizer{tfg-consolidate-attrs,tfg-toposort,tfg-shape-inference{graph-version=0},tfg-prepare-attrs-export}: Graph size after: 17750 nodes (0), 28318 edges (0), time = 528.02ms.
+2026-12-04 15:05:44.837684: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] implementation_selector: Graph size after: 17750 nodes (0), 28318 edges (0), time = 96.869ms.
+2026-12-04 15:05:45.595350: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] function_optimizer: Graph size after: 17750 nodes (0), 28316 edges (-2), time = 742.336ms.
+2026-12-04 15:05:45.832510: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] common_subgraph_elimination: Graph size after: 11369 nodes (-6381), 24461 edges (-3855), time = 196.917ms.
+2026-12-04 15:05:46.510670: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] constant_folding: Graph size after: 11307 nodes (-62), 23959 edges (-502), time = 657.586ms.
+2026-12-04 15:05:46.749668: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] arithmetic_optimizer: Graph size after: 11492 nodes (185), 24195 edges (236), time = 220.482ms.
+2026-12-04 15:05:47.046440: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] layout: Graph size after: 11492 nodes (0), 24195 edges (0), time = 283.687ms.
+2026-12-04 15:05:47.134414: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] remapper: Graph size after: 11471 nodes (-21), 24174 edges (-21), time = 68.583ms.
+2026-12-04 15:05:47.249390: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] loop_optimizer: Graph size after: 11465 nodes (-6), 24164 edges (-10), time = 92.724ms.
+2026-12-04 15:05:47.591844: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] dependency_optimizer: Graph size after: 9263 nodes (-2202), 19334 edges (-4830), time = 329.337ms.
+2026-12-04 15:05:48.256075: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] memory_optimizer: Graph size after: 9263 nodes (0), 19334 edges (0), time = 653.755ms.
+2026-12-04 15:05:48.347157: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] model_pruner: Graph size after: 9263 nodes (0), 19334 edges (0), time = 81.657ms.
+2026-12-04 15:05:48.901602: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] tfg_optimizer{tfg-consolidate-attrs,tfg-toposort,tfg-shape-inference{graph-version=0},tfg-prepare-attrs-export}: Graph size after: 9263 nodes (0), 19334 edges (0), time = 545.362ms.
+2026-12-04 15:05:49.771184: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] function_optimizer: Graph size after: 9263 nodes (0), 19328 edges (-6), time = 836.651ms.
+2026-12-04 15:05:49.979395: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] common_subgraph_elimination: Graph size after: 9066 nodes (-197), 19244 edges (-84), time = 159.962ms.
+2026-12-04 15:05:50.355801: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] constant_folding: Graph size after: 9062 nodes (-4), 19232 edges (-12), time = 361.335ms.
+2026-12-04 15:05:50.616199: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] arithmetic_optimizer: Graph size after: 9064 nodes (2), 19234 edges (2), time = 239.351ms.
+2026-12-04 15:05:50.682633: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] remapper: Graph size after: 9064 nodes (0), 19234 edges (0), time = 41.756ms.
+2026-12-04 15:05:50.897435: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] dependency_optimizer: Graph size after: 9055 nodes (-9), 19217 edges (-17), time = 206.419ms.
+2026-12-04 15:05:50.960439: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:1078] Optimized main graph.
+2026-12-04 15:05:51.470858: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] tfg_optimizer{tfg-consolidate-attrs,tfg-functional-to-region,tfg.func(tfg-cf-sink),tfg-region-to-functional{force-control-capture=true},tfg-lift-legacy-call,symbol-privatize{},symbol-dce,tfg-prepare-attrs-export}: Graph size after: 9055 nodes (0), 19217 edges (0), time = 436.976ms.
+2026-12-04 15:05:52.001271: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] tfg_optimizer{tfg-consolidate-attrs,tfg-functional-to-region,tfg.func(tfg-cf-sink),tfg-region-to-functional{force-control-capture=true},tfg-lift-legacy-call,symbol-privatize{},symbol-dce,tfg-prepare-attrs-export}: Graph size after: 9055 nodes (0), 19217 edges (0), time = 498.539ms.
+2026-12-04 15:05:52.066483: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:1297] Optimized 0 functions: 
+2026-12-04 15:05:52.066524: W tensorflow/core/util/dump_graph.cc:134] Failed to dump after_MetaOptimizer_939133936016 because dump location is not  specified through either TF_DUMP_GRAPH_PREFIX environment variable or function argument.
+2026-12-04 15:05:55.142994: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:1045] Starting optimization for grappler item: __forward_standard_gru_66999_specialized_for_custom_train_model_model_bidirectional_forward_gru_PartitionedCall_at___inference_train_step_100997_specialized_for_custom_train_model_model_bidirectional_forward_gru_PartitionedCall_at___inference_train_step_100997
+2026-12-04 15:05:55.143238: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:1066] Deleted 2 unreachable functions from the graph (library size = 0)
+2026-12-04 15:05:55.143890: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:1045] Starting optimization for grappler item: __forward_standard_gru_67345_specialized_for_custom_train_model_model_bidirectional_backward_gru_PartitionedCall_at___inference_train_step_100997_specialized_for_custom_train_model_model_bidirectional_backward_gru_PartitionedCall_at___inference_train_step_100997
+2026-12-04 15:05:55.144249: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:1066] Deleted 2 unreachable functions from the graph (library size = 0)
+2026-12-04 15:05:55.145785: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] model_pruner: Graph size after: 228 nodes (-96), 332 edges (-149), time = 1.752ms.
+2026-12-04 15:05:55.146448: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] model_pruner: Graph size after: 231 nodes (-96), 335 edges (-149), time = 1.635ms.
+2026-12-04 15:05:55.149510: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] tfg_optimizer{tfg-consolidate-attrs,tfg-toposort,tfg-shape-inference{graph-version=0},tfg-prepare-attrs-export}: Graph size after: 228 nodes (0), 332 edges (0), time = 3.493ms.
+2026-12-04 15:05:55.149753: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] tfg_optimizer{tfg-consolidate-attrs,tfg-toposort,tfg-shape-inference{graph-version=0},tfg-prepare-attrs-export}: Graph size after: 231 nodes (0), 335 edges (0), time = 3.061ms.
+2026-12-04 15:05:55.150214: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] implementation_selector: Graph size after: 228 nodes (0), 332 edges (0), time = 0.445ms.
+2026-12-04 15:05:55.150308: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] implementation_selector: Graph size after: 231 nodes (0), 335 edges (0), time = 0.381ms.
+2026-12-04 15:05:55.150994: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] common_subgraph_elimination: Graph size after: 209 nodes (-22), 320 edges (-15), time = 0.582ms.
+2026-12-04 15:05:55.151242: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] common_subgraph_elimination: Graph size after: 207 nodes (-21), 317 edges (-15), time = 0.859ms.
+2026-12-04 15:05:55.153069: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] constant_folding: Graph size after: 207 nodes (-2), 316 edges (-4), time = 1.978ms.
+2026-12-04 15:05:55.153473: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] constant_folding: Graph size after: 204 nodes (-3), 313 edges (-4), time = 2.029ms.
+2026-12-04 15:05:55.155054: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] arithmetic_optimizer: Graph size after: 207 nodes (0), 316 edges (0), time = 1.842ms.
+2026-12-04 15:05:55.156035: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] arithmetic_optimizer: Graph size after: 204 nodes (0), 313 edges (0), time = 2.432ms.
+2026-12-04 15:05:55.157460: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] layout: Graph size after: 207 nodes (0), 316 edges (0), time = 2.222ms.
+2026-12-04 15:05:55.157986: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] remapper: Graph size after: 205 nodes (-2), 314 edges (-2), time = 0.405ms.
+2026-12-04 15:05:55.158199: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] layout: Graph size after: 204 nodes (0), 313 edges (0), time = 1.976ms.
+2026-12-04 15:05:55.158473: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] loop_optimizer: Graph size after: 205 nodes (0), 314 edges (0), time = 0.411ms.
+2026-12-04 15:05:55.158606: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] remapper: Graph size after: 202 nodes (-2), 311 edges (-2), time = 0.332ms.
+2026-12-04 15:05:55.159207: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] loop_optimizer: Graph size after: 202 nodes (0), 311 edges (0), time = 0.512ms.
+2026-12-04 15:05:55.159663: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] dependency_optimizer: Graph size after: 183 nodes (-22), 274 edges (-40), time = 1.087ms.
+2026-12-04 15:05:55.160344: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] dependency_optimizer: Graph size after: 180 nodes (-22), 271 edges (-40), time = 1.035ms.
+2026-12-04 15:05:55.165121: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] memory_optimizer: Graph size after: 180 nodes (0), 271 edges (0), time = 4.609ms.
+2026-12-04 15:05:55.165411: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] memory_optimizer: Graph size after: 183 nodes (0), 274 edges (0), time = 5.634ms.
+2026-12-04 15:05:55.166054: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] model_pruner: Graph size after: 183 nodes (0), 274 edges (0), time = 0.442ms.
+2026-12-04 15:05:55.166409: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] model_pruner: Graph size after: 180 nodes (0), 271 edges (0), time = 0.768ms.
+2026-12-04 15:05:55.168500: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] tfg_optimizer{tfg-consolidate-attrs,tfg-toposort,tfg-shape-inference{graph-version=0},tfg-prepare-attrs-export}: Graph size after: 183 nodes (0), 274 edges (0), time = 2.301ms.
+2026-12-04 15:05:55.169089: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] implementation_selector: Graph size after: 183 nodes (0), 274 edges (0), time = 0.383ms.
+2026-12-04 15:05:55.169783: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] common_subgraph_elimination: Graph size after: 183 nodes (0), 274 edges (0), time = 0.576ms.
+2026-12-04 15:05:55.170182: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] tfg_optimizer{tfg-consolidate-attrs,tfg-toposort,tfg-shape-inference{graph-version=0},tfg-prepare-attrs-export}: Graph size after: 180 nodes (0), 271 edges (0), time = 3.513ms.
+2026-12-04 15:05:55.170764: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] implementation_selector: Graph size after: 180 nodes (0), 271 edges (0), time = 0.403ms.
+2026-12-04 15:05:55.171462: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] common_subgraph_elimination: Graph size after: 180 nodes (0), 271 edges (0), time = 0.572ms.
+2026-12-04 15:05:55.171931: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] constant_folding: Graph size after: 183 nodes (0), 274 edges (0), time = 2.024ms.
+2026-12-04 15:05:55.173547: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] constant_folding: Graph size after: 180 nodes (0), 271 edges (0), time = 1.932ms.
+2026-12-04 15:05:55.173907: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] arithmetic_optimizer: Graph size after: 183 nodes (0), 274 edges (0), time = 1.817ms.
+2026-12-04 15:05:55.174467: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] remapper: Graph size after: 183 nodes (0), 274 edges (0), time = 0.441ms.
+2026-12-04 15:05:55.175564: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] arithmetic_optimizer: Graph size after: 180 nodes (0), 271 edges (0), time = 1.773ms.
+2026-12-04 15:05:55.175973: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] dependency_optimizer: Graph size after: 183 nodes (0), 274 edges (0), time = 1.391ms.
+2026-12-04 15:05:55.176073: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] remapper: Graph size after: 180 nodes (0), 271 edges (0), time = 0.325ms.
+2026-12-04 15:05:55.176840: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:1078] Optimized main graph.
+2026-12-04 15:05:55.176956: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] dependency_optimizer: Graph size after: 180 nodes (0), 271 edges (0), time = 0.813ms.
+2026-12-04 15:05:55.177314: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:1078] Optimized main graph.
+2026-12-04 15:05:55.178874: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] tfg_optimizer{tfg-consolidate-attrs,tfg-functional-to-region,tfg.func(tfg-cf-sink),tfg-region-to-functional{force-control-capture=true},tfg-lift-legacy-call,symbol-privatize{},symbol-dce,tfg-prepare-attrs-export}: Graph size after: 180 nodes (0), 271 edges (0), time = 1.468ms.
+2026-12-04 15:05:55.179566: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] tfg_optimizer{tfg-consolidate-attrs,tfg-functional-to-region,tfg.func(tfg-cf-sink),tfg-region-to-functional{force-control-capture=true},tfg-lift-legacy-call,symbol-privatize{},symbol-dce,tfg-prepare-attrs-export}: Graph size after: 183 nodes (0), 274 edges (0), time = 2.571ms.
+2026-12-04 15:05:55.180088: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] tfg_optimizer{tfg-consolidate-attrs,tfg-functional-to-region,tfg.func(tfg-cf-sink),tfg-region-to-functional{force-control-capture=true},tfg-lift-legacy-call,symbol-privatize{},symbol-dce,tfg-prepare-attrs-export}: Graph size after: 180 nodes (0), 271 edges (0), time = 1.111ms.
+2026-12-04 15:05:55.180335: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:1297] Optimized 0 functions: 
+2026-12-04 15:05:55.180351: W tensorflow/core/util/dump_graph.cc:134] Failed to dump after_MetaOptimizer_939357422016 because dump location is not  specified through either TF_DUMP_GRAPH_PREFIX environment variable or function argument.
+2026-12-04 15:05:55.181905: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] tfg_optimizer{tfg-consolidate-attrs,tfg-functional-to-region,tfg.func(tfg-cf-sink),tfg-region-to-functional{force-control-capture=true},tfg-lift-legacy-call,symbol-privatize{},symbol-dce,tfg-prepare-attrs-export}: Graph size after: 183 nodes (0), 274 edges (0), time = 2.122ms.
+2026-12-04 15:05:55.182454: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:1297] Optimized 0 functions: 
+2026-12-04 15:05:55.182490: W tensorflow/core/util/dump_graph.cc:134] Failed to dump after_MetaOptimizer_939355391184 because dump location is not  specified through either TF_DUMP_GRAPH_PREFIX environment variable or function argument.
+2026-12-04 15:05:55.319453: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:1045] Starting optimization for grappler item: __inference___backward_standard_gru_66689_67000_specialized_for_PartitionedCall_at___inference_train_step_100997_specialized_for_PartitionedCall_at___inference_train_step_100997
+2026-12-04 15:05:55.319505: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:1045] Starting optimization for grappler item: __inference___backward_standard_gru_67033_67346_specialized_for_PartitionedCall_1_at___inference_train_step_100997_specialized_for_PartitionedCall_1_at___inference_train_step_100997
+2026-12-04 15:05:55.319780: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:1066] Deleted 2 unreachable functions from the graph (library size = 0)
+2026-12-04 15:05:55.320018: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:1066] Deleted 2 unreachable functions from the graph (library size = 0)
+2026-12-04 15:05:55.321913: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] model_pruner: Graph size after: 227 nodes (-131), 342 edges (-176), time = 1.416ms.
+2026-12-04 15:05:55.321998: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] model_pruner: Graph size after: 225 nodes (-131), 340 edges (-176), time = 1.836ms.
+2026-12-04 15:05:55.324778: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] tfg_optimizer{tfg-consolidate-attrs,tfg-toposort,tfg-shape-inference{graph-version=0},tfg-prepare-attrs-export}: Graph size after: 227 nodes (0), 342 edges (0), time = 2.674ms.
+2026-12-04 15:05:55.325247: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] implementation_selector: Graph size after: 227 nodes (0), 342 edges (0), time = 0.343ms.
+2026-12-04 15:05:55.326091: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] common_subgraph_elimination: Graph size after: 212 nodes (-15), 330 edges (-12), time = 0.733ms.
+2026-12-04 15:05:55.326573: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] tfg_optimizer{tfg-consolidate-attrs,tfg-toposort,tfg-shape-inference{graph-version=0},tfg-prepare-attrs-export}: Graph size after: 225 nodes (0), 340 edges (0), time = 4.29ms.
+2026-12-04 15:05:55.327345: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] implementation_selector: Graph size after: 225 nodes (0), 340 edges (0), time = 0.563ms.
+2026-12-04 15:05:55.328446: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] constant_folding: Graph size after: 212 nodes (0), 330 edges (0), time = 2.249ms.
+2026-12-04 15:05:55.328509: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] common_subgraph_elimination: Graph size after: 210 nodes (-15), 328 edges (-12), time = 0.977ms.
+2026-12-04 15:05:55.330571: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] arithmetic_optimizer: Graph size after: 212 nodes (0), 330 edges (0), time = 1.984ms.
+2026-12-04 15:05:55.331604: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] constant_folding: Graph size after: 210 nodes (0), 328 edges (0), time = 2.924ms.
+2026-12-04 15:05:55.332565: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] layout: Graph size after: 212 nodes (0), 330 edges (0), time = 1.833ms.
+2026-12-04 15:05:55.333110: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] remapper: Graph size after: 212 nodes (0), 330 edges (0), time = 0.453ms.
+2026-12-04 15:05:55.333287: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] arithmetic_optimizer: Graph size after: 210 nodes (0), 328 edges (0), time = 1.526ms.
+2026-12-04 15:05:55.333676: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] loop_optimizer: Graph size after: 212 nodes (0), 330 edges (0), time = 0.478ms.
+2026-12-04 15:05:55.334906: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] dependency_optimizer: Graph size after: 184 nodes (-28), 276 edges (-54), time = 1.151ms.
+2026-12-04 15:05:55.335154: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] layout: Graph size after: 210 nodes (0), 328 edges (0), time = 1.768ms.
+2026-12-04 15:05:55.335559: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] remapper: Graph size after: 210 nodes (0), 328 edges (0), time = 0.314ms.
+2026-12-04 15:05:55.336064: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] loop_optimizer: Graph size after: 210 nodes (0), 328 edges (0), time = 0.429ms.
+2026-12-04 15:05:55.337197: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] dependency_optimizer: Graph size after: 182 nodes (-28), 274 edges (-54), time = 1.059ms.
+2026-12-04 15:05:55.341594: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] memory_optimizer: Graph size after: 184 nodes (0), 276 edges (0), time = 6.57ms.
+2026-12-04 15:05:55.342811: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] model_pruner: Graph size after: 184 nodes (0), 276 edges (0), time = 0.801ms.
+2026-12-04 15:05:55.344757: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] memory_optimizer: Graph size after: 182 nodes (0), 274 edges (0), time = 7.461ms.
+2026-12-04 15:05:55.346316: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] model_pruner: Graph size after: 182 nodes (0), 274 edges (0), time = 1.172ms.
+2026-12-04 15:05:55.347112: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] tfg_optimizer{tfg-consolidate-attrs,tfg-toposort,tfg-shape-inference{graph-version=0},tfg-prepare-attrs-export}: Graph size after: 184 nodes (0), 276 edges (0), time = 4.124ms.
+2026-12-04 15:05:55.347786: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] implementation_selector: Graph size after: 184 nodes (0), 276 edges (0), time = 0.418ms.
+2026-12-04 15:05:55.348616: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] common_subgraph_elimination: Graph size after: 184 nodes (0), 276 edges (0), time = 0.701ms.
+2026-12-04 15:05:55.349854: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] tfg_optimizer{tfg-consolidate-attrs,tfg-toposort,tfg-shape-inference{graph-version=0},tfg-prepare-attrs-export}: Graph size after: 182 nodes (0), 274 edges (0), time = 3.395ms.
+2026-12-04 15:05:55.350254: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] implementation_selector: Graph size after: 182 nodes (0), 274 edges (0), time = 0.256ms.
+2026-12-04 15:05:55.350808: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] constant_folding: Graph size after: 184 nodes (0), 276 edges (0), time = 2.046ms.
+2026-12-04 15:05:55.351313: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] common_subgraph_elimination: Graph size after: 182 nodes (0), 274 edges (0), time = 0.986ms.
+2026-12-04 15:05:55.353678: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] arithmetic_optimizer: Graph size after: 184 nodes (0), 276 edges (0), time = 2.47ms.
+2026-12-04 15:05:55.353853: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] constant_folding: Graph size after: 182 nodes (0), 274 edges (0), time = 2.204ms.
+2026-12-04 15:05:55.354531: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] remapper: Graph size after: 184 nodes (0), 276 edges (0), time = 0.665ms.
+2026-12-04 15:05:55.355507: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] arithmetic_optimizer: Graph size after: 182 nodes (0), 274 edges (0), time = 1.508ms.
+2026-12-04 15:05:55.355899: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] remapper: Graph size after: 182 nodes (0), 274 edges (0), time = 0.292ms.
+2026-12-04 15:05:55.356203: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] dependency_optimizer: Graph size after: 184 nodes (0), 276 edges (0), time = 1.523ms.
+2026-12-04 15:05:55.356753: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:1078] Optimized main graph.
+2026-12-04 15:05:55.356820: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] dependency_optimizer: Graph size after: 182 nodes (0), 274 edges (0), time = 0.841ms.
+2026-12-04 15:05:55.357149: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:1078] Optimized main graph.
+2026-12-04 15:05:55.358806: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] tfg_optimizer{tfg-consolidate-attrs,tfg-functional-to-region,tfg.func(tfg-cf-sink),tfg-region-to-functional{force-control-capture=true},tfg-lift-legacy-call,symbol-privatize{},symbol-dce,tfg-prepare-attrs-export}: Graph size after: 184 nodes (0), 276 edges (0), time = 1.912ms.
+2026-12-04 15:05:55.359922: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] tfg_optimizer{tfg-consolidate-attrs,tfg-functional-to-region,tfg.func(tfg-cf-sink),tfg-region-to-functional{force-control-capture=true},tfg-lift-legacy-call,symbol-privatize{},symbol-dce,tfg-prepare-attrs-export}: Graph size after: 182 nodes (0), 274 edges (0), time = 2.686ms.
+2026-12-04 15:05:55.360267: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] tfg_optimizer{tfg-consolidate-attrs,tfg-functional-to-region,tfg.func(tfg-cf-sink),tfg-region-to-functional{force-control-capture=true},tfg-lift-legacy-call,symbol-privatize{},symbol-dce,tfg-prepare-attrs-export}: Graph size after: 184 nodes (0), 276 edges (0), time = 1.176ms.
+2026-12-04 15:05:55.360545: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:1297] Optimized 0 functions: 
+2026-12-04 15:05:55.360566: W tensorflow/core/util/dump_graph.cc:134] Failed to dump after_MetaOptimizer_939357422016 because dump location is not  specified through either TF_DUMP_GRAPH_PREFIX environment variable or function argument.
+2026-12-04 15:05:55.362445: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:960] tfg_optimizer{tfg-consolidate-attrs,tfg-functional-to-region,tfg.func(tfg-cf-sink),tfg-region-to-functional{force-control-capture=true},tfg-lift-legacy-call,symbol-privatize{},symbol-dce,tfg-prepare-attrs-export}: Graph size after: 182 nodes (0), 274 edges (0), time = 2.339ms.
+2026-12-04 15:05:55.362806: I tensorflow/core/grappler/optimizers/meta_optimizer.cc:1297] Optimized 0 functions: 
+2026-12-04 15:05:55.362823: W tensorflow/core/util/dump_graph.cc:134] Failed to dump after_MetaOptimizer_939326949088 because dump location is not  specified through either TF_DUMP_GRAPH_PREFIX environment variable or function argument.
+done

@@ -11,11 +11,13 @@ the cause (``runs/impl_logs/nt-373/``):
   ``If`` or in a non-inlined function, and it never has to run. QA's script left the rewrite at TensorFlow's default
   (on). The trainer sets it per config (``utils.seeding.set_arithmetic_rewrite``): off for every multi-series input,
   the default network's included, and on for a close-only input.
-- With the rewrite off, probe off, a probe that never fires and a probe that fires every 2 steps trained the default
-  network bit for bit (162 variables and the optimizer slots after each of 5 steps, in QA's setup and in a second one).
-  With it on, two probe-off builds already differ by about 1 ULP (``meta_adjust``, NT-337). The attention key biases,
-  whose gradient is zero in exact arithmetic, then turn such a difference into Adam steps of about the learning rate.
-  So under the rewrite a probe-on run is its own trajectory, and the probe cannot be made bit-neutral there.
+- With the rewrite off, the default network trained bit for bit the same with the probe off, never firing, and firing
+  every step or every 2 steps. That covers 162 variables and the optimizer slots after each of 5 steps, in QA's setup,
+  in a second one and through ``fit``.
+- With the rewrite on, two probe-off builds already differ by about 1 ULP (``meta_adjust``, NT-337); in one setup they
+  parted within 4 steps. The attention key biases, whose gradient is zero in exact arithmetic, turn such a difference
+  into Adam steps of about the learning rate. So under the rewrite a probe-on run is its own trajectory, as any rebuild
+  is, and the probe cannot be made bit-neutral there.
 
 The test pins what the probe owes training: in graph mode, through ``fit`` (the trainer's path), with the rewrite as the
 trainer sets it, the probe on at PROBE_EVERY 1 (the stability harness's re-run cadence) and at 2 gives every weight after

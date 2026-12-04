@@ -1,0 +1,22 @@
+# NT-373 evidence: mutations.py nudge (the comparison of tests/test_probe_neutral_nt373.py against a changed probe or setting)
+# code: the training code of c4808b5a (the nt-373 worktree's src before any NT-373 edit; NT-373 changes no training code), CPU (CUDA_VISIBLE_DEVICES=-1), 2026-12-04
+2026-12-04 15:19:43.199085: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+mode nudge: arithmetic rewrite off; probe samples after steps 1-4: {'off': [0.0, 0.0, 0.0, 0.0], 'every1': [1.0, 2.0, 3.0, 4.0], 'every2': [0.0, 1.0, 1.0, 2.0]}
+off vs every1: 295 differences
+    after step 1: 1 of 116 weights differ, e.g. ['meta_adjust/kernel:0']
+    after step 2: 95 of 116 weights differ, e.g. ['meta_adjust/kernel:0', 'meta_adjust/bias:0', 'learnable_indicators/macd_0_signal:0']
+    after step 3: 97 of 116 weights differ, e.g. ['meta_adjust/kernel:0', 'meta_adjust/bias:0', 'learnable_indicators/macd_0_signal:0']
+    after step 4: 101 of 116 weights differ, e.g. ['meta_adjust/kernel:0', 'meta_adjust/bias:0', 'learnable_indicators/macd_0_signal:0']
+    after step 5: 102 of 116 weights differ, e.g. ['meta_adjust/kernel:0', 'meta_adjust/bias:0', 'learnable_indicators/macd_0_signal:0']
+    optimizer variable 1 differs
+    optimizer variable 2 differs
+    optimizer variable 3 differs
+off vs every2: 282 differences
+    after step 2: 1 of 116 weights differ, e.g. ['meta_adjust/kernel:0']
+    after step 3: 91 of 116 weights differ, e.g. ['meta_adjust/kernel:0', 'meta_adjust/bias:0', 'learnable_indicators/macd_0_signal:0']
+    after step 4: 93 of 116 weights differ, e.g. ['meta_adjust/kernel:0', 'meta_adjust/bias:0', 'learnable_indicators/macd_0_signal:0']
+    after step 5: 97 of 116 weights differ, e.g. ['meta_adjust/kernel:0', 'meta_adjust/bias:0', 'learnable_indicators/macd_0_signal:0']
+    optimizer variable 1 differs
+    optimizer variable 2 differs
+    optimizer variable 3 differs
+    optimizer variable 4 differs
