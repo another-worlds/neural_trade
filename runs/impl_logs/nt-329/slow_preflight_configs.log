@@ -1,0 +1,19 @@
+HEAD db114ae4cbb039c32f2c6d4106f26b88c3299c49
+cmd: CUDA_VISIBLE_DEVICES=-1 python -m pytest -q -p no:cacheprovider -m slow -n 2 tests/test_preflight_configs.py (census cold: the preflight.py source changed)
+Fri Dec  4 06:05:23     2026
+bringing up nodes...
+bringing up nodes...
+
+..............................                                           [100%]
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+30 passed, 3 warnings in 1150.23s (0:19:10)
+exit 0
+Fri Dec  4 06:24:34     2026
