@@ -6335,6 +6335,20 @@ changes).
   from 60 to 90 (a one-line edit of `.github/workflows/ci.yml`). The fix the criteria ask for is open, for the
   implementer slot. `implementer` (Opus medium) on `nt-374` from ef81d2c0 since 2026-12-04 10:12; CI on ef81d2c0, under
   the stopgap: green (run 47271438939), the unit job 47.3 minutes.
+  - **Implemented** (`implementer`, Opus medium, 239k tokens, 110 tool calls, about 61 minutes; `nt-374` 07633c6b,
+    pushed; evidence `runs/impl_logs/nt-374/`):
+    - five shards in a matrix, split greedily by measured seconds per test file; a `coverage` job combines them;
+      `cli-smoke` is its own job; timeouts 45, 15 and 30; the actions on their Node-24 majors; `coverage[toml]==7.13.5`
+      pinned;
+    - locally: 4119 tests, each in exactly one shard; the combined coverage, 92.455%, equals the unsharded run's; the
+      annotation step prints its `::error` line for a failing test; no test moved to `slow`;
+    - an estimate, not a measurement: each shard's tests take 8-19 minutes on CI, the whole run at most about 26.
+  - **The lead's decisions:**
+    - 67b777bb, outside the brief, is accepted. It seeds `test_direction_deep_zero_init` before its first random op
+      (the test failed when run alone) and changes no assertion.
+    - `remediation/plan` has no branch protection and no required checks (public API), so the new job names need no
+      settings change.
+  - QA: `qa` (Opus medium) on 07633c6b, running.
 - **priority / type / role:** P1 / infra / implementer; QA: `qa` (P1)
 - **area:** `.github/workflows/ci.yml`, `requirements-ci.txt` (a sharding plugin, if used), the slowest fast-suite
   tests (moved to `slow` or shrunk), RUNBOOK "CI"
