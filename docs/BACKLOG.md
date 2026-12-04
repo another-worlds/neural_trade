@@ -407,6 +407,7 @@ changes).
 | [NT-375](#nt-375) | P3 | polish | implementer | todo | The shard table's refresh tool lives in a run folder and does not write the workflow's format; the coverage job does not count its data files |
 | [NT-376](#nt-376) | P2 | bug | implementer | todo | Some tests use TF random ops before any seed and pass only after another test has seeded their worker |
 | [NT-377](#nt-377) | P2 | performance | implementer-maths | todo | The finite-gradient guard runs one IsFinite and one All per gradient each step; one check over all gradients gives the same answer |
+| [NT-378](#nt-378) | P2 | performance | implementer-maths | todo | A sweep trial's preflight still takes about 37 seconds: the maths check runs for every configuration |
 
 ## Items
 
@@ -4736,6 +4737,10 @@ changes).
   - a thresholds file `configs/preflight_thresholds_v1.yaml`;
   - tests.
 - **depends on:** NT-325 (the module and the hook)
+- **note for option (c) of question K (2026-12-04, the NT-338 implementer):** `scripts/calibrate_preflight.py`
+  tells configurations apart with `_NO_KEY`. NT-338 adds DATA_END, DATA_END_PROTECTED_DAYS and
+  SEEDED_STOCHASTIC_LAYERS to it, so a re-run, such as a v5 round, would merge configurations that differ only in
+  those three fields. The frozen thresholds files are untouched.
 - **why:** D-074. Errors this would have caught before any GPU time:
   - the original's ×20 forward multiplier on the indicator logits, which made the indicators constant;
   - its trend term, computed from targets alone, so with zero gradient;
@@ -5180,6 +5185,25 @@ changes).
 - **status:** in-progress (2026-12-04 11:50): `implementer-maths` (Opus max) on `nt-338` from 6258bd30, in parallel
   with NT-355 on disjoint files. The lead marked the role maths (D-077): criteria 1-2 are the gradient census and
   the loss hinges.
+  - **Implemented** (`implementer-maths`, Opus max, 775k tokens, 300 tool calls, about 124 minutes; `nt-338` 47f4b75a,
+    code 73e7c7fd, pushed; logs indexed in `runs/impl_logs/nt-338/README.md`). All seven criteria met by its evidence:
+    - every knob runs four census stages (loss, a new activated loss, gradient, optimizer update); wrong declarations
+      on INDICATOR_GRAD_MULT, LR, INDICATOR_LR_MULT and WEIGHT_DECAY fail as `stale_declaration`; the cold census
+      costs 20.4-21.2 s against the base's 20.3-20.9 s, interleaved at 7-21% CPU;
+    - a synthetic activated state makes the hinges live; LAMBDA_VAC, RHO_MAX, LAMBDA_IFE and LAMBDA_CASIMIR made dead
+      are each caught (none on the base); RHO_MAX is declared strictly inactive while LAMBDA_IFE is 0;
+    - the census is shared across continuous values (0.01 s per trial after the first), but each sweep trial still
+      pays NT-326's maths, about 37 s (NT-378);
+    - the screen runs the effective check and the knob census per trial, the maths skipped with the reason in
+      every row; four `example_6h` trials are bit for bit equal to the base;
+    - **a behaviour change by criterion 5:** the comparator refuses a load-only run unless the run that trained its
+      weights passed its preflight, old load-only records included;
+    - fast suite 4137 passed, `-m stability` 38 passed, `test_preflight_configs.py` 32 passed alone, ruff clean,
+      golden 466 arrays equal.
+  - Not done, noted: with RHO_MAX 1.0 the IFE term is always 0, so LAMBDA_IFE would read `no_effect` (no shipped
+    configuration uses 1.0); the census cost at LOOKBACK 240 was not re-measured.
+  - QA: `qa-deep` on 47f4b75a, running: the soundness of sharing, its own mutations, and which stored verdicts,
+    rescores and notebooks the refusal touches.
 - **priority / type / role:** P2 / feature / implementer-maths (the gradient census and the loss hinges, D-077); QA:
   qa-deep
 - **area:** `src/neural_trade/training/preflight.py`, `core/config.py` (declarations), `experiments/screen.py`, tests
@@ -6480,6 +6504,29 @@ changes).
   2. Fewer ops: the traced `train_step` op count, base against the fix, at the reference config.
   3. D-018, on a quiet machine with NT-355's timing: not slower, with the gain and its noise stated.
 - **source:** the NT-355 implementer (2026-12-04).
+
+### NT-378
+
+**A sweep trial's preflight still takes about 37 seconds: the maths check runs for every configuration**
+
+- **status:** todo (filed 2026-12-04 by the lead, from the NT-338 implementer)
+- **priority / type / role:** P2 / performance / implementer-maths (the preflight's maths, D-077); QA: qa-deep
+- **area:** `src/neural_trade/training/preflight_maths.py`, `preflight.py` (the cache), the sweep runner, tests
+- **depends on:** NT-338 (it merges first). Question K decides the share check's level, not this cost.
+- **why:** NT-338's `runs/impl_logs/nt-338/sweep_cost.log`. After NT-338 the knob census is shared across continuous
+  values (0.01 s per trial after the first), but each trial still runs NT-326's maths subprocess: 37.4-37.8 s at about
+  10% CPU. A quick sweep has about 5 minutes in total (D-023), so the preflight takes a large share of each trial. The
+  maths depend on continuous values (the loss weights move the shares, the LR moves the one-batch overfit), so they
+  cannot be shared as the census is.
+- **acceptance:**
+  1. A design note in this entry chooses one of these and says what a skipped check can no longer catch:
+     - run the maths once per structural group, keeping the checks that stay valid across continuous values;
+     - quick sweeps skip the maths with the reason in every row, as the screen does, and Optuna sweeps keep them;
+     - make the maths cheaper.
+  2. Measured: a quick sweep's preflight wall time per trial after the first, before and after, with the CPU load
+     stated.
+  3. No check that blocks today stops blocking for a verdict study or a single run.
+- **source:** the NT-338 implementer (2026-12-04).
 
 ## Done log
 
