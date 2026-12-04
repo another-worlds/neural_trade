@@ -1,6 +1,6 @@
 {
  "meta": {
-  "sha": "cc1e0169",
+  "sha": "8aa28df9",
   "date": "2026-12-04",
   "generator": "docs/hub/model.py",
   "sources": {
@@ -1692,32 +1692,6 @@
    "why": "blocked"
   },
   {
-   "id": "NT-354",
-   "title": "The gradient probe cannot train on the GPU: its int64 FloorMod is not pinned to the CPU",
-   "status": "in-progress",
-   "priority": "P1",
-   "role": "implementer-maths (the training step, D-077); QA: qa-deep",
-   "line": "in-progress (2026-12-04: criterion 5 PASS on the GPU after repair round 2; merged caf2c9e2; done when CI is green). Was: in-progress (filed 2026-12-03 night by ",
-   "waits": null,
-   "holder": "implementer-maths",
-   "worker": "implementer-maths",
-   "step": "fix",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-357",
-   "title": "The overfitting detectors must be able to fire on the default network: a structural bound or a sensitivity tes",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer-maths (detector maths, D-077); QA: qa-deep",
-   "line": "in-progress (2026-12-04 02:40, D-080): `implementer-maths` on `nt-357` from 3022fbff. Filed 2026-12-03 night by the lead from qa-deep on NT-333. - **Implemented",
-   "waits": null,
-   "holder": "implementer-maths",
-   "worker": "implementer-maths",
-   "step": "fix",
-   "why": "in progress"
-  },
-  {
    "id": "NT-355",
    "title": "Cut nt-037's per-step overhead in the training step without changing a number (D-018, from NT-336)",
    "status": "todo",
@@ -2955,13 +2929,13 @@
  ],
  "ci_runs": [
   {
-   "sha": "e874e82e",
-   "run": "47247184981",
+   "sha": "8aa28df9",
+   "run": "47257707932",
    "ok": true
   },
   {
-   "sha": "5d45614d",
-   "run": "47237805130",
+   "sha": "e874e82e",
+   "run": "47247184981",
    "ok": true
   },
   {
@@ -3293,11 +3267,11 @@
  },
  "backlog": {
   "counts": {
-   "done": 136,
+   "done": 138,
    "todo": 222,
    "dropped": 4,
    "blocked": 4,
-   "in-progress": 4
+   "in-progress": 2
   },
   "off_plan": 9,
   "total": 370,
@@ -3412,6 +3386,14 @@
    },
    {
     "id": "NT-353",
+    "date": "2026-12-04"
+   },
+   {
+    "id": "NT-354",
+    "date": "2026-12-04"
+   },
+   {
+    "id": "NT-357",
     "date": "2026-12-04"
    },
    {
@@ -3558,13 +3540,18 @@
    "NT-351",
    "NT-352",
    "NT-353",
+   "NT-354",
+   "NT-357",
    "NT-360",
    "NT-367"
   ],
   "done_since_handoff": {
    "commit": "31c0c791",
    "date": "2026-12-04",
-   "ids": []
+   "ids": [
+    "NT-354",
+    "NT-357"
+   ]
   }
  },
  "ledger": [],
@@ -3715,17 +3702,17 @@
    3.0
   ],
   "health": {
-   "ci": "- **CI:** green on e874e82e (run 47247184981) and green on 5d45614d (run 47237805130). CI on 31c0c791 failed (run 47251816719): the hub model could not parse this line after the handoff edit. The line is fixed in the next push.",
+   "ci": "- **CI:** green on 8aa28df9 (run 47257707932), the first head with every merge of the night, and green on e874e82e (run 47247184981). CI on 31c0c791 failed (run 47251816719): the hub model could not parse this line after the handoff edit; 8aa28df9 fixed it.",
    "speed": "- **Speed (D-018):** the step is 4.7% slower than on 2026-10-04 (NT-336). The lead's code read names nt-037's per-step counters and duplicate norms; the CPU fix is NT-355, and its timing needs question G.",
    "defects": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - with the probe on, gru_attention's training leaves the probe-off trajectory after the first probed step (NT-373); - the indicator layer amplifies 1e-6 input noise on two channels (NT-369); - `val_loss` flips 2 float32 ULP between processes (NT-337).",
    "data": "- **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070), in deterministic mode (D-082).",
    "quality": "- **Model quality** (unchanged tonight): the default network is the hygiene bundle (D-073). Its direction is level with a 13-feature logistic on the same bars, not above it; its variance head loses to HAR and rv_gauss (NT-309). New tonight, behind a switch (default unchanged): `WINDOW_NORMALIZER: window_sigma` (NT-107). It removes the input scale shift that acc_recheck C1 blamed for the variance head's under-dispersion: test/train input std went from 1.46-2.62 to 0.88-0.94. Its A/B is still to come."
   },
   "ci_latest": {
-   "sha": "e874e82e",
-   "run": "47247184981"
+   "sha": "8aa28df9",
+   "run": "47257707932"
   },
-  "ci_run": "47247184981",
+  "ci_run": "47257707932",
   "first_task": {
    "id": "NT-372",
    "title": "LR range test: three boundary tests, a non-numeric edge, the median's definition (P3)",

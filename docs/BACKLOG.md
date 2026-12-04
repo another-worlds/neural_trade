@@ -383,10 +383,10 @@ changes).
 | [NT-351](#nt-351) | P1 | governance | lead | done | Role holders: the owner's delegate and the newcomer test (D-079) |
 | [NT-352](#nt-352) | P3 | docs | lead | done | Docs drift the newcomer test found: the BACKLOG index rows for NT-305 onward, and ROADMAP tracks for the training safety and accuracy work |
 | [NT-353](#nt-353) | P3 | polish | implementer | done | Hub page follow-ups from NT-350's QA (P3) |
-| [NT-354](#nt-354) | P1 | bug | implementer-maths | in-progress | The gradient probe cannot train on the GPU: its int64 FloorMod is not pinned to the CPU |
+| [NT-354](#nt-354) | P1 | bug | implementer-maths | done | The gradient probe cannot train on the GPU: its int64 FloorMod is not pinned to the CPU |
 | [NT-355](#nt-355) | P1 | performance | implementer-maths | todo | Cut nt-037's per-step overhead in the training step without changing a number (D-018) |
 | [NT-356](#nt-356) | P2 | research | experimenter-maths | todo | Monitor thresholds v3: `grad_share_*` calibrated on probe-on runs (after NT-354) |
-| [NT-357](#nt-357) | P2 | feature | implementer-maths | in-progress | The overfitting detectors must be able to fire on the default network |
+| [NT-357](#nt-357) | P2 | feature | implementer-maths | done | The overfitting detectors must be able to fire on the default network |
 | [NT-358](#nt-358) | P2 | feature | implementer | todo | The screen checks each trial's output statistics with the monitor's thresholds |
 | [NT-359](#nt-359) | P3 | feature | implementer | todo | The preflight compiles one training step on the run's device |
 | [NT-360](#nt-360) | P2 | bug | implementer | done | A screen refused for its stored variance context: the advice to pin cannot work for records made before NT-323 |
@@ -5734,7 +5734,7 @@ changes).
 
 **The gradient probe cannot train on the GPU: its int64 FloorMod is not pinned to the CPU**
 
-- **status:** in-progress (2026-12-04: criterion 5 PASS on the GPU after repair round 2; merged caf2c9e2; done when CI is green). Was: in-progress (filed 2026-12-03 night by the lead from NT-333's GPU pilot): `implementer-maths` on
+- **status:** done (2026-12-04; CI 47257707932 green on 8aa28df9): criterion 5 PASS on the GPU after repair round 2; merged caf2c9e2. Was: in-progress (filed 2026-12-03 night by the lead from NT-333's GPU pilot): `implementer-maths` on
   `nt-354`, stacked on `nt-326` 9272266a (both edit `custom_model.py`).
   - **Implemented** (Opus max, ~461k tokens, ~98 min; `nt-354` 7937dcc3, pushed):
     - the cadence's int64 FloorMod and Equal are computed under `/CPU:0`; the `tf.cond` and the probe stay unpinned;
@@ -5914,7 +5914,7 @@ changes).
 
 **The overfitting detectors must be able to fire on the default network: a structural bound or a sensitivity test**
 
-- **status:** in-progress (2026-12-04 02:40, D-080): `implementer-maths` on `nt-357` from 3022fbff. Filed 2026-12-03 night by the lead from qa-deep on NT-333.
+- **status:** done (2026-12-04; CI 47257707932 green on 8aa28df9): merged 6c970430; v3 stays opt-in. Was: in-progress (2026-12-04 02:40, D-080): `implementer-maths` on `nt-357` from 3022fbff. Filed 2026-12-03 night by the lead from qa-deep on NT-333.
   - **Implemented** (Opus max, ~664k tokens, ~104 min; head 62c32ca7, local).
     - The target was committed alone (317b2db7). Then `configs/monitor_thresholds_v3.yaml` was committed alone (0975fdac,
       sha256 4c9987b3...); it is opt-in, and the default stays v2.
