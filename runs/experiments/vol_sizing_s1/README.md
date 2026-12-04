@@ -173,3 +173,18 @@ subagent's report file).
 ## Tries log
 
 (Appended after the pass-rule commit; never edited above this line.)
+
+- **2026-12-04 ~17:55, exploratory (after the verdicts were read; no pass rule, nothing here changes a verdict).**
+  The S lines look driven by the sign of the base Sharpe: with a positive drift, risk reduction raises a Sharpe; with a
+  losing strategy (Part 2 at 10 bps) it lowers it. `explain.py` tests that reading with four diagnostics:
+  - E1: the Part 1 Sharpe difference at cost 0 split into the sizing term (RE - 1) x Sharpe(BHm-X) and the timing term
+    Sharpe(VT-X) - RE x Sharpe(BHm-X), per source, band 0.10, with the same day bootstrap;
+  - E2: the volatility-return relation behind the timing term: at VT-HAR's decision bars, the next 60 bars' BTC return
+    by quintile of log(sigma_hat / sigma*) (HAR, h2), pooled; and per block the correlation of VT-HAR's target with
+    that return (t over the 14 blocks);
+  - E3: Part 2's risk per unit of size: sd(CQm-X) / sd(CQ-X) at cost 0 (same trades, same mean size), and sd per unit
+    of mean entry size of CQ-net against CQ-HAR, with the day bootstrap;
+  - E4: the same split as E1 for Part 2 at 10 bps: Sharpe(CQ-X) - Sharpe(CQm-X) against (sd ratio - 1) x Sharpe(CQm-X).
+- **2026-12-04 ~17:57, exploratory:** E5, the default strategy's break-even cost at cost 0: the engine's gross P&L over
+  its traded notional per cell (`breakeven_cost_bps`, a round trip), pooled over the 24 cells, for CQ-1, CQ-net and
+  CQ-HAR.
