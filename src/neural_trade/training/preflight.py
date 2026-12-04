@@ -32,7 +32,7 @@ run directory (``docs/RUNBOOK.md`` "Preflight: reading preflight.json").
    a ``warning`` finding, recorded and logged, never a block.
 4. **The learning rates against their band** (NT-329, :func:`check_lr_band`, in this process, milliseconds): the
    configured main LR and indicator LR against the band that the frozen file ``configs/lr_bands_v1.yaml`` holds for
-   this configuration (``runs/experiments/lr_range_v1/SPEC.md``). Outside the band is a ``warning``; no band
+   this configuration (``runs/experiments/lr_range_v2/SPEC.md``). Outside the band is a ``warning``; no band
    measured is a ``note``. It never blocks.
 
 ``PREFLIGHT: block`` (default) raises :class:`PreflightError` before training on a violation; ``warn`` logs it,
@@ -1079,7 +1079,7 @@ def run_census(cfg: Config, *, fields: Optional[Sequence[str]] = None, use_cache
 
 
 # ------------------------------------------------------------------------------------ the LR band (NT-329)
-#: the frozen band file of the LR range test (runs/experiments/lr_range_v1/SPEC.md section 5). Shipped as a
+#: the frozen band file of the LR range test (runs/experiments/lr_range_v2/SPEC.md section 5). Shipped as a
 #: placeholder; written once from the measurement by ``python -m neural_trade.experiments.lr_range band``.
 LR_BANDS_PATH = Path(__file__).resolve().parents[3] / "configs" / "lr_bands_v1.yaml"
 #: set to a band file to read instead (the test suite reads a fixed placeholder, tests/conftest.py)
@@ -1149,7 +1149,7 @@ def check_lr_band(requested: Mapping[str, Any], *, path=None) -> Tuple[Dict[str,
         rec["status"] = "no_band_for_configuration"
         return rec, [Finding("lr_band", "LR", f"no LR band measured for this configuration (identity {ident}; "
                              f"{p.name} holds {len(bands)} other one(s)): run `neural-trade lr-range` on it to measure "
-                             f"one (runs/experiments/lr_range_v1/SPEC.md)", level="note")]
+                             f"one (runs/experiments/lr_range_v2/SPEC.md)", level="note")]
     rec.update(status="checked", entry=str(entry.get("label") or ident))
     lr = float(requested.get("LR", 0.0))
     checks = [("main", "LR", "the main LR (LR)", lr)]
@@ -1161,6 +1161,7 @@ def check_lr_band(requested: Mapping[str, Any], *, path=None) -> Tuple[Dict[str,
         band = entry.get(group) or {}
         lo, hi = band.get("lower"), band.get("upper")
         comp: Dict[str, Any] = {"group": group, "value": value, "lower": lo, "upper": hi,
+                                "lower_censored": bool(band.get("lower_censored", False)),
                                 "upper_censored": bool(band.get("upper_censored", False))}
         side = None
         if lo is not None and value < float(lo):
@@ -1175,7 +1176,7 @@ def check_lr_band(requested: Mapping[str, Any], *, path=None) -> Tuple[Dict[str,
                       "the range test's loss diverged not far above it")
             findings.append(Finding(
                 "lr_band", field_name, f"{what} = {_fmt_lr(value)} lies {side} its band {edges}, by a factor of "
-                f"{factor:.3g} ({reason}; band '{rec['entry']}' in {p.name}, runs/experiments/lr_range_v1/SPEC.md)",
+                f"{factor:.3g} ({reason}; band '{rec['entry']}' in {p.name}, runs/experiments/lr_range_v2/SPEC.md)",
                 level="warning", detail=comp.copy()))
         rec["comparisons"].append(comp)
     return rec, findings

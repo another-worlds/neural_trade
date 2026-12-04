@@ -1,7 +1,8 @@
 """The learning-rate range test (NT-329, D-074 point 3): ``neural-trade lr-range CONFIG``.
 
-Every rule here is pre-registered in ``runs/experiments/lr_range_v1/SPEC.md`` (committed alone before this module);
-the constants below are that SPEC's numbers.
+Every rule here is pre-registered in ``runs/experiments/lr_range_v2/SPEC.md`` (committed alone before the code read it;
+it supersedes ``lr_range_v1`` before any real run, changing only the lower-edge rule); the constants below are that
+SPEC's numbers.
 
     neural-trade lr-range configs/default.yaml --set CSV_PATH=Bitcoin_BTCUSDT.csv \\
         --data-end 2021-05-19T23:00:00 --seeds 0 1 2 [--groups main indicator] [--runs-dir runs]
@@ -28,9 +29,10 @@ own training loss (the ``total``), computed before its update. **The curve rules
 :func:`analyse_curve`): a bias-corrected exponential moving average (beta 0.9) smooths the loss; the sweep diverges
 at the first step ``k >= 1`` whose loss is not finite or whose smoothed loss exceeds ``m + 3|m|`` (``m`` the lowest
 smoothed loss before it: fastai's ``4 m`` for a positive loss), and stops there; ``lr_at_min`` is the LR of the
-lowest smoothed loss before the divergence. **The band of one sweep** is ``[lr_at_min / 10, lr_diverge / 3]``
-(``lr_hi / 3``, censored, without a divergence); :func:`derive_band` takes the median of each edge over the tests of
-one configuration, and ``band`` writes the frozen file ``configs/lr_bands_v1.yaml`` that the preflight's LR-band check
+lowest smoothed loss before the divergence. **The band of one sweep** is ``[lr_at_min / 10, lr_diverge / 3]``: the
+lower edge only when that minimum is interior (v2: a sweep whose minimum is at its end gives none), the upper
+``lr_hi / 3``, censored, without a divergence; :func:`derive_band` takes the median of each edge over the tests of
+one configuration (an edge given by fewer than half of them is null, a lower one flagged ``lower_censored``), and ``band`` writes the frozen file ``configs/lr_bands_v1.yaml`` that the preflight's LR-band check
 reads (``training.preflight.check_lr_band``).
 
 The run directory follows the engine's conventions (``experiments.run_context.RunContext``): ``config.yaml``,
@@ -59,8 +61,8 @@ from neural_trade.core.config import Config
 
 logger = logging.getLogger(__name__)
 
-#: the pre-registered rules (runs/experiments/lr_range_v1/SPEC.md)
-SPEC_PATH = "runs/experiments/lr_range_v1/SPEC.md"
+#: the pre-registered rules (runs/experiments/lr_range_v2/SPEC.md; v1 is superseded before any real run)
+SPEC_PATH = "runs/experiments/lr_range_v2/SPEC.md"
 VERSION = 1
 #: the screen layout (RUNBOOK "Screen mode"; docs/research/2026-09-29-screen-plan.md): the FOLD_INDEX -2 training
 #: block of a DATA_END slice is about 360 windows (6 hours of 1-minute bars)
@@ -137,14 +139,18 @@ class CurveTracker:
 
 
 def _band_of(status: str, lr_at_min: Optional[float], lr_diverge: Optional[float], lr_top: float) -> Dict[str, Any]:
-    """SPEC section 4, one sweep: ``[lr_at_min / 10, lr_diverge / 3]``; ``lr_top / 3`` and censored without a
-    divergence; no lower edge for ``no_descent``; nothing for ``diverged_at_start``."""
+    """SPEC section 4 (v2), one sweep: ``[lr_at_min / 10, lr_diverge / 3]``. The lower edge only when the minimum is
+    interior (``ok``): none for ``no_descent`` or ``min_at_end``, the latter flagged ``lower_censored`` (its minimum
+    lies beyond the sweep). The upper edge ``lr_top / 3``, censored, without a divergence. Nothing for
+    ``diverged_at_start``."""
     if status == "diverged_at_start":
-        return {"lower": None, "upper": None, "upper_censored": False}
-    lower = None if status == "no_descent" or lr_at_min is None else lr_at_min / LOWER_DIVISOR
+        return {"lower": None, "lower_censored": False, "upper": None, "upper_censored": False}
+    interior = status == "ok" and lr_at_min is not None
+    lower = lr_at_min / LOWER_DIVISOR if interior else None
+    band = {"lower": lower, "lower_censored": status == "min_at_end"}
     if lr_diverge is None:
-        return {"lower": lower, "upper": lr_top / UPPER_DIVISOR, "upper_censored": True}
-    return {"lower": lower, "upper": lr_diverge / UPPER_DIVISOR, "upper_censored": False}
+        return {**band, "upper": lr_top / UPPER_DIVISOR, "upper_censored": True}
+    return {**band, "upper": lr_diverge / UPPER_DIVISOR, "upper_censored": False}
 
 
 def analyse_curve(lrs: Sequence[float], losses: Sequence[float], *, beta: float = BETA,
@@ -244,23 +250,27 @@ def _round_sig(x: Optional[float], *, up: bool, digits: int = 3) -> Optional[flo
 
 
 def aggregate_edges(tests: Sequence[Mapping[str, Any]]) -> Dict[str, Any]:
-    """SPEC section 4, over the tests of one configuration (each a sweep summary with its ``band``): each edge is
-    the median of the tests that give it, over at least half of the tests, else null. A censored upper edge counts at
-    its censored value; when at least half of the tests that give an upper edge did not diverge, the median is
-    censored and the upper edge is null with ``upper_censored: true``. Lower edges round down, upper edges up, to 3
-    significant digits."""
+    """SPEC section 4 (v2), over the tests of one configuration (each a sweep summary with its ``band``): each edge
+    is the median of the tests that give it, over at least half of the tests. A lower edge given by fewer than half of
+    the tests is null and flagged ``lower_censored: true`` (only an interior minimum gives one, so this is the case
+    where most sweeps ended with their minimum at the top). A censored upper edge counts at its censored value; when at
+    least half of the tests that give an upper edge did not diverge, the median is censored and the upper edge is null
+    with ``upper_censored: true``. Lower edges round down, upper edges up, to 3 significant digits."""
     n = len(tests)
-    out: Dict[str, Any] = {"lower": None, "upper": None, "upper_censored": False, "n_tests": n, "n_lower": 0,
-                           "n_upper": 0, "n_upper_censored": 0}
+    out: Dict[str, Any] = {"lower": None, "lower_censored": False, "upper": None, "upper_censored": False,
+                           "n_tests": n, "n_lower": 0, "n_lower_censored": 0, "n_upper": 0, "n_upper_censored": 0}
     if not n:
         return out
     lowers = [float(t["band"]["lower"]) for t in tests if t["band"].get("lower") is not None]
     uppers = [(float(t["band"]["upper"]), bool(t["band"].get("upper_censored")))
               for t in tests if t["band"].get("upper") is not None]
     n_cens = sum(1 for _, c in uppers if c)
-    out.update(n_lower=len(lowers), n_upper=len(uppers), n_upper_censored=n_cens)
+    out.update(n_lower=len(lowers), n_lower_censored=sum(1 for t in tests if t["band"].get("lower_censored")),
+               n_upper=len(uppers), n_upper_censored=n_cens)
     if lowers and len(lowers) >= n / 2:
         out["lower"] = _round_sig(_median(lowers), up=False)
+    else:
+        out["lower_censored"] = True
     if uppers and len(uppers) >= n / 2:
         if n_cens >= len(uppers) / 2:
             out["upper_censored"] = True
@@ -324,11 +334,12 @@ def write_band_file(entries: Sequence[Mapping[str, Any]], out: Path, *, force: b
             raise FileExistsError(f"{out} is a measured band file and is frozen (D-064); write a new version instead")
     doc = {"version": VERSION, "status": "measured", "spec": SPEC_PATH, "spec_sha256": spec_sha256(),
            "created_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-           "rule": "band = [median over the range tests of lr_at_min / 10, median of lr_diverge / 3] (SPEC section 4)",
+           "rule": "band = [median over the range tests of lr_at_min / 10 (interior minima only), median of "
+                   "lr_diverge / 3] (lr_range_v2 SPEC section 4)",
            "bands": [dict(e) for e in entries]}
     head = ("# The learning-rate bands of the training preflight (NT-329), measured: written by\n"
             "# `python -m neural_trade.experiments.lr_range band` from the range tests listed per entry. Frozen (D-064):\n"
-            "# a change is a new version. Rules: runs/experiments/lr_range_v1/SPEC.md.\n")
+            "# a change is a new version. Rules: runs/experiments/lr_range_v2/SPEC.md.\n")
     out.parent.mkdir(parents=True, exist_ok=True)
     with open(out, "w", encoding="utf-8", newline="\n") as f:
         f.write(head + yaml.safe_dump(doc, sort_keys=False, default_flow_style=False))
@@ -675,7 +686,7 @@ def read_summary(run_dir) -> Dict[str, Any]:
 def _main(argv: Optional[Sequence[str]] = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m neural_trade.experiments.lr_range",
                                  description="derive the frozen LR band file from range-test run directories "
-                                             "(runs/experiments/lr_range_v1/SPEC.md section 5)")
+                                             "(runs/experiments/lr_range_v2/SPEC.md section 5)")
     sub = ap.add_subparsers(dest="command", required=True)
     b = sub.add_parser("band", help="one band entry per configuration from the lr_range.json of each run directory")
     b.add_argument("run_dirs", nargs="+")

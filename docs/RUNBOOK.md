@@ -1241,8 +1241,9 @@ measured file replaces the shipped one.
 
 `neural-trade lr-range CONFIG [--set KEY=VALUE ...] [--data-end TS ...] [--seeds N ...] [--groups main indicator]
 [--lr-min 1e-6] [--lr-max 1] [--steps-per-decade 20] [--no-calibrate] [--runs-dir runs] [--name S] [--tag T]`
-(`experiments/lr_range.py`). Every rule is pre-registered in `runs/experiments/lr_range_v1/SPEC.md` (a36abe1b,
-committed alone before the code).
+(`experiments/lr_range.py`). Every rule is pre-registered in `runs/experiments/lr_range_v2/SPEC.md` (5f6de772,
+committed alone before the code read it; it supersedes `lr_range_v1`, a36abe1b, before any real run, and changes only
+the lower-edge rule).
 
 - **The layout.** The config goes on the screen layout (`N_FOLDS 2`, fractions 0.1, `MAX_SEQUENCE_COUNT 4500`,
   `FOLD_INDEX -2`, `FOLD_LAYOUT tscv`: the about 360-window, 6-hour training block of each `DATA_END` slice), then
@@ -1260,17 +1261,27 @@ committed alone before the code).
   step whose loss is not finite or whose smoothed loss exceeds `m + 3|m|` (`m` the best so far: fastai's `4 m`).
   Per sweep `lr_range.json` gives `lr_at_min` (the lowest smoothed loss before the divergence), `lr_diverge` (null:
   censored), the `status` (`ok`, `no_descent`, `diverged_at_start`, `min_at_end`, or `not_run` without trainable
-  indicator variables), the diagnostic `lr_steepest`, and the band `[lr_at_min / 10, lr_diverge / 3]`.
+  indicator variables), the diagnostic `lr_steepest`, and the band `[lr_at_min / 10, lr_diverge / 3]`. Only an interior
+  minimum (`ok`) gives a lower edge: during the indicator sweep the main group keeps training, so a minimum at the end
+  of the sweep says nothing about the indicator LR (v2; `min_at_end` is flagged `lower_censored`).
   `lr_range_curve.csv` has one row per step: group, step, both LRs, the loss, the smoothed loss, the pre-clip norms of
   both gradient groups, the step's seconds. `timing` splits load, prep, build, calibration, preflight, the first step
   (with the trace), `sec_per_step` and `gpu_part_s` (build, calibration and both sweeps).
 - **The band file.** `python -m neural_trade.experiments.lr_range band <run dirs> --out configs/lr_bands_v1.yaml`
-  takes, per configuration, the median of each edge over its tests (at least half must give the edge; an upper edge
-  with at least half of the tests censored is null and `upper_censored`). It replaces the shipped placeholder once and
+  takes, per configuration, the median of each edge over its tests. At least half must give the edge: a lower edge
+  given by fewer is null and `lower_censored` (no "too low" warning then), and an upper edge with at least half of the
+  tests censored is null and `upper_censored`. It replaces the shipped placeholder once and
   refuses to overwrite a measured file (D-064: a change is `lr_bands_v2.yaml`).
 - **Cost.** CPU, a tiny close-only config at 4 steps per decade from 1e-4 (`runs/impl_logs/nt-329/smoke_cpu.md`):
   39 s, of which the first step's trace 17.6 s, then 0.26 s per step at batch 64. The reference config on the GPU: not
   measured here; the experimenter measures it (SPEC section 6; target at most 120 s of GPU per test).
+- **The measurement of today's defaults** (criterion 3; lr_range_v2 SPEC section 6). One `NT_PREFLIGHT_CACHE` for all
+  three steps: the first test alone, for the timing with the census cold; then the other eight; then the band.
+  `$PY -m neural_trade.cli lr-range configs/default.yaml --set CSV_PATH=Bitcoin_BTCUSDT.csv --data-end
+  2021-05-19T23:00:00 --seeds 0 --runs-dir runs/experiments/lr_range_v2/runs --tag lr_range_v2`; the same with
+  `--data-end 2021-05-19T23:00:00 --seeds 1 2`, and with `--data-end 2023-07-15T00:00:00 2024-12-05T00:00:00 --seeds
+  0 1 2`; then `$PY -m neural_trade.experiments.lr_range band runs/experiments/lr_range_v2/runs/* --out
+  configs/lr_bands_v1.yaml`.
 
 ### Frozen sweep scripts
 

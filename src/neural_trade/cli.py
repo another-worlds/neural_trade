@@ -51,7 +51,7 @@ needs noise_sd, or seed_sd and block_sd).
 ``lr-range`` (neural_trade.experiments.lr_range, NT-329, D-074) is the learning-rate range test: on the screen
 layout, an exponential sweep of the main optimizer's LR and one of the indicator optimizer's LR, each from the same
 start, through the preflight; per (slice, seed) a run directory with lr_range.json (the LR of the lowest smoothed
-loss, the LR of divergence, the band) and lr_range_curve.csv. Rules: runs/experiments/lr_range_v1/SPEC.md.
+loss, the LR of divergence, the band) and lr_range_curve.csv. Rules: runs/experiments/lr_range_v2/SPEC.md.
 
 ``leaderboard`` (neural_trade.experiments.leaderboard, NT-031, D-020) prints, per scenario (one
 named, or every scenario under --store when none is given), one Markdown table row per
@@ -667,7 +667,7 @@ def build_parser() -> argparse.ArgumentParser:
                                     "the LR of the lowest smoothed loss, the LR at which the loss diverges, the band "
                                     "[lr_at_min / 10, lr_diverge / 3]), lr_range_curve.csv (one row per step), "
                                     "preflight.json and the engine's light files. Rules: "
-                                    "runs/experiments/lr_range_v1/SPEC.md. The config is put on the screen layout "
+                                    "runs/experiments/lr_range_v2/SPEC.md. The config is put on the screen layout "
                                     "(N_FOLDS 2, fractions 0.1, MAX_SEQUENCE_COUNT 4500, FOLD_INDEX -2); --set wins "
                                     "over it. Exit 2 when refused before anything ran (a slice inside the protected "
                                     "span), 1 when the preflight blocked it.")

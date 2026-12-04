@@ -1,6 +1,6 @@
 """NT-329 criterion 1: the LR range test (``neural-trade lr-range``, ``experiments/lr_range.py``).
 
-Rules pre-registered in ``runs/experiments/lr_range_v1/SPEC.md``: the exponential schedule, the bias-corrected
+Rules pre-registered in ``runs/experiments/lr_range_v2/SPEC.md``: the exponential schedule, the bias-corrected
 moving average (beta 0.9), the divergence rule (``s_k > m + 3|m|``, fastai's ``4 m`` for a positive loss, or a
 non-finite loss), the degenerate outcomes, the band ``[lr_at_min / 10, lr_diverge / 3]`` and its median over tests.
 A toy whose answer is known: stochastic gradient descent on a quadratic of curvature ``a`` is stable only for
@@ -98,16 +98,18 @@ def test_the_statuses_and_the_band_of_one_sweep():
     s = lr.analyse_curve(lrs, falling_then_diverging)
     assert s["status"] == "ok" and s["k_diverge"] == 14 and s["k_min"] == 13
     assert s["lr_at_min"] == pytest.approx(lrs[13]) and s["lr_diverge"] == pytest.approx(lrs[14])
-    assert s["band"] == {"lower": pytest.approx(lrs[13] / 10), "upper": pytest.approx(lrs[14] / 3),
-                         "upper_censored": False}
+    assert s["band"] == {"lower": pytest.approx(lrs[13] / 10), "lower_censored": False,
+                         "upper": pytest.approx(lrs[14] / 3), "upper_censored": False}
     flat = lr.analyse_curve(lrs, [5.0] * 21)                             # never fell by 1 %, never diverged
-    assert flat["status"] == "no_descent" and flat["band"]["lower"] is None
+    assert flat["status"] == "no_descent" and flat["band"]["lower"] is None and flat["band"]["lower_censored"] is False
     assert flat["band"]["upper"] == pytest.approx(1.0 / 3) and flat["band"]["upper_censored"] is True
     early = lr.analyse_curve(lrs, [5.0, float("nan")])
-    assert early["status"] == "diverged_at_start" and early["band"] == {"lower": None, "upper": None,
-                                                                         "upper_censored": False}
+    assert early["status"] == "diverged_at_start" and early["band"] == {"lower": None, "lower_censored": False,
+                                                                         "upper": None, "upper_censored": False}
     to_the_end = lr.analyse_curve(lrs, [10.0 - 0.4 * k for k in range(21)])
     assert to_the_end["status"] == "min_at_end" and to_the_end["lr_at_min"] == pytest.approx(1.0)
+    # v2: the minimum is not interior, so the sweep gives no lower edge (v1 gave lr_hi / 10), flagged censored
+    assert to_the_end["band"]["lower"] is None and to_the_end["band"]["lower_censored"] is True
     assert to_the_end["band"]["upper_censored"] is True
     with pytest.raises(ValueError):
         lr.analyse_curve(lrs[:2], [1.0, 2.0, 3.0])
@@ -153,7 +155,8 @@ def test_the_band_moves_with_the_curvature_exactly():
 
 # ------------------------------------------------------------------------------------ the band over tests
 def _test(lower, upper, censored=False, status="ok"):
-    return {"status": status, "band": {"lower": lower, "upper": upper, "upper_censored": censored}}
+    return {"status": status, "band": {"lower": lower, "lower_censored": status == "min_at_end", "upper": upper,
+                                       "upper_censored": censored}}
 
 
 def test_the_band_is_the_median_of_each_edge_rounded_outward():
@@ -173,10 +176,28 @@ def test_censoring_and_missing_edges():
     assert band["upper"] is None and band["upper_censored"] is True and band["n_upper_censored"] == 5
     four_of_nine = [_test(1e-4, top, True)] * 4 + [_test(1e-4, 1e-2)] * 5
     assert lr.aggregate_edges(four_of_nine)["upper"] == 1e-2
-    # a no_descent test gives no lower edge; with fewer than half of the tests giving one, the edge is null
+    # a no_descent test gives no lower edge; with fewer than half of the tests giving one, the edge is null and
+    # flagged censored (v2)
     few_lowers = [_test(None, 1e-2, status="no_descent")] * 5 + [_test(1e-4, 1e-2)] * 4
-    assert lr.aggregate_edges(few_lowers)["lower"] is None and lr.aggregate_edges(few_lowers)["n_lower"] == 4
+    band = lr.aggregate_edges(few_lowers)
+    assert band["lower"] is None and band["lower_censored"] is True and band["n_lower"] == 4
     assert lr.aggregate_edges([])["n_tests"] == 0
+
+
+def test_min_at_end_sweeps_give_no_lower_edge_and_a_majority_of_them_censors_it():
+    """v2 (the lead's decision, 2026-12-04): the indicator sweep's minimum at the top of the sweep measures the main
+    group still training. Such sweeps give no lower edge; five of nine of them leave the band's lower edge null and
+    flagged, where v1 would have put it at lr_hi / 10 = 0.1 and warned every default run."""
+    lrs = lr.lr_schedule(1e-6, 1.0, 20)
+    falling = lr.analyse_curve(lrs, [10.0 - 0.05 * k for k in range(len(lrs))])     # falls to the very last step
+    assert falling["status"] == "min_at_end" and falling["band"]["lower"] is None
+    assert falling["band"]["lower_censored"] is True
+    interior = [_test(1e-4, 1e-2)] * 4
+    band = lr.aggregate_edges([falling] * 5 + interior)
+    assert band["lower"] is None and band["lower_censored"] is True and band["n_lower_censored"] == 5
+    assert band["upper"] is None and band["upper_censored"] is True            # 5 of 9 did not diverge either
+    band = lr.aggregate_edges([falling] * 4 + [_test(1e-4, 1e-2)] * 5)
+    assert band["lower"] == 1e-4 and band["lower_censored"] is False and band["n_lower"] == 5
 
 
 def _summary(identity="abc", run="r0", seed=0, main=(1e-4, 1e-2), indicator=(1e-3, 0.1)):
@@ -218,7 +239,9 @@ def test_the_spec_is_committed_and_hashed_with_lf_endings():
     sha = lr.spec_sha256()
     assert sha is not None and len(sha) == 64
     text = (Path(lr._REPO) / lr.SPEC_PATH).read_text(encoding="utf-8")
+    assert lr.SPEC_PATH == "runs/experiments/lr_range_v2/SPEC.md"
     for rule in ("beta = 0.9", "m_{k-1} + 3 |m_{k-1}|", "lower = lr_at_min / 10", "upper = lr_diverge / 3",
+                 "only when the minimum is interior", "lower_censored: true", "supersedes `lr_range_v1`",
                  "2021-05-19T23:00:00", "2023-07-15T00:00:00", "2024-12-05T00:00:00", "0, 1, 2"):
         assert rule in text, rule
     assert (lr.LR_LO, lr.LR_HI, lr.STEPS_PER_DECADE, lr.BETA, lr.DIVERGE_RISE, lr.MIN_DESCENT, lr.LOWER_DIVISOR,
@@ -300,7 +323,9 @@ def test_the_command_writes_its_run_directory_and_both_sweeps_start_from_one_sta
     assert set(summary["groups"]) == {"main", "indicator"}
     for group, g in summary["groups"].items():
         assert g["status"] in ("ok", "no_descent", "min_at_end", "diverged_at_start"), (group, g)
-        assert 1 <= g["steps"] <= g["steps_planned"] == 9 and set(g["band"]) == {"lower", "upper", "upper_censored"}
+        assert 1 <= g["steps"] <= g["steps_planned"] == 9
+        assert set(g["band"]) == {"lower", "lower_censored", "upper", "upper_censored"}
+        assert g["band"]["lower"] is None or g["status"] == "ok"           # v2: only an interior minimum gives one
         assert g["lr_at_min"] is None or 1e-4 <= g["lr_at_min"] <= 1.0
     assert summary["groups"]["main"]["fixed_lr_indicator"] == pytest.approx(5e-3)
     assert summary["groups"]["indicator"]["fixed_lr_main"] == pytest.approx(1e-3)

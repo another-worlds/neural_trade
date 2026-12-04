@@ -1,5 +1,5 @@
 """NT-329 criterion 2: the preflight's LR-band check (``training.preflight.check_lr_band``; rules in
-``runs/experiments/lr_range_v1/SPEC.md`` section 5).
+``runs/experiments/lr_range_v2/SPEC.md`` section 5).
 
 The configured main LR and indicator LR against the band the frozen file holds for the configuration's identity: a
 value outside is a ``warning`` (recorded, counted, never blocking); no band (a placeholder, a missing file, no entry
@@ -38,7 +38,7 @@ def test_the_shipped_band_file_is_a_placeholder_without_numbers_or_a_well_formed
     """The file the preflight reads outside the suite. Shipped as a placeholder (no invented numbers); once the
     experimenter writes it (SPEC section 6), every entry has its identity, its provenance and ordered edges."""
     doc = yaml.safe_load((REPO / "configs" / "lr_bands_v1.yaml").read_text(encoding="utf-8"))
-    assert doc["version"] == 1 and doc["spec"] == "runs/experiments/lr_range_v1/SPEC.md"
+    assert doc["version"] == 1 and doc["spec"] == "runs/experiments/lr_range_v2/SPEC.md"
     assert doc["status"] in ("placeholder", "measured")
     if doc["status"] == "placeholder":
         assert doc["bands"] == []
@@ -112,6 +112,22 @@ def test_frozen_periods_are_not_compared_on_the_indicator_side(tmp_path):
     cfg = Config(FREEZE_INDICATOR_PERIODS=True, INDICATOR_LR_MULT=1000.0)
     rec, findings = pf.check_lr_band(cfg.to_dict(), path=_band_file(tmp_path, cfg))
     assert findings == [] and [c["group"] for c in rec["comparisons"]] == ["main"]
+
+
+def test_a_censored_null_lower_edge_never_warns_too_low(tmp_path):
+    """v2: with fewer than half of the tests giving a lower edge (most sweeps ended with their minimum at the top), the
+    lower edge is null and flagged lower_censored; an LR far below the upper edge is then never warned about."""
+    cfg = Config()
+    path = tmp_path / "bands.yaml"
+    entry = {"identity": pf.lr_band_identity(cfg), "label": "censored lower",
+             "main": {"lower": None, "lower_censored": True, "upper": 4e-3, "upper_censored": False},
+             "indicator": {"lower": None, "lower_censored": True, "upper": 2e-2, "upper_censored": False}}
+    path.write_text(yaml.safe_dump({"version": 1, "status": "measured", "bands": [entry]}), encoding="utf-8")
+    rec, findings = pf.check_lr_band(cfg.copy(LR=1e-7).to_dict(), path=path)      # 4e4 times below the upper edge
+    assert findings == [] and [c["position"] for c in rec["comparisons"]] == ["inside", "inside"]
+    assert [c["lower_censored"] for c in rec["comparisons"]] == [True, True]
+    _rec, above = pf.check_lr_band(cfg.copy(LR=1e-2).to_dict(), path=path)        # the upper edge still applies
+    assert [(f.field, f.detail["position"]) for f in above] == [("LR", "above"), ("LR x INDICATOR_LR_MULT", "above")]
 
 
 def test_a_null_or_censored_edge_is_never_compared(tmp_path):
