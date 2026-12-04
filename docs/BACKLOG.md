@@ -406,6 +406,7 @@ changes).
 | [NT-374](#nt-374) | P1 | infra | implementer | in-progress | CI's unit job runs close to its 60-minute limit: one push was cancelled by the timeout |
 | [NT-375](#nt-375) | P3 | polish | implementer | todo | The shard table's refresh tool lives in a run folder and does not write the workflow's format; the coverage job does not count its data files |
 | [NT-376](#nt-376) | P2 | bug | implementer | todo | Some tests use TF random ops before any seed and pass only after another test has seeded their worker |
+| [NT-377](#nt-377) | P2 | performance | implementer-maths | todo | The finite-gradient guard runs one IsFinite and one All per gradient each step; one check over all gradients gives the same answer |
 
 ## Items
 
@@ -5149,6 +5150,11 @@ changes).
   the tests that compare `val_loss` bitwise across runs (`tests/test_screen.py:752`, `:791`) and the probe test's 4-ULP
   rule (`tests/test_stability_harness.py`, 5952752c)
 - **depends on:** -
+- **new evidence (2026-12-04, the NT-355 implementer, `runs/impl_logs/nt-355/probe_f1.log`):** with Grappler's
+  arithmetic rewrite on, four builds of the unchanged base code in one process gave four different
+  `val_gauss_dir_f1_h1` bit patterns, 1 ULP apart; with it off, every build agreed. That contradicts
+  `utils/seeding.set_arithmetic_rewrite`'s docstring for close-only configs. The harness tiny cell is close-only, so
+  it trains with the rewrite on: a likely cause of this item, not shown for `val_loss`.
 - **why:** NT-335 round 2 (`nt-335` 3530ba06, `runs/impl_logs/nt-335/round2/`). The same harness tiny cell, probe off,
   in fresh processes: `val_loss` is 188.7286376953125 in 8 runs of 10 and 188.72866821289062 (2 float32 ULP more) in 2,
   while the weights after the build, the fits, calibration and training and the 183 other logged keys, every `val_*`
@@ -5872,6 +5878,21 @@ changes).
 
 - **status:** in-progress (2026-12-04 11:05): `implementer-maths` (Opus max) on `nt-355` from 526a4981, criteria 1, 2
   and 4; criterion 3 waits for question G. Filed 2026-12-03 night by the lead, from the code read in NT-336.
+  - **Implemented** (`implementer-maths`, Opus max, 701k tokens, 781 tool calls, about 98 minutes; `nt-355` 3c3a3010,
+    pushed; evidence `runs/impl_logs/nt-355/`):
+    - the mask counters are one 46-slot Variable with one `assign_add` per objective call (41 updates before); the
+      `contrib_*` means are one `[2, 18]` Variable; one `L2Loss` per gradient serves `grad_global_norm`, both group
+      norms and the clip (`use_norm`);
+    - criterion 1: the wide golden record, 466 of 466 arrays equal at zero tolerance, on the base and the head; a new
+      test trains the base bookkeeping against the new one and compares every logged key, weight and optimizer slot
+      bit for bit (Grappler's arithmetic rewrite off: with it on, builds of the unchanged base differed by 1 ULP);
+      four mutations each fail;
+    - criterion 2: `train_step` 23,323 → 22,737 ops (−586: guard sites −148, `contrib_*` means −83, the clip's norms
+      and gradient health −355), `test_step` 11,014 → 10,653;
+    - criterion 4: fast suite 4120 passed, `-m stability` 45 passed, ruff clean. An early parallel run had 3
+      failures that passed alone; their error text was lost.
+  - QA: `qa-deep` on 3c3a3010, running. Findings: NT-377 (P2, the finite-gradient guard), a hypothesis for NT-337
+    (the arithmetic rewrite), a stale comment in `metrics/tf_direction.py` (the lead fixes it at the merge).
 - **priority / type / role:** P1 / performance / implementer-maths (the training step, D-077); QA: qa-deep
 - **area:** `src/neural_trade/training/custom_model.py` (`train_step`, `_Accum`, `_update_epoch_metrics`),
   `src/neural_trade/losses/functions.py` (`_finite_or_zero`), tests
@@ -6435,6 +6456,28 @@ changes).
      the start of every test, if the full fast suite shows that this changes no expected value.
   3. The scan, run again, lists none.
 - **source:** QA of NT-374 (2026-12-04).
+
+### NT-377
+
+**The finite-gradient guard runs one IsFinite and one All per gradient each step; one check over all gradients gives the same answer**
+
+- **status:** todo (filed 2026-12-04 by the lead, from the NT-355 implementer's report)
+- **priority / type / role:** P2 / performance / implementer-maths (the training step, D-077); QA: qa-deep
+- **area:** `src/neural_trade/training/custom_model.py` (the finite-gradient guard in `_guard_and_clip`), tests
+- **depends on:** NT-355 (the same code; it merges first). The timing (3) needs a quiet machine and question G.
+- **why:** the NT-355 implementer (`runs/impl_logs/nt-355/`, `ops_compare.txt`). The guard runs 162 IsFinite, 163 All,
+  a Pack and a LogicalAnd per training step. One IsFinite and one All over all the gradients gives the same boolean,
+  about 320 fewer kernel ops per step (counted, not timed). Deriving the answer from the gradient norms instead is not
+  exact: a sum of squares can overflow while every element is finite. This guard is Phase A code, not nt-037's, so it
+  is not part of NT-336's 4.7%. A single concatenation copies every gradient once per step, so fewer launches may not
+  mean less time: only the timing can say.
+- **acceptance:**
+  1. Numbers unchanged: `scripts/golden_run.py verify tests/fixtures/golden_nt312.npz --setup wide --atol 0 --rtol 0`
+     passes, and the guard's boolean equals the old one on gradients with an injected NaN or Inf in each group and on
+     finite gradients whose sum of squares overflows.
+  2. Fewer ops: the traced `train_step` op count, base against the fix, at the reference config.
+  3. D-018, on a quiet machine with NT-355's timing: not slower, with the gain and its noise stated.
+- **source:** the NT-355 implementer (2026-12-04).
 
 ## Done log
 
