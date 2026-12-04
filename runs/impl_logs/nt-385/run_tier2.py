@@ -4,11 +4,11 @@
 2. tests/test_preflight_configs.py alone (-n 2);
 3. -m stability (-n 8).
 
-    PYTHONPATH=<worktree>/src python runs/impl_logs/nt-385/run_tier2.py [--deadline HH:MM]
+    PYTHONPATH=<worktree>/src python runs/impl_logs/nt-385/run_tier2.py [--deadline HH:MM] [--skip LOGNAME ...]
 
-A step starts only if its expected length ends before the deadline (default 18:28: the machine's memory window starts at
-18:30, when no TensorFlow work may run), and a step still running at the deadline is killed with its workers. A step
-skipped or killed is written to tier2_summary.txt with its command, for the lead to run later.
+A step starts only if its expected length ends before the deadline (default 18:28, from a memory window planned for
+18:30 that was later cancelled; wait_and_run_tier2.py passes 23:59), and a step still running at the deadline is killed
+with its workers. A step skipped or killed is written to tier2_summary.txt with its command, for the lead to run later.
 """
 import datetime as dt
 import os
@@ -36,7 +36,11 @@ def main():
     env = dict(os.environ, CUDA_VISIBLE_DEVICES="-1", PYTHONIOENCODING="utf-8", TF_CPP_MIN_LOG_LEVEL="2",
                PYTHONPATH=str(ROOT / "src"))
     summary = [f"HEAD {head}; deadline {deadline:%H:%M}"]
+    skip = set(sys.argv[sys.argv.index("--skip") + 1:]) if "--skip" in sys.argv else set()
     for log, cmd, minutes in STEPS:
+        if log in skip:
+            summary.append(f"{log}: run separately (--skip)")
+            continue
         start = dt.datetime.now()
         shown = " ".join(c if " " not in c else f'"{c}"' for c in cmd[1:])
         if start + dt.timedelta(minutes=minutes) > deadline:
