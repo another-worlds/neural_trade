@@ -1,61 +1,63 @@
-== 2026-12-04 12:28:57 tree D:/–†–∞–∑–æ–±—Ä–∞—Ç—å/nt/nt_338 HEAD bdd71f836e8a501b3e93e39a4ccd25fced700c4a
+== 2026-12-04 13:05:30 tree D:/–†–∞–∑–æ–±—Ä–∞—Ç—å/nt/nt_338 HEAD 73e7c7fd558e48b456dbf8a61f3e8248582f05f0
 -- other python processes:
-C:\Users\Step\miniforge3\envs\nt\python.exe -m neural_trade.cli scenario run configs/scenarios/monitor_oos_v1_ref_s11.yaml --store D:/ê†ßÆ°‡
-C:\Users\Step\miniforge3\envs\nt\python.exe -m pytest -q -p no:cacheprovider tests/test_step_bookkeeping.py --durations=4
-before: cpu 13%
-all subprocesses: 34.81 s wall, workers 5
-  maths_a: wall  34.64 s, seconds 30.357, timings {'build': 10.04, 'units': 5.27, 'gradient': 14.92}
-  maths_b: wall  26.64 s, seconds 22.118, timings {'build': 10.56, 'overfit': 11.56}
-  shard0: wall  24.45 s, census seconds  23.61, knobs  7: ['LAMBDA_COHERENCE', 'LAMBDA_PNL', 'LAMBDA_SHORT', 'LAMBDA_VAC', 'LAMBDA_VOL', 'RESAMPLE_MINUTES', 'T_PERP_DIM']
-  shard1: wall  20.50 s, census seconds  19.57, knobs  8: ['ADAM_BETA1', 'BATCH_SIZE', 'LAMBDA_HD', 'LAMBDA_NLL_OUTER', 'LAMBDA_POINT', 'LAMBDA_VAR', 'PNL_GAMMA', 'VACUUM_E_MAX']
-  shard2: wall  24.58 s, census seconds  23.76, knobs  8: ['ADAM_BETA2', 'INDICATOR_GRAD_MULT', 'LAMBDA_CRPS', 'LAMBDA_IFE', 'LAMBDA_LONG', 'LAMBDA_TREND_OUTER', 'LR', 'PNL_COST_BPS']
-  shard3: wall  20.73 s, census seconds  19.96, knobs  8: ['LAMBDA_DIR', 'LAMBDA_DIR_OUTER', 'LAMBDA_SOFT_ECE', 'LAMBDA_T_PERP', 'PATIENCE', 'REG_MOMENTUM_L2', 'RHO_MAX', 'WEIGHT_DECAY']
-  shard4: wall  20.41 s, census seconds  19.45, knobs  8: ['DIRECTION_SKIP_L2', 'INDICATOR_LR_MULT', 'LAMBDA_CASIMIR', 'LAMBDA_DIR_ALIGN', 'LAMBDA_DIR_ALIGN_OUTER', 'LAMBDA_EXTENDED_TREND', 'LAMBDA_INTER', 'LAMBDA_VAC_OVERFLOW']
-after: cpu 13%
-load before the knob census: cpu 13%
-run_census knob census only, cold: 22.89 s (status done, slowest shard 19.223); load after: cpu 14%
-load before the full census: cpu 14%
-run_census cold 37.10 s (status done, slowest shard 23.628), cached 0.0096 s (True)
-load after run_census: cpu 11%
+C:\Users\Step\miniforge3\envs\nt\python.exe C:/Users/Step/AppData/Local/Temp/claude/4114ecd83f67b572/574071de-1b33-4e29-8c38-362b67f1e890/sc
+C:\Users\Step\miniforge3\envs\nt\python.exe -m neural_trade.cli scenario run configs/scenarios/monitor_oos_v1_bt_h1.yaml --store D:/ê†ßÆ°‡†‚
+C:\Users\Step\miniforge3\envs\nt\python.exe scripts/golden_run.py verify D:/ê†ßÆ°‡†‚Ï/nt/nt_qa/nt355_wt/tests/fixtures/golden_nt312.npz --se
+C:\Users\Step\miniforge3\envs\nt\python.exe -m pytest -q -p no:cacheprovider -o "pythonpath=D:/ê†ßÆ°‡†‚Ï/nt/nt_qa/nt355/mut/MA_drop_crps_tal
+before: cpu 29%
+all subprocesses: 48.37 s wall, workers 5
+  maths_a: wall  48.26 s, seconds 43.045, timings {'build': 12.15, 'units': 8.72, 'gradient': 21.94}
+  maths_b: wall  38.25 s, seconds 32.618, timings {'build': 13.13, 'overfit': 19.49}
+  shard0: wall  34.48 s, census seconds  32.77, knobs  7: ['LAMBDA_COHERENCE', 'LAMBDA_PNL', 'LAMBDA_SHORT', 'LAMBDA_VAC', 'LAMBDA_VOL', 'RESAMPLE_MINUTES', 'T_PERP_DIM']
+  shard1: wall  29.52 s, census seconds  27.70, knobs  8: ['ADAM_BETA1', 'BATCH_SIZE', 'LAMBDA_HD', 'LAMBDA_NLL_OUTER', 'LAMBDA_POINT', 'LAMBDA_VAR', 'PNL_GAMMA', 'VACUUM_E_MAX']
+  shard2: wall  34.85 s, census seconds  33.21, knobs  8: ['ADAM_BETA2', 'INDICATOR_GRAD_MULT', 'LAMBDA_CRPS', 'LAMBDA_IFE', 'LAMBDA_LONG', 'LAMBDA_TREND_OUTER', 'LR', 'PNL_COST_BPS']
+  shard3: wall  26.03 s, census seconds  24.63, knobs  8: ['LAMBDA_DIR', 'LAMBDA_DIR_OUTER', 'LAMBDA_SOFT_ECE', 'LAMBDA_T_PERP', 'PATIENCE', 'REG_MOMENTUM_L2', 'RHO_MAX', 'WEIGHT_DECAY']
+  shard4: wall  29.71 s, census seconds  27.92, knobs  8: ['DIRECTION_SKIP_L2', 'INDICATOR_LR_MULT', 'LAMBDA_CASIMIR', 'LAMBDA_DIR_ALIGN', 'LAMBDA_DIR_ALIGN_OUTER', 'LAMBDA_EXTENDED_TREND', 'LAMBDA_INTER', 'LAMBDA_VAC_OVERFLOW']
+after: cpu 36%
+load before the knob census: cpu 19%
+run_census knob census only, cold: 21.65 s (status done, slowest shard 18.696); load after: cpu 27%
+load before the full census: cpu 55%
+run_census cold 49.53 s (status done, slowest shard 30.652), cached 0.0104 s (True)
+load after run_census: cpu 30%
 statuses: Counter({'effect': 30, 'declared_inactive': 6, 'exempt': 3})
 violations: []
-  ADAM_BETA1                 effect             optimizer_update 0.408   update.norm_indicator        
-  ADAM_BETA2                 effect             optimizer_update 0.654   update.norm_indicator        
+  ADAM_BETA1                 effect             optimizer_update 2.563   update.norm_indicator        
+  ADAM_BETA2                 effect             optimizer_update 0.516   update.norm_indicator        
   BATCH_SIZE                 exempt                                                                   sizes the tf.data batches of the run; the census batch has i
-  DIRECTION_SKIP_L2          effect             loss             5.33    loss.inter_reg               
-  INDICATOR_GRAD_MULT        effect             gradient         8.379   grad.var22                   
-  INDICATOR_LR_MULT          effect             optimizer_update 0.514   update.sum_indicator         
-  LAMBDA_CASIMIR             effect             loss             0.228   loss.casimir_val             
-  LAMBDA_COHERENCE           effect             loss             0.327   loss.total                   
-  LAMBDA_CRPS                effect             loss             0.233   loss.total                   
-  LAMBDA_DIR                 effect             loss             0.157   loss.total                   
-  LAMBDA_DIR_ALIGN           declared_inactive                   2.564                                the alignment term is skipped entirely while its outer weigh
-  LAMBDA_DIR_ALIGN_OUTER     effect             loss             0.174   loss.dir_align_val           
-  LAMBDA_DIR_OUTER           effect             loss             0.189   loss.total                   
-  LAMBDA_EXTENDED_TREND      effect             loss             0.153   loss.extended_h1             
-  LAMBDA_HD                  effect             loss             0.32    loss.hd_val                  
-  LAMBDA_IFE                 effect             activated_loss   0.664   activated.ife_val            
-  LAMBDA_INTER               effect             loss             0.202   loss.inter_reg               
-  LAMBDA_LONG                effect             loss             0.261   loss.point_h2                
-  LAMBDA_NLL_OUTER           effect             loss             0.17    loss.total                   
-  LAMBDA_PNL                 declared_inactive                   3.934                                the P&L utility exists only in the pnl_utility objective (LO
-  LAMBDA_POINT               effect             loss             0.172   loss.point_h1                
-  LAMBDA_SHORT               effect             loss             0.196   loss.point_h0                
-  LAMBDA_SOFT_ECE            effect             loss             0.204   loss.total                   
-  LAMBDA_TREND_OUTER         declared_inactive                   1.912                                the trend term is the momentum prior (LAMBDA_EXTENDED_TREND)
-  LAMBDA_T_PERP              effect             loss             0.275   loss.t_perp_total            
-  LAMBDA_VAC                 effect             activated_loss   0.459   activated.vac_val            
-  LAMBDA_VAC_OVERFLOW        effect             loss             0.264   loss.vac_overflow_val        
-  LAMBDA_VAR                 effect             loss             0.155   loss.total                   
-  LAMBDA_VOL                 effect             loss             0.279   loss.vol_loss                
-  LR                         effect             optimizer_update 0.786   update.sum_indicator         
+  DIRECTION_SKIP_L2          effect             loss             4.877   loss.inter_reg               
+  INDICATOR_GRAD_MULT        effect             gradient         8.421   grad.var22                   
+  INDICATOR_LR_MULT          effect             optimizer_update 2.335   update.sum_indicator         
+  LAMBDA_CASIMIR             effect             loss             0.298   loss.casimir_val             
+  LAMBDA_COHERENCE           effect             loss             0.272   loss.total                   
+  LAMBDA_CRPS                effect             loss             0.26    loss.total                   
+  LAMBDA_DIR                 effect             loss             0.191   loss.total                   
+  LAMBDA_DIR_ALIGN           declared_inactive                   0.183                                the alignment term is skipped entirely while its outer weigh
+  LAMBDA_DIR_ALIGN_OUTER     effect             loss             0.185   loss.dir_align_val           
+  LAMBDA_DIR_OUTER           effect             loss             0.229   loss.total                   
+  LAMBDA_EXTENDED_TREND      effect             loss             0.175   loss.extended_h1             
+  LAMBDA_HD                  effect             loss             0.283   loss.hd_val                  
+  LAMBDA_IFE                 effect             activated_loss   0.547   activated.ife_val            
+  LAMBDA_INTER               effect             loss             0.218   loss.inter_reg               
+  LAMBDA_LONG                effect             loss             0.278   loss.point_h2                
+  LAMBDA_NLL_OUTER           effect             loss             0.185   loss.total                   
+  LAMBDA_PNL                 declared_inactive                   4.018                                the P&L utility exists only in the pnl_utility objective (LO
+  LAMBDA_POINT               effect             loss             0.184   loss.point_h1                
+  LAMBDA_SHORT               effect             loss             0.267   loss.point_h0                
+  LAMBDA_SOFT_ECE            effect             loss             0.241   loss.total                   
+  LAMBDA_TREND_OUTER         declared_inactive                   2.367                                the trend term is the momentum prior (LAMBDA_EXTENDED_TREND)
+  LAMBDA_T_PERP              effect             loss             0.261   loss.t_perp_total            
+  LAMBDA_VAC                 effect             activated_loss   0.491   activated.vac_val            
+  LAMBDA_VAC_OVERFLOW        effect             loss             0.573   loss.vac_overflow_val        
+  LAMBDA_VAR                 effect             loss             0.229   loss.total                   
+  LAMBDA_VOL                 effect             loss             0.386   loss.vol_loss                
+  LR                         effect             optimizer_update 0.855   update.sum_indicator         
   PATIENCE                   exempt                                                                   a setting of the plateau scheduler callback; the preflight r
-  PNL_COST_BPS               declared_inactive                   0.522                                the P&L utility exists only in the pnl_utility objective (LO
-  PNL_GAMMA                  declared_inactive                   2.467                                the P&L utility exists only in the pnl_utility objective (LO
-  REG_MOMENTUM_L2            effect             loss             5.349   loss.inter_reg               
+  PNL_COST_BPS               declared_inactive                   0.291                                the P&L utility exists only in the pnl_utility objective (LO
+  PNL_GAMMA                  declared_inactive                   0.208                                the P&L utility exists only in the pnl_utility objective (LO
+  REG_MOMENTUM_L2            effect             loss             5.085   loss.inter_reg               
   RESAMPLE_MINUTES           exempt                                                                   the bar size resamples the data before windowing and sets th
-  RHO_MAX                    effect             activated_loss   0.986   activated.ife_val            
-  T_PERP_DIM                 effect             loss             5.291   loss.casimir_val             
-  VACUUM_E_MAX               effect             loss             5.333   loss.vac_overflow_val        
-  WEIGHT_DECAY               declared_inactive                   2.334                                only the adamw optimizer applies weight decay, and neither t
-== done 2026-12-04 12:30:39
+  RHO_MAX                    effect             activated_loss   1.118   activated.ife_val            
+  T_PERP_DIM                 effect             loss             4.818   loss.casimir_val             
+  VACUUM_E_MAX               effect             loss             4.958   loss.vac_overflow_val        
+  WEIGHT_DECAY               declared_inactive                   0.338                                only the adamw optimizer applies weight decay, and neither t
+== done 2026-12-04 13:07:36

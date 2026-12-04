@@ -1,0 +1,148 @@
+== 2026-12-04 12:47:36 tree D:/Разобрать/nt/nt_338_base HEAD 6258bd3045b4b59f389c6ad5da50317af4440a47
+-- other python processes:
+C:\Users\Step\miniforge3\envs\nt\python.exe -m neural_trade.cli scenario run configs/scenarios/monitor_oos_v1_bt_h2.yaml --store D:/�������
+C:\Users\Step\miniforge3\envs\nt\python.exe -m pytest -q -p no:cacheprovider -m stability -n 8
+C:\Users\Step\miniforge3\envs\nt\python.exe -u -c "import sys;exec(eval(sys.stdin.readline()))"
+C:\Users\Step\miniforge3\envs\nt\python.exe -u -c "import sys;exec(eval(sys.stdin.readline()))"
+C:\Users\Step\miniforge3\envs\nt\python.exe -u -c "import sys;exec(eval(sys.stdin.readline()))"
+C:\Users\Step\miniforge3\envs\nt\python.exe -u -c "import sys;exec(eval(sys.stdin.readline()))"
+C:\Users\Step\miniforge3\envs\nt\python.exe -u -c "import sys;exec(eval(sys.stdin.readline()))"
+C:\Users\Step\miniforge3\envs\nt\python.exe -u -c "import sys;exec(eval(sys.stdin.readline()))"
+C:\Users\Step\miniforge3\envs\nt\python.exe -u -c "import sys;exec(eval(sys.stdin.readline()))"
+C:\Users\Step\miniforge3\envs\nt\python.exe -u -c "import sys;exec(eval(sys.stdin.readline()))"
+[screen example_6h] trial 1/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-20T00:00:00, seed 0)
+Dataset length after cleaning: 12811
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-20 00:00:00+00:00
+Sequences with extended trends: (4500, 60), (4500, 3), Extended: (4500, 3)
+[OK] Limited sequence set from 12732 to 4500 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.04161..332.7, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+[screen example_6h] trial 2/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-20T00:00:00, seed 1)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.1247..217.5, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+[screen example_6h] trial 3/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-28T00:00:00, seed 0)
+Dataset length after cleaning: 24331
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-28 00:00:00+00:00
+Sequences with extended trends: (4500, 60), (4500, 3), Extended: (4500, 3)
+[OK] Limited sequence set from 24252 to 4500 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.06816..344.6, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.3029..1.558)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 186 masked training windows (101 up), |w| 1.232, b 0.4188
+DIRECTION_SKIP_INIT logistic: h1 fitted on 224 masked training windows (120 up), |w| 1.401, b 0.3526
+DIRECTION_SKIP_INIT logistic: h2 fitted on 228 masked training windows (114 up), |w| 2.075, b -0.02239
+[screen example_6h] trial 4/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-28T00:00:00, seed 1)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.1314..221.3, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.3029..1.558)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 186 masked training windows (101 up), |w| 1.232, b 0.4188
+DIRECTION_SKIP_INIT logistic: h1 fitted on 224 masked training windows (120 up), |w| 1.401, b 0.3526
+DIRECTION_SKIP_INIT logistic: h2 fitted on 228 masked training windows (114 up), |w| 2.075, b -0.02239
+[base] D:\Разобрать\nt\nt_338_base\src\neural_trade\__init__.py: {'name': 'example_6h', 'results_path': 'D:\\Разобрать\\nt\\nt_338_scratch\\screen_store_base\\screens\\example_6h\\results.jsonl', 'n_trials': 16, 'ran': 4, 'skipped': 0, 'passed': 0, 'failed': 4} in 97.0 s
+[base] trial 0 {'LR': 0.0001, 'BATCH_SIZE': 64} seed 0: passed False wall 36.6 s train_s 30.2 s; preflight passed None census None seconds None
+[base] trial 1 {'LR': 0.0001, 'BATCH_SIZE': 64} seed 1: passed False wall 17.6 s train_s 13.1 s; preflight passed None census None seconds None
+[base] trial 2 {'LR': 0.0001, 'BATCH_SIZE': 64} seed 0: passed False wall 19.4 s train_s 14.3 s; preflight passed None census None seconds None
+[base] trial 3 {'LR': 0.0001, 'BATCH_SIZE': 64} seed 1: passed False wall 19.6 s train_s 14.2 s; preflight passed None census None seconds None
+== done 2026-12-04 12:49:17
+== 2026-12-04 12:49:17 tree D:/Разобрать/nt/nt_338 HEAD 73e7c7fd558e48b456dbf8a61f3e8248582f05f0
+-- other python processes:
+C:\Users\Step\miniforge3\envs\nt\python.exe -m neural_trade.cli scenario run configs/scenarios/monitor_oos_v1_ref_s11.yaml --store D:/������
+[screen example_6h] trial 1/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-20T00:00:00, seed 0)
+Dataset length after cleaning: 12811
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-20 00:00:00+00:00
+Sequences with extended trends: (4500, 60), (4500, 3), Extended: (4500, 3)
+[OK] Limited sequence set from 12732 to 4500 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.04161..332.7, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+[screen example_6h] trial 2/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-20T00:00:00, seed 1)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.1247..217.5, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+[screen example_6h] trial 3/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-28T00:00:00, seed 0)
+Dataset length after cleaning: 24331
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-28 00:00:00+00:00
+Sequences with extended trends: (4500, 60), (4500, 3), Extended: (4500, 3)
+[OK] Limited sequence set from 24252 to 4500 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.06816..344.6, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.3029..1.558)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 186 masked training windows (101 up), |w| 1.232, b 0.4188
+DIRECTION_SKIP_INIT logistic: h1 fitted on 224 masked training windows (120 up), |w| 1.401, b 0.3526
+DIRECTION_SKIP_INIT logistic: h2 fitted on 228 masked training windows (114 up), |w| 2.075, b -0.02239
+[screen example_6h] trial 4/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-28T00:00:00, seed 1)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.1314..221.3, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.3029..1.558)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 186 masked training windows (101 up), |w| 1.232, b 0.4188
+DIRECTION_SKIP_INIT logistic: h1 fitted on 224 masked training windows (120 up), |w| 1.401, b 0.3526
+DIRECTION_SKIP_INIT logistic: h2 fitted on 228 masked training windows (114 up), |w| 2.075, b -0.02239
+[new] D:\Разобрать\nt\nt_338\src\neural_trade\__init__.py: {'name': 'example_6h', 'results_path': 'D:\\Разобрать\\nt\\nt_338_scratch\\screen_store_new\\screens\\example_6h\\results.jsonl', 'n_trials': 16, 'ran': 4, 'skipped': 0, 'passed': 0, 'failed': 4} in 118.9 s
+[new] trial 0 {'LR': 0.0001, 'BATCH_SIZE': 64} seed 0: passed False wall 54.6 s train_s 30.6 s; preflight passed True census {'status': 'done', 'cached': False, 'key': '96e1dd40b9607c9d47fb4a8e154e1569', 'knobs': 39} seconds 17.783
+[new] trial 1 {'LR': 0.0001, 'BATCH_SIZE': 64} seed 1: passed False wall 19.2 s train_s 14.3 s; preflight passed True census {'status': 'done', 'cached': True, 'key': '96e1dd40b9607c9d47fb4a8e154e1569', 'knobs': 39} seconds 0.012
+[new] trial 2 {'LR': 0.0001, 'BATCH_SIZE': 64} seed 0: passed False wall 20.3 s train_s 14.8 s; preflight passed True census {'status': 'done', 'cached': True, 'key': '96e1dd40b9607c9d47fb4a8e154e1569', 'knobs': 39} seconds 0.005
+[new] trial 3 {'LR': 0.0001, 'BATCH_SIZE': 64} seed 1: passed False wall 21.3 s train_s 16.2 s; preflight passed True census {'status': 'done', 'cached': True, 'key': '96e1dd40b9607c9d47fb4a8e154e1569', 'knobs': 39} seconds 0.005
+== done 2026-12-04 12:51:21
+== 2026-12-04 12:51:21 tree D:/Разобрать/nt/nt_338 HEAD 73e7c7fd558e48b456dbf8a61f3e8248582f05f0
+-- other python processes:
+C:\Users\Step\miniforge3\envs\nt\python.exe C:/Users/Step/AppData/Local/Temp/claude/4114ecd83f67b572/574071de-1b33-4e29-8c38-362b67f1e890/sc
+trial  0 {'LR': 0.0001, 'BATCH_SIZE': 64} seed 0 slice 2025-10-20T00:00:00: health equal True, direction AUC equal True; final_train_loss 9.729045867919922 vs 9.729045867919922; passed False vs False
+trial  1 {'LR': 0.0001, 'BATCH_SIZE': 64} seed 1 slice 2025-10-20T00:00:00: health equal True, direction AUC equal True; final_train_loss 9.92350959777832 vs 9.92350959777832; passed False vs False
+trial  2 {'LR': 0.0001, 'BATCH_SIZE': 64} seed 0 slice 2025-10-28T00:00:00: health equal True, direction AUC equal True; final_train_loss 9.36751651763916 vs 9.36751651763916; passed False vs False
+trial  3 {'LR': 0.0001, 'BATCH_SIZE': 64} seed 1 slice 2025-10-28T00:00:00: health equal True, direction AUC equal True; final_train_loss 9.74298095703125 vs 9.74298095703125; passed False vs False
+ALL EQUAL
+== done 2026-12-04 12:51:22

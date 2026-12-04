@@ -1105,10 +1105,12 @@ is kept under 50 MB), in two entries (NT-338):
 The census-irrelevant fields (`preflight._NO_KEY`: the seed, the folds and data layout, `DATA_END`, the epoch count,
 `PREFLIGHT`, `SEEDED_STOCHASTIC_LAYERS`) are in neither key. `census.cached_parts` says which part came from the cache.
 Cost at the reference config (`configs/default.yaml`, this machine, 32 logical CPUs, 5 workers;
-`runs/impl_logs/nt-338/census_cost_*.log`, 2026-12-04): the knob census alone 21-23 s cold at 13-18% CPU (21.0 s before
-NT-338, 21.7 s after, interleaved), 31-32 s while another session's full test suite runs; the whole call with the maths
-34-37 s cold on a quiet machine, the maths subprocess (terms, units, gradient: about 30-35 s) being the longest part, and
-60-65 s under a competing suite; 0.005-0.01 s cached. The effective-config check costs a few milliseconds.
+`runs/impl_logs/nt-338/census_cost_*.log`, 2026-12-04): the knob census alone 20.4-21.2 s cold at 7-21% CPU (20.3-20.9 s
+before NT-338, interleaved), about 31-32 s while another session's full test suite runs; the whole call with the maths
+34-38 s cold on a quiet machine, the maths subprocess (terms, units, gradient: about 30-37 s) being the longest part, and
+60-65 s under a competing suite; 0.005-0.01 s cached. In a sweep (`runs/impl_logs/nt-338/sweep_cost.log`) the trials
+after the first are served the shared knob census in 0.01 s, but each still pays its maths, about 37 s quiet, so a trial's
+wall time is that of the maths. The effective-config check costs a few milliseconds.
 `NT_PREFLIGHT_CENSUS=skip` skips the census; `tests/conftest.py` sets it for the suite (about 25 s per distinct config
 otherwise), and the file then says `census.status: skipped`, which the comparator refuses.
 
