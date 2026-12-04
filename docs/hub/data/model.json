@@ -1,7 +1,7 @@
 {
  "meta": {
-  "sha": "8d2e97d8",
-  "date": "2026-12-04",
+  "sha": "821e9a2e",
+  "date": "2026-12-05",
   "generator": "docs/hub/model.py",
   "sources": {
    "questions": [
@@ -80,6 +80,40 @@
  },
  "questions": [
   {
+   "id": "M",
+   "state": "live",
+   "asked": "2026-12-05",
+   "title": "Файл подкачки на диске D:",
+   "text": "Ночной расчёт Visum Ташкента остановился сам, когда память машины дошла до 89 ГБ, а файл подкачки почти заполнил диск C:. Наша вечерняя авария была по той же причине. Предел памяти сейчас около 80 ГБ: оперативная память плюс файл подкачки, который может расти только на C:. Диск D: — часть того же быстрого диска, на нём свободно 68 ГБ, поэтому подкачка там не медленнее. Настройки машины меняете только вы; Windows может попросить перезагрузку, поэтому не во время расчёта Visum.",
+   "blocks": "сколько наших агентов работает одновременно, и тяжёлые расчёты Visum",
+   "options": [
+    {
+     "key": "a",
+     "text": "Добавить на D: файл подкачки 32 ГБ, а на C: закрепить нынешний размер: предел вырастет примерно до 112 ГБ, и подкачка больше не заполнит C:.",
+     "rec": true
+    },
+    {
+     "key": "b",
+     "text": "Добавить файл подкачки на D:, а на C: оставить растущим, как сейчас.",
+     "rec": false
+    },
+    {
+     "key": "c",
+     "text": "Оставить как есть: защищают правило двух агентов и защиты других сессий.",
+     "rec": false
+    }
+   ],
+   "recommendation": "a",
+   "delegable": false,
+   "never_hits": [
+    "environment"
+   ],
+   "items": [],
+   "age_days": 0,
+   "default": "подкачка только на C:, не больше двух наших агентов с TensorFlow",
+   "reversible": true
+  },
+  {
    "id": "L",
    "state": "live",
    "asked": "2026-12-04",
@@ -110,7 +144,7 @@
     "direction"
    ],
    "items": [],
-   "age_days": 0,
+   "age_days": 1,
    "default": "рейтинг при нулевых издержках, строка при 10 б.п. рядом",
    "reversible": true
   },
@@ -146,7 +180,7 @@
    "items": [
     "NT-326"
    ],
-   "age_days": 0,
+   "age_days": 1,
    "default": "доли только предупреждают, остальные проверки останавливают",
    "reversible": true
   },
@@ -185,7 +219,7 @@
     "delegation"
    ],
    "items": [],
-   "age_days": 1,
+   "age_days": 2,
    "default": "делегат выключен: агенты готовят, решаете вы",
    "reversible": true
   },
@@ -220,7 +254,7 @@
     "direction"
    ],
    "items": [],
-   "age_days": 1,
+   "age_days": 2,
    "default": "хаб меняется только в рамках фаз P0 и P1; остальные рекомендации критики ждут",
    "reversible": true
   },
@@ -258,7 +292,7 @@
     "NT-336",
     "NT-355"
    ],
-   "age_days": 1,
+   "age_days": 2,
    "default": "шаг остаётся медленнее, поиск причины стоит",
    "reversible": true
   },
@@ -292,7 +326,7 @@
     "direction"
    ],
    "items": [],
-   "age_days": 3,
+   "age_days": 4,
    "default": "сеть остаётся на гигиене, новых шагов архитектуры нет",
    "reversible": false
   },
@@ -324,7 +358,7 @@
    "delegable": true,
    "never_hits": [],
    "items": [],
-   "age_days": 2,
+   "age_days": 3,
    "default": "автопилот только останавливает прогон и показывает диагноз",
    "reversible": true
   },
@@ -353,7 +387,7 @@
     "environment"
    ],
    "items": [],
-   "age_days": 6,
+   "age_days": 7,
    "default": "каждая команда задаёт путь к коду вручную",
    "reversible": true
   },
@@ -389,7 +423,7 @@
    "items": [
     "NT-308"
    ],
-   "age_days": 6,
+   "age_days": 7,
    "default": "длинный файл остаётся, выводы на нём идут с оговоркой",
    "reversible": true
   },
@@ -418,7 +452,7 @@
     "direction"
    ],
    "items": [],
-   "age_days": 49,
+   "age_days": 50,
    "default": "VISION как есть, трек терминала на паузе",
    "reversible": true
   },
@@ -447,7 +481,7 @@
     "direction"
    ],
    "items": [],
-   "age_days": 49,
+   "age_days": 50,
    "default": "терминал ждёт: трек на паузе",
    "reversible": true
   },
@@ -476,7 +510,7 @@
     "reserved_cost"
    ],
    "items": [],
-   "age_days": 49,
+   "age_days": 50,
    "default": "в исследованиях издержки нулевые, счетов терминала нет",
    "reversible": true
   },
@@ -503,7 +537,7 @@
    "delegable": true,
    "never_hits": [],
    "items": [],
-   "age_days": 49,
+   "age_days": 50,
    "default": "терминал не запускается",
    "reversible": true
   },
@@ -530,7 +564,7 @@
    "delegable": true,
    "never_hits": [],
    "items": [],
-   "age_days": 49,
+   "age_days": 50,
    "default": "выбор библиотеки ждёт старта терминала",
    "reversible": true
   },
@@ -557,7 +591,7 @@
    "delegable": true,
    "never_hits": [],
    "items": [],
-   "age_days": 49,
+   "age_days": 50,
    "default": "объём первой версии решится при старте терминала",
    "reversible": true
   },
@@ -586,7 +620,7 @@
     "environment"
    ],
    "items": [],
-   "age_days": 58,
+   "age_days": 59,
    "default": "правка настроек остаётся только на этом компьютере",
    "reversible": true
   },
@@ -617,7 +651,7 @@
    "items": [
     "NT-143"
    ],
-   "age_days": 58,
+   "age_days": 59,
    "default": "списка запретов в настройках нет, правила только в CLAUDE.md",
    "reversible": true
   },
@@ -648,7 +682,7 @@
    "items": [
     "NT-144"
    ],
-   "age_days": 58,
+   "age_days": 59,
    "default": "окружение не трогаем",
    "reversible": false
   },
@@ -679,7 +713,7 @@
    "items": [
     "NT-050"
    ],
-   "age_days": 58,
+   "age_days": 59,
    "default": "большой перебор не запускается",
    "reversible": true
   }
@@ -2344,6 +2378,25 @@
     "quote": "- **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070), in deterministic mode (D-082)."
    },
    "rule": "data caveat"
+  },
+  {
+   "id": "dependency:question-M",
+   "kind": "dependency",
+   "title": "ответ владельца на вопрос M: Файл подкачки на диске D:",
+   "likelihood": 2,
+   "impact": 2,
+   "owner_role": "owner",
+   "response": "вопрос M; без ответа: подкачка только на C:, не больше двух наших агентов с TensorFlow",
+   "review": "2026-12-26",
+   "items": [],
+   "question": "M",
+   "source": {
+    "file": "docs/STATUS.md",
+    "section": null,
+    "line": null,
+    "quote": "- **M** (2026-12-05)"
+   },
+   "rule": "live owner question"
   },
   {
    "id": "dependency:question-L",

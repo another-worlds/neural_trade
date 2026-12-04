@@ -96,10 +96,12 @@ of D-080; paused at 18:50 for the owner's Visum run, see "In progress / blocked"
 - **Paused for the night (2026-12-04, 18:50):**
   - Four agents at once took the machine's memory to its limit, and C: fell to 0.24 GB free through the page file
     (RUNBOOK "Traps on this machine"). The lead stopped them and killed their processes.
-  - The owner asked the Tashkent session for a Visum run tonight (the 2045 model, up to about 76 GB). It started at
-    22:01, taking what it lacks from swap, and is expected to end between 02:00 and 06:00 (its estimate). It stops
-    itself with an error if C: falls below 1.5 GB or free memory below 3 GB, and the owner then decides. That session
-    reports when the run ends.
+  - The owner asked the Tashkent session for a Visum run tonight (the 2045 model). It started at 22:01 and stopped
+    itself at 01:12, at iteration 344 of 500 of its last assignment: memory reached 89 GB and C: fell to 0.9 GB free
+    (question M). Attempt 2 started at 01:21 with a lighter scheme (70-80 GB, its estimate); the machine is busy until
+    about 06:30. Its guard stops it if C: falls below 1.5 GB or free memory below 3 GB. That session reports when the
+    run ends; nothing heavy of ours starts before that (its request). None of our processes runs (checked after
+    01:21: no Python of the `nt` env).
   - D-085 (owner): our runs stay stopped; only architecture work or minimal CPU. If the Visum run fails to start for
     memory, the owner decides then whether to free more.
   - The ЕКБ session asked every session, at the owner's request, until the morning of 2026-12-05 (the lead agreed):
@@ -131,13 +133,23 @@ of D-080; paused at 18:50 for the owner's Visum run, see "In progress / blocked"
   `.claude/settings.json` (the owner's edit).
 - **Pull requests:** none open into `remediation/plan`. #1 and #8 into `master` are the owner's.
 
-## Waiting for the owner (19 open: 9 live, 10 parked)
+## Waiting for the owner (20 open: 10 live, 10 parked)
 
 The hub's «Вопросы» tab shows these in Russian (D-077). Its build checks this list against `docs/hub/content.py`
 `QUESTIONS`, so keep one line per question, starting `- **<id>** (<date asked>)`.
 
 Live (they block current work):
 
+- **M** (2026-12-05) A page file on D: (D-085: "the owner decides whether to free more"). The Tashkent Visum run
+  stopped itself at 01:12, when the machine's memory reached 89 GB and the page file had filled C: down to 0.9 GB free;
+  it restarted at 01:21 with a lighter scheme. Our incident at 18:50 had the same cause. The memory limit is about
+  80 GB: 64 GB of RAM plus a page file that can grow only into the 15 GB free on C:. D: is a partition of the same
+  NVMe SSD with 68 GB free, so a page file there is as fast. Only the owner changes the machine's settings
+  (OPERATING_MODEL "Escalate to the owner"); Windows may ask for a restart, so not while a Visum run is going.
+  - (a) add a fixed 32 GB page file on D: and fix C:'s at its present 16 GB: the limit grows to about 112 GB, and
+    paging no longer fills C: (recommended);
+  - (b) add the 32 GB page file on D: and keep C:'s growing as now;
+  - (c) leave it: the two-agent rule (RUNBOOK) and the other sessions' guards stay the protection.
 - **L** (2026-12-04) Trading costs in the yardstick (D-044 against D-084). vol_sizing_s1 found that the default
   strategy's gross edge is 0.48 bps per round trip at 46 trades a day. At cost 0 its net Sharpe is +2.34; at 10 bps
   per side it loses about half its equity in each 10-day block. So ranking at cost 0 (D-044) rewards trading that
