@@ -342,7 +342,7 @@ changes).
 | [NT-309](#nt-309) | P2 | feature | implementer | done | Honest yardsticks in every report: rv_gauss and HAR references, unmasked AUC, a contrarian baseline, paired baseline gaps |
 | [NT-310](#nt-310) | P2 | feature | implementer | done | Prediction-alignment guard in the scorer |
 | [NT-311](#nt-311) | P2 | research | experimenter | done | The momentum prior contradicts the data's reversal signal: ablate LAMBDA_EXTENDED_TREND |
-| [NT-312](#nt-312) | P2 | bug | implementer | in-progress | Runs are not reproducible run-to-run in the default training mode: measure, decide, and widen the golden record |
+| [NT-312](#nt-312) | P2 | bug | implementer | done | Runs are not reproducible run-to-run in the default training mode: measure, decide, and widen the golden record |
 | [NT-313](#nt-313) | P3 | bug | implementer | done | `scripts/check_run_evidence.py` breaks under a non-ASCII working-copy path |
 | [NT-314](#nt-314) | P2 | process | lead | done | Verdicts on network arms need several seeds per fold |
 | [NT-315](#nt-315) | P2 | research | implementer then experimenter | todo | Seed ensembles as a serving option |
@@ -396,7 +396,7 @@ changes).
 | [NT-364](#nt-364) | P3 | feature | implementer | todo | The leaderboard's alarms column names the thresholds file that watched each cell |
 | [NT-365](#nt-365) | P2 | bug | implementer | todo | The preflight census dies under host memory pressure, and with `PREFLIGHT: block` that kills the run |
 | [NT-366](#nt-366) | P3 | bug | implementer | todo | MONITOR_THRESHOLDS follow-ups from NT-333's QA (P3) |
-| [NT-367](#nt-367) | P2 | bug | implementer | in-progress | The rescore, the run report and the notebooks read stored predictions without the alignment and leak checks |
+| [NT-367](#nt-367) | P2 | bug | implementer | done | The rescore, the run report and the notebooks read stored predictions without the alignment and leak checks |
 | [NT-368](#nt-368) | P3 | feature | implementer-maths | todo | The future-information guard catches only gross leaks; the alignment message hides the differing field (P3) |
 | [NT-369](#nt-369) | P2 | bug | implementer-maths | todo | The indicator layer turns 1e-6 input noise into jumps of about 100 on two channels |
 | [NT-370](#nt-370) | P2 | bug | experimenter-maths | todo | Monitor v2's false-alarm rate out of sample: `p_up_collapsed` on the reference layout, and the k = 0 rule on held-out cells |
@@ -1700,7 +1700,7 @@ changes).
 
 **Scale-free inputs: each window normalised by its own sigma, the dollar target rescaled at the output; then an A/B**
 
-- **status:** in-progress (2026-12-04 01:45, D-080): points (1)-(2) by `implementer-maths` (Opus max, the lead's
+- **status:** in-progress (2026-12-04: points (1)-(2) done, CI green on 5d45614d; point (3), the A/B, remains). Started (2026-12-04 01:45, D-080): points (1)-(2) by `implementer-maths` (Opus max, the lead's
   reading of D-077: input and output maths) on `nt-107` from af6a22ce. Point (3), the A/B, waits for NT-329's per-arm
   LR (D-074) and a GPU budget.
   - **Points (1)-(2) implemented** (Opus max, ~598k tokens, ~115 min; head f6c7f808, source 7c0d3ba9, local):
@@ -1726,7 +1726,7 @@ changes).
       pooled, 0.66 per batch). The A/B's SPEC must read that term with this in mind.
     - P2, older than NT-107: the indicator layer amplifies 1e-6 input noise into jumps of about 100 on two channels
       (NT-369).
-  - **Merged** as 00454b4b. The batch's suites on 5d45614d: fast 4036 passed, slow 64 passed plus 30 census tests, ruff clean (`D:/Разобрать/nt/nt_qa/night_1204/`). **Points (1)-(2) are done when CI is green on 5d45614d.** Point (3), the A/B,
+  - **Merged** as 00454b4b. The batch's suites on 5d45614d: fast 4036 passed, slow 64 passed plus 30 census tests, ruff clean (`D:/Разобрать/nt/nt_qa/night_1204/`). **CI green on 5d45614d** (run 47237805130): **points (1)-(2) are done.** Point (3), the A/B,
     stays open: it needs NT-329 and a GPU budget.
 - **priority / type / role:** P2 / feature / implementer
 - **area:** src/neural_trade/data/scaling.py, src/neural_trade/data/processor.py, src/neural_trade/models/gru_attention.py (a sigma input), src/neural_trade/training/trainer.py, tests/
@@ -4308,7 +4308,7 @@ changes).
 
 **Runs are not reproducible run-to-run in the default training mode: measure, decide, and widen the golden record**
 
-- **status:** in-progress (2026-12-04, D-080). Points (1)-(3) are done; point (4) is open (implementer).
+- **status:** done (2026-12-04). Was: in-progress (2026-12-04, D-080). Points (1)-(3) are done; point (4) is open (implementer).
   - **Points (1)-(2):** `experimenter` (Opus medium, ~194k tokens, ~72 min, 39.5 of 60 GPU-minutes);
     `runs/experiments/nt312_determinism/REPORT.md`, written by the lead from the experimenter's text; evidence 55967e2e.
     - `DETERMINISTIC_GRU: true` is bit-identical in 3 processes, served weights included.
@@ -4334,7 +4334,7 @@ changes).
         LAMBDA_CRPS +0.001;
       - the tiny record still verifies;
       - an untagged record counts as tiny, and a mismatched `--setup` is refused.
-    - **Merged** as ec456c4e. The batch's suites on 5d45614d: fast 4036 passed, slow 64 passed plus 30 census tests, ruff clean (`D:/Разобрать/nt/nt_qa/night_1204/`). **Done when CI is green on 5d45614d.**
+    - **Merged** as ec456c4e. The batch's suites on 5d45614d: fast 4036 passed, slow 64 passed plus 30 census tests, ruff clean (`D:/Разобрать/nt/nt_qa/night_1204/`). **CI green on 5d45614d** (run 47237805130). **Done.**
 - **priority / type / role:** P2 / bug / implementer
 - **area:** `scripts/golden_run.py`, `tests/fixtures/`, the data and training path
 - **depends on:** -
@@ -6092,7 +6092,7 @@ changes).
 
 **The rescore, the run report and the notebooks read stored predictions without the alignment and leak checks**
 
-- **status:** in-progress (2026-12-04 01:52, D-080): `implementer` (Opus medium) on `nt-367` from e5dc2db5. Filed 2026-12-04 night by the lead, from QA of NT-310.
+- **status:** done (2026-12-04). Was: in-progress (2026-12-04 01:52, D-080): `implementer` (Opus medium) on `nt-367` from e5dc2db5. Filed 2026-12-04 night by the lead, from QA of NT-310.
   - **Implemented** (~242k tokens, ~155 min; head 0dd86768, local):
     - the rescore, the run report and notebook 09 rebuild the run's blocks (cached per data file and fold) and run the
       anchor check and the future guard;
@@ -6111,7 +6111,7 @@ changes).
   - **The lead's decision on the trade-off (QA's recommendation):** a reader without the run's data file fails hard. A
     warning would be the same silence the item fixes. An explicit opt-in that marks its output is a later option.
   - **Merged** as d87f1cc5. Notebook 09 was executed (81 s), `check.py` passed, and the direction view was looked at.
-    The batch's suites on 5d45614d: fast 4036 passed, slow 64 passed plus 30 census tests, ruff clean (`D:/Разобрать/nt/nt_qa/night_1204/`). **Done when CI is green on 5d45614d.**
+    The batch's suites on 5d45614d: fast 4036 passed, slow 64 passed plus 30 census tests, ruff clean (`D:/Разобрать/nt/nt_qa/night_1204/`). **CI green on 5d45614d** (run 47237805130). **Done.**
 - **priority / type / role:** P2 / bug / implementer
 - **area:** `src/neural_trade/experiments/rescore.py` (about 266-267), `src/neural_trade/notebook/run_report.py`
   (about 51-52), `scripts/notebooks/build.py` (about 832), tests
