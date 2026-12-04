@@ -367,7 +367,7 @@ changes).
 | [NT-335](#nt-335) | P3 | test | implementer | blocked | Two identical compiled CPU runs in one process differ by about 4e-6 |
 | [NT-336](#nt-336) | P1 | bug | experimenter | blocked | The reference training step is slower than on 2026-10-04 (4.1% first measured, 4.7% on a quiet machine): find the change (D-018) |
 | [NT-337](#nt-337) | P3 | bug | implementer | todo | `val_loss` takes one of two float32 values from process to process: fix the summation order of the validation total |
-| [NT-338](#nt-338) | P2 | feature | implementer-maths | in-progress | NT-325 follow-ups: declared knobs at every stage, the hinge knobs, a census per sweep structure, the screen |
+| [NT-338](#nt-338) | P2 | feature | implementer-maths | done | NT-325 follow-ups: declared knobs at every stage, the hinge knobs, a census per sweep structure, the screen |
 | [NT-339](#nt-339) | P3 | test | implementer | todo | `test_served_epoch` depends on an earlier test's seed state |
 | [NT-340](#nt-340) | P2 | bug | implementer | done | The gradient probe builds up to 54 backward graphs: one gradient per term, split by variable group |
 | [NT-341](#nt-341) | P3 | bug | implementer | todo | The applied-period report fails on `linear_indicators`: the meta-adjust layer has no name |
@@ -402,7 +402,7 @@ changes).
 | [NT-370](#nt-370) | P2 | bug | experimenter-maths | done | Monitor v2's false-alarm rate out of sample: `p_up_collapsed` on the reference layout, and the k = 0 rule on held-out cells |
 | [NT-371](#nt-371) | P3 | bug | implementer | todo | Checked readers: name the run when the data file is missing; the remaining unchecked readers (P3) |
 | [NT-372](#nt-372) | P3 | test | implementer-maths | todo | LR range test: three boundary tests, a non-numeric edge, the median's definition (P3) |
-| [NT-373](#nt-373) | P2 | bug | implementer-maths | in-progress | With the probe on, gru_attention's training leaves the probe-off trajectory after the first probed step |
+| [NT-373](#nt-373) | P2 | bug | implementer-maths | done | With the probe on, gru_attention's training leaves the probe-off trajectory after the first probed step |
 | [NT-374](#nt-374) | P1 | infra | implementer | in-progress | CI's unit job runs close to its 60-minute limit: one push was cancelled by the timeout |
 | [NT-375](#nt-375) | P3 | polish | implementer | todo | The shard table's refresh tool lives in a run folder and does not write the workflow's format; the coverage job does not count its data files |
 | [NT-376](#nt-376) | P2 | bug | implementer | todo | Some tests use TF random ops before any seed and pass only after another test has seeded their worker |
@@ -5203,7 +5203,8 @@ changes).
 
 **NT-325 follow-ups: declared knobs at every stage, the hinge knobs, a census per sweep structure, the screen**
 
-- **status:** in-progress (2026-12-04 11:50): `implementer-maths` (Opus max) on `nt-338` from 6258bd30, in parallel
+- **status:** done (2026-12-04; re-QA PASS on dafe540a; merged ff2af1b8; CI 47338194775 green on 82926fbc). Was:
+  in-progress (2026-12-04 11:50): `implementer-maths` (Opus max) on `nt-338` from 6258bd30, in parallel
   with NT-355 on disjoint files. The lead marked the role maths (D-077): criteria 1-2 are the gradient census and
   the loss hinges.
   - **Implemented** (`implementer-maths`, Opus max, 775k tokens, 300 tool calls, about 124 minutes; `nt-338` 47f4b75a,
@@ -6262,7 +6263,7 @@ changes).
 
 **The preflight census dies under host memory pressure, and with `PREFLIGHT: block` that kills the run**
 
-- **status:** in-progress (2026-12-04 18:05): `implementer` (Opus medium) on `nt-365` from 82926fbc, batched with
+- **status:** in-progress (2026-12-04 17:52): `implementer` (Opus medium) on `nt-365` from 82926fbc, batched with
   NT-381 (the same failure class). Filed 2026-12-04 night by the lead, from NT-354's GPU run and tonight's suites.
 - **priority / type / role:** P2 / bug / implementer
 - **area:** `src/neural_trade/training/preflight.py` (the census subprocesses and how their errors are classified),
@@ -6365,7 +6366,7 @@ changes).
 
 **The indicator layer turns 1e-6 input noise into jumps of about 100 on two channels**
 
-- **status:** in-progress (2026-12-04 18:25): `implementer-maths` (Opus max) on `nt-369` from 172602de. Filed
+- **status:** in-progress (2026-12-04 18:05): `implementer-maths` (Opus max) on `nt-369` from 172602de. Filed
   2026-12-04 night by the lead, from qa-deep on NT-107.
 - **priority / type / role:** P2 / bug / implementer-maths (indicator maths, D-077); QA: qa-deep
 - **area:** `src/neural_trade/models/layers/learnable_indicators.py`, `src/neural_trade/indicators/families.py`, tests
@@ -6478,7 +6479,9 @@ changes).
 
 **With the probe on, gru_attention's training leaves the probe-off trajectory after the first probed step**
 
-- **status:** in-progress (2026-12-04 14:25): `implementer-maths` (Opus max) on `nt-373` from the lead's local
+- **status:** done (2026-12-04; qa-deep PASS on 0920634c; merged e2aea749 with the lead's ea88faff; CI 47338194775
+  green on 82926fbc). Was: in-progress (2026-12-04 14:27): `implementer-maths` (Opus max) on `nt-373` from the
+  lead's local
   c4808b5a, which includes NT-355. Filed 2026-12-04 by the lead, from qa-deep on NT-354; older than NT-354.
   - **Implemented** (`implementer-maths`, Opus max, 620k tokens, 213 tool calls, about 106 minutes; `nt-373`
     0920634c, pushed; evidence `runs/impl_logs/nt-373/`):
@@ -6726,7 +6729,7 @@ changes).
 
 **A screen in several shards starts census subprocesses in every process, and a census killed for memory blocks the trial**
 
-- **status:** in-progress (2026-12-04 18:05): batched with NT-365 on `nt-365`. Filed 2026-12-04 by the lead, from
+- **status:** in-progress (2026-12-04 17:52): batched with NT-365 on `nt-365`. Filed 2026-12-04 by the lead, from
   qa-deep on NT-338.
 - **priority / type / role:** P3 / bug / implementer
 - **area:** `src/neural_trade/experiments/screen.py` (`_screen_preflight`), tests
@@ -6798,7 +6801,7 @@ changes).
 
 **After one masked step, an epoch's `probe_*` and `contrib_*` means are NaN**
 
-- **status:** in-progress (2026-12-04 16:40): `implementer-maths` (Opus max) on `nt-385` from the lead's local
+- **status:** in-progress (2026-12-04 16:15): `implementer-maths` (Opus max) on `nt-385` from the lead's local
   07b8d1e6. Filed 2026-12-04 by the lead, from the NT-373 implementer.
   - **Implemented** (`implementer-maths`, Opus max, 590k tokens, 193 tool calls, about 109 minutes; `nt-385` 8711126f,
     code 28490fe1, pushed; evidence `runs/impl_logs/nt-385/`):

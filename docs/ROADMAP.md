@@ -137,7 +137,8 @@ detectors watch every run, and the learning rate comes from a measurement.
   - NT-325 (contract, part 1), NT-327 (detectors), NT-328 (live panel), NT-340 (cheap probe), NT-332;
   - NT-333 (detector thresholds v2, the default by D-081), NT-334 (a per-run monitor switch), NT-342 and NT-345
     (follow-ups), NT-354 (the probe trains on the GPU) and NT-357 (overfitting thresholds per layout, v3
-    opt-in), NT-370 (the monitor's rates out of sample; v2 stays the default, D-083), 2026-12-04.
+    opt-in), NT-370 (the monitor's rates out of sample; v2 stays the default, D-083), NT-338 (the census
+    follow-ups) and NT-373 (the probe changes no state training reads), 2026-12-04.
 - **Open:**
   - NT-326 (contract, part 2): merged with the share check advisory, blocked on question K;
   - NT-329 (the LR by measurement): the command, the band check and the per-arm rule are merged; the measurement of

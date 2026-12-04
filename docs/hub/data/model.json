@@ -1,6 +1,6 @@
 {
  "meta": {
-  "sha": "ea88faff",
+  "sha": "e4bbe4eb",
   "date": "2026-12-04",
   "generator": "docs/hub/model.py",
   "sources": {
@@ -1708,19 +1708,6 @@
    "why": "blocked"
   },
   {
-   "id": "NT-338",
-   "title": "NT-325 follow-ups: declared knobs at every stage, the hinge knobs, a census per sweep structure, the screen",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer-maths (the gradient census and the loss hinges, D-077); QA:",
-   "line": "in-progress (2026-12-04 11:50): `implementer-maths` (Opus max) on `nt-338` from 6258bd30, in parallel with NT-355 on disjoint files. The lead marked the role ma",
-   "waits": null,
-   "holder": "implementer-maths",
-   "worker": "implementer-maths",
-   "step": "fix",
-   "why": "in progress"
-  },
-  {
    "id": "NT-355",
    "title": "Cut nt-037's per-step overhead in the training step without changing a number (D-018, from NT-336)",
    "status": "in-progress",
@@ -1734,12 +1721,25 @@
    "why": "in progress"
   },
   {
-   "id": "NT-373",
-   "title": "With the probe on, gru_attention's training leaves the probe-off trajectory after the first probed step",
+   "id": "NT-365",
+   "title": "The preflight census dies under host memory pressure, and with `PREFLIGHT: block` that kills the run",
    "status": "in-progress",
    "priority": "P2",
-   "role": "implementer-maths (the training step, D-077); QA: qa-deep",
-   "line": "in-progress (2026-12-04 14:25): `implementer-maths` (Opus max) on `nt-373` from the lead's local c4808b5a, which includes NT-355. Filed 2026-12-04 by the lead, ",
+   "role": "implementer",
+   "line": "in-progress (2026-12-04 17:52): `implementer` (Opus medium) on `nt-365` from 82926fbc, batched with NT-381 (the same failure class). Filed 2026-12-04 night by t",
+   "waits": null,
+   "holder": "implementer",
+   "worker": "implementer",
+   "step": "impl",
+   "why": "in progress"
+  },
+  {
+   "id": "NT-369",
+   "title": "The indicator layer turns 1e-6 input noise into jumps of about 100 on two channels",
+   "status": "in-progress",
+   "priority": "P2",
+   "role": "implementer-maths (indicator maths, D-077); QA: qa-deep",
+   "line": "in-progress (2026-12-04 18:05): `implementer-maths` (Opus max) on `nt-369` from 172602de. Filed 2026-12-04 night by the lead, from qa-deep on NT-107.",
    "waits": null,
    "holder": "implementer-maths",
    "worker": "implementer-maths",
@@ -1760,30 +1760,30 @@
    "why": "in progress"
   },
   {
+   "id": "NT-381",
+   "title": "A screen in several shards starts census subprocesses in every process, and a census killed for memory blocks ",
+   "status": "in-progress",
+   "priority": "P3",
+   "role": "implementer",
+   "line": "in-progress (2026-12-04 17:52): batched with NT-365 on `nt-365`. Filed 2026-12-04 by the lead, from qa-deep on NT-338.",
+   "waits": null,
+   "holder": "implementer",
+   "worker": "implementer",
+   "step": "impl",
+   "why": "in progress"
+  },
+  {
    "id": "NT-385",
    "title": "After one masked step, an epoch's `probe_*` and `contrib_*` means are NaN",
    "status": "in-progress",
    "priority": "P2",
    "role": "implementer-maths (the training step, D-077); QA: qa-deep",
-   "line": "in-progress (2026-12-04 16:40): `implementer-maths` (Opus max) on `nt-385` from the lead's local 07b8d1e6. Filed 2026-12-04 by the lead, from the NT-373 impleme",
+   "line": "in-progress (2026-12-04 16:15): `implementer-maths` (Opus max) on `nt-385` from the lead's local 07b8d1e6. Filed 2026-12-04 by the lead, from the NT-373 impleme",
    "waits": null,
    "holder": "implementer-maths",
    "worker": "implementer-maths",
    "step": "impl",
    "why": "in progress"
-  },
-  {
-   "id": "NT-365",
-   "title": "The preflight census dies under host memory pressure, and with `PREFLIGHT: block` that kills the run",
-   "status": "todo",
-   "priority": "P2",
-   "role": "implementer",
-   "line": "todo (filed 2026-12-04 night by the lead, from NT-354's GPU run and tonight's suites)",
-   "waits": null,
-   "holder": "lead",
-   "worker": "implementer",
-   "step": "crit",
-   "why": "STATUS Next"
   },
   {
    "id": "NT-363",
@@ -1857,19 +1857,6 @@
    "priority": "P2",
    "role": "implementer-maths (the preflight's maths, D-077); QA: qa-deep",
    "line": "todo (filed 2026-12-04 by the lead, from the NT-338 implementer)",
-   "waits": null,
-   "holder": "lead",
-   "worker": "implementer-maths",
-   "step": "crit",
-   "why": "STATUS Next"
-  },
-  {
-   "id": "NT-369",
-   "title": "The indicator layer turns 1e-6 input noise into jumps of about 100 on two channels",
-   "status": "todo",
-   "priority": "P2",
-   "role": "implementer-maths (indicator maths, D-077); QA: qa-deep",
-   "line": "todo (filed 2026-12-04 night by the lead, from qa-deep on NT-107)",
    "waits": null,
    "holder": "lead",
    "worker": "implementer-maths",
@@ -2033,19 +2020,6 @@
    "why": "STATUS Next"
   },
   {
-   "id": "NT-381",
-   "title": "A screen in several shards starts census subprocesses in every process, and a census killed for memory blocks ",
-   "status": "todo",
-   "priority": "P3",
-   "role": "implementer",
-   "line": "todo (filed 2026-12-04 by the lead, from qa-deep on NT-338)",
-   "waits": null,
-   "holder": "lead",
-   "worker": "implementer",
-   "step": "crit",
-   "why": "STATUS Next"
-  },
-  {
    "id": "NT-383",
    "title": "`scripts/calibrate_monitor.py` has only v1's in-sample rule, which overstates its own rate out of sample",
    "status": "todo",
@@ -2153,7 +2127,7 @@
    "likelihood": 3,
    "impact": 2,
    "owner_role": "implementer-maths",
-   "response": "задача NT-373 (in-progress)",
+   "response": "задача NT-373 (done)",
    "review": "2026-12-04",
    "items": [
     "NT-373"
@@ -2174,7 +2148,7 @@
    "likelihood": 3,
    "impact": 2,
    "owner_role": "implementer-maths",
-   "response": "задача NT-369 (todo)",
+   "response": "задача NT-369 (in-progress)",
    "review": "2026-12-04",
    "items": [
     "NT-369"
@@ -3114,6 +3088,11 @@
  ],
  "ci_runs": [
   {
+   "sha": "82926fbc",
+   "run": "47338194775",
+   "ok": true
+  },
+  {
    "sha": "001691d2",
    "run": "47325337315",
    "ok": true
@@ -3184,7 +3163,7 @@
  "agent_calls": {
   "source": "present",
   "file": ".claude/agent_ledger.jsonl",
-  "with_session": 355,
+  "with_session": 358,
   "without_session": 3,
   "note": "считаются только вызовы с номером сессии; записи без него — ручной запуск хука, их 3",
   "calls": [
@@ -3466,12 +3445,12 @@
    {
     "day": "2026-12-04",
     "agent_type": "implementer",
-    "n": 5
+    "n": 6
    },
    {
     "day": "2026-12-04",
     "agent_type": "implementer-maths",
-    "n": 7
+    "n": 8
    },
    {
     "day": "2026-12-04",
@@ -3481,20 +3460,20 @@
    {
     "day": "2026-12-04",
     "agent_type": "qa-deep",
-    "n": 11
+    "n": 12
    }
   ]
  },
  "backlog": {
   "counts": {
-   "done": 139,
-   "todo": 229,
+   "done": 141,
+   "todo": 227,
    "dropped": 4,
    "blocked": 4,
-   "in-progress": 7
+   "in-progress": 8
   },
   "off_plan": 9,
-  "total": 383,
+  "total": 384,
   "done_recent": [
    {
     "id": "NT-305",
@@ -3577,6 +3556,10 @@
     "date": "2026-12-04"
    },
    {
+    "id": "NT-338",
+    "date": "2026-12-04"
+   },
+   {
     "id": "NT-340",
     "date": "2026-12-03"
    },
@@ -3626,6 +3609,10 @@
    },
    {
     "id": "NT-370",
+    "date": "2026-12-04"
+   },
+   {
+    "id": "NT-373",
     "date": "2026-12-04"
    }
   ],
@@ -3756,6 +3743,7 @@
    "NT-332",
    "NT-333",
    "NT-334",
+   "NT-338",
    "NT-340",
    "NT-342",
    "NT-345",
@@ -3768,15 +3756,18 @@
    "NT-357",
    "NT-360",
    "NT-367",
-   "NT-370"
+   "NT-370",
+   "NT-373"
   ],
   "done_since_handoff": {
    "commit": "31c0c791",
    "date": "2026-12-04",
    "ids": [
+    "NT-338",
     "NT-354",
     "NT-357",
-    "NT-370"
+    "NT-370",
+    "NT-373"
    ]
   }
  },
@@ -3928,17 +3919,17 @@
    3.0
   ],
   "health": {
-   "ci": "- **CI:** green on 001691d2 (run 47325337315); green on aff1649f (run 47322866675), with NT-370 merged, 10.7 minutes in five shards; green on abb74e01 (run 47318098901), with NT-355 merged, 14.4 minutes; green on d6389b6c (run 47300518886), 17.3 minutes; green on 16a71769 (run 47292462364), 14.3 minutes; green on 6b69b05c (run 47280505050), the first run in five shards (NT-374): 15.7 minutes from the first shard to the coverage job, against 31-57 minutes for the single job before. Before it: green on ef81d2c0 (run 47271438939) and green on 8aa28df9 (run 47257707932). CI on 31c0c791 failed (run 47251816719): the hub model could not parse this line; 8aa28df9 fixed it. On ae0a671e (docs and hub data only), run 47262900039 was cancelled at the old 60-minute limit, with no test failed.",
+   "ci": "- **CI:** green on 82926fbc (run 47338194775), with NT-338 and NT-373 merged; green on 001691d2 (run 47325337315); green on aff1649f (run 47322866675), with NT-370 merged, 10.7 minutes in five shards; green on abb74e01 (run 47318098901), with NT-355 merged, 14.4 minutes; green on d6389b6c (run 47300518886), 17.3 minutes; green on 16a71769 (run 47292462364), 14.3 minutes; green on 6b69b05c (run 47280505050), the first run in five shards (NT-374): 15.7 minutes from the first shard to the coverage job, against 31-57 minutes for the single job before. Before it: green on ef81d2c0 (run 47271438939) and green on 8aa28df9 (run 47257707932). CI on 31c0c791 failed (run 47251816719): the hub model could not parse this line; 8aa28df9 fixed it. On ae0a671e (docs and hub data only), run 47262900039 was cancelled at the old 60-minute limit, with no test failed.",
    "speed": "- **Speed (D-018):** the step is 4.7% slower than on 2026-10-04 (NT-336). The lead's code read names nt-037's per-step counters and duplicate norms; the CPU fix is NT-355, and its timing needs question G.",
    "defects": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - with the probe on, gru_attention's training leaves the probe-off trajectory after the first probed step (NT-373); - the indicator layer amplifies 1e-6 input noise on two channels (NT-369); - `val_loss` flips 2 float32 ULP between processes (NT-337).",
    "data": "- **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070), in deterministic mode (D-082).",
    "quality": "- **Model quality** (unchanged tonight): the default network is the hygiene bundle (D-073). Its direction is level with a 13-feature logistic on the same bars, not above it; its variance head loses to HAR and rv_gauss (NT-309). New tonight, behind a switch (default unchanged): `WINDOW_NORMALIZER: window_sigma` (NT-107). It removes the input scale shift that acc_recheck C1 blamed for the variance head's under-dispersion: test/train input std went from 1.46-2.62 to 0.88-0.94. Its A/B is still to come."
   },
   "ci_latest": {
-   "sha": "001691d2",
-   "run": "47325337315"
+   "sha": "82926fbc",
+   "run": "47338194775"
   },
-  "ci_run": "47325337315",
+  "ci_run": "47338194775",
   "first_task": {
    "id": "NT-383",
    "title": "`scripts/calibrate_monitor.py` has only v1's in-sample rule, which overstates its own rate",
