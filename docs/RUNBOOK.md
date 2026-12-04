@@ -1268,8 +1268,8 @@ committed alone before the code).
   takes, per configuration, the median of each edge over its tests (at least half must give the edge; an upper edge
   with at least half of the tests censored is null and `upper_censored`). It replaces the shipped placeholder once and
   refuses to overwrite a measured file (D-064: a change is `lr_bands_v2.yaml`).
-- **Cost.** CPU, a tiny close-only config at 4 steps per decade from 1e-4 (`D:/Разобрать/nt/nt_329_scratch/`): 39 s,
-  of which the first step's trace 17.6 s, then 0.26 s per step at batch 64. The reference config on the GPU: not
+- **Cost.** CPU, a tiny close-only config at 4 steps per decade from 1e-4 (`runs/impl_logs/nt-329/smoke_cpu.md`):
+  39 s, of which the first step's trace 17.6 s, then 0.26 s per step at batch 64. The reference config on the GPU: not
   measured here; the experimenter measures it (SPEC section 6; target at most 120 s of GPU per test).
 
 ### Frozen sweep scripts

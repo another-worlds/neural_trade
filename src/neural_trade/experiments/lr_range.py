@@ -395,12 +395,13 @@ def _write_status(run_dir: Path, **fields: Any) -> None:
 
 # ------------------------------------------------------------------------------------ the model sweep
 def optimizer_snapshot(opt, var_list) -> List[Tuple[Any, np.ndarray]]:
-    """Create every variable of ``opt`` for ``var_list`` without an update (hyperparameters, iterations, slots), and
-    return ``(variable, value)`` pairs that put its state back exactly (:func:`restore_optimizer`). Keras 2.10's
-    OptimizerV2 (adam, sgd, rmsprop, nadam) creates them in ``_create_all_weights``; its experimental optimizers
-    (adamw) in ``build``; both are idempotent, so the first training step finds them made. The experimental API's
-    ``variables()`` holds the slots only, so its step counter (Adam's bias correction) and its learning-rate variable
-    are added."""
+    """Create every variable of ``opt`` for ``var_list`` without an update, and return ``(variable, value)`` pairs that
+    put the state a training step changes back exactly (:func:`restore_optimizer`): the step counter and the slots.
+    Keras 2.10's OptimizerV2 (adam, sgd, rmsprop, nadam) creates them in ``_create_all_weights``, and its
+    ``variables()`` holds the counter and the slots (its hyperparameters are separate and a step never changes them);
+    the experimental optimizers (adamw) create them in ``build``, and their ``variables()`` holds the slots only, so
+    the step counter (Adam's bias correction) and the learning-rate variable are added. Both creations are idempotent,
+    so the first training step finds the variables made."""
     import tensorflow as tf
 
     if var_list:
@@ -645,8 +646,9 @@ def range_test(cfg: Config, *, data_end: Optional[str] = None, seed: Optional[in
         for r in rows_all:
             writer.writerow({k: ("" if r.get(k) is None else r.get(k)) for k in CURVE_COLUMNS})
     ctx.path(SUMMARY_FILE).write_text(json.dumps(_plain(summary_doc), indent=2, allow_nan=False), encoding="utf-8")
-    _write_status(ctx.run_dir, done=True, phase="done", elapsed_seconds=timing["total_s"],
+    _write_status(ctx.run_dir, done=True, phase="done", step=None, lr=None, elapsed_seconds=timing["total_s"],
                   sec_per_step=timing["sec_per_step"],
+                  steps_run={g: out_groups[g].get("steps") for g in out_groups},
                   **{f"{g}_status": out_groups[g].get("status") for g in out_groups})
     tf.keras.backend.clear_session()
     return {**summary_doc, "run_dir": str(ctx.run_dir)}

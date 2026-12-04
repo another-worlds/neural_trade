@@ -310,6 +310,8 @@ def test_the_command_writes_its_run_directory_and_both_sweeps_start_from_one_sta
     assert meta["seed"] == 3 and set(meta["tags"]) == {"lr_range", "t"} and meta["lr_range"]["spec"] == lr.SPEC_PATH
     status = json.loads((run_dir / "status.json").read_text(encoding="utf-8"))
     assert status["done"] is True and status["kind"] == "lr_range" and status["error"] is None
+    assert status["steps_run"] == {g: summary["groups"][g]["steps"] for g in ("main", "indicator")}
+    assert status["step"] is None and status["lr"] is None          # no stale progress fields once done
     assert status["preflight"] == "block" and status["preflight_passed"] is True
     record = json.loads((run_dir / "preflight.json").read_text(encoding="utf-8"))
     assert record["ran"] is True and record["lr_band"]["status"] == "no_band_measured"
