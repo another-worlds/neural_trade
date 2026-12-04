@@ -5234,6 +5234,18 @@ changes).
     tests for the corner, for both orders of the shared cache, and QA's 40-configuration campaign; a judgement on
     serving shared results only when they carry no finding; the `preflight_refusal` docstring.
   - QA's other findings: NT-380 (P2, GRAD_CLIP_NORM), NT-381 (P3, the screen's census under shards), NT-378.
+  - **Repair round 1 done** (same implementer, about 92 minutes; its cumulative total 939k tokens; `nt-338` dafe540a,
+    code a0fa4631, pushed; the "Repair round 1" section of `runs/impl_logs/nt-338/README.md`):
+    - `_Census._custom` reads its five constructor arguments from the recording Config; an audit found no other knob
+      read from a plain Config; a guard test;
+    - five new tests fail on 47f4b75a (QA's poisoning reproduced) and pass on a0fa4631; block B's 41 configurations,
+      QA's "total-observed x0.01" and the corner give 0 findings unshared (43 in all), 22 more extreme variants none;
+    - sharing now serves only results without a finding: every result is kept under an exact key for its own
+      configuration, and only a clean one is shared. The premise is still not provable: LAMBDA_VAR or
+      LAMBDA_NLL_OUTER alone at 1e-6 still read `no_effect` (not at 1e-4);
+    - fast suite 4140 passed, `test_preflight_configs.py` 32 passed, `-m stability` 38 passed, golden equal;
+    - its first report's RHO_MAX = 1.0 note was wrong: `Config.validate` refuses RHO_MAX >= 1.
+  - Narrow re-QA (`qa-deep`) on dafe540a, running.
 - **priority / type / role:** P2 / feature / implementer-maths (the gradient census and the loss hinges, D-077); QA:
   qa-deep
 - **area:** `src/neural_trade/training/preflight.py`, `core/config.py` (declarations), `experiments/screen.py`, tests
