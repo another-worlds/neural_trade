@@ -402,6 +402,7 @@ changes).
 | [NT-370](#nt-370) | P2 | bug | experimenter-maths | todo | Monitor v2's false-alarm rate out of sample: `p_up_collapsed` on the reference layout, and the k = 0 rule on held-out cells |
 | [NT-371](#nt-371) | P3 | bug | implementer | todo | Checked readers: name the run when the data file is missing; the remaining unchecked readers (P3) |
 | [NT-372](#nt-372) | P3 | test | implementer-maths | todo | LR range test: three boundary tests, a non-numeric edge, the median's definition (P3) |
+| [NT-373](#nt-373) | P2 | bug | implementer-maths | todo | With the probe on, gru_attention's training leaves the probe-off trajectory after the first probed step |
 
 ## Items
 
@@ -5813,6 +5814,15 @@ changes).
     - CPU probed step 9.02 s against 7.26 s in round 1, because the rows no longer run in parallel.
   - **The decisive GPU cell is running** (`experimenter`, cap 25 GPU-min). If it fails a third time, the item goes to
     the owner.
+  - **qa-deep on round 1, CPU side: PASS** (~165k tokens, ~75 min; `D:/Разобрать/nt/nt_qa/nt354r1/`):
+    - the new probe matches an independent per-term reference R to 2e-7 (gru_attention) and is bitwise stable call to
+      call; TF's own Jacobian is the unstable one;
+    - the determinism list is complete for this build (89 strings grepped);
+    - reverting the fix fails both new tests;
+    - probe off, the graphs are identical node by node; golden equal;
+    - the mask counters count once per step;
+    - the older P2 below is NT-373.
+  - **Narrow re-QA of round 2 running** (the same qa-deep).
 - **priority / type / role:** P1 / bug / implementer-maths (the training step, D-077); QA: qa-deep
 - **area:** `src/neural_trade/training/custom_model.py` (the probe's cadence, about line 816), tests
 - **why:**
@@ -6273,6 +6283,32 @@ changes).
   median rule is stated in a SPEC note or changed to match the SPEC. The SPEC is a new version if a rule changes, before
   any real run reads it.
 - **source:** qa-deep on NT-329 (2026-12-04).
+
+### NT-373
+
+**With the probe on, gru_attention's training leaves the probe-off trajectory after the first probed step**
+
+- **status:** todo (filed 2026-12-04 by the lead, from qa-deep on NT-354; older than NT-354)
+- **priority / type / role:** P2 / bug / implementer-maths (the training step, D-077); QA: qa-deep
+- **area:** `src/neural_trade/training/custom_model.py` (`_run_gradient_probe`), the stability harness's "failed" mode,
+  tests
+- **depends on:** NT-354
+- **why:** qa-deep on NT-354 round 1 (`D:/Разобрать/nt/nt_qa/nt354r1/probe_drift_new.txt`).
+  - In graph mode, same process, seed and batches, PROBE_EVERY 2: after step 3, 42 of 162 variables differ from
+    probe-off, max relative 0.083 on `multi_head_attention_1/key/bias`; 89 differ after step 4. `contrib_crps` moves by
+    1 ULP.
+  - The base e3c679a5 behaves the same, so NT-354 did not cause it.
+  - No variable differs at step 2. The likely amplifier is the attention key bias: its gradient is zero in theory, so
+    Adam turns rounding noise into LR-sized steps. The cause is not established.
+  - The probe's docstring says probe on and off reach the same weights, which is false for gru_attention.
+  - NT-332's test covers linear_indicators, and the gru_attention test runs eagerly, so neither catches it.
+  - It matters wherever a probe-on run stands in for a probe-off run: the stability harness's "failed" mode, which
+    re-runs a failing cell with the probe and blames from that re-run, and NT-356's calibration.
+- **acceptance:**
+  1. A graph-mode gru_attention test of probe on against probe off over 5 steps.
+  2. The cause is found and the probe made neutral, bitwise, or within a stated bound. Otherwise the docstring, the
+     harness's blame rule and NT-356's SPEC say that probe-on runs are their own population.
+- **source:** qa-deep on NT-354 (2026-12-04).
 
 ## Done log
 
