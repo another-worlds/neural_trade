@@ -1,0 +1,20 @@
+tests/test_probe_neutral_nt373.py from nt-373 0920634ca1b5b052d77f831f34f634edf9ac7717 run against nt-385 28490fe13787b4f32a280f5ebacfd87ed8bfb9fb src (PYTHONPATH)
+Fri Dec  4 17:04:26     2026
+neural_trade from D:\Разобрать\nt\nt_385\src\neural_trade\__init__.py
+..                                                                       [100%]
+============================== warnings summary ===============================
+test_probe_neutral_nt373.py:35
+  D:\Разобрать\nt\nt_385_basesrc\nt373_test\test_probe_neutral_nt373.py:35: PytestUnknownMarkWarning: Unknown pytest.mark.stability - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    pytestmark = pytest.mark.stability
+
+test_probe_neutral_nt373.py:148
+  D:\Разобрать\nt\nt_385_basesrc\nt373_test\test_probe_neutral_nt373.py:148: PytestUnknownMarkWarning: Unknown pytest.mark.slow - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    @pytest.mark.slow  # three trainings of gru_attention in graph mode, the probe-on graphs the costly ones; -m stability runs it
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 3 durations =============================
+181.48s call     test_probe_neutral_nt373.py::test_the_probe_on_trains_gru_attention_bit_for_bit_like_the_probe_off_in_graph_mode
+
+(2 durations < 0.005s hidden.  Use -vv to show these durations.)
+2 passed, 2 warnings in 184.65s (0:03:04)
+Fri Dec  4 17:07:40     2026
