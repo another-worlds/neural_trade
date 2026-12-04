@@ -5777,8 +5777,20 @@ changes).
     - **Tests:** two new ones, a determinism-kernel test and a backend-selectable-capture test; both fail on the base.
     - **Default:** probe off, the graphs are unchanged; golden equals the wide record.
     - **Suites:** fast 4042 passed; `-m stability` 37 passed.
-  - **Running:** qa-deep on the CPU evidence, and the `experimenter`'s GPU cell from nt-354c (cap 25 GPU-min), which
-    decides it.
+  - **Criterion 5 after repair round 1: FAIL, with a new cause** (`experimenter`, ~176k tokens, ~9 min, 7 GPU-min;
+    `runs/experiments/nt354_gpu_r1/REPORT.md`, written by the lead from the experimenter's text):
+    - both earlier errors are gone on the GPU: no determinism error, no Grappler failure;
+    - the unprobed steps are no slower with the probe compiled in (about 0.42-0.51 against 0.40-0.54 s);
+    - **the first probed step runs out of GPU memory** in the per-row loop (801 MiB). TF's `for_loop` runs up to 10
+      rows at once, each a full forward and backward pass at batch 1024.
+  - **Blocked: two failures at criterion 5, back to the lead.** The lead's new approach, written before repair round 2:
+    1. Bound the row loop's memory: `parallel_iterations=1`, so one row is live at a time. Optionally, the probe runs
+       on a stated sub-batch of the step's batch, its size a Config field that defaults to the whole batch; the
+       implementer picks by the cost.
+    2. A CPU test asserts the bound on the loop's parallel iterations, and the earlier tests stay.
+    3. The GPU cell decides: two probed steps pass, with the probed and unprobed step times reported.
+    - If it fails a third time, the item goes to the owner.
+  - **Repair round 2 (the second this session):** the same `implementer-maths`, from nt-354c.
 - **priority / type / role:** P1 / bug / implementer-maths (the training step, D-077); QA: qa-deep
 - **area:** `src/neural_trade/training/custom_model.py` (the probe's cadence, about line 816), tests
 - **why:**
