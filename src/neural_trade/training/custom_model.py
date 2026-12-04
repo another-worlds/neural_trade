@@ -894,7 +894,9 @@ class CustomTrainModel(models.Model):
         (gru_attention, 3 horizons, GRU unrolled) ran 142 s and 2.8 GB with the probe on against 85 s
         and 1.4 GB off. The first probe step adds graph building (epoch 1: 116 s against 65 s);
         a later probe step costs about 1.4 s there. Not the "about 10%" of D-026; the cost is
-        paid once per probed step (every PROBE_EVERY steps), and a graph build on the first.
+        paid once per probed step (every PROBE_EVERY steps), and a graph build on the first. Since NT-354's
+        repair round 1 each row also runs a forward pass, so a probed step costs more; unprobed steps do not
+        change. The CPU measurement, against the single-forward Jacobian: runs/impl_logs/nt-354/round1/cost.txt.
 
         Two things this does NOT do, on purpose:
         - it forwards with ``training=False`` (no dropout / stochastic-layer draw), so probing
