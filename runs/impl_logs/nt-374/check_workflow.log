@@ -1,0 +1,10 @@
+jobs: lint, unit, coverage, cli-smoke
+  lint: timeout-minutes 10
+  unit: timeout-minutes 45
+  coverage needs unit: ok
+  coverage: timeout-minutes 15
+  cli-smoke: timeout-minutes 30
+unit uploads: ['coverage-data-1', 'coverage-data-2', 'coverage-data-3', 'coverage-data-4', 'coverage-data-5', 'junit-1', 'junit-2', 'junit-3', 'junit-4', 'junit-5']
+  coverage downloads pattern 'coverage-data-*' -> ['coverage-data-1', 'coverage-data-2', 'coverage-data-3', 'coverage-data-4', 'coverage-data-5']: ok
+actions used: ['actions/checkout@v5', 'actions/download-artifact@v7', 'actions/setup-python@v6', 'actions/upload-artifact@v6']
+RESULT ok

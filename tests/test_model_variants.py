@@ -73,6 +73,9 @@ def test_direction_deep_zero_init_starts_the_head_at_the_skip_logit_and_defaults
 
     assert _Current().DIRECTION_DEEP_ZERO_INIT is True  # the default since D-073; the golden run pins the old values explicitly
 
+    # NT-374: seeded first. TF_DETERMINISTIC_OPS=1 refuses an unseeded random op, so the test failed when it ran
+    # first on its xdist worker (alone, or in a CI shard) and passed only after another test had set a seed.
+    tf.keras.utils.set_random_seed(0)
     x = tf.random.normal([64, 32, 5]).numpy()
 
     tf.keras.utils.set_random_seed(0)

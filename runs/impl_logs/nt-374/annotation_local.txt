@@ -1,0 +1,3 @@
+# NT-374: ci.yml's 'Annotate failed tests' step (extracted from the workflow) run on the junit of a deliberately failing test
+# test: def test_deliberately_fails(): assert 1 == 2, 'NT-374 deliberate failure'
+::error file=tests/test_nt374_fail.py,title=tests.test_nt374_fail%3A%3Atest_deliberately_fails::tests.test_nt374_fail::test_deliberately_fails - AssertionError: NT-374 deliberate failure assert 1 == 2
