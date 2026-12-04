@@ -51,7 +51,8 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
   corrected).
 - **Filed:** NT-355 to NT-371; NT-098 folded into NT-356.
 - **GPU:** NT-333 1.42 GPU-h; NT-354's cell about 12 min (FAIL, the new GPU error); NT-312's measurement 39.5 min;
-  NT-357's full-block run about 23 min. The total is about 2.6 GPU-h, within each item's cap.
+  NT-357's full-block run about 23 min; NT-354's repaired cell up to 25 min (running). The total is about 2.6 GPU-h so far,
+  within each item's cap.
 - **Machine traps found** (RUNBOOK "Traps on this machine"):
   - The 80 GB memory commit limit. Suites and censuses died on memory under parallel load, and every such failure was
     re-run alone before it counted.
@@ -66,8 +67,8 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 ## In progress / blocked
 
 - **Running at handoff** (each commits its work on its branch; the next session takes the reports):
-  - NT-354 repair round 1 (`implementer-maths`, `nt-354c`): the probe's Jacobian on the GPU under determinism. Then
-    qa-deep and the experimenter's GPU cell.
+  - NT-354 repair round 1: done on the CPU (`nt-354c` a5771e4e: per-row vector-Jacobian products, no gather, no GRU
+    capture). qa-deep and the experimenter's GPU cell (cap 25 GPU-min) are running; the GPU cell decides it.
   - NT-329 (`implementer-maths`, `nt-329`): the LR range test and the warning are done (7cba576f); `lr_range_v2` is
     being committed before any real run (the lead's decision). Then qa-deep, the experimenter's 9 range tests on a
     quiet machine, and the lead's A/B rule (criterion 4).

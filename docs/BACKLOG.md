@@ -5768,8 +5768,17 @@ changes).
        probed step times are measured against the probe-off cell, at one sha, interleaved, on a quiet machine (no
        suite running).
     - `custom_model.py`'s probe code is also changed by NT-326's branch, so the repair starts after NT-326's verdict.
-  - **Repair round 1 running** (2026-12-04 04:55): the same `implementer-maths`, on `nt-354c` from e3c679a5, which
-    includes NT-326.
+  - **Repair round 1 done on the CPU** (the same `implementer-maths`, ~716k tokens in all, ~99 min; nt-354c a5771e4e,
+    code ccf39836, pushed):
+    - **Cause:** `tape.jacobian` picks rows by gather, whose gradient is UnsortedSegmentSum, and the loop captured the
+      standard GRU's outputs, which Grappler swaps for cuDNN on the GPU.
+    - **Fix:** each row runs its own forward pass and takes one vector-Jacobian product inside TF's for_loop.
+    - **Values:** within 2.1e-6 relative of TF's Jacobian.
+    - **Tests:** two new ones, a determinism-kernel test and a backend-selectable-capture test; both fail on the base.
+    - **Default:** probe off, the graphs are unchanged; golden equals the wide record.
+    - **Suites:** fast 4042 passed; `-m stability` 37 passed.
+  - **Running:** qa-deep on the CPU evidence, and the `experimenter`'s GPU cell from nt-354c (cap 25 GPU-min), which
+    decides it.
 - **priority / type / role:** P1 / bug / implementer-maths (the training step, D-077); QA: qa-deep
 - **area:** `src/neural_trade/training/custom_model.py` (the probe's cadence, about line 816), tests
 - **why:**
