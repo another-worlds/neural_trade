@@ -399,7 +399,7 @@ changes).
 | [NT-367](#nt-367) | P2 | bug | implementer | done | The rescore, the run report and the notebooks read stored predictions without the alignment and leak checks |
 | [NT-368](#nt-368) | P3 | feature | implementer-maths | todo | The future-information guard catches only gross leaks; the alignment message hides the differing field (P3) |
 | [NT-369](#nt-369) | P2 | bug | implementer-maths | todo | The indicator layer turns 1e-6 input noise into jumps of about 100 on two channels |
-| [NT-370](#nt-370) | P2 | bug | experimenter-maths | todo | Monitor v2's false-alarm rate out of sample: `p_up_collapsed` on the reference layout, and the k = 0 rule on held-out cells |
+| [NT-370](#nt-370) | P2 | bug | experimenter-maths | in-progress | Monitor v2's false-alarm rate out of sample: `p_up_collapsed` on the reference layout, and the k = 0 rule on held-out cells |
 | [NT-371](#nt-371) | P3 | bug | implementer | todo | Checked readers: name the run when the data file is missing; the remaining unchecked readers (P3) |
 | [NT-372](#nt-372) | P3 | test | implementer-maths | todo | LR range test: three boundary tests, a non-numeric edge, the median's definition (P3) |
 | [NT-373](#nt-373) | P2 | bug | implementer-maths | todo | With the probe on, gru_attention's training leaves the probe-off trajectory after the first probed step |
@@ -6249,7 +6249,9 @@ changes).
 
 **Monitor v2's false-alarm rate out of sample: `p_up_collapsed` on the reference layout, and the k = 0 rule on held-out cells**
 
-- **status:** todo (filed 2026-12-04 night by the lead, from qa-deep on NT-357)
+- **status:** in-progress (2026-12-04 11:55): `experimenter-maths` (Opus max) on `nt-370-exp` from 3980a2f4, study
+  folder `runs/experiments/monitor_oos_v1/` (the SPEC first, committed alone). Filed 2026-12-04 night by the lead,
+  from qa-deep on NT-357.
 - **priority / type / role:** P2 / bug / experimenter-maths (thresholds from run statistics, D-077)
 - **area:** a new frozen thresholds file if values change (D-064), `scripts/calibrate_monitor.py`, the study folder
 - **depends on:** NT-357 (the layouts)
