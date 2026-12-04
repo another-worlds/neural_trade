@@ -1,0 +1,93 @@
+NOTE (implementer): this attempt crashed because custom_model.py's docstring was edited after the run had imported the module;
+autograph reads a method's source by its import-time line numbers, so it converted _to_scaled's text in place of call
+(TypeError: tf___to_scaled() got an unexpected keyword argument 'training'). Not a result; see golden_head.log for the re-run.
+worktree at HEAD 07b8d1e6326ed49e3eb9fe41bc072509412e5e2e + the uncommitted NT-385 change (git diff --stat below)
+ src/neural_trade/training/custom_model.py | 102 +++++++++++++++++++++++++-----
+ src/neural_trade/training/monitor.py      |  36 +++++++++--
+ 2 files changed, 117 insertions(+), 21 deletions(-)
+cmd: scripts/golden_run.py verify tests/fixtures/golden_nt312.npz --setup wide --atol 0 --rtol 0
+Fri Dec  4 16:54:28     2026
+2026-12-04 16:54:30.354412: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+Starting enhanced model training with extended trend features...
+Dataset length after cleaning: 43500
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-11-10 07:29:00+00:00
+Sequences with extended trends: (3477, 60), (3477, 3), Extended: (3477, 3)
+[OK] Limited sequence set from 43421 to 3477 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 3477
+   Train sequences: 2160 (batches/epoch: 34)
+   Val sequences:   360   Cal sequences: 360   (purge gap: 80 sequences, fold 2)
+   Test sequences:  360 (batches: 6)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 2160 training windows (std 0.01927..355.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 2160 training windows (std 0.267..1.644)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 1031 masked training windows (534 up), |w| 0.3884, b 0.122
+DIRECTION_SKIP_INIT logistic: h1 fitted on 1211 masked training windows (641 up), |w| 0.5287, b 0.1967
+DIRECTION_SKIP_INIT logistic: h2 fitted on 1344 masked training windows (712 up), |w| 0.5906, b 0.1743
+[calib] Warm-up forward passes over 2/34 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 3/34 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.418320  1.0000 → 1.3775
+  λ_point        med=0.514535  1.0000 → 1.1199
+  λ_long         med=0.707621  1.0000 → 0.8143
+  λ_trend        med=0.541798  0.0000 → 0.0000
+  λ_dir          med=0.632283  1.0000 → 0.9113
+  λ_var          med=1.711591  1.0000 → 0.3367
+  λ_vol          med=0.507567  0.0000 → 0.1000
+  λ_crps         med=0.727306  1.0000 → 0.7923
+  λ_ece          med=0.149437  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=0.051556  0.1000 → 0.1000
+  λ_casimir      med=0.001029  0.1000 → 0.1000
+  λ_hd           med=1.024256  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.576219  d_global=1.0  warmup=2/34  sample=3/34  clamp=[0.1, 20.0]
+Training for 2 epochs...
+Training Progress:   0%|          | 0/2 [00:00<?, ?epoch/s]
+Epoch 1:   0%|          | 0/34 [00:00<?, ?batch/s][ATraceback (most recent call last):
+  File "D:\Разобрать\nt\nt_385\scripts\golden_run.py", line 200, in <module>
+    raise SystemExit(main())
+  File "D:\Разобрать\nt\nt_385\scripts\golden_run.py", line 169, in main
+    out = run(Path(args.repo).resolve(), sets, **kwargs) if sets else run(Path(args.repo).resolve(), **kwargs)
+  File "D:\Разобрать\nt\nt_385\scripts\golden_run.py", line 66, in run
+    res = train_and_evaluate(csv_path=str(repo / "binance_btcusdt_1min_ccxt.csv"),
+  File "D:\Разобрать\nt\nt_385\src\neural_trade\training\trainer.py", line 458, in train_and_evaluate
+    history = custom_model.fit(
+  File "D:\Разобрать\nt\nt_385\src\neural_trade\training\custom_model.py", line 684, in fit
+    return super().fit(*args, callbacks=cbs, **kwargs)
+  File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\keras\utils\traceback_utils.py", line 70, in error_handler
+    raise e.with_traceback(filtered_tb) from None
+  File "C:\Users\Step\AppData\Local\Temp\__autograph_generated_fileuiossghq.py", line 15, in tf__train_function
+    retval_ = ag__.converted_call(ag__.ld(step_function), (ag__.ld(self), ag__.ld(iterator)), None, fscope)
+  File "D:\Разобрать\nt\nt_385\src\neural_trade\training\custom_model.py", line 1008, in train_step
+    x_window, y_true, last_close, extended_trends = data
+TypeError: in user code:
+
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\keras\engine\training.py", line 1160, in train_function  *
+        return step_function(self, iterator)
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\keras\engine\training.py", line 1146, in step_function  **
+        outputs = model.distribute_strategy.run(run_step, args=(data,))
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\keras\engine\training.py", line 1135, in run_step  **
+        outputs = model.train_step(data)
+    File "D:\Разобрать\nt\nt_385\src\neural_trade\training\custom_model.py", line 1008, in train_step
+        x_window, y_true, last_close, extended_trends = data
+    File "C:\Users\Step\miniforge3\envs\nt\lib\site-packages\keras\utils\traceback_utils.py", line 70, in error_handler
+        raise e.with_traceback(filtered_tb) from None
+
+    TypeError: Exception encountered when calling layer "custom_train_model" "                 f"(type CustomTrainModel).
+    
+    in user code:
+    
+    
+        TypeError: outer_factory.<locals>.inner_factory.<locals>.tf___to_scaled() got an unexpected keyword argument 'training'
+    
+    
+    Call arguments received by layer "custom_train_model" "                 f"(type CustomTrainModel):
+      • inputs=tf.Tensor(shape=(None, 60, 12), dtype=float32)
+      • training=True
+
+Training Progress:   0%|          | 0/2 [00:00<?, ?epoch/s]
+
+                                                  [Aexit 1
+Fri Dec  4 16:55:18     2026

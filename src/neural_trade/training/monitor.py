@@ -337,29 +337,57 @@ def _grad_share_high(h, p, ctx):
 
 
 def _contrib_shares(row):
-    c = {k[len("contrib_"):]: abs(_num(v)) for k, v in row.items()
-         if k.startswith("contrib_") and _num(v) is not None}
+    """{term: |contrib_term| / sum of |contrib_*|} of one epoch row; {} without contrib_* (or a zero sum); None when a
+    contrib_* is not finite.
+
+    NT-385: on an epoch with masked steps every contrib_* is finite. A term the objective's guard replaced on a step
+    counts its fallback 0 there (``CustomTrainModel._as_entered_total``), so the shares are those of the loss the
+    optimizer minimised, and a core term masked on most steps reads as a small share. A non-finite contrib_* (strict
+    mode, which masks nothing, or a run logged before NT-385) leaves the epoch without shares: computing them over the
+    finite terms alone inflated every other term's share."""
+    vals = {k[len("contrib_"):]: _num(v) for k, v in row.items() if k.startswith("contrib_")}
+    if any(v is None for v in vals.values()):
+        return None
+    c = {k: abs(v) for k, v in vals.items()}
     tot = sum(c.values())
     return {k: v / tot for k, v in c.items()} if tot > _EPS else {}
 
 
+def _masked_note(row) -> str:
+    """'' when no loss-term guard fired in the epoch, else the counts by term, most first (NT-385): a value share
+    then includes the masked steps at 0 for the masked term."""
+    fired = {}
+    for k, v in row.items():
+        n = _num(v) if k.startswith("masked_") else None
+        if n is not None and n > 0:
+            fired[k[len("masked_"):]] = n
+    if not fired:
+        return ""
+    top = ", ".join(f"{t} {n:g}" for t, n in sorted(fired.items(), key=lambda kv: (-kv[1], kv[0]))[:4])
+    return f"; loss-term guards fired this epoch ({top}): a masked term counts 0 on those steps"
+
+
 def _value_share_low(h, p, ctx):
     sh = _contrib_shares(h[-1])
+    if sh is None:
+        return None                       # a non-finite contrib_* this epoch: no shares (NT-385)
     if not sh:
         return Skip("no contrib_* in the logs")
     core = [t for t in _core_terms(h[-1], p) if t in sh]
     if not core:
         return None
     t = min(core, key=lambda x: sh[x])
-    return sh[t], f"value share of '{t}' in the weighted loss"
+    return sh[t], f"value share of '{t}' in the weighted loss{_masked_note(h[-1])}"
 
 
 def _value_share_high(h, p, ctx):
     sh = _contrib_shares(h[-1])
+    if sh is None:
+        return None                       # a non-finite contrib_* this epoch: no shares (NT-385)
     if not sh:
         return Skip("no contrib_* in the logs")
     t = max(sh, key=lambda x: sh[x])
-    return sh[t], f"value share of '{t}' in the weighted loss"
+    return sh[t], f"value share of '{t}' in the weighted loss{_masked_note(h[-1])}"
 
 
 def _p_up_collapsed(h, p, ctx):

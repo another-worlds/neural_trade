@@ -1,0 +1,223 @@
+nt-385 HEAD 07b8d1e6326ed49e3eb9fe41bc072509412e5e2e + uncommitted NT-385 tests; neural_trade imported from the BASE: git archive 07b8d1e6 src -> D:/Разобрать/nt/nt_385_basesrc/src
+Fri Dec  4 16:41:15     2026
+neural_trade from D:\Разобрать\nt\nt_385_basesrc\src\neural_trade\__init__.py
+=== pytest -o pythonpath=<base src> tests/test_masked_steps_nt385.py -m 'not slow' -n 2
+bringing up nodes...
+bringing up nodes...
+
+FFFFFFF                                                                  [100%]
+================================== FAILURES ===================================
+[gw1] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   AssertionError: non-finite epoch means: {'contrib_soft_ece': nan}
+    assert not {'contrib_soft_ece': nan}
+---------------------------- Captured stderr setup ----------------------------
+---------------------------- Captured stdout call -----------------------------
+Config.LAMBDA_VAC > 0: vacuum_bandwidth_loss is active (default is off).
+D:\Разобрать\nt\nt_385\tests\test_masked_steps_nt385.py:135: AssertionError: non-finite epoch means: {'contrib_soft_ece': nan}
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   AssertionError: non-finite epoch means: {'contrib_crps': nan}
+    assert not {'contrib_crps': nan}
+---------------------------- Captured stderr setup ----------------------------
+---------------------------- Captured stdout call -----------------------------
+Config.LAMBDA_VAC > 0: vacuum_bandwidth_loss is active (default is off).
+D:\Разобрать\nt\nt_385\tests\test_masked_steps_nt385.py:135: AssertionError: non-finite epoch means: {'contrib_crps': nan}
+[gw1] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   AssertionError: non-finite epoch means: {'contrib_soft_ece': nan}
+    assert not {'contrib_soft_ece': nan}
+---------------------------- Captured stdout call -----------------------------
+Config.LAMBDA_VAC > 0: vacuum_bandwidth_loss is active (default is off).
+D:\Разобрать\nt\nt_385\tests\test_masked_steps_nt385.py:135: AssertionError: non-finite epoch means: {'contrib_soft_ece': nan}
+[gw1] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   ImportError: cannot import name '_CONTRIB_NO_OWN_GUARD' from 'neural_trade.training.custom_model' (D:\Разобрать\nt\nt_385_basesrc\src\neural_trade\training\custom_model.py)
+D:\Разобрать\nt\nt_385\tests\test_masked_steps_nt385.py:189: ImportError: cannot import name '_CONTRIB_NO_OWN_GUARD' from 'neural_trade.training.custom_model' (D:\Разобрать\nt\nt_385_basesrc\src\neural_trade\training\custom_model.py)
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   AssertionError: non-finite epoch means: {'contrib_crps': nan}
+    assert not {'contrib_crps': nan}
+---------------------------- Captured stdout call -----------------------------
+Config.LAMBDA_VAC > 0: vacuum_bandwidth_loss is active (default is off).
+D:\Разобрать\nt\nt_385\tests\test_masked_steps_nt385.py:135: AssertionError: non-finite epoch means: {'contrib_crps': nan}
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   AssertionError: 1
+    assert (nan == 1.0 ± 1.0e-05
+      
+      comparison failed
+      Obtained: nan
+      Expected: 1.0 ± 1.0e-05)
+---------------------------- Captured stdout call -----------------------------
+Config.LAMBDA_VAC > 0: vacuum_bandwidth_loss is active (default is off).
+D:\Разобрать\nt\nt_385\tests\test_masked_steps_nt385.py:236: AssertionError: 1
+[gw1] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   assert nan == 0.0
+---------------------------- Captured stdout call -----------------------------
+Config.LAMBDA_VAC > 0: vacuum_bandwidth_loss is active (default is off).
+D:\Разобрать\nt\nt_385\tests\test_masked_steps_nt385.py:277: assert nan == 0.0
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_masked_steps_nt385.py::test_one_masked_step_logs_each_contrib_as_the_mean_of_what_entered_the_total[soft_ece_loss-val]
+FAILED tests/test_masked_steps_nt385.py::test_one_masked_step_logs_each_contrib_as_the_mean_of_what_entered_the_total[crps_loss-val]
+FAILED tests/test_masked_steps_nt385.py::test_one_masked_step_logs_each_contrib_as_the_mean_of_what_entered_the_total[soft_ece_loss-train]
+FAILED tests/test_masked_steps_nt385.py::test_a_total_the_guard_replaced_enters_as_zero_for_every_term
+FAILED tests/test_masked_steps_nt385.py::test_one_masked_step_logs_each_contrib_as_the_mean_of_what_entered_the_total[crps_loss-train]
+FAILED tests/test_masked_steps_nt385.py::test_a_probed_step_with_a_masked_term_counts_it_as_zero
+FAILED tests/test_masked_steps_nt385.py::test_a_probed_step_with_a_non_finite_gradient_counts_for_the_value_shares_only
+7 failed, 3 warnings in 27.19s
+=== pytest -o pythonpath=<base src> tests/test_training_monitor.py -k 'masked or non_finite_contrib or healthy_epoch_as_before' -n 2
+bringing up nodes...
+bringing up nodes...
+
+FFFFFFFFFFF.F                                                            [100%]
+================================== FAILURES ===================================
+[gw1] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   FileNotFoundError: [Errno 2] No such file or directory: 'D:\\Разобрать\\nt\\nt_385_basesrc\\configs\\monitor_thresholds_v3.yaml'
+C:\Users\Step\miniforge3\envs\nt\lib\pathlib.py:1119: FileNotFoundError: [Errno 2] No such file or directory: 'D:\\Разобрать\\nt\\nt_385_basesrc\\configs\\monitor_thresholds_v3.yaml'
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   FileNotFoundError: [Errno 2] No such file or directory: 'D:\\Разобрать\\nt\\nt_385_basesrc\\configs\\monitor_thresholds_v1.yaml'
+C:\Users\Step\miniforge3\envs\nt\lib\pathlib.py:1119: FileNotFoundError: [Errno 2] No such file or directory: 'D:\\Разобрать\\nt\\nt_385_basesrc\\configs\\monitor_thresholds_v1.yaml'
+[gw1] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   assert ((0.08108108108108109, "value share of 'dir' in the weighted loss") is None)
+     +  where (0.08108108108108109, "value share of 'dir' in the weighted loss") = <function _value_share_low at 0x000001CAF96F8EE0>([{'contrib_crps': nan, 'contrib_dir': 0.3, 'contrib_nll': 0.3, 'contrib_point': 3.0, ...}], {}, {'lam_hi': 20.0, 'lam_lo': 0.1, 'period_hi': 60.0, 'period_lo': 2.0})
+D:\Разобрать\nt\nt_385\tests\test_training_monitor.py:410: assert ((0.08108108108108109, "value share of 'dir' in the weighted loss") is None)
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   FileNotFoundError: [Errno 2] No such file or directory: 'D:\\Разобрать\\nt\\nt_385_basesrc\\configs\\monitor_thresholds_v2.yaml'
+C:\Users\Step\miniforge3\envs\nt\lib\pathlib.py:1119: FileNotFoundError: [Errno 2] No such file or directory: 'D:\\Разобрать\\nt\\nt_385_basesrc\\configs\\monitor_thresholds_v2.yaml'
+[gw1] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   assert ((0.08108108108108109, "value share of 'dir' in the weighted loss") is None)
+     +  where (0.08108108108108109, "value share of 'dir' in the weighted loss") = <function _value_share_low at 0x000001CAF96F8EE0>([{'contrib_crps': nan, 'contrib_dir': 0.3, 'contrib_nll': 0.3, 'contrib_point': 3.0, ...}], {}, {'lam_hi': 20.0, 'lam_lo': 0.1, 'period_hi': 60.0, 'period_lo': 2.0})
+D:\Разобрать\nt\nt_385\tests\test_training_monitor.py:410: assert ((0.08108108108108109, "value share of 'dir' in the weighted loss") is None)
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   assert ((0.08108108108108109, "value share of 'dir' in the weighted loss") is None)
+     +  where (0.08108108108108109, "value share of 'dir' in the weighted loss") = <function _value_share_low at 0x0000021604838EE0>([{'contrib_crps': nan, 'contrib_dir': 0.3, 'contrib_nll': 0.3, 'contrib_point': 3.0, ...}], {}, {'lam_hi': 20.0, 'lam_lo': 0.1, 'period_hi': 60.0, 'period_lo': 2.0})
+D:\Разобрать\nt\nt_385\tests\test_training_monitor.py:410: assert ((0.08108108108108109, "value share of 'dir' in the weighted loss") is None)
+[gw1] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   assert ((0.08108108108108109, "value share of 'dir' in the weighted loss") is None)
+     +  where (0.08108108108108109, "value share of 'dir' in the weighted loss") = <function _value_share_low at 0x000001CAF96F8EE0>([{'contrib_crps': None, 'contrib_dir': 0.3, 'contrib_nll': 0.3, 'contrib_point': 3.0, ...}], {}, {'lam_hi': 20.0, 'lam_lo': 0.1, 'period_hi': 60.0, 'period_lo': 2.0})
+D:\Разобрать\nt\nt_385\tests\test_training_monitor.py:410: assert ((0.08108108108108109, "value share of 'dir' in the weighted loss") is None)
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   assert ((0.08108108108108109, "value share of 'dir' in the weighted loss") is None)
+     +  where (0.08108108108108109, "value share of 'dir' in the weighted loss") = <function _value_share_low at 0x0000021604838EE0>([{'contrib_crps': None, 'contrib_dir': 0.3, 'contrib_nll': 0.3, 'contrib_point': 3.0, ...}], {}, {'lam_hi': 20.0, 'lam_lo': 0.1, 'period_hi': 60.0, 'period_lo': 2.0})
+D:\Разобрать\nt\nt_385\tests\test_training_monitor.py:410: assert ((0.08108108108108109, "value share of 'dir' in the weighted loss") is None)
+[gw1] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   assert ((0.08108108108108109, "value share of 'dir' in the weighted loss") is None)
+     +  where (0.08108108108108109, "value share of 'dir' in the weighted loss") = <function _value_share_low at 0x000001CAF96F8EE0>([{'contrib_crps': None, 'contrib_dir': 0.3, 'contrib_nll': 0.3, 'contrib_point': 3.0, ...}], {}, {'lam_hi': 20.0, 'lam_lo': 0.1, 'period_hi': 60.0, 'period_lo': 2.0})
+D:\Разобрать\nt\nt_385\tests\test_training_monitor.py:410: assert ((0.08108108108108109, "value share of 'dir' in the weighted loss") is None)
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   assert ((0.08108108108108109, "value share of 'dir' in the weighted loss") is None)
+     +  where (0.08108108108108109, "value share of 'dir' in the weighted loss") = <function _value_share_low at 0x0000021604838EE0>([{'contrib_crps': inf, 'contrib_dir': 0.3, 'contrib_nll': 0.3, 'contrib_point': 3.0, ...}], {}, {'lam_hi': 20.0, 'lam_lo': 0.1, 'period_hi': 60.0, 'period_lo': 2.0})
+D:\Разобрать\nt\nt_385\tests\test_training_monitor.py:410: assert ((0.08108108108108109, "value share of 'dir' in the weighted loss") is None)
+[gw1] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   assert ((0.08108108108108109, "value share of 'dir' in the weighted loss") is None)
+     +  where (0.08108108108108109, "value share of 'dir' in the weighted loss") = <function _value_share_low at 0x000001CAF96F8EE0>([{'contrib_crps': inf, 'contrib_dir': 0.3, 'contrib_nll': 0.3, 'contrib_point': 3.0, ...}], {}, {'lam_hi': 20.0, 'lam_lo': 0.1, 'period_hi': 60.0, 'period_lo': 2.0})
+D:\Разобрать\nt\nt_385\tests\test_training_monitor.py:410: assert ((0.08108108108108109, "value share of 'dir' in the weighted loss") is None)
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   assert ((0.08108108108108109, "value share of 'dir' in the weighted loss") is None)
+     +  where (0.08108108108108109, "value share of 'dir' in the weighted loss") = <function _value_share_low at 0x0000021604838EE0>([{'contrib_crps': inf, 'contrib_dir': 0.3, 'contrib_nll': 0.3, 'contrib_point': 3.0, ...}], {}, {'lam_hi': 20.0, 'lam_lo': 0.1, 'period_hi': 60.0, 'period_lo': 2.0})
+D:\Разобрать\nt\nt_385\tests\test_training_monitor.py:410: assert ((0.08108108108108109, "value share of 'dir' in the weighted loss") is None)
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_training_monitor.py::test_value_share_low_reads_an_epoch_with_masked_steps_and_names_the_guards[v3]
+FAILED tests/test_training_monitor.py::test_value_share_low_reads_an_epoch_with_masked_steps_and_names_the_guards[v1]
+FAILED tests/test_training_monitor.py::test_value_share_detectors_leave_an_epoch_with_a_non_finite_contrib_unevaluated[nan-v1]
+FAILED tests/test_training_monitor.py::test_value_share_low_reads_an_epoch_with_masked_steps_and_names_the_guards[v2]
+FAILED tests/test_training_monitor.py::test_value_share_detectors_leave_an_epoch_with_a_non_finite_contrib_unevaluated[nan-v2]
+FAILED tests/test_training_monitor.py::test_value_share_detectors_leave_an_epoch_with_a_non_finite_contrib_unevaluated[nan-v3]
+FAILED tests/test_training_monitor.py::test_value_share_detectors_leave_an_epoch_with_a_non_finite_contrib_unevaluated[null-v1]
+FAILED tests/test_training_monitor.py::test_value_share_detectors_leave_an_epoch_with_a_non_finite_contrib_unevaluated[null-v2]
+FAILED tests/test_training_monitor.py::test_value_share_detectors_leave_an_epoch_with_a_non_finite_contrib_unevaluated[null-v3]
+FAILED tests/test_training_monitor.py::test_value_share_detectors_leave_an_epoch_with_a_non_finite_contrib_unevaluated[inf-v1]
+FAILED tests/test_training_monitor.py::test_value_share_detectors_leave_an_epoch_with_a_non_finite_contrib_unevaluated[inf-v2]
+FAILED tests/test_training_monitor.py::test_value_share_detectors_leave_an_epoch_with_a_non_finite_contrib_unevaluated[inf-v3]
+12 failed, 1 passed, 3 warnings in 6.66s
+
+=== again with the base's configs/ beside its src (the monitor reads its thresholds files from there): pytest -o pythonpath=<base src> tests/test_training_monitor.py -k 'masked or non_finite_contrib or healthy_epoch_as_before' -n 2
+bringing up nodes...
+bringing up nodes...
+
+FFFFFFFFFFF.F                                                            [100%]
+================================== FAILURES ===================================
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   assert 'guards fired this epoch (crps_loss 37, point_huber_raw 2)' in "value share of 'crps' in the weighted loss"
+     +  where "value share of 'crps' in the weighted loss" = Alarm(detector='value_share_low', severity='soft', step=0, epoch=1, value=0.0006056935190793458, threshold=0.01, op='l...jsonl; the term's weight; its raw value", detail="value share of 'crps' in the weighted loss", time=1796384531.0978267).detail
+D:\Разобрать\nt\nt_385\tests\test_training_monitor.py:397: assert 'guards fired this epoch (crps_loss 37, point_huber_raw 2)' in "value share of 'crps' in the weighted loss"
+[gw1] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   assert 'guards fired this epoch (crps_loss 37, point_huber_raw 2)' in "value share of 'crps' in the weighted loss"
+     +  where "value share of 'crps' in the weighted loss" = Alarm(detector='value_share_low', severity='soft', step=0, epoch=1, value=0.0006056935190793458, threshold=0.01, op='l...jsonl; the term's weight; its raw value", detail="value share of 'crps' in the weighted loss", time=1796384531.1048265).detail
+D:\Разобрать\nt\nt_385\tests\test_training_monitor.py:397: assert 'guards fired this epoch (crps_loss 37, point_huber_raw 2)' in "value share of 'crps' in the weighted loss"
+[gw1] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   assert ((0.08108108108108109, "value share of 'dir' in the weighted loss") is None)
+     +  where (0.08108108108108109, "value share of 'dir' in the weighted loss") = <function _value_share_low at 0x000002A103E28EE0>([{'contrib_crps': nan, 'contrib_dir': 0.3, 'contrib_nll': 0.3, 'contrib_point': 3.0, ...}], {}, {'lam_hi': 20.0, 'lam_lo': 0.1, 'period_hi': 60.0, 'period_lo': 2.0})
+D:\Разобрать\nt\nt_385\tests\test_training_monitor.py:410: assert ((0.08108108108108109, "value share of 'dir' in the weighted loss") is None)
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   assert 'guards fired this epoch (crps_loss 37, point_huber_raw 2)' in "value share of 'crps' in the weighted loss"
+     +  where "value share of 'crps' in the weighted loss" = Alarm(detector='value_share_low', severity='soft', step=0, epoch=1, value=0.0006056935190793458, threshold=0.01, op='l...jsonl; the term's weight; its raw value", detail="value share of 'crps' in the weighted loss", time=1796384531.1128266).detail
+D:\Разобрать\nt\nt_385\tests\test_training_monitor.py:397: assert 'guards fired this epoch (crps_loss 37, point_huber_raw 2)' in "value share of 'crps' in the weighted loss"
+[gw1] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   assert ((0.08108108108108109, "value share of 'dir' in the weighted loss") is None)
+     +  where (0.08108108108108109, "value share of 'dir' in the weighted loss") = <function _value_share_low at 0x000002A103E28EE0>([{'contrib_crps': nan, 'contrib_dir': 0.3, 'contrib_nll': 0.3, 'contrib_point': 3.0, ...}], {}, {'lam_hi': 20.0, 'lam_lo': 0.1, 'period_hi': 60.0, 'period_lo': 2.0})
+D:\Разобрать\nt\nt_385\tests\test_training_monitor.py:410: assert ((0.08108108108108109, "value share of 'dir' in the weighted loss") is None)
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   assert ((0.08108108108108109, "value share of 'dir' in the weighted loss") is None)
+     +  where (0.08108108108108109, "value share of 'dir' in the weighted loss") = <function _value_share_low at 0x00000178F397CEE0>([{'contrib_crps': nan, 'contrib_dir': 0.3, 'contrib_nll': 0.3, 'contrib_point': 3.0, ...}], {}, {'lam_hi': 20.0, 'lam_lo': 0.1, 'period_hi': 60.0, 'period_lo': 2.0})
+D:\Разобрать\nt\nt_385\tests\test_training_monitor.py:410: assert ((0.08108108108108109, "value share of 'dir' in the weighted loss") is None)
+[gw1] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   assert ((0.08108108108108109, "value share of 'dir' in the weighted loss") is None)
+     +  where (0.08108108108108109, "value share of 'dir' in the weighted loss") = <function _value_share_low at 0x000002A103E28EE0>([{'contrib_crps': None, 'contrib_dir': 0.3, 'contrib_nll': 0.3, 'contrib_point': 3.0, ...}], {}, {'lam_hi': 20.0, 'lam_lo': 0.1, 'period_hi': 60.0, 'period_lo': 2.0})
+D:\Разобрать\nt\nt_385\tests\test_training_monitor.py:410: assert ((0.08108108108108109, "value share of 'dir' in the weighted loss") is None)
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   assert ((0.08108108108108109, "value share of 'dir' in the weighted loss") is None)
+     +  where (0.08108108108108109, "value share of 'dir' in the weighted loss") = <function _value_share_low at 0x00000178F397CEE0>([{'contrib_crps': None, 'contrib_dir': 0.3, 'contrib_nll': 0.3, 'contrib_point': 3.0, ...}], {}, {'lam_hi': 20.0, 'lam_lo': 0.1, 'period_hi': 60.0, 'period_lo': 2.0})
+D:\Разобрать\nt\nt_385\tests\test_training_monitor.py:410: assert ((0.08108108108108109, "value share of 'dir' in the weighted loss") is None)
+[gw1] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   assert ((0.08108108108108109, "value share of 'dir' in the weighted loss") is None)
+     +  where (0.08108108108108109, "value share of 'dir' in the weighted loss") = <function _value_share_low at 0x000002A103E28EE0>([{'contrib_crps': None, 'contrib_dir': 0.3, 'contrib_nll': 0.3, 'contrib_point': 3.0, ...}], {}, {'lam_hi': 20.0, 'lam_lo': 0.1, 'period_hi': 60.0, 'period_lo': 2.0})
+D:\Разобрать\nt\nt_385\tests\test_training_monitor.py:410: assert ((0.08108108108108109, "value share of 'dir' in the weighted loss") is None)
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   assert ((0.08108108108108109, "value share of 'dir' in the weighted loss") is None)
+     +  where (0.08108108108108109, "value share of 'dir' in the weighted loss") = <function _value_share_low at 0x00000178F397CEE0>([{'contrib_crps': inf, 'contrib_dir': 0.3, 'contrib_nll': 0.3, 'contrib_point': 3.0, ...}], {}, {'lam_hi': 20.0, 'lam_lo': 0.1, 'period_hi': 60.0, 'period_lo': 2.0})
+D:\Разобрать\nt\nt_385\tests\test_training_monitor.py:410: assert ((0.08108108108108109, "value share of 'dir' in the weighted loss") is None)
+[gw1] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   assert ((0.08108108108108109, "value share of 'dir' in the weighted loss") is None)
+     +  where (0.08108108108108109, "value share of 'dir' in the weighted loss") = <function _value_share_low at 0x000002A103E28EE0>([{'contrib_crps': inf, 'contrib_dir': 0.3, 'contrib_nll': 0.3, 'contrib_point': 3.0, ...}], {}, {'lam_hi': 20.0, 'lam_lo': 0.1, 'period_hi': 60.0, 'period_lo': 2.0})
+D:\Разобрать\nt\nt_385\tests\test_training_monitor.py:410: assert ((0.08108108108108109, "value share of 'dir' in the weighted loss") is None)
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   assert ((0.08108108108108109, "value share of 'dir' in the weighted loss") is None)
+     +  where (0.08108108108108109, "value share of 'dir' in the weighted loss") = <function _value_share_low at 0x00000178F397CEE0>([{'contrib_crps': inf, 'contrib_dir': 0.3, 'contrib_nll': 0.3, 'contrib_point': 3.0, ...}], {}, {'lam_hi': 20.0, 'lam_lo': 0.1, 'period_hi': 60.0, 'period_lo': 2.0})
+D:\Разобрать\nt\nt_385\tests\test_training_monitor.py:410: assert ((0.08108108108108109, "value share of 'dir' in the weighted loss") is None)
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_training_monitor.py::test_value_share_low_reads_an_epoch_with_masked_steps_and_names_the_guards[v1]
+FAILED tests/test_training_monitor.py::test_value_share_low_reads_an_epoch_with_masked_steps_and_names_the_guards[v3]
+FAILED tests/test_training_monitor.py::test_value_share_detectors_leave_an_epoch_with_a_non_finite_contrib_unevaluated[nan-v1]
+FAILED tests/test_training_monitor.py::test_value_share_low_reads_an_epoch_with_masked_steps_and_names_the_guards[v2]
+FAILED tests/test_training_monitor.py::test_value_share_detectors_leave_an_epoch_with_a_non_finite_contrib_unevaluated[nan-v3]
+FAILED tests/test_training_monitor.py::test_value_share_detectors_leave_an_epoch_with_a_non_finite_contrib_unevaluated[nan-v2]
+FAILED tests/test_training_monitor.py::test_value_share_detectors_leave_an_epoch_with_a_non_finite_contrib_unevaluated[null-v1]
+FAILED tests/test_training_monitor.py::test_value_share_detectors_leave_an_epoch_with_a_non_finite_contrib_unevaluated[null-v2]
+FAILED tests/test_training_monitor.py::test_value_share_detectors_leave_an_epoch_with_a_non_finite_contrib_unevaluated[null-v3]
+FAILED tests/test_training_monitor.py::test_value_share_detectors_leave_an_epoch_with_a_non_finite_contrib_unevaluated[inf-v1]
+FAILED tests/test_training_monitor.py::test_value_share_detectors_leave_an_epoch_with_a_non_finite_contrib_unevaluated[inf-v2]
+FAILED tests/test_training_monitor.py::test_value_share_detectors_leave_an_epoch_with_a_non_finite_contrib_unevaluated[inf-v3]
+12 failed, 1 passed, 3 warnings in 6.72s

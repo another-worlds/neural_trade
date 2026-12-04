@@ -382,6 +382,50 @@ def test_the_fault_table_covers_every_epoch_detector():
     assert set(_faults()) == set(EPOCH_DETECTORS)
 
 
+# ------------------------------------------------------------------------------- NT-385: masked steps
+@pytest.mark.parametrize("version", ALL_VERSIONS)
+def test_value_share_low_reads_an_epoch_with_masked_steps_and_names_the_guards(version):
+    """NT-385: after masked steps every contrib_* is finite, a masked term counting 0 on its masked steps
+    (tests/test_masked_steps_nt385.py). The detectors evaluate such an epoch: a core term masked on most steps reads as
+    a small share, and value_share_low fires on it with a detail that names the guards that fired."""
+    row = _healthy_row(0, contrib_crps=0.002, masked_crps_loss=37.0, masked_point_huber_raw=2.0,
+                       val_masked_crps_loss=5.0)
+    alarms = _run(_core(version), [row])
+    low = [a for a in alarms if a.detector == "value_share_low"]
+    assert low and low[0].value == pytest.approx(0.002 / (1.2 + 0.9 + 1.1 + 0.002 + 0.1))
+    assert "'crps'" in low[0].detail
+    assert "guards fired this epoch (crps_loss 37, point_huber_raw 2)" in low[0].detail   # training side only
+
+
+@pytest.mark.parametrize("version", ALL_VERSIONS)
+@pytest.mark.parametrize("bad", [float("nan"), None, float("inf")], ids=["nan", "null", "inf"])
+def test_value_share_detectors_leave_an_epoch_with_a_non_finite_contrib_unevaluated(version, bad):
+    """NT-385: a non-finite contrib_* (strict mode, which masks nothing, or a run logged before NT-385; metrics.jsonl
+    writes it as null) leaves the epoch without shares. The detectors used to drop that term and share the loss among
+    the others: here point read 3.0 / 3.7 = 0.81 and value_share_high fired (threshold 0.8), though with crps at its
+    healthy 1.0 point's share is 0.64. Not a skip either: the detectors run on the run's other epochs."""
+    from neural_trade.training.monitor import _value_share_high, _value_share_low
+
+    row = _healthy_row(0, contrib_point=3.0, contrib_dir=0.3, contrib_nll=0.3, contrib_vol=0.1, contrib_crps=bad)
+    assert _value_share_low([row], {}, CTX) is None and _value_share_high([row], {}, CTX) is None
+    core = _core(version)
+    assert _run(core, [row]) == []
+    assert not [a for a in core.log.alarms if a.detector.startswith("value_share")]   # no alarm, no skipped record
+    healthy = dict(row, contrib_crps=1.0)
+    value, _ = _value_share_high([healthy], {}, CTX)
+    assert value == pytest.approx(3.0 / 4.7) and value < core.th.spec("value_share_high")["threshold"]
+
+
+def test_value_share_detectors_read_a_healthy_epoch_as_before():
+    """No masked step: the same value and the same detail as before NT-385."""
+    from neural_trade.training.monitor import _value_share_high, _value_share_low
+
+    row = _healthy_row(0, masked_crps_loss=0.0, val_masked_crps_loss=3.0)
+    total = 1.2 + 0.9 + 1.1 + 0.8 + 0.1
+    assert _value_share_high([row], {}, CTX) == (pytest.approx(1.2 / total), "value share of 'point' in the weighted loss")
+    assert _value_share_low([row], {}, CTX) == (pytest.approx(0.8 / total), "value share of 'crps' in the weighted loss")
+
+
 @pytest.mark.parametrize("version", VERSIONS)
 def test_loss_spike_fires_on_a_jump_in_the_window_loss(version):
     core = _core(version)

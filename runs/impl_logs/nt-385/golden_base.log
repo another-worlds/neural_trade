@@ -1,0 +1,163 @@
+HEAD 07b8d1e6326ed49e3eb9fe41bc072509412e5e2e (base, no NT-385 change)
+cmd: scripts/golden_run.py verify tests/fixtures/golden_nt312.npz --setup wide --atol 0 --rtol 0
+Fri Dec  4 16:26:17     2026
+2026-12-04 16:26:23.262883: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+Starting enhanced model training with extended trend features...
+Dataset length after cleaning: 43500
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-11-10 07:29:00+00:00
+Sequences with extended trends: (3477, 60), (3477, 3), Extended: (3477, 3)
+[OK] Limited sequence set from 43421 to 3477 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 3477
+   Train sequences: 2160 (batches/epoch: 34)
+   Val sequences:   360   Cal sequences: 360   (purge gap: 80 sequences, fold 2)
+   Test sequences:  360 (batches: 6)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 2160 training windows (std 0.01927..355.9, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 2160 training windows (std 0.267..1.644)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 1031 masked training windows (534 up), |w| 0.3884, b 0.122
+DIRECTION_SKIP_INIT logistic: h1 fitted on 1211 masked training windows (641 up), |w| 0.5287, b 0.1967
+DIRECTION_SKIP_INIT logistic: h2 fitted on 1344 masked training windows (712 up), |w| 0.5906, b 0.1743
+[calib] Warm-up forward passes over 2/34 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 3/34 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.418320  1.0000 → 1.3775
+  λ_point        med=0.514535  1.0000 → 1.1199
+  λ_long         med=0.707621  1.0000 → 0.8143
+  λ_trend        med=0.541798  0.0000 → 0.0000
+  λ_dir          med=0.632283  1.0000 → 0.9113
+  λ_var          med=1.711591  1.0000 → 0.3367
+  λ_vol          med=0.507567  0.0000 → 0.1000
+  λ_crps         med=0.727306  1.0000 → 0.7923
+  λ_ece          med=0.149437  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=0.051556  0.1000 → 0.1000
+  λ_casimir      med=0.001029  0.1000 → 0.1000
+  λ_hd           med=1.024256  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.576219  d_global=1.0  warmup=2/34  sample=3/34  clamp=[0.1, 20.0]
+Training for 2 epochs...
+Training Progress:   0%|          | 0/2 [00:00<?, ?epoch/s]
+Epoch 1:   0%|          | 0/34 [00:00<?, ?batch/s][A
+Epoch 1:   3%|▎         | 1/34 [00:20<11:00, 20.02s/batch][A
+Epoch 1:   6%|▌         | 2/34 [00:20<04:30,  8.47s/batch][A
+Epoch 1:   9%|▉         | 3/34 [00:20<02:28,  4.79s/batch][A
+Epoch 1:  12%|█▏        | 4/34 [00:21<01:31,  3.06s/batch][A
+Epoch 1:  15%|█▍        | 5/34 [00:21<01:01,  2.11s/batch][A
+Epoch 1:  18%|█▊        | 6/34 [00:22<00:42,  1.53s/batch][A
+Epoch 1:  21%|██        | 7/34 [00:22<00:31,  1.17s/batch][A
+Epoch 1:  24%|██▎       | 8/34 [00:22<00:23,  1.09batch/s][A
+Epoch 1:  26%|██▋       | 9/34 [00:23<00:18,  1.32batch/s][A
+Epoch 1:  29%|██▉       | 10/34 [00:23<00:15,  1.52batch/s][A
+Epoch 1:  32%|███▏      | 11/34 [00:24<00:13,  1.75batch/s][A
+Epoch 1:  35%|███▌      | 12/34 [00:24<00:11,  1.93batch/s][A
+Epoch 1:  38%|███▊      | 13/34 [00:24<00:10,  2.04batch/s][A
+Epoch 1:  41%|████      | 14/34 [00:25<00:09,  2.10batch/s][A
+Epoch 1:  44%|████▍     | 15/34 [00:25<00:08,  2.23batch/s][A
+Epoch 1:  47%|████▋     | 16/34 [00:26<00:07,  2.32batch/s][A
+Epoch 1:  50%|█████     | 17/34 [00:26<00:07,  2.37batch/s][A
+Epoch 1:  53%|█████▎    | 18/34 [00:26<00:06,  2.43batch/s][A
+Epoch 1:  56%|█████▌    | 19/34 [00:27<00:06,  2.47batch/s][A
+Epoch 1:  59%|█████▉    | 20/34 [00:27<00:05,  2.49batch/s][A
+Epoch 1:  62%|██████▏   | 21/34 [00:28<00:05,  2.52batch/s][A
+Epoch 1:  65%|██████▍   | 22/34 [00:28<00:04,  2.49batch/s][A
+Epoch 1:  68%|██████▊   | 23/34 [00:28<00:04,  2.50batch/s][A
+Epoch 1:  71%|███████   | 24/34 [00:29<00:04,  2.49batch/s][A
+Epoch 1:  74%|███████▎  | 25/34 [00:29<00:03,  2.47batch/s][A
+Epoch 1:  76%|███████▋  | 26/34 [00:30<00:03,  2.50batch/s][A
+Epoch 1:  79%|███████▉  | 27/34 [00:30<00:02,  2.54batch/s][A
+Epoch 1:  82%|████████▏ | 28/34 [00:30<00:02,  2.59batch/s][A
+Epoch 1:  85%|████████▌ | 29/34 [00:31<00:01,  2.58batch/s][A
+Epoch 1:  88%|████████▊ | 30/34 [00:31<00:01,  2.55batch/s][A
+Epoch 1:  91%|█████████ | 31/34 [00:32<00:01,  2.54batch/s][A
+Epoch 1:  94%|█████████▍| 32/34 [00:32<00:00,  2.55batch/s][A
+Epoch 1:  97%|█████████▋| 33/34 [00:32<00:00,  2.55batch/s][A
+Epoch 1: 100%|██████████| 34/34 [00:34<00:00,  1.32batch/s][A
+                                                           [ATraining Progress:   0%|          | 0/2 [00:42<?, ?epoch/s, Time: 42.6s | loss=6.0869 val_loss=9.5621]Training Progress:  50%|█████     | 1/2 [00:42<00:42, 42.55s/epoch, Time: 42.6s | loss=6.0869 val_loss=9.5621]
+Epoch 2:   0%|          | 0/34 [00:00<?, ?batch/s][A
+Epoch 2:   3%|▎         | 1/34 [00:00<00:11,  2.77batch/s][A
+Epoch 2:   6%|▌         | 2/34 [00:00<00:11,  2.84batch/s][A
+Epoch 2:   9%|▉         | 3/34 [00:01<00:10,  2.89batch/s][A
+Epoch 2:  12%|█▏        | 4/34 [00:01<00:10,  2.89batch/s][A
+Epoch 2:  15%|█▍        | 5/34 [00:01<00:10,  2.84batch/s][A
+Epoch 2:  18%|█▊        | 6/34 [00:02<00:09,  2.81batch/s][A
+Epoch 2:  21%|██        | 7/34 [00:02<00:09,  2.83batch/s][A
+Epoch 2:  24%|██▎       | 8/34 [00:02<00:09,  2.79batch/s][A
+Epoch 2:  26%|██▋       | 9/34 [00:03<00:08,  2.84batch/s][A
+Epoch 2:  29%|██▉       | 10/34 [00:03<00:08,  2.87batch/s][A
+Epoch 2:  32%|███▏      | 11/34 [00:03<00:07,  2.93batch/s][A
+Epoch 2:  35%|███▌      | 12/34 [00:04<00:07,  2.95batch/s][A
+Epoch 2:  38%|███▊      | 13/34 [00:04<00:07,  2.97batch/s][A
+Epoch 2:  41%|████      | 14/34 [00:04<00:06,  2.96batch/s][A
+Epoch 2:  44%|████▍     | 15/34 [00:05<00:06,  2.92batch/s][A
+Epoch 2:  47%|████▋     | 16/34 [00:05<00:06,  2.87batch/s][A
+Epoch 2:  50%|█████     | 17/34 [00:05<00:06,  2.82batch/s][A
+Epoch 2:  53%|█████▎    | 18/34 [00:06<00:05,  2.76batch/s][A
+Epoch 2:  56%|█████▌    | 19/34 [00:06<00:05,  2.72batch/s][A
+Epoch 2:  59%|█████▉    | 20/34 [00:07<00:05,  2.61batch/s][A
+Epoch 2:  62%|██████▏   | 21/34 [00:07<00:05,  2.60batch/s][A
+Epoch 2:  65%|██████▍   | 22/34 [00:07<00:04,  2.54batch/s][A
+Epoch 2:  68%|██████▊   | 23/34 [00:08<00:04,  2.56batch/s][A
+Epoch 2:  71%|███████   | 24/34 [00:08<00:03,  2.62batch/s][A
+Epoch 2:  74%|███████▎  | 25/34 [00:08<00:03,  2.72batch/s][A
+Epoch 2:  76%|███████▋  | 26/34 [00:09<00:02,  2.80batch/s][A
+Epoch 2:  79%|███████▉  | 27/34 [00:09<00:02,  2.83batch/s][A
+Epoch 2:  82%|████████▏ | 28/34 [00:10<00:02,  2.85batch/s][A
+Epoch 2:  85%|████████▌ | 29/34 [00:10<00:01,  2.78batch/s][A
+Epoch 2:  88%|████████▊ | 30/34 [00:10<00:01,  2.80batch/s][A
+Epoch 2:  91%|█████████ | 31/34 [00:11<00:01,  2.82batch/s][A
+Epoch 2:  94%|█████████▍| 32/34 [00:11<00:00,  2.85batch/s][A
+Epoch 2:  97%|█████████▋| 33/34 [00:11<00:00,  2.87batch/s][A
+Epoch 2: 100%|██████████| 34/34 [00:12<00:00,  3.02batch/s][A
+                                                           [ATraining Progress:  50%|█████     | 1/2 [01:01<00:42, 42.55s/epoch, Time: 61.7s | loss=5.1607 val_loss=11.5971]Training Progress: 100%|██████████| 2/2 [01:01<00:00, 28.80s/epoch, Time: 61.7s | loss=5.1607 val_loss=11.5971]Training Progress: 100%|██████████| 2/2 [01:02<00:00, 28.80s/epoch, Completed in 62.3s]                        Training Progress: 100%|██████████| 2/2 [01:02<00:00, 31.14s/epoch, Completed in 62.3s]
+Serving the weights of epoch 1 of 2 (val_loss 9.5621): best validation epoch, restored after training (EarlyStopping did not stop the run: 2 epochs ran)
+model_checkpoint wrote the best-on-validation weights to C:\Users\Step\AppData\Local\Temp\golden_4mauav74\w.h5
+Evaluating enhanced model...
+
+[Diagnostic: Prediction Statistics]
+  h0(10min): pred_mean=10.283756, true_mean=-64.791451 | pred_std=25.238108, true_std=199.122543
+         pred_range=[-89.260048, 67.899246], true_range=[-831.359375, 436.109375]
+  h1(15min): pred_mean=10.880742, true_mean=-94.835327 | pred_std=25.667782, true_std=229.974930
+         pred_range=[-96.760780, 58.746788], true_range=[-837.703125, 390.398438]
+  h2(20min): pred_mean=31.116688, true_mean=-121.501778 | pred_std=45.250164, true_std=267.860413
+         pred_range=[-135.967026, 118.176094], true_range=[-932.976562, 404.953125]
+
+Fitting CalibrationPipeline on the calibration split...
+CalibrationPipeline: fitting on 360 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 1.9596
+  TemperatureScaler [h1]: T = 1.3362
+  TemperatureScaler [h2]: T = 1.5995
+Delta shrinkage (least-squares scale of the price heads on this block): h0 0.000, h1 0.000, h2 0.000
+
+[2/2] Conformal regressors (price delta intervals, scale=realized_vol)...
+ConformalRegressor: fitted on 360 samples, median score = 0.5538
+  [h0] coverage @ alpha=0.10: 0.903 (target >= 0.90),  mean half-width 175.34 raw units
+ConformalRegressor: fitted on 360 samples, median score = 0.5775
+  [h1] coverage @ alpha=0.10: 0.903 (target >= 0.90),  mean half-width 229.39 raw units
+ConformalRegressor: fitted on 360 samples, median score = 0.6191
+  [h2] coverage @ alpha=0.10: 0.903 (target >= 0.90),  mean half-width 306.53 raw units
+
+CalibrationPipeline: fitting complete.
+  [test] h0: conformal coverage@90 = 0.886 (target >= 0.90), mean width = 699.58 raw units, T = 1.960
+  [test] h1: conformal coverage@90 = 0.908 (target >= 0.90), mean width = 915.25 raw units, T = 1.336
+  [test] h2: conformal coverage@90 = 0.942 (target >= 0.90), mean width = 1223.03 raw units, T = 1.599
+[golden] setup wide: compared 466 arrays; missing=[] extra=[]
+   ok   calib_lambda/lambda_casimir                   max|diff|=0
+   ok   calib_lambda/lambda_crps                      max|diff|=0
+   ok   calib_lambda/lambda_dir                       max|diff|=0
+   ok   calib_lambda/lambda_extended_trend            max|diff|=0
+   ok   calib_lambda/lambda_hd                        max|diff|=0
+   ok   calib_lambda/lambda_ife                       max|diff|=0
+   ok   calib_lambda/lambda_long                      max|diff|=0
+   ok   calib_lambda/lambda_point                     max|diff|=0
+   ok   calib_lambda/lambda_short                     max|diff|=0
+   ok   calib_lambda/lambda_soft_ece                  max|diff|=0
+   ok   calib_lambda/lambda_t_perp                    max|diff|=0
+   ok   calib_lambda/lambda_var                       max|diff|=0
+   by prefix (ok, fail): calib_lambda=14/0, calibrated=3/0, coverage=3/0, hist=375/0, period=54/0, pred=9/0, split=5/0, temperature=3/0
+{"golden_equal": true, "n_fail": 0, "n_missing": 0}
+exit 0
+Fri Dec  4 16:28:20     2026
