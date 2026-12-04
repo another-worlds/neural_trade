@@ -158,8 +158,9 @@ class FieldSpec:
         """``(reason, strict)`` of the first declared rule that applies under ``values`` (a mapping of Config
         field names to values, e.g. ``Config.to_dict()``), or ``(None, True)``. A rule with an empty ``when``
         applies always. A strict rule says the field does nothing here, so the census fails when it finds an
-        effect (a stale declaration); a non-strict one says the effect cannot show at initialisation, and an
-        observed effect is fine."""
+        effect at any of its stages (a stale declaration); a non-strict one says the effect cannot show at
+        initialisation (a hinge that is 0 there): an observed effect is fine, and the census looks for it at the
+        activated state of the hinges, where a knob without one fails like an undeclared knob (NT-338)."""
         for rule in self.inactive_when:
             if all(v.matches(values.get(k)) if isinstance(v, Lacks) else values.get(k) in v
                    for k, v in rule["when"].items()):
@@ -267,7 +268,8 @@ def _f(default, group: str, doc: str = "", *, unit: Optional[str] = None, ge=Non
 
     ``knob``, ``inactive_when`` and ``census_exempt`` feed the training preflight (NT-325): see
     :class:`FieldSpec`. ``inactive_when`` is a list of ``({field: [values]}, reason)`` pairs, or
-    ``({field: [values]}, reason, False)`` for a rule that only says the effect cannot show at initialisation.
+    ``({field: [values]}, reason, False)`` for a rule that only says the effect cannot show at initialisation (the
+    census then requires it at the activated state of the hinges, NT-338). The first rule that applies counts.
     """
     if (ge is not None and gt is not None) or (le is not None and lt is not None):
         raise ValueError("give at most one of ge / gt and at most one of le / lt")
@@ -581,21 +583,29 @@ class Config:
                                inactive_when=[({}, "a hinge: it needs adjacent horizons that disagree in sign while "
                                                "the predicted variance is below 1; the census saw the term at 0 at "
                                                "initialisation in capacity_v1's control and acc_recheck_h1's "
-                                               "chan_norm, so an effect cannot be required there", False)])
+                                               "chan_norm, so it observes the knob at the activated state of the "
+                                               "hinges, where it must show (NT-338)", False)])
     LAMBDA_VAC: float = _f(0.0, "physics", "vacuum bandwidth threshold (0 = off)", unit="scaled", ge=0.0, tunable=True,
                            inactive_when=[({}, "a hinge on the cross-horizon spread of the price heads: the spread "
                                            "is below the threshold at initialisation, so the term is 0 until "
-                                           "training spreads the heads", False)])
+                                           "training spreads the heads; the census observes the knob at the "
+                                           "activated state of the hinges, where it must show (NT-338)", False)])
     LAMBDA_HD: float = _f(0.1, "physics", "variance ordered like realised volatility", unit="weight", ge=0.0,
                           tunable=True)
     LAMBDA_IFE: float = _f(0.1, "physics", "cross-horizon correlation hinge", unit="weight", ge=0.0, tunable=True,
                            inactive_when=[({}, "a hinge on the price heads' cross-horizon correlation above RHO_MAX: "
                                            "the heads are not correlated that strongly at initialisation, so the "
-                                           "term is 0 until training correlates them", False)])
+                                           "term is 0 until training correlates them; the census observes the knob "
+                                           "at the activated state of the hinges, where it must show (NT-338)",
+                                           False)])
     RHO_MAX: float = _f(0.95, "physics", "max allowed cross-horizon correlation", unit="dimensionless", ge=0.0, le=1.0,
                         tunable=True,
-                        inactive_when=[({}, "the threshold of the LAMBDA_IFE hinge, which is 0 at initialisation "
-                                        "(the heads are not correlated above it yet)", False)])
+                        inactive_when=[({"LAMBDA_IFE": [0.0]},
+                                        "the threshold of the IFE hinge, whose weight LAMBDA_IFE is 0: the term is 0 "
+                                        "whatever the threshold"),
+                                       ({}, "the threshold of the LAMBDA_IFE hinge, which is 0 at initialisation (the "
+                                        "heads are not correlated above it yet); the census observes the knob at the "
+                                        "activated state of the hinges, where it must show (NT-338)", False)])
     VACUUM_E_MAX: float = _f(1.0, "physics", "per-dimension energy ceiling of the vacuum layer",
                              unit="dimensionless", gt=0.0, tunable=True)
     LAMBDA_VAC_OVERFLOW: float = _f(0.1, "physics", "overflow tracks residual magnitude", unit="weight", ge=0.0,

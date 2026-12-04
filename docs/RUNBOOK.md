@@ -573,6 +573,17 @@ engine above (`scenario run`'s scoring is untouched; a change here never touches
   model itself are built fresh per trial, since fields outside the data key (`N_FOLDS`,
   `VAL_FRACTION`, `CAL_FRACTION`, `WINDOW_NORMALIZER`, `FOLD_INDEX`, `BATCH_SIZE`, ...) may still
   vary trial to trial.
+- **The training preflight** (NT-338, D-074; "Preflight: reading preflight.json" below). Every trial runs it before its
+  first step, where `train_and_evaluate` does (after the model, the optimizers, the calibration pass, `ABLATE_LAMBDAS`
+  and the callbacks): the effective-configuration check (in a reused-graph group it checks the per-trial reset, since the
+  group's model holds the trial's own Config) and the knob census, which the trials of a screen share (its cache key keeps
+  only each continuous knob's zero or non-zero state, and leaves out `SEED` and `DATA_END`), so a screen pays about one
+  cold census (about 20 s at the reference config) per structural group. The mathematics at initialisation (NT-326) are
+  not run: they are measured at each configuration's exact values, about 25-35 s at the reference config, about a trial's
+  own training time (`experiments.screen.SCREEN_MATHS_SKIPPED`, in every row). The row's `preflight` holds the mode, the
+  verdict, the census's status and cache state, `maths_skipped`, every finding and the seconds. Under `PREFLIGHT: block`
+  (the default) a violation stops the trial before training: `passed: false`, the violations as `reasons`, empty
+  `health`; under `warn` the trial trains and its row fails with the same reasons.
 - **Health numbers and rules.** Every trial's JSONL row (`<store>/screens/<name>/results.jsonl`,
   one line per trial) carries: whether every logged value was finite, `nonfinite_grad_steps`, the
   max and mean of the per-logged-step `grad_global_norm` and the share of logged steps at or above
@@ -1002,9 +1013,10 @@ the callbacks exist and before the first training step (`training/preflight.py`;
 same function). It writes `<run dir>/preflight.json` and merges `preflight`, `preflight_passed`, `preflight_census` and
 `preflight_findings` into `status.json` (again after `fit`, which rewrites that file). `PREFLIGHT: block` (the Config
 default) raises `PreflightError` on a violation, with every finding in the message; `PREFLIGHT: warn` logs them and
-trains on. **A run that used `warn`, or whose census was skipped, is refused by the paired comparator** (its pairs are
-excluded with the reason, `experiments/comparator.preflight_refusal`); a run directory without `preflight.json` predates
-the preflight and is not refused. A stored config without the key reads as `block`: whether a preflight ran is in the
+trains on. **A run that used `warn`, whose census was skipped, or that trained nothing on weights without a passing
+preflight (below), is refused by the paired comparator** (its pairs are excluded with the reason,
+`experiments/comparator.preflight_refusal`); a run directory without `preflight.json` predates the preflight and is not
+refused. The screen runs the same gate on every trial, without the mathematics part (NT-338, "Screen mode"). A stored config without the key reads as `block`: whether a preflight ran is in the
 run's `preflight.json`, not in its config.
 
 **1. The effective configuration** (`effective_config` in the file). One row for every Config field the model, the
@@ -1020,7 +1032,8 @@ live object: the loss weights (`model.lambda_*`), `LR`, `GRAD_CLIP_NORM`, `HUBER
 Config at gate time, compared with the snapshot. A difference names the code that made it: the last traced write of a loss
 weight or of `grad_clip_norm` (named only when the value it wrote is the live value; a direct `.assign()` on the variable
 bypasses the tracing, and the finding then says "no traced write of the current value" and names the variable that holds
-it), the last traced write to the Config after the snapshot, or for an optimizer the registry builder
+it, and the row's `changed_by` is null and its `holder` names that variable, NT-338), the last traced write to the Config
+after the snapshot (without one, `holder` is "the Config" or "the model's Config"), or for an optimizer the registry builder
 (`registries/optimizers.py`, function and line) that built it (optimizer writes are not traced).
 
 | status | meaning |
@@ -1035,10 +1048,20 @@ with the snapshot taken when `train_and_evaluate` had its final Config; a field 
 **2. The knob census** (`census`). A knob is a tunable field (`FieldSpec.tunable`) or a field declared `knob=True`
 (`WEIGHT_DECAY`). On a fixed, seeded batch of 12 synthetic windows (CPU, seed 20251202) each knob is moved (x1.5; x0.5 if
 that is out of range; the next choice; flipped) and compared with the baseline, cheapest first, until something differs
-by more than a relative 1e-3: (a) the initial loss terms and the weight signature, (b) the gradient norms, (c) the
-parameter updates of the fixed gradient sequence (1, -0.5, 2) through the variant's own optimizers (a learning rate,
-momentum or decay shows only here; Adam's first step ignores its betas). `census.fields.<NAME>` holds `status`,
-`moved_to`, the observable that changed (`effect`, `stage`), whether the model had to be rebuilt, and the seconds.
+by more than a relative 1e-3 (the row's `stage` says where):
+
+| stage | observable | what shows only here |
+|---|---|---|
+| `loss` | the initial loss terms and the weight signature | |
+| `activated_loss` | the loss terms at the **activated state of the hinges** (NT-338): synthetic price heads of alternating sign across the horizons, 3 x max(1, `LAMBDA_VAC`) to twice that over the batch and a tenth smaller per horizon, variance heads of 0.2-0.3; Casimir, IFE (cross-horizon correlation -1), the vacuum bandwidth and the coherence ordering hinge are all live, while at initialisation the vacuum bandwidth and IFE are 0 | `LAMBDA_VAC`, `LAMBDA_IFE`, `RHO_MAX` (and `LAMBDA_CASIMIR` where Casimir is 0 at initialisation) |
+| `gradient` | the gradient norms | `INDICATOR_GRAD_MULT` (a straight-through scale of the backward pass) |
+| `optimizer_update` | the parameter updates of the fixed gradient sequence (1, -0.5, 2) through the variant's own optimizers | a learning rate, momentum or decay (Adam's first step ignores its betas) |
+
+The `activated_loss` and `gradient` stages are skipped for a knob that neither the model build nor the loss reads (nothing
+it moves enters them). **Every knob goes through every stage, a declared-inactive one included** (NT-338; before, a declared
+knob was checked at `loss` only, so a wrong declaration on `LR`, `INDICATOR_LR_MULT`, adamw's `WEIGHT_DECAY` or
+`INDICATOR_GRAD_MULT` was never reported). `census.fields.<NAME>` holds `status`, `moved_to`, the observable that changed
+(`effect`, `stage`), whether the model had to be rebuilt, and the seconds.
 
 | status | meaning |
 |---|---|
@@ -1046,12 +1069,15 @@ momentum or decay shows only here; Adam's first step ignores its betas). `census
 | `declared_inactive` | nothing changed, and `Config` declares the field inactive in this configuration with a reason (`FieldSpec.inactive_when`; the reason is in the row) |
 | `exempt` | acts on the data pipeline or a callback, not on the model graph (`census_exempt`, with its reason); only `PATIENCE` is read back (from the plateau callback), `BATCH_SIZE` and `RESAMPLE_MINUTES` are covered by the data-layer tests |
 | `no_effect` | **a finding**: the code never reads the field, or it is inactive here and nobody said so. Declare it in `core/config.py` (`inactive_when=[({"OTHER": [values]}, "reason")]`) or fix the code |
-| `stale_declaration` | **a finding**: declared inactive, but moving it changed something |
+| `stale_declaration` | **a finding**: declared inactive, but moving it changed something, at any stage |
 | `not_moved` | no valid second value inside the declared range |
 
-A declaration with an empty condition and `False` as its third element (`LAMBDA_VAC`, `LAMBDA_IFE`, `RHO_MAX`) says the
-term is a hinge that is 0 at initialisation; an observed effect is then fine. Declared fields are checked at stage (a)
-only.
+A declaration with `False` as its third element (`LAMBDA_VAC`, `LAMBDA_IFE`, `RHO_MAX`, `LAMBDA_CASIMIR`, with an empty
+condition) says the term is a hinge that may be 0 at initialisation: an effect at any stage is fine, and since NT-338 the
+census requires one at the activated state, so a hinge knob the code stops reading is a `no_effect` finding ("declared a
+term that is 0 at initialisation ... the code does not read it"; `tests/test_preflight.py` makes each of the four dead in
+turn). Before NT-338 such a declaration excused a knob that showed nothing, so these four could never fail. A strict rule
+listed before it still applies first: `RHO_MAX` is declared inactive while `LAMBDA_IFE` is 0.
 
 **Where it runs and what it costs.** The census runs in CPU subprocesses (`CUDA_VISIBLE_DEVICES=-1`, so it never touches
 the GPU), `NT_PREFLIGHT_WORKERS` of them side by side (default a quarter of the logical CPUs, at most 5), each taking a
@@ -1070,7 +1096,13 @@ census as JSON and exits 1 on a finding. `tests/test_preflight_configs.py` (slow
 `configs/ci.yaml` and every configuration of every scenario.
 
 **A run that trains nothing** (`MODEL_PATH` exists and `force` is false: the weights are loaded) is not preflighted and
-never blocked; `preflight.json` says `ran: false` with the reason.
+never blocked; `preflight.json` says `ran: false` with the reason, and `weights_preflight` says where the weights come
+from (NT-338, `preflight.weights_provenance`): the `preflight.json` beside the weights file (a run directory holds both),
+read before this record replaces it, with that run's `mode`, `passed`, census status and a `verdict`: `passed` (it trained
+under `block`, passed, and its census was not skipped), `not_passed`, or `unknown` (no record beside the weights, an
+unreadable one, or weights older than it). A record of a run that itself only loaded passes on the provenance it holds
+(`via`). **The comparator refuses a load-only run unless the verdict is `passed`**, and a load-only record without
+`weights_preflight` (written before NT-338) too.
 
 **Fields declared inactive** (`inactive_when`; read them in `core/config.py`):
 `LAMBDA_TREND_OUTER` while `LAMBDA_EXTENDED_TREND` is 0; `LAMBDA_DIR_ALIGN` while `LAMBDA_DIR_ALIGN_OUTER` is 0;
@@ -1078,7 +1110,8 @@ never blocked; `preflight.json` says `ran: false` with the reason.
 `INDICATOR_LR_MULT` with `FREEZE_INDICATOR_PERIODS`; `REG_MOMENTUM_L2` under `MODEL_NAME: linear_indicators`;
 `LAMBDA_INTER` when no layer regulariser is on (no direction skip, or `DIRECTION_SKIP_L2`, `REG_MOMENTUM_L2` and
 `INDICATOR_L2` all 0); `DIRECTION_SKIP_L2` without `DIRECTION_SKIP`; `PATIENCE` when `CALLBACKS` has no
-`reduce_lr_on_plateau`; `LAMBDA_VAC`, `LAMBDA_IFE`, `RHO_MAX`, `LAMBDA_CASIMIR` (hinges, 0 at initialisation in some configs, non-strict). Exempt from the census:
+`reduce_lr_on_plateau`; `RHO_MAX` while `LAMBDA_IFE` is 0; `LAMBDA_VAC`, `LAMBDA_IFE`, `RHO_MAX`, `LAMBDA_CASIMIR`
+(hinges, 0 at initialisation in some configs, non-strict: observed at the activated state). Exempt from the census:
 `BATCH_SIZE`, `RESAMPLE_MINUTES`, `PATIENCE`.
 
 **Part 2: the mathematics at initialisation (NT-326, D-074).** The same call (`run_census`) also starts two more CPU

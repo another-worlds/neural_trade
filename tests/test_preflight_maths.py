@@ -744,7 +744,10 @@ def test_the_gate_tells_the_census_whether_the_run_calibrates(tiny_close_only_co
     for calibrated in (True, False):
         pf.gate(cfg, pf.requested_of(cfg), None, None, calibrated=calibrated)
     assert seen == [True, False]
-    assert pf.census_key(cfg, calibrated=True) != pf.census_key(cfg, calibrated=False)
+    # NT-338: the maths have their own cache entry, keyed apart for the two; the knob census applies no calibration
+    # pass, so one knob census serves both
+    assert pf.maths_key(cfg, calibrated=True) != pf.maths_key(cfg, calibrated=False)
+    assert pf.census_key(cfg, calibrated=True) == pf.census_key(cfg, calibrated=False)
     monkeypatch.setattr(pf, "run_census", real_census)
     cmds = []
 
