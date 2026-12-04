@@ -409,6 +409,10 @@ changes).
 | [NT-377](#nt-377) | P2 | performance | implementer-maths | todo | The finite-gradient guard runs one IsFinite and one All per gradient each step; one check over all gradients gives the same answer |
 | [NT-378](#nt-378) | P2 | performance | implementer-maths | todo | A sweep trial's preflight still takes about 37 seconds: the maths check runs for every configuration |
 | [NT-379](#nt-379) | P3 | test | implementer | todo | CI's per-push suite never makes a mask counter fire: the golden record has every `masked_*` at 0 |
+| [NT-380](#nt-380) | P2 | bug | implementer-maths | todo | GRAD_CLIP_NORM is swept but is not a census knob: a dead clip would go unreported |
+| [NT-381](#nt-381) | P3 | bug | implementer | todo | A screen in several shards starts census subprocesses in every process, and a census killed for memory blocks the trial |
+| [NT-382](#nt-382) | P2 | bug | implementer-maths | todo | The overfitting detectors judge the early-stopping patience epochs, whose weights are never served |
+| [NT-383](#nt-383) | P3 | feature | implementer | todo | `scripts/calibrate_monitor.py` has only v1's in-sample rule, which overstates its own rate out of sample |
 
 ## Items
 
@@ -5207,8 +5211,22 @@ changes).
       golden 466 arrays equal.
   - Not done, noted: with RHO_MAX 1.0 the IFE term is always 0, so LAMBDA_IFE would read `no_effect` (no shipped
     configuration uses 1.0); the census cost at LOOKBACK 240 was not re-measured.
-  - QA: `qa-deep` on 47f4b75a, running: the soundness of sharing, its own mutations, and which stored verdicts,
-    rescores and notebooks the refusal touches.
+  - **QA FAIL on criterion 3** (`qa-deep`, Opus high, 309k tokens, 123 tool calls, about 57 minutes;
+    `D:/Разобрать/nt/nt_qa/nt338/`); criteria 1, 2 and 4-7 PASS.
+    - `_Census._custom` passes LAMBDA_POINT, LAMBDA_DIR and LAMBDA_EXTENDED_TREND from the non-recording Config,
+      so their reads are never recorded and their activated and gradient stages are skipped.
+    - At small weights the loss stage alone then reads LAMBDA_DIR as `no_effect`: 2 of the 40 real configurations
+      of `campaign_l1/B_loss_weights.yaml`, and the block's corner. The false finding is older than NT-338.
+    - Sharing makes it order-dependent: with the corner first, `configs/default.yaml` is served the cached
+      `no_effect`, which under `PREFLIGHT: block` blocks the reference config and every later trial with that key;
+      in the reverse order the finding is hidden.
+    - QA's other checks passed: its own mutations on every stage; the hinges live at the activated state; the
+      screen bit for bit; criterion 5 refuses none of the 781 stored `preflight.json` records and blocks no rescore
+      (every caller passes `force=True`); fast suite 4137 passed; golden equal.
+  - **Repair round 1** (same implementer, sent 2026-12-04 15:00): record the constructor's loss-weight reads;
+    tests for the corner, for both orders of the shared cache, and QA's 40-configuration campaign; a judgement on
+    serving shared results only when they carry no finding; the `preflight_refusal` docstring.
+  - QA's other findings: NT-380 (P2, GRAD_CLIP_NORM), NT-381 (P3, the screen's census under shards), NT-378.
 - **priority / type / role:** P2 / feature / implementer-maths (the gradient census and the loss hinges, D-077); QA:
   qa-deep
 - **area:** `src/neural_trade/training/preflight.py`, `core/config.py` (declarations), `experiments/screen.py`, tests
@@ -5932,9 +5950,14 @@ changes).
     - ops by QA's own count: train −586 (masks −148, contrib −83, clip −355), test −361;
     - fast suite 4120 passed, `-m stability` 45 passed, ruff clean. The implementer's three early failures did not
       reproduce; one other test failed once on the memory trap and passes alone.
-  - **Merged** locally as 20257183 with the lead's comment fix in `metrics/tf_direction.py`. It is pushed with
-    NT-338 after the merge batch's fast and slow suites (D-059). The item stays in progress: criterion 3, the GPU
-    timing, waits for question G.
+  - **Merged** as 20257183 with the lead's comment fix in `metrics/tf_direction.py`. The item stays in progress:
+    criterion 3, the GPU timing, waits for question G.
+  - **Merge batch suites** (NT-355 alone, because NT-338 went back to repair), on 0468194b, logs in
+    `D:/Разобрать/nt/nt_qa/night_1204/`:
+    - fast: 4120 passed, 1 skipped; ruff clean (`fast_0468194b.log`);
+    - slow: 65 passed, 1 failed and 1 error; census tests 28 passed and 2 failed (`slow_0468194b.log`). Every
+      failure was a `ResourceExhaustedError` while other agents ran, and all four passed alone
+      (`slow_0468194b_rerun_alone.log`).
 - **priority / type / role:** P1 / performance / implementer-maths (the training step, D-077); QA: qa-deep
 - **area:** `src/neural_trade/training/custom_model.py` (`train_step`, `_Accum`, `_update_epoch_metrics`),
   `src/neural_trade/losses/functions.py` (`_finite_or_zero`), tests
@@ -5964,7 +5987,8 @@ changes).
 
 **Monitor thresholds v3: `grad_share_*` calibrated on probe-on runs of the default network (after NT-354)**
 
-- **status:** todo (filed 2026-12-03 night by the lead: NT-333's criterion 1 in substance)
+- **status:** todo (filed 2026-12-03 night by the lead: NT-333's criterion 1 in substance). Note (2026-12-04):
+  NT-370 froze `configs/monitor_thresholds_v4.yaml`, so this item's new file is v5.
 - **priority / type / role:** P2 / research / experimenter-maths (SPEC, runs, thresholds); QA: qa-deep
 - **area:** `configs/monitor_thresholds_v3.yaml` (new, frozen), `runs/experiments/monitor_v3/`
 - **depends on:** NT-354 (the probe trains on the GPU), NT-333 (v2 and its implementer part)
@@ -6315,6 +6339,21 @@ changes).
 - **status:** in-progress (2026-12-04 11:55): `experimenter-maths` (Opus max) on `nt-370-exp` from 3980a2f4, study
   folder `runs/experiments/monitor_oos_v1/` (the SPEC first, committed alone). Filed 2026-12-04 night by the lead,
   from qa-deep on NT-357.
+  - **Ran** (`experimenter-maths`, Opus max, 603k tokens, 154 tool calls, about 3.9 hours; `nt-370-exp` ab589a03,
+    pushed): the SPEC e493d6db first and alone; `configs/monitor_thresholds_v4.yaml` frozen alone (f5d8053f, sha256
+    e142fbc1...); 21 healthy held-out cells (15 Binance timed, 6 reference) and 3 runs lost to the memory limit,
+    re-run once; GPU 2.81 h of the 3.0 h cap. Its findings, not yet QA'd:
+    - the rule for k at small n is R_W, by fold window: k = floor(0.05 (W + 1)) - 1;
+    - Binance timed: every detector fires on 0 of 15 held-out cells under v2, v3 and v4;
+    - reference: v3's (and v4's) `gap_growth` fires on 4 of 6 and `val_far_below_baseline` on 2 of 6, every alarm
+      in the patience epochs; v2 fires once;
+    - `p_up_collapsed`'s six v2 fires are pre-D-073 networks and true detections; 0 fires out of sample;
+    - its recommendation: keep v2 as the trainer's default.
+  - REPORT.md: the harness refuses subagents' report files by design ("Subagents should return findings as text,
+    not write report files"; the experimenter's retry got the same text). The lead writes it from the returned
+    text, labelled, on `nt-370-exp`; `experimenter.md` now says to return the text. QA (`qa-deep`) follows.
+  - Follow-ups: NT-382 (P2, the patience epochs), NT-383 (P3, R_W in the calibration script); NT-356's file
+    becomes v5.
 - **priority / type / role:** P2 / bug / experimenter-maths (thresholds from run statistics, D-077)
 - **area:** a new frozen thresholds file if values change (D-064), `scripts/calibrate_monitor.py`, the study folder
 - **depends on:** NT-357 (the layouts)
@@ -6564,6 +6603,76 @@ changes).
   loss terms, one with several guard sites, and asserts the exact `masked_*` counts; QA's mutant (the `crps_loss` tally
   dropped) fails it.
 - **source:** qa-deep on NT-355 (2026-12-04).
+
+### NT-380
+
+**GRAD_CLIP_NORM is swept but is not a census knob: a dead clip would go unreported**
+
+- **status:** todo (filed 2026-12-04 by the lead, from qa-deep on NT-338)
+- **priority / type / role:** P2 / bug / implementer-maths (the preflight census and the training step, D-077); QA:
+  qa-deep
+- **area:** `src/neural_trade/training/preflight.py` (the census), `core/config.py` (the knob's declaration), tests
+- **depends on:** NT-338 (the same file; it merges first)
+- **why:** qa-deep on NT-338 (`D:/Разобрать/nt/nt_qa/nt338/`). `configs/screens/campaign_l1/A_hyper.yaml` sweeps
+  GRAD_CLIP_NORM, but it is not a census knob, and no census stage applies the clip (the clip lives in `train_step`). A
+  code change that stopped reading it would pass the preflight. This is older than NT-338.
+- **acceptance:**
+  1. GRAD_CLIP_NORM is a census knob with a stage that applies the clip as `train_step` does, at a gradient norm above
+     the clip, so that its effect is observed.
+  2. A mutation that makes the clip dead fails the census as `no_effect`; the unmutated code gives no finding.
+  3. The cold census cost stays within NT-325's 30 s, measured.
+- **source:** qa-deep on NT-338 (2026-12-04).
+
+### NT-381
+
+**A screen in several shards starts census subprocesses in every process, and a census killed for memory blocks the trial**
+
+- **status:** todo (filed 2026-12-04 by the lead, from qa-deep on NT-338)
+- **priority / type / role:** P3 / bug / implementer
+- **area:** `src/neural_trade/experiments/screen.py` (`_screen_preflight`), tests
+- **depends on:** NT-338
+- **why:** qa-deep on NT-338. Since NT-338 the screen runs the census under `PREFLIGHT: block`. A screen running in
+  several shards starts up to 5 census subprocesses per process on each group's first trial, and on this machine a
+  census killed at the memory commit limit (RUNBOOK "Traps on this machine") becomes a blocking `census_error`.
+- **acceptance:** a census that dies from memory is retried once or reported apart from a real `census_error`, and the
+  shards of one screen share one census per key. A test for each.
+- **source:** qa-deep on NT-338 (2026-12-04).
+
+### NT-382
+
+**The overfitting detectors judge the early-stopping patience epochs, whose weights are never served**
+
+- **status:** todo (filed 2026-12-04 by the lead, from NT-370)
+- **priority / type / role:** P2 / bug / implementer-maths (detector maths, D-077); QA: qa-deep
+- **area:** `src/neural_trade/training/monitor.py` (`gap_growth`, `val_far_below_baseline`), a new frozen thresholds
+  file (D-064), `scripts/calibrate_monitor.py`, tests
+- **depends on:** NT-370 (its rule R_W and its held-out cells)
+- **why:** NT-370 (`runs/experiments/monitor_oos_v1/`, branch `nt-370-exp`). On 6 fresh healthy reference-layout cells,
+  v3's per-layout overfitting bounds fire on 4 of 6 (`gap_growth`) and 2 of 6 (`val_far_below_baseline`), every alarm
+  in the early-stopping patience epochs, after the best epoch. The served weights are the best epoch's (D-011). So no
+  per-layout value of today's statistics can be quiet on the reference dev folds and still fire on NT-357's overfit,
+  which needed early stopping off.
+- **acceptance:**
+  1. The two detectors judge the gap at the best epoch, or up to it, or by another statistic that the SPEC of a new
+     calibration states before any run.
+  2. A new frozen file calibrated by R_W; on held-out cells no calibration used, both detectors are within budget on
+     both layouts, and NT-357's full-block overfit still fires.
+- **source:** NT-370 (2026-12-04).
+
+### NT-383
+
+**`scripts/calibrate_monitor.py` has only v1's in-sample rule, which overstates its own rate out of sample**
+
+- **status:** todo (filed 2026-12-04 by the lead, from NT-370)
+- **priority / type / role:** P3 / feature / implementer
+- **area:** `scripts/calibrate_monitor.py`, tests
+- **why:** NT-370's SPEC. v1's rule, at most floor(0.05 n) calibration runs beyond the threshold, has an expected
+  out-of-sample rate of (floor(0.05 n) + 1)/(n + 1): 9.5% at n = 20, 7.3% at n = 40. NT-370's rule R_W ranks fold
+  windows, not runs: k = floor(0.05 (W + 1)) - 1, expected rate at most (k + 1)/(W + 1). It lives only in the study's
+  own scripts.
+- **acceptance:** `calibrate_monitor.py` offers R_W beside `derive`, and a test reproduces NT-370's v4 values from its
+  42 calibration cells.
+- **source:** NT-370 (2026-12-04).
 
 ## Done log
 

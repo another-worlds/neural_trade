@@ -1,6 +1,6 @@
 {
  "meta": {
-  "sha": "a569726a",
+  "sha": "0468194b",
   "date": "2026-12-04",
   "generator": "docs/hub/model.py",
   "sources": {
@@ -1692,6 +1692,19 @@
    "why": "blocked"
   },
   {
+   "id": "NT-338",
+   "title": "NT-325 follow-ups: declared knobs at every stage, the hinge knobs, a census per sweep structure, the screen",
+   "status": "in-progress",
+   "priority": "P2",
+   "role": "implementer-maths (the gradient census and the loss hinges, D-077); QA:",
+   "line": "in-progress (2026-12-04 11:50): `implementer-maths` (Opus max) on `nt-338` from 6258bd30, in parallel with NT-355 on disjoint files. The lead marked the role ma",
+   "waits": null,
+   "holder": "implementer-maths",
+   "worker": "implementer-maths",
+   "step": "fix",
+   "why": "in progress"
+  },
+  {
    "id": "NT-355",
    "title": "Cut nt-037's per-step overhead in the training step without changing a number (D-018, from NT-336)",
    "status": "in-progress",
@@ -1699,6 +1712,32 @@
    "role": "implementer-maths (the training step, D-077); QA: qa-deep",
    "line": "in-progress (2026-12-04 11:05): `implementer-maths` (Opus max) on `nt-355` from 526a4981, criteria 1, 2 and 4; criterion 3 waits for question G. Filed 2026-12-0",
    "waits": "G",
+   "holder": "implementer-maths",
+   "worker": "implementer-maths",
+   "step": "fix",
+   "why": "in progress"
+  },
+  {
+   "id": "NT-370",
+   "title": "Monitor v2's false-alarm rate out of sample: `p_up_collapsed` on the reference layout, and the k = 0 rule on h",
+   "status": "in-progress",
+   "priority": "P2",
+   "role": "experimenter-maths (thresholds from run statistics, D-077)",
+   "line": "in-progress (2026-12-04 11:55): `experimenter-maths` (Opus max) on `nt-370-exp` from 3980a2f4, study folder `runs/experiments/monitor_oos_v1/` (the SPEC first, ",
+   "waits": null,
+   "holder": "experimenter-maths",
+   "worker": "experimenter-maths",
+   "step": "impl",
+   "why": "in progress"
+  },
+  {
+   "id": "NT-373",
+   "title": "With the probe on, gru_attention's training leaves the probe-off trajectory after the first probed step",
+   "status": "in-progress",
+   "priority": "P2",
+   "role": "implementer-maths (the training step, D-077); QA: qa-deep",
+   "line": "in-progress (2026-12-04 14:25): `implementer-maths` (Opus max) on `nt-373` from the lead's local c4808b5a, which includes NT-355. Filed 2026-12-04 by the lead, ",
+   "waits": null,
    "holder": "implementer-maths",
    "worker": "implementer-maths",
    "step": "impl",
@@ -1716,45 +1755,6 @@
    "worker": "implementer",
    "step": "impl",
    "why": "in progress"
-  },
-  {
-   "id": "NT-373",
-   "title": "With the probe on, gru_attention's training leaves the probe-off trajectory after the first probed step",
-   "status": "todo",
-   "priority": "P2",
-   "role": "implementer-maths (the training step, D-077); QA: qa-deep",
-   "line": "todo (filed 2026-12-04 by the lead, from qa-deep on NT-354; older than NT-354)",
-   "waits": null,
-   "holder": "lead",
-   "worker": "implementer-maths",
-   "step": "crit",
-   "why": "STATUS Next"
-  },
-  {
-   "id": "NT-356",
-   "title": "Monitor thresholds v3: `grad_share_*` calibrated on probe-on runs of the default network (after NT-354)",
-   "status": "todo",
-   "priority": "P2",
-   "role": "experimenter-maths (SPEC, runs, thresholds); QA: qa-deep",
-   "line": "todo (filed 2026-12-03 night by the lead: NT-333's criterion 1 in substance)",
-   "waits": null,
-   "holder": "lead",
-   "worker": "experimenter-maths",
-   "step": "crit",
-   "why": "STATUS Next"
-  },
-  {
-   "id": "NT-338",
-   "title": "NT-325 follow-ups: declared knobs at every stage, the hinge knobs, a census per sweep structure, the screen",
-   "status": "todo",
-   "priority": "P2",
-   "role": "implementer",
-   "line": "todo",
-   "waits": null,
-   "holder": "lead",
-   "worker": "implementer",
-   "step": "crit",
-   "why": "STATUS Next"
   },
   {
    "id": "NT-365",
@@ -1792,6 +1792,58 @@
    "waits": null,
    "holder": "lead",
    "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-380",
+   "title": "GRAD_CLIP_NORM is swept but is not a census knob: a dead clip would go unreported",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer-maths (the preflight census and the training step, D-077); QA:",
+   "line": "todo (filed 2026-12-04 by the lead, from qa-deep on NT-338)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-382",
+   "title": "The overfitting detectors judge the early-stopping patience epochs, whose weights are never served",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer-maths (detector maths, D-077); QA: qa-deep",
+   "line": "todo (filed 2026-12-04 by the lead, from NT-370)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-377",
+   "title": "The finite-gradient guard runs one IsFinite and one All per gradient each step; one check over all gradients g",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer-maths (the training step, D-077); QA: qa-deep",
+   "line": "todo (filed 2026-12-04 by the lead, from the NT-355 implementer's report)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-378",
+   "title": "A sweep trial's preflight still takes about 37 seconds: the maths check runs for every configuration",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer-maths (the preflight's maths, D-077); QA: qa-deep",
+   "line": "todo (filed 2026-12-04 by the lead, from the NT-338 implementer)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer-maths",
    "step": "crit",
    "why": "STATUS Next"
   },
@@ -1952,12 +2004,51 @@
    "why": "STATUS Next"
   },
   {
-   "id": "NT-370",
-   "title": "Monitor v2's false-alarm rate out of sample: `p_up_collapsed` on the reference layout, and the k = 0 rule on h",
+   "id": "NT-379",
+   "title": "CI's per-push suite never makes a mask counter fire: the golden record has every `masked_*` at 0",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer",
+   "line": "todo (filed 2026-12-04 by the lead, from qa-deep on NT-355)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-381",
+   "title": "A screen in several shards starts census subprocesses in every process, and a census killed for memory blocks ",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer",
+   "line": "todo (filed 2026-12-04 by the lead, from qa-deep on NT-338)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-383",
+   "title": "`scripts/calibrate_monitor.py` has only v1's in-sample rule, which overstates its own rate out of sample",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer",
+   "line": "todo (filed 2026-12-04 by the lead, from NT-370)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-356",
+   "title": "Monitor thresholds v3: `grad_share_*` calibrated on probe-on runs of the default network (after NT-354)",
    "status": "todo",
    "priority": "P2",
-   "role": "experimenter-maths (thresholds from run statistics, D-077)",
-   "line": "todo (filed 2026-12-04 night by the lead, from qa-deep on NT-357)",
+   "role": "experimenter-maths (SPEC, runs, thresholds); QA: qa-deep",
+   "line": "todo (filed 2026-12-03 night by the lead: NT-333's criterion 1 in substance). Note (2026-12-04): NT-370 froze `configs/monitor_thresholds_v4.yaml`, so this item",
    "waits": null,
    "holder": "lead",
    "worker": "experimenter-maths",
@@ -2007,7 +2098,7 @@
    "likelihood": 3,
    "impact": 2,
    "owner_role": "implementer-maths",
-   "response": "задача NT-373 (todo)",
+   "response": "задача NT-373 (in-progress)",
    "review": "2026-12-04",
    "items": [
     "NT-373"
@@ -2968,6 +3059,21 @@
  ],
  "ci_runs": [
   {
+   "sha": "d6389b6c",
+   "run": "47300518886",
+   "ok": true
+  },
+  {
+   "sha": "16a71769",
+   "run": "47292462364",
+   "ok": true
+  },
+  {
+   "sha": "6b69b05c",
+   "run": "47280505050",
+   "ok": true
+  },
+  {
    "sha": "ef81d2c0",
    "run": "47271438939",
    "ok": true
@@ -3008,7 +3114,7 @@
  "agent_calls": {
   "source": "present",
   "file": ".claude/agent_ledger.jsonl",
-  "with_session": 345,
+  "with_session": 350,
   "without_session": 3,
   "note": "считаются только вызовы с номером сессии; записи без него — ручной запуск хука, их 3",
   "calls": [
@@ -3284,13 +3390,18 @@
    },
    {
     "day": "2026-12-04",
+    "agent_type": "experimenter-maths",
+    "n": 1
+   },
+   {
+    "day": "2026-12-04",
     "agent_type": "implementer",
     "n": 5
    },
    {
     "day": "2026-12-04",
     "agent_type": "implementer-maths",
-    "n": 4
+    "n": 6
    },
    {
     "day": "2026-12-04",
@@ -3300,20 +3411,20 @@
    {
     "day": "2026-12-04",
     "agent_type": "qa-deep",
-    "n": 6
+    "n": 8
    }
   ]
  },
  "backlog": {
   "counts": {
    "done": 138,
-   "todo": 223,
+   "todo": 227,
    "dropped": 4,
    "blocked": 4,
-   "in-progress": 4
+   "in-progress": 7
   },
   "off_plan": 9,
-  "total": 373,
+  "total": 380,
   "done_recent": [
    {
     "id": "NT-305",
@@ -3741,20 +3852,20 @@
    3.0
   ],
   "health": {
-   "ci": "- **CI:** green on ef81d2c0 (run 47271438939), under the 90-minute stopgap; its unit job took 47.3 minutes; green on 8aa28df9 (run 47257707932), the first head with every merge of the night. CI on 31c0c791 failed (run 47251816719): the hub model could not parse this line; 8aa28df9 fixed it. On ae0a671e (docs and hub data only), run 47262900039 was cancelled at the unit job's 60-minute limit, with no test failed. NT-374 brings the job under 30 minutes.",
+   "ci": "- **CI:** green on d6389b6c (run 47300518886), 17.3 minutes in five shards; green on 16a71769 (run 47292462364), 14.3 minutes; green on 6b69b05c (run 47280505050), the first run in five shards (NT-374): 15.7 minutes from the first shard to the coverage job, against 31-57 minutes for the single job before. Before it: green on ef81d2c0 (run 47271438939) and green on 8aa28df9 (run 47257707932). CI on 31c0c791 failed (run 47251816719): the hub model could not parse this line; 8aa28df9 fixed it. On ae0a671e (docs and hub data only), run 47262900039 was cancelled at the old 60-minute limit, with no test failed.",
    "speed": "- **Speed (D-018):** the step is 4.7% slower than on 2026-10-04 (NT-336). The lead's code read names nt-037's per-step counters and duplicate norms; the CPU fix is NT-355, and its timing needs question G.",
    "defects": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - with the probe on, gru_attention's training leaves the probe-off trajectory after the first probed step (NT-373); - the indicator layer amplifies 1e-6 input noise on two channels (NT-369); - `val_loss` flips 2 float32 ULP between processes (NT-337).",
    "data": "- **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070), in deterministic mode (D-082).",
    "quality": "- **Model quality** (unchanged tonight): the default network is the hygiene bundle (D-073). Its direction is level with a 13-feature logistic on the same bars, not above it; its variance head loses to HAR and rv_gauss (NT-309). New tonight, behind a switch (default unchanged): `WINDOW_NORMALIZER: window_sigma` (NT-107). It removes the input scale shift that acc_recheck C1 blamed for the variance head's under-dispersion: test/train input std went from 1.46-2.62 to 0.88-0.94. Its A/B is still to come."
   },
   "ci_latest": {
-   "sha": "ef81d2c0",
-   "run": "47271438939"
+   "sha": "d6389b6c",
+   "run": "47300518886"
   },
-  "ci_run": "47271438939",
+  "ci_run": "47300518886",
   "first_task": {
-   "id": "NT-375",
-   "title": "The shard table's refresh tool lives in a run folder and does not write the workflow's for",
+   "id": "NT-383",
+   "title": "`scripts/calibrate_monitor.py` has only v1's in-sample rule, which overstates its own rate",
    "status": "todo",
    "role": "implementer",
    "priority": "P3"

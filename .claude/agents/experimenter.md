@@ -92,6 +92,9 @@ write and when.
    files and every run's light files by path (NT-010: `$PY scripts/check_run_evidence.py
    --list-untracked` lists those of the runs the report cites; weights and other heavy files stay
    ignored). Remove the pinned worktree when the item is closed.
+   - The harness refuses a subagent's write of a report file ("Subagents should return findings as text, not write
+     report files"; seen five times on 2026-12-03/04). Do not try another route: put REPORT.md's full text in your final
+     message, and the lead writes it on your branch, labelled as written from your text.
 
 ## Limits
 

@@ -167,15 +167,19 @@ Not questions: the readings in D-073, D-074 and D-077 are the lead's, and the ow
    decides NT-326's share bounds.
 1. **Implementer slot, in priority order:**
    - NT-374 (P1): merged a569726a (five CI shards, QA PASS); the lead watches five CI runs (criterion 1);
-   - NT-355 (P1, in progress since 2026-12-04 11:05, `implementer-maths` on `nt-355`: cut nt-037's per-step overhead; NT-354 is merged, so `custom_model.py` is free);
-   - NT-373 (P2: the probe changes gru_attention's trajectory; it matters for NT-356 and the harness's blame rule);
-   - P2: NT-338, NT-365 and NT-363 (all `preflight.py`, one at a time), NT-358, NT-369, NT-376, NT-319, NT-320;
-   - P3 follow-ups: NT-359, NT-361, NT-362, NT-364, NT-366, NT-368, NT-371, NT-375.
+   - NT-355 (P1): merged 20257183 with qa-deep PASS; its GPU timing waits for question G;
+   - NT-373 (P2, in progress since 14:25, `implementer-maths` on `nt-373`: the probe changes gru_attention's
+     trajectory);
+   - NT-338 (P2, repair round 1 since 15:00: the shared census, qa-deep FAIL on criterion 3);
+   - P2: NT-365 and NT-363 (`preflight.py`, after NT-338), NT-358 (after NT-338), NT-380, NT-382, NT-377, NT-378,
+     NT-369, NT-376, NT-319, NT-320;
+   - P3 follow-ups: NT-359, NT-361, NT-362, NT-364, NT-366, NT-368, NT-371, NT-375, NT-379, NT-381, NT-383.
 2. **Experimenter slot:**
    - NT-329's 9 range tests on a quiet machine (`lr_range_v2`; RUNBOOK "LR range test");
    - NT-356, `grad_share_*` thresholds on probe-on runs: the probe now trains on the GPU; read NT-373 first;
-   - NT-370 (v2's out-of-sample rate);
+   - NT-370 (v2's out-of-sample rate): ran (2.81 GPU-h); REPORT.md and qa-deep next;
    - NT-107's A/B (point 3), after NT-329, deterministic (D-082);
    - NT-336 and NT-355's timing after question G.
 3. **Lead:** review NT-329's measured band against today's defaults before any warning is acted on (QA estimates the
-   default's main LR may sit about 3× below the band's lower edge); decide whether v3 becomes the default monitor file.
+   default's main LR may sit about 3× below the band's lower edge); decide whether v3 becomes the default monitor file
+   (NT-370 recommends keeping v2; decided after its QA).

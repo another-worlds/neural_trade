@@ -1440,6 +1440,9 @@ included.
   - Under load, run the census tests apart from the suite at `-n 2`.
   - `scripts/golden_run.py` runs the preflight, which starts about 6 census subprocesses of about 2 GB each. Four golden
     verifies at once hit the limit (QA of NT-355, 2026-12-04): run golden verifies one at a time.
+  - GPU studies are hit too: 3 of NT-370's 24 GPU runs trained to the end and then failed in scoring with a
+    MemoryError while other agents' suites ran (2026-12-04). A memory guard before each launch (50 GB) reduced
+    this but did not prevent it.
 - **Concurrent training (NT-035, 2026-09-29):** at most 3 training processes at once (runs/experiments/gpu_measurements_v1/parallel_n.json); with 4, one crashed (0xC00000FD) and the rest ran at half speed.
 - **Determinism:** `TF_DETERMINISTIC_OPS=1`, set by `import neural_trade`, already enables op determinism in TF 2.10 (`enable_op_determinism()` adds nothing); same-seed GPU runs still differ (NT-074). A GPU-free check can read a median sm of about 40% from the desktop alone: judge by fb (memory).
 
