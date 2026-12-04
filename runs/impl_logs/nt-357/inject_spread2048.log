@@ -1,0 +1,373 @@
+f127d338dd3e47193f4f706021c6e1750d4a5273
+started 2026-12-04 03:28:59
+2026-12-04 03:29:13.569116: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+2026-12-04 03:29:13.572474: I tensorflow/stream_executor/cuda/cuda_diagnostics.cc:169] retrieving CUDA diagnostic information for host: WS028-STP
+2026-12-04 03:29:13.572643: I tensorflow/stream_executor/cuda/cuda_diagnostics.cc:176] hostname: WS028-STP
+2026-12-04 03:29:13.573379: I tensorflow/core/platform/cpu_feature_guard.cc:193] This TensorFlow binary is optimized with oneAPI Deep Neural Network Library (oneDNN) to use the following CPU instructions in performance-critical operations:  AVX AVX2
+To enable them in other operations, rebuild TensorFlow with the appropriate compiler flags.
+Starting enhanced model training with extended trend features...
+Dataset length after cleaning: 43500
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-11-10 07:29:00+00:00
+Sequences with extended trends: (43421, 60), (43421, 3), Extended: (43421, 3)
+[INFO] Dataset Statistics:
+   Total sequences: 43421
+   Train sequences: 30213 (batches/epoch: 119)
+   Val sequences:   2866   Cal sequences: 2866   (purge gap: 80 sequences, fold 5)
+   Test sequences:  7236 (batches: 29)
+Variance context (NT-306): sequences with missing history per block {'train': 1381, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 2048 training windows (std 0.0199..352.1, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 2048 training windows (std 0.2996..1.994)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 1424 masked training windows (702 up), |w| 0.1678, b -0.02644
+DIRECTION_SKIP_INIT logistic: h1 fitted on 1533 masked training windows (747 up), |w| 0.1875, b -0.04653
+DIRECTION_SKIP_INIT logistic: h2 fitted on 1612 masked training windows (805 up), |w| 0.1616, b -0.0006623
+[calib] Warm-up forward passes over 1/8 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/8 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.321099  1.0000 → 1.6722
+  λ_point        med=0.414618  1.0000 → 1.2951
+  λ_long         med=0.622148  1.0000 → 0.8631
+  λ_trend        med=0.468580  0.0000 → 0.0000
+  λ_dir          med=0.696080  1.0000 → 0.7714
+  λ_var          med=1.602377  1.0000 → 0.3351
+  λ_vol          med=0.316726  0.0000 → 0.1000
+  λ_crps         med=0.647414  1.0000 → 0.8294
+  λ_ece          med=0.087549  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=0.139485  0.1000 → 0.1000
+  λ_casimir      med=0.002905  0.1000 → 0.1000
+  λ_hd           med=1.144963  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.536953  d_global=1.0  warmup=1/8  sample=1/8  clamp=[0.1, 20.0]
+Training for 30 epochs...
+Training Progress:   0%|          | 0/30 [00:00<?, ?epoch/s]
+Epoch 1:   0%|          | 0/8 [00:00<?, ?batch/s][A
+Epoch 1:  12%|█▎        | 1/8 [01:14<08:44, 74.93s/batch][A
+Epoch 1:  25%|██▌       | 2/8 [01:17<03:13, 32.22s/batch][A
+Epoch 1:  38%|███▊      | 3/8 [01:19<01:32, 18.56s/batch][A
+Epoch 1:  50%|█████     | 4/8 [01:21<00:48, 12.15s/batch][A
+Epoch 1:  62%|██████▎   | 5/8 [01:24<00:25,  8.61s/batch][A
+Epoch 1:  75%|███████▌  | 6/8 [01:26<00:13,  6.53s/batch][A
+Epoch 1:  88%|████████▊ | 7/8 [01:29<00:05,  5.29s/batch][A
+Epoch 1: 100%|██████████| 8/8 [01:35<00:00,  5.57s/batch][A
+                                                         [ATraining Progress:   0%|          | 0/30 [02:04<?, ?epoch/s, Time: 124.1s | loss=6.5503 val_loss=5.6236]Training Progress:   3%|▎         | 1/30 [02:04<59:58, 124.10s/epoch, Time: 124.1s | loss=6.5503 val_loss=5.6236]Epoch 0: Indicator params logged to runs\impl_logs\nt-357\inject\20261203T222914Z-f127d338-dirty-096c1e2c-spread2048\indicator_params_history.csv
+
+Epoch 2:   0%|          | 0/8 [00:00<?, ?batch/s][A
+Epoch 2:  12%|█▎        | 1/8 [00:02<00:19,  2.80s/batch][A
+Epoch 2:  25%|██▌       | 2/8 [00:05<00:16,  2.83s/batch][A
+Epoch 2:  38%|███▊      | 3/8 [00:08<00:13,  2.66s/batch][A
+Epoch 2:  50%|█████     | 4/8 [00:10<00:10,  2.54s/batch][A
+Epoch 2:  62%|██████▎   | 5/8 [00:12<00:06,  2.22s/batch][A
+Epoch 2:  75%|███████▌  | 6/8 [00:13<00:04,  2.03s/batch][A
+Epoch 2:  88%|████████▊ | 7/8 [00:15<00:01,  1.90s/batch][A
+Epoch 2: 100%|██████████| 8/8 [00:17<00:00,  1.85s/batch][A
+                                                         [ATraining Progress:   3%|▎         | 1/30 [02:51<59:58, 124.10s/epoch, Time: 171.2s | loss=6.0907 val_loss=5.3202]Training Progress:   7%|▋         | 2/30 [02:51<36:47, 78.83s/epoch, Time: 171.2s | loss=6.0907 val_loss=5.3202] Epoch 1: Indicator params logged to runs\impl_logs\nt-357\inject\20261203T222914Z-f127d338-dirty-096c1e2c-spread2048\indicator_params_history.csv
+
+Epoch 3:   0%|          | 0/8 [00:00<?, ?batch/s][A
+Epoch 3:  12%|█▎        | 1/8 [00:02<00:15,  2.24s/batch][A
+Epoch 3:  25%|██▌       | 2/8 [00:04<00:13,  2.25s/batch][A
+Epoch 3:  38%|███▊      | 3/8 [00:06<00:11,  2.21s/batch][A
+Epoch 3:  50%|█████     | 4/8 [00:08<00:08,  2.21s/batch][A
+Epoch 3:  62%|██████▎   | 5/8 [00:10<00:06,  2.17s/batch][A
+Epoch 3:  75%|███████▌  | 6/8 [00:12<00:03,  1.98s/batch][A
+Epoch 3:  88%|████████▊ | 7/8 [00:14<00:01,  1.92s/batch][A
+Epoch 3: 100%|██████████| 8/8 [00:15<00:00,  1.81s/batch][A
+                                                         [ATraining Progress:   7%|▋         | 2/30 [03:16<36:47, 78.83s/epoch, Time: 196.4s | loss=5.9683 val_loss=4.9748]Training Progress:  10%|█         | 3/30 [03:16<24:26, 54.33s/epoch, Time: 196.4s | loss=5.9683 val_loss=4.9748]Epoch 2: Indicator params logged to runs\impl_logs\nt-357\inject\20261203T222914Z-f127d338-dirty-096c1e2c-spread2048\indicator_params_history.csv
+
+Epoch 4:   0%|          | 0/8 [00:00<?, ?batch/s][A
+Epoch 4:  12%|█▎        | 1/8 [00:01<00:11,  1.58s/batch][A
+Epoch 4:  25%|██▌       | 2/8 [00:03<00:10,  1.67s/batch][A
+Epoch 4:  38%|███▊      | 3/8 [00:05<00:08,  1.68s/batch][A
+Epoch 4:  50%|█████     | 4/8 [00:06<00:06,  1.74s/batch][A
+Epoch 4:  62%|██████▎   | 5/8 [00:08<00:05,  1.83s/batch][A
+Epoch 4:  75%|███████▌  | 6/8 [00:10<00:03,  1.93s/batch][A
+Epoch 4:  88%|████████▊ | 7/8 [00:13<00:01,  1.97s/batch][A
+Epoch 4: 100%|██████████| 8/8 [00:15<00:00,  1.99s/batch][A
+                                                         [ATraining Progress:  10%|█         | 3/30 [03:43<24:26, 54.33s/epoch, Time: 223.6s | loss=5.8334 val_loss=4.7952]Training Progress:  13%|█▎        | 4/30 [03:43<18:53, 43.60s/epoch, Time: 223.6s | loss=5.8334 val_loss=4.7952]
+Epoch 5:   0%|          | 0/8 [00:00<?, ?batch/s][A
+Epoch 5:  12%|█▎        | 1/8 [00:02<00:20,  2.90s/batch][A
+Epoch 5:  25%|██▌       | 2/8 [00:05<00:17,  2.99s/batch][A
+Epoch 5:  38%|███▊      | 3/8 [00:08<00:14,  2.85s/batch][A
+Epoch 5:  50%|█████     | 4/8 [00:11<00:11,  2.85s/batch][A
+Epoch 5:  62%|██████▎   | 5/8 [00:14<00:08,  2.90s/batch][A
+Epoch 5:  75%|███████▌  | 6/8 [00:17<00:05,  2.97s/batch][A
+Epoch 5:  88%|████████▊ | 7/8 [00:20<00:02,  2.98s/batch][A
+Epoch 5: 100%|██████████| 8/8 [00:23<00:00,  2.95s/batch][A
+                                                         [ATraining Progress:  13%|█▎        | 4/30 [04:21<18:53, 43.60s/epoch, Time: 261.4s | loss=5.7780 val_loss=4.6199]Training Progress:  17%|█▋        | 5/30 [04:21<17:18, 41.52s/epoch, Time: 261.4s | loss=5.7780 val_loss=4.6199]
+Epoch 6:   0%|          | 0/8 [00:00<?, ?batch/s][A
+Epoch 6:  12%|█▎        | 1/8 [00:02<00:17,  2.56s/batch][A
+Epoch 6:  25%|██▌       | 2/8 [00:05<00:15,  2.51s/batch][A
+Epoch 6:  38%|███▊      | 3/8 [00:08<00:13,  2.74s/batch][A
+Epoch 6:  50%|█████     | 4/8 [00:10<00:11,  2.76s/batch][A
+Epoch 6:  62%|██████▎   | 5/8 [00:13<00:07,  2.65s/batch][A
+Epoch 6:  75%|███████▌  | 6/8 [00:16<00:05,  2.67s/batch][A
+Epoch 6:  88%|████████▊ | 7/8 [00:18<00:02,  2.63s/batch][A
+Epoch 6: 100%|██████████| 8/8 [00:21<00:00,  2.63s/batch][A
+                                                         [ATraining Progress:  17%|█▋        | 5/30 [04:55<17:18, 41.52s/epoch, Time: 295.4s | loss=5.7036 val_loss=4.4380]Training Progress:  20%|██        | 6/30 [04:55<15:34, 38.96s/epoch, Time: 295.4s | loss=5.7036 val_loss=4.4380]Epoch 5: Params converged (score=0.901, mean=0.30%, slope=-0.06%/ep)
+
+Epoch 7:   0%|          | 0/8 [00:00<?, ?batch/s][A
+Epoch 7:  12%|█▎        | 1/8 [00:02<00:15,  2.26s/batch][A
+Epoch 7:  25%|██▌       | 2/8 [00:04<00:13,  2.18s/batch][A
+Epoch 7:  38%|███▊      | 3/8 [00:06<00:10,  2.17s/batch][A
+Epoch 7:  50%|█████     | 4/8 [00:08<00:08,  2.12s/batch][A
+Epoch 7:  62%|██████▎   | 5/8 [00:10<00:06,  2.21s/batch][A
+Epoch 7:  75%|███████▌  | 6/8 [00:13<00:04,  2.43s/batch][A
+Epoch 7:  88%|████████▊ | 7/8 [00:16<00:02,  2.51s/batch][A
+Epoch 7: 100%|██████████| 8/8 [00:18<00:00,  2.43s/batch][A
+                                                         [ATraining Progress:  20%|██        | 6/30 [05:28<15:34, 38.96s/epoch, Time: 328.8s | loss=5.6338 val_loss=4.3966]Training Progress:  23%|██▎       | 7/30 [05:28<14:14, 37.15s/epoch, Time: 328.8s | loss=5.6338 val_loss=4.3966]
+Epoch 8:   0%|          | 0/8 [00:00<?, ?batch/s][A
+Epoch 8:  12%|█▎        | 1/8 [00:02<00:17,  2.55s/batch][A
+Epoch 8:  25%|██▌       | 2/8 [00:04<00:14,  2.41s/batch][A
+Epoch 8:  38%|███▊      | 3/8 [00:07<00:12,  2.46s/batch][A
+Epoch 8:  50%|█████     | 4/8 [00:09<00:09,  2.45s/batch][A
+Epoch 8:  62%|██████▎   | 5/8 [00:12<00:07,  2.43s/batch][A
+Epoch 8:  75%|███████▌  | 6/8 [00:14<00:04,  2.40s/batch][A
+Epoch 8:  88%|████████▊ | 7/8 [00:16<00:02,  2.38s/batch][A
+Epoch 8: 100%|██████████| 8/8 [00:19<00:00,  2.38s/batch][A
+                                                         [ATraining Progress:  23%|██▎       | 7/30 [06:01<14:14, 37.15s/epoch, Time: 361.5s | loss=5.5612 val_loss=4.3444]Training Progress:  27%|██▋       | 8/30 [06:01<13:06, 35.74s/epoch, Time: 361.5s | loss=5.5612 val_loss=4.3444]
+Epoch 9:   0%|          | 0/8 [00:00<?, ?batch/s][A
+Epoch 9:  12%|█▎        | 1/8 [00:02<00:16,  2.30s/batch][A
+Epoch 9:  25%|██▌       | 2/8 [00:04<00:14,  2.38s/batch][A
+Epoch 9:  38%|███▊      | 3/8 [00:07<00:12,  2.56s/batch][A
+Epoch 9:  50%|█████     | 4/8 [00:09<00:09,  2.37s/batch][A
+Epoch 9:  62%|██████▎   | 5/8 [00:12<00:07,  2.57s/batch][A
+Epoch 9:  75%|███████▌  | 6/8 [00:15<00:05,  2.73s/batch][A
+Epoch 9:  88%|████████▊ | 7/8 [00:17<00:02,  2.60s/batch][A
+Epoch 9: 100%|██████████| 8/8 [00:20<00:00,  2.47s/batch][A
+                                                         [ATraining Progress:  27%|██▋       | 8/30 [06:34<13:06, 35.74s/epoch, Time: 394.3s | loss=5.4851 val_loss=4.2376]Training Progress:  30%|███       | 9/30 [06:34<12:10, 34.80s/epoch, Time: 394.3s | loss=5.4851 val_loss=4.2376]
+Epoch 10:   0%|          | 0/8 [00:00<?, ?batch/s][A
+Epoch 10:  12%|█▎        | 1/8 [00:02<00:17,  2.57s/batch][A
+Epoch 10:  25%|██▌       | 2/8 [00:04<00:14,  2.35s/batch][A
+Epoch 10:  38%|███▊      | 3/8 [00:07<00:12,  2.44s/batch][A
+Epoch 10:  50%|█████     | 4/8 [00:09<00:09,  2.43s/batch][A
+Epoch 10:  62%|██████▎   | 5/8 [00:12<00:07,  2.47s/batch][A
+Epoch 10:  75%|███████▌  | 6/8 [00:14<00:04,  2.49s/batch][A
+Epoch 10:  88%|████████▊ | 7/8 [00:17<00:02,  2.43s/batch][A
+Epoch 10: 100%|██████████| 8/8 [00:19<00:00,  2.42s/batch][A
+                                                          [ATraining Progress:  30%|███       | 9/30 [07:06<12:10, 34.80s/epoch, Time: 427.0s | loss=5.3537 val_loss=4.2557]Training Progress:  33%|███▎      | 10/30 [07:06<11:23, 34.15s/epoch, Time: 427.0s | loss=5.3537 val_loss=4.2557]
+Epoch 11:   0%|          | 0/8 [00:00<?, ?batch/s][A
+Epoch 11:  12%|█▎        | 1/8 [00:02<00:17,  2.56s/batch][A
+Epoch 11:  25%|██▌       | 2/8 [00:04<00:14,  2.37s/batch][A
+Epoch 11:  38%|███▊      | 3/8 [00:07<00:12,  2.56s/batch][A
+Epoch 11:  50%|█████     | 4/8 [00:10<00:10,  2.63s/batch][A
+Epoch 11:  62%|██████▎   | 5/8 [00:12<00:07,  2.44s/batch][A
+Epoch 11:  75%|███████▌  | 6/8 [00:14<00:04,  2.43s/batch][A
+Epoch 11:  88%|████████▊ | 7/8 [00:17<00:02,  2.37s/batch][A
+Epoch 11: 100%|██████████| 8/8 [00:19<00:00,  2.26s/batch][A
+                                                          [ATraining Progress:  33%|███▎      | 10/30 [07:37<11:23, 34.15s/epoch, Time: 457.1s | loss=5.2217 val_loss=4.1961]Training Progress:  37%|███▋      | 11/30 [07:37<10:25, 32.92s/epoch, Time: 457.1s | loss=5.2217 val_loss=4.1961]Epoch 10: Params converged (score=0.842, mean=0.47%, slope=+0.05%/ep)
+
+Epoch 12:   0%|          | 0/8 [00:00<?, ?batch/s][A
+Epoch 12:  12%|█▎        | 1/8 [00:01<00:12,  1.78s/batch][A
+Epoch 12:  25%|██▌       | 2/8 [00:03<00:10,  1.82s/batch][A
+Epoch 12:  38%|███▊      | 3/8 [00:05<00:09,  1.83s/batch][A
+Epoch 12:  50%|█████     | 4/8 [00:07<00:07,  1.87s/batch][A
+Epoch 12:  62%|██████▎   | 5/8 [00:09<00:05,  1.86s/batch][A
+Epoch 12:  75%|███████▌  | 6/8 [00:11<00:03,  1.85s/batch][A
+Epoch 12:  88%|████████▊ | 7/8 [00:12<00:01,  1.81s/batch][A
+Epoch 12: 100%|██████████| 8/8 [00:14<00:00,  1.85s/batch][A
+                                                          [ATraining Progress:  37%|███▋      | 11/30 [08:01<10:25, 32.92s/epoch, Time: 481.7s | loss=5.0823 val_loss=4.2372]Training Progress:  40%|████      | 12/30 [08:01<09:07, 30.40s/epoch, Time: 481.7s | loss=5.0823 val_loss=4.2372]
+Epoch 13:   0%|          | 0/8 [00:00<?, ?batch/s][A
+Epoch 13:  12%|█▎        | 1/8 [00:02<00:15,  2.28s/batch][A
+Epoch 13:  25%|██▌       | 2/8 [00:04<00:13,  2.27s/batch][A
+Epoch 13:  38%|███▊      | 3/8 [00:07<00:11,  2.37s/batch][A
+Epoch 13:  50%|█████     | 4/8 [00:09<00:09,  2.26s/batch][A
+Epoch 13:  62%|██████▎   | 5/8 [00:11<00:06,  2.24s/batch][A
+Epoch 13:  75%|███████▌  | 6/8 [00:13<00:04,  2.18s/batch][A
+Epoch 13:  88%|████████▊ | 7/8 [00:15<00:02,  2.15s/batch][A
+Epoch 13: 100%|██████████| 8/8 [00:18<00:00,  2.35s/batch][A
+                                                          [ATraining Progress:  40%|████      | 12/30 [08:33<09:07, 30.40s/epoch, Time: 513.3s | loss=4.9877 val_loss=4.2804]Training Progress:  43%|████▎     | 13/30 [08:33<08:42, 30.74s/epoch, Time: 513.3s | loss=4.9877 val_loss=4.2804]
+Epoch 14:   0%|          | 0/8 [00:00<?, ?batch/s][A
+Epoch 14:  12%|█▎        | 1/8 [00:02<00:16,  2.32s/batch][A
+Epoch 14:  25%|██▌       | 2/8 [00:05<00:15,  2.66s/batch][A
+Epoch 14:  38%|███▊      | 3/8 [00:08<00:13,  2.78s/batch][A
+Epoch 14:  50%|█████     | 4/8 [00:10<00:10,  2.53s/batch][A
+Epoch 14:  62%|██████▎   | 5/8 [00:12<00:07,  2.45s/batch][A
+Epoch 14:  75%|███████▌  | 6/8 [00:14<00:04,  2.40s/batch][A
+Epoch 14:  88%|████████▊ | 7/8 [00:17<00:02,  2.34s/batch][A
+Epoch 14: 100%|██████████| 8/8 [00:19<00:00,  2.38s/batch][A
+                                                          [ATraining Progress:  43%|████▎     | 13/30 [09:10<08:42, 30.74s/epoch, Time: 550.1s | loss=4.8376 val_loss=4.2431]Training Progress:  47%|████▋     | 14/30 [09:10<08:41, 32.58s/epoch, Time: 550.1s | loss=4.8376 val_loss=4.2431]
+Epoch 15:   0%|          | 0/8 [00:00<?, ?batch/s][A
+Epoch 15:  12%|█▎        | 1/8 [00:03<00:25,  3.57s/batch][A
+Epoch 15:  25%|██▌       | 2/8 [00:07<00:21,  3.50s/batch][A
+Epoch 15:  38%|███▊      | 3/8 [00:10<00:17,  3.48s/batch][A
+Epoch 15:  50%|█████     | 4/8 [00:13<00:13,  3.47s/batch][A
+Epoch 15:  62%|██████▎   | 5/8 [00:18<00:11,  3.71s/batch][A
+Epoch 15:  75%|███████▌  | 6/8 [00:22<00:07,  3.94s/batch][A
+Epoch 15:  88%|████████▊ | 7/8 [00:25<00:03,  3.73s/batch][A
+Epoch 15: 100%|██████████| 8/8 [00:29<00:00,  3.70s/batch][A
+                                                          [ATraining Progress:  47%|████▋     | 14/30 [09:57<08:41, 32.58s/epoch, Time: 597.3s | loss=4.5837 val_loss=4.6042]Training Progress:  50%|█████     | 15/30 [09:57<09:14, 36.98s/epoch, Time: 597.3s | loss=4.5837 val_loss=4.6042]
+Epoch 16:   0%|          | 0/8 [00:00<?, ?batch/s][A
+Epoch 16:  12%|█▎        | 1/8 [00:03<00:21,  3.13s/batch][A
+Epoch 16:  25%|██▌       | 2/8 [00:05<00:17,  2.94s/batch][A
+Epoch 16:  38%|███▊      | 3/8 [00:08<00:14,  2.99s/batch][A
+Epoch 16:  50%|█████     | 4/8 [00:12<00:13,  3.28s/batch][A
+Epoch 16:  62%|██████▎   | 5/8 [00:15<00:09,  3.24s/batch][A
+Epoch 16:  75%|███████▌  | 6/8 [00:18<00:05,  2.88s/batch][A
+Epoch 16:  88%|████████▊ | 7/8 [00:20<00:02,  2.85s/batch][A
+Epoch 16: 100%|██████████| 8/8 [00:23<00:00,  2.80s/batch][A
+                                                          [ATraining Progress:  50%|█████     | 15/30 [10:34<09:14, 36.98s/epoch, Time: 634.9s | loss=4.4064 val_loss=4.5056]Training Progress:  53%|█████▎    | 16/30 [10:34<08:40, 37.19s/epoch, Time: 634.9s | loss=4.4064 val_loss=4.5056]Epoch 15: Params plateau (score=0.717, mean=0.85%, slope=+0.04%/ep)
+
+Epoch 17:   0%|          | 0/8 [00:00<?, ?batch/s][A
+Epoch 17:  12%|█▎        | 1/8 [00:02<00:16,  2.29s/batch][A
+Epoch 17:  25%|██▌       | 2/8 [00:04<00:14,  2.38s/batch][A
+Epoch 17:  38%|███▊      | 3/8 [00:07<00:13,  2.61s/batch][A
+Epoch 17:  50%|█████     | 4/8 [00:10<00:10,  2.63s/batch][A
+Epoch 17:  62%|██████▎   | 5/8 [00:12<00:07,  2.47s/batch][A
+Epoch 17:  75%|███████▌  | 6/8 [00:14<00:04,  2.49s/batch][A
+Epoch 17:  88%|████████▊ | 7/8 [00:17<00:02,  2.44s/batch][A
+Epoch 17: 100%|██████████| 8/8 [00:19<00:00,  2.39s/batch][A
+                                                          [ATraining Progress:  53%|█████▎    | 16/30 [11:09<08:40, 37.19s/epoch, Time: 669.9s | loss=4.1753 val_loss=4.8438]Training Progress:  57%|█████▋    | 17/30 [11:09<07:54, 36.51s/epoch, Time: 669.9s | loss=4.1753 val_loss=4.8438]
+Epoch 18:   0%|          | 0/8 [00:00<?, ?batch/s][A
+Epoch 18:  12%|█▎        | 1/8 [00:03<00:22,  3.25s/batch][A
+Epoch 18:  25%|██▌       | 2/8 [00:06<00:20,  3.38s/batch][A
+Epoch 18:  38%|███▊      | 3/8 [00:09<00:16,  3.20s/batch][A
+Epoch 18:  50%|█████     | 4/8 [00:12<00:12,  3.10s/batch][A
+Epoch 18:  62%|██████▎   | 5/8 [00:15<00:09,  3.00s/batch][A
+Epoch 18:  75%|███████▌  | 6/8 [00:17<00:05,  2.71s/batch][A
+Epoch 18:  88%|████████▊ | 7/8 [00:19<00:02,  2.56s/batch][A
+Epoch 18: 100%|██████████| 8/8 [00:22<00:00,  2.45s/batch][A
+                                                          [ATraining Progress:  57%|█████▋    | 17/30 [11:49<07:54, 36.51s/epoch, Time: 709.2s | loss=4.1017 val_loss=4.7711]Training Progress:  60%|██████    | 18/30 [11:49<07:28, 37.35s/epoch, Time: 709.2s | loss=4.1017 val_loss=4.7711]
+Epoch 19:   0%|          | 0/8 [00:00<?, ?batch/s][A
+Epoch 19:  12%|█▎        | 1/8 [00:03<00:23,  3.36s/batch][A
+Epoch 19:  25%|██▌       | 2/8 [00:05<00:17,  2.93s/batch][A
+Epoch 19:  38%|███▊      | 3/8 [00:08<00:13,  2.76s/batch][A
+Epoch 19:  50%|█████     | 4/8 [00:10<00:10,  2.57s/batch][A
+Epoch 19:  62%|██████▎   | 5/8 [00:13<00:07,  2.47s/batch][A
+Epoch 19:  75%|███████▌  | 6/8 [00:15<00:05,  2.54s/batch][A
+Epoch 19:  88%|████████▊ | 7/8 [00:18<00:02,  2.54s/batch][A
+Epoch 19: 100%|██████████| 8/8 [00:20<00:00,  2.58s/batch][A
+                                                          [ATraining Progress:  60%|██████    | 18/30 [12:29<07:28, 37.35s/epoch, Time: 749.6s | loss=3.8562 val_loss=5.3349]Training Progress:  63%|██████▎   | 19/30 [12:29<07:01, 38.29s/epoch, Time: 749.6s | loss=3.8562 val_loss=5.3349]
+Epoch 20:   0%|          | 0/8 [00:00<?, ?batch/s][A
+Epoch 20:  12%|█▎        | 1/8 [00:03<00:21,  3.12s/batch][A
+Epoch 20:  25%|██▌       | 2/8 [00:06<00:19,  3.22s/batch][A
+Epoch 20:  38%|███▊      | 3/8 [00:09<00:15,  3.07s/batch][A
+Epoch 20:  50%|█████     | 4/8 [00:12<00:12,  3.16s/batch][A
+Epoch 20:  62%|██████▎   | 5/8 [00:15<00:09,  3.20s/batch][A
+Epoch 20:  75%|███████▌  | 6/8 [00:19<00:06,  3.31s/batch][A
+Epoch 20:  88%|████████▊ | 7/8 [00:23<00:03,  3.48s/batch][A
+Epoch 20: 100%|██████████| 8/8 [00:26<00:00,  3.38s/batch][A
+                                                          [ATraining Progress:  63%|██████▎   | 19/30 [13:13<07:01, 38.29s/epoch, Time: 793.4s | loss=3.7849 val_loss=4.9537]Training Progress:  67%|██████▋   | 20/30 [13:13<06:39, 39.92s/epoch, Time: 793.4s | loss=3.7849 val_loss=4.9537]
+Epoch 21:   0%|          | 0/8 [00:00<?, ?batch/s][A
+Epoch 21:  12%|█▎        | 1/8 [00:03<00:22,  3.26s/batch][A
+Epoch 21:  25%|██▌       | 2/8 [00:06<00:18,  3.09s/batch][A
+Epoch 21:  38%|███▊      | 3/8 [00:09<00:14,  2.99s/batch][A
+Epoch 21:  50%|█████     | 4/8 [00:12<00:12,  3.11s/batch][A
+Epoch 21:  62%|██████▎   | 5/8 [00:15<00:09,  3.04s/batch][A
+Epoch 21:  75%|███████▌  | 6/8 [00:18<00:06,  3.02s/batch][A
+Epoch 21:  88%|████████▊ | 7/8 [00:20<00:02,  2.87s/batch][A
+Epoch 21: 100%|██████████| 8/8 [00:23<00:00,  2.72s/batch][A
+                                                          [ATraining Progress:  67%|██████▋   | 20/30 [13:51<06:39, 39.92s/epoch, Time: 831.0s | loss=3.6700 val_loss=5.4154]Training Progress:  70%|███████   | 21/30 [13:51<05:53, 39.23s/epoch, Time: 831.0s | loss=3.6700 val_loss=5.4154]Epoch 20: Params plateau (score=0.817, mean=0.55%, slope=+0.02%/ep)
+
+Epoch 22:   0%|          | 0/8 [00:00<?, ?batch/s][A
+Epoch 22:  12%|█▎        | 1/8 [00:02<00:16,  2.39s/batch][A
+Epoch 22:  25%|██▌       | 2/8 [00:04<00:14,  2.42s/batch][A
+Epoch 22:  38%|███▊      | 3/8 [00:07<00:11,  2.34s/batch][A
+Epoch 22:  50%|█████     | 4/8 [00:09<00:09,  2.26s/batch][A
+Epoch 22:  62%|██████▎   | 5/8 [00:11<00:06,  2.20s/batch][A
+Epoch 22:  75%|███████▌  | 6/8 [00:13<00:04,  2.13s/batch][A
+Epoch 22:  88%|████████▊ | 7/8 [00:15<00:02,  2.13s/batch][A
+Epoch 22: 100%|██████████| 8/8 [00:17<00:00,  2.14s/batch][A
+                                                          [ATraining Progress:  70%|███████   | 21/30 [14:19<05:53, 39.23s/epoch, Time: 859.9s | loss=3.5243 val_loss=5.3772]Training Progress:  73%|███████▎  | 22/30 [14:19<04:49, 36.14s/epoch, Time: 859.9s | loss=3.5243 val_loss=5.3772]
+Epoch 23:   0%|          | 0/8 [00:00<?, ?batch/s][A
+Epoch 23:  12%|█▎        | 1/8 [00:02<00:14,  2.04s/batch][A
+Epoch 23:  25%|██▌       | 2/8 [00:04<00:12,  2.03s/batch][A
+Epoch 23:  38%|███▊      | 3/8 [00:06<00:10,  2.07s/batch][A
+Epoch 23:  50%|█████     | 4/8 [00:08<00:08,  2.02s/batch][A
+Epoch 23:  62%|██████▎   | 5/8 [00:10<00:05,  1.98s/batch][A
+Epoch 23:  75%|███████▌  | 6/8 [00:11<00:03,  1.95s/batch][A
+Epoch 23:  88%|████████▊ | 7/8 [00:13<00:01,  1.96s/batch][A
+Epoch 23: 100%|██████████| 8/8 [00:16<00:00,  2.01s/batch][A
+                                                          [ATraining Progress:  73%|███████▎  | 22/30 [14:46<04:49, 36.14s/epoch, Time: 886.8s | loss=3.4534 val_loss=5.4012]Training Progress:  77%|███████▋  | 23/30 [14:46<03:53, 33.35s/epoch, Time: 886.8s | loss=3.4534 val_loss=5.4012]
+Epoch 24:   0%|          | 0/8 [00:00<?, ?batch/s][A
+Epoch 24:  12%|█▎        | 1/8 [00:01<00:11,  1.70s/batch][A
+Epoch 24:  25%|██▌       | 2/8 [00:03<00:11,  1.84s/batch][A
+Epoch 24:  38%|███▊      | 3/8 [00:05<00:09,  1.97s/batch][A
+Epoch 24:  50%|█████     | 4/8 [00:07<00:08,  2.03s/batch][A
+Epoch 24:  62%|██████▎   | 5/8 [00:10<00:06,  2.14s/batch][A
+Epoch 24:  75%|███████▌  | 6/8 [00:12<00:04,  2.28s/batch][A
+Epoch 24:  88%|████████▊ | 7/8 [00:15<00:02,  2.35s/batch][A
+Epoch 24: 100%|██████████| 8/8 [00:17<00:00,  2.45s/batch][A
+                                                          [ATraining Progress:  77%|███████▋  | 23/30 [15:17<03:53, 33.35s/epoch, Time: 917.8s | loss=3.3085 val_loss=5.7505]Training Progress:  80%|████████  | 24/30 [15:17<03:15, 32.66s/epoch, Time: 917.8s | loss=3.3085 val_loss=5.7505]
+Epoch 25:   0%|          | 0/8 [00:00<?, ?batch/s][A
+Epoch 25:  12%|█▎        | 1/8 [00:02<00:17,  2.47s/batch][A
+Epoch 25:  25%|██▌       | 2/8 [00:04<00:14,  2.40s/batch][A
+Epoch 25:  38%|███▊      | 3/8 [00:07<00:12,  2.53s/batch][A
+Epoch 25:  50%|█████     | 4/8 [00:10<00:10,  2.52s/batch][A
+Epoch 25:  62%|██████▎   | 5/8 [00:12<00:07,  2.55s/batch][A
+Epoch 25:  75%|███████▌  | 6/8 [00:15<00:05,  2.63s/batch][A
+Epoch 25:  88%|████████▊ | 7/8 [00:17<00:02,  2.62s/batch][A
+Epoch 25: 100%|██████████| 8/8 [00:20<00:00,  2.64s/batch][A
+                                                          [ATraining Progress:  80%|████████  | 24/30 [15:56<03:15, 32.66s/epoch, Time: 956.2s | loss=3.1829 val_loss=5.8698]Training Progress:  83%|████████▎ | 25/30 [15:56<02:51, 34.37s/epoch, Time: 956.2s | loss=3.1829 val_loss=5.8698]
+Epoch 26:   0%|          | 0/8 [00:00<?, ?batch/s][A
+Epoch 26:  12%|█▎        | 1/8 [00:03<00:24,  3.55s/batch][A
+Epoch 26:  25%|██▌       | 2/8 [00:07<00:21,  3.60s/batch][A
+Epoch 26:  38%|███▊      | 3/8 [00:10<00:16,  3.37s/batch][A
+Epoch 26:  50%|█████     | 4/8 [00:13<00:13,  3.26s/batch][A
+Epoch 26:  62%|██████▎   | 5/8 [00:16<00:09,  3.22s/batch][A
+Epoch 26:  75%|███████▌  | 6/8 [00:19<00:06,  3.15s/batch][A
+Epoch 26:  88%|████████▊ | 7/8 [00:22<00:03,  3.12s/batch][A
+Epoch 26: 100%|██████████| 8/8 [00:25<00:00,  3.10s/batch][A
+                                                          [ATraining Progress:  83%|████████▎ | 25/30 [16:38<02:51, 34.37s/epoch, Time: 998.9s | loss=3.0557 val_loss=5.9564]Training Progress:  87%|████████▋ | 26/30 [16:38<02:27, 36.88s/epoch, Time: 998.9s | loss=3.0557 val_loss=5.9564]Epoch 25: Params plateau (score=0.788, mean=0.64%, slope=+0.01%/ep)
+
+Epoch 27:   0%|          | 0/8 [00:00<?, ?batch/s][A
+Epoch 27:  12%|█▎        | 1/8 [00:03<00:21,  3.11s/batch][A
+Epoch 27:  25%|██▌       | 2/8 [00:06<00:18,  3.02s/batch][A
+Epoch 27:  38%|███▊      | 3/8 [00:08<00:14,  2.97s/batch][A
+Epoch 27:  50%|█████     | 4/8 [00:11<00:10,  2.69s/batch][A
+Epoch 27:  62%|██████▎   | 5/8 [00:13<00:07,  2.51s/batch][A
+Epoch 27:  75%|███████▌  | 6/8 [00:15<00:04,  2.43s/batch][A
+Epoch 27:  88%|████████▊ | 7/8 [00:18<00:02,  2.60s/batch][A
+Epoch 27: 100%|██████████| 8/8 [00:21<00:00,  2.82s/batch][A
+                                                          [ATraining Progress:  87%|████████▋ | 26/30 [17:14<02:27, 36.88s/epoch, Time: 1034.3s | loss=2.8447 val_loss=6.6996]Training Progress:  90%|█████████ | 27/30 [17:14<01:49, 36.43s/epoch, Time: 1034.3s | loss=2.8447 val_loss=6.6996]
+Epoch 28:   0%|          | 0/8 [00:00<?, ?batch/s][A
+Epoch 28:  12%|█▎        | 1/8 [00:02<00:16,  2.36s/batch][A
+Epoch 28:  25%|██▌       | 2/8 [00:04<00:13,  2.27s/batch][A
+Epoch 28:  38%|███▊      | 3/8 [00:06<00:11,  2.29s/batch][A
+Epoch 28:  50%|█████     | 4/8 [00:09<00:09,  2.46s/batch][A
+Epoch 28:  62%|██████▎   | 5/8 [00:12<00:08,  2.78s/batch][A
+Epoch 28:  75%|███████▌  | 6/8 [00:15<00:05,  2.71s/batch][A
+Epoch 28:  88%|████████▊ | 7/8 [00:18<00:02,  2.70s/batch][A
+Epoch 28: 100%|██████████| 8/8 [00:21<00:00,  3.00s/batch][A
+                                                          [ATraining Progress:  90%|█████████ | 27/30 [17:53<01:49, 36.43s/epoch, Time: 1073.5s | loss=2.7555 val_loss=6.7942]Training Progress:  93%|█████████▎| 28/30 [17:53<01:14, 37.25s/epoch, Time: 1073.5s | loss=2.7555 val_loss=6.7942]
+Epoch 29:   0%|          | 0/8 [00:00<?, ?batch/s][A
+Epoch 29:  12%|█▎        | 1/8 [00:03<00:22,  3.15s/batch][A
+Epoch 29:  25%|██▌       | 2/8 [00:06<00:18,  3.13s/batch][A
+Epoch 29:  38%|███▊      | 3/8 [00:09<00:15,  3.16s/batch][A
+Epoch 29:  50%|█████     | 4/8 [00:12<00:13,  3.29s/batch][A
+Epoch 29:  62%|██████▎   | 5/8 [00:15<00:08,  2.99s/batch][A
+Epoch 29:  75%|███████▌  | 6/8 [00:18<00:05,  2.98s/batch][A
+Epoch 29:  88%|████████▊ | 7/8 [00:21<00:03,  3.01s/batch][A
+Epoch 29: 100%|██████████| 8/8 [00:24<00:00,  3.04s/batch][A
+                                                          [ATraining Progress:  93%|█████████▎| 28/30 [18:35<01:14, 37.25s/epoch, Time: 1115.2s | loss=2.7128 val_loss=6.8103]Training Progress:  97%|█████████▋| 29/30 [18:35<00:38, 38.61s/epoch, Time: 1115.2s | loss=2.7128 val_loss=6.8103]
+Epoch 30:   0%|          | 0/8 [00:00<?, ?batch/s][A
+Epoch 30:  12%|█▎        | 1/8 [00:03<00:26,  3.76s/batch][A
+Epoch 30:  25%|██▌       | 2/8 [00:06<00:19,  3.31s/batch][A
+Epoch 30:  38%|███▊      | 3/8 [00:09<00:14,  2.89s/batch][A
+Epoch 30:  50%|█████     | 4/8 [00:12<00:11,  2.93s/batch][A
+Epoch 30:  62%|██████▎   | 5/8 [00:15<00:09,  3.02s/batch][A
+Epoch 30:  75%|███████▌  | 6/8 [00:18<00:05,  2.98s/batch][A
+Epoch 30:  88%|████████▊ | 7/8 [00:21<00:02,  2.99s/batch][A
+Epoch 30: 100%|██████████| 8/8 [00:23<00:00,  2.91s/batch][A
+                                                          [ATraining Progress:  97%|█████████▋| 29/30 [19:15<00:38, 38.61s/epoch, Time: 1155.4s | loss=2.6610 val_loss=6.9637]Training Progress: 100%|██████████| 30/30 [19:15<00:00, 39.06s/epoch, Time: 1155.4s | loss=2.6610 val_loss=6.9637]Training Progress: 100%|██████████| 30/30 [19:16<00:00, 39.06s/epoch, Completed in 1156.9s]                       Training Progress: 100%|██████████| 30/30 [19:16<00:00, 38.56s/epoch, Completed in 1156.9s]
+
+=== Indicator Learning Summary ===
+Total epochs tracked: 30
+Parameters logged per epoch: ~430
+CSV saved to: runs\impl_logs\nt-357\inject\20261203T222914Z-f127d338-dirty-096c1e2c-spread2048\indicator_params_history.csv
+Final Convergence Score: 0.785
+Final Mean Change:    0.64%
+Final Std Change:     0.39%
+Final Slope:          -0.00%/ep  (decelerating)
+Serving the weights of epoch 11 of 30 (val_loss 4.1961): best validation epoch, restored after training (EarlyStopping did not stop the run: 30 epochs ran)
+model_checkpoint wrote the best-on-validation weights to runs\impl_logs\nt-357\inject\20261203T222914Z-f127d338-dirty-096c1e2c-spread2048\weights.h5
+Evaluating enhanced model...
+
+[Diagnostic: Prediction Statistics]
+  h0(10min): pred_mean=-20.215071, true_mean=6.296682 | pred_std=53.451294, true_std=196.112854
+         pred_range=[-247.949554, 273.337036], true_range=[-1111.039062, 964.484375]
+  h1(15min): pred_mean=-20.505199, true_mean=9.367965 | pred_std=77.516327, true_std=235.915863
+         pred_range=[-560.280518, 191.955490], true_range=[-1375.351562, 1133.867188]
+  h2(20min): pred_mean=-15.488062, true_mean=12.340815 | pred_std=112.710861, true_std=268.822662
+         pred_range=[-668.643616, 398.501190], true_range=[-1285.703125, 1363.625000]
+{"n_train_kept": 2048, "epochs": 30, "early": 30, "select": "spread", "patience": 30, "n_train_full": 30213, "n_train_used": 2048, "n_val": 2866, "fold_train_first": 0, "fold_train_last": 30212, "status": "done", "wall_s": 1305.9, "run_id": "20261203T222914Z-f127d338-dirty-096c1e2c-spread2048"}
+exit 0 at 2026-12-04 03:51:07

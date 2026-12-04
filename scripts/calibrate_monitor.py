@@ -17,7 +17,12 @@ What it does (CPU only, no training):
    stored values (it needs the output probe or the gradient probe) gets no threshold here; see ``--tiny``.
 4. With ``--write-yaml`` writes the thresholds file, then REPLAYS every healthy run against the file as written and
    reports each detector's false-alarm rate per population (``false_alarm_rates_replayed.*``). That replay, not the
-   derivation, is the rate.
+   derivation, is the rate. A file with layouts (NT-357, v3) is replayed with each run's layout, as the live callback
+   finds it, and its rates are also counted per layout.
+5. NT-357's per-layout rule (``layout_runs``, ``per_run_worst``, ``layout_rule``): for one layout's calibration runs,
+   each overfitting detector's threshold is the larger of its structural bound (``LAYOUT_STRUCTURAL``) and the soft
+   order statistic above, rounded outward. ``runs/impl_logs/nt-357/calibrate_v3.py`` applies it to write and check
+   v3.
 
     PYTHONPATH=<checkout>/src CUDA_VISIBLE_DEVICES=-1 python scripts/calibrate_monitor.py \\
         --runs <runs dir> --out runs/impl_logs/nt-327/calibration
@@ -54,6 +59,11 @@ STRUCTURAL = {
 #: no stored run carries the gradient probe: structural thresholds
 FIXED = {"grad_share_low": 1e-4, "grad_share_high": 0.95}
 STEP_FLOORS = {"loss_spike": 4.0, "divergence": 20.0}
+#: NT-357 (v3): the per-layout rule's structural bounds for the two overfitting detectors. gap_growth keeps
+#: STRUCTURAL's; val_far_below_baseline gets one (v1 had none): a quarter nat of validation direction BCE above the base
+#: rate's, what an uninformative head with a logit standard deviation of about 1.56 costs. Kept apart from STRUCTURAL
+#: so that a re-run of v1's or v2's calibration still writes its own file.
+LAYOUT_STRUCTURAL = {"gap_growth": STRUCTURAL["gap_growth"], "val_far_below_baseline": 0.25}
 
 
 def read_rows(path: Path) -> List[Dict[str, Any]]:
@@ -81,15 +91,30 @@ def is_healthy(rows: List[Dict[str, Any]]) -> bool:
     return True
 
 
-def run_context(run_dir: Path) -> Dict[str, float]:
+def stored_config(run_dir: Path):
+    """The run's Config as stored (NT-323's fill for keys it lacks); None when it cannot be read."""
     from neural_trade.core.config import Config
 
     try:
-        cfg = Config.from_stored_yaml(run_dir / "config.yaml")  # a stored run keeps its meaning (NT-323)
+        return Config.from_stored_yaml(run_dir / "config.yaml")  # a stored run keeps its meaning (NT-323)
     except Exception:
-        cfg = Config()
-    return {"period_lo": float(cfg.MOMENTUM_CLIP_MIN), "period_hi": float(cfg.momentum_clip_max),
-            "lam_lo": float(cfg.CALIB_LAMBDA_MIN), "lam_hi": float(cfg.CALIB_LAMBDA_MAX)}
+        return None
+
+
+def run_context(run_dir: Path, *, thresholds=None) -> Dict[str, Any]:
+    """The context MonitorCore needs for a stored run: its period and loss-weight bounds, and, when ``thresholds`` has
+    layouts (NT-357), the layout the run's stored Config is on (``layout``, None for none), as the live callback finds
+    it. A run whose config cannot be read gets the defaults' bounds and no layout (the defaults are a layout)."""
+    from neural_trade.core.config import Config
+    from neural_trade.training.monitor import match_layout
+
+    stored = stored_config(run_dir)
+    cfg = stored if stored is not None else Config()
+    ctx: Dict[str, Any] = {"period_lo": float(cfg.MOMENTUM_CLIP_MIN), "period_hi": float(cfg.momentum_clip_max),
+                           "lam_lo": float(cfg.CALIB_LAMBDA_MIN), "lam_hi": float(cfg.CALIB_LAMBDA_MAX)}
+    if thresholds is not None and thresholds.layouts:
+        ctx["layout"] = match_layout(thresholds.layouts, stored) if stored is not None else None
+    return ctx
 
 
 def replay_thresholds():
@@ -428,31 +453,106 @@ def verify_file(yaml_path: Path, runs_root: Path, out: Path) -> None:
     th = load_thresholds(yaml_path)
     counts: Dict[str, Dict[str, List[int]]] = {n: {"control_like": [0, 0], "hygiene": [0, 0], "all": [0, 0]}
                                                for n in EPOCH_DETECTORS}
+    #: NT-357: a file with layouts is also counted per layout ("(none)": a run on no listed layout)
+    by_layout: Dict[str, Dict[str, List[int]]] = {}
     for path in sorted(runs_root.rglob("metrics.jsonl")):
         rows = read_rows(path)
         if not is_healthy(rows):
             continue
         pop = population_of(path.parent)
-        core = MonitorCore(th, run_context(path.parent))
+        ctx = run_context(path.parent, thresholds=th)
+        core = MonitorCore(th, ctx)
         try:
             for r in rows:
                 core.observe_epoch(r)
         except HardAlarmError:
             pass
+        lay = str(ctx.get("layout") or "(none)")
         for name in EPOCH_DETECTORS:
             if name in core.values or name in core.fired:
                 for key in (pop, "all"):
                     counts[name][key][1] += 1
                     counts[name][key][0] += int(name in core.fired)
-    (out / "false_alarm_rates_replayed.json").write_text(json.dumps(
-        {"thresholds_sha256": th.sha256, "alpha": ALPHA, "counts": counts}, indent=1), encoding="utf-8")
+                if th.layouts:
+                    c = by_layout.setdefault(name, {}).setdefault(lay, [0, 0])
+                    c[1] += 1
+                    c[0] += int(name in core.fired)
+    rec = {"thresholds_sha256": th.sha256, "alpha": ALPHA, "counts": counts}
+    if th.layouts:
+        rec["counts_by_layout"] = by_layout
+    (out / "false_alarm_rates_replayed.json").write_text(json.dumps(rec, indent=1), encoding="utf-8")
     lines = [f"thresholds sha256 {th.sha256}", "", "| detector | severity | control-like | hygiene | all |", "|---|---|---|---|---|"]
+
+    def cell(c):
+        return "n/a" if not c[1] else "%d/%d (%.1f%%)" % (c[0], c[1], 100.0 * c[0] / c[1])
     for name, c in counts.items():
-        def cell(k, c=c):
-            return "n/a" if not c[k][1] else "%d/%d (%.1f%%)" % (c[k][0], c[k][1], 100.0 * c[k][0] / c[k][1])
-        lines.append(f"| {name} | {th.spec(name).get('severity')} | {cell('control_like')} | {cell('hygiene')} | {cell('all')} |")
+        lines.append(f"| {name} | {th.spec(name).get('severity')} | {cell(c['control_like'])} | {cell(c['hygiene'])} "
+                     f"| {cell(c['all'])} |")
+    if th.layouts:
+        names = sorted({lay for d in by_layout.values() for lay in d})
+        lines += ["", "Per layout (NT-357):", "", "| detector | " + " | ".join(names) + " |",
+                  "|---|" + "---|" * len(names)]
+        for name, d in by_layout.items():
+            lines.append(f"| {name} | " + " | ".join(cell(d.get(lay, [0, 0])) for lay in names) + " |")
     (out / "false_alarm_rates_replayed.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
+
+
+# ---------------------------------------------------------------------------------------- per-layout rule (NT-357)
+def layout_runs(runs_root: Path, thresholds) -> Dict[str, List[Path]]:
+    """Every healthy stored run under ``runs_root`` (``is_healthy``) by the layout of ``thresholds`` its stored Config
+    is on; a run on no listed layout is not returned."""
+    out: Dict[str, List[Path]] = {}
+    for path in sorted(runs_root.rglob("metrics.jsonl")):
+        if not (path.parent / "config.yaml").is_file() or not is_healthy(read_rows(path)):
+            continue
+        lay = run_context(path.parent, thresholds=thresholds).get("layout")
+        if lay is not None:
+            out.setdefault(lay, []).append(path.parent)
+    return out
+
+
+def per_run_worst(run_dirs: List[Path], names=tuple(LAYOUT_STRUCTURAL)) -> Dict[str, List[float]]:
+    """{detector: each run's worst value} over ``run_dirs`` (the same replay and statistic as ``main``), for the
+    runs on which the detector is evaluated."""
+    pool: Dict[str, List[float]] = {n: [] for n in names}
+    for d in run_dirs:
+        values = replay(read_rows(d / "metrics.jsonl"), run_context(d))
+        for n in names:
+            st = run_statistic(values, n)
+            if st is not None:
+                pool[n].append(st)
+    return pool
+
+
+def layout_rule(pool: Dict[str, List[float]], structural=None) -> Dict[str, Dict[str, Any]]:
+    """NT-357's rule for one layout's calibration runs: per detector the larger (gt) or smaller (lt) of its
+    structural bound and v1's soft order statistic (``derive``: at most floor(ALPHA n) per-run worst values beyond
+    it), rounded outward to 4 significant digits."""
+    structural = LAYOUT_STRUCTURAL if structural is None else structural
+    out: Dict[str, Dict[str, Any]] = {}
+    for name, values in pool.items():
+        op = op_of(name)
+        q = _bare_order_statistic(values, op)
+        bound = structural[name]
+        thr = bound if q is None else (max(q, bound) if op == "gt" else min(q, bound))
+        out[name] = {"op": op, "structural": bound, "order_statistic": q, "n_runs": len(values),
+                     "k": int(math.floor(ALPHA * len(values))),
+                     "binds": "structural bound" if thr == bound else "order statistic",
+                     "threshold": round_outward(thr, op),
+                     "median": float(np.median(values)) if values else None,
+                     "max": float(max(values)) if values else None}
+    return out
+
+
+def _bare_order_statistic(values: List[float], op: str) -> Optional[float]:
+    """``derive``'s soft order statistic (at most floor(ALPHA n) values beyond it) without a structural bound, which
+    ``layout_rule`` applies itself."""
+    if not values:
+        return None
+    k = int(math.floor(ALPHA * len(values)))
+    srt = sorted(values)
+    return float(srt[len(values) - 1 - k] if op == "gt" else srt[k])
 
 
 if __name__ == "__main__":

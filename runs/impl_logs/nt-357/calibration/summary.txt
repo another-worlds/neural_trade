@@ -1,0 +1,31 @@
+v3 sha256 4c9987b31555d55334ec36a4c502b426d1d60dd32ee893f5ec96cc309c1db34d; v2 sha256 325fb15963c7640ce57274ca0bb65d0b1fea2d8332893e561d81a8662e73b078
+file check problems: []
+rule check problems: []
+false-alarm target violations: []
+
+Per-layout rule (structural bound; order statistic; n; k; threshold; file):
+  reference gap_growth: 0.5; 0.08765; n=40; k=2; 0.5 (structural bound binds); file 0.5
+  reference val_far_below_baseline: 0.25; 0.06698; n=44; k=2; 0.25 (structural bound binds); file 0.25
+  binance_timed gap_growth: 0.5; 1.868; n=18; k=0; 1.868 (order statistic binds); file 1.868
+  binance_timed val_far_below_baseline: 0.25; 0.54; n=18; k=0; 0.5401 (order statistic binds); file 0.5401
+
+False alarms (fired / evaluated; limit floor(0.05 n)):
+  binance_timed_18_cells_v3: gap_growth 0/18 (limit 0); val_far_below_baseline 0/18 (limit 0)
+  reference_all_healthy_v3: gap_growth 0/40 (limit 2); val_far_below_baseline 0/44 (limit 2)
+  reference_all_healthy_v2: gap_growth 0/40 (limit 2); val_far_below_baseline 0/44 (limit 2)
+  binance_timed_all_healthy_v3: gap_growth 4/140 (limit 7); val_far_below_baseline 5/140 (limit 7)
+  binance_timed_held_out_funnel_hygiene_v3: gap_growth 2/24 (limit 1); val_far_below_baseline 2/24 (limit 1)
+  other layouts: 33 healthy runs, v3 differs from v2 on 0
+  every detector, information (v3 = v2 for all but the two above): binance_timed_18_cells_v3: ; reference_all_healthy_v3: p_up_collapsed 6/44
+
+Injected: impl_logs/nt-357/inject/20261203T220531Z-43c375b7-b000307b-short2048 (30 epochs, healthy True): {'n_train_kept': 2048, 'epochs': 30, 'early': 30, 'n_train_full': 30213, 'n_train_used': 2048, 'n_val': 2866, 'fold_train_first': 0, 'fold_train_last': 30212, 'status': 'done', 'wall_s': 1225.9, 'run_id': '20261203T220531Z-43c375b7-b000307b-short2048'}
+  v3 layout reference, thresholds {'gap_growth': 0.5, 'val_far_below_baseline': 0.25}, fired {'gap_growth': 'soft'}, worst {'gap_growth': 1.0287398758552704, 'val_far_below_baseline': 0.01434860263791323}, first firing epoch {'gap_growth': 7, 'val_far_below_baseline': None}
+  v2 fired {}, worst {'gap_growth': 1.0287398758552704, 'val_far_below_baseline': 0.01434860263791323}
+  live alarms [('gap_growth', 7, 0.7133491831959315), ('gap_growth', 8, 0.8779736710295315), ('gap_growth', 9, 1.0287398758552704), ('gap_growth', 10, 0.7941595691914274), ('gap_growth', 11, 0.6737441426224625)]; live equals the v3 replay: True
+  default early stopping (EARLY 6) would have run 10 epochs (best epoch 4): v3 fired {'gap_growth': 'soft'}, worst {'gap_growth': 1.0287398758552704, 'val_far_below_baseline': 0.011773423696822327}
+
+Injected: impl_logs/nt-357/inject/20261203T222914Z-f127d338-dirty-096c1e2c-spread2048 (30 epochs, healthy True): {'n_train_kept': 2048, 'epochs': 30, 'early': 30, 'select': 'spread', 'patience': 30, 'n_train_full': 30213, 'n_train_used': 2048, 'n_val': 2866, 'fold_train_first': 0, 'fold_train_last': 30212, 'status': 'done', 'wall_s': 1305.9, 'run_id': '20261203T222914Z-f127d338-dirty-096c1e2c-spread2048'}
+  v3 layout reference, thresholds {'gap_growth': 0.5, 'val_far_below_baseline': 0.25}, fired {'gap_growth': 'soft'}, worst {'gap_growth': 0.6214944210644936, 'val_far_below_baseline': 0.03915321621061182}, first firing epoch {'gap_growth': 27, 'val_far_below_baseline': None}
+  v2 fired {}, worst {'gap_growth': 0.6214944210644936, 'val_far_below_baseline': 0.03915321621061182}
+  live alarms [('gap_growth', 27, 0.6170271676992318), ('gap_growth', 28, 0.6214944210644936), ('gap_growth', 29, 0.5611708502265202)]; live equals the v3 replay: True
+  default early stopping (EARLY 6) would have run 17 epochs (best epoch 11): v3 fired {}, worst {'gap_growth': 0.28301434134847225, 'val_far_below_baseline': 0.004218576279886717}

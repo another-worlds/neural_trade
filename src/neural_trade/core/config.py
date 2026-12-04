@@ -54,8 +54,9 @@ STORED_CONFIG_FILL = {"DIRECTION_SKIP_INIT": "glorot", "DIRECTION_SKIP_STANDARDI
 #: The project root (``src/neural_trade/core/config.py`` -> the checkout), for the relative files below.
 _PROJECT_ROOT = Path(__file__).resolve().parents[3]
 #: The frozen training-monitor thresholds files that ``Config.MONITOR_THRESHOLDS`` names by version, relative to the
-#: project root (NT-327: v1; NT-333: v2; D-064, D-081). ``training/monitor.py`` pins each file's sha256.
-MONITOR_THRESHOLDS_FILES = {"v1": "configs/monitor_thresholds_v1.yaml", "v2": "configs/monitor_thresholds_v2.yaml"}
+#: project root (NT-327: v1; NT-333: v2; NT-357: v3; D-064, D-081). ``training/monitor.py`` pins each file's sha256.
+MONITOR_THRESHOLDS_FILES = {"v1": "configs/monitor_thresholds_v1.yaml", "v2": "configs/monitor_thresholds_v2.yaml",
+                            "v3": "configs/monitor_thresholds_v3.yaml"}
 
 
 def monitor_thresholds_file(value) -> Path:
@@ -873,10 +874,13 @@ class Config:
         "the frozen thresholds file the training monitor reads (NT-333, D-081; a frozen file never changes, D-064). "
         "'v2' (default): configs/monitor_thresholds_v2.yaml, calibrated on 18 healthy runs of the default network "
         "since NT-323. 'v1': configs/monitor_thresholds_v1.yaml, NT-327's, calibrated on 166 healthy stored runs. "
+        "'v3': configs/monitor_thresholds_v3.yaml (NT-357), v2 plus per-layout thresholds for the two overfitting "
+        "detectors (the reference and the Binance timed layout; any other layout keeps v2's values). "
         "Otherwise the path of another frozen .yaml file (a new version is a new file, named by the study that uses "
         "it), read as given when that file exists, else relative to the project root; a missing file is refused. "
-        "v1 and v2 have the same hard alarms; six soft thresholds differ. monitor.json records the file and its "
-        "sha256. A stored config without the key reads as 'v1', the file every earlier run used "
+        "v1, v2 and v3 have the same hard alarms; v2 differs from v1 in six soft thresholds. monitor.json records the "
+        "file, its sha256 and the run's layout. A stored config without the key reads as 'v1', the file every earlier "
+        "run used "
         "(STORED_CONFIG_FILL). Not part of a cell's resume identity (NT-083): the monitor changes no trained "
         "number.",
         unit="name")

@@ -1,0 +1,24 @@
+NT-357 addendum: written 2026-12-04 ~03:35, AFTER the pre-registered injected run and BEFORE this second one. v3 is
+unchanged (0975fdac); nothing here changes a threshold. The second injection was designed after seeing the first
+result, so it is post-hoc evidence, not part of the pre-registration.
+
+THE PRE-REGISTERED RESULT (runs/impl_logs/nt-357/inject/20261203T220531Z-43c375b7-b000307b-short2048)
+  The reference layout with its training block cut to its last 2,048 windows, 30 epochs, early stopping unable to stop
+  it, v3 live:
+  - gap_growth fired (soft, the reference threshold 0.5): epochs 7 to 11 written, values 0.713, 0.878, 1.029, 0.794,
+    0.674 (the cap is 5 lines). Under v2 (1.868) it would not have fired: the largest 3-epoch growth is 1.029.
+  - val_far_below_baseline did NOT fire: at most 0.0143 nats against 0.25. The target "both fire" is not met.
+  Why: the overfit sits in the variance and point heads (validation NLL 3.67 -> 13.1 while the train NLL falls 5.0 ->
+  0.5), while the direction head stays at the base rate on validation. The last 2,048 windows are 1.4 days of one
+  regime; the head memorises them (train gain up to 0.135 nats per horizon) but its outputs on the later validation
+  inputs stay near constant, so it is not confidently wrong there. The learning-rate schedule (PATIENCE 3) also halved
+  the rate from epoch 8, so after epoch 13 the run barely trained.
+
+THE SECOND INJECTION (post-hoc; aimed at the direction head)
+  The same layout and settings, with two changes:
+  - the 2,048 training windows are spread evenly across the whole training block (about every 15th window, the first
+    and the last included) instead of its last 1.4 days, so the memorised windows cover the regimes the validation
+    block resembles;
+  - PATIENCE 30, so the learning-rate schedule never lowers the rate (a run trained without its schedule).
+  Target: val_far_below_baseline fires (and gap_growth). If it does not, the report says val_far's sensitivity on the
+  reference layout is not shown, with this run's values.

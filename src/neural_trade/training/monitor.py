@@ -20,6 +20,15 @@ once and never tuned afterwards). ``Config.MONITOR_THRESHOLDS`` chooses it (NT-3
 :data:`THRESHOLDS_FILES` (``v2`` by default; a stored config without the key reads as ``v1``) or the path of another
 frozen file. The run directory's ``monitor.json`` records the file, its version and its sha256.
 
+A file may also name LAYOUTS (NT-357; v3 does): each is the Config keys that fix the data, its blocks, the window,
+the horizons, the batch and the shuffling (:func:`match_layout`), and a detector may carry a threshold per layout
+(``layout_thresholds``). At ``on_train_begin`` the callback matches the run's Config against the file's layouts; a
+detector then uses its layout's threshold, or its top-level ``threshold`` when the run is on no listed layout or the
+detector has no entry for it. ``monitor.json`` records the layout (``null`` for none). A file without layouts (v1, v2)
+behaves exactly as before. Why: the healthy level of the overfitting detectors is a property of the layout (healthy
+runs on the Binance timed layout overfit hard in their early-stopping patience epochs, on the reference layout they
+barely do), so one value cannot be both quiet on one and able to fire on the other.
+
 The mode of one run is ``Config.MONITOR_MODE`` (NT-334): ``on`` (default) as above; ``soft`` runs the same detectors
 and records every alarm, but a hard alarm is written with severity ``soft`` (its detail says it was hard) and never
 stops the run; ``off`` builds no monitor (:func:`build_monitor` returns ``None``), so the run has no callback and no
@@ -70,7 +79,10 @@ THRESHOLDS_FILES: Dict[str, Path] = {v: monitor_thresholds_file(v) for v in MONI
 #: tests/test_training_monitor.py). Bytes that differ are not that version: :func:`load_thresholds` warns, and the
 #: run records no version for them.
 FROZEN_SHA256 = {"v1": "98abc36410c1e44ac0445a632d16ec663fde154340aaff3214fd2d5552d6cd5a",
-                 "v2": "325fb15963c7640ce57274ca0bb65d0b1fea2d8332893e561d81a8662e73b078"}
+                 "v2": "325fb15963c7640ce57274ca0bb65d0b1fea2d8332893e561d81a8662e73b078",
+                 # NT-357: v2 plus per-layout thresholds for gap_growth and val_far_below_baseline
+                 # (runs/impl_logs/nt-357/thresholds_v3.sha256)
+                 "v3": "4c9987b31555d55334ec36a4c502b426d1d60dd32ee893f5ec96cc309c1db34d"}
 #: The default file
 THRESHOLDS_FILE = THRESHOLDS_FILES[DEFAULT_THRESHOLDS]
 #: ``val_far_below_baseline`` on each version's healthy calibration runs, in nats above the base-rate BCE: the median
@@ -81,6 +93,10 @@ THRESHOLDS_FILE = THRESHOLDS_FILES[DEFAULT_THRESHOLDS]
 #: those runs and the per-run one from each calibration's calibration_thresholds.json. A file not listed here has no
 #: recorded levels, and the alarm's cause says so.
 VAL_BASELINE_HEALTHY = {"v1": (0.0620, 0.1925), "v2": (0.0330, 0.2912)}
+#: The same two levels for a file with layouts, per (version, layout): the calibration runs of that layout (NT-357,
+#: v3: reference = the 44 of the layout's 54 healthy stored runs that evaluate the detector; binance_timed = v2's 18
+#: cells, so v2's levels). A run on no listed layout has no recorded levels, and the alarm's cause says so.
+VAL_BASELINE_HEALTHY_BY_LAYOUT = {("v3", "reference"): (0.0201, 0.0348), ("v3", "binance_timed"): (0.0330, 0.2912)}
 _EPS = 1e-12
 #: Config.MONITOR_MODE values (NT-334): "on" (hard alarms stop the run), "soft" (none does), "off" (no monitor)
 MONITOR_MODES = ("on", "soft", "off")
@@ -137,8 +153,26 @@ class Thresholds:
     def max_alarms_per_detector(self) -> int:
         return max(1, int(self.data.get("max_alarms_per_detector", 5)))
 
-    def spec(self, name: str) -> Dict[str, Any]:
-        return dict((self.data.get("detectors") or {}).get(name) or {})
+    @property
+    def layouts(self) -> Dict[str, Dict[str, Any]]:
+        """The file's layouts (NT-357): name -> the Config keys and values that define it, in file order; {} for a
+        file without them (v1, v2)."""
+        return {str(k): dict(v or {}) for k, v in (self.data.get("layouts") or {}).items()}
+
+    def spec(self, name: str, *, layout: Optional[str] = None) -> Dict[str, Any]:
+        """Detector ``name``'s entry. With ``layout``, its ``threshold`` is that layout's value when the detector has
+        one (``layout_thresholds``), else the top-level value; without, the entry as written."""
+        s = dict((self.data.get("detectors") or {}).get(name) or {})
+        if layout is not None:
+            by_layout = s.get("layout_thresholds") or {}
+            if layout in by_layout and by_layout[layout] is not None:
+                s["threshold"] = by_layout[layout]
+        return s
+
+    def has_layout_threshold(self, name: str, layout: Optional[str]) -> bool:
+        """Whether detector ``name``'s threshold on ``layout`` is that layout's own value (not the top-level one)."""
+        by_layout = self.spec(name).get("layout_thresholds") or {}
+        return layout is not None and by_layout.get(layout) is not None
 
 
 def load_thresholds(path=None) -> Thresholds:
@@ -156,6 +190,47 @@ def load_thresholds(path=None) -> Thresholds:
                      "frozen (D-064)", spec, p, sha, FROZEN_SHA256[spec])
     return Thresholds(data=yaml.safe_load(raw.decode("utf-8")) or {}, sha256=sha, path=str(p.resolve()),
                       version=version)
+
+
+# --------------------------------------------------------------------------- layouts (NT-357)
+def _file_name(value) -> str:
+    return re.split(r"[\\/]", str(value))[-1]
+
+
+def _same_value(key: str, want, got) -> bool:
+    """One layout key: ``CSV_PATH`` by file name (a run names the file relative to a notebook, a checkout or a data
+    folder); None only as None; numbers by value (43200 equals 43200.0); lists element by element; else equality."""
+    if key == "CSV_PATH":
+        return want is not None and got is not None and _file_name(got) == _file_name(want)
+    if want is None or got is None:
+        return want is None and got is None
+    if isinstance(want, bool) or isinstance(got, bool):
+        return isinstance(want, bool) and isinstance(got, bool) and want == got
+    if isinstance(want, (int, float)):
+        if not isinstance(got, (int, float, np.integer, np.floating)):
+            return False
+        return math.isclose(float(want), float(got), rel_tol=1e-9, abs_tol=1e-12)
+    if isinstance(want, (list, tuple)):
+        return (isinstance(got, (list, tuple)) and len(want) == len(got)
+                and all(_same_value("", a, b) for a, b in zip(want, got)))
+    return want == got
+
+
+def match_layout(layouts: Mapping[str, Mapping[str, Any]], config) -> Optional[str]:
+    """The first of a thresholds file's ``layouts`` whose every key equals ``config``'s value (a Config, or a mapping
+    such as a stored config.yaml read as a dict; a key it lacks reads as None), compared by :func:`_same_value`. None
+    when nothing matches, when there are no layouts or no config, or for a layout with no keys."""
+    if not layouts or config is None:
+        return None
+    if isinstance(config, Mapping):
+        value_of = config.get
+    else:
+        def value_of(key):
+            return getattr(config, key, None)
+    for name, keys in layouts.items():
+        if keys and all(_same_value(str(k), v, value_of(str(k))) for k, v in keys.items()):
+            return str(name)
+    return None
 
 
 # --------------------------------------------------------------------------- detectors (pure)
@@ -458,19 +533,25 @@ STEP_DETECTORS: Dict[str, DetectorInfo] = {
 ALL_DETECTORS: Dict[str, DetectorInfo] = {**STEP_DETECTORS, **EPOCH_DETECTORS}
 
 
-def detector_cause(name: str, thresholds: Optional[Thresholds] = None) -> str:
+def detector_cause(name: str, thresholds: Optional[Thresholds] = None, *, layout: Optional[str] = None) -> str:
     """The likely cause an alarm of ``name`` records under ``thresholds``: the detector's text, and for
     ``val_far_below_baseline`` also the healthy levels of the file in use (:data:`VAL_BASELINE_HEALTHY`), named by that
-    file, since a typical healthy epoch sits well below a run's worst epoch and both differ per calibration."""
+    file, since a typical healthy epoch sits well below a run's worst epoch and both differ per calibration. A file with
+    layouts (NT-357) quotes the levels of the run's ``layout`` (:data:`VAL_BASELINE_HEALTHY_BY_LAYOUT`) and names it."""
     info = ALL_DETECTORS[name]
     if name != "val_far_below_baseline":
         return info.cause
     file = (thresholds.file if thresholds is not None else None) or "this thresholds set"
-    levels = VAL_BASELINE_HEALTHY.get(thresholds.version or "") if thresholds is not None else None
+    if thresholds is not None and thresholds.layouts:
+        where = f"{file} on layout '{layout}'" if layout is not None else f"{file} on a run of no listed layout"
+        levels = VAL_BASELINE_HEALTHY_BY_LAYOUT.get((thresholds.version or "", layout or ""))
+    else:
+        where = file
+        levels = VAL_BASELINE_HEALTHY.get(thresholds.version or "") if thresholds is not None else None
     if levels is None:
-        return f"{info.cause} (no healthy levels are recorded for {file})"
+        return f"{info.cause} (no healthy levels are recorded for {where})"
     typical, worst = levels
-    return (f"{info.cause} (on the healthy calibration runs of {file} a typical epoch sits {typical:+.2f} nats above "
+    return (f"{info.cause} (on the healthy calibration runs of {where} a typical epoch sits {typical:+.2f} nats above "
             f"it, and the median run's worst epoch {worst:+.2f})")
 
 
@@ -480,7 +561,8 @@ def _fires(value: float, op: str, thr: float) -> bool:
 
 class MonitorCore:
     """The detectors and their state; no TensorFlow, no files. ``context`` carries the run's bounds:
-    ``period_lo``, ``period_hi``, ``lam_lo``, ``lam_hi``."""
+    ``period_lo``, ``period_hi``, ``lam_lo``, ``lam_hi``, and ``layout``: the thresholds file's layout the run is on
+    (:func:`match_layout`; NT-357), whose thresholds the detectors that have one then use."""
 
     def __init__(self, thresholds: Thresholds, context: Optional[Mapping[str, Any]] = None, *, log: Optional[AlarmLog] = None,
                  mode: str = DEFAULT_MONITOR_MODE):
@@ -488,8 +570,10 @@ class MonitorCore:
             raise ValueError(f"MonitorCore mode must be 'on' or 'soft' ('off' builds no monitor), got {mode!r}")
         self.mode = mode
         self.th = thresholds
-        self.causes: Dict[str, str] = {n: detector_cause(n, thresholds) for n in ALL_DETECTORS}
         self.ctx = dict(context or {})
+        layout = self.ctx.get("layout")
+        self.layout: Optional[str] = None if layout is None else str(layout)
+        self.causes: Dict[str, str] = {n: detector_cause(n, thresholds, layout=self.layout) for n in ALL_DETECTORS}
         self.log = log if log is not None else AlarmLog(None)
         self.history: List[Dict[str, Any]] = []
         self.step = 0
@@ -504,13 +588,15 @@ class MonitorCore:
         self.step_values: Dict[str, List[float]] = {"loss_spike": [], "divergence": []}   # per observation
 
     def _spec(self, name: str):
-        s = self.th.spec(name)
+        s = self.th.spec(name, layout=self.layout)
         info = ALL_DETECTORS[name]
         if not s or s.get("threshold") is None or s.get("enabled") is False:
             return None
         return s, info
 
     def _raise(self, name, severity, value, thr, info, detail, op) -> Alarm:
+        if self.th.has_layout_threshold(name, self.layout):     # NT-357: say whose threshold it is
+            detail = f"{detail} [the threshold of layout '{self.layout}']"
         if severity == HARD and self.mode == "soft":      # NT-334: recorded, never stops the run
             severity = SOFT
             detail = f"{detail} [hard in the thresholds file; recorded as soft under MONITOR_MODE 'soft']"
@@ -674,6 +760,14 @@ class TrainingMonitor(tf.keras.callbacks.Callback):
     # -- setup
     def on_train_begin(self, logs=None):
         ctx = _bounds_of(self.model)
+        # NT-357: the file's layout this run is on, from the model's Config (None without layouts or without a match;
+        # telemetry: a failure to match only leaves the run on no layout, with v2's values in v3)
+        try:
+            ctx["layout"] = match_layout(self.thresholds.layouts, getattr(self.model, "config", None))
+        except Exception:
+            ctx["layout"] = None
+            _log.warning("TrainingMonitor: the run's layout was not matched; the top-level thresholds apply",
+                         exc_info=True)
         self.core = MonitorCore(self.thresholds, ctx, log=self.log, mode=self.mode)
         self._build_probe()
         self._batches = 0
@@ -681,12 +775,17 @@ class TrainingMonitor(tf.keras.callbacks.Callback):
             try:
                 self.log.path.parent.mkdir(parents=True, exist_ok=True)
                 # the thresholds in use (NT-333): the frozen version, the file (relative to the project root when it
-                # is inside it, so the record reads the same on another machine), the full path and the sha256
+                # is inside it, so the record reads the same on another machine), the full path and the sha256; the
+                # layout (NT-357) and the thresholds it gives the detectors that have one
+                layout = self.core.layout
+                by_layout = {n: self.thresholds.spec(n, layout=layout)["threshold"] for n in ALL_DETECTORS
+                             if self.thresholds.has_layout_threshold(n, layout)}
                 (self.log.path.parent / "monitor.json").write_text(json.dumps(
                     {"run_id": self.run_id, "mode": self.mode, "thresholds": self.thresholds.version,
                      "thresholds_file": self.thresholds.file, "thresholds_path": self.thresholds.path,
                      "thresholds_sha256": self.thresholds.sha256, "every_steps": self._every,
-                     "probe_samples": 0 if self.probe_x is None else int(len(self.probe_x))}, indent=2),
+                     "probe_samples": 0 if self.probe_x is None else int(len(self.probe_x)),
+                     "layout": layout, "layout_thresholds": by_layout}, indent=2),
                     encoding="utf-8")
             except Exception:
                 _log.warning("TrainingMonitor: monitor.json not written", exc_info=True)
@@ -902,6 +1001,6 @@ def build_monitor(config=None, run_dir=None, *, val_x=None, val_y=None, run_id=N
 
 
 __all__ = ["DEFAULT_MONITOR_MODE", "MONITOR_MODES", "monitor_mode_of", "LOG10_SIGMA_EDGES", "PROBE_FILE", "P_UP_EDGES", "STEPS_FILE", "ALL_DETECTORS", "EPOCH_DETECTORS", "STEP_DETECTORS", "HardAlarmError", "MonitorCore", "Skip",
-           "Thresholds", "TrainingMonitor", "build_monitor", "load_thresholds",
+           "Thresholds", "TrainingMonitor", "build_monitor", "load_thresholds", "match_layout",
            "DEFAULT_THRESHOLDS", "FROZEN_SHA256", "THRESHOLDS_FILE", "THRESHOLDS_FILES", "VAL_BASELINE_HEALTHY",
-           "detector_cause", "monitor_thresholds_of"]
+           "VAL_BASELINE_HEALTHY_BY_LAYOUT", "detector_cause", "monitor_thresholds_of"]

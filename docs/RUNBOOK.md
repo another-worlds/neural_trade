@@ -883,11 +883,41 @@ learning-rate change (what an autopilot may do is STATUS question F).
   ones and the cadence are equal (a test pins both). `grad_share_*` keep v1's structural values, because
   `PROBE_GRADIENTS: true` fails on the GPU (NT-356 calibrates them after NT-354). SPEC, numbers and limits:
   `runs/experiments/monitor_v2/REPORT.md`.
+- **v3** (NT-357; opt in with `MONITOR_THRESHOLDS: v3`, the default stays v2 until the lead decides):
+  `configs/monitor_thresholds_v3.yaml`, sha256 `4c9987b31555d55334ec36a4c502b426d1d60dd32ee893f5ec96cc309c1db34d`.
+  - **What it adds to v2:** per-layout thresholds for the two overfitting detectors, `gap_growth` and
+    `val_far_below_baseline` (each detector's `layout_thresholds`); every other entry is v2's. Their healthy level is a
+    property of the layout: healthy runs on the Binance timed layout overfit hard in their early-stopping patience
+    epochs, on the reference layout they barely do. So v2's 1.868 and 0.5401 could never fire on the reference layout,
+    where the default network's full-length runs reach 0.18 and 0.10 at worst.
+  - **Layouts:** the file's `layouts` section names each by the Config keys that fix the data, its blocks, the window,
+    the horizons, the batch and the shuffling. A run is on a layout when every listed key equals its Config's (`CSV_PATH`
+    by file name); the fold index, the seed, the learning rate, the epochs, early stopping and the model are not part of
+    it. The callback matches at the start of training (`training.monitor.match_layout`) and writes `layout` and
+    `layout_thresholds` into `monitor.json`; an alarm's detail says "the threshold of layout '...'".
+  - **Values:** reference 0.5 and 0.25 (the structural bounds bind); binance_timed 1.868 and 0.5401 (v2's calibration
+    binds); a run on no listed layout keeps v2's values, so v3 behaves as v2 there.
+  - **Rule** (pre-registered in `runs/impl_logs/nt-357/target.txt`): per layout, the larger of the detector's structural
+    bound (`calibrate_monitor.LAYOUT_STRUCTURAL`: 0.5, and 0.25 nats, what an uninformative direction head with a
+    logit sd of about 1.56 costs) and v1's soft order statistic over the layout's healthy runs
+    (`calibrate_monitor.layout_rule`). `runs/impl_logs/nt-357/calibrate_v3.py` checks the file against it and counts the
+    false alarms per layout (`runs/impl_logs/nt-357/calibration/`).
+  - **Evidence** (`runs/impl_logs/nt-357/calibration/summary.txt`). False alarms of the two detectors: 0 of 18 on
+    NT-333's cells; 0 of 40 and 0 of 44 on the healthy stored reference runs. On every healthy run of another layout v3
+    fires where v2 does. Two injected overfits on the reference layout (CPU, `runs/impl_logs/nt-357/inject/`) fire
+    `gap_growth`; v2 would not. The first, pre-registered, has its training block cut to its last 2,048 windows and
+    trains 30 epochs without early stopping; it fires from epoch 7, inside where the default early stopping would have
+    stopped it. **`val_far_below_baseline` fired on neither:** when the direction head memorises a small block, it
+    stays within 0.04 nats of the base rate on validation, below the healthy full-length runs' 0.085-0.099. So its
+    sensitivity on the reference layout is not shown.
+  - **A new layout or a new detector calibration is a new file** (v4, ...): copy v3, keep its layouts, and add the
+    layout's keys and thresholds from its healthy runs by the same rule. NT-356's v4 (`grad_share_*`) starts from v3.
 - **The cause of `val_far_below_baseline`** quotes the healthy levels of the file in use, both nats above the base-rate
   BCE: a typical epoch (the median over every evaluated epoch) and the median run's worst epoch. v1: +0.06 and +0.19
   (NT-327's 157 runs that evaluate it); v2: +0.03 and +0.29 (its 18 cells). They live in
   `training.monitor.VAL_BASELINE_HEALTHY`, which a test recomputes from both calibration sets; a file without recorded
-  levels says so.
+  levels says so. v3 quotes the levels of the run's layout (`VAL_BASELINE_HEALTHY_BY_LAYOUT`): reference +0.02 and +0.03
+  (its 44 healthy runs that evaluate it), binance_timed v2's; a run on no listed layout has none.
 - **Recalibrating (a new version only).** v2 was made by `runs/experiments/monitor_v2/calibrate_v2.py`. It calls this
   script's functions on an explicit list of cells and feeds `tiny_rule` the cells' own `probe.jsonl` and `steps.jsonl`.
   `PYTHONPATH=<checkout>/src CUDA_VISIBLE_DEVICES=-1 python scripts/calibrate_monitor.py --runs runs --out <dir>` replays

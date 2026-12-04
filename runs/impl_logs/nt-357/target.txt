@@ -1,0 +1,57 @@
+NT-357 pre-registration: written 2026-12-04 ~03:00, base remediation/plan 3022fbff, before the v3 file, before any
+injected run and before any code reads a layout. Nothing below changes after the injected runs.
+
+THE PROBLEM
+  v2 sets gap_growth at 1.868 and val_far_below_baseline at 0.5401, the worst of NT-333's 18 cells on the Binance
+  timed layout. On the reference layout the default network's full-length runs reach 0.182 and 0.0992 at worst
+  (runs/20261202T122410Z-55554c6f-dirty-09778eb4, 16 epochs; runs/20261202T223511Z-0d2047cd-dirty-09778eb4, 9
+  epochs: 0.0468 and 0.0849). Under v2 neither detector can fire there.
+
+WHY PER LAYOUT (survey of every healthy stored run, before this file)
+  Healthy runs on the Binance timed layout overfit hard in their early-stopping patience epochs: on the 140 that run
+  at least 4 epochs the train direction BCE falls up to 0.42 nats per horizon below the base rate (median of the
+  per-run best 0.21) while the validation one rises about as much; on the reference layout they barely do (at most
+  0.11). Within-run normalisations tried on all healthy stored runs did not equalise the layouts: Prechelt's
+  generalisation loss (V / best V - 1, per-run worst: Binance median 0.24, max 0.68; reference max 0.17), his PQ
+  (GL over the training progress of the last 3 epochs: reference p95 12.8, Binance p95 5.8), the validation direction
+  excess at the epochs early stopping would serve (Binance p95 0.26, reference max 0.08), and the validation excess
+  over the train gain (median 1.2 on Binance, 1.7 on the 5 reference runs where it is defined: memorisation costs as
+  much on both, so it cannot tell a healthy run from an overfit one). So the healthy level is a property of the
+  layout, and the threshold must be one too.
+
+THE RULE (v3 = v2 plus per-layout thresholds for gap_growth and val_far_below_baseline)
+  A layout: the Config keys that fix the data, its blocks, the window, the horizons, the batch and the shuffling
+  (the file's "layouts" section). A run is on a layout when every listed key equals its Config's (CSV_PATH by file
+  name). The fold index, the seed, the learning rate, the epochs, early stopping and the model are not part of it,
+  so a run that overfits because of them is judged against its layout.
+  Per layout L and detector d (both gt): threshold = round_outward(max(S_d, Q_L,d)), where
+    S_gap_growth = 0.5 (NT-327's structural bound, scripts/calibrate_monitor.py STRUCTURAL),
+    S_val_far_below_baseline = 0.25 nats (new, structural: the validation direction BCE a quarter nat above the
+      base rate's, what an uninformative head with a logit standard deviation of about 1.56 costs, P(up) mostly
+      0.17-0.83 on a target it cannot predict; the detector's text says FAR worse than the base-rate predictor),
+    Q_L,d = v1's soft order statistic over L's calibration runs (at most floor(0.05 n) per-run worst values
+      beyond it).
+  Calibration runs: reference = every healthy stored run on the layout in this checkout (calibrate_monitor
+  is_healthy; 54 runs, 40 evaluate gap_growth, 44 evaluate val_far_below_baseline); binance_timed = NT-333's 18
+  cells (v2's calibration set; adding other Binance runs would lower the threshold below v2's worst cell).
+  A run on no listed layout keeps the detector's top-level threshold, the largest listed one (v2's values), so v3
+  behaves as v2 there. Every other detector is v2's, byte for byte.
+  Expected numbers (from the survey): reference 0.5 and 0.25 (the structural bounds bind: Q = 0.0876 and 0.0670);
+  binance_timed 1.868 and 0.5401 (Q binds, equal to v2).
+
+HOW THE FALSE-ALARM RATE IS COUNTED (criterion 2)
+  Per layout and detector: the runs on which the detector is evaluated at least once (MonitorCore.values), and of
+  them the runs on which it fires at any epoch, replaying metrics.jsonl through MonitorCore with the run's layout
+  context. Target: fired <= floor(0.05 n) on the 18 v2 cells and on every healthy stored reference run.
+  Information beside it: all 141 healthy Binance timed runs, the 24 held-out funnel cells, other layouts (fallback).
+
+THE INJECTED OVERFIT (criterion 1)
+  Layout: the reference layout (the shipped defaults). CPU, seed 42, MONITOR_THRESHOLDS v3, the monitor live.
+  Injection: the training block cut to its last 2,048 windows (a short block), EPOCHS 30 and EARLY 30, so early
+  stopping cannot stop it (many epochs). The validation, calibration and test blocks are unchanged. Done by wrapping
+  DataProcessor.prepare_datasets in the driver; no source file changes for it.
+  Target: both gap_growth and val_far_below_baseline fire (soft alarms in its alarms.jsonl, and the replay agrees).
+  A healthy run of the same layout does not fire: the two full-length notebook runs above and every other healthy
+  stored reference run, replayed against v3.
+  Information (no target): where the default early stopping (EARLY 6) would have stopped the same trajectory, and
+  whether either detector had fired by then; time permitting, a milder dose (8,192 windows, the same settings).
