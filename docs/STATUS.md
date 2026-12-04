@@ -7,7 +7,8 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 
 - **Branch** `remediation/plan` (master untouched at 7002a71; D-054). **Working copy `D:/Разобрать/nt/neural_trade`**: the
   editable install points at the deleted `D:/nt` path, so every command sets `PYTHONPATH=<checkout>/src` (question A).
-- **CI:** green on 5d45614d (run 47237805130); earlier tonight on 03f3e033 (run 47208134644) and edf37d3e (run 47182589002).
+- **CI:** green on e874e82e (run 47247184981, NT-329 merged) and 5d45614d (run 47237805130); the final push's run is
+  pending at handoff.
 - **The batch's suites on 5d45614d** (`D:/Разобрать/nt/nt_qa/night_1204/`): fast suite 4036 passed; slow suite 64 passed
   plus 30 census tests (D-059); ruff clean. Golden: refactors now verify against the wide record `golden_nt312.npz`.
 - **Model quality** (unchanged tonight): the default network is the hygiene bundle (D-073). Its direction is level with a
