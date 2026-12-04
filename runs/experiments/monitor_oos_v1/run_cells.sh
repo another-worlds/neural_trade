@@ -31,7 +31,11 @@ SLOTS=($H1 $H2 $R11 $H1 $H2 $R11 $H1 $H2 $R11
        $R13 $R13 $R13 $R14 $R14 $R14)
 declare -A EXPECT=([$H1]=9 [$H2]=9 [$R11]=3 [$R12]=3 [$R13]=3 [$R14]=3)
 results() { ls "$WT/runs/scenarios/$1"/*/result.json 2>/dev/null | sort; }
-count() { results "$1" | grep -c . ; }
+# done cells only (deviation 2026-12-04 13:05, after slot 7 failed in scoring with a MemoryError at the commit limit:
+# a failed cell is retried once by --retry-failed below; a second failure stops the driver again)
+count() { ls "$WT/runs/scenarios/$1"/*/result.json 2>/dev/null | xargs -r grep -l '"status": "done"' | grep -c . ; }
+# the machine's commit limit (RUNBOOK "Traps on this machine"): wait while more than 60 GB are committed
+commit_gb() { powershell -NoProfile -Command '$o=Get-CimInstance Win32_OperatingSystem; [int](($o.TotalVirtualMemorySize-$o.FreeVirtualMemory)/1MB)' 2>/dev/null | tr -d '\r' | head -1; }
 used_s() { awk -F'\t' 'NR>1 {s+=$6} END {printf "%d", s+0}' "$TSV"; }
 max_s() { awk -F'\t' 'NR>1 && $6>m {m=$6} END {printf "%d", m+0}' "$TSV"; }
 free() {
@@ -62,11 +66,16 @@ for name in "${SLOTS[@]}"; do
     echo "$(date +%FT%T) GPU busy, waiting" >> "$DLOG"; sleep 60; waited=$((waited + 60))
     if [ $waited -ge $MAX_WAIT_S ]; then echo "$(date +%FT%T) waited ${waited}s for the GPU; stopping" >> "$DLOG"; exit 3; fi
   done
+  until [ "$(commit_gb)" -le 60 ]; do
+    echo "$(date +%FT%T) commit charge $(commit_gb) GB > 60 GB, waiting" >> "$DLOG"; sleep 60; waited=$((waited + 60))
+    if [ $waited -ge $MAX_WAIT_S ]; then echo "$(date +%FT%T) waited ${waited}s for memory; stopping" >> "$DLOG"; exit 3; fi
+  done
   before=$(results "$name")
   load=$(cpu_load)
   t0=$(date +%s); s0=$(date +%FT%T)
-  echo "$s0 slot $slot: $name launching (used ${u}s, longest ${m}s, cpu load ${load}%)" >> "$DLOG"
-  $PY -m neural_trade.cli scenario run "configs/scenarios/$name.yaml" --store "$WT/runs" --max-cells 1 >> "$LOG/run_$name.log" 2>&1
+  echo "$s0 slot $slot: $name launching (used ${u}s, longest ${m}s, cpu load ${load}%, commit $(commit_gb) GB)" >> "$DLOG"
+  $PY -m neural_trade.cli scenario run "configs/scenarios/$name.yaml" --store "$WT/runs" --max-cells 1 --retry-failed \
+    >> "$LOG/run_$name.log" 2>&1
   rc=$?
   t1=$(date +%s); s1=$(date +%FT%T)
   new=$(comm -13 <(echo "$before") <(results "$name") | head -1)
