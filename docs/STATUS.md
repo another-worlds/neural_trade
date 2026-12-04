@@ -7,10 +7,11 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 
 - **Branch** `remediation/plan` (master untouched at 7002a71; D-054). **Working copy `D:/Разобрать/nt/neural_trade`**: the
   editable install points at the deleted `D:/nt` path, so every command sets `PYTHONPATH=<checkout>/src` (question A).
-- **CI:** green on ef81d2c0 (run 47271438939), under the 90-minute stopgap; its unit job took 47.3 minutes; green on
-  8aa28df9 (run 47257707932), the first head with every merge of the night. CI on 31c0c791 failed (run 47251816719):
-  the hub model could not parse this line; 8aa28df9 fixed it. On ae0a671e (docs and hub data only), run 47262900039
-  was cancelled at the unit job's 60-minute limit, with no test failed. NT-374 brings the job under 30 minutes.
+- **CI:** green on 6b69b05c (run 47280505050), the first run in five shards (NT-374): 15.7 minutes from the first shard
+  to the coverage job, against 31-57 minutes for the single job before. Before it: green on ef81d2c0 (run 47271438939)
+  and green on 8aa28df9 (run 47257707932). CI on 31c0c791 failed (run 47251816719): the hub model could not parse this
+  line; 8aa28df9 fixed it. On ae0a671e (docs and hub data only), run 47262900039 was cancelled at the old 60-minute
+  limit, with no test failed.
 - **Final suites on fa61730e** (NT-329 and NT-357 merged): fast 4111 passed; slow 63 passed plus 30 census, and one
   load flake that passes alone (NT-337's kind). NT-354, merged after, ran its slow probe tests on its branch.
 - **The batch's suites on 5d45614d** (`D:/Разобрать/nt/nt_qa/night_1204/`): fast suite 4036 passed; slow suite 64 passed
