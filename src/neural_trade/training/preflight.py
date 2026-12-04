@@ -30,6 +30,10 @@ run directory (``docs/RUNBOOK.md`` "Preflight: reading preflight.json").
    overfit, judged against ``configs/preflight_thresholds_v4.yaml``; their findings join the census's. The gradient
    share bounds are advisory (NT-326's fallback until the owner decides their design): a share outside its bounds is
    a ``warning`` finding, recorded and logged, never a block.
+4. **The learning rates against their band** (NT-329, :func:`check_lr_band`, in this process, milliseconds): the
+   configured main LR and indicator LR against the band that the frozen file ``configs/lr_bands_v1.yaml`` holds for
+   this configuration (``runs/experiments/lr_range_v1/SPEC.md``). Outside the band is a ``warning``; no band
+   measured is a ``note``. It never blocks.
 
 ``PREFLIGHT: block`` (default) raises :class:`PreflightError` before training on a violation; ``warn`` logs it,
 and the run records the mode so that the paired comparator refuses a verdict on it. A finding has a level:
@@ -50,7 +54,7 @@ import tempfile
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from neural_trade.core.config import Config
 
@@ -1074,6 +1078,109 @@ def run_census(cfg: Config, *, fields: Optional[Sequence[str]] = None, use_cache
     return res
 
 
+# ------------------------------------------------------------------------------------ the LR band (NT-329)
+#: the frozen band file of the LR range test (runs/experiments/lr_range_v1/SPEC.md section 5). Shipped as a
+#: placeholder; written once from the measurement by ``python -m neural_trade.experiments.lr_range band``.
+LR_BANDS_PATH = Path(__file__).resolve().parents[3] / "configs" / "lr_bands_v1.yaml"
+#: set to a band file to read instead (the test suite reads a fixed placeholder, tests/conftest.py)
+LR_BANDS_ENV = "NT_LR_BANDS"
+#: Config fields left out of a configuration's LR-band identity (the SPEC's list, section 5): they do not change the
+#: optimisation problem at the first step (run control, the data layout and source, observers, serving calibration),
+#: or they are the two quantities the check compares. The ``paths`` group is left out as well.
+LR_BAND_EXCLUDED = frozenset({
+    "SEED", "EPOCHS", "EARLY", "PATIENCE", "SHUFFLE_BUFFER", "TRAIN_METRICS_EVERY", "CALLBACKS",
+    "LR_SCHEDULE_BOTH_OPTIMIZERS",
+    "CSV_PATH", "SYMBOL", "QUOTE_CURRENCY", "FEE_BPS", "HALF_SPREAD_BPS", "SLIPPAGE_BPS", "WINDOW_STEP",
+    "MAX_SEQUENCE_COUNT", "VAL_FRACTION", "CAL_FRACTION", "N_FOLDS", "GAP_POLICY", "FOLD_LAYOUT", "TRAIN_MINUTES",
+    "VAL_MINUTES", "CAL_MINUTES", "TEST_MINUTES", "FOLD_STARTS", "FOLD_SPACING_DAYS", "FOLD_INDEX", "DATA_END",
+    "DATA_END_PROTECTED_DAYS",
+    "PROBE_GRADIENTS", "PROBE_EVERY", "PREFLIGHT", "MONITOR_MODE", "MONITOR_THRESHOLDS", "SEEDED_STOCHASTIC_LAYERS",
+    "DETERMINISTIC_GRU", "METRICS", "STEP_METRICS", "VISUALIZATION", "DELTA_SHRINKAGE", "CONFORMAL_SCALE",
+    "LR", "INDICATOR_LR_MULT",
+})
+
+
+def lr_band_identity(config) -> str:
+    """The identity of a configuration for the LR band (SPEC section 5): a hash of every Config field except the
+    ``paths`` group and :data:`LR_BAND_EXCLUDED`. A band measured on the screen layout therefore applies to the same
+    configuration on any layout; any other difference (the batch size, a loss weight, the architecture, the
+    optimizer) is another identity, which has no band until it is measured. ``config``: a Config or its ``to_dict()``."""
+    values = config if isinstance(config, Mapping) else config.to_dict()
+    specs = Config.field_specs()
+    kept = {k: v for k, v in values.items()
+            if k in specs and specs[k].group != "paths" and k not in LR_BAND_EXCLUDED}
+    return hashlib.sha256(json.dumps(kept, sort_keys=True, default=str).encode()).hexdigest()[:16]
+
+
+def lr_bands_path() -> Path:
+    env = os.environ.get(LR_BANDS_ENV)
+    return Path(env) if env else LR_BANDS_PATH
+
+
+def _fmt_lr(value: float) -> str:
+    return f"{value:.3g}"
+
+
+def check_lr_band(requested: Mapping[str, Any], *, path=None) -> Tuple[Dict[str, Any], List[Finding]]:
+    """The LR-band check (NT-329, D-074 point 3; the SPEC's table in section 5): the configured main LR (``LR``) and
+    indicator LR (``LR x INDICATOR_LR_MULT``) against the band the frozen band file holds for this configuration's
+    identity. Returns ``(record, findings)``. A value outside its band is a ``warning``; no band (a placeholder file,
+    or no entry for this identity) is a ``note``; an unreadable file is a ``warning``. Never a violation: the check
+    never blocks. No TensorFlow, no subprocess: it reads one small YAML file."""
+    import yaml
+
+    p = Path(path) if path is not None else lr_bands_path()
+    ident = lr_band_identity(requested)
+    rec: Dict[str, Any] = {"file": p.name, "identity": ident, "status": None, "entry": None, "comparisons": []}
+    try:
+        doc = yaml.safe_load(p.read_text(encoding="utf-8")) if p.exists() else None
+    except (OSError, ValueError, yaml.YAMLError) as exc:
+        rec["status"] = "unreadable"
+        return rec, [Finding("lr_band", "LR", f"the LR band file {p.name} could not be read ({exc!r}), so the "
+                             f"configured learning rates are not checked against a band (NT-329)", level="warning")]
+    bands = (doc.get("bands") or []) if isinstance(doc, Mapping) else []
+    if not isinstance(doc, Mapping) or doc.get("status") != "measured" or not bands:
+        rec["status"] = "no_band_measured"
+        return rec, [Finding("lr_band", "LR", f"no LR band measured yet ({p.name} is "
+                             f"{'a placeholder' if p.exists() else 'missing'}; NT-329's range test writes it), so the "
+                             f"configured learning rates are not checked against a band", level="note")]
+    entry = next((b for b in bands if isinstance(b, Mapping) and b.get("identity") == ident), None)
+    if entry is None:
+        rec["status"] = "no_band_for_configuration"
+        return rec, [Finding("lr_band", "LR", f"no LR band measured for this configuration (identity {ident}; "
+                             f"{p.name} holds {len(bands)} other one(s)): run `neural-trade lr-range` on it to measure "
+                             f"one (runs/experiments/lr_range_v1/SPEC.md)", level="note")]
+    rec.update(status="checked", entry=str(entry.get("label") or ident))
+    lr = float(requested.get("LR", 0.0))
+    checks = [("main", "LR", "the main LR (LR)", lr)]
+    if not bool(requested.get("FREEZE_INDICATOR_PERIODS", False)):
+        checks.append(("indicator", "LR x INDICATOR_LR_MULT", "the indicator LR (LR x INDICATOR_LR_MULT)",
+                       lr * float(requested.get("INDICATOR_LR_MULT", 1.0))))
+    findings: List[Finding] = []
+    for group, field_name, what, value in checks:
+        band = entry.get(group) or {}
+        lo, hi = band.get("lower"), band.get("upper")
+        comp: Dict[str, Any] = {"group": group, "value": value, "lower": lo, "upper": hi,
+                                "upper_censored": bool(band.get("upper_censored", False))}
+        side = None
+        if lo is not None and value < float(lo):
+            side, factor = "below", float(lo) / value
+        elif hi is not None and value > float(hi):
+            side, factor = "above", value / float(hi)
+        comp["position"] = side or "inside"
+        if side:
+            comp["factor"] = round(factor, 4)
+            edges = f"[{_fmt_lr(lo) if lo is not None else '-'}, {_fmt_lr(hi) if hi is not None else 'open'}]"
+            reason = ("the run may barely move these weights" if side == "below" else
+                      "the range test's loss diverged not far above it")
+            findings.append(Finding(
+                "lr_band", field_name, f"{what} = {_fmt_lr(value)} lies {side} its band {edges}, by a factor of "
+                f"{factor:.3g} ({reason}; band '{rec['entry']}' in {p.name}, runs/experiments/lr_range_v1/SPEC.md)",
+                level="warning", detail=comp.copy()))
+        rec["comparisons"].append(comp)
+    return rec, findings
+
+
 # ------------------------------------------------------------------------------------ the gate
 def gate(cfg: Config, requested: Mapping[str, Any], model, optimizers, *, run_context=None, callbacks=None,
          calib_lambdas: Optional[Mapping[str, Any]] = None, calibrated: bool = False,
@@ -1095,7 +1202,10 @@ def gate(cfg: Config, requested: Mapping[str, Any], model, optimizers, *, run_co
     cen = run_census(Config.from_dict(requested), calibrated=bool(calibrated))
     eff = check_effective(requested, cfg, model, optimizers, callbacks=callbacks, calib_lambdas=calib_lambdas,
                           calibrated=calibrated, used_fields=cen.get("used_fields"))
-    findings = [f.to_dict() for f in eff["findings"]] + list(cen.get("findings", []))
+    # NT-329: the configured learning rates against the frozen band of this configuration (warnings and notes only)
+    band_rec, band_findings = check_lr_band(requested)
+    findings = ([f.to_dict() for f in eff["findings"]] + list(cen.get("findings", []))
+                + [f.to_dict() for f in band_findings])
     violations = [f for f in findings if f.get("level", "violation") == "violation"]
     advisory = [f for f in findings if f.get("level") == "warning"]
     record = {
@@ -1105,6 +1215,7 @@ def gate(cfg: Config, requested: Mapping[str, Any], model, optimizers, *, run_co
         "effective_config": {"checked_fields": eff["checked_fields"], "live_fields": eff["live_fields"],
                              "used_fields_known": cen.get("used_fields") is not None, "fields": eff["fields"]},
         "census": {k: v for k, v in cen.items() if k != "findings"},
+        "lr_band": band_rec,
         "findings": findings,
     }
     record["seconds"] = round(time.perf_counter() - t0, 3)
@@ -1112,7 +1223,8 @@ def gate(cfg: Config, requested: Mapping[str, Any], model, optimizers, *, run_co
     _WATCHED_CFGS.discard(id(cfg))
     if advisory:
         logger.warning("preflight: %d advisory finding(s), recorded in preflight.json and not blocking (the gradient "
-                       "share bounds are advisory until the owner decides their design, NT-326):\n%s", len(advisory),
+                       "share bounds are advisory until the owner decides their design, NT-326; the LR band check "
+                       "only warns, NT-329):\n%s", len(advisory),
                        "\n".join(f"  - [{f['kind']}] {f['message']}" for f in advisory))
     if violations:
         text = "\n".join(f"  - [{f['kind']}] {f['message']}" for f in violations)

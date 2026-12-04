@@ -46,7 +46,10 @@ def test_a_clean_run_writes_preflight_json_and_records_it_in_status_json(run):
                                             calibrate=True, fit_calibration=False)
     assert result.weights_epoch == 1
     record = json.loads((run.run_dir / "preflight.json").read_text(encoding="utf-8"))
-    assert record["mode"] == "block" and record["passed"] is True and record["findings"] == []
+    assert record["mode"] == "block" and record["passed"] is True
+    # NT-329: the only finding of a clean run is the LR-band check's note (the suite's band file is a placeholder)
+    assert [(f["kind"], f["level"]) for f in record["findings"]] == [("lr_band", "note")]
+    assert record["lr_band"]["status"] == "no_band_measured" and record["warnings"] == 0
     assert record["census"]["status"] == "skipped"            # the suite's NT_PREFLIGHT_CENSUS=skip
     eff = record["effective_config"]["fields"]
     assert eff["LR"]["status"] == "equal" and eff["LAMBDA_DIR"]["status"] in ("equal", "explained")

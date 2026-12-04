@@ -34,6 +34,9 @@ os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 # preflight still runs its effective-configuration check in every training test, and records "skipped").
 # tests/test_preflight*.py switch it back on for themselves.
 os.environ.setdefault("NT_PREFLIGHT_CENSUS", "skip")
+# NT-329: the preflight's LR-band check reads a fixed placeholder band file in the suite, so no test changes when
+# the measured configs/lr_bands_v1.yaml replaces the shipped placeholder; tests/test_preflight_lr_band.py reads both.
+os.environ.setdefault("NT_LR_BANDS", str(Path(__file__).resolve().parent / "fixtures" / "lr_bands_placeholder.yaml"))
 if os.environ.get("NEURAL_TRADE_FORCE_CPU") == "1":  # set by CI; opt-in locally
     os.environ.setdefault("CUDA_VISIBLE_DEVICES", "-1")
 

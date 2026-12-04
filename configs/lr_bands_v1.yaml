@@ -1,0 +1,17 @@
+# The learning-rate bands the training preflight compares the configured LRs against (NT-329, D-074 point 3).
+#
+# PLACEHOLDER: no band has been measured yet, so this file holds no numbers and the preflight records the note
+# "no LR band measured yet" on every run (training/preflight.py check_lr_band). Nothing here is invented.
+#
+# The rules are pre-registered in runs/experiments/lr_range_v1/SPEC.md (committed alone, a36abe1b): the range test,
+# the smoothing, the divergence rule, the band [median lr_at_min / 10, median lr_diverge / 3] over 3 dev folds of the
+# screen layout x seeds 0, 1, 2, and the identity of a configuration that a band applies to.
+#
+# This file is replaced ONCE, from the measurement's run directories, by
+#     python -m neural_trade.experiments.lr_range band runs/experiments/lr_range_v1/runs/* --out configs/lr_bands_v1.yaml
+# which writes status: measured and one entry per measured configuration. After that it is frozen (D-064): a change
+# is configs/lr_bands_v2.yaml, named by the item that needs it. The tool refuses to overwrite a measured file.
+version: 1
+status: placeholder
+spec: runs/experiments/lr_range_v1/SPEC.md
+bands: []

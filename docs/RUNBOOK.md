@@ -116,6 +116,7 @@ workflows only from the default branch, and `master` has no `.github/` yet (NT-0
 | Forecast with a saved bundle, on the reference dataset | `CUDA_VISIBLE_DEVICES=-1 $PY -m neural_trade.cli predict --artifacts runs/<id>/artifacts --csv binance_btcusdt_1min_ccxt.csv --last` |
 | Backtest with a saved bundle, on the reference dataset (in-sample, see below) | `CUDA_VISIBLE_DEVICES=-1 $PY -m neural_trade.cli backtest --artifacts runs/<id>/artifacts --csv binance_btcusdt_1min_ccxt.csv --out <dir> [--strategy NAME] [--plot]` |
 | Registry contents | `$PY -m neural_trade.cli registry list`, `registry info Optimizers adamw`, `registry search QUERY` |
+| The learning-rate range test of a configuration on the screen layout (NT-329; GPU, about 2 min a test; "LR range test" below) | `$PY -m neural_trade.cli lr-range configs/default.yaml --set CSV_PATH=Bitcoin_BTCUSDT.csv --data-end 2023-07-15T00:00:00 --seeds 0` |
 
 **`neural-trade backtest` scores every window of the data file, the training blocks included: its
 numbers are in-sample.** Out-of-sample backtests: notebook `02_backtest` (the test block) or
@@ -1215,6 +1216,61 @@ Three earlier files stay frozen and are no longer judged; a file applies only to
 **Cost** (cold, empty `NT_PREFLIGHT_CACHE`, `configs/default.yaml`, 32 logical CPUs;
 `runs/impl_logs/nt-326/round2/cost.log`; the load 20% just before): 41.18 s (CPU load 44.0% during it; maths 33.461 s: build 9.9, units 6.04, gradient 16.85, overfit 12.79); 36.9 s (CPU load 45.4% during it; maths 32.584 s: build 9.97, units 5.23, gradient 16.9, overfit 12.04). Cached:
 0.0054, 0.0059 s. The cache key includes the thresholds file's hash and whether the run calibrates.
+
+**Part 4: the learning rates against their band (NT-329, D-074 point 3).** The gate also compares the configured
+main LR (`LR`) and indicator LR (`LR x INDICATOR_LR_MULT`) with the band that the frozen file
+`configs/lr_bands_v1.yaml` holds for this configuration (`training/preflight.py` `check_lr_band`; in the training
+process, a few milliseconds, no TensorFlow). `preflight.json` has an `lr_band` block (the file, the configuration's
+identity, `status`, and one comparison per LR with `position` and `factor`). It never blocks:
+
+| case | finding |
+|---|---|
+| the file is a placeholder (as shipped) or missing | note `lr_band`: "no LR band measured yet" |
+| no entry for this configuration's identity | note `lr_band`, naming the identity |
+| an LR below the band's lower edge or above its upper edge | **warning** `lr_band` (counted in `status.json` `preflight_warnings`, logged) |
+| inside, or the edge is null (`upper_censored`) | nothing |
+
+The identity (`lr_band_identity`) hashes every Config field except the `paths` group and `LR_BAND_EXCLUDED`: the run
+control, the data layout and source, the observers, the serving calibration, `LR` and `INDICATOR_LR_MULT`. So a band
+measured on the screen layout applies to the same configuration on any layout, and any other change (the batch size, a
+loss weight, the architecture, the optimizer, `GRAD_CLIP_NORM`) is another configuration with no band until it is
+measured. The suite reads a fixed placeholder (`tests/conftest.py` sets `NT_LR_BANDS`), so no test changes when the
+measured file replaces the shipped one.
+
+### LR range test (NT-329, D-074)
+
+`neural-trade lr-range CONFIG [--set KEY=VALUE ...] [--data-end TS ...] [--seeds N ...] [--groups main indicator]
+[--lr-min 1e-6] [--lr-max 1] [--steps-per-decade 20] [--no-calibrate] [--runs-dir runs] [--name S] [--tag T]`
+(`experiments/lr_range.py`). Every rule is pre-registered in `runs/experiments/lr_range_v1/SPEC.md` (a36abe1b,
+committed alone before the code).
+
+- **The layout.** The config goes on the screen layout (`N_FOLDS 2`, fractions 0.1, `MAX_SEQUENCE_COUNT 4500`,
+  `FOLD_INDEX -2`, `FOLD_LAYOUT tscv`: the about 360-window, 6-hour training block of each `DATA_END` slice), then
+  `--set` (an explicit setting wins). A slice inside the file's protected span is refused with exit 2 before anything
+  is written (the screen's guard, D-020). `SEEDED_STOCHASTIC_LAYERS` is forced on, as in screen mode.
+- **One test per (slice, seed)**, one run directory each (`<runs-dir>/<id>-lr-range-<slice>-s<seed>/`). The model is
+  built as `train_and_evaluate` builds it (fits, both optimizers, the calibration pass unless `--no-calibrate`,
+  `ABLATE_LAMBDAS`) and goes through the preflight: `PREFLIGHT: block` stops it before its first step (exit 1, the
+  directory keeps `preflight.json` and a `status.json` with the error).
+- **Two sweeps** from one state (the same weights, optimizer state, batches and noise): `main` raises the main LR from
+  `--lr-min` to `--lr-max` exponentially while the indicator LR stays at `LR x INDICATOR_LR_MULT`; `indicator` raises
+  the indicator LR while the main LR stays at `LR`. Each step is one `train_step` on `BATCH_SIZE` windows drawn without
+  replacement from a seeded permutation of the block; its loss is the step's own, before its update.
+- **The curve** (SPEC section 3): a bias-corrected moving average (beta 0.9); a sweep diverges, and stops, at the first
+  step whose loss is not finite or whose smoothed loss exceeds `m + 3|m|` (`m` the best so far: fastai's `4 m`).
+  Per sweep `lr_range.json` gives `lr_at_min` (the lowest smoothed loss before the divergence), `lr_diverge` (null:
+  censored), the `status` (`ok`, `no_descent`, `diverged_at_start`, `min_at_end`, or `not_run` without trainable
+  indicator variables), the diagnostic `lr_steepest`, and the band `[lr_at_min / 10, lr_diverge / 3]`.
+  `lr_range_curve.csv` has one row per step: group, step, both LRs, the loss, the smoothed loss, the pre-clip norms of
+  both gradient groups, the step's seconds. `timing` splits load, prep, build, calibration, preflight, the first step
+  (with the trace), `sec_per_step` and `gpu_part_s` (build, calibration and both sweeps).
+- **The band file.** `python -m neural_trade.experiments.lr_range band <run dirs> --out configs/lr_bands_v1.yaml`
+  takes, per configuration, the median of each edge over its tests (at least half must give the edge; an upper edge
+  with at least half of the tests censored is null and `upper_censored`). It replaces the shipped placeholder once and
+  refuses to overwrite a measured file (D-064: a change is `lr_bands_v2.yaml`).
+- **Cost.** CPU, a tiny close-only config at 4 steps per decade from 1e-4 (`D:/Разобрать/nt/nt_329_scratch/`): 39 s,
+  of which the first step's trace 17.6 s, then 0.26 s per step at batch 64. The reference config on the GPU: not
+  measured here; the experimenter measures it (SPEC section 6; target at most 120 s of GPU per test).
 
 ### Frozen sweep scripts
 
