@@ -5,7 +5,9 @@ saw the weights part after the third step (42 of 162 variables, 8% on ``multi_he
 the cause (``runs/impl_logs/nt-373/``):
 
 - The probed step changes no state that training reads. A probe compiled into the step that never fires
-  (PROBE_EVERY 10**6) drifts exactly as one that fires every 2 steps, to the last bit.
+  (PROBE_EVERY 10**6) drifts as one that fires every 2 steps. The same variables move, by the same largest relative
+  differences (0.083, 0.151 and 0.291 on that bias after steps 3 to 5). The two builds differ only by the 1-ULP
+  rebuild noise of ``meta_adjust`` that any two builds show under the rewrite.
 - The drift comes from Grappler's arithmetic rewrite. A second forward pass of the model inside the training step's
   function changes how the rewrite rounds the step's own float sums. The second pass can be inlined, in a non-lowered
   ``If`` or in a non-inlined function, and it never has to run. QA's script left the rewrite at TensorFlow's default
