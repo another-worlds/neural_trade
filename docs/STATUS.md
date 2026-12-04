@@ -7,7 +7,7 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 
 - **Branch** `remediation/plan` (master untouched at 7002a71; D-054). **Working copy `D:/Разобрать/nt/neural_trade`**: the
   editable install points at the deleted `D:/nt` path, so every command sets `PYTHONPATH=<checkout>/src` (question A).
-- **CI:** green on ef81d2c0 (run 47271438939), under the 90-minute stopgap; its unit job took 47.3 minutes. Green on
+- **CI:** green on ef81d2c0 (run 47271438939), under the 90-minute stopgap; its unit job took 47.3 minutes; green on
   8aa28df9 (run 47257707932), the first head with every merge of the night. CI on 31c0c791 failed (run 47251816719):
   the hub model could not parse this line; 8aa28df9 fixed it. On ae0a671e (docs and hub data only), run 47262900039
   was cancelled at the unit job's 60-minute limit, with no test failed. NT-374 brings the job under 30 minutes.
