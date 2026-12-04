@@ -19,3 +19,14 @@ load measured next to it; other agents (NT-355, NT-370) were working at the same
 | `golden_new.log` | criterion 7: the same golden verify on the new code (73e7c7fd's code: bdd71f83 plus the update-stage rule, then committed), the census running cold inside it (fresh `NT_PREFLIGHT_CACHE`): 466 arrays, max\|diff\| 0, `golden_equal: true` |
 | `screen_numbers.log` | criteria 4 and 7: the first 4 trials of `configs/screens/example_6h.yaml` (one structural group: a fresh-graph trial and three reused ones, two `DATA_END` slices, two seeds), base against new, CPU, the real census (`scripts/screen_numbers.py`). Every health number and direction AUC is equal bit for bit (`ALL EQUAL`). On the new code every row carries `preflight`: passed, the census cold on the first trial (17.8 s) and served from the cache on the other three (0.005-0.012 s; the slices share it) |
 | `hinge_mutations.log` | criterion 2, base against new (`scripts/hinge_mutations.py`): the code stops reading one hinge knob at a time (LAMBDA_VAC's threshold fixed, RHO_MAX fixed, the IFE weight fixed, the Casimir weight fixed) on the tests' tiny config. Base: no finding for any of the four (the dead knob reads `declared_inactive`). New: each is one `no_effect` finding on exactly its knob, and the other three still show their effect (`activated_loss`, Casimir at `loss`) |
+
+## Repair round 1 (qa-deep FAIL on criterion 3; evidence `D:/Разобрать/nt/nt_qa/nt338/`)
+
+QA's finding: `_Census._custom` passed the training model's loss-weight constructor arguments (LAMBDA_POINT, LAMBDA_DIR,
+LAMBDA_EXTENDED_TREND) from the plain Config, so they were never recorded as loss reads and their activated and gradient
+stages were skipped. At small direction weights the loss stage alone gave LAMBDA_DIR a false `no_effect`, and in the
+shared cache that finding reached other configurations (it blocked the reference config after the block B corner).
+
+| file | what |
+|---|---|
+| `extreme_weights_fix1.log` | after the fix (constructor reads recorded), the census of the reference config at extreme continuous values (`scripts/extreme_weights.py`): every non-zero loss weight alone at x0.01, the block B corner, QA's "total-observed x 0.01", every weight x0.01 against point weights x100, coherence 0.001; every continuous knob, in one process. 22 variants: no finding, and every knob's status equals the reference's |

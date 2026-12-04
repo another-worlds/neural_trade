@@ -866,6 +866,8 @@ def test_a_configuration_that_differs_only_in_continuous_values_is_served_the_sh
     knobs = ["LAMBDA_HD", "LR"]
     first = pf.run_census(census_cfg, fields=knobs, workers=1)
     assert first["status"] == "done" and first["cached"] is False and "shared_from" not in first, first.get("reason")
+    assert first["findings"] == []          # a clean result: kept as its own and as the shared one
+    assert (tmp_path / f"{first['exact_key']}.json").exists() and (tmp_path / f"{first['key']}.json").exists()
     monkeypatch.setattr(pf.subprocess, "Popen", lambda *a, **k: pytest.fail("the shared census must not run again"))
     other = census_cfg.copy(LR=census_cfg.LR * 3, LAMBDA_HD=0.4)
     second = pf.run_census(other, fields=knobs, workers=1)
@@ -945,3 +947,107 @@ def test_shard_0_holds_one_knob_fewer_than_the_plain_round_robin_and_every_knob_
             heavy_counts = [sum(n in heavy for n in p) for p in parts]
             assert max(heavy_counts) - min(heavy_counts) <= 1      # the costly knobs stay spread
     assert pf.shard_knobs(["A", "B"], set(), 1) == [["A", "B"]]  # one shard keeps everything
+
+
+# --------------------------------------------------------------------------------- NT-338 repair round 1 (qa-deep)
+# The CustomTrainModel's loss-weight arguments were read from the plain Config, so the census never recorded them as
+# loss reads and skipped the later stages of LAMBDA_POINT, LAMBDA_DIR and LAMBDA_EXTENDED_TREND: at small direction
+# weights the loss stage alone reported a false no_effect, and the shared cache passed it on to other configurations.
+_B_CORNER = dict(LAMBDA_DIR=0.1, LAMBDA_DIR_OUTER=0.1, LAMBDA_CRPS=10.0, LAMBDA_VAR=10.0, LAMBDA_NLL_OUTER=10.0,
+                 LAMBDA_POINT=10.0, LAMBDA_SHORT=10.0, LAMBDA_LONG=10.0)
+
+
+def test_the_block_b_corner_gives_lambda_dir_an_effect_and_no_finding():
+    """A corner of the screen campaign's block B (``configs/screens/campaign_l1/B_loss_weights.yaml``: each weight in
+    [0.1x, 10x]) on the reference config: the direction loss weighted 0.01 against point, CRPS and NLL weights of 10.
+    Moving LAMBDA_DIR changes the total by less than the loss stage's tolerance; it moves the gradient on the direction
+    skip's variables by half. Before the repair its gradient stage was skipped (the read was not recorded): no_effect."""
+    res = pf.census(Config().copy(**_B_CORNER), fields=["LAMBDA_DIR", "LAMBDA_DIR_OUTER", "LAMBDA_POINT"])
+    assert res["findings"] == [], res["findings"]
+    assert {n: r["status"] for n, r in res["fields"].items()} == {"LAMBDA_DIR": "effect", "LAMBDA_DIR_OUTER": "effect",
+                                                                  "LAMBDA_POINT": "effect"}
+
+
+def test_every_knob_that_moves_the_loss_or_a_gradient_has_its_read_recorded(census_cfg):
+    """The census skips the activated and gradient stages of a knob that neither the model build nor the loss reads,
+    so a knob those stages can move must be in the recorded reads, whatever path the code reads it by (the
+    constructor's arguments included); otherwise another configuration, where the loss stage misses it, would get a
+    false no_effect."""
+    c = pf._Census(census_cfg, step=False)
+    specs = Config.field_specs()
+    assert {"LAMBDA_POINT", "LAMBDA_DIR", "LAMBDA_EXTENDED_TREND"} <= c.loss_reads
+    for name, spec in specs.items():
+        if not spec.is_knob or spec.census_exempt:
+            continue
+        row = c.knob(spec)
+        if row.get("stage") in ("loss", "activated_loss", "gradient"):
+            assert name in c.reads | c.loss_reads, (name, row["stage"])
+
+
+def test_a_finding_computed_for_one_configuration_is_never_served_to_another(monkeypatch, tmp_path):
+    """The sharing rule (NT-338 repair round 1): a shared knob-census entry that carries a finding, computed for other
+    continuous values, is not served; the configuration is computed itself. A configuration's own result, findings
+    included, is kept under its exact key and served back to it. A result without any finding is shared."""
+    cfg, small = Config(), Config().copy(LAMBDA_DIR=0.1)
+    assert pf.census_key(cfg) == pf.census_key(small) and pf.census_exact_key(cfg) != pf.census_exact_key(small)
+    monkeypatch.delenv(pf.CENSUS_ENV, raising=False)
+    monkeypatch.setenv(pf.CACHE_ENV, str(tmp_path))
+    finding = {"kind": "no_effect", "field": "LAMBDA_DIR", "level": "violation", "message": "m"}
+
+    def entry(findings):
+        return json.dumps({"fields": {}, "findings": findings, "knobs": 0, "continuous_values": {"LAMBDA_DIR": 0.1}})
+
+    started = []
+
+    class _Stop(Exception):
+        pass
+
+    def popen(cmd, *a, **k):
+        started.append(cmd)
+        raise _Stop
+
+    monkeypatch.setattr(pf.subprocess, "Popen", popen)
+    (tmp_path / f"{pf.census_key(cfg)}.json").write_text(entry([finding]), encoding="utf-8")
+    with pytest.raises(_Stop):                 # the shared entry carries a finding: computed for this config instead
+        pf.run_census(cfg, maths=False)
+    assert started and all("--census-json" in cmd for cmd in started)
+    started.clear()
+    (tmp_path / f"{pf.census_exact_key(small)}.json").write_text(entry([finding]), encoding="utf-8")
+    own = pf.run_census(small, maths=False)    # its own result, its finding included
+    assert started == [] and own["cached"] is True and [f["field"] for f in own["findings"]] == ["LAMBDA_DIR"]
+    assert "shared_from" not in own
+    (tmp_path / f"{pf.census_key(cfg)}.json").write_text(entry([]), encoding="utf-8")
+    shared = pf.run_census(cfg, maths=False)   # a clean result is shared, with the values it was computed on
+    assert started == [] and shared["findings"] == []
+    assert shared["shared_from"] == {"LAMBDA_DIR": {"census": 0.1, "this_config": cfg.LAMBDA_DIR}}
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("small", ["block B corner", "LAMBDA_VAR 1e-6"])
+def test_the_shared_census_gives_no_configuration_a_finding_it_does_not_have_alone(monkeypatch, tmp_path, small):
+    """Both orders through the real path (subprocesses, one cache): a small-weight configuration and the reference
+    config. Each is first computed alone in its own cache; then both in one cache, the small-weight one first, and again
+    the reference first. Neither gets a finding it does not have alone.
+
+    * The block B corner: before the repair its false LAMBDA_DIR no_effect (the constructor's reads went unrecorded)
+      was served to the reference config after it (qa-deep's poison_qa.log), which it blocks.
+    * LAMBDA_VAR at 1e-6: even with every read recorded, a weight that small moves no observable above the census's
+      tolerance, so its own census gives a false no_effect (``runs/impl_logs/nt-338/tiny_weights.log``). Only the
+      sharing rule keeps that finding from the reference config: a result with a finding is never shared."""
+    monkeypatch.delenv(pf.CENSUS_ENV, raising=False)
+    knobs = ["LAMBDA_DIR", "LAMBDA_DIR_OUTER", "LAMBDA_VAR"]
+    changes = _B_CORNER if small == "block B corner" else {"LAMBDA_VAR": 1e-6}
+    configs = {small: Config().copy(**changes), "reference": Config()}
+
+    def findings(cfg, cache):
+        monkeypatch.setenv(pf.CACHE_ENV, str(cache))
+        res = pf.run_census(cfg, fields=knobs, workers=1)
+        assert res["status"] == "done", res.get("reason")
+        return {(f["kind"], f["field"]) for f in res["findings"]}
+
+    alone = {label: findings(cfg, tmp_path / f"alone {label}") for label, cfg in configs.items()}
+    assert alone["reference"] == set()
+    for first, second in ((small, "reference"), ("reference", small)):
+        cache = tmp_path / f"{first} first"
+        for label in (first, second):
+            assert findings(configs[label], cache) <= alone[label], (first, label)

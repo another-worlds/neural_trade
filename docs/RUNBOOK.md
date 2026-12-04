@@ -1059,7 +1059,11 @@ by more than a relative 1e-3 (the row's `stage` says where):
 
 A stage is skipped only where it provably cannot move: `activated_loss` and `gradient` for a knob that neither the model
 build nor the loss reads, and `optimizer_update` for a knob the optimizer builders do not read (that stage sees only the
-base gradients and the variant's optimizers). **Every knob goes through every stage, a declared-inactive one included** (NT-338; before, a declared
+base gradients and the variant's optimizers). The reads are recorded on the Config the census hands each of them, the
+loss weights the training model takes as constructor arguments (`LAMBDA_POINT`, `LAMBDA_DIR`, `LAMBDA_EXTENDED_TREND`)
+included: until NT-338's repair those three went unrecorded, their later stages were skipped, and a small direction
+weight got a false `no_effect` (`tests/test_preflight.py::test_every_knob_that_moves_the_loss_or_a_gradient_has_its_read_recorded`
+guards it). **Every knob goes through every stage, a declared-inactive one included** (NT-338; before, a declared
 knob was checked at `loss` only, so a wrong declaration on `LR`, `INDICATOR_LR_MULT`, adamw's `WEIGHT_DECAY` or
 `INDICATOR_GRAD_MULT` was never reported). `census.fields.<NAME>` holds `status`, `moved_to`, the observable that changed
 (`effect`, `stage`), whether the model had to be rebuilt, and the seconds.
@@ -1087,23 +1091,32 @@ gives it (NT-338, `preflight.shard_knobs`). Nothing is built in the training pro
 the Keras name counters and the TF op-seed stream are untouched (`scripts/golden_run.py verify
 tests/fixtures/golden_nt312.npz --setup wide`: 466 arrays, max|diff| 0, `runs/impl_logs/nt-338/`). Results are cached in
 `runs/preflight_cache/` (git-ignored; `NT_PREFLIGHT_CACHE` moves it; entries older than 30 days are deleted and the folder
-is kept under 50 MB), in two entries (NT-338):
+is kept under 50 MB), the two parts apart (NT-338):
 
-- **the knob census**, keyed by `preflight.census_key`: the census-relevant Config values, with every continuous knob
-  (`preflight.continuous_knobs()`: the float knobs, such as the learning rate, the loss weights, the betas and the
-  thresholds) reduced to its zero or non-zero state; the declared state of every knob (the `inactive_when` rule that
-  applies); `PLUGINS_DIR` and the plugin sources (the census loads the plugins); the sources of `core models losses
-  training indicators registries utils metrics data` and the TF version. So the configurations of a sweep, and the
-  trials of a screen, that differ only in continuous values share one knob census (the census asks whether the code reads
-  a knob, which the value does not decide), and the record's `census.shared_from` lists each continuous value that
-  differs from the configuration the census was computed on. A changed line of code, a knob switched to or from 0, or a
-  changed declared state recomputes it;
+- **the knob census**, twice. Every result is kept under `preflight.census_exact_key` (the census-relevant Config values
+  as they are: the configuration's own result, findings included, served back only to it). A result **without any
+  finding** is also kept under `preflight.census_key`, where every continuous knob (`preflight.continuous_knobs()`: the
+  float knobs, such as the learning rate, the loss weights, the betas and the thresholds) is reduced to its zero or
+  non-zero state. Both keys also hold the declared state of every knob (the `inactive_when` rule that applies),
+  `PLUGINS_DIR` and the plugin sources (the census loads the plugins), the sources of `core models losses training
+  indicators registries utils metrics data` and the TF version. A configuration is served its own result first, else a
+  shared clean one, else it is computed. So the configurations of a sweep, and the trials of a screen, that differ only in
+  continuous values share one clean knob census, and the record's `census.shared_from` lists each continuous value that
+  differs from the configuration it was computed on. A finding is never passed from one configuration to another: an
+  effect counts only above a relative tolerance, so a weight that is small against the others can show none in one
+  configuration and not in another (qa-deep of NT-338: before the repair, the block B corner of
+  `configs/screens/campaign_l1/B_loss_weights.yaml` got a false LAMBDA_DIR `no_effect`, and in a shared cache it then
+  blocked the reference config that came after it; after it, LAMBDA_VAR and LAMBDA_NLL_OUTER alone at 1e-6 still get
+  one, at 1e-4 not: `runs/impl_logs/nt-338/tiny_weights.log`). What sharing can still hide: a configuration served a clean result
+  computed on other values does not get a finding of its own that its own census would give (a value-dependent effect
+  below the tolerance); computed once, a configuration always gets its own result back. A changed line of code, a knob
+  switched to or from 0, or a changed declared state recomputes both;
 - **the mathematics at initialisation**, keyed by `preflight.maths_key`: the exact values (they judge the loss weights the
   first step uses and fit one batch at the configured learning rate), the thresholds file and whether the run calibrates.
   Every configuration pays its own.
 
 The census-irrelevant fields (`preflight._NO_KEY`: the seed, the folds and data layout, `DATA_END`, the epoch count,
-`PREFLIGHT`, `SEEDED_STOCHASTIC_LAYERS`) are in neither key. `census.cached_parts` says which part came from the cache.
+`PREFLIGHT`, `SEEDED_STOCHASTIC_LAYERS`) are in no key. `census.cached_parts` says which part came from the cache.
 Cost at the reference config (`configs/default.yaml`, this machine, 32 logical CPUs, 5 workers;
 `runs/impl_logs/nt-338/census_cost_*.log`, 2026-12-04): the knob census alone 20.4-21.2 s cold at 7-21% CPU (20.3-20.9 s
 before NT-338, interleaved), about 31-32 s while another session's full test suite runs; the whole call with the maths

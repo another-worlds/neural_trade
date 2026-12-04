@@ -385,7 +385,9 @@ def preflight_refusal(run_dir) -> Optional[str]:
     unless the run that trained those weights passed its preflight (NT-338): ``weights_preflight`` in its record
     (``training.preflight.weights_provenance``) must say ``verdict: passed``; a record that does not say where the
     weights came from (written before NT-338) is refused too. A run without ``preflight.json`` predates the preflight
-    and is not refused."""
+    and is not refused. So reloading such an old run in place (``train_and_evaluate`` with ``force=False`` in its own
+    run directory) turns it from accepted to refused: the load writes a ``preflight.json`` with ``ran: false``, and with
+    no preflight record beside its weights their verdict is ``unknown``."""
     try:
         rec = json.loads((Path(run_dir) / "preflight.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):

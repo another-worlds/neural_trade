@@ -24,9 +24,11 @@ run directory (``docs/RUNBOOK.md`` "Preflight: reading preflight.json").
    every stage, a declared one included (NT-338), so a declaration that any stage contradicts fails as a stale
    declaration. The census runs in a subprocess so that nothing is built in the training process: the real model's
    initial weights, the Keras name counters and the TF op-seed stream are untouched (the golden run is unchanged).
-   Its result is cached by a hash of the census-relevant Config values, each continuous knob reduced to its zero or
-   non-zero state (NT-338: the configurations of a sweep share one census), the declared state of every knob, the
-   code of the packages it exercises and the TF version. The census also runs one ``train_step`` and one
+   Its result is cached by a hash of the census-relevant Config values, the declared state of every knob, the code
+   of the packages it exercises and the TF version: under the exact values (the configuration's own result), and,
+   when it has no finding, also with each continuous knob reduced to its zero or non-zero state, so the
+   configurations of a sweep share one clean census (NT-338) while a finding never passes from one configuration to
+   another (:func:`run_census`). The census also runs one ``train_step`` and one
    ``test_step`` of its base model (weights restored afterwards) under a recording Config, so the fields it reports
    as used (the rows of check 1) include those only the training step reads.
 3. **The mathematics at initialisation** (NT-326, ``training/preflight_maths.py``): two more CPU subprocesses next to
@@ -683,17 +685,21 @@ class _Census:
 
     def _custom(self, cfg: Config, base, *, record: bool = False, reads: Optional[set] = None):
         """The CustomTrainModel of ``cfg`` over ``base``, built as train_and_evaluate builds it. With ``record``
-        the model holds a Config that records every field read by its constructor and its loss (the optimizers
-        are built from the plain Config). With ``reads`` the model's Config records into that set instead."""
+        the model holds a Config that records every field read by its constructor and its loss, the loss weights
+        passed as constructor arguments included (they are read from that Config; NT-338 repair: read from the
+        plain Config they went unrecorded, and the census skipped their later stages), and the optimizers are built
+        from a Config that records into ``opt_reads``. With ``reads`` the model's Config records into that set
+        instead."""
         from neural_trade.training.custom_model import CustomTrainModel
         from neural_trade.training.optim import build_optimizers
         pair = build_optimizers(_recording(cfg, self.opt_reads) if record else cfg)
         model_cfg = (_recording(cfg, self.loss_reads) if record else
                      _recording(cfg, reads) if reads is not None else cfg)
         model = CustomTrainModel(
-            base_model=base, pred_scale=self.pred_scale, pred_mean=self.pred_mean, lambda_point=cfg.LAMBDA_POINT,
-            lambda_local_trend=cfg.LAMBDA_LOCAL_TREND, lambda_global_trend=cfg.LAMBDA_GLOBAL_TREND,
-            lambda_extended_trend=cfg.LAMBDA_EXTENDED_TREND, lambda_dir=cfg.LAMBDA_DIR, config=model_cfg,
+            base_model=base, pred_scale=self.pred_scale, pred_mean=self.pred_mean,
+            lambda_point=model_cfg.LAMBDA_POINT, lambda_local_trend=model_cfg.LAMBDA_LOCAL_TREND,
+            lambda_global_trend=model_cfg.LAMBDA_GLOBAL_TREND, lambda_extended_trend=model_cfg.LAMBDA_EXTENDED_TREND,
+            lambda_dir=model_cfg.LAMBDA_DIR, config=model_cfg,
             indicator_optimizer=pair.indicator, inputs=base.inputs, outputs=base.outputs)
         model.compile(optimizer=pair.main)
         return model, pair
@@ -1030,30 +1036,45 @@ def _zero_state(value) -> str:
     return "zero" if float(value) == 0.0 else "non-zero"
 
 
-def census_key(cfg: Config, fields: Optional[Sequence[str]] = None, *, calibrated: bool = True) -> str:
-    """Cache key of the knob census of ``cfg`` (:func:`census`): the census-relevant Config values (every field
-    except the paths and :data:`_NO_KEY`), with every continuous knob (:func:`continuous_knobs`) reduced to its zero
-    or non-zero state; the declared state of every knob (the ``inactive_when`` rule that applies, if any); the
-    sources of the packages it exercises, the TF version, the plugins, and the knobs asked for (all by default).
-
-    So two configurations that differ only in continuous knob values, each keeping its zero or non-zero state and
-    every knob its declared state, share one census (NT-338): the census asks whether the code reads a knob, which
-    its value does not decide, and the trials of a sweep pay one cold census instead of one each. The mathematics
-    at initialisation measure the exact values and have their own key (:func:`maths_key`); ``calibrated`` is kept for
-    the callers of the old signature and does not enter this key."""
+def _knob_key(cfg: Config, fields: Optional[Sequence[str]], exact: bool) -> str:
     import tensorflow as tf
     specs = Config.field_specs()
     values = _census_values(cfg)
-    for name in continuous_knobs():
-        if name in values:
-            values[name] = _zero_state(values[name])
+    if not exact:
+        for name in continuous_knobs():
+            if name in values:
+                values[name] = _zero_state(values[name])
     as_dict = cfg.to_dict()
     declared = {n: list(s.inactive_rule(as_dict)) for n, s in specs.items() if s.is_knob}
     blob = json.dumps({"v": PREFLIGHT_VERSION, "part": "knob census", "cfg": values, "declared": declared,
                        "code": _code_hash(), "tf": tf.__version__, "fields": sorted(fields) if fields else None,
                        "plugins": _plugins_hash(getattr(cfg, "PLUGINS_DIR", None))},
                       sort_keys=True, default=str)
-    return hashlib.sha256(blob.encode()).hexdigest()[:32]
+    return ("exact-" if exact else "") + hashlib.sha256(blob.encode()).hexdigest()[:32]
+
+
+def census_key(cfg: Config, fields: Optional[Sequence[str]] = None, *, calibrated: bool = True) -> str:
+    """The shared cache key of the knob census of ``cfg`` (:func:`census`): the census-relevant Config values (every
+    field except the paths and :data:`_NO_KEY`), with every continuous knob (:func:`continuous_knobs`) reduced to its
+    zero or non-zero state; the declared state of every knob (the ``inactive_when`` rule that applies, if any); the
+    sources of the packages it exercises, the TF version, the plugins, and the knobs asked for (all by default).
+
+    Two configurations that differ only in continuous knob values, each keeping its zero or non-zero state and every
+    knob its declared state, share one census here (NT-338), so the trials of a sweep pay one cold census instead of
+    one each: the census asks whether the code reads a knob, which its value does not decide in most cases. It can,
+    though: an effect counts only above a relative tolerance, so a weight that is small against the others can show
+    none (qa-deep of NT-338: LAMBDA_DIR at the corners of the screen campaign's block B, before the constructor's
+    reads were recorded). So only a result without any finding is shared (:func:`run_census`); a configuration's
+    own result is kept under :func:`census_exact_key`. The mathematics at initialisation measure the exact values and
+    have their own key (:func:`maths_key`); ``calibrated`` is kept for the callers of the old signature and does not
+    enter this key."""
+    return _knob_key(cfg, fields, exact=False)
+
+
+def census_exact_key(cfg: Config, fields: Optional[Sequence[str]] = None) -> str:
+    """The cache key of the knob census computed on exactly ``cfg``'s values: :func:`census_key` with every continuous
+    knob's value as it is. Its entry is ``cfg``'s own result, findings included, and is served only to ``cfg``."""
+    return _knob_key(cfg, fields, exact=True)
 
 
 def maths_key(cfg: Config, *, calibrated: bool = True) -> str:
@@ -1165,20 +1186,30 @@ def run_census(cfg: Config, *, fields: Optional[Sequence[str]] = None, use_cache
     measure the weights the first training step uses, so they apply the calibration pass (and ``ABLATE_LAMBDAS``)
     first.
 
-    The two parts are cached apart (NT-338): the knob census under :func:`census_key`, which configurations that
-    differ only in continuous knob values share (``shared_from`` then lists the values the census was computed on),
-    and the maths under :func:`maths_key`, the exact values. Only a missing part is computed. The result carries
-    ``key`` and ``maths_key``, ``cached`` (True when nothing was computed), ``cached_parts`` and ``wall_seconds`` (this
-    call's own cost)."""
+    The two parts are cached apart (NT-338): the maths under :func:`maths_key`, the exact values; the knob census
+    twice: every result under :func:`census_exact_key` (this configuration's own, findings included), and a result
+    without any finding also under :func:`census_key`, which configurations that differ only in continuous knob
+    values share (``shared_from`` then lists the values it was computed on). A configuration is served its own result
+    first, else a shared one, else it is computed: so a finding computed for one configuration never reaches another
+    (qa-deep of NT-338 saw a false finding of a small-weight trial block the reference config that followed it), and
+    a configuration computed once always gets its own findings back. Only a missing part is computed. The result
+    carries ``key``, ``exact_key`` and ``maths_key``, ``cached`` (True when nothing was computed), ``cached_parts`` and
+    ``wall_seconds`` (this call's own cost)."""
     t0 = time.perf_counter()
     if os.environ.get(CENSUS_ENV, "").lower() == "skip":
         return {"status": "skipped", "reason": f"{CENSUS_ENV}=skip", "findings": [], "fields": {}, "cached": False,
                 "wall_seconds": 0.0}
     want_maths = fields is None and maths
-    key = census_key(cfg, fields)
+    key, xkey = census_key(cfg, fields), census_exact_key(cfg, fields)
     mkey = maths_key(cfg, calibrated=calibrated) if want_maths else None
     cache = _cache_dir()
-    knobs_entry = _cache_read(cache / f"{key}.json") if use_cache else None
+    knobs_entry = None
+    if use_cache:
+        knobs_entry = _cache_read(cache / f"{xkey}.json")      # this configuration's own result
+        if knobs_entry is None:
+            shared = _cache_read(cache / f"{key}.json")
+            if shared is not None and not shared.get("findings"):   # never a finding computed for another config
+                knobs_entry = shared
     maths_entry = _cache_read(cache / f"{mkey}.json") if (use_cache and mkey) else None
     knobs_cached, maths_cached = knobs_entry is not None, maths_entry is not None
     thr = None
@@ -1245,7 +1276,7 @@ def run_census(cfg: Config, *, fields: Optional[Sequence[str]] = None, use_cache
                     "reason": "preflight subprocess failed: " + " | ".join(f"{lb}: {tx}" for lb, _w, tx in failures),
                     "findings": [Finding("census_error", where, f"the preflight's {label} failed: {text[-400:]}")
                                  .to_dict() for label, where, text in failures],
-                    "fields": {}, "cached": False, "key": key, "maths_key": mkey,
+                    "fields": {}, "cached": False, "key": key, "exact_key": xkey, "maths_key": mkey,
                     "wall_seconds": round(time.perf_counter() - t0, 3)}
         if knobs_entry is None:
             knobs_entry = dict(parts[0])
@@ -1258,7 +1289,9 @@ def run_census(cfg: Config, *, fields: Optional[Sequence[str]] = None, use_cache
             knobs_entry["key"] = key
             # the values it was computed on: a configuration that shares the entry says where it differs
             knobs_entry["continuous_values"] = {n: getattr(cfg, n) for n in continuous_knobs()}
-            _cache_write(cache / f"{key}.json", knobs_entry)
+            _cache_write(cache / f"{xkey}.json", knobs_entry)          # this configuration's own result
+            if not knobs_entry["findings"]:                            # shared only without any finding
+                _cache_write(cache / f"{key}.json", knobs_entry)
         if maths_parts:
             meas = pm.merge(*maths_parts)
             if thr is None:
@@ -1283,8 +1316,8 @@ def run_census(cfg: Config, *, fields: Optional[Sequence[str]] = None, use_cache
     if want_maths:
         cached_parts["maths"] = maths_cached
     shared = shared_from(knobs_entry, cfg)
-    res.update(status="done", key=key, maths_key=mkey, cached=all(cached_parts.values()), cached_parts=cached_parts,
-               wall_seconds=round(time.perf_counter() - t0, 3))
+    res.update(status="done", key=key, exact_key=xkey, maths_key=mkey, cached=all(cached_parts.values()),
+               cached_parts=cached_parts, wall_seconds=round(time.perf_counter() - t0, 3))
     if shared:
         res["shared_from"] = shared
     return res
