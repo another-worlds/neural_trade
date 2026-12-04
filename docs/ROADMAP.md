@@ -133,13 +133,16 @@ implementer entry point [desk/README.md](desk/README.md). Items NT-215 to NT-283
 Errors in the training mathematics are made impossible or loud: a contract blocks a bad configuration before training,
 detectors watch every run, and the learning rate comes from a measurement.
 
-- **Done:** NT-325 (contract, part 1), NT-327 (detectors), NT-328 (live panel), NT-340 (cheap probe), NT-332.
+- **Done:**
+  - NT-325 (contract, part 1), NT-327 (detectors), NT-328 (live panel), NT-340 (cheap probe), NT-332;
+  - NT-333 (detector thresholds v2, the default by D-081), NT-334 (a per-run monitor switch), NT-342 and NT-345
+    (follow-ups), 2026-12-04.
 - **Open:**
-  - NT-326 (contract, part 2: the maths at initialisation);
-  - NT-329 (the LR by measurement; after NT-326, same file);
-  - NT-333 (detector thresholds v2);
-  - NT-334 (a per-run monitor switch);
-  - the follow-ups NT-337, NT-338, NT-342, NT-345.
+  - NT-326 (contract, part 2): merged with the share check advisory, blocked on question K;
+  - NT-329 (the LR by measurement): the CPU part is done, lr_range_v2 and the GPU measurement are next;
+  - NT-354 (the probe on the GPU: a repair is running), then NT-356 (`grad_share_*` thresholds on probe-on runs);
+  - NT-357 (overfitting thresholds per layout, v3 opt-in): waiting on its QA verdict;
+  - the follow-ups NT-337, NT-338, NT-355, NT-358, NT-359, NT-363, NT-365, NT-366, NT-370.
 - **Exit:**
   - NT-326, NT-329 and NT-333 are done;
   - a run with any of the defects D-074 names is blocked before its first step or stopped by a detector, which tests
@@ -152,9 +155,12 @@ detectors watch every run, and the learning rate comes from a measurement.
   - the hygiene bundle as the default (NT-305 to NT-307, NT-311, NT-323, NT-330, NT-331);
   - the honest yardsticks (NT-309);
   - the indicator bank screen (NT-321).
+- **Done 2026-12-04:** NT-310 (the scorer's alignment and leak guard), NT-322, NT-367 (checked stored readers),
+  NT-312 (determinism measured, D-082, the wide golden record), NT-107 points 1-2 (the `window_sigma` switch).
 - **Open:**
   - NT-308 (the data: question B);
-  - NT-310, NT-312, NT-315, NT-317 to NT-320, NT-322, NT-324, NT-344.
+  - NT-107 point 3 (the A/B; after NT-329, deterministic per D-082);
+  - NT-315, NT-317 to NT-320, NT-324, NT-344, NT-368, NT-369, NT-371.
   - The architecture path is question D.
 - **Exit:**
   - the network beats the simple baselines (HAR, the logistic regression) on folds no choice used, under the D-025 rule;
@@ -172,6 +178,7 @@ and P1; the owner decides again at G2.
 - **P2** (research, models, the full newcomer path) and **P3** (the portfolio) are not started before G2. NT-350 kept
   today's newcomer module, ported.
 - **Exit of P0-P1:** NT-349, NT-350 and NT-351 are done, the hub is republished at its link, and the newcomer test is run.
+- **Status (2026-12-04):** P0 and P1 are done, and so is NT-353 (P3 polish). **G2 is the owner's.**
 
 ## R5: merge and publish
 
