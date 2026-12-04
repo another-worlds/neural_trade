@@ -6416,6 +6416,8 @@ changes).
       15.0, the coverage job 0.7, cli-smoke 3.6. The shards are uneven; NT-375's refresh can rebalance them.
     - Push 2 of 5: run 47292462364 on 16a71769, green. The stage took 14.3 minutes; the shards 8.1, 10.1, 13.3, 13.6
       and 10.5.
+    - Push 3 of 5: run 47300518886 on d6389b6c, green. The stage took 17.3 minutes; the shards 6.3, 7.5, 16.6, 11.2
+      and 8.6.
   - QA's findings: NT-375 (P3: the refresh tool and the data-file count) and NT-376 (P2: tests that use TF random
     ops before any seed).
 - **priority / type / role:** P1 / infra / implementer; QA: `qa` (P1)
