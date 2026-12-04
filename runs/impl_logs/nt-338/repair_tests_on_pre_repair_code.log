@@ -1,0 +1,20 @@
+pre-repair code: 47f4b75a281d8cfa0bb90c545cad36a2933e59a1 (QA's FAIL), with the repair's tests/test_preflight.py copied in
+Fri Dec  4 15:15:57     2026
+E       AssertionError: [{'detail': {'moved_to': 0.15000000000000002}, 'field': 'LAMBDA_DIR', 'kind': 'no_effect', 'level': 'violation', ...}]
+tests\test_preflight.py:966: AssertionError
+2026-12-04 15:16:06.590795: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+E       AssertionError: assert {'LAMBDA_DIR'...LAMBDA_POINT'} <= {'COHERENCE_M...R_DELTA', ...}
+tests\test_preflight.py:978: AssertionError
+E       AttributeError: module 'neural_trade.training.preflight' has no attribute 'census_exact_key'
+tests\test_preflight.py:992: AttributeError
+E               AssertionError: ('block B corner', 'reference')
+tests\test_preflight.py:1053: AssertionError
+E               AssertionError: ('LAMBDA_VAR 1e-6', 'reference')
+tests\test_preflight.py:1053: AssertionError
+FAILED tests/test_preflight.py::test_the_block_b_corner_gives_lambda_dir_an_effect_and_no_finding
+FAILED tests/test_preflight.py::test_every_knob_that_moves_the_loss_or_a_gradient_has_its_read_recorded
+FAILED tests/test_preflight.py::test_a_finding_computed_for_one_configuration_is_never_served_to_another
+FAILED tests/test_preflight.py::test_the_shared_census_gives_no_configuration_a_finding_it_does_not_have_alone[block B corner]
+FAILED tests/test_preflight.py::test_the_shared_census_gives_no_configuration_a_finding_it_does_not_have_alone[LAMBDA_VAR 1e-6]
+5 failed, 64 deselected, 113 warnings in 171.85s (0:02:51)
+Fri Dec  4 15:18:52     2026
