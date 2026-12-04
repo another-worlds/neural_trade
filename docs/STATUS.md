@@ -96,13 +96,20 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
   `.claude/settings.json` (the owner's edit).
 - **Pull requests:** none open into `remediation/plan`. #1 and #8 into `master` are the owner's.
 
-## Waiting for the owner (18 open: 8 live, 10 parked)
+## Waiting for the owner (19 open: 9 live, 10 parked)
 
 The hub's «Вопросы» tab shows these in Russian (D-077). Its build checks this list against `docs/hub/content.py`
 `QUESTIONS`, so keep one line per question, starting `- **<id>** (<date asked>)`.
 
 Live (they block current work):
 
+- **L** (2026-12-04) Trading costs in the yardstick (D-044 against D-084). vol_sizing_s1 found that the default
+  strategy's gross edge is 0.48 bps per round trip at 46 trades a day. At cost 0 its net Sharpe is +2.34; at 10 bps
+  per side it loses about half its equity in each 10-day block. So ranking at cost 0 (D-044) rewards trading that
+  cannot pay off materially (D-084).
+  - (a) keep cost 0 for ranking and verdicts, with the 10 bps line shown beside it (today's reading of D-084);
+  - (b) rank and judge at 10 bps per side, the Binance spot taker cost recommended for the desk (Q3) (recommended);
+  - (c) keep cost 0 for ranking, but disqualify a row that loses money at 10 bps per side.
 - **K** (2026-12-04) NT-326's share bounds failed QA twice. The preflight's share check now warns and does not block (the
   fallback fixed before round 2); every other check blocks. qa-deep's own fresh draws: 3 of 78 healthy runs falsely
   blocked; NLL and vol have no upper bound. The fallback's cost: 27 of 47 injected defects now only warn, among them a
@@ -180,8 +187,11 @@ Not questions: the readings in D-073, D-074 and D-077 are the lead's, and the ow
    - P3 follow-ups: NT-359, NT-361, NT-362, NT-364, NT-366, NT-368, NT-371, NT-375, NT-379, NT-381, NT-383, NT-384,
      NT-386.
 2. **Experimenter slot** (D-084: the experiment loop runs beside the foundation track; they do not compete):
-   - **running:** the funnel's stage-1 screen `vol_sizing_s1` (CPU), position size from predicted volatility, the
-     network against HAR; then NT-107's A/B and seed ensembles (NT-315);
+   - experiment 1 done: `vol_sizing_s1` (stage 1, CPU). Sizing by predicted volatility cuts risk 7-10% per unit of
+     exposure but does not pay off; the network's sigma is worse than HAR's for it; stop. The default strategy
+     loses at 10 bps per side (question L);
+   - next: NT-388 (P1, stage 1: fewer trades on large predicted moves), then NT-107's A/B and seed ensembles
+     (NT-315);
    - NT-329's 9 range tests on a quiet machine (`lr_range_v2`; RUNBOOK "LR range test");
    - NT-356, `grad_share_*` thresholds on probe-on runs: the probe now trains on the GPU; read NT-373 first;
    - NT-370: done (qa-deep PASS; D-083 keeps v2 the default);

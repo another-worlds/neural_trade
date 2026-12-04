@@ -417,6 +417,7 @@ changes).
 | [NT-385](#nt-385) | P2 | bug | implementer-maths | in-progress | After one masked step, an epoch's `probe_*` and `contrib_*` means are NaN |
 | [NT-386](#nt-386) | P3 | bug | implementer-maths | todo | The census reads a loss weight of about 1e-6 as `no_effect` |
 | [NT-387](#nt-387) | P2 | bug | implementer-maths | todo | The step-mean diagnostics `crps_h*` and `soft_ece_h*` are still NaN for an epoch with a masked step |
+| [NT-388](#nt-388) | P1 | research | experimenter-maths | todo | A trading rule with an edge of tens of bps per trade: fewer trades, on large predicted moves (D-084) |
 
 ## Items
 
@@ -6863,6 +6864,27 @@ changes).
      `contrib_*` or another one the record justifies.
   2. With no masked step, the numbers are unchanged (golden at zero tolerance).
 - **source:** the NT-385 implementer (2026-12-04).
+
+### NT-388
+
+**A trading rule with an edge of tens of bps per trade: fewer trades, on large predicted moves (D-084)**
+
+- **status:** todo (filed 2026-12-04 by the lead, from vol_sizing_s1)
+- **priority / type / role:** P1 / research / experimenter-maths (statistics on runs, D-077)
+- **area:** a funnel stage-1 CPU screen on stored predictions (D-072), `runs/experiments/<name>/`; no `src/` change
+- **why:** vol_sizing_s1 (`runs/experiments/vol_sizing_s1/REPORT.md`). The default strategy's gross edge is 0.48 bps per
+  round trip at 46 trades a day. At 10 bps per side it loses about half its equity in each 10-day block, whatever the
+  sizing. A win at a realistic cost needs an edge of tens of bps per trade: far fewer trades, on larger predicted moves.
+  acc_recheck_v1 section 7 found the predictability in the size of the move and in barrier targets (a HAR logistic:
+  AUC 0.70-0.73 on big moves, 0.57-0.61 on vol-normalised barrier hits, against 0.527 for direction).
+- **acceptance:**
+  1. The pass rule is committed alone before any result (D-072), with the arms, the costs (0 and 10 bps per side) and
+     the noise rule (a block bootstrap or effective samples, D-012).
+  2. The screen reports, per arm, the gross edge per round trip, the trades per day, the net Sharpe and P&L at both
+     costs against buy-and-hold and a random entry at the same frequency, on dev OOS blocks that no stage 3 of this
+     line will use, and lists the blocks it used.
+  3. A recommendation: stop, or a stage 3 with its cost.
+- **source:** vol_sizing_s1 (2026-12-04).
 
 ## Done log
 

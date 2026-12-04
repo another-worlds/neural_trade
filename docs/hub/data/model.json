@@ -1,6 +1,6 @@
 {
  "meta": {
-  "sha": "e4bbe4eb",
+  "sha": "6ebf2a38",
   "date": "2026-12-04",
   "generator": "docs/hub/model.py",
   "sources": {
@@ -79,6 +79,41 @@
   }
  },
  "questions": [
+  {
+   "id": "L",
+   "state": "live",
+   "asked": "2026-12-04",
+   "title": "При каких издержках судить стратегии",
+   "text": "Первый эксперимент D-084 показал: стратегия по умолчанию зарабатывает до издержек 0,48 б.п. на сделку туда и обратно и делает 46 сделок в день. При нулевых издержках её Sharpe +2,34, а при 10 б.п. на сторону она теряет около половины капитала в каждом 10-дневном блоке. Значит, рейтинг при нулевых издержках (D-044) поощряет торговлю, которая не может принести материальной выгоды (D-084).",
+   "blocks": "рейтинг стратегий и материальную строку экспериментов (D-084)",
+   "options": [
+    {
+     "key": "a",
+     "text": "Оставить нулевые издержки для рейтинга и вердиктов, а строку при 10 б.п. показывать рядом.",
+     "rec": false
+    },
+    {
+     "key": "b",
+     "text": "Ранжировать и судить при 10 б.п. на сторону: это комиссия Binance для рыночных заявок, которую Claude рекомендовал для торгового стола (вопрос Q3).",
+     "rec": true
+    },
+    {
+     "key": "c",
+     "text": "Ранжировать при нулевых издержках, но снимать строку, которая при 10 б.п. на сторону теряет деньги.",
+     "rec": false
+    }
+   ],
+   "recommendation": "b",
+   "delegable": false,
+   "never_hits": [
+    "reserved_cost",
+    "direction"
+   ],
+   "items": [],
+   "age_days": 0,
+   "default": "рейтинг при нулевых издержках, строка при 10 б.п. рядом",
+   "reversible": true
+  },
   {
    "id": "K",
    "state": "live",
@@ -2059,6 +2094,19 @@
    "why": "STATUS Next"
   },
   {
+   "id": "NT-388",
+   "title": "A trading rule with an edge of tens of bps per trade: fewer trades, on large predicted moves (D-084)",
+   "status": "todo",
+   "priority": "P1",
+   "role": "experimenter-maths (statistics on runs, D-077)",
+   "line": "todo (filed 2026-12-04 by the lead, from vol_sizing_s1)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "experimenter-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
    "id": "NT-315",
    "title": "Seed ensembles as a serving option",
    "status": "todo",
@@ -2287,6 +2335,25 @@
     "quote": "- **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070), in deterministic mode (D-082)."
    },
    "rule": "data caveat"
+  },
+  {
+   "id": "dependency:question-L",
+   "kind": "dependency",
+   "title": "ответ владельца на вопрос L: При каких издержках судить стратегии",
+   "likelihood": 2,
+   "impact": 2,
+   "owner_role": "owner",
+   "response": "вопрос L; без ответа: рейтинг при нулевых издержках, строка при 10 б.п. рядом",
+   "review": "2026-12-25",
+   "items": [],
+   "question": "L",
+   "source": {
+    "file": "docs/STATUS.md",
+    "section": null,
+    "line": null,
+    "quote": "- **L** (2026-12-04)"
+   },
+   "rule": "live owner question"
   },
   {
    "id": "dependency:question-K",
@@ -3467,13 +3534,13 @@
  "backlog": {
   "counts": {
    "done": 141,
-   "todo": 227,
+   "todo": 228,
    "dropped": 4,
    "blocked": 4,
    "in-progress": 8
   },
   "off_plan": 9,
-  "total": 384,
+  "total": 385,
   "done_recent": [
    {
     "id": "NT-305",
