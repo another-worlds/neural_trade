@@ -75,7 +75,32 @@ Commands are for Git Bash (POSIX syntax: `VAR=value cmd`, `$(pwd)`); PowerShell 
 | Refactor guard: a small deterministic CPU run (D-023: every module move) | `$PY scripts/golden_run.py record OUT.npz --setup wide` on the base commit, `$PY scripts/golden_run.py verify OUT.npz` after each move (verify reads the record's setup). A refactor verifies against the **wide** setup (NT-312: the timed walk-forward fold, the purge gaps, OHLCV with all 14 families); the committed wide record for the shipped defaults is `tests/fixtures/golden_nt312.npz` (see `tests/fixtures/golden_nt312.md`). The tiny setup (`--setup tiny`, the default of `record`) stays for the older records | wide: 168-416 s on 2026-12-04 (CPU, the machine loaded by other sessions); tiny: about 4 min 17 s the same night. Older tiny records: `tests/fixtures/golden_nt323.npz` (NT-323; pre-D-073 records need `--set` of the six old values, see `tests/fixtures/golden_nt323.md`) |
 | Regenerate TESTING_DOCUMENTATION.md | `CUDA_VISIBLE_DEVICES=-1 $PY scripts/test_inventory.py` | seconds |
 
-**CI.** GitHub Actions `ci` (lint + unit on Linux CPU, `requirements-ci.txt`). CI pins the local
+**CI.** GitHub Actions `ci` (lint + unit on Linux CPU, `requirements-ci.txt`).
+
+**Job layout (NT-374).** One push runs these jobs; the run is green only when all of them are:
+
+| job | what it does | limit |
+|---|---|---|
+| `lint` | ruff on `src scripts` | 10 min |
+| `unit (shard 1)` to `unit (shard 4)`, in parallel | the per-push suite (`-m "not gpu and not slow"`), a quarter of the test time each, `-n auto`; each writes its coverage data and `junit.xml`; a failed test becomes an annotation of its shard's job (NT-001) | 45 min |
+| `coverage`, after all four shards pass | `coverage combine` of the shards' data; `coverage.xml`, `coverage.json` and the terminal report; then `scripts/check_coverage.py` (the per-package gates) | 15 min |
+| `cli-smoke`, in parallel | train one epoch on a 4,000-line slice, then predict | 30 min |
+
+- **The split.** The step "Select this shard's test files" in `.github/workflows/ci.yml` gives every `.py` file
+  under `tests/` (conftest and `__init__` aside) to exactly one shard: greedy, heaviest file first, to the lightest
+  shard, on a table of measured seconds per file (`WEIGHTS`). The shards partition the suite by construction: a new
+  or renamed test file is never lost; it weighs `DEFAULT` until the table is refreshed. The step's log lists the
+  shard's files.
+- **Refreshing the table** (when one shard runs clearly longer than the others): run the per-push selection locally
+  with `--junitxml`; `$PY runs/impl_logs/nt-374/shard_plan.py weights <junit.xml ...>` prints the new `WEIGHTS`
+  lines, and `shard_plan.py plan <junit.xml ...>` prints the shards they give, using the workflow's own step. The
+  shard count is the matrix list `shard: [1, 2, 3, 4]` alone.
+- **Reading a run.** Its wall time is the slowest shard plus the `coverage` job (the jobs call below gives each
+  job's `started_at` and `completed_at`). A red shard: read its annotations. A red `coverage` job with four green
+  shards: a gate failed; its log needs auth. Artifacts: `junit-<n>` and `coverage-data-<n>` per shard (7 days) and
+  `coverage-xml`; downloading them needs auth.
+
+CI pins the local
 env's versions of plotly, narwhals, pandas, scikit-learn, scipy and jinja2 (NT-001: CI tests what
 the owner runs; the size budgets stay version-specific). The other pins still differ from the local
 env (for example numpy 1.23.5, matplotlib 3.7.5, ruff 0.6.9), so green locally does not guarantee
@@ -88,7 +113,7 @@ curl -s "https://api.github.com/repos/another-worlds/neural_trade/actions/runs?b
 ```
 
 For one run's jobs (public, no auth): `curl -s https://api.github.com/repos/another-worlds/neural_trade/actions/runs/<run id>/jobs`.
-Job logs need auth. Failing test names do not: the `unit` job writes each failed test as an
+Job logs need auth. Failing test names do not: each `unit (shard n)` job writes each failed test as an
 annotation (NT-001), readable at `curl -s https://api.github.com/repos/another-worlds/neural_trade/check-runs/<job id>/annotations`
 (the job id from the jobs call above).
 Wait at most 30 minutes for a run (OPERATING_MODEL, definition of done).
