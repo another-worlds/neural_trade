@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "run_id": "20261204T095433Z-717fb7bb-dirty-959ec9dc-default__f-3__s11-f0e668",
+  "scenario": "monitor_oos_v1_bt_h1",
+  "cell_key": "default__f-3__s11",
+  "role": "dev",
+  "status": "failed",
+  "scores": {},
+  "error": {
+    "type": "MemoryError",
+    "message": "Unable to allocate 56.7 MiB for an array with shape (500, 14851) and data type float64",
+    "winerror": null,
+    "traceback": "Traceback (most recent call last):\n  File \"D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_370\\src\\neural_trade\\experiments\\runner.py\", line 343, in run_cell\n    scored = score_result(result, role=pc.role, strategy=sc.strategy.name,\n  File \"D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_370\\src\\neural_trade\\experiments\\scorer.py\", line 430, in score_result\n    report = evaluate(frame, cfg, baselines=baselines, cal_frame=cal, run_id=run_id, backtest=bt)\n  File \"D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_370\\src\\neural_trade\\evaluation\\report.py\", line 1134, in evaluate\n    W = block_bootstrap_counts(len(frame), block=boot_block)   # the same resampled bars for the model and every baseline\n  File \"D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_370\\src\\neural_trade\\metrics\\statistics.py\", line 254, in block_bootstrap_counts\n    return np.bincount(flat, minlength=n_boot * n).reshape(n_boot, n).astype(float)\nnumpy.core._exceptions._ArrayMemoryError: Unable to allocate 56.7 MiB for an array with shape (500, 14851) and data type float64\n"
+  },
+  "finished_utc": "20261204T100244Z",
+  "wall_s": 490.8136096999515,
+  "sec_per_step": 0.882088439409123
+}
