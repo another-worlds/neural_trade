@@ -414,7 +414,7 @@ changes).
 | [NT-382](#nt-382) | P2 | bug | implementer-maths | todo | The overfitting detectors judge the early-stopping patience epochs, whose weights are never served |
 | [NT-383](#nt-383) | P3 | feature | implementer | todo | `scripts/calibrate_monitor.py` has only v1's in-sample rule, which overstates its own rate out of sample |
 | [NT-384](#nt-384) | P3 | research | implementer-maths | todo | The attention layers' key biases have zero gradient in exact arithmetic, and Adam drives them with rounding noise |
-| [NT-385](#nt-385) | P2 | bug | implementer-maths | todo | After one masked step, an epoch's `probe_*` and `contrib_*` means are NaN |
+| [NT-385](#nt-385) | P2 | bug | implementer-maths | in-progress | After one masked step, an epoch's `probe_*` and `contrib_*` means are NaN |
 
 ## Items
 
@@ -6743,7 +6743,8 @@ changes).
 
 **After one masked step, an epoch's `probe_*` and `contrib_*` means are NaN**
 
-- **status:** todo (filed 2026-12-04 by the lead, from the NT-373 implementer)
+- **status:** in-progress (2026-12-04 16:40): `implementer-maths` (Opus max) on `nt-385` from the lead's local
+  07b8d1e6. Filed 2026-12-04 by the lead, from the NT-373 implementer.
 - **priority / type / role:** P2 / bug / implementer-maths (the training step, D-077); QA: qa-deep
 - **area:** `src/neural_trade/training/custom_model.py` (`_contrib_terms`, the probe's terms), tests
 - **why:** the NT-373 implementer. The probe's terms and the logged `contrib_*` read the per-term loss values before
