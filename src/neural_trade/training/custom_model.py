@@ -109,12 +109,13 @@ class _Accum:
 
 
 class _AccumGroup:
-    """A family of ``_Accum`` s of one kind behind one vector ``tf.Variable`` (two for ``"mean"``): NT-355.
+    """A family of ``_Accum`` s of one kind behind one ``tf.Variable``: NT-355.
 
-    NT-037 (D-026) gave each mask counter and each ``contrib_*`` mean its own scalar Variable, updated every step, in
-    training and validation. On the GPU each update is its own small kernel, and training is bound by kernel launches
-    (D-010). A group takes the whole family's update as one vector update (``update_all``; the mask counters through
-    ``batch`` and ``tally``) and its read-back as one read (``results``).
+    NT-037 (D-026) gave each mask counter and each ``contrib_*`` mean its own scalar Variable (two for a mean), updated
+    every step, in training and validation. On the GPU each update is its own small kernel, and training is bound by
+    kernel launches (D-010). A group keeps the whole family in one Variable, ``[n]`` for ``"sum"`` and ``"max"``,
+    ``[2, n]`` for ``"mean"`` (row 0 the weighted sums, row 1 the weights), takes the family's step as one update of it
+    (``update_all``; the mask counters through ``batch`` and ``tally``), and reads it back in one read (``results``).
 
     The arithmetic per key is the scalar ``_Accum``'s: element ``i`` of a vector add, multiply, maximum or division is
     the IEEE operation ``_Accum`` did on key ``i``, so every logged value is the same bit for bit
@@ -136,9 +137,8 @@ class _AccumGroup:
             raise ValueError(f"_AccumGroup keys must be unique, got {self._keys}")
         self._index = {k: i for i, k in enumerate(self._keys)}
         n = len(self._keys)
-        self._value = tf.Variable(tf.zeros([n], dtype=tf.float32), trainable=False, dtype=tf.float32)
-        self._count = (tf.Variable(tf.zeros([n], dtype=tf.float32), trainable=False, dtype=tf.float32)
-                       if kind == "mean" else None)
+        shape = [2, n] if kind == "mean" else [n]
+        self._state = tf.Variable(tf.zeros(shape, dtype=tf.float32), trainable=False, dtype=tf.float32)
         self._views = {k: _AccumSlot(self, i) for i, k in enumerate(self._keys)}
         # The open batch of ``tally`` calls: per thread, so a strategy that traces replicas in threads cannot mix them.
         self._local = threading.local()
@@ -167,7 +167,7 @@ class _AccumGroup:
 
     # ---- whole-family operations ------------------------------------------------------------------------------
     def update_all(self, values, weight=None):
-        """``self[key].update_state(values[i], weight)`` for every key ``i``, as one vector update.
+        """``self[key].update_state(values[i], weight)`` for every key ``i``, as one update of the family's Variable.
 
         ``values`` holds one scalar per key, in key order (a list of scalars or a vector). ``weight`` (``"mean"``
         only) is one scalar for every key, as ``_update_epoch_metrics`` passes the batch size to each
@@ -181,29 +181,24 @@ class _AccumGroup:
         else:
             x = tf.cast(values, tf.float32)
         if self.kind == "max":
-            self._value.assign(tf.maximum(self._value, x))
+            self._state.assign(tf.maximum(self._state, x))
         elif self.kind == "mean":
             w = tf.cast(weight, tf.float32) if weight is not None else tf.constant(1.0, tf.float32)
-            self._value.assign_add(x * w)
-            self._count.assign_add(tf.fill([len(self._keys)], w))
+            self._state.assign_add(tf.stack([x * w, tf.fill([len(self._keys)], w)]))
         else:
-            self._value.assign_add(x)
+            self._state.assign_add(x)
 
     def results(self):
-        """``{key: self[key].result()}`` from one read of the vector (two for ``"mean"``)."""
+        """``{key: self[key].result()}`` from one read of the family's Variable."""
         if not self._keys:
             return {}
-        if self._count is not None:
-            vals = self._value / tf.maximum(self._count, 1.0)
-        else:
-            vals = tf.convert_to_tensor(self._value)
+        state = tf.convert_to_tensor(self._state)
+        vals = state[0] / tf.maximum(state[1], 1.0) if self.kind == "mean" else state
         return dict(zip(self._keys, tf.unstack(vals)))
 
     def reset_state(self):
         """Zero every key (``_Accum.reset_state`` for the whole family)."""
-        self._value.assign(tf.zeros_like(self._value))
-        if self._count is not None:
-            self._count.assign(tf.zeros_like(self._count))
+        self._state.assign(tf.zeros_like(self._state))
 
     # ---- deferred counting: the mask counters of one objective call as one update ------------------------------
     @contextlib.contextmanager
@@ -256,7 +251,7 @@ class _AccumGroup:
             i = self._index[key]
             per_slot[i] = f if i not in per_slot else per_slot[i] + f
         zero = tf.zeros([], dtype=tf.float32)
-        self._value.assign_add(tf.stack([per_slot.get(i, zero) for i in range(len(self._keys))]))
+        self._state.assign_add(tf.stack([per_slot.get(i, zero) for i in range(len(self._keys))]))
 
 
 class _AccumSlot:
@@ -272,41 +267,45 @@ class _AccumSlot:
     def kind(self):
         return self._group.kind
 
+    def _value(self):
+        """This key's sum or maximum (row 0 of a mean's state), as a slice that can be assigned."""
+        g = self._group
+        return g._state[0, self._i] if g.kind == "mean" else g._state[self._i]
+
+    def _count(self):
+        """This key's sum of weights (``"mean"`` only)."""
+        return self._group._state[1, self._i]
+
     def update_state(self, x, weight=None):
-        g, i = self._group, self._i
         x = tf.cast(x, tf.float32)
-        if g.kind == "max":
-            g._value[i].assign(tf.maximum(g._value[i], x))
-        elif g.kind == "mean":
+        if self.kind == "max":
+            self._value().assign(tf.maximum(self._value(), x))
+        elif self.kind == "mean":
             w = tf.cast(weight, tf.float32) if weight is not None else tf.constant(1.0, tf.float32)
-            g._value[i].assign(g._value[i] + x * w)
-            g._count[i].assign(g._count[i] + w)
+            self._value().assign(self._value() + x * w)
+            self._count().assign(self._count() + w)
         else:
-            g._value[i].assign(g._value[i] + x)
+            self._value().assign(self._value() + x)
 
     def result(self):
-        g, i = self._group, self._i
-        if g._count is not None:
-            return g._value[i] / tf.maximum(g._count[i], 1.0)
-        return g._value[i]
+        if self.kind == "mean":
+            return self._value() / tf.maximum(self._count(), 1.0)
+        return self._value()
 
     def reset_state(self):
-        g, i = self._group, self._i
-        g._value[i].assign(0.0)
-        if g._count is not None:
-            g._count[i].assign(0.0)
+        self._value().assign(0.0)
+        if self.kind == "mean":
+            self._count().assign(0.0)
 
     def snapshot(self):
         """A graph-safe copy of this slot (``_Accum.snapshot``)."""
-        g, i = self._group, self._i
-        return tf.identity(g._value[i]), (tf.identity(g._count[i]) if g._count is not None else None)
+        return tf.identity(self._value()), (tf.identity(self._count()) if self.kind == "mean" else None)
 
     def restore(self, snap):
         v, c = snap
-        g, i = self._group, self._i
-        g._value[i].assign(v)
-        if c is not None and g._count is not None:
-            g._count[i].assign(c)
+        self._value().assign(v)
+        if c is not None and self.kind == "mean":
+            self._count().assign(c)
 
 
 def _half_squared_norms(tensors):
@@ -504,9 +503,9 @@ class CustomTrainModel(models.Model):
         # Per-term contributions to `total` (NT-037, D-026/D-045, QA repair round 1 fix 3+4): a
         # mean per neural_trade.metrics.tf_direction.CONTRIB_KEYS, updated every single step (train
         # AND val, never gated by TRAIN_METRICS_EVERY) so their sum matches loss/val_loss over
-        # exactly the same steps, within float precision. One vector Variable (and one of counts)
-        # for all of them, updated once per step (NT-355, _AccumGroup). Not a tf.keras.metrics.Mean
-        # (would shift model.submodules - see _Accum's docstring).
+        # exactly the same steps, within float precision. One Variable for all of them (NT-355,
+        # _AccumGroup: [2, 18], the weighted sums and the weights), updated once per step. Not a
+        # tf.keras.metrics.Mean (would shift model.submodules - see _Accum's docstring).
         self._contrib_means = _AccumGroup(CONTRIB_KEYS, "mean")
         # Per-loss-term gradient probe (NT-037 acceptance 6; its CPU cost is measured in NT-340, about 1.7-2x a
         # probe-off run of the tiny cell, not D-026's unmeasured "about 10%"): off unless

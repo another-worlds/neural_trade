@@ -5,7 +5,8 @@ NT-355 (D-018) moved the per-step bookkeeping that NT-037 added to ``CustomTrain
 
 - ``masks``: the non-finite mask counters are one vector Variable, and ``custom_loss`` adds the guard sites of one
   objective call in one update. The base had one scalar Variable per counter, updated at each guard site.
-- ``contrib``: the ``contrib_*`` means are one vector Variable (and one of counts). The base had one scalar mean each.
+- ``contrib``: the ``contrib_*`` means are one Variable (the weighted sums and the weights, ``[2, 18]``). The base had
+  one scalar mean each, two scalar Variables per mean.
 - ``clip``: every global norm of the step comes from one ``L2Loss`` per gradient, the clip reuses the group norms
   (``use_norm``), and the gradient health is two vectors. The base called ``tf.linalg.global_norm`` three times, the
   clip computed each group norm again, and each gradient-health key had its own scalar Variable.
