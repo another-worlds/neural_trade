@@ -1,0 +1,32 @@
+HEAD bdd71f836e8a501b3e93e39a4ccd25fced700c4a + working tree (git diff --stat below)
+ docs/RUNBOOK.md                        | 42 ++++++++++++++++++++++++++--------
+ runs/impl_logs/nt-338/README.md        |  2 ++
+ src/neural_trade/training/preflight.py | 10 ++++----
+ 3 files changed, 40 insertions(+), 14 deletions(-)
+Fri Dec  4 12:44:27     2026
+  [h0] coverage @ alpha=0.10: 0.903 (target >= 0.90),  mean half-width 175.34 raw units
+ConformalRegressor: fitted on 360 samples, median score = 0.5775
+  [h1] coverage @ alpha=0.10: 0.903 (target >= 0.90),  mean half-width 229.39 raw units
+ConformalRegressor: fitted on 360 samples, median score = 0.6191
+  [h2] coverage @ alpha=0.10: 0.903 (target >= 0.90),  mean half-width 306.53 raw units
+
+CalibrationPipeline: fitting complete.
+  [test] h0: conformal coverage@90 = 0.886 (target >= 0.90), mean width = 699.58 raw units, T = 1.960
+  [test] h1: conformal coverage@90 = 0.908 (target >= 0.90), mean width = 915.25 raw units, T = 1.336
+  [test] h2: conformal coverage@90 = 0.942 (target >= 0.90), mean width = 1223.03 raw units, T = 1.599
+[golden] setup wide: compared 466 arrays; missing=[] extra=[]
+   ok   calib_lambda/lambda_extended_trend            max|diff|=0
+   ok   calib_lambda/lambda_soft_ece                  max|diff|=0
+   ok   hist/contrib_dir_align                        max|diff|=0
+   ok   hist/contrib_ife                              max|diff|=0
+   ok   hist/contrib_pnl                              max|diff|=0
+   ok   hist/contrib_reg                              max|diff|=0
+   ok   hist/contrib_soft_ece                         max|diff|=0
+   ok   hist/contrib_trend                            max|diff|=0
+   ok   hist/contrib_vac                              max|diff|=0
+   ok   hist/extended_h0                              max|diff|=0
+   ok   hist/extended_h1                              max|diff|=0
+   ok   hist/extended_h2                              max|diff|=0
+   by prefix (ok, fail): calib_lambda=14/0, calibrated=3/0, coverage=3/0, hist=375/0, period=54/0, pred=9/0, split=5/0, temperature=3/0
+{"golden_equal": true, "n_fail": 0, "n_missing": 0}
+Fri Dec  4 12:47:11     2026

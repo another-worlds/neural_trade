@@ -860,9 +860,11 @@ class _Census:
         row["rebuilt_model"] = rebuilt
         # Every knob goes through every stage until one shows an effect, a declared-inactive knob included (NT-338):
         # a declaration that any stage contradicts is stale, at whatever stage the knob acts (a learning rate or a
-        # decay only on the updates, a straight-through gradient scale only on the gradients). The loss stages after
-        # the first (the activated state, the gradients) are skipped for a knob that neither the model build nor the
-        # loss read: nothing it could move enters them.
+        # decay only on the updates, a straight-through gradient scale only on the gradients). A stage is skipped only
+        # when it provably cannot move: the loss stages after the first (the activated state, the gradients) for a
+        # knob that neither the model build nor the loss read, and the update stage for a knob the optimizer builders
+        # do not read (it sees only the base gradients and the variant's optimizers, which read the same fields with
+        # the same values as the base's when the knob is not one of them).
         reads_loss = spec.name in self.reads or spec.name in self.loss_reads
         effect = _first_difference(self.base_obs, self._loss_obs(var_cfg, built))
         stage = "loss"
@@ -876,7 +878,7 @@ class _Census:
                 self._base_grad = self._grad_obs(self.cfg, self.base, keep=True)
             effect = _first_difference(self._base_grad, self._grad_obs(var_cfg, built))
             stage = "gradient"
-        if effect is None:
+        if effect is None and spec.name in self.opt_reads:
             if self._base_delta is None:
                 self._base_delta = self._opt_obs(self.cfg, self.base)
             effect = _first_difference(self._base_delta, self._opt_obs(var_cfg, built))

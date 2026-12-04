@@ -1057,8 +1057,9 @@ by more than a relative 1e-3 (the row's `stage` says where):
 | `gradient` | the gradient norms | `INDICATOR_GRAD_MULT` (a straight-through scale of the backward pass) |
 | `optimizer_update` | the parameter updates of the fixed gradient sequence (1, -0.5, 2) through the variant's own optimizers | a learning rate, momentum or decay (Adam's first step ignores its betas) |
 
-The `activated_loss` and `gradient` stages are skipped for a knob that neither the model build nor the loss reads (nothing
-it moves enters them). **Every knob goes through every stage, a declared-inactive one included** (NT-338; before, a declared
+A stage is skipped only where it provably cannot move: `activated_loss` and `gradient` for a knob that neither the model
+build nor the loss reads, and `optimizer_update` for a knob the optimizer builders do not read (that stage sees only the
+base gradients and the variant's optimizers). **Every knob goes through every stage, a declared-inactive one included** (NT-338; before, a declared
 knob was checked at `loss` only, so a wrong declaration on `LR`, `INDICATOR_LR_MULT`, adamw's `WEIGHT_DECAY` or
 `INDICATOR_GRAD_MULT` was never reported). `census.fields.<NAME>` holds `status`, `moved_to`, the observable that changed
 (`effect`, `stage`), whether the model had to be rebuilt, and the seconds.
@@ -1081,14 +1082,35 @@ listed before it still applies first: `RHO_MAX` is declared inactive while `LAMB
 
 **Where it runs and what it costs.** The census runs in CPU subprocesses (`CUDA_VISIBLE_DEVICES=-1`, so it never touches
 the GPU), `NT_PREFLIGHT_WORKERS` of them side by side (default a quarter of the logical CPUs, at most 5), each taking a
-share of the knobs. Nothing is built in the training process: the real model's initial weights, the Keras name counters
-and the TF op-seed stream are untouched (`scripts/golden_run.py verify tests/fixtures/golden_nt323.npz`: 461 arrays,
-max|diff| 0). The result is cached in `runs/preflight_cache/` (git-ignored; `NT_PREFLIGHT_CACHE` moves it; entries older than 30 days are deleted and the folder is kept under 50 MB), keyed by a hash
-of the census-relevant Config values (`PLUGINS_DIR` and the plugin sources included; the census loads the plugins), the sources of `core models losses training indicators registries utils metrics
-data` and the TF version, so a changed line of code or a changed knob recomputes it. Cost at the reference config
-(`configs/default.yaml`, this machine, 32 logical CPUs): 25-27 s cold on a quiet machine (4-5 workers; 27.1 s and 26.0 s), 41-44 s cold while other sessions kept the CPU at about 40% (`runs/impl_logs/nt-325/preflight_cost.txt`), 0.005-0.009 s cached; the effective-config
-check costs a few milliseconds. `NT_PREFLIGHT_CENSUS=skip` skips the census; `tests/conftest.py` sets it for the suite
-(about 25 s per distinct config otherwise), and the file then says `census.status: skipped`, which the comparator refuses.
+share of the knobs; shard 0 also runs the census's training step, so it holds one knob fewer than a plain round robin
+gives it (NT-338, `preflight.shard_knobs`). Nothing is built in the training process: the real model's initial weights,
+the Keras name counters and the TF op-seed stream are untouched (`scripts/golden_run.py verify
+tests/fixtures/golden_nt312.npz --setup wide`: 466 arrays, max|diff| 0, `runs/impl_logs/nt-338/`). Results are cached in
+`runs/preflight_cache/` (git-ignored; `NT_PREFLIGHT_CACHE` moves it; entries older than 30 days are deleted and the folder
+is kept under 50 MB), in two entries (NT-338):
+
+- **the knob census**, keyed by `preflight.census_key`: the census-relevant Config values, with every continuous knob
+  (`preflight.continuous_knobs()`: the float knobs, such as the learning rate, the loss weights, the betas and the
+  thresholds) reduced to its zero or non-zero state; the declared state of every knob (the `inactive_when` rule that
+  applies); `PLUGINS_DIR` and the plugin sources (the census loads the plugins); the sources of `core models losses
+  training indicators registries utils metrics data` and the TF version. So the configurations of a sweep, and the
+  trials of a screen, that differ only in continuous values share one knob census (the census asks whether the code reads
+  a knob, which the value does not decide), and the record's `census.shared_from` lists each continuous value that
+  differs from the configuration the census was computed on. A changed line of code, a knob switched to or from 0, or a
+  changed declared state recomputes it;
+- **the mathematics at initialisation**, keyed by `preflight.maths_key`: the exact values (they judge the loss weights the
+  first step uses and fit one batch at the configured learning rate), the thresholds file and whether the run calibrates.
+  Every configuration pays its own.
+
+The census-irrelevant fields (`preflight._NO_KEY`: the seed, the folds and data layout, `DATA_END`, the epoch count,
+`PREFLIGHT`, `SEEDED_STOCHASTIC_LAYERS`) are in neither key. `census.cached_parts` says which part came from the cache.
+Cost at the reference config (`configs/default.yaml`, this machine, 32 logical CPUs, 5 workers;
+`runs/impl_logs/nt-338/census_cost_*.log`, 2026-12-04): the knob census alone 21-23 s cold at 13-18% CPU (21.0 s before
+NT-338, 21.7 s after, interleaved), 31-32 s while another session's full test suite runs; the whole call with the maths
+34-37 s cold on a quiet machine, the maths subprocess (terms, units, gradient: about 30-35 s) being the longest part, and
+60-65 s under a competing suite; 0.005-0.01 s cached. The effective-config check costs a few milliseconds.
+`NT_PREFLIGHT_CENSUS=skip` skips the census; `tests/conftest.py` sets it for the suite (about 25 s per distinct config
+otherwise), and the file then says `census.status: skipped`, which the comparator refuses.
 
 **Checking a config by hand.**
 `PYTHONPATH=<checkout>/src python -m neural_trade.training.preflight --census configs/default.yaml [--no-cache]` prints the
