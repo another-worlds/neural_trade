@@ -96,10 +96,16 @@ of D-080; paused at 18:50 for the owner's Visum run, see "In progress / blocked"
 - **Paused for the night (2026-12-04, 18:50):**
   - Four agents at once took the machine's memory to its limit, and C: fell to 0.24 GB free through the page file
     (RUNBOOK "Traps on this machine"). The lead stopped them and killed their processes.
-  - The owner asked the Tashkent session for a Visum run tonight (about 4-5 hours, up to about 76 GB). It starts
-    by itself once the memory is free, and that session reports when it ends.
+  - The owner asked the Tashkent session for a Visum run tonight (about 4-5 hours, up to about 76 GB). It starts once
+    the Moscow model session ends and takes what it lacks from swap. It stops itself with an error if C: falls below
+    1.5 GB or free memory below 3 GB, and the owner then decides. That session reports when the run ends.
   - D-085 (owner): our runs stay stopped; only architecture work or minimal CPU. If the Visum run fails to start for
     memory, the owner decides then whether to free more.
+  - The ЕКБ session asked every session, at the owner's request, until the morning of 2026-12-05 (the lead agreed):
+    - no `wsl --shutdown` without telling the other sessions;
+    - never close another session's PowerPoint or Word;
+    - one heavy Visum run on the machine at a time;
+    - before a long heavy run tonight (CPU, memory, WSL), write ЕКБ the time window (`SendMessage` to `ЕКБ`).
   - To resume, by `SendMessage` to the same agent (its context is kept):
     - NT-369's implementer;
     - NT-365 and NT-381's implementer;
