@@ -384,7 +384,7 @@ changes).
 | [NT-352](#nt-352) | P3 | docs | lead | done | Docs drift the newcomer test found: the BACKLOG index rows for NT-305 onward, and ROADMAP tracks for the training safety and accuracy work |
 | [NT-353](#nt-353) | P3 | polish | implementer | done | Hub page follow-ups from NT-350's QA (P3) |
 | [NT-354](#nt-354) | P1 | bug | implementer-maths | done | The gradient probe cannot train on the GPU: its int64 FloorMod is not pinned to the CPU |
-| [NT-355](#nt-355) | P1 | performance | implementer-maths | todo | Cut nt-037's per-step overhead in the training step without changing a number (D-018) |
+| [NT-355](#nt-355) | P1 | performance | implementer-maths | in-progress | Cut nt-037's per-step overhead in the training step without changing a number (D-018) |
 | [NT-356](#nt-356) | P2 | research | experimenter-maths | todo | Monitor thresholds v3: `grad_share_*` calibrated on probe-on runs (after NT-354) |
 | [NT-357](#nt-357) | P2 | feature | implementer-maths | done | The overfitting detectors must be able to fire on the default network |
 | [NT-358](#nt-358) | P2 | feature | implementer | todo | The screen checks each trial's output statistics with the monitor's thresholds |
@@ -5865,7 +5865,8 @@ changes).
 
 **Cut nt-037's per-step overhead in the training step without changing a number (D-018, from NT-336)**
 
-- **status:** todo (filed 2026-12-03 night by the lead, from the code read in NT-336)
+- **status:** in-progress (2026-12-04 11:05): `implementer-maths` (Opus max) on `nt-355` from 526a4981, criteria 1, 2
+  and 4; criterion 3 waits for question G. Filed 2026-12-03 night by the lead, from the code read in NT-336.
 - **priority / type / role:** P1 / performance / implementer-maths (the training step, D-077); QA: qa-deep
 - **area:** `src/neural_trade/training/custom_model.py` (`train_step`, `_Accum`, `_update_epoch_metrics`),
   `src/neural_trade/losses/functions.py` (`_finite_or_zero`), tests
