@@ -5734,7 +5734,7 @@ changes).
 
 **The gradient probe cannot train on the GPU: its int64 FloorMod is not pinned to the CPU**
 
-- **status:** in-progress (filed 2026-12-03 night by the lead from NT-333's GPU pilot): `implementer-maths` on
+- **status:** in-progress (2026-12-04: criterion 5 PASS on the GPU after repair round 2; merged caf2c9e2; done when CI is green). Was: in-progress (filed 2026-12-03 night by the lead from NT-333's GPU pilot): `implementer-maths` on
   `nt-354`, stacked on `nt-326` 9272266a (both edit `custom_model.py`).
   - **Implemented** (Opus max, ~461k tokens, ~98 min; `nt-354` 7937dcc3, pushed):
     - the cadence's int64 FloorMod and Equal are computed under `/CPU:0`; the `tf.cond` and the probe stay unpinned;
@@ -5822,7 +5822,22 @@ changes).
     - probe off, the graphs are identical node by node; golden equal;
     - the mask counters count once per step;
     - the older P2 below is NT-373.
-  - **Narrow re-QA of round 2 running** (the same qa-deep).
+  - **Narrow re-QA of round 2: PASS from its own files** (`D:/Разобрать/nt/nt_qa/nt354r2/`):
+    - the new test fails on a5771e4e (10 == 1) and passes on e5a3b8ff (9 passed);
+    - probe off, gru_attention's train and test graphs are canonically identical;
+    - golden equal against the wide record;
+    - the rows match the per-term reference within 2.1e-7.
+    - Its written verdict could not be delivered (a stray background shell held the agent), and the lead stopped it.
+  - **Criterion 5 PASS on the GPU** (`experimenter`, ~157k tokens, 13.1 of 25 GPU-min;
+    `runs/experiments/nt354_gpu_r2/REPORT.md`, written by the lead from the experimenter's text):
+    - the probe-on cell trains 4 epochs through probed steps 50, 100 and 150;
+    - all 51 shares are finite, and every weighted term's share is non-zero;
+    - no memory, Grappler or determinism error;
+    - the GPU peak equals the probe-off cell's (9,970 MiB);
+    - a probed step costs about 8-10 s, roughly +0.15-0.2 s per step at `PROBE_EVERY` 50 (indicative).
+  - **Merged** as caf2c9e2 with both GPU runs' evidence. **Done when CI is green on the final push.**
+  - Follow-ups: NT-373 (the probe changes gru_attention's trajectory; older); a per-step `dt` in steps.jsonl (P3, into
+    NT-373's area). NT-356 is unblocked.
 - **priority / type / role:** P1 / bug / implementer-maths (the training step, D-077); QA: qa-deep
 - **area:** `src/neural_trade/training/custom_model.py` (the probe's cadence, about line 816), tests
 - **why:**

@@ -51,8 +51,8 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
   corrected).
 - **Filed:** NT-355 to NT-371; NT-098 folded into NT-356.
 - **GPU:** NT-333 1.42 GPU-h; NT-354's cell about 12 min (FAIL, the new GPU error); NT-312's measurement 39.5 min;
-  NT-357's full-block run about 23 min; NT-354's repaired cell up to 25 min (running). The total is about 2.6 GPU-h so far,
-  within each item's cap.
+  NT-357's full-block run about 23 min; NT-354's two repair cells 7 and 13 min. The total is about 2.9 GPU-h, within each
+  item's cap.
 - **Machine traps found** (RUNBOOK "Traps on this machine"):
   - The 80 GB memory commit limit. Suites and censuses died on memory under parallel load, and every such failure was
     re-run alone before it counted.
@@ -67,12 +67,14 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 ## In progress / blocked
 
 - **Running at handoff** (each commits its work on its branch; the next session takes the reports):
-  - NT-354 repair round 1: done on the CPU (`nt-354c` a5771e4e: per-row vector-Jacobian products, no gather, no GRU
-    capture). qa-deep and the experimenter's GPU cell (cap 25 GPU-min) are running; the GPU cell decides it.
-  - NT-329 (`implementer-maths`, `nt-329`): the LR range test and the warning are done (7cba576f); `lr_range_v2` is
-    being committed before any real run (the lead's decision). Then qa-deep, the experimenter's 9 range tests on a
-    quiet machine, and the lead's A/B rule (criterion 4).
-  - NT-357: qa-deep's re-check of the GPU run, in which `val_far` fires at epoch 11 under v3. Merge after that verdict.
+  - None. NT-354, NT-357 and NT-329's CPU part were merged at the end of the night (below).
+- **Merged at the end of the night, CI pending on the final push:**
+  - NT-354: the probe trains on the GPU. It took two repairs, after a determinism kernel and then GPU memory; criterion
+    5 passes on the GPU.
+  - NT-357: v3 (opt-in) per-layout overfitting thresholds. Both detectors fire on a full-block overfit; that evidence
+    is post hoc.
+  - NT-329's CPU part: `neural-trade lr-range` and the never-blocking LR band check. The per-arm LR rule is in
+    OPERATING_MODEL. The measurement (9 range tests, a quiet machine) is next.
 - **Blocked:** NT-326 (question K), NT-336 (question G), NT-335.
 - **Worktrees:**
   - pinned (keep): `nt_exp_funnel_night`, `nt_exp_acc_*`, `nt_exp_bisect336`, `nt_exp_nb336`, `nt_exp_333`,
