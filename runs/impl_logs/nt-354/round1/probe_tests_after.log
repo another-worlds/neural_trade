@@ -1,0 +1,31 @@
+git rev-parse HEAD: 6837dcd129a4087e4c13500a17e24dd2efa52643
+cmd: python -m pytest -q -p no:cacheprovider -p no:xdist tests/test_probe_values_nt340.py tests/test_stability.py -k 'probe' tests/test_custom_loss.py::test_gradient_probe_shares_sum_to_one_and_every_key_is_written -rA --durations=0
+....                                                                     [100%]
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+tests/test_probe_values_nt340.py: 10 warnings
+tests/test_stability.py: 94 warnings
+tests/test_custom_loss.py: 10 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\random.py:370: DeprecationWarning: non-integer arguments to randrange() have been deprecated since Python 3.10 and will be removed in a subsequent version
+    return self.randrange(a, b+1)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=================================== PASSES ====================================
+============================== slowest durations ==============================
+83.37s call     tests/test_stability.py::test_probe_on_or_off_reaches_the_same_weights_after_n_steps
+29.65s call     tests/test_probe_values_nt340.py::test_probe_values_equal_the_old_per_group_probe_within_float32_rounding
+14.83s call     tests/test_custom_loss.py::test_gradient_probe_shares_sum_to_one_and_every_key_is_written
+2.99s call     tests/test_stability.py::test_probe_does_not_double_count_a_masked_step
+
+(8 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ===========================
+PASSED tests/test_probe_values_nt340.py::test_probe_values_equal_the_old_per_group_probe_within_float32_rounding
+PASSED tests/test_stability.py::test_probe_does_not_double_count_a_masked_step
+PASSED tests/test_stability.py::test_probe_on_or_off_reaches_the_same_weights_after_n_steps
+PASSED tests/test_custom_loss.py::test_gradient_probe_shares_sum_to_one_and_every_key_is_written
+4 passed, 9 deselected, 115 warnings in 133.96s (0:02:13)
+exit 0

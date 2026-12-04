@@ -1,0 +1,67 @@
+new = 99cb063462453570ab86835b72da5fa4c5620896 (src diff vs HEAD: ''); base = e3c679a5 (git archive into base_src)
+{"model": "tiny", "probe": "off", "step": "train", "build_s": 0.52, "trace_s": 11.29, "n_nodes": 6968, "n_functions": 9}
+{"model": "tiny", "probe": "off", "step": "test", "build_s": 0.34, "trace_s": 6.15, "n_nodes": 5172, "n_functions": 3}
+{"model": "linear_indicators", "probe": "off", "step": "train", "build_s": 2.95, "trace_s": 14.75, "n_nodes": 18702, "n_functions": 11}
+{"model": "linear_indicators", "probe": "off", "step": "test", "build_s": 2.48, "trace_s": 5.54, "n_nodes": 9633, "n_functions": 3}
+{"model": "gru_small", "probe": "off", "step": "train", "build_s": 2.56, "trace_s": 14.85, "n_nodes": 19809, "n_functions": 23}
+{"model": "gru_small", "probe": "off", "step": "test", "build_s": 2.74, "trace_s": 5.69, "n_nodes": 9999, "n_functions": 9}
+{"model": "gru_attention", "probe": "off", "step": "train", "build_s": 3.02, "trace_s": 18.67, "n_nodes": 23323, "n_functions": 29}
+{"model": "gru_attention", "probe": "off", "step": "test", "build_s": 4.93, "trace_s": 11.16, "n_nodes": 11014, "n_functions": 10}
+{"model": "gru_attention", "probe": "on", "step": "train", "build_s": 7.15, "trace_s": 78.06, "n_nodes": 48799, "n_functions": 51}
+{"model": "tiny", "probe": "off", "step": "train", "build_s": 0.3, "trace_s": 15.01, "n_nodes": 6968, "n_functions": 9}
+{"model": "tiny", "probe": "off", "step": "test", "build_s": 0.27, "trace_s": 5.37, "n_nodes": 5172, "n_functions": 3}
+{"model": "linear_indicators", "probe": "off", "step": "train", "build_s": 3.21, "trace_s": 13.2, "n_nodes": 18702, "n_functions": 11}
+{"model": "linear_indicators", "probe": "off", "step": "test", "build_s": 2.48, "trace_s": 6.32, "n_nodes": 9633, "n_functions": 3}
+{"model": "gru_small", "probe": "off", "step": "train", "build_s": 6.28, "trace_s": 29.5, "n_nodes": 19809, "n_functions": 23}
+{"model": "gru_small", "probe": "off", "step": "test", "build_s": 8.87, "trace_s": 13.51, "n_nodes": 9999, "n_functions": 9}
+{"model": "gru_attention", "probe": "off", "step": "train", "build_s": 7.86, "trace_s": 44.92, "n_nodes": 23323, "n_functions": 29}
+{"model": "gru_attention", "probe": "off", "step": "test", "build_s": 7.18, "trace_s": 13.75, "n_nodes": 11014, "n_functions": 10}
+{"model": "gru_attention", "probe": "on", "step": "train", "build_s": 8.55, "trace_s": 102.57, "n_nodes": 47460, "n_functions": 49}
+tiny train_step probe off: r1_base_tiny_train_off.json vs r1_new_tiny_train_off.json; 9 graphs (top level + library functions) before, 9 after
+  int mods before: [('<top>', 'FloorMod', 'int64', '/device:CPU:0')]
+  int mods after:  [('<top>', 'FloorMod', 'int64', '/device:CPU:0')]
+  strict: IDENTICAL (6968 node records)
+  masked: IDENTICAL (6968 node records)
+  exit 0
+tiny test_step probe off: r1_base_tiny_test_off.json vs r1_new_tiny_test_off.json; 3 graphs (top level + library functions) before, 3 after
+  int mods before: []
+  int mods after:  []
+  strict: IDENTICAL (5172 node records)
+  masked: IDENTICAL (5172 node records)
+  exit 0
+linear_indicators train_step probe off: r1_base_linear_indicators_train_off.json vs r1_new_linear_indicators_train_off.json; 11 graphs (top level + library functions) before, 11 after
+  int mods before: [('<top>', 'FloorMod', 'int64', '/device:CPU:0')]
+  int mods after:  [('<top>', 'FloorMod', 'int64', '/device:CPU:0')]
+  strict: IDENTICAL (18702 node records)
+  masked: IDENTICAL (18702 node records)
+  exit 0
+linear_indicators test_step probe off: r1_base_linear_indicators_test_off.json vs r1_new_linear_indicators_test_off.json; 3 graphs (top level + library functions) before, 3 after
+  int mods before: []
+  int mods after:  []
+  strict: IDENTICAL (9633 node records)
+  masked: IDENTICAL (9633 node records)
+  exit 0
+gru_small train_step probe off: r1_base_gru_small_train_off.json vs r1_new_gru_small_train_off.json; 23 graphs (top level + library functions) before, 23 after
+  int mods before: [('<top>', 'FloorMod', 'int64', '/device:CPU:0')]
+  int mods after:  [('<top>', 'FloorMod', 'int64', '/device:CPU:0')]
+  strict: IDENTICAL (19809 node records)
+  masked: IDENTICAL (19809 node records)
+  exit 0
+gru_small test_step probe off: r1_base_gru_small_test_off.json vs r1_new_gru_small_test_off.json; 9 graphs (top level + library functions) before, 9 after
+  int mods before: []
+  int mods after:  []
+  strict: IDENTICAL (9999 node records)
+  masked: IDENTICAL (9999 node records)
+  exit 0
+gru_attention train_step probe off: r1_base_gru_attention_train_off.json vs r1_new_gru_attention_train_off.json; 29 graphs (top level + library functions) before, 29 after
+  int mods before: [('<top>', 'FloorMod', 'int64', '/device:CPU:0')]
+  int mods after:  [('<top>', 'FloorMod', 'int64', '/device:CPU:0')]
+  strict: IDENTICAL (23323 node records)
+  masked: IDENTICAL (23323 node records)
+  exit 0
+gru_attention test_step probe off: r1_base_gru_attention_test_off.json vs r1_new_gru_attention_test_off.json; 10 graphs (top level + library functions) before, 10 after
+  int mods before: []
+  int mods after:  []
+  strict: IDENTICAL (11014 node records)
+  masked: IDENTICAL (11014 node records)
+  exit 0

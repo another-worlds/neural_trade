@@ -1425,6 +1425,13 @@ included.
   MLIR kernel generator (not XLA), which needs ptxas, so they fail here (e.g. int64 FloorMod: "JIT compilation
   failed"). Pin such ops to `/CPU:0`. `tests/test_cpu_pins_nt354.py` reads the device of every integer mod op but
   int32 in the traced training step and fails on an unpinned one (NT-354).
+- **Two more GPU-only failures, read from the traced step by the same test file (NT-354 repair round 1).**
+  - Under `TF_DETERMINISTIC_OPS=1` some GPU kernels raise `UnimplementedError`, for example UnsortedSegmentSum, which
+    is the gradient of a gather, and a fused batch-norm gradient with training off. The list is the build's own
+    messages (`runs/impl_logs/nt-354/round1/det/`).
+  - On the GPU, Grappler swaps a Keras GRU or LSTM call for cuDNN. A While, If or Case that takes that call's
+    outputs then gets the wrong types ("function_optimizer failed ... incompatible with expected variant"). Keep a
+    recurrent layer's forward pass and its gradient in one function: `tape.jacobian` over a GRU model breaks this.
 - **Concurrent training processes.** Training is kernel-launch bound (~0.1 s/step); two TF processes
   were seen to give no extra throughput and can page to system RAM. This is not yet measured
   systematically: NT-035's throughput test decides whether N > 1 ever helps (GPU rules above). Never

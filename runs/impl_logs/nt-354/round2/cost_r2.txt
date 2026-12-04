@@ -1,0 +1,21 @@
+NT-354 repair round 2: the probe's CPU cost with the row loop at parallel_iterations=1 (fa8473e1), against round 1
+(the same loop at for_loop's default of 10, ccf39836) and the old Jacobian (e3c679a5, runs/impl_logs/nt-354/round1/cost.txt).
+gru_attention, batch 64, 10 steps, PROBE_EVERY 3 (probed steps 3, 6, 9); CPU; two runs per arm on a machine shared
+with other sessions' tests: indicative, not a D-018 number. Seconds.
+
+| arm | run | trace | first step | probed steps | unprobed median |
+|---|---|---|---|---|---|
+| round 2, parallel_iterations 1 | r2_1 | 45.8 | 19.0 | 7.24, 8.38, 9.25 | 0.449 |
+| round 2, parallel_iterations 1 | r2_2 | 119.3 | 46.1 | 8.78, 10.78, 9.63 | 0.505 |
+| round 1, parallel_iterations 10 | new1 | 60.8 | 27.5 | 6.50, 6.22, 7.93 | 0.476 |
+| round 1, parallel_iterations 10 | new2 | 178.8 | 67.2 | 7.50, 7.42, 7.10 | 0.606 |
+| old Jacobian (gather) | old1 | 98.7 | 36.9 | 5.81, 8.78, 7.59 | 0.569 |
+| old Jacobian (gather) | old2 | 92.5 | 111.9 | 6.89, 9.43, 8.61 | 0.813 |
+
+| arm | probed step, median (n) | unprobed step, median (n) |
+|---|---|---|
+| round 2, parallel_iterations 1 | 9.02 (6) | 0.471 (12) |
+| round 1, parallel_iterations 10 | 7.26 (6) | 0.533 (12) |
+| old Jacobian (gather) | 8.10 (6) | 0.648 (12) |
+
+One row at a time gives up the CPU's parallel rows: the probed step costs more here. On the GPU it bounds the loop to one row's forward and backward pass (the GPU cost is the experimenter's run).

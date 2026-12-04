@@ -1,0 +1,22 @@
+gru_attention, batch 64, 10 steps, PROBE_EVERY 3 (probed steps 3, 6, 9); CPU (CUDA_VISIBLE_DEVICES=-1), runs in the
+order old1, new1, off1, old2, new2 on a machine shared with other sessions' suites: indicative, not a D-018 number.
+old = e3c679a5 (tape.jacobian: one forward pass, gather rows); new = nt-354c (one forward pass and one VJP per row);
+off = nt-354c with PROBE_GRADIENTS off. Seconds.
+
+| run | trace | first step | probed steps | unprobed steps, median (min-max) |
+|---|---|---|---|---|
+| new1 | 60.8 | 27.5 | 6.50, 6.22, 7.93 | 0.476 (0.370-0.607) |
+| new2 | 178.8 | 67.2 | 7.50, 7.42, 7.10 | 0.606 (0.505-0.650) |
+| off1 | 29.4 | 14.1 | - | 0.524 (0.436-0.594) |
+| old1 | 98.7 | 36.9 | 5.81, 8.78, 7.59 | 0.569 (0.498-0.941) |
+| old2 | 92.5 | 111.9 | 6.89, 9.43, 8.61 | 0.813 (0.559-1.092) |
+
+| arm | trace, median | first step, median | probed, median (n) | unprobed, median (n) |
+|---|---|---|---|---|
+| new | 119.8 | 47.4 | 7.26 (6) | 0.533 (12) |
+| off | 29.4 | 14.1 | - | 0.524 (9) |
+| old | 95.6 | 74.4 | 8.10 (6) | 0.648 (12) |
+
+Same code, same seed, two processes (old1, old2): weights after 10 steps equal: False (1faaa526a537, 0ac5da7de5b1).
+Same code, same seed, two processes (new1, new2): weights after 10 steps equal: False (9be9ad1001aa, 8cf6a1c85c95).
+Two 2-step runs of the old code (before its first probed step) ended equal (b9d5769c...); 4-step and 10-step runs of one code do not, for the old and the new Jacobian alike. Whether probe-off CPU training repeats beyond 2 steps was not checked, so the cause (the probed step or something else) is not established.

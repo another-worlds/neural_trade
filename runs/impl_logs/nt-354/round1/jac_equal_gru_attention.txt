@@ -1,0 +1,39 @@
+code: 99cb063462453570ab86835b72da5fa4c5620896 (the per-row Jacobian; jac_equal.py defines all three variants itself)
+cmd: python jac_equal.py --model gru_attention --batch 64
+{
+ "model": "gru_attention",
+ "batch": 64,
+ "n_vars": 162,
+ "A": {
+  "unsorted_segment_sum": [
+   "while_body_19298:gradient_tape/UnsortedSegmentSum"
+  ],
+  "while_inputs_from_swappable_calls": 35,
+  "shape": [
+   18,
+   316772
+  ]
+ },
+ "B": {
+  "unsorted_segment_sum": [],
+  "while_inputs_from_swappable_calls": 35,
+  "shape": [
+   18,
+   316772
+  ],
+  "bitwise_equal_to_A": false,
+  "max_abs_diff_to_A": 0.000335693359375,
+  "max_rel_diff_to_A": 6.548361929311105e+20
+ },
+ "C": {
+  "unsorted_segment_sum": [],
+  "while_inputs_from_swappable_calls": 0,
+  "shape": [
+   18,
+   316772
+  ],
+  "bitwise_equal_to_A": false,
+  "max_abs_diff_to_A": 0.630584716796875,
+  "max_rel_diff_to_A": 2.0489097231324494e+22
+ }
+}

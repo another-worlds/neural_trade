@@ -1,0 +1,38 @@
+00:26:04Z check 0: 1 blocking process(es)
+    C:\Users\Step\miniforge3\envs\nt\python.exe exp_probe.py cost_off1.json --model gru_attention --variant off --every 3 --steps 10 --batch 64
+00:28:05Z check 1: 2 blocking process(es)
+    C:\Users\Step\miniforge3\envs\nt\python.exe exp_probe.py cost_old2.json --model gru_attention --variant current --every 3 --steps 10 --batch 64
+    C:\Users\Step\miniforge3\envs\nt\python.exe -m pytest -q -p no:cacheprovider -m "not slow" -n 8
+00:30:07Z check 2: 2 blocking process(es)
+    C:\Users\Step\miniforge3\envs\nt\python.exe exp_probe.py cost_old2.json --model gru_attention --variant current --every 3 --steps 10 --batch 64
+    C:\Users\Step\miniforge3\envs\nt\python.exe -m pytest -q -p no:cacheprovider -m "not slow" -n 8
+00:32:09Z check 3: 2 blocking process(es)
+    C:\Users\Step\miniforge3\envs\nt\python.exe -m pytest -q -p no:cacheprovider -m "not slow" -n 8
+    C:\Users\Step\miniforge3\envs\nt\python.exe exp_probe.py cost_new2.json --model gru_attention --variant current --every 3 --steps 10 --batch 64
+00:34:12Z check 4: 2 blocking process(es)
+    C:\Users\Step\miniforge3\envs\nt\python.exe -m pytest -q -p no:cacheprovider -m "not slow" -n 8
+    C:\Users\Step\miniforge3\envs\nt\python.exe exp_probe.py cost_new2.json --model gru_attention --variant current --every 3 --steps 10 --batch 64
+00:36:14Z check 5: 2 blocking process(es)
+    C:\Users\Step\miniforge3\envs\nt\python.exe -m pytest -q -p no:cacheprovider -m "not slow" -n 8
+    C:\Users\Step\miniforge3\envs\nt\python.exe exp_probe.py cost_new2.json --model gru_attention --variant current --every 3 --steps 10 --batch 64
+00:38:15Z check 6: 1 blocking process(es)
+    C:\Users\Step\miniforge3\envs\nt\python.exe -m pytest -q -p no:cacheprovider -m "not slow" -n 8
+00:40:16Z check 7: 1 blocking process(es)
+    C:\Users\Step\miniforge3\envs\nt\python.exe -m pytest -q -p no:cacheprovider -m "not slow" -n 8
+00:42:17Z check 8: 1 blocking process(es)
+    C:\Users\Step\miniforge3\envs\nt\python.exe -m pytest -q -p no:cacheprovider -m "not slow" -n 8
+00:44:17Z check 9: 1 blocking process(es)
+    C:\Users\Step\miniforge3\envs\nt\python.exe -m pytest -q -p no:cacheprovider -m stability -n 8
+00:46:18Z check 10: 1 blocking process(es)
+    C:\Users\Step\miniforge3\envs\nt\python.exe -m pytest -q -p no:cacheprovider -m stability -n 8
+00:48:19Z check 11: 1 blocking process(es)
+    C:\Users\Step\miniforge3\envs\nt\python.exe -m pytest -q -p no:cacheprovider -m slow -n 8 --ignore=tests/test_preflight_configs.py
+00:50:20Z check 12: 1 blocking process(es)
+    C:\Users\Step\miniforge3\envs\nt\python.exe -m pytest -q -p no:cacheprovider -m slow -n 8 --ignore=tests/test_preflight_configs.py
+00:52:20Z check 13: 1 blocking process(es)
+    C:\Users\Step\miniforge3\envs\nt\python.exe -m pytest -q -p no:cacheprovider -m slow -n 8 --ignore=tests/test_preflight_configs.py
+00:54:21Z check 14: 1 blocking process(es)
+    C:\Users\Step\miniforge3\envs\nt\python.exe -m pytest -q -p no:cacheprovider -m slow -n 8 --ignore=tests/test_preflight_configs.py
+00:56:22Z check 15: 1 blocking process(es)
+    C:\Users\Step\miniforge3\envs\nt\python.exe -m pytest -q -p no:cacheprovider -m slow -n 8 --ignore=tests/test_preflight_configs.py
+BUSY after 30 minutes: suites not run
