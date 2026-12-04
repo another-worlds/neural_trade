@@ -96,6 +96,7 @@ that extend or partly replace an entry.
 | D-080 | The night of 2026-12-03/04: the whole computer until 09:00; tasks autonomously in priority order | owner (the GPU and order readings: lead's) | |
 | D-081 | Monitor thresholds v2 become the trainer's default, through a Config field | lead (owner-revocable) | |
 | D-082 | Verdict studies run with `DETERMINISTIC_GRU`; D-025's note on the deterministic mode corrected | lead (owner-revocable; applies D-025) | |
+| D-083 | Monitor thresholds v2 stay the trainer's default; v3 and v4 stay opt-in | lead (owner-revocable; by NT-370's pre-registered rule) | |
 
 ## D-001 Stay on TensorFlow 2.10 / Keras 2 (owner, 2026-09-22)
 - **Context:** TF 2.10 is the last release with native Windows GPU support; the owner trains on a
@@ -1284,4 +1285,25 @@ that extend or partly replace an entry.
   - **The owner may revoke it.**
 - **Consequence:** NT-312 point 3 is done by this entry; point 4, the wider golden record, stays open.
   OPERATING_MODEL "Sweeps and pre-registered studies" and `.claude/agents/experimenter-maths.md` gain a line.
+
+## D-083 Monitor thresholds v2 stay the trainer's default; v3 and v4 stay opt-in (lead, 2026-12-04)
+- **Context:** NT-370's study `runs/experiments/monitor_oos_v1/` (SPEC e493d6db first and alone; qa-deep PASS on
+  268e4304, every number recomputed with QA's own code, `D:/Разобрать/nt/nt_qa/nt370/`). On 21 healthy held-out cells
+  that no calibration used:
+  - **Binance timed layout, 15 cells:** every detector fires on 0 of 15 under v2, v3 and v4.
+  - **Reference layout, 6 cells:**
+    - v3's per-layout overfitting bounds (NT-357), which v4 carries, fire on 4 of 6 (`gap_growth`) and 2 of 6
+      (`val_far_below_baseline`): over the 5% budget (one-sided binomial p 0.00009 and 0.033);
+    - every one of those alarms falls in the early-stopping patience epochs, whose weights are never served (D-011);
+    - v2 fires once.
+  - **v4** (`configs/monitor_thresholds_v4.yaml`, frozen alone in f5d8053f) is v3 with the Binance timed overfitting
+    values set by the study's rule R_W: 2.331 and 0.6737.
+- **Decision (lead's, by the SPEC's pre-registered rule):**
+  1. v2 stays the trainer's default (D-081). v3 does not become the default, and neither does v4.
+  2. v3 stays opt-in by name, for an overfitting check with early stopping off, as in NT-357.
+  3. v4 loads by path only and is not registered by name. The next thresholds file is v5 (NT-356).
+- **Why the lead decides this:** it keeps today's default, which the owner can revoke, and it closes the lead's item in
+  STATUS "Next" ("decide whether v3 becomes the default monitor file").
+- **Consequence:** NT-370 done. NT-382: the overfitting detectors judge the patience epochs. NT-383: R_W in
+  `scripts/calibrate_monitor.py`. NT-356's file becomes v5.
 

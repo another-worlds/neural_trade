@@ -177,9 +177,8 @@ Not questions: the readings in D-073, D-074 and D-077 are the lead's, and the ow
 2. **Experimenter slot:**
    - NT-329's 9 range tests on a quiet machine (`lr_range_v2`; RUNBOOK "LR range test");
    - NT-356, `grad_share_*` thresholds on probe-on runs: the probe now trains on the GPU; read NT-373 first;
-   - NT-370 (v2's out-of-sample rate): ran (2.81 GPU-h); REPORT.md and qa-deep next;
+   - NT-370: done (qa-deep PASS; D-083 keeps v2 the default);
    - NT-107's A/B (point 3), after NT-329, deterministic (D-082);
    - NT-336 and NT-355's timing after question G.
 3. **Lead:** review NT-329's measured band against today's defaults before any warning is acted on (QA estimates the
-   default's main LR may sit about 3× below the band's lower edge); decide whether v3 becomes the default monitor file
-   (NT-370 recommends keeping v2; decided after its QA).
+   default's main LR may sit about 3× below the band's lower edge). The monitor file is decided: D-083 keeps v2.

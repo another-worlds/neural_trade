@@ -224,3 +224,12 @@ batch 256); 60-bar window, horizons 10/15/20.
   `calibration_stdout.txt` (b8da0d32).
 - `cells_wall.tsv`, `driver_log.txt`, `oos/` and `oos_stdout.txt`, and the held-out cells' light files under
   `runs/scenarios/monitor_oos_v1_*` (ab589a03). Their heavy files stay in this worktree's `runs/`.
+
+## Erratum (lead, 2026-12-04, from qa-deep's PASS of NT-370; no number or decision changes)
+
+- "Populations": the in-sample default-network reference population for `p_up_collapsed` is given as 11 runs
+  (0.061-0.299). Six of those are 4-epoch `nt323_speed` arms, which the SPEC's own rule excludes as cut short. By that
+  rule the population is 5 full-length runs, 0.061-0.212. No decision depends on it.
+- The SPEC (R_W, point 4) says the frozen threshold's rate "has the distribution Beta(k+1, W-k)". For R_W that is an
+  upper bound, because each window's maximum makes the threshold larger, and it holds only if windows are independent,
+  not merely exchangeable.

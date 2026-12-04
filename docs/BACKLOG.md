@@ -399,7 +399,7 @@ changes).
 | [NT-367](#nt-367) | P2 | bug | implementer | done | The rescore, the run report and the notebooks read stored predictions without the alignment and leak checks |
 | [NT-368](#nt-368) | P3 | feature | implementer-maths | todo | The future-information guard catches only gross leaks; the alignment message hides the differing field (P3) |
 | [NT-369](#nt-369) | P2 | bug | implementer-maths | todo | The indicator layer turns 1e-6 input noise into jumps of about 100 on two channels |
-| [NT-370](#nt-370) | P2 | bug | experimenter-maths | in-progress | Monitor v2's false-alarm rate out of sample: `p_up_collapsed` on the reference layout, and the k = 0 rule on held-out cells |
+| [NT-370](#nt-370) | P2 | bug | experimenter-maths | done | Monitor v2's false-alarm rate out of sample: `p_up_collapsed` on the reference layout, and the k = 0 rule on held-out cells |
 | [NT-371](#nt-371) | P3 | bug | implementer | todo | Checked readers: name the run when the data file is missing; the remaining unchecked readers (P3) |
 | [NT-372](#nt-372) | P3 | test | implementer-maths | todo | LR range test: three boundary tests, a non-numeric edge, the median's definition (P3) |
 | [NT-373](#nt-373) | P2 | bug | implementer-maths | in-progress | With the probe on, gru_attention's training leaves the probe-off trajectory after the first probed step |
@@ -6337,7 +6337,8 @@ changes).
 
 **Monitor v2's false-alarm rate out of sample: `p_up_collapsed` on the reference layout, and the k = 0 rule on held-out cells**
 
-- **status:** in-progress (2026-12-04 11:55): `experimenter-maths` (Opus max) on `nt-370-exp` from 3980a2f4, study
+- **status:** done (2026-12-04; qa-deep PASS on 268e4304; merged 92f584a8; D-083). Was: in-progress (2026-12-04
+  11:55): `experimenter-maths` (Opus max) on `nt-370-exp` from 3980a2f4, study
   folder `runs/experiments/monitor_oos_v1/` (the SPEC first, committed alone). Filed 2026-12-04 night by the lead,
   from qa-deep on NT-357.
   - **Ran** (`experimenter-maths`, Opus max, 603k tokens, 154 tool calls, about 3.9 hours; `nt-370-exp` ab589a03,
@@ -6355,6 +6356,17 @@ changes).
     text, labelled, on `nt-370-exp`; `experimenter.md` now says to return the text. QA (`qa-deep`) follows.
   - Follow-ups: NT-382 (P2, the patience epochs), NT-383 (P3, R_W in the calibration script); NT-356's file
     becomes v5.
+  - **QA PASS** on criteria 1-3 (`qa-deep`, Opus high, 240k tokens, 57 tool calls, about 27 minutes;
+    `D:/Разобрать/nt/nt_qa/nt370/`), every number recomputed with QA's own code:
+    - the SPEC came alone before the first held-out launch (12:08 against 12:14), v4 alone before it, and nothing
+      changed after a held-out value was read;
+    - R_W's bound derived independently: it holds whatever the within-window correlation, given exchangeable
+      windows;
+    - the replay under v2, v3 and v4 matches the table and the live `alarms.jsonl` on 24 of 24 runs; the binomial
+      p-values and intervals reproduce; v4's calibration reproduces from the 42 cells;
+    - two P3 wording points, now an erratum in the REPORT; the two new census cases are slow-marked.
+  - **Merged** as 92f584a8 (the study, v4, the six held-out scenario files, the cells' light files). The lead's
+    decision: D-083, keep v2.
 - **priority / type / role:** P2 / bug / experimenter-maths (thresholds from run statistics, D-077)
 - **area:** a new frozen thresholds file if values change (D-064), `scripts/calibrate_monitor.py`, the study folder
 - **depends on:** NT-357 (the layouts)
