@@ -20,14 +20,15 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
     initialisation: loss values, units, the gradient census and the one-batch overfit (NT-326). The share part of the
     census is advisory until question K; the floors and every other check block.
   - **During training:** the detectors run (NT-327) with thresholds v2 by default (D-081, NT-333), switchable per run
-    (MONITOR_MODE, NT-334). An opt-in v3 adds per-layout overfitting thresholds (NT-357, waiting on its QA verdict).
+    (MONITOR_MODE, NT-334). An opt-in v3 adds per-layout overfitting thresholds (NT-357). The per-term gradient probe
+    now trains on the GPU (NT-354).
 - **Determinism (D-082):** `DETERMINISTIC_GRU` gives bit-identical runs across processes (NT-312), at about +34% per
   step (indicative). Verdict studies use it in every arm; screens, sweeps and the default stay fast.
 - **Speed (D-018):** the step is 4.7% slower than on 2026-10-04 (NT-336). The lead's code read names nt-037's per-step
   counters and duplicate norms; the CPU fix is NT-355, and its timing needs question G.
 - **Known defects:**
   - dollar units without the switch (NT-107's A/B);
-  - the probe's Jacobian fails on the GPU under determinism (NT-354, repair running);
+  - with the probe on, gru_attention's training leaves the probe-off trajectory after the first probed step (NT-373);
   - the indicator layer amplifies 1e-6 input noise on two channels (NT-369);
   - `val_loss` flips 2 float32 ULP between processes (NT-337).
 - **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070), in deterministic
@@ -158,16 +159,15 @@ Not questions: the readings in D-073, D-074 and D-077 are the lead's, and the ow
 0. **Owner gates:** G2 of the hub (walk the "owner's morning" on the published hub and decide P2), and question K, which
    decides NT-326's share bounds.
 1. **Implementer slot, in priority order:**
-   - finish NT-354's repair and NT-329's v2 (reports may arrive with the next session);
-   - NT-355 (P1: cut nt-037's per-step overhead; after NT-354, since both touch `custom_model.py`);
+   - NT-355 (P1: cut nt-037's per-step overhead; NT-354 is merged, so `custom_model.py` is free);
+   - NT-373 (P2: the probe changes gru_attention's trajectory; it matters for NT-356 and the harness's blame rule);
    - P2: NT-338, NT-365 and NT-363 (all `preflight.py`, one at a time), NT-358, NT-369, NT-319, NT-320;
    - P3 follow-ups: NT-359, NT-361, NT-362, NT-364, NT-366, NT-368, NT-371.
 2. **Experimenter slot:**
-   - NT-354's GPU cell after its repair;
-   - NT-329's 9 range tests on a quiet machine;
-   - NT-356, v3/v4 `grad_share_*` on probe-on runs, after NT-354;
+   - NT-329's 9 range tests on a quiet machine (`lr_range_v2`; RUNBOOK "LR range test");
+   - NT-356, `grad_share_*` thresholds on probe-on runs: the probe now trains on the GPU; read NT-373 first;
    - NT-370 (v2's out-of-sample rate);
    - NT-107's A/B (point 3), after NT-329, deterministic (D-082);
    - NT-336 and NT-355's timing after question G.
-3. **Lead:** NT-329 criterion 4, the per-arm LR rule in OPERATING_MODEL and the experimenter files; NT-357's merge once
-   its QA verdict is in.
+3. **Lead:** review NT-329's measured band against today's defaults before any warning is acted on (QA estimates the
+   default's main LR may sit about 3× below the band's lower edge); decide whether v3 becomes the default monitor file.
