@@ -1,0 +1,42 @@
+Fri Dec  4 12:30:57     2026
+git HEAD: a57ec1f87aee7ceefa8308719229aea085c61ab6
+== none (unmutated copy): neural_trade from D:\Р Р°Р·РѕР±СЂР°С‚СЊ\nt\nt_355_scratch\mutant_none\src\neural_trade\__init__.py
+   OK  test_vector_bookkeeping_logs_what_the_base_scalars_logged_bit_for_bit[masks-on]: passed
+   OK  test_vector_bookkeeping_logs_what_the_base_scalars_logged_bit_for_bit[strict]: passed
+   OK  test_a_group_update_is_the_scalar_accumulators_update_bit_for_bit[mean]: passed
+   OK  test_a_batch_adds_every_tally_of_a_call_once_and_a_nested_graph_counts_at_once: passed
+== M1 global norm sums its terms in reverse order: neural_trade from D:\Р Р°Р·РѕР±СЂР°С‚СЊ\nt\nt_355_scratch\mutant_M1\src\neural_trade\__init__.py
+   OK  test_vector_bookkeeping_logs_what_the_base_scalars_logged_bit_for_bit[masks-on]: failed on the numbers
+        E       AssertionError: logged values differ:
+        E         grad_global_norm: [60.85302734375, 21.256921768188477, 16.169231414794922] vs [60.853023529052734, 21.256921768188477, 16.169231414794922]
+        E         grad_norm_max_main: [89.14522552490234, 26.336732864379883, 22.691946029663086] vs [89.14522552490234, 26.336732864379883, 22.69194793701172]
+   caught by: test_vector_bookkeeping_logs_what_the_base_scalars_logged_bit_for_bit[masks-on]
+== M2 contrib mean multiplies by the reciprocal of the count: neural_trade from D:\Р Р°Р·РѕР±СЂР°С‚СЊ\nt\nt_355_scratch\mutant_M2\src\neural_trade\__init__.py
+   OK  test_vector_bookkeeping_logs_what_the_base_scalars_logged_bit_for_bit[masks-on]: failed on the numbers
+        E       AssertionError: logged values differ:
+        E         contrib_casimir: [0.0006815301603637636, 8.45513932290487e-05, 6.537111767102033e-05] vs [0.0006815302185714245, 8.455140050500631e-05, 6.537111767102033e-05]
+        E         contrib_coherence: [0.46185263991355896, 0.44471585750579834, 0.37397655844688416] vs [0.46185266971588135, 0.4447158873081207, 0.37397655844688416]
+   OK  test_a_group_update_is_the_scalar_accumulators_update_bit_for_bit[mean]: failed on the numbers
+        E               AssertionError: ('k0', <tf.Tensor: shape=(), dtype=float32, numpy=49.3872>, 49.387196)
+        E               assert b'~\x8cEB' == b'}\x8cEB'
+        E                 
+   caught by: test_vector_bookkeeping_logs_what_the_base_scalars_logged_bit_for_bit[masks-on], test_a_group_update_is_the_scalar_accumulators_update_bit_for_bit[mean]
+== M3 a key tallied at several sites counts once per call: neural_trade from D:\Р Р°Р·РѕР±СЂР°С‚СЊ\nt\nt_355_scratch\mutant_M3\src\neural_trade\__init__.py
+   OK  test_vector_bookkeeping_logs_what_the_base_scalars_logged_bit_for_bit[masks-on]: failed on the numbers
+        E       AssertionError: logged values differ:
+        E         masked_extended_trend_raw: [3.0, 7.0, 8.0] vs [3.0, 4.0, 4.0]
+        E         masked_point_huber_raw: [8.0, 5.0, 4.0] vs [3.0, 4.0, 3.0]
+   OK  test_a_batch_adds_every_tally_of_a_call_once_and_a_nested_graph_counts_at_once: failed on the numbers
+        E           AssertionError: {'a': 2.0, 'b': 0.0, 'c': 2.0, 'd': 2.0, ...}
+        E           assert {'a': 2.0, 'b...'d': 2.0, ...} == {'a': 4.0, 'b...'d': 2.0, ...}
+        E             
+   caught by: test_vector_bookkeeping_logs_what_the_base_scalars_logged_bit_for_bit[masks-on], test_a_batch_adds_every_tally_of_a_call_once_and_a_nested_graph_counts_at_once
+== M4 group norms not zeroed on a non-finite step: neural_trade from D:\Р Р°Р·РѕР±СЂР°С‚СЊ\nt\nt_355_scratch\mutant_M4\src\neural_trade\__init__.py
+   OK  test_vector_bookkeeping_logs_what_the_base_scalars_logged_bit_for_bit[strict]: failed on the numbers
+        E       AssertionError: logged values differ:
+        E         grad_clip_steps_main: [1.0, 0.0, 1.0] vs [4.0, 0.0, 4.0]
+        E         grad_norm_max_main: [80.0921401977539, 63.58366012573242, 47.217613220214844] vs [111.3282699584961, 143.56088256835938, 47.217613220214844]
+   caught by: test_vector_bookkeeping_logs_what_the_base_scalars_logged_bit_for_bit[strict]
+mutation check: every mutant caught, the unmutated copy passes
+exit: 0
+Fri Dec  4 12:39:59     2026

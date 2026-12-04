@@ -8,11 +8,15 @@
 """
 from __future__ import annotations
 
+import contextlib
 import logging
+import threading
 
 import numpy as np
 import tensorflow as tf
 from tensorflow.keras import models
+# The colocation tf.linalg.global_norm puts on each L2Loss (NT-355: train_step shares those L2Loss ops between norms).
+from tensorflow.python.framework import ops as _tf_ops
 # The loop tape.jacobian(experimental_use_pfor=False) runs (TF 2.10, D-001): the gradient probe's rows (NT-354).
 from tensorflow.python.ops.parallel_for.control_flow_ops import for_loop as _for_loop
 
@@ -91,9 +95,10 @@ class _Accum:
 
     def snapshot(self):
         """A graph-safe copy of the current state, for a caller that wants to (maybe) undo an
-        update - see ``_run_gradient_probe``'s mask-counter save/restore (QA repair round 1 fix 5:
+        update - as ``_run_gradient_probe``'s mask-counter save/restore does (QA repair round 1 fix 5:
         the probe's own ``custom_loss`` call must not double-count a step train_step already
-        counted)."""
+        counted); the mask counters themselves are ``_AccumSlot`` views since NT-355, with the same
+        interface."""
         return tf.identity(self._value), (tf.identity(self._count) if self._count is not None else None)
 
     def restore(self, snap):
@@ -101,6 +106,225 @@ class _Accum:
         self._value.assign(v)
         if c is not None and self._count is not None:
             self._count.assign(c)
+
+
+class _AccumGroup:
+    """A family of ``_Accum`` s of one kind behind one ``tf.Variable``: NT-355.
+
+    NT-037 (D-026) gave each mask counter and each ``contrib_*`` mean its own scalar Variable (two for a mean), updated
+    every step, in training and validation. On the GPU each update is its own small kernel, and training is bound by
+    kernel launches (D-010). A group keeps the whole family in one Variable, ``[n]`` for ``"sum"`` and ``"max"``,
+    ``[2, n]`` for ``"mean"`` (row 0 the weighted sums, row 1 the weights), takes the family's step as one update of it
+    (``update_all``; the mask counters through ``batch`` and ``tally``), and reads it back in one read (``results``).
+
+    The arithmetic per key is the scalar ``_Accum``'s: element ``i`` of a vector add, multiply, maximum or division is
+    the IEEE operation ``_Accum`` did on key ``i``, so every logged value is the same bit for bit
+    (``tests/test_step_bookkeeping.py``).
+
+    It still reads like the dict of ``_Accum`` it replaces: ``group[key]`` is a view on that key's slot
+    (``_AccumSlot``: ``update_state``, ``result``, ``reset_state``, ``snapshot``, ``restore``), and ``keys``,
+    ``values``, ``items``, ``in`` and ``len`` work. So the readers of the old dicts keep working unchanged:
+    ``experiments/lr_range.py``, the tests and the gradient probe's snapshot of the mask counters. Like ``_Accum`` it
+    is not a ``tf.Module`` (``_Accum``'s docstring: ``model.submodules`` and the reset seeds).
+    """
+
+    def __init__(self, keys, kind: str = "sum"):
+        if kind not in ("sum", "max", "mean"):
+            raise ValueError(f"_AccumGroup kind must be sum, max or mean, got {kind!r}")
+        self.kind = kind
+        self._keys = tuple(keys)
+        if len(set(self._keys)) != len(self._keys):
+            raise ValueError(f"_AccumGroup keys must be unique, got {self._keys}")
+        self._index = {k: i for i, k in enumerate(self._keys)}
+        n = len(self._keys)
+        shape = [2, n] if kind == "mean" else [n]
+        self._state = tf.Variable(tf.zeros(shape, dtype=tf.float32), trainable=False, dtype=tf.float32)
+        self._views = {k: _AccumSlot(self, i) for i, k in enumerate(self._keys)}
+        # The open batch of ``tally`` calls: per thread, so a strategy that traces replicas in threads cannot mix them.
+        self._local = threading.local()
+
+    # ---- the dict-of-_Accum view ------------------------------------------------------------------------------
+    def __getitem__(self, key):
+        return self._views[key]
+
+    def __contains__(self, key):
+        return key in self._index
+
+    def __iter__(self):
+        return iter(self._keys)
+
+    def __len__(self):
+        return len(self._keys)
+
+    def keys(self):
+        return self._keys
+
+    def values(self):
+        return [self._views[k] for k in self._keys]
+
+    def items(self):
+        return [(k, self._views[k]) for k in self._keys]
+
+    # ---- whole-family operations ------------------------------------------------------------------------------
+    def update_all(self, values, weight=None):
+        """``self[key].update_state(values[i], weight)`` for every key ``i``, as one update of the family's Variable.
+
+        ``values`` holds one scalar per key, in key order (a list of scalars or a vector). ``weight`` (``"mean"``
+        only) is one scalar for every key, as ``_update_epoch_metrics`` passes the batch size to each
+        ``contrib_*`` mean."""
+        if not self._keys:
+            return
+        if isinstance(values, (list, tuple)):
+            if len(values) != len(self._keys):
+                raise ValueError(f"update_all: {len(values)} values for {len(self._keys)} keys")
+            x = tf.stack([tf.cast(v, tf.float32) for v in values])
+        else:
+            x = tf.cast(values, tf.float32)
+        if self.kind == "max":
+            self._state.assign(tf.maximum(self._state, x))
+        elif self.kind == "mean":
+            w = tf.cast(weight, tf.float32) if weight is not None else tf.constant(1.0, tf.float32)
+            self._state.assign_add(tf.stack([x * w, tf.fill([len(self._keys)], w)]))
+        else:
+            self._state.assign_add(x)
+
+    def results(self):
+        """``{key: self[key].result()}`` from one read of the family's Variable."""
+        if not self._keys:
+            return {}
+        state = tf.convert_to_tensor(self._state)
+        vals = state[0] / tf.maximum(state[1], 1.0) if self.kind == "mean" else state
+        return dict(zip(self._keys, tf.unstack(vals)))
+
+    def reset_state(self):
+        """Zero every key (``_Accum.reset_state`` for the whole family)."""
+        self._state.assign(tf.zeros_like(self._state))
+
+    # ---- deferred counting: the mask counters of one objective call as one update ------------------------------
+    @contextlib.contextmanager
+    def batch(self):
+        """Collect the ``tally`` calls made inside the block and add them as one vector update when it ends.
+
+        ``CustomTrainModel.custom_loss`` wraps the objective in it, so the up to 46 guard sites of one call update
+        one Variable once, not one Variable each (NT-355). Nested blocks join the outermost one. A tally made in
+        another graph than the block's (inside a ``tf.cond`` branch or a loop body the objective built itself) is
+        counted at once in that graph, as before: its tensor cannot leave it."""
+        local = self._local
+        if getattr(local, "pending", None) is not None:
+            yield
+            return
+        local.pending = []
+        local.graph = None if tf.executing_eagerly() else tf.compat.v1.get_default_graph()
+        try:
+            yield
+            pending, local.pending = local.pending, None
+            self._flush(pending)
+        finally:
+            local.pending = None
+            local.graph = None
+
+    def tally(self, key, ok):
+        """Count one for ``key`` unless the boolean scalar ``ok`` holds: deferred to the open ``batch``, else at once
+        (the old per-site update, ``_Accum.update_state(cast(not ok))``)."""
+        local = self._local
+        pending = getattr(local, "pending", None)
+        if pending is not None and self._in_batch_context(local):
+            pending.append((key, ok))
+        else:
+            self._views[key].update_state(tf.cast(tf.logical_not(ok), tf.float32))
+
+    @staticmethod
+    def _in_batch_context(local):
+        if tf.executing_eagerly():
+            return local.graph is None
+        return local.graph is not None and tf.compat.v1.get_default_graph() is local.graph
+
+    def _flush(self, pending):
+        """Add the collected tallies: one stack of the flags, one ``not``, one cast and one ``assign_add`` for the
+        whole family. A key tallied at several sites (``point_huber_raw`` per horizon, for example) gets the sum of
+        its flags: whole numbers, so the order of the sum cannot change a bit."""
+        if not pending:
+            return
+        fired = tf.unstack(tf.cast(tf.logical_not(tf.stack([ok for _, ok in pending])), tf.float32))
+        per_slot = {}
+        for (key, _), f in zip(pending, fired):
+            i = self._index[key]
+            per_slot[i] = f if i not in per_slot else per_slot[i] + f
+        zero = tf.zeros([], dtype=tf.float32)
+        self._state.assign_add(tf.stack([per_slot.get(i, zero) for i in range(len(self._keys))]))
+
+
+class _AccumSlot:
+    """One key of an ``_AccumGroup``, with the ``_Accum`` interface (NT-355). Per-key updates read and write that
+    slot alone (a strided slice), for the callers that update or reset one key: the per-step path goes through the
+    group."""
+
+    def __init__(self, group: _AccumGroup, index: int):
+        self._group = group
+        self._i = index
+
+    @property
+    def kind(self):
+        return self._group.kind
+
+    def _value(self):
+        """This key's sum or maximum (row 0 of a mean's state), as a slice that can be assigned."""
+        g = self._group
+        return g._state[0, self._i] if g.kind == "mean" else g._state[self._i]
+
+    def _count(self):
+        """This key's sum of weights (``"mean"`` only)."""
+        return self._group._state[1, self._i]
+
+    def update_state(self, x, weight=None):
+        x = tf.cast(x, tf.float32)
+        if self.kind == "max":
+            self._value().assign(tf.maximum(self._value(), x))
+        elif self.kind == "mean":
+            w = tf.cast(weight, tf.float32) if weight is not None else tf.constant(1.0, tf.float32)
+            self._value().assign(self._value() + x * w)
+            self._count().assign(self._count() + w)
+        else:
+            self._value().assign(self._value() + x)
+
+    def result(self):
+        if self.kind == "mean":
+            return self._value() / tf.maximum(self._count(), 1.0)
+        return self._value()
+
+    def reset_state(self):
+        self._value().assign(0.0)
+        if self.kind == "mean":
+            self._count().assign(0.0)
+
+    def snapshot(self):
+        """A graph-safe copy of this slot (``_Accum.snapshot``)."""
+        return tf.identity(self._value()), (tf.identity(self._count()) if self.kind == "mean" else None)
+
+    def restore(self, snap):
+        v, c = snap
+        self._value().assign(v)
+        if c is not None and self.kind == "mean":
+            self._count().assign(c)
+
+
+def _half_squared_norms(tensors):
+    """``tf.linalg.global_norm``'s per-tensor terms: ``l2_loss`` of each tensor (an ``IndexedSlices`` by its values),
+    colocated with it, as ``clip_ops.global_norm`` builds them. Several norms over subsets of one gradient list then
+    share one ``L2Loss`` per gradient (NT-355)."""
+    out = []
+    for t in tensors:
+        v = tf.convert_to_tensor(t.values if isinstance(t, tf.IndexedSlices) else t)
+        with _tf_ops.colocate_with(v):
+            out.append(tf.nn.l2_loss(v))
+    return out
+
+
+def _global_norm_of(half_squares):
+    """``tf.linalg.global_norm`` from its precomputed per-tensor terms: the same reduction (a sum over their stack,
+    times 2, square root), so the same bits as calling it on the tensors."""
+    half_squared_norm = tf.reduce_sum(tf.stack(half_squares))
+    return tf.sqrt(half_squared_norm * tf.constant(2.0, dtype=half_squared_norm.dtype))
 
 
 class _EpochTrainLogs(tf.keras.callbacks.Callback):
@@ -252,30 +476,37 @@ class CustomTrainModel(models.Model):
         self._pit_acc = PITAccumulator(var_floor=float(getattr(self.config, 'VAR_FLOOR', 1e-4)),
                                         var_cap=float(getattr(self.config, 'VAR_CAP', 1e3)),
                                         name='pit_accumulator', n_horizons=self.n_horizons)
-        # Per-term non-finite mask counters (D-026, NT-036): one _Accum('sum') per name in
-        # losses.functions.mask_term_names(N), updated by _finite_or_zero every time that term's mask
-        # actually fires. Logged as masked_<term> / val_masked_<term> (see _epoch_results). Plain
-        # _Accum, not tf.keras.metrics.Sum: see _Accum's docstring (model.submodules / seed drift).
-        self._mask_counters = {t: _Accum("sum") for t in _losses.mask_term_names(self.n_horizons)}
+        # Per-term non-finite mask counters (D-026, NT-036): one counter per name in
+        # losses.functions.mask_term_names(N), counted by _finite_or_zero every time that term's mask
+        # actually fires. Logged as masked_<term> / val_masked_<term> (see _epoch_results). One vector
+        # Variable for all of them (NT-355, _AccumGroup): custom_loss collects the guard sites of one
+        # objective call and adds them in one update. Not tf.keras.metrics.Sum: see _Accum's docstring
+        # (model.submodules / seed drift).
+        self._mask_counters = _AccumGroup(_losses.mask_term_names(self.n_horizons), "sum")
         # Per-group gradient health (NT-037, D-026): train only (test_step never computes
         # gradients). grad_norm_max_* is the epoch maximum of the PRE-CLIP global norm of that
-        # group; grad_clip_steps_* counts steps whose pre-clip norm exceeded GRAD_CLIP_NORM.
+        # group; grad_clip_steps_* counts steps whose pre-clip norm exceeded GRAD_CLIP_NORM. Two
+        # vectors over the two groups (NT-355), updated once per step; _grad_health keeps the
+        # per-key view its readers use (train_epoch_logs, experiments/lr_range.py, the tests).
+        self._grad_norm_max = _AccumGroup(('main', 'indicator'), "max")
+        self._grad_clip_steps = _AccumGroup(('main', 'indicator'), "sum")
         self._grad_health = {
-            'grad_norm_max_main': _Accum("max"),
-            'grad_norm_max_indicator': _Accum("max"),
-            'grad_clip_steps_main': _Accum("sum"),
-            'grad_clip_steps_indicator': _Accum("sum"),
+            'grad_norm_max_main': self._grad_norm_max['main'],
+            'grad_norm_max_indicator': self._grad_norm_max['indicator'],
+            'grad_clip_steps_main': self._grad_clip_steps['main'],
+            'grad_clip_steps_indicator': self._grad_clip_steps['indicator'],
         }
         # Dead-zone counters (D-026, NT-037 acceptance 2): how many variance outputs this epoch sat
         # exactly at VAR_FLOOR, per horizon (a running sum, so `.result()` is the raw epoch total,
         # not an average).
         self._var_floor_counters = {f'var_at_floor_{h}': _Accum("sum") for h in self.horizon_keys}
         # Per-term contributions to `total` (NT-037, D-026/D-045, QA repair round 1 fix 3+4): a
-        # plain _Accum("mean") per neural_trade.metrics.tf_direction.CONTRIB_KEYS, updated every
-        # single step (train AND val, never gated by TRAIN_METRICS_EVERY) so their sum matches
-        # loss/val_loss over exactly the same steps, within float precision. Not a
+        # mean per neural_trade.metrics.tf_direction.CONTRIB_KEYS, updated every single step (train
+        # AND val, never gated by TRAIN_METRICS_EVERY) so their sum matches loss/val_loss over
+        # exactly the same steps, within float precision. One Variable for all of them (NT-355,
+        # _AccumGroup: [2, 18], the weighted sums and the weights), updated once per step. Not a
         # tf.keras.metrics.Mean (would shift model.submodules - see _Accum's docstring).
-        self._contrib_means = {k: _Accum("mean") for k in CONTRIB_KEYS}
+        self._contrib_means = _AccumGroup(CONTRIB_KEYS, "mean")
         # Per-loss-term gradient probe (NT-037 acceptance 6; its CPU cost is measured in NT-340, about 1.7-2x a
         # probe-off run of the tiny cell, not D-026's unmeasured "about 10%"): off unless
         # Config.PROBE_GRADIENTS is set, in which case an extra persistent-tape backward pass every
@@ -371,11 +602,11 @@ class CustomTrainModel(models.Model):
         extra = list(getattr(self, '_step_means', {}).values())
         extra += [m for m in (getattr(self, '_dir_head_acc', None), getattr(self, '_dir_gauss_acc', None),
                               getattr(self, '_pit_acc', None)) if m is not None]
-        # NOTE: the NT-037/D-026 health/probe counters (_mask_counters, _grad_health,
+        # NOTE: the NT-037/D-026 health/probe counters (_mask_counters, _grad_health, _contrib_means,
         # _var_floor_counters, _probe_means) are deliberately NOT listed here: they are plain
-        # _Accum objects, not tf.keras.metrics.Metric (see _Accum's docstring), so Keras's own
-        # reset_metrics() would not know what to do with them anyway. _EpochTrainLogs resets them
-        # by hand instead (on_epoch_begin and right after the train-epoch stash).
+        # _Accum objects or _AccumGroup vectors (NT-355), not tf.keras.metrics.Metric (see _Accum's
+        # docstring), so Keras's own reset_metrics() would not know what to do with them anyway.
+        # _EpochTrainLogs resets them by hand instead (on_epoch_begin and right after the train-epoch stash).
         seen = {id(m) for m in base}
         return base + [m for m in extra if id(m) not in seen]
 
@@ -386,12 +617,16 @@ class CustomTrainModel(models.Model):
         aggregates are stashed (mirrors the two points Keras's own ``reset_metrics()`` fires at:
         the start of an epoch, and the start of ``evaluate()``'s validation pass) - see
         ``_Accum``'s docstring for why these are not plain ``tf.keras.metrics.Metric`` instances
-        that Keras could reset on its own.
+        that Keras could reset on its own. An ``_AccumGroup`` is reset as a whole (NT-355); a dict
+        (``_grad_health``: views on the two gradient-health groups) key by key.
         """
         for d in (self._mask_counters, self._grad_health, self._var_floor_counters, self._probe_means,
-                 self._contrib_means):
-            for acc in d.values():
-                acc.reset_state()
+                  self._contrib_means):
+            if isinstance(d, _AccumGroup):
+                d.reset_state()
+            else:
+                for acc in d.values():
+                    acc.reset_state()
 
     def _epoch_logs(self, loss_components, y_true, y_pred_9, last_close, head_prefix, gauss_prefix, training,
                     grad_global_norm=None):
@@ -479,8 +714,7 @@ class CustomTrainModel(models.Model):
         c = loss_components
         batch = tf.cast(tf.shape(y_true)[0], tf.float32)
         self._step_means['loss'].update_state(tf.cast(c.total, tf.float32), sample_weight=batch)
-        for k, v in self._contrib_terms(c).items():
-            self._contrib_means[k].update_state(tf.cast(v, tf.float32), weight=batch)
+        self._accumulate_contrib(c, batch)
         every = int(getattr(self.config, 'TRAIN_METRICS_EVERY', 1) or 1) if training else 1
         if every <= 1:
             self._update_diagnostics(c, batch, y_true, y_pred_9, last_close, training, grad_global_norm)
@@ -495,6 +729,13 @@ class CustomTrainModel(models.Model):
             return tf.constant(True)
 
         tf.cond(due, _update, lambda: tf.constant(False))
+
+    def _accumulate_contrib(self, c, batch):
+        """Add this step's ``contrib_*`` terms to their means, weighted by the batch size: one vector update for the
+        18 keys (NT-355), the arithmetic of 18 ``_Accum('mean').update_state`` calls."""
+        terms = self._contrib_terms(c)
+        self._contrib_means.update_all([tf.cast(terms[k], tf.float32) for k in self._contrib_means.keys()],
+                                       weight=batch)
 
     def _update_diagnostics(self, c, batch, y_true, y_pred_9, last_close, training, grad_global_norm=None):
         y_true, true_dirs, head_probs, gauss_probs, masks = self._direction_inputs(y_true, y_pred_9, last_close)
@@ -558,10 +799,15 @@ class CustomTrainModel(models.Model):
         for i, h in enumerate(self.horizon_keys):
             logs[f'dir_n_{h}'] = self._dir_head_acc.counts[i][6]
         logs.update({k: m.result() for k, m in getattr(self, '_var_floor_counters', {}).items()})
-        # Per-term non-finite mask counters (D-026, NT-036): masked_<term> / val_masked_<term>.
-        logs.update({f'masked_{t}': m.result() for t, m in getattr(self, '_mask_counters', {}).items()})
-        # contrib_* (NT-037, D-026/D-045): computed every step in _update_epoch_metrics.
-        logs.update({k: m.result() for k, m in getattr(self, '_contrib_means', {}).items()})
+        logs.update(self._bookkeeping_results())
+        return logs
+
+    def _bookkeeping_results(self):
+        """The per-term non-finite mask counters (D-026, NT-036: ``masked_<term>``, Keras adds ``val_`` in evaluation)
+        and the ``contrib_*`` means (NT-037, D-026/D-045: updated every step in ``_update_epoch_metrics``), each
+        family from one read of its vector (NT-355)."""
+        logs = {f'masked_{t}': v for t, v in self._mask_counters.results().items()}
+        logs.update(self._contrib_means.results())
         return logs
 
 
@@ -699,12 +945,18 @@ class CustomTrainModel(models.Model):
 
         With a multi-series input (Config.INPUT_SERIES, NT-047) the objective and every
         loss term keep their close-window contract: the close channel is extracted here,
-        once, for every caller (train_step, test_step, the calibration pass)."""
+        once, for every caller (train_step, test_step, the calibration pass).
+
+        The non-finite guards the objective passes through (losses.functions._finite_or_zero) are
+        counted into ``_mask_counters`` as one update at the end of the call, not one update per
+        guard site (NT-355, ``_AccumGroup.batch``); the counts are the same."""
         series = list(getattr(self.config, "INPUT_SERIES", None) or ["close"])
         if len(series) > 1 and x_window.shape.rank == 3:
             x_window = x_window[:, :, series.index("close")]
-        return self.objective(self, x_window, y_true, y_pred, last_close, extended_trends,
-                              vacuum_overflow=vacuum_overflow)
+        counters = getattr(self, "_mask_counters", None)
+        with counters.batch() if isinstance(counters, _AccumGroup) else contextlib.nullcontext():
+            return self.objective(self, x_window, y_true, y_pred, last_close, extended_trends,
+                                  vacuum_overflow=vacuum_overflow)
 
     def train_step(self, data):
         x_window, y_true, last_close, extended_trends = data
@@ -723,64 +975,7 @@ class CustomTrainModel(models.Model):
         total_loss_val = loss_components.total
 
         grads = tape.gradient(total_loss_val, self.trainable_variables)
-
-        # ---- Finite-gradient guard --------------------------------------------
-        # One non-finite gradient anywhere used to poison EVERY weight in a single
-        # step: tf.clip_by_global_norm computed a NaN global norm and rescaled every
-        # gradient in the group by it. Zero the whole update instead, and count it.
-        _present = [g for g in grads if g is not None]
-        grad_global_norm = tf.linalg.global_norm(_present) if _present else tf.constant(0.0, dtype=tf.float32)
-        step_finite = tf.math.is_finite(total_loss_val)
-        if _present:
-            step_finite = tf.logical_and(
-                step_finite,
-                tf.reduce_all(tf.stack([tf.reduce_all(tf.math.is_finite(g)) for g in _present])),
-            )
-        self.nonfinite_grad_steps.update_state(tf.cast(tf.logical_not(step_finite), tf.float32))
-        # tf.where, not `g * mask`: NaN * 0 is still NaN.
-        grads = [None if g is None else tf.where(step_finite, g, tf.zeros_like(g)) for g in grads]
-
-        # Split gradients into NN weights vs. indicator logit vars using id() set
-        # (populated in __init__ from the layer's get_indicator_trainable_variables).
-        # This replaces fragile substring matching on variable names.
-        nn_gvs, ind_gvs = [], []
-        for g, v in zip(grads, self.trainable_variables):
-            if g is None:
-                continue
-            (ind_gvs if id(v) in self._indicator_var_ids else nn_gvs).append((g, v))
-
-        # Per-group gradient health (NT-037, D-026): the PRE-CLIP global norm of each optimizer
-        # group, and whether that norm exceeded GRAD_CLIP_NORM (the clip below is about to fire).
-        # Two tf.linalg.global_norm calls and two comparisons per step (~2% cost; see the item's
-        # micro-benchmark) - a per-run health number, not the ~10% per-term probe (that one is
-        # opt-in, below).
-        nn_pre_norm = tf.linalg.global_norm([g for g, v in nn_gvs]) if nn_gvs else tf.constant(0.0, dtype=tf.float32)
-        ind_pre_norm = (tf.linalg.global_norm([g for g, v in ind_gvs]) if ind_gvs
-                       else tf.constant(0.0, dtype=tf.float32))
-        clip_norm_now = self.grad_clip_norm
-        self._grad_health['grad_norm_max_main'].update_state(nn_pre_norm)
-        self._grad_health['grad_norm_max_indicator'].update_state(ind_pre_norm)
-        self._grad_health['grad_clip_steps_main'].update_state(
-            tf.cast(tf.logical_and(clip_norm_now > 0.0, nn_pre_norm > clip_norm_now), tf.float32))
-        self._grad_health['grad_clip_steps_indicator'].update_state(
-            tf.cast(tf.logical_and(clip_norm_now > 0.0, ind_pre_norm > clip_norm_now), tf.float32))
-
-        # Clip NN grads by global norm only (indicator grads are small scalars; Adam handles scale)
-        # Also clip indicator grads for stability (high INDICATOR_LR_MULT + STE can produce large updates
-        # on the scalar logit vars, leading to extreme alphas/periods and NaN cascade in features/preds).
-        # `clip_norm` is read from the live Variable (NT-092), and whether clipping runs is a
-        # tf.cond on its runtime value rather than a Python `if` on a baked-in float, so this whole
-        # branch structure is the same graph regardless of GRAD_CLIP_NORM's value (including 0).
-        clip_norm = self.grad_clip_norm
-        do_clip = clip_norm > 0.0
-        if nn_gvs:
-            nn_gs = [g for g, v in nn_gvs]
-            nn_gs = tf.cond(do_clip, lambda gs=nn_gs: tf.clip_by_global_norm(gs, clip_norm)[0], lambda gs=nn_gs: gs)
-            nn_gvs = list(zip(nn_gs, [v for g, v in nn_gvs]))
-        if ind_gvs:
-            ind_gs = [g for g, v in ind_gvs]
-            ind_gs = tf.cond(do_clip, lambda gs=ind_gs: tf.clip_by_global_norm(gs, clip_norm)[0], lambda gs=ind_gs: gs)
-            ind_gvs = list(zip(ind_gs, [v for g, v in ind_gvs]))
+        nn_gvs, ind_gvs, grad_global_norm = self._guard_and_clip(grads, total_loss_val)
 
         # Apply gradients with separate optimizers
         self.optimizer.apply_gradients(nn_gvs)
@@ -831,6 +1026,94 @@ class CustomTrainModel(models.Model):
         # _EpochTrainLogs (see CustomTrainModel.fit), not recomputed after every batch.
         return {"loss": self._step_means['loss'].result(),
                 "nonfinite_grad_steps": self.nonfinite_grad_steps.result()}
+
+    def _guard_and_clip(self, grads, total_loss_val):
+        """train_step's update path between the gradients and the optimizers: the finite-gradient guard, the split
+        into the two optimizer groups, the per-group gradient health and the per-group clip.
+
+        Returns ``(nn_gvs, ind_gvs, grad_global_norm)``: the clipped (gradient, variable) pairs of the main and the
+        indicator optimizer, and the global norm of the raw gradients (the ``grad_global_norm`` diagnostic).
+
+        NT-355 (D-018): every global norm of the step comes from ONE ``L2Loss`` per gradient. The base computed
+        ``tf.linalg.global_norm`` three times over the same gradients (all of them, then each group, NT-037), and the
+        clip computed each group's norm a fourth time. The sums, the order of their terms and the ops are
+        ``global_norm``'s (``_half_squared_norms``, ``_global_norm_of``), so every norm has the same bits.
+        """
+        # ---- Finite-gradient guard --------------------------------------------
+        # One non-finite gradient anywhere used to poison EVERY weight in a single
+        # step: tf.clip_by_global_norm computed a NaN global norm and rescaled every
+        # gradient in the group by it. Zero the whole update instead, and count it.
+        _present = [g for g in grads if g is not None]
+        half_sq = _half_squared_norms(_present)  # NT-355: shared by the three norms below
+        grad_global_norm = _global_norm_of(half_sq) if _present else tf.constant(0.0, dtype=tf.float32)
+        step_finite = tf.math.is_finite(total_loss_val)
+        if _present:
+            step_finite = tf.logical_and(
+                step_finite,
+                tf.reduce_all(tf.stack([tf.reduce_all(tf.math.is_finite(g)) for g in _present])),
+            )
+        self.nonfinite_grad_steps.update_state(tf.cast(tf.logical_not(step_finite), tf.float32))
+        # tf.where, not `g * mask`: NaN * 0 is still NaN.
+        guarded = [None if g is None else tf.where(step_finite, g, tf.zeros_like(g)) for g in grads]
+
+        # Split gradients into NN weights vs. indicator logit vars using id() set
+        # (populated in __init__ from the layer's get_indicator_trainable_variables).
+        # This replaces fragile substring matching on variable names. Each gradient keeps
+        # its half squared norm for its group's norm.
+        nn_gvs, ind_gvs, nn_hsq, ind_hsq = [], [], [], []
+        present_index = 0
+        for raw, g, v in zip(grads, guarded, self.trainable_variables):
+            if g is None:
+                continue
+            hsq = half_sq[present_index]
+            present_index += 1
+            if isinstance(raw, tf.IndexedSlices):
+                # global_norm read the raw gradient's values; the group norm reads the dense guarded tensor.
+                with _tf_ops.colocate_with(g):
+                    hsq = tf.nn.l2_loss(g)
+            if id(v) in self._indicator_var_ids:
+                ind_gvs.append((g, v))
+                ind_hsq.append(hsq)
+            else:
+                nn_gvs.append((g, v))
+                nn_hsq.append(hsq)
+
+        # Per-group gradient health (NT-037, D-026): the PRE-CLIP global norm of each optimizer
+        # group, and whether that norm exceeded GRAD_CLIP_NORM (the clip below is about to fire).
+        # The norm is that of the GUARDED gradients. On a finite step they are the raw gradients
+        # bit for bit, so the raw gradients' half squares give the same bits; on a non-finite step
+        # every guarded gradient is zero and so is the norm, which the tf.where gives (NT-355).
+        zero = tf.constant(0.0, dtype=tf.float32)
+        nn_pre_norm = (tf.where(step_finite, _global_norm_of(nn_hsq), zero) if nn_gvs
+                       else tf.constant(0.0, dtype=tf.float32))
+        ind_pre_norm = (tf.where(step_finite, _global_norm_of(ind_hsq), zero) if ind_gvs
+                        else tf.constant(0.0, dtype=tf.float32))
+        # `clip_norm` is read once from the live Variable (NT-092); whether clipping runs is a
+        # tf.cond on its runtime value rather than a Python `if` on a baked-in float, so this whole
+        # branch structure is the same graph regardless of GRAD_CLIP_NORM's value (including 0).
+        clip_norm = tf.convert_to_tensor(self.grad_clip_norm)
+        do_clip = clip_norm > 0.0
+        pre_norms = tf.stack([nn_pre_norm, ind_pre_norm])  # in _grad_norm_max's key order: main, indicator
+        self._grad_norm_max.update_all(pre_norms)
+        self._grad_clip_steps.update_all(tf.cast(tf.logical_and(do_clip, pre_norms > clip_norm), tf.float32))
+
+        # Clip NN grads by global norm only (indicator grads are small scalars; Adam handles scale)
+        # Also clip indicator grads for stability (high INDICATOR_LR_MULT + STE can produce large updates
+        # on the scalar logit vars, leading to extreme alphas/periods and NaN cascade in features/preds).
+        # The clip takes the group's pre-clip norm (use_norm) instead of computing it again (NT-355).
+        if nn_gvs:
+            nn_gs = [g for g, v in nn_gvs]
+            nn_gs = tf.cond(do_clip,
+                            lambda gs=nn_gs, n=nn_pre_norm: tf.clip_by_global_norm(gs, clip_norm, use_norm=n)[0],
+                            lambda gs=nn_gs: gs)
+            nn_gvs = list(zip(nn_gs, [v for g, v in nn_gvs]))
+        if ind_gvs:
+            ind_gs = [g for g, v in ind_gvs]
+            ind_gs = tf.cond(do_clip,
+                             lambda gs=ind_gs, n=ind_pre_norm: tf.clip_by_global_norm(gs, clip_norm, use_norm=n)[0],
+                             lambda gs=ind_gs: gs)
+            ind_gvs = list(zip(ind_gs, [v for g, v in ind_gvs]))
+        return nn_gvs, ind_gvs, grad_global_norm
 
     #: Substrings of a trainable variable's name that mark it as one of the per-horizon OUTPUT
     #: heads (price/direction/variance Dense layers, models/gru_attention.py's _direction_head

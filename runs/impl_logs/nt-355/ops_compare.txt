@@ -1,0 +1,57 @@
+git HEAD: f1d0be4d1d521e3d74a00fb2d268384ba82d2753
+== the whole change, and the base logic re-built on head (must equal the base commit)
+== train_step
+  base 526a4981                          top  19447  library  3876  total  23323  (kernel ops  15954)
+  head, base bookkeeping on all 3        top  19447  library  3876  total  23323  (kernel ops  15954)
+  head (CustomTrainModel)                top  19041  library  3696  total  22737  (kernel ops  15455)
+  -- base 526a4981  ->  head, base bookkeeping on all 3: total +0, kernel ops +0
+  -- head, base bookkeeping on all 3  ->  head (CustomTrainModel): total -586, kernel ops -499
+     top      L2Loss -162, AssignAddVariableOp -76, Placeholder -73, Cast -41, LogicalNot -40, Mul -17, ReadVariableOp -5, Greater -3, If -2, AssignVariableOp -1, LogicalAnd -1, Maximum -1, Const +1, Fill +1, Unpack +1, SelectV2 +2, StatelessIf +2, AddV2 +4, Pack +5   (net -406)
+     library  L2Loss -162, Const -4, ReadVariableOp -4, Mul -2, NoOp -2, Pack -2, Sqrt -2, Sum -2   (net -180)
+== test_step
+  base 526a4981                          top  10426  library   588  total  11014  (kernel ops   5938)
+  head, base bookkeeping on all 3        top  10426  library   588  total  11014  (kernel ops   5938)
+  head (CustomTrainModel)                top  10065  library   588  total  10653  (kernel ops   5746)
+  -- base 526a4981  ->  head, base bookkeeping on all 3: total +0, kernel ops +0
+  -- head, base bookkeeping on all 3  ->  head (CustomTrainModel): total -361, kernel ops -192
+     top      Placeholder -80, ReadVariableOp -80, AssignAddVariableOp -75, Cast -40, LogicalNot -40, Maximum -17, Mul -17, RealDiv -17, Const -9, Fill +1, StridedSlice +2, Unpack +3, AddV2 +4, Pack +4   (net -361)
+== one source at a time (head with the base's bookkeeping on the other two)
+== train_step
+  head, base bookkeeping on all 3        top  19447  library  3876  total  23323  (kernel ops  15954)
+  head, new masks only                   top  19299  library  3876  total  23175  (kernel ops  15841)
+  -- head, base bookkeeping on all 3  ->  head, new masks only: total -148, kernel ops -113
+     top      AssignAddVariableOp -40, Cast -40, LogicalNot -40, Placeholder -36, Const +1, Unpack +1, Pack +2, AddV2 +4   (net -148)
+== test_step
+  head, base bookkeeping on all 3        top  10426  library   588  total  11014  (kernel ops   5938)
+  head, new masks only                   top  10225  library   588  total  10813  (kernel ops   5826)
+  -- head, base bookkeeping on all 3  ->  head, new masks only: total -201, kernel ops -112
+     top      Placeholder -45, ReadVariableOp -45, AssignAddVariableOp -40, Cast -40, LogicalNot -40, Const +1, Pack +2, Unpack +2, AddV2 +4   (net -201)
+== train_step
+  head, base bookkeeping on all 3        top  19447  library  3876  total  23323  (kernel ops  15954)
+  head, new contrib only                 top  19364  library  3876  total  23240  (kernel ops  15905)
+  -- head, base bookkeeping on all 3  ->  head, new contrib only: total -83, kernel ops -49
+     top      AssignAddVariableOp -35, Placeholder -35, Mul -17, Const +1, Fill +1, Pack +2   (net -83)
+== test_step
+  head, base bookkeeping on all 3        top  10426  library   588  total  11014  (kernel ops   5938)
+  head, new contrib only                 top  10266  library   588  total  10854  (kernel ops   5858)
+  -- head, base bookkeeping on all 3  ->  head, new contrib only: total -160, kernel ops -80
+     top      AssignAddVariableOp -35, Placeholder -35, ReadVariableOp -35, Maximum -17, Mul -17, RealDiv -17, Const -10, Fill +1, Unpack +1, Pack +2, StridedSlice +2   (net -160)
+== train_step
+  head, base bookkeeping on all 3        top  19447  library  3876  total  23323  (kernel ops  15954)
+  head, new clip only                    top  19272  library  3696  total  22968  (kernel ops  15617)
+  -- head, base bookkeeping on all 3  ->  head, new clip only: total -355, kernel ops -337
+     top      L2Loss -162, ReadVariableOp -5, Greater -3, If -2, Placeholder -2, AssignAddVariableOp -1, AssignVariableOp -1, Cast -1, Const -1, LogicalAnd -1, Maximum -1, Pack +1, SelectV2 +2, StatelessIf +2   (net -175)
+     library  L2Loss -162, Const -4, ReadVariableOp -4, Mul -2, NoOp -2, Pack -2, Sqrt -2, Sum -2   (net -180)
+== test_step
+  head, base bookkeeping on all 3        top  10426  library   588  total  11014  (kernel ops   5938)
+  head, new clip only                    top  10426  library   588  total  11014  (kernel ops   5938)
+  -- head, base bookkeeping on all 3  ->  head, new clip only: total +0, kernel ops +0
+== all three new through BaseBookkeepingModel(base_sources=()) against CustomTrainModel (must be equal)
+== train_step
+  head, BaseBookkeepingModel none        top  19041  library  3696  total  22737  (kernel ops  15455)
+  head (CustomTrainModel)                top  19041  library  3696  total  22737  (kernel ops  15455)
+  -- head, BaseBookkeepingModel none  ->  head (CustomTrainModel): total +0, kernel ops +0
+== test_step
+  head, BaseBookkeepingModel none        top  10065  library   588  total  10653  (kernel ops   5746)
+  head (CustomTrainModel)                top  10065  library   588  total  10653  (kernel ops   5746)
+  -- head, BaseBookkeepingModel none  ->  head (CustomTrainModel): total +0, kernel ops +0
