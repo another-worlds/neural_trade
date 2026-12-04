@@ -1,9 +1,12 @@
-"""NT-325 (D-074): the training preflight's two checks, each shown to catch its defect.
+"""NT-325 (D-074) and its NT-338 follow-ups: the training preflight's two checks, each shown to catch its defect.
 
 * ``check_effective``: the effective configuration (loss weights after calibration, learning rates, optimizer
   settings, the Config itself) equals the requested one, or a declared rule explains the difference.
-* ``census``: every knob (tunable field) changes the initial loss, a gradient or an optimizer update on a fixed
-  tiny CPU batch, unless Config declares it inactive in this configuration with a reason.
+* ``census``: every knob (tunable field) changes the initial loss, the loss at the activated state of the hinges, a
+  gradient or an optimizer update on a fixed tiny CPU batch, unless Config declares it inactive in this configuration
+  with a reason; a declaration any of those stages contradicts is stale (NT-338).
+* NT-338: the census cache shared across continuous values, the hinge knobs observed at the activated state, the
+  provenance of a load-only run's weights, the holder in an untraced row, and shard 0's one knob fewer.
 
 These tests run on ``tiny_close_only_config`` (close-only, one instance per family). The suite's conftest skips
 the census of ordinary training runs (about 25 s cold at the reference config); the tests here call it directly.
