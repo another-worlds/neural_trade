@@ -1,0 +1,33 @@
+# NT-370 held-out cells (SPEC: runs/experiments/monitor_oos_v1/SPEC.md): the default network on the Binance timed layout
+# of acc_recheck_binance, monitor_v2 and funnel_night_v1, on NEW fold windows. Grid H2: the training blocks start
+# 22,277 minutes (one and a half OOS blocks) after grid B's, between the funnel's sets A and B'; no calibration used
+# any of these windows. One seed per window. The last start (fold -1, the engine's test fold) is never run.
+# MONITOR_MODE soft and the default thresholds file (v2): see monitor_oos_v1_bt_h1.yaml.
+schema_version: 1
+name: monitor_oos_v1_bt_h2
+description: "NT-370 held out: the default network on the Binance timed layout, grid H2 (new fold windows), seed 12."
+base_config: ../default.yaml
+overrides:
+  CSV_PATH: D:/Разобрать/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv
+  FOLD_LAYOUT: timed
+  TRAIN_MINUTES: 43200
+  VAL_MINUTES: 30000
+  CAL_MINUTES: 30000
+  TEST_MINUTES: 14851
+  FOLD_STARTS: ["2025-11-01T20:32:00", "2025-12-02T19:05:00", "2026-01-02T17:38:00", "2026-02-02T16:11:00",
+                "2026-03-05T14:44:00", "2026-04-05T13:17:00", "2026-05-06T11:50:00", "2026-06-06T10:23:00",
+                "2026-07-07T08:56:00", "2026-07-22T20:12:00"]
+  N_FOLDS: 10
+  SHUFFLE_BUFFER: 0
+  BATCH_SIZE: 1024
+  EPOCHS: 14
+  MONITOR_MODE: soft
+variants:
+  default: {}
+folds: [-10, -6, -2, -8, -4, -9, -5, -3, -7]
+seeds: [12]
+strategy: {name: calibrated_quantile, params: {}}
+backtest: {}
+run:
+  calibrate: true
+  save_artifacts: false

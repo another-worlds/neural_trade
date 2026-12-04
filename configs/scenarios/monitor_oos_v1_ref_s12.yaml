@@ -1,0 +1,17 @@
+# NT-370 held-out cells (SPEC: runs/experiments/monitor_oos_v1/SPEC.md): the default network on the reference layout,
+# dev folds -2, -3 and -4, seed 12. As monitor_oos_v1_ref_s11.yaml with another seed.
+schema_version: 1
+name: monitor_oos_v1_ref_s12
+description: "NT-370 held out: the default network on the reference layout, dev folds -2..-4, seed 12."
+base_config: ../default.yaml
+overrides:
+  MONITOR_MODE: soft
+variants:
+  default: {}
+folds: [-2, -4, -3]
+seeds: [12]
+strategy: {name: calibrated_quantile, params: {}}
+backtest: {}
+run:
+  calibrate: true
+  save_artifacts: false
