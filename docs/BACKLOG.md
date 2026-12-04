@@ -401,6 +401,7 @@ changes).
 | [NT-369](#nt-369) | P2 | bug | implementer-maths | todo | The indicator layer turns 1e-6 input noise into jumps of about 100 on two channels |
 | [NT-370](#nt-370) | P2 | bug | experimenter-maths | todo | Monitor v2's false-alarm rate out of sample: `p_up_collapsed` on the reference layout, and the k = 0 rule on held-out cells |
 | [NT-371](#nt-371) | P3 | bug | implementer | todo | Checked readers: name the run when the data file is missing; the remaining unchecked readers (P3) |
+| [NT-372](#nt-372) | P3 | test | implementer-maths | todo | LR range test: three boundary tests, a non-numeric edge, the median's definition (P3) |
 
 ## Items
 
@@ -4850,6 +4851,20 @@ changes).
       experimenter's measurement on a quiet machine.
     - Found (P3): adamw's `iterations` is not reset between reused screen trials; the census key includes
       SEEDED_STOCHASTIC_LAYERS.
+  - **qa-deep PASS on the CPU part** (Opus high, ~233k tokens, ~21 min; `D:/Разобрать/nt/nt_qa/nt329/`):
+    - the D-064 order holds: v1 alone, then v2 alone, each before code read it; the smoke run was only a pilot;
+    - v2's reason is reproduced: with the main LR frozen, the indicator sweep has an interior minimum;
+    - an independent implementation of SPEC sections 3-4 agrees on 20,001 curves and 5,000 aggregations;
+    - both sweeps start from bit-identical states (adam, adamw);
+    - the warning never blocks, end to end; golden equal.
+    - Estimates for the measurement (CPU, one seed): the main upper edge may come out censored, and the default's main
+      lower edge (0.00316) sits about 3× above the configured 1e-3.
+    - P3s: NT-372.
+  - **Merged** as aae65a16 (the code equals 868ae82a). **Criterion 4 is done by the lead:** the per-arm LR rule is in
+    OPERATING_MODEL "Sweeps and pre-registered studies" and in `.claude/agents/experimenter.md`.
+  - **Left:** the experimenter's measurement (criterion 1's GPU time, criterion 3) on a quiet machine. Then the band file
+    is pinned by sha256 in a test, and the lead reviews the band against today's defaults before any warning is acted
+    on.
 - **priority / type / role:** P1 / feature / implementer-maths (D-077; the rule in the planning docs: lead)
 - **area:**
   - a new CLI command `neural-trade lr-range`;
@@ -6221,6 +6236,25 @@ changes).
      adjusted.
   4. Tests.
 - **source:** QA of NT-367 (2026-12-04).
+
+### NT-372
+
+**LR range test: three boundary tests, a non-numeric edge, the median's definition (P3)**
+
+- **status:** todo (filed 2026-12-04 by the lead, from qa-deep on NT-329)
+- **priority / type / role:** P3 / test / implementer-maths (D-077)
+- **area:** `tests/test_lr_range.py`, `src/neural_trade/training/preflight.py` (`check_lr_band`),
+  `src/neural_trade/experiments/lr_range.py` (`_median`)
+- **depends on:** NT-329 (merged)
+- **why:** qa-deep on NT-329.
+  1. No test pins the k = 2 `diverged_at_start` boundary, the first-index tie-break, or the exactly-half rule at an
+     even test count. Mutations of these survive.
+  2. A measured band file with a non-numeric edge would raise `ValueError` inside `gate`, against "never blocking".
+  3. `_median` takes the geometric mean of the two middle values at an even count. The SPEC says only "median".
+- **acceptance:** a test for each boundary; `check_lr_band` turns an unreadable edge into a warning (a test); the
+  median rule is stated in a SPEC note or changed to match the SPEC. The SPEC is a new version if a rule changes, before
+  any real run reads it.
+- **source:** qa-deep on NT-329 (2026-12-04).
 
 ## Done log
 

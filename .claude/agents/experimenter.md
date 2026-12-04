@@ -57,7 +57,8 @@ write and when.
 1. **Pre-register.**
    - A study: write `runs/experiments/<name>/SPEC.md`: the hypothesis; the conditions; the seeds, the
      choice folds (dev folds -3 / -2) and the judgement folds (the rule above); the metrics, the
-     minimum effect and the thresholds that decide the verdict; the guard-rails; and the GPU-time
+     minimum effect and the thresholds that decide the verdict; the guard-rails; each arm's LR, chosen by
+     `neural-trade lr-range` or a 3-value sweep per arm on the screen layout (OPERATING_MODEL, NT-329); and the GPU-time
      estimate for the whole item (measured `sec_per_step` x steps x runs). If the estimate is over
      **3 hours**, cut or reorder so the core fits, and list the rest as optional conditions that need
      the owner. Commit the SPEC (by path) on `remediation/plan`; the lead has QA check it before any

@@ -273,6 +273,9 @@ live here only; RUNBOOK, the agent files and the backlog point here.
   - **Deterministic arms** (D-082): a verdict study sets `DETERMINISTIC_GRU: true` in every arm, so its cells
     reproduce bit for bit, and its SPEC states the mode's GPU cost from a quiet pilot. Screens and sweeps stay on
     the fast path.
+  - **Each arm's learning rate** (D-074, NT-329): an A/B SPEC states each arm's main and indicator LR, chosen before
+    any verdict run either by the range test (`neural-trade lr-range`, SPEC `runs/experiments/lr_range_v2/`) or by a
+    3-value sweep per arm on the screen layout. A verdict whose arms share an untested LR says so in its REPORT.
   - **Exception:** a physics-term ablation (NT-006) may carry one condition per term plus the
     family (D-003) instead of at most three variants; its GPU time still needs the owner.
   - The v1 physics ablation stays the record under its own criteria (D-003, D-025). A negative or
