@@ -4837,7 +4837,19 @@ changes).
 
 - **status:** in-progress (2026-12-04 04:55, D-080): the CPU part (the command, the warning, the band's SPEC, tests)
   by `implementer-maths` on `nt-329` from e3c679a5. Then the `experimenter` measures criteria 1 (the GPU time) and 3; the
-  lead writes criterion 4's rule
+  lead writes criterion 4's rule.
+  - **CPU part implemented** (Opus max, ~555k tokens, ~95 min; head 7cba576f, pushed):
+    - SPEC `runs/experiments/lr_range_v1/SPEC.md` committed alone (a36abe1b) before the command existed;
+    - `neural-trade lr-range` runs two sweeps from one state, the main LR and the indicator LR, with a bias-corrected
+      EMA and the fastai-style divergence rule;
+    - a never-blocking preflight `check_lr_band` reads a frozen band file (a placeholder until measured);
+    - 39 tests; fast suite 4077 passed; slow 64 passed plus 30 census; `-m stability` 33; golden equal.
+    - **The lead's decision (option b):** a confound, the main group training on through the indicator sweep, would
+      put the indicator band's lower edge 20× above today's LR. So `lr_range_v2` is committed alone before any real
+      run: a sweep whose minimum is at its end gives no lower edge. Being applied; then qa-deep; then the
+      experimenter's measurement on a quiet machine.
+    - Found (P3): adamw's `iterations` is not reset between reused screen trials; the census key includes
+      SEEDED_STOCHASTIC_LAYERS.
 - **priority / type / role:** P1 / feature / implementer-maths (D-077; the rule in the planning docs: lead)
 - **area:**
   - a new CLI command `neural-trade lr-range`;
