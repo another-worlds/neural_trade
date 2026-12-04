@@ -394,7 +394,7 @@ changes).
 | [NT-362](#nt-362) | P3 | polish | implementer | todo | Live panel polish from NT-342's QA (P3) |
 | [NT-363](#nt-363) | P3 | bug | implementer | todo | The preflight's census key includes the monitor's fields, which change no census result |
 | [NT-364](#nt-364) | P3 | feature | implementer | todo | The leaderboard's alarms column names the thresholds file that watched each cell |
-| [NT-365](#nt-365) | P2 | bug | implementer | todo | The preflight census dies under host memory pressure, and with `PREFLIGHT: block` that kills the run |
+| [NT-365](#nt-365) | P2 | bug | implementer | in-progress | The preflight census dies under host memory pressure, and with `PREFLIGHT: block` that kills the run |
 | [NT-366](#nt-366) | P3 | bug | implementer | todo | MONITOR_THRESHOLDS follow-ups from NT-333's QA (P3) |
 | [NT-367](#nt-367) | P2 | bug | implementer | done | The rescore, the run report and the notebooks read stored predictions without the alignment and leak checks |
 | [NT-368](#nt-368) | P3 | feature | implementer-maths | todo | The future-information guard catches only gross leaks; the alignment message hides the differing field (P3) |
@@ -410,7 +410,7 @@ changes).
 | [NT-378](#nt-378) | P2 | performance | implementer-maths | todo | A sweep trial's preflight still takes about 37 seconds: the maths check runs for every configuration |
 | [NT-379](#nt-379) | P3 | test | implementer | todo | CI's per-push suite never makes a mask counter fire: the golden record has every `masked_*` at 0 |
 | [NT-380](#nt-380) | P2 | bug | implementer-maths | todo | GRAD_CLIP_NORM is swept but is not a census knob: a dead clip would go unreported |
-| [NT-381](#nt-381) | P3 | bug | implementer | todo | A screen in several shards starts census subprocesses in every process, and a census killed for memory blocks the trial |
+| [NT-381](#nt-381) | P3 | bug | implementer | in-progress | A screen in several shards starts census subprocesses in every process, and a census killed for memory blocks the trial |
 | [NT-382](#nt-382) | P2 | bug | implementer-maths | todo | The overfitting detectors judge the early-stopping patience epochs, whose weights are never served |
 | [NT-383](#nt-383) | P3 | feature | implementer | todo | `scripts/calibrate_monitor.py` has only v1's in-sample rule, which overstates its own rate out of sample |
 | [NT-384](#nt-384) | P3 | research | implementer-maths | todo | The attention layers' key biases have zero gradient in exact arithmetic, and Adam drives them with rounding noise |
@@ -6261,7 +6261,8 @@ changes).
 
 **The preflight census dies under host memory pressure, and with `PREFLIGHT: block` that kills the run**
 
-- **status:** todo (filed 2026-12-04 night by the lead, from NT-354's GPU run and tonight's suites)
+- **status:** in-progress (2026-12-04 18:05): `implementer` (Opus medium) on `nt-365` from 82926fbc, batched with
+  NT-381 (the same failure class). Filed 2026-12-04 night by the lead, from NT-354's GPU run and tonight's suites.
 - **priority / type / role:** P2 / bug / implementer
 - **area:** `src/neural_trade/training/preflight.py` (the census subprocesses and how their errors are classified),
   tests
@@ -6723,7 +6724,8 @@ changes).
 
 **A screen in several shards starts census subprocesses in every process, and a census killed for memory blocks the trial**
 
-- **status:** todo (filed 2026-12-04 by the lead, from qa-deep on NT-338)
+- **status:** in-progress (2026-12-04 18:05): batched with NT-365 on `nt-365`. Filed 2026-12-04 by the lead, from
+  qa-deep on NT-338.
 - **priority / type / role:** P3 / bug / implementer
 - **area:** `src/neural_trade/experiments/screen.py` (`_screen_preflight`), tests
 - **depends on:** NT-338
