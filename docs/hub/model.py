@@ -602,7 +602,10 @@ def facts(root, status, dec, items):
     first = next(({"id": k, "title": v["title"][:90], "status": v["status"], "role": v["role"], "priority": v["priority"]}
                   for k, v in sorted(items.items(), key=lambda kv: -int(kv[0][3:]))
                   if v["status"] == "todo" and (v.get("priority") or "").startswith("P3")
-                  and "implementer" in (v.get("role") or "") and "off-plan" not in v.get("status_line", "")), None)
+                  # The implementer role itself (OPERATING_MODEL "Roles"): a maths item (implementer-maths, D-077) is
+                  # not a newcomer's first task.
+                  and re.match(r"implementer(?!-)", v.get("role") or "")
+                  and "off-plan" not in v.get("status_line", "")), None)
     return {
         "d073_size": [float(x) for x in m73.groups()] if m73 else None,
         "d073_size_min": float(m73min[1]) if m73min else None,

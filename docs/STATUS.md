@@ -7,7 +7,8 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 
 - **Branch** `remediation/plan` (master untouched at 7002a71; D-054). **Working copy `D:/Разобрать/nt/neural_trade`**: the
   editable install points at the deleted `D:/nt` path, so every command sets `PYTHONPATH=<checkout>/src` (question A).
-- **CI:** green on aff1649f (run 47322866675), with NT-370 merged, 10.7 minutes in five shards; green on abb74e01 (run
+- **CI:** green on 001691d2 (run 47325337315); green on aff1649f (run 47322866675), with NT-370 merged, 10.7 minutes
+  in five shards; green on abb74e01 (run
   47318098901), with NT-355 merged, 14.4 minutes; green on d6389b6c (run
   47300518886), 17.3 minutes; green on 16a71769 (run 47292462364), 14.3 minutes; green on 6b69b05c (run 47280505050), the
   first run in five shards (NT-374): 15.7 minutes from the first shard to the coverage job, against 31-57 minutes for
@@ -169,13 +170,17 @@ Not questions: the readings in D-073, D-074 and D-077 are the lead's, and the ow
 1. **Implementer slot, in priority order:**
    - NT-374 (P1): merged a569726a (five CI shards, QA PASS); the lead watches five CI runs (criterion 1);
    - NT-355 (P1): merged 20257183 with qa-deep PASS; its GPU timing waits for question G;
-   - NT-373 (P2, in progress since 14:25, `implementer-maths` on `nt-373`: the probe changes gru_attention's
-     trajectory);
-   - NT-338 (P2, repair round 1 since 15:00: the shared census, qa-deep FAIL on criterion 3);
+   - NT-338 and NT-373 (P2): merged with qa-deep PASS (NT-338 after one repair round), the batch's suites green;
+     done when CI is green;
+   - NT-385 (P2, in progress since 16:40, `implementer-maths` on `nt-385`: NaN contribution means after a masked
+     step);
    - P2: NT-365 and NT-363 (`preflight.py`, after NT-338), NT-358 (after NT-338), NT-380, NT-382, NT-377, NT-378,
      NT-369, NT-376, NT-319, NT-320;
-   - P3 follow-ups: NT-359, NT-361, NT-362, NT-364, NT-366, NT-368, NT-371, NT-375, NT-379, NT-381, NT-383.
-2. **Experimenter slot:**
+   - P3 follow-ups: NT-359, NT-361, NT-362, NT-364, NT-366, NT-368, NT-371, NT-375, NT-379, NT-381, NT-383, NT-384,
+     NT-386.
+2. **Experimenter slot** (D-084: the experiment loop runs beside the foundation track; they do not compete):
+   - **running:** the funnel's stage-1 screen `vol_sizing_s1` (CPU), position size from predicted volatility, the
+     network against HAR; then NT-107's A/B and seed ensembles (NT-315);
    - NT-329's 9 range tests on a quiet machine (`lr_range_v2`; RUNBOOK "LR range test");
    - NT-356, `grad_share_*` thresholds on probe-on runs: the probe now trains on the GPU; read NT-373 first;
    - NT-370: done (qa-deep PASS; D-083 keeps v2 the default);

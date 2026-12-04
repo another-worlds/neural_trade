@@ -97,6 +97,7 @@ that extend or partly replace an entry.
 | D-081 | Monitor thresholds v2 become the trainer's default, through a Config field | lead (owner-revocable) | |
 | D-082 | Verdict studies run with `DETERMINISTIC_GRU`; D-025's note on the deterministic mode corrected | lead (owner-revocable; applies D-025) | |
 | D-083 | Monitor thresholds v2 stay the trainer's default; v3 and v4 stay opt-in | lead (owner-revocable; by NT-370's pre-registered rule) | |
+| D-084 | Fast, bold and realistic experiments whose wins pay off materially | owner (the two tracks, the material line and the first experiments: lead's) | |
 
 ## D-001 Stay on TensorFlow 2.10 / Keras 2 (owner, 2026-09-22)
 - **Context:** TF 2.10 is the last release with native Windows GPU support; the owner trains on a
@@ -1306,4 +1307,42 @@ that extend or partly replace an entry.
   STATUS "Next" ("decide whether v3 becomes the default monitor file").
 - **Consequence:** NT-370 done. NT-382: the overfitting detectors judge the patience epochs. NT-383: R_W in
   `scripts/calibrate_monitor.py`. NT-356's file becomes v5.
+
+## D-084 Fast, bold and realistic experiments whose wins pay off materially (owner, 2026-12-04)
+- **Owner (verbatim):** "Я в общем и целом, чего хочу, это действительно какой-то быстрой итерации и экспериментов
+  смелых, амбициозных и реалистичных при этом" and "мы можем какие-то очень интересные вещи проверить, визуализировать,
+  и при этом их очень быстро применить с потенциально быстрой выгодой и фидбэком ... при победах в них также имеют
+  условно материальный выигрыш" ([qa record](qa/2026-12-04-status-feedback.md), "Follow-up").
+- **Context:**
+  - The night of D-080 and the day after went to the foundation: training safety, determinism, CI. The owner confirmed
+    that direction the same day.
+  - The experiment loop stood still meanwhile. The tactical session (D-062) has had no commit since 2026-10-24, and no
+    funnel stage has run since funnel_night_v1.
+  - The network is level with a 13-feature logistic on direction and loses to HAR on variance (NT-309).
+  - In this market the size of a move is more predictable than its sign. A HAR logistic reaches AUC 0.70-0.73 on big
+    moves and 0.57-0.61 on vol-normalised barrier hits, against 0.527 for direction (acc_recheck_v1 REPORT section 7).
+- **Decision (owner):** the project iterates fast on bold, ambitious and realistic experiments, shows each one visually,
+  and applies the winners quickly, so that a win also pays off materially.
+- **Lead's readings (the owner may correct each):**
+  1. **Two tracks in parallel.** The implementer slot finishes the safety items that guard experiments (NT-385, NT-380,
+     NT-382, and question K's outcome). The experimenter slot and the lead run the funnel (D-072) continuously.
+  2. **A picture and a material line per experiment,** shown in the hub. The material line gives dev-fold net Sharpe and
+     P&L against buy-and-hold and a random entry at the same frequency, at the default cost of 0 (D-044). A sensitivity
+     line at 10 bps per side, stated by the study, sits beside it.
+  3. **"Realistic":** a result counts as a win only on folds that no choice used, through the funnel's stage 3 and the
+     paired comparator (D-025, D-070, D-082). Before that it is a lead, and is labelled so.
+  4. **The first experiments, by payoff over cost:**
+     - (a) position size from predicted volatility, comparing the network's sigma with HAR's, both direction-free and
+       with the default strategy: a stage-1 CPU screen on stored predictions;
+     - (b) NT-107's A/B, the variance head in scale-free units;
+     - (c) seed ensembles (NT-315).
+  5. **The tactical session** (D-062, D-063: runs of at most 2 minutes) is the owner's to start. The lead offers it a
+     plan for this loop when it runs.
+- **Consequence:** STATUS "Next", the experimenter slot; the first stage-1 screen, `runs/experiments/vol_sizing_s1/`.
+- **Note (owner, the same day; corrects reading 1):** "я думаю, что фундамент, он все равно важен ... мы создаем
+  прочную базу для экспериментов. Я этому полностью рад. Так что я не думаю, что это какие-то competition там какой-то
+  должен быть между ними" ([qa record](qa/2026-12-04-status-feedback.md), "Follow-up 2"). The two tracks do not
+  compete. The foundation track (Track SAFETY, D-074, and the other foundation items) keeps its full scope and its
+  order in the implementer slot. The experiment loop runs beside it in the experimenter slot. The two meet only on
+  the machine's shared resources: suites, memory and the GPU, scheduled under the RUNBOOK rules.
 

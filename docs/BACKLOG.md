@@ -415,6 +415,7 @@ changes).
 | [NT-383](#nt-383) | P3 | feature | implementer | todo | `scripts/calibrate_monitor.py` has only v1's in-sample rule, which overstates its own rate out of sample |
 | [NT-384](#nt-384) | P3 | research | implementer-maths | todo | The attention layers' key biases have zero gradient in exact arithmetic, and Adam drives them with rounding noise |
 | [NT-385](#nt-385) | P2 | bug | implementer-maths | in-progress | After one masked step, an epoch's `probe_*` and `contrib_*` means are NaN |
+| [NT-386](#nt-386) | P3 | bug | implementer-maths | todo | The census reads a loss weight of about 1e-6 as `no_effect` |
 
 ## Items
 
@@ -5176,6 +5177,9 @@ changes).
   harness's tiny profile (close-only, the rewrite on) cannot reproduce a run across builds, and its `--probe failed`
   re-runs will now report `same training: no`. Making them comparable needs the rewrite off for both runs: a lead
   decision for this item.
+- **Note (QA of NT-373):** `stability.same_training` is exact. This item's cross-process 2-ULP flip of `val_loss`
+  would make it report "own trajectory" if a first run and its re-run ever ran in different processes. Harness
+  cells run in one process today, so this is latent, and the error goes the safe way.
 - **why:** NT-335 round 2 (`nt-335` 3530ba06, `runs/impl_logs/nt-335/round2/`). The same harness tiny cell, probe off,
   in fresh processes: `val_loss` is 188.7286376953125 in 8 runs of 10 and 188.72866821289062 (2 float32 ULP more) in 2,
   while the weights after the build, the fits, calibration and training and the 183 other logged keys, every `val_*`
@@ -5245,7 +5249,16 @@ changes).
       LAMBDA_NLL_OUTER alone at 1e-6 still read `no_effect` (not at 1e-4);
     - fast suite 4140 passed, `test_preflight_configs.py` 32 passed, `-m stability` 38 passed, golden equal;
     - its first report's RHO_MAX = 1.0 note was wrong: `Config.validate` refuses RHO_MAX >= 1.
-  - Narrow re-QA (`qa-deep`) on dafe540a, running.
+  - **Re-QA PASS** (`qa-deep`, Opus high, 180k tokens, 44 tool calls, about 18 minutes; `D:/Разобрать/nt/nt_qa/nt338r/`):
+    - QA's poisoning in both orders and with a configuration that really has a finding: no configuration gets a
+      finding it does not have alone; a finding is never served to another configuration;
+    - 25 configurations of the shipped sweep and screen spaces, unshared: 0 findings (trials 200 and 312 included);
+      the 1e-6 limit lies outside every shipped space (NT-386);
+    - QA's four census mutations are each caught; golden 466 arrays equal at zero tolerance.
+  - **Merged** as ff2af1b8. Merge batch with NT-373 on ea88faff (`D:/Разобрать/nt/nt_qa/night_1204/`): fast 4147
+    passed, census 2 passed; slow 73 passed, census 32 passed; ruff clean. Done when CI is green on the push.
+  - Re-QA's P3 findings, folded: cached census errors (NT-381), the cold census of sweeps whose trials all carry a
+    finding (NT-378), a second gradient-stage test (NT-380), the 1e-6 weights (NT-386).
 - **priority / type / role:** P2 / feature / implementer-maths (the gradient census and the loss hinges, D-077); QA:
   qa-deep
 - **area:** `src/neural_trade/training/preflight.py`, `core/config.py` (declarations), `experiments/screen.py`, tests
@@ -6020,6 +6033,10 @@ changes).
   own population: the `grad_share_*` thresholds are calibrated and judged on probe-on runs only; the shares of
   criterion 4 are labelled 'probe-on runs'; and no probe-on cell is pooled with probe-off cells, NT-333's 18 v2
   cells included."
+- **Addition from QA of NT-373 (P2, before the SPEC is committed):** the pilot speaks only for cells run in its mode
+  and config. So the probe-on cells run with `DETERMINISTIC_GRU: true` and the pilot's exact config (layout, batch,
+  the rewrite as the trainer sets it). Cells on the fast cuDNN path count as their own population by rule, unless the
+  SPEC names a distributional comparison against probe-off runs on the same path.
 - **priority / type / role:** P2 / research / experimenter-maths (SPEC, runs, thresholds); QA: qa-deep
 - **area:** `configs/monitor_thresholds_v3.yaml` (new, frozen), `runs/experiments/monitor_v3/`
 - **depends on:** NT-354 (the probe trains on the GPU), NT-333 (v2 and its implementer part)
@@ -6472,8 +6489,19 @@ changes).
       whether the probe re-run trained the first run's numbers bit for bit (`same_training`);
     - a new slow test trains probe off against PROBE_EVERY 1 and 2 bit for bit; its teeth shown by mutations;
     - golden 466/466 equal at zero tolerance; fast suite 4123 passed; `-m stability` 47 passed; ruff clean.
-  - QA: `qa-deep` on 0920634c, running. Findings: NT-384 (P3), NT-385 (P2), evidence on NT-337, the clause for
-    NT-356's SPEC (below in NT-356), and the stale `--probe` help in `cli.py` (the lead fixes it at the merge).
+  - Findings: NT-384 (P3), NT-385 (P2), evidence on NT-337, the clause for NT-356's SPEC, and the stale `--probe`
+    help in `cli.py`.
+  - **QA PASS** on criteria 1-2 (`qa-deep`, Opus high, 222k tokens, 93 tool calls, about 38 minutes;
+    `D:/Разобрать/nt/nt_qa/nt373/`):
+    - with the trainer's rewrite setting, probe off, on and never-firing are bit-identical over 5 steps, across two
+      PYTHONHASHSEEDs, with `DETERMINISTIC_GRU` on, and with masked steps under the probe;
+    - with the rewrite on, the drift reproduces; on a close-only input rebuilds are bit-identical while the probe's
+      presence alone moves the trajectory from step 2 (a systematic shift);
+    - QA's own mutation (the probe advancing an optimizer's iteration counter) fails the new test; every training
+      path sets the rewrite per config; old harness verdict files load; golden equal; fast suite 4123 passed.
+  - **Merged** as e2aea749, with the lead's follow-ups ea88faff: the `--probe` help and the close-only wording in the
+    docstring and RUNBOOK. Merge batch with NT-338 (above in NT-338): all suites green. Done when CI is green.
+  - QA's other findings: the NT-356 clause's gap (added there), `same_training`'s exactness (on NT-337).
 - **priority / type / role:** P2 / bug / implementer-maths (the training step, D-077); QA: qa-deep
 - **area:** `src/neural_trade/training/custom_model.py` (`_run_gradient_probe`), the stability harness's "failed" mode,
   tests
@@ -6642,7 +6670,8 @@ changes).
   values (0.01 s per trial after the first), but each trial still runs NT-326's maths subprocess: 37.4-37.8 s at about
   10% CPU. A quick sweep has about 5 minutes in total (D-023), so the preflight takes a large share of each trial. The
   maths depend on continuous values (the loss weights move the shares, the LR moves the one-batch overfit), so they
-  cannot be shared as the census is.
+  cannot be shared as the census is. Also (re-QA of NT-338): under `PREFLIGHT: warn`, a sweep whose trials all carry
+  a finding shares nothing, so every trial pays a cold census of about 21 s.
 - **acceptance:**
   1. A design note in this entry chooses one of these and says what a skipped check can no longer catch:
      - run the maths once per structural group, keeping the checks that stay valid across continuous values;
@@ -6686,6 +6715,8 @@ changes).
      the clip, so that its effect is observed.
   2. A mutation that makes the clip dead fails the census as `no_effect`; the unmutated code gives no finding.
   3. The cold census cost stays within NT-325's 30 s, measured.
+  4. A second test where a reference-scale knob shows its effect only at the gradient stage, so that stage's coverage
+     does not rest on one test (re-QA of NT-338: two of its mutations were caught only by the corner test).
 - **source:** qa-deep on NT-338 (2026-12-04).
 
 ### NT-381
@@ -6700,7 +6731,9 @@ changes).
   several shards starts up to 5 census subprocesses per process on each group's first trial, and on this machine a
   census killed at the memory commit limit (RUNBOOK "Traps on this machine") becomes a blocking `census_error`.
 - **acceptance:** a census that dies from memory is retried once or reported apart from a real `census_error`, and the
-  shards of one screen share one census per key. A test for each.
+  shards of one screen share one census per key. A `census_error` is not cached, or not served back, so a past
+  memory failure does not keep a configuration blocked (re-QA of NT-338: an in-process knob exception is cached under
+  the configuration's exact key for up to 30 days). A test for each.
 - **source:** qa-deep on NT-338 (2026-12-04).
 
 ### NT-382
@@ -6774,6 +6807,22 @@ changes).
   2. Numbers unchanged on the golden run (no mask fires there) at zero tolerance.
   3. The monitor's value-share detectors handle the change (their test).
 - **source:** the NT-373 implementer (2026-12-04).
+
+### NT-386
+
+**The census reads a loss weight of about 1e-6 as `no_effect`**
+
+- **status:** todo (filed 2026-12-04 by the lead, from NT-338's repair and its re-QA)
+- **priority / type / role:** P3 / bug / implementer-maths (the preflight census, D-077); QA: qa-deep
+- **area:** `src/neural_trade/training/preflight.py` (the effect tolerance), tests
+- **why:** NT-338's repair (`runs/impl_logs/nt-338/tiny_weights.log`) and its re-QA (`D:/Разобрать/nt/nt_qa/nt338r/`).
+  An effect counts only above a relative tolerance of 1e-3. LAMBDA_VAR or LAMBDA_NLL_OUTER alone at 1e-6 gets a false
+  `no_effect` (not at 1e-4), and with LAMBDA_VAR at 1e-6 LAMBDA_NLL_OUTER also does. No shipped sweep or screen space
+  reaches such weights: its smallest ratio is about 1e-2.
+- **acceptance:** the census either observes a knob's effect at any weight a config can take, for example with a
+  tolerance relative to the knob's own term rather than to the total, or `Config.validate` and the sweep spaces refuse
+  weights below the census's resolution, with the floor stated in RUNBOOK. A test at 1e-6.
+- **source:** NT-338 (2026-12-04).
 
 ## Done log
 
