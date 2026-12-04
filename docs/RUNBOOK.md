@@ -82,8 +82,8 @@ Commands are for Git Bash (POSIX syntax: `VAR=value cmd`, `$(pwd)`); PowerShell 
 | job | what it does | limit |
 |---|---|---|
 | `lint` | ruff on `src scripts` | 10 min |
-| `unit (shard 1)` to `unit (shard 4)`, in parallel | the per-push suite (`-m "not gpu and not slow"`), a quarter of the test time each, `-n auto`; each writes its coverage data and `junit.xml`; a failed test becomes an annotation of its shard's job (NT-001) | 45 min |
-| `coverage`, after all four shards pass | `coverage combine` of the shards' data; `coverage.xml`, `coverage.json` and the terminal report; then `scripts/check_coverage.py` (the per-package gates) | 15 min |
+| `unit (shard 1)` to `unit (shard 5)`, in parallel | the per-push suite (`-m "not gpu and not slow"`), a fifth of the test time each, `-n auto`; each writes its coverage data and `junit.xml`; a failed test becomes an annotation of its shard's job (NT-001) | 45 min |
+| `coverage`, after all five shards pass | `coverage combine` of the shards' data; `coverage.xml`, `coverage.json` and the terminal report; then `scripts/check_coverage.py` (the per-package gates) | 15 min |
 | `cli-smoke`, in parallel | train one epoch on a 4,000-line slice, then predict | 30 min |
 
 - **The split.** The step "Select this shard's test files" in `.github/workflows/ci.yml` gives every `.py` file
@@ -94,9 +94,9 @@ Commands are for Git Bash (POSIX syntax: `VAR=value cmd`, `$(pwd)`); PowerShell 
 - **Refreshing the table** (when one shard runs clearly longer than the others): run the per-push selection locally
   with `--junitxml`; `$PY runs/impl_logs/nt-374/shard_plan.py weights <junit.xml ...>` prints the new `WEIGHTS`
   lines, and `shard_plan.py plan <junit.xml ...>` prints the shards they give, using the workflow's own step. The
-  shard count is the matrix list `shard: [1, 2, 3, 4]` alone.
+  shard count is the matrix list `shard: [1, 2, 3, 4, 5]` alone.
 - **Reading a run.** Its wall time is the slowest shard plus the `coverage` job (the jobs call below gives each
-  job's `started_at` and `completed_at`). A red shard: read its annotations. A red `coverage` job with four green
+  job's `started_at` and `completed_at`). A red shard: read its annotations. A red `coverage` job with five green
   shards: a gate failed; its log needs auth. Artifacts: `junit-<n>` and `coverage-data-<n>` per shard (7 days) and
   `coverage-xml`; downloading them needs auth.
 

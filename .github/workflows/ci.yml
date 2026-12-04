@@ -31,12 +31,12 @@ jobs:
   unit:
     name: unit (shard ${{ matrix.shard }})
     runs-on: ubuntu-22.04
-    # NT-374: one unsharded job took 31-57 minutes and one push hit 60; a shard takes about a quarter of that.
+    # NT-374: one unsharded job took 31-57 minutes and one push hit 60; a shard takes about a fifth of that.
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5]
     env:
       TF_CPP_MIN_LOG_LEVEL: "2"
       PYTHONHASHSEED: "0"
