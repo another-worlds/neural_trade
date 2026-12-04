@@ -7,7 +7,7 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 
 - **Branch** `remediation/plan` (master untouched at 7002a71; D-054). **Working copy `D:/Разобрать/nt/neural_trade`**: the
   editable install points at the deleted `D:/nt` path, so every command sets `PYTHONPATH=<checkout>/src` (question A).
-- **CI:** green on 03f3e033 (run 47208134644); the last pushed head's run is in "Done tonight".
+- **CI:** green on 5d45614d (run 47237805130); earlier tonight on 03f3e033 (run 47208134644) and edf37d3e (run 47182589002).
 - **The batch's suites on 5d45614d** (`D:/Разобрать/nt/nt_qa/night_1204/`): fast suite 4036 passed; slow suite 64 passed
   plus 30 census tests (D-059); ruff clean. Golden: refactors now verify against the wide record `golden_nt312.npz`.
 - **Model quality** (unchanged tonight): the default network is the hygiene bundle (D-073). Its direction is level with a
@@ -41,7 +41,7 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
   - Training safety: NT-334 (the monitor switch), NT-333 (thresholds v2 and the switch to it, D-081).
   - Correctness: NT-345 and NT-360 (old screens refuse to resume), NT-322 (the direction skip's tests), NT-342 (live
     panel follow-ups), NT-310 (the scorer's alignment and leak guard).
-- **Merged with QA PASS; CI pending on 5d45614d:**
+- **Merged with QA PASS; CI green on 5d45614d (run 47237805130):**
   - NT-107 points (1)-(2): the `window_sigma` switch;
   - NT-312: the determinism measurement, D-082 and the wide golden record;
   - NT-367: the rescore, the run report and notebook 09 check stored predictions;
