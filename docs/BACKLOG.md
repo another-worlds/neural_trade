@@ -6333,7 +6333,8 @@ changes).
 
 - **status:** in-progress (2026-12-04, the lead): the stopgap is in. The lead raised the unit job's `timeout-minutes`
   from 60 to 90 (a one-line edit of `.github/workflows/ci.yml`). The fix the criteria ask for is open, for the
-  implementer slot.
+  implementer slot. `implementer` (Opus medium) on `nt-374` from ef81d2c0 since 2026-12-04 10:12; CI on ef81d2c0, under
+  the stopgap: green (run 47271438939), the unit job 47.3 minutes.
 - **priority / type / role:** P1 / infra / implementer; QA: `qa` (P1)
 - **area:** `.github/workflows/ci.yml`, `requirements-ci.txt` (a sharding plugin, if used), the slowest fast-suite
   tests (moved to `slow` or shrunk), RUNBOOK "CI"
