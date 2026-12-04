@@ -367,7 +367,7 @@ changes).
 | [NT-335](#nt-335) | P3 | test | implementer | blocked | Two identical compiled CPU runs in one process differ by about 4e-6 |
 | [NT-336](#nt-336) | P1 | bug | experimenter | blocked | The reference training step is slower than on 2026-10-04 (4.1% first measured, 4.7% on a quiet machine): find the change (D-018) |
 | [NT-337](#nt-337) | P3 | bug | implementer | todo | `val_loss` takes one of two float32 values from process to process: fix the summation order of the validation total |
-| [NT-338](#nt-338) | P2 | feature | implementer | todo | NT-325 follow-ups: declared knobs at every stage, the hinge knobs, a census per sweep structure, the screen |
+| [NT-338](#nt-338) | P2 | feature | implementer-maths | in-progress | NT-325 follow-ups: declared knobs at every stage, the hinge knobs, a census per sweep structure, the screen |
 | [NT-339](#nt-339) | P3 | test | implementer | todo | `test_served_epoch` depends on an earlier test's seed state |
 | [NT-340](#nt-340) | P2 | bug | implementer | done | The gradient probe builds up to 54 backward graphs: one gradient per term, split by variable group |
 | [NT-341](#nt-341) | P3 | bug | implementer | todo | The applied-period report fails on `linear_indicators`: the meta-adjust layer has no name |
@@ -5171,8 +5171,11 @@ changes).
 
 **NT-325 follow-ups: declared knobs at every stage, the hinge knobs, a census per sweep structure, the screen**
 
-- **status:** todo
-- **priority / type / role:** P2 / feature / implementer
+- **status:** in-progress (2026-12-04 11:50): `implementer-maths` (Opus max) on `nt-338` from 6258bd30, in parallel
+  with NT-355 on disjoint files. The lead marked the role maths (D-077): criteria 1-2 are the gradient census and
+  the loss hinges.
+- **priority / type / role:** P2 / feature / implementer-maths (the gradient census and the loss hinges, D-077); QA:
+  qa-deep
 - **area:** `src/neural_trade/training/preflight.py`, `core/config.py` (declarations), `experiments/screen.py`, tests
 - **depends on:** NT-325 (merged); NT-331 (the screen's file) for part 4
 - **why:** qa-deep of NT-325 (2026-12-03, `D:/Разобрать/nt/nt_qa/nt325/`).
