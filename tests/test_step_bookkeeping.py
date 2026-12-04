@@ -32,6 +32,10 @@ pytestmark = pytest.mark.stability
 CLIP_PER_EPOCH = (1e-3, 0.0, 1.0)
 EPOCHS = len(CLIP_PER_EPOCH)
 BATCH = 16
+#: Sample counts that are not powers of two (the last batch is short): an epoch mean divides by the sample count, and a
+#: division by a power of two is exact, so with 64 and 32 a change in how the means divide would leave every bit alone.
+N_TRAIN, N_VAL = 60, 30
+STEPS_PER_EPOCH = -(-N_TRAIN // BATCH)
 
 
 class _ClipSchedule(tf.keras.callbacks.Callback):
@@ -150,9 +154,9 @@ def _arithmetic_rewrite(on):
 
     The comparison needs it OFF. With it on, two graph builds of the SAME code are not bit-identical: four builds of
     the base code in one process gave three different float32 values of val_gauss_dir_f1_h1, 1 ULP apart, on the
-    strict run below, while with it off every build agreed on every key (runs/impl_logs/nt-355/probe_f1.log). The
-    trainer turns it off for every multi-series config (utils.seeding.set_arithmetic_rewrite), the reference one
-    included."""
+    small network in strict mode with the default injections, while with it off every build agreed on every key
+    (runs/impl_logs/nt-355/probe_f1.py and .log). The trainer turns it off for every multi-series config
+    (utils.seeding.set_arithmetic_rewrite), the reference one included."""
     before = tf.config.optimizer.get_experimental_options().get("arithmetic_optimization", True)
     tf.config.optimizer.set_experimental_options({"arithmetic_optimization": bool(on)})
     return before
@@ -258,10 +262,11 @@ def test_vector_bookkeeping_logs_what_the_base_scalars_logged_bit_for_bit(monkey
     cfg = _small_config(**cfg_kwargs)
     before = _arithmetic_rewrite(False)
     try:
-        # strict: one NaN source (CRPS on one training batch of four: its h1 mean is 0.189), so that the other
-        # steps keep a finite total and every epoch mixes zeroed and normal steps
-        _inject_nonfinite_terms(monkeypatch, **(dict(crps_above=0.15, logcosh_above=1.0) if strict else {}))
-        train, val = _synthetic_data(cfg, 4 * BATCH, seed=1), _synthetic_data(cfg, 2 * BATCH, seed=2)
+        # strict: one NaN source, CRPS on two training batches of four (their largest horizon means are 0.464 and
+        # 0.499; the other two stay below 0.17, every validation batch below 0.26), so that the other steps keep a
+        # finite total and every epoch mixes zeroed and normal steps
+        _inject_nonfinite_terms(monkeypatch, **(dict(crps_above=0.3, logcosh_above=1.0) if strict else {}))
+        train, val = _synthetic_data(cfg, N_TRAIN, seed=1), _synthetic_data(cfg, N_VAL, seed=2)
         base = _train(_small_config(**cfg_kwargs), BaseBookkeepingModel, train, val, 250.0, 0.0)
         new = _train(_small_config(**cfg_kwargs), CustomTrainModel, train, val, 250.0, 0.0)
     finally:
@@ -275,12 +280,12 @@ def test_vector_bookkeeping_logs_what_the_base_scalars_logged_bit_for_bit(monkey
         assert max(hist["masked_point_huber_raw"]) > 1 or max(hist["masked_extended_trend_raw"]) > 1, seen
     # Epoch 1 (clip 1e-3): every step whose update survives the finite guard clips both groups; a zeroed step has
     # group norms of 0 and does not. Epoch 2 (clip 0): no step clips.
-    finite_steps = 4 - hist["nonfinite_grad_steps"][0]
+    finite_steps = STEPS_PER_EPOCH - hist["nonfinite_grad_steps"][0]
     assert finite_steps > 0, hist["nonfinite_grad_steps"]
     assert seen["clip_steps_main"][0] == finite_steps and seen["clip_steps_indicator"][0] == finite_steps, seen
     assert seen["clip_steps_main"][1] == 0 and seen["clip_steps_indicator"][1] == 0, seen
     if strict:  # a masked term reached the total on some steps, not on all
-        assert 0 < seen["nonfinite"] < 4 * EPOCHS, seen
+        assert 0 < seen["nonfinite"] < STEPS_PER_EPOCH * EPOCHS, seen
     else:
         assert seen["nonfinite"] == 0, seen
 
@@ -309,9 +314,9 @@ def test_vector_bookkeeping_is_bit_for_bit_at_the_reference_config(monkeypatch, 
     x_tr, y_tr_s, lc_tr, ext_tr, *_rest = dp.prepare_datasets(df, close)
     y_tr = _rest[4]
     vb = dp.val_block
-    train = (x_tr[:4 * BATCH], y_tr_s[:4 * BATCH], lc_tr[:4 * BATCH].reshape(-1, 1), ext_tr[:4 * BATCH])
-    val = (vb["X"][:2 * BATCH], vb["y_scaled"][:2 * BATCH], vb["last_close"][:2 * BATCH].reshape(-1, 1),
-           vb["extended_trends"][:2 * BATCH])
+    train = (x_tr[:N_TRAIN], y_tr_s[:N_TRAIN], lc_tr[:N_TRAIN].reshape(-1, 1), ext_tr[:N_TRAIN])
+    val = (vb["X"][:N_VAL], vb["y_scaled"][:N_VAL], vb["last_close"][:N_VAL].reshape(-1, 1),
+           vb["extended_trends"][:N_VAL])
     pred_scale, pred_mean = float(np.std(y_tr)), float(np.mean(y_tr))
 
     def prepare(base):  # the trainer's fits of the hygiene bundle's input norm and direction skip (D-073)
@@ -329,4 +334,4 @@ def test_vector_bookkeeping_is_bit_for_bit_at_the_reference_config(monkeypatch, 
         tf.config.optimizer.set_experimental_options({"arithmetic_optimization": before})
     _assert_identical(base, new)
     seen = _covered(new[1])
-    assert seen["masked_point_huber_raw"] > 0 and seen["clip_steps_main"][0] == 4, seen
+    assert seen["masked_point_huber_raw"] > 0 and seen["clip_steps_main"][0] == STEPS_PER_EPOCH, seen
