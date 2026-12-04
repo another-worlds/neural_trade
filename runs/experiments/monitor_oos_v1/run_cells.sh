@@ -34,7 +34,7 @@ results() { ls "$WT/runs/scenarios/$1"/*/result.json 2>/dev/null | sort; }
 # done cells only (deviation 2026-12-04 13:05, after slot 7 failed in scoring with a MemoryError at the commit limit:
 # a failed cell is retried once by --retry-failed below; a second failure stops the driver again)
 count() { ls "$WT/runs/scenarios/$1"/*/result.json 2>/dev/null | xargs -r grep -l '"status": "done"' | grep -c . ; }
-# the machine's commit limit (RUNBOOK "Traps on this machine"): wait while more than 60 GB are committed
+# the machine's commit limit (RUNBOOK "Traps on this machine"): wait while more than 50 GB are committed (60 until slot 17 failed the same way)
 commit_gb() { powershell -NoProfile -Command '$o=Get-CimInstance Win32_OperatingSystem; [int](($o.TotalVirtualMemorySize-$o.FreeVirtualMemory)/1MB)' 2>/dev/null | tr -d '\r' | head -1; }
 used_s() { awk -F'\t' 'NR>1 {s+=$6} END {printf "%d", s+0}' "$TSV"; }
 max_s() { awk -F'\t' 'NR>1 && $6>m {m=$6} END {printf "%d", m+0}' "$TSV"; }
@@ -66,8 +66,8 @@ for name in "${SLOTS[@]}"; do
     echo "$(date +%FT%T) GPU busy, waiting" >> "$DLOG"; sleep 60; waited=$((waited + 60))
     if [ $waited -ge $MAX_WAIT_S ]; then echo "$(date +%FT%T) waited ${waited}s for the GPU; stopping" >> "$DLOG"; exit 3; fi
   done
-  until [ "$(commit_gb)" -le 60 ]; do
-    echo "$(date +%FT%T) commit charge $(commit_gb) GB > 60 GB, waiting" >> "$DLOG"; sleep 60; waited=$((waited + 60))
+  until [ "$(commit_gb)" -le 50 ]; do
+    echo "$(date +%FT%T) commit charge $(commit_gb) GB > 50 GB, waiting" >> "$DLOG"; sleep 60; waited=$((waited + 60))
     if [ $waited -ge $MAX_WAIT_S ]; then echo "$(date +%FT%T) waited ${waited}s for memory; stopping" >> "$DLOG"; exit 3; fi
   done
   before=$(results "$name")
