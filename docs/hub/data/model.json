@@ -1,6 +1,6 @@
 {
  "meta": {
-  "sha": "26cc60f4",
+  "sha": "092508b9",
   "date": "2026-12-04",
   "generator": "docs/hub/model.py",
   "sources": {
@@ -79,6 +79,42 @@
   }
  },
  "questions": [
+  {
+   "id": "K",
+   "state": "live",
+   "asked": "2026-12-04",
+   "title": "Как проверять доли градиента перед обучением",
+   "text": "Проверка долей градиента до обучения дважды не прошла проверку качества. На свежих прогонах она ложно остановила 3 здоровых из 78, а у двух слагаемых, NLL и vol, нет верхней границы. Сейчас действует запасной режим, решённый заранее: доли только записываются и предупреждают, а все остальные проверки по-прежнему останавливают запуск. Цена: 27 подброшенных дефектов из 47 теперь только предупреждают, среди них почти мёртвый NLL и любой вес потерь ×100–×1000; мёртвые слагаемые, единицы и потери при инициализации по-прежнему останавливают.",
+   "blocks": "проверку долей градиента перед обучением (NT-326)",
+   "options": [
+    {
+     "key": "a",
+     "text": "Оставить доли как предупреждение: остальное ловят пороги снизу, проверки потерь и единиц и детекторы во время обучения.",
+     "rec": false
+    },
+    {
+     "key": "b",
+     "text": "Вернуть останов для нижних границ долей (0 ложных остановок на 186 свежих прогонах; ловит почти мёртвые слагаемые), верхние оставить предупреждением.",
+     "rec": true
+    },
+    {
+     "key": "c",
+     "text": "Отдельный раунд v5: верхние границы в шансах, граница vol по её весу, 20 прогонов на конфигурацию и новая проверка на свежих прогонах (около ночи работы агентов, оценка).",
+     "rec": false
+    }
+   ],
+   "recommendation": "b",
+   "delegable": false,
+   "never_hits": [
+    "reserved_cost"
+   ],
+   "items": [
+    "NT-326"
+   ],
+   "age_days": 0,
+   "default": "доли только предупреждают, остальные проверки останавливают",
+   "reversible": true
+  },
   {
    "id": "J",
    "state": "live",
@@ -1300,6 +1336,14 @@
    "by_note": "lead (owner-revocable)",
    "date": "2026-12-03",
    "see": []
+  },
+  {
+   "id": "D-082",
+   "title": "Verdict studies run with `DETERMINISTIC_GRU`; D-025's note on the deterministic mode corrected",
+   "by": "lead",
+   "by_note": "lead (owner-revocable; applies D-025)",
+   "date": "2026-12-04",
+   "see": []
   }
  ],
  "milestones": [
@@ -1583,12 +1627,25 @@
    "why": "blocked"
   },
   {
-   "id": "NT-310",
-   "title": "Prediction-alignment guard in the scorer",
+   "id": "NT-107",
+   "title": "Scale-free inputs: each window normalised by its own sigma, the dollar target rescaled at the output; then an ",
    "status": "in-progress",
    "priority": "P2",
    "role": "implementer",
-   "line": "in-progress (2026-12-03 23:57, D-080): `implementer` (Opus medium) on `nt-310` from 9e414774",
+   "line": "in-progress (2026-12-04 01:45, D-080): points (1)-(2) by `implementer-maths` (Opus max, the lead's reading of D-077: input and output maths) on `nt-107` from af",
+   "waits": null,
+   "holder": "implementer",
+   "worker": "implementer",
+   "step": "impl",
+   "why": "in progress"
+  },
+  {
+   "id": "NT-312",
+   "title": "Runs are not reproducible run-to-run in the default training mode: measure, decide, and widen the golden recor",
+   "status": "in-progress",
+   "priority": "P2",
+   "role": "implementer",
+   "line": "in-progress (2026-12-04, D-080). Points (1)-(3) are done; point (4) is open (implementer). - **Points (1)-(2):** `experimenter` (Opus medium, ~194k tokens, ~72 ",
    "waits": null,
    "holder": "implementer",
    "worker": "implementer",
@@ -1598,39 +1655,26 @@
   {
    "id": "NT-326",
    "title": "Training contract, part 2: the maths at initialisation (loss values and units, gradient census, one-batch over",
-   "status": "in-progress",
+   "status": "blocked",
    "priority": "P1",
    "role": "implementer-maths (D-077)",
-   "line": "in-progress (2026-12-03 ~04:25, D-076): implementer (Sonnet medium) on `nt-326` from 1f937b7f (NT-325 and NT-340 merged). The checks run in the census subproces",
-   "waits": null,
-   "holder": "implementer-maths",
+   "line": "blocked (2026-12-04, owner: question K; merged d89815d0 with the share check advisory). Was: in-progress (2026-12-03 ~04:25, D-076): implementer (Sonnet medium)",
+   "waits": "K",
+   "holder": "owner",
    "worker": "implementer-maths",
    "step": "fix",
-   "why": "in progress"
+   "why": "blocked"
   },
   {
-   "id": "NT-333",
-   "title": "Monitor thresholds v2 on hygiene-default runs, with the gradient probe on",
+   "id": "NT-329",
+   "title": "The learning rate by measurement: an LR range test, and each arm's own LR in an A/B",
    "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer-maths (the runs and thresholds: experimenter-maths; D-077)",
-   "line": "in-progress (2026-12-03 night, D-080). The experimenter's part is done on `nt-333-exp` (`experimenter-maths`, ~525k tokens, ~2 h; REPORT 663ee8dc). - v2 is froz",
+   "priority": "P1",
+   "role": "implementer-maths (D-077; the rule in the planning docs: lead)",
+   "line": "in-progress (2026-12-04 04:55, D-080): the CPU part (the command, the warning, the band's SPEC, tests) by `implementer-maths` on `nt-329` from e3c679a5. Then th",
    "waits": null,
    "holder": "implementer-maths",
    "worker": "implementer-maths",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-334",
-   "title": "A per-run switch for the training monitor",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer",
-   "line": "in-progress (2026-12-03 night, D-080). `implementer` (Opus medium, ~206k tokens, ~22 min) on `nt-334`, at 69a30781, with 3 criteria claimed. - `MONITOR_MODE` on",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
    "step": "impl",
    "why": "in progress"
   },
@@ -1661,32 +1705,6 @@
    "why": "blocked"
   },
   {
-   "id": "NT-342",
-   "title": "NT-328 follow-ups: a Stop during evaluation, the alarm-stop state, and small figure and doc fixes",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer",
-   "line": "in-progress (2026-12-03 22:25, D-080): `implementer` (Opus medium) on `nt-342` from 76a932b1. Implemented (~276k tokens, ~34 min; head d219a3a9, code efbddf14, ",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-353",
-   "title": "Hub page follow-ups from NT-350's QA (P3)",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer; QA: lead-verified with `check_page.py`",
-   "line": "in-progress (2026-12-04 01:15, D-080): `implementer` (Opus medium) on `nt-353` from 14d4763e. Filed 2026-12-03 night by the lead, from qa-deep's rounds 2 and 3 ",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
    "id": "NT-354",
    "title": "The gradient probe cannot train on the GPU: its int64 FloorMod is not pinned to the CPU",
    "status": "in-progress",
@@ -1696,16 +1714,29 @@
    "waits": null,
    "holder": "implementer-maths",
    "worker": "implementer-maths",
-   "step": "impl",
+   "step": "fix",
    "why": "in progress"
   },
   {
-   "id": "NT-360",
-   "title": "A screen refused for its stored variance context: the advice to pin cannot work for records made before NT-323",
+   "id": "NT-357",
+   "title": "The overfitting detectors must be able to fire on the default network: a structural bound or a sensitivity tes",
+   "status": "in-progress",
+   "priority": "P2",
+   "role": "implementer-maths (detector maths, D-077); QA: qa-deep",
+   "line": "in-progress (2026-12-04 02:40, D-080): `implementer-maths` on `nt-357` from 3022fbff. Filed 2026-12-03 night by the lead from qa-deep on NT-333. - **Implemented",
+   "waits": null,
+   "holder": "implementer-maths",
+   "worker": "implementer-maths",
+   "step": "fix",
+   "why": "in progress"
+  },
+  {
+   "id": "NT-367",
+   "title": "The rescore, the run report and the notebooks read stored predictions without the alignment and leak checks",
    "status": "in-progress",
    "priority": "P2",
    "role": "implementer",
-   "line": "in-progress (2026-12-04 00:42, D-080): `implementer` (Opus medium) on `nt-360` from ea73e156",
+   "line": "in-progress (2026-12-04 01:52, D-080): `implementer` (Opus medium) on `nt-367` from e5dc2db5. Filed 2026-12-04 night by the lead, from QA of NT-310. - **Impleme",
    "waits": null,
    "holder": "implementer",
    "worker": "implementer",
@@ -1713,14 +1744,14 @@
    "why": "in progress"
   },
   {
-   "id": "NT-329",
-   "title": "The learning rate by measurement: an LR range test, and each arm's own LR in an A/B",
+   "id": "NT-355",
+   "title": "Cut nt-037's per-step overhead in the training step without changing a number (D-018, from NT-336)",
    "status": "todo",
    "priority": "P1",
-   "role": "implementer-maths (D-077; the rule in the planning docs: lead)",
-   "line": "todo",
-   "waits": null,
-   "holder": "lead",
+   "role": "implementer-maths (the training step, D-077); QA: qa-deep",
+   "line": "todo (filed 2026-12-03 night by the lead, from the code read in NT-336)",
+   "waits": "G",
+   "holder": "owner",
    "worker": "implementer-maths",
    "step": "crit",
    "why": "STATUS Next"
@@ -1739,15 +1770,54 @@
    "why": "STATUS Next"
   },
   {
-   "id": "NT-107",
-   "title": "Scale-free inputs: each window normalised by its own sigma, the dollar target rescaled at the output; then an ",
+   "id": "NT-365",
+   "title": "The preflight census dies under host memory pressure, and with `PREFLIGHT: block` that kills the run",
    "status": "todo",
    "priority": "P2",
    "role": "implementer",
-   "line": "todo",
+   "line": "todo (filed 2026-12-04 night by the lead, from NT-354's GPU run and tonight's suites)",
    "waits": null,
    "holder": "lead",
    "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-363",
+   "title": "The preflight's census key includes the monitor's fields, which change no census result",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer; QA: lead-verified (D-060)",
+   "line": "todo (filed 2026-12-04 night by the lead, from NT-333's implementer report)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-358",
+   "title": "The screen checks each trial's output statistics with the monitor's thresholds",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer",
+   "line": "todo (filed 2026-12-03 night by the lead; proposed by NT-333's SPEC)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-369",
+   "title": "The indicator layer turns 1e-6 input noise into jumps of about 100 on two channels",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer-maths (indicator maths, D-077); QA: qa-deep",
+   "line": "todo (filed 2026-12-04 night by the lead, from qa-deep on NT-107)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer-maths",
    "step": "crit",
    "why": "STATUS Next"
   },
@@ -1778,17 +1848,121 @@
    "why": "STATUS Next"
   },
   {
-   "id": "NT-355",
-   "title": "Cut nt-037's per-step overhead in the training step without changing a number (D-018, from NT-336)",
+   "id": "NT-359",
+   "title": "The preflight compiles one training step on the run's device",
    "status": "todo",
-   "priority": "P1",
-   "role": "implementer-maths (the training step, D-077); QA: qa-deep",
-   "line": "todo (filed 2026-12-03 night by the lead, from the code read in NT-336)",
-   "waits": "G",
-   "holder": "owner",
+   "priority": "P3",
+   "role": "implementer",
+   "line": "todo (filed 2026-12-03 night by the lead from qa-deep on NT-333)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-361",
+   "title": "Stale texts after D-073 and NT-322, and one stored scenario that no longer validates",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer; QA: lead-verified (D-060)",
+   "line": "todo (filed 2026-12-03 night by the lead, from NT-322's implementer report)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-362",
+   "title": "Live panel polish from NT-342's QA (P3)",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer; QA: lead-verified with the renders",
+   "line": "todo (filed 2026-12-03 night by the lead, from QA of NT-342)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-364",
+   "title": "The leaderboard's alarms column names the thresholds file that watched each cell",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer",
+   "line": "todo (filed 2026-12-04 night by the lead, from NT-333's implementer report)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-366",
+   "title": "MONITOR_THRESHOLDS follow-ups from NT-333's QA (P3)",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer",
+   "line": "todo (filed 2026-12-04 night by the lead, from qa-deep on NT-333's implementer part)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-368",
+   "title": "The future-information guard catches only gross leaks; the alignment message hides the differing field (P3)",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer-maths (a statistics bound, D-077)",
+   "line": "todo (filed 2026-12-04 night by the lead, from QA of NT-310)",
+   "waits": null,
+   "holder": "lead",
    "worker": "implementer-maths",
    "step": "crit",
-   "why": "owner question"
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-371",
+   "title": "Checked readers: name the run when the data file is missing; the remaining unchecked readers (P3)",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer",
+   "line": "todo (filed 2026-12-04 night by the lead, from QA of NT-367)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-356",
+   "title": "Monitor thresholds v3: `grad_share_*` calibrated on probe-on runs of the default network (after NT-354)",
+   "status": "todo",
+   "priority": "P2",
+   "role": "experimenter-maths (SPEC, runs, thresholds); QA: qa-deep",
+   "line": "todo (filed 2026-12-03 night by the lead: NT-333's criterion 1 in substance)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "experimenter-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-370",
+   "title": "Monitor v2's false-alarm rate out of sample: `p_up_collapsed` on the reference layout, and the k = 0 rule on h",
+   "status": "todo",
+   "priority": "P2",
+   "role": "experimenter-maths (thresholds from run statistics, D-077)",
+   "line": "todo (filed 2026-12-04 night by the lead, from qa-deep on NT-357)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "experimenter-maths",
+   "step": "crit",
+   "why": "STATUS Next"
   },
   {
    "id": "NT-308",
@@ -1808,12 +1982,12 @@
   {
    "id": "issue:NT-107",
    "kind": "issue",
-   "title": "dollar units (NT-107)",
+   "title": "- dollar units without the switch (NT-107's A/B)",
    "likelihood": 3,
    "impact": 2,
    "owner_role": "implementer",
-   "response": "задача NT-107 (todo)",
-   "review": "2026-12-03",
+   "response": "задача NT-107 (in-progress)",
+   "review": "2026-12-04",
    "items": [
     "NT-107"
    ],
@@ -1822,59 +1996,61 @@
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Known defects:** dollar units (NT-107); EWMA restarts at the window start; NT-322; `val_loss` flips 2 float32 ULP between processes (NT-337)."
+    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the probe's Jacobian fails on the GPU under determinism (NT-354, repair running); - the indicator layer amplifies 1e-6 input noise on two channels (NT-369); - `val_loss` flips 2 float32 ULP between processes (NT-337)."
    },
    "rule": "known defect"
   },
   {
-   "id": "issue:defect-ewma-restarts-at-the-window",
+   "id": "issue:NT-354",
    "kind": "issue",
-   "title": "EWMA restarts at the window start",
+   "title": "- the probe's Jacobian fails on the GPU under determinism (NT-354, repair running)",
    "likelihood": 3,
-   "impact": 2,
-   "owner_role": "lead",
-   "response": "задачи нет",
-   "review": "2026-12-03",
-   "items": [],
-   "question": null,
-   "source": {
-    "file": "docs/STATUS.md",
-    "section": null,
-    "line": null,
-    "quote": "- **Known defects:** dollar units (NT-107); EWMA restarts at the window start; NT-322; `val_loss` flips 2 float32 ULP between processes (NT-337)."
-   },
-   "rule": "known defect"
-  },
-  {
-   "id": "issue:NT-322",
-   "kind": "issue",
-   "title": "NT-322",
-   "likelihood": 3,
-   "impact": 2,
-   "owner_role": "implementer",
-   "response": "задача NT-322 (done)",
-   "review": "2026-12-03",
+   "impact": 3,
+   "owner_role": "implementer-maths",
+   "response": "задача NT-354 (in-progress)",
+   "review": "2026-12-04",
    "items": [
-    "NT-322"
+    "NT-354"
    ],
    "question": null,
    "source": {
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Known defects:** dollar units (NT-107); EWMA restarts at the window start; NT-322; `val_loss` flips 2 float32 ULP between processes (NT-337)."
+    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the probe's Jacobian fails on the GPU under determinism (NT-354, repair running); - the indicator layer amplifies 1e-6 input noise on two channels (NT-369); - `val_loss` flips 2 float32 ULP between processes (NT-337)."
+   },
+   "rule": "known defect"
+  },
+  {
+   "id": "issue:NT-369",
+   "kind": "issue",
+   "title": "- the indicator layer amplifies 1e-6 input noise on two channels (NT-369)",
+   "likelihood": 3,
+   "impact": 2,
+   "owner_role": "implementer-maths",
+   "response": "задача NT-369 (todo)",
+   "review": "2026-12-04",
+   "items": [
+    "NT-369"
+   ],
+   "question": null,
+   "source": {
+    "file": "docs/STATUS.md",
+    "section": null,
+    "line": null,
+    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the probe's Jacobian fails on the GPU under determinism (NT-354, repair running); - the indicator layer amplifies 1e-6 input noise on two channels (NT-369); - `val_loss` flips 2 float32 ULP between processes (NT-337)."
    },
    "rule": "known defect"
   },
   {
    "id": "issue:NT-337",
    "kind": "issue",
-   "title": "`val_loss` flips 2 float32 ULP between processes (NT-337)",
+   "title": "- `val_loss` flips 2 float32 ULP between processes (NT-337)",
    "likelihood": 3,
    "impact": 1,
    "owner_role": "implementer",
    "response": "задача NT-337 (todo)",
-   "review": "2026-12-03",
+   "review": "2026-12-04",
    "items": [
     "NT-337"
    ],
@@ -1883,7 +2059,7 @@
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Known defects:** dollar units (NT-107); EWMA restarts at the window start; NT-322; `val_loss` flips 2 float32 ULP between processes (NT-337)."
+    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the probe's Jacobian fails on the GPU under determinism (NT-354, repair running); - the indicator layer amplifies 1e-6 input noise on two channels (NT-369); - `val_loss` flips 2 float32 ULP between processes (NT-337)."
    },
    "rule": "known defect"
   },
@@ -1895,7 +2071,7 @@
    "impact": 3,
    "owner_role": "lead",
    "response": "задача NT-051 (blocked)",
-   "review": "2026-12-03",
+   "review": "2026-12-04",
    "items": [
     "NT-051"
    ],
@@ -1909,6 +2085,27 @@
    "rule": "blocked item"
   },
   {
+   "id": "issue:NT-326",
+   "kind": "issue",
+   "title": "NT-326 blocked: Training contract, part 2: the maths at initialisation (loss values and units, g",
+   "likelihood": 3,
+   "impact": 3,
+   "owner_role": "lead",
+   "response": "задача NT-326 (blocked)",
+   "review": "2026-12-04",
+   "items": [
+    "NT-326"
+   ],
+   "question": null,
+   "source": {
+    "file": "docs/STATUS.md",
+    "section": null,
+    "line": null,
+    "quote": "blocked (2026-12-04, owner: question K; merged d89815d0 with the share check advisory). Was: in-progress (2026-12-03 ~04:25, D-076): implementer (Sonnet medium) on `nt-326` from 1f937b7f (NT-325 and N"
+   },
+   "rule": "blocked item"
+  },
+  {
    "id": "issue:NT-335",
    "kind": "issue",
    "title": "NT-335 blocked: Two identical compiled CPU runs in one process differ by about 4e-6",
@@ -1916,7 +2113,7 @@
    "impact": 1,
    "owner_role": "lead",
    "response": "задача NT-335 (blocked)",
-   "review": "2026-12-03",
+   "review": "2026-12-04",
    "items": [
     "NT-335"
    ],
@@ -1937,7 +2134,7 @@
    "impact": 3,
    "owner_role": "lead",
    "response": "задача NT-336 (blocked)",
-   "review": "2026-12-03",
+   "review": "2026-12-04",
    "items": [
     "NT-336"
    ],
@@ -1958,7 +2155,7 @@
    "impact": 3,
    "owner_role": "owner",
    "response": "вопрос B; задача NT-308 (todo)",
-   "review": "2026-12-03",
+   "review": "2026-12-04",
    "items": [
     "NT-308"
    ],
@@ -1967,9 +2164,30 @@
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070)."
+    "quote": "- **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070), in deterministic mode (D-082)."
    },
    "rule": "data caveat"
+  },
+  {
+   "id": "dependency:question-K",
+   "kind": "dependency",
+   "title": "ответ владельца на вопрос K: Как проверять доли градиента перед обучением",
+   "likelihood": 2,
+   "impact": 3,
+   "owner_role": "owner",
+   "response": "вопрос K; без ответа: доли только предупреждают, остальные проверки останавливают",
+   "review": "2026-12-25",
+   "items": [
+    "NT-326"
+   ],
+   "question": "K",
+   "source": {
+    "file": "docs/STATUS.md",
+    "section": null,
+    "line": null,
+    "quote": "- **K** (2026-12-04)"
+   },
+   "rule": "live owner question"
   },
   {
    "id": "dependency:question-J",
@@ -2408,19 +2626,24 @@
    "source": {
     "file": "docs/OPERATING_MODEL.md",
     "section": "Escalate to the owner",
-    "line": 308,
+    "line": 311,
     "quote": "GPU time over about **3 hours for one pre-registered study or other backlog item** (the sum over all runs in its SPEC: every variant, fold and seed, plus the judgement; splitting launches does not reset it), or any GPU job while the GPU is busy (RUNBOOK)."
    },
    "also": [],
    "use": [
     {
-     "item": "NT-336",
-     "value": 2.75,
+     "item": "NT-333",
+     "value": 1.42,
      "from": "docs/STATUS.md 'GPU:' line"
     },
     {
-     "item": "NT-331",
-     "value": 0.283,
+     "item": "NT-354",
+     "value": 0.2,
+     "from": "docs/STATUS.md 'GPU:' line"
+    },
+    {
+     "item": "NT-312",
+     "value": 0.658,
      "from": "docs/STATUS.md 'GPU:' line"
     }
    ]
@@ -2441,7 +2664,7 @@
     {
      "file": "docs/OPERATING_MODEL.md",
      "section": "Escalate to the owner",
-     "line": 311,
+     "line": 314,
      "quote": "A sweep has its own cap instead: a budget over one night (about 12 GPU-hours) goes to the owner (above)."
     }
    ],
@@ -2523,7 +2746,7 @@
     {
      "file": "docs/OPERATING_MODEL.md",
      "section": "Sweeps and pre-registered studies",
-     "line": 274,
+     "line": 277,
      "quote": "**Exception:** a physics-term ablation (NT-006) may carry one condition per term plus the family (D-003) instead of at most three variants; its GPU time still needs the owner."
     }
    ],
@@ -2545,7 +2768,7 @@
     {
      "file": "docs/OPERATING_MODEL.md",
      "section": "Sweeps and pre-registered studies",
-     "line": 284,
+     "line": 287,
      "quote": "At least 3 seeds per fold (D-070) and at least 5 folds (D-046)."
     }
    ],
@@ -2567,7 +2790,7 @@
     {
      "file": "docs/OPERATING_MODEL.md",
      "section": "Sweeps and pre-registered studies",
-     "line": 284,
+     "line": 287,
      "quote": "At least 3 seeds per fold (D-070) and at least 5 folds (D-046)."
     }
    ],
@@ -2597,7 +2820,7 @@
    "source": {
     "file": "docs/OPERATING_MODEL.md",
     "section": "Sweeps and pre-registered studies",
-    "line": 277,
+    "line": 280,
     "quote": "An inconclusive ablation is re-run at most once before the owner decides."
    },
    "also": [],
@@ -2612,7 +2835,7 @@
    "source": {
     "file": "docs/OPERATING_MODEL.md",
     "section": "Sweeps and pre-registered studies",
-    "line": 281,
+    "line": 284,
     "quote": "**Short GPU screen:** 1 seed on at least 5 dev folds."
    },
    "also": [],
@@ -2627,7 +2850,7 @@
    "source": {
     "file": "docs/OPERATING_MODEL.md",
     "section": "Sweeps and pre-registered studies",
-    "line": 292,
+    "line": 295,
     "quote": "Stage 3 keeps the 3-hour cap unless the owner grants more."
    },
    "also": [],
@@ -2646,23 +2869,7 @@
     "quote": "**At most two repair rounds per item per session**, then the item goes to `blocked` with the evidence."
    },
    "also": [],
-   "use": [
-    {
-     "item": "NT-325",
-     "value": 2,
-     "from": "docs/STATUS.md agent ledger (QA FAIL rounds)"
-    },
-    {
-     "item": "NT-328",
-     "value": 1,
-     "from": "docs/STATUS.md agent ledger (QA FAIL rounds)"
-    },
-    {
-     "item": "NT-309",
-     "value": 1,
-     "from": "docs/STATUS.md agent ledger (QA FAIL rounds)"
-    }
-   ]
+   "use": []
   },
   {
    "id": "research_tokens",
@@ -2677,18 +2884,7 @@
     "quote": "**Budget**: state an agent cap (default under 10, the session's workflow size guideline) and a token ceiling in the reply before launching; above about 1M projected tokens, ask the owner first."
    },
    "also": [],
-   "use": [
-    {
-     "item": "Hub critique",
-     "value": 2.27,
-     "from": "docs/STATUS.md"
-    },
-    {
-     "item": "Hub vision board",
-     "value": 0.78,
-     "from": "docs/STATUS.md"
-    }
-   ]
+   "use": []
   }
  ],
  "networks": [
@@ -2772,48 +2968,8 @@
  ],
  "ci_runs": [
   {
-   "sha": "ddfd9be5",
-   "run": "46970116426",
-   "ok": true
-  },
-  {
-   "sha": "161c6b9b",
-   "run": null,
-   "ok": false
-  },
-  {
-   "sha": "4ae1f974",
-   "run": "47010990905",
-   "ok": true
-  },
-  {
-   "sha": "2311b06c",
-   "run": "47054006884",
-   "ok": true
-  },
-  {
-   "sha": "b8144e2c",
-   "run": "47067420819",
-   "ok": true
-  },
-  {
-   "sha": "7f69de6e",
-   "run": "47084349126",
-   "ok": true
-  },
-  {
-   "sha": "427715b5",
-   "run": "47117563365",
-   "ok": true
-  },
-  {
-   "sha": "43781917",
-   "run": "47138459924",
-   "ok": true
-  },
-  {
-   "sha": "a99c94eb",
-   "run": "47152632080",
+   "sha": "03f3e033",
+   "run": "47208134644",
    "ok": true
   }
  ],
@@ -2836,13 +2992,13 @@
   },
   {
    "week": "2026-11-30",
-   "n": 167
+   "n": 176
   }
  ],
  "agent_calls": {
   "source": "present",
   "file": ".claude/agent_ledger.jsonl",
-  "with_session": 324,
+  "with_session": 338,
   "without_session": 3,
   "note": "считаются только вызовы с номером сессии; записи без него — ручной запуск хука, их 3",
   "calls": [
@@ -3114,30 +3270,40 @@
    {
     "day": "2026-12-04",
     "agent_type": "experimenter",
-    "n": 1
+    "n": 3
    },
    {
     "day": "2026-12-04",
     "agent_type": "implementer",
-    "n": 2
+    "n": 4
+   },
+   {
+    "day": "2026-12-04",
+    "agent_type": "implementer-maths",
+    "n": 3
+   },
+   {
+    "day": "2026-12-04",
+    "agent_type": "qa",
+    "n": 4
    },
    {
     "day": "2026-12-04",
     "agent_type": "qa-deep",
-    "n": 1
+    "n": 4
    }
   ]
  },
  "backlog": {
   "counts": {
-   "done": 128,
-   "todo": 218,
+   "done": 134,
+   "todo": 220,
    "dropped": 4,
-   "blocked": 3,
-   "in-progress": 8
+   "blocked": 4,
+   "in-progress": 6
   },
   "off_plan": 9,
-  "total": 361,
+  "total": 368,
   "done_recent": [
    {
     "id": "NT-305",
@@ -3154,6 +3320,10 @@
    {
     "id": "NT-309",
     "date": "2026-12-03"
+   },
+   {
+    "id": "NT-310",
+    "date": "2026-12-04"
    },
    {
     "id": "NT-311",
@@ -3204,8 +3374,20 @@
     "date": "2026-12-03"
    },
    {
+    "id": "NT-333",
+    "date": "2026-12-04"
+   },
+   {
+    "id": "NT-334",
+    "date": "2026-12-04"
+   },
+   {
     "id": "NT-340",
     "date": "2026-12-03"
+   },
+   {
+    "id": "NT-342",
+    "date": "2026-12-04"
    },
    {
     "id": "NT-345",
@@ -3226,6 +3408,14 @@
    {
     "id": "NT-352",
     "date": "2026-12-03"
+   },
+   {
+    "id": "NT-353",
+    "date": "2026-12-04"
+   },
+   {
+    "id": "NT-360",
+    "date": "2026-12-04"
    }
   ],
   "done_ids": [
@@ -3339,6 +3529,7 @@
    "NT-306",
    "NT-307",
    "NT-309",
+   "NT-310",
    "NT-311",
    "NT-313",
    "NT-314",
@@ -3351,92 +3542,38 @@
    "NT-330",
    "NT-331",
    "NT-332",
+   "NT-333",
+   "NT-334",
    "NT-340",
+   "NT-342",
    "NT-345",
    "NT-349",
    "NT-350",
    "NT-351",
-   "NT-352"
+   "NT-352",
+   "NT-353",
+   "NT-360"
   ],
   "done_since_handoff": {
    "commit": "d39817ba",
    "date": "2026-12-03",
    "ids": [
+    "NT-310",
     "NT-322",
+    "NT-333",
+    "NT-334",
+    "NT-342",
     "NT-345",
     "NT-349",
     "NT-350",
     "NT-351",
-    "NT-352"
+    "NT-352",
+    "NT-353",
+    "NT-360"
    ]
   }
  },
- "ledger": [
-  {
-   "item": "NT-335",
-   "tokens_k": 379.0,
-   "fails": 0,
-   "impl_k": 379.0,
-   "qa_k": 0,
-   "rounds": 0
-  },
-  {
-   "item": "NT-336",
-   "tokens_k": 214.0,
-   "fails": 0,
-   "impl_k": 214.0,
-   "qa_k": 0,
-   "rounds": 0
-  },
-  {
-   "item": "NT-325",
-   "tokens_k": 1420.0,
-   "fails": 2,
-   "impl_k": 791.0,
-   "qa_k": 629.0,
-   "rounds": 3
-  },
-  {
-   "item": "NT-328",
-   "tokens_k": 1062.0,
-   "fails": 1,
-   "impl_k": 559.0,
-   "qa_k": 503.0,
-   "rounds": 2
-  },
-  {
-   "item": "NT-332",
-   "tokens_k": 388.0,
-   "fails": 0,
-   "impl_k": 213.0,
-   "qa_k": 175.0,
-   "rounds": 1
-  },
-  {
-   "item": "NT-309",
-   "tokens_k": 699.0,
-   "fails": 1,
-   "impl_k": 278.0,
-   "qa_k": 421.0,
-   "rounds": 2
-  },
-  {
-   "item": "NT-331",
-   "tokens_k": 331.0,
-   "fails": 0,
-   "impl_k": 186.0,
-   "qa_k": 145.0,
-   "rounds": 1
-  },
-  {
-   "item": "NT-340",
-   "tokens_k": 353.0,
-   "fails": 0,
-   "impl_k": 185.0,
-   "qa_k": 168.0,
-   "rounds": 1
-  }
- ],
+ "ledger": [],
  "model_table": [
   {
    "role": "lead: decisions, criteria, verdicts, merges; plan-making",
@@ -3540,17 +3677,7 @@
    0.0317,
    0.01
   ],
-  "vs_har": {
-   "cells": 4,
-   "gap": [
-    -0.026,
-    -0.093
-   ],
-   "z": [
-    -3,
-    -5
-   ]
-  },
+  "vs_har": null,
   "qa_first": {
    "session": [
     6,
@@ -3563,18 +3690,18 @@
   },
   "gpu_items": [
    {
-    "what": "NT-336",
-    "value": 2.75,
+    "what": "NT-333",
+    "value": 1.42,
     "unit": "h"
    },
    {
-    "what": "notebook routine",
-    "value": 8.0,
+    "what": "NT-354",
+    "value": 12.0,
     "unit": "min"
    },
    {
-    "what": "NT-331",
-    "value": 17.0,
+    "what": "NT-312",
+    "value": 39.5,
     "unit": "min"
    }
   ],
@@ -3587,34 +3714,31 @@
    ],
    "bar_minutes": 1
   },
-  "speed_steps": [
-   0.1795,
-   0.1714
-  ],
+  "speed_steps": null,
   "speed_pct": 4.7,
   "gpu_spent": [
    2.75,
    3.0
   ],
   "health": {
-   "ci": "- **CI:** green on ddfd9be5 (run 46970116426). Before the night's last push, on 9846037b: fast suite 3766 passed after one evidence fix (`D:/Разобрать/nt/nt_qa/night_1203/fast_suite.log`), slow suite 79 passed (`slow_suite.log`), golden equal. - CI on 161c6b9b failed on two CI-only test issues, both fixed: - the panel-resume test raced a sweep that outran its 300 s wait (b539b0d1); - the NT-340 probe-value test compared Linux values with a Windows fixture (4ae1f974; NT-346). - **CI green on 4ae1f974** (run 47010990905). NT-325, NT-328, NT-331, NT-309, NT-332 and NT-340 are done with that run, and the hub is rebuilt. - **CI green on 2311b06c** (run 47054006884): D-077 (roles, hook, off-plan items) and the hub's «Вопросы» tab. - **CI green on b8144e2c** (run 47067420819): the hub critique's page and research. - **CI green on 7f69de6e** (run 47084349126): the hub vision board, rounds 4 and 5. The `unit` job now runs 40-53 minutes (NT-348). - **CI green on 427715b5** (run 47117563365): the hub vision's round 6, graphics first, and the text budget check (D-078). - **CI green on 43781917** (run 47138459924): NT-349 merged (the hub's data model); NT-349 and NT-351 are done. - **CI green on a99c94eb** (run 47152632080): NT-350 merged (the new hub page), which is done.",
-   "speed": "- **Speed (D-018):** the reference step is 4.7% slower than on 2026-10-04 (0.1795 against 0.1714 s/step on a quiet machine). NT-336 narrowed it to the first six commits after d1f6fa9; nt-037 (per-step gradient health and the probe's `tf.cond`) is the first suspect by code. GPU cap reached: question G.",
-   "defects": "- **Known defects:** dollar units (NT-107); EWMA restarts at the window start; NT-322; `val_loss` flips 2 float32 ULP between processes (NT-337).",
-   "data": "- **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070).",
-   "quality": "- **Model quality** (unchanged tonight): the default network is the hygiene bundle (D-073, NT-323 done). Its direction is level with a 13-feature logistic on the same bars, not above it; its variance head loses to HAR and rv_gauss (below). New: every report carries the honest yardsticks (NT-309): rv_gauss, HAR, contrarian, unmasked AUC, and the network-minus-baseline gaps with the report's own noise z. On four stored cells the network's variance head loses to rv_gauss (CRPS) and to HAR (Spearman gap -0.026 to -0.093, z -3 to -5; qa-deep recomputed them from raw bars)."
+   "ci": "- **CI:** green on 03f3e033 (run 47208134644); the last pushed head's run is in \"Done tonight\".",
+   "speed": "- **Speed (D-018):** the step is 4.7% slower than on 2026-10-04 (NT-336). The lead's code read names nt-037's per-step counters and duplicate norms; the CPU fix is NT-355, and its timing needs question G.",
+   "defects": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the probe's Jacobian fails on the GPU under determinism (NT-354, repair running); - the indicator layer amplifies 1e-6 input noise on two channels (NT-369); - `val_loss` flips 2 float32 ULP between processes (NT-337).",
+   "data": "- **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070), in deterministic mode (D-082).",
+   "quality": "- **Model quality** (unchanged tonight): the default network is the hygiene bundle (D-073). Its direction is level with a 13-feature logistic on the same bars, not above it; its variance head loses to HAR and rv_gauss (NT-309). New tonight, behind a switch (default unchanged): `WINDOW_NORMALIZER: window_sigma` (NT-107). It removes the input scale shift that acc_recheck C1 blamed for the variance head's under-dispersion: test/train input std went from 1.46-2.62 to 0.88-0.94. Its A/B is still to come."
   },
   "ci_latest": {
-   "sha": "a99c94eb",
-   "run": "47152632080"
+   "sha": "03f3e033",
+   "run": "47208134644"
   },
-  "ci_run": "47152632080",
+  "ci_run": "47208134644",
   "first_task": {
-   "id": "NT-364",
-   "title": "The leaderboard's alarms column names the thresholds file that watched each cell",
+   "id": "NT-371",
+   "title": "Checked readers: name the run when the data file is missing; the remaining unchecked reade",
    "status": "todo",
    "role": "implementer",
    "priority": "P3"
   },
-  "status_date": "2026-12-03"
+  "status_date": "2026-12-04"
  }
 }
