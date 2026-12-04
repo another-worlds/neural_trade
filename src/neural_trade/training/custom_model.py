@@ -1196,9 +1196,11 @@ class CustomTrainModel(models.Model):
           ``tests/test_probe_neutral_nt373.py``.
         - **Not reproducibly** with the rewrite on: a close-only input, or TensorFlow's default. The probe's second
           forward pass in the step's function changes how the rewrite rounds the training step's own sums. It does so
-          from the first step, and whether or not the probe fires. Two probe-off builds already differ by about 1 ULP.
-          The attention key biases, whose gradient is zero in exact arithmetic, turn either difference into Adam steps
-          of about the learning rate. So a probe-on run there is its own trajectory, as any rebuild is.
+          from the first step, and whether or not the probe fires. Two probe-off builds of the default network under
+          the rewrite already differ by about 1 ULP; on a close-only input QA of NT-373 found them bit-identical, while
+          the probe's presence alone moved the trajectory from step 2. The attention key biases, whose gradient is zero
+          in exact arithmetic, turn either difference into Adam steps of about the learning rate. So a probe-on run
+          there is its own trajectory: a systematic shift, not only rebuild noise.
         - **Not shown** on the GPU. Without DETERMINISTIC_GRU the cuDNN GRU differs from run to run anyway.
         """
         groups = self._probe_groups_of()

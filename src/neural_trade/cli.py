@@ -702,7 +702,9 @@ def build_parser() -> argparse.ArgumentParser:
                     help="tiny: CPU test size; reference: the screen-size layout (default tiny; a retry keeps its "
                          "launch's profile)")
     sb.add_argument("--probe", default=None, choices=["off", "on", "failed"],
-                    help="the per-term gradient probe (it never changes training; about 12x a reference cell on CPU): "
+                    help="the per-term gradient probe (bit-neutral on the CPU for a multi-series input; a close-only "
+                         "input such as the tiny profile trains its own trajectory with it, NT-373; about 1.7-2x a "
+                         "probe-off tiny cell on the CPU, NT-340): "
                          "failed = every cell probe-off, a failing cell re-run once with the probe for the blame "
                          "(default on the reference profile); on = every cell probed; off = never (default on tiny)")
     sb.add_argument("--max-probe-reruns", type=int, default=10, metavar="K",

@@ -808,8 +808,9 @@ retry; no run directory is created), else 0.
     step's function also changes that rounding, from the first step and whether the probe fires or not. On the
     default network this moved 42 of 162 weights by step 3 (QA's NT-354 check). Two probe-off builds also parted
     within 4 steps in one setup. gru_attention's attention key biases have no gradient in exact arithmetic, and Adam
-    turns such rounding into steps of about the learning rate. So a probe-on run there is its own trajectory, as any
-    rebuild is.
+    turns such rounding into steps of about the learning rate. So a probe-on run there is its own trajectory. On a
+    close-only input QA of NT-373 found probe-off rebuilds bit-identical, while the probe's presence alone moved the
+    trajectory from step 2: a systematic shift, not only rebuild noise.
   - The NT-191 comparison ran on the tiny cell, which is close-only. With `DETERMINISTIC_GRU` on, its `loss`,
     every `val_*` epoch metric and every integer counter were bitwise equal with the probe on and off, and so were
     its verdict fields. Every other numeric key (period/*, lambda_*, lr, grad_norm_*, contrib_*, the per-term training
