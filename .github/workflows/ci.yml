@@ -27,7 +27,9 @@ jobs:
 
   unit:
     runs-on: ubuntu-22.04
-    timeout-minutes: 60
+    # NT-374: 90 is a stopgap (the job took 31-57 minutes on five green runs, and one push hit 60); the item
+    # brings the job under 30 minutes and this limit back to at most 45.
+    timeout-minutes: 90
     env:
       TF_CPP_MIN_LOG_LEVEL: "2"
       PYTHONHASHSEED: "0"

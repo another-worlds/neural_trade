@@ -403,6 +403,7 @@ changes).
 | [NT-371](#nt-371) | P3 | bug | implementer | todo | Checked readers: name the run when the data file is missing; the remaining unchecked readers (P3) |
 | [NT-372](#nt-372) | P3 | test | implementer-maths | todo | LR range test: three boundary tests, a non-numeric edge, the median's definition (P3) |
 | [NT-373](#nt-373) | P2 | bug | implementer-maths | todo | With the probe on, gru_attention's training leaves the probe-off trajectory after the first probed step |
+| [NT-374](#nt-374) | P1 | infra | implementer | in-progress | CI's unit job runs close to its 60-minute limit: one push was cancelled by the timeout |
 
 ## Items
 
@@ -6325,6 +6326,35 @@ changes).
   2. The cause is found and the probe made neutral, bitwise, or within a stated bound. Otherwise the docstring, the
      harness's blame rule and NT-356's SPEC say that probe-on runs are their own population.
 - **source:** qa-deep on NT-354 (2026-12-04).
+
+### NT-374
+
+**CI's unit job runs close to its 60-minute limit: one push was cancelled by the timeout**
+
+- **status:** in-progress (2026-12-04, the lead): the stopgap is in. The lead raised the unit job's `timeout-minutes`
+  from 60 to 90 (a one-line edit of `.github/workflows/ci.yml`). The fix the criteria ask for is open, for the
+  implementer slot.
+- **priority / type / role:** P1 / infra / implementer; QA: `qa` (P1)
+- **area:** `.github/workflows/ci.yml`, `requirements-ci.txt` (a sharding plugin, if used), the slowest fast-suite
+  tests (moved to `slow` or shrunk), RUNBOOK "CI"
+- **why:**
+  - CI run 47262900039 on ae0a671e (2026-12-04) was cancelled: "The job has exceeded the maximum execution time of
+    1h0m0s". No test failed; the job has no failure annotation. The code equals 8aa28df9's, green in run 47257707932.
+  - The unit job's wall time on the five green runs before it: 56.8, 45.6, 52.4, 31.2 and 39.1 minutes (af6a22ce,
+    03f3e033, 5d45614d, e874e82e, 8aa28df9); its test step took 28-52 minutes. The fast suite has 4111 tests and grows
+    with every night.
+  - Locally the fast suite takes about 8.5 minutes at `-n 8`. CI runs `-n auto` with coverage on a hosted runner.
+  - Also: the actions target Node.js 20, which GitHub now forces onto Node.js 24 (a warning on every run).
+- **acceptance:**
+  1. The unit job's wall time is at most 30 minutes on 5 consecutive pushes to `remediation/plan` (run ids in this
+     entry), by sharding (a matrix with the coverage combined) or by moving or shrinking the slowest tests, or both.
+     The `--durations` list before and after is committed.
+  2. Nothing leaves CI unannounced: each test moved to `slow` is listed with its CI duration, and the nightly runs it.
+  3. The coverage gate and the failed-test annotations (NT-001) work as before. A deliberately failing test on a
+     branch shows its annotation, and the coverage equals an unsharded run's within 0.1 point.
+  4. `timeout-minutes` goes back to at most 45 once criterion 1 holds.
+  5. RUNBOOK "CI" states the job layout and how to read a run.
+- **source:** the lead, from CI run 47262900039 (2026-12-04).
 
 ## Done log
 

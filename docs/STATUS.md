@@ -7,9 +7,10 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 
 - **Branch** `remediation/plan` (master untouched at 7002a71; D-054). **Working copy `D:/Разобрать/nt/neural_trade`**: the
   editable install points at the deleted `D:/nt` path, so every command sets `PYTHONPATH=<checkout>/src` (question A).
-- **CI:** green on 8aa28df9 (run 47257707932), the first head with every merge of the night, and green on e874e82e
-  (run 47247184981). CI on 31c0c791 failed (run 47251816719): the hub model could not parse this line after the
-  handoff edit; 8aa28df9 fixed it.
+- **CI:** green on 8aa28df9 (run 47257707932), the first head with every merge of the night. CI on 31c0c791 failed
+  (run 47251816719): the hub model could not parse this line; 8aa28df9 fixed it. On ae0a671e (docs and hub data
+  only), run 47262900039 was cancelled at the unit job's 60-minute limit, with no test failed. The limit is now 90
+  minutes; NT-374 brings the job under 30 (it took 31-57 minutes on the last five green runs).
 - **Final suites on fa61730e** (NT-329 and NT-357 merged): fast 4111 passed; slow 63 passed plus 30 census, and one
   load flake that passes alone (NT-337's kind). NT-354, merged after, ran its slow probe tests on its branch.
 - **The batch's suites on 5d45614d** (`D:/Разобрать/nt/nt_qa/night_1204/`): fast suite 4036 passed; slow suite 64 passed
@@ -162,6 +163,7 @@ Not questions: the readings in D-073, D-074 and D-077 are the lead's, and the ow
 0. **Owner gates:** G2 of the hub (walk the "owner's morning" on the published hub and decide P2), and question K, which
    decides NT-326's share bounds.
 1. **Implementer slot, in priority order:**
+   - NT-374 (P1: CI's unit job under 30 minutes; every item's done waits on CI);
    - NT-355 (P1: cut nt-037's per-step overhead; NT-354 is merged, so `custom_model.py` is free);
    - NT-373 (P2: the probe changes gru_attention's trajectory; it matters for NT-356 and the harness's blame rule);
    - P2: NT-338, NT-365 and NT-363 (all `preflight.py`, one at a time), NT-358, NT-369, NT-319, NT-320;
