@@ -413,6 +413,8 @@ changes).
 | [NT-381](#nt-381) | P3 | bug | implementer | todo | A screen in several shards starts census subprocesses in every process, and a census killed for memory blocks the trial |
 | [NT-382](#nt-382) | P2 | bug | implementer-maths | todo | The overfitting detectors judge the early-stopping patience epochs, whose weights are never served |
 | [NT-383](#nt-383) | P3 | feature | implementer | todo | `scripts/calibrate_monitor.py` has only v1's in-sample rule, which overstates its own rate out of sample |
+| [NT-384](#nt-384) | P3 | research | implementer-maths | todo | The attention layers' key biases have zero gradient in exact arithmetic, and Adam drives them with rounding noise |
+| [NT-385](#nt-385) | P2 | bug | implementer-maths | todo | After one masked step, an epoch's `probe_*` and `contrib_*` means are NaN |
 
 ## Items
 
@@ -5169,6 +5171,11 @@ changes).
   rewrite on, the unchanged base gave a 1-ULP different `train_gauss_dir_f1_h0` across processes at
   `PYTHONHASHSEED=0`, under heavy load. That contradicts `src/neural_trade/utils/seeding.py:28-30`. Grappler timeouts
   under load are a possible cause, not checked.
+- **more evidence (2026-12-04, the NT-373 implementer, `runs/impl_logs/nt-373/` log 08):** with the rewrite on, two
+  probe-off builds of the default network parted fully within 4 steps in one process (86 variables). So the stability
+  harness's tiny profile (close-only, the rewrite on) cannot reproduce a run across builds, and its `--probe failed`
+  re-runs will now report `same training: no`. Making them comparable needs the rewrite off for both runs: a lead
+  decision for this item.
 - **why:** NT-335 round 2 (`nt-335` 3530ba06, `runs/impl_logs/nt-335/round2/`). The same harness tiny cell, probe off,
   in fresh processes: `val_loss` is 188.7286376953125 in 8 runs of 10 and 188.72866821289062 (2 float32 ULP more) in 2,
   while the weights after the build, the fits, calibration and training and the 183 other logged keys, every `val_*`
@@ -5990,6 +5997,17 @@ changes).
 
 - **status:** todo (filed 2026-12-03 night by the lead: NT-333's criterion 1 in substance). Note (2026-12-04):
   NT-370 froze `configs/monitor_thresholds_v4.yaml`, so this item's new file is v5.
+- **SPEC clause required by NT-373 (2026-12-04; the NT-373 implementer's text, pending its QA):** "Population
+  (NT-373). The probe writes no state that training reads. On the CPU with Grappler's arithmetic rewrite off, which is
+  the trainer's setting for the default network's multi-series input, a probe-on run trains the probe-off weights bit
+  for bit (`tests/test_probe_neutral_nt373.py`, `runs/impl_logs/nt-373/`). On the GPU this is not shown. Before any
+  other GPU time, the pilot trains one fold and seed twice, probe off and probe on at the study's PROBE_EVERY. Both
+  runs use `DETERMINISTIC_GRU: true`. The pilot compares their epochs with
+  `neural_trade.experiments.stability.same_training` and their served-weight hashes. If they agree, probe-on cells
+  describe the default network's training, and the REPORT cites the pilot. If they differ, probe-on cells are their
+  own population: the `grad_share_*` thresholds are calibrated and judged on probe-on runs only; the shares of
+  criterion 4 are labelled 'probe-on runs'; and no probe-on cell is pooled with probe-off cells, NT-333's 18 v2
+  cells included."
 - **priority / type / role:** P2 / research / experimenter-maths (SPEC, runs, thresholds); QA: qa-deep
 - **area:** `configs/monitor_thresholds_v3.yaml` (new, frozen), `runs/experiments/monitor_v3/`
 - **depends on:** NT-354 (the probe trains on the GPU), NT-333 (v2 and its implementer part)
@@ -6430,6 +6448,20 @@ changes).
 
 - **status:** in-progress (2026-12-04 14:25): `implementer-maths` (Opus max) on `nt-373` from the lead's local
   c4808b5a, which includes NT-355. Filed 2026-12-04 by the lead, from qa-deep on NT-354; older than NT-354.
+  - **Implemented** (`implementer-maths`, Opus max, 620k tokens, 213 tool calls, about 106 minutes; `nt-373`
+    0920634c, pushed; evidence `runs/impl_logs/nt-373/`):
+    - **the cause:** Grappler's arithmetic rewrite. qa-deep's NT-354 script left it at TF's default (on); the trainer
+      turns it off for multi-series inputs, the default network's included. With it off, probe off, a probe that
+      never fires and PROBE_EVERY 2 are bit-identical over 5 graph-mode gru_attention steps (162 variables, every
+      Adam slot). With it on, one extra forward pass compiled into the step changes how the rewrite rounds the
+      step's sums (the never-firing probe drifts too), and two probe-off builds already differ by 1 ULP;
+    - the amplifier: the attention key biases, zero gradient in exact arithmetic, driven by Adam (NT-384);
+    - no probe code changed: the docstring now states what holds; the harness's failed mode records per cell
+      whether the probe re-run trained the first run's numbers bit for bit (`same_training`);
+    - a new slow test trains probe off against PROBE_EVERY 1 and 2 bit for bit; its teeth shown by mutations;
+    - golden 466/466 equal at zero tolerance; fast suite 4123 passed; `-m stability` 47 passed; ruff clean.
+  - QA: `qa-deep` on 0920634c, running. Findings: NT-384 (P3), NT-385 (P2), evidence on NT-337, the clause for
+    NT-356's SPEC (below in NT-356), and the stale `--probe` help in `cli.py` (the lead fixes it at the merge).
 - **priority / type / role:** P2 / bug / implementer-maths (the training step, D-077); QA: qa-deep
 - **area:** `src/neural_trade/training/custom_model.py` (`_run_gradient_probe`), the stability harness's "failed" mode,
   tests
@@ -6688,6 +6720,41 @@ changes).
 - **acceptance:** `calibrate_monitor.py` offers R_W beside `derive`, and a test reproduces NT-370's v4 values from its
   42 calibration cells.
 - **source:** NT-370 (2026-12-04).
+
+### NT-384
+
+**The attention layers' key biases have zero gradient in exact arithmetic, and Adam drives them with rounding noise**
+
+- **status:** todo (filed 2026-12-04 by the lead, from the NT-373 implementer)
+- **priority / type / role:** P3 / research / implementer-maths (the model, D-077); the A/B by `experimenter-maths`;
+  QA: qa-deep
+- **area:** the attention layers of the gru_attention model, an A/B under D-025
+- **why:** the NT-373 implementer (`runs/impl_logs/nt-373/`). Softmax is invariant to the key bias, so its gradient is
+  zero in exact arithmetic. Adam normalises the rounding noise left in it into steps of about the learning rate. So the
+  four attention layers' key biases are dead parameters that amplify any 1-ULP difference into a different trajectory,
+  on the GPU as well: the largest relative difference between builds is always on a `*/key/bias`. Removing or freezing
+  them changes the model.
+- **acceptance:** a pre-registered A/B under D-025 (the paired comparator, at least 5 judgement folds, 3 seeds, D-082's
+  deterministic mode): the network with the key biases frozen or removed against today's. It is adopted only by that
+  verdict.
+- **source:** the NT-373 implementer (2026-12-04).
+
+### NT-385
+
+**After one masked step, an epoch's `probe_*` and `contrib_*` means are NaN**
+
+- **status:** todo (filed 2026-12-04 by the lead, from the NT-373 implementer)
+- **priority / type / role:** P2 / bug / implementer-maths (the training step, D-077); QA: qa-deep
+- **area:** `src/neural_trade/training/custom_model.py` (`_contrib_terms`, the probe's terms), tests
+- **why:** the NT-373 implementer. The probe's terms and the logged `contrib_*` read the per-term loss values before
+  the finite guard. One masked step (a term guarded to 0) therefore makes that epoch's `probe_*` and `contrib_*` means
+  NaN. The monitor's value-share detectors read `contrib_*`.
+- **acceptance:**
+  1. A test with one masked step: the epoch's `contrib_*` and `probe_*` means are finite and equal the means over the
+     unmasked steps, or the record says why another definition is right.
+  2. Numbers unchanged on the golden run (no mask fires there) at zero tolerance.
+  3. The monitor's value-share detectors handle the change (their test).
+- **source:** the NT-373 implementer (2026-12-04).
 
 ## Done log
 
