@@ -404,6 +404,8 @@ changes).
 | [NT-372](#nt-372) | P3 | test | implementer-maths | todo | LR range test: three boundary tests, a non-numeric edge, the median's definition (P3) |
 | [NT-373](#nt-373) | P2 | bug | implementer-maths | todo | With the probe on, gru_attention's training leaves the probe-off trajectory after the first probed step |
 | [NT-374](#nt-374) | P1 | infra | implementer | in-progress | CI's unit job runs close to its 60-minute limit: one push was cancelled by the timeout |
+| [NT-375](#nt-375) | P3 | polish | implementer | todo | The shard table's refresh tool lives in a run folder and does not write the workflow's format; the coverage job does not count its data files |
+| [NT-376](#nt-376) | P2 | bug | implementer | todo | Some tests use TF random ops before any seed and pass only after another test has seeded their worker |
 
 ## Items
 
@@ -6349,7 +6351,19 @@ changes).
       (the test failed when run alone) and changes no assertion.
     - `remediation/plan` has no branch protection and no required checks (public API), so the new job names need no
       settings change.
-  - QA: `qa` (Opus medium) on 07633c6b, running.
+  - **QA PASS** (`qa`, Opus medium, 134k tokens, about 6 minutes; `D:/Разобрать/nt/nt_qa/nt374/`) on every
+    criterion that can be checked before the merge:
+    - the workflow's own selection step, run twice, is deterministic; the five shards collect 782 + 738 + 636 + 1408
+      + 555 = 4119 tests, the unsharded command's 4119, none missing or doubled; a new test file lands in exactly one
+      shard;
+    - coverage 92.455% both ways; the job's own combine loop and gate exit 1 on a failing gate; `fail-fast: false`;
+      the annotation step prints its `::error` line for a failing test; the action tags exist and run on node24;
+    - the seeding fix: the test fails alone at ef81d2c0 and passes at 07633c6b; no assertion changed.
+  - **Merged** as a569726a. The code equals the QA'd 07633c6b, so the lead ran no suite (D-060).
+  - **Left:** criterion 1, five pushes at most 30 minutes each (run ids here), and criterion 3's live annotation. That
+    needs a pull request, because this machine has no GitHub auth, or the first red shard.
+  - QA's findings: NT-375 (P3: the refresh tool and the data-file count) and NT-376 (P2: tests that use TF random
+    ops before any seed).
 - **priority / type / role:** P1 / infra / implementer; QA: `qa` (P1)
 - **area:** `.github/workflows/ci.yml`, `requirements-ci.txt` (a sharding plugin, if used), the slowest fast-suite
   tests (moved to `slow` or shrunk), RUNBOOK "CI"
@@ -6371,6 +6385,49 @@ changes).
   4. `timeout-minutes` goes back to at most 45 once criterion 1 holds.
   5. RUNBOOK "CI" states the job layout and how to read a run.
 - **source:** the lead, from CI run 47262900039 (2026-12-04).
+
+### NT-375
+
+**The shard table's refresh tool lives in a run folder and does not write the workflow's format; the coverage job does not count its data files**
+
+- **status:** todo (filed 2026-12-04 by the lead, from QA of NT-374; lead-verified when done, D-060)
+- **priority / type / role:** P3 / polish / implementer
+- **area:** `runs/impl_logs/nt-374/shard_plan.py` (copied to `scripts/`), `.github/workflows/ci.yml` (the `coverage` job),
+  `docs/RUNBOOK.md` "CI", a test
+- **why:** QA of NT-374 (`D:/Разобрать/nt/nt_qa/nt374/`):
+  - RUNBOOK "CI" points its refresh tool at `runs/impl_logs/nt-374/shard_plan.py`, a run-evidence path;
+  - `shard_plan.py weights` prints one entry per line and includes files under 10 s, while the workflow's table holds two
+    per line and leaves those out, so a refresh needs hand editing that RUNBOOK does not describe;
+  - the `coverage` job does not check that exactly five data files arrived (`needs: unit` and `if-no-files-found: error`
+    make a gap unlikely).
+- **acceptance:**
+  1. The tool lives in `scripts/`, and RUNBOOK points there; the evidence copy stays where it is.
+  2. The tool writes the table exactly as `ci.yml` holds it, or rewrites it in place; a test shows that a refresh
+     reproduces the current table.
+  3. The `coverage` job fails when the number of data files differs from the shard count.
+- **source:** QA of NT-374 (2026-12-04).
+
+### NT-376
+
+**Some tests use TF random ops before any seed and pass only after another test has seeded their worker**
+
+- **status:** todo (filed 2026-12-04 by the lead, from NT-374)
+- **priority / type / role:** P2 / bug / implementer; QA: `qa`
+- **area:** the test files with such calls; possibly `tests/conftest.py`
+- **why:**
+  - NT-374's sharding exposed one. `test_direction_deep_zero_init_starts_the_head_at_the_skip_logit_and_defaults_on`
+    called `tf.random.normal` before any seed. Under `TF_DETERMINISTIC_OPS=1` (set by `import neural_trade`), an
+    unseeded random op raises "Random ops require a seed to be set when determinism is enabled". The test passed in the
+    full suite only because an earlier test on the same worker had set a seed. 67b777bb fixed that one.
+  - The five shards change the order of tests on CI's workers, so others may surface as a red shard with that message.
+    Such a failure is this defect, not the sharding.
+- **acceptance:**
+  1. A scan lists every fast-suite test that fails with that message when it runs first in a fresh process (for
+     example each test file alone), with the command and its log committed.
+  2. Each listed test seeds before its first random op, with no assertion changed; or one autouse fixture seeds TF at
+     the start of every test, if the full fast suite shows that this changes no expected value.
+  3. The scan, run again, lists none.
+- **source:** QA of NT-374 (2026-12-04).
 
 ## Done log
 

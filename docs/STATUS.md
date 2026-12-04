@@ -163,11 +163,11 @@ Not questions: the readings in D-073, D-074 and D-077 are the lead's, and the ow
 0. **Owner gates:** G2 of the hub (walk the "owner's morning" on the published hub and decide P2), and question K, which
    decides NT-326's share bounds.
 1. **Implementer slot, in priority order:**
-   - NT-374 (P1: CI's unit job under 30 minutes; every item's done waits on CI);
-   - NT-355 (P1: cut nt-037's per-step overhead; NT-354 is merged, so `custom_model.py` is free);
+   - NT-374 (P1): merged a569726a (five CI shards, QA PASS); the lead watches five CI runs (criterion 1);
+   - NT-355 (P1, in progress since 2026-12-04 11:05, `implementer-maths` on `nt-355`: cut nt-037's per-step overhead; NT-354 is merged, so `custom_model.py` is free);
    - NT-373 (P2: the probe changes gru_attention's trajectory; it matters for NT-356 and the harness's blame rule);
-   - P2: NT-338, NT-365 and NT-363 (all `preflight.py`, one at a time), NT-358, NT-369, NT-319, NT-320;
-   - P3 follow-ups: NT-359, NT-361, NT-362, NT-364, NT-366, NT-368, NT-371.
+   - P2: NT-338, NT-365 and NT-363 (all `preflight.py`, one at a time), NT-358, NT-369, NT-376, NT-319, NT-320;
+   - P3 follow-ups: NT-359, NT-361, NT-362, NT-364, NT-366, NT-368, NT-371, NT-375.
 2. **Experimenter slot:**
    - NT-329's 9 range tests on a quiet machine (`lr_range_v2`; RUNBOOK "LR range test");
    - NT-356, `grad_share_*` thresholds on probe-on runs: the probe now trains on the GPU; read NT-373 first;
