@@ -6264,7 +6264,8 @@ changes).
 
 **The preflight census dies under host memory pressure, and with `PREFLIGHT: block` that kills the run**
 
-- **status:** in-progress (2026-12-04 17:52): `implementer` (Opus medium) on `nt-365` from 82926fbc, batched with
+- **status:** in-progress (2026-12-04 17:52; stopped 2026-12-04 18:50 by the lead (the machine-memory incident, RUNBOOK "Traps on this machine"); resume after the owner's Visum run; the implementation is committed as e75e7ce6, 2 files
+  in progress): `implementer` (Opus medium) on `nt-365` from 82926fbc, batched with
   NT-381 (the same failure class). Filed 2026-12-04 night by the lead, from NT-354's GPU run and tonight's suites.
 - **priority / type / role:** P2 / bug / implementer
 - **area:** `src/neural_trade/training/preflight.py` (the census subprocesses and how their errors are classified),
@@ -6367,7 +6368,8 @@ changes).
 
 **The indicator layer turns 1e-6 input noise into jumps of about 100 on two channels**
 
-- **status:** in-progress (2026-12-04 18:05): `implementer-maths` (Opus max) on `nt-369` from 172602de. Filed
+- **status:** in-progress (2026-12-04 18:05; stopped 2026-12-04 18:50 by the lead (the machine-memory incident, RUNBOOK "Traps on this machine"); resume after the owner's Visum run): `implementer-maths` (Opus max) on `nt-369`
+  from 172602de; nothing committed yet, 9 files in progress in `D:/Разобрать/nt/nt_369`. Filed
   2026-12-04 night by the lead, from qa-deep on NT-107.
 - **priority / type / role:** P2 / bug / implementer-maths (indicator maths, D-077); QA: qa-deep
 - **area:** `src/neural_trade/models/layers/learnable_indicators.py`, `src/neural_trade/indicators/families.py`, tests
@@ -6815,7 +6817,8 @@ changes).
       among the finite terms, which had inflated them (a false `value_share_high` in the test);
     - no mask: golden 466/466 equal at zero tolerance, a probe-on comparison bit for bit; new tests fail on the base;
       9 mutations caught; fast suite 4141 passed, `-m stability` 46 passed, ruff clean; `train_step` +6 kernel ops.
-  - QA: `qa-deep` on 8711126f, running, with one regression to judge: the screen's `finite` health flag caught a
+  - QA: `qa-deep` on 8711126f (stopped 2026-12-04 18:50 by the lead (the machine-memory incident, RUNBOOK "Traps on this machine"); resume after the owner's Visum run; its `-m stability` passed, 46; its notes in
+    `D:/Разобрать/nt/nt_qa/nt385/`), with one regression to judge: the screen's `finite` health flag caught a
     masked crps or soft_ece step only through the NaN `contrib_*`.
   - Found, not done: NT-387 (P2, the step-mean diagnostics). Notes: `monitor._grad_shares` still drops a non-finite
     share silently (only runs logged before NT-385 can have one); a `pnl_utility` edge case is unreachable.
@@ -6869,7 +6872,9 @@ changes).
 
 **A trading rule with an edge of tens of bps per trade: fewer trades, on large predicted moves (D-084)**
 
-- **status:** todo (filed 2026-12-04 by the lead, from vol_sizing_s1)
+- **status:** in-progress (2026-12-04 18:40; stopped 2026-12-04 18:50 by the lead (the machine-memory incident, RUNBOOK "Traps on this machine"); resume after the owner's Visum run): `experimenter-maths` on `nt388-s1`; the pass rule
+  is committed alone (2b3ec030) before any result, 11 files in progress in `D:/Разобрать/nt/nt_exp_388`. Filed
+  2026-12-04 by the lead, from vol_sizing_s1.
 - **priority / type / role:** P1 / research / experimenter-maths (statistics on runs, D-077)
 - **area:** a funnel stage-1 CPU screen on stored predictions (D-072), `runs/experiments/<name>/`; no `src/` change
 - **why:** vol_sizing_s1 (`runs/experiments/vol_sizing_s1/REPORT.md`). The default strategy's gross edge is 0.48 bps per

@@ -1527,6 +1527,13 @@ included.
   - Under load, run the census tests apart from the suite at `-n 2`.
   - `scripts/golden_run.py` runs the preflight, which starts about 6 census subprocesses of about 2 GB each. Four golden
     verifies at once hit the limit (QA of NT-355, 2026-12-04): run golden verifies one at a time.
+  - **Four agents at once filled C: (2026-12-04, 18:50).** Two implementers, a QA and an experimenter each ran
+    suites, censuses or a golden run. The commit charge reached 85 of 98 GB, the page file grew to about 35 GB, and
+    C: fell to 0.24 GB free, so any program on the machine could start failing. The lead stopped the agents and
+    killed their processes: the commit fell to 32 GB and C: had 17.4 GB free. Since then:
+    - at most two agents run TensorFlow work (suites, censuses, golden runs, training) at once;
+    - before a full suite, a golden run or a census, an agent checks that the commit charge is under 45 GB and that
+      C: has at least 10 GB free (`(Get-PSDrive C).Free/1GB` in PowerShell).
   - GPU studies are hit too: 3 of NT-370's 24 GPU runs trained to the end and then failed in scoring with a
     MemoryError while other agents' suites ran (2026-12-04). A memory guard before each launch (50 GB) reduced
     this but did not prevent it.

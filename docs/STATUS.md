@@ -78,6 +78,18 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 
 ## In progress / blocked
 
+- **Paused for the night (2026-12-04, 18:50):**
+  - Four agents at once took the machine's memory to its limit, and C: fell to 0.24 GB free through the page file
+    (RUNBOOK "Traps on this machine"). The lead stopped them and killed their processes.
+  - The owner asked the Tashkent session for a Visum run tonight (about 4-5 hours, up to about 76 GB). It starts
+    by itself once the memory is free, and that session reports when it ends. Until then, or the morning, nothing
+    of ours runs TensorFlow.
+  - To resume, by `SendMessage` to the same agent (its context is kept):
+    - NT-369's implementer;
+    - NT-365 and NT-381's implementer;
+    - NT-385's qa-deep;
+    - NT-388's experimenter.
+    Each item's BACKLOG line says what is committed and what is in progress.
 - **Running at handoff:** none.
 - **Merged at the end of the night; CI is green on them (the CI line above):**
   - NT-354 (done): the probe trains on the GPU. It took two repairs, after a determinism kernel and then GPU memory; criterion
