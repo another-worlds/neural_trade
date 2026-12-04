@@ -1,0 +1,312 @@
+2026-12-04 06:33:05.500956: I tensorflow/core/platform/cpu_feature_guard.cc:193] This TensorFlow binary is optimized with oneAPI Deep Neural Network Library (oneDNN) to use the following CPU instructions in performance-critical operations:  AVX AVX2
+To enable them in other operations, rebuild TensorFlow with the appropriate compiler flags.
+2026-12-04 06:33:06.309660: W tensorflow/core/common_runtime/gpu/gpu_bfc_allocator.cc:42] Overriding orig_value setting because the TF_FORCE_GPU_ALLOW_GROWTH environment variable is set. Original config value was 0.
+2026-12-04 06:33:06.309724: I tensorflow/core/common_runtime/gpu/gpu_device.cc:1616] Created device /job:localhost/replica:0/task:0/device:GPU:0 with 9404 MB memory:  -> device: 0, name: NVIDIA GeForce RTX 4070 Ti, pci bus id: 0000:01:00.0, compute capability: 8.9
+[scenario monitor_v2_noprobe] cell 1/18 noprobe__f-10__s0 (dev fold -10, seed 0)
+Training on /physical_device:GPU:0
+Starting enhanced model training with extended trend features...
+Dataset length after cleaning: 542880
+Date range after cleaning: 2025-10-01 00:00:00 to 2026-10-12 23:59:00
+Sequences with extended trends: (118288, 60), (118288, 3), Extended: (118288, 3)
+[OK] Limited sequence set from 542801 to 118288 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 118288
+   Train sequences: 43200 (batches/epoch: 43)
+   Val sequences:   30000   Cal sequences: 30000   (purge gap: 80 sequences, fold 1)
+   Test sequences:  14851 (batches: 15)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+2026-12-04 06:33:14.608165: I tensorflow/stream_executor/cuda/cuda_blas.cc:1614] TensorFloat-32 will be used for the matrix multiplication. This will only be logged once.
+TRUNK_INPUT_NORM: statistics of 82 channels from 8192 training windows (std 0.05063..329.6, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 43200 training windows (std 0.2678..1.952)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 30439 masked training windows (15101 up), |w| 0.1113, b -0.01251
+DIRECTION_SKIP_INIT logistic: h1 fitted on 32675 masked training windows (16230 up), |w| 0.1035, b -0.0115
+DIRECTION_SKIP_INIT logistic: h2 fitted on 34103 masked training windows (16944 up), |w| 0.0718, b -0.01086
+[calib] Warm-up forward passes over 2/43 batches (5% of epoch) to build the graph and layer losses before sampling...
+2026-12-04 06:33:19.818102: I tensorflow/stream_executor/cuda/cuda_dnn.cc:384] Loaded cuDNN version 8100
+2026-12-04 06:33:21.054892: E tensorflow/core/platform/windows/subprocess.cc:287] Call to CreateProcess failed. Error code: 2, command: '"ptxas.exe" "--version"'
+2026-12-04 06:33:21.055270: E tensorflow/core/platform/windows/subprocess.cc:287] Call to CreateProcess failed. Error code: 2, command: '"ptxas.exe" "--version"'
+2026-12-04 06:33:21.055280: W tensorflow/stream_executor/gpu/asm_compiler.cc:80] Couldn't get ptxas version string: INTERNAL: Couldn't invoke ptxas.exe --version
+2026-12-04 06:33:21.056921: E tensorflow/core/platform/windows/subprocess.cc:287] Call to CreateProcess failed. Error code: 2, command: '"ptxas.exe" "C:\Users\Step\AppData\Local\Temp\/tempfile-WS028-STP-a048-25788-661c4dc7ef239" "-o" "C:\Users\Step\AppData\Local\Temp\/tempfile-WS028-STP-a048-25788-661c4dc7ef6fa" "-arch=sm_89" "--warn-on-spills"'
+2026-12-04 06:33:21.057037: W tensorflow/stream_executor/gpu/redzone_allocator.cc:314] INTERNAL: Failed to launch ptxas
+Relying on driver to perform ptx compilation. 
+Modify $PATH to customize ptxas location.
+This message will be only logged once.
+[calib] Sampling loss magnitudes over 4/43 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.966030  1.0000 → 0.7441
+  λ_point        med=0.385913  1.0000 → 1.8627
+  λ_long         med=0.485853  1.0000 → 1.4795
+  λ_trend        med=0.608668  0.0000 → 0.0000
+  λ_dir          med=0.691453  1.0000 → 1.0396
+  λ_var          med=1.985198  1.0000 → 0.3621
+  λ_vol          med=0.464856  0.0000 → 0.1000
+  λ_crps         med=0.793835  1.0000 → 0.9055
+  λ_ece          med=0.017260  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=1.022886  0.1000 → 0.1000
+  λ_casimir      med=0.026036  0.1000 → 0.1000
+  λ_hd           med=1.117945  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.718827  d_global=1.0  warmup=2/43  sample=4/43  clamp=[0.1, 20.0]
+Training for 4 epochs...
+Training Progress:   0%|          | 0/4 [00:00<?, ?epoch/s]
+Epoch 1:   0%|          | 0/43 [00:00<?, ?batch/s][A
+Epoch 1:   2%|▏         | 1/43 [00:31<22:17, 31.85s/batch][A
+Epoch 1:   5%|▍         | 2/43 [00:32<09:09, 13.39s/batch][A
+Epoch 1:   7%|▋         | 3/43 [00:32<05:00,  7.51s/batch][A
+Epoch 1:   9%|▉         | 4/43 [00:33<03:04,  4.73s/batch][A
+Epoch 1:  12%|█▏        | 5/43 [00:33<02:00,  3.16s/batch][A
+Epoch 1:  14%|█▍        | 6/43 [00:34<01:22,  2.22s/batch][A
+Epoch 1:  16%|█▋        | 7/43 [00:34<00:58,  1.63s/batch][A
+Epoch 1:  19%|█▊        | 8/43 [00:34<00:43,  1.24s/batch][A
+Epoch 1:  21%|██        | 9/43 [00:35<00:33,  1.03batch/s][A
+Epoch 1:  23%|██▎       | 10/43 [00:35<00:26,  1.26batch/s][A
+Epoch 1:  26%|██▌       | 11/43 [00:36<00:21,  1.47batch/s][A
+Epoch 1:  28%|██▊       | 12/43 [00:36<00:18,  1.69batch/s][A
+Epoch 1:  30%|███       | 13/43 [00:36<00:15,  1.89batch/s][A
+Epoch 1:  33%|███▎      | 14/43 [00:37<00:14,  2.03batch/s][A
+Epoch 1:  35%|███▍      | 15/43 [00:37<00:12,  2.17batch/s][A
+Epoch 1:  37%|███▋      | 16/43 [00:38<00:12,  2.24batch/s][A
+Epoch 1:  40%|███▉      | 17/43 [00:38<00:11,  2.26batch/s][A
+Epoch 1:  42%|████▏     | 18/43 [00:38<00:10,  2.30batch/s][A
+Epoch 1:  44%|████▍     | 19/43 [00:39<00:10,  2.37batch/s][A
+Epoch 1:  47%|████▋     | 20/43 [00:39<00:09,  2.44batch/s][A
+Epoch 1:  49%|████▉     | 21/43 [00:40<00:09,  2.44batch/s][A
+Epoch 1:  51%|█████     | 22/43 [00:40<00:08,  2.40batch/s][A
+Epoch 1:  53%|█████▎    | 23/43 [00:40<00:08,  2.41batch/s][A
+Epoch 1:  56%|█████▌    | 24/43 [00:41<00:07,  2.41batch/s][A
+Epoch 1:  58%|█████▊    | 25/43 [00:41<00:07,  2.37batch/s][A
+Epoch 1:  60%|██████    | 26/43 [00:42<00:07,  2.40batch/s][A
+Epoch 1:  63%|██████▎   | 27/43 [00:42<00:06,  2.37batch/s][A
+Epoch 1:  65%|██████▌   | 28/43 [00:43<00:06,  2.38batch/s][A
+Epoch 1:  67%|██████▋   | 29/43 [00:43<00:05,  2.41batch/s][A
+Epoch 1:  70%|██████▉   | 30/43 [00:43<00:05,  2.44batch/s][A
+Epoch 1:  72%|███████▏  | 31/43 [00:44<00:04,  2.45batch/s][A
+Epoch 1:  74%|███████▍  | 32/43 [00:44<00:04,  2.44batch/s][A
+Epoch 1:  77%|███████▋  | 33/43 [00:45<00:04,  2.48batch/s][A
+Epoch 1:  79%|███████▉  | 34/43 [00:45<00:03,  2.52batch/s][A
+Epoch 1:  81%|████████▏ | 35/43 [00:45<00:03,  2.54batch/s][A
+Epoch 1:  84%|████████▎ | 36/43 [00:46<00:02,  2.45batch/s][A
+Epoch 1:  86%|████████▌ | 37/43 [00:46<00:02,  2.47batch/s][A
+Epoch 1:  88%|████████▊ | 38/43 [00:47<00:02,  2.40batch/s][A
+Epoch 1:  91%|█████████ | 39/43 [00:47<00:01,  2.35batch/s][A
+Epoch 1:  93%|█████████▎| 40/43 [00:47<00:01,  2.41batch/s][A
+Epoch 1:  95%|█████████▌| 41/43 [00:48<00:00,  2.43batch/s][A
+Epoch 1:  98%|█████████▊| 42/43 [00:48<00:00,  2.38batch/s][A
+Epoch 1: 100%|██████████| 43/43 [00:50<00:00,  1.33batch/s][A
+                                                           [ATraining Progress:   0%|          | 0/4 [01:03<?, ?epoch/s, Time: 63.3s | loss=6.8887 val_loss=6.7066]Training Progress:  25%|██▌       | 1/4 [01:03<03:09, 63.28s/epoch, Time: 63.3s | loss=6.8887 val_loss=6.7066]Epoch 0: Indicator params logged to D:\Разобрать\nt\nt_exp_354c\runs\experiments\nt354_gpu_r1\store\scenarios\monitor_v2_noprobe\20261204T013307Z-a5771e4e-874942ce-noprobe__f-10__s0-97af37\indicator_params_history.csv
+
+Epoch 2:   0%|          | 0/43 [00:00<?, ?batch/s][A
+Epoch 2:   2%|▏         | 1/43 [00:00<00:20,  2.03batch/s][A
+Epoch 2:   5%|▍         | 2/43 [00:00<00:20,  2.02batch/s][A
+Epoch 2:   7%|▋         | 3/43 [00:01<00:20,  1.99batch/s][A
+Epoch 2:   9%|▉         | 4/43 [00:02<00:20,  1.94batch/s][A
+Epoch 2:  12%|█▏        | 5/43 [00:02<00:19,  1.93batch/s][A
+Epoch 2:  14%|█▍        | 6/43 [00:03<00:19,  1.93batch/s][A
+Epoch 2:  16%|█▋        | 7/43 [00:03<00:18,  1.93batch/s][A
+Epoch 2:  19%|█▊        | 8/43 [00:04<00:18,  1.86batch/s][A
+Epoch 2:  21%|██        | 9/43 [00:04<00:18,  1.86batch/s][A
+Epoch 2:  23%|██▎       | 10/43 [00:05<00:17,  1.84batch/s][A
+Epoch 2:  26%|██▌       | 11/43 [00:05<00:17,  1.84batch/s][A
+Epoch 2:  28%|██▊       | 12/43 [00:06<00:16,  1.84batch/s][A
+Epoch 2:  30%|███       | 13/43 [00:06<00:16,  1.85batch/s][A
+Epoch 2:  33%|███▎      | 14/43 [00:07<00:15,  1.85batch/s][A
+Epoch 2:  35%|███▍      | 15/43 [00:07<00:15,  1.85batch/s][A
+Epoch 2:  37%|███▋      | 16/43 [00:08<00:14,  1.84batch/s][A
+Epoch 2:  40%|███▉      | 17/43 [00:09<00:14,  1.83batch/s][A
+Epoch 2:  42%|████▏     | 18/43 [00:09<00:13,  1.80batch/s][A
+Epoch 2:  44%|████▍     | 19/43 [00:10<00:13,  1.81batch/s][A
+Epoch 2:  47%|████▋     | 20/43 [00:10<00:12,  1.85batch/s][A
+Epoch 2:  49%|████▉     | 21/43 [00:11<00:11,  1.86batch/s][A
+Epoch 2:  51%|█████     | 22/43 [00:11<00:11,  1.84batch/s][A
+Epoch 2:  53%|█████▎    | 23/43 [00:12<00:10,  1.84batch/s][A
+Epoch 2:  56%|█████▌    | 24/43 [00:12<00:10,  1.82batch/s][A
+Epoch 2:  58%|█████▊    | 25/43 [00:13<00:09,  1.83batch/s][A
+Epoch 2:  60%|██████    | 26/43 [00:13<00:09,  1.83batch/s][A
+Epoch 2:  63%|██████▎   | 27/43 [00:14<00:08,  1.83batch/s][A
+Epoch 2:  65%|██████▌   | 28/43 [00:15<00:08,  1.79batch/s][A
+Epoch 2:  67%|██████▋   | 29/43 [00:15<00:07,  1.81batch/s][A
+Epoch 2:  70%|██████▉   | 30/43 [00:16<00:07,  1.81batch/s][A
+Epoch 2:  72%|███████▏  | 31/43 [00:16<00:06,  1.82batch/s][A
+Epoch 2:  74%|███████▍  | 32/43 [00:17<00:05,  1.84batch/s][A
+Epoch 2:  77%|███████▋  | 33/43 [00:17<00:05,  1.86batch/s][A
+Epoch 2:  79%|███████▉  | 34/43 [00:18<00:04,  1.88batch/s][A
+Epoch 2:  81%|████████▏ | 35/43 [00:18<00:04,  1.91batch/s][A
+Epoch 2:  84%|████████▎ | 36/43 [00:19<00:03,  1.90batch/s][A
+Epoch 2:  86%|████████▌ | 37/43 [00:19<00:03,  1.94batch/s][A
+Epoch 2:  88%|████████▊ | 38/43 [00:20<00:02,  1.90batch/s][A
+Epoch 2:  91%|█████████ | 39/43 [00:20<00:02,  1.92batch/s][A
+Epoch 2:  93%|█████████▎| 40/43 [00:21<00:01,  1.95batch/s][A
+Epoch 2:  95%|█████████▌| 41/43 [00:21<00:01,  1.95batch/s][A
+Epoch 2:  98%|█████████▊| 42/43 [00:22<00:00,  1.97batch/s][A
+Epoch 2: 100%|██████████| 43/43 [00:22<00:00,  2.13batch/s][A
+                                                           [ATraining Progress:  25%|██▌       | 1/4 [01:37<03:09, 63.28s/epoch, Time: 97.8s | loss=6.5908 val_loss=6.5342]Training Progress:  50%|█████     | 2/4 [01:37<01:32, 46.39s/epoch, Time: 97.8s | loss=6.5908 val_loss=6.5342]Epoch 1: Indicator params logged to D:\Разобрать\nt\nt_exp_354c\runs\experiments\nt354_gpu_r1\store\scenarios\monitor_v2_noprobe\20261204T013307Z-a5771e4e-874942ce-noprobe__f-10__s0-97af37\indicator_params_history.csv
+
+Epoch 3:   0%|          | 0/43 [00:00<?, ?batch/s][A
+Epoch 3:   2%|▏         | 1/43 [00:00<00:25,  1.68batch/s][A
+Epoch 3:   5%|▍         | 2/43 [00:01<00:23,  1.77batch/s][A
+Epoch 3:   7%|▋         | 3/43 [00:01<00:21,  1.83batch/s][A
+Epoch 3:   9%|▉         | 4/43 [00:02<00:20,  1.87batch/s][A
+Epoch 3:  12%|█▏        | 5/43 [00:02<00:20,  1.87batch/s][A
+Epoch 3:  14%|█▍        | 6/43 [00:03<00:19,  1.92batch/s][A
+Epoch 3:  16%|█▋        | 7/43 [00:03<00:18,  1.95batch/s][A
+Epoch 3:  19%|█▊        | 8/43 [00:04<00:17,  1.98batch/s][A
+Epoch 3:  21%|██        | 9/43 [00:04<00:16,  2.00batch/s][A
+Epoch 3:  23%|██▎       | 10/43 [00:05<00:16,  1.99batch/s][A
+Epoch 3:  26%|██▌       | 11/43 [00:05<00:15,  2.02batch/s][A
+Epoch 3:  28%|██▊       | 12/43 [00:06<00:14,  2.17batch/s][A
+Epoch 3:  30%|███       | 13/43 [00:06<00:13,  2.27batch/s][A
+Epoch 3:  33%|███▎      | 14/43 [00:06<00:12,  2.35batch/s][A
+Epoch 3:  35%|███▍      | 15/43 [00:07<00:11,  2.40batch/s][A
+Epoch 3:  37%|███▋      | 16/43 [00:07<00:10,  2.46batch/s][A
+Epoch 3:  40%|███▉      | 17/43 [00:08<00:10,  2.50batch/s][A
+Epoch 3:  42%|████▏     | 18/43 [00:08<00:09,  2.51batch/s][A
+Epoch 3:  44%|████▍     | 19/43 [00:08<00:09,  2.54batch/s][A
+Epoch 3:  47%|████▋     | 20/43 [00:09<00:08,  2.56batch/s][A
+Epoch 3:  49%|████▉     | 21/43 [00:09<00:08,  2.55batch/s][A
+Epoch 3:  51%|█████     | 22/43 [00:09<00:08,  2.56batch/s][A
+Epoch 3:  53%|█████▎    | 23/43 [00:10<00:07,  2.56batch/s][A
+Epoch 3:  56%|█████▌    | 24/43 [00:10<00:07,  2.57batch/s][A
+Epoch 3:  58%|█████▊    | 25/43 [00:11<00:07,  2.55batch/s][A
+Epoch 3:  60%|██████    | 26/43 [00:11<00:06,  2.57batch/s][A
+Epoch 3:  63%|██████▎   | 27/43 [00:11<00:06,  2.56batch/s][A
+Epoch 3:  65%|██████▌   | 28/43 [00:12<00:05,  2.58batch/s][A
+Epoch 3:  67%|██████▋   | 29/43 [00:12<00:05,  2.55batch/s][A
+Epoch 3:  70%|██████▉   | 30/43 [00:13<00:05,  2.54batch/s][A
+Epoch 3:  72%|███████▏  | 31/43 [00:13<00:04,  2.51batch/s][A
+Epoch 3:  74%|███████▍  | 32/43 [00:13<00:04,  2.43batch/s][A
+Epoch 3:  77%|███████▋  | 33/43 [00:14<00:04,  2.39batch/s][A
+Epoch 3:  79%|███████▉  | 34/43 [00:14<00:03,  2.40batch/s][A
+Epoch 3:  81%|████████▏ | 35/43 [00:15<00:03,  2.36batch/s][A
+Epoch 3:  84%|████████▎ | 36/43 [00:15<00:02,  2.43batch/s][A
+Epoch 3:  86%|████████▌ | 37/43 [00:16<00:02,  2.43batch/s][A
+Epoch 3:  88%|████████▊ | 38/43 [00:16<00:02,  2.43batch/s][A
+Epoch 3:  91%|█████████ | 39/43 [00:16<00:01,  2.43batch/s][A
+Epoch 3:  93%|█████████▎| 40/43 [00:17<00:01,  2.37batch/s][A
+Epoch 3:  95%|█████████▌| 41/43 [00:17<00:00,  2.35batch/s][A
+Epoch 3:  98%|█████████▊| 42/43 [00:18<00:00,  2.41batch/s][A
+Epoch 3: 100%|██████████| 43/43 [00:18<00:00,  2.67batch/s][A
+                                                           [ATraining Progress:  50%|█████     | 2/4 [02:03<01:32, 46.39s/epoch, Time: 124.0s | loss=6.4626 val_loss=6.5804]Training Progress:  75%|███████▌  | 3/4 [02:03<00:37, 37.14s/epoch, Time: 124.0s | loss=6.4626 val_loss=6.5804]Epoch 2: Indicator params logged to D:\Разобрать\nt\nt_exp_354c\runs\experiments\nt354_gpu_r1\store\scenarios\monitor_v2_noprobe\20261204T013307Z-a5771e4e-874942ce-noprobe__f-10__s0-97af37\indicator_params_history.csv
+
+Epoch 4:   0%|          | 0/43 [00:00<?, ?batch/s][A
+Epoch 4:   2%|▏         | 1/43 [00:00<00:22,  1.86batch/s][A
+Epoch 4:   5%|▍         | 2/43 [00:00<00:19,  2.11batch/s][A
+Epoch 4:   7%|▋         | 3/43 [00:01<00:17,  2.31batch/s][A
+Epoch 4:   9%|▉         | 4/43 [00:01<00:16,  2.39batch/s][A
+Epoch 4:  12%|█▏        | 5/43 [00:02<00:15,  2.47batch/s][A
+Epoch 4:  14%|█▍        | 6/43 [00:02<00:15,  2.44batch/s][A
+Epoch 4:  16%|█▋        | 7/43 [00:02<00:14,  2.47batch/s][A
+Epoch 4:  19%|█▊        | 8/43 [00:03<00:14,  2.47batch/s][A
+Epoch 4:  21%|██        | 9/43 [00:03<00:13,  2.52batch/s][A
+Epoch 4:  23%|██▎       | 10/43 [00:04<00:13,  2.53batch/s][A
+Epoch 4:  26%|██▌       | 11/43 [00:04<00:12,  2.55batch/s][A
+Epoch 4:  28%|██▊       | 12/43 [00:04<00:12,  2.51batch/s][A
+Epoch 4:  30%|███       | 13/43 [00:05<00:11,  2.52batch/s][A
+Epoch 4:  33%|███▎      | 14/43 [00:05<00:11,  2.55batch/s][A
+Epoch 4:  35%|███▍      | 15/43 [00:06<00:10,  2.57batch/s][A
+Epoch 4:  37%|███▋      | 16/43 [00:06<00:10,  2.55batch/s][A
+Epoch 4:  40%|███▉      | 17/43 [00:06<00:10,  2.58batch/s][A
+Epoch 4:  42%|████▏     | 18/43 [00:07<00:09,  2.59batch/s][A
+Epoch 4:  44%|████▍     | 19/43 [00:07<00:09,  2.58batch/s][A
+Epoch 4:  47%|████▋     | 20/43 [00:08<00:08,  2.57batch/s][A
+Epoch 4:  49%|████▉     | 21/43 [00:08<00:08,  2.58batch/s][A
+Epoch 4:  51%|█████     | 22/43 [00:08<00:08,  2.53batch/s][A
+Epoch 4:  53%|█████▎    | 23/43 [00:09<00:07,  2.54batch/s][A
+Epoch 4:  56%|█████▌    | 24/43 [00:09<00:07,  2.56batch/s][A
+Epoch 4:  58%|█████▊    | 25/43 [00:09<00:07,  2.55batch/s][A
+Epoch 4:  60%|██████    | 26/43 [00:10<00:06,  2.56batch/s][A
+Epoch 4:  63%|██████▎   | 27/43 [00:10<00:06,  2.57batch/s][A
+Epoch 4:  65%|██████▌   | 28/43 [00:11<00:05,  2.57batch/s][A
+Epoch 4:  67%|██████▋   | 29/43 [00:11<00:05,  2.57batch/s][A
+Epoch 4:  70%|██████▉   | 30/43 [00:11<00:05,  2.47batch/s][A
+Epoch 4:  72%|███████▏  | 31/43 [00:12<00:05,  2.39batch/s][A
+Epoch 4:  74%|███████▍  | 32/43 [00:12<00:04,  2.38batch/s][A
+Epoch 4:  77%|███████▋  | 33/43 [00:13<00:04,  2.44batch/s][A
+Epoch 4:  79%|███████▉  | 34/43 [00:13<00:03,  2.46batch/s][A
+Epoch 4:  81%|████████▏ | 35/43 [00:14<00:03,  2.43batch/s][A
+Epoch 4:  84%|████████▎ | 36/43 [00:14<00:02,  2.34batch/s][A
+Epoch 4:  86%|████████▌ | 37/43 [00:14<00:02,  2.31batch/s][A
+Epoch 4:  88%|████████▊ | 38/43 [00:15<00:02,  2.33batch/s][A
+Epoch 4:  91%|█████████ | 39/43 [00:15<00:01,  2.36batch/s][A
+Epoch 4:  93%|█████████▎| 40/43 [00:16<00:01,  2.37batch/s][A
+Epoch 4:  95%|█████████▌| 41/43 [00:16<00:00,  2.39batch/s][A
+Epoch 4:  98%|█████████▊| 42/43 [00:17<00:00,  2.38batch/s][A
+Epoch 4: 100%|██████████| 43/43 [00:17<00:00,  2.38batch/s][A
+                                                           [ATraining Progress:  75%|███████▌  | 3/4 [02:28<00:37, 37.14s/epoch, Time: 148.8s | loss=6.2713 val_loss=6.7308]Training Progress: 100%|██████████| 4/4 [02:28<00:00, 32.26s/epoch, Time: 148.8s | loss=6.2713 val_loss=6.7308]Training Progress: 100%|██████████| 4/4 [02:29<00:00, 32.26s/epoch, Completed in 149.1s]                       Training Progress: 100%|██████████| 4/4 [02:29<00:00, 37.27s/epoch, Completed in 149.1s]
+
+=== Indicator Learning Summary ===
+Total epochs tracked: 4
+Parameters logged per epoch: ~430
+CSV saved to: D:\Разобрать\nt\nt_exp_354c\runs\experiments\nt354_gpu_r1\store\scenarios\monitor_v2_noprobe\20261204T013307Z-a5771e4e-874942ce-noprobe__f-10__s0-97af37\indicator_params_history.csv
+Serving the weights of epoch 2 of 4 (val_loss 6.5342): best validation epoch, restored after training (EarlyStopping did not stop the run: 4 epochs ran)
+model_checkpoint wrote the best-on-validation weights to D:\Разобрать\nt\nt_exp_354c\runs\experiments\nt354_gpu_r1\store\scenarios\monitor_v2_noprobe\20261204T013307Z-a5771e4e-874942ce-noprobe__f-10__s0-97af37\weights.h5
+Evaluating enhanced model...
+
+[Diagnostic: Prediction Statistics]
+  h0(10min): pred_mean=17.031794, true_mean=2.933017 | pred_std=16.772179, true_std=125.266106
+         pred_range=[-70.435875, 59.898857], true_range=[-910.960938, 1396.304688]
+  h1(15min): pred_mean=15.331305, true_mean=4.403710 | pred_std=21.133032, true_std=154.362640
+         pred_range=[-101.161263, 70.251282], true_range=[-1300.445312, 1445.789062]
+  h2(20min): pred_mean=31.593702, true_mean=5.876105 | pred_std=35.208897, true_std=178.477325
+         pred_range=[-105.824471, 129.549149], true_range=[-1412.484375, 1301.375000]
+
+Fitting CalibrationPipeline on the calibration split...
+CalibrationPipeline: fitting on 30000 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 1.3901
+  TemperatureScaler [h1]: T = 1.3234
+  TemperatureScaler [h2]: T = 1.0456
+Delta shrinkage (least-squares scale of the price heads on this block): h0 0.024, h1 0.135, h2 0.048
+
+[2/2] Conformal regressors (price delta intervals, scale=realized_vol)...
+ConformalRegressor: fitted on 30000 samples, median score = 0.5623
+  [h0] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 232.19 raw units
+ConformalRegressor: fitted on 30000 samples, median score = 0.5601
+  [h1] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 280.58 raw units
+ConformalRegressor: fitted on 30000 samples, median score = 0.5588
+  [h2] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 320.49 raw units
+
+CalibrationPipeline: fitting complete.
+  [test] h0: conformal coverage@90 = 0.892 (target >= 0.90), mean width = 346.26 raw units, T = 1.390
+  [test] h1: conformal coverage@90 = 0.884 (target >= 0.90), mean width = 418.43 raw units, T = 1.323
+  [test] h2: conformal coverage@90 = 0.879 (target >= 0.90), mean width = 477.94 raw units, T = 1.046
+Dataset length after cleaning: 542880
+Date range after cleaning: 2025-10-01 00:00:00 to 2026-10-12 23:59:00
+[scenario monitor_v2_noprobe] noprobe__f-10__s0 done in 261.8 s -> D:\Разобрать\nt\nt_exp_354c\runs\experiments\nt354_gpu_r1\store\scenarios\monitor_v2_noprobe\20261204T013307Z-a5771e4e-874942ce-noprobe__f-10__s0-97af37 (net Sharpe 1.4859335971040522, trades 404.0)
+[scenario monitor_v2_noprobe] stopped after 1 cells (max_cells); 17 pending: run the same command again to resume
+{
+  "scenario": "monitor_v2_noprobe",
+  "store": "D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_354c\\runs\\experiments\\nt354_gpu_r1\\store",
+  "index": "D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_354c\\runs\\experiments\\nt354_gpu_r1\\store\\index.sqlite",
+  "n_cells": 18,
+  "skipped": [],
+  "ran": [
+    {
+      "cell": "noprobe__f-10__s0",
+      "status": "done",
+      "run_dir": "D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_354c\\runs\\experiments\\nt354_gpu_r1\\store\\scenarios\\monitor_v2_noprobe\\20261204T013307Z-a5771e4e-874942ce-noprobe__f-10__s0-97af37"
+    }
+  ],
+  "failed": [],
+  "pending": [
+    "noprobe__f-10__s1",
+    "noprobe__f-6__s0",
+    "noprobe__f-6__s1",
+    "noprobe__f-2__s0",
+    "noprobe__f-2__s1",
+    "noprobe__f-8__s0",
+    "noprobe__f-8__s1",
+    "noprobe__f-4__s0",
+    "noprobe__f-4__s1",
+    "noprobe__f-9__s0",
+    "noprobe__f-9__s1",
+    "noprobe__f-5__s0",
+    "noprobe__f-5__s1",
+    "noprobe__f-3__s0",
+    "noprobe__f-3__s1",
+    "noprobe__f-7__s0",
+    "noprobe__f-7__s1"
+  ]
+}

@@ -1,0 +1,45 @@
+# NT-354 repair round 1, criterion 5 re-run: a copy of configs/scenarios/monitor_v2.yaml with EPOCHS cut 14 -> 4 in both cells (the lead's brief).
+# NT-333 (D-074): the runs that calibrate the training monitor's thresholds v2 (configs/monitor_thresholds_v2.yaml).
+# SPEC: runs/experiments/monitor_v2/SPEC.md (fixed before any GPU time).
+#
+# The default network since NT-323 (D-073's hygiene bundle; configs/default.yaml, no network override) on the Binance
+# timed layout of acc_recheck_binance and funnel_night_v1 (train 30 days, val and cal 30,000 bars, OOS 14,851 bars,
+# batch 1024, 43 steps per epoch, at most 14 epochs), every cell with the per-term gradient probe on at its default
+# cadence (PROBE_EVERY 50), so that grad_share_low/high get calibration values. The live monitor runs on v1 and writes
+# alarms.jsonl, steps.jsonl and probe.jsonl into each cell.
+#
+# Folds: acc_recheck_binance's original fold starts (30.9 days apart). The 9 dev folds -10..-2 run, listed in an
+# interleaved order so that a stop by the budget rule (SPEC "Budget") still spans the year; fold -1 (the engine's test
+# fold) is not run. Seeds 0 and 1. The engine runs folds in this order, seeds inside each fold.
+#
+# CSV_PATH is absolute so the scenario runs from the pinned worktree.
+schema_version: 1
+name: monitor_v2
+description: "NT-333: hygiene-default cells with the gradient probe on, Binance timed layout, 9 dev folds x 2 seeds, for monitor thresholds v2."
+base_config: D:/Разобрать/nt/nt_exp_354c/configs/default.yaml
+overrides:
+  CSV_PATH: D:/Разобрать/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv
+  FOLD_LAYOUT: timed
+  TRAIN_MINUTES: 43200
+  VAL_MINUTES: 30000
+  CAL_MINUTES: 30000
+  TEST_MINUTES: 14851
+  FOLD_STARTS: ["2025-10-17T09:15:00", "2025-11-17T07:48:00", "2025-12-18T06:21:00", "2026-01-18T04:54:00",
+                "2026-02-18T03:27:00", "2026-03-21T02:00:00", "2026-04-21T00:33:00", "2026-05-21T23:06:00",
+                "2026-06-21T21:39:00", "2026-07-22T20:12:00"]
+  N_FOLDS: 10
+  SHUFFLE_BUFFER: 0
+  BATCH_SIZE: 1024
+  EPOCHS: 4
+  # NT-333 (D-081): the live monitor of these cells ran on v1 (above), which the study compares with v2; pinned now
+  # that Config.MONITOR_THRESHOLDS defaults to v2. Not part of a cell's resume identity.
+  MONITOR_THRESHOLDS: v1
+variants:
+  probe: {PROBE_GRADIENTS: true, PROBE_EVERY: 50}
+folds: [-10, -6, -2, -8, -4, -9, -5, -3, -7]
+seeds: [0, 1]
+strategy: {name: calibrated_quantile, params: {}}
+backtest: {}
+run:
+  calibrate: true
+  save_artifacts: false
