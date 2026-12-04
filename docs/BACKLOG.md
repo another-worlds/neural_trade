@@ -5805,7 +5805,14 @@ changes).
     2. A CPU test asserts the bound on the loop's parallel iterations, and the earlier tests stay.
     3. The GPU cell decides: two probed steps pass, with the probed and unprobed step times reported.
     - If it fails a third time, the item goes to the owner.
-  - **Repair round 2 (the second this session):** the same `implementer-maths`, from nt-354c.
+  - **Repair round 2 done** (the same `implementer-maths`; nt-354c e5a3b8ff, code fa8473e1, pushed):
+    - the row loop runs with `parallel_iterations=1`;
+    - a test reads the traced loop's attribute and fails on a5771e4e (10 == 1);
+    - probe off, the graphs are identical; golden equal; the values still within 2.1e-6;
+    - targeted tests 20 passed; `-m stability` 38 passed.
+    - CPU probed step 9.02 s against 7.26 s in round 1, because the rows no longer run in parallel.
+  - **The decisive GPU cell is running** (`experimenter`, cap 25 GPU-min). If it fails a third time, the item goes to
+    the owner.
 - **priority / type / role:** P1 / bug / implementer-maths (the training step, D-077); QA: qa-deep
 - **area:** `src/neural_trade/training/custom_model.py` (the probe's cadence, about line 816), tests
 - **why:**
@@ -5904,8 +5911,19 @@ changes).
       - the default stays v2, and golden is equal.
     - The step-detector gap is confirmed (P2).
     - New P2s on v2: NT-370.
-  - **The lead waits for the GPU injection** (full block, 40 epochs, no early stopping; `experimenter`, running) before
-    ruling on criterion 1. The criterion is not re-scoped after results.
+  - **The GPU injection** (`experimenter`, ~183k tokens, about 23 of 30 GPU-min;
+    `runs/experiments/nt357_full_overfit/REPORT.md`, written by the lead from the experimenter's text):
+    - the reference layout's full block, 40 epochs, early stopping off;
+    - under v3, `val_far_below_baseline` first fires at epoch 11 (0.258) and `gap_growth` at epoch 12 (0.624); under
+      v2 they fire at 16 and 34;
+    - with the default early stopping (epoch 9) neither fires.
+    - **qa-deep's own replay** of the stored run, with code independent of the repo's, confirms every number
+      (`D:/Разобрать/nt/nt_qa/nt357/gpu/replay_gpu.log`). Its written verdict could not be delivered: a stray
+      background shell kept the agent waiting, and the lead stopped it.
+  - **Criterion 1 is met on both halves.** The val_far half rests on one seed and one fold, post hoc after the two
+    pre-registered injections; that is stated here and in the REPORT.
+  - **Merged** as 6c970430 with its GPU evidence. **Done when the final suites and CI pass.** v3 stays opt-in; making it
+    the default is a later decision.
 - **priority / type / role:** P2 / feature / implementer-maths (detector maths, D-077); QA: qa-deep
 - **area:** `src/neural_trade/training/monitor.py`, a new frozen thresholds file if a value changes, tests
 - **depends on:** NT-333's implementer part (the same files)
