@@ -9,6 +9,8 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
   editable install points at the deleted `D:/nt` path, so every command sets `PYTHONPATH=<checkout>/src` (question A).
 - **CI:** green on e874e82e (run 47247184981, NT-329 merged) and 5d45614d (run 47237805130); the final push's run is
   pending at handoff.
+- **Final suites on fa61730e** (NT-329 and NT-357 merged): fast 4111 passed; slow 63 passed plus 30 census, and one
+  load flake that passes alone (NT-337's kind). NT-354, merged after, ran its slow probe tests on its branch.
 - **The batch's suites on 5d45614d** (`D:/Разобрать/nt/nt_qa/night_1204/`): fast suite 4036 passed; slow suite 64 passed
   plus 30 census tests (D-059); ruff clean. Golden: refactors now verify against the wide record `golden_nt312.npz`.
 - **Model quality** (unchanged tonight): the default network is the hygiene bundle (D-073). Its direction is level with a

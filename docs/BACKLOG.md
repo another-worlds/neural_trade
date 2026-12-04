@@ -5140,7 +5140,7 @@ changes).
 
 **`val_loss` takes one of two float32 values from process to process: fix the summation order of the validation total**
 
-- **status:** todo
+- **status:** todo Evidence 2026-12-04: `test_experiment_engine.py::test_a_real_scenario_trains_scores_and_resumes_through_the_cli` compares two trainings of one scenario. It failed once in the slow suite at -n 8 on fa61730e (`D:/Разобрать/nt/nt_qa/night_1204/slow_fa61730e.log`) and passed alone on 31c0c791 (`rerun_engine_test.log`); it passed in the slow suites on 03f3e033 and 5d45614d.
 - **priority / type / role:** P3 / bug / implementer (QA escalated: loss code)
 - **area:** `src/neural_trade/losses/functions.py` (the summed `total`, around line 971), `CustomTrainModel.test_step`;
   the tests that compare `val_loss` bitwise across runs (`tests/test_screen.py:752`, `:791`) and the probe test's 4-ULP
@@ -5947,8 +5947,9 @@ changes).
       background shell kept the agent waiting, and the lead stopped it.
   - **Criterion 1 is met on both halves.** The val_far half rests on one seed and one fold, post hoc after the two
     pre-registered injections; that is stated here and in the REPORT.
-  - **Merged** as 6c970430 with its GPU evidence. **Done when the final suites and CI pass.** v3 stays opt-in; making it
-    the default is a later decision.
+  - **Merged** as 6c970430 with its GPU evidence. Final suites on fa61730e: fast 4111 passed; slow 63 passed plus 30
+    census, and 1 load flake that passes alone (NT-337). **Done when CI is green on the final push.** v3 stays opt-in;
+    making it the default is a later decision.
 - **priority / type / role:** P2 / feature / implementer-maths (detector maths, D-077); QA: qa-deep
 - **area:** `src/neural_trade/training/monitor.py`, a new frozen thresholds file if a value changes, tests
 - **depends on:** NT-333's implementer part (the same files)
