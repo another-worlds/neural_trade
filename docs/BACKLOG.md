@@ -402,7 +402,7 @@ changes).
 | [NT-370](#nt-370) | P2 | bug | experimenter-maths | in-progress | Monitor v2's false-alarm rate out of sample: `p_up_collapsed` on the reference layout, and the k = 0 rule on held-out cells |
 | [NT-371](#nt-371) | P3 | bug | implementer | todo | Checked readers: name the run when the data file is missing; the remaining unchecked readers (P3) |
 | [NT-372](#nt-372) | P3 | test | implementer-maths | todo | LR range test: three boundary tests, a non-numeric edge, the median's definition (P3) |
-| [NT-373](#nt-373) | P2 | bug | implementer-maths | todo | With the probe on, gru_attention's training leaves the probe-off trajectory after the first probed step |
+| [NT-373](#nt-373) | P2 | bug | implementer-maths | in-progress | With the probe on, gru_attention's training leaves the probe-off trajectory after the first probed step |
 | [NT-374](#nt-374) | P1 | infra | implementer | in-progress | CI's unit job runs close to its 60-minute limit: one push was cancelled by the timeout |
 | [NT-375](#nt-375) | P3 | polish | implementer | todo | The shard table's refresh tool lives in a run folder and does not write the workflow's format; the coverage job does not count its data files |
 | [NT-376](#nt-376) | P2 | bug | implementer | todo | Some tests use TF random ops before any seed and pass only after another test has seeded their worker |
@@ -6376,7 +6376,8 @@ changes).
 
 **With the probe on, gru_attention's training leaves the probe-off trajectory after the first probed step**
 
-- **status:** todo (filed 2026-12-04 by the lead, from qa-deep on NT-354; older than NT-354)
+- **status:** in-progress (2026-12-04 14:25): `implementer-maths` (Opus max) on `nt-373` from the lead's local
+  c4808b5a, which includes NT-355. Filed 2026-12-04 by the lead, from qa-deep on NT-354; older than NT-354.
 - **priority / type / role:** P2 / bug / implementer-maths (the training step, D-077); QA: qa-deep
 - **area:** `src/neural_trade/training/custom_model.py` (`_run_gradient_probe`), the stability harness's "failed" mode,
   tests
