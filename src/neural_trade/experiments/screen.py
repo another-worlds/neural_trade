@@ -42,6 +42,15 @@ WINDOW_NORMALIZER, FOLD_INDEX, BATCH_SIZE, ...) may still vary trial to trial. `
 switches the pre-training loss-weight calibration pass (``training.lambda_calibration.calibrate_loss_weights``)
 on or off, same as a scenario's ``run.calibrate``.
 
+Every trial runs the training preflight before its first step (NT-338, D-074; ``training/preflight.py``), as
+``train_and_evaluate`` does: the effective-configuration check (the trial's requested Config against what its model
+and optimizers hold, after calibration and ``ABLATE_LAMBDAS``; in a reused-graph group this checks the per-trial reset)
+and the knob census (cached, and shared by the trials that differ only in continuous values: about one cold census per
+structural group). The mathematics at initialisation (NT-326) are not run: see :data:`SCREEN_MATHS_SKIPPED`. The row's
+``preflight`` holds the outcome. Under ``PREFLIGHT: block`` (the default) a violation stops the trial before training:
+its row is ``passed: false`` with the findings as reasons and no health numbers; under ``warn`` it trains and the row
+fails with the same reasons.
+
 Health numbers (all finite, ``nonfinite_grad_steps``, the max and mean of the per-logged-step
 ``grad_global_norm``, the share of logged steps at or above ``GRAD_CLIP_NORM``, the training loss's
 first-to-last-epoch drop, the final validation loss, and each loss term's share of the final total)
@@ -154,6 +163,15 @@ CONTINUOUS_FIELDS = (
 # many times `fit()` is called.
 _STRUCTURAL_IGNORE = frozenset(CONTINUOUS_FIELDS) | {"SEED", "DATA_END", "EPOCHS",
                                                      "SEEDED_STOCHASTIC_LAYERS"}
+
+#: Why a screen trial's preflight leaves out the mathematics at initialisation (NT-326), recorded in every row's
+#: ``preflight.maths_skipped`` (NT-338). They are measured at each configuration's exact values, in two CPU subprocesses
+#: of about 25-35 s at the reference config (the default.yaml census of 2026-12-04, runs/impl_logs/nt-338/), about a
+#: screen trial's own training time, and a screen's trials vary continuous values, so each trial would pay them.
+SCREEN_MATHS_SKIPPED = ("not run in a screen trial: the mathematics at initialisation (NT-326) are measured at each "
+                        "configuration's exact values, about 25-35 s of CPU at the reference config, about a screen "
+                        "trial's own training time, and a screen varies those values from trial to trial; the "
+                        "effective-configuration check and the knob census ran (NT-338)")
 
 
 def structural_key(cfg: Config) -> str:
@@ -948,6 +966,35 @@ def _fit_direction_skip(cfg: Config, base_model, prepared: _PreparedTrial) -> No
     fit_direction_skip(base_model, cfg, prepared.X_train, prepared.y_train, prepared.last_close_train)
 
 
+def preflight_summary(record: Mapping[str, Any]) -> Dict[str, Any]:
+    """What a screen row keeps of a preflight record (NT-338): the mode, the verdict, the census's status and cache
+    state, why the maths did not run, the effective check's size, every finding, and the cost. The per-field rows of
+    the effective check stay out (a screen writes no ``preflight.json``)."""
+    census = record.get("census") or {}
+    effective = record.get("effective_config") or {}
+    return {"mode": record.get("mode"), "ran": record.get("ran", True), "passed": record.get("passed"),
+            "census": {k: census[k] for k in ("status", "cached", "key", "knobs", "shared_from", "reason")
+                       if k in census},
+            "maths_skipped": record.get("maths_skipped"),
+            "effective_fields": effective.get("checked_fields"), "warnings": record.get("warnings", 0),
+            "findings": list(record.get("findings") or []), "seconds": record.get("seconds")}
+
+
+def _screen_preflight(cfg: Config, requested: Mapping[str, Any], model, optimizer_pair, callbacks,
+                      calib_result: Optional[Mapping[str, Any]], calibrate: bool) -> Dict[str, Any]:
+    """The training preflight of one screen trial (NT-338), where ``train_and_evaluate`` runs it: after the model, the
+    optimizers, the loss-weight calibration, ``ABLATE_LAMBDAS`` and the callbacks exist, before the first step. The
+    effective-configuration check and the knob census; not the mathematics (:data:`SCREEN_MATHS_SKIPPED`). Returns the
+    row's summary (:func:`preflight_summary`); under ``PREFLIGHT: block`` a violation raises ``PreflightError``, which
+    carries the record."""
+    from neural_trade.training import preflight
+
+    record = preflight.gate(cfg, requested, model, optimizer_pair, run_context=None, callbacks=callbacks,
+                            calib_lambdas=calib_result, calibrated=bool(calibrate), trains=True, maths=False,
+                            maths_skipped=SCREEN_MATHS_SKIPPED)
+    return preflight_summary(record)
+
+
 def _prepare_trial_data(cfg: Config, cache: Dict[str, Any]) -> _PreparedTrial:
     """Load (cached by :func:`data_key`), window (cached) and split/scale/normalise (per trial,
     cheap) ``cfg``'s data, and build its train/val ``tf.data.Dataset``s. Shared by the fresh
@@ -991,8 +1038,10 @@ def _run_trial_light(cfg: Config, cache: Dict[str, Any], *, calibrate: bool,
     cached-or-not data load), ``prep_s`` (windowing, cached-or-not, plus the per-trial
     split/scale/normalise), ``build_s`` (``Models.build`` + optimizers + compile only), ``train_s``
     (``fit``), ``score_s`` (health + direction AUC) and ``epoch_s`` (a list of per-epoch wall-clock
-    seconds, :class:`_EpochTimer`)."""
+    seconds, :class:`_EpochTimer`). ``health["preflight"]`` is the trial's preflight (:func:`_screen_preflight`;
+    :func:`run_trial` moves it to the row); a blocking violation raises ``PreflightError`` before training."""
     from neural_trade.registries.models import Models
+    from neural_trade.training import preflight
     from neural_trade.training.custom_model import CustomTrainModel
     from neural_trade.training.lambda_calibration import calibrate_loss_weights
     from neural_trade.training.lambdas import ablate
@@ -1003,6 +1052,7 @@ def _run_trial_light(cfg: Config, cache: Dict[str, Any], *, calibrate: bool,
     # Forced here, not only in ScreenSpec.base() (QA repair round 1): a `cfg` built any other way
     # (a test, a direct call) must still get a resettable dropout/noise stream - see training/reset.py.
     cfg = cfg.copy(SEEDED_STOCHASTIC_LAYERS=True)
+    requested = preflight.requested_of(cfg)   # NT-338: the trial as requested, before anything is built
     seed_everything(int(cfg.SEED))
     # NT-074: trainer.py and Predictor already set this per run (utils/seeding.py); screen.py never
     # did, so every screen trial built its graph under Grappler's default arithmetic_optimization
@@ -1042,9 +1092,15 @@ def _run_trial_light(cfg: Config, cache: Dict[str, Any], *, calibrate: bool,
     custom_model.compile(optimizer=optimizer_pair.main)
     t_build = time.perf_counter() - t2
 
-    t3 = time.perf_counter()
     sampler = _GradNormSampler(cfg.GRAD_CLIP_NORM, clip_skip_epochs=clip_skip_epochs)
     epoch_timer = _EpochTimer()
+    try:
+        pf_summary = _screen_preflight(cfg, requested, custom_model, optimizer_pair, [sampler, epoch_timer],
+                                       calib_result, calibrate)
+    except preflight.PreflightError:
+        tf.keras.backend.clear_session()   # as after a trained trial: the next trial builds into a clean session
+        raise
+    t3 = time.perf_counter()
     history = custom_model.fit(train_ds, validation_data=val_ds, epochs=int(cfg.EPOCHS),
                                callbacks=[sampler, epoch_timer], verbose=0)
     t_train = time.perf_counter() - t3
@@ -1052,6 +1108,7 @@ def _run_trial_light(cfg: Config, cache: Dict[str, Any], *, calibrate: bool,
     t4 = time.perf_counter()
     health = _health_from_history(history, sampler, cfg, custom_model)
     _note_calib_failure(health, calib_result)
+    health["preflight"] = pf_summary
     auc = _direction_auc(custom_model, val_block, cfg, target_scaler)
     t_score = time.perf_counter() - t4
     tf.keras.backend.clear_session()
@@ -1146,6 +1203,7 @@ class _TrialGroup:
         trial on, not in ``build_s`` being zero (docs/RUNBOOK.md 'Screen mode' has the measured
         numbers)."""
         from neural_trade.registries.models import Models
+        from neural_trade.training import preflight
         from neural_trade.training.lambda_calibration import calibrate_loss_weights
         from neural_trade.training.lambdas import ablate
         from neural_trade.training.reset import reset_stateful_rngs, seeded_stochastic_layers
@@ -1154,6 +1212,7 @@ class _TrialGroup:
         # Forced here too (QA repair round 1): see _run_trial_light's identical comment.
         cfg = cfg.copy(SEEDED_STOCHASTIC_LAYERS=True)
         assert structural_key(cfg) == self.key, "run_one called with a config outside this group"
+        requested = preflight.requested_of(cfg)   # NT-338: the trial as requested, before anything is reset
         seed_everything(int(cfg.SEED))
         set_arithmetic_rewrite(cfg)  # NT-074: explicit per trial too (global option; defence in depth).
         prepared = _prepare_trial_data(cfg, cache)
@@ -1168,6 +1227,10 @@ class _TrialGroup:
         self._reset_optimizer(self.optimizer_pair.main)
         self._reset_optimizer(self.optimizer_pair.indicator)
         self._reset_continuous(cfg)
+        # NT-338: the model holds THIS trial's Config. Its continuous values live in variables (reset above) and its
+        # structural ones equal the group's, so nothing it reads changes; the preflight's effective-configuration
+        # check then compares the trial's request with what the model holds, not with the group's first trial.
+        self.custom_model.config = cfg
         pred_scale = np.std(prepared.y_train) if np.std(prepared.y_train) > 0 else 1.0
         pred_mean = np.mean(prepared.y_train)
         self.custom_model.pred_scale.assign(float(pred_scale))
@@ -1179,9 +1242,11 @@ class _TrialGroup:
             ablate(self.custom_model, cfg.ABLATE_LAMBDAS)
         t_build = time.perf_counter() - t2
 
-        t3 = time.perf_counter()
         sampler = _GradNormSampler(cfg.GRAD_CLIP_NORM, clip_skip_epochs=clip_skip_epochs)
         epoch_timer = _EpochTimer()
+        pf_summary = _screen_preflight(cfg, requested, self.custom_model, self.optimizer_pair, [sampler, epoch_timer],
+                                       calib_result, calibrate)
+        t3 = time.perf_counter()
         history = self.custom_model.fit(prepared.train_ds, validation_data=prepared.val_ds,
                                         epochs=int(cfg.EPOCHS), callbacks=[sampler, epoch_timer], verbose=0)
         t_train = time.perf_counter() - t3
@@ -1189,6 +1254,7 @@ class _TrialGroup:
         t4 = time.perf_counter()
         health = _health_from_history(history, sampler, cfg, self.custom_model)
         _note_calib_failure(health, calib_result)
+        health["preflight"] = pf_summary
         auc = _direction_auc(self.custom_model, prepared.val_block, cfg, prepared.target_scaler)
         t_score = time.perf_counter() - t4
         return health, auc, {"load_s": prepared.load_s, "prep_s": prepared.prep_s, "build_s": t_build,
@@ -1445,14 +1511,34 @@ def run_trial(trial: Trial, spec: ScreenSpec, cache: Dict[str, Any],
     return value) forces ``passed: false`` the same way, regardless of ``rules:`` - the trial trained
     with restored, uncalibrated lambdas, never the calibrated ones the screen meant to measure, so it
     must not rank or pass alongside an ordinary trial (``experiments.scorer.score_result`` refuses the
-    same failure for the engine's own training path)."""
+    same failure for the engine's own training path).
+
+    The trial's training preflight (NT-338, :func:`_screen_preflight`) goes to the row's ``preflight``. A violation
+    under ``PREFLIGHT: block`` stops the trial before training (``PreflightError``): the row is ``passed: false``, its
+    reasons are the violations, and it has no health numbers. A violation under ``warn`` trains the trial and fails
+    its row with the same reasons."""
+    from neural_trade.training.preflight import PreflightError
+
     t0 = time.perf_counter()
-    if trainer is not None:
-        health, auc, timings = trainer(trial.config, cache, calibrate=spec.run.calibrate)
-    else:
-        clip_skip_epochs = spec.effective_clip_skip_epochs(int(trial.config.EPOCHS))
-        health, auc, timings = _run_trial_light(trial.config, cache, calibrate=spec.run.calibrate,
-                                                clip_skip_epochs=clip_skip_epochs)
+    try:
+        if trainer is not None:
+            health, auc, timings = trainer(trial.config, cache, calibrate=spec.run.calibrate)
+        else:
+            clip_skip_epochs = spec.effective_clip_skip_epochs(int(trial.config.EPOCHS))
+            health, auc, timings = _run_trial_light(trial.config, cache, calibrate=spec.run.calibrate,
+                                                    clip_skip_epochs=clip_skip_epochs)
+    except PreflightError as exc:
+        summary = preflight_summary(exc.record or {"passed": False, "findings": []})
+        violations = [f for f in summary["findings"] if f.get("level", "violation") == "violation"]
+        reasons = [f"preflight blocked the trial before training: [{f.get('kind')}] {f.get('message')}"
+                   for f in violations] or [f"preflight blocked the trial before training: {exc}"]
+        row = {"schema_version": SCHEMA_VERSION, "screen": spec.name, "trial_key": trial.key,
+               "trial_index": trial.index, "source": trial.source, "config_diff": trial.params,
+               "data_end": trial.data_end, "seed": trial.seed, "health": {}, "direction_auc": {}, "timings": {},
+               "passed": False, "reasons": reasons, "wall_s": time.perf_counter() - t0,
+               "variance_context": bool(trial.config.VARIANCE_CONTEXT), "preflight": summary}
+        return _sanitize_nonfinite(row)[0]
+    pf_summary = health.pop("preflight", None) if isinstance(health, dict) else None
     passed, reasons = apply_rules(health, spec.rules)
     if health.get("calib_failed"):
         passed = False
@@ -1460,12 +1546,19 @@ def run_trial(trial: Trial, spec: ScreenSpec, cache: Dict[str, Any],
         reasons = list(reasons) + [
             f"loss-weight calibration failed (CALIB_MODE={health.get('calib_mode', '?')}): "
             f"{_err.get('type', 'Error')}: {_err.get('message', '?')}"]
+    if pf_summary is not None and pf_summary.get("passed") is False:   # PREFLIGHT: warn trained on its violations
+        passed = False
+        reasons = list(reasons) + [
+            f"preflight (PREFLIGHT: {pf_summary.get('mode')}, trained anyway): [{f.get('kind')}] {f.get('message')}"
+            for f in pf_summary.get("findings", []) if f.get("level", "violation") == "violation"]
     row = {"schema_version": SCHEMA_VERSION, "screen": spec.name, "trial_key": trial.key,
           "trial_index": trial.index, "source": trial.source, "config_diff": trial.params,
           "data_end": trial.data_end, "seed": trial.seed, "health": health, "direction_auc": auc,
           "timings": timings, "passed": passed, "reasons": reasons, "wall_s": time.perf_counter() - t0,
           # NT-331: whether this trial trained with the variance-context channels (Config default: on, D-073)
           "variance_context": bool(trial.config.VARIANCE_CONTEXT)}
+    if pf_summary is not None:
+        row["preflight"] = pf_summary
     row, nonfinite_paths = _sanitize_nonfinite(row)
     if nonfinite_paths:
         row["passed"] = False

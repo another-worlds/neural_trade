@@ -1,0 +1,28 @@
+HEAD a0fa4631c98818c18848cb1ae6bdad3c9e3909f5; src unchanged since a0fa4631: 
+Fri Dec  4 16:11:15     2026
+  [h0] coverage @ alpha=0.10: 0.903 (target >= 0.90),  mean half-width 175.34 raw units
+ConformalRegressor: fitted on 360 samples, median score = 0.5775
+  [h1] coverage @ alpha=0.10: 0.903 (target >= 0.90),  mean half-width 229.39 raw units
+ConformalRegressor: fitted on 360 samples, median score = 0.6191
+  [h2] coverage @ alpha=0.10: 0.903 (target >= 0.90),  mean half-width 306.53 raw units
+
+CalibrationPipeline: fitting complete.
+  [test] h0: conformal coverage@90 = 0.886 (target >= 0.90), mean width = 699.58 raw units, T = 1.960
+  [test] h1: conformal coverage@90 = 0.908 (target >= 0.90), mean width = 915.25 raw units, T = 1.336
+  [test] h2: conformal coverage@90 = 0.942 (target >= 0.90), mean width = 1223.03 raw units, T = 1.599
+[golden] setup wide: compared 466 arrays; missing=[] extra=[]
+   ok   calib_lambda/lambda_casimir                   max|diff|=0
+   ok   calib_lambda/lambda_crps                      max|diff|=0
+   ok   calib_lambda/lambda_dir                       max|diff|=0
+   ok   calib_lambda/lambda_extended_trend            max|diff|=0
+   ok   calib_lambda/lambda_hd                        max|diff|=0
+   ok   calib_lambda/lambda_ife                       max|diff|=0
+   ok   calib_lambda/lambda_long                      max|diff|=0
+   ok   calib_lambda/lambda_point                     max|diff|=0
+   ok   calib_lambda/lambda_short                     max|diff|=0
+   ok   calib_lambda/lambda_soft_ece                  max|diff|=0
+   ok   calib_lambda/lambda_t_perp                    max|diff|=0
+   ok   calib_lambda/lambda_var                       max|diff|=0
+   by prefix (ok, fail): calib_lambda=14/0, calibrated=3/0, coverage=3/0, hist=375/0, period=54/0, pred=9/0, split=5/0, temperature=3/0
+{"golden_equal": true, "n_fail": 0, "n_missing": 0}
+Fri Dec  4 16:12:58     2026

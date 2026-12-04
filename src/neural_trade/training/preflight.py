@@ -14,35 +14,47 @@ run directory (``docs/RUNBOOK.md`` "Preflight: reading preflight.json").
    ``ABLATE_LAMBDAS``.
 2. **Every knob has an effect** (:func:`census`, in a CPU subprocess). A knob is a tunable field (and any field
    declared ``knob=True``, ``core/config.py``). On a fixed, seeded tiny batch each knob is moved (x1.5, the
-   next choice, flipped) and three observables are compared with the baseline, cheapest first: (a) the initial
-   loss terms and the weight signature; (b) the gradient norms; (c) the parameter updates of a fixed gradient
-   sequence through the variant's own optimizers (so a learning rate, a momentum or a decay shows). A knob that
-   changes none of them fails unless Config declares it inactive in this configuration with a reason
-   (``inactive_when``); a declaration that the census contradicts also fails. The census runs in a subprocess so
-   that nothing is built in the training process: the real model's initial weights, the Keras name counters and
-   the TF op-seed stream are untouched (the golden run is unchanged). Its result is cached by a hash of the
-   census-relevant Config values, the code of the packages it exercises and the TF version. The census also runs
-   one ``train_step`` and one ``test_step`` of its base model (weights restored afterwards) under a recording
-   Config, so the fields it reports as used (the rows of check 1) include those only the training step reads.
+   next choice, flipped) and four observables are compared with the baseline, cheapest first, until one differs:
+   (a) the initial loss terms and the weight signature; (b) the loss terms at the activated state of the hinges
+   (NT-338: synthetic price and variance heads that put every hinge of the loss past its threshold, so a knob of a
+   term that is 0 at initialisation, such as LAMBDA_VAC, LAMBDA_IFE or RHO_MAX, still shows whether the code reads
+   it); (c) the gradient norms; (d) the parameter updates of a fixed gradient sequence through the variant's own
+   optimizers (so a learning rate, a momentum or a decay shows). A knob that changes none of them fails unless
+   Config declares it inactive in this configuration with a reason (``inactive_when``). Every knob goes through
+   every stage, a declared one included (NT-338), so a declaration that any stage contradicts fails as a stale
+   declaration. The census runs in a subprocess so that nothing is built in the training process: the real model's
+   initial weights, the Keras name counters and the TF op-seed stream are untouched (the golden run is unchanged).
+   Its result is cached by a hash of the census-relevant Config values, the declared state of every knob, the code
+   of the packages it exercises and the TF version: under the exact values (the configuration's own result), and,
+   when it has no finding, also with each continuous knob reduced to its zero or non-zero state, so the
+   configurations of a sweep share one clean census (NT-338) while a finding never passes from one configuration to
+   another (:func:`run_census`). The census also runs one ``train_step`` and one
+   ``test_step`` of its base model (weights restored afterwards) under a recording Config, so the fields it reports
+   as used (the rows of check 1) include those only the training step reads.
 3. **The mathematics at initialisation** (NT-326, ``training/preflight_maths.py``): two more CPU subprocesses next to
    the knob shards measure, with the loss weights the first training step uses (after the calibration pass and
    ``ABLATE_LAMBDAS``), the loss terms against their expectations, their units, a gradient census and a one-batch
    overfit, judged against ``configs/preflight_thresholds_v4.yaml``; their findings join the census's. The gradient
    share bounds are advisory (NT-326's fallback until the owner decides their design): a share outside its bounds is
-   a ``warning`` finding, recorded and logged, never a block.
+   a ``warning`` finding, recorded and logged, never a block. The maths measure the exact values (the loss weights
+   they judge, the learning rate of the overfit), so their cache entry is keyed by them, apart from the knob census.
 4. **The learning rates against their band** (NT-329, :func:`check_lr_band`, in this process, milliseconds): the
    configured main LR and indicator LR against the band that the frozen file ``configs/lr_bands_v1.yaml`` holds for
    this configuration (``runs/experiments/lr_range_v2/SPEC.md``). Outside the band is a ``warning``; no band
    measured is a ``note``. It never blocks.
 
 ``PREFLIGHT: block`` (default) raises :class:`PreflightError` before training on a violation; ``warn`` logs it,
-and the run records the mode so that the paired comparator refuses a verdict on it. A finding has a level:
+and the run records the mode so that the paired comparator refuses a verdict on it. A run that trains nothing (its
+weights are loaded) is not checked; its record says where the weights come from and whether the run that trained
+them passed its preflight (NT-338, :func:`weights_provenance`), and the comparator refuses it unless they did. A
+finding has a level:
 ``violation`` (blocks under ``block``), ``warning`` (an advisory check that failed: recorded in ``preflight.json``,
 counted in ``status.json`` as ``preflight_warnings`` and logged, never blocking) or ``note`` (an observation).
 """
 from __future__ import annotations
 
 import argparse
+import calendar
 import collections
 import hashlib
 import json
@@ -77,12 +89,23 @@ ABS_TOL = 1e-9
 #: the fixed gradient multipliers of the optimizer observable (step 1 of Adam ignores its betas: its update is
 #: lr * sign(g); a second and third step with other gradients show them)
 _OPT_SEQUENCE = (1.0, -0.5, 2.0)
+#: the activated state of the hinges (NT-338, :meth:`_Census._activated_heads`), in the scaled units of the heads:
+#: price heads of alternating sign across the horizons, ACTIVATED_AMPLITUDE x max(1, LAMBDA_VAC) to twice that over the
+#: batch, |price| falling with the horizon; variance heads of 0.8 to 1.2 x ACTIVATED_VARIANCE (below Casimir's v_ref 1)
+ACTIVATED_AMPLITUDE = 3.0
+ACTIVATED_VARIANCE = 0.25
 #: packages of neural_trade whose code the census exercises (the cache key hashes their sources)
 _CODE_PACKAGES = ("core", "models", "losses", "training", "indicators", "registries", "utils", "metrics", "data")
 
 
 class PreflightError(RuntimeError):
-    """A preflight violation under ``PREFLIGHT: block``. The message lists every finding."""
+    """A preflight violation under ``PREFLIGHT: block``. The message lists every finding; ``record`` is the
+    preflight record :func:`gate` wrote (None when raised elsewhere), so a caller without a run directory (the
+    screen, NT-338) can still keep it."""
+
+    def __init__(self, message: str, record: Optional[Mapping[str, Any]] = None):
+        super().__init__(message)
+        self.record = record
 
 
 @dataclass
@@ -207,6 +230,13 @@ def _num_or_none(value) -> Optional[float]:
 
 def _writer_text(model, key: str, value) -> str:
     return last_writer(model, key, _num_or_none(value)) or _untraced(_lambda_holder(key))
+
+
+def _changed_by(model, key: str, value) -> Dict[str, Any]:
+    """The row's ``changed_by`` (the traced writer of the live value, or None) and, without one, its ``holder``
+    (NT-338: what holds the value, in the row's detail and not only in the finding's message)."""
+    where = last_writer(model, key, _num_or_none(value))
+    return {"changed_by": where} if where else {"changed_by": None, "holder": _lambda_holder(key)}
 
 
 # ------------------------------------------------------------------------------------ effective config
@@ -405,24 +435,26 @@ def check_effective(requested: Mapping[str, Any], cfg: Config, model, optimizers
         entry = {"requested": want, "effective": effective, "source": "live"}
         if bad:
             label, eff = bad[0]
+            holder = None   # NT-338: without a traced writer, the row's detail names what holds the live value
             if name in _OPTIMIZER_FIELDS:
                 where = _builder_of(requested.get("INDICATOR_OPTIMIZER_NAME" if label == "indicator" else
                                                   "OPTIMIZER_NAME", "adam"))
                 where_text = f"; built by {where}; optimizer writes are not traced"
             elif key is not None:
                 where = last_writer(model, key, _num_or_none(eff))
+                holder = None if where else _lambda_holder(key)
                 where_text = (f"; the last write of this weight is {where}" if where else
                               "; " + _untraced(_lambda_holder(key)))
             else:
                 where = (last_writer(model, "grad_clip_norm", _num_or_none(eff)) if name == "GRAD_CLIP_NORM"
                          else None) or last_cfg_writer(cfg, name)
-                holder = _HOLDERS.get(name, "the live object")
+                holder = None if where else _HOLDERS.get(name, "the live object")
                 where_text = (f"; the last write is {where}" if where else
                               f"; no traced write (held by {holder}, set from the Config when it was built; "
                               f"something wrote it without the traced setter)")
             msg = (f"{name}: requested {want!r}, effective {eff!r}" + (f" on the {label} optimizer" if label else "")
                    + (f", expected {expected!r} ({rule})" if rule else "") + "; no declared rule explains it" + where_text)
-            entry.update(status="violation", expected=expected, changed_by=where)
+            entry.update(status="violation", expected=expected, changed_by=where, **({"holder": holder} if holder else {}))
             findings.append(Finding("effective_config", name, msg, detail=entry.copy()))
         elif by_calibration and effective != effective:
             entry.update(status="explained", rule="a non-finite weight the calibration pass reports; the "
@@ -431,13 +463,13 @@ def check_effective(requested: Mapping[str, Any], cfg: Config, model, optimizers
             # the calibration pass moved it: its change must itself follow the declared rule
             lifted = (want == 0 and name == "LAMBDA_VOL" and vol_floor)
             if want == 0 and not lifted:
-                entry.update(status="violation", expected=want, changed_by=last_writer(model, key, effective))
+                entry.update(status="violation", expected=want, **_changed_by(model, key, effective))
                 findings.append(Finding(
                     "effective_config", name, f"{name}: configured 0 came out {effective:.6g}, and no declared "
                     f"rule lifts it (CALIB_VOL_ZERO_TO_FLOOR covers LAMBDA_VOL only; D-058); "
                     f"last write {_writer_text(model, key, effective)}", detail=entry.copy()))
             elif want != 0 and not (lam_min * (1 - 1e-5) <= effective <= lam_max * (1 + 1e-5)):
-                entry.update(status="violation", expected=want, changed_by=last_writer(model, key, effective))
+                entry.update(status="violation", expected=want, **_changed_by(model, key, effective))
                 findings.append(Finding(
                     "effective_config", name, f"{name}: requested {want:.6g}, calibrated to {effective:.6g}, "
                     f"outside the declared clamp [{lam_min:g}, {lam_max:g}]; last write "
@@ -471,14 +503,14 @@ def check_effective(requested: Mapping[str, Any], cfg: Config, model, optimizers
         for source, values in (("the Config", now), ("the model's Config", model_cfg)):
             if values.get(name) != was and name not in ablated:
                 where = last_cfg_writer(cfg, name)
+                row = {"requested": was, "effective": values.get(name), "source": "config", "status": "violation",
+                       "changed_by": where, **({} if where else {"holder": source})}
                 findings.append(Finding(
                     "effective_config", name, f"{name}: requested {was!r}, {source} now holds {values.get(name)!r}; "
                     f"no declared rule explains it (written after train_and_evaluate took its snapshot"
-                    + (f"; the last write is {where})" if where else "; no traced write)"),
-                    detail={"requested": was, "effective": values.get(name), "status": "violation",
-                            "changed_by": where}))
-                fields_out[name] = {"requested": was, "effective": values.get(name), "source": "config",
-                                    "status": "violation", "changed_by": where}
+                    + (f"; the last write is {where})" if where else f"; no traced write: held by {source})"),
+                    detail={k: v for k, v in row.items() if k != "source"}))
+                fields_out[name] = row
                 break
         else:
             if name in used and name not in fields_out:
@@ -595,6 +627,8 @@ class _Census:
         self.step_error: Optional[str] = None
         self._base_grad: Optional[Dict[str, float]] = None
         self._base_delta: Optional[Dict[str, float]] = None
+        self._base_activated: Optional[Dict[str, float]] = None
+        self._activated: Optional[Tuple[List[Any], List[Any]]] = None
         self.base = self._build(self.cfg, record=True)
         self.base_obs = self._loss_obs(self.cfg, self.base, record=True)
         if step:   # one shard runs it (census()): the rows need its reads once, the other shards skip its cost
@@ -651,17 +685,21 @@ class _Census:
 
     def _custom(self, cfg: Config, base, *, record: bool = False, reads: Optional[set] = None):
         """The CustomTrainModel of ``cfg`` over ``base``, built as train_and_evaluate builds it. With ``record``
-        the model holds a Config that records every field read by its constructor and its loss (the optimizers
-        are built from the plain Config). With ``reads`` the model's Config records into that set instead."""
+        the model holds a Config that records every field read by its constructor and its loss, the loss weights
+        passed as constructor arguments included (they are read from that Config; NT-338 repair: read from the
+        plain Config they went unrecorded, and the census skipped their later stages), and the optimizers are built
+        from a Config that records into ``opt_reads``. With ``reads`` the model's Config records into that set
+        instead."""
         from neural_trade.training.custom_model import CustomTrainModel
         from neural_trade.training.optim import build_optimizers
         pair = build_optimizers(_recording(cfg, self.opt_reads) if record else cfg)
         model_cfg = (_recording(cfg, self.loss_reads) if record else
                      _recording(cfg, reads) if reads is not None else cfg)
         model = CustomTrainModel(
-            base_model=base, pred_scale=self.pred_scale, pred_mean=self.pred_mean, lambda_point=cfg.LAMBDA_POINT,
-            lambda_local_trend=cfg.LAMBDA_LOCAL_TREND, lambda_global_trend=cfg.LAMBDA_GLOBAL_TREND,
-            lambda_extended_trend=cfg.LAMBDA_EXTENDED_TREND, lambda_dir=cfg.LAMBDA_DIR, config=model_cfg,
+            base_model=base, pred_scale=self.pred_scale, pred_mean=self.pred_mean,
+            lambda_point=model_cfg.LAMBDA_POINT, lambda_local_trend=model_cfg.LAMBDA_LOCAL_TREND,
+            lambda_global_trend=model_cfg.LAMBDA_GLOBAL_TREND, lambda_extended_trend=model_cfg.LAMBDA_EXTENDED_TREND,
+            lambda_dir=model_cfg.LAMBDA_DIR, config=model_cfg,
             indicator_optimizer=pair.indicator, inputs=base.inputs, outputs=base.outputs)
         model.compile(optimizer=pair.main)
         return model, pair
@@ -709,8 +747,55 @@ class _Census:
         out.update(self._signature(built["model"]))
         return out
 
+    def _activated_heads(self) -> Tuple[List[Any], List[Any]]:
+        """The price and variance heads of the activated state (NT-338): synthetic, deterministic, built once from the
+        BASE configuration (a variant never moves the state it is observed in), with every hinge of ``custom_loss``
+        past its threshold on every window:
+
+        * the price heads alternate in sign across the horizons (horizon i: ``(-1)^i``), so neighbouring horizons
+          disagree in sign: Casimir's interference is about 1, and their cross-horizon correlation over the batch is
+          exactly -1, so IFE's ``|corr| - RHO_MAX`` is positive for any RHO_MAX below 1;
+        * their size is ``ACTIVATED_AMPLITUDE x max(1, LAMBDA_VAC)`` times a ramp from 1 to 2 over the batch (it
+          varies, so a correlation is defined) and falls by a tenth per horizon, so the cross-horizon spread is far
+          above the vacuum bandwidth's threshold, at the configured LAMBDA_VAC and at its moved values (x1.5, or 1.0
+          from 0), and the coherence term's magnitude-ordering hinge is active;
+        * the variance heads are 0.8 to 1.2 x ``ACTIVATED_VARIANCE``, below Casimir's reference variance of 1 (its
+          hinge ``relu(-log v)`` is active), and vary over the batch (the hyper-decoherence correlation is defined).
+        """
+        if self._activated is None:
+            np, tf = self.np, self.tf
+            n = len(self.cfg.HORIZON_STEPS)
+            b = int(self.base["data"]["x"].shape[0])
+            ramp = 1.0 + np.arange(b, dtype="float64") / max(b - 1, 1)
+            amplitude = ACTIVATED_AMPLITUDE * max(1.0, float(getattr(self.cfg, "LAMBDA_VAC", 0.0) or 0.0))
+            prices, variances = [], []
+            for i in range(n):
+                size = amplitude * (1.0 + 0.1 * (n - 1 - i))
+                prices.append(tf.constant(((-1.0) ** i * size * ramp).reshape(-1, 1), dtype=tf.float32))
+                variances.append(tf.constant((ACTIVATED_VARIANCE * (0.8 + 0.4 * (ramp - 1.0))).reshape(-1, 1),
+                                             dtype=tf.float32))
+            self._activated = (prices, variances)
+        return self._activated
+
+    def _activated_obs(self, cfg: Config, built) -> Dict[str, float]:
+        """Stage (b): the loss terms of ``cfg``'s training model at the activated state of the hinges: the synthetic
+        price and variance heads of :meth:`_activated_heads`, with the direction heads and the vacuum overflow of
+        ``built``'s own forward (a knob that changes the forward shows at stage (a) already)."""
+        from neural_trade.core.horizons import predictive_outputs_type
+        model, _pair = self._custom(cfg, built["model"])
+        prices, variances = self._activated_heads()
+        n = model.n_horizons
+        heads = predictive_outputs_type(n)(*built["pred"])
+        y_pred: List[Any] = []
+        for i in range(n):
+            y_pred += [prices[i], built["pred"][3 * i + 1], variances[i]]
+        d = built["data"]
+        comps = model.custom_loss(d["x"], d["y"], y_pred, d["last_close"], d["ext"],
+                                  vacuum_overflow=heads.vacuum_overflow)
+        return _flat_floats("activated.", comps)
+
     def _grad_obs(self, cfg: Config, built, *, keep: bool = False) -> Dict[str, float]:
-        """Stage (b): the gradient norms of the variant, per variable group and in all."""
+        """Stage (c): the gradient norms of the variant, per variable group and in all."""
         tf = self.tf
         from neural_trade.core.horizons import predictive_outputs_type
         from neural_trade.training.reset import reset_stateful_rngs
@@ -736,7 +821,7 @@ class _Census:
         return out
 
     def _opt_obs(self, cfg: Config, built) -> Dict[str, float]:
-        """Stage (c): the parameter change after a fixed gradient sequence through the variant's optimizers."""
+        """Stage (d): the parameter change after a fixed gradient sequence through the variant's optimizers."""
         tf, np = self.tf, self.np
         from neural_trade.training.optim import build_optimizers
         if getattr(self, "_grads", None) is None:
@@ -779,21 +864,31 @@ class _Census:
         rebuilt = spec.name in self.reads
         built = self._build(var_cfg) if rebuilt else self.base
         row["rebuilt_model"] = rebuilt
+        # Every knob goes through every stage until one shows an effect, a declared-inactive knob included (NT-338):
+        # a declaration that any stage contradicts is stale, at whatever stage the knob acts (a learning rate or a
+        # decay only on the updates, a straight-through gradient scale only on the gradients). A stage is skipped only
+        # when it provably cannot move: the loss stages after the first (the activated state, the gradients) for a
+        # knob that neither the model build nor the loss read, and the update stage for a knob the optimizer builders
+        # do not read (it sees only the base gradients and the variant's optimizers, which read the same fields with
+        # the same values as the base's when the knob is not one of them).
+        reads_loss = spec.name in self.reads or spec.name in self.loss_reads
         effect = _first_difference(self.base_obs, self._loss_obs(var_cfg, built))
         stage = "loss"
-        # a declared-inactive knob is checked at the cheapest stage only (a contradiction there is a stale
-        # declaration); an undeclared knob goes on through the gradient and the optimizer update
-        if effect is None and not inactive:
-            if spec.name in self.reads or spec.name in self.loss_reads:  # else no gradient can change
-                if self._base_grad is None:
-                    self._base_grad = self._grad_obs(self.cfg, self.base, keep=True)
-                effect = _first_difference(self._base_grad, self._grad_obs(var_cfg, built))
-                stage = "gradient"
-            if effect is None:
-                if self._base_delta is None:
-                    self._base_delta = self._opt_obs(self.cfg, self.base)
-                effect = _first_difference(self._base_delta, self._opt_obs(var_cfg, built))
-                stage = "optimizer_update"
+        if effect is None and reads_loss:
+            if self._base_activated is None:
+                self._base_activated = self._activated_obs(self.cfg, self.base)
+            effect = _first_difference(self._base_activated, self._activated_obs(var_cfg, built))
+            stage = "activated_loss"
+        if effect is None and reads_loss:
+            if self._base_grad is None:
+                self._base_grad = self._grad_obs(self.cfg, self.base, keep=True)
+            effect = _first_difference(self._base_grad, self._grad_obs(var_cfg, built))
+            stage = "gradient"
+        if effect is None and spec.name in self.opt_reads:
+            if self._base_delta is None:
+                self._base_delta = self._opt_obs(self.cfg, self.base)
+            effect = _first_difference(self._base_delta, self._opt_obs(var_cfg, built))
+            stage = "optimizer_update"
         row["seconds"] = round(time.perf_counter() - t0, 3)
         if effect is not None:
             row.update(effect=effect, stage=stage)
@@ -803,11 +898,36 @@ class _Census:
                 if strict:
                     row["status"] = "stale_declaration"
                     row["reason"] = inactive
+        elif inactive and strict:
+            row.update(status="declared_inactive", reason=inactive)
         else:
-            row["status"] = "declared_inactive" if inactive else "no_effect"
+            # a non-strict declaration (a hinge that is 0 at initialisation) does not excuse a knob that moves nothing
+            # even at the activated state of the hinges: the code does not read it (NT-338)
+            row["status"] = "no_effect"
             if inactive:
+                row["declared_inactive"] = inactive
                 row["reason"] = inactive
         return row
+
+
+def shard_knobs(names: Sequence[str], heavy: Any, k: int) -> List[List[str]]:
+    """The knobs of each of ``k`` census shards (shard ``i`` runs ``result[i]``). Round robin over the knobs that
+    rebuild the model (``heavy``, the costliest) and then the rest, in order. Shard 0 also runs the census's training
+    step (one ``train_step`` and one ``test_step``, about one rebuilt knob's cost), so it gives its last light knob
+    (its last knob, when it has no light one) to the shard with the fewest (NT-338): it holds one knob fewer than the
+    plain round robin gives it, and the cold census keeps a margin under load. Every shard computes the same split."""
+    heavy = set(heavy)
+    order = [n for n in names if n in heavy] + [n for n in names if n not in heavy]
+    parts: List[List[str]] = [[] for _ in range(max(1, int(k)))]
+    for j, n in enumerate(order):
+        parts[j % len(parts)].append(n)
+    if len(parts) > 1 and parts[0]:
+        light = [n for n in parts[0] if n not in heavy]
+        moved = (light or parts[0])[-1]
+        parts[0].remove(moved)
+        target = min(range(1, len(parts)), key=lambda s: (len(parts[s]), -s))
+        parts[target].append(moved)
+    return parts
 
 
 def census(cfg: Config, *, fields: Optional[Sequence[str]] = None, batch: int = 12,
@@ -815,8 +935,9 @@ def census(cfg: Config, *, fields: Optional[Sequence[str]] = None, batch: int = 
     """Run the knob census in this process (the training preflight runs it in subprocesses: :func:`run_census`).
 
     ``fields`` restricts it to named knobs (tests). ``shard=(i, k)`` runs only the i-th of k balanced parts of the
-    knobs (the knobs that rebuild the model, which cost most, are spread first); every shard observes its own
-    baseline. Returns ``{"fields": {name: row}, "findings": [...], ...}``.
+    knobs (:func:`shard_knobs`: the knobs that rebuild the model, which cost most, are spread first, and shard 0,
+    which also runs the training step, holds one knob fewer); every shard observes its own baseline. Returns
+    ``{"fields": {name: row}, "findings": [...], ...}``.
     """
     t0 = time.perf_counter()
     from neural_trade.registries import load_all
@@ -826,10 +947,7 @@ def census(cfg: Config, *, fields: Optional[Sequence[str]] = None, batch: int = 
     c = _Census(cfg, batch=batch, step=shard is None or int(shard[0]) == 0)
     if shard is not None:
         i, k = int(shard[0]), int(shard[1])
-        heavy = [n for n in names if n in c.reads]
-        light = [n for n in names if n not in c.reads]
-        names = [n for j, n in enumerate(heavy) if j % k == i] + \
-                [n for j, n in enumerate(light) if (j + len(heavy)) % k == i]
+        names = shard_knobs(names, c.reads, k)[i]
     rows: Dict[str, Any] = {}
     findings: List[Finding] = []
     if c.step_error is not None:  # (shard 0 only runs the step) the rows would miss what only the training step reads: never a silent pass
@@ -845,11 +963,16 @@ def census(cfg: Config, *, fields: Optional[Sequence[str]] = None, batch: int = 
             findings.append(Finding("census_error", name, f"{name}: the census could not observe it: {exc!r}"))
         rows[name] = row
         if row["status"] == "no_effect":
-            findings.append(Finding(
-                "no_effect", name, f"{name}: moving it from {row['value']!r} to {row['moved_to']!r} changes no "
-                f"initial loss term, no gradient norm and no optimizer update on the census batch. Either the "
-                f"code never reads it, or it is inactive in this configuration: declare that in Config "
-                f"(inactive_when=...) with the reason", detail={"moved_to": row["moved_to"]}))
+            what = (f"moving it from {row['value']!r} to {row['moved_to']!r} changes no initial loss term, no loss "
+                    f"term at the activated state of the hinges, no gradient norm and no optimizer update on the "
+                    f"census batch")
+            if row.get("declared_inactive"):    # a non-strict (hinge) declaration: the activated state must show it
+                text = (f"{name} is declared a term that is 0 at initialisation ({row['declared_inactive']}), but "
+                        f"{what}: the code does not read it")
+            else:
+                text = (f"{name}: {what}. Either the code never reads it, or it is inactive in this configuration: "
+                        f"declare that in Config (inactive_when=...) with the reason")
+            findings.append(Finding("no_effect", name, text, detail={"moved_to": row["moved_to"]}))
         elif row["status"] == "stale_declaration":
             findings.append(Finding(
                 "stale_declaration", name, f"{name} is declared inactive here ({row['reason']}) but moving it "
@@ -863,10 +986,12 @@ def census(cfg: Config, *, fields: Optional[Sequence[str]] = None, batch: int = 
 # ------------------------------------------------------------------------------------ the cache and the subprocess
 _CODE_HASH: Optional[str] = None
 #: Config fields the census provably never reads (it builds synthetic windows): the seed, the mode itself, the
-#: data layout and the training budget. They are left out of the cache key so that the folds and seeds of a
-#: scenario share one census. Everything else is in the key.
+#: data layout and selection and the training budget; and SEEDED_STOCHASTIC_LAYERS, which the census sets to true
+#: whatever the run asks. They are left out of the cache keys so that the folds and seeds of a scenario, and the
+#: slices of a screen (DATA_END), share one census. Everything else is in the keys.
 _NO_KEY = {"SEED", "PREFLIGHT", "EPOCHS", "EARLY", "FOLD_INDEX", "N_FOLDS", "FOLD_LAYOUT", "FOLD_STARTS", "TRAIN_MINUTES",
-           "VAL_MINUTES", "CAL_MINUTES", "TEST_MINUTES", "MAX_SEQUENCE_COUNT", "SHUFFLE_BUFFER", "CSV_PATH"}
+           "VAL_MINUTES", "CAL_MINUTES", "TEST_MINUTES", "MAX_SEQUENCE_COUNT", "SHUFFLE_BUFFER", "CSV_PATH",
+           "DATA_END", "DATA_END_PROTECTED_DAYS", "SEEDED_STOCHASTIC_LAYERS"}
 
 
 def _code_hash() -> str:
@@ -893,22 +1018,86 @@ def _plugins_hash(directory) -> Optional[str]:
     return h.hexdigest()
 
 
-def census_key(cfg: Config, fields: Optional[Sequence[str]] = None, *, calibrated: bool = True) -> str:
-    """Cache key of the census of ``cfg``: the census-relevant Config values (every field except the paths, the
-    seed, the epoch count and PREFLIGHT itself), the sources of the packages it exercises, the TF version, the
-    knobs asked for (all by default), and for the maths part the thresholds file and whether the run calibrates its
-    loss weights (the maths judge the weights the first training step uses)."""
+def continuous_knobs() -> Tuple[str, ...]:
+    """The knobs whose value is a continuous number (``FieldSpec.type`` float, no choices): the learning rate, the
+    loss weights, the betas, the multipliers, the thresholds. The knob census is keyed by their zero or non-zero state
+    only (:func:`census_key`, NT-338)."""
+    return tuple(n for n, s in Config.field_specs().items() if s.is_knob and s.type == "float" and s.choices is None)
+
+
+def _census_values(cfg: Config) -> Dict[str, Any]:
+    """The Config values a census can depend on: every field but the paths (PLUGINS_DIR kept) and :data:`_NO_KEY`."""
+    specs = Config.field_specs()
+    return {k: v for k, v in cfg.to_dict().items()
+            if k not in _NO_KEY and (specs[k].group != "paths" or k == "PLUGINS_DIR")}
+
+
+def _zero_state(value) -> str:
+    return "zero" if float(value) == 0.0 else "non-zero"
+
+
+def _knob_key(cfg: Config, fields: Optional[Sequence[str]], exact: bool) -> str:
     import tensorflow as tf
     specs = Config.field_specs()
-    values = {k: v for k, v in cfg.to_dict().items()
-              if k not in _NO_KEY and (specs[k].group != "paths" or k == "PLUGINS_DIR")}
-    from neural_trade.training.preflight_maths import thresholds_hash
-    blob = json.dumps({"v": PREFLIGHT_VERSION, "cfg": values, "code": _code_hash(), "tf": tf.__version__,
-                       "fields": sorted(fields) if fields else None,
-                       "maths": [thresholds_hash(), bool(calibrated)] if fields is None else None,
+    values = _census_values(cfg)
+    if not exact:
+        for name in continuous_knobs():
+            if name in values:
+                values[name] = _zero_state(values[name])
+    as_dict = cfg.to_dict()
+    declared = {n: list(s.inactive_rule(as_dict)) for n, s in specs.items() if s.is_knob}
+    blob = json.dumps({"v": PREFLIGHT_VERSION, "part": "knob census", "cfg": values, "declared": declared,
+                       "code": _code_hash(), "tf": tf.__version__, "fields": sorted(fields) if fields else None,
                        "plugins": _plugins_hash(getattr(cfg, "PLUGINS_DIR", None))},
                       sort_keys=True, default=str)
-    return hashlib.sha256(blob.encode()).hexdigest()[:32]
+    return ("exact-" if exact else "") + hashlib.sha256(blob.encode()).hexdigest()[:32]
+
+
+def census_key(cfg: Config, fields: Optional[Sequence[str]] = None, *, calibrated: bool = True) -> str:
+    """The shared cache key of the knob census of ``cfg`` (:func:`census`): the census-relevant Config values (every
+    field except the paths and :data:`_NO_KEY`), with every continuous knob (:func:`continuous_knobs`) reduced to its
+    zero or non-zero state; the declared state of every knob (the ``inactive_when`` rule that applies, if any); the
+    sources of the packages it exercises, the TF version, the plugins, and the knobs asked for (all by default).
+
+    Two configurations that differ only in continuous knob values, each keeping its zero or non-zero state and every
+    knob its declared state, share one census here (NT-338), so the trials of a sweep pay one cold census instead of
+    one each: the census asks whether the code reads a knob, which its value does not decide in most cases. It can,
+    though: an effect counts only above a relative tolerance, so a weight that is small against the others can show
+    none (qa-deep of NT-338: LAMBDA_DIR at the corners of the screen campaign's block B, before the constructor's
+    reads were recorded). So only a result without any finding is shared (:func:`run_census`); a configuration's
+    own result is kept under :func:`census_exact_key`. The mathematics at initialisation measure the exact values and
+    have their own key (:func:`maths_key`); ``calibrated`` is kept for the callers of the old signature and does not
+    enter this key."""
+    return _knob_key(cfg, fields, exact=False)
+
+
+def census_exact_key(cfg: Config, fields: Optional[Sequence[str]] = None) -> str:
+    """The cache key of the knob census computed on exactly ``cfg``'s values: :func:`census_key` with every continuous
+    knob's value as it is. Its entry is ``cfg``'s own result, findings included, and is served only to ``cfg``."""
+    return _knob_key(cfg, fields, exact=True)
+
+
+def maths_key(cfg: Config, *, calibrated: bool = True) -> str:
+    """Cache key of the mathematics at initialisation of ``cfg`` (NT-326, ``training/preflight_maths.py``): the exact
+    census-relevant Config values (the maths judge the loss weights the first step uses and fit one batch at the
+    configured learning rate, so a value is never reduced to its zero state here), the thresholds file, whether the
+    run calibrates its loss weights, the sources, the TF version and the plugins."""
+    import tensorflow as tf
+    from neural_trade.training.preflight_maths import thresholds_hash
+    blob = json.dumps({"v": PREFLIGHT_VERSION, "part": "maths", "cfg": _census_values(cfg), "code": _code_hash(),
+                       "tf": tf.__version__, "maths": [thresholds_hash(), bool(calibrated)],
+                       "plugins": _plugins_hash(getattr(cfg, "PLUGINS_DIR", None))},
+                      sort_keys=True, default=str)
+    return "maths-" + hashlib.sha256(blob.encode()).hexdigest()[:32]
+
+
+def shared_from(entry: Mapping[str, Any], cfg: Config) -> Dict[str, Any]:
+    """The continuous knobs whose value in ``cfg`` differs from the configuration the cached knob census ``entry`` was
+    computed on (its ``continuous_values``): ``{name: {"census": value there, "this_config": value here}}``. Empty
+    when the census was computed on these values."""
+    computed = entry.get("continuous_values") or {}
+    now = cfg.to_dict()
+    return {n: {"census": v, "this_config": now.get(n)} for n, v in sorted(computed.items()) if now.get(n) != v}
 
 
 #: cache entries older than this are deleted, and the oldest go first above CACHE_MAX_BYTES
@@ -963,58 +1152,101 @@ def _workers() -> int:
         return max(1, min(5, (os.cpu_count() or 4) // 4))
 
 
+def _cache_read(path: Path) -> Optional[Dict[str, Any]]:
+    """A cache entry, or None when it is missing or unreadable (then it is recomputed)."""
+    if not path.exists():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        logger.warning("unreadable preflight cache entry %s: recomputing", path)
+        return None
+
+
+def _cache_write(path: Path, entry: Mapping[str, Any]) -> None:
+    """Write a cache entry atomically, then prune the folder (telemetry: never raises)."""
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp_path = path.with_suffix(f".{os.getpid()}.tmp")
+        tmp_path.write_text(json.dumps(entry, default=str), encoding="utf-8")
+        os.replace(tmp_path, path)
+        prune_cache(path.parent)
+    except OSError:
+        logger.warning("could not write the preflight cache entry %s", path, exc_info=True)
+
+
 def run_census(cfg: Config, *, fields: Optional[Sequence[str]] = None, use_cache: bool = True,
                timeout: float = 900.0, workers: Optional[int] = None, maths: bool = True,
                calibrated: bool = True) -> Dict[str, Any]:
     """The knob census of ``cfg`` from the cache, or computed in CPU subprocesses (nothing is built in this
     process): the knobs are split over ``workers`` subprocesses that run side by side, and the parts are merged.
-    Adds ``cached`` and ``wall_seconds`` (this call's own cost) to the result. Unless ``fields`` restricts the knobs
-    or ``maths`` is False, two more subprocesses measure the mathematics at initialisation (NT-326,
-    ``training/preflight_maths.py``) and their judgement joins the findings. ``calibrated``: whether the run
-    calibrates its loss weights before training (``train_and_evaluate(calibrate=...)``): the maths measure the
-    weights the first training step uses, so they apply the calibration pass (and ``ABLATE_LAMBDAS``) first."""
+    Unless ``fields`` restricts the knobs or ``maths`` is False, two more subprocesses measure the mathematics at
+    initialisation (NT-326, ``training/preflight_maths.py``) and their judgement joins the findings. ``calibrated``:
+    whether the run calibrates its loss weights before training (``train_and_evaluate(calibrate=...)``): the maths
+    measure the weights the first training step uses, so they apply the calibration pass (and ``ABLATE_LAMBDAS``)
+    first.
+
+    The two parts are cached apart (NT-338): the maths under :func:`maths_key`, the exact values; the knob census
+    twice: every result under :func:`census_exact_key` (this configuration's own, findings included), and a result
+    without any finding also under :func:`census_key`, which configurations that differ only in continuous knob
+    values share (``shared_from`` then lists the values it was computed on). A configuration is served its own result
+    first, else a shared one, else it is computed: so a finding computed for one configuration never reaches another
+    (qa-deep of NT-338 saw a false finding of a small-weight trial block the reference config that followed it), and
+    a configuration computed once always gets its own findings back. Only a missing part is computed. The result
+    carries ``key``, ``exact_key`` and ``maths_key``, ``cached`` (True when nothing was computed), ``cached_parts`` and
+    ``wall_seconds`` (this call's own cost)."""
     t0 = time.perf_counter()
     if os.environ.get(CENSUS_ENV, "").lower() == "skip":
         return {"status": "skipped", "reason": f"{CENSUS_ENV}=skip", "findings": [], "fields": {}, "cached": False,
                 "wall_seconds": 0.0}
-    key = census_key(cfg, fields, calibrated=calibrated)
-    path = _cache_dir() / f"{key}.json"
-    if use_cache and path.exists():
-        try:
-            res = json.loads(path.read_text(encoding="utf-8"))
-            res.update(status="done", cached=True, wall_seconds=round(time.perf_counter() - t0, 3), key=key)
-            return res
-        except (OSError, ValueError):
-            logger.warning("unreadable preflight cache entry %s: recomputing", path)
+    want_maths = fields is None and maths
+    key, xkey = census_key(cfg, fields), census_exact_key(cfg, fields)
+    mkey = maths_key(cfg, calibrated=calibrated) if want_maths else None
+    cache = _cache_dir()
+    knobs_entry = None
+    if use_cache:
+        knobs_entry = _cache_read(cache / f"{xkey}.json")      # this configuration's own result
+        if knobs_entry is None:
+            shared = _cache_read(cache / f"{key}.json")
+            if shared is not None and not shared.get("findings"):   # never a finding computed for another config
+                knobs_entry = shared
+    maths_entry = _cache_read(cache / f"{mkey}.json") if (use_cache and mkey) else None
+    knobs_cached, maths_cached = knobs_entry is not None, maths_entry is not None
+    thr = None
+    maths_mismatch = None
+    run_maths = False
+    if want_maths and maths_entry is None:
+        from neural_trade.training import preflight_maths as pm
+        thr = pm.load_thresholds()
+        if thr is not None and pm.thresholds_spec(thr) != pm.SPEC:     # never a silent pass: it blocks
+            maths_mismatch = Finding(
+                "census_error", "(maths)", f"the mathematics checks were not run: the thresholds file "
+                f"{pm.THRESHOLDS_PATH.name} was calibrated on measurement spec {pm.thresholds_spec(thr)} and the "
+                f"measurement is spec {pm.SPEC} (training/preflight_maths.py SPEC), so its numbers do not apply")
+        else:
+            run_maths = True
     k = workers or _workers()
-    with tempfile.TemporaryDirectory(prefix="nt_preflight_") as tmp:
-        cfg_path = Path(tmp) / "config.json"
-        cfg_path.write_text(json.dumps(cfg.to_dict(), default=str), encoding="utf-8")
-        env = dict(os.environ, CUDA_VISIBLE_DEVICES="-1", TF_CPP_MIN_LOG_LEVEL="2", PYTHONIOENCODING="utf-8")
-        src_root = str(Path(__file__).resolve().parents[2])
-        env["PYTHONPATH"] = src_root + os.pathsep + env.get("PYTHONPATH", "")
-        # (label, the field a failure is reported under, out path, process): every subprocess is named, so a failure
-        # says which one failed
-        procs = []
-        for i in range(k):
-            out = Path(tmp) / f"census_{i}.json"
-            cmd = [sys.executable, "-m", "neural_trade.training.preflight", "--census-json", str(cfg_path),
-                   str(out), "--shard", str(i), str(k)] + (["--fields", *fields] if fields else [])
-            procs.append((f"knob census shard {i + 1} of {k}", "(census)", out,
-                          subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)))
-        # NT-326: the mathematics at initialisation, in two more CPU subprocesses side by side with the knob shards
-        maths_procs = []
-        thr = None
-        maths_mismatch = None
-        if fields is None and maths:
-            from neural_trade.training import preflight_maths as pm
-            thr = pm.load_thresholds()
-            if thr is not None and pm.thresholds_spec(thr) != pm.SPEC:     # never a silent pass: it blocks
-                maths_mismatch = Finding(
-                    "census_error", "(maths)", f"the mathematics checks were not run: the thresholds file "
-                    f"{pm.THRESHOLDS_PATH.name} was calibrated on measurement spec {pm.thresholds_spec(thr)} and the "
-                    f"measurement is spec {pm.SPEC} (training/preflight_maths.py SPEC), so its numbers do not apply")
-            else:
+    if knobs_entry is None or run_maths:
+        with tempfile.TemporaryDirectory(prefix="nt_preflight_") as tmp:
+            cfg_path = Path(tmp) / "config.json"
+            cfg_path.write_text(json.dumps(cfg.to_dict(), default=str), encoding="utf-8")
+            env = dict(os.environ, CUDA_VISIBLE_DEVICES="-1", TF_CPP_MIN_LOG_LEVEL="2", PYTHONIOENCODING="utf-8")
+            src_root = str(Path(__file__).resolve().parents[2])
+            env["PYTHONPATH"] = src_root + os.pathsep + env.get("PYTHONPATH", "")
+            # (label, the field a failure is reported under, out path, process): every subprocess is named, so a
+            # failure says which one failed
+            procs = []
+            if knobs_entry is None:
+                for i in range(k):
+                    out = Path(tmp) / f"census_{i}.json"
+                    cmd = [sys.executable, "-m", "neural_trade.training.preflight", "--census-json", str(cfg_path),
+                           str(out), "--shard", str(i), str(k)] + (["--fields", *fields] if fields else [])
+                    procs.append((f"knob census shard {i + 1} of {k}", "(census)", out,
+                                  subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                                   text=True)))
+            # NT-326: the mathematics at initialisation, in two more CPU subprocesses side by side with the knob shards
+            maths_procs = []
+            if run_maths:
                 steps = int((thr or {}).get("overfit", {}).get("steps", pm.DEFAULT_STEPS))
                 for name, part, extra in (("a", ["terms", "units", "gradient"], []),
                                           ("b", ["overfit"], ["--steps", str(steps)])):
@@ -1024,57 +1256,70 @@ def run_census(cfg: Config, *, fields: Optional[Sequence[str]] = None, use_cache
                     maths_procs.append((f"maths subprocess ({', '.join(part)})", f"(maths: {' '.join(part)})", out,
                                         subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE,
                                                          stderr=subprocess.PIPE, text=True)))
-        maths_parts = []
-        parts, failures = [], []
-        for label, where, out, proc in maths_procs + procs:
-            try:
-                stdout, stderr = proc.communicate(timeout=timeout)
-            except subprocess.TimeoutExpired:
-                proc.kill()
-                stdout, stderr = proc.communicate()
-                failures.append((label, where, f"timed out after {timeout:g} s"))
-                continue
-            if proc.returncode != 0 or not out.exists():
-                failures.append((label, where, f"exited {proc.returncode}: {(stderr or stdout or '')[-600:]}"))
-            else:
-                (maths_parts if where.startswith("(maths") else parts).append(
-                    json.loads(out.read_text(encoding="utf-8")))
+            maths_parts = []
+            parts, failures = [], []
+            for label, where, out, proc in maths_procs + procs:
+                try:
+                    stdout, stderr = proc.communicate(timeout=timeout)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    stdout, stderr = proc.communicate()
+                    failures.append((label, where, f"timed out after {timeout:g} s"))
+                    continue
+                if proc.returncode != 0 or not out.exists():
+                    failures.append((label, where, f"exited {proc.returncode}: {(stderr or stdout or '')[-600:]}"))
+                else:
+                    (maths_parts if where.startswith("(maths") else parts).append(
+                        json.loads(out.read_text(encoding="utf-8")))
         if failures:
             return {"status": "error",
                     "reason": "preflight subprocess failed: " + " | ".join(f"{lb}: {tx}" for lb, _w, tx in failures),
                     "findings": [Finding("census_error", where, f"the preflight's {label} failed: {text[-400:]}")
                                  .to_dict() for label, where, text in failures],
-                    "fields": {}, "cached": False, "wall_seconds": round(time.perf_counter() - t0, 3)}
-        res = dict(parts[0])
-        res["fields"] = {n: row for part in parts for n, row in part["fields"].items()}
-        res["findings"] = [f for part in parts for f in part["findings"]]
-        res["knobs"] = sum(part["knobs"] for part in parts)
-        res["used_fields"] = sorted({n for part in parts for n in part.get("used_fields", [])})
-        res["seconds"] = max(part["seconds"] for part in parts)
-        res["workers"] = k
-        if maths_mismatch is not None:
-            res["findings"].append(maths_mismatch.to_dict())
+                    "fields": {}, "cached": False, "key": key, "exact_key": xkey, "maths_key": mkey,
+                    "wall_seconds": round(time.perf_counter() - t0, 3)}
+        if knobs_entry is None:
+            knobs_entry = dict(parts[0])
+            knobs_entry["fields"] = {n: row for part in parts for n, row in part["fields"].items()}
+            knobs_entry["findings"] = [f for part in parts for f in part["findings"]]
+            knobs_entry["knobs"] = sum(part["knobs"] for part in parts)
+            knobs_entry["used_fields"] = sorted({n for part in parts for n in part.get("used_fields", [])})
+            knobs_entry["seconds"] = max(part["seconds"] for part in parts)
+            knobs_entry["workers"] = k
+            knobs_entry["key"] = key
+            # the values it was computed on: a configuration that shares the entry says where it differs
+            knobs_entry["continuous_values"] = {n: getattr(cfg, n) for n in continuous_knobs()}
+            _cache_write(cache / f"{xkey}.json", knobs_entry)          # this configuration's own result
+            if not knobs_entry["findings"]:                            # shared only without any finding
+                _cache_write(cache / f"{key}.json", knobs_entry)
         if maths_parts:
-            from neural_trade.training import preflight_maths as pm
             meas = pm.merge(*maths_parts)
             if thr is None:
-                res["findings"].append(Finding(
+                maths_findings = [Finding(
                     "census_error", "(maths)", f"the thresholds file {pm.THRESHOLDS_PATH.name} is missing, so the "
-                    f"mathematics checks cannot be judged").to_dict())
+                    f"mathematics checks cannot be judged").to_dict()]
+                maths_entry = {"maths": meas, "findings": maths_findings}   # not cached: nothing was judged
             else:
                 meas["thresholds_sha256"] = thr["sha256"]
-                res["findings"] += [f.to_dict() for f in pm.judge(meas, thr, Config.from_dict(cfg.to_dict()))]
-            res["maths"] = meas
-    res.update(status="done", cached=False, key=key)
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tmp_path = path.with_suffix(f".{os.getpid()}.tmp")
-        tmp_path.write_text(json.dumps(res), encoding="utf-8")
-        os.replace(tmp_path, path)
-        prune_cache(path.parent)
-    except OSError:
-        logger.warning("could not write the preflight cache entry %s", path, exc_info=True)
-    res["wall_seconds"] = round(time.perf_counter() - t0, 3)
+                maths_entry = {"maths": meas, "key": mkey,
+                               "findings": [f.to_dict() for f in pm.judge(meas, thr, Config.from_dict(cfg.to_dict()))]}
+                _cache_write(cache / f"{mkey}.json", maths_entry)
+    res = dict(knobs_entry)
+    res.pop("continuous_values", None)
+    res["findings"] = list(knobs_entry.get("findings", []))
+    if maths_mismatch is not None:
+        res["findings"].append(maths_mismatch.to_dict())
+    if maths_entry is not None:
+        res["findings"] += list(maths_entry.get("findings", []))
+        res["maths"] = maths_entry["maths"]
+    cached_parts = {"knobs": knobs_cached}
+    if want_maths:
+        cached_parts["maths"] = maths_cached
+    shared = shared_from(knobs_entry, cfg)
+    res.update(status="done", key=key, exact_key=xkey, maths_key=mkey, cached=all(cached_parts.values()),
+               cached_parts=cached_parts, wall_seconds=round(time.perf_counter() - t0, 3))
+    if shared:
+        res["shared_from"] = shared
     return res
 
 
@@ -1182,25 +1427,94 @@ def check_lr_band(requested: Mapping[str, Any], *, path=None) -> Tuple[Dict[str,
     return rec, findings
 
 
+# ------------------------------------------------------------------------------------ the provenance of loaded weights
+#: a weights file older than the preflight record beside it, by more than this, was not written by the training that
+#: followed that preflight (the record is written before the first step, the weights during and after training)
+_WEIGHTS_CLOCK_SLACK_S = 2.0
+
+
+def _utc_seconds(stamp: Any) -> Optional[float]:
+    """``created_utc`` (``%Y-%m-%dT%H:%M:%SZ``) as seconds since the epoch, or None."""
+    try:
+        return float(calendar.timegm(time.strptime(str(stamp), "%Y-%m-%dT%H:%M:%SZ")))
+    except (TypeError, ValueError):
+        return None
+
+
+def weights_provenance(model_path: Any) -> Dict[str, Any]:
+    """Where the weights of a run that trains nothing come from (NT-338): the preflight record of the run that trained
+    them, ``preflight.json`` beside the weights file (a run directory holds both, ``RunContext``). Read before the
+    load-only run writes its own record there. Returns ``weights``, ``record`` (the file read, or None), the trained
+    run's ``mode``, ``passed`` and ``census`` status, and ``verdict``:
+
+    * ``passed``: that run trained under ``PREFLIGHT: block``, passed, and its census was not skipped;
+    * ``not_passed``: it ran with ``warn``, failed, or skipped its census;
+    * ``unknown``: no weights file, no record beside it, an unreadable record, or weights older than the record (they
+      were not written by the training that followed it).
+
+    A record that is itself of a run that trained nothing passes on the provenance it recorded (``via``)."""
+    path = Path(str(model_path)) if model_path else None
+    out: Dict[str, Any] = {"weights": str(path) if path else None, "record": None}
+    if path is None or not path.exists():
+        return {**out, "verdict": "unknown", "reason": "the weights file does not exist"}
+    rec_path = path.resolve().parent / "preflight.json"
+    if not rec_path.exists():
+        return {**out, "verdict": "unknown", "reason": f"no preflight.json beside the weights ({rec_path.parent}): the "
+                f"run that trained them left no preflight record"}
+    try:
+        rec = json.loads(rec_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return {**out, "record": str(rec_path), "verdict": "unknown", "reason": f"unreadable {rec_path} ({exc!r})"}
+    out["record"] = str(rec_path)
+    if rec.get("ran") is False:     # those weights were loaded there too: their provenance is the one recorded there
+        inner = dict(rec.get("weights_preflight") or {})
+        if not inner:
+            return {**out, "verdict": "unknown", "reason": f"{rec_path} is of a run that trained nothing and does not "
+                    f"say where its weights came from"}
+        return {**inner, "weights": out["weights"], "via": str(rec_path)}
+    created = _utc_seconds(rec.get("created_utc"))
+    if created is not None and path.stat().st_mtime < created - _WEIGHTS_CLOCK_SLACK_S:
+        return {**out, "verdict": "unknown", "created_utc": rec.get("created_utc"),
+                "reason": f"the weights predate {rec_path} (created {rec.get('created_utc')}): they were not written by "
+                          f"the training that followed that preflight"}
+    census_status = (rec.get("census") or {}).get("status")
+    out.update(mode=rec.get("mode"), passed=rec.get("passed"), census=census_status, created_utc=rec.get("created_utc"))
+    problems = []
+    if rec.get("mode") != "block":
+        problems.append(f"it trained with PREFLIGHT: {rec.get('mode')}")
+    if rec.get("passed") is not True:
+        problems.append("its preflight did not pass")
+    if census_status in (None, "skipped", "not run", "error"):
+        problems.append(f"its census status is {census_status!r}")
+    if problems:
+        return {**out, "verdict": "not_passed", "reason": "; ".join(problems)}
+    return {**out, "verdict": "passed", "reason": None}
+
+
 # ------------------------------------------------------------------------------------ the gate
 def gate(cfg: Config, requested: Mapping[str, Any], model, optimizers, *, run_context=None, callbacks=None,
          calib_lambdas: Optional[Mapping[str, Any]] = None, calibrated: bool = False,
-         trains: bool = True) -> Dict[str, Any]:
+         trains: bool = True, maths: bool = True, maths_skipped: Optional[str] = None) -> Dict[str, Any]:
     """The preflight hook of ``train_and_evaluate``: both checks, ``preflight.json``, and ``PreflightError`` in
-    'block' mode. Returns the record (also what ``status.json`` carries, see :func:`record_in_status`).
-    ``trains=False`` (existing weights are loaded and nothing trains): nothing is checked or blocked, and the record
-    says the preflight was not run."""
+    'block' mode (it carries the record). Returns the record (also what ``status.json`` carries, see
+    :func:`record_in_status`). ``trains=False`` (existing weights are loaded and nothing trains): nothing is checked or
+    blocked; the record says the preflight was not run and where the weights come from (:func:`weights_provenance`,
+    ``weights_preflight``), which the comparator reads. ``maths=False`` leaves out the mathematics at initialisation
+    (the screen, NT-338), and the record says why (``maths_skipped``)."""
     t0 = time.perf_counter()
     mode = str(getattr(cfg, "PREFLIGHT", "block"))
     if not trains:
         _WATCHED_CFGS.discard(id(cfg))
+        # read before this record replaces a preflight.json beside the weights (a run directory holds both)
+        provenance = weights_provenance(getattr(cfg, "MODEL_PATH", None))
         record = {"version": PREFLIGHT_VERSION, "mode": mode, "ran": False, "passed": None, "findings": [],
                   "reason": "no training: existing weights were loaded (MODEL_PATH exists and force is false)",
-                  "census": {"status": "not run"}, "created_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+                  "census": {"status": "not run"}, "weights_preflight": provenance,
+                  "created_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
         _write_record(run_context, record)
         return record
     # the census is of the REQUESTED configuration; its maths judge the weights the first step uses (calibrated?)
-    cen = run_census(Config.from_dict(requested), calibrated=bool(calibrated))
+    cen = run_census(Config.from_dict(requested), calibrated=bool(calibrated), maths=maths)
     eff = check_effective(requested, cfg, model, optimizers, callbacks=callbacks, calib_lambdas=calib_lambdas,
                           calibrated=calibrated, used_fields=cen.get("used_fields"))
     # NT-329: the configured learning rates against the frozen band of this configuration (warnings and notes only)
@@ -1219,6 +1533,8 @@ def gate(cfg: Config, requested: Mapping[str, Any], model, optimizers, *, run_co
         "lr_band": band_rec,
         "findings": findings,
     }
+    if not maths:
+        record["maths_skipped"] = maths_skipped or "the caller did not ask for the mathematics at initialisation"
     record["seconds"] = round(time.perf_counter() - t0, 3)
     _write_record(run_context, record)
     _WATCHED_CFGS.discard(id(cfg))
@@ -1233,7 +1549,7 @@ def gate(cfg: Config, requested: Mapping[str, Any], model, optimizers, *, run_co
             more = (f"\n({len(advisory)} advisory finding(s) more, recorded in preflight.json and not blocking)"
                     if advisory else "")
             raise PreflightError(f"preflight failed before training ({len(violations)} violation(s)); "
-                                 f"PREFLIGHT: warn would only log them:\n{text}{more}")
+                                 f"PREFLIGHT: warn would only log them:\n{text}{more}", record=record)
         logger.warning("PREFLIGHT: warn - %d violation(s), training goes on; this run is refused by the "
                        "comparator:\n%s", len(violations), text)
     return record

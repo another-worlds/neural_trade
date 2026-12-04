@@ -381,7 +381,13 @@ FINGERPRINT_FIELDS = ("dataset_sha256", "bar_minutes", "horizon_steps", "lookbac
 def preflight_refusal(run_dir) -> Optional[str]:
     """Why a verdict must not use the run in ``run_dir`` (NT-325), or None. A run that trained with
     ``PREFLIGHT: warn``, or whose knob census was skipped, ran without the training contract's full block; its
-    ``preflight.json`` says so. A run without that file predates the preflight and is not refused."""
+    ``preflight.json`` says so. A run that trained nothing (``ran: false``: it loaded existing weights) is refused
+    unless the run that trained those weights passed its preflight (NT-338): ``weights_preflight`` in its record
+    (``training.preflight.weights_provenance``) must say ``verdict: passed``; a record that does not say where the
+    weights came from (written before NT-338) is refused too. A run without ``preflight.json`` predates the preflight
+    and is not refused. So reloading such an old run in place (``train_and_evaluate`` with ``force=False`` in its own
+    run directory) turns it from accepted to refused: the load writes a ``preflight.json`` with ``ran: false``, and with
+    no preflight record beside its weights their verdict is ``unknown``."""
     try:
         rec = json.loads((Path(run_dir) / "preflight.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -390,6 +396,13 @@ def preflight_refusal(run_dir) -> Optional[str]:
         return f"the run trained with PREFLIGHT: {rec.get('mode')} (preflight.json); a verdict needs PREFLIGHT: block"
     if (rec.get("census") or {}).get("status") == "skipped":
         return "the run's preflight knob census was skipped (preflight.json); a verdict needs the full preflight"
+    if rec.get("ran") is False:
+        prov = rec.get("weights_preflight") or {}
+        if prov.get("verdict") != "passed":
+            why = prov.get("reason") or "its preflight.json does not say where the weights came from"
+            return (f"the run trained nothing: it loaded the weights {prov.get('weights') or '(unrecorded)'}, and the "
+                    f"run that trained them has no passing preflight ({why}); a verdict needs weights trained under a "
+                    f"passing preflight")
     return None
 
 

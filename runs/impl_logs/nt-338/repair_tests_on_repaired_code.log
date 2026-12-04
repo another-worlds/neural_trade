@@ -1,0 +1,16 @@
+repaired code: a0fa4631c98818c18848cb1ae6bdad3c9e3909f5
+Fri Dec  4 15:19:05     2026
+E       AssertionError: preflight subprocess failed: knob census shard 1 of 1: exited 1: ourceExhaustedError: Exception encountered when calling layer "learnable_indicators" "                 f"(type LearnableIndicators).
+tests\test_preflight.py:1045: AssertionError
+2026-12-04 15:19:12.949420: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+PASSED tests/test_preflight.py::test_the_block_b_corner_gives_lambda_dir_an_effect_and_no_finding
+PASSED tests/test_preflight.py::test_every_knob_that_moves_the_loss_or_a_gradient_has_its_read_recorded
+PASSED tests/test_preflight.py::test_a_finding_computed_for_one_configuration_is_never_served_to_another
+PASSED tests/test_preflight.py::test_the_shared_census_gives_no_configuration_a_finding_it_does_not_have_alone[block B corner]
+FAILED tests/test_preflight.py::test_the_shared_census_gives_no_configuration_a_finding_it_does_not_have_alone[LAMBDA_VAR 1e-6]
+1 failed, 4 passed, 64 deselected, 408 warnings in 233.54s (0:03:53)
+Fri Dec  4 15:23:02     2026
+== re-run alone, a0fa4631c98818c18848cb1ae6bdad3c9e3909f5, Fri Dec  4 15:33:32     2026
+PASSED tests/test_preflight.py::test_the_shared_census_gives_no_configuration_a_finding_it_does_not_have_alone[LAMBDA_VAR 1e-6]
+1 passed, 1 warning in 63.75s (0:01:03)
+Fri Dec  4 15:34:38     2026

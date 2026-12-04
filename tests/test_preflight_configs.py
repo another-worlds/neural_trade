@@ -3,8 +3,10 @@ fields with a reason (Config ``inactive_when``).
 
 The configurations: ``configs/default.yaml``, ``configs/ci.yaml`` and every configuration (variant and grid point) of
 every scenario under ``configs/scenarios/``. Configurations that differ only in the census-irrelevant fields (folds,
-seeds, data layout, epochs: ``preflight._NO_KEY``) are one census. Each runs the real path (CPU subprocesses, about
-25 s cold), so this is a slow test; the results are cached by ``preflight.census_key``.
+seeds, data layout, epochs: ``preflight._NO_KEY``) are one check. Each runs the real path (CPU subprocesses, about
+25 s cold), so this is a slow test. The knob census is cached by ``preflight.census_key``, which configurations that
+differ only in continuous knob values share (NT-338); the maths at initialisation by ``preflight.maths_key``, the exact
+values, so every configuration listed here still has its maths checked.
 """
 from __future__ import annotations
 
@@ -23,14 +25,18 @@ from neural_trade.training import preflight as pf
 CONFIGS = Path(__file__).resolve().parent.parent / "configs"
 
 
+def _keys(cfg):
+    return pf.census_key(cfg), pf.maths_key(cfg)
+
+
 def _shipped():
     found = {}
     for path in (CONFIGS / "default.yaml", CONFIGS / "ci.yaml"):
         cfg = Config.from_yaml(path)
-        found.setdefault(pf.census_key(cfg), (f"configs/{path.name}", cfg))
+        found.setdefault(_keys(cfg), (f"configs/{path.name}", cfg))
     for path in sorted((CONFIGS / "scenarios").glob("*.yaml")):
         for conf in Scenario.from_yaml(path).configurations():
-            found.setdefault(pf.census_key(conf.config), (f"scenarios/{path.name}:{conf.name}", conf.config))
+            found.setdefault(_keys(conf.config), (f"scenarios/{path.name}:{conf.name}", conf.config))
     return sorted(found.values(), key=lambda item: item[0])
 
 

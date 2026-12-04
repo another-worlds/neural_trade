@@ -1,0 +1,63 @@
+== 2026-12-04 13:03:48 tree D:/–†–∞–∑–æ–±—Ä–∞—Ç—å/nt/nt_338_base HEAD 6258bd3045b4b59f389c6ad5da50317af4440a47
+-- other python processes:
+C:\Users\Step\miniforge3\envs\nt\python.exe C:/Users/Step/AppData/Local/Temp/claude/4114ecd83f67b572/574071de-1b33-4e29-8c38-362b67f1e890/sc
+C:\Users\Step\miniforge3\envs\nt\python.exe -m neural_trade.cli scenario run configs/scenarios/monitor_oos_v1_bt_h1.yaml --store D:/ê†ßÆ°‡†‚
+C:\Users\Step\miniforge3\envs\nt\python.exe qa_tiny_run.py D:/ê†ßÆ°‡†‚Ï/nt/nt_qa/nt355/mut/MB_swap_contrib_rows tiny/MB_swap_contrib_rows_s0
+C:\Users\Step\miniforge3\envs\nt\python.exe qa_tiny_run.py D:/ê†ßÆ°‡†‚Ï/nt/nt_qa/nt355/mut/MB_swap_contrib_rows tiny/MB_swap_contrib_rows_s1
+before: cpu 14%
+all subprocesses: 36.60 s wall, workers 5
+  maths_a: wall  36.48 s, seconds 32.058, timings {'build': 10.16, 'units': 5.7, 'gradient': 16.15}
+  maths_b: wall  26.95 s, seconds 22.296, timings {'build': 9.83, 'overfit': 12.47}
+  shard0: wall  23.09 s, census seconds  22.26, knobs  8: ['INDICATOR_LR_MULT', 'LAMBDA_COHERENCE', 'LAMBDA_PNL', 'LAMBDA_SHORT', 'LAMBDA_VAC', 'LAMBDA_VOL', 'RESAMPLE_MINUTES', 'T_PERP_DIM']
+  shard1: wall  20.98 s, census seconds  20.34, knobs  8: ['ADAM_BETA1', 'BATCH_SIZE', 'LAMBDA_HD', 'LAMBDA_NLL_OUTER', 'LAMBDA_POINT', 'LAMBDA_VAR', 'PNL_GAMMA', 'VACUUM_E_MAX']
+  shard2: wall  22.50 s, census seconds  21.61, knobs  8: ['ADAM_BETA2', 'INDICATOR_GRAD_MULT', 'LAMBDA_CRPS', 'LAMBDA_IFE', 'LAMBDA_LONG', 'LAMBDA_TREND_OUTER', 'LR', 'PNL_COST_BPS']
+  shard3: wall  19.23 s, census seconds  18.21, knobs  8: ['LAMBDA_DIR', 'LAMBDA_DIR_OUTER', 'LAMBDA_SOFT_ECE', 'LAMBDA_T_PERP', 'PATIENCE', 'REG_MOMENTUM_L2', 'RHO_MAX', 'WEIGHT_DECAY']
+  shard4: wall  19.15 s, census seconds  18.16, knobs  7: ['DIRECTION_SKIP_L2', 'LAMBDA_CASIMIR', 'LAMBDA_DIR_ALIGN', 'LAMBDA_DIR_ALIGN_OUTER', 'LAMBDA_EXTENDED_TREND', 'LAMBDA_INTER', 'LAMBDA_VAC_OVERFLOW']
+after: cpu 16%
+load before the knob census: cpu 16%
+run_census knob census only, cold: 20.81 s (status done, slowest shard 17.477); load after: cpu 16%
+load before the full census: cpu 16%
+run_census cold 37.61 s (status done, slowest shard 21.835), cached 0.0062 s (True)
+load after run_census: cpu 58%
+statuses: Counter({'effect': 27, 'declared_inactive': 9, 'exempt': 3})
+violations: []
+  ADAM_BETA1                 effect             optimizer_update 1.848   update.norm_indicator        
+  ADAM_BETA2                 effect             optimizer_update 0.501   update.norm_indicator        
+  BATCH_SIZE                 exempt                                                                   sizes the tf.data batches of the run; the census batch has i
+  DIRECTION_SKIP_L2          effect             loss             5.073   loss.inter_reg               
+  INDICATOR_GRAD_MULT        effect             gradient         7.783   grad.var22                   
+  INDICATOR_LR_MULT          effect             optimizer_update 1.789   update.sum_indicator         
+  LAMBDA_CASIMIR             effect             loss             0.272   loss.casimir_val             
+  LAMBDA_COHERENCE           effect             loss             0.343   loss.total                   
+  LAMBDA_CRPS                effect             loss             0.224   loss.total                   
+  LAMBDA_DIR                 effect             loss             0.187   loss.total                   
+  LAMBDA_DIR_ALIGN           declared_inactive                   0.292                                the alignment term is skipped entirely while its outer weigh
+  LAMBDA_DIR_ALIGN_OUTER     effect             loss             0.404   loss.dir_align_val           
+  LAMBDA_DIR_OUTER           effect             loss             0.189   loss.total                   
+  LAMBDA_EXTENDED_TREND      effect             loss             0.219   loss.extended_h1             
+  LAMBDA_HD                  effect             loss             0.31    loss.hd_val                  
+  LAMBDA_IFE                 declared_inactive                   0.26                                 a hinge on the price heads' cross-horizon correlation above 
+  LAMBDA_INTER               effect             loss             0.208   loss.inter_reg               
+  LAMBDA_LONG                effect             loss             0.367   loss.point_h2                
+  LAMBDA_NLL_OUTER           effect             loss             0.512   loss.total                   
+  LAMBDA_PNL                 declared_inactive                   0.206                                the P&L utility exists only in the pnl_utility objective (LO
+  LAMBDA_POINT               effect             loss             0.269   loss.point_h1                
+  LAMBDA_SHORT               effect             loss             0.198   loss.point_h0                
+  LAMBDA_SOFT_ECE            effect             loss             0.377   loss.total                   
+  LAMBDA_TREND_OUTER         declared_inactive                   0.2                                  the trend term is the momentum prior (LAMBDA_EXTENDED_TREND)
+  LAMBDA_T_PERP              effect             loss             0.238   loss.t_perp_total            
+  LAMBDA_VAC                 declared_inactive                   0.235                                a hinge on the cross-horizon spread of the price heads: the 
+  LAMBDA_VAC_OVERFLOW        effect             loss             0.273   loss.vac_overflow_val        
+  LAMBDA_VAR                 effect             loss             0.207   loss.total                   
+  LAMBDA_VOL                 effect             loss             0.174   loss.vol_loss                
+  LR                         effect             optimizer_update 0.606   update.sum_indicator         
+  PATIENCE                   exempt                                                                   a setting of the plateau scheduler callback; the preflight r
+  PNL_COST_BPS               declared_inactive                   0.162                                the P&L utility exists only in the pnl_utility objective (LO
+  PNL_GAMMA                  declared_inactive                   0.301                                the P&L utility exists only in the pnl_utility objective (LO
+  REG_MOMENTUM_L2            effect             loss             5.068   loss.inter_reg               
+  RESAMPLE_MINUTES           exempt                                                                   the bar size resamples the data before windowing and sets th
+  RHO_MAX                    declared_inactive                   0.251                                the threshold of the LAMBDA_IFE hinge, which is 0 at initial
+  T_PERP_DIM                 effect             loss             4.428   loss.casimir_val             
+  VACUUM_E_MAX               effect             loss             5.411   loss.vac_overflow_val        
+  WEIGHT_DECAY               declared_inactive                   0.235                                only the adamw optimizer applies weight decay, and neither t
+== done 2026-12-04 13:05:30
