@@ -6535,6 +6535,12 @@ changes).
       and 8.6.
     - Push 4 of 5: run 47318098901 on abb74e01, green. The stage took 14.4 minutes; the shards 8.6, 8.0, 12.0, 13.8
       and 10.5.
+    - Push 5 of 5: run 47322866675 on aff1649f, green. The stage took 10.7 minutes; the shards 8.6, 8.1, 8.1, 10.1
+      and 9.1. **Criterion 1 is met:** 15.7, 14.3, 17.3, 14.4 and 10.7 minutes on five consecutive pushes, against
+      31-57 for the single job before.
+    - **Still open:** criterion 3's live annotation on GitHub. QA ran the workflow's own step locally and it printed the
+      `::error` line; the live view needs a pull request (no GitHub auth on this machine) or the first red shard. The
+      item stays in progress until then.
   - QA's findings: NT-375 (P3: the refresh tool and the data-file count) and NT-376 (P2: tests that use TF random
     ops before any seed).
 - **priority / type / role:** P1 / infra / implementer; QA: `qa` (P1)

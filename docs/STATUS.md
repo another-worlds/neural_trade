@@ -7,7 +7,8 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 
 - **Branch** `remediation/plan` (master untouched at 7002a71; D-054). **Working copy `D:/Разобрать/nt/neural_trade`**: the
   editable install points at the deleted `D:/nt` path, so every command sets `PYTHONPATH=<checkout>/src` (question A).
-- **CI:** green on abb74e01 (run 47318098901), with NT-355 merged, 14.4 minutes in five shards; green on d6389b6c (run
+- **CI:** green on aff1649f (run 47322866675), with NT-370 merged, 10.7 minutes in five shards; green on abb74e01 (run
+  47318098901), with NT-355 merged, 14.4 minutes; green on d6389b6c (run
   47300518886), 17.3 minutes; green on 16a71769 (run 47292462364), 14.3 minutes; green on 6b69b05c (run 47280505050), the
   first run in five shards (NT-374): 15.7 minutes from the first shard to the coverage job, against 31-57 minutes for
   the single job before. Before it: green on ef81d2c0 (run 47271438939)
