@@ -28,9 +28,9 @@ _compute_direction_labels_and_masks_tf = direction_labels_tf
 #: extended_trend's own guards, the per-horizon head sanitisation, the coherence sub-terms, the
 #: per-horizon dir/nll pre-guards, and pnl_utility's internal window/sigma/per-horizon guards) -
 #: so ``STRICT_LOSS_MASKS`` genuinely lifts every mask, not only the ones ``total`` sees directly.
-#: Each name is also a ``model._mask_counters`` key (a plain ``_Accum("sum")``,
-#: ``training/custom_model.py`` - not a ``tf.keras.metrics.Metric``, see ``_Accum``'s docstring
-#: for why) and shows up in ``metrics.jsonl`` as ``masked_<name>`` / ``val_masked_<name>``.
+#: Each name is also a ``model._mask_counters`` key (a slot of one vector ``_AccumGroup``,
+#: ``training/custom_model.py``, NT-355 - not a ``tf.keras.metrics.Metric``, see ``_Accum``'s
+#: docstring for why) and shows up in ``metrics.jsonl`` as ``masked_<name>`` / ``val_masked_<name>``.
 def mask_term_names(n_horizons: int = REFERENCE_N_HORIZONS) -> tuple:
     """Every mask-counter name for a model with ``n_horizons`` horizons (NT-042); the reference
     N = 3 gives exactly the tuple below, in the same order."""
@@ -101,10 +101,13 @@ def _finite_or_zero(model, x, term, fallback=0.0):
     larger indicator set produced its first transient non-finite value): same result by default,
     plus two things the inline form could not do:
 
-    * it counts the step into ``model._mask_counters[term]`` (a plain ``_Accum("sum")``, never a
-      ``tf.keras.metrics.Metric`` - see that class's docstring for why) whenever the mask actually
-      fired, so an unstable run can be attributed to its term instead of only seeing ``total`` (or
-      the gradient) go non-finite;
+    * it counts the step into ``model._mask_counters[term]`` whenever the mask actually fired, so an
+      unstable run can be attributed to its term instead of only seeing ``total`` (or the gradient)
+      go non-finite. On ``CustomTrainModel`` the counters are one vector Variable
+      (``training/custom_model._AccumGroup``, never a ``tf.keras.metrics.Metric`` - see ``_Accum``'s
+      docstring for why), and the count goes through its ``tally``: ``CustomTrainModel.custom_loss``
+      collects the guard sites of one objective call and adds them as one update (NT-355, D-018). A
+      counter object without ``tally`` (a dict of ``_Accum``) is updated at the site, as before;
     * in strict mode (``Config.STRICT_LOSS_MASKS``) it does NOT mask: ``x`` passes through
       unchanged, so a non-finite term makes ``total`` non-finite too and ``train_step``'s
       finite-gradient guard fires and counts the step, instead of the term being silently
@@ -131,7 +134,11 @@ def _finite_or_zero(model, x, term, fallback=0.0):
     all_finite = tf.reduce_all(finite) if x.shape.rank else finite
     counters = getattr(model, "_mask_counters", None)
     if counters is not None and term in counters:
-        counters[term].update_state(tf.cast(tf.logical_not(all_finite), tf.float32))
+        tally = getattr(counters, "tally", None)
+        if tally is not None:
+            tally(term, all_finite)
+        else:
+            counters[term].update_state(tf.cast(tf.logical_not(all_finite), tf.float32))
     if bool(getattr(getattr(model, "config", None), "STRICT_LOSS_MASKS", False)):
         return x
     return tf.where(finite, x, tf.ones_like(x) * fallback)
