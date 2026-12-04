@@ -925,6 +925,10 @@ class CustomTrainModel(models.Model):
         #   that GRU call for cuDNN on the GPU, whose outputs differ: "function_optimizer failed ... while/enter ...
         #   incompatible with expected variant". With the forward pass in the loop body, the GRU call and its gradient
         #   sit in one function, as in train_step itself. The cost is one forward pass per row.
+        # NT-354 repair round 2: one row at a time (parallel_iterations=1), so the loop holds one row's forward and
+        # backward pass, about what a training step holds. for_loop's default lets tf.while_loop run up to 10 rows
+        # at once, and the first probed GPU step at batch 1024 ran out of memory in the loop
+        # (runs/experiments/nt354_gpu_r1/REPORT.md).
         mask_snapshot = {k: acc.snapshot() for k, acc in self._mask_counters.items()}
 
         def _row(i):
@@ -940,7 +944,7 @@ class CustomTrainModel(models.Model):
                                   unconnected_gradients=tf.UnconnectedGradients.ZERO)
             return list(grads) + [targets]
 
-        rows_out = _for_loop(_row, [tf.float32] * (len(all_vars) + 1), n_t)
+        rows_out = _for_loop(_row, [tf.float32] * (len(all_vars) + 1), n_t, parallel_iterations=1)
         for k, acc in self._mask_counters.items():
             acc.restore(mask_snapshot[k])
 

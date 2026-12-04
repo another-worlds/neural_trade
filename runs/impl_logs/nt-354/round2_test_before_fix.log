@@ -1,0 +1,45 @@
+code: a5771e4e (round 1, the row loop at for_loop's default parallel_iterations), with nt-354c's round-2 tests/test_cpu_pins_nt354.py copied in (sha256 733cc4ec8fbc1443c8811458b7a02c53a965a42929f5ee344816a48bc063135f)
+cmd: python -m pytest -q -p no:cacheprovider -p no:xdist tests/test_cpu_pins_nt354.py::test_the_probes_row_loop_runs_one_row_at_a_time
+F                                                                        [100%]
+================================== FAILURES ===================================
+_______________ test_the_probes_row_loop_runs_one_row_at_a_time _______________
+
+make_loss_model = <function make_loss_model.<locals>._factory at 0x00000191FA13A9E0>
+
+    def test_the_probes_row_loop_runs_one_row_at_a_time(make_loss_model):
+        """NT-354 repair round 2: the probe's row loop, the While in the probe cond's then-branch, runs one row at a time
+        (its ``parallel_iterations`` attribute is 1). TF's for_loop otherwise lets tf.while_loop run up to 10 rows at once,
+        each with its own forward and backward pass, and the first probed GPU step at batch 1024 ran out of memory in that
+        loop (runs/experiments/nt354_gpu_r1/REPORT.md)."""
+        nodes = _step_nodes(_tiny(make_loss_model, TRAIN_METRICS_EVERY=1, PROBE_GRADIENTS=True))
+        top = {nd.name: nd for fn, nd in nodes if fn == ""}
+        (floormod,) = [nd for nd in top.values() if nd.op == "FloorMod" and _dtype(nd) == tf.int64]
+        (equal,) = _readers(top, floormod.name)
+        (cond,) = _readers(top, equal.name)
+        branch = cond.attr["then_branch"].func.name
+        loops = [nd for fn, nd in nodes if fn == branch and nd.op in ("While", "StatelessWhile")]
+        assert len(loops) == 1, [nd.name for nd in loops]
+>       assert loops[0].attr["parallel_iterations"].i == 1, loops[0].attr["parallel_iterations"]
+E       AssertionError: i: 10
+E         
+E       assert 10 == 1
+E        +  where 10 = i: 10\n.i
+
+tests\test_cpu_pins_nt354.py:262: AssertionError
+---------------------------- Captured stderr setup ----------------------------
+2026-12-04 06:41:50.928803: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+tests/test_cpu_pins_nt354.py: 10 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\random.py:370: DeprecationWarning: non-integer arguments to randrange() have been deprecated since Python 3.10 and will be removed in a subsequent version
+    return self.randrange(a, b+1)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_cpu_pins_nt354.py::test_the_probes_row_loop_runs_one_row_at_a_time
+1 failed, 11 warnings in 17.83s
+exit 1

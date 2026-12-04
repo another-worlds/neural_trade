@@ -246,6 +246,22 @@ def test_the_probe_cadence_asks_for_the_cpu(make_loss_model):
     assert not [nd.name for nd in probe_nodes if _on_cpu(nd.device)]
 
 
+def test_the_probes_row_loop_runs_one_row_at_a_time(make_loss_model):
+    """NT-354 repair round 2: the probe's row loop, the While in the probe cond's then-branch, runs one row at a time
+    (its ``parallel_iterations`` attribute is 1). TF's for_loop otherwise lets tf.while_loop run up to 10 rows at once,
+    each with its own forward and backward pass, and the first probed GPU step at batch 1024 ran out of memory in that
+    loop (runs/experiments/nt354_gpu_r1/REPORT.md)."""
+    nodes = _step_nodes(_tiny(make_loss_model, TRAIN_METRICS_EVERY=1, PROBE_GRADIENTS=True))
+    top = {nd.name: nd for fn, nd in nodes if fn == ""}
+    (floormod,) = [nd for nd in top.values() if nd.op == "FloorMod" and _dtype(nd) == tf.int64]
+    (equal,) = _readers(top, floormod.name)
+    (cond,) = _readers(top, equal.name)
+    branch = cond.attr["then_branch"].func.name
+    loops = [nd for fn, nd in nodes if fn == branch and nd.op in ("While", "StatelessWhile")]
+    assert len(loops) == 1, [nd.name for nd in loops]
+    assert loops[0].attr["parallel_iterations"].i == 1, loops[0].attr["parallel_iterations"]
+
+
 @pytest.mark.parametrize("probe", [False, True], ids=["probe_off", "probe_on"])
 def test_every_int64_mod_in_the_training_step_asks_for_the_cpu(make_loss_model, probe):
     """NT-354 (2), the sweep: every integer mod op but int32 in the traced train_step asks for /CPU:0, with the probe
