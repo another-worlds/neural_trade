@@ -417,7 +417,8 @@ changes).
 | [NT-385](#nt-385) | P2 | bug | implementer-maths | in-progress | After one masked step, an epoch's `probe_*` and `contrib_*` means are NaN |
 | [NT-386](#nt-386) | P3 | bug | implementer-maths | todo | The census reads a loss weight of about 1e-6 as `no_effect` |
 | [NT-387](#nt-387) | P2 | bug | implementer-maths | todo | The step-mean diagnostics `crps_h*` and `soft_ece_h*` are still NaN for an epoch with a masked step |
-| [NT-388](#nt-388) | P1 | research | experimenter-maths | todo | A trading rule with an edge of tens of bps per trade: fewer trades, on large predicted moves (D-084) |
+| [NT-388](#nt-388) | P1 | research | experimenter-maths | in-progress | A trading rule with an edge of tens of bps per trade: fewer trades, on large predicted moves (D-084) |
+| [NT-389](#nt-389) | P2 | feature | implementer | todo | The hub shows each experiment as a card: one picture and its material line (D-084 reading 2) |
 
 ## Items
 
@@ -6890,6 +6891,30 @@ changes).
      line will use, and lists the blocks it used.
   3. A recommendation: stop, or a stage 3 with its cost.
 - **source:** vol_sizing_s1 (2026-12-04).
+
+### NT-389
+
+**The hub shows each experiment as a card: one picture and its material line (D-084 reading 2)**
+
+- **status:** todo (filed 2026-12-04 by the lead: D-084 reading 2; architecture work under D-085)
+- **priority / type / role:** P2 / feature / implementer; QA: `qa` (an owner-visible page)
+- **area:** `docs/hub/` (content, model, build, template, `check_page.py`), a card file in each study folder, tests
+- **why:**
+  - D-084 says each experiment gets one picture in the hub and a material line.
+  - The hub has no experiments module. vol_sizing_s1's result lives only in its REPORT and its figure, and the owner
+    sees it only when the lead sends the picture.
+- **acceptance:**
+  1. A card schema in the study folder (`runs/experiments/<name>/card.json`):
+     - the study, its funnel stage and its verdict (a lead, a win, stopped or reversed), with a Russian title;
+     - the material line: net Sharpe and P&L at cost 0 and at 10 bps per side, against buy-and-hold, with intervals;
+     - the figure, and a link to the REPORT.
+     The numbers are read from the study's results file at build time and never typed (D-074). The build fails on a
+     card whose numbers do not match that file.
+  2. A hub module «Эксперименты» lists the cards newest first. Each picture is a thumbnail that opens full size. The
+     module stays within the text budget (D-078).
+  3. vol_sizing_s1 gets its card. NT-388's card follows when it reports.
+  4. `check_page.py` passes; tests for the schema and the number check.
+- **source:** D-084 (2026-12-04).
 
 ## Done log
 

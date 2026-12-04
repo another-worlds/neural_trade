@@ -97,8 +97,9 @@ of D-080; paused at 18:50 for the owner's Visum run, see "In progress / blocked"
   - Four agents at once took the machine's memory to its limit, and C: fell to 0.24 GB free through the page file
     (RUNBOOK "Traps on this machine"). The lead stopped them and killed their processes.
   - The owner asked the Tashkent session for a Visum run tonight (about 4-5 hours, up to about 76 GB). It starts
-    by itself once the memory is free, and that session reports when it ends. Until then, or the morning, nothing
-    of ours runs TensorFlow.
+    by itself once the memory is free, and that session reports when it ends.
+  - D-085 (owner): our runs stay stopped; only architecture work or minimal CPU. If the Visum run fails to start for
+    memory, the owner decides then whether to free more.
   - To resume, by `SendMessage` to the same agent (its context is kept):
     - NT-369's implementer;
     - NT-365 and NT-381's implementer;

@@ -98,6 +98,7 @@ that extend or partly replace an entry.
 | D-082 | Verdict studies run with `DETERMINISTIC_GRU`; D-025's note on the deterministic mode corrected | lead (owner-revocable; applies D-025) | |
 | D-083 | Monitor thresholds v2 stay the trainer's default; v3 and v4 stay opt-in | lead (owner-revocable; by NT-370's pre-registered rule) | |
 | D-084 | Fast, bold and realistic experiments whose wins pay off materially | owner (the two tracks, the material line and the first experiments: lead's) | |
+| D-085 | The evening of 2026-12-04: our runs stay stopped; only architecture work or minimal CPU | owner (what counts as runs and as architecture work: lead's) | |
 
 ## D-001 Stay on TensorFlow 2.10 / Keras 2 (owner, 2026-09-22)
 - **Context:** TF 2.10 is the last release with native Windows GPU support; the owner trains on a
@@ -1346,3 +1347,24 @@ that extend or partly replace an entry.
   order in the implementer slot. The experiment loop runs beside it in the experimenter slot. The two meet only on
   the machine's shared resources: suites, memory and the GPU, scheduled under the RUNBOOK rules.
 
+## D-085 The evening of 2026-12-04: our runs stay stopped; only architecture work or minimal CPU (owner, 2026-12-04)
+- **Owner (verbatim):** "Слушай, ему по-любому не хватит памяти, и он возьмет ее из свопа. Давай посмотрим. Короче,
+  решение будем принимать тогда, когда, если, точнее, у него не получится запустить, и он получит ошибку. Тогда, конечно,
+  освободим ему место, чтобы он смог это все сделать. Пока что не надо, наверное, ничего делать. Пусть он запускает свое
+  дело. Просто давай пока что наши прогоны остановим. Да, только у нас сейчас будет только архитектурная работа, либо
+  минимальная ЦПУ."
+- **Context:**
+  - At 18:50 four of our agents filled C: through the page file, and the lead stopped them (RUNBOOK "Traps on this
+    machine").
+  - The owner's Visum run (the Tashkent session, about 4-5 hours, up to about 76 GB) waits for memory.
+- **Decision (owner):**
+  - Our runs stay stopped; the Visum run goes ahead, taking swap if it must.
+  - If it fails to start for memory, the owner decides then whether to free more.
+  - Meanwhile our work is architecture work or minimal CPU.
+- **Lead's readings (the owner may correct each):**
+  1. "Our runs" means everything that runs TensorFlow (tests, censuses, golden runs, training) and the experiment
+     screens on stored predictions (NT-388's CPU screen uses about 2 GB): they all wait.
+  2. "Architecture work" means design and planning: backlog items with criteria, SPEC drafts, design notes and docs.
+  3. "Minimal CPU" means git, docs and the hub page's build (seconds, under 1 GB).
+  4. The pause ends when the Tashkent session reports the Visum run done or cancelled, or the owner says so.
+- **Consequence:** STATUS "In progress / blocked" (paused); NT-389.
