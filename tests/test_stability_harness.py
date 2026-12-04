@@ -1402,6 +1402,64 @@ def test_after_a_passing_probe_rerun_the_first_runs_own_verdict_file_and_index_r
     assert store.index.scores(rr.run_id)["stability/passed"] == 1.0
 
 
+def test_same_training_holds_only_when_every_logged_training_number_agrees_bit_for_bit():
+    """NT-373: the probe's own keys and the wall clock aside, one float32 ULP in one key, a key missing or added, or
+    another epoch count makes the re-run its own trajectory; NaN equals NaN."""
+    first = [{"epoch": e, "run_id": "a", "time": 10.0 + e, "epoch_seconds": 3.0, "sec_per_step": 0.1, "loss": 1.25 - e,
+              "val_loss": float("nan") if e == 0 else 0.5, "masked_crps_loss": 2.0, "period/ema_0": 12.5}
+             for e in range(2)]
+    rerun = [dict(r, run_id="b", time=r["time"] + 99.0, epoch_seconds=7.5, sec_per_step=0.4,
+                  probe_grad_share_point_trunk=1.0, probe_value_share_point=float("nan")) for r in first]
+    assert st.same_training(first, rerun) == (True, "")
+
+    def changed(epoch, **kw):
+        rows = [dict(r) for r in rerun]
+        rows[epoch].update(kw)
+        return rows
+
+    one_ulp = float(np.nextafter(np.float32(0.25), np.float32(1.0)))
+    same, diff = st.same_training(first, changed(1, loss=one_ulp))
+    assert not same and diff.startswith("epoch 1: loss"), diff
+    same, diff = st.same_training(first, changed(0, masked_crps_loss=4.0))      # a probe that counted a mask twice
+    assert not same and "masked_crps_loss" in diff, diff
+    same, diff = st.same_training(first, changed(0, grad_norm=1.0))
+    assert not same and "the re-run logged grad_norm" in diff, diff
+    missing = [dict(r) for r in rerun]
+    del missing[1]["period/ema_0"]
+    same, diff = st.same_training(first, missing)
+    assert not same and "period/ema_0 is missing" in diff, diff
+    assert st.same_training(first, rerun[:1]) == (False, "2 epochs logged, 1 in the re-run")
+
+
+def test_a_probe_rerun_says_whether_it_trained_the_failing_runs_numbers(tmp_path, bars_csv):
+    """NT-373: the blame of a failed cell says whether its probe sample comes from the failing run's training. Both runs
+    of a `bigloss` cell log the same epochs (the probe keys aside); a `probe_fixes` re-run logs another training."""
+    same = st.run_harness(profile="tiny", csv=bars_csv, store=tmp_path / "a", seeds=[0], case_ids=["control"],
+                          trainer=HarnessFake({"control": "bigloss"}), probe="failed")
+    (v,), (rr,) = same.verdicts, same.reruns
+    assert rr.same_training is True and rr.training_difference == ""
+    assert v.blamed == ["crps"] and v.blame_source == st.PROBE_SOURCE and "bit for bit" in v.blame_reason
+    text = same.report.read_text(encoding="utf-8")
+    assert "same training" in text and f"`{rr.run_id}` | FAIL | FAIL | yes |" in text, text
+    doc = json.loads((same.out_dir / "verdicts.json").read_text(encoding="utf-8"))
+    assert doc["reruns"][0]["same_training"] is True
+    assert st.Verdict.from_dict(doc["reruns"][0]).same_training is True
+    old = {k: x for k, x in doc["reruns"][0].items() if k not in ("same_training", "training_difference")}
+    assert st.Verdict.from_dict(old).same_training is None                     # a verdicts.json from before NT-373
+
+    other = st.run_harness(profile="tiny", csv=bars_csv, store=tmp_path / "b", seeds=[0], case_ids=["control"],
+                           trainer=HarnessFake({"control": "probe_fixes"}), probe="failed")
+    (v,), (rr,) = other.verdicts, other.reruns
+    assert rr.same_training is False and rr.training_difference == "2 epochs logged, 1 in the re-run"
+    assert v.blamed == ["crps"] and "its own trajectory (2 epochs logged, 1 in the re-run)" in v.blame_reason
+    assert "| FAIL | PASS | no: 2 epochs logged, 1 in the re-run |" in other.report.read_text(encoding="utf-8")
+
+    crashed = st.run_harness(profile="tiny", csv=bars_csv, store=tmp_path / "c", seeds=[0], case_ids=["control"],
+                             trainer=HarnessFake({"control": "probe_crash"}), probe="failed")
+    (rr,) = crashed.reruns
+    assert rr.non_verdict and rr.same_training is None                         # a crashed re-run is not compared
+
+
 def test_a_retry_carries_the_not_rerun_cells_of_its_launch_into_verdicts_and_the_report(tmp_path, bars_csv):
     # mutation M8c: a --retry-non-verdict launch must keep the launch's "not re-run (cap)" list
     first = st.run_harness(profile="tiny", csv=bars_csv, store=tmp_path / "runs", seeds=[0],

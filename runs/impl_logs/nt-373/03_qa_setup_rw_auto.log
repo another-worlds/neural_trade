@@ -1,0 +1,26 @@
+# NT-373 evidence: qa_drift.py --rewrite auto --variants off,off,never,every2 --steps 5 (QA's NT-354 setup, rewrite auto = utils.seeding.set_arithmetic_rewrite(cfg), the trainer's setting (off: OHLCV input))
+# code: the training code of c4808b5a (the nt-373 worktree's src before any NT-373 edit; NT-373 changes no training code), CPU (CUDA_VISIBLE_DEVICES=-1), 2026-12-04
+2026-12-04 14:43:27.421674: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+model gru_attention, steps 5, batch 32, rewrite auto
+arithmetic_optimization per run: [False, False, False, False]
+off vs off
+  after step 0: 0 of 162 vars differ; max rel 0 ()
+  after step 1: 0 of 162 vars differ; max rel 0 ()
+  after step 2: 0 of 162 vars differ; max rel 0 ()
+  after step 3: 0 of 162 vars differ; max rel 0 ()
+  after step 4: 0 of 162 vars differ; max rel 0 ()
+  after step 5: 0 of 162 vars differ; max rel 0 ()
+off vs never
+  after step 0: 0 of 162 vars differ; max rel 0 ()
+  after step 1: 0 of 162 vars differ; max rel 0 ()
+  after step 2: 0 of 162 vars differ; max rel 0 ()
+  after step 3: 0 of 162 vars differ; max rel 0 ()
+  after step 4: 0 of 162 vars differ; max rel 0 ()
+  after step 5: 0 of 162 vars differ; max rel 0 ()
+off vs every2
+  after step 0: 0 of 162 vars differ; max rel 0 ()
+  after step 1: 0 of 162 vars differ; max rel 0 ()
+  after step 2: 0 of 162 vars differ; max rel 0 ()
+  after step 3: 0 of 162 vars differ; max rel 0 ()
+  after step 4: 0 of 162 vars differ; max rel 0 ()
+  after step 5: 0 of 162 vars differ; max rel 0 ()

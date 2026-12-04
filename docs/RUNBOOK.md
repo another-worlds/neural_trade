@@ -798,14 +798,27 @@ retry; no run directory is created), else 0.
   11/7/5, so it judges no variance check; the expected n_eff per case and profile is in the v2 file and the report.
 - **Profiles**: `tiny` is the CPU size (about 30 s a cell, the per-term probe off); `reference` is the screen layout
   (probe `failed`, below). The GPU run on the reference setup is NT-051.
-- **The probe and its cost (NT-191)**: the per-term gradient probe never changes training. With `DETERMINISTIC_GRU`
-  on, the same tiny cell's `loss`, every `val_*` epoch metric and every integer counter are bitwise equal with the
-  probe on and off, and so are its verdict fields; every other numeric key (period/*, lambda_*, lr, grad_norm_*,
-  contrib_*, the per-term training sums) agrees within 2 * 1.19e-7 * max(|x|, 1) (2 to 4 float32 ULP of x). One comparison saw `nll_loss` 1 ULP apart
-  (5.028296947 off, 5.028297424 on); a later probe-on run was bitwise equal to probe-off, so the cause of that gap
-  is not established. `term_gradient_share` is report-only. Without `DETERMINISTIC_GRU` two runs of one setup differ in the 7th digit, probe or not (`nll_loss`
-  5.028296947 against 5.028297901, both probe off).
-  **NT-340 (the probe now takes one Jacobian of the stacked terms over all variables, split by group, instead of up to
+- **The probe and its cost (NT-191)**: the per-term gradient probe writes no state that training reads, but a
+  probe-on run is another graph build (NT-373, `runs/impl_logs/nt-373/`).
+  - On the CPU with Grappler's arithmetic rewrite off, it trains the probe-off numbers bit for bit
+    (`tests/test_probe_neutral_nt373.py`). The rewrite is off for a multi-series input: the trainer's setting
+    (`utils.seeding.set_arithmetic_rewrite`), so the default network and the reference profile.
+  - With the rewrite on, every build rounds some float sums its own way. That is a close-only input, such as the
+    tiny profile, or TensorFlow's default in a script that never sets it. The probe's second forward pass in the
+    step's function also changes that rounding, from the first step and whether the probe fires or not. On the
+    default network this moved 42 of 162 weights by step 3 (QA's NT-354 check). Two probe-off builds also parted
+    within 4 steps in one setup. gru_attention's attention key biases have no gradient in exact arithmetic, and Adam
+    turns such rounding into steps of about the learning rate. So a probe-on run there is its own trajectory, as any
+    rebuild is.
+  - The NT-191 comparison ran on the tiny cell, which is close-only. With `DETERMINISTIC_GRU` on, its `loss`,
+    every `val_*` epoch metric and every integer counter were bitwise equal with the probe on and off, and so were
+    its verdict fields. Every other numeric key (period/*, lambda_*, lr, grad_norm_*, contrib_*, the per-term training
+    sums) agreed within 2 * 1.19e-7 * max(|x|, 1) (2 to 4 float32 ULP of x). One comparison saw `nll_loss` 1 ULP
+    apart (5.028296947 off, 5.028297424 on), and a later probe-on run was bitwise equal to probe-off. That fits the
+    rewrite's rounding (NT-373 saw rebuilds 1 ULP apart under it), but it was not shown for that cell.
+    `term_gradient_share` is report-only. Without `DETERMINISTIC_GRU` two runs of one setup
+    differ in the 7th digit, probe or not (`nll_loss` 5.028296947 against 5.028297901, both probe off).
+  - **NT-340 (the probe now takes one Jacobian of the stacked terms over all variables, split by group, instead of up to
   54 separate backward graphs; every `probe_*` value equals the old one within 1e-6 relative; test
   `tests/test_probe_values_nt340.py`): the stock tiny cell on CPU, GRU unrolled, MAX_SEQUENCE_COUNT 600, 2 epochs,
   PROBE_EVERY 3 (probed at steps 3 and 6), took 141.6 s and 2.81 GB with the probe on against 84.9 s and 1.38 GB off
@@ -822,6 +835,9 @@ retry; no run directory is created), else 0.
   REPORT lists both runs of that cell (run ids) and takes the blame from the re-run: the largest probe share of the
   first epoch whose shares sum to 1 per variable group, labelled "probe sample, one batch" (one batch's gradient
   split, not an epoch average), else the run's own error text or the masked-term counters, else `-` with the reason.
+  It also says whether the re-run trained the failing run's numbers. The `same training` column of the re-run table
+  and the blame reason compare the two runs' logged epochs bit for bit (`stability.same_training`, NT-373; the probe's
+  keys and the wall clock aside). Where they differ, the probe sample describes the re-run, a sibling trajectory.
   Data and fault cases get no failing region by design. `--max-probe-reruns K` (default 10, from the 3 h cap: floor((10800 s - the sum of the probe-off times) / 777 s),
   where 777 s is the PROBE_EVERY 5 cost; a re-run probes at PROBE_EVERY 1, about 1.25x dearer on the tiny profile
   (236.7 against 189.9 s), so at that cost the cap may be about 8: NT-051's SPEC states its measured per-re-run cost

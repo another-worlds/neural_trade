@@ -1,0 +1,33 @@
+# NT-373 evidence: qa_drift.py --rewrite on --variants off,never:fwd_loss,never:loop_fwd,never:nolower,never:noinline --steps 5
+# code: the training code of c4808b5a (the nt-373 worktree's src before any NT-373 edit; NT-373 changes no training code), CPU (CUDA_VISIBLE_DEVICES=-1), 2026-12-04
+2026-12-04 14:49:44.479838: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+model gru_attention, steps 5, batch 32, rewrite on
+arithmetic_optimization per run: [True, True, True, True, True]
+off vs never:fwd_loss
+  after step 0: 0 of 162 vars differ; max rel 0 ()
+  after step 1: 0 of 162 vars differ; max rel 0 ()
+  after step 2: 1 of 162 vars differ; max rel 8.73e-08 (meta_adjust/bias:0)
+  after step 3: 41 of 162 vars differ; max rel 0.083 (multi_head_attention_1/key/bias:0)
+  after step 4: 89 of 162 vars differ; max rel 0.151 (multi_head_attention_1/key/bias:0)
+  after step 5: 90 of 162 vars differ; max rel 0.291 (multi_head_attention_1/key/bias:0)
+off vs never:loop_fwd
+  after step 0: 0 of 162 vars differ; max rel 0 ()
+  after step 1: 0 of 162 vars differ; max rel 0 ()
+  after step 2: 1 of 162 vars differ; max rel 8.73e-08 (meta_adjust/bias:0)
+  after step 3: 41 of 162 vars differ; max rel 0.083 (multi_head_attention_1/key/bias:0)
+  after step 4: 89 of 162 vars differ; max rel 0.151 (multi_head_attention_1/key/bias:0)
+  after step 5: 90 of 162 vars differ; max rel 0.291 (multi_head_attention_1/key/bias:0)
+off vs never:nolower
+  after step 0: 0 of 162 vars differ; max rel 0 ()
+  after step 1: 0 of 162 vars differ; max rel 0 ()
+  after step 2: 1 of 162 vars differ; max rel 8.73e-08 (meta_adjust/bias:0)
+  after step 3: 41 of 162 vars differ; max rel 0.083 (multi_head_attention_1/key/bias:0)
+  after step 4: 89 of 162 vars differ; max rel 0.151 (multi_head_attention_1/key/bias:0)
+  after step 5: 90 of 162 vars differ; max rel 0.291 (multi_head_attention_1/key/bias:0)
+off vs never:noinline
+  after step 0: 0 of 162 vars differ; max rel 0 ()
+  after step 1: 0 of 162 vars differ; max rel 0 ()
+  after step 2: 1 of 162 vars differ; max rel 8.73e-08 (meta_adjust/bias:0)
+  after step 3: 41 of 162 vars differ; max rel 0.083 (multi_head_attention_1/key/bias:0)
+  after step 4: 89 of 162 vars differ; max rel 0.151 (multi_head_attention_1/key/bias:0)
+  after step 5: 90 of 162 vars differ; max rel 0.291 (multi_head_attention_1/key/bias:0)
