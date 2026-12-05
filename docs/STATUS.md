@@ -182,6 +182,8 @@ and NT-395 finished, both arms leads; NT-407 started; the pause of 2026-12-04 18
     morning of 2026-12-05: no `wsl --shutdown` without telling the other sessions; never close another session's
     PowerPoint or Word; one heavy Visum run at a time; a time window to ЕКБ before a long heavy run.
 - **Running** (at most two agents with TensorFlow at once, RUNBOOK):
+  - NT-399, NT-400 and NT-401 (P2, one batch: a machine failure recorded as a result): `implementer` on `nt-399` from
+    about 15:45; QA `qa`;
   - NT-337: qa-deep PASS on b6e3ca35 and merged locally (a7cb5688). It waits for NT-407's QA, so that the merge batch
     runs one fast and one slow suite before the push;
   - NT-407's qa-deep (from about 15:00) on a56e758f: the implementer reports all six criteria met, the defaults

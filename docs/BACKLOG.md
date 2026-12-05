@@ -428,9 +428,9 @@ changes).
 | [NT-396](#nt-396) | P3 | research | experimenter-maths | todo | Long BTC in predicted-volatile hours, on 2022-2025 Binance minutes (NT-388's one pattern near the bar) |
 | [NT-397](#nt-397) | P3 | research | experimenter-maths | todo | A gate set by a calibration-block quantile does not hold its rate: 0.5-24% by block at a 5% target |
 | [NT-398](#nt-398) | P1 | research | experimenter-maths | done | Holds of hours: does any side signal clear 20 bps per round trip at 1-4 hour holds? (D-084 experiment 3) |
-| [NT-399](#nt-399) | P2 | bug | implementer | todo | A real census finding next to a persistent machine failure is dropped, and the run is called the machine's |
-| [NT-400](#nt-400) | P2 | bug | implementer | todo | The stability harness counts a case the machine stopped as a verdict |
-| [NT-401](#nt-401) | P2 | bug | implementer | todo | A screen trial the machine blocked stays recorded, so a resume never re-runs it |
+| [NT-399](#nt-399) | P2 | bug | implementer | in-progress | A real census finding next to a persistent machine failure is dropped, and the run is called the machine's |
+| [NT-400](#nt-400) | P2 | bug | implementer | in-progress | The stability harness counts a case the machine stopped as a verdict |
+| [NT-401](#nt-401) | P2 | bug | implementer | in-progress | A screen trial the machine blocked stays recorded, so a resume never re-runs it |
 | [NT-402](#nt-402) | P3 | bug | implementer | todo | Preflight infrastructure follow-ups from NT-365's QA (P3) |
 | [NT-403](#nt-403) | P2 | bug | implementer-maths | todo | The discovered-indicators view draws ADX, DMI, MFI and OBV with the soft gates' sharpness in the wrong units |
 | [NT-404](#nt-404) | P2 | research | experimenter-maths | in-progress | lr_range_v3: an indicator sweep with the main group frozen and a noise rule, before any LR band warns (D-086) |
@@ -7326,7 +7326,9 @@ changes).
 
 **A real census finding next to a persistent machine failure is dropped, and the run is called the machine's**
 
-- **status:** todo (filed 2026-12-05 by the lead, from `qa` on NT-365)
+- **status:** in-progress (2026-12-05 about 15:45): batched with NT-400 and NT-401, `implementer` on `nt-399` (worktree
+  `D:/Разобрать/nt/nt_399`) from fb7d0a18; QA: `qa`, one call for the batch. Filed 2026-12-05 by the lead, from `qa` on
+  NT-365.
 - **priority / type / role:** P2 / bug / implementer; QA: `qa`
 - **area:** `src/neural_trade/training/preflight.py` (`_run_census`, its `if failures:` return; `_run_jobs`), tests
 - **why:** QA of NT-365 (`D:/Разобрать/nt/nt_qa/nt365/gate_check.log`, cases G2 and G3). A real `no_effect` in one
@@ -7342,7 +7344,8 @@ changes).
 
 **The stability harness counts a case the machine stopped as a verdict**
 
-- **status:** todo (filed 2026-12-05 by the lead, from `qa` on NT-365)
+- **status:** in-progress (2026-12-05 about 15:45): in NT-399's batch (`nt-399`). Filed 2026-12-05 by the lead, from
+  `qa` on NT-365.
 - **priority / type / role:** P2 / bug / implementer; QA: `qa`
 - **area:** `src/neural_trade/experiments/stability.py` (`NON_VERDICT_ERRORS`, about line 90), tests
 - **why:** QA of NT-365. A harness case stopped by a `PreflightError` with `infrastructure_error: true` counts as a
@@ -7355,7 +7358,8 @@ changes).
 
 **A screen trial the machine blocked stays recorded, so a resume never re-runs it**
 
-- **status:** todo (filed 2026-12-05 by the lead, from the NT-365 implementer and its `qa`)
+- **status:** in-progress (2026-12-05 about 15:45): in NT-399's batch (`nt-399`). Filed 2026-12-05 by the lead, from
+  the NT-365 implementer and its `qa`.
 - **priority / type / role:** P2 / bug / implementer; QA: `qa`
 - **area:** `src/neural_trade/experiments/screen.py` (`run_trial`, about line 1532, and `_merged_existing_keys`), tests
 - **why:** a trial blocked by a persistent machine failure is written `passed: false` like any blocked row, and a resume

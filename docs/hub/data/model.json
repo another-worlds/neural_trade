@@ -1,6 +1,6 @@
 {
  "meta": {
-  "sha": "d440a9ef",
+  "sha": "6cc70f7f",
   "date": "2026-12-05",
   "generator": "docs/hub/model.py",
   "sources": {
@@ -1849,6 +1849,45 @@
    "why": "in progress"
   },
   {
+   "id": "NT-399",
+   "title": "A real census finding next to a persistent machine failure is dropped, and the run is called the machine's",
+   "status": "in-progress",
+   "priority": "P2",
+   "role": "implementer; QA: `qa`",
+   "line": "in-progress (2026-12-05 about 15:45): batched with NT-400 and NT-401, `implementer` on `nt-399` (worktree `D:/Разобрать/nt/nt_399`) from fb7d0a18; QA: `qa`, one",
+   "waits": null,
+   "holder": "implementer",
+   "worker": "implementer",
+   "step": "impl",
+   "why": "in progress"
+  },
+  {
+   "id": "NT-400",
+   "title": "The stability harness counts a case the machine stopped as a verdict",
+   "status": "in-progress",
+   "priority": "P2",
+   "role": "implementer; QA: `qa`",
+   "line": "in-progress (2026-12-05 about 15:45): in NT-399's batch (`nt-399`). Filed 2026-12-05 by the lead, from `qa` on NT-365.",
+   "waits": null,
+   "holder": "implementer",
+   "worker": "implementer",
+   "step": "impl",
+   "why": "in progress"
+  },
+  {
+   "id": "NT-401",
+   "title": "A screen trial the machine blocked stays recorded, so a resume never re-runs it",
+   "status": "in-progress",
+   "priority": "P2",
+   "role": "implementer; QA: `qa`",
+   "line": "in-progress (2026-12-05 about 15:45): in NT-399's batch (`nt-399`). Filed 2026-12-05 by the lead, from the NT-365 implementer and its `qa`.",
+   "waits": null,
+   "holder": "implementer",
+   "worker": "implementer",
+   "step": "impl",
+   "why": "in progress"
+  },
+  {
    "id": "NT-404",
    "title": "lr_range_v3: an indicator sweep with the main group frozen and a noise rule, before any LR band warns (D-086)",
    "status": "in-progress",
@@ -1886,45 +1925,6 @@
    "worker": "implementer-maths",
    "step": "impl",
    "why": "in progress"
-  },
-  {
-   "id": "NT-399",
-   "title": "A real census finding next to a persistent machine failure is dropped, and the run is called the machine's",
-   "status": "todo",
-   "priority": "P2",
-   "role": "implementer; QA: `qa`",
-   "line": "todo (filed 2026-12-05 by the lead, from `qa` on NT-365)",
-   "waits": null,
-   "holder": "lead",
-   "worker": "implementer",
-   "step": "crit",
-   "why": "STATUS Next"
-  },
-  {
-   "id": "NT-400",
-   "title": "The stability harness counts a case the machine stopped as a verdict",
-   "status": "todo",
-   "priority": "P2",
-   "role": "implementer; QA: `qa`",
-   "line": "todo (filed 2026-12-05 by the lead, from `qa` on NT-365)",
-   "waits": null,
-   "holder": "lead",
-   "worker": "implementer",
-   "step": "crit",
-   "why": "STATUS Next"
-  },
-  {
-   "id": "NT-401",
-   "title": "A screen trial the machine blocked stays recorded, so a resume never re-runs it",
-   "status": "todo",
-   "priority": "P2",
-   "role": "implementer; QA: `qa`",
-   "line": "todo (filed 2026-12-05 by the lead, from the NT-365 implementer and its `qa`)",
-   "waits": null,
-   "holder": "lead",
-   "worker": "implementer",
-   "step": "crit",
-   "why": "STATUS Next"
   },
   {
    "id": "NT-402",
@@ -3431,7 +3431,7 @@
  "agent_calls": {
   "source": "present",
   "file": ".claude/agent_ledger.jsonl",
-  "with_session": 372,
+  "with_session": 373,
   "without_session": 3,
   "note": "считаются только вызовы с номером сессии; записи без него — ручной запуск хука, их 3",
   "calls": [
@@ -3738,7 +3738,7 @@
    {
     "day": "2026-12-05",
     "agent_type": "implementer",
-    "n": 1
+    "n": 2
    },
    {
     "day": "2026-12-05",
@@ -3760,10 +3760,10 @@
  "backlog": {
   "counts": {
    "done": 148,
-   "todo": 245,
+   "todo": 242,
    "dropped": 4,
    "blocked": 4,
-   "in-progress": 8
+   "in-progress": 11
   },
   "off_plan": 9,
   "total": 409,
