@@ -1919,7 +1919,8 @@ def _v3_message(what: str, comp: Mapping[str, Any], label: str, file_name: str, 
              f"{comp['steps']:.2f} grid steps above the upper-edge bound U* = {_fmt_lr(comp['bound'])}")
     order = (f"L* is the {_ordinal(j)} smallest lower edge of the n = {n} tests, j = {j}" if lower else
              f"U* is the {_ordinal(j)} largest upper edge of the n = {n} tests, j = {j}")
-    median_text = "none" if median is None else _fmt_lr(float(median))
+    # the median is for reading only and is not validated: print it, never let it break the check
+    median_text = "none" if median is None else (_fmt_lr(float(median)) if _real(median) else repr(median))
     if lower and comp["group"] == "indicator":
         reason = ("The periods may barely move at this LR. This evidence is weaker: it is measured at initialisation "
                   "with every network weight fixed, and it does not see the direction loss (lr_range_v3 SPEC section 9; "

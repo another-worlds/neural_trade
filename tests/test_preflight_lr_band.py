@@ -431,6 +431,16 @@ def test_a_malformed_v2_file_is_a_warning_that_it_could_not_be_used(tmp_path, da
     assert _levels(findings) == [("lr_band", "LR", "warning")] and "could not be used" in findings[0].message
 
 
+def test_a_median_is_only_read_and_never_breaks_the_check(tmp_path):
+    """The medians of v2's rule are for reading only: one that is not a number never stops the check or its warning
+    (the gate must never fail on the band file's reading aid)."""
+    cfg = Config()
+    path = _v2_file(tmp_path, cfg, main=(_K[80], None), medians={"main": ("n/a", float("nan"))})
+    rec, findings = pf.check_lr_band(cfg.to_dict(), path=path)
+    assert rec["status"] == "checked" and _fired(findings) == {("main", "lower")}
+    assert "the median lower edge 'n/a'" in findings[0].message
+
+
 def test_the_gate_records_a_v3_warning_and_does_not_block(tmp_path, monkeypatch):
     cfg = Config()                                                    # PREFLIGHT: block
     monkeypatch.setenv(pf.LR_BANDS_ENV, str(_v2_file(tmp_path, cfg, main=(_K[80], None))))
