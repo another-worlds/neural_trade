@@ -2,6 +2,16 @@
 
 _Written by the lead from the text `experimenter-maths` returned; the harness refused the subagent's write of this file._
 
+> **Errata (the lead, 2026-12-06, from qa-deep's PASS on 3e32e262; none changes an outcome).**
+> 1. **The stage-3 power for E_cv** used the 7-fold sd of E_naive (0.00818). The SPEC asks for this screen's own sd
+>    over its 5 folds (0.00927). With it the interaction sd is 0.0053, and the powers are 0.0285 (E_naive) and 0.0355
+>    (E_cv), against the 0.029 and 0.039 below. A stage 3 stays about a 3-4% bet.
+> 2. **"The 1e-3 cells ran about 5 hours earlier"** (Limitations): they ran 05:27-07:55Z and the new cells
+>    15:40-17:56Z, about 8-10 hours apart.
+> 3. **`sec_per_step` 0.65-0.78** below is each cell's median of the per-epoch `sec_per_step` from epoch 2 on. The
+>    `status.json` field, the last epoch's value, reads 0.60-0.81 for the same cells. These cells ran in the machine's
+>    slow regime (NT-415): about 1.5 times a fast-regime epoch, so the step time is no D-018 evidence.
+
 - **Setup:** Binance BTC/USDT 1-minute (`nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv`, sha256 b2b28099...).
   - nt107_nt395_s2's timed layout: train 30 days, validation and calibration 30,000 bars, OOS 14,851 bars; batch 1024;
     at most 14 epochs (`EARLY` 6, `PATIENCE` 3).
