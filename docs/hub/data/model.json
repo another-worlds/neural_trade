@@ -1,6 +1,6 @@
 {
  "meta": {
-  "sha": "a7cb5688",
+  "sha": "d440a9ef",
   "date": "2026-12-05",
   "generator": "docs/hub/model.py",
   "sources": {
@@ -2374,7 +2374,7 @@
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, and non-inferior at stage 2, where it moved the forecasts by thousandths, NT-395); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - the engine test's two trainings of one scenario differ, rarely and only under load; the cause is not found (NT-411). NT-337 fixed the `val_loss` flip of close-only configs."
+    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, and non-inferior at stage 2, where it moved the forecasts by thousandths, NT-395); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - the engine test's two trainings of one scenario differ, rarely and only under load, cause not found (NT-411), while NT-337 fixed the `val_loss` flip of close-only configs."
    },
    "rule": "known defect"
   },
@@ -2396,7 +2396,7 @@
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, and non-inferior at stage 2, where it moved the forecasts by thousandths, NT-395); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - the engine test's two trainings of one scenario differ, rarely and only under load; the cause is not found (NT-411). NT-337 fixed the `val_loss` flip of close-only configs."
+    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, and non-inferior at stage 2, where it moved the forecasts by thousandths, NT-395); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - the engine test's two trainings of one scenario differ, rarely and only under load, cause not found (NT-411), while NT-337 fixed the `val_loss` flip of close-only configs."
    },
    "rule": "known defect"
   },
@@ -2417,7 +2417,7 @@
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, and non-inferior at stage 2, where it moved the forecasts by thousandths, NT-395); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - the engine test's two trainings of one scenario differ, rarely and only under load; the cause is not found (NT-411). NT-337 fixed the `val_loss` flip of close-only configs."
+    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, and non-inferior at stage 2, where it moved the forecasts by thousandths, NT-395); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - the engine test's two trainings of one scenario differ, rarely and only under load, cause not found (NT-411), while NT-337 fixed the `val_loss` flip of close-only configs."
    },
    "rule": "known defect"
   },
@@ -2438,33 +2438,14 @@
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, and non-inferior at stage 2, where it moved the forecasts by thousandths, NT-395); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - the engine test's two trainings of one scenario differ, rarely and only under load; the cause is not found (NT-411). NT-337 fixed the `val_loss` flip of close-only configs."
-   },
-   "rule": "known defect"
-  },
-  {
-   "id": "issue:defect-the-engine-test-s-two",
-   "kind": "issue",
-   "title": "- the engine test's two trainings of one scenario differ, rarely and only under load",
-   "likelihood": 3,
-   "impact": 2,
-   "owner_role": "lead",
-   "response": "задачи нет",
-   "review": "2026-12-05",
-   "items": [],
-   "question": null,
-   "source": {
-    "file": "docs/STATUS.md",
-    "section": null,
-    "line": null,
-    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, and non-inferior at stage 2, where it moved the forecasts by thousandths, NT-395); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - the engine test's two trainings of one scenario differ, rarely and only under load; the cause is not found (NT-411). NT-337 fixed the `val_loss` flip of close-only configs."
+    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, and non-inferior at stage 2, where it moved the forecasts by thousandths, NT-395); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - the engine test's two trainings of one scenario differ, rarely and only under load, cause not found (NT-411), while NT-337 fixed the `val_loss` flip of close-only configs."
    },
    "rule": "known defect"
   },
   {
    "id": "issue:NT-411",
    "kind": "issue",
-   "title": "the cause is not found (NT-411). NT-337 fixed the `val_loss` flip of close-only configs",
+   "title": "- the engine test's two trainings of one scenario differ, rarely and only under load, cause not found (NT-411), while NT-337 fixed the `val_loss` flip of close-only configs",
    "likelihood": 3,
    "impact": 2,
    "owner_role": "implementer-maths",
@@ -2479,7 +2460,7 @@
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, and non-inferior at stage 2, where it moved the forecasts by thousandths, NT-395); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - the engine test's two trainings of one scenario differ, rarely and only under load; the cause is not found (NT-411). NT-337 fixed the `val_loss` flip of close-only configs."
+    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, and non-inferior at stage 2, where it moved the forecasts by thousandths, NT-395); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - the engine test's two trainings of one scenario differ, rarely and only under load, cause not found (NT-411), while NT-337 fixed the `val_loss` flip of close-only configs."
    },
    "rule": "known defect"
   },
@@ -4270,7 +4251,7 @@
   "health": {
    "ci": "- **CI:** green on 44332dfe (run 47504944822), with nt107_nt395_s2 merged (the lead's fast suite on 5fc12476: 4254 passed, 1 skipped; ruff clean); green on 80c41202 (run 47485567829), with NT-406 and NT-404's SPEC; green on 4d604034 (run 47481572602), with NT-369 merged.",
    "speed": "- **Speed (D-018):** the step was 4.7% slower than on 2026-10-04 (NT-336). NT-355, merged, removes 586 of 23,323 ops per training step with every number bit-identical; its timing, and NT-336's, need question G.",
-   "defects": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, and non-inferior at stage 2, where it moved the forecasts by thousandths, NT-395); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - the engine test's two trainings of one scenario differ, rarely and only under load; the cause is not found (NT-411). NT-337 fixed the `val_loss` flip of close-only configs.",
+   "defects": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, and non-inferior at stage 2, where it moved the forecasts by thousandths, NT-395); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - the engine test's two trainings of one scenario differ, rarely and only under load, cause not found (NT-411), while NT-337 fixed the `val_loss` flip of close-only configs.",
    "data": "- **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070), in deterministic mode (D-082).",
    "quality": "- **Model quality:** the default network is the hygiene bundle (D-073). Its direction is level with a 13-feature logistic on the same bars, not above it; its variance head loses to HAR and rv_gauss (NT-309). New tonight, behind a switch (default unchanged): `WINDOW_NORMALIZER: window_sigma` (NT-107). It removes the input scale shift that acc_recheck C1 blamed for the variance head's under-dispersion: test/train input std went from 1.46-2.62 to 0.88-0.94. Its funnel stage 2 (`nt107_nt395_s2`, 7 Binance folds, 1 seed) passed at its minimum effect: h1 CRPSS +0.0102 [+0.0027, +0.0178] against +0.010, a lead and not a win; the variance head still trails rv_gauss and HAR in every arm. A stage 3 waits for each arm's LR (NT-408) and an owner budget."
   },

@@ -58,8 +58,8 @@ and NT-395 finished, both arms leads; NT-407 started; the pause of 2026-12-04 18
     non-inferior at stage 2, where it moved the forecasts by thousandths, NT-395);
   - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392);
   - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387);
-  - the engine test's two trainings of one scenario differ, rarely and only under load; the cause is not found
-    (NT-411). NT-337 fixed the `val_loss` flip of close-only configs.
+  - the engine test's two trainings of one scenario differ, rarely and only under load, cause not found (NT-411),
+    while NT-337 fixed the `val_loss` flip of close-only configs.
 - **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070), in deterministic
   mode (D-082).
 
