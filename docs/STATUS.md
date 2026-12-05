@@ -71,15 +71,18 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 - **NT-329 measured** (lr_range_v2, merged c149bd94, REPORT by the lead): criterion 1 met, 80-98 s of GPU per test
   against 120 s; bands main [0.00112, open], indicator [0.0794, open]. **D-086 (lead):** the measured band file is
   withheld (3adb3bc3), because its two warnings on every default run are within noise and a sweep confound; NT-404
-  writes lr_range_v3. QA of the measurement is running. One incident: NT-389's fast suite overlapped the measurement
-  for about 75 s (one timing re-run, already repeated quietly; RUNBOOK "Traps on this machine").
-- **NT-389, implemented** (`nt-389` 936106ad): the hub's «Эксперименты» module with three cards whose numbers are read
-  from each study's results at build time; `qa` running.
+  writes lr_range_v3. qa-deep PASS on the measurement (its own re-derivation: 0 mismatches; D-086 follows from the
+  numbers, 1.12 being one grid step); NT-329 is done once CI on the merged head is green. One incident: NT-389's fast
+  suite overlapped the measurement for about 75 s (only a timing re-run, repeated quietly; RUNBOOK "Traps on this
+  machine").
+- **NT-389:** `qa` PASS on 936106ad; merged 99dd5e88; the lead's fast suite on it 4234 passed; the hub published with
+  the «Эксперименты» module and three cards (version 28).
 - **Decisions:** D-086.
-- **Filed:** NT-390 to NT-403.
+- **Filed:** NT-390 to NT-405.
 - **Agent ledger** (harness tokens of the resumed or new runs): NT-385's qa-deep 312k; NT-369's implementer-maths 590k
-  and about 670k (round 2); NT-388's experimenter-maths 596k; NT-365's implementer 291k and its `qa` 170k; NT-398's
-  experimenter-maths 481k.
+  and about 120k more (rounds 2-3); NT-388's experimenter-maths 596k; NT-365's implementer 291k and its `qa` 170k;
+  NT-398's experimenter-maths 481k; NT-329's experimenter-maths 332k and its qa-deep 178k; NT-389's implementer 290k
+  and its `qa` 157k.
 
 ## Done today (2026-12-04, 09:00 to 18:50)
 
@@ -144,7 +147,7 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
     morning of 2026-12-05: no `wsl --shutdown` without telling the other sessions; never close another session's
     PowerPoint or Word; one heavy Visum run at a time; a time window to ЕКБ before a long heavy run.
 - **Running** (at most two agents with TensorFlow at once, RUNBOOK):
-  - three QA agents: NT-369's qa-deep, NT-329's measurement (qa-deep, CPU only) and NT-389's `qa`.
+  - NT-369's qa-deep (NT-329's and NT-389's QA passed this morning).
   - Finished this morning: NT-385's qa-deep; NT-388's and NT-398's experimenter-maths; NT-365's implementer and its
     `qa` (PASS); NT-369's implementer-maths; NT-329's experimenter-maths (the GPU measurement); NT-389's implementer.
     Each item's BACKLOG line says what is committed.
