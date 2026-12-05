@@ -384,6 +384,30 @@ refuses anything else.
   overstates the next 10-20 bars' variance in its high-volatility windows, so a trained head must learn that
   correction. The A/B decides; it needs NT-329's per-arm learning rate (D-074).
 
+### The ratio floor of the indicator channels (NT-369)
+
+An A/B arm sets `INDICATOR_RATIO_FLOOR: 0.0001` (default `0`: off, today's graph, the golden run bit for bit). The
+value is in the model input's price units: target-scaler units, or the window's own scale with `window_sigma`.
+
+- **The defect it guards.** RSI, CCI, ADX/DMI, the Stochastic and Williams %R divide one move statistic by another
+  of the same size. On a flat stretch both are exactly 0, and only an absolute `1e-8` guarded the division: about
+  1/3900 of a price tick on the reference setup. Every window's EWMA states start at 0, so a window whose first
+  bars do not move (1.9% of one-bar closes in the bundled file are unchanged) sits there. 1e-6 input noise then
+  moves RSI by 98 points, CCI by about 100 and ADX by 48, and P(up) at initialisation by 0.053 (qa-deep on NT-107).
+- **What the floor does.** The denominator statistic is floored at F: RSI's G + L, CCI's mean deviation, ADX's
+  EWMA(TR) and EWMA(+DM) + EWMA(-DM), the Stochastic and Williams range. Where the statistic is at least F,
+  nothing changes, bit for bit. Below F the channel shrinks continuously to the value it already had on a flat
+  stretch (RSI 0, CCI 0, DX 0, %K 50, %R -50). MFI and VWAP divide by the volume EWMA and are not floored;
+  Bollinger's band width has always had the same floor (`sqrt(var + 1e-8)` >= 1e-4).
+- **Why 1e-4.** About 2.6 ticks ($0.01) and 3.3 float32 steps of the price on the reference setup: a smaller move
+  is not resolved by the data. It is 3-4 orders below every floored statistic's typical size, so it binds only on
+  flat stretches and in the first bars of windows that start nearly flat.
+- **Measured** (`runs/impl_logs/nt-369/`; the test block's first 3000 windows of the bundled file, the default
+  network at initialisation). PLACEHOLDER
+- **The A/B decides** whether it becomes the default (D-025). The default change then adds
+  `STORED_CONFIG_FILL["INDICATOR_RATIO_FLOOR"] = 0.0`, so stored runs keep their meaning (NT-323). The discovered-
+  indicators drawing (`visualization/discovered_indicators.py`) builds its own `FamilyContext` without the floor.
+
 ### Paired comparator ("A beats B", NT-032, D-025, D-046)
 
 `src/neural_trade/experiments/comparator.py`: a pre-registered paired test over two engine scenarios'

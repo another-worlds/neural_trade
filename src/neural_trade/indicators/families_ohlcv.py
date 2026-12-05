@@ -24,6 +24,12 @@ input (OHLC window-relative, volume scaled by the train-mean volume,
 price-drawn channels (Keltner, VWAP, Donchian), which are in window-relative price units
 like the NT-046 MA and Bollinger lines.
 
+The scale-free ratios (Stochastic %K, Williams %R, the ADX/DMI lines, CCI) take the ratio
+floor of NT-369 when ``Config.INDICATOR_RATIO_FLOOR`` is on (``FamilyContext.ratio_floor``;
+``neural_trade.indicators.base``, "ratio floor"); off (the default) they are today's forms.
+MFI and VWAP divide by the volume EWMA, which price moves never bring near 0, so they take
+no price-unit floor.
+
 Each family declares its M(eps) (D-037): the bars after which the output's dependence on
 the state at the start is below eps, at the maximal slowing per-window shift. The
 cumulative OBV level would never forget the window start, so the OBV family outputs the
@@ -46,17 +52,27 @@ from .base import (
     Stage,
     m_single_ewma,
     m_soft_extremum,
+    ratio_slack,
     soft_rolling_extremum,
 )
 from .registry import Indicators
 
 
 
-def _position_in_range(value, low, high, empty):
+def _position_in_range(value, low, high, empty, floor=None):
     """(value - low) / (high - low), scale- and level-invariant: a window whose range is zero
     (up to float32 resolution of its level) returns ``empty`` instead of dividing by ~0; the
-    division never sees a zero denominator, so the gradient stays finite."""
+    division never sees a zero denominator, so the gradient stays finite.
+
+    ``floor`` (NT-369, ``FamilyContext.ratio_floor``; ``None`` = off, the form above): the range
+    is floored at F instead, ``(value - low + empty * s) / (high - low + s)`` with the slack
+    ``s = relu(F - (high - low))``. That is ``empty + (value - mid) / max(range, F)``: exactly
+    today's ratio where the range is at least F, and on a narrower range a position that
+    shrinks continuously to ``empty`` (the flat window's value) instead of switching to it."""
     den = high - low
+    if floor is not None:
+        slack = ratio_slack(floor, den)
+        return (value - low + empty * slack) / (den + slack)
     has_range = den > 1e-7 * (tf.abs(high) + tf.abs(low)) + 1e-30
     ratio = (value - low) / tf.where(has_range, den, tf.ones_like(den))
     return tf.where(has_range, ratio, tf.zeros_like(ratio) + empty)
@@ -108,7 +124,8 @@ class StochasticFamily(IndicatorFamily):
         ll = soft_rolling_extremum(ctx.low, alphas["k_period"], -1.0)
         # clipped to the textbook [0, 100]: the soft extrema lie inside the hard ones, so the
         # raw ratio can leave the range when the close sits at the window's extreme
-        cache["k"] = tf.clip_by_value(100.0 * _position_in_range(ctx.close, ll, hh, 0.5), 0.0, 100.0)
+        cache["k"] = tf.clip_by_value(100.0 * _position_in_range(ctx.close, ll, hh, 0.5, ctx.ratio_floor),
+                                      0.0, 100.0)
         return {"d": (cache["k"], alphas["d_period"])}
 
     def outputs(self, ctx, alphas, s1, s2, cache) -> List[tf.Tensor]:
@@ -135,7 +152,8 @@ class WilliamsRFamily(IndicatorFamily):
         hh = soft_rolling_extremum(ctx.high, alphas["period"], +1.0)
         ll = soft_rolling_extremum(ctx.low, alphas["period"], -1.0)
         # clipped to the textbook [-100, 0] (see the stochastic %K)
-        return [tf.clip_by_value(100.0 * (_position_in_range(ctx.close, ll, hh, 0.5) - 1.0), -100.0, 0.0)]
+        return [tf.clip_by_value(100.0 * (_position_in_range(ctx.close, ll, hh, 0.5, ctx.ratio_floor) - 1.0),
+                                 -100.0, 0.0)]
 
     def m_eps(self, periods, eps=1e-3, logit_shift=-0.5) -> int:
         return m_soft_extremum(periods["period"], eps, logit_shift)
@@ -257,7 +275,13 @@ class ADXFamily(IndicatorFamily):
 
     +DM / -DM keep only the larger of the up-move relu(dHigh) and down-move relu(-dLow)
     through the soft gate sigmoid(k (udm - ddm)); DI = 100 EWMA(DM) / EWMA(TR); ADX is the
-    stage-2 EWMA of DX = 100 |+DI - -DI| / (+DI + -DI)."""
+    stage-2 EWMA of DX = 100 |+DI - -DI| / (+DI + -DI).
+
+    With the ratio floor F on (NT-369, ``FamilyContext.ratio_floor``) both ratios are floored
+    in price units: EWMA(TR) at F under the DI lines, and EWMA(+DM) + EWMA(-DM) at F under DX
+    (in DI units that is 100 F / EWMA(TR)), so DX = 100 |EWMA(+DM) - EWMA(-DM)| / F below it and
+    a window without directional movement reads DX 0, as it does today, instead of anything
+    between 0 and 100 on a sub-tick move."""
 
     name = "adx"
     inputs = ("high", "low", "close")
@@ -277,9 +301,20 @@ class ADXFamily(IndicatorFamily):
     def stage2(self, ctx, alphas, s1, cache) -> Stage:
         # the DI lines are cached and REUSED by outputs: computing them twice would change
         # the gradient aggregation order (the determinism NOTE in base.py)
-        cache["pdi"] = 100.0 * s1["pdm"] / (s1["tr"] + 1e-8)
-        cache["ndi"] = 100.0 * s1["ndm"] / (s1["tr"] + 1e-8)
-        dx = 100.0 * tf.abs(cache["pdi"] - cache["ndi"]) / (cache["pdi"] + cache["ndi"] + 1e-8)
+        floor = ctx.ratio_floor
+        if floor is None:   # the floor off: today's ops, bit for bit
+            cache["pdi"] = 100.0 * s1["pdm"] / (s1["tr"] + 1e-8)
+            cache["ndi"] = 100.0 * s1["ndm"] / (s1["tr"] + 1e-8)
+            dx = 100.0 * tf.abs(cache["pdi"] - cache["ndi"]) / (cache["pdi"] + cache["ndi"] + 1e-8)
+            return {"adx": (dx, alphas["period"])}
+        # NT-369: each added slack is exactly 0 where its statistic is at least F (today's values)
+        tr = s1["tr"] + 1e-8 + ratio_slack(floor, s1["tr"])
+        cache["pdi"] = 100.0 * s1["pdm"] / tr
+        cache["ndi"] = 100.0 * s1["ndm"] / tr
+        di_sum = cache["pdi"] + cache["ndi"]
+        # +DI + -DI < 100 F / tr exactly when EWMA(+DM) + EWMA(-DM) < F: the floor in DI units
+        dx = 100.0 * tf.abs(cache["pdi"] - cache["ndi"]) / (di_sum + 1e-8
+                                                            + ratio_slack(100.0 * floor / tr, di_sum))
         return {"adx": (dx, alphas["period"])}
 
     def outputs(self, ctx, alphas, s1, s2, cache) -> List[tf.Tensor]:
@@ -290,7 +325,12 @@ class ADXFamily(IndicatorFamily):
 
 
 class CCIFamily(IndicatorFamily):
-    """Learnable CCI: (tp - EWMA(tp)) / (0.015 x EWMA(|tp - EWMA(tp)|)) (its own panel)."""
+    """Learnable CCI: (tp - EWMA(tp)) / (0.015 x EWMA(|tp - EWMA(tp)|)) (its own panel).
+
+    With the ratio floor F on (NT-369, ``FamilyContext.ratio_floor``) the mean deviation is
+    floored at F: below it CCI = (tp - mean) / (0.015 F), which shrinks continuously to the flat
+    value 0 instead of reaching +-1 / (0.015 alpha) on a one-ULP move of the typical price.
+    The bound |CCI| <= 1 / (0.015 alpha) (|tp - mean| <= mean deviation / alpha) still holds."""
 
     name = "cci"
     inputs = ("high", "low", "close")
@@ -305,7 +345,11 @@ class CCIFamily(IndicatorFamily):
         return {"md": (tf.abs(ctx.typical_price - s1["m"]), alphas["period"])}
 
     def outputs(self, ctx, alphas, s1, s2, cache) -> List[tf.Tensor]:
-        return [(ctx.typical_price - s1["m"]) / (0.015 * s2["md"] + 1e-8)]
+        if ctx.ratio_floor is None:   # the floor off: today's ops, bit for bit
+            return [(ctx.typical_price - s1["m"]) / (0.015 * s2["md"] + 1e-8)]
+        # NT-369: the slack is exactly 0 where the mean deviation is at least F (today's values)
+        return [(ctx.typical_price - s1["m"])
+                / (0.015 * s2["md"] + 1e-8 + 0.015 * ratio_slack(ctx.ratio_floor, s2["md"]))]
 
     def m_eps(self, periods, eps=1e-3, logit_shift=-0.5) -> int:
         return 2 * m_single_ewma(periods["period"], eps, logit_shift)

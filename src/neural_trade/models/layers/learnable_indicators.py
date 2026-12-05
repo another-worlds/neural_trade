@@ -74,6 +74,10 @@ class LearnableIndicators(layers.Layer):
         self.bound_applied = bool(getattr(config, "INDICATOR_BOUND_APPLIED", False))
         self._applied_logit_lo = None  # set in build(): logit(period=MOMENTUM_CLIP_MAX)
         self._applied_logit_hi = None  # set in build(): logit(period=MOMENTUM_CLIP_MIN)
+        # NT-369: the floor under the ratio channels' denominators (Config.INDICATOR_RATIO_FLOOR, in the
+        # input's price units; 0, the default, is off: today's graph). Read once here, like the switches
+        # above, so a later Config.override (which mutates the object in place) cannot change a built layer.
+        self.ratio_floor = float(getattr(config, "INDICATOR_RATIO_FLOOR", 0.0) or 0.0)
 
     # Period <-> alpha <-> logit transforms: one definition, in neural_trade.utils.math.
     def _logit_from_alpha(self, alpha):
@@ -228,12 +232,13 @@ class LearnableIndicators(layers.Layer):
 
     def _context(self, x):
         """The FamilyContext of the input window: ``[B, L]`` is the close sequence alone;
-        ``[B, L, C]`` carries Config.INPUT_SERIES in order (NT-047)."""
+        ``[B, L, C]`` carries Config.INPUT_SERIES in order (NT-047). It carries the layer's
+        ratio floor (NT-369, ``self.ratio_floor``; 0, the default, is off: today's graph)."""
         if x.shape.rank == 2:
-            return FamilyContext(x)
+            return FamilyContext(x, ratio_floor=self.ratio_floor)
         series = list(getattr(self.config, "INPUT_SERIES", None) or ["close"])
         cols = {name: x[:, :, i] for i, name in enumerate(series)}
-        return FamilyContext(cols.pop("close"), **cols)
+        return FamilyContext(cols.pop("close"), **cols, ratio_floor=self.ratio_floor)
 
     def _run(self, x, meta_adjust, batched: bool):
         """Assemble every family's channels; ``batched`` batches each EWMA stage into one
