@@ -1,0 +1,22 @@
+HEAD e13c79ce57acdec0e5197321f83caeb9985f3b98
+============================= test session starts =============================
+platform win32 -- Python 3.10.21, pytest-9.0.3, pluggy-1.6.0 -- C:\Users\Step\miniforge3\envs\nt\python.exe
+rootdir: D:\Разобрать\nt\nt_337
+configfile: pyproject.toml
+plugins: anyio-4.13.0, cov-7.1.0, timeout-2.3.1, xdist-3.8.0
+collecting ... collected 1 item
+
+tests/test_experiment_engine.py::test_a_real_scenario_trains_scores_and_resumes_through_the_cli PASSED [100%]
+
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+tests/test_experiment_engine.py: 168 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\random.py:370: DeprecationWarning: non-integer arguments to randrange() have been deprecated since Python 3.10 and will be removed in a subsequent version
+    return self.randrange(a, b+1)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================= 1 passed, 169 warnings in 722.30s (0:12:02) =================

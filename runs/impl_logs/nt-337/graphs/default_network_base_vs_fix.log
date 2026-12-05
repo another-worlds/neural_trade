@@ -1,0 +1,5 @@
+graph_compare.py default: tf.function(model.train_step / test_step) traced on the engine test's default network (OHLCV, rewrite off)
+base 86a43e8f  src=D:\Разобрать\nt\nt_337_scratch\base_clean\src rewrite_on=False train_step 15649 ops sha256 a64f98e81d780b7efb9559d980eea8646ece4dcf7b3a1941543be2bb32b4693c | test_step 10138 ops sha256 4a0e6dd2810c337d4f7c037e42e9370ed2d06babcb3cffa1edbc10c3aa489354 | AutoGraph warnings 0
+nt-337         src=D:\Разобрать\nt\nt_337\src rewrite_on=False train_step 15649 ops sha256 a64f98e81d780b7efb9559d980eea8646ece4dcf7b3a1941543be2bb32b4693c | test_step 10138 ops sha256 4a0e6dd2810c337d4f7c037e42e9370ed2d06babcb3cffa1edbc10c3aa489354 | AutoGraph warnings 0
+train_step: node lists (name, op, inputs, in creation order) identical: True
+test_step: node lists (name, op, inputs, in creation order) identical: True

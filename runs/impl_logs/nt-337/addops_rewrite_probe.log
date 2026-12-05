@@ -1,0 +1,5 @@
+addops_rewrite_probe.py: t = ((a + b) + c) + d in a tf.function; Grappler's optimized graph (TF_DUMP_GRAPH_PREFIX, meta_optimizer VLOG 1), its add ops:
+rewrite on result 3.0
+    [('AddN', 'ArithmeticOptimizer/AddOpsRewrite_add_2', ['mul', 'mul_1', 'mul_2', 'mul_3'])]
+rewrite off result 3.0
+    [('AddV2', 'add', ['mul', 'mul_1']), ('AddV2', 'add_1', ['add', 'mul_2']), ('AddV2', 'add_2', ['add_1', 'mul_3'])]

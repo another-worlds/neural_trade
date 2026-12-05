@@ -1,0 +1,45 @@
+NT-337 criterion 1: val_loss recomputed in float64 from the val_contrib_* terms, in both float32 states.
+
+Cell: NT-335 round 2's harness tiny cell (diag_val.py: the conftest synthetic bars, the stock tiny profile, control,
+fold -2, seed 0, probe off, DETERMINISTIC_GRU on; close-only input, so Grappler's arithmetic rewrite on; strict mode).
+val_loss_f64 = the float64 sum of the 18 logged val_contrib_* epoch means (their float32 values, summed in float64).
+
+base 86a43e8f, fresh processes (one training each):
+  file                         logged val_loss (float32)            val_loss_f64          train loss
+  base/inproc_1.json           188.7286376953125   0x1.79751p+7     188.7286460789619     7.733364105224609   state A
+  base/inproc_trace.json.gz    188.7286376953125   0x1.79751p+7     188.7286460789619     7.733364105224609   state A
+  base/inproc_trace500.json.gz 188.7286376953125   0x1.79751p+7     188.7286460789619     7.733364105224609   state A
+  base/inproc_terms.json       188.72866821289062  0x1.797514p+7    188.7286460789619     7.733364105224609   state B
+  (scratch) dump_run.json      188.72866821289062  0x1.797514p+7    188.7286460789619     7.733364105224609   state B
+  two more processes (the first --dump attempts, no file kept) printed state A.
+  -> 2 of 7 base processes logged state B (NT-335 round 2: 2 of 10).
+  In both states every val_contrib_* mean is the same, so val_loss_f64 is the same (188.7286460789619): the two
+  float32 values (2 ULP apart, 1.526e-5 per ULP at 188) are two summation orders of the same addends. The f64 value
+  lies between them; the nearest float32 to it is 188.72865295410156, which neither order gives.
+
+The reordering node (diag_val.py --trace, analyse_trace.py, orders.py; dumps by TF_DUMP_GRAPH_PREFIX + meta_optimizer
+VLOG 1; find_addn.py, total_path.py, addn_reach.py):
+  - In one process, the same compiled test function on the same data gave state B in 6 of 100, 2 of 200 and 3 of
+    500 re-evaluations (base/inproc_1.json, base/inproc_trace*.analysis.log). So the order is chosen at run time.
+  - Reading the accumulators after each validation batch (500 re-evaluations): batch 0's loss total never changed;
+    after batch 1 (14 rows) the loss accumulator was 8681.517578125 (497x) or 8681.5185546875 (3x), and none of the
+    other 64 accumulators (the step means, the 18 contrib sums) moved with it. Batch 1's exact sum sits on a rounding
+    tie of that accumulator, so a +1 ULP total (161.105224609375 -> 161.10523986816406) shows in val_loss while it
+    hides in every other logged mean.
+  - Rebuilding batch 1's total from its exact per-term values (orders.py on base/inproc_terms.json) under every
+    order the graph allows, only one reproduces 161.10523986816406: the per-horizon direction losses' sum
+    (d0 + d1) + d2 computed as (d2 + d1) + d0.
+  - In the optimized test graph that sum is ArithmeticOptimizer/AddOpsRewrite_add_141 = AddN(truediv_10, truediv_11,
+    truediv_12): Grappler's arithmetic optimizer, its AddOpsRewrite stage, turned _sum_in_order's chain into one AddN.
+    Each input is also read by its strict-mode guard's IsFinite and by its step-mean update.
+  - TF 2.10's CPU AddN kernel reuses the buffer of the first input that no other op still reads and moves that
+    input to the front (addn_forwarding_probe.py: the same three values sum to 0 or 1 depending on which buffers are
+    still read). When the IsFinite/step-mean readers of d0 and d1 have not run yet, it sums (d2 + d1) + d0.
+  Named: AddOpsRewrite (Grappler arithmetic optimizer) + the AddN kernel's buffer reuse; node AddOpsRewrite_add_141.
+  The same hazard exists in 6 more AddN feeding the total in that graph (the point, trend, nll, crps and soft_ece
+  sums, and the coherence penalty's 3-term sum) and in 12 that feed only logged metrics (addn_reach.py); the
+  total's own two AddN cannot reorder (their input 0 or 1 is free).
+
+After the fix (nt-337, fix/inproc_trace500.json.gz): 500 re-evaluations, val_loss 188.7286376953125 in all 500 and
+none of the 64 accumulators varies; val_loss_f64 188.72864468127955 (training is not bit-identical to the base: the
+close-only training graph changed, see the report).

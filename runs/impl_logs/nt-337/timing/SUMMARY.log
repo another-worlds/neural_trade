@@ -1,0 +1,35 @@
+NT-337 criterion 5 (D-018), CPU, base 86a43e8f against nt-337, arms interleaved (ABBA), each run a fresh process.
+A background GPU job (an experimenter's scenario run, nt107_nt395_s2) ran throughout; no other job of NT-337 ran.
+
+1. step_bench.py: the compiled training step alone (10 validation-free epochs after the first, median s/step), close-only cell (harness tiny profile input, strict mode, DETERMINISTIC_GRU), 4 reps:
+== close
+   base    sec/step per run: [0.13, 0.1383, 0.1341, 0.1256]  median 0.1321
+   fix     sec/step per run: [0.13, 0.1231, 0.132, 0.1341]  median 0.1310
+   fixoff  sec/step per run: [0.1403, 0.1308, 0.1265, 0.131]  median 0.1309
+   fix/base: median ratio 0.9921; per repeat [1.0, 0.8903, 0.9844, 1.0672]
+   fixoff/base: median ratio 0.9910; per repeat [1.0792, 0.9459, 0.9435, 1.0427]
+
+2. timing.py: the project's sec_per_step (epoch wall incl. validation / steps, median of epochs 2-6), close-only cell through the harness, 3 reps:
+== close
+   base    sec/step per run: [0.1234, 0.1261, 0.1398]  median 0.1261
+   fix     sec/step per run: [0.1415, 0.1375, 0.1388]  median 0.1388
+   fixoff  sec/step per run: [0.1342, 0.1394, 0.1445]  median 0.1394
+   fix/base: median ratio 1.1008; per repeat [1.1468, 1.0906, 0.9933]
+   fixoff/base: median ratio 1.1053; per repeat [1.0872, 1.1053, 1.0337]
+
+3. timing.py, the default network (OHLCV, rewrite off; its traced train/test graphs are identical to the base op for op), 2 reps:
+== default
+   base    sec/step per run: [0.2151, 0.2228]  median 0.2190
+   fix     sec/step per run: [0.217, 0.2164]  median 0.2167
+   fix/base: median ratio 0.9897; per repeat [1.0089, 0.9712]
+
+4. step_bench.py --eval 30: the compiled test step alone (30 evaluate() calls on the validation data, median s/step), close-only cell, 4 reps:
+== close
+   base    sec/step per run: [0.0587, 0.0566, 0.0562, 0.0563]  median 0.0565
+   fix     sec/step per run: [0.0527, 0.0606, 0.0508, 0.0566]  median 0.0546
+   fix/base: median ratio 0.9671; per repeat [0.8967, 1.0691, 0.9044, 1.0047]
+
+Reading: the training step (1) and the test step (4) of the close-only cell, the path NT-337 changes, are within noise of the base
+(0.99 and 0.97); the epoch-level measure (2) read 1.10 with repeats from 0.99 to 1.15 under the background GPU job, and
+neither step it is made of is slower. The default network (3) traces the base's graph op for op and times at 0.99.
+Forcing the rewrite off on the close-only cell (fixoff) times at 0.99 of the base's train step.
