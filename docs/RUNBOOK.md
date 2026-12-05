@@ -390,8 +390,8 @@ An A/B arm sets `INDICATOR_RATIO_FLOOR: 0.0001` (default `0`: off, today's graph
 value is in the model input's price units: target-scaler units, or the window's own scale with `window_sigma`.
 
 - **The defect it guards.** RSI, CCI, ADX/DMI, the Stochastic and Williams %R divide one move statistic by another
-  of the same size. On a flat stretch both are exactly 0, and only an absolute `1e-8` guarded the division: about
-  1/3900 of a price tick on the reference setup. Every window's EWMA states start at 0, so a window whose first
+  of the same size. On a flat stretch both are exactly 0, and only an absolute `1e-8` guarded the division: 1/9000
+  to 1/4000 of a price tick in the input's units. Every window's EWMA states start at 0, so a window whose first
   bars do not move (1.9% of one-bar closes in the bundled file are unchanged) sits there. 1e-6 input noise then
   moves RSI by 98 points, CCI by about 100 and ADX by 48, and P(up) at initialisation by 0.053 (qa-deep on NT-107).
 - **What the floor does.** The denominator statistic is floored at F: RSI's G + L, CCI's mean deviation, ADX's
@@ -399,11 +399,26 @@ value is in the model input's price units: target-scaler units, or the window's 
   nothing changes, bit for bit. Below F the channel shrinks continuously to the value it already had on a flat
   stretch (RSI 0, CCI 0, DX 0, %K 50, %R -50). MFI and VWAP divide by the volume EWMA and are not floored;
   Bollinger's band width has always had the same floor (`sqrt(var + 1e-8)` >= 1e-4).
-- **Why 1e-4.** About 2.6 ticks ($0.01) and 3.3 float32 steps of the price on the reference setup: a smaller move
-  is not resolved by the data. It is 3-4 orders below every floored statistic's typical size, so it binds only on
-  flat stretches and in the first bars of windows that start nearly flat.
-- **Measured** (`runs/impl_logs/nt-369/`; the test block's first 3000 windows of the bundled file, the default
-  network at initialisation). PLACEHOLDER
+- **Why 1e-4.** 1.1 to 2.6 price ticks ($0.01) on the bundled file's folds, whose target scales are $113-$258:
+  about the data's own resolution (the tick, and the $0.008 float32 step of a $110k price). It is three to four
+  orders below each floored statistic's typical size, so it binds on flat stretches and in the first bars of windows
+  that start nearly flat. A larger floor covers several ticks in a quiet market and binds far more often there.
+- **Measured** (`runs/impl_logs/nt-369/`: the test block's first 3000 windows of the bundled file; the default
+  network at initialisation, with qa-deep's seeds and redrawn direction heads; P(up) with `TRUNK_INPUT_NORM`
+  measured on the training windows, as training does before its first step).
+  - 1e-6 input noise, off then 1e-4: RSI 98.4 then 0.63 points, CCI 23.6 then 1.1, ADX 47.8 then 0.12; P(up) 0.031
+    then 0.00025. With `window_sigma`: RSI 98.8 then 0.88, CCI 11.8 then 1.7; P(up) 0.074 then 0.00043.
+  - The planted flat stretches of `tests/test_indicator_ratio_floor.py`: up to 147 points off, at most 3.6 on (the
+    Stochastic on a zero-range stretch, an unsmoothed close against noisy extrema). The test's bound is 4 points.
+  - Every price times 3 or 0.37 with `window_sigma` (float32 rounding, about one tick): CCI 640 then 18-26 points;
+    RSI 99.9 (x3) and 0.5 (x0.37) then 8-10, because a cell below the floor now responds in proportion to a
+    one-tick change instead of flipping only when a tick rounds to zero; P(up) 0.020 then 0.0026. A floor of 3e-4
+    gains nothing more there (0.0021-0.0027) and binds on twice as many windows.
+  - Where it binds: 79 of the 3000 windows (2.6%), in their first bars; switching the floor on moves P(up) at
+    initialisation by up to 0.037 on them. On the golden `wide` fold, a quiet stretch where 1e-4 is about one tick,
+    438 of its 2160 training windows, mostly the Stochastic on bars one tick wide.
+  - qa-deep's probe left `TRUNK_INPUT_NORM` at the identity, so the raw channels (CCI up to +-1366 at bar 1)
+    reached the GRU. There P(up) moved 0.053 under 1e-6 noise, 0.0024 with the floor.
 - **The A/B decides** whether it becomes the default (D-025). The default change then adds
   `STORED_CONFIG_FILL["INDICATOR_RATIO_FLOOR"] = 0.0`, so stored runs keep their meaning (NT-323). The discovered-
   indicators drawing (`visualization/discovered_indicators.py`) builds its own `FamilyContext` without the floor.
