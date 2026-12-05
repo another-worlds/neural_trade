@@ -227,7 +227,8 @@ def material(ser, name):
         out[f"pnl_blocks_{c}"] = ser[nm]["tr"].tolist()
         out[f"maxdd_mean_{c}"] = float(ser[nm]["dd"].mean())
         out[f"maxdd_worst_{c}"] = float(ser[nm]["dd"].max())
-        out[f"exposure_{c}"] = run_field(nm, "exposure")[0]
+        # BH-1 has no run record in cells.json (its exposure is 1 by construction)
+        out[f"exposure_{c}"] = run_field(nm, "exposure")[0] if nm in CELL[BLOCKS[0]]["runs"] else None
     return out
 
 
