@@ -4,7 +4,6 @@ Each mutation replaces ``training.preflight._v3_comparison`` with a variant whos
 ``tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group`` against it in this process, and
 prints which planted distances the tests catch. The real code is never edited.
 """
-import math
 import sys
 
 import pytest
