@@ -1,0 +1,137 @@
+{
+  "run_id": "20261205T182033Z-c72b368d-d09ddca7-control__f-4__s0-faf2cd",
+  "seed": 0,
+  "tags": [
+    "scenario",
+    "nt415_A",
+    "dev"
+  ],
+  "created_utc": "20261205T182033Z",
+  "dataset": {
+    "path": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv",
+    "sha256": "b2b2809957c746d25e73711fe1ae6c03890467e2f048d21833a9803d090a1bba",
+    "size_bytes": 35206667,
+    "loader": "csv",
+    "n_rows": 542880,
+    "n_bars": 542880,
+    "first_timestamp": "2025-10-01T00:00:00",
+    "last_timestamp": "2026-10-12T23:59:00",
+    "gaps": {
+      "policy": "drop",
+      "bar_minutes": 1.0,
+      "n_gaps": 0,
+      "n_missing_bars": 0,
+      "longest_gap_bars": 0,
+      "n_windows_dropped": 0,
+      "flat_runs": {
+        "n_runs": 0,
+        "n_bars": 0,
+        "longest_bars": 0
+      }
+    }
+  },
+  "setup": {
+    "bar_minutes": 1,
+    "LOOKBACK": 60,
+    "HORIZON_STEPS": [
+      10,
+      15,
+      20
+    ],
+    "symbol": "BTC/USDT",
+    "quote_currency": "USDT",
+    "window_minutes": 60,
+    "horizon_minutes": [
+      10,
+      15,
+      20
+    ],
+    "trend_minutes": [
+      10,
+      15,
+      20
+    ],
+    "cost_profile": {
+      "fee_bps": 0.0,
+      "half_spread_bps": 0.0,
+      "slippage_bps": 0.0
+    }
+  },
+  "engine": {
+    "schema_version": 1,
+    "scenario": "nt415_A",
+    "cell_key": "control__f-4__s0",
+    "configuration": "control",
+    "variant": "control",
+    "params": {},
+    "fold": -4,
+    "fold_id": 7,
+    "n_usable_folds": 10,
+    "role": "dev",
+    "seed": 0,
+    "config_hash": "2faef66cc99e",
+    "settings_hash": "ff514fca1d28",
+    "spec_hash": "96700688f3b9",
+    "commit": "c72b368d",
+    "strategy": {
+      "name": "calibrated_quantile",
+      "params": {}
+    },
+    "backtest": {},
+    "run": {
+      "calibrate": true,
+      "save_artifacts": true,
+      "indicator_report": false
+    },
+    "spec": "D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_415\\runs\\experiments\\nt415_epoch_time\\specs\\A.yaml"
+  },
+  "blocks": {
+    "fold": -4,
+    "fold_id": 7,
+    "n_usable_folds": 10,
+    "gap": 80,
+    "train": {
+      "start": 305705,
+      "stop": 348905,
+      "n": 43200,
+      "n_dropped": 0,
+      "first_timestamp": "2026-05-01T08:04:00",
+      "last_timestamp": "2026-05-31T08:03:00"
+    },
+    "val": {
+      "start": 348984,
+      "stop": 378984,
+      "n": 30000,
+      "n_dropped": 0,
+      "first_timestamp": "2026-05-31T09:23:00",
+      "last_timestamp": "2026-06-21T05:22:00"
+    },
+    "cal": {
+      "start": 379063,
+      "stop": 409063,
+      "n": 30000,
+      "n_dropped": 0,
+      "first_timestamp": "2026-06-21T06:42:00",
+      "last_timestamp": "2026-07-12T02:41:00"
+    },
+    "test": {
+      "start": 409142,
+      "stop": 423993,
+      "n": 14851,
+      "n_dropped": 0,
+      "first_timestamp": "2026-07-12T04:01:00",
+      "last_timestamp": "2026-07-22T11:31:00"
+    },
+    "read_range": {
+      "first_timestamp": "2026-05-01T08:04:00",
+      "last_timestamp": "2026-07-22T11:31:00"
+    },
+    "planned_start": "2026-05-01T08:04:00",
+    "windows_dropped": {
+      "train": 0,
+      "val": 0,
+      "cal": 0,
+      "test": 0
+    }
+  }
+}
