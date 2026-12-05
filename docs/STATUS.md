@@ -147,7 +147,10 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
     morning of 2026-12-05: no `wsl --shutdown` without telling the other sessions; never close another session's
     PowerPoint or Word; one heavy Visum run at a time; a time window to ЕКБ before a long heavy run.
 - **Running** (at most two agents with TensorFlow at once, RUNBOOK):
-  - NT-369's qa-deep (NT-329's and NT-389's QA passed this morning).
+  - NT-369's qa-deep (NT-329's and NT-389's QA passed this morning);
+  - NT-337's implementer-maths (the recurring `val_loss` flake; from about 08:35);
+  - next for the experimenter slot, once NT-369 merges: one stage-2 GPU screen of three arms (control,
+    `window_sigma` for NT-107, the ratio floor for NT-395), its pass rule written first.
   - Finished this morning: NT-385's qa-deep; NT-388's and NT-398's experimenter-maths; NT-365's implementer and its
     `qa` (PASS); NT-369's implementer-maths; NT-329's experimenter-maths (the GPU measurement); NT-389's implementer.
     Each item's BACKLOG line says what is committed.

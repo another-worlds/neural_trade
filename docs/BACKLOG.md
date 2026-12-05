@@ -366,7 +366,7 @@ changes).
 | [NT-334](#nt-334) | P2 | feature | implementer | done | A per-run switch for the training monitor |
 | [NT-335](#nt-335) | P3 | test | implementer | blocked | Two identical compiled CPU runs in one process differ by about 4e-6 |
 | [NT-336](#nt-336) | P1 | bug | experimenter | blocked | The reference training step is slower than on 2026-10-04 (4.1% first measured, 4.7% on a quiet machine): find the change (D-018) |
-| [NT-337](#nt-337) | P2 | bug | implementer | todo | `val_loss` takes one of two float32 values from process to process: fix the summation order of the validation total |
+| [NT-337](#nt-337) | P2 | bug | implementer-maths | in-progress | `val_loss` takes one of two float32 values from process to process: fix the summation order of the validation total |
 | [NT-338](#nt-338) | P2 | feature | implementer-maths | done | NT-325 follow-ups: declared knobs at every stage, the hinge knobs, a census per sweep structure, the screen |
 | [NT-339](#nt-339) | P3 | test | implementer | todo | `test_served_epoch` depends on an earlier test's seed state |
 | [NT-340](#nt-340) | P2 | bug | implementer | done | The gradient probe builds up to 54 backward graphs: one gradient per term, split by variable group |
@@ -5192,7 +5192,7 @@ changes).
 
 **`val_loss` takes one of two float32 values from process to process: fix the summation order of the validation total**
 
-- **status:** todo; raised to P2 on 2026-12-05 by the lead because it recurs. Evidence 2026-12-05: the same test failed
+- **status:** in-progress (2026-12-05 about 08:35): `implementer-maths` (Opus max) on `nt-337` from 86a43e8f, with the engine test under load added as criterion 4. Raised to P2 on 2026-12-05 by the lead because it recurs. Evidence 2026-12-05: the same test failed
   once more in the slow suite at `-n 8` on df05b41b (the merge batch of NT-385 with NT-365; 1 failed, 105 passed; the
   index rows of the two trainings differ), and passed alone twice, with the preflight cache warm and with it empty
   (`NT_PREFLIGHT_CACHE` set to a fresh folder), so the cache is not the cause. Evidence 2026-12-04: `test_experiment_engine.py::test_a_real_scenario_trains_scores_and_resumes_through_the_cli` compares two trainings of one scenario. It failed once in the slow suite at -n 8 on fa61730e (`D:/Разобрать/nt/nt_qa/night_1204/slow_fa61730e.log`) and passed alone on 31c0c791 (`rerun_engine_test.log`); it passed in the slow suites on 03f3e033 and 5d45614d.
