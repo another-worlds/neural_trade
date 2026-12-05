@@ -8,9 +8,9 @@ NT-414 with NT-404 point 3, and NT-408's SPEC, are running)._
 
 - **Branch** `remediation/plan` (master untouched at 7002a71; D-054). **Working copy `D:/Разобрать/nt/neural_trade`**: the
   editable install points at the deleted `D:/nt` path, so every command sets `PYTHONPATH=<checkout>/src` (question A).
-- **CI:** green on 7e0b4030 (run 47530260737), the hub and the records on the merged code; green on d2122560 (run
-  47523345146), with the merge batch of NT-337, NT-407 and NT-399/400/401; green on 44332dfe (run 47504944822), with
-  nt107_nt395_s2 merged. Since NT-374 the tests run in five shards, 10.7-17.3 minutes against 31-57 before.
+- **CI:** green on 53dbc7f7 (run 47531779827), the condensed STATUS and the hub; green on 7e0b4030 (run 47530260737);
+  green on d2122560 (run 47523345146), with the merge batch of NT-337, NT-407 and NT-399/400/401; green on 44332dfe (run
+  47504944822), with nt107_nt395_s2 merged. Since NT-374 the tests run in five shards, 10.7-17.3 minutes against 31-57 before.
 - **The last merge batch's suites,** on a96a73e4, whose code equals d2122560: fast 4315 passed, 1 skipped;
   `-m stability` 49; slow 109 at `-n 8`, NT-337's engine test among them; ruff clean.
 - **Money (D-084):** at holds up to 4 hours no signal the project has pays at 10 bps per side.
@@ -94,17 +94,18 @@ NT-414 with NT-404 point 3, and NT-408's SPEC, are running)._
   9 min); NT-337's implementer-maths 835k (about 5 h 42 min); NT-407's implementer-maths 616k (about 1 h 39 min);
   NT-337's qa-deep 256k (about 1 h 15 min); NT-407's qa-deep 283k (about 42 min); NT-399's batch
   implementer 248k (about 46 min) and its `qa` 158k (about 33 min); NT-404's experimenter-maths, the measurement, about
-  212k more (660k in all; about 66 min).
+  212k more (660k in all; about 66 min); NT-414's implementer-maths 544k (about 62 min); NT-408's experimenter-maths, the
+  SPEC, 537k (about 33 min).
 
 ## In progress / blocked
 
 - **Running** (at most two agents with TensorFlow at once, RUNBOOK):
-  - `implementer-maths` on `nt-414` (worktree `D:/Разобрать/nt/nt_414`, from about 19:25): NT-414, the lr-range frozen
-    check without metric variables, batched with NT-404 point 3, the preflight's LR check on the v3 rule;
-  - `experimenter-maths` on `nt-408` (worktree `D:/Разобрать/nt/nt_exp_408`, from about 19:25): NT-408's SPEC, the pass
-    rule first, with no GPU until the lead resumes it.
-- **The GPU** is free since 19:15. Next on it: test 9's re-run for NT-404 (about 3.5 GPU-minutes, on NT-414's code, by
-  the experimenter that ran the measurement), then NT-408's screen (at most 2.5 GPU-h).
+  - NT-404's `experimenter-maths` (from about 20:28): test 9's re-run on NT-414's code (`nt-414` merged into `nt-404`),
+    then `configs/lr_bands_v2.yaml`, committed alone. NT-414 with NT-404 point 3 is implemented on `nt-414` (ecc3b4c6);
+  - NT-408's `experimenter-maths` (from about 20:10): the CPU checks before its screen. Its SPEC (2c6e8b62) is accepted
+    by the lead.
+- **The GPU:** test 9's re-run now (about 4 GPU-minutes), then NT-408's screen (at most 150 GPU-minutes) beside one
+  qa-deep call for NT-414, NT-404 point 3, the measurement and the band file.
 - **The other sessions on this machine** (ЕКБ and the Tashkent session) hear of each GPU job before it starts, and
   write to us before any heavy run of theirs (Visum). Both kept a quiet window for NT-404's measurement (18:15-19:15).
   The Tashkent session will not re-run its evening scenario, so question M is parked.
@@ -237,6 +238,6 @@ Not questions: the readings in D-073, D-074 and D-077 are the lead's, and the ow
      seed ensembles (NT-315);
    - NT-356, `grad_share_*` thresholds on probe-on runs (read NT-373 first);
    - NT-396 after question B; NT-336 and NT-355's timing after question G.
-3. **Lead:** when `nt-414` reports, resume NT-404's experimenter for test 9's re-run and the band file, add the sha256
-   pin, then one qa-deep call for NT-414, NT-404 point 3, the measurement and the file. Review NT-408's SPEC when it
-   reports. NT-319 and NT-347 are the lead's own P2 items.
+3. **Lead:** when test 9's re-run reports, pin the band file's sha256 and fix `tests/conftest.py`'s stale comment on
+   `lr_bands_v1.yaml`, then one qa-deep call for NT-414, NT-404 point 3, the measurement and the file. Resume NT-408 for
+   its screen after the re-run. NT-319 and NT-347 are the lead's own P2 items.

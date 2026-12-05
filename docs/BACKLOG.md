@@ -7443,7 +7443,16 @@ changes).
 
 **lr_range_v3: an indicator sweep with the main group frozen and a noise rule, before any LR band warns (D-086)**
 
-- **status:** in-progress (2026-12-05 about 19:25): **point 2 measured**, the band file held for one fix (NT-414).
+- **status:** in-progress (2026-12-05 about 20:30): **point 3 implemented** on `nt-414` with NT-414 (ecc3b4c6). Test 9
+  is being re-run on that code, then `configs/lr_bands_v2.yaml` is written and committed alone. Then the lead pins its
+  sha256 (`PINNED_SHA256` in `tests/test_preflight_lr_band.py`, None until then by design), and qa-deep verifies NT-414,
+  point 3, the measurement and the file in one call.
+  - Point 3's evidence:
+    - `check_lr_band` applies the v3 rule with the file's rule block, at full precision, with a 1e-9-step tolerance.
+    - 45 new tests, 28 of them boundary cases. 5 of 5 mutants are caught.
+    - A main LR of 5e-4 warns against the SPEC's `L*` (2.02 steps) and stays quiet against the package's (0.02 steps).
+    - A version-1 file behaves exactly as before.
+  - (2026-12-05 about 19:25) **Point 2 measured**, the band file held for one fix (NT-414).
   - `experimenter-maths` (the SPEC's author, resumed): about 212k more tokens (660k in all), about 66 minutes. REPORT
     9b5412b5 on `nt-404`, written by the lead from the returned text (the harness refused the agent's write).
   - The run: 14 runs, 45.7 GPU-minutes, the code pinned at d2122560 (CI green, run 47523345146). Stop rules S1-S3 not
@@ -7652,8 +7661,26 @@ changes).
 
 **The Binance timed layout serves epoch 1-3 of 14 in every arm: each arm's LR there, before NT-107's stage 3**
 
-- **status:** in-progress (2026-12-05 about 19:25): the SPEC, its pass rule first, by `experimenter-maths` on `nt-408`
-  (worktree `D:/Разобрать/nt/nt_exp_408`), with no GPU and no TensorFlow until the lead resumes it for the runs. Input
+- **status:** in-progress (2026-12-05 about 20:30): **the SPEC is committed alone**:
+  `runs/experiments/nt408_arm_lr_s2/SPEC.md`, 2c6e8b62 on `nt-408`, sha256 of its LF bytes
+  44c153b678ca1828a1d3bfaebcda0a1c91f358a0c3d9f4043d6f821ca57dd687. Its CPU inputs are in 3c72d194. `experimenter-maths`
+  used 537k tokens and about 33 minutes.
+  - **The design:** control and window_sigma at main LR 1e-3, 5e-4 and 2.5e-4, with `INDICATOR_LR_MULT` 5.
+    - nt107_nt395_s2's 1e-3 cells are reused. A bit-identical wide golden run per arm gates this before any GPU time.
+    - Set A's folds -10, -6, -2, -8, -4, -9 and -5: at least 5, 1 seed, the fast path.
+    - **The choice rule (per arm, on h1 CRPSS):** a lower LR is chosen when its mean gain is at least +0.005 with the
+      lower bound above 0, the direction guard passes, and nothing collapses. With no true gain an arm changes its LR
+      in at most 4% of simulated draws.
+    - **The budget:** a cap of 150 GPU-minutes, 180 for the item.
+    - **The preflight exception:** the one-batch overfit check is calibrated at LR 1e-3 only. If it is the only
+      finding at a lower LR, that variant runs with `PREFLIGHT: warn`, flagged in the REPORT.
+  - **Accepted by the lead** without a separate qa-deep before GPU time, as NT-404's SPEC was. Why:
+    - the reuse is gated by an objective bit-identity check, and the exception is fixed in advance;
+    - a stage-2 screen yields a lead, not a verdict;
+    - qa-deep verifies the REPORT.
+  - Now: the CPU checks (golden identity per arm, the preflight censuses), then the GPU screen after test 9's re-run.
+  - Earlier (2026-12-05 about 19:25): the SPEC, its pass rule first, by `experimenter-maths` on `nt-408` (worktree
+    `D:/Разобрать/nt/nt_exp_408`), with no GPU and no TensorFlow until the lead resumes it for the runs. Input
   from lr_range_v3 (NT-404): the range test cannot bound the indicator LR of today's configuration (F3), and one test's
   main edge carries several grid steps of run noise (F5). Filed 2026-12-05 by the lead, from nt107_nt395_s2's REPORT.
 - **priority / type / role:** P2 / research / experimenter-maths (the LR and the training dynamics, D-077); QA: qa-deep
@@ -7736,7 +7763,10 @@ changes).
 
 **The engine test's two trainings of one scenario differ under load: cause not found (NT-337 criterion 4)**
 
-- **status:** todo (filed 2026-12-05 by the lead; it recurs only under load)
+- **status:** todo (filed 2026-12-05 by the lead; it recurs only under load). Note (2026-12-05, NT-414's implementer): a
+  tiny lr-range run in graph mode on the CPU flipped one float32 value between processes in 1 of 12 runs, at a step no
+  changed code reached, the kind NT-407's QA saw on its base. A graph-mode comparison needs several processes per side,
+  or eager mode.
 - **priority / type / role:** P2 / bug / implementer-maths (the training path's determinism, D-077); QA: qa-deep
 - **area:** to be named by the diagnosis; tests
 - **depends on:** NT-337
@@ -7786,7 +7816,11 @@ changes).
      LR is a sign of instability, but v3's rules see a divergence only in the curve. Test 9's main sweep had 4 such
      steps at LR 0.50-1.0 with a finite loss. A v4 rule could count a guard-zeroed step as a divergence. It would not
      have changed v3's band, because `U*` is null either way.
-- **source:** NT-407's report (2026-12-05), "Found, not done" 1, 4 and 5; qa-deep on NT-407; lr_range_v3 F2.
+  7. (NT-414's implementer.) `check_lr_band`'s version-1 path computes `factor = lo / value`, which would raise on an
+     LR or `INDICATOR_LR_MULT` of 0. Config validation forbids both, and the version-1 path must behave as before, so
+     this is only a guard to add if the path is ever touched.
+- **source:** NT-407's report (2026-12-05), "Found, not done" 1, 4 and 5; qa-deep on NT-407; lr_range_v3 F2; NT-414's
+  implementer.
 
 ### NT-413
 
@@ -7817,9 +7851,23 @@ changes).
 
 **The lr-range frozen check counts a metric's counter as a frozen variable: a sweep with a guard-zeroed step reads `frozen_moved`**
 
-- **status:** in-progress (2026-12-05 about 19:25): `implementer-maths` on `nt-414` (worktree `D:/Разобрать/nt/nt_414`)
-  from bda93c77, batched with NT-404 point 3. QA: qa-deep, one call with NT-404's measurement and band file. Filed
-  2026-12-05 by the lead, from lr_range_v3's F1.
+- **status:** in-progress (2026-12-05 about 20:30): **implemented** with NT-404 point 3 on `nt-414` (code ecc3b4c6;
+  head d4aa6024 adds logs only). `implementer-maths` used 544k tokens, 146 tool calls and about 62 minutes; logs are in
+  `runs/impl_logs/nt-414/`. qa-deep follows in one call with NT-404's measurement and band file, after test 9's re-run on
+  this code.
+  - The implementer reports every criterion met.
+    - `lr_range.metric_variables(model)` finds metric variables by ownership. On the default model 4 of the 5
+      non-trainable weights are compared, and the guard counter is left out.
+    - The record adds `n_metric_variables`, `metric_variables` and `metric_variables_changed`.
+    - 4 planted tests fail on the base.
+  - **Criterion 3: equal to the base, with one flip.**
+    - v2 mode in graph mode: 4 of 4 runs equal. v3 options in eager mode: 4 of 4 equal.
+    - v3 options in graph mode: 11 of 12 equal. One branch run flipped `grad_norm_main` by 1-2 float32 ulps at main
+      step 11, in steps where no changed code runs; RUNBOOK already records this kind of flip for the base.
+    - Test 9's deterministic GPU re-run is the stronger check: its curve must equal the stored one bit for bit.
+  - Fast suite on ecc3b4c6: 4364 passed, 1 skipped; ruff clean.
+  - Started 2026-12-05 about 19:25 from bda93c77, batched with NT-404 point 3. Filed 2026-12-05 by the lead, from
+    lr_range_v3's F1.
 - **priority / type / role:** P2 / bug / implementer-maths (the LR range test, D-077); QA: qa-deep
 - **area:** `src/neural_trade/experiments/lr_range.py` (`_ModelSweep.snapshot`, `frozen_check`), `tests/test_lr_range.py`,
   RUNBOOK "LR range test"
