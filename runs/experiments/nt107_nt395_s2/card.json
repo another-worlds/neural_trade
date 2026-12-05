@@ -1,0 +1,76 @@
+{
+ "study": "nt107_nt395_s2",
+ "item": "NT-107",
+ "seq": 4,
+ "stage": 2,
+ "verdict": "lead",
+ "title": "Масштаб окна и пол индикаторов: отбор",
+ "reason": "Масштаб окна улучшил прогноз разброса ровно на пороге отбора, пол индикаторов прогноз не испортил. На сделках выигрыша нет: при издержках все теряют. Это зацепка, не победа.",
+ "report": "REPORT.md",
+ "results": "results.json",
+ "figure": "nt107_nt395_s2.png",
+ "arm": {
+  "name": "window_sigma",
+  "ru": "сеть, где каждое окно делится на свой масштаб"
+ },
+ "benchmark": {
+  "name": "BH1",
+  "ru": "покупка и держание"
+ },
+ "lines": [
+  {
+   "cost_bps": 0,
+   "arm": {
+    "sharpe": [
+     "material.window_sigma.sharpe_c0.point",
+     "material.window_sigma.sharpe_c0.lo",
+     "material.window_sigma.sharpe_c0.hi"
+    ],
+    "pnl": [
+     "material.window_sigma.pnl_block_c0.mean",
+     "material.window_sigma.pnl_block_c0.lo",
+     "material.window_sigma.pnl_block_c0.hi"
+    ]
+   },
+   "benchmark": {
+    "sharpe": [
+     "material.BH1.sharpe_c0.point",
+     "material.BH1.sharpe_c0.lo",
+     "material.BH1.sharpe_c0.hi"
+    ],
+    "pnl": [
+     "material.BH1.pnl_block_c0.mean",
+     "material.BH1.pnl_block_c0.lo",
+     "material.BH1.pnl_block_c0.hi"
+    ]
+   }
+  },
+  {
+   "cost_bps": 10,
+   "arm": {
+    "sharpe": [
+     "material.window_sigma.sharpe_c10.point",
+     "material.window_sigma.sharpe_c10.lo",
+     "material.window_sigma.sharpe_c10.hi"
+    ],
+    "pnl": [
+     "material.window_sigma.pnl_block_c10.mean",
+     "material.window_sigma.pnl_block_c10.lo",
+     "material.window_sigma.pnl_block_c10.hi"
+    ]
+   },
+   "benchmark": {
+    "sharpe": [
+     "material.BH1.sharpe_c10.point",
+     "material.BH1.sharpe_c10.lo",
+     "material.BH1.sharpe_c10.hi"
+    ],
+    "pnl": [
+     "material.BH1.pnl_block_c10.mean",
+     "material.BH1.pnl_block_c10.lo",
+     "material.BH1.pnl_block_c10.hi"
+    ]
+   }
+  }
+ ]
+}
