@@ -595,6 +595,9 @@ def _test_records(summaries: Sequence[Mapping[str, Any]], group: str) -> List[Di
     """v3 SPEC section 6: one record per test of ``group`` (tests whose group did not run are left out), in slice
     order: the run, slice, seed, status, ``k_min``, the lower edge, ``k_diverge``, the upper edge and whether it is
     censored, the edges at full precision."""
+    def num(x, kind):
+        return None if x is None else kind(x)
+
     records = []
     for s in summaries:
         g = (s.get("groups") or {}).get(group)
@@ -602,9 +605,10 @@ def _test_records(summaries: Sequence[Mapping[str, Any]], group: str) -> List[Di
             continue
         band = g.get("band") or {}
         records.append({"run": s.get("run_id"), "slice": str((s.get("layout") or {}).get("DATA_END")),
-                        "seed": int(s.get("seed", 0)), "status": g.get("status"), "k_min": g.get("k_min"),
-                        "lower_edge": band.get("lower"), "k_diverge": g.get("k_diverge"),
-                        "upper_edge": band.get("upper"), "upper_censored": bool(band.get("upper_censored"))})
+                        "seed": int(s.get("seed", 0)), "status": g.get("status"), "k_min": num(g.get("k_min"), int),
+                        "lower_edge": num(band.get("lower"), float), "k_diverge": num(g.get("k_diverge"), int),
+                        "upper_edge": num(band.get("upper"), float),
+                        "upper_censored": bool(band.get("upper_censored"))})
     return sorted(records, key=lambda r: (r["slice"], r["seed"]))
 
 
@@ -749,7 +753,7 @@ def write_band_file_v3(entries: Sequence[Mapping[str, Any]], out: Path, *, force
     import yaml
 
     out = Path(out)
-    entries = [dict(e) for e in entries]
+    entries = [_plain(dict(e)) for e in entries]
     if not entries:
         raise ValueError("no band entry to write")
     grids = sorted({int((e.get("sweep") or {}).get("steps_per_decade", STEPS_PER_DECADE)) for e in entries})

@@ -1,15 +1,24 @@
-"""NT-329 criterion 1: the LR range test (``neural-trade lr-range``, ``experiments/lr_range.py``).
+"""NT-329 criterion 1: the LR range test (``neural-trade lr-range``, ``experiments/lr_range.py``); NT-407: its v3
+options (``runs/experiments/lr_range_v3/SPEC.md``).
 
 Rules pre-registered in ``runs/experiments/lr_range_v2/SPEC.md``: the exponential schedule, the bias-corrected
 moving average (beta 0.9), the divergence rule (``s_k > m + 3|m|``, fastai's ``4 m`` for a positive loss, or a
 non-finite loss), the degenerate outcomes, the band ``[lr_at_min / 10, lr_diverge / 3]`` and its median over tests.
 A toy whose answer is known: stochastic gradient descent on a quadratic of curvature ``a`` is stable only for
 ``lr < 2/a`` and fastest at ``lr = 1/a``. The command end to end on synthetic bars, eagerly, on the CPU.
+
+NT-407 (the v3 SPEC's sections 2-6): the other group frozen at LR 0.0 and checked bit for bit (``frozen_moved``),
+under every optimizer of the registry; the inference-mode evaluation after each step, which changes no training state
+(the train columns and final weights bit-identical with and without it) and equals an independent forward pass; the
+v3 curve rules and statuses; the order-statistic band (``j(n)``, ``L*``, ``U*``) and its file and refusals; the
+summary naming the v3 SPEC by its pinned sha256.
 """
 from __future__ import annotations
 
+import csv
 import json
 import math
+from fractions import Fraction
 from pathlib import Path
 
 import numpy as np
@@ -287,13 +296,20 @@ _SLICE = "2025-10-12T22:00:00"          # the synthetic bars run from 2025-10-11
 
 
 @pytest.fixture
-def tiny_yaml(tmp_path, synthetic_bars, monkeypatch, run_eagerly):
+def tiny_yaml_file(tmp_path, synthetic_bars, monkeypatch):
+    """The tiny config on the synthetic bars, with tf.functions traced as in a real run (graph mode)."""
     monkeypatch.chdir(tmp_path)
-    csv = tmp_path / "bars.csv"
-    synthetic_bars.to_csv(csv, index=False)
+    bars = tmp_path / "bars.csv"
+    synthetic_bars.to_csv(bars, index=False)
     path = tmp_path / "tiny.yaml"
-    path.write_text(yaml.safe_dump({**_TINY, "CSV_PATH": str(csv)}), encoding="utf-8")
+    path.write_text(yaml.safe_dump({**_TINY, "CSV_PATH": str(bars)}), encoding="utf-8")
     return path
+
+
+@pytest.fixture
+def tiny_yaml(tiny_yaml_file, run_eagerly):
+    """The tiny config, every tf.function run eagerly (no trace: seconds instead of tens of seconds)."""
+    return tiny_yaml_file
 
 
 def _cli(args):
@@ -387,3 +403,604 @@ def test_a_slice_inside_the_protected_span_is_refused_before_anything_is_written
     runs = tmp_path / "runs"
     assert _cli([tiny_yaml, "--data-end", _SLICE, "2025-10-13T04:00:00", "--runs-dir", runs]) == 2
     assert not runs.exists() or not any(runs.iterdir())
+
+
+# ==================================================================================== NT-407: the v3 options
+#: sha256 of runs/experiments/lr_range_v3/SPEC.md (LF bytes), committed alone in bd9fd577 before this code (NT-404)
+V3_SHA256 = "b02a71580140d5a4efca7a2c9f7ee55fd9fce7e2436f635b9568bf64053046da"
+
+
+def test_the_v3_spec_is_committed_and_pinned_by_its_sha256_with_lf_endings():
+    assert lr.SPEC_V3_PATH == "runs/experiments/lr_range_v3/SPEC.md"
+    assert lr.spec_v3_sha256() == V3_SHA256
+    text = (Path(lr._REPO) / lr.SPEC_V3_PATH).read_text(encoding="utf-8")
+    for rule in ("means LR exactly 0.0", "`masked_at_start`", "`plateau`", "`frozen_moved`", "`rebound < 0.01`",
+                 "P(Bin(n, 1/2) <= j - 1)", "margin_steps: 1.5", "version: 2", "`--pair-seeds`", "seed i on slice i",
+                 "no `lower` or `upper` key"):
+        assert rule in text, rule
+    assert (lr.MIN_REBOUND, lr.RULE_V3_ALPHA, lr.RULE_V3_MARGIN_STEPS, lr.RULE_V3_MIN_TESTS,
+            lr.BAND_FILE_VERSION_V3) == (0.01, 0.025, 1.5, 6, 2)
+    assert lr.STATUSES_V3 == ("frozen_moved", "masked_at_start", "diverged_at_start", "no_descent", "min_at_end",
+                              "plateau", "ok")
+    assert lr.CURVE_COLUMNS_EVAL == lr.CURVE_COLUMNS + ("eval_loss", "masked_train", "masked_eval",
+                                                        "ind_logit_move", "eval_seconds")
+
+
+# ------------------------------------------------------------------------------------ v3: j(n)
+def _j_by_definition(n: int) -> "int | None":
+    """``max {j >= 1 : P(Bin(n, 1/2) <= j - 1) <= 0.025}`` by brute force over every j (None when none qualifies)."""
+    qualifying = [j for j in range(1, n + 1)
+                  if Fraction(sum(math.comb(n, i) for i in range(j)), 2 ** n) <= Fraction(1, 40)]
+    return max(qualifying) if qualifying else None
+
+
+def test_the_order_statistic_j_for_4_to_20_tests():
+    listed = {9: 2, 12: 3, 15: 4, 17: 5, 20: 6}                     # NT-407 criterion 3
+    for n in range(4, 21):
+        j = lr.order_statistic_j(n)
+        if n < 6:
+            assert j is None, n                                       # the rule needs at least 6 tests
+            continue
+        assert j == _j_by_definition(n), n
+        assert j == listed.get(n, j), n
+        assert lr.order_statistic_level(n, j) <= 0.025 < lr.order_statistic_level(n, j + 1)
+    assert _j_by_definition(5) is None and _j_by_definition(6) == 1    # 1/32 > 0.025 >= 1/64
+    assert lr.order_statistic_level(12, 3) == 79 / 4096                # the SPEC's level, 0.0193
+
+
+# ------------------------------------------------------------------------------------ v3: the curve rules
+def _smooth(values, beta=0.9):
+    """An independent bias-corrected moving average (v2 and v3 section 3)."""
+    out, avg = [], 0.0
+    for k, x in enumerate(values):
+        avg = beta * avg + (1 - beta) * x
+        out.append(avg / (1 - beta ** (k + 1)))
+    return out
+
+
+def test_the_eval_curve_smooths_the_evaluation_and_diverges_on_each_rule_in_its_order():
+    t = lr.EvalCurveTracker()
+    for train_loss, eval_loss in ((9.0, 4.0), (8.0, 2.0), (7.0, 6.0)):
+        assert not t.add(train_loss, eval_loss, 0)
+    assert t.smoothed == pytest.approx([4.0, 0.56 / 0.19, 1.104 / 0.271])      # the curve is E, not L
+    t = lr.EvalCurveTracker()                                         # a non-finite training loss, step 0 included
+    assert t.add(float("nan"), 1.0, 0) and (t.diverged_at, t.diverged_on) == (0, "non_finite_train")
+    t = lr.EvalCurveTracker()
+    assert t.add(1.0, float("inf"), 0) and (t.diverged_at, t.diverged_on) == (0, "non_finite") and t.smoothed == [None]
+    t = lr.EvalCurveTracker()                                         # a masked evaluation: from step 1 on only
+    assert not t.add(1.0, 1.0, 2) and t.add(1.0, 1.0, 1) and (t.diverged_at, t.diverged_on) == (1, "masked")
+    t = lr.EvalCurveTracker()
+    t.add(1.0, 1.0, 0)
+    assert t.add(float("nan"), float("nan"), 3) and t.diverged_on == "non_finite_train"   # training loss first
+    t = lr.EvalCurveTracker()
+    t.add(1.0, 1.0, 0)
+    assert t.add(1.0, 1e9, 1) and t.diverged_on == "masked"                              # masked before a rise
+    t = lr.EvalCurveTracker()
+    assert not any(t.add(5.0, 1.0, 0) for _ in range(20))
+    assert t.add(5.0, 40.0, 0) and (t.diverged_at, t.diverged_on) == (20, "rise")       # v2's rise, on E
+    assert t.smoothed[20] == pytest.approx((4.9 - 0.9 ** 21) / (1 - 0.9 ** 21))
+    with pytest.raises(RuntimeError):
+        t.add(1.0, 1.0, 0)
+
+
+_K21 = lr.lr_schedule(1e-4, 1.0, 5)            # 21 steps, K = 20
+_K61 = lr.lr_schedule(1e-6, 1.0, 10)           # 61 steps, K = 60
+_NONE = {"lower": None, "lower_k": None, "lower_censored": False, "upper": None, "upper_k": None,
+         "upper_censored": False}
+
+
+def _v3(lrs, evals, *, train=None, masked=None, frozen_moved=False):
+    train = [1.0] * len(evals) if train is None else train
+    masked = [0] * len(evals) if masked is None else masked
+    return lr.analyse_curve_v3(lrs, train, evals, masked, frozen_moved=frozen_moved)
+
+
+def test_planted_curves_give_each_v3_status_and_its_edges():
+    top = 1.0 / 3
+    # ok, followed by a divergence: the lower edge at k_min, the upper at the divergence
+    s = _v3(_K21, [10.0 - 0.4 * k for k in range(14)] + [1e3])
+    assert (s["status"], s["k_min"], s["k_diverge"], s["diverged_on"]) == ("ok", 13, 14, "rise")
+    assert s["band"] == {"lower": _K21[13] / 10, "lower_k": 13, "lower_censored": False, "upper": _K21[14] / 3,
+                         "upper_k": 14, "upper_censored": False}
+    # ok without a divergence: an interior minimum the curve rises from by at least 1% of s_0; upper censored
+    evals = [10.0 - 0.3 * k for k in range(11)] + [7.0 + 0.3 * (k - 10) for k in range(11, 21)]
+    s, sm = _v3(_K21, evals), _smooth(evals)
+    k_min = int(np.argmin(sm))
+    assert s["status"] == "ok" and s["k_diverge"] is None and s["k_min"] == k_min < 20
+    assert s["descent"] == pytest.approx((sm[0] - sm[k_min]) / sm[0])
+    assert s["rebound"] == pytest.approx((max(sm[k_min + 1:]) - sm[k_min]) / sm[0]) and s["rebound"] >= 0.01
+    assert s["band"] == {"lower": _K21[k_min] / 10, "lower_k": k_min, "lower_censored": False, "upper": top,
+                         "upper_k": None, "upper_censored": True}
+    # no_descent: never fell by 1%
+    s = _v3(_K21, [5.0] * 21)
+    assert s["status"] == "no_descent" and s["band"] == {**_NONE, "upper": top, "upper_censored": True}
+    # a curve that meets both no_descent and min_at_end (falls 0.4% to its last step) is no_descent
+    s = _v3(_K21, [5.0 - 0.001 * k for k in range(21)])
+    assert s["k_min"] == 20 and s["k_diverge"] is None and s["descent"] < 0.01 and s["status"] == "no_descent"
+    # no_descent with a divergence keeps its upper edge
+    s = _v3(_K21, [5.0] * 10 + [1e3])
+    assert s["status"] == "no_descent" and s["band"] == {**_NONE, "upper": _K21[10] / 3, "upper_k": 10}
+    # min_at_end: still falling at the top
+    s = _v3(_K21, [10.0 - 0.4 * k for k in range(21)])
+    assert s["status"] == "min_at_end" and s["k_min"] == 20
+    assert s["band"] == {**_NONE, "lower_censored": True, "upper": top, "upper_censored": True}
+    # plateau: fell by 50%, then never rose by 1% of s_0 (the curve settles, then creeps up 0.4%)
+    evals = [10.0] + [5.0] * 39 + [5.04] * 21
+    s, sm = _v3(_K61, evals), _smooth(evals)
+    assert s["k_min"] == int(np.argmin(sm)) == 39 < 60 and s["k_diverge"] is None
+    assert s["descent"] > 0.4 and 0 < s["rebound"] < 0.01 and s["status"] == "plateau"
+    assert s["band"] == {**_NONE, "lower_censored": True, "upper": top, "upper_censored": True}
+    # diverged_at_start: a rise at k = 2, or a non-finite training loss at k = 1
+    s = _v3(_K21, [5.0, 5.0, 1e6])
+    assert (s["status"], s["k_diverge"]) == ("diverged_at_start", 2) and s["band"] == _NONE
+    s = _v3(_K21, [5.0, 4.0], train=[1.0, float("inf")])
+    assert (s["status"], s["diverged_on"]) == ("diverged_at_start", "non_finite_train") and s["band"] == _NONE
+    # masked_at_start: a term masked in E_0, even on a curve that would be ok
+    good = [10.0 - 0.4 * k for k in range(14)] + [1e3]
+    s = _v3(_K21, good, masked=[1] + [0] * 14)
+    assert s["status"] == "masked_at_start" and s["band"] == _NONE and s["masked_eval_first"] == 1
+    # a masked evaluation later is a divergence: the minimum before it is interior
+    s = _v3(_K21, [10.0 - 0.4 * k for k in range(9)], masked=[0] * 8 + [2])
+    assert (s["status"], s["k_min"], s["k_diverge"], s["diverged_on"]) == ("ok", 7, 8, "masked")
+    assert s["band"]["lower"] == _K21[7] / 10 and s["band"]["upper"] == _K21[8] / 3
+    # frozen_moved: first in the order, whatever the curve
+    s = _v3(_K21, good, frozen_moved=True)
+    assert s["status"] == "frozen_moved" and s["band"] == _NONE
+    s = _v3(_K21, good)
+    lr._mark_frozen_moved(s)
+    assert s["status"] == "frozen_moved" and s["band"] == _NONE
+    with pytest.raises(ValueError):
+        lr.analyse_curve_v3(_K21, [1.0], [1.0, 2.0], [0, 0])
+
+
+def test_the_eval_curve_through_run_sweep_records_both_losses_and_its_own_seconds():
+    def step(k, rate):
+        return {"loss": 9.0 - k, "eval_loss": 10.0 - 0.4 * k if k < 14 else 1e3, "masked_eval": 0,
+                "masked_train": 0, "seconds": 0.25, "eval_seconds": 0.5}
+
+    rows, s = lr.run_sweep(step, _K21, curve="eval")
+    assert len(rows) == 15 and s["status"] == "ok" and s["k_diverge"] == 14
+    assert [r["smoothed"] for r in rows] == pytest.approx(_smooth([r["eval_loss"] for r in rows]))
+    assert {r["seconds"] for r in rows} == {0.25} and rows[3]["loss"] == 6.0       # the step's own seconds win
+    with pytest.raises(ValueError):
+        lr.run_sweep(step, _K21, curve="other")
+
+
+# ------------------------------------------------------------------------------------ v3: the band
+def _rec(i, *, k_min=None, k_div=None, status="ok", censored=None):
+    lrs = lr.lr_schedule()
+    band = lr._band_of_v3(status, k_min, None if k_min is None else lrs[k_min], k_div,
+                          None if k_div is None else lrs[k_div], lrs[-1])
+    return {"run": f"r{i}", "slice": f"2019-{i + 1:02d}-01T00:00:00", "seed": i, "status": status, "k_min": k_min,
+            "lower_edge": band["lower"], "k_diverge": k_div, "upper_edge": band["upper"],
+            "upper_censored": band["upper_censored"] if censored is None else censored}
+
+
+def test_the_bounds_are_the_jth_order_statistics_with_their_steps_and_nulls():
+    lrs = lr.lr_schedule()
+    k_mins = [70, 52, 55, 58, 60, 60, 61, 62, 63, 64, 66, 50]
+    k_divs = [100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111]
+    b = lr.edge_bounds_v3([_rec(i, k_min=k, k_div=d) for i, (k, d) in enumerate(zip(k_mins, k_divs))])
+    assert (b["j"], b["level"]) == (3, 79 / 4096)
+    assert (b["lower_edge_bound"], b["lower_edge_bound_k"]) == (lrs[55] / 10, 55)       # 50, 52, [55]
+    assert (b["upper_edge_bound"], b["upper_edge_bound_k"]) == (lrs[109] / 3, 109)     # 111, 110, [109]
+    assert b["status_counts"] == {"frozen_moved": 0, "masked_at_start": 0, "diverged_at_start": 0, "no_descent": 0,
+                                  "min_at_end": 0, "plateau": 0, "ok": 12}
+    lowers = sorted(lrs[k] / 10 for k in k_mins)
+    assert b["lower_median"] == pytest.approx(math.sqrt(lowers[5] * lowers[6]), rel=1e-15)   # v2's, unrounded
+    assert "lower" not in b and "upper" not in b
+    # tests without a lower edge count as minus infinity: two leave the bound at the smallest given edge, three null it
+    two = [_rec(i, k_div=100 + i, status="no_descent") for i in range(2)]
+    ten = [_rec(i + 2, k_min=60 + i, k_div=100 + i) for i in range(10)]
+    b = lr.edge_bounds_v3(two + ten)
+    assert (b["lower_edge_bound"], b["lower_edge_bound_k"]) == (lrs[60] / 10, 60)
+    three = [_rec(i, status=s) for i, s in enumerate(("min_at_end", "plateau", "diverged_at_start"))]
+    b = lr.edge_bounds_v3(three + [_rec(i + 3, k_min=60 + i, k_div=100 + i) for i in range(9)])
+    assert b["lower_edge_bound"] is None and b["lower_edge_bound_k"] is None
+    assert b["status_counts"]["min_at_end"] == b["status_counts"]["plateau"] == 1
+    # censored or missing upper edges count as plus infinity: two leave the largest given edge, three null it
+    cens = [_rec(i, k_min=60 + i) for i in range(2)]                     # ok, no divergence: censored
+    b = lr.edge_bounds_v3(cens + [_rec(i + 2, k_min=60 + i, k_div=100 + i) for i in range(10)])
+    assert (b["upper_edge_bound"], b["upper_edge_bound_k"]) == (lrs[109] / 3, 109)
+    b = lr.edge_bounds_v3([_rec(i, k_min=60 + i) for i in range(2)] + [_rec(2, status="masked_at_start")]
+                          + [_rec(i + 3, k_min=60 + i, k_div=100 + i) for i in range(9)])
+    assert b["upper_edge_bound"] is None and b["upper_median"] is not None    # 3 of 12 censored or missing
+    # fewer than 6 tests: no bound
+    b = lr.edge_bounds_v3([_rec(i, k_min=60, k_div=100) for i in range(5)])
+    assert b["j"] is None and b["level"] is None and b["lower_edge_bound"] is None and b["upper_edge_bound"] is None
+
+
+_V3_SWEEP = {"lr_lo": 1e-6, "lr_hi": 1.0, "steps_per_decade": 20, "beta": 0.9, "diverge_rise": 3.0,
+             "min_descent": 0.01, "lower_divisor": 10.0, "upper_divisor": 3.0, "other_group": "frozen",
+             "curve": "eval", "deterministic_gru": True}
+
+
+def _summary_v3(i, *, identity="abc", data_end=None, sweep=None, main_k=(95, 107)):
+    lrs = lr.lr_schedule()
+
+    def group(k_min, k_div, status):
+        return {"status": status, "k_min": k_min, "k_diverge": k_div,
+                "band": lr._band_of_v3(status, k_min, None if k_min is None else lrs[k_min], k_div,
+                                       None if k_div is None else lrs[k_div], lrs[-1])}
+    return {"identity": identity, "run_id": f"run{i:02d}", "seed": i, "calibrated": True,
+            "config_label": "configs/default.yaml",
+            "layout": {"name": "screen", "DATA_END": data_end or f"2019-{i + 1:02d}-01T00:00:00"},
+            "sweep": dict(sweep or _V3_SWEEP),
+            "groups": {"main": group(main_k[0] + i, main_k[1] + i, "ok"), "indicator": group(None, None, "no_descent")}}
+
+
+def test_derive_band_v3_writes_the_section_6_entry_from_twelve_tests():
+    lrs = lr.lr_schedule()
+    entry = lr.derive_band_v3([_summary_v3(i) for i in reversed(range(12))])
+    assert entry["identity"] == "abc" and entry["n_tests"] == 12 and entry["seeds"] == list(range(12))
+    assert entry["sweep"] == _V3_SWEEP and len(entry["slices"]) == 12 and entry["label"] == "configs/default.yaml"
+    main, ind = entry["main"], entry["indicator"]
+    assert [t["slice"] for t in main["tests"]] == sorted(t["slice"] for t in main["tests"])
+    assert set(main["tests"][0]) == {"run", "slice", "seed", "status", "k_min", "lower_edge", "k_diverge",
+                                     "upper_edge", "upper_censored"}
+    assert (main["j"], main["lower_edge_bound"], main["lower_edge_bound_k"]) == (3, lrs[97] / 10, 97)
+    assert (main["upper_edge_bound"], main["upper_edge_bound_k"]) == (lrs[116] / 3, 116)
+    assert ind["status_counts"]["no_descent"] == 12 and ind["lower_edge_bound"] is None
+    assert ind["upper_edge_bound"] is None                             # every indicator sweep is censored
+    for block in (main, ind):
+        assert "lower" not in block and "upper" not in block
+
+
+def test_derive_band_v3_refuses_mixed_tests_a_repeated_slice_and_fewer_than_six():
+    good = [_summary_v3(i) for i in range(6)]
+    assert lr.derive_band_v3(good)["n_tests"] == 6
+    with pytest.raises(ValueError, match="different configurations"):
+        lr.derive_band_v3(good[:5] + [_summary_v3(5, identity="other")])
+    with pytest.raises(ValueError, match="other group configured and frozen"):
+        lr.derive_band_v3(good[:5] + [_summary_v3(5, sweep={**_V3_SWEEP, "other_group": "configured"})])
+    with pytest.raises(ValueError, match="curves eval and train"):
+        lr.derive_band_v3(good[:5] + [_summary_v3(5, sweep={**_V3_SWEEP, "curve": "train"})])
+    with pytest.raises(ValueError, match="sweep settings"):
+        lr.derive_band_v3(good[:5] + [_summary_v3(5, sweep={**_V3_SWEEP, "deterministic_gru": False})])
+    with pytest.raises(ValueError, match="one slice"):
+        lr.derive_band_v3(good[:5] + [_summary_v3(5, data_end=good[0]["layout"]["DATA_END"])])
+    with pytest.raises(ValueError, match="at least 6"):
+        lr.derive_band_v3(good[:5])
+    with pytest.raises(ValueError):
+        lr.derive_band_v3([])
+
+
+def test_the_v3_band_file_is_written_once_and_today_s_check_finds_no_edge_in_it(tmp_path):
+    cfg = Config()
+    ident = pf.lr_band_identity(cfg)
+    # bounds that the v3 rule would warn about (main L* = lr_97 / 10, about 7.1e-3, above LR 1e-3): today's check,
+    # which reads v2's lower and upper keys, must find no edge in the v3 file
+    entry = lr.derive_band_v3([_summary_v3(i, identity=ident) for i in range(12)])
+    out = tmp_path / "lr_bands_v2.yaml"
+    out.write_text("version: 2\nstatus: placeholder\nbands: []\n", encoding="utf-8")
+    lr.write_band_file_v3([entry], out)
+    doc = yaml.safe_load(out.read_text(encoding="utf-8"))
+    assert (doc["version"], doc["status"], doc["spec"], doc["spec_sha256"]) == (2, "measured", lr.SPEC_V3_PATH,
+                                                                                V3_SHA256)
+    assert doc["rule"] == {"kind": "order_statistic", "alpha": 0.025, "margin_steps": 1.5, "steps_per_decade": 20}
+    assert doc["bands"] == [entry]                                     # full precision through the YAML
+    rec, findings = pf.check_lr_band(cfg.to_dict(), path=out)
+    assert findings == [] and rec["status"] == "checked"
+    assert [(c["group"], c["position"], c["lower"], c["upper"]) for c in rec["comparisons"]] == [
+        ("main", "inside", None, None), ("indicator", "inside", None, None)]
+    with pytest.raises(FileExistsError, match="frozen"):
+        lr.write_band_file_v3([entry], out)                            # measured: never overwritten
+
+
+def test_the_band_command_under_the_v3_rule(tmp_path, capsys):
+    dirs = []
+    for i in range(7):
+        d = tmp_path / "runs" / f"t{i}"
+        d.mkdir(parents=True)
+        (d / lr.SUMMARY_FILE).write_text(json.dumps(_summary_v3(i)), encoding="utf-8")
+        dirs.append(str(d))
+    out = tmp_path / "lr_bands_v2.yaml"
+    assert lr._main(["band", *dirs, "--rule", "v3", "--out", str(out)]) == 0
+    doc = yaml.safe_load(out.read_text(encoding="utf-8"))
+    assert doc["version"] == 2 and doc["bands"][0]["n_tests"] == 7 and doc["bands"][0]["main"]["j"] == 1
+    assert lr._main(["band", *dirs, "--rule", "v3", "--out", str(out)]) == 2         # over a measured file
+    assert lr._main(["band", *dirs[:5], "--rule", "v3"]) == 2                        # fewer than 6
+    assert "refused" in capsys.readouterr().err
+
+
+def test_derive_band_refuses_a_mix_of_the_other_group_configured_and_frozen_or_of_the_two_curves():
+    frozen = _summary(run="r1")
+    frozen["sweep"] = {**frozen["sweep"], "other_group": "frozen", "curve": "train", "deterministic_gru": False}
+    with pytest.raises(ValueError, match="other group configured and frozen"):
+        lr.derive_band([_summary(), frozen])
+    evaluated = _summary(run="r2")
+    evaluated["sweep"] = {**evaluated["sweep"], "other_group": "configured", "curve": "eval",
+                          "deterministic_gru": False}
+    with pytest.raises(ValueError, match="curves eval and train"):
+        lr.derive_band([_summary(), evaluated])
+    both = [frozen, {**frozen, "run_id": "r3"}]
+    assert lr.derive_band(both)["n_tests"] == 2                       # one mode is fine
+
+
+def test_pair_seeds_runs_the_ith_slice_with_the_ith_seed(monkeypatch):
+    calls = []
+    monkeypatch.setattr(lr, "check_data_end", lambda cfg: None)
+    monkeypatch.setattr(lr, "range_test", lambda cfg, **kw: calls.append((kw["data_end"], kw["seed"])) or kw)
+    cfg = Config()
+    lr.run_range_tests(cfg, data_ends=["a", "b", "c"], seeds=[1, 2, 3], pair_seeds=True)
+    assert calls == [("a", 1), ("b", 2), ("c", 3)]
+    calls.clear()
+    lr.run_range_tests(cfg, data_ends=["a", "b"], seeds=[1, 2])
+    assert calls == [("a", 1), ("a", 2), ("b", 1), ("b", 2)]
+    with pytest.raises(ValueError, match="pair-seeds"):
+        lr.run_range_tests(cfg, data_ends=["a", "b"], seeds=[1], pair_seeds=True)
+
+
+def test_the_command_passes_the_v3_options_through(tmp_path, monkeypatch, capsys):
+    seen = {}
+    monkeypatch.setattr(lr, "run_range_tests", lambda cfg, **kw: seen.update(kw) or [])
+    path = tmp_path / "c.yaml"
+    path.write_text("BATCH_SIZE: 32\n", encoding="utf-8")
+    assert _cli([path, "--data-end", "a", "b", "--seeds", "1", "2", "--pair-seeds", "--other-group", "frozen",
+                 "--curve", "eval"]) == 0
+    assert (seen["pair_seeds"], seen["other_group"], seen["curve"], seen["seeds"]) == (True, "frozen", "eval", [1, 2])
+    assert _cli([path]) == 0
+    assert (seen["pair_seeds"], seen["other_group"], seen["curve"]) == (False, "configured", "train")
+    with pytest.raises(SystemExit):
+        _cli([path, "--curve", "batch"])
+    capsys.readouterr()
+
+
+# ------------------------------------------------------------------------------------ v3: the model
+_OPTIMIZERS = ["adam", "adamw", "sgd_momentum", "nadam", "rmsprop"]
+
+
+def _tiny_sweep(tiny_yaml, *, seed=3, other_group="frozen", curve="train", sets=None, lrs=None, calibrate=False):
+    """A range test's model and sweep on the tiny config, built as ``range_test`` builds them (no run directory, no
+    preflight)."""
+    from neural_trade.cli import _load_config
+    from neural_trade.registries import load_all
+
+    cfg = lr.screen_layout_config(_load_config(str(tiny_yaml), {}), sets or {})
+    cfg = cfg.copy(DATA_END=_SLICE, SEEDED_STOCHASTIC_LAYERS=True)
+    load_all(cfg, plugins_dir=getattr(cfg, "PLUGINS_DIR", None), strict=False)
+    built = lr._build_model(cfg, seed, calibrate=calibrate, cache={})
+    arrays = lr._training_arrays(built.prepared.train_ds)
+    lrs = lr.lr_schedule(1e-3, 1.0, 2) if lrs is None else lrs
+    sweep = lr._ModelSweep(cfg, built.model, built.pair, arrays, seed, len(lrs), other_group=other_group, curve=curve)
+    return sweep, lrs, arrays
+
+
+def _bits(arrays):
+    return [np.asarray(a).tobytes() for a in arrays]
+
+
+@pytest.mark.parametrize("name", _OPTIMIZERS)
+def test_the_frozen_group_stays_bit_identical_and_the_swept_group_moves_under_every_optimizer(name, tiny_yaml):
+    """v3 SPEC section 2: the frozen optimizer's LR variable is exactly +0.0 before every step of the same step
+    function; after each sweep the frozen group and every non-trainable weight equal their start bit for bit, while
+    the swept group moved. Both Keras optimizer APIs (OptimizerV2; the experimental one behind adamw)."""
+    import tensorflow as tf
+
+    sweep, lrs, _ = _tiny_sweep(tiny_yaml, sets={"OPTIMIZER_NAME": name, "INDICATOR_OPTIMIZER_NAME": name})
+    assert sweep.ind_vars and sweep.main_vars and sweep.model.non_trainable_weights
+    seen, real = [], sweep._fn
+
+    def spy(*args):
+        seen.append((float(tf.keras.backend.get_value(sweep.pair.main.learning_rate)),
+                     float(tf.keras.backend.get_value(sweep.pair.indicator.learning_rate))))
+        return real(*args)
+
+    sweep._fn = spy
+    for group in lr.GROUPS:
+        frozen = "indicator" if group == "main" else "main"
+        sweep.reset()
+        seen.clear()
+        start = sweep.snapshot()
+        step = sweep.step_fn(group)
+        rows = [step(k, float(rate)) for k, rate in enumerate(lrs)]
+        end = sweep.snapshot()
+        frozen_lrs = [lr_m if frozen == "main" else lr_i for lr_m, lr_i in seen]
+        swept_lrs = [lr_i if frozen == "main" else lr_m for lr_m, lr_i in seen]
+        assert frozen_lrs == [0.0] * len(lrs) and all(math.copysign(1.0, x) == 1.0 for x in frozen_lrs), group
+        assert swept_lrs == pytest.approx(list(lrs), rel=1e-6), group
+        assert _bits(start[frozen]) == _bits(end[frozen]), (name, group)
+        assert _bits(start["non_trainable"]) == _bits(end["non_trainable"]), (name, group)
+        assert _bits(start[group]) != _bits(end[group]), (name, group)
+        check = sweep.frozen_check(group, start)
+        assert check["unchanged"] and check["group"] == frozen and check["n_changed"] == 0, check
+        assert check["max_abs_change"] == 0.0 and check["swept_max_abs_change"] > 0.0, check
+        assert [r["lr_main" if frozen == "main" else "lr_indicator"] for r in rows] == [0.0] * len(lrs)
+        assert all(math.isfinite(r["loss"]) for r in rows)
+
+
+def _generators(model):
+    """The seeded random generators of the model's stochastic layers (``training.reset.reset_stateful_rngs``'s)."""
+    out = []
+    for layer in model.submodules:
+        for g in (getattr(getattr(layer, "_random_generator", None), "_generator", None),
+                  getattr(layer, "_generator", None)):
+            if callable(getattr(g, "reset_from_seed", None)):
+                out.append(g)
+    return out
+
+
+def _training_state(sweep):
+    """Every state a training step reads, as bytes: the weights (trainable and not), both optimizers' slots and step
+    counters, the clip-norm variable, the loss weights, the target scaling, the step means, the gradient health, the
+    per-term mask counters and the noise generators."""
+    m = sweep.model
+    state = {"weights": _bits(w.numpy() for w in m.weights)}
+    for key, opt in (("main", sweep.pair.main), ("indicator", sweep.pair.indicator)):
+        state[f"optimizer_{key}"] = _bits([v.numpy() for v in opt.variables()] + [opt.iterations.numpy()])
+    state["clip_norm"] = _bits([m._grad_clip_norm_var.numpy()])
+    state["lambdas"] = {k: v.numpy().tobytes() for k, v in m._lambda_vars.items()}
+    state["target_scale"] = _bits([m.pred_scale.numpy(), m.pred_mean.numpy()])
+    state["step_means"] = {k: _bits(v.numpy() for v in mean.variables) for k, mean in m._step_means.items()}
+    state["grad_health"] = _bits([m._grad_norm_max._state.numpy(), m._grad_clip_steps._state.numpy()])
+    state["mask_counters"] = _bits([m._mask_counters._state.numpy()])
+    state["generators"] = _bits(g.state.numpy() for g in _generators(m))
+    # the epoch bookkeeping a step updates (read by no update, held equal all the same)
+    state["bookkeeping"] = _bits([m._contrib_means._state.numpy()]
+                                 + [v.numpy() for acc in (m.nonfinite_grad_steps, m._dir_head_acc, m._dir_gauss_acc,
+                                                          m._pit_acc) for v in acc.variables]
+                                 + [acc._value.numpy() for acc in m._var_floor_counters.values()])
+    return state
+
+
+def _zero_bookkeeping(sweep):
+    """Zero the epoch accumulators a step adds to (``_ModelSweep.reset`` leaves them: they never reach an update, and
+    they add up across sweeps), so that two runs start from the same state, bookkeeping included."""
+    m = sweep.model
+    m._reset_light_accumulators()
+    for acc in (*m._step_means.values(), m.nonfinite_grad_steps, m._dir_head_acc, m._dir_gauss_acc, m._pit_acc):
+        acc.reset_state()
+
+
+def _independent_eval_loss(model, arrays):
+    """The objective's total on all the windows from ``model(x, training=False)``, called as ``test_step`` calls it."""
+    import tensorflow as tf
+
+    x, y, lc, ext = (tf.constant(a) for a in arrays)
+    y_pred = model(x, training=False)
+    return float(model.custom_loss(x, y, y_pred[:3 * model.n_horizons], lc, ext, vacuum_overflow=None).total)
+
+
+@pytest.mark.parametrize("graph", [False, pytest.param(True, marks=pytest.mark.slow)], ids=["eager", "graph"])
+def test_the_evaluation_changes_no_training_state_and_equals_an_independent_forward_pass(graph, tiny_yaml_file,
+                                                                                          run_eagerly):
+    """v3 SPEC section 2 (NT-407 criterion 2): from the same state, the sweep with the evaluation after each step and
+    the sweep without it give bit-identical training losses, gradient norms and final state (CPU); one evaluation
+    leaves every training state as it was; ``eval_loss`` at steps 0, 1 and the last equals an independent forward pass
+    in inference mode. ``graph``: the step and the evaluation traced as in a real run (each traced once)."""
+    import tensorflow as tf
+
+    tf.config.run_functions_eagerly(not graph)
+    sweep, lrs, arrays = _tiny_sweep(tiny_yaml_file, curve="eval", calibrate=True)
+    assert _generators(sweep.model)                                    # the noise layer's seeded generator at least
+    last = len(lrs) - 1
+    for group in lr.GROUPS:
+        sweep.curve = "train"                                          # A: the steps alone
+        sweep.reset()
+        _zero_bookkeeping(sweep)
+        step = sweep.step_fn(group)
+        rows_a = [step(k, float(rate)) for k, rate in enumerate(lrs)]
+        state_a = _training_state(sweep)
+        sweep.curve = "eval"                                           # B: each step followed by the evaluation
+        sweep.reset()
+        _zero_bookkeeping(sweep)
+        step = sweep.step_fn(group)
+        rows_b, kept = [], {}
+        for k, rate in enumerate(lrs):
+            rows_b.append(step(k, float(rate)))
+            if k in (0, 1, last):
+                kept[k] = sweep.model.get_weights()
+        state_b = _training_state(sweep)
+        for col in ("loss", "grad_norm_main", "grad_norm_indicator"):
+            assert _bits(r[col] for r in rows_a) == _bits(r[col] for r in rows_b), (group, col)
+        assert state_a == state_b, group
+        assert all(set(r) >= {"eval_loss", "masked_train", "masked_eval", "ind_logit_move", "eval_seconds"}
+                   for r in rows_b)
+        # one evaluation, on its own, leaves every training state as it was
+        before = _training_state(sweep)
+        sweep._eval_fn(*sweep._block)
+        assert _training_state(sweep) == before, group
+        # eval_loss at steps 0, 1 and the last: the objective after that step's update, from an independent pass
+        for k, weights in kept.items():
+            sweep.model.set_weights(weights)
+            independent = _independent_eval_loss(sweep.model, arrays)
+            if graph:      # the traced evaluation may round its sums differently (Grappler's arithmetic rewrite)
+                assert rows_b[k]["eval_loss"] == pytest.approx(independent, rel=1e-6, abs=0.0), (group, k)
+            else:
+                assert rows_b[k]["eval_loss"] == independent, (group, k)
+        frozen_rows = [r["ind_logit_move"] for r in rows_b]
+        assert (frozen_rows == [0.0] * len(rows_b)) == (group == "main")     # the indicator group frozen in main
+    if graph:
+        assert sweep._fn.experimental_get_tracing_count() == 1             # one traced step, the LR a variable
+        assert sweep._eval_fn.experimental_get_tracing_count() == 1
+
+
+def test_a_masked_term_is_counted_in_the_step_and_in_the_evaluation_and_the_evaluation_counts_nothing(tiny_yaml):
+    """A loss weight planted as NaN makes its term non-finite: the objective's guard replaces it with 0 and counts it.
+    The step counts it (``masked_train``), the evaluation reports it (``masked_eval``) and puts the counters back, and
+    a sweep whose first evaluation is masked is ``masked_at_start`` (it diverges at step 1, ``masked``)."""
+    sweep, lrs, _ = _tiny_sweep(tiny_yaml, curve="eval")
+    m = sweep.model
+    sweep.reset()
+    row = sweep.step_fn("main")(0, 1e-3)
+    assert (row["masked_train"], row["masked_eval"]) == (0, 0)
+    m.lambda_hd = float("nan")
+    sweep.reset()
+    row = sweep.step_fn("main")(0, 1e-3)
+    assert row["masked_train"] >= 1 and row["masked_eval"] >= 1 and math.isfinite(row["eval_loss"])
+    before = m._mask_counters._state.numpy().copy()
+    sweep._eval_fn(*sweep._block)
+    assert np.array_equal(m._mask_counters._state.numpy(), before)
+    sweep.reset()
+    rows, s = lr.run_sweep(sweep.step_fn("main"), lrs, curve="eval")
+    assert (s["status"], s["k_diverge"], s["diverged_on"], len(rows)) == ("masked_at_start", 1, "masked", 2)
+    assert s["band"] == _NONE
+
+
+def test_a_moving_frozen_group_gives_frozen_moved_and_no_edge(tiny_yaml, tmp_path, monkeypatch):
+    """NT-407 criterion 1: a planted "frozen" group that trains (its LR 1e-2, not 0.0) is caught by the bit-for-bit
+    check after the sweep: status ``frozen_moved``, ``frozen_group_unchanged: false``, no edge. Criterion 4: the
+    summary names the v3 SPEC under --other-group alone."""
+    monkeypatch.setattr(lr._ModelSweep, "frozen_lr", 1e-2)
+    runs = tmp_path / "runs"
+    assert _cli([tiny_yaml, "--data-end", _SLICE, "--seeds", "3", "--lr-min", "1e-3", "--lr-max", "1.0",
+                 "--steps-per-decade", "2", "--groups", "main", "--other-group", "frozen", "--runs-dir", runs]) == 0
+    (run_dir,) = list(runs.iterdir())
+    summary = json.loads((run_dir / lr.SUMMARY_FILE).read_text(encoding="utf-8"))
+    g = summary["groups"]["main"]
+    assert g["status"] == "frozen_moved" and g["frozen_group_unchanged"] is False and g["band"] == _NONE
+    assert g["frozen_check"]["group"] == "indicator" and g["frozen_check"]["n_changed"] > 0
+    assert g["frozen_check"]["max_abs_change"] > 0 and g["frozen_check"]["non_trainable_unchanged"] is True
+    assert (summary["spec"], summary["spec_sha256"]) == (lr.SPEC_V3_PATH, V3_SHA256)
+    assert (summary["sweep"]["other_group"], summary["sweep"]["curve"]) == ("frozen", "train")
+    with open(run_dir / lr.CURVE_FILE, encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    assert tuple(rows[0]) == lr.CURVE_COLUMNS and {float(r["lr_indicator"]) for r in rows} == {0.01}
+    assert json.loads((run_dir / "status.json").read_text(encoding="utf-8"))["main_status"] == "frozen_moved"
+    assert lr.derive_band([summary])["main"]["lower"] is None        # no edge reaches a band
+
+
+@pytest.mark.parametrize("other_group", ["frozen", "configured"])
+def test_the_command_under_the_eval_curve(other_group, tiny_yaml, tmp_path, capsys):
+    """The v3 options end to end: the run directory, the v3 SPEC and its sha256 in the summary (criterion 4), the
+    sweep block, the curve's columns and the v3 statuses; under ``frozen`` the frozen LR column is 0.0, the frozen
+    check passes and the indicator logits never move in the main sweep."""
+    runs = tmp_path / "runs"
+    assert _cli([tiny_yaml, "--data-end", _SLICE, "--seeds", "3", "--lr-min", "1e-3", "--lr-max", "1.0",
+                 "--steps-per-decade", "2", "--other-group", other_group, "--curve", "eval", "--runs-dir", runs]) == 0
+    printed = json.loads(capsys.readouterr().out)
+    run_dir = Path(printed[0]["run_dir"])
+    summary = json.loads((run_dir / lr.SUMMARY_FILE).read_text(encoding="utf-8"))
+    assert (summary["spec"], summary["spec_sha256"]) == (lr.SPEC_V3_PATH, V3_SHA256)
+    assert summary["sweep"] == {"lr_lo": 1e-3, "lr_hi": 1.0, "steps_per_decade": 2, "beta": 0.9, "diverge_rise": 3.0,
+                                "min_descent": 0.01, "lower_divisor": 10.0, "upper_divisor": 3.0,
+                                "other_group": other_group, "curve": "eval", "deterministic_gru": False}
+    meta = json.loads((run_dir / "meta.json").read_text(encoding="utf-8"))
+    assert meta["lr_range"]["spec"] == lr.SPEC_V3_PATH and meta["lr_range"]["curve"] == "eval"
+    for key in ("first_eval_s", "sec_per_eval", "eval_trace_s", "gpu_part_s"):
+        assert summary["timing"][key] is not None, key
+    with open(run_dir / lr.CURVE_FILE, encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    assert tuple(rows[0]) == lr.CURVE_COLUMNS_EVAL
+    by = {g: [r for r in rows if r["group"] == g] for g in lr.GROUPS}
+    for group, g in summary["groups"].items():
+        assert g["status"] in lr.STATUSES_V3 and set(g["band"]) == set(_NONE), (group, g)
+        assert len(by[group]) == g["steps"] and g["descent"] is not None and g["rebound"] is not None
+        assert [float(r["smoothed"]) for r in by[group]] == pytest.approx(_smooth([float(r["eval_loss"])
+                                                                                    for r in by[group]]))
+        assert g["eval_loss_first"] == float(by[group][0]["eval_loss"]) and g["masked_eval_first"] == 0
+        assert g["k_configured_indicator"] == 1                       # 5e-3 is nearest to 10^(-2.5) on this grid
+        assert ("frozen_check" in g) == (other_group == "frozen")
+    main_moves = [float(r["ind_logit_move"]) for r in by["main"]]
+    if other_group == "frozen":
+        assert {float(r["lr_indicator"]) for r in by["main"]} == {0.0}
+        assert {float(r["lr_main"]) for r in by["indicator"]} == {0.0}
+        assert main_moves == [0.0] * len(main_moves)
+        assert all(g["frozen_group_unchanged"] is True for g in summary["groups"].values())
+        assert summary["groups"]["main"]["fixed_lr_indicator"] == 0.0
+        assert summary["groups"]["indicator"]["fixed_lr_main"] == 0.0
+    else:
+        assert all(float(r["lr_indicator"]) == pytest.approx(5e-3) for r in by["main"])
+        assert max(main_moves) > 0.0                                   # the indicator group trains at its own LR
+    assert max(float(r["ind_logit_move"]) for r in by["indicator"]) > 0.0
+    assert printed[0]["groups"]["main"]["rebound"] == summary["groups"]["main"]["rebound"]
