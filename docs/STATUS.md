@@ -139,6 +139,7 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 - **Running** (at most two agents with TensorFlow at once, RUNBOOK):
   - NT-329's experimenter-maths: the LR range tests on the GPU (criterion 1 is a timing, so the machine stays quiet:
     no other heavy work until it reports);
+  - NT-389's implementer (the hub's experiment cards; light work, no full suite while NT-329's timing runs);
   - next: NT-369's qa-deep, after NT-329's measurement.
   - Finished this morning: NT-385's qa-deep, NT-388's experimenter-maths, NT-365's implementer (about 05:53) and its
     `qa` (PASS). Each item's BACKLOG line says what is committed.

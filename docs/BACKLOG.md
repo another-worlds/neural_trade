@@ -418,7 +418,7 @@ changes).
 | [NT-386](#nt-386) | P3 | bug | implementer-maths | todo | The census reads a loss weight of about 1e-6 as `no_effect` |
 | [NT-387](#nt-387) | P2 | bug | implementer-maths | todo | The step-mean diagnostics `crps_h*` and `soft_ece_h*` are still NaN for an epoch with a masked step |
 | [NT-388](#nt-388) | P1 | research | experimenter-maths | done | A trading rule with an edge of tens of bps per trade: fewer trades, on large predicted moves (D-084) |
-| [NT-389](#nt-389) | P2 | feature | implementer | todo | The hub shows each experiment as a card: one picture and its material line (D-084 reading 2) |
+| [NT-389](#nt-389) | P2 | feature | implementer | in-progress | The hub shows each experiment as a card: one picture and its material line (D-084 reading 2) |
 | [NT-390](#nt-390) | P2 | bug | implementer | todo | A screen's verdict on a masked CRPS or soft-ECE training step depends on `TRAIN_METRICS_EVERY` |
 | [NT-391](#nt-391) | P3 | bug | implementer | todo | An epoch with every step masked gives the value-share detectors a misleading skip reason |
 | [NT-392](#nt-392) | P2 | bug | implementer-maths | todo | The indicator EWMAs start at zero in every window: at bar 1 CCI is ±1/(0.015α) whatever the first move |
@@ -6998,7 +6998,9 @@ changes).
 
 **The hub shows each experiment as a card: one picture and its material line (D-084 reading 2)**
 
-- **status:** todo (filed 2026-12-04 by the lead: D-084 reading 2; architecture work under D-085)
+- **status:** in-progress (2026-12-05 about 07:40): `implementer` (Opus medium) on `nt-389` from 605892a9, with three
+  cards (vol_sizing_s1, nt388_big_moves_s1, nt398_hour_holds_s1); light work only while NT-329's GPU timing runs. Filed
+  2026-12-04 by the lead: D-084 reading 2; architecture work under D-085.
 - **priority / type / role:** P2 / feature / implementer; QA: `qa` (an owner-visible page)
 - **area:** `docs/hub/` (content, model, build, template, `check_page.py`), a card file in each study folder, tests
 - **why:**
