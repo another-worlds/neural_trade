@@ -57,6 +57,7 @@ CMD_BASE = ["-m", "neural_trade.cli", "lr-range", "configs/default.yaml", "--set
 LIMITS = {"gpu_fb_mb": 2000.0, "gpu_sm_median": 30.0, "commit_gb": 45.0, "c_free_gb": 10.0, "d_free_gb": 5.0,
           "cpu_pct": 15.0}
 C_STOP_GB = 5.0                            # the lead's brief: C: below 5 GB free during a run: stop and report
+PASSES, PASS_GAP_S = 1, 60.0               # consecutive passing checks before a launch, and their spacing (--passes)
 MEMORY_SIGNS = ("MemoryError", "ResourceExhausted", "OOM when allocating", "out of memory", "Unable to allocate",
                 "paging file is too small", "WinError 1455", "CUDA_ERROR_OUT_OF_MEMORY", "bad_alloc")
 GPU_WAIT_CAP_S = 2 * 3600                  # RUNBOOK: after about 2 hours of a busy GPU, stop and report
@@ -133,6 +134,23 @@ def pytest_n_running() -> list[str] | None:
     return found
 
 
+def nt_python_processes() -> list[str]:
+    """The ``nt`` env's python processes other than this one, for the record (WDDM shows no per-process GPU use)."""
+    found = []
+    try:
+        for p in psutil.process_iter(["exe", "cmdline"]):
+            try:
+                exe = (p.info.get("exe") or "").lower()
+                cmd = " ".join(str(c) for c in (p.info.get("cmdline") or []))
+            except (psutil.Error, OSError):
+                continue
+            if p.pid != os.getpid() and "envs\\nt\\python" in exe.replace("/", "\\"):
+                found.append(f"{p.pid}: {cmd[:140]}")
+    except Exception:
+        return ["process query failed"]
+    return found
+
+
 def machine_state() -> dict:
     sm, fb = gpu_dmon(10)
     pyt = pytest_n_running()
@@ -140,7 +158,7 @@ def machine_state() -> dict:
             "gpu_sm_max": max(sm) if sm else None, "gpu_fb_max_mb": max(fb) if fb else None,
             "commit_gb": commit_gb(), "c_free_gb": c_free_gb(),
             "d_free_gb": round(shutil.disk_usage("D:\\").free / 2**30, 1),
-            "pytest_n": pyt, "cpu_pct_5s": psutil.cpu_percent(interval=5)}
+            "pytest_n": pyt, "cpu_pct_5s": psutil.cpu_percent(interval=5), "nt_python": nt_python_processes()}
 
 
 def not_quiet(s: dict) -> list[str]:
@@ -165,15 +183,22 @@ def not_quiet(s: dict) -> list[str]:
 
 
 def wait_quiet() -> tuple[dict, int]:
-    """Wait until every check passes. A busy GPU is waited for at most GPU_WAIT_CAP_S, then the driver stops (exit
-    4); the CPU, memory, disk and suite checks are waited for without a time-out. Returns the passing state and how
-    many checks failed before it."""
-    t0, failed = time.monotonic(), 0
+    """Wait until every check passes PASSES times in a row, PASS_GAP_S apart (the lead's brief of NT-404's test-9
+    re-run: check twice, 60 s apart). A busy GPU is waited for at most GPU_WAIT_CAP_S, then the driver stops (exit
+    4); the CPU, memory, disk and suite checks are waited for without a time-out. Returns the last passing state and
+    how many checks failed before it."""
+    t0, failed, passed = time.monotonic(), 0, 0
     while True:
         s = machine_state()
         why = not_quiet(s)
         if not why:
-            return s, failed
+            passed += 1
+            if passed >= PASSES:
+                return s, failed
+            print(f"[{s['utc']}] check {passed} of {PASSES} passed; the next in {PASS_GAP_S:.0f} s", flush=True)
+            time.sleep(PASS_GAP_S)
+            continue
+        passed = 0
         failed += 1
         print(f"[{s['utc']}] waiting: {', '.join(why)}", flush=True)
         if any(w.startswith("gpu") for w in why) and time.monotonic() - t0 > GPU_WAIT_CAP_S:
@@ -292,6 +317,7 @@ def run_command(step: str, det: str, data_ends: list[str], seeds: list[int], run
            "tracked_code_dirty": bool(dirty), "NT_PREFLIGHT_CACHE": CACHE.as_posix(),
            "cache_entries_before": cache_entries, "utc_start": utc0, "utc_end": utc1, "wall_s": round(wall, 2),
            "rc": rc, "memory_signature": memory_sign, "stopped_for_c_drive": stopped_for_c,
+           "gates": {**LIMITS, "passes": PASSES, "pass_gap_s": PASS_GAP_S},
            "machine_before": state0, "quiet_checks_failed_before": n_waits, "logical_cpus": psutil.cpu_count(),
            "cpu_during_sweeps": ({"n": len(sweep_cpu), "mean": round(statistics.fmean(sweep_cpu), 1),
                                   "max": max(sweep_cpu)} if sweep_cpu else None),
@@ -322,6 +348,7 @@ def run_command(step: str, det: str, data_ends: list[str], seeds: list[int], run
 
 
 def main(argv=None) -> int:
+    global CACHE, PASSES, PASS_GAP_S
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--step", required=True)
     ap.add_argument("--det", required=True, choices=["true", "false"], help="DETERMINISTIC_GRU")
@@ -330,7 +357,19 @@ def main(argv=None) -> int:
     ap.add_argument("--runs-dir", required=True)
     ap.add_argument("--tag", required=True)
     ap.add_argument("--pair-seeds", action="store_true")
+    ap.add_argument("--cache", default=None,
+                    help="the NT_PREFLIGHT_CACHE to use (default <worktree>/runs/preflight_cache); a fresh folder makes the "
+                         "census cold")
+    ap.add_argument("--cpu-limit", type=float, default=LIMITS["cpu_pct"],
+                    help="wait until system CPU is below this (default 15%%, the timing gate); a run whose timing is not "
+                         "used may lift it while another agent's CPU work runs (the load is still recorded)")
+    ap.add_argument("--passes", type=int, default=PASSES, help="consecutive passing machine checks before the launch")
+    ap.add_argument("--pass-gap", type=float, default=PASS_GAP_S, help="seconds between those checks")
     args = ap.parse_args(argv)
+    if args.cache:
+        CACHE = Path(args.cache)
+    LIMITS["cpu_pct"] = float(args.cpu_limit)
+    PASSES, PASS_GAP_S = max(1, int(args.passes)), float(args.pass_gap)
     rec = run_command(args.step, args.det, args.data_end, args.seeds, args.runs_dir, args.tag, args.pair_seeds)
     if rec["stopped_for_c_drive"]:
         print(f"{args.step} stopped: C: fell below {C_STOP_GB} GB free; stop and report (the lead's brief)", flush=True)
