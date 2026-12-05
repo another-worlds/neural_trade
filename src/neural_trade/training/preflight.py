@@ -161,6 +161,16 @@ def is_infrastructure_exception(exc: BaseException) -> bool:
     return is_infrastructure_failure(None, f"{names}: {exc}")
 
 
+def stopped_by_machine(record: Optional[Mapping[str, Any]]) -> bool:
+    """True when a preflight record (``preflight.json``, a ``PreflightError``'s ``record``, or a screen row's
+    ``preflight`` summary) says a census subprocess failed for the machine on its attempt and its retry
+    (``infrastructure_error``, NT-365). The checks did not all run, so the run's outcome is not a result about the
+    configuration: the stability harness does not count it as a verdict (NT-400) and a screen resume runs the trial
+    again (NT-401). It is True also when a real finding stands beside the machine's failure (NT-399): that finding
+    blocks the run, but the census that would say whether there are more is incomplete."""
+    return bool(record) and bool(record.get("infrastructure_error"))
+
+
 def _retry_wait() -> float:
     try:
         return max(0.0, float(os.environ[RETRY_WAIT_ENV]))
@@ -1340,7 +1350,8 @@ def _run_jobs(jobs: Sequence[Tuple[str, str, Path, List[str]]], env: Mapping[str
     """Start every job's subprocess side by side, wait for each, and return one outcome per job: ``data`` (its JSON
     output, or None when it failed), ``text`` (why it failed) and ``machine`` (whether the machine failed it,
     :func:`is_infrastructure_failure`; a knob census whose output holds an ``infrastructure_error`` finding counts as
-    failed for the machine)."""
+    failed for the machine). Such an output also gives ``partial``: its other findings, the knobs that did finish
+    (NT-399), which :func:`_run_census` keeps beside the machine's failure."""
     started = []
     for _label, _where, out, cmd in jobs:
         Path(out).unlink(missing_ok=True)       # a retry never reads the output of the failed attempt
@@ -1370,7 +1381,8 @@ def _run_jobs(jobs: Sequence[Tuple[str, str, Path, List[str]]], env: Mapping[str
         data = json.loads(Path(out).read_text(encoding="utf-8"))
         machine = [f for f in data.get("findings") or [] if f.get("kind") == INFRA_KIND]
         if machine:
-            outcomes.append({"data": None, "machine": True,
+            rest = [f for f in data.get("findings") or [] if f.get("kind") != INFRA_KIND]
+            outcomes.append({"data": None, "machine": True, "partial": rest,
                              "text": "; ".join(f"[{f.get('field')}] {f.get('message')}" for f in machine)})
         else:
             outcomes.append({"data": data, "text": "", "machine": False})
@@ -1511,10 +1523,29 @@ def _run_census(cfg: Config, *, fields: Optional[Sequence[str]], use_cache: bool
             maths_parts = [o["data"] for j, o in zip(jobs, outcomes) if o["data"] is not None and j[1] != "(census)"]
             parts = [o["data"] for j, o in zip(jobs, outcomes) if o["data"] is not None and j[1] == "(census)"]
             failures = [(j[0], j[1], o["text"], o["machine"]) for j, o in zip(jobs, outcomes) if o["data"] is None]
+            # NT-399: the findings of a knob shard that finished some knobs before the machine stopped one
+            partials = [f for j, o in zip(jobs, outcomes) if o["data"] is None and j[1] == "(census)"
+                        for f in o.get("partial") or []]
+            maths_failed = any(o["data"] is None for j, o in zip(jobs, outcomes) if j[1] != "(census)")
         if failures:
             machine = [f for f in failures if f[3]]
             status = "infrastructure_error" if len(machine) == len(failures) else "error"
-            findings = []
+            # NT-399: what the checks that finished found stays beside the failure (nothing is cached): a real
+            # finding next to the machine's failure still blocks as a finding, and gate counts the two apart
+            kept = list(knobs_entry.get("findings", [])) if knobs_entry is not None else (
+                [f for part in parts for f in part.get("findings", [])] + partials)
+            if maths_mismatch is not None:
+                kept.append(maths_mismatch.to_dict())
+            if maths_entry is not None:
+                kept += list(maths_entry.get("findings", []))
+            elif maths_parts and not maths_failed:
+                if thr is None:
+                    kept.append(Finding("census_error", "(maths)", f"the thresholds file {pm.THRESHOLDS_PATH.name} "
+                                        f"is missing, so the mathematics checks cannot be judged").to_dict())
+                else:
+                    kept += [f.to_dict() for f in pm.judge(pm.merge(*maths_parts), thr,
+                                                           Config.from_dict(cfg.to_dict()))]
+            findings = list(kept)
             for label, where, text, is_machine in failures:
                 if is_machine:
                     findings.append(Finding(
@@ -1527,7 +1558,7 @@ def _run_census(cfg: Config, *, fields: Optional[Sequence[str]], use_cache: bool
             return {"status": status,
                     "reason": ("the machine, not the config: " if status == "infrastructure_error" else "")
                     + "preflight subprocess failed: " + " | ".join(f"{lb}: {tx}" for lb, _w, tx, _m in failures),
-                    "findings": findings, "retried": retried,
+                    "findings": findings, "retried": retried, "kept_findings": len(kept),
                     "fields": {}, "cached": False, "key": key, "exact_key": xkey, "maths_key": mkey,
                     "wall_seconds": round(time.perf_counter() - t0, 3)}
         if knobs_entry is None:

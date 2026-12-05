@@ -101,6 +101,8 @@ class HarnessFake:
             raise exc
         if how == "permission":          # a plain permission error: the setup
             raise PermissionError("[Errno 13] Permission denied: 'x.json'")
+        if how.startswith("preflight_"):  # NT-400: the training preflight's gate blocked the run
+            raise _preflight_block(ctx.run_dir, how)
         if how == "probe_fixes" and not ctx.config.PROBE_GRADIENTS:   # fails probe-off, passes in the probe re-run
             write_run_telemetry(ctx.run_dir, losses=[1.0, 1e12])
             return fake_result(ctx.config)
@@ -125,6 +127,30 @@ class HarnessFake:
         else:
             write_run_telemetry(ctx.run_dir, probe=probe)
         return fake_result(ctx.config)
+
+
+def _preflight_block(run_dir, how):
+    """The ``PreflightError`` the gate raises (and the ``preflight.json`` it writes first, NT-365): 'preflight_machine'
+    the census killed for memory twice; 'preflight_machine_quiet' the same record with a message that does not name the
+    machine (only the file says so); 'preflight_both' a real finding beside the machine's failure (NT-399);
+    'preflight_real' a real finding only."""
+    from neural_trade.training.preflight import INFRA_KIND, PreflightError
+
+    real = {"kind": "no_effect", "field": "LR", "level": "violation", "message": "LR: no effect"}
+    infra = {"kind": INFRA_KIND, "field": "(census)", "level": "violation", "message": "memory, twice"}
+    findings = {"preflight_machine": [infra], "preflight_machine_quiet": [infra], "preflight_both": [real, infra],
+                "preflight_real": [real]}[how]
+    machine = how != "preflight_real"
+    record = {"mode": "block", "ran": True, "passed": False, "findings": findings, "infrastructure_error": machine,
+              "census": {"status": "infrastructure_error" if how.startswith("preflight_machine") else "done"}}
+    Path(run_dir, "preflight.json").write_text(json.dumps(record), encoding="utf-8")
+    message = {"preflight_machine": "preflight could not run before training: this is the MACHINE, not the config. "
+                                    "the machine, not the config: a preflight subprocess ran out of memory",
+               "preflight_machine_quiet": "preflight stopped",
+               "preflight_both": "preflight failed before training (2 violation(s) (1 of them the machine, not the "
+                                 "config))",
+               "preflight_real": "preflight failed before training (1 violation(s))"}[how]
+    return PreflightError(message, record=record)
 
 
 def fake_harness(tmp_path, csv, behaviour=None, cases=None, seeds=None, **kw):
@@ -1639,3 +1665,36 @@ def test_the_probe_does_not_change_training_epoch_metrics_are_bitwise_equal_and_
     assert [(n, p) for n, _, p in ca] == [(n, p) for n, _, p in cb]
     for (n, x, _), (_, y, _) in zip(ca, cb):  # max_abs_loss reads val_loss (stability.py): bitwise too (NT-337)
         assert x == y, f"{n}: {x!r} != {y!r}"
+
+
+# ------------------------------------------------------------------ NT-400: a case the machine stopped is not a verdict
+@pytest.mark.parametrize("how", ["preflight_machine", "preflight_machine_quiet", "preflight_both"])
+def test_a_configuration_case_the_preflights_census_could_not_run_is_not_a_verdict_and_writes_no_region(
+        tmp_path, bars_csv, how):
+    """NT-400: the preflight blocked the run because the machine stopped its census (``infrastructure_error`` in the
+    run's preflight.json; the message names it, or only the file does), also with a real finding beside it (NT-399):
+    no verdict, no failing region for ``core.guard`` to refuse."""
+    res = fake_harness(tmp_path, bars_csv, behaviour={"horizons_5_60_240": how},
+                       cases=["control", "horizons_5_60_240"], seeds=[0])
+    assert res.case_status == {"control": "PASS", "horizons_5_60_240": "NOT A VERDICT"}
+    assert not res.verdict_failed and res.exit_code == 2
+    assert res.regions == []
+    doc = json.loads((res.out_dir / "failing_regions.json").read_text(encoding="utf-8"))
+    assert doc["regions"] == []
+    (v,) = [v for v in res.verdicts if v.case == "horizons_5_60_240"]
+    assert v.non_verdict and not v.passed and v.error.startswith("PreflightError")
+    assert res.reruns == []                                                   # never probed
+
+
+def test_a_configuration_case_the_preflight_blocked_on_a_real_finding_stays_a_verdict(tmp_path, bars_csv):
+    """The control of NT-400: a preflight block without the machine is a verdict-side failure, as before."""
+    res = fake_harness(tmp_path, bars_csv, behaviour={"horizons_5_60_240": "preflight_real"},
+                       cases=["control", "horizons_5_60_240"], seeds=[0])
+    assert res.case_status == {"control": "PASS", "horizons_5_60_240": "FAIL"} and res.exit_code == 1
+    assert [r.case for r in res.regions] == ["horizons_5_60_240"]
+
+
+def test_a_preflight_error_is_not_a_verdict_only_when_it_names_the_machine():
+    assert st.is_non_verdict_error("PreflightError", "this is the MACHINE, not the config. the machine, not the config")
+    assert st.is_non_verdict_error("PreflightError", "2 violation(s) (1 of them the machine, not the config)")
+    assert not st.is_non_verdict_error("PreflightError", "preflight failed before training (1 violation(s))")

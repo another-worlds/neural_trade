@@ -1441,3 +1441,75 @@ def test_windowed_cached_docstring_names_the_window_key_not_the_old_data_key():
 
     doc = _windowed_cached.__doc__
     assert "_window_key" in doc and '"win:" + data_key' not in doc
+
+
+# ------------------------------------------------------------------ NT-401: a trial the machine blocked is re-run
+def _machine_blocked_then(trainer, blocked_seeds, *, real_finding=False):
+    """A trainer that, on its first call for a seed in ``blocked_seeds``, raises the ``PreflightError`` the gate raises
+    when the machine stopped the census twice (NT-365; with ``real_finding`` a real ``no_effect`` beside it, NT-399),
+    and otherwise trains with ``trainer``."""
+    from neural_trade.training.preflight import INFRA_KIND, PreflightError
+
+    seen = []
+
+    def run(cfg, cache, *, calibrate):
+        seen.append(int(cfg.SEED))
+        if int(cfg.SEED) in blocked_seeds and seen.count(int(cfg.SEED)) == 1:
+            findings = [{"kind": INFRA_KIND, "field": "(census)", "level": "violation", "message": "memory, twice"}]
+            if real_finding:
+                findings.insert(0, {"kind": "no_effect", "field": "LR", "level": "violation", "message": "LR"})
+            raise PreflightError("this is the MACHINE, not the config", record={
+                "mode": "block", "ran": True, "passed": False, "findings": findings, "infrastructure_error": True,
+                "census": {"status": "infrastructure_error"}})
+        return trainer(cfg, cache, calibrate=calibrate)
+    run.seen = seen
+    return run
+
+
+@pytest.mark.parametrize("real_finding", [False, True], ids=["machine", "machine_and_a_real_finding"])
+def test_a_resume_reruns_a_trial_the_machine_blocked_and_its_new_row_replaces_the_old(tmp_path, bars_csv,
+                                                                                       real_finding):
+    spec = ScreenSpec.from_dict(spec_dict(bars_csv, slices=[SAFE_DATA_END], seeds=[0, 1], grid={"axes": {}}))
+    store = tmp_path / "runs"
+    trainer = _machine_blocked_then(_stub_trainer, {1}, real_finding=real_finding)
+    r1 = run_screen(spec, store=store, trainer=trainer)
+    assert r1.n_trials == 2 and r1.ran == 2 and r1.failed == 1
+    rows = merge_results(store, spec.name)
+    blocked = [r for r in rows if r["seed"] == 1][0]
+    assert blocked["passed"] is False and blocked["preflight"]["infrastructure_error"] is True
+    assert blocked["health"] == {}
+
+    r2 = run_screen(spec, store=store, trainer=trainer)          # the resume
+    assert r2.skipped == 1 and r2.ran == 1 and r2.passed == 1, "only the blocked trial runs again"
+    assert trainer.seen == [0, 1, 1]
+    lines = (store / "screens" / spec.name / "results.jsonl").read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 3                                        # the blocked row stays in the file, as written
+    rows = merge_results(store, spec.name)
+    assert len(rows) == 2 and all(r["passed"] for r in rows)      # the re-run replaces it in the merged results
+    assert "preflight" not in [r for r in rows if r["seed"] == 1][0]
+
+    r3 = run_screen(spec, store=store, trainer=trainer)           # recorded as done now
+    assert r3.ran == 0 and r3.skipped == 2 and trainer.seen == [0, 1, 1]
+
+
+def test_a_trial_the_machine_blocked_again_stays_not_done_and_a_real_block_is_done(tmp_path, bars_csv):
+    """A trial blocked by the machine on its re-run too keeps being re-run; one blocked on a real finding alone is a
+    result and is never run again (the behaviour before NT-401)."""
+    from neural_trade.training.preflight import PreflightError
+
+    spec = ScreenSpec.from_dict(spec_dict(bars_csv, slices=[SAFE_DATA_END], seeds=[0, 1], grid={"axes": {}}))
+    store = tmp_path / "runs"
+    calls = []
+
+    def trainer(cfg, cache, *, calibrate):
+        calls.append(int(cfg.SEED))
+        machine = int(cfg.SEED) == 1
+        raise PreflightError("blocked", record={
+            "mode": "block", "passed": False, "infrastructure_error": machine,
+            "findings": [{"kind": "infrastructure_error" if machine else "no_effect", "field": "LR",
+                          "level": "violation", "message": "x"}]})
+    run_screen(spec, store=store, trainer=trainer)
+    r2 = run_screen(spec, store=store, trainer=trainer)
+    assert r2.ran == 1 and r2.skipped == 1 and calls == [0, 1, 1]
+    rows = merge_results(store, spec.name)
+    assert len(rows) == 2 and not any(r["passed"] for r in rows)

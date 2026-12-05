@@ -89,6 +89,11 @@ PROBE_SOURCE = "probe sample, one batch"      # what the REPORT calls a blame ta
 # Error types that say the machine, not the setup, failed: not a verdict (NT-191). OSError's subclasses count too.
 NON_VERDICT_ERRORS = ("ResourceExhaustedError", "MemoryError", "OSError", "BrokenProcessPool", "WorkerCrash",
                       "AtomicReplaceError")        # NT-199: utils.atomic gave up after its retries (a lock that stayed)
+# NT-400: the preflight's own error is a verdict-side failure (a real finding about the configuration), except when the
+# machine stopped its census (NT-365: ``infrastructure_error`` in the run's preflight.json, or the gate's message that
+# names the machine): then the case is not a verdict and writes no failing region.
+PREFLIGHT_ERROR = "PreflightError"
+PREFLIGHT_MACHINE_TEXT = "the machine, not the config"
 NOT_A_VERDICT = "NOT A VERDICT"
 # `failed` mode: at most this many probe re-runs per launch. 777 s per reference cell on CPU with the probe (measured at
 # PROBE_EVERY 5, the reference profile's cadence) against the 3 h cap of OPERATING_MODEL:
@@ -163,12 +168,15 @@ def is_non_verdict_error(name, message: str = "", *, winerror=None) -> bool:
     error (FileNotFoundError and the other path errors) is a verdict-side error, except a PermissionError whose Windows
     code (``winerror``, or ``[WinError N]`` in ``message``) is a transient lock (:data:`TRANSIENT_WINERRORS`);
     TensorFlow's InternalError and UnknownError count only when ``message`` names memory, an allocation or
-    cuDNN/CUDA."""
+    cuDNN/CUDA. A ``PreflightError`` counts only when ``message`` says the machine stopped the preflight's census
+    (NT-400, :data:`PREFLIGHT_MACHINE_TEXT`); :func:`evaluate_run` also reads the run's ``preflight.json``."""
     import builtins
 
     if not name:
         return False
     name = str(name)
+    if name == PREFLIGHT_ERROR:
+        return PREFLIGHT_MACHINE_TEXT in (message or "")
     if name == "PermissionError" and _winerror(message, winerror) in TRANSIENT_WINERRORS:
         return True
     if name in SETUP_OS_ERRORS:
@@ -632,6 +640,18 @@ def _verdict_passed(checks: Sequence[Check]) -> bool:
     return all(c.passed or c.report_only for c in checks)
 
 
+def _preflight_stopped_by_machine(run_dir: Path) -> bool:
+    """Whether the run's ``preflight.json`` (written by the training preflight's gate) says the machine stopped its
+    census (NT-365, :func:`training.preflight.stopped_by_machine`; NT-400). A missing or unreadable file: False."""
+    from neural_trade.training.preflight import stopped_by_machine
+
+    try:
+        record = json.loads((Path(run_dir) / "preflight.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return isinstance(record, Mapping) and stopped_by_machine(record)
+
+
 def evaluate_run(run_dir, case: Case, thresholds: Thresholds) -> Verdict:
     """Judge one finished cell against the pre-registered thresholds (nothing is read but the run directory)."""
     from neural_trade.core.config import Config
@@ -661,8 +681,9 @@ def evaluate_run(run_dir, case: Case, thresholds: Thresholds) -> Verdict:
         return Verdict(case.id, meta.get("run_id", d.name), eng.get("cell_key", ""), int(meta.get("seed", -1)),
                        _verdict_passed(checks), checks, blamed, status, message, T.sha256, blame_source=source["v"])
 
-    if status == "incomplete" or (status == "failed" and is_non_verdict_error(err.get("type"), err.get("message", ""),
-                                                                            winerror=err.get("winerror"))):
+    if status == "incomplete" or (status == "failed" and (
+            is_non_verdict_error(err.get("type"), err.get("message", ""), winerror=err.get("winerror"))
+            or (err.get("type") == PREFLIGHT_ERROR and _preflight_stopped_by_machine(d)))):
         crash = "worker crash: the run directory has no result.json" if status == "incomplete" else message
         return Verdict(case.id, meta.get("run_id", d.name), eng.get("cell_key", ""), int(meta.get("seed", -1)), False,
                        [], [], status, crash, T.sha256, non_verdict=True,

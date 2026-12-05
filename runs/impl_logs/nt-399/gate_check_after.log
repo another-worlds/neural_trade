@@ -1,0 +1,51 @@
+# QA's gate_check.py (D:/Разобрать/nt/nt_qa/nt365/, copied unchanged to D:/Разобрать/nt/nt_399_scratch/) run on nt-399 working tree
+preflight: 1 census subprocess(es) failed for the machine (memory), not the config; retrying once in 1 s: knob census shard 1 of 1
+== G1_persistent_crash modes=['crash'] PREFLIGHT=block: children=2
+   raised: preflight could not run before training: this is the MACHINE, not the config. the machine, not the config: a preflight subprocess ran out of memory (or could not load its DLLs) on its attempt and on its retry, so the checks could 
+   preflight.json: passed=False infrastructure_error=True census.status=infrastructure_error retried=True
+   reason: the machine, not the config: a preflight subprocess ran out of memory (or could not load its DLLs) on its attempt and on its retry, so the checks could not run; re-run when the machine has memory free (docs/RUNBOOK.md 'Traps on this machine')
+   violations: [('infrastructure_error', '(census)')]
+   cache: []
+preflight: 1 census subprocess(es) failed for the machine (memory), not the config; retrying once in 1 s: knob census shard 1 of 1
+PREFLIGHT: warn - 1 violation(s), training goes on; this run is refused by the comparator:
+  - [infrastructure_error] the preflight's knob census shard 1 of 1 failed for the machine (memory), not because of the config, twice: once and on its retry: exited 3221225477: fatal
+
+== G1w_persistent_crash_warn modes=['crash'] PREFLIGHT=warn: children=2
+   raised: NO (trains)
+   preflight.json: passed=False infrastructure_error=True census.status=infrastructure_error retried=True
+   reason: the machine, not the config: a preflight subprocess ran out of memory (or could not load its DLLs) on its attempt and on its retry, so the checks could not run; re-run when the machine has memory free (docs/RUNBOOK.md 'Traps on this machine')
+   violations: [('infrastructure_error', '(census)')]
+   cache: []
+preflight: 1 census subprocess(es) failed for the machine (memory), not the config; retrying once in 1 s: knob census shard 2 of 2
+== G2_real_finding_shard0_crash_shard1 modes=['finding', 'crash'] PREFLIGHT=block: children=3
+   raised: preflight failed before training (2 violation(s) (1 of them the machine, not the config)); PREFLIGHT: warn would only log them:
+   preflight.json: passed=False infrastructure_error=True census.status=infrastructure_error retried=True
+   reason: the machine, not the config: a preflight subprocess ran out of memory (or could not load its DLLs) on its attempt and on its retry, so the checks could not run; re-run when the machine has memory free (docs/RUNBOOK.md 'Traps on this machine')
+   violations: [('no_effect', 'LR'), ('infrastructure_error', '(census)')]
+   cache: []
+preflight: 1 census subprocess(es) failed for the machine (memory), not the config; retrying once in 1 s: knob census shard 1 of 1
+== G3_one_shard_real_plus_knob_oom modes=['mixed'] PREFLIGHT=block: children=2
+   raised: preflight failed before training (2 violation(s) (1 of them the machine, not the config)); PREFLIGHT: warn would only log them:
+   preflight.json: passed=False infrastructure_error=True census.status=infrastructure_error retried=True
+   reason: the machine, not the config: a preflight subprocess ran out of memory (or could not load its DLLs) on its attempt and on its retry, so the checks could not run; re-run when the machine has memory free (docs/RUNBOOK.md 'Traps on this machine')
+   violations: [('no_effect', 'LR'), ('infrastructure_error', '(census)')]
+   cache: []
+preflight: 1 census subprocess(es) failed for the machine (memory), not the config; retrying once in 1 s: knob census shard 2 of 2
+== G4_plain_shard0_crash_shard1 modes=['plain', 'crash'] PREFLIGHT=block: children=3
+   raised: preflight failed before training (2 violation(s) (1 of them the machine, not the config)); PREFLIGHT: warn would only log them:
+   preflight.json: passed=False infrastructure_error=True census.status=error retried=True
+   reason: the machine, not the config: a preflight subprocess ran out of memory (or could not load its DLLs) on its attempt and on its retry, so the checks could not run; re-run when the machine has memory free (docs/RUNBOOK.md 'Traps on this machine')
+   violations: [('census_error', '(census)'), ('infrastructure_error', '(census)')]
+   cache: []
+== G5_real_finding_only modes=['finding', 'ok'] PREFLIGHT=block: children=2
+   raised: preflight failed before training (1 violation(s)); PREFLIGHT: warn would only log them:
+   preflight.json: passed=False infrastructure_error=False census.status=done retried=None
+   reason: None
+   violations: [('no_effect', 'LR')]
+   cache: ['exact-71c5367688e3489b296eac0e3bb3e2b4.json']
+== G6_plain_only modes=['plain'] PREFLIGHT=block: children=1
+   raised: preflight failed before training (1 violation(s)); PREFLIGHT: warn would only log them:
+   preflight.json: passed=False infrastructure_error=False census.status=error retried=False
+   reason: None
+   violations: [('census_error', '(census)')]
+   cache: []
