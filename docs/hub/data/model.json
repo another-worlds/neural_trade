@@ -1,6 +1,6 @@
 {
  "meta": {
-  "sha": "4d604034",
+  "sha": "8027e1e2",
   "date": "2026-12-05",
   "generator": "docs/hub/model.py",
   "sources": {
@@ -1851,10 +1851,36 @@
    "status": "in-progress",
    "priority": "P2",
    "role": "experimenter-maths (a pre-registered study, D-077); QA: qa-deep",
-   "line": "in-progress (2026-12-05 10:15): funnel stage 2 first (D-072), shared with NT-107 point (3): `experimenter-maths` on branch `nt395-s2`, study `runs/experiments/n",
+   "line": "in-progress (2026-12-05 about 10:05): funnel stage 2 first (D-072), shared with NT-107 point (3): `experimenter-maths` on branch `nt395-s2`, study `runs/experim",
    "waits": null,
    "holder": "experimenter-maths",
    "worker": "experimenter-maths",
+   "step": "impl",
+   "why": "in progress"
+  },
+  {
+   "id": "NT-404",
+   "title": "lr_range_v3: an indicator sweep with the main group frozen and a noise rule, before any LR band warns (D-086)",
+   "status": "in-progress",
+   "priority": "P2",
+   "role": "experimenter-maths (the SPEC and the measurement), then implementer-maths",
+   "line": "in-progress (2026-12-05 about 10:12): point 1, the SPEC, by `experimenter-maths` on branch `nt-404` (no TensorFlow and no GPU: the screen of NT-107 and NT-395 h",
+   "waits": null,
+   "holder": "experimenter-maths",
+   "worker": "experimenter-maths",
+   "step": "impl",
+   "why": "in progress"
+  },
+  {
+   "id": "NT-406",
+   "title": "NT-369's bound wording: state the float32 term at a non-zero input level (P3)",
+   "status": "in-progress",
+   "priority": "P3",
+   "role": "implementer",
+   "line": "in-progress (2026-12-05, the lead: a doc and comment edit, OPERATING_MODEL \"The lead may make small edits itself\"). The float32 term now stands beside each boun",
+   "waits": null,
+   "holder": "implementer",
+   "worker": "implementer",
    "step": "impl",
    "why": "in progress"
   },
@@ -3334,13 +3360,13 @@
  ],
  "ci_runs": [
   {
-   "sha": "9acca705",
-   "run": "47473377930",
+   "sha": "4d604034",
+   "run": "47481572602",
    "ok": true
   },
   {
-   "sha": "64c3fb63",
-   "run": "47464850950",
+   "sha": "9acca705",
+   "run": "47473377930",
    "ok": true
   }
  ],
@@ -3369,7 +3395,7 @@
  "agent_calls": {
   "source": "present",
   "file": ".claude/agent_ledger.jsonl",
-  "with_session": 368,
+  "with_session": 369,
   "without_session": 3,
   "note": "считаются только вызовы с номером сессии; записи без него — ручной запуск хука, их 3",
   "calls": [
@@ -3671,7 +3697,7 @@
    {
     "day": "2026-12-05",
     "agent_type": "experimenter-maths",
-    "n": 3
+    "n": 4
    },
    {
     "day": "2026-12-05",
@@ -3698,10 +3724,10 @@
  "backlog": {
   "counts": {
    "done": 148,
-   "todo": 241,
+   "todo": 239,
    "dropped": 4,
    "blocked": 4,
-   "in-progress": 6
+   "in-progress": 8
   },
   "off_plan": 9,
   "total": 403,
@@ -4187,20 +4213,20 @@
    3.0
   ],
   "health": {
-   "ci": "- **CI:** green on 9acca705 (run 47473377930), with NT-329 and NT-389 merged; green on 64c3fb63 (run 47464850950), with NT-365 and NT-381 merged.",
+   "ci": "- **CI:** green on 4d604034 (run 47481572602), with NT-369 merged; green on 9acca705 (run 47473377930), with NT-329 and NT-389 merged.",
    "speed": "- **Speed (D-018):** the step was 4.7% slower than on 2026-10-04 (NT-336). NT-355, merged, removes 586 of 23,323 ops per training step with every number bit-identical; its timing, and NT-336's, need question G.",
    "defects": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, the A/B to come); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337).",
    "data": "- **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070), in deterministic mode (D-082).",
    "quality": "- **Model quality:** the default network is the hygiene bundle (D-073). Its direction is level with a 13-feature logistic on the same bars, not above it; its variance head loses to HAR and rv_gauss (NT-309). New tonight, behind a switch (default unchanged): `WINDOW_NORMALIZER: window_sigma` (NT-107). It removes the input scale shift that acc_recheck C1 blamed for the variance head's under-dispersion: test/train input std went from 1.46-2.62 to 0.88-0.94. Its A/B is still to come."
   },
   "ci_latest": {
-   "sha": "9acca705",
-   "run": "47473377930"
+   "sha": "4d604034",
+   "run": "47481572602"
   },
-  "ci_run": "47473377930",
+  "ci_run": "47481572602",
   "first_task": {
-   "id": "NT-406",
-   "title": "NT-369's bound wording: state the float32 term at a non-zero input level (P3)",
+   "id": "NT-405",
+   "title": "The hub's experiment cards: follow-ups from NT-389's QA (P3)",
    "status": "todo",
    "role": "implementer",
    "priority": "P3"

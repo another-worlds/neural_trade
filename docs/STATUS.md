@@ -7,8 +7,11 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 
 - **Branch** `remediation/plan` (master untouched at 7002a71; D-054). **Working copy `D:/Разобрать/nt/neural_trade`**: the
   editable install points at the deleted `D:/nt` path, so every command sets `PYTHONPATH=<checkout>/src` (question A).
-- **CI:** green on 9acca705 (run 47473377930), with NT-329 and NT-389 merged; green on 64c3fb63 (run 47464850950),
-  with NT-365 and NT-381 merged.
+- **CI:** green on 4d604034 (run 47481572602), with NT-369 merged; green on 9acca705 (run 47473377930), with NT-329
+  and NT-389 merged.
+- **The merge batch's suites on 27121459** (NT-369): census 34 passed; fast 4252 passed, 1 skipped; slow 106 passed
+  (NT-337's flake did not recur); `-m stability` 49 passed; ruff clean. The lead's fast suite on 8027e1e2 (NT-406):
+  4254 passed, 1 skipped.
 - **The merge batch's suites on df05b41b** (NT-385 with NT-365 and NT-381; logs in the lead's scratch): census tests
   34 passed; fast 4211 passed, 1 skipped; slow 105 passed and 1 failed, NT-337's recurring load flake, which passes
   alone twice (preflight cache warm and empty); ruff clean. Since NT-374 the tests run in five shards: 10.7-17.3 minutes against 31-57 before. CI on
@@ -63,10 +66,10 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 - **NT-388, done:** no lead, stopped at stage 1 (merge 55c6f88d, REPORT 71388df5). Question L gets its evidence.
 - **NT-398, done** (D-084 experiment 3): no lead at 1- or 4-hour holds, stopped at stage 1 (merge 479bd06c, REPORT
   bab7cc12). Question L gets its third case.
-- **NT-369, implemented, every criterion claimed** (`nt-369` 773ed737, pushed): golden equal with the floor off
-  (466 of 466); the floor-on diff explained; fast 4165, census 34, stability 48. qa-deep FAILED one number (the
-  stated noise bound holds only for bounded noise); after one repair round, re-QA PASS on 02f61ea2; merged 27121459;
-  the merge batch's suites run next.
+- **NT-369, done:** golden equal with the floor off (466 of 466); the floor-on diff explained. qa-deep FAILED one
+  number (the stated noise bound holds only for bounded noise); after one repair round, re-QA PASS on 02f61ea2;
+  merged 27121459; the batch's suites passed; CI green on 4d604034. Its A/B is NT-395. NT-406 states the float32
+  term beside each bound (the lead's wording edit, code unchanged).
 - **Question M corrected:** the memory limit grows with the page file to 95-98 GB; it is not a fixed 80 GB.
 - **NT-365 and NT-381, done:** `qa` PASS on 7028fdcb (real child processes, real lock files); merged df05b41b; CI
   green on 64c3fb63.
@@ -141,7 +144,7 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
     file (RUNBOOK "Traps on this machine"). The lead stopped them and killed their processes.
   - The Tashkent session's Visum run (the 2045 model, at the owner's request) ended at 05:17. Its morning scenario is
     computed. Its evening scenario stopped itself twice for memory, at 01:12 at 89 GB and at 04:26 at 94 GB, both times
-    with C: down to 0.9 GB free. At 10:25 the Tashkent session said it will not re-run it: it asks the developers for
+    with C: down to 0.9 GB free. At about 10:05 the Tashkent session said it will not re-run it: it asks the developers for
     those results through the owner, so question M is parked.
   - At 05:22 the machine had commit 29.1 of 80.3 GB, 14.8 GB free on C: and 50.8 GB on D:, and none of our processes.
   - The Tashkent session now runs only light work (Python and WSL, a few GB). Before anything heavy it tells us and
@@ -151,12 +154,12 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
     PowerPoint or Word; one heavy Visum run at a time; a time window to ЕКБ before a long heavy run.
 - **Running** (at most two agents with TensorFlow at once, RUNBOOK):
   - NT-337's implementer-maths (the recurring `val_loss` flake; from about 08:30);
-  - from 10:15, `experimenter-maths` on one stage-2 GPU screen of three arms: control, `window_sigma` for NT-107 and
+  - from about 10:05, `experimenter-maths` on one stage-2 GPU screen of three arms: control, `window_sigma` for NT-107 and
     the ratio floor for NT-395 (`runs/experiments/nt107_nt395_s2/`, branch `nt395-s2`, at most 2.5 GPU-h, its pass
     rule committed alone first). ЕКБ and the Tashkent session were told: the GPU window runs about 10:45 to 13:00,
     an estimate, and ЕКБ accepted it;
-  - the CI watch on 4d604034 (the NT-369 merge). The merge batch's suites on 27121459 passed: census 34, fast 4252
-    passed and 1 skipped, slow 106, `-m stability` 49, ruff clean.
+  - from about 10:12, `experimenter-maths` writing NT-404's lr_range_v3 SPEC and the code request for a frozen-main
+    indicator sweep (no TensorFlow, no GPU);
   - Finished this morning: NT-385's qa-deep; NT-388's and NT-398's experimenter-maths; NT-365's implementer and its
     `qa` (PASS); NT-369's implementer-maths; NT-329's experimenter-maths (the GPU measurement); NT-389's implementer.
     Each item's BACKLOG line says what is committed.
@@ -241,7 +244,7 @@ Live (they block current work):
 
 Parked (a paused track, or work runs on a default meanwhile):
 
-- **M** (2026-12-05) A page file on D: (D-085: "the owner decides whether to free more"). Parked at 10:25 on 2026-12-05:
+- **M** (2026-12-05) A page file on D: (D-085: "the owner decides whether to free more"). Parked at about 10:05 on 2026-12-05:
   the Tashkent session no longer plans to re-run the evening scenario (it asks the developers for those results
   through the owner), so M holds up no run; until the owner answers, the page file stays on C: alone and at most two of
   our agents run TensorFlow. The Tashkent Visum run's evening scenario stopped itself twice for memory, at 01:12 at

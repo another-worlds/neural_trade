@@ -398,7 +398,7 @@ changes).
 | [NT-366](#nt-366) | P3 | bug | implementer | todo | MONITOR_THRESHOLDS follow-ups from NT-333's QA (P3) |
 | [NT-367](#nt-367) | P2 | bug | implementer | done | The rescore, the run report and the notebooks read stored predictions without the alignment and leak checks |
 | [NT-368](#nt-368) | P3 | feature | implementer-maths | todo | The future-information guard catches only gross leaks; the alignment message hides the differing field (P3) |
-| [NT-369](#nt-369) | P2 | bug | implementer-maths | in-progress | The indicator layer turns 1e-6 input noise into jumps of about 100 on two channels |
+| [NT-369](#nt-369) | P2 | bug | implementer-maths | done | The indicator layer turns 1e-6 input noise into jumps of about 100 on two channels |
 | [NT-370](#nt-370) | P2 | bug | experimenter-maths | done | Monitor v2's false-alarm rate out of sample: `p_up_collapsed` on the reference layout, and the k = 0 rule on held-out cells |
 | [NT-371](#nt-371) | P3 | bug | implementer | todo | Checked readers: name the run when the data file is missing; the remaining unchecked readers (P3) |
 | [NT-372](#nt-372) | P3 | test | implementer-maths | todo | LR range test: three boundary tests, a non-numeric edge, the median's definition (P3) |
@@ -433,7 +433,7 @@ changes).
 | [NT-401](#nt-401) | P2 | bug | implementer | todo | A screen trial the machine blocked stays recorded, so a resume never re-runs it |
 | [NT-402](#nt-402) | P3 | bug | implementer | todo | Preflight infrastructure follow-ups from NT-365's QA (P3) |
 | [NT-403](#nt-403) | P2 | bug | implementer-maths | todo | The discovered-indicators view draws ADX, DMI, MFI and OBV with the soft gates' sharpness in the wrong units |
-| [NT-404](#nt-404) | P2 | research | experimenter-maths | todo | lr_range_v3: an indicator sweep with the main group frozen and a noise rule, before any LR band warns (D-086) |
+| [NT-404](#nt-404) | P2 | research | experimenter-maths | in-progress | lr_range_v3: an indicator sweep with the main group frozen and a noise rule, before any LR band warns (D-086) |
 | [NT-405](#nt-405) | P3 | polish | implementer | todo | The hub's experiment cards: follow-ups from NT-389's QA (P3) |
 | [NT-406](#nt-406) | P3 | polish | implementer | in-progress | NT-369's bound wording: state the float32 term at a non-zero input level (P3) |
 
@@ -1763,7 +1763,7 @@ changes).
       (NT-369).
   - **Merged** as 00454b4b. The batch's suites on 5d45614d: fast 4036 passed, slow 64 passed plus 30 census tests, ruff clean (`D:/Разобрать/nt/nt_qa/night_1204/`). **CI green on 5d45614d** (run 47237805130): **points (1)-(2) are done.** Point (3), the A/B,
     stays open: it needs NT-329 and a GPU budget.
-  - **Point (3), funnel stage 2 started** (2026-12-05 10:15; D-072, stages 1-2 need no owner budget): one screen with
+  - **Point (3), funnel stage 2 started** (2026-12-05 about 10:05; D-072, stages 1-2 need no owner budget): one screen with
     NT-395, `runs/experiments/nt107_nt395_s2/` (see NT-395). NT-329's measurement is done, but its band is withheld
     (D-086), so the arms share today's LR and the screen says so; a stage 3 needs each arm's LR (NT-404 or a 3-value
     sweep per arm).
@@ -6488,7 +6488,7 @@ changes).
     pattern gives exactly 2.000; the test holds under 10 other seeds. Two wording notes: NT-406 (P3).
   - **Merged** as 27121459 (`TESTING_DOCUMENTATION.md` regenerated, 4361 tests). The merge batch's suites on
     27121459 passed: census 34, fast 4252 passed and 1 skipped, slow 106 (NT-337's flake did not recur),
-    `-m stability` 49, ruff clean. Pushed 4d604034; CI pending.
+    `-m stability` 49, ruff clean. **CI green on 4d604034** (run 47481572602): **done.** The A/B is NT-395.
 - **priority / type / role:** P2 / bug / implementer-maths (indicator maths, D-077); QA: qa-deep
 - **area:** `src/neural_trade/models/layers/learnable_indicators.py`, `src/neural_trade/indicators/families.py`, tests
 - **depends on:** -
@@ -7169,7 +7169,7 @@ changes).
 
 **A/B: `INDICATOR_RATIO_FLOOR` 1e-4 against 0 (NT-369)**
 
-- **status:** in-progress (2026-12-05 10:15): funnel stage 2 first (D-072), shared with NT-107 point (3):
+- **status:** in-progress (2026-12-05 about 10:05): funnel stage 2 first (D-072), shared with NT-107 point (3):
   `experimenter-maths` on branch `nt395-s2`, study `runs/experiments/nt107_nt395_s2/`; arms `control`, `window_sigma`,
   `ratio_floor` (1e-4) on the default network, 1 seed on at least 5 dev folds of the Binance timed layout, at most 2.5
   GPU-h; the pass rule committed alone first. The arms share today's LR (D-086 withheld the band), stated as the
@@ -7346,7 +7346,11 @@ changes).
 
 **lr_range_v3: an indicator sweep with the main group frozen and a noise rule, before any LR band warns (D-086)**
 
-- **status:** todo (filed 2026-12-05 by the lead, from NT-329's measurement; D-086)
+- **status:** in-progress (2026-12-05 about 10:12): point 1, the SPEC, by `experimenter-maths` on branch `nt-404` (no
+  TensorFlow and no GPU: the screen of NT-107 and NT-395 holds the GPU). The SPEC also writes the code request for the
+  frozen-main sweep: today the indicator sweep keeps the main group at `cfg.LR` (`_RangeTest.step_fn`), so the main
+  group trains through it. Then: the code (implementer-maths), the measurement once the GPU is free, the preflight
+  rule.
 - **priority / type / role:** P2 / research / experimenter-maths (the SPEC and the measurement), then implementer-maths
   (the preflight's rule); QA: qa-deep
 - **area:** `runs/experiments/lr_range_v3/` (the SPEC first, alone), `configs/lr_bands_v2.yaml` (frozen, alone),
@@ -7400,8 +7404,8 @@ changes).
 - **status:** in-progress (2026-12-05, the lead: a doc and comment edit, OPERATING_MODEL "The lead may make small
   edits itself"). The float32 term now stands beside each bound in RUNBOOK ("Flat values", "The bound"), the "ratio
   floor" comment in `indicators/base.py` and the `_position_in_range` docstring. No behaviour change: both source
-  files' ASTs, docstrings aside, equal HEAD's (the lead's check), and ruff is clean. Lead-verified (D-060) once the
-  fast suite and CI pass on the pushed head.
+  files' ASTs, docstrings aside, equal HEAD's (the lead's check), and ruff is clean. Commit 8027e1e2; the lead's fast
+  suite on it: 4254 passed, 1 skipped. Lead-verified (D-060) once CI passes on the pushed head.
 - **priority / type / role:** P3 / polish / implementer
 - **area:** `docs/RUNBOOK.md` ("The bound", "Flat values"), the "ratio floor" comment in
   `src/neural_trade/indicators/base.py`, the `_position_in_range` docstring in
