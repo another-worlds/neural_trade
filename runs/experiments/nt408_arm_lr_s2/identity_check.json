@@ -1,0 +1,146 @@
+{
+ "spec": "runs/experiments/nt408_arm_lr_s2/SPEC.md",
+ "golden_run": "scripts/golden_run.py",
+ "stored_src": {
+  "repo": "D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_s2",
+  "head": "69fc951b9e0c9f63fe5375d011ed19257594aa88",
+  "src_equals": "4d604034"
+ },
+ "own_src": {
+  "repo": "D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_408",
+  "head": "104ceed9d988c802cd065f0995c7b25c31848ff3",
+  "src_modified": false
+ },
+ "golden_run_same_in_both": true,
+ "arms": {
+  "control": {
+   "golden_equal": true,
+   "attempts": [
+    {
+     "record": {
+      "cmd": "C:/Users/Step/miniforge3/envs/nt/python D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_408\\scripts\\golden_run.py record D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_408\\runs\\experiments\\nt408_arm_lr_s2\\logs\\identity\\ident_control_a1.npz --setup wide --repo D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_s2",
+      "exit": 0,
+      "wall_s": 185.0,
+      "gate": {
+       "first": {
+        "commit_gb": 37.0,
+        "c_free_gb": 14.2
+       },
+       "second": {
+        "commit_gb": 37.0,
+        "c_free_gb": 14.2
+       }
+      },
+      "log": "logs\\identity\\control_a1_record.log",
+      "commit_gb_after": 27.5,
+      "c_free_gb_after": 14.1
+     },
+     "verify": {
+      "cmd": "C:/Users/Step/miniforge3/envs/nt/python D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_408\\scripts\\golden_run.py verify D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_408\\runs\\experiments\\nt408_arm_lr_s2\\logs\\identity\\ident_control_a1.npz --repo D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_408 --atol 0 --rtol 0",
+      "exit": 0,
+      "wall_s": 118.7,
+      "gate": {
+       "first": {
+        "commit_gb": 27.5,
+        "c_free_gb": 14.1
+       },
+       "second": {
+        "commit_gb": 27.6,
+        "c_free_gb": 14.1
+       }
+      },
+      "log": "logs\\identity\\control_a1_verify.log",
+      "commit_gb_after": 27.6,
+      "c_free_gb_after": 14.1,
+      "verdict": {
+       "golden_equal": true,
+       "n_fail": 0,
+       "n_missing": 0
+      },
+      "summary": [
+       "[golden] setup wide: compared 466 arrays; missing=[] extra=[]",
+       "ok   calib_lambda/lambda_casimir                   max|diff|=0",
+       "ok   calib_lambda/lambda_crps                      max|diff|=0",
+       "ok   calib_lambda/lambda_dir                       max|diff|=0",
+       "ok   calib_lambda/lambda_extended_trend            max|diff|=0",
+       "ok   calib_lambda/lambda_hd                        max|diff|=0",
+       "ok   calib_lambda/lambda_ife                       max|diff|=0",
+       "ok   calib_lambda/lambda_long                      max|diff|=0",
+       "ok   calib_lambda/lambda_point                     max|diff|=0",
+       "ok   calib_lambda/lambda_short                     max|diff|=0",
+       "ok   calib_lambda/lambda_soft_ece                  max|diff|=0",
+       "ok   calib_lambda/lambda_t_perp                    max|diff|=0",
+       "ok   calib_lambda/lambda_var                       max|diff|=0",
+       "by prefix (ok, fail): calib_lambda=14/0, calibrated=3/0, coverage=3/0, hist=375/0, period=54/0, pred=9/0, split=5/0, temperature=3/0"
+      ]
+     }
+    }
+   ]
+  },
+  "window_sigma": {
+   "golden_equal": true,
+   "attempts": [
+    {
+     "record": {
+      "cmd": "C:/Users/Step/miniforge3/envs/nt/python D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_408\\scripts\\golden_run.py record D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_408\\runs\\experiments\\nt408_arm_lr_s2\\logs\\identity\\ident_window_sigma_a1.npz --setup wide --repo D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_s2 --set WINDOW_NORMALIZER=window_sigma",
+      "exit": 0,
+      "wall_s": 122.9,
+      "gate": {
+       "first": {
+        "commit_gb": 27.5,
+        "c_free_gb": 13.4
+       },
+       "second": {
+        "commit_gb": 27.6,
+        "c_free_gb": 13.4
+       }
+      },
+      "log": "logs\\identity\\window_sigma_a1_record.log",
+      "commit_gb_after": 27.6,
+      "c_free_gb_after": 13.4
+     },
+     "verify": {
+      "cmd": "C:/Users/Step/miniforge3/envs/nt/python D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_408\\scripts\\golden_run.py verify D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_408\\runs\\experiments\\nt408_arm_lr_s2\\logs\\identity\\ident_window_sigma_a1.npz --repo D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_408 --atol 0 --rtol 0 --set WINDOW_NORMALIZER=window_sigma",
+      "exit": 0,
+      "wall_s": 122.2,
+      "gate": {
+       "first": {
+        "commit_gb": 27.6,
+        "c_free_gb": 13.4
+       },
+       "second": {
+        "commit_gb": 27.7,
+        "c_free_gb": 13.4
+       }
+      },
+      "log": "logs\\identity\\window_sigma_a1_verify.log",
+      "commit_gb_after": 27.6,
+      "c_free_gb_after": 13.4,
+      "verdict": {
+       "golden_equal": true,
+       "n_fail": 0,
+       "n_missing": 0
+      },
+      "summary": [
+       "[golden] setup wide: compared 466 arrays; missing=[] extra=[]",
+       "ok   calib_lambda/lambda_casimir                   max|diff|=0",
+       "ok   calib_lambda/lambda_crps                      max|diff|=0",
+       "ok   calib_lambda/lambda_dir                       max|diff|=0",
+       "ok   calib_lambda/lambda_extended_trend            max|diff|=0",
+       "ok   calib_lambda/lambda_hd                        max|diff|=0",
+       "ok   calib_lambda/lambda_ife                       max|diff|=0",
+       "ok   calib_lambda/lambda_long                      max|diff|=0",
+       "ok   calib_lambda/lambda_point                     max|diff|=0",
+       "ok   calib_lambda/lambda_short                     max|diff|=0",
+       "ok   calib_lambda/lambda_soft_ece                  max|diff|=0",
+       "ok   calib_lambda/lambda_t_perp                    max|diff|=0",
+       "ok   calib_lambda/lambda_var                       max|diff|=0",
+       "by prefix (ok, fail): calib_lambda=14/0, calibrated=3/0, coverage=3/0, hist=375/0, period=54/0, pred=9/0, split=5/0, temperature=3/0"
+      ]
+     }
+    }
+   ]
+  }
+ },
+ "verdict": "equal: the reuse holds"
+}

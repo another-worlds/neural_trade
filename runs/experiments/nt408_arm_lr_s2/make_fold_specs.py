@@ -34,7 +34,9 @@ LR_OF = {"control_lr5e4": 5e-4, "control_lr2p5e4": 2.5e-4, "window_sigma_lr5e4":
 assert list(spec["variants"]) == list(ARM_OF), list(spec["variants"])
 for name, params in spec["variants"].items():
     base = dict(s2["variants"][ARM_OF[name]])
-    assert {k: v for k, v in params.items() if k != "LR"} == base, (name, params, base)
+    # PREFLIGHT may only be the SPEC's overfit exception ("warn"), set after preflight_check.py found it
+    assert params.get("PREFLIGHT", "warn") == "warn", (name, params)
+    assert {k: v for k, v in params.items() if k not in ("LR", "PREFLIGHT")} == base, (name, params, base)
     assert float(params["LR"]) == LR_OF[name], (name, params)
 print("reuse condition on the scenario files: holds")
 

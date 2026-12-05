@@ -1,0 +1,220 @@
+{
+ "spec": "runs/experiments/nt408_arm_lr_s2/SPEC.md",
+ "src": "D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_408\\src",
+ "cache": "D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_408\\runs\\preflight_cache",
+ "configurations": {
+  "control_lr5e4": {
+   "cell": "control_lr5e4__f-10__s0",
+   "LR": 0.0005,
+   "INDICATOR_LR_MULT": 5.0,
+   "WINDOW_NORMALIZER": "window_relative",
+   "PREFLIGHT": "block",
+   "runs": [
+    {
+     "attempt": 1,
+     "gate": {
+      "first": {
+       "commit_gb": 33.5,
+       "c_free_gb": 13.4
+      },
+      "second": {
+       "commit_gb": 39.8,
+       "c_free_gb": 13.4
+      }
+     },
+     "wall_s": 42.5,
+     "status": "done",
+     "cached": false,
+     "cached_parts": {
+      "knobs": false,
+      "maths": false
+     },
+     "key": "907a868d13b4fd7205dfdd2cb3792892",
+     "exact_key": "exact-7fc302c4173c3514dfad467b3e7bad5f",
+     "maths_key": "maths-03354b043b8494b5c16d1a53ce3c420f",
+     "n_violations": 0,
+     "n_warnings": 0,
+     "violations": [],
+     "warnings": [],
+     "overfit_reduction": 0.3029820357825465,
+     "overfit_loss": [
+      8.576559066772461,
+      6.187281131744385,
+      5.721243381500244,
+      5.780508518218994,
+      5.814092636108398,
+      5.88530969619751,
+      5.989444732666016,
+      5.712310791015625,
+      5.666912078857422,
+      5.9686360359191895,
+      6.29849910736084
+     ],
+     "commit_gb_after": 43.7,
+     "c_free_gb_after": 13.4
+    }
+   ],
+   "decision": "pass"
+  },
+  "control_lr2p5e4": {
+   "cell": "control_lr2p5e4__f-10__s0",
+   "LR": 0.00025,
+   "INDICATOR_LR_MULT": 5.0,
+   "WINDOW_NORMALIZER": "window_relative",
+   "PREFLIGHT": "block",
+   "runs": [
+    {
+     "attempt": 1,
+     "gate": {
+      "first": {
+       "commit_gb": 43.7,
+       "c_free_gb": 13.4
+      },
+      "second": {
+       "commit_gb": 43.7,
+       "c_free_gb": 13.4
+      }
+     },
+     "wall_s": 39.1,
+     "status": "done",
+     "cached": false,
+     "cached_parts": {
+      "knobs": true,
+      "maths": false
+     },
+     "key": "907a868d13b4fd7205dfdd2cb3792892",
+     "exact_key": "exact-86574a6b2d3bc1f367ef689858262378",
+     "maths_key": "maths-02c799bcd78a9e77477767f8f16dec3b",
+     "n_violations": 0,
+     "n_warnings": 0,
+     "violations": [],
+     "warnings": [],
+     "overfit_reduction": 0.30239318176207863,
+     "overfit_loss": [
+      8.576559066772461,
+      6.609050750732422,
+      5.890958786010742,
+      5.70233678817749,
+      5.769712924957275,
+      5.848627090454102,
+      5.777931213378906,
+      5.812843322753906,
+      5.905508518218994,
+      6.032528400421143,
+      6.0111613273620605
+     ],
+     "commit_gb_after": 43.7,
+     "c_free_gb_after": 13.4
+    }
+   ],
+   "decision": "pass"
+  },
+  "window_sigma_lr5e4": {
+   "cell": "window_sigma_lr5e4__f-10__s0",
+   "LR": 0.0005,
+   "INDICATOR_LR_MULT": 5.0,
+   "WINDOW_NORMALIZER": "window_sigma",
+   "PREFLIGHT": "block",
+   "runs": [
+    {
+     "attempt": 1,
+     "gate": {
+      "first": {
+       "commit_gb": 43.7,
+       "c_free_gb": 13.4
+      },
+      "second": {
+       "commit_gb": 43.7,
+       "c_free_gb": 13.4
+      }
+     },
+     "wall_s": 42.7,
+     "status": "done",
+     "cached": false,
+     "cached_parts": {
+      "knobs": false,
+      "maths": false
+     },
+     "key": "793af98c03b9fa8f4eb96d67cc3a79bc",
+     "exact_key": "exact-48b8399d8847ef4abd59aff45856c8a5",
+     "maths_key": "maths-0c554fa1362371dfa478c37812ec2a07",
+     "n_violations": 0,
+     "n_warnings": 0,
+     "violations": [],
+     "warnings": [],
+     "overfit_reduction": 0.21719260296051238,
+     "overfit_loss": [
+      6.8353729248046875,
+      5.2567644119262695,
+      5.441125392913818,
+      5.202357769012451,
+      5.252720832824707,
+      5.057655334472656,
+      5.0731282234191895,
+      5.543703556060791,
+      5.1754865646362305,
+      5.307786464691162,
+      5.569068431854248
+     ],
+     "commit_gb_after": 29.4,
+     "c_free_gb_after": 13.4
+    }
+   ],
+   "decision": "pass"
+  },
+  "window_sigma_lr2p5e4": {
+   "cell": "window_sigma_lr2p5e4__f-10__s0",
+   "LR": 0.00025,
+   "INDICATOR_LR_MULT": 5.0,
+   "WINDOW_NORMALIZER": "window_sigma",
+   "PREFLIGHT": "block",
+   "runs": [
+    {
+     "attempt": 1,
+     "gate": {
+      "first": {
+       "commit_gb": 29.4,
+       "c_free_gb": 13.4
+      },
+      "second": {
+       "commit_gb": 29.4,
+       "c_free_gb": 13.4
+      }
+     },
+     "wall_s": 33.4,
+     "status": "done",
+     "cached": false,
+     "cached_parts": {
+      "knobs": true,
+      "maths": false
+     },
+     "key": "793af98c03b9fa8f4eb96d67cc3a79bc",
+     "exact_key": "exact-89a9e194b2cdb0faf9cf1fd8b539c599",
+     "maths_key": "maths-ef551e1801cd9663f2ceb48d8aaf9c13",
+     "n_violations": 0,
+     "n_warnings": 0,
+     "violations": [],
+     "warnings": [],
+     "overfit_reduction": 0.23540155660177292,
+     "overfit_loss": [
+      6.8353729248046875,
+      5.466248989105225,
+      5.3077192306518555,
+      5.51441764831543,
+      5.735922336578369,
+      5.47428560256958,
+      5.3027448654174805,
+      5.182216644287109,
+      5.189743995666504,
+      5.241374492645264,
+      5.247828006744385
+     ],
+     "commit_gb_after": 29.4,
+     "c_free_gb_after": 13.4
+    }
+   ],
+   "decision": "pass"
+  }
+ },
+ "verdict": "every configuration passes"
+}
