@@ -442,6 +442,7 @@ changes).
 | [NT-410](#nt-410) | P3 | bug | implementer-maths | todo | Close-only configs keep Grappler's arithmetic rewrite on: turn it off for every config, or pin the remaining sums (NT-337's findings) |
 | [NT-411](#nt-411) | P2 | bug | implementer-maths | todo | The engine test's two trainings of one scenario differ under load: cause not found (NT-337 criterion 4) |
 | [NT-412](#nt-412) | P3 | polish | implementer-maths | todo | lr-range v3 follow-ups: an inactive field in the band identity, a frozen weight at -0.0, accumulators across sweeps (NT-407's report) |
+| [NT-413](#nt-413) | P3 | bug | implementer | todo | Machine-stopped runs: a signal for a configuration the machine stops every time, one row per trial for raw readers, the runner's flag, a resume log (NT-399 batch follow-ups) |
 
 ## Items
 
@@ -7326,9 +7327,20 @@ changes).
 
 **A real census finding next to a persistent machine failure is dropped, and the run is called the machine's**
 
-- **status:** in-progress (2026-12-05 about 16:35): implemented with NT-400 and NT-401 on `nt-399` at 9730264c (code
-  1ba8c296; `implementer` 248k tokens, about 46 min; logs `runs/impl_logs/nt-399/`), **`qa` running**, one call for the
-  batch.
+- **status:** in-progress (2026-12-05 about 17:05): **`qa` PASS on 9730264c for NT-399, NT-400 and NT-401** (158k
+  tokens, about 33 min; `D:/Разобрать/nt/nt_qa/nt399_scratch/`), **merged a96a73e4**. The tests conflict with NT-337 was
+  resolved by keeping NT-337's bitwise rule. It is done once the merge batch (NT-337, NT-407, NT-399) passes its suites
+  and CI is green.
+  - QA's own evidence:
+    - NT-365's `gate_check.py` re-run unchanged: G2 and G3 keep the real finding; the other cases are identical apart
+      from a cache file name that hashes the code;
+    - two extra paths of its own pass;
+    - the new tests fail on the base, the same 11;
+    - fast suite 4267 passed, 1 skipped.
+  - QA judged the `merge_results` change right and safe, and the literal re-run correct. Its two P3 notes went into
+    NT-413.
+  - Implemented (2026-12-05 about 16:35) with NT-400 and NT-401 on `nt-399` at 9730264c (code 1ba8c296; `implementer`
+    248k tokens, about 46 min; logs `runs/impl_logs/nt-399/`).
   - The implementer reports every criterion met:
     - the new tests fail on the base, 11 of 13; the other 2 are the controls;
     - QA's own `gate_check.py` on the new tree: G2 and G3 keep the real finding beside the machine's failure; G1, G1w,
@@ -7354,8 +7366,9 @@ changes).
 
 **The stability harness counts a case the machine stopped as a verdict**
 
-- **status:** in-progress (2026-12-05 about 15:45): in NT-399's batch (`nt-399`). Filed 2026-12-05 by the lead, from
-  `qa` on NT-365.
+- **status:** in-progress (2026-12-05 about 17:05): `qa` PASS and merged with NT-399's batch (a96a73e4); done with
+  the batch's suites and CI (see NT-399). Started 2026-12-05 about 15:45 in NT-399's batch. Filed 2026-12-05 by the
+  lead, from `qa` on NT-365.
 - **priority / type / role:** P2 / bug / implementer; QA: `qa`
 - **area:** `src/neural_trade/experiments/stability.py` (`NON_VERDICT_ERRORS`, about line 90), tests
 - **why:** QA of NT-365. A harness case stopped by a `PreflightError` with `infrastructure_error: true` counts as a
@@ -7368,8 +7381,9 @@ changes).
 
 **A screen trial the machine blocked stays recorded, so a resume never re-runs it**
 
-- **status:** in-progress (2026-12-05 about 15:45): in NT-399's batch (`nt-399`). Filed 2026-12-05 by the lead, from
-  the NT-365 implementer and its `qa`.
+- **status:** in-progress (2026-12-05 about 17:05): `qa` PASS and merged with NT-399's batch (a96a73e4); done with
+  the batch's suites and CI (see NT-399). Started 2026-12-05 about 15:45 in NT-399's batch. Filed 2026-12-05 by the
+  lead, from the NT-365 implementer and its `qa`.
 - **priority / type / role:** P2 / bug / implementer; QA: `qa`
 - **area:** `src/neural_trade/experiments/screen.py` (`run_trial`, about line 1532, and `_merged_existing_keys`), tests
 - **why:** a trial blocked by a persistent machine failure is written `passed: false` like any blocked row, and a resume
@@ -7737,6 +7751,31 @@ changes).
      logits (the updates round away), so it rests on the spy test that pins the LR variable at +0.0. Keep that test,
      and say so in the check's docstring.
 - **source:** NT-407's report (2026-12-05), "Found, not done" 1, 4 and 5; qa-deep on NT-407.
+
+### NT-413
+
+**Machine-stopped runs: a signal for a configuration the machine stops every time, one row per trial for raw readers, the runner's flag, a resume log (NT-399 batch follow-ups)**
+
+- **status:** todo (filed 2026-12-05 by the lead, from the NT-399 batch's implementer and its `qa`; QA: `qa`)
+- **priority / type / role:** P3 / bug / implementer
+- **area:** `src/neural_trade/experiments/screen.py`, `src/neural_trade/experiments/stability.py`,
+  `src/neural_trade/experiments/runner.py`, `src/neural_trade/training/preflight.py`, tests
+- **depends on:** NT-399, NT-400, NT-401
+- **why and acceptance, per point:**
+  1. (`qa`.) A configuration whose own census runs out of memory every time, a very large model for example, is
+     classified as the machine's on every attempt. The screen re-runs it on every resume and never records it done,
+     and the harness never makes it a verdict. Count repeated machine stops per trial or case, and after the second one
+     record an outcome of its own ("stopped by the machine twice") that the reader sees; a test.
+  2. (`qa`.) `results.jsonl` can now hold two rows with one `trial_key`. A raw reader that skips `merge_results` counts
+     the trial twice; today only `scripts/presentation/extract.py:258` and `extract_math.py:56` read raw rows, of old
+     screens. State it in the file's documented format, or make raw readers go through `merge_results`.
+  3. (The implementer.) The runner's `result.json` error carries no `infrastructure_error` key, so the harness relies on
+     `preflight.json` or the message text. Add the flag in `experiments/runner.py` from `exc.record`; a test.
+  4. (The implementer.) `run_screen` logs how many machine-blocked rows a resume will re-run.
+  5. (The implementer.) On the census failure path, a finished maths judgement is kept but not cached, so the next run
+     computes it again. Keep "a failed census is never cached" unless the item shows that caching the maths entry is
+     safe; record the choice.
+- **source:** the NT-399 batch's implementer report and `qa` (2026-12-05).
 
 ## Done log
 
