@@ -22,11 +22,33 @@ ap.add_argument("--parallel", type=int, default=2)
 ap.add_argument("--dgru", type=int, default=1)
 ap.add_argument("--start", type=int, default=0)
 ap.add_argument("--script", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "diag_val.py"))
+ap.add_argument("--guard-gb", type=float, default=60.0,
+                help="before each launch, wait while the commit charge is above this or C: has under 10 GB free")
 a = ap.parse_args()
 os.makedirs(a.outdir, exist_ok=True)
+GUARD = ("$os = Get-CimInstance Win32_OperatingSystem; "
+         "[math]::Round(($os.TotalVirtualMemorySize - $os.FreeVirtualMemory) / 1MB, 1).ToString("
+         "[Globalization.CultureInfo]::InvariantCulture) + ' ' + "
+         "[math]::Round((Get-PSDrive C).Free / 1GB, 1).ToString([Globalization.CultureInfo]::InvariantCulture)")
+
+
+def wait_for_memory():
+    """The machine rule (RUNBOOK "Traps on this machine"): do not add a process while the commit charge is high or C:
+    is nearly full (the page file grows into C:)."""
+    while True:
+        try:
+            commit, free_c = (float(x) for x in subprocess.run(["powershell", "-NoProfile", "-Command", GUARD],
+                                                               capture_output=True, text=True).stdout.split())
+        except ValueError:
+            return
+        if commit <= a.guard_gb and free_c >= 10.0:
+            return
+        print(f"   waiting: commit {commit} GB, C: {free_c} GB free", flush=True)
+        time.sleep(30)
 
 
 def one(i):
+    wait_for_memory()
     out = os.path.join(a.outdir, f"run_{i:02d}.json")
     t = time.time()
     p = subprocess.run([sys.executable, a.script, out, "--dgru", str(a.dgru)], capture_output=True, text=True,
