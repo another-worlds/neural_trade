@@ -433,7 +433,7 @@ changes).
 | [NT-401](#nt-401) | P2 | bug | implementer | done | A screen trial the machine blocked stays recorded, so a resume never re-runs it |
 | [NT-402](#nt-402) | P3 | bug | implementer | todo | Preflight infrastructure follow-ups from NT-365's QA (P3) |
 | [NT-403](#nt-403) | P2 | bug | implementer-maths | todo | The discovered-indicators view draws ADX, DMI, MFI and OBV with the soft gates' sharpness in the wrong units |
-| [NT-404](#nt-404) | P2 | research | experimenter-maths | in-progress | lr_range_v3: an indicator sweep with the main group frozen and a noise rule, before any LR band warns (D-086) |
+| [NT-404](#nt-404) | P2 | research | experimenter-maths | done | lr_range_v3: an indicator sweep with the main group frozen and a noise rule, before any LR band warns (D-086) |
 | [NT-405](#nt-405) | P3 | polish | implementer | todo | The hub's experiment cards: follow-ups from NT-389's QA (P3) |
 | [NT-406](#nt-406) | P3 | polish | implementer | done | NT-369's bound wording: state the float32 term at a non-zero input level (P3) |
 | [NT-407](#nt-407) | P2 | feature | implementer-maths | done | lr-range: the other group frozen, an inference-mode curve and the v3 band rule; a band identity that survives new Config fields (NT-404's code) |
@@ -443,7 +443,7 @@ changes).
 | [NT-411](#nt-411) | P2 | bug | implementer-maths | todo | The engine test's two trainings of one scenario differ under load: cause not found (NT-337 criterion 4) |
 | [NT-412](#nt-412) | P3 | polish | implementer-maths | todo | lr-range v3 follow-ups: an inactive field in the band identity, a frozen weight at -0.0, accumulators across sweeps (NT-407's report) |
 | [NT-415](#nt-415) | P1 | bug | experimenter | in-progress | The Binance timed layout's epoch takes about 30-40% longer than on 2026-12-01: attribute it (D-018) |
-| [NT-414](#nt-414) | P2 | bug | implementer-maths | in-progress | The lr-range frozen check counts a metric's counter as a frozen variable: a sweep with a guard-zeroed step reads `frozen_moved` |
+| [NT-414](#nt-414) | P2 | bug | implementer-maths | done | The lr-range frozen check counts a metric's counter as a frozen variable: a sweep with a guard-zeroed step reads `frozen_moved` |
 | [NT-413](#nt-413) | P3 | bug | implementer | todo | Machine-stopped runs: a signal for a configuration the machine stops every time, one row per trial for raw readers, the runner's flag, a resume log (NT-399 batch follow-ups) |
 
 ## Items
@@ -7454,9 +7454,9 @@ changes).
 
 **lr_range_v3: an indicator sweep with the main group frozen and a noise rule, before any LR band warns (D-086)**
 
-- **status:** in-progress (2026-12-05 about 21:45): **qa-deep PASS on 0ee8ad42 (262k tokens, about 59 minutes; `D:/Разобрать/nt/nt_qa/nt404_qa_scratch/`)** on every criterion, NT-414's included; **merged
-  13b582ef**, with the lead's follow-ups in 335b899e. It is done once the fast suite on the merged head passes and CI is
-  green.
+- **status:** done (2026-12-05: qa-deep PASS on 0ee8ad42; merged 13b582ef, with the lead's follow-ups in 335b899e; the lead's fast suite on 00cba27d: 4364 passed, 1 skipped, ruff clean; CI green on 00cba27d, run 47552106217). The band file `configs/lr_bands_v2.yaml` (a0967b09) is live: today's
+  defaults get no warning from it. Was: in-progress (2026-12-05 about 21:45): **qa-deep PASS on 0ee8ad42** (262k tokens,
+  about 59 minutes; `D:/Разобрать/nt/nt_qa/nt404_qa_scratch/`) on every criterion, NT-414's included.
   - QA's own evidence:
     - its own re-derivation from the SPEC's text (`rederive.py`): every status, edge, `k_min` and `k_diverge` of the 24
       sweeps matches, with 0 mismatches; `L*` 6.30957344480193e-4 is bit-equal; j(12) = 3 at level 79/4096;
@@ -7924,8 +7924,7 @@ changes).
 
 **The lr-range frozen check counts a metric's counter as a frozen variable: a sweep with a guard-zeroed step reads `frozen_moved`**
 
-- **status:** in-progress (2026-12-05 about 21:45): **qa-deep PASS on 0ee8ad42 (262k tokens, about 59 minutes; `D:/Разобрать/nt/nt_qa/nt404_qa_scratch/`)**, with NT-404; **merged 13b582ef** through `nt-404`. It is
-  done once the fast suite on the merged head passes and CI is green. Test 9's deterministic GPU re-run on this code
+- **status:** done (2026-12-05: qa-deep PASS on 0ee8ad42; merged 13b582ef, with the lead's follow-ups in 335b899e; the lead's fast suite on 00cba27d: 4364 passed, 1 skipped, ruff clean; CI green on 00cba27d, run 47552106217; merged through `nt-404`). Test 9's deterministic GPU re-run on this code
   equals the stored run bit for bit (NT-404).
   - (2026-12-05 about 20:30) **Implemented** with NT-404 point 3 on `nt-414` (code ecc3b4c6;
   head d4aa6024 adds logs only). `implementer-maths` used 544k tokens, 146 tool calls and about 62 minutes; logs are in

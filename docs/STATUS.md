@@ -8,7 +8,8 @@ NT-414 with NT-404 point 3, and NT-408's SPEC, are running)._
 
 - **Branch** `remediation/plan` (master untouched at 7002a71; D-054). **Working copy `D:/Разобрать/nt/neural_trade`**: the
   editable install points at the deleted `D:/nt` path, so every command sets `PYTHONPATH=<checkout>/src` (question A).
-- **CI:** green on 53dbc7f7 (run 47531779827), the condensed STATUS and the hub; green on 7e0b4030 (run 47530260737);
+- **CI:** green on 00cba27d (run 47552106217), with NT-404 and NT-414 merged; green on 53dbc7f7 (run 47531779827), the
+  condensed STATUS and the hub; green on 7e0b4030 (run 47530260737);
   green on d2122560 (run 47523345146), with the merge batch of NT-337, NT-407 and NT-399/400/401; green on 44332dfe (run
   47504944822), with nt107_nt395_s2 merged. Since NT-374 the tests run in five shards, 10.7-17.3 minutes against 31-57 before.
 - **The last merge batch's suites,** on a96a73e4, whose code equals d2122560: fast 4315 passed, 1 skipped;
@@ -84,7 +85,9 @@ NT-414 with NT-404 point 3, and NT-408's SPEC, are running)._
 - **Machine:** C: fell to 0.2 GB free twice (10:34 and 12:24), when a GPU run, suites at `-n 8` and a preflight subprocess
   reached 84.6 and 90 GB of commit. Full suites now start only below 35 GB of commit (RUNBOOK "Traps on this machine",
   CLAUDE.md). Question M corrected: the commit limit grows with the page file to 95-98 GB.
-- **Filed:** NT-390 to NT-414.
+- **NT-404 and NT-414, done:** qa-deep PASS on 0ee8ad42, merged 13b582ef, CI green on 00cba27d. The LR band of today's
+  defaults is live (`configs/lr_bands_v2.yaml`): no warning on today's LRs.
+- **Filed:** NT-390 to NT-415.
 - **GPU:** NT-107 2.41 GPU-h (the stage-2 screen, with NT-395); NT-408 130.0 min (the stage-2 LR screen); NT-404
   49.6 min (lr_range_v3, test 9's re-run included); NT-329 16.2 min (lr_range_v2).
 - **Agent ledger** (harness tokens of the resumed or new runs; each item's BACKLOG line has its own): NT-385's qa-deep 312k; NT-369's implementer-maths 590k
@@ -105,8 +108,6 @@ NT-414 with NT-404 point 3, and NT-408's SPEC, are running)._
   - NT-415's timing run (`experimenter`, from about 23:35, at most 60 GPU-minutes) on a quiet machine: the timed
     layout's epoch is about 30-40% longer than on 2026-12-01, and the run tests today's code with the monitor on and
     off against 006d0d20's code. ЕКБ and the Tashkent session agreed to run nothing meanwhile;
-  - CI on 00cba27d (the merge of NT-404 and NT-414). The lead's fast suite on it passed: 4364 passed, 1 skipped; ruff
-    clean;
   - then qa-deep on NT-408's REPORT (3e32e262 on `nt-408`).
 - **Corrections:** NT-408's screen started at 20:39:46 (its driver log), and the qa-deep call on NT-404 started at about
   20:43. The lead had written "about 21:12" and "about 21:15", and told the other sessions 21:10, without checking the
@@ -244,5 +245,4 @@ Not questions: the readings in D-073, D-074 and D-077 are the lead's, and the ow
    - NT-415 (P1): the epoch time on the timed layout (a timing run, then a fix or a bisection);
    - NT-356, `grad_share_*` thresholds on probe-on runs (read NT-373 first);
    - NT-396 after question B; NT-336 and NT-355's timing after question G.
-3. **Lead:** on CI green for 00cba27d, NT-404 and NT-414 are done. After NT-415's run, qa-deep on NT-408, then its merge
-   and its hub card; then the handoff. NT-319 and NT-347 are the lead's own P2 items.
+3. **Lead:** after NT-415's run, qa-deep on NT-408, then its merge and its hub card; then the handoff. NT-319 and NT-347 are the lead's own P2 items.
