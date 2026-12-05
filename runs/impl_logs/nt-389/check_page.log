@@ -1,0 +1,36 @@
+605892a91d0d945b84c42e1749fadaa57f3f1a0e
+docs/hub/check_page.py docs/hub/out/hub.html at 2026-12-05T07:39:48
+1. text budget, profile hub (words <= 150, charts >= 2, visual share >= 0.35), at 1440 px:
+   s1   words   50  charts  3  visual share 0.43  height 742
+   s2   words   56  charts  2  visual share 0.40  height 629
+   s11  words   66  charts  9  visual share 0.58  height 1724
+   s4   words   56  charts  3  visual share 0.51  height 750
+   s5   words   47  charts  2  visual share 0.44  height 864
+   s6   words   61  charts  5  visual share 0.37  height 1292
+   s8   words  102  charts  4  visual share 0.53  height 1551
+   s10  words  109  charts  2  visual share 0.38  height 1260
+   PASS
+2. one value per count key (data-k) across modules and widths:
+   dlog       '0' (2 places)
+   done_since '5' (2 places)
+   exp        '3' (18 places)
+   inprog     '4' (4 places)
+   live       '10' (34 places)
+   miles      '1/6' (18 places)
+   relay      '4 · 6' (16 places)
+   stop       '6' (6 places)
+   PASS
+3. no horizontal overflow at 390 px: PASS
+4. no console error or page error at 1440 and 390 px: PASS
+5. basics: shared documents linked ['План и история', 'Стек', 'Холст']; disabled modules ['Исследованияфаза P2', 'Моделифаза P2', 'Все проектыфаза P3']; built modules ['s1', 's2', 's11', 's4', 's5', 's6', 's8', 's10']; top bar 'собрано 5 декабря из коммита 605892a9'; concept badge absent
+   PASS
+6. since the last visit, by item ids (criterion 2):
+   handoff 8d2e97d8 (2026-12-04): done since then ['NT-365', 'NT-381', 'NT-385', 'NT-388', 'NT-398']
+   first visit: 'с последней передачи смены, 4 декабря', count 5; stored keys ['nt_hub_last_visit', 'nt_hub_seen_done']
+   stored visit 2026-11-28 that saw all but ['NT-388', 'NT-398']: 'с прошлого визита, 28 ноября', count 2; reload: 'с прошлого визита, 28 ноября', count 2
+   storage blocked: 'с последней передачи смены, 4 декабря', count 5; page errors none
+   PASS
+7. the page is in Russian: no run of 3+ Latin words in 3540 visible texts and tips at 1440 and 390 px: PASS
+8. experiments: model [('nt398_hour_holds_s1', 3), ('nt388_big_moves_s1', 2), ('vol_sizing_s1', 1)]; cards shown ['Удержание часами по сигналам цены', 'Редкие сделки на больших движениях', 'Размер позиции по прогнозу разброса']; thumbnails (natural, shown px) [[1620, 501], [1620, 501], [1620, 501]]; charts 6; full size [(True, 1620), (True, 1620), (True, 1620)]
+   PASS
+RESULT: PASS, every check

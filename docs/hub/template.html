@@ -96,12 +96,27 @@ abbr.gl{text-decoration:none;border-bottom:1px dotted #9fb0ff;cursor:help}
 .cd.run{border-color:#5566c0}
 .cd i{display:block;font-style:normal;color:#b7c2da;font-size:11.5px;margin-top:2px}
 .rlist h4{margin:10px 0 6px;font-size:13px;color:#fff}.rlist h4:first-child{margin-top:0}
+/* «Эксперименты» (NT-389): one card per study; the figure is a thumbnail that opens full size in the lightbox */
+.xh{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;margin-bottom:10px}
+.xh .xn{font:600 11.5px/1 var(--mono);color:#cfd6ff;background:#2a3460;border-radius:999px;padding:4px 8px;white-space:nowrap}
+.xh b{font-size:16px;color:#fff}
+.xg{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:14px;align-items:start}
+.thumb{display:block;width:100%;padding:0;border:1px solid #33427a;border-radius:10px;background:#0b1330;cursor:zoom-in;overflow:hidden}
+.thumb img{display:block;width:100%;height:auto;max-height:400px;object-fit:contain}
+.thumb:focus-visible{outline:2px solid #8ab6ff}
+.lb{position:fixed;inset:0;z-index:60;background:rgba(4,7,18,.92);display:none;overflow:auto;padding:16px}
+.lb.on{display:block}
+.lb figure{margin:0 auto;max-width:min(1620px,100%)}
+.lb img{display:block;max-width:100%;height:auto;margin:0 auto;border-radius:8px;background:#fff}
+.lb figcaption{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:var(--text2);font-size:13px;margin:8px 0}
+.lb figcaption a{color:#9fb0ff}
+.lb button{margin-left:auto;font:600 13px var(--mono);color:#fff;background:#2a3460;border:1px solid #5566c0;border-radius:8px;padding:5px 10px;cursor:pointer}
 @media (max-width:700px){
   .app{grid-template-columns:1fr}
   .rail{display:none}
   .topbar{padding:10px 14px}.docl{margin-left:0}
   .scr{padding:14px 14px 22px}
-  .g2,.g2.w11,.g2.w21,.g2.w12,.opts{grid-template-columns:1fr}
+  .g2,.g2.w11,.g2.w21,.g2.w12,.opts,.xg{grid-template-columns:1fr}
   .g4{grid-template-columns:repeat(2,minmax(0,1fr))}
   .kpi .kb{font-size:21px}
   .pnav{display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px 10px;border-bottom:1px solid var(--line);background:rgba(9,14,32,.85)}
@@ -133,6 +148,7 @@ abbr.gl{text-decoration:none;border-bottom:1px dotted #9fb0ff;cursor:help}
   </div>
 </div>
 <div class="tip" id="tip"></div>
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Картинка опыта целиком"><figure><figcaption><span id="lbcap"></span><a id="lborig" target="_blank" rel="noopener">оригинал ↗</a><button type="button" id="lbx">закрыть ×</button></figcaption><img id="lbimg" alt=""></figure></div>
 <script>
 const DATA = /*__DATA__*/{};
 (function(){
@@ -200,12 +216,14 @@ const stateOf = f => isStop(f) ? "stop" : (f.status === "in-progress" ? "run" : 
 const inProg = F.filter(f => stateOf(f) === "run").length, stopN = F.filter(isStop).length;
 const firstDone = BL.done_recent.reduce((a, x) => (!a || x.date < a) ? x.date : a, null);
 const doneSince = LAST.ids.length;
+// the experiment cards (NT-389): model.experiments, newest first; numbers read from each study's results file at build time
+const XP = M.experiments || [], FIGS = DATA.figs || {};
 
 // ---- the modules: built ones, and the ones of later phases, shown disabled with the reason
 const MODS = [
   ["Мой стол", [["s1", "Стол владельца", () => [live.length, true, "live"]]]],
   ["Эстафеты", [["s2", "Задачи", () => [inProg + " · " + stopN, false, "relay"]], ["s3", "Исследования", "P2"],
-                 ["s4", "Решения", () => [live.length, true, "live"]]]],
+                 ["s11", "Эксперименты", () => [XP.length, false, "exp"]], ["s4", "Решения", () => [live.length, true, "live"]]]],
   ["Состояние", [["s5", "Цели и вехи", () => [M.milestones.filter(m => m.done).length + "/" + M.milestones.length, false, "miles"]],
                  ["s6", "Здоровье и ресурсы", () => ["", false]]]],
   ["Знания", [["s7", "Модели", "P2"], ["s8", "Команда и правила", () => ["", false]], ["s10", "Новичку", () => ["", false]]]],
@@ -640,9 +658,63 @@ function s10(el){
     V.tip(a, `<b>${esc(pth)}</b><br>${esc(d)}<br>ссылка на коммит сборки`); });
 }
 
-const SCREENS = {s1, s2, s4, s5, s6, s8, s10};
+// ---- «Эксперименты» (NT-389, D-084 reading 2): a card per study, one picture and its material line
+const XV = {lead: [K.good, "◆", "зацепка"], win: [K.good, "✓", "победа"], stopped: [K.queue, "■", "остановлен"], reversed: [K.bad, "▲", "обратный эффект"]};
+const STAGE = {1: "отсев на ЦП", 2: "короткий отсев на GPU", 3: "подтверждение", 4: "проверка на отложенных месяцах"};
+const XM = {sharpe: ["чистый Шарп", 1, 2, ""], pnl: ["доход за блок, %", 100, 2, "%"]};
+const sg = (x, d) => (x > 0 ? "+" : x < 0 ? "−" : "") + ru(Math.abs(x), d);
+const costRu = c => c ? `${c} б.п. на сторону` : "без издержек";
+// intervals of the headline arm and buy-and-hold, at each cost; every value labelled, its key path in the tip
+function xChart(el, e, metric){
+  const [title, sc, d, unit] = XM[metric], rh = 22, gh = 18, top = 22, L = e.lines;
+  const v = V.svg(el, top + L.length * (gh + 2 * rh) + 22), W = v.W, lw = Math.min(150, Math.round(W * 0.34)), x0 = lw + 8, x1 = W - 56;
+  const vals = L.flatMap(l => ["arm", "benchmark"].flatMap(w => [l[w][metric].lo, l[w][metric].hi])).map(x => x * sc).concat([0]);
+  const lo = Math.min(...vals), hi = Math.max(...vals), pad = (hi - lo) * 0.06 || 1, X = x => x0 + (x * sc - lo + pad) / (hi - lo + 2 * pad) * (x1 - x0);
+  V.T(v, 0, 13, title, {fs: 12.5, fw: 700, c: K.ink});
+  const yb = top + L.length * (gh + 2 * rh);
+  V.s("line", {x1: X(0), x2: X(0), y1: top, y2: yb, stroke: K.mute, "stroke-width": 1.2}, v);
+  V.T(v, X(0), yb + 15, "0", {a: "middle", fs: 11, c: K.mute});
+  L.forEach((l, gi) => { const gy = top + gi * (gh + 2 * rh);
+    V.T(v, 0, gy + 13, costRu(l.cost_bps), {fs: 11.5, fw: 600, c: K.ink2});
+    ["arm", "benchmark"].forEach((w, k) => { const r = l[w][metric], cy = gy + gh + k * rh + rh / 2, g = V.s("g", null, v), col = w === "arm" ? K.run : K.mute;
+      V.s("rect", {x: 0, y: cy - rh / 2, width: W, height: rh, fill: "transparent"}, g);
+      V.T(g, 10, cy + 4, V.cut(w === "arm" ? e.arm.name : e.benchmark.ru, lw - 10, 12), {fs: 12, c: w === "arm" ? K.ink : K.ink2, fw: w === "arm" ? 600 : 400});
+      V.s("line", {x1: X(r.lo), x2: X(r.hi), y1: cy, y2: cy, stroke: col, "stroke-width": 2.5, "stroke-linecap": "round"}, g);
+      V.s("circle", {cx: X(r.est), cy, r: 5, fill: col, stroke: K.surf, "stroke-width": 2}, g);
+      const tx = X(r.hi) + 6 <= W - 46 ? X(r.hi) + 6 : X(r.lo) - 6;
+      V.T(g, tx, cy + 4, sg(r.est * sc, d) + unit, {a: tx < X(r.lo) ? "end" : "start", fs: 11.5, fw: 600, c: K.ink});
+      V.tip(g, `<b>${esc(w === "arm" ? e.arm.name : e.benchmark.ru)}</b> · ${esc(w === "arm" ? e.arm.ru : e.benchmark.name)}<br>${costRu(l.cost_bps)}: ${title} ${sg(r.est * sc, d)}${unit} ` +
+        `[${sg(r.lo * sc, d)}; ${sg(r.hi * sc, d)}]<br>отрезок — интервал из отчёта опыта<br>из ${esc(e.results.split("/").pop())}: ${r.paths.map(esc).join("<br>")}`); }); });
+  return v; }
+function s11(el){
+  const lead = XP.filter(e => e.verdict === "lead" || e.verdict === "win").length, top = XP.length ? Math.max(...XP[0].lines.map(l => l.cost_bps)) : 0;
+  const lose = XP.filter(e => { const l = e.lines.find(x => x.cost_bps === top); return l && l.arm.sharpe.est < 0; }).length;
+  el.innerHTML = HD("эксперименты", "Эксперименты", "по одной карточке: картинка и денежная строка") +
+  HL(`опытов <span data-k="exp" data-v="${XP.length}">${XP.length}</span>, с зацепкой или победой ${lead}`, top ? `при ${costRu(top)} в минусе ${lose} из ${XP.length}` : "") +
+  PN("Воронка: где остановился каждый опыт", "fun11", SRC("docs/OPERATING_MODEL.md", "правило")) +
+  XP.map((e, i) => { const [col, sym, word] = XV[e.verdict];
+    return `<section class="pn"><div class="xh"><span class="xn">опыт ${e.seq}${e.date ? " · " + dd(e.date) : ""}</span><b>${esc(e.title)}</b>
+      <span class="rule"><i>${e.stage}</i>${STAGE[e.stage]}</span><span class="rule" id="xv${i}" style="border-color:${col}"><i style="color:${col}">${sym}</i>${word}</span>
+      ${e.item ? item(e.item) : ""}${SRC(e.report, "отчёт")}</div>
+      <div class="xg"><button type="button" class="thumb" data-i="${i}" aria-label="Открыть картинку целиком: ${esc(e.title)}">${FIGS[e.study] ? `<img src="${FIGS[e.study].src}" alt="${esc(e.title)}" width="${FIGS[e.study].w}" height="${FIGS[e.study].h}">` : ""}</button>
+        <div class="col"><div id="xs${i}" class="vzbox"></div><div id="xp${i}" class="vzbox"></div></div></div></section>`; }).join("");
+  V.chevrons($("#fun11"), [1, 2, 3, 4].map(s => { const here = XP.filter(e => e.stage === s);
+    return {name: `${s} · ${STAGE[s]}`, role: `опытов: ${here.length}`, color: here.length ? K.run : K.off, me: here.length > 0,
+      tip: `<b>Этап ${s}: ${STAGE[s]}</b>` + (here.map(e => `<br>${XV[e.verdict][1]} ${esc(e.title)} — ${XV[e.verdict][2]}`).join("") || "<br>опытов нет")}; }), {hh: 46});
+  XP.forEach((e, i) => { xChart($("#xs" + i), e, "sharpe"); xChart($("#xp" + i), e, "pnl");
+    V.tip($("#xv" + i), `<b>${XV[e.verdict][2]}</b><br>${esc(e.reason)}`); });
+  el.querySelectorAll(".thumb").forEach(b => b.addEventListener("click", () => openFig(XP[+b.dataset.i])));
+}
+function openFig(e){ const f = FIGS[e.study]; if (!f) return;
+  $("#lbimg").src = f.src; $("#lbimg").alt = e.title; $("#lbcap").textContent = e.title; $("#lborig").href = GH + e.figure;
+  $("#lb").classList.add("on"); $("#lbx").focus(); }
+function closeFig(){ $("#lb").classList.remove("on"); $("#lbimg").removeAttribute("src"); }
+$("#lb").addEventListener("click", ev => { if (ev.target === $("#lb") || ev.target.id === "lbx") closeFig(); });
+addEventListener("keydown", ev => { if (ev.key === "Escape" && $("#lb").classList.contains("on")) closeFig(); });
+
+const SCREENS = {s1, s2, s4, s5, s6, s8, s10, s11};
 function route(){ const id = (location.hash.slice(1) || "s1").split(":")[0], key = SCREENS[id] ? id : "s1";
-  shell(key); SCREENS[key]($("#screen")); glossify($("#screen")); }
+  closeFig(); shell(key); SCREENS[key]($("#screen")); glossify($("#screen")); }
 addEventListener("hashchange", () => { route(); window.scrollTo({top: 0}); }); route();
 let rz = 0, rw = innerWidth; addEventListener("resize", () => { if (innerWidth === rw) return; rw = innerWidth; clearTimeout(rz); rz = setTimeout(route, 180); });
 })();

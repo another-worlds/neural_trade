@@ -8,6 +8,7 @@
 - docs/hub/content.py (the Russian texts of the questions, the network passports), docs/hub/roles.json,
   docs/hub/delegation.json and its log;
 - `git ls-files runs` (run directories per week) and `git rev-parse HEAD` (the build commit);
+- the experiment cards `runs/experiments/*/card.json` with their studies' results files and REPORTs (cards.py, NT-389);
 - .claude/agent_ledger.jsonl when it exists (it is local and gitignored; absent in CI, and the model says so).
 
 `validate(model)` checks every record against its JSON Schema (draft 2020-12, docs/hub/schema/) and returns the errors;
@@ -48,6 +49,7 @@ KINDS = {
     "ledger": ("ledger_row", True),
     "model_table": ("model_row", True),
     "facts": ("facts", False),
+    "experiments": ("experiment", True),
 }
 
 RECENT_DAYS = 14   # backlog["done_recent"]: items done in this many days before the STATUS date
@@ -645,6 +647,7 @@ def build_model(repo_root=REPO):
     sha = git(root, "rev-parse", "--short=8", "HEAD").strip()
     recent_from = (date.fromisoformat(status_date(status)) - timedelta(days=RECENT_DAYS)).isoformat()
     agents = sorted(p.relative_to(root).as_posix() for p in (root / ".claude" / "agents").glob("*.md"))
+    exps = _load("hub_cards", root / "docs" / "hub" / "cards.py").load(root)   # fails the build on a bad card (NT-389)
     return {
         "meta": {"sha": sha, "date": today.isoformat(), "generator": "docs/hub/model.py",
                  "sources": {
@@ -664,7 +667,9 @@ def build_model(repo_root=REPO):
                      "ledger": ["docs/STATUS.md"],
                      "model_table": ["docs/OPERATING_MODEL.md"],
                      "facts": ["docs/STATUS.md", "docs/DECISIONS.md", "configs/default.yaml",
-                               "docs/hub/data/backlog_items.json"]}},
+                               "docs/hub/data/backlog_items.json"],
+                     "experiments": sorted({x for e in exps for x in (e["card"], e["results"], e["report"])})
+                     or ["runs/experiments/*/card.json"]}},
         "questions": qs,
         "decisions": decisions(dec),
         "milestones": milestones(road, items),
@@ -690,6 +695,7 @@ def build_model(repo_root=REPO):
         "ledger": ledger,
         "model_table": model_table(opm),
         "facts": facts(root, status, dec, items),
+        "experiments": exps,
     }
 
 
@@ -769,7 +775,7 @@ def main(argv=None):
     write(model)
     print(f"{OUT.relative_to(REPO).as_posix()}: {len(model['questions'])} questions, {len(model['decisions'])} decisions, "
           f"{len(model['milestones'])} milestones, {len(model['flight'])} in flight, {len(model['raid'])} RAID, "
-          f"{len(model['roles'])} roles, {len(model['tolerances'])} tolerances, agent ledger "
+          f"{len(model['roles'])} roles, {len(model['tolerances'])} tolerances, {len(model['experiments'])} experiment cards, agent ledger "
           f"{model['agent_calls']['source']}; valid")
     return 0
 

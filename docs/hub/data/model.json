@@ -1,6 +1,6 @@
 {
  "meta": {
-  "sha": "64c3fb63",
+  "sha": "605892a9",
   "date": "2026-12-05",
   "generator": "docs/hub/model.py",
   "sources": {
@@ -75,6 +75,17 @@
     "docs/DECISIONS.md",
     "configs/default.yaml",
     "docs/hub/data/backlog_items.json"
+   ],
+   "experiments": [
+    "runs/experiments/nt388_big_moves_s1/REPORT.md",
+    "runs/experiments/nt388_big_moves_s1/card.json",
+    "runs/experiments/nt388_big_moves_s1/results.json",
+    "runs/experiments/nt398_hour_holds_s1/REPORT.md",
+    "runs/experiments/nt398_hour_holds_s1/card.json",
+    "runs/experiments/nt398_hour_holds_s1/results.json",
+    "runs/experiments/vol_sizing_s1/REPORT.md",
+    "runs/experiments/vol_sizing_s1/card.json",
+    "runs/experiments/vol_sizing_s1/results.json"
    ]
   }
  },
@@ -3380,318 +3391,12 @@
   }
  ],
  "agent_calls": {
-  "source": "present",
+  "source": "absent",
   "file": ".claude/agent_ledger.jsonl",
-  "with_session": 362,
-  "without_session": 3,
-  "note": "считаются только вызовы с номером сессии; записи без него — ручной запуск хука, их 3",
-  "calls": [
-   {
-    "day": "2026-10-06",
-    "agent_type": "Explore",
-    "n": 3
-   },
-   {
-    "day": "2026-10-06",
-    "agent_type": "experimenter",
-    "n": 2
-   },
-   {
-    "day": "2026-10-06",
-    "agent_type": "implementer",
-    "n": 23
-   },
-   {
-    "day": "2026-10-06",
-    "agent_type": "qa",
-    "n": 18
-   },
-   {
-    "day": "2026-10-06",
-    "agent_type": "qa-deep",
-    "n": 5
-   },
-   {
-    "day": "2026-10-07",
-    "agent_type": "experimenter",
-    "n": 1
-   },
-   {
-    "day": "2026-10-07",
-    "agent_type": "implementer",
-    "n": 9
-   },
-   {
-    "day": "2026-10-07",
-    "agent_type": "qa",
-    "n": 5
-   },
-   {
-    "day": "2026-10-07",
-    "agent_type": "qa-deep",
-    "n": 2
-   },
-   {
-    "day": "2026-10-08",
-    "agent_type": "Explore",
-    "n": 1
-   },
-   {
-    "day": "2026-10-08",
-    "agent_type": "experimenter",
-    "n": 3
-   },
-   {
-    "day": "2026-10-08",
-    "agent_type": "implementer",
-    "n": 15
-   },
-   {
-    "day": "2026-10-08",
-    "agent_type": "qa",
-    "n": 4
-   },
-   {
-    "day": "2026-10-08",
-    "agent_type": "qa-deep",
-    "n": 5
-   },
-   {
-    "day": "2026-10-09",
-    "agent_type": "Plan",
-    "n": 1
-   },
-   {
-    "day": "2026-10-09",
-    "agent_type": "implementer",
-    "n": 10
-   },
-   {
-    "day": "2026-10-10",
-    "agent_type": "implementer",
-    "n": 4
-   },
-   {
-    "day": "2026-10-11",
-    "agent_type": "experimenter",
-    "n": 2
-   },
-   {
-    "day": "2026-10-11",
-    "agent_type": "implementer",
-    "n": 20
-   },
-   {
-    "day": "2026-10-13",
-    "agent_type": "experimenter",
-    "n": 1
-   },
-   {
-    "day": "2026-10-13",
-    "agent_type": "implementer",
-    "n": 27
-   },
-   {
-    "day": "2026-10-13",
-    "agent_type": "qa",
-    "n": 3
-   },
-   {
-    "day": "2026-10-13",
-    "agent_type": "qa-deep",
-    "n": 1
-   },
-   {
-    "day": "2026-10-14",
-    "agent_type": "implementer",
-    "n": 2
-   },
-   {
-    "day": "2026-10-15",
-    "agent_type": "implementer",
-    "n": 7
-   },
-   {
-    "day": "2026-10-16",
-    "agent_type": "implementer",
-    "n": 4
-   },
-   {
-    "day": "2026-10-16",
-    "agent_type": "qa",
-    "n": 4
-   },
-   {
-    "day": "2026-10-17",
-    "agent_type": "experimenter",
-    "n": 10
-   },
-   {
-    "day": "2026-10-17",
-    "agent_type": "implementer",
-    "n": 2
-   },
-   {
-    "day": "2026-10-18",
-    "agent_type": "experimenter",
-    "n": 1
-   },
-   {
-    "day": "2026-10-23",
-    "agent_type": "implementer",
-    "n": 24
-   },
-   {
-    "day": "2026-10-23",
-    "agent_type": "qa",
-    "n": 20
-   },
-   {
-    "day": "2026-10-23",
-    "agent_type": "qa-deep",
-    "n": 4
-   },
-   {
-    "day": "2026-10-24",
-    "agent_type": "implementer",
-    "n": 2
-   },
-   {
-    "day": "2026-11-27",
-    "agent_type": "experimenter",
-    "n": 3
-   },
-   {
-    "day": "2026-11-27",
-    "agent_type": "implementer",
-    "n": 2
-   },
-   {
-    "day": "2026-11-27",
-    "agent_type": "qa",
-    "n": 2
-   },
-   {
-    "day": "2026-11-28",
-    "agent_type": "qa-deep",
-    "n": 1
-   },
-   {
-    "day": "2026-11-28",
-    "agent_type": "tracker",
-    "n": 1
-   },
-   {
-    "day": "2026-12-01",
-    "agent_type": "Explore",
-    "n": 2
-   },
-   {
-    "day": "2026-12-01",
-    "agent_type": "experimenter",
-    "n": 1
-   },
-   {
-    "day": "2026-12-01",
-    "agent_type": "implementer",
-    "n": 2
-   },
-   {
-    "day": "2026-12-01",
-    "agent_type": "qa-deep",
-    "n": 1
-   },
-   {
-    "day": "2026-12-02",
-    "agent_type": "experimenter",
-    "n": 2
-   },
-   {
-    "day": "2026-12-02",
-    "agent_type": "implementer",
-    "n": 6
-   },
-   {
-    "day": "2026-12-02",
-    "agent_type": "qa",
-    "n": 2
-   },
-   {
-    "day": "2026-12-02",
-    "agent_type": "qa-deep",
-    "n": 3
-   },
-   {
-    "day": "2026-12-03",
-    "agent_type": "Explore",
-    "n": 2
-   },
-   {
-    "day": "2026-12-03",
-    "agent_type": "experimenter-maths",
-    "n": 1
-   },
-   {
-    "day": "2026-12-03",
-    "agent_type": "implementer",
-    "n": 13
-   },
-   {
-    "day": "2026-12-03",
-    "agent_type": "implementer-maths",
-    "n": 3
-   },
-   {
-    "day": "2026-12-03",
-    "agent_type": "qa",
-    "n": 14
-   },
-   {
-    "day": "2026-12-03",
-    "agent_type": "qa-deep",
-    "n": 13
-   },
-   {
-    "day": "2026-12-04",
-    "agent_type": "experimenter",
-    "n": 5
-   },
-   {
-    "day": "2026-12-04",
-    "agent_type": "experimenter-maths",
-    "n": 3
-   },
-   {
-    "day": "2026-12-04",
-    "agent_type": "implementer",
-    "n": 6
-   },
-   {
-    "day": "2026-12-04",
-    "agent_type": "implementer-maths",
-    "n": 8
-   },
-   {
-    "day": "2026-12-04",
-    "agent_type": "qa",
-    "n": 5
-   },
-   {
-    "day": "2026-12-04",
-    "agent_type": "qa-deep",
-    "n": 12
-   },
-   {
-    "day": "2026-12-05",
-    "agent_type": "experimenter-maths",
-    "n": 2
-   },
-   {
-    "day": "2026-12-05",
-    "agent_type": "qa",
-    "n": 1
-   }
-  ]
+  "with_session": 0,
+  "without_session": 0,
+  "note": "журнал агентов локальный и не в git; здесь его нет",
+  "calls": []
  },
  "backlog": {
   "counts": {
@@ -4192,5 +3897,361 @@
    "priority": "P3"
   },
   "status_date": "2026-12-05"
- }
+ },
+ "experiments": [
+  {
+   "study": "nt398_hour_holds_s1",
+   "item": "NT-398",
+   "seq": 3,
+   "stage": 1,
+   "verdict": "stopped",
+   "title": "Удержание часами по сигналам цены",
+   "reason": "Ни одно правило по цене не набирает нужного запаса на сделку при удержании в час и в четыре часа. Сторону сделки угадать не выходит. При издержках все теряют. Дальше не идём.",
+   "date": "2026-12-05",
+   "report": "runs/experiments/nt398_hour_holds_s1/REPORT.md",
+   "results": "runs/experiments/nt398_hour_holds_s1/results.json",
+   "figure": "runs/experiments/nt398_hour_holds_s1/nt398_hour_holds_s1.png",
+   "card": "runs/experiments/nt398_hour_holds_s1/card.json",
+   "arm": {
+    "name": "MOM-4h",
+    "ru": "импульс, удержание четыре часа"
+   },
+   "benchmark": {
+    "name": "BH1",
+    "ru": "покупка и держание"
+   },
+   "lines": [
+    {
+     "cost_bps": 0,
+     "arm": {
+      "sharpe": {
+       "est": 1.1302560837645408,
+       "lo": -1.8129213368928179,
+       "hi": 4.194728403397952,
+       "paths": [
+        "arms.MOM-4h.sharpe_c0.point",
+        "arms.MOM-4h.sharpe_c0.boot_lo",
+        "arms.MOM-4h.sharpe_c0.boot_hi"
+       ]
+      },
+      "pnl": {
+       "est": 0.012845058178087057,
+       "lo": -0.024831256468934824,
+       "hi": 0.05052137282510894,
+       "paths": [
+        "arms.MOM-4h.pnl_block_c0.mean",
+        "arms.MOM-4h.pnl_block_c0.lo",
+        "arms.MOM-4h.pnl_block_c0.hi"
+       ]
+      }
+     },
+     "benchmark": {
+      "sharpe": {
+       "est": 1.4264953928114203,
+       "lo": -1.6922175577389864,
+       "hi": 4.607064499906654,
+       "paths": [
+        "references.BH1.sharpe_c0.point",
+        "references.BH1.sharpe_c0.boot_lo",
+        "references.BH1.sharpe_c0.boot_hi"
+       ]
+      },
+      "pnl": {
+       "est": 0.016726888610654737,
+       "lo": -0.024683774853073034,
+       "hi": 0.05813755207438251,
+       "paths": [
+        "references.BH1.pnl_block_c0.mean",
+        "references.BH1.pnl_block_c0.lo",
+        "references.BH1.pnl_block_c0.hi"
+       ]
+      }
+     }
+    },
+    {
+     "cost_bps": 10,
+     "arm": {
+      "sharpe": {
+       "est": -9.251433932565565,
+       "lo": -12.349695729914984,
+       "hi": -6.065024058004803,
+       "paths": [
+        "arms.MOM-4h.sharpe_c10.point",
+        "arms.MOM-4h.sharpe_c10.boot_lo",
+        "arms.MOM-4h.sharpe_c10.boot_hi"
+       ]
+      },
+      "pnl": {
+       "est": -0.10537830995402142,
+       "lo": -0.13869759643303864,
+       "hi": -0.0720590234750042,
+       "paths": [
+        "arms.MOM-4h.pnl_block_c10.mean",
+        "arms.MOM-4h.pnl_block_c10.lo",
+        "arms.MOM-4h.pnl_block_c10.hi"
+       ]
+      }
+     },
+     "benchmark": {
+      "sharpe": {
+       "est": 1.2573363064775542,
+       "lo": -1.878235101241405,
+       "hi": 4.435731581007178,
+       "paths": [
+        "references.BH1.sharpe_c10.point",
+        "references.BH1.sharpe_c10.boot_lo",
+        "references.BH1.sharpe_c10.boot_hi"
+       ]
+      },
+      "pnl": {
+       "est": 0.014710161722042783,
+       "lo": -0.026659091078221422,
+       "hi": 0.05607941452230698,
+       "paths": [
+        "references.BH1.pnl_block_c10.mean",
+        "references.BH1.pnl_block_c10.lo",
+        "references.BH1.pnl_block_c10.hi"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "study": "nt388_big_moves_s1",
+   "item": "NT-388",
+   "seq": 2,
+   "stage": 1,
+   "verdict": "stopped",
+   "title": "Редкие сделки на больших движениях",
+   "reason": "Ни одно правило не набирает нужного запаса на сделку. Лучшая ветка — всегда в покупку на ожидаемо бурных часах: это рост рынка, а не умение. При издержках все теряют. Дальше не идём.",
+   "date": "2026-12-05",
+   "report": "runs/experiments/nt388_big_moves_s1/REPORT.md",
+   "results": "runs/experiments/nt388_big_moves_s1/results.json",
+   "figure": "runs/experiments/nt388_big_moves_s1/nt388_big_moves_s1.png",
+   "card": "runs/experiments/nt388_big_moves_s1/card.json",
+   "arm": {
+    "name": "H-LONG",
+    "ru": "всегда в покупку на больших движениях"
+   },
+   "benchmark": {
+    "name": "BH1",
+    "ru": "покупка и держание"
+   },
+   "lines": [
+    {
+     "cost_bps": 0,
+     "arm": {
+      "sharpe": {
+       "est": 4.701720996534341,
+       "lo": 1.7916337466869787,
+       "hi": 7.469927742453834,
+       "paths": [
+        "arms.H-LONG.sharpe_c0.point",
+        "arms.H-LONG.sharpe_c0.boot_lo",
+        "arms.H-LONG.sharpe_c0.boot_hi"
+       ]
+      },
+      "pnl": {
+       "est": 0.02385903105481631,
+       "lo": -0.0010741476102366226,
+       "hi": 0.048792209719869244,
+       "paths": [
+        "arms.H-LONG.pnl_block_c0.mean",
+        "arms.H-LONG.pnl_block_c0.lo",
+        "arms.H-LONG.pnl_block_c0.hi"
+       ]
+      }
+     },
+     "benchmark": {
+      "sharpe": {
+       "est": 1.4264953928114203,
+       "lo": -1.70654145625196,
+       "hi": 4.5988854593143005,
+       "paths": [
+        "references.BH1.sharpe_c0.point",
+        "references.BH1.sharpe_c0.boot_lo",
+        "references.BH1.sharpe_c0.boot_hi"
+       ]
+      },
+      "pnl": {
+       "est": 0.016726888610654737,
+       "lo": -0.024683774853073034,
+       "hi": 0.05813755207438251,
+       "paths": [
+        "references.BH1.pnl_block_c0.mean",
+        "references.BH1.pnl_block_c0.lo",
+        "references.BH1.pnl_block_c0.hi"
+       ]
+      }
+     }
+    },
+    {
+     "cost_bps": 10,
+     "arm": {
+      "sharpe": {
+       "est": -14.01642899650568,
+       "lo": -17.50646897469759,
+       "hi": -10.461250548783369,
+       "paths": [
+        "arms.H-LONG.sharpe_c10.point",
+        "arms.H-LONG.sharpe_c10.boot_lo",
+        "arms.H-LONG.sharpe_c10.boot_hi"
+       ]
+      },
+      "pnl": {
+       "est": -0.06722964399572136,
+       "lo": -0.11352567851316833,
+       "hi": -0.02093360947827439,
+       "paths": [
+        "arms.H-LONG.pnl_block_c10.mean",
+        "arms.H-LONG.pnl_block_c10.lo",
+        "arms.H-LONG.pnl_block_c10.hi"
+       ]
+      }
+     },
+     "benchmark": {
+      "sharpe": {
+       "est": 1.2573363064775542,
+       "lo": -1.888828340897,
+       "hi": 4.430691012801099,
+       "paths": [
+        "references.BH1.sharpe_c10.point",
+        "references.BH1.sharpe_c10.boot_lo",
+        "references.BH1.sharpe_c10.boot_hi"
+       ]
+      },
+      "pnl": {
+       "est": 0.014710161722042783,
+       "lo": -0.026659091078221422,
+       "hi": 0.05607941452230698,
+       "paths": [
+        "references.BH1.pnl_block_c10.mean",
+        "references.BH1.pnl_block_c10.lo",
+        "references.BH1.pnl_block_c10.hi"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "study": "vol_sizing_s1",
+   "item": null,
+   "seq": 1,
+   "stage": 1,
+   "verdict": "stopped",
+   "title": "Размер позиции по прогнозу разброса",
+   "reason": "Риск на единицу позиции ниже, но доход ниже покупки и держания, а при издержках — убыток. Разброс от сети для этого хуже, чем от HAR. Дальше не идём.",
+   "date": "2026-12-04",
+   "report": "runs/experiments/vol_sizing_s1/REPORT.md",
+   "results": "runs/experiments/vol_sizing_s1/results.json",
+   "figure": "runs/experiments/vol_sizing_s1/vol_sizing_s1.png",
+   "card": "runs/experiments/vol_sizing_s1/card.json",
+   "arm": {
+    "name": "VT-net",
+    "ru": "размер по разбросу от сети"
+   },
+   "benchmark": {
+    "name": "BH1",
+    "ru": "покупка и держание"
+   },
+   "lines": [
+    {
+     "cost_bps": 0,
+     "arm": {
+      "sharpe": {
+       "est": 0.7813172212953635,
+       "lo": -2.5417647461154664,
+       "hi": 4.010042376359626,
+       "paths": [
+        "arms[part=1,arm=VT-net,band=0.1,cost_bps=0].sharpe.point",
+        "arms[part=1,arm=VT-net,band=0.1,cost_bps=0].sharpe.boot_lo",
+        "arms[part=1,arm=VT-net,band=0.1,cost_bps=0].sharpe.boot_hi"
+       ]
+      },
+      "pnl": {
+       "est": 0.007493583727009526,
+       "lo": -0.02696321891258513,
+       "hi": 0.041950386366604184,
+       "paths": [
+        "arms[part=1,arm=VT-net,band=0.1,cost_bps=0].pnl_block.mean",
+        "arms[part=1,arm=VT-net,band=0.1,cost_bps=0].pnl_block.lo",
+        "arms[part=1,arm=VT-net,band=0.1,cost_bps=0].pnl_block.hi"
+       ]
+      }
+     },
+     "benchmark": {
+      "sharpe": {
+       "est": 1.2807457406775395,
+       "lo": -1.9900621755483228,
+       "hi": 4.430587781522716,
+       "paths": [
+        "arms[part=1,arm=BH1,band=0.1,cost_bps=0].sharpe.point",
+        "arms[part=1,arm=BH1,band=0.1,cost_bps=0].sharpe.boot_lo",
+        "arms[part=1,arm=BH1,band=0.1,cost_bps=0].sharpe.boot_hi"
+       ]
+      },
+      "pnl": {
+       "est": 0.014891916137008918,
+       "lo": -0.027689892040106204,
+       "hi": 0.057473724314124036,
+       "paths": [
+        "arms[part=1,arm=BH1,band=0.1,cost_bps=0].pnl_block.mean",
+        "arms[part=1,arm=BH1,band=0.1,cost_bps=0].pnl_block.lo",
+        "arms[part=1,arm=BH1,band=0.1,cost_bps=0].pnl_block.hi"
+       ]
+      }
+     }
+    },
+    {
+     "cost_bps": 10,
+     "arm": {
+      "sharpe": {
+       "est": -0.7069157739414313,
+       "lo": -4.071141152302519,
+       "hi": 2.5442478811713736,
+       "paths": [
+        "arms[part=1,arm=VT-net,band=0.1,cost_bps=10].sharpe.point",
+        "arms[part=1,arm=VT-net,band=0.1,cost_bps=10].sharpe.boot_lo",
+        "arms[part=1,arm=VT-net,band=0.1,cost_bps=10].sharpe.boot_hi"
+       ]
+      },
+      "pnl": {
+       "est": -0.006797120326470785,
+       "lo": -0.04216447152891193,
+       "hi": 0.02857023087597036,
+       "paths": [
+        "arms[part=1,arm=VT-net,band=0.1,cost_bps=10].pnl_block.mean",
+        "arms[part=1,arm=VT-net,band=0.1,cost_bps=10].pnl_block.lo",
+        "arms[part=1,arm=VT-net,band=0.1,cost_bps=10].pnl_block.hi"
+       ]
+      }
+     },
+     "benchmark": {
+      "sharpe": {
+       "est": 1.108639215112389,
+       "lo": -2.1776253957281355,
+       "hi": 4.2721886114637435,
+       "paths": [
+        "arms[part=1,arm=BH1,band=0.1,cost_bps=10].sharpe.point",
+        "arms[part=1,arm=BH1,band=0.1,cost_bps=10].sharpe.boot_lo",
+        "arms[part=1,arm=BH1,band=0.1,cost_bps=10].sharpe.boot_hi"
+       ]
+      },
+      "pnl": {
+       "est": 0.012877024220873778,
+       "lo": -0.029662202148064504,
+       "hi": 0.05541625058981206,
+       "paths": [
+        "arms[part=1,arm=BH1,band=0.1,cost_bps=10].pnl_block.mean",
+        "arms[part=1,arm=BH1,band=0.1,cost_bps=10].pnl_block.lo",
+        "arms[part=1,arm=BH1,band=0.1,cost_bps=10].pnl_block.hi"
+       ]
+      }
+     }
+    }
+   ]
+  }
+ ]
 }

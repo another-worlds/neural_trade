@@ -8,7 +8,9 @@ Checks, every one on every built module (text_budget.HUB_MODULES):
 3. no horizontal overflow at 390 px: the document does not scroll sideways, and no rendered element of the module
    reaches past the viewport's right edge (the body hides overflow, so the element check is what catches it);
 4. no console error and no uncaught page error, at 1440 and 390 px;
-plus the page's basics: the three shared documents are linked, and the modules of later phases are shown disabled.
+plus the page's basics: the three shared documents are linked, and the modules of later phases are shown disabled;
+and (8, NT-389) the «Эксперименты» module: one card per experiment of the model, newest first, each with its thumbnail and
+both material-line charts; a click on a thumbnail opens the figure at full size, and Escape closes it.
 
 Each run starts from an empty browser profile (a first visit). With --shots DIR it saves a full-page screenshot of every
 module at both widths. Run with the desk_venv interpreter (Playwright and the installed Chrome):
@@ -31,7 +33,12 @@ WIDTHS = (1440, 390)
 _spec = importlib.util.spec_from_file_location("text_budget", REPO / "docs" / "presentation" / "text_budget.py")
 tb = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(tb)
-MODULES = tb.HUB_MODULES
+# the built modules in the rail's order: text_budget.HUB_MODULES (NT-350) plus «Эксперименты» (s11, NT-389) after «Задачи»;
+# the text budget measures the same list
+MODULES = list(tb.HUB_MODULES)
+if "s11" not in MODULES:
+    MODULES.insert(MODULES.index("s2") + 1, "s11")
+tb.SCREENS["hub"] = MODULES
 
 # elements of the module that reach past the viewport's right edge; an element inside a horizontal scroller is the
 # scroller's business, and the tip (position fixed, hidden) is not part of the module
@@ -131,7 +138,7 @@ def check(page_path, shots=None):
         if not cond]
     bad += bbad
     lines.append("   " + ("PASS" if not bbad else "FAIL: " + "; ".join(bbad)))
-    for part in (visits, language):
+    for part in (visits, language, experiments):
         plines, pbad = part(page_path)
         lines += plines
         bad += pbad
@@ -266,6 +273,54 @@ def language(page_path):
     lines = [f"7. the page is in Russian: no run of {LATIN_RUN}+ Latin words in {n} visible texts and tips at 1440 and 390 px: "
              + ("PASS" if not found else f"FAIL ({len(found)})")] + ["   " + f for f in found[:40]]
     return lines, [f"English text: {f}" for f in found]
+
+
+XP_JS = r"""() => ({
+  model: DATA.model.experiments.map(e => [e.study, e.seq, DATA.figs[e.study] ? DATA.figs[e.study].w : null]),
+  cards: [...document.querySelectorAll('#screen section.pn .xh')].map(h => h.querySelector('b').textContent),
+  titles: DATA.model.experiments.map(e => e.title),
+  thumbs: [...document.querySelectorAll('#screen .thumb img')].map(i => [i.naturalWidth, Math.round(i.getBoundingClientRect().width)]),
+  charts: [...document.querySelectorAll('#screen [id^=xs] svg, #screen [id^=xp] svg')].length})"""
+
+
+def experiments(page_path):
+    """8. «Эксперименты» (NT-389 criterion 2): every card of the model, newest first, a thumbnail and two material-line
+    charts each; a thumbnail opens the figure at full size, and Escape closes it."""
+    from playwright.sync_api import sync_playwright
+    uri = Path(page_path).resolve().as_uri() + "#s11"
+    out, bad = [], []
+    with sync_playwright() as p:
+        br = p.chromium.launch(channel="chrome", headless=True)
+        pg = br.new_page(viewport={"width": 1440, "height": 900})
+        pg.goto(uri)
+        pg.wait_for_timeout(500)
+        x = pg.evaluate(XP_JS)
+        full = []
+        for i in range(len(x["thumbs"])):
+            pg.click(f"#screen .thumb[data-i='{i}']")
+            pg.wait_for_timeout(150)
+            full.append(pg.evaluate("() => [document.querySelector('#lb').classList.contains('on'), "
+                                    "document.querySelector('#lbimg').naturalWidth, document.querySelector('#lborig').href]"))
+            pg.keyboard.press("Escape")
+            pg.wait_for_timeout(100)
+            if pg.evaluate("() => document.querySelector('#lb').classList.contains('on')"):
+                bad.append(f"experiments: Escape does not close the figure of card {i}")
+        br.close()
+    seqs = [s for _, s, _ in x["model"]]
+    out.append(f"8. experiments: model {[(s, q) for s, q, _ in x['model']]}; cards shown {x['cards']}; thumbnails "
+               f"(natural, shown px) {x['thumbs']}; charts {x['charts']}; full size {[(o, w) for o, w, _ in full]}")
+    for cond, msg in ((x["model"], "the model has no experiment cards"),
+                      (seqs == sorted(seqs, reverse=True), f"the cards are not newest first: {seqs}"),
+                      (x["cards"] == x["titles"], f"the cards shown {x['cards']} are not the model's {x['titles']}"),
+                      (len(x["thumbs"]) == len(x["model"]) and all(n > 0 and n > s for n, s in x["thumbs"]),
+                       f"a card lacks its thumbnail, or the thumbnail is not smaller than the figure: {x['thumbs']}"),
+                      (x["charts"] == 2 * len(x["model"]), f"{x['charts']} material-line charts for {len(x['model'])} cards"),
+                      (all(o and w == m[2] and "/runs/experiments/" in h for (o, w, h), m in zip(full, x["model"])),
+                       f"a thumbnail does not open its figure at full size: {full}")):
+        if not cond:
+            bad.append("experiments: " + msg)
+    out.append("   " + ("PASS" if not bad else "FAIL: " + "; ".join(bad)))
+    return out, bad
 
 
 def main(argv):
