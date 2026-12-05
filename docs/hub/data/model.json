@@ -1,6 +1,6 @@
 {
  "meta": {
-  "sha": "fef38125",
+  "sha": "4d604034",
   "date": "2026-12-05",
   "generator": "docs/hub/model.py",
   "sources": {
@@ -90,40 +90,6 @@
   }
  },
  "questions": [
-  {
-   "id": "M",
-   "state": "live",
-   "asked": "2026-12-05",
-   "title": "Файл подкачки на диске D:",
-   "text": "Вечерний сценарий расчёта Visum Ташкента дважды остановился сам из-за памяти: на 89 и на 94 ГБ, оба раза файл подкачки почти заполнил диск C:. Наша вечерняя авария была по той же причине. Поправка к первой версии вопроса: предел памяти не постоянные 80 ГБ, а оперативная память плюс подкачка — до 95–98 ГБ, когда подкачка займёт всё свободное место на C:. Там обе попытки и остановились. Диск D: — часть того же быстрого диска, на нём свободно 51 ГБ. Настройки машины меняете только вы; Windows может попросить перезагрузку, её время Ташкент просит согласовать.",
-   "blocks": "сколько наших агентов работает одновременно, и вечерний сценарий Visum Ташкента",
-   "options": [
-    {
-     "key": "a",
-     "text": "Добавить на D: файл подкачки 32 ГБ, а на C: закрепить нынешние 16 ГБ: предел станет около 112 ГБ, на 18 ГБ выше точки, где остановился вечерний сценарий (хватит ли этого, неизвестно); подкачка больше не заполнит C:, а на D: останется около 19 ГБ свободного места.",
-     "rec": true
-    },
-    {
-     "key": "b",
-     "text": "Добавить файл подкачки на D:, а на C: оставить растущим, как сейчас.",
-     "rec": false
-    },
-    {
-     "key": "c",
-     "text": "Оставить как есть: вечерний сценарий Ташкента остаётся заблокированным; защищают правило двух агентов и защиты других сессий.",
-     "rec": false
-    }
-   ],
-   "recommendation": "a",
-   "delegable": false,
-   "never_hits": [
-    "environment"
-   ],
-   "items": [],
-   "age_days": 0,
-   "default": "подкачка только на C:, не больше двух наших агентов с TensorFlow",
-   "reversible": true
-  },
   {
    "id": "L",
    "state": "live",
@@ -439,6 +405,40 @@
    ],
    "age_days": 7,
    "default": "длинный файл остаётся, выводы на нём идут с оговоркой",
+   "reversible": true
+  },
+  {
+   "id": "M",
+   "state": "parked",
+   "asked": "2026-12-05",
+   "title": "Файл подкачки на диске D:",
+   "text": "Отложен: Ташкент больше не будет повторять вечерний сценарий, его результаты запросит у разработчиков через вас, так что вопрос больше не держит ни один расчёт. Вечерний сценарий расчёта Visum Ташкента дважды остановился сам из-за памяти: на 89 и на 94 ГБ, оба раза файл подкачки почти заполнил диск C:. Наша вечерняя авария была по той же причине. Поправка к первой версии вопроса: предел памяти не постоянные 80 ГБ, а оперативная память плюс подкачка — до 95–98 ГБ, когда подкачка займёт всё свободное место на C:. Там обе попытки и остановились. Диск D: — часть того же быстрого диска, на нём свободно 51 ГБ. Настройки машины меняете только вы; Windows может попросить перезагрузку, её время Ташкент просит согласовать.",
+   "blocks": "сколько наших агентов работает одновременно",
+   "options": [
+    {
+     "key": "a",
+     "text": "Добавить на D: файл подкачки 32 ГБ, а на C: закрепить нынешние 16 ГБ: предел станет около 112 ГБ, на 18 ГБ выше точки, где остановился вечерний сценарий (хватит ли этого, неизвестно); подкачка больше не заполнит C:, а на D: останется около 19 ГБ свободного места.",
+     "rec": true
+    },
+    {
+     "key": "b",
+     "text": "Добавить файл подкачки на D:, а на C: оставить растущим, как сейчас.",
+     "rec": false
+    },
+    {
+     "key": "c",
+     "text": "Оставить как есть: защищают правило двух агентов и защиты других сессий.",
+     "rec": false
+    }
+   ],
+   "recommendation": "a",
+   "delegable": false,
+   "never_hits": [
+    "environment"
+   ],
+   "items": [],
+   "age_days": 0,
+   "default": "подкачка только на C:, не больше двух наших агентов с TensorFlow",
    "reversible": true
   },
   {
@@ -1846,6 +1846,19 @@
    "why": "in progress"
   },
   {
+   "id": "NT-395",
+   "title": "A/B: `INDICATOR_RATIO_FLOOR` 1e-4 against 0 (NT-369)",
+   "status": "in-progress",
+   "priority": "P2",
+   "role": "experimenter-maths (a pre-registered study, D-077); QA: qa-deep",
+   "line": "in-progress (2026-12-05 10:15): funnel stage 2 first (D-072), shared with NT-107 point (3): `experimenter-maths` on branch `nt395-s2`, study `runs/experiments/n",
+   "waits": null,
+   "holder": "experimenter-maths",
+   "worker": "experimenter-maths",
+   "step": "impl",
+   "why": "in progress"
+  },
+  {
    "id": "NT-399",
    "title": "A real census finding next to a persistent machine failure is dropped, and the run is called the machine's",
    "status": "todo",
@@ -2262,19 +2275,6 @@
    "why": "STATUS Next"
   },
   {
-   "id": "NT-395",
-   "title": "A/B: `INDICATOR_RATIO_FLOOR` 1e-4 against 0 (NT-369)",
-   "status": "todo",
-   "priority": "P2",
-   "role": "experimenter-maths (a pre-registered study, D-077); QA: qa-deep",
-   "line": "todo (filed 2026-12-05 by the lead, from NT-369)",
-   "waits": null,
-   "holder": "lead",
-   "worker": "experimenter-maths",
-   "step": "crit",
-   "why": "STATUS Next"
-  },
-  {
    "id": "NT-356",
    "title": "Monitor thresholds v3: `grad_share_*` calibrated on probe-on runs of the default network (after NT-354)",
    "status": "todo",
@@ -2511,25 +2511,6 @@
     "quote": "- **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070), in deterministic mode (D-082)."
    },
    "rule": "data caveat"
-  },
-  {
-   "id": "dependency:question-M",
-   "kind": "dependency",
-   "title": "ответ владельца на вопрос M: Файл подкачки на диске D:",
-   "likelihood": 2,
-   "impact": 2,
-   "owner_role": "owner",
-   "response": "вопрос M; без ответа: подкачка только на C:, не больше двух наших агентов с TensorFlow",
-   "review": "2026-12-26",
-   "items": [],
-   "question": "M",
-   "source": {
-    "file": "docs/STATUS.md",
-    "section": null,
-    "line": null,
-    "quote": "- **M** (2026-12-05)"
-   },
-   "rule": "live owner question"
   },
   {
    "id": "dependency:question-L",
@@ -3388,7 +3369,7 @@
  "agent_calls": {
   "source": "present",
   "file": ".claude/agent_ledger.jsonl",
-  "with_session": 367,
+  "with_session": 368,
   "without_session": 3,
   "note": "считаются только вызовы с номером сессии; записи без него — ручной запуск хука, их 3",
   "calls": [
@@ -3690,7 +3671,7 @@
    {
     "day": "2026-12-05",
     "agent_type": "experimenter-maths",
-    "n": 2
+    "n": 3
    },
    {
     "day": "2026-12-05",
@@ -3720,10 +3701,10 @@
    "todo": 241,
    "dropped": 4,
    "blocked": 4,
-   "in-progress": 5
+   "in-progress": 6
   },
   "off_plan": 9,
-  "total": 402,
+  "total": 403,
   "done_recent": [
    {
     "id": "NT-305",
@@ -4218,8 +4199,8 @@
   },
   "ci_run": "47473377930",
   "first_task": {
-   "id": "NT-405",
-   "title": "The hub's experiment cards: follow-ups from NT-389's QA (P3)",
+   "id": "NT-406",
+   "title": "NT-369's bound wording: state the float32 term at a non-zero input level (P3)",
    "status": "todo",
    "role": "implementer",
    "priority": "P3"

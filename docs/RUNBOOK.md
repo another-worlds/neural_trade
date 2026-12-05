@@ -401,7 +401,8 @@ value is in the model input's price units: target-scaler units, or the window's 
   Bollinger's band width has always had the same floor (`sqrt(var + 1e-8)` >= 1e-4).
 - **Flat values.** On an exactly flat window they hold bit for bit at input level 0. At a non-zero level float32
   rounds the soft extrema and the typical price's mean by about one step of the level, and the floor divides that
-  by F. %K and %R read 50 within one such step x 100 / F (0.12 points at a level of 1.9, 0.24 at 3.7), CCI 0
+  by F. %K and %R read 50 within one or two such steps x 100 / F (0.12 points at a level of 1.9, 0.24 at 3.7; two
+  steps on 8 of the 403 levels qa-deep tried, 0.48 points at -3.51), CCI 0
   within a few steps / (0.015 F) (up to 0.32); RSI, DI and ADX stay exactly 0. Today's form reads exactly 50
   there, through its relative range test, but CCI up to 43, because its 1e-8 guard divides the same rounding.
 - **The bound** (Lipschitz, for noise bounded by eps0 on every OHLC value; `indicators/base.py`, "ratio floor").
@@ -412,6 +413,9 @@ value is in the model input's price units: target-scaler units, or the window's 
   - Just above the floor, RSI keeps 100 x 2 eps0 / F, while %K, %R, DI and DX can move up to 100 x 4 eps0 / F.
   - At eps0 = 1e-6 and F = 1e-4 that is 2 points on a flat stretch, at most 4 near the floor's edge, and 1.33 for
     CCI.
+  - These bounds hold in real arithmetic, and in float32 at input level 0. At a non-zero level float32 adds about 1-2
+    steps of the level x 100 / F on top (the rounding in "Flat values"): under corner noise on a flat window at level
+    -1.9, %K and %R moved 2.146 points and CCI 1.342 (qa-deep's re-QA of NT-369).
   - Gaussian noise has no fixed bound: its largest draw, and the response with it, grows with the number of values
     perturbed.
 - **The cost.** A %K or %R range below F, and CCI in a window's first bars (its mean deviation starts at 0), now

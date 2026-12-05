@@ -424,7 +424,7 @@ changes).
 | [NT-392](#nt-392) | P2 | bug | implementer-maths | todo | The indicator EWMAs start at zero in every window: at bar 1 CCI is ±1/(0.015α) whatever the first move |
 | [NT-393](#nt-393) | P3 | bug | implementer | todo | `Config.override` mutates in place, and the indicator layer reads `EWMA_IMPL` at call time |
 | [NT-394](#nt-394) | P3 | bug | implementer-maths | todo | MFI and VWAP divide zero by zero on zero-volume stretches |
-| [NT-395](#nt-395) | P2 | research | experimenter-maths | todo | A/B: `INDICATOR_RATIO_FLOOR` 1e-4 against 0 (NT-369) |
+| [NT-395](#nt-395) | P2 | research | experimenter-maths | in-progress | A/B: `INDICATOR_RATIO_FLOOR` 1e-4 against 0 (NT-369) |
 | [NT-396](#nt-396) | P3 | research | experimenter-maths | todo | Long BTC in predicted-volatile hours, on 2022-2025 Binance minutes (NT-388's one pattern near the bar) |
 | [NT-397](#nt-397) | P3 | research | experimenter-maths | todo | A gate set by a calibration-block quantile does not hold its rate: 0.5-24% by block at a 5% target |
 | [NT-398](#nt-398) | P1 | research | experimenter-maths | done | Holds of hours: does any side signal clear 20 bps per round trip at 1-4 hour holds? (D-084 experiment 3) |
@@ -435,7 +435,7 @@ changes).
 | [NT-403](#nt-403) | P2 | bug | implementer-maths | todo | The discovered-indicators view draws ADX, DMI, MFI and OBV with the soft gates' sharpness in the wrong units |
 | [NT-404](#nt-404) | P2 | research | experimenter-maths | todo | lr_range_v3: an indicator sweep with the main group frozen and a noise rule, before any LR band warns (D-086) |
 | [NT-405](#nt-405) | P3 | polish | implementer | todo | The hub's experiment cards: follow-ups from NT-389's QA (P3) |
-| [NT-406](#nt-406) | P3 | polish | implementer | todo | NT-369's bound wording: state the float32 term at a non-zero input level (P3) |
+| [NT-406](#nt-406) | P3 | polish | implementer | in-progress | NT-369's bound wording: state the float32 term at a non-zero input level (P3) |
 
 ## Items
 
@@ -1763,6 +1763,10 @@ changes).
       (NT-369).
   - **Merged** as 00454b4b. The batch's suites on 5d45614d: fast 4036 passed, slow 64 passed plus 30 census tests, ruff clean (`D:/Разобрать/nt/nt_qa/night_1204/`). **CI green on 5d45614d** (run 47237805130): **points (1)-(2) are done.** Point (3), the A/B,
     stays open: it needs NT-329 and a GPU budget.
+  - **Point (3), funnel stage 2 started** (2026-12-05 10:15; D-072, stages 1-2 need no owner budget): one screen with
+    NT-395, `runs/experiments/nt107_nt395_s2/` (see NT-395). NT-329's measurement is done, but its band is withheld
+    (D-086), so the arms share today's LR and the screen says so; a stage 3 needs each arm's LR (NT-404 or a 3-value
+    sweep per arm).
 - **priority / type / role:** P2 / feature / implementer
 - **area:** src/neural_trade/data/scaling.py, src/neural_trade/data/processor.py, src/neural_trade/models/gru_attention.py (a sigma input), src/neural_trade/training/trainer.py, tests/
 - **depends on:** NT-041 (units), NT-032
@@ -6482,8 +6486,9 @@ changes).
     removed, are equal at 773ed737 and 02f61ea2; the restated bounds hold on both plant sets under uniform and corner
     noise (at most 2.29 against 4; RSI at most 1.11 against 2); the flat-stretch bound is tight, an adversarial
     pattern gives exactly 2.000; the test holds under 10 other seeds. Two wording notes: NT-406 (P3).
-  - **Merged** as 27121459 (`TESTING_DOCUMENTATION.md` regenerated, 4361 tests). The merge batch's suites (census,
-    fast, slow, `-m stability`) run next; then the push and CI.
+  - **Merged** as 27121459 (`TESTING_DOCUMENTATION.md` regenerated, 4361 tests). The merge batch's suites on
+    27121459 passed: census 34, fast 4252 passed and 1 skipped, slow 106 (NT-337's flake did not recur),
+    `-m stability` 49, ruff clean. Pushed 4d604034; CI pending.
 - **priority / type / role:** P2 / bug / implementer-maths (indicator maths, D-077); QA: qa-deep
 - **area:** `src/neural_trade/models/layers/learnable_indicators.py`, `src/neural_trade/indicators/families.py`, tests
 - **depends on:** -
@@ -7164,7 +7169,11 @@ changes).
 
 **A/B: `INDICATOR_RATIO_FLOOR` 1e-4 against 0 (NT-369)**
 
-- **status:** todo (filed 2026-12-05 by the lead, from NT-369)
+- **status:** in-progress (2026-12-05 10:15): funnel stage 2 first (D-072), shared with NT-107 point (3):
+  `experimenter-maths` on branch `nt395-s2`, study `runs/experiments/nt107_nt395_s2/`; arms `control`, `window_sigma`,
+  `ratio_floor` (1e-4) on the default network, 1 seed on at least 5 dev folds of the Binance timed layout, at most 2.5
+  GPU-h; the pass rule committed alone first. The arms share today's LR (D-086 withheld the band), stated as the
+  screen's limitation. A stage-2 pass leads to this item's acceptance (1)-(2) as stage 3.
 - **priority / type / role:** P2 / research / experimenter-maths (a pre-registered study, D-077); QA: qa-deep
 - **area:** `runs/experiments/<name>/` (the SPEC first, committed alone)
 - **depends on:** NT-369 (done); NT-329's LR band (D-074: each arm's LR)
@@ -7388,7 +7397,11 @@ changes).
 
 **NT-369's bound wording: state the float32 term at a non-zero input level (P3)**
 
-- **status:** todo (filed 2026-12-05 by the lead, from qa-deep's re-QA of NT-369; lead-verified when done, D-060)
+- **status:** in-progress (2026-12-05, the lead: a doc and comment edit, OPERATING_MODEL "The lead may make small
+  edits itself"). The float32 term now stands beside each bound in RUNBOOK ("Flat values", "The bound"), the "ratio
+  floor" comment in `indicators/base.py` and the `_position_in_range` docstring. No behaviour change: both source
+  files' ASTs, docstrings aside, equal HEAD's (the lead's check), and ruff is clean. Lead-verified (D-060) once the
+  fast suite and CI pass on the pushed head.
 - **priority / type / role:** P3 / polish / implementer
 - **area:** `docs/RUNBOOK.md` ("The bound", "Flat values"), the "ratio floor" comment in
   `src/neural_trade/indicators/base.py`, the `_position_in_range` docstring in

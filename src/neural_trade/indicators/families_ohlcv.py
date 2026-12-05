@@ -74,9 +74,10 @@ def _position_in_range(value, low, high, empty, floor=None):
     most 100 * 2 eps0 / F points on a flat stretch (``neural_trade.indicators.base``, "ratio
     floor"), where the relative test above snapped it to exactly ``empty``: on the reference
     windows the largest %K response to Gaussian noise of sd 1e-6 went from 0.0125 to 1.25 points. For the same
-    reason an exactly flat window at a non-zero input level reads ``empty`` within one float32
-    step of the level divided by F (the soft extrema's rounding; 0.12 points at a level of 1.9),
-    not exactly ``empty``."""
+    reason an exactly flat window at a non-zero input level reads ``empty`` within one or two
+    float32 steps of the level divided by F (the soft extrema's rounding; 0.12 points at a level
+    of 1.9, and two steps on 8 of the 403 levels qa-deep tried, 0.48 points at -3.51), not
+    exactly ``empty``."""
     den = high - low
     if floor is not None:
         slack = ratio_slack(floor, den)

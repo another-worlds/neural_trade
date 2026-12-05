@@ -141,7 +141,8 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
     file (RUNBOOK "Traps on this machine"). The lead stopped them and killed their processes.
   - The Tashkent session's Visum run (the 2045 model, at the owner's request) ended at 05:17. Its morning scenario is
     computed. Its evening scenario stopped itself twice for memory, at 01:12 at 89 GB and at 04:26 at 94 GB, both times
-    with C: down to 0.9 GB free. It stays blocked until the owner answers question M or frees memory (D-085).
+    with C: down to 0.9 GB free. At 10:25 the Tashkent session said it will not re-run it: it asks the developers for
+    those results through the owner, so question M is parked.
   - At 05:22 the machine had commit 29.1 of 80.3 GB, 14.8 GB free on C: and 50.8 GB on D:, and none of our processes.
   - The Tashkent session now runs only light work (Python and WSL, a few GB). Before anything heavy it tells us and
     ЕКБ, and we stop our agents if asked (their work is kept).
@@ -149,10 +150,13 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
     morning of 2026-12-05: no `wsl --shutdown` without telling the other sessions; never close another session's
     PowerPoint or Word; one heavy Visum run at a time; a time window to ЕКБ before a long heavy run.
 - **Running** (at most two agents with TensorFlow at once, RUNBOOK):
-  - the lead's merge-batch suites for NT-369 (census, fast, slow, `-m stability`), each behind the memory gate;
   - NT-337's implementer-maths (the recurring `val_loss` flake; from about 08:30);
-  - next for the experimenter slot, once NT-369 merges: one stage-2 GPU screen of three arms (control,
-    `window_sigma` for NT-107, the ratio floor for NT-395), its pass rule written first.
+  - from 10:15, `experimenter-maths` on one stage-2 GPU screen of three arms: control, `window_sigma` for NT-107 and
+    the ratio floor for NT-395 (`runs/experiments/nt107_nt395_s2/`, branch `nt395-s2`, at most 2.5 GPU-h, its pass
+    rule committed alone first). ЕКБ and the Tashkent session were told: the GPU window runs about 10:45 to 13:00,
+    an estimate, and ЕКБ accepted it;
+  - the CI watch on 4d604034 (the NT-369 merge). The merge batch's suites on 27121459 passed: census 34, fast 4252
+    passed and 1 skipped, slow 106, `-m stability` 49, ruff clean.
   - Finished this morning: NT-385's qa-deep; NT-388's and NT-398's experimenter-maths; NT-365's implementer and its
     `qa` (PASS); NT-369's implementer-maths; NT-329's experimenter-maths (the GPU measurement); NT-389's implementer.
     Each item's BACKLOG line says what is committed.
@@ -173,27 +177,13 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
   `.claude/settings.json` (the owner's edit).
 - **Pull requests:** none open into `remediation/plan`. #1 and #8 into `master` are the owner's.
 
-## Waiting for the owner (20 open: 10 live, 10 parked)
+## Waiting for the owner (20 open: 9 live, 11 parked)
 
 The hub's «Вопросы» tab shows these in Russian (D-077). Its build checks this list against `docs/hub/content.py`
 `QUESTIONS`, so keep one line per question, starting `- **<id>** (<date asked>)`.
 
 Live (they block current work):
 
-- **M** (2026-12-05) A page file on D: (D-085: "the owner decides whether to free more"). The Tashkent Visum run's
-  evening scenario stopped itself twice for memory, at 01:12 at 89 GB and at 04:26 at 94 GB, both times with the page
-  file filling C: down to 0.9 GB free. Our incident at 18:50 had the same cause (85 GB). Correction (2026-12-05, the
-  question as first asked said "about 80 GB"): the limit is not fixed. It is 64 GB of RAM plus the page file: 80 GB at
-  the page file's present 16 GB, and 95-98 GB once the page file has grown into all of C:'s free space, which is where
-  both attempts stopped. D: is a partition of the same NVMe SSD, with 51 GB free at 05:22, so a page file there is as
-  fast. Only the owner changes the machine's settings (OPERATING_MODEL "Escalate to the owner"). Windows may ask for a
-  restart; the Tashkent session asks to agree its time.
-  - (a) add a fixed 32 GB page file on D: and fix C:'s at its present 16 GB: the limit becomes about 112 GB, 18 GB
-    above where the evening scenario stopped (whether that is enough is not known); paging no longer fills C:, and D:
-    keeps about 19 GB free (recommended);
-  - (b) add the 32 GB page file on D: and keep C:'s growing as now;
-  - (c) leave it: the evening scenario stays blocked, and the two-agent rule (RUNBOOK) and the other sessions' guards
-    stay the protection.
 - **L** (2026-12-04) Trading costs in the yardstick (D-044 against D-084). vol_sizing_s1 found that the default
   strategy's gross edge is 0.48 bps per round trip at 46 trades a day. At cost 0 its net Sharpe is +2.34; at 10 bps
   per side it loses about half its equity in each 10-day block. So ranking at cost 0 (D-044) rewards trading that
@@ -251,6 +241,21 @@ Live (they block current work):
 
 Parked (a paused track, or work runs on a default meanwhile):
 
+- **M** (2026-12-05) A page file on D: (D-085: "the owner decides whether to free more"). Parked at 10:25 on 2026-12-05:
+  the Tashkent session no longer plans to re-run the evening scenario (it asks the developers for those results
+  through the owner), so M holds up no run; until the owner answers, the page file stays on C: alone and at most two of
+  our agents run TensorFlow. The Tashkent Visum run's evening scenario stopped itself twice for memory, at 01:12 at
+  89 GB and at 04:26 at 94 GB, both times with the page file filling C: down to 0.9 GB free. Our incident at 18:50 had
+  the same cause (85 GB). Correction (2026-12-05, the question as first asked said "about 80 GB"): the limit is not
+  fixed. It is 64 GB of RAM plus the page file: 80 GB at the page file's present 16 GB, and 95-98 GB once the page file
+  has grown into all of C:'s free space, which is where both attempts stopped. D: is a partition of the same NVMe SSD,
+  with 51 GB free at 05:22, so a page file there is as fast. Only the owner changes the machine's settings
+  (OPERATING_MODEL "Escalate to the owner"). Windows may ask for a restart; the Tashkent session asks to agree its time.
+  - (a) add a fixed 32 GB page file on D: and fix C:'s at its present 16 GB: the limit becomes about 112 GB, 18 GB
+    above where the evening scenario stopped (whether that is enough is not known); paging no longer fills C:, and D:
+    keeps about 19 GB free (recommended);
+  - (b) add the 32 GB page file on D: and keep C:'s growing as now;
+  - (c) leave it: the two-agent rule (RUNBOOK) and the other sessions' guards stay the protection.
 - **Q1** (2026-10-16) Desk: amend VISION "Not in the MVP" for the desk (recommended: yes, as D-067 reads it).
 - **Q2** (2026-10-16) Desk order: after MVP-5 (recommended) or interleaved.
 - **Q3** (2026-10-16) Desk costs: paper and live accounts at Binance spot taker 10 bps (recommended); research stays at 0.

@@ -87,8 +87,11 @@ SOFT_SIGN_SHARPNESS = 10.0
 # Just above the floor: RSI keeps 100 * 2 eps0 / F (its change is at most 100 max(|dG|, |dL|) /
 # (G + L)); %K, %R, DI and DX move up to 100 * 4 eps0 / F, numerator and denominator both moving;
 # CCI keeps its textbook sensitivity. At eps0 = 1e-6, F = 1e-4: 2 points on a flat stretch, at
-# most 4 near the floor's edge, CCI 1.33. Gaussian noise has no fixed bound: its largest draw,
-# and the response with it, grow with the number of values perturbed.
+# most 4 near the floor's edge, CCI 1.33. These hold in real arithmetic and in float32 at input
+# level 0; at a non-zero level float32 adds about 1-2 steps of the level * 100 / F (the rounding
+# of the soft extrema and of the mean): under corner noise on a flat window at level -1.9, %K and
+# %R moved 2.146 points and CCI 1.342 (qa-deep's re-QA of NT-369). Gaussian noise has no fixed
+# bound: its largest draw, and the response with it, grow with the number of values perturbed.
 
 
 def ratio_slack(floor: Optional[float], statistic: tf.Tensor) -> Optional[tf.Tensor]:
