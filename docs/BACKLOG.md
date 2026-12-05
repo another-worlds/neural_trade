@@ -432,6 +432,7 @@ changes).
 | [NT-400](#nt-400) | P2 | bug | implementer | todo | The stability harness counts a case the machine stopped as a verdict |
 | [NT-401](#nt-401) | P2 | bug | implementer | todo | A screen trial the machine blocked stays recorded, so a resume never re-runs it |
 | [NT-402](#nt-402) | P3 | bug | implementer | todo | Preflight infrastructure follow-ups from NT-365's QA (P3) |
+| [NT-403](#nt-403) | P2 | bug | implementer-maths | todo | The discovered-indicators view draws ADX, DMI, MFI and OBV with the soft gates' sharpness in the wrong units |
 
 ## Items
 
@@ -6421,6 +6422,12 @@ changes).
     with the one-line fix of `visualization/discovered_indicators.py` (its own FamilyContext ignores the floor), which
     the lead adds to criterion 2's plumbing.
   - Found, not done: NT-392 (P2, the zero-started EWMAs), NT-393, NT-394 (P3); the A/B is NT-395.
+  - **Round 2** (the resumed run about 670k tokens, 50 tool calls, about 11 minutes; a878e1a8 and 80878f74, pushed by
+    the lead): the discovered-indicators view honours the floor in the raw window's price units. The floor is in the
+    model input's units; `input_price_unit` converts it, or the figure's subtitle says it was not drawn.
+    `tests/test_indicator_ratio_floor.py` now has 17 tests; with the view's tests, 59 passed. The golden runs and tier 2
+    waited on the gate again (47 GB while NT-365's QA ran census tests). Resumed once more to wait for the gate, up to
+    120 minutes, and run them. Found: NT-403 (P2, the view's ADX, DMI, MFI and OBV units).
 - **priority / type / role:** P2 / bug / implementer-maths (indicator maths, D-077); QA: qa-deep
 - **area:** `src/neural_trade/models/layers/learnable_indicators.py`, `src/neural_trade/indicators/families.py`, tests
 - **depends on:** -
@@ -7212,6 +7219,28 @@ changes).
      pass on another configuration's clean shared entry, by order. This is consistent with NT-338's sharing design:
      record it in RUNBOOK, or close it with a reason.
 - **source:** `qa` on NT-365 (2026-12-05).
+
+### NT-403
+
+**The discovered-indicators view draws ADX, DMI, MFI and OBV with the soft gates' sharpness in the wrong units**
+
+- **status:** todo (filed 2026-12-05 by the lead, from the NT-369 implementer)
+- **priority / type / role:** P2 / bug / implementer-maths (indicator maths, D-077); QA: qa-deep (an owner-visible
+  figure)
+- **area:** `src/neural_trade/visualization/discovered_indicators.py`, notebook 07 through `scripts/notebooks/build.py`
+  if its figure changes, tests
+- **depends on:** NT-369 (the same file, and its `input_price_unit`)
+- **why:** the NT-369 implementer (`runs/impl_logs/nt-369/view_scale_check.log` on `nt-369`). The view draws raw windows
+  in quote currency, but the soft gates of ADX/DMI, MFI and OBV take `SOFT_SIGN_SHARPNESS = 10` in the model input's
+  units, so on a raw window a gate is about the target scale times sharper. With the ratio floor off, the raw-window
+  lines differ from the model's channels by up to 8.0 (ADX), 11.2 (+DI), 17.5 (MFI) and 1.6 (OBV); CCI agrees to 0.004,
+  %K to 1.5e-5, and ATR maps exactly by the scale. Notebook 07's learned lines for those families are not what the
+  network computes.
+- **acceptance:**
+  1. The view's ADX, +DI and -DI, MFI and OBV equal the model layer's channels on the same window, within float32
+     rounding (a test, as NT-369's for RSI and CCI).
+  2. Notebook 07 re-executed through the notebook routine, and its changed figure looked at (D-014, D-028).
+- **source:** the NT-369 implementer (2026-12-05).
 
 ## Done log
 

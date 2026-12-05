@@ -57,7 +57,7 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 - **NT-369:** criteria 1 and 2 implemented (`nt-369` ffa7eb4d, pushed); its golden runs and tier 2 come next.
 - **Question M corrected:** the memory limit grows with the page file to 95-98 GB; it is not a fixed 80 GB.
 - **NT-365 and NT-381:** `qa` PASS on 7028fdcb (real child processes, real lock files); merged df05b41b.
-- **Filed:** NT-390 to NT-402.
+- **Filed:** NT-390 to NT-403.
 - **Agent ledger** (harness tokens of the resumed runs): NT-385's qa-deep 312k; NT-369's implementer-maths 590k;
   NT-388's experimenter-maths 596k; NT-365's implementer still running.
 
