@@ -5220,8 +5220,23 @@ changes).
 
 **`val_loss` takes one of two float32 values from process to process: fix the summation order of the validation total**
 
-- **status:** in-progress (2026-12-05 about 14:20): implemented, **qa-deep running** on b6e3ca35 (`nt-337`, worktree
-  `D:/Разобрать/nt/nt_337`; implementer-maths 835k tokens, about 5 h 42 min; logs `runs/impl_logs/nt-337/`).
+- **status:** in-progress (2026-12-05 about 15:30): **qa-deep PASS on b6e3ca35** (256k tokens, about 1 h 15 min;
+  `D:/Разобрать/nt/nt_qa/nt337_scratch/`), **merged a7cb5688** (TESTING_DOCUMENTATION regenerated on the merged
+  tests). It is done once the merge batch with NT-407 passes its fast and slow suites and CI is green.
+  - QA's own evidence:
+    - the float64 total recomputed (188.7286460789619; the two states 0.55 ULP below and 1.45 ULP above it);
+    - `orders.py` re-run byte-identical, so the node is confirmed;
+    - Grappler's optimized graphs dumped: no reorderable `AddN` is an ancestor of the total;
+    - the pinned sum equals the float32 chain in 400 random cases up to 1e6 elements, values and gradients bitwise;
+    - three mutants caught by `tests/test_sum_order.py`;
+    - golden equal (466 arrays);
+    - the default network's `train_step`, `test_step` and Keras's `train_function` and `test_function` NodeDefs
+      identical to the base, so the per-step work is unchanged by construction (D-018);
+    - fast suite 4243 passed, 1 skipped; `-m stability` 48 passed.
+  - Criterion 4 is met as worded (8 of 8 passes under load), but this is not evidence of a fix: NT-411.
+  - QA's findings went into NT-410 (points 4-6) and NT-411.
+  - Implemented (2026-12-05 about 14:20) on b6e3ca35 (`nt-337`, worktree `D:/Разобрать/nt/nt_337`; implementer-maths
+    835k tokens, about 5 h 42 min; logs `runs/impl_logs/nt-337/`).
   - **The cause, named:** with Grappler's arithmetic rewrite on (close-only inputs), add chains become `AddN`. TF 2.10's
     CPU `AddN` reuses the buffer of the first input no other op still reads and moves it to the front, so the order
     follows run-time scheduling. The node that flipped is the per-horizon direction-loss sum
@@ -7627,7 +7642,18 @@ changes).
   4. 20 fresh-process runs of the harness tiny cell give one value for every logged key.
   5. D-018: interleaved timing on the close-only and default cells.
   6. The item says which stored runs are close-only, since they no longer reproduce bit for bit.
-- **source:** NT-337's report (2026-12-05), "Found, not done" 1-3 and 6.
+  7. (From qa-deep on NT-337.) Every process that builds the network sets the rewrite the same way, the preflight's
+     subprocesses included. Today paths that never call `set_arithmetic_rewrite`, such as the `--maths-json`
+     subprocess, run the default network with TensorFlow's default rewrite on, so they now take the pinned path.
+  8. (From qa-deep on NT-337.) If the rewrite stays on anywhere:
+     - `losses/functions.py:81-85` must not decide pinned or chain at trace time from a process-global option that
+       Grappler applies only at optimization time;
+     - the `AddN` scan (`runs/impl_logs/nt-337/addn_reach_lib.py`) must model buffer aliasing. QA's conservative rule
+       flags 12 `AddN` in the close-only training graph, 10 of them gradient aggregations that reach every Adam update.
+       Whether Slice and Unpack alias there is not established, and no run diverged in 52 fresh processes;
+     - until then, soften `utils/seeding.py:39-40`.
+- **source:** NT-337's report (2026-12-05), "Found, not done" 1-3 and 6; qa-deep on NT-337, "For the backlog" 1, 3
+  and 4.
 
 ### NT-411
 
@@ -7650,7 +7676,10 @@ changes).
      the op or code path behind it.
   3. A fix with a test that fails on the base under the same load, or a record of what was ruled out, for the lead to
      decide.
-- **source:** NT-337's report (2026-12-05), criterion 4 and "Found, not done" 4.
+- **first lead (qa-deep on NT-337):** run the conservative, aliasing-aware `AddN` scan on the default network's
+  gradient aggregations: QA's rule flags 10 such sums in the close-only graph. The failing condition, the slow suite at
+  `-n 8`, was never reproduced: the test passed 8 of 8 under lighter loads.
+- **source:** NT-337's report (2026-12-05), criterion 4 and "Found, not done" 4; qa-deep on NT-337.
 
 ### NT-412
 
