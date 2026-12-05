@@ -22,3 +22,14 @@ A background GPU job (an experimenter's scenario run, nt107_nt395_s2) ran throug
    base    sec/step per run: [0.2151, 0.2228]  median 0.2190
    fix     sec/step per run: [0.217, 0.2164]  median 0.2167
    fix/base: median ratio 0.9897; per repeat [1.0089, 0.9712]
+
+4. step_bench.py --eval 30: the compiled test step alone (30 evaluate() calls on the validation data, median s/step), close-only cell, 4 reps:
+== close
+   base    sec/step per run: [0.0587, 0.0566, 0.0562, 0.0563]  median 0.0565
+   fix     sec/step per run: [0.0527, 0.0606, 0.0508, 0.0566]  median 0.0546
+   fix/base: median ratio 0.9671; per repeat [0.8967, 1.0691, 0.9044, 1.0047]
+
+Reading: the training step (1) and the test step (4) of the close-only cell, the path NT-337 changes, are within noise of the base
+(0.99 and 0.97); the epoch-level measure (2) read 1.10 with repeats from 0.99 to 1.15 under the background GPU job, and
+neither step it is made of is slower. The default network (3) traces the base's graph op for op and times at 0.99.
+Forcing the rewrite off on the close-only cell (fixoff) times at 0.99 of the base's train step.
