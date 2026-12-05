@@ -1,8 +1,10 @@
 # Status
 
-_Rewritten at the end of every session by the `/handoff` skill. Last update: 2026-12-05 19:30 (rewritten mid-session:
-the merge batch of NT-337, NT-407 and NT-399/400/401 is done; NT-404 is measured and its band file waits for NT-414;
-NT-414 with NT-404 point 3, and NT-408's SPEC, are running)._
+_Rewritten at the end of every session by the `/handoff` skill. Last update: 2026-12-06 00:25 (session end):
+- done: NT-337, NT-407 and NT-399/400/401 in one merge batch, then NT-404 and NT-414; the LR band of today's defaults is
+  live;
+- NT-408: both arms keep LR 1e-3, qa-deep running;
+- NT-415: the GPU runs in a slow regime since 2026-12-04, and the code is not the cause; question N asked._
 
 ## Where things stand
 
@@ -29,7 +31,8 @@ NT-414 with NT-404 point 3, and NT-408's SPEC, are running)._
   shift that acc_recheck C1 blamed for the variance head's under-dispersion: test/train input std went from 1.46-2.62
   to 0.88-0.94. Its funnel stage 2 (`nt107_nt395_s2`, 7 Binance folds, 1 seed) passed at its minimum effect: h1
   CRPSS +0.0102 [+0.0027, +0.0178] against +0.010, a lead and not a win; the variance head still trails rv_gauss and
-  HAR in every arm. A stage 3 waits for each arm's LR (NT-408) and an owner budget.
+  HAR in every arm. NT-408 keeps both arms at LR 1e-3, and the lead specifies no stage 3 now: the measured effect is the
+  minimum effect itself, so a stage 3 confirms with probability 0.03-0.04 (BACKLOG NT-107).
 - **Training safety (D-074):**
   - **Before training:** the preflight checks the effective config and every knob (NT-325), then the maths at
     initialisation: loss values, units, the gradient census and the one-batch overfit (NT-326). The share part of the
@@ -37,15 +40,20 @@ NT-414 with NT-404 point 3, and NT-408's SPEC, are running)._
   - **During training:** the detectors run (NT-327) with thresholds v2 by default (D-081, NT-333), switchable per run
     (MONITOR_MODE, NT-334). An opt-in v3 adds per-layout overfitting thresholds (NT-357). The per-term gradient probe
     now trains on the GPU (NT-354).
-  - **The learning rate (NT-329, NT-404, NT-407):** the LR range test v3 finds no warning for today's defaults on the
-    screen layout. Its band file waits for NT-414, and the preflight's check of it is NT-404 point 3. The indicator LR
-    has no measured bound: its curve still falls at LR 1.0.
+  - **The learning rate (NT-329, NT-404, NT-407, NT-414):** the preflight checks every run's LRs against the measured
+    band `configs/lr_bands_v2.yaml` by a noise rule. Today's defaults get no warning (main 1e-3 is 4.0 grid steps
+    above `L*` 6.31e-4), and the indicator LR has no measured bound: its curve still falls at LR 1.0.
 - **Determinism (D-082):** `DETERMINISTIC_GRU` gives bit-identical runs across processes (NT-312). On a quiet machine it
   costs +47.5% per training step, +75.6% per evaluation and +49.9% per LR range test (lr_range_v3 F4, one pair): under
-  D-082's +50% line, but close. NT-312's +34% was on a loaded CPU. Verdict studies use it in every arm; screens, sweeps
+  D-082's +50% line, but close. That pair ran in the machine's slow regime (NT-415). NT-312's +34% was on a loaded CPU. Verdict studies use it in every arm; screens, sweeps
   and the default stay fast.
-- **Speed (D-018):** the step was 4.7% slower than on 2026-10-04 (NT-336). NT-355, merged, removes 586 of 23,323 ops
-  per training step with every number bit-identical; its timing, and NT-336's, need question G.
+- **Speed (D-018):**
+  - **The machine runs in a slow regime since 2026-12-04 01:00** (NT-415). Epochs take about 1.5x longer, and the code
+    is not the cause: the 2026-12-01 code is as slow today. The candidate cause is the GPU's PCIe link at gen 1 x8 under
+    load (question N). So timings of different days compare only within one regime, and GPU budgets measured since then
+    overstate a fast-regime run.
+  - The step was 4.7% slower than on 2026-10-04 (NT-336). NT-355, merged, removes 586 of 23,323 ops per training step
+    with every number bit-identical. Its timing, and NT-336's, need question G and the fast regime.
 - **Known defects:**
   - dollar units without the switch (NT-107's A/B);
   - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX
@@ -87,6 +95,19 @@ NT-414 with NT-404 point 3, and NT-408's SPEC, are running)._
   CLAUDE.md). Question M corrected: the commit limit grows with the page file to 95-98 GB.
 - **NT-404 and NT-414, done:** qa-deep PASS on 0ee8ad42, merged 13b582ef, CI green on 00cba27d. The LR band of today's
   defaults is live (`configs/lr_bands_v2.yaml`): no warning on today's LRs.
+- **NT-408, screened** (`nt408_arm_lr_s2`, REPORT 3e32e262 on `nt-408`; qa-deep running).
+  - Both arms keep LR 1e-3, undecided. A lower LR serves a later epoch, with no better forecast.
+  - window_sigma's effect at those LRs is E_cv +0.0106 [-0.0009, +0.0221].
+  - The lead specifies no NT-107 stage 3 now (see "Model quality").
+- **NT-415, done** (lead-verified; merged 709a75f1).
+  - The timed layout's slower epoch is a machine regime, not the code. The same cell on the 2026-12-01 code took
+    18.4-19.3 s per epoch then and 27.9-33.2 s tonight.
+  - The monitor costs 0.6%.
+  - Follow-ups: question N, NT-416.
+- **Asked:** question N (a reboot for the GPU's slow regime). ЕКБ and the Tashkent session have no constraints on its
+  time.
+- **Hub:** published to version 32 during the session. The session end rebuilds it with question N, and the Sheet «План и
+  история» got the LR feature's row (revision 11).
 - **Filed:** NT-390 to NT-415.
 - **GPU:** NT-107 2.41 GPU-h (the stage-2 screen, with NT-395); NT-408 130.0 min (the stage-2 LR screen); NT-404
   49.6 min (lr_range_v3, test 9's re-run included); NT-329 16.2 min (lr_range_v2).
@@ -100,15 +121,15 @@ NT-414 with NT-404 point 3, and NT-408's SPEC, are running)._
   212k more (660k in all; about 66 min); NT-414's implementer-maths 544k (about 62 min); NT-408's experimenter-maths, the
   SPEC, 537k (about 33 min), and its CPU checks to 637k in all (about 41 min); NT-404's experimenter-maths, test 9's
   re-run and the band file, about 51k more (711k in all; about 11 min); qa-deep on NT-414 and NT-404 262k (about 59 min); NT-408's
-  experimenter-maths, the screen, about 112k more (749k in all; about 3 h 10 min).
+  experimenter-maths, the screen, about 112k more (749k in all; about 3 h 10 min); NT-415's experimenter 257k (about
+  57 min).
 
 ## In progress / blocked
 
 - **Running** (at most two agents with TensorFlow at once, RUNBOOK):
-  - NT-415's timing run (`experimenter`, from about 23:35, at most 60 GPU-minutes) on a quiet machine: the timed
-    layout's epoch is about 30-40% longer than on 2026-12-01, and the run tests today's code with the monitor on and
-    off against 006d0d20's code. ЕКБ and the Tashkent session agreed to run nothing meanwhile;
-  - then qa-deep on NT-408's REPORT (3e32e262 on `nt-408`).
+  - qa-deep on NT-408's REPORT (from about 00:05; 3e32e262 on `nt-408`), on files only. On its PASS: merge `nt-408`
+    (run files and the REPORT, no code), then its hub card (NT-389's module).
+- **The GPU** is idle since 23:56. Before the next GPU job (question N): a reboot, then NT-415's 5-minute check.
 - **Corrections:** NT-408's screen started at 20:39:46 (its driver log), and the qa-deep call on NT-404 started at about
   20:43. The lead had written "about 21:12" and "about 21:15", and told the other sessions 21:10, without checking the
   clock.
@@ -121,17 +142,34 @@ NT-414 with NT-404 point 3, and NT-408's SPEC, are running)._
     `nt_exp_354`, `nt_exp_312`, `nt_exp_357`;
   - tonight's branch worktrees `nt_3xx` and `nt_107` may be removed once their branches are merged.
   - Never `git worktree prune` (STATUS 2026-12-03; question A).
-  - `nt_exp_404` (NT-404's measurement) is pinned until its band file is merged.
+  - `nt_exp_404` (merged), `nt_exp_408` (until its merge), `nt_exp_415` and `nt_exp_415_old` (for the check after a
+    reboot) stay; the heavy run files live only there.
 - **Not ours, left as they are:** untracked `runs/nt_l2_run.log` and `runs/screens_smoke_console.log`;
   `.claude/settings.json` (the owner's edit).
 - **Pull requests:** none open into `remediation/plan`. #1 and #8 into `master` are the owner's.
 
-## Waiting for the owner (20 open: 9 live, 11 parked)
+## Waiting for the owner (21 open: 10 live, 11 parked)
 
 The hub's «Вопросы» tab shows these in Russian (D-077). Its build checks this list against `docs/hub/content.py`
 `QUESTIONS`, so keep one line per question, starting `- **<id>** (<date asked>)`.
 
 Live (they block current work):
+
+- **N** (2026-12-06) A reboot for the GPU's slow regime (NT-415).
+  - **The problem.** Since about 01:00 on 2026-12-04 every GPU epoch takes about 1.5 times longer. The same cell on the
+    same 2026-12-01 code trained at 18.4-19.3 s per epoch then, and takes 27.9-33.2 s now.
+  - **Not the code:** the old code is as slow today, and the monitor costs 0.6%.
+  - **Candidate cause, unverified:** the GPU's PCIe link runs at gen 1 x8 under load instead of gen 4 x16. The same slow
+    regime on 2026-11-27 was gone after the reboot of 2026-11-30.
+  - **Until it is fixed:** every GPU job takes longer, timings of different days cannot be compared (D-018), and
+    NT-336's 4.7% cannot be resolved.
+  - **The other sessions** (2026-12-06 00:15): ЕКБ and the Tashkent session have no constraints on the time, and nothing
+    of theirs runs. ЕКБ reads the idle link as gen 1 of 4, width x8 of 16. Question M's page file on D: needs a reboot
+    too, so both can be done in one.
+  - (a) reboot in a quiet window agreed with the other sessions, then a check of 5 GPU-minutes before any other GPU job.
+    If the link stays at gen 1 x8, check the card's seating, the slot and the BIOS PCIe setting (recommended);
+  - (b) check the seating, the slot and the BIOS first, then reboot;
+  - (c) leave it: every GPU job takes about 1.5 times longer.
 
 - **L** (2026-12-04) Trading costs in the yardstick (D-044 against D-084). vol_sizing_s1 found that the default
   strategy's gross edge is 0.48 bps per round trip at 46 trades a day. At cost 0 its net Sharpe is +2.34; at 10 bps
@@ -169,7 +207,9 @@ Live (they block current work):
     Sheet with an owner-notes column and a review after four weeks (recommended);
   - (b) only the defects (7 and 8) now, the rest after the discussion;
   - (c) the owner names the numbers.
-- **G** (2026-12-03) GPU for NT-336. The step is 4.7% slower; NT-336 narrowed it to six commits, but 2.75 of the item's
+- **G** (2026-12-03) GPU for NT-336. New (2026-12-06, NT-415): the machine has been in a slow regime since 2026-12-04
+  (epochs about 1.5x longer, the code not the cause), so NT-336's timing must run in the fast regime, with the link state
+  recorded (question N). The step is 4.7% slower; NT-336 narrowed it to six commits, but 2.75 of the item's
   3.0 GPU-h are spent. About 1.3 GPU-h more: a quiet re-run of d1f6fa9 and positions 1, 3, 6 and 12 (three interleaved
   repeats each), plus the notebook-against-CLI gap. New (2026-12-03 night): the lead's code read names nt-037 as the
   only merge of the six that adds per-step work. The fix, NT-355, is built on the CPU; only its timing check
@@ -233,7 +273,7 @@ Not questions: the readings in D-073, D-074 and D-077 are the lead's, and the ow
    - now: NT-414 with NT-404 point 3 (`nt-414`);
    - P2 maths (`implementer-maths`): NT-411 (the engine test's flake under load), NT-387 (`crps_h*` and `soft_ece_h*`
      NaN after a masked step), NT-392 (the zero-started indicator EWMAs), NT-380, NT-382, NT-377, NT-378, NT-403;
-   - P2 (`implementer`): NT-390, NT-358, NT-376;
+   - P2 (`implementer`): NT-416 (record the GPU regime with every run), NT-390, NT-358, NT-376;
    - P3 follow-ups: NT-402, NT-405, NT-409, NT-410, NT-412, NT-413, then the older P3 items in BACKLOG;
    - open parts: NT-374 (criterion 3, the live annotation, waits for a red shard or a pull request) and NT-355 (its GPU
      timing waits for question G).
@@ -242,7 +282,7 @@ Not questions: the readings in D-073, D-074 and D-077 are the lead's, and the ow
    - NT-408: screened (both arms keep LR 1e-3, undecided); its QA next. NT-107's stage 3 is not specified now (the lead,
      2026-12-05): the measured effect equals its minimum effect, so a stage 3 confirms with probability 0.03-0.04. Then
      seed ensembles (NT-315);
-   - NT-415 (P1): the epoch time on the timed layout (a timing run, then a fix or a bisection);
+   - NT-415: done. After question N, its check: `pcie_probe.py`, then one cell of arm C (about 5 GPU-minutes);
    - NT-356, `grad_share_*` thresholds on probe-on runs (read NT-373 first);
    - NT-396 after question B; NT-336 and NT-355's timing after question G.
-3. **Lead:** after NT-415's run, qa-deep on NT-408, then its merge and its hub card; then the handoff. NT-319 and NT-347 are the lead's own P2 items.
+3. **Lead:** on qa-deep's PASS for NT-408, merge it and add its hub card; then the next items in pick order. NT-319 and NT-347 are the lead's own P2 items.

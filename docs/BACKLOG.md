@@ -442,7 +442,8 @@ changes).
 | [NT-410](#nt-410) | P3 | bug | implementer-maths | todo | Close-only configs keep Grappler's arithmetic rewrite on: turn it off for every config, or pin the remaining sums (NT-337's findings) |
 | [NT-411](#nt-411) | P2 | bug | implementer-maths | todo | The engine test's two trainings of one scenario differ under load: cause not found (NT-337 criterion 4) |
 | [NT-412](#nt-412) | P3 | polish | implementer-maths | todo | lr-range v3 follow-ups: an inactive field in the band identity, a frozen weight at -0.0, accumulators across sweeps (NT-407's report) |
-| [NT-415](#nt-415) | P1 | bug | experimenter | in-progress | The Binance timed layout's epoch takes about 30-40% longer than on 2026-12-01: attribute it (D-018) |
+| [NT-415](#nt-415) | P1 | bug | experimenter | done | The Binance timed layout's epoch takes about 30-40% longer than on 2026-12-01: attribute it (D-018) |
+| [NT-416](#nt-416) | P2 | infra | implementer | todo | Record the machine's GPU regime with every GPU run: the PCIe link under load and a synced-call latency (NT-415) |
 | [NT-414](#nt-414) | P2 | bug | implementer-maths | done | The lr-range frozen check counts a metric's counter as a frozen variable: a sweep with a guard-zeroed step reads `frozen_moved` |
 | [NT-413](#nt-413) | P3 | bug | implementer | todo | Machine-stopped runs: a signal for a configuration the machine stops every time, one row per trial for raw readers, the runner's flag, a resume log (NT-399 batch follow-ups) |
 
@@ -5190,7 +5191,10 @@ changes).
 
 **The reference training step is slower than on 2026-10-04 (4.1% first measured, 4.7% on a quiet machine): find the change (D-018)**
 
-- **status:** blocked (2026-12-03): GPU cap reached, acceptance 1 and 3 not met. Experimenter (Sonnet medium, ~214k tokens, 4.5 h wall, about 2.75 GPU-h of the 3.0 cap), `runs/experiments/nt336_bisect/REPORT.md`. The effect reproduces: on a quiet machine 63c72541 / d1f6fa9 = 1.047 (0.1795 against 0.1714 s/step, two runs each). The scan is a plateau of about +3.5 to +6% already at list position 6 (nt-106, 3299839, 1.036 from one clean run), with no clear step after it. So the cause is among the first six first-parent commits (nt-037, nt-104, nt-108, nt-101, nt-097, nt-106) or a base difference; 1 and 3 were not probed. The notebook gap is not measured: one notebook run against two CLI runs that differ by 7.5% on the same code. **The lead's error:** implementer and QA suites ran in parallel with this CPU-sensitive timing; system CPU was 34-60% from 22:50, the same step read +5% to +29%, and about 40% of the runs were unusable (REPORT section 4). RUNBOOK "GPU rules" now forbids it. **Next:** a quiet re-run of d1f6fa9 and positions 1, 3, 6 and 12, three interleaved repeats each, plus the notebook gap, about 1.3 GPU-h, over this item's cap: the owner's question G (STATUS). Without GPU, a read of the six diffs for per-step work can narrow it first. The lead's code read of the six (no GPU): #1 nt-037 adds 369 lines to `custom_model.py`, the per-step gradient-health numbers and the probe's `tf.cond` inside `train_step` (D-026 allowed the health numbers 2%). It is the first suspect, then #5 nt-097 and #6 nt-106, which add indicator work to every forward pass. #2 nt-104 adds model variants, #3 nt-108 the reset seeds, #4 nt-101 a calibration mode that is off by default.
+- **status:** blocked (2026-12-03): GPU cap reached, acceptance 1 and 3 not met. **Note (2026-12-06, NT-415):** the
+  machine has been in a slow regime since 2026-12-04 01:00 (epochs about 1.5x longer, the code not the cause), with a run-to-run
+  spread of about 5 s on a 30 s epoch. So this item's 4.7% can be measured only in the fast regime, with the PCIe link
+  state recorded (question N, NT-416). Experimenter (Sonnet medium, ~214k tokens, 4.5 h wall, about 2.75 GPU-h of the 3.0 cap), `runs/experiments/nt336_bisect/REPORT.md`. The effect reproduces: on a quiet machine 63c72541 / d1f6fa9 = 1.047 (0.1795 against 0.1714 s/step, two runs each). The scan is a plateau of about +3.5 to +6% already at list position 6 (nt-106, 3299839, 1.036 from one clean run), with no clear step after it. So the cause is among the first six first-parent commits (nt-037, nt-104, nt-108, nt-101, nt-097, nt-106) or a base difference; 1 and 3 were not probed. The notebook gap is not measured: one notebook run against two CLI runs that differ by 7.5% on the same code. **The lead's error:** implementer and QA suites ran in parallel with this CPU-sensitive timing; system CPU was 34-60% from 22:50, the same step read +5% to +29%, and about 40% of the runs were unusable (REPORT section 4). RUNBOOK "GPU rules" now forbids it. **Next:** a quiet re-run of d1f6fa9 and positions 1, 3, 6 and 12, three interleaved repeats each, plus the notebook gap, about 1.3 GPU-h, over this item's cap: the owner's question G (STATUS). Without GPU, a read of the six diffs for per-step work can narrow it first. The lead's code read of the six (no GPU): #1 nt-037 adds 369 lines to `custom_model.py`, the per-step gradient-health numbers and the probe's `tf.cond` inside `train_step` (D-026 allowed the health numbers 2%). It is the first suspect, then #5 nt-097 and #6 nt-106, which add indicator work to every forward pass. #2 nt-104 adds model variants, #3 nt-108 the reset seeds, #4 nt-101 a calibration mode that is off by default.
 - **The lead's code read (2026-12-03 night, no GPU) of the six suspect merges:**
   - **Only nt-037 (793221cb) adds work to every training step at the default config:**
     - 37 `_finite_or_zero` guard sites in the loss, some inside per-horizon loops. Each adds a `reduce_all`, a
@@ -7973,9 +7977,22 @@ changes).
 
 **The Binance timed layout's epoch takes about 30-40% longer than on 2026-12-01: attribute it (D-018)**
 
-- **status:** in-progress (2026-12-05 about 23:35): `experimenter` (a timing run) on `nt-415`. The machine is kept quiet:
-  ЕКБ and the Tashkent session agreed to run nothing, and the lead starts no other agent. Filed 2026-12-05 by the lead,
-  from NT-408's REPORT ("Not verified") and the lead's reading of the stored run files.
+- **status:** done (2026-12-06, lead-verified from the cells' `metrics.jsonl`). The REPORT is 6b2df88b on `nt-415`,
+  written by the lead from the returned text, and the branch is merged as 709a75f1. `experimenter` used 257k tokens,
+  62 tool calls and about 57 minutes, and about 30 of its 60 GPU-minutes.
+  - **The code is not the cause.** The 2026-12-01 code (006d0d20) ran tonight at 27.9 and 33.2 s per epoch on the same
+    fold -4 cell that trained at 18.4-19.3 s on 2026-12-01. Today's code ran at 28.3-32.2 s; the lead re-read each run.
+  - **The monitor is not the cause either:** it costs 0.18 s per epoch, about 0.6%.
+  - **The machine has two regimes about 1.6x apart:** fast on 2026-12-01 and in the afternoon of 2026-12-03; slow on
+    2026-11-27 and from 2026-12-04 01:00. The GPU ran at full clocks with no throttle, 45-52% busy.
+  - **Candidate cause, unverified:** the GPU's PCIe link stays at gen 1 x8 under load (max gen 4 x16). The lead read gen 1
+    x8 at idle on 2026-12-06.
+  - **Next:**
+    - question N (a reboot, then a 5-GPU-minute check);
+    - NT-416 (record the regime with every run);
+    - no code fix and no bisection;
+    - NT-336 only in the fast regime.
+  - Started 2026-12-05 about 23:20; filed by the lead from NT-408's REPORT and the stored run files.
 - **priority / type / role:** P1 / bug (D-018) / experimenter (a timing run); QA: lead-verified from the run files,
   unless a fix changes a number
 - **area:** `runs/experiments/nt415_epoch_time/`; a fix, if one is needed, becomes its own implementer item
@@ -8006,6 +8023,26 @@ changes).
      estimate.
   4. At most 60 GPU-minutes.
 - **source:** nt408_arm_lr_s2 REPORT (2026-12-05), "Not verified"; the lead's comparison of `metrics.jsonl` epoch times.
+
+### NT-416
+
+**Record the machine's GPU regime with every GPU run: the PCIe link under load and a synced-call latency (NT-415)**
+
+- **status:** todo (filed 2026-12-06 by the lead, from NT-415)
+- **priority / type / role:** P2 / infra / implementer; QA: `qa`
+- **area:** `src/neural_trade/experiments/run_context.py` or the `env.json` writer, `src/neural_trade/training/preflight.py`
+  (its record), tests, RUNBOOK
+- **depends on:** nothing
+- **why:** NT-415 found two regimes of this machine about 1.6x apart, and no run records which one it ran in. `env.json`
+  holds no hardware state, so a timing (D-018) or a GPU budget cannot be read against its regime.
+- **acceptance:**
+  1. Every GPU run records the GPU's PCIe link generation and width, read while the GPU is busy (the idle link drops to
+     gen 1), and the latency of a tiny synced GPU call, in `env.json` or the preflight record. Each reading carries its
+     time and how it was taken.
+  2. A CPU run records that there is no GPU, and recording never fails a run: a failed reading is written as such.
+  3. The cost is stated: at most about 1 s per run, never per step.
+  4. Tests with a stubbed `nvidia-smi` and a stubbed GPU; RUNBOOK "GPU rules" says how to read a run's regime.
+- **source:** NT-415's REPORT (2026-12-05), next step 2.
 
 ## Done log
 
