@@ -116,7 +116,8 @@ and NT-395 finished, both arms leads; NT-407 started; the pause of 2026-12-04 18
   NT-398's experimenter-maths 481k; NT-329's experimenter-maths 332k and its qa-deep 178k; NT-389's implementer 290k
   and its `qa` 157k; NT-404's experimenter-maths (the SPEC) 448k; nt107_nt395_s2's experimenter-maths 576k (about 3 h
   9 min); NT-337's implementer-maths 835k (about 5 h 42 min); NT-407's implementer-maths 616k (about 1 h 39 min);
-  NT-337's qa-deep 256k (about 1 h 15 min); NT-407's qa-deep 283k (about 42 min).
+  NT-337's qa-deep 256k (about 1 h 15 min); NT-407's qa-deep 283k (about 42 min); NT-399's batch
+  implementer 248k (about 46 min).
 
 ## Done today (2026-12-04, 09:00 to 18:50)
 
@@ -182,15 +183,15 @@ and NT-395 finished, both arms leads; NT-407 started; the pause of 2026-12-04 18
     morning of 2026-12-05: no `wsl --shutdown` without telling the other sessions; never close another session's
     PowerPoint or Word; one heavy Visum run at a time; a time window to ЕКБ before a long heavy run.
 - **Running** (at most two agents with TensorFlow at once, RUNBOOK):
-  - NT-399, NT-400 and NT-401 (P2, one batch: a machine failure recorded as a result): `implementer` on `nt-399` from
-    about 15:45; QA `qa`;
+  - NT-399, NT-400 and NT-401 (P2, one batch: a machine failure recorded as a result): implemented on `nt-399`
+    (9730264c); `qa` running from about 16:35;
   - the merge batch of NT-337 and NT-407 (both qa-deep PASS, merged locally as a7cb5688 and 94c3c368): the lead's
     fast, stability and slow suites on the merged head from about 16:20, gated on the memory rule; then the push, CI,
     and NT-404's measurement;
   - the GPU is free since about 12:55. Next on it: NT-404's measurement (about 40 GPU-minutes, by the experimenter
     that wrote its SPEC) once NT-407 is merged, then NT-408 (each arm's LR on the Binance timed layout, a stage-2
     screen of at most 2.5 GPU-h). ЕКБ and the Tashkent session hear of each GPU job before it starts;
-  - Finished this morning: NT-407's and NT-337's qa-deep; NT-407's and NT-337's implementer-maths; the stage-2 screen's experimenter-maths (nt107_nt395_s2);
+  - Finished this morning: NT-399's batch implementer; NT-407's and NT-337's qa-deep; NT-407's and NT-337's implementer-maths; the stage-2 screen's experimenter-maths (nt107_nt395_s2);
     NT-385's qa-deep; NT-388's and NT-398's experimenter-maths; NT-365's implementer and its
     `qa` (PASS); NT-369's implementer-maths; NT-329's experimenter-maths (the GPU measurement); NT-389's implementer; NT-404's experimenter-maths (the SPEC).
     Each item's BACKLOG line says what is committed.

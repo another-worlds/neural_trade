@@ -7326,7 +7326,17 @@ changes).
 
 **A real census finding next to a persistent machine failure is dropped, and the run is called the machine's**
 
-- **status:** in-progress (2026-12-05 about 15:45): batched with NT-400 and NT-401, `implementer` on `nt-399` (worktree
+- **status:** in-progress (2026-12-05 about 16:35): implemented with NT-400 and NT-401 on `nt-399` at 9730264c (code
+  1ba8c296; `implementer` 248k tokens, about 46 min; logs `runs/impl_logs/nt-399/`), **`qa` running**, one call for the
+  batch.
+  - The implementer reports every criterion met:
+    - the new tests fail on the base, 11 of 13; the other 2 are the controls;
+    - QA's own `gate_check.py` on the new tree: G2 and G3 keep the real finding beside the machine's failure; G1, G1w,
+      G4, G5 and G6 are unchanged;
+    - fast suite 4267 passed, 1 skipped; the touched files' slow tests 23 passed at `-n 4`; ruff clean.
+  - Beyond the named functions, `screen.merge_results` lets a machine-blocked row give way to its re-run's row.
+  - Every row the machine stopped is re-run, `warn`-mode rows that trained included: the criterion read literally.
+  - Started 2026-12-05 about 15:45: batched with NT-400 and NT-401, `implementer` on `nt-399` (worktree
   `D:/Разобрать/nt/nt_399`) from fb7d0a18; QA: `qa`, one call for the batch. Filed 2026-12-05 by the lead, from `qa` on
   NT-365.
 - **priority / type / role:** P2 / bug / implementer; QA: `qa`
