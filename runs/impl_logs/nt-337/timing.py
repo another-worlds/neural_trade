@@ -88,6 +88,8 @@ sps = [r.get("sec_per_step") for r in rows]
 out = {"which": a.which, "rewrite_off_forced": a.rewrite_off,
        "src": os.path.dirname(os.path.dirname(neural_trade.__file__)), "sec_per_step": sps,
        "n_steps": [r.get("n_steps") for r in rows], "median_2_on": statistics.median(sps[1:]) if len(sps) > 1 else None,
-       "loss": [r.get("loss") for r in rows], "wall_s": round(time.time() - t0, 1)}
+       "loss": [r.get("loss") for r in rows], "val_loss": [r.get("val_loss") for r in rows],
+       "chosen_epoch": (min(range(len(rows)), key=lambda e: rows[e].get("val_loss", float("inf"))) + 1) if rows else None,
+       "wall_s": round(time.time() - t0, 1)}
 json.dump(out, open(a.out, "w"), indent=1)
 print(a.which, out["src"], "median sec/step epochs 2..:", out["median_2_on"], "steps", out["n_steps"], flush=True)

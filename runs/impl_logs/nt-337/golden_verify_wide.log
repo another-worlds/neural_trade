@@ -1,0 +1,18 @@
+HEAD b12b3f42b382cdb967ac34c90a23e214656a1687  2026-12-05T05:05:08Z
+cmd: scripts/golden_run.py verify tests/fixtures/golden_nt312.npz --setup wide --atol 0 --rtol 0
+[golden] setup wide: compared 466 arrays; missing=[] extra=[]
+   ok   calib_lambda/lambda_casimir                   max|diff|=0
+   ok   calib_lambda/lambda_crps                      max|diff|=0
+   ok   calib_lambda/lambda_dir                       max|diff|=0
+   ok   calib_lambda/lambda_extended_trend            max|diff|=0
+   ok   calib_lambda/lambda_hd                        max|diff|=0
+   ok   calib_lambda/lambda_ife                       max|diff|=0
+   ok   calib_lambda/lambda_long                      max|diff|=0
+   ok   calib_lambda/lambda_point                     max|diff|=0
+   ok   calib_lambda/lambda_short                     max|diff|=0
+   ok   calib_lambda/lambda_soft_ece                  max|diff|=0
+   ok   calib_lambda/lambda_t_perp                    max|diff|=0
+   ok   calib_lambda/lambda_var                       max|diff|=0
+   by prefix (ok, fail): calib_lambda=14/0, calibrated=3/0, coverage=3/0, hist=375/0, period=54/0, pred=9/0, split=5/0, temperature=3/0
+{"golden_equal": true, "n_fail": 0, "n_missing": 0}
+end 2026-12-05T05:07:14Z
