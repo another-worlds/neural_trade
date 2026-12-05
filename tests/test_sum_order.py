@@ -96,6 +96,18 @@ def test_sum_in_order_builds_the_plain_chain_when_the_rewrite_is_off_and_no_addn
     assert "Cumsum" in on_ops and "AddV2" not in on_ops and "AddN" not in on_ops
 
 
+def _pinned_sum_and_gradients(vs):
+    """A tf.function: the pinned sum of ``vs`` and the gradient of 3 * sum(it) with respect to each of them."""
+    @tf.function
+    def f():
+        with tf.GradientTape() as tape:
+            out = _pinned_sum([v * 1.0 for v in vs])
+            obj = tf.reduce_sum(out * 3.0)
+        return out, tape.gradient(obj, vs)
+
+    return f
+
+
 @pytest.mark.parametrize("shape", [(), (7, 1), (3, 2)])
 def test_the_pinned_sum_is_the_chain_bit_for_bit_with_the_same_gradients(shape):
     """Values over 13 orders of magnitude, 2 to 17 terms: the pinned sum equals the eager left-to-right chain bit
@@ -106,16 +118,8 @@ def test_the_pinned_sum_is_the_chain_bit_for_bit_with_the_same_gradients(shape):
         want = vals[0]
         for x in vals[1:]:
             want = (want + x).astype(np.float32)
-        vs = [tf.Variable(x) for x in vals]
         with _rewrite(True):
-            @tf.function
-            def f():
-                with tf.GradientTape() as tape:
-                    out = _pinned_sum([v * 1.0 for v in vs])
-                    obj = tf.reduce_sum(out * 3.0)
-                return out, tape.gradient(obj, vs)
-
-            out, grads = f()
+            out, grads = _pinned_sum_and_gradients([tf.Variable(x) for x in vals])()
         np.testing.assert_array_equal(np.asarray(out), np.asarray(want))
         for g in grads:
             np.testing.assert_array_equal(np.asarray(g), np.full(shape, 3.0, np.float32))

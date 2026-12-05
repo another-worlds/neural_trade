@@ -17,11 +17,19 @@ g = graph_pb2.GraphDef()
 text_format.Parse(open(sys.argv[1], encoding="utf-8").read(), g)
 total = sys.argv[2]
 by = {n.name: n for n in g.node}
-cons = collections.defaultdict(list)
+cons = collections.defaultdict(list)        # readers of each OUTPUT TENSOR ("node:k"; a bare "node" is output 0)
+node_readers = collections.defaultdict(list)
+
+
+def tensor(name):
+    return name if ":" in name else name + ":0"
+
+
 for n in g.node:
     for i in n.input:
         if not i.startswith("^"):
-            cons[i.split(":")[0]].append(n.name)
+            cons[tensor(i)].append(n.name)
+            node_readers[i.split(":")[0]].append(n.name)
 
 
 def reaches(src, dst):
@@ -30,7 +38,7 @@ def reaches(src, dst):
         x = stack.pop()
         if x == dst:
             return True
-        for c in cons.get(x, []):
+        for c in node_readers.get(x, []):
             if c not in seen:
                 seen.add(c)
                 stack.append(c)
@@ -43,7 +51,7 @@ def is_const(name):
 
 
 def maybe_busy(name):
-    return is_const(name) or len(cons[name.split(":")[0]]) > 1
+    return is_const(name) or len(cons[tensor(name)]) > 1
 
 
 n_can = n_can_total = 0

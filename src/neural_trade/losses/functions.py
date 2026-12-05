@@ -1011,29 +1011,30 @@ def custom_loss(model, x_window, y_true, y_pred, last_close, extended_trends,
         vac_overflow_val = tf.constant(0.0, dtype=tf.float32)
     vac_overflow_val = _finite_or_zero(model, vac_overflow_val, "vac_overflow_loss")
 
-    def _total_addends():
-        # The addends of `total`, in the order they are summed (training/custom_model's contrib_* name each one).
-        # A generator: with the arithmetic rewrite off, _sum_in_order consumes it lazily and builds the chain
-        # `a + b + c + ...` op for op as the expression written here before NT-337 did; with it on, the order is pinned.
-        yield point_loss_val
-        yield model.lambda_trend_outer * trend_loss_val
-        yield model.lambda_dir_outer * total_dir_loss
-        yield model.lambda_dir_align_outer * dir_align_loss
-        yield 0 * reg_loss
-        yield 0.1 * inter_reg                       # Indicator correlation (weak regularization)
-        yield 0.1 * vol_loss                        # Volatility penalty (very weak)
-        yield model.lambda_coherence_outer * coherence_penalty
-        yield model.lambda_nll_outer * total_nll
-        yield total_crps                            # CRPS calibration (active only when lambda_crps > 0)
-        yield total_soft_ece                        # Soft-ECE calibration (active only when lambda_soft_ece > 0)
-        yield total_t_perp                          # T_⊥ calibration (active only when lambda_t_perp > 0)
-        yield casimir_val                           # Casimir interference (active only when lambda_casimir > 0)
-        yield vac_val                               # Vacuum bandwidth self-limiting (always active, weight via Λ_vac)
-        yield hd_val                                # Hyper-decoherence coupling (active only when lambda_hd > 0)
-        yield ife_val                               # Information flow entropy (active only when lambda_ife > 0)
-        yield vac_overflow_val                      # Vacuum overflow T_⊥ precision (active when lambda_vac_overflow > 0)
-
-    total = _sum_in_order(_total_addends())
+    # The addends of `total`, in the order they are summed (training/custom_model's contrib_* name each one). Each is
+    # made by its thunk just before it is added: with the arithmetic rewrite off, _sum_in_order then builds the chain
+    # `a + b + c + ...` op for op as the expression written here before NT-337 did; with it on, the order is pinned.
+    # (Thunks, not a generator function: AutoGraph refuses to convert a function that contains a `yield`.)
+    total_addends = (
+        lambda: point_loss_val,
+        lambda: model.lambda_trend_outer * trend_loss_val,
+        lambda: model.lambda_dir_outer * total_dir_loss,
+        lambda: model.lambda_dir_align_outer * dir_align_loss,
+        lambda: 0 * reg_loss,
+        lambda: 0.1 * inter_reg,                    # Indicator correlation (weak regularization)
+        lambda: 0.1 * vol_loss,                     # Volatility penalty (very weak)
+        lambda: model.lambda_coherence_outer * coherence_penalty,
+        lambda: model.lambda_nll_outer * total_nll,
+        lambda: total_crps,                         # CRPS calibration (active only when lambda_crps > 0)
+        lambda: total_soft_ece,                     # Soft-ECE calibration (active only when lambda_soft_ece > 0)
+        lambda: total_t_perp,                       # T_⊥ calibration (active only when lambda_t_perp > 0)
+        lambda: casimir_val,                        # Casimir interference (active only when lambda_casimir > 0)
+        lambda: vac_val,                            # Vacuum bandwidth self-limiting (always active, weight via Λ_vac)
+        lambda: hd_val,                             # Hyper-decoherence coupling (active only when lambda_hd > 0)
+        lambda: ife_val,                            # Information flow entropy (active only when lambda_ife > 0)
+        lambda: vac_overflow_val,                   # Vacuum overflow T_⊥ precision (active when lambda_vac_overflow > 0)
+    )
+    total = _sum_in_order(make() for make in total_addends)
     total = _finite_or_zero(model, total, "total_loss")
 
     # Return as the N-horizon LossComponents (LossComponents itself at N = 3). This preserves
