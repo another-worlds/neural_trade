@@ -12,6 +12,10 @@ under every optimizer of the registry; the inference-mode evaluation after each 
 (the train columns and final weights bit-identical with and without it) and equals an independent forward pass; the
 v3 curve rules and statuses; the order-statistic band (``j(n)``, ``L*``, ``U*``) and its file and refusals; the
 summary naming the v3 SPEC by its pinned sha256.
+
+NT-414 (lr_range_v3 F1): the frozen check leaves out the variables of the model's metrics, found by ownership, and
+lists them apart: a step the finite-gradient guard zeroes moves its counter, a metric's variable, and no weight, so
+such a sweep is not ``frozen_moved``; a real move of a frozen variable or of a fitted statistic still is.
 """
 from __future__ import annotations
 
@@ -752,6 +756,9 @@ def test_the_command_passes_the_v3_options_through(tmp_path, monkeypatch, capsys
 
 # ------------------------------------------------------------------------------------ v3: the model
 _OPTIMIZERS = ["adam", "adamw", "sgd_momentum", "nadam", "rmsprop"]
+#: NT-414: the finite-gradient guard's counter, labelled by its owner: the variable ``total`` of the ``Sum`` metric
+#: ``nonfinite_grad_steps`` (training/custom_model.py)
+_GUARD_COUNTER = "nonfinite_grad_steps/total:0"
 
 
 def _tiny_sweep(tiny_yaml, *, seed=3, other_group="frozen", curve="train", sets=None, lrs=None, calibrate=False):
@@ -810,6 +817,9 @@ def test_the_frozen_group_stays_bit_identical_and_the_swept_group_moves_under_ev
         check = sweep.frozen_check(group, start)
         assert check["unchanged"] and check["group"] == frozen and check["n_changed"] == 0, check
         assert check["max_abs_change"] == 0.0 and check["swept_max_abs_change"] > 0.0, check
+        # NT-414: the guard's counter is the model's one metric variable; it is listed apart, and it did not move
+        assert (check["metric_variables"], check["metric_variables_changed"]) == ([_GUARD_COUNTER], []), check
+        assert check["n_metric_variables"] == 1 and check["n_non_trainable"] == len(sweep.model.non_trainable_weights)
         assert [r["lr_main" if frozen == "main" else "lr_indicator"] for r in rows] == [0.0] * len(lrs)
         assert all(math.isfinite(r["loss"]) for r in rows)
 
@@ -963,6 +973,165 @@ def test_a_moving_frozen_group_gives_frozen_moved_and_no_edge(tiny_yaml, tmp_pat
     assert tuple(rows[0]) == lr.CURVE_COLUMNS and {float(r["lr_indicator"]) for r in rows} == {0.01}
     assert json.loads((run_dir / "status.json").read_text(encoding="utf-8"))["main_status"] == "frozen_moved"
     assert lr.derive_band([summary])["main"]["lower"] is None        # no edge reaches a band
+
+
+# ------------------------------------------------------------------------------------ NT-414: the frozen check
+def _plant(monkeypatch, *, guard_steps=(("main", 1), ("main", 2)), write=None):
+    """Planted events in a range test's sweeps, run eagerly (``tiny_yaml``: every step runs its Python).
+
+    - At each ``(group, k)`` of ``guard_steps`` the first dense gradient becomes NaN while the loss stays finite, so
+      the model's finite-gradient guard zeroes the step's whole update and counts the step in its
+      ``nonfinite_grad_steps`` metric: the event of lr_range_v3 test 9 (4 such steps at a main LR of 0.50-1.0).
+    - ``write = (group, k, fn)``: ``fn(model)`` runs right after that step (a planted write to a variable).
+
+    Returns the ``(group, k, loss)`` of every step whose gradient was planted."""
+    import tensorflow as tf
+
+    from neural_trade.training.custom_model import CustomTrainModel
+
+    at, fired = {}, []
+    real_step_fn, real_guard = lr._ModelSweep.step_fn, CustomTrainModel._guard_and_clip
+
+    def step_fn(self, group):
+        step = real_step_fn(self, group)
+
+        def planted(k, rate):
+            at.update(group=group, k=k)
+            try:
+                row = step(k, rate)
+            finally:
+                at.clear()
+            if write is not None and (group, k) == tuple(write[:2]):
+                write[2](self.model)
+            return row
+        return planted
+
+    def guard(self, grads, total_loss_val):
+        if (at.get("group"), at.get("k")) in guard_steps:
+            grads = list(grads)
+            i = next(i for i, g in enumerate(grads) if isinstance(g, tf.Tensor))
+            grads[i] = grads[i] * float("nan")
+            fired.append((at["group"], at["k"], float(total_loss_val)))
+        return real_guard(self, grads, total_loss_val)
+
+    monkeypatch.setattr(lr._ModelSweep, "step_fn", step_fn)
+    monkeypatch.setattr(CustomTrainModel, "_guard_and_clip", guard)
+    return fired
+
+
+def _frozen_v3_cli(tiny_yaml, runs, *extra):
+    return _cli([tiny_yaml, "--data-end", _SLICE, "--seeds", "3", "--lr-min", "1e-3", "--lr-max", "1.0",
+                 "--steps-per-decade", "2", "--other-group", "frozen", "--curve", "eval", "--runs-dir", runs, *extra])
+
+
+def test_a_guard_zeroed_step_moves_only_the_guard_counter_and_the_frozen_sweep_keeps_its_curve_s_status(
+        tiny_yaml, tmp_path, monkeypatch):
+    """NT-414 criterion 2, the defect (lr_range_v3 F1): in a frozen sweep, the steps the finite-gradient guard zeroes
+    (a non-finite gradient, a finite loss) move the guard's counter, the variable of the ``nonfinite_grad_steps``
+    metric, and no weight. The frozen check leaves the metric's variable out and lists it apart, so the sweep keeps
+    the status and the band its curve gives. The base compared every non-trainable weight and read ``frozen_moved``,
+    as test 9 did."""
+    fired = _plant(monkeypatch)
+    runs = tmp_path / "runs"
+    assert _frozen_v3_cli(tiny_yaml, runs) == 0
+    assert [(g, k) for g, k, _ in fired] == [("main", 1), ("main", 2)]
+    assert all(math.isfinite(loss) for *_, loss in fired)             # the loss was finite: only the gradient was not
+    (run_dir,) = list(runs.iterdir())
+    summary = json.loads((run_dir / lr.SUMMARY_FILE).read_text(encoding="utf-8"))
+    g = summary["groups"]["main"]
+    fc = g["frozen_check"]
+    assert g["status"] != "frozen_moved" and g["frozen_group_unchanged"] is True and fc["unchanged"] is True, fc
+    assert fc["non_trainable_changed"] == [] and fc["non_trainable_unchanged"] is True
+    assert (fc["metric_variables"], fc["metric_variables_changed"]) == ([_GUARD_COUNTER], [_GUARD_COUNTER])
+    assert (fc["n_changed"], fc["max_abs_change"], fc["n_non_trainable"], fc["n_metric_variables"]) == (0, 0.0, 1, 1)
+    # the status and the band are the curve's own (v3 SPEC section 3)
+    with open(run_dir / lr.CURVE_FILE, encoding="utf-8") as f:
+        rows = [r for r in csv.DictReader(f) if r["group"] == "main"]
+    assert len(rows) >= 3 and all(math.isfinite(float(r["loss"])) for r in rows[1:3])
+    curve = lr.analyse_curve_v3(lr.lr_schedule(1e-3, 1.0, 2), [float(r["loss"]) for r in rows],
+                                [float(r["eval_loss"]) for r in rows], [int(r["masked_eval"]) for r in rows])
+    assert (g["status"], g["band"]) == (curve["status"], curve["band"])
+    # the indicator sweep had no zeroed step: the counter restarts with the weights at every sweep's start
+    fi = summary["groups"]["indicator"]["frozen_check"]
+    assert fi["unchanged"] is True and fi["metric_variables_changed"] == []
+    assert json.loads((run_dir / "status.json").read_text(encoding="utf-8"))["main_status"] == g["status"]
+
+
+@pytest.mark.parametrize("moved", ["frozen_variable", "fitted_statistic"])
+def test_a_real_move_beside_a_guard_zeroed_step_is_frozen_moved_and_the_record_names_it(moved, tiny_yaml, tmp_path,
+                                                                                      monkeypatch):
+    """NT-414 criterion 2: beside guard-zeroed steps that move the counter, the check still catches what it is for.
+    ``frozen_variable``: the planted "frozen" group trains (its LR 1e-2, not 0.0). ``fitted_statistic``: a
+    non-trainable weight that is not a metric's, the trunk normaliser's mean (``TRUNK_INPUT_NORM: standardize``), is
+    written once during the sweep. Each gives ``frozen_moved`` and no edge, and the record names what moved, with the
+    counter listed apart; the base named the counter as a moved non-trainable weight beside it."""
+    sets, write = [], None
+    if moved == "frozen_variable":
+        monkeypatch.setattr(lr._ModelSweep, "frozen_lr", 1e-2)
+    else:
+        sets = ["--set", "TRUNK_INPUT_NORM=standardize"]
+
+        def bump(model):
+            (mean,) = [w for w in model.non_trainable_weights if w.name == "trunk_input_norm/mean:0"]
+            mean.assign_add(np.full(mean.shape, 1e-3, dtype="float32"))
+        write = ("main", 1, bump)
+    fired = _plant(monkeypatch, write=write)
+    runs = tmp_path / "runs"
+    assert _frozen_v3_cli(tiny_yaml, runs, "--groups", "main", *sets) == 0
+    assert [(g, k) for g, k, _ in fired] == [("main", 1), ("main", 2)]
+    (run_dir,) = list(runs.iterdir())
+    summary = json.loads((run_dir / lr.SUMMARY_FILE).read_text(encoding="utf-8"))
+    g = summary["groups"]["main"]
+    fc = g["frozen_check"]
+    assert g["status"] == "frozen_moved" and g["frozen_group_unchanged"] is False and g["band"] == _NONE
+    if moved == "frozen_variable":
+        assert fc["non_trainable_changed"] == [] and fc["non_trainable_unchanged"] is True, fc
+        assert fc["n_changed"] > 0 and fc["max_abs_change"] > 0.0
+    else:
+        assert fc["non_trainable_changed"] == ["trunk_input_norm/mean:0"] and fc["non_trainable_unchanged"] is False, fc
+        assert (fc["n_changed"], fc["max_abs_change"], fc["n_non_trainable"]) == (0, 0.0, 3)
+    assert fc["unchanged"] is False and fc["metric_variables_changed"] == [_GUARD_COUNTER]
+
+
+def test_the_frozen_check_finds_metric_variables_by_ownership_not_by_name(tiny_yaml):
+    """NT-414 criterion 1: a variable is left out because a ``tf.keras.metrics.Metric`` the model tracks owns it,
+    whatever its name. A planted non-trainable weight named like the guard's counter (``total``) that no metric owns is
+    compared, and its move is a breach; a planted metric whose variable is named like a fitted statistic (``mean``)
+    is left out and listed, and its move is only read."""
+    import tensorflow as tf
+
+    class Planted(tf.keras.metrics.Metric):
+        def __init__(self):
+            super().__init__(name="planted_metric")
+            self.stat = self.add_weight(name="mean", initializer="zeros")
+
+        def update_state(self, x):
+            self.stat.assign_add(x)
+
+        def result(self):
+            return self.stat
+
+    sweep, _, _ = _tiny_sweep(tiny_yaml)
+    m = sweep.model
+    m.planted_total = tf.Variable(0.0, trainable=False, name="total")       # tracked: a non-trainable weight
+    m.planted_metric = Planted()                                            # tracked: a metric of the model
+    names = [w.name for w in m.non_trainable_weights]
+    assert names.count("total:0") == 2 and "mean:0" in names and len(names) == 3
+    start = sweep.snapshot()
+    m.planted_metric.update_state(1.0)
+    m.nonfinite_grad_steps.update_state(1.0)
+    check = sweep.frozen_check("main", start)
+    assert check["unchanged"] is True and check["non_trainable_changed"] == [], check
+    assert sorted(check["metric_variables_changed"]) == [_GUARD_COUNTER, "planted_metric/mean:0"]
+    assert sorted(check["metric_variables"]) == [_GUARD_COUNTER, "planted_metric/mean:0"]
+    assert (check["n_non_trainable"], check["n_metric_variables"]) == (3, 2)
+    m.planted_total.assign(1.0)
+    check = sweep.frozen_check("main", start)
+    assert check["unchanged"] is False and check["non_trainable_changed"] == ["total:0"], check
+    owned = lr.metric_variables(m)
+    assert sorted(owned[id(w)] for w in m.non_trainable_weights if id(w) in owned) == sorted(
+        [_GUARD_COUNTER, "planted_metric/mean:0"])
+    assert id(m.planted_total) not in owned
 
 
 @pytest.mark.parametrize("other_group", ["frozen", "configured"])

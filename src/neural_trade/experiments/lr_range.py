@@ -36,16 +36,21 @@ lowest smoothed loss before the divergence. **The band of one sweep** is ``[lr_a
 lower edge only when that minimum is interior (v2: a sweep whose minimum is at its end gives none), the upper
 ``lr_hi / 3``, censored, without a divergence; :func:`derive_band` takes the median of each edge over the tests of
 one configuration (an edge given by fewer than half of them is null, a lower one flagged ``lower_censored``), and
-``band`` writes the frozen file ``configs/lr_bands_v1.yaml`` that the preflight's LR-band check reads
-(``training.preflight.check_lr_band``).
+``band`` writes the frozen file ``configs/lr_bands_v1.yaml`` (D-086 withheld the measured one). The preflight's
+LR-band check (``training.preflight.check_lr_band``) reads ``configs/lr_bands_v2.yaml``, which ``band --rule v3``
+writes, and applies the v3 rule to it (NT-404 point 3); it still reads a version-1 file by v2's rule.
 
 **The v3 options (NT-407; lr_range_v3 SPEC sections 2-6), each off by default:**
 
 - ``other_group="frozen"`` (section 2): the group a sweep does not move keeps its learning rate at exactly 0.0
   (:attr:`_ModelSweep.frozen_lr`) through the same traced ``train_step`` (its slots and step counter advance, its
-  weights cannot: an update is the LR times a finite quantity). After each sweep every variable of the frozen group
-  and every non-trainable weight is compared with its value at the sweep's start, bit for bit
-  (``frozen_group_unchanged``, ``frozen_check``); a breach gives the status ``frozen_moved`` and no edge.
+  weights cannot: an update is the LR times a finite quantity). After each sweep every variable of the frozen group,
+  and every non-trainable weight of the model that is not a metric's variable (the fitted statistics, such as the
+  ``TRUNK_INPUT_NORM`` and direction-skip standardisations), is compared with its value at the sweep's start, bit for
+  bit (``frozen_group_unchanged``, ``frozen_check``); a breach gives the status ``frozen_moved`` and no edge. The
+  variables of the ``tf.keras.metrics.Metric`` objects the model tracks, found by ownership (:func:`metric_variables`),
+  are left out of the comparison and listed apart for reading only (NT-414): the finite-gradient guard's counter
+  ``nonfinite_grad_steps`` is one, and it moves on every step the guard zeroes, while no update writes a weight.
 - ``curve="eval"`` (sections 2-4): after each step a second traced function computes the objective's ``total`` on
   the whole training block in inference mode (``training=False``: no dropout, no noise draw), with the weights after
   that step's update, and the number of loss terms whose non-finite mask fired. It changes no state the training
@@ -884,6 +889,38 @@ def _same_bits(a: np.ndarray, b: np.ndarray) -> bool:
     return a.dtype == b.dtype and a.shape == b.shape and a.tobytes() == b.tobytes()
 
 
+def metric_variables(model) -> Dict[int, str]:
+    """The variables of every ``tf.keras.metrics.Metric`` the model tracks, found by ownership (NT-414): ``{id of the
+    variable: "<metric name>/<variable name>"}``, the label for reading.
+
+    A metric is any ``Metric`` object reachable from the model the way Keras tracks it: the objects that attribute
+    tracking put in ``_self_tracked_trackables`` (layers, nested models, metrics, and the values of tracked lists and
+    dicts), each layer's ``_metrics``, and the model's ``metrics`` property (the compiled ones and those the model
+    lists, such as its epoch accumulators). A variable counts as a metric's when such an object holds it among its own
+    ``variables``, whatever its name: a non-trainable weight named like a metric's (``total``) that no metric owns is
+    not one. The walk only reads attributes: it creates nothing and changes no state."""
+    import tensorflow as tf
+
+    metric_cls = tf.keras.metrics.Metric
+    structure_cls = tf.__internal__.tracking.TrackableDataStructure
+    owned: Dict[int, str] = {}
+    seen = set()
+    queue = [model, *list(getattr(model, "metrics", None) or ())]
+    while queue:
+        obj = queue.pop(0)
+        if id(obj) in seen:
+            continue
+        seen.add(id(obj))
+        if isinstance(obj, metric_cls):
+            for v in obj.variables:
+                owned.setdefault(id(v), f"{obj.name}/{v.name}")
+        queue.extend(getattr(obj, "_self_tracked_trackables", None) or ())
+        queue.extend(getattr(obj, "_metrics", None) or ())
+        if isinstance(obj, structure_cls):
+            queue.extend(obj._values)
+    return owned
+
+
 def _max_abs_change(start: Sequence[np.ndarray], end: Sequence[np.ndarray]) -> float:
     """The largest absolute difference between two lists of arrays (inf when a value became non-finite)."""
     worst = 0.0
@@ -1001,30 +1038,48 @@ class _ModelSweep:
         reset_stateful_rngs(self.model, self.seed)
 
     def snapshot(self) -> Dict[str, List[np.ndarray]]:
-        """Copies of both groups' trainable variables and of the model's non-trainable weights."""
+        """Copies of both groups' trainable variables and of all the model's non-trainable weights (the metrics'
+        variables among them: :meth:`frozen_check` sets those apart)."""
         return {"main": [np.array(v.numpy(), copy=True) for v in self.main_vars],
                 "indicator": [np.array(v.numpy(), copy=True) for v in self.ind_vars],
                 "non_trainable": [np.array(w.numpy(), copy=True) for w in self.model.non_trainable_weights]}
 
     def frozen_check(self, group: str, start: Mapping[str, Sequence[np.ndarray]]) -> Dict[str, Any]:
         """v3 SPEC section 2, after a sweep of ``group`` from the state ``start`` (:meth:`snapshot` at its start):
-        every variable of the frozen group (the other one) and every non-trainable weight compared with its start, bit
-        for bit. ``unchanged`` is False on any difference; ``max_abs_change`` 0 with a difference would be a zero
-        whose sign flipped (``-0.0 - (-0.0) = +0.0``, the only change an update of LR 0 can make).
-        ``swept_max_abs_change`` says whether the swept group moved at all."""
+        every variable of the frozen group (the other one), and every non-trainable weight of the model that is not a
+        metric's variable, compared with its start, bit for bit. ``unchanged`` is False on any difference among them;
+        ``max_abs_change`` 0 with a difference would be a zero whose sign flipped (``-0.0 - (-0.0) = +0.0``, the only
+        change an update of LR 0 can make). ``swept_max_abs_change`` says whether the swept group moved at all.
+
+        The non-trainable weights compared are the fitted statistics (such as ``TRUNK_INPUT_NORM``'s and the direction
+        skip's standardisation), which no step writes. The variables of the ``tf.keras.metrics.Metric`` objects the
+        model tracks, found by ownership (:func:`metric_variables`), are left out (NT-414): the finite-gradient guard's
+        counter ``nonfinite_grad_steps`` is one, and it counts every step whose update the guard zeroes, so it moves
+        while no weight does (lr_range_v3 test 9, F1). They are listed for reading only: ``metric_variables`` (each
+        labelled ``<metric>/<variable>``), ``n_metric_variables`` and ``metric_variables_changed``.
+        ``n_non_trainable`` counts every non-trainable weight, the metric variables included; ``non_trainable_unchanged``
+        and ``non_trainable_changed`` are over the others."""
         frozen = "indicator" if group == "main" else "main"
         end = self.snapshot()
-        names = {"main": [v.name for v in self.main_vars], "indicator": [v.name for v in self.ind_vars],
-                 "non_trainable": [w.name for w in self.model.non_trainable_weights]}
+        names = {"main": [v.name for v in self.main_vars], "indicator": [v.name for v in self.ind_vars]}
+        non_trainable = list(self.model.non_trainable_weights)
+        metric = metric_variables(self.model)
         changed = [nm for nm, a, b in zip(names[frozen], start[frozen], end[frozen]) if not _same_bits(a, b)]
-        changed_nt = [nm for nm, a, b in zip(names["non_trainable"], start["non_trainable"], end["non_trainable"])
-                      if not _same_bits(a, b)]
+        compared, left_out = [], []
+        for w, a, b in zip(non_trainable, start["non_trainable"], end["non_trainable"]):
+            if id(w) in metric:
+                left_out.append((metric[id(w)], _same_bits(a, b)))
+            else:
+                compared.append((w.name, _same_bits(a, b)))
+        changed_nt = [nm for nm, same in compared if not same]
         return {"group": frozen, "unchanged": not changed and not changed_nt,
                 "n_variables": len(names[frozen]), "n_changed": len(changed),
                 "max_abs_change": _max_abs_change(start[frozen], end[frozen]), "changed": changed[:10],
-                "non_trainable_unchanged": not changed_nt, "n_non_trainable": len(names["non_trainable"]),
+                "non_trainable_unchanged": not changed_nt, "n_non_trainable": len(non_trainable),
                 "non_trainable_changed": changed_nt[:10],
-                "swept_max_abs_change": _max_abs_change(start[group], end[group])}
+                "swept_max_abs_change": _max_abs_change(start[group], end[group]),
+                "n_metric_variables": len(left_out), "metric_variables": [label for label, _ in left_out],
+                "metric_variables_changed": [label for label, same in left_out if not same]}
 
     def _mask_counts(self) -> np.ndarray:
         return np.array(self.model._mask_counters._state.numpy(), copy=True)
