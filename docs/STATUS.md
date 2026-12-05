@@ -83,11 +83,17 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 - **NT-389, done:** `qa` PASS on 936106ad; merged 99dd5e88; the lead's fast suite on it 4234 passed; CI green; the hub published with
   the «Эксперименты» module and three cards (version 28).
 - **Decisions:** D-086.
-- **Filed:** NT-390 to NT-406.
+- **NT-404's SPEC** (lr_range_v3) is committed alone (bd9fd577): an inference-mode curve on the whole training block,
+  because v2's batch-loss curve gives a flat curve an interior minimum in 52% of sweeps; the other group frozen; a
+  warning only when 10 of 12 tests put the edge more than 1.5 grid steps beyond the configured LR. Its code is NT-407.
+  The earlier claim that qa-deep's frozen-main reproduction "found interior minima" was wrong: that curve is within its
+  noise (the lead recomputed it: 4.0% detrended sd against a 3.1% descent); corrected in BACKLOG and the v2 REPORT.
+- **Decisions:** D-086.
+- **Filed:** NT-390 to NT-407.
 - **Agent ledger** (harness tokens of the resumed or new runs): NT-385's qa-deep 312k; NT-369's implementer-maths 590k
   and about 120k more (rounds 2-3); NT-388's experimenter-maths 596k; NT-365's implementer 291k and its `qa` 170k;
   NT-398's experimenter-maths 481k; NT-329's experimenter-maths 332k and its qa-deep 178k; NT-389's implementer 290k
-  and its `qa` 157k.
+  and its `qa` 157k; NT-404's experimenter-maths (the SPEC) 448k.
 
 ## Done today (2026-12-04, 09:00 to 18:50)
 
@@ -158,10 +164,10 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
     the ratio floor for NT-395 (`runs/experiments/nt107_nt395_s2/`, branch `nt395-s2`, at most 2.5 GPU-h, its pass
     rule committed alone first). ЕКБ and the Tashkent session were told: the GPU window runs about 10:45 to 13:00,
     an estimate, and ЕКБ accepted it;
-  - from about 10:12, `experimenter-maths` writing NT-404's lr_range_v3 SPEC and the code request for a frozen-main
-    indicator sweep (no TensorFlow, no GPU);
+  - next for the implementer slot, when a TensorFlow slot frees: NT-407 (NT-404's code), then NT-404's measurement
+    (about 40 GPU-minutes) by the same experimenter;
   - Finished this morning: NT-385's qa-deep; NT-388's and NT-398's experimenter-maths; NT-365's implementer and its
-    `qa` (PASS); NT-369's implementer-maths; NT-329's experimenter-maths (the GPU measurement); NT-389's implementer.
+    `qa` (PASS); NT-369's implementer-maths; NT-329's experimenter-maths (the GPU measurement); NT-389's implementer; NT-404's experimenter-maths (the SPEC).
     Each item's BACKLOG line says what is committed.
 - **Merged at the end of the night; CI is green on them (the CI line above):**
   - NT-354 (done): the probe trains on the GPU. It took two repairs, after a determinism kernel and then GPU memory; criterion

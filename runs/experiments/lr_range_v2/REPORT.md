@@ -172,3 +172,8 @@ measurement writes `configs/lr_bands_v2.yaml`, and the preflight is pointed at i
    The rise from the minimum to the last step before the divergence is 38-245%.
 3. qa-deep's addition: the main factor 1.12 is exactly one step of the sweep's grid (10^(1/20) = 1.122), so that
    warning sits at the schedule's resolution (NT-404 criterion 5).
+4. (2026-12-05, from NT-404's SPEC, checked by the lead.) F4 (b) says qa-deep's frozen-main reproduction "found
+   interior minima". That curve (`D:/Разобрать/nt/nt_qa/nt329/runs_indonly/`, 61 steps of the indicator sweep with
+   the main LR at 1e-10) is within its batch noise: the detrended sd over the first 30 steps is 4.0% of the loss,
+   against a 3.1% descent of the smoothed curve to its minimum. D-086's other reasons stand. lr_range_v3's SPEC
+   answers it with an inference-mode curve on the whole training block (NT-404).

@@ -436,6 +436,7 @@ changes).
 | [NT-404](#nt-404) | P2 | research | experimenter-maths | in-progress | lr_range_v3: an indicator sweep with the main group frozen and a noise rule, before any LR band warns (D-086) |
 | [NT-405](#nt-405) | P3 | polish | implementer | todo | The hub's experiment cards: follow-ups from NT-389's QA (P3) |
 | [NT-406](#nt-406) | P3 | polish | implementer | in-progress | NT-369's bound wording: state the float32 term at a non-zero input level (P3) |
+| [NT-407](#nt-407) | P2 | feature | implementer-maths | todo | lr-range: the other group frozen, an inference-mode curve and the v3 band rule; a band identity that survives new Config fields (NT-404's code) |
 
 ## Items
 
@@ -4895,7 +4896,9 @@ changes).
       SEEDED_STOCHASTIC_LAYERS.
   - **qa-deep PASS on the CPU part** (Opus high, ~233k tokens, ~21 min; `D:/Разобрать/nt/nt_qa/nt329/`):
     - the D-064 order holds: v1 alone, then v2 alone, each before code read it; the smoke run was only a pilot;
-    - v2's reason is reproduced: with the main LR frozen, the indicator sweep has an interior minimum;
+    - v2's reason is reproduced: with the main LR frozen, the indicator sweep has an interior minimum (corrected
+      2026-12-05 from NT-404's SPEC, the lead checked it: that minimum is within the curve's batch noise, a 4.0%
+      detrended sd against a 3.1% descent; NT-404's status line);
     - an independent implementation of SPEC sections 3-4 agrees on 20,001 curves and 5,000 aggregations;
     - both sweeps start from bit-identical states (adam, adamw);
     - the warning never blocks, end to end; golden equal.
@@ -7348,9 +7351,31 @@ changes).
 
 - **status:** in-progress (2026-12-05 about 10:12): point 1, the SPEC, by `experimenter-maths` on branch `nt-404` (no
   TensorFlow and no GPU: the screen of NT-107 and NT-395 holds the GPU). The SPEC also writes the code request for the
-  frozen-main sweep: today the indicator sweep keeps the main group at `cfg.LR` (`_RangeTest.step_fn`), so the main
+  frozen-main sweep: today the indicator sweep keeps the main group at `cfg.LR` (`_ModelSweep.step_fn`), so the main
   group trains through it. Then: the code (implementer-maths), the measurement once the GPU is free, the preflight
   rule.
+  - **Point 1 done:** `runs/experiments/lr_range_v3/SPEC.md` committed alone, bd9fd577 on `nt-404` (sha256 of its LF
+    bytes b02a71580140d5a4efca7a2c9f7ee55fd9fce7e2436f635b9568bf64053046da); `experimenter-maths`, Opus max, 448k
+    tokens, 89 tool calls, about 34 minutes. Accepted by the lead, with one design change it argues for:
+    - **The curve is the whole training block's loss in inference mode after each step.** v2's batch loss carries
+      1.1-2.2% noise per step (median 1.8%, steps 0-20 of all 11 main sweeps); under that noise v2's rules give a flat
+      curve an interior minimum in 52% of sweeps (SPEC appendix A). A frozen-main indicator curve may be shallow, so
+      a batch-loss edge would be noise.
+    - **Frozen** means the other group's LR exactly 0.0 in both sweeps, checked bit for bit after every sweep (status
+      `frozen_moved` on a breach). The status order puts `no_descent` before `min_at_end`, and adds `plateau`.
+    - **The warning rule:** per group, L* is the 3rd smallest lower edge and U* the 3rd largest upper edge of 12 tests
+      (j = 3, the largest j with P(Bin(12, 1/2) <= j-1) <= 0.025); a warning needs the configured LR more than 1.5
+      grid steps beyond the bound, so at least 10 of 12 tests agree. P(false warning) at most 1.93% per edge.
+    - 12 slices of the long file (the first day of every fourth month, 2018-05-01 to 2022-01-01), seeds 0-11,
+      `DETERMINISTIC_GRU: true`; about 40 GPU-minutes (32-54), with stop rules at 300 s for test 1, at +50% for the
+      deterministic mode (D-082's line) and at 75 GPU-minutes.
+  - **Next:** the code is NT-407 (implementer-maths, before the measurement, which then resumes the same
+    experimenter). Point 3 compares the bounds at full precision, in grid steps: v2's file rounded the lower edge
+    down to 3 significant digits and the check compared with no margin (the SPEC agent's finding 4).
+  - **Correction (2026-12-05, the lead checked it):** criterion 1 below said qa-deep's frozen-main reproduction on
+    NT-329 "found interior minima". That curve (`D:/Разобрать/nt/nt_qa/nt329/runs_indonly/`, 61 steps) is within its
+    noise: the detrended sd over the first 30 steps is 4.0% of the loss, against a 3.1% descent to its minimum.
+    D-086's other reasons (the main edge within its noise, the confounded indicator sweep) stand.
 - **priority / type / role:** P2 / research / experimenter-maths (the SPEC and the measurement), then implementer-maths
   (the preflight's rule); QA: qa-deep
 - **area:** `runs/experiments/lr_range_v3/` (the SPEC first, alone), `configs/lr_bands_v2.yaml` (frozen, alone),
@@ -7363,8 +7388,8 @@ changes).
   ignored.
 - **acceptance:**
   1. A lr_range_v3 SPEC committed alone before any run, stating:
-     - the indicator sweep with the main group frozen (qa-deep's reproduction on NT-329 found interior minima that way),
-       or a stated interior margin;
+     - the indicator sweep with the main group frozen (qa-deep's reproduction on NT-329 seemed to find interior minima
+       that way; see the correction above: that curve is within its noise), or a stated interior margin;
      - the noise rule for a warning, for example only when an order-statistic interval of the per-test edges excludes
        the configured LR, or when the factor exceeds the measured run-to-run spread;
      - the grid of slices and seeds, and deterministic arms if the SPEC argues for them (D-082).
@@ -7418,6 +7443,56 @@ changes).
      (0.48 points at −3.51).
 - **acceptance:** the wording states the float32 term beside each bound; no behaviour changes.
 - **source:** qa-deep on NT-369 (2026-12-05).
+
+### NT-407
+
+**lr-range: the other group frozen, an inference-mode curve and the v3 band rule; a band identity that survives new Config fields (NT-404's code)**
+
+- **status:** todo (filed 2026-12-05 by the lead, from NT-404's SPEC bd9fd577). It waits for a TensorFlow slot (at most
+  two agents with TensorFlow at once, RUNBOOK).
+- **priority / type / role:** P2 / feature / implementer-maths (the optimiser and the LR, D-077); QA: qa-deep
+- **area:** `src/neural_trade/experiments/lr_range.py`, `src/neural_trade/cli.py` (the `lr-range` parser and
+  `cmd_lr_range`), `src/neural_trade/training/preflight.py` (`lr_band_identity` only; `check_lr_band` is NT-404 point
+  3), `tests/test_lr_range.py` and an identity test, `docs/RUNBOOK.md` "LR range test"
+- **depends on:** NT-404 point 1 (`runs/experiments/lr_range_v3/SPEC.md`, sections 2-6 and its code request)
+- **why:** the SPEC (NT-404's status line). v2's batch-loss curve gives a flat curve an interior minimum in 52% of
+  sweeps, and the indicator sweep trains the main group through it (D-086). The band identity hashes every Config
+  field except the paths and `LR_BAND_EXCLUDED`, so NT-369's `INDICATOR_RATIO_FLOOR` already moved today's default off
+  v2's identity `0c2119911b2b35b9`, and every band goes silent at the next new field, even one that changes nothing.
+  The identity must be settled before the v3 measurement writes its band.
+- **acceptance** (defaults stay bit for bit as today):
+  1. `--other-group {configured,frozen}` (default `configured`): under `frozen` the non-swept optimizer's
+     `learning_rate` is exactly 0.0 before every step, with the same traced step, batches and `reset()`; after each
+     sweep every frozen-group variable and the non-trainable weights are compared with their start bit for bit;
+     `frozen_group_unchanged` is recorded, and a breach gives status `frozen_moved` with no edge. Tests: the defaults
+     unchanged (the existing command test, plus a byte comparison of the tiny run's curve and summary, timing aside,
+     against the base commit, logged); parametrized over adam, adamw, sgd_momentum, nadam and rmsprop, the frozen
+     group bit-identical and the swept group moved; a planted moving frozen group gives `frozen_moved`; `derive_band`
+     refuses a mix of `configured` and `frozen` tests.
+  2. `--curve {train,eval}` (default `train`): after each `train_step` a second traced function computes the
+     objective's total on all training windows with `training=False` and the count of masked terms, changing no state
+     the training reads (weights, optimizer slots and counters, the clip-norm variable, the seeded RNGs, the step means,
+     the gradient health). Columns `eval_loss`, `masked_train`, `masked_eval`, `ind_logit_move`, `eval_seconds`;
+     `smoothed` on `eval_loss`; the SPEC's section 3 rules under `eval` (`non_finite_train`, `masked`,
+     `masked_at_start`, the rebound and `plateau`, its status order); v2's rules unchanged under `train`. Tests: `eval`
+     against `train` from the same state gives bit-identical loss columns and final weights (CPU); `eval_loss` at steps
+     0, 1 and the last equals an independent `model(x, training=False)` loss total; planted curves give each status,
+     and a curve that meets both `no_descent` and `min_at_end` comes out `no_descent`.
+  3. `band --rule v3` (default: v2's rule): the edges of the SPEC's section 4; j as defined there; L* and U* at full
+     precision with their step index, null as defined; the file of section 6 (`version: 2`, the rule block, the v3
+     SPEC path and sha256). It refuses mixed identities or sweep settings, two tests on one slice, fewer than 6 tests,
+     and writing over a measured file. Tests: j(n) for n = 4 to 20 (none below 6; 9 gives 2, 12 gives 3, 15 gives 4,
+     17 gives 5, 20 gives 6); planted bounds and nulls; the refusals; today's `check_lr_band` pointed at a v3 file
+     gives no warning.
+  4. With any v3 option on, the summary's `spec` and `spec_sha256` name the v3 SPEC; a test pins its sha256
+     (b02a7158..., LF bytes). `--pair-seeds` is optional.
+  5. The band identity leaves a Config field out of its hash while the field sits at its old-behaviour value (a table
+     beside `LR_BAND_EXCLUDED`, or `STORED_CONFIG_FILL`'s rows), so a new field whose default changes nothing keeps
+     today's identity, and the same field at another value changes it. Tests plant such a field;
+     `INDICATOR_RATIO_FLOOR: 0` and `WINDOW_NORMALIZER: window_relative` are out of the hash at those values. Whether
+     v2's identity is reproduced is reported, not required (D-086 withheld v2's band).
+  6. The fast suite and ruff; `TESTING_DOCUMENTATION.md` regenerated.
+- **source:** NT-404's SPEC (2026-12-05).
 
 ## Done log
 
