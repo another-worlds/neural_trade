@@ -10,7 +10,8 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 
 - **Branch** `remediation/plan` (master untouched at 7002a71; D-054). **Working copy `D:/Разобрать/nt/neural_trade`**: the
   editable install points at the deleted `D:/nt` path, so every command sets `PYTHONPATH=<checkout>/src` (question A).
-- **CI:** green on 251409be (run 47560464633), with NT-408 merged; the run on e704680e (the handoff's hub) was cancelled
+- **CI:** green on 7e0e85bd (run 47562309491), the session's last hub and records; green on 251409be (run 47560464633),
+  with NT-408 merged; the run on e704680e (the handoff's hub) was cancelled
   by that push. Green on 00cba27d (run 47552106217), with NT-404 and NT-414 merged; green on 53dbc7f7 (run 47531779827), the
   condensed STATUS and the hub; green on 7e0b4030 (run 47530260737);
   green on d2122560 (run 47523345146), with the merge batch of NT-337, NT-407 and NT-399/400/401; green on 44332dfe (run
