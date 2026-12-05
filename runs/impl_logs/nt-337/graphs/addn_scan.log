@@ -1,0 +1,60 @@
+addn_reach_lib.py: AddN that can reorder at run time (readers per output tensor; top level and library functions)
+== base 86a43e8f, harness tiny cell (rewrite on): train graph, test graph
+after_MetaOptimizer_928442647184.pbtxt: 17275 top nodes, 0 library functions, 351 AddN in all; can reorder: 7
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_18', 3)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_150', 3)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_206', 3)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_156', 3)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_198', 3)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_160', 3)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_158', 3)
+after_MetaOptimizer_928442646800.pbtxt: 5564 top nodes, 0 library functions, 29 AddN in all; can reorder: 19
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_18', 3)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_137', 3)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_193', 3)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_143', 3)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_141', 3)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_147', 3)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_235', 4)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_275', 4)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_315', 4)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_221', 3)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_261', 3)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_301', 3)
+== nt-337, harness tiny cell (rewrite on): train graph, test graph, the 1101-node metrics graph
+after_MetaOptimizer_1081408979840.pbtxt: 17349 top nodes, 0 library functions, 341 AddN in all; can reorder: 0
+after_MetaOptimizer_1081408979456.pbtxt: 5591 top nodes, 0 library functions, 19 AddN in all; can reorder: 12
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_173', 4)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_213', 4)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_253', 4)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_159', 3)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_199', 3)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_239', 3)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_304', 4)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_344', 4)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_264', 4)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_319', 3)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_359', 3)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_279', 3)
+after_MetaOptimizer_1081408976576.pbtxt: 1101 top nodes, 0 library functions, 12 AddN in all; can reorder: 12
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_125', 4)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_165', 4)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_205', 4)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_5', 4)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_45', 4)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_85', 4)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_140', 3)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_180', 3)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_220', 3)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_20', 3)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_60', 3)
+    ('top', 'ArithmeticOptimizer/AddOpsRewrite_add_100', 3)
+== default network, engine test's cell (rewrite off), 8 largest optimized graphs
+after_MetaOptimizer_41938749328_1.pbtxt: 16408 top nodes, 12 library functions, 247 AddN in all; can reorder: 0
+after_MetaOptimizer_41938749328.pbtxt: 16408 top nodes, 12 library functions, 247 AddN in all; can reorder: 0
+after_MetaOptimizer_41938747888_5.pbtxt: 3626 top nodes, 6 library functions, 0 AddN in all; can reorder: 0
+after_MetaOptimizer_41938747888.pbtxt: 3626 top nodes, 6 library functions, 0 AddN in all; can reorder: 0
+after_MetaOptimizer_41938748944_1.pbtxt: 8651 top nodes, 6 library functions, 1 AddN in all; can reorder: 0
+after_MetaOptimizer_41938748944.pbtxt: 8651 top nodes, 6 library functions, 1 AddN in all; can reorder: 0
+after_MetaOptimizer_41938750864_3.pbtxt: 4678 top nodes, 6 library functions, 0 AddN in all; can reorder: 0
+after_MetaOptimizer_41938750864.pbtxt: 4678 top nodes, 6 library functions, 0 AddN in all; can reorder: 0
