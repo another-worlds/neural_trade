@@ -143,8 +143,8 @@ Live (they block current work):
   fast. Only the owner changes the machine's settings (OPERATING_MODEL "Escalate to the owner"). Windows may ask for a
   restart; the Tashkent session asks to agree its time.
   - (a) add a fixed 32 GB page file on D: and fix C:'s at its present 16 GB: the limit becomes about 112 GB, 18 GB
-    above where the evening scenario stopped (whether that is enough is not known), and paging no longer fills C:
-    (recommended);
+    above where the evening scenario stopped (whether that is enough is not known); paging no longer fills C:, and D:
+    keeps about 19 GB free (recommended);
   - (b) add the 32 GB page file on D: and keep C:'s growing as now;
   - (c) leave it: the evening scenario stays blocked, and the two-agent rule (RUNBOOK) and the other sessions' guards
     stay the protection.
