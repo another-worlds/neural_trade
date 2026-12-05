@@ -7,8 +7,8 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 
 - **Branch** `remediation/plan` (master untouched at 7002a71; D-054). **Working copy `D:/Разобрать/nt/neural_trade`**: the
   editable install points at the deleted `D:/nt` path, so every command sets `PYTHONPATH=<checkout>/src` (question A).
-- **CI:** green on 64c3fb63 (run 47464850950), with NT-365 and NT-381 merged; green on a459a739 (run 47458015940),
-  with NT-385 merged.
+- **CI:** green on 9acca705 (run 47473377930), with NT-329 and NT-389 merged; green on 64c3fb63 (run 47464850950),
+  with NT-365 and NT-381 merged.
 - **The merge batch's suites on df05b41b** (NT-385 with NT-365 and NT-381; logs in the lead's scratch): census tests
   34 passed; fast 4211 passed, 1 skipped; slow 105 passed and 1 failed, NT-337's recurring load flake, which passes
   alone twice (preflight cache warm and empty); ruff clean. Since NT-374 the tests run in five shards: 10.7-17.3 minutes against 31-57 before. CI on
@@ -73,10 +73,10 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
   against 120 s; bands main [0.00112, open], indicator [0.0794, open]. **D-086 (lead):** the measured band file is
   withheld (3adb3bc3), because its two warnings on every default run are within noise and a sweep confound; NT-404
   writes lr_range_v3. qa-deep PASS on the measurement (its own re-derivation: 0 mismatches; D-086 follows from the
-  numbers, 1.12 being one grid step); NT-329 is done once CI on the merged head is green. One incident: NT-389's fast
+  numbers, 1.12 being one grid step); NT-329 done, CI green on 9acca705. One incident: NT-389's fast
   suite overlapped the measurement for about 75 s (only a timing re-run, repeated quietly; RUNBOOK "Traps on this
   machine").
-- **NT-389:** `qa` PASS on 936106ad; merged 99dd5e88; the lead's fast suite on it 4234 passed; the hub published with
+- **NT-389, done:** `qa` PASS on 936106ad; merged 99dd5e88; the lead's fast suite on it 4234 passed; CI green; the hub published with
   the «Эксперименты» module and three cards (version 28).
 - **Decisions:** D-086.
 - **Filed:** NT-390 to NT-405.

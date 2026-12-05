@@ -358,7 +358,7 @@ changes).
 | [NT-326](#nt-326) | P1 | feature | implementer-maths | blocked | Training contract, part 2: the maths at initialisation (loss values and units, gradient census, one-batch overfit) |
 | [NT-327](#nt-327) | P1 | feature | implementer | done | Detectors during training: the machine watches every logged signal and raises alarms |
 | [NT-328](#nt-328) | P1 | feature | implementer | done | A live training panel in Jupyter: the owner's lost panel, rebuilt on today's signals and NT-327's alarms |
-| [NT-329](#nt-329) | P1 | feature | implementer-maths | in-progress | The learning rate by measurement: an LR range test, and each arm's own LR in an A/B |
+| [NT-329](#nt-329) | P1 | feature | implementer-maths | done | The learning rate by measurement: an LR range test, and each arm's own LR in an A/B |
 | [NT-330](#nt-330) | P1 | bug | implementer | done | Stored run configs load as the network they trained |
 | [NT-331](#nt-331) | P2 | feature | implementer | done | The screen trains the default network: the variance context in the screen's window cache |
 | [NT-332](#nt-332) | P1 | test | implementer | done | The probe stability test takes 19 GB and 18 minutes |
@@ -418,7 +418,7 @@ changes).
 | [NT-386](#nt-386) | P3 | bug | implementer-maths | todo | The census reads a loss weight of about 1e-6 as `no_effect` |
 | [NT-387](#nt-387) | P2 | bug | implementer-maths | todo | The step-mean diagnostics `crps_h*` and `soft_ece_h*` are still NaN for an epoch with a masked step |
 | [NT-388](#nt-388) | P1 | research | experimenter-maths | done | A trading rule with an edge of tens of bps per trade: fewer trades, on large predicted moves (D-084) |
-| [NT-389](#nt-389) | P2 | feature | implementer | in-progress | The hub shows each experiment as a card: one picture and its material line (D-084 reading 2) |
+| [NT-389](#nt-389) | P2 | feature | implementer | done | The hub shows each experiment as a card: one picture and its material line (D-084 reading 2) |
 | [NT-390](#nt-390) | P2 | bug | implementer | todo | A screen's verdict on a masked CRPS or soft-ECE training step depends on `TRAIN_METRICS_EVERY` |
 | [NT-391](#nt-391) | P3 | bug | implementer | todo | An epoch with every step masked gives the value-share detectors a misleading skip reason |
 | [NT-392](#nt-392) | P2 | bug | implementer-maths | todo | The indicator EWMAs start at zero in every window: at bar 1 CCI is ±1/(0.015α) whatever the first move |
@@ -4873,7 +4873,7 @@ changes).
 
 **The learning rate by measurement: an LR range test, and each arm's own LR in an A/B**
 
-- **status:** in-progress (2026-12-04 04:55, D-080): the CPU part (the command, the warning, the band's SPEC, tests)
+- **status:** done (2026-12-05: every criterion met; qa-deep PASS on the CPU part and on the measurement; the measured band withheld by D-086, NT-404 next; CI green on 9acca705, run 47473377930). Was: in-progress (2026-12-04 04:55, D-080): the CPU part (the command, the warning, the band's SPEC, tests)
   by `implementer-maths` on `nt-329` from e3c679a5. Then the `experimenter` measures criteria 1 (the GPU time) and 3; the
   lead writes criterion 4's rule.
   - **CPU part implemented** (Opus max, ~555k tokens, ~95 min; head 7cba576f, pushed):
@@ -7030,7 +7030,7 @@ changes).
 
 **The hub shows each experiment as a card: one picture and its material line (D-084 reading 2)**
 
-- **status:** in-progress (2026-12-05 about 07:40): `implementer` (Opus medium) on `nt-389` from 605892a9. Filed
+- **status:** done (2026-12-05: `qa` PASS on 936106ad; merged 99dd5e88; fast suite 4234 passed; CI green on 9acca705; the hub published with the cards, version 28). Was: in-progress (2026-12-05 about 07:40): `implementer` (Opus medium) on `nt-389` from 605892a9. Filed
   2026-12-04 by the lead: D-084 reading 2; architecture work under D-085.
   - **Implemented, every criterion claimed** (`implementer`, Opus medium, 290k tokens, 71 tool calls, about 42 minutes;
     `nt-389` ed852991 (code), d471ed3b (page and logs), 936106ad (fast-suite log), pushed; `runs/impl_logs/nt-389/`):
