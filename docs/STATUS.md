@@ -123,12 +123,12 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
     morning of 2026-12-05: no `wsl --shutdown` without telling the other sessions; never close another session's
     PowerPoint or Word; one heavy Visum run at a time; a time window to ЕКБ before a long heavy run.
 - **Running** (at most two agents with TensorFlow at once, RUNBOOK):
-  - NT-365 and NT-381's implementer (TensorFlow; resumed 05:55);
-  - the lead's integration fast suite on d4ebd629 and later (waits for the memory gate, then runs alone);
+  - NT-365 and NT-381's QA (`qa` on `nt-365` 7028fdcb; the implementer finished at 06:20, every criterion claimed);
+  - the lead's integration fast suite on the merged head (it waits for the memory gate, then runs alone);
   - NT-398's experimenter-maths (CPU only, no TensorFlow, under about 4 GB).
   - Next for a TensorFlow slot: NT-369's implementer-maths, for its golden runs and tier 2, after the lead's suite.
-  - Finished this morning: NT-385's qa-deep, NT-388's experimenter-maths. Each item's BACKLOG line says what is
-    committed.
+  - Finished this morning: NT-385's qa-deep, NT-388's experimenter-maths, NT-365's implementer. Each item's BACKLOG
+    line says what is committed.
 - **Merged at the end of the night; CI is green on them (the CI line above):**
   - NT-354 (done): the probe trains on the GPU. It took two repairs, after a determinism kernel and then GPU memory; criterion
     5 passes on the GPU.

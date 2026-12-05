@@ -6274,7 +6274,16 @@ changes).
 
 **The preflight census dies under host memory pressure, and with `PREFLIGHT: block` that kills the run**
 
-- **status:** in-progress (2026-12-04 17:52; stopped 2026-12-04 18:50 by the lead (the machine-memory incident, RUNBOOK "Traps on this machine"); resume after the owner's Visum run; the implementation is committed as e75e7ce6, 2 files
+- **status:** in-progress (2026-12-04 17:52; stopped at 18:50 for the machine-memory incident; resumed 2026-12-05
+  05:55). **Implemented** (`implementer`, Opus medium; the resumed run 290k tokens, 9 tool calls, about 13 minutes;
+  `nt-365` e75e7ce6, 6ac71302, 7028fdcb, pushed; evidence `runs/impl_logs/nt-365/`): a census or maths subprocess the
+  machine kills (the exit codes, DLL and paging-file texts, `ResourceExhaustedError`, `_ArrayMemoryError`, any
+  `MemoryError`, WinError 1455) is an `infrastructure_error`, retried once after 20 s; a persistent one stops a
+  `block` run with "the MACHINE, not the config" and `preflight.json` records it; a real violation is still blocked;
+  failed census entries are never cached or served; one census per key across processes, by a lock file (NT-381).
+  Golden equal at zero tolerance; fast suite 4190 passed, 1 skipped; census configs 34 passed; stability 47; ruff clean.
+  QA: `qa` (Opus medium) on 7028fdcb, running. Found, for QA to rank: blocked screen rows stay cached on resume; a
+  waiter has no total wait limit; a memory crash without a known signature stays a finding. Was: the implementation is committed as e75e7ce6, 2 files
   in progress): `implementer` (Opus medium) on `nt-365` from 82926fbc, batched with
   NT-381 (the same failure class). Filed 2026-12-04 night by the lead, from NT-354's GPU run and tonight's suites.
 - **priority / type / role:** P2 / bug / implementer
