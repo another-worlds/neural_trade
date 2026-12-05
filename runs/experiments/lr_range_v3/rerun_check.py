@@ -52,7 +52,7 @@ def main(argv=None) -> int:
     if len(ra) != len(rb):
         curve_diffs.append({"where": "rows", "a": len(ra), "b": len(rb)})
     cols = [c for c in (ra[0].keys() if ra else []) if c not in WALL_CURVE]
-    for i, (x, y) in enumerate(zip(ra, rb)):
+    for x, y in zip(ra, rb):
         for c in cols:
             if x[c] != y[c]:
                 curve_diffs.append({"where": f"{x['group']} step {x['step']} {c}", "a": x[c], "b": y[c]})

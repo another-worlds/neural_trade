@@ -53,7 +53,7 @@ def main(argv=None) -> int:
           " sec/step | sec/eval | preflight | CPU before / sweeps | commit peak |")
     total_gpu = 0.0
     for sub in ("runs", "timing_runs"):
-        for d, s, _rows in load_runs(sub):
+        for _d, s, _rows in load_runs(sub):
             tm = s["timing"]
             r = by_run.get(s["run_id"], {})
             total_gpu += tm["gpu_part_s"]
@@ -86,7 +86,7 @@ def main(argv=None) -> int:
 
     print("\n== per test (band runs and timing runs)")
     for sub in ("runs", "timing_runs"):
-        for d, s, rows in load_runs(sub):
+        for _d, s, rows in load_runs(sub):
             rec = {"run": s["run_id"], "dir": sub, "slice": s["layout"]["DATA_END"], "seed": s["seed"],
                    "det": s["sweep"].get("deterministic_gru"), "n_train": s["layout"]["n_train"],
                    "identity": s["identity"], "preflight": s["preflight"], "groups": {}}
