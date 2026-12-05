@@ -1,0 +1,141 @@
+# nt408_arm_lr_s2 SPEC inputs (stored light files; CPU)
+
+## A. Served epoch (best validation, 1-based) and epochs run, Binance timed layout, LR 1e-3, batch 1024, EARLY 6
+  funnel_night_v1_screen/control                 n  9  served [4, 4, 5, 5, 5, 5, 6, 7, 7]  (median 5)  ran [10, 10, 11, 11, 11, 11, 12, 13, 13]
+  funnel_night_v1_screen/skipfix                 n  9  served [2, 3, 3, 4, 4, 4, 5, 5, 6]  (median 4)  ran [8, 9, 9, 10, 10, 10, 11, 11, 12]
+  funnel_night_v1_screen/hygiene                 n  9  served [2, 2, 2, 2, 2, 2, 2, 2, 3]  (median 2)  ran [8, 8, 8, 8, 8, 8, 8, 8, 9]
+  funnel_night_v1_confirm/control                n 15  served [2, 3, 4, 4, 4, 4, 5, 5, 5, 5, 6, 6, 6, 6, 6]  (median 5)  ran [8, 9, 10, 10, 10, 10, 11, 11, 11, 11, 12, 12, 12, 12, 12]
+  funnel_night_v1_confirm/hygiene                n 15  served [2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3]  (median 3)  ran [8, 8, 8, 8, 8, 8, 9, 9, 9, 9, 9, 9, 9, 9, 9]
+  funnel_night_v1_attrib/hyg_noVC                n  9  served [2, 2, 2, 2, 2, 2, 2, 3, 3]  (median 2)  ran [8, 8, 8, 8, 8, 8, 8, 9, 9]
+  funnel_night_v1_attrib/hyg_noTIN               n  9  served [3, 3, 3, 3, 3, 3, 4, 5, 6]  (median 3)  ran [9, 9, 9, 9, 9, 9, 10, 11, 12]
+  funnel_night_v1_attrib/hyg_noLET               n  9  served [2, 2, 2, 2, 2, 2, 3, 3, 3]  (median 2)  ran [8, 8, 8, 8, 8, 8, 9, 9, 9]
+  acc_recheck_binance/control                    n 10  served [3, 4, 4, 4, 5, 5, 6, 6, 6, 6]  (median 5)  ran [9, 10, 10, 10, 11, 11, 12, 12, 12, 12]
+  monitor_oos_v1_bt_h1/default                   n 10  served [2, 2, 2, 2, 2, 2, 2, 3, 3, 3]  (median 2)  ran [8, 8, 8, 8, 8, 8, 8, 9, 9, 9]
+  monitor_oos_v1_bt_h2/default                   n  8  served [2, 2, 2, 2, 2, 3, 3, 3]  (median 2)  ran [8, 8, 8, 8, 8, 9, 9, 9]
+  nt107_nt395_s2/control                         n  7  served [2, 2, 2, 2, 2, 2, 3]  (median 2)  ran [8, 8, 8, 8, 8, 8, 9]
+  nt107_nt395_s2/window_sigma                    n  7  served [1, 1, 1, 1, 1, 1, 2]  (median 1)  ran [7, 7, 7, 7, 7, 7, 8]
+  nt107_nt395_s2/ratio_floor                     n  7  served [2, 2, 2, 2, 2, 2, 3]  (median 2)  ran [8, 8, 8, 8, 8, 8, 9]
+
+## B. The LR 1e-3 cells this screen pairs with (nt107_nt395_s2, seed 0)
+  control       f -10 served 2 ran  8 crpss 0.1354 dir 0.5343 sigma_disp 0.365 signal onn overfit 0.365  20261205T052733Z-c0d9ba12-7b8b9aab-control__f-10__s0-0e7188
+  control       f  -6 served 2 ran  8 crpss 0.0851 dir 0.5153 sigma_disp 0.154 signal ooo overfit 0.365  20261205T054926Z-c0d9ba12-75980786-control__f-6__s0-0e7188
+  control       f  -2 served 2 ran  8 crpss 0.0315 dir 0.5115 sigma_disp 0.315 signal ooo overfit 0.365  20261205T060842Z-c0d9ba12-681e216c-control__f-2__s0-0e7188
+  control       f  -8 served 2 ran  8 crpss 0.0085 dir 0.5255 sigma_disp 0.249 signal ooo overfit 0.365  20261205T062858Z-c0d9ba12-f405c976-control__f-8__s0-0e7188
+  control       f  -4 served 2 ran  8 crpss 0.0466 dir 0.5300 sigma_disp 0.294 signal ooo overfit 0.365  20261205T064921Z-c0d9ba12-a5f4f795-control__f-4__s0-0e7188
+  control       f  -9 served 3 ran  9 crpss 0.0216 dir 0.5549 sigma_disp 0.353 signal ooo overfit 0.365  20261205T070947Z-c0d9ba12-b5aabe7b-control__f-9__s0-0e7188
+  control       f  -5 served 2 ran  8 crpss 0.0301 dir 0.5197 sigma_disp 0.202 signal ooo overfit 0.365  20261205T073429Z-c0d9ba12-2d402e84-control__f-5__s0-0e7188
+  window_sigma  f -10 served 2 ran  8 crpss 0.1579 dir 0.5566 sigma_disp 0.555 signal onn overfit 0.328  20261205T053647Z-c0d9ba12-c2324fa8-window_sigma__f-10__s0-0e7188
+  window_sigma  f  -6 served 1 ran  7 crpss 0.1025 dir 0.5214 sigma_disp 0.425 signal ooo overfit 0.328  20261205T055555Z-c0d9ba12-13b20c47-window_sigma__f-6__s0-0e7188
+  window_sigma  f  -2 served 1 ran  7 crpss 0.0312 dir 0.5203 sigma_disp 0.559 signal ooo overfit 0.328  20261205T061509Z-c0d9ba12-08b71699-window_sigma__f-2__s0-0e7188
+  window_sigma  f  -8 served 1 ran  7 crpss 0.0171 dir 0.5393 sigma_disp 0.416 signal ooo overfit 0.328  20261205T063545Z-c0d9ba12-da34716c-window_sigma__f-8__s0-0e7188
+  window_sigma  f  -4 served 1 ran  7 crpss 0.0515 dir 0.5329 sigma_disp 0.456 signal ooo overfit 0.328  20261205T065530Z-c0d9ba12-a7f86fd3-window_sigma__f-4__s0-0e7188
+  window_sigma  f  -9 served 1 ran  7 crpss 0.0257 dir 0.5530 sigma_disp 0.435 signal ooo overfit 0.328  20261205T071814Z-c0d9ba12-9ffd12f0-window_sigma__f-9__s0-0e7188
+  window_sigma  f  -5 served 1 ran  7 crpss 0.0447 dir 0.5167 sigma_disp 0.481 signal ooo overfit 0.328  20261205T074248Z-c0d9ba12-61d2c81a-window_sigma__f-5__s0-0e7188
+
+## C. LR 1e-3: the objective from the served epoch to the stop (training_log.csv)
+  control       training objective at the stop / at the served epoch: 0.51-0.62; validation objective: 1.49-1.65
+                training direction BCE (sum of 3 horizons) epoch 1 -> stop: 2.061-2.081 -> 0.821-1.227; validation: 2.076-2.089 -> 3.005-4.082
+  window_sigma  training objective at the stop / at the served epoch: 0.57-0.64; validation objective: 1.39-1.69
+                training direction BCE (sum of 3 horizons) epoch 1 -> stop: 2.057-2.079 -> 1.006-1.269; validation: 2.069-2.082 -> 2.836-3.573
+  steps per epoch (43,200 training windows at batch 1024): [43]
+
+## D. Cost model: cell wall_s = overhead + epochs x epoch seconds (+ the launch overhead per launch)
+  quiet  n 84: epoch 18.5 s [18.4, 26.6], overhead 102 s [93, 236], sec_per_step 0.430
+  loaded n 39: epoch 33.4 s [28.4, 44.5], overhead 133 s [92, 309], sec_per_step 0.797
+  launch overhead (driver wall - cell wall_s, nt107_nt395_s2): median 16.4 s
+
+## E. Planning: served epoch at LR 1e-3/k from the 1e-3 cells, epochs run = min(14, served + 6)
+  linear (served x k^1.0): epochs of the 4 new cells per fold [48, 42, 42, 42, 42, 44, 42], mean 43.1
+  sqrt   (served x k^0.5): epochs of the 4 new cells per fold [38, 34, 34, 34, 34, 37, 34], mean 35.0
+  at most (every new cell runs 14 epochs): 56
+  quiet  sqrt  :  18.7 min per fold; 5 folds  93.5 min; folds within 150 min 7, within 180 min 7
+  quiet  linear:  21.2 min per fold; 5 folds 106.1 min; folds within 150 min 7, within 180 min 7
+  quiet  cap   :  25.2 min per fold; 5 folds 126.0 min; folds within 150 min 5, within 180 min 7
+  loaded sqrt  :  29.4 min per fold; 5 folds 147.0 min; folds within 150 min 5, within 180 min 6
+  loaded linear:  33.9 min per fold; 5 folds 169.6 min; folds within 150 min 4, within 180 min 5
+  loaded cap   :  41.1 min per fold; 5 folds 205.3 min; folds within 150 min 3, within 180 min 4
+  Alternatives (the same model): re-running the two 1e-3 cells (their stored epochs run), or adding ratio_floor at
+  the two lower LRs (control's planning epochs):
+  + rerun_1e-3  quiet  sqrt  :  27.4 min per fold; 5 folds 136.9 min; folds within 150 min 5
+  + rerun_1e-3  loaded sqrt  :  42.9 min per fold; 5 folds 214.3 min; folds within 150 min 3
+  + rerun_1e-3  quiet  linear:  29.9 min per fold; 5 folds 149.5 min; folds within 150 min 5
+  + rerun_1e-3  loaded linear:  47.4 min per fold; 5 folds 236.9 min; folds within 150 min 3
+  + ratio_floor quiet  sqrt  :  28.7 min per fold; 5 folds 143.3 min; folds within 150 min 5
+  + ratio_floor loaded sqrt  :  45.2 min per fold; 5 folds 225.8 min; folds within 150 min 3
+  + ratio_floor quiet  linear:  32.7 min per fold; 5 folds 163.4 min; folds within 150 min 4
+  + ratio_floor loaded linear:  52.4 min per fold; 5 folds 261.9 min; folds within 150 min 2
+
+## F. Noise inputs
+  nt107_nt395_s2 window_sigma - control, crpss: sd of the 7 fold differences 0.0082, largest |difference| 0.0225
+  nt107_nt395_s2 window_sigma - control, dir: sd of the 7 fold differences 0.0089, largest |difference| 0.0223
+  nt107_nt395_s2 ratio_floor - control, crpss: sd of the 7 fold differences 0.0019, largest |difference| 0.0043
+  nt107_nt395_s2 ratio_floor - control, dir: sd of the 7 fold differences 0.0028, largest |difference| 0.0073
+  within-fold seed sd, today's network (funnel set B, 3 seeds x 5 folds): crpss 0.0054, dir 0.0041
+  fast path, 3 runs of one cell at served epoch 2 (nt312_determinism): h1 CRPSS range 0.0015 (sd 0.0008), dir range 0.0003
+
+## G. The per-arm choice rule, simulated (40,000 draws per row)
+  d_L,f = C(L, f) - C(1e-3, f); qualify(L): mean >= 0.005 and the 95% t lower bound > 0; none -> 1e-3;
+  one -> it; both -> 2.5e-4 only if the 95% t lower bound of d_2.5e-4 - d_5e-4 is above 0, else 5e-4.
+  Noise: independent per cell, sd_d / sqrt(2), so sd(d_L) = sd_d and corr(d_5e-4, d_2.5e-4) = 0.5.
+  sd_d 0.0020 n 5: true gains 5e-4 +0.0000, 2.5e-4 +0.0000 -> P(keep 1e-3) 1.00, P(5e-4) 0.00, P(2.5e-4) 0.00
+  sd_d 0.0020 n 5: true gains 5e-4 +0.0025, 2.5e-4 +0.0050 -> P(keep 1e-3) 0.50, P(5e-4) 0.00, P(2.5e-4) 0.50
+  sd_d 0.0020 n 5: true gains 5e-4 +0.0050, 2.5e-4 +0.0000 -> P(keep 1e-3) 0.50, P(5e-4) 0.50, P(2.5e-4) 0.00
+  sd_d 0.0020 n 5: true gains 5e-4 +0.0050, 2.5e-4 +0.0100 -> P(keep 1e-3) 0.00, P(5e-4) 0.02, P(2.5e-4) 0.98
+  sd_d 0.0020 n 5: true gains 5e-4 +0.0100, 2.5e-4 +0.0050 -> P(keep 1e-3) 0.00, P(5e-4) 1.00, P(2.5e-4) 0.00
+  sd_d 0.0020 n 5: true gains 5e-4 +0.0100, 2.5e-4 +0.0100 -> P(keep 1e-3) 0.00, P(5e-4) 0.97, P(2.5e-4) 0.03
+  sd_d 0.0020 n 5: true gains 5e-4 +0.0100, 2.5e-4 +0.0200 -> P(keep 1e-3) 0.00, P(5e-4) 0.00, P(2.5e-4) 1.00
+  sd_d 0.0020 n 5: true gains 5e-4 +0.0150, 2.5e-4 +0.0150 -> P(keep 1e-3) 0.00, P(5e-4) 0.97, P(2.5e-4) 0.03
+  sd_d 0.0020 n 5: true gains 5e-4 -0.0050, 2.5e-4 -0.0100 -> P(keep 1e-3) 1.00, P(5e-4) 0.00, P(2.5e-4) 0.00
+  sd_d 0.0020 n 7: true gains 5e-4 +0.0000, 2.5e-4 +0.0000 -> P(keep 1e-3) 1.00, P(5e-4) 0.00, P(2.5e-4) 0.00
+  sd_d 0.0020 n 7: true gains 5e-4 +0.0025, 2.5e-4 +0.0050 -> P(keep 1e-3) 0.50, P(5e-4) 0.00, P(2.5e-4) 0.50
+  sd_d 0.0020 n 7: true gains 5e-4 +0.0050, 2.5e-4 +0.0000 -> P(keep 1e-3) 0.50, P(5e-4) 0.50, P(2.5e-4) 0.00
+  sd_d 0.0020 n 7: true gains 5e-4 +0.0050, 2.5e-4 +0.0100 -> P(keep 1e-3) 0.00, P(5e-4) 0.00, P(2.5e-4) 1.00
+  sd_d 0.0020 n 7: true gains 5e-4 +0.0100, 2.5e-4 +0.0050 -> P(keep 1e-3) 0.00, P(5e-4) 1.00, P(2.5e-4) 0.00
+  sd_d 0.0020 n 7: true gains 5e-4 +0.0100, 2.5e-4 +0.0100 -> P(keep 1e-3) 0.00, P(5e-4) 0.98, P(2.5e-4) 0.02
+  sd_d 0.0020 n 7: true gains 5e-4 +0.0100, 2.5e-4 +0.0200 -> P(keep 1e-3) 0.00, P(5e-4) 0.00, P(2.5e-4) 1.00
+  sd_d 0.0020 n 7: true gains 5e-4 +0.0150, 2.5e-4 +0.0150 -> P(keep 1e-3) 0.00, P(5e-4) 0.98, P(2.5e-4) 0.02
+  sd_d 0.0020 n 7: true gains 5e-4 -0.0050, 2.5e-4 -0.0100 -> P(keep 1e-3) 1.00, P(5e-4) 0.00, P(2.5e-4) 0.00
+  sd_d 0.0040 n 5: true gains 5e-4 +0.0000, 2.5e-4 +0.0000 -> P(keep 1e-3) 1.00, P(5e-4) 0.00, P(2.5e-4) 0.00
+  sd_d 0.0040 n 5: true gains 5e-4 +0.0025, 2.5e-4 +0.0050 -> P(keep 1e-3) 0.58, P(5e-4) 0.06, P(2.5e-4) 0.37
+  sd_d 0.0040 n 5: true gains 5e-4 +0.0050, 2.5e-4 +0.0000 -> P(keep 1e-3) 0.60, P(5e-4) 0.40, P(2.5e-4) 0.00
+  sd_d 0.0040 n 5: true gains 5e-4 +0.0050, 2.5e-4 +0.0100 -> P(keep 1e-3) 0.02, P(5e-4) 0.22, P(2.5e-4) 0.77
+  sd_d 0.0040 n 5: true gains 5e-4 +0.0100, 2.5e-4 +0.0050 -> P(keep 1e-3) 0.02, P(5e-4) 0.98, P(2.5e-4) 0.00
+  sd_d 0.0040 n 5: true gains 5e-4 +0.0100, 2.5e-4 +0.0100 -> P(keep 1e-3) 0.00, P(5e-4) 0.96, P(2.5e-4) 0.04
+  sd_d 0.0040 n 5: true gains 5e-4 +0.0100, 2.5e-4 +0.0200 -> P(keep 1e-3) 0.00, P(5e-4) 0.02, P(2.5e-4) 0.98
+  sd_d 0.0040 n 5: true gains 5e-4 +0.0150, 2.5e-4 +0.0150 -> P(keep 1e-3) 0.00, P(5e-4) 0.97, P(2.5e-4) 0.03
+  sd_d 0.0040 n 5: true gains 5e-4 -0.0050, 2.5e-4 -0.0100 -> P(keep 1e-3) 1.00, P(5e-4) 0.00, P(2.5e-4) 0.00
+  sd_d 0.0040 n 7: true gains 5e-4 +0.0000, 2.5e-4 +0.0000 -> P(keep 1e-3) 1.00, P(5e-4) 0.00, P(2.5e-4) 0.00
+  sd_d 0.0040 n 7: true gains 5e-4 +0.0025, 2.5e-4 +0.0050 -> P(keep 1e-3) 0.51, P(5e-4) 0.05, P(2.5e-4) 0.44
+  sd_d 0.0040 n 7: true gains 5e-4 +0.0050, 2.5e-4 +0.0000 -> P(keep 1e-3) 0.51, P(5e-4) 0.49, P(2.5e-4) 0.00
+  sd_d 0.0040 n 7: true gains 5e-4 +0.0050, 2.5e-4 +0.0100 -> P(keep 1e-3) 0.00, P(5e-4) 0.15, P(2.5e-4) 0.85
+  sd_d 0.0040 n 7: true gains 5e-4 +0.0100, 2.5e-4 +0.0050 -> P(keep 1e-3) 0.00, P(5e-4) 1.00, P(2.5e-4) 0.00
+  sd_d 0.0040 n 7: true gains 5e-4 +0.0100, 2.5e-4 +0.0100 -> P(keep 1e-3) 0.00, P(5e-4) 0.98, P(2.5e-4) 0.02
+  sd_d 0.0040 n 7: true gains 5e-4 +0.0100, 2.5e-4 +0.0200 -> P(keep 1e-3) 0.00, P(5e-4) 0.00, P(2.5e-4) 1.00
+  sd_d 0.0040 n 7: true gains 5e-4 +0.0150, 2.5e-4 +0.0150 -> P(keep 1e-3) 0.00, P(5e-4) 0.98, P(2.5e-4) 0.02
+  sd_d 0.0040 n 7: true gains 5e-4 -0.0050, 2.5e-4 -0.0100 -> P(keep 1e-3) 1.00, P(5e-4) 0.00, P(2.5e-4) 0.00
+  sd_d 0.0082 n 5: true gains 5e-4 +0.0000, 2.5e-4 +0.0000 -> P(keep 1e-3) 0.96, P(5e-4) 0.02, P(2.5e-4) 0.02
+  sd_d 0.0082 n 5: true gains 5e-4 +0.0025, 2.5e-4 +0.0050 -> P(keep 1e-3) 0.79, P(5e-4) 0.06, P(2.5e-4) 0.15
+  sd_d 0.0082 n 5: true gains 5e-4 +0.0050, 2.5e-4 +0.0000 -> P(keep 1e-3) 0.82, P(5e-4) 0.17, P(2.5e-4) 0.01
+  sd_d 0.0082 n 5: true gains 5e-4 +0.0050, 2.5e-4 +0.0100 -> P(keep 1e-3) 0.42, P(5e-4) 0.15, P(2.5e-4) 0.43
+  sd_d 0.0082 n 5: true gains 5e-4 +0.0100, 2.5e-4 +0.0050 -> P(keep 1e-3) 0.42, P(5e-4) 0.54, P(2.5e-4) 0.04
+  sd_d 0.0082 n 5: true gains 5e-4 +0.0100, 2.5e-4 +0.0100 -> P(keep 1e-3) 0.27, P(5e-4) 0.53, P(2.5e-4) 0.20
+  sd_d 0.0082 n 5: true gains 5e-4 +0.0100, 2.5e-4 +0.0200 -> P(keep 1e-3) 0.02, P(5e-4) 0.27, P(2.5e-4) 0.72
+  sd_d 0.0082 n 5: true gains 5e-4 +0.0150, 2.5e-4 +0.0150 -> P(keep 1e-3) 0.04, P(5e-4) 0.84, P(2.5e-4) 0.12
+  sd_d 0.0082 n 5: true gains 5e-4 -0.0050, 2.5e-4 -0.0100 -> P(keep 1e-3) 1.00, P(5e-4) 0.00, P(2.5e-4) 0.00
+  sd_d 0.0082 n 7: true gains 5e-4 +0.0000, 2.5e-4 +0.0000 -> P(keep 1e-3) 0.97, P(5e-4) 0.02, P(2.5e-4) 0.02
+  sd_d 0.0082 n 7: true gains 5e-4 +0.0025, 2.5e-4 +0.0050 -> P(keep 1e-3) 0.70, P(5e-4) 0.09, P(2.5e-4) 0.21
+  sd_d 0.0082 n 7: true gains 5e-4 +0.0050, 2.5e-4 +0.0000 -> P(keep 1e-3) 0.73, P(5e-4) 0.26, P(2.5e-4) 0.01
+  sd_d 0.0082 n 7: true gains 5e-4 +0.0050, 2.5e-4 +0.0100 -> P(keep 1e-3) 0.21, P(5e-4) 0.22, P(2.5e-4) 0.56
+  sd_d 0.0082 n 7: true gains 5e-4 +0.0100, 2.5e-4 +0.0050 -> P(keep 1e-3) 0.21, P(5e-4) 0.76, P(2.5e-4) 0.02
+  sd_d 0.0082 n 7: true gains 5e-4 +0.0100, 2.5e-4 +0.0100 -> P(keep 1e-3) 0.10, P(5e-4) 0.75, P(2.5e-4) 0.15
+  sd_d 0.0082 n 7: true gains 5e-4 +0.0100, 2.5e-4 +0.0200 -> P(keep 1e-3) 0.00, P(5e-4) 0.20, P(2.5e-4) 0.80
+  sd_d 0.0082 n 7: true gains 5e-4 +0.0150, 2.5e-4 +0.0150 -> P(keep 1e-3) 0.00, P(5e-4) 0.96, P(2.5e-4) 0.04
+  sd_d 0.0082 n 7: true gains 5e-4 -0.0050, 2.5e-4 -0.0100 -> P(keep 1e-3) 1.00, P(5e-4) 0.00, P(2.5e-4) 0.00
+
+## H. A 5-fold x 3-seed stage 3 (NT-032's rule: confirmed when the 95% lower bound is >= +0.010)
+  true effect +0.0100: P(confirm) 0.024 (fold sd 0.0053; interaction sd 0.0030, seed sd 0.0054, from nt107_nt395_s2)
+  true effect +0.0125: P(confirm) 0.126 (fold sd 0.0053; interaction sd 0.0030, seed sd 0.0054, from nt107_nt395_s2)
+  true effect +0.0150: P(confirm) 0.363 (fold sd 0.0053; interaction sd 0.0030, seed sd 0.0054, from nt107_nt395_s2)
+  true effect +0.0175: P(confirm) 0.660 (fold sd 0.0053; interaction sd 0.0030, seed sd 0.0054, from nt107_nt395_s2)
+  true effect +0.0200: P(confirm) 0.875 (fold sd 0.0053; interaction sd 0.0030, seed sd 0.0054, from nt107_nt395_s2)
+  true effect +0.0250: P(confirm) 0.995 (fold sd 0.0053; interaction sd 0.0030, seed sd 0.0054, from nt107_nt395_s2)
