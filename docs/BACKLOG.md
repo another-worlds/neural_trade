@@ -1772,7 +1772,8 @@ changes).
     NT-395, `runs/experiments/nt107_nt395_s2/` (see NT-395). NT-329's measurement is done, but its band is withheld
     (D-086), so the arms share today's LR and the screen says so; a stage 3 needs each arm's LR (NT-404 or a 3-value
     sweep per arm).
-  - **Point (3), funnel stage 2 done** (2026-12-05, `runs/experiments/nt107_nt395_s2/REPORT.md`, merge c3cab1f1; 7 folds
+  - **Point (3), funnel stage 2 done** (2026-12-05, `runs/experiments/nt107_nt395_s2/REPORT.md`, merge c3cab1f1, CI green
+    on 44332dfe, run 47504944822; 7 folds
     of the Binance timed layout, 1 seed, 2.41 GPU-h of 2.5; experimenter-maths 576k tokens, about 3 h 9 min): **a lead**,
     not a win (D-084 reading 3).
     - h1 CRPSS +0.0102 [+0.0027, +0.0178] against the +0.010 minimum effect, 6/7 folds (the lead recomputed it from the
@@ -7211,7 +7212,7 @@ changes).
 **A/B: `INDICATOR_RATIO_FLOOR` 1e-4 against 0 (NT-369)**
 
 - **status:** todo (2026-12-05): funnel stage 2 done, **a lead for non-inferiority** (`runs/experiments/nt107_nt395_s2/REPORT.md`,
-  merge c3cab1f1). h1 CRPSS -0.0006 [-0.0023, +0.0011] against the -0.010 margin; direction AUC -0.0010 [-0.0036,
+  merge c3cab1f1; CI green on 44332dfe, run 47504944822). h1 CRPSS -0.0006 [-0.0023, +0.0011] against the -0.010 margin; direction AUC -0.0010 [-0.0036,
   +0.0017] against -0.005. Every fold's difference is at most 0.0073 in absolute value, and the fold sd is 0.0019 and
   0.0028. The floor stays off by default. **Lead's decision:** no separate GPU confirmation of a guard that moves the
   forecasts by thousandths and would spend fresh blocks; its stage 3 (acceptance 1-2) runs inside NT-107's, sharing the
