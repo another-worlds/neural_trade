@@ -7,8 +7,11 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 
 - **Branch** `remediation/plan` (master untouched at 7002a71; D-054). **Working copy `D:/Разобрать/nt/neural_trade`**: the
   editable install points at the deleted `D:/nt` path, so every command sets `PYTHONPATH=<checkout>/src` (question A).
-- **CI:** green on 82926fbc (run 47338194775), with NT-338 and NT-373 merged; green on aff1649f (run 47322866675),
-  with NT-370 merged. Since NT-374 the tests run in five shards: 10.7-17.3 minutes against 31-57 before. CI on
+- **CI:** green on a459a739 (run 47458015940), with NT-385 merged; green on 82926fbc (run 47338194775), with NT-338
+  and NT-373 merged.
+- **The merge batch's suites on df05b41b** (NT-385 with NT-365 and NT-381; logs in the lead's scratch): census tests
+  34 passed; fast 4211 passed, 1 skipped; slow 105 passed and 1 failed, NT-337's recurring load flake, which passes
+  alone twice (preflight cache warm and empty); ruff clean. Since NT-374 the tests run in five shards: 10.7-17.3 minutes against 31-57 before. CI on
   31c0c791 failed (run 47251816719): the hub model could not parse this line; 8aa28df9 fixed it.
 - **Final suites on fa61730e** (NT-329 and NT-357 merged): fast 4111 passed; slow 63 passed plus 30 census, and one
   load flake that passes alone (NT-337's kind). NT-354, merged after, ran its slow probe tests on its branch.
@@ -54,8 +57,9 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 ## Done this morning (2026-12-05, from 05:17)
 
 - **The pause ended** at 05:17 (D-085): three agents resumed at 05:30; ЕКБ and the Tashkent session were told.
-- **NT-385:** qa-deep PASS on 8711126f; merged d4ebd629; the lead's fast suite on the merged head passed (4170 passed,
-  1 skipped); pushed a459a739.
+- **NT-385, done:** qa-deep PASS on 8711126f; merged d4ebd629; the lead's fast suite passed (4170 passed, 1 skipped);
+  CI green on a459a739.
+- **The merge batch** (NT-385, NT-365, NT-381) passed its suites on df05b41b, apart from NT-337's recurring flake.
 - **NT-388, done:** no lead, stopped at stage 1 (merge 55c6f88d, REPORT 71388df5). Question L gets its evidence.
 - **NT-398, done** (D-084 experiment 3): no lead at 1- or 4-hour holds, stopped at stage 1 (merge 479bd06c, REPORT
   bab7cc12). Question L gets its third case.
@@ -131,9 +135,7 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
     morning of 2026-12-05: no `wsl --shutdown` without telling the other sessions; never close another session's
     PowerPoint or Word; one heavy Visum run at a time; a time window to ЕКБ before a long heavy run.
 - **Running** (at most two agents with TensorFlow at once, RUNBOOK):
-  - the lead's merge-batch suites on df05b41b (NT-385 with NT-365 and NT-381): the census tests at `-n 2`, the fast
-    suite, the slow suite (D-059), ruff; each step waits for the memory gate and for no other full suite;
-  - NT-369's implementer-maths (TensorFlow: its golden runs and tier 2);
+  - NT-369's implementer-maths (TensorFlow: its golden runs and tier 2, each behind the memory gate);
   - the experimenter slot is free: NT-329's range tests need a quiet machine, after NT-369 and the batch suites.
   - Finished this morning: NT-385's qa-deep, NT-388's experimenter-maths, NT-365's implementer (about 05:53) and its
     `qa` (PASS). Each item's BACKLOG line says what is committed.
@@ -254,7 +256,8 @@ Not questions: the readings in D-073, D-074 and D-077 are the lead's, and the ow
    - NT-374 (P1): merged a569726a (five CI shards, QA PASS); the lead watches five CI runs (criterion 1);
    - NT-355 (P1): merged 20257183 with qa-deep PASS; its GPU timing waits for question G;
    - NT-338 and NT-373 (P2): done (qa-deep PASS, NT-338 after one repair round; CI green on 82926fbc);
-   - NT-385 (P2): qa-deep PASS, merged d4ebd629; done once the lead's fast suite and CI pass;
+   - NT-385 (P2): done (qa-deep PASS, CI green on a459a739);
+   - NT-337 (raised to P2): the engine test's load flake recurred in the slow suite on df05b41b;
    - NT-365 with NT-381 (P2, P3: census memory errors): `qa` PASS, merged df05b41b; done once the batch suites and CI
      pass. NT-369 (P2): its golden runs and tier 2, then qa-deep;
    - new P2 from NT-365's QA: NT-399, NT-400, NT-401; P3: NT-402;

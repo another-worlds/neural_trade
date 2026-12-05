@@ -1,6 +1,6 @@
 {
  "meta": {
-  "sha": "bab7cc12",
+  "sha": "687f7783",
   "date": "2026-12-05",
   "generator": "docs/hub/model.py",
   "sources": {
@@ -1853,17 +1853,17 @@
    "why": "in progress"
   },
   {
-   "id": "NT-385",
-   "title": "After one masked step, an epoch's `probe_*` and `contrib_*` means are NaN",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer-maths (the training step, D-077); QA: qa-deep",
-   "line": "in-progress (2026-12-04 16:15): `implementer-maths` (Opus max) on `nt-385` from the lead's local 07b8d1e6. Filed 2026-12-04 by the lead, from the NT-373 impleme",
+   "id": "NT-337",
+   "title": "`val_loss` takes one of two float32 values from process to process: fix the summation order of the validation ",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer (QA escalated: loss code)",
+   "line": "todo; raised to P2 on 2026-12-05 by the lead because it recurs. Evidence 2026-12-05: the same test failed once more in the slow suite at `-n 8` on df05b41b (the",
    "waits": null,
-   "holder": "implementer-maths",
-   "worker": "implementer-maths",
-   "step": "impl",
-   "why": "in progress"
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
   },
   {
    "id": "NT-399",
@@ -3373,19 +3373,14 @@
  ],
  "ci_runs": [
   {
+   "sha": "a459a739",
+   "run": "47458015940",
+   "ok": true
+  },
+  {
    "sha": "82926fbc",
    "run": "47338194775",
    "ok": true
-  },
-  {
-   "sha": "aff1649f",
-   "run": "47322866675",
-   "ok": true
-  },
-  {
-   "sha": "31c0c791",
-   "run": null,
-   "ok": false
   }
  ],
  "runs_per_week": [
@@ -3726,11 +3721,11 @@
  },
  "backlog": {
   "counts": {
-   "done": 143,
+   "done": 144,
    "todo": 241,
    "dropped": 4,
    "blocked": 4,
-   "in-progress": 8
+   "in-progress": 7
   },
   "off_plan": 9,
   "total": 400,
@@ -3874,6 +3869,10 @@
    {
     "id": "NT-373",
     "date": "2026-12-04"
+   },
+   {
+    "id": "NT-385",
+    "date": "2026-12-05"
    },
    {
     "id": "NT-388",
@@ -4026,6 +4025,7 @@
    "NT-367",
    "NT-370",
    "NT-373",
+   "NT-385",
    "NT-388",
    "NT-398"
   ],
@@ -4033,6 +4033,7 @@
    "commit": "8d2e97d8",
    "date": "2026-12-04",
    "ids": [
+    "NT-385",
     "NT-388",
     "NT-398"
    ]
@@ -4186,17 +4187,17 @@
    3.0
   ],
   "health": {
-   "ci": "- **CI:** green on 82926fbc (run 47338194775), with NT-338 and NT-373 merged; green on aff1649f (run 47322866675), with NT-370 merged. Since NT-374 the tests run in five shards: 10.7-17.3 minutes against 31-57 before. CI on 31c0c791 failed (run 47251816719): the hub model could not parse this line; 8aa28df9 fixed it.",
+   "ci": "- **CI:** green on a459a739 (run 47458015940), with NT-385 merged; green on 82926fbc (run 47338194775), with NT-338 and NT-373 merged.",
    "speed": "- **Speed (D-018):** the step was 4.7% slower than on 2026-10-04 (NT-336). NT-355, merged, removes 586 of 23,323 ops per training step with every number bit-identical; its timing, and NT-336's, need question G.",
    "defects": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, the A/B to come); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337).",
    "data": "- **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070), in deterministic mode (D-082).",
    "quality": "- **Model quality:** the default network is the hygiene bundle (D-073). Its direction is level with a 13-feature logistic on the same bars, not above it; its variance head loses to HAR and rv_gauss (NT-309). New tonight, behind a switch (default unchanged): `WINDOW_NORMALIZER: window_sigma` (NT-107). It removes the input scale shift that acc_recheck C1 blamed for the variance head's under-dispersion: test/train input std went from 1.46-2.62 to 0.88-0.94. Its A/B is still to come."
   },
   "ci_latest": {
-   "sha": "82926fbc",
-   "run": "47338194775"
+   "sha": "a459a739",
+   "run": "47458015940"
   },
-  "ci_run": "47338194775",
+  "ci_run": "47458015940",
   "first_task": {
    "id": "NT-402",
    "title": "Preflight infrastructure follow-ups from NT-365's QA (P3)",

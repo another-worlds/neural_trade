@@ -366,7 +366,7 @@ changes).
 | [NT-334](#nt-334) | P2 | feature | implementer | done | A per-run switch for the training monitor |
 | [NT-335](#nt-335) | P3 | test | implementer | blocked | Two identical compiled CPU runs in one process differ by about 4e-6 |
 | [NT-336](#nt-336) | P1 | bug | experimenter | blocked | The reference training step is slower than on 2026-10-04 (4.1% first measured, 4.7% on a quiet machine): find the change (D-018) |
-| [NT-337](#nt-337) | P3 | bug | implementer | todo | `val_loss` takes one of two float32 values from process to process: fix the summation order of the validation total |
+| [NT-337](#nt-337) | P2 | bug | implementer | todo | `val_loss` takes one of two float32 values from process to process: fix the summation order of the validation total |
 | [NT-338](#nt-338) | P2 | feature | implementer-maths | done | NT-325 follow-ups: declared knobs at every stage, the hinge knobs, a census per sweep structure, the screen |
 | [NT-339](#nt-339) | P3 | test | implementer | todo | `test_served_epoch` depends on an earlier test's seed state |
 | [NT-340](#nt-340) | P2 | bug | implementer | done | The gradient probe builds up to 54 backward graphs: one gradient per term, split by variable group |
@@ -414,7 +414,7 @@ changes).
 | [NT-382](#nt-382) | P2 | bug | implementer-maths | todo | The overfitting detectors judge the early-stopping patience epochs, whose weights are never served |
 | [NT-383](#nt-383) | P3 | feature | implementer | todo | `scripts/calibrate_monitor.py` has only v1's in-sample rule, which overstates its own rate out of sample |
 | [NT-384](#nt-384) | P3 | research | implementer-maths | todo | The attention layers' key biases have zero gradient in exact arithmetic, and Adam drives them with rounding noise |
-| [NT-385](#nt-385) | P2 | bug | implementer-maths | in-progress | After one masked step, an epoch's `probe_*` and `contrib_*` means are NaN |
+| [NT-385](#nt-385) | P2 | bug | implementer-maths | done | After one masked step, an epoch's `probe_*` and `contrib_*` means are NaN |
 | [NT-386](#nt-386) | P3 | bug | implementer-maths | todo | The census reads a loss weight of about 1e-6 as `no_effect` |
 | [NT-387](#nt-387) | P2 | bug | implementer-maths | todo | The step-mean diagnostics `crps_h*` and `soft_ece_h*` are still NaN for an epoch with a masked step |
 | [NT-388](#nt-388) | P1 | research | experimenter-maths | done | A trading rule with an edge of tens of bps per trade: fewer trades, on large predicted moves (D-084) |
@@ -5174,7 +5174,10 @@ changes).
 
 **`val_loss` takes one of two float32 values from process to process: fix the summation order of the validation total**
 
-- **status:** todo Evidence 2026-12-04: `test_experiment_engine.py::test_a_real_scenario_trains_scores_and_resumes_through_the_cli` compares two trainings of one scenario. It failed once in the slow suite at -n 8 on fa61730e (`D:/Разобрать/nt/nt_qa/night_1204/slow_fa61730e.log`) and passed alone on 31c0c791 (`rerun_engine_test.log`); it passed in the slow suites on 03f3e033 and 5d45614d.
+- **status:** todo; raised to P2 on 2026-12-05 by the lead because it recurs. Evidence 2026-12-05: the same test failed
+  once more in the slow suite at `-n 8` on df05b41b (the merge batch of NT-385 with NT-365; 1 failed, 105 passed; the
+  index rows of the two trainings differ), and passed alone twice, with the preflight cache warm and with it empty
+  (`NT_PREFLIGHT_CACHE` set to a fresh folder), so the cache is not the cause. Evidence 2026-12-04: `test_experiment_engine.py::test_a_real_scenario_trains_scores_and_resumes_through_the_cli` compares two trainings of one scenario. It failed once in the slow suite at -n 8 on fa61730e (`D:/Разобрать/nt/nt_qa/night_1204/slow_fa61730e.log`) and passed alone on 31c0c791 (`rerun_engine_test.log`); it passed in the slow suites on 03f3e033 and 5d45614d.
 - **priority / type / role:** P3 / bug / implementer (QA escalated: loss code)
 - **area:** `src/neural_trade/losses/functions.py` (the summed `total`, around line 971), `CustomTrainModel.test_step`;
   the tests that compare `val_loss` bitwise across runs (`tests/test_screen.py:752`, `:791`) and the probe test's 4-ULP
@@ -6286,7 +6289,8 @@ changes).
   findings; a crash then a pass retries once and is cached; a persistent crash under `block` raises "the MACHINE, not
   the config" with `preflight.json` recording it; a real `no_effect` is still blocked; two real processes with one key
   run one census; no failed entry is served. Its findings: NT-399, NT-400, NT-401 (P2), NT-402 (P3). **Merged** as
-  df05b41b; the lead's batch suites (with NT-385) follow. Was: **Implemented** (`implementer`, Opus medium; the resumed run 290k tokens, 9 tool calls, about 13 minutes;
+  df05b41b. The batch suites on df05b41b (with NT-385): census tests 34 passed; fast 4211 passed, 1 skipped; slow 105
+  passed and NT-337's recurring load flake, which passes alone; ruff clean. Done once CI on the pushed head is green. Was: **Implemented** (`implementer`, Opus medium; the resumed run 290k tokens, 9 tool calls, about 13 minutes;
   `nt-365` e75e7ce6, 6ac71302, 7028fdcb, pushed; evidence `runs/impl_logs/nt-365/`): a census or maths subprocess the
   machine kills (the exit codes, DLL and paging-file texts, `ResourceExhaustedError`, `_ArrayMemoryError`, any
   `MemoryError`, WinError 1455) is an `infrastructure_error`, retried once after 20 s; a persistent one stops a
@@ -6862,8 +6866,11 @@ changes).
 
 **After one masked step, an epoch's `probe_*` and `contrib_*` means are NaN**
 
-- **status:** in-progress (2026-12-04 16:15): `implementer-maths` (Opus max) on `nt-385` from the lead's local
-  07b8d1e6. Filed 2026-12-04 by the lead, from the NT-373 implementer.
+- **status:** done (2026-12-05: qa-deep PASS on 8711126f; merged d4ebd629; the lead's fast suite 4170 passed on
+  71388df5; CI green on a459a739, run 47458015940; the merge batch's slow suite on df05b41b: 105 passed and one
+  recurring load flake, NT-337's test, which passes alone; census tests 34 passed). Was: in-progress (2026-12-04
+  16:15): `implementer-maths` (Opus max) on `nt-385` from the lead's local 07b8d1e6. Filed 2026-12-04 by the lead,
+  from the NT-373 implementer.
   - **Implemented** (`implementer-maths`, Opus max, 590k tokens, 193 tool calls, about 109 minutes; `nt-385` 8711126f,
     code 28490fe1, pushed; evidence `runs/impl_logs/nt-385/`):
     - the definition, justified as criterion 1 allows: `contrib_*` is the mean of each addend as it entered `total`,
