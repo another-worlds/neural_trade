@@ -40,10 +40,14 @@ run directory (``docs/RUNBOOK.md`` "Preflight: reading preflight.json").
    share bounds are advisory (NT-326's fallback until the owner decides their design): a share outside its bounds is
    a ``warning`` finding, recorded and logged, never a block. The maths measure the exact values (the loss weights
    they judge, the learning rate of the overfit), so their cache entry is keyed by them, apart from the knob census.
-4. **The learning rates against their band** (NT-329, :func:`check_lr_band`, in this process, milliseconds): the
-   configured main LR and indicator LR against the band that the frozen file ``configs/lr_bands_v1.yaml`` holds for
-   this configuration (``runs/experiments/lr_range_v2/SPEC.md``). Outside the band is a ``warning``; no band
-   measured is a ``note``. It never blocks.
+4. **The learning rates against their band** (NT-329, NT-404 point 3, :func:`check_lr_band`, in this process,
+   milliseconds): the configured main LR and indicator LR against the band that the frozen file
+   ``configs/lr_bands_v2.yaml`` holds for this configuration, by the rule of ``runs/experiments/lr_range_v3/SPEC.md``
+   section 5: a warning only when at least n - j + 1 of the n range tests put the band's edge more than 1.5 grid
+   steps beyond the configured LR (the order-statistic bound ``L*`` or ``U*`` more than the file's ``margin_steps``
+   away). A version-1 file (``configs/lr_bands_v1.yaml``, lr_range_v2's rule) is still read by its own rule. Beyond
+   the band is a ``warning``; no band measured (the file missing, as until the measurement's file is committed, or a
+   placeholder) is a ``note``. It never blocks.
 
 ``PREFLIGHT: block`` (default) raises :class:`PreflightError` before training on a violation; ``warn`` logs it,
 and the run records the mode so that the paired comparator refuses a verdict on it. A run that trains nothing (its
@@ -61,6 +65,7 @@ import collections
 import hashlib
 import json
 import logging
+import math
 import os
 import subprocess
 import sys
@@ -1608,12 +1613,24 @@ def _run_census(cfg: Config, *, fields: Optional[Sequence[str]], use_cache: bool
     return res
 
 
-# ------------------------------------------------------------------------------------ the LR band (NT-329)
-#: the frozen band file of the LR range test (runs/experiments/lr_range_v2/SPEC.md section 5). Shipped as a
-#: placeholder; written once from the measurement by ``python -m neural_trade.experiments.lr_range band``.
-LR_BANDS_PATH = Path(__file__).resolve().parents[3] / "configs" / "lr_bands_v1.yaml"
+# ------------------------------------------------------------------------------------ the LR band (NT-329, NT-404)
+#: the frozen band file the check reads (NT-404 point 3): ``configs/lr_bands_v2.yaml``, the v3 rule's file
+#: (runs/experiments/lr_range_v3/SPEC.md sections 5-6), written once from the measurement by ``python -m
+#: neural_trade.experiments.lr_range band --rule v3`` and committed alone (D-064). Until it exists the check notes
+#: "no LR band measured yet". ``configs/lr_bands_v1.yaml`` (v2's rule) stays the placeholder D-086 restored; a
+#: version-1 file is still read by v2's rule.
+LR_BANDS_PATH = Path(__file__).resolve().parents[3] / "configs" / "lr_bands_v2.yaml"
 #: set to a band file to read instead (the test suite reads a fixed placeholder, tests/conftest.py)
 LR_BANDS_ENV = "NT_LR_BANDS"
+#: the band file formats the check reads: version 1 by lr_range_v2's rule (the edges ``lower`` and ``upper``),
+#: version 2 by lr_range_v3's (``lower_edge_bound``, ``upper_edge_bound`` and the file's ``rule`` block)
+LR_BANDS_V2_RULE_VERSION, LR_BANDS_V3_RULE_VERSION = 1, 2
+LR_BANDS_V3_SPEC = "runs/experiments/lr_range_v3/SPEC.md"
+#: the float tolerance of the v3 rule, in grid steps: a distance warns only when it exceeds the margin by more than
+#: this. ``steps(a, b) = steps_per_decade x log10(a / b)`` is exact to a few 1e-15 steps, so an LR exactly at the
+#: margin never warns through rounding; 1e-9 is seven orders of magnitude below 0.02 steps (the distance by which 5e-3
+#: misses a grid point), so a real distance just beyond the margin is never hidden.
+LR_BAND_STEPS_TOL = 1e-9
 #: Config fields left out of a configuration's LR-band identity (the SPEC's list, section 5): they do not change the
 #: optimisation problem at the first step (run control, the data layout and source, observers, serving calibration),
 #: or they are the two quantities the check compares. The ``paths`` group is left out as well.
@@ -1677,12 +1694,42 @@ def _fmt_lr(value: float) -> str:
     return f"{value:.3g}"
 
 
+def _real(x: Any) -> bool:
+    """A finite int or float, not a bool."""
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(float(x))
+
+
+def _version_is(value: Any, version: int) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value == version
+
+
+def _ordinal(n: int) -> str:
+    suffix = "th" if 10 <= n % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+    return f"{n}{suffix}"
+
+
 def check_lr_band(requested: Mapping[str, Any], *, path=None) -> Tuple[Dict[str, Any], List[Finding]]:
-    """The LR-band check (NT-329, D-074 point 3; the SPEC's table in section 5): the configured main LR (``LR``) and
-    indicator LR (``LR x INDICATOR_LR_MULT``) against the band the frozen band file holds for this configuration's
-    identity. Returns ``(record, findings)``. A value outside its band is a ``warning``; no band (a placeholder file,
-    or no entry for this identity) is a ``note``; an unreadable file is a ``warning``. Never a violation: the check
-    never blocks. No TensorFlow, no subprocess: it reads one small YAML file."""
+    """The LR-band check (NT-329, D-074 point 3; NT-404 point 3): the configured main LR (``LR``) and indicator LR
+    (``LR x INDICATOR_LR_MULT``; not compared under ``FREEZE_INDICATOR_PERIODS``) against the band the frozen band file
+    holds for this configuration's identity. Returns ``(record, findings)``. The file is ``configs/lr_bands_v2.yaml``
+    (:data:`LR_BANDS_PATH`; ``NT_LR_BANDS`` overrides it), read by its ``version``:
+
+    - **version 2** (``band --rule v3``): lr_range_v3 SPEC section 5's rule, with the numbers of the file's ``rule``
+      block (:func:`_check_lr_band_v3`). With ``steps(a, b) = steps_per_decade x log10(a / b)``, the distance in grid
+      steps, the LR is "too low" when the lower-edge bound ``L*`` is not null and ``steps(L*, LR) > margin_steps``, and
+      "too high" when the upper-edge bound ``U*`` is not null and ``steps(LR, U*) > margin_steps``: a warning then means
+      that at least n - j + 1 of the n range tests put the edge more than ``margin_steps`` grid steps beyond the LR. The
+      comparison is made at full float precision on the file's values, with a tolerance of :data:`LR_BAND_STEPS_TOL`
+      steps (so a distance of exactly the margin, 1.5 steps, does not warn); a null bound never warns. The record lists
+      every comparison (both sides of both groups), with its bound and its signed distance, also when nothing fires;
+    - **version 1** (``band``, lr_range_v2's rule, as before NT-404): an LR below the band's ``lower`` edge or above
+      its ``upper`` edge;
+    - **any other version** of a measured file: a ``warning`` that the file could not be used, as for a version-2 file
+      whose rule block or bounds are malformed.
+
+    A missing file or a placeholder (any version) is the ``note`` "no LR band measured yet"; no entry for this
+    identity is a ``note``; an unreadable file is a ``warning``. Never a violation: the check never blocks. No
+    TensorFlow, no subprocess: it reads one small YAML file."""
     import yaml
 
     p = Path(path) if path is not None else lr_bands_path()
@@ -1700,6 +1747,12 @@ def check_lr_band(requested: Mapping[str, Any], *, path=None) -> Tuple[Dict[str,
         return rec, [Finding("lr_band", "LR", f"no LR band measured yet ({p.name} is "
                              f"{'a placeholder' if p.exists() else 'missing'}; NT-329's range test writes it), so the "
                              f"configured learning rates are not checked against a band", level="note")]
+    version = doc.get("version")
+    if _version_is(version, LR_BANDS_V3_RULE_VERSION):
+        return _check_lr_band_v3(requested, doc, bands, p, rec)
+    if not _version_is(version, LR_BANDS_V2_RULE_VERSION):
+        return _unusable(rec, p, version, f"its version {version!r} is not one this check reads (1: lr_range_v2's "
+                                          f"rule; 2: lr_range_v3's)")
     entry = next((b for b in bands if isinstance(b, Mapping) and b.get("identity") == ident), None)
     if entry is None:
         rec["status"] = "no_band_for_configuration"
@@ -1736,6 +1789,149 @@ def check_lr_band(requested: Mapping[str, Any], *, path=None) -> Tuple[Dict[str,
                 level="warning", detail=comp.copy()))
         rec["comparisons"].append(comp)
     return rec, findings
+
+
+def _unusable(rec: Dict[str, Any], p: Path, version: Any, problem: str) -> Tuple[Dict[str, Any], List[Finding]]:
+    """A measured band file the check cannot apply: a ``warning``, never a violation."""
+    rec.update(status="unusable", version=version, reason=problem)
+    return rec, [Finding("lr_band", "LR", f"the LR band file {p.name} could not be used: {problem}; so the configured "
+                         f"learning rates are not checked against a band (NT-404)", level="warning")]
+
+
+def _v3_rule_problem(rule: Any) -> Optional[str]:
+    """What makes a version-2 file's ``rule`` block unusable (lr_range_v3 SPEC section 6), or None."""
+    if not isinstance(rule, Mapping):
+        return "it has no rule block"
+    if rule.get("kind") != "order_statistic":
+        return f"its rule kind {rule.get('kind')!r} is not order_statistic"
+    margin, spd = rule.get("margin_steps"), rule.get("steps_per_decade")
+    if not (_real(margin) and float(margin) >= 0):
+        return f"its rule's margin_steps {margin!r} is not a finite number >= 0"
+    if not (_real(spd) and float(spd) > 0):
+        return f"its rule's steps_per_decade {spd!r} is not a finite number > 0"
+    return None
+
+
+def _v3_block_problem(entry: Mapping[str, Any], group: str) -> Optional[str]:
+    """What makes a version-2 entry's group block unusable, or None. A missing block has no bound. A bound is null or
+    a positive finite number; with a bound, ``j`` is a whole number of at least 1 and at most n."""
+    block = entry.get(group)
+    if block is None:
+        return None
+    if not isinstance(block, Mapping):
+        return f"its {group} block is not a mapping"
+    bounds = [block.get("lower_edge_bound"), block.get("upper_edge_bound")]
+    for key, x in zip(("lower_edge_bound", "upper_edge_bound"), bounds):
+        if x is not None and not (_real(x) and float(x) > 0):
+            return f"its {group} {key} {x!r} is neither null nor a positive finite number"
+    if any(x is not None for x in bounds):
+        n, j = _v3_n(entry, block), block.get("j")
+        if not (isinstance(j, int) and not isinstance(j, bool) and n is not None and 1 <= j <= n):
+            return f"its {group} block has a bound with j {j!r} of n {n!r} tests"
+    return None
+
+
+def _v3_n(entry: Mapping[str, Any], block: Mapping[str, Any]) -> Optional[int]:
+    """The number of tests behind a group's bounds: its ``tests`` records (``j`` is computed from them), else the
+    entry's ``n_tests``."""
+    tests = block.get("tests")
+    if isinstance(tests, list):
+        return len(tests)
+    n = entry.get("n_tests")
+    return n if isinstance(n, int) and not isinstance(n, bool) else None
+
+
+def _check_lr_band_v3(requested: Mapping[str, Any], doc: Mapping[str, Any], bands: Sequence[Any], p: Path,
+                      rec: Dict[str, Any]) -> Tuple[Dict[str, Any], List[Finding]]:
+    """NT-404 point 3: a measured version-2 band file under lr_range_v3 SPEC section 5's rule (see
+    :func:`check_lr_band`). Each group gives two comparisons, ``lower`` (too low: ``steps = steps(L*, LR)``) and
+    ``upper`` (too high: ``steps = steps(LR, U*)``): ``steps`` is the signed distance in grid steps, positive when the
+    LR lies beyond the bound (below ``L*``, above ``U*``), null with a null bound; ``fires`` when it exceeds the margin
+    by more than :data:`LR_BAND_STEPS_TOL`; ``factor`` ``L*/LR`` or ``LR/U*``; with the bound's step index, the
+    median of v2's rule (for reading only), n, j and the level."""
+    version = doc.get("version")
+    rule = doc.get("rule")
+    problem = _v3_rule_problem(rule)
+    if problem:
+        return _unusable(rec, p, version, problem)
+    margin, spd = float(rule["margin_steps"]), float(rule["steps_per_decade"])
+    spec = str(doc.get("spec") or LR_BANDS_V3_SPEC)
+    rec.update(version=version, spec=spec, rule={key: rule.get(key) for key in ("kind", "alpha", "margin_steps",
+                                                                                "steps_per_decade")})
+    ident = rec["identity"]
+    entry = next((b for b in bands if isinstance(b, Mapping) and b.get("identity") == ident), None)
+    if entry is None:
+        rec["status"] = "no_band_for_configuration"
+        return rec, [Finding("lr_band", "LR", f"no LR band measured for this configuration (identity {ident}; "
+                             f"{p.name} holds {len(bands)} other one(s)): run `neural-trade lr-range` on it to measure "
+                             f"one ({spec})", level="note")]
+    lr = float(requested.get("LR", 0.0))
+    checks = [("main", "LR", "the main LR (LR)", lr)]
+    if not bool(requested.get("FREEZE_INDICATOR_PERIODS", False)):
+        checks.append(("indicator", "LR x INDICATOR_LR_MULT", "the indicator LR (LR x INDICATOR_LR_MULT)",
+                       lr * float(requested.get("INDICATOR_LR_MULT", 1.0))))
+    for group, *_ in checks:
+        problem = _v3_block_problem(entry, group)
+        if problem:
+            return _unusable(rec, p, version, problem)
+    label = str(entry.get("label") or ident)
+    rec.update(status="checked", entry=label)
+    findings: List[Finding] = []
+    for group, field_name, what, value in checks:
+        block = entry.get(group) or {}
+        for side in ("lower", "upper"):
+            comp = _v3_comparison(group, field_name, side, value, block, _v3_n(entry, block), margin, spd)
+            rec["comparisons"].append(comp)
+            if comp["fires"]:
+                findings.append(Finding("lr_band", field_name, _v3_message(what, comp, label, p.name, spec),
+                                        level="warning", detail=comp.copy()))
+    return rec, findings
+
+
+def _v3_comparison(group: str, field_name: str, side: str, value: float, block: Mapping[str, Any],
+                   n: Optional[int], margin: float, spd: float) -> Dict[str, Any]:
+    """One side of one group under the v3 rule (lr_range_v3 SPEC section 5), at full float precision."""
+    bound = block.get(f"{side}_edge_bound")
+    comp: Dict[str, Any] = {"group": group, "field": field_name, "side": side, "value": value,
+                            "bound": None if bound is None else float(bound), "bound_k": block.get(f"{side}_edge_bound_k"),
+                            "steps": None, "margin_steps": margin, "fires": False, "factor": None,
+                            "median": block.get(f"{side}_median"), "n": n, "j": block.get("j"),
+                            "level": block.get("level")}
+    if bound is None:
+        return comp
+    if not (math.isfinite(value) and value > 0):
+        comp["reason"] = "the configured value is not a positive finite number"
+        return comp
+    # too low: steps(L*, LR); too high: steps(LR, U*); positive when the LR lies beyond the bound
+    ratio = float(bound) / value if side == "lower" else value / float(bound)
+    comp.update(steps=spd * math.log10(ratio), factor=ratio)
+    comp["fires"] = comp["steps"] > margin + LR_BAND_STEPS_TOL
+    return comp
+
+
+def _v3_message(what: str, comp: Mapping[str, Any], label: str, file_name: str, spec: str) -> str:
+    """The warning of one firing comparison (lr_range_v3 SPEC section 5's table): the value, the bound, the median
+    for reading, the factor, n, j, and "at least n - j + 1 of n tests put the edge more than the margin beyond it"."""
+    lower = comp["side"] == "lower"
+    n, j, margin = comp["n"], comp["j"], comp["margin_steps"]
+    median = comp["median"]
+    where = (f"{comp['steps']:.2f} grid steps below the lower-edge bound L* = {_fmt_lr(comp['bound'])}" if lower else
+             f"{comp['steps']:.2f} grid steps above the upper-edge bound U* = {_fmt_lr(comp['bound'])}")
+    order = (f"L* is the {_ordinal(j)} smallest lower edge of the n = {n} tests, j = {j}" if lower else
+             f"U* is the {_ordinal(j)} largest upper edge of the n = {n} tests, j = {j}")
+    median_text = "none" if median is None else _fmt_lr(float(median))
+    if lower and comp["group"] == "indicator":
+        reason = ("The periods may barely move at this LR. This evidence is weaker: it is measured at initialisation "
+                  "with every network weight fixed, and it does not see the direction loss (lr_range_v3 SPEC section 9; "
+                  "lr_range_v2 REPORT F5).")
+    elif lower:
+        reason = "The run may barely move these weights at this LR."
+    else:
+        reason = "The range tests' loss diverged not far above it."
+    return (f"{what} = {_fmt_lr(comp['value'])} lies {where} of its band, by a factor of {comp['factor']:.3g} (the "
+            f"margin is {margin:g} grid steps): at least {n - j + 1} of {n} tests put the edge more than {margin:g} grid "
+            f"steps beyond it ({order}; the median {comp['side']} edge {median_text}, for reading only). {reason} "
+            f"(band '{label}' in {file_name}, {spec} section 5)")
 
 
 # ------------------------------------------------------------------------------------ the provenance of loaded weights

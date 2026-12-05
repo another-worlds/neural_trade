@@ -673,11 +673,13 @@ def test_derive_band_v3_refuses_mixed_tests_a_repeated_slice_and_fewer_than_six(
         lr.derive_band_v3([])
 
 
-def test_the_v3_band_file_is_written_once_and_today_s_check_finds_no_edge_in_it(tmp_path):
+def test_the_v3_band_file_is_written_once_and_the_check_applies_the_v3_rule_to_it(tmp_path):
+    """The package's v3 file through the preflight's check (NT-404 point 3; before it, the check read only v2's
+    ``lower`` and ``upper`` keys and found no edge in this file). Main ``L* = lr_97 / 10`` (about 7.1e-3) lies 17 grid
+    steps above LR 1e-3: "too low", a warning; the indicator's bounds are null (every sweep ``no_descent``,
+    censored): no warning; the main ``U*`` (lr_116 / 3, about 0.21) lies far above."""
     cfg = Config()
     ident = pf.lr_band_identity(cfg)
-    # bounds that the v3 rule would warn about (main L* = lr_97 / 10, about 7.1e-3, above LR 1e-3): today's check,
-    # which reads v2's lower and upper keys, must find no edge in the v3 file
     entry = lr.derive_band_v3([_summary_v3(i, identity=ident) for i in range(12)])
     out = tmp_path / "lr_bands_v2.yaml"
     out.write_text("version: 2\nstatus: placeholder\nbands: []\n", encoding="utf-8")
@@ -688,9 +690,14 @@ def test_the_v3_band_file_is_written_once_and_today_s_check_finds_no_edge_in_it(
     assert doc["rule"] == {"kind": "order_statistic", "alpha": 0.025, "margin_steps": 1.5, "steps_per_decade": 20}
     assert doc["bands"] == [entry]                                     # full precision through the YAML
     rec, findings = pf.check_lr_band(cfg.to_dict(), path=out)
-    assert findings == [] and rec["status"] == "checked"
-    assert [(c["group"], c["position"], c["lower"], c["upper"]) for c in rec["comparisons"]] == [
-        ("main", "inside", None, None), ("indicator", "inside", None, None)]
+    assert rec["status"] == "checked" and rec["version"] == 2
+    lrs = lr.lr_schedule()
+    assert [(c["group"], c["side"], c["bound"], c["fires"]) for c in rec["comparisons"]] == [
+        ("main", "lower", lrs[97] / 10, True), ("main", "upper", lrs[116] / 3, False),
+        ("indicator", "lower", None, False), ("indicator", "upper", None, False)]
+    assert rec["comparisons"][0]["steps"] == pytest.approx(17.0, abs=1e-9)
+    assert [(f.field, f.level, f.detail["side"]) for f in findings] == [("LR", "warning", "lower")]
+    assert "at least 10 of 12 tests put the edge more than 1.5 grid steps beyond it" in findings[0].message
     with pytest.raises(FileExistsError, match="frozen"):
         lr.write_band_file_v3([entry], out)                            # measured: never overwritten
 
