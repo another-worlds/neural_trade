@@ -1605,8 +1605,8 @@ LR_BAND_EXCLUDED = frozenset({
 #: changed afterwards: when the field's default changes, its old value stays here and goes to
 #: ``core.config.STORED_CONFIG_FILL`` as well (the test checks that the two agree).
 LR_BAND_OLD_VALUES: Dict[str, Any] = {
-    "INDICATOR_RATIO_FLOOR": 0.0,          # NT-369: 0 is off, the graph without the ratio floor
-    "WINDOW_NORMALIZER": "window_relative",  # NT-107's switch: window_relative is the normaliser before it
+    "INDICATOR_RATIO_FLOOR": 0.0,            # NT-369: 0 is off, the graph without the ratio floor
+    "WINDOW_NORMALIZER": "window_relative",  # the default normaliser; NT-107 added the window_sigma choice beside it
 }
 
 
