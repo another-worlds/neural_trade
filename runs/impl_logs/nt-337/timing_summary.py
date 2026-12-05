@@ -17,7 +17,7 @@ for p in glob.glob(os.path.join(out, "*.json")):
     m = re.match(r"(close|default)_(base|fix|fixoff)_(\d+)\.json$", os.path.basename(p))
     if m:
         d = json.load(open(p))
-        runs[(m.group(1), m.group(2), int(m.group(3)))] = d["median_2_on"]
+        runs[(m.group(1), m.group(2), int(m.group(3)))] = d.get("median_2_on", d.get("median"))
 for cell in ("close", "default"):
     arms = sorted({a for c, a, _ in runs if c == cell}, key=["base", "fix", "fixoff"].index)
     if not arms:
