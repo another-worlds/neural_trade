@@ -32,9 +32,10 @@ def set_arithmetic_rewrite(config) -> bool:
 
     Close-only configs run with it ON, TensorFlow's default, so every pre-NT-047 number keeps its bits.
     ``losses.functions._sum_in_order`` pins the order of the objective's sums whenever the rewrite is on
-    (:func:`arithmetic_rewrite_active`), so ``loss`` and ``val_loss`` take one value there too. Other AddN are not
-    pinned: the rewrite's sums in the direction and PIT metrics, and the gradient tape's own aggregation of a tensor's
-    gradients, which is an AddN with the rewrite off too.
+    (:func:`arithmetic_rewrite_active`), so ``loss`` and ``val_loss`` take one value there too. The rewrite's sums in
+    the direction metrics are not pinned, so a close-only run's logged direction metrics can still differ by an ULP.
+    The gradient tape aggregates a tensor's gradients with AddN, with the rewrite off too. None of those could reorder
+    in the graphs NT-337 scanned: the default network, and the tiny cell's training step after the fix.
 
     The option is process-wide and applies to graphs optimized afterwards. So every training run
     (trainer.train_and_evaluate) and every served prediction (Predictor.predict) sets it for its own config:

@@ -96,9 +96,10 @@ def _pinned_sum(terms):
     ``tf.math.cumsum`` over the stacked terms adds them one at a time in order. On the CPU it starts at 0 and adds each
     term to the running sum, so the last row is the chain's ``((t0 + t1) + t2) + ...`` bit for bit; only an exact
     ``-0.0`` start becomes ``+0.0``. Its gradient gives every term the incoming gradient unchanged, as the chain's
-    does. On the GPU a scan of up to four terms runs in one thread, left to right; longer scans are summed in a tree,
-    in a fixed order. Grappler's arithmetic rewrite leaves Pack, Cumsum and the slice alone, so no AddN is formed.
-    Terms whose static shapes differ (a sum that broadcasts) cannot be stacked: they are added as a chain."""
+    does (``tests/test_sum_order.py``). The GPU scan's order is not checked here: the rewrite is on only for a
+    close-only input, a CPU test size in practice. Grappler's arithmetic rewrite leaves Pack, Cumsum and the slice
+    alone, so no AddN is formed. Terms whose static shapes differ (a sum that broadcasts) cannot be stacked: they are
+    added as a chain."""
     terms = [tf.convert_to_tensor(t, dtype=tf.float32) for t in terms]
     if len(terms) == 1:
         return terms[0]

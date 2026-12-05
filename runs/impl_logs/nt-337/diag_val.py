@@ -30,6 +30,8 @@ ap.add_argument("--dump", default=None)
 ap.add_argument("--trace", type=int, default=0, help="full evaluations whose accumulators are read after each batch")
 ap.add_argument("--terms", action="store_true",
                 help="per validation batch, the loss terms from a separate function traced with the rewrite off")
+ap.add_argument("--logs", type=int, default=0,
+                help="full evaluations whose whole returned logs dict is kept (every logged validation key)")
 args = ap.parse_args()
 if args.dump:          # must be set before TensorFlow loads
     os.makedirs(args.dump, exist_ok=True)
@@ -118,6 +120,16 @@ for _ in range(args.trace):
     out.setdefault("trace", []).append({"loss": loss, "rows": cb.rows})
 for _ in range(args.evals):
     out["evals"].append(float(model.evaluate(val, verbose=0, return_dict=True)["loss"]))
+if args.logs:
+    import collections
+
+    seen = collections.defaultdict(collections.Counter)
+    for _ in range(args.logs):
+        model._reset_light_accumulators()
+        for k, v in model.evaluate(val, verbose=0, return_dict=True).items():
+            seen[k][float(v)] += 1
+    out["logs_varying"] = {k: {repr(x): n for x, n in c.items()} for k, c in seen.items() if len(c) > 1}
+    out["logs_n_keys"] = len(seen)
 if args.terms:
     # A new function, traced after the rewrite is switched off (the option applies to graphs optimized afterwards):
     # every per-term value as the objective computes it, and the lambdas, as float32 hex, per batch.
@@ -153,3 +165,6 @@ json.dump(out, open(args.out, "w"), indent=1)
 lg = out["logged"][-1]
 print("val_loss", repr(lg["val_loss"]), lg["val_loss_hex"], "f64", repr(lg["val_loss_f64"]),
       "| evals distinct", sorted(set(out["evals"])), "| wall", out["wall_s"], "s", flush=True)
+if args.logs:
+    print(f"{args.logs} evaluations x {out['logs_n_keys']} logged keys; keys taking more than one value:",
+          out["logs_varying"] or "none", flush=True)
