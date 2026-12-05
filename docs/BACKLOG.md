@@ -7522,8 +7522,25 @@ changes).
 
 **lr-range: the other group frozen, an inference-mode curve and the v3 band rule; a band identity that survives new Config fields (NT-404's code)**
 
-- **status:** in-progress (2026-12-05 about 15:00): implemented, **qa-deep running** on a56e758f (`nt-407`, worktree
-  `D:/Разобрать/nt/nt_407`; implementer-maths 616k tokens, about 1 h 39 min; logs `runs/impl_logs/nt-407/`).
+- **status:** in-progress (2026-12-05 about 16:20): **qa-deep PASS on a56e758f** (283k tokens, about 42 min;
+  `D:/Разобрать/nt/nt_qa/nt407_scratch/`), **merged 94c3c368** in one merge batch with NT-337. It is done once the
+  batch's fast, stability and slow suites pass and CI is green.
+  - QA's own evidence:
+    - the status rules re-written from the SPEC agree on 20 planted and 20,000 random curves;
+    - the bounds agree on 5,000 random record sets; j(n) equals `scipy.stats.binom`'s for n = 1 to 30;
+    - one evaluation's only variable writes are the mask counter's tally and restore (493 variables, 12 seeded
+      generators unchanged);
+    - an end-to-end v3 run on the default network re-derived from its raw CSV;
+    - the identity hashes recomputed by hand (v2's runs reproduce `0c2119911b2b35b9`; today's default
+      `7dce833ad9a3a9b5`);
+    - every mutation caught; fast suite 4293 passed, 1 skipped.
+  - QA's caveat: "byte-identical in graph mode" holds only up to a float32 flip between processes that the base itself
+    shows (the tiny close-only config, step 7 of the indicator sweep, NT-337's kind). The branch matches one of the
+    base's two outcomes. RUNBOOK was reworded in the merge.
+  - QA on the readings: `vacuum_overflow=None` and `level` are consistent with the SPEC. `steps_per_decade` taken from
+    the grid is consistent for the measurement's grid of 20 but not literal (NT-412 point 4).
+  - Implemented (2026-12-05 about 15:00) on a56e758f (`nt-407`, worktree `D:/Разобрать/nt/nt_407`; implementer-maths
+    616k tokens, about 1 h 39 min; logs `runs/impl_logs/nt-407/`).
   - The implementer reports all six criteria met. The defaults' tiny curve and summary are byte-identical to ad55fa4e in
     graph and eager mode (timing, run id and identity masked). The evaluation changes no training state (a bit-identity
     test of every state). j(n) and the refusals are tested. Fast suite 4293 passed, 1 skipped on b313970b; ruff clean.
@@ -7703,7 +7720,13 @@ changes).
      unchanged; a test.
   3. The model's epoch accumulators add up across a test's sweeps, because `reset()` does not zero them. Nothing reads
      them and the curve is unaffected; zero them in `reset()` or say so in its docstring.
-- **source:** NT-407's report (2026-12-05), "Found, not done" 1, 4 and 5.
+  4. (qa-deep on NT-407.) The band file's `steps_per_decade` comes from the sweep grid, so on a grid other than 20 the
+     check's 1.5 steps would not be the SPEC's `20 log10(ratio)`. Write 20, or refuse a grid other than 20 for
+     `--rule v3`; a test.
+  5. (qa-deep on NT-407.) The frozen check after the sweep cannot see a nonzero LR below about 1e-8 on the indicator
+     logits (the updates round away), so it rests on the spy test that pins the LR variable at +0.0. Keep that test,
+     and say so in the check's docstring.
+- **source:** NT-407's report (2026-12-05), "Found, not done" 1, 4 and 5; qa-deep on NT-407.
 
 ## Done log
 
