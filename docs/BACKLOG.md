@@ -424,7 +424,7 @@ changes).
 | [NT-392](#nt-392) | P2 | bug | implementer-maths | todo | The indicator EWMAs start at zero in every window: at bar 1 CCI is ±1/(0.015α) whatever the first move |
 | [NT-393](#nt-393) | P3 | bug | implementer | todo | `Config.override` mutates in place, and the indicator layer reads `EWMA_IMPL` at call time |
 | [NT-394](#nt-394) | P3 | bug | implementer-maths | todo | MFI and VWAP divide zero by zero on zero-volume stretches |
-| [NT-395](#nt-395) | P2 | research | experimenter-maths | in-progress | A/B: `INDICATOR_RATIO_FLOOR` 1e-4 against 0 (NT-369) |
+| [NT-395](#nt-395) | P2 | research | experimenter-maths | todo | A/B: `INDICATOR_RATIO_FLOOR` 1e-4 against 0 (NT-369) |
 | [NT-396](#nt-396) | P3 | research | experimenter-maths | todo | Long BTC in predicted-volatile hours, on 2022-2025 Binance minutes (NT-388's one pattern near the bar) |
 | [NT-397](#nt-397) | P3 | research | experimenter-maths | todo | A gate set by a calibration-block quantile does not hold its rate: 0.5-24% by block at a 5% target |
 | [NT-398](#nt-398) | P1 | research | experimenter-maths | done | Holds of hours: does any side signal clear 20 bps per round trip at 1-4 hour holds? (D-084 experiment 3) |
@@ -436,7 +436,9 @@ changes).
 | [NT-404](#nt-404) | P2 | research | experimenter-maths | in-progress | lr_range_v3: an indicator sweep with the main group frozen and a noise rule, before any LR band warns (D-086) |
 | [NT-405](#nt-405) | P3 | polish | implementer | todo | The hub's experiment cards: follow-ups from NT-389's QA (P3) |
 | [NT-406](#nt-406) | P3 | polish | implementer | done | NT-369's bound wording: state the float32 term at a non-zero input level (P3) |
-| [NT-407](#nt-407) | P2 | feature | implementer-maths | todo | lr-range: the other group frozen, an inference-mode curve and the v3 band rule; a band identity that survives new Config fields (NT-404's code) |
+| [NT-407](#nt-407) | P2 | feature | implementer-maths | in-progress | lr-range: the other group frozen, an inference-mode curve and the v3 band rule; a band identity that survives new Config fields (NT-404's code) |
+| [NT-408](#nt-408) | P2 | research | experimenter-maths | todo | The Binance timed layout serves epoch 1-3 of 14 in every arm: each arm's LR there, before NT-107's stage 3 |
+| [NT-409](#nt-409) | P3 | polish | implementer | todo | The backtest's gross figures at a nonzero fee are not the zero-cost results: say so |
 
 ## Items
 
@@ -1768,6 +1770,20 @@ changes).
     NT-395, `runs/experiments/nt107_nt395_s2/` (see NT-395). NT-329's measurement is done, but its band is withheld
     (D-086), so the arms share today's LR and the screen says so; a stage 3 needs each arm's LR (NT-404 or a 3-value
     sweep per arm).
+  - **Point (3), funnel stage 2 done** (2026-12-05, `runs/experiments/nt107_nt395_s2/REPORT.md`, merge c3cab1f1; 7 folds
+    of the Binance timed layout, 1 seed, 2.41 GPU-h of 2.5; experimenter-maths 576k tokens, about 3 h 9 min): **a lead**,
+    not a win (D-084 reading 3).
+    - h1 CRPSS +0.0102 [+0.0027, +0.0178] against the +0.010 minimum effect, 6/7 folds (the lead recomputed it from the
+      cells at full precision: +0.010228). h0 (+0.0115) and h2 (+0.0121) improve too; the size ranking does not
+      (+0.0008); the direction guard holds (+0.0070).
+    - The variance head still trails rv_gauss (-0.0046) and HAR (-0.0097) at h1. window_sigma served epoch 1 in 6 of 7
+      folds.
+    - **No stage 3 yet (lead).** At the measured effect a 5-fold x 3-seed stage 3 confirms with probability 0.029
+      (`stage3_power.json`; 0.875 if the true effect is +0.020), and it would spend the last 5 never-scored blocks of the
+      Binance file. First each arm's own LR (NT-408); then one stage-3 SPEC with NT-395 (shared control cells, Holm),
+      whose GPU estimate (about 4-5 GPU-h, an estimate) goes to the owner.
+    - The scale shift window_sigma was built for is small on this layout (E[r^2]/E[v] 0.71-1.80 by fold, against 2.2-4.2
+      on the long file's folds), so 2022-2025 Binance (question B) is where its motivation is.
 - **priority / type / role:** P2 / feature / implementer
 - **area:** src/neural_trade/data/scaling.py, src/neural_trade/data/processor.py, src/neural_trade/models/gru_attention.py (a sigma input), src/neural_trade/training/trainer.py, tests/
 - **depends on:** NT-041 (units), NT-032
@@ -7172,14 +7188,20 @@ changes).
 
 **A/B: `INDICATOR_RATIO_FLOOR` 1e-4 against 0 (NT-369)**
 
-- **status:** in-progress (2026-12-05 about 10:05): funnel stage 2 first (D-072), shared with NT-107 point (3):
+- **status:** todo (2026-12-05): funnel stage 2 done, **a lead for non-inferiority** (`runs/experiments/nt107_nt395_s2/REPORT.md`,
+  merge c3cab1f1). h1 CRPSS -0.0006 [-0.0023, +0.0011] against the -0.010 margin; direction AUC -0.0010 [-0.0036,
+  +0.0017] against -0.005. Every fold's difference is at most 0.0073 in absolute value, and the fold sd is 0.0019 and
+  0.0028. The floor stays off by default. **Lead's decision:** no separate GPU confirmation of a guard that moves the
+  forecasts by thousandths and would spend fresh blocks; its stage 3 (acceptance 1-2) runs inside NT-107's, sharing the
+  control cells, once NT-408 gives each arm's LR. The stage-2 record (from about 10:05): funnel stage 2 first (D-072),
+  shared with NT-107 point (3):
   `experimenter-maths` on branch `nt395-s2`, study `runs/experiments/nt107_nt395_s2/`; arms `control`, `window_sigma`,
   `ratio_floor` (1e-4) on the default network, 1 seed on at least 5 dev folds of the Binance timed layout, at most 2.5
   GPU-h; the pass rule committed alone first. The arms share today's LR (D-086 withheld the band), stated as the
   screen's limitation. A stage-2 pass leads to this item's acceptance (1)-(2) as stage 3.
 - **priority / type / role:** P2 / research / experimenter-maths (a pre-registered study, D-077); QA: qa-deep
 - **area:** `runs/experiments/<name>/` (the SPEC first, committed alone)
-- **depends on:** NT-369 (done); NT-329's LR band (D-074: each arm's LR)
+- **depends on:** NT-369 (done); each arm's LR (NT-408; D-074); NT-107's stage-3 SPEC
 - **why:** NT-369's floor removes a noise path of up to about 100 points on 9 channels and cuts P(up)'s response to 1e-6
   noise from 0.031 to 0.00025 (0.074 to 0.00043 with `window_sigma`). It also changes features in 438 of 2160 training
   windows of the golden fold, mostly the Stochastic on one-tick-wide bars. Whether that helps or hurts the forecasts is
@@ -7420,6 +7442,10 @@ changes).
      full-size view is no larger than the thumbnail. Decide (Russian captions or Russian figures) and record it.
   5. The full-size view's "оригинал" link is pinned to the build commit, which resolves only when the page is built
      from a pushed commit; state it in docs/hub/README.md, or check it in the build.
+  6. (Added 2026-12-05 by the lead, from nt107_nt395_s2.) `tests/test_hub_cards.py` pins the committed card list
+     (`STUDIES`, the seqs, verdicts, stages, headline arms and the count of numbers), so every new card has to edit the
+     test in its merge (the lead did it for the fourth card, 69fc951b). Derive those expectations from the cards that
+     exist, keeping one planted-card test per check.
 - **source:** `qa` on NT-389 (2026-12-05).
 
 ### NT-406
@@ -7449,8 +7475,8 @@ changes).
 
 **lr-range: the other group frozen, an inference-mode curve and the v3 band rule; a band identity that survives new Config fields (NT-404's code)**
 
-- **status:** todo (filed 2026-12-05 by the lead, from NT-404's SPEC bd9fd577). It waits for a TensorFlow slot (at most
-  two agents with TensorFlow at once, RUNBOOK).
+- **status:** in-progress (2026-12-05 about 13:17): `implementer-maths` on branch `nt-407`, worktree
+  `D:/Разобрать/nt/nt_407`, from ad55fa4e; QA by qa-deep. Filed 2026-12-05 by the lead, from NT-404's SPEC bd9fd577.
 - **priority / type / role:** P2 / feature / implementer-maths (the optimiser and the LR, D-077); QA: qa-deep
 - **area:** `src/neural_trade/experiments/lr_range.py`, `src/neural_trade/cli.py` (the `lr-range` parser and
   `cmd_lr_range`), `src/neural_trade/training/preflight.py` (`lr_band_identity` only; `check_lr_band` is NT-404 point
@@ -7494,6 +7520,46 @@ changes).
      v2's identity is reproduced is reported, not required (D-086 withheld v2's band).
   6. The fast suite and ruff; `TESTING_DOCUMENTATION.md` regenerated.
 - **source:** NT-404's SPEC (2026-12-05).
+
+### NT-408
+
+**The Binance timed layout serves epoch 1-3 of 14 in every arm: each arm's LR there, before NT-107's stage 3**
+
+- **status:** todo (filed 2026-12-05 by the lead, from nt107_nt395_s2's REPORT)
+- **priority / type / role:** P2 / research / experimenter-maths (the LR and the training dynamics, D-077); QA: qa-deep
+- **area:** `runs/experiments/<name>/` (the pass rule committed alone first)
+- **depends on:** nothing for a 3-value sweep; NT-407 if the SPEC uses the range test
+- **why:** in nt107_nt395_s2 every cell stopped early, at epoch 7-9 of 14. It served epoch 2 (control, ratio_floor) or
+  epoch 1 (window_sigma, 6 of 7 folds): the best validation loss comes after one or two passes over 30 days. Either the
+  shared LR (main 1e-3, indicator 5e-3, untested per arm, D-086) overshoots on this layout, or the network overfits from
+  the start. NT-107's stage 3 needs each arm's LR either way (OPERATING_MODEL "Each arm's learning rate"), and a better
+  LR may lift window_sigma's effect toward the +0.020 at which a stage 3 has power (0.875, `stage3_power.json`).
+- **acceptance:**
+  1. A stage-2 screen (D-072), its pass rule committed alone first: control and window_sigma, each at three main LRs
+     (today's and two others the SPEC names, with the indicator LR's rule stated), 1 seed on at least 5 of set A's folds,
+     never the 5 never-scored blocks (nt107_nt395_s2 REPORT, "The folds left for a stage 3"), at most 2.5 GPU-h. Or the
+     range test (NT-407) on this layout's training blocks, if the SPEC argues that it fits.
+  2. Per arm and LR: the served epoch, h1 CRPSS and direction AUC against today's LR, and the LR the rule chooses. The
+     chosen LRs are the ones NT-107's stage-3 SPEC uses.
+- **source:** nt107_nt395_s2 REPORT (2026-12-05), "Training length" and the experimenter's findings.
+
+### NT-409
+
+**The backtest's gross figures at a nonzero fee are not the zero-cost results: say so**
+
+- **status:** todo (filed 2026-12-05 by the lead, from nt107_nt395_s2's experimenter; QA: lead-verified unless a number
+  changes, D-060)
+- **priority / type / role:** P3 / polish / implementer
+- **area:** `src/neural_trade/strategy/backtest.py` and `src/neural_trade/strategy/performance.py` (docstrings of
+  `sharpe_gross` and `gross_pnl`), tests
+- **why:** at 10 bps per side the cost rescore's `sharpe_gross` and `gross_pnl` differ from the cost-0 values and can
+  flip sign (control, fold -10: -1.11 against +1.61), because positions are sized on net equity. A reader takes
+  "gross" for the zero-cost result. `gross_edge_per_trade_bps` is unaffected.
+- **acceptance:** the docstrings (and the strategy-study output's column notes, if it has them) say that a gross figure
+  at a nonzero fee is the fee added back on the net path, not the zero-cost result; a test pins the fee-0 equality of
+  gross and net and shows the difference at a nonzero fee. A rename only with every consumer listed (notebooks, desk,
+  visualization).
+- **source:** nt107_nt395_s2 (2026-12-05).
 
 ## Done log
 

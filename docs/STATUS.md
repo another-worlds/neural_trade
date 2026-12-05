@@ -1,7 +1,7 @@
 # Status
 
-_Rewritten at the end of every session by the `/handoff` skill. Last update: 2026-12-05 05:30 (the pause of 2026-12-04
-18:50 for the owner's Visum run ended at 05:17; three agents resumed, see "In progress / blocked")._
+_Rewritten at the end of every session by the `/handoff` skill. Last update: 2026-12-05 13:30 (the stage-2 screen of NT-107
+and NT-395 finished, both arms leads; NT-407 started; the pause of 2026-12-04 18:50 ended at 05:17)._
 
 ## Where things stand
 
@@ -29,12 +29,16 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
   Experiment 3 (NT-398, `runs/experiments/nt398_hour_holds_s1/`): at 1- and 4-hour holds no price-only side rule clears
   20 bps either (every decided upper bound at most +8 bps); stopped, no GPU stage 2. Across the three: at holds up to 4
   hours no signal the project has pays at 10 bps per side, and the one recurring pattern, long exposure in
-  predicted-volatile hours, is one year's drift (NT-396 tests it on 2022-2025 after question B).
+  predicted-volatile hours, is one year's drift (NT-396 tests it on 2022-2025 after question B). The stage-2 screen
+  of NT-107 and NT-395 (`runs/experiments/nt107_nt395_s2/`) shows the same picture on three network arms: a gross edge
+  of 0.37-0.43 bps per trade, and 58.6-64.0% lost per 10-day block at 10 bps per side.
 - **Model quality:** the default network is the hygiene bundle (D-073). Its direction is level with a
   13-feature logistic on the same bars, not above it; its variance head loses to HAR and rv_gauss (NT-309). New
   tonight, behind a switch (default unchanged): `WINDOW_NORMALIZER: window_sigma` (NT-107). It removes the input scale
   shift that acc_recheck C1 blamed for the variance head's under-dispersion: test/train input std went from 1.46-2.62
-  to 0.88-0.94. Its A/B is still to come.
+  to 0.88-0.94. Its funnel stage 2 (`nt107_nt395_s2`, 7 Binance folds, 1 seed) passed at its minimum effect: h1
+  CRPSS +0.0102 [+0.0027, +0.0178] against +0.010, a lead and not a win; the variance head still trails rv_gauss and
+  HAR in every arm. A stage 3 waits for each arm's LR (NT-408) and an owner budget.
 - **Training safety (D-074):**
   - **Before training:** the preflight checks the effective config and every knob (NT-325), then the maths at
     initialisation: loss values, units, the gradient census and the one-batch overfit (NT-326). The share part of the
@@ -49,8 +53,8 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 - **Known defects:**
   - dollar units without the switch (NT-107's A/B);
   - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX
-    divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, the A/B to
-    come);
+    divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, and
+    non-inferior at stage 2, where it moved the forecasts by thousandths, NT-395);
   - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392);
   - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387);
   - `val_loss` flips 2 float32 ULP between processes (NT-337).
@@ -88,12 +92,21 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
   warning only when 10 of 12 tests put the edge more than 1.5 grid steps beyond the configured LR. Its code is NT-407.
   The earlier claim that qa-deep's frozen-main reproduction "found interior minima" was wrong: that curve is within its
   noise (the lead recomputed it: 4.0% detrended sd against a 3.1% descent); corrected in BACKLOG and the v2 REPORT.
-- **Decisions:** D-086.
-- **Filed:** NT-390 to NT-407.
+- **NT-107 point (3) and NT-395, funnel stage 2 done** (merge c3cab1f1; the REPORT written by the lead from the
+  returned text; the lead's full-precision recheck of the pass table is identical). Both arms are leads, not wins:
+  - window_sigma: h1 CRPSS +0.0102 [+0.0027, +0.0178] at its +0.010 effect (h0 and h2 improve too); the size ranking
+    fails; direction holds;
+  - the ratio floor: non-inferior, every fold within 0.0073.
+  - No stage 3 yet (lead): at the measured effect a 5-fold x 3-seed stage 3 confirms with probability 0.029, and it
+    would use the last 5 never-scored blocks of the Binance file. Each arm's LR comes first (NT-408).
+  - GPU: 2.41 of 2.5 GPU-h; the window ended at about 12:55, and ЕКБ and the Tashkent session were told.
+- **NT-407 started** (about 13:17), NT-404's code, as the second TensorFlow slot.
+- **Filed:** NT-390 to NT-409.
 - **Agent ledger** (harness tokens of the resumed or new runs): NT-385's qa-deep 312k; NT-369's implementer-maths 590k
   and about 120k more (rounds 2-3); NT-388's experimenter-maths 596k; NT-365's implementer 291k and its `qa` 170k;
   NT-398's experimenter-maths 481k; NT-329's experimenter-maths 332k and its qa-deep 178k; NT-389's implementer 290k
-  and its `qa` 157k; NT-404's experimenter-maths (the SPEC) 448k.
+  and its `qa` 157k; NT-404's experimenter-maths (the SPEC) 448k; nt107_nt395_s2's experimenter-maths 576k (about 3 h
+  9 min).
 
 ## Done today (2026-12-04, 09:00 to 18:50)
 
@@ -160,13 +173,11 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
     PowerPoint or Word; one heavy Visum run at a time; a time window to ЕКБ before a long heavy run.
 - **Running** (at most two agents with TensorFlow at once, RUNBOOK):
   - NT-337's implementer-maths (the recurring `val_loss` flake; from about 08:30);
-  - from about 10:05, `experimenter-maths` on one stage-2 GPU screen of three arms: control, `window_sigma` for NT-107 and
-    the ratio floor for NT-395 (`runs/experiments/nt107_nt395_s2/`, branch `nt395-s2`, at most 2.5 GPU-h, its pass
-    rule committed alone first). ЕКБ and the Tashkent session were told: the GPU window runs about 10:45 to 13:00,
-    an estimate, and ЕКБ accepted it;
-  - next for the implementer slot, when a TensorFlow slot frees: NT-407 (NT-404's code), then NT-404's measurement
-    (about 40 GPU-minutes) by the same experimenter;
-  - Finished this morning: NT-385's qa-deep; NT-388's and NT-398's experimenter-maths; NT-365's implementer and its
+  - NT-407's implementer-maths (from about 13:17; branch `nt-407`, worktree `D:/Разобрать/nt/nt_407`; QA by qa-deep);
+  - the GPU is free since about 12:55. Next on it: NT-404's measurement (about 40 GPU-minutes, by the experimenter
+    that wrote its SPEC) once NT-407 is merged, then NT-408 (each arm's LR on the Binance timed layout, a stage-2
+    screen of at most 2.5 GPU-h). ЕКБ and the Tashkent session hear of each GPU job before it starts;
+  - Finished this morning: the stage-2 screen's experimenter-maths (nt107_nt395_s2); NT-385's qa-deep; NT-388's and NT-398's experimenter-maths; NT-365's implementer and its
     `qa` (PASS); NT-369's implementer-maths; NT-329's experimenter-maths (the GPU measurement); NT-389's implementer; NT-404's experimenter-maths (the SPEC).
     Each item's BACKLOG line says what is committed.
 - **Merged at the end of the night; CI is green on them (the CI line above):**
@@ -199,7 +210,9 @@ Live (they block current work):
   cannot pay off materially (D-084). New (2026-12-05, NT-388): always long on the top 5% of predicted large moves
   ranks above buy-and-hold and the default strategy at cost 0 (net Sharpe +4.70 against +1.43 and +2.34) and loses
   6.7% per 10-day block at 10 bps per side. NT-398 found a third such case: always long in predicted-volatile hours,
-  held 1 hour, makes a net Sharpe of +3.25 at cost 0 and loses 7.9% per 10-day block at 10 bps per side.
+  held 1 hour, makes a net Sharpe of +3.25 at cost 0 and loses 7.9% per 10-day block at 10 bps per side. A fourth
+  (2026-12-05, nt107_nt395_s2): on three network arms the default strategy's gross edge is 0.37-0.43 bps per trade,
+  and it loses 58.6-64.0% per 10-day block at 10 bps per side.
   - (a) keep cost 0 for ranking and verdicts, with the 10 bps line shown beside it (today's reading of D-084);
   - (b) rank and judge at 10 bps per side, the Binance spot taker cost recommended for the desk (Q3) (recommended);
   - (c) keep cost 0 for ranking, but disqualify a row that loses money at 10 bps per side.
@@ -243,7 +256,9 @@ Live (they block current work):
   - (c) also change the architecture in exploratory stages.
 - **A** (2026-11-28) Is `D:/Разобрать/nt` permanent? If so, re-point the editable install and repair the moved worktrees
   (recommended: yes).
-- **B** (2026-11-28) NT-308, the long file is not Binance:
+- **B** (2026-11-28) NT-308, the long file is not Binance. New (2026-12-05, nt107_nt395_s2's fold audit): exactly 5
+  OOS blocks of the Binance forward file remain never scored for a forecast choice, the minimum for one stage 3; after
+  one stage 3 only the lockbox is left, so (c) would also supply the fresh folds that verdicts need.
   - (a) keep it, documented;
   - (b) re-stamp its clock and mask the seams;
   - (c) download Binance BTC/USDT 1-minute 2017-08..2025-09 (recommended).
@@ -308,12 +323,12 @@ Not questions: the readings in D-073, D-074 and D-077 are the lead's, and the ow
      bps (every decided upper bound at most +8 bps); stop, no GPU stage 2. The routes left to a material payoff are a
      far stronger side signal (question D), lower costs (question L), and holds of days or the drift pattern on
      2022-2025 data (NT-396, question B);
-   - then NT-107's A/B and seed ensembles (NT-315); NT-395 (the ratio floor's A/B) after NT-369;
-   - NT-329's 9 range tests on a quiet machine (`lr_range_v2`; RUNBOOK "LR range test"), once NT-365 and NT-369 are
-     done;
+   - NT-107 point (3) and NT-395: funnel stage 2 done (`nt107_nt395_s2`), both leads. Next NT-408 (each arm's LR on
+     the Binance timed layout), then one stage-3 SPEC for both, whose GPU budget (about 4-5 GPU-h, an estimate) goes
+     to the owner; then seed ensembles (NT-315);
+   - NT-404's measurement (about 40 GPU-minutes), once NT-407 is merged;
    - NT-356, `grad_share_*` thresholds on probe-on runs: the probe now trains on the GPU; read NT-373 first;
    - NT-370: done (qa-deep PASS; D-083 keeps v2 the default);
-   - NT-107's A/B (point 3), after NT-329, deterministic (D-082);
    - NT-336 and NT-355's timing after question G.
-3. **Lead:** NT-329's band is reviewed (D-086: withheld; the main LR is 1.12× below the edge, within noise, not the 3×
-   QA estimated). Next: merge NT-369, NT-389 and close NT-329 as their QA reports; publish the hub with the cards.
+3. **Lead:** NT-407's QA (qa-deep) and merge, then NT-404's measurement; NT-337's QA when its implementer reports;
+   the hub republished with the fourth card.

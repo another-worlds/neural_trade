@@ -1,6 +1,6 @@
 {
  "meta": {
-  "sha": "68fb1095",
+  "sha": "c3cab1f1",
   "date": "2026-12-05",
   "generator": "docs/hub/model.py",
   "sources": {
@@ -77,6 +77,9 @@
     "docs/hub/data/backlog_items.json"
    ],
    "experiments": [
+    "runs/experiments/nt107_nt395_s2/REPORT.md",
+    "runs/experiments/nt107_nt395_s2/card.json",
+    "runs/experiments/nt107_nt395_s2/results.json",
     "runs/experiments/nt388_big_moves_s1/REPORT.md",
     "runs/experiments/nt388_big_moves_s1/card.json",
     "runs/experiments/nt388_big_moves_s1/results.json",
@@ -95,7 +98,7 @@
    "state": "live",
    "asked": "2026-12-04",
    "title": "При каких издержках судить стратегии",
-   "text": "Первый эксперимент D-084 показал: стратегия по умолчанию зарабатывает до издержек 0,48 б.п. на сделку туда и обратно и делает 46 сделок в день. При нулевых издержках её Sharpe +2,34, а при 10 б.п. на сторону она теряет около половины капитала в каждом 10-дневном блоке. Значит, рейтинг при нулевых издержках (D-044) поощряет торговлю, которая не может принести материальной выгоды (D-084). Второй и третий эксперименты (NT-388, NT-398) — то же: «всегда покупать» в часы, когда ждут сильного движения, при нулевых издержках выше удержания и стратегии по умолчанию (Sharpe +4,70 и +3,25 против +1,43 и +2,34), а при 10 б.п. теряет 6,7% и 7,9% за 10 дней.",
+   "text": "Первый эксперимент D-084 показал: стратегия по умолчанию зарабатывает до издержек 0,48 б.п. на сделку туда и обратно и делает 46 сделок в день. При нулевых издержках её Sharpe +2,34, а при 10 б.п. на сторону она теряет около половины капитала в каждом 10-дневном блоке. Значит, рейтинг при нулевых издержках (D-044) поощряет торговлю, которая не может принести материальной выгоды (D-084). Второй и третий эксперименты (NT-388, NT-398) — то же: «всегда покупать» в часы, когда ждут сильного движения, при нулевых издержках выше удержания и стратегии по умолчанию (Sharpe +4,70 и +3,25 против +1,43 и +2,34), а при 10 б.п. теряет 6,7% и 7,9% за 10 дней. Четвёртый случай — отбор двух переключателей сети: у всех трёх вариантов заработок до издержек 0,37–0,43 б.п. на сделку, а при 10 б.п. на сторону они теряют 58,6–64,0% за 10 дней.",
    "blocks": "рейтинг стратегий и материальную строку экспериментов (D-084)",
    "options": [
     {
@@ -376,7 +379,7 @@
    "state": "live",
    "asked": "2026-11-28",
    "title": "Настоящая история Binance для проверки сети",
-   "text": "Длинный файл истории, на котором проверяем сеть, оказался не с Binance, и его время местами сдвинуто. Эталонный рынок проекта — Binance, поэтому выводы на этом файле неточны.",
+   "text": "Длинный файл истории, на котором проверяем сеть, оказался не с Binance, и его время местами сдвинуто. Эталонный рынок проекта — Binance, поэтому выводы на этом файле неточны. Новое: на свежих данных Binance осталось ровно 5 нетронутых блоков — на одну строгую проверку; после неё останется только «сейф», месяцы, на которые смотрят один раз. Вариант (c) дал бы и свежие блоки для проверок.",
    "blocks": "честные выводы на длинной истории (NT-308)",
    "options": [
     {
@@ -1846,19 +1849,6 @@
    "why": "in progress"
   },
   {
-   "id": "NT-395",
-   "title": "A/B: `INDICATOR_RATIO_FLOOR` 1e-4 against 0 (NT-369)",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "experimenter-maths (a pre-registered study, D-077); QA: qa-deep",
-   "line": "in-progress (2026-12-05 about 10:05): funnel stage 2 first (D-072), shared with NT-107 point (3): `experimenter-maths` on branch `nt395-s2`, study `runs/experim",
-   "waits": null,
-   "holder": "experimenter-maths",
-   "worker": "experimenter-maths",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
    "id": "NT-404",
    "title": "lr_range_v3: an indicator sweep with the main group frozen and a noise rule, before any LR band warns (D-086)",
    "status": "in-progress",
@@ -1881,6 +1871,19 @@
    "waits": null,
    "holder": "implementer",
    "worker": "implementer",
+   "step": "impl",
+   "why": "in progress"
+  },
+  {
+   "id": "NT-407",
+   "title": "lr-range: the other group frozen, an inference-mode curve and the v3 band rule; a band identity that survives ",
+   "status": "in-progress",
+   "priority": "P2",
+   "role": "implementer-maths (the optimiser and the LR, D-077); QA: qa-deep",
+   "line": "in-progress (2026-12-05 about 13:17): `implementer-maths` on branch `nt-407`, worktree `D:/Разобрать/nt/nt_407`, from ad55fa4e; QA by qa-deep. Filed 2026-12-05 ",
+   "waits": null,
+   "holder": "implementer-maths",
+   "worker": "implementer-maths",
    "step": "impl",
    "why": "in progress"
   },
@@ -2288,6 +2291,32 @@
    "why": "STATUS Next"
   },
   {
+   "id": "NT-395",
+   "title": "A/B: `INDICATOR_RATIO_FLOOR` 1e-4 against 0 (NT-369)",
+   "status": "todo",
+   "priority": "P2",
+   "role": "experimenter-maths (a pre-registered study, D-077); QA: qa-deep",
+   "line": "todo (2026-12-05): funnel stage 2 done, **a lead for non-inferiority** (`runs/experiments/nt107_nt395_s2/REPORT.md`, merge c3cab1f1). h1 CRPSS -0.0006 [-0.0023,",
+   "waits": null,
+   "holder": "lead",
+   "worker": "experimenter-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-408",
+   "title": "The Binance timed layout serves epoch 1-3 of 14 in every arm: each arm's LR there, before NT-107's stage 3",
+   "status": "todo",
+   "priority": "P2",
+   "role": "experimenter-maths (the LR and the training dynamics, D-077); QA: qa-deep",
+   "line": "todo (filed 2026-12-05 by the lead, from nt107_nt395_s2's REPORT)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "experimenter-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
    "id": "NT-315",
    "title": "Seed ensembles as a serving option",
    "status": "todo",
@@ -2345,28 +2374,29 @@
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, the A/B to come); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337)."
+    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, and non-inferior at stage 2, where it moved the forecasts by thousandths, NT-395); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337)."
    },
    "rule": "known defect"
   },
   {
    "id": "issue:NT-369",
    "kind": "issue",
-   "title": "- the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, the A/B to come)",
+   "title": "- the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, and non-inferior at stage 2, where it moved the forecasts by thousandths, NT-395)",
    "likelihood": 3,
    "impact": 2,
    "owner_role": "implementer-maths",
-   "response": "задача NT-369 (in-progress)",
+   "response": "задача NT-369 (in-progress); задача NT-395 (todo)",
    "review": "2026-12-05",
    "items": [
-    "NT-369"
+    "NT-369",
+    "NT-395"
    ],
    "question": null,
    "source": {
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, the A/B to come); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337)."
+    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, and non-inferior at stage 2, where it moved the forecasts by thousandths, NT-395); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337)."
    },
    "rule": "known defect"
   },
@@ -2387,7 +2417,7 @@
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, the A/B to come); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337)."
+    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, and non-inferior at stage 2, where it moved the forecasts by thousandths, NT-395); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337)."
    },
    "rule": "known defect"
   },
@@ -2408,7 +2438,7 @@
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, the A/B to come); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337)."
+    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, and non-inferior at stage 2, where it moved the forecasts by thousandths, NT-395); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337)."
    },
    "rule": "known defect"
   },
@@ -2429,7 +2459,7 @@
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, the A/B to come); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337)."
+    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, and non-inferior at stage 2, where it moved the forecasts by thousandths, NT-395); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337)."
    },
    "rule": "known defect"
   },
@@ -3360,13 +3390,13 @@
  ],
  "ci_runs": [
   {
-   "sha": "4d604034",
-   "run": "47481572602",
+   "sha": "80c41202",
+   "run": "47485567829",
    "ok": true
   },
   {
-   "sha": "9acca705",
-   "run": "47473377930",
+   "sha": "4d604034",
+   "run": "47481572602",
    "ok": true
   }
  ],
@@ -3389,13 +3419,13 @@
   },
   {
    "week": "2026-11-30",
-   "n": 219
+   "n": 240
   }
  ],
  "agent_calls": {
   "source": "present",
   "file": ".claude/agent_ledger.jsonl",
-  "with_session": 369,
+  "with_session": 370,
   "without_session": 3,
   "note": "считаются только вызовы с номером сессии; записи без него — ручной запуск хука, их 3",
   "calls": [
@@ -3707,7 +3737,7 @@
    {
     "day": "2026-12-05",
     "agent_type": "implementer-maths",
-    "n": 1
+    "n": 2
    },
    {
     "day": "2026-12-05",
@@ -3724,13 +3754,13 @@
  "backlog": {
   "counts": {
    "done": 148,
-   "todo": 240,
+   "todo": 242,
    "dropped": 4,
    "blocked": 4,
    "in-progress": 8
   },
   "off_plan": 9,
-  "total": 404,
+  "total": 406,
   "done_recent": [
    {
     "id": "NT-305",
@@ -4213,20 +4243,20 @@
    3.0
   ],
   "health": {
-   "ci": "- **CI:** green on 4d604034 (run 47481572602), with NT-369 merged; green on 9acca705 (run 47473377930), with NT-329 and NT-389 merged.",
+   "ci": "- **CI:** green on 80c41202 (run 47485567829), with NT-406 and NT-404's SPEC; green on 4d604034 (run 47481572602), with NT-369 merged. 68fb1095's run was cancelled by the next push (RUNBOOK \"CI\").",
    "speed": "- **Speed (D-018):** the step was 4.7% slower than on 2026-10-04 (NT-336). NT-355, merged, removes 586 of 23,323 ops per training step with every number bit-identical; its timing, and NT-336's, need question G.",
-   "defects": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, the A/B to come); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337).",
+   "defects": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, and non-inferior at stage 2, where it moved the forecasts by thousandths, NT-395); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337).",
    "data": "- **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070), in deterministic mode (D-082).",
-   "quality": "- **Model quality:** the default network is the hygiene bundle (D-073). Its direction is level with a 13-feature logistic on the same bars, not above it; its variance head loses to HAR and rv_gauss (NT-309). New tonight, behind a switch (default unchanged): `WINDOW_NORMALIZER: window_sigma` (NT-107). It removes the input scale shift that acc_recheck C1 blamed for the variance head's under-dispersion: test/train input std went from 1.46-2.62 to 0.88-0.94. Its A/B is still to come."
+   "quality": "- **Model quality:** the default network is the hygiene bundle (D-073). Its direction is level with a 13-feature logistic on the same bars, not above it; its variance head loses to HAR and rv_gauss (NT-309). New tonight, behind a switch (default unchanged): `WINDOW_NORMALIZER: window_sigma` (NT-107). It removes the input scale shift that acc_recheck C1 blamed for the variance head's under-dispersion: test/train input std went from 1.46-2.62 to 0.88-0.94. Its funnel stage 2 (`nt107_nt395_s2`, 7 Binance folds, 1 seed) passed at its minimum effect: h1 CRPSS +0.0102 [+0.0027, +0.0178] against +0.010, a lead and not a win; the variance head still trails rv_gauss and HAR in every arm. A stage 3 waits for each arm's LR (NT-408) and an owner budget."
   },
   "ci_latest": {
-   "sha": "4d604034",
-   "run": "47481572602"
+   "sha": "80c41202",
+   "run": "47485567829"
   },
-  "ci_run": "47481572602",
+  "ci_run": "47485567829",
   "first_task": {
-   "id": "NT-405",
-   "title": "The hub's experiment cards: follow-ups from NT-389's QA (P3)",
+   "id": "NT-409",
+   "title": "The backtest's gross figures at a nonzero fee are not the zero-cost results: say so",
    "status": "todo",
    "role": "implementer",
    "priority": "P3"
@@ -4234,6 +4264,124 @@
   "status_date": "2026-12-05"
  },
  "experiments": [
+  {
+   "study": "nt107_nt395_s2",
+   "item": "NT-107",
+   "seq": 4,
+   "stage": 2,
+   "verdict": "lead",
+   "title": "Масштаб окна и пол индикаторов: отбор",
+   "reason": "Масштаб окна улучшил прогноз разброса ровно на пороге отбора, пол индикаторов прогноз не испортил. На сделках выигрыша нет: при издержках все теряют. Это зацепка, не победа.",
+   "date": "2026-12-05",
+   "report": "runs/experiments/nt107_nt395_s2/REPORT.md",
+   "results": "runs/experiments/nt107_nt395_s2/results.json",
+   "figure": "runs/experiments/nt107_nt395_s2/nt107_nt395_s2.png",
+   "card": "runs/experiments/nt107_nt395_s2/card.json",
+   "arm": {
+    "name": "window_sigma",
+    "ru": "сеть, где каждое окно делится на свой масштаб"
+   },
+   "benchmark": {
+    "name": "BH1",
+    "ru": "покупка и держание"
+   },
+   "lines": [
+    {
+     "cost_bps": 0,
+     "arm": {
+      "sharpe": {
+       "est": 2.7167666160770225,
+       "lo": -0.6048166322450008,
+       "hi": 6.038349864399046,
+       "paths": [
+        "material.window_sigma.sharpe_c0.point",
+        "material.window_sigma.sharpe_c0.lo",
+        "material.window_sigma.sharpe_c0.hi"
+       ]
+      },
+      "pnl": {
+       "est": 0.02174536249032017,
+       "lo": -0.0038885635162014855,
+       "hi": 0.04737928849684182,
+       "paths": [
+        "material.window_sigma.pnl_block_c0.mean",
+        "material.window_sigma.pnl_block_c0.lo",
+        "material.window_sigma.pnl_block_c0.hi"
+       ]
+      }
+     },
+     "benchmark": {
+      "sharpe": {
+       "est": 1.9697343564527092,
+       "lo": -2.5032959275120614,
+       "hi": 6.442764640417479,
+       "paths": [
+        "material.BH1.sharpe_c0.point",
+        "material.BH1.sharpe_c0.lo",
+        "material.BH1.sharpe_c0.hi"
+       ]
+      },
+      "pnl": {
+       "est": 0.019372582385683464,
+       "lo": -0.026478746847257748,
+       "hi": 0.06522391161862467,
+       "paths": [
+        "material.BH1.pnl_block_c0.mean",
+        "material.BH1.pnl_block_c0.lo",
+        "material.BH1.pnl_block_c0.hi"
+       ]
+      }
+     }
+    },
+    {
+     "cost_bps": 10,
+     "arm": {
+      "sharpe": {
+       "est": -113.28846882291876,
+       "lo": -156.96847010054188,
+       "hi": -69.60846754529564,
+       "paths": [
+        "material.window_sigma.sharpe_c10.point",
+        "material.window_sigma.sharpe_c10.lo",
+        "material.window_sigma.sharpe_c10.hi"
+       ]
+      },
+      "pnl": {
+       "est": -0.6395087113407892,
+       "lo": -0.7583085682995133,
+       "hi": -0.5207088543820652,
+       "paths": [
+        "material.window_sigma.pnl_block_c10.mean",
+        "material.window_sigma.pnl_block_c10.lo",
+        "material.window_sigma.pnl_block_c10.hi"
+       ]
+      }
+     },
+     "benchmark": {
+      "sharpe": {
+       "est": 1.7864282554432427,
+       "lo": -2.6831609938798913,
+       "hi": 6.256017504766376,
+       "paths": [
+        "material.BH1.sharpe_c10.point",
+        "material.BH1.sharpe_c10.lo",
+        "material.BH1.sharpe_c10.hi"
+       ]
+      },
+      "pnl": {
+       "est": 0.017353209803297735,
+       "lo": -0.028452268100410537,
+       "hi": 0.063158687707006,
+       "paths": [
+        "material.BH1.pnl_block_c10.mean",
+        "material.BH1.pnl_block_c10.lo",
+        "material.BH1.pnl_block_c10.hi"
+       ]
+      }
+     }
+    }
+   ]
+  },
   {
    "study": "nt398_hour_holds_s1",
    "item": "NT-398",
