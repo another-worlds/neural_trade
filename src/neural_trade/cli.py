@@ -10,8 +10,9 @@
     neural-trade screen configs/screens/<name>.yaml [--shard i/N] [--store runs] [--max-trials N]
     neural-trade stability [--profile tiny|reference] [--csv FILE] [--store runs] [--cases a,b] [--seeds 0,1,2] [--probe off|on|failed] [--max-probe-reruns K] [--retry-non-verdict [ID]]
     neural-trade compare configs/compares/<name>.yaml [--out DIR] [--simulate] [--n-sim N]
-    neural-trade lr-range CONFIG [--set KEY=VALUE ...] [--data-end TS ...] [--seeds N ...]
+    neural-trade lr-range CONFIG [--set KEY=VALUE ...] [--data-end TS ...] [--seeds N ...] [--pair-seeds]
                              [--groups main indicator] [--lr-min 1e-6] [--lr-max 1] [--runs-dir runs]
+                             [--other-group configured|frozen] [--curve train|eval]
     neural-trade leaderboard [SCENARIO ...] [--scenario a,b,c] [--store runs] [--index runs/index.sqlite]
                                   [--spec FILE] [--out DIR] [--max-drawdown F] [--min-trades N]
                                   [--random-null-percentile P] [--no-beat-buy-and-hold] [--no-beat-random-null]
@@ -51,7 +52,9 @@ needs noise_sd, or seed_sd and block_sd).
 ``lr-range`` (neural_trade.experiments.lr_range, NT-329, D-074) is the learning-rate range test: on the screen
 layout, an exponential sweep of the main optimizer's LR and one of the indicator optimizer's LR, each from the same
 start, through the preflight; per (slice, seed) a run directory with lr_range.json (the LR of the lowest smoothed
-loss, the LR of divergence, the band) and lr_range_curve.csv. Rules: runs/experiments/lr_range_v2/SPEC.md.
+loss, the LR of divergence, the band) and lr_range_curve.csv. Rules: runs/experiments/lr_range_v2/SPEC.md; with
+``--other-group frozen`` (the group a sweep does not move at LR 0.0, checked bit for bit) or ``--curve eval`` (the
+training block's inference-mode objective after each step), runs/experiments/lr_range_v3/SPEC.md (NT-407).
 
 ``leaderboard`` (neural_trade.experiments.leaderboard, NT-031, D-020) prints, per scenario (one
 named, or every scenario under --store when none is given), one Markdown table row per
@@ -419,19 +422,22 @@ def cmd_lr_range(args) -> int:
         cfg = screen_layout_config(_load_config(args.config, {}), _parse_sets(args.set))
         if args.csv:
             cfg = cfg.copy(CSV_PATH=args.csv)
-        results = run_range_tests(cfg, data_ends=args.data_end, seeds=args.seeds, groups=args.groups,
-                                  calibrate=not args.no_calibrate, runs_dir=args.runs_dir, name=args.name,
-                                  tags=args.tag or [], lr_lo=args.lr_min, lr_hi=args.lr_max,
-                                  steps_per_decade=args.steps_per_decade, config_label=args.config)
+        results = run_range_tests(cfg, data_ends=args.data_end, seeds=args.seeds, pair_seeds=args.pair_seeds,
+                                  groups=args.groups, calibrate=not args.no_calibrate, runs_dir=args.runs_dir,
+                                  name=args.name, tags=args.tag or [], lr_lo=args.lr_min, lr_hi=args.lr_max,
+                                  steps_per_decade=args.steps_per_decade, config_label=args.config,
+                                  other_group=args.other_group, curve=args.curve)
     except (InvalidConfigurationError, ValueError) as exc:
         logger.error("lr-range refused, nothing was run: %s", exc)
         return 2
     except PreflightError as exc:
         logger.error("lr-range: the preflight blocked the range test before its first step:\n%s", exc)
         return 1
+    v3_keys = ("descent", "rebound", "frozen_group_unchanged")       # printed for a test under the v3 options only
     print(json.dumps([{"run_dir": r["run_dir"], "identity": r["identity"], "data_end": r["layout"]["DATA_END"],  # noqa: T201
                        "seed": r["seed"],
-                       "groups": {g: {k: v.get(k) for k in ("status", "steps", "lr_at_min", "lr_diverge", "band")}
+                       "groups": {g: {k: v.get(k) for k in ("status", "steps", "lr_at_min", "lr_diverge", "band")
+                                      + (v3_keys if "other_group" in r["sweep"] else ())}
                                   for g, v in r["groups"].items()},
                        "timing": {k: r["timing"].get(k) for k in ("total_s", "gpu_part_s", "sec_per_step", "trace_s")}}
                       for r in results], indent=2, default=str))
@@ -667,7 +673,8 @@ def build_parser() -> argparse.ArgumentParser:
                                     "the LR of the lowest smoothed loss, the LR at which the loss diverges, the band "
                                     "[lr_at_min / 10, lr_diverge / 3]), lr_range_curve.csv (one row per step), "
                                     "preflight.json and the engine's light files. Rules: "
-                                    "runs/experiments/lr_range_v2/SPEC.md. The config is put on the screen layout "
+                                    "runs/experiments/lr_range_v2/SPEC.md; with --other-group frozen or --curve eval, "
+                                    "runs/experiments/lr_range_v3/SPEC.md. The config is put on the screen layout "
                                     "(N_FOLDS 2, fractions 0.1, MAX_SEQUENCE_COUNT 4500, FOLD_INDEX -2); --set wins "
                                     "over it. Exit 2 when refused before anything ran (a slice inside the protected "
                                     "span), 1 when the preflight blocked it.")
@@ -677,6 +684,14 @@ def build_parser() -> argparse.ArgumentParser:
     lr.add_argument("--data-end", nargs="+", default=None, metavar="TIMESTAMP",
                     help="the slices (DATA_END), one test each (default: the config's DATA_END)")
     lr.add_argument("--seeds", nargs="+", type=int, default=None, help="one test per seed and slice (default: SEED)")
+    lr.add_argument("--pair-seeds", action="store_true",
+                    help="the i-th slice with the i-th seed only (as many seeds as slices), instead of every pair")
+    lr.add_argument("--other-group", choices=["configured", "frozen"], default="configured",
+                    help="the group a sweep does not move: at its configured LR (default, v2), or frozen at LR 0.0 "
+                         "with its weights checked bit for bit after the sweep (v3 SPEC section 2)")
+    lr.add_argument("--curve", choices=["train", "eval"], default="train",
+                    help="the curve: each step's own training loss (default, v2), or the training block's objective "
+                         "in inference mode after each step (v3 SPEC sections 2-3)")
     lr.add_argument("--groups", nargs="+", default=["main", "indicator"], choices=["main", "indicator"],
                     help="which optimizer's LR to sweep (default both, one sweep each)")
     lr.add_argument("--lr-min", type=float, default=1e-6, help="the sweep's first LR (default 1e-6)")
