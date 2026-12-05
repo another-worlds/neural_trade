@@ -1,0 +1,117 @@
+{
+  "kind": "lr_range",
+  "version": 1,
+  "spec": "runs/experiments/lr_range_v2/SPEC.md",
+  "spec_sha256": "09d597005d36287cc906a96afc7e53236a6072cf1266049d955f355a750a621e",
+  "run_id": "20261205T025117Z-0288ad6c-822f6c24-lr-range-20241205T0000-s0",
+  "config_label": "configs/default.yaml",
+  "identity": "0c2119911b2b35b9",
+  "layout": {
+    "name": "screen",
+    "N_FOLDS": 2,
+    "VAL_FRACTION": 0.1,
+    "CAL_FRACTION": 0.1,
+    "MAX_SEQUENCE_COUNT": 4500,
+    "FOLD_INDEX": -2,
+    "FOLD_LAYOUT": "tscv",
+    "DATA_END": "2024-12-05T00:00:00",
+    "CSV_PATH": "Bitcoin_BTCUSDT.csv",
+    "n_train": 360,
+    "batch": 256
+  },
+  "seed": 0,
+  "calibrated": true,
+  "sweep": {
+    "lr_lo": 1e-06,
+    "lr_hi": 1.0,
+    "steps_per_decade": 20,
+    "beta": 0.9,
+    "diverge_rise": 3.0,
+    "min_descent": 0.01,
+    "lower_divisor": 10.0,
+    "upper_divisor": 3.0
+  },
+  "configured": {
+    "lr_main": 0.001,
+    "lr_indicator": 0.005,
+    "INDICATOR_LR_MULT": 5.0,
+    "GRAD_CLIP_NORM": 20.0,
+    "BATCH_SIZE": 256
+  },
+  "groups": {
+    "main": {
+      "steps": 121,
+      "steps_planned": 121,
+      "lr_first": 1e-06,
+      "lr_last": 1.0,
+      "loss_first": 7.300304889678955,
+      "k_diverge": null,
+      "lr_diverge": null,
+      "diverged_on": null,
+      "k_min": 79,
+      "lr_at_min": 0.008912509381337459,
+      "smoothed_min": 3.72044493947941,
+      "descent": 0.4903712932949813,
+      "status": "ok",
+      "lr_steepest": 0.001412537544622754,
+      "band": {
+        "lower": 0.0008912509381337459,
+        "lower_censored": false,
+        "upper": 0.3333333333333333,
+        "upper_censored": true
+      },
+      "seconds": 48.434594199992716,
+      "sec_per_step": 0.33186119998572394,
+      "fixed_lr_main": null,
+      "fixed_lr_indicator": 0.005
+    },
+    "indicator": {
+      "steps": 121,
+      "steps_planned": 121,
+      "lr_first": 1e-06,
+      "lr_last": 1.0,
+      "loss_first": 7.300304889678955,
+      "k_diverge": null,
+      "lr_diverge": null,
+      "diverged_on": null,
+      "k_min": 118,
+      "lr_at_min": 0.7943282347242822,
+      "smoothed_min": 1.1394331703821252,
+      "descent": 0.8439197831322037,
+      "status": "ok",
+      "lr_steepest": 1.1220184543019633e-06,
+      "band": {
+        "lower": 0.07943282347242822,
+        "lower_censored": false,
+        "upper": 0.3333333333333333,
+        "upper_censored": true
+      },
+      "seconds": 37.01532910001697,
+      "sec_per_step": 0.3077342999749817,
+      "fixed_lr_main": 0.001,
+      "fixed_lr_indicator": null
+    }
+  },
+  "timing": {
+    "load_s": 5.924339000019245,
+    "prep_s": 1.1566826999769546,
+    "build_s": 2.1642800999688916,
+    "calib_s": 0.5769607999827713,
+    "preflight_s": 0.01671830000123009,
+    "first_step_s": 9.33871939999517,
+    "trace_s": 9.017716699978337,
+    "sec_per_step": 0.32100270001683384,
+    "sweep_s": {
+      "main": 48.434594199992716,
+      "indicator": 37.01532910001697
+    },
+    "gpu_part_s": 88.19116419996135,
+    "total_s": 101.79199369996786
+  },
+  "preflight": {
+    "passed": true,
+    "warnings": 0,
+    "census": "done",
+    "lr_band": "no_band_measured"
+  }
+}
