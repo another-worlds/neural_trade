@@ -67,7 +67,9 @@ rules its type gives on `Artifact read` of its link (read before changing, pin e
     delegate never takes such a question, reversible or not;
   - the RAID entries: from STATUS, with likelihood and impact on a 1-3 scale by fixed rules. Each has a stable id:
     `issue:<NT id>` (a known defect or a blocked item), `issue:defect-<first words>` (a defect without an item),
-    `assumption:data`, `risk:model-quality`, `dependency:question-<id>`;
+    `assumption:data`, `risk:model-quality`, `dependency:question-<id>`. STATUS "Known defects" is split into entries
+    at every `;`, so never put a semicolon inside one defect (it becomes two entries and fails the build twice over,
+    2026-12-05). The entry's first item id names it;
   - the tolerances: each limit is matched in its source sentence, which the model quotes with its line;
   - an agent role's model and effort: from its file's frontmatter, and the lead's from the models table.
 - **Commands:** `$PY docs/hub/model.py` writes and validates; `docs/hub/build.py` runs it first and fails on any schema
