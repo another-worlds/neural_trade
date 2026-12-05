@@ -509,20 +509,18 @@ def test_a_band_file_the_package_writes_is_well_formed_and_the_check_reads_it(tm
     assert comps[("main", "upper")]["bound"] is None and comps[("indicator", "lower")]["bound"] is None
 
 
-def test_the_shipped_v2_band_file_is_missing_or_well_formed_and_pinned():
+def test_the_shipped_v2_band_file_is_well_formed_and_pinned():
     """NT-404 criterion 2 and point 3's criterion 6: the file the preflight reads outside the suite,
-    configs/lr_bands_v2.yaml. While it is missing (its measurement waits for NT-414), the check gives the note "no LR
-    band measured yet", naming it missing. Once the experimenter commits it, it must be well formed
-    (:func:`_assert_well_formed_v2`), the check must read it, and the sha256 of its LF bytes must equal PINNED_SHA256,
-    which the lead set after reviewing the file against today's defaults (NT-404 criterion 4). When the band applies
-    to today's defaults, they get no warning from it, so a later default LR that the band warns on fails here and no
-    warning reaches a default run unreviewed."""
+    configs/lr_bands_v2.yaml, committed alone in a0967b09 (D-064).
+    - It must exist (a missing file's note is tested on a planted path:
+      test_a_missing_file_is_a_note_and_an_unreadable_file_a_warning).
+    - It must be well formed (:func:`_assert_well_formed_v2`), and the check must read it.
+    - The sha256 of its LF bytes must equal PINNED_SHA256, which the lead set after reviewing the file against today's
+      defaults (NT-404 criterion 4).
+    - When the band applies to today's defaults, they get no warning from it. So a later default LR that the band warns
+      on fails here, and no warning reaches a default run unreviewed."""
     path = REPO / "configs" / "lr_bands_v2.yaml"
-    if not path.exists():
-        rec, findings = pf.check_lr_band(Config().to_dict(), path=path)
-        assert rec["status"] == "no_band_measured" and _levels(findings) == [("lr_band", "LR", "note")]
-        assert "no LR band measured yet" in findings[0].message and "missing" in findings[0].message
-        return
+    assert path.exists(), "configs/lr_bands_v2.yaml is the shipped band file (NT-404, a0967b09): it must not go missing"
     _assert_well_formed_v2(yaml.safe_load(path.read_text(encoding="utf-8")))
     rec, findings = pf.check_lr_band(Config().to_dict(), path=path)
     assert rec["status"] in ("checked", "no_band_for_configuration"), rec

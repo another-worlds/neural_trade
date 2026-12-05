@@ -1499,9 +1499,13 @@ Three earlier files stay frozen and are no longer judged; a file applies only to
 **Part 4: the learning rates against their band (NT-329, D-074 point 3; NT-404 point 3).** The gate also compares
 the configured main LR (`LR`) and indicator LR (`LR x INDICATOR_LR_MULT`; not compared under
 `FREEZE_INDICATOR_PERIODS`) with the band that the frozen file `configs/lr_bands_v2.yaml` holds for this configuration
-(`training/preflight.py` `check_lr_band`; in the training process, a few milliseconds, no TensorFlow). That file is
-written once by `band --rule v3` from the lr_range_v3 measurement and committed alone (D-064); until it exists the check
-notes "no LR band measured yet". It never blocks.
+(`training/preflight.py` `check_lr_band`; in the training process, a few milliseconds, no TensorFlow). That file was
+written once by `band --rule v3` from the lr_range_v3 measurement and committed alone (a0967b09, D-064); the lead
+reviewed and pinned it (40a2d249).
+- It holds one band, for today's defaults (identity 7dce833ad9a3a9b5): main `L*` 6.31e-4, and every other bound null.
+- So today's LRs get no warning, while a main LR below 5.31e-4 on today's configuration would. No indicator LR ever
+  warns, because its range test is censored above.
+- It never blocks.
 
 The rule is lr_range_v3 SPEC section 5's, applied with the numbers of the file's `rule` block (`margin_steps` 1.5,
 `steps_per_decade` 20). Per group the file holds `L*` (`lower_edge_bound`, the j-th smallest lower edge of the n range
@@ -1525,7 +1529,7 @@ every comparison, also when nothing fires. A comparison is one side of one group
 
 | case | finding |
 |---|---|
-| the file is missing (until the measurement's file is committed) or a placeholder, any version | note `lr_band`: "no LR band measured yet" |
+| the file is missing or a placeholder, any version | note `lr_band`: "no LR band measured yet" |
 | no entry for this configuration's identity | note `lr_band`, naming the identity |
 | the main LR beyond a main bound by the rule | **warning** `lr_band`: the value, the bound, the median, the factor, n, j, and "at least n - j + 1 of n tests put the edge more than 1.5 grid steps beyond it" (counted in `status.json` `preflight_warnings`, logged) |
 | the indicator LR beyond an indicator bound | **warning**, the same; "too low" adds that the periods may barely move at this LR and that this evidence is weaker: it is measured at initialisation with every network weight fixed, and it does not see the direction loss (lr_range_v3 SPEC section 9; lr_range_v2 REPORT F5) |
@@ -1539,11 +1543,13 @@ The identity (`lr_band_identity`) hashes every Config field except the `paths` g
 control, the data layout and source, the observers, the serving calibration, `LR` and `INDICATOR_LR_MULT`. So a band
 measured on the screen layout applies to the same configuration on any layout, and any other change (the batch size, a
 loss weight, the architecture, the optimizer, `GRAD_CLIP_NORM`) is another configuration with no band until it is
-measured. The suite reads a fixed placeholder (`tests/conftest.py` sets `NT_LR_BANDS`), so no test changes when the
-measured file lands, except the one that reads the shipped file: `tests/test_preflight_lr_band.py` checks that
-`configs/lr_bands_v2.yaml` is missing or well formed, and pins its sha256 in `PINNED_SHA256`. That constant is None
-until the lead reviews the committed file against today's defaults (NT-404 criterion 4) and sets it, so the test fails
-from the moment the file lands until then.
+measured. The suite reads a fixed placeholder (`tests/conftest.py` sets `NT_LR_BANDS`), so no other test depends on
+the shipped file. One test reads it, `tests/test_preflight_lr_band.py`:
+- it requires `configs/lr_bands_v2.yaml` to exist and be well formed;
+- it pins its sha256 in `PINNED_SHA256`, which the lead set after reviewing the file against today's defaults (NT-404
+  criterion 4);
+- it asserts that today's defaults get no warning from the file. A later default LR that the band warns on fails this
+  test, so no warning reaches a default run unreviewed.
 
 ### LR range test (NT-329, D-074)
 

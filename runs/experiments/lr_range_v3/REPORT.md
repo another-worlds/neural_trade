@@ -2,6 +2,12 @@
 
 > Written by the lead from the text the `experimenter-maths` agent returned (the harness refuses a subagent's write of a report file).
 
+> **Read first (the lead, 2026-12-05, after qa-deep PASS on 0ee8ad42).** The sections up to "The deviation" describe
+> the state before NT-414's fix, while the band file was held: their main `L*` of 5.01e-4 and "6.0 grid steps" come from
+> the package's candidate. The final state is in the last two sections, "The deviation, resolved" and "The lead's
+> review". `configs/lr_bands_v2.yaml` (a0967b09) has main `L*` 6.31e-4, today's main LR 1e-3 is 4.0 grid steps above it,
+> and no warning fires on today's defaults.
+
 - **SPEC:** `runs/experiments/lr_range_v3/SPEC.md` (bd9fd577, sha256 `b02a71580140d5a4efca7a2c9f7ee55fd9fce7e2436f635b9568bf64053046da` of its LF bytes). It was not edited.
 - **Pinned code:** d2122560 (NT-407's v3 options, merged as 94c3c368, with NT-337 and NT-399/400/401). The runs' head is 05c64ec4: d2122560 plus the driver; `src`, `configs`, `scripts` and `tests` differ from d2122560 by 0 lines. The worktree is `D:/Разобрать/nt/nt_exp_404`, branch `nt-404`.
 - **Run on** 2026-12-05, 13:13:57-14:10:02 UTC. All runs used `--other-group frozen --curve eval`. Every band test ran with `DETERMINISTIC_GRU: true`.
