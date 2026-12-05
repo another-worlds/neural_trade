@@ -116,7 +116,7 @@ def main():
         fig.add_vline(x=20.0, line=dict(color=theme.WARNING, width=1.2), row=2, col=col)
         fig.add_vline(x=0.0, line=dict(color=theme.NEUTRAL, width=1.0), row=2, col=col)
         ax = str(2 + col)
-        fig.add_annotation(x=20.0, xref=f"x{ax}", y=1.0, yref=f"y{ax} domain", text="C1: 20", showarrow=False,
+        fig.add_annotation(x=20.0, xref=f"x{ax}", y=0.0, yref=f"y{ax} domain", text=" C1: 20", showarrow=False,
                            xanchor="left", yanchor="bottom", font=dict(size=10, color=theme.WARNING))
         fig.update_yaxes(categoryorder="array", categoryarray=list(reversed(names)), row=2, col=col)
         fig.update_xaxes(title_text="bps per round trip (* decided; x = always-long control)", row=2, col=col)
