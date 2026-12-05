@@ -394,7 +394,7 @@ changes).
 | [NT-362](#nt-362) | P3 | polish | implementer | todo | Live panel polish from NT-342's QA (P3) |
 | [NT-363](#nt-363) | P3 | bug | implementer | todo | The preflight's census key includes the monitor's fields, which change no census result |
 | [NT-364](#nt-364) | P3 | feature | implementer | todo | The leaderboard's alarms column names the thresholds file that watched each cell |
-| [NT-365](#nt-365) | P2 | bug | implementer | in-progress | The preflight census dies under host memory pressure, and with `PREFLIGHT: block` that kills the run |
+| [NT-365](#nt-365) | P2 | bug | implementer | done | The preflight census dies under host memory pressure, and with `PREFLIGHT: block` that kills the run |
 | [NT-366](#nt-366) | P3 | bug | implementer | todo | MONITOR_THRESHOLDS follow-ups from NT-333's QA (P3) |
 | [NT-367](#nt-367) | P2 | bug | implementer | done | The rescore, the run report and the notebooks read stored predictions without the alignment and leak checks |
 | [NT-368](#nt-368) | P3 | feature | implementer-maths | todo | The future-information guard catches only gross leaks; the alignment message hides the differing field (P3) |
@@ -410,7 +410,7 @@ changes).
 | [NT-378](#nt-378) | P2 | performance | implementer-maths | todo | A sweep trial's preflight still takes about 37 seconds: the maths check runs for every configuration |
 | [NT-379](#nt-379) | P3 | test | implementer | todo | CI's per-push suite never makes a mask counter fire: the golden record has every `masked_*` at 0 |
 | [NT-380](#nt-380) | P2 | bug | implementer-maths | todo | GRAD_CLIP_NORM is swept but is not a census knob: a dead clip would go unreported |
-| [NT-381](#nt-381) | P3 | bug | implementer | in-progress | A screen in several shards starts census subprocesses in every process, and a census killed for memory blocks the trial |
+| [NT-381](#nt-381) | P3 | bug | implementer | done | A screen in several shards starts census subprocesses in every process, and a census killed for memory blocks the trial |
 | [NT-382](#nt-382) | P2 | bug | implementer-maths | todo | The overfitting detectors judge the early-stopping patience epochs, whose weights are never served |
 | [NT-383](#nt-383) | P3 | feature | implementer | todo | `scripts/calibrate_monitor.py` has only v1's in-sample rule, which overstates its own rate out of sample |
 | [NT-384](#nt-384) | P3 | research | implementer-maths | todo | The attention layers' key biases have zero gradient in exact arithmetic, and Adam drives them with rounding noise |
@@ -6282,8 +6282,9 @@ changes).
 
 **The preflight census dies under host memory pressure, and with `PREFLIGHT: block` that kills the run**
 
-- **status:** in-progress (2026-12-04 17:52; stopped at 18:50 for the machine-memory incident; resumed 2026-12-05
-  about 05:40). **QA PASS** (`qa`, Opus medium, 170k tokens, 44 tool calls, about 9 minutes;
+- **status:** done (2026-12-05: `qa` PASS on 7028fdcb; merged df05b41b; the batch suites below; CI green on 64c3fb63,
+  run 47464850950). Was: in-progress (2026-12-04 17:52; stopped at 18:50 for the machine-memory incident; resumed
+  2026-12-05 about 05:40). **QA PASS** (`qa`, Opus medium, 170k tokens, 44 tool calls, about 9 minutes;
   `D:/Разобрать/nt/nt_qa/nt365/`) on 7028fdcb, every criterion by its own checks with real child processes (real exit
   codes, stderr and lock files): the two cells `nt354_gpu` blocked now classify as the machine; ordinary defects stay
   findings; a crash then a pass retries once and is cached; a persistent crash under `block` raises "the MACHINE, not
@@ -6432,6 +6433,16 @@ changes).
     `tests/test_indicator_ratio_floor.py` now has 17 tests; with the view's tests, 59 passed. The golden runs and tier 2
     waited on the gate again (47 GB while NT-365's QA ran census tests). Resumed once more to wait for the gate, up to
     120 minutes, and run them. Found: NT-403 (P2, the view's ADX, DMI, MFI and OBV units).
+  - **Round 3, every criterion claimed** (the resumed run about 710k tokens in all, 75 tool calls; `nt-369` 9797955a and
+    773ed737, pushed; `src/` unchanged since 80878f74):
+    - criterion 3: golden verify of the default on 80878f74, 466 of 466 arrays equal at zero tolerance; the floor-on
+      record differs in 275 arrays and matches in 191 (`golden_diff.log`). The one cause: the floor changes the
+      features of 438 of 2160 training windows, 51 of 360 calibration, 2 of 360 validation and 8 of 360 test windows
+      of the golden fold. `split/*` are unchanged; the calibration lambdas move by at most 0.42%; every period logit
+      moves (at most 1.41 bars); h1's interval width moves +0.07% with its coverage unchanged;
+    - tier 2 on 9797955a, each heavy step behind the gate: fast suite 4165 passed, 1 skipped; census tests 34 passed;
+      `-m stability` 48 passed; ruff clean; no memory-signature failure.
+  - **Next:** qa-deep, after NT-329's GPU measurement, which needs a quiet machine.
 - **priority / type / role:** P2 / bug / implementer-maths (indicator maths, D-077); QA: qa-deep
 - **area:** `src/neural_trade/models/layers/learnable_indicators.py`, `src/neural_trade/indicators/families.py`, tests
 - **depends on:** -
@@ -6793,8 +6804,9 @@ changes).
 
 **A screen in several shards starts census subprocesses in every process, and a census killed for memory blocks the trial**
 
-- **status:** in-progress (2026-12-04 17:52): batched with NT-365 on `nt-365`; `qa` PASS with NT-365 on 7028fdcb (two
-  real processes with one key run one census; no failed entry is served); merged df05b41b; the batch suites follow.
+- **status:** done (2026-12-05, with NT-365: `qa` PASS on 7028fdcb, where two real processes with one key run one
+  census and no failed entry is served; merged df05b41b; batch suites green apart from NT-337's flake; CI green on
+  64c3fb63). Was: in-progress (2026-12-04 17:52), batched with NT-365 on `nt-365`.
   Filed 2026-12-04 by the lead, from qa-deep on NT-338.
 - **priority / type / role:** P3 / bug / implementer
 - **area:** `src/neural_trade/experiments/screen.py` (`_screen_preflight`), tests

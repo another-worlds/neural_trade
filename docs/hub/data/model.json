@@ -1,6 +1,6 @@
 {
  "meta": {
-  "sha": "687f7783",
+  "sha": "64c3fb63",
   "date": "2026-12-05",
   "generator": "docs/hub/model.py",
   "sources": {
@@ -1801,19 +1801,6 @@
    "why": "in progress"
   },
   {
-   "id": "NT-365",
-   "title": "The preflight census dies under host memory pressure, and with `PREFLIGHT: block` that kills the run",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer",
-   "line": "in-progress (2026-12-04 17:52; stopped at 18:50 for the machine-memory incident; resumed 2026-12-05 about 05:40). **QA PASS** (`qa`, Opus medium, 170k tokens, 4",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
    "id": "NT-369",
    "title": "The indicator layer turns 1e-6 input noise into jumps of about 100 on two channels",
    "status": "in-progress",
@@ -1833,19 +1820,6 @@
    "priority": "P1",
    "role": "implementer; QA: `qa` (P1)",
    "line": "in-progress (2026-12-04, the lead): the stopgap is in. The lead raised the unit job's `timeout-minutes` from 60 to 90 (a one-line edit of `.github/workflows/ci.",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-381",
-   "title": "A screen in several shards starts census subprocesses in every process, and a census killed for memory blocks ",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer",
-   "line": "in-progress (2026-12-04 17:52): batched with NT-365 on `nt-365`; `qa` PASS with NT-365 on 7028fdcb (two real processes with one key run one census; no failed en",
    "waits": null,
    "holder": "implementer",
    "worker": "implementer",
@@ -3373,13 +3347,13 @@
  ],
  "ci_runs": [
   {
-   "sha": "a459a739",
-   "run": "47458015940",
+   "sha": "64c3fb63",
+   "run": "47464850950",
    "ok": true
   },
   {
-   "sha": "82926fbc",
-   "run": "47338194775",
+   "sha": "a459a739",
+   "run": "47458015940",
    "ok": true
   }
  ],
@@ -3408,7 +3382,7 @@
  "agent_calls": {
   "source": "present",
   "file": ".claude/agent_ledger.jsonl",
-  "with_session": 361,
+  "with_session": 362,
   "without_session": 3,
   "note": "считаются только вызовы с номером сессии; записи без него — ручной запуск хука, их 3",
   "calls": [
@@ -3710,7 +3684,7 @@
    {
     "day": "2026-12-05",
     "agent_type": "experimenter-maths",
-    "n": 1
+    "n": 2
    },
    {
     "day": "2026-12-05",
@@ -3721,11 +3695,11 @@
  },
  "backlog": {
   "counts": {
-   "done": 144,
+   "done": 146,
    "todo": 241,
    "dropped": 4,
    "blocked": 4,
-   "in-progress": 7
+   "in-progress": 5
   },
   "off_plan": 9,
   "total": 400,
@@ -3859,6 +3833,10 @@
     "date": "2026-12-04"
    },
    {
+    "id": "NT-365",
+    "date": "2026-12-05"
+   },
+   {
     "id": "NT-367",
     "date": "2026-12-04"
    },
@@ -3869,6 +3847,10 @@
    {
     "id": "NT-373",
     "date": "2026-12-04"
+   },
+   {
+    "id": "NT-381",
+    "date": "2026-12-05"
    },
    {
     "id": "NT-385",
@@ -4022,9 +4004,11 @@
    "NT-354",
    "NT-357",
    "NT-360",
+   "NT-365",
    "NT-367",
    "NT-370",
    "NT-373",
+   "NT-381",
    "NT-385",
    "NT-388",
    "NT-398"
@@ -4033,6 +4017,8 @@
    "commit": "8d2e97d8",
    "date": "2026-12-04",
    "ids": [
+    "NT-365",
+    "NT-381",
     "NT-385",
     "NT-388",
     "NT-398"
@@ -4187,17 +4173,17 @@
    3.0
   ],
   "health": {
-   "ci": "- **CI:** green on a459a739 (run 47458015940), with NT-385 merged; green on 82926fbc (run 47338194775), with NT-338 and NT-373 merged.",
+   "ci": "- **CI:** green on 64c3fb63 (run 47464850950), with NT-365 and NT-381 merged; green on a459a739 (run 47458015940), with NT-385 merged.",
    "speed": "- **Speed (D-018):** the step was 4.7% slower than on 2026-10-04 (NT-336). NT-355, merged, removes 586 of 23,323 ops per training step with every number bit-identical; its timing, and NT-336's, need question G.",
    "defects": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, the A/B to come); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337).",
    "data": "- **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070), in deterministic mode (D-082).",
    "quality": "- **Model quality:** the default network is the hygiene bundle (D-073). Its direction is level with a 13-feature logistic on the same bars, not above it; its variance head loses to HAR and rv_gauss (NT-309). New tonight, behind a switch (default unchanged): `WINDOW_NORMALIZER: window_sigma` (NT-107). It removes the input scale shift that acc_recheck C1 blamed for the variance head's under-dispersion: test/train input std went from 1.46-2.62 to 0.88-0.94. Its A/B is still to come."
   },
   "ci_latest": {
-   "sha": "a459a739",
-   "run": "47458015940"
+   "sha": "64c3fb63",
+   "run": "47464850950"
   },
-  "ci_run": "47458015940",
+  "ci_run": "47464850950",
   "first_task": {
    "id": "NT-402",
    "title": "Preflight infrastructure follow-ups from NT-365's QA (P3)",

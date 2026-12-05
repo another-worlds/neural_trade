@@ -7,8 +7,8 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 
 - **Branch** `remediation/plan` (master untouched at 7002a71; D-054). **Working copy `D:/Разобрать/nt/neural_trade`**: the
   editable install points at the deleted `D:/nt` path, so every command sets `PYTHONPATH=<checkout>/src` (question A).
-- **CI:** green on a459a739 (run 47458015940), with NT-385 merged; green on 82926fbc (run 47338194775), with NT-338
-  and NT-373 merged.
+- **CI:** green on 64c3fb63 (run 47464850950), with NT-365 and NT-381 merged; green on a459a739 (run 47458015940),
+  with NT-385 merged.
 - **The merge batch's suites on df05b41b** (NT-385 with NT-365 and NT-381; logs in the lead's scratch): census tests
   34 passed; fast 4211 passed, 1 skipped; slow 105 passed and 1 failed, NT-337's recurring load flake, which passes
   alone twice (preflight cache warm and empty); ruff clean. Since NT-374 the tests run in five shards: 10.7-17.3 minutes against 31-57 before. CI on
@@ -63,10 +63,12 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 - **NT-388, done:** no lead, stopped at stage 1 (merge 55c6f88d, REPORT 71388df5). Question L gets its evidence.
 - **NT-398, done** (D-084 experiment 3): no lead at 1- or 4-hour holds, stopped at stage 1 (merge 479bd06c, REPORT
   bab7cc12). Question L gets its third case.
-- **NT-369:** criteria 1 and 2 implemented, and the view honours the floor (`nt-369` 80878f74, pushed); its golden runs
-  and tier 2 wait for the memory gate.
+- **NT-369, implemented, every criterion claimed** (`nt-369` 773ed737, pushed): golden equal with the floor off
+  (466 of 466); the floor-on diff explained; fast 4165, census 34, stability 48. qa-deep follows NT-329's measurement.
 - **Question M corrected:** the memory limit grows with the page file to 95-98 GB; it is not a fixed 80 GB.
-- **NT-365 and NT-381:** `qa` PASS on 7028fdcb (real child processes, real lock files); merged df05b41b.
+- **NT-365 and NT-381, done:** `qa` PASS on 7028fdcb (real child processes, real lock files); merged df05b41b; CI
+  green on 64c3fb63.
+- **NT-329's measurement** (the LR range tests, criteria 1 and 3) started on the GPU at about 07:30, on a quiet machine.
 - **Filed:** NT-390 to NT-403.
 - **Agent ledger** (harness tokens of the resumed or new runs): NT-385's qa-deep 312k; NT-369's implementer-maths 590k
   and about 670k (round 2); NT-388's experimenter-maths 596k; NT-365's implementer 291k and its `qa` 170k; NT-398's
@@ -135,8 +137,9 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
     morning of 2026-12-05: no `wsl --shutdown` without telling the other sessions; never close another session's
     PowerPoint or Word; one heavy Visum run at a time; a time window to ЕКБ before a long heavy run.
 - **Running** (at most two agents with TensorFlow at once, RUNBOOK):
-  - NT-369's implementer-maths (TensorFlow: its golden runs and tier 2, each behind the memory gate);
-  - the experimenter slot is free: NT-329's range tests need a quiet machine, after NT-369 and the batch suites.
+  - NT-329's experimenter-maths: the LR range tests on the GPU (criterion 1 is a timing, so the machine stays quiet:
+    no other heavy work until it reports);
+  - next: NT-369's qa-deep, after NT-329's measurement.
   - Finished this morning: NT-385's qa-deep, NT-388's experimenter-maths, NT-365's implementer (about 05:53) and its
     `qa` (PASS). Each item's BACKLOG line says what is committed.
 - **Merged at the end of the night; CI is green on them (the CI line above):**
@@ -258,8 +261,8 @@ Not questions: the readings in D-073, D-074 and D-077 are the lead's, and the ow
    - NT-338 and NT-373 (P2): done (qa-deep PASS, NT-338 after one repair round; CI green on 82926fbc);
    - NT-385 (P2): done (qa-deep PASS, CI green on a459a739);
    - NT-337 (raised to P2): the engine test's load flake recurred in the slow suite on df05b41b;
-   - NT-365 with NT-381 (P2, P3: census memory errors): `qa` PASS, merged df05b41b; done once the batch suites and CI
-     pass. NT-369 (P2): its golden runs and tier 2, then qa-deep;
+   - NT-365 with NT-381 (P2, P3): done (`qa` PASS, CI green on 64c3fb63). NT-369 (P2): implemented, qa-deep after
+     NT-329's measurement;
    - new P2 from NT-365's QA: NT-399, NT-400, NT-401; P3: NT-402;
    - new P2: NT-390 (the screen and masked steps), NT-392 (the zero-started EWMAs, after NT-369); P3: NT-391, NT-393,
      NT-394;
