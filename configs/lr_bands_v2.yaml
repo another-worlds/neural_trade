@@ -1,0 +1,325 @@
+# The learning-rate bands of the training preflight under the v3 rule (NT-404, D-086), measured: written by
+# `python -m neural_trade.experiments.lr_range band --rule v3` from the range tests listed per entry.
+# Per group: lower_edge_bound (L*) is the j-th smallest lower edge, upper_edge_bound (U*) the j-th largest upper
+# edge, at full precision with their step index; level = P(Bin(n, 1/2) <= j - 1). Frozen (D-064): a change is
+# a new version. Rules: runs/experiments/lr_range_v3/SPEC.md.
+version: 2
+status: measured
+spec: runs/experiments/lr_range_v3/SPEC.md
+spec_sha256: b02a71580140d5a4efca7a2c9f7ee55fd9fce7e2436f635b9568bf64053046da
+created_utc: '2026-12-05T15:36:01Z'
+rule:
+  kind: order_statistic
+  alpha: 0.025
+  margin_steps: 1.5
+  steps_per_decade: 20
+bands:
+- identity: 7dce833ad9a3a9b5
+  label: configs/default.yaml
+  layout: screen
+  calibrated:
+  - true
+  sweep:
+    beta: 0.9
+    curve: eval
+    deterministic_gru: true
+    diverge_rise: 3.0
+    lower_divisor: 10.0
+    lr_hi: 1.0
+    lr_lo: 1.0e-06
+    min_descent: 0.01
+    other_group: frozen
+    steps_per_decade: 20
+    upper_divisor: 3.0
+  n_tests: 12
+  slices:
+  - '2018-05-01T00:00:00'
+  - '2018-09-01T00:00:00'
+  - '2019-01-01T00:00:00'
+  - '2019-05-01T00:00:00'
+  - '2019-09-01T00:00:00'
+  - '2020-01-01T00:00:00'
+  - '2020-05-01T00:00:00'
+  - '2020-09-01T00:00:00'
+  - '2021-01-01T00:00:00'
+  - '2021-05-01T00:00:00'
+  - '2021-09-01T00:00:00'
+  - '2022-01-01T00:00:00'
+  seeds:
+  - 0
+  - 1
+  - 2
+  - 3
+  - 4
+  - 5
+  - 6
+  - 7
+  - 8
+  - 9
+  - 10
+  - 11
+  runs:
+  - 20261205T131413Z-05c64ec4-7bed336c-lr-range-20180501T0000-s0
+  - 20261205T132437Z-05c64ec4-2b2d0dc4-lr-range-20180901T0000-s1
+  - 20261205T132822Z-05c64ec4-a06043f3-lr-range-20190101T0000-s2
+  - 20261205T133139Z-05c64ec4-56bf1538-lr-range-20190501T0000-s3
+  - 20261205T133513Z-05c64ec4-ec2449ce-lr-range-20190901T0000-s4
+  - 20261205T133845Z-05c64ec4-2e801f93-lr-range-20200101T0000-s5
+  - 20261205T134214Z-05c64ec4-d83ae3ce-lr-range-20200501T0000-s6
+  - 20261205T134550Z-05c64ec4-bd73ef47-lr-range-20200901T0000-s7
+  - 20261205T135302Z-05c64ec4-e6f7069e-lr-range-20210501T0000-s9
+  - 20261205T135638Z-05c64ec4-d1857d5a-lr-range-20210901T0000-s10
+  - 20261205T140010Z-05c64ec4-131e9093-lr-range-20220101T0000-s11
+  - 20261205T153044Z-b7df9a49-2a8032ff-lr-range-20210101T0000-s8
+  main:
+    status_counts:
+      frozen_moved: 0
+      masked_at_start: 0
+      diverged_at_start: 0
+      no_descent: 0
+      min_at_end: 0
+      plateau: 0
+      ok: 12
+    tests:
+    - run: 20261205T131413Z-05c64ec4-7bed336c-lr-range-20180501T0000-s0
+      slice: '2018-05-01T00:00:00'
+      seed: 0
+      status: ok
+      k_min: 81
+      lower_edge: 0.0011220184543019628
+      k_diverge: null
+      upper_edge: 0.3333333333333333
+      upper_censored: true
+    - run: 20261205T132437Z-05c64ec4-2b2d0dc4-lr-range-20180901T0000-s1
+      slice: '2018-09-01T00:00:00'
+      seed: 1
+      status: ok
+      k_min: 82
+      lower_edge: 0.0012589254117941662
+      k_diverge: 119
+      upper_edge: 0.297083646044582
+      upper_censored: false
+    - run: 20261205T132822Z-05c64ec4-a06043f3-lr-range-20190101T0000-s2
+      slice: '2019-01-01T00:00:00'
+      seed: 2
+      status: ok
+      k_min: 80
+      lower_edge: 0.001
+      k_diverge: 102
+      upper_edge: 0.04196418039313887
+      upper_censored: false
+    - run: 20261205T133139Z-05c64ec4-56bf1538-lr-range-20190501T0000-s3
+      slice: '2019-05-01T00:00:00'
+      seed: 3
+      status: ok
+      k_min: 70
+      lower_edge: 0.00031622776601683794
+      k_diverge: null
+      upper_edge: 0.3333333333333333
+      upper_censored: true
+    - run: 20261205T133513Z-05c64ec4-ec2449ce-lr-range-20190901T0000-s4
+      slice: '2019-09-01T00:00:00'
+      seed: 4
+      status: ok
+      k_min: 78
+      lower_edge: 0.0007943282347242814
+      k_diverge: 119
+      upper_edge: 0.297083646044582
+      upper_censored: false
+    - run: 20261205T133845Z-05c64ec4-2e801f93-lr-range-20200101T0000-s5
+      slice: '2020-01-01T00:00:00'
+      seed: 5
+      status: ok
+      k_min: 83
+      lower_edge: 0.0014125375446227555
+      k_diverge: 110
+      upper_edge: 0.10540925533894596
+      upper_censored: false
+    - run: 20261205T134214Z-05c64ec4-d83ae3ce-lr-range-20200501T0000-s6
+      slice: '2020-05-01T00:00:00'
+      seed: 6
+      status: ok
+      k_min: 82
+      lower_edge: 0.0012589254117941662
+      k_diverge: null
+      upper_edge: 0.3333333333333333
+      upper_censored: true
+    - run: 20261205T134550Z-05c64ec4-bd73ef47-lr-range-20200901T0000-s7
+      slice: '2020-09-01T00:00:00'
+      seed: 7
+      status: ok
+      k_min: 82
+      lower_edge: 0.0012589254117941662
+      k_diverge: null
+      upper_edge: 0.3333333333333333
+      upper_censored: true
+    - run: 20261205T153044Z-b7df9a49-2a8032ff-lr-range-20210101T0000-s8
+      slice: '2021-01-01T00:00:00'
+      seed: 8
+      status: ok
+      k_min: 76
+      lower_edge: 0.000630957344480193
+      k_diverge: null
+      upper_edge: 0.3333333333333333
+      upper_censored: true
+    - run: 20261205T135302Z-05c64ec4-e6f7069e-lr-range-20210501T0000-s9
+      slice: '2021-05-01T00:00:00'
+      seed: 9
+      status: ok
+      k_min: 83
+      lower_edge: 0.0014125375446227555
+      k_diverge: null
+      upper_edge: 0.3333333333333333
+      upper_censored: true
+    - run: 20261205T135638Z-05c64ec4-d1857d5a-lr-range-20210901T0000-s10
+      slice: '2021-09-01T00:00:00'
+      seed: 10
+      status: ok
+      k_min: 80
+      lower_edge: 0.001
+      k_diverge: 120
+      upper_edge: 0.3333333333333333
+      upper_censored: false
+    - run: 20261205T140010Z-05c64ec4-131e9093-lr-range-20220101T0000-s11
+      slice: '2022-01-01T00:00:00'
+      seed: 11
+      status: ok
+      k_min: 74
+      lower_edge: 0.0005011872336272724
+      k_diverge: null
+      upper_edge: 0.3333333333333333
+      upper_censored: true
+    j: 3
+    level: 0.019287109375
+    lower_edge_bound: 0.000630957344480193
+    lower_edge_bound_k: 76
+    upper_edge_bound: null
+    upper_edge_bound_k: null
+    lower_median: 0.0010592537251772887
+    upper_median: null
+  indicator:
+    status_counts:
+      frozen_moved: 0
+      masked_at_start: 0
+      diverged_at_start: 0
+      no_descent: 0
+      min_at_end: 11
+      plateau: 1
+      ok: 0
+    tests:
+    - run: 20261205T131413Z-05c64ec4-7bed336c-lr-range-20180501T0000-s0
+      slice: '2018-05-01T00:00:00'
+      seed: 0
+      status: min_at_end
+      k_min: 120
+      lower_edge: null
+      k_diverge: null
+      upper_edge: 0.3333333333333333
+      upper_censored: true
+    - run: 20261205T132437Z-05c64ec4-2b2d0dc4-lr-range-20180901T0000-s1
+      slice: '2018-09-01T00:00:00'
+      seed: 1
+      status: min_at_end
+      k_min: 120
+      lower_edge: null
+      k_diverge: null
+      upper_edge: 0.3333333333333333
+      upper_censored: true
+    - run: 20261205T132822Z-05c64ec4-a06043f3-lr-range-20190101T0000-s2
+      slice: '2019-01-01T00:00:00'
+      seed: 2
+      status: min_at_end
+      k_min: 120
+      lower_edge: null
+      k_diverge: null
+      upper_edge: 0.3333333333333333
+      upper_censored: true
+    - run: 20261205T133139Z-05c64ec4-56bf1538-lr-range-20190501T0000-s3
+      slice: '2019-05-01T00:00:00'
+      seed: 3
+      status: min_at_end
+      k_min: 120
+      lower_edge: null
+      k_diverge: null
+      upper_edge: 0.3333333333333333
+      upper_censored: true
+    - run: 20261205T133513Z-05c64ec4-ec2449ce-lr-range-20190901T0000-s4
+      slice: '2019-09-01T00:00:00'
+      seed: 4
+      status: plateau
+      k_min: 118
+      lower_edge: null
+      k_diverge: null
+      upper_edge: 0.3333333333333333
+      upper_censored: true
+    - run: 20261205T133845Z-05c64ec4-2e801f93-lr-range-20200101T0000-s5
+      slice: '2020-01-01T00:00:00'
+      seed: 5
+      status: min_at_end
+      k_min: 120
+      lower_edge: null
+      k_diverge: null
+      upper_edge: 0.3333333333333333
+      upper_censored: true
+    - run: 20261205T134214Z-05c64ec4-d83ae3ce-lr-range-20200501T0000-s6
+      slice: '2020-05-01T00:00:00'
+      seed: 6
+      status: min_at_end
+      k_min: 120
+      lower_edge: null
+      k_diverge: null
+      upper_edge: 0.3333333333333333
+      upper_censored: true
+    - run: 20261205T134550Z-05c64ec4-bd73ef47-lr-range-20200901T0000-s7
+      slice: '2020-09-01T00:00:00'
+      seed: 7
+      status: min_at_end
+      k_min: 120
+      lower_edge: null
+      k_diverge: null
+      upper_edge: 0.3333333333333333
+      upper_censored: true
+    - run: 20261205T153044Z-b7df9a49-2a8032ff-lr-range-20210101T0000-s8
+      slice: '2021-01-01T00:00:00'
+      seed: 8
+      status: min_at_end
+      k_min: 120
+      lower_edge: null
+      k_diverge: null
+      upper_edge: 0.3333333333333333
+      upper_censored: true
+    - run: 20261205T135302Z-05c64ec4-e6f7069e-lr-range-20210501T0000-s9
+      slice: '2021-05-01T00:00:00'
+      seed: 9
+      status: min_at_end
+      k_min: 120
+      lower_edge: null
+      k_diverge: null
+      upper_edge: 0.3333333333333333
+      upper_censored: true
+    - run: 20261205T135638Z-05c64ec4-d1857d5a-lr-range-20210901T0000-s10
+      slice: '2021-09-01T00:00:00'
+      seed: 10
+      status: min_at_end
+      k_min: 120
+      lower_edge: null
+      k_diverge: null
+      upper_edge: 0.3333333333333333
+      upper_censored: true
+    - run: 20261205T140010Z-05c64ec4-131e9093-lr-range-20220101T0000-s11
+      slice: '2022-01-01T00:00:00'
+      seed: 11
+      status: min_at_end
+      k_min: 120
+      lower_edge: null
+      k_diverge: null
+      upper_edge: 0.3333333333333333
+      upper_censored: true
+    j: 3
+    level: 0.019287109375
+    lower_edge_bound: null
+    lower_edge_bound_k: null
+    upper_edge_bound: null
+    upper_edge_bound_k: null
+    lower_median: null
+    upper_median: null

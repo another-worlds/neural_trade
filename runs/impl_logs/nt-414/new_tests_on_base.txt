@@ -1,0 +1,246 @@
+base: bda93c7761b9c06eb8712f993eb992a8509d3328 (D:/Разобрать/nt/nt_414_base, src on PYTHONPATH), test file: nt-414's tests/test_lr_range.py copied as tests/test_nt414_on_base.py
+
+FFFFFFFFF                                                                [100%]
+================================== FAILURES ===================================
+[gw1] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   KeyError: 'metric_variables'
+---------------------------- Captured stdout call -----------------------------
+Dataset length after cleaning: 2611
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-12 22:00:00+00:00
+Sequences with extended trends: (2532, 60), (2532, 3), Extended: (2532, 3)
+[INFO] Dataset Statistics:
+   Total sequences: 2532
+   Train sequences: 98 (batches/epoch: 4)
+   Val sequences:   253   Cal sequences: 253   (purge gap: 80 sequences, fold 1)
+   Test sequences:  844 (batches: 27)
+---------------------------- Captured stderr call -----------------------------
+2026-12-05 19:38:28.673508: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+D:\Разобрать\nt\nt_414_base\tests\test_nt414_on_base.py:821: KeyError: 'metric_variables'
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   KeyError: 'metric_variables'
+---------------------------- Captured stdout call -----------------------------
+Dataset length after cleaning: 2611
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-12 22:00:00+00:00
+Sequences with extended trends: (2532, 60), (2532, 3), Extended: (2532, 3)
+[INFO] Dataset Statistics:
+   Total sequences: 2532
+   Train sequences: 98 (batches/epoch: 4)
+   Val sequences:   253   Cal sequences: 253   (purge gap: 80 sequences, fold 1)
+   Test sequences:  844 (batches: 27)
+---------------------------- Captured stderr call -----------------------------
+2026-12-05 19:38:28.677174: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+D:\Разобрать\nt\nt_414_base\tests\test_nt414_on_base.py:821: KeyError: 'metric_variables'
+[gw2] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   KeyError: 'metric_variables'
+---------------------------- Captured stdout call -----------------------------
+Dataset length after cleaning: 2611
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-12 22:00:00+00:00
+Sequences with extended trends: (2532, 60), (2532, 3), Extended: (2532, 3)
+[INFO] Dataset Statistics:
+   Total sequences: 2532
+   Train sequences: 98 (batches/epoch: 4)
+   Val sequences:   253   Cal sequences: 253   (purge gap: 80 sequences, fold 1)
+   Test sequences:  844 (batches: 27)
+---------------------------- Captured stderr call -----------------------------
+2026-12-05 19:38:28.674353: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+D:\Разобрать\nt\nt_414_base\tests\test_nt414_on_base.py:821: KeyError: 'metric_variables'
+[gw3] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   AssertionError: {'changed': ['learnable_indicators/alpha_ma_0:0', 'learnable_indicators/macd_0_fast:0', 'learnable_indicators/macd_0_s...'learnable_indicators/bb_alpha_0:0'], 'group': 'indicator', 'max_abs_change': 0.03801918029785156, 'n_changed': 6, ...}
+    assert (['total:0'] == []
+      
+      Left contains one more item: [0m[33m'[39;49;00m[33mtotal:0[39;49;00m[33m'[39;49;00m[90m[39;49;00m
+      Use -v to get more diff)
+---------------------------- Captured stdout call -----------------------------
+[
+  {
+    "run_dir": "C:\\Users\\Step\\AppData\\Local\\Temp\\pytest-of-Step\\pytest-3753\\popen-gw3\\test_a_real_move_beside_a_guar0\\runs\\20261205T143828Z-bda93c77-2477da32-lr-range-20251012T2200-s3",
+    "identity": "8b07f201be257497",
+    "data_end": "2025-10-12T22:00:00",
+    "seed": 3,
+    "groups": {
+      "main": {
+        "status": "frozen_moved",
+        "steps": 6,
+        "lr_at_min": 0.001,
+        "lr_diverge": 0.31622776601683794,
+        "band": {
+          "lower": null,
+          "lower_k": null,
+          "lower_censored": false,
+          "upper": null,
+          "upper_k": null,
+          "upper_censored": false
+        },
+        "descent": 0.0,
+        "rebound": 1.141897163747167,
+        "frozen_group_unchanged": false
+      }
+    },
+    "timing": {
+      "total_s": 11.52683970000362,
+      "gpu_part_s": 10.7590619000257,
+      "sec_per_step": 0.7453625000198372,
+      "trace_s": 0.5272970999358222
+    }
+  }
+]
+---------------------------- Captured stderr call -----------------------------
+2026-12-05 19:38:27.624866: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+lr-range main: the frozen indicator group moved during the sweep ({'group': 'indicator', 'unchanged': False, 'n_variables': 6, 'n_changed': 6, 'max_abs_change': 0.03801918029785156, 'changed': ['learnable_indicators/alpha_ma_0:0', 'learnable_indicators/macd_0_fast:0', 'learnable_indicators/macd_0_slow:0', 'learnable_indicators/macd_0_signal:0', 'learnable_indicators/rsi_alpha_0:0', 'learnable_indicators/bb_alpha_0:0'], 'non_trainable_unchanged': False, 'n_non_trainable': 1, 'non_trainable_changed': ['total:0'], 'swept_max_abs_change': 0.3876854032278061}): status frozen_moved
+D:\Разобрать\nt\nt_414_base\tests\test_nt414_on_base.py:1088: AssertionError: {'changed': ['learnable_indicators/alpha_ma_0:0', 'learnable_indicators/macd_0_fast:0', 'learnable_indicators/macd_0_s...'learnable_indicators/bb_alpha_0:0'], 'group': 'indicator', 'max_abs_change': 0.03801918029785156, 'n_changed': 6, ...}
+[gw1] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   KeyError: 'metric_variables'
+---------------------------- Captured stdout call -----------------------------
+Dataset length after cleaning: 2611
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-12 22:00:00+00:00
+Sequences with extended trends: (2532, 60), (2532, 3), Extended: (2532, 3)
+[INFO] Dataset Statistics:
+   Total sequences: 2532
+   Train sequences: 98 (batches/epoch: 4)
+   Val sequences:   253   Cal sequences: 253   (purge gap: 80 sequences, fold 1)
+   Test sequences:  844 (batches: 27)
+D:\Разобрать\nt\nt_414_base\tests\test_nt414_on_base.py:821: KeyError: 'metric_variables'
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   KeyError: 'metric_variables'
+---------------------------- Captured stdout call -----------------------------
+Dataset length after cleaning: 2611
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-12 22:00:00+00:00
+Sequences with extended trends: (2532, 60), (2532, 3), Extended: (2532, 3)
+[INFO] Dataset Statistics:
+   Total sequences: 2532
+   Train sequences: 98 (batches/epoch: 4)
+   Val sequences:   253   Cal sequences: 253   (purge gap: 80 sequences, fold 1)
+   Test sequences:  844 (batches: 27)
+D:\Разобрать\nt\nt_414_base\tests\test_nt414_on_base.py:821: KeyError: 'metric_variables'
+[gw1] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   AssertionError: {'changed': [], 'group': 'indicator', 'max_abs_change': 0.0, 'n_changed': 0, ...}
+    assert (False is True)
+---------------------------- Captured stdout call -----------------------------
+Dataset length after cleaning: 2611
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-12 22:00:00+00:00
+Sequences with extended trends: (2532, 60), (2532, 3), Extended: (2532, 3)
+[INFO] Dataset Statistics:
+   Total sequences: 2532
+   Train sequences: 98 (batches/epoch: 4)
+   Val sequences:   253   Cal sequences: 253   (purge gap: 80 sequences, fold 1)
+   Test sequences:  844 (batches: 27)
+D:\Разобрать\nt\nt_414_base\tests\test_nt414_on_base.py:1124: AssertionError: {'changed': [], 'group': 'indicator', 'max_abs_change': 0.0, 'n_changed': 0, ...}
+[gw3] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   AssertionError: {'changed': [], 'group': 'indicator', 'max_abs_change': 0.0, 'n_changed': 0, ...}
+    assert (['trunk_input...0', 'total:0'] == ['trunk_input_norm/mean:0']
+      
+      Left contains one more item: [0m[33m'[39;49;00m[33mtotal:0[39;49;00m[33m'[39;49;00m[90m[39;49;00m
+      Use -v to get more diff)
+---------------------------- Captured stdout call -----------------------------
+[
+  {
+    "run_dir": "C:\\Users\\Step\\AppData\\Local\\Temp\\pytest-of-Step\\pytest-3753\\popen-gw3\\test_a_real_move_beside_a_guar1\\runs\\20261205T143840Z-bda93c77-b270c4f9-lr-range-20251012T2200-s3",
+    "identity": "7e341cbdc86b8d89",
+    "data_end": "2025-10-12T22:00:00",
+    "seed": 3,
+    "groups": {
+      "main": {
+        "status": "frozen_moved",
+        "steps": 6,
+        "lr_at_min": 0.001,
+        "lr_diverge": 0.31622776601683794,
+        "band": {
+          "lower": null,
+          "lower_k": null,
+          "lower_censored": false,
+          "upper": null,
+          "upper_k": null,
+          "upper_censored": false
+        },
+        "descent": 0.0,
+        "rebound": 0.33115054085276274,
+        "frozen_group_unchanged": false
+      }
+    },
+    "timing": {
+      "total_s": 9.049179100024048,
+      "gpu_part_s": 8.601684600056615,
+      "sec_per_step": 0.6585854000295512,
+      "trace_s": 0.1909046999644488
+    }
+  }
+]
+---------------------------- Captured stderr call -----------------------------
+lr-range main: the frozen indicator group moved during the sweep ({'group': 'indicator', 'unchanged': False, 'n_variables': 6, 'n_changed': 0, 'max_abs_change': 0.0, 'changed': [], 'non_trainable_unchanged': False, 'n_non_trainable': 3, 'non_trainable_changed': ['trunk_input_norm/mean:0', 'total:0'], 'swept_max_abs_change': 0.3876772075891495}): status frozen_moved
+D:\Разобрать\nt\nt_414_base\tests\test_nt414_on_base.py:1091: AssertionError: {'changed': [], 'group': 'indicator', 'max_abs_change': 0.0, 'n_changed': 0, ...}
+[gw2] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   AssertionError: {'changed': [], 'group': 'indicator', 'max_abs_change': 0.0, 'n_changed': 0, ...}
+    assert ('frozen_moved' != 'frozen_moved')
+---------------------------- Captured stdout call -----------------------------
+[
+  {
+    "run_dir": "C:\\Users\\Step\\AppData\\Local\\Temp\\pytest-of-Step\\pytest-3753\\popen-gw2\\test_a_guard_zeroed_step_moves0\\runs\\20261205T143835Z-bda93c77-bd6de7f9-lr-range-20251012T2200-s3",
+    "identity": "8b07f201be257497",
+    "data_end": "2025-10-12T22:00:00",
+    "seed": 3,
+    "groups": {
+      "main": {
+        "status": "frozen_moved",
+        "steps": 6,
+        "lr_at_min": 0.001,
+        "lr_diverge": 0.31622776601683794,
+        "band": {
+          "lower": null,
+          "lower_k": null,
+          "lower_censored": false,
+          "upper": null,
+          "upper_k": null,
+          "upper_censored": false
+        },
+        "descent": 0.0,
+        "rebound": 1.1424446551355922,
+        "frozen_group_unchanged": false
+      },
+      "indicator": {
+        "status": "no_descent",
+        "steps": 7,
+        "lr_at_min": 1.0,
+        "lr_diverge": null,
+        "band": {
+          "lower": null,
+          "lower_k": null,
+          "lower_censored": false,
+          "upper": 0.3333333333333333,
+          "upper_k": null,
+          "upper_censored": true
+        },
+        "descent": 0.0047334903922923955,
+        "rebound": 0.0,
+        "frozen_group_unchanged": true
+      }
+    },
+    "timing": {
+      "total_s": 16.673171600035857,
+      "gpu_part_s": 16.115906300023198,
+      "sec_per_step": 0.6660478499834426,
+      "trace_s": 0.3676190500264056
+    }
+  }
+]
+---------------------------- Captured stderr call -----------------------------
+lr-range main: the frozen indicator group moved during the sweep ({'group': 'indicator', 'unchanged': False, 'n_variables': 6, 'n_changed': 0, 'max_abs_change': 0.0, 'changed': [], 'non_trainable_unchanged': False, 'n_non_trainable': 1, 'non_trainable_changed': ['total:0'], 'swept_max_abs_change': 0.38849370181560516}): status frozen_moved
+D:\Разобрать\nt\nt_414_base\tests\test_nt414_on_base.py:1043: AssertionError: {'changed': [], 'group': 'indicator', 'max_abs_change': 0.0, 'n_changed': 0, ...}
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_nt414_on_base.py::test_the_frozen_group_stays_bit_identical_and_the_swept_group_moves_under_every_optimizer[sgd_momentum]
+FAILED tests/test_nt414_on_base.py::test_the_frozen_group_stays_bit_identical_and_the_swept_group_moves_under_every_optimizer[adam]
+FAILED tests/test_nt414_on_base.py::test_the_frozen_group_stays_bit_identical_and_the_swept_group_moves_under_every_optimizer[rmsprop]
+FAILED tests/test_nt414_on_base.py::test_a_real_move_beside_a_guard_zeroed_step_is_frozen_moved_and_the_record_names_it[frozen_variable]
+FAILED tests/test_nt414_on_base.py::test_the_frozen_group_stays_bit_identical_and_the_swept_group_moves_under_every_optimizer[nadam]
+FAILED tests/test_nt414_on_base.py::test_the_frozen_group_stays_bit_identical_and_the_swept_group_moves_under_every_optimizer[adamw]
+FAILED tests/test_nt414_on_base.py::test_the_frozen_check_finds_metric_variables_by_ownership_not_by_name
+FAILED tests/test_nt414_on_base.py::test_a_real_move_beside_a_guard_zeroed_step_is_frozen_moved_and_the_record_names_it[fitted_statistic]
+FAILED tests/test_nt414_on_base.py::test_a_guard_zeroed_step_moves_only_the_guard_counter_and_the_frozen_sweep_keeps_its_curve_s_status
+9 failed, 5 warnings in 30.58s

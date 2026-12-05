@@ -1,0 +1,70 @@
+{
+  "run_id": "20261205T134214Z-05c64ec4-d83ae3ce-lr-range-20200501T0000-s6",
+  "seed": 6,
+  "tags": [
+    "lr_range",
+    "lr_range_v3"
+  ],
+  "created_utc": "20261205T134214Z",
+  "dataset": {
+    "path": "Bitcoin_BTCUSDT.csv",
+    "sha256": "67966a49634fa0a591f6fa188ec330797297d9b399b68c96b36bef06f1f50008",
+    "size_bytes": 290962077,
+    "loader": "csv",
+    "n_rows": 4598198,
+    "n_bars": 1751041,
+    "first_timestamp": "2017-01-01T00:00:00",
+    "last_timestamp": "2020-05-01T00:00:00",
+    "gaps": {
+      "policy": "drop",
+      "bar_minutes": 1.0,
+      "n_gaps": 0,
+      "n_missing_bars": 0,
+      "longest_gap_bars": 0,
+      "n_windows_dropped": 0,
+      "flat_runs": {
+        "n_runs": 2,
+        "n_bars": 359,
+        "longest_bars": 287
+      }
+    }
+  },
+  "setup": {
+    "bar_minutes": 1,
+    "LOOKBACK": 60,
+    "HORIZON_STEPS": [
+      10,
+      15,
+      20
+    ],
+    "symbol": "BTC/USDT",
+    "quote_currency": "USDT",
+    "window_minutes": 60,
+    "horizon_minutes": [
+      10,
+      15,
+      20
+    ],
+    "trend_minutes": [
+      10,
+      15,
+      20
+    ],
+    "cost_profile": {
+      "fee_bps": 0.0,
+      "half_spread_bps": 0.0,
+      "slippage_bps": 0.0
+    }
+  },
+  "lr_range": {
+    "spec": "runs/experiments/lr_range_v3/SPEC.md",
+    "config": "configs/default.yaml",
+    "groups": [
+      "main",
+      "indicator"
+    ],
+    "data_end": "2020-05-01T00:00:00",
+    "other_group": "frozen",
+    "curve": "eval"
+  }
+}
