@@ -108,6 +108,10 @@ Pointers only; the rule lives where the pointer says.
 - `ptxas.exe ... CreateProcess failed` log lines are harmless.
 - One GPU job at a time (sweeps: OPERATING_MODEL); the owner's other project also uses this GPU
   (Docker/WSL): never touch it. Is the GPU free: RUNBOOK "GPU rules".
+- Memory (RUNBOOK "Traps on this machine"): at most two agents with TensorFlow work at once; a full suite starts
+  only below 35 GB of commit with 10 GB free on C:, and the slow suite runs at `-n 8` only with no GPU training on.
+  Past about 80 GB the page file grows into C:, which fell to 0.2 GB free three times on 2026-12-04/05. Put this
+  rule in every agent brief.
 - Disk C: is nearly full (the other project's Docker image): scratch, renders and worktrees go to D:/nt/.
 - The working copy is `D:/nt/neural_trade` (moved 2026-09-28, D-030; into D:/nt/ by 2026-10-06, D-058). The old C: copy is ignored (D-038):
   never delete it, never ask about it. (Formerly: deleted only on
