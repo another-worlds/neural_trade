@@ -712,8 +712,8 @@ class Config:
                                       "every window whose first bars do not move) lets 1e-6 input noise swing RSI by "
                                       "98 and CCI by about 100 (NT-369). F > 0 changes a value only where its "
                                       "statistic is below F, continuously, toward the channel's flat value; 1e-4 (the "
-                                      "floor Bollinger's sqrt(var + 1e-8) has always put under its band width; about "
-                                      "2.6 price ticks on the reference setup) is the value NT-369 measured. Adopting "
+                                      "floor Bollinger's sqrt(var + 1e-8) has always put under its band width; 1-3 "
+                                      "price ticks on the bundled file's folds) is the value NT-369 measured. Adopting "
                                       "it as the default needs a paired A/B (D-025)", unit="scaled", ge=0.0, le=0.01)
     META_ADJUST_BIAS: bool = _f(True, "indicators", "bias term of the meta_adjust Dense layer that produces the "
                                 "per-window shift (alpha = sigmoid(logit + 0.5*tanh(Wz + c))); the base logit and "

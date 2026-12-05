@@ -64,7 +64,7 @@ SOFT_SIGN_SHARPNESS = 10.0
 # DX |+DI - -DI| / (+DI + -DI) and its DI lines DM / TR, the stochastic %K and Williams %R
 # (close - low) / (high - low). On a flat stretch both statistics are exactly 0, and the only
 # guard was an absolute 1e-8 in the denominator: 1e-8 of the model input's price unit (the
-# target scale, about $257 on the reference setup) is about 1/3900 of the $0.01 price tick.
+# target scale, $113-$258 on the bundled file's folds) is 1/9000-1/4000 of the $0.01 price tick.
 # Any perturbation above it - 1e-6 noise, a float32 rounding difference after rescaling the
 # prices - then swings the ratio across its whole range (qa-deep on NT-107: RSI 0 -> 98 and CCI
 # by about 100 at 1e-6 input noise). The EWMA states start at 0 in every window (the gains /
