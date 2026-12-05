@@ -435,6 +435,7 @@ changes).
 | [NT-403](#nt-403) | P2 | bug | implementer-maths | todo | The discovered-indicators view draws ADX, DMI, MFI and OBV with the soft gates' sharpness in the wrong units |
 | [NT-404](#nt-404) | P2 | research | experimenter-maths | todo | lr_range_v3: an indicator sweep with the main group frozen and a noise rule, before any LR band warns (D-086) |
 | [NT-405](#nt-405) | P3 | polish | implementer | todo | The hub's experiment cards: follow-ups from NT-389's QA (P3) |
+| [NT-406](#nt-406) | P3 | polish | implementer | todo | NT-369's bound wording: state the float32 term at a non-zero input level (P3) |
 
 ## Items
 
@@ -6472,9 +6473,17 @@ changes).
     - P3 notes, folded into the repair: RUNBOOK ~424 on the branch is stale; "flat value bit for bit" holds only at
       input level 0 (%K and %R read 50 ± 0.12-0.24 at other levels); with the floor on, %K and %R respond more to noise
       than the old relative snap (0.0125 -> 1.25 on reference windows).
-  - **Repair round 1** (2026-12-05 about 08:35, the same agent): restate the bound in its Lipschitz form for bounded
-    noise, a bound test that holds across many seeds, the flat-value wording and tolerance by level, the regression
-    noted, the RUNBOOK line fixed.
+  - **Repair round 1** (2026-12-05 about 08:35, the same agent, about 6k more tokens on top of its context, 41 tool
+    calls in all; `nt-369` 264025e1 and 02f61ea2): the bound restated in its Lipschitz form for noise bounded by
+    |ε| ≤ ε0 (2 points on a flat stretch, at most 4 near the floor's edge, 1.33 for CCI; no fixed bound under Gaussian
+    noise, stated); a bound test of uniform noise, 200 draws per window; flat values stated by input level; the
+    regression documented; the RUNBOOK line fixed; `src` changes are docstrings only.
+  - **Re-QA PASS** (`qa-deep`, 298k tokens, about 9 minutes): the two changed src files' syntax trees, docstrings
+    removed, are equal at 773ed737 and 02f61ea2; the restated bounds hold on both plant sets under uniform and corner
+    noise (at most 2.29 against 4; RSI at most 1.11 against 2); the flat-stretch bound is tight, an adversarial
+    pattern gives exactly 2.000; the test holds under 10 other seeds. Two wording notes: NT-406 (P3).
+  - **Merged** as 27121459 (`TESTING_DOCUMENTATION.md` regenerated, 4361 tests). The merge batch's suites (census,
+    fast, slow, `-m stability`) run next; then the push and CI.
 - **priority / type / role:** P2 / bug / implementer-maths (indicator maths, D-077); QA: qa-deep
 - **area:** `src/neural_trade/models/layers/learnable_indicators.py`, `src/neural_trade/indicators/families.py`, tests
 - **depends on:** -
@@ -7374,6 +7383,24 @@ changes).
   5. The full-size view's "оригинал" link is pinned to the build commit, which resolves only when the page is built
      from a pushed commit; state it in docs/hub/README.md, or check it in the build.
 - **source:** `qa` on NT-389 (2026-12-05).
+
+### NT-406
+
+**NT-369's bound wording: state the float32 term at a non-zero input level (P3)**
+
+- **status:** todo (filed 2026-12-05 by the lead, from qa-deep's re-QA of NT-369; lead-verified when done, D-060)
+- **priority / type / role:** P3 / polish / implementer
+- **area:** `docs/RUNBOOK.md` ("The bound", "Flat values"), the "ratio floor" comment in
+  `src/neural_trade/indicators/base.py`, the `_position_in_range` docstring in
+  `src/neural_trade/indicators/families_ohlcv.py`
+- **why:** qa-deep's re-QA of NT-369 (`D:/Разобрать/nt/nt_qa/nt369/qa_levels.*`, `qa_bounded.*`):
+  1. "2 points on a flat stretch" holds in real arithmetic, and in float32 at input level 0. At a non-zero level
+     float32 adds about 1-2 steps of the level × 100/F: under corner noise on a flat window at level −1.9, %K and %R
+     move 2.146 and CCI 1.342, against the stated 2 and 1.333.
+  2. "%K and %R read 50 within one float32 step × 100/F" should say up to two steps: two occur on 8 of 403 levels
+     (0.48 points at −3.51).
+- **acceptance:** the wording states the float32 term beside each bound; no behaviour changes.
+- **source:** qa-deep on NT-369 (2026-12-05).
 
 ## Done log
 
