@@ -267,3 +267,74 @@ The curve is the recorded `eval_loss`, since graph mode differs from an eager re
   4. NT-404 point 3 points the preflight at the file, and a test pins its sha256. The lead reviews the file against today's
      defaults: main 1e-3 is 4.0 steps above `L*`; the indicator has no bound (F3). No warning reaches a default run.
   5. qa-deep verifies NT-414, point 3, this measurement and the band file in one call.
+
+## The deviation, resolved (2026-12-05, the lead's option (b))
+
+> Written by the lead from the text the `experimenter-maths` agent returned.
+
+- **The fix (NT-414).** The frozen check now leaves out the model's metric variables, found by ownership, and lists
+  them apart (`n_metric_variables`, `metric_variables`, `metric_variables_changed`). `non_trainable_unchanged` and
+  `non_trainable_changed` cover the other non-trainable weights only.
+  - Code: `nt-414` ecc3b4c6 (head d4aa6024), merged into `nt-404` as 7f3f4697.
+  - The re-run's head is b7df9a49: 7f3f4697 plus the driver's options `--cache`, `--passes` / `--pass-gap` and
+    `--cpu-limit`. Its `src`, `configs`, `scripts` and `tests` equal 7f3f4697's.
+- **The re-run of test 9.** It ran alone in a fresh process from 15:30:27 to 15:35:33 UTC.
+  - Settings: slice 2021-01-01, seed 8, `DETERMINISTIC_GRU: true`, `--other-group frozen --curve eval`, a fresh
+    `NT_PREFLIGHT_CACHE` (census cold).
+  - Run id: `test9_rerun/20261205T153044Z-b7df9a49-2a8032ff-lr-range-20210101T0000-s8`.
+  - It started after two machine checks 60 s apart: GPU 565 MB, commit 27.6 GB, C: 13.44 GB free, no `pytest -n`.
+  - The CPU gate was lifted, since this run's timing is not used. Another agent's CPU work loaded the CPU during it
+    (mean 17.7%, max 54%).
+  - The preflight passed with 0 warnings. Its `lr_band` note read "no band measured", because the v2 file did not
+    exist yet.
+- **The comparison with the stored test 9** (`test9_check.py`, `test9_check.json`): 0 problems.
+  - **The curve** is bit-identical: 242 rows by 13 columns, every column except `seconds` and `eval_seconds`.
+  - **The summaries** are equal apart from the wall times and the frozen record. The indicator sweep is equal, its
+    status and band included.
+  - **The main sweep** reads `ok`: `k_min` 76, lower edge 6.30957e-4 (k 76), upper censored at 1/3.
+  - **Its frozen record:** `unchanged` true, the 54 indicator logits unchanged, `non_trainable_changed` empty. Both
+    `metric_variables` and `metric_variables_changed` are `["nonfinite_grad_steps/total:0"]`. This confirms by
+    ownership the cause inferred under "The deviation".
+- **The band, `configs/lr_bands_v2.yaml`,** committed alone in a0967b09 (D-064).
+  - sha256 of its LF bytes: `67a2ebc228651ac3a26ac082309f95366588bc81dd060a0c3459a171b802e1bc`; `created_utc`
+    2026-12-05T15:36:01Z.
+  - Written by the package's `band --rule v3` from the 11 stored band tests (1-8, 10-12) and the new test 9 directory,
+    never the old test 9.
+  - Identity 7dce833ad9a3a9b5. The rule block: `order_statistic`, alpha 0.025, `margin_steps` 1.5, `steps_per_decade`
+    20. n 12, j 3, level 0.0193.
+  - **Main:** 12 `ok`. `L*` 6.30957e-4 (k 76), `U*` null (7 tests censored), median for reading 1.0593e-3.
+  - **Indicator:** 11 `min_at_end`, 1 `plateau`; `L*` and `U*` null.
+  - No group carries a `lower` or `upper` key.
+- **Today's defaults against the band: no warning.** The main LR 1e-3 lies 4.0 grid steps above `L*`, and there is no
+  `U*`. The indicator LR has no bound, so nothing is compared.
+- **Independent check.** `check_band.py` over the same 12 directories, against the file: 0 mismatches under the SPEC's
+  definition and 0 under the package's (`check_band_v2file_spec.json`, `check_band_v2file_package.json`).
+- **GPU.** The re-run took 233.0 s of `gpu_part_s`, 3.9 GPU-minutes. Its trace (30.6 s) and evaluation trace (9.9 s)
+  took longer than test 1's (20.0 s and 6.5 s) under the CPU load.
+  - The measurement in all took 2,973.9 s: 49.6 GPU-minutes, or 57.6 minutes with the GPU held.
+  - The commit peaked at 57.9 GB during the cold census, and C: never fell below 13.43 GB free.
+- **Commits on `nt-404`:**
+  - 7f3f4697, the merge;
+  - b7df9a49, the driver's options;
+  - a0967b09, the band file alone;
+  - 4b5728d1, the re-run's light files, `test9_check.py` and its `.json`, the band file's checks and
+    `driver_timing.jsonl`.
+- **Superseded.** `band_candidate_package.yaml`, `summary.json`, `check_band_package.json` and `check_band_spec.json`
+  record the state before the fix and stay as committed.
+- **"Not verified", updated.** That `total:0` is the `nonfinite_grad_steps` Sum is now verified, by ownership in the
+  frozen record. The deterministic mode's effect on the edges' distribution is still open.
+
+## The lead's review against today's defaults (criterion 4; 2026-12-05)
+
+- **The file applies to one identity:** 7dce833ad9a3a9b5, today's defaults on any layout. The lead checked that both
+  `Config()` and `configs/default.yaml` map to it, at 40a2d249's code.
+  - The check reads it with status `checked` and no finding.
+  - Main: 1e-3 is 4.0 grid steps above `L*`, `U*` null.
+  - Indicator: both bounds null.
+- **Other configurations do not get this band.** Any other identity, such as NT-408's arms at `BATCH_SIZE` 1024, gets the
+  note "no band measured for this configuration".
+- **What the band can do.** A warning is possible only for a main LR below `L*` / 10^(1.5/20) = 5.31e-4 on today's
+  configuration. It can never warn on the indicator LR (F3).
+- **The pin (40a2d249).** `PINNED_SHA256` in `tests/test_preflight_lr_band.py` is the file's sha256. The shipped-file test
+  also asserts that today's defaults get no warning from the band, so a later default LR that the band warns on fails
+  there, and no warning reaches a default run unreviewed.
