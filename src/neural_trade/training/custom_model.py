@@ -43,11 +43,11 @@ _CONTRIB_NO_OWN_GUARD = tuple(k in ('contrib_reg', 'contrib_inter_reg') for k in
 
 
 def _sum_left(terms):
-    """``((t0 + t1) + t2) + ...``: the left-to-right sum of the hand-written three-horizon code."""
-    acc = terms[0]
-    for t in terms[1:]:
-        acc = acc + t
-    return acc
+    """``((t0 + t1) + t2) + ...``: the left-to-right sum of the hand-written three-horizon code.
+
+    The objective's own sum (``losses.functions._sum_in_order``), so under Grappler's arithmetic rewrite the order is
+    pinned here too (NT-337) and the logged sums and ``contrib_*`` stay the objective's values bit for bit."""
+    return _losses._sum_in_order(list(terms))
 
 
 def _hsum(components, prefix, keys):

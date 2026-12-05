@@ -67,12 +67,47 @@ MASK_TERM_NAMES = mask_term_names(REFERENCE_N_HORIZONS)
 def _sum_in_order(terms):
     """``((t0 + t1) + t2) + ...``: the left-to-right sum the hand-written three-horizon formulas
     used, so N = 3 builds the same ops in the same order (NT-042, golden run). A generator is
-    consumed lazily: each term is built just before it is added, as in ``a + b + c``."""
+    consumed lazily: each term is built just before it is added, as in ``a + b + c``.
+
+    Under Grappler's arithmetic rewrite that chain would not keep its order (NT-337). The rewrite turns it into one
+    AddN, and TensorFlow's CPU AddN reuses the buffer of the first input no other op still reads and moves that input
+    to the front. These terms are read elsewhere too: by their guard's ``IsFinite`` in strict mode, and by the step
+    means and ``contrib_*`` of ``training/custom_model.py``. So whether the sum is ``(t0 + t1) + t2`` or
+    ``(t2 + t1) + t0`` depends on which readers the executor's threads have run. On the harness tiny cell the
+    direction losses' sum flipped by 1 ULP in some evaluations, and ``val_loss`` with it. So when the rewrite is on
+    (``utils.seeding.arithmetic_rewrite_active``, read at trace time; a close-only input, or TensorFlow's default),
+    the terms are summed by :func:`_pinned_sum`, which no rewrite turns into an AddN and which gives the chain's value.
+    With the rewrite off (the default network) the chain above is built as before, op for op."""
+    if not tf.executing_eagerly():
+        from neural_trade.utils.seeding import arithmetic_rewrite_active
+
+        if arithmetic_rewrite_active():
+            return _pinned_sum(list(terms))
     it = iter(terms)
     acc = next(it)
     for t in it:
         acc = acc + t
     return acc
+
+
+def _pinned_sum(terms):
+    """The left-to-right sum of same-shape float32 ``terms``, as the last row of their cumulative sum (NT-337).
+
+    ``tf.math.cumsum`` over the stacked terms adds them one at a time in order. On the CPU it starts at 0 and adds each
+    term to the running sum, so the last row is the chain's ``((t0 + t1) + t2) + ...`` bit for bit; only an exact
+    ``-0.0`` start becomes ``+0.0``. Its gradient gives every term the incoming gradient unchanged, as the chain's
+    does. On the GPU a scan of up to four terms runs in one thread, left to right; longer scans are summed in a tree,
+    in a fixed order. Grappler's arithmetic rewrite leaves Pack, Cumsum and the slice alone, so no AddN is formed.
+    Terms whose static shapes differ (a sum that broadcasts) cannot be stacked: they are added as a chain."""
+    terms = [tf.convert_to_tensor(t, dtype=tf.float32) for t in terms]
+    if len(terms) == 1:
+        return terms[0]
+    if any(t.shape != terms[0].shape for t in terms[1:]):
+        acc = terms[0]
+        for t in terms[1:]:
+            acc = acc + t
+        return acc
+    return tf.math.cumsum(tf.stack(terms), axis=0)[-1]
 
 
 def _pair_scaled(value, n):
@@ -801,7 +836,8 @@ def custom_loss(model, x_window, y_true, y_pred, last_close, extended_trends,
             target_smoothness_loss = _sum_in_order(smooth_terms) / float(len(smooth_terms))
         target_smoothness_loss = _finite_or_zero(model, target_smoothness_loss, "target_smoothness_loss")
 
-        coherence_penalty = (dir_disagree_loss + magnitude_loss + target_smoothness_loss) / 3.0
+        # _sum_in_order: the chain as written, its order pinned under the arithmetic rewrite (NT-337)
+        coherence_penalty = _sum_in_order((dir_disagree_loss, magnitude_loss, target_smoothness_loss)) / 3.0
     coherence_penalty = _finite_or_zero(model, coherence_penalty, "coherence_penalty")
 
     # Assign from the registered calls above (scaled correctly, using fixed delta math).
@@ -975,25 +1011,29 @@ def custom_loss(model, x_window, y_true, y_pred, last_close, extended_trends,
         vac_overflow_val = tf.constant(0.0, dtype=tf.float32)
     vac_overflow_val = _finite_or_zero(model, vac_overflow_val, "vac_overflow_loss")
 
-    total = (
-        point_loss_val +
-        model.lambda_trend_outer * trend_loss_val +
-        model.lambda_dir_outer * total_dir_loss +
-        model.lambda_dir_align_outer * dir_align_loss +
-        0  * reg_loss +
-        0.1 * inter_reg +           # Indicator correlation (weak regularization)
-        0.1 * vol_loss +           # Volatility penalty (very weak)
-        model.lambda_coherence_outer * coherence_penalty +
-        model.lambda_nll_outer * total_nll +
-        total_crps +                # CRPS calibration (active only when lambda_crps > 0)
-        total_soft_ece +            # Soft-ECE calibration (active only when lambda_soft_ece > 0)
-        total_t_perp +              # T_⊥ calibration (active only when lambda_t_perp > 0)
-        casimir_val +               # Casimir interference (active only when lambda_casimir > 0)
-        vac_val +                   # Vacuum bandwidth self-limiting (always active, weight via Λ_vac)
-        hd_val +                    # Hyper-decoherence coupling (active only when lambda_hd > 0)
-        ife_val +                   # Information flow entropy (active only when lambda_ife > 0)
-        vac_overflow_val            # Vacuum overflow T_⊥ precision (active when lambda_vac_overflow > 0)
-    )
+    def _total_addends():
+        # The addends of `total`, in the order they are summed (training/custom_model's contrib_* name each one).
+        # A generator: with the arithmetic rewrite off, _sum_in_order consumes it lazily and builds the chain
+        # `a + b + c + ...` op for op as the expression written here before NT-337 did; with it on, the order is pinned.
+        yield point_loss_val
+        yield model.lambda_trend_outer * trend_loss_val
+        yield model.lambda_dir_outer * total_dir_loss
+        yield model.lambda_dir_align_outer * dir_align_loss
+        yield 0 * reg_loss
+        yield 0.1 * inter_reg                       # Indicator correlation (weak regularization)
+        yield 0.1 * vol_loss                        # Volatility penalty (very weak)
+        yield model.lambda_coherence_outer * coherence_penalty
+        yield model.lambda_nll_outer * total_nll
+        yield total_crps                            # CRPS calibration (active only when lambda_crps > 0)
+        yield total_soft_ece                        # Soft-ECE calibration (active only when lambda_soft_ece > 0)
+        yield total_t_perp                          # T_⊥ calibration (active only when lambda_t_perp > 0)
+        yield casimir_val                           # Casimir interference (active only when lambda_casimir > 0)
+        yield vac_val                               # Vacuum bandwidth self-limiting (always active, weight via Λ_vac)
+        yield hd_val                                # Hyper-decoherence coupling (active only when lambda_hd > 0)
+        yield ife_val                               # Information flow entropy (active only when lambda_ife > 0)
+        yield vac_overflow_val                      # Vacuum overflow T_⊥ precision (active when lambda_vac_overflow > 0)
+
+    total = _sum_in_order(_total_addends())
     total = _finite_or_zero(model, total, "total_loss")
 
     # Return as the N-horizon LossComponents (LossComponents itself at N = 3). This preserves

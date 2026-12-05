@@ -22,21 +22,43 @@ import numpy as np
 def set_arithmetic_rewrite(config) -> bool:
     """Set Grappler's arithmetic rewrite EXPLICITLY for ``config``'s model (NT-047); returns it.
 
-    At the multi-series (OHLCV) input the graph is large enough that the rewrite reassociates
-    float sums non-reproducibly between graph builds (hash-ordered; measured 1-ulp weight noise
-    that training amplifies to ~1e-5 relative metric noise between same-seed runs in one
-    process), so it is OFF for those configs. Close-only configs run with it ON, TensorFlow's
-    default, so every pre-NT-047 number (scripts/golden_run.py records included) stays
-    bit-for-bit. The option is process-wide and applies to graphs traced afterwards, so every
-    training run (trainer.train_and_evaluate) and every served prediction (Predictor.predict)
-    sets it for its own config: nothing is left over from an earlier run in the same process
-    (tests/test_reproducibility.py), and a bundle is served with the rewrite it was trained
-    and evaluated with."""
+    The rewrite makes float32 sums depend on thread scheduling (NT-337). Its AddOpsRewrite stage turns a chain of adds
+    whose partial sums have one reader each, ``((a + b) + c) + ...``, into one AddN. TensorFlow's CPU AddN kernel
+    reuses the buffer of the first input that no other op still reads and moves that input to the front, so when the
+    other readers of ``a`` and ``b`` have not run yet it computes ``(c + b) + a``. Which readers have run is up to the
+    executor's threads, so the same graph on the same data gives sums 1 ULP apart from call to call, more often under
+    load (``runs/impl_logs/nt-337/``). Training amplifies that to about 1e-5 relative metric noise between same-seed
+    runs, so the rewrite is OFF for multi-series (OHLCV) configs.
+
+    Close-only configs run with it ON, TensorFlow's default, so every pre-NT-047 number keeps its bits.
+    ``losses.functions._sum_in_order`` pins the order of the objective's sums whenever the rewrite is on
+    (:func:`arithmetic_rewrite_active`), so ``loss`` and ``val_loss`` take one value there too. Other AddN are not
+    pinned: the rewrite's sums in the direction and PIT metrics, and the gradient tape's own aggregation of a tensor's
+    gradients, which is an AddN with the rewrite off too.
+
+    The option is process-wide and applies to graphs optimized afterwards. So every training run
+    (trainer.train_and_evaluate) and every served prediction (Predictor.predict) sets it for its own config:
+    - nothing is left over from an earlier run in the same process (tests/test_reproducibility.py);
+    - a bundle is served with the rewrite it was trained and evaluated with."""
     import tensorflow as tf
 
     on = len(getattr(config, "INPUT_SERIES", None) or ["close"]) <= 1
     tf.config.optimizer.set_experimental_options({"arithmetic_optimization": on})
     return on
+
+
+def arithmetic_rewrite_active() -> bool:
+    """Whether Grappler's arithmetic rewrite applies to graphs optimized from now on (NT-337).
+
+    True unless it was switched off by :func:`set_arithmetic_rewrite` (or another
+    ``tf.config.optimizer.set_experimental_options`` call), or the whole meta optimizer is disabled. When nothing has
+    set the option, it is TensorFlow's default: on. Read at trace time by ``losses.functions._sum_in_order``."""
+    import tensorflow as tf
+
+    opts = tf.config.optimizer.get_experimental_options()
+    if opts.get("disable_meta_optimizer", False):
+        return False
+    return bool(opts.get("arithmetic_optimization", True))
 
 
 def seed_everything(seed: int, *, deterministic: bool = False) -> int:
