@@ -1576,6 +1576,11 @@ included.
     - at most two agents run TensorFlow work (suites, censuses, golden runs, training) at once;
     - before a full suite, a golden run or a census, an agent checks that the commit charge is under 45 GB and that
       C: has at least 10 GB free (`(Get-PSDrive C).Free/1GB` in PowerShell).
+  - **A quiet window needs a gate that sees the job (2026-12-05).** During NT-329's GPU timing, another agent's fast suite
+    ran for about 75 s. Its gate looked for processes matching `lr-range`, while the measurement ran in process under
+    `runs/experiments/lr_range_v2/driver.py`, and a quoting bug made the failed query count as "none running". Gate a
+    quiet window on a lock file that the job writes or on GPU use (`nvidia-smi` sm and fb), not on a process name, and
+    treat a failed check as "busy".
   - GPU studies are hit too: 3 of NT-370's 24 GPU runs trained to the end and then failed in scoring with a
     MemoryError while other agents' suites ran (2026-12-04). A memory guard before each launch (50 GB) reduced
     this but did not prevent it.

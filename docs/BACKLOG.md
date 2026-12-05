@@ -433,6 +433,7 @@ changes).
 | [NT-401](#nt-401) | P2 | bug | implementer | todo | A screen trial the machine blocked stays recorded, so a resume never re-runs it |
 | [NT-402](#nt-402) | P3 | bug | implementer | todo | Preflight infrastructure follow-ups from NT-365's QA (P3) |
 | [NT-403](#nt-403) | P2 | bug | implementer-maths | todo | The discovered-indicators view draws ADX, DMI, MFI and OBV with the soft gates' sharpness in the wrong units |
+| [NT-404](#nt-404) | P2 | research | experimenter-maths | todo | lr_range_v3: an indicator sweep with the main group frozen and a noise rule, before any LR band warns (D-086) |
 
 ## Items
 
@@ -4900,6 +4901,17 @@ changes).
   - **Left:** the experimenter's measurement (criterion 1's GPU time, criterion 3) on a quiet machine. Then the band file
     is pinned by sha256 in a test, and the lead reviews the band against today's defaults before any warning is acted
     on.
+  - **Measured** (2026-12-05; `experimenter-maths`, Opus max, 332k tokens, 72 tool calls, about 38 minutes; GPU 16.2
+    minutes of `gpu_part_s`, 19.4 with the GPU held; `nt-329-exp` merged c149bd94; REPORT.md written by the lead from
+    the returned text, `runs/experiments/lr_range_v2/REPORT.md`):
+    - criterion 1 met: 79.9-97.5 s of GPU per test (median 84.0) against 120 s; wall 117.1 s warm on a quiet machine,
+      155.4 s with the census cold;
+    - criterion 3 measured: main band [0.00112, upper censored], indicator band [0.0794, upper censored]; today's main
+      LR 1e-3 is below by 1.12, within the edge's noise; the indicator LR 5e-3 below by 15.9, a sweep confound; an
+      independent re-derivation from the SPEC's text found 0 mismatches.
+    - **The lead's review (D-086):** the measured band file (6eb550a8) is withheld, and 3adb3bc3 restores the
+      placeholder, so no default run carries the two unsupported warnings; the pin moves to NT-404's v2 file.
+    - QA of the measurement: qa-deep, running.
 - **priority / type / role:** P1 / feature / implementer-maths (D-077; the rule in the planning docs: lead)
 - **area:**
   - a new CLI command `neural-trade lr-range`;
@@ -6998,9 +7010,20 @@ changes).
 
 **The hub shows each experiment as a card: one picture and its material line (D-084 reading 2)**
 
-- **status:** in-progress (2026-12-05 about 07:40): `implementer` (Opus medium) on `nt-389` from 605892a9, with three
-  cards (vol_sizing_s1, nt388_big_moves_s1, nt398_hour_holds_s1); light work only while NT-329's GPU timing runs. Filed
+- **status:** in-progress (2026-12-05 about 07:40): `implementer` (Opus medium) on `nt-389` from 605892a9. Filed
   2026-12-04 by the lead: D-084 reading 2; architecture work under D-085.
+  - **Implemented, every criterion claimed** (`implementer`, Opus medium, 290k tokens, 71 tool calls, about 42 minutes;
+    `nt-389` ed852991 (code), d471ed3b (page and logs), 936106ad (fast-suite log), pushed; `runs/impl_logs/nt-389/`):
+    `docs/hub/cards.py` reads every card number from the study's results file by a key path and fails the build on a
+    missing, ambiguous, non-finite, out-of-order, wrong-cost or wrong-arm value, or one not found in the REPORT; module
+    `s11` «Эксперименты» (66 words, 9 charts, visual share 0.58) with three cards and a full-size viewer; figures
+    embedded as WebP (the page 247 KB -> 845 KB, budget 1.5 MB); 20 new tests; check_page PASS; fast suite 4234 passed.
+  - **Incident:** its fast suite ran for about 75 s during NT-329's GPU timing (07:40:36-07:42): its gate missed
+    the measurement's `driver.py` process (RUNBOOK "Traps on this machine"). It killed the suite; the timing re-run it
+    overlapped was repeated quietly by the experimenter.
+  - Found: `docs/presentation/text_budget.py` `HUB_MODULES` lacks `s11` (check_page extends it at run time); the page
+    grows by about 100-220 KB per card.
+  - QA: `qa` on 936106ad, running.
 - **priority / type / role:** P2 / feature / implementer; QA: `qa` (an owner-visible page)
 - **area:** `docs/hub/` (content, model, build, template, `check_page.py`), a card file in each study folder, tests
 - **why:**
@@ -7275,6 +7298,35 @@ changes).
      rounding (a test, as NT-369's for RSI and CCI).
   2. Notebook 07 re-executed through the notebook routine, and its changed figure looked at (D-014, D-028).
 - **source:** the NT-369 implementer (2026-12-05).
+
+### NT-404
+
+**lr_range_v3: an indicator sweep with the main group frozen and a noise rule, before any LR band warns (D-086)**
+
+- **status:** todo (filed 2026-12-05 by the lead, from NT-329's measurement; D-086)
+- **priority / type / role:** P2 / research / experimenter-maths (the SPEC and the measurement), then implementer-maths
+  (the preflight's rule); QA: qa-deep
+- **area:** `runs/experiments/lr_range_v3/` (the SPEC first, alone), `configs/lr_bands_v2.yaml` (frozen, alone),
+  `src/neural_trade/experiments/lr_range.py` (a frozen-main indicator sweep, if the SPEC needs it),
+  `src/neural_trade/training/preflight.py` (`check_lr_band`), tests
+- **depends on:** NT-329
+- **why:** D-086 and `runs/experiments/lr_range_v2/REPORT.md` F1-F7. The main edge (0.00112 against today's 1e-3) is
+  within its measured noise, and the indicator edge (0.0794 against 5e-3) is confounded by the main group training
+  through the indicator sweep. A band that warns on every default run without evidence teaches that the check can be
+  ignored.
+- **acceptance:**
+  1. A lr_range_v3 SPEC committed alone before any run, stating:
+     - the indicator sweep with the main group frozen (qa-deep's reproduction on NT-329 found interior minima that way),
+       or a stated interior margin;
+     - the noise rule for a warning, for example only when an order-statistic interval of the per-test edges excludes
+       the configured LR, or when the factor exceeds the measured run-to-run spread;
+     - the grid of slices and seeds, and deterministic arms if the SPEC argues for them (D-082).
+  2. The measurement (about 20 GPU-minutes, an estimate) writes `configs/lr_bands_v2.yaml`, committed alone; a test pins
+     its sha256.
+  3. `check_lr_band` reads v2 and applies the noise rule. The indicator message says the periods may barely move and
+     that this evidence is weaker (F5). Tests plant a band and an LR on each side of the rule.
+  4. The lead reviews v2 against today's defaults before any warning is acted on, as for NT-329.
+- **source:** NT-329's measurement (2026-12-05), D-086.
 
 ## Done log
 

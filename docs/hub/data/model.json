@@ -1,6 +1,6 @@
 {
  "meta": {
-  "sha": "64c3fb63",
+  "sha": "3adb3bc3",
   "date": "2026-12-05",
   "generator": "docs/hub/model.py",
   "sources": {
@@ -1440,6 +1440,14 @@
    "by_note": "owner (what counts as runs and as architecture work: lead's)",
    "date": "2026-12-04",
    "see": []
+  },
+  {
+   "id": "D-086",
+   "title": "The measured LR bands are withheld; the next band comes from lr_range_v3 with a noise rule",
+   "by": "lead",
+   "by_note": "lead (owner-revocable)",
+   "date": "2026-12-05",
+   "see": []
   }
  ],
  "milestones": [
@@ -1820,6 +1828,19 @@
    "priority": "P1",
    "role": "implementer; QA: `qa` (P1)",
    "line": "in-progress (2026-12-04, the lead): the stopgap is in. The lead raised the unit job's `timeout-minutes` from 60 to 90 (a one-line edit of `.github/workflows/ci.",
+   "waits": null,
+   "holder": "implementer",
+   "worker": "implementer",
+   "step": "impl",
+   "why": "in progress"
+  },
+  {
+   "id": "NT-389",
+   "title": "The hub shows each experiment as a card: one picture and its material line (D-084 reading 2)",
+   "status": "in-progress",
+   "priority": "P2",
+   "role": "implementer; QA: `qa` (an owner-visible page)",
+   "line": "in-progress (2026-12-05 about 07:40): `implementer` (Opus medium) on `nt-389` from 605892a9. Filed 2026-12-04 by the lead: D-084 reading 2; architecture work un",
    "waits": null,
    "holder": "implementer",
    "worker": "implementer",
@@ -3376,13 +3397,13 @@
   },
   {
    "week": "2026-11-30",
-   "n": 208
+   "n": 219
   }
  ],
  "agent_calls": {
   "source": "present",
   "file": ".claude/agent_ledger.jsonl",
-  "with_session": 362,
+  "with_session": 366,
   "without_session": 3,
   "note": "считаются только вызовы с номером сессии; записи без него — ручной запуск хука, их 3",
   "calls": [
@@ -3688,8 +3709,18 @@
    },
    {
     "day": "2026-12-05",
-    "agent_type": "qa",
+    "agent_type": "implementer",
     "n": 1
+   },
+   {
+    "day": "2026-12-05",
+    "agent_type": "qa",
+    "n": 2
+   },
+   {
+    "day": "2026-12-05",
+    "agent_type": "qa-deep",
+    "n": 2
    }
   ]
  },
@@ -3699,10 +3730,10 @@
    "todo": 241,
    "dropped": 4,
    "blocked": 4,
-   "in-progress": 5
+   "in-progress": 6
   },
   "off_plan": 9,
-  "total": 400,
+  "total": 401,
   "done_recent": [
    {
     "id": "NT-305",

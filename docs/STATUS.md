@@ -68,7 +68,14 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 - **Question M corrected:** the memory limit grows with the page file to 95-98 GB; it is not a fixed 80 GB.
 - **NT-365 and NT-381, done:** `qa` PASS on 7028fdcb (real child processes, real lock files); merged df05b41b; CI
   green on 64c3fb63.
-- **NT-329's measurement** (the LR range tests, criteria 1 and 3) started on the GPU at about 07:30, on a quiet machine.
+- **NT-329 measured** (lr_range_v2, merged c149bd94, REPORT by the lead): criterion 1 met, 80-98 s of GPU per test
+  against 120 s; bands main [0.00112, open], indicator [0.0794, open]. **D-086 (lead):** the measured band file is
+  withheld (3adb3bc3), because its two warnings on every default run are within noise and a sweep confound; NT-404
+  writes lr_range_v3. QA of the measurement is running. One incident: NT-389's fast suite overlapped the measurement
+  for about 75 s (one timing re-run, already repeated quietly; RUNBOOK "Traps on this machine").
+- **NT-389, implemented** (`nt-389` 936106ad): the hub's «Эксперименты» module with three cards whose numbers are read
+  from each study's results at build time; `qa` running.
+- **Decisions:** D-086.
 - **Filed:** NT-390 to NT-403.
 - **Agent ledger** (harness tokens of the resumed or new runs): NT-385's qa-deep 312k; NT-369's implementer-maths 590k
   and about 670k (round 2); NT-388's experimenter-maths 596k; NT-365's implementer 291k and its `qa` 170k; NT-398's
@@ -137,12 +144,10 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
     morning of 2026-12-05: no `wsl --shutdown` without telling the other sessions; never close another session's
     PowerPoint or Word; one heavy Visum run at a time; a time window to ЕКБ before a long heavy run.
 - **Running** (at most two agents with TensorFlow at once, RUNBOOK):
-  - NT-329's experimenter-maths: the LR range tests on the GPU (criterion 1 is a timing, so the machine stays quiet:
-    no other heavy work until it reports);
-  - NT-389's implementer (the hub's experiment cards; light work, no full suite while NT-329's timing runs);
-  - next: NT-369's qa-deep, after NT-329's measurement.
-  - Finished this morning: NT-385's qa-deep, NT-388's experimenter-maths, NT-365's implementer (about 05:53) and its
-    `qa` (PASS). Each item's BACKLOG line says what is committed.
+  - three QA agents: NT-369's qa-deep, NT-329's measurement (qa-deep, CPU only) and NT-389's `qa`.
+  - Finished this morning: NT-385's qa-deep; NT-388's and NT-398's experimenter-maths; NT-365's implementer and its
+    `qa` (PASS); NT-369's implementer-maths; NT-329's experimenter-maths (the GPU measurement); NT-389's implementer.
+    Each item's BACKLOG line says what is committed.
 - **Merged at the end of the night; CI is green on them (the CI line above):**
   - NT-354 (done): the probe trains on the GPU. It took two repairs, after a determinism kernel and then GPU memory; criterion
     5 passes on the GPU.
@@ -288,5 +293,5 @@ Not questions: the readings in D-073, D-074 and D-077 are the lead's, and the ow
    - NT-370: done (qa-deep PASS; D-083 keeps v2 the default);
    - NT-107's A/B (point 3), after NT-329, deterministic (D-082);
    - NT-336 and NT-355's timing after question G.
-3. **Lead:** review NT-329's measured band against today's defaults before any warning is acted on (QA estimates the
-   default's main LR may sit about 3× below the band's lower edge). The monitor file is decided: D-083 keeps v2.
+3. **Lead:** NT-329's band is reviewed (D-086: withheld; the main LR is 1.12× below the edge, within noise, not the 3×
+   QA estimated). Next: merge NT-369, NT-389 and close NT-329 as their QA reports; publish the hub with the cards.

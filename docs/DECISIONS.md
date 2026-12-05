@@ -99,6 +99,7 @@ that extend or partly replace an entry.
 | D-083 | Monitor thresholds v2 stay the trainer's default; v3 and v4 stay opt-in | lead (owner-revocable; by NT-370's pre-registered rule) | |
 | D-084 | Fast, bold and realistic experiments whose wins pay off materially | owner (the two tracks, the material line and the first experiments: lead's) | |
 | D-085 | The evening of 2026-12-04: our runs stay stopped; only architecture work or minimal CPU | owner (what counts as runs and as architecture work: lead's) | |
+| D-086 | The measured LR bands are withheld; the next band comes from lr_range_v3 with a noise rule | lead (owner-revocable) | |
 
 ## D-001 Stay on TensorFlow 2.10 / Keras 2 (owner, 2026-09-22)
 - **Context:** TF 2.10 is the last release with native Windows GPU support; the owner trains on a
@@ -1368,3 +1369,31 @@ that extend or partly replace an entry.
   3. "Minimal CPU" means git, docs and the hub page's build (seconds, under 1 GB).
   4. The pause ends when the Tashkent session reports the Visum run done or cancelled, or the owner says so.
 - **Consequence:** STATUS "In progress / blocked" (paused); NT-389.
+- **Note (2026-12-05, the lead):** the pause ended at 05:17, when the Tashkent session reported its run done (reading 4).
+  Its evening scenario stopped twice for memory and waits for the owner (STATUS question M).
+
+## D-086 The measured LR bands are withheld; the next band comes from lr_range_v3 with a noise rule (lead, 2026-12-05)
+- **Context:** NT-329's measurement (`runs/experiments/lr_range_v2/REPORT.md`): 9 range tests of today's defaults on the
+  screen layout, under the SPEC committed alone (5f6de772).
+  - The bands: main [0.00112, upper censored], indicator [0.0794, upper censored]. Today's main LR 1e-3 is below by a
+    factor of 1.12, the indicator LR 5e-3 by 15.9.
+  - The main edge is within its noise: 4 of 9 per-test edges are at or below 1e-3, the median's order-statistic interval
+    [0.000447, 0.00141] contains 1e-3, and one test's edge moved 2.5x across three identical runs.
+  - The indicator edge is confounded: the main group trains through the indicator sweep, the minima sit 1-6 steps below
+    the sweep's top, and the loss rises only 0.2-22% after them. v2's rule removes only a minimum exactly at the end.
+- **Decision (lead's):**
+  1. The measured file (6eb550a8, sha256 32a61e92e591415db181c4dc318d1bd5a93323ef65012528360adb8b8667fd2d) is not
+     activated. 3adb3bc3 restores the placeholder with a note; the measured file stays in git history as the
+     lr_range_v2 record and is never edited. The preflight's LR check keeps its note "no LR band measured yet".
+  2. The next band is `configs/lr_bands_v2.yaml`, from a lr_range_v3 SPEC committed alone before any run: an indicator
+     sweep with the main group frozen (or a stated interior margin), and a noise rule under which a warning fires only
+     when the evidence excludes the configured LR. NT-404.
+- **Why the lead decides this:**
+  - D-074 reading 1 makes the LR check advisory until its thresholds are calibrated.
+  - A warning on every default run that the measurement does not support teaches that the check can be ignored, and the
+    15.9x reading could push the indicator multiplier up with no evidence.
+  - **The owner may revoke it;** a revocation activates 6eb550a8's file as measured.
+- **Not claimed:** that today's LRs are right. The measurement neither supports nor refutes the indicator multiplier
+  (x5).
+- **Consequence:** NT-329's criteria 1 and 3 are measured (criterion 1 met: 79.9-97.5 s of GPU per test against 120 s);
+  NT-404.
