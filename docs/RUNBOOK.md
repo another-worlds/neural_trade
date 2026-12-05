@@ -804,17 +804,27 @@ retry; no run directory is created), else 0.
   - On the CPU with Grappler's arithmetic rewrite off, it trains the probe-off numbers bit for bit
     (`tests/test_probe_neutral_nt373.py`). The rewrite is off for a multi-series input: the trainer's setting
     (`utils.seeding.set_arithmetic_rewrite`), so the default network and the reference profile.
-  - With the rewrite on, every build rounds some float sums its own way. That is a close-only input, such as the
-    tiny profile, or TensorFlow's default in a script that never sets it. The probe's second forward pass in the
-    step's function also changes that rounding, from the first step and whether the probe fires or not. On the
-    default network this moved 42 of 162 weights by step 3 (QA's NT-354 check). Two probe-off builds also parted
-    within 4 steps in one setup. gru_attention's attention key biases have no gradient in exact arithmetic, and Adam
-    turns such rounding into steps of about the learning rate. So a probe-on run there is its own trajectory. On a
-    close-only input QA of NT-373 found probe-off rebuilds bit-identical, while the probe's presence alone moved the
-    trajectory from step 2: a systematic shift, not only rebuild noise.
+  - With the rewrite on, some float sums follow the executor's threads (NT-337, `runs/impl_logs/nt-337/`). That is a
+    close-only input, such as the tiny profile, or TensorFlow's default in a script that never sets it.
+    - **How.** The rewrite turns a chain of adds into one AddN. TensorFlow's CPU AddN reuses the buffer of the first
+      input that no other op still reads, and moves that input to the front. So the order of an AddN whose inputs are
+      also read elsewhere depends on which readers have already run. It changes from call to call within one build,
+      and more often under load.
+    - **Since NT-337** the objective's sums are pinned while the rewrite is on (`losses.functions._sum_in_order`): the
+      per-horizon and pair sums, the coherence penalty and `total`. `loss` and `val_loss` no longer flip.
+    - **Not pinned:** the direction metrics' sums. The `val_*`/`train_*` direction metrics of a close-only run can
+      still differ by an ULP.
+    - The probe's second forward pass in the step's function also changes how the rewrite rounds the step's other
+      sums, from the first step and whether the probe fires or not. On the default network this moved 42 of 162
+      weights by step 3 (QA's NT-354 check). Two probe-off builds also parted within 4 steps in one setup.
+      gru_attention's attention key biases have no gradient in exact arithmetic, and Adam turns such rounding into
+      steps of about the learning rate. So a probe-on run there is its own trajectory. On a close-only input QA of
+      NT-373 found probe-off rebuilds bit-identical, while the probe's presence alone moved the trajectory from step
+      2: a systematic shift, not only rebuild noise.
   - The NT-191 comparison ran on the tiny cell, which is close-only. With `DETERMINISTIC_GRU` on, its `loss`,
     every `val_*` epoch metric and every integer counter were bitwise equal with the probe on and off, and so were
-    its verdict fields. Every other numeric key (period/*, lambda_*, lr, grad_norm_*, contrib_*, the per-term training
+    its verdict fields. From NT-335 to NT-337 the test let `val_loss` differ by 4 ULP; it judges it bitwise again.
+    Every other numeric key (period/*, lambda_*, lr, grad_norm_*, contrib_*, the per-term training
     sums) agreed within 2 * 1.19e-7 * max(|x|, 1) (2 to 4 float32 ULP of x). One comparison saw `nll_loss` 1 ULP
     apart (5.028296947 off, 5.028297424 on), and a later probe-on run was bitwise equal to probe-off. That fits the
     rewrite's rounding (NT-373 saw rebuilds 1 ULP apart under it), but it was not shown for that cell.

@@ -23,6 +23,9 @@ ap.add_argument("out")
 ap.add_argument("which", choices=["close", "default"])
 ap.add_argument("--epochs", type=int, default=4)
 ap.add_argument("--seqs", type=int, default=2500)
+ap.add_argument("--rewrite-off", action="store_true",
+                help="force Grappler's arithmetic rewrite off for this run (a close-only cell trains as a "
+                     "multi-series one does): the option NT-337 reports to the lead, not adopted")
 a = ap.parse_args()
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "-1")
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
@@ -44,6 +47,18 @@ sp = np.abs(rng.normal(0.0, 15.0, size=c.shape[0]))
 pd.DataFrame({"datetime": pd.date_range("2025-10-11 02:30:00", periods=c.shape[0], freq="1min", tz="UTC"),
               "open": o, "high": np.maximum(o, c) + sp, "low": np.minimum(o, c) - sp, "close": c,
               "volume": rng.gamma(shape=2.0, scale=20.0, size=c.shape[0])}).to_csv(tmp / "bars.csv", index=False)
+if a.rewrite_off:
+    import tensorflow as tf
+
+    import neural_trade.training.trainer as _trainer
+    import neural_trade.utils.seeding as _seeding
+
+    def _off(config):
+        tf.config.optimizer.set_experimental_options({"arithmetic_optimization": False})
+        return False
+
+    _seeding.set_arithmetic_rewrite = _off
+    _trainer.set_arithmetic_rewrite = _off
 t0 = time.time()
 if a.which == "close":
     from neural_trade.experiments import stability as st
@@ -70,7 +85,8 @@ else:
     (row,) = RunStore(tmp / "runs").index.rows()
     rows = read_metrics(tmp / "runs" / row["run_dir"] / "metrics.jsonl")
 sps = [r.get("sec_per_step") for r in rows]
-out = {"which": a.which, "src": os.path.dirname(os.path.dirname(neural_trade.__file__)), "sec_per_step": sps,
+out = {"which": a.which, "rewrite_off_forced": a.rewrite_off,
+       "src": os.path.dirname(os.path.dirname(neural_trade.__file__)), "sec_per_step": sps,
        "n_steps": [r.get("n_steps") for r in rows], "median_2_on": statistics.median(sps[1:]) if len(sps) > 1 else None,
        "loss": [r.get("loss") for r in rows], "wall_s": round(time.time() - t0, 1)}
 json.dump(out, open(a.out, "w"), indent=1)
