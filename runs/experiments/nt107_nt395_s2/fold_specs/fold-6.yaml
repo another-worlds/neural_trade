@@ -1,0 +1,42 @@
+# nt107_nt395_s2 (D-072 funnel stage 2; NT-107 point (3) and NT-395): a 1-seed GPU screen of two switches on today's
+# default network (the D-073 hygiene bundle, configs/default.yaml), on the Binance timed layout of funnel_night_v1.
+# SPEC: runs/experiments/nt107_nt395_s2/SPEC.md (committed alone before any GPU time).
+#
+# Folds: funnel_night_v1's set A (its stage-2 set; acc_recheck_binance's fold starts shifted by 14,851 minutes), whose
+# OOS blocks have already been used for exploration, so the blocks no choice has used stay free for a stage 3. The
+# 10th entry is the original test-fold start and is never run. The folds are listed in a spread order; the driver runs
+# one fold at a time (all three arms) from per-fold copies of this file, and the budget rule of the SPEC may stop it
+# after any complete fold (at least 5).
+#
+# Fast path (D-082: screens stay fast): DETERMINISTIC_GRU is not set, so run-to-run noise is inside the differences.
+# All arms share today's learning rates (LR 1e-3, INDICATOR_LR_MULT 5); D-086 withheld the measured band.
+# CSV_PATH is absolute so the scenario runs from the pinned worktree.
+schema_version: 1
+name: nt107_nt395_s2
+description: "NT-107 (3) and NT-395, funnel stage 2: control vs WINDOW_NORMALIZER window_sigma vs INDICATOR_RATIO_FLOOR 1e-4 on the D-073 default, Binance set A folds, seed 0."
+base_config: D:/Разобрать/nt/nt_exp_s2/configs/default.yaml
+overrides:
+  CSV_PATH: D:/Разобрать/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv
+  FOLD_LAYOUT: timed
+  TRAIN_MINUTES: 43200
+  VAL_MINUTES: 30000
+  CAL_MINUTES: 30000
+  TEST_MINUTES: 14851
+  FOLD_STARTS: ["2025-10-27T16:46:00", "2025-11-27T15:19:00", "2025-12-28T13:52:00", "2026-01-28T12:25:00",
+                "2026-02-28T10:58:00", "2026-03-31T09:31:00", "2026-05-01T08:04:00", "2026-06-01T06:37:00",
+                "2026-07-02T05:10:00", "2026-07-22T20:12:00"]
+  N_FOLDS: 10
+  SHUFFLE_BUFFER: 0
+  BATCH_SIZE: 1024
+  EPOCHS: 14
+variants:
+  control: {}
+  window_sigma: {WINDOW_NORMALIZER: window_sigma}
+  ratio_floor: {INDICATOR_RATIO_FLOOR: 1.0e-4}
+folds: [-6]
+seeds: [0]
+strategy: {name: calibrated_quantile, params: {}}
+backtest: {}
+run:
+  calibrate: true
+  save_artifacts: true
