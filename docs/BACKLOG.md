@@ -439,6 +439,8 @@ changes).
 | [NT-407](#nt-407) | P2 | feature | implementer-maths | in-progress | lr-range: the other group frozen, an inference-mode curve and the v3 band rule; a band identity that survives new Config fields (NT-404's code) |
 | [NT-408](#nt-408) | P2 | research | experimenter-maths | todo | The Binance timed layout serves epoch 1-3 of 14 in every arm: each arm's LR there, before NT-107's stage 3 |
 | [NT-409](#nt-409) | P3 | polish | implementer | todo | The backtest's gross figures at a nonzero fee are not the zero-cost results: say so |
+| [NT-410](#nt-410) | P3 | bug | implementer-maths | todo | Close-only configs keep Grappler's arithmetic rewrite on: turn it off for every config, or pin the remaining sums (NT-337's findings) |
+| [NT-411](#nt-411) | P2 | bug | implementer-maths | todo | The engine test's two trainings of one scenario differ under load: cause not found (NT-337 criterion 4) |
 
 ## Items
 
@@ -5216,7 +5218,27 @@ changes).
 
 **`val_loss` takes one of two float32 values from process to process: fix the summation order of the validation total**
 
-- **status:** in-progress (2026-12-05 about 08:30): `implementer-maths` (Opus max) on `nt-337` from 86a43e8f, with the engine test under load added as criterion 4. Raised to P2 on 2026-12-05 by the lead because it recurs. Evidence 2026-12-05: the same test failed
+- **status:** in-progress (2026-12-05 about 14:20): implemented, **qa-deep running** on b6e3ca35 (`nt-337`, worktree
+  `D:/Разобрать/nt/nt_337`; implementer-maths 835k tokens, about 5 h 42 min; logs `runs/impl_logs/nt-337/`).
+  - **The cause, named:** with Grappler's arithmetic rewrite on (close-only inputs), add chains become `AddN`. TF 2.10's
+    CPU `AddN` reuses the buffer of the first input no other op still reads and moves it to the front, so the order
+    follows run-time scheduling. The node that flipped is the per-horizon direction-loss sum
+    (`ArithmeticOptimizer/AddOpsRewrite_add_141`), not `total`. In float64 from the logged contributions, `val_loss` is
+    188.7286460789619 in both states.
+  - **The fix:** every objective sum is pinned while the rewrite is on (`tf.math.cumsum(tf.stack(terms))[-1]`, equal to
+    the left-to-right chain bit for bit on the CPU in 600 random cases, values and gradients).
+    - 20 fresh processes and 500 in-process re-evaluations each give one value.
+    - The default (OHLCV) network's traced train and test graphs are identical op for op, and the golden run verifies
+      (wide record, 466 arrays).
+    - Close-only training numbers change, because their graph changed.
+    - Timing: 0.97-0.99 of the base per step (1.10 at epoch level, called noise).
+    - Suites on the branch: fast 4243 passed; slow 106 passed at `-n 3`; `-m stability` 48 passed.
+  - **Criterion 4 (the engine test under load) is met as written** (3 of 3 passes beside a fast suite), **but its cause
+    was not found**: that network runs with the rewrite off and has no reorderable `AddN`, so the passes are not
+    evidence of a fix. NT-411 tracks it.
+  - Findings filed: NT-410 (the rewrite's leftovers for close-only configs) and NT-411. The machine trap of 12:24 (the
+    slow suite at `-n 8` took the commit to 90 GB) is in RUNBOOK "Traps on this machine".
+  - Started 2026-12-05 about 08:30: `implementer-maths` (Opus max) on `nt-337` from 86a43e8f, with the engine test under load added as criterion 4. Raised to P2 on 2026-12-05 by the lead because it recurs. Evidence 2026-12-05: the same test failed
   once more in the slow suite at `-n 8` on df05b41b (the merge batch of NT-385 with NT-365; 1 failed, 105 passed; the
   index rows of the two trainings differ), and passed alone twice, with the preflight cache warm and with it empty
   (`NT_PREFLIGHT_CACHE` set to a fresh folder), so the cache is not the cause. Evidence 2026-12-04: `test_experiment_engine.py::test_a_real_scenario_trains_scores_and_resumes_through_the_cli` compares two trainings of one scenario. It failed once in the slow suite at -n 8 on fa61730e (`D:/Разобрать/nt/nt_qa/night_1204/slow_fa61730e.log`) and passed alone on 31c0c791 (`rerun_engine_test.log`); it passed in the slow suites on 03f3e033 and 5d45614d.
@@ -7560,6 +7582,59 @@ changes).
   gross and net and shows the difference at a nonzero fee. A rename only with every consumer listed (notebooks, desk,
   visualization).
 - **source:** nt107_nt395_s2 (2026-12-05).
+
+### NT-410
+
+**Close-only configs keep Grappler's arithmetic rewrite on: turn it off for every config, or pin the remaining sums (NT-337's findings)**
+
+- **status:** todo (filed 2026-12-05 by the lead, from NT-337's implementer)
+- **priority / type / role:** P3 / bug / implementer-maths; QA: qa-deep
+- **area:** `src/neural_trade/utils/seeding.py` (where the rewrite is set per configuration),
+  `src/neural_trade/metrics/tf_direction.py`, `src/neural_trade/training/lambda_calibration.py`, tests
+- **depends on:** NT-337
+- **why:** NT-337 pins the objective's sums under the rewrite, but other sums are still exposed:
+  - 12 reorderable `AddN` remain in the close-only test graph and 12 in the epoch-results graph
+    (`metrics/tf_direction.py`), so close-only direction metrics could still flip by one ULP (none did in 300
+    evaluations);
+  - `training/lambda_calibration.py` has its own unpinned `_sum_left` (no reorderable `AddN` was found in its graphs);
+  - the pinned sum's order on the GPU was not checked.
+  Turning the rewrite off for close-only configs, as for OHLCV, removes every such hazard. The measured train-step cost
+  is none: 0.99 of the base on the close-only cell (`runs/impl_logs/nt-337/timing/SUMMARY.log`). Close-only numbers
+  change, as NT-337's fix already changed them.
+- **acceptance:**
+  1. The rewrite is off for every configuration, which is the lead's preference and the implementer's recommendation.
+     Or, if the item shows a cost or a reason against it, the remaining sums are pinned as NT-337 pinned the
+     objective's.
+  2. No reorderable `AddN` in the close-only test, epoch-results and calibration graphs (NT-337's `find_addn.py` scan).
+  3. The default network's traced graphs are unchanged against the base, and the golden run verifies (wide record,
+     atol 0).
+  4. 20 fresh-process runs of the harness tiny cell give one value for every logged key.
+  5. D-018: interleaved timing on the close-only and default cells.
+  6. The item says which stored runs are close-only, since they no longer reproduce bit for bit.
+- **source:** NT-337's report (2026-12-05), "Found, not done" 1-3 and 6.
+
+### NT-411
+
+**The engine test's two trainings of one scenario differ under load: cause not found (NT-337 criterion 4)**
+
+- **status:** todo (filed 2026-12-05 by the lead; it recurs only under load)
+- **priority / type / role:** P2 / bug / implementer-maths (the training path's determinism, D-077); QA: qa-deep
+- **area:** to be named by the diagnosis; tests
+- **depends on:** NT-337
+- **why:** `tests/test_experiment_engine.py::test_a_real_scenario_trains_scores_and_resumes_through_the_cli` compares two
+  trainings of one scenario on the CPU. It failed in the slow suite at `-n 8` on fa61730e and on df05b41b, and passes
+  alone. NT-337 showed its network runs with the rewrite off and ruled out a reorderable `AddN` (GRU loop bodies
+  included), wall-clock logic (only tqdm reads the clock), runner threads, preflight state (subprocesses) and BLAS
+  threading (OpenBLAS, fixed thread count). So something else in the CPU training depends on scheduling under load,
+  and engine runs may not reproduce bit for bit on a loaded machine.
+- **acceptance:**
+  1. A reproduction under load that keeps both stores (`runs/impl_logs/nt-337/engine_repro.sh`), within the memory rule
+     (RUNBOOK "Traps on this machine": commit under 35 GB before a full suite).
+  2. `diff_stores.py` names the first quantity that differs (index rows, scores, per-epoch metrics), and the item names
+     the op or code path behind it.
+  3. A fix with a test that fails on the base under the same load, or a record of what was ruled out, for the lead to
+     decide.
+- **source:** NT-337's report (2026-12-05), criterion 4 and "Found, not done" 4.
 
 ## Done log
 

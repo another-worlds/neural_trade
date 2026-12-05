@@ -1652,6 +1652,19 @@ included.
     - at most two agents run TensorFlow work (suites, censuses, golden runs, training) at once;
     - before a full suite, a golden run or a census, an agent checks that the commit charge is under 45 GB and that
       C: has at least 10 GB free (`(Get-PSDrive C).Free/1GB` in PowerShell).
+  - **The 45 GB gate did not foresee the suite's own peak: C: at 0.2 GB twice more (2026-12-05).** Two agents at a time
+    and the 45 GB gate both held, and C: still fell to 0.2 GB free, at 10:34 and 12:24 local (NT-337's
+    `runs/impl_logs/nt-337/machine_state.log`):
+    - 10:34: commit 84.6 GB. A GPU scenario run held 19.4 GB of commit, a fast suite at `-n 8` held 8 workers of about
+      2.5 GB each, and a preflight maths subprocess held 4 GB.
+    - 12:24: a slow suite at `-n 8`, started when the gate read 43.2 GB, took the commit to 90 GB within 7 minutes,
+      beside the same kind of GPU run. Its agent stopped it at once.
+    - The gate reads the commit before a step, not the step's own peak: about 20 GB for the fast suite and about 40 GB
+      for the slow suite at `-n 8`, about 20 GB for one GPU training process, which also grows while it loads its data.
+    - **Since then:** start a full suite (fast or slow, `-n 8`) only when the commit is under **35 GB**, C: has at least
+      10 GB free and no other `pytest ... -n` run is on the machine. Run the slow suite at `-n 8` only when no GPU
+      training runs, otherwise at `-n 3`. An experimenter launches a GPU cell only while no full suite runs. The 45 GB
+      figure above still applies to a single census or golden run.
   - **A quiet window needs a gate that sees the job (2026-12-05).** During NT-329's GPU timing, another agent's fast suite
     ran for about 75 s. Its gate looked for processes matching `lr-range`, while the measurement ran in process under
     `runs/experiments/lr_range_v2/driver.py`, and a quoting bug made the failed query count as "none running". Gate a
