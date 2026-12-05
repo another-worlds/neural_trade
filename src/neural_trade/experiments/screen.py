@@ -973,11 +973,13 @@ def preflight_summary(record: Mapping[str, Any]) -> Dict[str, Any]:
     census = record.get("census") or {}
     effective = record.get("effective_config") or {}
     return {"mode": record.get("mode"), "ran": record.get("ran", True), "passed": record.get("passed"),
-            "census": {k: census[k] for k in ("status", "cached", "key", "knobs", "shared_from", "reason")
-                       if k in census},
+            "census": {k: census[k] for k in ("status", "cached", "key", "knobs", "shared_from", "reason",
+                                              "retried", "waited_for_lock") if k in census},
             "maths_skipped": record.get("maths_skipped"),
             "effective_fields": effective.get("checked_fields"), "warnings": record.get("warnings", 0),
-            "findings": list(record.get("findings") or []), "seconds": record.get("seconds")}
+            "findings": list(record.get("findings") or []), "seconds": record.get("seconds"),
+            # NT-365: present only when the machine (memory) stopped the census, so a row tells it from a finding
+            **({"infrastructure_error": True} if record.get("infrastructure_error") else {})}
 
 
 def _screen_preflight(cfg: Config, requested: Mapping[str, Any], model, optimizer_pair, callbacks,

@@ -1,0 +1,381 @@
+"""NT-365 and NT-381: a census that the machine kills (memory) is not a finding about the config.
+
+* The failures seen on this machine at the Windows commit limit (docs/RUNBOOK.md "Traps on this machine") are
+  classified as ``infrastructure_error``: a DLL load failure ("paging file too small"), the exit codes 3221225477 and
+  3221225725, ``ResourceExhaustedError`` and ``_ArrayMemoryError`` (also raised inside one knob's observation).
+* Such a subprocess is retried once after a short wait; if it fails again the run stops with a message that names the
+  machine, and ``preflight.json`` records it so.
+* A failed census is never cached and never served back (an entry cached before NT-365 included).
+* The processes that need one census key (a screen's shards) compute it once: the others wait on a lock file.
+* A real violation is still blocked.
+
+Every subprocess here is a fake (no TensorFlow model is built), so the file runs in seconds.
+"""
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from neural_trade.core.config import Config
+from neural_trade.training import preflight as pf
+
+DLL_TEXT = ("ImportError: DLL load failed while importing _pywrap_tensorflow_internal: "
+            "Файл подкачки слишком мал для завершения операции.")
+DLL_TEXT_EN = "ImportError: DLL load failed while importing _multiarray_umath: The paging file is too small"
+ARRAY_TEXT = ("numpy.core._exceptions._ArrayMemoryError: Unable to allocate 1.2 GiB for an array with shape "
+              "(1000, 160000) and data type float64")
+RESOURCE_TEXT = "tensorflow.python.framework.errors_impl.ResourceExhaustedError: OOM when allocating tensor"
+KNOBS = ["LAMBDA_POINT", "LR"]
+
+
+@pytest.fixture
+def cache(monkeypatch, tmp_path):
+    monkeypatch.delenv(pf.CENSUS_ENV, raising=False)
+    monkeypatch.setenv(pf.CACHE_ENV, str(tmp_path))
+    monkeypatch.setenv(pf.RETRY_WAIT_ENV, "0")
+    return tmp_path
+
+
+def _clean_part(fields=KNOBS):
+    return {"fields": {n: {"status": "effect"} for n in fields}, "findings": [], "knobs": len(fields), "seconds": 0.1,
+            "used_fields": list(fields), "seed": pf.CENSUS_SEED, "batch": 12}
+
+
+def _fake_popen(plan, started):
+    """A Popen stand-in: ``plan(n)`` gives the n-th launch's (returncode, stderr, output dict or None)."""
+    class _Fake:
+        def __init__(self, cmd, **kw):
+            started.append(cmd)
+            self.returncode, self._err, data = plan(len(started))
+            if data is not None:
+                Path(cmd[5]).write_text(json.dumps(data), encoding="utf-8")
+
+        def communicate(self, timeout=None):
+            return "", self._err
+
+        def kill(self):
+            pass
+    return _Fake
+
+
+# ------------------------------------------------------------------------------------------- the classification
+@pytest.mark.parametrize("rc, text", [(1, DLL_TEXT), (1, DLL_TEXT_EN), (3221225477, ""), (3221225725, ""),
+                                      (-1073741819, ""), (1, ARRAY_TEXT), (1, RESOURCE_TEXT),
+                                      (None, "ResourceExhaustedError: OOM when allocating tensor")])
+def test_the_machines_failures_are_classified_apart_from_a_finding(rc, text):
+    assert pf.is_infrastructure_failure(rc, text)
+
+
+@pytest.mark.parametrize("rc, text", [(3, "boom"), (1, "ValueError: LOOKBACK must be positive"), (0, ""),
+                                      (1, "KeyError: 'LAMBDA_FOO'")])
+def test_an_ordinary_failure_is_not_the_machines(rc, text):
+    assert not pf.is_infrastructure_failure(rc, text)
+
+
+def test_exceptions_raised_in_a_knob_are_classified_by_type():
+    import numpy as np
+    from tensorflow.python.framework import errors
+
+    array_error = np.core._exceptions._ArrayMemoryError((10 ** 6, 10 ** 6), np.dtype("float64"))
+    assert pf.is_infrastructure_exception(array_error)
+    assert pf.is_infrastructure_exception(errors.ResourceExhaustedError(None, None, "OOM when allocating"))
+    assert pf.is_infrastructure_exception(MemoryError())
+    assert not pf.is_infrastructure_exception(ValueError("a real defect"))
+    assert not pf.is_infrastructure_exception(RuntimeError("shapes do not match"))
+
+
+# ------------------------------------------------------------------------------- inside one knob (in process)
+def _census_with_knob_error(monkeypatch, exc_factory, step_error=None):
+    class _FakeCensus:
+        def __init__(self, cfg, batch=12, step=True):
+            self.reads, self.loss_reads, self.opt_reads, self.step_reads = set(), set(), set(), set()
+            self.seed, self.step_error = pf.CENSUS_SEED, step_error
+
+        def knob(self, spec):
+            if spec.name == "LR":
+                raise exc_factory()
+            return {"status": "effect"}
+
+    monkeypatch.setattr(pf, "_Census", _FakeCensus)
+    monkeypatch.setattr("neural_trade.registries.load_all", lambda *a, **k: None)
+    return pf.census(Config(), fields=KNOBS)
+
+
+def test_a_resource_exhausted_error_in_a_knob_is_the_machines(monkeypatch):
+    from tensorflow.python.framework import errors
+
+    res = _census_with_knob_error(monkeypatch, lambda: errors.ResourceExhaustedError(None, None, "OOM"))
+    assert [(f["kind"], f["field"]) for f in res["findings"]] == [(pf.INFRA_KIND, "LR")]
+    assert "not because of the config" in res["findings"][0]["message"]
+    assert res["fields"]["LR"]["status"] == pf.INFRA_KIND and res["fields"]["LAMBDA_POINT"]["status"] == "effect"
+
+
+def test_an_array_memory_error_in_a_knob_is_the_machines(monkeypatch):
+    import numpy as np
+
+    res = _census_with_knob_error(
+        monkeypatch, lambda: np.core._exceptions._ArrayMemoryError((10 ** 6, 10 ** 6), np.dtype("float64")))
+    assert [(f["kind"], f["field"]) for f in res["findings"]] == [(pf.INFRA_KIND, "LR")]
+
+
+def test_a_real_exception_in_a_knob_stays_a_census_error(monkeypatch):
+    res = _census_with_knob_error(monkeypatch, lambda: ValueError("a real defect"))
+    assert [(f["kind"], f["field"]) for f in res["findings"]] == [("census_error", "LR")]
+
+
+def test_a_training_step_killed_for_memory_is_the_machines(monkeypatch):
+    res = _census_with_knob_error(monkeypatch, lambda: ValueError("x"),
+                                  step_error="ResourceExhaustedError: OOM when allocating tensor")
+    kinds = {f["field"]: f["kind"] for f in res["findings"]}
+    assert kinds == {"(train_step)": pf.INFRA_KIND, "LR": "census_error"}
+
+
+# ----------------------------------------------------------------------------- the retry of a census subprocess
+@pytest.mark.parametrize("first", [
+    (1, DLL_TEXT, None),
+    (3221225477, "", None),
+    (3221225725, "", None),
+    (1, ARRAY_TEXT, None),
+    (1, RESOURCE_TEXT, None),
+    # the subprocess finished, but a knob inside it ran out of memory (an in-process ResourceExhaustedError)
+    (0, "", {**_clean_part(), "findings": [{"kind": pf.INFRA_KIND, "field": "LR", "level": "violation",
+                                            "message": "LR: ... ResourceExhaustedError('OOM')"}]}),
+], ids=["dll", "0xC0000005", "0xC00000FD", "array_memory", "resource_exhausted", "knob_resource_exhausted"])
+def test_a_machine_failure_is_retried_once_and_a_pass_on_the_retry_is_a_pass(cache, monkeypatch, first):
+    started = []
+    monkeypatch.setattr(pf.subprocess, "Popen",
+                        _fake_popen(lambda n: first if n == 1 else (0, "", _clean_part()), started))
+    res = pf.run_census(Config(), fields=KNOBS, workers=1)
+    assert len(started) == 2, "one attempt and one retry"
+    assert res["status"] == "done" and res["findings"] == [] and res["retried"] is True
+    assert sorted(res["fields"]) == sorted(KNOBS)
+    again = pf.run_census(Config(), fields=KNOBS, workers=1)    # the good result is cached
+    assert again["cached"] is True and len(started) == 2
+
+
+def test_only_the_failed_shard_runs_again(cache, monkeypatch):
+    started = []
+
+    def plan(n):
+        if n == 2:    # shard 2 of 2 dies on its first attempt
+            return 3221225477, "", None
+        return 0, "", _clean_part(["LR"] if n == 1 else ["LAMBDA_POINT"])
+
+    monkeypatch.setattr(pf.subprocess, "Popen", _fake_popen(plan, started))
+    res = pf.run_census(Config(), fields=KNOBS, workers=2)
+    assert [c[c.index("--shard") + 1] for c in started] == ["0", "1", "1"]
+    assert res["status"] == "done" and sorted(res["fields"]) == sorted(KNOBS)
+
+
+@pytest.mark.parametrize("fail", [(1, DLL_TEXT, None), (3221225477, "", None), (3221225725, "", None),
+                                  (1, ARRAY_TEXT, None), (1, RESOURCE_TEXT, None)],
+                         ids=["dll", "0xC0000005", "0xC00000FD", "array_memory", "resource_exhausted"])
+def test_a_persistent_machine_failure_says_so_and_is_never_cached(cache, monkeypatch, fail):
+    started = []
+    monkeypatch.setattr(pf.subprocess, "Popen", _fake_popen(lambda n: fail, started))
+    res = pf.run_census(Config(), fields=KNOBS, workers=1)
+    assert len(started) == 2
+    assert res["status"] == "infrastructure_error" and res["retried"] is True
+    assert res["reason"].startswith("the machine, not the config")
+    assert [f["kind"] for f in res["findings"]] == [pf.INFRA_KIND]
+    assert "not because of the config" in res["findings"][0]["message"]
+    assert not list(cache.glob("*.json")), "a failed census is never cached"
+    pf.run_census(Config(), fields=KNOBS, workers=1)
+    assert len(started) == 4, "the next run computes it again"
+
+
+def test_an_ordinary_subprocess_failure_is_not_retried(cache, monkeypatch):
+    started = []
+    monkeypatch.setattr(pf.subprocess, "Popen", _fake_popen(lambda n: (3, "boom", None), started))
+    res = pf.run_census(Config(), fields=KNOBS, workers=1)
+    assert len(started) == 1 and res["status"] == "error" and res["retried"] is False
+    assert [f["kind"] for f in res["findings"]] == ["census_error"]
+
+
+def test_a_process_windows_cannot_start_for_the_paging_file_is_the_machines(cache, monkeypatch):
+    calls = []
+
+    def popen(cmd, **kw):
+        calls.append(cmd)
+        raise OSError(22, "The paging file is too small for this operation to complete")
+
+    monkeypatch.setattr(pf.subprocess, "Popen", popen)
+    res = pf.run_census(Config(), fields=KNOBS, workers=1)
+    assert len(calls) == 2 and res["status"] == "infrastructure_error"
+
+
+# ------------------------------------------------------------------------------------------------- the cache
+def test_a_census_error_cached_before_nt365_is_not_served(cache, monkeypatch):
+    """NT-381: an in-process knob exception (a memory failure before NT-365 was a census_error) was cached under the
+    configuration's exact key for up to 30 days, so the configuration stayed blocked. It is computed again now."""
+    cfg = Config()
+    (cache / f"{pf.census_exact_key(cfg, KNOBS)}.json").write_text(json.dumps(
+        {**_clean_part(), "findings": [{"kind": "census_error", "field": "LR", "level": "violation",
+                                        "message": "LR: the census could not observe it: ResourceExhaustedError()"}],
+         "continuous_values": {}}), encoding="utf-8")
+    started = []
+    monkeypatch.setattr(pf.subprocess, "Popen", _fake_popen(lambda n: (0, "", _clean_part()), started))
+    res = pf.run_census(cfg, fields=KNOBS, workers=1)
+    assert len(started) == 1 and res["status"] == "done" and res["findings"] == []
+    assert pf.run_census(cfg, fields=KNOBS, workers=1)["cached"] is True     # the clean result replaced it
+
+
+def test_a_failed_entry_is_never_written(tmp_path):
+    for kind in ("census_error", pf.INFRA_KIND):
+        pf._cache_write(tmp_path / f"{kind}.json", {"findings": [{"kind": kind}]})
+    assert not list(tmp_path.glob("*.json"))
+    pf._cache_write(tmp_path / "ok.json", {"findings": [{"kind": "no_effect"}]})   # a real finding stays cached
+    assert [p.name for p in tmp_path.glob("*.json")] == ["ok.json"]
+
+
+def test_a_real_finding_is_still_cached_and_served(cache, monkeypatch):
+    finding = {"kind": "no_effect", "field": "LR", "level": "violation", "message": "LR: no effect"}
+    started = []
+    monkeypatch.setattr(pf.subprocess, "Popen",
+                        _fake_popen(lambda n: (0, "", {**_clean_part(), "findings": [finding]}), started))
+    first = pf.run_census(Config(), fields=KNOBS, workers=1)
+    second = pf.run_census(Config(), fields=KNOBS, workers=1)
+    assert len(started) == 1 and second["cached"] is True
+    assert first["findings"] == second["findings"] == [finding]
+
+
+# ------------------------------------------------------------------------------------------------- the gate
+def _gate_with_census(monkeypatch, tmp_path, census_result, mode="block"):
+    monkeypatch.setattr(pf, "run_census", lambda *a, **k: census_result)
+    monkeypatch.setattr(pf, "check_effective", lambda *a, **k: {"findings": [], "checked_fields": 0,
+                                                                "live_fields": 0, "fields": {}})
+    cfg = Config().copy(PREFLIGHT=mode)
+    ctx = SimpleNamespace(run_dir=tmp_path)
+    return cfg, ctx
+
+
+def test_a_persistent_machine_failure_stops_the_run_naming_the_machine(cache, monkeypatch, tmp_path):
+    started = []
+    monkeypatch.setattr(pf.subprocess, "Popen", _fake_popen(lambda n: (3221225477, "", None), started))
+    census_result = pf.run_census(Config(), fields=KNOBS, workers=1)
+    run_dir = tmp_path / "run"
+    run_dir.mkdir()
+    cfg, ctx = _gate_with_census(monkeypatch, run_dir, census_result)
+    with pytest.raises(pf.PreflightError) as err:
+        pf.gate(cfg, pf.requested_of(cfg), None, None, run_context=ctx)
+    assert "MACHINE, not the config" in str(err.value)
+    rec = json.loads((run_dir / "preflight.json").read_text(encoding="utf-8"))
+    assert rec["infrastructure_error"] is True and "the machine, not the config" in rec["infrastructure_reason"]
+    assert rec["census"]["status"] == "infrastructure_error" and rec["passed"] is False
+    assert [f["kind"] for f in rec["findings"] if f["level"] == "violation"] == [pf.INFRA_KIND]
+
+
+def test_a_real_violation_is_still_blocked_and_is_not_called_the_machine(monkeypatch, tmp_path):
+    finding = {"kind": "no_effect", "field": "LR", "level": "violation", "message": "LR: no effect"}
+    cfg, ctx = _gate_with_census(monkeypatch, tmp_path, {"status": "done", "findings": [finding], "fields": {}})
+    with pytest.raises(pf.PreflightError) as err:
+        pf.gate(cfg, pf.requested_of(cfg), None, None, run_context=ctx)
+    assert "MACHINE" not in str(err.value) and "1 violation(s)" in str(err.value)
+    rec = json.loads((tmp_path / "preflight.json").read_text(encoding="utf-8"))
+    assert rec["infrastructure_error"] is False and "infrastructure_reason" not in rec
+
+
+def test_a_real_violation_beside_a_machine_failure_is_named_as_both(monkeypatch, tmp_path):
+    findings = [{"kind": "no_effect", "field": "LR", "level": "violation", "message": "LR: no effect"},
+                {"kind": pf.INFRA_KIND, "field": "(census)", "level": "violation", "message": "memory"}]
+    cfg, ctx = _gate_with_census(monkeypatch, tmp_path, {"status": "done", "findings": findings, "fields": {}})
+    with pytest.raises(pf.PreflightError) as err:
+        pf.gate(cfg, pf.requested_of(cfg), None, None, run_context=ctx)
+    assert "2 violation(s) (1 of them the machine, not the config)" in str(err.value)
+
+
+def test_a_machine_failure_under_warn_trains_and_is_recorded(monkeypatch, tmp_path):
+    findings = [{"kind": pf.INFRA_KIND, "field": "(census)", "level": "violation", "message": "memory"}]
+    cfg, ctx = _gate_with_census(monkeypatch, tmp_path, {"status": "infrastructure_error", "findings": findings,
+                                                         "fields": {}}, mode="warn")
+    rec = pf.gate(cfg, pf.requested_of(cfg), None, None, run_context=ctx)
+    assert rec["passed"] is False and rec["infrastructure_error"] is True
+
+
+def test_the_screen_row_tells_the_machine_from_a_finding():
+    from neural_trade.experiments.screen import preflight_summary
+
+    row = preflight_summary({"mode": "block", "passed": False, "infrastructure_error": True,
+                             "census": {"status": "infrastructure_error", "retried": True, "reason": "the machine"}})
+    assert row["infrastructure_error"] is True and row["census"]["retried"] is True
+    assert "infrastructure_error" not in preflight_summary({"mode": "block", "passed": True})
+
+
+# ----------------------------------------------------------------------------------- one census per key (NT-381)
+def test_two_callers_of_one_key_compute_one_census(cache, monkeypatch):
+    """The shards of a screen: the second caller waits on the lock of the key and is served what the first wrote."""
+    started = []
+
+    class _Slow:
+        def __init__(self, cmd, **kw):
+            started.append(cmd)
+            self.returncode, self._out = 0, cmd[5]
+
+        def communicate(self, timeout=None):
+            time.sleep(1.5)
+            Path(self._out).write_text(json.dumps(_clean_part()), encoding="utf-8")
+            return "", ""
+
+    monkeypatch.setattr(pf.subprocess, "Popen", _Slow)
+    results = []
+    first = threading.Thread(target=lambda: results.append(pf.run_census(Config(), fields=KNOBS, workers=1)))
+    first.start()
+    deadline = time.time() + 10
+    while not list(cache.glob("*.lock")) and time.time() < deadline:
+        time.sleep(0.05)
+    assert list(cache.glob("*.lock")), "the first caller holds the key's lock while it computes"
+    second = pf.run_census(Config().copy(LR=Config().LR * 3), fields=KNOBS, workers=1)  # a sweep's other value
+    first.join()
+    assert len(started) == 1, "one census for the key"
+    assert second["waited_for_lock"] is True and second["cached"] is True and "shared_from" in second
+    assert results[0]["status"] == "done" and not list(cache.glob("*.lock")), "the lock is released"
+
+
+def test_the_lock_waits_for_another_process(tmp_path):
+    lock = tmp_path / "k.lock"
+    holder = subprocess.Popen([sys.executable, "-c", (
+        "import json, os, sys, time; p = sys.argv[1]; "
+        "fd = os.open(p, os.O_CREAT | os.O_EXCL | os.O_WRONLY); "
+        "os.write(fd, json.dumps({'pid': os.getpid()}).encode()); os.close(fd); "
+        "time.sleep(2.0); os.unlink(p)"), str(lock)])
+    try:
+        deadline = time.time() + 20
+        while not lock.exists() and time.time() < deadline:
+            time.sleep(0.05)
+        assert lock.exists()
+        t0 = time.time()
+        with pf._CensusLock(lock, stale_after=600) as held:
+            waited = time.time() - t0
+            assert held.held and held.waited and lock.exists()
+        assert waited > 0.3 and not lock.exists()
+    finally:
+        holder.wait(timeout=30)
+
+
+def test_a_lock_whose_holder_died_is_taken_over_at_once(tmp_path):
+    dead = subprocess.Popen([sys.executable, "-c", "pass"])
+    dead.wait()
+    lock = tmp_path / "k.lock"
+    lock.write_text(json.dumps({"pid": dead.pid}), encoding="utf-8")
+    t0 = time.time()
+    with pf._CensusLock(lock, stale_after=600) as held:
+        assert held.held and not held.waited
+    assert time.time() - t0 < 5
+
+
+def test_a_lock_older_than_its_limit_is_taken_over(tmp_path):
+    import os
+
+    lock = tmp_path / "k.lock"
+    lock.write_text(json.dumps({"pid": os.getpid()}), encoding="utf-8")   # alive, but hung for too long
+    old = time.time() - 3600
+    os.utime(lock, (old, old))
+    with pf._CensusLock(lock, stale_after=600) as held:
+        assert held.held

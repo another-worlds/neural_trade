@@ -578,7 +578,8 @@ engine above (`scenario run`'s scoring is untouched; a change here never touches
   and the callbacks): the effective-configuration check (in a reused-graph group it checks the per-trial reset, since the
   group's model holds the trial's own Config) and the knob census, which the trials of a screen share (its cache key keeps
   only each continuous knob's zero or non-zero state, and leaves out `SEED` and `DATA_END`), so a screen pays about one
-  cold census (about 20 s at the reference config) per structural group. The mathematics at initialisation (NT-326) are
+  cold census (about 20 s at the reference config) per structural group; shards of one screen compute it once, the
+  others wait on its lock (NT-381). The mathematics at initialisation (NT-326) are
   not run: they are measured at each configuration's exact values, about 25-35 s at the reference config, about a trial's
   own training time (`experiments.screen.SCREEN_MATHS_SKIPPED`, in every row). The row's `preflight` holds the mode, the
   verdict, the census's status and cache state, `maths_skipped`, every finding and the seconds. Under `PREFLIGHT: block`
@@ -1162,6 +1163,27 @@ wall time is that of the maths. The effective-config check costs a few milliseco
 `NT_PREFLIGHT_CENSUS=skip` skips the census; `tests/conftest.py` sets it for the suite (about 25 s per distinct config
 otherwise), and the file then says `census.status: skipped`, which the comparator refuses.
 
+**When the machine kills the census (NT-365, NT-381).** At the memory commit limit ("Traps on this machine") a census
+subprocess can die, or a knob inside it can raise. These count as the machine's, not the config's
+(`preflight.is_infrastructure_failure`): a DLL load failure ("paging file too small", Файл подкачки слишком мал), the exit
+codes 3221225477 (0xC0000005) or 3221225725 (0xC00000FD), `ResourceExhaustedError`, `_ArrayMemoryError` or another
+`MemoryError`, and a process Windows cannot start for the paging file. Inside a knob they become an
+`infrastructure_error` finding instead of a `census_error`.
+- Each such subprocess is retried once after `NT_PREFLIGHT_RETRY_WAIT` seconds (default 20); only the failed ones run
+  again, and a result that passes on its retry carries `census.retried: true`.
+- If it fails again, `census.status` is `infrastructure_error`, the findings have kind `infrastructure_error`, and
+  `preflight.json` has `infrastructure_error: true` with `infrastructure_reason`. Under `block` the run stops with
+  "preflight could not run before training: this is the MACHINE, not the config"; re-run it when memory is free. A
+  screen row carries `preflight.infrastructure_error: true`.
+- Any other subprocess failure (a timeout, an ordinary exception) stays a `census_error` and is not retried.
+- A census with a `census_error` or `infrastructure_error` is never cached, and such an entry is never served (entries
+  cached before NT-365 included), so a past memory failure does not keep a configuration blocked.
+- **One census per key across processes.** A census that must be computed runs under a lock file `<key>.lock` in the
+  cache folder (`preflight._CensusLock`). Another process that needs the same key, such as another shard of a screen
+  (`--shard i/N`), waits for it and then reads what it cached (`census.waited_for_lock: true`), so the shards do not
+  start their own census subprocesses side by side. A lock whose holder process died, or older than twice the census
+  timeout, is taken over. If the holder's census failed, it cached nothing and the waiter computes its own.
+
 **Checking a config by hand.**
 `PYTHONPATH=<checkout>/src python -m neural_trade.training.preflight --census configs/default.yaml [--no-cache]` prints the
 census as JSON and exits 1 on a finding. `tests/test_preflight_configs.py` (slow) runs it for `configs/default.yaml`,
@@ -1539,7 +1561,9 @@ included.
   - With several agents running at once, the limit was hit. The failures were `ResourceExhaustedError` or
     `_ArrayMemoryError`, "paging file too small" (Файл подкачки слишком мал) at DLL load, and exit codes 3221225477
     (0xC0000005) or 3221225725 (0xC00000FD) from census subprocesses.
-  - Such a failure is infrastructure, not a result: re-run the test alone.
+  - Such a failure is infrastructure, not a result: re-run the test alone. The training preflight classifies these
+    failures itself, retries the census once and never caches them (NT-365, NT-381; "When the machine kills the
+    census").
   - Before a suite, check the commit charge: `$o=Get-CimInstance Win32_OperatingSystem;
     ($o.TotalVirtualMemorySize-$o.FreeVirtualMemory)/1MB` gives GB used.
   - Under load, run the census tests apart from the suite at `-n 2`.

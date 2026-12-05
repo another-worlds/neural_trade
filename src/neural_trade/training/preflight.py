@@ -28,7 +28,9 @@ run directory (``docs/RUNBOOK.md`` "Preflight: reading preflight.json").
    of the packages it exercises and the TF version: under the exact values (the configuration's own result), and,
    when it has no finding, also with each continuous knob reduced to its zero or non-zero state, so the
    configurations of a sweep share one clean census (NT-338) while a finding never passes from one configuration to
-   another (:func:`run_census`). The census also runs one ``train_step`` and one
+   another (:func:`run_census`). A census the machine kills (memory: NT-365) is an ``infrastructure_error``, retried
+   once and never cached, and the processes that need one key (a screen's shards) compute it once under a lock file
+   (NT-381). The census also runs one ``train_step`` and one
    ``test_step`` of its base model (weights restored afterwards) under a recording Config, so the fields it reports
    as used (the rows of check 1) include those only the training step reads.
 3. **The mathematics at initialisation** (NT-326, ``training/preflight_maths.py``): two more CPU subprocesses next to
@@ -121,6 +123,59 @@ class Finding:
     def to_dict(self) -> Dict[str, Any]:
         return {"kind": self.kind, "field": self.field, "level": self.level, "message": self.message,
                 **({"detail": self.detail} if self.detail else {})}
+
+
+# ------------------------------------------------------------------------------------ the machine, not the config
+#: NT-365: the finding kind of a census that could not run because the machine ran out of a resource (memory: the
+#: Windows commit limit, docs/RUNBOOK.md "Traps on this machine"). It says nothing about the configuration: it is
+#: retried once, never cached, and a persistent one stops the run with a message that names the machine.
+INFRA_KIND = "infrastructure_error"
+#: exit codes of a census subprocess killed by the machine: 0xC0000005 (access violation) and 0xC00000FD (stack
+#: overflow), seen when the commit limit is hit; the signed forms are what a 32-bit view of the code gives
+INFRA_EXIT_CODES = frozenset({3221225477, 3221225725, -1073741819, -1073741571})
+#: text of an error the machine causes, in a subprocess's stderr or an exception's type and message
+INFRA_MARKERS = ("DLL load failed", "paging file is too small", "paging file too small", "Файл подкачки слишком мал",
+                 "ResourceExhaustedError", "_ArrayMemoryError", "MemoryError", "OOM when allocating")
+#: seconds before the one retry of a census subprocess that failed for the machine (NT_PREFLIGHT_RETRY_WAIT)
+RETRY_WAIT_ENV = "NT_PREFLIGHT_RETRY_WAIT"
+RETRY_WAIT_S = 20.0
+
+
+def is_infrastructure_failure(returncode: Optional[int] = None, text: str = "") -> bool:
+    """True when a census subprocess's exit code or its output (or an exception's ``type: message``) says the machine
+    failed it, not the configuration (NT-365): a DLL load failure (Windows' "paging file too small" at import), an
+    exit code 3221225477 or 3221225725, or ``ResourceExhaustedError`` / ``_ArrayMemoryError`` / ``MemoryError``."""
+    if returncode is not None and int(returncode) in INFRA_EXIT_CODES:
+        return True
+    text = text or ""
+    return any(marker in text for marker in INFRA_MARKERS)
+
+
+def is_infrastructure_exception(exc: BaseException) -> bool:
+    """:func:`is_infrastructure_failure` for an exception raised in this process (a knob's observation): a
+    ``MemoryError`` (numpy's ``_ArrayMemoryError`` included), TensorFlow's ``ResourceExhaustedError``, or a message that
+    names the machine."""
+    if isinstance(exc, MemoryError):
+        return True
+    names = " ".join(c.__name__ for c in type(exc).__mro__)
+    return is_infrastructure_failure(None, f"{names}: {exc}")
+
+
+def _retry_wait() -> float:
+    try:
+        return max(0.0, float(os.environ[RETRY_WAIT_ENV]))
+    except (KeyError, ValueError):
+        return RETRY_WAIT_S
+
+
+def servable(entry: Optional[Mapping[str, Any]]) -> bool:
+    """Whether a cache entry may be served (NT-381): never one that holds a ``census_error`` or an
+    ``infrastructure_error`` finding, so a census that failed (for the machine, or an exception a later code fixes) is
+    computed again instead of blocking its configuration for the cache's 30 days. Entries cached before NT-365 that
+    hold a memory failure as a ``census_error`` are refused by the same rule."""
+    if entry is None:
+        return False
+    return not any(f.get("kind") in ("census_error", INFRA_KIND) for f in entry.get("findings") or [])
 
 
 # ------------------------------------------------------------------------------------ write tracing
@@ -951,8 +1006,12 @@ def census(cfg: Config, *, fields: Optional[Sequence[str]] = None, batch: int = 
     rows: Dict[str, Any] = {}
     findings: List[Finding] = []
     if c.step_error is not None:  # (shard 0 only runs the step) the rows would miss what only the training step reads: never a silent pass
-        findings.append(Finding("census_error", "(train_step)", "the census could not run one training step on its "
-                                f"batch, so the fields only the step reads are unknown: {c.step_error}"))
+        machine = is_infrastructure_failure(None, c.step_error)
+        findings.append(Finding(INFRA_KIND if machine else "census_error", "(train_step)",
+                                "the census could not run one training step on its batch, so the fields only the "
+                                f"step reads are unknown: {c.step_error}"
+                                + (" (the machine ran out of memory, not a finding about the config)" if machine
+                                   else "")))
     for name in names:
         spec = specs[name]
         try:
@@ -960,7 +1019,12 @@ def census(cfg: Config, *, fields: Optional[Sequence[str]] = None, batch: int = 
         except Exception as exc:  # a knob the census cannot observe is a finding, never a silent pass
             logger.exception("preflight census failed on %s", name)
             row = {"status": "error", "reason": f"{type(exc).__name__}: {exc}"}
-            findings.append(Finding("census_error", name, f"{name}: the census could not observe it: {exc!r}"))
+            if is_infrastructure_exception(exc):   # NT-365: the machine, not the config (run_census retries it)
+                row["status"] = INFRA_KIND
+                findings.append(Finding(INFRA_KIND, name, f"{name}: the census could not observe it because the "
+                                        f"machine ran out of memory, not because of the config: {exc!r}"))
+            else:
+                findings.append(Finding("census_error", name, f"{name}: the census could not observe it: {exc!r}"))
         rows[name] = row
         if row["status"] == "no_effect":
             what = (f"moving it from {row['value']!r} to {row['moved_to']!r} changes no initial loss term, no loss "
@@ -1165,14 +1229,152 @@ def _cache_read(path: Path) -> Optional[Dict[str, Any]]:
 
 def _cache_write(path: Path, entry: Mapping[str, Any]) -> None:
     """Write a cache entry atomically, then prune the folder (telemetry: never raises)."""
+    if not servable(entry):    # NT-381: a failed census is never cached (and never served: _lookup)
+        return
     try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tmp_path = path.with_suffix(f".{os.getpid()}.tmp")
-        tmp_path.write_text(json.dumps(entry, default=str), encoding="utf-8")
-        os.replace(tmp_path, path)
+        from neural_trade.utils.atomic import atomic_write_text
+        atomic_write_text(path, json.dumps(entry, default=str))   # retried while a reader holds it (Windows)
         prune_cache(path.parent)
     except OSError:
         logger.warning("could not write the preflight cache entry %s", path, exc_info=True)
+
+
+# ------------------------------------------------------------------------------------ one census per key (NT-381)
+#: seconds between two looks at a lock another process holds
+LOCK_POLL_S = 0.5
+
+
+def _pid_alive(pid: int) -> bool:
+    """Whether process ``pid`` still runs (a lock whose holder died is taken over at once). Never signals it."""
+    if pid <= 0:
+        return False
+    if os.name == "nt":
+        import ctypes
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        handle = kernel32.OpenProcess(0x1000, False, int(pid))   # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return ctypes.get_last_error() == 5                   # access denied: it exists
+        try:
+            code = ctypes.c_ulong()
+            if not kernel32.GetExitCodeProcess(handle, ctypes.byref(code)):
+                return True
+            return code.value == 259                              # STILL_ACTIVE
+        finally:
+            kernel32.CloseHandle(handle)
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def _lock_is_stale(path: Path, stale_after: float) -> bool:
+    """A lock is stale when its holder process no longer runs, or it is older than ``stale_after`` seconds (a hung
+    holder). An unreadable lock (being written) is not stale until it is old."""
+    try:
+        age = time.time() - path.stat().st_mtime
+    except OSError:
+        return False                       # gone: the next attempt takes it
+    if age > stale_after:
+        return True
+    try:
+        pid = int(json.loads(path.read_text(encoding="utf-8")).get("pid", 0))
+    except (OSError, ValueError, AttributeError):
+        return False
+    return not _pid_alive(pid)
+
+
+class _CensusLock:
+    """An exclusive lock file ``<cache>/<key>.lock`` (created with ``O_EXCL``, which is atomic on Windows as on POSIX),
+    so that the processes that need the census of one key (the shards of a screen, NT-381) compute it once: the
+    others wait, then read the cache the holder wrote. A lock whose holder died or that is older than
+    ``stale_after`` is taken over. ``waited`` says whether another process held it. If the folder cannot hold a lock
+    (an OSError other than "exists"), the census runs without one, as before NT-381: a lock never blocks a run.
+    Two waiters that take over one stale lock at the same moment may both compute: the cost of before, not an error."""
+
+    def __init__(self, path: Path, stale_after: float):
+        self.path, self.stale_after = Path(path), float(stale_after)
+        self.held = False
+        self.waited = False
+
+    def __enter__(self) -> "_CensusLock":
+        while True:
+            try:
+                self.path.parent.mkdir(parents=True, exist_ok=True)
+                fd = os.open(str(self.path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            except FileExistsError:
+                if _lock_is_stale(self.path, self.stale_after):
+                    logger.warning("preflight: taking over the stale census lock %s", self.path)
+                    try:
+                        self.path.unlink()
+                    except OSError:
+                        pass
+                    continue
+                if not self.waited:
+                    logger.info("preflight: another process computes this census (%s); waiting for it",
+                                self.path.name)
+                self.waited = True
+                time.sleep(LOCK_POLL_S)
+                continue
+            except OSError:
+                logger.warning("preflight: no census lock at %s; computing without one", self.path, exc_info=True)
+                return self
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                fh.write(json.dumps({"pid": os.getpid(), "created": time.time()}))
+            self.held = True
+            return self
+
+    def __exit__(self, *exc) -> None:
+        if self.held:
+            try:
+                self.path.unlink()
+            except OSError:
+                logger.debug("could not remove the census lock %s", self.path, exc_info=True)
+            self.held = False
+
+
+def _run_jobs(jobs: Sequence[Tuple[str, str, Path, List[str]]], env: Mapping[str, str],
+              timeout: float) -> List[Dict[str, Any]]:
+    """Start every job's subprocess side by side, wait for each, and return one outcome per job: ``data`` (its JSON
+    output, or None when it failed), ``text`` (why it failed) and ``machine`` (whether the machine failed it,
+    :func:`is_infrastructure_failure`; a knob census whose output holds an ``infrastructure_error`` finding counts as
+    failed for the machine)."""
+    started = []
+    for _label, _where, out, cmd in jobs:
+        Path(out).unlink(missing_ok=True)       # a retry never reads the output of the failed attempt
+        try:
+            started.append(subprocess.Popen(cmd, env=dict(env), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                            text=True))
+        except (OSError, MemoryError) as exc:  # Windows cannot even start it (WinError 1455: the paging file)
+            started.append(exc)
+    outcomes = []
+    for (_label, _where, out, _cmd), proc in zip(jobs, started):
+        if isinstance(proc, BaseException):
+            text = f"could not start: {type(proc).__name__}: {proc}"
+            outcomes.append({"data": None, "text": text, "machine": is_infrastructure_exception(proc)})
+            continue
+        try:
+            stdout, stderr = proc.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.communicate()
+            outcomes.append({"data": None, "text": f"timed out after {timeout:g} s", "machine": False})
+            continue
+        if proc.returncode != 0 or not Path(out).exists():
+            output = stderr or stdout or ""
+            outcomes.append({"data": None, "text": f"exited {proc.returncode}: {output[-600:]}",
+                             "machine": is_infrastructure_failure(proc.returncode, f"{stderr or ''}\n{stdout or ''}")})
+            continue
+        data = json.loads(Path(out).read_text(encoding="utf-8"))
+        machine = [f for f in data.get("findings") or [] if f.get("kind") == INFRA_KIND]
+        if machine:
+            outcomes.append({"data": None, "machine": True,
+                             "text": "; ".join(f"[{f.get('field')}] {f.get('message')}" for f in machine)})
+        else:
+            outcomes.append({"data": data, "text": "", "machine": False})
+    return outcomes
 
 
 def run_census(cfg: Config, *, fields: Optional[Sequence[str]] = None, use_cache: bool = True,
@@ -1194,23 +1396,66 @@ def run_census(cfg: Config, *, fields: Optional[Sequence[str]] = None, use_cache
     (qa-deep of NT-338 saw a false finding of a small-weight trial block the reference config that followed it), and
     a configuration computed once always gets its own findings back. Only a missing part is computed. The result
     carries ``key``, ``exact_key`` and ``maths_key``, ``cached`` (True when nothing was computed), ``cached_parts`` and
-    ``wall_seconds`` (this call's own cost)."""
-    t0 = time.perf_counter()
+    ``wall_seconds`` (this call's own cost).
+
+    NT-365 and NT-381, the machine and the shards:
+
+    * A subprocess that fails for the machine (:func:`is_infrastructure_failure`: a DLL load failure, an exit code
+      3221225477 or 3221225725, ``ResourceExhaustedError`` or ``_ArrayMemoryError`` / ``MemoryError``, also inside a
+      knob) is retried once after ``NT_PREFLIGHT_RETRY_WAIT`` seconds (default :data:`RETRY_WAIT_S`); only the
+      failed subprocesses run again. If it fails again, the result has ``status: "infrastructure_error"``, its
+      findings have kind ``infrastructure_error`` (the machine, not the config) and :func:`gate` says so.
+    * A failed census is never cached, and an entry that holds a ``census_error`` or ``infrastructure_error`` is
+      never served (:func:`servable`).
+    * With the cache on, a census that must be computed is computed under a lock file of its key in the cache folder
+      (:class:`_CensusLock`): another process that needs the same key (a screen's other shard) waits for it and then
+      reads the cache, so one census per key runs at a time. ``waited_for_lock`` is True on the waiter's result."""
     if os.environ.get(CENSUS_ENV, "").lower() == "skip":
         return {"status": "skipped", "reason": f"{CENSUS_ENV}=skip", "findings": [], "fields": {}, "cached": False,
                 "wall_seconds": 0.0}
+    kw = dict(fields=fields, use_cache=use_cache, timeout=timeout, workers=workers, maths=maths, calibrated=calibrated)
+    if not use_cache:
+        return _run_census(cfg, **kw)
+    t0 = time.perf_counter()
+    want_maths = fields is None and maths
+    key = census_key(cfg, fields)
+    mkey = maths_key(cfg, calibrated=calibrated) if want_maths else None
+    cache = _cache_dir()
+    knobs_entry, maths_entry = _lookup(cache, cfg, fields, mkey)
+    if knobs_entry is not None and (mkey is None or maths_entry is not None):
+        return _run_census(cfg, **kw)                       # all cached: no lock
+    lock_key = key if knobs_entry is None else mkey
+    stale_after = 2 * float(timeout) + _retry_wait() + 120.0
+    with _CensusLock(cache / f"{lock_key}.lock", stale_after) as lock:
+        res = _run_census(cfg, **kw)                        # it reads the cache again: the holder may have filled it
+    if lock.waited:
+        res["waited_for_lock"] = True
+        res["wall_seconds"] = round(time.perf_counter() - t0, 3)
+    return res
+
+
+def _lookup(cache: Path, cfg: Config, fields: Optional[Sequence[str]],
+            mkey: Optional[str]) -> Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]]]:
+    """The servable cached knob census of ``cfg`` (its own, else a shared one without any finding) and maths entry."""
+    knobs_entry = _cache_read(cache / f"{census_exact_key(cfg, fields)}.json")   # this configuration's own result
+    if not servable(knobs_entry):
+        knobs_entry = None
+        shared = _cache_read(cache / f"{census_key(cfg, fields)}.json")
+        if shared is not None and not shared.get("findings"):   # never a finding computed for another config
+            knobs_entry = shared
+    maths_entry = _cache_read(cache / f"{mkey}.json") if mkey else None
+    return knobs_entry, (maths_entry if servable(maths_entry) else None)
+
+
+def _run_census(cfg: Config, *, fields: Optional[Sequence[str]], use_cache: bool, timeout: float,
+                workers: Optional[int], maths: bool, calibrated: bool) -> Dict[str, Any]:
+    """:func:`run_census` without the lock."""
+    t0 = time.perf_counter()
     want_maths = fields is None and maths
     key, xkey = census_key(cfg, fields), census_exact_key(cfg, fields)
     mkey = maths_key(cfg, calibrated=calibrated) if want_maths else None
     cache = _cache_dir()
-    knobs_entry = None
-    if use_cache:
-        knobs_entry = _cache_read(cache / f"{xkey}.json")      # this configuration's own result
-        if knobs_entry is None:
-            shared = _cache_read(cache / f"{key}.json")
-            if shared is not None and not shared.get("findings"):   # never a finding computed for another config
-                knobs_entry = shared
-    maths_entry = _cache_read(cache / f"{mkey}.json") if (use_cache and mkey) else None
+    knobs_entry, maths_entry = _lookup(cache, cfg, fields, mkey) if use_cache else (None, None)
     knobs_cached, maths_cached = knobs_entry is not None, maths_entry is not None
     thr = None
     maths_mismatch = None
@@ -1226,6 +1471,7 @@ def run_census(cfg: Config, *, fields: Optional[Sequence[str]] = None, use_cache
         else:
             run_maths = True
     k = workers or _workers()
+    retried = False
     if knobs_entry is None or run_maths:
         with tempfile.TemporaryDirectory(prefix="nt_preflight_") as tmp:
             cfg_path = Path(tmp) / "config.json"
@@ -1233,19 +1479,10 @@ def run_census(cfg: Config, *, fields: Optional[Sequence[str]] = None, use_cache
             env = dict(os.environ, CUDA_VISIBLE_DEVICES="-1", TF_CPP_MIN_LOG_LEVEL="2", PYTHONIOENCODING="utf-8")
             src_root = str(Path(__file__).resolve().parents[2])
             env["PYTHONPATH"] = src_root + os.pathsep + env.get("PYTHONPATH", "")
-            # (label, the field a failure is reported under, out path, process): every subprocess is named, so a
+            # (label, the field a failure is reported under, out path, command): every subprocess is named, so a
             # failure says which one failed
-            procs = []
-            if knobs_entry is None:
-                for i in range(k):
-                    out = Path(tmp) / f"census_{i}.json"
-                    cmd = [sys.executable, "-m", "neural_trade.training.preflight", "--census-json", str(cfg_path),
-                           str(out), "--shard", str(i), str(k)] + (["--fields", *fields] if fields else [])
-                    procs.append((f"knob census shard {i + 1} of {k}", "(census)", out,
-                                  subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                                   text=True)))
+            jobs = []
             # NT-326: the mathematics at initialisation, in two more CPU subprocesses side by side with the knob shards
-            maths_procs = []
             if run_maths:
                 steps = int((thr or {}).get("overfit", {}).get("steps", pm.DEFAULT_STEPS))
                 for name, part, extra in (("a", ["terms", "units", "gradient"], []),
@@ -1253,29 +1490,44 @@ def run_census(cfg: Config, *, fields: Optional[Sequence[str]] = None, use_cache
                     out = Path(tmp) / f"maths_{name}.json"
                     cmd = [sys.executable, "-m", "neural_trade.training.preflight", "--maths-json", str(cfg_path),
                            str(out), "--parts", *part] + extra + ([] if calibrated else ["--uncalibrated"])
-                    maths_procs.append((f"maths subprocess ({', '.join(part)})", f"(maths: {' '.join(part)})", out,
-                                        subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE,
-                                                         stderr=subprocess.PIPE, text=True)))
-            maths_parts = []
-            parts, failures = [], []
-            for label, where, out, proc in maths_procs + procs:
-                try:
-                    stdout, stderr = proc.communicate(timeout=timeout)
-                except subprocess.TimeoutExpired:
-                    proc.kill()
-                    stdout, stderr = proc.communicate()
-                    failures.append((label, where, f"timed out after {timeout:g} s"))
-                    continue
-                if proc.returncode != 0 or not out.exists():
-                    failures.append((label, where, f"exited {proc.returncode}: {(stderr or stdout or '')[-600:]}"))
-                else:
-                    (maths_parts if where.startswith("(maths") else parts).append(
-                        json.loads(out.read_text(encoding="utf-8")))
+                    jobs.append((f"maths subprocess ({', '.join(part)})", f"(maths: {' '.join(part)})", out, cmd))
+            if knobs_entry is None:
+                for i in range(k):
+                    out = Path(tmp) / f"census_{i}.json"
+                    cmd = [sys.executable, "-m", "neural_trade.training.preflight", "--census-json", str(cfg_path),
+                           str(out), "--shard", str(i), str(k)] + (["--fields", *fields] if fields else [])
+                    jobs.append((f"knob census shard {i + 1} of {k}", "(census)", out, cmd))
+            outcomes = _run_jobs(jobs, env, timeout)
+            # NT-365: a job the machine failed runs once more, after a short wait; the others keep their result
+            again = [j for j, o in zip(jobs, outcomes) if o["machine"]]
+            retried = bool(again)
+            if again:
+                wait = _retry_wait()
+                logger.warning("preflight: %d census subprocess(es) failed for the machine (memory), not the config; "
+                               "retrying once in %g s: %s", len(again), wait, "; ".join(j[0] for j in again))
+                time.sleep(wait)
+                redo = dict(zip((j[0] for j in again), _run_jobs(again, env, timeout)))
+                outcomes = [redo.get(j[0], o) for j, o in zip(jobs, outcomes)]
+            maths_parts = [o["data"] for j, o in zip(jobs, outcomes) if o["data"] is not None and j[1] != "(census)"]
+            parts = [o["data"] for j, o in zip(jobs, outcomes) if o["data"] is not None and j[1] == "(census)"]
+            failures = [(j[0], j[1], o["text"], o["machine"]) for j, o in zip(jobs, outcomes) if o["data"] is None]
         if failures:
-            return {"status": "error",
-                    "reason": "preflight subprocess failed: " + " | ".join(f"{lb}: {tx}" for lb, _w, tx in failures),
-                    "findings": [Finding("census_error", where, f"the preflight's {label} failed: {text[-400:]}")
-                                 .to_dict() for label, where, text in failures],
+            machine = [f for f in failures if f[3]]
+            status = "infrastructure_error" if len(machine) == len(failures) else "error"
+            findings = []
+            for label, where, text, is_machine in failures:
+                if is_machine:
+                    findings.append(Finding(
+                        INFRA_KIND, where, f"the preflight's {label} failed for the machine (memory), not because of "
+                        f"the config, {'twice: once and on its retry' if retried else 'once'}: {text[-400:]}",
+                        detail={"infrastructure": True, "retried": retried}).to_dict())
+                else:
+                    findings.append(Finding("census_error", where, f"the preflight's {label} failed: {text[-400:]}")
+                                    .to_dict())
+            return {"status": status,
+                    "reason": ("the machine, not the config: " if status == "infrastructure_error" else "")
+                    + "preflight subprocess failed: " + " | ".join(f"{lb}: {tx}" for lb, _w, tx, _m in failures),
+                    "findings": findings, "retried": retried,
                     "fields": {}, "cached": False, "key": key, "exact_key": xkey, "maths_key": mkey,
                     "wall_seconds": round(time.perf_counter() - t0, 3)}
         if knobs_entry is None:
@@ -1320,6 +1572,8 @@ def run_census(cfg: Config, *, fields: Optional[Sequence[str]] = None, use_cache
                cached_parts=cached_parts, wall_seconds=round(time.perf_counter() - t0, 3))
     if shared:
         res["shared_from"] = shared
+    if retried:     # NT-365: a subprocess failed for the machine and passed on its retry
+        res["retried"] = True
     return res
 
 
@@ -1535,6 +1789,14 @@ def gate(cfg: Config, requested: Mapping[str, Any], model, optimizers, *, run_co
     }
     if not maths:
         record["maths_skipped"] = maths_skipped or "the caller did not ask for the mathematics at initialisation"
+    # NT-365: a census the machine failed (twice) says nothing about the config; the record says so
+    machine = [f for f in violations if f.get("kind") == INFRA_KIND]
+    record["infrastructure_error"] = bool(machine)
+    if machine:
+        record["infrastructure_reason"] = (
+            "the machine, not the config: a preflight subprocess ran out of memory (or could not load its DLLs) on "
+            "its attempt and on its retry, so the checks could not run; re-run when the machine has memory free "
+            "(docs/RUNBOOK.md 'Traps on this machine')")
     record["seconds"] = round(time.perf_counter() - t0, 3)
     _write_record(run_context, record)
     _WATCHED_CFGS.discard(id(cfg))
@@ -1548,7 +1810,11 @@ def gate(cfg: Config, requested: Mapping[str, Any], model, optimizers, *, run_co
         if mode == "block":
             more = (f"\n({len(advisory)} advisory finding(s) more, recorded in preflight.json and not blocking)"
                     if advisory else "")
-            raise PreflightError(f"preflight failed before training ({len(violations)} violation(s)); "
+            if machine and len(machine) == len(violations):
+                raise PreflightError(f"preflight could not run before training: this is the MACHINE, not the "
+                                     f"config. {record['infrastructure_reason']}:\n{text}{more}", record=record)
+            head = (f" ({len(machine)} of them the machine, not the config)" if machine else "")
+            raise PreflightError(f"preflight failed before training ({len(violations)} violation(s){head}); "
                                  f"PREFLIGHT: warn would only log them:\n{text}{more}", record=record)
         logger.warning("PREFLIGHT: warn - %d violation(s), training goes on; this run is refused by the "
                        "comparator:\n%s", len(violations), text)
