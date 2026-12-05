@@ -1,16 +1,17 @@
 # Status
 
-_Rewritten at the end of every session by the `/handoff` skill. Last update: 2026-12-06 00:25 (session end):
+_Rewritten at the end of every session by the `/handoff` skill. Last update: 2026-12-06 00:55 (session end):
 - done: NT-337, NT-407 and NT-399/400/401 in one merge batch, then NT-404 and NT-414; the LR band of today's defaults is
   live;
-- NT-408: both arms keep LR 1e-3, qa-deep running;
+- NT-408 done: both arms keep LR 1e-3;
 - NT-415: the GPU runs in a slow regime since 2026-12-04, and the code is not the cause; question N asked._
 
 ## Where things stand
 
 - **Branch** `remediation/plan` (master untouched at 7002a71; D-054). **Working copy `D:/Разобрать/nt/neural_trade`**: the
   editable install points at the deleted `D:/nt` path, so every command sets `PYTHONPATH=<checkout>/src` (question A).
-- **CI:** green on 00cba27d (run 47552106217), with NT-404 and NT-414 merged; green on 53dbc7f7 (run 47531779827), the
+- **CI:** green on 251409be (run 47560464633), with NT-408 merged; the run on e704680e (the handoff's hub) was cancelled
+  by that push. Green on 00cba27d (run 47552106217), with NT-404 and NT-414 merged; green on 53dbc7f7 (run 47531779827), the
   condensed STATUS and the hub; green on 7e0b4030 (run 47530260737);
   green on d2122560 (run 47523345146), with the merge batch of NT-337, NT-407 and NT-399/400/401; green on 44332dfe (run
   47504944822), with nt107_nt395_s2 merged. Since NT-374 the tests run in five shards, 10.7-17.3 minutes against 31-57 before.
@@ -95,7 +96,7 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
   CLAUDE.md). Question M corrected: the commit limit grows with the page file to 95-98 GB.
 - **NT-404 and NT-414, done:** qa-deep PASS on 0ee8ad42, merged 13b582ef, CI green on 00cba27d. The LR band of today's
   defaults is live (`configs/lr_bands_v2.yaml`): no warning on today's LRs.
-- **NT-408, screened** (`nt408_arm_lr_s2`, REPORT 3e32e262 on `nt-408`; qa-deep PASS, merged 0111806c).
+- **NT-408, done** (`nt408_arm_lr_s2`; qa-deep PASS on 3e32e262, merged 0111806c, CI green on 251409be).
   - Both arms keep LR 1e-3, undecided. A lower LR serves a later epoch, with no better forecast.
   - window_sigma's effect at those LRs is E_cv +0.0106 [-0.0009, +0.0221].
   - The lead specifies no NT-107 stage 3 now (see "Model quality").
@@ -127,8 +128,7 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 ## In progress / blocked
 
 - **Running** (at most two agents with TensorFlow at once, RUNBOOK):
-  - the lead's fast suite on 0111806c, the merge of NT-408 (qa-deep PASS on 3e32e262; the merge adds the study's scenario
-    and cost-study configs); then push and CI. NT-408's hub card follows (NT-389's module).
+  - nothing: no agent and no GPU job runs at the session end.
 - **The GPU** is idle since 23:56. Before the next GPU job (question N): a reboot, then NT-415's 5-minute check.
 - **Corrections:** NT-408's screen started at 20:39:46 (its driver log), and the qa-deep call on NT-404 started at about
   20:43. The lead had written "about 21:12" and "about 21:15", and told the other sessions 21:10, without checking the
@@ -285,4 +285,9 @@ Not questions: the readings in D-073, D-074 and D-077 are the lead's, and the ow
    - NT-415: done. After question N, its check: `pcie_probe.py`, then one cell of arm C (about 5 GPU-minutes);
    - NT-356, `grad_share_*` thresholds on probe-on runs (read NT-373 first);
    - NT-396 after question B; NT-336 and NT-355's timing after question G.
-3. **Lead:** on qa-deep's PASS for NT-408, merge it and add its hub card; then the next items in pick order. NT-319 and NT-347 are the lead's own P2 items.
+3. **Lead:**
+   - NT-408's hub card. Its `results.json` lacks the buy-and-hold rows that a card needs: resume NT-408's experimenter to
+     add them from its rescore and write `card.json` with a `make_card.py`, as nt107_nt395_s2 did. Then extend
+     `tests/test_hub_cards.py`'s study list.
+   - Question N's answer, then NT-415's check.
+   - NT-319 and NT-347, the lead's own P2 items. NT-319 and NT-347 are the lead's own P2 items.

@@ -437,7 +437,7 @@ changes).
 | [NT-405](#nt-405) | P3 | polish | implementer | todo | The hub's experiment cards: follow-ups from NT-389's QA (P3) |
 | [NT-406](#nt-406) | P3 | polish | implementer | done | NT-369's bound wording: state the float32 term at a non-zero input level (P3) |
 | [NT-407](#nt-407) | P2 | feature | implementer-maths | done | lr-range: the other group frozen, an inference-mode curve and the v3 band rule; a band identity that survives new Config fields (NT-404's code) |
-| [NT-408](#nt-408) | P2 | research | experimenter-maths | in-progress | The Binance timed layout serves epoch 1-3 of 14 in every arm: each arm's LR there, before NT-107's stage 3 |
+| [NT-408](#nt-408) | P2 | research | experimenter-maths | done | The Binance timed layout serves epoch 1-3 of 14 in every arm: each arm's LR there, before NT-107's stage 3 |
 | [NT-409](#nt-409) | P3 | polish | implementer | todo | The backtest's gross figures at a nonzero fee are not the zero-cost results: say so |
 | [NT-410](#nt-410) | P3 | bug | implementer-maths | todo | Close-only configs keep Grappler's arithmetic rewrite on: turn it off for every config, or pin the remaining sums (NT-337's findings) |
 | [NT-411](#nt-411) | P2 | bug | implementer-maths | todo | The engine test's two trainings of one scenario differ under load: cause not found (NT-337 criterion 4) |
@@ -7707,9 +7707,10 @@ changes).
 
 **The Binance timed layout serves epoch 1-3 of 14 in every arm: each arm's LR there, before NT-107's stage 3**
 
-- **status:** in-progress (2026-12-06 about 00:40): **qa-deep PASS on 3e32e262** on all 8 criteria (211k tokens, about
-  8 minutes; `D:/Разобрать/nt/nt_qa/nt408_qa_scratch/`), **merged 0111806c**, with the lead's errata in 9df0d59c. It is done once
-  the fast suite on the merged head passes and CI is green.
+- **status:** done (2026-12-06: qa-deep PASS on 3e32e262; merged 0111806c, with the lead's errata in 9df0d59c; the
+  lead's fast suite on 251409be: 4364 passed, 1 skipped, ruff clean; CI green on 251409be, run 47560464633). Its hub card
+  waits: `results.json` lacks the buy-and-hold rows that a card needs (STATUS "Next"). Was: (2026-12-06 about 00:22)
+  **qa-deep PASS on 3e32e262** on all 8 criteria (211k tokens, about 8 minutes; `D:/Разобрать/nt/nt_qa/nt408_qa_scratch/`).
   - QA recomputed every number from the run files: the d_L table, the guards, E_naive and E_cv, the power (0.0298 and
     0.0393 by the noncentral t), all 30 served epochs, the material line, and the GPU budget. It also re-verified the
     window_sigma golden record on its own.
