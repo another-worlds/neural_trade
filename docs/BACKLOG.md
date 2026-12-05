@@ -7443,8 +7443,26 @@ changes).
 
 **lr_range_v3: an indicator sweep with the main group frozen and a noise rule, before any LR band warns (D-086)**
 
-- **status:** in-progress (2026-12-05 about 21:15): **qa-deep running** on `nt-404` 0ee8ad42 for NT-414, point 3, the
-  measurement and the band file, in one call.
+- **status:** in-progress (2026-12-05 about 21:45): **qa-deep PASS on 0ee8ad42 (262k tokens, about 59 minutes; `D:/Разобрать/nt/nt_qa/nt404_qa_scratch/`)** on every criterion, NT-414's included; **merged
+  13b582ef**, with the lead's follow-ups in 335b899e. It is done once the fast suite on the merged head passes and CI is
+  green.
+  - QA's own evidence:
+    - its own re-derivation from the SPEC's text (`rederive.py`): every status, edge, `k_min` and `k_diverge` of the 24
+      sweeps matches, with 0 mismatches; `L*` 6.30957344480193e-4 is bit-equal; j(12) = 3 at level 79/4096;
+    - `band --rule v3` over the same 12 directories rewrites the file identically apart from `created_utc`;
+    - test 1's and test 9's re-runs are equal in the curve, and test 9's summary differs only in the frozen record and
+      its status;
+    - S1 211.38 s, S2 +47.5%, S3 45.7 and 49.6 GPU-minutes;
+    - the rule agrees with QA's own reading at 805 main LRs, and 12 of QA's own mutations are caught;
+    - with Grappler's rewrite forced off, base and head are bit-identical in 3 of 3 runs each. With it on, a base run
+      flipped by itself at main step 11, where the implementer saw the branch flip, which confirms NT-414 criterion 3's
+      explanation;
+    - `Config()` and `configs/default.yaml` map to 7dce833ad9a3a9b5 with no warning, and L*/10^(1.5/20) = 5.3088e-4.
+  - QA's findings: no P0 or P1. The lead fixed three in 335b899e:
+    - the shipped-file test now fails if the file goes missing;
+    - RUNBOOK Part 4 states the shipped band;
+    - the REPORT gets a read-first note.
+    Two went into NT-412 (points 8 and 9).
   - **The band file, `configs/lr_bands_v2.yaml`,** is committed alone in a0967b09 (sha256 of its LF bytes
     67a2ebc228651ac3a26ac082309f95366588bc81dd060a0c3459a171b802e1bc).
     - Test 9 was re-run on NT-414's code (`nt-414` merged into `nt-404` as 7f3f4697). Its curve equals the stored one bit
@@ -7838,6 +7856,12 @@ changes).
   7. (NT-414's implementer.) `check_lr_band`'s version-1 path computes `factor = lo / value`, which would raise on an
      LR or `INDICATOR_LR_MULT` of 0. Config validation forbids both, and the version-1 path must behave as before, so
      this is only a guard to add if the path is ever touched.
+  8. (qa-deep on NT-404.) A measured band file with no `version` key used to be checked by v2's rule; since NT-404
+     point 3 it gets an "unusable" warning. No such file exists: the measured v1 file of 6eb550a8 has `version: 1`.
+     Treat a missing version as 1, or state the behaviour in RUNBOOK; a test.
+  9. (qa-deep on NT-404.) `metric_variables` finds only the guard counter on the default model, because the
+     `_step_means` Mean metrics are not among its non-trainable weights. Nothing is lost, but the docstring's "epoch
+     accumulators" example does not apply to the default model: reword it.
 - **source:** NT-407's report (2026-12-05), "Found, not done" 1, 4 and 5; qa-deep on NT-407; lr_range_v3 F2; NT-414's
   implementer.
 
@@ -7870,8 +7894,9 @@ changes).
 
 **The lr-range frozen check counts a metric's counter as a frozen variable: a sweep with a guard-zeroed step reads `frozen_moved`**
 
-- **status:** in-progress (2026-12-05 about 21:15): **qa-deep running** with NT-404 on `nt-404` 0ee8ad42, which merged
-  this branch. Test 9's deterministic GPU re-run on this code equals the stored run bit for bit (NT-404).
+- **status:** in-progress (2026-12-05 about 21:45): **qa-deep PASS on 0ee8ad42 (262k tokens, about 59 minutes; `D:/Разобрать/nt/nt_qa/nt404_qa_scratch/`)**, with NT-404; **merged 13b582ef** through `nt-404`. It is
+  done once the fast suite on the merged head passes and CI is green. Test 9's deterministic GPU re-run on this code
+  equals the stored run bit for bit (NT-404).
   - (2026-12-05 about 20:30) **Implemented** with NT-404 point 3 on `nt-414` (code ecc3b4c6;
   head d4aa6024 adds logs only). `implementer-maths` used 544k tokens, 146 tool calls and about 62 minutes; logs are in
   `runs/impl_logs/nt-414/`. qa-deep follows in one call with NT-404's measurement and band file, after test 9's re-run on

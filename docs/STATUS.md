@@ -96,16 +96,15 @@ NT-414 with NT-404 point 3, and NT-408's SPEC, are running)._
   implementer 248k (about 46 min) and its `qa` 158k (about 33 min); NT-404's experimenter-maths, the measurement, about
   212k more (660k in all; about 66 min); NT-414's implementer-maths 544k (about 62 min); NT-408's experimenter-maths, the
   SPEC, 537k (about 33 min), and its CPU checks to 637k in all (about 41 min); NT-404's experimenter-maths, test 9's
-  re-run and the band file, about 51k more (711k in all; about 11 min).
+  re-run and the band file, about 51k more (711k in all; about 11 min); qa-deep on NT-414 and NT-404 262k (about 59 min).
 
 ## In progress / blocked
 
 - **Running** (at most two agents with TensorFlow at once, RUNBOOK):
   - NT-408's GPU screen (`experimenter-maths`, from about 21:12; cap 150 GPU-minutes). Its CPU checks passed: golden
     identity for both arms, the preflight for the four new configurations;
-  - qa-deep (from about 21:15) on `nt-404` 0ee8ad42: NT-414, NT-404 point 3, the measurement and
-    `configs/lr_bands_v2.yaml` (a0967b09, pinned in 40a2d249). It runs no full suite, because the screen's driver waits
-    while any `pytest -n` runs. The lead runs the fast suite on the merged head once the screen allows.
+  - the lead's fast suite on the merged head, NT-404 and NT-414 (qa-deep PASS on 0ee8ad42, merged 13b582ef, the lead's
+    follow-ups 335b899e). It waits for a gap between the screen's cells (the 35 GB gate); then push and CI.
 - **The GPU:** NT-408's screen until about 23:45 (an estimate; waits for other agents' tests add wall time, not GPU
   time). ЕКБ and the Tashkent session were told.
 - **The other sessions on this machine** (ЕКБ and the Tashkent session) hear of each GPU job before it starts, and
@@ -240,6 +239,5 @@ Not questions: the readings in D-073, D-074 and D-077 are the lead's, and the ow
      seed ensembles (NT-315);
    - NT-356, `grad_share_*` thresholds on probe-on runs (read NT-373 first);
    - NT-396 after question B; NT-336 and NT-355's timing after question G.
-3. **Lead:** on qa-deep's PASS, merge `nt-404`, which holds NT-414's code, into `remediation/plan`. Run the fast suite
-   on the merged head once NT-408's screen allows, then push and check CI. Review NT-408's REPORT when it arrives.
-   NT-319 and NT-347 are the lead's own P2 items.
+3. **Lead:** when the fast suite on 335b899e passes, push and check CI; then NT-404 and NT-414 are done. Review NT-408's
+   REPORT when it arrives. NT-319 and NT-347 are the lead's own P2 items.
