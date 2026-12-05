@@ -145,13 +145,13 @@ def main():
     pw = RES["stage3_power"]["at_E_cv"]["p_confirm"]
     fig.add_annotation(text=("Row 1: dots = folds; marker = mean with its 95% t-interval. Row 3: mean over the arm's "
                              "complete folds with its 95% t-interval; x = random entry at the same frequency."),
-                       xref="paper", yref="paper", x=0.0, y=-0.08, showarrow=False,
+                       xref="paper", yref="paper", x=0.0, y=-0.115, showarrow=False,
                        font=dict(color=theme.MUTED, size=11), xanchor="left")
     theme.apply(fig, title=(f"nt408_arm_lr_s2: LR chosen: control {ch['control']['main_lr']}, window_sigma "
                             f"{ch['window_sigma']['main_lr']}. window_sigma - control at the chosen LRs: E_cv "
                             f"{ec['mean']:+.4f}, E_naive {en['mean']:+.4f}; a 5x3 stage 3 confirms with P {pw:.2f}"),
                 height=1350)
-    fig.update_layout(width=1700, showlegend=False, margin=dict(b=150))
+    fig.update_layout(width=1700, showlegend=False, margin=dict(b=200))
     ok = write_png(fig, OUT)
     (HERE / "logs").mkdir(exist_ok=True)
     fig.write_html(str(HERE / "logs" / (OUT.stem + ".html")))

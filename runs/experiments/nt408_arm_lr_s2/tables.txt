@@ -1,0 +1,35 @@
+# nt408_arm_lr_s2 (order [-10, -6, -2, -8, -4, -9, -5]); config check: {'checked': 20, 'free_keys': ['ARTIFACTS_DIR', 'LR', 'MODEL_PATH', 'SCALER_PATH'], 'preflight_exempt_variants': []}
+
+## control: folds [-10, -6, -2, -8, -4] -> 1e-3 kept: undecided
+  5e-4    crpss +0.0004 [-0.0058, +0.0065] sd 0.0050 pos 3/5 | dir -0.0004 [-0.0051, +0.0043] | gain False guard True no-collapse True -> qualifies False
+  2.5e-4  crpss -0.0029 [-0.0143, +0.0085] sd 0.0092 pos 3/5 | dir -0.0001 [-0.0054, +0.0052] | gain False guard True no-collapse True -> qualifies False
+  1e-3    served [2, 2, 2, 2, 2] ran [8, 8, 8, 8, 8] censored [] best val_loss 7.2425
+  5e-4    served [4, 3, 3, 3, 3] ran [10, 9, 9, 9, 9] censored [] best val_loss 7.2881
+  2.5e-4  served [5, 5, 5, 4, 5] ran [11, 11, 11, 10, 11] censored [] best val_loss 7.3377
+
+## window_sigma: folds [-10, -6, -2, -8, -4] -> 1e-3 kept: undecided
+  5e-4    crpss +0.0016 [-0.0023, +0.0054] sd 0.0031 pos 2/5 | dir +0.0001 [-0.0010, +0.0013] | gain False guard True no-collapse True -> qualifies False
+  2.5e-4  crpss +0.0001 [-0.0014, +0.0016] sd 0.0012 pos 3/5 | dir +0.0004 [-0.0012, +0.0020] | gain False guard True no-collapse True -> qualifies False
+  1e-3    served [2, 1, 1, 1, 1] ran [8, 7, 7, 7, 7] censored [] best val_loss 6.3439
+  5e-4    served [2, 2, 2, 2, 2] ran [8, 8, 8, 8, 8] censored [] best val_loss 6.3474
+  2.5e-4  served [4, 3, 3, 2, 3] ran [10, 9, 9, 8, 9] censored [] best val_loss 6.3612
+
+E_naive: +0.0102 [+0.0027, +0.0178] sd 0.0082 n 7
+E_cv: +0.0106 [-0.0009, +0.0221] sd 0.0093 n 5
+stage-3 power: {"at_E_cv": {"effect": 0.010603701397386377, "sd_1seed": 0.008178529690144485, "interaction_sd": 0.0030127069144471933, "seed_sd": 0.005376427482084034, "fold_sd": 0.005324194893668297, "folds": 5, "seeds": 3, "p_confirm": 0.03854}, "at_E_naive": {"effect": 0.010228168807038538, "sd_1seed": 0.008178529690144485, "interaction_sd": 0.0030127069144471933, "seed_sd": 0.005376427482084034, "fold_sd": 0.005324194893668297, "folds": 5, "seeds": 3, "p_confirm": 0.02933}}
+window_sigma - control at 1e-3: +0.0102 [+0.0027, +0.0178] n 7
+window_sigma - control at 5e-4: +0.0118 [+0.0043, +0.0193] n 5
+window_sigma - control at 2.5e-4: +0.0136 [-0.0058, +0.0330] n 5
+material line (nt408_arm_lr_s2_cost-20261205T180037Z); c0 reproduces the stored backtests to 0
+  control@1e-3            0 bps net Sharpe +0.57 [-5.41, +6.54] P&L/block +0.11% trades 537
+  control@1e-3           10 bps net Sharpe -111.90 [-169.16, -54.64] P&L/block -62.29% trades 537
+  control@5e-4            0 bps net Sharpe +2.60 [-3.81, +9.01] P&L/block +1.83% trades 528
+  control@5e-4           10 bps net Sharpe -108.90 [-162.29, -55.50] P&L/block -61.53% trades 528
+  control@2.5e-4          0 bps net Sharpe +1.22 [-2.58, +5.02] P&L/block +0.79% trades 535
+  control@2.5e-4         10 bps net Sharpe -111.39 [-169.92, -52.86] P&L/block -61.75% trades 535
+  window_sigma@1e-3       0 bps net Sharpe +3.89 [+0.47, +7.31] P&L/block +2.86% trades 594
+  window_sigma@1e-3      10 bps net Sharpe -123.92 [-189.94, -57.89] P&L/block -65.28% trades 594
+  window_sigma@5e-4       0 bps net Sharpe +4.87 [+0.66, +9.08] P&L/block +3.68% trades 609
+  window_sigma@5e-4      10 bps net Sharpe -124.82 [-191.93, -57.71] P&L/block -65.78% trades 609
+  window_sigma@2.5e-4     0 bps net Sharpe +4.58 [+0.85, +8.30] P&L/block +3.27% trades 605
+  window_sigma@2.5e-4    10 bps net Sharpe -124.70 [-192.93, -56.47] P&L/block -65.59% trades 605

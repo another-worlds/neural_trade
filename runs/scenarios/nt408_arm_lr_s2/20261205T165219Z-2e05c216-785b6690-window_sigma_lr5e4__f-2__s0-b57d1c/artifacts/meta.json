@@ -1,0 +1,166 @@
+{
+  "lambda_values_final": {
+    "lambda_point": 1.6425166130065918,
+    "lambda_extended_trend": 0.0,
+    "lambda_dir": 0.9084969758987427,
+    "lambda_vol": 0.10000000149011612,
+    "lambda_short": 0.7088191509246826,
+    "lambda_long": 1.3600882291793823,
+    "lambda_var": 0.3367258608341217,
+    "lambda_trend_outer": 1.0,
+    "lambda_dir_outer": 1.0,
+    "lambda_coherence_outer": 1.0,
+    "lambda_nll_outer": 1.0,
+    "lambda_crps": 0.8383581638336182,
+    "lambda_soft_ece": 0.0,
+    "lambda_t_perp": 0.10000000149011612,
+    "lambda_casimir": 0.10000000149011612,
+    "lambda_hd": 0.10000000149011612,
+    "lambda_ife": 0.10000000149011612,
+    "lambda_vac_overflow": 0.10000000149011612,
+    "lambda_pnl": 0.0
+  },
+  "calibration_lambdas": {
+    "lambda_short": 0.7088191695572885,
+    "lambda_point": 1.6425165765787875,
+    "lambda_long": 1.360088268253793,
+    "lambda_extended_trend": 0.0,
+    "lambda_dir": 0.9084969814549667,
+    "lambda_var": 0.3367258507430662,
+    "lambda_vol": 0.1,
+    "lambda_crps": 0.8383581493552179,
+    "lambda_soft_ece": 0.0,
+    "lambda_t_perp": 0.10000000149011612,
+    "lambda_casimir": 0.10000000149011612,
+    "lambda_hd": 0.10000000149011612,
+    "lambda_ife": 0.10000000149011612,
+    "ref_loss": 0.6265860789765915
+  },
+  "calibration_report": {
+    "h0": {
+      "coverage90": 0.8972459767019056,
+      "width90": 358.66496378399114,
+      "temperature": 1.0302881436744271,
+      "target": 0.9,
+      "n": 14851
+    },
+    "h1": {
+      "coverage90": 0.8996027203555316,
+      "width90": 439.2621986090977,
+      "temperature": 1.0380153846814644,
+      "target": 0.9,
+      "n": 14851
+    },
+    "h2": {
+      "coverage90": 0.8968419635041411,
+      "width90": 508.5241277454168,
+      "temperature": 0.9922076119150783,
+      "target": 0.9,
+      "n": 14851
+    }
+  },
+  "fold": {
+    "train": 43200,
+    "val": 30000,
+    "cal": 30000,
+    "test": 14851,
+    "gap": 80
+  },
+  "epochs_run": 8,
+  "weights_epoch": 2,
+  "weights_val_loss": 5.504798889160156,
+  "weights_source": "best validation epoch, restored by EarlyStopping (stopped at epoch 8)",
+  "var_scale": 1.2411609888076782,
+  "weighted_direction_quantiles": {
+    "0.05": 0.44480093094562073,
+    "0.1": 0.45711023432648806,
+    "0.2": 0.4711794906308369,
+    "0.5": 0.4984545173401652,
+    "0.8": 0.5259483476304659,
+    "0.9": 0.5406128108238316,
+    "0.95": 0.5535021447859466
+  },
+  "format_version": 1,
+  "neural_trade_version": "0.3.0",
+  "pred_scale": 110.20542921082807,
+  "pred_mean": 0.7913037109375,
+  "normalizer": {
+    "kind": "window_sigma",
+    "scale": 110.20542921082807,
+    "input_series": [
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume"
+    ],
+    "vol_scale": 10.873817443847656,
+    "variance_context": {
+      "features": [
+        "log_rv_15",
+        "log_rv_60",
+        "log_rv_240",
+        "log_rv_1440",
+        "tod_sin",
+        "tod_cos",
+        "weekend"
+      ],
+      "rv_windows_bars": [
+        15,
+        60,
+        240,
+        1440
+      ],
+      "train_mean": [
+        -16.006591953304078,
+        -15.835665137701564,
+        -15.698317409621344,
+        -15.502698556096465,
+        0.0,
+        0.0,
+        0.2738425925925926
+      ],
+      "train_std": [
+        1.1544115573362874,
+        0.9885604913467394,
+        0.8642859418474765,
+        0.6358449815266869,
+        0.7071067812619775,
+        0.7071067812619775,
+        0.44592917271104837
+      ],
+      "n_missing_history": {
+        "train": 0,
+        "val": 0,
+        "cal": 0,
+        "test": 0
+      }
+    },
+    "window_sigma": {
+      "feature": "log_window_sigma_over_last_close",
+      "train_mean": -6.564613069269313,
+      "train_std": 0.4950526824638316,
+      "horizon_bars": 15.0,
+      "floor": 0.05,
+      "n_floored": {
+        "train": 0,
+        "val": 43,
+        "cal": 0,
+        "test": 0
+      }
+    }
+  },
+  "has_calibration": true,
+  "env": {
+    "python": "3.10.21",
+    "platform": "Windows-10-10.0.19045-SP0",
+    "numpy": "1.23.0",
+    "pandas": "2.3.3",
+    "sklearn": "1.7.2",
+    "git": "2e05c216",
+    "host_sha1": "287b3e95955e",
+    "tensorflow": "2.10.0",
+    "cuda_build": "64_112",
+    "cudnn_build": "64_8"
+  }
+}
