@@ -1,18 +1,64 @@
-# The learning-rate bands the training preflight compares the configured LRs against (NT-329, D-074 point 3).
-#
-# PLACEHOLDER: no band has been measured yet, so this file holds no numbers and the preflight records the note
-# "no LR band measured yet" on every run (training/preflight.py check_lr_band). Nothing here is invented.
-#
-# The rules are pre-registered in runs/experiments/lr_range_v2/SPEC.md (committed alone, 5f6de772; it supersedes
-# lr_range_v1 before any real run): the range test, the smoothing, the divergence rule, the band [median lr_at_min / 10
-# over interior minima, median lr_diverge / 3] over 3 dev folds of the screen layout x seeds 0, 1, 2, and the identity of
-# a configuration that a band applies to.
-#
-# This file is replaced ONCE, from the measurement's run directories, by
-#     python -m neural_trade.experiments.lr_range band runs/experiments/lr_range_v2/runs/* --out configs/lr_bands_v1.yaml
-# which writes status: measured and one entry per measured configuration. After that it is frozen (D-064): a change
-# is configs/lr_bands_v2.yaml, named by the item that needs it. The tool refuses to overwrite a measured file.
+# The learning-rate bands of the training preflight (NT-329), measured: written by
+# `python -m neural_trade.experiments.lr_range band` from the range tests listed per entry. Frozen (D-064):
+# a change is a new version. Rules: runs/experiments/lr_range_v2/SPEC.md.
 version: 1
-status: placeholder
+status: measured
 spec: runs/experiments/lr_range_v2/SPEC.md
-bands: []
+spec_sha256: 09d597005d36287cc906a96afc7e53236a6072cf1266049d955f355a750a621e
+created_utc: '2026-12-05T02:59:52Z'
+rule: band = [median over the range tests of lr_at_min / 10 (interior minima only),
+  median of lr_diverge / 3] (lr_range_v2 SPEC section 4)
+bands:
+- identity: 0c2119911b2b35b9
+  label: configs/default.yaml
+  layout: screen
+  calibrated:
+  - true
+  sweep:
+    beta: 0.9
+    diverge_rise: 3.0
+    lower_divisor: 10.0
+    lr_hi: 1.0
+    lr_lo: 1.0e-06
+    min_descent: 0.01
+    steps_per_decade: 20
+    upper_divisor: 3.0
+  n_tests: 9
+  slices:
+  - '2021-05-19T23:00:00'
+  - '2023-07-15T00:00:00'
+  - '2024-12-05T00:00:00'
+  seeds:
+  - 0
+  - 1
+  - 2
+  runs:
+  - 20261205T023556Z-0288ad6c-1430ac0d-lr-range-20210519T2300-s0
+  - 20261205T024254Z-0288ad6c-653f2333-lr-range-20210519T2300-s1
+  - 20261205T024435Z-0288ad6c-83f7d3f4-lr-range-20210519T2300-s2
+  - 20261205T024638Z-0288ad6c-054f1ee0-lr-range-20230715T0000-s0
+  - 20261205T024823Z-0288ad6c-d640834d-lr-range-20230715T0000-s1
+  - 20261205T024947Z-0288ad6c-ef5fd9c5-lr-range-20230715T0000-s2
+  - 20261205T025117Z-0288ad6c-822f6c24-lr-range-20241205T0000-s0
+  - 20261205T025253Z-0288ad6c-9e4da8d5-lr-range-20241205T0000-s1
+  - 20261205T025413Z-0288ad6c-b4a62e10-lr-range-20241205T0000-s2
+  main:
+    lower: 0.00112
+    lower_censored: false
+    upper: null
+    upper_censored: true
+    n_tests: 9
+    n_lower: 9
+    n_lower_censored: 0
+    n_upper: 9
+    n_upper_censored: 5
+  indicator:
+    lower: 0.0794
+    lower_censored: false
+    upper: null
+    upper_censored: true
+    n_tests: 9
+    n_lower: 7
+    n_lower_censored: 2
+    n_upper: 9
+    n_upper_censored: 9
