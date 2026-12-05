@@ -427,7 +427,7 @@ changes).
 | [NT-395](#nt-395) | P2 | research | experimenter-maths | todo | A/B: `INDICATOR_RATIO_FLOOR` 1e-4 against 0 (NT-369) |
 | [NT-396](#nt-396) | P3 | research | experimenter-maths | todo | Long BTC in predicted-volatile hours, on 2022-2025 Binance minutes (NT-388's one pattern near the bar) |
 | [NT-397](#nt-397) | P3 | research | experimenter-maths | todo | A gate set by a calibration-block quantile does not hold its rate: 0.5-24% by block at a 5% target |
-| [NT-398](#nt-398) | P1 | research | experimenter-maths | in-progress | Holds of hours: does any side signal clear 20 bps per round trip at 1-4 hour holds? (D-084 experiment 3) |
+| [NT-398](#nt-398) | P1 | research | experimenter-maths | done | Holds of hours: does any side signal clear 20 bps per round trip at 1-4 hour holds? (D-084 experiment 3) |
 | [NT-399](#nt-399) | P2 | bug | implementer | todo | A real census finding next to a persistent machine failure is dropped, and the run is called the machine's |
 | [NT-400](#nt-400) | P2 | bug | implementer | todo | The stability harness counts a case the machine stopped as a verdict |
 | [NT-401](#nt-401) | P2 | bug | implementer | todo | A screen trial the machine blocked stays recorded, so a resume never re-runs it |
@@ -7139,8 +7139,21 @@ changes).
 
 **Holds of hours: does any side signal clear 20 bps per round trip at 1-4 hour holds? (D-084 experiment 3)**
 
-- **status:** in-progress (2026-12-05 about 06:00): `experimenter-maths` on `nt398-s1`, CPU only. Filed 2026-12-05 by the
-  lead, from NT-388.
+- **status:** done (2026-12-05; lead-verified: a funnel stage-1 CPU screen needs no SPEC and no QA, D-072, and changes
+  no default). **No lead; stop at stage 1, no GPU stage 2.** Filed 2026-12-05 by the lead, from NT-388.
+  - **Ran** (`experimenter-maths`, Opus max, 481k tokens, 76 tool calls, about 45 minutes; CPU only, peak 0.49 GB;
+    `nt398-s1` 1f962e30 (the pass rule, alone, 06:09), 09fb0f1a and 0358c5e5 (code), f756516a (outputs, 06:34);
+    merged 479bd06c; REPORT.md written by the lead from the returned text):
+    - no price-only side rule reaches 20 bps per round trip at 1- or 4-hour holds: the decided edges are -0.44, +0.21,
+      +0.77 and +2.09 bps, every 95% upper bound at most +8.0 bps; all four C2 comparisons reversed;
+    - on its own trades no side rule beats always-long (all 6 paired differences negative); a fitted linear side model
+      makes +1.4 to +1.6 bps;
+    - the only lines near 20 bps are long exposure in predicted-volatile hours, carried by the August block: drift,
+      as in vol_sizing_s1 and NT-388. One of them (always long, 1-hour hold) is question L's third case: +3.25 net
+      Sharpe at cost 0, -7.9% per 10-day block at 10 bps per side.
+  - **Lead's checks:** the pass rule's commit precedes the code and outputs; `git diff 1f962e30 nt398-s1 -- README.md`
+    only adds lines below "Tries log"; the decided numbers match `tables.txt`; the figure was looked at.
+  - No new item: the drift pattern is NT-396 (after question B).
 - **priority / type / role:** P1 / research / experimenter-maths (statistics on runs, D-077)
 - **area:** a funnel stage-1 CPU screen (D-072) on the Binance forward file, `runs/experiments/<name>/`; no `src/` change
 - **why:** vol_sizing_s1 and nt388_big_moves_s1. At 15-60 minute holds no signal the project has clears 10 bps per

@@ -20,7 +20,10 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
   is worse than HAR's for it. Experiment 2 (NT-388, `runs/experiments/nt388_big_moves_s1/`): fewer trades, only on
   large predicted moves, does not pay either. No rule reaches 20 bps per round trip; the best, always long on the top
   5% of predicted large moves, makes +4.8 bps, and that is drift. The side is the binding constraint. Stopped at stage 1.
-  Experiment 3 (NT-398): holds of hours, a price-only CPU screen.
+  Experiment 3 (NT-398, `runs/experiments/nt398_hour_holds_s1/`): at 1- and 4-hour holds no price-only side rule clears
+  20 bps either (every decided upper bound at most +8 bps); stopped, no GPU stage 2. Across the three: at holds up to 4
+  hours no signal the project has pays at 10 bps per side, and the one recurring pattern, long exposure in
+  predicted-volatile hours, is one year's drift (NT-396 tests it on 2022-2025 after question B).
 - **Model quality:** the default network is the hygiene bundle (D-073). Its direction is level with a
   13-feature logistic on the same bars, not above it; its variance head loses to HAR and rv_gauss (NT-309). New
   tonight, behind a switch (default unchanged): `WINDOW_NORMALIZER: window_sigma` (NT-107). It removes the input scale
@@ -51,15 +54,19 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 ## Done this morning (2026-12-05, from 05:17)
 
 - **The pause ended** at 05:17 (D-085): three agents resumed at 05:30; ЕКБ and the Tashkent session were told.
-- **NT-385:** qa-deep PASS on 8711126f; merged d4ebd629. The lead's fast suite on the merged head waits for the memory
-  gate.
+- **NT-385:** qa-deep PASS on 8711126f; merged d4ebd629; the lead's fast suite on the merged head passed (4170 passed,
+  1 skipped); pushed a459a739.
 - **NT-388, done:** no lead, stopped at stage 1 (merge 55c6f88d, REPORT 71388df5). Question L gets its evidence.
-- **NT-369:** criteria 1 and 2 implemented (`nt-369` ffa7eb4d, pushed); its golden runs and tier 2 come next.
+- **NT-398, done** (D-084 experiment 3): no lead at 1- or 4-hour holds, stopped at stage 1 (merge 479bd06c, REPORT
+  bab7cc12). Question L gets its third case.
+- **NT-369:** criteria 1 and 2 implemented, and the view honours the floor (`nt-369` 80878f74, pushed); its golden runs
+  and tier 2 wait for the memory gate.
 - **Question M corrected:** the memory limit grows with the page file to 95-98 GB; it is not a fixed 80 GB.
 - **NT-365 and NT-381:** `qa` PASS on 7028fdcb (real child processes, real lock files); merged df05b41b.
 - **Filed:** NT-390 to NT-403.
-- **Agent ledger** (harness tokens of the resumed runs): NT-385's qa-deep 312k; NT-369's implementer-maths 590k;
-  NT-388's experimenter-maths 596k; NT-365's implementer still running.
+- **Agent ledger** (harness tokens of the resumed or new runs): NT-385's qa-deep 312k; NT-369's implementer-maths 590k
+  and about 670k (round 2); NT-388's experimenter-maths 596k; NT-365's implementer 291k and its `qa` 170k; NT-398's
+  experimenter-maths 481k.
 
 ## Done today (2026-12-04, 09:00 to 18:50)
 
@@ -127,7 +134,7 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
   - the lead's merge-batch suites on df05b41b (NT-385 with NT-365 and NT-381): the census tests at `-n 2`, the fast
     suite, the slow suite (D-059), ruff; each step waits for the memory gate and for no other full suite;
   - NT-369's implementer-maths (TensorFlow: its golden runs and tier 2);
-  - NT-398's experimenter-maths (CPU only, no TensorFlow, under about 4 GB).
+  - the experimenter slot is free: NT-329's range tests need a quiet machine, after NT-369 and the batch suites.
   - Finished this morning: NT-385's qa-deep, NT-388's experimenter-maths, NT-365's implementer (about 05:53) and its
     `qa` (PASS). Each item's BACKLOG line says what is committed.
 - **Merged at the end of the night; CI is green on them (the CI line above):**
@@ -173,7 +180,8 @@ Live (they block current work):
   per side it loses about half its equity in each 10-day block. So ranking at cost 0 (D-044) rewards trading that
   cannot pay off materially (D-084). New (2026-12-05, NT-388): always long on the top 5% of predicted large moves
   ranks above buy-and-hold and the default strategy at cost 0 (net Sharpe +4.70 against +1.43 and +2.34) and loses
-  6.7% per 10-day block at 10 bps per side.
+  6.7% per 10-day block at 10 bps per side. NT-398 found a third such case: always long in predicted-volatile hours,
+  held 1 hour, makes a net Sharpe of +3.25 at cost 0 and loses 7.9% per 10-day block at 10 bps per side.
   - (a) keep cost 0 for ranking and verdicts, with the 10 bps line shown beside it (today's reading of D-084);
   - (b) rank and judge at 10 bps per side, the Binance spot taker cost recommended for the desk (Q3) (recommended);
   - (c) keep cost 0 for ranking, but disqualify a row that loses money at 10 bps per side.
@@ -262,7 +270,10 @@ Not questions: the readings in D-073, D-074 and D-077 are the lead's, and the ow
      loses at 10 bps per side (question L);
    - experiment 2 done: NT-388 (`nt388_big_moves_s1`, stage 1, CPU). No rule reaches 20 bps per round trip; the
      side is the binding constraint; stop. At 15-60 minute holds no signal the project has pays at 10 bps per side;
-   - running: NT-398 (P1, experiment 3: holds of hours, a price-only CPU screen);
+   - experiment 3 done: NT-398 (`nt398_hour_holds_s1`). At 1- and 4-hour holds no price-only side rule clears 20
+     bps (every decided upper bound at most +8 bps); stop, no GPU stage 2. The routes left to a material payoff are a
+     far stronger side signal (question D), lower costs (question L), and holds of days or the drift pattern on
+     2022-2025 data (NT-396, question B);
    - then NT-107's A/B and seed ensembles (NT-315); NT-395 (the ratio floor's A/B) after NT-369;
    - NT-329's 9 range tests on a quiet machine (`lr_range_v2`; RUNBOOK "LR range test"), once NT-365 and NT-369 are
      done;

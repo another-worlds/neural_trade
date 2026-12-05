@@ -1,6 +1,6 @@
 {
  "meta": {
-  "sha": "e94d9794",
+  "sha": "bab7cc12",
   "date": "2026-12-05",
   "generator": "docs/hub/model.py",
   "sources": {
@@ -118,7 +118,7 @@
    "state": "live",
    "asked": "2026-12-04",
    "title": "При каких издержках судить стратегии",
-   "text": "Первый эксперимент D-084 показал: стратегия по умолчанию зарабатывает до издержек 0,48 б.п. на сделку туда и обратно и делает 46 сделок в день. При нулевых издержках её Sharpe +2,34, а при 10 б.п. на сторону она теряет около половины капитала в каждом 10-дневном блоке. Значит, рейтинг при нулевых издержках (D-044) поощряет торговлю, которая не может принести материальной выгоды (D-084). Второй эксперимент (NT-388) — то же: «всегда покупать» на 5% прогнозов самого сильного движения при нулевых издержках выше удержания и стратегии по умолчанию (Sharpe +4,70 против +1,43 и +2,34), а при 10 б.п. теряет 6,7% за 10 дней.",
+   "text": "Первый эксперимент D-084 показал: стратегия по умолчанию зарабатывает до издержек 0,48 б.п. на сделку туда и обратно и делает 46 сделок в день. При нулевых издержках её Sharpe +2,34, а при 10 б.п. на сторону она теряет около половины капитала в каждом 10-дневном блоке. Значит, рейтинг при нулевых издержках (D-044) поощряет торговлю, которая не может принести материальной выгоды (D-084). Второй и третий эксперименты (NT-388, NT-398) — то же: «всегда покупать» в часы, когда ждут сильного движения, при нулевых издержках выше удержания и стратегии по умолчанию (Sharpe +4,70 и +3,25 против +1,43 и +2,34), а при 10 б.п. теряет 6,7% и 7,9% за 10 дней.",
    "blocks": "рейтинг стратегий и материальную строку экспериментов (D-084)",
    "options": [
     {
@@ -144,7 +144,8 @@
     "direction"
    ],
    "items": [
-    "NT-388"
+    "NT-388",
+    "NT-398"
    ],
    "age_days": 1,
    "default": "рейтинг при нулевых издержках, строка при 10 б.п. рядом",
@@ -1865,19 +1866,6 @@
    "why": "in progress"
   },
   {
-   "id": "NT-398",
-   "title": "Holds of hours: does any side signal clear 20 bps per round trip at 1-4 hour holds? (D-084 experiment 3)",
-   "status": "in-progress",
-   "priority": "P1",
-   "role": "experimenter-maths (statistics on runs, D-077)",
-   "line": "in-progress (2026-12-05 about 06:00): `experimenter-maths` on `nt398-s1`, CPU only. Filed 2026-12-05 by the lead, from NT-388.",
-   "waits": null,
-   "holder": "experimenter-maths",
-   "worker": "experimenter-maths",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
    "id": "NT-399",
    "title": "A real census finding next to a persistent machine failure is dropped, and the run is called the machine's",
    "status": "todo",
@@ -2268,6 +2256,19 @@
    "why": "STATUS Next"
   },
   {
+   "id": "NT-396",
+   "title": "Long BTC in predicted-volatile hours, on 2022-2025 Binance minutes (NT-388's one pattern near the bar)",
+   "status": "todo",
+   "priority": "P3",
+   "role": "experimenter-maths (statistics on runs, D-077); QA: qa-deep at stage 3",
+   "line": "todo (filed 2026-12-05 by the lead, from NT-388; waits for question B)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "experimenter-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
    "id": "NT-315",
    "title": "Seed ensembles as a serving option",
    "status": "todo",
@@ -2560,7 +2561,8 @@
    "response": "вопрос L; без ответа: рейтинг при нулевых издержках, строка при 10 б.п. рядом",
    "review": "2026-12-25",
    "items": [
-    "NT-388"
+    "NT-388",
+    "NT-398"
    ],
    "question": "L",
    "source": {
@@ -3724,11 +3726,11 @@
  },
  "backlog": {
   "counts": {
-   "done": 142,
+   "done": 143,
    "todo": 241,
    "dropped": 4,
    "blocked": 4,
-   "in-progress": 9
+   "in-progress": 8
   },
   "off_plan": 9,
   "total": 400,
@@ -3876,6 +3878,10 @@
    {
     "id": "NT-388",
     "date": "2026-12-05"
+   },
+   {
+    "id": "NT-398",
+    "date": "2026-12-05"
    }
   ],
   "done_ids": [
@@ -4020,13 +4026,15 @@
    "NT-367",
    "NT-370",
    "NT-373",
-   "NT-388"
+   "NT-388",
+   "NT-398"
   ],
   "done_since_handoff": {
    "commit": "8d2e97d8",
    "date": "2026-12-04",
    "ids": [
-    "NT-388"
+    "NT-388",
+    "NT-398"
    ]
   }
  },
