@@ -1,6 +1,6 @@
 {
  "meta": {
-  "sha": "b8c2eff0",
+  "sha": "71388df5",
   "date": "2026-12-05",
   "generator": "docs/hub/model.py",
   "sources": {
@@ -118,7 +118,7 @@
    "state": "live",
    "asked": "2026-12-04",
    "title": "При каких издержках судить стратегии",
-   "text": "Первый эксперимент D-084 показал: стратегия по умолчанию зарабатывает до издержек 0,48 б.п. на сделку туда и обратно и делает 46 сделок в день. При нулевых издержках её Sharpe +2,34, а при 10 б.п. на сторону она теряет около половины капитала в каждом 10-дневном блоке. Значит, рейтинг при нулевых издержках (D-044) поощряет торговлю, которая не может принести материальной выгоды (D-084).",
+   "text": "Первый эксперимент D-084 показал: стратегия по умолчанию зарабатывает до издержек 0,48 б.п. на сделку туда и обратно и делает 46 сделок в день. При нулевых издержках её Sharpe +2,34, а при 10 б.п. на сторону она теряет около половины капитала в каждом 10-дневном блоке. Значит, рейтинг при нулевых издержках (D-044) поощряет торговлю, которая не может принести материальной выгоды (D-084). Второй эксперимент (NT-388) — то же: «всегда покупать» на 5% прогнозов самого сильного движения при нулевых издержках выше удержания и стратегии по умолчанию (Sharpe +4,70 против +1,43 и +2,34), а при 10 б.п. теряет 6,7% за 10 дней.",
    "blocks": "рейтинг стратегий и материальную строку экспериментов (D-084)",
    "options": [
     {
@@ -143,7 +143,9 @@
     "reserved_cost",
     "direction"
    ],
-   "items": [],
+   "items": [
+    "NT-388"
+   ],
    "age_days": 1,
    "default": "рейтинг при нулевых издержках, строка при 10 б.п. рядом",
    "reversible": true
@@ -1816,7 +1818,7 @@
    "status": "in-progress",
    "priority": "P2",
    "role": "implementer-maths (indicator maths, D-077); QA: qa-deep",
-   "line": "in-progress (2026-12-04 18:05; stopped 2026-12-04 18:50 by the lead (the machine-memory incident, RUNBOOK \"Traps on this machine\"); resume after the owner's Vis",
+   "line": "in-progress (2026-12-04 18:05; stopped at 18:50 for the machine-memory incident; resumed 2026-12-05 05:30): `implementer-maths` (Opus max) on `nt-369` from 1726",
    "waits": null,
    "holder": "implementer-maths",
    "worker": "implementer-maths",
@@ -1863,17 +1865,82 @@
    "why": "in progress"
   },
   {
-   "id": "NT-388",
-   "title": "A trading rule with an edge of tens of bps per trade: fewer trades, on large predicted moves (D-084)",
+   "id": "NT-398",
+   "title": "Holds of hours: does any side signal clear 20 bps per round trip at 1-4 hour holds? (D-084 experiment 3)",
    "status": "in-progress",
    "priority": "P1",
    "role": "experimenter-maths (statistics on runs, D-077)",
-   "line": "in-progress (2026-12-04 18:40; stopped 2026-12-04 18:50 by the lead (the machine-memory incident, RUNBOOK \"Traps on this machine\"); resume after the owner's Vis",
+   "line": "in-progress (2026-12-05 06:15): `experimenter-maths` on `nt398-s1`, CPU only. Filed 2026-12-05 by the lead, from NT-388.",
    "waits": null,
    "holder": "experimenter-maths",
    "worker": "experimenter-maths",
    "step": "impl",
    "why": "in progress"
+  },
+  {
+   "id": "NT-390",
+   "title": "A screen's verdict on a masked CRPS or soft-ECE training step depends on `TRAIN_METRICS_EVERY`",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer; QA: `qa`",
+   "line": "todo (filed 2026-12-05 by the lead, from qa-deep on NT-385)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-392",
+   "title": "The indicator EWMAs start at zero in every window: at bar 1 CCI is ±1/(0.015α) whatever the first move",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer-maths (indicator maths, D-077); QA: qa-deep",
+   "line": "todo (filed 2026-12-05 by the lead, from the NT-369 implementer)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-391",
+   "title": "An epoch with every step masked gives the value-share detectors a misleading skip reason",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer",
+   "line": "todo (filed 2026-12-05 by the lead, from qa-deep on NT-385; lead-verified when done, D-060)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-393",
+   "title": "`Config.override` mutates in place, and the indicator layer reads `EWMA_IMPL` at call time",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer",
+   "line": "todo (filed 2026-12-05 by the lead, from the NT-369 implementer; lead-verified when done, D-060)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-394",
+   "title": "MFI and VWAP divide zero by zero on zero-volume stretches",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer-maths (indicator maths, D-077); QA: qa-deep",
+   "line": "todo (filed 2026-12-05 by the lead, from the NT-369 implementer)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer-maths",
+   "step": "crit",
+   "why": "STATUS Next"
   },
   {
    "id": "NT-363",
@@ -2162,6 +2229,19 @@
    "why": "STATUS Next"
   },
   {
+   "id": "NT-395",
+   "title": "A/B: `INDICATOR_RATIO_FLOOR` 1e-4 against 0 (NT-369)",
+   "status": "todo",
+   "priority": "P2",
+   "role": "experimenter-maths (a pre-registered study, D-077); QA: qa-deep",
+   "line": "todo (filed 2026-12-05 by the lead, from NT-369)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "experimenter-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
    "id": "NT-356",
    "title": "Monitor thresholds v3: `grad_share_*` calibrated on probe-on runs of the default network (after NT-354)",
    "status": "todo",
@@ -2206,14 +2286,14 @@
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise on two channels (NT-369, in work again since 05:30); - after a masked step, `contrib_*` and `probe_*` epoch means are NaN (NT-385, implemented, its QA resumed), and so are `crps_h*` and `soft_ece_h*` (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337)."
+    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, the A/B to come); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337)."
    },
    "rule": "known defect"
   },
   {
    "id": "issue:NT-369",
    "kind": "issue",
-   "title": "- the indicator layer amplifies 1e-6 input noise on two channels (NT-369, in work again since 05:30)",
+   "title": "- the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, the A/B to come)",
    "likelihood": 3,
    "impact": 2,
    "owner_role": "implementer-maths",
@@ -2227,21 +2307,41 @@
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise on two channels (NT-369, in work again since 05:30); - after a masked step, `contrib_*` and `probe_*` epoch means are NaN (NT-385, implemented, its QA resumed), and so are `crps_h*` and `soft_ece_h*` (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337)."
+    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, the A/B to come); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337)."
    },
    "rule": "known defect"
   },
   {
-   "id": "issue:NT-385",
+   "id": "issue:NT-392",
    "kind": "issue",
-   "title": "- after a masked step, `contrib_*` and `probe_*` epoch means are NaN (NT-385, implemented, its QA resumed), and so are `crps_h*` and `soft_ece_h*` (NT-387)",
+   "title": "- the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392)",
    "likelihood": 3,
    "impact": 2,
    "owner_role": "implementer-maths",
-   "response": "задача NT-385 (in-progress); задача NT-387 (todo)",
+   "response": "задача NT-392 (todo)",
    "review": "2026-12-05",
    "items": [
-    "NT-385",
+    "NT-392"
+   ],
+   "question": null,
+   "source": {
+    "file": "docs/STATUS.md",
+    "section": null,
+    "line": null,
+    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, the A/B to come); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337)."
+   },
+   "rule": "known defect"
+  },
+  {
+   "id": "issue:NT-387",
+   "kind": "issue",
+   "title": "- after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387)",
+   "likelihood": 3,
+   "impact": 2,
+   "owner_role": "implementer-maths",
+   "response": "задача NT-387 (todo)",
+   "review": "2026-12-05",
+   "items": [
     "NT-387"
    ],
    "question": null,
@@ -2249,7 +2349,7 @@
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise on two channels (NT-369, in work again since 05:30); - after a masked step, `contrib_*` and `probe_*` epoch means are NaN (NT-385, implemented, its QA resumed), and so are `crps_h*` and `soft_ece_h*` (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337)."
+    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, the A/B to come); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337)."
    },
    "rule": "known defect"
   },
@@ -2270,7 +2370,7 @@
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise on two channels (NT-369, in work again since 05:30); - after a masked step, `contrib_*` and `probe_*` epoch means are NaN (NT-385, implemented, its QA resumed), and so are `crps_h*` and `soft_ece_h*` (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337)."
+    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, the A/B to come); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337)."
    },
    "rule": "known defect"
   },
@@ -2403,11 +2503,13 @@
    "kind": "dependency",
    "title": "ответ владельца на вопрос L: При каких издержках судить стратегии",
    "likelihood": 2,
-   "impact": 2,
+   "impact": 3,
    "owner_role": "owner",
    "response": "вопрос L; без ответа: рейтинг при нулевых издержках, строка при 10 б.п. рядом",
    "review": "2026-12-25",
-   "items": [],
+   "items": [
+    "NT-388"
+   ],
    "question": "L",
    "source": {
     "file": "docs/STATUS.md",
@@ -3560,14 +3662,14 @@
  },
  "backlog": {
   "counts": {
-   "done": 141,
-   "todo": 228,
+   "done": 142,
+   "todo": 236,
    "dropped": 4,
    "blocked": 4,
    "in-progress": 9
   },
   "off_plan": 9,
-  "total": 386,
+  "total": 395,
   "done_recent": [
    {
     "id": "NT-305",
@@ -3708,6 +3810,10 @@
    {
     "id": "NT-373",
     "date": "2026-12-04"
+   },
+   {
+    "id": "NT-388",
+    "date": "2026-12-05"
    }
   ],
   "done_ids": [
@@ -3851,12 +3957,15 @@
    "NT-360",
    "NT-367",
    "NT-370",
-   "NT-373"
+   "NT-373",
+   "NT-388"
   ],
   "done_since_handoff": {
    "commit": "8d2e97d8",
    "date": "2026-12-04",
-   "ids": []
+   "ids": [
+    "NT-388"
+   ]
   }
  },
  "ledger": [],
@@ -4009,7 +4118,7 @@
   "health": {
    "ci": "- **CI:** green on 82926fbc (run 47338194775), with NT-338 and NT-373 merged; green on aff1649f (run 47322866675), with NT-370 merged. Since NT-374 the tests run in five shards: 10.7-17.3 minutes against 31-57 before. CI on 31c0c791 failed (run 47251816719): the hub model could not parse this line; 8aa28df9 fixed it.",
    "speed": "- **Speed (D-018):** the step was 4.7% slower than on 2026-10-04 (NT-336). NT-355, merged, removes 586 of 23,323 ops per training step with every number bit-identical; its timing, and NT-336's, need question G.",
-   "defects": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise on two channels (NT-369, in work again since 05:30); - after a masked step, `contrib_*` and `probe_*` epoch means are NaN (NT-385, implemented, its QA resumed), and so are `crps_h*` and `soft_ece_h*` (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337).",
+   "defects": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, the A/B to come); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337).",
    "data": "- **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070), in deterministic mode (D-082).",
    "quality": "- **Model quality:** the default network is the hygiene bundle (D-073). Its direction is level with a 13-feature logistic on the same bars, not above it; its variance head loses to HAR and rv_gauss (NT-309). New tonight, behind a switch (default unchanged): `WINDOW_NORMALIZER: window_sigma` (NT-107). It removes the input scale shift that acc_recheck C1 blamed for the variance head's under-dispersion: test/train input std went from 1.46-2.62 to 0.88-0.94. Its A/B is still to come."
   },
@@ -4019,8 +4128,8 @@
   },
   "ci_run": "47338194775",
   "first_task": {
-   "id": "NT-383",
-   "title": "`scripts/calibrate_monitor.py` has only v1's in-sample rule, which overstates its own rate",
+   "id": "NT-393",
+   "title": "`Config.override` mutates in place, and the indicator layer reads `EWMA_IMPL` at call time",
    "status": "todo",
    "role": "implementer",
    "priority": "P3"

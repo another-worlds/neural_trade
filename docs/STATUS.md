@@ -17,7 +17,10 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 - **Money (D-084, experiment 1, `runs/experiments/vol_sizing_s1/`):** the default strategy trades 46 times a day with a
   gross edge of 0.48 bps per round trip; at 10 bps per side it loses about half its equity per 10-day block (question
   L). Sizing by predicted volatility cuts risk 7-10% per unit of exposure but does not pay off, and the network's sigma
-  is worse than HAR's for it. Experiment 2 (NT-388, fewer trades on large predicted moves) resumed at 05:30 on 2026-12-05.
+  is worse than HAR's for it. Experiment 2 (NT-388, `runs/experiments/nt388_big_moves_s1/`): fewer trades, only on
+  large predicted moves, does not pay either. No rule reaches 20 bps per round trip; the best, always long on the top
+  5% of predicted large moves, makes +4.8 bps, and that is drift. The side is the binding constraint. Stopped at stage 1.
+  Experiment 3 (NT-398): holds of hours, a price-only CPU screen.
 - **Model quality:** the default network is the hygiene bundle (D-073). Its direction is level with a
   13-feature logistic on the same bars, not above it; its variance head loses to HAR and rv_gauss (NT-309). New
   tonight, behind a switch (default unchanged): `WINDOW_NORMALIZER: window_sigma` (NT-107). It removes the input scale
@@ -36,12 +39,26 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
   per training step with every number bit-identical; its timing, and NT-336's, need question G.
 - **Known defects:**
   - dollar units without the switch (NT-107's A/B);
-  - the indicator layer amplifies 1e-6 input noise on two channels (NT-369, in work again since 05:30);
-  - after a masked step, `contrib_*` and `probe_*` epoch means are NaN (NT-385, implemented, its QA resumed), and so are
-    `crps_h*` and `soft_ece_h*` (NT-387);
+  - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX
+    divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, the A/B to
+    come);
+  - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392);
+  - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387);
   - `val_loss` flips 2 float32 ULP between processes (NT-337).
 - **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070), in deterministic
   mode (D-082).
+
+## Done this morning (2026-12-05, from 05:17)
+
+- **The pause ended** at 05:17 (D-085): three agents resumed at 05:30; ЕКБ and the Tashkent session were told.
+- **NT-385:** qa-deep PASS on 8711126f; merged d4ebd629. The lead's fast suite on the merged head waits for the memory
+  gate.
+- **NT-388, done:** no lead, stopped at stage 1 (merge 55c6f88d, REPORT 71388df5). Question L gets its evidence.
+- **NT-369:** criteria 1 and 2 implemented (`nt-369` ffa7eb4d, pushed); its golden runs and tier 2 come next.
+- **Question M corrected:** the memory limit grows with the page file to 95-98 GB; it is not a fixed 80 GB.
+- **Filed:** NT-390 to NT-398.
+- **Agent ledger** (harness tokens of the resumed runs): NT-385's qa-deep 312k; NT-369's implementer-maths 590k;
+  NT-388's experimenter-maths 596k; NT-365's implementer still running.
 
 ## Done today (2026-12-04, 09:00 to 18:50)
 
@@ -52,7 +69,7 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
   ops per training step; its GPU timing waits for question G).
 - **The owner:** confirmed the direction and asked for fast, bold and realistic experiments with a material payoff
   (D-084, with a note: the foundation keeps its full scope); `docs/qa/2026-12-04-status-feedback.md`.
-- **Experiments (D-084):** experiment 1, `vol_sizing_s1`, is done (see "Money" above); experiment 2, NT-388, was paused at 18:50 and resumed on 2026-12-05.
+- **Experiments (D-084):** experiment 1, `vol_sizing_s1`, is done (see "Money" above); experiment 2, NT-388, was paused at 18:50 and finished on 2026-12-05 (no lead).
 - **Decisions:** D-083, D-084. **Asked:** question L.
 - **Filed:** NT-374 to NT-388. **GPU:** NT-370 2.81 GPU-h.
 - **Machine:** at 18:50 four agents at once filled C: through the page file; the lead stopped them (RUNBOOK "Traps on
@@ -105,11 +122,13 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
   - ЕКБ accepted our window, 05:30 to about 11:00 (an estimate), and has no heavy run queued. Its rules hold until the
     morning of 2026-12-05: no `wsl --shutdown` without telling the other sessions; never close another session's
     PowerPoint or Word; one heavy Visum run at a time; a time window to ЕКБ before a long heavy run.
-- **Running (resumed at 05:30 by `SendMessage`, contexts kept; at most two agents with TensorFlow, RUNBOOK):**
-  - NT-385's qa-deep (TensorFlow: the fast suite);
-  - NT-369's implementer-maths (TensorFlow: targeted tests only while another full suite runs);
-  - NT-388's experimenter (the CPU screen on stored predictions, under about 4 GB, no TensorFlow).
-  - Waiting for a TensorFlow slot: NT-365 and NT-381's implementer. Each item's BACKLOG line says what is committed.
+- **Running** (at most two agents with TensorFlow at once, RUNBOOK):
+  - NT-365 and NT-381's implementer (TensorFlow; resumed 05:55);
+  - the lead's integration fast suite on d4ebd629 and later (waits for the memory gate, then runs alone);
+  - NT-398's experimenter-maths (CPU only, no TensorFlow, under about 4 GB).
+  - Next for a TensorFlow slot: NT-369's implementer-maths, for its golden runs and tier 2, after the lead's suite.
+  - Finished this morning: NT-385's qa-deep, NT-388's experimenter-maths. Each item's BACKLOG line says what is
+    committed.
 - **Merged at the end of the night; CI is green on them (the CI line above):**
   - NT-354 (done): the probe trains on the GPU. It took two repairs, after a determinism kernel and then GPU memory; criterion
     5 passes on the GPU.
@@ -151,7 +170,9 @@ Live (they block current work):
 - **L** (2026-12-04) Trading costs in the yardstick (D-044 against D-084). vol_sizing_s1 found that the default
   strategy's gross edge is 0.48 bps per round trip at 46 trades a day. At cost 0 its net Sharpe is +2.34; at 10 bps
   per side it loses about half its equity in each 10-day block. So ranking at cost 0 (D-044) rewards trading that
-  cannot pay off materially (D-084).
+  cannot pay off materially (D-084). New (2026-12-05, NT-388): always long on the top 5% of predicted large moves
+  ranks above buy-and-hold and the default strategy at cost 0 (net Sharpe +4.70 against +1.43 and +2.34) and loses
+  6.7% per 10-day block at 10 bps per side.
   - (a) keep cost 0 for ranking and verdicts, with the 10 bps line shown beside it (today's reading of D-084);
   - (b) rank and judge at 10 bps per side, the Binance spot taker cost recommended for the desk (Q3) (recommended);
   - (c) keep cost 0 for ranking, but disqualify a row that loses money at 10 bps per side.
@@ -224,9 +245,11 @@ Not questions: the readings in D-073, D-074 and D-077 are the lead's, and the ow
    - NT-374 (P1): merged a569726a (five CI shards, QA PASS); the lead watches five CI runs (criterion 1);
    - NT-355 (P1): merged 20257183 with qa-deep PASS; its GPU timing waits for question G;
    - NT-338 and NT-373 (P2): done (qa-deep PASS, NT-338 after one repair round; CI green on 82926fbc);
-   - NT-385 (P2: NaN contribution means after a masked step): implemented, qa-deep running;
-   - NT-365 with NT-381 (P2, P3: census memory errors; `implementer` on `nt-365` since 17:52) and NT-369 (P2: the
-     indicator layer's noise; `implementer-maths` on `nt-369` since 18:05);
+   - NT-385 (P2): qa-deep PASS, merged d4ebd629; done once the lead's fast suite and CI pass;
+   - NT-365 with NT-381 (P2, P3: census memory errors; `implementer` on `nt-365`, resumed 05:55) and NT-369 (P2: its
+     golden runs and tier 2, then qa-deep);
+   - new P2: NT-390 (the screen and masked steps), NT-392 (the zero-started EWMAs, after NT-369); P3: NT-391, NT-393,
+     NT-394;
    - P2: NT-365 and NT-363 (`preflight.py`, after NT-338), NT-358 (after NT-338), NT-380, NT-382, NT-377, NT-378,
      NT-369, NT-376, NT-319, NT-320;
    - P3 follow-ups: NT-359, NT-361, NT-362, NT-364, NT-366, NT-368, NT-371, NT-375, NT-379, NT-381, NT-383, NT-384,
@@ -235,9 +258,12 @@ Not questions: the readings in D-073, D-074 and D-077 are the lead's, and the ow
    - experiment 1 done: `vol_sizing_s1` (stage 1, CPU). Sizing by predicted volatility cuts risk 7-10% per unit of
      exposure but does not pay off; the network's sigma is worse than HAR's for it; stop. The default strategy
      loses at 10 bps per side (question L);
-   - next: NT-388 (P1, stage 1: fewer trades on large predicted moves), then NT-107's A/B and seed ensembles
-     (NT-315);
-   - NT-329's 9 range tests on a quiet machine (`lr_range_v2`; RUNBOOK "LR range test");
+   - experiment 2 done: NT-388 (`nt388_big_moves_s1`, stage 1, CPU). No rule reaches 20 bps per round trip; the
+     side is the binding constraint; stop. At 15-60 minute holds no signal the project has pays at 10 bps per side;
+   - running: NT-398 (P1, experiment 3: holds of hours, a price-only CPU screen);
+   - then NT-107's A/B and seed ensembles (NT-315); NT-395 (the ratio floor's A/B) after NT-369;
+   - NT-329's 9 range tests on a quiet machine (`lr_range_v2`; RUNBOOK "LR range test"), once NT-365 and NT-369 are
+     done;
    - NT-356, `grad_share_*` thresholds on probe-on runs: the probe now trains on the GPU; read NT-373 first;
    - NT-370: done (qa-deep PASS; D-083 keeps v2 the default);
    - NT-107's A/B (point 3), after NT-329, deterministic (D-082);

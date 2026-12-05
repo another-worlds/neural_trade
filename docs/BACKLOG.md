@@ -417,8 +417,17 @@ changes).
 | [NT-385](#nt-385) | P2 | bug | implementer-maths | in-progress | After one masked step, an epoch's `probe_*` and `contrib_*` means are NaN |
 | [NT-386](#nt-386) | P3 | bug | implementer-maths | todo | The census reads a loss weight of about 1e-6 as `no_effect` |
 | [NT-387](#nt-387) | P2 | bug | implementer-maths | todo | The step-mean diagnostics `crps_h*` and `soft_ece_h*` are still NaN for an epoch with a masked step |
-| [NT-388](#nt-388) | P1 | research | experimenter-maths | in-progress | A trading rule with an edge of tens of bps per trade: fewer trades, on large predicted moves (D-084) |
+| [NT-388](#nt-388) | P1 | research | experimenter-maths | done | A trading rule with an edge of tens of bps per trade: fewer trades, on large predicted moves (D-084) |
 | [NT-389](#nt-389) | P2 | feature | implementer | todo | The hub shows each experiment as a card: one picture and its material line (D-084 reading 2) |
+| [NT-390](#nt-390) | P2 | bug | implementer | todo | A screen's verdict on a masked CRPS or soft-ECE training step depends on `TRAIN_METRICS_EVERY` |
+| [NT-391](#nt-391) | P3 | bug | implementer | todo | An epoch with every step masked gives the value-share detectors a misleading skip reason |
+| [NT-392](#nt-392) | P2 | bug | implementer-maths | todo | The indicator EWMAs start at zero in every window: at bar 1 CCI is ±1/(0.015α) whatever the first move |
+| [NT-393](#nt-393) | P3 | bug | implementer | todo | `Config.override` mutates in place, and the indicator layer reads `EWMA_IMPL` at call time |
+| [NT-394](#nt-394) | P3 | bug | implementer-maths | todo | MFI and VWAP divide zero by zero on zero-volume stretches |
+| [NT-395](#nt-395) | P2 | research | experimenter-maths | todo | A/B: `INDICATOR_RATIO_FLOOR` 1e-4 against 0 (NT-369) |
+| [NT-396](#nt-396) | P3 | research | experimenter-maths | todo | Long BTC in predicted-volatile hours, on 2022-2025 Binance minutes (NT-388's one pattern near the bar) |
+| [NT-397](#nt-397) | P3 | research | experimenter-maths | todo | A gate set by a calibration-block quantile does not hold its rate: 0.5-24% by block at a 5% target |
+| [NT-398](#nt-398) | P1 | research | experimenter-maths | in-progress | Holds of hours: does any side signal clear 20 bps per round trip at 1-4 hour holds? (D-084 experiment 3) |
 
 ## Items
 
@@ -6369,9 +6378,30 @@ changes).
 
 **The indicator layer turns 1e-6 input noise into jumps of about 100 on two channels**
 
-- **status:** in-progress (2026-12-04 18:05; stopped 2026-12-04 18:50 by the lead (the machine-memory incident, RUNBOOK "Traps on this machine"); resume after the owner's Visum run): `implementer-maths` (Opus max) on `nt-369`
-  from 172602de; nothing committed yet, 9 files in progress in `D:/Разобрать/nt/nt_369`. Filed
-  2026-12-04 night by the lead, from qa-deep on NT-107.
+- **status:** in-progress (2026-12-04 18:05; stopped at 18:50 for the machine-memory incident; resumed 2026-12-05
+  05:30): `implementer-maths` (Opus max) on `nt-369` from 172602de. Filed 2026-12-04 night by the lead, from qa-deep on
+  NT-107.
+  - **Implemented, criteria 1 and 2** (`implementer-maths`, Opus max; the resumed run 590k tokens, 52 tool calls, about
+    15 minutes; `nt-369` dbbb347a..ffa7eb4d, pushed by the lead; evidence `runs/impl_logs/nt-369/`):
+    - the channels: 15 is `rsi[0].rsi` (period 9), 71 is `cci[2].cci` (period 40); also RSI 16-17, CCI 69-70 and the
+      ADX lines 62/65/68. Not Williams %R or the Stochastic, as this entry guessed;
+    - the cause: each divides one move statistic by another of the same size (RSI G/(G+L), CCI (tp-m)/(0.015 md), ADX
+      DX); on a flat stretch both are exactly 0, and the only guard was an absolute 1e-8 in scaler units, 1/9000 to
+      1/4000 of a $0.01 tick. Every window's EWMA states start at 0, so a window whose first bars do not move sits in
+      that state. 1.9% of the bundled file's one-bar close moves are exactly 0;
+    - the switch `INDICATOR_RATIO_FLOOR` (default 0, today's ops exactly; range [0, 0.01]) adds relu(F - statistic) to
+      each such denominator (RSI, CCI, ADX/DMI, Stochastic, Williams %R). Recommended F = 1e-4 (1.1-2.6 ticks, the
+      floor Bollinger's std always had); the stated bound is 4 points under 1e-6 noise, measured at most 3.61 on
+      planted flat stretches (up to 147 without);
+    - on 3000 reference windows: RSI 98.4 -> 0.63, CCI 23.6 -> 1.1, ADX 47.8 -> 0.12; P(up) with the trunk norm fitted
+      0.031 -> 0.00025 (0.074 -> 0.00043 with `window_sigma`); qa-deep's price rescale 0.020 -> 0.0026;
+    - 15 new tests; targeted 802 passed at `-n 2`; ruff clean; layer CPU time ratio 1.03 with the floor on.
+  - **Not run:** criterion 3's golden runs (default, and floor-on with its diff: the floor binds in 438 of 2160
+    training windows of the golden fold) and tier 2 (fast suite, `test_preflight_configs.py`, `-m stability`). The
+    commit charge stayed above the 45 GB gate. The implementer resumes for them after the lead's integration suite,
+    with the one-line fix of `visualization/discovered_indicators.py` (its own FamilyContext ignores the floor), which
+    the lead adds to criterion 2's plumbing.
+  - Found, not done: NT-392 (P2, the zero-started EWMAs), NT-393, NT-394 (P3); the A/B is NT-395.
 - **priority / type / role:** P2 / bug / implementer-maths (indicator maths, D-077); QA: qa-deep
 - **area:** `src/neural_trade/models/layers/learnable_indicators.py`, `src/neural_trade/indicators/families.py`, tests
 - **depends on:** -
@@ -6818,9 +6848,21 @@ changes).
       among the finite terms, which had inflated them (a false `value_share_high` in the test);
     - no mask: golden 466/466 equal at zero tolerance, a probe-on comparison bit for bit; new tests fail on the base;
       9 mutations caught; fast suite 4141 passed, `-m stability` 46 passed, ruff clean; `train_step` +6 kernel ops.
-  - QA: `qa-deep` on 8711126f (stopped 2026-12-04 18:50 by the lead (the machine-memory incident, RUNBOOK "Traps on this machine"); resume after the owner's Visum run; its `-m stability` passed, 46; its notes in
-    `D:/Разобрать/nt/nt_qa/nt385/`), with one regression to judge: the screen's `finite` health flag caught a
-    masked crps or soft_ece step only through the NaN `contrib_*`.
+  - **QA PASS** (`qa-deep`, Opus high; stopped at 18:50, resumed 2026-12-05 05:30; the resumed run 312k tokens, about
+    15 minutes; `D:/Разобрать/nt/nt_qa/nt385/`) on 8711126f, every criterion by its own evidence:
+    - criterion 1: planted masks in a real small gru_attention trained through `fit`; every `contrib_*` equals the
+      hand-computed batch-weighted mean of what entered `total` (worst relative error 4.8e-7) and they sum to the
+      logged loss; with the probe on, all 125 `probe_*` keys are finite (17 NaN on the base). The definition is right
+      for every reader: only it sums to `loss`, and the mean over unmasked steps would hide a mostly-masked term;
+    - criterion 2: golden 466/466 at zero tolerance; its own probe-on comparison, base against head, 497 history keys
+      bit for bit and equal weight and optimizer hashes;
+    - criterion 3: 265 stored `metrics.jsonl` replayed under v1 and v2 on base and head, 530 identical digests; strict
+      mode with a NaN term fires `divergence` (hard under `on`); mutations m1-m3 each caught;
+    - the screen regression is real but narrow: a masked CRPS training step passes at `TRAIN_METRICS_EVERY` 10 and
+      fails at 1 with the same trajectory. Every committed screen spec sets 1, so no committed verdict changes.
+      Filed as NT-390 (P2), with NT-391 (P3).
+  - **Merged** as d4ebd629 (`TESTING_DOCUMENTATION.md` regenerated, 4277 tests). The lead's fast suite on the merged
+    head, with NT-373's `tests/test_probe_neutral_nt373.py`, waits for the memory gate (2026-12-05 05:50).
   - Found, not done: NT-387 (P2, the step-mean diagnostics). Notes: `monitor._grad_shares` still drops a non-finite
     share silently (only runs logged before NT-385 can have one); a `pnl_utility` edge case is unreachable.
 - **priority / type / role:** P2 / bug / implementer-maths (the training step, D-077); QA: qa-deep
@@ -6873,9 +6915,22 @@ changes).
 
 **A trading rule with an edge of tens of bps per trade: fewer trades, on large predicted moves (D-084)**
 
-- **status:** in-progress (2026-12-04 18:40; stopped 2026-12-04 18:50 by the lead (the machine-memory incident, RUNBOOK "Traps on this machine"); resume after the owner's Visum run): `experimenter-maths` on `nt388-s1`; the pass rule
-  is committed alone (2b3ec030) before any result, 11 files in progress in `D:/Разобрать/nt/nt_exp_388`. Filed
-  2026-12-04 by the lead, from vol_sizing_s1.
+- **status:** done (2026-12-05; lead-verified: a funnel stage-1 CPU screen needs no SPEC and no QA, D-072, and
+  changes no default). **No lead; stop at stage 1.** Filed 2026-12-04 by the lead, from vol_sizing_s1.
+  - **Ran** (`experimenter-maths`, Opus max; stopped at 18:50, resumed 2026-12-05 05:30, the resumed run 596k tokens,
+    45 tool calls, about 16 minutes; CPU only, peak 0.47 GB; `nt388-s1` 2b3ec030 (the pass rule, alone,
+    2026-12-04 18:34), 64870781 (code), e9d90291 (outputs, 2026-12-05 05:37); merged 55c6f88d; REPORT.md written by the
+    lead from the returned text, 71388df5):
+    - no rule reaches 20 bps per round trip. The best decided arm is always long on the top 5% of HAR-predicted large
+      moves (H-LONG): +4.83 bps [+2.05, +7.39]; every rule that picks a side is at or below 0; at 10 bps per side every
+      arm loses 3-8% per 10-day block; 6 of 12 decided comparisons not shown, 6 reversed;
+    - the gate works (the oracle ceiling is 28-33 bps on the gated trades); the side is the binding constraint;
+    - H-LONG's edge is drift in one year (45% of it in the August block), and at cost 0 it would rank above
+      buy-and-hold and the default strategy (net Sharpe +4.70 against +1.43 and +2.34): evidence for question L.
+  - **Lead's checks:** the pass rule's commit precedes the results; `git diff 2b3ec030 e9d90291 -- README.md` only
+    adds lines below "Tries log"; the decided numbers match `results.json` and `tables.txt`; the figure was looked at.
+  - Found: NT-396 (the long-only pattern on 2022-2025, after question B) and NT-397 (a calibration-quantile gate does
+    not hold its rate).
 - **priority / type / role:** P1 / research / experimenter-maths (statistics on runs, D-077)
 - **area:** a funnel stage-1 CPU screen on stored predictions (D-072), `runs/experiments/<name>/`; no `src/` change
 - **why:** vol_sizing_s1 (`runs/experiments/vol_sizing_s1/REPORT.md`). The default strategy's gross edge is 0.48 bps per
@@ -6915,6 +6970,165 @@ changes).
   3. vol_sizing_s1 gets its card. NT-388's card follows when it reports.
   4. `check_page.py` passes; tests for the schema and the number check.
 - **source:** D-084 (2026-12-04).
+
+### NT-390
+
+**A screen's verdict on a masked CRPS or soft-ECE training step depends on `TRAIN_METRICS_EVERY`**
+
+- **status:** todo (filed 2026-12-05 by the lead, from qa-deep on NT-385)
+- **priority / type / role:** P2 / bug / implementer; QA: `qa`
+- **area:** `src/neural_trade/experiments/screen.py` (`_health_from_history`, `apply_rules`), RUNBOOK's screen section,
+  tests
+- **depends on:** - (relates to NT-387)
+- **why:** qa-deep on NT-385 (`D:/Разобрать/nt/nt_qa/nt385/c3_screen.py`). With masked CRPS training steps planted in a
+  real screen trial, the trial passes at `TRAIN_METRICS_EVERY` 10 and fails at 1, on the same trajectory. Before NT-385
+  the `finite` rule caught such a step only through the NaN `contrib_*`; the screen never reads `masked_*`. Every
+  committed screen spec sets `TRAIN_METRICS_EVERY: 1`, so no committed verdict changes today.
+- **acceptance:**
+  1. The screen decides masked steps from `masked_*` itself (a rule such as `max_masked_steps`, or inside `finite`),
+     for every guard site and independently of `TRAIN_METRICS_EVERY`. A test plants masked steps and gets the same
+     verdict at `TRAIN_METRICS_EVERY` 1 and 10.
+  2. The rule and its default are stated in RUNBOOK; the committed screen specs keep their verdicts, or the change is
+     listed.
+- **source:** qa-deep on NT-385 (2026-12-05).
+
+### NT-391
+
+**An epoch with every step masked gives the value-share detectors a misleading skip reason**
+
+- **status:** todo (filed 2026-12-05 by the lead, from qa-deep on NT-385; lead-verified when done, D-060)
+- **priority / type / role:** P3 / bug / implementer
+- **area:** `src/neural_trade/training/monitor.py` (around lines 375 and 388), tests
+- **why:** qa-deep on NT-385. When `total` was masked on every step of an epoch, every `contrib_*` is 0, and
+  `_value_share_low` and `_value_share_high` record the skip reason "no contrib_* in the logs".
+- **acceptance:** the skip reason names the all-masked epoch; a test.
+- **source:** qa-deep on NT-385 (2026-12-05).
+
+### NT-392
+
+**The indicator EWMAs start at zero in every window: at bar 1 CCI is ±1/(0.015α) whatever the first move**
+
+- **status:** todo (filed 2026-12-05 by the lead, from the NT-369 implementer)
+- **priority / type / role:** P2 / bug / implementer-maths (indicator maths, D-077); QA: qa-deep
+- **area:** `src/neural_trade/indicators/families.py`, `src/neural_trade/indicators/families_ohlcv.py`,
+  `src/neural_trade/models/layers/learnable_indicators.py`, tests
+- **depends on:** NT-369 (the same files)
+- **why:** the NT-369 implementer (`runs/impl_logs/nt-369/` on `nt-369`). Every window's EWMA states start at 0 (gains
+  and losses and DM are zero-padded, the mean deviation starts at 0). At bar 1 CCI is ±1/(0.015α), ±1366 at period 40,
+  for any first move, and RSI and DX are 0 or about 100 by the first move's sign. CCI's training std reaches 328.5. The
+  first bars of every window carry the warm-up, not the market.
+- **acceptance:**
+  1. Measure the warm-up's reach per family: the bars until a channel is within a stated tolerance of its value on a
+     long history.
+  2. A fix behind a switch, default off (for example a state started from the window's first observations, or a
+     masked burn-in), golden unchanged with it off; a test plants a window and checks bar 1.
+  3. Adoption is an A/B (D-025), filed when the fix exists.
+- **source:** the NT-369 implementer (2026-12-05).
+
+### NT-393
+
+**`Config.override` mutates in place, and the indicator layer reads `EWMA_IMPL` at call time**
+
+- **status:** todo (filed 2026-12-05 by the lead, from the NT-369 implementer; lead-verified when done, D-060)
+- **priority / type / role:** P3 / bug / implementer
+- **area:** `src/neural_trade/core/config.py` (`override`), `src/neural_trade/models/layers/learnable_indicators.py`,
+  tests
+- **why:** a script that builds a layer and then overrides the config for a second variant changes the first layer's
+  behaviour, because the layer reads `EWMA_IMPL` when it is called and `override` changes the shared object. The NT-369
+  implementer's first binding script fell into this.
+- **acceptance:** either `override` returns a copy (every caller checked), or the layer reads its config fields once,
+  at construction; a test builds two layers from one config with an override between them.
+- **source:** the NT-369 implementer (2026-12-05).
+
+### NT-394
+
+**MFI and VWAP divide zero by zero on zero-volume stretches**
+
+- **status:** todo (filed 2026-12-05 by the lead, from the NT-369 implementer)
+- **priority / type / role:** P3 / bug / implementer-maths (indicator maths, D-077); QA: qa-deep
+- **area:** `src/neural_trade/indicators/families_ohlcv.py`, tests
+- **depends on:** NT-369 (the floor's pattern)
+- **why:** the same 0/0 as NT-369's channels, on volume: MFI's money-flow ratio and VWAP's volume sum. The bundled file
+  has no zero-volume bar, so nothing fires today; other instruments or quiet hours can have them.
+- **acceptance:** a planted zero-volume stretch keeps both channels finite and within a stated bound under 1e-6 noise
+  on volume, behind NT-369's switch or its own; golden unchanged with the switch off.
+- **source:** the NT-369 implementer (2026-12-05).
+
+### NT-395
+
+**A/B: `INDICATOR_RATIO_FLOOR` 1e-4 against 0 (NT-369)**
+
+- **status:** todo (filed 2026-12-05 by the lead, from NT-369)
+- **priority / type / role:** P2 / research / experimenter-maths (a pre-registered study, D-077); QA: qa-deep
+- **area:** `runs/experiments/<name>/` (the SPEC first, committed alone)
+- **depends on:** NT-369 (done); NT-329's LR band (D-074: each arm's LR)
+- **why:** NT-369's floor removes a noise path of up to about 100 points on 9 channels and cuts P(up)'s response to 1e-6
+  noise from 0.031 to 0.00025 (0.074 to 0.00043 with `window_sigma`). It also changes features in 438 of 2160 training
+  windows of the golden fold, mostly the Stochastic on one-tick-wide bars. Whether that helps or hurts the forecasts is
+  open, so the default stays 0.
+- **acceptance:**
+  1. A SPEC before any GPU time: the arms (0 and 1e-4; a third with NT-107's `window_sigma` only if the SPEC argues for
+     it), the metrics and guard-rails, the minimum effect or a non-inferiority margin (the floor is a robustness guard,
+     as in loss_prune_v1), at least 5 judgement folds × 3 seeds (D-046, D-070), deterministic arms (D-082), each arm's
+     LR (D-074), and the GPU estimate under the 3-hour cap.
+  2. The verdict by the paired comparator. The default changes only by its rule, with
+     `STORED_CONFIG_FILL["INDICATOR_RATIO_FLOOR"] = 0.0` (NT-323).
+- **source:** NT-369 (2026-12-05).
+
+### NT-396
+
+**Long BTC in predicted-volatile hours, on 2022-2025 Binance minutes (NT-388's one pattern near the bar)**
+
+- **status:** todo (filed 2026-12-05 by the lead, from NT-388; waits for question B)
+- **priority / type / role:** P3 / research / experimenter-maths (statistics on runs, D-077); QA: qa-deep at stage 3
+- **area:** a funnel stage-1 CPU screen, `runs/experiments/<name>/`
+- **depends on:** question B (Binance BTC/USDT 1-minute bars for 2022-2025)
+- **why:** nt388_big_moves_s1: always long on the top 1-2% of HAR-predicted large moves, held 60 bars, reached +17-18
+  bps per round trip at 0.6-0.9 trades a day, near break-even at 10 bps per side. But it is drift in one year (45% of
+  the edge in one August block), and the 2022-2025 research note found no stable relation. Not a lead under its rule.
+- **acceptance:** a new stage-1 screen on 2022-2025 Binance minutes, its pass rule committed alone first (D-072): the
+  edge per round trip and the material line at 0 and 10 bps per side, against buy-and-hold at the same exposure, with
+  the noise rule (D-012); a recommendation.
+- **source:** NT-388 (2026-12-05).
+
+### NT-397
+
+**A gate set by a calibration-block quantile does not hold its rate: 0.5-24% by block at a 5% target**
+
+- **status:** todo (filed 2026-12-05 by the lead, from NT-388)
+- **priority / type / role:** P3 / research / experimenter-maths (statistics on runs, D-077); QA: qa-deep if it proposes
+  a default change
+- **area:** a CPU screen on stored predictions; `calibrated_quantile` (D-009) builds its entry lines the same way
+- **why:** nt388_big_moves_s1: at q = 5% the HAR gate fired on 4.41% of OOS bars on average, but on 0.54-24.22% by
+  block. The default strategy's entry lines are calibration-block quantiles too (D-009), so its trade rate may drift
+  with volatility.
+- **acceptance:** on stored predictions, the default strategy's realised entry rate per OOS block against its
+  calibration rate, and a trailing-threshold variant beside it (the rate it holds, the edge, the material line at both
+  costs). A change to the default strategy goes to the owner (OPERATING_MODEL "Escalate to the owner").
+- **source:** NT-388 (2026-12-05).
+
+### NT-398
+
+**Holds of hours: does any side signal clear 20 bps per round trip at 1-4 hour holds? (D-084 experiment 3)**
+
+- **status:** in-progress (2026-12-05 06:15): `experimenter-maths` on `nt398-s1`, CPU only. Filed 2026-12-05 by the
+  lead, from NT-388.
+- **priority / type / role:** P1 / research / experimenter-maths (statistics on runs, D-077)
+- **area:** a funnel stage-1 CPU screen (D-072) on the Binance forward file, `runs/experiments/<name>/`; no `src/` change
+- **why:** vol_sizing_s1 and nt388_big_moves_s1. At 15-60 minute holds no signal the project has clears 10 bps per
+  side: the default strategy's edge is 0.48 bps per round trip, the best gated rule's +4.8 bps is drift, and the side is
+  the binding constraint. NT-388's report names holds of hours to days, where moves dwarf the cost, as one of three
+  routes to a material payoff. A price-only screen asks first whether there is any side information at those holds
+  before the network is trained at hour horizons (D-022: horizons are configuration).
+- **acceptance:**
+  1. The pass rule is committed alone before any result (D-072): the arms (price-only side rules at hour scale and an
+     always-long control), the holds, the costs (0 and 10 bps per side), the minimum effect (20 bps per round trip, as
+     NT-388), the noise rule (a block bootstrap by day or week and a fold-level t, D-012), the dev blocks it reads (no
+     lockbox, no test fold), and the power at each hold, stated before the runs.
+  2. Per arm: the gross edge per round trip, trades per day, net Sharpe and P&L at both costs against buy-and-hold at
+     the same exposure and a random entry at the same frequency and hold; the tries counted.
+  3. A recommendation: stop, or a stage 2 (the network at hour horizons, on the GPU) with its cost.
+- **source:** NT-388 (2026-12-05), D-084.
 
 ## Done log
 
