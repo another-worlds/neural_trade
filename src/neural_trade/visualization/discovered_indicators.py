@@ -53,6 +53,11 @@ and RSI and %B are unchanged, apart from the 1e-8 guards. :func:`layer_channels`
 channels in its own order; tests/test_viz_indicators.py pins both against the layer. (The legacy
 ``per_lag_standard`` normaliser has no such mapping: for such a run the lines are the model's formulas on
 the raw close, not its channels.)
+
+A run with ``Config.INDICATOR_RATIO_FLOOR`` on (NT-369) floors its ratio channels (RSI, CCI, ADX/DMI, the
+Stochastic, Williams %R) in the model input's units. The view places that floor in the raw window's price units
+(:func:`input_price_unit`: the run's target scale, or the window's own scale with ``window_sigma``) for the
+learned and the textbook lines alike; when the scale is not known, it draws them without the floor and says so.
 """
 from __future__ import annotations
 
@@ -74,7 +79,7 @@ from neural_trade.visualization.indicator_evolution import (
 )
 
 __all__ = ["discovered_indicators", "discovered_table", "ewma", "family_lines", "indicator_lines",
-           "layer_channels", "pick_window"]
+           "input_price_unit", "layer_channels", "pick_window"]
 
 LEARNED_DASH = T.VAL_DASH          # solid: the learned indicator
 # The same indicator at its textbook period is a reference: dashed, with an explicit pattern (plotly's "dash"
@@ -157,14 +162,17 @@ def _period_name(fam: str, idx: int, role: Optional[str]) -> str:
     return next(n for n in names if n.endswith(f"_{role}"))
 
 
-def indicator_lines(close, periods) -> Dict[str, Dict[str, np.ndarray]]:
+def indicator_lines(close, periods, *, ratio_floor: Optional[float] = None) -> Dict[str, Dict[str, np.ndarray]]:
     """Every indicator of ``periods`` on the close window(s) ``close`` (``[..., T]``), by the layer's formulas.
 
     ``periods``: {metrics name: period in bars} (``ma_period_0``, ``macd_0_fast`` / ``_slow`` / ``_signal``,
     ``rsi_period_0``, ``bb_period_0`` ...; a Series row of :func:`applied_periods` works), each a number or one
     value per window. Returns ``{"ma_0": {"ma"}, "macd_0": {"line", "signal", "hist"}, "rsi_0": {"rsi"},
-    "bb_0": {"mid", "upper", "lower", "std", "pct_b"}, ...}``; a MACD copy needs all three of its periods."""
+    "bb_0": {"mid", "upper", "lower", "std", "pct_b"}, ...}``; a MACD copy needs all three of its periods.
+    ``ratio_floor``: the RSI floor of ``Config.INDICATOR_RATIO_FLOOR`` (NT-369) in the units of ``close``; ``None``
+    (or 0) is off, the formula above."""
     x = np.asarray(close, dtype=float)
+    floor = float(ratio_floor) if ratio_floor else 0.0
     per = {str(k): np.asarray(v, dtype=float) for k, v in dict(periods).items() if v is not None}
     diffs = np.diff(x, axis=-1)
     zero = np.zeros(x.shape[:-1] + (1,))
@@ -184,7 +192,10 @@ def indicator_lines(close, periods) -> Dict[str, Dict[str, np.ndarray]]:
                 sig = ewma(line, p[2])
                 lines = {"line": line, "signal": sig, "hist": line - sig}
             elif fam == "rsi":
-                lines = {"rsi": 100.0 - 100.0 / (1.0 + ewma(gains, p[0]) / (ewma(losses, p[0]) + _EPS))}
+                g, lo = ewma(gains, p[0]), ewma(losses, p[0])
+                # NT-369: the slack max(F - (G + L), 0) is exactly 0 where the movement is at least the floor
+                den = lo + _EPS + (np.maximum(floor - (g + lo), 0.0) if floor > 0.0 else 0.0)
+                lines = {"rsi": 100.0 - 100.0 / (1.0 + g / den)}
             else:
                 mid = ewma(x, p[0])
                 std = np.sqrt(ewma((x - mid) ** 2, p[0]) + _EPS)
@@ -194,13 +205,14 @@ def indicator_lines(close, periods) -> Dict[str, Dict[str, np.ndarray]]:
     return out
 
 
-def layer_channels(close, periods) -> np.ndarray:
+def layer_channels(close, periods, *, ratio_floor: Optional[float] = None) -> np.ndarray:
     """The indicator layer's output channels for ``close`` (``[..., T]``, in the units the layer is given) at
     ``periods``: ``[..., T, C]`` in the layer's order - every MA copy; per MACD copy line, signal, histogram,
     ``tanh(10 * histogram)``; every RSI copy; per Bollinger copy mid, upper, lower, %B; the input itself
-    (31 channels with the default 3 copies per family)."""
+    (31 channels with the default 3 copies per family). ``ratio_floor``: ``Config.INDICATOR_RATIO_FLOOR``, in the
+    layer's units (NT-369)."""
     x = np.asarray(close, dtype=float)
-    lines = indicator_lines(x, periods)
+    lines = indicator_lines(x, periods, ratio_floor=ratio_floor)
     inst = _instances(periods)
     chans = [lines[f"ma_{i}"]["ma"] for i in inst["ma"]]
     for i in inst["macd"]:
@@ -266,7 +278,8 @@ def _context_size(config) -> int:
     return int(size()) if callable(size) else 0
 
 
-def family_lines(window_ohlcv, periods, config) -> Dict[str, Dict[str, np.ndarray]]:
+def family_lines(window_ohlcv, periods, config, *,
+                 price_unit: Optional[float] = 1.0) -> Dict[str, Dict[str, np.ndarray]]:
     """Channels of every configured family on one window, from that family's ``outputs``.
 
     ``window_ohlcv`` is ``[L]`` (close only) or ``[L, C]`` in ``config.INPUT_SERIES`` order.
@@ -275,6 +288,11 @@ def family_lines(window_ohlcv, periods, config) -> Dict[str, Dict[str, np.ndarra
     weights: textbook lines are this function at the textbook periods, not a swap of a model's
     logits. The original four families stay on :func:`indicator_lines` (numpy, no TensorFlow).
     A family whose inputs the window does not carry is left out.
+
+    ``price_unit``: one model-input price unit in the window's price units, where the ratio floor
+    ``Config.INDICATOR_RATIO_FLOOR`` (NT-369, input units) is placed: ``1`` for a window that is already the model's
+    normalised input; for a raw window, the run's target scale, or with ``window_sigma`` the window's own scale u, in
+    quote currency (:func:`ratio_floor_in_window_units`). ``None`` draws the ratios without the floor.
     """
     import tensorflow as tf
 
@@ -296,7 +314,9 @@ def family_lines(window_ohlcv, periods, config) -> Dict[str, Dict[str, np.ndarra
     def prep(arr):
         return tf.constant(np.asarray(arr, dtype=np.float32)[None, :])
 
-    ctx = FamilyContext(prep(cols["close"]), **{k: prep(v) for k, v in cols.items() if k != "close"})
+    floor = float(getattr(config, "INDICATOR_RATIO_FLOOR", 0.0) or 0.0)
+    ctx = FamilyContext(prep(cols["close"]), **{k: prep(v) for k, v in cols.items() if k != "close"},
+                        ratio_floor=floor * float(price_unit) if (floor > 0.0 and price_unit) else None)
     available = set(ctx.available())
     per = {str(k): float(v) for k, v in dict(periods or {}).items() if v is not None and np.isfinite(v)}
     out: Dict[str, Dict[str, np.ndarray]] = {}
@@ -318,6 +338,54 @@ def family_lines(window_ohlcv, periods, config) -> Dict[str, Dict[str, np.ndarra
             out[f"{name}_{i}"] = {spec.name: np.asarray(t.numpy()[0], dtype=float) for spec, t in
                                   zip(family.channels, chans)}
     return out
+
+
+def _run_normalizer(metrics_path: Optional[Path]) -> Optional[dict]:
+    """The run's normaliser record (``artifacts/meta.json`` -> ``normalizer``) next to its metrics file, or None."""
+    if metrics_path is None:
+        return None
+    f = metrics_path.with_name("artifacts") / "meta.json"
+    try:
+        rec = json.loads(f.read_text(encoding="utf-8")).get("normalizer")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return rec if isinstance(rec, dict) else None
+
+
+def input_price_unit(config, close_window, *, target_scale: Optional[float] = None,
+                     metrics=None) -> Tuple[Optional[float], Optional[str]]:
+    """``(unit, note)``: one model-input price unit in the raw window's price units, where the drawing places the ratio
+    floor ``Config.INDICATOR_RATIO_FLOOR`` (NT-369), or None.
+
+    The floor is in the model input's units: the target scale with ``window_relative``, the window's own scale u
+    with ``window_sigma`` (the model divides each window by it). The drawn windows are raw prices, so the unit is the
+    target scale in quote currency, or u in quote currency (``data.scaling.window_sigma_dollars`` on this window's
+    close, the model's numpy twin). The target scale is ``target_scale``, else the run's ``artifacts/meta.json`` next
+    to ``metrics``. ``(None, None)`` with the floor off; ``(None, note)`` when the unit cannot be found, and the
+    ratio channels are then drawn without the floor."""
+    floor = float(getattr(config, "INDICATOR_RATIO_FLOOR", 0.0) or 0.0)
+    if floor <= 0.0:
+        return None, None
+    kind = str(getattr(config, "WINDOW_NORMALIZER", "window_relative"))
+    scale = float(target_scale) if target_scale else None
+    if scale is None:
+        rec = _run_normalizer(_path_of(metrics))
+        if rec is not None:
+            scale = float(rec.get("scale") or 0.0) or None
+            kind = str(rec.get("kind", kind))
+    missing = f"ratio floor {floor:g} not drawn (the run's target scale is unknown)"
+    if scale is None or not math.isfinite(scale) or scale <= 0.0:
+        return None, missing
+    if kind == "window_relative":
+        return scale, None
+    if kind == "window_sigma":
+        from neural_trade.data.scaling import window_sigma_dollars
+
+        steps = [float(h) for h in getattr(config, "HORIZON_STEPS")]
+        u, _ = window_sigma_dollars(np.asarray(close_window, dtype=np.float64).reshape(1, -1), sum(steps) / len(steps),
+                                    float(getattr(config, "WINDOW_SIGMA_FLOOR")) * scale)
+        return (float(u[0]), None) if np.isfinite(u[0]) and u[0] > 0 else (None, missing)
+    return None, f"ratio floor {floor:g} not drawn ({kind} has no single price unit)"
 
 
 # ---------------------------------------------------------------------------------- which window
@@ -602,7 +670,7 @@ def _time_text(t) -> str:
 # ---------------------------------------------------------------------------------- the figure
 def discovered_indicators(data, config=None, *, applied=None, metrics=None, window="last", learned="applied",
                           times=None, block: Optional[str] = None, start=None, height: Optional[int] = None,
-                          title: Optional[str] = None, ohlcv=None, **_):
+                          title: Optional[str] = None, ohlcv=None, target_scale: Optional[float] = None, **_):
     """The learned indicators on the price of one window, each next to its textbook default (module docstring).
 
     ``data``: the block's raw close windows ``[N, LOOKBACK]`` as the model reads them (e.g.
@@ -615,6 +683,9 @@ def discovered_indicators(data, config=None, *, applied=None, metrics=None, wind
     status.json are read when present). ``window``: see :func:`pick_window`. ``learned``: ``"applied"`` (the
     period the model applied to this window) or ``"base"``. ``times``: the decision-bar time of every window
     (axis labels and the subtitle only). ``block``: the block's name (default: the applied frame's).
+    ``target_scale``: the run's target scale in quote currency, where a run with ``INDICATOR_RATIO_FLOOR`` on places
+    its floor on these raw windows (NT-369; default: the run's ``artifacts/meta.json`` next to ``metrics``;
+    :func:`input_price_unit`).
     """
     import plotly.graph_objects as go
     from plotly.subplots import make_subplots
@@ -698,8 +769,13 @@ def discovered_indicators(data, config=None, *, applied=None, metrics=None, wind
     win = X[w]
     offs = np.arange(-(L - 1), 1, dtype=float)
     xs = dict(x0=float(-(L - 1)), dx=1.0)
-    learned_lines = indicator_lines(win, v.drawn)
-    textbook_lines = indicator_lines(win, v.textbook)
+    # NT-369: the ratio floor of the run, placed in this raw window's price units (learned and textbook alike)
+    unit, unit_note = input_price_unit(v.config, win, target_scale=target_scale, metrics=metrics)
+    if unit_note:
+        v.notes.append(unit_note)
+    floor = float(getattr(v.config, "INDICATOR_RATIO_FLOOR", 0.0) or 0.0)
+    learned_lines = indicator_lines(win, v.drawn, ratio_floor=floor * unit if unit else None)
+    textbook_lines = indicator_lines(win, v.textbook, ratio_floor=floor * unit if unit else None)
     extra_learned: Dict[str, Dict[str, np.ndarray]] = {}
     extra_textbook: Dict[str, Dict[str, np.ndarray]] = {}
     series_close = win
@@ -707,8 +783,8 @@ def discovered_indicators(data, config=None, *, applied=None, metrics=None, wind
         one = _one_ohlcv(ohlcv, w, n)
         series_names = list(getattr(v.config, "INPUT_SERIES", None) or ["close"])
         series_close = one[:, series_names.index("close")] if "close" in series_names else one[:, 0]
-        extra_learned = family_lines(one, v.drawn, v.config)
-        extra_textbook = family_lines(one, v.textbook, v.config)
+        extra_learned = family_lines(one, v.drawn, v.config, price_unit=unit)
+        extra_textbook = family_lines(one, v.textbook, v.config, price_unit=unit)
     base_txt = "base" if v.drawn_kind == "base" else "applied to this window"
     for r_off, fam in enumerate(fams):
         r = 2 + r_off

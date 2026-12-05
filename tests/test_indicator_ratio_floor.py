@@ -239,6 +239,80 @@ def test_the_layer_hands_the_configured_floor_to_the_families():
     assert close_only._context(tf.zeros([2, L])).ratio_floor == pytest.approx(FLOOR)
 
 
+def _layer_columns(cfg):
+    """{family instance channel name: column} of the layer's output, e.g. ``"cci[2].cci": 71``."""
+    return {name: k for k, name in enumerate(_channel_names(cfg))}
+
+
+def test_the_discovered_indicators_maths_honours_the_floor_like_the_layer():
+    """The view's own copies of the maths (``indicator_lines`` for RSI, ``family_lines`` for the OHLCV families) give
+    the layer's floored channels on the same window in input units (price unit 1), and differ from them without the
+    floor on the binding cells."""
+    from neural_trade.core.indicator_periods import configured_periods
+    from neural_trade.visualization import discovered_indicators as DI
+
+    cfg, layer, n_logits = _layer(FLOOR)
+    x = _noisy(_batch("flat_start", 1))
+    out = _run(layer, n_logits, x)[0]
+    col = _layer_columns(cfg)
+    periods = configured_periods(cfg)
+    close = x[0, :, 3].astype(np.float64)
+    view = DI.layer_channels(close, periods, ratio_floor=FLOOR)
+    for i in range(3):
+        np.testing.assert_allclose(view[:, col[f"rsi[{i}].rsi"]], out[:, col[f"rsi[{i}].rsi"]], rtol=1e-4, atol=2e-3)
+    unfloored = DI.indicator_lines(close, periods)["rsi_0"]["rsi"]
+    assert np.abs(unfloored - out[:, col["rsi[0].rsi"]]).max() > 10.0
+    lines = DI.family_lines(x[0], periods, cfg)
+    for fam, ch in (("cci", "cci"), ("adx", "adx"), ("adx", "plus_di"), ("stoch", "stoch_k"), ("willr", "willr")):
+        for i in range(3):
+            np.testing.assert_allclose(lines[f"{fam}_{i}"][ch], out[:, col[f"{fam}[{i}].{ch}"]], rtol=1e-3, atol=2e-2)
+    unfloored = DI.family_lines(x[0], periods, cfg, price_unit=None)
+    assert np.abs(unfloored["cci_0"]["cci"] - out[:, col["cci[0].cci"]]).max() > 1.0
+
+
+def test_the_view_places_the_floor_in_the_raw_windows_price_units(tmp_path):
+    """The drawn windows are raw prices. The floor goes in at F x one model-input unit: the target scale (from
+    ``target_scale`` or the run's ``artifacts/meta.json``), or with window_sigma the window's own scale u; the ratios
+    of a raw window then match the input-unit window's, and do not with the floor left in input units."""
+    from neural_trade.core.indicator_periods import configured_periods
+    from neural_trade.data.scaling import window_sigma_dollars
+    from neural_trade.visualization import discovered_indicators as DI
+
+    cfg = Config(INDICATOR_RATIO_FLOOR=FLOOR)
+    s = 250.0
+    x = _noisy(_batch("flat_start", 1))[0]
+    raw = x.copy()
+    raw[:, :4] = (x[:, :4].astype(np.float64) * s).astype(np.float32)
+    periods = configured_periods(cfg)
+    ref = DI.family_lines(x, periods, cfg)
+    scaled = DI.family_lines(raw, periods, cfg, price_unit=s)
+    wrong = DI.family_lines(raw, periods, cfg, price_unit=1.0)
+    # the scale-free ratios (ADX is not: its soft gate's sharpness is in input units, so on a raw window it differs
+    # from the model's channel with or without a floor). The 1e-8 guards stay absolute, so they weigh 1/250 as much
+    # on the raw window: about 0.7 % on a floored CCI
+    for fam, ch in (("cci", "cci"), ("stoch", "stoch_k"), ("willr", "willr")):
+        np.testing.assert_allclose(scaled[f"{fam}_0"][ch], ref[f"{fam}_0"][ch], rtol=1e-2, atol=2e-2)
+    assert np.abs(wrong["cci_0"]["cci"] - ref["cci_0"]["cci"]).max() > 1.0
+
+    # where the unit comes from
+    assert DI.input_price_unit(Config(), x[:, 3]) == (None, None)
+    assert DI.input_price_unit(cfg, raw[:, 3], target_scale=s) == (s, None)
+    unit, note = DI.input_price_unit(cfg, raw[:, 3])
+    assert unit is None and "ratio floor 0.0001 not drawn" in note
+    (tmp_path / "artifacts").mkdir()
+    (tmp_path / "metrics.jsonl").write_text("", encoding="utf-8")
+    (tmp_path / "artifacts" / "meta.json").write_text(
+        '{"normalizer": {"kind": "window_relative", "scale": 123.0}}', encoding="utf-8")
+    assert DI.input_price_unit(cfg, raw[:, 3], metrics=tmp_path / "metrics.jsonl") == (123.0, None)
+    (tmp_path / "artifacts" / "meta.json").write_text(
+        '{"normalizer": {"kind": "window_sigma", "scale": 123.0}}', encoding="utf-8")
+    sigma = Config(INDICATOR_RATIO_FLOOR=FLOOR, WINDOW_NORMALIZER="window_sigma")
+    want, _ = window_sigma_dollars(raw[None, :, 3].astype(np.float64), float(np.mean(sigma.HORIZON_STEPS)),
+                                   sigma.WINDOW_SIGMA_FLOOR * 123.0)
+    unit, note = DI.input_price_unit(sigma, raw[:, 3], metrics=tmp_path / "metrics.jsonl")
+    assert note is None and unit == pytest.approx(float(want[0]))
+
+
 def test_family_context_floor_values():
     c = tf.zeros([1, 3])
     assert FamilyContext(c).ratio_floor is None
