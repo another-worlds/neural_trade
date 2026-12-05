@@ -1,6 +1,6 @@
 {
  "meta": {
-  "sha": "7e0b4030",
+  "sha": "82224265",
   "date": "2026-12-05",
   "generator": "docs/hub/model.py",
   "sources": {
@@ -3235,6 +3235,11 @@
  ],
  "ci_runs": [
   {
+   "sha": "7e0b4030",
+   "run": "47530260737",
+   "ok": true
+  },
+  {
    "sha": "d2122560",
    "run": "47523345146",
    "ok": true
@@ -3242,11 +3247,6 @@
   {
    "sha": "44332dfe",
    "run": "47504944822",
-   "ok": true
-  },
-  {
-   "sha": "80c41202",
-   "run": "47485567829",
    "ok": true
   }
  ],
@@ -4123,17 +4123,17 @@
    3.0
   ],
   "health": {
-   "ci": "- **CI:** green on d2122560 (run 47523345146), with the merge batch of NT-337, NT-407 and NT-399/400/401; green on 44332dfe (run 47504944822), with nt107_nt395_s2 merged; green on 80c41202 (run 47485567829), with NT-406 and NT-404's SPEC. The run on 7e0b4030 (the hub and the records) is pending. Since NT-374 the tests run in five shards, 10.7-17.3 minutes against 31-57 before.",
+   "ci": "- **CI:** green on 7e0b4030 (run 47530260737), the hub and the records on the merged code; green on d2122560 (run 47523345146), with the merge batch of NT-337, NT-407 and NT-399/400/401; green on 44332dfe (run 47504944822), with nt107_nt395_s2 merged. Since NT-374 the tests run in five shards, 10.7-17.3 minutes against 31-57 before.",
    "speed": "- **Speed (D-018):** the step was 4.7% slower than on 2026-10-04 (NT-336). NT-355, merged, removes 586 of 23,323 ops per training step with every number bit-identical; its timing, and NT-336's, need question G.",
    "defects": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, and non-inferior at stage 2, where it moved the forecasts by thousandths, NT-395); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - the engine test's two trainings of one scenario differ, rarely and only under load, cause not found (NT-411), while NT-337 fixed the `val_loss` flip of close-only configs.",
    "data": "- **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070), in deterministic mode (D-082).",
    "quality": "- **Model quality:** the default network is the hygiene bundle (D-073). Its direction is level with a 13-feature logistic on the same bars, not above it; its variance head loses to HAR and rv_gauss (NT-309). New tonight, behind a switch (default unchanged): `WINDOW_NORMALIZER: window_sigma` (NT-107). It removes the input scale shift that acc_recheck C1 blamed for the variance head's under-dispersion: test/train input std went from 1.46-2.62 to 0.88-0.94. Its funnel stage 2 (`nt107_nt395_s2`, 7 Binance folds, 1 seed) passed at its minimum effect: h1 CRPSS +0.0102 [+0.0027, +0.0178] against +0.010, a lead and not a win; the variance head still trails rv_gauss and HAR in every arm. A stage 3 waits for each arm's LR (NT-408) and an owner budget."
   },
   "ci_latest": {
-   "sha": "d2122560",
-   "run": "47523345146"
+   "sha": "7e0b4030",
+   "run": "47530260737"
   },
-  "ci_run": "47523345146",
+  "ci_run": "47530260737",
   "first_task": {
    "id": "NT-413",
    "title": "Machine-stopped runs: a signal for a configuration the machine stops every time, one row p",

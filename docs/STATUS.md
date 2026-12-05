@@ -8,10 +8,9 @@ NT-414 with NT-404 point 3, and NT-408's SPEC, are running)._
 
 - **Branch** `remediation/plan` (master untouched at 7002a71; D-054). **Working copy `D:/Разобрать/nt/neural_trade`**: the
   editable install points at the deleted `D:/nt` path, so every command sets `PYTHONPATH=<checkout>/src` (question A).
-- **CI:** green on d2122560 (run 47523345146), with the merge batch of NT-337, NT-407 and NT-399/400/401; green on
-  44332dfe (run 47504944822), with nt107_nt395_s2 merged; green on 80c41202 (run 47485567829), with NT-406 and NT-404's
-  SPEC. The run on 7e0b4030 (the hub and the records) is pending. Since NT-374 the tests run in five shards, 10.7-17.3
-  minutes against 31-57 before.
+- **CI:** green on 7e0b4030 (run 47530260737), the hub and the records on the merged code; green on d2122560 (run
+  47523345146), with the merge batch of NT-337, NT-407 and NT-399/400/401; green on 44332dfe (run 47504944822), with
+  nt107_nt395_s2 merged. Since NT-374 the tests run in five shards, 10.7-17.3 minutes against 31-57 before.
 - **The last merge batch's suites,** on a96a73e4, whose code equals d2122560: fast 4315 passed, 1 skipped;
   `-m stability` 49; slow 109 at `-n 8`, NT-337's engine test among them; ruff clean.
 - **Money (D-084):** at holds up to 4 hours no signal the project has pays at 10 bps per side.
