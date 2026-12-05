@@ -1597,17 +1597,43 @@ LR_BAND_EXCLUDED = frozenset({
     "DETERMINISTIC_GRU", "METRICS", "STEP_METRICS", "VISUALIZATION", "DELTA_SHRINKAGE", "CONFORMAL_SCALE",
     "LR", "INDICATOR_LR_MULT",
 })
+#: Config fields left out of the LR-band identity while they hold the value given here (NT-407): the value at which
+#: the field leaves the network as it was before the field existed (its old behaviour). A field added after a band was
+#: measured, at that value, therefore keeps the band's identity, and the same field at any other value changes it.
+#: A new field whose default keeps today's behaviour gets a row here with that default when it is added
+#: (``tests/test_lr_band_identity.py`` fails until every field added after NT-407 is classified). A value here is never
+#: changed afterwards: when the field's default changes, its old value stays here and goes to
+#: ``core.config.STORED_CONFIG_FILL`` as well (the test checks that the two agree).
+LR_BAND_OLD_VALUES: Dict[str, Any] = {
+    "INDICATOR_RATIO_FLOOR": 0.0,            # NT-369: 0 is off, the graph without the ratio floor
+    "WINDOW_NORMALIZER": "window_relative",  # the default normaliser; NT-107 added the window_sigma choice beside it
+}
+
+
+def _at_old_value(name: str, value: Any) -> bool:
+    """True when the field ``name`` holds its :data:`LR_BAND_OLD_VALUES` value: a number by its value (``0`` and
+    ``0.0`` are one value; a bool never equals a number), anything else by equality."""
+    if name not in LR_BAND_OLD_VALUES:
+        return False
+    old = LR_BAND_OLD_VALUES[name]
+    if isinstance(old, bool) or isinstance(value, bool):
+        return isinstance(old, bool) and isinstance(value, bool) and old == value
+    if isinstance(old, (int, float)) and isinstance(value, (int, float)):
+        return float(value) == float(old)
+    return value == old
 
 
 def lr_band_identity(config) -> str:
     """The identity of a configuration for the LR band (SPEC section 5): a hash of every Config field except the
-    ``paths`` group and :data:`LR_BAND_EXCLUDED`. A band measured on the screen layout therefore applies to the same
-    configuration on any layout; any other difference (the batch size, a loss weight, the architecture, the
-    optimizer) is another identity, which has no band until it is measured. ``config``: a Config or its ``to_dict()``."""
+    ``paths`` group, :data:`LR_BAND_EXCLUDED`, and the fields of :data:`LR_BAND_OLD_VALUES` while they hold their old
+    value (NT-407). A band measured on the screen layout therefore applies to the same configuration on any layout,
+    and a field added later at its old-behaviour value keeps the identity; any other difference (the batch size, a
+    loss weight, the architecture, the optimizer, a table field at another value) is another identity, which has no
+    band until it is measured. ``config``: a Config or its ``to_dict()``."""
     values = config if isinstance(config, Mapping) else config.to_dict()
     specs = Config.field_specs()
     kept = {k: v for k, v in values.items()
-            if k in specs and specs[k].group != "paths" and k not in LR_BAND_EXCLUDED}
+            if k in specs and specs[k].group != "paths" and k not in LR_BAND_EXCLUDED and not _at_old_value(k, v)}
     return hashlib.sha256(json.dumps(kept, sort_keys=True, default=str).encode()).hexdigest()[:16]
 
 

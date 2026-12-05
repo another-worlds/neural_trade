@@ -1,0 +1,20 @@
+git rev-parse HEAD: 104857052b96c5c325364cb7d1f3047b738c3d4e
+LR_BAND_OLD_VALUES: {'INDICATOR_RATIO_FLOOR': 0.0, 'WINDOW_NORMALIZER': 'window_relative'}
+configs/default.yaml, the rule before NT-407:                    0560529b99bb1813
+configs/default.yaml, before NT-407 minus INDICATOR_RATIO_FLOOR:  0c2119911b2b35b9  (= v2)
+configs/default.yaml, the NT-407 rule:                            7dce833ad9a3a9b5  (!= v2 0c2119911b2b35b9: v2 hashed WINDOW_NORMALIZER: window_relative, now left out)
+Config() under the NT-407 rule equals configs/default.yaml: True
+the NT-407 rule = the rule before minus both table fields: True
+  {'INDICATOR_RATIO_FLOOR': 0.0001} -> 5765a3a6dda0285b
+  {'WINDOW_NORMALIZER': 'window_sigma'} -> cff582b625cc7c98
+  {'WINDOW_NORMALIZER': 'per_lag_standard'} -> ccb06c6232a2a301
+lr_range_v2's 9 measured runs (identity recorded / their config.yaml under the NT-407 rule):
+  20261205T023556Z-0288ad6c-1430ac0d-lr-range-20210519T2300-s0: recorded 0c2119911b2b35b9, NT-407 rule 7dce833ad9a3a9b5, fields its config.yaml lacks: ['INDICATOR_RATIO_FLOOR']
+  20261205T024254Z-0288ad6c-653f2333-lr-range-20210519T2300-s1: recorded 0c2119911b2b35b9, NT-407 rule 7dce833ad9a3a9b5, fields its config.yaml lacks: ['INDICATOR_RATIO_FLOOR']
+  20261205T024435Z-0288ad6c-83f7d3f4-lr-range-20210519T2300-s2: recorded 0c2119911b2b35b9, NT-407 rule 7dce833ad9a3a9b5, fields its config.yaml lacks: ['INDICATOR_RATIO_FLOOR']
+  20261205T024638Z-0288ad6c-054f1ee0-lr-range-20230715T0000-s0: recorded 0c2119911b2b35b9, NT-407 rule 7dce833ad9a3a9b5, fields its config.yaml lacks: ['INDICATOR_RATIO_FLOOR']
+  20261205T024823Z-0288ad6c-d640834d-lr-range-20230715T0000-s1: recorded 0c2119911b2b35b9, NT-407 rule 7dce833ad9a3a9b5, fields its config.yaml lacks: ['INDICATOR_RATIO_FLOOR']
+  20261205T024947Z-0288ad6c-ef5fd9c5-lr-range-20230715T0000-s2: recorded 0c2119911b2b35b9, NT-407 rule 7dce833ad9a3a9b5, fields its config.yaml lacks: ['INDICATOR_RATIO_FLOOR']
+  20261205T025117Z-0288ad6c-822f6c24-lr-range-20241205T0000-s0: recorded 0c2119911b2b35b9, NT-407 rule 7dce833ad9a3a9b5, fields its config.yaml lacks: ['INDICATOR_RATIO_FLOOR']
+  20261205T025253Z-0288ad6c-9e4da8d5-lr-range-20241205T0000-s1: recorded 0c2119911b2b35b9, NT-407 rule 7dce833ad9a3a9b5, fields its config.yaml lacks: ['INDICATOR_RATIO_FLOOR']
+  20261205T025413Z-0288ad6c-b4a62e10-lr-range-20241205T0000-s2: recorded 0c2119911b2b35b9, NT-407 rule 7dce833ad9a3a9b5, fields its config.yaml lacks: ['INDICATOR_RATIO_FLOOR']

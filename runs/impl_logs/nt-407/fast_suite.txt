@@ -1,0 +1,45 @@
+git rev-parse HEAD: b313970bed3d3a0d39156be9559dca5d3845e9a3
+machine right before the start (commit GB, C: free GB, other pytest -n runs): 30,8 13,7 0
+command: PYTHONPATH=D:/Разобрать/nt/nt_407/src PYTHONIOENCODING=utf-8 CUDA_VISIBLE_DEVICES=-1 python -m pytest -q -p no:cacheprovider -m "not slow" -n 8 --durations=30
+start: 2026-12-05T09:42:30Z
+end: 2026-12-05T09:56:28Z, exit code 0
+machine at the end: 33,9 13,1 0
+
+### failures and errors (empty when none)
+
+### the slowest 30 durations
+============================ slowest 30 durations =============================
+183.23s call     tests/test_stability.py::test_probe_on_or_off_reaches_the_same_weights_after_n_steps
+161.65s call     tests/test_stability.py::test_short_run_on_the_default_config_has_zero_nonfinite_steps_and_finite_state
+151.19s call     tests/test_calib_fail_loud.py::test_calib_failure_is_recorded_in_meta_json_and_status_json
+96.20s call     tests/test_preflight_maths.py::test_four_horizons_pass_and_a_defect_at_four_horizons_still_fails
+91.03s call     tests/test_control_panel_repair2.py::test_a_cli_sweep_resumes_in_the_panel_from_notebooks_without_retraining[quick]
+81.82s call     tests/test_control_panel_repair2.py::test_a_panel_sweep_from_notebooks_resumes_in_the_cli_without_retraining[quick]
+79.16s call     tests/test_train_smoke.py::test_clip_learned_periods_receives_the_resolved_ceiling[20.0-60]
+76.58s call     tests/test_stored_config_fill.py::test_every_stored_run_config_reads_with_the_six_values_it_was_written_with
+72.16s call     tests/test_preflight_maths.py::test_vol_is_checked_at_the_weight_it_trains_with
+69.75s call     tests/test_nt041_repair.py::test_cells_made_before_the_gap_policy_are_not_done_when_a_hole_is_in_their_blocks
+66.45s call     tests/test_model_variants.py::test_variant_trains_one_cpu_epoch_and_serves_through_predictor[linear_indicators]
+65.39s call     tests/test_model_variants.py::test_variant_trains_one_cpu_epoch_and_serves_through_predictor[gru_small]
+63.21s call     tests/test_train_smoke.py::test_clip_learned_periods_receives_the_resolved_ceiling[None-48]
+58.93s call     tests/test_training_monitor.py::test_a_dead_loss_term_is_seen_in_a_real_probe_run
+57.18s call     tests/test_calib_gradient_mode.py::test_gradient_mode_cost_is_reported
+56.15s setup    tests/test_preflight_maths.py::test_every_active_loss_term_is_at_its_expectation_and_the_table_names_each
+50.82s call     tests/test_lr_range.py::test_the_evaluation_changes_no_training_state_and_equals_an_independent_forward_pass[eager]
+50.14s call     tests/test_preflight_maths.py::test_the_first_training_step_uses_the_weights_the_census_judges
+48.09s setup    tests/test_horizons_n.py::test_tiny_training_run_end_to_end[N4]
+45.70s setup    tests/test_preflight_maths.py::test_a_forward_multiplier_of_20_on_the_indicator_logits_makes_indicators_constant_and_is_found
+43.81s call     tests/test_preflight_maths.py::test_a_term_computed_from_targets_only_fails_its_value_and_its_gradient
+43.52s call     tests/test_eval_metrics.py::test_direction_skip_share_matches_a_direct_numpy_computation_on_ohlcv
+43.25s call     tests/test_variance_context.py::test_train_steps_with_extreme_context_stay_finite_and_train_the_context_kernel
+43.01s call     tests/test_probe_values_nt340.py::test_probe_values_equal_the_old_per_group_probe_within_float32_rounding
+37.67s call     tests/test_cpu_pins_nt354.py::test_the_probe_cadence_asks_for_the_cpu
+32.83s call     tests/test_sweep.py::test_the_winner_and_the_rerun_order_follow_the_dev_seed_mean_not_the_test_column_nor_one_seed
+32.19s setup    tests/test_horizons_n.py::test_tiny_training_run_end_to_end[N2]
+32.02s call     tests/test_calib_gradient_mode.py::test_gradient_mode_end_to_end_records_weights_and_gradient_shares
+31.69s call     tests/test_monitor_mode.py::test_soft_the_same_diverging_run_records_the_alarm_and_finishes
+30.96s call     tests/test_preflight_maths.py::test_a_dead_casimir_fails_its_floor
+=========================== short test summary info ===========================
+
+### result
+4293 passed, 1 skipped, 14305 warnings in 835.58s (0:13:55)
