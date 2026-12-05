@@ -968,7 +968,9 @@ class _ModelSweep:
         c = m.custom_loss(x, y, y_pred[:3 * m.n_horizons], lc, ext, vacuum_overflow=None)
         after = tf.identity(counters.read_value())
         counters.assign(before)
-        masked = tf.reduce_sum(tf.cast(after > before, tf.int32))
+        # a float32 count (exact for these small whole numbers): no integer reduction in the graph, whose GPU kernels
+        # this machine has failed to JIT-compile before (NT-354, the int64 FloorMod)
+        masked = tf.reduce_sum(tf.cast(after > before, tf.float32))
         if self.ind_vars:
             move = tf.reduce_max(tf.stack([tf.reduce_max(tf.abs(v - v0)) for v, v0 in zip(self.ind_vars, self._ind0)]))
         else:
@@ -1037,7 +1039,7 @@ class _ModelSweep:
             masked_train = int(np.count_nonzero(self._mask_counts() > counts0))
             t0 = time.perf_counter()
             e_loss, masked_eval, move = self._eval_fn(*self._block)
-            row.update(eval_loss=float(e_loss), masked_eval=int(masked_eval), ind_logit_move=float(move))
+            row.update(eval_loss=float(e_loss), masked_eval=int(round(float(masked_eval))), ind_logit_move=float(move))
             row.update(masked_train=masked_train, seconds=seconds, eval_seconds=time.perf_counter() - t0)
             return row
         return step

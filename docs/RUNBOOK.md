@@ -1497,11 +1497,12 @@ measured file replaces the shipped one.
 
 ### LR range test (NT-329, D-074)
 
-`neural-trade lr-range CONFIG [--set KEY=VALUE ...] [--data-end TS ...] [--seeds N ...] [--groups main indicator]
-[--lr-min 1e-6] [--lr-max 1] [--steps-per-decade 20] [--no-calibrate] [--runs-dir runs] [--name S] [--tag T]`
-(`experiments/lr_range.py`). Every rule is pre-registered in `runs/experiments/lr_range_v2/SPEC.md` (5f6de772,
-committed alone before the code read it; it supersedes `lr_range_v1`, a36abe1b, before any real run, and changes only
-the lower-edge rule).
+`neural-trade lr-range CONFIG [--set KEY=VALUE ...] [--data-end TS ...] [--seeds N ...] [--pair-seeds] [--groups main
+indicator] [--lr-min 1e-6] [--lr-max 1] [--steps-per-decade 20] [--no-calibrate] [--runs-dir runs] [--name S] [--tag T]
+[--other-group configured|frozen] [--curve train|eval]` (`experiments/lr_range.py`). Every rule is pre-registered in
+`runs/experiments/lr_range_v2/SPEC.md` (5f6de772, committed alone before the code read it; it supersedes
+`lr_range_v1`, a36abe1b, before any real run, and changes only the lower-edge rule); the v3 options, below, in
+`runs/experiments/lr_range_v3/SPEC.md`.
 
 - **The layout.** The config goes on the screen layout (`N_FOLDS 2`, fractions 0.1, `MAX_SEQUENCE_COUNT 4500`,
   `FOLD_INDEX -2`, `FOLD_LAYOUT tscv`: the about 360-window, 6-hour training block of each `DATA_END` slice), then
@@ -1539,7 +1540,66 @@ the lower-edge rule).
   2021-05-19T23:00:00 --seeds 0 --runs-dir runs/experiments/lr_range_v2/runs --tag lr_range_v2`; the same with
   `--data-end 2021-05-19T23:00:00 --seeds 1 2`, and with `--data-end 2023-07-15T00:00:00 2024-12-05T00:00:00 --seeds
   0 1 2`; then `$PY -m neural_trade.experiments.lr_range band runs/experiments/lr_range_v2/runs/* --out
-  configs/lr_bands_v1.yaml`.
+  configs/lr_bands_v1.yaml`. D-086 withheld that band; the next one is v3's (below).
+
+**The v3 options** (NT-407; every rule in `runs/experiments/lr_range_v3/SPEC.md`, committed alone in bd9fd577 before
+the code, sha256 `b02a7158...` of its LF bytes; NT-404, D-086). Off by default: without them the test is v2's, bit for
+bit (`runs/impl_logs/nt-407/defaults_unchanged.txt`). With any of them on, `lr_range.json` names the v3 SPEC and its
+sha256 (`spec`, `spec_sha256`), and its `sweep` block adds `other_group`, `curve` and `deterministic_gru`, so a band
+never mixes the modes.
+
+- **`--other-group frozen`** (section 2). The optimizer of the group a sweep does not move gets learning rate exactly
+  0.0 before every step, through the same traced `train_step`: its slots and step counter advance, its weights cannot
+  (every registry optimizer's update is the LR times a finite quantity). After each sweep every variable of the frozen
+  group and every non-trainable weight is compared with its value at the sweep's start, bit for bit:
+  `frozen_group_unchanged` and `frozen_check` (the frozen group, changed variables, `max_abs_change`, and
+  `swept_max_abs_change`, which says the swept group moved) in the group's summary. A breach is the status
+  `frozen_moved`, with no edge. A breach with `max_abs_change` 0 would be a zero whose sign flipped (`-0.0` to
+  `+0.0`), the only change an update of LR 0 can make. `fixed_lr_main` / `fixed_lr_indicator` read 0.0.
+- **`--curve eval`** (sections 2-3). After each step a second traced function computes the objective's `total` on the
+  whole training block in inference mode (`training=False`: no dropout, no noise draw), with the weights after that
+  step's update, and the number of loss terms whose non-finite mask fired. It changes no state the training reads (the
+  weights, both optimizers' slots and counters, the clip-norm variable, the loss weights, the seeded noise generators,
+  the step means, the gradient health): it calls the model and the objective, not `test_step`, and puts the per-term
+  mask counters back. The objective is called as `test_step` calls it, `vacuum_overflow=None`: in inference mode the
+  vacuum-overflow head is exactly 0, so its term would only add a constant. Extra curve columns: `eval_loss`,
+  `masked_train` and `masked_eval` (the terms masked in the step and in the evaluation), `ind_logit_move` (the
+  largest change of an indicator logit since the sweep's start; exactly 0 in a frozen main sweep), `eval_seconds`;
+  `seconds` is the training step's own, and `smoothed` is of `eval_loss`. The rules: the sweep diverges at the first
+  step whose training loss is not finite (`non_finite_train`), whose evaluation is not finite (`non_finite`; both from
+  step 0), whose evaluation masked a term (`masked`, from step 1), or whose smoothed evaluation rises past `m + 3|m|`
+  (`rise`); `rebound` is the largest rise of the smoothed curve after its minimum, as a fraction of `s_0`. Statuses,
+  the first that applies: `frozen_moved`, `masked_at_start`, `diverged_at_start`, `no_descent`, `min_at_end`,
+  `plateau` (no divergence, a minimum before the top, `rebound < 0.01`), `ok`. Only `ok` gives a lower edge. Timing
+  adds `first_eval_s` (with the evaluation's trace), `sec_per_eval` and `eval_trace_s`; per group `sec_per_eval`,
+  `ind_logit_move_at_min` and `ind_logit_move_at_configured` (at `k_configured_indicator`, the grid step nearest the
+  configured indicator LR). The group summaries' `seconds`, `sec_per_step` and `sec_per_eval` are wall time, like
+  `timing`.
+- **`--pair-seeds`** runs the i-th slice with the i-th seed only (as many seeds as slices), not every pair.
+- **`band --rule v3`** (sections 5-6): `python -m neural_trade.experiments.lr_range band <run dirs> --rule v3 --out
+  configs/lr_bands_v2.yaml`. Per group, with n the tests and `j = max {j >= 1 : P(Bin(n, 1/2) <= j - 1) <= 0.025}`
+  (12 tests: j = 3): `lower_edge_bound` (`L*`) is the j-th smallest lower edge, a test without one counting as minus
+  infinity (null when at least j tests give none), and `upper_edge_bound` (`U*`) the j-th largest upper edge, a
+  censored test or one without one counting as plus infinity; at full precision, each with its step index
+  (`*_bound_k`), the status counts, every test's record, `j`, `level` (`P(Bin(n, 1/2) <= j - 1)`) and v2's medians
+  for reading only. The file has `version: 2`, the v3 SPEC and its sha256, and the rule block (`kind:
+  order_statistic`, `alpha`, `margin_steps: 1.5`, `steps_per_decade`: the sweeps' grid); its groups have no `lower`
+  or `upper` key, so today's `check_lr_band` finds no edge in it until NT-404 point 3 points the preflight at it and
+  applies the rule. It refuses (exit 2) tests of different identities or sweep settings, two tests on one slice,
+  fewer than 6 tests, and writing over a measured file. v2's `band` (the default rule) refuses a mix of the other group
+  configured and frozen, or of the two curves.
+- **The band identity** (`training/preflight.py` `lr_band_identity`) also leaves out a field of `LR_BAND_OLD_VALUES`
+  while it holds its old-behaviour value (`INDICATOR_RATIO_FLOOR: 0`, `WINDOW_NORMALIZER: window_relative`), so a field
+  added later at a default that changes nothing keeps a measured band's identity, and the same field at another value
+  changes it. A new Config field must be classified (`tests/test_lr_band_identity.py` fails until it is): a row in
+  `LR_BAND_OLD_VALUES` with its old-behaviour default, `LR_BAND_EXCLUDED`, or hashed on purpose. A table value never
+  changes; when the field's default changes, the old value also goes to `STORED_CONFIG_FILL` (the test checks that
+  they agree). Today's default identity is `7dce833ad9a3a9b5`; v2's `0c2119911b2b35b9` is not reproduced (it hashed
+  `WINDOW_NORMALIZER`), and D-086 withheld v2's band.
+- **The v3 measurement** (section 7) uses `--other-group frozen --curve eval --set DETERMINISTIC_GRU=true`, the 12
+  slices of its table with `--pair-seeds`, and the stop rules S1-S3; its commands are in the SPEC.
+- **Cost on the CPU** (the tiny close-only config, graph mode, `runs/impl_logs/nt-407/`): the evaluation's trace
+  about 2 s, then about 0.12 s per evaluation against about 0.11 s per training step.
 
 ### Frozen sweep scripts
 
