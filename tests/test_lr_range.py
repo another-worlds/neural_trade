@@ -659,6 +659,10 @@ def test_derive_band_v3_refuses_mixed_tests_a_repeated_slice_and_fewer_than_six(
         lr.derive_band_v3(good[:5] + [_summary_v3(5, sweep={**_V3_SWEEP, "deterministic_gru": False})])
     with pytest.raises(ValueError, match="one slice"):
         lr.derive_band_v3(good[:5] + [_summary_v3(5, data_end=good[0]["layout"]["DATA_END"])])
+    for spelling in ("2019-01-01 00:00:00", "2019-01-01T00:00:00+00:00", "2019-01-01T03:00:00+03:00"):
+        with pytest.raises(ValueError, match="one slice"):        # one instant, spelt another way
+            lr.derive_band_v3(good[:5] + [_summary_v3(5, data_end=spelling)])
+    assert lr.derive_band_v3(good[:5] + [_summary_v3(5, data_end="2019-01-01T00:01:00")])["n_tests"] == 6
     with pytest.raises(ValueError, match="at least 6"):
         lr.derive_band_v3(good[:5])
     with pytest.raises(ValueError):
@@ -777,7 +781,8 @@ def test_the_frozen_group_stays_bit_identical_and_the_swept_group_moves_under_ev
     the swept group moved. Both Keras optimizer APIs (OptimizerV2; the experimental one behind adamw)."""
     import tensorflow as tf
 
-    sweep, lrs, _ = _tiny_sweep(tiny_yaml, sets={"OPTIMIZER_NAME": name, "INDICATOR_OPTIMIZER_NAME": name})
+    sweep, lrs, _ = _tiny_sweep(tiny_yaml, sets={"OPTIMIZER_NAME": name, "INDICATOR_OPTIMIZER_NAME": name},
+                                lrs=lr.lr_schedule(1e-3, 1.0, 1))      # 4 steps, to an LR of 1
     assert sweep.ind_vars and sweep.main_vars and sweep.model.non_trainable_weights
     seen, real = [], sweep._fn
 

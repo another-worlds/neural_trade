@@ -665,6 +665,21 @@ def edge_bounds_v3(records: Sequence[Mapping[str, Any]], *, alpha: float = RULE_
     return out
 
 
+def _slice_instant(text: str) -> str:
+    """A slice's ``DATA_END`` as one spelling of its instant in UTC (``2018-05-01T00:00:00``, ``2018-05-01 00:00:00`` and
+    ``2018-05-01T00:00:00+00:00`` are one slice; a naive timestamp is read as UTC, as the data layer reads it); the text
+    itself when it is not a timestamp (``None``, the newest data, is one slice too)."""
+    import pandas as pd
+
+    try:
+        t = pd.Timestamp(text)
+    except (TypeError, ValueError):
+        return text
+    if t is pd.NaT:
+        return text
+    return (t.tz_localize("UTC") if t.tzinfo is None else t.tz_convert("UTC")).isoformat()
+
+
 def derive_band_v3(summaries: Sequence[Mapping[str, Any]], *, label: Optional[str] = None) -> Dict[str, Any]:
     """One band entry under the v3 rule (v3 SPEC sections 5-6) from the ``lr_range.json`` summaries of one
     configuration's range tests, one test per slice. Refuses tests of different identities or different sweep
@@ -682,7 +697,8 @@ def derive_band_v3(summaries: Sequence[Mapping[str, Any]], *, label: Optional[st
     if len(sweeps) != 1:
         raise ValueError(f"the tests used {len(sweeps)} different sweep settings: {sweeps}")
     slices = [str((s.get("layout") or {}).get("DATA_END")) for s in summaries]
-    repeated = sorted({x for x in slices if slices.count(x) > 1})
+    instants = [_slice_instant(x) for x in slices]
+    repeated = sorted({x for x, t in zip(slices, instants) if instants.count(t) > 1})
     if repeated:
         raise ValueError(f"two or more tests on one slice ({', '.join(repeated)}): the v3 rule's tests are independent "
                          f"draws, one per slice (SPEC section 5)")
