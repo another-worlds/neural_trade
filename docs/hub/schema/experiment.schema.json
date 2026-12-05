@@ -1,0 +1,285 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "An experiment card as the hub shows it (NT-389): the card's texts and every number read from the study's results file",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "study",
+  "item",
+  "seq",
+  "stage",
+  "verdict",
+  "title",
+  "reason",
+  "date",
+  "report",
+  "results",
+  "figure",
+  "card",
+  "arm",
+  "benchmark",
+  "lines"
+ ],
+ "properties": {
+  "study": {
+   "type": "string",
+   "pattern": "^[a-z0-9_]+$"
+  },
+  "item": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "seq": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "stage": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 4
+  },
+  "verdict": {
+   "enum": [
+    "lead",
+    "win",
+    "stopped",
+    "reversed"
+   ]
+  },
+  "title": {
+   "type": "string",
+   "minLength": 1
+  },
+  "reason": {
+   "type": "string",
+   "minLength": 1
+  },
+  "date": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "pattern": "^20\\d\\d-\\d\\d-\\d\\d$"
+  },
+  "report": {
+   "type": "string",
+   "pattern": "^runs/experiments/[a-z0-9_]+/[\\w.-]+$"
+  },
+  "results": {
+   "type": "string",
+   "pattern": "^runs/experiments/[a-z0-9_]+/[\\w.-]+$"
+  },
+  "figure": {
+   "type": "string",
+   "pattern": "^runs/experiments/[a-z0-9_]+/[\\w.-]+$"
+  },
+  "card": {
+   "type": "string",
+   "pattern": "^runs/experiments/[a-z0-9_]+/[\\w.-]+$"
+  },
+  "arm": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "ru"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "description": "the arm's name in the results file and REPORT"
+    },
+    "ru": {
+     "type": "string",
+     "minLength": 1,
+     "description": "what it is, in Russian"
+    }
+   }
+  },
+  "benchmark": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "ru"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "description": "the arm's name in the results file and REPORT"
+    },
+    "ru": {
+     "type": "string",
+     "minLength": 1,
+     "description": "what it is, in Russian"
+    }
+   }
+  },
+  "lines": {
+   "type": "array",
+   "minItems": 2,
+   "maxItems": 2,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "cost_bps",
+     "arm",
+     "benchmark"
+    ],
+    "properties": {
+     "cost_bps": {
+      "enum": [
+       0,
+       10
+      ]
+     },
+     "arm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "sharpe",
+       "pnl"
+      ],
+      "properties": {
+       "sharpe": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "est",
+         "lo",
+         "hi",
+         "paths"
+        ],
+        "properties": {
+         "est": {
+          "type": "number"
+         },
+         "lo": {
+          "type": "number"
+         },
+         "hi": {
+          "type": "number"
+         },
+         "paths": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "minLength": 1
+          },
+          "minItems": 3,
+          "maxItems": 3
+         }
+        }
+       },
+       "pnl": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "est",
+         "lo",
+         "hi",
+         "paths"
+        ],
+        "properties": {
+         "est": {
+          "type": "number"
+         },
+         "lo": {
+          "type": "number"
+         },
+         "hi": {
+          "type": "number"
+         },
+         "paths": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "minLength": 1
+          },
+          "minItems": 3,
+          "maxItems": 3
+         }
+        }
+       }
+      }
+     },
+     "benchmark": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "sharpe",
+       "pnl"
+      ],
+      "properties": {
+       "sharpe": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "est",
+         "lo",
+         "hi",
+         "paths"
+        ],
+        "properties": {
+         "est": {
+          "type": "number"
+         },
+         "lo": {
+          "type": "number"
+         },
+         "hi": {
+          "type": "number"
+         },
+         "paths": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "minLength": 1
+          },
+          "minItems": 3,
+          "maxItems": 3
+         }
+        }
+       },
+       "pnl": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "est",
+         "lo",
+         "hi",
+         "paths"
+        ],
+        "properties": {
+         "est": {
+          "type": "number"
+         },
+         "lo": {
+          "type": "number"
+         },
+         "hi": {
+          "type": "number"
+         },
+         "paths": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "minLength": 1
+          },
+          "minItems": 3,
+          "maxItems": 3
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

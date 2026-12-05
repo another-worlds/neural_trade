@@ -11,7 +11,8 @@ on the stack part); every number on the stack part is found in the file its `src
 (D-077) lists the same questions as STATUS "Waiting for the owner", in the same group (live or parked) and with the same
 date asked, and every number in a question is found in that question's own lines in STATUS; the hub's data model
 (model.py, NT-349) builds from repository files and validates against its JSON Schemas (schema/), and is written to
-data/model.json.
+data/model.json; every experiment card (cards.py, NT-389) reads its numbers from its study's results file and matches it.
+The cards' figures are embedded in the page as WebP (FIG_WIDTH, FIG_QUALITY); the build fails when they pass FIG_BUDGET.
 
     C:/Users/Step/miniforge3/envs/nt/python docs/hub/build.py
 
@@ -41,6 +42,10 @@ STATUSES = ("готово", "в работе", "стоит", "в планах")
 REF = re.compile(r"\b(?:D|NT|H|R|MVP)-?\d+\b")          # decision, item and hypothesis ids are names, not numbers
 RU_NUM = re.compile(r"(?<![\w.])\d+(?:,\d+)?")           # numbers as the page writes them: 0,055 · 18
 SRC_NUM = re.compile(r"(?<![\w])\d+(?:\.\d+)?")           # numbers as the English sources write them: 0.0554 · 18
+# The experiment cards' figures (NT-389): embedded once each, as WebP at most FIG_WIDTH px wide, used both as the thumbnail
+# and as the full-size view; the original PNG is linked at the build commit. FIG_BUDGET caps their total bytes, so the
+# published page stays light as cards accumulate (raise it, or lower the quality, deliberately).
+FIG_WIDTH, FIG_QUALITY, FIG_BUDGET = 1620, 80, 1_500_000
 
 
 def _load(name, path):
@@ -262,6 +267,28 @@ def shown_titles(c, model):
     return len(ids), len(model["decisions"])
 
 
+def figures(model):
+    """{study: data URI} of every experiment card's figure, as WebP; the build fails past FIG_BUDGET bytes in all."""
+    import base64
+    import io
+
+    from PIL import Image
+    out, total = {}, 0
+    for e in model["experiments"]:
+        im = Image.open(REPO / e["figure"]).convert("RGB")
+        if im.width > FIG_WIDTH:
+            im = im.resize((FIG_WIDTH, round(im.height * FIG_WIDTH / im.width)), Image.LANCZOS)
+        buf = io.BytesIO()
+        im.save(buf, "WEBP", quality=FIG_QUALITY, method=6)
+        total += buf.tell()
+        out[e["study"]] = {"src": "data:image/webp;base64," + base64.b64encode(buf.getvalue()).decode("ascii"),
+                           "w": im.width, "h": im.height}
+    if total > FIG_BUDGET:
+        raise SystemExit(f"the experiment cards' figures take {total} bytes, over FIG_BUDGET {FIG_BUDGET}: the published page "
+                         f"would grow too heavy (build.py FIG_*)")
+    return out, total
+
+
 def github_base():
     url = git("remote", "get-url", "origin")
     m = re.search(r"github\.com[:/](.+?)(?:\.git)?$", url)
@@ -328,12 +355,13 @@ def main():
     hand = [dsh["commit"], dsh["date"]]
     n_items, n_dec = shown_titles(c, model)
     base = github_base()
+    figs, fig_bytes = figures(model)
     # the page reads the model and curated Russian texts only; no personal data (the repository is public)
     data = {"model": model, "built": head, "handoff": {"sha": hand[0], "date": hand[1]},
             "gh": f"{base}/blob/{full}/", "tree": f"{base}/tree/{full}/", "links": LINKS, "docs": c.DOCS,
             "canvas": canvas_snap, "glossary": [list(g) for g in c.GLOSSARY], "raid_ru": raid_ru,
             "item_ru": c.ITEM_TITLES, "ms_ru": c.MILESTONE_TITLES, "dec_ru": c.DECISION_TITLES, "yardstick": c.YARDSTICK,
-            "newcomer": dict(newcomer(), rule_ru=c.FIRST_TASK_RULE)}
+            "newcomer": dict(newcomer(), rule_ru=c.FIRST_TASK_RULE), "figs": figs}
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "plan_rows.json").write_text(json.dumps({"rows": rows, "versions": c.VERSIONS, "upcoming": upcoming},
                                                    ensure_ascii=False, indent=1), encoding="utf-8")
@@ -352,7 +380,8 @@ def main():
     print(f"docs/hub/out: {len(rows)} features ({counts}), {len(upcoming)} upcoming, {len(qs)} questions ({live} live), "
           f"{checked} numbers checked against their sources, {len(raid_ru)} RAID titles, Russian titles for {n_items} items and {n_dec} decisions, canvas snapshot "
           f"{'yes' if canvas_snap else 'no'}, HEAD {head['sha']}, last handoff {hand[1]}; data/model.json valid "
-          f"({len(model['roles'])} roles, {len(model['tolerances'])} tolerances, {len(model['raid'])} RAID)")
+          f"({len(model['roles'])} roles, {len(model['tolerances'])} tolerances, {len(model['raid'])} RAID); "
+          f"{len(model['experiments'])} experiment cards, figures {fig_bytes // 1024} KB")
 
 
 if __name__ == "__main__":

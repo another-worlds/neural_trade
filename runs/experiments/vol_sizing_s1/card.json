@@ -1,0 +1,76 @@
+{
+ "study": "vol_sizing_s1",
+ "item": null,
+ "seq": 1,
+ "stage": 1,
+ "verdict": "stopped",
+ "title": "Размер позиции по прогнозу разброса",
+ "reason": "Риск на единицу позиции ниже, но доход ниже покупки и держания, а при издержках — убыток. Разброс от сети для этого хуже, чем от HAR. Дальше не идём.",
+ "report": "REPORT.md",
+ "results": "results.json",
+ "figure": "vol_sizing_s1.png",
+ "arm": {
+  "name": "VT-net",
+  "ru": "размер по разбросу от сети"
+ },
+ "benchmark": {
+  "name": "BH1",
+  "ru": "покупка и держание"
+ },
+ "lines": [
+  {
+   "cost_bps": 0,
+   "arm": {
+    "sharpe": [
+     "arms[part=1,arm=VT-net,band=0.1,cost_bps=0].sharpe.point",
+     "arms[part=1,arm=VT-net,band=0.1,cost_bps=0].sharpe.boot_lo",
+     "arms[part=1,arm=VT-net,band=0.1,cost_bps=0].sharpe.boot_hi"
+    ],
+    "pnl": [
+     "arms[part=1,arm=VT-net,band=0.1,cost_bps=0].pnl_block.mean",
+     "arms[part=1,arm=VT-net,band=0.1,cost_bps=0].pnl_block.lo",
+     "arms[part=1,arm=VT-net,band=0.1,cost_bps=0].pnl_block.hi"
+    ]
+   },
+   "benchmark": {
+    "sharpe": [
+     "arms[part=1,arm=BH1,band=0.1,cost_bps=0].sharpe.point",
+     "arms[part=1,arm=BH1,band=0.1,cost_bps=0].sharpe.boot_lo",
+     "arms[part=1,arm=BH1,band=0.1,cost_bps=0].sharpe.boot_hi"
+    ],
+    "pnl": [
+     "arms[part=1,arm=BH1,band=0.1,cost_bps=0].pnl_block.mean",
+     "arms[part=1,arm=BH1,band=0.1,cost_bps=0].pnl_block.lo",
+     "arms[part=1,arm=BH1,band=0.1,cost_bps=0].pnl_block.hi"
+    ]
+   }
+  },
+  {
+   "cost_bps": 10,
+   "arm": {
+    "sharpe": [
+     "arms[part=1,arm=VT-net,band=0.1,cost_bps=10].sharpe.point",
+     "arms[part=1,arm=VT-net,band=0.1,cost_bps=10].sharpe.boot_lo",
+     "arms[part=1,arm=VT-net,band=0.1,cost_bps=10].sharpe.boot_hi"
+    ],
+    "pnl": [
+     "arms[part=1,arm=VT-net,band=0.1,cost_bps=10].pnl_block.mean",
+     "arms[part=1,arm=VT-net,band=0.1,cost_bps=10].pnl_block.lo",
+     "arms[part=1,arm=VT-net,band=0.1,cost_bps=10].pnl_block.hi"
+    ]
+   },
+   "benchmark": {
+    "sharpe": [
+     "arms[part=1,arm=BH1,band=0.1,cost_bps=10].sharpe.point",
+     "arms[part=1,arm=BH1,band=0.1,cost_bps=10].sharpe.boot_lo",
+     "arms[part=1,arm=BH1,band=0.1,cost_bps=10].sharpe.boot_hi"
+    ],
+    "pnl": [
+     "arms[part=1,arm=BH1,band=0.1,cost_bps=10].pnl_block.mean",
+     "arms[part=1,arm=BH1,band=0.1,cost_bps=10].pnl_block.lo",
+     "arms[part=1,arm=BH1,band=0.1,cost_bps=10].pnl_block.hi"
+    ]
+   }
+  }
+ ]
+}

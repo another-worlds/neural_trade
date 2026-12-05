@@ -1,0 +1,76 @@
+{
+ "study": "nt388_big_moves_s1",
+ "item": "NT-388",
+ "seq": 2,
+ "stage": 1,
+ "verdict": "stopped",
+ "title": "Редкие сделки на больших движениях",
+ "reason": "Ни одно правило не набирает нужного запаса на сделку. Лучшая ветка — всегда в покупку на ожидаемо бурных часах: это рост рынка, а не умение. При издержках все теряют. Дальше не идём.",
+ "report": "REPORT.md",
+ "results": "results.json",
+ "figure": "nt388_big_moves_s1.png",
+ "arm": {
+  "name": "H-LONG",
+  "ru": "всегда в покупку на больших движениях"
+ },
+ "benchmark": {
+  "name": "BH1",
+  "ru": "покупка и держание"
+ },
+ "lines": [
+  {
+   "cost_bps": 0,
+   "arm": {
+    "sharpe": [
+     "arms.H-LONG.sharpe_c0.point",
+     "arms.H-LONG.sharpe_c0.boot_lo",
+     "arms.H-LONG.sharpe_c0.boot_hi"
+    ],
+    "pnl": [
+     "arms.H-LONG.pnl_block_c0.mean",
+     "arms.H-LONG.pnl_block_c0.lo",
+     "arms.H-LONG.pnl_block_c0.hi"
+    ]
+   },
+   "benchmark": {
+    "sharpe": [
+     "references.BH1.sharpe_c0.point",
+     "references.BH1.sharpe_c0.boot_lo",
+     "references.BH1.sharpe_c0.boot_hi"
+    ],
+    "pnl": [
+     "references.BH1.pnl_block_c0.mean",
+     "references.BH1.pnl_block_c0.lo",
+     "references.BH1.pnl_block_c0.hi"
+    ]
+   }
+  },
+  {
+   "cost_bps": 10,
+   "arm": {
+    "sharpe": [
+     "arms.H-LONG.sharpe_c10.point",
+     "arms.H-LONG.sharpe_c10.boot_lo",
+     "arms.H-LONG.sharpe_c10.boot_hi"
+    ],
+    "pnl": [
+     "arms.H-LONG.pnl_block_c10.mean",
+     "arms.H-LONG.pnl_block_c10.lo",
+     "arms.H-LONG.pnl_block_c10.hi"
+    ]
+   },
+   "benchmark": {
+    "sharpe": [
+     "references.BH1.sharpe_c10.point",
+     "references.BH1.sharpe_c10.boot_lo",
+     "references.BH1.sharpe_c10.boot_hi"
+    ],
+    "pnl": [
+     "references.BH1.pnl_block_c10.mean",
+     "references.BH1.pnl_block_c10.lo",
+     "references.BH1.pnl_block_c10.hi"
+    ]
+   }
+  }
+ ]
+}

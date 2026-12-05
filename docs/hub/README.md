@@ -38,6 +38,8 @@ rules its type gives on `Artifact read` of its link (read before changing, pin e
 | `scripts/sheet_sync.py` | keeps the Sheet and the build in step without overwriting the owner's edits |
 | `scripts/canvas_snapshot.py` | summarises the board into `data/canvas.json`; the page shows its date and newest notes in the tip of the «Холст» link |
 | `data/sheet_pushed.json` | what the last push left in the Sheet, with its revision |
+| `cards.py` | the experiment cards (NT-389): reads every `runs/experiments/<study>/card.json`, reads each number from the study's results file by its key path and checks it (below); `model.py` keeps the result as the model's `experiments` part |
+| `schema/card.schema.json` | the schema of a card file (key paths only, no numbers); `schema/experiment.schema.json` is the card as the model keeps it |
 | `model.py` | the hub's data model (NT-349): builds `data/model.json` from repository files only and validates it against `schema/` |
 | `schema/*.schema.json` | one JSON Schema (draft 2020-12, closed) per record kind of the model |
 | `roles.json` | the role holders (D-079): each role's holder kind and holder, who may stand in, its stations and hand-offs |
@@ -79,13 +81,26 @@ a proof that the number is the right one; the lead still quotes from the report'
 
 **The page** (NT-350, phase P1 of the hub vision, D-079) reads `data/model.json` only, plus the curated Russian texts of
 `content.py`; every number on it comes from the model or is computed from it in the page (D-074). Built modules: Стол
-владельца, Задачи, Решения, Цели и вехи, Здоровье и ресурсы, Команда и правила, Новичку. Исследования and Модели (phase
+владельца, Задачи, Эксперименты (NT-389), Решения, Цели и вехи, Здоровье и ресурсы, Команда и правила, Новичку. Исследования and Модели (phase
 P2) and Все проекты (phase P3) show in the rail, disabled. The three shared documents are linked in the rail and the top
 bar. «С прошлого визита» counts from the viewer's last visit, kept in that browser only (`localStorage`
 `nt_hub_last_visit`, the date only); a first visit counts from the newest commit whose message starts with "Handoff:".
 Question ages count to the viewer's date. No personal data enters the page: the repository is public. The build fails
 when a RAID entry of the model has no Russian title, and when RUNBOOK's fast-suite row or OPERATING_MODEL's first-task
 rule (which the «Новичку» module quotes) can no longer be found.
+
+**The experiment cards** (NT-389, D-084 reading 2) fill the module «Эксперименты» (`#s11`), newest first by `seq` (the
+experiment's place in the D-084 loop). A card, `runs/experiments/<study>/card.json`, gives the Russian title and the reason
+(no digits), the funnel stage, the verdict (`lead`, `win`, `stopped`, `reversed`), the figure, the REPORT, the headline
+arm (the best decided arm, or the arm the REPORT names) and the benchmark (buy-and-hold), and for each cost (0 and 10 bps
+per side) the key paths of net Sharpe and P&L per block as [point, low, high] in the results file. A key path is
+dot-separated; a segment is a key, an index `[3]` or a selector `[arm=VT-net,band=0.1,cost_bps=0]`. **The build fails**
+on a missing or ambiguous key path, a value that is not a finite number, an interval that does not hold its point, a
+path that does not show its line's cost (`cost_bps` or a `_c<cost>` key) or does not name its own arm, a number that,
+rounded as the page shows it, is not in the study's REPORT, and a digit in a card's Russian text. The figures are
+embedded once each, as WebP at most 1620 px wide (`build.py` `FIG_*`; the build fails past `FIG_BUDGET` bytes in all);
+the thumbnail opens the full-size figure in the page, which links the original PNG at the build commit. To add a card:
+write the study's `card.json` after its REPORT is committed, then build; `check_page.py` check 8 checks the module.
 
 **The owner's questions** (owner, D-077) show on the desk and in «Решения», live and parked, with their options, the
 lead's recommendation, the default, reversibility (↺ / ⚠) and delegability (◇ / ◆). STATUS "Waiting for the owner" is

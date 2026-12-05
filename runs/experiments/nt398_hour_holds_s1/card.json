@@ -1,0 +1,76 @@
+{
+ "study": "nt398_hour_holds_s1",
+ "item": "NT-398",
+ "seq": 3,
+ "stage": 1,
+ "verdict": "stopped",
+ "title": "Удержание часами по сигналам цены",
+ "reason": "Ни одно правило по цене не набирает нужного запаса на сделку при удержании в час и в четыре часа. Сторону сделки угадать не выходит. При издержках все теряют. Дальше не идём.",
+ "report": "REPORT.md",
+ "results": "results.json",
+ "figure": "nt398_hour_holds_s1.png",
+ "arm": {
+  "name": "MOM-4h",
+  "ru": "импульс, удержание четыре часа"
+ },
+ "benchmark": {
+  "name": "BH1",
+  "ru": "покупка и держание"
+ },
+ "lines": [
+  {
+   "cost_bps": 0,
+   "arm": {
+    "sharpe": [
+     "arms.MOM-4h.sharpe_c0.point",
+     "arms.MOM-4h.sharpe_c0.boot_lo",
+     "arms.MOM-4h.sharpe_c0.boot_hi"
+    ],
+    "pnl": [
+     "arms.MOM-4h.pnl_block_c0.mean",
+     "arms.MOM-4h.pnl_block_c0.lo",
+     "arms.MOM-4h.pnl_block_c0.hi"
+    ]
+   },
+   "benchmark": {
+    "sharpe": [
+     "references.BH1.sharpe_c0.point",
+     "references.BH1.sharpe_c0.boot_lo",
+     "references.BH1.sharpe_c0.boot_hi"
+    ],
+    "pnl": [
+     "references.BH1.pnl_block_c0.mean",
+     "references.BH1.pnl_block_c0.lo",
+     "references.BH1.pnl_block_c0.hi"
+    ]
+   }
+  },
+  {
+   "cost_bps": 10,
+   "arm": {
+    "sharpe": [
+     "arms.MOM-4h.sharpe_c10.point",
+     "arms.MOM-4h.sharpe_c10.boot_lo",
+     "arms.MOM-4h.sharpe_c10.boot_hi"
+    ],
+    "pnl": [
+     "arms.MOM-4h.pnl_block_c10.mean",
+     "arms.MOM-4h.pnl_block_c10.lo",
+     "arms.MOM-4h.pnl_block_c10.hi"
+    ]
+   },
+   "benchmark": {
+    "sharpe": [
+     "references.BH1.sharpe_c10.point",
+     "references.BH1.sharpe_c10.boot_lo",
+     "references.BH1.sharpe_c10.boot_hi"
+    ],
+    "pnl": [
+     "references.BH1.pnl_block_c10.mean",
+     "references.BH1.pnl_block_c10.lo",
+     "references.BH1.pnl_block_c10.hi"
+    ]
+   }
+  }
+ ]
+}
