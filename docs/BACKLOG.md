@@ -441,6 +441,7 @@ changes).
 | [NT-409](#nt-409) | P3 | polish | implementer | todo | The backtest's gross figures at a nonzero fee are not the zero-cost results: say so |
 | [NT-410](#nt-410) | P3 | bug | implementer-maths | todo | Close-only configs keep Grappler's arithmetic rewrite on: turn it off for every config, or pin the remaining sums (NT-337's findings) |
 | [NT-411](#nt-411) | P2 | bug | implementer-maths | todo | The engine test's two trainings of one scenario differ under load: cause not found (NT-337 criterion 4) |
+| [NT-412](#nt-412) | P3 | polish | implementer-maths | todo | lr-range v3 follow-ups: an inactive field in the band identity, a frozen weight at -0.0, accumulators across sweeps (NT-407's report) |
 
 ## Items
 
@@ -7417,6 +7418,10 @@ changes).
   - **Next:** the code is NT-407 (implementer-maths, before the measurement, which then resumes the same
     experimenter). Point 3 compares the bounds at full precision, in grid steps: v2's file rounded the lower edge
     down to 3 significant digits and the check compared with no margin (the SPEC agent's finding 4).
+  - **For the measurement (from NT-407's report):** the evaluation in graph mode differs from an eager recomputation by
+    up to 2.4e-6 relative, so the REPORT's independent re-derivation starts from the recorded curves or uses a traced
+    pass. The SPEC's step 4 re-run equality also masks the group summaries' `seconds`, `sec_per_step` and
+    `sec_per_eval` (RUNBOOK "LR range test").
   - **Correction (2026-12-05, the lead checked it):** criterion 1 below said qa-deep's frozen-main reproduction on
     NT-329 "found interior minima". That curve (`D:/Разобрать/nt/nt_qa/nt329/runs_indonly/`, 61 steps) is within its
     noise: the detrended sd over the first 30 steps is 4.0% of the loss, against a 3.1% descent to its minimum.
@@ -7498,8 +7503,18 @@ changes).
 
 **lr-range: the other group frozen, an inference-mode curve and the v3 band rule; a band identity that survives new Config fields (NT-404's code)**
 
-- **status:** in-progress (2026-12-05 about 13:17): `implementer-maths` on branch `nt-407`, worktree
-  `D:/Разобрать/nt/nt_407`, from ad55fa4e; QA by qa-deep. Filed 2026-12-05 by the lead, from NT-404's SPEC bd9fd577.
+- **status:** in-progress (2026-12-05 about 15:00): implemented, **qa-deep running** on a56e758f (`nt-407`, worktree
+  `D:/Разобрать/nt/nt_407`; implementer-maths 616k tokens, about 1 h 39 min; logs `runs/impl_logs/nt-407/`).
+  - The implementer reports all six criteria met. The defaults' tiny curve and summary are byte-identical to ad55fa4e in
+    graph and eager mode (timing, run id and identity masked). The evaluation changes no training state (a bit-identity
+    test of every state). j(n) and the refusals are tested. Fast suite 4293 passed, 1 skipped on b313970b; ruff clean.
+  - Identity: today's default maps to `7dce833ad9a3a9b5` under the new rule. v2's `0c2119911b2b35b9` is not reproduced,
+    because v2 hashed `WINDOW_NORMALIZER: window_relative`, which criterion 5 leaves out. A guard (`FIELDS_AT_NT407`)
+    makes every later Config field declare whether it enters the hash.
+  - Its readings of the SPEC, for QA to judge: the evaluation passes `vacuum_overflow=None` as `test_step` does (the
+    head is exactly 0 in inference mode, so it would only add a constant); the file's `level` is P(Bin(n, 1/2) <= j-1),
+    0.0193 at n = 12 (section 6's example; section 5 words it as 1 - P); `steps_per_decade` comes from the sweep grid.
+  - Minor findings: NT-412. Started 2026-12-05 about 13:17 from ad55fa4e; filed 2026-12-05 by the lead, from NT-404's SPEC bd9fd577.
 - **priority / type / role:** P2 / feature / implementer-maths (the optimiser and the LR, D-077); QA: qa-deep
 - **area:** `src/neural_trade/experiments/lr_range.py`, `src/neural_trade/cli.py` (the `lr-range` parser and
   `cmd_lr_range`), `src/neural_trade/training/preflight.py` (`lr_band_identity` only; `check_lr_band` is NT-404 point
@@ -7636,6 +7651,26 @@ changes).
   3. A fix with a test that fails on the base under the same load, or a record of what was ruled out, for the lead to
      decide.
 - **source:** NT-337's report (2026-12-05), criterion 4 and "Found, not done" 4.
+
+### NT-412
+
+**lr-range v3 follow-ups: an inactive field in the band identity, a frozen weight at -0.0, accumulators across sweeps (NT-407's report)**
+
+- **status:** todo (filed 2026-12-05 by the lead, from NT-407's implementer; QA: qa-deep, the identity is a maths rule)
+- **priority / type / role:** P3 / polish / implementer-maths
+- **area:** `src/neural_trade/training/preflight.py` (`lr_band_identity`), `src/neural_trade/experiments/lr_range.py`,
+  tests
+- **depends on:** NT-407
+- **why and acceptance, per point:**
+  1. `WINDOW_SIGMA_FLOOR` enters the band identity although it does nothing under `WINDOW_NORMALIZER: window_relative`,
+     so changing its default would silence every band. Drive the identity's exclusions from the fields' census-verified
+     `inactive_when` rules (NT-325), or add such fields to the old-values table; a test with a planted inactive field.
+  2. The frozen-group check compares bytes, so a frozen weight at -0.0 that an LR-0 update turns into +0.0 would read as
+     `frozen_moved` (none occurred). Compare by value with the sign of zero ignored, or report `max_abs_change` 0 as
+     unchanged; a test.
+  3. The model's epoch accumulators add up across a test's sweeps, because `reset()` does not zero them. Nothing reads
+     them and the curve is unaffected; zero them in `reset()` or say so in its docstring.
+- **source:** NT-407's report (2026-12-05), "Found, not done" 1, 4 and 5.
 
 ## Done log
 

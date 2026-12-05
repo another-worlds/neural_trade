@@ -1,6 +1,6 @@
 {
  "meta": {
-  "sha": "78570311",
+  "sha": "fb7d0a18",
   "date": "2026-12-05",
   "generator": "docs/hub/model.py",
   "sources": {
@@ -1880,7 +1880,7 @@
    "status": "in-progress",
    "priority": "P2",
    "role": "implementer-maths (the optimiser and the LR, D-077); QA: qa-deep",
-   "line": "in-progress (2026-12-05 about 13:17): `implementer-maths` on branch `nt-407`, worktree `D:/Разобрать/nt/nt_407`, from ad55fa4e; QA by qa-deep. Filed 2026-12-05 ",
+   "line": "in-progress (2026-12-05 about 15:00): implemented, **qa-deep running** on a56e758f (`nt-407`, worktree `D:/Разобрать/nt/nt_407`; implementer-maths 616k tokens, ",
    "waits": null,
    "holder": "implementer-maths",
    "worker": "implementer-maths",
@@ -2296,7 +2296,7 @@
    "status": "todo",
    "priority": "P2",
    "role": "experimenter-maths (a pre-registered study, D-077); QA: qa-deep",
-   "line": "todo (2026-12-05): funnel stage 2 done, **a lead for non-inferiority** (`runs/experiments/nt107_nt395_s2/REPORT.md`, merge c3cab1f1). h1 CRPSS -0.0006 [-0.0023,",
+   "line": "todo (2026-12-05): funnel stage 2 done, **a lead for non-inferiority** (`runs/experiments/nt107_nt395_s2/REPORT.md`, merge c3cab1f1; CI green on 44332dfe, run 4",
    "waits": null,
    "holder": "lead",
    "worker": "experimenter-maths",
@@ -3390,6 +3390,11 @@
  ],
  "ci_runs": [
   {
+   "sha": "44332dfe",
+   "run": "47504944822",
+   "ok": true
+  },
+  {
    "sha": "80c41202",
    "run": "47485567829",
    "ok": true
@@ -3425,7 +3430,7 @@
  "agent_calls": {
   "source": "present",
   "file": ".claude/agent_ledger.jsonl",
-  "with_session": 371,
+  "with_session": 372,
   "without_session": 3,
   "note": "считаются только вызовы с номером сессии; записи без него — ручной запуск хука, их 3",
   "calls": [
@@ -3747,20 +3752,20 @@
    {
     "day": "2026-12-05",
     "agent_type": "qa-deep",
-    "n": 3
+    "n": 4
    }
   ]
  },
  "backlog": {
   "counts": {
    "done": 148,
-   "todo": 244,
+   "todo": 245,
    "dropped": 4,
    "blocked": 4,
    "in-progress": 8
   },
   "off_plan": 9,
-  "total": 408,
+  "total": 409,
   "done_recent": [
    {
     "id": "NT-305",
@@ -4243,17 +4248,17 @@
    3.0
   ],
   "health": {
-   "ci": "- **CI:** green on 80c41202 (run 47485567829), with NT-406 and NT-404's SPEC; green on 4d604034 (run 47481572602), with NT-369 merged. 68fb1095's run was cancelled by the next push (RUNBOOK \"CI\").",
+   "ci": "- **CI:** green on 44332dfe (run 47504944822), with nt107_nt395_s2 merged (the lead's fast suite on 5fc12476: 4254 passed, 1 skipped; ruff clean); green on 80c41202 (run 47485567829), with NT-406 and NT-404's SPEC; green on 4d604034 (run 47481572602), with NT-369 merged.",
    "speed": "- **Speed (D-018):** the step was 4.7% slower than on 2026-10-04 (NT-336). NT-355, merged, removes 586 of 23,323 ops per training step with every number bit-identical; its timing, and NT-336's, need question G.",
    "defects": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, and non-inferior at stage 2, where it moved the forecasts by thousandths, NT-395); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337).",
    "data": "- **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070), in deterministic mode (D-082).",
    "quality": "- **Model quality:** the default network is the hygiene bundle (D-073). Its direction is level with a 13-feature logistic on the same bars, not above it; its variance head loses to HAR and rv_gauss (NT-309). New tonight, behind a switch (default unchanged): `WINDOW_NORMALIZER: window_sigma` (NT-107). It removes the input scale shift that acc_recheck C1 blamed for the variance head's under-dispersion: test/train input std went from 1.46-2.62 to 0.88-0.94. Its funnel stage 2 (`nt107_nt395_s2`, 7 Binance folds, 1 seed) passed at its minimum effect: h1 CRPSS +0.0102 [+0.0027, +0.0178] against +0.010, a lead and not a win; the variance head still trails rv_gauss and HAR in every arm. A stage 3 waits for each arm's LR (NT-408) and an owner budget."
   },
   "ci_latest": {
-   "sha": "80c41202",
-   "run": "47485567829"
+   "sha": "44332dfe",
+   "run": "47504944822"
   },
-  "ci_run": "47485567829",
+  "ci_run": "47504944822",
   "first_task": {
    "id": "NT-409",
    "title": "The backtest's gross figures at a nonzero fee are not the zero-cost results: say so",
