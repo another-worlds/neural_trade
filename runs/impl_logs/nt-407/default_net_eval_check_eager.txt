@@ -1,0 +1,55 @@
+git rev-parse HEAD: 104857052b96c5c325364cb7d1f3047b738c3d4e
+mode: eager (every tf.function run eagerly)
+config: configs/default.yaml on the screen layout, CSV_PATH=binance_btcusdt_1min_ccxt.csv, DATA_END=None, INPUT_SERIES=['open', 'high', 'low', 'close', 'volume'], DETERMINISTIC_GRU=False, CPU
+Dataset length after cleaning: 43500
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-11-10 07:29:00+00:00
+Sequences with extended trends: (4500, 60), (4500, 3), Extended: (4500, 3)
+[OK] Limited sequence set from 43421 to 4500 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 2)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 6)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.04566..315.2, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1332..2.058)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 240 masked training windows (91 up), |w| 1.007, b -0.5855
+DIRECTION_SKIP_INIT logistic: h1 fitted on 271 masked training windows (90 up), |w| 1.294, b -0.8609
+DIRECTION_SKIP_INIT logistic: h2 fitted on 308 masked training windows (99 up), |w| 1.251, b -0.8689
+[calib] Warm-up forward passes over 1/2 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/2 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.381878  1.0000 → 1.6474
+  λ_point        med=0.534296  1.0000 → 1.1774
+  λ_long         med=0.482206  1.0000 → 1.3046
+  λ_trend        med=0.473711  0.0000 → 0.0000
+  λ_dir          med=0.577124  1.0000 → 1.0901
+  λ_var          med=2.122906  1.0000 → 0.2963
+  λ_vol          med=0.327694  0.0000 → 0.1000
+  λ_crps         med=0.667696  1.0000 → 0.9422
+  λ_ece          med=0.055527  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=0.996014  0.1000 → 0.1000
+  λ_casimir      med=0.076943  0.1000 → 0.1000
+  λ_hd           med=0.836834  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.629095  d_global=1.0  warmup=1/2  sample=1/2  clamp=[0.1, 20.0]
+n_train 360, batch 256, steps 9 (1e-04 to 1e+00), main vars 108, indicator vars 54, non-trainable 5, generators 12; built in 13.5 s
+[main] train columns (loss, grad norms) bit-identical with and without the evaluation: True
+[main] training state after the sweep bit-identical: True (differing: [])
+[main] one evaluation leaves every training state unchanged: True (changed: [])
+[main] masked_train [0, 0, 0, 0, 0, 0, 0, 0, 0], masked_eval [0, 0, 0, 0, 0, 0, 0, 0, 0]
+[main] ind_logit_move [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+[main] step 0: eval_loss 7.748278617858887, independent eager pass 7.748278617858887 (relative difference 0.000e+00)
+[main] step 1: eval_loss 6.935093402862549, independent eager pass 6.935093402862549 (relative difference 0.000e+00)
+[main] step 8: eval_loss 14845619.0, independent eager pass 14845619.0 (relative difference 0.000e+00)
+[indicator] train columns (loss, grad norms) bit-identical with and without the evaluation: True
+[indicator] training state after the sweep bit-identical: True (differing: [])
+[indicator] one evaluation leaves every training state unchanged: True (changed: [])
+[indicator] masked_train [0, 0, 0, 0, 0, 0, 0, 0, 0], masked_eval [0, 0, 0, 0, 0, 0, 0, 0, 0]
+[indicator] ind_logit_move [0.0001, 0.000417, 0.001418, 0.004052, 0.012777, 0.041687, 0.135023, 0.436875, 1.353448]
+[indicator] step 0: eval_loss 8.257237434387207, independent eager pass 8.257237434387207 (relative difference 0.000e+00)
+[indicator] step 1: eval_loss 8.255197525024414, independent eager pass 8.255197525024414 (relative difference 0.000e+00)
+[indicator] step 8: eval_loss 7.385200500488281, independent eager pass 7.385200500488281 (relative difference 0.000e+00)
+RESULT: PASS (358.1 s)

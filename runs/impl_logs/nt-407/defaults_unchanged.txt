@@ -1,0 +1,36 @@
+NT-407 criterion 1: the defaults unchanged (tiny lr-range command of tests/test_lr_range.py)
+date: 2026-12-05T09:23:31Z
+base commit (git rev-parse HEAD in D:/Разобрать/nt/nt_407_base): ad55fa4e50d0afcc0a8bf68aaa19d19f582d547d
+this branch (git rev-parse HEAD in D:/Разобрать/nt/nt_407): 104857052b96c5c325364cb7d1f3047b738c3d4e
+command: neural-trade lr-range tiny.yaml --data-end 2025-10-12T22:00:00 --seeds 3 --lr-min 1e-4 --lr-max 1.0 --steps-per-decade 2
+  (tiny.yaml: tests/test_lr_range.py _TINY on tests/conftest.py's synthetic bars; NT_PREFLIGHT_CENSUS=skip as in the suite; CPU)
+compared: lr_range_curve.csv with its seconds column masked; lr_range.json with timing, each group's seconds and
+  sec_per_step (wall time), run_id (a UTC stamp, the git sha, a config hash) and identity (criterion 5) masked.
+script: runs/impl_logs/nt-407/defaults_compare.py (a copy of the driver)
+
+### base vs base, graph mode (two processes of the base code: is the comparison exact at all?)
+A: 20261205T084414Z-ad55fa4e-c67223b2-lr-range-20251012T2200-s3
+B: 20261205T084453Z-ad55fa4e-c67223b2-lr-range-20251012T2200-s3
+curve rows (with header): 19 / 19; raw curve bytes 2472
+curve, seconds column masked: IDENTICAL
+summary, timing, run_id, identity masked: IDENTICAL (2662 / 2662 bytes)
+identity: A facca670d2d47f22  B facca670d2d47f22  (equal)
+rc=0
+
+### base vs this branch, graph mode
+A: 20261205T084414Z-ad55fa4e-c67223b2-lr-range-20251012T2200-s3
+B: 20261205T092132Z-10485705-c67223b2-lr-range-20251012T2200-s3
+curve rows (with header): 19 / 19; raw curve bytes 2472
+curve, seconds column masked: IDENTICAL
+summary, timing, run_id, identity masked: IDENTICAL (2662 / 2662 bytes)
+identity: A facca670d2d47f22  B 8b07f201be257497  (differ)
+rc=0
+
+### base vs this branch, eager (as tests/test_lr_range.py runs the command)
+A: 20261205T084538Z-ad55fa4e-c67223b2-lr-range-20251012T2200-s3
+B: 20261205T092245Z-10485705-c67223b2-lr-range-20251012T2200-s3
+curve rows (with header): 19 / 19; raw curve bytes 2453
+curve, seconds column masked: IDENTICAL
+summary, timing, run_id, identity masked: IDENTICAL (2661 / 2661 bytes)
+identity: A facca670d2d47f22  B 8b07f201be257497  (differ)
+rc=0

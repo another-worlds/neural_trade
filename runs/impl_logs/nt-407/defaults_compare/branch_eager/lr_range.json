@@ -1,0 +1,117 @@
+{
+  "kind": "lr_range",
+  "version": 1,
+  "spec": "runs/experiments/lr_range_v2/SPEC.md",
+  "spec_sha256": "09d597005d36287cc906a96afc7e53236a6072cf1266049d955f355a750a621e",
+  "run_id": "20261205T092245Z-10485705-c67223b2-lr-range-20251012T2200-s3",
+  "config_label": "D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_407_scratch\\dc\\tiny.yaml",
+  "identity": "8b07f201be257497",
+  "layout": {
+    "name": "screen",
+    "N_FOLDS": 2,
+    "VAL_FRACTION": 0.1,
+    "CAL_FRACTION": 0.1,
+    "MAX_SEQUENCE_COUNT": 4500,
+    "FOLD_INDEX": -2,
+    "FOLD_LAYOUT": "tscv",
+    "DATA_END": "2025-10-12T22:00:00",
+    "CSV_PATH": "D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_407_scratch\\dc\\bars.csv",
+    "n_train": 98,
+    "batch": 32
+  },
+  "seed": 3,
+  "calibrated": true,
+  "sweep": {
+    "lr_lo": 0.0001,
+    "lr_hi": 1.0,
+    "steps_per_decade": 2,
+    "beta": 0.9,
+    "diverge_rise": 3.0,
+    "min_descent": 0.01,
+    "lower_divisor": 10.0,
+    "upper_divisor": 3.0
+  },
+  "configured": {
+    "lr_main": 0.001,
+    "lr_indicator": 0.005,
+    "INDICATOR_LR_MULT": 5.0,
+    "GRAD_CLIP_NORM": 20.0,
+    "BATCH_SIZE": 32
+  },
+  "groups": {
+    "main": {
+      "steps": 9,
+      "steps_planned": 9,
+      "lr_first": 0.0001,
+      "lr_last": 1.0,
+      "loss_first": 9.399638175964355,
+      "k_diverge": 8,
+      "lr_diverge": 1.0,
+      "diverged_on": "rise",
+      "k_min": 4,
+      "lr_at_min": 0.01,
+      "smoothed_min": 8.667233124113714,
+      "descent": 0.0779184302778229,
+      "status": "ok",
+      "lr_steepest": 0.0031622776601683794,
+      "band": {
+        "lower": 0.001,
+        "lower_censored": false,
+        "upper": 0.3333333333333333,
+        "upper_censored": false
+      },
+      "seconds": 18.29747959994711,
+      "sec_per_step": 1.7624007999838796,
+      "fixed_lr_main": null,
+      "fixed_lr_indicator": 0.005
+    },
+    "indicator": {
+      "steps": 9,
+      "steps_planned": 9,
+      "lr_first": 0.0001,
+      "lr_last": 1.0,
+      "loss_first": 9.399638175964355,
+      "k_diverge": null,
+      "lr_diverge": null,
+      "diverged_on": null,
+      "k_min": 8,
+      "lr_at_min": 1.0,
+      "smoothed_min": 7.695598634113363,
+      "descent": 0.181287780439077,
+      "status": "min_at_end",
+      "lr_steepest": 0.0031622776601683794,
+      "band": {
+        "lower": null,
+        "lower_censored": true,
+        "upper": 0.3333333333333333,
+        "upper_censored": true
+      },
+      "seconds": 17.203288599965163,
+      "sec_per_step": 1.8926496999920346,
+      "fixed_lr_main": 0.001,
+      "fixed_lr_indicator": null
+    }
+  },
+  "timing": {
+    "load_s": 0.030612399976234883,
+    "prep_s": 0.050792899972293526,
+    "build_s": 5.3698198000201955,
+    "calib_s": 1.6149454999831505,
+    "preflight_s": 0.05982870003208518,
+    "first_step_s": 3.8268364999676123,
+    "trace_s": 2.0169831999810413,
+    "sec_per_step": 1.809853299986571,
+    "sweep_s": {
+      "main": 18.29747959994711,
+      "indicator": 17.203288599965163
+    },
+    "gpu_part_s": 42.48553349991562,
+    "total_s": 44.304520900011994
+  },
+  "preflight": {
+    "passed": true,
+    "warnings": 0,
+    "census": "skipped",
+    "lr_band": "no_band_measured"
+  }
+}
