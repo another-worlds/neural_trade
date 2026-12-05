@@ -117,14 +117,20 @@ and NT-395 finished, both arms leads; NT-407 started; the pause of 2026-12-04 18
 - **The merge batch, done** (NT-337, NT-407, NT-399, NT-400, NT-401): its suites on a96a73e4 passed (fast 4315 passed,
   1 skipped; `-m stability` 49; slow 109 at `-n 8`, the engine test included; ruff clean); pushed d2122560; CI green
   (run 47523345146, 18:21).
-- **Filed:** NT-390 to NT-413.
+- **NT-404 point 2, measured** (lr_range_v3, 45.7 GPU-minutes; REPORT 9b5412b5 on `nt-404`). No warning on today's
+  defaults: main 1e-3 is 4.0 grid steps above `L*` (6.31e-4), and the indicator LR has no bound, because its curve still
+  falls at LR 1.0. The band file waits for one fix: test 9 reads `frozen_moved` only because the guard's counter moved
+  (NT-414). The lead chose to fix the check and re-run test 9 (about 3.5 GPU-minutes) rather than freeze a status that
+  the SPEC contradicts.
+- **Filed:** NT-390 to NT-414.
 - **Agent ledger** (harness tokens of the resumed or new runs): NT-385's qa-deep 312k; NT-369's implementer-maths 590k
   and about 120k more (rounds 2-3); NT-388's experimenter-maths 596k; NT-365's implementer 291k and its `qa` 170k;
   NT-398's experimenter-maths 481k; NT-329's experimenter-maths 332k and its qa-deep 178k; NT-389's implementer 290k
   and its `qa` 157k; NT-404's experimenter-maths (the SPEC) 448k; nt107_nt395_s2's experimenter-maths 576k (about 3 h
   9 min); NT-337's implementer-maths 835k (about 5 h 42 min); NT-407's implementer-maths 616k (about 1 h 39 min);
   NT-337's qa-deep 256k (about 1 h 15 min); NT-407's qa-deep 283k (about 42 min); NT-399's batch
-  implementer 248k (about 46 min) and its `qa` 158k (about 33 min).
+  implementer 248k (about 46 min) and its `qa` 158k (about 33 min); NT-404's experimenter-maths, the measurement, about
+  212k more (660k in all; about 66 min).
 
 ## Done today (2026-12-04, 09:00 to 18:50)
 
@@ -190,12 +196,12 @@ and NT-395 finished, both arms leads; NT-407 started; the pause of 2026-12-04 18
     morning of 2026-12-05: no `wsl --shutdown` without telling the other sessions; never close another session's
     PowerPoint or Word; one heavy Visum run at a time; a time window to ЕКБ before a long heavy run.
 - **Running** (at most two agents with TensorFlow at once, RUNBOOK):
-  - **NT-404's measurement** (lr_range_v3, about 40 GPU-minutes; stop rules at 300 s for test 1, +50% for the
-    deterministic mode and 75 GPU-minutes): `experimenter-maths`, the SPEC's author, resumed at about 18:10 in
-    `D:/Разобрать/nt/nt_exp_404`, the code pinned at d2122560. ЕКБ and the Tashkent session agreed a quiet window from
-    18:15 to about 19:45: no Visum and no heavy scripts. The lead starts no other agent in it (the SPEC's timed runs
-    need system CPU below about 15%). Then NT-408 (each arm's LR on the Binance timed layout, a stage-2 screen of at
-    most 2.5 GPU-h);
+  - `implementer-maths` on `nt-414` (from about 19:25): NT-414, the lr-range frozen check without metric variables,
+    batched with NT-404 point 3, the preflight's LR check on the v3 rule;
+  - `experimenter-maths` on `nt-408` (from about 19:25): NT-408's SPEC, the pass rule first. It uses no GPU until the
+    lead resumes it, after test 9's re-run;
+  - the GPU is free since 19:15. Next on it: test 9's re-run for NT-404 (about 3.5 GPU-minutes, on NT-414's code), then
+    NT-408's screen (at most 2.5 GPU-h). ЕКБ and the Tashkent session hear of each GPU job before it starts;
   - Finished this morning: NT-399's batch implementer and its `qa`; NT-407's and NT-337's qa-deep; NT-407's and NT-337's implementer-maths; the stage-2 screen's experimenter-maths (nt107_nt395_s2);
     NT-385's qa-deep; NT-388's and NT-398's experimenter-maths; NT-365's implementer and its
     `qa` (PASS); NT-369's implementer-maths; NT-329's experimenter-maths (the GPU measurement); NT-389's implementer; NT-404's experimenter-maths (the SPEC).
@@ -348,9 +354,11 @@ Not questions: the readings in D-073, D-074 and D-077 are the lead's, and the ow
    - NT-107 point (3) and NT-395: funnel stage 2 done (`nt107_nt395_s2`), both leads. Next NT-408 (each arm's LR on
      the Binance timed layout), then one stage-3 SPEC for both, whose GPU budget (about 4-5 GPU-h, an estimate) goes
      to the owner; then seed ensembles (NT-315);
-   - NT-404's measurement (about 40 GPU-minutes): running from about 18:15;
+   - NT-404's measurement: done (45.7 GPU-minutes; REPORT 9b5412b5 on `nt-404`). The band file waits for NT-414 and
+     test 9's re-run;
    - NT-356, `grad_share_*` thresholds on probe-on runs: the probe now trains on the GPU; read NT-373 first;
    - NT-370: done (qa-deep PASS; D-083 keeps v2 the default);
    - NT-336 and NT-355's timing after question G.
-3. **Lead:** when NT-404's measurement reports: review `configs/lr_bands_v2.yaml` against today's defaults
-   (SPEC section 6), then NT-404 point 3 (`check_lr_band` on the v3 rule, implementer-maths) and NT-408's SPEC.
+3. **Lead:** when `nt-414` reports, resume NT-404's experimenter for test 9's re-run and the band file; add the
+   sha256 pin; then one qa-deep call for NT-414, NT-404 point 3, the measurement and the file. Review NT-408's SPEC
+   when it reports.

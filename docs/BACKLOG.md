@@ -437,11 +437,12 @@ changes).
 | [NT-405](#nt-405) | P3 | polish | implementer | todo | The hub's experiment cards: follow-ups from NT-389's QA (P3) |
 | [NT-406](#nt-406) | P3 | polish | implementer | done | NT-369's bound wording: state the float32 term at a non-zero input level (P3) |
 | [NT-407](#nt-407) | P2 | feature | implementer-maths | done | lr-range: the other group frozen, an inference-mode curve and the v3 band rule; a band identity that survives new Config fields (NT-404's code) |
-| [NT-408](#nt-408) | P2 | research | experimenter-maths | todo | The Binance timed layout serves epoch 1-3 of 14 in every arm: each arm's LR there, before NT-107's stage 3 |
+| [NT-408](#nt-408) | P2 | research | experimenter-maths | in-progress | The Binance timed layout serves epoch 1-3 of 14 in every arm: each arm's LR there, before NT-107's stage 3 |
 | [NT-409](#nt-409) | P3 | polish | implementer | todo | The backtest's gross figures at a nonzero fee are not the zero-cost results: say so |
 | [NT-410](#nt-410) | P3 | bug | implementer-maths | todo | Close-only configs keep Grappler's arithmetic rewrite on: turn it off for every config, or pin the remaining sums (NT-337's findings) |
 | [NT-411](#nt-411) | P2 | bug | implementer-maths | todo | The engine test's two trainings of one scenario differ under load: cause not found (NT-337 criterion 4) |
 | [NT-412](#nt-412) | P3 | polish | implementer-maths | todo | lr-range v3 follow-ups: an inactive field in the band identity, a frozen weight at -0.0, accumulators across sweeps (NT-407's report) |
+| [NT-414](#nt-414) | P2 | bug | implementer-maths | in-progress | The lr-range frozen check counts a metric's counter as a frozen variable: a sweep with a guard-zeroed step reads `frozen_moved` |
 | [NT-413](#nt-413) | P3 | bug | implementer | todo | Machine-stopped runs: a signal for a configuration the machine stops every time, one row per trial for raw readers, the runner's flag, a resume log (NT-399 batch follow-ups) |
 
 ## Items
@@ -7442,7 +7443,29 @@ changes).
 
 **lr_range_v3: an indicator sweep with the main group frozen and a noise rule, before any LR band warns (D-086)**
 
-- **status:** in-progress (2026-12-05 about 10:12): point 1, the SPEC, by `experimenter-maths` on branch `nt-404` (no
+- **status:** in-progress (2026-12-05 about 19:25): **point 2 measured**, the band file held for one fix (NT-414).
+  - `experimenter-maths` (the SPEC's author, resumed): about 212k more tokens (660k in all), about 66 minutes. REPORT
+    9b5412b5 on `nt-404`, written by the lead from the returned text (the harness refused the agent's write).
+  - The run: 14 runs, 45.7 GPU-minutes, the code pinned at d2122560 (CI green, run 47523345146). Stop rules S1-S3 not
+    met. Test 1's deterministic re-run in a fresh process is bit-identical.
+  - **No warning on today's defaults.** Main 1e-3 is 4.0 grid steps above `L*` (6.31e-4 by the SPEC), and `U*` is null.
+    The indicator has no bound: 11 of 12 frozen-main indicator sweeps are `min_at_end` and one a `plateau`, still falling
+    at LR 1.0. So this band can never warn on this configuration's indicator LR (F3); a lower edge for it would need
+    another design.
+  - **The band file is held.** The package marks test 9's main sweep `frozen_moved` because the guard's counter
+    `total:0` moved, while no frozen weight did (NT-414). By the SPEC (section 2) the sweep is `ok`; main `L*` is 6.31e-4
+    by the SPEC and 5.01e-4 by the package.
+    - **The lead chose option (b):** NT-414's fix, then test 9 re-run alone on it (about 3.5 GPU-minutes, its curve
+      bit-identical to the stored one), then `configs/lr_bands_v2.yaml` from the 11 stored tests and the new test 9,
+      committed alone.
+    - Why: the file is frozen once committed (D-064). The difference falls where NT-408 may look: a main LR of 5e-4 is
+      2.0 steps below the SPEC's `L*` and warns, and 0.02 steps below the package's and would not.
+  - Point 3 runs now with NT-414 (one `implementer-maths` run on `nt-414`). The lead adds the sha256 pin once the file
+    is committed. qa-deep verifies NT-414, point 3, this measurement and the file in one call.
+  - F4 (for D-082): on a quiet machine the deterministic mode costs +47.5% per training step, +75.6% per evaluation and
+    +49.9% per test (one pair). That is under D-082's +50% line, but close.
+  - F5: one cell's main edge moved 9 grid steps between the fast and the deterministic path.
+  - Earlier (2026-12-05 about 10:12): point 1, the SPEC, by `experimenter-maths` on branch `nt-404` (no
   TensorFlow and no GPU: the screen of NT-107 and NT-395 holds the GPU). The SPEC also writes the code request for the
   frozen-main sweep: today the indicator sweep keeps the main group at `cfg.LR` (`_ModelSweep.step_fn`), so the main
   group trains through it. Then: the code (implementer-maths), the measurement once the GPU is free, the preflight
@@ -7629,7 +7652,10 @@ changes).
 
 **The Binance timed layout serves epoch 1-3 of 14 in every arm: each arm's LR there, before NT-107's stage 3**
 
-- **status:** todo (filed 2026-12-05 by the lead, from nt107_nt395_s2's REPORT)
+- **status:** in-progress (2026-12-05 about 19:25): the SPEC, its pass rule first, by `experimenter-maths` on `nt-408`
+  (worktree `D:/Разобрать/nt/nt_exp_408`), with no GPU and no TensorFlow until the lead resumes it for the runs. Input
+  from lr_range_v3 (NT-404): the range test cannot bound the indicator LR of today's configuration (F3), and one test's
+  main edge carries several grid steps of run noise (F5). Filed 2026-12-05 by the lead, from nt107_nt395_s2's REPORT.
 - **priority / type / role:** P2 / research / experimenter-maths (the LR and the training dynamics, D-077); QA: qa-deep
 - **area:** `runs/experiments/<name>/` (the pass rule committed alone first)
 - **depends on:** nothing for a 3-value sweep; NT-407 if the SPEC uses the range test
@@ -7756,7 +7782,11 @@ changes).
   5. (qa-deep on NT-407.) The frozen check after the sweep cannot see a nonzero LR below about 1e-8 on the indicator
      logits (the updates round away), so it rests on the spy test that pins the LR variable at +0.0. Keep that test,
      and say so in the check's docstring.
-- **source:** NT-407's report (2026-12-05), "Found, not done" 1, 4 and 5; qa-deep on NT-407.
+  6. (lr_range_v3 F2, an idea for a v4 SPEC, not a code change now.) A step the finite-gradient guard zeroes at a high
+     LR is a sign of instability, but v3's rules see a divergence only in the curve. Test 9's main sweep had 4 such
+     steps at LR 0.50-1.0 with a finite loss. A v4 rule could count a guard-zeroed step as a divergence. It would not
+     have changed v3's band, because `U*` is null either way.
+- **source:** NT-407's report (2026-12-05), "Found, not done" 1, 4 and 5; qa-deep on NT-407; lr_range_v3 F2.
 
 ### NT-413
 
@@ -7782,6 +7812,39 @@ changes).
      computes it again. Keep "a failed census is never cached" unless the item shows that caching the maths entry is
      safe; record the choice.
 - **source:** the NT-399 batch's implementer report and `qa` (2026-12-05).
+
+### NT-414
+
+**The lr-range frozen check counts a metric's counter as a frozen variable: a sweep with a guard-zeroed step reads `frozen_moved`**
+
+- **status:** in-progress (2026-12-05 about 19:25): `implementer-maths` on `nt-414` (worktree `D:/Разобрать/nt/nt_414`)
+  from bda93c77, batched with NT-404 point 3. QA: qa-deep, one call with NT-404's measurement and band file. Filed
+  2026-12-05 by the lead, from lr_range_v3's F1.
+- **priority / type / role:** P2 / bug / implementer-maths (the LR range test, D-077); QA: qa-deep
+- **area:** `src/neural_trade/experiments/lr_range.py` (`_ModelSweep.snapshot`, `frozen_check`), `tests/test_lr_range.py`,
+  RUNBOOK "LR range test"
+- **depends on:** NT-407
+- **why:** in lr_range_v3, test 9's main sweep (2021-01-01, seed 8) reads `frozen_moved`. The cause is in
+  `_ModelSweep.frozen_check` (lines 1009-1027 at d2122560), which folds every `model.non_trainable_weights` entry into
+  `unchanged`. That includes `total:0`, the variable of the `nonfinite_grad_steps` Sum (`training/custom_model.py:467`,
+  updated at `:1101` on every step the guard zeroes).
+  - The counter moved on 4 guard-zeroed steps at LR 0.50-1.0. No frozen weight moved: 54 indicator logits, `n_changed` 0.
+  - The v3 SPEC (section 2) defines the check over the frozen group's variables.
+  - The wrong status removes test 9's edges, so the band's main `L*` would read 5.01e-4 instead of the SPEC's 6.31e-4.
+- **acceptance:**
+  1. `frozen_check` compares the frozen group's variables, and the model's non-trainable weights other than metric
+     variables, bit for bit as today. Metric variables are those of every `tf.keras.metrics.Metric` the model tracks,
+     found by ownership, not by name. The record lists the metric variables left out, and the ones among them that
+     changed, for reading only.
+  2. Planted cases, each test failing on the base:
+     - a guard-zeroed step (a non-finite gradient with a finite loss) in a frozen sweep moves the counter, and the status
+       is not `frozen_moved`;
+     - a real move of a frozen variable gives `frozen_moved`;
+     - a real move of a fitted statistic (a non-trainable weight that is not a metric's) gives `frozen_moved`.
+  3. A tiny range test's curve and summaries are byte-identical to the base in graph mode, apart from the frozen
+     record's new keys; timing, the run id and the code sha are masked.
+  4. The docstrings and RUNBOOK "LR range test" say what the check compares.
+- **source:** lr_range_v3 REPORT (2026-12-05) F1, on `nt-404` 9b5412b5.
 
 ## Done log
 

@@ -1,6 +1,6 @@
 {
  "meta": {
-  "sha": "14c246ac",
+  "sha": "bda93c77",
   "date": "2026-12-05",
   "generator": "docs/hub/model.py",
   "sources": {
@@ -1797,19 +1797,6 @@
    "why": "blocked"
   },
   {
-   "id": "NT-337",
-   "title": "`val_loss` takes one of two float32 values from process to process: fix the summation order of the validation ",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer (QA escalated: loss code)",
-   "line": "in-progress (2026-12-05 about 15:30): **qa-deep PASS on b6e3ca35** (256k tokens, about 1 h 15 min; `D:/Разобрать/nt/nt_qa/nt337_scratch/`), **merged a7cb5688** ",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
    "id": "NT-355",
    "title": "Cut nt-037's per-step overhead in the training step without changing a number (D-018, from NT-336)",
    "status": "in-progress",
@@ -1849,51 +1836,12 @@
    "why": "in progress"
   },
   {
-   "id": "NT-399",
-   "title": "A real census finding next to a persistent machine failure is dropped, and the run is called the machine's",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer; QA: `qa`",
-   "line": "in-progress (2026-12-05 about 17:05): **`qa` PASS on 9730264c for NT-399, NT-400 and NT-401** (158k tokens, about 33 min; `D:/Разобрать/nt/nt_qa/nt399_scratch/`",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-400",
-   "title": "The stability harness counts a case the machine stopped as a verdict",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer; QA: `qa`",
-   "line": "in-progress (2026-12-05 about 17:05): `qa` PASS and merged with NT-399's batch (a96a73e4); done with the batch's suites and CI (see NT-399). Started 2026-12-05 ",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-401",
-   "title": "A screen trial the machine blocked stays recorded, so a resume never re-runs it",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer; QA: `qa`",
-   "line": "in-progress (2026-12-05 about 17:05): `qa` PASS and merged with NT-399's batch (a96a73e4); done with the batch's suites and CI (see NT-399). Started 2026-12-05 ",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
    "id": "NT-404",
    "title": "lr_range_v3: an indicator sweep with the main group frozen and a noise rule, before any LR band warns (D-086)",
    "status": "in-progress",
    "priority": "P2",
    "role": "experimenter-maths (the SPEC and the measurement), then implementer-maths",
-   "line": "in-progress (2026-12-05 about 10:12): point 1, the SPEC, by `experimenter-maths` on branch `nt-404` (no TensorFlow and no GPU: the screen of NT-107 and NT-395 h",
+   "line": "in-progress (2026-12-05 about 19:25): **point 2 measured**, the band file held for one fix (NT-414). - `experimenter-maths` (the SPEC's author, resumed): about ",
    "waits": null,
    "holder": "experimenter-maths",
    "worker": "experimenter-maths",
@@ -1914,12 +1862,25 @@
    "why": "in progress"
   },
   {
-   "id": "NT-407",
-   "title": "lr-range: the other group frozen, an inference-mode curve and the v3 band rule; a band identity that survives ",
+   "id": "NT-408",
+   "title": "The Binance timed layout serves epoch 1-3 of 14 in every arm: each arm's LR there, before NT-107's stage 3",
    "status": "in-progress",
    "priority": "P2",
-   "role": "implementer-maths (the optimiser and the LR, D-077); QA: qa-deep",
-   "line": "in-progress (2026-12-05 about 16:20): **qa-deep PASS on a56e758f** (283k tokens, about 42 min; `D:/Разобрать/nt/nt_qa/nt407_scratch/`), **merged 94c3c368** in o",
+   "role": "experimenter-maths (the LR and the training dynamics, D-077); QA: qa-deep",
+   "line": "in-progress (2026-12-05 about 19:25): the SPEC, its pass rule first, by `experimenter-maths` on `nt-408` (worktree `D:/Разобрать/nt/nt_exp_408`), with no GPU an",
+   "waits": null,
+   "holder": "experimenter-maths",
+   "worker": "experimenter-maths",
+   "step": "impl",
+   "why": "in progress"
+  },
+  {
+   "id": "NT-414",
+   "title": "The lr-range frozen check counts a metric's counter as a frozen variable: a sweep with a guard-zeroed step rea",
+   "status": "in-progress",
+   "priority": "P2",
+   "role": "implementer-maths (the LR range test, D-077); QA: qa-deep",
+   "line": "in-progress (2026-12-05 about 19:25): `implementer-maths` on `nt-414` (worktree `D:/Разобрать/nt/nt_414`) from bda93c77, batched with NT-404 point 3. QA: qa-dee",
    "waits": null,
    "holder": "implementer-maths",
    "worker": "implementer-maths",
@@ -2304,19 +2265,6 @@
    "why": "STATUS Next"
   },
   {
-   "id": "NT-408",
-   "title": "The Binance timed layout serves epoch 1-3 of 14 in every arm: each arm's LR there, before NT-107's stage 3",
-   "status": "todo",
-   "priority": "P2",
-   "role": "experimenter-maths (the LR and the training dynamics, D-077); QA: qa-deep",
-   "line": "todo (filed 2026-12-05 by the lead, from nt107_nt395_s2's REPORT)",
-   "waits": null,
-   "holder": "lead",
-   "worker": "experimenter-maths",
-   "step": "crit",
-   "why": "STATUS Next"
-  },
-  {
    "id": "NT-315",
    "title": "Seed ensembles as a serving option",
    "status": "todo",
@@ -2449,7 +2397,7 @@
    "likelihood": 3,
    "impact": 2,
    "owner_role": "implementer-maths",
-   "response": "задача NT-411 (todo); задача NT-337 (in-progress)",
+   "response": "задача NT-411 (todo); задача NT-337 (done)",
    "review": "2026-12-05",
    "items": [
     "NT-411",
@@ -3391,6 +3339,11 @@
  ],
  "ci_runs": [
   {
+   "sha": "d2122560",
+   "run": "47523345146",
+   "ok": true
+  },
+  {
    "sha": "44332dfe",
    "run": "47504944822",
    "ok": true
@@ -3431,7 +3384,7 @@
  "agent_calls": {
   "source": "present",
   "file": ".claude/agent_ledger.jsonl",
-  "with_session": 374,
+  "with_session": 376,
   "without_session": 3,
   "note": "считаются только вызовы с номером сессии; записи без него — ручной запуск хука, их 3",
   "calls": [
@@ -3733,7 +3686,7 @@
    {
     "day": "2026-12-05",
     "agent_type": "experimenter-maths",
-    "n": 4
+    "n": 5
    },
    {
     "day": "2026-12-05",
@@ -3743,7 +3696,7 @@
    {
     "day": "2026-12-05",
     "agent_type": "implementer-maths",
-    "n": 2
+    "n": 3
    },
    {
     "day": "2026-12-05",
@@ -3759,14 +3712,14 @@
  },
  "backlog": {
   "counts": {
-   "done": 148,
-   "todo": 243,
+   "done": 153,
+   "todo": 242,
    "dropped": 4,
    "blocked": 4,
-   "in-progress": 11
+   "in-progress": 8
   },
   "off_plan": 9,
-  "total": 410,
+  "total": 411,
   "done_recent": [
    {
     "id": "NT-305",
@@ -3853,6 +3806,10 @@
     "date": "2026-12-04"
    },
    {
+    "id": "NT-337",
+    "date": "2026-12-05"
+   },
+   {
     "id": "NT-338",
     "date": "2026-12-04"
    },
@@ -3934,6 +3891,22 @@
    },
    {
     "id": "NT-398",
+    "date": "2026-12-05"
+   },
+   {
+    "id": "NT-399",
+    "date": "2026-12-05"
+   },
+   {
+    "id": "NT-400",
+    "date": "2026-12-05"
+   },
+   {
+    "id": "NT-401",
+    "date": "2026-12-05"
+   },
+   {
+    "id": "NT-407",
     "date": "2026-12-05"
    }
   ],
@@ -4065,6 +4038,7 @@
    "NT-332",
    "NT-333",
    "NT-334",
+   "NT-337",
    "NT-338",
    "NT-340",
    "NT-342",
@@ -4085,19 +4059,28 @@
    "NT-385",
    "NT-388",
    "NT-389",
-   "NT-398"
+   "NT-398",
+   "NT-399",
+   "NT-400",
+   "NT-401",
+   "NT-407"
   ],
   "done_since_handoff": {
    "commit": "8d2e97d8",
    "date": "2026-12-04",
    "ids": [
     "NT-329",
+    "NT-337",
     "NT-365",
     "NT-381",
     "NT-385",
     "NT-388",
     "NT-389",
-    "NT-398"
+    "NT-398",
+    "NT-399",
+    "NT-400",
+    "NT-401",
+    "NT-407"
    ]
   }
  },
@@ -4249,17 +4232,17 @@
    3.0
   ],
   "health": {
-   "ci": "- **CI:** green on 44332dfe (run 47504944822), with nt107_nt395_s2 merged (the lead's fast suite on 5fc12476: 4254 passed, 1 skipped; ruff clean); green on 80c41202 (run 47485567829), with NT-406 and NT-404's SPEC; green on 4d604034 (run 47481572602), with NT-369 merged.",
+   "ci": "- **CI:** green on d2122560 (run 47523345146), with the merge batch of NT-337, NT-407 and NT-399/400/401 (its suites on a96a73e4, whose code equals d2122560: fast 4315 passed, 1 skipped; `-m stability` 49; slow 109 at `-n 8`; ruff clean); green on 44332dfe (run 47504944822), with nt107_nt395_s2 merged (the lead's fast suite on 5fc12476: 4254 passed, 1 skipped; ruff clean); green on 80c41202 (run 47485567829), with NT-406 and NT-404's SPEC; green on 4d604034 (run 47481572602), with NT-369 merged.",
    "speed": "- **Speed (D-018):** the step was 4.7% slower than on 2026-10-04 (NT-336). NT-355, merged, removes 586 of 23,323 ops per training step with every number bit-identical; its timing, and NT-336's, need question G.",
    "defects": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, and non-inferior at stage 2, where it moved the forecasts by thousandths, NT-395); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - the engine test's two trainings of one scenario differ, rarely and only under load, cause not found (NT-411), while NT-337 fixed the `val_loss` flip of close-only configs.",
    "data": "- **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070), in deterministic mode (D-082).",
    "quality": "- **Model quality:** the default network is the hygiene bundle (D-073). Its direction is level with a 13-feature logistic on the same bars, not above it; its variance head loses to HAR and rv_gauss (NT-309). New tonight, behind a switch (default unchanged): `WINDOW_NORMALIZER: window_sigma` (NT-107). It removes the input scale shift that acc_recheck C1 blamed for the variance head's under-dispersion: test/train input std went from 1.46-2.62 to 0.88-0.94. Its funnel stage 2 (`nt107_nt395_s2`, 7 Binance folds, 1 seed) passed at its minimum effect: h1 CRPSS +0.0102 [+0.0027, +0.0178] against +0.010, a lead and not a win; the variance head still trails rv_gauss and HAR in every arm. A stage 3 waits for each arm's LR (NT-408) and an owner budget."
   },
   "ci_latest": {
-   "sha": "44332dfe",
-   "run": "47504944822"
+   "sha": "d2122560",
+   "run": "47523345146"
   },
-  "ci_run": "47504944822",
+  "ci_run": "47523345146",
   "first_task": {
    "id": "NT-413",
    "title": "Machine-stopped runs: a signal for a configuration the machine stops every time, one row p",
