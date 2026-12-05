@@ -366,7 +366,7 @@ changes).
 | [NT-334](#nt-334) | P2 | feature | implementer | done | A per-run switch for the training monitor |
 | [NT-335](#nt-335) | P3 | test | implementer | blocked | Two identical compiled CPU runs in one process differ by about 4e-6 |
 | [NT-336](#nt-336) | P1 | bug | experimenter | blocked | The reference training step is slower than on 2026-10-04 (4.1% first measured, 4.7% on a quiet machine): find the change (D-018) |
-| [NT-337](#nt-337) | P2 | bug | implementer-maths | in-progress | `val_loss` takes one of two float32 values from process to process: fix the summation order of the validation total |
+| [NT-337](#nt-337) | P2 | bug | implementer-maths | done | `val_loss` takes one of two float32 values from process to process: fix the summation order of the validation total |
 | [NT-338](#nt-338) | P2 | feature | implementer-maths | done | NT-325 follow-ups: declared knobs at every stage, the hinge knobs, a census per sweep structure, the screen |
 | [NT-339](#nt-339) | P3 | test | implementer | todo | `test_served_epoch` depends on an earlier test's seed state |
 | [NT-340](#nt-340) | P2 | bug | implementer | done | The gradient probe builds up to 54 backward graphs: one gradient per term, split by variable group |
@@ -428,15 +428,15 @@ changes).
 | [NT-396](#nt-396) | P3 | research | experimenter-maths | todo | Long BTC in predicted-volatile hours, on 2022-2025 Binance minutes (NT-388's one pattern near the bar) |
 | [NT-397](#nt-397) | P3 | research | experimenter-maths | todo | A gate set by a calibration-block quantile does not hold its rate: 0.5-24% by block at a 5% target |
 | [NT-398](#nt-398) | P1 | research | experimenter-maths | done | Holds of hours: does any side signal clear 20 bps per round trip at 1-4 hour holds? (D-084 experiment 3) |
-| [NT-399](#nt-399) | P2 | bug | implementer | in-progress | A real census finding next to a persistent machine failure is dropped, and the run is called the machine's |
-| [NT-400](#nt-400) | P2 | bug | implementer | in-progress | The stability harness counts a case the machine stopped as a verdict |
-| [NT-401](#nt-401) | P2 | bug | implementer | in-progress | A screen trial the machine blocked stays recorded, so a resume never re-runs it |
+| [NT-399](#nt-399) | P2 | bug | implementer | done | A real census finding next to a persistent machine failure is dropped, and the run is called the machine's |
+| [NT-400](#nt-400) | P2 | bug | implementer | done | The stability harness counts a case the machine stopped as a verdict |
+| [NT-401](#nt-401) | P2 | bug | implementer | done | A screen trial the machine blocked stays recorded, so a resume never re-runs it |
 | [NT-402](#nt-402) | P3 | bug | implementer | todo | Preflight infrastructure follow-ups from NT-365's QA (P3) |
 | [NT-403](#nt-403) | P2 | bug | implementer-maths | todo | The discovered-indicators view draws ADX, DMI, MFI and OBV with the soft gates' sharpness in the wrong units |
 | [NT-404](#nt-404) | P2 | research | experimenter-maths | in-progress | lr_range_v3: an indicator sweep with the main group frozen and a noise rule, before any LR band warns (D-086) |
 | [NT-405](#nt-405) | P3 | polish | implementer | todo | The hub's experiment cards: follow-ups from NT-389's QA (P3) |
 | [NT-406](#nt-406) | P3 | polish | implementer | done | NT-369's bound wording: state the float32 term at a non-zero input level (P3) |
-| [NT-407](#nt-407) | P2 | feature | implementer-maths | in-progress | lr-range: the other group frozen, an inference-mode curve and the v3 band rule; a band identity that survives new Config fields (NT-404's code) |
+| [NT-407](#nt-407) | P2 | feature | implementer-maths | done | lr-range: the other group frozen, an inference-mode curve and the v3 band rule; a band identity that survives new Config fields (NT-404's code) |
 | [NT-408](#nt-408) | P2 | research | experimenter-maths | todo | The Binance timed layout serves epoch 1-3 of 14 in every arm: each arm's LR there, before NT-107's stage 3 |
 | [NT-409](#nt-409) | P3 | polish | implementer | todo | The backtest's gross figures at a nonzero fee are not the zero-cost results: say so |
 | [NT-410](#nt-410) | P3 | bug | implementer-maths | todo | Close-only configs keep Grappler's arithmetic rewrite on: turn it off for every config, or pin the remaining sums (NT-337's findings) |
@@ -5221,9 +5221,11 @@ changes).
 
 **`val_loss` takes one of two float32 values from process to process: fix the summation order of the validation total**
 
-- **status:** in-progress (2026-12-05 about 15:30): **qa-deep PASS on b6e3ca35** (256k tokens, about 1 h 15 min;
-  `D:/Разобрать/nt/nt_qa/nt337_scratch/`), **merged a7cb5688** (TESTING_DOCUMENTATION regenerated on the merged
-  tests). It is done once the merge batch with NT-407 passes its fast and slow suites and CI is green.
+- **status:** done (2026-12-05: qa-deep PASS on b6e3ca35; merged a7cb5688; the merge batch's suites on a96a73e4 (code
+  equal to d2122560): fast 4315 passed and 1 skipped, `-m stability` 49 passed, slow 109 passed at `-n 8`, ruff clean;
+  CI green on d2122560, run 47523345146). The engine test passed in that slow suite, which is not evidence of a fix
+  (NT-411). Was: in-progress (2026-12-05 about 15:30): **qa-deep PASS on b6e3ca35** (256k tokens, about 1 h 15 min;
+  `D:/Разобрать/nt/nt_qa/nt337_scratch/`), **merged a7cb5688** (TESTING_DOCUMENTATION regenerated on the merged tests).
   - QA's own evidence:
     - the float64 total recomputed (188.7286460789619; the two states 0.55 ULP below and 1.45 ULP above it);
     - `orders.py` re-run byte-identical, so the node is confirmed;
@@ -5260,7 +5262,8 @@ changes).
   once more in the slow suite at `-n 8` on df05b41b (the merge batch of NT-385 with NT-365; 1 failed, 105 passed; the
   index rows of the two trainings differ), and passed alone twice, with the preflight cache warm and with it empty
   (`NT_PREFLIGHT_CACHE` set to a fresh folder), so the cache is not the cause. Evidence 2026-12-04: `test_experiment_engine.py::test_a_real_scenario_trains_scores_and_resumes_through_the_cli` compares two trainings of one scenario. It failed once in the slow suite at -n 8 on fa61730e (`D:/Разобрать/nt/nt_qa/night_1204/slow_fa61730e.log`) and passed alone on 31c0c791 (`rerun_engine_test.log`); it passed in the slow suites on 03f3e033 and 5d45614d.
-- **priority / type / role:** P3 / bug / implementer (QA escalated: loss code)
+- **priority / type / role:** P2 (raised from P3 on 2026-12-05, because it recurs) / bug / implementer-maths (loss
+  code, D-077); QA: qa-deep
 - **area:** `src/neural_trade/losses/functions.py` (the summed `total`, around line 971), `CustomTrainModel.test_step`;
   the tests that compare `val_loss` bitwise across runs (`tests/test_screen.py:752`, `:791`) and the probe test's 4-ULP
   rule (`tests/test_stability_harness.py`, 5952752c)
@@ -7327,10 +7330,11 @@ changes).
 
 **A real census finding next to a persistent machine failure is dropped, and the run is called the machine's**
 
-- **status:** in-progress (2026-12-05 about 17:05): **`qa` PASS on 9730264c for NT-399, NT-400 and NT-401** (158k
-  tokens, about 33 min; `D:/Разобрать/nt/nt_qa/nt399_scratch/`), **merged a96a73e4**. The tests conflict with NT-337 was
-  resolved by keeping NT-337's bitwise rule. It is done once the merge batch (NT-337, NT-407, NT-399) passes its suites
-  and CI is green.
+- **status:** done (2026-12-05: `qa` PASS on 9730264c for NT-399, NT-400 and NT-401; merged a96a73e4; the merge batch's
+  suites on a96a73e4 (code equal to d2122560): fast 4315 passed and 1 skipped, `-m stability` 49 passed, slow 109 passed
+  at `-n 8`, ruff clean; CI green on d2122560, run 47523345146). Was: in-progress (2026-12-05 about 17:05): **`qa` PASS
+  on 9730264c for NT-399, NT-400 and NT-401** (158k tokens, about 33 min; `D:/Разобрать/nt/nt_qa/nt399_scratch/`),
+  **merged a96a73e4**. The tests conflict with NT-337 was resolved by keeping NT-337's bitwise rule.
   - QA's own evidence:
     - NT-365's `gate_check.py` re-run unchanged: G2 and G3 keep the real finding; the other cases are identical apart
       from a cache file name that hashes the code;
@@ -7366,9 +7370,9 @@ changes).
 
 **The stability harness counts a case the machine stopped as a verdict**
 
-- **status:** in-progress (2026-12-05 about 17:05): `qa` PASS and merged with NT-399's batch (a96a73e4); done with
-  the batch's suites and CI (see NT-399). Started 2026-12-05 about 15:45 in NT-399's batch. Filed 2026-12-05 by the
-  lead, from `qa` on NT-365.
+- **status:** done (2026-12-05: `qa` PASS on 9730264c, merged with NT-399's batch as a96a73e4; the batch's suites passed
+  and CI is green on d2122560, run 47523345146; see NT-399). Started 2026-12-05 about 15:45 in NT-399's batch. Filed
+  2026-12-05 by the lead, from `qa` on NT-365.
 - **priority / type / role:** P2 / bug / implementer; QA: `qa`
 - **area:** `src/neural_trade/experiments/stability.py` (`NON_VERDICT_ERRORS`, about line 90), tests
 - **why:** QA of NT-365. A harness case stopped by a `PreflightError` with `infrastructure_error: true` counts as a
@@ -7381,9 +7385,9 @@ changes).
 
 **A screen trial the machine blocked stays recorded, so a resume never re-runs it**
 
-- **status:** in-progress (2026-12-05 about 17:05): `qa` PASS and merged with NT-399's batch (a96a73e4); done with
-  the batch's suites and CI (see NT-399). Started 2026-12-05 about 15:45 in NT-399's batch. Filed 2026-12-05 by the
-  lead, from the NT-365 implementer and its `qa`.
+- **status:** done (2026-12-05: `qa` PASS on 9730264c, merged with NT-399's batch as a96a73e4; the batch's suites passed
+  and CI is green on d2122560, run 47523345146; see NT-399). Started 2026-12-05 about 15:45 in NT-399's batch. Filed
+  2026-12-05 by the lead, from the NT-365 implementer and its `qa`.
 - **priority / type / role:** P2 / bug / implementer; QA: `qa`
 - **area:** `src/neural_trade/experiments/screen.py` (`run_trial`, about line 1532, and `_merged_existing_keys`), tests
 - **why:** a trial blocked by a persistent machine failure is written `passed: false` like any blocked row, and a resume
@@ -7546,9 +7550,11 @@ changes).
 
 **lr-range: the other group frozen, an inference-mode curve and the v3 band rule; a band identity that survives new Config fields (NT-404's code)**
 
-- **status:** in-progress (2026-12-05 about 16:20): **qa-deep PASS on a56e758f** (283k tokens, about 42 min;
-  `D:/Разобрать/nt/nt_qa/nt407_scratch/`), **merged 94c3c368** in one merge batch with NT-337. It is done once the
-  batch's fast, stability and slow suites pass and CI is green.
+- **status:** done (2026-12-05: qa-deep PASS on a56e758f; merged 94c3c368; the merge batch's suites on a96a73e4 (code
+  equal to d2122560): fast 4315 passed and 1 skipped, `-m stability` 49 passed, slow 109 passed at `-n 8`, ruff clean;
+  CI green on d2122560, run 47523345146). NT-404's measurement runs on it, pinned at d2122560. Was: in-progress
+  (2026-12-05 about 16:20): **qa-deep PASS on a56e758f** (283k tokens, about 42 min;
+  `D:/Разобрать/nt/nt_qa/nt407_scratch/`), **merged 94c3c368** in one merge batch with NT-337.
   - QA's own evidence:
     - the status rules re-written from the SPEC agree on 20 planted and 20,000 random curves;
     - the bounds agree on 5,000 random record sets; j(n) equals `scipy.stats.binom`'s for n = 1 to 30;

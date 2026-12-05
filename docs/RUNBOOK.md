@@ -1496,25 +1496,54 @@ Three earlier files stay frozen and are no longer judged; a file applies only to
 `runs/impl_logs/nt-326/round2/cost.log`; the load 20% just before): 41.18 s (CPU load 44.0% during it; maths 33.461 s: build 9.9, units 6.04, gradient 16.85, overfit 12.79); 36.9 s (CPU load 45.4% during it; maths 32.584 s: build 9.97, units 5.23, gradient 16.9, overfit 12.04). Cached:
 0.0054, 0.0059 s. The cache key includes the thresholds file's hash and whether the run calibrates.
 
-**Part 4: the learning rates against their band (NT-329, D-074 point 3).** The gate also compares the configured
-main LR (`LR`) and indicator LR (`LR x INDICATOR_LR_MULT`) with the band that the frozen file
-`configs/lr_bands_v1.yaml` holds for this configuration (`training/preflight.py` `check_lr_band`; in the training
-process, a few milliseconds, no TensorFlow). `preflight.json` has an `lr_band` block (the file, the configuration's
-identity, `status`, and one comparison per LR with `position` and `factor`). It never blocks:
+**Part 4: the learning rates against their band (NT-329, D-074 point 3; NT-404 point 3).** The gate also compares
+the configured main LR (`LR`) and indicator LR (`LR x INDICATOR_LR_MULT`; not compared under
+`FREEZE_INDICATOR_PERIODS`) with the band that the frozen file `configs/lr_bands_v2.yaml` holds for this configuration
+(`training/preflight.py` `check_lr_band`; in the training process, a few milliseconds, no TensorFlow). That file is
+written once by `band --rule v3` from the lr_range_v3 measurement and committed alone (D-064); until it exists the check
+notes "no LR band measured yet". It never blocks.
+
+The rule is lr_range_v3 SPEC section 5's, applied with the numbers of the file's `rule` block (`margin_steps` 1.5,
+`steps_per_decade` 20). Per group the file holds `L*` (`lower_edge_bound`, the j-th smallest lower edge of the n range
+tests) and `U*` (`upper_edge_bound`, the j-th largest upper edge); 12 tests give j = 3. With `steps(a, b) =
+steps_per_decade x log10(a / b)`, the distance in grid steps:
+
+- **too low:** `L*` is not null and `steps(L*, LR) > margin_steps`;
+- **too high:** `U*` is not null and `steps(LR, U*) > margin_steps`.
+
+A warning therefore means that at least n - j + 1 of the n tests put the edge more than 1.5 grid steps beyond the
+configured LR. The comparison uses the file's values at full float precision, never a rounded or printed edge, with a
+tolerance of 1e-9 steps (`LR_BAND_STEPS_TOL`). So a distance of exactly 1.5 steps does not warn, while a real one just
+beyond it does (without the tolerance, a planted 1.5 computes as a hair above 1.5 and would warn). One grid step
+(10^(1/20), the resolution of every edge) never warns, and a null bound never warns. For today's LRs: 1e-3 is the grid
+point k = 60, so a bound on the grid is a whole number of steps from it; 5e-3 lies 0.02 steps below k = 74.
+
+`preflight.json` has an `lr_band` block: the file, the configuration's identity, `status`, `version`, the `rule`, and
+every comparison, also when nothing fires. A comparison is one side of one group: its `bound` and `bound_k`, `steps`
+(signed: positive when the LR lies beyond the bound, below `L*` or above `U*`; null with a null bound), `fires`,
+`factor` (`L*/LR` or `LR/U*`), the `median` of v2's rule (for reading only), n, j and the level.
 
 | case | finding |
 |---|---|
-| the file is a placeholder (as shipped) or missing | note `lr_band`: "no LR band measured yet" |
+| the file is missing (until the measurement's file is committed) or a placeholder, any version | note `lr_band`: "no LR band measured yet" |
 | no entry for this configuration's identity | note `lr_band`, naming the identity |
-| an LR below the band's lower edge or above its upper edge | **warning** `lr_band` (counted in `status.json` `preflight_warnings`, logged) |
-| inside, or the edge is null (`upper_censored`) | nothing |
+| the main LR beyond a main bound by the rule | **warning** `lr_band`: the value, the bound, the median, the factor, n, j, and "at least n - j + 1 of n tests put the edge more than 1.5 grid steps beyond it" (counted in `status.json` `preflight_warnings`, logged) |
+| the indicator LR beyond an indicator bound | **warning**, the same; "too low" adds that the periods may barely move at this LR and that this evidence is weaker: it is measured at initialisation with every network weight fixed, and it does not see the direction loss (lr_range_v3 SPEC section 9; lr_range_v2 REPORT F5) |
+| inside, within 1.5 steps, or the bound null | nothing; the record lists the comparison with its distance |
+| a measured file of a version other than 1 and 2, or a version-2 file whose rule block or bounds are malformed | **warning** `lr_band`: the file could not be used |
+
+A version-1 file (lr_range_v2's rule: an LR below the band's `lower` edge or above its `upper` edge) is still read by
+that rule, as before NT-404. `configs/lr_bands_v1.yaml` is such a file, the placeholder D-086 restored.
 
 The identity (`lr_band_identity`) hashes every Config field except the `paths` group and `LR_BAND_EXCLUDED`: the run
 control, the data layout and source, the observers, the serving calibration, `LR` and `INDICATOR_LR_MULT`. So a band
 measured on the screen layout applies to the same configuration on any layout, and any other change (the batch size, a
 loss weight, the architecture, the optimizer, `GRAD_CLIP_NORM`) is another configuration with no band until it is
 measured. The suite reads a fixed placeholder (`tests/conftest.py` sets `NT_LR_BANDS`), so no test changes when the
-measured file replaces the shipped one.
+measured file lands, except the one that reads the shipped file: `tests/test_preflight_lr_band.py` checks that
+`configs/lr_bands_v2.yaml` is missing or well formed, and pins its sha256 in `PINNED_SHA256`. That constant is None
+until the lead reviews the committed file against today's defaults (NT-404 criterion 4) and sets it, so the test fails
+from the moment the file lands until then.
 
 ### LR range test (NT-329, D-074)
 
@@ -1575,11 +1604,21 @@ never mixes the modes.
 - **`--other-group frozen`** (section 2). The optimizer of the group a sweep does not move gets learning rate exactly
   0.0 before every step, through the same traced `train_step`: its slots and step counter advance, its weights cannot
   (every registry optimizer's update is the LR times a finite quantity). After each sweep every variable of the frozen
-  group and every non-trainable weight is compared with its value at the sweep's start, bit for bit:
-  `frozen_group_unchanged` and `frozen_check` (the frozen group, changed variables, `max_abs_change`, and
+  group, and every non-trainable weight of the model that is not a metric's variable (the fitted statistics: the
+  `TRUNK_INPUT_NORM` and direction-skip standardisations), is compared with its value at the sweep's start, bit for
+  bit: `frozen_group_unchanged` and `frozen_check` (the frozen group, changed variables, `max_abs_change`, and
   `swept_max_abs_change`, which says the swept group moved) in the group's summary. A breach is the status
   `frozen_moved`, with no edge. A breach with `max_abs_change` 0 would be a zero whose sign flipped (`-0.0` to
   `+0.0`), the only change an update of LR 0 can make. `fixed_lr_main` / `fixed_lr_indicator` read 0.0.
+  - **Metric variables are left out** (NT-414). The variables of the `tf.keras.metrics.Metric` objects the model
+    tracks, found by ownership (`experiments/lr_range.py` `metric_variables`: the object that holds the variable, not
+    its name), are not compared. One of them is the finite-gradient guard's counter `nonfinite_grad_steps`: it counts
+    every step whose update the guard zeroes (a non-finite gradient with a finite loss), so it moves while no weight
+    does. lr_range_v3's test 9 read `frozen_moved` for that alone (REPORT F1).
+  - `frozen_check` lists them for reading only: `metric_variables` (each labelled `<metric>/<variable>`, such as
+    `nonfinite_grad_steps/total:0`), `n_metric_variables` and `metric_variables_changed`. `n_non_trainable` counts
+    every non-trainable weight, the metric variables included; `non_trainable_unchanged` and `non_trainable_changed`
+    cover the others.
 - **`--curve eval`** (sections 2-3). After each step a second traced function computes the objective's `total` on the
   whole training block in inference mode (`training=False`: no dropout, no noise draw), with the weights after that
   step's update, and the number of loss terms whose non-finite mask fired. It changes no state the training reads (the
@@ -1608,8 +1647,8 @@ never mixes the modes.
   (`*_bound_k`), the status counts, every test's record, `j`, `level` (`P(Bin(n, 1/2) <= j - 1)`) and v2's medians
   for reading only. The file has `version: 2`, the v3 SPEC and its sha256, and the rule block (`kind:
   order_statistic`, `alpha`, `margin_steps: 1.5`, `steps_per_decade`: the sweeps' grid); its groups have no `lower`
-  or `upper` key, so today's `check_lr_band` finds no edge in it until NT-404 point 3 points the preflight at it and
-  applies the rule. It refuses (exit 2) tests of different identities or sweep settings, two tests on one slice,
+  or `upper` key. The preflight reads it by its `version: 2` and applies the rule (NT-404 point 3: "Part 4" of the
+  preflight above). It refuses (exit 2) tests of different identities or sweep settings, two tests on one slice,
   fewer than 6 tests, and writing over a measured file. v2's `band` (the default rule) refuses a mix of the other group
   configured and frozen, or of the two curves.
 - **The band identity** (`training/preflight.py` `lr_band_identity`) also leaves out a field of `LR_BAND_OLD_VALUES`

@@ -1,0 +1,80 @@
+HEAD 6f44b48be4ae5c7708e8e4237bfa32da1c43ccda + working tree (point 3 not yet committed)
+== mutation: tolerance 0.05 (hides a real 1.5 + 1e-6, 1.51)
+................FFFFFFFF....                                             [100%]
+
+=========================== short test summary info ===========================
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[just_beyond-lower-main]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[just_beyond-lower-indicator]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[just_beyond-upper-main]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[just_beyond-upper-indicator]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[1.51-lower-main]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[1.51-lower-indicator]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[1.51-upper-main]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[1.51-upper-indicator]
+8 failed, 20 passed, 1 warning in 0.42s
+== tolerance 0.05 (hides a real 1.5 + 1e-6, 1.51): pytest exit 1 (caught)
+== mutation: tolerance 0, '>=' (fires at exactly the margin)
+........FFFFFFFF............                                             [100%]
+
+=========================== short test summary info ===========================
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[the_margin-lower-main]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[the_margin-lower-indicator]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[the_margin-upper-main]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[the_margin-upper-indicator]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[within_tolerance-lower-main]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[within_tolerance-lower-indicator]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[within_tolerance-upper-main]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[within_tolerance-upper-indicator]
+8 failed, 20 passed, 1 warning in 0.38s
+== tolerance 0, '>=' (fires at exactly the margin): pytest exit 1 (caught)
+== mutation: tolerance 0, '>' (fires 1e-10 beyond the margin)
+........FFFFFFFF............                                             [100%]
+
+=========================== short test summary info ===========================
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[the_margin-lower-main]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[the_margin-lower-indicator]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[the_margin-upper-main]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[the_margin-upper-indicator]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[within_tolerance-lower-main]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[within_tolerance-lower-indicator]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[within_tolerance-upper-main]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[within_tolerance-upper-indicator]
+8 failed, 20 passed, 1 warning in 0.37s
+== tolerance 0, '>' (fires 1e-10 beyond the margin): pytest exit 1 (caught)
+== mutation: a margin of 1 step, v2's resolution (fires at 1.5)
+........FFFFFFFF............                                             [100%]
+
+=========================== short test summary info ===========================
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[the_margin-lower-main]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[the_margin-lower-indicator]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[the_margin-upper-main]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[the_margin-upper-indicator]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[within_tolerance-lower-main]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[within_tolerance-lower-indicator]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[within_tolerance-upper-main]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[within_tolerance-upper-indicator]
+8 failed, 20 passed, 1 warning in 0.37s
+== a margin of 1 step, v2's resolution (fires at 1.5): pytest exit 1 (caught)
+== mutation: a margin of 0.9 steps (one grid step fires)
+....FFFFFFFFFFFF............                                             [100%]
+
+=========================== short test summary info ===========================
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[one_step-lower-main]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[one_step-lower-indicator]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[one_step-upper-main]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[one_step-upper-indicator]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[the_margin-lower-main]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[the_margin-lower-indicator]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[the_margin-upper-main]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[the_margin-upper-indicator]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[within_tolerance-lower-main]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[within_tolerance-lower-indicator]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[within_tolerance-upper-main]
+FAILED tests/test_preflight_lr_band.py::test_the_v3_rule_on_each_side_of_each_group[within_tolerance-upper-indicator]
+12 failed, 16 passed, 1 warning in 0.38s
+== a margin of 0.9 steps (one grid step fires): pytest exit 1 (caught)
+== unmutated:
+............................                                             [100%]
+
+28 passed, 1 warning in 0.38s
+== unmutated: pytest exit 0
