@@ -434,6 +434,7 @@ changes).
 | [NT-402](#nt-402) | P3 | bug | implementer | todo | Preflight infrastructure follow-ups from NT-365's QA (P3) |
 | [NT-403](#nt-403) | P2 | bug | implementer-maths | todo | The discovered-indicators view draws ADX, DMI, MFI and OBV with the soft gates' sharpness in the wrong units |
 | [NT-404](#nt-404) | P2 | research | experimenter-maths | todo | lr_range_v3: an indicator sweep with the main group frozen and a noise rule, before any LR band warns (D-086) |
+| [NT-405](#nt-405) | P3 | polish | implementer | todo | The hub's experiment cards: follow-ups from NT-389's QA (P3) |
 
 ## Items
 
@@ -4911,7 +4912,12 @@ changes).
       independent re-derivation from the SPEC's text found 0 mismatches.
     - **The lead's review (D-086):** the measured band file (6eb550a8) is withheld, and 3adb3bc3 restores the
       placeholder, so no default run carries the two unsupported warnings; the pin moves to NT-404's v2 file.
-    - QA of the measurement: qa-deep, running.
+    - **QA PASS on the measurement** (`qa-deep`, Opus high, 178k tokens, about 6 minutes; `D:/Разобрать/nt/nt_qa/nt329m/`):
+      its own implementation of SPEC sections 2-4 from the raw curves gives 0 mismatches over 18 sweeps and on the
+      aggregate (6eb550a8's file); criterion 1: `gpu_part_s` median 84.05 s, max 97.47 s; the parallel suite touched
+      only the timing re-run A2; criterion 3: the slices are dev folds before every protected span, seeds 0-2, the LR
+      read at run time; D-086 follows from the numbers (1.12 is exactly one step of the sweep's grid, 10^(1/20)).
+      Two wording errata in the REPORT are corrected by the lead; its other findings go to NT-404.
 - **priority / type / role:** P1 / feature / implementer-maths (D-077; the rule in the planning docs: lead)
 - **area:**
   - a new CLI command `neural-trade lr-range`;
@@ -7023,7 +7029,12 @@ changes).
     overlapped was repeated quietly by the experimenter.
   - Found: `docs/presentation/text_budget.py` `HUB_MODULES` lacks `s11` (check_page extends it at run time); the page
     grows by about 100-220 KB per card.
-  - QA: `qa` on 936106ad, running.
+  - **QA PASS** (`qa`, Opus medium, 157k tokens, about 4 minutes; `D:/Разобрать/nt/nt_qa/nt389/`) on 936106ad: every
+    number on the three cards recomputed from `results.json` and matched to its REPORT; a typed number refused by the
+    schema; 10 planted defects each failed the build; check_page PASS with the lightbox checked at 1440 and 390 px; no
+    new private data on the page. Its P3 findings: NT-405.
+  - **Merged** as 99dd5e88 (the generated hub files rebuilt on the merged code, check_page PASS); the hub published
+    with the cards (version 28). The lead's fast suite on the merged head follows, then the push.
 - **priority / type / role:** P2 / feature / implementer; QA: `qa` (an owner-visible page)
 - **area:** `docs/hub/` (content, model, build, template, `check_page.py`), a card file in each study folder, tests
 - **why:**
@@ -7326,7 +7337,29 @@ changes).
   3. `check_lr_band` reads v2 and applies the noise rule. The indicator message says the periods may barely move and
      that this evidence is weaker (F5). Tests plant a band and an LR on each side of the rule.
   4. The lead reviews v2 against today's defaults before any warning is acted on, as for NT-329.
+  5. From qa-deep on NT-329's measurement: the noise rule never fires at or below one step of the sweep's grid (1.122x,
+     the resolution of every edge), and the SPEC orders `no_descent` against `min_at_end` (v2's section 3 does not).
 - **source:** NT-329's measurement (2026-12-05), D-086.
+
+### NT-405
+
+**The hub's experiment cards: follow-ups from NT-389's QA (P3)**
+
+- **status:** todo (filed 2026-12-05 by the lead, from `qa` on NT-389; QA: `qa`, an owner-visible page)
+- **priority / type / role:** P3 / polish / implementer
+- **area:** `docs/hub/cards.py`, `docs/hub/template.html`, `docs/presentation/text_budget.py`, tests
+- **why and acceptance, per point** (QA of NT-389, `D:/Разобрать/nt/nt_qa/nt389/`):
+  1. `cards.py` `in_text` matches a rounded number anywhere in the REPORT and ignores its sign, so a path that reads
+     another statistic of the right arm and cost passes (a planted `sharpe.fold_mean` loaded). Tie the check to the
+     REPORT's material-line row of the card's arm and cost, or drop it in favour of the results file alone; a test.
+  2. `text_budget.py` `HUB_MODULES` lacks `s11`; only `check_page.py` adds it at run time. Add it.
+  3. Chart labels: "−6,72%" is crossed by the zero line at 1440 and 390 px, the benchmark label is cut at 390 px, and
+     the funnel strip's stage names are cut at 390 px. Fix and look at the shots.
+  4. The embedded figures are the studies' English PNGs, so the page's pictures are not in Russian; at 390 px the
+     full-size view is no larger than the thumbnail. Decide (Russian captions or Russian figures) and record it.
+  5. The full-size view's "оригинал" link is pinned to the build commit, which resolves only when the page is built
+     from a pushed commit; state it in docs/hub/README.md, or check it in the build.
+- **source:** `qa` on NT-389 (2026-12-05).
 
 ## Done log
 

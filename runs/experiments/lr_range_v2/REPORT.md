@@ -162,3 +162,13 @@ Option (b). The measured file stays in history (6eb550a8) as this study's record
 placeholder with a note, so no default run carries the two unsupported warnings. NT-404 writes lr_range_v3 (committed
 alone): an indicator sweep with the main group frozen, a noise rule for the warnings, F5's wording and F6's pin; its
 measurement writes `configs/lr_bands_v2.yaml`, and the preflight is pointed at it after QA.
+
+## Errata (2026-12-05, the lead, from qa-deep's PASS on this measurement, `D:/Разобрать/nt/nt_qa/nt329m/`)
+
+1. "Timings": "the first test of each process took 88-98 s; later tests in the same process 80-84 s" mislabels test 7
+   (88.2 s), which is the first test of a new slice inside process C, not the first of its process. Later tests in the
+   same process took 79.9-88.2 s. No criterion changes.
+2. "Main sweeps": "it rose 51%-245% above the minimum before the end" is the largest rise before the divergence step.
+   The rise from the minimum to the last step before the divergence is 38-245%.
+3. qa-deep's addition: the main factor 1.12 is exactly one step of the sweep's grid (10^(1/20) = 1.122), so that
+   warning sits at the schedule's resolution (NT-404 criterion 5).
