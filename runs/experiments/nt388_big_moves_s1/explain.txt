@@ -1,0 +1,26 @@
+# nt388_big_moves_s1 explain.py (EXPLORATORY; no verdict)
+
+## X1: BHf against BH-1 (H-LONG's BHf, cost 0)
+- pooled Sharpe: BH-1 +1.43; BHf +3.38; BH-1's per-day sums scaled by f_b per block +3.40 (a common f gives BH-1's +1.43)
+- f_b across blocks: 0.0081 .. 0.2423; correlation of f_b with BTC's block return: Pearson +0.62, Spearman -0.02 (14 blocks)
+- per block (f_b, BTC return): A-10 0.029 +3.6%; A-9 0.017 +0.0%; A-8 0.032 -1.7%; A-7 0.039 +5.5%; A-6 0.039 -4.8%; A-5 0.011 +2.6%; A-4 0.008 +2.9%; A-3 0.242 +20.5%; A-2 0.055 +11.0%; B-10 0.100 -6.5%; B-9 0.008 -3.0%; B-8 0.021 -3.7%; B-7 0.009 +1.0%; B-6 0.068 -4.0%
+
+## X2: how broad H-LONG's edge is (q = 5%, H = 15)
+- E pooled +4.83 bps; without the two largest contributions (A-3, A-2): +2.97 bps; blocks with E > 0: 10/14
+- BTC's unconditional drift over 15 bars on all OOS bars of the 14 blocks: +0.170 bps (15 x BH-1's mean per-bar return)
+- per block (E bps, weighted trades, share of the pooled edge, BTC's 15-bar drift bps): A-10 +4.4 29 +4% +0.37; A-9 +18.0 17 +9% +0.05; A-8 +7.3 32 +7% -0.13; A-7 -0.3 39 -0% +0.57; A-6 -3.3 39 -4% -0.48; A-5 -2.2 11 -1% +0.28; A-4 +1.1 8 +0% +0.30; A-3 +6.1 240 +45% +1.91; A-2 +12.1 54 +20% +1.07; B-10 -0.7 99 -2% -0.66; B-9 +5.3 8 +1% -0.26; B-8 +7.3 21 +5% -0.35; B-7 +25.5 9 +7% +0.12; B-6 +3.8 67 +8% -0.39
+
+## X3: N-NET at q010_H15
+- E +8.09 bps [boot +2.11, +14.90; fold +1.43, +22.26 over 11 blocks]; long twin +4.84; weighted trades 159 on 11 blocks
+- without the largest contribution (A-2): E +7.07 bps
+- per block (E bps, weighted trades): A-10 -11.9 1.0; A-9 +14.5 9.0; A-8 n/a 0.0; A-7 +19.0 3.0; A-6 +0.5 9.0; A-5 n/a 0.0; A-4 n/a 0.0; A-3 +7.2 33.0; A-2 +14.1 23.0; B-10 +0.6 39.7; B-9 +4.2 4.7; B-8 +24.2 7.3; B-7 +47.7 0.7; B-6 +10.2 28.3
+
+## X3: N-NET at q010_H60
+- E +16.48 bps [boot +3.59, +31.22; fold +0.39, +38.01 over 11 blocks]; long twin +9.11; weighted trades 83 on 11 blocks
+- without the largest contribution (A-9): E +11.78 bps
+- per block (E bps, weighted trades): A-10 -8.7 1.0; A-9 +67.7 7.0; A-8 n/a 0.0; A-7 +34.6 2.0; A-6 +2.1 4.0; A-5 n/a 0.0; A-4 n/a 0.0; A-3 +11.9 16.0; A-2 -8.8 14.0; B-10 +8.4 16.7; B-9 -17.4 4.0; B-8 +58.9 5.0; B-7 +33.7 0.7; B-6 +28.9 13.0
+
+## X3: the grid's count
+- grid lines with both lower bounds of E above 0: 3 of 48 (H-LONG q050_H15, N-NET q010_H15, N-NET q010_H60); of the 42 non-decided lines: 2
+- grid lines with a point E of at least 20 bps: 0
+

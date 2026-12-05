@@ -229,3 +229,20 @@ subagent's report file).
 ## Tries log
 
 (Appended after the pass-rule commit; never edited above this line.)
+
+- **2026-12-04 ~18:48, exploratory (after the verdicts were read: no lead; nothing here changes a verdict).**
+  `explain.py`:
+  - X1: why BHf's pooled Sharpe (+3.4 at cost 0) sits above BH-1's (+1.4): per block, the BHf size f_b against
+    BTC's block return, and BHf's pooled Sharpe recomputed with one common f (the pooled mean of f_b);
+  - X2: how broad H-LONG's edge is: per-block E, the blocks that carry it, and E without the two largest blocks;
+    beside it, BTC's mean 15-bar return over all OOS bars (the unconditional drift), to separate the gate's timing
+    from the months' drift;
+  - X3: the grid's two N-NET lines at q = 1% whose two lower bounds clear 0 (H = 15 and H = 60): their trades per
+    block, per-block E, E without the largest block, and how many of the 42 non-decided grid lines clear both lower
+    bounds (the count of such lines expected by chance is the caveat).
+- **2026-12-05 ~05:25, process (no new try, no definition changed).** The machine pause of 2026-12-04 18:50 (D-085)
+  killed the first nulls run (three worker processes) after 3 of 24 cells, before it wrote anything. The nulls were
+  re-run as one resumable process (`run_screen.py --nulls`, 525 s, peak 0.47 GB), and `analyze.py` was re-run with
+  them; every decided number is unchanged. One cell has no null: H-BRK made no trade on A-4 (`random_same_frequency`
+  returns no percentile without trades), so that block is left out of H-BRK's null lines and the tables say so, as
+  "Noise" (b) does for E's fold line.
