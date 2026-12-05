@@ -1,0 +1,42 @@
+HEAD 6c3b3866ec809d745c0cb5a9b67c7fcc79712860  2026-12-05T07:42:36Z  pytest -q -p no:cacheprovider -m slow -n 3   (-n 3, not 8: at -n 8 with an experimenter's job on the machine the commit charge reached 90 GB, see machine_state.log)
+tests/test_model_variants.py: 76 warnings
+tests/test_notebook_ui.py: 210 warnings
+tests/test_cli.py: 168 warnings
+tests/test_predictor_round_trip.py: 168 warnings
+tests/test_preflight_maths.py: 221 warnings
+tests/test_reproducibility.py: 336 warnings
+tests/test_screen.py: 2226 warnings
+tests/test_probe_neutral_nt373.py: 126 warnings
+tests/test_screen_preflight.py: 530 warnings
+tests/test_stability_harness.py: 394 warnings
+tests/test_step_bookkeeping.py: 276 warnings
+tests/test_train_smoke.py: 84 warnings
+tests/test_window_sigma.py: 84 warnings
+tests/test_variance_context.py: 84 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\random.py:370: DeprecationWarning: non-integer arguments to randrange() have been deprecated since Python 3.10 and will be removed in a subsequent version
+    return self.randrange(a, b+1)
+
+tests/test_notebooks_thin.py::test_all_notebooks_execute
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\zmq\_future.py:718: RuntimeWarning: Proactor event loop does not implement add_reader family of methods required for zmq. Registering an additional selector thread for add_reader support via tornado. Use `asyncio.set_event_loop_policy(WindowsSelectorEventLoopPolicy())` to avoid this warning.
+    self._get_loop()
+
+tests/test_stability_harness.py::test_a_tiny_cpu_harness_run_passes_a_clean_case_and_stops_a_faulted_one_naming_the_loss_term
+tests/test_stability_harness.py::test_fuzz_constant_in_a_real_tiny_run_has_no_constant_baseline_artefact_and_still_shows_its_metrics
+tests/test_stability_harness.py::test_fuzz_constant_in_a_real_tiny_run_has_no_constant_baseline_artefact_and_still_shows_its_metrics
+tests/test_stability_harness.py::test_the_fuzz_cases_change_the_epoch_metrics_against_the_control_in_a_real_tiny_run
+tests/test_stability_harness.py::test_the_fuzz_cases_change_the_epoch_metrics_against_the_control_in_a_real_tiny_run
+tests/test_stability_harness.py::test_the_fuzz_cases_change_the_epoch_metrics_against_the_control_in_a_real_tiny_run
+  D:\Разобрать\nt\nt_337\src\neural_trade\evaluation\baselines.py:232: RuntimeWarning: overflow encountered in exp
+    var["har"][h] = (self.har_k[h] * np.sqrt(np.exp(X @ self.har_beta[h])) * lc / scale) ** 2
+
+tests/test_stability_harness.py: 19 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\numpy\core\_methods.py:278: RuntimeWarning: invalid value encountered in subtract
+    return um.subtract(
+
+tests/test_stability_harness.py: 13 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\numpy\core\_methods.py:233: RuntimeWarning: invalid value encountered in subtract
+    x = asanyarray(arr - arrmean)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+106 passed, 6004 warnings in 4685.48s (1:18:05)
+end 2026-12-05T09:00:42Z
