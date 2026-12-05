@@ -12,7 +12,7 @@ from typing import List, Mapping
 
 import tensorflow as tf
 
-from .base import ChannelSpec, FamilyContext, IndicatorFamily, ParamSpec, Stage, m_single_ewma
+from .base import ChannelSpec, FamilyContext, IndicatorFamily, ParamSpec, Stage, m_single_ewma, ratio_slack
 from .registry import Indicators
 
 # ------------------------------------------------------------------ MACD ratio mode (NT-106)
@@ -221,7 +221,12 @@ class MACDRatioFamily(IndicatorFamily):
 
 
 class RSIFamily(IndicatorFamily):
-    """Learnable RSI: one smoothing period over the gain and loss EWMAs (its own panel)."""
+    """Learnable RSI: one smoothing period over the gain and loss EWMAs (its own panel).
+
+    RSI = 100 G / (G + L) (G, L the gain and loss EWMAs; 0 when neither moved, the TA-Lib
+    convention). With the ratio floor F on (NT-369, ``FamilyContext.ratio_floor``) the total
+    movement G + L is floored at F: below it RSI = 100 G / F, which shrinks continuously to that
+    flat value 0 instead of jumping to 0 or 100 on any sub-tick move."""
 
     name = "rsi"
     inputs = ("close", "gains", "losses")
@@ -236,7 +241,11 @@ class RSIFamily(IndicatorFamily):
         return {"gains": (ctx.gains, alphas["period"]), "losses": (ctx.losses, alphas["period"])}
 
     def outputs(self, ctx, alphas, s1, s2, cache) -> List[tf.Tensor]:
-        rs = s1["gains"] / (s1["losses"] + 1e-8)
+        if ctx.ratio_floor is None:   # the floor off: today's ops, bit for bit
+            rs = s1["gains"] / (s1["losses"] + 1e-8)
+        else:                         # G / (L + 1e-8 + relu(F - G - L)): + 0 exactly where G + L >= F
+            rs = s1["gains"] / (s1["losses"] + 1e-8
+                                + ratio_slack(ctx.ratio_floor, s1["gains"] + s1["losses"]))
         return [100.0 - (100.0 / (1.0 + rs))]
 
     def m_eps(self, periods, eps=1e-3, logit_shift=-0.5) -> int:

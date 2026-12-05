@@ -703,6 +703,18 @@ class Config:
                                        "(measured on real runs: 1.6-1.8 bars below the floor of 2, up to 74.7 "
                                        "above a ceiling of 60, NT-097 / B_model_indicators.md 2.2, 4.2, 7.5)",
                                        unit="flag")
+    INDICATOR_RATIO_FLOOR: float = _f(0.0, "indicators", "floor F under the denominators of the scale-free ratio "
+                                      "channels (RSI's total movement, CCI's mean deviation, ADX/DMI's true range and "
+                                      "directional movement, the Stochastic and Williams %R range), in the model "
+                                      "input's price units (target-scaler units; with WINDOW_NORMALIZER window_sigma "
+                                      "the window's own scale u). 0 (default) is off: today's graph, where only an "
+                                      "absolute 1e-8 guards them and a flat stretch (both statistics exactly 0, as in "
+                                      "every window whose first bars do not move) lets 1e-6 input noise swing RSI by "
+                                      "98 and CCI by about 100 (NT-369). F > 0 changes a value only where its "
+                                      "statistic is below F, continuously, toward the channel's flat value; 1e-4 (the "
+                                      "floor Bollinger's sqrt(var + 1e-8) has always put under its band width; 1-3 "
+                                      "price ticks on the bundled file's folds) is the value NT-369 measured. Adopting "
+                                      "it as the default needs a paired A/B (D-025)", unit="scaled", ge=0.0, le=0.01)
     META_ADJUST_BIAS: bool = _f(True, "indicators", "bias term of the meta_adjust Dense layer that produces the "
                                 "per-window shift (alpha = sigmoid(logit + 0.5*tanh(Wz + c))); the base logit and "
                                 "this bias are one unidentifiable direction trained by two different optimizers "

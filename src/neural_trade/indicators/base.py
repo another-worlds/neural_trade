@@ -58,6 +58,46 @@ SOFT_EXTREMUM_BETA = 30.0
 #: scale as the MACD soft cross of NT-046
 SOFT_SIGN_SHARPNESS = 10.0
 
+# ------------------------------------------------------------------ ratio floor (NT-369)
+# The scale-free ratio channels divide one move statistic by another of the same size: RSI
+# G / (G + L) (the gain and loss EWMAs), CCI (tp - mean) / (0.015 mean |tp - mean|), ADX's
+# DX |+DI - -DI| / (+DI + -DI) and its DI lines DM / TR, the stochastic %K and Williams %R
+# (close - low) / (high - low). On a flat stretch both statistics are exactly 0, and the only
+# guard was an absolute 1e-8 in the denominator: 1e-8 of the model input's price unit (the
+# target scale, $113-$258 on the bundled file's folds) is 1/9000-1/4000 of the $0.01 price tick.
+# Any perturbation above it - 1e-6 noise, a float32 rounding difference after rescaling the
+# prices - then swings the ratio across its whole range (qa-deep on NT-107: RSI 0 -> 98 and CCI
+# by about 100 at 1e-6 input noise). The EWMA states start at 0 in every window (the gains /
+# losses and the directional moves are zero-padded, the mean deviation starts at 0), so a
+# window whose first bars do not move sits exactly in that state.
+#
+# Config.INDICATOR_RATIO_FLOOR = F > 0 puts a floor F, in the model input's price units, under
+# each such denominator: where the statistic is at least F nothing changes, bit for bit;
+# below F the denominator is held at F (the slack ``relu(F - statistic)`` is added to it), so
+# the ratio shrinks continuously to the value the channel already had on an exactly flat
+# stretch (RSI 0, CCI 0, DX 0, %K 50, %R -50). F = 0 (the default) builds today's graph exactly.
+#
+# The bound, for noise bounded by |eps| <= eps0 on every OHLC value (Lipschitz, NT-369 repair):
+# a one-bar move changes by at most 2 eps0 and EWMA weights sum to at most 1, so G, L, +DM, -DM,
+# TR and tp - mean each move by at most 2 eps0. Where the floor binds (denominator held at F):
+# RSI and DI move by at most 100 * 2 eps0 / F points, CCI by 2 eps0 / (0.015 F); DX and ADX by
+# 100 * 4 eps0 / F (+DM and -DM can move in opposite directions), 100 * 2 eps0 / F on a flat
+# stretch; %K and %R by 100 * 2 eps0 / F on a flat stretch, where the soft extrema stay inside
+# the noisy values (off one, their Boltzmann weights shift too, and there is no closed bound).
+# Just above the floor: RSI keeps 100 * 2 eps0 / F (its change is at most 100 max(|dG|, |dL|) /
+# (G + L)); %K, %R, DI and DX move up to 100 * 4 eps0 / F, numerator and denominator both moving;
+# CCI keeps its textbook sensitivity. At eps0 = 1e-6, F = 1e-4: 2 points on a flat stretch, at
+# most 4 near the floor's edge, CCI 1.33. Gaussian noise has no fixed bound: its largest draw,
+# and the response with it, grow with the number of values perturbed.
+
+
+def ratio_slack(floor: Optional[float], statistic: tf.Tensor) -> Optional[tf.Tensor]:
+    """``relu(floor - statistic)``: how far a ratio's denominator statistic is below the floor
+    (NT-369), exactly 0 where it is not; ``None`` when the floor is off (``floor`` None)."""
+    if floor is None:
+        return None
+    return tf.nn.relu(floor - statistic)
+
 
 @dataclass(frozen=True)
 class ParamSpec:
@@ -102,14 +142,22 @@ class FamilyContext:
     ``typical_price`` ((high + low + close) / 3) and ``true_range``
     (max(high - low, |high - prev_close|, |low - prev_close|); the first bar's true range
     is high - low).
+
+    ``ratio_floor`` (NT-369, ``Config.INDICATOR_RATIO_FLOOR``) is the floor F under the
+    denominators of the scale-free ratio channels, in the price units of these series; ``None``
+    (or 0) is off, today's graph (see "ratio floor" at the top of this module).
     """
 
     def __init__(self, close: tf.Tensor, open: Optional[tf.Tensor] = None,  # noqa: A002
                  high: Optional[tf.Tensor] = None, low: Optional[tf.Tensor] = None,
-                 volume: Optional[tf.Tensor] = None):
+                 volume: Optional[tf.Tensor] = None, *, ratio_floor: Optional[float] = None):
         self.close = close
         self._series = {"open": open, "high": high, "low": low, "volume": volume}
         self._cache: Dict[str, tf.Tensor] = {}
+        floor = float(ratio_floor) if ratio_floor is not None else 0.0
+        if not (math.isfinite(floor) and floor >= 0.0):
+            raise ValueError(f"ratio_floor must be a finite number >= 0 (0 = off), got {ratio_floor!r}")
+        self.ratio_floor: Optional[float] = floor if floor > 0.0 else None
 
     def _base(self, name: str) -> tf.Tensor:
         t = self._series.get(name)
@@ -339,13 +387,15 @@ def m_soft_extremum(period: float, eps: float = 1e-3, logit_shift: float = -META
 
 
 def compute_reference(family: IndicatorFamily, close, periods: Mapping[str, float],
-                      logit_shift: float = 0.0, *, series: Optional[Mapping[str, "object"]] = None):
+                      logit_shift: float = 0.0, *, series: Optional[Mapping[str, "object"]] = None,
+                      ratio_floor: Optional[float] = None):
     """Eagerly compute one instance's channels with fixed periods (scan EWMAs, no layer).
 
     ``close`` is ``[L]`` or ``[B, L]``; ``series`` optionally maps the other base series
-    ('open' / 'high' / 'low' / 'volume') to arrays of the same shape (NT-047). Used by the
-    offset-invariance tests of M(eps) and by drawing code that needs a family's channels
-    outside the model."""
+    ('open' / 'high' / 'low' / 'volume') to arrays of the same shape (NT-047); ``ratio_floor``
+    is the ratio channels' floor (NT-369, ``Config.INDICATOR_RATIO_FLOOR``; ``None`` = off).
+    Used by the offset-invariance tests of M(eps) and by drawing code that needs a family's
+    channels outside the model."""
     import numpy as np
 
     import neural_trade.utils.math as mh
@@ -355,7 +405,7 @@ def compute_reference(family: IndicatorFamily, close, periods: Mapping[str, floa
         return tf.constant(a[None, :] if a.ndim == 1 else a)
 
     extra = {k: _prep(v) for k, v in (series or {}).items()}
-    ctx = FamilyContext(_prep(close), **extra)
+    ctx = FamilyContext(_prep(close), **extra, ratio_floor=ratio_floor)
     alphas = {p.name: tf.constant(shifted_alpha(periods[p.name], logit_shift), tf.float32)
               for p in family.params}
     cache: dict = {}

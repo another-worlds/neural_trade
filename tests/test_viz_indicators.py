@@ -926,6 +926,49 @@ def test_registered_families_are_drawn_and_atr_matches_the_layer(tf):
     assert not colours & {T.HORIZON_COLORS[h] for h in H}
 
 
+def test_a_run_with_the_ratio_floor_is_drawn_with_its_floored_channels_nt369(tf):
+    """NT-369: a run with INDICATOR_RATIO_FLOOR on floors RSI, CCI, ADX/DMI, the Stochastic and Williams %R in the
+    model input's units. The view draws raw windows, so it places the floor at F x the target scale: its learned
+    lines are then the layer's floored channels on the same window in input units (meta_adjust 0). Without the
+    target scale it draws them unfloored and says so in the subtitle."""
+    from neural_trade.core.config import Config as Full
+    from neural_trade.indicators import Indicators, indicator_instances
+    from neural_trade.models.layers.learnable_indicators import LearnableIndicators
+
+    cfg = Full(INDICATOR_RATIO_FLOOR=1e-4)
+    L, s = int(cfg.LOOKBACK), 250.0                  # s: the target scale, quote currency per input unit
+    rng = np.random.default_rng(5)
+    step, up, dn = rng.normal(0, 0.15, L), np.abs(rng.normal(0, 0.1, L)), np.abs(rng.normal(0, 0.1, L))
+    step[:6] = up[:6] = dn[:6] = 0.0                  # the first six bars do not move
+    close = np.cumsum(step)
+    x = np.stack([np.r_[close[0], close[:-1]], close + up, close - dn, close, rng.lognormal(0, 0.5, L)], axis=-1)
+    x[:, :4] += rng.normal(0, 1e-6, (L, 4))          # sub-tick noise on the flat start
+    x = x.astype(np.float32)
+    raw = x.copy()
+    raw[:, :4] = (x[:, :4].astype(np.float64) * s).astype(np.float32)
+    layer = LearnableIndicators(cfg)
+    n_logits = sum(len(Indicators.get(n).params) * len(r) for n, r in indicator_instances(cfg).items())
+    out = layer([tf.constant(x[None]), tf.zeros((1, n_logits))]).numpy()[0]
+    col = {name: k for k, name in enumerate(f"{n}[{i}].{c.name}" for n, r in indicator_instances(cfg).items()
+                                            for i in range(len(r)) for c in Indicators.get(n).channels)}
+    periods = configured_periods(cfg)
+    app = pd.DataFrame([periods])
+    app.attrs["base"] = dict(periods)
+    app.attrs["block"] = "test"
+    fig = DI.discovered_indicators(raw[None, :, 3], cfg, applied=app, ohlcv=raw[None], window=0, target_scale=s)
+
+    def learned(heading):
+        (t,) = [t for t in fig.data if t.legend == _legend_of(fig, heading) and str(t.name).startswith("learned")]
+        return np.asarray(t.y, float)
+
+    np.testing.assert_allclose(learned("RSI #0"), out[:, col["rsi[0].rsi"]], rtol=1e-3, atol=5e-2)
+    np.testing.assert_allclose(learned("CCI #2"), out[:, col["cci[2].cci"]], rtol=1e-2, atol=5e-2)
+    unfloored = DI.indicator_lines(raw[:, 3].astype(float), periods)["rsi_0"]["rsi"]
+    assert np.abs(unfloored - out[:, col["rsi[0].rsi"]]).max() > 10.0
+    bare = DI.discovered_indicators(raw[None, :, 3], cfg, applied=app, ohlcv=raw[None], window=0)
+    assert "ratio floor 0.0001 not drawn" in bare.layout.title.text
+
+
 def test_headings_subtitle_and_table_fit_an_1100_px_output():
     """At 1100 px a panel of the 3-column grid is ~300 px wide. Each panel heading (its title, then its keys on the
     line below; widths as calibrated on Edge renders in _heading_px) fits one panel; each subtitle line fits the

@@ -384,6 +384,72 @@ refuses anything else.
   overstates the next 10-20 bars' variance in its high-volatility windows, so a trained head must learn that
   correction. The A/B decides; it needs NT-329's per-arm learning rate (D-074).
 
+### The ratio floor of the indicator channels (NT-369)
+
+An A/B arm sets `INDICATOR_RATIO_FLOOR: 0.0001` (default `0`: off, today's graph, the golden run bit for bit). The
+value is in the model input's price units: target-scaler units, or the window's own scale with `window_sigma`.
+
+- **The defect it guards.** RSI, CCI, ADX/DMI, the Stochastic and Williams %R divide one move statistic by another
+  of the same size. On a flat stretch both are exactly 0, and only an absolute `1e-8` guarded the division: 1/9000
+  to 1/4000 of a price tick in the input's units. Every window's EWMA states start at 0, so a window whose first
+  bars do not move (1.9% of one-bar closes in the bundled file are unchanged) sits there. 1e-6 input noise then
+  moves RSI by 98 points, CCI by about 100 and ADX by 48, and P(up) at initialisation by 0.053 (qa-deep on NT-107).
+- **What the floor does.** The denominator statistic is floored at F: RSI's G + L, CCI's mean deviation, ADX's
+  EWMA(TR) and EWMA(+DM) + EWMA(-DM), the Stochastic and Williams range. Where the statistic is at least F,
+  nothing changes, bit for bit. Below F the channel shrinks continuously to the value it already had on a flat
+  stretch (RSI 0, CCI 0, DX 0, %K 50, %R -50). MFI and VWAP divide by the volume EWMA and are not floored;
+  Bollinger's band width has always had the same floor (`sqrt(var + 1e-8)` >= 1e-4).
+- **Flat values.** On an exactly flat window they hold bit for bit at input level 0. At a non-zero level float32
+  rounds the soft extrema and the typical price's mean by about one step of the level, and the floor divides that
+  by F. %K and %R read 50 within one such step x 100 / F (0.12 points at a level of 1.9, 0.24 at 3.7), CCI 0
+  within a few steps / (0.015 F) (up to 0.32); RSI, DI and ADX stay exactly 0. Today's form reads exactly 50
+  there, through its relative range test, but CCI up to 43, because its 1e-8 guard divides the same rounding.
+- **The bound** (Lipschitz, for noise bounded by eps0 on every OHLC value; `indicators/base.py`, "ratio floor").
+  A one-bar move changes by at most 2 eps0, so G, L, +DM, -DM, TR and tp - mean each move by at most 2 eps0.
+  - Where the floor binds, RSI and DI move by at most 100 x 2 eps0 / F points and CCI by 2 eps0 / (0.015 F).
+    DX and ADX move by up to 100 x 4 eps0 / F, or 100 x 2 eps0 / F on a flat stretch. %K and %R move by
+    100 x 2 eps0 / F on a flat stretch, where the soft extrema stay inside the noisy values.
+  - Just above the floor, RSI keeps 100 x 2 eps0 / F, while %K, %R, DI and DX can move up to 100 x 4 eps0 / F.
+  - At eps0 = 1e-6 and F = 1e-4 that is 2 points on a flat stretch, at most 4 near the floor's edge, and 1.33 for
+    CCI.
+  - Gaussian noise has no fixed bound: its largest draw, and the response with it, grows with the number of values
+    perturbed.
+- **The cost.** A %K or %R range below F, and CCI in a window's first bars (its mean deviation starts at 0), now
+  answer to noise in proportion to it, within the bound. The old forms snapped to exactly 50 there (the relative
+  range test) or sat at +-1 / (0.015 alpha). On the reference windows the largest %K response to Gaussian noise
+  of sd 1e-6 went from 0.0125 to 1.25 points. On qa-deep's busy windows CCI's went from 0.05 to 0.47 under noise
+  bounded by 1e-6, and to 1.26 under Gaussian noise.
+- **Why 1e-4.** 1.1 to 2.6 price ticks ($0.01) on the bundled file's folds, whose target scales are $113-$258:
+  about the data's own resolution (the tick, and the $0.008 float32 step of a $110k price). It is three to four
+  orders below each floored statistic's typical size, so it binds on flat stretches and in the first bars of windows
+  that start nearly flat. A larger floor covers several ticks in a quiet market and binds far more often there.
+- **Measured** (`runs/impl_logs/nt-369/`: the test block's first 3000 windows of the bundled file; the default
+  network at initialisation, with qa-deep's seeds and redrawn direction heads; P(up) with `TRUNK_INPUT_NORM`
+  measured on the training windows, as training does before its first step).
+  - Gaussian noise of sd 1e-6 (one draw over the 3000 windows), off then 1e-4: RSI 98.4 then 0.63 points, CCI 23.6
+    then 1.1, ADX 47.8 then 0.12; P(up) 0.031 then 0.00025. With `window_sigma`: RSI 98.8 then 0.88, CCI 11.8 then
+    1.7; P(up) 0.074 then 0.00043.
+  - The planted flat stretches of `tests/test_indicator_ratio_floor.py`, noise bounded by 1e-6, 200 draws x 8
+    windows: %K, %D and %R at most 1.90 points, RSI 0.81, DI 0.48, ADX 0.25, CCI 0.99 (`bounded_noise.log`). Ten
+    more seeds stay within 1.93, 0.94, 0.47, 0.25 and 1.03 (`bound_seed_check.log`). Off, up to 147. Gaussian
+    noise of sd 1e-6 reaches 4.7 over 200 draws of these plants and 6.4 on qa-deep's.
+  - Every price times 3 or 0.37 with `window_sigma` (float32 rounding, about one tick): CCI 640 then 18-26 points;
+    RSI 99.9 (x3) and 0.5 (x0.37) then 8-10, because a cell below the floor now responds in proportion to a
+    one-tick change instead of flipping only when a tick rounds to zero; P(up) 0.020 then 0.0026. A floor of 3e-4
+    gains nothing more there (0.0021-0.0027) and binds on twice as many windows.
+  - Where it binds: 79 of the 3000 windows (2.6%), in their first bars; switching the floor on moves P(up) at
+    initialisation by up to 0.037 on them. On the golden `wide` fold, a quiet stretch where 1e-4 is about one tick,
+    438 of its 2160 training windows, mostly the Stochastic on bars one tick wide.
+  - qa-deep's probe left `TRUNK_INPUT_NORM` at the identity, so the raw channels (CCI up to +-1366 at bar 1)
+    reached the GRU. There P(up) moved 0.053 under 1e-6 noise, 0.0024 with the floor.
+- **The A/B decides** whether it becomes the default (D-025). The default change then adds
+  `STORED_CONFIG_FILL["INDICATOR_RATIO_FLOOR"] = 0.0`, so stored runs keep their meaning (NT-323).
+- **The discovered-indicators view** (`visualization/discovered_indicators.py`) draws raw windows, so it places a
+  run's floor at F x one input unit: the run's target scale (from its `artifacts/meta.json`, or `target_scale=`),
+  or the window's own u in quote currency with `window_sigma` (`input_price_unit`). It does so for the learned and
+  the textbook lines alike. When it cannot find the scale, it draws the ratios without the floor and says so in the
+  subtitle.
+
 ### Paired comparator ("A beats B", NT-032, D-025, D-046)
 
 `src/neural_trade/experiments/comparator.py`: a pre-registered paired test over two engine scenarios'
