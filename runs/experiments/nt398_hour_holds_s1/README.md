@@ -268,3 +268,19 @@ stay outside the repository (`D:/Разобрать/nt/nt398_scratch`, or `NT398
 ## Tries log
 
 (Appended after the pass-rule commit; never edited above this line.)
+
+- **2026-12-05 ~06:30, process (no new try, no definition changed).**
+  - `analyze.py`'s first version read an exposure for BH-1, which has no run record in `cells.json`; it was fixed
+    before the first analysis run (0358c5e5), so every output comes from committed code.
+  - The random-entry nulls draw once per side arm and cost; the arm's control is scored on the same 100 draws when
+    its matched rate, hold and size equal the arm's (the null depends only on them), and gets its own draws
+    otherwise (LONG-1h on A-3, where one zero 4-hour return shifted MOM-1h's entries by a bar). On block A-10 every
+    side arm's cost-0 null was also computed by `random_same_frequency` itself and was equal.
+  - The figure's "C1: 20" label overlapped the panel subtitles at the first render and was moved (cosmetic).
+- **2026-12-05 ~06:33, exploratory (after the verdicts were read: no lead; nothing here changes a verdict).**
+  `explain.py`:
+  - X1: the two descriptive 4-hour lines whose point edge is near +-20 bps, MOMG-q05-4h (+21.7) and REV-p95-4h
+    (-20.0): per block their trades, E, long twin and BTC's block return; E without the block that contributes most;
+    the side minus the long twin;
+  - X2: how many of the 22 descriptive fixed-hold lines clear both lower bounds, have both upper bounds below 0, or a
+    point edge of at least 20 bps.
