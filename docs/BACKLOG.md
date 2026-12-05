@@ -442,6 +442,7 @@ changes).
 | [NT-410](#nt-410) | P3 | bug | implementer-maths | todo | Close-only configs keep Grappler's arithmetic rewrite on: turn it off for every config, or pin the remaining sums (NT-337's findings) |
 | [NT-411](#nt-411) | P2 | bug | implementer-maths | todo | The engine test's two trainings of one scenario differ under load: cause not found (NT-337 criterion 4) |
 | [NT-412](#nt-412) | P3 | polish | implementer-maths | todo | lr-range v3 follow-ups: an inactive field in the band identity, a frozen weight at -0.0, accumulators across sweeps (NT-407's report) |
+| [NT-415](#nt-415) | P1 | bug | experimenter | in-progress | The Binance timed layout's epoch takes about 30-40% longer than on 2026-12-01: attribute it (D-018) |
 | [NT-414](#nt-414) | P2 | bug | implementer-maths | in-progress | The lr-range frozen check counts a metric's counter as a frozen variable: a sweep with a guard-zeroed step reads `frozen_moved` |
 | [NT-413](#nt-413) | P3 | bug | implementer | todo | Machine-stopped runs: a signal for a configuration the machine stops every time, one row per trial for raw readers, the runner's flag, a resume log (NT-399 batch follow-ups) |
 
@@ -1743,7 +1744,17 @@ changes).
 
 **Scale-free inputs: each window normalised by its own sigma, the dollar target rescaled at the output; then an A/B**
 
-- **status:** in-progress (2026-12-04: points (1)-(2) done, CI green on 5d45614d; point (3), the A/B, remains). Started (2026-12-04 01:45, D-080): points (1)-(2) by `implementer-maths` (Opus max, the lead's
+- **status:** in-progress (2026-12-05 about 23:35, the lead): **no stage 3 is specified now.** Point (3) passed funnel
+  stage 2 (`nt107_nt395_s2`), and NT-408 keeps both arms at LR 1e-3.
+  - **Why no stage 3.** At those LRs window_sigma's effect over control is h1 CRPSS +0.0102 to +0.0106, the pre-registered
+    minimum effect itself (+0.010). A stage 3 confirms only when its interval's lower bound reaches that minimum. So a
+    5-fold x 3-seed stage 3 succeeds with probability 0.029-0.039, and more folds help little unless the true effect is
+    larger.
+  - **The consequence.** The last 5 never-scored Binance blocks stay unused, and window_sigma stays an opt-in switch, a
+    lead and not a win.
+  - **What could reopen it:** a larger effect from another change, or the fresh folds of question B (c), with a stage 3 at
+    a power stated in its SPEC.
+  - (2026-12-04) Points (1)-(2) done, CI green on 5d45614d; point (3), the A/B, remains. Started (2026-12-04 01:45, D-080): points (1)-(2) by `implementer-maths` (Opus max, the lead's
   reading of D-077: input and output maths) on `nt-107` from af6a22ce. Point (3), the A/B, waits for NT-329's per-arm
   LR (D-074) and a GPU budget.
   - **Points (1)-(2) implemented** (Opus max, ~598k tokens, ~115 min; head f6c7f808, source 7c0d3ba9, local):
@@ -7692,7 +7703,26 @@ changes).
 
 **The Binance timed layout serves epoch 1-3 of 14 in every arm: each arm's LR there, before NT-107's stage 3**
 
-- **status:** in-progress (2026-12-05 about 20:30): **the SPEC is committed alone**:
+- **status:** in-progress (2026-12-05 about 23:35): **the screen ran.** The REPORT is 3e32e262 on `nt-408`, written by
+  the lead from the returned text, because the harness refused the agent's write. qa-deep follows, after NT-415's timing
+  run, which needs a quiet machine.
+  - **Both arms keep LR 1e-3, and the outcome is "undecided" for both.**
+    - No lower LR qualifies. For each arm, a gain of +0.005 is not excluded for at least one candidate.
+    - control, 5e-4 against 1e-3: h1 CRPSS +0.0004 [-0.0058, +0.0065]; 2.5e-4: -0.0029 [-0.0143, +0.0085].
+    - window_sigma, 5e-4 against 1e-3: +0.0016 [-0.0023, +0.0054]; 2.5e-4: +0.0001 [-0.0014, +0.0016].
+    - The guards hold everywhere.
+  - **A lower LR serves a later epoch, with no better forecast.** Median served epochs: control 2, 3, 5 and
+    window_sigma 1, 2, 3, at 1e-3, 5e-4 and 2.5e-4. The best validation objective gets slightly worse. This reads as
+    the network overfitting from its first steps, not as the shared LR overshooting (descriptive).
+  - **window_sigma minus control at the chosen LRs:** E_cv +0.0106 [-0.0009, +0.0221] on 5 folds. A 5-fold x 3-seed stage
+    3 confirms it with probability 0.039 (E_naive +0.0102 on 7 folds, 0.029). Per-arm LRs do not lift the effect toward
+    +0.020.
+  - **The material line:** gross edge 0.2-0.7 bps per trade. At 10 bps per side every arm and LR loses 61.5-65.8% per
+    10-day block.
+  - **Cost:** 5 folds, 20 cells, 130.0 of 150 GPU-minutes (20:39:46 to 22:56:35). `experimenter-maths` used about 112k
+    more tokens (749k in all) over about 3 h 10 min.
+  - Its finding on the step time (0.65-0.78 s per step against 0.43 in funnel_night_v1) is NT-415.
+  - (2026-12-05 about 20:30) **The SPEC is committed alone**:
   `runs/experiments/nt408_arm_lr_s2/SPEC.md`, 2c6e8b62 on `nt-408`, sha256 of its LF bytes
   44c153b678ca1828a1d3bfaebcda0a1c91f358a0c3d9f4043d6f821ca57dd687. Its CPU inputs are in 3c72d194. `experimenter-maths`
   used 537k tokens and about 33 minutes.
@@ -7939,6 +7969,44 @@ changes).
      record's new keys; timing, the run id and the code sha are masked.
   4. The docstrings and RUNBOOK "LR range test" say what the check compares.
 - **source:** lr_range_v3 REPORT (2026-12-05) F1, on `nt-404` 9b5412b5.
+
+### NT-415
+
+**The Binance timed layout's epoch takes about 30-40% longer than on 2026-12-01: attribute it (D-018)**
+
+- **status:** in-progress (2026-12-05 about 23:35): `experimenter` (a timing run) on `nt-415`. The machine is kept quiet:
+  ЕКБ and the Tashkent session agreed to run nothing, and the lead starts no other agent. Filed 2026-12-05 by the lead,
+  from NT-408's REPORT ("Not verified") and the lead's reading of the stored run files.
+- **priority / type / role:** P1 / bug (D-018) / experimenter (a timing run); QA: lead-verified from the run files,
+  unless a fix changes a number
+- **area:** `runs/experiments/nt415_epoch_time/`; a fix, if one is needed, becomes its own implementer item
+- **depends on:** nothing
+- **why:** steady epochs (after epoch 0) of the default network on this layout (batch 1024, 43 steps per epoch, the fast
+  path) take longer than they did.
+
+  | period | code | machine | steady epochs |
+  |---|---|---|---|
+  | 2026-12-01, funnel_night_v1 | 006d0d20 | quiet | 18.6-25.8 s |
+  | 2026-12-05 morning, nt107_nt395_s2 | | loaded | 27-35 s |
+  | 2026-12-05 evening, nt408_arm_lr_s2 | | quiet | 27-33 s; one cell's epochs 6-10 at about 33 s |
+
+  - `status.json`'s `sec_per_step` is the last epoch's value only (0.43 against 0.77), which overstates the gap.
+  - The configurations differ in the fields added since: `MONITOR_MODE: on` with thresholds v2, `PREFLIGHT: block`, and
+    two inactive switches.
+  - 57 commits touched the training path since 006d0d20. The training monitor (NT-327, NT-333) works at every epoch end.
+  - Every per-batch callback declares `_supports_tf_logs`, except `JsonlEpochLogger`, whose hook predates 2026-12-01.
+- **acceptance:**
+  1. A timing run on a quiet machine, one cell (nt107_nt395_s2's control, fold -4, seed 0), fresh processes, interleaved,
+     at least 2 repeats per arm:
+     - (A) today's code with `MONITOR_MODE: on`;
+     - (B) today's code with it off;
+     - (C) 006d0d20's code.
+  2. Per arm: the epoch seconds after the first epoch, split into steps and the epoch end where the files allow, and the
+     GPU's clocks, power and throttle reasons during the runs.
+  3. The attribution (code or machine; the monitor or not), and the next step: a fix item, or a bisection with its GPU
+     estimate.
+  4. At most 60 GPU-minutes.
+- **source:** nt408_arm_lr_s2 REPORT (2026-12-05), "Not verified"; the lead's comparison of `metrics.jsonl` epoch times.
 
 ## Done log
 

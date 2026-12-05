@@ -85,8 +85,8 @@ NT-414 with NT-404 point 3, and NT-408's SPEC, are running)._
   reached 84.6 and 90 GB of commit. Full suites now start only below 35 GB of commit (RUNBOOK "Traps on this machine",
   CLAUDE.md). Question M corrected: the commit limit grows with the page file to 95-98 GB.
 - **Filed:** NT-390 to NT-414.
-- **GPU:** NT-107 2.41 GPU-h (the stage-2 screen, with NT-395); NT-404 49.6 min (lr_range_v3, test 9's re-run
-  included); NT-329 16.2 min (lr_range_v2).
+- **GPU:** NT-107 2.41 GPU-h (the stage-2 screen, with NT-395); NT-408 130.0 min (the stage-2 LR screen); NT-404
+  49.6 min (lr_range_v3, test 9's re-run included); NT-329 16.2 min (lr_range_v2).
 - **Agent ledger** (harness tokens of the resumed or new runs; each item's BACKLOG line has its own): NT-385's qa-deep 312k; NT-369's implementer-maths 590k
   and about 120k more (rounds 2-3); NT-388's experimenter-maths 596k; NT-365's implementer 291k and its `qa` 170k;
   NT-398's experimenter-maths 481k; NT-329's experimenter-maths 332k and its qa-deep 178k; NT-389's implementer 290k
@@ -96,17 +96,21 @@ NT-414 with NT-404 point 3, and NT-408's SPEC, are running)._
   implementer 248k (about 46 min) and its `qa` 158k (about 33 min); NT-404's experimenter-maths, the measurement, about
   212k more (660k in all; about 66 min); NT-414's implementer-maths 544k (about 62 min); NT-408's experimenter-maths, the
   SPEC, 537k (about 33 min), and its CPU checks to 637k in all (about 41 min); NT-404's experimenter-maths, test 9's
-  re-run and the band file, about 51k more (711k in all; about 11 min); qa-deep on NT-414 and NT-404 262k (about 59 min).
+  re-run and the band file, about 51k more (711k in all; about 11 min); qa-deep on NT-414 and NT-404 262k (about 59 min); NT-408's
+  experimenter-maths, the screen, about 112k more (749k in all; about 3 h 10 min).
 
 ## In progress / blocked
 
 - **Running** (at most two agents with TensorFlow at once, RUNBOOK):
-  - NT-408's GPU screen (`experimenter-maths`, from about 21:12; cap 150 GPU-minutes). Its CPU checks passed: golden
-    identity for both arms, the preflight for the four new configurations;
-  - the lead's fast suite on the merged head, NT-404 and NT-414 (qa-deep PASS on 0ee8ad42, merged 13b582ef, the lead's
-    follow-ups 335b899e). It waits for a gap between the screen's cells (the 35 GB gate); then push and CI.
-- **The GPU:** NT-408's screen until about 23:45 (an estimate; waits for other agents' tests add wall time, not GPU
-  time). ЕКБ and the Tashkent session were told.
+  - NT-415's timing run (`experimenter`, from about 23:35, at most 60 GPU-minutes) on a quiet machine: the timed
+    layout's epoch is about 30-40% longer than on 2026-12-01, and the run tests today's code with the monitor on and
+    off against 006d0d20's code. ЕКБ and the Tashkent session agreed to run nothing meanwhile;
+  - CI on 00cba27d (the merge of NT-404 and NT-414). The lead's fast suite on it passed: 4364 passed, 1 skipped; ruff
+    clean;
+  - then qa-deep on NT-408's REPORT (3e32e262 on `nt-408`).
+- **Corrections:** NT-408's screen started at 20:39:46 (its driver log), and the qa-deep call on NT-404 started at about
+  20:43. The lead had written "about 21:12" and "about 21:15", and told the other sessions 21:10, without checking the
+  clock.
 - **The other sessions on this machine** (ЕКБ and the Tashkent session) hear of each GPU job before it starts, and
   write to us before any heavy run of theirs (Visum). Both kept a quiet window for NT-404's measurement (18:15-19:15).
   The Tashkent session will not re-run its evening scenario, so question M is parked.
@@ -234,10 +238,11 @@ Not questions: the readings in D-073, D-074 and D-077 are the lead's, and the ow
      timing waits for question G).
 2. **Experimenter slot** (D-084: beside the foundation track, not against it):
    - NT-404: test 9's re-run and `configs/lr_bands_v2.yaml`, after NT-414;
-   - NT-408: each arm's LR on the Binance timed layout (its SPEC now, then a stage-2 screen of at most 2.5 GPU-h). Then
-     one stage-3 SPEC for NT-107 and NT-395, whose GPU budget (about 4-5 GPU-h, an estimate) goes to the owner; then
+   - NT-408: screened (both arms keep LR 1e-3, undecided); its QA next. NT-107's stage 3 is not specified now (the lead,
+     2026-12-05): the measured effect equals its minimum effect, so a stage 3 confirms with probability 0.03-0.04. Then
      seed ensembles (NT-315);
+   - NT-415 (P1): the epoch time on the timed layout (a timing run, then a fix or a bisection);
    - NT-356, `grad_share_*` thresholds on probe-on runs (read NT-373 first);
    - NT-396 after question B; NT-336 and NT-355's timing after question G.
-3. **Lead:** when the fast suite on 335b899e passes, push and check CI; then NT-404 and NT-414 are done. Review NT-408's
-   REPORT when it arrives. NT-319 and NT-347 are the lead's own P2 items.
+3. **Lead:** on CI green for 00cba27d, NT-404 and NT-414 are done. After NT-415's run, qa-deep on NT-408, then its merge
+   and its hub card; then the handoff. NT-319 and NT-347 are the lead's own P2 items.
