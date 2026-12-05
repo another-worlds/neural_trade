@@ -68,7 +68,15 @@ def _position_in_range(value, low, high, empty, floor=None):
     is floored at F instead, ``(value - low + empty * s) / (high - low + s)`` with the slack
     ``s = relu(F - (high - low))``. That is ``empty + (value - mid) / max(range, F)``: exactly
     today's ratio where the range is at least F, and on a narrower range a position that
-    shrinks continuously to ``empty`` (the flat window's value) instead of switching to it."""
+    shrinks continuously to ``empty`` (the flat window's value) instead of switching to it.
+
+    The cost of that continuity: a range below F now answers to noise in proportion to it, at
+    most 100 * 2 eps0 / F points on a flat stretch (``neural_trade.indicators.base``, "ratio
+    floor"), where the relative test above snapped it to exactly ``empty``: on the reference
+    windows the largest %K response to Gaussian noise of sd 1e-6 went from 0.0125 to 1.25 points. For the same
+    reason an exactly flat window at a non-zero input level reads ``empty`` within one float32
+    step of the level divided by F (the soft extrema's rounding; 0.12 points at a level of 1.9),
+    not exactly ``empty``."""
     den = high - low
     if floor is not None:
         slack = ratio_slack(floor, den)
@@ -330,7 +338,12 @@ class CCIFamily(IndicatorFamily):
     With the ratio floor F on (NT-369, ``FamilyContext.ratio_floor``) the mean deviation is
     floored at F: below it CCI = (tp - mean) / (0.015 F), which shrinks continuously to the flat
     value 0 instead of reaching +-1 / (0.015 alpha) on a one-ULP move of the typical price.
-    The bound |CCI| <= 1 / (0.015 alpha) (|tp - mean| <= mean deviation / alpha) still holds."""
+    The bound |CCI| <= 1 / (0.015 alpha) (|tp - mean| <= mean deviation / alpha) still holds.
+    Below the floor CCI answers to noise bounded by eps0 by at most 2 eps0 / (0.015 F) (1.33
+    at 1e-6). That includes a window's first bars, where the mean deviation starts at 0 and the
+    old form sat at +-1 / (0.015 alpha) and barely moved. On an exactly flat window at a non-zero
+    input level it reads 0 within a few float32 steps of the level / (0.015 F) (0.24 at 1.9),
+    where the old form's 1e-8 guard turned the same rounding into up to 43."""
 
     name = "cci"
     inputs = ("high", "low", "close")

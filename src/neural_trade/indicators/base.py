@@ -75,9 +75,20 @@ SOFT_SIGN_SHARPNESS = 10.0
 # each such denominator: where the statistic is at least F nothing changes, bit for bit;
 # below F the denominator is held at F (the slack ``relu(F - statistic)`` is added to it), so
 # the ratio shrinks continuously to the value the channel already had on an exactly flat
-# stretch (RSI 0, CCI 0, DX 0, %K 50, %R -50) and its response to a perturbation of size d is
-# at most of the order of (the channel's range) * d / F. F = 0 (the default) builds today's
-# graph exactly.
+# stretch (RSI 0, CCI 0, DX 0, %K 50, %R -50). F = 0 (the default) builds today's graph exactly.
+#
+# The bound, for noise bounded by |eps| <= eps0 on every OHLC value (Lipschitz, NT-369 repair):
+# a one-bar move changes by at most 2 eps0 and EWMA weights sum to at most 1, so G, L, +DM, -DM,
+# TR and tp - mean each move by at most 2 eps0. Where the floor binds (denominator held at F):
+# RSI and DI move by at most 100 * 2 eps0 / F points, CCI by 2 eps0 / (0.015 F); DX and ADX by
+# 100 * 4 eps0 / F (+DM and -DM can move in opposite directions), 100 * 2 eps0 / F on a flat
+# stretch; %K and %R by 100 * 2 eps0 / F on a flat stretch, where the soft extrema stay inside
+# the noisy values (off one, their Boltzmann weights shift too, and there is no closed bound).
+# Just above the floor: RSI keeps 100 * 2 eps0 / F (its change is at most 100 max(|dG|, |dL|) /
+# (G + L)); %K, %R, DI and DX move up to 100 * 4 eps0 / F, numerator and denominator both moving;
+# CCI keeps its textbook sensitivity. At eps0 = 1e-6, F = 1e-4: 2 points on a flat stretch, at
+# most 4 near the floor's edge, CCI 1.33. Gaussian noise has no fixed bound: its largest draw,
+# and the response with it, grow with the number of values perturbed.
 
 
 def ratio_slack(floor: Optional[float], statistic: tf.Tensor) -> Optional[tf.Tensor]:

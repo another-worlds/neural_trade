@@ -7,13 +7,17 @@ swung RSI by 98 points and CCI by about 100 (channels 15 and 71 of the default l
 every window, so a window whose first bars do not move sits exactly there.
 
 These tests plant flat stretches in an OHLCV window in the model input's units (a random walk of about 0.15
-target-scaler units per bar) and add N(0, (1e-6)^2) to the OHLC channels:
+target-scaler units per bar) and add noise bounded by 1e-6, uniform on [-1e-6, 1e-6], to the OHLC channels:
 
 * floor off (the default): the defect, pinned (the planted stretch triggers it);
-* floor on (1e-4, the value NT-369 measured): every channel's largest response stays within BOUND_POINTS (4 points of
-  the 0-100 oscillators, and of CCI's scale), the flat values are kept bit for bit, a window whose statistics never
-  fall below the floor is unchanged bit for bit, below the floor each ratio shrinks linearly to its flat value, and
-  the gradients stay finite and reach every learnable period.
+* floor on (1e-4, the value NT-369 measured): over 200 noise draws per window each channel stays within the bound
+  derived for bounded noise (``neural_trade.indicators.base``, "ratio floor"); the flat values are kept (bit for bit
+  at input level 0, within float32 rounding divided by the floor elsewhere); a window whose statistics never fall
+  below the floor is unchanged bit for bit; below the floor each ratio shrinks linearly to its flat value; and the
+  gradients stay finite and reach every learnable period.
+
+Gaussian noise has no fixed bound to test: its largest draw grows with the number of values perturbed (qa-deep on
+NT-369: over 200 seeds of N(0, (1e-6)^2) on these plants the Stochastic reached 4.72 points).
 """
 from __future__ import annotations
 
@@ -33,15 +37,16 @@ from tests.pre_d073 import PRE_D073
 
 L = 60
 FLOOR = 1e-4
-NOISE = 1e-6
-#: the stated bound (NT-369 criterion 2): with the floor F on, 1e-6 input noise moves no channel by more than this many
-#: points (of the 0-100 oscillators RSI, %K, %D, %R, DI, ADX; and of CCI, whose textbook scale is +-100). A floored
-#: ratio moves by at most about its range x (the change of its numerator and denominator) / F. The worst case is the
-#: Stochastic / Williams %R on a zero-range stretch: there %K = 50 + 100 (close - the range's middle) / F, and the raw
-#: close moves against the noisy extrema by up to about 3.6 sigma in these 1,920 draws, so 100 x 3.6e-6 / 1e-4 = 3.6
-#: points (measured 3.61, runs/impl_logs/nt-369/planted_responses.log; RSI <= 1.2, CCI <= 1.5, ADX and DI <= 0.75;
-#: floor off: up to 147). 4 leaves 10 % headroom. The channels that are not ratios move by about the noise (< 1e-3).
-BOUND_POINTS = 4.0
+NOISE = 1e-6              # the noise bound eps0: every OHLC value moves by at most this much
+DRAWS = 200               # noise draws per planted window in the bound test
+#: the stated bounds (NT-369 criterion 2), Lipschitz for noise bounded by eps0 (``indicators/base.py``, "ratio floor"):
+#: where the floor binds on a flat stretch, RSI, DI, DX/ADX, %K, %D and %R move by at most 100 * 2 eps0 / F points and
+#: CCI by 2 eps0 / (0.015 F); near the floor's edge %K, %R, DI and DX by at most 100 * 4 eps0 / F (numerator and
+#: denominator both move), RSI still by 100 * 2 eps0 / F. Measured (runs/impl_logs/nt-369/bounded_noise.log, 200 draws x 8
+#: windows): %K, %D, %R <= 1.90, RSI <= 0.81, DI <= 0.48, ADX <= 0.25, CCI <= 0.99; floor off: up to 147.
+BOUND_BIND = 100.0 * 2.0 * NOISE / FLOOR      # 2 points
+BOUND_EDGE = 100.0 * 4.0 * NOISE / FLOOR      # 4 points
+BOUND_CCI = 2.0 * NOISE / (0.015 * FLOOR)     # 1.33 points
 #: the guarded families (their channels) and those that never divide one price statistic by another
 GUARDED = ("rsi", "cci", "adx", "stoch", "willr")
 PLANTS = {
@@ -75,8 +80,9 @@ def _batch(plant: str, n: int = 8):
 
 
 def _noisy(x, seed=1):
+    """``x`` with bounded noise, uniform on [-NOISE, NOISE], added to its OHLC channels."""
     out = x.copy()
-    out[..., :4] += np.random.default_rng(seed).normal(0.0, NOISE, out[..., :4].shape).astype(np.float32)
+    out[..., :4] += np.random.default_rng(seed).uniform(-NOISE, NOISE, out[..., :4].shape).astype(np.float32)
     return out
 
 
@@ -119,30 +125,70 @@ def test_the_defect_off_a_flat_start_lets_sub_tick_noise_swing_rsi_cci_and_adx()
 
 
 # ---------------------------------------------------------------------------------------------- the floor
+def _bounded_responses(plant: str, windows: int = 4, draws: int = DRAWS):
+    """{family.channel: the largest change} of the floored layer under ``draws`` bounded-noise draws per window of the
+    plant (one batch, so the 200 draws cost a few layer calls)."""
+    cfg, layer, n_logits = _layer(FLOOR)
+    x = _batch(plant, windows)
+    base = _run(layer, n_logits, x)
+    rep = np.repeat(x, draws, axis=0)                                   # window-major: [windows * draws, L, 5]
+    rep[..., :4] += np.random.default_rng(11).uniform(-NOISE, NOISE, rep[..., :4].shape).astype(np.float32)
+    got = np.concatenate([_run(layer, n_logits, rep[i:i + 400]) for i in range(0, len(rep), 400)])
+    diff = np.abs(got.reshape(windows, draws, *base.shape[1:]) - base[:, None]).max(axis=(0, 1, 2))
+    out = {}
+    for name, v in zip(_channel_names(cfg), diff.tolist()):
+        key = name.split("[")[0] + "." + name.split(".")[-1]
+        out[key] = max(out.get(key, 0.0), v)
+    return out
+
+
 @pytest.mark.parametrize("plant", sorted(PLANTS))
-def test_the_floor_bounds_every_channels_response_to_sub_tick_noise(plant):
-    """Criterion 2: with the floor on, no channel of any family moves by more than BOUND_POINTS on a planted flat
-    stretch under 1e-6 noise."""
-    resp = _responses(FLOOR, plant)
-    worst = max(resp, key=resp.get)
-    assert resp[worst] <= BOUND_POINTS, (plant, worst, resp[worst])
-    # the channels that are not ratios move by about the noise itself
-    for name, v in resp.items():
-        if name.split("[")[0] not in GUARDED and name.split("[")[0] != "bb":
-            assert v < 1e-3, (name, v)
+def test_the_floor_bounds_every_channels_response_to_bounded_noise(plant):
+    """Criterion 2: with the floor on, over 200 draws of noise bounded by 1e-6 per window, every floored channel stays
+    within its derived bound. On the flat window every statistic is below the floor (BOUND_BIND, CCI BOUND_CCI); the
+    other plants also hold cells just above the floor's edge (BOUND_EDGE for %K, %R, DI and DX; RSI keeps BOUND_BIND;
+    CCI keeps its own textbook sensitivity there, so BOUND_EDGE is only a regression check for it). The channels that
+    are not ratios move by about the noise itself."""
+    resp = _bounded_responses(plant)
+    tight = plant == "flat_window"
+    limits = {"rsi.rsi": BOUND_BIND, "cci.cci": BOUND_CCI if tight else BOUND_EDGE}
+    for key in ("stoch.stoch_k", "stoch.stoch_d", "willr.willr", "adx.plus_di", "adx.minus_di", "adx.adx"):
+        limits[key] = BOUND_BIND if tight else BOUND_EDGE
+    for key, limit in limits.items():    # the bounds are exact in real arithmetic; 1e-5 for float32 rounding
+        assert resp[key] <= limit * (1.0 + 1e-5), (plant, key, resp[key], limit)
+    for key, v in resp.items():          # MFI's soft gate: at most 100 x 2.5 x 2 eps0 = 5e-4
+        if key.split(".")[0] not in GUARDED and key.split(".")[0] != "bb":
+            assert v < 1e-3, (key, v)
 
 
-def test_the_floor_keeps_the_flat_value_of_every_channel_bit_for_bit():
-    """On a window where nothing moves, the floor changes no value: RSI 0, CCI 0, DX 0, %K 50, %R -50 as today."""
+@pytest.mark.parametrize("level", [0.0, -1.9, 3.7])
+def test_the_floor_keeps_the_flat_values(level):
+    """On a window where nothing moves, at input level 0 the floor changes no value, bit for bit: RSI 0, CCI 0, DX 0,
+    %K 50, %R -50 as today. At a non-zero level float32 rounds the soft extrema and the typical price's mean by about
+    one step of the level, which the floor divides by F: %K, %D and %R stay within 2 such steps x 100 / F of their
+    flat values (one step is measured: 0.12 points at 1.9, 0.24 at 3.7), CCI within 4 steps / (0.015 F); RSI, DI and
+    ADX stay exactly 0. Today's form reads exactly 50 there (its relative range test), but CCI up to 43, because its
+    1e-8 guard divides the same rounding."""
     cfg, layer_off, n_logits = _layer(0.0)
     _, layer_on, _ = _layer(FLOOR)
     x = _batch("flat_window")
+    x[..., :4] = np.float32(level)
     off, on = _run(layer_off, n_logits, x), _run(layer_on, n_logits, x)
-    assert np.array_equal(off, on)
     names = _channel_names(cfg)
-    for name, flat_value in (("rsi[0].rsi", 0.0), ("cci[0].cci", 0.0), ("adx[0].adx", 0.0),
-                             ("stoch[0].stoch_k", 50.0), ("willr[0].willr", -50.0)):
-        np.testing.assert_array_equal(on[..., names.index(name)], flat_value)
+
+    def dev(out, suffix, flat):
+        return float(np.abs(out[..., [k for k, n in enumerate(names) if n.endswith("." + suffix)]] - flat).max())
+
+    if level == 0.0:
+        assert np.array_equal(off, on)
+    step = float(np.spacing(np.float32(abs(level)))) if level else 0.0
+    ewma = 1e-5                                   # %D is an EWMA of the 50s: float32 rounds it by about 4e-6
+    for suffix, flat, tol in (("stoch_k", 50.0, 2 * 100 * step / FLOOR), ("stoch_d", 50.0, 2 * 100 * step / FLOOR + ewma),
+                              ("willr", -50.0, 2 * 100 * step / FLOOR), ("cci", 0.0, 4 * step / (0.015 * FLOOR)),
+                              ("rsi", 0.0, 0.0), ("adx", 0.0, 0.0), ("plus_di", 0.0, 0.0), ("minus_di", 0.0, 0.0)):
+        assert dev(on, suffix, flat) <= tol, (level, suffix, dev(on, suffix, flat), tol)
+    if level:
+        assert dev(off, "cci", 0.0) > 1.0                                # today's flat CCI at a non-zero level
 
 
 def test_the_floor_changes_nothing_where_no_statistic_is_below_it():
