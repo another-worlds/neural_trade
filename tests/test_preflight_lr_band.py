@@ -27,10 +27,9 @@ from neural_trade.training import preflight as pf
 
 REPO = Path(__file__).resolve().parents[1]
 #: sha256 (LF bytes) of configs/lr_bands_v2.yaml, the v3 rule's band file (NT-404; D-064: frozen once committed).
-#: None until the experimenter commits the file. The lead then sets it here after reviewing the file against today's
-#: defaults (NT-404 criterion 4): test_the_shipped_v2_band_file_is_missing_or_well_formed_and_pinned fails from the
-#: moment the file lands until it is pinned.
-PINNED_SHA256 = None
+#: Pinned by the lead on 2026-12-05 after reviewing the file against today's defaults (NT-404 criterion 4). The file is
+#: a0967b09 on nt-404, written by `band --rule v3` from lr_range_v3's 12 band tests, test 9 re-run on NT-414's code.
+PINNED_SHA256 = "67a2ebc228651ac3a26ac082309f95366588bc81dd060a0c3459a171b802e1bc"
 
 
 def _band_file(tmp_path, cfg, *, main=(5e-4, 4e-3), indicator=(1e-3, 2e-2), upper_censored=False, status="measured",
@@ -514,9 +513,10 @@ def test_the_shipped_v2_band_file_is_missing_or_well_formed_and_pinned():
     """NT-404 criterion 2 and point 3's criterion 6: the file the preflight reads outside the suite,
     configs/lr_bands_v2.yaml. While it is missing (its measurement waits for NT-414), the check gives the note "no LR
     band measured yet", naming it missing. Once the experimenter commits it, it must be well formed
-    (:func:`_assert_well_formed_v2`), the check must read it, and the sha256 of its LF bytes must equal PINNED_SHA256.
-    That constant stays None until the lead pins the committed file, so this test fails from the moment the file lands
-    until the lead has reviewed it against today's defaults (NT-404 criterion 4) and set the constant."""
+    (:func:`_assert_well_formed_v2`), the check must read it, and the sha256 of its LF bytes must equal PINNED_SHA256,
+    which the lead set after reviewing the file against today's defaults (NT-404 criterion 4). When the band applies
+    to today's defaults, they get no warning from it, so a later default LR that the band warns on fails here and no
+    warning reaches a default run unreviewed."""
     path = REPO / "configs" / "lr_bands_v2.yaml"
     if not path.exists():
         rec, findings = pf.check_lr_band(Config().to_dict(), path=path)
@@ -524,8 +524,11 @@ def test_the_shipped_v2_band_file_is_missing_or_well_formed_and_pinned():
         assert "no LR band measured yet" in findings[0].message and "missing" in findings[0].message
         return
     _assert_well_formed_v2(yaml.safe_load(path.read_text(encoding="utf-8")))
-    rec, _findings = pf.check_lr_band(Config().to_dict(), path=path)
+    rec, findings = pf.check_lr_band(Config().to_dict(), path=path)
     assert rec["status"] in ("checked", "no_band_for_configuration"), rec
+    # The lead's review (2026-12-05): today's defaults, identity 7dce833ad9a3a9b5, are checked and get no warning. The
+    # main LR 1e-3 is 4.0 grid steps above L* 6.31e-4, U* is null, and the indicator has no bound.
+    assert [f for f in findings if f.level == "warning"] == [], findings
     sha = hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
     assert PINNED_SHA256 is not None, f"configs/lr_bands_v2.yaml has landed: pin its sha256 {sha} here (the lead)"
     assert sha == PINNED_SHA256
