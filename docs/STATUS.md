@@ -7,7 +7,9 @@ and NT-395 finished, both arms leads; NT-407 started; the pause of 2026-12-04 18
 
 - **Branch** `remediation/plan` (master untouched at 7002a71; D-054). **Working copy `D:/Разобрать/nt/neural_trade`**: the
   editable install points at the deleted `D:/nt` path, so every command sets `PYTHONPATH=<checkout>/src` (question A).
-- **CI:** green on 44332dfe (run 47504944822), with nt107_nt395_s2 merged (the lead's fast suite on 5fc12476: 4254
+- **CI:** green on d2122560 (run 47523345146), with the merge batch of NT-337, NT-407 and NT-399/400/401 (its suites
+  on a96a73e4, whose code equals d2122560: fast 4315 passed, 1 skipped; `-m stability` 49; slow 109 at `-n 8`; ruff
+  clean); green on 44332dfe (run 47504944822), with nt107_nt395_s2 merged (the lead's fast suite on 5fc12476: 4254
   passed, 1 skipped; ruff clean); green on 80c41202 (run 47485567829), with NT-406 and NT-404's SPEC; green on 4d604034
   (run 47481572602), with NT-369 merged.
 - **The merge batch's suites on 27121459** (NT-369): census 34 passed; fast 4252 passed, 1 skipped; slow 106 passed
@@ -112,6 +114,9 @@ and NT-395 finished, both arms leads; NT-407 started; the pause of 2026-12-04 18
   35 GB (RUNBOOK "Traps on this machine").
 - **NT-399, NT-400, NT-401: `qa` PASS** on 9730264c, merged a96a73e4: a machine failure is no longer recorded as a
   result about the configuration.
+- **The merge batch, done** (NT-337, NT-407, NT-399, NT-400, NT-401): its suites on a96a73e4 passed (fast 4315 passed,
+  1 skipped; `-m stability` 49; slow 109 at `-n 8`, the engine test included; ruff clean); pushed d2122560; CI green
+  (run 47523345146, 18:21).
 - **Filed:** NT-390 to NT-413.
 - **Agent ledger** (harness tokens of the resumed or new runs): NT-385's qa-deep 312k; NT-369's implementer-maths 590k
   and about 120k more (rounds 2-3); NT-388's experimenter-maths 596k; NT-365's implementer 291k and its `qa` 170k;
@@ -185,13 +190,12 @@ and NT-395 finished, both arms leads; NT-407 started; the pause of 2026-12-04 18
     morning of 2026-12-05: no `wsl --shutdown` without telling the other sessions; never close another session's
     PowerPoint or Word; one heavy Visum run at a time; a time window to ЕКБ before a long heavy run.
 - **Running** (at most two agents with TensorFlow at once, RUNBOOK):
-  - the merge batch of NT-337, NT-407 (both qa-deep PASS) and NT-399 with NT-400 and NT-401 (`qa` PASS), merged locally
-    as a7cb5688, 94c3c368 and a96a73e4. On 94c3c368 the fast suite (4302 passed, 1 skipped) and `-m stability` (49)
-    passed. The final head's fast, stability and slow suites run from about 17:05, gated on the memory rule. Then the
-    push, CI, and NT-404's measurement;
-  - the GPU is free since about 12:55. Next on it: NT-404's measurement (about 40 GPU-minutes, by the experimenter
-    that wrote its SPEC) once NT-407 is merged, then NT-408 (each arm's LR on the Binance timed layout, a stage-2
-    screen of at most 2.5 GPU-h). ЕКБ and the Tashkent session hear of each GPU job before it starts;
+  - **NT-404's measurement** (lr_range_v3, about 40 GPU-minutes; stop rules at 300 s for test 1, +50% for the
+    deterministic mode and 75 GPU-minutes): `experimenter-maths`, the SPEC's author, resumed at about 18:10 in
+    `D:/Разобрать/nt/nt_exp_404`, the code pinned at d2122560. ЕКБ and the Tashkent session agreed a quiet window from
+    18:15 to about 19:45: no Visum and no heavy scripts. The lead starts no other agent in it (the SPEC's timed runs
+    need system CPU below about 15%). Then NT-408 (each arm's LR on the Binance timed layout, a stage-2 screen of at
+    most 2.5 GPU-h);
   - Finished this morning: NT-399's batch implementer and its `qa`; NT-407's and NT-337's qa-deep; NT-407's and NT-337's implementer-maths; the stage-2 screen's experimenter-maths (nt107_nt395_s2);
     NT-385's qa-deep; NT-388's and NT-398's experimenter-maths; NT-365's implementer and its
     `qa` (PASS); NT-369's implementer-maths; NT-329's experimenter-maths (the GPU measurement); NT-389's implementer; NT-404's experimenter-maths (the SPEC).
@@ -344,9 +348,9 @@ Not questions: the readings in D-073, D-074 and D-077 are the lead's, and the ow
    - NT-107 point (3) and NT-395: funnel stage 2 done (`nt107_nt395_s2`), both leads. Next NT-408 (each arm's LR on
      the Binance timed layout), then one stage-3 SPEC for both, whose GPU budget (about 4-5 GPU-h, an estimate) goes
      to the owner; then seed ensembles (NT-315);
-   - NT-404's measurement (about 40 GPU-minutes), once NT-407 is merged;
+   - NT-404's measurement (about 40 GPU-minutes): running from about 18:15;
    - NT-356, `grad_share_*` thresholds on probe-on runs: the probe now trains on the GPU; read NT-373 first;
    - NT-370: done (qa-deep PASS; D-083 keeps v2 the default);
    - NT-336 and NT-355's timing after question G.
-3. **Lead:** NT-407's QA (qa-deep) and merge, then NT-404's measurement; NT-337's QA when its implementer reports;
-   the hub republished with the fourth card.
+3. **Lead:** when NT-404's measurement reports: review `configs/lr_bands_v2.yaml` against today's defaults
+   (SPEC section 6), then NT-404 point 3 (`check_lr_band` on the v3 rule, implementer-maths) and NT-408's SPEC.
