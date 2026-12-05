@@ -1,0 +1,43 @@
+# nt408_arm_lr_s2 (D-072 funnel stage 2; NT-408): each arm's main learning rate on the Binance timed layout, before
+# NT-107's stage 3. SPEC: runs/experiments/nt408_arm_lr_s2/SPEC.md (2c6e8b62, committed alone before any GPU time).
+#
+# Only the two lower LRs run here. The LR 1e-3 cells of both arms are nt107_nt395_s2's stored cells (SPEC "The LR 1e-3
+# cells are reused"), so every override below is nt107_nt395_s2's and each variant differs from its control or
+# window_sigma arm only in LR. INDICATOR_LR_MULT stays 5 (configs/default.yaml), so the indicator LR is 5 x LR.
+#
+# Folds: nt107_nt395_s2's 7 complete set-A folds, in its order. The 10th FOLD_STARTS entry is the lockbox (fold -1) and
+# is never run. The driver runs one fold at a time from per-fold copies of this file (make_fold_specs.py), and the
+# SPEC's budget rule may stop it after any complete fold (at least 5).
+#
+# Fast path (D-082: screens stay fast): DETERMINISTIC_GRU is not set. CSV_PATH is absolute so the scenario runs from the
+# pinned worktree.
+schema_version: 1
+name: nt408_arm_lr_s2
+description: "NT-408, funnel stage 2: control and WINDOW_NORMALIZER window_sigma at LR 5e-4 and 2.5e-4 (INDICATOR_LR_MULT 5), paired with nt107_nt395_s2's LR 1e-3 cells; Binance set A folds, seed 0."
+base_config: ../default.yaml
+overrides:
+  CSV_PATH: D:/Разобрать/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv
+  FOLD_LAYOUT: timed
+  TRAIN_MINUTES: 43200
+  VAL_MINUTES: 30000
+  CAL_MINUTES: 30000
+  TEST_MINUTES: 14851
+  FOLD_STARTS: ["2025-10-27T16:46:00", "2025-11-27T15:19:00", "2025-12-28T13:52:00", "2026-01-28T12:25:00",
+                "2026-02-28T10:58:00", "2026-03-31T09:31:00", "2026-05-01T08:04:00", "2026-06-01T06:37:00",
+                "2026-07-02T05:10:00", "2026-07-22T20:12:00"]
+  N_FOLDS: 10
+  SHUFFLE_BUFFER: 0
+  BATCH_SIZE: 1024
+  EPOCHS: 14
+variants:
+  control_lr5e4: {LR: 0.0005}
+  control_lr2p5e4: {LR: 0.00025}
+  window_sigma_lr5e4: {WINDOW_NORMALIZER: window_sigma, LR: 0.0005}
+  window_sigma_lr2p5e4: {WINDOW_NORMALIZER: window_sigma, LR: 0.00025}
+folds: [-10, -6, -2, -8, -4, -9, -5]
+seeds: [0]
+strategy: {name: calibrated_quantile, params: {}}
+backtest: {}
+run:
+  calibrate: true
+  save_artifacts: true
