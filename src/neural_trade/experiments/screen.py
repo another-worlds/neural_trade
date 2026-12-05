@@ -49,7 +49,8 @@ and the knob census (cached, and shared by the trials that differ only in contin
 structural group). The mathematics at initialisation (NT-326) are not run: see :data:`SCREEN_MATHS_SKIPPED`. The row's
 ``preflight`` holds the outcome. Under ``PREFLIGHT: block`` (the default) a violation stops the trial before training:
 its row is ``passed: false`` with the findings as reasons and no health numbers; under ``warn`` it trains and the row
-fails with the same reasons.
+fails with the same reasons. A row whose census the machine stopped (``preflight.infrastructure_error``, NT-365) is not
+recorded as done: a resume runs the trial again and its new row replaces the old one (NT-401).
 
 Health numbers (all finite, ``nonfinite_grad_steps``, the max and mean of the per-logged-step
 ``grad_global_norm``, the share of logged steps at or above ``GRAD_CLIP_NORM``, the training loss's
@@ -1300,11 +1301,23 @@ class ScreenReport:
                 "ran": self.ran, "skipped": self.skipped, "passed": self.passed, "failed": self.failed}
 
 
+def _blocked_by_machine(row: Mapping[str, Any]) -> bool:
+    """Whether a result row's preflight says the machine stopped its census (NT-365: ``preflight.infrastructure_error``,
+    :func:`preflight_summary`). Such a row is not a result about its configuration: a resume runs the trial again
+    (NT-401, :func:`_existing_keys`) and a later row of the same trial replaces it (:func:`merge_results`)."""
+    from neural_trade.training.preflight import stopped_by_machine
+
+    pf = row.get("preflight")
+    return isinstance(pf, Mapping) and stopped_by_machine(pf)
+
+
 def _existing_keys(path: Path) -> set:
+    """The ``trial_key``s recorded in ``path`` as done: every row's, except a row the machine blocked (NT-401,
+    :func:`_blocked_by_machine`), unless the same trial has another row that it did not block."""
     keys = set()
     for row in _read_jsonl(path):
         key = row.get("trial_key")
-        if key is not None:
+        if key is not None and not _blocked_by_machine(row):
             keys.add(key)
     return keys
 
@@ -1342,7 +1355,8 @@ def _shard_glob(out_dir: Path, n: int) -> List[Path]:
 def merge_results(store="runs", name: Optional[str] = None, *, n: Optional[int] = None) -> List[Dict[str, Any]]:
     """Every row of screen ``name``'s results, merged across its shard files
     (``results.shard-{i}-of-{N}.jsonl``) and a plain ``results.jsonl`` (an unsharded run), de-duplicated
-    by ``trial_key`` (first file wins). Used for resumability (a shard skips a trial any shard already
+    by ``trial_key`` (first file wins, except that a row the machine blocked gives way to a later row of the same
+    trial that it did not block, NT-401). Used for resumability (a shard skips a trial any shard already
     finished) and for reporting total progress across concurrently running ``--shard`` processes. ``n``
     restricts the shard files read to one shard count (glob ``results.shard-*-of-{n}.jsonl``); omitted,
     every shard file present is read (``results.shard-*-of-*.jsonl``)."""
@@ -1355,7 +1369,10 @@ def merge_results(store="runs", name: Optional[str] = None, *, n: Optional[int] 
     rows: Dict[Any, Dict[str, Any]] = {}
     for path in paths:
         for row in _read_jsonl(path):
-            rows.setdefault(row.get("trial_key"), row)
+            key = row.get("trial_key")
+            # NT-401: a row the machine blocked gives way to a later row of the same trial (its resumed re-run)
+            if key not in rows or (_blocked_by_machine(rows[key]) and not _blocked_by_machine(row)):
+                rows[key] = row
     merged = list(rows.values())
     _report_variance_context_mix(str(name), merged)
     return merged
@@ -1518,7 +1535,9 @@ def run_trial(trial: Trial, spec: ScreenSpec, cache: Dict[str, Any],
     The trial's training preflight (NT-338, :func:`_screen_preflight`) goes to the row's ``preflight``. A violation
     under ``PREFLIGHT: block`` stops the trial before training (``PreflightError``): the row is ``passed: false``, its
     reasons are the violations, and it has no health numbers. A violation under ``warn`` trains the trial and fails
-    its row with the same reasons."""
+    its row with the same reasons. When the machine stopped the census (``preflight.infrastructure_error``), the row
+    is written as it is, but a resume does not count it as done and runs the trial again (NT-401,
+    :func:`_existing_keys`)."""
     from neural_trade.training.preflight import PreflightError
 
     t0 = time.perf_counter()

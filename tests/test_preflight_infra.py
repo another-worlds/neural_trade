@@ -379,3 +379,123 @@ def test_a_lock_older_than_its_limit_is_taken_over(tmp_path):
     os.utime(lock, (old, old))
     with pf._CensusLock(lock, stale_after=600) as held:
         assert held.held
+
+
+# ------------------------------------------- NT-399: the findings that finished stay beside the machine's failure
+NO_EFFECT = {"kind": "no_effect", "field": "LR", "level": "violation", "message": "LR: no effect"}
+KNOB_OOM = {"kind": pf.INFRA_KIND, "field": "LAMBDA_POINT", "level": "violation",
+            "message": "LAMBDA_POINT: ResourceExhaustedError('OOM when allocating tensor')"}
+
+
+def _shard_popen(plans, started):
+    """A Popen stand-in that answers by job: ``plans[(kind, attempt)]`` with kind ``"maths"`` or the knob shard's index
+    (an int) and attempt 1 or 2; a missing attempt 2 repeats attempt 1. Each answer is (returncode, stderr, data)."""
+    attempts = {}
+
+    def plan_of(cmd):
+        kind = "maths" if "--maths-json" in cmd else int(cmd[cmd.index("--shard") + 1])
+        attempts[kind] = attempts.get(kind, 0) + 1
+        return plans.get((kind, attempts[kind])) or plans[(kind, 1)]
+
+    class _Fake:
+        def __init__(self, cmd, **kw):
+            started.append(cmd)
+            self.returncode, self._err, data = plan_of(cmd)
+            if data is not None:
+                Path(cmd[5]).write_text(json.dumps(data), encoding="utf-8")
+
+        def communicate(self, timeout=None):
+            return "", self._err
+
+        def kill(self):
+            pass
+    return _Fake
+
+
+def _gate_record(monkeypatch, tmp_path, census_result):
+    run_dir = tmp_path / "run"          # apart from the cache folder (the fixture's tmp_path)
+    run_dir.mkdir()
+    cfg, ctx = _gate_with_census(monkeypatch, run_dir, census_result)
+    with pytest.raises(pf.PreflightError) as err:
+        pf.gate(cfg, pf.requested_of(cfg), None, None, run_context=ctx)
+    return str(err.value), json.loads((run_dir / "preflight.json").read_text(encoding="utf-8"))
+
+
+def _assert_kept_beside_the_machine(res, text, rec, cache):
+    kinds = [(f["kind"], f["field"]) for f in res["findings"]]
+    assert ("no_effect", "LR") in kinds and (pf.INFRA_KIND, "(census)") in kinds
+    assert res["kept_findings"] == 1 and res["retried"] is True
+    assert not list(cache.glob("*.json")), "a census the machine failed is never cached, its kept findings included"
+    # the gate counts the two apart (as for an ordinary failure, QA's case G4), not "the MACHINE" alone
+    assert "MACHINE" not in text and "2 violation(s) (1 of them the machine, not the config)" in text
+    assert "[no_effect] LR: no effect" in text
+    assert [(f["kind"], f["field"]) for f in rec["findings"] if f["level"] == "violation"] == kinds
+    assert rec["infrastructure_error"] is True and pf.stopped_by_machine(rec)
+
+
+def test_g2_a_real_finding_in_one_shard_is_kept_beside_a_persistent_crash_in_another(cache, monkeypatch, tmp_path):
+    """QA's case G2 on NT-365: shard 0 finds a real ``no_effect``, shard 1 is killed (0xC0000005) twice."""
+    started = []
+    plans = {(0, 1): (0, "", {**_clean_part(["LR"]), "findings": [NO_EFFECT]}),
+             (1, 1): (3221225477, "fatal", None)}
+    monkeypatch.setattr(pf.subprocess, "Popen", _shard_popen(plans, started))
+    res = pf.run_census(Config(), fields=KNOBS, workers=2)
+    assert [c[c.index("--shard") + 1] for c in started] == ["0", "1", "1"], "only the crashed shard is retried"
+    assert res["status"] == "infrastructure_error"
+    text, rec = _gate_record(monkeypatch, tmp_path, res)
+    _assert_kept_beside_the_machine(res, text, rec, cache)
+
+
+def test_g3_a_real_finding_beside_a_knob_killed_for_memory_in_one_shard_is_kept(cache, monkeypatch, tmp_path):
+    """QA's case G3 on NT-365: one shard holds a real ``no_effect`` and a knob's ``ResourceExhaustedError``, twice."""
+    started = []
+    plans = {(0, 1): (0, "", {**_clean_part(), "findings": [NO_EFFECT, KNOB_OOM]})}
+    monkeypatch.setattr(pf.subprocess, "Popen", _shard_popen(plans, started))
+    res = pf.run_census(Config(), fields=KNOBS, workers=1)
+    assert len(started) == 2
+    text, rec = _gate_record(monkeypatch, tmp_path, res)
+    _assert_kept_beside_the_machine(res, text, rec, cache)
+    assert "ResourceExhaustedError" in [f for f in res["findings"] if f["kind"] == pf.INFRA_KIND][0]["message"]
+
+
+def test_a_shard_that_passes_on_its_retry_keeps_only_the_retrys_findings(cache, monkeypatch):
+    """The first attempt's partial findings are never added to a retry that finished: no duplicate, no stale one."""
+    started = []
+    plans = {(0, 1): (0, "", {**_clean_part(), "findings": [NO_EFFECT, KNOB_OOM]}),
+             (0, 2): (0, "", {**_clean_part(), "findings": [NO_EFFECT]})}
+    monkeypatch.setattr(pf.subprocess, "Popen", _shard_popen(plans, started))
+    res = pf.run_census(Config(), fields=KNOBS, workers=1)
+    assert res["status"] == "done" and res["findings"] == [NO_EFFECT] and res["retried"] is True
+    assert "kept_findings" not in res
+
+
+def test_an_ordinary_failure_beside_a_real_finding_keeps_the_finding_too(cache, monkeypatch):
+    started = []
+    plans = {(0, 1): (0, "", {**_clean_part(["LR"]), "findings": [NO_EFFECT]}),
+             (1, 1): (3, "ValueError: a real defect", None)}
+    monkeypatch.setattr(pf.subprocess, "Popen", _shard_popen(plans, started))
+    res = pf.run_census(Config(), fields=KNOBS, workers=2)
+    assert len(started) == 2 and res["status"] == "error" and res["kept_findings"] == 1
+    assert sorted(f["kind"] for f in res["findings"]) == ["census_error", "no_effect"]
+
+
+def test_the_maths_judged_beside_a_knob_shard_the_machine_killed_are_kept(cache, monkeypatch):
+    """The maths subprocesses finished and the knob shard died twice: the maths' judgement is kept, not cached."""
+    from neural_trade.training import preflight_maths as pm
+
+    maths_finding = pf.Finding("loss_at_init", "crps_loss", "crps_loss: out of range").to_dict()
+    monkeypatch.setattr(pm, "load_thresholds", lambda *a, **k: {"sha256": "x", "spec": pm.SPEC})
+    monkeypatch.setattr(pm, "thresholds_spec", lambda thr: pm.SPEC)
+    monkeypatch.setattr(pm, "merge", lambda *parts: {"merged": len(parts)})
+    judged = []
+    monkeypatch.setattr(pm, "judge", lambda meas, thr, cfg: judged.append(meas) or [pf.Finding(**{
+        k: maths_finding[k] for k in ("kind", "field", "message")})])
+    started = []
+    plans = {("maths", 1): (0, "", {"part": 1}), ("maths", 2): (0, "", {"part": 1}),
+             (0, 1): (3221225477, "", None)}
+    monkeypatch.setattr(pf.subprocess, "Popen", _shard_popen(plans, started))
+    res = pf.run_census(Config(), workers=1)
+    assert judged == [{"merged": 2}]
+    assert res["status"] == "infrastructure_error" and res["kept_findings"] == 1
+    assert [f["kind"] for f in res["findings"]] == ["loss_at_init", pf.INFRA_KIND]
+    assert not list(cache.glob("*.json"))
