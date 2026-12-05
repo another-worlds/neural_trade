@@ -95,7 +95,7 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
   CLAUDE.md). Question M corrected: the commit limit grows with the page file to 95-98 GB.
 - **NT-404 and NT-414, done:** qa-deep PASS on 0ee8ad42, merged 13b582ef, CI green on 00cba27d. The LR band of today's
   defaults is live (`configs/lr_bands_v2.yaml`): no warning on today's LRs.
-- **NT-408, screened** (`nt408_arm_lr_s2`, REPORT 3e32e262 on `nt-408`; qa-deep running).
+- **NT-408, screened** (`nt408_arm_lr_s2`, REPORT 3e32e262 on `nt-408`; qa-deep PASS, merged 0111806c).
   - Both arms keep LR 1e-3, undecided. A lower LR serves a later epoch, with no better forecast.
   - window_sigma's effect at those LRs is E_cv +0.0106 [-0.0009, +0.0221].
   - The lead specifies no NT-107 stage 3 now (see "Model quality").
@@ -122,13 +122,13 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
   SPEC, 537k (about 33 min), and its CPU checks to 637k in all (about 41 min); NT-404's experimenter-maths, test 9's
   re-run and the band file, about 51k more (711k in all; about 11 min); qa-deep on NT-414 and NT-404 262k (about 59 min); NT-408's
   experimenter-maths, the screen, about 112k more (749k in all; about 3 h 10 min); NT-415's experimenter 257k (about
-  57 min).
+  57 min); qa-deep on NT-408 211k (about 8 min).
 
 ## In progress / blocked
 
 - **Running** (at most two agents with TensorFlow at once, RUNBOOK):
-  - qa-deep on NT-408's REPORT (from about 00:05; 3e32e262 on `nt-408`), on files only. On its PASS: merge `nt-408`
-    (run files and the REPORT, no code), then its hub card (NT-389's module).
+  - the lead's fast suite on 0111806c, the merge of NT-408 (qa-deep PASS on 3e32e262; the merge adds the study's scenario
+    and cost-study configs); then push and CI. NT-408's hub card follows (NT-389's module).
 - **The GPU** is idle since 23:56. Before the next GPU job (question N): a reboot, then NT-415's 5-minute check.
 - **Corrections:** NT-408's screen started at 20:39:46 (its driver log), and the qa-deep call on NT-404 started at about
   20:43. The lead had written "about 21:12" and "about 21:15", and told the other sessions 21:10, without checking the

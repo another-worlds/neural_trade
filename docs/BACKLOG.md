@@ -7707,9 +7707,18 @@ changes).
 
 **The Binance timed layout serves epoch 1-3 of 14 in every arm: each arm's LR there, before NT-107's stage 3**
 
-- **status:** in-progress (2026-12-05 about 23:35): **the screen ran.** The REPORT is 3e32e262 on `nt-408`, written by
-  the lead from the returned text, because the harness refused the agent's write. qa-deep follows, after NT-415's timing
-  run, which needs a quiet machine.
+- **status:** in-progress (2026-12-06 about 00:40): **qa-deep PASS on 3e32e262** on all 8 criteria (211k tokens, about
+  8 minutes; `D:/Разобрать/nt/nt_qa/nt408_qa_scratch/`), **merged 0111806c**, with the lead's errata in 9df0d59c. It is done once
+  the fast suite on the merged head passes and CI is green.
+  - QA recomputed every number from the run files: the d_L table, the guards, E_naive and E_cv, the power (0.0298 and
+    0.0393 by the noncentral t), all 30 served epochs, the material line, and the GPU budget. It also re-verified the
+    window_sigma golden record on its own.
+  - Its three P3 findings are the REPORT's errata:
+    - the E_cv power with this screen's sd is 0.0355;
+    - the 1e-3 cells ran 8-10 hours earlier;
+    - the `sec_per_step` definition, in the slow regime.
+  - (2026-12-05 about 23:35) **The screen ran.** The REPORT is 3e32e262 on `nt-408`, written by the lead from the
+    returned text, because the harness refused the agent's write.
   - **Both arms keep LR 1e-3, and the outcome is "undecided" for both.**
     - No lower LR qualifies. For each arm, a gain of +0.005 is not excluded for at least one candidate.
     - control, 5e-4 against 1e-3: h1 CRPSS +0.0004 [-0.0058, +0.0065]; 2.5e-4: -0.0029 [-0.0143, +0.0085].
