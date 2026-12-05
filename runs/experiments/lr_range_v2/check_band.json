@@ -1,0 +1,789 @@
+{
+  "n_tests": 9,
+  "identities": [
+    "0c2119911b2b35b9"
+  ],
+  "tests": [
+    {
+      "run_id": "20261205T023556Z-0288ad6c-1430ac0d-lr-range-20210519T2300-s0",
+      "data_end": "2021-05-19T23:00:00",
+      "seed": 0,
+      "n_train": 360,
+      "batch": 256,
+      "identity": "0c2119911b2b35b9",
+      "configured": {
+        "lr_main": 0.001,
+        "lr_indicator": 0.005,
+        "INDICATOR_LR_MULT": 5.0,
+        "GRAD_CLIP_NORM": 20.0,
+        "BATCH_SIZE": 256
+      },
+      "config_yaml": {
+        "LR": 0.001,
+        "INDICATOR_LR_MULT": 5.0,
+        "BATCH_SIZE": 256,
+        "GRAD_CLIP_NORM": 20.0,
+        "DETERMINISTIC_GRU": false,
+        "OPTIMIZER_NAME": "adam",
+        "INDICATOR_OPTIMIZER_NAME": "adam",
+        "SEEDED_STOCHASTIC_LAYERS": true
+      },
+      "groups": {
+        "main": {
+          "status": "ok",
+          "steps": 106,
+          "k_min": 80,
+          "lr_at_min": 0.01,
+          "smoothed_min": 4.49918767536045,
+          "descent": 0.4866435405005643,
+          "k_diverge": 105,
+          "lr_diverge": 0.17782794100389226,
+          "band": {
+            "lower": 0.001,
+            "lower_censored": false,
+            "upper": 0.05927598033463075,
+            "upper_censored": false
+          },
+          "stopped_at_divergence": true,
+          "lr_steepest": 0.00251188643150958,
+          "diverged_on": "rise",
+          "loss_first": 8.764256477355957,
+          "seconds": 47.668911100015976,
+          "sec_per_step": 0.3021199999493547
+        },
+        "indicator": {
+          "status": "ok",
+          "steps": 121,
+          "k_min": 118,
+          "lr_at_min": 0.7943282347242822,
+          "smoothed_min": 1.6092659215608864,
+          "descent": 0.816383063900661,
+          "k_diverge": null,
+          "lr_diverge": null,
+          "band": {
+            "lower": 0.07943282347242822,
+            "lower_censored": false,
+            "upper": 0.3333333333333333,
+            "upper_censored": true
+          },
+          "stopped_at_divergence": true,
+          "lr_steepest": 1.1220184543019633e-06,
+          "diverged_on": null,
+          "loss_first": 8.764256477355957,
+          "seconds": 38.976410100003704,
+          "sec_per_step": 0.31791149999480695
+        }
+      }
+    },
+    {
+      "run_id": "20261205T024254Z-0288ad6c-653f2333-lr-range-20210519T2300-s1",
+      "data_end": "2021-05-19T23:00:00",
+      "seed": 1,
+      "n_train": 360,
+      "batch": 256,
+      "identity": "0c2119911b2b35b9",
+      "configured": {
+        "lr_main": 0.001,
+        "lr_indicator": 0.005,
+        "INDICATOR_LR_MULT": 5.0,
+        "GRAD_CLIP_NORM": 20.0,
+        "BATCH_SIZE": 256
+      },
+      "config_yaml": {
+        "LR": 0.001,
+        "INDICATOR_LR_MULT": 5.0,
+        "BATCH_SIZE": 256,
+        "GRAD_CLIP_NORM": 20.0,
+        "DETERMINISTIC_GRU": false,
+        "OPTIMIZER_NAME": "adam",
+        "INDICATOR_OPTIMIZER_NAME": "adam",
+        "SEEDED_STOCHASTIC_LAYERS": true
+      },
+      "groups": {
+        "main": {
+          "status": "ok",
+          "steps": 121,
+          "k_min": 73,
+          "lr_at_min": 0.0044668359215096305,
+          "smoothed_min": 4.266860035819708,
+          "descent": 0.45970633096314256,
+          "k_diverge": null,
+          "lr_diverge": null,
+          "band": {
+            "lower": 0.00044668359215096305,
+            "lower_censored": false,
+            "upper": 0.3333333333333333,
+            "upper_censored": true
+          },
+          "stopped_at_divergence": true,
+          "lr_steepest": 0.003548133892335753,
+          "diverged_on": null,
+          "loss_first": 7.8972978591918945,
+          "seconds": 50.62331370002357,
+          "sec_per_step": 0.31377269999939017
+        },
+        "indicator": {
+          "status": "min_at_end",
+          "steps": 121,
+          "k_min": 120,
+          "lr_at_min": 1.0,
+          "smoothed_min": 1.6203874047216293,
+          "descent": 0.7948174890180173,
+          "k_diverge": null,
+          "lr_diverge": null,
+          "band": {
+            "lower": null,
+            "lower_censored": true,
+            "upper": 0.3333333333333333,
+            "upper_censored": true
+          },
+          "stopped_at_divergence": true,
+          "lr_steepest": 1.1220184543019633e-06,
+          "diverged_on": null,
+          "loss_first": 7.8972978591918945,
+          "seconds": 36.060509699978866,
+          "sec_per_step": 0.27396580000640824
+        }
+      }
+    },
+    {
+      "run_id": "20261205T024435Z-0288ad6c-83f7d3f4-lr-range-20210519T2300-s2",
+      "data_end": "2021-05-19T23:00:00",
+      "seed": 2,
+      "n_train": 360,
+      "batch": 256,
+      "identity": "0c2119911b2b35b9",
+      "configured": {
+        "lr_main": 0.001,
+        "lr_indicator": 0.005,
+        "INDICATOR_LR_MULT": 5.0,
+        "GRAD_CLIP_NORM": 20.0,
+        "BATCH_SIZE": 256
+      },
+      "config_yaml": {
+        "LR": 0.001,
+        "INDICATOR_LR_MULT": 5.0,
+        "BATCH_SIZE": 256,
+        "GRAD_CLIP_NORM": 20.0,
+        "DETERMINISTIC_GRU": false,
+        "OPTIMIZER_NAME": "adam",
+        "INDICATOR_OPTIMIZER_NAME": "adam",
+        "SEEDED_STOCHASTIC_LAYERS": true
+      },
+      "groups": {
+        "main": {
+          "status": "ok",
+          "steps": 121,
+          "k_min": 67,
+          "lr_at_min": 0.00223872113856834,
+          "smoothed_min": 5.06155792175451,
+          "descent": 0.32837173854272633,
+          "k_diverge": null,
+          "lr_diverge": null,
+          "band": {
+            "lower": 0.000223872113856834,
+            "lower_censored": false,
+            "upper": 0.3333333333333333,
+            "upper_censored": true
+          },
+          "stopped_at_divergence": true,
+          "lr_steepest": 0.001995262314968879,
+          "diverged_on": null,
+          "loss_first": 7.536249160766602,
+          "seconds": 47.294800099974964,
+          "sec_per_step": 0.3107026999932714
+        },
+        "indicator": {
+          "status": "ok",
+          "steps": 121,
+          "k_min": 119,
+          "lr_at_min": 0.8912509381337459,
+          "smoothed_min": 1.4548821746311638,
+          "descent": 0.8069487693950965,
+          "k_diverge": null,
+          "lr_diverge": null,
+          "band": {
+            "lower": 0.08912509381337459,
+            "lower_censored": false,
+            "upper": 0.3333333333333333,
+            "upper_censored": true
+          },
+          "stopped_at_divergence": true,
+          "lr_steepest": 1.1220184543019633e-06,
+          "diverged_on": null,
+          "loss_first": 7.536249160766602,
+          "seconds": 34.35125180002069,
+          "sec_per_step": 0.26450359995942563
+        }
+      }
+    },
+    {
+      "run_id": "20261205T024638Z-0288ad6c-054f1ee0-lr-range-20230715T0000-s0",
+      "data_end": "2023-07-15T00:00:00",
+      "seed": 0,
+      "n_train": 360,
+      "batch": 256,
+      "identity": "0c2119911b2b35b9",
+      "configured": {
+        "lr_main": 0.001,
+        "lr_indicator": 0.005,
+        "INDICATOR_LR_MULT": 5.0,
+        "GRAD_CLIP_NORM": 20.0,
+        "BATCH_SIZE": 256
+      },
+      "config_yaml": {
+        "LR": 0.001,
+        "INDICATOR_LR_MULT": 5.0,
+        "BATCH_SIZE": 256,
+        "GRAD_CLIP_NORM": 20.0,
+        "DETERMINISTIC_GRU": false,
+        "OPTIMIZER_NAME": "adam",
+        "INDICATOR_OPTIMIZER_NAME": "adam",
+        "SEEDED_STOCHASTIC_LAYERS": true
+      },
+      "groups": {
+        "main": {
+          "status": "ok",
+          "steps": 121,
+          "k_min": 83,
+          "lr_at_min": 0.014125375446227554,
+          "smoothed_min": 3.8530357674534783,
+          "descent": 0.49424217924551955,
+          "k_diverge": null,
+          "lr_diverge": null,
+          "band": {
+            "lower": 0.0014125375446227555,
+            "lower_censored": false,
+            "upper": 0.3333333333333333,
+            "upper_censored": true
+          },
+          "stopped_at_divergence": true,
+          "lr_steepest": 0.003981071705534973,
+          "diverged_on": null,
+          "loss_first": 7.618341445922852,
+          "seconds": 52.20009500003653,
+          "sec_per_step": 0.32659850001800805
+        },
+        "indicator": {
+          "status": "ok",
+          "steps": 121,
+          "k_min": 115,
+          "lr_at_min": 0.5623413251903491,
+          "smoothed_min": 1.1501955250043026,
+          "descent": 0.8490228439918693,
+          "k_diverge": null,
+          "lr_diverge": null,
+          "band": {
+            "lower": 0.056234132519034905,
+            "lower_censored": false,
+            "upper": 0.3333333333333333,
+            "upper_censored": true
+          },
+          "stopped_at_divergence": true,
+          "lr_steepest": 1.2589254117941672e-06,
+          "diverged_on": null,
+          "loss_first": 7.618341445922852,
+          "seconds": 38.21554599999217,
+          "sec_per_step": 0.32625399995595217
+        }
+      }
+    },
+    {
+      "run_id": "20261205T024823Z-0288ad6c-d640834d-lr-range-20230715T0000-s1",
+      "data_end": "2023-07-15T00:00:00",
+      "seed": 1,
+      "n_train": 360,
+      "batch": 256,
+      "identity": "0c2119911b2b35b9",
+      "configured": {
+        "lr_main": 0.001,
+        "lr_indicator": 0.005,
+        "INDICATOR_LR_MULT": 5.0,
+        "GRAD_CLIP_NORM": 20.0,
+        "BATCH_SIZE": 256
+      },
+      "config_yaml": {
+        "LR": 0.001,
+        "INDICATOR_LR_MULT": 5.0,
+        "BATCH_SIZE": 256,
+        "GRAD_CLIP_NORM": 20.0,
+        "DETERMINISTIC_GRU": false,
+        "OPTIMIZER_NAME": "adam",
+        "INDICATOR_OPTIMIZER_NAME": "adam",
+        "SEEDED_STOCHASTIC_LAYERS": true
+      },
+      "groups": {
+        "main": {
+          "status": "ok",
+          "steps": 116,
+          "k_min": 83,
+          "lr_at_min": 0.014125375446227554,
+          "smoothed_min": 4.052827585872022,
+          "descent": 0.5572984808337401,
+          "k_diverge": 115,
+          "lr_diverge": 0.5623413251903491,
+          "band": {
+            "lower": 0.0014125375446227555,
+            "lower_censored": false,
+            "upper": 0.18744710839678302,
+            "upper_censored": false
+          },
+          "stopped_at_divergence": true,
+          "lr_steepest": 0.001995262314968879,
+          "diverged_on": "rise",
+          "loss_first": 9.154763221740723,
+          "seconds": 44.86218229995575,
+          "sec_per_step": 0.30468100000871345
+        },
+        "indicator": {
+          "status": "ok",
+          "steps": 121,
+          "k_min": 119,
+          "lr_at_min": 0.8912509381337459,
+          "smoothed_min": 1.2986115047478022,
+          "descent": 0.8581490888083418,
+          "k_diverge": null,
+          "lr_diverge": null,
+          "band": {
+            "lower": 0.08912509381337459,
+            "lower_censored": false,
+            "upper": 0.3333333333333333,
+            "upper_censored": true
+          },
+          "stopped_at_divergence": true,
+          "lr_steepest": 1.1220184543019633e-06,
+          "diverged_on": null,
+          "loss_first": 9.154763221740723,
+          "seconds": 36.114781000011135,
+          "sec_per_step": 0.29295870003988966
+        }
+      }
+    },
+    {
+      "run_id": "20261205T024947Z-0288ad6c-ef5fd9c5-lr-range-20230715T0000-s2",
+      "data_end": "2023-07-15T00:00:00",
+      "seed": 2,
+      "n_train": 360,
+      "batch": 256,
+      "identity": "0c2119911b2b35b9",
+      "configured": {
+        "lr_main": 0.001,
+        "lr_indicator": 0.005,
+        "INDICATOR_LR_MULT": 5.0,
+        "GRAD_CLIP_NORM": 20.0,
+        "BATCH_SIZE": 256
+      },
+      "config_yaml": {
+        "LR": 0.001,
+        "INDICATOR_LR_MULT": 5.0,
+        "BATCH_SIZE": 256,
+        "GRAD_CLIP_NORM": 20.0,
+        "DETERMINISTIC_GRU": false,
+        "OPTIMIZER_NAME": "adam",
+        "INDICATOR_OPTIMIZER_NAME": "adam",
+        "SEEDED_STOCHASTIC_LAYERS": true
+      },
+      "groups": {
+        "main": {
+          "status": "ok",
+          "steps": 121,
+          "k_min": 81,
+          "lr_at_min": 0.011220184543019629,
+          "smoothed_min": 3.8778559977417353,
+          "descent": 0.4955324068625555,
+          "k_diverge": null,
+          "lr_diverge": null,
+          "band": {
+            "lower": 0.0011220184543019628,
+            "lower_censored": false,
+            "upper": 0.3333333333333333,
+            "upper_censored": true
+          },
+          "stopped_at_divergence": true,
+          "lr_steepest": 0.0017782794100389228,
+          "diverged_on": null,
+          "loss_first": 7.6870269775390625,
+          "seconds": 43.09205010003643,
+          "sec_per_step": 0.2611097000190057
+        },
+        "indicator": {
+          "status": "ok",
+          "steps": 121,
+          "k_min": 114,
+          "lr_at_min": 0.5011872336272725,
+          "smoothed_min": 1.3125374677897974,
+          "descent": 0.8292529125206746,
+          "k_diverge": null,
+          "lr_diverge": null,
+          "band": {
+            "lower": 0.05011872336272725,
+            "lower_censored": false,
+            "upper": 0.3333333333333333,
+            "upper_censored": true
+          },
+          "stopped_at_divergence": true,
+          "lr_steepest": 1.1220184543019633e-06,
+          "diverged_on": null,
+          "loss_first": 7.6870269775390625,
+          "seconds": 38.006222900003195,
+          "sec_per_step": 0.3116518000024371
+        }
+      }
+    },
+    {
+      "run_id": "20261205T025117Z-0288ad6c-822f6c24-lr-range-20241205T0000-s0",
+      "data_end": "2024-12-05T00:00:00",
+      "seed": 0,
+      "n_train": 360,
+      "batch": 256,
+      "identity": "0c2119911b2b35b9",
+      "configured": {
+        "lr_main": 0.001,
+        "lr_indicator": 0.005,
+        "INDICATOR_LR_MULT": 5.0,
+        "GRAD_CLIP_NORM": 20.0,
+        "BATCH_SIZE": 256
+      },
+      "config_yaml": {
+        "LR": 0.001,
+        "INDICATOR_LR_MULT": 5.0,
+        "BATCH_SIZE": 256,
+        "GRAD_CLIP_NORM": 20.0,
+        "DETERMINISTIC_GRU": false,
+        "OPTIMIZER_NAME": "adam",
+        "INDICATOR_OPTIMIZER_NAME": "adam",
+        "SEEDED_STOCHASTIC_LAYERS": true
+      },
+      "groups": {
+        "main": {
+          "status": "ok",
+          "steps": 121,
+          "k_min": 79,
+          "lr_at_min": 0.008912509381337459,
+          "smoothed_min": 3.72044493947941,
+          "descent": 0.4903712932949813,
+          "k_diverge": null,
+          "lr_diverge": null,
+          "band": {
+            "lower": 0.0008912509381337459,
+            "lower_censored": false,
+            "upper": 0.3333333333333333,
+            "upper_censored": true
+          },
+          "stopped_at_divergence": true,
+          "lr_steepest": 0.001412537544622754,
+          "diverged_on": null,
+          "loss_first": 7.300304889678955,
+          "seconds": 48.434594199992716,
+          "sec_per_step": 0.33186119998572394
+        },
+        "indicator": {
+          "status": "ok",
+          "steps": 121,
+          "k_min": 118,
+          "lr_at_min": 0.7943282347242822,
+          "smoothed_min": 1.1394331703821252,
+          "descent": 0.8439197831322037,
+          "k_diverge": null,
+          "lr_diverge": null,
+          "band": {
+            "lower": 0.07943282347242822,
+            "lower_censored": false,
+            "upper": 0.3333333333333333,
+            "upper_censored": true
+          },
+          "stopped_at_divergence": true,
+          "lr_steepest": 1.1220184543019633e-06,
+          "diverged_on": null,
+          "loss_first": 7.300304889678955,
+          "seconds": 37.01532910001697,
+          "sec_per_step": 0.3077342999749817
+        }
+      }
+    },
+    {
+      "run_id": "20261205T025253Z-0288ad6c-9e4da8d5-lr-range-20241205T0000-s1",
+      "data_end": "2024-12-05T00:00:00",
+      "seed": 1,
+      "n_train": 360,
+      "batch": 256,
+      "identity": "0c2119911b2b35b9",
+      "configured": {
+        "lr_main": 0.001,
+        "lr_indicator": 0.005,
+        "INDICATOR_LR_MULT": 5.0,
+        "GRAD_CLIP_NORM": 20.0,
+        "BATCH_SIZE": 256
+      },
+      "config_yaml": {
+        "LR": 0.001,
+        "INDICATOR_LR_MULT": 5.0,
+        "BATCH_SIZE": 256,
+        "GRAD_CLIP_NORM": 20.0,
+        "DETERMINISTIC_GRU": false,
+        "OPTIMIZER_NAME": "adam",
+        "INDICATOR_OPTIMIZER_NAME": "adam",
+        "SEEDED_STOCHASTIC_LAYERS": true
+      },
+      "groups": {
+        "main": {
+          "status": "ok",
+          "steps": 102,
+          "k_min": 83,
+          "lr_at_min": 0.014125375446227554,
+          "smoothed_min": 3.758999292946614,
+          "descent": 0.5753004671525831,
+          "k_diverge": 101,
+          "lr_diverge": 0.11220184543019629,
+          "band": {
+            "lower": 0.0014125375446227555,
+            "lower_censored": false,
+            "upper": 0.03740061514339876,
+            "upper_censored": false
+          },
+          "stopped_at_divergence": true,
+          "lr_steepest": 1.1220184543019633e-06,
+          "diverged_on": "rise",
+          "loss_first": 8.850961685180664,
+          "seconds": 39.550531000015326,
+          "sec_per_step": 0.27816689998144284
+        },
+        "indicator": {
+          "status": "min_at_end",
+          "steps": 121,
+          "k_min": 120,
+          "lr_at_min": 1.0,
+          "smoothed_min": 1.1500077785481024,
+          "descent": 0.8700697371141508,
+          "k_diverge": null,
+          "lr_diverge": null,
+          "band": {
+            "lower": null,
+            "lower_censored": true,
+            "upper": 0.3333333333333333,
+            "upper_censored": true
+          },
+          "stopped_at_divergence": true,
+          "lr_steepest": 1.1220184543019633e-06,
+          "diverged_on": null,
+          "loss_first": 8.850961685180664,
+          "seconds": 37.8846077999915,
+          "sec_per_step": 0.3183050000225194
+        }
+      }
+    },
+    {
+      "run_id": "20261205T025413Z-0288ad6c-b4a62e10-lr-range-20241205T0000-s2",
+      "data_end": "2024-12-05T00:00:00",
+      "seed": 2,
+      "n_train": 360,
+      "batch": 256,
+      "identity": "0c2119911b2b35b9",
+      "configured": {
+        "lr_main": 0.001,
+        "lr_indicator": 0.005,
+        "INDICATOR_LR_MULT": 5.0,
+        "GRAD_CLIP_NORM": 20.0,
+        "BATCH_SIZE": 256
+      },
+      "config_yaml": {
+        "LR": 0.001,
+        "INDICATOR_LR_MULT": 5.0,
+        "BATCH_SIZE": 256,
+        "GRAD_CLIP_NORM": 20.0,
+        "DETERMINISTIC_GRU": false,
+        "OPTIMIZER_NAME": "adam",
+        "INDICATOR_OPTIMIZER_NAME": "adam",
+        "SEEDED_STOCHASTIC_LAYERS": true
+      },
+      "groups": {
+        "main": {
+          "status": "ok",
+          "steps": 118,
+          "k_min": 83,
+          "lr_at_min": 0.014125375446227554,
+          "smoothed_min": 3.753651264660534,
+          "descent": 0.4846452882233404,
+          "k_diverge": 117,
+          "lr_diverge": 0.7079457843841374,
+          "band": {
+            "lower": 0.0014125375446227555,
+            "lower_censored": false,
+            "upper": 0.23598192812804578,
+            "upper_censored": false
+          },
+          "stopped_at_divergence": true,
+          "lr_steepest": 0.0015848931924611139,
+          "diverged_on": "rise",
+          "loss_first": 7.283626556396484,
+          "seconds": 43.42744429997401,
+          "sec_per_step": 0.28090459998929873
+        },
+        "indicator": {
+          "status": "ok",
+          "steps": 121,
+          "k_min": 116,
+          "lr_at_min": 0.6309573444801929,
+          "smoothed_min": 1.2666252910905258,
+          "descent": 0.8260996385134306,
+          "k_diverge": null,
+          "lr_diverge": null,
+          "band": {
+            "lower": 0.06309573444801929,
+            "lower_censored": false,
+            "upper": 0.3333333333333333,
+            "upper_censored": true
+          },
+          "stopped_at_divergence": true,
+          "lr_steepest": 1.1220184543019633e-06,
+          "diverged_on": null,
+          "loss_first": 7.283626556396484,
+          "seconds": 35.71714379999321,
+          "sec_per_step": 0.28165509999962524
+        }
+      }
+    }
+  ],
+  "aggregate": {
+    "main": {
+      "n_tests": 9,
+      "n_lower": 9,
+      "n_upper": 9,
+      "n_upper_censored": 5,
+      "lower": 0.00112,
+      "lower_censored": false,
+      "upper": null,
+      "upper_censored": true,
+      "lower_raw_median_geometric": 0.0011220184543019628,
+      "lower_raw_median_arithmetic": 0.0011220184543019628,
+      "upper_raw_median": null
+    },
+    "indicator": {
+      "n_tests": 9,
+      "n_lower": 7,
+      "n_upper": 9,
+      "n_upper_censored": 9,
+      "lower": 0.0794,
+      "lower_censored": false,
+      "upper": null,
+      "upper_censored": true,
+      "lower_raw_median_geometric": 0.07943282347242822,
+      "lower_raw_median_arithmetic": 0.07943282347242822,
+      "upper_raw_median": null
+    }
+  },
+  "mismatches": [],
+  "band_file": {
+    "status": "measured",
+    "spec_sha256": "09d597005d36287cc906a96afc7e53236a6072cf1266049d955f355a750a621e",
+    "entry_identity": "0c2119911b2b35b9"
+  },
+  "configured": {
+    "recorded_lr_main": [
+      0.001
+    ],
+    "recorded_lr_indicator": [
+      0.005
+    ],
+    "recorded_INDICATOR_LR_MULT": [
+      5.0
+    ],
+    "default_yaml_LR": 0.001,
+    "default_yaml_INDICATOR_LR_MULT": 5.0,
+    "default_yaml_lr_indicator": 0.005
+  },
+  "positions": {
+    "main": {
+      "value": 0.001,
+      "band": [
+        0.00112,
+        null
+      ],
+      "lower_censored": false,
+      "upper_censored": true,
+      "position": "below",
+      "factor": 1.1199999999999999,
+      "ratio_to_lower": 1.1199999999999999,
+      "ratio_to_upper": null
+    },
+    "indicator": {
+      "value": 0.005,
+      "band": [
+        0.0794,
+        null
+      ],
+      "lower_censored": false,
+      "upper_censored": true,
+      "position": "below",
+      "factor": 15.879999999999999,
+      "ratio_to_lower": 15.879999999999999,
+      "ratio_to_upper": null
+    }
+  },
+  "default_run_lr_band": {
+    "file": "D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_329\\configs\\lr_bands_v1.yaml",
+    "identity": "0c2119911b2b35b9",
+    "record": {
+      "file": "lr_bands_v1.yaml",
+      "identity": "0c2119911b2b35b9",
+      "status": "checked",
+      "entry": "configs/default.yaml",
+      "comparisons": [
+        {
+          "group": "main",
+          "value": 0.001,
+          "lower": 0.00112,
+          "upper": null,
+          "lower_censored": false,
+          "upper_censored": true,
+          "position": "below",
+          "factor": 1.12
+        },
+        {
+          "group": "indicator",
+          "value": 0.005,
+          "lower": 0.0794,
+          "upper": null,
+          "lower_censored": false,
+          "upper_censored": true,
+          "position": "below",
+          "factor": 15.88
+        }
+      ]
+    },
+    "findings": [
+      {
+        "kind": "lr_band",
+        "field": "LR",
+        "message": "the main LR (LR) = 0.001 lies below its band [0.00112, open], by a factor of 1.12 (the run may barely move these weights; band 'configs/default.yaml' in lr_bands_v1.yaml, runs/experiments/lr_range_v2/SPEC.md)",
+        "level": "warning",
+        "detail": {
+          "group": "main",
+          "value": 0.001,
+          "lower": 0.00112,
+          "upper": null,
+          "lower_censored": false,
+          "upper_censored": true,
+          "position": "below",
+          "factor": 1.12
+        }
+      },
+      {
+        "kind": "lr_band",
+        "field": "LR x INDICATOR_LR_MULT",
+        "message": "the indicator LR (LR x INDICATOR_LR_MULT) = 0.005 lies below its band [0.0794, open], by a factor of 15.9 (the run may barely move these weights; band 'configs/default.yaml' in lr_bands_v1.yaml, runs/experiments/lr_range_v2/SPEC.md)",
+        "level": "warning",
+        "detail": {
+          "group": "indicator",
+          "value": 0.005,
+          "lower": 0.0794,
+          "upper": null,
+          "lower_censored": false,
+          "upper_censored": true,
+          "position": "below",
+          "factor": 15.88
+        }
+      }
+    ]
+  }
+}
