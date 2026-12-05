@@ -1,0 +1,63 @@
+HEAD 512cc7369a419fba1bc1b7e69abf25da00cd772b
+
+........................................................................ [ 15%]
+........................................................................ [ 31%]
+........................................................................ [ 47%]
+........................................................................ [ 63%]
+........................................................................ [ 79%]
+........................................................................ [ 95%]
+...................                                                      [100%]
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+
+tests/test_preflight.py: 2172 warnings
+tests/test_lr_range.py: 944 warnings
+tests/test_preflight_maths.py: 1656 warnings
+tests/test_preflight_run.py: 347 warnings
+tests/test_screen_preflight.py: 53 warnings
+tests/test_stability_harness.py: 40 warnings
+
+tests/test_stability_harness.py: 62 warnings
+  D:\Разобрать\nt\nt_414\src\neural_trade\evaluation\baselines.py:232: RuntimeWarning: overflow encountered in exp
+    var["har"][h] = (self.har_k[h] * np.sqrt(np.exp(X @ self.har_beta[h])) * lc / scale) ** 2
+
+tests/test_stability_harness.py: 186 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\numpy\core\_methods.py:278: RuntimeWarning: invalid value encountered in subtract
+    return um.subtract(
+
+tests/test_stability_harness.py: 124 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\numpy\core\_methods.py:233: RuntimeWarning: invalid value encountered in subtract
+    x = asanyarray(arr - arrmean)
+
+tests/test_preflight.py::test_a_tunable_field_the_code_never_reads_fails_the_census
+tests/test_preflight.py::test_a_tunable_field_the_code_never_reads_fails_the_census
+    self.validate()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 8 durations =============================
+55.63s call     tests/test_preflight_maths.py::test_the_first_training_step_uses_the_weights_the_census_judges
+53.67s call     tests/test_preflight_maths.py::test_four_horizons_pass_and_a_defect_at_four_horizons_still_fails
+47.90s setup    tests/test_preflight_maths.py::test_a_forward_multiplier_of_20_on_the_indicator_logits_makes_indicators_constant_and_is_found
+41.98s call     tests/test_preflight_maths.py::test_vol_is_checked_at_the_weight_it_trains_with
+39.07s call     tests/test_lr_range.py::test_the_command_under_the_eval_curve[frozen]
+37.60s call     tests/test_lr_range.py::test_the_evaluation_changes_no_training_state_and_equals_an_independent_forward_pass[eager]
+26.79s call     tests/test_lr_range.py::test_the_command_under_the_eval_curve[configured]
+25.95s setup    tests/test_preflight_maths.py::test_every_active_loss_term_is_at_its_expectation_and_the_table_names_each
+451 passed, 5591 warnings in 298.49s (0:04:58)
+changed files: 14 (against bda93c77)
+  tests/test_lr_band_identity.py
+  tests/test_lr_range.py
+  tests/test_preflight.py
+  tests/test_preflight_configs.py
+  tests/test_preflight_infra.py
+  tests/test_preflight_lr_band.py
+  tests/test_preflight_maths.py
+  tests/test_preflight_run.py
+  tests/test_screen.py
+  tests/test_screen_preflight.py
+  tests/test_stability_harness.py
+11 test file(s) selected
