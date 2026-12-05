@@ -1,0 +1,226 @@
+{
+  "schema_version": 1,
+  "created_utc": "20261205T180037Z",
+  "git_sha": "2e05c216",
+  "scenario": "nt408_arm_lr_s2",
+  "scenario_spec": "configs\\scenarios\\nt408_arm_lr_s2.yaml",
+  "scenario_spec_hash": "c57d95686541",
+  "scenario_backtest": {},
+  "study": "nt408_arm_lr_s2_cost",
+  "study_spec": "configs\\strategy_studies\\nt408_arm_lr_s2_cost.yaml",
+  "study_spec_hash": "c83213066a16",
+  "random_seeds_override": null,
+  "n_configurations": 2,
+  "configurations": [
+    {
+      "id": "cq_c0",
+      "entry": "cq_c0",
+      "strategy": "calibrated_quantile",
+      "params": {},
+      "backtest": {}
+    },
+    {
+      "id": "cq_c10",
+      "entry": "cq_c10",
+      "strategy": "calibrated_quantile",
+      "params": {},
+      "backtest": {
+        "fee_bps": 10.0
+      }
+    }
+  ],
+  "ranked_by": "mean net Sharpe after costs over the dev cells (test cells shown, never ranked; D-020)",
+  "cells": [
+    {
+      "run_dir": "scenarios/nt408_arm_lr_s2/20261205T154005Z-ff120b48-7c924bad-control_lr5e4__f-10__s0-b57d1c",
+      "run_id": "20261205T154005Z-ff120b48-7c924bad-control_lr5e4__f-10__s0-b57d1c",
+      "cell_key": "control_lr5e4__f-10__s0",
+      "fold": -10,
+      "seed": 0,
+      "role": "dev",
+      "bar_minutes": 1.0
+    },
+    {
+      "run_dir": "scenarios/nt408_arm_lr_s2/20261205T161056Z-2e05c216-179a5228-control_lr5e4__f-6__s0-b57d1c",
+      "run_id": "20261205T161056Z-2e05c216-179a5228-control_lr5e4__f-6__s0-b57d1c",
+      "cell_key": "control_lr5e4__f-6__s0",
+      "fold": -6,
+      "seed": 0,
+      "role": "dev",
+      "bar_minutes": 1.0
+    },
+    {
+      "run_dir": "scenarios/nt408_arm_lr_s2/20261205T163800Z-2e05c216-bb0e303a-control_lr5e4__f-2__s0-b57d1c",
+      "run_id": "20261205T163800Z-2e05c216-bb0e303a-control_lr5e4__f-2__s0-b57d1c",
+      "cell_key": "control_lr5e4__f-2__s0",
+      "fold": -2,
+      "seed": 0,
+      "role": "dev",
+      "bar_minutes": 1.0
+    },
+    {
+      "run_dir": "scenarios/nt408_arm_lr_s2/20261205T170456Z-2e05c216-b1abf64e-control_lr5e4__f-8__s0-b57d1c",
+      "run_id": "20261205T170456Z-2e05c216-b1abf64e-control_lr5e4__f-8__s0-b57d1c",
+      "cell_key": "control_lr5e4__f-8__s0",
+      "fold": -8,
+      "seed": 0,
+      "role": "dev",
+      "bar_minutes": 1.0
+    },
+    {
+      "run_dir": "scenarios/nt408_arm_lr_s2/20261205T173041Z-2e05c216-d659d78e-control_lr5e4__f-4__s0-b57d1c",
+      "run_id": "20261205T173041Z-2e05c216-d659d78e-control_lr5e4__f-4__s0-b57d1c",
+      "cell_key": "control_lr5e4__f-4__s0",
+      "fold": -4,
+      "seed": 0,
+      "role": "dev",
+      "bar_minutes": 1.0
+    },
+    {
+      "run_dir": "scenarios/nt408_arm_lr_s2/20261205T154730Z-2e05c216-f7239ee3-control_lr2p5e4__f-10__s0-b57d1c",
+      "run_id": "20261205T154730Z-2e05c216-f7239ee3-control_lr2p5e4__f-10__s0-b57d1c",
+      "cell_key": "control_lr2p5e4__f-10__s0",
+      "fold": -10,
+      "seed": 0,
+      "role": "dev",
+      "bar_minutes": 1.0
+    },
+    {
+      "run_dir": "scenarios/nt408_arm_lr_s2/20261205T161724Z-2e05c216-2cb7bd2f-control_lr2p5e4__f-6__s0-b57d1c",
+      "run_id": "20261205T161724Z-2e05c216-2cb7bd2f-control_lr2p5e4__f-6__s0-b57d1c",
+      "cell_key": "control_lr2p5e4__f-6__s0",
+      "fold": -6,
+      "seed": 0,
+      "role": "dev",
+      "bar_minutes": 1.0
+    },
+    {
+      "run_dir": "scenarios/nt408_arm_lr_s2/20261205T164435Z-2e05c216-3d0e5568-control_lr2p5e4__f-2__s0-b57d1c",
+      "run_id": "20261205T164435Z-2e05c216-3d0e5568-control_lr2p5e4__f-2__s0-b57d1c",
+      "cell_key": "control_lr2p5e4__f-2__s0",
+      "fold": -2,
+      "seed": 0,
+      "role": "dev",
+      "bar_minutes": 1.0
+    },
+    {
+      "run_dir": "scenarios/nt408_arm_lr_s2/20261205T171127Z-2e05c216-7c7d8302-control_lr2p5e4__f-8__s0-b57d1c",
+      "run_id": "20261205T171127Z-2e05c216-7c7d8302-control_lr2p5e4__f-8__s0-b57d1c",
+      "cell_key": "control_lr2p5e4__f-8__s0",
+      "fold": -8,
+      "seed": 0,
+      "role": "dev",
+      "bar_minutes": 1.0
+    },
+    {
+      "run_dir": "scenarios/nt408_arm_lr_s2/20261205T173655Z-2e05c216-44207bea-control_lr2p5e4__f-4__s0-b57d1c",
+      "run_id": "20261205T173655Z-2e05c216-44207bea-control_lr2p5e4__f-4__s0-b57d1c",
+      "cell_key": "control_lr2p5e4__f-4__s0",
+      "fold": -4,
+      "seed": 0,
+      "role": "dev",
+      "bar_minutes": 1.0
+    },
+    {
+      "run_dir": "scenarios/nt408_arm_lr_s2/20261205T155742Z-2e05c216-f400e76b-window_sigma_lr5e4__f-10__s0-b57d1c",
+      "run_id": "20261205T155742Z-2e05c216-f400e76b-window_sigma_lr5e4__f-10__s0-b57d1c",
+      "cell_key": "window_sigma_lr5e4__f-10__s0",
+      "fold": -10,
+      "seed": 0,
+      "role": "dev",
+      "bar_minutes": 1.0
+    },
+    {
+      "run_dir": "scenarios/nt408_arm_lr_s2/20261205T162526Z-2e05c216-54f590b7-window_sigma_lr5e4__f-6__s0-b57d1c",
+      "run_id": "20261205T162526Z-2e05c216-54f590b7-window_sigma_lr5e4__f-6__s0-b57d1c",
+      "cell_key": "window_sigma_lr5e4__f-6__s0",
+      "fold": -6,
+      "seed": 0,
+      "role": "dev",
+      "bar_minutes": 1.0
+    },
+    {
+      "run_dir": "scenarios/nt408_arm_lr_s2/20261205T165219Z-2e05c216-785b6690-window_sigma_lr5e4__f-2__s0-b57d1c",
+      "run_id": "20261205T165219Z-2e05c216-785b6690-window_sigma_lr5e4__f-2__s0-b57d1c",
+      "cell_key": "window_sigma_lr5e4__f-2__s0",
+      "fold": -2,
+      "seed": 0,
+      "role": "dev",
+      "bar_minutes": 1.0
+    },
+    {
+      "run_dir": "scenarios/nt408_arm_lr_s2/20261205T171835Z-2e05c216-49c96461-window_sigma_lr5e4__f-8__s0-b57d1c",
+      "run_id": "20261205T171835Z-2e05c216-49c96461-window_sigma_lr5e4__f-8__s0-b57d1c",
+      "cell_key": "window_sigma_lr5e4__f-8__s0",
+      "fold": -8,
+      "seed": 0,
+      "role": "dev",
+      "bar_minutes": 1.0
+    },
+    {
+      "run_dir": "scenarios/nt408_arm_lr_s2/20261205T174430Z-2e05c216-eacd68eb-window_sigma_lr5e4__f-4__s0-b57d1c",
+      "run_id": "20261205T174430Z-2e05c216-eacd68eb-window_sigma_lr5e4__f-4__s0-b57d1c",
+      "cell_key": "window_sigma_lr5e4__f-4__s0",
+      "fold": -4,
+      "seed": 0,
+      "role": "dev",
+      "bar_minutes": 1.0
+    },
+    {
+      "run_dir": "scenarios/nt408_arm_lr_s2/20261205T160339Z-2e05c216-2d7f9e63-window_sigma_lr2p5e4__f-10__s0-b57d1c",
+      "run_id": "20261205T160339Z-2e05c216-2d7f9e63-window_sigma_lr2p5e4__f-10__s0-b57d1c",
+      "cell_key": "window_sigma_lr2p5e4__f-10__s0",
+      "fold": -10,
+      "seed": 0,
+      "role": "dev",
+      "bar_minutes": 1.0
+    },
+    {
+      "run_dir": "scenarios/nt408_arm_lr_s2/20261205T163122Z-2e05c216-21153219-window_sigma_lr2p5e4__f-6__s0-b57d1c",
+      "run_id": "20261205T163122Z-2e05c216-21153219-window_sigma_lr2p5e4__f-6__s0-b57d1c",
+      "cell_key": "window_sigma_lr2p5e4__f-6__s0",
+      "fold": -6,
+      "seed": 0,
+      "role": "dev",
+      "bar_minutes": 1.0
+    },
+    {
+      "run_dir": "scenarios/nt408_arm_lr_s2/20261205T165827Z-2e05c216-d7993d46-window_sigma_lr2p5e4__f-2__s0-b57d1c",
+      "run_id": "20261205T165827Z-2e05c216-d7993d46-window_sigma_lr2p5e4__f-2__s0-b57d1c",
+      "cell_key": "window_sigma_lr2p5e4__f-2__s0",
+      "fold": -2,
+      "seed": 0,
+      "role": "dev",
+      "bar_minutes": 1.0
+    },
+    {
+      "run_dir": "scenarios/nt408_arm_lr_s2/20261205T172437Z-2e05c216-9a613eb9-window_sigma_lr2p5e4__f-8__s0-b57d1c",
+      "run_id": "20261205T172437Z-2e05c216-9a613eb9-window_sigma_lr2p5e4__f-8__s0-b57d1c",
+      "cell_key": "window_sigma_lr2p5e4__f-8__s0",
+      "fold": -8,
+      "seed": 0,
+      "role": "dev",
+      "bar_minutes": 1.0
+    },
+    {
+      "run_dir": "scenarios/nt408_arm_lr_s2/20261205T175029Z-2e05c216-5b38f86b-window_sigma_lr2p5e4__f-4__s0-b57d1c",
+      "run_id": "20261205T175029Z-2e05c216-5b38f86b-window_sigma_lr2p5e4__f-4__s0-b57d1c",
+      "cell_key": "window_sigma_lr2p5e4__f-4__s0",
+      "fold": -4,
+      "seed": 0,
+      "role": "dev",
+      "bar_minutes": 1.0
+    }
+  ],
+  "skipped": [],
+  "missing": [
+    "control_lr5e4__f-9__s0",
+    "control_lr5e4__f-5__s0",
+    "control_lr2p5e4__f-9__s0",
+    "control_lr2p5e4__f-5__s0",
+    "window_sigma_lr5e4__f-9__s0",
+    "window_sigma_lr5e4__f-5__s0",
+    "window_sigma_lr2p5e4__f-9__s0",
+    "window_sigma_lr2p5e4__f-5__s0"
+  ]
+}
