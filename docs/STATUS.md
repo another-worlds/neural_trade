@@ -56,7 +56,8 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 - **NT-388, done:** no lead, stopped at stage 1 (merge 55c6f88d, REPORT 71388df5). Question L gets its evidence.
 - **NT-369:** criteria 1 and 2 implemented (`nt-369` ffa7eb4d, pushed); its golden runs and tier 2 come next.
 - **Question M corrected:** the memory limit grows with the page file to 95-98 GB; it is not a fixed 80 GB.
-- **Filed:** NT-390 to NT-398.
+- **NT-365 and NT-381:** `qa` PASS on 7028fdcb (real child processes, real lock files); merged df05b41b.
+- **Filed:** NT-390 to NT-402.
 - **Agent ledger** (harness tokens of the resumed runs): NT-385's qa-deep 312k; NT-369's implementer-maths 590k;
   NT-388's experimenter-maths 596k; NT-365's implementer still running.
 
@@ -123,12 +124,12 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
     morning of 2026-12-05: no `wsl --shutdown` without telling the other sessions; never close another session's
     PowerPoint or Word; one heavy Visum run at a time; a time window to ЕКБ before a long heavy run.
 - **Running** (at most two agents with TensorFlow at once, RUNBOOK):
-  - NT-365 and NT-381's QA (`qa` on `nt-365` 7028fdcb; the implementer finished at 06:20, every criterion claimed);
-  - the lead's integration fast suite on the merged head (it waits for the memory gate, then runs alone);
+  - the lead's merge-batch suites on df05b41b (NT-385 with NT-365 and NT-381): the census tests at `-n 2`, the fast
+    suite, the slow suite (D-059), ruff; each step waits for the memory gate and for no other full suite;
+  - NT-369's implementer-maths (TensorFlow: its golden runs and tier 2);
   - NT-398's experimenter-maths (CPU only, no TensorFlow, under about 4 GB).
-  - Next for a TensorFlow slot: NT-369's implementer-maths, for its golden runs and tier 2, after the lead's suite.
-  - Finished this morning: NT-385's qa-deep, NT-388's experimenter-maths, NT-365's implementer. Each item's BACKLOG
-    line says what is committed.
+  - Finished this morning: NT-385's qa-deep, NT-388's experimenter-maths, NT-365's implementer (about 05:53) and its
+    `qa` (PASS). Each item's BACKLOG line says what is committed.
 - **Merged at the end of the night; CI is green on them (the CI line above):**
   - NT-354 (done): the probe trains on the GPU. It took two repairs, after a determinism kernel and then GPU memory; criterion
     5 passes on the GPU.
@@ -246,8 +247,9 @@ Not questions: the readings in D-073, D-074 and D-077 are the lead's, and the ow
    - NT-355 (P1): merged 20257183 with qa-deep PASS; its GPU timing waits for question G;
    - NT-338 and NT-373 (P2): done (qa-deep PASS, NT-338 after one repair round; CI green on 82926fbc);
    - NT-385 (P2): qa-deep PASS, merged d4ebd629; done once the lead's fast suite and CI pass;
-   - NT-365 with NT-381 (P2, P3: census memory errors; `implementer` on `nt-365`, resumed 05:55) and NT-369 (P2: its
-     golden runs and tier 2, then qa-deep);
+   - NT-365 with NT-381 (P2, P3: census memory errors): `qa` PASS, merged df05b41b; done once the batch suites and CI
+     pass. NT-369 (P2): its golden runs and tier 2, then qa-deep;
+   - new P2 from NT-365's QA: NT-399, NT-400, NT-401; P3: NT-402;
    - new P2: NT-390 (the screen and masked steps), NT-392 (the zero-started EWMAs, after NT-369); P3: NT-391, NT-393,
      NT-394;
    - P2: NT-365 and NT-363 (`preflight.py`, after NT-338), NT-358 (after NT-338), NT-380, NT-382, NT-377, NT-378,

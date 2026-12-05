@@ -1,6 +1,6 @@
 {
  "meta": {
-  "sha": "71388df5",
+  "sha": "df05b41b",
   "date": "2026-12-05",
   "generator": "docs/hub/model.py",
   "sources": {
@@ -1805,7 +1805,7 @@
    "status": "in-progress",
    "priority": "P2",
    "role": "implementer",
-   "line": "in-progress (2026-12-04 17:52; stopped 2026-12-04 18:50 by the lead (the machine-memory incident, RUNBOOK \"Traps on this machine\"); resume after the owner's Vis",
+   "line": "in-progress (2026-12-04 17:52; stopped at 18:50 for the machine-memory incident; resumed 2026-12-05 about 05:40). **QA PASS** (`qa`, Opus medium, 170k tokens, 4",
    "waits": null,
    "holder": "implementer",
    "worker": "implementer",
@@ -1844,7 +1844,7 @@
    "status": "in-progress",
    "priority": "P3",
    "role": "implementer",
-   "line": "in-progress (2026-12-04 17:52): batched with NT-365 on `nt-365`. Filed 2026-12-04 by the lead, from qa-deep on NT-338.",
+   "line": "in-progress (2026-12-04 17:52): batched with NT-365 on `nt-365`; `qa` PASS with NT-365 on 7028fdcb (two real processes with one key run one census; no failed en",
    "waits": null,
    "holder": "implementer",
    "worker": "implementer",
@@ -1870,12 +1870,64 @@
    "status": "in-progress",
    "priority": "P1",
    "role": "experimenter-maths (statistics on runs, D-077)",
-   "line": "in-progress (2026-12-05 06:15): `experimenter-maths` on `nt398-s1`, CPU only. Filed 2026-12-05 by the lead, from NT-388.",
+   "line": "in-progress (2026-12-05 about 06:00): `experimenter-maths` on `nt398-s1`, CPU only. Filed 2026-12-05 by the lead, from NT-388.",
    "waits": null,
    "holder": "experimenter-maths",
    "worker": "experimenter-maths",
    "step": "impl",
    "why": "in progress"
+  },
+  {
+   "id": "NT-399",
+   "title": "A real census finding next to a persistent machine failure is dropped, and the run is called the machine's",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer; QA: `qa`",
+   "line": "todo (filed 2026-12-05 by the lead, from `qa` on NT-365)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-400",
+   "title": "The stability harness counts a case the machine stopped as a verdict",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer; QA: `qa`",
+   "line": "todo (filed 2026-12-05 by the lead, from `qa` on NT-365)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-401",
+   "title": "A screen trial the machine blocked stays recorded, so a resume never re-runs it",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer; QA: `qa`",
+   "line": "todo (filed 2026-12-05 by the lead, from the NT-365 implementer and its `qa`)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-402",
+   "title": "Preflight infrastructure follow-ups from NT-365's QA (P3)",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer",
+   "line": "todo (filed 2026-12-05 by the lead, from `qa` on NT-365; lead-verified when done, D-060)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
   },
   {
    "id": "NT-390",
@@ -3359,7 +3411,7 @@
  "agent_calls": {
   "source": "present",
   "file": ".claude/agent_ledger.jsonl",
-  "with_session": 359,
+  "with_session": 361,
   "without_session": 3,
   "note": "считаются только вызовы с номером сессии; записи без него — ручной запуск хука, их 3",
   "calls": [
@@ -3657,19 +3709,29 @@
     "day": "2026-12-04",
     "agent_type": "qa-deep",
     "n": 12
+   },
+   {
+    "day": "2026-12-05",
+    "agent_type": "experimenter-maths",
+    "n": 1
+   },
+   {
+    "day": "2026-12-05",
+    "agent_type": "qa",
+    "n": 1
    }
   ]
  },
  "backlog": {
   "counts": {
    "done": 142,
-   "todo": 236,
+   "todo": 240,
    "dropped": 4,
    "blocked": 4,
    "in-progress": 9
   },
   "off_plan": 9,
-  "total": 395,
+  "total": 399,
   "done_recent": [
    {
     "id": "NT-305",
@@ -4128,8 +4190,8 @@
   },
   "ci_run": "47338194775",
   "first_task": {
-   "id": "NT-393",
-   "title": "`Config.override` mutates in place, and the indicator layer reads `EWMA_IMPL` at call time",
+   "id": "NT-402",
+   "title": "Preflight infrastructure follow-ups from NT-365's QA (P3)",
    "status": "todo",
    "role": "implementer",
    "priority": "P3"

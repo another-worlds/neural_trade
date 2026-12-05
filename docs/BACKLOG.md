@@ -428,6 +428,10 @@ changes).
 | [NT-396](#nt-396) | P3 | research | experimenter-maths | todo | Long BTC in predicted-volatile hours, on 2022-2025 Binance minutes (NT-388's one pattern near the bar) |
 | [NT-397](#nt-397) | P3 | research | experimenter-maths | todo | A gate set by a calibration-block quantile does not hold its rate: 0.5-24% by block at a 5% target |
 | [NT-398](#nt-398) | P1 | research | experimenter-maths | in-progress | Holds of hours: does any side signal clear 20 bps per round trip at 1-4 hour holds? (D-084 experiment 3) |
+| [NT-399](#nt-399) | P2 | bug | implementer | todo | A real census finding next to a persistent machine failure is dropped, and the run is called the machine's |
+| [NT-400](#nt-400) | P2 | bug | implementer | todo | The stability harness counts a case the machine stopped as a verdict |
+| [NT-401](#nt-401) | P2 | bug | implementer | todo | A screen trial the machine blocked stays recorded, so a resume never re-runs it |
+| [NT-402](#nt-402) | P3 | bug | implementer | todo | Preflight infrastructure follow-ups from NT-365's QA (P3) |
 
 ## Items
 
@@ -6275,7 +6279,13 @@ changes).
 **The preflight census dies under host memory pressure, and with `PREFLIGHT: block` that kills the run**
 
 - **status:** in-progress (2026-12-04 17:52; stopped at 18:50 for the machine-memory incident; resumed 2026-12-05
-  05:55). **Implemented** (`implementer`, Opus medium; the resumed run 290k tokens, 9 tool calls, about 13 minutes;
+  about 05:40). **QA PASS** (`qa`, Opus medium, 170k tokens, 44 tool calls, about 9 minutes;
+  `D:/Разобрать/nt/nt_qa/nt365/`) on 7028fdcb, every criterion by its own checks with real child processes (real exit
+  codes, stderr and lock files): the two cells `nt354_gpu` blocked now classify as the machine; ordinary defects stay
+  findings; a crash then a pass retries once and is cached; a persistent crash under `block` raises "the MACHINE, not
+  the config" with `preflight.json` recording it; a real `no_effect` is still blocked; two real processes with one key
+  run one census; no failed entry is served. Its findings: NT-399, NT-400, NT-401 (P2), NT-402 (P3). **Merged** as
+  df05b41b; the lead's batch suites (with NT-385) follow. Was: **Implemented** (`implementer`, Opus medium; the resumed run 290k tokens, 9 tool calls, about 13 minutes;
   `nt-365` e75e7ce6, 6ac71302, 7028fdcb, pushed; evidence `runs/impl_logs/nt-365/`): a census or maths subprocess the
   machine kills (the exit codes, DLL and paging-file texts, `ResourceExhaustedError`, `_ArrayMemoryError`, any
   `MemoryError`, WinError 1455) is an `infrastructure_error`, retried once after 20 s; a persistent one stops a
@@ -6772,8 +6782,9 @@ changes).
 
 **A screen in several shards starts census subprocesses in every process, and a census killed for memory blocks the trial**
 
-- **status:** in-progress (2026-12-04 17:52): batched with NT-365 on `nt-365`. Filed 2026-12-04 by the lead, from
-  qa-deep on NT-338.
+- **status:** in-progress (2026-12-04 17:52): batched with NT-365 on `nt-365`; `qa` PASS with NT-365 on 7028fdcb (two
+  real processes with one key run one census; no failed entry is served); merged df05b41b; the batch suites follow.
+  Filed 2026-12-04 by the lead, from qa-deep on NT-338.
 - **priority / type / role:** P3 / bug / implementer
 - **area:** `src/neural_trade/experiments/screen.py` (`_screen_preflight`), tests
 - **depends on:** NT-338
@@ -6871,7 +6882,8 @@ changes).
       fails at 1 with the same trajectory. Every committed screen spec sets 1, so no committed verdict changes.
       Filed as NT-390 (P2), with NT-391 (P3).
   - **Merged** as d4ebd629 (`TESTING_DOCUMENTATION.md` regenerated, 4277 tests). The lead's fast suite on the merged
-    head, with NT-373's `tests/test_probe_neutral_nt373.py`, waits for the memory gate (2026-12-05 05:50).
+    head 71388df5: 4170 passed, 1 skipped; NT-373's `tests/test_probe_neutral_nt373.py` 2 passed; ruff clean. Pushed
+    a459a739 (CI run 47458015940). The slow suite runs in the merge batch with NT-365 (D-059).
   - Found, not done: NT-387 (P2, the step-mean diagnostics). Notes: `monitor._grad_shares` still drops a non-finite
     share silently (only runs logged before NT-385 can have one); a `pnl_utility` edge case is unreachable.
 - **priority / type / role:** P2 / bug / implementer-maths (the training step, D-077); QA: qa-deep
@@ -7120,7 +7132,7 @@ changes).
 
 **Holds of hours: does any side signal clear 20 bps per round trip at 1-4 hour holds? (D-084 experiment 3)**
 
-- **status:** in-progress (2026-12-05 06:15): `experimenter-maths` on `nt398-s1`, CPU only. Filed 2026-12-05 by the
+- **status:** in-progress (2026-12-05 about 06:00): `experimenter-maths` on `nt398-s1`, CPU only. Filed 2026-12-05 by the
   lead, from NT-388.
 - **priority / type / role:** P1 / research / experimenter-maths (statistics on runs, D-077)
 - **area:** a funnel stage-1 CPU screen (D-072) on the Binance forward file, `runs/experiments/<name>/`; no `src/` change
@@ -7138,6 +7150,68 @@ changes).
      the same exposure and a random entry at the same frequency and hold; the tries counted.
   3. A recommendation: stop, or a stage 2 (the network at hour horizons, on the GPU) with its cost.
 - **source:** NT-388 (2026-12-05), D-084.
+
+### NT-399
+
+**A real census finding next to a persistent machine failure is dropped, and the run is called the machine's**
+
+- **status:** todo (filed 2026-12-05 by the lead, from `qa` on NT-365)
+- **priority / type / role:** P2 / bug / implementer; QA: `qa`
+- **area:** `src/neural_trade/training/preflight.py` (`_run_census`, its `if failures:` return; `_run_jobs`), tests
+- **why:** QA of NT-365 (`D:/Разобрать/nt/nt_qa/nt365/gate_check.log`, cases G2 and G3). A real `no_effect` in one
+  shard next to a persistent crash in another, or one shard holding `no_effect` next to a knob's
+  `ResourceExhaustedError`, both report only `('infrastructure_error', '(census)')`. The run is still blocked, and a
+  re-run with memory free shows the finding, but the message says "the MACHINE, not the config". Dropping the
+  finished shards' results on a failure predates NT-365; the label is new.
+- **acceptance:** the findings of the shards that finished are kept beside the machine's failure, and the message
+  counts them apart, as it already does for an ordinary failure (QA's case G4); a test for G2 and G3.
+- **source:** `qa` on NT-365 (2026-12-05).
+
+### NT-400
+
+**The stability harness counts a case the machine stopped as a verdict**
+
+- **status:** todo (filed 2026-12-05 by the lead, from `qa` on NT-365)
+- **priority / type / role:** P2 / bug / implementer; QA: `qa`
+- **area:** `src/neural_trade/experiments/stability.py` (`NON_VERDICT_ERRORS`, about line 90), tests
+- **why:** QA of NT-365. A harness case stopped by a `PreflightError` with `infrastructure_error: true` counts as a
+  verdict, so a configuration case could write a failing region that `core.guard` then refuses. This predates NT-365,
+  which now provides the signal to exempt it.
+- **acceptance:** a case the machine stopped is not a verdict and writes no failing region; a test plants one.
+- **source:** `qa` on NT-365 (2026-12-05).
+
+### NT-401
+
+**A screen trial the machine blocked stays recorded, so a resume never re-runs it**
+
+- **status:** todo (filed 2026-12-05 by the lead, from the NT-365 implementer and its `qa`)
+- **priority / type / role:** P2 / bug / implementer; QA: `qa`
+- **area:** `src/neural_trade/experiments/screen.py` (`run_trial`, about line 1532, and `_merged_existing_keys`), tests
+- **why:** a trial blocked by a persistent machine failure is written `passed: false` like any blocked row, and a resume
+  skips it for good: the same "a past memory failure keeps it blocked" problem as NT-381, one layer above the census
+  cache.
+- **acceptance:** a resume re-runs the rows whose `preflight.infrastructure_error` is true (or they are not recorded as
+  done); a test.
+- **source:** the NT-365 implementer and `qa` on NT-365 (2026-12-05).
+
+### NT-402
+
+**Preflight infrastructure follow-ups from NT-365's QA (P3)**
+
+- **status:** todo (filed 2026-12-05 by the lead, from `qa` on NT-365; lead-verified when done, D-060)
+- **priority / type / role:** P3 / bug / implementer
+- **area:** `src/neural_trade/training/preflight.py` (`_run_jobs`, the census lock, `_lookup`), RUNBOOK, tests
+- **why and acceptance, per point:**
+  1. `_run_jobs` reads the child's UTF-8 stderr as cp1251 (`Popen(text=True)` without an encoding). The Russian marker
+     «Файл подкачки слишком мал» never matches a real child's output, so an `OSError: [WinError 1455]` printed in
+     Russian with exit 1 stays a `census_error`; a byte 0x98 raises `UnicodeDecodeError` in the reader thread and the
+     text is lost. Fix: decode as UTF-8 with replacement; a test with a real child printing the Russian text.
+  2. A waiter on a live, hung holder has no total wait limit: only the lock's staleness bounds it (about 32 minutes at
+     the defaults). Add a limit, or state why none is needed.
+  3. Since a `census_error` is no longer cached, a configuration once blocked by an exact-value knob exception may later
+     pass on another configuration's clean shared entry, by order. This is consistent with NT-338's sharing design:
+     record it in RUNBOOK, or close it with a reason.
+- **source:** `qa` on NT-365 (2026-12-05).
 
 ## Done log
 
