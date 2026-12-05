@@ -1,0 +1,10 @@
+17:09:42 waiting for the lead's suites
+17:09:42 full suites running: 1; the slow suite seen: False
+    C:/Users/Step/miniforge3/envs/nt/python -m pytest -q -p no:cacheprovider -m "not slow" -n 8 --ignore tests/test_preflight_configs.py
+17:11:14 full suites running: 1; the slow suite seen: True
+    C:/Users/Step/miniforge3/envs/nt/python -m pytest -q -p no:cacheprovider -m slow -n 8 --ignore tests/test_preflight_configs.py
+17:32:40 full suites running: 1; the slow suite seen: True
+    C:/Users/Step/miniforge3/envs/nt/python -m pytest -q -p no:cacheprovider -m slow -n 2 tests/test_preflight_configs.py
+17:49:04 full suites running: 0; the slow suite seen: True
+17:50:04 starting run_tier2.py (the fast suite, then -m stability; no deadline in practice: 23:59)
+18:02:47 run_tier2.py exit 0; see tier2_summary.txt

@@ -36,6 +36,11 @@ from neural_trade.training.optim import build_indicator_optimizer
 
 logger = logging.getLogger(__name__)
 
+#: Per ``CONTRIB_KEYS`` key: True for an addend that enters ``total`` with no guard of its own (``custom_loss`` adds
+#: ``0 * reg_loss`` and ``0.1 * inter_reg`` as they are; every other addend passes ``_finite_or_zero`` first). Read by
+#: ``CustomTrainModel._as_entered_total`` (NT-385).
+_CONTRIB_NO_OWN_GUARD = tuple(k in ('contrib_reg', 'contrib_inter_reg') for k in CONTRIB_KEYS)
+
 
 def _sum_left(terms):
     """``((t0 + t1) + t2) + ...``: the left-to-right sum of the hand-written three-horizon code."""
@@ -680,10 +685,51 @@ class CustomTrainModel(models.Model):
 
     def _contrib_terms(self, c):
         """Every addend of the `total = (...)` formula in losses/functions.py, named contrib_*
-        (NT-037, D-026/D-045). Reconstructed from the (mostly un-weighted) LossComponents fields
-        and the live model.lambda_* weights; their sum equals `c.total` exactly (to float
-        precision), by construction - see tests/test_custom_loss.py. Per-horizon sums run over
-        the N horizons of ``c`` (NT-042)."""
+        (NT-037, D-026/D-045), as it entered `total` (NT-385, ``_as_entered_total``): a term the
+        objective's guard replaced on this step is its fallback 0 here, not its non-finite value.
+        Reconstructed from the (mostly un-weighted) LossComponents fields and the live
+        model.lambda_* weights; their sum equals `c.total` exactly (to float precision), by
+        construction - see tests/test_custom_loss.py. Per-horizon sums run over the N horizons of
+        ``c`` (NT-042)."""
+        return dict(zip(CONTRIB_KEYS, tf.unstack(self._contrib_vector(c))))
+
+    def _contrib_vector(self, c):
+        """``_contrib_terms`` as one vector in ``CONTRIB_KEYS`` order: the form the per-step update takes (NT-385)."""
+        addends = self._contrib_addends(c)
+        return self._as_entered_total(tf.stack([tf.cast(addends[k], tf.float32) for k in CONTRIB_KEYS]),
+                                      _CONTRIB_NO_OWN_GUARD)
+
+    def _as_entered_total(self, addends, no_own_guard):
+        """One step's addends of ``total`` (a vector), as they entered it (NT-385).
+
+        The addends come off ``LossComponents``. Most fields there hold the values the objective summed, already
+        guarded. Two terms do not: ``crps_h*`` and ``soft_ece_h*`` are the per-horizon values from before their term's
+        guard (``custom_loss`` guards the weighted sum), and ``reg_loss`` and ``inter_reg`` have no guard of their own
+        (``no_own_guard``: one bool per addend). Read as they are, one masked step made that epoch's ``contrib_*`` and
+        ``probe_*`` means NaN. This applies the guards as ``custom_loss`` applied them:
+
+        - a non-finite addend that has a guard of its own entered ``total`` as the guard's fallback, 0;
+        - when the sum is still non-finite (a non-finite ``reg_loss`` or ``inter_reg``, or an overflow), ``total``'s own
+          guard replaced the whole sum by 0, so every addend entered as 0.
+
+        So on every step the returned addends sum to ``c.total``, as on a step without a mask, and over an epoch the
+        ``contrib_*`` means sum to ``loss``. That is exact except at float32's overflow edge: the sum here runs in another
+        order than ``custom_loss``'s, and a per-horizon point value that overflows after its weight is masked per
+        horizon in ``LossComponents`` but as the whole term in ``total``. One more case is not modelled: under the
+        ``pnl_utility`` objective, a masked ``custom_loss`` total leaves the P&L term alone in ``total``, while this
+        zeroes it too (it takes a non-finite regulariser, so non-finite weights). On a step without a masked term this
+        is the identity, bit for bit.
+
+        Strict mode (``Config.STRICT_LOSS_MASKS``) masks nothing: the addends entered ``total`` as they are, a
+        non-finite one included, so they are returned unchanged (the step's ``loss`` is non-finite too)."""
+        if self.strict_loss_masks:
+            return addends
+        zeros = tf.zeros_like(addends)
+        entered = tf.where(tf.logical_or(tf.math.is_finite(addends), tf.constant(no_own_guard)), addends, zeros)
+        return tf.where(tf.math.is_finite(tf.reduce_sum(entered)), entered, zeros)
+
+    def _contrib_addends(self, c):
+        """The ``contrib_*`` addends as ``LossComponents`` gives them, before ``_as_entered_total``."""
         hk = self.horizon_keys
         contrib_point = _hsum(c, 'point_', hk)
         return {
@@ -732,10 +778,10 @@ class CustomTrainModel(models.Model):
 
     def _accumulate_contrib(self, c, batch):
         """Add this step's ``contrib_*`` terms to their means, weighted by the batch size: one vector update for the
-        18 keys (NT-355), the arithmetic of 18 ``_Accum('mean').update_state`` calls."""
-        terms = self._contrib_terms(c)
-        self._contrib_means.update_all([tf.cast(terms[k], tf.float32) for k in self._contrib_means.keys()],
-                                       weight=batch)
+        18 keys (NT-355), the arithmetic of 18 ``_Accum('mean').update_state`` calls. The terms are the addends as
+        they entered ``total`` (NT-385), so a masked step adds 0 for the masked term and the epoch's means stay finite
+        and sum to ``loss``."""
+        self._contrib_means.update_all(self._contrib_vector(c), weight=batch)
 
     def _update_diagnostics(self, c, batch, y_true, y_pred_9, last_close, training, grad_global_norm=None):
         y_true, true_dirs, head_probs, gauss_probs, masks = self._direction_inputs(y_true, y_pred_9, last_close)
@@ -1158,6 +1204,21 @@ class CustomTrainModel(models.Model):
             'coherence': self.lambda_coherence_outer * c.coherence_penalty_val,
         }
 
+    def _probe_update(self, stats, scale):
+        """Add one probed step's statistics of one family (the value shares, or one variable group's gradient
+        statistics) to their ``probe_*`` means, or skip the step for that family (NT-385).
+
+        A step counts when every statistic is finite and ``scale`` (the sum the shares divide by: the terms' absolute
+        values, or the group's term gradient norms) is above 0. Otherwise the step has no shares to average: a
+        non-finite gradient (the training step's finite-gradient guard zeroed that update), or a total the guard
+        replaced by 0. Averaged in, it made the epoch's means NaN, or its shares no longer sum to 1. So each ``probe_*``
+        key is the mean over the probed steps that counted for its family, and an epoch where none did logs 0, as an
+        epoch the probe did not sample. On a step that counts the update is the plain one, bit for bit (weight 1)."""
+        ok = tf.logical_and(tf.reduce_all(tf.math.is_finite(tf.stack(list(stats.values())))), scale > 0.0)
+        weight = tf.cast(ok, tf.float32)
+        for key, x in stats.items():
+            self._probe_means[key].update_state(tf.where(ok, x, tf.zeros_like(x)), weight=weight)
+
     def _run_gradient_probe(self, x_window, y_true, last_close, extended_trends):
         """One backward pass per loss term (and one for the total), split by variable group
         afterwards (D-026, NT-037; QA repair round 1 fix 5; NT-340).
@@ -1227,6 +1288,10 @@ class CustomTrainModel(models.Model):
         # at once, and the first probed GPU step at batch 1024 ran out of memory in the loop
         # (runs/experiments/nt354_gpu_r1/REPORT.md).
         mask_snapshot = {k: acc.snapshot() for k, acc in self._mask_counters.items()}
+        # NT-385: the terms are differentiated as they entered the total (_as_entered_total), so a term the guard
+        # replaced on this step is 0 with no gradient, and the terms' gradients still sum to the total's. The total
+        # comes guarded from custom_loss; inter_reg, like reg, has no guard of its own.
+        target_no_own_guard = (False,) + tuple(k == 'inter_reg' for k in names)
 
         def _row(i):
             with tf.GradientTape() as tape:
@@ -1236,7 +1301,9 @@ class CustomTrainModel(models.Model):
                 c = self.custom_loss(x_window, y_true, y_pred_9, last_close, extended_trends,
                                      vacuum_overflow=heads.vacuum_overflow)
                 terms = self._probe_term_values(c)
-                targets = tf.stack([tf.cast(c.total, tf.float32)] + [tf.cast(terms[k], tf.float32) for k in names])
+                targets = self._as_entered_total(
+                    tf.stack([tf.cast(c.total, tf.float32)] + [tf.cast(terms[k], tf.float32) for k in names]),
+                    target_no_own_guard)
             grads = tape.gradient(targets, all_vars, output_gradients=tf.one_hot(i, n_t, dtype=tf.float32),
                                   unconnected_gradients=tf.UnconnectedGradients.ZERO)
             return list(grads) + [targets]
@@ -1247,9 +1314,9 @@ class CustomTrainModel(models.Model):
 
         values = rows_out[-1][0]             # row 0's targets; every row's forward pass computes the same values
         abs_values = {name: tf.abs(values[1 + k]) for k, name in enumerate(names)}
-        value_sum = tf.add_n(list(abs_values.values())) + self.eps
-        for name in names:
-            self._probe_means[f'probe_value_share_{name}'].update_state(abs_values[name] / value_sum)
+        abs_sum = tf.add_n(list(abs_values.values()))
+        value_sum = abs_sum + self.eps
+        self._probe_update({f'probe_value_share_{name}': abs_values[name] / value_sum for name in names}, abs_sum)
 
         parts = [tf.reshape(j, [n_t, -1]) for j in rows_out[:-1]]
         flat_by_group = {g: {} for g in groups}
@@ -1267,11 +1334,13 @@ class CustomTrainModel(models.Model):
             total_flat = flats.pop('__total__')
             total_norm = tf.norm(total_flat)
             norms = {name: tf.norm(flats[name]) for name in names}
-            norm_sum = tf.add_n(list(norms.values())) + self.eps
+            norm_raw_sum = tf.add_n(list(norms.values()))
+            norm_sum = norm_raw_sum + self.eps
+            stats = {}
             for name in names:
                 cos = tf.reduce_sum(flats[name] * total_flat) / (norms[name] * total_norm + self.eps)
-                self._probe_means[f'probe_cos_{name}_{gname}'].update_state(cos)
-                self._probe_means[f'probe_grad_share_{name}_{gname}'].update_state(norms[name] / norm_sum)
+                stats[f'probe_cos_{name}_{gname}'] = cos
+                stats[f'probe_grad_share_{name}_{gname}'] = norms[name] / norm_sum
             pair_cos = []
             for i in range(len(names)):
                 for j in range(i + 1, len(names)):
@@ -1280,8 +1349,9 @@ class CustomTrainModel(models.Model):
                     pair_cos.append(tf.reduce_sum(a * b) / (na * nb + self.eps))
             if pair_cos:
                 stacked = tf.stack(pair_cos)
-                self._probe_means[f'probe_conflict_mean_{gname}'].update_state(tf.reduce_mean(stacked))
-                self._probe_means[f'probe_conflict_min_{gname}'].update_state(tf.reduce_min(stacked))
+                stats[f'probe_conflict_mean_{gname}'] = tf.reduce_mean(stacked)
+                stats[f'probe_conflict_min_{gname}'] = tf.reduce_min(stacked)
+            self._probe_update(stats, norm_raw_sum)
 
     def _compute_direction_metrics(self, *arrays, prefix="", **mask_kw):
         """Direction metrics (acc, sensitivity, specificity, balanced acc, F1, MCC, Brier,

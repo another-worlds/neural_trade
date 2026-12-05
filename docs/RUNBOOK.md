@@ -900,6 +900,24 @@ learning-rate change (what an autopilot may do is STATUS question F).
   pass over at most 256 fixed validation windows (spread of P(up), sigma against the target's spread, Bi-GRU output
   saturation). With `PROBE_GRADIENTS: true` the per-term gradient shares feed `grad_share_low/high`; without it they
   are recorded as skipped.
+- **Masked steps (NT-385).** A masked step is one where a loss-term guard fired (`masked_<term>` > 0; the default,
+  non-strict mode): the term's value was not finite and entered `total` as the guard's fallback, 0.
+  - `contrib_*` (training and `val_`) is the batch-weighted mean over every step of each addend as it entered
+    `total`. A masked term counts 0 on its masked steps, and a step whose whole total was masked counts 0 for every
+    term. So the `contrib_*` stay finite and sum to `loss` (`val_loss`) on every epoch. They are not the means over
+    the unmasked steps, which would not sum to `loss` and would show a term masked on all but one step at full size.
+  - The probe differentiates the terms as they entered `total`, so a masked term is 0 with no gradient. A probed step
+    counts for the value shares, and for each variable group's gradient statistics, when that family's statistics
+    are all finite and the sum its shares divide by is above 0. A probed step with a non-finite gradient (the
+    finite-gradient guard zeroed its update) therefore counts for the value shares only. An epoch where no probed
+    step counted logs 0, as an epoch the probe did not sample.
+  - `value_share_low/high` evaluate an epoch with masked steps like any other. A masked term's share shrinks in
+    proportion to its masked steps, so a core term masked on nearly every step fires `value_share_low`; an alarm's
+    detail names the guards that fired that epoch. An epoch with a non-finite `contrib_*` (strict mode, or a run
+    logged before NT-385) has no shares and is not evaluated; the detectors used to share the loss among the finite
+    terms, which inflated the others.
+  - Strict mode (`STRICT_LOSS_MASKS`) masks nothing: a non-finite term reaches `total`, the epoch's `loss` and its
+    `contrib_*`, and `StabilityGuard` stops the run.
 - **Where it writes.** `<run dir>/alarms.jsonl` (one JSON line per alarm: `time`, `step`, `epoch`, `detector`,
   `severity` hard / soft / skipped, `value`, `threshold`, `op`, `cause`, `check`, `detail`; at most 5 lines per detector)
   and `<run dir>/monitor.json` (the thresholds in use: `thresholds` the frozen version or null, `thresholds_file` the

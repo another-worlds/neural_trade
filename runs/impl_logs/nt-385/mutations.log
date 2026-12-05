@@ -1,0 +1,43 @@
+NOTE (implementer): the driver started before the commit 28490fe1, so HEAD reads 07b8d1e6; the code under test was the working
+tree's NT-385 change: 28490fe1's code, apart from two docstring rewordings made during the run. Every mutation is
+caught by at least one fast test; the slow bit-for-bit test catches the two bit-level ones and passes under 'raw' by design
+(without a masked step the old and the new bookkeeping agree).
+HEAD 07b8d1e6326ed49e3eb9fe41bc072509412e5e2e (the mutations patch the working tree's NT-385 code at import, runs/impl_logs/nt-385/mut385.py)
+[fast] none: 8 passed, 3 warnings in 21.95s
+[fast] raw: 7 failed, 1 passed, 3 warnings in 20.21s
+    FAILED test_a_probed_step_with_a_masked_term_counts_it_as_zero
+    FAILED test_a_probed_step_with_a_non_finite_gradient_counts_for_the_value_shares_only
+    FAILED test_a_total_the_guard_replaced_enters_as_zero_for_every_term
+    FAILED test_one_masked_step_logs_each_contrib_as_the_mean_of_what_entered_the_total[crps_loss-train]
+    FAILED test_one_masked_step_logs_each_contrib_as_the_mean_of_what_entered_the_total[crps_loss-val]
+    FAILED test_one_masked_step_logs_each_contrib_as_the_mean_of_what_entered_the_total[soft_ece_loss-train]
+    FAILED test_one_masked_step_logs_each_contrib_as_the_mean_of_what_entered_the_total[soft_ece_loss-val]
+[fast] no_total_guard: 1 failed, 7 passed, 3 warnings in 19.20s
+    FAILED test_a_total_the_guard_replaced_enters_as_zero_for_every_term
+[fast] fallback_one: 7 failed, 1 passed, 3 warnings in 18.25s
+    FAILED test_a_probed_step_with_a_masked_term_counts_it_as_zero
+    FAILED test_a_probed_step_with_a_non_finite_gradient_counts_for_the_value_shares_only
+    FAILED test_a_total_the_guard_replaced_enters_as_zero_for_every_term
+    FAILED test_one_masked_step_logs_each_contrib_as_the_mean_of_what_entered_the_total[crps_loss-train]
+    FAILED test_one_masked_step_logs_each_contrib_as_the_mean_of_what_entered_the_total[crps_loss-val]
+    FAILED test_one_masked_step_logs_each_contrib_as_the_mean_of_what_entered_the_total[soft_ece_loss-train]
+    FAILED test_one_masked_step_logs_each_contrib_as_the_mean_of_what_entered_the_total[soft_ece_loss-val]
+[fast] masks_in_strict: 1 failed, 7 passed, 3 warnings in 19.13s
+    FAILED test_a_total_the_guard_replaced_enters_as_zero_for_every_term
+[fast] one_ulp: 1 failed, 7 passed, 3 warnings in 19.01s
+    FAILED test_a_total_the_guard_replaced_enters_as_zero_for_every_term
+[fast] no_finite_check: 1 failed, 7 passed, 3 warnings in 18.52s
+    FAILED test_a_probed_step_counts_for_a_family_only_with_finite_statistics_and_a_scale_above_zero
+[fast] no_scale_check: 1 failed, 7 passed, 3 warnings in 22.82s
+    FAILED test_a_probed_step_counts_for_a_family_only_with_finite_statistics_and_a_scale_above_zero
+[fast] weight_off: 3 failed, 5 passed, 3 warnings in 29.89s
+    FAILED test_a_probed_step_counts_for_a_family_only_with_finite_statistics_and_a_scale_above_zero
+    FAILED test_a_probed_step_with_a_masked_term_counts_it_as_zero
+    FAILED test_a_probed_step_with_a_non_finite_gradient_counts_for_the_value_shares_only
+[fast] untouched_targets: 2 failed, 6 passed, 3 warnings in 17.46s
+    FAILED test_a_probed_step_with_a_masked_term_counts_it_as_zero
+    FAILED test_a_probed_step_with_a_non_finite_gradient_counts_for_the_value_shares_only
+[slow] none: 1 passed, 3 warnings in 81.62s (0:01:21)
+[slow] raw: 1 passed, 3 warnings in 81.76s (0:01:21)
+[slow] one_ulp: 1 failed, 3 warnings in 82.59s (0:01:22) (caught)
+[slow] weight_off: 1 failed, 3 warnings in 80.98s (0:01:20) (caught)
