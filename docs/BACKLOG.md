@@ -7443,10 +7443,23 @@ changes).
 
 **lr_range_v3: an indicator sweep with the main group frozen and a noise rule, before any LR band warns (D-086)**
 
-- **status:** in-progress (2026-12-05 about 20:30): **point 3 implemented** on `nt-414` with NT-414 (ecc3b4c6). Test 9
-  is being re-run on that code, then `configs/lr_bands_v2.yaml` is written and committed alone. Then the lead pins its
-  sha256 (`PINNED_SHA256` in `tests/test_preflight_lr_band.py`, None until then by design), and qa-deep verifies NT-414,
-  point 3, the measurement and the file in one call.
+- **status:** in-progress (2026-12-05 about 21:15): **qa-deep running** on `nt-404` 0ee8ad42 for NT-414, point 3, the
+  measurement and the band file, in one call.
+  - **The band file, `configs/lr_bands_v2.yaml`,** is committed alone in a0967b09 (sha256 of its LF bytes
+    67a2ebc228651ac3a26ac082309f95366588bc81dd060a0c3459a171b802e1bc).
+    - Test 9 was re-run on NT-414's code (`nt-414` merged into `nt-404` as 7f3f4697). Its curve equals the stored one bit
+      for bit, its main sweep reads `ok` (k_min 76), and its frozen record names only the guard counter.
+    - The bounds: main `L*` 6.30957e-4, `U*` null; indicator null and null. The experimenter's independent check
+      finds 0 mismatches.
+    - The measurement in all: 49.6 GPU-minutes. `experimenter-maths` used about 51k more tokens (711k in all) and about
+      11 minutes for this part.
+  - **The lead's review (criterion 4), 40a2d249.**
+    - `Config()` and `configs/default.yaml` both map to 7dce833ad9a3a9b5, read with status `checked` and no finding.
+      A warning is possible only for a main LR below 5.31e-4 on today's configuration, and never on the indicator LR.
+    - `PINNED_SHA256` is set. The shipped-file test also asserts that today's defaults get no warning from the band.
+    - `tests/conftest.py`'s stale comment is fixed.
+  - The REPORT's addendum ("The deviation, resolved" and "The lead's review") is 0ee8ad42.
+  - (2026-12-05 about 20:30) **Point 3 implemented** on `nt-414` with NT-414 (ecc3b4c6).
   - Point 3's evidence:
     - `check_lr_band` applies the v3 rule with the file's rule block, at full precision, with a 1e-9-step tolerance.
     - 45 new tests, 28 of them boundary cases. 5 of 5 mutants are caught.
@@ -7678,7 +7691,13 @@ changes).
     - the reuse is gated by an objective bit-identity check, and the exception is fixed in advance;
     - a stage-2 screen yields a lead, not a verdict;
     - qa-deep verifies the REPORT.
-  - Now: the CPU checks (golden identity per arm, the preflight censuses), then the GPU screen after test 9's re-run.
+  - **The CPU checks passed** (104ceed9, ff120b48 on `nt-408`; about 41 more minutes and 637k tokens in all).
+    - The wide golden run is bit-identical for both arms (466 of 466 arrays each, `nt_exp_s2`'s src against
+      `nt_exp_408`'s), so the reuse of the 1e-3 cells holds.
+    - The preflight passes for the four new configurations, with one-batch reductions of 0.217-0.303 against 0.11. The
+      overfit exception is not needed.
+    - The plan has 28 cells.
+  - **The GPU screen started at about 21:12**, with a cap of 150 GPU-minutes. ЕКБ and the Tashkent session were told.
   - Earlier (2026-12-05 about 19:25): the SPEC, its pass rule first, by `experimenter-maths` on `nt-408` (worktree
     `D:/Разобрать/nt/nt_exp_408`), with no GPU and no TensorFlow until the lead resumes it for the runs. Input
   from lr_range_v3 (NT-404): the range test cannot bound the indicator LR of today's configuration (F3), and one test's
@@ -7851,7 +7870,9 @@ changes).
 
 **The lr-range frozen check counts a metric's counter as a frozen variable: a sweep with a guard-zeroed step reads `frozen_moved`**
 
-- **status:** in-progress (2026-12-05 about 20:30): **implemented** with NT-404 point 3 on `nt-414` (code ecc3b4c6;
+- **status:** in-progress (2026-12-05 about 21:15): **qa-deep running** with NT-404 on `nt-404` 0ee8ad42, which merged
+  this branch. Test 9's deterministic GPU re-run on this code equals the stored run bit for bit (NT-404).
+  - (2026-12-05 about 20:30) **Implemented** with NT-404 point 3 on `nt-414` (code ecc3b4c6;
   head d4aa6024 adds logs only). `implementer-maths` used 544k tokens, 146 tool calls and about 62 minutes; logs are in
   `runs/impl_logs/nt-414/`. qa-deep follows in one call with NT-404's measurement and band file, after test 9's re-run on
   this code.
