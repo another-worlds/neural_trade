@@ -64,7 +64,8 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 - **NT-398, done** (D-084 experiment 3): no lead at 1- or 4-hour holds, stopped at stage 1 (merge 479bd06c, REPORT
   bab7cc12). Question L gets its third case.
 - **NT-369, implemented, every criterion claimed** (`nt-369` 773ed737, pushed): golden equal with the floor off
-  (466 of 466); the floor-on diff explained; fast 4165, census 34, stability 48. qa-deep follows NT-329's measurement.
+  (466 of 466); the floor-on diff explained; fast 4165, census 34, stability 48. qa-deep FAILED one number (the
+  stated noise bound holds only for bounded noise; Gaussian maxima reach 6.4); repair round 1 is running.
 - **Question M corrected:** the memory limit grows with the page file to 95-98 GB; it is not a fixed 80 GB.
 - **NT-365 and NT-381, done:** `qa` PASS on 7028fdcb (real child processes, real lock files); merged df05b41b; CI
   green on 64c3fb63.
@@ -147,8 +148,9 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
     morning of 2026-12-05: no `wsl --shutdown` without telling the other sessions; never close another session's
     PowerPoint or Word; one heavy Visum run at a time; a time window to ЕКБ before a long heavy run.
 - **Running** (at most two agents with TensorFlow at once, RUNBOOK):
-  - NT-369's qa-deep (NT-329's and NT-389's QA passed this morning);
-  - NT-337's implementer-maths (the recurring `val_loss` flake; from about 08:35);
+  - (NT-329's and NT-389's QA passed this morning; NT-369's qa-deep failed one number, see BACKLOG);
+  - NT-337's implementer-maths (the recurring `val_loss` flake; from about 08:30);
+  - NT-369's implementer-maths, repair round 1 (qa-deep failed one number: the stated noise bound);
   - next for the experimenter slot, once NT-369 merges: one stage-2 GPU screen of three arms (control,
     `window_sigma` for NT-107, the ratio floor for NT-395), its pass rule written first.
   - Finished this morning: NT-385's qa-deep; NT-388's and NT-398's experimenter-maths; NT-365's implementer and its

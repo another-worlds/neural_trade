@@ -5192,7 +5192,7 @@ changes).
 
 **`val_loss` takes one of two float32 values from process to process: fix the summation order of the validation total**
 
-- **status:** in-progress (2026-12-05 about 08:35): `implementer-maths` (Opus max) on `nt-337` from 86a43e8f, with the engine test under load added as criterion 4. Raised to P2 on 2026-12-05 by the lead because it recurs. Evidence 2026-12-05: the same test failed
+- **status:** in-progress (2026-12-05 about 08:30): `implementer-maths` (Opus max) on `nt-337` from 86a43e8f, with the engine test under load added as criterion 4. Raised to P2 on 2026-12-05 by the lead because it recurs. Evidence 2026-12-05: the same test failed
   once more in the slow suite at `-n 8` on df05b41b (the merge batch of NT-385 with NT-365; 1 failed, 105 passed; the
   index rows of the two trainings differ), and passed alone twice, with the preflight cache warm and with it empty
   (`NT_PREFLIGHT_CACHE` set to a fresh folder), so the cache is not the cause. Evidence 2026-12-04: `test_experiment_engine.py::test_a_real_scenario_trains_scores_and_resumes_through_the_cli` compares two trainings of one scenario. It failed once in the slow suite at -n 8 on fa61730e (`D:/Разобрать/nt/nt_qa/night_1204/slow_fa61730e.log`) and passed alone on 31c0c791 (`rerun_engine_test.log`); it passed in the slow suites on 03f3e033 and 5d45614d.
@@ -6460,7 +6460,21 @@ changes).
       moves (at most 1.41 bars); h1's interval width moves +0.07% with its coverage unchanged;
     - tier 2 on 9797955a, each heavy step behind the gate: fast suite 4165 passed, 1 skipped; census tests 34 passed;
       `-m stability` 48 passed; ruff clean; no memory-signature failure.
-  - **Next:** qa-deep, after NT-329's GPU measurement, which needs a quiet machine.
+  - **QA FAIL, round 1** (`qa-deep`, Opus high, 256k tokens, about 21 minutes; `D:/Разобрать/nt/nt_qa/nt369/`) on
+    773ed737, on one number of criterion 2:
+    - the stated bound "4 points under 1e-6 noise" is not a bound. With the implementer's own plants and only the noise
+      seed changed (200 seeds), the largest response exceeds 4 on 22%, 12.5% and 2% of seeds (max 4.72); QA's own
+      plants reach 6.38 (Williams %R). The Lipschitz form holds: under noise bounded at ±1e-6 every family stays at or
+      below 1.97 points;
+    - everything else passes on QA's own evidence: criterion 1 (the columns found independently, the numbers
+      reproduced exactly), the floor's maths below and above F, bit-identity, the 14-family claim, the view's units for
+      both normalisers, criterion 3 (golden equal at rtol 0; the floor-on record reproduced bit for bit);
+    - P3 notes, folded into the repair: RUNBOOK ~424 on the branch is stale; "flat value bit for bit" holds only at
+      input level 0 (%K and %R read 50 ± 0.12-0.24 at other levels); with the floor on, %K and %R respond more to noise
+      than the old relative snap (0.0125 -> 1.25 on reference windows).
+  - **Repair round 1** (2026-12-05 about 08:35, the same agent): restate the bound in its Lipschitz form for bounded
+    noise, a bound test that holds across many seeds, the flat-value wording and tolerance by level, the regression
+    noted, the RUNBOOK line fixed.
 - **priority / type / role:** P2 / bug / implementer-maths (indicator maths, D-077); QA: qa-deep
 - **area:** `src/neural_trade/models/layers/learnable_indicators.py`, `src/neural_trade/indicators/families.py`, tests
 - **depends on:** -
