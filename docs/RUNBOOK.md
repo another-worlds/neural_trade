@@ -1251,6 +1251,17 @@ codes 3221225477 (0xC0000005) or 3221225725 (0xC00000FD), `ResourceExhaustedErro
   `preflight.json` has `infrastructure_error: true` with `infrastructure_reason`. Under `block` the run stops with
   "preflight could not run before training: this is the MACHINE, not the config"; re-run it when memory is free. A
   screen row carries `preflight.infrastructure_error: true`.
+- What the checks that did finish found stays beside the machine's failure (NT-399): the findings of the other knob
+  shards, of the knobs a shard finished before one knob ran out of memory, and the maths' judgement when both maths
+  subprocesses finished. `census.kept_findings` counts them; none of it is cached. A real finding beside the machine's
+  failure still blocks, and the message counts the two apart: "preflight failed before training (2 violation(s) (1 of
+  them the machine, not the config))". `preflight.json` still says `infrastructure_error: true`, because the census
+  that would show any further finding is incomplete.
+- A run the machine stopped this way (`preflight.stopped_by_machine`) is not a result about its configuration: the
+  stability harness counts its case as NOT A VERDICT and writes no failing region for it (NT-400; it reads the run's
+  `preflight.json`, and `--retry-non-verdict` runs it again), and a screen resume does not count its row as done, runs
+  the trial again and lets the new row replace the old one in `merge_results` (NT-401; the old row stays in the
+  results file as written).
 - Any other subprocess failure (a timeout, an ordinary exception) stays a `census_error` and is not retried.
 - A census with a `census_error` or `infrastructure_error` is never cached, and such an entry is never served (entries
   cached before NT-365 included), so a past memory failure does not keep a configuration blocked.

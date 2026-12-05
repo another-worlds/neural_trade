@@ -1,0 +1,15 @@
+# The new NT-399/400/401 tests run with src/ reverted to origin/remediation/plan (fb7d0a18) and the tests of this branch.
+# Expected: every new test fails except the two controls (a retry that passes keeps only its own findings; a real-finding preflight block stays a verdict).
+                "mode": "block", "passed": False, "infrastructure_error": machine,
+FAILED tests/test_preflight_infra.py::test_an_ordinary_failure_beside_a_real_finding_keeps_the_finding_too
+FAILED tests/test_preflight_infra.py::test_the_maths_judged_beside_a_knob_shard_the_machine_killed_are_kept
+FAILED tests/test_screen.py::test_a_resume_reruns_a_trial_the_machine_blocked_and_its_new_row_replaces_the_old[machine]
+FAILED tests/test_preflight_infra.py::test_g2_a_real_finding_in_one_shard_is_kept_beside_a_persistent_crash_in_another
+FAILED tests/test_preflight_infra.py::test_g3_a_real_finding_beside_a_knob_killed_for_memory_in_one_shard_is_kept
+FAILED tests/test_screen.py::test_a_trial_the_machine_blocked_again_stays_not_done_and_a_real_block_is_done
+FAILED tests/test_screen.py::test_a_resume_reruns_a_trial_the_machine_blocked_and_its_new_row_replaces_the_old[machine_and_a_real_finding]
+FAILED tests/test_stability_harness.py::test_a_preflight_error_is_not_a_verdict_only_when_it_names_the_machine
+FAILED tests/test_stability_harness.py::test_a_configuration_case_the_preflights_census_could_not_run_is_not_a_verdict_and_writes_no_region[preflight_machine_quiet]
+FAILED tests/test_stability_harness.py::test_a_configuration_case_the_preflights_census_could_not_run_is_not_a_verdict_and_writes_no_region[preflight_machine]
+FAILED tests/test_stability_harness.py::test_a_configuration_case_the_preflights_census_could_not_run_is_not_a_verdict_and_writes_no_region[preflight_both]
+11 failed, 2 passed, 31 warnings in 19.86s
