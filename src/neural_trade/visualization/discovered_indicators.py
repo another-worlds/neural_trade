@@ -381,9 +381,9 @@ def input_price_unit(config, close_window, *, target_scale: Optional[float] = No
     if kind == "window_sigma":
         from neural_trade.data.scaling import window_sigma_dollars
 
-        steps = [float(h) for h in getattr(config, "HORIZON_STEPS")]
+        steps = [float(h) for h in config.HORIZON_STEPS]
         u, _ = window_sigma_dollars(np.asarray(close_window, dtype=np.float64).reshape(1, -1), sum(steps) / len(steps),
-                                    float(getattr(config, "WINDOW_SIGMA_FLOOR")) * scale)
+                                    float(config.WINDOW_SIGMA_FLOOR) * scale)
         return (float(u[0]), None) if np.isfinite(u[0]) and u[0] > 0 else (None, missing)
     return None, f"ratio floor {floor:g} not drawn ({kind} has no single price unit)"
 
