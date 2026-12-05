@@ -1,0 +1,60 @@
+{
+ "old": "runs/20261205T134925Z-05c64ec4-2a8032ff-lr-range-20210101T0000-s8",
+ "new": "test9_rerun/20261205T153044Z-b7df9a49-2a8032ff-lr-range-20210101T0000-s8",
+ "curve_rows": [
+  242,
+  242
+ ],
+ "curve_columns_compared": [
+  "group",
+  "step",
+  "lr",
+  "lr_main",
+  "lr_indicator",
+  "loss",
+  "smoothed",
+  "grad_norm_main",
+  "grad_norm_indicator",
+  "eval_loss",
+  "masked_train",
+  "masked_eval",
+  "ind_logit_move"
+ ],
+ "curve_differences": 0,
+ "problems": [],
+ "notes": [
+  "main frozen record, new: {\"group\": \"indicator\", \"unchanged\": true, \"n_variables\": 54, \"n_changed\": 0, \"max_abs_change\": 0.0, \"non_trainable_unchanged\": true, \"n_non_trainable\": 5, \"non_trainable_changed\": [], \"n_metric_variables\": 1, \"metric_variables\": [\"nonfinite_grad_steps/total:0\"], \"metric_variables_changed\": [\"nonfinite_grad_steps/total:0\"]}",
+  "indicator frozen record, new: {\"group\": \"main\", \"unchanged\": true, \"n_variables\": 108, \"n_changed\": 0, \"max_abs_change\": 0.0, \"non_trainable_unchanged\": true, \"n_non_trainable\": 5, \"non_trainable_changed\": [], \"n_metric_variables\": 1, \"metric_variables\": [\"nonfinite_grad_steps/total:0\"], \"metric_variables_changed\": []}"
+ ],
+ "new_main": {
+  "status": "ok",
+  "k_min": 76,
+  "lr_at_min": 0.00630957344480193,
+  "k_diverge": null,
+  "descent": 0.41312527779943475,
+  "rebound": 0.5766917028468957,
+  "band": {
+   "lower": 0.000630957344480193,
+   "lower_k": 76,
+   "lower_censored": false,
+   "upper": 0.3333333333333333,
+   "upper_k": null,
+   "upper_censored": true
+  },
+  "frozen_group_unchanged": true
+ },
+ "old_main": {
+  "status": "frozen_moved",
+  "k_min": 76,
+  "band": {
+   "lower": null,
+   "lower_k": null,
+   "lower_censored": false,
+   "upper": null,
+   "upper_k": null,
+   "upper_censored": false
+  },
+  "frozen_group_unchanged": false
+ },
+ "pass": true
+}

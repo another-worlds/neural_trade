@@ -1,0 +1,179 @@
+{
+  "kind": "lr_range",
+  "version": 1,
+  "spec": "runs/experiments/lr_range_v3/SPEC.md",
+  "spec_sha256": "b02a71580140d5a4efca7a2c9f7ee55fd9fce7e2436f635b9568bf64053046da",
+  "run_id": "20261205T153044Z-b7df9a49-2a8032ff-lr-range-20210101T0000-s8",
+  "config_label": "configs/default.yaml",
+  "identity": "7dce833ad9a3a9b5",
+  "layout": {
+    "name": "screen",
+    "N_FOLDS": 2,
+    "VAL_FRACTION": 0.1,
+    "CAL_FRACTION": 0.1,
+    "MAX_SEQUENCE_COUNT": 4500,
+    "FOLD_INDEX": -2,
+    "FOLD_LAYOUT": "tscv",
+    "DATA_END": "2021-01-01T00:00:00",
+    "CSV_PATH": "Bitcoin_BTCUSDT.csv",
+    "n_train": 360,
+    "batch": 256
+  },
+  "seed": 8,
+  "calibrated": true,
+  "sweep": {
+    "lr_lo": 1e-06,
+    "lr_hi": 1.0,
+    "steps_per_decade": 20,
+    "beta": 0.9,
+    "diverge_rise": 3.0,
+    "min_descent": 0.01,
+    "lower_divisor": 10.0,
+    "upper_divisor": 3.0,
+    "other_group": "frozen",
+    "curve": "eval",
+    "deterministic_gru": true
+  },
+  "configured": {
+    "lr_main": 0.001,
+    "lr_indicator": 0.005,
+    "INDICATOR_LR_MULT": 5.0,
+    "GRAD_CLIP_NORM": 20.0,
+    "BATCH_SIZE": 256
+  },
+  "groups": {
+    "main": {
+      "steps": 121,
+      "steps_planned": 121,
+      "lr_first": 1e-06,
+      "lr_last": 1.0,
+      "loss_first": 8.622811317443848,
+      "eval_loss_first": 8.210302352905273,
+      "masked_eval_first": 0,
+      "k_diverge": null,
+      "lr_diverge": null,
+      "diverged_on": null,
+      "k_min": 76,
+      "lr_at_min": 0.00630957344480193,
+      "smoothed_min": 4.81841891254393,
+      "descent": 0.41312527779943475,
+      "rebound": 0.5766917028468957,
+      "status": "ok",
+      "lr_steepest": 0.0031622776601683794,
+      "band": {
+        "lower": 0.000630957344480193,
+        "lower_k": 76,
+        "lower_censored": false,
+        "upper": 0.3333333333333333,
+        "upper_k": null,
+        "upper_censored": true
+      },
+      "seconds": 132.35217690002173,
+      "sec_per_step": 0.4910764999804087,
+      "fixed_lr_main": null,
+      "fixed_lr_indicator": 0.0,
+      "sec_per_eval": 0.23398925000219606,
+      "ind_logit_move_at_min": 0.0,
+      "k_configured_indicator": 74,
+      "ind_logit_move_at_configured": 0.0,
+      "frozen_group_unchanged": true,
+      "frozen_check": {
+        "group": "indicator",
+        "unchanged": true,
+        "n_variables": 54,
+        "n_changed": 0,
+        "max_abs_change": 0.0,
+        "changed": [],
+        "non_trainable_unchanged": true,
+        "n_non_trainable": 5,
+        "non_trainable_changed": [],
+        "swept_max_abs_change": 6.445346713066101,
+        "n_metric_variables": 1,
+        "metric_variables": [
+          "nonfinite_grad_steps/total:0"
+        ],
+        "metric_variables_changed": [
+          "nonfinite_grad_steps/total:0"
+        ]
+      }
+    },
+    "indicator": {
+      "steps": 121,
+      "steps_planned": 121,
+      "lr_first": 1e-06,
+      "lr_last": 1.0,
+      "loss_first": 8.622811317443848,
+      "eval_loss_first": 8.215134620666504,
+      "masked_eval_first": 0,
+      "k_diverge": null,
+      "lr_diverge": null,
+      "diverged_on": null,
+      "k_min": 120,
+      "lr_at_min": 1.0,
+      "smoothed_min": 7.508471612769386,
+      "descent": 0.08601965038033496,
+      "rebound": 0.0,
+      "status": "min_at_end",
+      "lr_steepest": 0.08912509381337459,
+      "band": {
+        "lower": null,
+        "lower_k": null,
+        "lower_censored": true,
+        "upper": 0.3333333333333333,
+        "upper_k": null,
+        "upper_censored": true
+      },
+      "seconds": 92.0524027000065,
+      "sec_per_step": 0.4890884999767877,
+      "fixed_lr_main": 0.0,
+      "fixed_lr_indicator": null,
+      "sec_per_eval": 0.236757300037425,
+      "ind_logit_move_at_min": 2.9116358757019043,
+      "k_configured_indicator": 74,
+      "ind_logit_move_at_configured": 0.04403567314147949,
+      "frozen_group_unchanged": true,
+      "frozen_check": {
+        "group": "main",
+        "unchanged": true,
+        "n_variables": 108,
+        "n_changed": 0,
+        "max_abs_change": 0.0,
+        "changed": [],
+        "non_trainable_unchanged": true,
+        "n_non_trainable": 5,
+        "non_trainable_changed": [],
+        "swept_max_abs_change": 2.9116357564926147,
+        "n_metric_variables": 1,
+        "metric_variables": [
+          "nonfinite_grad_steps/total:0"
+        ],
+        "metric_variables_changed": []
+      }
+    }
+  },
+  "timing": {
+    "load_s": 6.3306084999931045,
+    "prep_s": 0.6341556999832392,
+    "build_s": 5.652414900017902,
+    "calib_s": 2.9298269000137225,
+    "preflight_s": 41.8662037999602,
+    "first_step_s": 31.11981849995209,
+    "trace_s": 30.629287699935958,
+    "sec_per_step": 0.49053080001613125,
+    "sweep_s": {
+      "main": 132.35217690002173,
+      "indicator": 92.0524027000065
+    },
+    "first_eval_s": 10.14564490003977,
+    "sec_per_eval": 0.2366710999631323,
+    "eval_trace_s": 9.908973800076637,
+    "gpu_part_s": 232.98682140005985,
+    "total_s": 290.3527027000091
+  },
+  "preflight": {
+    "passed": true,
+    "warnings": 0,
+    "census": "done",
+    "lr_band": "no_band_measured"
+  }
+}
