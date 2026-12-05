@@ -1,7 +1,7 @@
 # Status
 
-_Rewritten at the end of every session by the `/handoff` skill. Last update: 2026-12-04 evening (the day after the night
-of D-080; paused at 18:50 for the owner's Visum run, see "In progress / blocked")._
+_Rewritten at the end of every session by the `/handoff` skill. Last update: 2026-12-05 05:30 (the pause of 2026-12-04
+18:50 for the owner's Visum run ended at 05:17; three agents resumed, see "In progress / blocked")._
 
 ## Where things stand
 
@@ -17,7 +17,7 @@ of D-080; paused at 18:50 for the owner's Visum run, see "In progress / blocked"
 - **Money (D-084, experiment 1, `runs/experiments/vol_sizing_s1/`):** the default strategy trades 46 times a day with a
   gross edge of 0.48 bps per round trip; at 10 bps per side it loses about half its equity per 10-day block (question
   L). Sizing by predicted volatility cuts risk 7-10% per unit of exposure but does not pay off, and the network's sigma
-  is worse than HAR's for it. Experiment 2 (NT-388, fewer trades on large predicted moves) is paused mid-run.
+  is worse than HAR's for it. Experiment 2 (NT-388, fewer trades on large predicted moves) resumed at 05:30 on 2026-12-05.
 - **Model quality:** the default network is the hygiene bundle (D-073). Its direction is level with a
   13-feature logistic on the same bars, not above it; its variance head loses to HAR and rv_gauss (NT-309). New
   tonight, behind a switch (default unchanged): `WINDOW_NORMALIZER: window_sigma` (NT-107). It removes the input scale
@@ -36,8 +36,8 @@ of D-080; paused at 18:50 for the owner's Visum run, see "In progress / blocked"
   per training step with every number bit-identical; its timing, and NT-336's, need question G.
 - **Known defects:**
   - dollar units without the switch (NT-107's A/B);
-  - the indicator layer amplifies 1e-6 input noise on two channels (NT-369, paused mid-work);
-  - after a masked step, `contrib_*` and `probe_*` epoch means are NaN (NT-385, implemented, its QA paused), and so are
+  - the indicator layer amplifies 1e-6 input noise on two channels (NT-369, in work again since 05:30);
+  - after a masked step, `contrib_*` and `probe_*` epoch means are NaN (NT-385, implemented, its QA resumed), and so are
     `crps_h*` and `soft_ece_h*` (NT-387);
   - `val_loss` flips 2 float32 ULP between processes (NT-337).
 - **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070), in deterministic
@@ -52,7 +52,7 @@ of D-080; paused at 18:50 for the owner's Visum run, see "In progress / blocked"
   ops per training step; its GPU timing waits for question G).
 - **The owner:** confirmed the direction and asked for fast, bold and realistic experiments with a material payoff
   (D-084, with a note: the foundation keeps its full scope); `docs/qa/2026-12-04-status-feedback.md`.
-- **Experiments (D-084):** experiment 1, `vol_sizing_s1`, is done (see "Money" above); experiment 2, NT-388, is paused.
+- **Experiments (D-084):** experiment 1, `vol_sizing_s1`, is done (see "Money" above); experiment 2, NT-388, was paused at 18:50 and resumed on 2026-12-05.
 - **Decisions:** D-083, D-084. **Asked:** question L.
 - **Filed:** NT-374 to NT-388. **GPU:** NT-370 2.81 GPU-h.
 - **Machine:** at 18:50 four agents at once filled C: through the page file; the lead stopped them (RUNBOOK "Traps on
@@ -93,29 +93,23 @@ of D-080; paused at 18:50 for the owner's Visum run, see "In progress / blocked"
 
 ## In progress / blocked
 
-- **Paused for the night (2026-12-04, 18:50):**
-  - Four agents at once took the machine's memory to its limit, and C: fell to 0.24 GB free through the page file
-    (RUNBOOK "Traps on this machine"). The lead stopped them and killed their processes.
-  - The owner asked the Tashkent session for a Visum run tonight (the 2045 model). It started at 22:01 and stopped
-    itself at 01:12, at iteration 344 of 500 of its last assignment: memory reached 89 GB and C: fell to 0.9 GB free
-    (question M). Attempt 2 started at 01:21 with a lighter scheme (70-80 GB, its estimate); the machine is busy until
-    about 06:30. Its guard stops it if C: falls below 1.5 GB or free memory below 3 GB. That session reports when the
-    run ends; nothing heavy of ours starts before that (its request). None of our processes runs (checked after
-    01:21: no Python of the `nt` env).
-  - D-085 (owner): our runs stay stopped; only architecture work or minimal CPU. If the Visum run fails to start for
-    memory, the owner decides then whether to free more.
-  - The ЕКБ session asked every session, at the owner's request, until the morning of 2026-12-05 (the lead agreed):
-    - no `wsl --shutdown` without telling the other sessions;
-    - never close another session's PowerPoint or Word;
-    - one heavy Visum run on the machine at a time;
-    - before a long heavy run tonight (CPU, memory, WSL), write ЕКБ the time window (`SendMessage` to `ЕКБ`).
-  - To resume, by `SendMessage` to the same agent (its context is kept):
-    - NT-369's implementer;
-    - NT-365 and NT-381's implementer;
-    - NT-385's qa-deep;
-    - NT-388's experimenter.
-    Each item's BACKLOG line says what is committed and what is in progress.
-- **Running at handoff:** none (paused, above).
+- **The pause of 2026-12-04 18:50 ended on 2026-12-05 at 05:17** (D-085, reading 4):
+  - At 18:50 four agents at once took the machine's memory to its limit, and C: fell to 0.24 GB free through the page
+    file (RUNBOOK "Traps on this machine"). The lead stopped them and killed their processes.
+  - The Tashkent session's Visum run (the 2045 model, at the owner's request) ended at 05:17. Its morning scenario is
+    computed. Its evening scenario stopped itself twice for memory, at 01:12 at 89 GB and at 04:26 at 94 GB, both times
+    with C: down to 0.9 GB free. It stays blocked until the owner answers question M or frees memory (D-085).
+  - At 05:22 the machine had commit 29.1 of 80.3 GB, 14.8 GB free on C: and 50.8 GB on D:, and none of our processes.
+  - The Tashkent session now runs only light work (Python and WSL, a few GB). Before anything heavy it tells us and
+    ЕКБ, and we stop our agents if asked (their work is kept).
+  - ЕКБ accepted our window, 05:30 to about 11:00 (an estimate), and has no heavy run queued. Its rules hold until the
+    morning of 2026-12-05: no `wsl --shutdown` without telling the other sessions; never close another session's
+    PowerPoint or Word; one heavy Visum run at a time; a time window to ЕКБ before a long heavy run.
+- **Running (resumed at 05:30 by `SendMessage`, contexts kept; at most two agents with TensorFlow, RUNBOOK):**
+  - NT-385's qa-deep (TensorFlow: the fast suite);
+  - NT-369's implementer-maths (TensorFlow: targeted tests only while another full suite runs);
+  - NT-388's experimenter (the CPU screen on stored predictions, under about 4 GB, no TensorFlow).
+  - Waiting for a TensorFlow slot: NT-365 and NT-381's implementer. Each item's BACKLOG line says what is committed.
 - **Merged at the end of the night; CI is green on them (the CI line above):**
   - NT-354 (done): the probe trains on the GPU. It took two repairs, after a determinism kernel and then GPU memory; criterion
     5 passes on the GPU.
@@ -140,16 +134,20 @@ The hub's «Вопросы» tab shows these in Russian (D-077). Its build check
 
 Live (they block current work):
 
-- **M** (2026-12-05) A page file on D: (D-085: "the owner decides whether to free more"). The Tashkent Visum run
-  stopped itself at 01:12, when the machine's memory reached 89 GB and the page file had filled C: down to 0.9 GB free;
-  it restarted at 01:21 with a lighter scheme. Our incident at 18:50 had the same cause. The memory limit is about
-  80 GB: 64 GB of RAM plus a page file that can grow only into the 15 GB free on C:. D: is a partition of the same
-  NVMe SSD with 68 GB free, so a page file there is as fast. Only the owner changes the machine's settings
-  (OPERATING_MODEL "Escalate to the owner"); Windows may ask for a restart, so not while a Visum run is going.
-  - (a) add a fixed 32 GB page file on D: and fix C:'s at its present 16 GB: the limit grows to about 112 GB, and
-    paging no longer fills C: (recommended);
+- **M** (2026-12-05) A page file on D: (D-085: "the owner decides whether to free more"). The Tashkent Visum run's
+  evening scenario stopped itself twice for memory, at 01:12 at 89 GB and at 04:26 at 94 GB, both times with the page
+  file filling C: down to 0.9 GB free. Our incident at 18:50 had the same cause (85 GB). Correction (2026-12-05, the
+  question as first asked said "about 80 GB"): the limit is not fixed. It is 64 GB of RAM plus the page file: 80 GB at
+  the page file's present 16 GB, and 95-98 GB once the page file has grown into all of C:'s free space, which is where
+  both attempts stopped. D: is a partition of the same NVMe SSD, with 51 GB free at 05:22, so a page file there is as
+  fast. Only the owner changes the machine's settings (OPERATING_MODEL "Escalate to the owner"). Windows may ask for a
+  restart; the Tashkent session asks to agree its time.
+  - (a) add a fixed 32 GB page file on D: and fix C:'s at its present 16 GB: the limit becomes about 112 GB, 18 GB
+    above where the evening scenario stopped (whether that is enough is not known), and paging no longer fills C:
+    (recommended);
   - (b) add the 32 GB page file on D: and keep C:'s growing as now;
-  - (c) leave it: the two-agent rule (RUNBOOK) and the other sessions' guards stay the protection.
+  - (c) leave it: the evening scenario stays blocked, and the two-agent rule (RUNBOOK) and the other sessions' guards
+    stay the protection.
 - **L** (2026-12-04) Trading costs in the yardstick (D-044 against D-084). vol_sizing_s1 found that the default
   strategy's gross edge is 0.48 bps per round trip at 46 trades a day. At cost 0 its net Sharpe is +2.34; at 10 bps
   per side it loses about half its equity in each 10-day block. So ranking at cost 0 (D-044) rewards trading that

@@ -1,6 +1,6 @@
 {
  "meta": {
-  "sha": "821e9a2e",
+  "sha": "cb1c9c40",
   "date": "2026-12-05",
   "generator": "docs/hub/model.py",
   "sources": {
@@ -84,12 +84,12 @@
    "state": "live",
    "asked": "2026-12-05",
    "title": "Файл подкачки на диске D:",
-   "text": "Ночной расчёт Visum Ташкента остановился сам, когда память машины дошла до 89 ГБ, а файл подкачки почти заполнил диск C:. Наша вечерняя авария была по той же причине. Предел памяти сейчас около 80 ГБ: оперативная память плюс файл подкачки, который может расти только на C:. Диск D: — часть того же быстрого диска, на нём свободно 68 ГБ, поэтому подкачка там не медленнее. Настройки машины меняете только вы; Windows может попросить перезагрузку, поэтому не во время расчёта Visum.",
-   "blocks": "сколько наших агентов работает одновременно, и тяжёлые расчёты Visum",
+   "text": "Вечерний сценарий расчёта Visum Ташкента дважды остановился сам из-за памяти: на 89 и на 94 ГБ, оба раза файл подкачки почти заполнил диск C:. Наша вечерняя авария была по той же причине. Поправка к первой версии вопроса: предел памяти не постоянные 80 ГБ, а оперативная память плюс подкачка — до 95–98 ГБ, когда подкачка займёт всё свободное место на C:. Там обе попытки и остановились. Диск D: — часть того же быстрого диска, на нём свободно 51 ГБ. Настройки машины меняете только вы; Windows может попросить перезагрузку, её время Ташкент просит согласовать.",
+   "blocks": "сколько наших агентов работает одновременно, и вечерний сценарий Visum Ташкента",
    "options": [
     {
      "key": "a",
-     "text": "Добавить на D: файл подкачки 32 ГБ, а на C: закрепить нынешний размер: предел вырастет примерно до 112 ГБ, и подкачка больше не заполнит C:.",
+     "text": "Добавить на D: файл подкачки 32 ГБ, а на C: закрепить нынешние 16 ГБ: предел станет около 112 ГБ, на 18 ГБ выше точки, где остановился вечерний сценарий (хватит ли этого, неизвестно), и подкачка больше не заполнит C:.",
      "rec": true
     },
     {
@@ -99,7 +99,7 @@
     },
     {
      "key": "c",
-     "text": "Оставить как есть: защищают правило двух агентов и защиты других сессий.",
+     "text": "Оставить как есть: вечерний сценарий Ташкента остаётся заблокированным; защищают правило двух агентов и защиты других сессий.",
      "rec": false
     }
    ],
@@ -2197,7 +2197,7 @@
    "impact": 2,
    "owner_role": "implementer",
    "response": "задача NT-107 (in-progress)",
-   "review": "2026-12-04",
+   "review": "2026-12-05",
    "items": [
     "NT-107"
    ],
@@ -2206,19 +2206,19 @@
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise on two channels (NT-369, paused mid-work); - after a masked step, `contrib_*` and `probe_*` epoch means are NaN (NT-385, implemented, its QA paused), and so are `crps_h*` and `soft_ece_h*` (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337)."
+    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise on two channels (NT-369, in work again since 05:30); - after a masked step, `contrib_*` and `probe_*` epoch means are NaN (NT-385, implemented, its QA resumed), and so are `crps_h*` and `soft_ece_h*` (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337)."
    },
    "rule": "known defect"
   },
   {
    "id": "issue:NT-369",
    "kind": "issue",
-   "title": "- the indicator layer amplifies 1e-6 input noise on two channels (NT-369, paused mid-work)",
+   "title": "- the indicator layer amplifies 1e-6 input noise on two channels (NT-369, in work again since 05:30)",
    "likelihood": 3,
    "impact": 2,
    "owner_role": "implementer-maths",
    "response": "задача NT-369 (in-progress)",
-   "review": "2026-12-04",
+   "review": "2026-12-05",
    "items": [
     "NT-369"
    ],
@@ -2227,19 +2227,19 @@
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise on two channels (NT-369, paused mid-work); - after a masked step, `contrib_*` and `probe_*` epoch means are NaN (NT-385, implemented, its QA paused), and so are `crps_h*` and `soft_ece_h*` (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337)."
+    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise on two channels (NT-369, in work again since 05:30); - after a masked step, `contrib_*` and `probe_*` epoch means are NaN (NT-385, implemented, its QA resumed), and so are `crps_h*` and `soft_ece_h*` (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337)."
    },
    "rule": "known defect"
   },
   {
    "id": "issue:NT-385",
    "kind": "issue",
-   "title": "- after a masked step, `contrib_*` and `probe_*` epoch means are NaN (NT-385, implemented, its QA paused), and so are `crps_h*` and `soft_ece_h*` (NT-387)",
+   "title": "- after a masked step, `contrib_*` and `probe_*` epoch means are NaN (NT-385, implemented, its QA resumed), and so are `crps_h*` and `soft_ece_h*` (NT-387)",
    "likelihood": 3,
    "impact": 2,
    "owner_role": "implementer-maths",
    "response": "задача NT-385 (in-progress); задача NT-387 (todo)",
-   "review": "2026-12-04",
+   "review": "2026-12-05",
    "items": [
     "NT-385",
     "NT-387"
@@ -2249,7 +2249,7 @@
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise on two channels (NT-369, paused mid-work); - after a masked step, `contrib_*` and `probe_*` epoch means are NaN (NT-385, implemented, its QA paused), and so are `crps_h*` and `soft_ece_h*` (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337)."
+    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise on two channels (NT-369, in work again since 05:30); - after a masked step, `contrib_*` and `probe_*` epoch means are NaN (NT-385, implemented, its QA resumed), and so are `crps_h*` and `soft_ece_h*` (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337)."
    },
    "rule": "known defect"
   },
@@ -2261,7 +2261,7 @@
    "impact": 1,
    "owner_role": "implementer",
    "response": "задача NT-337 (todo)",
-   "review": "2026-12-04",
+   "review": "2026-12-05",
    "items": [
     "NT-337"
    ],
@@ -2270,7 +2270,7 @@
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise on two channels (NT-369, paused mid-work); - after a masked step, `contrib_*` and `probe_*` epoch means are NaN (NT-385, implemented, its QA paused), and so are `crps_h*` and `soft_ece_h*` (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337)."
+    "quote": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise on two channels (NT-369, in work again since 05:30); - after a masked step, `contrib_*` and `probe_*` epoch means are NaN (NT-385, implemented, its QA resumed), and so are `crps_h*` and `soft_ece_h*` (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337)."
    },
    "rule": "known defect"
   },
@@ -2282,7 +2282,7 @@
    "impact": 3,
    "owner_role": "lead",
    "response": "задача NT-051 (blocked)",
-   "review": "2026-12-04",
+   "review": "2026-12-05",
    "items": [
     "NT-051"
    ],
@@ -2303,7 +2303,7 @@
    "impact": 3,
    "owner_role": "lead",
    "response": "задача NT-326 (blocked)",
-   "review": "2026-12-04",
+   "review": "2026-12-05",
    "items": [
     "NT-326"
    ],
@@ -2324,7 +2324,7 @@
    "impact": 1,
    "owner_role": "lead",
    "response": "задача NT-335 (blocked)",
-   "review": "2026-12-04",
+   "review": "2026-12-05",
    "items": [
     "NT-335"
    ],
@@ -2345,7 +2345,7 @@
    "impact": 3,
    "owner_role": "lead",
    "response": "задача NT-336 (blocked)",
-   "review": "2026-12-04",
+   "review": "2026-12-05",
    "items": [
     "NT-336"
    ],
@@ -2366,7 +2366,7 @@
    "impact": 3,
    "owner_role": "owner",
    "response": "вопрос B; задача NT-308 (todo)",
-   "review": "2026-12-04",
+   "review": "2026-12-05",
    "items": [
     "NT-308"
    ],
@@ -4009,7 +4009,7 @@
   "health": {
    "ci": "- **CI:** green on 82926fbc (run 47338194775), with NT-338 and NT-373 merged; green on aff1649f (run 47322866675), with NT-370 merged. Since NT-374 the tests run in five shards: 10.7-17.3 minutes against 31-57 before. CI on 31c0c791 failed (run 47251816719): the hub model could not parse this line; 8aa28df9 fixed it.",
    "speed": "- **Speed (D-018):** the step was 4.7% slower than on 2026-10-04 (NT-336). NT-355, merged, removes 586 of 23,323 ops per training step with every number bit-identical; its timing, and NT-336's, need question G.",
-   "defects": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise on two channels (NT-369, paused mid-work); - after a masked step, `contrib_*` and `probe_*` epoch means are NaN (NT-385, implemented, its QA paused), and so are `crps_h*` and `soft_ece_h*` (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337).",
+   "defects": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise on two channels (NT-369, in work again since 05:30); - after a masked step, `contrib_*` and `probe_*` epoch means are NaN (NT-385, implemented, its QA resumed), and so are `crps_h*` and `soft_ece_h*` (NT-387); - `val_loss` flips 2 float32 ULP between processes (NT-337).",
    "data": "- **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070), in deterministic mode (D-082).",
    "quality": "- **Model quality:** the default network is the hygiene bundle (D-073). Its direction is level with a 13-feature logistic on the same bars, not above it; its variance head loses to HAR and rv_gauss (NT-309). New tonight, behind a switch (default unchanged): `WINDOW_NORMALIZER: window_sigma` (NT-107). It removes the input scale shift that acc_recheck C1 blamed for the variance head's under-dispersion: test/train input std went from 1.46-2.62 to 0.88-0.94. Its A/B is still to come."
   },
@@ -4025,6 +4025,6 @@
    "role": "implementer",
    "priority": "P3"
   },
-  "status_date": "2026-12-04"
+  "status_date": "2026-12-05"
  }
 }
