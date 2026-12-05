@@ -435,7 +435,7 @@ changes).
 | [NT-403](#nt-403) | P2 | bug | implementer-maths | todo | The discovered-indicators view draws ADX, DMI, MFI and OBV with the soft gates' sharpness in the wrong units |
 | [NT-404](#nt-404) | P2 | research | experimenter-maths | in-progress | lr_range_v3: an indicator sweep with the main group frozen and a noise rule, before any LR band warns (D-086) |
 | [NT-405](#nt-405) | P3 | polish | implementer | todo | The hub's experiment cards: follow-ups from NT-389's QA (P3) |
-| [NT-406](#nt-406) | P3 | polish | implementer | in-progress | NT-369's bound wording: state the float32 term at a non-zero input level (P3) |
+| [NT-406](#nt-406) | P3 | polish | implementer | done | NT-369's bound wording: state the float32 term at a non-zero input level (P3) |
 | [NT-407](#nt-407) | P2 | feature | implementer-maths | todo | lr-range: the other group frozen, an inference-mode curve and the v3 band rule; a band identity that survives new Config fields (NT-404's code) |
 
 ## Items
@@ -7430,7 +7430,8 @@ changes).
   edits itself"). The float32 term now stands beside each bound in RUNBOOK ("Flat values", "The bound"), the "ratio
   floor" comment in `indicators/base.py` and the `_position_in_range` docstring. No behaviour change: both source
   files' ASTs, docstrings aside, equal HEAD's (the lead's check), and ruff is clean. Commit 8027e1e2; the lead's fast
-  suite on it: 4254 passed, 1 skipped. Lead-verified (D-060) once CI passes on the pushed head.
+  suite on it: 4254 passed, 1 skipped. **CI green on 80c41202** (run 47485567829), which holds 8027e1e2: **done**,
+  lead-verified (D-060).
 - **priority / type / role:** P3 / polish / implementer
 - **area:** `docs/RUNBOOK.md` ("The bound", "Flat values"), the "ratio floor" comment in
   `src/neural_trade/indicators/base.py`, the `_position_in_range` docstring in

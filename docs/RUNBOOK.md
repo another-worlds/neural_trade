@@ -118,6 +118,12 @@ annotation (NT-001), readable at `curl -s https://api.github.com/repos/another-w
 (the job id from the jobs call above).
 Wait at most 30 minutes for a run (OPERATING_MODEL, definition of done).
 
+**A push cancels the running run (trap, 2026-12-05).** The workflow has `concurrency: cancel-in-progress` per branch,
+and its `paths-ignore` covers `docs/*.md`, `runs/**` and `*.md` but not `docs/hub/**`. A push that changes only the
+hub's data (`content.py`, `data/model.json`, `out/hub.html`) therefore starts a new run and cancels the one still
+going on the previous head (68fb1095's run, cancelled by 80c41202's). The newer run covers both, but the wait starts
+again. Batch hub commits with the next code push, or push them after the run finishes.
+
 Open pull requests (remote sessions open them into `remediation/plan`; D-033):
 `curl -s "https://api.github.com/repos/another-worlds/neural_trade/pulls?state=open&per_page=20" | $PY -c "import json,sys; [print(p['number'], p['head']['ref'], p['head']['sha'][:7], '->', p['base']['ref'], p['title'][:80]) for p in json.load(sys.stdin)]"`.
 

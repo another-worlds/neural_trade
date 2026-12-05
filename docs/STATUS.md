@@ -7,8 +7,8 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 
 - **Branch** `remediation/plan` (master untouched at 7002a71; D-054). **Working copy `D:/Разобрать/nt/neural_trade`**: the
   editable install points at the deleted `D:/nt` path, so every command sets `PYTHONPATH=<checkout>/src` (question A).
-- **CI:** green on 4d604034 (run 47481572602), with NT-369 merged; green on 9acca705 (run 47473377930), with NT-329
-  and NT-389 merged.
+- **CI:** green on 80c41202 (run 47485567829), with NT-406 and NT-404's SPEC; green on 4d604034 (run 47481572602),
+  with NT-369 merged. 68fb1095's run was cancelled by the next push (RUNBOOK "CI").
 - **The merge batch's suites on 27121459** (NT-369): census 34 passed; fast 4252 passed, 1 skipped; slow 106 passed
   (NT-337's flake did not recur); `-m stability` 49 passed; ruff clean. The lead's fast suite on 8027e1e2 (NT-406):
   4254 passed, 1 skipped.
