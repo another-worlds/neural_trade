@@ -1,0 +1,38 @@
+head 264025e14aa25bb721f4b0b9360f12b84ce5e597
+gate: open 08:45:25 commit 26,2 GB, C: 14,4 GB free, pytest -n 8: 0 | open 08:45:55 commit 26,2 GB, C: 14,4 GB free, pytest -n 8: 0
+start 08:45:55
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 44%]
+........................................................................ [ 89%]
+.................                                                        [100%]
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 8 durations =============================
+9.97s call     tests/test_viz_indicators.py::test_a_run_with_the_ratio_floor_is_drawn_with_its_floored_channels_nt369
+5.54s call     tests/test_viz_indicators.py::test_registered_families_are_drawn_and_atr_matches_the_layer
+4.08s call     tests/test_experiment_engine.py::test_a_stopped_scenario_resumes_without_rerunning_and_matches_an_uninterrupted_run
+3.66s call     tests/test_experiment_engine.py::test_the_cli_plans_runs_resumes_and_reindexes_a_scenario
+3.40s setup    tests/test_experiment_engine.py::test_every_run_is_scored_on_its_out_of_sample_block_as_dev_or_test_with_the_leaderboard_numbers
+3.04s call     tests/test_indicator_report.py::test_the_report_figures_hold_every_default_family_and_instance
+2.88s call     tests/test_experiment_engine.py::test_an_interrupted_cell_is_kept_indexed_incomplete_and_trained_again
+2.45s call     tests/test_indicator_ratio_floor.py::test_the_floor_bounds_every_channels_response_to_bounded_noise[flat_window]
+161 passed, 5 warnings in 30.56s
+changed files: 13 (against 773ed737)
+  tests/registries/test_indicators_ohlcv.py
+  tests/test_experiment_engine.py
+  tests/test_indicator_ratio_floor.py
+  tests/test_indicator_report.py
+  tests/test_viz_indicators.py
+5 test file(s) selected
+end 08:46:27 exit 0
