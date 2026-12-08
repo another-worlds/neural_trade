@@ -1,0 +1,45 @@
+# monitor_v5 (NT-356): one cell of configs/scenarios/monitor_v5_ho_h2.yaml, written by make_cell_specs.py.
+# Only base_config (absolute), variants, folds and seeds differ from the scenario file.
+schema_version: 1
+name: monitor_v5_ho_h2
+description: 'NT-356 held out: the default network, probe on (PROBE_EVERY 50), Binance
+  timed layout, grid H2 folds -10..-6, seed 12.'
+base_config: D:/Разобрать/nt/nt_exp_356/configs/default.yaml
+overrides:
+  CSV_PATH: D:/Разобрать/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv
+  FOLD_LAYOUT: timed
+  TRAIN_MINUTES: 43200
+  VAL_MINUTES: 30000
+  CAL_MINUTES: 30000
+  TEST_MINUTES: 14851
+  FOLD_STARTS:
+  - '2025-11-01T20:32:00'
+  - '2025-12-02T19:05:00'
+  - '2026-01-02T17:38:00'
+  - '2026-02-02T16:11:00'
+  - '2026-03-05T14:44:00'
+  - '2026-04-05T13:17:00'
+  - '2026-05-06T11:50:00'
+  - '2026-06-06T10:23:00'
+  - '2026-07-07T08:56:00'
+  - '2026-07-22T20:12:00'
+  N_FOLDS: 10
+  SHUFFLE_BUFFER: 0
+  BATCH_SIZE: 1024
+  EPOCHS: 14
+  MONITOR_MODE: soft
+  PROBE_GRADIENTS: true
+  PROBE_EVERY: 50
+variants:
+  probe: {}
+folds:
+- -6
+seeds:
+- 12
+strategy:
+  name: calibrated_quantile
+  params: {}
+backtest: {}
+run:
+  calibrate: true
+  save_artifacts: false

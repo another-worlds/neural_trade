@@ -1,0 +1,237 @@
+{
+ "spec": "71a9fec7",
+ "v5": "configs/monitor_thresholds_v5.yaml",
+ "sha256_lf": "44707b23e527cf75276925a2bf7a671f3a58a67eea61c7ea73452491ebdcafcc",
+ "rules": {
+  "grad_share_low": {
+   "detector": "grad_share_low",
+   "op": "lt",
+   "W": 12,
+   "k": -1,
+   "reaches_alpha": false,
+   "order_statistic": 0.003635681699961424,
+   "structural_bound": 0.01,
+   "binds": "order statistic",
+   "threshold_unrounded": 0.003635681699961424,
+   "threshold": 0.003635,
+   "stated_budget": 0.07692307692307693,
+   "beta_5_95": [
+    0.004265318777560665,
+    0.22092219194555582
+   ],
+   "most_extreme_window": [
+    "A:-3"
+   ]
+  },
+  "grad_share_high": {
+   "detector": "grad_share_high",
+   "op": "gt",
+   "W": 12,
+   "k": -1,
+   "reaches_alpha": false,
+   "order_statistic": 0.47375744581222534,
+   "structural_bound": 0.5,
+   "binds": "structural bound",
+   "threshold_unrounded": 0.5,
+   "threshold": 0.5,
+   "stated_budget": 0.07692307692307693,
+   "beta_5_95": [
+    0.004265318777560665,
+    0.22092219194555582
+   ],
+   "most_extreme_window": [
+    "A:-8"
+   ]
+  }
+ },
+ "window_values": {
+  "grad_share_low": {
+   "B:-10": 0.012222175486385822,
+   "A:-6": 0.00719236396253109,
+   "B:-2": 0.00598797807469964,
+   "A:-8": 0.01083743292838335,
+   "B:-4": 0.009212583303451538,
+   "A:-9": 0.00900795217603445,
+   "B:-5": 0.012387478724122047,
+   "A:-3": 0.003635681699961424,
+   "B:-7": 0.01362787839025259,
+   "A:-10": 0.005888009909540415,
+   "B:-6": 0.006424945313483477,
+   "A:-2": 0.010094122029840946
+  },
+  "grad_share_high": {
+   "B:-10": 0.328764945268631,
+   "A:-6": 0.473081111907959,
+   "B:-2": 0.4264829456806183,
+   "A:-8": 0.47375744581222534,
+   "B:-4": 0.3571332097053528,
+   "A:-9": 0.3576086461544037,
+   "B:-5": 0.4142259657382965,
+   "A:-3": 0.3664715588092804,
+   "B:-7": 0.371349960565567,
+   "A:-10": 0.41167712211608887,
+   "B:-6": 0.41342851519584656,
+   "A:-2": 0.36247390508651733
+  }
+ },
+ "healthy": [
+  {
+   "item": "C:B:-10",
+   "window": "B:-10",
+   "cell": "20261208T164351Z-e316be94-a206606f-probe__f-10__s0-58c554"
+  },
+  {
+   "item": "C:A:-6",
+   "window": "A:-6",
+   "cell": "20261208T165320Z-e316be94-2c8c3548-probe__f-6__s0-547763"
+  },
+  {
+   "item": "C:B:-2",
+   "window": "B:-2",
+   "cell": "20261208T170204Z-e316be94-f6748645-probe__f-2__s0-58c554"
+  },
+  {
+   "item": "C:A:-8",
+   "window": "A:-8",
+   "cell": "20261208T172033Z-e316be94-ca1be091-probe__f-8__s0-547763"
+  },
+  {
+   "item": "C:B:-4",
+   "window": "B:-4",
+   "cell": "20261208T172902Z-e316be94-0e608b58-probe__f-4__s0-58c554"
+  },
+  {
+   "item": "C:A:-9",
+   "window": "A:-9",
+   "cell": "20261208T173831Z-e316be94-ab7d7ce0-probe__f-9__s0-547763"
+  },
+  {
+   "item": "C:B:-5",
+   "window": "B:-5",
+   "cell": "20261208T175631Z-e316be94-2238a08c-probe__f-5__s0-58c554"
+  },
+  {
+   "item": "C:A:-3",
+   "window": "A:-3",
+   "cell": "20261208T180602Z-e316be94-766956c2-probe__f-3__s0-547763"
+  },
+  {
+   "item": "C:B:-7",
+   "window": "B:-7",
+   "cell": "20261208T181530Z-e316be94-5571f561-probe__f-7__s0-58c554"
+  },
+  {
+   "item": "C:A:-10",
+   "window": "A:-10",
+   "cell": "20261208T183313Z-e316be94-5759274c-probe__f-10__s0-547763"
+  },
+  {
+   "item": "C:B:-6",
+   "window": "B:-6",
+   "cell": "20261208T184244Z-e316be94-443bae23-probe__f-6__s0-58c554"
+  },
+  {
+   "item": "C:A:-2",
+   "window": "A:-2",
+   "cell": "20261208T185159Z-e316be94-ae6135d3-probe__f-2__s0-547763"
+  }
+ ],
+ "unhealthy": [],
+ "in_sample_v5": {
+  "loss_flat": {
+   "fired": 0,
+   "evaluated": 12
+  },
+  "loss_growth": {
+   "fired": 0,
+   "evaluated": 12
+  },
+  "oscillation_clipped": {
+   "fired": 0,
+   "evaluated": 12
+  },
+  "grad_share_low": {
+   "fired": 0,
+   "evaluated": 12
+  },
+  "grad_share_high": {
+   "fired": 0,
+   "evaluated": 12
+  },
+  "value_share_low": {
+   "fired": 0,
+   "evaluated": 12
+  },
+  "value_share_high": {
+   "fired": 0,
+   "evaluated": 12
+  },
+  "p_up_collapsed": {
+   "fired": 0,
+   "evaluated": 12
+  },
+  "p_up_constant": {
+   "fired": 0,
+   "evaluated": 12
+  },
+  "sigma_collapse": {
+   "fired": 0,
+   "evaluated": 12
+  },
+  "sigma_explode": {
+   "fired": 0,
+   "evaluated": 12
+  },
+  "gru_saturation": {
+   "fired": 0,
+   "evaluated": 12
+  },
+  "periods_at_bounds": {
+   "fired": 0,
+   "evaluated": 12
+  },
+  "lambda_at_clamp": {
+   "fired": 0,
+   "evaluated": 12
+  },
+  "gap_growth": {
+   "fired": 1,
+   "evaluated": 12
+  },
+  "val_far_below_baseline": {
+   "fired": 1,
+   "evaluated": 12
+  },
+  "loss_spike": {
+   "fired": 0,
+   "evaluated": 12
+  },
+  "divergence": {
+   "fired": 0,
+   "evaluated": 12
+  }
+ },
+ "in_sample_grad_fires": [],
+ "non_comment_lines_not_in_v2": [
+  "version: 5",
+  "layouts:",
+  "  binance_timed:       # acc_recheck_binance's timed layout: train 30 days, val and cal 30,000 bars, OOS 14,851 bars",
+  "    CSV_PATH: BTCUSDT_1m_2025-10_onward.csv",
+  "    FOLD_LAYOUT: timed",
+  "    TRAIN_MINUTES: 43200",
+  "    VAL_MINUTES: 30000",
+  "    CAL_MINUTES: 30000",
+  "    TEST_MINUTES: 14851",
+  "    LOOKBACK: 60",
+  "    WINDOW_MINUTES: null",
+  "    HORIZON_STEPS: [10, 15, 20]",
+  "    HORIZON_MINUTES: null",
+  "    RESAMPLE_MINUTES: 1",
+  "    WINDOW_STEP: 1",
+  "    DATA_END: null",
+  "    BATCH_SIZE: 1024",
+  "    SHUFFLE_BUFFER: 0",
+  "    layout_thresholds: {\"binance_timed\": 0.003635}",
+  "    layout_thresholds: {\"binance_timed\": 0.5}"
+ ]
+}

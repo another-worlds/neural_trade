@@ -1,0 +1,149 @@
+# Training-monitor thresholds, v5 (NT-356, D-074). FROZEN: written once by the rule below and never tuned
+# afterwards (D-064). v1-v4 are unchanged. A change is a new file, v6, named by whatever study uses it.
+# Pre-registration: runs/experiments/monitor_v5/SPEC.md (71a9fec7, committed alone before any GPU time);
+# driver: runs/experiments/monitor_v5/calibrate_v5.py; outputs: runs/experiments/monitor_v5/calibration/.
+# What v5 changes in v2: a layouts block holding v3's binance_timed entry (no other layout), and per-layout
+# thresholds of grad_share_low and grad_share_high on that layout; version. Every other line below this header
+# is v2's, byte for byte: every other detector, and grad_share_*'s top-level thresholds (v1's structural
+# placeholders), which a run on no listed layout uses. v3's and v4's per-layout overfitting values are not in v5
+# (D-083: they stay opt-in).
+# Population: probe-on runs (PROBE_GRADIENTS true, PROBE_EVERY 50) of the default network (D-073) on the Binance
+# timed layout, fast path (no DETERMINISTIC_GRU). The detectors read the trunk group's per-term gradient-norm
+# shares (training/monitor.py).
+# Rule (SPEC "The rule", NT-370's R_W): a run's statistic is its worst evaluated epoch; one cell per window
+# (grid, fold); with W windows, k = floor(0.05 (W + 1)) - 1; the threshold is the (k + 1)-th most extreme window
+# statistic (the most extreme when k < 0), then the stricter of it and the structural bound (grad_share_low: the
+# smaller of it and 0.01; grad_share_high: the larger of it and 0.5), rounded outward to 4 significant digits.
+# Stated budget on a new run on a new window: at most (max(k, 0) + 1)/(W + 1), windows exchangeable.
+# Calibration (binance_timed): 12 healthy probe-on cells, one per window, on grids A, B:
+#   grid B folds -2, -4, -5, -6, -7, -10: runs/scenarios/monitor_v5_cal_b, seed 0;
+#   grid A folds -2, -3, -6, -8, -9, -10: runs/scenarios/monitor_v5_cal_a, seed 0.
+#   binance_timed grad_share_low: W=12, k=-1; window statistics min 0.003636, median 0.00911,
+#     max 0.01363; order statistic 0.00363568; bound 0.01 (does not bind); threshold 0.003635;
+#     stated budget at most 0.077 (Beta(1, 12) 5%-95%: 0.0043-0.2209). v2: 0.0001.
+#   binance_timed grad_share_high: W=12, k=-1; window statistics min 0.3288, median 0.3915,
+#     max 0.4738; order statistic 0.473757; bound 0.5 (binds); threshold 0.5;
+#     stated budget at most 0.077 (Beta(1, 12) 5%-95%: 0.0043-0.2209). v2: 0.95.
+# The other detectors' rules: configs/monitor_thresholds_v2.yaml's header.
+
+version: 5
+enabled: true          # the trainer builds the monitor unless this is false
+every_steps: 10        # step detectors read the loss of the last N batches (TRAIN_METRICS_EVERY's cadence)
+probe_samples: 256     # validation windows the output probe runs on, once per epoch end
+max_alarms_per_detector: 5   # alarms.jsonl lines per detector per run (later ones only count)
+
+# A layout is the Config keys that fix the data, its blocks, the window, the horizons, the batch and the shuffling.
+# A run is on a layout when every listed key equals its Config's value (CSV_PATH compares the file name only); the
+# first listed layout that matches wins. The fold index, the seed, the learning rate, the epochs, early stopping and
+# the model are not part of a layout, so a run that overfits because of them is judged against its layout.
+layouts:
+  binance_timed:       # acc_recheck_binance's timed layout: train 30 days, val and cal 30,000 bars, OOS 14,851 bars
+    CSV_PATH: BTCUSDT_1m_2025-10_onward.csv
+    FOLD_LAYOUT: timed
+    TRAIN_MINUTES: 43200
+    VAL_MINUTES: 30000
+    CAL_MINUTES: 30000
+    TEST_MINUTES: 14851
+    LOOKBACK: 60
+    WINDOW_MINUTES: null
+    HORIZON_STEPS: [10, 15, 20]
+    HORIZON_MINUTES: null
+    RESAMPLE_MINUTES: 1
+    WINDOW_STEP: 1
+    DATA_END: null
+    BATCH_SIZE: 1024
+    SHUFFLE_BUFFER: 0
+
+detectors:
+  loss_spike:
+    severity: soft
+    op: gt
+    threshold: 9.949
+    params: {"window": 20, "min_points": 8}
+  divergence:
+    severity: hard
+    op: gt
+    threshold: 20
+    params: {"warmup_windows": 5, "consecutive": 3}
+  loss_flat:
+    severity: soft
+    op: lt
+    threshold: 0.01
+    params: {"epochs": 3}
+  loss_growth:
+    severity: hard
+    op: gt
+    threshold: 2
+    params: {}
+  oscillation_clipped:
+    severity: soft
+    op: gt
+    threshold: 0.25
+    params: {"window": 4}
+  grad_share_low:
+    severity: soft
+    op: lt
+    threshold: 0.0001
+    params: {"group": "trunk", "core_terms": ["point", "dir", "crps", "nll"]}
+    layout_thresholds: {"binance_timed": 0.003635}
+  grad_share_high:
+    severity: soft
+    op: gt
+    threshold: 0.95
+    params: {"group": "trunk"}
+    layout_thresholds: {"binance_timed": 0.5}
+  value_share_low:
+    severity: soft
+    op: lt
+    threshold: 0.01
+    params: {"core_terms": ["point", "dir", "crps", "nll"]}
+  value_share_high:
+    severity: soft
+    op: gt
+    threshold: 0.8
+    params: {}
+  p_up_collapsed:
+    severity: soft
+    op: lt
+    threshold: 0.02
+    params: {"min_epoch": 2}
+  p_up_constant:
+    severity: soft
+    op: lt
+    threshold: 0.0008957
+    params: {}
+  sigma_collapse:
+    severity: soft
+    op: lt
+    threshold: 0.03744
+    params: {}
+  sigma_explode:
+    severity: soft
+    op: gt
+    threshold: 36.69
+    params: {}
+  gru_saturation:
+    severity: soft
+    op: gt
+    threshold: 0.9
+    params: {"bound": 0.99}
+  periods_at_bounds:
+    severity: soft
+    op: gt
+    threshold: 0.25
+    params: {"rel_tol": 0.01}
+  lambda_at_clamp:
+    severity: soft
+    op: gt
+    threshold: 0.5
+    params: {"terms": ["lambda_point", "lambda_dir", "lambda_crps", "lambda_var"]}
+  gap_growth:
+    severity: soft
+    op: gt
+    threshold: 1.868
+    params: {"epochs": 3}
+  val_far_below_baseline:
+    severity: soft
+    op: gt
+    threshold: 0.5401
+    params: {"min_epoch": 2}
