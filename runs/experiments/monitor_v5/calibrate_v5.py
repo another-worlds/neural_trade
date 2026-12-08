@@ -82,6 +82,13 @@ def header(rules, cells, window_vals) -> str:
                 f"{r['stated_budget']:.3f} (Beta({max(r['k'], 0) + 1}, {r['W'] - max(r['k'], 0)}) 5%-95%: "
                 f"{lo:.4f}-{hi:.4f}). v2: {'0.0001' if name == 'grad_share_low' else '0.95'}.")
     grids = sorted({c.split(":")[0] for c in cells})
+    scen = {"B": "monitor_v5_cal_b", "A": "monitor_v5_cal_a", "B'": "monitor_v5_cal_bp"}
+    used = []
+    for g in ("B", "A", "B'"):
+        folds = sorted((int(c.split(":")[1]) for c in cells if c.split(":")[0] == g), reverse=True)
+        if folds:
+            used.append(f"#   grid {g} folds {', '.join(str(f) for f in folds)}: runs/scenarios/{scen[g]}, seed 0;")
+    used[-1] = used[-1][:-1] + "."
     return "\n".join([
         "# Training-monitor thresholds, v5 (NT-356, D-074). FROZEN: written once by the rule below and never tuned",
         "# afterwards (D-064). v1-v4 are unchanged. A change is a new file, v6, named by whatever study uses it.",
@@ -102,8 +109,7 @@ def header(rules, cells, window_vals) -> str:
         "# Stated budget on a new run on a new window: at most (max(k, 0) + 1)/(W + 1), windows exchangeable.",
         f"# Calibration (binance_timed): {len(cells)} healthy probe-on cells, one per window, on grids "
         f"{', '.join(grids)}:",
-        "#   runs/scenarios/monitor_v5_cal_b (grid B, seed 0), monitor_v5_cal_a (grid A, seed 0), monitor_v5_cal_bp",
-        "#   (grid B' fold -10, seed 0).",
+        *used,
         line("grad_share_low"),
         line("grad_share_high"),
         "# The other detectors' rules: configs/monitor_thresholds_v2.yaml's header.",
