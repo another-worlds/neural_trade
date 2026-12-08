@@ -284,27 +284,59 @@ adds:
      `parallel_n.json` (N = 3, measured before D-047); the Binance timed layout is N = 1 (NT-356). A layout without
      an entry gets N = 1. A file in NT-035's flat format (`--parallel-record parallel_n.json`) is still read as one
      global record.
-  5. **The card-memory rule** (NT-422; `experiments/gpu_parallel.py` `memory_check`). Before N > 1 cells start:
-     N x the per-cell GPU memory + the memory in use on the card now (at least 1,100 MiB, the desktop) must be at
-     most the card's total memory (`nvidia-smi --query-gpu=memory.total,memory.used`), else the sweep refuses with
+  5. **The card-memory rule** (NT-422, NT-424; `experiments/gpu_parallel.py` `memory_check`). Before N > 1 cells
+     start: N x the per-cell GPU memory + the memory in use on the card now (at least 1,100 MiB, the desktop) must be
+     at most the card's total memory (`nvidia-smi --query-gpu=memory.total,memory.used`), else the sweep refuses with
      the largest N that fits. The per-cell memory is the layout's measured `per_cell_gpu_mib` (one cell trained
-     alone: its peak minus the memory in use before it); a flat record's N = 1 peak (desktop included) stands in for
-     it. Without a measurement a cell counts as TensorFlow's pool, which `TF_FORCE_GPU_ALLOW_GROWTH` lets grow to the
-     device limit TensorFlow creates, nearly the whole card (9,404 MB on this 12,282 MiB card, NT-356), so N > 1 is
-     refused. Refusing was chosen over a per-process memory limit: a limit changes how TensorFlow allocates in every
-     cell and is not shown to leave a single cell's numbers unchanged (D-018, the golden run). A CPU run
+     alone: its peak minus the memory in use before it), measured at `per_cell_batch_size`; a flat record's N = 1
+     peak less the desktop's idle 1,000 MB stands in for it (the peak includes the desktop, which the reserve already
+     counts). Without a measurement a cell counts as TensorFlow's pool, which `TF_FORCE_GPU_ALLOW_GROWTH` lets grow to
+     the device limit TensorFlow creates, nearly the whole card (9,404 MB on this 12,282 MiB card, NT-356), so N > 1
+     is refused. Refusing was chosen over a per-process memory limit: a limit changes how TensorFlow allocates in
+     every cell and is not shown to leave a single cell's numbers unchanged (D-018, the golden run). A CPU run
      (`CUDA_VISIBLE_DEVICES=-1`) skips the rule; if nvidia-smi cannot be read the record's `card_mib` is used, else
-     N > 1 is refused. A new layout gets its N and `per_cell_gpu_mib` from one cell trained alone (the peak of
-     `nvidia-smi --query-gpu=memory.used` minus the reading before it) and, for N > 1, one pair checked by the watch
-     below.
-  6. **The step-rate collapse watch** (NT-422; `StepRateWatch`). While N > 1 cells run, the sweep reads each running
-     cell's last epoch from its `metrics.jsonl` every 15 s. A cell whose `sec_per_step` stays above N x a lone cell's
-     (the sweep's `sec_per_step`: its step rate below 1/N of a lone cell's, so the batch trains slower in total than
-     one cell after another; "below half" for N = 2) for at least 120 s, counted from the start of its first slow
-     epoch, is a collapse. A cell's first epoch is not judged (it carries the graph build: 125 s alone against
-     37-39 s for the next epochs in NT-356). The collapse is written to `sweep.json` (`parallel_events`, with the
-     readings) and the sweep launches no further parallel batch: it goes on one trial at a time, also after
-     `--resume` (`parallel_now`). A busy-GPU reading above the record's level (point 3) still stops the sweep.
+     N > 1 is refused.
+     - **A searched `BATCH_SIZE`** (NT-424): the rule is checked once on the base config before the sweep starts, and
+       again before every batch of trials with that batch's largest `BATCH_SIZE`. Above the measured batch the
+       per-cell need is scaled in proportion (`scale_for_batch`). This is an estimate and an upper bound: activations
+       grow with the batch; the weights, the optimizer slots and the CUDA context do not. A batch of trials that does
+       not fit is split: its first trials launch together as far as they fit, the rest follow (`parallel_events`, kind
+       `memory_split`). With the default space (`BATCH_SIZE` 128-1024) on the reference record (2,731 MiB at 256),
+       three cells fit up to about batch 349, two up to about 524 (with 1,100 MiB in use), and a trial at batch
+       1,024 runs alone.
+     - **The record's history** (NT-424): each layout's `history` lists every measurement (its per-cell memory, batch,
+       N, date and source); the one in force has `current: true` and equals the entry's values. A new measurement is
+       appended, the old one's `current` set to false, and nothing else is edited.
+     - A new layout gets its N and `per_cell_gpu_mib` from one cell trained alone (the peak of
+       `nvidia-smi --query-gpu=memory.used` minus the reading before it) and, for N > 1, one pair checked by the watch
+       below.
+     - **`--resume` under another record:** a sweep launched with `--parallel N` under NT-035's global
+       `parallel_n.json` is refused on resume when its layout's record allows less, and the message names the old
+       record and N and says to resume with `--parallel 1` or with `--parallel-record` pointing at the old file.
+  6. **The step-rate collapse watch** (NT-422, NT-424; `StepRateWatch`). While N > 1 cells run, the sweep reads each
+     running cell's last epoch from its `metrics.jsonl` every 15 s. A cell whose `sec_per_step` stays above **1.5x a
+     lone cell's of its own setup** for at least 120 s, counted from the start of its first slow epoch, is a collapse.
+     - **The baseline** (NT-424, `sweep.lone_sec_per_step`): the newest finished run of the trial's own setup
+       (dataset, the `SETUP_FIELDS` with `BATCH_SIZE`, device) that trained alone and has at least 2 epochs. A sweep
+       cell that trained beside another (`parallel_runs` above 1 in its `sweep.json`; a sweep written before NT-424
+       with any `--parallel` above 1 counts as parallel throughout) and a run whose last epoch is epoch 0 are never a
+       baseline, so a resumed sweep cannot measure itself against its own slowed cells. Without a lone run of the
+       trial's batch, the base setup's lone run (or `--sec-per-step`) stands in, multiplied by the trial's batch over
+       the base batch when it is larger (an estimate: a step costs at most in proportion to its batch; a smaller batch
+       keeps the base value, the step being launch-bound, D-010). With neither, the trial's cells are not watched (a
+       warning is logged); the memory rule still applies.
+     - **Why 1.5x** (NT-424; NT-422's line at 1/N did not fire at NT-356's incident, each cell about 1.85x slower at
+       N = 2). Healthy parallel cells ran at 0.95x (N = 2) and 1.06x (N = 3) of a lone cell's sec/step, with a lone sd
+       of about 10% (NT-035 REPORT part A). 1.5x is more than four lone sd above them and below the incident. A false
+       alarm costs at most the parallel gain (1.24-1.33x of throughput, NT-035): the sweep goes on one trial at a time
+       and no number changes. A known source of false alarms is a baseline from the machine's other speed regime
+       (NT-415, about 1.5-1.6x apart); the event names its baselines (`baselines`), so it can be read against their
+       `env.json` `gpu_regime`.
+     - A cell's first epoch is not judged (it carries the graph build: 125 s alone against 37-39 s for the next epochs
+       in NT-356). A finished cell (`result.json`, or `status.json` done) and a cell no longer read stop counting.
+     - The collapse is written to `sweep.json` (`parallel_events`, with the readings and the baselines) and the sweep
+       launches no further parallel batch: it goes on one trial at a time, also after `--resume` (`parallel_now`). A
+       busy-GPU reading above the record's level (point 3) still stops the sweep.
 
 ### Experiment engine
 

@@ -16,17 +16,29 @@ Three guards follow, used by the sweep's ``--parallel N`` (``experiments.sweep``
 2. **The card-memory rule** (:func:`memory_check`), before any cell of N > 1 starts: N x the per-cell need plus the
    memory already used on the card (at least :data:`DESKTOP_RESERVE_MIB`, the desktop) must fit the card's total
    memory (``nvidia-smi``, through :func:`neural_trade.utils.gpu_regime.query_gpus`), else the launch is refused. The
-   per-cell need is the record's measured value; a flat record's N = 1 peak (which includes the desktop) stands in for
-   it; without either, a cell is taken to need TensorFlow's pool, which can grow to all the card's free memory, so
-   N > 1 is refused. A CPU run (``CUDA_VISIBLE_DEVICES=-1``) has no card and skips the rule; a GPU run whose card
-   cannot be read uses the record's ``card_mib``, else refuses.
+   per-cell need is the record's measured value; a flat record's N = 1 peak stands in for it with the desktop's idle
+   :data:`DESKTOP_IDLE_MIB` taken off (the peak includes the desktop, which the rule's reserve already counts, NT-424);
+   without either, a cell is taken to need TensorFlow's pool, which can grow to all the card's free memory, so N > 1
+   is refused. A CPU run (``CUDA_VISIBLE_DEVICES=-1``) has no card and skips the rule; a GPU run whose card cannot be
+   read uses the record's ``card_mib``, else refuses. **Batch size** (NT-424): the need was measured at the record's
+   ``per_cell_batch_size``; for a larger batch it is scaled in proportion (:func:`scale_for_batch`). This is an
+   estimate and an upper bound: the activations grow with the batch, the weights, optimizer slots and the CUDA context
+   do not. A smaller batch keeps the measured need.
 3. **The step-rate collapse watch** (:class:`StepRateWatch`, :class:`StepRateMonitor`), while N > 1 cells run: a cell
-   whose step rate stays below 1/N of a lone cell's rate (the batch then trains slower in total than the same cells one
-   after another; for N = 2 this is "below half") for at least :data:`COLLAPSE_HOLD_S` seconds is a collapse. It is
-   recorded, and the sweep launches no further parallel batch (it goes on one cell at a time). The readings are each
-   running cell's last epoch in ``metrics.jsonl`` (``sec_per_step``, ``epoch_seconds``, ``time``), so the training
-   step itself is untouched (D-018). A cell's first epoch is not judged: it carries the graph build (NT-356: 125 s
-   alone against 37-39 s for epochs 1 and 2).
+   whose ``sec_per_step`` stays above :data:`COLLAPSE_SLOWDOWN` (1.5) x a lone cell's of the same setup for at least
+   :data:`COLLAPSE_HOLD_S` seconds is a collapse. It is recorded, and the sweep launches no further parallel batch (it
+   goes on one cell at a time). The readings are each running cell's last epoch in ``metrics.jsonl``
+   (``sec_per_step``, ``epoch_seconds``, ``time``), so the training step itself is untouched (D-018). A cell's first
+   epoch is not judged: it carries the graph build (NT-356: 125 s alone against 37-39 s for epochs 1 and 2). A
+   finished cell (``result.json``, or ``status.json`` done) stops counting.
+
+   **Why 1.5x** (NT-424; NT-422 drew the line at 1/N of the lone rate, which did not fire at NT-356's incident, each
+   cell about 1.85x slower at N = 2). Healthy parallel cells measured per-process 0.95x (N = 2) and 1.06x (N = 3) of a
+   lone cell's sec/step, with a lone sd of about 10% (NT-035, ``gpu_measurements_v1/REPORT.md`` part A); the incident
+   is 1.85x. 1.5x is more than four lone sd above the healthy readings and below the incident. A false alarm costs
+   only the parallel gain (1.24-1.33x of throughput, NT-035): the sweep goes on one cell at a time, no number changes.
+   One known source of false alarms: a lone baseline measured in the machine's other speed regime (NT-415, about
+   1.5-1.6x apart); the event names its baseline run, so it can be read against ``env.json``'s ``gpu_regime``.
 """
 from __future__ import annotations
 
@@ -44,6 +56,10 @@ logger = logging.getLogger(__name__)
 DEFAULT_LAYOUT_RECORD = "runs/experiments/gpu_measurements_v1/parallel_by_layout.json"
 #: GPU memory kept for the desktop when the card's use cannot be read (NT-035: "the desktop alone reads fb ~1000-1100")
 DESKTOP_RESERVE_MIB = 1100.0
+#: the desktop's idle memory at the low end of NT-035's reading, taken off a flat record's N = 1 peak
+DESKTOP_IDLE_MIB = 1000.0
+#: a cell is collapsed when its sec_per_step is above this multiple of a lone cell's (module docstring, "Why 1.5x")
+COLLAPSE_SLOWDOWN = 1.5
 #: a collapse must last this long (seconds), measured from the start of the cell's first slow epoch
 COLLAPSE_HOLD_S = 120.0
 #: the watch reads the running cells this often (seconds)
@@ -66,16 +82,27 @@ def _num(v: Any) -> Optional[float]:
 
 
 # ------------------------------------------------------------------ (1) the allowed N per layout
+def _setup_batch(setup: Any) -> Optional[int]:
+    """The ``BATCH_SIZE <n>`` a record's setup text names, else None."""
+    import re
+
+    m = re.search(r"BATCH_SIZE\s+(\d+)", str(setup or ""))
+    return int(m.group(1)) if m else None
+
+
 def _flat(doc: Mapping[str, Any], path: Path) -> Dict[str, Any]:
-    """NT-035's flat record: one global N and its utilisation levels."""
+    """NT-035's flat record: one global N and its utilisation levels. Its N = 1 peak includes the desktop, so the
+    per-cell need is that peak less :data:`DESKTOP_IDLE_MIB` (the rule adds the desktop back as its reserve)."""
     util = doc.get("utilization") or {}
     peak1 = _num((util.get("1") or {}).get("peak_fb_mb"))
+    per_cell = None if peak1 is None else max(peak1 - DESKTOP_IDLE_MIB, 0.0)
     return {"allowed_n": int(doc.get("allowed_n", 1)), "utilization": util, "setup": doc.get("setup"),
             "measured_utc": doc.get("measured_utc"), "path": str(path), "found": True, "layout": None,
-            "per_cell_gpu_mib": peak1,
-            "per_cell_source": ("the record's N = 1 peak memory (it includes the desktop)" if peak1 is not None
-                                else None),
-            "card_mib": _num(doc.get("card_mib"))}
+            "per_cell_gpu_mib": per_cell,
+            "per_cell_source": (f"the record's N = 1 peak memory {peak1:.0f} MB less the desktop's idle "
+                                f"{DESKTOP_IDLE_MIB:.0f} MB" if peak1 is not None else None),
+            "per_cell_batch_size": _num(doc.get("per_cell_batch_size")) or _setup_batch(doc.get("setup")),
+            "history": list(doc.get("history") or []), "card_mib": _num(doc.get("card_mib"))}
 
 
 def load_parallel_record(path, config=None) -> Dict[str, Any]:
@@ -86,7 +113,8 @@ def load_parallel_record(path, config=None) -> Dict[str, Any]:
     ``allowed_n`` 1 and ``found`` False."""
     p = Path(path) if path else None
     none = {"allowed_n": 1, "utilization": {}, "path": str(p) if p else None, "found": False, "layout": None,
-            "per_cell_gpu_mib": None, "per_cell_source": None, "card_mib": None}
+            "per_cell_gpu_mib": None, "per_cell_source": None, "per_cell_batch_size": None, "history": [],
+            "card_mib": None}
     if p is None or not p.is_file():
         return none
     doc = json.loads(p.read_text(encoding="utf-8"))
@@ -105,6 +133,7 @@ def load_parallel_record(path, config=None) -> Dict[str, Any]:
     out = {**none, "found": True, "layout": name, "allowed_n": int(entry.get("allowed_n", 1)),
            "setup": entry.get("setup"), "measured_utc": entry.get("measured_utc"),
            "per_cell_gpu_mib": _num(entry.get("per_cell_gpu_mib")), "per_cell_source": entry.get("per_cell_source"),
+           "per_cell_batch_size": _num(entry.get("per_cell_batch_size")), "history": list(entry.get("history") or []),
            "source": entry.get("source")}
     if entry.get("record"):                       # the layout keeps an older record (its levels, setup and time)
         rp = Path(entry["record"])
@@ -114,6 +143,26 @@ def load_parallel_record(path, config=None) -> Dict[str, Any]:
                    setup=out["setup"] or old["setup"], measured_utc=out["measured_utc"] or old["measured_utc"])
         if out["per_cell_gpu_mib"] is None:
             out.update(per_cell_gpu_mib=old["per_cell_gpu_mib"], per_cell_source=old["per_cell_source"])
+        if out["per_cell_batch_size"] is None:
+            out["per_cell_batch_size"] = old["per_cell_batch_size"]
+    return out
+
+
+def scale_for_batch(record: Mapping[str, Any], batch_size: Optional[float], *,
+                    measured_batch: Optional[float] = None) -> Dict[str, Any]:
+    """The record with its per-cell need scaled to ``batch_size`` (module docstring, point 2): in proportion above the
+    measured batch (``per_cell_batch_size``, else ``measured_batch``, the base config's batch), unchanged at or below
+    it. An estimate and an upper bound; the source text says so. Unchanged when either batch or the need is unknown."""
+    out = dict(record)
+    need = _num(out.get("per_cell_gpu_mib"))
+    at = _num(out.get("per_cell_batch_size")) or _num(measured_batch)
+    b = _num(batch_size)
+    if need is None or at is None or b is None or b <= at:
+        return out
+    out["per_cell_gpu_mib"] = need * b / at
+    out["per_cell_source"] = (f"{need:.0f} MiB measured at BATCH_SIZE {at:.0f} ({out.get('per_cell_source')}), scaled "
+                              f"to BATCH_SIZE {b:.0f} in proportion: an estimate, an upper bound (NT-424)")
+    out["scaled_from"] = {"per_cell_gpu_mib": need, "batch_size": at, "to_batch_size": b}
     return out
 
 
@@ -178,36 +227,55 @@ def memory_check(n: int, record: Mapping[str, Any], card: Mapping[str, Any]) -> 
 class StepRateWatch:
     """Pure: fed the running cells' last epochs, it names the first collapse (module docstring, point 3).
 
-    ``lone_sec_per_step``: a lone cell's seconds per step on this setup (the sweep's measured ``sec_per_step``).
-    ``n``: the cells running at once; the line is a step rate of ``1 / n`` of the lone cell's (``ratio`` overrides).
-    A reading is ``{"epoch": int, "sec_per_step": float, "epoch_seconds": float, "time": float}`` (one cell's last
-    epoch, as ``metrics.jsonl`` writes it; ``time`` is the wall clock at the epoch's end)."""
+    ``lone_sec_per_step``: a lone cell's seconds per step on this setup. ``lone_for(cell)``: instead, each cell's own
+    baseline (a lone cell of that cell's setup, NT-424), or None for a cell with no baseline, which is then not judged.
+    ``n``: the cells running at once (recorded). The line is ``slowdown`` (:data:`COLLAPSE_SLOWDOWN`) x the lone
+    ``sec_per_step``; ``ratio`` (a step-rate ratio) overrides it as ``1 / ratio``.
+    A reading is ``{"epoch": int, "sec_per_step": float, "epoch_seconds": float, "time": float, "done": bool}`` (one
+    cell's last epoch, as ``metrics.jsonl`` writes it; ``time`` is the wall clock at the epoch's end; ``done`` when the
+    cell has finished)."""
 
-    def __init__(self, lone_sec_per_step: float, n: int, *, ratio: Optional[float] = None,
-                 hold_s: float = COLLAPSE_HOLD_S, skip_epochs: int = SKIP_EPOCHS):
-        if not lone_sec_per_step or lone_sec_per_step <= 0:
+    def __init__(self, lone_sec_per_step: Optional[float], n: int, *, ratio: Optional[float] = None,
+                 slowdown: float = COLLAPSE_SLOWDOWN, hold_s: float = COLLAPSE_HOLD_S, skip_epochs: int = SKIP_EPOCHS,
+                 lone_for: Optional[Callable[[str], Optional[float]]] = None):
+        if lone_for is None and (not lone_sec_per_step or lone_sec_per_step <= 0):
             raise ValueError(f"lone_sec_per_step must be > 0, got {lone_sec_per_step!r}")
-        self.lone = float(lone_sec_per_step)
+        self.lone = float(lone_sec_per_step) if lone_sec_per_step else None
+        self.lone_for = lone_for
         self.n = int(n)
-        self.ratio = float(ratio) if ratio is not None else 1.0 / max(self.n, 1)
+        self.slowdown = 1.0 / float(ratio) if ratio is not None else float(slowdown)
+        self.ratio = 1.0 / self.slowdown
         self.hold_s = float(hold_s)
         self.skip_epochs = int(skip_epochs)
-        self.line_sec_per_step = self.lone / self.ratio
+        self.line_sec_per_step = self.lone * self.slowdown if self.lone else None
         self._slow_since: Dict[str, float] = {}
         self._last: Dict[str, Mapping[str, Any]] = {}
         self.event: Optional[Dict[str, Any]] = None
 
+    def _lone_of(self, cell: str) -> Optional[float]:
+        if self.lone_for is None:
+            return self.lone
+        v = _num(self.lone_for(cell))
+        return v if v and v > 0 else None
+
     def observe(self, readings: Mapping[str, Mapping[str, Any]], now: float) -> Optional[Dict[str, Any]]:
         """Take the cells' latest readings at wall time ``now``; returns the collapse event once there is one."""
         judged = {}
+        for cell in list(self._slow_since):
+            if cell not in readings:
+                self._slow_since.pop(cell)            # no longer read: it does not count toward the hold
         for cell, r in readings.items():
-            epoch, sps = r.get("epoch"), _num(r.get("sec_per_step"))
-            if epoch is None or int(epoch) < self.skip_epochs or sps is None:
-                continue                              # not judged: the first epoch, or no timing yet
-            judged[cell] = (int(epoch), sps, r)
+            epoch, sps, lone = r.get("epoch"), _num(r.get("sec_per_step")), self._lone_of(cell)
+            if r.get("done"):
+                self._slow_since.pop(cell, None)      # a finished cell stops counting (NT-424)
+                continue
+            if epoch is None or int(epoch) < self.skip_epochs or sps is None or lone is None:
+                continue                              # not judged: the first epoch, no timing yet, or no baseline
+            judged[cell] = (int(epoch), sps, r, lone)
             self._last[cell] = dict(r)
-        for cell, (epoch, sps, r) in judged.items():
-            if sps <= self.line_sec_per_step:
+        for cell, (epoch, sps, r, lone) in judged.items():
+            line = lone * self.slowdown
+            if sps <= line:
                 self._slow_since.pop(cell, None)      # a fast epoch ends the slow stretch
                 continue
             t_end = _num(r.get("time")) or now
@@ -215,12 +283,12 @@ class StepRateWatch:
             since = self._slow_since.setdefault(cell, start)
             if self.event is None and now - since >= self.hold_s:
                 self.event = {"kind": COLLAPSE, "cell": cell, "n": self.n, "epoch": int(epoch),
-                              "sec_per_step": sps, "lone_sec_per_step": self.lone,
-                              "rate_ratio": self.lone / sps, "line_ratio": self.ratio,
+                              "sec_per_step": sps, "lone_sec_per_step": lone,
+                              "rate_ratio": lone / sps, "line_ratio": self.ratio, "slowdown_line": self.slowdown,
                               "slow_for_s": round(now - since, 1), "hold_s": self.hold_s,
-                              "rule": (f"step rate below {self.ratio:.3g} x a lone cell's (sec_per_step above "
-                                       f"{self.line_sec_per_step:.4g} s against {self.lone:.4g} s alone) for at "
-                                       f"least {self.hold_s:g} s, epochs from {self.skip_epochs} on"),
+                              "rule": (f"sec_per_step above {self.slowdown:.3g} x a lone cell's of the same setup "
+                                       f"({line:.4g} s against {lone:.4g} s alone) for at least {self.hold_s:g} s, "
+                                       f"epochs from {self.skip_epochs} on, finished cells not counted"),
                               "readings": {k: dict(v) for k, v in self._last.items()}}
         return self.event
 
@@ -245,7 +313,15 @@ def read_cell_epochs(scenario_dir, variants: Iterable[str], since: float) -> Dic
         if not rec or (_num(rec.get("time")) or 0.0) < since:
             continue
         out[d.name] = {k: rec.get(k) for k in ("epoch", "sec_per_step", "epoch_seconds", "time", "n_steps")}
+        out[d.name]["done"] = (d / "result.json").is_file() or _status_done(d)
     return out
+
+
+def _status_done(run_dir: Path) -> bool:
+    try:
+        return bool(json.loads((run_dir / "status.json").read_text(encoding="utf-8")).get("done"))
+    except (OSError, ValueError, AttributeError):
+        return False
 
 
 class StepRateMonitor:
@@ -286,6 +362,6 @@ class StepRateMonitor:
         return self.watch.event
 
 
-__all__ = ["COLLAPSE", "COLLAPSE_HOLD_S", "DEFAULT_LAYOUT_RECORD", "DESKTOP_RESERVE_MIB", "SKIP_EPOCHS", "WATCH_POLL_S",
-           "StepRateMonitor", "StepRateWatch", "load_parallel_record", "memory_check", "read_card_memory",
-           "read_cell_epochs"]
+__all__ = ["COLLAPSE", "COLLAPSE_HOLD_S", "COLLAPSE_SLOWDOWN", "DEFAULT_LAYOUT_RECORD", "DESKTOP_IDLE_MIB",
+           "DESKTOP_RESERVE_MIB", "SKIP_EPOCHS", "WATCH_POLL_S", "StepRateMonitor", "StepRateWatch", "load_parallel_record",
+           "memory_check", "read_card_memory", "read_cell_epochs", "scale_for_batch"]

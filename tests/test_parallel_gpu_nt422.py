@@ -59,7 +59,7 @@ def test_a_layout_without_an_entry_or_without_a_config_gets_n1_and_a_flat_record
     flat = tmp_path / "flat.json"
     flat.write_text(json.dumps({"allowed_n": 3, "utilization": {"1": {"peak_fb_mb": 3731}}}), encoding="utf-8")
     rec = load_parallel_record(flat, Config())
-    assert rec["allowed_n"] == 3 and rec["found"] and rec["per_cell_gpu_mib"] == 3731        # one global record
+    assert rec["allowed_n"] == 3 and rec["found"] and rec["per_cell_gpu_mib"] == 2731        # one global record (NT-424: less the desktop)
 
 
 # ------------------------------------------------------------------ (1) the card-memory rule
@@ -159,23 +159,23 @@ def _r(epoch, sps, t, secs):
 
 
 def test_the_watch_skips_the_first_epoch_and_names_a_collapse_held_for_the_set_time():
-    w = GP.StepRateWatch(0.1, 2, hold_s=120.0)                     # the line: 0.2 s/step (half a lone cell's rate)
-    assert w.line_sec_per_step == pytest.approx(0.2)
+    w = GP.StepRateWatch(0.1, 2, hold_s=120.0)                     # the line (NT-424): 1.5 x 0.1 s/step
+    assert w.line_sec_per_step == pytest.approx(0.15)
     assert w.observe({"a": _r(0, 0.9, 1000.0, 500.0)}, 1000.0) is None          # epoch 0 (graph build): not judged
     assert w.observe({"a": _r(1, 0.25, 1060.0, 60.0)}, 1060.0) is None          # slow for 60 s of the 120
     assert w.observe({"a": _r(1, 0.25, 1060.0, 60.0)}, 1100.0) is None          # 100 s
-    ev = w.observe({"a": _r(1, 0.25, 1060.0, 60.0), "b": _r(1, 0.15, 1090.0, 40.0)}, 1125.0)
+    ev = w.observe({"a": _r(1, 0.25, 1060.0, 60.0), "b": _r(1, 0.14, 1090.0, 40.0)}, 1125.0)
     assert ev and ev["kind"] == GP.COLLAPSE and ev["cell"] == "a" and ev["slow_for_s"] == 125.0
     assert ev["rate_ratio"] == pytest.approx(0.4) and set(ev["readings"]) == {"a", "b"}
     assert w.observe({"a": _r(2, 0.1, 1200.0, 30.0)}, 1200.0) is ev              # the first event is kept
 
 
-def test_a_fast_epoch_ends_a_slow_stretch_and_n3_draws_the_line_at_a_third():
+def test_a_fast_epoch_ends_a_slow_stretch_and_the_line_does_not_depend_on_n():
     w = GP.StepRateWatch(0.1, 2, hold_s=120.0)
     w.observe({"a": _r(1, 0.25, 1060.0, 60.0)}, 1060.0)
-    w.observe({"a": _r(2, 0.12, 1090.0, 30.0)}, 1090.0)                         # back above half the lone rate
+    w.observe({"a": _r(2, 0.12, 1090.0, 30.0)}, 1090.0)                         # back under the line
     assert w.observe({"a": _r(3, 0.25, 1150.0, 60.0)}, 1170.0) is None           # a new stretch: 80 s
-    assert GP.StepRateWatch(0.1, 3).line_sec_per_step == pytest.approx(0.3)
+    assert GP.StepRateWatch(0.1, 3).line_sec_per_step == pytest.approx(0.15)       # NT-424: the same line at any N
     # one epoch that itself took longer than the hold time at a collapsed rate is a collapse at once
     assert GP.StepRateWatch(0.1, 2).observe({"a": _r(1, 0.5, 2000.0, 300.0)}, 2000.0)["slow_for_s"] == 300.0
 
@@ -268,6 +268,8 @@ def test_the_default_watch_reads_the_sweeps_own_cells(tmp_path, bars_csv):
     sw, _ = _sweep(tmp_path, bars_csv, record=_layout_record(tmp_path, per_cell=2000))
     sw._sps, sw._n = 0.01, 2
     mon = sw._rate_monitor(["t0000", "t0001"], 0.0)
-    assert isinstance(mon, GP.StepRateMonitor) and mon.watch.lone == 0.01 and mon.watch.n == 2
+    sw._baselines = {"t0000": {"sec_per_step": 0.01}, "t0001": None}                # NT-424: each cell's own baseline
+    assert isinstance(mon, GP.StepRateMonitor) and mon.watch.n == 2
+    assert mon.watch._lone_of("x-t0000__f-2__s0-a") == 0.01 and mon.watch._lone_of("x-t0001__f-2__s0-a") is None
     assert mon.read() == {}                                                 # nothing has run yet
     assert isinstance(GpuStatus(True), GpuStatus)
