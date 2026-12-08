@@ -445,7 +445,9 @@ changes).
 | [NT-415](#nt-415) | P1 | bug | experimenter | done | The Binance timed layout's epoch takes about 30-40% longer than on 2026-12-01: attribute it (D-018) |
 | [NT-417](#nt-417) | P2 | research | experimenter-maths | in-progress | The timed layout serves epoch 1-3: does more training data or a capacity or regularisation change lift the forecast? (funnel stage 2) |
 | [NT-418](#nt-418) | P2 | bug | implementer-maths | todo | A stored CRPSS against `const_var` moves with the training block: comparisons across block lengths need a fixed reference |
-| [NT-416](#nt-416) | P2 | infra | implementer | in-progress | Record the machine's GPU regime with every GPU run: the PCIe link under load and a synced-call latency (NT-415) |
+| [NT-419](#nt-419) | P2 | bug | implementer | todo | The GPU regime record says `ok` when both samples found the GPU idle: flag an unloaded reading, and check on the real GPU that the warm-up reaches P0-P2 |
+| [NT-420](#nt-420) | P3 | bug | implementer | todo | GPU regime record follow-ups: a warm-up failure aborts the link reading, `describe()` drops a top-level error, price-only cells pay the reading, a default bound at definition |
+| [NT-416](#nt-416) | P2 | infra | implementer | done | Record the machine's GPU regime with every GPU run: the PCIe link under load and a synced-call latency (NT-415) |
 | [NT-414](#nt-414) | P2 | bug | implementer-maths | done | The lr-range frozen check counts a metric's counter as a frozen variable: a sweep with a guard-zeroed step reads `frozen_moved` |
 | [NT-413](#nt-413) | P3 | bug | implementer | todo | Machine-stopped runs: a signal for a configuration the machine stops every time, one row per trial for raw readers, the runner's flag, a resume log (NT-399 batch follow-ups) |
 
@@ -8040,7 +8042,25 @@ changes).
 
 **Record the machine's GPU regime with every GPU run: the PCIe link under load and a synced-call latency (NT-415)**
 
-- **status:** in-progress (2026-12-08 about 20:50, D-087): `implementer` on `nt-416` (worktree `D:/Разобрать/nt/nt_416`). Was: todo (filed 2026-12-06 by the lead, from NT-415)
+- **status:** done (2026-12-09; CI on the merge push in STATUS). `implementer` (Opus 5.5 medium) on `nt-416` b2f81b57,
+  8bf0a728 (a hygiene fix: the log helper records its own failure), d96c5ea6 (logs); merged b4592e61.
+  - **What it does:** `utils/gpu_regime.py`, called once from `RunContext.create` (`run_context.py:76`), writes
+    `env.json["gpu_regime"]`: the PCIe link read by `nvidia-smi` while tiny synced GPU calls run (a second reading when
+    the first finds P5 or deeper), and the synced-call latency, each with `taken_utc` and `method`. A CPU run records
+    `no_gpu`, a failed reading `partial` or `failed` with its error, `NT_GPU_REGIME=off` `skipped`. RUNBOOK "GPU rules"
+    has "Reading a run's GPU regime".
+  - **`qa` (Opus 5.5 medium, 155k tokens, about 2 h 1 min) PASS on d96c5ea6, criteria 1-4:** stubbed busy and idle
+    samples; 8 planted failures, none fails the run; no random ops (the digest of `random`, `np.random`, TF random and a
+    2-epoch fit is identical with and without 50 synced calls, and a mutant changes it); cost 0.69-0.70 s per run with
+    the real `nvidia-smi`, about 3.3 s on a hung one (the timeout), never per step; 21 tests; the RUNBOOK one-liner
+    runs. `golden_run.py verify --setup wide`: equal (466 arrays; the change is off that path).
+  - **Not checked by QA:** a full fast suite (the memory gate never opened in 90 min, NT-356 on the GPU). QA ran the 841
+    non-slow tests of the 29 files that touch `RunContext`, `env.json` or the module: all pass. The implementer's suite on
+    b2f81b57: 4383 passed, 1 hygiene failure, fixed in 8bf0a728 and re-run. The merged src and tests equal d96c5ea6, so
+    the lead ran no suite of its own and CI is the full fast suite on this code. Real hardware: the GPU leaving P8
+    within 0.3-0.6 s is not shown (the cost run stubs the call); NT-419 checks it.
+  - Follow-ups: NT-419 (P2), NT-420 (P3). Was: in-progress (2026-12-08 about 20:50, D-087); todo (filed 2026-12-06 by
+    the lead, from NT-415)
 - **priority / type / role:** P2 / infra / implementer; QA: `qa`
 - **area:** `src/neural_trade/experiments/run_context.py` or the `env.json` writer, `src/neural_trade/training/preflight.py`
   (its record), tests, RUNBOOK
@@ -8104,6 +8124,45 @@ changes).
   2. A way to score an arm against a fixed reference (for example the control's), as NT-417's `crpss_c` does by hand.
   3. A list of the stored studies that compared arms with different training blocks, each checked.
 - **source:** NT-417 SPEC (2026-12-08), section I.
+
+### NT-419
+
+**The GPU regime record says `ok` when both samples found the GPU idle: flag an unloaded reading, and check on the real GPU that the warm-up reaches P0-P2**
+
+- **status:** todo (filed 2026-12-09 by the lead, from NT-416's QA)
+- **priority / type / role:** P2 / bug / implementer; QA: `qa`
+- **area:** `src/neural_trade/utils/gpu_regime.py`, `tests/test_gpu_regime.py`, RUNBOOK "GPU rules"
+- **depends on:** NT-416
+- **why:** `gpu_regime.py:205-212` records `status: "ok"` when both samples read the GPU at P5 or deeper. The link is then
+  an idle reading: gen 1 on a fast-regime machine looks like the slow regime unless the reader checks `pstate`, which is
+  the confusion NT-416 exists to remove. NT-416's cost run stubbed the GPU call, so no real run has shown that 0.3-0.6 s of
+  tiny calls lifts the card to P0-P2.
+- **acceptance:**
+  1. A record whose final sample is at P5 or deeper says so in a field a reader cannot miss (`loaded: false`, or status
+     `partial` with the reason), and `describe()` prints it; a test with stubbed idle samples.
+  2. One real GPU run on this machine (the next experimenter run is enough) records its `gpu_regime`, cited by run id:
+     its pstate, its link, and the reading's cost. If the card stays idle, the warm-up is lengthened or changed until a
+     real run shows P0-P2, with the cost still at most about 1 s.
+- **source:** QA of NT-416 (2026-12-09), backlog note 1.
+
+### NT-420
+
+**GPU regime record follow-ups: a warm-up failure aborts the link reading, `describe()` drops a top-level error, price-only cells pay the reading, a default bound at definition**
+
+- **status:** todo (filed 2026-12-09 by the lead, from NT-416's QA)
+- **priority / type / role:** P3 / bug / implementer; lead-verified
+- **area:** `src/neural_trade/utils/gpu_regime.py`, `src/neural_trade/experiments/run_context.py`, `tests/test_gpu_regime.py`
+- **depends on:** NT-416
+- **acceptance:**
+  1. A synced call that fails partway through the warm-up (`gpu_regime.py:176-180, 197-201`) no longer aborts the PCIe
+     reading: the link is still read and the call's error is recorded under `synced_call`, not `pcie` (QA's case "call
+     fails after 20 calls" ended `failed` though `nvidia-smi` worked).
+  2. `describe()` (`:250-259`) prints a top-level `error` when listing the GPUs failed, and no "synced call not read us".
+  3. A cell that trains no network (`train: False`) skips the reading (about 0.7 s and a GPU context today,
+     `run_context.py:76`), recorded as `skipped` with the reason.
+  4. `smi_timeout_s` reads `SMI_TIMEOUT_S` at call time (`:126` binds it at definition).
+  Each with a test.
+- **source:** QA of NT-416 (2026-12-09), backlog notes 2-5.
 
 ## Done log
 

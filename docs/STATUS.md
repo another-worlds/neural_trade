@@ -132,7 +132,9 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
   - **The night of 2026-12-08/09 (owner, D-087):** experiment infrastructure autonomously, the GPU loaded to the
     maximum, until 09:00. From about 20:50:
     - NT-356 on the GPU (`experimenter-maths`; at most 2 cells in parallel, a launch only below 55 GB of commit);
-    - NT-416 (`implementer`; record the GPU regime with every run);
+    - NT-416: **done** (`qa` PASS on d96c5ea6, criteria 1-4, golden equal; merged b4592e61; CI checks the full fast
+      suite, which QA could not run under the memory gate). Follow-ups NT-419 (P2: an idle reading says `ok`) and NT-420
+      (P3);
     - NT-417's SPEC (`experimenter-maths`, no TensorFlow), which runs on the GPU after NT-356.
     ЕКБ and the Tashkent session were told; neither plans a heavy run tonight.
 - **The GPU** is idle since 23:56. Before the next GPU job (question N): a reboot, then NT-415's 5-minute check.
@@ -279,7 +281,7 @@ Not questions: the readings in D-073, D-074 and D-077 are the lead's, and the ow
    - now: NT-414 with NT-404 point 3 (`nt-414`);
    - P2 maths (`implementer-maths`): NT-411 (the engine test's flake under load), NT-387 (`crps_h*` and `soft_ece_h*`
      NaN after a masked step), NT-392 (the zero-started indicator EWMAs), NT-380, NT-382, NT-377, NT-378, NT-403;
-   - P2 (`implementer`): NT-416 (record the GPU regime with every run), NT-390, NT-358, NT-376;
+   - P2 (`implementer`): NT-419 (the GPU regime's idle reading), NT-390, NT-358, NT-376;
    - P3 follow-ups: NT-402, NT-405, NT-409, NT-410, NT-412, NT-413, then the older P3 items in BACKLOG;
    - open parts: NT-374 (criterion 3, the live annotation, waits for a red shard or a pull request) and NT-355 (its GPU
      timing waits for question G).
