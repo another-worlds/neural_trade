@@ -8314,7 +8314,7 @@ changes).
   history. Tier 1 478 passed, neighbours 186 passed; the full fast suite not run (gate closed).
   **`qa` (Opus 5.5 medium, 177k tokens, about 15 min) PASS on 3980628d** for criteria 1, 2, 4, 5 and 3's record part: 102
   tests passed, 6 mutations caught, RUNBOOK's batch limits (349, 524) and NT-035's 0.95x/1.06x/10% recomputed. Merged
-  18e0cb02; the lead's fast suite on the merged tree f400f53e: 4428 passed, 1 skipped, ruff clean; pushed (CI in STATUS). Open: criterion 3's GPU measurement
+  18e0cb02; the lead's fast suite on the merged tree f400f53e: 4428 passed, 1 skipped, ruff clean; CI green on 2eadcbb3 (run 48188278628). Open: criterion 3's GPU measurement
   (experimenter). QA's findings: NT-425.
   Implementer's notes: baselines not matched by GPU regime; a study driver's own parallel cells leave no mark; a
   `BATCH_SIZE` given as `choices:` raises TypeError in `Sweep._probe` (said to predate this item). Was: todo (filed 2026-12-09 by the lead, from
