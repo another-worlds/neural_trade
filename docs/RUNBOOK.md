@@ -254,6 +254,23 @@ adds:
   about 15% before each run and records the load beside each timing.
 - **The budget's `sec_per_step`** comes from the `status.json` of the latest real run of the same
   setup (NT-030 (3)).
+- **Reading a run's GPU regime** (NT-415, NT-416). This machine has two speed regimes about 1.6x apart in epoch time;
+  the candidate cause is the GPU's PCIe link staying at gen 1 x8 under load instead of gen 4 x16 (unverified). Every
+  run directory's `env.json` has `"gpu_regime"` (`src/neural_trade/utils/gpu_regime.py`, written by
+  `RunContext.create`, about 0.35-0.7 s per run, never per step):
+  - `status`: `ok`, `partial` (one of the two readings failed), `failed`, `no_gpu` (a CPU run, nothing read) or
+    `skipped` (`NT_GPU_REGIME=off`). A failed reading carries its `error` and never fails the run.
+  - `pcie.gpus[0]`: `link_gen` x `link_width` against `link_gen_max` x `link_width_max`, and `link_full`. They are
+    read by one `nvidia-smi --query-gpu` sample while the process keeps the GPU busy with tiny synced calls; the same
+    sample's `pstate`, `clocks_sm_mhz` and `utilization_gpu_pct` show whether the GPU was really under load (P0-P2).
+    An idle first sample (P5 or higher) is read once more after more load (`readings: 2`, `first_reading`). The idle
+    link drops to gen 1 on any machine, so a gen 1 reading at P8 says nothing about the regime.
+  - `synced_call.median_us`: one tiny `tf.function` call read back with `.numpy()`, NT-415's probe call. NT-415
+    measured 336 us in the slow regime (gen 1 x8); the fast regime's value is not measured yet.
+  - Each part has `taken_utc` and `method`. `python -c "import json,sys; from neural_trade.utils.gpu_regime import
+    describe; print(describe(json.load(open(sys.argv[1])).get('gpu_regime')))" <run>/env.json` prints one line.
+  - Compare timings (D-018) and GPU budgets only between runs with the same link state and a similar latency. Runs
+    before NT-416 have no `gpu_regime`.
 - **Parallel sweep trials** (`--parallel N` above 1, NT-030 (4)). The check above cannot see which
   process uses the GPU (per-process memory is `N/A` under WDDM), so while the sweep's own trials run
   it would always read "busy". Therefore:

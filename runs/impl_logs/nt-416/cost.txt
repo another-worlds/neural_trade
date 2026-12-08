@@ -1,0 +1,69 @@
+f34e9531a8dfb36e46af439191bdbf91605b1c5e
+2026-12-08T20:47:06+05:00
+GPU regime (ok): PCIe gen 1 x8 (max gen 4 x16, P8, 0% util) ; synced call 336.3 us ; 0.69 s
+{"seconds": 0.6942, "pcie_seconds": 0.0865, "status": "ok", "n_calls": 1737, "gpu0": {"index": 0, "smi_timestamp": "2026/12/08 20:47:07.245", "bus_id": "00000000:01:00.0", "pstate": "P8", "clocks_sm_mhz": 210, "utilization_gpu_pct": 0, "link_gen": 1, "link_gen_max": 4, "link_width": 8, "link_width_max": 16, "name": "NVIDIA GeForce RTX 4070 Ti", "link_full": false}}
+GPU regime (ok): PCIe gen 1 x8 (max gen 4 x16, P8, 0% util) ; synced call 336.3 us ; 0.70 s
+{"seconds": 0.6959, "pcie_seconds": 0.0896, "status": "ok", "n_calls": 1747, "gpu0": {"index": 0, "smi_timestamp": "2026/12/08 20:47:07.941", "bus_id": "00000000:01:00.0", "pstate": "P8", "clocks_sm_mhz": 210, "utilization_gpu_pct": 0, "link_gen": 1, "link_gen_max": 4, "link_width": 8, "link_width_max": 16, "name": "NVIDIA GeForce RTX 4070 Ti", "link_full": false}}
+GPU regime (ok): PCIe gen 1 x8 (max gen 4 x16, P8, 0% util) ; synced call 336.3 us ; 0.69 s
+{"seconds": 0.6915, "pcie_seconds": 0.0857, "status": "ok", "n_calls": 1733, "gpu0": {"index": 0, "smi_timestamp": "2026/12/08 20:47:08.633", "bus_id": "00000000:01:00.0", "pstate": "P8", "clocks_sm_mhz": 210, "utilization_gpu_pct": 0, "link_gen": 1, "link_gen_max": 4, "link_width": 8, "link_width_max": 16, "name": "NVIDIA GeForce RTX 4070 Ti", "link_full": false}}
+GPU regime (ok): PCIe gen 1 x8 (max gen 4 x16, P8, 0% util) ; synced call 336.3 us ; 0.70 s
+{"seconds": 0.6969, "pcie_seconds": 0.0891, "status": "ok", "n_calls": 1745, "gpu0": {"index": 0, "smi_timestamp": "2026/12/08 20:47:09.331", "bus_id": "00000000:01:00.0", "pstate": "P8", "clocks_sm_mhz": 210, "utilization_gpu_pct": 0, "link_gen": 1, "link_gen_max": 4, "link_width": 8, "link_width_max": 16, "name": "NVIDIA GeForce RTX 4070 Ti", "link_full": false}}
+GPU regime (ok): PCIe gen 1 x8 (max gen 4 x16, P8, 0% util) ; synced call 336.3 us ; 0.70 s
+{"seconds": 0.6977, "pcie_seconds": 0.0919, "status": "ok", "n_calls": 1753, "gpu0": {"index": 0, "smi_timestamp": "2026/12/08 20:47:10.026", "bus_id": "00000000:01:00.0", "pstate": "P8", "clocks_sm_mhz": 210, "utilization_gpu_pct": 0, "link_gen": 1, "link_gen_max": 4, "link_width": 8, "link_width_max": 16, "name": "NVIDIA GeForce RTX 4070 Ti", "link_full": false}}
+{
+ "schema": 1,
+ "started_utc": "2026-12-08T15:47:09.341+00:00",
+ "cuda_visible_devices": "-1",
+ "gpu": true,
+ "pcie": {
+  "status": "ok",
+  "method": "nvidia-smi --query-gpu=index,timestamp,pci.bus_id,pstate,clocks.sm,utilization.gpu,pcie.link.gen.current,pcie.link.gen.max,pcie.link.width.current,pcie.link.width.max,name --format=csv,noheader,nounits, while this process ran the synced call on /GPU:0 (0.3 s of warm-up before it; read once more after another 0.3 s when the first sample shows an idle P-state)",
+  "taken_utc": "2026-12-08T15:47:09.989+00:00",
+  "seconds": 0.0919,
+  "readings": 2,
+  "first_reading": [
+   {
+    "index": 0,
+    "smi_timestamp": "2026/12/08 20:47:09.679",
+    "bus_id": "00000000:01:00.0",
+    "pstate": "P8",
+    "clocks_sm_mhz": 210,
+    "utilization_gpu_pct": 0,
+    "link_gen": 1,
+    "link_gen_max": 4,
+    "link_width": 8,
+    "link_width_max": 16,
+    "name": "NVIDIA GeForce RTX 4070 Ti",
+    "link_full": false
+   }
+  ],
+  "gpus": [
+   {
+    "index": 0,
+    "smi_timestamp": "2026/12/08 20:47:10.026",
+    "bus_id": "00000000:01:00.0",
+    "pstate": "P8",
+    "clocks_sm_mhz": 210,
+    "utilization_gpu_pct": 0,
+    "link_gen": 1,
+    "link_gen_max": 4,
+    "link_width": 8,
+    "link_width_max": 16,
+    "name": "NVIDIA GeForce RTX 4070 Ti",
+    "link_full": false
+   }
+  ]
+ },
+ "synced_call": {
+  "status": "ok",
+  "method": "tf.function reduce_sum(matmul(a, a)) on /GPU:0, a = 256x256 float32 constant, .numpy() after each call (the call of NT-415's pcie_probe.py); median over the calls after the first third of the warm-up",
+  "taken_utc": "2026-12-08T15:47:10.037+00:00",
+  "n_calls": 1753,
+  "median_us": 336.3,
+  "p10_us": 336.2,
+  "p90_us": 336.6
+ },
+ "init_s": 0.0003,
+ "status": "ok",
+ "seconds": 0.6977
+}
