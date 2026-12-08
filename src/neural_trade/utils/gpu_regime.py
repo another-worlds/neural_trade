@@ -240,8 +240,8 @@ def _log(rec: Dict[str, Any]) -> None:
                  rec.get("status"), g.get("link_gen"), g.get("link_width"), g.get("link_gen_max"),
                  g.get("link_width_max"), g.get("pstate"), g.get("utilization_gpu_pct"),
                  (rec.get("synced_call") or {}).get("median_us"), rec.get("seconds", 0.0))
-    except Exception:  # noqa: BLE001
-        pass
+    except Exception as exc:  # noqa: BLE001 - a log line never fails a run
+        log.debug("GPU regime log line failed: %r", exc)
 
 
 def describe(rec: Optional[Dict[str, Any]]) -> str:
