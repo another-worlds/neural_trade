@@ -1820,6 +1820,10 @@ included.
     MemoryError while other agents' suites ran (2026-12-04). A memory guard before each launch (50 GB) reduced
     this but did not prevent it.
 - **Concurrent training (NT-035, 2026-09-29):** at most 3 training processes at once (runs/experiments/gpu_measurements_v1/parallel_n.json); with 4, one crashed (0xC00000FD) and the rest ran at half speed.
+  That was measured before D-047 on the reference layout. **On the Binance timed layout, one cell at a time**
+  (NT-356, 2026-12-08, `runs/experiments/monitor_v5/REPORT.md` deviation 1): each TensorFlow process takes a 9,404 MB
+  pool, two over-fill the 12,282 MiB card with no out-of-memory error, and each runs at about half speed. A driver
+  that runs cells in parallel must watch the card's memory and the step rate, not only error signatures (NT-422).
 - **Determinism:** `TF_DETERMINISTIC_OPS=1`, set by `import neural_trade`, already enables op determinism in TF 2.10 (`enable_op_determinism()` adds nothing); same-seed GPU runs still differ (NT-074). A GPU-free check can read a median sm of about 40% from the desktop alone: judge by fb (memory).
 
 - **CUDA on Windows.** TF 2.10 finds CUDA 11.2 / cuDNN 8.1 only through PATH. `import

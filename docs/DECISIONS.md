@@ -1417,3 +1417,7 @@ that extend or partly replace an entry.
   4. The machine is still in its slow regime (NT-415, question N unanswered): tonight's timings are slow-regime
      timings, and no D-018 verdict is drawn from them.
 - **Consequence:** STATUS "Next"; NT-356, NT-417 (filed tonight), NT-416 and the infrastructure items.
+- **Note (2026-12-09, the lead; corrects reading 3):** N = 2 does not hold on the Binance timed layout. NT-356's pair
+  (`runs/experiments/monitor_v5/REPORT.md`, deviation 1) over-filled the GPU's memory: two 9,404 MB TensorFlow pools on
+  a 12,282 MiB card, no out-of-memory error, each cell at about half speed. Cells of that layout run one at a time;
+  "the GPU at the maximum" means no idle gap between jobs. RUNBOOK "Traps on this machine"; NT-422.

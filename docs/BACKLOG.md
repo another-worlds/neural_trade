@@ -445,6 +445,8 @@ changes).
 | [NT-415](#nt-415) | P1 | bug | experimenter | done | The Binance timed layout's epoch takes about 30-40% longer than on 2026-12-01: attribute it (D-018) |
 | [NT-417](#nt-417) | P2 | research | experimenter-maths | in-progress | The timed layout serves epoch 1-3: does more training data or a capacity or regularisation change lift the forecast? (funnel stage 2) |
 | [NT-418](#nt-418) | P2 | bug | implementer-maths | todo | A stored CRPSS against `const_var` moves with the training block: comparisons across block lengths need a fixed reference |
+| [NT-421](#nt-421) | P2 | research | experimenter-maths | todo | `grad_share_low` on the default network measures how far the zero-initialised direction kernel has grown by step 50: judge it from a later probe, and widen v5's held-out set |
+| [NT-422](#nt-422) | P2 | infra | implementer | todo | Parallel GPU cells: refuse or cap a pair whose TensorFlow pools exceed the card, and stop on a step-rate collapse, not only on error signatures |
 | [NT-419](#nt-419) | P2 | bug | implementer | todo | The GPU regime record says `ok` when both samples found the GPU idle: flag an unloaded reading, and check on the real GPU that the warm-up reaches P0-P2 |
 | [NT-420](#nt-420) | P3 | bug | implementer | todo | GPU regime record follow-ups: a warm-up failure aborts the link reading, `describe()` drops a top-level error, price-only cells pay the reading, a default bound at definition |
 | [NT-416](#nt-416) | P2 | infra | implementer | done | Record the machine's GPU regime with every GPU run: the PCIe link under load and a synced-call latency (NT-415) |
@@ -6146,7 +6148,21 @@ changes).
 
 **Monitor thresholds v3: `grad_share_*` calibrated on probe-on runs of the default network (after NT-354)**
 
-- **status:** in-progress (2026-12-08 about 20:50, D-087): `experimenter-maths` on `nt-356` (worktree `D:/Разобрать/nt/nt_exp_356`): the SPEC first, then the calibration runs on the GPU (at most 2 cells in parallel) and `configs/monitor_thresholds_v5.yaml`, committed alone. Was: todo (filed 2026-12-03 night by the lead: NT-333's criterion 1 in substance). Note (2026-12-04):
+- **status:** in-progress (2026-12-09 about 00:35): **measured; qa-deep running on 85c41547.** `experimenter-maths`
+  (Opus 5.5 max, 307k tokens, about 3 h 30 min) on `nt-356`: SPEC 71a9fec7 (alone, before any GPU time),
+  `configs/monitor_thresholds_v5.yaml` 79e19fc2 (alone; sha256 of LF bytes 44707b23...cafcc), evidence 2f34fa9d, REPORT
+  85c41547 (the lead wrote it from the agent's text; the harness refused the agent's file).
+  - **v5** = v2 plus v3's `binance_timed` entry and, on that layout, `grad_share_low` 0.003635 and `grad_share_high` 0.5
+    (bound binds), by R_W with W = 12 (stated budget 1/13 = 7.7% per detector). Not registered by name, not the default.
+  - In sample 0/12; held out 0/3 (Clopper-Pearson 95% up to 70.8%: only a gross miss excluded); injected defects fire on
+    the GPU and in the exact CPU scaling; the deterministic pilot trains probe on and off bit for bit (hash 0efb52a85ed0a88d,
+    = NT-312's D1-D3).
+  - New: on the D-073 network `grad_share_low` is dir's trunk share at the first probe (step 50), 0 at step 0 by the
+    zero-initialised kernel (NT-421). Two cells in parallel over-fill the card on this layout (deviation 1; D-087 note,
+    NT-422).
+  - GPU 9,890.5 s occupancy (2.75 h of 3.0), 20 launches; W 12 and m 3 instead of 15 and 4-5 (slower cells, the pair).
+  Earlier: (2026-12-08 about 20:50, D-087) the SPEC first, then the calibration runs on the GPU (at most 2 cells in
+  parallel) and `configs/monitor_thresholds_v5.yaml`, committed alone. Was: todo (filed 2026-12-03 night by the lead: NT-333's criterion 1 in substance). Note (2026-12-04):
   NT-370 froze `configs/monitor_thresholds_v4.yaml`, so this item's new file is v5.
 - **SPEC clause required by NT-373 (2026-12-04; the NT-373 implementer's text, pending its QA):** "Population
   (NT-373). The probe writes no state that training reads. On the CPU with Grappler's arithmetic rewrite off, which is
@@ -8165,6 +8181,49 @@ changes).
   4. `smi_timeout_s` reads `SMI_TIMEOUT_S` at call time (`:126` binds it at definition).
   Each with a test.
 - **source:** QA of NT-416 (2026-12-09), backlog notes 2-5.
+
+### NT-421
+
+**`grad_share_low` on the default network measures how far the zero-initialised direction kernel has grown by step 50: judge it from a later probe, and widen v5's held-out set**
+
+- **status:** todo (filed 2026-12-09 by the lead, from NT-356's REPORT, follow-ups 1 and 2)
+- **priority / type / role:** P2 / research / experimenter-maths (thresholds from run statistics); QA: qa-deep
+- **area:** `runs/experiments/<name>/` (SPEC first), a new frozen thresholds file (D-064); a monitor change, if any, is an
+  `implementer-maths` item first
+- **depends on:** NT-356
+- **why:** in 14 of 15 healthy cells v5's `grad_share_low` was set by dir's trunk share at the first probe (step 50).
+  That share is exactly 0 at step 0 because `DIRECTION_DEEP_ZERO_INIT` (D-073) starts the deep direction kernel at zero,
+  and grows to about a third by step 300. So the detector reads an initialisation transient: a smaller `PROBE_EVERY` or a
+  lower LR would likely fire it on healthy runs (not measured). v5's held-out check has m = 3 (a 70.8% upper bound).
+- **acceptance:**
+  1. A SPEC, committed alone, chooses how `grad_share_low` is judged on this network (for example from the second probed
+     epoch on, or a per-epoch bound) and states the held-out size needed for a 5% budget, with its GPU time.
+  2. The measured rule's healthy false-alarm rate on held-out cells, with its interval, at the SPEC's m; at least one
+     run at a smaller `PROBE_EVERY` or a lower main LR shows whether the transient fires.
+  3. The resulting file is frozen alone; whether v5 or its successor is registered by name stays the lead's decision.
+- **source:** NT-356 REPORT (2026-12-09), "What this cannot show" and follow-ups 1-2.
+
+### NT-422
+
+**Parallel GPU cells: refuse or cap a pair whose TensorFlow pools exceed the card, and stop on a step-rate collapse, not only on error signatures**
+
+- **status:** todo (filed 2026-12-09 by the lead, from NT-356's REPORT, deviation 1 and follow-up 3)
+- **priority / type / role:** P2 / infra / implementer; QA: `qa`
+- **area:** the experiment runner's parallel launch (`--parallel`, `--claim-cells`), the GPU check
+  (`src/neural_trade/experiments/`), RUNBOOK "GPU rules", tests
+- **depends on:** nothing
+- **why:** two cells of the Binance timed layout each took a 9,404 MB TensorFlow pool on the 12,282 MiB card. No
+  out-of-memory error was raised (likely the Windows driver's system-memory fallback); each cell ran at about half speed,
+  and the study's failure signatures did not see it. `parallel_n.json` (NT-035) predates D-047 and was measured on the
+  reference layout only.
+- **acceptance:**
+  1. Before launching N > 1 cells, the launcher compares N times the per-process GPU memory a cell needs (measured, or
+     TensorFlow's pool size) with the card's memory and refuses, or sets a per-process memory limit that a test shows
+     takes effect; the choice and its rule are in RUNBOOK.
+  2. While cells run, a step-rate collapse (for example below half of a lone cell's rate for a set time) is recorded and
+     stops further parallel launches; a test with stubbed readings.
+  3. The allowed N is recorded per layout, not one global N.
+- **source:** NT-356 REPORT (2026-12-09).
 
 ## Done log
 
