@@ -385,7 +385,7 @@ changes).
 | [NT-353](#nt-353) | P3 | polish | implementer | done | Hub page follow-ups from NT-350's QA (P3) |
 | [NT-354](#nt-354) | P1 | bug | implementer-maths | done | The gradient probe cannot train on the GPU: its int64 FloorMod is not pinned to the CPU |
 | [NT-355](#nt-355) | P1 | performance | implementer-maths | in-progress | Cut nt-037's per-step overhead in the training step without changing a number (D-018) |
-| [NT-356](#nt-356) | P2 | research | experimenter-maths | in-progress | Monitor thresholds v3: `grad_share_*` calibrated on probe-on runs (after NT-354) |
+| [NT-356](#nt-356) | P2 | research | experimenter-maths | done | Monitor thresholds v3: `grad_share_*` calibrated on probe-on runs (after NT-354) |
 | [NT-357](#nt-357) | P2 | feature | implementer-maths | done | The overfitting detectors must be able to fire on the default network |
 | [NT-358](#nt-358) | P2 | feature | implementer | in-progress | The screen checks each trial's output statistics with the monitor's thresholds |
 | [NT-359](#nt-359) | P3 | feature | implementer | todo | The preflight compiles one training step on the run's device |
@@ -6148,7 +6148,10 @@ changes).
 
 **Monitor thresholds v3: `grad_share_*` calibrated on probe-on runs of the default network (after NT-354)**
 
-- **status:** in-progress (2026-12-09 about 00:35): **measured; qa-deep running on 85c41547.** `experimenter-maths`
+- **status:** done (2026-12-09): **qa-deep (Opus 5.5 high, 231k tokens, about 7 min) PASS on 85c41547**, all four
+  criteria and the NT-373 clause, every number recomputed from the raw run files in numpy (no TensorFlow: the live
+  `MonitorCore` replay was not re-run, under the two-agent limit); merged 28e56bf6 (CI in STATUS). QA's findings went to
+  NT-421. Was: in-progress (2026-12-09 about 00:35): measured. `experimenter-maths`
   (Opus 5.5 max, 307k tokens, about 3 h 30 min) on `nt-356`: SPEC 71a9fec7 (alone, before any GPU time),
   `configs/monitor_thresholds_v5.yaml` 79e19fc2 (alone; sha256 of LF bytes 44707b23...cafcc), evidence 2f34fa9d, REPORT
   85c41547 (the lead wrote it from the agent's text; the harness refused the agent's file).
@@ -8201,7 +8204,17 @@ changes).
   2. The measured rule's healthy false-alarm rate on held-out cells, with its interval, at the SPEC's m; at least one
      run at a smaller `PROBE_EVERY` or a lower main LR shows whether the transient fires.
   3. The resulting file is frozen alone; whether v5 or its successor is registered by name stays the lead's decision.
-- **source:** NT-356 REPORT (2026-12-09), "What this cannot show" and follow-ups 1-2.
+- **From qa-deep on NT-356 (2026-12-09):**
+  - (P2) v5's `binance_timed` match keys (`configs/monitor_thresholds_v5.yaml:39-56`) include neither `PROBE_EVERY`, the
+    LR nor `DIRECTION_DEEP_ZERO_INIT`. Registering v5 by name or as a default is gated on this item: skip the first probed
+    epoch for `grad_share_low`, or add those keys.
+  - (P3) The SPEC's claim that a smaller `PROBE_EVERY` makes `grad_share_high` fire less is unsupported too: coherence's
+    share is largest early (0.473 at step 50). The probe runs after the update at `iterations % N == 0`, so no probe sees
+    step 0.
+  - (P3) `oos_eval.py`'s "epoch-1 validation loss" is index 1 (the second epoch) and equals the served loss in 11 of 15
+    pairs, so its two Wilcoxon tests are near-duplicates; a study driver should log a manual stop as such, not as an
+    infra failure (`driver_log.txt` 21:38:17).
+- **source:** NT-356 REPORT (2026-12-09), "What this cannot show" and follow-ups 1-2; qa-deep on NT-356.
 
 ### NT-422
 
