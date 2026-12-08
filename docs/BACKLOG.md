@@ -8291,7 +8291,13 @@ changes).
 **The parallel-cell guards under a real default sweep: the lone-cell baseline, a searched BATCH_SIZE, today's reference cell memory, and the 1/N line (NT-422's QA)**
 
 - **status:** in-progress (2026-12-09, D-087): criteria 1, 2, 4 and 5 by NT-422's `implementer` (resumed) on `nt-424`
-  (worktree `D:/Разобрать/nt/nt_424`); criterion 3 waits for the experimenter. Was: todo (filed 2026-12-09 by the lead, from
+  (worktree `D:/Разобрать/nt/nt_424`); criterion 3 waits for the experimenter. Built (365k tokens in all for NT-422 and NT-424, about
+  1 h 9 min for this item): 52b6d4cc, logs 3980628d. A lone-cell baseline of the trial's own setup (parallel and
+  1-epoch runs skipped, else a batch-scaled estimate, else no watch); memory re-checked per batch of trials at its largest
+  batch (a batch that does not fit is split); the collapse line at 1.5x; finished cells drop out; the record carries a
+  history. Tier 1 478 passed, neighbours 186 passed; the full fast suite not run (gate closed). `qa` running.
+  Implementer's notes: baselines not matched by GPU regime; a study driver's own parallel cells leave no mark; a
+  `BATCH_SIZE` given as `choices:` raises TypeError in `Sweep._probe` (said to predate this item). Was: todo (filed 2026-12-09 by the lead, from
   `qa` on NT-422)
 - **priority / type / role:** P2 / bug / implementer (criterion 3's measurement: experimenter); QA: `qa`
 - **area:** `src/neural_trade/experiments/sweep.py`, `src/neural_trade/experiments/gpu_parallel.py`,
