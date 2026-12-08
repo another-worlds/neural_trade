@@ -387,7 +387,7 @@ changes).
 | [NT-355](#nt-355) | P1 | performance | implementer-maths | in-progress | Cut nt-037's per-step overhead in the training step without changing a number (D-018) |
 | [NT-356](#nt-356) | P2 | research | experimenter-maths | in-progress | Monitor thresholds v3: `grad_share_*` calibrated on probe-on runs (after NT-354) |
 | [NT-357](#nt-357) | P2 | feature | implementer-maths | done | The overfitting detectors must be able to fire on the default network |
-| [NT-358](#nt-358) | P2 | feature | implementer | todo | The screen checks each trial's output statistics with the monitor's thresholds |
+| [NT-358](#nt-358) | P2 | feature | implementer | in-progress | The screen checks each trial's output statistics with the monitor's thresholds |
 | [NT-359](#nt-359) | P3 | feature | implementer | todo | The preflight compiles one training step on the run's device |
 | [NT-360](#nt-360) | P2 | bug | implementer | done | A screen refused for its stored variance context: the advice to pin cannot work for records made before NT-323 |
 | [NT-361](#nt-361) | P3 | docs | implementer | todo | Stale texts after D-073 and NT-322, and one stored scenario that no longer validates |
@@ -419,7 +419,7 @@ changes).
 | [NT-387](#nt-387) | P2 | bug | implementer-maths | todo | The step-mean diagnostics `crps_h*` and `soft_ece_h*` are still NaN for an epoch with a masked step |
 | [NT-388](#nt-388) | P1 | research | experimenter-maths | done | A trading rule with an edge of tens of bps per trade: fewer trades, on large predicted moves (D-084) |
 | [NT-389](#nt-389) | P2 | feature | implementer | done | The hub shows each experiment as a card: one picture and its material line (D-084 reading 2) |
-| [NT-390](#nt-390) | P2 | bug | implementer | todo | A screen's verdict on a masked CRPS or soft-ECE training step depends on `TRAIN_METRICS_EVERY` |
+| [NT-390](#nt-390) | P2 | bug | implementer | in-progress | A screen's verdict on a masked CRPS or soft-ECE training step depends on `TRAIN_METRICS_EVERY` |
 | [NT-391](#nt-391) | P3 | bug | implementer | todo | An epoch with every step masked gives the value-share detectors a misleading skip reason |
 | [NT-392](#nt-392) | P2 | bug | implementer-maths | todo | The indicator EWMAs start at zero in every window: at bar 1 CCI is ±1/(0.015α) whatever the first move |
 | [NT-393](#nt-393) | P3 | bug | implementer | todo | `Config.override` mutates in place, and the indicator layer reads `EWMA_IMPL` at call time |
@@ -6236,7 +6236,8 @@ changes).
 
 **The screen checks each trial's output statistics with the monitor's thresholds**
 
-- **status:** todo (filed 2026-12-03 night by the lead; proposed by NT-333's SPEC)
+- **status:** in-progress (2026-12-09, D-087): `implementer` on `nt-390`, batched with NT-390. Was: todo (filed 2026-12-03
+  night by the lead; proposed by NT-333's SPEC)
 - **priority / type / role:** P2 / feature / implementer
 - **area:** `src/neural_trade/experiments/screen.py`, tests
 - **depends on:** NT-345 and NT-338 (the same file)
@@ -7168,7 +7169,8 @@ changes).
 
 **A screen's verdict on a masked CRPS or soft-ECE training step depends on `TRAIN_METRICS_EVERY`**
 
-- **status:** todo (filed 2026-12-05 by the lead, from qa-deep on NT-385)
+- **status:** in-progress (2026-12-09, D-087): `implementer` on `nt-390` (worktree `D:/Разобрать/nt/nt_390`), batched with
+  NT-358 (the same file). Was: todo (filed 2026-12-05 by the lead, from qa-deep on NT-385)
 - **priority / type / role:** P2 / bug / implementer; QA: `qa`
 - **area:** `src/neural_trade/experiments/screen.py` (`_health_from_history`, `apply_rules`), RUNBOOK's screen section,
   tests
