@@ -6,7 +6,8 @@
 creates ``runs/<UTC-timestamp>-<git sha>[-dirty]-<config hash>[-name]/`` holding
 
     config.yaml            the exact configuration (flat keys)
-    env.json               versions, CUDA build, devices, git state
+    env.json               versions, CUDA build, devices, git state, and the GPU regime ("gpu_regime": the PCIe
+                           link under load and a synced-call latency, utils.gpu_regime, NT-416)
     meta.json              seed, tags, run id (engine runs add "engine", "dataset", "setup", "blocks")
     metrics.jsonl          one line per epoch (telemetry.JsonlEpochLogger)
     status.json            progress, seconds per step, telemetry errors
@@ -27,6 +28,7 @@ from typing import Any, Dict, List, Optional
 
 from neural_trade.core.config import Config
 from neural_trade.utils.env import fingerprint, git_sha
+from neural_trade.utils.gpu_regime import gpu_regime
 
 
 def config_hash(config: Config) -> str:
@@ -69,7 +71,10 @@ class RunContext:
             {"run_id": run_id, "seed": seed, "tags": ctx.tags, "created_utc": stamp, **meta}, indent=2,
             default=str), encoding="utf-8")
         if write_env:
-            (run_dir / "env.json").write_text(json.dumps(fingerprint(), indent=2, default=str), encoding="utf-8")
+            env = fingerprint()
+            # NT-416: which of the machine's speed regimes this run ran in (about 0.5 s on a GPU, nothing on a CPU)
+            env["gpu_regime"] = gpu_regime(env.get("gpus") or [])
+            (run_dir / "env.json").write_text(json.dumps(env, indent=2, default=str), encoding="utf-8")
         return ctx
 
     @classmethod
