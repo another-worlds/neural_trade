@@ -449,6 +449,7 @@ changes).
 | [NT-422](#nt-422) | P2 | infra | implementer | done | Parallel GPU cells: refuse or cap a pair whose TensorFlow pools exceed the card, and stop on a step-rate collapse, not only on error signatures |
 | [NT-423](#nt-423) | P2 | bug | implementer | todo | Screen output checks: their GPU cost per trial, a probe forward pass that is not repeatable on the CPU, and the thresholds file's off switches (NT-358's QA) |
 | [NT-424](#nt-424) | P2 | bug | implementer | in-progress | The parallel-cell guards under a real default sweep: the lone-cell baseline, a searched BATCH_SIZE, today's reference cell memory, and the 1/N line (NT-422's QA) |
+| [NT-425](#nt-425) | P2 | bug | implementer | todo | Sweep baselines: a resumed pre-NT-424 sweep's old trials read as lone, study drivers' parallel cells leave no mark, baselines across GPU regimes (NT-424's QA) |
 | [NT-419](#nt-419) | P2 | bug | implementer | todo | The GPU regime record says `ok` when both samples found the GPU idle: flag an unloaded reading, and check on the real GPU that the warm-up reaches P0-P2 |
 | [NT-420](#nt-420) | P3 | bug | implementer | todo | GPU regime record follow-ups: a warm-up failure aborts the link reading, `describe()` drops a top-level error, price-only cells pay the reading, a default bound at definition |
 | [NT-416](#nt-416) | P2 | infra | implementer | done | Record the machine's GPU regime with every GPU run: the PCIe link under load and a synced-call latency (NT-415) |
@@ -8295,7 +8296,11 @@ changes).
   1 h 9 min for this item): 52b6d4cc, logs 3980628d. A lone-cell baseline of the trial's own setup (parallel and
   1-epoch runs skipped, else a batch-scaled estimate, else no watch); memory re-checked per batch of trials at its largest
   batch (a batch that does not fit is split); the collapse line at 1.5x; finished cells drop out; the record carries a
-  history. Tier 1 478 passed, neighbours 186 passed; the full fast suite not run (gate closed). `qa` running.
+  history. Tier 1 478 passed, neighbours 186 passed; the full fast suite not run (gate closed).
+  **`qa` (Opus 5.5 medium, 177k tokens, about 15 min) PASS on 3980628d** for criteria 1, 2, 4, 5 and 3's record part: 102
+  tests passed, 6 mutations caught, RUNBOOK's batch limits (349, 524) and NT-035's 0.95x/1.06x/10% recomputed. Merged
+  locally 18e0cb02; pushed after the lead's fast suite on the merged tree. Open: criterion 3's GPU measurement
+  (experimenter). QA's findings: NT-425.
   Implementer's notes: baselines not matched by GPU regime; a study driver's own parallel cells leave no mark; a
   `BATCH_SIZE` given as `choices:` raises TypeError in `Sweep._probe` (said to predate this item). Was: todo (filed 2026-12-09 by the lead, from
   `qa` on NT-422)
@@ -8321,6 +8326,28 @@ changes).
   5. (P3) A finished cell stops counting toward the hold; a flat record passed with `--parallel-record` does not add the
      desktop reserve twice; `--resume` of an N > 1 sweep started under the old global record says why it is refused.
 - **source:** `qa` on NT-422 (2026-12-09).
+
+### NT-425
+
+**Sweep baselines: a resumed pre-NT-424 sweep's old trials read as lone, study drivers' parallel cells leave no mark, baselines across GPU regimes (NT-424's QA)**
+
+- **status:** todo (filed 2026-12-09 by the lead, from `qa` on NT-424)
+- **priority / type / role:** P2 / bug / implementer; QA: `qa`
+- **area:** `src/neural_trade/experiments/sweep.py` (`parallel_cells`, `lone_sec_per_step`, `_probe`),
+  `src/neural_trade/experiments/gpu_parallel.py`, the run record (`env.json`), tests, RUNBOOK "GPU rules"
+- **depends on:** NT-424
+- **acceptance:**
+  1. In a sweep with any launch above N = 1, a trial without `parallel_runs` counts as parallel, per trial, also after a
+     `--resume` (QA's `D:/Разобрать/nt/nt_qa/nt424_scratch/mixed_sweep.py` reads all five trials as parallel). Latent today:
+     no sweep exists.
+  2. Cells trained in parallel outside a sweep (a study driver, as NT-356's pair under D-087) carry a mark in their run
+     record, and `lone_sec_per_step` skips them; the drivers in RUNBOOK are told to write it.
+  3. (P3) Baselines are taken from runs with the same `gpu_regime` link state (NT-416) when one exists, else the event
+     says the regime is unknown.
+  4. (P3) A categorical `BATCH_SIZE` (`choices:`) no longer raises TypeError in `Sweep._probe` (`sweep.py:1027`, since
+     8bd725ef); the docstring and RUNBOOK point 6 say NT-356's 1.85x is an epoch-0 ratio, the steady-state slowdown
+     inferred.
+- **source:** `qa` on NT-424 (2026-12-09).
 
 ## Done log
 

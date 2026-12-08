@@ -141,6 +141,8 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
       after NT-417's GPU training. Follow-up NT-423;
     - NT-422: **done** (`qa` PASS on 43a95d50; merged 7bfb5ea9; CI green on abf662ea, run 48158874299): a sweep refuses parallel cells that exceed the card,
       watches the step rate, and reads the allowed N per layout (Binance timed 1). Follow-up NT-424;
+    - NT-424 (code parts): `qa` PASS on 3980628d; merged 18e0cb02, pushed after the fast suite on the merged tree. Its
+      criterion 3 (today's reference cell memory) is a short experimenter measurement. Follow-up NT-425;
     - NT-416: **done** (`qa` PASS on d96c5ea6, criteria 1-4, golden equal; merged b4592e61; CI green on cbd93844,
       run 48127972521, the full fast suite QA could not run under the memory gate). Follow-ups NT-419 (P2: an idle reading says `ok`) and NT-420
       (P3);
