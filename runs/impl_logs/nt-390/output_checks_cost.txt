@@ -1,0 +1,20 @@
+NT-358 cost of the output checks per trial, measured on the CPU (CUDA_VISIBLE_DEVICES=-1) with
+runs/impl_logs/nt-390/probe_trial.py on the code of 9e813f96 (working tree before that commit).
+The CPU was shared with a GPU training of another agent (monitor_v5), so the numbers are upper-ish.
+
+Trial: configs/default.yaml (the default network), binance_btcusdt_1min_ccxt.csv, MAX_SEQUENCE_COUNT 4500,
+N_FOLDS 2, FOLD_INDEX -2, VAL_FRACTION 0.1, CAL_FRACTION 0.1, BATCH_SIZE 64, TRAIN_METRICS_EVERY 1, 2 epochs,
+DATA_END 2025-10-20, no calibration; probe 256 validation windows (v2 probe_samples).
+
+fresh path (run_trial, _run_trial_light), 1 trial:
+  output_checks.seconds 6.33   train_s 57.07   score_s 13.37   wall 110.4 s
+reused-graph group (_TrialGroup.run_one), 2 trials (LR 1e-3, 5e-4):
+  trial 1: output_checks.seconds 6.02   train_s 59.09   score_s 13.28   wall 77.1 s
+  trial 2: output_checks.seconds 3.24   train_s 29.88   score_s 8.00    wall 42.7 s
+All three: passed, fired [], thresholds v2, layout null. Statistics of the fresh trial:
+  p_up_std h0/h1/h2 0.276/0.382/0.349, sigma_ratio 0.758/0.665/0.754, gru_saturation 0.066.
+
+NT-390 reproduction on the same trial, CRPS NaN at optimizer.iterations 3 and 5:
+  TRAIN_METRICS_EVERY 1:  passed false; reasons: non-finite value in the training history;
+                          masked training steps per guard site > 0: crps_loss 2
+  TRAIN_METRICS_EVERY 10: passed false; finite true; reasons: masked training steps per guard site > 0: crps_loss 2
