@@ -1,0 +1,86 @@
+{
+ "spec": "runs/experiments/nt417_overfit_s2/SPEC.md (b776b820)",
+ "golden_run": "scripts/golden_run.py",
+ "stored_src": {
+  "repo": "D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_s2",
+  "head": "69fc951b9e0c9f63fe5375d011ed19257594aa88",
+  "src_equals": "4d604034",
+  "src_modified": false
+ },
+ "own_src": {
+  "repo": "D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_417",
+  "head": "192af427f9f878c012875f04cd93249453394243",
+  "src_modified": false,
+  "src_diff_stat_vs_stored": [
+   "src/neural_trade/cli.py                       |  31 +-",
+   " src/neural_trade/experiments/lr_range.py      | 884 +++++++++++++++++++++++---",
+   " src/neural_trade/experiments/screen.py        |  29 +-",
+   " src/neural_trade/experiments/stability.py     |  27 +-",
+   " src/neural_trade/indicators/base.py           |   7 +-",
+   " src/neural_trade/indicators/families_ohlcv.py |   7 +-",
+   " src/neural_trade/losses/functions.py          |  82 ++-",
+   " src/neural_trade/training/custom_model.py     |  10 +-",
+   " src/neural_trade/training/preflight.py        | 296 ++++++++-",
+   " src/neural_trade/utils/seeding.py             |  43 +-",
+   " 10 files changed, 1255 insertions(+), 161 deletions(-)"
+  ]
+ },
+ "golden_run_same_in_both": true,
+ "arms": {
+  "control": {
+   "golden_equal": true,
+   "attempts": [
+    {
+     "record": {
+      "cmd": "C:/Users/Step/miniforge3/envs/nt/python D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_417\\scripts\\golden_run.py record D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_417\\runs\\experiments\\nt417_overfit_s2\\logs\\identity\\ident_control_a1.npz --setup wide --repo D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_s2",
+      "exit": 0,
+      "wall_s": 299.3,
+      "gate": {
+       "first": {
+        "commit_gb": 42.5,
+        "c_free_gb": 16.9
+       },
+       "second": {
+        "commit_gb": 43.3,
+        "c_free_gb": 16.9
+       }
+      },
+      "log": "logs\\identity\\control_a1_record.log",
+      "commit_gb_peak": 60.96,
+      "commit_gb_after": 44.6,
+      "c_free_gb_after": 16.6
+     },
+     "verify": {
+      "cmd": "C:/Users/Step/miniforge3/envs/nt/python D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_417\\scripts\\golden_run.py verify D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_417\\runs\\experiments\\nt417_overfit_s2\\logs\\identity\\ident_control_a1.npz --repo D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_417 --atol 0 --rtol 0",
+      "exit": 0,
+      "wall_s": 221.4,
+      "gate": {
+       "first": {
+        "commit_gb": 24.3,
+        "c_free_gb": 16.3
+       },
+       "second": {
+        "commit_gb": 24.4,
+        "c_free_gb": 16.3
+       }
+      },
+      "log": "logs\\identity\\control_a1_verify.log",
+      "commit_gb_peak": 52.58,
+      "commit_gb_after": 37.0,
+      "c_free_gb_after": 16.9,
+      "verdict": {
+       "golden_equal": true,
+       "n_fail": 0,
+       "n_missing": 0
+      },
+      "summary": [
+       "[golden] setup wide: compared 466 arrays; missing=[] extra=[]",
+       "by prefix (ok, fail): calib_lambda=14/0, calibrated=3/0, coverage=3/0, hist=375/0, period=54/0, pred=9/0, split=5/0, temperature=3/0"
+      ]
+     }
+    }
+   ]
+  }
+ },
+ "verdict": "equal: the reuse holds"
+}
