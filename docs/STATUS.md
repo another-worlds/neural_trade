@@ -132,8 +132,8 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
   - **The night of 2026-12-08/09 (owner, D-087):** experiment infrastructure autonomously, the GPU loaded to the
     maximum, until 09:00. From about 20:50:
     - NT-356 on the GPU (`experimenter-maths`; at most 2 cells in parallel, a launch only below 55 GB of commit);
-    - NT-416: **done** (`qa` PASS on d96c5ea6, criteria 1-4, golden equal; merged b4592e61; CI checks the full fast
-      suite, which QA could not run under the memory gate). Follow-ups NT-419 (P2: an idle reading says `ok`) and NT-420
+    - NT-416: **done** (`qa` PASS on d96c5ea6, criteria 1-4, golden equal; merged b4592e61; CI green on cbd93844,
+      run 48127972521, the full fast suite QA could not run under the memory gate). Follow-ups NT-419 (P2: an idle reading says `ok`) and NT-420
       (P3);
     - NT-417's SPEC (`experimenter-maths`, no TensorFlow), which runs on the GPU after NT-356.
     ЕКБ and the Tashkent session were told; neither plans a heavy run tonight.

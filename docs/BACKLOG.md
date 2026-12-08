@@ -8044,7 +8044,7 @@ changes).
 
 **Record the machine's GPU regime with every GPU run: the PCIe link under load and a synced-call latency (NT-415)**
 
-- **status:** done (2026-12-09; CI on the merge push in STATUS). `implementer` (Opus 5.5 medium) on `nt-416` b2f81b57,
+- **status:** done (2026-12-09; CI green on cbd93844, run 48127972521: the full fast suite on this code). `implementer` (Opus 5.5 medium) on `nt-416` b2f81b57,
   8bf0a728 (a hygiene fix: the log helper records its own failure), d96c5ea6 (logs); merged b4592e61.
   - **What it does:** `utils/gpu_regime.py`, called once from `RunContext.create` (`run_context.py:76`), writes
     `env.json["gpu_regime"]`: the PCIe link read by `nvidia-smi` while tiny synced GPU calls run (a second reading when
