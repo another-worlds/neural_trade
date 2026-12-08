@@ -1,0 +1,16 @@
+b2f81b57e7bdc172ea4237560a7fbdaaa59f7a36
+    File "D:\Разобрать\nt\nt_416\src\neural_trade\experiments\runner.py", line 283, in _save_spec
+      _write_new(path, self.scenario.to_dict())
+    File "D:\Разобрать\nt\nt_416\src\neural_trade\experiments\runner.py", line 133, in _write_new
+      with open(path, "x", encoding="utf-8", newline="\n") as fh:
+  FileExistsError: [Errno 17] File exists: 'C:\\Users\\Step\\AppData\\Local\\Temp\\pytest-of-Step\\pytest-3797\\popen-gw7\\test_two_runners_never_train_t0\\runs2\\scenarios\\sw\\specs\\3c19e5e367ec.json'
+  
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+    warnings.warn(pytest.PytestUnhandledThreadExceptionWarning(msg))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_nt041_repair.py:133: no real index on this machine
+FAILED tests/test_hygiene.py::test_no_bare_or_silent_broad_excepts - Assertio...
+1 failed, 4383 passed, 1 skipped, 14566 warnings in 985.14s (0:16:25)
