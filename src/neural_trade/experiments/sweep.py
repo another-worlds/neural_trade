@@ -30,11 +30,17 @@ top 5 successful trials are re-run with 3 seeds (dev folds, and the test fold fo
 leaderboard on the dev folds; the winner is its top row that no guard-rail disqualifies and that trained stably.
 
 **Parallel** (``--parallel N``): trials launch in batches of N processes (``scenario run
---claim-cells``, so no two processes train a cell). N above 1 needs NT-035's record
-(``runs/experiments/gpu_measurements_v1/parallel_n.json``: ``allowed_n``). The GPU-free check of
-RUNBOOK "GPU rules" runs before each batch (no own trial is running then), at every N; with N above 1,
-after each batch (search and re-run) the GPU's memory and utilisation are compared with the level the
-record gives for N own processes, and a higher reading (someone else is on the GPU) stops the launching.
+--claim-cells``, so no two processes train a cell). N above 1 needs the record of the scenario's layout
+(``runs/experiments/gpu_measurements_v1/parallel_by_layout.json``, NT-422: ``allowed_n`` per layout; the
+reference layout keeps NT-035's ``parallel_n.json``; a layout without an entry gets N = 1) and must fit the
+card: N x the per-cell GPU memory plus the memory in use must not exceed the card's memory, else the launch is
+refused (:func:`neural_trade.experiments.gpu_parallel.memory_check`). The GPU-free check of RUNBOOK "GPU rules"
+runs before each batch (no own trial is running then), at every N; with N above 1, after each batch (search and
+re-run) the GPU's memory and utilisation are compared with the level the record gives for N own processes, and a
+higher reading (someone else is on the GPU) stops the launching. While N > 1 cells run, a step-rate collapse watch
+reads their epochs: a cell below 1/N of a lone cell's step rate for 120 s is recorded (``parallel_events`` in
+``sweep.json``) and the sweep launches no further parallel batch: it goes on one trial at a time, also after
+``--resume`` (:class:`neural_trade.experiments.gpu_parallel.StepRateWatch`).
 At N = 1 the record is not used at all (its levels were measured on another setup).
 
 **Stops.** A stop (busy GPU, a reading above the level) during the search or the re-run leaves the sweep
@@ -75,6 +81,9 @@ import numpy as np
 from neural_trade.core.config import Config
 from neural_trade.core.exceptions import InvalidConfigurationError
 from neural_trade.experiments.dataset import setup_of
+from neural_trade.experiments.gpu_parallel import (
+    COLLAPSE, DEFAULT_LAYOUT_RECORD, StepRateMonitor, StepRateWatch, load_parallel_record, memory_check,
+    read_card_memory, read_cell_epochs)
 from neural_trade.experiments.runner import Runner
 from neural_trade.experiments.scenario import NAME_RE, RESERVED_FIELDS, Scenario, short_hash
 from neural_trade.experiments.store import RunStore
@@ -86,7 +95,7 @@ SWEEP_DIR = "sweeps"
 QUICK, OPTUNA = "quick", "optuna"
 MODES = (QUICK, OPTUNA)
 SWEEP_SCHEMA_VERSION = 1
-DEFAULT_PARALLEL_RECORD = "runs/experiments/gpu_measurements_v1/parallel_n.json"
+DEFAULT_PARALLEL_RECORD = DEFAULT_LAYOUT_RECORD    # NT-422: per layout (the reference entry keeps NT-035's record)
 STRATEGY_PREFIX = "strategy."    # a search key that names a parameter of the scenario's strategy (NT-033)
 REFUSED_FIELDS = {"RESAMPLE_MINUTES": "a sweep stays at 1-minute bars until NT-040 is done"}
 # Used when the scenario has no ``search:`` block: the optimiser, the batch and the two heads' loss weights.
@@ -618,16 +627,6 @@ def record_setup_warnings(record: Mapping[str, Any], config: Config) -> List[str
     return out
 
 
-def load_parallel_record(path) -> Dict[str, Any]:
-    """NT-035's result: ``allowed_n`` and the per-N ``utilization``; no file means N = 1."""
-    p = Path(path) if path else None
-    if p is None or not p.is_file():
-        return {"allowed_n": 1, "utilization": {}, "path": str(p) if p else None, "found": False}
-    doc = json.loads(p.read_text(encoding="utf-8"))
-    return {"allowed_n": int(doc.get("allowed_n", 1)), "utilization": doc.get("utilization") or {},
-            "setup": doc.get("setup"), "measured_utc": doc.get("measured_utc"), "path": str(p), "found": True}
-
-
 def exceeds_watch_level(reading: Mapping[str, Optional[float]], level: Optional[Mapping[str, float]]) -> Optional[str]:
     """The reason when a batch's GPU reading is above the recorded level for its N (someone else is on the
     GPU), else None. The record's note says memory is the reliable signal (the desktop alone shows sm ~40%)."""
@@ -829,15 +828,19 @@ class Sweep:
     """One sweep of one scenario into a run store (see the module docstring).
 
     ``trainer`` goes to the engine's runner (tests inject a fast one); ``runner_factory(scenario)``,
-    ``gpu_check()``, ``monitor_factory()``, ``launcher(spec_paths, store)`` and ``sleep`` are the
-    injection points the stubbed tests use.
+    ``gpu_check()``, ``monitor_factory()``, ``launcher(spec_paths, store)``, ``sleep``, ``card_memory()`` (NT-422:
+    the card's memory, :func:`~neural_trade.experiments.gpu_parallel.read_card_memory`) and
+    ``rate_monitor_factory(variants, since)`` (NT-422: an object with ``start()`` and ``stop()`` returning a collapse
+    event or None) are the injection points the stubbed tests use.
     """
 
     def __init__(self, scenario: Scenario, store="runs", options: Optional[SweepOptions] = None, *, index_path=None,
                  trainer: Optional[Callable[..., Any]] = None, runner_factory: Optional[Callable[..., Runner]] = None,
                  gpu_check: Optional[Callable[[], GpuStatus]] = None, monitor_factory=None,
                  launcher: Optional[Callable[..., List[int]]] = None, sleep: Callable[[float], None] = time.sleep,
-                 announce: Optional[Callable[[str], None]] = None, check_components: bool = True):
+                 announce: Optional[Callable[[str], None]] = None, check_components: bool = True,
+                 card_memory: Optional[Callable[[], Dict[str, Any]]] = None,
+                 rate_monitor_factory: Optional[Callable[[List[str], float], Any]] = None):
         self.scenario = scenario
         self.store = store if isinstance(store, RunStore) else RunStore(store, index_path)
         self.options = options or SweepOptions()
@@ -853,6 +856,10 @@ class Sweep:
         self.gpu_check = gpu_check or nvidia_smi_gpu_check
         self.monitor_factory = monitor_factory or NvidiaSmiMonitor
         self.launcher = launcher or self._subprocess_launcher
+        self.card_memory = card_memory or read_card_memory                  # NT-422: the card-memory rule
+        self.rate_monitor_factory = rate_monitor_factory or self._rate_monitor  # NT-422: the step-rate watch
+        self._n = self.options.parallel        # trials launched at once now (1 after a step-rate collapse)
+        self._sps: Optional[float] = None      # a lone cell's sec_per_step, for the step-rate watch
         self.sleep = sleep
         self.announce = announce or (lambda text: logger.info("%s", text))
         from neural_trade.experiments.dataset import LayoutCache
@@ -899,12 +906,20 @@ class Sweep:
         if self.directory.exists() and not o.resume and not o.dry_run:
             raise SweepError(f"{self.directory} exists: pass resume (--resume) to continue that sweep; a sweep never "
                              "overwrites an earlier one")
-        rec = load_parallel_record(o.parallel_record)
+        rec = load_parallel_record(o.parallel_record, config=sc.base())
         self.record = rec
+        self._n = o.parallel
         if o.parallel > 1 and o.parallel > rec["allowed_n"]:
+            where = (f"layout {rec['layout']!r}" if rec.get("layout") else
+                     (rec.get("note") or "no layout entry"))
             raise SweepError(f"--parallel {o.parallel} is refused: the GPU measurement record "
-                             f"({rec['path']}, found: {rec['found']}) allows N = {rec['allowed_n']}; "
-                             "no record means N = 1 (NT-035)")
+                             f"({rec['path']}, found: {rec['found']}; {where}) allows N = {rec['allowed_n']}; "
+                             "no record for the layout means N = 1 (NT-035, NT-422)")
+        if o.parallel > 1 and sc.run.train:                       # NT-422 (1): N cells must fit the card
+            mem = memory_check(o.parallel, rec, self.card_memory())
+            rec["memory_check"] = mem
+            if not mem["ok"]:
+                raise SweepError(f"--parallel {o.parallel} is refused: {mem['reason']} (NT-422; RUNBOOK \"GPU rules\")")
 
     def _probe(self) -> None:
         """Plan the scenario once (validates everything, loads the data layout): the dev and test folds and
@@ -1029,6 +1044,7 @@ class Sweep:
                 logger.warning("parallel record %s (measured %s) may not fit this sweep: %s", self.record["path"],
                                self.record.get("measured_utc"), w)
         sps, sps_info = self._sec_per_step()
+        self._sps = sps
         if o.mode == QUICK:
             return self._run_quick(sps, sps_info)
         return self._run_optuna(sps, sps_info)
@@ -1117,9 +1133,9 @@ class Sweep:
         stop = None
         pending_ask = n_ask
         while True:
-            batch: List[Tuple[int, Dict[str, Any]]] = todo[:o.parallel]
-            todo = todo[o.parallel:]
-            while len(batch) < o.parallel and pending_ask > 0:
+            batch: List[Tuple[int, Dict[str, Any]]] = todo[:self._n]
+            todo = todo[self._n:]
+            while len(batch) < self._n and pending_ask > 0:
                 trial = study.ask()
                 try:
                     params = self.space.suggest(trial)
@@ -1186,10 +1202,11 @@ class Sweep:
 
     def _execute(self, batch: List[Tuple[int, Dict[str, Any]]], *, on_scored=None) -> Optional[str]:
         """Run the trials in batches of ``parallel``; returns a stop reason, or None when all ran."""
-        o = self.options
-        level = self._watch_level()
-        for start in range(0, len(batch), o.parallel):
-            chunk = batch[start:start + o.parallel]
+        start = 0
+        while start < len(batch):
+            level = self._watch_level()
+            chunk = batch[start:start + self._n]
+            start += len(chunk)
             reason = self._wait_for_gpu()
             if reason:
                 return reason
@@ -1200,15 +1217,17 @@ class Sweep:
             self._save_progress()
             monitor = self.monitor_factory()
             monitor.start()
+            rates = self._start_rate_watch([self._variant(n) for n, _ in chunk])
             try:
                 scenarios = [self._trial_scenario(n, p, folds=self.dev_folds, seeds=[seed]) for n, p in chunk]
-                if o.parallel > 1:
+                if self._n > 1:       # a parallel sweep never trains in this process (its GPU pool would stay)
                     self._launch(scenarios)
                 else:
                     for sc in scenarios:
                         self._factory(sc).run()
             finally:
                 reading = monitor.stop()
+                self._stop_rate_watch(rates)
             self.store.sync(self.sweep_id)
             rows = self.store.index.rows(self.sweep_id)
             for number, _params in chunk:
@@ -1235,9 +1254,41 @@ class Sweep:
         """The record's GPU level for N own processes, watched after each batch, only when N > 1: the record is
         then the one that allowed N. At N = 1 no record level applies (it was measured on another setup, and a
         single process of today's setup may well use more memory); the GPU-free check before each batch does."""
-        if self.options.parallel <= 1:
+        if self._n <= 1:
             return None
-        return (self.record.get("utilization") or {}).get(str(self.options.parallel))
+        return (self.record.get("utilization") or {}).get(str(self._n))
+
+    # ---- NT-422 (2): the step-rate collapse watch
+    def _rate_monitor(self, variants: List[str], since: float) -> StepRateMonitor:
+        scenario_dir = self.store.scenario_dir(self.sweep_id)
+        return StepRateMonitor(StepRateWatch(float(self._sps), self._n),
+                               lambda: read_cell_epochs(scenario_dir, variants, since))
+
+    def _start_rate_watch(self, variants: List[str]):
+        """A step-rate watch over this batch's cells, only when several train at once on a measured setup."""
+        if self._n <= 1 or len(variants) <= 1 or not self.scenario.run.train or not self._sps:
+            return None
+        mon = self.rate_monitor_factory(variants, time.time())
+        mon.start()
+        return mon
+
+    def _stop_rate_watch(self, mon) -> None:
+        if mon is None:
+            return
+        event = mon.stop()
+        if event:
+            self._on_collapse(dict(event))
+
+    def _on_collapse(self, event: Dict[str, Any]) -> None:
+        """Record the collapse and launch no further parallel batch in this sweep (it goes on one trial at a time)."""
+        event.setdefault("kind", COLLAPSE)
+        event.update(utc=_utc(), parallel_before=self._n, parallel_after=1, layout=self.record.get("layout"))
+        self.record.setdefault("parallel_events", []).append(event)
+        logger.warning("step-rate collapse with %d cells at once (%s: %.4g s/step against %.4g s alone): no further "
+                       "parallel launch, the sweep goes on one trial at a time", self._n, event.get("cell"),
+                       event.get("sec_per_step") or float("nan"), event.get("lone_sec_per_step") or float("nan"))
+        self._n = 1
+        self._save_progress()
 
     def _unstable(self, rows: Sequence[Mapping[str, Any]]) -> Optional[str]:
         """The first stability problem among a trial's finished cells (see :func:`run_health`), else None."""
@@ -1356,29 +1407,32 @@ class Sweep:
             RANK_METRIC, build_leaderboard, scenario_cost_profile, scenario_guard_rails, spec_parts)
         from neural_trade.experiments.leaderboard import winner as leaderboard_winner
 
-        o = self.options
         base_seed = int(self.scenario.seeds[0])
         seeds = [base_seed + i for i in range(self.rerun_seed_count())]
         folds = self.dev_folds + [f for f in self.test_folds if f not in self.dev_folds]
-        level = self._watch_level()
-        for start in range(0, len(top), o.parallel):
+        start = 0
+        while start < len(top):
+            level = self._watch_level()
             busy = self._wait_for_gpu()
             if busy:
                 return [], None, f"re-run stopped: {busy}"
-            scs = [self._trial_scenario(t["number"], t["params"], folds=folds, seeds=seeds)
-                   for t in top[start:start + o.parallel]]
+            part = top[start:start + self._n]
+            start += len(part)
+            scs = [self._trial_scenario(t["number"], t["params"], folds=folds, seeds=seeds) for t in part]
             monitor = self.monitor_factory()
             monitor.start()
+            rates = self._start_rate_watch([t["variant"] for t in part])
             try:
-                if o.parallel > 1:
+                if self._n > 1:
                     self._launch(scs)
                 else:
                     for sc in scs:
                         self._factory(sc).run()
             finally:
                 reading = monitor.stop()
+                self._stop_rate_watch(rates)
             why = exceeds_watch_level(reading, level)
-            if why and start + o.parallel < len(top):
+            if why and start < len(top):
                 return [], None, f"re-run stopped launching: GPU {why} (someone else may be on the GPU; resume later)"
         self.store.sync(self.sweep_id)
         variants = {t["variant"]: t for t in top}
@@ -1417,6 +1471,13 @@ class Sweep:
         saved = self._read_summary()
         for t in saved.get("trials", []):
             self.trial_log[int(t["number"])] = t
+        earlier = [e for e in saved.get("parallel_events", []) if e.get("kind") == COLLAPSE]
+        if earlier:
+            self.record["parallel_events"] = list(saved.get("parallel_events", []))
+            if self._n > 1:
+                logger.warning("this sweep recorded a step-rate collapse at %s (N = %s): it goes on one trial at a time "
+                               "(NT-422)", earlier[-1].get("utc"), earlier[-1].get("parallel_before"))
+                self._n = 1
         launches = list(saved.get("launches", []))
         launches.append({"utc": _utc(), "budget": budget, "options": dataclasses.asdict(self.options),
                          "code": code_info(),
@@ -1431,14 +1492,16 @@ class Sweep:
 
     def _save_progress(self) -> None:
         doc = self._read_summary()
-        doc.update(trials=self._trials(), gpu_checks=self.record.get("checks", [])[-20:], state="running")
+        doc.update(trials=self._trials(), gpu_checks=self.record.get("checks", [])[-20:], state="running",
+                   parallel_events=self.record.get("parallel_events", []), parallel_now=self._n)
         _write_json(self.summary_path, doc)
 
     def _write_summary(self, res: SweepResult, extra: Dict[str, Any]) -> None:
         doc = self._read_summary()
         doc.update(trials=res.trials, state=res.state, stop_reason=res.stop_reason, ranking=res.ranking,
                    winner=res.winner, ranking_column="dev-fold mean net Sharpe after costs (test never ranks)",
-                   finished_utc=_utc(), gpu_checks=self.record.get("checks", [])[-20:], **extra)
+                   finished_utc=_utc(), gpu_checks=self.record.get("checks", [])[-20:],
+                   parallel_events=self.record.get("parallel_events", []), parallel_now=self._n, **extra)
         _write_json(self.summary_path, doc)
         if res.winner is not None:
             _write_json(self.directory / "winner.json", {"sweep_id": self.sweep_id, **res.winner,

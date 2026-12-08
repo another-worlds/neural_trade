@@ -278,8 +278,33 @@ adds:
   2. Trials launch in batches of N, and a batch starts only after that check passes.
   3. While a batch runs, the sweep watches utilisation. If it rises above the level NT-035 recorded
      for N of the sweep's own processes (someone else is on the GPU), the sweep stops launching.
-  4. `--parallel` above 1 is refused unless NT-035's recorded result allows that N (a test with a
-     stubbed record). Until NT-035 has run, N = 1.
+  4. `--parallel` above 1 is refused unless the record of the scenario's layout allows that N (NT-422:
+     `runs/experiments/gpu_measurements_v1/parallel_by_layout.json`; a layout is the first entry whose every key
+     equals the config's value, as for the monitor's per-layout thresholds). The reference layout keeps NT-035's
+     `parallel_n.json` (N = 3, measured before D-047); the Binance timed layout is N = 1 (NT-356). A layout without
+     an entry gets N = 1. A file in NT-035's flat format (`--parallel-record parallel_n.json`) is still read as one
+     global record.
+  5. **The card-memory rule** (NT-422; `experiments/gpu_parallel.py` `memory_check`). Before N > 1 cells start:
+     N x the per-cell GPU memory + the memory in use on the card now (at least 1,100 MiB, the desktop) must be at
+     most the card's total memory (`nvidia-smi --query-gpu=memory.total,memory.used`), else the sweep refuses with
+     the largest N that fits. The per-cell memory is the layout's measured `per_cell_gpu_mib` (one cell trained
+     alone: its peak minus the memory in use before it); a flat record's N = 1 peak (desktop included) stands in for
+     it. Without a measurement a cell counts as TensorFlow's pool, which `TF_FORCE_GPU_ALLOW_GROWTH` lets grow to the
+     device limit TensorFlow creates, nearly the whole card (9,404 MB on this 12,282 MiB card, NT-356), so N > 1 is
+     refused. Refusing was chosen over a per-process memory limit: a limit changes how TensorFlow allocates in every
+     cell and is not shown to leave a single cell's numbers unchanged (D-018, the golden run). A CPU run
+     (`CUDA_VISIBLE_DEVICES=-1`) skips the rule; if nvidia-smi cannot be read the record's `card_mib` is used, else
+     N > 1 is refused. A new layout gets its N and `per_cell_gpu_mib` from one cell trained alone (the peak of
+     `nvidia-smi --query-gpu=memory.used` minus the reading before it) and, for N > 1, one pair checked by the watch
+     below.
+  6. **The step-rate collapse watch** (NT-422; `StepRateWatch`). While N > 1 cells run, the sweep reads each running
+     cell's last epoch from its `metrics.jsonl` every 15 s. A cell whose `sec_per_step` stays above N x a lone cell's
+     (the sweep's `sec_per_step`: its step rate below 1/N of a lone cell's, so the batch trains slower in total than
+     one cell after another; "below half" for N = 2) for at least 120 s, counted from the start of its first slow
+     epoch, is a collapse. A cell's first epoch is not judged (it carries the graph build: 125 s alone against
+     37-39 s for the next epochs in NT-356). The collapse is written to `sweep.json` (`parallel_events`, with the
+     readings) and the sweep launches no further parallel batch: it goes on one trial at a time, also after
+     `--resume` (`parallel_now`). A busy-GPU reading above the record's level (point 3) still stops the sweep.
 
 ### Experiment engine
 
@@ -880,7 +905,9 @@ $PY -m neural_trade.cli sweep configs/scenarios/reference.yaml --mode optuna --n
   seeds on every fold (eligible trials only: a value and the search-time guard-rails passed); the winner is NT-031's leaderboard winner on the dev folds (its
   guard-rails come from the scenario's `leaderboard:` block; the test columns are shown, never ranking).
 - **`--parallel N`**: batches of N trials as separate `scenario run --claim-cells` processes, only up to
-  `allowed_n` of `runs/experiments/gpu_measurements_v1/parallel_n.json` (N = 3 at most; no file means 1). The
+  the `allowed_n` of the scenario's layout in `runs/experiments/gpu_measurements_v1/parallel_by_layout.json` (NT-422;
+  the reference layout 3, the Binance timed layout 1, no entry 1) and only when N cells fit the card (GPU rules,
+  "Parallel sweep trials" points 4-6, with the step-rate collapse watch). The
   GPU-free check (GPU rules above) runs before each batch, never while own trials run; `--when-busy stop|wait`.
   After each batch (of the search and of the re-run) the sweep compares the GPU memory and utilisation with the
   record's level for N and stops launching when someone else is on the GPU. At N = 1 the record is not used: no
@@ -891,7 +918,7 @@ $PY -m neural_trade.cli sweep configs/scenarios/reference.yaml --mode optuna --n
 - The trial processes run with the sweep's own code first on `PYTHONPATH`. The GPU check parses `nvidia-smi dmon`
   by column name (fb is the 8th column). `parallel_n.json` was measured on 2026-09-29 before D-047 (OHLCV input):
   the sweep logs a warning when its recorded setup differs from the swept one (whenever it uses the record, N > 1).
-- `CUDA_VISIBLE_DEVICES=-1` skips the GPU check (a CPU run).
+- `CUDA_VISIBLE_DEVICES=-1` skips the GPU check and the card-memory rule (a CPU run).
 
 ### Stability harness and config guard (NT-038, D-026)
 
@@ -1846,11 +1873,15 @@ included.
   - GPU studies are hit too: 3 of NT-370's 24 GPU runs trained to the end and then failed in scoring with a
     MemoryError while other agents' suites ran (2026-12-04). A memory guard before each launch (50 GB) reduced
     this but did not prevent it.
-- **Concurrent training (NT-035, 2026-09-29):** at most 3 training processes at once (runs/experiments/gpu_measurements_v1/parallel_n.json); with 4, one crashed (0xC00000FD) and the rest ran at half speed.
-  That was measured before D-047 on the reference layout. **On the Binance timed layout, one cell at a time**
-  (NT-356, 2026-12-08, `runs/experiments/monitor_v5/REPORT.md` deviation 1): each TensorFlow process takes a 9,404 MB
-  pool, two over-fill the 12,282 MiB card with no out-of-memory error, and each runs at about half speed. A driver
-  that runs cells in parallel must watch the card's memory and the step rate, not only error signatures (NT-422).
+- **Concurrent training (NT-035, 2026-09-29; NT-422):** the allowed N is recorded per layout in
+  `runs/experiments/gpu_measurements_v1/parallel_by_layout.json`. The reference layout keeps NT-035's record (at most
+  3 training processes at once, `parallel_n.json`; with 4, one crashed with 0xC00000FD and the rest ran at half speed),
+  measured before D-047. **On the Binance timed layout, one cell at a time** (NT-356, 2026-12-08,
+  `runs/experiments/monitor_v5/REPORT.md` deviation 1): each TensorFlow process grows a 9,404 MB pool (9,435 MiB per
+  cell measured alone), two over-fill the 12,282 MiB card with no out-of-memory error, and each runs at about half
+  speed. The sweep refuses N cells that do not fit the card and watches the step rate while they run (GPU rules,
+  "Parallel sweep trials" points 4-6); a study driver of its own that runs cells in parallel must apply the same two
+  checks (`experiments/gpu_parallel.py`: `memory_check`, `StepRateWatch`), not only error signatures.
 - **Determinism:** `TF_DETERMINISTIC_OPS=1`, set by `import neural_trade`, already enables op determinism in TF 2.10 (`enable_op_determinism()` adds nothing); same-seed GPU runs still differ (NT-074). A GPU-free check can read a median sm of about 40% from the desktop alone: judge by fb (memory).
 
 - **CUDA on Windows.** TF 2.10 finds CUDA 11.2 / cuDNN 8.1 only through PATH. `import

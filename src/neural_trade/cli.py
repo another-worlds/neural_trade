@@ -637,9 +637,11 @@ def build_parser() -> argparse.ArgumentParser:
                     help="run at most N new trials in this call, then stop without the re-run (--resume continues)")
     sw.add_argument("--max-hours", type=float, default=12.0,
                     help="optuna: refuse to start when the estimated GPU budget is above this (default 12: one night)")
-    sw.add_argument("--parallel", type=int, default=1, help="trials launched at once (needs NT-035's record)")
-    sw.add_argument("--parallel-record", default="runs/experiments/gpu_measurements_v1/parallel_n.json",
-                    help="NT-035's result file (allowed_n, utilization); no file means --parallel 1")
+    sw.add_argument("--parallel", type=int, default=1,
+                    help="trials launched at once (needs the layout's record, and N cells must fit the card: NT-422)")
+    sw.add_argument("--parallel-record", default="runs/experiments/gpu_measurements_v1/parallel_by_layout.json",
+                    help="the allowed N per layout (NT-422; NT-035's flat parallel_n.json is still read as one global "
+                         "record); no file or no entry for the layout means --parallel 1")
     sw.add_argument("--sec-per-step", type=float, default=None,
                     help="measured seconds per training step (default: the latest run of the same setup in the index)")
     sw.add_argument("--quick-minutes", type=float, default=5.0, help="quick: the estimate's ceiling")
