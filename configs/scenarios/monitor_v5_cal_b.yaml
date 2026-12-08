@@ -1,0 +1,40 @@
+# NT-356 calibration cells, grid B (SPEC: runs/experiments/monitor_v5/SPEC.md, 71a9fec7, committed alone before any GPU
+# time): the default network (D-073 bundle, configs/default.yaml, no network override) with the gradient probe on at its
+# default cadence (PROBE_EVERY 50), on the Binance timed layout of monitor_v2 (NT-333) and monitor_oos_v1 (NT-370), fast
+# path (no DETERMINISTIC_GRU, D-082). Grid B is monitor_v2_noprobe's fold starts; seed 0, so each cell has a stored
+# probe-off twin (monitor_v2_noprobe, same window and seed) for the SPEC's paired comparison.
+# MONITOR_MODE soft: every alarm is recorded and none stops a run (the monitor changes no trained number); the live
+# monitor reads the default file v2. The 10th FOLD_STARTS entry is the lockbox (fold -1) and is never run.
+# The driver runs one cell per process from per-cell copies of this file (runs/experiments/monitor_v5/make_cell_specs.py),
+# in the SPEC's order (folds below in grid B's order within it). CSV_PATH is absolute so the scenario runs from the pinned
+# worktree.
+schema_version: 1
+name: monitor_v5_cal_b
+description: "NT-356 calibration: the default network, probe on (PROBE_EVERY 50), Binance timed layout, grid B, seed 0."
+base_config: ../default.yaml
+overrides:
+  CSV_PATH: D:/Разобрать/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv
+  FOLD_LAYOUT: timed
+  TRAIN_MINUTES: 43200
+  VAL_MINUTES: 30000
+  CAL_MINUTES: 30000
+  TEST_MINUTES: 14851
+  FOLD_STARTS: ["2025-10-17T09:15:00", "2025-11-17T07:48:00", "2025-12-18T06:21:00", "2026-01-18T04:54:00",
+                "2026-02-18T03:27:00", "2026-03-21T02:00:00", "2026-04-21T00:33:00", "2026-05-21T23:06:00",
+                "2026-06-21T21:39:00", "2026-07-22T20:12:00"]
+  N_FOLDS: 10
+  SHUFFLE_BUFFER: 0
+  BATCH_SIZE: 1024
+  EPOCHS: 14
+  MONITOR_MODE: soft
+  PROBE_GRADIENTS: true
+  PROBE_EVERY: 50
+variants:
+  probe: {}
+folds: [-10, -2, -4, -5, -7, -6, -8, -9, -3]
+seeds: [0]
+strategy: {name: calibrated_quantile, params: {}}
+backtest: {}
+run:
+  calibrate: true
+  save_artifacts: false
