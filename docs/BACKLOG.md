@@ -448,7 +448,7 @@ changes).
 | [NT-421](#nt-421) | P2 | research | experimenter-maths | todo | `grad_share_low` on the default network measures how far the zero-initialised direction kernel has grown by step 50: judge it from a later probe, and widen v5's held-out set |
 | [NT-422](#nt-422) | P2 | infra | implementer | done | Parallel GPU cells: refuse or cap a pair whose TensorFlow pools exceed the card, and stop on a step-rate collapse, not only on error signatures |
 | [NT-423](#nt-423) | P2 | bug | implementer | todo | Screen output checks: their GPU cost per trial, a probe forward pass that is not repeatable on the CPU, and the thresholds file's off switches (NT-358's QA) |
-| [NT-424](#nt-424) | P2 | bug | implementer | todo | The parallel-cell guards under a real default sweep: the lone-cell baseline, a searched BATCH_SIZE, today's reference cell memory, and the 1/N line (NT-422's QA) |
+| [NT-424](#nt-424) | P2 | bug | implementer | in-progress | The parallel-cell guards under a real default sweep: the lone-cell baseline, a searched BATCH_SIZE, today's reference cell memory, and the 1/N line (NT-422's QA) |
 | [NT-419](#nt-419) | P2 | bug | implementer | todo | The GPU regime record says `ok` when both samples found the GPU idle: flag an unloaded reading, and check on the real GPU that the warm-up reaches P0-P2 |
 | [NT-420](#nt-420) | P3 | bug | implementer | todo | GPU regime record follow-ups: a warm-up failure aborts the link reading, `describe()` drops a top-level error, price-only cells pay the reading, a default bound at definition |
 | [NT-416](#nt-416) | P2 | infra | implementer | done | Record the machine's GPU regime with every GPU run: the PCIe link under load and a synced-call latency (NT-415) |
@@ -8290,7 +8290,9 @@ changes).
 
 **The parallel-cell guards under a real default sweep: the lone-cell baseline, a searched BATCH_SIZE, today's reference cell memory, and the 1/N line (NT-422's QA)**
 
-- **status:** todo (filed 2026-12-09 by the lead, from `qa` on NT-422)
+- **status:** in-progress (2026-12-09, D-087): criteria 1, 2, 4 and 5 by NT-422's `implementer` (resumed) on `nt-424`
+  (worktree `D:/Разобрать/nt/nt_424`); criterion 3 waits for the experimenter. Was: todo (filed 2026-12-09 by the lead, from
+  `qa` on NT-422)
 - **priority / type / role:** P2 / bug / implementer (criterion 3's measurement: experimenter); QA: `qa`
 - **area:** `src/neural_trade/experiments/sweep.py`, `src/neural_trade/experiments/gpu_parallel.py`,
   `runs/experiments/gpu_measurements_v1/parallel_by_layout.json`, tests, RUNBOOK "GPU rules"
