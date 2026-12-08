@@ -29,6 +29,17 @@ behaves exactly as before. Why: the healthy level of the overfitting detectors i
 runs on the Binance timed layout overfit hard in their early-stopping patience epochs, on the reference layout they
 barely do), so one value cannot be both quiet on one and able to fire on the other.
 
+The two gradient-share detectors take an optional gate on the learning rate (NT-426, for NT-421's v6): with the param
+``min_lr_sum`` above 0, ``grad_share_low`` and ``grad_share_high`` judge an epoch only when the main optimizer's summed
+learning rate before it, the sum over the earlier epoch rows of ``lr_used`` x ``n_steps`` (:func:`_lr_clock`), is at
+least the param. Absent or 0 (every file up to v5) they judge every probed epoch, as before. Why: the deep direction
+logit's kernel starts at zero (``DIRECTION_DEEP_ZERO_INIT``, D-073) and grows with the summed learning rate, so the
+direction term's gradient share is near 0 in the first epochs of every healthy run (NT-356), and neither a threshold nor
+an epoch index can say when that transient is over at another learning rate or ``PROBE_EVERY``. The live epoch row
+carries both keys: ``n_steps`` is this callback's own count, and ``lr_used`` comes from ``trainer.LearningRateInEffect``,
+which ``train_and_evaluate`` puts first among the callbacks; a stored ``metrics.jsonl`` row has both too. Without them
+(a monitor in a loop without ``LearningRateInEffect``) a gated detector records itself as skipped and names the key.
+
 The mode of one run is ``Config.MONITOR_MODE`` (NT-334): ``on`` (default) as above; ``soft`` runs the same detectors
 and records every alarm, but a hard alarm is written with severity ``soft`` (its detail says it was hard) and never
 stops the run; ``off`` builds no monitor (:func:`build_monitor` returns ``None``), so the run has no callback and no
@@ -313,12 +324,64 @@ def _grad_shares(row, p):
             if k.startswith("probe_grad_share_") and k.endswith("_" + g) and _num(v) is not None}
 
 
+def _min_lr_sum(p) -> float:
+    """The optional param ``min_lr_sum`` of ``grad_share_low`` and ``grad_share_high`` (NT-426): 0 when it is absent
+    or null. Anything but a finite number of at least 0 (a bool too) raises ValueError: a thresholds file is frozen,
+    so a malformed gate is a defect to show, not one to guess around."""
+    v = p.get("min_lr_sum")
+    if v is None:
+        return 0.0
+    try:
+        g = float("nan") if isinstance(v, bool) else float(v)
+    except (TypeError, ValueError):
+        g = float("nan")
+    if not math.isfinite(g) or g < 0:
+        raise ValueError(f"min_lr_sum must be a finite number >= 0 (a summed learning rate), got {v!r}")
+    return g
+
+
+def _lr_clock(h):
+    """The LR clock of the last epoch row of ``h`` (NT-426): c_e = the sum over the earlier rows ``h[:-1]`` of
+    ``lr_used`` x ``n_steps``, the main optimizer's summed learning rate before epoch e starts (0 at the first epoch).
+
+    ``lr_used`` is the rate the epoch trained with: ``trainer.LearningRateInEffect`` reads it when the epoch starts, and
+    ReduceLROnPlateau changes the rate only at an epoch's end, so the rate holds for the whole epoch. ``n_steps`` is the
+    epoch's optimizer steps. Under Adam a weight first moves by about the learning rate per step, so the clock, not the
+    step count or the epoch index, says how far a zero-started kernel (``DIRECTION_DEEP_ZERO_INIT``) has grown, at any
+    learning rate or ``PROBE_EVERY`` (NT-421). Summed left to right in float arithmetic, as
+    ``runs/experiments/monitor_v6/nt356_shares.py`` does. A :class:`Skip` that names the param and the key when an
+    earlier row has no finite value of either key."""
+    c = 0.0
+    for i, r in enumerate(h[:-1]):
+        lr, n = _num(r.get("lr_used")), _num(r.get("n_steps"))
+        if lr is None or n is None:
+            keys = " and ".join(k for k, x in (("lr_used", lr), ("n_steps", n)) if x is None)
+            return Skip(f"min_lr_sum needs the LR clock, the sum of lr_used x n_steps over the earlier epochs; epoch "
+                        f"row {i} (0-based) has no finite {keys}")
+        c += lr * n
+    return c
+
+
+def _lr_gate(h, p):
+    """Whether the last epoch row of ``h`` may be judged under the param ``min_lr_sum`` (NT-426): True when the param is
+    absent or 0 (today's behaviour) or the LR clock (:func:`_lr_clock`) is at least it; False when the clock is below it
+    (the epoch is not evaluated); the clock's :class:`Skip` when it cannot be computed."""
+    g = _min_lr_sum(p)
+    if g <= 0:
+        return True
+    c = _lr_clock(h)
+    return c if isinstance(c, Skip) else c >= g
+
+
 def _grad_share_low(h, p, ctx):
     sh = _grad_shares(h[-1], p)
     if not sh:
         return Skip("no probe_grad_share_* in the logs (PROBE_GRADIENTS is off)")
     if sum(sh.values()) < 0.5:        # the shares of a group sum to 1: all zero = no probe step fell in this epoch
         return None
+    gate = _lr_gate(h, p)             # NT-426: after the checks above, before the evaluation
+    if gate is not True:
+        return gate if isinstance(gate, Skip) else None
     core = [t for t in _core_terms(h[-1], p) if t in sh]
     if not core:
         return None
@@ -332,6 +395,9 @@ def _grad_share_high(h, p, ctx):
         return Skip("no probe_grad_share_* in the logs (PROBE_GRADIENTS is off)")
     if sum(sh.values()) < 0.5:
         return None
+    gate = _lr_gate(h, p)             # NT-426, as in _grad_share_low
+    if gate is not True:
+        return gate if isinstance(gate, Skip) else None
     t = max(sh, key=lambda x: sh[x])
     return sh[t], f"gradient share of '{t}' in the {p.get('group', 'trunk')} group"
 
