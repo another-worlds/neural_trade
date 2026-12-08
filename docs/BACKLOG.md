@@ -450,6 +450,7 @@ changes).
 | [NT-423](#nt-423) | P2 | bug | implementer | todo | Screen output checks: their GPU cost per trial, a probe forward pass that is not repeatable on the CPU, and the thresholds file's off switches (NT-358's QA) |
 | [NT-424](#nt-424) | P2 | bug | implementer | in-progress | The parallel-cell guards under a real default sweep: the lone-cell baseline, a searched BATCH_SIZE, today's reference cell memory, and the 1/N line (NT-422's QA) |
 | [NT-425](#nt-425) | P2 | bug | implementer | in-progress | Sweep baselines: a resumed pre-NT-424 sweep's old trials read as lone, study drivers' parallel cells leave no mark, baselines across GPU regimes (NT-424's QA) |
+| [NT-426](#nt-426) | P2 | feature | implementer-maths | todo | The `grad_share_*` detectors take an optional LR-clock gate `min_lr_sum` (default 0 = today), for NT-421's v6 |
 | [NT-419](#nt-419) | P2 | bug | implementer | todo | The GPU regime record says `ok` when both samples found the GPU idle: flag an unloaded reading, and check on the real GPU that the warm-up reaches P0-P2 |
 | [NT-420](#nt-420) | P3 | bug | implementer | todo | GPU regime record follow-ups: a warm-up failure aborts the link reading, `describe()` drops a top-level error, price-only cells pay the reading, a default bound at definition |
 | [NT-416](#nt-416) | P2 | infra | implementer | done | Record the machine's GPU regime with every GPU run: the PCIe link under load and a synced-call latency (NT-415) |
@@ -8206,8 +8207,20 @@ changes).
 
 **`grad_share_low` on the default network measures how far the zero-initialised direction kernel has grown by step 50: judge it from a later probe, and widen v5's held-out set**
 
-- **status:** in-progress (2026-12-09 about 03:25, D-087): the SPEC only, by `experimenter-maths` on `nt-421` (worktree
-  `D:/Разобрать/nt/nt_exp_421`), no TensorFlow; its runs follow NT-417 on the GPU. Was: todo (filed 2026-12-09 by the lead,
+- **status:** in-progress (2026-12-09 about 04:20): **the SPEC is committed alone** (`runs/experiments/monitor_v6/SPEC.md`,
+  b9e799e8 on `nt-421`, sha256 11fe0d7a395f3f45b354e6849918943c5361450e0e0b117090bb6a5a2b6134f6; CPU helpers 73ae61a5),
+  accepted by the lead without a separate QA before GPU time, as for NT-404, NT-408 and NT-417. `experimenter-maths`
+  (Opus 5.5 max, 274k tokens, about 53 min), no TensorFlow.
+  - **The rule:** both `grad_share_*` detectors judge only epochs whose LR clock (the sum of `lr_used` x `n_steps` over
+    earlier epochs) is at least 0.125 (epoch index 3 at LR 1e-3); thresholds by R_W on NT-356's 15 healthy cells, gated:
+    expected 0.01 and 0.5, both the structural bounds.
+  - **Waits for NT-426** (the gate in `training/monitor.py`), then a CPU calibration (TensorFlow) and about 165-170
+    GPU-minutes: a positive control, 4 stress cells (`PROBE_EVERY` 10, LR 5e-4) and 12-14 held-out cells, one at a time.
+  - **Not tonight's honest design:** a 5% budget with power needs m >= 59 held-out cells (about 8.9 GPU-h) and more
+    windows than the stored year has: it waits for question B and an owner budget. Registering v5 by name stays gated
+    on this item.
+  Earlier: (2026-12-09 about 03:25, D-087) the SPEC only, by `experimenter-maths` on `nt-421` (worktree
+  `D:/Разобрать/nt/nt_exp_421`). Was: todo (filed 2026-12-09 by the lead,
   from NT-356's REPORT, follow-ups 1 and 2)
 - **priority / type / role:** P2 / research / experimenter-maths (thresholds from run statistics); QA: qa-deep
 - **area:** `runs/experiments/<name>/` (SPEC first), a new frozen thresholds file (D-064); a monitor change, if any, is an
@@ -8355,6 +8368,32 @@ changes).
      8bd725ef); the docstring and RUNBOOK point 6 say NT-356's 1.85x is an epoch-0 ratio, the steady-state slowdown
      inferred.
 - **source:** `qa` on NT-424 (2026-12-09).
+
+### NT-426
+
+**The `grad_share_*` detectors take an optional LR-clock gate `min_lr_sum` (default 0 = today), for NT-421's v6**
+
+- **status:** todo (filed 2026-12-09 by the lead, from NT-421's SPEC b9e799e8, section "The gate item")
+- **priority / type / role:** P2 / feature / implementer-maths (the monitor's detector maths, D-077); QA: qa-deep
+- **area:** `src/neural_trade/training/monitor.py`, its tests, RUNBOOK's monitor text
+- **depends on:** nothing (NT-421's runs depend on this)
+- **why:** NT-356 found that `grad_share_low` on the D-073 network reads the zero-initialised direction kernel's growth at
+  the first probe. The growth follows the summed learning rate, not the step count, and neither a thresholds file nor an
+  epoch index can express a gate on it: the detectors' params are only `group` and `core_terms`.
+- **acceptance** (the SPEC's text, `runs/experiments/monitor_v6/SPEC.md` on `nt-421`, lines 125-149):
+  1. `_grad_share_low` and `_grad_share_high` take an optional param `min_lr_sum` (float, default 0); absent or 0, both
+     behave exactly as today.
+  2. With `min_lr_sum` > 0, for the epoch row `h[-1]`: the clock c_e is the sum over `h[:-1]` of `lr_used` x `n_steps`;
+     the existing checks run first (no `probe_grad_share_*` gives Skip; shares summing below 0.5 give None); then an
+     earlier row without a finite `lr_used` or `n_steps` gives Skip with a text naming the param and the key; then
+     c_e < `min_lr_sum` gives None; else as today.
+  3. Tests: the boundary (c_e equal to the param is evaluated, the next float below is not); a missing key gives one
+     "skipped" line; an LR halving moves the first judged epoch as the sum says; both detectors; with the param absent,
+     v1-v5 replayed on NT-356's 19 done cells give the same values and alarms as before; the live epoch row carries
+     `lr_used` and `n_steps` when the monitor evaluates it.
+  4. No thresholds file and no default changes. A detail that differs from points 1-2 (the name, the Skip text) is
+     reported, so NT-421 can commit an addendum before its calibration.
+- **source:** NT-421 SPEC (2026-12-09).
 
 ## Done log
 
