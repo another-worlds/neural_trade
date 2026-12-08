@@ -387,7 +387,7 @@ changes).
 | [NT-355](#nt-355) | P1 | performance | implementer-maths | in-progress | Cut nt-037's per-step overhead in the training step without changing a number (D-018) |
 | [NT-356](#nt-356) | P2 | research | experimenter-maths | done | Monitor thresholds v3: `grad_share_*` calibrated on probe-on runs (after NT-354) |
 | [NT-357](#nt-357) | P2 | feature | implementer-maths | done | The overfitting detectors must be able to fire on the default network |
-| [NT-358](#nt-358) | P2 | feature | implementer | in-progress | The screen checks each trial's output statistics with the monitor's thresholds |
+| [NT-358](#nt-358) | P2 | feature | implementer | done | The screen checks each trial's output statistics with the monitor's thresholds |
 | [NT-359](#nt-359) | P3 | feature | implementer | todo | The preflight compiles one training step on the run's device |
 | [NT-360](#nt-360) | P2 | bug | implementer | done | A screen refused for its stored variance context: the advice to pin cannot work for records made before NT-323 |
 | [NT-361](#nt-361) | P3 | docs | implementer | todo | Stale texts after D-073 and NT-322, and one stored scenario that no longer validates |
@@ -419,7 +419,7 @@ changes).
 | [NT-387](#nt-387) | P2 | bug | implementer-maths | todo | The step-mean diagnostics `crps_h*` and `soft_ece_h*` are still NaN for an epoch with a masked step |
 | [NT-388](#nt-388) | P1 | research | experimenter-maths | done | A trading rule with an edge of tens of bps per trade: fewer trades, on large predicted moves (D-084) |
 | [NT-389](#nt-389) | P2 | feature | implementer | done | The hub shows each experiment as a card: one picture and its material line (D-084 reading 2) |
-| [NT-390](#nt-390) | P2 | bug | implementer | in-progress | A screen's verdict on a masked CRPS or soft-ECE training step depends on `TRAIN_METRICS_EVERY` |
+| [NT-390](#nt-390) | P2 | bug | implementer | done | A screen's verdict on a masked CRPS or soft-ECE training step depends on `TRAIN_METRICS_EVERY` |
 | [NT-391](#nt-391) | P3 | bug | implementer | todo | An epoch with every step masked gives the value-share detectors a misleading skip reason |
 | [NT-392](#nt-392) | P2 | bug | implementer-maths | todo | The indicator EWMAs start at zero in every window: at bar 1 CCI is ±1/(0.015α) whatever the first move |
 | [NT-393](#nt-393) | P3 | bug | implementer | todo | `Config.override` mutates in place, and the indicator layer reads `EWMA_IMPL` at call time |
@@ -447,6 +447,7 @@ changes).
 | [NT-418](#nt-418) | P2 | bug | implementer-maths | todo | A stored CRPSS against `const_var` moves with the training block: comparisons across block lengths need a fixed reference |
 | [NT-421](#nt-421) | P2 | research | experimenter-maths | todo | `grad_share_low` on the default network measures how far the zero-initialised direction kernel has grown by step 50: judge it from a later probe, and widen v5's held-out set |
 | [NT-422](#nt-422) | P2 | infra | implementer | todo | Parallel GPU cells: refuse or cap a pair whose TensorFlow pools exceed the card, and stop on a step-rate collapse, not only on error signatures |
+| [NT-423](#nt-423) | P2 | bug | implementer | todo | Screen output checks: their GPU cost per trial, a probe forward pass that is not repeatable on the CPU, and the thresholds file's off switches (NT-358's QA) |
 | [NT-419](#nt-419) | P2 | bug | implementer | todo | The GPU regime record says `ok` when both samples found the GPU idle: flag an unloaded reading, and check on the real GPU that the warm-up reaches P0-P2 |
 | [NT-420](#nt-420) | P3 | bug | implementer | todo | GPU regime record follow-ups: a warm-up failure aborts the link reading, `describe()` drops a top-level error, price-only cells pay the reading, a default bound at definition |
 | [NT-416](#nt-416) | P2 | infra | implementer | done | Record the machine's GPU regime with every GPU run: the PCIe link under load and a synced-call latency (NT-415) |
@@ -6255,10 +6256,14 @@ changes).
 
 **The screen checks each trial's output statistics with the monitor's thresholds**
 
-- **status:** in-progress (2026-12-09, D-087): `implementer` on `nt-390`, batched with NT-390. Built in the same run: rule `output_checks`
+- **status:** done (2026-12-09, D-087): `implementer` on `nt-390`, batched with NT-390. Built in the same run: rule `output_checks`
   (default on) runs the monitor's probe once at trial end and judges `p_up_constant`, `sigma_collapse`, `sigma_explode`,
   `gru_saturation` with the trial's thresholds file; 3.2-6.3 s per CPU trial; `training/monitor.py`'s probe moved into
-  module functions. `qa` running on 11c9c47b. Was: todo (filed 2026-12-03
+  module functions.
+  **`qa` (Opus 5.5 medium, 186k tokens, about 16 min) PASS on 11c9c47b** (NT-390 criteria 1-2, NT-358, the monitor
+  refactor number-neutral: the 7 statistics and `_probe_detail` bit-identical old against new on fixed probe outputs);
+  273 targeted tests and 5 slow passed; 4 mutations caught. Merged cbe7116b; CI in STATUS; the slow suite for this merge
+  batch runs after NT-417's GPU training (D-059). Follow-ups NT-423. Was: todo (filed 2026-12-03
   night by the lead; proposed by NT-333's SPEC)
 - **priority / type / role:** P2 / feature / implementer
 - **area:** `src/neural_trade/experiments/screen.py`, tests
@@ -7191,11 +7196,15 @@ changes).
 
 **A screen's verdict on a masked CRPS or soft-ECE training step depends on `TRAIN_METRICS_EVERY`**
 
-- **status:** in-progress (2026-12-09, D-087): `implementer` on `nt-390` (worktree `D:/Разобрать/nt/nt_390`), batched with
+- **status:** done (2026-12-09, D-087): `implementer` on `nt-390` (worktree `D:/Разобрать/nt/nt_390`), batched with
   NT-358 (the same file).
   Built (implementer, Opus 5.5 medium, 287k tokens, about 1 h 33 min): 9e813f96, 0805c8cd, logs 11c9c47b. New screen
   rule `max_masked_steps` (default 0) on the summed `masked_*` / `val_masked_*` counters; fast suite 4401 passed on
-  0805c8cd, ruff clean. `qa` running on 11c9c47b. Was: todo (filed 2026-12-05 by the lead, from qa-deep on NT-385)
+  0805c8cd, ruff clean.
+  **`qa` (Opus 5.5 medium, 186k tokens, about 16 min) PASS on 11c9c47b** (NT-390 criteria 1-2, NT-358, the monitor
+  refactor number-neutral: the 7 statistics and `_probe_detail` bit-identical old against new on fixed probe outputs);
+  273 targeted tests and 5 slow passed; 4 mutations caught. Merged cbe7116b; CI in STATUS; the slow suite for this merge
+  batch runs after NT-417's GPU training (D-059). Follow-ups NT-423. Was: todo (filed 2026-12-05 by the lead, from qa-deep on NT-385)
 - **priority / type / role:** P2 / bug / implementer; QA: `qa`
 - **area:** `src/neural_trade/experiments/screen.py` (`_health_from_history`, `apply_rules`), RUNBOOK's screen section,
   tests
@@ -8243,6 +8252,29 @@ changes).
      stops further parallel launches; a test with stubbed readings.
   3. The allowed N is recorded per layout, not one global N.
 - **source:** NT-356 REPORT (2026-12-09).
+
+### NT-423
+
+**Screen output checks: their GPU cost per trial, a probe forward pass that is not repeatable on the CPU, and the thresholds file's off switches (NT-358's QA)**
+
+- **status:** todo (filed 2026-12-09 by the lead, from `qa` on NT-390 and NT-358)
+- **priority / type / role:** P2 / bug / implementer; QA: `qa`
+- **area:** `src/neural_trade/experiments/screen.py`, `src/neural_trade/training/monitor.py` (`build_output_probe`),
+  `tests/test_screen_preflight.py`, RUNBOOK "Screen mode"
+- **depends on:** NT-358
+- **acceptance:**
+  1. The output checks' cost per trial is measured on the GPU on `example_6h` (wall about 21 s per trial), fresh and
+     grouped, and reported; if a fresh trial pays more than about 10%, the probe is built once per process or shares the
+     forward pass with `_direction_auc`.
+  2. The probe's forward pass on the CPU differs in about the 7th digit between two calls on the same input (QA's
+     `nt390_scratch/probe_same_process.py`). Find the cause or make the exact comparison in
+     `test_screen_preflight.py:150-153` tolerant at a stated tolerance, so it cannot flake.
+  3. The checks honour, or state that they ignore, a thresholds file's `enabled: false` and `MONITOR_MODE: off`
+     (`screen.py:901-956`); `apply_rules` records a missing `output_checks` while the rule is on instead of passing
+     silently (`screen.py:1430`).
+  4. RUNBOOK lines 726-731: the committed screens ran before NT-036's counters, with silent masks that left no trace;
+     the text says so instead of reasoning from today's CRPS behaviour.
+- **source:** `qa` on NT-390 and NT-358 (2026-12-09).
 
 ## Done log
 

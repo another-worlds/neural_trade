@@ -135,7 +135,9 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
       28e56bf6; CI green on ebda6f04, run 48141302360). Two cells in parallel over-fill the GPU
       on the Binance timed layout, so cells run one at a time (D-087 note; NT-422). Follow-up NT-421;
     - NT-417 on the GPU from about 00:25 (`experimenter-maths`; one cell at a time, at most 180 cell-minutes);
-    - NT-390 with NT-358 (`implementer`, on `nt-390`);
+    - NT-390 with NT-358: **done** (`qa` PASS on 11c9c47b; merged cbe7116b). Two new default-on screen rules
+      (`max_masked_steps`, `output_checks`): a re-run of an old screen spec applies them. The merge batch's slow suite runs
+      after NT-417's GPU training. Follow-up NT-423;
     - NT-416: **done** (`qa` PASS on d96c5ea6, criteria 1-4, golden equal; merged b4592e61; CI green on cbd93844,
       run 48127972521, the full fast suite QA could not run under the memory gate). Follow-ups NT-419 (P2: an idle reading says `ok`) and NT-420
       (P3);
