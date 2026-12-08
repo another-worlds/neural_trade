@@ -147,5 +147,7 @@ def test_the_preflight_changes_no_number_of_a_screen_trial(bars_csv, monkeypatch
     with_pf = run_trial(trial, spec, {})
     monkeypatch.setattr(screen_mod, "_screen_preflight", lambda *a, **k: {"passed": None, "findings": []})
     without = run_trial(trial, spec, {})
+    for row in (with_pf, without):   # NT-358: the output checks' wall-clock seconds are a timing, not a number
+        assert row["health"]["output_checks"].pop("seconds") > 0
     assert with_pf["health"] == without["health"]
     assert with_pf["direction_auc"] == without["direction_auc"]

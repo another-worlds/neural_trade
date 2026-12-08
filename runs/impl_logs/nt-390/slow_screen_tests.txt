@@ -1,0 +1,11 @@
+HEAD 9e813f96's code (run from the working tree before that commit; it differs from 9e813f96 only by one docstring line in screen.py and the RUNBOOK). The one failure, the health comparison meeting the new wall-clock output_checks.seconds, was fixed in 0805c8cd and re-run alone, below
+cmd: pytest -q -p no:cacheprovider tests/test_screen.py tests/test_screen_preflight.py tests/test_training_monitor.py tests/test_live_panel_repair.py -m slow -n 2
+        monkeypatch.setattr(screen_mod, "_screen_preflight", lambda *a, **k: {"passed": None, "findings": []})
+FAILED tests/test_screen_preflight.py::test_the_preflight_changes_no_number_of_a_screen_trial
+1 failed, 15 passed, 2759 warnings in 1896.51s (0:31:36)
+
+HEAD 0805c8cd: pytest tests/test_screen_preflight.py::test_the_preflight_changes_no_number_of_a_screen_trial
+1 passed, 107 warnings in 131.86s (0:02:11)
+
+HEAD 9e813f96 code (before the commit): pytest tests/test_screen_masked_and_outputs.py -m slow -n 2
+2 passed in 169.14s

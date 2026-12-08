@@ -749,6 +749,44 @@ def _bounds_of(model) -> Dict[str, float]:
     return out
 
 
+def build_output_probe(model):
+    """``(probe, gru_index)`` for the output statistics of ``model`` (a ``CustomTrainModel`` or a bare Keras model): a
+    compiled function returning the base model's outputs, plus the Bi-GRU's output at index ``gru_index`` when the
+    model has a ``Bidirectional`` layer (``gru_index`` None otherwise). The probe :class:`TrainingMonitor` runs once per
+    epoch end; the screen (NT-358) runs the same probe once at a trial's end."""
+    base = getattr(model, "base_model", None) or model
+    outs = list(base.outputs)
+    gru = next((ly for ly in base.layers if isinstance(ly, tf.keras.layers.Bidirectional)), None)
+    gru_index = None
+    if gru is not None:
+        gru_index = len(outs)
+        outs.append(gru.output)
+    probe_model = tf.keras.Model(base.inputs, outs)
+    # compiled once (a fixed batch): eager dispatch of the recurrent trunk dominated the cost
+    return tf.function(lambda x: probe_model(x, training=False)), gru_index
+
+
+def output_probe_stats(res: Sequence[Any], gru_index: Optional[int], y, thresholds: Thresholds) -> Dict[str, float]:
+    """The output detectors' statistics of one probe pass (``res``: the probe's outputs as numpy arrays, ``y``: the
+    probe windows' scaled targets or None): ``probe/p_up_std_h<i>`` (the spread of P(up)), ``probe/sigma_ratio_h<i>``
+    (the median sigma over the target's spread) and ``probe/gru_saturation`` (the fraction of Bi-GRU outputs with |h|
+    above the ``gru_saturation`` detector's ``bound`` in ``thresholds``). Read by ``p_up_constant``,
+    ``sigma_collapse``, ``sigma_explode`` and ``gru_saturation``."""
+    out: Dict[str, float] = {}
+    n_out = len(res) - (1 if gru_index is not None else 0)
+    n_h = (n_out - 1) // 3
+    for i in range(n_h):
+        p_up = res[3 * i + 1].reshape(-1)
+        var = np.maximum(res[3 * i + 2].reshape(-1), 0.0)
+        out[f"probe/p_up_std_h{i}"] = float(np.std(p_up))
+        spread = float(np.std(y[:, i])) if y is not None and y.ndim == 2 and y.shape[1] > i else 1.0
+        out[f"probe/sigma_ratio_h{i}"] = float(np.median(np.sqrt(var)) / max(spread, _EPS))
+    if gru_index is not None:
+        bound = float((thresholds.spec("gru_saturation").get("params") or {}).get("bound", 0.99))
+        out["probe/gru_saturation"] = float(np.mean(np.abs(res[gru_index]) > bound))
+    return out
+
+
 class TrainingMonitor(tf.keras.callbacks.Callback):
     """Evaluate the detectors during ``fit``; see the module docstring.
 
@@ -823,16 +861,7 @@ class TrainingMonitor(tf.keras.callbacks.Callback):
         if self.probe_x is None or self.thresholds.probe_samples <= 0:
             return
         try:
-            base = getattr(self.model, "base_model", None) or self.model
-            outs = list(base.outputs)
-            gru = next((ly for ly in base.layers if isinstance(ly, tf.keras.layers.Bidirectional)), None)
-            self._gru_index = None
-            if gru is not None:
-                self._gru_index = len(outs)
-                outs.append(gru.output)
-            probe_model = tf.keras.Model(base.inputs, outs)
-            # compiled once (a fixed batch): eager dispatch of the recurrent trunk dominated the cost
-            self._probe_model = tf.function(lambda x: probe_model(x, training=False))
+            self._probe_model, self._gru_index = build_output_probe(self.model)
             self.probe_x = tf.constant(np.asarray(self.probe_x, dtype=np.float32))
         except Exception:
             _log.warning("TrainingMonitor: the output probe could not be built", exc_info=True)
@@ -902,15 +931,7 @@ class TrainingMonitor(tf.keras.callbacks.Callback):
             n_out = len(res) - (1 if self._gru_index is not None else 0)
             n_h = (n_out - 1) // 3
             y = np.asarray(self.probe_y) if self.probe_y is not None else None
-            for i in range(n_h):
-                p_up = res[3 * i + 1].reshape(-1)
-                var = np.maximum(res[3 * i + 2].reshape(-1), 0.0)
-                out[f"probe/p_up_std_h{i}"] = float(np.std(p_up))
-                spread = float(np.std(y[:, i])) if y is not None and y.ndim == 2 and y.shape[1] > i else 1.0
-                out[f"probe/sigma_ratio_h{i}"] = float(np.median(np.sqrt(var)) / max(spread, _EPS))
-            if self._gru_index is not None:
-                bound = float((self.thresholds.spec("gru_saturation").get("params") or {}).get("bound", 0.99))
-                out["probe/gru_saturation"] = float(np.mean(np.abs(res[self._gru_index]) > bound))
+            out.update(output_probe_stats(res, self._gru_index, y, self.thresholds))
         except Exception:
             _log.warning("TrainingMonitor: the output probe failed", exc_info=True)
             return out
@@ -1029,6 +1050,6 @@ def build_monitor(config=None, run_dir=None, *, val_x=None, val_y=None, run_id=N
 
 
 __all__ = ["DEFAULT_MONITOR_MODE", "MONITOR_MODES", "monitor_mode_of", "LOG10_SIGMA_EDGES", "PROBE_FILE", "P_UP_EDGES", "STEPS_FILE", "ALL_DETECTORS", "EPOCH_DETECTORS", "STEP_DETECTORS", "HardAlarmError", "MonitorCore", "Skip",
-           "Thresholds", "TrainingMonitor", "build_monitor", "load_thresholds", "match_layout",
+           "Thresholds", "TrainingMonitor", "build_monitor", "build_output_probe", "output_probe_stats", "load_thresholds", "match_layout",
            "DEFAULT_THRESHOLDS", "FROZEN_SHA256", "THRESHOLDS_FILE", "THRESHOLDS_FILES", "VAL_BASELINE_HEALTHY",
            "VAL_BASELINE_HEALTHY_BY_LAYOUT", "detector_cause", "monitor_thresholds_of"]
