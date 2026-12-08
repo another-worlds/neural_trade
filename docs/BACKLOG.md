@@ -6262,7 +6262,7 @@ changes).
   module functions.
   **`qa` (Opus 5.5 medium, 186k tokens, about 16 min) PASS on 11c9c47b** (NT-390 criteria 1-2, NT-358, the monitor
   refactor number-neutral: the 7 statistics and `_probe_detail` bit-identical old against new on fixed probe outputs);
-  273 targeted tests and 5 slow passed; 4 mutations caught. Merged cbe7116b; CI in STATUS; the slow suite for this merge
+  273 targeted tests and 5 slow passed; 4 mutations caught. Merged cbe7116b; CI green on df3e867d (run 48149672336); the slow suite for this merge
   batch runs after NT-417's GPU training (D-059). Follow-ups NT-423. Was: todo (filed 2026-12-03
   night by the lead; proposed by NT-333's SPEC)
 - **priority / type / role:** P2 / feature / implementer
@@ -7203,7 +7203,7 @@ changes).
   0805c8cd, ruff clean.
   **`qa` (Opus 5.5 medium, 186k tokens, about 16 min) PASS on 11c9c47b** (NT-390 criteria 1-2, NT-358, the monitor
   refactor number-neutral: the 7 statistics and `_probe_detail` bit-identical old against new on fixed probe outputs);
-  273 targeted tests and 5 slow passed; 4 mutations caught. Merged cbe7116b; CI in STATUS; the slow suite for this merge
+  273 targeted tests and 5 slow passed; 4 mutations caught. Merged cbe7116b; CI green on df3e867d (run 48149672336); the slow suite for this merge
   batch runs after NT-417's GPU training (D-059). Follow-ups NT-423. Was: todo (filed 2026-12-05 by the lead, from qa-deep on NT-385)
 - **priority / type / role:** P2 / bug / implementer; QA: `qa`
 - **area:** `src/neural_trade/experiments/screen.py` (`_health_from_history`, `apply_rules`), RUNBOOK's screen section,
