@@ -702,9 +702,36 @@ engine above (`scenario run`'s scoring is untouched; a change here never touches
   TWO SEPARATE groups (network weights, indicator logit variables), each against its own group
   norm, but the sampler reads the PRE-CLIP norm of the COMBINED gradients (computed once, before the
   split) — see `_GradNormSampler`'s docstring for exactly what this over/under-counts.
+- **Two rules on by default** (a spec need not name them; it switches them off explicitly):
+  - `max_masked_steps` (NT-390; **default 0**; `null` turns it off): the most training steps, or validation batches,
+    that any one non-finite guard site of the loss (`losses.functions._finite_or_zero`) may mask. The row's
+    `health.masked_steps` and `health.val_masked_steps` hold the count per site (the history's `masked_<site>` and
+    `val_masked_<site>`, summed over the epochs; sites that never fired are left out). These counters run on every
+    step whatever `TRAIN_METRICS_EVERY` is, so the verdict no longer depends on the cadence: before NT-390 a masked
+    CRPS or soft-ECE step failed a trial only through `finite`, when its NaN step mean fell on a logged step (it
+    passed at `TRAIN_METRICS_EVERY: 10` and failed at 1 on the same trajectory, qa-deep on NT-385).
+  - `output_checks` (NT-358; **default true**; `false` turns it off): at each trial's end, never per step (D-018), one
+    forward pass of the training monitor's own output probe (`training.monitor.build_output_probe`,
+    `output_probe_stats`) over the first `probe_samples` validation windows (256 in v2) gives the spread of P(up), the
+    median sigma against the target's spread and the Bi-GRU saturation. The monitor's detectors `p_up_constant`,
+    `sigma_collapse`, `sigma_explode` and `gru_saturation` judge them at the thresholds of the file the trial's
+    `MONITOR_THRESHOLDS` names (v2 by default; a file's layout thresholds apply, NT-357). A detector that fires fails
+    the trial whatever its severity in the file; a check that cannot run fails it too, with its error. The row's
+    `health.output_checks` holds the file, the layout, the statistics, each detector's value, threshold and operator,
+    `fired` and `seconds`. Cost, measured on the CPU (a busy one: a GPU training ran beside it) on a default-network
+    trial of the bundled 30-day CSV (`MAX_SEQUENCE_COUNT` 4500, 2 folds, batch 64, 2 epochs, `train_s` 30-59 s):
+    6.0-6.3 s on a fresh trial or a group's first trial (the probe is built and traced), 3.2 s on a later trial of a
+    reused-graph group (the probe is built once per group). It counts in `score_s`.
+  - The committed screens (`runs/screens/example_6h`, `l1_A_hyper` to `l1_E_maths`) ran before both rules, and their
+    rows record neither. All 976 rows have a finite history and no non-finite gradient step, and every spec set
+    `TRAIN_METRICS_EVERY: 1`, at which a masked CRPS step's NaN reaches the logged step mean and fails the trial through
+    `finite` (qa-deep on NT-385). The masked rule could add a failure only for a guard site whose NaN reaches no logged
+    value, and
+    the output checks are new; neither can be replayed from the stored rows. The stored verdicts stand as recorded; a
+    re-run under today's code applies both rules.
 - **Timing breakdown.** `load_s` (the data load, cached-or-not), `prep_s` (windowing, cached-or-not,
   plus the per-trial split/scale/normalise), `build_s` (`Models.build` + optimizers + compile only),
-  `train_s` (`fit`), `score_s` (health + direction AUC) and `epoch_s` (a list of per-epoch
+  `train_s` (`fit`), `score_s` (health + direction AUC + the output checks, NT-358) and `epoch_s` (a list of per-epoch
   wall-clock seconds). For the phase-2 tracing decision (whether the first epoch's one-off
   `tf.function` tracing cost is worth avoiding at screen sizes), estimate
   `trace_time ~= epoch_s[0] - median(epoch_s[1:])` from `epoch_s`.

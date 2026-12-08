@@ -60,6 +60,21 @@ come from the same per-epoch aggregates ``CustomTrainModel`` already exposes in
 sampler (:class:`_GradNormSampler`) for the max / share, which epoch aggregates alone cannot give.
 Pre-registered ``rules:`` in the spec turn the health numbers into a pass/fail with reasons.
 
+Two rules apply even when a spec does not name them (a spec turns them off explicitly):
+
+* ``max_masked_steps`` (NT-390; default 0, ``null`` turns it off): the most training steps (or validation batches)
+  any one non-finite guard site of the loss may mask (``losses.functions._finite_or_zero``; its counters are the
+  history's ``masked_<site>`` / ``val_masked_<site>``, counted on every step whatever ``TRAIN_METRICS_EVERY`` is).
+  Without it a masked training step failed a trial only when its NaN reached a logged step mean, so the verdict
+  depended on ``TRAIN_METRICS_EVERY``. ``health.masked_steps`` / ``health.val_masked_steps`` hold the counts per site.
+* ``output_checks`` (NT-358; default true): at the trial's end one forward pass over the first ``probe_samples``
+  validation windows measures the spread of P(up), sigma against the target's spread and the Bi-GRU saturation
+  (``training.monitor.output_probe_stats``, the monitor's own probe), and judges them with the detectors
+  :data:`OUTPUT_DETECTORS` of the thresholds file the trial's ``Config.MONITOR_THRESHOLDS`` names, at their
+  thresholds for the trial's layout. A detector that fires fails the trial, whatever its severity in the file (a
+  collapsed head is a broken trial for a screen). ``health.output_checks`` holds the statistics, each detector's
+  value and threshold, and the seconds it took. Never on the per-step path (D-018).
+
 Resumable: a trial's key (a hash of its exact Config values,
 :func:`neural_trade.experiments.scenario.config_hash`) already present in its results file skips it.
 ``--shard i/N`` runs trial index ``j`` only when ``j % N == i``: the shards are disjoint and their
@@ -111,8 +126,12 @@ SAMPLE_SPACE_KEYS = ("low", "high", "log")
 SAMPLE_METHODS = ("random", "lhs")
 RUN_KEYS = ("calibrate", "epochs", "reuse_graph")
 RULE_KEYS = ("finite", "max_nonfinite_grad_steps", "max_clipped_share", "min_train_loss_drop", "max_term_share",
-            "clip_skip_epochs")
+            "clip_skip_epochs", "max_masked_steps", "output_checks")
 DEFAULT_CLIP_SKIP_EPOCHS = 1
+#: NT-390: ``rules.max_masked_steps`` when a spec does not set it (``null`` in the spec turns the rule off)
+DEFAULT_MAX_MASKED_STEPS = 0
+#: NT-358: the monitor's output detectors a screen judges at each trial's end (``rules.output_checks``, default true)
+OUTPUT_DETECTORS = ("p_up_constant", "sigma_collapse", "sigma_explode", "gru_saturation")
 
 # Continuous Config fields (NT-092 phase 2): read from a live tf.Variable (or a Keras optimizer
 # hyperparameter, which becomes one after the optimizer's first use) at every training step, so
@@ -307,6 +326,12 @@ class ScreenSpec:
                                             or not isinstance(rules["clip_skip_epochs"], int)
                                             or rules["clip_skip_epochs"] < 0):
             bad(f"rules.clip_skip_epochs must be a non-negative integer, got {rules['clip_skip_epochs']!r}")
+        if "max_masked_steps" in rules and rules["max_masked_steps"] is not None and (
+                isinstance(rules["max_masked_steps"], bool) or not isinstance(rules["max_masked_steps"], int)
+                or rules["max_masked_steps"] < 0):
+            bad(f"rules.max_masked_steps must be a non-negative integer or null, got {rules['max_masked_steps']!r}")
+        if "output_checks" in rules and not isinstance(rules["output_checks"], bool):
+            bad(f"rules.output_checks must be true or false, got {rules['output_checks']!r}")
         return cls(name=name, schema_version=version, description=description, base_config=base,
                    overrides=overrides, axes=axes, sample=sample, slices=slices, seeds=[int(s) for s in seeds],
                    run=RunOptions(**raw_run), rules=rules,
@@ -790,6 +815,32 @@ def _note_calib_failure(health: Dict[str, Any], calib_result: Optional[Dict[str,
         health["calib_error"] = calib_result.get("calib_error")
 
 
+def _masked_steps(hist: Mapping[str, Sequence[Any]]) -> Tuple[Dict[str, int], Dict[str, int]]:
+    """``(train, val)``: per non-finite guard site, the training steps (``masked_<site>``) and validation batches
+    (``val_masked_<site>``) on which its mask fired, summed over the epochs; sites that never fired are left out (NT-390).
+    The counters run on every step, whatever ``TRAIN_METRICS_EVERY`` is (``CustomTrainModel._mask_counters``), so this
+    reads the same at every cadence. A non-finite count (it should not happen) is counted as one step."""
+    train: Dict[str, int] = {}
+    val: Dict[str, int] = {}
+    for key, series in hist.items():
+        if key.startswith("val_masked_"):
+            out, site = val, key[len("val_masked_"):]
+        elif key.startswith("masked_"):
+            out, site = train, key[len("masked_"):]
+        else:
+            continue
+        n = 0
+        for v in series:
+            try:
+                f = float(v)
+            except (TypeError, ValueError):
+                continue
+            n += int(round(f)) if math.isfinite(f) else 1
+        if n > 0:
+            out[site] = n
+    return train, val
+
+
 def _health_from_history(history, sampler: _GradNormSampler, cfg: Config, model: Any = None) -> Dict[str, Any]:
     """The health numbers of one trial's ``history`` (``CustomTrainModel.fit``'s return). ``model``
     is the trained ``CustomTrainModel``, when available: passed through to :func:`_term_multiplier`
@@ -814,9 +865,12 @@ def _health_from_history(history, sampler: _GradNormSampler, cfg: Config, model:
             v = _last_finite(hist.get(key))
             if v is not None:
                 term_shares[key] = (v * _term_multiplier(key, cfg, model)) / final_total
+    masked_steps, val_masked_steps = _masked_steps(hist)
     return {
         "finite": bool(finite),
         "nonfinite_grad_steps": nonfinite_total,
+        "masked_steps": masked_steps,
+        "val_masked_steps": val_masked_steps,
         "grad_global_norm_max": sampler.max_norm,
         "grad_global_norm_mean": sampler.mean_norm,
         "clipped_share": sampler.clipped_share,
@@ -828,6 +882,78 @@ def _health_from_history(history, sampler: _GradNormSampler, cfg: Config, model:
         "max_term_share": max(term_shares.values()) if term_shares else None,
         "epochs_run": len(loss_series),
     }
+
+
+_THRESHOLDS_CACHE: Dict[str, Any] = {}
+
+
+def _monitor_thresholds(cfg: Config):
+    """The monitor thresholds file ``cfg.MONITOR_THRESHOLDS`` names (NT-333; default v2), loaded once per process."""
+    from neural_trade.training.monitor import load_thresholds, monitor_thresholds_of
+
+    name = monitor_thresholds_of(cfg)
+    if name not in _THRESHOLDS_CACHE:
+        _THRESHOLDS_CACHE[name] = load_thresholds(name)
+    return _THRESHOLDS_CACHE[name]
+
+
+def _output_checks(model, val_block: Mapping[str, Any], cfg: Config, probe=None) -> Dict[str, Any]:
+    """NT-358: the trial's output statistics at its end and the monitor's verdict on them. One forward pass of the
+    monitor's own probe (:func:`neural_trade.training.monitor.build_output_probe`; ``probe``, a ``(fn, gru_index)``
+    pair already built for this model, is reused) over the first ``probe_samples`` validation windows and their scaled
+    targets, the statistics of :func:`neural_trade.training.monitor.output_probe_stats`, then each of
+    :data:`OUTPUT_DETECTORS` evaluated by the monitor's own detector function at the threshold of the run's thresholds
+    file (and of its layout, NT-357). A detector the file disables, or that cannot be evaluated (no Bi-GRU, ...), is
+    listed but never fires. ``fired`` names the detectors that fired; ``error`` is set when the check could not run."""
+    from neural_trade.training.monitor import (EPOCH_DETECTORS, Skip, build_output_probe, match_layout,
+                                               output_probe_stats)
+
+    t0 = time.perf_counter()
+    out: Dict[str, Any] = {"thresholds": None, "thresholds_file": None, "layout": None, "n_windows": 0,
+                           "stats": {}, "detectors": {}, "fired": []}
+    try:
+        th = _monitor_thresholds(cfg)
+        out.update(thresholds=th.version, thresholds_file=th.file)
+        layout = match_layout(th.layouts, cfg)
+        out["layout"] = layout
+        n = th.probe_samples
+        x = np.asarray(val_block["X"], dtype="float32")[:n]
+        y = np.asarray(val_block["y_scaled"])[:n] if val_block.get("y_scaled") is not None else None
+        out["n_windows"] = int(len(x))
+        if len(x) == 0:
+            raise ValueError("no validation windows to probe")
+        fn, gru_index = probe if probe is not None else build_output_probe(model)
+        res = fn(tf.constant(x))
+        res = [np.asarray(r) for r in (res if isinstance(res, (list, tuple)) else [res])]
+        stats = output_probe_stats(res, gru_index, y, th)
+        out["stats"] = stats
+        row = dict(stats)
+        for name in OUTPUT_DETECTORS:
+            info = EPOCH_DETECTORS[name]
+            s = th.spec(name, layout=layout)
+            entry: Dict[str, Any] = {"value": None, "threshold": s.get("threshold"), "op": s.get("op", info.op),
+                                     "severity": s.get("severity"), "fired": False, "detail": None}
+            if not s or s.get("threshold") is None or s.get("enabled") is False:
+                entry["detail"] = "disabled in the thresholds file"
+            else:
+                res_d = info.fn([row], s.get("params") or {}, {})
+                if res_d is None or isinstance(res_d, Skip):
+                    entry["detail"] = str(res_d) if res_d is not None else "not evaluated"
+                else:
+                    value, detail = res_d
+                    entry["detail"] = detail
+                    if value is not None and math.isfinite(float(value)):
+                        entry["value"] = float(value)
+                        thr = float(s["threshold"])
+                        entry["fired"] = value > thr if entry["op"] == "gt" else value < thr
+            out["detectors"][name] = entry
+            if entry["fired"]:
+                out["fired"].append(name)
+    except Exception as exc:   # recorded on the row; apply_rules fails the trial on it
+        logger.warning("screen output checks failed", exc_info=True)
+        out["error"] = f"{type(exc).__name__}: {exc}"
+    out["seconds"] = time.perf_counter() - t0
+    return out
 
 
 def _direction_auc(model, val_block: Mapping[str, Any], cfg: Config, target_scaler) -> Dict[str, Any]:
@@ -1040,7 +1166,7 @@ def _run_trial_light(cfg: Config, cache: Dict[str, Any], *, calibrate: bool,
     per-bar loop) and the model itself are built fresh per trial. ``timings`` has ``load_s`` (the
     cached-or-not data load), ``prep_s`` (windowing, cached-or-not, plus the per-trial
     split/scale/normalise), ``build_s`` (``Models.build`` + optimizers + compile only), ``train_s``
-    (``fit``), ``score_s`` (health + direction AUC) and ``epoch_s`` (a list of per-epoch wall-clock
+    (``fit``), ``score_s`` (health + direction AUC + the output checks, NT-358) and ``epoch_s`` (a list of per-epoch wall-clock
     seconds, :class:`_EpochTimer`). ``health["preflight"]`` is the trial's preflight (:func:`_screen_preflight`;
     :func:`run_trial` moves it to the row); a blocking violation raises ``PreflightError`` before training."""
     from neural_trade.registries.models import Models
@@ -1113,6 +1239,7 @@ def _run_trial_light(cfg: Config, cache: Dict[str, Any], *, calibrate: bool,
     _note_calib_failure(health, calib_result)
     health["preflight"] = pf_summary
     auc = _direction_auc(custom_model, val_block, cfg, target_scaler)
+    health["output_checks"] = _output_checks(custom_model, val_block, cfg)   # NT-358: once, at the trial's end
     t_score = time.perf_counter() - t4
     tf.keras.backend.clear_session()
     return health, auc, {"load_s": prepared.load_s, "prep_s": prepared.prep_s, "build_s": t_build,
@@ -1172,6 +1299,7 @@ class _TrialGroup:
             config=first_cfg, indicator_optimizer=optimizer_pair.indicator,
             inputs=base_model.inputs, outputs=base_model.outputs)
         self.custom_model.compile(optimizer=optimizer_pair.main)
+        self._probe = None   # NT-358: the output probe of this group's model, built at its first trial's end
 
     def _reset_optimizer(self, optimizer) -> None:
         for var in optimizer.variables():
@@ -1259,6 +1387,14 @@ class _TrialGroup:
         _note_calib_failure(health, calib_result)
         health["preflight"] = pf_summary
         auc = _direction_auc(self.custom_model, prepared.val_block, cfg, prepared.target_scaler)
+        if self._probe is None:   # NT-358: the group's model, so its probe is built (and traced) once per group
+            from neural_trade.training.monitor import build_output_probe
+
+            try:
+                self._probe = build_output_probe(self.custom_model)
+            except Exception:
+                self._probe = None   # _output_checks records the error
+        health["output_checks"] = _output_checks(self.custom_model, prepared.val_block, cfg, probe=self._probe)
         t_score = time.perf_counter() - t4
         return health, auc, {"load_s": prepared.load_s, "prep_s": prepared.prep_s, "build_s": t_build,
                              "train_s": t_train, "score_s": t_score, "epoch_s": list(epoch_timer.epoch_s)}
@@ -1282,6 +1418,23 @@ def apply_rules(health: Mapping[str, Any], rules: Mapping[str, Any]) -> Tuple[bo
     term_share = health.get("max_term_share")
     if "max_term_share" in rules and term_share is not None and term_share > rules["max_term_share"]:
         reasons.append(f"max_term_share {term_share:.4f} > {rules['max_term_share']}")
+    # NT-390: masked loss terms, from the guard sites' own counters (independent of TRAIN_METRICS_EVERY)
+    max_masked = rules.get("max_masked_steps", DEFAULT_MAX_MASKED_STEPS)
+    if max_masked is not None:
+        for what, key in (("training steps", "masked_steps"), ("validation batches", "val_masked_steps")):
+            over = {site: n for site, n in (health.get(key) or {}).items() if n > max_masked}
+            if over:
+                sites = ", ".join(f"{site} {n}" for site, n in sorted(over.items(), key=lambda kv: (-kv[1], kv[0])))
+                reasons.append(f"masked {what} per guard site > {max_masked}: {sites}")
+    # NT-358: the trial's output statistics against the monitor's thresholds
+    checks = health.get("output_checks")
+    if rules.get("output_checks", True) and checks:
+        if checks.get("error"):
+            reasons.append(f"output checks could not run: {checks['error']}")
+        for name in checks.get("fired") or []:
+            d = (checks.get("detectors") or {}).get(name) or {}
+            reasons.append(f"output check {name}: {d.get('value')} {'>' if d.get('op') == 'gt' else '<'} "
+                           f"{d.get('threshold')} ({d.get('detail')}; thresholds {checks.get('thresholds_file')})")
     return (not reasons, reasons)
 
 
@@ -1664,6 +1817,7 @@ def run_screen(spec: ScreenSpec, *, store="runs", shard: Optional[Tuple[int, int
     return report
 
 
-__all__ = ["CONTINUOUS_FIELDS", "DEFAULT_CLIP_SKIP_EPOCHS", "RESULTS_FILE", "RunOptions", "ScreenError",
+__all__ = ["CONTINUOUS_FIELDS", "DEFAULT_CLIP_SKIP_EPOCHS", "DEFAULT_MAX_MASKED_STEPS", "OUTPUT_DETECTORS",
+           "RESULTS_FILE", "RunOptions", "ScreenError",
           "ScreenReport", "ScreenSpec", "SCHEMA_VERSION", "Trial", "apply_rules", "build_trials",
           "merge_results", "parse_shard", "run_screen", "run_trial", "shard_of", "structural_key"]
