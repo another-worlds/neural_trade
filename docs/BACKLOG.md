@@ -444,6 +444,7 @@ changes).
 | [NT-412](#nt-412) | P3 | polish | implementer-maths | todo | lr-range v3 follow-ups: an inactive field in the band identity, a frozen weight at -0.0, accumulators across sweeps (NT-407's report) |
 | [NT-415](#nt-415) | P1 | bug | experimenter | done | The Binance timed layout's epoch takes about 30-40% longer than on 2026-12-01: attribute it (D-018) |
 | [NT-417](#nt-417) | P2 | research | experimenter-maths | in-progress | The timed layout serves epoch 1-3: does more training data or a capacity or regularisation change lift the forecast? (funnel stage 2) |
+| [NT-418](#nt-418) | P2 | bug | implementer-maths | todo | A stored CRPSS against `const_var` moves with the training block: comparisons across block lengths need a fixed reference |
 | [NT-416](#nt-416) | P2 | infra | implementer | in-progress | Record the machine's GPU regime with every GPU run: the PCIe link under load and a synced-call latency (NT-415) |
 | [NT-414](#nt-414) | P2 | bug | implementer-maths | done | The lr-range frozen check counts a metric's counter as a frozen variable: a sweep with a guard-zeroed step reads `frozen_moved` |
 | [NT-413](#nt-413) | P3 | bug | implementer | todo | Machine-stopped runs: a signal for a configuration the machine stops every time, one row per trial for raw readers, the runner's flag, a resume log (NT-399 batch follow-ups) |
@@ -8059,8 +8060,16 @@ changes).
 
 **The timed layout serves epoch 1-3: does more training data or a capacity or regularisation change lift the forecast? (funnel stage 2)**
 
-- **status:** in-progress (2026-12-08 about 20:50, D-087): the SPEC, its pass rule first, by `experimenter-maths` on
-  `nt-417` (worktree `D:/Разобрать/nt/nt_exp_417`), with no GPU until the lead resumes it after NT-356's GPU job. Filed
+- **status:** in-progress (2026-12-08 about 21:40): **the SPEC is committed alone** (`runs/experiments/nt417_overfit_s2/SPEC.md`,
+  b776b820 on `nt-417`, sha256 cfdcc19e07561dc286b857cd3793b2472c4b65a965bbaf135940fa379b31ebd5; CPU inputs fa798aaa),
+  accepted by the lead without a separate QA before GPU time, as for NT-404 and NT-408.
+  - **The arms:** `train90` (3x the training data, 7 folds) and `compact` (no attention, mean pooling: 19.4% fewer
+    weights, 9 folds) as the core; `train60` as a tail.
+  - **The primary is `crpss_c`,** every arm scored against control's 30-day `const_var` of the same fold (NT-418: the
+    stored CRPSS would credit a longer block with +0.024 to +0.040 for nothing).
+  - **The lead's readings:** GPU time is the sum of the cells' walls (OPERATING_MODEL: "the sum over all runs"), at most
+    180 minutes, so `train60` does not run unless the core leaves room. The CPU steps and the runs start after NT-356.
+  - (2026-12-08 about 20:50) The SPEC by `experimenter-maths` on `nt-417` (worktree `D:/Разобрать/nt/nt_exp_417`). Filed
   2026-12-08 by the lead, from NT-408's reading.
 - **priority / type / role:** P2 / research / experimenter-maths; QA: qa-deep
 - **area:** `runs/experiments/<name>/` (the SPEC committed alone first); existing Config knobs only
@@ -8076,6 +8085,25 @@ changes).
      and 10 bps per side.
   3. What a pass would mean for the default network or for a stage 3.
 - **source:** nt408_arm_lr_s2 REPORT (2026-12-05), "What the LR does on this layout".
+
+### NT-418
+
+**A stored CRPSS against `const_var` moves with the training block: comparisons across block lengths need a fixed reference**
+
+- **status:** todo (filed 2026-12-08 by the lead, from NT-417's SPEC, section I)
+- **priority / type / role:** P2 / bug / implementer-maths (a metric, D-077); QA: qa-deep
+- **area:** `src/neural_trade/evaluation/baselines.py`, the scorer, the comparator, tests
+- **depends on:** nothing
+- **why:** `const_var` is fitted on the training block. A study that changes the training block's length or position
+  therefore changes the CRPSS denominator as well as the model. NT-417's SPEC measured it: with the 60- or 90-day
+  `const_var`, control's own h1 CRPSS rises by +0.024 (60 days) and +0.040 (90 days) on average, above the +0.010
+  minimum effect of NT-107. Any comparison across block lengths that reads the stored `h1/variance/crpss` is biased.
+- **acceptance:**
+  1. The scorer records the reference's fitting block with every CRPSS, and the comparator refuses, or rescores, a
+     comparison whose arms' references differ (a test with two block lengths).
+  2. A way to score an arm against a fixed reference (for example the control's), as NT-417's `crpss_c` does by hand.
+  3. A list of the stored studies that compared arms with different training blocks, each checked.
+- **source:** NT-417 SPEC (2026-12-08), section I.
 
 ## Done log
 
