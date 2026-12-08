@@ -87,6 +87,7 @@ from neural_trade.experiments.dataset import setup_of
 from neural_trade.experiments.gpu_parallel import (
     COLLAPSE, DEFAULT_LAYOUT_RECORD, StepRateMonitor, StepRateWatch, load_parallel_record, memory_check,
     read_card_memory, read_cell_epochs, scale_for_batch)
+from neural_trade.experiments.run_context import PARALLEL_ENV
 from neural_trade.experiments.runner import Runner
 from neural_trade.experiments.scenario import NAME_RE, RESERVED_FIELDS, Scenario, short_hash
 from neural_trade.experiments.store import RunStore
@@ -724,6 +725,44 @@ def run_device(run_dir) -> Optional[str]:
     return "gpu" if env.get("gpus") else "cpu"
 
 
+def _env(run_dir) -> Dict[str, Any]:
+    try:
+        env = json.loads((Path(run_dir) / "env.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return env if isinstance(env, dict) else {}
+
+
+def run_parallel_cells(run_dir) -> Optional[int]:
+    """How many cells trained at once beside a stored run, counting it (NT-425: ``env.json["parallel"]["cells"]``,
+    from ``NT_PARALLEL_CELLS``); None when unknown (a run before NT-425, or one whose driver did not set it)."""
+    mark = _env(run_dir).get("parallel")
+    try:
+        n = (mark or {}).get("cells")
+        return int(n) if n is not None else None
+    except (AttributeError, TypeError, ValueError):
+        return None
+
+
+def regime_link(rec: Optional[Mapping[str, Any]]) -> Optional[Tuple[int, int]]:
+    """The PCIe link state of a ``gpu_regime`` record (NT-416): (generation, width) of its first GPU under load, or
+    None when it was not read (a run before NT-416, no GPU, a failed reading)."""
+    try:
+        pcie = (rec or {}).get("pcie") or {}
+        if pcie.get("status") != "ok":
+            return None
+        g = (pcie.get("gpus") or [{}])[0]
+        gen, width = g.get("link_gen"), g.get("link_width")
+        return None if gen is None or width is None else (int(gen), int(width))
+    except (AttributeError, TypeError, ValueError, IndexError):
+        return None
+
+
+def run_link(run_dir) -> Optional[Tuple[int, int]]:
+    """A stored run's PCIe link state (:func:`regime_link` of its ``env.json["gpu_regime"]``), or None."""
+    return regime_link(_env(run_dir).get("gpu_regime"))
+
+
 def setup_mismatch(row: Mapping[str, Any], run_dir, config: Config, dataset_sha: Optional[str],
                    device: str) -> Optional[str]:
     """Why a stored run is NOT the same setup as ``config`` (dataset fingerprint, the Config fields of
@@ -781,13 +820,14 @@ def _epochs_completed(run_dir) -> int:
 
 def parallel_cells(store_root, *, own: Optional[Tuple[str, Mapping[int, Mapping[str, Any]]]] = None
                    ) -> Callable[[str, str], bool]:
-    """``is_parallel(scenario, variant)``: whether a sweep cell may have trained beside another (NT-424). Read from
-    every ``<store>/sweeps/*/sweep.json``: a trial with ``parallel_runs`` above 1 (recorded since NT-424) did; a sweep
-    without that field whose launches include ``--parallel`` above 1 is counted as parallel throughout (unknown is
-    parallel). ``own`` = (sweep id, its trial log) replaces that sweep's file with the live log. Cells of a plain
-    ``scenario run`` are lone (one process trains them in turn)."""
-    marked: Dict[str, set] = {}
-    whole: set = set()
+    """``is_parallel(scenario, variant)``: whether a sweep cell may have trained beside another (NT-424, NT-425). Read
+    from every ``<store>/sweeps/*/sweep.json``, per trial: in a sweep with any launch at ``--parallel`` above 1, a trial
+    is parallel unless it records ``parallel_runs`` of 1 (recorded since NT-424; a trial without the field, such as
+    one launched before NT-424 and kept by a ``--resume``, is unknown, and unknown is parallel); in a sweep whose
+    launches were all at 1, only a trial with ``parallel_runs`` above 1 is. ``own`` = (sweep id, its trial log)
+    replaces that sweep's trials with the live log. Cells of a plain ``scenario run`` are not sweep cells: their own
+    run record says whether they trained beside another (``env.json["parallel"]``, :func:`run_parallel_cells`)."""
+    par: Dict[str, set] = {}
     docs: Dict[str, Mapping[str, Any]] = {}
     for f in sorted((Path(store_root) / SWEEP_DIR).glob("*/sweep.json")):
         try:
@@ -799,39 +839,80 @@ def parallel_cells(store_root, *, own: Optional[Tuple[str, Mapping[int, Mapping[
         sid, log = own
         prev = docs.get(sid, {})
         docs[sid] = {**prev, "trials": list(log.values()) or prev.get("trials", [])}
+
+    def runs(t: Mapping[str, Any]) -> Optional[int]:
+        try:
+            return int(t["parallel_runs"]) if t.get("parallel_runs") is not None else None
+        except (TypeError, ValueError):
+            return None
+
     for sid, d in docs.items():
-        trials = d.get("trials") or []
-        if any("parallel_runs" in t for t in trials):
-            marked[sid] = {str(t.get("variant")) for t in trials if int(t.get("parallel_runs") or 1) > 1}
-            continue
-        if any(int(((la.get("options") or {}).get("parallel")) or 1) > 1 for la in d.get("launches") or []):
-            whole.add(sid)
+        launched = any(int(((la.get("options") or {}).get("parallel")) or 1) > 1 for la in d.get("launches") or [])
+        par[sid] = {str(t.get("variant")) for t in d.get("trials") or []
+                    if (runs(t) is None and launched) or (runs(t) or 1) > 1}
 
     def is_parallel(scenario: str, variant: str) -> bool:
-        return scenario in whole or variant in marked.get(scenario, ())
+        return variant in par.get(scenario, ())
 
     return is_parallel
 
 
-def lone_sec_per_step(store: RunStore, config: Config, dataset_sha: Optional[str], device: str, *,
-                      is_parallel: Optional[Callable[[str, str], bool]] = None) -> Optional[Dict[str, Any]]:
-    """The step-rate watch's baseline (NT-424): the ``sec_per_step`` of the newest finished run of exactly ``config``'s
-    setup (:func:`setup_mismatch`: dataset, every :data:`SETUP_FIELDS` field with ``BATCH_SIZE``, device) that trained
-    ALONE and whose last epoch is not epoch 0. A sweep cell that may have trained beside another (``is_parallel``,
-    default :func:`parallel_cells` of the store) and a run with fewer than 2 epochs (its ``sec_per_step`` is epoch 0's,
-    with the graph build) are skipped. None when no such run exists."""
+def lone_runs(store: RunStore, config: Config, dataset_sha: Optional[str], device: str, *,
+              is_parallel: Optional[Callable[[str, str], bool]] = None) -> List[Dict[str, Any]]:
+    """Every finished run of exactly ``config``'s setup (:func:`setup_mismatch`: dataset, every :data:`SETUP_FIELDS`
+    field with ``BATCH_SIZE``, device) that trained ALONE and whose last epoch is not epoch 0, newest first; each with
+    its ``sec_per_step``, run id and directory, and its PCIe ``link`` (:func:`run_link`, None when not recorded).
+
+    Skipped: a sweep cell that may have trained beside another (``is_parallel``, default :func:`parallel_cells` of the
+    store); a run whose record says it trained beside other cells (``env.json["parallel"]["cells"]`` above 1, NT-425);
+    a run with fewer than 2 epochs (its ``sec_per_step`` is epoch 0's, with the graph build).
+
+    A run with no mark (every run before NT-425, and a plain ``scenario run``, whose cells one process trains in turn)
+    counts as lone. Counting unknown as parallel would discard every stored baseline and switch the watch off; and a
+    parallel cell taken for lone errs on the safe side: its slower ``sec_per_step`` raises the 1.5x line, so the watch
+    fires later, never falsely. Study drivers that train cells side by side mark them (RUNBOOK "GPU rules")."""
     is_parallel = is_parallel or parallel_cells(store.root)
-    best = None
+    found = []
     for r in store.index.rows(status="done"):
         if r.get("sec_per_step") is None or is_parallel(str(r.get("scenario")), str(r.get("variant"))):
             continue
         run_dir = store.root / r["run_dir"]
+        if (run_parallel_cells(run_dir) or 1) > 1:
+            continue
         if _epochs_completed(run_dir) < 2 or setup_mismatch(r, run_dir, config, dataset_sha, device):
             continue
-        key = r.get("created_utc") or ""
-        if best is None or key > best[0]:
-            best = (key, {"sec_per_step": float(r["sec_per_step"]), "run_id": r["run_id"], "run_dir": r["run_dir"]})
-    return best[1] if best else None
+        found.append({"sec_per_step": float(r["sec_per_step"]), "run_id": r["run_id"], "run_dir": r["run_dir"],
+                      "created_utc": r.get("created_utc") or "", "link": run_link(run_dir)})
+    found.sort(key=lambda c: c["created_utc"], reverse=True)
+    return found
+
+
+def pick_lone(candidates: Sequence[Mapping[str, Any]], link: Optional[Tuple[int, int]] = None
+              ) -> Optional[Dict[str, Any]]:
+    """The baseline among :func:`lone_runs`' candidates (NT-425): the newest whose PCIe link state equals ``link``
+    (the regime of the cells it judges, NT-415/NT-416), ``regime: "same"``; when ``link`` is unknown or no candidate
+    has it, the newest of all, ``regime: "unknown"`` (its step rate may be from the machine's other speed regime,
+    about 1.5x apart). None when there is no candidate."""
+    if not candidates:
+        return None
+    same = [c for c in candidates if link is not None and c.get("link") is not None
+            and tuple(c["link"]) == tuple(link)]
+    c, regime = (same[0], "same") if same else (candidates[0], "unknown")
+    out = {k: c[k] for k in ("sec_per_step", "run_id", "run_dir")}
+    lk = c.get("link")
+    out.update(regime=regime, baseline_link=list(lk) if lk else None, link=list(link) if link else None)
+    if regime == "unknown":
+        out["regime_note"] = ("the judged cells' link state is not known" if link is None else
+                              f"no lone run of this setup at PCIe gen {link[0]} x{link[1]}") +             ": the baseline's GPU regime may differ from theirs (NT-415)"
+    return out
+
+
+def lone_sec_per_step(store: RunStore, config: Config, dataset_sha: Optional[str], device: str, *,
+                      is_parallel: Optional[Callable[[str, str], bool]] = None,
+                      link: Optional[Tuple[int, int]] = None) -> Optional[Dict[str, Any]]:
+    """The step-rate watch's baseline (NT-424, NT-425): :func:`pick_lone` over :func:`lone_runs` (the newest lone run
+    of exactly ``config``'s setup, of the same PCIe ``link`` state when one exists); None when no such run exists."""
+    return pick_lone(lone_runs(store, config, dataset_sha, device, is_parallel=is_parallel), link)
 
 
 def code_source_dir() -> Path:
@@ -926,7 +1007,10 @@ class Sweep:
         self._n = self.options.parallel        # trials launched at once now (1 after a step-rate collapse)
         self._sps: Optional[float] = None      # the budget's sec_per_step
         self._baselines: Dict[str, Optional[Dict[str, Any]]] = {}    # variant -> its lone baseline (NT-424)
-        self._base_lone: Optional[Dict[str, Any]] = None
+        self._base_cands: Optional[List[Dict[str, Any]]] = None      # the base setup's lone runs (NT-425)
+        self._cell_baselines: Dict[str, Dict[str, Any]] = {}          # cell -> the baseline it was judged by (NT-425)
+        self._watch_items: Dict[str, Mapping[str, Any]] = {}
+        self._watch_is_parallel: Optional[Callable[[str, str], bool]] = None
         self.sleep = sleep
         self.announce = announce or (lambda text: logger.info("%s", text))
         from neural_trade.experiments.dataset import LayoutCache
@@ -1024,7 +1108,12 @@ class Sweep:
         self.train_n = {pc.cell.fold: int(pc.fold["blocks"]["train"]["n"]) for pc in planned}
         base_batch = int(self.base_config.BATCH_SIZE)
         batch_param = next((p for p in (self.space.params if self.space else ()) if p.name == "BATCH_SIZE"), None)
-        low = int(batch_param.low) if batch_param is not None else base_batch
+        if batch_param is None:
+            low = base_batch
+        elif batch_param.kind == "cat":                  # NT-425: a categorical batch, ``choices:``
+            low = min(int(c) for c in batch_param.choices or (base_batch,))
+        else:
+            low = int(batch_param.low)
         # steps per epoch of each dev fold: the upper bound (the space's lowest batch, for the refusal) and the
         # expected value (each trial's own batch drawn from the space, for the figure printed beside it)
         self.dev_steps = {f: steps_per_epoch(self.train_n[f], low) for f in self.dev_folds}
@@ -1382,36 +1471,41 @@ class Sweep:
     def _trial_config(self, params: Mapping[str, Any]) -> Config:
         return self.base_config.copy(**{k: v for k, v in params.items() if not k.startswith(STRATEGY_PREFIX)})
 
-    def _baseline(self, params: Mapping[str, Any], is_parallel) -> Optional[Dict[str, Any]]:
-        """A trial's lone baseline: a lone run of the trial's own setup (:func:`lone_sec_per_step`); else the base
-        setup's lone run (or ``--sec-per-step``) scaled by the trial's batch over the base batch when it is larger
-        (an estimate: a step costs at most in proportion to its batch; a smaller batch keeps the base value, the
-        step being launch-bound, D-010); else None, and the trial's cells are not watched."""
+    def _baseline(self, params: Mapping[str, Any], is_parallel, *,
+                  link: Optional[Tuple[int, int]] = None) -> Optional[Dict[str, Any]]:
+        """A trial's lone baseline: a lone run of the trial's own setup (:func:`lone_runs`); else the base setup's
+        lone run (or ``--sec-per-step``) scaled by the trial's batch over the base batch when it is larger (an
+        estimate: a step costs at most in proportion to its batch; a smaller batch keeps the base value, the step
+        being launch-bound, D-010); else None, and the trial's cells are not watched. Among lone runs, one of the
+        PCIe ``link`` state of the judged cells is taken when one exists (NT-425, :func:`pick_lone`); the result's
+        ``regime`` says "same" or "unknown"."""
         device = self.options.device or current_device()
         try:
             cfg = self._trial_config(params)
         except Exception as exc:  # noqa: BLE001 - a trial config the engine will refuse anyway
             logger.debug("no baseline: %r", exc)
             return None
-        exact = lone_sec_per_step(self.store, cfg, self.dataset_sha, device, is_parallel=is_parallel)
+        exact = pick_lone(lone_runs(self.store, cfg, self.dataset_sha, device, is_parallel=is_parallel), link)
         if exact is not None:
             return {**exact, "source": "a lone run of the trial's own setup"}
-        if self._base_lone is None:
-            base = lone_sec_per_step(self.store, self.base_config, self.dataset_sha, device, is_parallel=is_parallel)
-            if base is not None:
-                self._base_lone = {**base, "source": "a lone run of the base setup"}
-            elif self.options.sec_per_step:
-                self._base_lone = {"sec_per_step": float(self.options.sec_per_step), "source": "--sec-per-step"}
-            else:
-                self._base_lone = {}
-        if not self._base_lone:
+        if self._base_cands is None:
+            self._base_cands = lone_runs(self.store, self.base_config, self.dataset_sha, device,
+                                         is_parallel=is_parallel)
+        base = pick_lone(self._base_cands, link)
+        if base is not None:
+            base = {**base, "source": "a lone run of the base setup"}
+        elif self.options.sec_per_step:
+            base = {"sec_per_step": float(self.options.sec_per_step), "source": "--sec-per-step", "regime": "unknown",
+                    "link": list(link) if link else None,
+                    "regime_note": "--sec-per-step records no GPU regime (NT-415)"}
+        if not base:
             return None
         b, b0 = int(cfg.BATCH_SIZE), int(self.base_config.BATCH_SIZE)
         if b == b0:
-            return dict(self._base_lone)
+            return base
         factor = max(1.0, b / b0)
-        return {**self._base_lone, "sec_per_step": self._base_lone["sec_per_step"] * factor,
-                "source": (f"estimate: {self._base_lone['source']} at BATCH_SIZE {b0}, x {factor:.3g} for BATCH_SIZE "
+        return {**base, "sec_per_step": base["sec_per_step"] * factor,
+                "source": (f"estimate: {base['source']} at BATCH_SIZE {b0}, x {factor:.3g} for BATCH_SIZE "
                            f"{b} (no lone run of this batch)")}
 
     def _rate_monitor(self, variants: List[str], since: float) -> StepRateMonitor:
@@ -1419,9 +1513,19 @@ class Sweep:
         tags = {f"-{v}__": v for v in variants}
 
         def lone_for(cell: str) -> Optional[float]:
+            """The cell's baseline, picked once per cell: of the cell's own PCIe link state (its env.json, NT-416)
+            when a lone run of that state exists (NT-425), else the variant's baseline (regime unknown)."""
+            if cell in self._cell_baselines:
+                return self._cell_baselines[cell]["sec_per_step"]
             v = next((v for t, v in tags.items() if t in cell), None)
             b = self._baselines.get(v) if v else None
-            return b["sec_per_step"] if b else None
+            if not b:
+                return None
+            link = run_link(scenario_dir / cell)
+            if link is not None and v in self._watch_items:
+                b = self._baseline(self._watch_items[v], self._watch_is_parallel, link=link) or b
+            self._cell_baselines[cell] = b
+            return b["sec_per_step"]
 
         return StepRateMonitor(StepRateWatch(None, self._n, lone_for=lone_for),
                                lambda: read_cell_epochs(scenario_dir, variants, since))
@@ -1432,6 +1536,7 @@ class Sweep:
         if self._n <= 1 or len(items) <= 1 or not self.scenario.run.train:
             return None
         is_parallel = parallel_cells(self.store.root, own=(self.sweep_id, self.trial_log))
+        self._watch_items, self._watch_is_parallel, self._cell_baselines = dict(items), is_parallel, {}
         self._baselines = {v: self._baseline(p, is_parallel) for v, p in items}
         if not any(self._baselines.values()):
             logger.warning("no lone baseline for %s: their step rate is not watched", [v for v, _ in items])
@@ -1449,14 +1554,24 @@ class Sweep:
             self._on_collapse(dict(event))
 
     def _on_collapse(self, event: Dict[str, Any]) -> None:
-        """Record the collapse and launch no further parallel batch in this sweep (it goes on one trial at a time)."""
+        """Record the collapse and launch no further parallel batch in this sweep (it goes on one trial at a time).
+        The event names the baseline its cell was judged by and whether that baseline ran in the cell's GPU regime
+        (``regime``: "same" or "unknown", NT-425)."""
         event.setdefault("kind", COLLAPSE)
+        cell = str(event.get("cell") or "")
+        base = self._cell_baselines.get(cell) or next(
+            (b for v, b in self._baselines.items() if b and f"-{v}__" in cell), None)
+        regime = (base or {}).get("regime") or "unknown"
         event.update(utc=_utc(), parallel_before=self._n, parallel_after=1, layout=self.record.get("layout"),
-                     baselines={k: v for k, v in self._baselines.items()})
+                     baselines={k: v for k, v in self._baselines.items()}, baseline=base, regime=regime)
+        if regime != "same":
+            event["regime_note"] = ((base or {}).get("regime_note")
+                                    or "the baseline's GPU regime is unknown: it may differ from the cell's (NT-415)")
         self.record.setdefault("parallel_events", []).append(event)
-        logger.warning("step-rate collapse with %d cells at once (%s: %.4g s/step against %.4g s alone): no further "
-                       "parallel launch, the sweep goes on one trial at a time", self._n, event.get("cell"),
-                       event.get("sec_per_step") or float("nan"), event.get("lone_sec_per_step") or float("nan"))
+        logger.warning("step-rate collapse with %d cells at once (%s: %.4g s/step against %.4g s alone, GPU regime of "
+                       "the baseline: %s): no further parallel launch, the sweep goes on one trial at a time", self._n,
+                       event.get("cell"), event.get("sec_per_step") or float("nan"),
+                       event.get("lone_sec_per_step") or float("nan"), regime)
         self._n = 1
         self._save_progress()
 
@@ -1534,6 +1649,7 @@ class Sweep:
     def _subprocess_launcher(self, paths: List[Path], store: RunStore) -> List[int]:
         procs = []
         env = self._launch_env()
+        env[PARALLEL_ENV] = str(len(paths))          # NT-425: each trial's run records how many trained at once
         for p in paths:
             cmd = [sys.executable, "-m", "neural_trade.cli", "scenario", "run", str(p), "--store", str(store.root),
                    "--index", str(store.index_path), "--claim-cells"]
@@ -1687,5 +1803,5 @@ class Sweep:
 __all__ = ["DEFAULT_SEARCH", "INELIGIBLE_VALUE", "SEARCH_TIME_RAILS", "SETUP_FIELDS", "parse_dmon", "gpu_status_from_dmon", "run_health", "code_info", "code_source_dir",
            "record_setup_warnings", "setup_mismatch", "current_device", "GpuStatus", "MODES", "QuickPlan", "SearchParam", "SearchSpace", "Sweep",
            "SweepError", "SweepOptions", "SweepResult", "TrialScore", "cell_seconds", "dev_net_sharpe",
-           "exceeds_watch_level", "latest_sec_per_step", "lone_sec_per_step", "parallel_cells", "load_parallel_record", "nvidia_smi_gpu_check",
+           "exceeds_watch_level", "latest_sec_per_step", "lone_sec_per_step", "lone_runs", "pick_lone", "run_parallel_cells", "regime_link", "run_link", "parallel_cells", "load_parallel_record", "nvidia_smi_gpu_check",
            "size_quick", "steps_per_epoch", "held_out_columns"]
