@@ -8235,7 +8235,12 @@ changes).
 
 **Parallel GPU cells: refuse or cap a pair whose TensorFlow pools exceed the card, and stop on a step-rate collapse, not only on error signatures**
 
-- **status:** in-progress (2026-12-09, D-087): `implementer` on `nt-422` (worktree `D:/Разобрать/nt/nt_422`). Was: todo
+- **status:** in-progress (2026-12-09, D-087): `implementer` on `nt-422` (worktree `D:/Разобрать/nt/nt_422`). Built (implementer, Opus
+  5.5 medium, 283k tokens, about 36 min): 8009dea8, logs 43a95d50. `experiments/gpu_parallel.py`: refusal when N x per-cell
+  need + memory in use exceeds the card; a step-rate watch (1/N of a lone cell for 120 s, epoch 0 skipped) that drops the
+  sweep to one trial; `parallel_by_layout.json` (reference 3, binance_timed 1). Fast suite 4416 passed. `qa` running.
+  Implementer's notes for later: today's OHLCV reference cell memory is unmeasured (2,731 MiB predates D-047); a searched
+  BATCH_SIZE is checked against the base layout's need; study drivers outside the engine get no automatic guard. Was: todo
   (filed 2026-12-09 by the lead, from NT-356's REPORT, deviation 1 and follow-up 3)
 - **priority / type / role:** P2 / infra / implementer; QA: `qa`
 - **area:** the experiment runner's parallel launch (`--parallel`, `--claim-cells`), the GPU check
