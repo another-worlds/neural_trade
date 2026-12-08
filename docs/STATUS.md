@@ -129,7 +129,12 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 ## In progress / blocked
 
 - **Running** (at most two agents with TensorFlow at once, RUNBOOK):
-  - nothing: no agent and no GPU job runs at the session end.
+  - **The night of 2026-12-08/09 (owner, D-087):** experiment infrastructure autonomously, the GPU loaded to the
+    maximum, until 09:00. From about 20:50:
+    - NT-356 on the GPU (`experimenter-maths`; at most 2 cells in parallel, a launch only below 55 GB of commit);
+    - NT-416 (`implementer`; record the GPU regime with every run);
+    - NT-417's SPEC (`experimenter-maths`, no TensorFlow), which runs on the GPU after NT-356.
+    ЕКБ and the Tashkent session were told; neither plans a heavy run tonight.
 - **The GPU** is idle since 23:56. Before the next GPU job (question N): a reboot, then NT-415's 5-minute check.
 - **Corrections:** NT-408's screen started at 20:39:46 (its driver log), and the qa-deep call on NT-404 started at about
   20:43. The lead had written "about 21:12" and "about 21:15", and told the other sessions 21:10, without checking the

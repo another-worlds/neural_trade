@@ -100,6 +100,7 @@ that extend or partly replace an entry.
 | D-084 | Fast, bold and realistic experiments whose wins pay off materially | owner (the two tracks, the material line and the first experiments: lead's) | |
 | D-085 | The evening of 2026-12-04: our runs stay stopped; only architecture work or minimal CPU | owner (what counts as runs and as architecture work: lead's) | |
 | D-086 | The measured LR bands are withheld; the next band comes from lr_range_v3 with a noise rule | lead (owner-revocable) | |
+| D-087 | The night of 2026-12-08/09: experiment infrastructure autonomously, the GPU loaded to the maximum | owner (the readings: lead's) | |
 
 ## D-001 Stay on TensorFlow 2.10 / Keras 2 (owner, 2026-09-22)
 - **Context:** TF 2.10 is the last release with native Windows GPU support; the owner trains on a
@@ -1397,3 +1398,22 @@ that extend or partly replace an entry.
   (x5).
 - **Consequence:** NT-329's criteria 1 and 3 are measured (criterion 1 met: 79.9-97.5 s of GPU per test against 120 s);
   NT-404.
+
+## D-087 The night of 2026-12-08/09: experiment infrastructure autonomously, the GPU loaded to the maximum (owner, 2026-12-08)
+- **Owner (verbatim, 20:40):** «Возьми автономно на ночь разработку инфрастурктуры эксперименты. По максимум грузи
+  видеокарту» [Take the development of the experiment infrastructure autonomously for the night. Load the GPU to the
+  maximum.]
+- **Decision (owner):** the lead works through the night without asking; the implementer slot builds the experiment
+  infrastructure; the GPU runs experiments without idle gaps.
+- **Lead's readings (the owner may correct each):**
+  1. "The night" ends at 09:00 on 2026-12-09, as in D-080.
+  2. **Experiment infrastructure** is the loop's own tooling: the engine, the screen, the funnel's scripts, run records
+     (NT-416, NT-390, NT-358, NT-413, NT-409, NT-411 and the like), not new model features.
+  3. **The GPU at the maximum.** GPU jobs follow one another with no idle gap. Inside one job, cells may train in
+     parallel, at most N = 2 (NT-035 allows 3; 2 because a timed-layout cell holds about 19 GB of commit charge), and a
+     launch waits while the commit is above 55 GB or C: has under 10 GB free. The other limits hold: one GPU job at a
+     time; at most 3 GPU-hours per item; stage-3 budgets and anything above them stay the owner's; never two full
+     suites at once.
+  4. The machine is still in its slow regime (NT-415, question N unanswered): tonight's timings are slow-regime
+     timings, and no D-018 verdict is drawn from them.
+- **Consequence:** STATUS "Next"; NT-356, NT-417 (filed tonight), NT-416 and the infrastructure items.

@@ -385,7 +385,7 @@ changes).
 | [NT-353](#nt-353) | P3 | polish | implementer | done | Hub page follow-ups from NT-350's QA (P3) |
 | [NT-354](#nt-354) | P1 | bug | implementer-maths | done | The gradient probe cannot train on the GPU: its int64 FloorMod is not pinned to the CPU |
 | [NT-355](#nt-355) | P1 | performance | implementer-maths | in-progress | Cut nt-037's per-step overhead in the training step without changing a number (D-018) |
-| [NT-356](#nt-356) | P2 | research | experimenter-maths | todo | Monitor thresholds v3: `grad_share_*` calibrated on probe-on runs (after NT-354) |
+| [NT-356](#nt-356) | P2 | research | experimenter-maths | in-progress | Monitor thresholds v3: `grad_share_*` calibrated on probe-on runs (after NT-354) |
 | [NT-357](#nt-357) | P2 | feature | implementer-maths | done | The overfitting detectors must be able to fire on the default network |
 | [NT-358](#nt-358) | P2 | feature | implementer | todo | The screen checks each trial's output statistics with the monitor's thresholds |
 | [NT-359](#nt-359) | P3 | feature | implementer | todo | The preflight compiles one training step on the run's device |
@@ -443,7 +443,8 @@ changes).
 | [NT-411](#nt-411) | P2 | bug | implementer-maths | todo | The engine test's two trainings of one scenario differ under load: cause not found (NT-337 criterion 4) |
 | [NT-412](#nt-412) | P3 | polish | implementer-maths | todo | lr-range v3 follow-ups: an inactive field in the band identity, a frozen weight at -0.0, accumulators across sweeps (NT-407's report) |
 | [NT-415](#nt-415) | P1 | bug | experimenter | done | The Binance timed layout's epoch takes about 30-40% longer than on 2026-12-01: attribute it (D-018) |
-| [NT-416](#nt-416) | P2 | infra | implementer | todo | Record the machine's GPU regime with every GPU run: the PCIe link under load and a synced-call latency (NT-415) |
+| [NT-417](#nt-417) | P2 | research | experimenter-maths | in-progress | The timed layout serves epoch 1-3: does more training data or a capacity or regularisation change lift the forecast? (funnel stage 2) |
+| [NT-416](#nt-416) | P2 | infra | implementer | in-progress | Record the machine's GPU regime with every GPU run: the PCIe link under load and a synced-call latency (NT-415) |
 | [NT-414](#nt-414) | P2 | bug | implementer-maths | done | The lr-range frozen check counts a metric's counter as a frozen variable: a sweep with a guard-zeroed step reads `frozen_moved` |
 | [NT-413](#nt-413) | P3 | bug | implementer | todo | Machine-stopped runs: a signal for a configuration the machine stops every time, one row per trial for raw readers, the runner's flag, a resume log (NT-399 batch follow-ups) |
 
@@ -6142,7 +6143,7 @@ changes).
 
 **Monitor thresholds v3: `grad_share_*` calibrated on probe-on runs of the default network (after NT-354)**
 
-- **status:** todo (filed 2026-12-03 night by the lead: NT-333's criterion 1 in substance). Note (2026-12-04):
+- **status:** in-progress (2026-12-08 about 20:50, D-087): `experimenter-maths` on `nt-356` (worktree `D:/Разобрать/nt/nt_exp_356`): the SPEC first, then the calibration runs on the GPU (at most 2 cells in parallel) and `configs/monitor_thresholds_v5.yaml`, committed alone. Was: todo (filed 2026-12-03 night by the lead: NT-333's criterion 1 in substance). Note (2026-12-04):
   NT-370 froze `configs/monitor_thresholds_v4.yaml`, so this item's new file is v5.
 - **SPEC clause required by NT-373 (2026-12-04; the NT-373 implementer's text, pending its QA):** "Population
   (NT-373). The probe writes no state that training reads. On the CPU with Grappler's arithmetic rewrite off, which is
@@ -8038,7 +8039,7 @@ changes).
 
 **Record the machine's GPU regime with every GPU run: the PCIe link under load and a synced-call latency (NT-415)**
 
-- **status:** todo (filed 2026-12-06 by the lead, from NT-415)
+- **status:** in-progress (2026-12-08 about 20:50, D-087): `implementer` on `nt-416` (worktree `D:/Разобрать/nt/nt_416`). Was: todo (filed 2026-12-06 by the lead, from NT-415)
 - **priority / type / role:** P2 / infra / implementer; QA: `qa`
 - **area:** `src/neural_trade/experiments/run_context.py` or the `env.json` writer, `src/neural_trade/training/preflight.py`
   (its record), tests, RUNBOOK
@@ -8053,6 +8054,28 @@ changes).
   3. The cost is stated: at most about 1 s per run, never per step.
   4. Tests with a stubbed `nvidia-smi` and a stubbed GPU; RUNBOOK "GPU rules" says how to read a run's regime.
 - **source:** NT-415's REPORT (2026-12-05), next step 2.
+
+### NT-417
+
+**The timed layout serves epoch 1-3: does more training data or a capacity or regularisation change lift the forecast? (funnel stage 2)**
+
+- **status:** in-progress (2026-12-08 about 20:50, D-087): the SPEC, its pass rule first, by `experimenter-maths` on
+  `nt-417` (worktree `D:/Разобрать/nt/nt_exp_417`), with no GPU until the lead resumes it after NT-356's GPU job. Filed
+  2026-12-08 by the lead, from NT-408's reading.
+- **priority / type / role:** P2 / research / experimenter-maths; QA: qa-deep
+- **area:** `runs/experiments/<name>/` (the SPEC committed alone first); existing Config knobs only
+- **depends on:** NT-408
+- **why:** NT-408 (`nt408_arm_lr_s2`) found the network served at epoch 1-3 of 14 at every LR, with the validation
+  objective worsening after it, and lower LRs only delaying that point. The reading, descriptive: the network overfits
+  from its first steps. More data or less capacity is the direct test.
+- **acceptance:**
+  1. A stage-2 SPEC committed alone before any run: at most 3 arms besides control, from existing Config knobs, for
+     example a longer training block or a capacity or regularisation change; at least 5 of set A's folds; 1 seed; never
+     the lockbox or the 5 blocks kept for a stage 3; the pass rule; at most 3 GPU-hours.
+  2. Per arm: h1 CRPSS against control with its interval, direction AUC, the served epochs, and the material line at 0
+     and 10 bps per side.
+  3. What a pass would mean for the default network or for a stage 3.
+- **source:** nt408_arm_lr_s2 REPORT (2026-12-05), "What the LR does on this layout".
 
 ## Done log
 
