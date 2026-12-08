@@ -79,11 +79,11 @@ def _list_gpus() -> List[str]:
     return [d.name for d in tf.config.list_physical_devices("GPU")]
 
 
-def _value(key: str, text: str):
+def _value(key: str, text: str, ints=_INTS):
     text = text.strip()
     if not text or text.startswith("[") or text.upper() == "N/A":    # [N/A], [Not Supported]
         return None
-    if key in _INTS:
+    if key in ints:
         try:
             return int(float(text))
         except ValueError:
@@ -100,22 +100,41 @@ def _idle(row: Dict[str, Any]) -> bool:
         return False
 
 
-def parse_smi(stdout: str) -> List[Dict[str, Any]]:
-    """One dict per GPU from ``nvidia-smi --query-gpu=<SMI_FIELDS> --format=csv,noheader,nounits``."""
+def parse_query(stdout: str, keys: Sequence[str], ints=frozenset()) -> List[Dict[str, Any]]:
+    """One dict per GPU (``keys`` in the order of the queried fields) from ``nvidia-smi --query-gpu=...
+    --format=csv,noheader,nounits``; ``ints`` are the keys read as integers. Only the last field may hold a comma."""
     rows = []
     for line in stdout.splitlines():
         if not line.strip():
             continue
-        parts = [p.strip() for p in line.split(",", len(_KEYS) - 1)]
-        if len(parts) != len(_KEYS):
-            raise ValueError(f"nvidia-smi line has {len(parts)} fields, expected {len(_KEYS)}: {line!r}")
-        row = {k: _value(k, v) for k, v in zip(_KEYS, parts)}
-        g, gm, w, wm = row["link_gen"], row["link_gen_max"], row["link_width"], row["link_width_max"]
-        row["link_full"] = None if None in (g, gm, w, wm) else bool(g >= gm and w >= wm)
-        rows.append(row)
+        parts = [p.strip() for p in line.split(",", len(keys) - 1)]
+        if len(parts) != len(keys):
+            raise ValueError(f"nvidia-smi line has {len(parts)} fields, expected {len(keys)}: {line!r}")
+        rows.append({k: _value(k, v, ints) for k, v in zip(keys, parts)})
     if not rows:
         raise ValueError("nvidia-smi printed no GPU line")
     return rows
+
+
+def parse_smi(stdout: str) -> List[Dict[str, Any]]:
+    """One dict per GPU from ``nvidia-smi --query-gpu=<SMI_FIELDS> --format=csv,noheader,nounits``."""
+    rows = parse_query(stdout, _KEYS, _INTS)
+    for row in rows:
+        g, gm, w, wm = row["link_gen"], row["link_gen_max"], row["link_width"], row["link_width_max"]
+        row["link_full"] = None if None in (g, gm, w, wm) else bool(g >= gm and w >= wm)
+    return rows
+
+
+def query_gpus(fields: Sequence[str], keys: Optional[Sequence[str]] = None, *, ints=frozenset(),
+               smi_cmd: Optional[Sequence[str]] = None, timeout_s: float = SMI_TIMEOUT_S) -> List[Dict[str, Any]]:
+    """One ``nvidia-smi --query-gpu`` call (no load, no timing): one dict per GPU, keyed by ``keys`` (default: the
+    field names). Raises on a failed call or an unreadable line (NT-422 reads the card's memory with it)."""
+    keys = list(keys or fields)
+    cmd = list(smi_cmd or SMI_CMD) + ["--query-gpu=" + ",".join(fields), "--format=csv,noheader,nounits"]
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout_s)
+    if proc.returncode != 0:
+        raise RuntimeError(f"nvidia-smi exit {proc.returncode}: {(proc.stderr or proc.stdout).strip()[:300]}")
+    return parse_query(proc.stdout, keys, ints)
 
 
 def gpu_regime(gpus: Optional[Sequence[str]] = None, *, make_call: Optional[Callable[[], Callable[[], Any]]] = None,
