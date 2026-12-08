@@ -8239,7 +8239,7 @@ changes).
 - **status:** done (2026-12-09, D-087): **`qa` (Opus 5.5 medium, 164k tokens, about 11 min) PASS on 43a95d50**, all three
   criteria and the `gpu_regime` refactor neutral (`parse_smi` old and new identical on 11 stub outputs); 90 tests passed
   (sweep, gpu_regime, the item's file, slow included); 4 mutations caught; the 9,435 MiB per cell recomputed from
-  monitor_v5's `cells_wall.tsv`. Merged 7bfb5ea9; CI in STATUS. QA's findings: NT-424. `implementer` on `nt-422`. Built (implementer, Opus
+  monitor_v5's `cells_wall.tsv`. Merged 7bfb5ea9; CI green on abf662ea (run 48158874299). QA's findings: NT-424. `implementer` on `nt-422`. Built (implementer, Opus
   5.5 medium, 283k tokens, about 36 min): 8009dea8, logs 43a95d50. `experiments/gpu_parallel.py`: refusal when N x per-cell
   need + memory in use exceeds the card; a step-rate watch (1/N of a lone cell for 120 s, epoch 0 skipped) that drops the
   sweep to one trial; `parallel_by_layout.json` (reference 3, binance_timed 1). Fast suite 4416 passed. `qa` running.
