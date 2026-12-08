@@ -6150,7 +6150,7 @@ changes).
 
 - **status:** done (2026-12-09): **qa-deep (Opus 5.5 high, 231k tokens, about 7 min) PASS on 85c41547**, all four
   criteria and the NT-373 clause, every number recomputed from the raw run files in numpy (no TensorFlow: the live
-  `MonitorCore` replay was not re-run, under the two-agent limit); merged 28e56bf6 (CI in STATUS). QA's findings went to
+  `MonitorCore` replay was not re-run, under the two-agent limit); merged 28e56bf6 (CI green on ebda6f04, run 48141302360). QA's findings went to
   NT-421. Was: in-progress (2026-12-09 about 00:35): measured. `experimenter-maths`
   (Opus 5.5 max, 307k tokens, about 3 h 30 min) on `nt-356`: SPEC 71a9fec7 (alone, before any GPU time),
   `configs/monitor_thresholds_v5.yaml` 79e19fc2 (alone; sha256 of LF bytes 44707b23...cafcc), evidence 2f34fa9d, REPORT

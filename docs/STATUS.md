@@ -132,7 +132,7 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
   - **The night of 2026-12-08/09 (owner, D-087):** experiment infrastructure autonomously, the GPU loaded to the
     maximum, until 09:00. From about 20:50:
     - NT-356: **done** (v5 frozen 79e19fc2, opt-in only; qa-deep PASS on 85c41547, every number recomputed; merged
-      28e56bf6). Two cells in parallel over-fill the GPU
+      28e56bf6; CI green on ebda6f04, run 48141302360). Two cells in parallel over-fill the GPU
       on the Binance timed layout, so cells run one at a time (D-087 note; NT-422). Follow-up NT-421;
     - NT-417 on the GPU from about 00:25 (`experimenter-maths`; one cell at a time, at most 180 cell-minutes);
     - NT-390 with NT-358 (`implementer`, on `nt-390`);
