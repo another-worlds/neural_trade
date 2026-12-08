@@ -38,9 +38,12 @@ refused (:func:`neural_trade.experiments.gpu_parallel.memory_check`). The GPU-fr
 runs before each batch (no own trial is running then), at every N; with N above 1, after each batch (search and
 re-run) the GPU's memory and utilisation are compared with the level the record gives for N own processes, and a
 higher reading (someone else is on the GPU) stops the launching. While N > 1 cells run, a step-rate collapse watch
-reads their epochs: a cell below 1/N of a lone cell's step rate for 120 s is recorded (``parallel_events`` in
-``sweep.json``) and the sweep launches no further parallel batch: it goes on one trial at a time, also after
-``--resume`` (:class:`neural_trade.experiments.gpu_parallel.StepRateWatch`).
+reads their epochs: a cell above 1.5x the sec_per_step of a lone cell of its own setup (:func:`lone_sec_per_step`, NT-424)
+for 120 s is recorded (``parallel_events`` in ``sweep.json``) and the sweep launches no further parallel batch: it goes
+on one trial at a time, also after ``--resume`` (:class:`neural_trade.experiments.gpu_parallel.StepRateWatch`). The
+memory rule is checked again for every batch of trials with the batch's largest ``BATCH_SIZE`` (NT-424); a batch that
+does not fit is split, its first trials launched together as far as they fit (``parallel_events`` kind
+``memory_split``).
 At N = 1 the record is not used at all (its levels were measured on another setup).
 
 **Stops.** A stop (busy GPU, a reading above the level) during the search or the re-run leaves the sweep
@@ -83,7 +86,7 @@ from neural_trade.core.exceptions import InvalidConfigurationError
 from neural_trade.experiments.dataset import setup_of
 from neural_trade.experiments.gpu_parallel import (
     COLLAPSE, DEFAULT_LAYOUT_RECORD, StepRateMonitor, StepRateWatch, load_parallel_record, memory_check,
-    read_card_memory, read_cell_epochs)
+    read_card_memory, read_cell_epochs, scale_for_batch)
 from neural_trade.experiments.runner import Runner
 from neural_trade.experiments.scenario import NAME_RE, RESERVED_FIELDS, Scenario, short_hash
 from neural_trade.experiments.store import RunStore
@@ -769,6 +772,68 @@ def latest_sec_per_step(store: RunStore, config: Config, dataset_sha: Optional[s
     return (best[1] if best else None), refused
 
 
+def _epochs_completed(run_dir) -> int:
+    try:
+        return int(json.loads((Path(run_dir) / "status.json").read_text(encoding="utf-8")).get("epochs_completed", 0))
+    except (OSError, ValueError, TypeError, AttributeError):
+        return 0
+
+
+def parallel_cells(store_root, *, own: Optional[Tuple[str, Mapping[int, Mapping[str, Any]]]] = None
+                   ) -> Callable[[str, str], bool]:
+    """``is_parallel(scenario, variant)``: whether a sweep cell may have trained beside another (NT-424). Read from
+    every ``<store>/sweeps/*/sweep.json``: a trial with ``parallel_runs`` above 1 (recorded since NT-424) did; a sweep
+    without that field whose launches include ``--parallel`` above 1 is counted as parallel throughout (unknown is
+    parallel). ``own`` = (sweep id, its trial log) replaces that sweep's file with the live log. Cells of a plain
+    ``scenario run`` are lone (one process trains them in turn)."""
+    marked: Dict[str, set] = {}
+    whole: set = set()
+    docs: Dict[str, Mapping[str, Any]] = {}
+    for f in sorted((Path(store_root) / SWEEP_DIR).glob("*/sweep.json")):
+        try:
+            d = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        docs[str(d.get("sweep_id") or f.parent.name)] = d
+    if own is not None:
+        sid, log = own
+        prev = docs.get(sid, {})
+        docs[sid] = {**prev, "trials": list(log.values()) or prev.get("trials", [])}
+    for sid, d in docs.items():
+        trials = d.get("trials") or []
+        if any("parallel_runs" in t for t in trials):
+            marked[sid] = {str(t.get("variant")) for t in trials if int(t.get("parallel_runs") or 1) > 1}
+            continue
+        if any(int(((la.get("options") or {}).get("parallel")) or 1) > 1 for la in d.get("launches") or []):
+            whole.add(sid)
+
+    def is_parallel(scenario: str, variant: str) -> bool:
+        return scenario in whole or variant in marked.get(scenario, ())
+
+    return is_parallel
+
+
+def lone_sec_per_step(store: RunStore, config: Config, dataset_sha: Optional[str], device: str, *,
+                      is_parallel: Optional[Callable[[str, str], bool]] = None) -> Optional[Dict[str, Any]]:
+    """The step-rate watch's baseline (NT-424): the ``sec_per_step`` of the newest finished run of exactly ``config``'s
+    setup (:func:`setup_mismatch`: dataset, every :data:`SETUP_FIELDS` field with ``BATCH_SIZE``, device) that trained
+    ALONE and whose last epoch is not epoch 0. A sweep cell that may have trained beside another (``is_parallel``,
+    default :func:`parallel_cells` of the store) and a run with fewer than 2 epochs (its ``sec_per_step`` is epoch 0's,
+    with the graph build) are skipped. None when no such run exists."""
+    is_parallel = is_parallel or parallel_cells(store.root)
+    best = None
+    for r in store.index.rows(status="done"):
+        if r.get("sec_per_step") is None or is_parallel(str(r.get("scenario")), str(r.get("variant"))):
+            continue
+        run_dir = store.root / r["run_dir"]
+        if _epochs_completed(run_dir) < 2 or setup_mismatch(r, run_dir, config, dataset_sha, device):
+            continue
+        key = r.get("created_utc") or ""
+        if best is None or key > best[0]:
+            best = (key, {"sec_per_step": float(r["sec_per_step"]), "run_id": r["run_id"], "run_dir": r["run_dir"]})
+    return best[1] if best else None
+
+
 def code_source_dir() -> Path:
     """The directory that holds the imported ``neural_trade`` package (put first on a trial process's PYTHONPATH)."""
     import neural_trade
@@ -859,7 +924,9 @@ class Sweep:
         self.card_memory = card_memory or read_card_memory                  # NT-422: the card-memory rule
         self.rate_monitor_factory = rate_monitor_factory or self._rate_monitor  # NT-422: the step-rate watch
         self._n = self.options.parallel        # trials launched at once now (1 after a step-rate collapse)
-        self._sps: Optional[float] = None      # a lone cell's sec_per_step, for the step-rate watch
+        self._sps: Optional[float] = None      # the budget's sec_per_step
+        self._baselines: Dict[str, Optional[Dict[str, Any]]] = {}    # variant -> its lone baseline (NT-424)
+        self._base_lone: Optional[Dict[str, Any]] = None
         self.sleep = sleep
         self.announce = announce or (lambda text: logger.info("%s", text))
         from neural_trade.experiments.dataset import LayoutCache
@@ -914,12 +981,31 @@ class Sweep:
                      (rec.get("note") or "no layout entry"))
             raise SweepError(f"--parallel {o.parallel} is refused: the GPU measurement record "
                              f"({rec['path']}, found: {rec['found']}; {where}) allows N = {rec['allowed_n']}; "
-                             "no record for the layout means N = 1 (NT-035, NT-422)")
+                             "no record for the layout means N = 1 (NT-035, NT-422)" + self._resume_note(rec))
         if o.parallel > 1 and sc.run.train:                       # NT-422 (1): N cells must fit the card
             mem = memory_check(o.parallel, rec, self.card_memory())
             rec["memory_check"] = mem
             if not mem["ok"]:
-                raise SweepError(f"--parallel {o.parallel} is refused: {mem['reason']} (NT-422; RUNBOOK \"GPU rules\")")
+                raise SweepError(f"--parallel {o.parallel} is refused: {mem['reason']} (NT-422; RUNBOOK \"GPU rules\")"
+                                 + self._resume_note(rec))
+
+    def _resume_note(self, rec: Mapping[str, Any]) -> str:
+        """On ``--resume``: why a launch the sweep's earlier record allowed is refused now (NT-424)."""
+        if not self.options.resume:
+            return ""
+        launches = self._read_summary().get("launches") or []
+        if not launches:
+            return ""
+        last = launches[-1]
+        old = last.get("parallel_record") or {}
+        n_then = (last.get("options") or {}).get("parallel")
+        if old.get("path") == rec.get("path") and old.get("layout") == rec.get("layout"):
+            return f". This sweep was launched on {last.get('utc')} with --parallel {n_then} under the same record"
+        return (f". This sweep was launched on {last.get('utc')} with --parallel {n_then} under the record "
+                f"{old.get('path')} (allowed N = {old.get('allowed_n')}, layout {old.get('layout')}); since NT-422 "
+                f"the allowed N comes from the record of the scenario's layout ({rec.get('path')}) and N cells must "
+                "fit the card. Resume with --parallel 1, or with --parallel-record pointing at the old file to keep "
+                "its N (the card-memory rule still applies)")
 
     def _probe(self) -> None:
         """Plan the scenario once (validates everything, loads the data layout): the dev and test folds and
@@ -1204,20 +1290,23 @@ class Sweep:
         """Run the trials in batches of ``parallel``; returns a stop reason, or None when all ran."""
         start = 0
         while start < len(batch):
-            level = self._watch_level()
             chunk = batch[start:start + self._n]
+            chunk = chunk[:self._fitting_prefix([p for _n, p in chunk])]      # NT-424: the batch's largest BATCH_SIZE
             start += len(chunk)
+            level = self._watch_level(len(chunk))
             reason = self._wait_for_gpu()
             if reason:
                 return reason
             seed = int(self.scenario.seeds[0])
             for number, params in chunk:
+                prev = int((self.trial_log.get(number) or {}).get("parallel_runs") or 1)
                 self.trial_log[number] = {"number": number, "variant": self._variant(number), "params": params,
-                                          "state": "RUNNING", "label": self.label}
+                                          "state": "RUNNING", "label": self.label,
+                                          "parallel_runs": max(prev, len(chunk))}
             self._save_progress()
             monitor = self.monitor_factory()
             monitor.start()
-            rates = self._start_rate_watch([self._variant(n) for n, _ in chunk])
+            rates = self._start_rate_watch([(self._variant(n), p) for n, p in chunk])
             try:
                 scenarios = [self._trial_scenario(n, p, folds=self.dev_folds, seeds=[seed]) for n, p in chunk]
                 if self._n > 1:       # a parallel sweep never trains in this process (its GPU pool would stay)
@@ -1250,24 +1339,104 @@ class Sweep:
                 return f"stopped launching: GPU {why} (someone else may be on the GPU)"
         return None
 
-    def _watch_level(self) -> Optional[Mapping[str, float]]:
-        """The record's GPU level for N own processes, watched after each batch, only when N > 1: the record is
-        then the one that allowed N. At N = 1 no record level applies (it was measured on another setup, and a
-        single process of today's setup may well use more memory); the GPU-free check before each batch does."""
-        if self._n <= 1:
+    def _watch_level(self, k: Optional[int] = None) -> Optional[Mapping[str, float]]:
+        """The record's GPU level for ``k`` (default N) own processes, watched after each batch, only when more than
+        one runs: the record is then the one that allowed N. At one process no record level applies (it was measured
+        on another setup, and a single process of today's setup may well use more memory); the GPU-free check before
+        each batch does."""
+        k = self._n if k is None else k
+        if self._n <= 1 or k <= 1:
             return None
-        return (self.record.get("utilization") or {}).get(str(self._n))
+        return (self.record.get("utilization") or {}).get(str(k))
 
-    # ---- NT-422 (2): the step-rate collapse watch
+    # ---- NT-424: the memory rule per batch of trials
+    def _fitting_prefix(self, params_list: Sequence[Mapping[str, Any]]) -> int:
+        """How many of the batch's first trials launch together: the most whose largest ``BATCH_SIZE`` passes the
+        card-memory rule (the per-cell need scaled by :func:`~neural_trade.experiments.gpu_parallel.scale_for_batch`).
+        A split is recorded in ``parallel_events`` (kind ``memory_split``)."""
+        n = len(params_list)
+        if n <= 1 or self._n <= 1 or not self.scenario.run.train:
+            return n
+        base_b = int(self.base_config.BATCH_SIZE)
+        card = self.card_memory()
+        first = None
+        for k in range(n, 1, -1):
+            b = max(int(p.get("BATCH_SIZE", base_b)) for p in params_list[:k])
+            mem = memory_check(k, scale_for_batch(self.record, b, measured_batch=base_b), card)
+            first = first or mem
+            if mem["ok"]:
+                break
+        else:
+            k = 1
+        if k < n:
+            event = {"kind": "memory_split", "utc": _utc(), "n": n, "launched_together": k,
+                     "batch_sizes": [int(p.get("BATCH_SIZE", base_b)) for p in params_list],
+                     "reason": first.get("reason"), "check": {kk: first.get(kk) for kk in (
+                         "per_cell_mib", "per_cell_source", "reserve_mib", "total_mib", "need_mib", "max_n")}}
+            self.record.setdefault("parallel_events", []).append(event)
+            logger.warning("memory rule: %d trials do not fit the card together (%s); %d launch together",
+                           n, first.get("reason"), k)
+        return k
+
+    # ---- NT-422 (2), NT-424: the step-rate collapse watch
+    def _trial_config(self, params: Mapping[str, Any]) -> Config:
+        return self.base_config.copy(**{k: v for k, v in params.items() if not k.startswith(STRATEGY_PREFIX)})
+
+    def _baseline(self, params: Mapping[str, Any], is_parallel) -> Optional[Dict[str, Any]]:
+        """A trial's lone baseline: a lone run of the trial's own setup (:func:`lone_sec_per_step`); else the base
+        setup's lone run (or ``--sec-per-step``) scaled by the trial's batch over the base batch when it is larger
+        (an estimate: a step costs at most in proportion to its batch; a smaller batch keeps the base value, the
+        step being launch-bound, D-010); else None, and the trial's cells are not watched."""
+        device = self.options.device or current_device()
+        try:
+            cfg = self._trial_config(params)
+        except Exception as exc:  # noqa: BLE001 - a trial config the engine will refuse anyway
+            logger.debug("no baseline: %r", exc)
+            return None
+        exact = lone_sec_per_step(self.store, cfg, self.dataset_sha, device, is_parallel=is_parallel)
+        if exact is not None:
+            return {**exact, "source": "a lone run of the trial's own setup"}
+        if self._base_lone is None:
+            base = lone_sec_per_step(self.store, self.base_config, self.dataset_sha, device, is_parallel=is_parallel)
+            if base is not None:
+                self._base_lone = {**base, "source": "a lone run of the base setup"}
+            elif self.options.sec_per_step:
+                self._base_lone = {"sec_per_step": float(self.options.sec_per_step), "source": "--sec-per-step"}
+            else:
+                self._base_lone = {}
+        if not self._base_lone:
+            return None
+        b, b0 = int(cfg.BATCH_SIZE), int(self.base_config.BATCH_SIZE)
+        if b == b0:
+            return dict(self._base_lone)
+        factor = max(1.0, b / b0)
+        return {**self._base_lone, "sec_per_step": self._base_lone["sec_per_step"] * factor,
+                "source": (f"estimate: {self._base_lone['source']} at BATCH_SIZE {b0}, x {factor:.3g} for BATCH_SIZE "
+                           f"{b} (no lone run of this batch)")}
+
     def _rate_monitor(self, variants: List[str], since: float) -> StepRateMonitor:
         scenario_dir = self.store.scenario_dir(self.sweep_id)
-        return StepRateMonitor(StepRateWatch(float(self._sps), self._n),
+        tags = {f"-{v}__": v for v in variants}
+
+        def lone_for(cell: str) -> Optional[float]:
+            v = next((v for t, v in tags.items() if t in cell), None)
+            b = self._baselines.get(v) if v else None
+            return b["sec_per_step"] if b else None
+
+        return StepRateMonitor(StepRateWatch(None, self._n, lone_for=lone_for),
                                lambda: read_cell_epochs(scenario_dir, variants, since))
 
-    def _start_rate_watch(self, variants: List[str]):
-        """A step-rate watch over this batch's cells, only when several train at once on a measured setup."""
-        if self._n <= 1 or len(variants) <= 1 or not self.scenario.run.train or not self._sps:
+    def _start_rate_watch(self, items: List[Tuple[str, Mapping[str, Any]]]):
+        """A step-rate watch over this batch's cells, only when several train at once; each cell is judged against
+        a lone cell of its own setup (:meth:`_baseline`), and a batch with no baseline at all is not watched."""
+        if self._n <= 1 or len(items) <= 1 or not self.scenario.run.train:
             return None
+        is_parallel = parallel_cells(self.store.root, own=(self.sweep_id, self.trial_log))
+        self._baselines = {v: self._baseline(p, is_parallel) for v, p in items}
+        if not any(self._baselines.values()):
+            logger.warning("no lone baseline for %s: their step rate is not watched", [v for v, _ in items])
+            return None
+        variants = [v for v, _ in items]
         mon = self.rate_monitor_factory(variants, time.time())
         mon.start()
         return mon
@@ -1282,7 +1451,8 @@ class Sweep:
     def _on_collapse(self, event: Dict[str, Any]) -> None:
         """Record the collapse and launch no further parallel batch in this sweep (it goes on one trial at a time)."""
         event.setdefault("kind", COLLAPSE)
-        event.update(utc=_utc(), parallel_before=self._n, parallel_after=1, layout=self.record.get("layout"))
+        event.update(utc=_utc(), parallel_before=self._n, parallel_after=1, layout=self.record.get("layout"),
+                     baselines={k: v for k, v in self._baselines.items()})
         self.record.setdefault("parallel_events", []).append(event)
         logger.warning("step-rate collapse with %d cells at once (%s: %.4g s/step against %.4g s alone): no further "
                        "parallel launch, the sweep goes on one trial at a time", self._n, event.get("cell"),
@@ -1412,16 +1582,22 @@ class Sweep:
         folds = self.dev_folds + [f for f in self.test_folds if f not in self.dev_folds]
         start = 0
         while start < len(top):
-            level = self._watch_level()
+            part = top[start:start + self._n]
+            part = part[:self._fitting_prefix([t["params"] for t in part])]      # NT-424
+            start += len(part)
+            level = self._watch_level(len(part))
             busy = self._wait_for_gpu()
             if busy:
                 return [], None, f"re-run stopped: {busy}"
-            part = top[start:start + self._n]
-            start += len(part)
+            for t in part:
+                log = self.trial_log.get(t["number"])
+                if log is not None:
+                    log["parallel_runs"] = max(int(log.get("parallel_runs") or 1), len(part))
+            self._save_progress()
             scs = [self._trial_scenario(t["number"], t["params"], folds=folds, seeds=seeds) for t in part]
             monitor = self.monitor_factory()
             monitor.start()
-            rates = self._start_rate_watch([t["variant"] for t in part])
+            rates = self._start_rate_watch([(t["variant"], t["params"]) for t in part])
             try:
                 if self._n > 1:
                     self._launch(scs)
@@ -1511,5 +1687,5 @@ class Sweep:
 __all__ = ["DEFAULT_SEARCH", "INELIGIBLE_VALUE", "SEARCH_TIME_RAILS", "SETUP_FIELDS", "parse_dmon", "gpu_status_from_dmon", "run_health", "code_info", "code_source_dir",
            "record_setup_warnings", "setup_mismatch", "current_device", "GpuStatus", "MODES", "QuickPlan", "SearchParam", "SearchSpace", "Sweep",
            "SweepError", "SweepOptions", "SweepResult", "TrialScore", "cell_seconds", "dev_net_sharpe",
-           "exceeds_watch_level", "latest_sec_per_step", "load_parallel_record", "nvidia_smi_gpu_check",
+           "exceeds_watch_level", "latest_sec_per_step", "lone_sec_per_step", "parallel_cells", "load_parallel_record", "nvidia_smi_gpu_check",
            "size_quick", "steps_per_epoch", "held_out_columns"]
