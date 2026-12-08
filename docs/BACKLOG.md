@@ -8334,7 +8334,11 @@ changes).
 **Sweep baselines: a resumed pre-NT-424 sweep's old trials read as lone, study drivers' parallel cells leave no mark, baselines across GPU regimes (NT-424's QA)**
 
 - **status:** in-progress (2026-12-09 about 03:25, D-087): `implementer` (NT-422's, resumed) on `nt-425` (worktree
-  `D:/Разобрать/nt/nt_425`). Was: todo (filed 2026-12-09 by the lead, from `qa` on NT-424)
+  `D:/Разобрать/nt/nt_425`). Built (210k tokens in this resumed run, about 32 min): b2aeea03, a23346bf, logs 79ab95e1.
+  A trial without `parallel_runs` in a sweep with any N > 1 launch counts as parallel; `env.json["parallel"]` from
+  `NT_PARALLEL_CELLS` (the launcher sets it; unmarked runs count as lone); baselines of the same PCIe link state, else
+  marked unknown; a categorical `BATCH_SIZE` plans with its smallest choice. Tier 1 779 passed, 5 mutations caught; the
+  full fast suite not run. `qa` running. Was: todo (filed 2026-12-09 by the lead, from `qa` on NT-424)
 - **priority / type / role:** P2 / bug / implementer; QA: `qa`
 - **area:** `src/neural_trade/experiments/sweep.py` (`parallel_cells`, `lone_sec_per_step`, `_probe`),
   `src/neural_trade/experiments/gpu_parallel.py`, the run record (`env.json`), tests, RUNBOOK "GPU rules"
