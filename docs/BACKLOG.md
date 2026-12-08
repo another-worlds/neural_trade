@@ -450,7 +450,7 @@ changes).
 | [NT-423](#nt-423) | P2 | bug | implementer | todo | Screen output checks: their GPU cost per trial, a probe forward pass that is not repeatable on the CPU, and the thresholds file's off switches (NT-358's QA) |
 | [NT-424](#nt-424) | P2 | bug | implementer | in-progress | The parallel-cell guards under a real default sweep: the lone-cell baseline, a searched BATCH_SIZE, today's reference cell memory, and the 1/N line (NT-422's QA) |
 | [NT-425](#nt-425) | P2 | bug | implementer | in-progress | Sweep baselines: a resumed pre-NT-424 sweep's old trials read as lone, study drivers' parallel cells leave no mark, baselines across GPU regimes (NT-424's QA) |
-| [NT-426](#nt-426) | P2 | feature | implementer-maths | todo | The `grad_share_*` detectors take an optional LR-clock gate `min_lr_sum` (default 0 = today), for NT-421's v6 |
+| [NT-426](#nt-426) | P2 | feature | implementer-maths | in-progress | The `grad_share_*` detectors take an optional LR-clock gate `min_lr_sum` (default 0 = today), for NT-421's v6 |
 | [NT-419](#nt-419) | P2 | bug | implementer | todo | The GPU regime record says `ok` when both samples found the GPU idle: flag an unloaded reading, and check on the real GPU that the warm-up reaches P0-P2 |
 | [NT-420](#nt-420) | P3 | bug | implementer | todo | GPU regime record follow-ups: a warm-up failure aborts the link reading, `describe()` drops a top-level error, price-only cells pay the reading, a default bound at definition |
 | [NT-416](#nt-416) | P2 | infra | implementer | done | Record the machine's GPU regime with every GPU run: the PCIe link under load and a synced-call latency (NT-415) |
@@ -8351,7 +8351,15 @@ changes).
   A trial without `parallel_runs` in a sweep with any N > 1 launch counts as parallel; `env.json["parallel"]` from
   `NT_PARALLEL_CELLS` (the launcher sets it; unmarked runs count as lone); baselines of the same PCIe link state, else
   marked unknown; a categorical `BATCH_SIZE` plans with its smallest choice. Tier 1 779 passed, 5 mutations caught; the
-  full fast suite not run. `qa` running. Was: todo (filed 2026-12-09 by the lead, from `qa` on NT-424)
+  full fast suite not run.
+  **`qa` (Opus 5.5 medium, 157k tokens, about 27 min) FAIL on 79ab95e1, criterion 1 (repair round 1 of 2):** criteria 2-4
+  met (816 tests passed; 2 own mutations caught; "smallest choice" ruled the conservative bound for `_probe`'s steps). The
+  gap: the top-k re-run (`sweep.py` ~1720) and the relaunch of a RUNNING trial (~1400) write `parallel_runs` 1 over an
+  unknown state, so a pre-NT-424 parallel trial re-run at N = 1 reads as lone (`D:/Разобрать/nt/nt_qa/nt425_scratch/
+  rerun_path.py`: t0 True, then False). Latent (no sweep exists); it can only hide a collapse. QA's P3s: a joined
+  `regime_note` string (`sweep.py:915`); "never falsely" should read "practically never" (NT-035's 0.95x); in-process N = 1
+  trials take the caller's `NT_PARALLEL_CELLS`. The repair waits for a TensorFlow slot (NT-426 first).
+  Was: todo (filed 2026-12-09 by the lead, from `qa` on NT-424)
 - **priority / type / role:** P2 / bug / implementer; QA: `qa`
 - **area:** `src/neural_trade/experiments/sweep.py` (`parallel_cells`, `lone_sec_per_step`, `_probe`),
   `src/neural_trade/experiments/gpu_parallel.py`, the run record (`env.json`), tests, RUNBOOK "GPU rules"
@@ -8373,7 +8381,8 @@ changes).
 
 **The `grad_share_*` detectors take an optional LR-clock gate `min_lr_sum` (default 0 = today), for NT-421's v6**
 
-- **status:** todo (filed 2026-12-09 by the lead, from NT-421's SPEC b9e799e8, section "The gate item")
+- **status:** in-progress (2026-12-09 about 04:20, D-087): `implementer-maths` on `nt-426` (worktree
+  `D:/Разобрать/nt/nt_426`). Was: todo (filed 2026-12-09 by the lead, from NT-421's SPEC b9e799e8, section "The gate item")
 - **priority / type / role:** P2 / feature / implementer-maths (the monitor's detector maths, D-077); QA: qa-deep
 - **area:** `src/neural_trade/training/monitor.py`, its tests, RUNBOOK's monitor text
 - **depends on:** nothing (NT-421's runs depend on this)
