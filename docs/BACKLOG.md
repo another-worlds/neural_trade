@@ -446,7 +446,7 @@ changes).
 | [NT-417](#nt-417) | P2 | research | experimenter-maths | in-progress | The timed layout serves epoch 1-3: does more training data or a capacity or regularisation change lift the forecast? (funnel stage 2) |
 | [NT-418](#nt-418) | P2 | bug | implementer-maths | todo | A stored CRPSS against `const_var` moves with the training block: comparisons across block lengths need a fixed reference |
 | [NT-421](#nt-421) | P2 | research | experimenter-maths | todo | `grad_share_low` on the default network measures how far the zero-initialised direction kernel has grown by step 50: judge it from a later probe, and widen v5's held-out set |
-| [NT-422](#nt-422) | P2 | infra | implementer | todo | Parallel GPU cells: refuse or cap a pair whose TensorFlow pools exceed the card, and stop on a step-rate collapse, not only on error signatures |
+| [NT-422](#nt-422) | P2 | infra | implementer | in-progress | Parallel GPU cells: refuse or cap a pair whose TensorFlow pools exceed the card, and stop on a step-rate collapse, not only on error signatures |
 | [NT-423](#nt-423) | P2 | bug | implementer | todo | Screen output checks: their GPU cost per trial, a probe forward pass that is not repeatable on the CPU, and the thresholds file's off switches (NT-358's QA) |
 | [NT-419](#nt-419) | P2 | bug | implementer | todo | The GPU regime record says `ok` when both samples found the GPU idle: flag an unloaded reading, and check on the real GPU that the warm-up reaches P0-P2 |
 | [NT-420](#nt-420) | P3 | bug | implementer | todo | GPU regime record follow-ups: a warm-up failure aborts the link reading, `describe()` drops a top-level error, price-only cells pay the reading, a default bound at definition |
@@ -8235,7 +8235,8 @@ changes).
 
 **Parallel GPU cells: refuse or cap a pair whose TensorFlow pools exceed the card, and stop on a step-rate collapse, not only on error signatures**
 
-- **status:** todo (filed 2026-12-09 by the lead, from NT-356's REPORT, deviation 1 and follow-up 3)
+- **status:** in-progress (2026-12-09, D-087): `implementer` on `nt-422` (worktree `D:/Разобрать/nt/nt_422`). Was: todo
+  (filed 2026-12-09 by the lead, from NT-356's REPORT, deviation 1 and follow-up 3)
 - **priority / type / role:** P2 / infra / implementer; QA: `qa`
 - **area:** the experiment runner's parallel launch (`--parallel`, `--claim-cells`), the GPU check
   (`src/neural_trade/experiments/`), RUNBOOK "GPU rules", tests
