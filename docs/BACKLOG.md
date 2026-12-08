@@ -6255,7 +6255,10 @@ changes).
 
 **The screen checks each trial's output statistics with the monitor's thresholds**
 
-- **status:** in-progress (2026-12-09, D-087): `implementer` on `nt-390`, batched with NT-390. Was: todo (filed 2026-12-03
+- **status:** in-progress (2026-12-09, D-087): `implementer` on `nt-390`, batched with NT-390. Built in the same run: rule `output_checks`
+  (default on) runs the monitor's probe once at trial end and judges `p_up_constant`, `sigma_collapse`, `sigma_explode`,
+  `gru_saturation` with the trial's thresholds file; 3.2-6.3 s per CPU trial; `training/monitor.py`'s probe moved into
+  module functions. `qa` running on 11c9c47b. Was: todo (filed 2026-12-03
   night by the lead; proposed by NT-333's SPEC)
 - **priority / type / role:** P2 / feature / implementer
 - **area:** `src/neural_trade/experiments/screen.py`, tests
@@ -7189,7 +7192,10 @@ changes).
 **A screen's verdict on a masked CRPS or soft-ECE training step depends on `TRAIN_METRICS_EVERY`**
 
 - **status:** in-progress (2026-12-09, D-087): `implementer` on `nt-390` (worktree `D:/Разобрать/nt/nt_390`), batched with
-  NT-358 (the same file). Was: todo (filed 2026-12-05 by the lead, from qa-deep on NT-385)
+  NT-358 (the same file).
+  Built (implementer, Opus 5.5 medium, 287k tokens, about 1 h 33 min): 9e813f96, 0805c8cd, logs 11c9c47b. New screen
+  rule `max_masked_steps` (default 0) on the summed `masked_*` / `val_masked_*` counters; fast suite 4401 passed on
+  0805c8cd, ruff clean. `qa` running on 11c9c47b. Was: todo (filed 2026-12-05 by the lead, from qa-deep on NT-385)
 - **priority / type / role:** P2 / bug / implementer; QA: `qa`
 - **area:** `src/neural_trade/experiments/screen.py` (`_health_from_history`, `apply_rules`), RUNBOOK's screen section,
   tests
