@@ -88,6 +88,7 @@ def test_a_resumed_pre_nt424_sweeps_old_trials_count_as_parallel_per_trial(tmp_p
     isp = parallel_cells(tmp_path)
     assert (isp("sw2", "a"), isp("sw2", "b"), isp("sw2", "c")) == (False, True, False)
     assert not isp("sw1x", "t0") and not isp("lone", "t0")
+    assert isp("sw1", "t9") and not isp("sw2", "t9")          # a variant the log does not list: as its sweep's launches
 
 
 def test_a_trial_after_a_collapse_records_1_and_is_lone_but_its_earlier_unknown_siblings_are_not(tmp_path):

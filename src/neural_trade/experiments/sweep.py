@@ -823,11 +823,13 @@ def parallel_cells(store_root, *, own: Optional[Tuple[str, Mapping[int, Mapping[
     """``is_parallel(scenario, variant)``: whether a sweep cell may have trained beside another (NT-424, NT-425). Read
     from every ``<store>/sweeps/*/sweep.json``, per trial: in a sweep with any launch at ``--parallel`` above 1, a trial
     is parallel unless it records ``parallel_runs`` of 1 (recorded since NT-424; a trial without the field, such as
-    one launched before NT-424 and kept by a ``--resume``, is unknown, and unknown is parallel); in a sweep whose
-    launches were all at 1, only a trial with ``parallel_runs`` above 1 is. ``own`` = (sweep id, its trial log)
+    one launched before NT-424 and kept by a ``--resume``, is unknown, and unknown is parallel; so is a variant the
+    trial log does not list); in a sweep whose launches were all at 1, only a trial with ``parallel_runs`` above 1 is. ``own`` = (sweep id, its trial log)
     replaces that sweep's trials with the live log. Cells of a plain ``scenario run`` are not sweep cells: their own
     run record says whether they trained beside another (``env.json["parallel"]``, :func:`run_parallel_cells`)."""
     par: Dict[str, set] = {}
+    lone: Dict[str, set] = {}
+    launched_any: set = set()
     docs: Dict[str, Mapping[str, Any]] = {}
     for f in sorted((Path(store_root) / SWEEP_DIR).glob("*/sweep.json")):
         try:
@@ -848,11 +850,18 @@ def parallel_cells(store_root, *, own: Optional[Tuple[str, Mapping[int, Mapping[
 
     for sid, d in docs.items():
         launched = any(int(((la.get("options") or {}).get("parallel")) or 1) > 1 for la in d.get("launches") or [])
-        par[sid] = {str(t.get("variant")) for t in d.get("trials") or []
-                    if (runs(t) is None and launched) or (runs(t) or 1) > 1}
+        trials = d.get("trials") or []
+        if launched:
+            launched_any.add(sid)
+        par[sid] = {str(t.get("variant")) for t in trials if (runs(t) is None and launched) or (runs(t) or 1) > 1}
+        lone[sid] = {str(t.get("variant")) for t in trials} - par[sid]
 
     def is_parallel(scenario: str, variant: str) -> bool:
-        return variant in par.get(scenario, ())
+        if variant in par.get(scenario, ()):
+            return True
+        if variant in lone.get(scenario, ()):
+            return False
+        return scenario in launched_any          # a variant the log does not list: unknown
 
     return is_parallel
 
