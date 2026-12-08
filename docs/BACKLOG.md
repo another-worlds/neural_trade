@@ -445,11 +445,11 @@ changes).
 | [NT-415](#nt-415) | P1 | bug | experimenter | done | The Binance timed layout's epoch takes about 30-40% longer than on 2026-12-01: attribute it (D-018) |
 | [NT-417](#nt-417) | P2 | research | experimenter-maths | in-progress | The timed layout serves epoch 1-3: does more training data or a capacity or regularisation change lift the forecast? (funnel stage 2) |
 | [NT-418](#nt-418) | P2 | bug | implementer-maths | todo | A stored CRPSS against `const_var` moves with the training block: comparisons across block lengths need a fixed reference |
-| [NT-421](#nt-421) | P2 | research | experimenter-maths | todo | `grad_share_low` on the default network measures how far the zero-initialised direction kernel has grown by step 50: judge it from a later probe, and widen v5's held-out set |
+| [NT-421](#nt-421) | P2 | research | experimenter-maths | in-progress | `grad_share_low` on the default network measures how far the zero-initialised direction kernel has grown by step 50: judge it from a later probe, and widen v5's held-out set |
 | [NT-422](#nt-422) | P2 | infra | implementer | done | Parallel GPU cells: refuse or cap a pair whose TensorFlow pools exceed the card, and stop on a step-rate collapse, not only on error signatures |
 | [NT-423](#nt-423) | P2 | bug | implementer | todo | Screen output checks: their GPU cost per trial, a probe forward pass that is not repeatable on the CPU, and the thresholds file's off switches (NT-358's QA) |
 | [NT-424](#nt-424) | P2 | bug | implementer | in-progress | The parallel-cell guards under a real default sweep: the lone-cell baseline, a searched BATCH_SIZE, today's reference cell memory, and the 1/N line (NT-422's QA) |
-| [NT-425](#nt-425) | P2 | bug | implementer | todo | Sweep baselines: a resumed pre-NT-424 sweep's old trials read as lone, study drivers' parallel cells leave no mark, baselines across GPU regimes (NT-424's QA) |
+| [NT-425](#nt-425) | P2 | bug | implementer | in-progress | Sweep baselines: a resumed pre-NT-424 sweep's old trials read as lone, study drivers' parallel cells leave no mark, baselines across GPU regimes (NT-424's QA) |
 | [NT-419](#nt-419) | P2 | bug | implementer | todo | The GPU regime record says `ok` when both samples found the GPU idle: flag an unloaded reading, and check on the real GPU that the warm-up reaches P0-P2 |
 | [NT-420](#nt-420) | P3 | bug | implementer | todo | GPU regime record follow-ups: a warm-up failure aborts the link reading, `describe()` drops a top-level error, price-only cells pay the reading, a default bound at definition |
 | [NT-416](#nt-416) | P2 | infra | implementer | done | Record the machine's GPU regime with every GPU run: the PCIe link under load and a synced-call latency (NT-415) |
@@ -8206,7 +8206,9 @@ changes).
 
 **`grad_share_low` on the default network measures how far the zero-initialised direction kernel has grown by step 50: judge it from a later probe, and widen v5's held-out set**
 
-- **status:** todo (filed 2026-12-09 by the lead, from NT-356's REPORT, follow-ups 1 and 2)
+- **status:** in-progress (2026-12-09 about 03:25, D-087): the SPEC only, by `experimenter-maths` on `nt-421` (worktree
+  `D:/Разобрать/nt/nt_exp_421`), no TensorFlow; its runs follow NT-417 on the GPU. Was: todo (filed 2026-12-09 by the lead,
+  from NT-356's REPORT, follow-ups 1 and 2)
 - **priority / type / role:** P2 / research / experimenter-maths (thresholds from run statistics); QA: qa-deep
 - **area:** `runs/experiments/<name>/` (SPEC first), a new frozen thresholds file (D-064); a monitor change, if any, is an
   `implementer-maths` item first
@@ -8331,7 +8333,8 @@ changes).
 
 **Sweep baselines: a resumed pre-NT-424 sweep's old trials read as lone, study drivers' parallel cells leave no mark, baselines across GPU regimes (NT-424's QA)**
 
-- **status:** todo (filed 2026-12-09 by the lead, from `qa` on NT-424)
+- **status:** in-progress (2026-12-09 about 03:25, D-087): `implementer` (NT-422's, resumed) on `nt-425` (worktree
+  `D:/Разобрать/nt/nt_425`). Was: todo (filed 2026-12-09 by the lead, from `qa` on NT-424)
 - **priority / type / role:** P2 / bug / implementer; QA: `qa`
 - **area:** `src/neural_trade/experiments/sweep.py` (`parallel_cells`, `lone_sec_per_step`, `_probe`),
   `src/neural_trade/experiments/gpu_parallel.py`, the run record (`env.json`), tests, RUNBOOK "GPU rules"
