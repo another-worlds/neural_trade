@@ -446,8 +446,9 @@ changes).
 | [NT-417](#nt-417) | P2 | research | experimenter-maths | in-progress | The timed layout serves epoch 1-3: does more training data or a capacity or regularisation change lift the forecast? (funnel stage 2) |
 | [NT-418](#nt-418) | P2 | bug | implementer-maths | todo | A stored CRPSS against `const_var` moves with the training block: comparisons across block lengths need a fixed reference |
 | [NT-421](#nt-421) | P2 | research | experimenter-maths | todo | `grad_share_low` on the default network measures how far the zero-initialised direction kernel has grown by step 50: judge it from a later probe, and widen v5's held-out set |
-| [NT-422](#nt-422) | P2 | infra | implementer | in-progress | Parallel GPU cells: refuse or cap a pair whose TensorFlow pools exceed the card, and stop on a step-rate collapse, not only on error signatures |
+| [NT-422](#nt-422) | P2 | infra | implementer | done | Parallel GPU cells: refuse or cap a pair whose TensorFlow pools exceed the card, and stop on a step-rate collapse, not only on error signatures |
 | [NT-423](#nt-423) | P2 | bug | implementer | todo | Screen output checks: their GPU cost per trial, a probe forward pass that is not repeatable on the CPU, and the thresholds file's off switches (NT-358's QA) |
+| [NT-424](#nt-424) | P2 | bug | implementer | todo | The parallel-cell guards under a real default sweep: the lone-cell baseline, a searched BATCH_SIZE, today's reference cell memory, and the 1/N line (NT-422's QA) |
 | [NT-419](#nt-419) | P2 | bug | implementer | todo | The GPU regime record says `ok` when both samples found the GPU idle: flag an unloaded reading, and check on the real GPU that the warm-up reaches P0-P2 |
 | [NT-420](#nt-420) | P3 | bug | implementer | todo | GPU regime record follow-ups: a warm-up failure aborts the link reading, `describe()` drops a top-level error, price-only cells pay the reading, a default bound at definition |
 | [NT-416](#nt-416) | P2 | infra | implementer | done | Record the machine's GPU regime with every GPU run: the PCIe link under load and a synced-call latency (NT-415) |
@@ -8235,7 +8236,10 @@ changes).
 
 **Parallel GPU cells: refuse or cap a pair whose TensorFlow pools exceed the card, and stop on a step-rate collapse, not only on error signatures**
 
-- **status:** in-progress (2026-12-09, D-087): `implementer` on `nt-422` (worktree `D:/Разобрать/nt/nt_422`). Built (implementer, Opus
+- **status:** done (2026-12-09, D-087): **`qa` (Opus 5.5 medium, 164k tokens, about 11 min) PASS on 43a95d50**, all three
+  criteria and the `gpu_regime` refactor neutral (`parse_smi` old and new identical on 11 stub outputs); 90 tests passed
+  (sweep, gpu_regime, the item's file, slow included); 4 mutations caught; the 9,435 MiB per cell recomputed from
+  monitor_v5's `cells_wall.tsv`. Merged 7bfb5ea9; CI in STATUS. QA's findings: NT-424. `implementer` on `nt-422`. Built (implementer, Opus
   5.5 medium, 283k tokens, about 36 min): 8009dea8, logs 43a95d50. `experiments/gpu_parallel.py`: refusal when N x per-cell
   need + memory in use exceeds the card; a step-rate watch (1/N of a lone cell for 120 s, epoch 0 skipped) that drops the
   sweep to one trial; `parallel_by_layout.json` (reference 3, binance_timed 1). Fast suite 4416 passed. `qa` running.
@@ -8281,6 +8285,34 @@ changes).
   4. RUNBOOK lines 726-731: the committed screens ran before NT-036's counters, with silent masks that left no trace;
      the text says so instead of reasoning from today's CRPS behaviour.
 - **source:** `qa` on NT-390 and NT-358 (2026-12-09).
+
+### NT-424
+
+**The parallel-cell guards under a real default sweep: the lone-cell baseline, a searched BATCH_SIZE, today's reference cell memory, and the 1/N line (NT-422's QA)**
+
+- **status:** todo (filed 2026-12-09 by the lead, from `qa` on NT-422)
+- **priority / type / role:** P2 / bug / implementer (criterion 3's measurement: experimenter); QA: `qa`
+- **area:** `src/neural_trade/experiments/sweep.py`, `src/neural_trade/experiments/gpu_parallel.py`,
+  `runs/experiments/gpu_measurements_v1/parallel_by_layout.json`, tests, RUNBOOK "GPU rules"
+- **depends on:** NT-422
+- **why:** QA showed that the guards hold as written but can miss under a real default sweep:
+  - the step-rate baseline is the newest same-setup run in the index (`sweep.py` `_sec_per_step`), which can be one of the
+    sweep's own slowed parallel cells on `--resume`, or a run whose last epoch is epoch 0;
+  - the default search space varies `BATCH_SIZE` 128-1024 around the base 256, but the memory check and the baseline use
+    the base config only;
+  - the reference entry's 2,731 MiB per cell predates D-047's OHLCV input;
+  - the 1/N line does not fire at NT-356's own slowdown (about 1.85x at N = 2).
+- **acceptance:**
+  1. The baseline is a lone cell of the trial's own setup (batch included), excluding the sweep's parallel cells and
+     epoch 0; a test with a resumed sweep and one with a searched batch.
+  2. The memory check covers the search space's largest `BATCH_SIZE` (re-checked per batch of trials, or refused up front).
+  3. Today's reference cell memory is measured (one lone cell and one N = 2 pair, a few GPU-minutes, experimenter) and
+     the record updated, with the old number kept in its history.
+  4. The collapse line is stated against the incident it must catch (NT-356's 1.85x); either a lower line with its
+     false-alarm reasoning, or RUNBOOK says why 1/N is kept and what covers the gap.
+  5. (P3) A finished cell stops counting toward the hold; a flat record passed with `--parallel-record` does not add the
+     desktop reserve twice; `--resume` of an N > 1 sweep started under the old global record says why it is refused.
+- **source:** `qa` on NT-422 (2026-12-09).
 
 ## Done log
 
