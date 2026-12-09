@@ -142,6 +142,8 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
       3,282 MiB, allowed N 1 (a pair runs 1.9x slower in the slow regime). NT-419 criterion 2 met. Follow-up NT-432;
     - NT-425: **done** (`qa` PASS on 8f7d2ae0 after one repair round; merged 114d83cd; CI green on 7423c5d2, run 48205438679): sweep baselines skip unmarked
       parallel trials, the parallel mark, baselines by GPU regime. Follow-up NT-433;
+    - NT-419 (criterion 1) and NT-427: **done** (`qa` PASS on 7d80a96b; merged 87cfa612): an idle GPU reading is flagged
+      and matches no regime; `write_png` and `render.py` wait for Edge's PNG (it returned False on this machine);
     - NT-421 on the GPU from 05:56 (`experimenter-maths`; v6 frozen 2bbd8084; one cell at a time; no launch after
       09:00, the driver resumable); ЕКБ and the Tashkent session told;
     - NT-390 with NT-358: **done** (`qa` PASS on 11c9c47b; merged cbe7116b; CI green on df3e867d, run
