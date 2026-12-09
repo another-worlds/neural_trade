@@ -1,0 +1,6796 @@
+{
+ "min_lr_sum": 0.125,
+ "group": "trunk",
+ "core_terms": [
+  "point",
+  "dir",
+  "crps",
+  "nll"
+ ],
+ "bounds": {
+  "grad_share_low": 0.01,
+  "grad_share_high": 0.5
+ },
+ "r_w_gated": {
+  "grad_share_low": {
+   "W": 15,
+   "k": -1,
+   "statistic": 0.04978058859705925,
+   "bound": 0.01,
+   "bound_binds": true,
+   "threshold": 0.01,
+   "stated_budget": 0.0625
+  },
+  "grad_share_high": {
+   "W": 15,
+   "k": -1,
+   "statistic": 0.47375744581222534,
+   "bound": 0.5,
+   "bound_binds": true,
+   "threshold": 0.5,
+   "stated_budget": 0.0625
+  }
+ },
+ "r_w_v5_check": {
+  "grad_share_low": {
+   "W": 12,
+   "k": -1,
+   "statistic": 0.003635681699961424,
+   "bound": 0.01,
+   "bound_binds": false,
+   "threshold": 0.003635,
+   "stated_budget": 0.07692307692307693
+  },
+  "grad_share_high": {
+   "W": 12,
+   "k": -1,
+   "statistic": 0.47375744581222534,
+   "bound": 0.5,
+   "bound_binds": true,
+   "threshold": 0.5,
+   "stated_budget": 0.07692307692307693
+  }
+ },
+ "calibration_windows": [
+  "B:-10",
+  "B:-2",
+  "B:-4",
+  "B:-5",
+  "B:-7",
+  "B:-6",
+  "A:-6",
+  "A:-8",
+  "A:-9",
+  "A:-3",
+  "A:-10",
+  "A:-2",
+  "H1:-10",
+  "H1:-6",
+  "H2:-8"
+ ],
+ "cells": [
+  {
+   "id": "monitor_v5_cal_b/20261208T164351Z-e316be94-a206606f-probe__f-10__s0-58c554",
+   "role": "v5_calibration",
+   "status": "done",
+   "done": true,
+   "window": "B:-10",
+   "grid": "B",
+   "fold": -10,
+   "seed": 0,
+   "probe_gradients": true,
+   "probe_every": 50,
+   "lr": 0.001,
+   "epochs_max": 14,
+   "n_epochs": 8,
+   "healthy": true,
+   "epochs": [
+    {
+     "index": 0,
+     "epoch": 0,
+     "start_step": 0,
+     "end_step": 43,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.0,
+     "probed": false,
+     "grad_share_low_v5": null,
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": null,
+     "grad_share_high_gated": null,
+     "probe_steps": [],
+     "probe_clocks": [],
+     "shares": {}
+    },
+    {
+     "index": 1,
+     "epoch": 1,
+     "start_step": 43,
+     "end_step": 86,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.043000002042390406,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.012222175486385822,
+      "dir"
+     ],
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": [
+      0.24726493656635284,
+      "nll"
+     ],
+     "grad_share_high_gated": null,
+     "probe_steps": [
+      50
+     ],
+     "probe_clocks": [
+      0.050000002374872565
+     ],
+     "shares": {
+      "point": 0.1965852528810501,
+      "trend": 0.0,
+      "dir": 0.012222175486385822,
+      "dir_align": 0.0,
+      "nll": 0.24726493656635284,
+      "crps": 0.20210951566696167,
+      "soft_ece": 0.0,
+      "vol": 0.010732467286288738,
+      "inter_reg": 0.0,
+      "t_perp": 0.0953996479511261,
+      "casimir": 0.0004201797128189355,
+      "hd": 0.0355059877038002,
+      "ife": 0.0,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.19975987076759338
+     }
+    },
+    {
+     "index": 2,
+     "epoch": 2,
+     "start_step": 86,
+     "end_step": 129,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.08600000408478081,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.013448338024318218,
+      "dir"
+     ],
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": [
+      0.328764945268631,
+      "coherence"
+     ],
+     "grad_share_high_gated": null,
+     "probe_steps": [
+      100
+     ],
+     "probe_clocks": [
+      0.10000000474974513
+     ],
+     "shares": {
+      "point": 0.21311992406845093,
+      "trend": 0.0,
+      "dir": 0.013448338024318218,
+      "dir_align": 0.0,
+      "nll": 0.20032836496829987,
+      "crps": 0.19455300271511078,
+      "soft_ece": 0.0,
+      "vol": 0.0035689387004822493,
+      "inter_reg": 0.0,
+      "t_perp": 0.022408688440918922,
+      "casimir": 0.0002579334541223943,
+      "hd": 0.023549867793917656,
+      "ife": 0.0,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.328764945268631
+     }
+    },
+    {
+     "index": 3,
+     "epoch": 3,
+     "start_step": 129,
+     "end_step": 172,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.12900000612717122,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.05389280244708061,
+      "dir"
+     ],
+     "grad_share_low_gated": [
+      0.05389280244708061,
+      "dir"
+     ],
+     "grad_share_high_v5": [
+      0.28216058015823364,
+      "point"
+     ],
+     "grad_share_high_gated": [
+      0.28216058015823364,
+      "point"
+     ],
+     "probe_steps": [
+      150
+     ],
+     "probe_clocks": [
+      0.1500000071246177
+     ],
+     "shares": {
+      "point": 0.28216058015823364,
+      "trend": 0.0,
+      "dir": 0.05389280244708061,
+      "dir_align": 0.0,
+      "nll": 0.17286136746406555,
+      "crps": 0.18015101552009583,
+      "soft_ece": 0.0,
+      "vol": 0.003414151957258582,
+      "inter_reg": 0.0,
+      "t_perp": 0.11231691390275955,
+      "casimir": 0.00038642631261609495,
+      "hd": 0.012597005814313889,
+      "ife": 0.06009731441736221,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.1221223995089531
+     }
+    },
+    {
+     "index": 4,
+     "epoch": 4,
+     "start_step": 172,
+     "end_step": 215,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.17200000816956162,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.10738413035869598,
+      "dir"
+     ],
+     "grad_share_low_gated": [
+      0.10738413035869598,
+      "dir"
+     ],
+     "grad_share_high_v5": [
+      0.3272380232810974,
+      "point"
+     ],
+     "grad_share_high_gated": [
+      0.3272380232810974,
+      "point"
+     ],
+     "probe_steps": [
+      200
+     ],
+     "probe_clocks": [
+      0.20000000949949026
+     ],
+     "shares": {
+      "point": 0.3272380232810974,
+      "trend": 0.0,
+      "dir": 0.10738413035869598,
+      "dir_align": 0.0,
+      "nll": 0.15731239318847656,
+      "crps": 0.189426988363266,
+      "soft_ece": 0.0,
+      "vol": 0.0036475907545536757,
+      "inter_reg": 0.0,
+      "t_perp": 0.12134146690368652,
+      "casimir": 0.00010976731573464349,
+      "hd": 0.008670276030898094,
+      "ife": 0.016278807073831558,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.06859051436185837
+     }
+    },
+    {
+     "index": 5,
+     "epoch": 5,
+     "start_step": 215,
+     "end_step": 258,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.21500001021195203,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.16958488523960114,
+      "dir"
+     ],
+     "grad_share_low_gated": [
+      0.16958488523960114,
+      "dir"
+     ],
+     "grad_share_high_v5": [
+      0.32065674662590027,
+      "point"
+     ],
+     "grad_share_high_gated": [
+      0.32065674662590027,
+      "point"
+     ],
+     "probe_steps": [
+      250
+     ],
+     "probe_clocks": [
+      0.23250001104315743
+     ],
+     "shares": {
+      "point": 0.32065674662590027,
+      "trend": 0.0,
+      "dir": 0.16958488523960114,
+      "dir_align": 0.0,
+      "nll": 0.23406937718391418,
+      "crps": 0.21171341836452484,
+      "soft_ece": 0.0,
+      "vol": 0.003469503950327635,
+      "inter_reg": 0.0,
+      "t_perp": 0.02431521564722061,
+      "casimir": 3.7993981095496565e-05,
+      "hd": 0.008718977682292461,
+      "ife": 0.005653682630509138,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.02178015746176243
+     }
+    },
+    {
+     "index": 6,
+     "epoch": 6,
+     "start_step": 258,
+     "end_step": 301,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.23650001123314723,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.20027215778827667,
+      "dir"
+     ],
+     "grad_share_low_gated": [
+      0.20027215778827667,
+      "dir"
+     ],
+     "grad_share_high_v5": [
+      0.2994442582130432,
+      "point"
+     ],
+     "grad_share_high_gated": [
+      0.2994442582130432,
+      "point"
+     ],
+     "probe_steps": [
+      300
+     ],
+     "probe_clocks": [
+      0.2575000122305937
+     ],
+     "shares": {
+      "point": 0.2994442582130432,
+      "trend": 0.0,
+      "dir": 0.20027215778827667,
+      "dir_align": 0.0,
+      "nll": 0.2269486039876938,
+      "crps": 0.2104303389787674,
+      "soft_ece": 0.0,
+      "vol": 0.003526153042912483,
+      "inter_reg": 0.0,
+      "t_perp": 0.024267880246043205,
+      "casimir": 3.523616760503501e-05,
+      "hd": 0.008604027330875397,
+      "ife": 0.0033398852683603764,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.023131445050239563
+     }
+    },
+    {
+     "index": 7,
+     "epoch": 7,
+     "start_step": 301,
+     "end_step": 344,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.25800001225434244,
+     "probed": false,
+     "grad_share_low_v5": null,
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": null,
+     "grad_share_high_gated": null,
+     "probe_steps": [],
+     "probe_clocks": [],
+     "shares": {}
+    }
+   ],
+   "statistics_v5": {
+    "grad_share_low": {
+     "value": 0.012222175486385822,
+     "index": 1,
+     "term": "dir",
+     "evaluated_indices": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "grad_share_high": {
+     "value": 0.328764945268631,
+     "index": 2,
+     "term": "coherence",
+     "evaluated_indices": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   },
+   "statistics_gated": {
+    "grad_share_low": {
+     "value": 0.05389280244708061,
+     "index": 3,
+     "term": "dir",
+     "evaluated_indices": [
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "grad_share_high": {
+     "value": 0.3272380232810974,
+     "index": 4,
+     "term": "point",
+     "evaluated_indices": [
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "monitor_v5_cal_b/20261208T170204Z-e316be94-f6748645-probe__f-2__s0-58c554",
+   "role": "v5_calibration",
+   "status": "done",
+   "done": true,
+   "window": "B:-2",
+   "grid": "B",
+   "fold": -2,
+   "seed": 0,
+   "probe_gradients": true,
+   "probe_every": 50,
+   "lr": 0.001,
+   "epochs_max": 14,
+   "n_epochs": 9,
+   "healthy": true,
+   "epochs": [
+    {
+     "index": 0,
+     "epoch": 0,
+     "start_step": 0,
+     "end_step": 43,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.0,
+     "probed": false,
+     "grad_share_low_v5": null,
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": null,
+     "grad_share_high_gated": null,
+     "probe_steps": [],
+     "probe_clocks": [],
+     "shares": {}
+    },
+    {
+     "index": 1,
+     "epoch": 1,
+     "start_step": 43,
+     "end_step": 86,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.043000002042390406,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.00598797807469964,
+      "dir"
+     ],
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": [
+      0.2938426733016968,
+      "coherence"
+     ],
+     "grad_share_high_gated": null,
+     "probe_steps": [
+      50
+     ],
+     "probe_clocks": [
+      0.050000002374872565
+     ],
+     "shares": {
+      "point": 0.23476995527744293,
+      "trend": 0.0,
+      "dir": 0.00598797807469964,
+      "dir_align": 0.0,
+      "nll": 0.16078981757164001,
+      "crps": 0.16419191658496857,
+      "soft_ece": 0.0,
+      "vol": 0.006878095678985119,
+      "inter_reg": 0.0,
+      "t_perp": 0.09155619144439697,
+      "casimir": 0.0009546026703901589,
+      "hd": 0.041028786450624466,
+      "ife": 0.0,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.2938426733016968
+     }
+    },
+    {
+     "index": 2,
+     "epoch": 2,
+     "start_step": 86,
+     "end_step": 129,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.08600000408478081,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.036847006529569626,
+      "dir"
+     ],
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": [
+      0.3239215612411499,
+      "point"
+     ],
+     "grad_share_high_gated": null,
+     "probe_steps": [
+      100
+     ],
+     "probe_clocks": [
+      0.10000000474974513
+     ],
+     "shares": {
+      "point": 0.3239215612411499,
+      "trend": 0.0,
+      "dir": 0.036847006529569626,
+      "dir_align": 0.0,
+      "nll": 0.19877660274505615,
+      "crps": 0.18079932034015656,
+      "soft_ece": 0.0,
+      "vol": 0.006756529211997986,
+      "inter_reg": 0.0,
+      "t_perp": 0.1300797462463379,
+      "casimir": 0.00023422051162924618,
+      "hd": 0.02238747663795948,
+      "ife": 0.0,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.10019752383232117
+     }
+    },
+    {
+     "index": 3,
+     "epoch": 3,
+     "start_step": 129,
+     "end_step": 172,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.12900000612717122,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.08746662735939026,
+      "dir"
+     ],
+     "grad_share_low_gated": [
+      0.08746662735939026,
+      "dir"
+     ],
+     "grad_share_high_v5": [
+      0.38082247972488403,
+      "nll"
+     ],
+     "grad_share_high_gated": [
+      0.38082247972488403,
+      "nll"
+     ],
+     "probe_steps": [
+      150
+     ],
+     "probe_clocks": [
+      0.1500000071246177
+     ],
+     "shares": {
+      "point": 0.19794707000255585,
+      "trend": 0.0,
+      "dir": 0.08746662735939026,
+      "dir_align": 0.0,
+      "nll": 0.38082247972488403,
+      "crps": 0.25071948766708374,
+      "soft_ece": 0.0,
+      "vol": 0.0014602526789531112,
+      "inter_reg": 0.0,
+      "t_perp": 0.05867678299546242,
+      "casimir": 2.9708848160225898e-05,
+      "hd": 0.005364518146961927,
+      "ife": 0.007297324016690254,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.010215746238827705
+     }
+    },
+    {
+     "index": 4,
+     "epoch": 4,
+     "start_step": 172,
+     "end_step": 215,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.17200000816956162,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.168153777718544,
+      "dir"
+     ],
+     "grad_share_low_gated": [
+      0.168153777718544,
+      "dir"
+     ],
+     "grad_share_high_v5": [
+      0.2678048610687256,
+      "point"
+     ],
+     "grad_share_high_gated": [
+      0.2678048610687256,
+      "point"
+     ],
+     "probe_steps": [
+      200
+     ],
+     "probe_clocks": [
+      0.20000000949949026
+     ],
+     "shares": {
+      "point": 0.2678048610687256,
+      "trend": 0.0,
+      "dir": 0.168153777718544,
+      "dir_align": 0.0,
+      "nll": 0.24331751465797424,
+      "crps": 0.19392451643943787,
+      "soft_ece": 0.0,
+      "vol": 0.004324398934841156,
+      "inter_reg": 0.0,
+      "t_perp": 0.08479463309049606,
+      "casimir": 8.585800242144614e-05,
+      "hd": 0.011234823614358902,
+      "ife": 0.006378950551152229,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.019980723038315773
+     }
+    },
+    {
+     "index": 5,
+     "epoch": 5,
+     "start_step": 215,
+     "end_step": 258,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.21500001021195203,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.15892234444618225,
+      "crps"
+     ],
+     "grad_share_low_gated": [
+      0.15892234444618225,
+      "crps"
+     ],
+     "grad_share_high_v5": [
+      0.29672539234161377,
+      "dir"
+     ],
+     "grad_share_high_gated": [
+      0.29672539234161377,
+      "dir"
+     ],
+     "probe_steps": [
+      250
+     ],
+     "probe_clocks": [
+      0.2500000118743628
+     ],
+     "shares": {
+      "point": 0.2550395429134369,
+      "trend": 0.0,
+      "dir": 0.29672539234161377,
+      "dir_align": 0.0,
+      "nll": 0.1734163910150528,
+      "crps": 0.15892234444618225,
+      "soft_ece": 0.0,
+      "vol": 0.004062341526150703,
+      "inter_reg": 0.0,
+      "t_perp": 0.07598385214805603,
+      "casimir": 6.759125244570896e-05,
+      "hd": 0.009775475598871708,
+      "ife": 0.007093391381204128,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.01891370676457882
+     }
+    },
+    {
+     "index": 6,
+     "epoch": 6,
+     "start_step": 258,
+     "end_step": 301,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.25800001225434244,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.14762480556964874,
+      "crps"
+     ],
+     "grad_share_low_gated": [
+      0.14762480556964874,
+      "crps"
+     ],
+     "grad_share_high_v5": [
+      0.4264829456806183,
+      "dir"
+     ],
+     "grad_share_high_gated": [
+      0.4264829456806183,
+      "dir"
+     ],
+     "probe_steps": [
+      300
+     ],
+     "probe_clocks": [
+      0.2790000132517889
+     ],
+     "shares": {
+      "point": 0.178938090801239,
+      "trend": 0.0,
+      "dir": 0.4264829456806183,
+      "dir_align": 0.0,
+      "nll": 0.20841066539287567,
+      "crps": 0.14762480556964874,
+      "soft_ece": 0.0,
+      "vol": 0.002221527509391308,
+      "inter_reg": 0.0,
+      "t_perp": 0.022288508713245392,
+      "casimir": 1.3345548723009415e-05,
+      "hd": 0.004489044658839703,
+      "ife": 0.0023911800235509872,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.007139868102967739
+     }
+    },
+    {
+     "index": 7,
+     "epoch": 7,
+     "start_step": 301,
+     "end_step": 344,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.27950001327553764,
+     "probed": false,
+     "grad_share_low_v5": null,
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": null,
+     "grad_share_high_gated": null,
+     "probe_steps": [],
+     "probe_clocks": [],
+     "shares": {}
+    },
+    {
+     "index": 8,
+     "epoch": 8,
+     "start_step": 344,
+     "end_step": 387,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.30100001429673284,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.1645563691854477,
+      "crps"
+     ],
+     "grad_share_low_gated": [
+      0.1645563691854477,
+      "crps"
+     ],
+     "grad_share_high_v5": [
+      0.27923643589019775,
+      "dir"
+     ],
+     "grad_share_high_gated": [
+      0.27923643589019775,
+      "dir"
+     ],
+     "probe_steps": [
+      350
+     ],
+     "probe_clocks": [
+      0.3040000144392252
+     ],
+     "shares": {
+      "point": 0.21589720249176025,
+      "trend": 0.0,
+      "dir": 0.27923643589019775,
+      "dir_align": 0.0,
+      "nll": 0.2141742706298828,
+      "crps": 0.1645563691854477,
+      "soft_ece": 0.0,
+      "vol": 0.005105216521769762,
+      "inter_reg": 0.0,
+      "t_perp": 0.08598621189594269,
+      "casimir": 2.5144197934423573e-05,
+      "hd": 0.01209497731178999,
+      "ife": 0.0028900885954499245,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.02003411576151848
+     }
+    }
+   ],
+   "statistics_v5": {
+    "grad_share_low": {
+     "value": 0.00598797807469964,
+     "index": 1,
+     "term": "dir",
+     "evaluated_indices": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      8
+     ]
+    },
+    "grad_share_high": {
+     "value": 0.4264829456806183,
+     "index": 6,
+     "term": "dir",
+     "evaluated_indices": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      8
+     ]
+    }
+   },
+   "statistics_gated": {
+    "grad_share_low": {
+     "value": 0.08746662735939026,
+     "index": 3,
+     "term": "dir",
+     "evaluated_indices": [
+      3,
+      4,
+      5,
+      6,
+      8
+     ]
+    },
+    "grad_share_high": {
+     "value": 0.4264829456806183,
+     "index": 6,
+     "term": "dir",
+     "evaluated_indices": [
+      3,
+      4,
+      5,
+      6,
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "monitor_v5_cal_b/20261208T172902Z-e316be94-0e608b58-probe__f-4__s0-58c554",
+   "role": "v5_calibration",
+   "status": "done",
+   "done": true,
+   "window": "B:-4",
+   "grid": "B",
+   "fold": -4,
+   "seed": 0,
+   "probe_gradients": true,
+   "probe_every": 50,
+   "lr": 0.001,
+   "epochs_max": 14,
+   "n_epochs": 9,
+   "healthy": true,
+   "epochs": [
+    {
+     "index": 0,
+     "epoch": 0,
+     "start_step": 0,
+     "end_step": 43,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.0,
+     "probed": false,
+     "grad_share_low_v5": null,
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": null,
+     "grad_share_high_gated": null,
+     "probe_steps": [],
+     "probe_clocks": [],
+     "shares": {}
+    },
+    {
+     "index": 1,
+     "epoch": 1,
+     "start_step": 43,
+     "end_step": 86,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.043000002042390406,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.009212583303451538,
+      "dir"
+     ],
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": [
+      0.2819371819496155,
+      "nll"
+     ],
+     "grad_share_high_gated": null,
+     "probe_steps": [
+      50
+     ],
+     "probe_clocks": [
+      0.050000002374872565
+     ],
+     "shares": {
+      "point": 0.1405922770500183,
+      "trend": 0.0,
+      "dir": 0.009212583303451538,
+      "dir_align": 0.0,
+      "nll": 0.2819371819496155,
+      "crps": 0.24346168339252472,
+      "soft_ece": 0.0,
+      "vol": 0.005851719528436661,
+      "inter_reg": 0.0,
+      "t_perp": 0.19476668536663055,
+      "casimir": 0.000900502665899694,
+      "hd": 0.02875557355582714,
+      "ife": 0.0,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.09452179819345474
+     }
+    },
+    {
+     "index": 2,
+     "epoch": 2,
+     "start_step": 86,
+     "end_step": 129,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.08600000408478081,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.018937353044748306,
+      "dir"
+     ],
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": [
+      0.26529455184936523,
+      "point"
+     ],
+     "grad_share_high_gated": null,
+     "probe_steps": [
+      100
+     ],
+     "probe_clocks": [
+      0.10000000474974513
+     ],
+     "shares": {
+      "point": 0.26529455184936523,
+      "trend": 0.0,
+      "dir": 0.018937353044748306,
+      "dir_align": 0.0,
+      "nll": 0.17506419122219086,
+      "crps": 0.1641942858695984,
+      "soft_ece": 0.0,
+      "vol": 0.004203384276479483,
+      "inter_reg": 0.0,
+      "t_perp": 0.13012857735157013,
+      "casimir": 0.00012571632396429777,
+      "hd": 0.01808318868279457,
+      "ife": 0.0,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.2239687293767929
+     }
+    },
+    {
+     "index": 3,
+     "epoch": 3,
+     "start_step": 129,
+     "end_step": 172,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.12900000612717122,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.06177771836519241,
+      "dir"
+     ],
+     "grad_share_low_gated": [
+      0.06177771836519241,
+      "dir"
+     ],
+     "grad_share_high_v5": [
+      0.33397209644317627,
+      "point"
+     ],
+     "grad_share_high_gated": [
+      0.33397209644317627,
+      "point"
+     ],
+     "probe_steps": [
+      150
+     ],
+     "probe_clocks": [
+      0.1500000071246177
+     ],
+     "shares": {
+      "point": 0.33397209644317627,
+      "trend": 0.0,
+      "dir": 0.06177771836519241,
+      "dir_align": 0.0,
+      "nll": 0.16043703258037567,
+      "crps": 0.20274081826210022,
+      "soft_ece": 0.0,
+      "vol": 0.0055206166580319405,
+      "inter_reg": 0.0,
+      "t_perp": 0.01752570830285549,
+      "casimir": 0.0004997050273232162,
+      "hd": 0.021699579432606697,
+      "ife": 0.0,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.19582673907279968
+     }
+    },
+    {
+     "index": 4,
+     "epoch": 4,
+     "start_step": 172,
+     "end_step": 215,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.17200000816956162,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.12470341473817825,
+      "dir"
+     ],
+     "grad_share_low_gated": [
+      0.12470341473817825,
+      "dir"
+     ],
+     "grad_share_high_v5": [
+      0.35179004073143005,
+      "point"
+     ],
+     "grad_share_high_gated": [
+      0.35179004073143005,
+      "point"
+     ],
+     "probe_steps": [
+      200
+     ],
+     "probe_clocks": [
+      0.20000000949949026
+     ],
+     "shares": {
+      "point": 0.35179004073143005,
+      "trend": 0.0,
+      "dir": 0.12470341473817825,
+      "dir_align": 0.0,
+      "nll": 0.1932055652141571,
+      "crps": 0.22465701401233673,
+      "soft_ece": 0.0,
+      "vol": 0.0040568760596215725,
+      "inter_reg": 0.0,
+      "t_perp": 0.04520188271999359,
+      "casimir": 0.00017512675549369305,
+      "hd": 0.011594672687351704,
+      "ife": 0.014702870510518551,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.029912462458014488
+     }
+    },
+    {
+     "index": 5,
+     "epoch": 5,
+     "start_step": 215,
+     "end_step": 258,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.21500001021195203,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.19261088967323303,
+      "crps"
+     ],
+     "grad_share_low_gated": [
+      0.19261088967323303,
+      "crps"
+     ],
+     "grad_share_high_v5": [
+      0.27559566497802734,
+      "point"
+     ],
+     "grad_share_high_gated": [
+      0.27559566497802734,
+      "point"
+     ],
+     "probe_steps": [
+      250
+     ],
+     "probe_clocks": [
+      0.2500000118743628
+     ],
+     "shares": {
+      "point": 0.27559566497802734,
+      "trend": 0.0,
+      "dir": 0.226141557097435,
+      "dir_align": 0.0,
+      "nll": 0.21310408413410187,
+      "crps": 0.19261088967323303,
+      "soft_ece": 0.0,
+      "vol": 0.0043073054403066635,
+      "inter_reg": 0.0,
+      "t_perp": 0.021518709138035774,
+      "casimir": 8.031869219848886e-05,
+      "hd": 0.01098694745451212,
+      "ife": 0.011929681524634361,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.043724846094846725
+     }
+    },
+    {
+     "index": 6,
+     "epoch": 6,
+     "start_step": 258,
+     "end_step": 301,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.25800001225434244,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.1658121794462204,
+      "crps"
+     ],
+     "grad_share_low_gated": [
+      0.1658121794462204,
+      "crps"
+     ],
+     "grad_share_high_v5": [
+      0.3266718089580536,
+      "dir"
+     ],
+     "grad_share_high_gated": [
+      0.3266718089580536,
+      "dir"
+     ],
+     "probe_steps": [
+      300
+     ],
+     "probe_clocks": [
+      0.2790000132517889
+     ],
+     "shares": {
+      "point": 0.2595330476760864,
+      "trend": 0.0,
+      "dir": 0.3266718089580536,
+      "dir_align": 0.0,
+      "nll": 0.17965586483478546,
+      "crps": 0.1658121794462204,
+      "soft_ece": 0.0,
+      "vol": 0.0036816555075347424,
+      "inter_reg": 0.0,
+      "t_perp": 0.01743261143565178,
+      "casimir": 9.042294550454244e-05,
+      "hd": 0.010654603131115437,
+      "ife": 0.005821333732455969,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.030646491795778275
+     }
+    },
+    {
+     "index": 7,
+     "epoch": 7,
+     "start_step": 301,
+     "end_step": 344,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.27950001327553764,
+     "probed": false,
+     "grad_share_low_v5": null,
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": null,
+     "grad_share_high_gated": null,
+     "probe_steps": [],
+     "probe_clocks": [],
+     "shares": {}
+    },
+    {
+     "index": 8,
+     "epoch": 8,
+     "start_step": 344,
+     "end_step": 387,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.30100001429673284,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.1580614149570465,
+      "crps"
+     ],
+     "grad_share_low_gated": [
+      0.1580614149570465,
+      "crps"
+     ],
+     "grad_share_high_v5": [
+      0.3571332097053528,
+      "dir"
+     ],
+     "grad_share_high_gated": [
+      0.3571332097053528,
+      "dir"
+     ],
+     "probe_steps": [
+      350
+     ],
+     "probe_clocks": [
+      0.3040000144392252
+     ],
+     "shares": {
+      "point": 0.19833770394325256,
+      "trend": 0.0,
+      "dir": 0.3571332097053528,
+      "dir_align": 0.0,
+      "nll": 0.20402181148529053,
+      "crps": 0.1580614149570465,
+      "soft_ece": 0.0,
+      "vol": 0.0031600582879036665,
+      "inter_reg": 0.0,
+      "t_perp": 0.05134992301464081,
+      "casimir": 7.021172496024519e-05,
+      "hd": 0.007869187742471695,
+      "ife": 0.003185412846505642,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.016811085864901543
+     }
+    }
+   ],
+   "statistics_v5": {
+    "grad_share_low": {
+     "value": 0.009212583303451538,
+     "index": 1,
+     "term": "dir",
+     "evaluated_indices": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      8
+     ]
+    },
+    "grad_share_high": {
+     "value": 0.3571332097053528,
+     "index": 8,
+     "term": "dir",
+     "evaluated_indices": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      8
+     ]
+    }
+   },
+   "statistics_gated": {
+    "grad_share_low": {
+     "value": 0.06177771836519241,
+     "index": 3,
+     "term": "dir",
+     "evaluated_indices": [
+      3,
+      4,
+      5,
+      6,
+      8
+     ]
+    },
+    "grad_share_high": {
+     "value": 0.3571332097053528,
+     "index": 8,
+     "term": "dir",
+     "evaluated_indices": [
+      3,
+      4,
+      5,
+      6,
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "monitor_v5_cal_b/20261208T175631Z-e316be94-2238a08c-probe__f-5__s0-58c554",
+   "role": "v5_calibration",
+   "status": "done",
+   "done": true,
+   "window": "B:-5",
+   "grid": "B",
+   "fold": -5,
+   "seed": 0,
+   "probe_gradients": true,
+   "probe_every": 50,
+   "lr": 0.001,
+   "epochs_max": 14,
+   "n_epochs": 8,
+   "healthy": true,
+   "epochs": [
+    {
+     "index": 0,
+     "epoch": 0,
+     "start_step": 0,
+     "end_step": 43,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.0,
+     "probed": false,
+     "grad_share_low_v5": null,
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": null,
+     "grad_share_high_gated": null,
+     "probe_steps": [],
+     "probe_clocks": [],
+     "shares": {}
+    },
+    {
+     "index": 1,
+     "epoch": 1,
+     "start_step": 43,
+     "end_step": 86,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.043000002042390406,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.012387478724122047,
+      "dir"
+     ],
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": [
+      0.3030215799808502,
+      "point"
+     ],
+     "grad_share_high_gated": null,
+     "probe_steps": [
+      50
+     ],
+     "probe_clocks": [
+      0.050000002374872565
+     ],
+     "shares": {
+      "point": 0.3030215799808502,
+      "trend": 0.0,
+      "dir": 0.012387478724122047,
+      "dir_align": 0.0,
+      "nll": 0.17634671926498413,
+      "crps": 0.19794565439224243,
+      "soft_ece": 0.0,
+      "vol": 0.006179582327604294,
+      "inter_reg": 0.0,
+      "t_perp": 0.0059255799278616905,
+      "casimir": 0.0001354674022877589,
+      "hd": 0.01913413032889366,
+      "ife": 0.0,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.27892380952835083
+     }
+    },
+    {
+     "index": 2,
+     "epoch": 2,
+     "start_step": 86,
+     "end_step": 129,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.08600000408478081,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.09961807727813721,
+      "dir"
+     ],
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": [
+      0.31142523884773254,
+      "point"
+     ],
+     "grad_share_high_gated": null,
+     "probe_steps": [
+      100
+     ],
+     "probe_clocks": [
+      0.10000000474974513
+     ],
+     "shares": {
+      "point": 0.31142523884773254,
+      "trend": 0.0,
+      "dir": 0.09961807727813721,
+      "dir_align": 0.0,
+      "nll": 0.18229112029075623,
+      "crps": 0.21575936675071716,
+      "soft_ece": 0.0,
+      "vol": 0.005812796764075756,
+      "inter_reg": 0.0,
+      "t_perp": 0.03957756981253624,
+      "casimir": 0.00016643153503537178,
+      "hd": 0.022287139669060707,
+      "ife": 0.05336715653538704,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.0696951374411583
+     }
+    },
+    {
+     "index": 3,
+     "epoch": 3,
+     "start_step": 129,
+     "end_step": 172,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.12900000612717122,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.0850132554769516,
+      "dir"
+     ],
+     "grad_share_low_gated": [
+      0.0850132554769516,
+      "dir"
+     ],
+     "grad_share_high_v5": [
+      0.4142259657382965,
+      "point"
+     ],
+     "grad_share_high_gated": [
+      0.4142259657382965,
+      "point"
+     ],
+     "probe_steps": [
+      150
+     ],
+     "probe_clocks": [
+      0.1500000071246177
+     ],
+     "shares": {
+      "point": 0.4142259657382965,
+      "trend": 0.0,
+      "dir": 0.0850132554769516,
+      "dir_align": 0.0,
+      "nll": 0.20147597789764404,
+      "crps": 0.24751651287078857,
+      "soft_ece": 0.0,
+      "vol": 0.001946807955391705,
+      "inter_reg": 0.0,
+      "t_perp": 0.023028504103422165,
+      "casimir": 1.3536603546526749e-05,
+      "hd": 0.004998383112251759,
+      "ife": 0.00780181959271431,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.013979234732687473
+     }
+    },
+    {
+     "index": 4,
+     "epoch": 4,
+     "start_step": 172,
+     "end_step": 215,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.17200000816956162,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.16866467893123627,
+      "crps"
+     ],
+     "grad_share_low_gated": [
+      0.16866467893123627,
+      "crps"
+     ],
+     "grad_share_high_v5": [
+      0.3662092685699463,
+      "dir"
+     ],
+     "grad_share_high_gated": [
+      0.3662092685699463,
+      "dir"
+     ],
+     "probe_steps": [
+      200
+     ],
+     "probe_clocks": [
+      0.20000000949949026
+     ],
+     "shares": {
+      "point": 0.21890559792518616,
+      "trend": 0.0,
+      "dir": 0.3662092685699463,
+      "dir_align": 0.0,
+      "nll": 0.20146861672401428,
+      "crps": 0.16866467893123627,
+      "soft_ece": 0.0,
+      "vol": 0.0033795167692005634,
+      "inter_reg": 0.0,
+      "t_perp": 0.0030041756108403206,
+      "casimir": 4.882277062279172e-05,
+      "hd": 0.008402473293244839,
+      "ife": 0.006478514987975359,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.02343830280005932
+     }
+    },
+    {
+     "index": 5,
+     "epoch": 5,
+     "start_step": 215,
+     "end_step": 258,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.21500001021195203,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.14273370802402496,
+      "crps"
+     ],
+     "grad_share_low_gated": [
+      0.14273370802402496,
+      "crps"
+     ],
+     "grad_share_high_v5": [
+      0.3396807610988617,
+      "nll"
+     ],
+     "grad_share_high_gated": [
+      0.3396807610988617,
+      "nll"
+     ],
+     "probe_steps": [
+      250
+     ],
+     "probe_clocks": [
+      0.23250001104315743
+     ],
+     "shares": {
+      "point": 0.19382856786251068,
+      "trend": 0.0,
+      "dir": 0.2484140396118164,
+      "dir_align": 0.0,
+      "nll": 0.3396807610988617,
+      "crps": 0.14273370802402496,
+      "soft_ece": 0.0,
+      "vol": 0.0030350899323821068,
+      "inter_reg": 0.0,
+      "t_perp": 0.04340744391083717,
+      "casimir": 1.884759149106685e-05,
+      "hd": 0.008244025520980358,
+      "ife": 0.003147442126646638,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.017490101978182793
+     }
+    },
+    {
+     "index": 6,
+     "epoch": 6,
+     "start_step": 258,
+     "end_step": 301,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.23650001123314723,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.16068387031555176,
+      "crps"
+     ],
+     "grad_share_low_gated": [
+      0.16068387031555176,
+      "crps"
+     ],
+     "grad_share_high_v5": [
+      0.3434821665287018,
+      "dir"
+     ],
+     "grad_share_high_gated": [
+      0.3434821665287018,
+      "dir"
+     ],
+     "probe_steps": [
+      300
+     ],
+     "probe_clocks": [
+      0.2575000122305937
+     ],
+     "shares": {
+      "point": 0.20109418034553528,
+      "trend": 0.0,
+      "dir": 0.3434821665287018,
+      "dir_align": 0.0,
+      "nll": 0.2068164348602295,
+      "crps": 0.16068387031555176,
+      "soft_ece": 0.0,
+      "vol": 0.0038719428703188896,
+      "inter_reg": 0.0,
+      "t_perp": 0.05202610418200493,
+      "casimir": 1.7227195712621324e-05,
+      "hd": 0.010631446726620197,
+      "ife": 0.002409970387816429,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.018966665491461754
+     }
+    },
+    {
+     "index": 7,
+     "epoch": 7,
+     "start_step": 301,
+     "end_step": 344,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.25800001225434244,
+     "probed": false,
+     "grad_share_low_v5": null,
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": null,
+     "grad_share_high_gated": null,
+     "probe_steps": [],
+     "probe_clocks": [],
+     "shares": {}
+    }
+   ],
+   "statistics_v5": {
+    "grad_share_low": {
+     "value": 0.012387478724122047,
+     "index": 1,
+     "term": "dir",
+     "evaluated_indices": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "grad_share_high": {
+     "value": 0.4142259657382965,
+     "index": 3,
+     "term": "point",
+     "evaluated_indices": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   },
+   "statistics_gated": {
+    "grad_share_low": {
+     "value": 0.0850132554769516,
+     "index": 3,
+     "term": "dir",
+     "evaluated_indices": [
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "grad_share_high": {
+     "value": 0.4142259657382965,
+     "index": 3,
+     "term": "point",
+     "evaluated_indices": [
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "monitor_v5_cal_b/20261208T181530Z-e316be94-5571f561-probe__f-7__s0-58c554",
+   "role": "v5_calibration",
+   "status": "done",
+   "done": true,
+   "window": "B:-7",
+   "grid": "B",
+   "fold": -7,
+   "seed": 0,
+   "probe_gradients": true,
+   "probe_every": 50,
+   "lr": 0.001,
+   "epochs_max": 14,
+   "n_epochs": 8,
+   "healthy": true,
+   "epochs": [
+    {
+     "index": 0,
+     "epoch": 0,
+     "start_step": 0,
+     "end_step": 43,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.0,
+     "probed": false,
+     "grad_share_low_v5": null,
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": null,
+     "grad_share_high_gated": null,
+     "probe_steps": [],
+     "probe_clocks": [],
+     "shares": {}
+    },
+    {
+     "index": 1,
+     "epoch": 1,
+     "start_step": 43,
+     "end_step": 86,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.043000002042390406,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.01362787839025259,
+      "dir"
+     ],
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": [
+      0.31793928146362305,
+      "coherence"
+     ],
+     "grad_share_high_gated": null,
+     "probe_steps": [
+      50
+     ],
+     "probe_clocks": [
+      0.050000002374872565
+     ],
+     "shares": {
+      "point": 0.12131518125534058,
+      "trend": 0.0,
+      "dir": 0.01362787839025259,
+      "dir_align": 0.0,
+      "nll": 0.20822188258171082,
+      "crps": 0.16804194450378418,
+      "soft_ece": 0.0,
+      "vol": 0.013002526946365833,
+      "inter_reg": 0.0,
+      "t_perp": 0.1344054639339447,
+      "casimir": 0.0003942075418308377,
+      "hd": 0.023051688447594643,
+      "ife": 0.0,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.31793928146362305
+     }
+    },
+    {
+     "index": 2,
+     "epoch": 2,
+     "start_step": 86,
+     "end_step": 129,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.08600000408478081,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.04142305999994278,
+      "dir"
+     ],
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": [
+      0.3246867060661316,
+      "point"
+     ],
+     "grad_share_high_gated": null,
+     "probe_steps": [
+      100
+     ],
+     "probe_clocks": [
+      0.10000000474974513
+     ],
+     "shares": {
+      "point": 0.3246867060661316,
+      "trend": 0.0,
+      "dir": 0.04142305999994278,
+      "dir_align": 0.0,
+      "nll": 0.22089490294456482,
+      "crps": 0.24073301255702972,
+      "soft_ece": 0.0,
+      "vol": 0.008886080235242844,
+      "inter_reg": 0.0,
+      "t_perp": 0.07076170295476913,
+      "casimir": 0.0004166426951996982,
+      "hd": 0.023370562121272087,
+      "ife": 0.0,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.06882740557193756
+     }
+    },
+    {
+     "index": 3,
+     "epoch": 3,
+     "start_step": 129,
+     "end_step": 172,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.12900000612717122,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.10586000233888626,
+      "dir"
+     ],
+     "grad_share_low_gated": [
+      0.10586000233888626,
+      "dir"
+     ],
+     "grad_share_high_v5": [
+      0.371349960565567,
+      "point"
+     ],
+     "grad_share_high_gated": [
+      0.371349960565567,
+      "point"
+     ],
+     "probe_steps": [
+      150
+     ],
+     "probe_clocks": [
+      0.1500000071246177
+     ],
+     "shares": {
+      "point": 0.371349960565567,
+      "trend": 0.0,
+      "dir": 0.10586000233888626,
+      "dir_align": 0.0,
+      "nll": 0.21160268783569336,
+      "crps": 0.19258657097816467,
+      "soft_ece": 0.0,
+      "vol": 0.007706049829721451,
+      "inter_reg": 0.0,
+      "t_perp": 0.03870418667793274,
+      "casimir": 0.00013688768376596272,
+      "hd": 0.014924907125532627,
+      "ife": 0.014238612726330757,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.04289015755057335
+     }
+    },
+    {
+     "index": 4,
+     "epoch": 4,
+     "start_step": 172,
+     "end_step": 215,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.17200000816956162,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.16591191291809082,
+      "nll"
+     ],
+     "grad_share_low_gated": [
+      0.16591191291809082,
+      "nll"
+     ],
+     "grad_share_high_v5": [
+      0.29359927773475647,
+      "point"
+     ],
+     "grad_share_high_gated": [
+      0.29359927773475647,
+      "point"
+     ],
+     "probe_steps": [
+      200
+     ],
+     "probe_clocks": [
+      0.20000000949949026
+     ],
+     "shares": {
+      "point": 0.29359927773475647,
+      "trend": 0.0,
+      "dir": 0.2580718398094177,
+      "dir_align": 0.0,
+      "nll": 0.16591191291809082,
+      "crps": 0.1675785481929779,
+      "soft_ece": 0.0,
+      "vol": 0.004826776683330536,
+      "inter_reg": 0.0,
+      "t_perp": 0.022768864408135414,
+      "casimir": 0.00016690509801264852,
+      "hd": 0.013462436385452747,
+      "ife": 0.011258060112595558,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.06235532462596893
+     }
+    },
+    {
+     "index": 5,
+     "epoch": 5,
+     "start_step": 215,
+     "end_step": 258,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.21500001021195203,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.16083180904388428,
+      "crps"
+     ],
+     "grad_share_low_gated": [
+      0.16083180904388428,
+      "crps"
+     ],
+     "grad_share_high_v5": [
+      0.26302099227905273,
+      "nll"
+     ],
+     "grad_share_high_gated": [
+      0.26302099227905273,
+      "nll"
+     ],
+     "probe_steps": [
+      250
+     ],
+     "probe_clocks": [
+      0.23250001104315743
+     ],
+     "shares": {
+      "point": 0.21691492199897766,
+      "trend": 0.0,
+      "dir": 0.24691611528396606,
+      "dir_align": 0.0,
+      "nll": 0.26302099227905273,
+      "crps": 0.16083180904388428,
+      "soft_ece": 0.0,
+      "vol": 0.004766242112964392,
+      "inter_reg": 0.0,
+      "t_perp": 0.06518709659576416,
+      "casimir": 8.214060653699562e-05,
+      "hd": 0.011052206158638,
+      "ife": 0.009577064774930477,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.02165142633020878
+     }
+    },
+    {
+     "index": 6,
+     "epoch": 6,
+     "start_step": 258,
+     "end_step": 301,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.23650001123314723,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.15897174179553986,
+      "crps"
+     ],
+     "grad_share_low_gated": [
+      0.15897174179553986,
+      "crps"
+     ],
+     "grad_share_high_v5": [
+      0.3064526319503784,
+      "dir"
+     ],
+     "grad_share_high_gated": [
+      0.3064526319503784,
+      "dir"
+     ],
+     "probe_steps": [
+      300
+     ],
+     "probe_clocks": [
+      0.2575000122305937
+     ],
+     "shares": {
+      "point": 0.23690886795520782,
+      "trend": 0.0,
+      "dir": 0.3064526319503784,
+      "dir_align": 0.0,
+      "nll": 0.19780755043029785,
+      "crps": 0.15897174179553986,
+      "soft_ece": 0.0,
+      "vol": 0.008286669850349426,
+      "inter_reg": 0.0,
+      "t_perp": 0.028584664687514305,
+      "casimir": 0.00011338550393702462,
+      "hd": 0.013835792429745197,
+      "ife": 0.011639990843832493,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.03739870712161064
+     }
+    },
+    {
+     "index": 7,
+     "epoch": 7,
+     "start_step": 301,
+     "end_step": 344,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.25800001225434244,
+     "probed": false,
+     "grad_share_low_v5": null,
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": null,
+     "grad_share_high_gated": null,
+     "probe_steps": [],
+     "probe_clocks": [],
+     "shares": {}
+    }
+   ],
+   "statistics_v5": {
+    "grad_share_low": {
+     "value": 0.01362787839025259,
+     "index": 1,
+     "term": "dir",
+     "evaluated_indices": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "grad_share_high": {
+     "value": 0.371349960565567,
+     "index": 3,
+     "term": "point",
+     "evaluated_indices": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   },
+   "statistics_gated": {
+    "grad_share_low": {
+     "value": 0.10586000233888626,
+     "index": 3,
+     "term": "dir",
+     "evaluated_indices": [
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "grad_share_high": {
+     "value": 0.371349960565567,
+     "index": 3,
+     "term": "point",
+     "evaluated_indices": [
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "monitor_v5_cal_b/20261208T184244Z-e316be94-443bae23-probe__f-6__s0-58c554",
+   "role": "v5_calibration",
+   "status": "done",
+   "done": true,
+   "window": "B:-6",
+   "grid": "B",
+   "fold": -6,
+   "seed": 0,
+   "probe_gradients": true,
+   "probe_every": 50,
+   "lr": 0.001,
+   "epochs_max": 14,
+   "n_epochs": 8,
+   "healthy": true,
+   "epochs": [
+    {
+     "index": 0,
+     "epoch": 0,
+     "start_step": 0,
+     "end_step": 43,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.0,
+     "probed": false,
+     "grad_share_low_v5": null,
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": null,
+     "grad_share_high_gated": null,
+     "probe_steps": [],
+     "probe_clocks": [],
+     "shares": {}
+    },
+    {
+     "index": 1,
+     "epoch": 1,
+     "start_step": 43,
+     "end_step": 86,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.043000002042390406,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.006424945313483477,
+      "dir"
+     ],
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": [
+      0.27637410163879395,
+      "t_perp"
+     ],
+     "grad_share_high_gated": null,
+     "probe_steps": [
+      50
+     ],
+     "probe_clocks": [
+      0.050000002374872565
+     ],
+     "shares": {
+      "point": 0.21663519740104675,
+      "trend": 0.0,
+      "dir": 0.006424945313483477,
+      "dir_align": 0.0,
+      "nll": 0.18432515859603882,
+      "crps": 0.1794491559267044,
+      "soft_ece": 0.0,
+      "vol": 0.006866891402751207,
+      "inter_reg": 0.0,
+      "t_perp": 0.27637410163879395,
+      "casimir": 0.00021409636246971786,
+      "hd": 0.03187447413802147,
+      "ife": 0.0,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.09783593565225601
+     }
+    },
+    {
+     "index": 2,
+     "epoch": 2,
+     "start_step": 86,
+     "end_step": 129,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.08600000408478081,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.013261635787785053,
+      "dir"
+     ],
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": [
+      0.2935308814048767,
+      "point"
+     ],
+     "grad_share_high_gated": null,
+     "probe_steps": [
+      100
+     ],
+     "probe_clocks": [
+      0.10000000474974513
+     ],
+     "shares": {
+      "point": 0.2935308814048767,
+      "trend": 0.0,
+      "dir": 0.013261635787785053,
+      "dir_align": 0.0,
+      "nll": 0.2473585456609726,
+      "crps": 0.1848096251487732,
+      "soft_ece": 0.0,
+      "vol": 0.0046143424697220325,
+      "inter_reg": 0.0,
+      "t_perp": 0.1422777771949768,
+      "casimir": 9.436046821065247e-05,
+      "hd": 0.014014090411365032,
+      "ife": 0.0,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.10003869235515594
+     }
+    },
+    {
+     "index": 3,
+     "epoch": 3,
+     "start_step": 129,
+     "end_step": 172,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.12900000612717122,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.053533051162958145,
+      "dir"
+     ],
+     "grad_share_low_gated": [
+      0.053533051162958145,
+      "dir"
+     ],
+     "grad_share_high_v5": [
+      0.41342851519584656,
+      "point"
+     ],
+     "grad_share_high_gated": [
+      0.41342851519584656,
+      "point"
+     ],
+     "probe_steps": [
+      150
+     ],
+     "probe_clocks": [
+      0.1500000071246177
+     ],
+     "shares": {
+      "point": 0.41342851519584656,
+      "trend": 0.0,
+      "dir": 0.053533051162958145,
+      "dir_align": 0.0,
+      "nll": 0.20319253206253052,
+      "crps": 0.24211843311786652,
+      "soft_ece": 0.0,
+      "vol": 0.003246526699513197,
+      "inter_reg": 0.0,
+      "t_perp": 0.03112304024398327,
+      "casimir": 4.546764466795139e-05,
+      "hd": 0.009822897613048553,
+      "ife": 0.007338562980294228,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.03615105524659157
+     }
+    },
+    {
+     "index": 4,
+     "epoch": 4,
+     "start_step": 172,
+     "end_step": 215,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.17200000816956162,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.1628367155790329,
+      "nll"
+     ],
+     "grad_share_low_gated": [
+      0.1628367155790329,
+      "nll"
+     ],
+     "grad_share_high_v5": [
+      0.2774152457714081,
+      "point"
+     ],
+     "grad_share_high_gated": [
+      0.2774152457714081,
+      "point"
+     ],
+     "probe_steps": [
+      200
+     ],
+     "probe_clocks": [
+      0.20000000949949026
+     ],
+     "shares": {
+      "point": 0.2774152457714081,
+      "trend": 0.0,
+      "dir": 0.2090890109539032,
+      "dir_align": 0.0,
+      "nll": 0.1628367155790329,
+      "crps": 0.17399756610393524,
+      "soft_ece": 0.0,
+      "vol": 0.004531173035502434,
+      "inter_reg": 0.0,
+      "t_perp": 0.08282721042633057,
+      "casimir": 9.417979163117707e-05,
+      "hd": 0.016079099848866463,
+      "ife": 0.01214931532740593,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.060980428010225296
+     }
+    },
+    {
+     "index": 5,
+     "epoch": 5,
+     "start_step": 215,
+     "end_step": 258,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.21500001021195203,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.19010768830776215,
+      "crps"
+     ],
+     "grad_share_low_gated": [
+      0.19010768830776215,
+      "crps"
+     ],
+     "grad_share_high_v5": [
+      0.26595810055732727,
+      "point"
+     ],
+     "grad_share_high_gated": [
+      0.26595810055732727,
+      "point"
+     ],
+     "probe_steps": [
+      250
+     ],
+     "probe_clocks": [
+      0.23250001104315743
+     ],
+     "shares": {
+      "point": 0.26595810055732727,
+      "trend": 0.0,
+      "dir": 0.25224393606185913,
+      "dir_align": 0.0,
+      "nll": 0.21119891107082367,
+      "crps": 0.19010768830776215,
+      "soft_ece": 0.0,
+      "vol": 0.005784871056675911,
+      "inter_reg": 0.0,
+      "t_perp": 0.020311199128627777,
+      "casimir": 0.00010489633132237941,
+      "hd": 0.01823675073683262,
+      "ife": 0.011255932971835136,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.024797679856419563
+     }
+    },
+    {
+     "index": 6,
+     "epoch": 6,
+     "start_step": 258,
+     "end_step": 301,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.23650001123314723,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.16689686477184296,
+      "crps"
+     ],
+     "grad_share_low_gated": [
+      0.16689686477184296,
+      "crps"
+     ],
+     "grad_share_high_v5": [
+      0.2610350549221039,
+      "dir"
+     ],
+     "grad_share_high_gated": [
+      0.2610350549221039,
+      "dir"
+     ],
+     "probe_steps": [
+      300
+     ],
+     "probe_clocks": [
+      0.2575000122305937
+     ],
+     "shares": {
+      "point": 0.2600085437297821,
+      "trend": 0.0,
+      "dir": 0.2610350549221039,
+      "dir_align": 0.0,
+      "nll": 0.19757816195487976,
+      "crps": 0.16689686477184296,
+      "soft_ece": 0.0,
+      "vol": 0.006891045719385147,
+      "inter_reg": 0.0,
+      "t_perp": 0.0621875561773777,
+      "casimir": 5.0767343054758385e-05,
+      "hd": 0.018554195761680603,
+      "ife": 0.00899084284901619,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.017806915566325188
+     }
+    },
+    {
+     "index": 7,
+     "epoch": 7,
+     "start_step": 301,
+     "end_step": 344,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.25800001225434244,
+     "probed": false,
+     "grad_share_low_v5": null,
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": null,
+     "grad_share_high_gated": null,
+     "probe_steps": [],
+     "probe_clocks": [],
+     "shares": {}
+    }
+   ],
+   "statistics_v5": {
+    "grad_share_low": {
+     "value": 0.006424945313483477,
+     "index": 1,
+     "term": "dir",
+     "evaluated_indices": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "grad_share_high": {
+     "value": 0.41342851519584656,
+     "index": 3,
+     "term": "point",
+     "evaluated_indices": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   },
+   "statistics_gated": {
+    "grad_share_low": {
+     "value": 0.053533051162958145,
+     "index": 3,
+     "term": "dir",
+     "evaluated_indices": [
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "grad_share_high": {
+     "value": 0.41342851519584656,
+     "index": 3,
+     "term": "point",
+     "evaluated_indices": [
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "monitor_v5_cal_a/20261208T165320Z-e316be94-2c8c3548-probe__f-6__s0-547763",
+   "role": "v5_calibration",
+   "status": "done",
+   "done": true,
+   "window": "A:-6",
+   "grid": "A",
+   "fold": -6,
+   "seed": 0,
+   "probe_gradients": true,
+   "probe_every": 50,
+   "lr": 0.001,
+   "epochs_max": 14,
+   "n_epochs": 8,
+   "healthy": true,
+   "epochs": [
+    {
+     "index": 0,
+     "epoch": 0,
+     "start_step": 0,
+     "end_step": 43,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.0,
+     "probed": false,
+     "grad_share_low_v5": null,
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": null,
+     "grad_share_high_gated": null,
+     "probe_steps": [],
+     "probe_clocks": [],
+     "shares": {}
+    },
+    {
+     "index": 1,
+     "epoch": 1,
+     "start_step": 43,
+     "end_step": 86,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.043000002042390406,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.00719236396253109,
+      "dir"
+     ],
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": [
+      0.473081111907959,
+      "coherence"
+     ],
+     "grad_share_high_gated": null,
+     "probe_steps": [
+      50
+     ],
+     "probe_clocks": [
+      0.050000002374872565
+     ],
+     "shares": {
+      "point": 0.10359744727611542,
+      "trend": 0.0,
+      "dir": 0.00719236396253109,
+      "dir_align": 0.0,
+      "nll": 0.16630440950393677,
+      "crps": 0.10478238761425018,
+      "soft_ece": 0.0,
+      "vol": 0.004718949552625418,
+      "inter_reg": 0.0,
+      "t_perp": 0.11974342167377472,
+      "casimir": 0.00020566029706969857,
+      "hd": 0.020374281331896782,
+      "ife": 0.0,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.473081111907959
+     }
+    },
+    {
+     "index": 2,
+     "epoch": 2,
+     "start_step": 86,
+     "end_step": 129,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.08600000408478081,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.03134050965309143,
+      "dir"
+     ],
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": [
+      0.33118993043899536,
+      "point"
+     ],
+     "grad_share_high_gated": null,
+     "probe_steps": [
+      100
+     ],
+     "probe_clocks": [
+      0.10000000474974513
+     ],
+     "shares": {
+      "point": 0.33118993043899536,
+      "trend": 0.0,
+      "dir": 0.03134050965309143,
+      "dir_align": 0.0,
+      "nll": 0.16489166021347046,
+      "crps": 0.19898994266986847,
+      "soft_ece": 0.0,
+      "vol": 0.006829593796283007,
+      "inter_reg": 0.0,
+      "t_perp": 0.033117424696683884,
+      "casimir": 0.00018151501717511564,
+      "hd": 0.013895267620682716,
+      "ife": 0.03285974636673927,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.1867043673992157
+     }
+    },
+    {
+     "index": 3,
+     "epoch": 3,
+     "start_step": 129,
+     "end_step": 172,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.12900000612717122,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.09803029894828796,
+      "dir"
+     ],
+     "grad_share_low_gated": [
+      0.09803029894828796,
+      "dir"
+     ],
+     "grad_share_high_v5": [
+      0.37750744819641113,
+      "point"
+     ],
+     "grad_share_high_gated": [
+      0.37750744819641113,
+      "point"
+     ],
+     "probe_steps": [
+      150
+     ],
+     "probe_clocks": [
+      0.1500000071246177
+     ],
+     "shares": {
+      "point": 0.37750744819641113,
+      "trend": 0.0,
+      "dir": 0.09803029894828796,
+      "dir_align": 0.0,
+      "nll": 0.20348849892616272,
+      "crps": 0.23469452559947968,
+      "soft_ece": 0.0,
+      "vol": 0.0036425970029085875,
+      "inter_reg": 0.0,
+      "t_perp": 0.013096369802951813,
+      "casimir": 5.3718256822321564e-05,
+      "hd": 0.013555887155234814,
+      "ife": 0.013938168063759804,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.0419924221932888
+     }
+    },
+    {
+     "index": 4,
+     "epoch": 4,
+     "start_step": 172,
+     "end_step": 215,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.17200000816956162,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.17414897680282593,
+      "nll"
+     ],
+     "grad_share_low_gated": [
+      0.17414897680282593,
+      "nll"
+     ],
+     "grad_share_high_v5": [
+      0.3166517913341522,
+      "point"
+     ],
+     "grad_share_high_gated": [
+      0.3166517913341522,
+      "point"
+     ],
+     "probe_steps": [
+      200
+     ],
+     "probe_clocks": [
+      0.20000000949949026
+     ],
+     "shares": {
+      "point": 0.3166517913341522,
+      "trend": 0.0,
+      "dir": 0.2388451248407364,
+      "dir_align": 0.0,
+      "nll": 0.17414897680282593,
+      "crps": 0.1987220048904419,
+      "soft_ece": 0.0,
+      "vol": 0.005404009949415922,
+      "inter_reg": 0.0,
+      "t_perp": 0.01775316148996353,
+      "casimir": 4.8615078412694857e-05,
+      "hd": 0.01358216255903244,
+      "ife": 0.01124369353055954,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.023600386455655098
+     }
+    },
+    {
+     "index": 5,
+     "epoch": 5,
+     "start_step": 215,
+     "end_step": 258,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.21500001021195203,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.1661575585603714,
+      "crps"
+     ],
+     "grad_share_low_gated": [
+      0.1661575585603714,
+      "crps"
+     ],
+     "grad_share_high_v5": [
+      0.3212631344795227,
+      "dir"
+     ],
+     "grad_share_high_gated": [
+      0.3212631344795227,
+      "dir"
+     ],
+     "probe_steps": [
+      250
+     ],
+     "probe_clocks": [
+      0.23250001104315743
+     ],
+     "shares": {
+      "point": 0.22123542428016663,
+      "trend": 0.0,
+      "dir": 0.3212631344795227,
+      "dir_align": 0.0,
+      "nll": 0.197538360953331,
+      "crps": 0.1661575585603714,
+      "soft_ece": 0.0,
+      "vol": 0.007382887415587902,
+      "inter_reg": 0.0,
+      "t_perp": 0.025816552340984344,
+      "casimir": 7.77738678152673e-05,
+      "hd": 0.019361916929483414,
+      "ife": 0.008257190696895123,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.03290926292538643
+     }
+    },
+    {
+     "index": 6,
+     "epoch": 6,
+     "start_step": 258,
+     "end_step": 301,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.23650001123314723,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.1473846733570099,
+      "crps"
+     ],
+     "grad_share_low_gated": [
+      0.1473846733570099,
+      "crps"
+     ],
+     "grad_share_high_v5": [
+      0.3660379648208618,
+      "dir"
+     ],
+     "grad_share_high_gated": [
+      0.3660379648208618,
+      "dir"
+     ],
+     "probe_steps": [
+      300
+     ],
+     "probe_clocks": [
+      0.2575000122305937
+     ],
+     "shares": {
+      "point": 0.19139939546585083,
+      "trend": 0.0,
+      "dir": 0.3660379648208618,
+      "dir_align": 0.0,
+      "nll": 0.20178021490573883,
+      "crps": 0.1473846733570099,
+      "soft_ece": 0.0,
+      "vol": 0.006230216007679701,
+      "inter_reg": 0.0,
+      "t_perp": 0.0418158620595932,
+      "casimir": 2.470579420332797e-05,
+      "hd": 0.02138662151992321,
+      "ife": 0.004419834353029728,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.019520489498972893
+     }
+    },
+    {
+     "index": 7,
+     "epoch": 7,
+     "start_step": 301,
+     "end_step": 344,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.25800001225434244,
+     "probed": false,
+     "grad_share_low_v5": null,
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": null,
+     "grad_share_high_gated": null,
+     "probe_steps": [],
+     "probe_clocks": [],
+     "shares": {}
+    }
+   ],
+   "statistics_v5": {
+    "grad_share_low": {
+     "value": 0.00719236396253109,
+     "index": 1,
+     "term": "dir",
+     "evaluated_indices": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "grad_share_high": {
+     "value": 0.473081111907959,
+     "index": 1,
+     "term": "coherence",
+     "evaluated_indices": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   },
+   "statistics_gated": {
+    "grad_share_low": {
+     "value": 0.09803029894828796,
+     "index": 3,
+     "term": "dir",
+     "evaluated_indices": [
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "grad_share_high": {
+     "value": 0.37750744819641113,
+     "index": 3,
+     "term": "point",
+     "evaluated_indices": [
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "monitor_v5_cal_a/20261208T172033Z-e316be94-ca1be091-probe__f-8__s0-547763",
+   "role": "v5_calibration",
+   "status": "done",
+   "done": true,
+   "window": "A:-8",
+   "grid": "A",
+   "fold": -8,
+   "seed": 0,
+   "probe_gradients": true,
+   "probe_every": 50,
+   "lr": 0.001,
+   "epochs_max": 14,
+   "n_epochs": 8,
+   "healthy": true,
+   "epochs": [
+    {
+     "index": 0,
+     "epoch": 0,
+     "start_step": 0,
+     "end_step": 43,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.0,
+     "probed": false,
+     "grad_share_low_v5": null,
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": null,
+     "grad_share_high_gated": null,
+     "probe_steps": [],
+     "probe_clocks": [],
+     "shares": {}
+    },
+    {
+     "index": 1,
+     "epoch": 1,
+     "start_step": 43,
+     "end_step": 86,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.043000002042390406,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.01083743292838335,
+      "dir"
+     ],
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": [
+      0.307627409696579,
+      "point"
+     ],
+     "grad_share_high_gated": null,
+     "probe_steps": [
+      50
+     ],
+     "probe_clocks": [
+      0.050000002374872565
+     ],
+     "shares": {
+      "point": 0.307627409696579,
+      "trend": 0.0,
+      "dir": 0.01083743292838335,
+      "dir_align": 0.0,
+      "nll": 0.2103031575679779,
+      "crps": 0.20081999897956848,
+      "soft_ece": 0.0,
+      "vol": 0.006095826160162687,
+      "inter_reg": 0.0,
+      "t_perp": 0.08461219817399979,
+      "casimir": 0.00015725006232969463,
+      "hd": 0.00882657803595066,
+      "ife": 0.0,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.1707201451063156
+     }
+    },
+    {
+     "index": 2,
+     "epoch": 2,
+     "start_step": 86,
+     "end_step": 129,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.08600000408478081,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.057185832411050797,
+      "dir"
+     ],
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": [
+      0.33560875058174133,
+      "point"
+     ],
+     "grad_share_high_gated": null,
+     "probe_steps": [
+      100
+     ],
+     "probe_clocks": [
+      0.10000000474974513
+     ],
+     "shares": {
+      "point": 0.33560875058174133,
+      "trend": 0.0,
+      "dir": 0.057185832411050797,
+      "dir_align": 0.0,
+      "nll": 0.15449266135692596,
+      "crps": 0.21740710735321045,
+      "soft_ece": 0.0,
+      "vol": 0.00690580066293478,
+      "inter_reg": 0.0,
+      "t_perp": 0.04857955500483513,
+      "casimir": 0.0001623553253011778,
+      "hd": 0.014616952277719975,
+      "ife": 0.0595417320728302,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.1054992824792862
+     }
+    },
+    {
+     "index": 3,
+     "epoch": 3,
+     "start_step": 129,
+     "end_step": 172,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.12900000612717122,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.09461946785449982,
+      "dir"
+     ],
+     "grad_share_low_gated": [
+      0.09461946785449982,
+      "dir"
+     ],
+     "grad_share_high_v5": [
+      0.3152841627597809,
+      "point"
+     ],
+     "grad_share_high_gated": [
+      0.3152841627597809,
+      "point"
+     ],
+     "probe_steps": [
+      150
+     ],
+     "probe_clocks": [
+      0.1500000071246177
+     ],
+     "shares": {
+      "point": 0.3152841627597809,
+      "trend": 0.0,
+      "dir": 0.09461946785449982,
+      "dir_align": 0.0,
+      "nll": 0.26003482937812805,
+      "crps": 0.22322334349155426,
+      "soft_ece": 0.0,
+      "vol": 0.0038893569726496935,
+      "inter_reg": 0.0,
+      "t_perp": 0.002671686001121998,
+      "casimir": 6.624578963965178e-05,
+      "hd": 0.0063397702760994434,
+      "ife": 0.025608306750655174,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.06826287508010864
+     }
+    },
+    {
+     "index": 4,
+     "epoch": 4,
+     "start_step": 172,
+     "end_step": 215,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.17200000816956162,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.1560746431350708,
+      "nll"
+     ],
+     "grad_share_low_gated": [
+      0.1560746431350708,
+      "nll"
+     ],
+     "grad_share_high_v5": [
+      0.32923492789268494,
+      "point"
+     ],
+     "grad_share_high_gated": [
+      0.32923492789268494,
+      "point"
+     ],
+     "probe_steps": [
+      200
+     ],
+     "probe_clocks": [
+      0.20000000949949026
+     ],
+     "shares": {
+      "point": 0.32923492789268494,
+      "trend": 0.0,
+      "dir": 0.21906906366348267,
+      "dir_align": 0.0,
+      "nll": 0.1560746431350708,
+      "crps": 0.19912417232990265,
+      "soft_ece": 0.0,
+      "vol": 0.0036677364259958267,
+      "inter_reg": 0.0,
+      "t_perp": 0.040889397263526917,
+      "casimir": 3.498195292195305e-05,
+      "hd": 0.005656500346958637,
+      "ife": 0.007831668481230736,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.03841690719127655
+     }
+    },
+    {
+     "index": 5,
+     "epoch": 5,
+     "start_step": 215,
+     "end_step": 258,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.21500001021195203,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.159023717045784,
+      "crps"
+     ],
+     "grad_share_low_gated": [
+      0.159023717045784,
+      "crps"
+     ],
+     "grad_share_high_v5": [
+      0.2883376181125641,
+      "dir"
+     ],
+     "grad_share_high_gated": [
+      0.2883376181125641,
+      "dir"
+     ],
+     "probe_steps": [
+      250
+     ],
+     "probe_clocks": [
+      0.23250001104315743
+     ],
+     "shares": {
+      "point": 0.2324644774198532,
+      "trend": 0.0,
+      "dir": 0.2883376181125641,
+      "dir_align": 0.0,
+      "nll": 0.2009432464838028,
+      "crps": 0.159023717045784,
+      "soft_ece": 0.0,
+      "vol": 0.005530038382858038,
+      "inter_reg": 0.0,
+      "t_perp": 0.0527794249355793,
+      "casimir": 3.0706694815307856e-05,
+      "hd": 0.008843918330967426,
+      "ife": 0.009807223454117775,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.042239561676979065
+     }
+    },
+    {
+     "index": 6,
+     "epoch": 6,
+     "start_step": 258,
+     "end_step": 301,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.23650001123314723,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.11185261607170105,
+      "crps"
+     ],
+     "grad_share_low_gated": [
+      0.11185261607170105,
+      "crps"
+     ],
+     "grad_share_high_v5": [
+      0.47375744581222534,
+      "dir"
+     ],
+     "grad_share_high_gated": [
+      0.47375744581222534,
+      "dir"
+     ],
+     "probe_steps": [
+      300
+     ],
+     "probe_clocks": [
+      0.2575000122305937
+     ],
+     "shares": {
+      "point": 0.14173391461372375,
+      "trend": 0.0,
+      "dir": 0.47375744581222534,
+      "dir_align": 0.0,
+      "nll": 0.2172098010778427,
+      "crps": 0.11185261607170105,
+      "soft_ece": 0.0,
+      "vol": 0.0041038161143660545,
+      "inter_reg": 0.0,
+      "t_perp": 0.01714363880455494,
+      "casimir": 1.5089499356690794e-05,
+      "hd": 0.00556689128279686,
+      "ife": 0.0038843213114887476,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.02473248913884163
+     }
+    },
+    {
+     "index": 7,
+     "epoch": 7,
+     "start_step": 301,
+     "end_step": 344,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.25800001225434244,
+     "probed": false,
+     "grad_share_low_v5": null,
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": null,
+     "grad_share_high_gated": null,
+     "probe_steps": [],
+     "probe_clocks": [],
+     "shares": {}
+    }
+   ],
+   "statistics_v5": {
+    "grad_share_low": {
+     "value": 0.01083743292838335,
+     "index": 1,
+     "term": "dir",
+     "evaluated_indices": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "grad_share_high": {
+     "value": 0.47375744581222534,
+     "index": 6,
+     "term": "dir",
+     "evaluated_indices": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   },
+   "statistics_gated": {
+    "grad_share_low": {
+     "value": 0.09461946785449982,
+     "index": 3,
+     "term": "dir",
+     "evaluated_indices": [
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "grad_share_high": {
+     "value": 0.47375744581222534,
+     "index": 6,
+     "term": "dir",
+     "evaluated_indices": [
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "monitor_v5_cal_a/20261208T173831Z-e316be94-ab7d7ce0-probe__f-9__s0-547763",
+   "role": "v5_calibration",
+   "status": "done",
+   "done": true,
+   "window": "A:-9",
+   "grid": "A",
+   "fold": -9,
+   "seed": 0,
+   "probe_gradients": true,
+   "probe_every": 50,
+   "lr": 0.001,
+   "epochs_max": 14,
+   "n_epochs": 9,
+   "healthy": true,
+   "epochs": [
+    {
+     "index": 0,
+     "epoch": 0,
+     "start_step": 0,
+     "end_step": 43,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.0,
+     "probed": false,
+     "grad_share_low_v5": null,
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": null,
+     "grad_share_high_gated": null,
+     "probe_steps": [],
+     "probe_clocks": [],
+     "shares": {}
+    },
+    {
+     "index": 1,
+     "epoch": 1,
+     "start_step": 43,
+     "end_step": 86,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.043000002042390406,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.00900795217603445,
+      "dir"
+     ],
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": [
+      0.23616687953472137,
+      "coherence"
+     ],
+     "grad_share_high_gated": null,
+     "probe_steps": [
+      50
+     ],
+     "probe_clocks": [
+      0.050000002374872565
+     ],
+     "shares": {
+      "point": 0.20374664664268494,
+      "trend": 0.0,
+      "dir": 0.00900795217603445,
+      "dir_align": 0.0,
+      "nll": 0.23264198005199432,
+      "crps": 0.17249944806098938,
+      "soft_ece": 0.0,
+      "vol": 0.004900673404335976,
+      "inter_reg": 0.0,
+      "t_perp": 0.12586236000061035,
+      "casimir": 0.00047357071889564395,
+      "hd": 0.014700471423566341,
+      "ife": 0.0,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.23616687953472137
+     }
+    },
+    {
+     "index": 2,
+     "epoch": 2,
+     "start_step": 86,
+     "end_step": 129,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.08600000408478081,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.04099764674901962,
+      "dir"
+     ],
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": [
+      0.2972767949104309,
+      "nll"
+     ],
+     "grad_share_high_gated": null,
+     "probe_steps": [
+      100
+     ],
+     "probe_clocks": [
+      0.10000000474974513
+     ],
+     "shares": {
+      "point": 0.24856862425804138,
+      "trend": 0.0,
+      "dir": 0.04099764674901962,
+      "dir_align": 0.0,
+      "nll": 0.2972767949104309,
+      "crps": 0.24421097338199615,
+      "soft_ece": 0.0,
+      "vol": 0.007229632697999477,
+      "inter_reg": 0.0,
+      "t_perp": 0.03142252191901207,
+      "casimir": 0.00031178066274151206,
+      "hd": 0.016080092638731003,
+      "ife": 0.0,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.1139020025730133
+     }
+    },
+    {
+     "index": 3,
+     "epoch": 3,
+     "start_step": 129,
+     "end_step": 172,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.12900000612717122,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.11388123035430908,
+      "dir"
+     ],
+     "grad_share_low_gated": [
+      0.11388123035430908,
+      "dir"
+     ],
+     "grad_share_high_v5": [
+      0.3458092510700226,
+      "point"
+     ],
+     "grad_share_high_gated": [
+      0.3458092510700226,
+      "point"
+     ],
+     "probe_steps": [
+      150
+     ],
+     "probe_clocks": [
+      0.1500000071246177
+     ],
+     "shares": {
+      "point": 0.3458092510700226,
+      "trend": 0.0,
+      "dir": 0.11388123035430908,
+      "dir_align": 0.0,
+      "nll": 0.20717087388038635,
+      "crps": 0.17925550043582916,
+      "soft_ece": 0.0,
+      "vol": 0.010227770544588566,
+      "inter_reg": 0.0,
+      "t_perp": 0.025739291682839394,
+      "casimir": 0.00022545391402672976,
+      "hd": 0.013031073845922947,
+      "ife": 0.02105366811156273,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.08360575884580612
+     }
+    },
+    {
+     "index": 4,
+     "epoch": 4,
+     "start_step": 172,
+     "end_step": 215,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.17200000816956162,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.14668573439121246,
+      "nll"
+     ],
+     "grad_share_low_gated": [
+      0.14668573439121246,
+      "nll"
+     ],
+     "grad_share_high_v5": [
+      0.27144527435302734,
+      "point"
+     ],
+     "grad_share_high_gated": [
+      0.27144527435302734,
+      "point"
+     ],
+     "probe_steps": [
+      200
+     ],
+     "probe_clocks": [
+      0.20000000949949026
+     ],
+     "shares": {
+      "point": 0.27144527435302734,
+      "trend": 0.0,
+      "dir": 0.24083025753498077,
+      "dir_align": 0.0,
+      "nll": 0.14668573439121246,
+      "crps": 0.14918065071105957,
+      "soft_ece": 0.0,
+      "vol": 0.005870029795914888,
+      "inter_reg": 0.0,
+      "t_perp": 0.09974145889282227,
+      "casimir": 0.00013052596477791667,
+      "hd": 0.009503892622888088,
+      "ife": 0.027240142226219177,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.04937199130654335
+     }
+    },
+    {
+     "index": 5,
+     "epoch": 5,
+     "start_step": 215,
+     "end_step": 258,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.21500001021195203,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.16658428311347961,
+      "crps"
+     ],
+     "grad_share_low_gated": [
+      0.16658428311347961,
+      "crps"
+     ],
+     "grad_share_high_v5": [
+      0.27613750100135803,
+      "dir"
+     ],
+     "grad_share_high_gated": [
+      0.27613750100135803,
+      "dir"
+     ],
+     "probe_steps": [
+      250
+     ],
+     "probe_clocks": [
+      0.2500000118743628
+     ],
+     "shares": {
+      "point": 0.2500617504119873,
+      "trend": 0.0,
+      "dir": 0.27613750100135803,
+      "dir_align": 0.0,
+      "nll": 0.20812124013900757,
+      "crps": 0.16658428311347961,
+      "soft_ece": 0.0,
+      "vol": 0.003857916686683893,
+      "inter_reg": 0.0,
+      "t_perp": 0.05749821662902832,
+      "casimir": 0.00011506405280670151,
+      "hd": 0.005913736764341593,
+      "ife": 0.009966632351279259,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.021743647754192352
+     }
+    },
+    {
+     "index": 6,
+     "epoch": 6,
+     "start_step": 258,
+     "end_step": 301,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.25800001225434244,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.13889509439468384,
+      "crps"
+     ],
+     "grad_share_low_gated": [
+      0.13889509439468384,
+      "crps"
+     ],
+     "grad_share_high_v5": [
+      0.3576086461544037,
+      "dir"
+     ],
+     "grad_share_high_gated": [
+      0.3576086461544037,
+      "dir"
+     ],
+     "probe_steps": [
+      300
+     ],
+     "probe_clocks": [
+      0.2790000132517889
+     ],
+     "shares": {
+      "point": 0.21344323456287384,
+      "trend": 0.0,
+      "dir": 0.3576086461544037,
+      "dir_align": 0.0,
+      "nll": 0.1839694380760193,
+      "crps": 0.13889509439468384,
+      "soft_ece": 0.0,
+      "vol": 0.004865931812673807,
+      "inter_reg": 0.0,
+      "t_perp": 0.0710996612906456,
+      "casimir": 5.8659577916841954e-05,
+      "hd": 0.0064072385430336,
+      "ife": 0.005698079243302345,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.0179540254175663
+     }
+    },
+    {
+     "index": 7,
+     "epoch": 7,
+     "start_step": 301,
+     "end_step": 344,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.27950001327553764,
+     "probed": false,
+     "grad_share_low_v5": null,
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": null,
+     "grad_share_high_gated": null,
+     "probe_steps": [],
+     "probe_clocks": [],
+     "shares": {}
+    },
+    {
+     "index": 8,
+     "epoch": 8,
+     "start_step": 344,
+     "end_step": 387,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.30100001429673284,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.1690821498632431,
+      "crps"
+     ],
+     "grad_share_low_gated": [
+      0.1690821498632431,
+      "crps"
+     ],
+     "grad_share_high_v5": [
+      0.30782410502433777,
+      "dir"
+     ],
+     "grad_share_high_gated": [
+      0.30782410502433777,
+      "dir"
+     ],
+     "probe_steps": [
+      350
+     ],
+     "probe_clocks": [
+      0.3040000144392252
+     ],
+     "shares": {
+      "point": 0.22334477305412292,
+      "trend": 0.0,
+      "dir": 0.30782410502433777,
+      "dir_align": 0.0,
+      "nll": 0.25553956627845764,
+      "crps": 0.1690821498632431,
+      "soft_ece": 0.0,
+      "vol": 0.0028798633720725775,
+      "inter_reg": 0.0,
+      "t_perp": 0.026445887982845306,
+      "casimir": 2.5352292141178623e-05,
+      "hd": 0.0034442024771124125,
+      "ife": 0.0020356308668851852,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.009378505870699883
+     }
+    }
+   ],
+   "statistics_v5": {
+    "grad_share_low": {
+     "value": 0.00900795217603445,
+     "index": 1,
+     "term": "dir",
+     "evaluated_indices": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      8
+     ]
+    },
+    "grad_share_high": {
+     "value": 0.3576086461544037,
+     "index": 6,
+     "term": "dir",
+     "evaluated_indices": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      8
+     ]
+    }
+   },
+   "statistics_gated": {
+    "grad_share_low": {
+     "value": 0.11388123035430908,
+     "index": 3,
+     "term": "dir",
+     "evaluated_indices": [
+      3,
+      4,
+      5,
+      6,
+      8
+     ]
+    },
+    "grad_share_high": {
+     "value": 0.3576086461544037,
+     "index": 6,
+     "term": "dir",
+     "evaluated_indices": [
+      3,
+      4,
+      5,
+      6,
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "monitor_v5_cal_a/20261208T180602Z-e316be94-766956c2-probe__f-3__s0-547763",
+   "role": "v5_calibration",
+   "status": "done",
+   "done": true,
+   "window": "A:-3",
+   "grid": "A",
+   "fold": -3,
+   "seed": 0,
+   "probe_gradients": true,
+   "probe_every": 50,
+   "lr": 0.001,
+   "epochs_max": 14,
+   "n_epochs": 8,
+   "healthy": true,
+   "epochs": [
+    {
+     "index": 0,
+     "epoch": 0,
+     "start_step": 0,
+     "end_step": 43,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.0,
+     "probed": false,
+     "grad_share_low_v5": null,
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": null,
+     "grad_share_high_gated": null,
+     "probe_steps": [],
+     "probe_clocks": [],
+     "shares": {}
+    },
+    {
+     "index": 1,
+     "epoch": 1,
+     "start_step": 43,
+     "end_step": 86,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.043000002042390406,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.003635681699961424,
+      "dir"
+     ],
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": [
+      0.3065759837627411,
+      "t_perp"
+     ],
+     "grad_share_high_gated": null,
+     "probe_steps": [
+      50
+     ],
+     "probe_clocks": [
+      0.050000002374872565
+     ],
+     "shares": {
+      "point": 0.20049189031124115,
+      "trend": 0.0,
+      "dir": 0.003635681699961424,
+      "dir_align": 0.0,
+      "nll": 0.18920986354351044,
+      "crps": 0.10980318486690521,
+      "soft_ece": 0.0,
+      "vol": 0.006392612121999264,
+      "inter_reg": 0.0,
+      "t_perp": 0.3065759837627411,
+      "casimir": 0.0005240140599198639,
+      "hd": 0.021548638120293617,
+      "ife": 0.0,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.16181813180446625
+     }
+    },
+    {
+     "index": 2,
+     "epoch": 2,
+     "start_step": 86,
+     "end_step": 129,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.08600000408478081,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.029291199520230293,
+      "dir"
+     ],
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": [
+      0.235836923122406,
+      "point"
+     ],
+     "grad_share_high_gated": null,
+     "probe_steps": [
+      100
+     ],
+     "probe_clocks": [
+      0.10000000474974513
+     ],
+     "shares": {
+      "point": 0.235836923122406,
+      "trend": 0.0,
+      "dir": 0.029291199520230293,
+      "dir_align": 0.0,
+      "nll": 0.1623123735189438,
+      "crps": 0.19927334785461426,
+      "soft_ece": 0.0,
+      "vol": 0.005543999373912811,
+      "inter_reg": 0.0,
+      "t_perp": 0.17115165293216705,
+      "casimir": 0.00025647447910159826,
+      "hd": 0.022910725325345993,
+      "ife": 0.0,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.17342329025268555
+     }
+    },
+    {
+     "index": 3,
+     "epoch": 3,
+     "start_step": 129,
+     "end_step": 172,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.12900000612717122,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.13590210676193237,
+      "dir"
+     ],
+     "grad_share_low_gated": [
+      0.13590210676193237,
+      "dir"
+     ],
+     "grad_share_high_v5": [
+      0.3450172543525696,
+      "point"
+     ],
+     "grad_share_high_gated": [
+      0.3450172543525696,
+      "point"
+     ],
+     "probe_steps": [
+      150
+     ],
+     "probe_clocks": [
+      0.1500000071246177
+     ],
+     "shares": {
+      "point": 0.3450172543525696,
+      "trend": 0.0,
+      "dir": 0.13590210676193237,
+      "dir_align": 0.0,
+      "nll": 0.1461959332227707,
+      "crps": 0.18834297358989716,
+      "soft_ece": 0.0,
+      "vol": 0.006532594561576843,
+      "inter_reg": 0.0,
+      "t_perp": 0.03850990906357765,
+      "casimir": 8.070182957453653e-05,
+      "hd": 0.023972894996404648,
+      "ife": 0.025998355820775032,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.08944731950759888
+     }
+    },
+    {
+     "index": 4,
+     "epoch": 4,
+     "start_step": 172,
+     "end_step": 215,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.17200000816956162,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.15758997201919556,
+      "nll"
+     ],
+     "grad_share_low_gated": [
+      0.15758997201919556,
+      "nll"
+     ],
+     "grad_share_high_v5": [
+      0.29252588748931885,
+      "dir"
+     ],
+     "grad_share_high_gated": [
+      0.29252588748931885,
+      "dir"
+     ],
+     "probe_steps": [
+      200
+     ],
+     "probe_clocks": [
+      0.20000000949949026
+     ],
+     "shares": {
+      "point": 0.27279505133628845,
+      "trend": 0.0,
+      "dir": 0.29252588748931885,
+      "dir_align": 0.0,
+      "nll": 0.15758997201919556,
+      "crps": 0.16686221957206726,
+      "soft_ece": 0.0,
+      "vol": 0.004927048459649086,
+      "inter_reg": 0.0,
+      "t_perp": 0.042848628014326096,
+      "casimir": 4.8274323489749804e-05,
+      "hd": 0.01156595442444086,
+      "ife": 0.014111381955444813,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.036725517362356186
+     }
+    },
+    {
+     "index": 5,
+     "epoch": 5,
+     "start_step": 215,
+     "end_step": 258,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.21500001021195203,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.1272253543138504,
+      "crps"
+     ],
+     "grad_share_low_gated": [
+      0.1272253543138504,
+      "crps"
+     ],
+     "grad_share_high_v5": [
+      0.3664715588092804,
+      "dir"
+     ],
+     "grad_share_high_gated": [
+      0.3664715588092804,
+      "dir"
+     ],
+     "probe_steps": [
+      250
+     ],
+     "probe_clocks": [
+      0.23250001104315743
+     ],
+     "shares": {
+      "point": 0.22164838016033173,
+      "trend": 0.0,
+      "dir": 0.3664715588092804,
+      "dir_align": 0.0,
+      "nll": 0.19642265141010284,
+      "crps": 0.1272253543138504,
+      "soft_ece": 0.0,
+      "vol": 0.005778058432042599,
+      "inter_reg": 0.0,
+      "t_perp": 0.039042484015226364,
+      "casimir": 6.462197779910639e-05,
+      "hd": 0.011095999740064144,
+      "ife": 0.008915819227695465,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.0233350470662117
+     }
+    },
+    {
+     "index": 6,
+     "epoch": 6,
+     "start_step": 258,
+     "end_step": 301,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.23650001123314723,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.15539801120758057,
+      "crps"
+     ],
+     "grad_share_low_gated": [
+      0.15539801120758057,
+      "crps"
+     ],
+     "grad_share_high_v5": [
+      0.34705257415771484,
+      "dir"
+     ],
+     "grad_share_high_gated": [
+      0.34705257415771484,
+      "dir"
+     ],
+     "probe_steps": [
+      300
+     ],
+     "probe_clocks": [
+      0.2575000122305937
+     ],
+     "shares": {
+      "point": 0.22229616343975067,
+      "trend": 0.0,
+      "dir": 0.34705257415771484,
+      "dir_align": 0.0,
+      "nll": 0.2226121574640274,
+      "crps": 0.15539801120758057,
+      "soft_ece": 0.0,
+      "vol": 0.0037441393360495567,
+      "inter_reg": 0.0,
+      "t_perp": 0.011075533926486969,
+      "casimir": 5.9780144511023536e-05,
+      "hd": 0.008294888772070408,
+      "ife": 0.0036533086095005274,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.025813380256295204
+     }
+    },
+    {
+     "index": 7,
+     "epoch": 7,
+     "start_step": 301,
+     "end_step": 344,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.25800001225434244,
+     "probed": false,
+     "grad_share_low_v5": null,
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": null,
+     "grad_share_high_gated": null,
+     "probe_steps": [],
+     "probe_clocks": [],
+     "shares": {}
+    }
+   ],
+   "statistics_v5": {
+    "grad_share_low": {
+     "value": 0.003635681699961424,
+     "index": 1,
+     "term": "dir",
+     "evaluated_indices": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "grad_share_high": {
+     "value": 0.3664715588092804,
+     "index": 5,
+     "term": "dir",
+     "evaluated_indices": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   },
+   "statistics_gated": {
+    "grad_share_low": {
+     "value": 0.1272253543138504,
+     "index": 5,
+     "term": "crps",
+     "evaluated_indices": [
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "grad_share_high": {
+     "value": 0.3664715588092804,
+     "index": 5,
+     "term": "dir",
+     "evaluated_indices": [
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "monitor_v5_cal_a/20261208T183313Z-e316be94-5759274c-probe__f-10__s0-547763",
+   "role": "v5_calibration",
+   "status": "done",
+   "done": true,
+   "window": "A:-10",
+   "grid": "A",
+   "fold": -10,
+   "seed": 0,
+   "probe_gradients": true,
+   "probe_every": 50,
+   "lr": 0.001,
+   "epochs_max": 14,
+   "n_epochs": 8,
+   "healthy": true,
+   "epochs": [
+    {
+     "index": 0,
+     "epoch": 0,
+     "start_step": 0,
+     "end_step": 43,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.0,
+     "probed": false,
+     "grad_share_low_v5": null,
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": null,
+     "grad_share_high_gated": null,
+     "probe_steps": [],
+     "probe_clocks": [],
+     "shares": {}
+    },
+    {
+     "index": 1,
+     "epoch": 1,
+     "start_step": 43,
+     "end_step": 86,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.043000002042390406,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.005888009909540415,
+      "dir"
+     ],
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": [
+      0.31166326999664307,
+      "coherence"
+     ],
+     "grad_share_high_gated": null,
+     "probe_steps": [
+      50
+     ],
+     "probe_clocks": [
+      0.050000002374872565
+     ],
+     "shares": {
+      "point": 0.24680958688259125,
+      "trend": 0.0,
+      "dir": 0.005888009909540415,
+      "dir_align": 0.0,
+      "nll": 0.12538133561611176,
+      "crps": 0.15660446882247925,
+      "soft_ece": 0.0,
+      "vol": 0.011315690353512764,
+      "inter_reg": 0.0,
+      "t_perp": 0.10324933379888535,
+      "casimir": 0.0005142145091667771,
+      "hd": 0.03857411444187164,
+      "ife": 0.0,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.31166326999664307
+     }
+    },
+    {
+     "index": 2,
+     "epoch": 2,
+     "start_step": 86,
+     "end_step": 129,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.08600000408478081,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.024355443194508553,
+      "dir"
+     ],
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": [
+      0.3394531011581421,
+      "point"
+     ],
+     "grad_share_high_gated": null,
+     "probe_steps": [
+      100
+     ],
+     "probe_clocks": [
+      0.10000000474974513
+     ],
+     "shares": {
+      "point": 0.3394531011581421,
+      "trend": 0.0,
+      "dir": 0.024355443194508553,
+      "dir_align": 0.0,
+      "nll": 0.16590964794158936,
+      "crps": 0.22670745849609375,
+      "soft_ece": 0.0,
+      "vol": 0.010056113824248314,
+      "inter_reg": 0.0,
+      "t_perp": 0.08533470332622528,
+      "casimir": 0.00028635290800593793,
+      "hd": 0.03054417297244072,
+      "ife": 0.0,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.1173529326915741
+     }
+    },
+    {
+     "index": 3,
+     "epoch": 3,
+     "start_step": 129,
+     "end_step": 172,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.12900000612717122,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.04978058859705925,
+      "dir"
+     ],
+     "grad_share_low_gated": [
+      0.04978058859705925,
+      "dir"
+     ],
+     "grad_share_high_v5": [
+      0.41167712211608887,
+      "point"
+     ],
+     "grad_share_high_gated": [
+      0.41167712211608887,
+      "point"
+     ],
+     "probe_steps": [
+      150
+     ],
+     "probe_clocks": [
+      0.1500000071246177
+     ],
+     "shares": {
+      "point": 0.41167712211608887,
+      "trend": 0.0,
+      "dir": 0.04978058859705925,
+      "dir_align": 0.0,
+      "nll": 0.202405646443367,
+      "crps": 0.2638450264930725,
+      "soft_ece": 0.0,
+      "vol": 0.002694393740966916,
+      "inter_reg": 0.0,
+      "t_perp": 0.011453242972493172,
+      "casimir": 9.375091758556664e-05,
+      "hd": 0.019052855670452118,
+      "ife": 0.0,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.03899731487035751
+     }
+    },
+    {
+     "index": 4,
+     "epoch": 4,
+     "start_step": 172,
+     "end_step": 215,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.17200000816956162,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.17562609910964966,
+      "nll"
+     ],
+     "grad_share_low_gated": [
+      0.17562609910964966,
+      "nll"
+     ],
+     "grad_share_high_v5": [
+      0.3229547142982483,
+      "point"
+     ],
+     "grad_share_high_gated": [
+      0.3229547142982483,
+      "point"
+     ],
+     "probe_steps": [
+      200
+     ],
+     "probe_clocks": [
+      0.20000000949949026
+     ],
+     "shares": {
+      "point": 0.3229547142982483,
+      "trend": 0.0,
+      "dir": 0.198152095079422,
+      "dir_align": 0.0,
+      "nll": 0.17562609910964966,
+      "crps": 0.19909422099590302,
+      "soft_ece": 0.0,
+      "vol": 0.00602733576670289,
+      "inter_reg": 0.0,
+      "t_perp": 0.03668869659304619,
+      "casimir": 0.00010949200805043802,
+      "hd": 0.01777140609920025,
+      "ife": 0.017590058967471123,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.025985905900597572
+     }
+    },
+    {
+     "index": 5,
+     "epoch": 5,
+     "start_step": 215,
+     "end_step": 258,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.21500001021195203,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.19805066287517548,
+      "crps"
+     ],
+     "grad_share_low_gated": [
+      0.19805066287517548,
+      "crps"
+     ],
+     "grad_share_high_v5": [
+      0.2524127662181854,
+      "dir"
+     ],
+     "grad_share_high_gated": [
+      0.2524127662181854,
+      "dir"
+     ],
+     "probe_steps": [
+      250
+     ],
+     "probe_clocks": [
+      0.23250001104315743
+     ],
+     "shares": {
+      "point": 0.25036153197288513,
+      "trend": 0.0,
+      "dir": 0.2524127662181854,
+      "dir_align": 0.0,
+      "nll": 0.2430272102355957,
+      "crps": 0.19805066287517548,
+      "soft_ece": 0.0,
+      "vol": 0.003603173652663827,
+      "inter_reg": 0.0,
+      "t_perp": 0.014656753279268742,
+      "casimir": 7.232240750454366e-05,
+      "hd": 0.011222634464502335,
+      "ife": 0.006223085802048445,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.0203698743134737
+     }
+    },
+    {
+     "index": 6,
+     "epoch": 6,
+     "start_step": 258,
+     "end_step": 301,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.23650001123314723,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.1883724182844162,
+      "nll"
+     ],
+     "grad_share_low_gated": [
+      0.1883724182844162,
+      "nll"
+     ],
+     "grad_share_high_v5": [
+      0.3142252266407013,
+      "point"
+     ],
+     "grad_share_high_gated": [
+      0.3142252266407013,
+      "point"
+     ],
+     "probe_steps": [
+      300
+     ],
+     "probe_clocks": [
+      0.2575000122305937
+     ],
+     "shares": {
+      "point": 0.3142252266407013,
+      "trend": 0.0,
+      "dir": 0.2257338911294937,
+      "dir_align": 0.0,
+      "nll": 0.1883724182844162,
+      "crps": 0.2130349576473236,
+      "soft_ece": 0.0,
+      "vol": 0.004602157510817051,
+      "inter_reg": 0.0,
+      "t_perp": 0.02244904637336731,
+      "casimir": 7.90928679634817e-05,
+      "hd": 0.008830513805150986,
+      "ife": 0.003259725170210004,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.019412938505411148
+     }
+    },
+    {
+     "index": 7,
+     "epoch": 7,
+     "start_step": 301,
+     "end_step": 344,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.25800001225434244,
+     "probed": false,
+     "grad_share_low_v5": null,
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": null,
+     "grad_share_high_gated": null,
+     "probe_steps": [],
+     "probe_clocks": [],
+     "shares": {}
+    }
+   ],
+   "statistics_v5": {
+    "grad_share_low": {
+     "value": 0.005888009909540415,
+     "index": 1,
+     "term": "dir",
+     "evaluated_indices": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "grad_share_high": {
+     "value": 0.41167712211608887,
+     "index": 3,
+     "term": "point",
+     "evaluated_indices": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   },
+   "statistics_gated": {
+    "grad_share_low": {
+     "value": 0.04978058859705925,
+     "index": 3,
+     "term": "dir",
+     "evaluated_indices": [
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "grad_share_high": {
+     "value": 0.41167712211608887,
+     "index": 3,
+     "term": "point",
+     "evaluated_indices": [
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "monitor_v5_cal_a/20261208T185159Z-e316be94-ae6135d3-probe__f-2__s0-547763",
+   "role": "v5_calibration",
+   "status": "done",
+   "done": true,
+   "window": "A:-2",
+   "grid": "A",
+   "fold": -2,
+   "seed": 0,
+   "probe_gradients": true,
+   "probe_every": 50,
+   "lr": 0.001,
+   "epochs_max": 14,
+   "n_epochs": 8,
+   "healthy": true,
+   "epochs": [
+    {
+     "index": 0,
+     "epoch": 0,
+     "start_step": 0,
+     "end_step": 43,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.0,
+     "probed": false,
+     "grad_share_low_v5": null,
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": null,
+     "grad_share_high_gated": null,
+     "probe_steps": [],
+     "probe_clocks": [],
+     "shares": {}
+    },
+    {
+     "index": 1,
+     "epoch": 1,
+     "start_step": 43,
+     "end_step": 86,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.043000002042390406,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.010094122029840946,
+      "dir"
+     ],
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": [
+      0.28690895438194275,
+      "point"
+     ],
+     "grad_share_high_gated": null,
+     "probe_steps": [
+      50
+     ],
+     "probe_clocks": [
+      0.050000002374872565
+     ],
+     "shares": {
+      "point": 0.28690895438194275,
+      "trend": 0.0,
+      "dir": 0.010094122029840946,
+      "dir_align": 0.0,
+      "nll": 0.23118558526039124,
+      "crps": 0.1616605967283249,
+      "soft_ece": 0.0,
+      "vol": 0.005927116144448519,
+      "inter_reg": 0.0,
+      "t_perp": 0.0964929535984993,
+      "casimir": 0.0004273502272553742,
+      "hd": 0.027868863195180893,
+      "ife": 0.0,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.1794343888759613
+     }
+    },
+    {
+     "index": 2,
+     "epoch": 2,
+     "start_step": 86,
+     "end_step": 129,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.08600000408478081,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.04538920894265175,
+      "dir"
+     ],
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": [
+      0.30730441212654114,
+      "point"
+     ],
+     "grad_share_high_gated": null,
+     "probe_steps": [
+      100
+     ],
+     "probe_clocks": [
+      0.10000000474974513
+     ],
+     "shares": {
+      "point": 0.30730441212654114,
+      "trend": 0.0,
+      "dir": 0.04538920894265175,
+      "dir_align": 0.0,
+      "nll": 0.17989397048950195,
+      "crps": 0.2377437949180603,
+      "soft_ece": 0.0,
+      "vol": 0.008365455083549023,
+      "inter_reg": 0.0,
+      "t_perp": 0.09595771878957748,
+      "casimir": 0.0001879272167570889,
+      "hd": 0.025409430265426636,
+      "ife": 0.0,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.09974804520606995
+     }
+    },
+    {
+     "index": 3,
+     "epoch": 3,
+     "start_step": 129,
+     "end_step": 172,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.12900000612717122,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.07792109251022339,
+      "dir"
+     ],
+     "grad_share_low_gated": [
+      0.07792109251022339,
+      "dir"
+     ],
+     "grad_share_high_v5": [
+      0.36247390508651733,
+      "point"
+     ],
+     "grad_share_high_gated": [
+      0.36247390508651733,
+      "point"
+     ],
+     "probe_steps": [
+      150
+     ],
+     "probe_clocks": [
+      0.1500000071246177
+     ],
+     "shares": {
+      "point": 0.36247390508651733,
+      "trend": 0.0,
+      "dir": 0.07792109251022339,
+      "dir_align": 0.0,
+      "nll": 0.264089435338974,
+      "crps": 0.23281778395175934,
+      "soft_ece": 0.0,
+      "vol": 0.003478814847767353,
+      "inter_reg": 0.0,
+      "t_perp": 0.007110275328159332,
+      "casimir": 6.653644231846556e-05,
+      "hd": 0.014786757528781891,
+      "ife": 0.01735871471464634,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.019896702840924263
+     }
+    },
+    {
+     "index": 4,
+     "epoch": 4,
+     "start_step": 172,
+     "end_step": 215,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.17200000816956162,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.15219414234161377,
+      "crps"
+     ],
+     "grad_share_low_gated": [
+      0.15219414234161377,
+      "crps"
+     ],
+     "grad_share_high_v5": [
+      0.27194589376449585,
+      "dir"
+     ],
+     "grad_share_high_gated": [
+      0.27194589376449585,
+      "dir"
+     ],
+     "probe_steps": [
+      200
+     ],
+     "probe_clocks": [
+      0.20000000949949026
+     ],
+     "shares": {
+      "point": 0.26093190908432007,
+      "trend": 0.0,
+      "dir": 0.27194589376449585,
+      "dir_align": 0.0,
+      "nll": 0.1896534562110901,
+      "crps": 0.15219414234161377,
+      "soft_ece": 0.0,
+      "vol": 0.004344150424003601,
+      "inter_reg": 0.0,
+      "t_perp": 0.07870005816221237,
+      "casimir": 5.08770790474955e-05,
+      "hd": 0.00810803659260273,
+      "ife": 0.011621002107858658,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.022450484335422516
+     }
+    },
+    {
+     "index": 5,
+     "epoch": 5,
+     "start_step": 215,
+     "end_step": 258,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.21500001021195203,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.15027673542499542,
+      "crps"
+     ],
+     "grad_share_low_gated": [
+      0.15027673542499542,
+      "crps"
+     ],
+     "grad_share_high_v5": [
+      0.3173125386238098,
+      "dir"
+     ],
+     "grad_share_high_gated": [
+      0.3173125386238098,
+      "dir"
+     ],
+     "probe_steps": [
+      250
+     ],
+     "probe_clocks": [
+      0.23250001104315743
+     ],
+     "shares": {
+      "point": 0.2147406041622162,
+      "trend": 0.0,
+      "dir": 0.3173125386238098,
+      "dir_align": 0.0,
+      "nll": 0.19430795311927795,
+      "crps": 0.15027673542499542,
+      "soft_ece": 0.0,
+      "vol": 0.006942877545952797,
+      "inter_reg": 0.0,
+      "t_perp": 0.0649215430021286,
+      "casimir": 6.444598693633452e-05,
+      "hd": 0.011672941036522388,
+      "ife": 0.010334539227187634,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.029425883665680885
+     }
+    },
+    {
+     "index": 6,
+     "epoch": 6,
+     "start_step": 258,
+     "end_step": 301,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.23650001123314723,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.15665999054908752,
+      "crps"
+     ],
+     "grad_share_low_gated": [
+      0.15665999054908752,
+      "crps"
+     ],
+     "grad_share_high_v5": [
+      0.32737916707992554,
+      "dir"
+     ],
+     "grad_share_high_gated": [
+      0.32737916707992554,
+      "dir"
+     ],
+     "probe_steps": [
+      300
+     ],
+     "probe_clocks": [
+      0.2575000122305937
+     ],
+     "shares": {
+      "point": 0.21730855107307434,
+      "trend": 0.0,
+      "dir": 0.32737916707992554,
+      "dir_align": 0.0,
+      "nll": 0.21406973898410797,
+      "crps": 0.15665999054908752,
+      "soft_ece": 0.0,
+      "vol": 0.006103246007114649,
+      "inter_reg": 0.0,
+      "t_perp": 0.03493675962090492,
+      "casimir": 3.133772042929195e-05,
+      "hd": 0.010009091347455978,
+      "ife": 0.005025445483624935,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.028476646170020103
+     }
+    },
+    {
+     "index": 7,
+     "epoch": 7,
+     "start_step": 301,
+     "end_step": 344,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.25800001225434244,
+     "probed": false,
+     "grad_share_low_v5": null,
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": null,
+     "grad_share_high_gated": null,
+     "probe_steps": [],
+     "probe_clocks": [],
+     "shares": {}
+    }
+   ],
+   "statistics_v5": {
+    "grad_share_low": {
+     "value": 0.010094122029840946,
+     "index": 1,
+     "term": "dir",
+     "evaluated_indices": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "grad_share_high": {
+     "value": 0.36247390508651733,
+     "index": 3,
+     "term": "point",
+     "evaluated_indices": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   },
+   "statistics_gated": {
+    "grad_share_low": {
+     "value": 0.07792109251022339,
+     "index": 3,
+     "term": "dir",
+     "evaluated_indices": [
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "grad_share_high": {
+     "value": 0.36247390508651733,
+     "index": 3,
+     "term": "point",
+     "evaluated_indices": [
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "monitor_v5_ho_h1/20261208T171133Z-e316be94-88cba541-probe__f-10__s11-dfcfc2",
+   "role": "v5_heldout",
+   "status": "done",
+   "done": true,
+   "window": "H1:-10",
+   "grid": "H1",
+   "fold": -10,
+   "seed": 11,
+   "probe_gradients": true,
+   "probe_every": 50,
+   "lr": 0.001,
+   "epochs_max": 14,
+   "n_epochs": 8,
+   "healthy": true,
+   "epochs": [
+    {
+     "index": 0,
+     "epoch": 0,
+     "start_step": 0,
+     "end_step": 43,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.0,
+     "probed": false,
+     "grad_share_low_v5": null,
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": null,
+     "grad_share_high_gated": null,
+     "probe_steps": [],
+     "probe_clocks": [],
+     "shares": {}
+    },
+    {
+     "index": 1,
+     "epoch": 1,
+     "start_step": 43,
+     "end_step": 86,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.043000002042390406,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.006177165545523167,
+      "dir"
+     ],
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": [
+      0.24362875521183014,
+      "nll"
+     ],
+     "grad_share_high_gated": null,
+     "probe_steps": [
+      50
+     ],
+     "probe_clocks": [
+      0.050000002374872565
+     ],
+     "shares": {
+      "point": 0.2136535793542862,
+      "trend": 0.0,
+      "dir": 0.006177165545523167,
+      "dir_align": 0.0,
+      "nll": 0.24362875521183014,
+      "crps": 0.17043592035770416,
+      "soft_ece": 0.0,
+      "vol": 0.0037394168321043253,
+      "inter_reg": 0.0,
+      "t_perp": 0.22672139108181,
+      "casimir": 0.001078225439414382,
+      "hd": 0.02571481466293335,
+      "ife": 0.0,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.10885077714920044
+     }
+    },
+    {
+     "index": 2,
+     "epoch": 2,
+     "start_step": 86,
+     "end_step": 129,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.08600000408478081,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.029779672622680664,
+      "dir"
+     ],
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": [
+      0.23163846135139465,
+      "point"
+     ],
+     "grad_share_high_gated": null,
+     "probe_steps": [
+      100
+     ],
+     "probe_clocks": [
+      0.10000000474974513
+     ],
+     "shares": {
+      "point": 0.23163846135139465,
+      "trend": 0.0,
+      "dir": 0.029779672622680664,
+      "dir_align": 0.0,
+      "nll": 0.1868724226951599,
+      "crps": 0.19296039640903473,
+      "soft_ece": 0.0,
+      "vol": 0.011419789865612984,
+      "inter_reg": 0.0,
+      "t_perp": 0.10416209697723389,
+      "casimir": 0.0003065503260586411,
+      "hd": 0.031109992414712906,
+      "ife": 0.0,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.21175067126750946
+     }
+    },
+    {
+     "index": 3,
+     "epoch": 3,
+     "start_step": 129,
+     "end_step": 172,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.12900000612717122,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.05004893243312836,
+      "dir"
+     ],
+     "grad_share_low_gated": [
+      0.05004893243312836,
+      "dir"
+     ],
+     "grad_share_high_v5": [
+      0.2143922746181488,
+      "point"
+     ],
+     "grad_share_high_gated": [
+      0.2143922746181488,
+      "point"
+     ],
+     "probe_steps": [
+      150
+     ],
+     "probe_clocks": [
+      0.1500000071246177
+     ],
+     "shares": {
+      "point": 0.2143922746181488,
+      "trend": 0.0,
+      "dir": 0.05004893243312836,
+      "dir_align": 0.0,
+      "nll": 0.21175716817378998,
+      "crps": 0.17576971650123596,
+      "soft_ece": 0.0,
+      "vol": 0.010523312725126743,
+      "inter_reg": 0.0,
+      "t_perp": 0.14013232290744781,
+      "casimir": 0.0002503852592781186,
+      "hd": 0.019799090921878815,
+      "ife": 0.0,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.17732679843902588
+     }
+    },
+    {
+     "index": 4,
+     "epoch": 4,
+     "start_step": 172,
+     "end_step": 215,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.17200000816956162,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.08700040727853775,
+      "dir"
+     ],
+     "grad_share_low_gated": [
+      0.08700040727853775,
+      "dir"
+     ],
+     "grad_share_high_v5": [
+      0.32749810814857483,
+      "point"
+     ],
+     "grad_share_high_gated": [
+      0.32749810814857483,
+      "point"
+     ],
+     "probe_steps": [
+      200
+     ],
+     "probe_clocks": [
+      0.20000000949949026
+     ],
+     "shares": {
+      "point": 0.32749810814857483,
+      "trend": 0.0,
+      "dir": 0.08700040727853775,
+      "dir_align": 0.0,
+      "nll": 0.18687893450260162,
+      "crps": 0.19761602580547333,
+      "soft_ece": 0.0,
+      "vol": 0.006523367017507553,
+      "inter_reg": 0.0,
+      "t_perp": 0.05317758396267891,
+      "casimir": 0.0001831606205087155,
+      "hd": 0.010754927061498165,
+      "ife": 0.026929153129458427,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.10343831777572632
+     }
+    },
+    {
+     "index": 5,
+     "epoch": 5,
+     "start_step": 215,
+     "end_step": 258,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.21500001021195203,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.14564599096775055,
+      "dir"
+     ],
+     "grad_share_low_gated": [
+      0.14564599096775055,
+      "dir"
+     ],
+     "grad_share_high_v5": [
+      0.2779501676559448,
+      "point"
+     ],
+     "grad_share_high_gated": [
+      0.2779501676559448,
+      "point"
+     ],
+     "probe_steps": [
+      250
+     ],
+     "probe_clocks": [
+      0.23250001104315743
+     ],
+     "shares": {
+      "point": 0.2779501676559448,
+      "trend": 0.0,
+      "dir": 0.14564599096775055,
+      "dir_align": 0.0,
+      "nll": 0.16930532455444336,
+      "crps": 0.18070244789123535,
+      "soft_ece": 0.0,
+      "vol": 0.006062052678316832,
+      "inter_reg": 0.0,
+      "t_perp": 0.11511049419641495,
+      "casimir": 0.00015695649199187756,
+      "hd": 0.013872451148927212,
+      "ife": 0.010576710104942322,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.08061742782592773
+     }
+    },
+    {
+     "index": 6,
+     "epoch": 6,
+     "start_step": 258,
+     "end_step": 301,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.23650001123314723,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.16961567103862762,
+      "nll"
+     ],
+     "grad_share_low_gated": [
+      0.16961567103862762,
+      "nll"
+     ],
+     "grad_share_high_v5": [
+      0.2578447759151459,
+      "point"
+     ],
+     "grad_share_high_gated": [
+      0.2578447759151459,
+      "point"
+     ],
+     "probe_steps": [
+      300
+     ],
+     "probe_clocks": [
+      0.2575000122305937
+     ],
+     "shares": {
+      "point": 0.2578447759151459,
+      "trend": 0.0,
+      "dir": 0.2138129323720932,
+      "dir_align": 0.0,
+      "nll": 0.16961567103862762,
+      "crps": 0.1863117814064026,
+      "soft_ece": 0.0,
+      "vol": 0.005840148776769638,
+      "inter_reg": 0.0,
+      "t_perp": 0.09328843653202057,
+      "casimir": 0.00010187838051933795,
+      "hd": 0.01896105520427227,
+      "ife": 0.019719913601875305,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.03450337052345276
+     }
+    },
+    {
+     "index": 7,
+     "epoch": 7,
+     "start_step": 301,
+     "end_step": 344,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.25800001225434244,
+     "probed": false,
+     "grad_share_low_v5": null,
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": null,
+     "grad_share_high_gated": null,
+     "probe_steps": [],
+     "probe_clocks": [],
+     "shares": {}
+    }
+   ],
+   "statistics_v5": {
+    "grad_share_low": {
+     "value": 0.006177165545523167,
+     "index": 1,
+     "term": "dir",
+     "evaluated_indices": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "grad_share_high": {
+     "value": 0.32749810814857483,
+     "index": 4,
+     "term": "point",
+     "evaluated_indices": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   },
+   "statistics_gated": {
+    "grad_share_low": {
+     "value": 0.05004893243312836,
+     "index": 3,
+     "term": "dir",
+     "evaluated_indices": [
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "grad_share_high": {
+     "value": 0.32749810814857483,
+     "index": 4,
+     "term": "point",
+     "evaluated_indices": [
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "monitor_v5_ho_h1/20261208T182414Z-e316be94-4cb20a3c-probe__f-6__s11-dfcfc2",
+   "role": "v5_heldout",
+   "status": "done",
+   "done": true,
+   "window": "H1:-6",
+   "grid": "H1",
+   "fold": -6,
+   "seed": 11,
+   "probe_gradients": true,
+   "probe_every": 50,
+   "lr": 0.001,
+   "epochs_max": 14,
+   "n_epochs": 8,
+   "healthy": true,
+   "epochs": [
+    {
+     "index": 0,
+     "epoch": 0,
+     "start_step": 0,
+     "end_step": 43,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.0,
+     "probed": false,
+     "grad_share_low_v5": null,
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": null,
+     "grad_share_high_gated": null,
+     "probe_steps": [],
+     "probe_clocks": [],
+     "shares": {}
+    },
+    {
+     "index": 1,
+     "epoch": 1,
+     "start_step": 43,
+     "end_step": 86,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.043000002042390406,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.008312178775668144,
+      "dir"
+     ],
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": [
+      0.25441238284111023,
+      "coherence"
+     ],
+     "grad_share_high_gated": null,
+     "probe_steps": [
+      50
+     ],
+     "probe_clocks": [
+      0.050000002374872565
+     ],
+     "shares": {
+      "point": 0.15654458105564117,
+      "trend": 0.0,
+      "dir": 0.008312178775668144,
+      "dir_align": 0.0,
+      "nll": 0.21769657731056213,
+      "crps": 0.22119857370853424,
+      "soft_ece": 0.0,
+      "vol": 0.006017311476171017,
+      "inter_reg": 0.0,
+      "t_perp": 0.10089816153049469,
+      "casimir": 0.0007804445340298116,
+      "hd": 0.034139733761548996,
+      "ife": 0.0,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.25441238284111023
+     }
+    },
+    {
+     "index": 2,
+     "epoch": 2,
+     "start_step": 86,
+     "end_step": 129,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.08600000408478081,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.030513113364577293,
+      "dir"
+     ],
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": [
+      0.20765696465969086,
+      "t_perp"
+     ],
+     "grad_share_high_gated": null,
+     "probe_steps": [
+      100
+     ],
+     "probe_clocks": [
+      0.10000000474974513
+     ],
+     "shares": {
+      "point": 0.1899798959493637,
+      "trend": 0.0,
+      "dir": 0.030513113364577293,
+      "dir_align": 0.0,
+      "nll": 0.1569584161043167,
+      "crps": 0.18688911199569702,
+      "soft_ece": 0.0,
+      "vol": 0.007812862284481525,
+      "inter_reg": 0.0,
+      "t_perp": 0.20765696465969086,
+      "casimir": 0.00044167329906485975,
+      "hd": 0.030830224975943565,
+      "ife": 0.0,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.18891775608062744
+     }
+    },
+    {
+     "index": 3,
+     "epoch": 3,
+     "start_step": 129,
+     "end_step": 172,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.12900000612717122,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.06705638766288757,
+      "dir"
+     ],
+     "grad_share_low_gated": [
+      0.06705638766288757,
+      "dir"
+     ],
+     "grad_share_high_v5": [
+      0.3236830234527588,
+      "nll"
+     ],
+     "grad_share_high_gated": [
+      0.3236830234527588,
+      "nll"
+     ],
+     "probe_steps": [
+      150
+     ],
+     "probe_clocks": [
+      0.1500000071246177
+     ],
+     "shares": {
+      "point": 0.18067537248134613,
+      "trend": 0.0,
+      "dir": 0.06705638766288757,
+      "dir_align": 0.0,
+      "nll": 0.3236830234527588,
+      "crps": 0.13520671427249908,
+      "soft_ece": 0.0,
+      "vol": 0.007392131257802248,
+      "inter_reg": 0.0,
+      "t_perp": 0.13512811064720154,
+      "casimir": 0.00031311859493143857,
+      "hd": 0.02305544540286064,
+      "ife": 0.05842716246843338,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.06906254589557648
+     }
+    },
+    {
+     "index": 4,
+     "epoch": 4,
+     "start_step": 172,
+     "end_step": 215,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.17200000816956162,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.15038006007671356,
+      "dir"
+     ],
+     "grad_share_low_gated": [
+      0.15038006007671356,
+      "dir"
+     ],
+     "grad_share_high_v5": [
+      0.27055537700653076,
+      "point"
+     ],
+     "grad_share_high_gated": [
+      0.27055537700653076,
+      "point"
+     ],
+     "probe_steps": [
+      200
+     ],
+     "probe_clocks": [
+      0.20000000949949026
+     ],
+     "shares": {
+      "point": 0.27055537700653076,
+      "trend": 0.0,
+      "dir": 0.15038006007671356,
+      "dir_align": 0.0,
+      "nll": 0.15812872350215912,
+      "crps": 0.16353070735931396,
+      "soft_ece": 0.0,
+      "vol": 0.006006493698805571,
+      "inter_reg": 0.0,
+      "t_perp": 0.13563396036624908,
+      "casimir": 0.00017707960796542466,
+      "hd": 0.026149461045861244,
+      "ife": 0.02298806607723236,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.0664501041173935
+     }
+    },
+    {
+     "index": 5,
+     "epoch": 5,
+     "start_step": 215,
+     "end_step": 258,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.21500001021195203,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.1887725591659546,
+      "nll"
+     ],
+     "grad_share_low_gated": [
+      0.1887725591659546,
+      "nll"
+     ],
+     "grad_share_high_v5": [
+      0.27856433391571045,
+      "point"
+     ],
+     "grad_share_high_gated": [
+      0.27856433391571045,
+      "point"
+     ],
+     "probe_steps": [
+      250
+     ],
+     "probe_clocks": [
+      0.23250001104315743
+     ],
+     "shares": {
+      "point": 0.27856433391571045,
+      "trend": 0.0,
+      "dir": 0.24241656064987183,
+      "dir_align": 0.0,
+      "nll": 0.1887725591659546,
+      "crps": 0.19798161089420319,
+      "soft_ece": 0.0,
+      "vol": 0.0052961246110498905,
+      "inter_reg": 0.0,
+      "t_perp": 0.022990407422184944,
+      "casimir": 9.228738053934649e-05,
+      "hd": 0.01823146641254425,
+      "ife": 0.012173458002507687,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.033481165766716
+     }
+    },
+    {
+     "index": 6,
+     "epoch": 6,
+     "start_step": 258,
+     "end_step": 301,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.23650001123314723,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.1827293038368225,
+      "nll"
+     ],
+     "grad_share_low_gated": [
+      0.1827293038368225,
+      "nll"
+     ],
+     "grad_share_high_v5": [
+      0.2715396285057068,
+      "point"
+     ],
+     "grad_share_high_gated": [
+      0.2715396285057068,
+      "point"
+     ],
+     "probe_steps": [
+      300
+     ],
+     "probe_clocks": [
+      0.2575000122305937
+     ],
+     "shares": {
+      "point": 0.2715396285057068,
+      "trend": 0.0,
+      "dir": 0.21378199756145477,
+      "dir_align": 0.0,
+      "nll": 0.1827293038368225,
+      "crps": 0.19228293001651764,
+      "soft_ece": 0.0,
+      "vol": 0.0058707850985229015,
+      "inter_reg": 0.0,
+      "t_perp": 0.07967031002044678,
+      "casimir": 7.216862286441028e-05,
+      "hd": 0.018186209723353386,
+      "ife": 0.0076114581897854805,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.028255200013518333
+     }
+    },
+    {
+     "index": 7,
+     "epoch": 7,
+     "start_step": 301,
+     "end_step": 344,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.25800001225434244,
+     "probed": false,
+     "grad_share_low_v5": null,
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": null,
+     "grad_share_high_gated": null,
+     "probe_steps": [],
+     "probe_clocks": [],
+     "shares": {}
+    }
+   ],
+   "statistics_v5": {
+    "grad_share_low": {
+     "value": 0.008312178775668144,
+     "index": 1,
+     "term": "dir",
+     "evaluated_indices": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "grad_share_high": {
+     "value": 0.3236830234527588,
+     "index": 3,
+     "term": "nll",
+     "evaluated_indices": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   },
+   "statistics_gated": {
+    "grad_share_low": {
+     "value": 0.06705638766288757,
+     "index": 3,
+     "term": "dir",
+     "evaluated_indices": [
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "grad_share_high": {
+     "value": 0.3236830234527588,
+     "index": 3,
+     "term": "nll",
+     "evaluated_indices": [
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "monitor_v5_ho_h2/20261208T174745Z-e316be94-9e39330b-probe__f-8__s12-dde067",
+   "role": "v5_heldout",
+   "status": "done",
+   "done": true,
+   "window": "H2:-8",
+   "grid": "H2",
+   "fold": -8,
+   "seed": 12,
+   "probe_gradients": true,
+   "probe_every": 50,
+   "lr": 0.001,
+   "epochs_max": 14,
+   "n_epochs": 8,
+   "healthy": true,
+   "epochs": [
+    {
+     "index": 0,
+     "epoch": 0,
+     "start_step": 0,
+     "end_step": 43,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.0,
+     "probed": false,
+     "grad_share_low_v5": null,
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": null,
+     "grad_share_high_gated": null,
+     "probe_steps": [],
+     "probe_clocks": [],
+     "shares": {}
+    },
+    {
+     "index": 1,
+     "epoch": 1,
+     "start_step": 43,
+     "end_step": 86,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.043000002042390406,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.03952040150761604,
+      "dir"
+     ],
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": [
+      0.27838897705078125,
+      "point"
+     ],
+     "grad_share_high_gated": null,
+     "probe_steps": [
+      50
+     ],
+     "probe_clocks": [
+      0.050000002374872565
+     ],
+     "shares": {
+      "point": 0.27838897705078125,
+      "trend": 0.0,
+      "dir": 0.03952040150761604,
+      "dir_align": 0.0,
+      "nll": 0.21988220512866974,
+      "crps": 0.26343145966529846,
+      "soft_ece": 0.0,
+      "vol": 0.005555556621402502,
+      "inter_reg": 0.0,
+      "t_perp": 0.030867092311382294,
+      "casimir": 0.0009547076188027859,
+      "hd": 0.013041936792433262,
+      "ife": 0.0,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.14835771918296814
+     }
+    },
+    {
+     "index": 2,
+     "epoch": 2,
+     "start_step": 86,
+     "end_step": 129,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.08600000408478081,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.031889207661151886,
+      "dir"
+     ],
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": [
+      0.46012452244758606,
+      "nll"
+     ],
+     "grad_share_high_gated": null,
+     "probe_steps": [
+      100
+     ],
+     "probe_clocks": [
+      0.10000000474974513
+     ],
+     "shares": {
+      "point": 0.1607411801815033,
+      "trend": 0.0,
+      "dir": 0.031889207661151886,
+      "dir_align": 0.0,
+      "nll": 0.46012452244758606,
+      "crps": 0.1322271078824997,
+      "soft_ece": 0.0,
+      "vol": 0.00420300243422389,
+      "inter_reg": 0.0,
+      "t_perp": 0.11910580098628998,
+      "casimir": 0.00021594624558929354,
+      "hd": 0.007977243512868881,
+      "ife": 0.0,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.0835159569978714
+     }
+    },
+    {
+     "index": 3,
+     "epoch": 3,
+     "start_step": 129,
+     "end_step": 172,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.12900000612717122,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.08021226525306702,
+      "dir"
+     ],
+     "grad_share_low_gated": [
+      0.08021226525306702,
+      "dir"
+     ],
+     "grad_share_high_v5": [
+      0.26040446758270264,
+      "point"
+     ],
+     "grad_share_high_gated": [
+      0.26040446758270264,
+      "point"
+     ],
+     "probe_steps": [
+      150
+     ],
+     "probe_clocks": [
+      0.1500000071246177
+     ],
+     "shares": {
+      "point": 0.26040446758270264,
+      "trend": 0.0,
+      "dir": 0.08021226525306702,
+      "dir_align": 0.0,
+      "nll": 0.19413407146930695,
+      "crps": 0.19156742095947266,
+      "soft_ece": 0.0,
+      "vol": 0.0035939933732151985,
+      "inter_reg": 0.0,
+      "t_perp": 0.07844056189060211,
+      "casimir": 0.0005676443688571453,
+      "hd": 0.0069761755876243114,
+      "ife": 0.02640729770064354,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.15769609808921814
+     }
+    },
+    {
+     "index": 4,
+     "epoch": 4,
+     "start_step": 172,
+     "end_step": 215,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.17200000816956162,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.12362994998693466,
+      "nll"
+     ],
+     "grad_share_low_gated": [
+      0.12362994998693466,
+      "nll"
+     ],
+     "grad_share_high_v5": [
+      0.2699662744998932,
+      "point"
+     ],
+     "grad_share_high_gated": [
+      0.2699662744998932,
+      "point"
+     ],
+     "probe_steps": [
+      200
+     ],
+     "probe_clocks": [
+      0.20000000949949026
+     ],
+     "shares": {
+      "point": 0.2699662744998932,
+      "trend": 0.0,
+      "dir": 0.24008868634700775,
+      "dir_align": 0.0,
+      "nll": 0.12362994998693466,
+      "crps": 0.19576451182365417,
+      "soft_ece": 0.0,
+      "vol": 0.004206677433103323,
+      "inter_reg": 0.0,
+      "t_perp": 0.09583748131990433,
+      "casimir": 0.00032152366475202143,
+      "hd": 0.00996067188680172,
+      "ife": 0.010413315147161484,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.04981080815196037
+     }
+    },
+    {
+     "index": 5,
+     "epoch": 5,
+     "start_step": 215,
+     "end_step": 258,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.21500001021195203,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.10742829740047455,
+      "nll"
+     ],
+     "grad_share_low_gated": [
+      0.10742829740047455,
+      "nll"
+     ],
+     "grad_share_high_v5": [
+      0.25809329748153687,
+      "point"
+     ],
+     "grad_share_high_gated": [
+      0.25809329748153687,
+      "point"
+     ],
+     "probe_steps": [
+      250
+     ],
+     "probe_clocks": [
+      0.23250001104315743
+     ],
+     "shares": {
+      "point": 0.25809329748153687,
+      "trend": 0.0,
+      "dir": 0.2572585642337799,
+      "dir_align": 0.0,
+      "nll": 0.10742829740047455,
+      "crps": 0.18816113471984863,
+      "soft_ece": 0.0,
+      "vol": 0.0038085824344307184,
+      "inter_reg": 0.0,
+      "t_perp": 0.1409047544002533,
+      "casimir": 0.0002020680403802544,
+      "hd": 0.0073510692454874516,
+      "ife": 0.008018563501536846,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.028773657977581024
+     }
+    },
+    {
+     "index": 6,
+     "epoch": 6,
+     "start_step": 258,
+     "end_step": 301,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.23650001123314723,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.19136740267276764,
+      "point"
+     ],
+     "grad_share_low_gated": [
+      0.19136740267276764,
+      "point"
+     ],
+     "grad_share_high_v5": [
+      0.2998240292072296,
+      "dir"
+     ],
+     "grad_share_high_gated": [
+      0.2998240292072296,
+      "dir"
+     ],
+     "probe_steps": [
+      300
+     ],
+     "probe_clocks": [
+      0.2575000122305937
+     ],
+     "shares": {
+      "point": 0.19136740267276764,
+      "trend": 0.0,
+      "dir": 0.2998240292072296,
+      "dir_align": 0.0,
+      "nll": 0.20628659427165985,
+      "crps": 0.19381609559059143,
+      "soft_ece": 0.0,
+      "vol": 0.0024392700288444757,
+      "inter_reg": 0.0,
+      "t_perp": 0.06730125099420547,
+      "casimir": 0.00012049048382323235,
+      "hd": 0.006098937708884478,
+      "ife": 0.0042087915353477,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.028537118807435036
+     }
+    },
+    {
+     "index": 7,
+     "epoch": 7,
+     "start_step": 301,
+     "end_step": 344,
+     "n_steps": 43,
+     "lr_used": 0.0005000000237487257,
+     "clock_start": 0.25800001225434244,
+     "probed": false,
+     "grad_share_low_v5": null,
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": null,
+     "grad_share_high_gated": null,
+     "probe_steps": [],
+     "probe_clocks": [],
+     "shares": {}
+    }
+   ],
+   "statistics_v5": {
+    "grad_share_low": {
+     "value": 0.031889207661151886,
+     "index": 2,
+     "term": "dir",
+     "evaluated_indices": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "grad_share_high": {
+     "value": 0.46012452244758606,
+     "index": 2,
+     "term": "nll",
+     "evaluated_indices": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   },
+   "statistics_gated": {
+    "grad_share_low": {
+     "value": 0.08021226525306702,
+     "index": 3,
+     "term": "dir",
+     "evaluated_indices": [
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "grad_share_high": {
+     "value": 0.2998240292072296,
+     "index": 6,
+     "term": "dir",
+     "evaluated_indices": [
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "monitor_v5_pilot/20261208T161159Z-200a7d73-ebca7751-det_off__f-10__s0-57d40c",
+   "role": "pilot",
+   "status": "done",
+   "done": true,
+   "window": "B:-10",
+   "grid": "B",
+   "fold": -10,
+   "seed": 0,
+   "probe_gradients": false,
+   "probe_every": 50,
+   "lr": 0.001,
+   "epochs_max": 3,
+   "n_epochs": 3,
+   "healthy": true,
+   "epochs": [
+    {
+     "index": 0,
+     "epoch": 0,
+     "start_step": 0,
+     "end_step": 43,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.0,
+     "probed": false,
+     "grad_share_low_v5": "skip",
+     "grad_share_low_gated": "skip",
+     "grad_share_high_v5": "skip",
+     "grad_share_high_gated": "skip",
+     "probe_steps": [],
+     "probe_clocks": [],
+     "shares": {}
+    },
+    {
+     "index": 1,
+     "epoch": 1,
+     "start_step": 43,
+     "end_step": 86,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.043000002042390406,
+     "probed": false,
+     "grad_share_low_v5": "skip",
+     "grad_share_low_gated": "skip",
+     "grad_share_high_v5": "skip",
+     "grad_share_high_gated": "skip",
+     "probe_steps": [
+      50
+     ],
+     "probe_clocks": [
+      0.050000002374872565
+     ],
+     "shares": {}
+    },
+    {
+     "index": 2,
+     "epoch": 2,
+     "start_step": 86,
+     "end_step": 129,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.08600000408478081,
+     "probed": false,
+     "grad_share_low_v5": "skip",
+     "grad_share_low_gated": "skip",
+     "grad_share_high_v5": "skip",
+     "grad_share_high_gated": "skip",
+     "probe_steps": [
+      100
+     ],
+     "probe_clocks": [
+      0.10000000474974513
+     ],
+     "shares": {}
+    }
+   ],
+   "statistics_v5": {
+    "grad_share_low": {
+     "value": null,
+     "index": null,
+     "term": null,
+     "evaluated_indices": []
+    },
+    "grad_share_high": {
+     "value": null,
+     "index": null,
+     "term": null,
+     "evaluated_indices": []
+    }
+   },
+   "statistics_gated": {
+    "grad_share_low": {
+     "value": null,
+     "index": null,
+     "term": null,
+     "evaluated_indices": []
+    },
+    "grad_share_high": {
+     "value": null,
+     "index": null,
+     "term": null,
+     "evaluated_indices": []
+    }
+   }
+  },
+  {
+   "id": "monitor_v5_pilot/20261208T161932Z-e316be94-a8f3f07e-det_on__f-10__s0-57d40c",
+   "role": "pilot",
+   "status": "done",
+   "done": true,
+   "window": "B:-10",
+   "grid": "B",
+   "fold": -10,
+   "seed": 0,
+   "probe_gradients": true,
+   "probe_every": 50,
+   "lr": 0.001,
+   "epochs_max": 3,
+   "n_epochs": 3,
+   "healthy": true,
+   "epochs": [
+    {
+     "index": 0,
+     "epoch": 0,
+     "start_step": 0,
+     "end_step": 43,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.0,
+     "probed": false,
+     "grad_share_low_v5": null,
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": null,
+     "grad_share_high_gated": null,
+     "probe_steps": [],
+     "probe_clocks": [],
+     "shares": {}
+    },
+    {
+     "index": 1,
+     "epoch": 1,
+     "start_step": 43,
+     "end_step": 86,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.043000002042390406,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.011987214908003807,
+      "dir"
+     ],
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": [
+      0.2389162927865982,
+      "nll"
+     ],
+     "grad_share_high_gated": null,
+     "probe_steps": [
+      50
+     ],
+     "probe_clocks": [
+      0.050000002374872565
+     ],
+     "shares": {
+      "point": 0.19836781919002533,
+      "trend": 0.0,
+      "dir": 0.011987214908003807,
+      "dir_align": 0.0,
+      "nll": 0.2389162927865982,
+      "crps": 0.19302888214588165,
+      "soft_ece": 0.0,
+      "vol": 0.011660917662084103,
+      "inter_reg": 0.0,
+      "t_perp": 0.09166619926691055,
+      "casimir": 0.0004345326160546392,
+      "hd": 0.03645085543394089,
+      "ife": 0.0,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.21748727560043335
+     }
+    },
+    {
+     "index": 2,
+     "epoch": 2,
+     "start_step": 86,
+     "end_step": 129,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.08600000408478081,
+     "probed": true,
+     "grad_share_low_v5": [
+      0.013942859135568142,
+      "dir"
+     ],
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": [
+      0.31310608983039856,
+      "coherence"
+     ],
+     "grad_share_high_gated": null,
+     "probe_steps": [
+      100
+     ],
+     "probe_clocks": [
+      0.10000000474974513
+     ],
+     "shares": {
+      "point": 0.20624768733978271,
+      "trend": 0.0,
+      "dir": 0.013942859135568142,
+      "dir_align": 0.0,
+      "nll": 0.2159450203180313,
+      "crps": 0.2003614455461502,
+      "soft_ece": 0.0,
+      "vol": 0.0035677338019013405,
+      "inter_reg": 0.0,
+      "t_perp": 0.0222315676510334,
+      "casimir": 0.00026551279006525874,
+      "hd": 0.024332130327820778,
+      "ife": 0.0,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.31310608983039856
+     }
+    }
+   ],
+   "statistics_v5": {
+    "grad_share_low": {
+     "value": 0.011987214908003807,
+     "index": 1,
+     "term": "dir",
+     "evaluated_indices": [
+      1,
+      2
+     ]
+    },
+    "grad_share_high": {
+     "value": 0.31310608983039856,
+     "index": 2,
+     "term": "coherence",
+     "evaluated_indices": [
+      1,
+      2
+     ]
+    }
+   },
+   "statistics_gated": {
+    "grad_share_low": {
+     "value": null,
+     "index": null,
+     "term": null,
+     "evaluated_indices": []
+    },
+    "grad_share_high": {
+     "value": null,
+     "index": null,
+     "term": null,
+     "evaluated_indices": []
+    }
+   }
+  },
+  {
+   "id": "monitor_v5_inject/20261208T162824Z-e316be94-2bd14c83-nll_x1000__f-10__s0-f9d3f4",
+   "role": "inject",
+   "status": "done",
+   "done": true,
+   "window": "B:-10",
+   "grid": "B",
+   "fold": -10,
+   "seed": 0,
+   "probe_gradients": true,
+   "probe_every": 50,
+   "lr": 0.001,
+   "epochs_max": 3,
+   "n_epochs": 3,
+   "healthy": true,
+   "epochs": [
+    {
+     "index": 0,
+     "epoch": 0,
+     "start_step": 0,
+     "end_step": 43,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.0,
+     "probed": false,
+     "grad_share_low_v5": null,
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": null,
+     "grad_share_high_gated": null,
+     "probe_steps": [],
+     "probe_clocks": [],
+     "shares": {}
+    },
+    {
+     "index": 1,
+     "epoch": 1,
+     "start_step": 43,
+     "end_step": 86,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.043000002042390406,
+     "probed": true,
+     "grad_share_low_v5": [
+      1.15858820208814e-05,
+      "dir"
+     ],
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": [
+      0.997843325138092,
+      "nll"
+     ],
+     "grad_share_high_gated": null,
+     "probe_steps": [
+      50
+     ],
+     "probe_clocks": [
+      0.050000002374872565
+     ],
+     "shares": {
+      "point": 0.0006069165538065135,
+      "trend": 0.0,
+      "dir": 1.15858820208814e-05,
+      "dir_align": 0.0,
+      "nll": 0.997843325138092,
+      "crps": 0.00045039618271403015,
+      "soft_ece": 0.0,
+      "vol": 8.459312994091306e-06,
+      "inter_reg": 0.0,
+      "t_perp": 0.000566572998650372,
+      "casimir": 5.285903171170503e-06,
+      "hd": 3.508251757011749e-05,
+      "ife": 0.0,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.0004723887541331351
+     }
+    },
+    {
+     "index": 2,
+     "epoch": 2,
+     "start_step": 86,
+     "end_step": 129,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.08600000408478081,
+     "probed": true,
+     "grad_share_low_v5": [
+      6.264870171435177e-05,
+      "dir"
+     ],
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": [
+      0.996433436870575,
+      "nll"
+     ],
+     "grad_share_high_gated": null,
+     "probe_steps": [
+      100
+     ],
+     "probe_clocks": [
+      0.10000000474974513
+     ],
+     "shares": {
+      "point": 0.0011473926715552807,
+      "trend": 0.0,
+      "dir": 6.264870171435177e-05,
+      "dir_align": 0.0,
+      "nll": 0.996433436870575,
+      "crps": 0.0008163400343619287,
+      "soft_ece": 0.0,
+      "vol": 2.3630722353118472e-05,
+      "inter_reg": 0.0,
+      "t_perp": 0.0004646936140488833,
+      "casimir": 1.11837489384925e-05,
+      "hd": 0.00023162933939602226,
+      "ife": 0.0,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.0008089871844276786
+     }
+    }
+   ],
+   "statistics_v5": {
+    "grad_share_low": {
+     "value": 1.15858820208814e-05,
+     "index": 1,
+     "term": "dir",
+     "evaluated_indices": [
+      1,
+      2
+     ]
+    },
+    "grad_share_high": {
+     "value": 0.997843325138092,
+     "index": 1,
+     "term": "nll",
+     "evaluated_indices": [
+      1,
+      2
+     ]
+    }
+   },
+   "statistics_gated": {
+    "grad_share_low": {
+     "value": null,
+     "index": null,
+     "term": null,
+     "evaluated_indices": []
+    },
+    "grad_share_high": {
+     "value": null,
+     "index": null,
+     "term": null,
+     "evaluated_indices": []
+    }
+   }
+  },
+  {
+   "id": "monitor_v5_inject/20261208T162824Z-e316be94-9d6ac961-dir_x0001__f-10__s0-f9d3f4",
+   "role": "inject",
+   "status": null,
+   "done": false
+  },
+  {
+   "id": "monitor_v5_inject/20261208T163837Z-e316be94-9d6ac961-dir_x0001__f-10__s0-f9d3f4",
+   "role": "inject",
+   "status": "done",
+   "done": true,
+   "window": "B:-10",
+   "grid": "B",
+   "fold": -10,
+   "seed": 0,
+   "probe_gradients": true,
+   "probe_every": 50,
+   "lr": 0.001,
+   "epochs_max": 3,
+   "n_epochs": 3,
+   "healthy": true,
+   "epochs": [
+    {
+     "index": 0,
+     "epoch": 0,
+     "start_step": 0,
+     "end_step": 43,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.0,
+     "probed": false,
+     "grad_share_low_v5": null,
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": null,
+     "grad_share_high_gated": null,
+     "probe_steps": [],
+     "probe_clocks": [],
+     "shares": {}
+    },
+    {
+     "index": 1,
+     "epoch": 1,
+     "start_step": 43,
+     "end_step": 86,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.043000002042390406,
+     "probed": true,
+     "grad_share_low_v5": [
+      1.0309251592843793e-05,
+      "dir"
+     ],
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": [
+      0.23819343745708466,
+      "nll"
+     ],
+     "grad_share_high_gated": null,
+     "probe_steps": [
+      50
+     ],
+     "probe_clocks": [
+      0.050000002374872565
+     ],
+     "shares": {
+      "point": 0.20372605323791504,
+      "trend": 0.0,
+      "dir": 1.0309251592843793e-05,
+      "dir_align": 0.0,
+      "nll": 0.23819343745708466,
+      "crps": 0.1984132081270218,
+      "soft_ece": 0.0,
+      "vol": 0.011515015736222267,
+      "inter_reg": 0.0,
+      "t_perp": 0.09746812283992767,
+      "casimir": 0.0004317134153097868,
+      "hd": 0.03692055866122246,
+      "ife": 0.0,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.21332162618637085
+     }
+    },
+    {
+     "index": 2,
+     "epoch": 2,
+     "start_step": 86,
+     "end_step": 129,
+     "n_steps": 43,
+     "lr_used": 0.0010000000474974513,
+     "clock_start": 0.08600000408478081,
+     "probed": true,
+     "grad_share_low_v5": [
+      1.2726540262519848e-05,
+      "dir"
+     ],
+     "grad_share_low_gated": null,
+     "grad_share_high_v5": [
+      0.284712553024292,
+      "coherence"
+     ],
+     "grad_share_high_gated": null,
+     "probe_steps": [
+      100
+     ],
+     "probe_clocks": [
+      0.10000000474974513
+     ],
+     "shares": {
+      "point": 0.22740177810192108,
+      "trend": 0.0,
+      "dir": 1.2726540262519848e-05,
+      "dir_align": 0.0,
+      "nll": 0.22872447967529297,
+      "crps": 0.2123248428106308,
+      "soft_ece": 0.0,
+      "vol": 0.0036090840585529804,
+      "inter_reg": 0.0,
+      "t_perp": 0.01855405978858471,
+      "casimir": 0.0002442315744701773,
+      "hd": 0.024416187778115273,
+      "ife": 0.0,
+      "vac_overflow": 0.0,
+      "vac": 0.0,
+      "pnl": 0.0,
+      "coherence": 0.284712553024292
+     }
+    }
+   ],
+   "statistics_v5": {
+    "grad_share_low": {
+     "value": 1.0309251592843793e-05,
+     "index": 1,
+     "term": "dir",
+     "evaluated_indices": [
+      1,
+      2
+     ]
+    },
+    "grad_share_high": {
+     "value": 0.284712553024292,
+     "index": 2,
+     "term": "coherence",
+     "evaluated_indices": [
+      1,
+      2
+     ]
+    }
+   },
+   "statistics_gated": {
+    "grad_share_low": {
+     "value": null,
+     "index": null,
+     "term": null,
+     "evaluated_indices": []
+    },
+    "grad_share_high": {
+     "value": null,
+     "index": null,
+     "term": null,
+     "evaluated_indices": []
+    }
+   }
+  }
+ ]
+}

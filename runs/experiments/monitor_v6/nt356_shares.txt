@@ -1,0 +1,109 @@
+NT-421 monitor_v6: NT-356's stored cells read as JSON (nt356_shares.py; no TensorFlow).
+Gate min_lr_sum = 0.125; group 'trunk'; core terms ['point', 'dir', 'crps', 'nll'].
+
+Cells (done = result.json status done):
+  B:-10   seed  0 v5_calibration  epochs  8 healthy True probe on, PE 50   monitor_v5_cal_b/20261208T164351Z-e316be94-a206606f-probe__f-10__s0-58c554
+  B:-2    seed  0 v5_calibration  epochs  9 healthy True probe on, PE 50   monitor_v5_cal_b/20261208T170204Z-e316be94-f6748645-probe__f-2__s0-58c554
+  B:-4    seed  0 v5_calibration  epochs  9 healthy True probe on, PE 50   monitor_v5_cal_b/20261208T172902Z-e316be94-0e608b58-probe__f-4__s0-58c554
+  B:-5    seed  0 v5_calibration  epochs  8 healthy True probe on, PE 50   monitor_v5_cal_b/20261208T175631Z-e316be94-2238a08c-probe__f-5__s0-58c554
+  B:-7    seed  0 v5_calibration  epochs  8 healthy True probe on, PE 50   monitor_v5_cal_b/20261208T181530Z-e316be94-5571f561-probe__f-7__s0-58c554
+  B:-6    seed  0 v5_calibration  epochs  8 healthy True probe on, PE 50   monitor_v5_cal_b/20261208T184244Z-e316be94-443bae23-probe__f-6__s0-58c554
+  A:-6    seed  0 v5_calibration  epochs  8 healthy True probe on, PE 50   monitor_v5_cal_a/20261208T165320Z-e316be94-2c8c3548-probe__f-6__s0-547763
+  A:-8    seed  0 v5_calibration  epochs  8 healthy True probe on, PE 50   monitor_v5_cal_a/20261208T172033Z-e316be94-ca1be091-probe__f-8__s0-547763
+  A:-9    seed  0 v5_calibration  epochs  9 healthy True probe on, PE 50   monitor_v5_cal_a/20261208T173831Z-e316be94-ab7d7ce0-probe__f-9__s0-547763
+  A:-3    seed  0 v5_calibration  epochs  8 healthy True probe on, PE 50   monitor_v5_cal_a/20261208T180602Z-e316be94-766956c2-probe__f-3__s0-547763
+  A:-10   seed  0 v5_calibration  epochs  8 healthy True probe on, PE 50   monitor_v5_cal_a/20261208T183313Z-e316be94-5759274c-probe__f-10__s0-547763
+  A:-2    seed  0 v5_calibration  epochs  8 healthy True probe on, PE 50   monitor_v5_cal_a/20261208T185159Z-e316be94-ae6135d3-probe__f-2__s0-547763
+  H1:-10  seed 11 v5_heldout      epochs  8 healthy True probe on, PE 50   monitor_v5_ho_h1/20261208T171133Z-e316be94-88cba541-probe__f-10__s11-dfcfc2
+  H1:-6   seed 11 v5_heldout      epochs  8 healthy True probe on, PE 50   monitor_v5_ho_h1/20261208T182414Z-e316be94-4cb20a3c-probe__f-6__s11-dfcfc2
+  H2:-8   seed 12 v5_heldout      epochs  8 healthy True probe on, PE 50   monitor_v5_ho_h2/20261208T174745Z-e316be94-9e39330b-probe__f-8__s12-dde067
+  B:-10   seed  0 pilot           epochs  3 healthy True probe off         monitor_v5_pilot/20261208T161159Z-200a7d73-ebca7751-det_off__f-10__s0-57d40c
+  B:-10   seed  0 pilot           epochs  3 healthy True probe on, PE 50   monitor_v5_pilot/20261208T161932Z-e316be94-a8f3f07e-det_on__f-10__s0-57d40c
+  B:-10   seed  0 inject          epochs  3 healthy True probe on, PE 50   monitor_v5_inject/20261208T162824Z-e316be94-2bd14c83-nll_x1000__f-10__s0-f9d3f4
+  monitor_v5_inject/20261208T162824Z-e316be94-9d6ac961-dir_x0001__f-10__s0-f9d3f4: not done (status None); left out
+  B:-10   seed  0 inject          epochs  3 healthy True probe on, PE 50   monitor_v5_inject/20261208T163837Z-e316be94-9d6ac961-dir_x0001__f-10__s0-f9d3f4
+
+1. Ungated (v5's evaluation), per cell of the 15: the smallest core share and the largest share, with the epoch index, the probe step and the term.
+  B:-10   low 0.0122222 (dir, index 1, step [50]) | high 0.3288 (coherence, index 2, step [100])
+  B:-2    low 0.0059880 (dir, index 1, step [50]) | high 0.4265 (dir, index 6, step [300])
+  B:-4    low 0.0092126 (dir, index 1, step [50]) | high 0.3571 (dir, index 8, step [350])
+  B:-5    low 0.0123875 (dir, index 1, step [50]) | high 0.4142 (point, index 3, step [150])
+  B:-7    low 0.0136279 (dir, index 1, step [50]) | high 0.3713 (point, index 3, step [150])
+  B:-6    low 0.0064249 (dir, index 1, step [50]) | high 0.4134 (point, index 3, step [150])
+  A:-6    low 0.0071924 (dir, index 1, step [50]) | high 0.4731 (coherence, index 1, step [50])
+  A:-8    low 0.0108374 (dir, index 1, step [50]) | high 0.4738 (dir, index 6, step [300])
+  A:-9    low 0.0090080 (dir, index 1, step [50]) | high 0.3576 (dir, index 6, step [300])
+  A:-3    low 0.0036357 (dir, index 1, step [50]) | high 0.3665 (dir, index 5, step [250])
+  A:-10   low 0.0058880 (dir, index 1, step [50]) | high 0.4117 (point, index 3, step [150])
+  A:-2    low 0.0100941 (dir, index 1, step [50]) | high 0.3625 (point, index 3, step [150])
+  H1:-10  low 0.0061772 (dir, index 1, step [50]) | high 0.3275 (point, index 4, step [200])
+  H1:-6   low 0.0083122 (dir, index 1, step [50]) | high 0.3237 (nll, index 3, step [150])
+  H2:-8   low 0.0318892 (dir, index 2, step [100]) | high 0.4601 (nll, index 2, step [100])
+  cells whose smallest core share is dir's at step 50: 14 of 15
+  v5's rule on its 12 calibration cells (a check of this code against v5's file): low statistic 0.0036357 -> threshold 0.003635 (v5: 0.003635); high statistic 0.4738 -> 0.5 (v5: 0.5)
+
+2. dir's trunk share at each probe (15 cells, PROBE_EVERY 50); the clock c is the summed LR at the probe.
+  step | n | c | dir median | min (window) | max (window)
+  50 | 15 | 0.0500-0.0500 | 0.0090 | 0.0036 (A:-3) | 0.0395 (H2:-8)
+  100 | 15 | 0.1000-0.1000 | 0.0313 | 0.0133 (B:-6) | 0.0996 (B:-5)
+  150 | 15 | 0.1500-0.1500 | 0.0802 | 0.0498 (A:-10) | 0.1359 (A:-3)
+  200 | 15 | 0.2000-0.2000 | 0.2191 | 0.0870 (H1:-10) | 0.3662 (B:-5)
+  250 | 15 | 0.2325-0.2500 | 0.2524 | 0.1456 (H1:-10) | 0.3665 (A:-3)
+  300 | 15 | 0.2575-0.2790 | 0.3267 | 0.2003 (B:-10) | 0.4738 (A:-8)
+  350 | 3 | 0.3040-0.3040 | 0.3078 | 0.2792 (B:-2) | 0.3571 (B:-4)
+
+3. The largest shares of any term: the five largest at epochs before the gate opens (clock < 0.125), and the five largest at judged epochs.
+  before the gate: 0.4731 coherence (index 1, step [50], A:-6); 0.4601 nll (index 2, step [100], H2:-8); 0.3395 point (index 2, step [100], A:-10); 0.3356 point (index 2, step [100], A:-8); 0.3312 point (index 2, step [100], A:-6)
+  judged: 0.4738 dir (index 6, step [300], A:-8); 0.4265 dir (index 6, step [300], B:-2); 0.4142 point (index 3, step [150], B:-5); 0.4134 point (index 3, step [150], B:-6); 0.4117 point (index 3, step [150], A:-10)
+
+4. The gate on the stored cells: the first judged index per cell, and the clock there.
+  B:-10   first judged index 3: clock at its start 0.129000, at its probe 0.1500
+  B:-2    first judged index 3: clock at its start 0.129000, at its probe 0.1500
+  B:-4    first judged index 3: clock at its start 0.129000, at its probe 0.1500
+  B:-5    first judged index 3: clock at its start 0.129000, at its probe 0.1500
+  B:-7    first judged index 3: clock at its start 0.129000, at its probe 0.1500
+  B:-6    first judged index 3: clock at its start 0.129000, at its probe 0.1500
+  A:-6    first judged index 3: clock at its start 0.129000, at its probe 0.1500
+  A:-8    first judged index 3: clock at its start 0.129000, at its probe 0.1500
+  A:-9    first judged index 3: clock at its start 0.129000, at its probe 0.1500
+  A:-3    first judged index 3: clock at its start 0.129000, at its probe 0.1500
+  A:-10   first judged index 3: clock at its start 0.129000, at its probe 0.1500
+  A:-2    first judged index 3: clock at its start 0.129000, at its probe 0.1500
+  H1:-10  first judged index 3: clock at its start 0.129000, at its probe 0.1500
+  H1:-6   first judged index 3: clock at its start 0.129000, at its probe 0.1500
+  H2:-8   first judged index 3: clock at its start 0.129000, at its probe 0.1500
+  The narrowest windows at c = 0.125, geometric between the probes at c = 0.10 and c = 0.15 (not measured):
+    B:-10   dir 0.0134 at c 0.10, 0.0539 at c 0.15 -> about 0.0269 at 0.125
+    B:-4    dir 0.0189 at c 0.10, 0.0618 at c 0.15 -> about 0.0342 at 0.125
+    B:-6    dir 0.0133 at c 0.10, 0.0535 at c 0.15 -> about 0.0266 at 0.125
+    A:-10   dir 0.0244 at c 0.10, 0.0498 at c 0.15 -> about 0.0348 at 0.125
+
+5. The gated window statistics (judged epochs only) and R_W with the structural bounds (W = 15).
+  window | judged epochs | gated low (index, term) | gated high (index, term) | v5 low | v5 high
+  B:-10   | [3, 4, 5, 6] | 0.05389 (3, dir) | 0.3272 (4, point) | 0.01222 | 0.3288
+  B:-2    | [3, 4, 5, 6, 8] | 0.08747 (3, dir) | 0.4265 (6, dir) | 0.00599 | 0.4265
+  B:-4    | [3, 4, 5, 6, 8] | 0.06178 (3, dir) | 0.3571 (8, dir) | 0.00921 | 0.3571
+  B:-5    | [3, 4, 5, 6] | 0.08501 (3, dir) | 0.4142 (3, point) | 0.01239 | 0.4142
+  B:-7    | [3, 4, 5, 6] | 0.10586 (3, dir) | 0.3713 (3, point) | 0.01363 | 0.3713
+  B:-6    | [3, 4, 5, 6] | 0.05353 (3, dir) | 0.4134 (3, point) | 0.00642 | 0.4134
+  A:-6    | [3, 4, 5, 6] | 0.09803 (3, dir) | 0.3775 (3, point) | 0.00719 | 0.4731
+  A:-8    | [3, 4, 5, 6] | 0.09462 (3, dir) | 0.4738 (6, dir) | 0.01084 | 0.4738
+  A:-9    | [3, 4, 5, 6, 8] | 0.11388 (3, dir) | 0.3576 (6, dir) | 0.00901 | 0.3576
+  A:-3    | [3, 4, 5, 6] | 0.12723 (5, crps) | 0.3665 (5, dir) | 0.00364 | 0.3665
+  A:-10   | [3, 4, 5, 6] | 0.04978 (3, dir) | 0.4117 (3, point) | 0.00589 | 0.4117
+  A:-2    | [3, 4, 5, 6] | 0.07792 (3, dir) | 0.3625 (3, point) | 0.01009 | 0.3625
+  H1:-10  | [3, 4, 5, 6] | 0.05005 (3, dir) | 0.3275 (4, point) | 0.00618 | 0.3275
+  H1:-6   | [3, 4, 5, 6] | 0.06706 (3, dir) | 0.3237 (3, nll) | 0.00831 | 0.3237
+  H2:-8   | [3, 4, 5, 6] | 0.08021 (3, dir) | 0.2998 (6, dir) | 0.03189 | 0.4601
+  grad_share_low: worst 0.04978 (A:-10), second 0.05005 (H1:-10), median 0.0802, least extreme 0.1272 (A:-3)
+  grad_share_high: worst 0.4738 (A:-8), second 0.4265 (B:-2), median 0.3665, least extreme 0.2998 (H2:-8)
+  judged epochs per cell: [4, 5]
+  grad_share_low: W 15, k -1, statistic 0.0497806, bound 0.01 (binds: True), expected threshold 0.01, stated budget 0.0625
+  grad_share_high: W 15, k -1, statistic 0.473757, bound 0.5 (binds: True), expected threshold 0.5, stated budget 0.0625
+  in sample (analysis 2's expectation): cells on which v6 would fire: none
+
+6. The PC's twin (monitor_v5_inject/20261208T163837Z-e316be94-9d6ac961-dir_x0001__f-10__s0-f9d3f4; 3 epochs, LAMBDA_DIR_OUTER 0.001):
+  index 0: probe steps [], clock at start 0.0000, v5 low None, gated low None
+  index 1: probe steps [50], clock at start 0.0430, v5 low [1.0309251592843793e-05, 'dir'], gated low None
+  index 2: probe steps [100], clock at start 0.0860, v5 low [1.2726540262519848e-05, 'dir'], gated low None
+  the PC's index 3 (EPOCHS 4) starts at clock 0.129000 if the LR stays 1e-3 (PATIENCE 3: the earliest halving takes effect at index 4), so the gate opens there: alarm epoch 4, step 172.

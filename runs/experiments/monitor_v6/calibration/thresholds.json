@@ -1,0 +1,277 @@
+{
+ "spec": "b9e799e8",
+ "addendum": "8b2315f7",
+ "v6": "configs/monitor_thresholds_v6.yaml",
+ "sha256_lf": "7d35a7685266ae1bb95264a107bc96fada7e2544419156228b7fcbecc9eef622",
+ "min_lr_sum": 0.125,
+ "rules": {
+  "grad_share_low": {
+   "detector": "grad_share_low",
+   "op": "lt",
+   "W": 15,
+   "k": -1,
+   "reaches_alpha": false,
+   "order_statistic": 0.04978058859705925,
+   "structural_bound": 0.01,
+   "binds": "structural bound",
+   "threshold_unrounded": 0.01,
+   "threshold": 0.01,
+   "stated_budget": 0.0625,
+   "beta_5_95": [
+    0.003413712946590342,
+    0.18103627252208462
+   ],
+   "most_extreme_window": [
+    "A:-10"
+   ]
+  },
+  "grad_share_high": {
+   "detector": "grad_share_high",
+   "op": "gt",
+   "W": 15,
+   "k": -1,
+   "reaches_alpha": false,
+   "order_statistic": 0.47375744581222534,
+   "structural_bound": 0.5,
+   "binds": "structural bound",
+   "threshold_unrounded": 0.5,
+   "threshold": 0.5,
+   "stated_budget": 0.0625,
+   "beta_5_95": [
+    0.003413712946590342,
+    0.18103627252208462
+   ],
+   "most_extreme_window": [
+    "A:-8"
+   ]
+  }
+ },
+ "window_values": {
+  "grad_share_low": {
+   "B:-10": 0.05389280244708061,
+   "A:-6": 0.09803029894828796,
+   "B:-2": 0.08746662735939026,
+   "A:-8": 0.09461946785449982,
+   "B:-4": 0.06177771836519241,
+   "A:-9": 0.11388123035430908,
+   "B:-5": 0.0850132554769516,
+   "A:-3": 0.1272253543138504,
+   "B:-7": 0.10586000233888626,
+   "A:-10": 0.04978058859705925,
+   "B:-6": 0.053533051162958145,
+   "A:-2": 0.07792109251022339,
+   "H1:-10": 0.05004893243312836,
+   "H1:-6": 0.06705638766288757,
+   "H2:-8": 0.08021226525306702
+  },
+  "grad_share_high": {
+   "B:-10": 0.3272380232810974,
+   "A:-6": 0.37750744819641113,
+   "B:-2": 0.4264829456806183,
+   "A:-8": 0.47375744581222534,
+   "B:-4": 0.3571332097053528,
+   "A:-9": 0.3576086461544037,
+   "B:-5": 0.4142259657382965,
+   "A:-3": 0.3664715588092804,
+   "B:-7": 0.371349960565567,
+   "A:-10": 0.41167712211608887,
+   "B:-6": 0.41342851519584656,
+   "A:-2": 0.36247390508651733,
+   "H1:-10": 0.32749810814857483,
+   "H1:-6": 0.3236830234527588,
+   "H2:-8": 0.2998240292072296
+  }
+ },
+ "cells": [
+  {
+   "item": "C:B:-10",
+   "window": "B:-10",
+   "scenario": "monitor_v5_cal_b",
+   "cell_name": "20261208T164351Z-e316be94-a206606f-probe__f-10__s0-58c554",
+   "role": "v5_calibration"
+  },
+  {
+   "item": "C:A:-6",
+   "window": "A:-6",
+   "scenario": "monitor_v5_cal_a",
+   "cell_name": "20261208T165320Z-e316be94-2c8c3548-probe__f-6__s0-547763",
+   "role": "v5_calibration"
+  },
+  {
+   "item": "C:B:-2",
+   "window": "B:-2",
+   "scenario": "monitor_v5_cal_b",
+   "cell_name": "20261208T170204Z-e316be94-f6748645-probe__f-2__s0-58c554",
+   "role": "v5_calibration"
+  },
+  {
+   "item": "C:A:-8",
+   "window": "A:-8",
+   "scenario": "monitor_v5_cal_a",
+   "cell_name": "20261208T172033Z-e316be94-ca1be091-probe__f-8__s0-547763",
+   "role": "v5_calibration"
+  },
+  {
+   "item": "C:B:-4",
+   "window": "B:-4",
+   "scenario": "monitor_v5_cal_b",
+   "cell_name": "20261208T172902Z-e316be94-0e608b58-probe__f-4__s0-58c554",
+   "role": "v5_calibration"
+  },
+  {
+   "item": "C:A:-9",
+   "window": "A:-9",
+   "scenario": "monitor_v5_cal_a",
+   "cell_name": "20261208T173831Z-e316be94-ab7d7ce0-probe__f-9__s0-547763",
+   "role": "v5_calibration"
+  },
+  {
+   "item": "C:B:-5",
+   "window": "B:-5",
+   "scenario": "monitor_v5_cal_b",
+   "cell_name": "20261208T175631Z-e316be94-2238a08c-probe__f-5__s0-58c554",
+   "role": "v5_calibration"
+  },
+  {
+   "item": "C:A:-3",
+   "window": "A:-3",
+   "scenario": "monitor_v5_cal_a",
+   "cell_name": "20261208T180602Z-e316be94-766956c2-probe__f-3__s0-547763",
+   "role": "v5_calibration"
+  },
+  {
+   "item": "C:B:-7",
+   "window": "B:-7",
+   "scenario": "monitor_v5_cal_b",
+   "cell_name": "20261208T181530Z-e316be94-5571f561-probe__f-7__s0-58c554",
+   "role": "v5_calibration"
+  },
+  {
+   "item": "C:A:-10",
+   "window": "A:-10",
+   "scenario": "monitor_v5_cal_a",
+   "cell_name": "20261208T183313Z-e316be94-5759274c-probe__f-10__s0-547763",
+   "role": "v5_calibration"
+  },
+  {
+   "item": "C:B:-6",
+   "window": "B:-6",
+   "scenario": "monitor_v5_cal_b",
+   "cell_name": "20261208T184244Z-e316be94-443bae23-probe__f-6__s0-58c554",
+   "role": "v5_calibration"
+  },
+  {
+   "item": "C:A:-2",
+   "window": "A:-2",
+   "scenario": "monitor_v5_cal_a",
+   "cell_name": "20261208T185159Z-e316be94-ae6135d3-probe__f-2__s0-547763",
+   "role": "v5_calibration"
+  },
+  {
+   "item": "H:H1:-10",
+   "window": "H1:-10",
+   "scenario": "monitor_v5_ho_h1",
+   "cell_name": "20261208T171133Z-e316be94-88cba541-probe__f-10__s11-dfcfc2",
+   "role": "v5_heldout"
+  },
+  {
+   "item": "H:H1:-6",
+   "window": "H1:-6",
+   "scenario": "monitor_v5_ho_h1",
+   "cell_name": "20261208T182414Z-e316be94-4cb20a3c-probe__f-6__s11-dfcfc2",
+   "role": "v5_heldout"
+  },
+  {
+   "item": "H:H2:-8",
+   "window": "H2:-8",
+   "scenario": "monitor_v5_ho_h2",
+   "cell_name": "20261208T174745Z-e316be94-9e39330b-probe__f-8__s12-dde067",
+   "role": "v5_heldout"
+  }
+ ],
+ "in_sample_v6": {
+  "loss_flat": {
+   "fired": 0,
+   "evaluated": 15
+  },
+  "loss_growth": {
+   "fired": 0,
+   "evaluated": 15
+  },
+  "oscillation_clipped": {
+   "fired": 0,
+   "evaluated": 15
+  },
+  "grad_share_low": {
+   "fired": 0,
+   "evaluated": 15
+  },
+  "grad_share_high": {
+   "fired": 0,
+   "evaluated": 15
+  },
+  "value_share_low": {
+   "fired": 0,
+   "evaluated": 15
+  },
+  "value_share_high": {
+   "fired": 0,
+   "evaluated": 15
+  },
+  "p_up_collapsed": {
+   "fired": 0,
+   "evaluated": 15
+  },
+  "p_up_constant": {
+   "fired": 0,
+   "evaluated": 15
+  },
+  "sigma_collapse": {
+   "fired": 0,
+   "evaluated": 15
+  },
+  "sigma_explode": {
+   "fired": 0,
+   "evaluated": 15
+  },
+  "gru_saturation": {
+   "fired": 0,
+   "evaluated": 15
+  },
+  "periods_at_bounds": {
+   "fired": 0,
+   "evaluated": 15
+  },
+  "lambda_at_clamp": {
+   "fired": 0,
+   "evaluated": 15
+  },
+  "gap_growth": {
+   "fired": 1,
+   "evaluated": 15
+  },
+  "val_far_below_baseline": {
+   "fired": 1,
+   "evaluated": 15
+  },
+  "loss_spike": {
+   "fired": 0,
+   "evaluated": 15
+  },
+  "divergence": {
+   "fired": 0,
+   "evaluated": 15
+  }
+ },
+ "in_sample_grad_fires": [],
+ "non_comment_lines_not_in_v5": [
+  "version: 6",
+  "    params: {\"group\": \"trunk\", \"core_terms\": [\"point\", \"dir\", \"crps\", \"nll\"], \"min_lr_sum\": 0.125}",
+  "    layout_thresholds: {\"binance_timed\": 0.01}",
+  "    params: {\"group\": \"trunk\", \"min_lr_sum\": 0.125}"
+ ],
+ "regression_v5_max_rel": 0.0,
+ "cross_check_max_rel": 0.0,
+ "cross_check_values": 156,
+ "cpu_seconds_wall": 5.7
+}
