@@ -279,10 +279,11 @@ def _log(rec: Dict[str, Any]) -> None:
     try:
         g = (rec.get("pcie") or {}).get("gpus") or [{}]
         g = g[0]
-        log.info("GPU regime (%s): PCIe gen %s x%s (max gen %s x%s, %s, %s%% util) ; synced call %s us ; %.2f s",
+        log.info("GPU regime (%s): PCIe gen %s x%s (max gen %s x%s, %s, %s%% util) ; synced call %s us ; %.2f s%s",
                  rec.get("status"), g.get("link_gen"), g.get("link_width"), g.get("link_gen_max"),
                  g.get("link_width_max"), g.get("pstate"), g.get("utilization_gpu_pct"),
-                 (rec.get("synced_call") or {}).get("median_us"), rec.get("seconds", 0.0))
+                 (rec.get("synced_call") or {}).get("median_us"), rec.get("seconds", 0.0),
+                 f" ; NOT LOADED: {rec['reason']}" if rec.get("reason") else "")
     except Exception as exc:  # noqa: BLE001 - a log line never fails a run
         log.debug("GPU regime log line failed: %r", exc)
 

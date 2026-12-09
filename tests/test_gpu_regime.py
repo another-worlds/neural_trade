@@ -4,6 +4,7 @@ The GPU and nvidia-smi are stubbed: the suite runs with CUDA_VISIBLE_DEVICES=-1 
 from __future__ import annotations
 
 import json
+import logging
 import sys
 import time
 
@@ -81,7 +82,16 @@ def test_a_gpu_that_stays_idle_is_flagged_not_loaded_and_describe_says_so(tmp_pa
     counter = tmp_path / "n.txt"
     cmd = _stub_smi(tmp_path, f"p = pathlib.Path({str(counter)!r}); n = int(p.read_text()) if p.exists() else 0\n"
                               f"p.write_text(str(n + 1)); print({idle!r})\n")
-    rec = GR.gpu_regime(GPUS, make_call=make, smi_cmd=cmd)
+    seen = []
+    handler = logging.Handler(logging.INFO)
+    handler.emit = seen.append                  # the package logger does not propagate to caplog's root handler
+    GR.log.addHandler(handler)
+    try:
+        rec = GR.gpu_regime(GPUS, make_call=make, smi_cmd=cmd)
+    finally:
+        GR.log.removeHandler(handler)
+    # the INFO line carries the reason (the lead's addition to NT-419)
+    assert any("NOT LOADED" in r.getMessage() and rec["reason"] in r.getMessage() for r in seen)
     assert counter.read_text() == "2" and rec["pcie"]["readings"] == 2
     assert rec["pcie"]["status"] == "ok" and rec["synced_call"]["status"] == "ok"
     assert rec["loaded"] is False and rec["status"] == "partial"
