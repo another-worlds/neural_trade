@@ -1,7 +1,7 @@
 {
  "meta": {
-  "sha": "251409be",
-  "date": "2026-12-06",
+  "sha": "217da5ab",
+  "date": "2026-12-09",
   "generator": "docs/hub/model.py",
   "sources": {
    "questions": [
@@ -86,6 +86,9 @@
     "runs/experiments/nt398_hour_holds_s1/REPORT.md",
     "runs/experiments/nt398_hour_holds_s1/card.json",
     "runs/experiments/nt398_hour_holds_s1/results.json",
+    "runs/experiments/nt417_overfit_s2/REPORT.md",
+    "runs/experiments/nt417_overfit_s2/card.json",
+    "runs/experiments/nt417_overfit_s2/results.json",
     "runs/experiments/vol_sizing_s1/REPORT.md",
     "runs/experiments/vol_sizing_s1/card.json",
     "runs/experiments/vol_sizing_s1/results.json"
@@ -127,7 +130,7 @@
     "NT-415",
     "NT-336"
    ],
-   "age_days": 0,
+   "age_days": 3,
    "default": "работаем в медленном режиме",
    "reversible": true
   },
@@ -165,7 +168,7 @@
     "NT-388",
     "NT-398"
    ],
-   "age_days": 2,
+   "age_days": 5,
    "default": "рейтинг при нулевых издержках, строка при 10 б.п. рядом",
    "reversible": true
   },
@@ -201,7 +204,7 @@
    "items": [
     "NT-326"
    ],
-   "age_days": 2,
+   "age_days": 5,
    "default": "доли только предупреждают, остальные проверки останавливают",
    "reversible": true
   },
@@ -240,7 +243,7 @@
     "delegation"
    ],
    "items": [],
-   "age_days": 3,
+   "age_days": 6,
    "default": "делегат выключен: агенты готовят, решаете вы",
    "reversible": true
   },
@@ -275,7 +278,7 @@
     "direction"
    ],
    "items": [],
-   "age_days": 3,
+   "age_days": 6,
    "default": "хаб меняется только в рамках фаз P0 и P1; остальные рекомендации критики ждут",
    "reversible": true
   },
@@ -314,7 +317,7 @@
     "NT-415",
     "NT-355"
    ],
-   "age_days": 3,
+   "age_days": 6,
    "default": "шаг остаётся медленнее, поиск причины стоит",
    "reversible": true
   },
@@ -348,7 +351,7 @@
     "direction"
    ],
    "items": [],
-   "age_days": 5,
+   "age_days": 8,
    "default": "сеть остаётся на гигиене, новых шагов архитектуры нет",
    "reversible": false
   },
@@ -380,7 +383,7 @@
    "delegable": true,
    "never_hits": [],
    "items": [],
-   "age_days": 4,
+   "age_days": 7,
    "default": "автопилот только останавливает прогон и показывает диагноз",
    "reversible": true
   },
@@ -409,7 +412,7 @@
     "environment"
    ],
    "items": [],
-   "age_days": 8,
+   "age_days": 11,
    "default": "каждая команда задаёт путь к коду вручную",
    "reversible": true
   },
@@ -445,7 +448,7 @@
    "items": [
     "NT-308"
    ],
-   "age_days": 8,
+   "age_days": 11,
    "default": "длинный файл остаётся, выводы на нём идут с оговоркой",
    "reversible": true
   },
@@ -479,7 +482,7 @@
     "environment"
    ],
    "items": [],
-   "age_days": 1,
+   "age_days": 4,
    "default": "подкачка только на C:, не больше двух наших агентов с TensorFlow",
    "reversible": true
   },
@@ -508,7 +511,7 @@
     "direction"
    ],
    "items": [],
-   "age_days": 51,
+   "age_days": 54,
    "default": "VISION как есть, трек терминала на паузе",
    "reversible": true
   },
@@ -537,7 +540,7 @@
     "direction"
    ],
    "items": [],
-   "age_days": 51,
+   "age_days": 54,
    "default": "терминал ждёт: трек на паузе",
    "reversible": true
   },
@@ -566,7 +569,7 @@
     "reserved_cost"
    ],
    "items": [],
-   "age_days": 51,
+   "age_days": 54,
    "default": "в исследованиях издержки нулевые, счетов терминала нет",
    "reversible": true
   },
@@ -593,7 +596,7 @@
    "delegable": true,
    "never_hits": [],
    "items": [],
-   "age_days": 51,
+   "age_days": 54,
    "default": "терминал не запускается",
    "reversible": true
   },
@@ -620,7 +623,7 @@
    "delegable": true,
    "never_hits": [],
    "items": [],
-   "age_days": 51,
+   "age_days": 54,
    "default": "выбор библиотеки ждёт старта терминала",
    "reversible": true
   },
@@ -647,7 +650,7 @@
    "delegable": true,
    "never_hits": [],
    "items": [],
-   "age_days": 51,
+   "age_days": 54,
    "default": "объём первой версии решится при старте терминала",
    "reversible": true
   },
@@ -676,7 +679,7 @@
     "environment"
    ],
    "items": [],
-   "age_days": 60,
+   "age_days": 63,
    "default": "правка настроек остаётся только на этом компьютере",
    "reversible": true
   },
@@ -707,7 +710,7 @@
    "items": [
     "NT-143"
    ],
-   "age_days": 60,
+   "age_days": 63,
    "default": "списка запретов в настройках нет, правила только в CLAUDE.md",
    "reversible": true
   },
@@ -738,7 +741,7 @@
    "items": [
     "NT-144"
    ],
-   "age_days": 60,
+   "age_days": 63,
    "default": "окружение не трогаем",
    "reversible": false
   },
@@ -769,7 +772,7 @@
    "items": [
     "NT-050"
    ],
-   "age_days": 60,
+   "age_days": 63,
    "default": "большой перебор не запускается",
    "reversible": true
   }
@@ -1501,6 +1504,14 @@
    "by_note": "lead (owner-revocable)",
    "date": "2026-12-05",
    "see": []
+  },
+  {
+   "id": "D-087",
+   "title": "The night of 2026-12-08/09: experiment infrastructure autonomously, the GPU loaded to the maximum",
+   "by": "owner",
+   "by_note": "owner (the readings: lead's)",
+   "date": "2026-12-08",
+   "see": []
   }
  ],
  "milestones": [
@@ -1888,6 +1899,45 @@
    "why": "in progress"
   },
   {
+   "id": "NT-421",
+   "title": "`grad_share_low` on the default network measures how far the zero-initialised direction kernel has grown by st",
+   "status": "in-progress",
+   "priority": "P2",
+   "role": "experimenter-maths (thresholds from run statistics); QA: qa-deep",
+   "line": "in-progress (2026-12-09 about 04:20): **the SPEC is committed alone** (`runs/experiments/monitor_v6/SPEC.md`, b9e799e8 on `nt-421`, sha256 11fe0d7a395f3f45b354e",
+   "waits": null,
+   "holder": "experimenter-maths",
+   "worker": "experimenter-maths",
+   "step": "impl",
+   "why": "in progress"
+  },
+  {
+   "id": "NT-424",
+   "title": "The parallel-cell guards under a real default sweep: the lone-cell baseline, a searched BATCH_SIZE, today's re",
+   "status": "in-progress",
+   "priority": "P2",
+   "role": "implementer (criterion 3's measurement: experimenter); QA: `qa`",
+   "line": "in-progress (2026-12-09, D-087): criteria 1, 2, 4 and 5 by NT-422's `implementer` (resumed) on `nt-424` (worktree `D:/Разобрать/nt/nt_424`); criterion 3 waits f",
+   "waits": null,
+   "holder": "implementer",
+   "worker": "implementer",
+   "step": "impl",
+   "why": "in progress"
+  },
+  {
+   "id": "NT-425",
+   "title": "Sweep baselines: a resumed pre-NT-424 sweep's old trials read as lone, study drivers' parallel cells leave no ",
+   "status": "in-progress",
+   "priority": "P2",
+   "role": "implementer; QA: `qa`",
+   "line": "in-progress (2026-12-09 about 03:25, D-087): `implementer` (NT-422's, resumed) on `nt-425` (worktree `D:/Разобрать/nt/nt_425`). Built (210k tokens in this resum",
+   "waits": null,
+   "holder": "implementer",
+   "worker": "implementer",
+   "step": "fix",
+   "why": "in progress"
+  },
+  {
    "id": "NT-411",
    "title": "The engine test's two trainings of one scenario differ under load: cause not found (NT-337 criterion 4)",
    "status": "todo",
@@ -1992,38 +2042,12 @@
    "why": "STATUS Next"
   },
   {
-   "id": "NT-416",
-   "title": "Record the machine's GPU regime with every GPU run: the PCIe link under load and a synced-call latency (NT-415",
+   "id": "NT-419",
+   "title": "The GPU regime record says `ok` when both samples found the GPU idle: flag an unloaded reading, and check on t",
    "status": "todo",
    "priority": "P2",
    "role": "implementer; QA: `qa`",
-   "line": "todo (filed 2026-12-06 by the lead, from NT-415)",
-   "waits": null,
-   "holder": "lead",
-   "worker": "implementer",
-   "step": "crit",
-   "why": "STATUS Next"
-  },
-  {
-   "id": "NT-390",
-   "title": "A screen's verdict on a masked CRPS or soft-ECE training step depends on `TRAIN_METRICS_EVERY`",
-   "status": "todo",
-   "priority": "P2",
-   "role": "implementer; QA: `qa`",
-   "line": "todo (filed 2026-12-05 by the lead, from qa-deep on NT-385)",
-   "waits": null,
-   "holder": "lead",
-   "worker": "implementer",
-   "step": "crit",
-   "why": "STATUS Next"
-  },
-  {
-   "id": "NT-358",
-   "title": "The screen checks each trial's output statistics with the monitor's thresholds",
-   "status": "todo",
-   "priority": "P2",
-   "role": "implementer",
-   "line": "todo (filed 2026-12-03 night by the lead; proposed by NT-333's SPEC)",
+   "line": "todo (filed 2026-12-09 by the lead, from NT-416's QA)",
    "waits": null,
    "holder": "lead",
    "worker": "implementer",
@@ -2131,19 +2155,6 @@
    "waits": null,
    "holder": "lead",
    "worker": "implementer",
-   "step": "crit",
-   "why": "STATUS Next"
-  },
-  {
-   "id": "NT-356",
-   "title": "Monitor thresholds v3: `grad_share_*` calibrated on probe-on runs of the default network (after NT-354)",
-   "status": "todo",
-   "priority": "P2",
-   "role": "experimenter-maths (SPEC, runs, thresholds); QA: qa-deep",
-   "line": "todo (filed 2026-12-03 night by the lead: NT-333's criterion 1 in substance). Note (2026-12-04): NT-370 froze `configs/monitor_thresholds_v4.yaml`, so this item",
-   "waits": null,
-   "holder": "lead",
-   "worker": "experimenter-maths",
    "step": "crit",
    "why": "STATUS Next"
   },
@@ -3253,6 +3264,11 @@
  ],
  "ci_runs": [
   {
+   "sha": "7e0e85bd",
+   "run": "47562309491",
+   "ok": true
+  },
+  {
    "sha": "251409be",
    "run": "47560464633",
    "ok": true
@@ -3298,12 +3314,16 @@
   {
    "week": "2026-11-30",
    "n": 281
+  },
+  {
+   "week": "2026-12-07",
+   "n": 38
   }
  ],
  "agent_calls": {
   "source": "present",
   "file": ".claude/agent_ledger.jsonl",
-  "with_session": 379,
+  "with_session": 395,
   "without_session": 3,
   "note": "считаются только вызовы с номером сессии; записи без него — ручной запуск хука, их 3",
   "calls": [
@@ -3636,19 +3656,64 @@
     "day": "2026-12-06",
     "agent_type": "qa-deep",
     "n": 1
+   },
+   {
+    "day": "2026-12-08",
+    "agent_type": "experimenter-maths",
+    "n": 2
+   },
+   {
+    "day": "2026-12-08",
+    "agent_type": "implementer",
+    "n": 2
+   },
+   {
+    "day": "2026-12-08",
+    "agent_type": "qa",
+    "n": 1
+   },
+   {
+    "day": "2026-12-09",
+    "agent_type": "experimenter",
+    "n": 1
+   },
+   {
+    "day": "2026-12-09",
+    "agent_type": "experimenter-maths",
+    "n": 1
+   },
+   {
+    "day": "2026-12-09",
+    "agent_type": "implementer",
+    "n": 1
+   },
+   {
+    "day": "2026-12-09",
+    "agent_type": "implementer-maths",
+    "n": 1
+   },
+   {
+    "day": "2026-12-09",
+    "agent_type": "qa",
+    "n": 4
+   },
+   {
+    "day": "2026-12-09",
+    "agent_type": "qa-deep",
+    "n": 3
    }
   ]
  },
  "backlog": {
   "counts": {
-   "done": 157,
-   "todo": 243,
+   "done": 164,
+   "todo": 248,
    "dropped": 4,
    "blocked": 4,
-   "in-progress": 5
+   "in-progress": 8
   },
   "off_plan": 9,
-  "total": 413,
+  "total": 428,
   "done_recent": [
    {
     "id": "NT-305",
@@ -3779,8 +3844,16 @@
     "date": "2026-12-04"
    },
    {
+    "id": "NT-356",
+    "date": "2026-12-09"
+   },
+   {
     "id": "NT-357",
     "date": "2026-12-04"
+   },
+   {
+    "id": "NT-358",
+    "date": "2026-12-09"
    },
    {
     "id": "NT-360",
@@ -3819,6 +3892,10 @@
     "date": "2026-12-05"
    },
    {
+    "id": "NT-390",
+    "date": "2026-12-09"
+   },
+   {
     "id": "NT-398",
     "date": "2026-12-05"
    },
@@ -3853,6 +3930,22 @@
    {
     "id": "NT-415",
     "date": "2026-12-06"
+   },
+   {
+    "id": "NT-416",
+    "date": "2026-12-09"
+   },
+   {
+    "id": "NT-417",
+    "date": "2026-12-09"
+   },
+   {
+    "id": "NT-422",
+    "date": "2026-12-09"
+   },
+   {
+    "id": "NT-426",
+    "date": "2026-12-09"
    }
   ],
   "done_ids": [
@@ -3994,7 +4087,9 @@
    "NT-352",
    "NT-353",
    "NT-354",
+   "NT-356",
    "NT-357",
+   "NT-358",
    "NT-360",
    "NT-365",
    "NT-367",
@@ -4004,6 +4099,7 @@
    "NT-385",
    "NT-388",
    "NT-389",
+   "NT-390",
    "NT-398",
    "NT-399",
    "NT-400",
@@ -4012,13 +4108,23 @@
    "NT-407",
    "NT-408",
    "NT-414",
-   "NT-415"
+   "NT-415",
+   "NT-416",
+   "NT-417",
+   "NT-422",
+   "NT-426"
   ],
   "done_since_handoff": {
-   "commit": "e704680e",
+   "commit": "7e0e85bd",
    "date": "2026-12-06",
    "ids": [
-    "NT-408"
+    "NT-356",
+    "NT-358",
+    "NT-390",
+    "NT-416",
+    "NT-417",
+    "NT-422",
+    "NT-426"
    ]
   }
  },
@@ -4165,27 +4271,145 @@
    3.0
   ],
   "health": {
-   "ci": "- **CI:** green on 251409be (run 47560464633), with NT-408 merged; the run on e704680e (the handoff's hub) was cancelled by that push. Green on 00cba27d (run 47552106217), with NT-404 and NT-414 merged; green on 53dbc7f7 (run 47531779827), the condensed STATUS and the hub; green on 7e0b4030 (run 47530260737); green on d2122560 (run 47523345146), with the merge batch of NT-337, NT-407 and NT-399/400/401; green on 44332dfe (run 47504944822), with nt107_nt395_s2 merged. Since NT-374 the tests run in five shards, 10.7-17.3 minutes against 31-57 before.",
+   "ci": "- **CI:** green on 7e0e85bd (run 47562309491), the session's last hub and records; green on 251409be (run 47560464633), with NT-408 merged; the run on e704680e (the handoff's hub) was cancelled by that push. Green on 00cba27d (run 47552106217), with NT-404 and NT-414 merged; green on 53dbc7f7 (run 47531779827), the condensed STATUS and the hub; green on 7e0b4030 (run 47530260737); green on d2122560 (run 47523345146), with the merge batch of NT-337, NT-407 and NT-399/400/401; green on 44332dfe (run 47504944822), with nt107_nt395_s2 merged. Since NT-374 the tests run in five shards, 10.7-17.3 minutes against 31-57 before.",
    "speed": "- **Speed (D-018):** - **The machine runs in a slow regime since 2026-12-04 01:00** (NT-415). Epochs take about 1.5x longer, and the code is not the cause: the 2026-12-01 code is as slow today. The candidate cause is the GPU's PCIe link at gen 1 x8 under load (question N). So timings of different days compare only within one regime, and GPU budgets measured since then overstate a fast-regime run. - The step was 4.7% slower than on 2026-10-04 (NT-336). NT-355, merged, removes 586 of 23,323 ops per training step with every number bit-identical. Its timing, and NT-336's, need question G and the fast regime.",
    "defects": "- **Known defects:** - dollar units without the switch (NT-107's A/B); - the indicator layer amplifies 1e-6 input noise by up to about 100 points on 9 channels, because RSI, CCI and ADX divide two statistics that are both 0 on a flat stretch (NT-369, its switch built and off by default, and non-inferior at stage 2, where it moved the forecasts by thousandths, NT-395); - the indicator EWMAs start at 0 in every window, so a window's first bars carry the warm-up (NT-392); - after a masked step, `crps_h*` and `soft_ece_h*` epoch means are NaN (NT-387); - the engine test's two trainings of one scenario differ, rarely and only under load, cause not found (NT-411), while NT-337 fixed the `val_loss` flip of close-only configs.",
    "data": "- **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070), in deterministic mode (D-082).",
    "quality": "- **Model quality:** the default network is the hygiene bundle (D-073). Its direction is level with a 13-feature logistic on the same bars, not above it; its variance head loses to HAR and rv_gauss (NT-309). New tonight, behind a switch (default unchanged): `WINDOW_NORMALIZER: window_sigma` (NT-107). It removes the input scale shift that acc_recheck C1 blamed for the variance head's under-dispersion: test/train input std went from 1.46-2.62 to 0.88-0.94. Its funnel stage 2 (`nt107_nt395_s2`, 7 Binance folds, 1 seed) passed at its minimum effect: h1 CRPSS +0.0102 [+0.0027, +0.0178] against +0.010, a lead and not a win; the variance head still trails rv_gauss and HAR in every arm. NT-408 keeps both arms at LR 1e-3, and the lead specifies no stage 3 now: the measured effect is the minimum effect itself, so a stage 3 confirms with probability 0.03-0.04 (BACKLOG NT-107)."
   },
   "ci_latest": {
-   "sha": "251409be",
-   "run": "47560464633"
+   "sha": "7e0e85bd",
+   "run": "47562309491"
   },
-  "ci_run": "47560464633",
+  "ci_run": "48188278628",
   "first_task": {
-   "id": "NT-413",
-   "title": "Machine-stopped runs: a signal for a configuration the machine stops every time, one row p",
+   "id": "NT-431",
+   "title": "`min_lr_sum` is validated at the first probed epoch, not when the thresholds file loads; `",
    "status": "todo",
-   "role": "implementer",
+   "role": "implementer; lead-verified",
    "priority": "P3"
   },
   "status_date": "2026-12-06"
  },
  "experiments": [
+  {
+   "study": "nt417_overfit_s2",
+   "item": "NT-417",
+   "seq": 6,
+   "stage": 2,
+   "verdict": "stopped",
+   "title": "Больше данных и меньшая сеть: отбор",
+   "reason": "Ни больше данных, ни меньшая сеть не улучшили прогноз разброса заметно сверх шума. Настройки сети не меняются.",
+   "date": "2026-12-09",
+   "report": "runs/experiments/nt417_overfit_s2/REPORT.md",
+   "results": "runs/experiments/nt417_overfit_s2/results.json",
+   "figure": "runs/experiments/nt417_overfit_s2/nt417_overfit_s2.png",
+   "card": "runs/experiments/nt417_overfit_s2/card.json",
+   "arm": {
+    "name": "train90",
+    "ru": "сеть, обученная на втрое более длинном отрезке истории"
+   },
+   "benchmark": {
+    "name": "BH_train90",
+    "ru": "покупка и держание"
+   },
+   "lines": [
+    {
+     "cost_bps": 0,
+     "arm": {
+      "sharpe": {
+       "est": 3.7917577141129,
+       "lo": -0.6373347005258552,
+       "hi": 8.220850128751655,
+       "paths": [
+        "material.train90.sharpe_c0.point",
+        "material.train90.sharpe_c0.lo",
+        "material.train90.sharpe_c0.hi"
+       ]
+      },
+      "pnl": {
+       "est": 0.029361829368542036,
+       "lo": -0.012180662673743452,
+       "hi": 0.07090432141082753,
+       "paths": [
+        "material.train90.pnl_block_c0.mean",
+        "material.train90.pnl_block_c0.lo",
+        "material.train90.pnl_block_c0.hi"
+       ]
+      }
+     },
+     "benchmark": {
+      "sharpe": {
+       "est": 4.297603526982842,
+       "lo": -2.0885723073295557,
+       "hi": 10.68377936129524,
+       "paths": [
+        "material.BH_train90.sharpe_c0.point",
+        "material.BH_train90.sharpe_c0.lo",
+        "material.BH_train90.sharpe_c0.hi"
+       ]
+      },
+      "pnl": {
+       "est": 0.05145693099335581,
+       "lo": -0.02662048403280952,
+       "hi": 0.12953434601952113,
+       "paths": [
+        "material.BH_train90.pnl_block_c0.mean",
+        "material.BH_train90.pnl_block_c0.lo",
+        "material.BH_train90.pnl_block_c0.hi"
+       ]
+      }
+     }
+    },
+    {
+     "cost_bps": 10,
+     "arm": {
+      "sharpe": {
+       "est": -88.13471689052254,
+       "lo": -109.51094469955113,
+       "hi": -66.75848908149395,
+       "paths": [
+        "material.train90.sharpe_c10.point",
+        "material.train90.sharpe_c10.lo",
+        "material.train90.sharpe_c10.hi"
+       ]
+      },
+      "pnl": {
+       "est": -0.5566328559995107,
+       "lo": -0.6961371612605148,
+       "hi": -0.41712855073850663,
+       "paths": [
+        "material.train90.pnl_block_c10.mean",
+        "material.train90.pnl_block_c10.lo",
+        "material.train90.pnl_block_c10.hi"
+       ]
+      }
+     },
+     "benchmark": {
+      "sharpe": {
+       "est": 4.111530675541975,
+       "lo": -2.283092311250357,
+       "hi": 10.506153662334308,
+       "paths": [
+        "material.BH_train90.sharpe_c10.point",
+        "material.BH_train90.sharpe_c10.lo",
+        "material.BH_train90.sharpe_c10.hi"
+       ]
+      },
+      "pnl": {
+       "est": 0.04940547406236241,
+       "lo": -0.028593863548776813,
+       "hi": 0.12740481167350165,
+       "paths": [
+        "material.BH_train90.pnl_block_c10.mean",
+        "material.BH_train90.pnl_block_c10.lo",
+        "material.BH_train90.pnl_block_c10.hi"
+       ]
+      }
+     }
+    }
+   ]
+  },
   {
    "study": "nt107_nt395_s2",
    "item": "NT-107",

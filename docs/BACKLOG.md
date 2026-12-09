@@ -8124,7 +8124,7 @@ changes).
 
 **The timed layout serves epoch 1-3: does more training data or a capacity or regularisation change lift the forecast? (funnel stage 2)**
 
-- **status:** done (2026-12-09 about 06:10): **qa-deep PASS on f72d6750** (about 229k tokens, about 6 min; numpy only;
+- **status:** done (2026-12-09 about 05:45): **qa-deep PASS on f72d6750** (about 229k tokens, about 6 min; numpy only;
   `D:/Разобрать/nt/nt_qa/nt417/`): every decision number recomputed (d, g, the material line, const_var and AUC per
   cell), the SPEC alone and before any GPU time, folds clear of the lockbox and the stage-3 blocks, the five deviations
   acceptable. Merged b351ab64. QA's P3s: NT-430; the figure's median markers overlap the fold labels; the SPEC's
@@ -8399,13 +8399,13 @@ changes).
 
 **The `grad_share_*` detectors take an optional LR-clock gate `min_lr_sum` (default 0 = today), for NT-421's v6**
 
-- **status:** done (2026-12-09 about 06:20): **qa-deep PASS on 2c0ea36e** (about 157k tokens, about 4 min;
+- **status:** done (2026-12-09 about 05:50): **qa-deep PASS on 2c0ea36e** (about 157k tokens, about 4 min;
   `D:/Разобрать/nt/nt_qa/nt426_scratch/`): its own before/after check against f400f53e's monitor, 16,200 comparisons
   with 0 differences; the clock in exact arithmetic equals `_lr_clock` and the helper's on every row of 19 cells; 157
   tests passed; 4 of 4 own mutations caught. Merged bbe2e23d; the merged src, tests and scripts equal 2c0ea36e, so the
   lead's suite is skipped (D-060); CI covers the merged head. QA's details for NT-421's addendum: a malformed param
   raises `ValueError` at the first probed epoch; in `grad_share_low` the gate precedes the core-terms check. P3s: NT-431.
-  Was: in-progress (2026-12-09 about 05:55): **built** on `nt-426`, 2c0ea36e (code 7db408c4; logs
+  Was: in-progress (2026-12-09 about 05:40): **built** on `nt-426`, 2c0ea36e (code 7db408c4; logs
   `runs/impl_logs/nt-426/`): v1-v5 replay before and after byte-identical on NT-356's 19 cells; exact agreement with
   NT-421's `nt356_shares.json` (135 rows, 324 values); 13 of 13 mutations caught; fast suite on 45c2985e 4476 passed,
   1 skipped; ruff clean. Details for NT-421's addendum: the Skip text, a null param reads as 0, a bad value raises
