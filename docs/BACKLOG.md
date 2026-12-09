@@ -445,7 +445,7 @@ changes).
 | [NT-415](#nt-415) | P1 | bug | experimenter | done | The Binance timed layout's epoch takes about 30-40% longer than on 2026-12-01: attribute it (D-018) |
 | [NT-417](#nt-417) | P2 | research | experimenter-maths | done | The timed layout serves epoch 1-3: does more training data or a capacity or regularisation change lift the forecast? (funnel stage 2) |
 | [NT-418](#nt-418) | P2 | bug | implementer-maths | todo | A stored CRPSS against `const_var` moves with the training block: comparisons across block lengths need a fixed reference |
-| [NT-421](#nt-421) | P2 | research | experimenter-maths | in-progress | `grad_share_low` on the default network measures how far the zero-initialised direction kernel has grown by step 50: judge it from a later probe, and widen v5's held-out set |
+| [NT-421](#nt-421) | P2 | research | experimenter-maths | done | `grad_share_low` on the default network measures how far the zero-initialised direction kernel has grown by step 50: judge it from a later probe, and widen v5's held-out set |
 | [NT-422](#nt-422) | P2 | infra | implementer | done | Parallel GPU cells: refuse or cap a pair whose TensorFlow pools exceed the card, and stop on a step-rate collapse, not only on error signatures |
 | [NT-423](#nt-423) | P2 | bug | implementer | in-progress | Screen output checks: their GPU cost per trial, a probe forward pass that is not repeatable on the CPU, and the thresholds file's off switches (NT-358's QA) |
 | [NT-424](#nt-424) | P2 | bug | implementer | done | The parallel-cell guards under a real default sweep: the lone-cell baseline, a searched BATCH_SIZE, today's reference cell memory, and the 1/N line (NT-422's QA) |
@@ -7897,7 +7897,7 @@ changes).
 
 **The engine test's two trainings of one scenario differ under load: cause not found (NT-337 criterion 4)**
 
-- **status:** todo (filed 2026-12-05 by the lead; it recurs only under load). Note (2026-12-05, NT-414's implementer): a
+- **status:** todo (filed 2026-12-05 by the lead; it recurs only under load). Recurred (2026-12-09): the slow suite of the night's merge batch on 61f458c4 (08:42-09:54, commit charge up to 75 GB while a qa-deep agent and the suite ran) failed only `test_a_real_scenario_trains_scores_and_resumes_through_the_cli` at line 653 (`comparable(runs_b) == comparable(store)`); alone, on the same code, it passed (6 min 10 s). NT-435 (Grappler's arithmetic rewrite on the CPU) is a candidate cause. Note (2026-12-05, NT-414's implementer): a
   tiny lr-range run in graph mode on the CPU flipped one float32 value between processes in 1 of 12 runs, at a step no
   changed code reached, the kind NT-407's QA saw on its base. A graph-mode comparison needs several processes per side,
   or eager mode.
@@ -8252,7 +8252,7 @@ changes).
   the 1.7 GPU-h more**: 22 cells would still not bound the rate near 5% (that needs m >= 59, about 9.3 GPU-h, and
   question B's fresh windows). v6 stays opt-in by path; v2 stays the default. Deviation: `analyze_v6.py` committed
   after its first use on partial cells (07529f4b; the study says no rule or statistic changed). experimenter-maths
-  about 226k tokens this run (about 3 h 10 min). qa-deep running.
+  about 226k tokens this run (about 3 h 10 min). **qa-deep PASS on 64640dfd** (2026-12-09 about 08:57; every number recomputed with numpy and scipy, `D:/Разобрать/nt/nt_qa/nt421/`; the pre-result `.pyc` of `analyze_v6.py` shows the pass rules, the statistics and the replay bytecode-identical to the committed script; criteria 1-3 met; P3 only: the REPORT's deviation 1 understates that check. For the registration decision: the high side's margin is thin, calibration max 0.4738 and held-out H11 0.4645 against 0.5). qa-deep 275k tokens, about 8 min. Merged 54c66178 (2026-12-09 about 10:10; it changes no src, tests or scripts; the lead's targeted run on the merged tree: the preflight census, run evidence, leaderboard and hub tests, 202 passed). Registering v6 by name is not done: v2 stays the default (D-083), v6 loads by path.
   Was: in-progress (2026-12-09 about 04:20): **the SPEC is committed alone** (`runs/experiments/monitor_v6/SPEC.md`,
   b9e799e8 on `nt-421`, sha256 11fe0d7a395f3f45b354e6849918943c5361450e0e0b117090bb6a5a2b6134f6; CPU helpers 73ae61a5),
   accepted by the lead without a separate QA before GPU time, as for NT-404, NT-408 and NT-417. `experimenter-maths`
@@ -8329,7 +8329,7 @@ changes).
 
 **Screen output checks: their GPU cost per trial, a probe forward pass that is not repeatable on the CPU, and the thresholds file's off switches (NT-358's QA)**
 
-- **status:** in-progress (2026-12-09 about 07:55): **criteria 2-4 built** on `nt-423`, c0e7c262 (`implementer`, Opus 5.5
+- **status:** in-progress (2026-12-09 about 10:10): criteria 2-4 **merged** d168a04e (the merged src, tests and scripts equal QA's c0e7c262); criterion 1, the GPU measurement with `runs/impl_logs/nt-423/measure_output_checks.py`, is the experimenter's next. Was: in-progress (2026-12-09 about 07:55): **criteria 2-4 built** on `nt-423`, c0e7c262 (`implementer`, Opus 5.5
   medium, about 252k tokens, about 53 min). Criterion 2's cause: Grappler's arithmetic rewrite with inter-op threading
   (rewrite on: 4 of 4 runs differ; off, as the OHLCV default's screen trial runs: 0 of 5); the test keeps its exact
   comparison behind an asserted precondition. Criterion 3: the checks honour `MONITOR_MODE: off` and `enabled: false`;

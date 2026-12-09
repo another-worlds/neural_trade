@@ -1,9 +1,9 @@
 # Status
 
-_Rewritten at the end of every session by the `/handoff` skill. Last update: 2026-12-09 about 09:00 (the end of the night
+_Rewritten at the end of every session by the `/handoff` skill. Last update: 2026-12-09 about 10:15 (the end of the night
 of D-087):
 - the experiment infrastructure tonight: NT-416, NT-356, NT-390/358, NT-422, NT-424, NT-425, NT-426, NT-419 and NT-427
-  done; NT-423 passed QA (criteria 2-4);
+  done; NT-423's criteria 2-4 merged (its GPU criterion 1 is next);
 - two GPU studies: NT-417 (more data or a smaller network: neither passes) and NT-421 (monitor v6: every rule that ran
   passed, v6 opt-in);
 - the GPU ran 00:25-08:40 with one 25-minute gap; the machine stays in its slow regime (question N)._
@@ -21,7 +21,9 @@ of D-087):
   - Since NT-374 the tests run in five shards.
 - **Suites tonight:**
   - the lead's fast suite on f400f53e: 4428 passed, 1 skipped;
-  - the slow suite of tonight's merge batch: running since 08:42 on bb628f76.
+  - the slow suite of tonight's merge batch, on 61f458c4 (08:42-09:54): 120 passed, 1 failed. The failure is NT-411's
+    flake under load (the engine test's second training differed while commit charge reached 75 GB); alone, on the
+    same code, it passed. Ruff clean.
   - Later merges equal their QA's code (D-060) or were checked by targeted runs, because NT-417's and NT-421's GPU cells
     kept the commit charge above the 35 GB suite gate. CI ran the full fast suite on every merged head.
 - **Money (D-084):** at holds up to 4 hours no signal the project has pays at 10 bps per side.
@@ -88,11 +90,12 @@ of D-087):
   - **NT-426:** the LR-clock gate.
   - **NT-419 and NT-427:** the idle GPU reading flagged, and PNGs that wait.
   - **NT-417:** a stage-2 screen; neither arm passes.
-- **Measured, QA running:** NT-421 (monitor v6, REPORT 64640dfd on `nt-421`; every rule that ran passed). 11 of 22
+- **NT-421, done** (qa-deep PASS on 64640dfd, every number recomputed; merged 54c66178): monitor v6, opt-in by path,
+  every rule that ran passed. 11 of 22
   held-out cells fit the 3-hour cap. The lead does not ask for the 1.7 GPU-h more: 22 cells would still not bound the
   false-alarm rate near 5%. That needs about 59 cells and question B's fresh windows.
-- **Built, QA PASS, merge pending:** NT-423 criteria 2-4 (c0e7c262 on `nt-423`). Criterion 1 is a GPU measurement with
-  the implementer's script.
+- **NT-423 criteria 2-4 merged** (`qa` PASS on c0e7c262; merged d168a04e). Criterion 1 is a GPU measurement with the
+  implementer's script.
 - **GPU** (all in the slow regime):
   - NT-356: one pair and singles, to 00:01;
   - NT-417: 167.9 cell-minutes, 01:05-05:13, with 83.5 minutes waiting on the launch gate for `pytest -n` (NT-428);
@@ -112,17 +115,16 @@ of D-087):
   - NT-425: `implementer` about 290k in all, with one repair round; `qa` 145k (about 10 min) for round 1.
   - NT-417: experimenter-maths 381k (about 5 h 16 min, the SPEC and the screen) and qa-deep 229k (about 6 min).
   - NT-421: experimenter-maths 274k (the SPEC, about 53 min) and about 226k more (the calibration and the runs, about
-    3 h 10 min); qa-deep running.
+    3 h 10 min); qa-deep 275k (about 8 min).
   - NT-426: implementer-maths 310k (about 75 min) and qa-deep 157k (about 4 min).
   - NT-419 and NT-427: `implementer` 206k (about 25 min) and `qa` 123k (about 6 min).
   - NT-423: `implementer` 252k (about 53 min) and `qa` 151k (about 54 min).
 
 ## In progress / blocked
 
-- **QA running:** qa-deep on NT-421 (numpy only). On PASS: merge `nt-421`, then decide whether v6 is registered by name
-  (an implementer item; v2 stays the default).
-- **Merge pending:** `nt-423` (QA PASS on c0e7c262) after the slow suite. Its criterion 1 is the experimenter's
-  `measure_output_checks.py` on the GPU, a few minutes.
+- **NT-423** stays in progress for criterion 1: the experimenter's `measure_output_checks.py` on the GPU, a few minutes.
+- **v6 by name:** not registered; v2 stays the default (D-083). qa-deep notes that v6's high side has a thin margin
+  (calibration max 0.4738, held-out H11 0.4645, against 0.5).
 - **The GPU** is idle since 08:40. Before the next timed GPU job (question N): a reboot, then NT-415's 5-minute check.
 - **The other sessions on this machine** (ЕКБ and the Tashkent session) hear of each GPU job before it starts, and write
   to us before any heavy run of theirs (Visum). Both were told of every job tonight and that the GPU is free since 08:40.
@@ -262,10 +264,7 @@ Not questions: the readings in D-073, D-074 and D-077 are the lead's, and the ow
    - question N: a reboot for the GPU's slow regime, then NT-415's 5-minute check before any timed GPU job;
    - G2 of the hub;
    - question K, which decides NT-326's share bounds.
-1. **Lead, first:**
-   - NT-421's qa-deep verdict, then merge `nt-421`;
-   - merge `nt-423` once the slow suite has passed;
-   - record the slow suite in BACKLOG and STATUS.
+1. **Lead, first:** check CI on the merged head of 2026-12-09 morning (NT-421, NT-423 and the handoff).
 2. **Implementer slot,** in pick order (at most two agents with TensorFlow at once):
    - P2 (`experimenter-maths`, CPU and screen): NT-434 (`example_6h`'s clip rule fails every default trial);
    - P2 maths (`implementer-maths`): NT-411 (the engine test's flake under load; NT-435 may be its cause), NT-387,
