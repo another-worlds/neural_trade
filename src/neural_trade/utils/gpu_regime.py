@@ -17,7 +17,10 @@ How it is taken (about 0.35 s on this machine, 0.7 s when it reads twice; once p
    the link was read. When that sample shows an idle P-state (P5 or higher: the GPU has not ramped up yet), the calls
    go on for another ``WARMUP_S`` and the link is read once more (``readings: 2``, the first sample kept in
    ``first_reading``);
-4. the call latency is the median over the calls after the first ``WARMUP_S / 3`` seconds.
+4. the call latency is the median over the calls after the first ``WARMUP_S / 3`` seconds;
+5. ``loaded`` says whether the link was read under load (NT-419): ``False`` when the final sample is still at P5 or
+   deeper, and then ``status`` is ``partial`` with a ``reason`` (an idle link drops to gen 1 on any machine, so such a
+   reading says nothing about the regime); ``True`` at P0-P4; ``None`` when the link was not read.
 
 No random op runs (the global seed's counter is untouched), and nothing is read on a run without a GPU: such a run
 records ``status: "no_gpu"``. A failed reading never fails the run; it is recorded with its error.
@@ -241,9 +244,30 @@ def gpu_regime(gpus: Optional[Sequence[str]] = None, *, make_call: Optional[Call
         except Exception as exc:  # noqa: BLE001
             call_rec["error"] = f"{exc!r}"
     ok = [pcie["status"] == "ok", call_rec["status"] == "ok"]
-    rec = done("ok" if all(ok) else ("partial" if any(ok) else "failed"))
+    status = "ok" if all(ok) else ("partial" if any(ok) else "failed")
+    rec["loaded"] = _loaded(pcie)
+    if rec["loaded"] is False:
+        idle = [r.get("pstate") for r in pcie.get("gpus") or [] if _idle(r)]
+        rec["reason"] = (f"the final nvidia-smi sample found the GPU idle ({', '.join(map(str, idle))}): the link is "
+                         f"an idle reading (an idle link drops to gen 1 on any machine), not the regime under load")
+        if status == "ok":
+            status = "partial"
+    rec = done(status)
     _log(rec)
     return rec
+
+
+def _loaded(pcie: Dict[str, Any]) -> Optional[bool]:
+    """Whether the link was read under load (NT-419): False when the final sample of any GPU is at P5 or deeper, True
+    when every GPU's final sample is at P0-P4, None when the link was not read or a P-state is missing."""
+    rows = pcie.get("gpus") if pcie.get("status") == "ok" else None
+    if not rows:
+        return None
+    if any(_idle(r) for r in rows):
+        return False
+    if any(r.get("pstate") is None for r in rows):
+        return None
+    return True
 
 
 def _quantile(values: Sequence[float], q: float) -> float:
@@ -255,10 +279,11 @@ def _log(rec: Dict[str, Any]) -> None:
     try:
         g = (rec.get("pcie") or {}).get("gpus") or [{}]
         g = g[0]
-        log.info("GPU regime (%s): PCIe gen %s x%s (max gen %s x%s, %s, %s%% util) ; synced call %s us ; %.2f s",
+        log.info("GPU regime (%s): PCIe gen %s x%s (max gen %s x%s, %s, %s%% util) ; synced call %s us ; %.2f s%s",
                  rec.get("status"), g.get("link_gen"), g.get("link_width"), g.get("link_gen_max"),
                  g.get("link_width_max"), g.get("pstate"), g.get("utilization_gpu_pct"),
-                 (rec.get("synced_call") or {}).get("median_us"), rec.get("seconds", 0.0))
+                 (rec.get("synced_call") or {}).get("median_us"), rec.get("seconds", 0.0),
+                 f" ; NOT LOADED: {rec['reason']}" if rec.get("reason") else "")
     except Exception as exc:  # noqa: BLE001 - a log line never fails a run
         log.debug("GPU regime log line failed: %r", exc)
 
@@ -275,4 +300,7 @@ def describe(rec: Optional[Dict[str, Any]]) -> str:
             f"x{g.get('link_width_max')} at {g.get('pstate')}, {g.get('utilization_gpu_pct')}% util"
             if g else f"PCIe not read ({(rec.get('pcie') or {}).get('error')})")
     lat = (rec.get("synced_call") or {}).get("median_us")
-    return f"{status}: {link}; synced call {lat if lat is not None else 'not read'} us"
+    line = f"{status}: {link}; synced call {lat if lat is not None else 'not read'} us"
+    if rec.get("loaded") is False:
+        line = f"{status}: NOT LOADED, the GPU was idle at the final sample (an idle reading, not the regime); "                + line[len(status) + 2:]
+    return line

@@ -1,0 +1,77 @@
+HEAD before commit: 258604143a0d826a0c9cdc698f6ebdbb87a6fd75 (plus the uncommitted repair: regime_link, _log reason)
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 12%]
+........................................................................ [ 24%]
+........................................................................ [ 36%]
+........................................................................ [ 48%]
+........................................................................ [ 61%]
+........................................................................ [ 73%]
+........................................................................ [ 85%]
+........................................................................ [ 97%]
+.............                                                            [100%]
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+tests/test_lr_range.py: 944 warnings
+tests/test_stability_harness.py: 40 warnings
+tests/test_nt033_baselines.py: 96 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\random.py:370: DeprecationWarning: non-integer arguments to randrange() have been deprecated since Python 3.10 and will be removed in a subsequent version
+    return self.randrange(a, b+1)
+
+tests/test_stability_harness.py: 62 warnings
+  D:\Разобрать\nt\nt_419\src\neural_trade\evaluation\baselines.py:232: RuntimeWarning: overflow encountered in exp
+    var["har"][h] = (self.har_k[h] * np.sqrt(np.exp(X @ self.har_beta[h])) * lc / scale) ** 2
+
+tests/test_stability_harness.py: 186 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\numpy\core\_methods.py:278: RuntimeWarning: invalid value encountered in subtract
+    return um.subtract(
+
+tests/test_stability_harness.py: 124 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\numpy\core\_methods.py:233: RuntimeWarning: invalid value encountered in subtract
+    x = asanyarray(arr - arrmean)
+
+tests/test_control_panel_repair2.py::test_a_real_zero_beta_cell_shows_n_a_for_every_constant_statistic
+  D:\Разобрать\nt\nt_419\src\neural_trade\notebook\panel_compare.py:520: FutureWarning: DataFrame.applymap has been deprecated. Use DataFrame.map instead.
+    return df.applymap(cell).to_html(max_rows=None, classes="nt-scores")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 8 durations =============================
+106.98s call     tests/test_control_panel_repair2.py::test_a_cli_sweep_resumes_in_the_panel_from_notebooks_without_retraining[quick]
+105.04s call     tests/test_control_panel_repair2.py::test_a_panel_sweep_from_notebooks_resumes_in_the_cli_without_retraining[quick]
+53.26s call     tests/test_lr_range.py::test_the_evaluation_changes_no_training_state_and_equals_an_independent_forward_pass[eager]
+33.15s call     tests/test_lr_range.py::test_a_guard_zeroed_step_moves_only_the_guard_counter_and_the_frozen_sweep_keeps_its_curve_s_status
+30.80s call     tests/test_lr_range.py::test_the_command_writes_its_run_directory_and_both_sweeps_start_from_one_state
+28.32s call     tests/test_lr_range.py::test_the_command_under_the_eval_curve[configured]
+27.35s call     tests/test_lr_range.py::test_the_command_under_the_eval_curve[frozen]
+27.08s call     tests/test_sweep.py::test_the_winner_and_the_rerun_order_follow_the_dev_seed_mean_not_the_test_column_nor_one_seed
+589 passed, 1458 warnings in 328.86s (0:05:28)
+changed files: 19 (against origin/remediation/plan)
+note: changes outside src/tests that may matter (scripts, configs): scripts/notebooks/render.py
+  tests/test_atomic_write.py
+  tests/test_control_panel_repair2.py
+  tests/test_docs_guides.py
+  tests/test_edge_screenshot.py
+  tests/test_experiment_engine.py
+  tests/test_gpu_regime.py
+  tests/test_leaderboard.py
+  tests/test_live_panel.py
+  tests/test_live_panel_nt342.py
+  tests/test_lr_range.py
+  tests/test_nt033_baselines.py
+  tests/test_nt179_scenario_board.py
+  tests/test_parallel_gpu_nt422.py
+  tests/test_parallel_gpu_nt424.py
+  tests/test_parallel_gpu_nt425.py
+  tests/test_preflight_lr_band.py
+  tests/test_stability_harness.py
+  tests/test_sweep.py
+18 test file(s) selected

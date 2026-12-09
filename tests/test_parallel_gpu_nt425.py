@@ -203,6 +203,30 @@ def test_regime_link_reads_the_link_state_or_none():
     assert regime_link({"pcie": {"status": "ok", "gpus": [{"link_gen": None, "link_width": 16}]}}) is None
 
 
+def test_a_link_read_while_the_card_idled_matches_no_regime():
+    """NT-419: ``loaded: false`` (the final sample at P5 or deeper) gives no link; ``loaded`` missing or null, as in
+    records before NT-419, keeps the link."""
+    idle = dict(_regime(1, 8), loaded=False, status="partial", reason="idle (P8)")
+    assert regime_link(idle) is None
+    assert regime_link(dict(_regime(1, 8), loaded=None)) == (1, 8)
+    assert regime_link(_regime(1, 8)) == (1, 8)                          # no `loaded` field: an old record
+    assert regime_link(dict(_regime(4, 16), loaded=True)) == (4, 16)
+    # so pick_lone treats the idle reading's run as a run of unknown regime, never as "same" as a slow-regime cell
+    cands = [{"sec_per_step": 0.3, "run_id": "idle", "run_dir": "a", "link": regime_link(idle)},
+             {"sec_per_step": 0.2, "run_id": "fast", "run_dir": "b", "link": regime_link(_regime(4, 16))}]
+    got = pick_lone(cands, (1, 8))
+    assert got["run_id"] == "idle" and got["regime"] == "unknown" and got["baseline_link"] is None
+
+
+def test_run_link_of_a_stored_idle_reading_is_none(tmp_path):
+    d = tmp_path / "run"
+    d.mkdir()
+    _set_env(d, gpu_regime=dict(_regime(1, 8), loaded=False, status="partial"))
+    assert run_link(d) is None
+    _set_env(d, gpu_regime=_regime(1, 8))
+    assert run_link(d) == (1, 8)
+
+
 def test_pick_lone_prefers_the_same_link_state_else_says_unknown():
     cands = [{"sec_per_step": 0.3, "run_id": "new", "run_dir": "a", "link": (1, 8)},
              {"sec_per_step": 0.2, "run_id": "old", "run_dir": "b", "link": (4, 16)},

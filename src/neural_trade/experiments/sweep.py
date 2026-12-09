@@ -746,10 +746,12 @@ def run_parallel_cells(run_dir) -> Optional[int]:
 
 def regime_link(rec: Optional[Mapping[str, Any]]) -> Optional[Tuple[int, int]]:
     """The PCIe link state of a ``gpu_regime`` record (NT-416): (generation, width) of its first GPU under load, or
-    None when it was not read (a run before NT-416, no GPU, a failed reading)."""
+    None when it was not read (a run before NT-416, no GPU, a failed reading) or was read while the card idled
+    (``loaded: false``, NT-419: an idle link drops to gen 1 on any machine, so it says nothing about the regime and
+    matches none). A record without ``loaded`` (before NT-419) or with ``loaded: null`` is read as before."""
     try:
         pcie = (rec or {}).get("pcie") or {}
-        if pcie.get("status") != "ok":
+        if pcie.get("status") != "ok" or (rec or {}).get("loaded") is False:
             return None
         g = (pcie.get("gpus") or [{}])[0]
         gen, width = g.get("link_gen"), g.get("link_width")

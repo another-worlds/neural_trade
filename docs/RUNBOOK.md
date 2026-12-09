@@ -264,7 +264,9 @@ adds:
     read by one `nvidia-smi --query-gpu` sample while the process keeps the GPU busy with tiny synced calls; the same
     sample's `pstate`, `clocks_sm_mhz` and `utilization_gpu_pct` show whether the GPU was really under load (P0-P2).
     An idle first sample (P5 or higher) is read once more after more load (`readings: 2`, `first_reading`). The idle
-    link drops to gen 1 on any machine, so a gen 1 reading at P8 says nothing about the regime.
+    link drops to gen 1 on any machine, so a gen 1 reading at P8 says nothing about the regime. When the final sample
+    is still at P5 or deeper, the record says `loaded: false`, `status: partial` and a `reason`, and `describe()`
+    starts with `NOT LOADED` (NT-419); `loaded: true` means P0-P4, `null` that the link was not read.
   - `synced_call.median_us`: one tiny `tf.function` call read back with `.numpy()`, NT-415's probe call. NT-415
     measured 336 us in the slow regime (gen 1 x8); the fast regime's value is not measured yet.
   - Each part has `taken_utc` and `method`. `python -c "import json,sys; from neural_trade.utils.gpu_regime import
