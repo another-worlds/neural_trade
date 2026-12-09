@@ -451,14 +451,14 @@ changes).
 | [NT-424](#nt-424) | P2 | bug | implementer | done | The parallel-cell guards under a real default sweep: the lone-cell baseline, a searched BATCH_SIZE, today's reference cell memory, and the 1/N line (NT-422's QA) |
 | [NT-425](#nt-425) | P2 | bug | implementer | done | Sweep baselines: a resumed pre-NT-424 sweep's old trials read as lone, study drivers' parallel cells leave no mark, baselines across GPU regimes (NT-424's QA) |
 | [NT-426](#nt-426) | P2 | feature | implementer-maths | done | The `grad_share_*` detectors take an optional LR-clock gate `min_lr_sum` (default 0 = today), for NT-421's v6 |
-| [NT-427](#nt-427) | P2 | bug | implementer | todo | `leaderboard_fig.write_png` returns False on this machine: Edge's launcher exits before the headless browser writes the PNG, and the HTML is deleted under it |
+| [NT-427](#nt-427) | P2 | bug | implementer | in-progress | `leaderboard_fig.write_png` returns False on this machine: Edge's launcher exits before the headless browser writes the PNG, and the HTML is deleted under it |
 | [NT-428](#nt-428) | P3 | feature | implementer | todo | A GPU study's launch gate waits for any `pytest -n` run, targeted ones included: 83.5 of NT-417's 252 driver minutes idle |
 | [NT-429](#nt-429) | P3 | bug | implementer | todo | At the early-stopping epoch the output probe reads the restored best weights under the last epoch's label |
 | [NT-430](#nt-430) | P3 | docs | experimenter-maths | todo | The fold audit counts val and cal use: set A's val and cal blocks sit on the never-scored blocks B'(-1), B'(5)-B'(7) |
 | [NT-431](#nt-431) | P3 | bug | implementer | todo | `min_lr_sum` is validated at the first probed epoch, not when the thresholds file loads; `calibrate_monitor.py` cannot write it |
 | [NT-432](#nt-432) | P3 | research | experimenter | todo | One reference-cell launch raises the commit charge by about 26 GB, and a pair by about the same: find the source |
 | [NT-433](#nt-433) | P3 | test | implementer | todo | A test for `_execute`'s relaunch of an unmarked RUNNING trial; in-process N = 1 trials record the caller's `NT_PARALLEL_CELLS` |
-| [NT-419](#nt-419) | P2 | bug | implementer | todo | The GPU regime record says `ok` when both samples found the GPU idle: flag an unloaded reading, and check on the real GPU that the warm-up reaches P0-P2 |
+| [NT-419](#nt-419) | P2 | bug | implementer | in-progress | The GPU regime record says `ok` when both samples found the GPU idle: flag an unloaded reading, and check on the real GPU that the warm-up reaches P0-P2 |
 | [NT-420](#nt-420) | P3 | bug | implementer | todo | GPU regime record follow-ups: a warm-up failure aborts the link reading, `describe()` drops a top-level error, price-only cells pay the reading, a default bound at definition |
 | [NT-416](#nt-416) | P2 | infra | implementer | done | Record the machine's GPU regime with every GPU run: the PCIe link under load and a synced-call latency (NT-415) |
 | [NT-414](#nt-414) | P2 | bug | implementer-maths | done | The lr-range frozen check counts a metric's counter as a frozen variable: a sweep with a guard-zeroed step reads `frozen_moved` |
@@ -8188,7 +8188,7 @@ changes).
 
 **The GPU regime record says `ok` when both samples found the GPU idle: flag an unloaded reading, and check on the real GPU that the warm-up reaches P0-P2**
 
-- **status:** todo; **criterion 2 met** (2026-12-09, NT-424's measurement): three real runs
+- **status:** in-progress (2026-12-09 about 06:35: criterion 1 by `implementer` on `nt-419`, with NT-427); **criterion 2 met** (2026-12-09, NT-424's measurement): three real runs
   (`20261209T003311Z-c2aeef06-95df26da-nt424m_lone`, `20261209T004111Z-c2aeef06-95df26da-nt424m_pair1`, `_pair2`) record
   `status: ok`, P2 at the first sample (the 0.3 s warm-up lifts the card from P8), link gen 1 x8 (a loaded reading: the
   slow regime), cost 1.03 s for a lone cell and 1.85-1.86 s for two cells started together (mostly the first TF
@@ -8462,7 +8462,7 @@ changes).
 
 **`leaderboard_fig.write_png` returns False on this machine: Edge's launcher exits before the headless browser writes the PNG, and the HTML is deleted under it**
 
-- **status:** todo (filed 2026-12-09 by the lead, from NT-417's experimenter report, finding 2)
+- **status:** in-progress (2026-12-09 about 06:35): `implementer` on `nt-419` with NT-419 criterion 1 (worktree `D:/Разобрать/nt/nt_419`). Was: todo (filed 2026-12-09 by the lead, from NT-417's experimenter report, finding 2)
 - **priority / type / role:** P2 / bug / implementer; QA: `qa`
 - **area:** `src/neural_trade/visualization/leaderboard_fig.py` (`write_png`), `scripts/notebooks/render.py`, their tests
 - **depends on:** nothing
