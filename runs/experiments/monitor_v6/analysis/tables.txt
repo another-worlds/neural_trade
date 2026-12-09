@@ -1,0 +1,106 @@
+monitor_v6 analysis (v6 7d35a7685266..., commit 2bbd8084; HEAD 9b49d25e)
+
+Cells (launch order): id | healthy | live check | v6 grad_share fires | v5 grad_share fires | epochs | wall s
+  PC:B:-10     | None | verified (5 lines) | low True, high False | low True, high False | 4 | 480
+  S1:A:-6      | True | verified (0 lines) | low False, high False | low False, high False | 8 | 855
+  S2:A:-10     | True | verified (0 lines) | low False, high False | low True, high False | 10 | 675
+  H1:H2:-10    | True | verified (0 lines) | low False, high False | low False, high False | 8 | 585
+  H2:H2:-7     | True | verified (0 lines) | low False, high False | low False, high False | 9 | 600
+  H3:B':-9     | True | verified (0 lines) | low False, high False | low False, high False | 8 | 525
+  H4:A:-5      | True | verified (0 lines) | low False, high False | low False, high False | 8 | 600
+  S3:A:-3      | True | verified (0 lines) | low False, high False | low False, high False | 8 | 810
+  S4:A:-8      | True | verified (0 lines) | low False, high False | low True, high False | 9 | 615
+  H5:B:-9      | True | verified (0 lines) | low False, high False | low False, high False | 8 | 600
+  H6:H2:-6     | True | verified (0 lines) | low False, high False | low False, high False | 8 | 540
+  H7:B':-8     | True | verified (0 lines) | low False, high False | low False, high False | 8 | 555
+  H8:B:-3      | True | verified (0 lines) | low False, high False | low False, high False | 8 | 570
+  H9:B':-10    | True | verified (0 lines) | low False, high False | low False, high False | 9 | 585
+  H10:B':-7    | True | verified (0 lines) | low False, high False | low False, high False | 8 | 540
+  H11:B:-8     | True | verified (2 lines) | low False, high False | low False, high False | 8 | 540
+
+PC (analysis 4):
+  PC:B:-10: pass True; live grad_share_low (epoch, step, value) [(4, 172, 5.46117516933009e-05)]; v5 replayed on the PC fires at indices [1, 2, 3]; the twin under v5 at [1, 2]
+
+Stress (analysis 5): v6 fires; v5 (replayed) fires with index and clock
+  S1 A:-6 pe10: healthy True []; v6 {'grad_share_low': False, 'grad_share_high': False}; v5 low []; v5 high []
+  S2 A:-10 lr: healthy True []; v6 {'grad_share_low': False, 'grad_share_high': False}; v5 low [(1, 0.0215, 0.003498)]; v5 high []
+  S3 A:-3 pe10: healthy True []; v6 {'grad_share_low': False, 'grad_share_high': False}; v5 low []; v5 high []
+  S4 A:-8 lr: healthy True []; v6 {'grad_share_low': False, 'grad_share_high': False}; v5 low [(1, 0.0215, 0.003501)]; v5 high []
+  S1 matched clocks (step: epoch-mean dir share, mean probe clock; twin step: twin share, twin clock; ratio; LR halved):
+    50: 0.013341622427105904 (epoch 1, 4 probes, clock 0.06500000308733433) | twin 50: 0.00719236396253109 (clock 0.050000002374872565) | ratio 1.8549704237173792 (c^2 model 1.74, steps model None) | halved False
+    100: 0.032440077513456345 (epoch 2, 4 probes, clock 0.10500000498723239) | twin 100: 0.03134050965309143 (clock 0.10000000474974513) | ratio 1.0350845558204396 (c^2 model 1.115, steps model None) | halved False
+    150: 0.130859375 (epoch 3, 5 probes, clock 0.1500000071246177) | twin 150: 0.09803029894828796 (clock 0.1500000071246177) | ratio 1.3348870339468182 (c^2 model 1.008888888888889, steps model None) | halved False
+    200: 0.21128976345062256 (epoch 4, 4 probes, clock 0.195000009262003) | twin 200: 0.2388451248407364 (clock 0.20000000949949026) | ratio 0.8846308401375664 (c^2 model 0.95375, steps model None) | halved False
+    median epoch seconds from index 1: 62.13865780830383 against the twin's 38.25336694717407
+  S2 matched clocks (step: epoch-mean dir share, mean probe clock; twin step: twin share, twin clock; ratio; LR halved):
+    100: 0.00897578988224268 (epoch 2, 1 probes, clock 0.050000002374872565) | twin 50: 0.005888009909540415 (clock 0.050000002374872565) | ratio 1.524418270373339 (c^2 model 1.0, steps model 4.136447385226905) | halved False
+    200: 0.05734068900346756 (epoch 4, 1 probes, clock 0.10000000474974513) | twin 100: 0.024355443194508553 (clock 0.10000000474974513) | ratio 2.354327471913803 (c^2 model 1.0, steps model 8.135844357129152) | halved False
+    300: 0.1527305245399475 (epoch 6, 1 probes, clock 0.1500000071246177) | twin 150: 0.04978058859705925 (clock 0.1500000071246177) | ratio 3.0680738987680423 (c^2 model 1.0, steps model None) | halved False
+    400: 0.24927884340286255 (epoch 9, 1 probes, clock 0.17525000832392834) | twin 200: 0.198152095079422 (clock 0.20000000949949026) | ratio None (c^2 model None, steps model None) | halved True
+    median epoch seconds from index 1: 39.873125314712524 against the twin's 40.76075077056885
+  S3 matched clocks (step: epoch-mean dir share, mean probe clock; twin step: twin share, twin clock; ratio; LR halved):
+    50: 0.012539446353912354 (epoch 1, 4 probes, clock 0.06500000308733433) | twin 50: 0.003635681699961424 (clock 0.050000002374872565) | ratio 3.4489945459321705 (c^2 model 1.74, steps model None) | halved False
+    100: 0.03696037083864212 (epoch 2, 4 probes, clock 0.10500000498723239) | twin 100: 0.029291199520230293 (clock 0.10000000474974513) | ratio 1.2618251025573408 (c^2 model 1.115, steps model None) | halved False
+    150: 0.11267109960317612 (epoch 3, 5 probes, clock 0.1500000071246177) | twin 150: 0.13590210676193237 (clock 0.1500000071246177) | ratio 0.8290607282530846 (c^2 model 1.008888888888889, steps model None) | halved False
+    200: 0.18923887610435486 (epoch 4, 4 probes, clock 0.195000009262003) | twin 200: 0.29252588748931885 (clock 0.20000000949949026) | ratio 0.6469132620314318 (c^2 model 0.95375, steps model None) | halved False
+    median epoch seconds from index 1: 71.23865675926208 against the twin's 39.10523986816406
+  S4 matched clocks (step: epoch-mean dir share, mean probe clock; twin step: twin share, twin clock; ratio; LR halved):
+    100: 0.01814887672662735 (epoch 2, 1 probes, clock 0.050000002374872565) | twin 50: 0.01083743292838335 (clock 0.050000002374872565) | ratio 1.674647201653747 (c^2 model 1.0, steps model 5.276695393544767) | halved False
+    200: 0.054639119654893875 (epoch 4, 1 probes, clock 0.10000000474974513) | twin 100: 0.057185832411050797 (clock 0.10000000474974513) | ratio 0.9554660193131195 (c^2 model 1.0, steps model 3.830827574368734) | halved False
+    300: 0.21217645704746246 (epoch 6, 1 probes, clock 0.13950000662589446) | twin 150: 0.09461946785449982 (clock 0.1500000071246177) | ratio None (c^2 model None, steps model None) | halved True
+    400: None (epoch None, None probes, clock None) | twin 200: 0.21906906366348267 (clock 0.20000000949949026) | ratio None (c^2 model None, steps model None) | halved False
+    median epoch seconds from index 1: 39.31998157501221 against the twin's 36.71559953689575
+
+Held out (analysis 6):
+  healthy 11, unhealthy [], unverified []
+  v6 grad_share_low: y/m 0/11, p 1.0, CP95 [0.0, 0.2849141529181544], within budget, BetaBin(1,15) tail 1.0
+    H1:H2:-10: worst 0.061441 (dir, index 3, clock 0.1290)
+    H2:H2:-7: worst 0.09672 (dir, index 3, clock 0.1290)
+    H3:B':-9: worst 0.071652 (dir, index 3, clock 0.1290)
+    H4:A:-5: worst 0.11212 (dir, index 3, clock 0.1290)
+    H5:B:-9: worst 0.046512 (dir, index 3, clock 0.1290)
+    H6:H2:-6: worst 0.087761 (dir, index 3, clock 0.1290)
+    H7:B':-8: worst 0.06305 (dir, index 3, clock 0.1290)
+    H8:B:-3: worst 0.12183 (dir, index 3, clock 0.1290)
+    H9:B':-10: worst 0.078832 (point, index 5, clock 0.2150)
+    H10:B':-7: worst 0.10344 (dir, index 3, clock 0.1290)
+    H11:B:-8: worst 0.062469 (dir, index 3, clock 0.1290)
+  v5 grad_share_low (analysis 8): y/m 0/11, p 1.0, CP95 [0.0, 0.2849141529181544]; pooled with NT-356's 3: 0/14, p 1.0, CP95 [0.0, 0.23163576165011648]
+  v6 grad_share_high: y/m 0/11, p 1.0, CP95 [0.0, 0.2849141529181544], within budget, BetaBin(1,15) tail 1.0
+    H1:H2:-10: worst 0.30431 (point, index 4, clock 0.1720)
+    H2:H2:-7: worst 0.36664 (dir, index 8, clock 0.3010)
+    H3:B':-9: worst 0.30442 (nll, index 4, clock 0.1720)
+    H4:A:-5: worst 0.39607 (dir, index 5, clock 0.2150)
+    H5:B:-9: worst 0.36407 (point, index 3, clock 0.1290)
+    H6:H2:-6: worst 0.35563 (dir, index 6, clock 0.2365)
+    H7:B':-8: worst 0.33659 (point, index 4, clock 0.1720)
+    H8:B:-3: worst 0.33697 (point, index 3, clock 0.1290)
+    H9:B':-10: worst 0.37976 (nll, index 5, clock 0.2150)
+    H10:B':-7: worst 0.44279 (dir, index 6, clock 0.2365)
+    H11:B:-8: worst 0.46447 (point, index 3, clock 0.1290)
+  v5 grad_share_high (analysis 8): y/m 0/11, p 1.0, CP95 [0.0, 0.2849141529181544]; pooled with NT-356's 3: 0/14, p 1.0, CP95 [0.0, 0.23163576165011648]
+  other v6 detectors (fired/evaluated): loss_flat 0/11, loss_growth 0/11, oscillation_clipped 0/11, value_share_low 0/11, value_share_high 0/11, p_up_collapsed 0/11, p_up_constant 0/11, sigma_collapse 0/11, sigma_explode 0/11, gru_saturation 0/11, periods_at_bounds 0/11, lambda_at_clamp 0/11, gap_growth 1/11, val_far_below_baseline 1/11, loss_spike 0/11, divergence 0/11
+
+Weight scaling (analysis 7), 26 cells; pass True []
+  point: v6 low {'n': 26, 'median': 0.036975395626436335, 'min': 0.025697789629786905, 'max': 0.11803285913041955}; v6 high {'n': 26, 'median': 1.9330154113636273, 'min': 1.152991586090932, 'max': 2.734062167539873}; v5 low {'n': 26, 'median': 0.01472909754570521, 'min': 0.01063117356700924, 'max': 0.04263085801987067}; v5 high {'n': 26, 'median': 1.9330154113636273, 'min': 1.152991586090932, 'max': 2.5920962481843843}
+  dir: v6 low {'n': 26, 'median': 0.11227168092278011, 'min': 0.06123274210703997, 'max': 0.20706782049827316}; v6 high {'n': 26, 'median': 2.0517974482844625, 'min': 1.110784767267493, 'max': 3.9932053014437385}; v5 low {'n': 26, 'median': 0.39685826051653883, 'min': 0.1107560056516807, 'max': 0.9998118132890713}; v5 high {'n': 26, 'median': 2.0517974482844625, 'min': 1.110784767267493, 'max': 3.9932053014437385}
+  crps: v6 low {'n': 26, 'median': 0.05686738106018081, 'min': 0.03759287433430255, 'max': 0.08020541683615726}; v6 high {'n': 26, 'median': 3.499944240429582, 'min': 2.576231507969573, 'max': 4.578629372982534}; v5 low {'n': 26, 'median': 0.020846748242793076, 'min': 0.01458818802057471, 'max': 0.04160018529672702}; v5 high {'n': 26, 'median': 3.183047253062618, 'min': 2.576231507969573, 'max': 4.533111131173891}
+  nll: v6 low {'n': 26, 'median': 0.05187244731724325, 'min': 0.036391423943717596, 'max': 0.08392458972168132}; v6 high {'n': 26, 'median': 3.2823677319417843, 'min': 1.6258954059708497, 'max': 4.267307550272792}; v5 low {'n': 26, 'median': 0.01931709402577074, 'min': 0.013143777408385416, 'max': 0.03031170552979365}; v5 high {'n': 26, 'median': 2.8238082940646296, 'min': 1.1733247223612442, 'max': 4.267307550272792}
+
+GPU (analysis 9): occupancy 9680 s, sum of walls 9680 s, launches 16, statuses {'done': 16}; not launched ['H12:H1:-4', 'H13:H2:-9', 'H14:H1:-5', 'H15:H1:-7', 'H16:H1:-3', 'H17:H1:-9', "H18:B':-6", 'H19:H1:-8', 'H20:A:-4', 'H21:A:-7', 'H22:H1:-2']
+  PC:B:-10: ok: PCIe gen 1 x8 of gen 4 x16 at P2, 4% util; synced call 640.7 us
+  S1:A:-6: ok: PCIe gen 1 x8 of gen 4 x16 at P2, 14% util; synced call 532.6 us
+  S2:A:-10: ok: PCIe gen 1 x8 of gen 4 x16 at P2, 4% util; synced call 486.0 us
+  H1:H2:-10: ok: PCIe gen 1 x8 of gen 4 x16 at P2, 33% util; synced call 295.6 us
+  H2:H2:-7: ok: PCIe gen 1 x8 of gen 4 x16 at P2, 28% util; synced call 336.8 us
+  H3:B':-9: ok: PCIe gen 1 x8 of gen 4 x16 at P2, 4% util; synced call 493.9 us
+  H4:A:-5: ok: PCIe gen 1 x8 of gen 4 x16 at P2, 2% util; synced call 354.0 us
+  S3:A:-3: ok: PCIe gen 1 x8 of gen 4 x16 at P2, 6% util; synced call 425.7 us
+  S4:A:-8: ok: PCIe gen 1 x8 of gen 4 x16 at P2, 5% util; synced call 483.4 us
+  H5:B:-9: ok: PCIe gen 1 x8 of gen 4 x16 at P2, 2% util; synced call 831.2 us
+  H6:H2:-6: ok: PCIe gen 1 x8 of gen 4 x16 at P2, 23% util; synced call 384.7 us
+  H7:B':-8: ok: PCIe gen 1 x8 of gen 4 x16 at P2, 24% util; synced call 369.4 us
+  H8:B:-3: ok: PCIe gen 1 x8 of gen 4 x16 at P2, 4% util; synced call 650.6 us
+  H9:B':-10: ok: PCIe gen 1 x8 of gen 4 x16 at P2, 14% util; synced call 386.2 us
+  H10:B':-7: ok: PCIe gen 1 x8 of gen 4 x16 at P2, 17% util; synced call 311.6 us
+  H11:B:-8: ok: PCIe gen 1 x8 of gen 4 x16 at P2, 28% util; synced call 309.2 us
