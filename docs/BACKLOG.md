@@ -451,6 +451,8 @@ changes).
 | [NT-424](#nt-424) | P2 | bug | implementer | in-progress | The parallel-cell guards under a real default sweep: the lone-cell baseline, a searched BATCH_SIZE, today's reference cell memory, and the 1/N line (NT-422's QA) |
 | [NT-425](#nt-425) | P2 | bug | implementer | in-progress | Sweep baselines: a resumed pre-NT-424 sweep's old trials read as lone, study drivers' parallel cells leave no mark, baselines across GPU regimes (NT-424's QA) |
 | [NT-426](#nt-426) | P2 | feature | implementer-maths | in-progress | The `grad_share_*` detectors take an optional LR-clock gate `min_lr_sum` (default 0 = today), for NT-421's v6 |
+| [NT-427](#nt-427) | P2 | bug | implementer | todo | `leaderboard_fig.write_png` returns False on this machine: Edge's launcher exits before the headless browser writes the PNG, and the HTML is deleted under it |
+| [NT-428](#nt-428) | P3 | feature | implementer | todo | A GPU study's launch gate waits for any `pytest -n` run, targeted ones included: 83.5 of NT-417's 252 driver minutes idle |
 | [NT-419](#nt-419) | P2 | bug | implementer | todo | The GPU regime record says `ok` when both samples found the GPU idle: flag an unloaded reading, and check on the real GPU that the warm-up reaches P0-P2 |
 | [NT-420](#nt-420) | P3 | bug | implementer | todo | GPU regime record follow-ups: a warm-up failure aborts the link reading, `describe()` drops a top-level error, price-only cells pay the reading, a default bound at definition |
 | [NT-416](#nt-416) | P2 | infra | implementer | done | Record the machine's GPU regime with every GPU run: the PCIe link under load and a synced-call latency (NT-415) |
@@ -8119,7 +8121,15 @@ changes).
 
 **The timed layout serves epoch 1-3: does more training data or a capacity or regularisation change lift the forecast? (funnel stage 2)**
 
-- **status:** in-progress (2026-12-08 about 21:40): **the SPEC is committed alone** (`runs/experiments/nt417_overfit_s2/SPEC.md`,
+- **status:** in-progress (2026-12-09 05:30, D-087): **screened; neither arm passes.** `nt417_overfit_s2` on `nt-417`
+  (results 6f77f5af, REPORT f72d6750, written by the lead from `report_text.py`, which rebuilds it from the committed
+  files; the harness refused the experimenter's write). train90: d (h1 crpss_c) +0.0072 [-0.0026, +0.0171] on 7 folds,
+  stopped undecided; compact: +0.0022 [-0.0042, +0.0085] on 9 folds, not a lever at +0.010; train60 did not run (tail
+  rule). 18 cells one at a time, 167.9 of 180 cell-minutes, no failure; the driver 01:01-05:13, 83.5 min of it waiting
+  on the launch gate for `pytest -n` runs (NT-428). Exploratory: train90's direction g +0.0087 [+0.0030, +0.0144].
+  experimenter-maths about 381k tokens, about 5 h 16 min in all (the SPEC and the screen). qa-deep running.
+  Findings: NT-427 (`write_png` returns False here), NT-428. Keep `D:/Разобрать/nt/nt_exp_417` (the cells' weights).
+  Was: in-progress (2026-12-08 about 21:40): **the SPEC is committed alone** (`runs/experiments/nt417_overfit_s2/SPEC.md`,
   b776b820 on `nt-417`, sha256 cfdcc19e07561dc286b857cd3793b2472c4b65a965bbaf135940fa379b31ebd5; CPU inputs fa798aaa),
   accepted by the lead without a separate QA before GPU time, as for NT-404 and NT-408.
   - **The arms:** `train90` (3x the training data, 7 folds) and `compact` (no attention, mean pooling: 19.4% fewer
@@ -8403,6 +8413,45 @@ changes).
   4. No thresholds file and no default changes. A detail that differs from points 1-2 (the name, the Skip text) is
      reported, so NT-421 can commit an addendum before its calibration.
 - **source:** NT-421 SPEC (2026-12-09).
+
+### NT-427
+
+**`leaderboard_fig.write_png` returns False on this machine: Edge's launcher exits before the headless browser writes the PNG, and the HTML is deleted under it**
+
+- **status:** todo (filed 2026-12-09 by the lead, from NT-417's experimenter report, finding 2)
+- **priority / type / role:** P2 / bug / implementer; QA: `qa`
+- **area:** `src/neural_trade/visualization/leaderboard_fig.py` (`write_png`), `scripts/notebooks/render.py`, their tests
+- **depends on:** nothing
+- **why:** NT-417's `figure.py` found that `write_png` returns False every time here: the Edge launcher process returns
+  before the headless browser has written the PNG, so the function finds no file and deletes the HTML and the profile
+  while the browser still uses them. Its `render_png` workaround passes the same arguments and waits for the file.
+  `scripts/notebooks/render.py` checks right after the call in the same way, so the notebook routine's renders may fail
+  too (not tested).
+- **acceptance:**
+  1. `write_png` waits for the PNG (bounded, for example up to 30 s with the size stable), and deletes its temporary files
+     only after the browser has exited or the wait ended; it returns True when the file exists.
+  2. `render.py`'s browser call gets the same wait, or shares one helper with `write_png`.
+  3. A test with a stub browser that writes the file after the launcher returns; one real render on this machine, cited.
+- **source:** NT-417 (`runs/experiments/nt417_overfit_s2/figure.py` `render_png`, on `nt-417`).
+
+### NT-428
+
+**A GPU study's launch gate waits for any `pytest -n` run, targeted ones included: 83.5 of NT-417's 252 driver minutes idle**
+
+- **status:** todo (filed 2026-12-09 by the lead, from NT-417's experimenter report, finding 3)
+- **priority / type / role:** P3 / feature / implementer; lead-verified
+- **area:** the study drivers' machine gate (NT-417's `nt417_machine.py` is the model), RUNBOOK "GPU rules"
+- **depends on:** nothing
+- **why:** NT-417's driver waited 12 times, 83.5 minutes in all, and every wait was for a `pytest -n` process, none for
+  the commit charge. RUNBOOK's rule protects against a full suite beside a GPU cell (memory); a targeted run at `-n 2`
+  costs far less. D-087 asks for the GPU at the maximum.
+- **acceptance:**
+  1. A shared gate helper (for example in `experiments/gpu_parallel.py` or a script module) that the study drivers call:
+     it waits on the commit charge and C: free space, and on a pytest process only when it is a full suite (no test
+     path argument) or above a stated worker count.
+  2. RUNBOOK "GPU rules" says which test runs block a launch and why.
+  3. Tests with stubbed process lists.
+- **source:** NT-417's `driver_log.txt` and `cells_wall.tsv` (`nt-417`).
 
 ## Done log
 
