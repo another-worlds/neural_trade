@@ -8387,7 +8387,7 @@ changes).
   `Sweep._prior_runs`: an unmarked logged trial takes the sweep's largest earlier `--parallel`, never 1; tier 1 833
   passed. **`qa` (Opus 5.5 medium, about 145k tokens, about 10 min) PASS on 8f7d2ae0**: its own repros through
   `Sweep.run()` (cases A-D), 2 own mutations (one caught only by QA's case D: NT-433), 96 targeted tests passed, ruff
-  clean; the full fast suite not run (gate closed by NT-421's training, 45-55.6 GB). Merged 114d83cd; the merged src,
+  clean; the full fast suite not run (gate closed by NT-421's training, 45-55.6 GB). Merged 114d83cd (CI green on 7423c5d2, run 48205438679); the merged src,
   tests and scripts equal 8f7d2ae0 (lead's suite skipped, D-060); CI covers the merged head. Follow-up NT-433.
   Was: in-progress (2026-12-09 about 03:25, D-087): `implementer` (NT-422's, resumed) on `nt-425` (worktree
   `D:/Разобрать/nt/nt_425`). Built (210k tokens in this resumed run, about 32 min): b2aeea03, a23346bf, logs 79ab95e1.
