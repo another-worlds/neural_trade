@@ -10,7 +10,7 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 
 - **Branch** `remediation/plan` (master untouched at 7002a71; D-054). **Working copy `D:/Разобрать/nt/neural_trade`**: the
   editable install points at the deleted `D:/nt` path, so every command sets `PYTHONPATH=<checkout>/src` (question A).
-- **CI:** green on 7423c5d2 (run 48205438679), with NT-425 merged; green on 832b0fc1 (run 48201044419), with NT-417, NT-426 and NT-424 merged; red on 217da5ab (run 48197793166: `test_hub_cards` did not know NT-417's card; fixed in 1a9b3cbb). Earlier: green on 7e0e85bd (run 47562309491), the session's last hub and records; green on 251409be (run 47560464633),
+- **CI:** green on f711bd86 (run 48208782642), with NT-419 and NT-427 merged; green on 7423c5d2 (run 48205438679), with NT-425 merged; green on 832b0fc1 (run 48201044419), with NT-417, NT-426 and NT-424 merged; red on 217da5ab (run 48197793166: `test_hub_cards` did not know NT-417's card; fixed in 1a9b3cbb). Earlier: green on 7e0e85bd (run 47562309491), the session's last hub and records; green on 251409be (run 47560464633),
   with NT-408 merged; the run on e704680e (the handoff's hub) was cancelled
   by that push. Green on 00cba27d (run 47552106217), with NT-404 and NT-414 merged; green on 53dbc7f7 (run 47531779827), the
   condensed STATUS and the hub; green on 7e0b4030 (run 47530260737);
@@ -142,7 +142,7 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
       3,282 MiB, allowed N 1 (a pair runs 1.9x slower in the slow regime). NT-419 criterion 2 met. Follow-up NT-432;
     - NT-425: **done** (`qa` PASS on 8f7d2ae0 after one repair round; merged 114d83cd; CI green on 7423c5d2, run 48205438679): sweep baselines skip unmarked
       parallel trials, the parallel mark, baselines by GPU regime. Follow-up NT-433;
-    - NT-419 (criterion 1) and NT-427: **done** (`qa` PASS on 7d80a96b; merged 87cfa612): an idle GPU reading is flagged
+    - NT-419 (criterion 1) and NT-427: **done** (`qa` PASS on 7d80a96b; merged 87cfa612; CI green on f711bd86, run 48208782642): an idle GPU reading is flagged
       and matches no regime; `write_png` and `render.py` wait for Edge's PNG (it returned False on this machine);
     - NT-421 on the GPU from 05:56 (`experimenter-maths`; v6 frozen 2bbd8084; one cell at a time; no launch after
       09:00, the driver resumable); ЕКБ and the Tashkent session told;

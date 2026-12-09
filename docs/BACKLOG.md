@@ -8193,7 +8193,7 @@ changes).
   (True in 1.95 s, nothing left behind), `render.py` imports its own checkout. Built by `implementer` (Opus 5.5
   medium, about 206k tokens, about 25 min; 25860414, 7d80a96b with the lead's addition: `sweep.regime_link` gives no
   link for a `loaded: False` record). The real render: `runs/impl_logs/nt-419/real_render/leaderboard.png`, True in
-  2.17 s; the old `write_png` False. Merged 87cfa612; the merged src, tests and scripts equal 7d80a96b (D-060); the
+  2.17 s; the old `write_png` False. Merged 87cfa612 (CI green on f711bd86, run 48208782642); the merged src, tests and scripts equal 7d80a96b (D-060); the
   full fast suite not run (gate closed by NT-421's training, 45.6 GB); CI covers the merged head. QA's P3: a
   cosmetic line break in `gpu_regime.py` near line 304 (not filed).
   **Criterion 2 met** (2026-12-09, NT-424's measurement): three real runs
@@ -8475,7 +8475,7 @@ changes).
   (True in 1.95 s, nothing left behind), `render.py` imports its own checkout. Built by `implementer` (Opus 5.5
   medium, about 206k tokens, about 25 min; 25860414, 7d80a96b with the lead's addition: `sweep.regime_link` gives no
   link for a `loaded: False` record). The real render: `runs/impl_logs/nt-419/real_render/leaderboard.png`, True in
-  2.17 s; the old `write_png` False. Merged 87cfa612; the merged src, tests and scripts equal 7d80a96b (D-060); the
+  2.17 s; the old `write_png` False. Merged 87cfa612 (CI green on f711bd86, run 48208782642); the merged src, tests and scripts equal 7d80a96b (D-060); the
   full fast suite not run (gate closed by NT-421's training, 45.6 GB); CI covers the merged head. QA's P3: a
   cosmetic line break in `gpu_regime.py` near line 304 (not filed).
   Was: in-progress (2026-12-09 about 06:35) on `nt-419`. Was: todo (filed 2026-12-09 by the lead, from NT-417's experimenter report, finding 2)
