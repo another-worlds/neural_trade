@@ -134,9 +134,9 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
     - NT-356: **done** (v5 frozen 79e19fc2, opt-in only; qa-deep PASS on 85c41547, every number recomputed; merged
       28e56bf6; CI green on ebda6f04, run 48141302360). Two cells in parallel over-fill the GPU
       on the Binance timed layout, so cells run one at a time (D-087 note; NT-422). Follow-up NT-421;
-    - NT-417: **screened, neither arm passes** (REPORT f72d6750 on `nt-417`): train90 +0.0072 [-0.0026, +0.0171], undecided;
+    - NT-417: **done, neither arm passes** (REPORT f72d6750 on `nt-417`): train90 +0.0072 [-0.0026, +0.0171], undecided;
       compact +0.0022 [-0.0042, +0.0085], not a lever at +0.010; train60 not run. 167.9 of 180 cell-minutes. qa-deep
-      running (numpy only). Findings NT-427, NT-428;
+      done: qa-deep PASS on f72d6750, merged b351ab64. Findings NT-427, NT-428, NT-430;
     - NT-424 criterion 3 and NT-419 criterion 2 on the GPU from about 05:40 (`experimenter`, `nt-424m`, at most 30
       GPU-minutes); ЕКБ and the Tashkent session told;
     - NT-390 with NT-358: **done** (`qa` PASS on 11c9c47b; merged cbe7116b; CI green on df3e867d, run

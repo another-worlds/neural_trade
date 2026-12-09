@@ -443,7 +443,7 @@ changes).
 | [NT-411](#nt-411) | P2 | bug | implementer-maths | todo | The engine test's two trainings of one scenario differ under load: cause not found (NT-337 criterion 4) |
 | [NT-412](#nt-412) | P3 | polish | implementer-maths | todo | lr-range v3 follow-ups: an inactive field in the band identity, a frozen weight at -0.0, accumulators across sweeps (NT-407's report) |
 | [NT-415](#nt-415) | P1 | bug | experimenter | done | The Binance timed layout's epoch takes about 30-40% longer than on 2026-12-01: attribute it (D-018) |
-| [NT-417](#nt-417) | P2 | research | experimenter-maths | in-progress | The timed layout serves epoch 1-3: does more training data or a capacity or regularisation change lift the forecast? (funnel stage 2) |
+| [NT-417](#nt-417) | P2 | research | experimenter-maths | done | The timed layout serves epoch 1-3: does more training data or a capacity or regularisation change lift the forecast? (funnel stage 2) |
 | [NT-418](#nt-418) | P2 | bug | implementer-maths | todo | A stored CRPSS against `const_var` moves with the training block: comparisons across block lengths need a fixed reference |
 | [NT-421](#nt-421) | P2 | research | experimenter-maths | in-progress | `grad_share_low` on the default network measures how far the zero-initialised direction kernel has grown by step 50: judge it from a later probe, and widen v5's held-out set |
 | [NT-422](#nt-422) | P2 | infra | implementer | done | Parallel GPU cells: refuse or cap a pair whose TensorFlow pools exceed the card, and stop on a step-rate collapse, not only on error signatures |
@@ -454,6 +454,7 @@ changes).
 | [NT-427](#nt-427) | P2 | bug | implementer | todo | `leaderboard_fig.write_png` returns False on this machine: Edge's launcher exits before the headless browser writes the PNG, and the HTML is deleted under it |
 | [NT-428](#nt-428) | P3 | feature | implementer | todo | A GPU study's launch gate waits for any `pytest -n` run, targeted ones included: 83.5 of NT-417's 252 driver minutes idle |
 | [NT-429](#nt-429) | P3 | bug | implementer | todo | At the early-stopping epoch the output probe reads the restored best weights under the last epoch's label |
+| [NT-430](#nt-430) | P3 | docs | experimenter-maths | todo | The fold audit counts val and cal use: set A's val and cal blocks sit on the never-scored blocks B'(-1), B'(5)-B'(7) |
 | [NT-419](#nt-419) | P2 | bug | implementer | todo | The GPU regime record says `ok` when both samples found the GPU idle: flag an unloaded reading, and check on the real GPU that the warm-up reaches P0-P2 |
 | [NT-420](#nt-420) | P3 | bug | implementer | todo | GPU regime record follow-ups: a warm-up failure aborts the link reading, `describe()` drops a top-level error, price-only cells pay the reading, a default bound at definition |
 | [NT-416](#nt-416) | P2 | infra | implementer | done | Record the machine's GPU regime with every GPU run: the PCIe link under load and a synced-call latency (NT-415) |
@@ -8122,7 +8123,12 @@ changes).
 
 **The timed layout serves epoch 1-3: does more training data or a capacity or regularisation change lift the forecast? (funnel stage 2)**
 
-- **status:** in-progress (2026-12-09 05:30, D-087): **screened; neither arm passes.** `nt417_overfit_s2` on `nt-417`
+- **status:** done (2026-12-09 about 06:10): **qa-deep PASS on f72d6750** (about 229k tokens, about 6 min; numpy only;
+  `D:/Разобрать/nt/nt_qa/nt417/`): every decision number recomputed (d, g, the material line, const_var and AUC per
+  cell), the SPEC alone and before any GPU time, folds clear of the lockbox and the stage-3 blocks, the five deviations
+  acceptable. Merged b351ab64. QA's P3s: NT-430; the figure's median markers overlap the fold labels; the SPEC's
+  "src changed only in lr_range/preflight" is incomplete (the golden identity covers it). Was: in-progress (2026-12-09
+  05:30, D-087): **screened; neither arm passes.** `nt417_overfit_s2` on `nt-417`
   (results 6f77f5af, REPORT f72d6750, written by the lead from `report_text.py`, which rebuilds it from the committed
   files; the harness refused the experimenter's write). train90: d (h1 crpss_c) +0.0072 [-0.0026, +0.0171] on 7 folds,
   stopped undecided; compact: +0.0022 [-0.0042, +0.0085] on 9 folds, not a lever at +0.010; train60 did not run (tail
@@ -8477,6 +8483,24 @@ changes).
      an early stop.
   2. RUNBOOK's monitor section lists v4 and v5.
 - **source:** NT-426's implementer report (2026-12-09).
+
+### NT-430
+
+**The fold audit counts val and cal use: set A's val and cal blocks sit on the never-scored blocks B'(-1), B'(5)-B'(7)**
+
+- **status:** todo (filed 2026-12-09 by the lead, from qa-deep on NT-417)
+- **priority / type / role:** P3 / docs / experimenter-maths; lead-verified
+- **area:** the fold audit of nt107_nt395_s2 (the "never-scored" list), the next stage-3 SPEC
+- **depends on:** nothing
+- **why:** qa-deep on NT-417 found that set-A cells use never-scored blocks for validation and calibration: fold -2 (val
+  B'(6), cal B'(7)), fold -3 (val B'(5), cal B'(6)), fold -4 (cal B'(5)), fold -9 (val B'(-1)), fold -10 (cal B'(-1)).
+  No OOS block is affected, and the stored nt107 controls had the same overlap. Early stopping and the calibrators read
+  those bars, so whether a stage 3 may still score on them should be stated, not assumed.
+- **acceptance:**
+  1. The fold audit lists, per never-scored block, every study whose val or cal block used it.
+  2. A stated rule (with its reason) on whether val or cal use disqualifies a block for a stage 3's OOS scoring; the next
+     stage-3 SPEC cites it.
+- **source:** qa-deep on NT-417 (2026-12-09), backlog note 1.
 
 ## Done log
 
