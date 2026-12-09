@@ -13,6 +13,7 @@ of D-087):
 - **Branch** `remediation/plan` (master untouched at 7002a71; D-054). **Working copy `D:/Разобрать/nt/neural_trade`**: the
   editable install points at the deleted `D:/nt` path, so every command sets `PYTHONPATH=<checkout>/src` (question A).
 - **CI:**
+  - green on 0e8503ac (run 48233437484), the handoff head with NT-421 and NT-423 merged;
   - green on f711bd86 (run 48208782642), with NT-419 and NT-427 merged;
   - green on 7423c5d2 (run 48205438679), with NT-425;
   - green on 832b0fc1 (run 48201044419), with NT-417, NT-426 and NT-424;
