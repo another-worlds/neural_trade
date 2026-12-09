@@ -1,0 +1,5 @@
+05:13:38 commit 24.8 GB; C: 17.4 GB free; other pytest -n processes 0; ok
+05:14:38 commit 26.8 GB; C: 17.4 GB free; other pytest -n processes 0; ok
+gate open on two checks 60 s apart: starting the fast suite at -n 8
+fast suite exit code 1
+05:15:22 commit 27.1 GB; C: 17.4 GB free; other pytest -n processes 0 (CIM, the RUNBOOK measure); the first launch at 05:14:38 failed before pytest started: the gate script's subprocess resolved bash to WSL's bash.exe, which has no /bin/bash; re-launched from Git Bash
