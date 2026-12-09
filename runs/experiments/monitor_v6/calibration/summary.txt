@@ -1,0 +1,64 @@
+monitor_v6 calibration (SPEC b9e799e8, addendum 8b2315f7)
+
+(a) v5 regression on the 15 cells: 420 values, max relative difference 0 (tolerance 1e-12); differences 0.
+(c) cross-check with nt356_shares.json: 156 values, max relative difference 0 (tolerance 1e-09); mismatches 0; judged epochs equal the JSON code's on every cell.
+v6 sha256 (LF): 7d35a7685266ae1bb95264a107bc96fada7e2544419156228b7fcbecc9eef622
+
+detector | W | k | order statistic | bound | binds | threshold | stated budget | Beta 5%-95%
+grad_share_low | 15 | -1 | 0.0497806 | 0.01 | structural bound | 0.01 | 0.0625 | 0.0034-0.1810
+grad_share_high | 15 | -1 | 0.473757 | 0.5 | structural bound | 0.5 | 0.0625 | 0.0034-0.1810
+
+Per cell: judged epoch indices, worst judged value (term, index, clock), and v5's worst (ungated):
+  B:-10   grad_share_low  judged [3, 4, 5, 6] worst 0.053893 (dir, index 3, clock 0.1290); v5 0.012222
+  B:-10   grad_share_high judged [3, 4, 5, 6] worst 0.32724 (point, index 4, clock 0.1720); v5 0.32876
+  A:-6    grad_share_low  judged [3, 4, 5, 6] worst 0.09803 (dir, index 3, clock 0.1290); v5 0.0071924
+  A:-6    grad_share_high judged [3, 4, 5, 6] worst 0.37751 (point, index 3, clock 0.1290); v5 0.47308
+  B:-2    grad_share_low  judged [3, 4, 5, 6, 8] worst 0.087467 (dir, index 3, clock 0.1290); v5 0.005988
+  B:-2    grad_share_high judged [3, 4, 5, 6, 8] worst 0.42648 (dir, index 6, clock 0.2580); v5 0.42648
+  A:-8    grad_share_low  judged [3, 4, 5, 6] worst 0.094619 (dir, index 3, clock 0.1290); v5 0.010837
+  A:-8    grad_share_high judged [3, 4, 5, 6] worst 0.47376 (dir, index 6, clock 0.2365); v5 0.47376
+  B:-4    grad_share_low  judged [3, 4, 5, 6, 8] worst 0.061778 (dir, index 3, clock 0.1290); v5 0.0092126
+  B:-4    grad_share_high judged [3, 4, 5, 6, 8] worst 0.35713 (dir, index 8, clock 0.3010); v5 0.35713
+  A:-9    grad_share_low  judged [3, 4, 5, 6, 8] worst 0.11388 (dir, index 3, clock 0.1290); v5 0.009008
+  A:-9    grad_share_high judged [3, 4, 5, 6, 8] worst 0.35761 (dir, index 6, clock 0.2580); v5 0.35761
+  B:-5    grad_share_low  judged [3, 4, 5, 6] worst 0.085013 (dir, index 3, clock 0.1290); v5 0.012387
+  B:-5    grad_share_high judged [3, 4, 5, 6] worst 0.41423 (point, index 3, clock 0.1290); v5 0.41423
+  A:-3    grad_share_low  judged [3, 4, 5, 6] worst 0.12723 (crps, index 5, clock 0.2150); v5 0.0036357
+  A:-3    grad_share_high judged [3, 4, 5, 6] worst 0.36647 (dir, index 5, clock 0.2150); v5 0.36647
+  B:-7    grad_share_low  judged [3, 4, 5, 6] worst 0.10586 (dir, index 3, clock 0.1290); v5 0.013628
+  B:-7    grad_share_high judged [3, 4, 5, 6] worst 0.37135 (point, index 3, clock 0.1290); v5 0.37135
+  A:-10   grad_share_low  judged [3, 4, 5, 6] worst 0.049781 (dir, index 3, clock 0.1290); v5 0.005888
+  A:-10   grad_share_high judged [3, 4, 5, 6] worst 0.41168 (point, index 3, clock 0.1290); v5 0.41168
+  B:-6    grad_share_low  judged [3, 4, 5, 6] worst 0.053533 (dir, index 3, clock 0.1290); v5 0.0064249
+  B:-6    grad_share_high judged [3, 4, 5, 6] worst 0.41343 (point, index 3, clock 0.1290); v5 0.41343
+  A:-2    grad_share_low  judged [3, 4, 5, 6] worst 0.077921 (dir, index 3, clock 0.1290); v5 0.010094
+  A:-2    grad_share_high judged [3, 4, 5, 6] worst 0.36247 (point, index 3, clock 0.1290); v5 0.36247
+  H1:-10  grad_share_low  judged [3, 4, 5, 6] worst 0.050049 (dir, index 3, clock 0.1290); v5 0.0061772
+  H1:-10  grad_share_high judged [3, 4, 5, 6] worst 0.3275 (point, index 4, clock 0.1720); v5 0.3275
+  H1:-6   grad_share_low  judged [3, 4, 5, 6] worst 0.067056 (dir, index 3, clock 0.1290); v5 0.0083122
+  H1:-6   grad_share_high judged [3, 4, 5, 6] worst 0.32368 (nll, index 3, clock 0.1290); v5 0.32368
+  H2:-8   grad_share_low  judged [3, 4, 5, 6] worst 0.080212 (dir, index 3, clock 0.1290); v5 0.031889
+  H2:-8   grad_share_high judged [3, 4, 5, 6] worst 0.29982 (dir, index 6, clock 0.2365); v5 0.46012
+
+(f) In sample, v6 (soft replay): fired / evaluated cells per detector:
+  loss_flat: 0/15
+  loss_growth: 0/15
+  oscillation_clipped: 0/15
+  grad_share_low: 0/15
+  grad_share_high: 0/15
+  value_share_low: 0/15
+  value_share_high: 0/15
+  p_up_collapsed: 0/15
+  p_up_constant: 0/15
+  sigma_collapse: 0/15
+  sigma_explode: 0/15
+  gru_saturation: 0/15
+  periods_at_bounds: 0/15
+  lambda_at_clamp: 0/15
+  gap_growth: 1/15
+  val_far_below_baseline: 1/15
+  loss_spike: 0/15
+  divergence: 0/15
+
+Non-comment lines of v6 not in v5: ['version: 6', '    params: {"group": "trunk", "core_terms": ["point", "dir", "crps", "nll"], "min_lr_sum": 0.125}', '    layout_thresholds: {"binance_timed": 0.01}', '    params: {"group": "trunk", "min_lr_sum": 0.125}']
+wall: 5.7 s
