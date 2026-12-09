@@ -1,0 +1,31 @@
+git 5382841e5f0282a85b530b793f937508a0ece113
+arithmetic rewrite ON : 2245 nodes, AddN 6
+   AddN model_1/learnable_indicators/ArithmeticOptimizer/AddOpsRewrite_Leaf_1_add_195 inputs 2
+   AddN model_1/learnable_indicators/ArithmeticOptimizer/AddOpsRewrite_Leaf_1_add_197 inputs 2
+   AddN model_1/learnable_indicators/ArithmeticOptimizer/AddOpsRewrite_Leaf_1_add_199 inputs 2
+   AddN model_1/learnable_indicators/ArithmeticOptimizer/AddOpsRewrite_Leaf_1_add_113 inputs 2
+   AddN model_1/learnable_indicators/ArithmeticOptimizer/AddOpsRewrite_Leaf_1_add_117 inputs 2
+   AddN model_1/learnable_indicators/ArithmeticOptimizer/AddOpsRewrite_Leaf_1_add_121 inputs 2
+arithmetic rewrite OFF: 3866 nodes, AddN 0
+op counts that differ (ON - OFF):
+   Add                          on    18  off     0
+   AddN                         on     6  off     0
+   AddV2                        on   222  off   299
+   ConcatV2                     on    17  off    25
+   Const                        on   159  off  1493
+   Cumsum                       on     1  off     3
+   ExpandDims                   on    12  off    14
+   Greater                      on    16  off    25
+   Maximum                      on    34  off    52
+   Mean                         on     9  off    10
+   Minimum                      on    32  off    50
+   Mul                          on   365  off   401
+   RealDiv                      on    80  off    89
+   Relu                         on     3  off     7
+   SelectV2                     on    61  off    79
+   Sigmoid                      on    64  off    68
+   Square                       on     1  off     7
+   SquaredDifference            on     5  off     0
+   StridedSlice                 on   133  off   199
+   Sub                          on   164  off   200
+   Tanh                         on     8  off    10

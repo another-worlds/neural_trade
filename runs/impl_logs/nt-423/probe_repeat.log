@@ -1,0 +1,49 @@
+git 5382841e5f0282a85b530b793f937508a0ece113
+--- run 1 rewrite default
+TF 2.10.0 TF_ENABLE_ONEDNN_OPTS None TF_DETERMINISTIC_OPS 1 intra 0 inter 0
+same compiled probe                calls 10  max |diff| 9.133e-04  relative 1.707e-04  bit-identical False  outputs differing [0, 1, 2, 3, 4, 5, 6, 7, 8, 10]
+two probes built on one model      calls 2  max |diff| 6.783e-04  relative 1.268e-04  bit-identical False  outputs differing [0, 1, 2, 3, 4, 5, 6, 7, 8, 10]
+eager model(x, training=False)     calls 10  max |diff| 0.000e+00  relative 0.000e+00  bit-identical True  outputs differing []
+model.predict                      calls 10  max |diff| 1.273e-04  relative 2.379e-05  bit-identical False  outputs differing [0, 1, 2, 3, 4, 5, 6, 7, 8]
+--- run 1 rewrite config
+set_arithmetic_rewrite(cfg) -> False
+same compiled probe                calls 10  max |diff| 0.000e+00  relative 0.000e+00  bit-identical True  outputs differing []
+two probes built on one model      calls 2  max |diff| 0.000e+00  relative 0.000e+00  bit-identical True  outputs differing []
+eager model(x, training=False)     calls 10  max |diff| 0.000e+00  relative 0.000e+00  bit-identical True  outputs differing []
+model.predict                      calls 10  max |diff| 0.000e+00  relative 0.000e+00  bit-identical True  outputs differing []
+--- run 2 rewrite default
+TF 2.10.0 TF_ENABLE_ONEDNN_OPTS None TF_DETERMINISTIC_OPS 1 intra 0 inter 0
+same compiled probe                calls 10  max |diff| 1.192e-03  relative 2.084e-04  bit-identical False  outputs differing [0, 1, 2, 3, 4, 5, 6, 7, 8, 10]
+two probes built on one model      calls 2  max |diff| 6.462e-04  relative 1.130e-04  bit-identical False  outputs differing [0, 1, 2, 3, 4, 5, 6, 7, 8, 10]
+eager model(x, training=False)     calls 10  max |diff| 0.000e+00  relative 0.000e+00  bit-identical True  outputs differing []
+model.predict                      calls 10  max |diff| 8.988e-05  relative 1.571e-05  bit-identical False  outputs differing [0, 1, 2, 3, 4, 5, 6, 7, 8]
+--- run 2 rewrite config
+set_arithmetic_rewrite(cfg) -> False
+same compiled probe                calls 10  max |diff| 0.000e+00  relative 0.000e+00  bit-identical True  outputs differing []
+two probes built on one model      calls 2  max |diff| 0.000e+00  relative 0.000e+00  bit-identical True  outputs differing []
+eager model(x, training=False)     calls 10  max |diff| 0.000e+00  relative 0.000e+00  bit-identical True  outputs differing []
+model.predict                      calls 10  max |diff| 0.000e+00  relative 0.000e+00  bit-identical True  outputs differing []
+--- run 3 rewrite default
+TF 2.10.0 TF_ENABLE_ONEDNN_OPTS None TF_DETERMINISTIC_OPS 1 intra 0 inter 0
+same compiled probe                calls 10  max |diff| 1.272e-03  relative 2.349e-04  bit-identical False  outputs differing [0, 1, 2, 3, 4, 5, 6, 7, 8, 10]
+two probes built on one model      calls 2  max |diff| 1.272e-03  relative 2.349e-04  bit-identical False  outputs differing [0, 1, 2, 3, 4, 5, 6, 7, 8, 10]
+eager model(x, training=False)     calls 10  max |diff| 0.000e+00  relative 0.000e+00  bit-identical True  outputs differing []
+model.predict                      calls 10  max |diff| 3.892e-05  relative 7.191e-06  bit-identical False  outputs differing [0, 1, 2, 3, 4, 5, 6, 7, 8]
+--- run 3 rewrite config
+set_arithmetic_rewrite(cfg) -> False
+same compiled probe                calls 10  max |diff| 0.000e+00  relative 0.000e+00  bit-identical True  outputs differing []
+two probes built on one model      calls 2  max |diff| 0.000e+00  relative 0.000e+00  bit-identical True  outputs differing []
+eager model(x, training=False)     calls 10  max |diff| 0.000e+00  relative 0.000e+00  bit-identical True  outputs differing []
+model.predict                      calls 10  max |diff| 0.000e+00  relative 0.000e+00  bit-identical True  outputs differing []
+--- run 4 rewrite default
+TF 2.10.0 TF_ENABLE_ONEDNN_OPTS None TF_DETERMINISTIC_OPS 1 intra 0 inter 0
+same compiled probe                calls 10  max |diff| 1.122e-03  relative 2.319e-04  bit-identical False  outputs differing [0, 1, 2, 3, 4, 5, 6, 7, 8, 10]
+two probes built on one model      calls 2  max |diff| 7.926e-04  relative 1.638e-04  bit-identical False  outputs differing [0, 1, 2, 3, 4, 5, 6, 7, 8, 10]
+eager model(x, training=False)     calls 10  max |diff| 0.000e+00  relative 0.000e+00  bit-identical True  outputs differing []
+model.predict                      calls 10  max |diff| 4.745e-05  relative 9.806e-06  bit-identical False  outputs differing [0, 1, 2, 3, 4, 5, 6, 7, 8]
+--- run 4 rewrite config
+set_arithmetic_rewrite(cfg) -> False
+same compiled probe                calls 10  max |diff| 0.000e+00  relative 0.000e+00  bit-identical True  outputs differing []
+two probes built on one model      calls 2  max |diff| 0.000e+00  relative 0.000e+00  bit-identical True  outputs differing []
+eager model(x, training=False)     calls 10  max |diff| 0.000e+00  relative 0.000e+00  bit-identical True  outputs differing []
+model.predict                      calls 10  max |diff| 0.000e+00  relative 0.000e+00  bit-identical True  outputs differing []

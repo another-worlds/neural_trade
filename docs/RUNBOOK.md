@@ -794,13 +794,24 @@ engine above (`scenario run`'s scoring is untouched; a change here never touches
     trial of the bundled 30-day CSV (`MAX_SEQUENCE_COUNT` 4500, 2 folds, batch 64, 2 epochs, `train_s` 30-59 s):
     6.0-6.3 s on a fresh trial or a group's first trial (the probe is built and traced), 3.2 s on a later trial of a
     reused-graph group (the probe is built once per group). It counts in `score_s`.
-  - The committed screens (`runs/screens/example_6h`, `l1_A_hyper` to `l1_E_maths`) ran before both rules, and their
-    rows record neither. All 976 rows have a finite history and no non-finite gradient step, and every spec set
-    `TRAIN_METRICS_EVERY: 1`, at which a masked CRPS step's NaN reaches the logged step mean and fails the trial through
-    `finite` (qa-deep on NT-385). The masked rule could add a failure only for a guard site whose NaN reaches no logged
-    value, and
-    the output checks are new; neither can be replayed from the stored rows. The stored verdicts stand as recorded; a
-    re-run under today's code applies both rules.
+    The checks follow the monitor's own off switches (NT-423): under `MONITOR_MODE: off` or a thresholds file with
+    `enabled: false` they do not run (no probe is built), `health.output_checks.skipped` says why, and the row's
+    `notes` repeat it; `MONITOR_MODE: soft` judges as `on`. With the rule on, a trained trial whose health carries no
+    `output_checks` record (a custom `trainer=`) is written into `notes` too, not passed silently. A note does not fail
+    the trial. On the CPU the probe's forward pass is bit-repeatable only with Grappler's arithmetic rewrite off, which
+    is how a trial of a multi-series input (the default OHLCV network) runs (`utils.seeding.set_arithmetic_rewrite`);
+    on a close-only input the rewrite is on and two passes on one input can differ by thread scheduling (up to 2e-4
+    relative on perturbed default weights, `runs/impl_logs/nt-423/probe_repeat.log`).
+  - The committed screens (`runs/screens/example_6h`, `l1_A_hyper` to `l1_E_maths`; committed in cb0a54d5 and
+    ce1e2edb, 2026-09-30 02:28 and 08:37) ran before both rules, and also before NT-036's mask counters (7fdec340,
+    2026-09-30 23:04). On their code every loss term that fed the total passed through a silent mask,
+    `tf.where(tf.math.is_finite(x), x, 0)` (`git show ce1e2edb:src/neural_trade/losses/functions.py`): a non-finite
+    term became 0 before it reached the step's total loss, and no counter recorded it. So their rows
+    cannot say whether any step was masked: `finite: true` and 0 non-finite gradient steps (all 976 rows) do not rule
+    a masked term out, whatever `TRAIN_METRICS_EVERY` was, and today's behaviour (a masked step counted per site, its
+    NaN reaching the logged step mean) does not apply to them. The output checks are new too. Neither rule can be
+    replayed from the stored rows: the stored verdicts stand as recorded, with that gap, and a re-run under today's
+    code applies both rules.
 - **Timing breakdown.** `load_s` (the data load, cached-or-not), `prep_s` (windowing, cached-or-not,
   plus the per-trial split/scale/normalise), `build_s` (`Models.build` + optimizers + compile only),
   `train_s` (`fit`), `score_s` (health + direction AUC + the output checks, NT-358) and `epoch_s` (a list of per-epoch

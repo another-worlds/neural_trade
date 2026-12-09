@@ -149,5 +149,12 @@ def test_the_preflight_changes_no_number_of_a_screen_trial(bars_csv, monkeypatch
     without = run_trial(trial, spec, {})
     for row in (with_pf, without):   # NT-358: the output checks' wall-clock seconds are a timing, not a number
         assert row["health"]["output_checks"].pop("seconds") > 0
+    # NT-423: the exact comparison holds because this (OHLCV) trial runs with Grappler's arithmetic rewrite off
+    # (utils.seeding.set_arithmetic_rewrite). With it on (a close-only input) the probe's forward pass is not
+    # bit-repeatable on the CPU: two calls on one input differed by up to 2e-4 relative, by thread scheduling
+    # (runs/impl_logs/nt-423/probe_repeat.log; tests/test_screen_output_checks_nt423.py pins the repeatable case).
+    # If the trial's input ever becomes close-only, this fails here instead of flaking below.
+    from neural_trade.utils.seeding import arithmetic_rewrite_active
+    assert len(trial.config.INPUT_SERIES) > 1 and arithmetic_rewrite_active() is False
     assert with_pf["health"] == without["health"]
     assert with_pf["direction_auc"] == without["direction_auc"]
