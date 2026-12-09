@@ -1,0 +1,153 @@
+{
+  "lambda_values_final": {
+    "lambda_point": 1.1788992881774902,
+    "lambda_extended_trend": 0.0,
+    "lambda_dir": 0.8524653911590576,
+    "lambda_vol": 0.10000000149011612,
+    "lambda_short": 1.4954562187194824,
+    "lambda_long": 0.7866045236587524,
+    "lambda_var": 0.34670203924179077,
+    "lambda_trend_outer": 1.0,
+    "lambda_dir_outer": 1.0,
+    "lambda_coherence_outer": 1.0,
+    "lambda_nll_outer": 1.0,
+    "lambda_crps": 0.814505934715271,
+    "lambda_soft_ece": 0.0,
+    "lambda_t_perp": 0.10000000149011612,
+    "lambda_casimir": 0.10000000149011612,
+    "lambda_hd": 0.10000000149011612,
+    "lambda_ife": 0.10000000149011612,
+    "lambda_vac_overflow": 0.10000000149011612,
+    "lambda_pnl": 0.0
+  },
+  "calibration_lambdas": {
+    "lambda_short": 1.4954561848138708,
+    "lambda_point": 1.1788993402940315,
+    "lambda_long": 0.7866045382250872,
+    "lambda_extended_trend": 0.0,
+    "lambda_dir": 0.8524653746452395,
+    "lambda_var": 0.3467020459197116,
+    "lambda_vol": 0.1,
+    "lambda_crps": 0.8145059153178538,
+    "lambda_soft_ece": 0.0,
+    "lambda_t_perp": 0.10000000149011612,
+    "lambda_casimir": 0.10000000149011612,
+    "lambda_hd": 0.10000000149011612,
+    "lambda_ife": 0.10000000149011612,
+    "ref_loss": 0.5887913597689476
+  },
+  "calibration_report": {
+    "h0": {
+      "coverage90": 0.9027086788280818,
+      "width90": 643.1247657567802,
+      "temperature": 999.9999999999998,
+      "target": 0.9,
+      "n": 7236
+    },
+    "h1": {
+      "coverage90": 0.90616362631288,
+      "width90": 781.4146147332143,
+      "temperature": 88.41008441792532,
+      "target": 0.9,
+      "n": 7236
+    },
+    "h2": {
+      "coverage90": 0.9134881149806523,
+      "width90": 915.7021298178558,
+      "temperature": 999.9999999999998,
+      "target": 0.9,
+      "n": 7236
+    }
+  },
+  "fold": {
+    "train": 30213,
+    "val": 2866,
+    "cal": 2866,
+    "test": 7236,
+    "gap": 80
+  },
+  "epochs_run": 4,
+  "weights_epoch": 4,
+  "weights_val_loss": 4.248172760009766,
+  "weights_source": "best validation epoch, restored after training (EarlyStopping did not stop the run: 4 epochs ran)",
+  "var_scale": 1.4249123334884644,
+  "weighted_direction_quantiles": {
+    "0.05": 0.49876687129191183,
+    "0.1": 0.4991359595598003,
+    "0.2": 0.49958027178663883,
+    "0.5": 0.5000032866463042,
+    "0.8": 0.5003486839747371,
+    "0.9": 0.5005734174487032,
+    "0.95": 0.5008037730188136
+  },
+  "format_version": 1,
+  "neural_trade_version": "0.3.0",
+  "pred_scale": 257.51813253642973,
+  "pred_mean": -1.0095569718884807,
+  "normalizer": {
+    "kind": "window_relative",
+    "scale": 257.51813253642973,
+    "input_series": [
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume"
+    ],
+    "vol_scale": 15.685949325561523,
+    "variance_context": {
+      "features": [
+        "log_rv_15",
+        "log_rv_60",
+        "log_rv_240",
+        "log_rv_1440",
+        "tod_sin",
+        "tod_cos",
+        "weekend"
+      ],
+      "rv_windows_bars": [
+        15,
+        60,
+        240,
+        1440
+      ],
+      "train_mean": [
+        -15.387325453591734,
+        -15.22841881228396,
+        -15.086203011160654,
+        -14.894585063699612,
+        -0.0006714974883390792,
+        -0.0005888874984618486,
+        0.28507596067917784
+      ],
+      "train_std": [
+        1.0835159603992668,
+        0.9648544889870044,
+        0.8576612888779167,
+        0.6075839809863494,
+        0.7070653160346833,
+        0.7071476800323905,
+        0.45145061448847495
+      ],
+      "n_missing_history": {
+        "train": 1381,
+        "val": 0,
+        "cal": 0,
+        "test": 0
+      }
+    }
+  },
+  "has_calibration": true,
+  "env": {
+    "python": "3.10.21",
+    "platform": "Windows-10-10.0.19045-SP0",
+    "numpy": "1.23.0",
+    "pandas": "2.3.3",
+    "sklearn": "1.7.2",
+    "git": "c2aeef06",
+    "host_sha1": "287b3e95955e",
+    "tensorflow": "2.10.0",
+    "cuda_build": "64_112",
+    "cudnn_build": "64_8"
+  }
+}

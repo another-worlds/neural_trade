@@ -1186,6 +1186,23 @@ learning-rate change (what an autopilot may do is STATUS question F).
     sensitivity on the reference layout is not shown.
   - **A new layout or a new detector calibration is a new file** (v4, ...): copy v3, keep its layouts, and add the
     layout's keys and thresholds from its healthy runs by the same rule. NT-356's v4 (`grad_share_*`) starts from v3.
+- **The LR-clock gate of `grad_share_low/high`** (NT-426, for NT-421's v6). Each takes an optional param `min_lr_sum`,
+  a summed learning rate. Absent or 0, as in every file up to v5, the detectors judge every probed epoch, as before.
+  - **The rule.** Above 0, an epoch is judged only when its LR clock is at least the param. The clock is the sum over
+    the earlier epoch rows of `lr_used` x `n_steps`: the main optimizer's summed learning rate before the epoch starts.
+    The detectors' own checks come first: no `probe_grad_share_*` gives skipped, and an epoch with no probe step is not
+    judged.
+  - **Why.** The zero-started deep direction kernel (`DIRECTION_DEEP_ZERO_INIT`) carries a near-zero gradient share
+    until the summed learning rate has grown it. An epoch index cannot say when that is over at another learning rate,
+    and the clock can. Evidence and the gate's value: NT-421's SPEC, "The gate item" (`runs/experiments/monitor_v6/`
+    on `nt-421`).
+  - **The keys.** The live epoch row carries both: `n_steps` from the monitor's own step count, and `lr_used` from
+    `trainer.LearningRateInEffect`, the first callback of every fit. If an earlier row lacks either (a monitor fed by a
+    loop without `LearningRateInEffect`), a gated detector records itself once as skipped and the detail names the key.
+    A malformed param (negative, not finite, a bool, not a number) raises `ValueError` when a detector first reads
+    it (the first epoch with a probe step), and that stops the run in every `MONITOR_MODE` but `off`.
+  - **Where it is set.** Only a new frozen file sets it. `tests/test_monitor_lr_clock_nt426.py` pins the rule. It also
+    shows that v1-v5, replayed on NT-356's 19 done cells, give the values and alarms they gave before the change.
 - **The cause of `val_far_below_baseline`** quotes the healthy levels of the file in use, both nats above the base-rate
   BCE: a typical epoch (the median over every evaluated epoch) and the median run's worst epoch. v1: +0.06 and +0.19
   (NT-327's 157 runs that evaluate it); v2: +0.03 and +0.29 (its 18 cells). They live in

@@ -1,0 +1,76 @@
+{
+ "study": "nt417_overfit_s2",
+ "item": "NT-417",
+ "seq": 6,
+ "stage": 2,
+ "verdict": "stopped",
+ "title": "Больше данных и меньшая сеть: отбор",
+ "reason": "Ни больше данных, ни меньшая сеть не улучшили прогноз разброса заметно сверх шума. Настройки сети не меняются.",
+ "report": "REPORT.md",
+ "results": "results.json",
+ "figure": "nt417_overfit_s2.png",
+ "arm": {
+  "name": "train90",
+  "ru": "сеть, обученная на втрое более длинном отрезке истории"
+ },
+ "benchmark": {
+  "name": "BH_train90",
+  "ru": "покупка и держание"
+ },
+ "lines": [
+  {
+   "cost_bps": 0,
+   "arm": {
+    "sharpe": [
+     "material.train90.sharpe_c0.point",
+     "material.train90.sharpe_c0.lo",
+     "material.train90.sharpe_c0.hi"
+    ],
+    "pnl": [
+     "material.train90.pnl_block_c0.mean",
+     "material.train90.pnl_block_c0.lo",
+     "material.train90.pnl_block_c0.hi"
+    ]
+   },
+   "benchmark": {
+    "sharpe": [
+     "material.BH_train90.sharpe_c0.point",
+     "material.BH_train90.sharpe_c0.lo",
+     "material.BH_train90.sharpe_c0.hi"
+    ],
+    "pnl": [
+     "material.BH_train90.pnl_block_c0.mean",
+     "material.BH_train90.pnl_block_c0.lo",
+     "material.BH_train90.pnl_block_c0.hi"
+    ]
+   }
+  },
+  {
+   "cost_bps": 10,
+   "arm": {
+    "sharpe": [
+     "material.train90.sharpe_c10.point",
+     "material.train90.sharpe_c10.lo",
+     "material.train90.sharpe_c10.hi"
+    ],
+    "pnl": [
+     "material.train90.pnl_block_c10.mean",
+     "material.train90.pnl_block_c10.lo",
+     "material.train90.pnl_block_c10.hi"
+    ]
+   },
+   "benchmark": {
+    "sharpe": [
+     "material.BH_train90.sharpe_c10.point",
+     "material.BH_train90.sharpe_c10.lo",
+     "material.BH_train90.sharpe_c10.hi"
+    ],
+    "pnl": [
+     "material.BH_train90.pnl_block_c10.mean",
+     "material.BH_train90.pnl_block_c10.lo",
+     "material.BH_train90.pnl_block_c10.hi"
+    ]
+   }
+  }
+ ]
+}

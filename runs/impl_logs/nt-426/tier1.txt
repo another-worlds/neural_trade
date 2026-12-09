@@ -1,0 +1,51 @@
+git rev-parse HEAD: 7db408c44c4da152746f8ebd7139064e1383ee8d
+command: C:/Users/Step/miniforge3/envs/nt/python scripts/test_changed.py --base f400f53e --run -n 2
+started: 2026-12-09 05:00:26
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 23%]
+........................................................................ [ 47%]
+........................................................................ [ 70%]
+........................................................................ [ 94%]
+..................                                                       [100%]
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+tests/test_monitor_mode.py: 288 warnings
+tests/test_monitor_layouts.py: 48 warnings
+tests/test_monitor_lr_clock_nt426.py: 48 warnings
+tests/test_preflight_run.py: 347 warnings
+tests/test_screen_masked_and_outputs.py: 66 warnings
+tests/test_training_monitor.py: 288 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\random.py:370: DeprecationWarning: non-integer arguments to randrange() have been deprecated since Python 3.10 and will be removed in a subsequent version
+    return self.randrange(a, b+1)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 8 durations =============================
+35.37s call     tests/test_monitor_lr_clock_nt426.py::test_the_live_row_carries_lr_used_and_n_steps_and_the_gate_judges_what_the_optimizers_clock_says
+29.83s call     tests/test_training_monitor.py::test_a_dead_loss_term_is_seen_in_a_real_probe_run
+19.02s call     tests/test_training_monitor.py::test_the_monitor_changes_no_number_of_the_run
+14.76s call     tests/test_monitor_mode.py::test_soft_the_same_diverging_run_records_the_alarm_and_finishes
+14.75s call     tests/test_monitor_mode.py::test_registry_monitor_off_builds_no_monitor
+14.52s call     tests/test_monitor_mode.py::test_registry_monitor_soft_records_the_alarm_and_does_not_stop
+14.08s call     tests/test_monitor_mode.py::test_on_a_diverging_run_is_stopped_and_records_the_mode
+13.07s call     tests/test_monitor_layouts.py::test_the_per_layout_rule_gives_the_files_layout_thresholds
+306 passed, 1088 warnings in 172.24s (0:02:52)
+changed files: 15 (against f400f53e)
+  tests/test_live_panel.py
+  tests/test_live_panel_repair.py
+  tests/test_monitor_layouts.py
+  tests/test_monitor_lr_clock_nt426.py
+  tests/test_monitor_mode.py
+  tests/test_monitor_thresholds.py
+  tests/test_preflight_run.py
+  tests/test_screen_masked_and_outputs.py
+  tests/test_training_monitor.py
+9 test file(s) selected
+finished: 2026-12-09 05:03:20; wall 174 s; exit code 0

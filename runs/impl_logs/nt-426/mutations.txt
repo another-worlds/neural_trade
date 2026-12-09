@@ -1,0 +1,236 @@
+git rev-parse HEAD: b91f68ca190d6bd580ef3bf3bf3a2b319056cf30
+monitor.py sha256 (unmutated, LF bytes as on disk): d0b9a502422286e67a3325c07ac50725bfb99ee4324e66c3f90fc9af2413a802
+tests: tests/test_monitor_lr_clock_nt426.py, -n 2; non-live = -k 'not live_row'; live = the live training test
+
+baseline (no mutation), non-live: rc 0: 47 passed, 3 warnings in 12.58s (14 s)
+
+[CAUGHT] gate_ignored: the gate never closes: _lr_gate returns True
+  non-live: rc 1: 36 failed, 11 passed, 3 warnings in 12.85s (14 s)
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[inf-lr_used-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[inf-lr_used-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[inf-n_steps-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[inf-n_steps-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[missing-lr_used-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[missing-lr_used-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[missing-n_steps-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[missing-n_steps-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[nan-lr_used-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[nan-lr_used-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[nan-n_steps-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[nan-n_steps-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[null-lr_used-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[null-lr_used-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[null-n_steps-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[null-n_steps-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[text-lr_used-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[text-lr_used-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[text-n_steps-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[text-n_steps-grad_share_low]
+    FAILED test_an_lr_halving_moves_the_first_judged_epoch_as_the_sum_says[grad_share_high]
+    FAILED test_an_lr_halving_moves_the_first_judged_epoch_as_the_sum_says[grad_share_low]
+    FAILED test_both_keys_missing_are_both_named[grad_share_high]
+    FAILED test_both_keys_missing_are_both_named[grad_share_low]
+    FAILED test_grad_share_low_reads_the_clock_before_its_core_terms
+    FAILED test_the_boundary_a_clock_equal_to_the_param_is_judged_and_the_next_float_below_is_not[grad_share_high]
+    FAILED test_the_boundary_a_clock_equal_to_the_param_is_judged_and_the_next_float_below_is_not[grad_share_low]
+    FAILED test_the_existing_checks_run_before_the_gate[grad_share_high]
+    FAILED test_the_existing_checks_run_before_the_gate[grad_share_low]
+    FAILED test_the_gate_on_nt356s_cells_gives_the_specs_expected_values
+    FAILED test_where_the_gate_opens_at_43_steps_per_epoch[0.00025-12-grad_share_high]
+    FAILED test_where_the_gate_opens_at_43_steps_per_epoch[0.00025-12-grad_share_low]
+    FAILED test_where_the_gate_opens_at_43_steps_per_epoch[0.0005-6-grad_share_high]
+    FAILED test_where_the_gate_opens_at_43_steps_per_epoch[0.0005-6-grad_share_low]
+    FAILED test_where_the_gate_opens_at_43_steps_per_epoch[0.001-3-grad_share_high]
+    FAILED test_where_the_gate_opens_at_43_steps_per_epoch[0.001-3-grad_share_low]
+  live: rc 1: 1 failed, 51 warnings in 39.46s (41 s)
+    FAILED test_the_live_row_carries_lr_used_and_n_steps_and_the_gate_judges_what_the_optimizers_clock_says
+
+[CAUGHT] clock_without_n_steps: the clock sums lr_used only, not lr_used x n_steps
+  non-live: rc 1: 11 failed, 36 passed, 3 warnings in 13.45s (15 s)
+    FAILED test_an_lr_halving_moves_the_first_judged_epoch_as_the_sum_says[grad_share_high]
+    FAILED test_an_lr_halving_moves_the_first_judged_epoch_as_the_sum_says[grad_share_low]
+    FAILED test_the_boundary_a_clock_equal_to_the_param_is_judged_and_the_next_float_below_is_not[grad_share_high]
+    FAILED test_the_boundary_a_clock_equal_to_the_param_is_judged_and_the_next_float_below_is_not[grad_share_low]
+    FAILED test_the_gate_on_nt356s_cells_gives_the_specs_expected_values
+    FAILED test_where_the_gate_opens_at_43_steps_per_epoch[0.00025-12-grad_share_high]
+    FAILED test_where_the_gate_opens_at_43_steps_per_epoch[0.00025-12-grad_share_low]
+    FAILED test_where_the_gate_opens_at_43_steps_per_epoch[0.0005-6-grad_share_high]
+    FAILED test_where_the_gate_opens_at_43_steps_per_epoch[0.0005-6-grad_share_low]
+    FAILED test_where_the_gate_opens_at_43_steps_per_epoch[0.001-3-grad_share_high]
+    FAILED test_where_the_gate_opens_at_43_steps_per_epoch[0.001-3-grad_share_low]
+  live: rc 1: 1 failed, 51 warnings in 40.35s (42 s)
+    FAILED test_the_live_row_carries_lr_used_and_n_steps_and_the_gate_judges_what_the_optimizers_clock_says
+
+[CAUGHT] clock_with_the_current_row: the clock sums over h (the evaluated row too), not h[:-1]
+  non-live: rc 1: 33 failed, 14 passed, 3 warnings in 13.00s (14 s)
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[inf-lr_used-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[inf-lr_used-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[inf-n_steps-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[inf-n_steps-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[missing-lr_used-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[missing-lr_used-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[missing-n_steps-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[missing-n_steps-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[nan-lr_used-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[nan-lr_used-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[nan-n_steps-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[nan-n_steps-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[null-lr_used-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[null-lr_used-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[null-n_steps-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[null-n_steps-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[text-lr_used-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[text-lr_used-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[text-n_steps-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[text-n_steps-grad_share_low]
+    FAILED test_an_lr_halving_moves_the_first_judged_epoch_as_the_sum_says[grad_share_high]
+    FAILED test_an_lr_halving_moves_the_first_judged_epoch_as_the_sum_says[grad_share_low]
+    FAILED test_the_boundary_a_clock_equal_to_the_param_is_judged_and_the_next_float_below_is_not[grad_share_high]
+    FAILED test_the_boundary_a_clock_equal_to_the_param_is_judged_and_the_next_float_below_is_not[grad_share_low]
+    FAILED test_the_existing_checks_run_before_the_gate[grad_share_high]
+    FAILED test_the_existing_checks_run_before_the_gate[grad_share_low]
+    FAILED test_the_gate_on_nt356s_cells_gives_the_specs_expected_values
+    FAILED test_where_the_gate_opens_at_43_steps_per_epoch[0.00025-12-grad_share_high]
+    FAILED test_where_the_gate_opens_at_43_steps_per_epoch[0.00025-12-grad_share_low]
+    FAILED test_where_the_gate_opens_at_43_steps_per_epoch[0.0005-6-grad_share_high]
+    FAILED test_where_the_gate_opens_at_43_steps_per_epoch[0.0005-6-grad_share_low]
+    FAILED test_where_the_gate_opens_at_43_steps_per_epoch[0.001-3-grad_share_high]
+    FAILED test_where_the_gate_opens_at_43_steps_per_epoch[0.001-3-grad_share_low]
+  live: rc 1: 1 failed, 51 warnings in 40.30s (41 s)
+    FAILED test_the_live_row_carries_lr_used_and_n_steps_and_the_gate_judges_what_the_optimizers_clock_says
+
+[CAUGHT] strict_comparison: the clock must exceed the gate: >= becomes >
+  non-live: rc 1: 2 failed, 45 passed, 3 warnings in 13.18s (14 s)
+    FAILED test_the_boundary_a_clock_equal_to_the_param_is_judged_and_the_next_float_below_is_not[grad_share_high]
+    FAILED test_the_boundary_a_clock_equal_to_the_param_is_judged_and_the_next_float_below_is_not[grad_share_low]
+
+[CAUGHT] current_lr_times_all_steps: the clock is the evaluated row's lr_used x the earlier steps (an LR change is lost)
+  non-live: rc 1: 15 failed, 32 passed, 3 warnings in 13.13s (14 s)
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[inf-lr_used-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[inf-lr_used-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[missing-lr_used-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[missing-lr_used-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[nan-lr_used-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[nan-lr_used-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[null-lr_used-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[null-lr_used-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[text-lr_used-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[text-lr_used-grad_share_low]
+    FAILED test_an_lr_halving_moves_the_first_judged_epoch_as_the_sum_says[grad_share_high]
+    FAILED test_an_lr_halving_moves_the_first_judged_epoch_as_the_sum_says[grad_share_low]
+    FAILED test_the_boundary_a_clock_equal_to_the_param_is_judged_and_the_next_float_below_is_not[grad_share_high]
+    FAILED test_the_boundary_a_clock_equal_to_the_param_is_judged_and_the_next_float_below_is_not[grad_share_low]
+    FAILED test_the_gate_on_nt356s_cells_gives_the_specs_expected_values
+
+[CAUGHT] missing_key_silent: an earlier row without the key gives None instead of a Skip
+  non-live: rc 1: 25 failed, 22 passed, 3 warnings in 13.10s (14 s)
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[inf-lr_used-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[inf-lr_used-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[inf-n_steps-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[inf-n_steps-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[missing-lr_used-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[missing-lr_used-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[missing-n_steps-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[missing-n_steps-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[nan-lr_used-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[nan-lr_used-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[nan-n_steps-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[nan-n_steps-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[null-lr_used-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[null-lr_used-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[null-n_steps-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[null-n_steps-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[text-lr_used-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[text-lr_used-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[text-n_steps-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[text-n_steps-grad_share_low]
+    FAILED test_both_keys_missing_are_both_named[grad_share_high]
+    FAILED test_both_keys_missing_are_both_named[grad_share_low]
+    FAILED test_grad_share_low_reads_the_clock_before_its_core_terms
+    FAILED test_the_existing_checks_run_before_the_gate[grad_share_high]
+    FAILED test_the_existing_checks_run_before_the_gate[grad_share_low]
+
+[CAUGHT] skip_text_without_the_key: the Skip does not name the key
+  non-live: rc 1: 22 failed, 25 passed, 3 warnings in 13.22s (14 s)
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[inf-lr_used-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[inf-lr_used-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[inf-n_steps-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[inf-n_steps-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[missing-lr_used-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[missing-lr_used-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[missing-n_steps-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[missing-n_steps-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[nan-lr_used-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[nan-lr_used-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[nan-n_steps-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[nan-n_steps-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[null-lr_used-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[null-lr_used-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[null-n_steps-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[null-n_steps-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[text-lr_used-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[text-lr_used-grad_share_low]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[text-n_steps-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[text-n_steps-grad_share_low]
+    FAILED test_both_keys_missing_are_both_named[grad_share_high]
+    FAILED test_both_keys_missing_are_both_named[grad_share_low]
+
+[CAUGHT] gate_before_the_probe_checks_high: grad_share_high reads the clock before its own probe checks
+  non-live: rc 1: 8 failed, 39 passed, 3 warnings in 13.83s (15 s)
+    FAILED test_a_malformed_gate_raises_where_it_is_read[-0.1]
+    FAILED test_a_malformed_gate_raises_where_it_is_read[True]
+    FAILED test_a_malformed_gate_raises_where_it_is_read[a]
+    FAILED test_a_malformed_gate_raises_where_it_is_read[bad5]
+    FAILED test_a_malformed_gate_raises_where_it_is_read[inf]
+    FAILED test_a_malformed_gate_raises_where_it_is_read[nan]
+    FAILED test_the_existing_checks_run_before_the_gate[grad_share_high]
+    FAILED test_the_param_absent_or_zero_is_todays_detector_whatever_the_rows_hold[grad_share_high]
+
+[CAUGHT] gate_after_the_core_terms_low: grad_share_low reads the clock after its core-terms check
+  non-live: rc 1: 1 failed, 46 passed, 3 warnings in 13.08s (14 s)
+    FAILED test_grad_share_low_reads_the_clock_before_its_core_terms
+
+[CAUGHT] gate_only_in_low: grad_share_high has no gate
+  non-live: rc 1: 24 failed, 23 passed, 3 warnings in 13.20s (14 s)
+    FAILED test_a_malformed_gate_raises_where_it_is_read[-0.1]
+    FAILED test_a_malformed_gate_raises_where_it_is_read[True]
+    FAILED test_a_malformed_gate_raises_where_it_is_read[a]
+    FAILED test_a_malformed_gate_raises_where_it_is_read[bad5]
+    FAILED test_a_malformed_gate_raises_where_it_is_read[inf]
+    FAILED test_a_malformed_gate_raises_where_it_is_read[nan]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[inf-lr_used-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[inf-n_steps-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[missing-lr_used-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[missing-n_steps-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[nan-lr_used-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[nan-n_steps-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[null-lr_used-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[null-n_steps-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[text-lr_used-grad_share_high]
+    FAILED test_an_earlier_row_without_a_finite_key_gives_one_skipped_line_naming_the_param_and_the_key[text-n_steps-grad_share_high]
+    FAILED test_an_lr_halving_moves_the_first_judged_epoch_as_the_sum_says[grad_share_high]
+    FAILED test_both_keys_missing_are_both_named[grad_share_high]
+    FAILED test_the_boundary_a_clock_equal_to_the_param_is_judged_and_the_next_float_below_is_not[grad_share_high]
+    FAILED test_the_existing_checks_run_before_the_gate[grad_share_high]
+    FAILED test_the_gate_on_nt356s_cells_gives_the_specs_expected_values
+    FAILED test_where_the_gate_opens_at_43_steps_per_epoch[0.00025-12-grad_share_high]
+    FAILED test_where_the_gate_opens_at_43_steps_per_epoch[0.0005-6-grad_share_high]
+    FAILED test_where_the_gate_opens_at_43_steps_per_epoch[0.001-3-grad_share_high]
+
+[CAUGHT] negative_gate_accepted: a negative min_lr_sum is read as 0 instead of raising
+  non-live: rc 1: 1 failed, 46 passed, 3 warnings in 13.03s (14 s)
+    FAILED test_a_malformed_gate_raises_where_it_is_read[-0.1]
+
+[CAUGHT] bool_gate_accepted: min_lr_sum: true is read as 1.0 instead of raising
+  non-live: rc 1: 1 failed, 46 passed, 3 warnings in 13.08s (14 s)
+    FAILED test_a_malformed_gate_raises_where_it_is_read[True]
+
+[CAUGHT] default_gate_not_0: an absent min_lr_sum means 0.125, not 0
+  non-live: rc 1: 5 failed, 42 passed, 3 warnings in 12.77s (14 s)
+    FAILED test_grad_share_low_reads_the_clock_before_its_core_terms
+    FAILED test_the_param_absent_or_zero_is_todays_detector_whatever_the_rows_hold[grad_share_high]
+    FAILED test_the_param_absent_or_zero_is_todays_detector_whatever_the_rows_hold[grad_share_low]
+    FAILED test_the_replay_reproduces_each_cells_live_alarms_file
+    FAILED test_v1_to_v5_replayed_on_nt356s_cells_give_the_values_and_alarms_recorded_before_the_gate
+
+13 of 13 mutations caught; monitor.py restored, sha256 d0b9a502422286e67a3325c07ac50725bfb99ee4324e66c3f90fc9af2413a802

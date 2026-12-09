@@ -1,0 +1,593 @@
+2026-12-09 05:41:09.731244: I tensorflow/core/platform/cpu_feature_guard.cc:193] This TensorFlow binary is optimized with oneAPI Deep Neural Network Library (oneDNN) to use the following CPU instructions in performance-critical operations:  AVX AVX2
+To enable them in other operations, rebuild TensorFlow with the appropriate compiler flags.
+2026-12-09 05:41:10.941295: W tensorflow/core/common_runtime/gpu/gpu_bfc_allocator.cc:42] Overriding orig_value setting because the TF_FORCE_GPU_ALLOW_GROWTH environment variable is set. Original config value was 0.
+2026-12-09 05:41:10.941469: I tensorflow/core/common_runtime/gpu/gpu_device.cc:1616] Created device /job:localhost/replica:0/task:0/device:GPU:0 with 9404 MB memory:  -> device: 0, name: NVIDIA GeForce RTX 4070 Ti, pci bus id: 0000:01:00.0, compute capability: 8.9
+2026-12-09 05:41:12.834470: I tensorflow/stream_executor/cuda/cuda_blas.cc:1614] TensorFloat-32 will be used for the matrix multiplication. This will only be logged once.
+GPU regime (ok): PCIe gen 1 x8 (max gen 4 x16, P2, 41% util) ; synced call 597.1 us ; 1.85 s
+run 20261209T004111Z-c2aeef06-95df26da-nt424m_pair2 -> D:\Разобрать\nt\nt_exp_424m\runs\experiments\gpu_measurements_v1\nt424m\cells\20261209T004111Z-c2aeef06-95df26da-nt424m_pair2
+Training on /physical_device:GPU:0
+Starting enhanced model training with extended trend features...
+Dataset length after cleaning: 43500
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-11-10 07:29:00+00:00
+Sequences with extended trends: (43421, 60), (43421, 3), Extended: (43421, 3)
+[INFO] Dataset Statistics:
+   Total sequences: 43421
+   Train sequences: 30213 (batches/epoch: 119)
+   Val sequences:   2866   Cal sequences: 2866   (purge gap: 80 sequences, fold 5)
+   Test sequences:  7236 (batches: 29)
+Variance context (NT-306): sequences with missing history per block {'train': 1381, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 8192 training windows (std 0.01977..351.4, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 30213 training windows (std 0.2691..1.958)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 21205 masked training windows (10456 up), |w| 0.1257, b -0.02685
+DIRECTION_SKIP_INIT logistic: h1 fitted on 22686 masked training windows (11231 up), |w| 0.1108, b -0.02076
+DIRECTION_SKIP_INIT logistic: h2 fitted on 23725 masked training windows (11756 up), |w| 0.08728, b -0.01767
+[calib] Warm-up forward passes over 6/119 batches (5% of epoch) to build the graph and layer losses before sampling...
+2026-12-09 05:41:29.747583: I tensorflow/stream_executor/cuda/cuda_dnn.cc:384] Loaded cuDNN version 8100
+2026-12-09 05:41:32.107032: E tensorflow/core/platform/windows/subprocess.cc:287] Call to CreateProcess failed. Error code: 2, command: '"ptxas.exe" "--version"'
+2026-12-09 05:41:32.107775: E tensorflow/core/platform/windows/subprocess.cc:287] Call to CreateProcess failed. Error code: 2, command: '"ptxas.exe" "--version"'
+2026-12-09 05:41:32.107794: W tensorflow/stream_executor/gpu/asm_compiler.cc:80] Couldn't get ptxas version string: INTERNAL: Couldn't invoke ptxas.exe --version
+2026-12-09 05:41:32.110486: E tensorflow/core/platform/windows/subprocess.cc:287] Call to CreateProcess failed. Error code: 2, command: '"ptxas.exe" "C:\Users\Step\AppData\Local\Temp\/tempfile-WS028-STP-2a10-20736-66228b8650c23" "-o" "C:\Users\Step\AppData\Local\Temp\/tempfile-WS028-STP-2a10-20736-66228b86513bc" "-arch=sm_89" "--warn-on-spills"'
+2026-12-09 05:41:32.110761: W tensorflow/stream_executor/gpu/redzone_allocator.cc:314] INTERNAL: Failed to launch ptxas
+Relying on driver to perform ptx compilation. 
+Modify $PATH to customize ptxas location.
+This message will be only logged once.
+[calib] Sampling loss magnitudes over 12/119 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.393720  1.0000 → 1.4955
+  λ_point        med=0.499442  1.0000 → 1.1789
+  λ_long         med=0.748523  1.0000 → 0.7866
+  λ_trend        med=0.536622  0.0000 → 0.0000
+  λ_dir          med=0.690692  1.0000 → 0.8525
+  λ_var          med=1.698263  1.0000 → 0.3467
+  λ_vol          med=0.474618  0.0000 → 0.1000
+  λ_crps         med=0.722882  1.0000 → 0.8145
+  λ_ece          med=0.035359  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=0.057974  0.1000 → 0.1000
+  λ_casimir      med=0.002789  0.1000 → 0.1000
+  λ_hd           med=1.165151  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.588791  d_global=1.0  warmup=6/119  sample=12/119  clamp=[0.1, 20.0]
+Training for 4 epochs...
+Training Progress:   0%|          | 0/4 [00:00<?, ?epoch/s]
+Epoch 1:   0%|          | 0/119 [00:00<?, ?batch/s][A
+Epoch 1:   1%|          | 1/119 [00:39<1:17:13, 39.26s/batch][A
+Epoch 1:   2%|▏         | 2/119 [00:40<32:31, 16.68s/batch]  [A
+Epoch 1:   3%|▎         | 3/119 [00:40<18:14,  9.44s/batch][A
+Epoch 1:   3%|▎         | 4/119 [00:41<11:34,  6.04s/batch][A
+Epoch 1:   4%|▍         | 5/119 [00:42<07:55,  4.17s/batch][A
+Epoch 1:   5%|▌         | 6/119 [00:43<05:43,  3.04s/batch][A
+Epoch 1:   6%|▌         | 7/119 [00:44<04:19,  2.32s/batch][A
+Epoch 1:   7%|▋         | 8/119 [00:45<03:25,  1.85s/batch][A
+Epoch 1:   8%|▊         | 9/119 [00:45<02:45,  1.50s/batch][A
+Epoch 1:   8%|▊         | 10/119 [00:46<02:18,  1.27s/batch][A
+Epoch 1:   9%|▉         | 11/119 [00:47<02:02,  1.13s/batch][A
+Epoch 1:  10%|█         | 12/119 [00:48<01:50,  1.04s/batch][A
+Epoch 1:  11%|█         | 13/119 [00:49<01:43,  1.02batch/s][A
+Epoch 1:  12%|█▏        | 14/119 [00:49<01:38,  1.06batch/s][A
+Epoch 1:  13%|█▎        | 15/119 [00:50<01:34,  1.11batch/s][A
+Epoch 1:  13%|█▎        | 16/119 [00:51<01:30,  1.14batch/s][A
+Epoch 1:  14%|█▍        | 17/119 [00:52<01:29,  1.14batch/s][A
+Epoch 1:  15%|█▌        | 18/119 [00:53<01:27,  1.15batch/s][A
+Epoch 1:  16%|█▌        | 19/119 [00:54<01:24,  1.19batch/s][A
+Epoch 1:  17%|█▋        | 20/119 [00:54<01:23,  1.19batch/s][A
+Epoch 1:  18%|█▊        | 21/119 [00:55<01:21,  1.20batch/s][A
+Epoch 1:  18%|█▊        | 22/119 [00:56<01:19,  1.21batch/s][A
+Epoch 1:  19%|█▉        | 23/119 [00:57<01:19,  1.21batch/s][A
+Epoch 1:  20%|██        | 24/119 [00:58<01:15,  1.25batch/s][A
+Epoch 1:  21%|██        | 25/119 [00:58<01:08,  1.37batch/s][A
+Epoch 1:  22%|██▏       | 26/119 [00:59<01:03,  1.47batch/s][A
+Epoch 1:  23%|██▎       | 27/119 [00:59<01:00,  1.53batch/s][A
+Epoch 1:  24%|██▎       | 28/119 [01:00<00:59,  1.53batch/s][A
+Epoch 1:  24%|██▍       | 29/119 [01:01<00:58,  1.54batch/s][A
+Epoch 1:  25%|██▌       | 30/119 [01:01<00:58,  1.53batch/s][A
+Epoch 1:  26%|██▌       | 31/119 [01:02<00:56,  1.55batch/s][A
+Epoch 1:  27%|██▋       | 32/119 [01:03<00:54,  1.60batch/s][A
+Epoch 1:  28%|██▊       | 33/119 [01:03<00:55,  1.54batch/s][A
+Epoch 1:  29%|██▊       | 34/119 [01:04<00:53,  1.60batch/s][A
+Epoch 1:  29%|██▉       | 35/119 [01:04<00:51,  1.64batch/s][A
+Epoch 1:  30%|███       | 36/119 [01:05<00:50,  1.64batch/s][A
+Epoch 1:  31%|███       | 37/119 [01:06<00:52,  1.56batch/s][A
+Epoch 1:  32%|███▏      | 38/119 [01:07<00:55,  1.45batch/s][A
+Epoch 1:  33%|███▎      | 39/119 [01:07<00:58,  1.36batch/s][A
+Epoch 1:  34%|███▎      | 40/119 [01:08<01:00,  1.30batch/s][A
+Epoch 1:  34%|███▍      | 41/119 [01:09<01:02,  1.25batch/s][A
+Epoch 1:  35%|███▌      | 42/119 [01:10<01:02,  1.24batch/s][A
+Epoch 1:  36%|███▌      | 43/119 [01:11<00:58,  1.29batch/s][A
+Epoch 1:  37%|███▋      | 44/119 [01:11<00:57,  1.29batch/s][A
+Epoch 1:  38%|███▊      | 45/119 [01:12<00:58,  1.26batch/s][A
+Epoch 1:  39%|███▊      | 46/119 [01:13<00:59,  1.23batch/s][A
+Epoch 1:  39%|███▉      | 47/119 [01:14<00:59,  1.21batch/s][A
+Epoch 1:  40%|████      | 48/119 [01:15<00:57,  1.23batch/s][A
+Epoch 1:  41%|████      | 49/119 [01:15<00:54,  1.29batch/s][A
+Epoch 1:  42%|████▏     | 50/119 [01:16<00:53,  1.28batch/s][A
+Epoch 1:  43%|████▎     | 51/119 [01:17<00:56,  1.21batch/s][A
+Epoch 1:  44%|████▎     | 52/119 [01:18<00:54,  1.24batch/s][A
+Epoch 1:  45%|████▍     | 53/119 [01:18<00:48,  1.36batch/s][A
+Epoch 1:  45%|████▌     | 54/119 [01:19<00:44,  1.45batch/s][A
+Epoch 1:  46%|████▌     | 55/119 [01:20<00:44,  1.45batch/s][A
+Epoch 1:  47%|████▋     | 56/119 [01:20<00:41,  1.51batch/s][A
+Epoch 1:  48%|████▊     | 57/119 [01:21<00:39,  1.58batch/s][A
+Epoch 1:  49%|████▊     | 58/119 [01:21<00:37,  1.62batch/s][A
+Epoch 1:  50%|████▉     | 59/119 [01:22<00:39,  1.53batch/s][A
+Epoch 1:  50%|█████     | 60/119 [01:23<00:40,  1.44batch/s][A
+Epoch 1:  51%|█████▏    | 61/119 [01:24<00:43,  1.34batch/s][A
+Epoch 1:  52%|█████▏    | 62/119 [01:25<00:42,  1.33batch/s][A
+Epoch 1:  53%|█████▎    | 63/119 [01:25<00:42,  1.32batch/s][A
+Epoch 1:  54%|█████▍    | 64/119 [01:26<00:42,  1.28batch/s][A
+Epoch 1:  55%|█████▍    | 65/119 [01:27<00:42,  1.27batch/s][A
+Epoch 1:  55%|█████▌    | 66/119 [01:28<00:42,  1.24batch/s][A
+Epoch 1:  56%|█████▋    | 67/119 [01:29<00:42,  1.21batch/s][A
+Epoch 1:  57%|█████▋    | 68/119 [01:30<00:42,  1.21batch/s][A
+Epoch 1:  58%|█████▊    | 69/119 [01:30<00:41,  1.20batch/s][A
+Epoch 1:  59%|█████▉    | 70/119 [01:31<00:39,  1.25batch/s][A
+Epoch 1:  60%|█████▉    | 71/119 [01:32<00:39,  1.21batch/s][A
+Epoch 1:  61%|██████    | 72/119 [01:33<00:38,  1.22batch/s][A
+Epoch 1:  61%|██████▏   | 73/119 [01:34<00:37,  1.23batch/s][A
+Epoch 1:  62%|██████▏   | 74/119 [01:34<00:34,  1.29batch/s][A
+Epoch 1:  63%|██████▎   | 75/119 [01:35<00:31,  1.40batch/s][A
+Epoch 1:  64%|██████▍   | 76/119 [01:36<00:29,  1.46batch/s][A
+Epoch 1:  65%|██████▍   | 77/119 [01:36<00:27,  1.51batch/s][A
+Epoch 1:  66%|██████▌   | 78/119 [01:37<00:29,  1.41batch/s][A
+Epoch 1:  66%|██████▋   | 79/119 [01:38<00:29,  1.36batch/s][A
+Epoch 1:  67%|██████▋   | 80/119 [01:39<00:29,  1.33batch/s][A
+Epoch 1:  68%|██████▊   | 81/119 [01:39<00:29,  1.30batch/s][A
+Epoch 1:  69%|██████▉   | 82/119 [01:40<00:29,  1.26batch/s][A
+Epoch 1:  70%|██████▉   | 83/119 [01:41<00:29,  1.24batch/s][A
+Epoch 1:  71%|███████   | 84/119 [01:42<00:28,  1.22batch/s][A
+Epoch 1:  71%|███████▏  | 85/119 [01:43<00:28,  1.21batch/s][A
+Epoch 1:  72%|███████▏  | 86/119 [01:43<00:24,  1.33batch/s][A
+Epoch 1:  73%|███████▎  | 87/119 [01:44<00:23,  1.39batch/s][A
+Epoch 1:  74%|███████▍  | 88/119 [01:45<00:21,  1.47batch/s][A
+Epoch 1:  75%|███████▍  | 89/119 [01:45<00:19,  1.53batch/s][A
+Epoch 1:  76%|███████▌  | 90/119 [01:46<00:19,  1.47batch/s][A
+Epoch 1:  76%|███████▋  | 91/119 [01:47<00:20,  1.38batch/s][A
+Epoch 1:  77%|███████▋  | 92/119 [01:48<00:20,  1.32batch/s][A
+Epoch 1:  78%|███████▊  | 93/119 [01:48<00:20,  1.26batch/s][A
+Epoch 1:  79%|███████▉  | 94/119 [01:49<00:19,  1.27batch/s][A
+Epoch 1:  80%|███████▉  | 95/119 [01:50<00:18,  1.28batch/s][A
+Epoch 1:  81%|████████  | 96/119 [01:51<00:17,  1.29batch/s][A
+Epoch 1:  82%|████████▏ | 97/119 [01:52<00:17,  1.27batch/s][A
+Epoch 1:  82%|████████▏ | 98/119 [01:52<00:17,  1.23batch/s][A
+Epoch 1:  83%|████████▎ | 99/119 [01:53<00:16,  1.21batch/s][A
+Epoch 1:  84%|████████▍ | 100/119 [01:54<00:15,  1.21batch/s][A
+Epoch 1:  85%|████████▍ | 101/119 [01:55<00:15,  1.17batch/s][A
+Epoch 1:  86%|████████▌ | 102/119 [01:56<00:14,  1.17batch/s][A
+Epoch 1:  87%|████████▋ | 103/119 [01:57<00:13,  1.17batch/s][A
+Epoch 1:  87%|████████▋ | 104/119 [01:58<00:12,  1.18batch/s][A
+Epoch 1:  88%|████████▊ | 105/119 [01:58<00:11,  1.18batch/s][A
+Epoch 1:  89%|████████▉ | 106/119 [01:59<00:10,  1.20batch/s][A
+Epoch 1:  90%|████████▉ | 107/119 [02:00<00:09,  1.24batch/s][A
+Epoch 1:  91%|█████████ | 108/119 [02:01<00:08,  1.25batch/s][A
+Epoch 1:  92%|█████████▏| 109/119 [02:02<00:08,  1.25batch/s][A
+Epoch 1:  92%|█████████▏| 110/119 [02:02<00:07,  1.22batch/s][A
+Epoch 1:  93%|█████████▎| 111/119 [02:03<00:06,  1.21batch/s][A
+Epoch 1:  94%|█████████▍| 112/119 [02:04<00:05,  1.21batch/s][A
+Epoch 1:  95%|█████████▍| 113/119 [02:05<00:04,  1.20batch/s][A
+Epoch 1:  96%|█████████▌| 114/119 [02:06<00:04,  1.19batch/s][A
+Epoch 1:  97%|█████████▋| 115/119 [02:07<00:03,  1.19batch/s][A
+Epoch 1:  97%|█████████▋| 116/119 [02:08<00:02,  1.17batch/s][A
+Epoch 1:  98%|█████████▊| 117/119 [02:08<00:01,  1.19batch/s][A
+Epoch 1:  99%|█████████▉| 118/119 [02:09<00:00,  1.40batch/s][A
+Epoch 1: 100%|██████████| 119/119 [02:11<00:00,  1.22s/batch][A
+                                                             [ATraining Progress:   0%|          | 0/4 [02:27<?, ?epoch/s, Time: 147.2s | loss=5.8809 val_loss=4.5891]Training Progress:  25%|██▌       | 1/4 [02:27<07:21, 147.19s/epoch, Time: 147.2s | loss=5.8809 val_loss=4.5891]Epoch 0: Indicator params logged to D:\Разобрать\nt\nt_exp_424m\runs\experiments\gpu_measurements_v1\nt424m\cells\20261209T004111Z-c2aeef06-95df26da-nt424m_pair2\indicator_params_history.csv
+
+Epoch 2:   0%|          | 0/119 [00:00<?, ?batch/s][A
+Epoch 2:   1%|          | 1/119 [00:00<01:49,  1.08batch/s][A
+Epoch 2:   2%|▏         | 2/119 [00:01<01:46,  1.10batch/s][A
+Epoch 2:   3%|▎         | 3/119 [00:02<01:39,  1.17batch/s][A
+Epoch 2:   3%|▎         | 4/119 [00:03<01:38,  1.17batch/s][A
+Epoch 2:   4%|▍         | 5/119 [00:04<01:36,  1.18batch/s][A
+Epoch 2:   5%|▌         | 6/119 [00:05<01:34,  1.19batch/s][A
+Epoch 2:   6%|▌         | 7/119 [00:05<01:34,  1.18batch/s][A
+Epoch 2:   7%|▋         | 8/119 [00:06<01:33,  1.19batch/s][A
+Epoch 2:   8%|▊         | 9/119 [00:07<01:31,  1.20batch/s][A
+Epoch 2:   8%|▊         | 10/119 [00:08<01:24,  1.29batch/s][A
+Epoch 2:   9%|▉         | 11/119 [00:08<01:17,  1.39batch/s][A
+Epoch 2:  10%|█         | 12/119 [00:09<01:14,  1.44batch/s][A
+Epoch 2:  11%|█         | 13/119 [00:10<01:17,  1.36batch/s][A
+Epoch 2:  12%|█▏        | 14/119 [00:11<01:21,  1.30batch/s][A
+Epoch 2:  13%|█▎        | 15/119 [00:12<01:22,  1.26batch/s][A
+Epoch 2:  13%|█▎        | 16/119 [00:12<01:23,  1.24batch/s][A
+Epoch 2:  14%|█▍        | 17/119 [00:13<01:22,  1.23batch/s][A
+Epoch 2:  15%|█▌        | 18/119 [00:14<01:23,  1.21batch/s][A
+Epoch 2:  16%|█▌        | 19/119 [00:15<01:20,  1.24batch/s][A
+Epoch 2:  17%|█▋        | 20/119 [00:15<01:12,  1.36batch/s][A
+Epoch 2:  18%|█▊        | 21/119 [00:16<01:09,  1.42batch/s][A
+Epoch 2:  18%|█▊        | 22/119 [00:17<01:09,  1.40batch/s][A
+Epoch 2:  19%|█▉        | 23/119 [00:17<01:04,  1.49batch/s][A
+Epoch 2:  20%|██        | 24/119 [00:18<01:00,  1.56batch/s][A
+Epoch 2:  21%|██        | 25/119 [00:19<00:59,  1.57batch/s][A
+Epoch 2:  22%|██▏       | 26/119 [00:19<01:00,  1.54batch/s][A
+Epoch 2:  23%|██▎       | 27/119 [00:20<01:00,  1.52batch/s][A
+Epoch 2:  24%|██▎       | 28/119 [00:21<01:01,  1.47batch/s][A
+Epoch 2:  24%|██▍       | 29/119 [00:21<00:59,  1.51batch/s][A
+Epoch 2:  25%|██▌       | 30/119 [00:22<00:56,  1.57batch/s][A
+Epoch 2:  26%|██▌       | 31/119 [00:22<00:55,  1.59batch/s][A
+Epoch 2:  27%|██▋       | 32/119 [00:23<00:55,  1.56batch/s][A
+Epoch 2:  28%|██▊       | 33/119 [00:24<00:53,  1.62batch/s][A
+Epoch 2:  29%|██▊       | 34/119 [00:24<00:51,  1.66batch/s][A
+Epoch 2:  29%|██▉       | 35/119 [00:25<00:50,  1.65batch/s][A
+Epoch 2:  30%|███       | 36/119 [00:25<00:49,  1.68batch/s][A
+Epoch 2:  31%|███       | 37/119 [00:26<00:48,  1.70batch/s][A
+Epoch 2:  32%|███▏      | 38/119 [00:27<00:48,  1.66batch/s][A
+Epoch 2:  33%|███▎      | 39/119 [00:27<00:49,  1.62batch/s][A
+Epoch 2:  34%|███▎      | 40/119 [00:28<00:49,  1.59batch/s][A
+Epoch 2:  34%|███▍      | 41/119 [00:29<00:49,  1.58batch/s][A
+Epoch 2:  35%|███▌      | 42/119 [00:29<00:51,  1.50batch/s][A
+Epoch 2:  36%|███▌      | 43/119 [00:30<00:48,  1.57batch/s][A
+Epoch 2:  37%|███▋      | 44/119 [00:31<00:48,  1.56batch/s][A
+Epoch 2:  38%|███▊      | 45/119 [00:31<00:49,  1.48batch/s][A
+Epoch 2:  39%|███▊      | 46/119 [00:32<00:52,  1.39batch/s][A
+Epoch 2:  39%|███▉      | 47/119 [00:33<00:53,  1.34batch/s][A
+Epoch 2:  40%|████      | 48/119 [00:34<00:54,  1.31batch/s][A
+Epoch 2:  41%|████      | 49/119 [00:35<00:55,  1.27batch/s][A
+Epoch 2:  42%|████▏     | 50/119 [00:35<00:55,  1.24batch/s][A
+Epoch 2:  43%|████▎     | 51/119 [00:36<00:56,  1.21batch/s][A
+Epoch 2:  44%|████▎     | 52/119 [00:37<00:52,  1.27batch/s][A
+Epoch 2:  45%|████▍     | 53/119 [00:38<00:51,  1.27batch/s][A
+Epoch 2:  45%|████▌     | 54/119 [00:39<00:51,  1.27batch/s][A
+Epoch 2:  46%|████▌     | 55/119 [00:39<00:51,  1.24batch/s][A
+Epoch 2:  47%|████▋     | 56/119 [00:40<00:47,  1.32batch/s][A
+Epoch 2:  48%|████▊     | 57/119 [00:41<00:47,  1.31batch/s][A
+Epoch 2:  49%|████▊     | 58/119 [00:42<00:48,  1.27batch/s][A
+Epoch 2:  50%|████▉     | 59/119 [00:43<00:48,  1.25batch/s][A
+Epoch 2:  50%|█████     | 60/119 [00:43<00:47,  1.24batch/s][A
+Epoch 2:  51%|█████▏    | 61/119 [00:44<00:47,  1.21batch/s][A
+Epoch 2:  52%|█████▏    | 62/119 [00:45<00:48,  1.17batch/s][A
+Epoch 2:  53%|█████▎    | 63/119 [00:46<00:47,  1.18batch/s][A
+Epoch 2:  54%|█████▍    | 64/119 [00:47<00:46,  1.17batch/s][A
+Epoch 2:  55%|█████▍    | 65/119 [00:48<00:46,  1.17batch/s][A
+Epoch 2:  55%|█████▌    | 66/119 [00:49<00:45,  1.17batch/s][A
+Epoch 2:  56%|█████▋    | 67/119 [00:49<00:44,  1.18batch/s][A
+Epoch 2:  57%|█████▋    | 68/119 [00:50<00:43,  1.18batch/s][A
+Epoch 2:  58%|█████▊    | 69/119 [00:51<00:42,  1.18batch/s][A
+Epoch 2:  59%|█████▉    | 70/119 [00:52<00:40,  1.21batch/s][A
+Epoch 2:  60%|█████▉    | 71/119 [00:53<00:38,  1.24batch/s][A
+Epoch 2:  61%|██████    | 72/119 [00:54<00:40,  1.17batch/s][A
+Epoch 2:  61%|██████▏   | 73/119 [00:54<00:39,  1.18batch/s][A
+Epoch 2:  62%|██████▏   | 74/119 [00:55<00:38,  1.18batch/s][A
+Epoch 2:  63%|██████▎   | 75/119 [00:56<00:37,  1.17batch/s][A
+Epoch 2:  64%|██████▍   | 76/119 [00:57<00:35,  1.21batch/s][A
+Epoch 2:  65%|██████▍   | 77/119 [00:58<00:34,  1.21batch/s][A
+Epoch 2:  66%|██████▌   | 78/119 [00:59<00:34,  1.19batch/s][A
+Epoch 2:  66%|██████▋   | 79/119 [00:59<00:33,  1.19batch/s][A
+Epoch 2:  67%|██████▋   | 80/119 [01:00<00:32,  1.19batch/s][A
+Epoch 2:  68%|██████▊   | 81/119 [01:01<00:31,  1.23batch/s][A
+Epoch 2:  69%|██████▉   | 82/119 [01:02<00:29,  1.24batch/s][A
+Epoch 2:  70%|██████▉   | 83/119 [01:02<00:27,  1.31batch/s][A
+Epoch 2:  71%|███████   | 84/119 [01:03<00:24,  1.40batch/s][A
+Epoch 2:  71%|███████▏  | 85/119 [01:04<00:22,  1.49batch/s][A
+Epoch 2:  72%|███████▏  | 86/119 [01:04<00:22,  1.47batch/s][A
+Epoch 2:  73%|███████▎  | 87/119 [01:05<00:20,  1.54batch/s][A
+Epoch 2:  74%|███████▍  | 88/119 [01:05<00:19,  1.60batch/s][A
+Epoch 2:  75%|███████▍  | 89/119 [01:06<00:18,  1.65batch/s][A
+Epoch 2:  76%|███████▌  | 90/119 [01:07<00:18,  1.60batch/s][A
+Epoch 2:  76%|███████▋  | 91/119 [01:07<00:18,  1.55batch/s][A
+Epoch 2:  77%|███████▋  | 92/119 [01:08<00:18,  1.47batch/s][A
+Epoch 2:  78%|███████▊  | 93/119 [01:09<00:16,  1.54batch/s][A
+Epoch 2:  79%|███████▉  | 94/119 [01:09<00:15,  1.60batch/s][A
+Epoch 2:  80%|███████▉  | 95/119 [01:10<00:15,  1.56batch/s][A
+Epoch 2:  81%|████████  | 96/119 [01:11<00:15,  1.46batch/s][A
+Epoch 2:  82%|████████▏ | 97/119 [01:12<00:15,  1.42batch/s][A
+Epoch 2:  82%|████████▏ | 98/119 [01:12<00:13,  1.50batch/s][A
+Epoch 2:  83%|████████▎ | 99/119 [01:13<00:12,  1.57batch/s][A
+Epoch 2:  84%|████████▍ | 100/119 [01:13<00:11,  1.62batch/s][A
+Epoch 2:  85%|████████▍ | 101/119 [01:14<00:10,  1.66batch/s][A
+Epoch 2:  86%|████████▌ | 102/119 [01:14<00:10,  1.64batch/s][A
+Epoch 2:  87%|████████▋ | 103/119 [01:15<00:09,  1.69batch/s][A
+Epoch 2:  87%|████████▋ | 104/119 [01:16<00:09,  1.55batch/s][A
+Epoch 2:  88%|████████▊ | 105/119 [01:16<00:08,  1.58batch/s][A
+Epoch 2:  89%|████████▉ | 106/119 [01:17<00:07,  1.64batch/s][A
+Epoch 2:  90%|████████▉ | 107/119 [01:17<00:07,  1.68batch/s][A
+Epoch 2:  91%|█████████ | 108/119 [01:18<00:06,  1.70batch/s][A
+Epoch 2:  92%|█████████▏| 109/119 [01:19<00:05,  1.72batch/s][A
+Epoch 2:  92%|█████████▏| 110/119 [01:19<00:05,  1.62batch/s][A
+Epoch 2:  93%|█████████▎| 111/119 [01:20<00:05,  1.57batch/s][A
+Epoch 2:  94%|█████████▍| 112/119 [01:21<00:04,  1.57batch/s][A
+Epoch 2:  95%|█████████▍| 113/119 [01:21<00:03,  1.61batch/s][A
+Epoch 2:  96%|█████████▌| 114/119 [01:22<00:03,  1.62batch/s][A
+Epoch 2:  97%|█████████▋| 115/119 [01:23<00:02,  1.54batch/s][A
+Epoch 2:  97%|█████████▋| 116/119 [01:23<00:01,  1.52batch/s][A
+Epoch 2:  98%|█████████▊| 117/119 [01:24<00:01,  1.66batch/s][A
+Epoch 2:  99%|█████████▉| 118/119 [01:24<00:00,  1.68batch/s][A
+Epoch 2: 100%|██████████| 119/119 [01:25<00:00,  1.67batch/s][A
+                                                             [ATraining Progress:  25%|██▌       | 1/4 [04:03<07:21, 147.19s/epoch, Time: 243.0s | loss=5.7598 val_loss=4.4280]Training Progress:  50%|█████     | 2/4 [04:03<03:53, 116.99s/epoch, Time: 243.0s | loss=5.7598 val_loss=4.4280]Epoch 1: Indicator params logged to D:\Разобрать\nt\nt_exp_424m\runs\experiments\gpu_measurements_v1\nt424m\cells\20261209T004111Z-c2aeef06-95df26da-nt424m_pair2\indicator_params_history.csv
+
+Epoch 3:   0%|          | 0/119 [00:00<?, ?batch/s][A
+Epoch 3:   1%|          | 1/119 [00:00<01:10,  1.67batch/s][A
+Epoch 3:   2%|▏         | 2/119 [00:01<01:08,  1.70batch/s][A
+Epoch 3:   3%|▎         | 3/119 [00:02<01:21,  1.43batch/s][A
+Epoch 3:   3%|▎         | 4/119 [00:02<01:21,  1.41batch/s][A
+Epoch 3:   4%|▍         | 5/119 [00:03<01:20,  1.42batch/s][A
+Epoch 3:   5%|▌         | 6/119 [00:04<01:18,  1.43batch/s][A
+Epoch 3:   6%|▌         | 7/119 [00:04<01:18,  1.43batch/s][A
+Epoch 3:   7%|▋         | 8/119 [00:05<01:14,  1.50batch/s][A
+Epoch 3:   8%|▊         | 9/119 [00:05<01:10,  1.57batch/s][A
+Epoch 3:   8%|▊         | 10/119 [00:06<01:08,  1.59batch/s][A
+Epoch 3:   9%|▉         | 11/119 [00:07<01:07,  1.60batch/s][A
+Epoch 3:  10%|█         | 12/119 [00:07<01:05,  1.64batch/s][A
+Epoch 3:  11%|█         | 13/119 [00:08<01:05,  1.62batch/s][A
+Epoch 3:  12%|█▏        | 14/119 [00:09<01:04,  1.63batch/s][A
+Epoch 3:  13%|█▎        | 15/119 [00:09<01:05,  1.60batch/s][A
+Epoch 3:  13%|█▎        | 16/119 [00:10<01:03,  1.61batch/s][A
+Epoch 3:  14%|█▍        | 17/119 [00:10<01:01,  1.67batch/s][A
+Epoch 3:  15%|█▌        | 18/119 [00:11<00:59,  1.69batch/s][A
+Epoch 3:  16%|█▌        | 19/119 [00:11<00:58,  1.71batch/s][A
+Epoch 3:  17%|█▋        | 20/119 [00:12<01:01,  1.62batch/s][A
+Epoch 3:  18%|█▊        | 21/119 [00:13<01:04,  1.51batch/s][A
+Epoch 3:  18%|█▊        | 22/119 [00:14<01:05,  1.49batch/s][A
+Epoch 3:  19%|█▉        | 23/119 [00:14<01:04,  1.49batch/s][A
+Epoch 3:  20%|██        | 24/119 [00:15<01:00,  1.57batch/s][A
+Epoch 3:  21%|██        | 25/119 [00:15<00:57,  1.62batch/s][A
+Epoch 3:  22%|██▏       | 26/119 [00:16<00:55,  1.67batch/s][A
+Epoch 3:  23%|██▎       | 27/119 [00:17<00:54,  1.69batch/s][A
+Epoch 3:  24%|██▎       | 28/119 [00:17<00:52,  1.73batch/s][A
+Epoch 3:  24%|██▍       | 29/119 [00:18<00:57,  1.57batch/s][A
+Epoch 3:  25%|██▌       | 30/119 [00:19<00:57,  1.55batch/s][A
+Epoch 3:  26%|██▌       | 31/119 [00:19<01:00,  1.46batch/s][A
+Epoch 3:  27%|██▋       | 32/119 [00:20<01:02,  1.40batch/s][A
+Epoch 3:  28%|██▊       | 33/119 [00:21<01:06,  1.29batch/s][A
+Epoch 3:  29%|██▊       | 34/119 [00:22<01:06,  1.28batch/s][A
+Epoch 3:  29%|██▉       | 35/119 [00:23<01:05,  1.28batch/s][A
+Epoch 3:  30%|███       | 36/119 [00:23<01:05,  1.26batch/s][A
+Epoch 3:  31%|███       | 37/119 [00:24<01:04,  1.27batch/s][A
+Epoch 3:  32%|███▏      | 38/119 [00:25<01:01,  1.32batch/s][A
+Epoch 3:  33%|███▎      | 39/119 [00:25<00:56,  1.42batch/s][A
+Epoch 3:  34%|███▎      | 40/119 [00:26<00:54,  1.44batch/s][A
+Epoch 3:  34%|███▍      | 41/119 [00:27<00:53,  1.47batch/s][A
+Epoch 3:  35%|███▌      | 42/119 [00:27<00:49,  1.54batch/s][A
+Epoch 3:  36%|███▌      | 43/119 [00:28<00:50,  1.52batch/s][A
+Epoch 3:  37%|███▋      | 44/119 [00:29<00:47,  1.58batch/s][A
+Epoch 3:  38%|███▊      | 45/119 [00:29<00:45,  1.63batch/s][A
+Epoch 3:  39%|███▊      | 46/119 [00:30<00:45,  1.60batch/s][A
+Epoch 3:  39%|███▉      | 47/119 [00:30<00:45,  1.57batch/s][A
+Epoch 3:  40%|████      | 48/119 [00:31<00:46,  1.52batch/s][A
+Epoch 3:  41%|████      | 49/119 [00:32<00:44,  1.58batch/s][A
+Epoch 3:  42%|████▏     | 50/119 [00:32<00:42,  1.63batch/s][A
+Epoch 3:  43%|████▎     | 51/119 [00:33<00:41,  1.62batch/s][A
+Epoch 3:  44%|████▎     | 52/119 [00:34<00:41,  1.60batch/s][A
+Epoch 3:  45%|████▍     | 53/119 [00:34<00:41,  1.60batch/s][A
+Epoch 3:  45%|████▌     | 54/119 [00:35<00:40,  1.60batch/s][A
+Epoch 3:  46%|████▌     | 55/119 [00:36<00:41,  1.54batch/s][A
+Epoch 3:  47%|████▋     | 56/119 [00:36<00:40,  1.57batch/s][A
+Epoch 3:  48%|████▊     | 57/119 [00:37<00:38,  1.62batch/s][A
+Epoch 3:  49%|████▊     | 58/119 [00:37<00:36,  1.67batch/s][A
+Epoch 3:  50%|████▉     | 59/119 [00:38<00:35,  1.69batch/s][A
+Epoch 3:  50%|█████     | 60/119 [00:39<00:36,  1.60batch/s][A
+Epoch 3:  51%|█████▏    | 61/119 [00:39<00:37,  1.56batch/s][A
+Epoch 3:  52%|█████▏    | 62/119 [00:40<00:37,  1.53batch/s][A
+Epoch 3:  53%|█████▎    | 63/119 [00:41<00:37,  1.48batch/s][A
+Epoch 3:  54%|█████▍    | 64/119 [00:41<00:36,  1.52batch/s][A
+Epoch 3:  55%|█████▍    | 65/119 [00:42<00:34,  1.56batch/s][A
+Epoch 3:  55%|█████▌    | 66/119 [00:42<00:32,  1.64batch/s][A
+Epoch 3:  56%|█████▋    | 67/119 [00:43<00:30,  1.68batch/s][A
+Epoch 3:  57%|█████▋    | 68/119 [00:44<00:29,  1.70batch/s][A
+Epoch 3:  58%|█████▊    | 69/119 [00:44<00:29,  1.72batch/s][A
+Epoch 3:  59%|█████▉    | 70/119 [00:45<00:29,  1.63batch/s][A
+Epoch 3:  60%|█████▉    | 71/119 [00:45<00:30,  1.57batch/s][A
+Epoch 3:  61%|██████    | 72/119 [00:46<00:29,  1.59batch/s][A
+Epoch 3:  61%|██████▏   | 73/119 [00:47<00:29,  1.58batch/s][A
+Epoch 3:  62%|██████▏   | 74/119 [00:47<00:27,  1.65batch/s][A
+Epoch 3:  63%|██████▎   | 75/119 [00:48<00:26,  1.65batch/s][A
+Epoch 3:  64%|██████▍   | 76/119 [00:49<00:27,  1.56batch/s][A
+Epoch 3:  65%|██████▍   | 77/119 [00:49<00:27,  1.53batch/s][A
+Epoch 3:  66%|██████▌   | 78/119 [00:50<00:26,  1.52batch/s][A
+Epoch 3:  66%|██████▋   | 79/119 [00:51<00:27,  1.48batch/s][A
+Epoch 3:  67%|██████▋   | 80/119 [00:51<00:25,  1.52batch/s][A
+Epoch 3:  68%|██████▊   | 81/119 [00:52<00:24,  1.58batch/s][A
+Epoch 3:  69%|██████▉   | 82/119 [00:52<00:22,  1.63batch/s][A
+Epoch 3:  70%|██████▉   | 83/119 [00:53<00:22,  1.62batch/s][A
+Epoch 3:  71%|███████   | 84/119 [00:54<00:22,  1.58batch/s][A
+Epoch 3:  71%|███████▏  | 85/119 [00:55<00:22,  1.49batch/s][A
+Epoch 3:  72%|███████▏  | 86/119 [00:55<00:23,  1.40batch/s][A
+Epoch 3:  73%|███████▎  | 87/119 [00:56<00:24,  1.32batch/s][A
+Epoch 3:  74%|███████▍  | 88/119 [00:57<00:23,  1.33batch/s][A
+Epoch 3:  75%|███████▍  | 89/119 [00:58<00:21,  1.39batch/s][A
+Epoch 3:  76%|███████▌  | 90/119 [00:58<00:19,  1.48batch/s][A
+Epoch 3:  76%|███████▋  | 91/119 [00:59<00:18,  1.52batch/s][A
+Epoch 3:  77%|███████▋  | 92/119 [00:59<00:18,  1.49batch/s][A
+Epoch 3:  78%|███████▊  | 93/119 [01:00<00:17,  1.47batch/s][A
+Epoch 3:  79%|███████▉  | 94/119 [01:01<00:16,  1.53batch/s][A
+Epoch 3:  80%|███████▉  | 95/119 [01:01<00:15,  1.59batch/s][A
+Epoch 3:  81%|████████  | 96/119 [01:02<00:14,  1.63batch/s][A
+Epoch 3:  82%|████████▏ | 97/119 [01:02<00:13,  1.65batch/s][A
+Epoch 3:  82%|████████▏ | 98/119 [01:03<00:12,  1.65batch/s][A
+Epoch 3:  83%|████████▎ | 99/119 [01:04<00:12,  1.55batch/s][A
+Epoch 3:  84%|████████▍ | 100/119 [01:05<00:12,  1.51batch/s][A
+Epoch 3:  85%|████████▍ | 101/119 [01:05<00:12,  1.42batch/s][A
+Epoch 3:  86%|████████▌ | 102/119 [01:06<00:12,  1.37batch/s][A
+Epoch 3:  87%|████████▋ | 103/119 [01:07<00:11,  1.33batch/s][A
+Epoch 3:  87%|████████▋ | 104/119 [01:07<00:10,  1.44batch/s][A
+Epoch 3:  88%|████████▊ | 105/119 [01:08<00:09,  1.52batch/s][A
+Epoch 3:  89%|████████▉ | 106/119 [01:09<00:08,  1.55batch/s][A
+Epoch 3:  90%|████████▉ | 107/119 [01:09<00:07,  1.54batch/s][A
+Epoch 3:  91%|█████████ | 108/119 [01:10<00:07,  1.49batch/s][A
+Epoch 3:  92%|█████████▏| 109/119 [01:11<00:06,  1.45batch/s][A
+Epoch 3:  92%|█████████▏| 110/119 [01:12<00:06,  1.40batch/s][A
+Epoch 3:  93%|█████████▎| 111/119 [01:12<00:05,  1.35batch/s][A
+Epoch 3:  94%|█████████▍| 112/119 [01:13<00:05,  1.30batch/s][A
+Epoch 3:  95%|█████████▍| 113/119 [01:14<00:04,  1.23batch/s][A
+Epoch 3:  96%|█████████▌| 114/119 [01:15<00:03,  1.31batch/s][A
+Epoch 3:  97%|█████████▋| 115/119 [01:16<00:03,  1.30batch/s][A
+Epoch 3:  97%|█████████▋| 116/119 [01:16<00:02,  1.28batch/s][A
+Epoch 3:  98%|█████████▊| 117/119 [01:17<00:01,  1.38batch/s][A
+Epoch 3:  99%|█████████▉| 118/119 [01:18<00:00,  1.48batch/s][A
+Epoch 3: 100%|██████████| 119/119 [01:18<00:00,  1.46batch/s][A
+                                                             [ATraining Progress:  50%|█████     | 2/4 [05:26<03:53, 116.99s/epoch, Time: 326.5s | loss=5.6849 val_loss=4.2718]Training Progress:  75%|███████▌  | 3/4 [05:26<01:41, 101.67s/epoch, Time: 326.5s | loss=5.6849 val_loss=4.2718]Epoch 2: Indicator params logged to D:\Разобрать\nt\nt_exp_424m\runs\experiments\gpu_measurements_v1\nt424m\cells\20261209T004111Z-c2aeef06-95df26da-nt424m_pair2\indicator_params_history.csv
+
+Epoch 4:   0%|          | 0/119 [00:00<?, ?batch/s][A
+Epoch 4:   1%|          | 1/119 [00:00<01:30,  1.31batch/s][A
+Epoch 4:   2%|▏         | 2/119 [00:01<01:16,  1.53batch/s][A
+Epoch 4:   3%|▎         | 3/119 [00:01<01:13,  1.57batch/s][A
+Epoch 4:   3%|▎         | 4/119 [00:02<01:20,  1.44batch/s][A
+Epoch 4:   4%|▍         | 5/119 [00:03<01:14,  1.53batch/s][A
+Epoch 4:   5%|▌         | 6/119 [00:03<01:09,  1.62batch/s][A
+Epoch 4:   6%|▌         | 7/119 [00:04<01:07,  1.67batch/s][A
+Epoch 4:   7%|▋         | 8/119 [00:04<01:04,  1.71batch/s][A
+Epoch 4:   8%|▊         | 9/119 [00:05<01:03,  1.74batch/s][A
+Epoch 4:   8%|▊         | 10/119 [00:06<01:07,  1.62batch/s][A
+Epoch 4:   9%|▉         | 11/119 [00:06<01:07,  1.59batch/s][A
+Epoch 4:  10%|█         | 12/119 [00:07<01:05,  1.64batch/s][A
+Epoch 4:  11%|█         | 13/119 [00:08<01:03,  1.68batch/s][A
+Epoch 4:  12%|█▏        | 14/119 [00:08<01:03,  1.66batch/s][A
+Epoch 4:  13%|█▎        | 15/119 [00:09<01:01,  1.69batch/s][A
+Epoch 4:  13%|█▎        | 16/119 [00:09<01:00,  1.71batch/s][A
+Epoch 4:  14%|█▍        | 17/119 [00:10<01:05,  1.56batch/s][A
+Epoch 4:  15%|█▌        | 18/119 [00:11<01:09,  1.45batch/s][A
+Epoch 4:  16%|█▌        | 19/119 [00:12<01:13,  1.36batch/s][A
+Epoch 4:  17%|█▋        | 20/119 [00:13<01:15,  1.32batch/s][A
+Epoch 4:  18%|█▊        | 21/119 [00:13<01:16,  1.29batch/s][A
+Epoch 4:  18%|█▊        | 22/119 [00:14<01:15,  1.29batch/s][A
+Epoch 4:  19%|█▉        | 23/119 [00:15<01:16,  1.26batch/s][A
+Epoch 4:  20%|██        | 24/119 [00:16<01:18,  1.22batch/s][A
+Epoch 4:  21%|██        | 25/119 [00:16<01:12,  1.30batch/s][A
+Epoch 4:  22%|██▏       | 26/119 [00:17<01:07,  1.37batch/s][A
+Epoch 4:  23%|██▎       | 27/119 [00:18<01:02,  1.47batch/s][A
+Epoch 4:  24%|██▎       | 28/119 [00:18<01:01,  1.49batch/s][A
+Epoch 4:  24%|██▍       | 29/119 [00:19<01:00,  1.49batch/s][A
+Epoch 4:  25%|██▌       | 30/119 [00:20<00:57,  1.54batch/s][A
+Epoch 4:  26%|██▌       | 31/119 [00:20<00:59,  1.48batch/s][A
+Epoch 4:  27%|██▋       | 32/119 [00:21<01:00,  1.45batch/s][A
+Epoch 4:  28%|██▊       | 33/119 [00:22<01:02,  1.37batch/s][A
+Epoch 4:  29%|██▊       | 34/119 [00:23<01:06,  1.27batch/s][A
+Epoch 4:  29%|██▉       | 35/119 [00:24<01:06,  1.26batch/s][A
+Epoch 4:  30%|███       | 36/119 [00:24<01:07,  1.24batch/s][A
+Epoch 4:  31%|███       | 37/119 [00:25<01:07,  1.22batch/s][A
+Epoch 4:  32%|███▏      | 38/119 [00:26<01:06,  1.22batch/s][A
+Epoch 4:  33%|███▎      | 39/119 [00:27<01:05,  1.21batch/s][A
+Epoch 4:  34%|███▎      | 40/119 [00:28<01:03,  1.24batch/s][A
+Epoch 4:  34%|███▍      | 41/119 [00:28<01:00,  1.28batch/s][A
+Epoch 4:  35%|███▌      | 42/119 [00:29<01:00,  1.28batch/s][A
+Epoch 4:  36%|███▌      | 43/119 [00:30<01:00,  1.26batch/s][A
+Epoch 4:  37%|███▋      | 44/119 [00:31<00:58,  1.28batch/s][A
+Epoch 4:  38%|███▊      | 45/119 [00:31<00:53,  1.38batch/s][A
+Epoch 4:  39%|███▊      | 46/119 [00:32<00:49,  1.47batch/s][A
+Epoch 4:  39%|███▉      | 47/119 [00:33<00:49,  1.46batch/s][A
+Epoch 4:  40%|████      | 48/119 [00:33<00:46,  1.53batch/s][A
+Epoch 4:  41%|████      | 49/119 [00:34<00:44,  1.59batch/s][A
+Epoch 4:  42%|████▏     | 50/119 [00:34<00:44,  1.56batch/s][A
+Epoch 4:  43%|████▎     | 51/119 [00:35<00:46,  1.47batch/s][A
+Epoch 4:  44%|████▎     | 52/119 [00:36<00:49,  1.37batch/s][A
+Epoch 4:  45%|████▍     | 53/119 [00:37<00:50,  1.30batch/s][A
+Epoch 4:  45%|████▌     | 54/119 [00:38<00:52,  1.23batch/s][A
+Epoch 4:  46%|████▌     | 55/119 [00:39<00:51,  1.25batch/s][A
+Epoch 4:  47%|████▋     | 56/119 [00:39<00:49,  1.26batch/s][A
+Epoch 4:  48%|████▊     | 57/119 [00:40<00:50,  1.24batch/s][A
+Epoch 4:  49%|████▊     | 58/119 [00:41<00:49,  1.23batch/s][A
+Epoch 4:  50%|████▉     | 59/119 [00:42<00:49,  1.21batch/s][A
+Epoch 4:  50%|█████     | 60/119 [00:43<00:49,  1.19batch/s][A
+Epoch 4:  51%|█████▏    | 61/119 [00:43<00:44,  1.30batch/s][A
+Epoch 4:  52%|█████▏    | 62/119 [00:44<00:40,  1.40batch/s][A
+Epoch 4:  53%|█████▎    | 63/119 [00:45<00:38,  1.47batch/s][A
+Epoch 4:  54%|█████▍    | 64/119 [00:45<00:38,  1.42batch/s][A
+Epoch 4:  55%|█████▍    | 65/119 [00:46<00:38,  1.41batch/s][A
+Epoch 4:  55%|█████▌    | 66/119 [00:47<00:35,  1.50batch/s][A
+Epoch 4:  56%|█████▋    | 67/119 [00:47<00:33,  1.57batch/s][A
+Epoch 4:  57%|█████▋    | 68/119 [00:48<00:32,  1.57batch/s][A
+Epoch 4:  58%|█████▊    | 69/119 [00:49<00:33,  1.51batch/s][A
+Epoch 4:  59%|█████▉    | 70/119 [00:49<00:32,  1.52batch/s][A
+Epoch 4:  60%|█████▉    | 71/119 [00:50<00:30,  1.56batch/s][A
+Epoch 4:  61%|██████    | 72/119 [00:50<00:29,  1.58batch/s][A
+Epoch 4:  61%|██████▏   | 73/119 [00:51<00:28,  1.60batch/s][A
+Epoch 4:  62%|██████▏   | 74/119 [00:52<00:28,  1.61batch/s][A
+Epoch 4:  63%|██████▎   | 75/119 [00:52<00:26,  1.65batch/s][A
+Epoch 4:  64%|██████▍   | 76/119 [00:53<00:26,  1.63batch/s][A
+Epoch 4:  65%|██████▍   | 77/119 [00:54<00:26,  1.57batch/s][A
+Epoch 4:  66%|██████▌   | 78/119 [00:54<00:25,  1.63batch/s][A
+Epoch 4:  66%|██████▋   | 79/119 [00:55<00:24,  1.65batch/s][A
+Epoch 4:  67%|██████▋   | 80/119 [00:55<00:23,  1.67batch/s][A
+Epoch 4:  68%|██████▊   | 81/119 [00:56<00:23,  1.62batch/s][A
+Epoch 4:  69%|██████▉   | 82/119 [00:57<00:23,  1.60batch/s][A
+Epoch 4:  70%|██████▉   | 83/119 [00:57<00:24,  1.49batch/s][A
+Epoch 4:  71%|███████   | 84/119 [00:58<00:23,  1.52batch/s][A
+Epoch 4:  71%|███████▏  | 85/119 [00:59<00:21,  1.58batch/s][A
+Epoch 4:  72%|███████▏  | 86/119 [00:59<00:20,  1.63batch/s][A
+Epoch 4:  73%|███████▎  | 87/119 [01:00<00:20,  1.56batch/s][A
+Epoch 4:  74%|███████▍  | 88/119 [01:00<00:19,  1.59batch/s][A
+Epoch 4:  75%|███████▍  | 89/119 [01:01<00:18,  1.62batch/s][A
+Epoch 4:  76%|███████▌  | 90/119 [01:02<00:17,  1.67batch/s][A
+Epoch 4:  76%|███████▋  | 91/119 [01:02<00:16,  1.69batch/s][A
+Epoch 4:  77%|███████▋  | 92/119 [01:03<00:16,  1.61batch/s][A
+Epoch 4:  78%|███████▊  | 93/119 [01:04<00:16,  1.54batch/s][A
+Epoch 4:  79%|███████▉  | 94/119 [01:04<00:15,  1.57batch/s][A
+Epoch 4:  80%|███████▉  | 95/119 [01:05<00:14,  1.64batch/s][A
+Epoch 4:  81%|████████  | 96/119 [01:05<00:13,  1.67batch/s][A
+Epoch 4:  82%|████████▏ | 97/119 [01:06<00:12,  1.70batch/s][A
+Epoch 4:  82%|████████▏ | 98/119 [01:06<00:12,  1.73batch/s][A
+Epoch 4:  83%|████████▎ | 99/119 [01:07<00:12,  1.64batch/s][A
+Epoch 4:  84%|████████▍ | 100/119 [01:08<00:12,  1.54batch/s][A
+Epoch 4:  85%|████████▍ | 101/119 [01:09<00:12,  1.43batch/s][A
+Epoch 4:  86%|████████▌ | 102/119 [01:10<00:12,  1.33batch/s][A
+Epoch 4:  87%|████████▋ | 103/119 [01:10<00:11,  1.36batch/s][A
+Epoch 4:  87%|████████▋ | 104/119 [01:11<00:10,  1.43batch/s][A
+Epoch 4:  88%|████████▊ | 105/119 [01:11<00:09,  1.49batch/s][A
+Epoch 4:  89%|████████▉ | 106/119 [01:12<00:08,  1.48batch/s][A
+Epoch 4:  90%|████████▉ | 107/119 [01:13<00:08,  1.48batch/s][A
+Epoch 4:  91%|█████████ | 108/119 [01:13<00:07,  1.55batch/s][A
+Epoch 4:  92%|█████████▏| 109/119 [01:14<00:06,  1.58batch/s][A
+Epoch 4:  92%|█████████▏| 110/119 [01:15<00:05,  1.60batch/s][A
+Epoch 4:  93%|█████████▎| 111/119 [01:15<00:04,  1.68batch/s][A
+Epoch 4:  94%|█████████▍| 112/119 [01:16<00:04,  1.74batch/s][A
+Epoch 4:  95%|█████████▍| 113/119 [01:16<00:03,  1.74batch/s][A
+Epoch 4:  96%|█████████▌| 114/119 [01:17<00:03,  1.58batch/s][A
+Epoch 4:  97%|█████████▋| 115/119 [01:18<00:02,  1.46batch/s][A
+Epoch 4:  97%|█████████▋| 116/119 [01:18<00:01,  1.53batch/s][A
+Epoch 4:  98%|█████████▊| 117/119 [01:19<00:01,  1.60batch/s][A
+Epoch 4:  99%|█████████▉| 118/119 [01:19<00:00,  1.73batch/s][A
+Epoch 4: 100%|██████████| 119/119 [01:20<00:00,  1.87batch/s][A
+                                                             [ATraining Progress:  75%|███████▌  | 3/4 [06:49<01:41, 101.67s/epoch, Time: 409.6s | loss=5.6705 val_loss=4.3274]Training Progress: 100%|██████████| 4/4 [06:49<00:00, 94.33s/epoch, Time: 409.6s | loss=5.6705 val_loss=4.3274] Training Progress: 100%|██████████| 4/4 [06:49<00:00, 94.33s/epoch, Completed in 409.8s]                       Training Progress: 100%|██████████| 4/4 [06:49<00:00, 102.46s/epoch, Completed in 409.8s]
+
+=== Indicator Learning Summary ===
+Total epochs tracked: 4
+Parameters logged per epoch: ~430
+CSV saved to: D:\Разобрать\nt\nt_exp_424m\runs\experiments\gpu_measurements_v1\nt424m\cells\20261209T004111Z-c2aeef06-95df26da-nt424m_pair2\indicator_params_history.csv
+Serving the weights of epoch 3 of 4 (val_loss 4.2718): best validation epoch, restored after training (EarlyStopping did not stop the run: 4 epochs ran)
+model_checkpoint wrote the best-on-validation weights to D:\Разобрать\nt\nt_exp_424m\runs\experiments\gpu_measurements_v1\nt424m\cells\20261209T004111Z-c2aeef06-95df26da-nt424m_pair2\weights.h5
+Evaluating enhanced model...
+
+[Diagnostic: Prediction Statistics]
+  h0(10min): pred_mean=-21.069195, true_mean=6.296682 | pred_std=48.440052, true_std=196.112854
+         pred_range=[-136.458771, 79.318977], true_range=[-1111.039062, 964.484375]
+  h1(15min): pred_mean=-20.713879, true_mean=9.367965 | pred_std=59.488091, true_std=235.915863
+         pred_range=[-161.383118, 76.574081], true_range=[-1375.351562, 1133.867188]
+  h2(20min): pred_mean=-25.975019, true_mean=12.340815 | pred_std=81.895210, true_std=268.822662
+         pred_range=[-215.737640, 137.314926], true_range=[-1285.703125, 1363.625000]
+
+Fitting CalibrationPipeline on the calibration split...
+CalibrationPipeline: fitting on 2866 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 31.5429
+  TemperatureScaler [h1]: T = 1000.0000
+  TemperatureScaler [h1]: T = 1000 is at the upper bound [0.01, 1000]: the NLL has no interior minimum on this block
+  TemperatureScaler [h2]: T = 1000.0000
+  TemperatureScaler [h2]: T = 1000 is at the upper bound [0.01, 1000]: the NLL has no interior minimum on this block
+Delta shrinkage (least-squares scale of the price heads on this block): h0 0.040, h1 0.000, h2 0.000
+
+[2/2] Conformal regressors (price delta intervals, scale=realized_vol)...
+ConformalRegressor: fitted on 2866 samples, median score = 0.6207
+  [h0] coverage @ alpha=0.10: 0.901 (target >= 0.90),  mean half-width 480.60 raw units
+ConformalRegressor: fitted on 2866 samples, median score = 0.6466
+  [h1] coverage @ alpha=0.10: 0.901 (target >= 0.90),  mean half-width 581.39 raw units
+ConformalRegressor: fitted on 2866 samples, median score = 0.6582
+  [h2] coverage @ alpha=0.10: 0.901 (target >= 0.90),  mean half-width 678.50 raw units
+
+CalibrationPipeline: fitting complete.
+  [test] h0: conformal coverage@90 = 0.904 (target >= 0.90), mean width = 645.92 raw units, T = 31.543
+  [test] h1: conformal coverage@90 = 0.906 (target >= 0.90), mean width = 781.37 raw units, T = 1000.000
+  [test] h2: conformal coverage@90 = 0.912 (target >= 0.90), mean width = 911.88 raw units, T = 1000.000
+SignalFrame.build: no usable direction signal on ['h1', 'h2'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+TemperatureScaler saved to D:\Разобрать\nt\nt_exp_424m\runs\experiments\gpu_measurements_v1\nt424m\cells\20261209T004111Z-c2aeef06-95df26da-nt424m_pair2\artifacts\calibration\temperature_params.json
+ConformalRegressor saved to D:\Разобрать\nt\nt_exp_424m\runs\experiments\gpu_measurements_v1\nt424m\cells\20261209T004111Z-c2aeef06-95df26da-nt424m_pair2\artifacts\calibration\conformal_h0.joblib
+ConformalRegressor saved to D:\Разобрать\nt\nt_exp_424m\runs\experiments\gpu_measurements_v1\nt424m\cells\20261209T004111Z-c2aeef06-95df26da-nt424m_pair2\artifacts\calibration\conformal_h1.joblib
+ConformalRegressor saved to D:\Разобрать\nt\nt_exp_424m\runs\experiments\gpu_measurements_v1\nt424m\cells\20261209T004111Z-c2aeef06-95df26da-nt424m_pair2\artifacts\calibration\conformal_h2.joblib
+CalibrationPipeline saved to 'D:\Разобрать\nt\nt_exp_424m\runs\experiments\gpu_measurements_v1\nt424m\cells\20261209T004111Z-c2aeef06-95df26da-nt424m_pair2\artifacts\calibration/'
+Artifact bundle written to D:\Разобрать\nt\nt_exp_424m\runs\experiments\gpu_measurements_v1\nt424m\cells\20261209T004111Z-c2aeef06-95df26da-nt424m_pair2\artifacts
+h1: AUC 0.4857  MCC -0.0142  EV(delta) 0.0000  CRPSS None  coverage90 0.9058872305140961
+CalibrationPipeline loaded from 'D:\Разобрать\nt\nt_exp_424m\runs\experiments\gpu_measurements_v1\nt424m\cells\20261209T004111Z-c2aeef06-95df26da-nt424m_pair2\artifacts\calibration/'
+Dataset length after cleaning: 43500
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-11-10 07:29:00+00:00
+indicator report D:\Разобрать\nt\nt_exp_424m\runs\experiments\gpu_measurements_v1\nt424m\cells\20261209T004111Z-c2aeef06-95df26da-nt424m_pair2\indicator_report.html
+D:\Разобрать\nt\nt_exp_424m\runs\experiments\gpu_measurements_v1\nt424m\cells\20261209T004111Z-c2aeef06-95df26da-nt424m_pair2
