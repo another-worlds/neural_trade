@@ -449,7 +449,7 @@ changes).
 | [NT-422](#nt-422) | P2 | infra | implementer | done | Parallel GPU cells: refuse or cap a pair whose TensorFlow pools exceed the card, and stop on a step-rate collapse, not only on error signatures |
 | [NT-423](#nt-423) | P2 | bug | implementer | todo | Screen output checks: their GPU cost per trial, a probe forward pass that is not repeatable on the CPU, and the thresholds file's off switches (NT-358's QA) |
 | [NT-424](#nt-424) | P2 | bug | implementer | done | The parallel-cell guards under a real default sweep: the lone-cell baseline, a searched BATCH_SIZE, today's reference cell memory, and the 1/N line (NT-422's QA) |
-| [NT-425](#nt-425) | P2 | bug | implementer | in-progress | Sweep baselines: a resumed pre-NT-424 sweep's old trials read as lone, study drivers' parallel cells leave no mark, baselines across GPU regimes (NT-424's QA) |
+| [NT-425](#nt-425) | P2 | bug | implementer | done | Sweep baselines: a resumed pre-NT-424 sweep's old trials read as lone, study drivers' parallel cells leave no mark, baselines across GPU regimes (NT-424's QA) |
 | [NT-426](#nt-426) | P2 | feature | implementer-maths | done | The `grad_share_*` detectors take an optional LR-clock gate `min_lr_sum` (default 0 = today), for NT-421's v6 |
 | [NT-427](#nt-427) | P2 | bug | implementer | todo | `leaderboard_fig.write_png` returns False on this machine: Edge's launcher exits before the headless browser writes the PNG, and the HTML is deleted under it |
 | [NT-428](#nt-428) | P3 | feature | implementer | todo | A GPU study's launch gate waits for any `pytest -n` run, targeted ones included: 83.5 of NT-417's 252 driver minutes idle |
@@ -457,6 +457,7 @@ changes).
 | [NT-430](#nt-430) | P3 | docs | experimenter-maths | todo | The fold audit counts val and cal use: set A's val and cal blocks sit on the never-scored blocks B'(-1), B'(5)-B'(7) |
 | [NT-431](#nt-431) | P3 | bug | implementer | todo | `min_lr_sum` is validated at the first probed epoch, not when the thresholds file loads; `calibrate_monitor.py` cannot write it |
 | [NT-432](#nt-432) | P3 | research | experimenter | todo | One reference-cell launch raises the commit charge by about 26 GB, and a pair by about the same: find the source |
+| [NT-433](#nt-433) | P3 | test | implementer | todo | A test for `_execute`'s relaunch of an unmarked RUNNING trial; in-process N = 1 trials record the caller's `NT_PARALLEL_CELLS` |
 | [NT-419](#nt-419) | P2 | bug | implementer | todo | The GPU regime record says `ok` when both samples found the GPU idle: flag an unloaded reading, and check on the real GPU that the warm-up reaches P0-P2 |
 | [NT-420](#nt-420) | P3 | bug | implementer | todo | GPU regime record follow-ups: a warm-up failure aborts the link reading, `describe()` drops a top-level error, price-only cells pay the reading, a default bound at definition |
 | [NT-416](#nt-416) | P2 | infra | implementer | done | Record the machine's GPU regime with every GPU run: the PCIe link under load and a synced-call latency (NT-415) |
@@ -8381,7 +8382,14 @@ changes).
 
 **Sweep baselines: a resumed pre-NT-424 sweep's old trials read as lone, study drivers' parallel cells leave no mark, baselines across GPU regimes (NT-424's QA)**
 
-- **status:** in-progress (2026-12-09 about 03:25, D-087): `implementer` (NT-422's, resumed) on `nt-425` (worktree
+- **status:** done (2026-12-09 about 06:50): **repair round 1** (`implementer`, about 290k tokens in all, about 19 min
+  this round): 1fa9f2ac, logs 8f7d2ae0. Both writers of the mark (`_execute`'s relaunch and the top-k re-run) go through
+  `Sweep._prior_runs`: an unmarked logged trial takes the sweep's largest earlier `--parallel`, never 1; tier 1 833
+  passed. **`qa` (Opus 5.5 medium, about 145k tokens, about 10 min) PASS on 8f7d2ae0**: its own repros through
+  `Sweep.run()` (cases A-D), 2 own mutations (one caught only by QA's case D: NT-433), 96 targeted tests passed, ruff
+  clean; the full fast suite not run (gate closed by NT-421's training, 45-55.6 GB). Merged 114d83cd; the merged src,
+  tests and scripts equal 8f7d2ae0 (lead's suite skipped, D-060); CI covers the merged head. Follow-up NT-433.
+  Was: in-progress (2026-12-09 about 03:25, D-087): `implementer` (NT-422's, resumed) on `nt-425` (worktree
   `D:/Разобрать/nt/nt_425`). Built (210k tokens in this resumed run, about 32 min): b2aeea03, a23346bf, logs 79ab95e1.
   A trial without `parallel_runs` in a sweep with any N > 1 launch counts as parallel; `env.json["parallel"]` from
   `NT_PARALLEL_CELLS` (the launcher sets it; unmarked runs count as lone); baselines of the same PCIe link state, else
@@ -8560,6 +8568,24 @@ changes).
      process, with the method and the numbers.
   2. RUNBOOK's commit figures per cell corrected; a fix filed if one phase holds memory it does not need.
 - **source:** NT-424 criterion 3 (2026-12-09), the experimenter's "Unexpected" 2.
+
+### NT-433
+
+**A test for `_execute`'s relaunch of an unmarked RUNNING trial; in-process N = 1 trials record the caller's `NT_PARALLEL_CELLS`**
+
+- **status:** todo (filed 2026-12-09 by the lead, from `qa` on NT-425's round 1)
+- **priority / type / role:** P3 / test / implementer; lead-verified
+- **area:** `tests/test_parallel_gpu_nt425.py`, `src/neural_trade/experiments/sweep.py`
+- **depends on:** NT-425
+- **why:** reverting `_execute`'s writer (sweep.py about line 1416) to `prev = 1` passes every repo test; only QA's
+  quick-mode case D (`D:/Разобрать/nt/nt_qa/nt425r1_scratch/test_qa_nt425r1.py`) caught it. A trial that runs in the
+  sweep's own process at N = 1 records whatever `NT_PARALLEL_CELLS` the caller set (safe in practice: a stray value above
+  1 only drops a lone baseline).
+- **acceptance:**
+  1. A quick-mode resume test: a RUNNING unmarked trial of an N = 2 sweep, resumed at N = 1, is written 2; the mutant
+     `prev = 1` fails it.
+  2. In-process N = 1 trials record `parallel: 1` regardless of the caller's environment, or RUNBOOK says why not; a test.
+- **source:** `qa` on NT-425 round 1 (2026-12-09), findings 1 and 2.
 
 ## Done log
 

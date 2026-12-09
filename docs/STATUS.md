@@ -140,6 +140,8 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
       done: qa-deep PASS on f72d6750, merged b351ab64. Findings NT-427, NT-428, NT-430;
     - NT-424: **done** (criterion 3 measured 05:33-05:50, 16.1 GPU-minutes; merged fd5653d0; CI green on 832b0fc1, run 48201044419, with NT-417 and NT-426): a reference cell needs
       3,282 MiB, allowed N 1 (a pair runs 1.9x slower in the slow regime). NT-419 criterion 2 met. Follow-up NT-432;
+    - NT-425: **done** (`qa` PASS on 8f7d2ae0 after one repair round; merged 114d83cd): sweep baselines skip unmarked
+      parallel trials, the parallel mark, baselines by GPU regime. Follow-up NT-433;
     - NT-421 on the GPU from 05:56 (`experimenter-maths`; v6 frozen 2bbd8084; one cell at a time; no launch after
       09:00, the driver resumable); ЕКБ and the Tashkent session told;
     - NT-390 with NT-358: **done** (`qa` PASS on 11c9c47b; merged cbe7116b; CI green on df3e867d, run
