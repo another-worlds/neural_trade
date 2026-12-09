@@ -32,13 +32,23 @@ Three guards follow, used by the sweep's ``--parallel N`` (``experiments.sweep``
    epoch is not judged: it carries the graph build (NT-356: 125 s alone against 37-39 s for epochs 1 and 2). A
    finished cell (``result.json``, or ``status.json`` done) stops counting.
 
-   **Why 1.5x** (NT-424; NT-422 drew the line at 1/N of the lone rate, which did not fire at NT-356's incident, each
-   cell about 1.85x slower at N = 2). Healthy parallel cells measured per-process 0.95x (N = 2) and 1.06x (N = 3) of a
-   lone cell's sec/step, with a lone sd of about 10% (NT-035, ``gpu_measurements_v1/REPORT.md`` part A); the incident
-   is 1.85x. 1.5x is more than four lone sd above the healthy readings and below the incident. A false alarm costs
-   only the parallel gain (1.24-1.33x of throughput, NT-035): the sweep goes on one cell at a time, no number changes.
+   **Why 1.5x** (NT-424, NT-425; NT-422 drew the line at 1/N of the lone rate, which did not fire at NT-356's incident
+   at N = 2). The incident's 1.85x is an EPOCH-0 ratio: the overlapped cell's epoch 0 took 232.4 s against 125.4 s for
+   the same layout alone (``monitor_v5/REPORT.md`` deviation 1), graph build included; its epochs 1 and 2 ran alone,
+   so the steady-state slowdown of two overlapped cells was never measured. It is inferred to be at least as large,
+   the graph build being host work the overlap slows less than GPU steps; that is an inference, not a measurement.
+   Healthy parallel cells measured per-process 0.95x (N = 2) and 1.06x (N = 3) of a lone cell's sec/step, with a lone
+   sd of about 10% (NT-035, ``gpu_measurements_v1/REPORT.md`` part A). 1.5x is more than four lone sd above the
+   healthy readings and below the incident's ratio. A false alarm costs only the parallel gain (1.24-1.33x of
+   throughput, NT-035): the sweep goes on one cell at a time, no number changes.
    One known source of false alarms: a lone baseline measured in the machine's other speed regime (NT-415, about
-   1.5-1.6x apart); the event names its baseline run, so it can be read against ``env.json``'s ``gpu_regime``.
+   1.5-1.6x apart). Since NT-425 each cell is judged against a lone run of its own PCIe link state (``env.json``'s
+   ``gpu_regime``) when one exists, and the event says ``regime: "unknown"`` when none does.
+
+   **Which runs are lone** (NT-425): a sweep's trials by their ``sweep.json`` (``sweep.parallel_cells``), any run by
+   its record ``env.json["parallel"]["cells"]``, written from ``NT_PARALLEL_CELLS`` (``run_context.PARALLEL_ENV``):
+   the sweep sets it for its trial processes, and a study driver that trains cells side by side must set it for each.
+   A run without the mark counts as lone (``sweep.lone_runs`` says why).
 """
 from __future__ import annotations
 

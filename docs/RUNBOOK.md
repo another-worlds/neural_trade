@@ -316,22 +316,35 @@ adds:
   6. **The step-rate collapse watch** (NT-422, NT-424; `StepRateWatch`). While N > 1 cells run, the sweep reads each
      running cell's last epoch from its `metrics.jsonl` every 15 s. A cell whose `sec_per_step` stays above **1.5x a
      lone cell's of its own setup** for at least 120 s, counted from the start of its first slow epoch, is a collapse.
-     - **The baseline** (NT-424, `sweep.lone_sec_per_step`): the newest finished run of the trial's own setup
-       (dataset, the `SETUP_FIELDS` with `BATCH_SIZE`, device) that trained alone and has at least 2 epochs. A sweep
-       cell that trained beside another (`parallel_runs` above 1 in its `sweep.json`; a sweep written before NT-424
-       with any `--parallel` above 1 counts as parallel throughout) and a run whose last epoch is epoch 0 are never a
-       baseline, so a resumed sweep cannot measure itself against its own slowed cells. Without a lone run of the
-       trial's batch, the base setup's lone run (or `--sec-per-step`) stands in, multiplied by the trial's batch over
-       the base batch when it is larger (an estimate: a step costs at most in proportion to its batch; a smaller batch
-       keeps the base value, the step being launch-bound, D-010). With neither, the trial's cells are not watched (a
-       warning is logged); the memory rule still applies.
-     - **Why 1.5x** (NT-424; NT-422's line at 1/N did not fire at NT-356's incident, each cell about 1.85x slower at
-       N = 2). Healthy parallel cells ran at 0.95x (N = 2) and 1.06x (N = 3) of a lone cell's sec/step, with a lone sd
-       of about 10% (NT-035 REPORT part A). 1.5x is more than four lone sd above them and below the incident. A false
-       alarm costs at most the parallel gain (1.24-1.33x of throughput, NT-035): the sweep goes on one trial at a time
-       and no number changes. A known source of false alarms is a baseline from the machine's other speed regime
-       (NT-415, about 1.5-1.6x apart); the event names its baselines (`baselines`), so it can be read against their
-       `env.json` `gpu_regime`.
+     - **The baseline** (NT-424, NT-425, `sweep.lone_runs` and `pick_lone`): the newest finished run of the trial's
+       own setup (dataset, the `SETUP_FIELDS` with `BATCH_SIZE`, device) that trained alone and has at least 2 epochs.
+       Never a baseline: a sweep trial that may have trained beside another (in a sweep with any launch at `--parallel`
+       above 1, every trial unless its `sweep.json` entry records `parallel_runs` 1; a trial without the field, as
+       one launched before NT-424 and kept by `--resume`, counts as parallel); a run whose record says it trained
+       beside other cells (`env.json` `"parallel": {"cells": N}` above 1, NT-425); a run whose last epoch is epoch 0.
+       So a resumed sweep cannot measure itself against its own slowed cells. A run with no mark (before NT-425, or a
+       plain `scenario run`, which trains its cells in turn) counts as lone: counting it parallel would discard every
+       stored baseline, and a parallel cell taken for lone only raises the line (the watch fires later, practically never falsely).
+       Without a lone run of the trial's batch, the base setup's lone run (or `--sec-per-step`) stands in, multiplied
+       by the trial's batch over the base batch when it is larger (an estimate: a step costs at most in proportion to
+       its batch; a smaller batch keeps the base value, the step being launch-bound, D-010). With neither, the
+       trial's cells are not watched (a warning is logged); the memory rule still applies.
+     - **The GPU regime** (NT-425): each cell is judged against a lone run of its own PCIe link state (generation and
+       width in its `env.json` `gpu_regime`, NT-416) when one exists (`regime: "same"` in the event's `baseline`);
+       otherwise against the newest lone run, and the event says `regime: "unknown"` with a `regime_note` (the
+       machine's two regimes are about 1.5-1.6x apart, NT-415, so such an alarm may be the regime, not the overlap).
+     - **Marking parallel cells** (NT-425): every run records `env.json` `"parallel": {"cells": N}` from the
+       environment variable `NT_PARALLEL_CELLS` (`run_context.PARALLEL_ENV`; unset: `null`, unknown). The sweep sets it
+       to the number of trial processes it launches at once. **A study driver that trains cells side by side (as
+       NT-356's pair) must start each with `NT_PARALLEL_CELLS=<cells at once>`**, and `1` for a cell it runs alone, so
+       no later sweep takes them for lone baselines.
+     - **Why 1.5x** (NT-424; NT-422's line at 1/N did not fire at NT-356's incident at N = 2). The incident's 1.85x
+       is an **epoch-0 ratio**: the overlapped cell's epoch 0 took 232.4 s against 125.4 s alone (`monitor_v5`
+       REPORT deviation 1), graph build included; its epochs 1 and 2 ran alone, so the steady-state slowdown of two
+       overlapped cells was not measured, only inferred to be similar. Healthy parallel cells ran at 0.95x (N = 2) and
+       1.06x (N = 3) of a lone cell's sec/step, with a lone sd of about 10% (NT-035 REPORT part A). 1.5x is more than
+       four lone sd above them and below the incident's ratio. A false alarm costs at most the parallel gain
+       (1.24-1.33x of throughput, NT-035): the sweep goes on one trial at a time and no number changes.
      - A cell's first epoch is not judged (it carries the graph build: 125 s alone against 37-39 s for the next epochs
        in NT-356). A finished cell (`result.json`, or `status.json` done) and a cell no longer read stop counting.
      - The collapse is written to `sweep.json` (`parallel_events`, with the readings and the baselines) and the sweep
@@ -1930,7 +1943,8 @@ included.
   cell measured alone), two over-fill the 12,282 MiB card with no out-of-memory error, and each runs at about half
   speed. The sweep refuses N cells that do not fit the card and watches the step rate while they run (GPU rules,
   "Parallel sweep trials" points 4-6); a study driver of its own that runs cells in parallel must apply the same two
-  checks (`experiments/gpu_parallel.py`: `memory_check`, `StepRateWatch`), not only error signatures.
+  checks (`experiments/gpu_parallel.py`: `memory_check`, `StepRateWatch`), not only error signatures, and start each
+  cell with `NT_PARALLEL_CELLS=<cells at once>` so its run record carries the mark (NT-425, point 6).
 - **Determinism:** `TF_DETERMINISTIC_OPS=1`, set by `import neural_trade`, already enables op determinism in TF 2.10 (`enable_op_determinism()` adds nothing); same-seed GPU runs still differ (NT-074). A GPU-free check can read a median sm of about 40% from the desktop alone: judge by fb (memory).
 
 - **CUDA on Windows.** TF 2.10 finds CUDA 11.2 / cuDNN 8.1 only through PATH. `import

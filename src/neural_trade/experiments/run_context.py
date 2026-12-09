@@ -7,7 +7,8 @@ creates ``runs/<UTC-timestamp>-<git sha>[-dirty]-<config hash>[-name]/`` holding
 
     config.yaml            the exact configuration (flat keys)
     env.json               versions, CUDA build, devices, git state, and the GPU regime ("gpu_regime": the PCIe
-                           link under load and a synced-call latency, utils.gpu_regime, NT-416)
+                           link under load and a synced-call latency, utils.gpu_regime, NT-416), and whether it
+                           trained beside other cells ("parallel": {"cells": N or null}, from NT_PARALLEL_CELLS, NT-425)
     meta.json              seed, tags, run id (engine runs add "engine", "dataset", "setup", "blocks")
     metrics.jsonl          one line per epoch (telemetry.JsonlEpochLogger)
     status.json            progress, seconds per step, telemetry errors
@@ -21,6 +22,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -29,6 +31,27 @@ from typing import Any, Dict, List, Optional
 from neural_trade.core.config import Config
 from neural_trade.utils.env import fingerprint, git_sha
 from neural_trade.utils.gpu_regime import gpu_regime
+
+
+#: NT-425: how many cells train at once in the batch this process belongs to. A sweep's launcher sets it for its trial
+#: processes; a study driver that trains cells side by side sets it for each of them (RUNBOOK "GPU rules")
+PARALLEL_ENV = "NT_PARALLEL_CELLS"
+
+
+def parallel_mark() -> Dict[str, Any]:
+    """The run record's ``env.json["parallel"]`` (NT-425): ``cells``, the number of cells that train at once beside
+    this one, counting it (1: alone), from :data:`PARALLEL_ENV`; None when the variable is unset or unreadable, which
+    readers take as unknown (``sweep.lone_sec_per_step`` counts unknown as lone: see there)."""
+    raw = os.environ.get(PARALLEL_ENV)
+    if raw is None or not raw.strip():
+        return {"cells": None, "source": f"{PARALLEL_ENV} unset (unknown)"}
+    try:
+        n = int(raw.strip())
+        if n < 1:
+            raise ValueError(n)
+    except ValueError:
+        return {"cells": None, "source": f"{PARALLEL_ENV}={raw!r} is not a count >= 1 (unknown)"}
+    return {"cells": n, "source": PARALLEL_ENV}
 
 
 def config_hash(config: Config) -> str:
@@ -74,6 +97,7 @@ class RunContext:
             env = fingerprint()
             # NT-416: which of the machine's speed regimes this run ran in (about 0.5 s on a GPU, nothing on a CPU)
             env["gpu_regime"] = gpu_regime(env.get("gpus") or [])
+            env["parallel"] = parallel_mark()       # NT-425: whether it trained beside other cells
             (run_dir / "env.json").write_text(json.dumps(env, indent=2, default=str), encoding="utf-8")
         return ctx
 

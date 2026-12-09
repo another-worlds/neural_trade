@@ -1,0 +1,111 @@
+1fa9f2ac8dd2965a7c0fa3fe850f051f8a7fc4cf
+gate 06:02:46: commit 46.0 GB, C: free 17.5 GB, no pytest -n: closed (commit above 35 GB); full fast suite not run
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [  8%]
+........................................................................ [ 17%]
+........................................................................ [ 25%]
+........................................................................ [ 34%]
+........................................................................ [ 43%]
+........................................................................ [ 51%]
+........................................................................ [ 60%]
+........................................................................ [ 69%]
+........................................................................ [ 77%]
+........................................................................ [ 86%]
+........................................................................ [ 95%]
+.........................................                                [100%]
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+tests/test_calib_fail_loud.py: 126 warnings
+tests/test_frozen_twin.py: 240 warnings
+tests/test_lr_range.py: 944 warnings
+tests/test_monitor_layouts.py: 48 warnings
+tests/test_monitor_lr_clock_nt426.py: 48 warnings
+tests/test_monitor_mode.py: 288 warnings
+tests/test_nt033_baselines.py: 96 warnings
+tests/test_stability_harness.py: 40 warnings
+tests/test_preflight_run.py: 347 warnings
+tests/test_served_epoch.py: 49 warnings
+tests/test_stability.py: 266 warnings
+tests/test_telemetry.py: 20 warnings
+tests/test_training_monitor.py: 288 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\random.py:370: DeprecationWarning: non-integer arguments to randrange() have been deprecated since Python 3.10 and will be removed in a subsequent version
+    return self.randrange(a, b+1)
+
+tests/test_frozen_twin.py::test_one_epoch_cpu_run_leaves_every_applied_period_at_its_configured_value
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\tensorflow\python\data\ops\structured_function.py:264: UserWarning: Even though the `tf.config.experimental_run_functions_eagerly` option is set, this option does not apply to tf.data functions. To force eager execution of tf.data functions, please use `tf.data.experimental.enable_debug_mode()`.
+    warnings.warn(
+
+tests/test_control_panel_repair.py::test_viewing_a_verdict_and_executing_the_notebook_write_nothing_into_the_store
+tests/test_control_panel_repair.py::test_viewing_a_verdict_and_executing_the_notebook_write_nothing_into_the_store
+tests/test_control_panel_repair.py::test_concurrent_refreshes_from_several_threads_do_not_collide_and_the_sync_flag_is_per_thread
+tests/test_control_panel_repair2.py::test_a_real_zero_beta_cell_shows_n_a_for_every_constant_statistic
+  D:\Разобрать\nt\nt_425\src\neural_trade\notebook\panel_compare.py:520: FutureWarning: DataFrame.applymap has been deprecated. Use DataFrame.map instead.
+    return df.applymap(cell).to_html(max_rows=None, classes="nt-scores")
+
+tests/test_stability_harness.py: 62 warnings
+  D:\Разобрать\nt\nt_425\src\neural_trade\evaluation\baselines.py:232: RuntimeWarning: overflow encountered in exp
+    var["har"][h] = (self.har_k[h] * np.sqrt(np.exp(X @ self.har_beta[h])) * lc / scale) ** 2
+
+tests/test_stability_harness.py: 186 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\numpy\core\_methods.py:278: RuntimeWarning: invalid value encountered in subtract
+    return um.subtract(
+
+tests/test_stability_harness.py: 124 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\numpy\core\_methods.py:233: RuntimeWarning: invalid value encountered in subtract
+    x = asanyarray(arr - arrmean)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 8 durations =============================
+152.64s call     tests/test_stability.py::test_short_run_on_the_default_config_has_zero_nonfinite_steps_and_finite_state
+119.46s call     tests/test_stability.py::test_probe_on_or_off_reaches_the_same_weights_after_n_steps
+98.32s call     tests/test_control_panel_repair2.py::test_a_cli_sweep_resumes_in_the_panel_from_notebooks_without_retraining[quick]
+96.99s call     tests/test_calib_fail_loud.py::test_calib_failure_is_recorded_in_meta_json_and_status_json
+94.51s call     tests/test_control_panel_repair2.py::test_a_panel_sweep_from_notebooks_resumes_in_the_cli_without_retraining[quick]
+47.52s call     tests/test_lr_range.py::test_the_evaluation_changes_no_training_state_and_equals_an_independent_forward_pass[eager]
+38.55s call     tests/test_lr_range.py::test_the_command_writes_its_run_directory_and_both_sweeps_start_from_one_state
+37.67s call     tests/test_training_monitor.py::test_a_dead_loss_term_is_seen_in_a_real_probe_run
+833 passed, 3180 warnings in 1002.71s (0:16:42)
+changed files: 10 (against origin/remediation/plan)
+  tests/test_atomic_write.py
+  tests/test_calib_fail_loud.py
+  tests/test_control_panel_repair.py
+  tests/test_control_panel_repair2.py
+  tests/test_data_plan.py
+  tests/test_dataset_spec.py
+  tests/test_docs_guides.py
+  tests/test_experiment_engine.py
+  tests/test_frozen_twin.py
+  tests/test_gpu_regime.py
+  tests/test_indicator_report.py
+  tests/test_live_panel.py
+  tests/test_live_panel_nt342.py
+  tests/test_live_panel_training.py
+  tests/test_lr_range.py
+  tests/test_monitor_layouts.py
+  tests/test_monitor_lr_clock_nt426.py
+  tests/test_monitor_mode.py
+  tests/test_notebook_ui.py
+  tests/test_nt033_baselines.py
+  tests/test_nt179_scenario_board.py
+  tests/test_nt182_run_id_collision.py
+  tests/test_parallel_gpu_nt422.py
+  tests/test_parallel_gpu_nt424.py
+  tests/test_parallel_gpu_nt425.py
+  tests/test_preflight_lr_band.py
+  tests/test_preflight_run.py
+  tests/test_served_epoch.py
+  tests/test_stability.py
+  tests/test_stability_harness.py
+  tests/test_sweep.py
+  tests/test_telemetry.py
+  tests/test_training_monitor.py
+33 test file(s) selected
+exit 0
