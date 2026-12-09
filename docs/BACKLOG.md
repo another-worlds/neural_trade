@@ -8382,7 +8382,7 @@ changes).
 
 **Sweep baselines: a resumed pre-NT-424 sweep's old trials read as lone, study drivers' parallel cells leave no mark, baselines across GPU regimes (NT-424's QA)**
 
-- **status:** done (2026-12-09 about 06:50): **repair round 1** (`implementer`, about 290k tokens in all, about 19 min
+- **status:** done (2026-12-09 about 06:30): **repair round 1** (`implementer`, about 290k tokens in all, about 19 min
   this round): 1fa9f2ac, logs 8f7d2ae0. Both writers of the mark (`_execute`'s relaunch and the top-k re-run) go through
   `Sweep._prior_runs`: an unmarked logged trial takes the sweep's largest earlier `--parallel`, never 1; tier 1 833
   passed. **`qa` (Opus 5.5 medium, about 145k tokens, about 10 min) PASS on 8f7d2ae0**: its own repros through
