@@ -450,11 +450,12 @@ changes).
 | [NT-423](#nt-423) | P2 | bug | implementer | todo | Screen output checks: their GPU cost per trial, a probe forward pass that is not repeatable on the CPU, and the thresholds file's off switches (NT-358's QA) |
 | [NT-424](#nt-424) | P2 | bug | implementer | in-progress | The parallel-cell guards under a real default sweep: the lone-cell baseline, a searched BATCH_SIZE, today's reference cell memory, and the 1/N line (NT-422's QA) |
 | [NT-425](#nt-425) | P2 | bug | implementer | in-progress | Sweep baselines: a resumed pre-NT-424 sweep's old trials read as lone, study drivers' parallel cells leave no mark, baselines across GPU regimes (NT-424's QA) |
-| [NT-426](#nt-426) | P2 | feature | implementer-maths | in-progress | The `grad_share_*` detectors take an optional LR-clock gate `min_lr_sum` (default 0 = today), for NT-421's v6 |
+| [NT-426](#nt-426) | P2 | feature | implementer-maths | done | The `grad_share_*` detectors take an optional LR-clock gate `min_lr_sum` (default 0 = today), for NT-421's v6 |
 | [NT-427](#nt-427) | P2 | bug | implementer | todo | `leaderboard_fig.write_png` returns False on this machine: Edge's launcher exits before the headless browser writes the PNG, and the HTML is deleted under it |
 | [NT-428](#nt-428) | P3 | feature | implementer | todo | A GPU study's launch gate waits for any `pytest -n` run, targeted ones included: 83.5 of NT-417's 252 driver minutes idle |
 | [NT-429](#nt-429) | P3 | bug | implementer | todo | At the early-stopping epoch the output probe reads the restored best weights under the last epoch's label |
 | [NT-430](#nt-430) | P3 | docs | experimenter-maths | todo | The fold audit counts val and cal use: set A's val and cal blocks sit on the never-scored blocks B'(-1), B'(5)-B'(7) |
+| [NT-431](#nt-431) | P3 | bug | implementer | todo | `min_lr_sum` is validated at the first probed epoch, not when the thresholds file loads; `calibrate_monitor.py` cannot write it |
 | [NT-419](#nt-419) | P2 | bug | implementer | todo | The GPU regime record says `ok` when both samples found the GPU idle: flag an unloaded reading, and check on the real GPU that the warm-up reaches P0-P2 |
 | [NT-420](#nt-420) | P3 | bug | implementer | todo | GPU regime record follow-ups: a warm-up failure aborts the link reading, `describe()` drops a top-level error, price-only cells pay the reading, a default bound at definition |
 | [NT-416](#nt-416) | P2 | infra | implementer | done | Record the machine's GPU regime with every GPU run: the PCIe link under load and a synced-call latency (NT-415) |
@@ -8398,7 +8399,13 @@ changes).
 
 **The `grad_share_*` detectors take an optional LR-clock gate `min_lr_sum` (default 0 = today), for NT-421's v6**
 
-- **status:** in-progress (2026-12-09 about 05:55): **built** on `nt-426`, 2c0ea36e (code 7db408c4; logs
+- **status:** done (2026-12-09 about 06:20): **qa-deep PASS on 2c0ea36e** (about 157k tokens, about 4 min;
+  `D:/Разобрать/nt/nt_qa/nt426_scratch/`): its own before/after check against f400f53e's monitor, 16,200 comparisons
+  with 0 differences; the clock in exact arithmetic equals `_lr_clock` and the helper's on every row of 19 cells; 157
+  tests passed; 4 of 4 own mutations caught. Merged bbe2e23d; the merged src, tests and scripts equal 2c0ea36e, so the
+  lead's suite is skipped (D-060); CI covers the merged head. QA's details for NT-421's addendum: a malformed param
+  raises `ValueError` at the first probed epoch; in `grad_share_low` the gate precedes the core-terms check. P3s: NT-431.
+  Was: in-progress (2026-12-09 about 05:55): **built** on `nt-426`, 2c0ea36e (code 7db408c4; logs
   `runs/impl_logs/nt-426/`): v1-v5 replay before and after byte-identical on NT-356's 19 cells; exact agreement with
   NT-421's `nt356_shares.json` (135 rows, 324 values); 13 of 13 mutations caught; fast suite on 45c2985e 4476 passed,
   1 skipped; ruff clean. Details for NT-421's addendum: the Skip text, a null param reads as 0, a bad value raises
@@ -8501,6 +8508,23 @@ changes).
   2. A stated rule (with its reason) on whether val or cal use disqualifies a block for a stage 3's OOS scoring; the next
      stage-3 SPEC cites it.
 - **source:** qa-deep on NT-417 (2026-12-09), backlog note 1.
+
+### NT-431
+
+**`min_lr_sum` is validated at the first probed epoch, not when the thresholds file loads; `calibrate_monitor.py` cannot write it**
+
+- **status:** todo (filed 2026-12-09 by the lead, from qa-deep on NT-426)
+- **priority / type / role:** P3 / bug / implementer; lead-verified
+- **area:** `src/neural_trade/training/monitor.py` (`load_thresholds`, `_min_lr_sum`), `scripts/calibrate_monitor.py`, tests
+- **depends on:** NT-426
+- **why:** a negative, NaN, inf, bool or text `min_lr_sum` raises `ValueError` only when a detector first reaches the gate
+  (`monitor.py:327-340`), after training has started; `Thresholds` checks no params at load. `calibrate_monitor.py:305`
+  writes the `grad_share_*` params without `min_lr_sum`, so NT-421's v6 file needs it added by hand.
+- **acceptance:**
+  1. `load_thresholds` validates `min_lr_sum` on every detector that carries it and refuses a malformed file before any
+     training; a test per bad value.
+  2. `calibrate_monitor.py` takes the gate (an option) and writes it into the `grad_share_*` params; a test.
+- **source:** qa-deep on NT-426 (2026-12-09).
 
 ## Done log
 

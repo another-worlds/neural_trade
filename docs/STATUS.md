@@ -134,6 +134,7 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
     - NT-356: **done** (v5 frozen 79e19fc2, opt-in only; qa-deep PASS on 85c41547, every number recomputed; merged
       28e56bf6; CI green on ebda6f04, run 48141302360). Two cells in parallel over-fill the GPU
       on the Binance timed layout, so cells run one at a time (D-087 note; NT-422). Follow-up NT-421;
+    - NT-426: **done** (qa-deep PASS on 2c0ea36e; merged bbe2e23d): the `grad_share_*` LR-clock gate for NT-421. Follow-up NT-431;
     - NT-417: **done, neither arm passes** (REPORT f72d6750 on `nt-417`): train90 +0.0072 [-0.0026, +0.0171], undecided;
       compact +0.0022 [-0.0042, +0.0085], not a lever at +0.010; train60 not run. 167.9 of 180 cell-minutes. qa-deep
       done: qa-deep PASS on f72d6750, merged b351ab64. Findings NT-427, NT-428, NT-430;
