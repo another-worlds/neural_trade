@@ -460,6 +460,7 @@ changes).
 | [NT-433](#nt-433) | P3 | test | implementer | todo | A test for `_execute`'s relaunch of an unmarked RUNNING trial; in-process N = 1 trials record the caller's `NT_PARALLEL_CELLS` |
 | [NT-434](#nt-434) | P2 | bug | experimenter-maths | todo | `example_6h`'s rule `max_clipped_share: 0.5` fails every trial of today's default network (clipped share 1.0) |
 | [NT-435](#nt-435) | P3 | bug | implementer-maths | todo | With Grappler's arithmetic rewrite on, `model.predict` differs run to run by up to 2.4e-5 relative on the CPU; the op is not isolated |
+| [NT-436](#nt-436) | P3 | bug | implementer | todo | A screen's summary counts its noted rows (`row["notes"]` is never read); NT-423's measurement script's CPU smoke flag leaves one fold |
 | [NT-419](#nt-419) | P2 | bug | implementer | done | The GPU regime record says `ok` when both samples found the GPU idle: flag an unloaded reading, and check on the real GPU that the warm-up reaches P0-P2 |
 | [NT-420](#nt-420) | P3 | bug | implementer | todo | GPU regime record follow-ups: a warm-up failure aborts the link reading, `describe()` drops a top-level error, price-only cells pay the reading, a default bound at definition |
 | [NT-416](#nt-416) | P2 | infra | implementer | done | Record the machine's GPU regime with every GPU run: the PCIe link under load and a synced-call latency (NT-415) |
@@ -8324,7 +8325,11 @@ changes).
   a missing record is noted (`notes`) and logged, not failed (the lead accepts: the criterion asks for a record).
   Criterion 4: RUNBOOK rewritten (the screens of cb0a54d5, ce1e2edb predate NT-036's counters, 7fdec340). Tier 1
   327 passed; the screen files' slow tests 18 passed; ruff clean; the full fast suite not run (gate closed).
-  Criterion 1's script: `runs/impl_logs/nt-423/measure_output_checks.py` (experimenter, GPU). `qa` running.
+  Criterion 1's script: `runs/impl_logs/nt-423/measure_output_checks.py` (experimenter, GPU).
+  **`qa` (Opus 5.5 medium, about 147k tokens, about 52 min) PASS on c0e7c262 for criteria 2-4**: its own repro (rewrite on
+  3/6 and 4/6 calls differ; off and inter-op 1: 0/6), 2 own mutations killed, the commits' dates and the silent masks
+  checked in git, 104 tests of the screen files passed; the script runs on the CPU (not with its docstring's
+  `--max-seq 1500`: NT-436). Merge after the slow suite on the main checkout ends. Criterion 1 open (GPU).
   Findings: NT-434, NT-435. Was: in-progress (2026-12-09 about 07:00): criteria 2-4 by `implementer` on `nt-423` (worktree `D:/Разобрать/nt/nt_423`); criterion 1 is a GPU measurement for an experimenter, with the implementer's script. Was: todo (filed 2026-12-09 by the lead, from `qa` on NT-390 and NT-358)
 - **priority / type / role:** P2 / bug / implementer; QA: `qa`
 - **area:** `src/neural_trade/experiments/screen.py`, `src/neural_trade/training/monitor.py` (`build_output_probe`),
@@ -8649,6 +8654,20 @@ changes).
   2. A fix that makes close-only configs' CPU prediction bit-repeatable with the default's graph unchanged, or a stated
      reason why not; a test.
 - **source:** NT-423's implementer report (2026-12-09), `runs/impl_logs/nt-423/probe_repeat.log`, `probe_addn.log`.
+
+### NT-436
+
+**A screen's summary counts its noted rows (`row["notes"]` is never read); NT-423's measurement script's CPU smoke flag leaves one fold**
+
+- **status:** todo (filed 2026-12-09 by the lead, from `qa` on NT-423)
+- **priority / type / role:** P3 / bug / implementer; lead-verified
+- **area:** `src/neural_trade/experiments/screen.py` (the summary and report), `runs/impl_logs/nt-423/measure_output_checks.py`
+- **depends on:** NT-423
+- **acceptance:**
+  1. The screen's summary and report count rows with notes (for example "N trials judged without output checks"); a test
+     with a screen under `MONITOR_MODE: off`.
+  2. The script's docstring CPU smoke runs as written (`--max-seq 1500` leaves 1 usable fold and stops on FOLD_INDEX=-2).
+- **source:** `qa` on NT-423 (2026-12-09), backlog notes 1 and 2.
 
 ## Done log
 
