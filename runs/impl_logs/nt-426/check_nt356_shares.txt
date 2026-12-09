@@ -1,0 +1,36 @@
+git rev-parse HEAD: 7db408c44c4da152746f8ebd7139064e1383ee8d
+monitor.py sha256: d0b9a502422286e67a3325c07ac50725bfb99ee4324e66c3f90fc9af2413a802
+helper output: 73ae61a5:runs/experiments/monitor_v6/nt356_shares.json (blob e5c1c38c24797a405f00631b68395547c4cf643d)
+thresholds: v5, sha256 44707b23e527cf75276925a2bf7a671f3a58a67eea61c7ea73452491ebdcafcc; gated = v5's params plus min_lr_sum 0.125
+
+cells: 19 done (cells_wall.tsv), all in the helper's output
+epoch rows compared: 135; detector results compared with a value: 324 (2 detectors x v5 and gated)
+largest relative difference: values 0, clocks 0 (SPEC Order 4(c): 1e-9)
+per-cell statistics (statistics_v5, statistics_gated) equal: 19 of 19 cells
+mismatches: 0
+skipped (the helper says skip at the same epochs): 4 cell-detector-variant(s)
+  monitor_v5_pilot/20261208T161159Z-200a7d73-ebca7751-det_off__f-10__s0-57d40c grad_share_high gated: no probe_grad_share_* in the logs (PROBE_GRADIENTS is off)
+  monitor_v5_pilot/20261208T161159Z-200a7d73-ebca7751-det_off__f-10__s0-57d40c grad_share_high v5: no probe_grad_share_* in the logs (PROBE_GRADIENTS is off)
+  monitor_v5_pilot/20261208T161159Z-200a7d73-ebca7751-det_off__f-10__s0-57d40c grad_share_low gated: no probe_grad_share_* in the logs (PROBE_GRADIENTS is off)
+  monitor_v5_pilot/20261208T161159Z-200a7d73-ebca7751-det_off__f-10__s0-57d40c grad_share_low v5: no probe_grad_share_* in the logs (PROBE_GRADIENTS is off)
+
+per cell (the helper's gated statistics, which the monitor reproduced):
+  monitor_v5_cal_a/20261208T165320Z-e316be94-2c8c3548-probe__f-6__s0-547763: 8 epochs; gated low 0.09803 at 3 (dir), high 0.3775 at 3 (point); judged [3, 4, 5, 6]
+  monitor_v5_cal_a/20261208T172033Z-e316be94-ca1be091-probe__f-8__s0-547763: 8 epochs; gated low 0.09462 at 3 (dir), high 0.4738 at 6 (dir); judged [3, 4, 5, 6]
+  monitor_v5_cal_a/20261208T173831Z-e316be94-ab7d7ce0-probe__f-9__s0-547763: 9 epochs; gated low 0.11388 at 3 (dir), high 0.3576 at 6 (dir); judged [3, 4, 5, 6, 8]
+  monitor_v5_cal_a/20261208T180602Z-e316be94-766956c2-probe__f-3__s0-547763: 8 epochs; gated low 0.12723 at 5 (crps), high 0.3665 at 5 (dir); judged [3, 4, 5, 6]
+  monitor_v5_cal_a/20261208T183313Z-e316be94-5759274c-probe__f-10__s0-547763: 8 epochs; gated low 0.04978 at 3 (dir), high 0.4117 at 3 (point); judged [3, 4, 5, 6]
+  monitor_v5_cal_a/20261208T185159Z-e316be94-ae6135d3-probe__f-2__s0-547763: 8 epochs; gated low 0.07792 at 3 (dir), high 0.3625 at 3 (point); judged [3, 4, 5, 6]
+  monitor_v5_cal_b/20261208T164351Z-e316be94-a206606f-probe__f-10__s0-58c554: 8 epochs; gated low 0.05389 at 3 (dir), high 0.3272 at 4 (point); judged [3, 4, 5, 6]
+  monitor_v5_cal_b/20261208T170204Z-e316be94-f6748645-probe__f-2__s0-58c554: 9 epochs; gated low 0.08747 at 3 (dir), high 0.4265 at 6 (dir); judged [3, 4, 5, 6, 8]
+  monitor_v5_cal_b/20261208T172902Z-e316be94-0e608b58-probe__f-4__s0-58c554: 9 epochs; gated low 0.06178 at 3 (dir), high 0.3571 at 8 (dir); judged [3, 4, 5, 6, 8]
+  monitor_v5_cal_b/20261208T175631Z-e316be94-2238a08c-probe__f-5__s0-58c554: 8 epochs; gated low 0.08501 at 3 (dir), high 0.4142 at 3 (point); judged [3, 4, 5, 6]
+  monitor_v5_cal_b/20261208T181530Z-e316be94-5571f561-probe__f-7__s0-58c554: 8 epochs; gated low 0.10586 at 3 (dir), high 0.3713 at 3 (point); judged [3, 4, 5, 6]
+  monitor_v5_cal_b/20261208T184244Z-e316be94-443bae23-probe__f-6__s0-58c554: 8 epochs; gated low 0.05353 at 3 (dir), high 0.4134 at 3 (point); judged [3, 4, 5, 6]
+  monitor_v5_ho_h1/20261208T171133Z-e316be94-88cba541-probe__f-10__s11-dfcfc2: 8 epochs; gated low 0.05005 at 3 (dir), high 0.3275 at 4 (point); judged [3, 4, 5, 6]
+  monitor_v5_ho_h1/20261208T182414Z-e316be94-4cb20a3c-probe__f-6__s11-dfcfc2: 8 epochs; gated low 0.06706 at 3 (dir), high 0.3237 at 3 (nll); judged [3, 4, 5, 6]
+  monitor_v5_ho_h2/20261208T174745Z-e316be94-9e39330b-probe__f-8__s12-dde067: 8 epochs; gated low 0.08021 at 3 (dir), high 0.2998 at 6 (dir); judged [3, 4, 5, 6]
+  monitor_v5_inject/20261208T162824Z-e316be94-2bd14c83-nll_x1000__f-10__s0-f9d3f4: 3 epochs; gated low none (judged []), high none (judged []); judged []
+  monitor_v5_inject/20261208T163837Z-e316be94-9d6ac961-dir_x0001__f-10__s0-f9d3f4: 3 epochs; gated low none (judged []), high none (judged []); judged []
+  monitor_v5_pilot/20261208T161159Z-200a7d73-ebca7751-det_off__f-10__s0-57d40c: 3 epochs; gated low none (judged []), high none (judged []); judged []
+  monitor_v5_pilot/20261208T161932Z-e316be94-a8f3f07e-det_on__f-10__s0-57d40c: 3 epochs; gated low none (judged []), high none (judged []); judged []
