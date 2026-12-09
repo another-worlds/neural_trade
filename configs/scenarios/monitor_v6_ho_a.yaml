@@ -1,0 +1,51 @@
+# NT-421 monitor_v6 (SPEC: runs/experiments/monitor_v6/SPEC.md, b9e799e8, and SPEC_addendum_1.md, 8b2315f7).
+# Written by runs/experiments/monitor_v6/make_cell_specs.py from NT-356's scenario of the same grid: the same
+# population (the default network, probe on, Binance timed layout, fast path), with MONITOR_THRESHOLDS v6 (by path),
+# so the live monitor is v6 (mode soft: every alarm recorded, none stops a run). The 10th FOLD_STARTS entry
+# is the lockbox (fold -1), never run. The driver runs one cell per process from per-cell copies (cell_specs/).
+# Held-out cells of grid A (SPEC "The cells"), folds in launch order.
+schema_version: 1
+name: monitor_v6_ho_a
+description: 'NT-421 held-out cells: the default network, probe on, Binance timed layout, grid A, seed 0, live monitor v6.'
+base_config: ../default.yaml
+overrides:
+  CSV_PATH: D:/Разобрать/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv
+  FOLD_LAYOUT: timed
+  TRAIN_MINUTES: 43200
+  VAL_MINUTES: 30000
+  CAL_MINUTES: 30000
+  TEST_MINUTES: 14851
+  FOLD_STARTS:
+  - '2025-10-27T16:46:00'
+  - '2025-11-27T15:19:00'
+  - '2025-12-28T13:52:00'
+  - '2026-01-28T12:25:00'
+  - '2026-02-28T10:58:00'
+  - '2026-03-31T09:31:00'
+  - '2026-05-01T08:04:00'
+  - '2026-06-01T06:37:00'
+  - '2026-07-02T05:10:00'
+  - '2026-07-22T20:12:00'
+  N_FOLDS: 10
+  SHUFFLE_BUFFER: 0
+  BATCH_SIZE: 1024
+  EPOCHS: 14
+  MONITOR_MODE: soft
+  PROBE_GRADIENTS: true
+  PROBE_EVERY: 50
+  MONITOR_THRESHOLDS: configs/monitor_thresholds_v6.yaml
+variants:
+  probe: {}
+folds:
+- -5
+- -4
+- -7
+seeds:
+- 0
+strategy:
+  name: calibrated_quantile
+  params: {}
+backtest: {}
+run:
+  calibrate: true
+  save_artifacts: false
