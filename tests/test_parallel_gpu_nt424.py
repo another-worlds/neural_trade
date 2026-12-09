@@ -209,7 +209,8 @@ def test_the_layout_record_carries_its_history_with_the_current_value_marked():
         assert len(cur) == 1, name
         for k in ("per_cell_gpu_mib", "per_cell_batch_size", "allowed_n"):
             assert cur[0][k] == entry[k], (name, k)
-    assert doc["layouts"]["reference"]["per_cell_gpu_mib"] == 2731                    # NT-424 leaves it as is
+    assert doc["layouts"]["reference"]["per_cell_gpu_mib"] == 3282                    # NT-424 c3, today's cell
+    assert [h["per_cell_gpu_mib"] for h in doc["layouts"]["reference"]["history"]] == [2731, 3282]
     assert GP.load_parallel_record(RECORD, Scenario.from_yaml(REPO / "configs" / "scenarios" / "reference.yaml")
                                    .base())["history"][0]["source"].startswith("NT-035")
 

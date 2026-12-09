@@ -36,7 +36,11 @@ def test_estimate_and_parallel_work_from_the_notebooks_working_directory_on_the_
     from neural_trade.data.loaders import resolve_data_path
 
     assert resolve_data_path(panel.build_scenario().base().CSV_PATH).is_file()   # opened from the root, text unchanged
-    record = json.loads((REPO / "runs" / "experiments" / "gpu_measurements_v1" / "parallel_n.json").read_text(encoding="utf-8"))
+    from neural_trade.experiments.gpu_parallel import load_parallel_record
+
+    record = load_parallel_record(REPO / "runs" / "experiments" / "gpu_measurements_v1" / "parallel_by_layout.json",
+                                  panel.build_scenario().base())          # the layout record (NT-422), not NT-035's flat one
+    assert record["found"] and record["layout"] == "reference"
     panel.set_option("parallel", int(record["allowed_n"]))                 # what the recorded measurement allows
     panel.estimate_now()
     panel.wait(120)

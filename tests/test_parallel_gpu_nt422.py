@@ -40,12 +40,13 @@ def binance_timed_config() -> Config:
 
 
 # ------------------------------------------------------------------ (3) the allowed N per layout
-def test_the_allowed_n_is_recorded_per_layout_and_the_reference_keeps_nt035s_record():
+def test_the_allowed_n_is_recorded_per_layout_and_the_reference_keeps_nt035s_levels():
     assert Path(DEFAULT_PARALLEL_RECORD).name == RECORD.name and RECORD.is_file()
     ref = load_parallel_record(RECORD, Scenario.from_yaml(REPO / "configs" / "scenarios" / "reference.yaml").base())
     old = json.loads((RECORD.parent / "parallel_n.json").read_text(encoding="utf-8"))
-    assert ref["found"] and ref["layout"] == "reference" and ref["allowed_n"] == old["allowed_n"] == 3
-    assert ref["utilization"] == old["utilization"] and ref["setup"] == old["setup"]       # NT-035's levels, kept
+    assert ref["found"] and ref["layout"] == "reference" and old["allowed_n"] == 3
+    assert ref["allowed_n"] == 1 and ref["per_cell_gpu_mib"] == 3282                       # NT-424 c3: N = 2 gains 1.06x
+    assert ref["utilization"] == old["utilization"]                                         # NT-035's levels, kept
     timed = load_parallel_record(RECORD, binance_timed_config())
     assert timed["layout"] == "binance_timed" and timed["allowed_n"] == 1                   # NT-356's evidence
     assert timed["per_cell_gpu_mib"] == 9435 and timed["utilization"] == {}
@@ -71,7 +72,7 @@ def test_two_binance_timed_cells_are_refused_on_the_card_and_three_reference_cel
     assert GP.memory_check(1, timed, CARD)["ok"]                                              # one cell: no rule
     ref = load_parallel_record(RECORD, Config())
     three = GP.memory_check(3, ref, CARD)
-    assert three["ok"] and three["need_mib"] == 3 * 2731 + 1100 and three["max_n"] == 4
+    assert three["ok"] and three["need_mib"] == 3 * 3282 + 1100 and three["max_n"] == 3
     busy = GP.memory_check(3, ref, {**CARD, "used_mib": 4500.0})                              # memory already in use
     assert not busy["ok"] and busy["reserve_mib"] == 4500.0
 
