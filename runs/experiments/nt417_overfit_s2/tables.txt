@@ -1,0 +1,42 @@
+# nt417_overfit_s2; checks {'config': 18, 'blocks': 18, 'references': 16, 'yardstick': 18, 'steps_per_epoch_measured': {'control': [43], 'train90': [127], 'compact': [43], 'train60': []}, 'steps_per_epoch_equals_spec': True}; preflight exempt []
+
+## train90: folds [-8, -7, -6, -5, -4, -3, -2] -> stopped: undecided
+  d (crpss_c) +0.0072 [-0.0026, +0.0171] sd 0.0106 pos 5/7 | g (dir) +0.0087 [+0.0030, +0.0144] | gain False guard True no-collapse True []
+  per fold d: f-8 +0.0028, f-7 +0.0086, f-6 +0.0287, f-5 -0.0009, f-4 -0.0030, f-3 +0.0106, f-2 +0.0038
+  train90  served [1, 1, 2, 1, 2, 2, 2] steps [127, 127, 254, 127, 254, 254, 254] ran [7, 7, 8, 7, 8, 8, 8] (epoch-1 serves 3, censored []); fit val served/e1 1.000, stop/served 1.263
+  control  served [2, 2, 2, 2, 2, 2, 2] steps [86, 86, 86, 86, 86, 86, 86] ran [8, 8, 8, 8, 8, 8, 8] (epoch-1 serves 0, censored []); fit val served/e1 0.988, stop/served 1.303
+  levels (crpss_c): arm +0.0772, control +0.0699, rv_gauss +0.0826, HAR +0.0887; share of control's gap to HAR closed +0.39
+  yardstick: stored crpss - crpss_c +0.0159 [-0.0290, +0.0609]
+
+## compact: folds [-10, -9, -8, -7, -6, -5, -4, -3, -2] -> stopped: not a lever at +0.010
+  d (crpss_c) +0.0022 [-0.0042, +0.0085] sd 0.0082 pos 6/9 | g (dir) +0.0028 [-0.0048, +0.0105] | gain False guard True no-collapse True []
+  per fold d: f-10 +0.0057, f-9 -0.0081, f-8 +0.0024, f-7 -0.0069, f-6 +0.0070, f-5 +0.0186, f-4 -0.0046, f-3 +0.0039, f-2 +0.0014
+  compact  served [3, 3, 2, 2, 2, 3, 2, 5, 3] steps [129, 129, 86, 86, 86, 129, 86, 215, 129] ran [9, 9, 8, 8, 8, 9, 8, 11, 9] (epoch-1 serves 0, censored []); fit val served/e1 0.989, stop/served 1.174
+  control  served [2, 3, 2, 2, 2, 2, 2, 2, 2] steps [86, 129, 86, 86, 86, 86, 86, 86, 86] ran [8, 9, 8, 8, 8, 8, 8, 8, 8] (epoch-1 serves 0, censored []); fit val served/e1 0.987, stop/served 1.303
+  levels (crpss_c): arm +0.0740, control +0.0718, rv_gauss +0.0850, HAR +0.0905; share of control's gap to HAR closed +0.12
+
+## train60: folds [] -> no outcome: 0 complete folds (fewer than 5)
+
+card: train90 -> stopped; stage-3 power {}
+material line (nt417_overfit_s2_cost-20261209T001933Z); c0 reproduces the stored backtests to 0
+  train90                 0 bps net Sharpe +3.79 [-0.64, +8.22] P&L/block +2.94% trades 446
+  train90                10 bps net Sharpe -88.13 [-109.51, -66.76] P&L/block -55.66% trades 446
+  random_train90          0 bps net Sharpe -0.27 [-0.77, +0.23] P&L/block -0.11%
+  random_train90         10 bps net Sharpe -107.81 [-125.32, -90.30] P&L/block -56.91%
+  control@train90         0 bps net Sharpe +0.91 [-4.33, +6.16] P&L/block +0.32% trades 441
+  control@train90        10 bps net Sharpe -90.42 [-113.71, -67.13] P&L/block -56.52% trades 441
+  random_control@train90  0 bps net Sharpe -0.11 [-0.51, +0.30] P&L/block -0.04%
+  random_control@train90 10 bps net Sharpe -109.18 [-129.12, -89.25] P&L/block -57.02%
+  BH_train90              0 bps net Sharpe +4.30 [-2.09, +10.68] P&L/block +5.15%
+  BH_train90             10 bps net Sharpe +4.11 [-2.28, +10.51] P&L/block +4.94%
+  compact                 0 bps net Sharpe +2.56 [-0.44, +5.55] P&L/block +1.92% trades 494
+  compact                10 bps net Sharpe -96.38 [-122.78, -69.98] P&L/block -59.50% trades 494
+  random_compact          0 bps net Sharpe -0.13 [-0.49, +0.22] P&L/block -0.04%
+  random_compact         10 bps net Sharpe -115.71 [-142.02, -89.41] P&L/block -60.05%
+  control@compact         0 bps net Sharpe +1.14 [-2.83, +5.11] P&L/block +0.78% trades 503
+  control@compact        10 bps net Sharpe -98.69 [-129.24, -68.14] P&L/block -60.08% trades 503
+  random_control@compact  0 bps net Sharpe -0.10 [-0.42, +0.22] P&L/block -0.03%
+  random_control@compact 10 bps net Sharpe -117.86 [-147.12, -88.60] P&L/block -60.61%
+  BH_compact              0 bps net Sharpe +3.79 [-0.92, +8.50] P&L/block +4.40%
+  BH_compact             10 bps net Sharpe +3.61 [-1.10, +8.32] P&L/block +4.20%
+cost: GPU time 167.9 of 180 summed cell-minutes, 18 launches, failed 0; per arm {"control": {"cells": 2, "wall_s_median": 404.1, "wall_s_sum": 808.3, "epoch_s_median": 31.0, "commit_gb_before_median": 25.8, "commit_gb_peak_max": 49.6, "commit_rise_gb_median": 22.3, "pcie": ["gen1 x8"]}, "train90": {"cells": 7, "wall_s_median": 795.7, "wall_s_sum": 5461.9, "epoch_s_median": 82.2, "commit_gb_before_median": 24.5, "commit_gb_peak_max": 69.5, "commit_rise_gb_median": 31.5, "pcie": ["gen1 x8"]}, "compact": {"cells": 9, "wall_s_median": 423.9, "wall_s_sum": 3804.1, "epoch_s_median": 31.6, "commit_gb_before_median": 24.6, "commit_gb_peak_max": 67.6, "commit_rise_gb_median": 19.9, "pcie": ["gen1 x8"]}}

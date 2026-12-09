@@ -503,7 +503,8 @@ def main():
     spe_seen = {a: sorted({v["steps_per_epoch"] for v in per.values()}, key=lambda x: (x is None, x or 0))
                 for a, per in cells.items()}
     checks["steps_per_epoch_measured"] = spe_seen
-    checks["steps_per_epoch_equals_spec"] = all(seen == [STEPS_OF[a]] for a, seen in spe_seen.items())
+    # arms with no cell (train60 when the tail does not run) have nothing to check
+    checks["steps_per_epoch_equals_spec"] = all(seen == [STEPS_OF[a]] for a, seen in spe_seen.items() if seen)
     add_yardstick(cells)
     coll = collapse(cells, failed)
     rules = {arm: outcome(cells, arm, coll) for arm in ARMS}

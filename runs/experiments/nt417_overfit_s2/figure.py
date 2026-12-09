@@ -30,6 +30,8 @@ HERE = Path(__file__).resolve().parent
 RES_PATH = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "results.json"
 OUT = Path(sys.argv[2]) if len(sys.argv) > 2 else HERE / "nt417_overfit_s2.png"
 RES = json.load(open(RES_PATH, encoding="utf-8"))
+_DL = HERE / "driver_log.txt"
+DRIVER_LOG = _DL.read_text(encoding="utf-8").splitlines() if _DL.exists() else []
 ARMS = ("train90", "compact", "train60")
 COL = {"train90": theme.OTHER_SERIES[0], "compact": theme.OTHER_SERIES[3], "train60": theme.OTHER_SERIES[1],
        "control": theme.NEUTRAL, "BH": theme.INK_2}
@@ -92,8 +94,15 @@ def main():
         r = rules[a]
         x = r.get("d")
         if not x:
-            fig.add_annotation(text=f"{a}: {r['label']}", xref="x domain", yref="y domain", x=0.5, y=0.5,
-                               showarrow=False, font=dict(color=theme.MUTED, size=12), row=1, col=c)
+            # An empty subplot draws no plot area, so the note is placed in paper coordinates at the panel's centre.
+            # Its text is the driver log's own line for this arm (the tail rule for train60), never typed here.
+            why = [ln.split(" ", 1)[1] for ln in DRIVER_LOG if ln.split(" ", 1)[-1].startswith("tail:")]
+            note = f"{a}: {r['label']}" + (f"<br>driver: {why[-1]}" if why and a == "train60" else "")
+            for row in (1, 2):
+                sp = fig.get_subplot(row, c)
+                fig.add_annotation(text=note, xref="paper", yref="paper", x=sum(sp.xaxis.domain) / 2,
+                                   y=sum(sp.yaxis.domain) / 2, showarrow=False,
+                                   font=dict(color=theme.INK_2, size=11))
             continue
         xs = [0.0, th["delta"]] + list(x["diffs"]) + [x["lo"], x["hi"]]
         xs = [v for v in xs if v == v]
@@ -119,25 +128,41 @@ def main():
         s_arm, s_ctl = sec.get(f"{a}@{a}_folds"), sec.get(f"control@{a}_folds")
         if s_arm and s_ctl:
             spe = {w: ", ".join(str(x) for x in RES["checks"]["steps_per_epoch_measured"][w]) for w in ("control", a)}
+            # folds with the same (control, arm) served steps are drawn once, the line width and the label
+            # giving how many folds share it
+            pairs = {}
             for k, f in enumerate(r["folds"]):
-                ea, ec = s_arm["served"]["per_fold"][k], s_ctl["served"]["per_fold"][k]
-                sa, sc = s_arm["served_steps"]["per_fold"][k], s_ctl["served_steps"]["per_fold"][k]
+                key = (s_ctl["served_steps"]["per_fold"][k], s_arm["served_steps"]["per_fold"][k],
+                       s_ctl["served"]["per_fold"][k], s_arm["served"]["per_fold"][k])
+                pairs.setdefault(key, []).append(f)
+            ends = {}
+            for (sc, sa, ec, ea), fs in sorted(pairs.items()):
+                n = len(fs)
+                ends.setdefault(sa, []).append((sc, n))
                 fig.add_trace(go.Scatter(x=[0, 1], y=[sc, sa], mode="lines+markers",
-                                         showlegend=False, line=dict(color=theme.rgba(COL[a], 0.45), width=1),
+                                         showlegend=False,
+                                         line=dict(color=theme.rgba(COL[a], 0.55), width=1 + 1.5 * (n - 1)),
                                          marker=dict(color=[COL["control"], COL[a]], size=8),
-                                         customdata=[ec, ea],
-                                         hovertemplate=(f"fold {f}: served epoch %{{customdata}}, %{{y}} steps"
-                                                        "<extra></extra>")), row=2, col=c)
+                                         customdata=[[ec, ", ".join(str(f) for f in fs)],
+                                                     [ea, ", ".join(str(f) for f in fs)]],
+                                         hovertemplate=("folds %{customdata[1]}: served epoch %{customdata[0]}, "
+                                                        "%{y} steps<extra></extra>")), row=2, col=c)
+            # one label per arm end point: how many folds reach it, and from which control step count
+            for sa, src in sorted(ends.items()):
+                txt = "<br>".join(f"{n} fold{'s' if n > 1 else ''} from {sc:g}" for sc, n in src)
+                fig.add_trace(go.Scatter(x=[1.04], y=[sa], mode="text", showlegend=False, text=[txt],
+                                         textposition="bottom right", textfont=dict(color=COL[a], size=10),
+                                         cliponaxis=False, hoverinfo="skip"), row=2, col=c)
             ma, mc = s_arm["served_steps"]["median"], s_ctl["served_steps"]["median"]
             fig.add_trace(go.Scatter(x=[-0.12, 1.12], y=[mc, ma], mode="markers+text", showlegend=False,
                                      marker=dict(color=theme.INK, size=10, symbol="line-ew-open", line=dict(width=3)),
                                      text=[f"median {mc:g}", f"median {ma:g}"],
-                                     textposition=["middle left", "middle right"],
+                                     textposition=["middle left", "top right"],
                                      textfont=dict(color=theme.INK, size=10), hoverinfo="skip"), row=2, col=c)
             fig.update_yaxes(title_text="training steps to the served epoch", rangemode="tozero", row=2, col=c)
             fig.update_xaxes(tickvals=[0, 1], ticktext=[f"control ({spe['control']} steps per epoch)",
                                                         f"{a} ({spe[a]} steps per epoch)"],
-                             range=[-0.6, 1.6], row=2, col=c)
+                             range=[-0.6, 1.8], row=2, col=c)
     mat = RES.get("material") or {}
     who = []
     for a in ARMS:
