@@ -453,6 +453,7 @@ changes).
 | [NT-426](#nt-426) | P2 | feature | implementer-maths | in-progress | The `grad_share_*` detectors take an optional LR-clock gate `min_lr_sum` (default 0 = today), for NT-421's v6 |
 | [NT-427](#nt-427) | P2 | bug | implementer | todo | `leaderboard_fig.write_png` returns False on this machine: Edge's launcher exits before the headless browser writes the PNG, and the HTML is deleted under it |
 | [NT-428](#nt-428) | P3 | feature | implementer | todo | A GPU study's launch gate waits for any `pytest -n` run, targeted ones included: 83.5 of NT-417's 252 driver minutes idle |
+| [NT-429](#nt-429) | P3 | bug | implementer | todo | At the early-stopping epoch the output probe reads the restored best weights under the last epoch's label |
 | [NT-419](#nt-419) | P2 | bug | implementer | todo | The GPU regime record says `ok` when both samples found the GPU idle: flag an unloaded reading, and check on the real GPU that the warm-up reaches P0-P2 |
 | [NT-420](#nt-420) | P3 | bug | implementer | todo | GPU regime record follow-ups: a warm-up failure aborts the link reading, `describe()` drops a top-level error, price-only cells pay the reading, a default bound at definition |
 | [NT-416](#nt-416) | P2 | infra | implementer | done | Record the machine's GPU regime with every GPU run: the PCIe link under load and a synced-call latency (NT-415) |
@@ -8391,7 +8392,12 @@ changes).
 
 **The `grad_share_*` detectors take an optional LR-clock gate `min_lr_sum` (default 0 = today), for NT-421's v6**
 
-- **status:** in-progress (2026-12-09 about 04:20, D-087): `implementer-maths` on `nt-426` (worktree
+- **status:** in-progress (2026-12-09 about 05:55): **built** on `nt-426`, 2c0ea36e (code 7db408c4; logs
+  `runs/impl_logs/nt-426/`): v1-v5 replay before and after byte-identical on NT-356's 19 cells; exact agreement with
+  NT-421's `nt356_shares.json` (135 rows, 324 values); 13 of 13 mutations caught; fast suite on 45c2985e 4476 passed,
+  1 skipped; ruff clean. Details for NT-421's addendum: the Skip text, a null param reads as 0, a bad value raises
+  `ValueError` at the first gated epoch. implementer-maths about 310k tokens, about 75 min. qa-deep running. Follow-up
+  NT-429. Was: in-progress (2026-12-09 about 04:20, D-087): `implementer-maths` on `nt-426` (worktree
   `D:/Разобрать/nt/nt_426`). Was: todo (filed 2026-12-09 by the lead, from NT-421's SPEC b9e799e8, section "The gate item")
 - **priority / type / role:** P2 / feature / implementer-maths (the monitor's detector maths, D-077); QA: qa-deep
 - **area:** `src/neural_trade/training/monitor.py`, its tests, RUNBOOK's monitor text
@@ -8452,6 +8458,25 @@ changes).
   2. RUNBOOK "GPU rules" says which test runs block a launch and why.
   3. Tests with stubbed process lists.
 - **source:** NT-417's `driver_log.txt` and `cells_wall.tsv` (`nt-417`).
+
+### NT-429
+
+**At the early-stopping epoch the output probe reads the restored best weights under the last epoch's label**
+
+- **status:** todo (filed 2026-12-09 by the lead, from NT-426's implementer, finding 1)
+- **priority / type / role:** P3 / bug / implementer; lead-verified
+- **area:** `src/neural_trade/training/monitor.py` (callback order or the probe's epoch label), the trainer's callback list,
+  RUNBOOK "Training monitor" (also: bullets for v4 and v5, finding 2)
+- **depends on:** nothing
+- **why:** EarlyStopping restores the best weights before the monitor, the last callback, runs its output probe. In
+  monitor_v5's cell `cal_b` B:-10, `probe.jsonl` at epoch 7 equals epoch 1 exactly (best `val_loss` at epoch 1, patience
+  6). The output detectors and the panel's histograms at the stopping epoch therefore show the served weights under the
+  last epoch's label.
+- **acceptance:**
+  1. The stopping epoch's probe reads the last epoch's weights, or its row is marked as the restored weights; a test with
+     an early stop.
+  2. RUNBOOK's monitor section lists v4 and v5.
+- **source:** NT-426's implementer report (2026-12-09).
 
 ## Done log
 
