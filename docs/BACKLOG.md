@@ -458,6 +458,8 @@ changes).
 | [NT-431](#nt-431) | P3 | bug | implementer | todo | `min_lr_sum` is validated at the first probed epoch, not when the thresholds file loads; `calibrate_monitor.py` cannot write it |
 | [NT-432](#nt-432) | P3 | research | experimenter | todo | One reference-cell launch raises the commit charge by about 26 GB, and a pair by about the same: find the source |
 | [NT-433](#nt-433) | P3 | test | implementer | todo | A test for `_execute`'s relaunch of an unmarked RUNNING trial; in-process N = 1 trials record the caller's `NT_PARALLEL_CELLS` |
+| [NT-434](#nt-434) | P2 | bug | experimenter-maths | todo | `example_6h`'s rule `max_clipped_share: 0.5` fails every trial of today's default network (clipped share 1.0) |
+| [NT-435](#nt-435) | P3 | bug | implementer-maths | todo | With Grappler's arithmetic rewrite on, `model.predict` differs run to run by up to 2.4e-5 relative on the CPU; the op is not isolated |
 | [NT-419](#nt-419) | P2 | bug | implementer | done | The GPU regime record says `ok` when both samples found the GPU idle: flag an unloaded reading, and check on the real GPU that the warm-up reaches P0-P2 |
 | [NT-420](#nt-420) | P3 | bug | implementer | todo | GPU regime record follow-ups: a warm-up failure aborts the link reading, `describe()` drops a top-level error, price-only cells pay the reading, a default bound at definition |
 | [NT-416](#nt-416) | P2 | infra | implementer | done | Record the machine's GPU regime with every GPU run: the PCIe link under load and a synced-call latency (NT-415) |
@@ -8315,7 +8317,15 @@ changes).
 
 **Screen output checks: their GPU cost per trial, a probe forward pass that is not repeatable on the CPU, and the thresholds file's off switches (NT-358's QA)**
 
-- **status:** in-progress (2026-12-09 about 07:00): criteria 2-4 by `implementer` on `nt-423` (worktree `D:/Разобрать/nt/nt_423`); criterion 1 is a GPU measurement for an experimenter, with the implementer's script. Was: todo (filed 2026-12-09 by the lead, from `qa` on NT-390 and NT-358)
+- **status:** in-progress (2026-12-09 about 07:55): **criteria 2-4 built** on `nt-423`, c0e7c262 (`implementer`, Opus 5.5
+  medium, about 252k tokens, about 53 min). Criterion 2's cause: Grappler's arithmetic rewrite with inter-op threading
+  (rewrite on: 4 of 4 runs differ; off, as the OHLCV default's screen trial runs: 0 of 5); the test keeps its exact
+  comparison behind an asserted precondition. Criterion 3: the checks honour `MONITOR_MODE: off` and `enabled: false`;
+  a missing record is noted (`notes`) and logged, not failed (the lead accepts: the criterion asks for a record).
+  Criterion 4: RUNBOOK rewritten (the screens of cb0a54d5, ce1e2edb predate NT-036's counters, 7fdec340). Tier 1
+  327 passed; the screen files' slow tests 18 passed; ruff clean; the full fast suite not run (gate closed).
+  Criterion 1's script: `runs/impl_logs/nt-423/measure_output_checks.py` (experimenter, GPU). `qa` running.
+  Findings: NT-434, NT-435. Was: in-progress (2026-12-09 about 07:00): criteria 2-4 by `implementer` on `nt-423` (worktree `D:/Разобрать/nt/nt_423`); criterion 1 is a GPU measurement for an experimenter, with the implementer's script. Was: todo (filed 2026-12-09 by the lead, from `qa` on NT-390 and NT-358)
 - **priority / type / role:** P2 / bug / implementer; QA: `qa`
 - **area:** `src/neural_trade/experiments/screen.py`, `src/neural_trade/training/monitor.py` (`build_output_probe`),
   `tests/test_screen_preflight.py`, RUNBOOK "Screen mode"
@@ -8602,6 +8612,43 @@ changes).
      `prev = 1` fails it.
   2. In-process N = 1 trials record `parallel: 1` regardless of the caller's environment, or RUNBOOK says why not; a test.
 - **source:** `qa` on NT-425 round 1 (2026-12-09), findings 1 and 2.
+
+### NT-434
+
+**`example_6h`'s rule `max_clipped_share: 0.5` fails every trial of today's default network (clipped share 1.0)**
+
+- **status:** todo (filed 2026-12-09 by the lead, from NT-423's implementer, finding 1)
+- **priority / type / role:** P2 / bug / experimenter-maths (thresholds from run statistics, D-077); QA: qa-deep
+- **area:** `configs/screens/example_6h.yaml` (or wherever the screen spec lives), `GRAD_CLIP_NORM`, RUNBOOK "Screen mode"
+- **depends on:** nothing
+- **why:** NT-423's CPU smoke of `example_6h` on today's default network (OHLCV, the hygiene bundle) recorded
+  `clipped_share` 1.0 on every trial, so the screen's own stability rule rejects every trial. Either every step clips at
+  `GRAD_CLIP_NORM` 20 (a training fact worth knowing, D-074 lists the clip value as unchosen), or the rule's 0.5 was set
+  on an older network. A screen whose rule fails every default trial screens nothing.
+- **acceptance:**
+  1. The clipped share and the pre-clip gradient norm per step on the default network on `example_6h` (CPU or a few
+     GPU-minutes), against the rule's 0.5 and the clip 20.
+  2. A stated reading: the rule, the clip or neither is wrong, with the evidence; a change to either goes through a new
+     item (a default change needs `STORED_CONFIG_FILL`).
+- **source:** NT-423's implementer report (2026-12-09), `runs/impl_logs/nt-423/measure_cpu_smoke.log` on `nt-423`.
+
+### NT-435
+
+**With Grappler's arithmetic rewrite on, `model.predict` differs run to run by up to 2.4e-5 relative on the CPU; the op is not isolated**
+
+- **status:** todo (filed 2026-12-09 by the lead, from NT-423's implementer, findings 2 and 3)
+- **priority / type / role:** P3 / bug / implementer-maths; QA: qa-deep
+- **area:** `src/neural_trade/utils/` (the rewrite switch), the model's graph; related: NT-337 (AddN pinning), NT-411
+- **depends on:** nothing
+- **why:** NT-423 found the probe's and `model.predict`'s CPU forward passes scheduling-dependent while the arithmetic
+  rewrite is on (close-only configs; the OHLCV default's screen trial turns it off). The rewrite builds 6 two-input AddN
+  ops in `learnable_indicators`, which are commutative, so NT-337's mechanism does not explain it; the op is not
+  isolated. It may be the cause of NT-411's rare flake.
+- **acceptance:**
+  1. The op (or rewrite pass) that makes the graph scheduling-dependent, isolated with a minimal repro.
+  2. A fix that makes close-only configs' CPU prediction bit-repeatable with the default's graph unchanged, or a stated
+     reason why not; a test.
+- **source:** NT-423's implementer report (2026-12-09), `runs/impl_logs/nt-423/probe_repeat.log`, `probe_addn.log`.
 
 ## Done log
 
