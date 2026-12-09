@@ -10,7 +10,7 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
 
 - **Branch** `remediation/plan` (master untouched at 7002a71; D-054). **Working copy `D:/Разобрать/nt/neural_trade`**: the
   editable install points at the deleted `D:/nt` path, so every command sets `PYTHONPATH=<checkout>/src` (question A).
-- **CI:** green on 7e0e85bd (run 47562309491), the session's last hub and records; green on 251409be (run 47560464633),
+- **CI:** green on 832b0fc1 (run 48201044419), with NT-417, NT-426 and NT-424 merged; red on 217da5ab (run 48197793166: `test_hub_cards` did not know NT-417's card; fixed in 1a9b3cbb). Earlier: green on 7e0e85bd (run 47562309491), the session's last hub and records; green on 251409be (run 47560464633),
   with NT-408 merged; the run on e704680e (the handoff's hub) was cancelled
   by that push. Green on 00cba27d (run 47552106217), with NT-404 and NT-414 merged; green on 53dbc7f7 (run 47531779827), the
   condensed STATUS and the hub; green on 7e0b4030 (run 47530260737);
@@ -138,7 +138,7 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
     - NT-417: **done, neither arm passes** (REPORT f72d6750 on `nt-417`): train90 +0.0072 [-0.0026, +0.0171], undecided;
       compact +0.0022 [-0.0042, +0.0085], not a lever at +0.010; train60 not run. 167.9 of 180 cell-minutes. qa-deep
       done: qa-deep PASS on f72d6750, merged b351ab64. Findings NT-427, NT-428, NT-430;
-    - NT-424: **done** (criterion 3 measured 05:33-05:50, 16.1 GPU-minutes; merged fd5653d0): a reference cell needs
+    - NT-424: **done** (criterion 3 measured 05:33-05:50, 16.1 GPU-minutes; merged fd5653d0; CI green on 832b0fc1, run 48201044419, with NT-417 and NT-426): a reference cell needs
       3,282 MiB, allowed N 1 (a pair runs 1.9x slower in the slow regime). NT-419 criterion 2 met. Follow-up NT-432;
     - NT-421 on the GPU from 05:56 (`experimenter-maths`; v6 frozen 2bbd8084; one cell at a time; no launch after
       09:00, the driver resumable); ЕКБ and the Tashkent session told;
