@@ -6,8 +6,9 @@ A launch waits until all of these hold (a failed check counts as busy):
   `nvidia-smi dmon -s um -c 10` gives a median sm of at most 30% and an fb of at most 2,000 MB;
 - the commit charge is under 55 GB (D-087's launch line; one cell needs about 19 GB);
 - C: has at least 10 GB free;
-- no full `pytest -n` suite runs on the machine. A targeted run (`pytest <test file or node> -n 2`) does not block
-  (NT-428's reading): a pytest process blocks when it has `-n N` with N >= 4, or `-n` and no test file or node argument.
+- no full `pytest -n` suite runs on the machine. A targeted run (`pytest <test files or nodes> -n N`) does not block
+  (NT-428's reading): a pytest process blocks when it has `-n` and no test file or node argument (a directory, such as
+  `tests`, is not one). The commit gate covers a targeted run's memory.
 Below 5 GB free on C: everything stops (`MachineStop`): before a launch, and while a cell runs (`watch` kills it).
 """
 import ctypes
@@ -84,8 +85,7 @@ def full_pytest_running() -> list:
                 n = a.split("=", 1)[1] if "=" in a else (low[i + 1] if i + 1 < len(low) else "auto")
         if n is None:
             continue
-        workers = int(n) if n.isdigit() else 99          # "auto" and "logical" count as a full suite
-        if workers >= 4 or not any(_is_test_path(a) for a in cmd):
+        if not any(_is_test_path(a) for a in cmd):
             found.append(p.info["pid"])
     return found
 
