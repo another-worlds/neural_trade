@@ -1,0 +1,146 @@
+# nt417_overfit_s2 SPEC inputs (stored light files; CPU, no TensorFlow)
+
+## A. The forward file, the block arithmetic, set A's folds, and where a longer training block fits
+file: D:/Разобрать/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv
+  sha256 b2b2809957c746d2..., 542880 one-minute bars 2025-10-01T00:00 .. 2026-10-12T23:59, holes 0
+  sequences: 542801, decision bars 2025-10-01T00:59 .. 2026-10-12T23:39
+block arithmetic checked against 201 stored cells on this file with these block lengths: 0 mismatches
+
+set A (nt107_nt395_s2's FOLD_STARTS; fold -1 is the lockbox and is never run):
+  fold | control train start | OOS anchors | train60 start | train90 start   (fits: start >= first decision bar + 1 day)
+   -10 | 2025-10-27T16:46 | 2026-01-07T12:43 .. 2026-01-17T20:13 | 2025-09-27T16:46 NO (81587 windows) | 2025-08-28T16:46 NO (81587 windows)
+    -9 | 2025-11-27T15:19 | 2026-02-07T11:16 .. 2026-02-17T18:46 | 2025-10-28T15:19 fits | 2025-09-28T15:19 NO (126140 windows)
+    -8 | 2025-12-28T13:52 | 2026-03-10T09:49 .. 2026-03-20T17:19 | 2025-11-28T13:52 fits | 2025-10-29T13:52 fits
+    -7 | 2026-01-28T12:25 | 2026-04-10T08:22 .. 2026-04-20T15:52 | 2025-12-29T12:25 fits | 2025-11-29T12:25 fits
+    -6 | 2026-02-28T10:58 | 2026-05-11T06:55 .. 2026-05-21T14:25 | 2026-01-29T10:58 fits | 2025-12-30T10:58 fits
+    -5 | 2026-03-31T09:31 | 2026-06-11T05:28 .. 2026-06-21T12:58 | 2026-03-01T09:31 fits | 2026-01-30T09:31 fits
+    -4 | 2026-05-01T08:04 | 2026-07-12T04:01 .. 2026-07-22T11:31 | 2026-04-01T08:04 fits | 2026-03-02T08:04 fits
+    -3 | 2026-06-01T06:37 | 2026-08-12T02:34 .. 2026-08-22T10:04 | 2026-05-02T06:37 fits | 2026-04-02T06:37 fits
+    -2 | 2026-07-02T05:10 | 2026-09-12T01:07 .. 2026-09-22T08:37 | 2026-06-02T05:10 fits | 2026-05-03T05:10 fits
+    -1 | 2026-07-22T20:12 | 2026-10-02T16:09 .. 2026-10-12T23:39 | 2026-06-22T20:12 fits | 2026-05-23T20:12 fits
+  a 60-day block fits on folds [-9, -8, -7, -6, -5, -4, -3, -2]; a 90-day block on [-8, -7, -6, -5, -4, -3, -2] (val, cal and OOS blocks identical to control's, train block exactly 2x / 3x)
+  stored control cells (nt107_nt395_s2, LR 1e-3, seed 0) on folds [-10, -9, -8, -6, -5, -4, -2]; none on -7 and -3
+  training steps per epoch at batch 1024: {'control': 43, 'train60': 85, 'train90': 127, 'compact': 43}
+  effective h1 targets per training block (windows // 15, D-012): {'control': 2880, 'train60': 5760, 'train90': 8640, 'compact': 2880}
+
+## B. The 5 never-scored blocks kept for a stage 3: can they hold a 60- or 90-day training block?
+  B'(-1)  OOS 2025-12-17T21:41 .. 2025-12-28T05:11, 30-day train start 2025-10-07T01:44: 60-day does NOT fit, 90-day does NOT fit
+  B'(5)   OOS 2026-06-21T12:59 .. 2026-07-01T20:29, 30-day train start 2026-04-10T17:02: 60-day fits, 90-day fits
+  B'(6)   OOS 2026-07-22T11:32 .. 2026-08-01T19:02, 30-day train start 2026-05-11T15:35: 60-day fits, 90-day fits
+  B'(7)   OOS 2026-08-22T10:05 .. 2026-09-01T17:35, 30-day train start 2026-06-11T14:08: 60-day fits, 90-day fits
+  B'(8)   OOS 2026-09-22T08:38 .. 2026-10-02T16:08, 30-day train start 2026-07-12T12:41: 60-day fits, 90-day fits
+  never-scored blocks that can hold a 60-day block: 4 of 5; a 90-day block: 4 of 5 (D-046 needs at least 5 judgement folds)
+  training-data overlap with the never-scored OOS spans (descriptive; the fold audit counts scoring, not training):
+    control  f-9:B'(-1), f-3:B'(5), f-2:B'(6)
+    train60  f-9:B'(-1), f-8:B'(-1), f-3:B'(5), f-2:B'(5), f-2:B'(6)
+    train90  f-8:B'(-1), f-7:B'(-1), f-3:B'(5), f-2:B'(5), f-2:B'(6)
+
+## C. The stored control cells (nt107_nt395_s2 `control`, LR 1e-3, seed 0, fast path)
+  fold | served | ran | h1 crpss | dir | sigma_disp h1 | rv_gauss h1 | har h1 | run
+   -10 | 2 | 8 | 0.1354 | 0.5343 | 0.365 | 0.1579 | 0.1631 | 20261205T052733Z-c0d9ba12-7b8b9aab-control__f-10__s0-0e7188
+    -9 | 3 | 9 | 0.0216 | 0.5549 | 0.353 | 0.0292 | 0.0304 | 20261205T070947Z-c0d9ba12-b5aabe7b-control__f-9__s0-0e7188
+    -8 | 2 | 8 | 0.0085 | 0.5255 | 0.249 | 0.0212 | 0.0260 | 20261205T062858Z-c0d9ba12-f405c976-control__f-8__s0-0e7188
+    -6 | 2 | 8 | 0.0851 | 0.5153 | 0.154 | 0.1132 | 0.1187 | 20261205T054926Z-c0d9ba12-75980786-control__f-6__s0-0e7188
+    -5 | 2 | 8 | 0.0301 | 0.5197 | 0.202 | 0.0546 | 0.0601 | 20261205T073429Z-c0d9ba12-2d402e84-control__f-5__s0-0e7188
+    -4 | 2 | 8 | 0.0466 | 0.5300 | 0.294 | 0.0528 | 0.0603 | 20261205T064921Z-c0d9ba12-a5f4f795-control__f-4__s0-0e7188
+    -2 | 2 | 8 | 0.0315 | 0.5115 | 0.315 | 0.0340 | 0.0395 | 20261205T060842Z-c0d9ba12-681e216c-control__f-2__s0-0e7188
+  mean h1 CRPSS 0.0513 (range 0.0085 .. 0.1354); rv_gauss 0.0661, HAR 0.0712
+
+## D. How the control cells overfit (training_log.csv; epochs are 1-based)
+  f-10 served 2: lowest epoch val_loss 2, val_crps_h1 2, val_nll_h1 2, val_dir_loss 3, val_point_loss 1
+  f -9 served 3: lowest epoch val_loss 3, val_crps_h1 2, val_nll_h1 3, val_dir_loss 2, val_point_loss 2
+  f -8 served 2: lowest epoch val_loss 2, val_crps_h1 1, val_nll_h1 3, val_dir_loss 1, val_point_loss 1
+  f -6 served 2: lowest epoch val_loss 2, val_crps_h1 2, val_nll_h1 2, val_dir_loss 1, val_point_loss 1
+  f -5 served 2: lowest epoch val_loss 2, val_crps_h1 2, val_nll_h1 2, val_dir_loss 1, val_point_loss 1
+  f -4 served 2: lowest epoch val_loss 2, val_crps_h1 2, val_nll_h1 2, val_dir_loss 3, val_point_loss 2
+  f -2 served 2: lowest epoch val_loss 2, val_crps_h1 2, val_nll_h1 2, val_dir_loss 1, val_point_loss 1
+  val_loss        lowest at epoch [2, 2, 2, 2, 2, 2, 3]
+  val_crps_h1     lowest at epoch [1, 2, 2, 2, 2, 2, 2]
+  val_nll_h1      lowest at epoch [2, 2, 2, 2, 2, 3, 3]
+  val_dir_loss    lowest at epoch [1, 1, 1, 1, 2, 3, 3]
+  val_point_loss  lowest at epoch [1, 1, 1, 1, 1, 2, 2]
+  val_crps_h1 at the served epoch / at epoch 1: 0.967 .. 1.018; at the stop / at the served epoch: 1.244 .. 1.353
+  training crps_h1 at the stop / at epoch 1: 0.518 .. 0.621
+  direction BCE (sum of 3 horizons; chance 3 ln 2 = 2.079): training 2.061..2.081 -> 0.821..1.227; validation 2.076..2.089 -> 3.005..4.082
+
+## E. Parameters (trainable): the default network and the `compact` arm
+  default (NT-105's count, before D-073): 316751; D-073 adds 21 (VARIANCE_CONTEXT) -> 316772
+  ATTENTION_MODE none removes the time block: 31284 (513 L + 384, plus LayerNorm 2 L)
+  HEAD_POOL mean replaces Flatten -> Dense(32) (30752) by mean -> Dense(32) (544): -30208
+  compact: 255280 = 19.4% fewer. Check: these formulas plus the channel gate (617) give NT-105's channels/mean record 255,876 exactly
+  for scale (kept by every arm): the Bi-GRU(64) over 82 channels 56832; MultiHeadAttention(8 heads, key_dim 32) across the 60 time steps on the GRU's 128 outputs 131968; the three Conv1D(16) on 128 units 51248
+  (the removed 'time' block is the other attention: across the 128 GRU units, with the 60 time positions as features)
+  REG_MOMENTUM_L2 reaches the shared Dense(32) and the three Dense(16) towers: 33104 weights
+  parameters per effective h1 target: control 110, train60 55, train90 37, compact 89
+  fold -8 can hold a training block of at most 117.5 days (3.92x); the largest whole multiple is 3x
+
+## F. WEIGHT_DECAY under adamw (keras/optimizers/optimizer_experimental/adamw.py: w -= w * wd * lr each step)
+  lr 0.001 x wd 0.004 = 4.0e-06 per step; over 86 steps (control's served steps (epoch 2)) the weights shrink by 3.44e-04
+  lr 0.001 x wd 0.004 = 4.0e-06 per step; over 602 steps (14 epochs) the weights shrink by 2.41e-03
+  a 10% shrink over control's served steps needs wd = 1.23, 306 x the default
+
+## G. Cost model (slow regime, NT-415; GPU time of one cell = its launch wall)
+  nt408_arm_lr_s2 (20 cells, slow regime): epoch 30.6 s [27.8, 34.0], overhead (launch wall - epochs x epoch) 103 s [87, 120], launch wall 377 s [345, 466]
+  nt107_nt395_s2 (21 cells, slow regime): epoch 32.2 s [28.3, 42.9], overhead (launch wall - epochs x epoch) 144 s [113, 242], launch wall 382 s [324, 548]
+  NT-415 (6 runs, quiet CPU): training step 0.475-0.578 s, validation pass 6.91-8.20 s per epoch (median 7.97)
+  planning (upper quartiles of the 41 cells): epoch 33.1 s at 43 steps = 0.586 s per training step + 7.97 s validation; overhead 144 s at 43 steps + 0.5 s per extra step (estimate)
+  arm | steps | epoch s | served epochs low/central/high | cell wall min (low / central / high / 14 epochs)
+  control  |  43 |  33.1 | (2, 2, 3) | 6.8 / 6.8 / 7.4 / 10.1
+  train60  |  85 |  57.7 | (1, 2, 3) | 9.5 / 10.5 / 11.4 / 16.2
+  train90  | 127 |  82.3 | (1, 2, 3) | 12.7 / 14.1 / 15.5 / 22.3
+  compact  |  43 |  33.1 | (2, 3, 4) | 6.8 / 7.4 / 7.9 / 10.1
+  core                     central  :  178.6 cell-minutes; occupancy at a 2-slot gain of 1.00 / 1.33:  178.6 /  134.3 min
+  core                     14 epochs:  267.7 cell-minutes; occupancy at a 2-slot gain of 1.00 / 1.33:  267.7 /  201.3 min
+  tail (train60, 8 folds)  central  :   83.6 cell-minutes; occupancy at a 2-slot gain of 1.00 / 1.33:   83.6 /   62.9 min
+  tail (train60, 8 folds)  14 epochs:  129.8 cell-minutes; occupancy at a 2-slot gain of 1.00 / 1.33:  129.8 /   97.6 min
+  tail, 5 folds            central  :   52.3 cell-minutes; occupancy at a 2-slot gain of 1.00 / 1.33:   52.3 /   39.3 min
+  tail, 5 folds            14 epochs:   81.1 cell-minutes; occupancy at a 2-slot gain of 1.00 / 1.33:   81.1 /   61.0 min
+  core + tail, central: 262.3 cell-minutes; occupancy 262.3 (gain 1.00) / 197.2 (gain 1.33) min, against the 180-minute cap
+  NT-035 (2026-09-29, the pre-D-047 network, batch 256): two processes gave 1.33x the steps per second of one;
+  never measured for today's network on this layout
+
+## H. Noise, and the pass rule simulated
+  inputs (crpss = h1 CRPSS, dir = mean AUC h0-h2):
+    within-fold seed sd, today's network (funnel set B, 3 seeds x 5 folds; nt107_nt395_s2 power_inputs): crpss 0.0054, dir 0.0041
+    window_sigma - control, 7 fold differences (nt107_nt395_s2): sd crpss 0.0082, dir 0.0089
+    nt408 LR cells - 1e-3, 5 fold differences: sd crpss 0.0050 / 0.0092 (control 5e-4 / 2.5e-4), 0.0031 / 0.0012 (window_sigma)
+    fast path, 3 runs of one cell at served epoch 2 (nt312_determinism): crpss sd 0.0008
+  an arm whose trajectory shares nothing with control's (other data or other weights): sd of a fold difference >= sqrt(2) x seed sd = 0.0076 (crpss), 0.0058 (dir)
+  the rule: pass = mean >= +0.01 and 95% t lower bound > 0, and the dir guard holds (its upper bound not below -0.005); reversed = upper bound < 0
+  sd 0.0076, 5 folds: true -0.010: pass 0.00, rev 0.61; true +0.000: pass 0.00, rev 0.03; true +0.005: pass 0.06; true +0.010: pass 0.42; true +0.015: pass 0.86; true +0.020: pass 0.99; true +0.025: pass 1.00
+  sd 0.0076, 7 folds: true -0.010: pass 0.00, rev 0.83; true +0.000: pass 0.00, rev 0.02; true +0.005: pass 0.04; true +0.010: pass 0.49; true +0.015: pass 0.96; true +0.020: pass 1.00; true +0.025: pass 1.00
+  sd 0.0076, 9 folds: true -0.010: pass 0.00, rev 0.93; true +0.000: pass 0.00, rev 0.03; true +0.005: pass 0.02; true +0.010: pass 0.50; true +0.015: pass 0.98; true +0.020: pass 1.00; true +0.025: pass 1.00
+  sd 0.0090, 5 folds: true -0.010: pass 0.00, rev 0.47; true +0.000: pass 0.00, rev 0.02; true +0.005: pass 0.07; true +0.010: pass 0.37; true +0.015: pass 0.76; true +0.020: pass 0.95; true +0.025: pass 0.99
+  sd 0.0090, 7 folds: true -0.010: pass 0.00, rev 0.69; true +0.000: pass 0.00, rev 0.02; true +0.005: pass 0.06; true +0.010: pass 0.47; true +0.015: pass 0.91; true +0.020: pass 1.00; true +0.025: pass 1.00
+  sd 0.0090, 9 folds: true -0.010: pass 0.00, rev 0.83; true +0.000: pass 0.00, rev 0.03; true +0.005: pass 0.05; true +0.010: pass 0.50; true +0.015: pass 0.95; true +0.020: pass 1.00; true +0.025: pass 1.00
+  sd 0.0115, 5 folds: true -0.010: pass 0.00, rev 0.32; true +0.000: pass 0.01, rev 0.03; true +0.005: pass 0.08; true +0.010: pass 0.28; true +0.015: pass 0.58; true +0.020: pass 0.82; true +0.025: pass 0.95
+  sd 0.0115, 7 folds: true -0.010: pass 0.00, rev 0.49; true +0.000: pass 0.01, rev 0.02; true +0.005: pass 0.09; true +0.010: pass 0.40; true +0.015: pass 0.78; true +0.020: pass 0.96; true +0.025: pass 1.00
+  sd 0.0115, 9 folds: true -0.010: pass 0.00, rev 0.63; true +0.000: pass 0.00, rev 0.03; true +0.005: pass 0.09; true +0.010: pass 0.46; true +0.015: pass 0.88; true +0.020: pass 0.99; true +0.025: pass 1.00
+  dir guard, dir sd 0.0058, 5 folds: fails falsely (true dir effect 0) 0.000; fails at a true dir effect of -0.005 / -0.010 / -0.015: 0.02 / 0.32 / 0.81
+  dir guard, dir sd 0.0058, 7 folds: fails falsely (true dir effect 0) 0.000; fails at a true dir effect of -0.005 / -0.010 / -0.015: 0.03 / 0.48 / 0.96
+  dir guard, dir sd 0.0058, 9 folds: fails falsely (true dir effect 0) 0.000; fails at a true dir effect of -0.005 / -0.010 / -0.015: 0.02 / 0.62 / 0.99
+  dir guard, dir sd 0.0089, 5 folds: fails falsely (true dir effect 0) 0.001; fails at a true dir effect of -0.005 / -0.010 / -0.015: 0.03 / 0.16 / 0.48
+  dir guard, dir sd 0.0089, 7 folds: fails falsely (true dir effect 0) 0.001; fails at a true dir effect of -0.005 / -0.010 / -0.015: 0.03 / 0.24 / 0.70
+  dir guard, dir sd 0.0089, 9 folds: fails falsely (true dir effect 0) 0.000; fails at a true dir effect of -0.005 / -0.010 / -0.015: 0.02 / 0.32 / 0.84
+  all three arms null, sd 0.0076, train60 on 8 folds: P(at least one false pass) 0.000 (per arm train90 0.000, compact 0.000, train60 0.000)
+  all three arms null, sd 0.0076, train60 on 5 folds: P(at least one false pass) 0.001 (per arm train90 0.000, compact 0.000, train60 0.001)
+  all three arms null, sd 0.0090, train60 on 8 folds: P(at least one false pass) 0.002 (per arm train90 0.001, compact 0.001, train60 0.001)
+  all three arms null, sd 0.0090, train60 on 5 folds: P(at least one false pass) 0.006 (per arm train90 0.002, compact 0.000, train60 0.004)
+  all three arms null, sd 0.0115, train60 on 8 folds: P(at least one false pass) 0.014 (per arm train90 0.007, compact 0.004, train60 0.005)
+  all three arms null, sd 0.0115, train60 on 5 folds: P(at least one false pass) 0.020 (per arm train90 0.007, compact 0.004, train60 0.010)
+
+## I. The CRPSS yardstick: const_var is fitted on the TRAINING block (evaluation/baselines.py), so a longer block moves the denominator
+  fold | stored const_var CRPS h1 (control) | recomputed 30-day | 60-day | 90-day | control's crpss against the 30 / 60 / 90-day yardstick
+   -10 | 98.5895 | 98.5895 | n/a | n/a | +0.1354 / n/a / n/a
+    -9 | 112.4711 | 112.4711 | 114.403 | n/a | +0.0216 / +0.0381 / n/a
+    -8 | 99.0449 | 99.0449 | 99.8239 | 101.6724 | +0.0085 / +0.0162 / +0.0341
+    -7 | None | 91.3847 | 85.9267 | 85.6217 | 
+    -6 | 73.2841 | 73.2841 | 77.8851 | 75.1671 | +0.0851 / +0.1391 / +0.1080
+    -5 | 66.3045 | 66.3045 | 68.881 | 72.9766 | +0.0301 / +0.0664 / +0.1188
+    -4 | 57.8915 | 57.8915 | 58.8029 | 61.1798 | +0.0466 / +0.0614 / +0.0979
+    -3 | None | 76.3177 | 73.9824 | 73.7101 | 
+    -2 | 75.541 | 75.5410 | 76.6356 | 76.3858 | +0.0315 / +0.0453 / +0.0422
+  recomputed 30-day const_var CRPS against the stored one: largest relative difference 1.9e-15
+  the longer block's const_var scores worse on the OOS block than the 30-day one: 60-day on 6 of 8 folds [-9, -8, -6, -5, -4, -2], 90-day on 5 of 7 [-8, -6, -5, -4, -2]
+  the same model's h1 CRPSS moves, by the yardstick alone, by +0.0077 .. +0.0540 (60-day) and +0.0107 .. +0.0887 (90-day); mean +0.0239 / +0.0398
+  so every arm is scored against control's 30-day const_var of the same fold (crpss_c below); for control and compact it equals the stored h1/variance/crpss

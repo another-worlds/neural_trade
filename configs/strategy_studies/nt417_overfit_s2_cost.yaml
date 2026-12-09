@@ -1,0 +1,22 @@
+# nt417_overfit_s2's material line (D-084 reading 2; SPEC "The material line"): the default strategy re-scored on the
+# screen's stored cells at the default cost of 0 (D-044) and at 10 bps per side, on CPU, without retraining. The same
+# two entries as nt107_nt395_s2_cost, whose rescore gives the reused control folds' rows.
+#
+#   CUDA_VISIBLE_DEVICES=-1 neural-trade scenario rescore configs/scenarios/nt417_overfit_s2.yaml \
+#       --study configs/strategy_studies/nt417_overfit_s2_cost.yaml --store <worktree>/runs
+#
+# The fee is per side (BacktestConfig.fee_bps, charged on every fill). Each cell's knobs are fitted on its own
+# calibration block, which every arm of a fold shares; buy-and-hold and the size-matched random entry (100 seeds) come
+# with every row. The study reads cells.csv per arm (the cell key names the arm).
+schema_version: 1
+name: nt417_overfit_s2_cost
+description: The default strategy (calibrated_quantile) at fee 0 and at 10 bps per side on nt417_overfit_s2's cells.
+entries:
+  - id: cq_c0
+    strategy: calibrated_quantile
+    params: {}
+    backtest: {}
+  - id: cq_c10
+    strategy: calibrated_quantile
+    params: {}
+    backtest: {fee_bps: 10.0}

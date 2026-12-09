@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "item": "NT-422",
   "written_utc": "2026-12-09",
   "card": "NVIDIA GeForce RTX 4070 Ti",
@@ -16,7 +16,11 @@
         "CAL_FRACTION": 0.066,
         "LOOKBACK": 60,
         "WINDOW_MINUTES": null,
-        "HORIZON_STEPS": [10, 15, 20],
+        "HORIZON_STEPS": [
+          10,
+          15,
+          20
+        ],
         "HORIZON_MINUTES": null,
         "RESAMPLE_MINUTES": 1,
         "WINDOW_STEP": 1,
@@ -27,8 +31,20 @@
       "allowed_n": 3,
       "record": "parallel_n.json",
       "per_cell_gpu_mib": 2731,
+      "per_cell_batch_size": 256,
       "per_cell_source": "NT-035 (parallel_n.json): one process alone peaked at 3,731 MB of card memory, the desktop alone reads about 1,000-1,100 MB; 3,731 - 1,000. Measured before D-047 (close-only input); today's OHLCV cell is not measured",
-      "source": "NT-035, runs/experiments/gpu_measurements_v1/REPORT.md (the global record, kept for the layout it was measured on; the keys are the reference layout of configs/monitor_thresholds_v3.yaml)"
+      "source": "NT-035, runs/experiments/gpu_measurements_v1/REPORT.md (the global record, kept for the layout it was measured on; the keys are the reference layout of configs/monitor_thresholds_v3.yaml)",
+      "history": [
+        {
+          "per_cell_gpu_mib": 2731,
+          "per_cell_batch_size": 256,
+          "allowed_n": 3,
+          "measured_utc": "2026-09-29T04:00Z/04:23Z",
+          "source": "NT-035 (parallel_n.json), close-only input before D-047",
+          "recorded_by": "NT-422",
+          "current": true
+        }
+      ]
     },
     "binance_timed": {
       "keys": {
@@ -40,7 +56,11 @@
         "TEST_MINUTES": 14851,
         "LOOKBACK": 60,
         "WINDOW_MINUTES": null,
-        "HORIZON_STEPS": [10, 15, 20],
+        "HORIZON_STEPS": [
+          10,
+          15,
+          20
+        ],
         "HORIZON_MINUTES": null,
         "RESAMPLE_MINUTES": 1,
         "WINDOW_STEP": 1,
@@ -50,10 +70,23 @@
       },
       "allowed_n": 1,
       "per_cell_gpu_mib": 9435,
+      "per_cell_batch_size": 1024,
       "per_cell_source": "NT-356 (runs/experiments/monitor_v5/cells_wall.tsv): the 16 cells that trained alone peaked at 9,805-9,836 MiB of card memory with 370-404 MiB in use before them, 9,435 MiB each (gpu_mem_peak_mib - fb_before; the default network with PROBE_GRADIENTS on, PROBE_EVERY 50, BATCH_SIZE 1024); TensorFlow created each process's device with a 9,404 MB limit",
       "setup": "Binance BTC/USDT 1-minute (BTCUSDT_1m_2025-10_onward.csv), timed layout (train 43,200 min, val and cal 30,000 min, OOS 14,851 min), LOOKBACK 60, HORIZON_STEPS [10,15,20], BATCH_SIZE 1024, OHLCV input (D-047), RTX 4070 Ti, TF 2.10",
       "measured_utc": "2026-12-08T16:11Z/2026-12-08T19:01Z",
-      "source": "NT-356, runs/experiments/monitor_v5/REPORT.md 'Deviations from the SPEC' point 1: two cells at once each grew a 9,404 MB pool on the 12,282 MiB card, no out-of-memory error, each at about half speed"
+      "source": "NT-356, runs/experiments/monitor_v5/REPORT.md 'Deviations from the SPEC' point 1: two cells at once each grew a 9,404 MB pool on the 12,282 MiB card, no out-of-memory error, each at about half speed",
+      "history": [
+        {
+          "per_cell_gpu_mib": 9435,
+          "per_cell_batch_size": 1024,
+          "allowed_n": 1,
+          "measured_utc": "2026-12-08T16:11Z/2026-12-08T19:01Z",
+          "source": "NT-356 (monitor_v5 cells_wall.tsv)",
+          "recorded_by": "NT-422",
+          "current": true
+        }
+      ]
     }
-  }
+  },
+  "history_rule": "NT-424: an entry's 'history' lists every measurement of it (per_cell_gpu_mib, per_cell_batch_size, allowed_n, when, source), the one in force marked current: true and equal to the entry's own values. A new measurement is appended with current: true, the previous one's current is set to false; nothing else in the history is edited or removed. per_cell_batch_size is the BATCH_SIZE the per-cell memory was measured at; the memory rule scales the need in proportion for a larger batch (an estimate, gpu_parallel.scale_for_batch)."
 }

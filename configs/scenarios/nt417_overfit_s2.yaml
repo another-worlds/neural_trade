@@ -1,0 +1,55 @@
+# nt417_overfit_s2 (D-072 funnel stage 2; NT-417): does more training data, or a smaller network built from knobs that
+# exist in Config, lift the h1 variance forecast of today's default network on the Binance timed layout, where it is
+# served at epoch 2 of 14 and overfits from its first steps? SPEC: runs/experiments/nt417_overfit_s2/SPEC.md (b776b820,
+# committed alone before any GPU time).
+#
+# Every override below is nt107_nt395_s2's, so `control` is its control arm. Its cells on folds -10, -9, -8, -6, -5, -4
+# and -2 are reused from nt107_nt395_s2 (SPEC "The stored control cells are reused"); new control cells run on -7 and -3.
+# - train90: TRAIN_MINUTES 129,600 (3x), every FOLD_STARTS entry 86,400 minutes earlier, so the training block grows
+#   backwards and ends where control's ends; the validation, calibration and OOS blocks are control's.
+# - train60: TRAIN_MINUTES 86,400 (2x), every entry 43,200 minutes earlier (the tail).
+# - compact: ATTENTION_MODE none and HEAD_POOL mean (NT-105's switches): 255,280 trainable weights against 316,772.
+# A shifted entry that the file cannot hold (train90 on -10 and -9, train60 on -10) is listed but never run
+# (make_cell_specs.py refuses it). The 10th entry is the lockbox (fold -1) and is never run.
+# The driver runs one cell per launch from per-cell copies of this file (make_cell_specs.py) in the SPEC's queue.
+#
+# Fast path (D-082: screens stay fast): DETERMINISTIC_GRU is not set. Every arm keeps LR 1e-3 and INDICATOR_LR_MULT 5.
+# CSV_PATH is absolute so the scenario runs from the pinned worktree.
+schema_version: 1
+name: nt417_overfit_s2
+description: "NT-417, funnel stage 2: control vs 2x and 3x the training block (train60, train90) vs ATTENTION_MODE none + HEAD_POOL mean (compact) on the D-073 default, Binance set A folds, seed 0."
+base_config: ../default.yaml
+overrides:
+  CSV_PATH: D:/Разобрать/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv
+  FOLD_LAYOUT: timed
+  TRAIN_MINUTES: 43200
+  VAL_MINUTES: 30000
+  CAL_MINUTES: 30000
+  TEST_MINUTES: 14851
+  FOLD_STARTS: ["2025-10-27T16:46:00", "2025-11-27T15:19:00", "2025-12-28T13:52:00", "2026-01-28T12:25:00",
+                "2026-02-28T10:58:00", "2026-03-31T09:31:00", "2026-05-01T08:04:00", "2026-06-01T06:37:00",
+                "2026-07-02T05:10:00", "2026-07-22T20:12:00"]
+  N_FOLDS: 10
+  SHUFFLE_BUFFER: 0
+  BATCH_SIZE: 1024
+  EPOCHS: 14
+variants:
+  control: {}
+  train90:
+    TRAIN_MINUTES: 129600
+    FOLD_STARTS: ["2025-08-28T16:46:00", "2025-09-28T15:19:00", "2025-10-29T13:52:00", "2025-11-29T12:25:00",
+                  "2025-12-30T10:58:00", "2026-01-30T09:31:00", "2026-03-02T08:04:00", "2026-04-02T06:37:00",
+                  "2026-05-03T05:10:00", "2026-05-23T20:12:00"]
+  compact: {ATTENTION_MODE: none, HEAD_POOL: mean}
+  train60:
+    TRAIN_MINUTES: 86400
+    FOLD_STARTS: ["2025-09-27T16:46:00", "2025-10-28T15:19:00", "2025-11-28T13:52:00", "2025-12-29T12:25:00",
+                  "2026-01-29T10:58:00", "2026-03-01T09:31:00", "2026-04-01T08:04:00", "2026-05-02T06:37:00",
+                  "2026-06-02T05:10:00", "2026-06-22T20:12:00"]
+folds: [-10, -9, -8, -7, -6, -5, -4, -3, -2]
+seeds: [0]
+strategy: {name: calibrated_quantile, params: {}}
+backtest: {}
+run:
+  calibrate: true
+  save_artifacts: true

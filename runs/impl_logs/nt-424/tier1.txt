@@ -1,0 +1,9 @@
+52b6d4ccc34e02c0b52fa8156327bcfbba2e0e07
+The full fast suite did not run: its gate (commit < 35 GB, C: >= 10 GB, no other pytest -n) stayed closed for 45 min, last reading: CLOSED commit 43,8 GB, C free 17,2 GB, pytest -n 0. Tier 1 instead: scripts/test_changed.py --run, then the item's test files at -n 2.
+--- test_changed.py --run
+exit 0
+478 passed, 1458 warnings in 310.63s (0:05:10)
+14 test file(s) selected
+--- pytest -n 2 tests/test_parallel_gpu_nt424.py tests/test_parallel_gpu_nt422.py
+exit 0
+27 passed, 3 warnings in 35.21s
