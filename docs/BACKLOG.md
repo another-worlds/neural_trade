@@ -448,7 +448,7 @@ changes).
 | [NT-421](#nt-421) | P2 | research | experimenter-maths | in-progress | `grad_share_low` on the default network measures how far the zero-initialised direction kernel has grown by step 50: judge it from a later probe, and widen v5's held-out set |
 | [NT-422](#nt-422) | P2 | infra | implementer | done | Parallel GPU cells: refuse or cap a pair whose TensorFlow pools exceed the card, and stop on a step-rate collapse, not only on error signatures |
 | [NT-423](#nt-423) | P2 | bug | implementer | todo | Screen output checks: their GPU cost per trial, a probe forward pass that is not repeatable on the CPU, and the thresholds file's off switches (NT-358's QA) |
-| [NT-424](#nt-424) | P2 | bug | implementer | in-progress | The parallel-cell guards under a real default sweep: the lone-cell baseline, a searched BATCH_SIZE, today's reference cell memory, and the 1/N line (NT-422's QA) |
+| [NT-424](#nt-424) | P2 | bug | implementer | done | The parallel-cell guards under a real default sweep: the lone-cell baseline, a searched BATCH_SIZE, today's reference cell memory, and the 1/N line (NT-422's QA) |
 | [NT-425](#nt-425) | P2 | bug | implementer | in-progress | Sweep baselines: a resumed pre-NT-424 sweep's old trials read as lone, study drivers' parallel cells leave no mark, baselines across GPU regimes (NT-424's QA) |
 | [NT-426](#nt-426) | P2 | feature | implementer-maths | done | The `grad_share_*` detectors take an optional LR-clock gate `min_lr_sum` (default 0 = today), for NT-421's v6 |
 | [NT-427](#nt-427) | P2 | bug | implementer | todo | `leaderboard_fig.write_png` returns False on this machine: Edge's launcher exits before the headless browser writes the PNG, and the HTML is deleted under it |
@@ -456,6 +456,7 @@ changes).
 | [NT-429](#nt-429) | P3 | bug | implementer | todo | At the early-stopping epoch the output probe reads the restored best weights under the last epoch's label |
 | [NT-430](#nt-430) | P3 | docs | experimenter-maths | todo | The fold audit counts val and cal use: set A's val and cal blocks sit on the never-scored blocks B'(-1), B'(5)-B'(7) |
 | [NT-431](#nt-431) | P3 | bug | implementer | todo | `min_lr_sum` is validated at the first probed epoch, not when the thresholds file loads; `calibrate_monitor.py` cannot write it |
+| [NT-432](#nt-432) | P3 | research | experimenter | todo | One reference-cell launch raises the commit charge by about 26 GB, and a pair by about the same: find the source |
 | [NT-419](#nt-419) | P2 | bug | implementer | todo | The GPU regime record says `ok` when both samples found the GPU idle: flag an unloaded reading, and check on the real GPU that the warm-up reaches P0-P2 |
 | [NT-420](#nt-420) | P3 | bug | implementer | todo | GPU regime record follow-ups: a warm-up failure aborts the link reading, `describe()` drops a top-level error, price-only cells pay the reading, a default bound at definition |
 | [NT-416](#nt-416) | P2 | infra | implementer | done | Record the machine's GPU regime with every GPU run: the PCIe link under load and a synced-call latency (NT-415) |
@@ -8186,7 +8187,11 @@ changes).
 
 **The GPU regime record says `ok` when both samples found the GPU idle: flag an unloaded reading, and check on the real GPU that the warm-up reaches P0-P2**
 
-- **status:** todo (filed 2026-12-09 by the lead, from NT-416's QA)
+- **status:** todo; **criterion 2 met** (2026-12-09, NT-424's measurement): three real runs
+  (`20261209T003311Z-c2aeef06-95df26da-nt424m_lone`, `20261209T004111Z-c2aeef06-95df26da-nt424m_pair1`, `_pair2`) record
+  `status: ok`, P2 at the first sample (the 0.3 s warm-up lifts the card from P8), link gen 1 x8 (a loaded reading: the
+  slow regime), cost 1.03 s for a lone cell and 1.85-1.86 s for two cells started together (mostly the first TF
+  call's init). Criterion 1 (the code) stays open. Filed 2026-12-09 by the lead, from NT-416's QA
 - **priority / type / role:** P2 / bug / implementer; QA: `qa`
 - **area:** `src/neural_trade/utils/gpu_regime.py`, `tests/test_gpu_regime.py`, RUNBOOK "GPU rules"
 - **depends on:** NT-416
@@ -8324,7 +8329,19 @@ changes).
 
 **The parallel-cell guards under a real default sweep: the lone-cell baseline, a searched BATCH_SIZE, today's reference cell memory, and the 1/N line (NT-422's QA)**
 
-- **status:** in-progress (2026-12-09, D-087): criteria 1, 2, 4 and 5 by NT-422's `implementer` (resumed) on `nt-424`
+- **status:** done (2026-12-09 about 06:20): **criterion 3 measured** (`experimenter`, Opus 5.5 medium, about 194k
+  tokens, about 21 min; 16.1 GPU-minutes, 05:33-05:50; `nt-424m` c86d1a68, `runs/experiments/gpu_measurements_v1/
+  NOTES_nt424.md`). Today's default reference cell (OHLCV, hygiene bundle, batch 256) needs 3,282 MiB (lone
+  `20261209T003311Z-c2aeef06-95df26da-nt424m_lone` 3,279; pair `..._nt424m_pair1`/`_pair2` 3,281.5 each, 6,992 of
+  12,282 MiB in all), against NT-035's 2,731, which stays in the history. The memory rule allows N 3, but each cell
+  of the pair ran 1.89x and 1.90x slower (a 1.06x throughput gain, past the 1.5x watch line), so the record says
+  `allowed_n` 1 (the experimenter's choice; **the lead accepts it**: a `--parallel 2` reference sweep would gain
+  nothing and trip the watch). Slow regime (gen 1 x8 under load): re-measure after question N. The lead updated the
+  four tests that pinned the old record (`test_parallel_gpu_nt422`, `_nt424`, `test_control_panel_repair`, which read
+  NT-035's flat file) in 64de3ae3; targeted runs passed (27; 92 with `test_sweep` and the panel tests; 5). Merged
+  fd5653d0; the full fast suite was not run by the lead (NT-421's GPU cells hold the commit charge above the suite
+  gate); CI covers the merged head. Lead-verified (a measurement and test repairs). Follow-up NT-432.
+  Was: in-progress (2026-12-09, D-087): criteria 1, 2, 4 and 5 by NT-422's `implementer` (resumed) on `nt-424`
   (worktree `D:/Разобрать/nt/nt_424`); criterion 3 waits for the experimenter. Built (365k tokens in all for NT-422 and NT-424, about
   1 h 9 min for this item): 52b6d4cc, logs 3980628d. A lone-cell baseline of the trial's own setup (parallel and
   1-epoch runs skipped, else a batch-scaled estimate, else no watch); memory re-checked per batch of trials at its largest
@@ -8525,6 +8542,24 @@ changes).
      training; a test per bad value.
   2. `calibrate_monitor.py` takes the gate (an option) and writes it into the `grad_share_*` params; a test.
 - **source:** qa-deep on NT-426 (2026-12-09).
+
+### NT-432
+
+**One reference-cell launch raises the commit charge by about 26 GB, and a pair by about the same: find the source**
+
+- **status:** todo (filed 2026-12-09 by the lead, from NT-424's measurement)
+- **priority / type / role:** P3 / research / experimenter; lead-verified
+- **area:** a CPU measurement (no GPU needed for the first look); RUNBOOK "Traps on this machine"
+- **depends on:** nothing
+- **why:** NT-424's lone reference cell took the commit charge from 25.1 to 51.8 GB; the N = 2 pair from 25.3 to 52.4 GB
+  (+21.6 GB within 30 s, then 49-51 GB; `nt424m/commit_pair.tsv` on `nt-424m`). Two cells did not cost twice one, so the
+  rise is not per cell, and NT-417 saw +22 to +32 GB per timed-layout cell. A reference launch above about 28 GB of commit
+  would pass the 55 GB launch gate. Candidates: the preflight subprocess, the data pipeline, TensorFlow's host allocator.
+- **acceptance:**
+  1. The commit charge of one reference launch broken down by phase (preflight, data, graph build, training) and by
+     process, with the method and the numbers.
+  2. RUNBOOK's commit figures per cell corrected; a fix filed if one phase holds memory it does not need.
+- **source:** NT-424 criterion 3 (2026-12-09), the experimenter's "Unexpected" 2.
 
 ## Done log
 

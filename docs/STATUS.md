@@ -138,8 +138,10 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
     - NT-417: **done, neither arm passes** (REPORT f72d6750 on `nt-417`): train90 +0.0072 [-0.0026, +0.0171], undecided;
       compact +0.0022 [-0.0042, +0.0085], not a lever at +0.010; train60 not run. 167.9 of 180 cell-minutes. qa-deep
       done: qa-deep PASS on f72d6750, merged b351ab64. Findings NT-427, NT-428, NT-430;
-    - NT-424 criterion 3 and NT-419 criterion 2 on the GPU 05:33-05:50 by its run ids (`experimenter`, `nt-424m`, at most 30
-      GPU-minutes); ЕКБ and the Tashkent session told;
+    - NT-424: **done** (criterion 3 measured 05:33-05:50, 16.1 GPU-minutes; merged fd5653d0): a reference cell needs
+      3,282 MiB, allowed N 1 (a pair runs 1.9x slower in the slow regime). NT-419 criterion 2 met. Follow-up NT-432;
+    - NT-421 on the GPU from 05:56 (`experimenter-maths`; v6 frozen 2bbd8084; one cell at a time; no launch after
+      09:00, the driver resumable); ЕКБ and the Tashkent session told;
     - NT-390 with NT-358: **done** (`qa` PASS on 11c9c47b; merged cbe7116b; CI green on df3e867d, run
       48149672336). Two new default-on screen rules
       (`max_masked_steps`, `output_checks`): a re-run of an old screen spec applies them. The merge batch's slow suite runs
