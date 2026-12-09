@@ -1,0 +1,126 @@
+git 5382841e5f0282a85b530b793f937508a0ece113 + the NT-423 working-tree changes (committed next)
+git 5382841e5f0282a85b530b793f937508a0ece113  TF 2.10.0  GPUs 0  CUDA_VISIBLE_DEVICES=-1  NT_PREFLIGHT_CENSUS=skip
+[screen example_6h_nt423_fresh_on_r0] trial 1/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-20T00:00:00, seed 0)
+Sequences with extended trends: (4500, 60), (4500, 3), Extended: (4500, 3)
+[OK] Limited sequence set from 12732 to 4500 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.04161..332.7, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+[screen example_6h_nt423_fresh_on_r0] trial 2/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-20T00:00:00, seed 1)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.1247..217.5, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+rep 0 fresh_on     trials 2 (ran 2, skipped 0)  wall mean 90.879 s  checks mean 6.253 s  score mean 14.819 s  checks skipped 0  arm total 182.0 s
+[screen example_6h_nt423_fresh_off_r0] trial 1/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-20T00:00:00, seed 0)
+Sequences with extended trends: (4500, 60), (4500, 3), Extended: (4500, 3)
+[OK] Limited sequence set from 12732 to 4500 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.04161..332.7, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+screen rules: output checks skipped: MONITOR_MODE is off: no monitor, so no output checks
+[screen example_6h_nt423_fresh_off_r0] trial 2/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-20T00:00:00, seed 1)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.1247..217.5, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+screen rules: output checks skipped: MONITOR_MODE is off: no monitor, so no output checks
+rep 0 fresh_off    trials 2 (ran 2, skipped 0)  wall mean 77.930 s  checks mean 0.000 s  score mean 10.623 s  checks skipped 2  arm total 156.2 s
+[screen example_6h_nt423_grouped_on_r0] trial 1/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-20T00:00:00, seed 0)
+Sequences with extended trends: (4500, 60), (4500, 3), Extended: (4500, 3)
+[OK] Limited sequence set from 12732 to 4500 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.04161..332.7, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+[screen example_6h_nt423_grouped_on_r0] trial 2/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-20T00:00:00, seed 1)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.1247..217.5, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+rep 0 grouped_on   trials 2 (ran 2, skipped 0)  wall mean 76.499 s  checks mean 6.564 s  score mean 18.252 s  checks skipped 0  arm total 156.5 s
+[screen example_6h_nt423_grouped_off_r0] trial 1/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-20T00:00:00, seed 0)
+Sequences with extended trends: (4500, 60), (4500, 3), Extended: (4500, 3)
+[OK] Limited sequence set from 12732 to 4500 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.04161..332.7, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+screen rules: output checks skipped: MONITOR_MODE is off: no monitor, so no output checks
+[screen example_6h_nt423_grouped_off_r0] trial 2/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-20T00:00:00, seed 1)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.1247..217.5, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+screen rules: output checks skipped: MONITOR_MODE is off: no monitor, so no output checks
+rep 0 grouped_off  trials 2 (ran 2, skipped 0)  wall mean 71.385 s  checks mean 0.000 s  score mean 11.792 s  checks skipped 2  arm total 146.1 s
+
+per arm, all repeats:
+  fresh_on     n   2  wall mean 90.879  median 90.879  checks mean 6.253  score mean 14.819
+  fresh_off    n   2  wall mean 77.930  median 77.930  checks mean 0.000  score mean 10.623
+  grouped_on   n   2  wall mean 76.499  median 76.499  checks mean 6.564  score mean 18.252
+  grouped_off  n   2  wall mean 71.385  median 71.385  checks mean 0.000  score mean 11.792
+  fresh: output checks cost per trial +12.949 s = +16.6% of a trial without them (checks' own seconds 6.253)
+  grouped: output checks cost per trial +5.115 s = +7.2% of a trial without them (checks' own seconds 6.564)
+  grouped_on: score_s per trial, by trial index [21.15, 15.353]
+  grouped_off: score_s per trial, by trial index [12.908, 10.675]
+acceptance (NT-423 criterion 1): a fresh trial paying more than about 10% calls for a probe built once per process or one forward pass shared with _direction_auc
+written D:/Разобрать/nt/nt423_scratch/smoke.json

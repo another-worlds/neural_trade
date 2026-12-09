@@ -73,7 +73,11 @@ Two rules apply even when a spec does not name them (a spec turns them off expli
   :data:`OUTPUT_DETECTORS` of the thresholds file the trial's ``Config.MONITOR_THRESHOLDS`` names, at their
   thresholds for the trial's layout. A detector that fires fails the trial, whatever its severity in the file (a
   collapsed head is a broken trial for a screen). ``health.output_checks`` holds the statistics, each detector's
-  value and threshold, and the seconds it took. Never on the per-step path (D-018).
+  value and threshold, and the seconds it took. Never on the per-step path (D-018). The checks follow the monitor's
+  own off switches (NT-423): under ``MONITOR_MODE: off`` or a thresholds file with ``enabled: false`` they do not run,
+  ``health.output_checks.skipped`` says why and the row's ``notes`` repeat it; ``MONITOR_MODE: soft`` judges as
+  ``on``. With the rule on, a trained trial whose health has no ``output_checks`` record (a custom ``trainer=``) is
+  noted in ``notes`` too, never passed silently.
 
 Resumable: a trial's key (a hash of its exact Config values,
 :func:`neural_trade.experiments.scenario.config_hash`) already present in its results file skips it.
@@ -897,6 +901,26 @@ def _monitor_thresholds(cfg: Config):
     return _THRESHOLDS_CACHE[name]
 
 
+def _output_checks_skip_reason(cfg: Config) -> Optional[str]:
+    """Why the output checks do not run for ``cfg``'s trial, or None when they run (NT-423). They are the monitor's
+    detectors, so they follow the monitor's own off switches, as ``training.monitor.build_monitor`` does:
+    ``MONITOR_MODE: off`` (nothing is loaded or built) and a thresholds file with ``enabled: false``. ``MONITOR_MODE:
+    soft`` does not change them: it only says whether a hard alarm stops a training run, and a screen trial whose
+    output detector fires fails whatever the detector's severity. A thresholds file that cannot be read is not a
+    reason to skip (:func:`_output_checks` records the error, and the trial fails on it)."""
+    from neural_trade.training.monitor import monitor_mode_of
+
+    if monitor_mode_of(cfg) == "off":
+        return "MONITOR_MODE is off: no monitor, so no output checks"
+    try:
+        th = _monitor_thresholds(cfg)
+    except Exception:
+        return None
+    if not th.enabled:
+        return f"the thresholds file {th.file} says enabled: false: no monitor, so no output checks"
+    return None
+
+
 def _output_checks(model, val_block: Mapping[str, Any], cfg: Config, probe=None) -> Dict[str, Any]:
     """NT-358: the trial's output statistics at its end and the monitor's verdict on them. One forward pass of the
     monitor's own probe (:func:`neural_trade.training.monitor.build_output_probe`; ``probe``, a ``(fn, gru_index)``
@@ -904,14 +928,27 @@ def _output_checks(model, val_block: Mapping[str, Any], cfg: Config, probe=None)
     targets, the statistics of :func:`neural_trade.training.monitor.output_probe_stats`, then each of
     :data:`OUTPUT_DETECTORS` evaluated by the monitor's own detector function at the threshold of the run's thresholds
     file (and of its layout, NT-357). A detector the file disables, or that cannot be evaluated (no Bi-GRU, ...), is
-    listed but never fires. ``fired`` names the detectors that fired; ``error`` is set when the check could not run."""
+    listed but never fires. ``fired`` names the detectors that fired; ``error`` is set when the check could not run.
+
+    NT-423: under ``MONITOR_MODE: off`` or a thresholds file with ``enabled: false`` nothing runs (no forward pass);
+    ``skipped`` holds the reason (:func:`_output_checks_skip_reason`) and :func:`apply_rules` writes it into the row's
+    ``notes``. ``monitor_mode`` records the trial's mode; ``soft`` judges as ``on`` does."""
     from neural_trade.training.monitor import (EPOCH_DETECTORS, Skip, build_output_probe, match_layout,
-                                               output_probe_stats)
+                                               monitor_mode_of, output_probe_stats)
 
     t0 = time.perf_counter()
     out: Dict[str, Any] = {"thresholds": None, "thresholds_file": None, "layout": None, "n_windows": 0,
                            "stats": {}, "detectors": {}, "fired": []}
     try:
+        out["monitor_mode"] = monitor_mode_of(cfg)
+        skip = _output_checks_skip_reason(cfg)
+        if skip is not None:
+            if out["monitor_mode"] != "off":
+                th = _monitor_thresholds(cfg)
+                out.update(thresholds=th.version, thresholds_file=th.file)
+            out["skipped"] = skip
+            out["seconds"] = time.perf_counter() - t0
+            return out
         th = _monitor_thresholds(cfg)
         out.update(thresholds=th.version, thresholds_file=th.file)
         layout = match_layout(th.layouts, cfg)
@@ -1387,7 +1424,8 @@ class _TrialGroup:
         _note_calib_failure(health, calib_result)
         health["preflight"] = pf_summary
         auc = _direction_auc(self.custom_model, prepared.val_block, cfg, prepared.target_scaler)
-        if self._probe is None:   # NT-358: the group's model, so its probe is built (and traced) once per group
+        if self._probe is None and _output_checks_skip_reason(cfg) is None:
+            # NT-358: the group's model, so its probe is built (and traced) once per group; NT-423: not when skipped
             from neural_trade.training.monitor import build_output_probe
 
             try:
@@ -1401,8 +1439,15 @@ class _TrialGroup:
 
 
 # ------------------------------------------------------------------ rules
-def apply_rules(health: Mapping[str, Any], rules: Mapping[str, Any]) -> Tuple[bool, List[str]]:
-    """(passed, reasons) of the pre-registered ``rules:`` block against one trial's health numbers."""
+def apply_rules(health: Mapping[str, Any], rules: Mapping[str, Any], *,
+                notes: Optional[List[str]] = None) -> Tuple[bool, List[str]]:
+    """(passed, reasons) of the pre-registered ``rules:`` block against one trial's health numbers.
+
+    ``notes`` (NT-423), when given, receives what the rules could not judge, without failing the trial: with the
+    ``output_checks`` rule on, a trained trial's health that carries no ``output_checks`` record (a trainer that does
+    not run them: :func:`run_trial`'s ``trainer=``), and checks that were skipped (``MONITOR_MODE: off``, a thresholds
+    file with ``enabled: false``). Both are also logged as a warning. :func:`run_trial` writes them into the row's
+    ``notes``. A health of ``{}`` (a trial the preflight stopped before training) has nothing to note."""
     reasons: List[str] = []
     if rules.get("finite", True) and not health.get("finite", False):
         reasons.append("non-finite value in the training history")
@@ -1428,6 +1473,17 @@ def apply_rules(health: Mapping[str, Any], rules: Mapping[str, Any]) -> Tuple[bo
                 reasons.append(f"masked {what} per guard site > {max_masked}: {sites}")
     # NT-358: the trial's output statistics against the monitor's thresholds
     checks = health.get("output_checks")
+    if rules.get("output_checks", True) and health:
+        note = None
+        if not checks:
+            note = ("output checks not recorded: the trial's health has no output_checks while the rule is on; "
+                    "the trial was judged without them")
+        elif checks.get("skipped"):
+            note = f"output checks skipped: {checks['skipped']}"
+        if note is not None:
+            logger.warning("screen rules: %s", note)
+            if notes is not None:
+                notes.append(note)
     if rules.get("output_checks", True) and checks:
         if checks.get("error"):
             reasons.append(f"output checks could not run: {checks['error']}")
@@ -1713,7 +1769,8 @@ def run_trial(trial: Trial, spec: ScreenSpec, cache: Dict[str, Any],
                "variance_context": bool(trial.config.VARIANCE_CONTEXT), "preflight": summary}
         return _sanitize_nonfinite(row)[0]
     pf_summary = health.pop("preflight", None) if isinstance(health, dict) else None
-    passed, reasons = apply_rules(health, spec.rules)
+    notes: List[str] = []
+    passed, reasons = apply_rules(health, spec.rules, notes=notes)
     if health.get("calib_failed"):
         passed = False
         _err = health.get("calib_error") or {}
@@ -1733,6 +1790,8 @@ def run_trial(trial: Trial, spec: ScreenSpec, cache: Dict[str, Any],
           "variance_context": bool(trial.config.VARIANCE_CONTEXT)}
     if pf_summary is not None:
         row["preflight"] = pf_summary
+    if notes:   # NT-423: what the rules could not judge (apply_rules)
+        row["notes"] = notes
     row, nonfinite_paths = _sanitize_nonfinite(row)
     if nonfinite_paths:
         row["passed"] = False

@@ -1,0 +1,53 @@
+git 5382841e5f0282a85b530b793f937508a0ece113 + the NT-423 working-tree changes (committed next)
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 22%]
+........................................................................ [ 44%]
+........................................................................ [ 66%]
+........................................................................ [ 88%]
+.......................................                                  [100%]
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+tests/test_config.py::test_values_from_yaml_or_the_cli_are_coerced_to_the_field_type
+  D:\Разобрать\nt\nt_423\src\neural_trade\core\config.py:1373: DeprecationWarning: Config.USE_HUBER is deprecated and has no effect (default True)
+    self.validate()
+
+tests/test_direction_skip_init.py: 829 warnings
+tests/test_lr_range.py: 944 warnings
+tests/test_screen_masked_and_outputs.py: 66 warnings
+tests/test_screen_output_checks_nt423.py: 108 warnings
+tests/test_screen_preflight.py: 53 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\random.py:370: DeprecationWarning: non-integer arguments to randrange() have been deprecated since Python 3.10 and will be removed in a subsequent version
+    return self.randrange(a, b+1)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 8 durations =============================
+54.08s call     tests/test_lr_range.py::test_the_evaluation_changes_no_training_state_and_equals_an_independent_forward_pass[eager]
+33.04s call     tests/test_lr_range.py::test_a_guard_zeroed_step_moves_only_the_guard_counter_and_the_frozen_sweep_keeps_its_curve_s_status
+32.08s call     tests/test_lr_range.py::test_the_command_writes_its_run_directory_and_both_sweeps_start_from_one_state
+27.68s call     tests/test_lr_range.py::test_the_command_under_the_eval_curve[frozen]
+25.98s call     tests/test_lr_range.py::test_the_command_under_the_eval_curve[configured]
+23.72s call     tests/test_screen_output_checks_nt423.py::test_the_probe_is_bit_repeatable_under_the_default_networks_rewrite_setting
+19.13s call     tests/test_lr_range.py::test_the_frozen_group_stays_bit_identical_and_the_swept_group_moves_under_every_optimizer[adamw]
+17.88s call     tests/test_lr_range.py::test_the_frozen_group_stays_bit_identical_and_the_swept_group_moves_under_every_optimizer[adam]
+327 passed, 2006 warnings in 153.60s (0:02:33)
+changed files: 13 (against origin/remediation/plan)
+  tests/test_config.py
+  tests/test_direction_skip_init.py
+  tests/test_lr_range.py
+  tests/test_preflight_infra.py
+  tests/test_preflight_lr_band.py
+  tests/test_screen.py
+  tests/test_screen_masked_and_outputs.py
+  tests/test_screen_output_checks_nt423.py
+  tests/test_screen_preflight.py
+9 test file(s) selected
