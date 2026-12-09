@@ -879,7 +879,7 @@ def lone_runs(store: RunStore, config: Config, dataset_sha: Optional[str], devic
     A run with no mark (every run before NT-425, and a plain ``scenario run``, whose cells one process trains in turn)
     counts as lone. Counting unknown as parallel would discard every stored baseline and switch the watch off; and a
     parallel cell taken for lone errs on the safe side: its slower ``sec_per_step`` raises the 1.5x line, so the watch
-    fires later, never falsely. Study drivers that train cells side by side mark them (RUNBOOK "GPU rules")."""
+    fires later, practically never falsely. Study drivers that train cells side by side mark them (RUNBOOK "GPU rules")."""
     is_parallel = is_parallel or parallel_cells(store.root)
     found = []
     for r in store.index.rows(status="done"):
@@ -912,7 +912,8 @@ def pick_lone(candidates: Sequence[Mapping[str, Any]], link: Optional[Tuple[int,
     out.update(regime=regime, baseline_link=list(lk) if lk else None, link=list(link) if link else None)
     if regime == "unknown":
         out["regime_note"] = ("the judged cells' link state is not known" if link is None else
-                              f"no lone run of this setup at PCIe gen {link[0]} x{link[1]}") +             ": the baseline's GPU regime may differ from theirs (NT-415)"
+                              f"no lone run of this setup at PCIe gen {link[0]} x{link[1]}")
+        out["regime_note"] += ": the baseline's GPU regime may differ from theirs (NT-415)"
     return out
 
 
@@ -1384,6 +1385,21 @@ class Sweep:
                                    axes={}, search={}, folds=[int(f) for f in folds], seeds=[int(s) for s in seeds],
                                    overrides={**sc.overrides, **self._extra_overrides})
 
+    def _prior_runs(self, log: Optional[Mapping[str, Any]]) -> int:
+        """The most cells a logged trial may already have trained beside (NT-425), before a new launch records its
+        own: its ``parallel_runs``; a trial logged without the field (launched before NT-424) is unknown, and is given
+        the largest ``--parallel`` of the sweep's earlier launches, never 1, so it never turns into a lone baseline;
+        a trial not logged yet, 1."""
+        if not log:
+            return 1
+        try:
+            if log.get("parallel_runs") is not None:
+                return max(1, int(log["parallel_runs"]))
+        except (TypeError, ValueError):
+            pass
+        earlier = (getattr(self, "_launches", None) or [])[:-1]       # the launches before this one
+        return max([1] + [int(((la.get("options") or {}).get("parallel")) or 1) for la in earlier])
+
     def _execute(self, batch: List[Tuple[int, Dict[str, Any]]], *, on_scored=None) -> Optional[str]:
         """Run the trials in batches of ``parallel``; returns a stop reason, or None when all ran."""
         start = 0
@@ -1397,7 +1413,7 @@ class Sweep:
                 return reason
             seed = int(self.scenario.seeds[0])
             for number, params in chunk:
-                prev = int((self.trial_log.get(number) or {}).get("parallel_runs") or 1)
+                prev = self._prior_runs(self.trial_log.get(number))
                 self.trial_log[number] = {"number": number, "variant": self._variant(number), "params": params,
                                           "state": "RUNNING", "label": self.label,
                                           "parallel_runs": max(prev, len(chunk))}
@@ -1717,7 +1733,7 @@ class Sweep:
             for t in part:
                 log = self.trial_log.get(t["number"])
                 if log is not None:
-                    log["parallel_runs"] = max(int(log.get("parallel_runs") or 1), len(part))
+                    log["parallel_runs"] = max(self._prior_runs(log), len(part))
             self._save_progress()
             scs = [self._trial_scenario(t["number"], t["params"], folds=folds, seeds=seeds) for t in part]
             monitor = self.monitor_factory()

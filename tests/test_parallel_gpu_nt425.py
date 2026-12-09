@@ -98,6 +98,36 @@ def test_a_trial_after_a_collapse_records_1_and_is_lone_but_its_earlier_unknown_
     assert [isp("sw", f"t{i}") for i in range(4)] == [True, True, False, True]
 
 
+def test_a_resumed_sweep_never_writes_1_over_an_unmarked_parallel_trial(tmp_path, bars_csv):
+    """QA's rerun_path.py on the real code path: a sweep launched at --parallel 2 whose trials carry no
+    ``parallel_runs`` (as before NT-424), resumed at --parallel 1 with more trials and its top-1 re-run. The old
+    trials' mark is raised to the earlier launch's N, never set to 1, so they stay parallel (no lone baseline)."""
+    rec = _layout_record(tmp_path)
+    sw = _sweep(tmp_path, bars_csv, FakeTrainer(), record=rec, n_trials=2, parallel=2)
+    sw.run()
+    path = sw.summary_path
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    for t in doc["trials"]:
+        t.pop("parallel_runs", None)                        # a sweep written before NT-424
+    path.write_text(json.dumps(doc), encoding="utf-8")
+    old = {t["variant"] for t in doc["trials"]}
+    sw2 = _sweep(tmp_path, bars_csv, FakeTrainer(), record=rec, n_trials=3, parallel=1, resume=True)
+    sw2.run()
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    runs = {t["variant"]: t.get("parallel_runs") for t in doc["trials"]}
+    assert all(runs[v] is None or runs[v] >= 2 for v in old), runs     # never 1 for an unmarked parallel trial
+    isp = parallel_cells(sw2.store.root)
+    assert all(isp(sw2.sweep_id, v) for v in old)
+    new = set(runs) - old
+    assert new and all(runs[v] == 1 and not isp(sw2.sweep_id, v) for v in new)   # the N = 1 trial is lone
+    # the rule itself: marked trials keep their mark, unknown ones take the largest earlier launch, new ones 1
+    sw2._launches = [{"options": {"parallel": 3}}, {"options": {"parallel": 2}}, {"options": {"parallel": 1}}]
+    assert sw2._prior_runs({"variant": "t0"}) == 3
+    assert sw2._prior_runs({"variant": "t0", "parallel_runs": 1}) == 1 and sw2._prior_runs(None) == 1
+    sw2._launches = [{"options": {"parallel": 1}}, {"options": {"parallel": 1}}]
+    assert sw2._prior_runs({"variant": "t0"}) == 1
+
+
 # ------------------------------------------------------------------ (2) the run record's parallel mark
 def test_the_parallel_mark_comes_from_the_environment_and_unknown_is_none(monkeypatch):
     monkeypatch.delenv(PARALLEL_ENV, raising=False)
@@ -157,6 +187,11 @@ def test_the_sweeps_launcher_tells_each_trial_process_how_many_run_at_once(tmp_p
     seen.clear()
     sw._subprocess_launcher(paths[:1], sw.store)
     assert seen[0][PARALLEL_ENV] == "1"
+    import os
+    assert os.environ[PARALLEL_ENV] == "7"                      # set only in the children's environment, never here
+    monkeypatch.delenv(PARALLEL_ENV)
+    sw._subprocess_launcher(paths, sw.store)
+    assert PARALLEL_ENV not in os.environ
 
 
 # ------------------------------------------------------------------ (3) baselines by the GPU regime's link state
@@ -177,7 +212,9 @@ def test_pick_lone_prefers_the_same_link_state_else_says_unknown():
     got = pick_lone(cands, (1, 8))
     assert got["run_id"] == "new" and got["regime"] == "same"
     got = pick_lone(cands, (2, 16))                            # no run of that state: the newest, unknown
-    assert got["run_id"] == "new" and got["regime"] == "unknown" and "gen 2 x16" in got["regime_note"]
+    assert got["run_id"] == "new" and got["regime"] == "unknown"
+    assert got["regime_note"] == ("no lone run of this setup at PCIe gen 2 x16: the baseline's GPU regime may differ "
+                                  "from theirs (NT-415)")
     got = pick_lone(cands, None)                               # the judged cell's state unknown
     assert got["run_id"] == "new" and got["regime"] == "unknown" and "not known" in got["regime_note"]
     assert pick_lone([], (4, 16)) is None

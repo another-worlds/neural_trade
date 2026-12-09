@@ -324,7 +324,7 @@ adds:
        beside other cells (`env.json` `"parallel": {"cells": N}` above 1, NT-425); a run whose last epoch is epoch 0.
        So a resumed sweep cannot measure itself against its own slowed cells. A run with no mark (before NT-425, or a
        plain `scenario run`, which trains its cells in turn) counts as lone: counting it parallel would discard every
-       stored baseline, and a parallel cell taken for lone only raises the line (the watch fires later, never falsely).
+       stored baseline, and a parallel cell taken for lone only raises the line (the watch fires later, practically never falsely).
        Without a lone run of the trial's batch, the base setup's lone run (or `--sec-per-step`) stands in, multiplied
        by the trial's batch over the base batch when it is larger (an estimate: a step costs at most in proportion to
        its batch; a smaller batch keeps the base value, the step being launch-bound, D-010). With neither, the
