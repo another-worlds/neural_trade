@@ -1,0 +1,16 @@
+schema_version: 1
+name: nt417_overfit_s2_cost
+description: The default strategy (calibrated_quantile) at fee 0 and at 10 bps per
+  side on nt417_overfit_s2's cells.
+entries:
+- id: cq_c0
+  strategy: calibrated_quantile
+  params: {}
+  backtest: {}
+  grid: {}
+- id: cq_c10
+  strategy: calibrated_quantile
+  params: {}
+  backtest:
+    fee_bps: 10.0
+  grid: {}

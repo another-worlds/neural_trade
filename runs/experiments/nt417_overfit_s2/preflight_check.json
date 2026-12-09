@@ -1,0 +1,254 @@
+{
+ "spec": "runs/experiments/nt417_overfit_s2/SPEC.md (b776b820)",
+ "src": "D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_417\\src",
+ "cache": "D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_exp_417\\runs\\preflight_cache",
+ "fold": -8,
+ "configurations": {
+  "train60": {
+   "cell": "train60__f-8__s0",
+   "LR": 0.001,
+   "INDICATOR_LR_MULT": 5.0,
+   "TRAIN_MINUTES": 86400.0,
+   "ATTENTION_MODE": "time",
+   "HEAD_POOL": "flatten",
+   "PREFLIGHT": "block",
+   "runs": [
+    {
+     "attempt": 1,
+     "gate": {
+      "first": {
+       "commit_gb": 34.3,
+       "c_free_gb": 17.6
+      },
+      "second": {
+       "commit_gb": 30.1,
+       "c_free_gb": 17.6
+      }
+     },
+     "wall_s": 66.1,
+     "status": "done",
+     "cached": false,
+     "cached_parts": {
+      "knobs": false,
+      "maths": false
+     },
+     "key": "458826684cb2b541c4f60d8f4f21ed8a",
+     "exact_key": "exact-6d6fe5be981bbdef377c7fcd32ee4cd4",
+     "maths_key": "maths-e538f0d728d6a1ee50ab80b38d61e790",
+     "n_violations": 0,
+     "n_warnings": 0,
+     "violations": [],
+     "warnings": [],
+     "overfit_reduction": 0.3650114334864791,
+     "overfit_loss": [
+      8.576559066772461,
+      6.062716007232666,
+      5.71255350112915,
+      5.7525105476379395,
+      5.688037395477295,
+      5.667745113372803,
+      5.739795207977295,
+      5.939691066741943,
+      5.7347235679626465,
+      5.347531795501709,
+      5.255795478820801
+     ],
+     "commit_gb_after": 35.7,
+     "c_free_gb_after": 17.6
+    }
+   ],
+   "lr_band": {
+    "record": {
+     "file": "lr_bands_v2.yaml",
+     "identity": "2172b5d06a5df4e9",
+     "status": "no_band_for_configuration",
+     "entry": null,
+     "comparisons": [],
+     "version": 2,
+     "spec": "runs/experiments/lr_range_v3/SPEC.md",
+     "rule": {
+      "kind": "order_statistic",
+      "alpha": 0.025,
+      "margin_steps": 1.5,
+      "steps_per_decade": 20
+     }
+    },
+    "findings": [
+     {
+      "level": "note",
+      "kind": "lr_band",
+      "field": "LR",
+      "message": "no LR band measured for this configuration (identity 2172b5d06a5df4e9; lr_bands_v2.yaml holds 1 other one(s)): run `neural-trade lr-range` on it to measure one (runs/experiments/lr_range_v3/SPEC.md)"
+     }
+    ]
+   },
+   "decision": "pass"
+  },
+  "train90": {
+   "cell": "train90__f-8__s0",
+   "LR": 0.001,
+   "INDICATOR_LR_MULT": 5.0,
+   "TRAIN_MINUTES": 129600.0,
+   "ATTENTION_MODE": "time",
+   "HEAD_POOL": "flatten",
+   "PREFLIGHT": "block",
+   "runs": [
+    {
+     "attempt": 1,
+     "gate": {
+      "first": {
+       "commit_gb": 35.6,
+       "c_free_gb": 17.6
+      },
+      "second": {
+       "commit_gb": 35.8,
+       "c_free_gb": 17.6
+      }
+     },
+     "wall_s": 0.0,
+     "status": "done",
+     "cached": true,
+     "cached_parts": {
+      "knobs": true,
+      "maths": true
+     },
+     "key": "458826684cb2b541c4f60d8f4f21ed8a",
+     "exact_key": "exact-6d6fe5be981bbdef377c7fcd32ee4cd4",
+     "maths_key": "maths-e538f0d728d6a1ee50ab80b38d61e790",
+     "n_violations": 0,
+     "n_warnings": 0,
+     "violations": [],
+     "warnings": [],
+     "overfit_reduction": 0.3650114334864791,
+     "overfit_loss": [
+      8.576559066772461,
+      6.062716007232666,
+      5.71255350112915,
+      5.7525105476379395,
+      5.688037395477295,
+      5.667745113372803,
+      5.739795207977295,
+      5.939691066741943,
+      5.7347235679626465,
+      5.347531795501709,
+      5.255795478820801
+     ],
+     "commit_gb_after": 35.8,
+     "c_free_gb_after": 17.6
+    }
+   ],
+   "lr_band": {
+    "record": {
+     "file": "lr_bands_v2.yaml",
+     "identity": "2172b5d06a5df4e9",
+     "status": "no_band_for_configuration",
+     "entry": null,
+     "comparisons": [],
+     "version": 2,
+     "spec": "runs/experiments/lr_range_v3/SPEC.md",
+     "rule": {
+      "kind": "order_statistic",
+      "alpha": 0.025,
+      "margin_steps": 1.5,
+      "steps_per_decade": 20
+     }
+    },
+    "findings": [
+     {
+      "level": "note",
+      "kind": "lr_band",
+      "field": "LR",
+      "message": "no LR band measured for this configuration (identity 2172b5d06a5df4e9; lr_bands_v2.yaml holds 1 other one(s)): run `neural-trade lr-range` on it to measure one (runs/experiments/lr_range_v3/SPEC.md)"
+     }
+    ]
+   },
+   "decision": "pass"
+  },
+  "compact": {
+   "cell": "compact__f-8__s0",
+   "LR": 0.001,
+   "INDICATOR_LR_MULT": 5.0,
+   "TRAIN_MINUTES": 43200.0,
+   "ATTENTION_MODE": "none",
+   "HEAD_POOL": "mean",
+   "PREFLIGHT": "block",
+   "runs": [
+    {
+     "attempt": 1,
+     "gate": {
+      "first": {
+       "commit_gb": 35.9,
+       "c_free_gb": 17.6
+      },
+      "second": {
+       "commit_gb": 35.3,
+       "c_free_gb": 17.6
+      }
+     },
+     "wall_s": 59.5,
+     "status": "done",
+     "cached": false,
+     "cached_parts": {
+      "knobs": false,
+      "maths": false
+     },
+     "key": "1560ebcb3d49a82f33b09fef65a13734",
+     "exact_key": "exact-a80a74c62ce4ba9f625f87c0eb670ca9",
+     "maths_key": "maths-5f9f38fe476670ce795aa5d6f3aa4c94",
+     "n_violations": 0,
+     "n_warnings": 0,
+     "violations": [],
+     "warnings": [],
+     "overfit_reduction": 0.2374098310292474,
+     "overfit_loss": [
+      7.138735294342041,
+      6.598182201385498,
+      5.937610626220703,
+      5.803365707397461,
+      5.739654541015625,
+      5.639650821685791,
+      5.562066555023193,
+      5.438228607177734,
+      5.416800022125244,
+      5.4473700523376465,
+      5.467617988586426
+     ],
+     "commit_gb_after": 32.5,
+     "c_free_gb_after": 17.6
+    }
+   ],
+   "lr_band": {
+    "record": {
+     "file": "lr_bands_v2.yaml",
+     "identity": "132822d6198e9c77",
+     "status": "no_band_for_configuration",
+     "entry": null,
+     "comparisons": [],
+     "version": 2,
+     "spec": "runs/experiments/lr_range_v3/SPEC.md",
+     "rule": {
+      "kind": "order_statistic",
+      "alpha": 0.025,
+      "margin_steps": 1.5,
+      "steps_per_decade": 20
+     }
+    },
+    "findings": [
+     {
+      "level": "note",
+      "kind": "lr_band",
+      "field": "LR",
+      "message": "no LR band measured for this configuration (identity 132822d6198e9c77; lr_bands_v2.yaml holds 1 other one(s)): run `neural-trade lr-range` on it to measure one (runs/experiments/lr_range_v3/SPEC.md)"
+     }
+    ]
+   },
+   "decision": "pass"
+  }
+ },
+ "decisions": {
+  "train60": "pass",
+  "train90": "pass",
+  "compact": "pass"
+ },
+ "verdict": "every configuration passes"
+}

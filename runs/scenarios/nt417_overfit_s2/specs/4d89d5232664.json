@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "name": "nt417_overfit_s2",
+  "description": "NT-417, funnel stage 2: control vs 2x and 3x the training block (train60, train90) vs ATTENTION_MODE none + HEAD_POOL mean (compact) on the D-073 default, Binance set A folds, seed 0.",
+  "base_config": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_exp_417/configs/default.yaml",
+  "overrides": {
+    "CSV_PATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv",
+    "FOLD_LAYOUT": "timed",
+    "TRAIN_MINUTES": 43200,
+    "VAL_MINUTES": 30000,
+    "CAL_MINUTES": 30000,
+    "TEST_MINUTES": 14851,
+    "FOLD_STARTS": [
+      "2025-10-27T16:46:00",
+      "2025-11-27T15:19:00",
+      "2025-12-28T13:52:00",
+      "2026-01-28T12:25:00",
+      "2026-02-28T10:58:00",
+      "2026-03-31T09:31:00",
+      "2026-05-01T08:04:00",
+      "2026-06-01T06:37:00",
+      "2026-07-02T05:10:00",
+      "2026-07-22T20:12:00"
+    ],
+    "N_FOLDS": 10,
+    "SHUFFLE_BUFFER": 0,
+    "BATCH_SIZE": 1024,
+    "EPOCHS": 14
+  },
+  "variants": {
+    "train90": {
+      "TRAIN_MINUTES": 129600,
+      "FOLD_STARTS": [
+        "2025-08-28T16:46:00",
+        "2025-09-28T15:19:00",
+        "2025-10-29T13:52:00",
+        "2025-11-29T12:25:00",
+        "2025-12-30T10:58:00",
+        "2026-01-30T09:31:00",
+        "2026-03-02T08:04:00",
+        "2026-04-02T06:37:00",
+        "2026-05-03T05:10:00",
+        "2026-05-23T20:12:00"
+      ]
+    }
+  },
+  "sweep": {
+    "mode": "grid",
+    "axes": {}
+  },
+  "folds": [
+    -5
+  ],
+  "seeds": [
+    0
+  ],
+  "strategy": {
+    "name": "calibrated_quantile",
+    "params": {}
+  },
+  "backtest": {},
+  "run": {
+    "calibrate": true,
+    "save_artifacts": true,
+    "indicator_report": false
+  }
+}
