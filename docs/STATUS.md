@@ -144,8 +144,7 @@ _Rewritten at the end of every session by the `/handoff` skill. Last update: 202
       parallel trials, the parallel mark, baselines by GPU regime. Follow-up NT-433;
     - NT-419 (criterion 1) and NT-427: **done** (`qa` PASS on 7d80a96b; merged 87cfa612; CI green on f711bd86, run 48208782642): an idle GPU reading is flagged
       and matches no regime; `write_png` and `render.py` wait for Edge's PNG (it returned False on this machine);
-    - NT-421 on the GPU from 05:56 (`experimenter-maths`; v6 frozen 2bbd8084; one cell at a time; no launch after
-      09:00, the driver resumable); ЕКБ and the Tashkent session told;
+    - NT-421: measured 05:56-08:40 (16 cells, 2.69 GPU-h); every rule that ran passed; v6 opt-in; qa-deep running;
     - NT-390 with NT-358: **done** (`qa` PASS on 11c9c47b; merged cbe7116b; CI green on df3e867d, run
       48149672336). Two new default-on screen rules
       (`max_masked_steps`, `output_checks`): a re-run of an old screen spec applies them. The merge batch's slow suite runs
