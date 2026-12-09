@@ -1,0 +1,35 @@
+HEAD before commit: 77ec241330486a2b0b117d6e8c93638a0b18b298 (plus the uncommitted nt-419 changes)
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 58%]
+...................................................                      [100%]
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 8 durations =============================
+7.01s call     tests/test_parallel_gpu_nt425.py::test_a_resumed_sweep_never_writes_1_over_an_unmarked_parallel_trial
+5.46s call     tests/test_leaderboard.py::test_dev_values_never_include_nan
+5.43s call     tests/test_leaderboard.py::test_non_finite_guard_rail_value_disqualifies_with_a_stated_reason[n_trades-inf-min_trades]
+4.51s call     tests/test_leaderboard.py::test_a_passing_configuration_is_eligible_as_winner
+3.89s call     tests/test_gpu_regime.py::test_the_real_synced_call_runs_without_random_ops
+3.64s call     tests/test_parallel_gpu_nt425.py::test_a_driver_marked_parallel_cell_is_never_a_baseline_and_unmarked_counts_as_lone
+3.36s call     tests/test_parallel_gpu_nt425.py::test_lone_sec_per_step_takes_a_lone_run_of_the_same_regime
+3.10s call     tests/test_nt179_scenario_board.py::test_cli_puts_several_scenarios_on_one_board_and_writes_it[argv2]
+123 passed, 5 warnings in 23.94s
+changed files: 12 (against origin/remediation/plan)
+note: changes outside src/tests that may matter (scripts, configs): scripts/notebooks/render.py
+  tests/test_edge_screenshot.py
+  tests/test_gpu_regime.py
+  tests/test_leaderboard.py
+  tests/test_nt179_scenario_board.py
+  tests/test_parallel_gpu_nt425.py
+5 test file(s) selected

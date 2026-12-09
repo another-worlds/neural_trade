@@ -16,8 +16,10 @@ holds only the current render.
 
 Headless Edge needs the following, and this script does all of it. Each call gets a fresh --user-data-dir,
 otherwise a running Edge takes the call over and writes no screenshot. It uses --headless=new. The PNG is
-checked after each call, and the call is retried (3 tries). The HTML (about 4 MB, plotly.js inlined)
-and the profile folder are deleted after the call.
+waited for after each call: the msedge.exe launcher returns before the headless browser writes it, so
+the PNG counts only once its size is stable, up to 30 s per try (NT-427; the shared helper
+neural_trade.visualization.leaderboard_fig.edge_screenshot). The call is retried (3 tries). The HTML (about
+4 MB, plotly.js inlined) and the profile folder are deleted once the browser has released them.
 """
 from __future__ import annotations
 
@@ -26,13 +28,13 @@ import json
 import os
 import re
 import shutil
-import subprocess
 import sys
 import tempfile
-import time
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "src"))   # this checkout's package, not the editable install's
+from neural_trade.visualization.leaderboard_fig import edge_screenshot, remove_when_free  # noqa: E402
 NB_DIR = REPO / "notebooks"
 PLOTLY = "application/vnd.plotly.v1+json"
 WIDGET_STATE = "application/vnd.jupyter.widget-state+json"
@@ -103,27 +105,15 @@ def shot(edge: str, content, png: Path, *, width: int = 1500, height: int | None
                            default_width=f"{width}px", config={"displayModeBar": False})
         height = height or int(content.layout.height or 600) + 20
     try:
-        for _ in range(tries):
-            png.unlink(missing_ok=True)
-            profile = Path(tempfile.mkdtemp(prefix="edge_profile_", dir=png.parent))
-            try:
-                subprocess.run([edge, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
-                                "--no-default-browser-check", "--disable-extensions", f"--user-data-dir={profile}",
-                                f"--window-size={width + 20},{height}", "--virtual-time-budget=8000",
-                                f"--screenshot={png}", html_path.as_uri()],
-                               capture_output=True, timeout=120)
-            except subprocess.TimeoutExpired:
-                pass
-            finally:
-                shutil.rmtree(profile, ignore_errors=True)
-            if png.is_file() and png.stat().st_size > 0:
-                if is_html:
-                    crop_background(png)
-                return True
-            time.sleep(1)
+        # NT-427: the launcher returns before the browser writes the PNG; edge_screenshot waits for the file
+        # (bounded, size stable) and deletes the profile only once the browser has released it
+        if edge_screenshot(edge, html_path, png, width=width + 20, height=height, tries=tries):
+            if is_html:
+                crop_background(png)
+            return True
         return False
     finally:
-        html_path.unlink(missing_ok=True)
+        remove_when_free(html_path)
 
 
 def main(argv=None) -> int:

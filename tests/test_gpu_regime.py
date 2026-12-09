@@ -74,6 +74,51 @@ def test_an_idle_first_sample_is_read_again_under_longer_load(tmp_path):
     assert rec["seconds"] >= 2 * GR.WARMUP_S
 
 
+def test_a_gpu_that_stays_idle_is_flagged_not_loaded_and_describe_says_so(tmp_path):
+    """NT-419: both samples at P8 (the warm-up never lifted the card) must not read as an ``ok`` regime."""
+    make, _ = _stub_gpu()
+    idle = SLOW_LINE.replace("P2, 2610, 42", "P8, 210, 0")
+    counter = tmp_path / "n.txt"
+    cmd = _stub_smi(tmp_path, f"p = pathlib.Path({str(counter)!r}); n = int(p.read_text()) if p.exists() else 0\n"
+                              f"p.write_text(str(n + 1)); print({idle!r})\n")
+    rec = GR.gpu_regime(GPUS, make_call=make, smi_cmd=cmd)
+    assert counter.read_text() == "2" and rec["pcie"]["readings"] == 2
+    assert rec["pcie"]["status"] == "ok" and rec["synced_call"]["status"] == "ok"
+    assert rec["loaded"] is False and rec["status"] == "partial"
+    assert "P8" in rec["reason"] and "idle" in rec["reason"]
+    line = GR.describe(rec)
+    assert line.startswith("partial: NOT LOADED") and "gen 1 x8 of gen 4 x16 at P8" in line
+    json.dumps(rec)
+
+
+def test_an_idle_sample_with_a_failed_call_is_also_flagged(tmp_path):
+    def make():
+        def call():
+            raise RuntimeError("CUDA_ERROR_LAUNCH_FAILED")
+        return call
+    idle = SLOW_LINE.replace("P2, 2610, 42", "P5, 600, 0")
+    rec = GR.gpu_regime(GPUS, make_call=make, smi_cmd=_printing(tmp_path, idle))
+    assert rec["loaded"] is False and rec["status"] == "partial" and "P5" in rec["reason"]
+    assert "NOT LOADED" in GR.describe(rec)
+
+
+def test_a_loaded_reading_says_loaded_and_has_no_reason(tmp_path):
+    make, _ = _stub_gpu()
+    for line in (SLOW_LINE, SLOW_LINE.replace("P2, 2610, 42", "P4, 2000, 10")):
+        rec = GR.gpu_regime(GPUS, make_call=make, smi_cmd=_printing(tmp_path, line))
+        assert rec["loaded"] is True and rec["status"] == "ok" and "reason" not in rec
+        assert "NOT LOADED" not in GR.describe(rec)
+
+
+def test_loaded_is_unknown_when_the_link_was_not_read_or_has_no_pstate(tmp_path):
+    make, _ = _stub_gpu()
+    rec = GR.gpu_regime(GPUS, make_call=make, smi_cmd=_stub_smi(tmp_path, "sys.exit(3)\n"))
+    assert rec["loaded"] is None and "reason" not in rec
+    no_pstate = SLOW_LINE.replace("P2, 2610, 42", "[N/A], 2610, 42")
+    rec = GR.gpu_regime(GPUS, make_call=make, smi_cmd=_printing(tmp_path, no_pstate))
+    assert rec["loaded"] is None and rec["status"] == "ok"
+
+
 def test_a_loaded_first_sample_is_read_once(tmp_path):
     make, _ = _stub_gpu()
     rec = GR.gpu_regime(GPUS, make_call=make, smi_cmd=_printing(tmp_path, SLOW_LINE))

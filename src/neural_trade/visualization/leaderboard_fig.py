@@ -29,6 +29,7 @@ import shutil
 import subprocess
 import tempfile
 import textwrap
+import time
 from pathlib import Path
 from typing import List, Optional, Sequence
 
@@ -222,20 +223,121 @@ def leaderboard_figure(rows: Sequence[LeaderboardRow], *, title: Optional[str] =
     return fig
 
 
-def write_png(fig, png, *, tries: int = 3) -> bool:
-    """Write ``fig`` to ``png``: kaleido when installed, else headless Microsoft Edge (Windows). True
-    when the PNG exists; False (and a warning) when neither is available."""
+#: how long a headless-Edge screenshot may take to appear after the launcher returns, and how long its size must stay
+#: unchanged before it counts as written (NT-427)
+SCREENSHOT_WAIT_S = 30.0
+SCREENSHOT_STABLE_S = 1.0
+#: how long a temporary file the browser may still hold is retried before it is left behind
+CLEANUP_WAIT_S = 10.0
+EDGE_CANDIDATES = (r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+                   r"C:\Program Files\Microsoft\Edge\Application\msedge.exe")
+
+
+def find_edge() -> Optional[str]:
+    """The Microsoft Edge executable (PATH first, then its two install folders), or None."""
+    return shutil.which("msedge") or shutil.which("msedge.exe") or next(
+        (p for p in EDGE_CANDIDATES if Path(p).is_file()), None)
+
+
+def wait_for_file(path, *, wait_s: float = SCREENSHOT_WAIT_S, stable_s: float = SCREENSHOT_STABLE_S,
+                  poll_s: float = 0.1) -> bool:
+    """Wait up to ``wait_s`` for ``path`` to exist with a size above 0 that stays unchanged for ``stable_s``. True
+    when it did; the wait is bounded, so a browser that never writes costs at most ``wait_s``."""
+    path = Path(path)
+    t0 = time.monotonic()
+    last, since = -1, t0
+    while True:
+        now = time.monotonic()
+        try:
+            size = path.stat().st_size if path.is_file() else 0
+        except OSError:
+            size = 0
+        if size != last:
+            last, since = size, now
+        elif size > 0 and now - since >= stable_s:
+            return True
+        if now - t0 >= wait_s:
+            return False
+        time.sleep(poll_s)
+
+
+def remove_when_free(path, *, wait_s: float = CLEANUP_WAIT_S, poll_s: float = 0.25) -> bool:
+    """Delete a file or folder that a browser may still hold (Windows refuses to delete an open file), retrying for up
+    to ``wait_s``. True when it is gone; never raises."""
+    path = Path(path)
+    t0 = time.monotonic()
+    while True:
+        try:
+            if path.is_dir():
+                shutil.rmtree(path, ignore_errors=True)
+            else:
+                path.unlink(missing_ok=True)
+        except OSError:
+            pass
+        if not path.exists():
+            return True
+        if time.monotonic() - t0 >= wait_s:
+            logger.debug("temporary path still held after %.0f s, left behind: %s", wait_s, path)
+            return False
+        time.sleep(poll_s)
+
+
+def edge_screenshot(edge, html_path, png, *, width: int, height: int, tries: int = 3,
+                    wait_s: float = SCREENSHOT_WAIT_S, stable_s: float = SCREENSHOT_STABLE_S,
+                    cleanup_s: float = CLEANUP_WAIT_S, timeout_s: float = 120.0) -> bool:
+    """Screenshot ``html_path`` to ``png`` with headless Microsoft Edge; True when the PNG exists (NT-427).
+
+    On this machine the ``msedge.exe`` launcher returns within about 0.05 s and hands the page to a browser process,
+    which writes the PNG about 1-2 s later (NT-417). So the PNG is waited for (:func:`wait_for_file`, bounded by
+    ``wait_s``), and the fresh ``--user-data-dir`` profile is deleted only after the launcher has exited and the
+    browser has released it (:func:`remove_when_free`). A running Edge would take over a call without its own profile
+    and write nothing. ``edge`` is the executable, or a command list (tests pass a stub browser). The caller owns
+    ``html_path`` and deletes it after this returns (with :func:`remove_when_free`)."""
+    png = Path(png)
+    cmd0 = [edge] if isinstance(edge, (str, Path)) else list(edge)
+    for _ in range(tries):
+        png.unlink(missing_ok=True)
+        profile = Path(tempfile.mkdtemp(prefix="edge_profile_", dir=png.parent))
+        proc = None
+        try:
+            proc = subprocess.Popen(cmd0 + ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
+                                            "--no-default-browser-check", "--disable-extensions",
+                                            f"--user-data-dir={profile}", f"--window-size={width},{height}",
+                                            "--virtual-time-budget=8000", f"--screenshot={png}",
+                                            Path(html_path).resolve().as_uri()],
+                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            ok = wait_for_file(png, wait_s=wait_s, stable_s=stable_s)
+        except OSError as exc:
+            logger.warning("headless Edge did not start (%s): %r", edge, exc)
+            ok = False
+        finally:
+            if proc is not None:
+                try:
+                    proc.wait(timeout=timeout_s if ok else min(timeout_s, 5.0))
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait()
+            remove_when_free(profile, wait_s=cleanup_s)
+        if ok:
+            return True
+    return False
+
+
+def write_png(fig, png, *, tries: int = 3, edge=None, wait_s: float = SCREENSHOT_WAIT_S) -> bool:
+    """Write ``fig`` to ``png``: kaleido when installed, else headless Microsoft Edge (Windows), through
+    :func:`edge_screenshot`, which waits for the browser's file (NT-427). True when the PNG exists; False (and a
+    warning) when neither is available or no screenshot appeared within ``wait_s`` per try. ``edge``: the Edge
+    executable or a command (default: :func:`find_edge`)."""
     png = Path(png).resolve()
-    try:
-        import kaleido  # noqa: F401
-    except ImportError:
-        pass
-    else:
-        fig.write_image(str(png))
-        return png.is_file()
-    edge = shutil.which("msedge") or shutil.which("msedge.exe") or next(
-        (p for p in (r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
-                     r"C:\Program Files\Microsoft\Edge\Application\msedge.exe") if Path(p).is_file()), None)
+    if edge is None:
+        try:
+            import kaleido  # noqa: F401
+        except ImportError:
+            pass
+        else:
+            fig.write_image(str(png))
+            return png.is_file()
+        edge = find_edge()
     if edge is None:
         logger.warning("leaderboard PNG not written (%s): neither kaleido nor Microsoft Edge is available", png)
         return False
@@ -244,24 +346,12 @@ def write_png(fig, png, *, tries: int = 3) -> bool:
     fig.write_html(str(html_path), include_plotlyjs=True, full_html=True, default_width=f"{width}px",
                    config={"displayModeBar": False})
     try:
-        for _ in range(tries):
-            png.unlink(missing_ok=True)
-            profile = Path(tempfile.mkdtemp(prefix="edge_profile_", dir=png.parent))
-            try:
-                subprocess.run([edge, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
-                                "--no-default-browser-check", "--disable-extensions", f"--user-data-dir={profile}",
-                                f"--window-size={width + 20},{height + 20}", "--virtual-time-budget=8000",
-                                f"--screenshot={png}", html_path.as_uri()], capture_output=True, timeout=120)
-            except subprocess.TimeoutExpired:
-                pass
-            finally:
-                shutil.rmtree(profile, ignore_errors=True)
-            if png.is_file() and png.stat().st_size > 0:
-                return True
+        if edge_screenshot(edge, html_path, png, width=width + 20, height=height + 20, tries=tries, wait_s=wait_s):
+            return True
         logger.warning("leaderboard PNG not written (%s): Edge produced no screenshot", png)
         return False
     finally:
-        html_path.unlink(missing_ok=True)
+        remove_when_free(html_path)
 
 
 def leaderboard(data, config=None, **kw):
@@ -269,4 +359,5 @@ def leaderboard(data, config=None, **kw):
     return leaderboard_figure(data, **kw)
 
 
-__all__ = ["COLUMN_CHARS", "leaderboard", "leaderboard_figure", "wrap_cell", "write_png"]
+__all__ = ["COLUMN_CHARS", "edge_screenshot", "find_edge", "leaderboard", "leaderboard_figure",
+           "remove_when_free", "wait_for_file", "wrap_cell", "write_png"]
