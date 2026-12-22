@@ -506,6 +506,6 @@ def test_styled_shows_the_caption_and_two_decimal_z():
     rep = _report()
     df = AT.baseline_table(rep)
     html = AT.styled(df).to_html()
-    assert "<caption>" in html and "Bartlett" in html
+    assert "<caption>" in html and "batch means" in html          # the report's own DM rule (NT-127)
     z = df[("h1", "z")].dropna().iloc[0]
     assert f">{z:.2f}<" in html
