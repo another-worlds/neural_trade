@@ -118,6 +118,20 @@ annotation (NT-001), readable at `curl -s https://api.github.com/repos/another-w
 (the job id from the jobs call above).
 Wait at most 30 minutes for a run (OPERATING_MODEL, definition of done).
 
+**CI on request for a work branch (D-091).** A push to `nt-*` starts a run whose jobs are all skipped, unless the
+message of the pushed head commit contains `[ci]`; then the same jobs run as on the integration branch, off this
+machine:
+
+```bash
+git fetch origin && git merge --no-edit origin/remediation/plan      # test what the merge will be
+git commit --allow-empty -m "NT-<id>: full suite on GitHub [ci]"      # or put [ci] into the last commit's message
+git push origin nt-<id>
+```
+
+Push once per finished state and wait for the result: a later push to the same branch cancels the run. The marker
+counts only in the head commit of the push. A push that changes nothing outside the workflow's `paths-ignore` list
+(for example only `runs/**`) starts no run at all, with or without the marker.
+
 **A push cancels the running run (trap, 2026-12-05).** The workflow has `concurrency: cancel-in-progress` per branch,
 and its `paths-ignore` covers `docs/*.md`, `runs/**` and `*.md` but not `docs/hub/**`. A push that changes only the
 hub's data (`content.py`, `data/model.json`, `out/hub.html`) therefore starts a new run and cancels the one still
