@@ -348,7 +348,7 @@ changes).
 | [NT-315](#nt-315) | P2 | research | implementer then experimenter | in-progress | Seed ensembles as a serving option |
 | [NT-317](#nt-317) | P3 | test | implementer | todo | TRUNK_INPUT_NORM: a leak test for the screen path |
 | [NT-318](#nt-318) | P3 | feature | implementer | todo | VARIANCE_CONTEXT follow-ups (serving and consumers) |
-| [NT-319](#nt-319) | P2 | feature then research | lead | todo | Adopt the HAR conformal scale (`CONFORMAL_SCALE: har`, branch nt-tactical-harscale) through QA and a paired study |
+| [NT-319](#nt-319) | P2 | feature then research | lead | in-progress | Adopt the HAR conformal scale (`CONFORMAL_SCALE: har`, branch nt-tactical-harscale) through QA and a paired study |
 | [NT-320](#nt-320) | P2 | research | implementer then experimenter | in-progress | An unsigned target head: barrier-hit and big-move probabilities |
 | [NT-321](#nt-321) | P2 | research then feature | experimenter | done | A precomputed indicator bank: EMAs on a log grid of periods, computed once per dataset; learned periods by interpolation |
 | [NT-322](#nt-322) | P2 | bug (tests) | implementer | done | NT-307 follow-ups: the logistic start without a zero deep kernel, and three test gaps |
@@ -1020,9 +1020,9 @@ changes).
 
 **Notebook overlap: each figure gets one home**
 
-- **status:** in-progress (in-progress (2026-12-23 2026-12-23 01:46, D-088): implemented on `nt-045` bb9c7c63
+- **status:** in-progress (2026-12-23 01:46, D-088): implemented on `nt-045` bb9c7c63
   (`implementer`, 323k tokens, 20 min); `qa` runs. The merge waits for the notebook routine (about 10:00), because the
-  five rebuilt notebooks have no outputs until then.). Was: in-progress (2026-12-23 01:24): `implementer` (Opus 5.5 medium) on `nt-045` from 88bf4ddc, worktree `D:/Разобрать/nt/nt_045`. The lead's proposal for the homes: 01 the training record, 04 the head analytics, 07 the indicators, 02 and 03 one trading figure each; 08 to 10 as listed exceptions. Was: todo
+  five rebuilt notebooks have no outputs until then. Was: in-progress (2026-12-23 01:24): `implementer` (Opus 5.5 medium) on `nt-045` from 88bf4ddc, worktree `D:/Разобрать/nt/nt_045`. The lead's proposal for the homes: 01 the training record, 04 the head analytics, 07 the indicators, 02 and 03 one trading figure each; 08 to 10 as listed exceptions. Was: todo
 - **priority / type / role:** P1 / feature / implementer
 - **area:** scripts/notebooks/build.py, notebooks/ (00-07), tests/test_notebooks_thin.py
 - **depends on:** soft: NT-043 (notebook 07 may become the home of the indicator figures)
@@ -2242,8 +2242,8 @@ changes).
 
 **The variance figure crashes when a conformal interval covers every sample**
 
-- **status:** in-progress (in-progress (2026-12-23 2026-12-23 01:52, D-088): `implementer` on `nt-139` from 8a447157,
-  with NT-213.).
+- **status:** in-progress (2026-12-23 01:52, D-088): `implementer` on `nt-139` from 8a447157,
+  with NT-213.
 - **priority / type / role:** P2 / bug / implementer
 - **area:** src/neural_trade/visualization/analytics_variance.py, tests/test_viz_variance.py
 - **depends on:** none
@@ -3137,8 +3137,8 @@ changes).
 
 **`model_analytics.variance_analytics` raises ZeroDivisionError on some configurations (also on the base commit)**
 
-- **status:** in-progress (in-progress (2026-12-23 2026-12-23 01:52, D-088): `implementer` on `nt-139` from 8a447157,
-  with NT-139.).
+- **status:** in-progress (2026-12-23 01:52, D-088): `implementer` on `nt-139` from 8a447157,
+  with NT-139.
 - **priority / type / role:** P2 / bug / implementer
 - **area:** src/neural_trade/visualization/ or evaluation/ (find `variance_analytics`), tests/
 - **depends on:** -
@@ -4508,8 +4508,8 @@ changes).
 
 **Seed ensembles as a serving option**
 
-- **status:** in-progress (in-progress (2026-12-23 2026-12-23 01:45, D-088): implementer-maths on `nt-315` from
-  e6b78185; QA by `qa-deep` follows.).
+- **status:** in-progress (2026-12-23 01:45, D-088): implementer-maths on `nt-315` from
+  e6b78185; QA by `qa-deep` follows.
 - **priority / type / role:** P2 / research / implementer then experimenter
 - **area:** `serving/`, the engine's scoring of a k-seed mean
 - **depends on:** NT-307 (measure again after the fix; an ensemble also averages the run-to-run noise away)
@@ -4557,7 +4557,9 @@ changes).
 
 **Adopt the HAR conformal scale (`CONFORMAL_SCALE: har`, branch nt-tactical-harscale) through QA and a paired study**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 02:03, D-088, D-089: criterion (1), the merge of `nt-tactical-harscale`, is part
+  of NT-438's branch `nt-438` (the second session's `implementer-maths`); QA by `qa-deep`, then the lead merges.
+  Criteria (2) and (3), the paired study and the default, stay open and need fresh folds (question B)).
 - **priority / type / role:** P2 / feature then research / lead (QA and merge of the tactical PR, D-033) then experimenter
 - **area:** branch `nt-tactical-harscale` (e84fea7, based on 6871e8e: `calibration/har_scale.py`, `conformal.py`, `pipeline.py`, `core/config.py`, `training/trainer.py`, `tests/test_har_scale.py`)
 - **depends on:** -
@@ -4569,8 +4571,8 @@ changes).
 
 **An unsigned target head: barrier-hit and big-move probabilities**
 
-- **status:** in-progress (in-progress (2026-12-23 2026-12-23 01:45, D-088): implementer-maths on `nt-320` from
-  e6b78185, code without TensorFlow until a slot is free; QA by `qa-deep` follows.).
+- **status:** in-progress (2026-12-23 01:45, D-088): implementer-maths on `nt-320` from
+  e6b78185, code without TensorFlow until a slot is free; QA by `qa-deep` follows.
 - **priority / type / role:** P2 / research / implementer then experimenter
 - **area:** a new head and loss term behind a switch (models, losses, evaluation), a CPU baseline first
 - **depends on:** NT-306 (the context inputs), NT-307
@@ -5709,9 +5711,9 @@ changes).
 
 **The hub's live defects found by its critique (recs 7 and 8, and the question ages)**
 
-- **status:** done (done (2026-12-23 2026-12-23 01:50, the lead; lead-verified, as the item asks): `check_page.py`
+- **status:** done (2026-12-23 01:50, the lead; lead-verified, as the item asks): `check_page.py`
   passes every check on the rebuilt page at 1440 and 390 px (`runs/impl_logs/nt-347/check_page.log`). It first failed
-  on a title the lead had just added, which was too long for a chart label; the title was shortened.).
+  on a title the lead had just added, which was too long for a chart label; the title was shortened.
   Earlier: in-progress (2026-12-23, the lead; the defects come first in both (a) and (b) of question H, and none is a
   design choice). Where each point stands:
   - **Done now:** (2) every module ARCH names exists, with a test; (4) the HAR row shows the interval,
