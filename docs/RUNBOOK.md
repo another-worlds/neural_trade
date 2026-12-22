@@ -100,10 +100,17 @@ this machine that takes memory. It imports only the standard library and answers
 - **What a GO needs** (the script's docstring has the full list):
   - no quiet window, and no lock file named in `$NT_GATE_FOREIGN_LOCKS`;
   - no GO in the last 60 s, so the next request sees the memory the last one took;
-  - our heavy Python processes, outside the GPU cells and the suite, hold under 9 GB;
+  - fewer than two big runs of ours, and under 13 GB in all our heavy Python processes together. A run is a Python
+    process with its Python descendants, outside the GPU cells and the suite; big is 3 GB or more, and a golden
+    run always is. This is the rule "at most two agents with TensorFlow work at once", measured directly
+    (2026-12-23, 03:33: a 9 GB total counted one test run and three light mutation loops as full, and nothing
+    could start);
   - the commit charge, plus what recent starts and running cells will still take, stays below the kind's line:
     55 GB for tests and cells, 62 GB for tests while a cell runs, 35 GB for a suite;
-  - a running `golden_run.py` counts 16 GB from its start, its children included, so a second golden run waits
+  - a running `golden_run.py` counts 16 GB from its start, its children included, while its census may run: while
+    it is younger than 7 minutes, has a Python child, or names no `--setup` (a second census follows). After that
+    it counts its own tree plus 1 GB (2026-12-23, 03:22: two golden runs past their census, 3.5 GB each, counted
+    as 32 GB and kept eleven requests waiting). So a second golden run waits
     before the first one's census exists (2026-12-23, 03:01: two golden runs 14 s apart took 28 GB and C: fell to
     5.0 GB; the root cause is NT-440). A run that knows its own size says so: `start --needs 16`, or
     `hold --kind train --needs 16 -- neural-trade scenario run ...`, which reserves the size until the run's process

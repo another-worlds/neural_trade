@@ -120,7 +120,11 @@ def test_our_heavy_processes_refuse_tests_but_not_inside_a_holders_tree(tmp_path
              P(502, 1, "python.exe", 0.5, ("python", "watch.py")))
     g, clock = gate(tmp_path, reading(procs=heavy))
     v = g.request("test", timeout=0)
-    assert any("our runs hold 9.5 GB in 2 processes" in r for r in v.reasons), v.reasons
+    assert v.reasons == ["2 big runs of ours are going (3 GB or more each, a golden run always; start below 2)"]
+    # many small runs: the gigabytes refuse them, not the count
+    small = tuple(P(520 + i, 1, "python.exe", 2.0, ("python", f"s{i}.py")) for i in range(7))
+    g, _ = gate(tmp_path, reading(procs=small), clock)
+    assert g.request("test", timeout=0).reasons == ["our runs hold 14.0 GB in 7 processes (start below 13)"]
     # the same processes as a GPU cell's tree (the cell's driver 500 and its child 501) do not count as ours
     kids = (P(500, 1, "python.exe", 5.0, ("python", "drv.py")), P(501, 500, "python.exe", 4.5, ("python", "c.py")))
     holder(tmp_path, "cell", [500], start=clock.t - 1000)
@@ -453,10 +457,10 @@ def test_a_running_golden_run_blocks_a_second_one_before_its_census_exists(tmp_p
     g, _ = gate(tmp_path, reading(commit=30.0, procs=golden), clock)
     clock.t += 1000                                   # no recent start record: only the running process counts
     v = g.request("golden", timeout=0)
-    assert any("a golden run is running (pid 600, 0.9 of its 16 GB so far)" in r for r in v.reasons), v.reasons
+    assert any("a golden run is in its census (pid 600, 0.9 of its 16 GB so far)" in r for r in v.reasons), v.reasons
     assert v.load_gb == pytest.approx(30.0 + 16.0 - 0.9)
-    # a test may start beside it while the reserve fits, and not when it does not
-    assert g.request("test", timeout=0).reasons == []
+    # in its census it counts 16 GB of ours, so no run of ours starts beside it
+    assert g.request("test", timeout=0).reasons == ["our runs hold 16.0 GB in 1 processes (start below 13)"]
     g, _ = gate(tmp_path, reading(commit=40.0, procs=golden), clock)
     assert any("15.1 reserved" in r for r in g.request("test", timeout=0).reasons)
     # its census (seven children) counts against the 16 GB: nothing is counted twice
@@ -467,6 +471,63 @@ def test_a_running_golden_run_blocks_a_second_one_before_its_census_exists(tmp_p
     # without the golden run the second one may start
     g, _ = gate(tmp_path, reading(commit=30.0), clock)
     assert g.request("golden", timeout=0).reasons == []
+
+
+def _golden(pid, age, now, setup=True, gb=3.5, kids=()):
+    cmd = ("python", "scripts/golden_run.py", "verify", "g.npz") + (("--setup", "default") if setup else ())
+    return (P(pid, 1, "python.exe", gb, cmd, now - age),) + tuple(
+        P(pid + 1 + i, pid, "python.exe", k, ("python", "-c", "census"), now - 5) for i, k in enumerate(kids))
+
+
+def test_the_golden_reserve_ends_with_the_census(tmp_path):
+    """2026-12-23, 03:22: two golden runs past their census (3.5 GB each) counted as 32 GB and kept eleven requests
+    waiting. A golden run counts 16 GB while it is younger than 7 minutes, has a Python child or names no --setup (a
+    second census follows); after that its own tree plus 1 GB."""
+    clock = Clock()
+    now = clock.t + 1000
+    clock.t = now
+    past = _golden(600, 600, now)
+    g, _ = gate(tmp_path, reading(commit=45.0, procs=past), clock)
+    v = g.request("test", timeout=0)
+    assert v.reasons == [] and v.load_gb == pytest.approx(46.0) and v.ours_gb == pytest.approx(4.5)
+    assert g.request("golden", timeout=0).reasons == []          # past its census, a second one may start
+    for still, why in ((_golden(600, 100, now), "younger than 7 minutes"),
+                       (_golden(600, 600, now, setup=False), "no --setup: a second census follows"),
+                       (_golden(600, 600, now, kids=(0.3,)), "a Python child runs")):
+        g, _ = gate(tmp_path, reading(commit=45.0, procs=still), clock)
+        v = g.request("test", timeout=0)
+        assert v.ours_gb == pytest.approx(16.0), why
+        assert v.load_gb == pytest.approx(45.0 + 16.0 - sum(p.private_gb for p in still)), why
+        assert any("start below 55" in r for r in v.reasons) and any("our runs hold 16.0" in r for r in v.reasons), why
+        assert any("a golden run is in its census (pid 600" in r for r in g.request("golden", timeout=0).reasons), why
+
+
+def test_runs_are_counted_not_only_gigabytes(tmp_path):
+    """2026-12-23, 03:33: one real test run and three light mutation loops held 9.0 GB, so nothing could start at
+    56.6 GB of commit beside a GPU cell. A start of ours needs fewer than two big runs (3 GB or more with their Python
+    descendants, holders' trees excluded; a golden run always) and less than 13 GB in all heavy processes."""
+    clock = Clock()
+    cell = (P(700, 1, "python.exe", 20.0, ("python", "driver.py")),)
+    holder(tmp_path, "cell", [700], start=clock.t - 1000)
+    test_run = (P(800, 1, "python.exe", 0.4, ("python", "-m", "pytest", "tests/test_a.py", "-n", "2")),
+                P(801, 800, "python.exe", 2.6, ("python", "-c", "worker")),
+                P(802, 800, "python.exe", 2.6, ("python", "-c", "worker")))
+    loops = tuple(P(810 + i, 1, "python.exe", 1.25, ("python", "mutate.py")) for i in range(3))
+    g, _ = gate(tmp_path, reading(commit=56.6, procs=cell + test_run + loops), clock)
+    v = g.request("test", timeout=0)
+    assert v.reasons == [] and v.ours_gb == pytest.approx(8.95) and v.n_ours == 5
+    # a second big run: the count refuses, though the gigabytes would fit
+    second = (P(900, 1, "python.exe", 3.2, ("python", "train.py")),)
+    g, _ = gate(tmp_path, reading(commit=56.6, procs=cell + test_run + loops + second), clock)
+    assert g.request("test", timeout=0).reasons == [
+        "2 big runs of ours are going (3 GB or more each, a golden run always; start below 2)"]
+    # a golden run is always big, however small it is now
+    g, _ = gate(tmp_path, reading(commit=56.6, procs=cell + test_run + _golden(950, 900, clock.t, gb=0.2)), clock)
+    assert any("2 big runs" in r for r in g.request("test", timeout=0).reasons)
+    # a cell's tree is not ours; the option raises the count
+    g, _ = gate(tmp_path, reading(commit=56.6, procs=cell + test_run + second), clock,
+                limits=mg.Limits(max_runs=3))
+    assert g.request("test", timeout=0).reasons == []
 
 
 def test_a_golden_start_reserves_its_size_before_its_process_shows(tmp_path):

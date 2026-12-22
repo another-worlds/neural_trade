@@ -27,11 +27,14 @@ repository's common git directory (``git rev-parse --git-common-dir``), found fr
 3. a full suite: no live GPU cell (RUNBOOK: a full suite and a GPU cell never run together);
 4. anything else: no GPU cell that waits for memory (a waiter younger than :data:`WAITER_MAX_AGE_S`);
 5. nobody got a GO in the last :data:`SPACING_S` seconds, so the next one sees the memory the last one took;
-6. tests, golden runs, censuses and CPU training: our heavy Python processes outside the holders' process trees hold
-   less than :data:`OURS_MAX_GB` together (about two TensorFlow runs);
+6. tests, golden runs, censuses and CPU training (:func:`our_runs`): fewer than :data:`MAX_RUNS` big runs (a run is a
+   Python process with its Python descendants, outside the holders' trees; big is :data:`RUN_GB` or more, a golden
+   run always is) and less than :data:`OURS_MAX_GB` in all our heavy processes together. This is the RUNBOOK rule
+   "at most two agents with TensorFlow work at once", measured directly;
 7. the commit charge plus what recent starts, holders and running heavy commands will still take (:func:`reserve_gb`,
-   :data:`KNOWN_HEAVY`: a golden run counts 16 GB from its start, its children included; ``--needs`` says a run's own
-   size) stays below the kind's limit (:data:`KINDS`; :data:`MAX_COMMIT_WITH_CELL_GB` while a cell runs);
+   :data:`KNOWN_HEAVY`: a golden run counts 16 GB while its census may still run, its children included, and its own
+   tree plus 1 GB after it; ``--needs`` says a run's own size) stays below the kind's limit (:data:`KINDS`;
+   :data:`MAX_COMMIT_WITH_CELL_GB` while a cell runs);
 8. the page-file disk has :data:`MIN_DISK_FREE_GB` free.
 
 A reading that fails counts as busy. A holder or a waiter whose process is gone is abandoned and removed. The gate's
@@ -58,9 +61,16 @@ from pathlib import Path
 #: Seconds between two GOs. A run takes its memory in its first minute; the next request must see it (the second
 #: incident of 2026-12-23, 02:14: several test runs started within the same seconds and the commit reached 94.7 GB).
 SPACING_S = 60.0
-#: Our heavy Python processes (outside GPU cells and the suite) may hold this much before a test start is refused:
-#: about two TensorFlow test runs at -n 2 (night rules of 2026-12-23: two TensorFlow runs on the machine at a time).
-OURS_MAX_GB = 9.0
+#: Our heavy Python processes (outside GPU cells and the suite) may hold this much together before a start of ours is
+#: refused. 9 GB counted light processes as if they were runs: at 03:33 on 2026-12-23 one test run and three light
+#: mutation loops held 9.0 GB and nothing could start at 56.6 GB of commit with three cores busy. With the run count
+#: below doing the main work, 13 GB is two TensorFlow test runs at -n 2 plus light helpers.
+OURS_MAX_GB = 13.0
+#: A run (a Python process with its Python descendants) is big from this much on; a golden run always is.
+RUN_GB = 3.0
+#: Fewer big runs than this may run when one of ours starts: RUNBOOK "at most two agents with TensorFlow work at once"
+#: (2026-12-04/05 and 2026-12-23: C: filled through the page file with more).
+MAX_RUNS = 2
 #: A Python process counts as heavy from this private memory on (an idle interpreter or a watcher holds 0.05-0.3 GB).
 HEAVY_GB = 0.7
 #: While a GPU cell runs, a test may start up to this commit charge: no second cell will start (one at a time), and
@@ -105,10 +115,15 @@ KINDS = {
 #: Running commands whose memory comes later than their start (pattern in the command line, GB with the process's
 #: children, why). From its start until its tree holds that much, the difference is reserved. NT-440 (the census picks
 #: its workers from the CPU count, not the memory) is the root cause; a caller that knows its size passes --needs.
+#: The reserve ends with the census: a match younger than ``census_s``, or with a Python child, or without ``single``
+#: on its command line (another census follows) counts ``gb``; after that its own tree plus ``after_gb``. At 03:22 on
+#: 2026-12-23 two golden runs past their census (3.5 GB each) counted as 32 GB and kept eleven requests waiting.
 KNOWN_HEAVY = (
     ("golden_run.py", 16.0, "the preflight census: seven subprocesses of about 2 GB for 1.5-3 minutes (2026-12-23, "
                             "03:01: two golden runs 14 s apart took 28 GB and C: fell to 5.0 GB)"),
 )
+#: pattern -> (census_s, single, after_gb) for the entries of KNOWN_HEAVY.
+CENSUS = {"golden_run.py": (420.0, "--setup", 1.0)}
 #: Kinds limited by our own heavy processes (point 6 of the module docstring).
 OURS_KINDS = ("test", "golden", "census", "train")
 #: Kinds that hold a marker while they run (``hold``) and how many may run at once.
@@ -119,6 +134,8 @@ HOLDER_KINDS = ("cell", "suite", "quiet", "train")
 class Limits:
     spacing_s: float = SPACING_S
     ours_max_gb: float = OURS_MAX_GB
+    run_gb: float = RUN_GB
+    max_runs: int = MAX_RUNS
     heavy_gb: float = HEAVY_GB
     max_commit_with_cell_gb: float = MAX_COMMIT_WITH_CELL_GB
     min_disk_free_gb: float = MIN_DISK_FREE_GB
@@ -549,10 +566,13 @@ def tree_gb(procs, roots) -> float:
     return sum(p.private_gb for p in procs if p.pid in t)
 
 
-def known_heavy(procs, exclude=()) -> list:
-    """(pid, GB it needs, GB its tree holds now, pattern) of the running commands of :data:`KNOWN_HEAVY`, outside
-    ``exclude``; a match whose parent matches the same pattern is counted with its parent."""
+def known_heavy(procs, exclude=(), now: float | None = None) -> list:
+    """(pid, GB it counts as, GB its tree holds now, pattern, in its census) of the running commands of
+    :data:`KNOWN_HEAVY`, outside ``exclude``; a match whose parent matches the same pattern is counted with its parent.
+    In its census (:data:`CENSUS`) a match counts its full size; after it, its tree plus ``after_gb``. A match whose
+    age cannot be read is in its census."""
     by = {p.pid: p for p in procs}
+    now = time.time() if now is None else now
     out = []
     for p in procs:
         if p.pid in exclude or not p.cmdline:
@@ -561,8 +581,34 @@ def known_heavy(procs, exclude=()) -> list:
         for pattern, gb, _why in KNOWN_HEAVY:
             parent = by.get(p.ppid)
             if pattern in text and not (parent and parent.cmdline and pattern in " ".join(map(str, parent.cmdline))):
-                out.append((p.pid, gb, tree_gb(procs, [p.pid]), pattern))
+                t = tree(procs, [p.pid])
+                has = sum(q.private_gb for q in procs if q.pid in t)
+                census_s, single, after = CENSUS.get(pattern, (float("inf"), "", 0.0))
+                census = (p.created is None or now - p.created < census_s
+                          or any(q.pid in t and q.pid != p.pid and _is_python(q.name) for q in procs)
+                          or single not in text.split())
+                out.append((p.pid, max(gb, has) if census else has + after, has, pattern, census))
     return out
+
+
+def our_runs(procs, exclude, now: float, limits: Limits | None = None):
+    """Our runs outside ``exclude`` (the holders' trees and the caller's own): (GB of the heavy processes, the number
+    of heavy processes, the number of big runs, the known-heavy matches). A run is a Python process with its Python
+    descendants; a known-heavy match (a golden run) is one big run that counts as :func:`known_heavy` says."""
+    limits = limits or Limits()
+    heavy_runs = known_heavy(procs, exclude=exclude, now=now)
+    taken = tree(procs, [k[0] for k in heavy_runs]) if heavy_runs else set()
+    py = {p.pid: p for p in procs if _is_python(p.name) and p.pid not in exclude and p.pid not in taken}
+    sizes = [p.private_gb for p in py.values() if p.private_gb >= limits.heavy_gb]
+    trees: dict = {}
+    for p in py.values():                       # a pytest run with its workers is one run
+        r = p
+        while r.ppid in py and r.ppid != r.pid:
+            r = py[r.ppid]
+        trees[r.pid] = trees.get(r.pid, 0.0) + p.private_gb
+    big = sum(x >= limits.run_gb for x in trees.values()) + len(heavy_runs)
+    total = sum(sizes) + sum(k[1] for k in heavy_runs)
+    return total, len(sizes) + len(heavy_runs), big, heavy_runs
 
 
 def reserve_gb(state: State, holders: list, now: float, procs=()) -> float:
@@ -662,16 +708,18 @@ def decide(kind: str, reading: Reading | None, state: State, now: float, limits:
     if last is not None and now - last < limits.spacing_s:
         why.append(f"another run started {now - last:.0f} s ago (spacing {limits.spacing_s:g} s)")
     held = tree(reading.procs, [pid for h in holders for pid in h.get("pids", [])]) | me
-    ours = [p.private_gb for p in reading.procs if _is_python(p.name) and p.pid not in held]
-    heavy = [x for x in ours if x >= limits.heavy_gb]
-    if kind in OURS_KINDS and sum(heavy) >= limits.ours_max_gb:
-        why.append(f"our runs hold {sum(heavy):.1f} GB in {len(heavy)} processes (start below {limits.ours_max_gb:g})")
+    ours_total, n_heavy, n_big, heavy_runs = our_runs(reading.procs, held, now, limits)
+    if kind in OURS_KINDS and n_big >= limits.max_runs:
+        why.append(f"{n_big} big runs of ours are going ({limits.run_gb:g} GB or more each, a golden run always; "
+                   f"start below {limits.max_runs})")
+    if kind in OURS_KINDS and ours_total >= limits.ours_max_gb:
+        why.append(f"our runs hold {ours_total:.1f} GB in {n_heavy} processes (start below {limits.ours_max_gb:g})")
     load = reading.commit_gb + reserve_gb(state, holders_other, now, reading.procs)
-    held_all = tree(reading.procs, [pid for h in holders for pid in h.get("pids", [])])
-    for pid, gb, has, pattern in known_heavy(reading.procs, exclude=held_all | me):
+    for pid, gb, has, pattern, census in heavy_runs:
         load += max(0.0, gb - has)
-        if kind == "golden" and pattern == "golden_run.py":
-            why.append(f"a golden run is running (pid {pid}, {has:.1f} of its {gb:g} GB so far); run them one at a time")
+        if kind == "golden" and pattern == "golden_run.py" and census:
+            why.append(f"a golden run is in its census (pid {pid}, {has:.1f} of its {gb:g} GB so far); run them one "
+                       f"at a time")
     top = limits.max_commit_gb
     if top is None:
         top = limits.max_commit_with_cell_gb if (cells and kind in OURS_KINDS) else k.max_commit_gb
@@ -680,7 +728,7 @@ def decide(kind: str, reading: Reading | None, state: State, now: float, limits:
                    f"(start below {top:g})")
     if reading.disk_free_gb < limits.min_disk_free_gb:
         why.append(f"{PAGEFILE_DISK} has {reading.disk_free_gb:.1f} GB free (needs {limits.min_disk_free_gb:g})")
-    return Verdict(not why, why, reading, load, sum(heavy), len(heavy), holders)
+    return Verdict(not why, why, reading, load, ours_total, n_heavy, holders)
 
 
 def _who(h: dict) -> str:
@@ -1039,7 +1087,7 @@ def pytest_suite_lock(config, *, env=None, platform=None, say=None) -> SuiteLock
 
 
 def _limits_from(a) -> Limits:
-    return Limits(spacing_s=a.spacing, ours_max_gb=a.ours_max, max_commit_gb=a.max_commit,
+    return Limits(spacing_s=a.spacing, ours_max_gb=a.ours_max, max_runs=a.max_runs, max_commit_gb=a.max_commit,
                   min_disk_free_gb=a.min_disk, max_targeted_workers=a.max_workers, max_cells=a.max_cells)
 
 
@@ -1076,6 +1124,7 @@ def main(argv=None) -> int:
         p.add_argument("--growth-s", type=float, default=None)
         p.add_argument("--spacing", type=float, default=SPACING_S)
         p.add_argument("--ours-max", type=float, default=OURS_MAX_GB)
+        p.add_argument("--max-runs", type=int, default=MAX_RUNS, help="start only below this many big runs of ours")
         p.add_argument("--max-commit", type=float, default=None, help="overrides the kind's commit line")
         p.add_argument("--min-disk", type=float, default=MIN_DISK_FREE_GB)
         p.add_argument("--max-workers", type=int, default=MAX_TARGETED_WORKERS)
