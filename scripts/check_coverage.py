@@ -22,12 +22,14 @@ from pathlib import Path
 GATES = {                      # package under src/neural_trade -> minimum line coverage (%)
     "losses": 85, "evaluation": 85, "strategy": 85, "calibration": 80, "data": 75, "core": 95,
     "training": 50, "models": 50,
+    # NT-132: 2-3 points below CI run 51170321534 (2026-12-23, sharded, combined): serving 78.0, indicators 97.1,
+    # metrics 89.9, experiments 90.6, desk 97.2, notebook 90.4, registries 92.6, telemetry 96.8, utils 90.5,
+    # visualization 92.0
+    "serving": 75, "indicators": 94, "metrics": 87, "experiments": 88, "desk": 94, "notebook": 88,
+    "registries": 90, "telemetry": 94, "utils": 88, "visualization": 89,
 }
 
-_FIRST = "provisional: NT-132 measures it in CI before it gets a gate"
-UNGATED = {                    # package -> why it has no gate
-    "serving": _FIRST, "indicators": _FIRST, "metrics": _FIRST, "experiments": _FIRST, "desk": _FIRST,
-    "notebook": _FIRST, "registries": _FIRST, "telemetry": _FIRST, "utils": _FIRST, "visualization": _FIRST,
+UNGATED: dict[str, str] = {    # package -> why it has no gate (none today: every package measured in CI has one)
 }
 
 
