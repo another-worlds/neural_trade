@@ -36,9 +36,14 @@ def q(xs, p):
     return xs[lo] + (xs[hi] - xs[lo]) * (k - lo)
 
 
-def share(xs, clip):
+def share(xs, clip, strict=False):
+    """The share of values at or above ``clip`` (the screen's rule on the combined norm), or strictly above it
+    (``strict``: what ``tf.clip_by_global_norm`` acts on and ``train_step``'s ``grad_clip_steps_*`` count)."""
     xs = [x for x in xs if x is not None]
-    return (sum(1 for x in xs if x >= clip) / len(xs)) if xs else None
+    return (sum(1 for x in xs if (x > clip if strict else x >= clip)) / len(xs)) if xs else None
+
+
+MAX_SHARE = 0.5   # example_6h's rules.max_clipped_share; the screen fails a row when its share is ABOVE it (screen.py)
 
 
 def stats(xs):
@@ -70,6 +75,37 @@ for r in recs:
          "loss_scored": stats([s.get("loss") for s in scored]),
          "lr_main": st[0].get("lr_main") if st else None, "lr_indicator": st[0].get("lr_indicator") if st else None,
          "lambdas": r.get("lambdas"), "decomps": []}
+    # the rule as the screen applies it (combined >= clip) against the clip that train_step applies (each group > clip)
+    strict = {g: share([s.get(g) for s in scored], clip, strict=True) for g in ("main", "indicator")}
+    any_g = share([max(s.get("main") or 0.0, s.get("indicator") or 0.0) for s in scored], clip, strict=True)
+    t["share_scored_clipped"] = {"main": strict["main"], "indicator": strict["indicator"], "either": any_g}
+    t["rule"] = {"combined_fails": (t["share_scored"]["combined"] or 0.0) > MAX_SHARE,
+                 "per_group_fails": max(strict["main"] or 0.0, strict["indicator"] or 0.0) > MAX_SHARE,
+                 "either_group_fails": (any_g or 0.0) > MAX_SHARE}
+    t["n_scored_combined_at_or_above"] = sum(1 for s in scored if (s.get("combined") or 0.0) >= clip)
+    t["n_scored_either_group_above"] = sum(1 for s in scored
+                                           if max(s.get("main") or 0.0, s.get("indicator") or 0.0) > clip)
+    # instrumentation check: the sampled combined norm is the norm of both groups, sqrt(main^2 + indicator^2)
+    dev = [abs(s["combined"] - (s["main"] ** 2 + s["indicator"] ** 2) ** 0.5) / s["combined"] for s in st
+           if s.get("combined") and s.get("main") is not None and s.get("indicator") is not None]
+    t["combined_identity_max_rel_dev"] = max(dev) if dev else None
+    t["step_norms"] = [[s["epoch"], s.get("combined"), s.get("main"), s.get("indicator")] for s in st]
+    # cross-check against the model's own per-epoch counters (records that carry them): train_step counts norm > clip
+    checks = []
+    for ec in r.get("epoch_counters") or []:
+        ep = ec["epoch"]
+        mine_main = sum(1 for s in st if s["epoch"] == ep and s.get("main") is not None and s["main"] > clip)
+        mine_ind = sum(1 for s in st if s["epoch"] == ep and s.get("indicator") is not None and s["indicator"] > clip)
+        mx_main = max((s["main"] for s in st if s["epoch"] == ep and s.get("main") is not None), default=None)
+        mx_ind = max((s["indicator"] for s in st if s["epoch"] == ep and s.get("indicator") is not None), default=None)
+        checks.append({"epoch": ep, "model_clip_steps_main": ec.get("grad_clip_steps_main"), "mine_main": mine_main,
+                       "model_clip_steps_indicator": ec.get("grad_clip_steps_indicator"), "mine_indicator": mine_ind,
+                       "model_norm_max_main": ec.get("grad_norm_max_main"), "mine_max_main": mx_main,
+                       "model_norm_max_indicator": ec.get("grad_norm_max_indicator"), "mine_max_indicator": mx_ind})
+    t["counter_check"] = checks
+    t["counter_check_agrees"] = (all(c["model_clip_steps_main"] == c["mine_main"]
+                                     and c["model_clip_steps_indicator"] == c["mine_indicator"] for c in checks)
+                                 if checks else None)
     for d in r.get("decomps") or []:
         gn = d.get("grad_norms") or {}
         tot = gn.get("total") or {}
@@ -94,10 +130,10 @@ def group(keyf, name):
                                                                if t["row_clipped_share"] is not None]) if ts else None,
                     "share_scored_combined_mean": statistics.fmean([t["share_scored"]["combined"] for t in ts
                                                                    if t["share_scored"]["combined"] is not None]),
-                    "share_scored_main_mean": statistics.fmean([t["share_scored"]["main"] for t in ts
-                                                               if t["share_scored"]["main"] is not None]),
-                    "share_scored_indicator_mean": statistics.fmean([t["share_scored"]["indicator"] for t in ts
-                                                                    if t["share_scored"]["indicator"] is not None]),
+                    "share_scored_main_mean": statistics.fmean([t["share_scored_clipped"]["main"] for t in ts
+                                                               if t["share_scored_clipped"]["main"] is not None]),
+                    "share_scored_indicator_mean": statistics.fmean([t["share_scored_clipped"]["indicator"] for t in ts
+                                                                    if t["share_scored_clipped"]["indicator"] is not None]),
                     "median_of_scored_median_combined": q([t["norm_scored"]["combined"]["median"] for t in ts
                                                            if t["norm_scored"]["combined"]], 0.5),
                     "median_of_scored_median_main": q([t["norm_scored"]["main"]["median"] for t in ts
@@ -112,7 +148,41 @@ groups = (group(lambda t: (t["file"], t["calibrate"], json.dumps(t["overrides"],
           + group(lambda t: (t["file"], t["lr"], t["batch_size"]), "file/lr/batch")
           + group(lambda t: (t["file"], t["data_end"]), "file/slice")
           + group(lambda t: (t["file"], t["seed"]), "file/seed"))
-json.dump({"files": a.files, "per_trial": per_trial, "groups": groups}, open(a.out, "w", encoding="utf-8"), indent=1)
+rule_summary = []   # pooled per (device, calibration, overrides): the GPU and the CPU ran the same trials separately
+for k in sorted({(t["device"], t["calibrate"], json.dumps(t["overrides"], sort_keys=True), t["lr"]) for t in per_trial},
+               key=str):
+    ts = [t for t in per_trial if (t["device"], t["calibrate"], json.dumps(t["overrides"], sort_keys=True), t["lr"]) == k]
+    rule_summary.append({
+        "device": k[0], "calibrate": k[1], "overrides": json.loads(k[2]), "trials": len(ts),
+        "files": sorted({t["file"] for t in ts}), "trial_indices": sorted(t["trial_index"] for t in ts),
+        "lr_values": sorted({t["lr"] for t in ts}), "batch_values": sorted({t["batch_size"] for t in ts}),
+        "rows_failed_clip_rule": sum(1 for t in ts if t["row_reasons"] and any("clipped_share" in str(x)
+                                                                               for x in t["row_reasons"])),
+        "fail_combined": sum(1 for t in ts if t["rule"]["combined_fails"]),
+        "fail_per_group": sum(1 for t in ts if t["rule"]["per_group_fails"]),
+        "fail_either_group": sum(1 for t in ts if t["rule"]["either_group_fails"]),
+        "scored_steps": sum(t["n_scored_steps"] for t in ts),
+        "scored_combined_at_or_above": sum(t["n_scored_combined_at_or_above"] for t in ts),
+        "scored_either_group_above": sum(t["n_scored_either_group_above"] for t in ts),
+        "combined_identity_max_rel_dev": max((t["combined_identity_max_rel_dev"] or 0.0) for t in ts)})
+# by training step: the median over trials of each norm at the k-th update (device, calibration, overrides, LR, batch)
+by_step = []
+for k in sorted({(t["device"], t["calibrate"], json.dumps(t["overrides"], sort_keys=True), t["lr"], t["batch_size"])
+                 for t in per_trial}, key=str):
+    ts = [t for t in per_trial
+          if (t["device"], t["calibrate"], json.dumps(t["overrides"], sort_keys=True), t["lr"], t["batch_size"]) == k]
+    n_steps = max(len(t["step_norms"]) for t in ts)
+    rows = []
+    for i in range(n_steps):
+        at = [t["step_norms"][i] for t in ts if i < len(t["step_norms"])]
+        rows.append({"step": i + 1, "epoch": at[0][0], "trials": len(at),
+                     "combined_median": q([x[1] for x in at], 0.5), "main_median": q([x[2] for x in at], 0.5),
+                     "indicator_median": q([x[3] for x in at], 0.5), "main_max": max(x[2] for x in at),
+                     "indicator_max": max(x[3] for x in at)})
+    by_step.append({"device": k[0], "calibrate": k[1], "overrides": json.loads(k[2]), "lr": k[3], "batch_size": k[4],
+                    "trials": len(ts), "steps": rows})
+json.dump({"files": a.files, "max_clipped_share": MAX_SHARE, "per_trial": per_trial, "groups": groups,
+           "rule_summary": rule_summary, "by_step": by_step}, open(a.out, "w", encoding="utf-8"), indent=1)
 
 f3 = lambda x: "-" if x is None else f"{x:.3g}"   # noqa: E731
 print("per trial: file | idx lr bs slice seed cal | row clipped_share | share>=clip on scored steps: combined/main/ind |"
@@ -139,4 +209,12 @@ for t in per_trial[:64]:
               f" {f3(d['total_norm'].get('main'))} ind {f3(d['total_norm'].get('indicator'))} loss {f3(d['loss_value'])}"
               f" | top main {[(k, f3(n), f3(v)) for k, n, v in d['top_main'][:4]]}"
               f" | top ind {[(k, f3(n)) for k, n, v in d['top_indicator'][:3]]}")
+print()
+for s in rule_summary:
+    print(f"{s['device']} cal {str(s['calibrate'])[0]} {s['overrides'] or ''} LR {s['lr_values']} trials {s['trials']:>2} |"
+          f" rows failed on the"
+          f" clip rule {s['rows_failed_clip_rule']} | would fail: combined {s['fail_combined']}, per group"
+          f" {s['fail_per_group']}, either group {s['fail_either_group']} | judged steps {s['scored_steps']}: combined >= clip"
+          f" {s['scored_combined_at_or_above']}, a group > clip {s['scored_either_group_above']} | identity dev"
+          f" {s['combined_identity_max_rel_dev']:.2e}")
 print("written", a.out)

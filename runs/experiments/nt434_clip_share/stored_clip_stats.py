@@ -9,6 +9,10 @@ screen's ``clipped_share`` thresholds). Cells whose log has no ``grad_clip_steps
 such. Each cell is labelled by layout (``FOLD_LAYOUT``, data file), batch size, LR, the hygiene bundle (D-073) and its
 scenario's ``run.calibrate``.
 
+Cells with an injected defect are kept in ``runs`` (``injected_defect: true``) and left out of ``summary``: the
+scenarios in ``INJECTED_SCENARIOS`` (NT-356's and NT-421's positive controls: LAMBDA_NLL_OUTER x1000,
+LAMBDA_DIR_OUTER x0.001) and any cell whose LAMBDA_NLL_OUTER or LAMBDA_DIR_OUTER is not 1.
+
 Usage: python stored_clip_stats.py --runs <main checkout>/runs --out stored_clip_stats.json
 """
 from __future__ import annotations
@@ -32,7 +36,9 @@ a = ap.parse_args()
 KEYS = ("GRAD_CLIP_NORM", "LR", "BATCH_SIZE", "INDICATOR_LR_MULT", "FOLD_LAYOUT", "CSV_PATH", "TRAIN_METRICS_EVERY",
         "VARIANCE_CONTEXT", "TRUNK_INPUT_NORM", "DIRECTION_SKIP_INIT", "DIRECTION_SKIP_STANDARDIZE",
         "DIRECTION_DEEP_ZERO_INIT", "LAMBDA_EXTENDED_TREND", "INPUT_SERIES", "MODEL_NAME", "DETERMINISTIC_GRU",
-        "PROBE_GRADIENTS", "MAX_SEQUENCE_COUNT", "EPOCHS")
+        "PROBE_GRADIENTS", "MAX_SEQUENCE_COUNT", "EPOCHS", "LAMBDA_NLL_OUTER", "LAMBDA_DIR_OUTER")
+# Scenarios whose cells inject a defect on purpose (their specs' descriptions): not healthy training, so not summarised.
+INJECTED_SCENARIOS = ("monitor_v5_inject", "monitor_v6_pc")
 
 
 def fnum(x):
@@ -95,7 +101,11 @@ def one(cell_dir, kind):
                       "clip_share_main": (cm / steps) if (cm is not None and steps) else None,
                       "clip_share_indicator": (ci / steps) if (ci is not None and steps) else None})
         ep.append(e)
-    return {"kind": kind, "dir": cell_dir.replace("\\", "/").split("/runs/", 1)[-1], "layout": layout,
+    rel = cell_dir.replace("\\", "/").split("/runs/", 1)[-1]
+    scenario = rel.split("/")[1] if kind == "scenario_cell" else "notebook01"
+    injected = (scenario in INJECTED_SCENARIOS
+                or any(fnum(sel.get(k)) not in (None, 1.0) for k in ("LAMBDA_NLL_OUTER", "LAMBDA_DIR_OUTER")))
+    return {"kind": kind, "dir": rel, "scenario": scenario, "injected_defect": injected, "layout": layout,
             "hygiene_bundle": hygiene, "calibrate": scenario_calibrate(cell_dir) if kind == "scenario_cell" else True,
             "n_train": n_train, "steps_per_epoch": steps, "steps_per_epoch_source": steps_src, "has_group_counters": has, "config": sel, "epochs": ep}
 
@@ -114,7 +124,7 @@ for cell in sorted(glob.glob(os.path.join(a.runs, "scenarios", "*", "*"))):
 # summary per (layout, hygiene, batch, LR, calibrate): epoch-pooled clip shares of the cells with counters
 groups = {}
 for r in out:
-    if not r["has_group_counters"]:
+    if not r["has_group_counters"] or r["injected_defect"]:
         continue
     c = r["config"]
     key = (r["layout"], r["hygiene_bundle"], c.get("BATCH_SIZE"), c.get("LR"), r["calibrate"], c.get("GRAD_CLIP_NORM"))
@@ -153,11 +163,20 @@ for key, g in sorted(groups.items(), key=lambda kv: str(kv[0])):
                     "norm_max_indicator_median": q(g["max_ind"], 0.5),
                     "norm_max_indicator_max": max(g["max_ind"]) if g["max_ind"] else None,
                     "combined_epoch_mean_median": q(g["gnorm_mean"], 0.5),
-                    "combined_epoch_mean_p10": q(g["gnorm_mean"], 0.1), "combined_epoch_mean_p90": q(g["gnorm_mean"], 0.9)})
+                    "combined_epoch_mean_p10": q(g["gnorm_mean"], 0.1), "combined_epoch_mean_p90": q(g["gnorm_mean"], 0.9),
+                    "epochs_with_main_clip": (sum(1 for x in g["share_main"] if x > 0) / len(g["share_main"]))
+                    if g["share_main"] else None,
+                    "epochs_with_indicator_clip": (sum(1 for x in g["share_ind"] if x > 0) / len(g["share_ind"]))
+                    if g["share_ind"] else None,
+                    "norm_max_main_p90": q(g["max_main"], 0.9), "norm_max_indicator_p90": q(g["max_ind"], 0.9),
+                    "clip_share_main_p90": q(g["share_main"], 0.9), "clip_share_indicator_p90": q(g["share_ind"], 0.9)})
 
+n_inj = sum(1 for r in out if r["has_group_counters"] and r["injected_defect"])
 json.dump({"source_runs": a.runs, "n_runs": len(out), "n_with_counters": sum(r["has_group_counters"] for r in out),
+           "n_injected_excluded": n_inj, "injected_scenarios": list(INJECTED_SCENARIOS),
            "summary": summary, "runs": out}, open(a.out, "w", encoding="utf-8"), separators=(",", ":"))
-print(f"runs read {len(out)}, with per-group clip counters {sum(r['has_group_counters'] for r in out)}")
+print(f"runs read {len(out)}, with per-group clip counters {sum(r['has_group_counters'] for r in out)}, "
+      f"of which {n_inj} with an injected defect, left out of the summary")
 for s in summary:
     print(f"{s['layout']:<14} hyg {str(s['hygiene_bundle']):<5} bs {s['batch_size']:<5} lr {s['lr']} cal {s['calibrate']} "
           f"cells {s['cells']:>3} ep {s['cell_epochs']:>4} | clip share main {s['clip_share_main_mean']:.3f} "

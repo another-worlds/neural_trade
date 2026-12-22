@@ -180,6 +180,11 @@ class LoggingSampler(S._GradNormSampler):
         self._loss_prev = (0.0, 0.0)
 
     def on_epoch_end(self, epoch, logs=None):
+        # cross-check (added 2026-12-23 before the rest runs): the model's own per-group counters of this epoch
+        # (train_step counts pre-clip norm > GRAD_CLIP_NORM on every step, NT-037; _EpochTrainLogs puts them in logs)
+        self.epoch_counters = getattr(self, "epoch_counters", [])
+        self.epoch_counters.append({"epoch": int(epoch), **{k: _float((logs or {}).get(k)) for k in (
+            "grad_clip_steps_main", "grad_clip_steps_indicator", "grad_norm_max_main", "grad_norm_max_indicator")}})
         last = epoch == int(self.params.get("epochs", 0)) - 1
         if args.decompose == "every_epoch" or (args.decompose == "begin_end" and last):
             self.decomps.append(_decompose(self.model, STASH["batch"], f"after_epoch_{epoch}"))
@@ -243,7 +248,8 @@ for trial in trials:
            "device": "GPU" if tf.config.list_physical_devices("GPU") else "CPU",
            "row": {k: row.get(k) for k in ("health", "timings", "passed", "reasons", "wall_s", "direction_auc")},
            "steps": smp.steps if smp else None, "decomps": smp.decomps if smp else None,
-           "lambdas": smp.lambdas if smp else None, "script_wall_s": time.perf_counter() - t0}
+           "lambdas": smp.lambdas if smp else None, "epoch_counters": getattr(smp, "epoch_counters", None) if smp else None,
+           "script_wall_s": time.perf_counter() - t0}
     with out.open("a", encoding="utf-8") as f:
         f.write(json.dumps(rec, default=lambda o: None) + "\n")
     h = row.get("health") or {}
