@@ -148,6 +148,23 @@ def test_the_head_starts_at_the_baseline(tf):
 
 
 # ------------------------------------------------------------------------------------------------ the loss term
+def test_the_output_probe_drops_the_head_and_leaves_the_model_outputs_alone(tf):
+    """The monitor's output probe (``build_output_probe``) returns the 3N + 1 predictive outputs (and the Bi-GRU's),
+    never the head's logits, and appends to a copy: the model's own output list keeps its length."""
+    from neural_trade.training.monitor import build_output_probe
+
+    for events in ([], EVENTS):
+        cfg = _small(UNSIGNED_TARGETS=events)
+        base = _build(tf, cfg)
+        n_out = len(base.outputs)
+        probe, gru_index = build_output_probe(base)
+        assert len(base.outputs) == n_out == 3 * N_H + 1 + (1 if events else 0), events
+        X, _ = _windows(cfg, n=8)
+        res = probe(tf.constant(X))
+        assert len(res) == 3 * N_H + 1 + (gru_index is not None), events
+        assert gru_index in (None, 3 * N_H + 1)
+
+
 def _reference_term(labels, logits):
     """Per horizon: the mean over the events with a labelled row of the masked mean cross-entropy (plain loops)."""
     B, N, E = labels.shape
