@@ -56,7 +56,7 @@ coins (ETH, SOL), untouched by any choice here. Both are free public files; down
 
 ---
 
-# Added after the report (2026-12-23, 03:25; exploratory, the same history)
+# Added after the report (2026-12-23, 03:21; exploratory, the same history)
 
 ## A. The ladder: the same idea with nothing chosen (`ladder.py`, `ladder_check.py`)
 

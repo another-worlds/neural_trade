@@ -84,7 +84,7 @@ time (`../hyp_night_v1/gpu_queue.py`).
 AUC counts moves beyond 5 bps, as in the project's other tables (the development numbers above count every non-zero move). CRPSS of
 a month is against a Gaussian with that month's own standard deviation, so both arms share the denominator.
 
-## Transfer, the sigma scale (03:25, before the first transfer job)
+## Transfer, the sigma scale (03:21, before the first transfer job)
 
 The plan as committed kept predictions on the OOS blocks only. T2 and T4 fit one sigma scale per horizon on each block's own calibration
 days, as the default network and seriesnet_s1 do, so every transfer job now also predicts those days (every 5th minute). Nothing
