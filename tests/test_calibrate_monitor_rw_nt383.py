@@ -3,7 +3,7 @@
 v4's Binance-timed values of the two overfitting detectors came from R_W in ``runs/experiments/monitor_oos_v1/``
 (``oos_lib.rw_threshold``, ``calibrate_v4.py``). The calibration script now offers it: ``fold_window`` (the unit, a
 training block), ``per_window_worst`` (a window's statistic: the most extreme run statistic among its runs) and
-``rw_rule`` (the (k + 1)-th most extreme window, the stricter of it and the structural bound, rounded outward). Pinned
+``rw_rule`` (the (k + 1)-th most extreme window, then the larger of it and the structural bound, rounded outward). Pinned
 here on NT-370's 42 calibration cells (their light files are in git): the windows are NT-370's 23, every run statistic
 and window statistic is the one ``calibration_v4.json`` recorded, and the rule gives v4's thresholds as the frozen file
 holds them (gap_growth 2.331, val_far_below_baseline 0.6737), read from the file, not typed here.

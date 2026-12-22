@@ -453,3 +453,56 @@ def test_the_live_callback_and_the_replay_put_the_rule_in_the_context(tmp_path):
         pytest.skip("the stored cell is not in this checkout")
     assert cm.run_context(cell)["served"] == DEFAULT_SERVED
     assert cm.run_context(tmp_path)["served"] == DEFAULT_SERVED        # no config.yaml: the trainer's default
+
+
+# ------------------------------------------------------------------------------- development cells, under grace
+# After the SPEC (runs/experiments/monitor_v7/SPEC.md, committed alone in 436bb250): the statistic on the stored runs
+# NT-357 and NT-370 already read. v4 with grace_epochs 6 on the two detectors stands in for a file with the grace; its
+# values are v4's, not v7's (v7's are set later by R_W, by the SPEC's rule).
+NT357_FULL = RUNS / "experiments" / "nt357_full_overfit" / "runs" / "20261203T232547Z-62c32ca7-c309b1e6-full40r"
+
+
+def _v4_with_grace(tmp_path: Path, grace: int = 6) -> Thresholds:
+    import yaml
+    data = yaml.safe_load((REPO / REPLAY_FILES["v4"]).read_text(encoding="utf-8"))
+    for name in GRACE:
+        data["detectors"][name]["params"] = {**data["detectors"][name]["params"], "grace_epochs": grace}
+    path = tmp_path / f"v4_grace{grace}.yaml"
+    path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+    return load_thresholds(path)
+
+
+def _fired(rep: Dict[str, Any], name: str) -> List[tuple]:
+    return [(a["epoch"], a["value"]) for a in rep["alarms"] if a["detector"] == name and a["severity"] != "skipped"]
+
+
+def test_nt357s_full_block_overfit_still_fires_with_the_grace(tmp_path):
+    """NT-357's positive control (best epoch 3, early stopping's patience 40): with grace 6 the epochs after 9 are
+    judged again, so both detectors fire at the epochs and values they fire at under v4 (none fired in epochs 4-9)."""
+    cm = _calibrate_monitor()
+    plain = replay_cell(NT357_FULL, load_thresholds(REPO / REPLAY_FILES["v4"]), cm)
+    grace = replay_cell(NT357_FULL, _v4_with_grace(tmp_path), cm)
+    assert grace["layout"] == plain["layout"] == "reference"
+    for name in GRACE:
+        assert _fired(plain, name), name
+        assert _fired(grace, name) == _fired(plain, name), name
+        assert min(e for e, _ in _fired(grace, name)) > 3 + 6
+    details = [a["detail"] for a in grace["alarms"] if a["detector"] in GRACE and a["severity"] != "skipped"]
+    assert all("[judged: epoch" in d and "after epoch 3, the best val_loss epoch" in d for d in details), details
+
+
+def test_nt370s_reference_alarms_were_all_in_the_patience_epochs(tmp_path):
+    """NT-370's 6 held-out reference cells (D-083): under v4 (v3's reference values) gap_growth fires on 4 and
+    val_far_below_baseline on 2, every alarm in the early-stopping patience epochs; with grace 6 neither fires."""
+    cm = _calibrate_monitor()
+    cells = sorted(RUNS.glob("scenarios/monitor_oos_v1_ref_s1[12]/*"))
+    assert len(cells) == 6
+    plain_th, grace_th = load_thresholds(REPO / REPLAY_FILES["v4"]), _v4_with_grace(tmp_path)
+    plain_cells = {name: 0 for name in GRACE}
+    for c in cells:
+        plain, grace = replay_cell(c, plain_th, cm), replay_cell(c, grace_th, cm)
+        assert plain["layout"] == "reference"
+        for name in GRACE:
+            plain_cells[name] += bool(_fired(plain, name))
+            assert _fired(grace, name) == [], (cell_name(c), name, _fired(grace, name))
+    assert plain_cells == {"gap_growth": 4, "val_far_below_baseline": 2}

@@ -620,9 +620,9 @@ def rw_rule(window_values: Dict[str, float], op: str, structural: Optional[float
             alpha: float = ALPHA) -> Dict[str, Any]:
     """Rule R_W (NT-370's SPEC, ``runs/experiments/monitor_oos_v1/``; v4's overfitting values): with W windows, each
     holding its most extreme run statistic, k = floor(alpha (W + 1)) - 1; the threshold is the (k + 1)-th most extreme
-    window value, then the stricter of it and the structural bound (``gt``: the larger), rounded outward
-    (:func:`round_outward`). On a new run on a new window its false-alarm rate is then at most (k + 1)/(W + 1) whatever
-    the correlation of runs within a window (windows exchangeable). k < 0 (W < 1/alpha - 1) means no rank reaches alpha:
+    window value, then the structural bound as a floor (``gt``: the larger of the two; ``lt``: the smaller), rounded
+    outward (:func:`round_outward`). On a new run on a new window its false-alarm rate is then at most
+    (k + 1)/(W + 1) whatever the correlation of runs within a window (windows exchangeable). k < 0 (W < 1/alpha - 1) means no rank reaches alpha:
     the most extreme window is the threshold and ``reaches_alpha`` is False. Beside ``derive`` (v1's rule over runs,
     whose rate (k + 1)/(n + 1) out of sample exceeds alpha at small n)."""
     vals = sorted(window_values.values(), reverse=(op == "gt"))
