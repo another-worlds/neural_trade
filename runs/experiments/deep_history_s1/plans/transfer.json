@@ -1,0 +1,4112 @@
+{
+ "out": "D:/Разобрать/nt/nt_hyp_data/deep/runs/transfer",
+ "mem_mb": 6000,
+ "jobs": [
+  {
+   "key": "pre_dir_lin",
+   "tower": "dir",
+   "arm": "lin",
+   "seed": 0,
+   "train": [
+    "bitstamp",
+    24721920,
+    29126880
+   ],
+   "val": [
+    "bitstamp",
+    29128320,
+    29216160
+   ],
+   "tests": {
+    "A-10": [
+     "binance",
+     29463163,
+     29478014,
+     1
+    ],
+    "A-9": [
+     "binance",
+     29507716,
+     29522567,
+     1
+    ],
+    "A-8": [
+     "binance",
+     29552269,
+     29567120,
+     1
+    ],
+    "A-7": [
+     "binance",
+     29596822,
+     29611673,
+     1
+    ],
+    "A-6": [
+     "binance",
+     29641375,
+     29656226,
+     1
+    ],
+    "A-5": [
+     "binance",
+     29685928,
+     29700779,
+     1
+    ],
+    "A-4": [
+     "binance",
+     29730481,
+     29745332,
+     1
+    ],
+    "A-3": [
+     "binance",
+     29775034,
+     29789885,
+     1
+    ],
+    "A-2": [
+     "binance",
+     29819587,
+     29834438,
+     1
+    ],
+    "B-10": [
+     "binance",
+     29478014,
+     29492865,
+     1
+    ],
+    "B-9": [
+     "binance",
+     29522567,
+     29537418,
+     1
+    ],
+    "B-8": [
+     "binance",
+     29567120,
+     29581971,
+     1
+    ],
+    "B-7": [
+     "binance",
+     29611673,
+     29626524,
+     1
+    ],
+    "B-6": [
+     "binance",
+     29656226,
+     29671077,
+     1
+    ]
+   },
+   "init": null,
+   "steps": 600,
+   "lr": 0.005
+  },
+  {
+   "key": "pre_dir_net_s0",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 0,
+   "train": [
+    "bitstamp",
+    24721920,
+    29126880
+   ],
+   "val": [
+    "bitstamp",
+    29128320,
+    29216160
+   ],
+   "tests": {
+    "A-10": [
+     "binance",
+     29463163,
+     29478014,
+     1
+    ],
+    "A-9": [
+     "binance",
+     29507716,
+     29522567,
+     1
+    ],
+    "A-8": [
+     "binance",
+     29552269,
+     29567120,
+     1
+    ],
+    "A-7": [
+     "binance",
+     29596822,
+     29611673,
+     1
+    ],
+    "A-6": [
+     "binance",
+     29641375,
+     29656226,
+     1
+    ],
+    "A-5": [
+     "binance",
+     29685928,
+     29700779,
+     1
+    ],
+    "A-4": [
+     "binance",
+     29730481,
+     29745332,
+     1
+    ],
+    "A-3": [
+     "binance",
+     29775034,
+     29789885,
+     1
+    ],
+    "A-2": [
+     "binance",
+     29819587,
+     29834438,
+     1
+    ],
+    "B-10": [
+     "binance",
+     29478014,
+     29492865,
+     1
+    ],
+    "B-9": [
+     "binance",
+     29522567,
+     29537418,
+     1
+    ],
+    "B-8": [
+     "binance",
+     29567120,
+     29581971,
+     1
+    ],
+    "B-7": [
+     "binance",
+     29611673,
+     29626524,
+     1
+    ],
+    "B-6": [
+     "binance",
+     29656226,
+     29671077,
+     1
+    ]
+   },
+   "init": null,
+   "steps": 800,
+   "lr": 0.001,
+   "keep": true,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "pre_dir_net_s1",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 1,
+   "train": [
+    "bitstamp",
+    24721920,
+    29126880
+   ],
+   "val": [
+    "bitstamp",
+    29128320,
+    29216160
+   ],
+   "tests": {
+    "A-10": [
+     "binance",
+     29463163,
+     29478014,
+     1
+    ],
+    "A-9": [
+     "binance",
+     29507716,
+     29522567,
+     1
+    ],
+    "A-8": [
+     "binance",
+     29552269,
+     29567120,
+     1
+    ],
+    "A-7": [
+     "binance",
+     29596822,
+     29611673,
+     1
+    ],
+    "A-6": [
+     "binance",
+     29641375,
+     29656226,
+     1
+    ],
+    "A-5": [
+     "binance",
+     29685928,
+     29700779,
+     1
+    ],
+    "A-4": [
+     "binance",
+     29730481,
+     29745332,
+     1
+    ],
+    "A-3": [
+     "binance",
+     29775034,
+     29789885,
+     1
+    ],
+    "A-2": [
+     "binance",
+     29819587,
+     29834438,
+     1
+    ],
+    "B-10": [
+     "binance",
+     29478014,
+     29492865,
+     1
+    ],
+    "B-9": [
+     "binance",
+     29522567,
+     29537418,
+     1
+    ],
+    "B-8": [
+     "binance",
+     29567120,
+     29581971,
+     1
+    ],
+    "B-7": [
+     "binance",
+     29611673,
+     29626524,
+     1
+    ],
+    "B-6": [
+     "binance",
+     29656226,
+     29671077,
+     1
+    ]
+   },
+   "init": null,
+   "steps": 800,
+   "lr": 0.001,
+   "keep": true,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "pre_dir_net_s2",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 2,
+   "train": [
+    "bitstamp",
+    24721920,
+    29126880
+   ],
+   "val": [
+    "bitstamp",
+    29128320,
+    29216160
+   ],
+   "tests": {
+    "A-10": [
+     "binance",
+     29463163,
+     29478014,
+     1
+    ],
+    "A-9": [
+     "binance",
+     29507716,
+     29522567,
+     1
+    ],
+    "A-8": [
+     "binance",
+     29552269,
+     29567120,
+     1
+    ],
+    "A-7": [
+     "binance",
+     29596822,
+     29611673,
+     1
+    ],
+    "A-6": [
+     "binance",
+     29641375,
+     29656226,
+     1
+    ],
+    "A-5": [
+     "binance",
+     29685928,
+     29700779,
+     1
+    ],
+    "A-4": [
+     "binance",
+     29730481,
+     29745332,
+     1
+    ],
+    "A-3": [
+     "binance",
+     29775034,
+     29789885,
+     1
+    ],
+    "A-2": [
+     "binance",
+     29819587,
+     29834438,
+     1
+    ],
+    "B-10": [
+     "binance",
+     29478014,
+     29492865,
+     1
+    ],
+    "B-9": [
+     "binance",
+     29522567,
+     29537418,
+     1
+    ],
+    "B-8": [
+     "binance",
+     29567120,
+     29581971,
+     1
+    ],
+    "B-7": [
+     "binance",
+     29611673,
+     29626524,
+     1
+    ],
+    "B-6": [
+     "binance",
+     29656226,
+     29671077,
+     1
+    ]
+   },
+   "init": null,
+   "steps": 800,
+   "lr": 0.001,
+   "keep": true,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "pre_var_lin",
+   "tower": "var",
+   "arm": "lin",
+   "seed": 0,
+   "train": [
+    "bitstamp",
+    24721920,
+    29126880
+   ],
+   "val": [
+    "bitstamp",
+    29128320,
+    29216160
+   ],
+   "tests": {
+    "A-10": [
+     "binance",
+     29463163,
+     29478014,
+     1
+    ],
+    "A-9": [
+     "binance",
+     29507716,
+     29522567,
+     1
+    ],
+    "A-8": [
+     "binance",
+     29552269,
+     29567120,
+     1
+    ],
+    "A-7": [
+     "binance",
+     29596822,
+     29611673,
+     1
+    ],
+    "A-6": [
+     "binance",
+     29641375,
+     29656226,
+     1
+    ],
+    "A-5": [
+     "binance",
+     29685928,
+     29700779,
+     1
+    ],
+    "A-4": [
+     "binance",
+     29730481,
+     29745332,
+     1
+    ],
+    "A-3": [
+     "binance",
+     29775034,
+     29789885,
+     1
+    ],
+    "A-2": [
+     "binance",
+     29819587,
+     29834438,
+     1
+    ],
+    "B-10": [
+     "binance",
+     29478014,
+     29492865,
+     1
+    ],
+    "B-9": [
+     "binance",
+     29522567,
+     29537418,
+     1
+    ],
+    "B-8": [
+     "binance",
+     29567120,
+     29581971,
+     1
+    ],
+    "B-7": [
+     "binance",
+     29611673,
+     29626524,
+     1
+    ],
+    "B-6": [
+     "binance",
+     29656226,
+     29671077,
+     1
+    ]
+   },
+   "init": null,
+   "steps": 600,
+   "lr": 0.005
+  },
+  {
+   "key": "pre_var_net_s0",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 0,
+   "train": [
+    "bitstamp",
+    24721920,
+    29126880
+   ],
+   "val": [
+    "bitstamp",
+    29128320,
+    29216160
+   ],
+   "tests": {
+    "A-10": [
+     "binance",
+     29463163,
+     29478014,
+     1
+    ],
+    "A-9": [
+     "binance",
+     29507716,
+     29522567,
+     1
+    ],
+    "A-8": [
+     "binance",
+     29552269,
+     29567120,
+     1
+    ],
+    "A-7": [
+     "binance",
+     29596822,
+     29611673,
+     1
+    ],
+    "A-6": [
+     "binance",
+     29641375,
+     29656226,
+     1
+    ],
+    "A-5": [
+     "binance",
+     29685928,
+     29700779,
+     1
+    ],
+    "A-4": [
+     "binance",
+     29730481,
+     29745332,
+     1
+    ],
+    "A-3": [
+     "binance",
+     29775034,
+     29789885,
+     1
+    ],
+    "A-2": [
+     "binance",
+     29819587,
+     29834438,
+     1
+    ],
+    "B-10": [
+     "binance",
+     29478014,
+     29492865,
+     1
+    ],
+    "B-9": [
+     "binance",
+     29522567,
+     29537418,
+     1
+    ],
+    "B-8": [
+     "binance",
+     29567120,
+     29581971,
+     1
+    ],
+    "B-7": [
+     "binance",
+     29611673,
+     29626524,
+     1
+    ],
+    "B-6": [
+     "binance",
+     29656226,
+     29671077,
+     1
+    ]
+   },
+   "init": null,
+   "steps": 800,
+   "lr": 0.001,
+   "keep": true,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "pre_var_net_s1",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 1,
+   "train": [
+    "bitstamp",
+    24721920,
+    29126880
+   ],
+   "val": [
+    "bitstamp",
+    29128320,
+    29216160
+   ],
+   "tests": {
+    "A-10": [
+     "binance",
+     29463163,
+     29478014,
+     1
+    ],
+    "A-9": [
+     "binance",
+     29507716,
+     29522567,
+     1
+    ],
+    "A-8": [
+     "binance",
+     29552269,
+     29567120,
+     1
+    ],
+    "A-7": [
+     "binance",
+     29596822,
+     29611673,
+     1
+    ],
+    "A-6": [
+     "binance",
+     29641375,
+     29656226,
+     1
+    ],
+    "A-5": [
+     "binance",
+     29685928,
+     29700779,
+     1
+    ],
+    "A-4": [
+     "binance",
+     29730481,
+     29745332,
+     1
+    ],
+    "A-3": [
+     "binance",
+     29775034,
+     29789885,
+     1
+    ],
+    "A-2": [
+     "binance",
+     29819587,
+     29834438,
+     1
+    ],
+    "B-10": [
+     "binance",
+     29478014,
+     29492865,
+     1
+    ],
+    "B-9": [
+     "binance",
+     29522567,
+     29537418,
+     1
+    ],
+    "B-8": [
+     "binance",
+     29567120,
+     29581971,
+     1
+    ],
+    "B-7": [
+     "binance",
+     29611673,
+     29626524,
+     1
+    ],
+    "B-6": [
+     "binance",
+     29656226,
+     29671077,
+     1
+    ]
+   },
+   "init": null,
+   "steps": 800,
+   "lr": 0.001,
+   "keep": true,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "pre_var_net_s2",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 2,
+   "train": [
+    "bitstamp",
+    24721920,
+    29126880
+   ],
+   "val": [
+    "bitstamp",
+    29128320,
+    29216160
+   ],
+   "tests": {
+    "A-10": [
+     "binance",
+     29463163,
+     29478014,
+     1
+    ],
+    "A-9": [
+     "binance",
+     29507716,
+     29522567,
+     1
+    ],
+    "A-8": [
+     "binance",
+     29552269,
+     29567120,
+     1
+    ],
+    "A-7": [
+     "binance",
+     29596822,
+     29611673,
+     1
+    ],
+    "A-6": [
+     "binance",
+     29641375,
+     29656226,
+     1
+    ],
+    "A-5": [
+     "binance",
+     29685928,
+     29700779,
+     1
+    ],
+    "A-4": [
+     "binance",
+     29730481,
+     29745332,
+     1
+    ],
+    "A-3": [
+     "binance",
+     29775034,
+     29789885,
+     1
+    ],
+    "A-2": [
+     "binance",
+     29819587,
+     29834438,
+     1
+    ],
+    "B-10": [
+     "binance",
+     29478014,
+     29492865,
+     1
+    ],
+    "B-9": [
+     "binance",
+     29522567,
+     29537418,
+     1
+    ],
+    "B-8": [
+     "binance",
+     29567120,
+     29581971,
+     1
+    ],
+    "B-7": [
+     "binance",
+     29611673,
+     29626524,
+     1
+    ],
+    "B-6": [
+     "binance",
+     29656226,
+     29671077,
+     1
+    ]
+   },
+   "init": null,
+   "steps": 800,
+   "lr": 0.001,
+   "keep": true,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_A-10_s0",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 0,
+   "train": [
+    "binance",
+    29359726,
+    29402926
+   ],
+   "val": [
+    "binance",
+    29403005,
+    29433005
+   ],
+   "tests": {
+    "A-10": [
+     "binance",
+     29463163,
+     29478014,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s0",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_A-10_s1",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 1,
+   "train": [
+    "binance",
+    29359726,
+    29402926
+   ],
+   "val": [
+    "binance",
+    29403005,
+    29433005
+   ],
+   "tests": {
+    "A-10": [
+     "binance",
+     29463163,
+     29478014,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s1",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_A-10_s2",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 2,
+   "train": [
+    "binance",
+    29359726,
+    29402926
+   ],
+   "val": [
+    "binance",
+    29403005,
+    29433005
+   ],
+   "tests": {
+    "A-10": [
+     "binance",
+     29463163,
+     29478014,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s2",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "scratch_dir_A-10_s0",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 0,
+   "train": [
+    "binance",
+    29359726,
+    29402926
+   ],
+   "val": [
+    "binance",
+    29403005,
+    29433005
+   ],
+   "tests": {
+    "A-10": [
+     "binance",
+     29463163,
+     29478014,
+     1
+    ]
+   },
+   "init": null,
+   "steps": 400,
+   "lr": 0.001,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_A-10_s0",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 0,
+   "train": [
+    "binance",
+    29359726,
+    29402926
+   ],
+   "val": [
+    "binance",
+    29403005,
+    29433005
+   ],
+   "tests": {
+    "A-10": [
+     "binance",
+     29463163,
+     29478014,
+     1
+    ]
+   },
+   "init": "pre_var_net_s0",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_A-10_s1",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 1,
+   "train": [
+    "binance",
+    29359726,
+    29402926
+   ],
+   "val": [
+    "binance",
+    29403005,
+    29433005
+   ],
+   "tests": {
+    "A-10": [
+     "binance",
+     29463163,
+     29478014,
+     1
+    ]
+   },
+   "init": "pre_var_net_s1",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_A-10_s2",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 2,
+   "train": [
+    "binance",
+    29359726,
+    29402926
+   ],
+   "val": [
+    "binance",
+    29403005,
+    29433005
+   ],
+   "tests": {
+    "A-10": [
+     "binance",
+     29463163,
+     29478014,
+     1
+    ]
+   },
+   "init": "pre_var_net_s2",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "scratch_var_A-10_s0",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 0,
+   "train": [
+    "binance",
+    29359726,
+    29402926
+   ],
+   "val": [
+    "binance",
+    29403005,
+    29433005
+   ],
+   "tests": {
+    "A-10": [
+     "binance",
+     29463163,
+     29478014,
+     1
+    ]
+   },
+   "init": null,
+   "steps": 400,
+   "lr": 0.001,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_A-9_s0",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 0,
+   "train": [
+    "binance",
+    29404279,
+    29447479
+   ],
+   "val": [
+    "binance",
+    29447558,
+    29477558
+   ],
+   "tests": {
+    "A-9": [
+     "binance",
+     29507716,
+     29522567,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s0",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_A-9_s1",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 1,
+   "train": [
+    "binance",
+    29404279,
+    29447479
+   ],
+   "val": [
+    "binance",
+    29447558,
+    29477558
+   ],
+   "tests": {
+    "A-9": [
+     "binance",
+     29507716,
+     29522567,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s1",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_A-9_s2",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 2,
+   "train": [
+    "binance",
+    29404279,
+    29447479
+   ],
+   "val": [
+    "binance",
+    29447558,
+    29477558
+   ],
+   "tests": {
+    "A-9": [
+     "binance",
+     29507716,
+     29522567,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s2",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "scratch_dir_A-9_s0",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 0,
+   "train": [
+    "binance",
+    29404279,
+    29447479
+   ],
+   "val": [
+    "binance",
+    29447558,
+    29477558
+   ],
+   "tests": {
+    "A-9": [
+     "binance",
+     29507716,
+     29522567,
+     1
+    ]
+   },
+   "init": null,
+   "steps": 400,
+   "lr": 0.001,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_A-9_s0",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 0,
+   "train": [
+    "binance",
+    29404279,
+    29447479
+   ],
+   "val": [
+    "binance",
+    29447558,
+    29477558
+   ],
+   "tests": {
+    "A-9": [
+     "binance",
+     29507716,
+     29522567,
+     1
+    ]
+   },
+   "init": "pre_var_net_s0",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_A-9_s1",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 1,
+   "train": [
+    "binance",
+    29404279,
+    29447479
+   ],
+   "val": [
+    "binance",
+    29447558,
+    29477558
+   ],
+   "tests": {
+    "A-9": [
+     "binance",
+     29507716,
+     29522567,
+     1
+    ]
+   },
+   "init": "pre_var_net_s1",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_A-9_s2",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 2,
+   "train": [
+    "binance",
+    29404279,
+    29447479
+   ],
+   "val": [
+    "binance",
+    29447558,
+    29477558
+   ],
+   "tests": {
+    "A-9": [
+     "binance",
+     29507716,
+     29522567,
+     1
+    ]
+   },
+   "init": "pre_var_net_s2",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "scratch_var_A-9_s0",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 0,
+   "train": [
+    "binance",
+    29404279,
+    29447479
+   ],
+   "val": [
+    "binance",
+    29447558,
+    29477558
+   ],
+   "tests": {
+    "A-9": [
+     "binance",
+     29507716,
+     29522567,
+     1
+    ]
+   },
+   "init": null,
+   "steps": 400,
+   "lr": 0.001,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_A-8_s0",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 0,
+   "train": [
+    "binance",
+    29448832,
+    29492032
+   ],
+   "val": [
+    "binance",
+    29492111,
+    29522111
+   ],
+   "tests": {
+    "A-8": [
+     "binance",
+     29552269,
+     29567120,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s0",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_A-8_s1",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 1,
+   "train": [
+    "binance",
+    29448832,
+    29492032
+   ],
+   "val": [
+    "binance",
+    29492111,
+    29522111
+   ],
+   "tests": {
+    "A-8": [
+     "binance",
+     29552269,
+     29567120,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s1",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_A-8_s2",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 2,
+   "train": [
+    "binance",
+    29448832,
+    29492032
+   ],
+   "val": [
+    "binance",
+    29492111,
+    29522111
+   ],
+   "tests": {
+    "A-8": [
+     "binance",
+     29552269,
+     29567120,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s2",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "scratch_dir_A-8_s0",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 0,
+   "train": [
+    "binance",
+    29448832,
+    29492032
+   ],
+   "val": [
+    "binance",
+    29492111,
+    29522111
+   ],
+   "tests": {
+    "A-8": [
+     "binance",
+     29552269,
+     29567120,
+     1
+    ]
+   },
+   "init": null,
+   "steps": 400,
+   "lr": 0.001,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_A-8_s0",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 0,
+   "train": [
+    "binance",
+    29448832,
+    29492032
+   ],
+   "val": [
+    "binance",
+    29492111,
+    29522111
+   ],
+   "tests": {
+    "A-8": [
+     "binance",
+     29552269,
+     29567120,
+     1
+    ]
+   },
+   "init": "pre_var_net_s0",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_A-8_s1",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 1,
+   "train": [
+    "binance",
+    29448832,
+    29492032
+   ],
+   "val": [
+    "binance",
+    29492111,
+    29522111
+   ],
+   "tests": {
+    "A-8": [
+     "binance",
+     29552269,
+     29567120,
+     1
+    ]
+   },
+   "init": "pre_var_net_s1",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_A-8_s2",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 2,
+   "train": [
+    "binance",
+    29448832,
+    29492032
+   ],
+   "val": [
+    "binance",
+    29492111,
+    29522111
+   ],
+   "tests": {
+    "A-8": [
+     "binance",
+     29552269,
+     29567120,
+     1
+    ]
+   },
+   "init": "pre_var_net_s2",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "scratch_var_A-8_s0",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 0,
+   "train": [
+    "binance",
+    29448832,
+    29492032
+   ],
+   "val": [
+    "binance",
+    29492111,
+    29522111
+   ],
+   "tests": {
+    "A-8": [
+     "binance",
+     29552269,
+     29567120,
+     1
+    ]
+   },
+   "init": null,
+   "steps": 400,
+   "lr": 0.001,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_A-7_s0",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 0,
+   "train": [
+    "binance",
+    29493385,
+    29536585
+   ],
+   "val": [
+    "binance",
+    29536664,
+    29566664
+   ],
+   "tests": {
+    "A-7": [
+     "binance",
+     29596822,
+     29611673,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s0",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_A-7_s1",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 1,
+   "train": [
+    "binance",
+    29493385,
+    29536585
+   ],
+   "val": [
+    "binance",
+    29536664,
+    29566664
+   ],
+   "tests": {
+    "A-7": [
+     "binance",
+     29596822,
+     29611673,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s1",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_A-7_s2",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 2,
+   "train": [
+    "binance",
+    29493385,
+    29536585
+   ],
+   "val": [
+    "binance",
+    29536664,
+    29566664
+   ],
+   "tests": {
+    "A-7": [
+     "binance",
+     29596822,
+     29611673,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s2",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "scratch_dir_A-7_s0",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 0,
+   "train": [
+    "binance",
+    29493385,
+    29536585
+   ],
+   "val": [
+    "binance",
+    29536664,
+    29566664
+   ],
+   "tests": {
+    "A-7": [
+     "binance",
+     29596822,
+     29611673,
+     1
+    ]
+   },
+   "init": null,
+   "steps": 400,
+   "lr": 0.001,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_A-7_s0",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 0,
+   "train": [
+    "binance",
+    29493385,
+    29536585
+   ],
+   "val": [
+    "binance",
+    29536664,
+    29566664
+   ],
+   "tests": {
+    "A-7": [
+     "binance",
+     29596822,
+     29611673,
+     1
+    ]
+   },
+   "init": "pre_var_net_s0",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_A-7_s1",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 1,
+   "train": [
+    "binance",
+    29493385,
+    29536585
+   ],
+   "val": [
+    "binance",
+    29536664,
+    29566664
+   ],
+   "tests": {
+    "A-7": [
+     "binance",
+     29596822,
+     29611673,
+     1
+    ]
+   },
+   "init": "pre_var_net_s1",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_A-7_s2",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 2,
+   "train": [
+    "binance",
+    29493385,
+    29536585
+   ],
+   "val": [
+    "binance",
+    29536664,
+    29566664
+   ],
+   "tests": {
+    "A-7": [
+     "binance",
+     29596822,
+     29611673,
+     1
+    ]
+   },
+   "init": "pre_var_net_s2",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "scratch_var_A-7_s0",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 0,
+   "train": [
+    "binance",
+    29493385,
+    29536585
+   ],
+   "val": [
+    "binance",
+    29536664,
+    29566664
+   ],
+   "tests": {
+    "A-7": [
+     "binance",
+     29596822,
+     29611673,
+     1
+    ]
+   },
+   "init": null,
+   "steps": 400,
+   "lr": 0.001,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_A-6_s0",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 0,
+   "train": [
+    "binance",
+    29537938,
+    29581138
+   ],
+   "val": [
+    "binance",
+    29581217,
+    29611217
+   ],
+   "tests": {
+    "A-6": [
+     "binance",
+     29641375,
+     29656226,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s0",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_A-6_s1",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 1,
+   "train": [
+    "binance",
+    29537938,
+    29581138
+   ],
+   "val": [
+    "binance",
+    29581217,
+    29611217
+   ],
+   "tests": {
+    "A-6": [
+     "binance",
+     29641375,
+     29656226,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s1",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_A-6_s2",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 2,
+   "train": [
+    "binance",
+    29537938,
+    29581138
+   ],
+   "val": [
+    "binance",
+    29581217,
+    29611217
+   ],
+   "tests": {
+    "A-6": [
+     "binance",
+     29641375,
+     29656226,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s2",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "scratch_dir_A-6_s0",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 0,
+   "train": [
+    "binance",
+    29537938,
+    29581138
+   ],
+   "val": [
+    "binance",
+    29581217,
+    29611217
+   ],
+   "tests": {
+    "A-6": [
+     "binance",
+     29641375,
+     29656226,
+     1
+    ]
+   },
+   "init": null,
+   "steps": 400,
+   "lr": 0.001,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_A-6_s0",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 0,
+   "train": [
+    "binance",
+    29537938,
+    29581138
+   ],
+   "val": [
+    "binance",
+    29581217,
+    29611217
+   ],
+   "tests": {
+    "A-6": [
+     "binance",
+     29641375,
+     29656226,
+     1
+    ]
+   },
+   "init": "pre_var_net_s0",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_A-6_s1",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 1,
+   "train": [
+    "binance",
+    29537938,
+    29581138
+   ],
+   "val": [
+    "binance",
+    29581217,
+    29611217
+   ],
+   "tests": {
+    "A-6": [
+     "binance",
+     29641375,
+     29656226,
+     1
+    ]
+   },
+   "init": "pre_var_net_s1",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_A-6_s2",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 2,
+   "train": [
+    "binance",
+    29537938,
+    29581138
+   ],
+   "val": [
+    "binance",
+    29581217,
+    29611217
+   ],
+   "tests": {
+    "A-6": [
+     "binance",
+     29641375,
+     29656226,
+     1
+    ]
+   },
+   "init": "pre_var_net_s2",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "scratch_var_A-6_s0",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 0,
+   "train": [
+    "binance",
+    29537938,
+    29581138
+   ],
+   "val": [
+    "binance",
+    29581217,
+    29611217
+   ],
+   "tests": {
+    "A-6": [
+     "binance",
+     29641375,
+     29656226,
+     1
+    ]
+   },
+   "init": null,
+   "steps": 400,
+   "lr": 0.001,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_A-5_s0",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 0,
+   "train": [
+    "binance",
+    29582491,
+    29625691
+   ],
+   "val": [
+    "binance",
+    29625770,
+    29655770
+   ],
+   "tests": {
+    "A-5": [
+     "binance",
+     29685928,
+     29700779,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s0",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_A-5_s1",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 1,
+   "train": [
+    "binance",
+    29582491,
+    29625691
+   ],
+   "val": [
+    "binance",
+    29625770,
+    29655770
+   ],
+   "tests": {
+    "A-5": [
+     "binance",
+     29685928,
+     29700779,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s1",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_A-5_s2",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 2,
+   "train": [
+    "binance",
+    29582491,
+    29625691
+   ],
+   "val": [
+    "binance",
+    29625770,
+    29655770
+   ],
+   "tests": {
+    "A-5": [
+     "binance",
+     29685928,
+     29700779,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s2",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "scratch_dir_A-5_s0",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 0,
+   "train": [
+    "binance",
+    29582491,
+    29625691
+   ],
+   "val": [
+    "binance",
+    29625770,
+    29655770
+   ],
+   "tests": {
+    "A-5": [
+     "binance",
+     29685928,
+     29700779,
+     1
+    ]
+   },
+   "init": null,
+   "steps": 400,
+   "lr": 0.001,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_A-5_s0",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 0,
+   "train": [
+    "binance",
+    29582491,
+    29625691
+   ],
+   "val": [
+    "binance",
+    29625770,
+    29655770
+   ],
+   "tests": {
+    "A-5": [
+     "binance",
+     29685928,
+     29700779,
+     1
+    ]
+   },
+   "init": "pre_var_net_s0",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_A-5_s1",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 1,
+   "train": [
+    "binance",
+    29582491,
+    29625691
+   ],
+   "val": [
+    "binance",
+    29625770,
+    29655770
+   ],
+   "tests": {
+    "A-5": [
+     "binance",
+     29685928,
+     29700779,
+     1
+    ]
+   },
+   "init": "pre_var_net_s1",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_A-5_s2",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 2,
+   "train": [
+    "binance",
+    29582491,
+    29625691
+   ],
+   "val": [
+    "binance",
+    29625770,
+    29655770
+   ],
+   "tests": {
+    "A-5": [
+     "binance",
+     29685928,
+     29700779,
+     1
+    ]
+   },
+   "init": "pre_var_net_s2",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "scratch_var_A-5_s0",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 0,
+   "train": [
+    "binance",
+    29582491,
+    29625691
+   ],
+   "val": [
+    "binance",
+    29625770,
+    29655770
+   ],
+   "tests": {
+    "A-5": [
+     "binance",
+     29685928,
+     29700779,
+     1
+    ]
+   },
+   "init": null,
+   "steps": 400,
+   "lr": 0.001,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_A-4_s0",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 0,
+   "train": [
+    "binance",
+    29627044,
+    29670244
+   ],
+   "val": [
+    "binance",
+    29670323,
+    29700323
+   ],
+   "tests": {
+    "A-4": [
+     "binance",
+     29730481,
+     29745332,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s0",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_A-4_s1",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 1,
+   "train": [
+    "binance",
+    29627044,
+    29670244
+   ],
+   "val": [
+    "binance",
+    29670323,
+    29700323
+   ],
+   "tests": {
+    "A-4": [
+     "binance",
+     29730481,
+     29745332,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s1",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_A-4_s2",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 2,
+   "train": [
+    "binance",
+    29627044,
+    29670244
+   ],
+   "val": [
+    "binance",
+    29670323,
+    29700323
+   ],
+   "tests": {
+    "A-4": [
+     "binance",
+     29730481,
+     29745332,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s2",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "scratch_dir_A-4_s0",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 0,
+   "train": [
+    "binance",
+    29627044,
+    29670244
+   ],
+   "val": [
+    "binance",
+    29670323,
+    29700323
+   ],
+   "tests": {
+    "A-4": [
+     "binance",
+     29730481,
+     29745332,
+     1
+    ]
+   },
+   "init": null,
+   "steps": 400,
+   "lr": 0.001,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_A-4_s0",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 0,
+   "train": [
+    "binance",
+    29627044,
+    29670244
+   ],
+   "val": [
+    "binance",
+    29670323,
+    29700323
+   ],
+   "tests": {
+    "A-4": [
+     "binance",
+     29730481,
+     29745332,
+     1
+    ]
+   },
+   "init": "pre_var_net_s0",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_A-4_s1",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 1,
+   "train": [
+    "binance",
+    29627044,
+    29670244
+   ],
+   "val": [
+    "binance",
+    29670323,
+    29700323
+   ],
+   "tests": {
+    "A-4": [
+     "binance",
+     29730481,
+     29745332,
+     1
+    ]
+   },
+   "init": "pre_var_net_s1",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_A-4_s2",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 2,
+   "train": [
+    "binance",
+    29627044,
+    29670244
+   ],
+   "val": [
+    "binance",
+    29670323,
+    29700323
+   ],
+   "tests": {
+    "A-4": [
+     "binance",
+     29730481,
+     29745332,
+     1
+    ]
+   },
+   "init": "pre_var_net_s2",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "scratch_var_A-4_s0",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 0,
+   "train": [
+    "binance",
+    29627044,
+    29670244
+   ],
+   "val": [
+    "binance",
+    29670323,
+    29700323
+   ],
+   "tests": {
+    "A-4": [
+     "binance",
+     29730481,
+     29745332,
+     1
+    ]
+   },
+   "init": null,
+   "steps": 400,
+   "lr": 0.001,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_A-3_s0",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 0,
+   "train": [
+    "binance",
+    29671597,
+    29714797
+   ],
+   "val": [
+    "binance",
+    29714876,
+    29744876
+   ],
+   "tests": {
+    "A-3": [
+     "binance",
+     29775034,
+     29789885,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s0",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_A-3_s1",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 1,
+   "train": [
+    "binance",
+    29671597,
+    29714797
+   ],
+   "val": [
+    "binance",
+    29714876,
+    29744876
+   ],
+   "tests": {
+    "A-3": [
+     "binance",
+     29775034,
+     29789885,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s1",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_A-3_s2",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 2,
+   "train": [
+    "binance",
+    29671597,
+    29714797
+   ],
+   "val": [
+    "binance",
+    29714876,
+    29744876
+   ],
+   "tests": {
+    "A-3": [
+     "binance",
+     29775034,
+     29789885,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s2",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "scratch_dir_A-3_s0",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 0,
+   "train": [
+    "binance",
+    29671597,
+    29714797
+   ],
+   "val": [
+    "binance",
+    29714876,
+    29744876
+   ],
+   "tests": {
+    "A-3": [
+     "binance",
+     29775034,
+     29789885,
+     1
+    ]
+   },
+   "init": null,
+   "steps": 400,
+   "lr": 0.001,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_A-3_s0",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 0,
+   "train": [
+    "binance",
+    29671597,
+    29714797
+   ],
+   "val": [
+    "binance",
+    29714876,
+    29744876
+   ],
+   "tests": {
+    "A-3": [
+     "binance",
+     29775034,
+     29789885,
+     1
+    ]
+   },
+   "init": "pre_var_net_s0",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_A-3_s1",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 1,
+   "train": [
+    "binance",
+    29671597,
+    29714797
+   ],
+   "val": [
+    "binance",
+    29714876,
+    29744876
+   ],
+   "tests": {
+    "A-3": [
+     "binance",
+     29775034,
+     29789885,
+     1
+    ]
+   },
+   "init": "pre_var_net_s1",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_A-3_s2",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 2,
+   "train": [
+    "binance",
+    29671597,
+    29714797
+   ],
+   "val": [
+    "binance",
+    29714876,
+    29744876
+   ],
+   "tests": {
+    "A-3": [
+     "binance",
+     29775034,
+     29789885,
+     1
+    ]
+   },
+   "init": "pre_var_net_s2",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "scratch_var_A-3_s0",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 0,
+   "train": [
+    "binance",
+    29671597,
+    29714797
+   ],
+   "val": [
+    "binance",
+    29714876,
+    29744876
+   ],
+   "tests": {
+    "A-3": [
+     "binance",
+     29775034,
+     29789885,
+     1
+    ]
+   },
+   "init": null,
+   "steps": 400,
+   "lr": 0.001,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_A-2_s0",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 0,
+   "train": [
+    "binance",
+    29716150,
+    29759350
+   ],
+   "val": [
+    "binance",
+    29759429,
+    29789429
+   ],
+   "tests": {
+    "A-2": [
+     "binance",
+     29819587,
+     29834438,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s0",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_A-2_s1",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 1,
+   "train": [
+    "binance",
+    29716150,
+    29759350
+   ],
+   "val": [
+    "binance",
+    29759429,
+    29789429
+   ],
+   "tests": {
+    "A-2": [
+     "binance",
+     29819587,
+     29834438,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s1",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_A-2_s2",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 2,
+   "train": [
+    "binance",
+    29716150,
+    29759350
+   ],
+   "val": [
+    "binance",
+    29759429,
+    29789429
+   ],
+   "tests": {
+    "A-2": [
+     "binance",
+     29819587,
+     29834438,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s2",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "scratch_dir_A-2_s0",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 0,
+   "train": [
+    "binance",
+    29716150,
+    29759350
+   ],
+   "val": [
+    "binance",
+    29759429,
+    29789429
+   ],
+   "tests": {
+    "A-2": [
+     "binance",
+     29819587,
+     29834438,
+     1
+    ]
+   },
+   "init": null,
+   "steps": 400,
+   "lr": 0.001,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_A-2_s0",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 0,
+   "train": [
+    "binance",
+    29716150,
+    29759350
+   ],
+   "val": [
+    "binance",
+    29759429,
+    29789429
+   ],
+   "tests": {
+    "A-2": [
+     "binance",
+     29819587,
+     29834438,
+     1
+    ]
+   },
+   "init": "pre_var_net_s0",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_A-2_s1",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 1,
+   "train": [
+    "binance",
+    29716150,
+    29759350
+   ],
+   "val": [
+    "binance",
+    29759429,
+    29789429
+   ],
+   "tests": {
+    "A-2": [
+     "binance",
+     29819587,
+     29834438,
+     1
+    ]
+   },
+   "init": "pre_var_net_s1",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_A-2_s2",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 2,
+   "train": [
+    "binance",
+    29716150,
+    29759350
+   ],
+   "val": [
+    "binance",
+    29759429,
+    29789429
+   ],
+   "tests": {
+    "A-2": [
+     "binance",
+     29819587,
+     29834438,
+     1
+    ]
+   },
+   "init": "pre_var_net_s2",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "scratch_var_A-2_s0",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 0,
+   "train": [
+    "binance",
+    29716150,
+    29759350
+   ],
+   "val": [
+    "binance",
+    29759429,
+    29789429
+   ],
+   "tests": {
+    "A-2": [
+     "binance",
+     29819587,
+     29834438,
+     1
+    ]
+   },
+   "init": null,
+   "steps": 400,
+   "lr": 0.001,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_B-10_s0",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 0,
+   "train": [
+    "binance",
+    29374577,
+    29417777
+   ],
+   "val": [
+    "binance",
+    29417856,
+    29447856
+   ],
+   "tests": {
+    "B-10": [
+     "binance",
+     29478014,
+     29492865,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s0",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_B-10_s1",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 1,
+   "train": [
+    "binance",
+    29374577,
+    29417777
+   ],
+   "val": [
+    "binance",
+    29417856,
+    29447856
+   ],
+   "tests": {
+    "B-10": [
+     "binance",
+     29478014,
+     29492865,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s1",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_B-10_s2",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 2,
+   "train": [
+    "binance",
+    29374577,
+    29417777
+   ],
+   "val": [
+    "binance",
+    29417856,
+    29447856
+   ],
+   "tests": {
+    "B-10": [
+     "binance",
+     29478014,
+     29492865,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s2",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "scratch_dir_B-10_s0",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 0,
+   "train": [
+    "binance",
+    29374577,
+    29417777
+   ],
+   "val": [
+    "binance",
+    29417856,
+    29447856
+   ],
+   "tests": {
+    "B-10": [
+     "binance",
+     29478014,
+     29492865,
+     1
+    ]
+   },
+   "init": null,
+   "steps": 400,
+   "lr": 0.001,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_B-10_s0",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 0,
+   "train": [
+    "binance",
+    29374577,
+    29417777
+   ],
+   "val": [
+    "binance",
+    29417856,
+    29447856
+   ],
+   "tests": {
+    "B-10": [
+     "binance",
+     29478014,
+     29492865,
+     1
+    ]
+   },
+   "init": "pre_var_net_s0",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_B-10_s1",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 1,
+   "train": [
+    "binance",
+    29374577,
+    29417777
+   ],
+   "val": [
+    "binance",
+    29417856,
+    29447856
+   ],
+   "tests": {
+    "B-10": [
+     "binance",
+     29478014,
+     29492865,
+     1
+    ]
+   },
+   "init": "pre_var_net_s1",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_B-10_s2",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 2,
+   "train": [
+    "binance",
+    29374577,
+    29417777
+   ],
+   "val": [
+    "binance",
+    29417856,
+    29447856
+   ],
+   "tests": {
+    "B-10": [
+     "binance",
+     29478014,
+     29492865,
+     1
+    ]
+   },
+   "init": "pre_var_net_s2",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "scratch_var_B-10_s0",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 0,
+   "train": [
+    "binance",
+    29374577,
+    29417777
+   ],
+   "val": [
+    "binance",
+    29417856,
+    29447856
+   ],
+   "tests": {
+    "B-10": [
+     "binance",
+     29478014,
+     29492865,
+     1
+    ]
+   },
+   "init": null,
+   "steps": 400,
+   "lr": 0.001,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_B-9_s0",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 0,
+   "train": [
+    "binance",
+    29419130,
+    29462330
+   ],
+   "val": [
+    "binance",
+    29462409,
+    29492409
+   ],
+   "tests": {
+    "B-9": [
+     "binance",
+     29522567,
+     29537418,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s0",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_B-9_s1",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 1,
+   "train": [
+    "binance",
+    29419130,
+    29462330
+   ],
+   "val": [
+    "binance",
+    29462409,
+    29492409
+   ],
+   "tests": {
+    "B-9": [
+     "binance",
+     29522567,
+     29537418,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s1",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_B-9_s2",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 2,
+   "train": [
+    "binance",
+    29419130,
+    29462330
+   ],
+   "val": [
+    "binance",
+    29462409,
+    29492409
+   ],
+   "tests": {
+    "B-9": [
+     "binance",
+     29522567,
+     29537418,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s2",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "scratch_dir_B-9_s0",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 0,
+   "train": [
+    "binance",
+    29419130,
+    29462330
+   ],
+   "val": [
+    "binance",
+    29462409,
+    29492409
+   ],
+   "tests": {
+    "B-9": [
+     "binance",
+     29522567,
+     29537418,
+     1
+    ]
+   },
+   "init": null,
+   "steps": 400,
+   "lr": 0.001,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_B-9_s0",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 0,
+   "train": [
+    "binance",
+    29419130,
+    29462330
+   ],
+   "val": [
+    "binance",
+    29462409,
+    29492409
+   ],
+   "tests": {
+    "B-9": [
+     "binance",
+     29522567,
+     29537418,
+     1
+    ]
+   },
+   "init": "pre_var_net_s0",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_B-9_s1",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 1,
+   "train": [
+    "binance",
+    29419130,
+    29462330
+   ],
+   "val": [
+    "binance",
+    29462409,
+    29492409
+   ],
+   "tests": {
+    "B-9": [
+     "binance",
+     29522567,
+     29537418,
+     1
+    ]
+   },
+   "init": "pre_var_net_s1",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_B-9_s2",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 2,
+   "train": [
+    "binance",
+    29419130,
+    29462330
+   ],
+   "val": [
+    "binance",
+    29462409,
+    29492409
+   ],
+   "tests": {
+    "B-9": [
+     "binance",
+     29522567,
+     29537418,
+     1
+    ]
+   },
+   "init": "pre_var_net_s2",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "scratch_var_B-9_s0",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 0,
+   "train": [
+    "binance",
+    29419130,
+    29462330
+   ],
+   "val": [
+    "binance",
+    29462409,
+    29492409
+   ],
+   "tests": {
+    "B-9": [
+     "binance",
+     29522567,
+     29537418,
+     1
+    ]
+   },
+   "init": null,
+   "steps": 400,
+   "lr": 0.001,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_B-8_s0",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 0,
+   "train": [
+    "binance",
+    29463683,
+    29506883
+   ],
+   "val": [
+    "binance",
+    29506962,
+    29536962
+   ],
+   "tests": {
+    "B-8": [
+     "binance",
+     29567120,
+     29581971,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s0",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_B-8_s1",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 1,
+   "train": [
+    "binance",
+    29463683,
+    29506883
+   ],
+   "val": [
+    "binance",
+    29506962,
+    29536962
+   ],
+   "tests": {
+    "B-8": [
+     "binance",
+     29567120,
+     29581971,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s1",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_B-8_s2",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 2,
+   "train": [
+    "binance",
+    29463683,
+    29506883
+   ],
+   "val": [
+    "binance",
+    29506962,
+    29536962
+   ],
+   "tests": {
+    "B-8": [
+     "binance",
+     29567120,
+     29581971,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s2",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "scratch_dir_B-8_s0",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 0,
+   "train": [
+    "binance",
+    29463683,
+    29506883
+   ],
+   "val": [
+    "binance",
+    29506962,
+    29536962
+   ],
+   "tests": {
+    "B-8": [
+     "binance",
+     29567120,
+     29581971,
+     1
+    ]
+   },
+   "init": null,
+   "steps": 400,
+   "lr": 0.001,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_B-8_s0",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 0,
+   "train": [
+    "binance",
+    29463683,
+    29506883
+   ],
+   "val": [
+    "binance",
+    29506962,
+    29536962
+   ],
+   "tests": {
+    "B-8": [
+     "binance",
+     29567120,
+     29581971,
+     1
+    ]
+   },
+   "init": "pre_var_net_s0",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_B-8_s1",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 1,
+   "train": [
+    "binance",
+    29463683,
+    29506883
+   ],
+   "val": [
+    "binance",
+    29506962,
+    29536962
+   ],
+   "tests": {
+    "B-8": [
+     "binance",
+     29567120,
+     29581971,
+     1
+    ]
+   },
+   "init": "pre_var_net_s1",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_B-8_s2",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 2,
+   "train": [
+    "binance",
+    29463683,
+    29506883
+   ],
+   "val": [
+    "binance",
+    29506962,
+    29536962
+   ],
+   "tests": {
+    "B-8": [
+     "binance",
+     29567120,
+     29581971,
+     1
+    ]
+   },
+   "init": "pre_var_net_s2",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "scratch_var_B-8_s0",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 0,
+   "train": [
+    "binance",
+    29463683,
+    29506883
+   ],
+   "val": [
+    "binance",
+    29506962,
+    29536962
+   ],
+   "tests": {
+    "B-8": [
+     "binance",
+     29567120,
+     29581971,
+     1
+    ]
+   },
+   "init": null,
+   "steps": 400,
+   "lr": 0.001,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_B-7_s0",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 0,
+   "train": [
+    "binance",
+    29508236,
+    29551436
+   ],
+   "val": [
+    "binance",
+    29551515,
+    29581515
+   ],
+   "tests": {
+    "B-7": [
+     "binance",
+     29611673,
+     29626524,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s0",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_B-7_s1",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 1,
+   "train": [
+    "binance",
+    29508236,
+    29551436
+   ],
+   "val": [
+    "binance",
+    29551515,
+    29581515
+   ],
+   "tests": {
+    "B-7": [
+     "binance",
+     29611673,
+     29626524,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s1",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_B-7_s2",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 2,
+   "train": [
+    "binance",
+    29508236,
+    29551436
+   ],
+   "val": [
+    "binance",
+    29551515,
+    29581515
+   ],
+   "tests": {
+    "B-7": [
+     "binance",
+     29611673,
+     29626524,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s2",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "scratch_dir_B-7_s0",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 0,
+   "train": [
+    "binance",
+    29508236,
+    29551436
+   ],
+   "val": [
+    "binance",
+    29551515,
+    29581515
+   ],
+   "tests": {
+    "B-7": [
+     "binance",
+     29611673,
+     29626524,
+     1
+    ]
+   },
+   "init": null,
+   "steps": 400,
+   "lr": 0.001,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_B-7_s0",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 0,
+   "train": [
+    "binance",
+    29508236,
+    29551436
+   ],
+   "val": [
+    "binance",
+    29551515,
+    29581515
+   ],
+   "tests": {
+    "B-7": [
+     "binance",
+     29611673,
+     29626524,
+     1
+    ]
+   },
+   "init": "pre_var_net_s0",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_B-7_s1",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 1,
+   "train": [
+    "binance",
+    29508236,
+    29551436
+   ],
+   "val": [
+    "binance",
+    29551515,
+    29581515
+   ],
+   "tests": {
+    "B-7": [
+     "binance",
+     29611673,
+     29626524,
+     1
+    ]
+   },
+   "init": "pre_var_net_s1",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_B-7_s2",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 2,
+   "train": [
+    "binance",
+    29508236,
+    29551436
+   ],
+   "val": [
+    "binance",
+    29551515,
+    29581515
+   ],
+   "tests": {
+    "B-7": [
+     "binance",
+     29611673,
+     29626524,
+     1
+    ]
+   },
+   "init": "pre_var_net_s2",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "scratch_var_B-7_s0",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 0,
+   "train": [
+    "binance",
+    29508236,
+    29551436
+   ],
+   "val": [
+    "binance",
+    29551515,
+    29581515
+   ],
+   "tests": {
+    "B-7": [
+     "binance",
+     29611673,
+     29626524,
+     1
+    ]
+   },
+   "init": null,
+   "steps": 400,
+   "lr": 0.001,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_B-6_s0",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 0,
+   "train": [
+    "binance",
+    29552789,
+    29595989
+   ],
+   "val": [
+    "binance",
+    29596068,
+    29626068
+   ],
+   "tests": {
+    "B-6": [
+     "binance",
+     29656226,
+     29671077,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s0",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_B-6_s1",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 1,
+   "train": [
+    "binance",
+    29552789,
+    29595989
+   ],
+   "val": [
+    "binance",
+    29596068,
+    29626068
+   ],
+   "tests": {
+    "B-6": [
+     "binance",
+     29656226,
+     29671077,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s1",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_dir_B-6_s2",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 2,
+   "train": [
+    "binance",
+    29552789,
+    29595989
+   ],
+   "val": [
+    "binance",
+    29596068,
+    29626068
+   ],
+   "tests": {
+    "B-6": [
+     "binance",
+     29656226,
+     29671077,
+     1
+    ]
+   },
+   "init": "pre_dir_net_s2",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "scratch_dir_B-6_s0",
+   "tower": "dir",
+   "arm": "sym",
+   "seed": 0,
+   "train": [
+    "binance",
+    29552789,
+    29595989
+   ],
+   "val": [
+    "binance",
+    29596068,
+    29626068
+   ],
+   "tests": {
+    "B-6": [
+     "binance",
+     29656226,
+     29671077,
+     1
+    ]
+   },
+   "init": null,
+   "steps": 400,
+   "lr": 0.001,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_B-6_s0",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 0,
+   "train": [
+    "binance",
+    29552789,
+    29595989
+   ],
+   "val": [
+    "binance",
+    29596068,
+    29626068
+   ],
+   "tests": {
+    "B-6": [
+     "binance",
+     29656226,
+     29671077,
+     1
+    ]
+   },
+   "init": "pre_var_net_s0",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_B-6_s1",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 1,
+   "train": [
+    "binance",
+    29552789,
+    29595989
+   ],
+   "val": [
+    "binance",
+    29596068,
+    29626068
+   ],
+   "tests": {
+    "B-6": [
+     "binance",
+     29656226,
+     29671077,
+     1
+    ]
+   },
+   "init": "pre_var_net_s1",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "tuned_var_B-6_s2",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 2,
+   "train": [
+    "binance",
+    29552789,
+    29595989
+   ],
+   "val": [
+    "binance",
+    29596068,
+    29626068
+   ],
+   "tests": {
+    "B-6": [
+     "binance",
+     29656226,
+     29671077,
+     1
+    ]
+   },
+   "init": "pre_var_net_s2",
+   "steps": 200,
+   "lr": 0.0002,
+   "drop": 0.3,
+   "wd": 0.1
+  },
+  {
+   "key": "scratch_var_B-6_s0",
+   "tower": "var",
+   "arm": "mix",
+   "seed": 0,
+   "train": [
+    "binance",
+    29552789,
+    29595989
+   ],
+   "val": [
+    "binance",
+    29596068,
+    29626068
+   ],
+   "tests": {
+    "B-6": [
+     "binance",
+     29656226,
+     29671077,
+     1
+    ]
+   },
+   "init": null,
+   "steps": 400,
+   "lr": 0.001,
+   "drop": 0.3,
+   "wd": 0.1
+  }
+ ]
+}

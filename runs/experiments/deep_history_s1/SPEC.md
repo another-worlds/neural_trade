@@ -1,0 +1,80 @@
+# SPEC: deep_history_s1, a deep network on years of minutes (funnel stage 2)
+
+Written 2026-12-23, 03:00, before any model of this study was scored on 2020-2025 or on Binance bars. A pass is a lead for a
+stage 3, not a win (D-072).
+
+## Question
+
+The project trains on 7 to 90 days, and its network does not beat linear models (NT-309, seriesnet_s1). Is that the market, or
+the amount of data? Here a network sees every minute since 2017, on three scales at once (an hour, five hours, thirty hours).
+
+## Data
+
+Bitstamp BTC/USD minutes to 2025-07-20 (the protected part is cut off), clock converted to UTC. The Binance file
+2025-10 to 2026-09 for the transfer, on the 14 OOS blocks that funnel_night_v1 already scored (sets A and B). The never-scored
+blocks are not read.
+
+## Network (`deep.py`)
+
+Two towers, each with its own loss and its own early stop: direction (cross-entropy outside 5 bps) and size (QLIKE against
+realised variance). Inputs per anchor, scaled by the anchor's own day of volatility and volume: 3 scales x 60 steps x 6
+channels, plus the static features. A mixer (37 tokens, 64 channels, 2 blocks, 88,724 weights) is added to a linear layer and
+starts at zero.
+
+| arm | what it is |
+|---|---|
+| `lin` | the linear layer alone: 19 indicators (direction); 11 log variances and the clock (size, a HAR) |
+| `wide` | `lin` + a linear layer on the same sequences: the same inputs, no depth |
+| `sym` | the mixer made odd, f(x) - f(mirror x): it cannot learn a drift. The arm of the direction tests |
+| `mix` | the mixer. The arm of the size tests |
+
+**What was seen.** The development year: training 2017-01 to 2018-10, validation to 2018-12, scored on 2019 (11 jobs, dev2; and
+an earlier convolutional version, dev). The settings come from it: 800 steps of 2,048 anchors, rate 1e-3, dropout 0.3,
+decay 0.1 (variant e, the lowest validation loss among the `mix` runs); `sym` for direction by validation loss. On 2019: AUC
+`lin` 0.5733, `mix` 0.581 to 0.585, `sym` 0.5853; CRPSS at 15 minutes `lin` 0.0549, `mix` 0.0649. 2019 is not used again.
+
+## Walk-forward
+
+Test years 2020, 2021, 2022, 2023, 2024 and 2025 to July 20, every 5th minute. The 60 days before a year (one day apart)
+choose the epoch and fit one sigma scale per horizon; everything earlier trains. Seeds 0, 1, 2 for the test arms.
+
+## Tests (paired by month: the metric's mean over seeds, minus `lin`; 95% bootstrap over blocks of 3 months)
+
+| | difference | months | minimum effect |
+|---|---|---|---|
+| W1 | `sym` - `lin`, mean AUC at 10, 15, 20 minutes | 67, 2020 to 2025-07 | +0.005 |
+| W2 | the same | 31, 2023 to 2025-07 | +0.005 |
+| W3 | `mix` - `lin`, CRPSS at 15 minutes | 67 | +0.005 |
+| W4 | the same | 31 | +0.005 |
+
+A pass: the mean reaches the effect and the lower bound is above 0. W2 and W4 decide whether it matters today: the old market
+was thinner and its last price bounced between bid and ask.
+
+## Transfer to Binance (14 blocks, paired t over blocks)
+
+Pretrained on Bitstamp to 2025-05-19 (validation to 2025-07-20), then tuned for 200 steps on the block's own 30 training days
+(3 seeds), against (a) the project's default network on the same blocks and (b) the same network from scratch on those 30 days.
+
+| | difference | minimum effect |
+|---|---|---|
+| T1 | tuned direction - default network, mean AUC | +0.010 |
+| T2 | tuned size - default network, h1 CRPSS | +0.010 |
+| T3 | tuned - from scratch, mean AUC | +0.005 |
+| T4 | tuned - from scratch, h1 CRPSS | +0.005 |
+
+## Beside the tests (exploratory)
+
+`wide` (depth or inputs?), training on the last 365 and 90 days only, `mix` for direction, 60 minutes and 4 hours, the
+untuned network on Binance, SeriesNet and HAR on the same blocks; what the most confident 1% and 5% of bars earn before costs,
+with thresholds from the validation block.
+
+## What the folds share (D-090)
+
+The training blocks are nested (each year contains the ones before it) and the seeds are the same in every year, so the years are
+not independent; the report gives every year's difference and the number of years above zero. The 14 Binance blocks lie in the
+same nine months; every tuned network starts from the same three pretrained ones.
+
+## Budget
+
+About 60 minutes for the walk (84 + 6 jobs), 40 for the transfer (120 jobs); 26 used so far. Cap 180 minutes, one GPU job at a
+time (`../hyp_night_v1/gpu_queue.py`).

@@ -33,6 +33,58 @@ def dev2():
     return dict(out=OUT + "/dev2", mem_mb=6000, jobs=J)
 
 
+MIX = dict(steps=800, lr=1e-3, drop=0.3, wd=0.1)          # fixed on the development year (dev2, variant e), see SPEC.md
+MAIN = dict(dir="sym", var="mix")                         # the arm of the tests, by validation loss on the development year
+YEARS = {2020: "2021-01-01", 2021: "2022-01-01", 2022: "2023-01-01", 2023: "2024-01-01", 2024: "2025-01-01", 2025: "2025-07-20"}
+
+
+def walk():
+    """Test years 2020..2025-07-20 on Bitstamp; 60 validation days before each; everything earlier (or its last D days) trains."""
+    J = []
+    for y, end in YEARS.items():
+        t0 = m(f"{y}-01-01")
+        val = ["bitstamp", t0 - 61 * DAY, t0 - DAY]
+        tests = {str(y): ["bitstamp", t0, m(end), 5], f"val{y}": ["bitstamp", val[1], val[2], 5]}
+        span = lambda d=None: ["bitstamp", m("2017-01-02") if d is None else val[1] - (d + 1) * DAY, val[1] - DAY]  # noqa: E731
+        for tower in ("dir", "var"):
+            J += [job(f"{y}_{tower}_lin", tower, "lin", 0, span(), val, tests, steps=600),
+                  job(f"{y}_{tower}_wide", tower, "wide", 0, span(), val, tests, steps=600, lr=1e-3, wd=0.1)]
+            a = MAIN[tower]
+            J += [job(f"{y}_{tower}_{a}_s{s}", tower, a, s, span(), val, tests, **MIX) for s in range(3)]
+            J += [job(f"{y}_{tower}_{a}{d}_s0", tower, a, 0, span(d), val, tests, **MIX) for d in (365, 90)]
+        J.append(job(f"{y}_dir_mix_s0", "dir", "mix", 0, span(), val, tests, **MIX))
+    late = lambda k: 3 * any(q in k for q in ("365_", "90_", "dir_mix")) + 2 * k.endswith("_s2") + k.endswith("_s1")  # noqa: E731
+    J.sort(key=lambda j: late(j["key"]))                  # every year's first seed before the second, the side questions last
+    return dict(out=OUT + "/walk", mem_mb=6000, jobs=J)
+
+
+def folds():
+    """The 14 seen OOS blocks of the Binance file with their own training, validation and calibration blocks (seriesnet_s1/folds.json)."""
+    F = json.load(open(HERE.parent / "seriesnet_s1/folds.json", encoding="utf-8"))
+    m0 = m("2025-10-01")
+    for tag in ("A", "B"):
+        for f, b in F[tag].items():
+            yield tag, f, {k: ["binance", m0 + b[k][0], m0 + b[k][0] + b[k][1]] for k in ("train", "val", "cal", "oos")}
+
+
+def transfer():
+    """Pretrain on Bitstamp 2017..2025-07-20, then score on the 14 Binance blocks: as it is, tuned on the fold's own 30 days, and
+    the same network from scratch on those 30 days."""
+    J, val = [], ["bitstamp", m("2025-05-20"), m("2025-07-20")]
+    tr, F = ["bitstamp", m("2017-01-02"), m("2025-05-19")], list(folds())
+    oos = {f"{t}{f}": [*b["oos"], 1] for t, f, b in F}
+    for tower in ("dir", "var"):
+        J += [job(f"pre_{tower}_lin", tower, "lin", 0, tr, val, oos, steps=600)]
+        J += [job(f"pre_{tower}_net_s{s}", tower, MAIN[tower], s, tr, val, oos, keep=True, **MIX) for s in range(3)]
+    for t, f, b in F:
+        for tower in ("dir", "var"):
+            one = {f"{t}{f}": oos[f"{t}{f}"]}
+            for s in range(3):
+                J.append(job(f"tuned_{tower}_{t}{f}_s{s}", tower, MAIN[tower], s, b["train"], b["val"], one, init=f"pre_{tower}_net_s{s}", **{**MIX, "steps": 200, "lr": MIX["lr"] / 5}))
+            J.append(job(f"scratch_{tower}_{t}{f}_s0", tower, MAIN[tower], 0, b["train"], b["val"], one, **{**MIX, "steps": 400}))
+    return dict(out=OUT + "/transfer", mem_mb=6000, jobs=J)
+
+
 if __name__ == "__main__":
     for name in sys.argv[1:]:
         (HERE / "plans").mkdir(exist_ok=True)

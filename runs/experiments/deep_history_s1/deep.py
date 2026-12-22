@@ -5,6 +5,7 @@ Two separate towers, each trained and stopped on its own proper loss:
   var   ln of the per-minute variance over the next h minutes; QLIKE against the realised variance
 Arms:
   lin   a linear layer on static features (dir: 19 indicators; var: 11 log variances and the clock)
+  wide  lin + a linear layer on the sequences the mixer reads: more inputs, no depth
   mix   the same linear layer + a mixer network whose last layer starts at zero, on three scales (1, 5, 30 minutes, 60 steps
         each, so 1 h, 5 h and 30 h back) cut into patches of 5 steps, and the static features
   sym   (dir only) mix made odd: f(x) - f(mirror x), the mirror flips every signed input; no drift can be learned
@@ -66,6 +67,7 @@ class Net:
     """One tower; every weight sits in one vector (``self.w``), so an update costs a dozen kernels, not hundreds.
 
     lin   z = x W + b on the static features.
+    wide  lin + a linear layer on the 3 x 60 x 6 sequence inputs: what the sequences add without any depth.
     mix   lin + a mixer: every scale's 60 steps are cut into 12 patches of 5 and embedded (weights per scale), the static features
           make one more token; ``depth`` blocks mix the 37 tokens, then the ``width`` channels; four learned poolings and a dense
           layer lead to an output layer that starts at zero.
@@ -85,7 +87,9 @@ class Net:
             shapes.append(shape), init.append(v.ravel()), decay.append(np.full(v.size, float(len(shape) > 1), np.float32))
 
         add((F, n), value=0.0), add((n,), value=0.0)                                    # the linear part
-        if arm != "lin":
+        if arm == "wide":
+            add((3 * STEPS * 6, n), value=0.0)
+        elif arm != "lin":
             add((3, 30, d)), add((1, 36, d), 0.05 * math.sqrt((36 + d) / 2)), add((37, d)), add((d,), value=0.0)
             for _ in range(depth):
                 add((d,), value=1.0), add((T, 2 * T)), add((2 * T,), value=0.0), add((2 * T, T), 0.3)
@@ -141,6 +145,9 @@ class Net:
         tf = self.tf
         W = [tf.reshape(p, q) for p, q in zip(tf.split(self.w, self.sizes), self.shapes)]
         x, ind, lv, ck = self.inputs(D, a)
+        if self.arm == "wide":
+            st = ind if self.tower == "dir" else tf.concat([lv, ck], 1)
+            return st @ W[0] + W[1] + tf.reshape(x, [-1, 3 * STEPS * 6]) @ W[2]
         if self.tower == "var":
             z = tf.concat([lv, ck], 1) @ W[0] + W[1]
             return z if x is None else z + self.mixer(iter(W[2:]), x, tf.concat([ind, lv, ck], 1), training)
