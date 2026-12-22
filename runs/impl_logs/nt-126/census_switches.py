@@ -57,7 +57,7 @@ def main() -> None:
             lines.append(f"   finding {f}")
         lines.append("")
     text = "\n".join(lines)
-    (OUT / "census_switches.txt").write_text(text + "\n", encoding="utf-8")
+    (OUT / "census_switches.txt").write_bytes((text + "\n").encode("utf-8"))   # LF, as committed
     sys.stdout.write(text + "\n")
 
 
