@@ -334,7 +334,8 @@ def _stub_predictor(monkeypatch, pipe, steps=(10, 15, 20)):
     """A Predictor over the real pipeline whose 'model' returns the raw heads of whatever windows it gets."""
     from neural_trade.serving import predictor as pm
 
-    cfg = Config(VARIANCE_CONTEXT=False, INPUT_SERIES=["close"], INDICATOR_FAMILIES={}, HORIZON_STEPS=list(steps))
+    cfg = Config(VARIANCE_CONTEXT=False, INPUT_SERIES=["close"], INDICATOR_FAMILIES={}, HORIZON_STEPS=list(steps),
+                 EXTENDED_TREND_PERIODS=list(steps))
     state = {}
 
     def heads(_heads, n, *a, **k):
