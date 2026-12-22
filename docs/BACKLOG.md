@@ -475,6 +475,7 @@ changes).
 | [NT-442](#nt-442) | P3 | bug | implementer | todo | A resume counts a stored cell as done although the fold blocks have moved since it ran |
 | [NT-443](#nt-443) | P2 | bug | implementer | in-progress | The variance figure with missing or extreme values: an exceedance axis of 17 decades, trailing lines that vanish, readouts that are not measurements |
 | [NT-444](#nt-444) | P2 | bug | implementer-maths | todo | The screen's clip rule judges a norm that nothing clips: judge each group's clipped share instead |
+| [NT-445](#nt-445) | P3 | bug | implementer | todo | Rescore records: write each cell's predictions hash; the settings comparison leaves out the bar size |
 
 ## Items
 
@@ -2737,7 +2738,11 @@ chooses a clip value.
 
 **Leaderboard: superseded cells and duplicate (fold, seed) pairs**
 
-- **status:** in-progress (2026-12-23 02:43: implemented with NT-171 and NT-364 (`implementer`, Opus 5.5 medium, about
+- **status:** in-progress (2026-12-23 04:44: QA on e2a37c5f (`qa`, Opus 5.5 medium, 263,275 tokens, 120 min with the
+  waits): every number, all 46 boards and 20 of 21 mutants pass; FAIL on one point, the notebook panel: a refused
+  supersede record leaves the old board drawn with only a log line. Repair round 1 with the same implementer (178,060
+  tokens, 75.5 min so far) in `D:/Разобрать/nt/nt_168fix`. Findings: NT-445).
+  Earlier: in-progress (2026-12-23 02:43: implemented with NT-171 and NT-364 (`implementer`, Opus 5.5 medium, about
   190k tokens, 1 h 15 min; `nt-168` e2a37c5f; CI on request green, run 51173275503). A before/after diff of all 46
   boards: 16 identical, 21 differ only in the alarms text, 9 take numbers from a recorded rescore. QA: `qa`, running). Was: in-progress (2026-12-23 01:27): one batch of three leaderboard items (NT-168, NT-171, NT-364), `implementer` (Opus 5.5 medium) on `nt-168` from ed9cf439, worktree `D:/Разобрать/nt/nt_168`; QA: `qa`. Was: todo
 - **priority / type / role:** P2 / feature / implementer
@@ -2784,7 +2789,10 @@ chooses a clip value.
 
 **Leaderboard: read a recorded zero-cost rescore; stored-spec fallback independent of file mtime**
 
-- **status:** in-progress (2026-12-23 02:43: implemented in NT-168's batch, QA running). Was: in-progress (2026-12-23 01:27): one batch of three leaderboard items (NT-168, NT-171, NT-364), `implementer` (Opus 5.5 medium) on `nt-168` from ed9cf439, worktree `D:/Разобрать/nt/nt_168`; QA: `qa`. Was: todo
+- **status:** in-progress (2026-12-23 04:44: QA on e2a37c5f (`qa`, Opus 5.5 medium, 263,275 tokens, 120 min with the
+  waits): every number, all 46 boards and 20 of 21 mutants pass; FAIL on one point, the notebook panel: a refused
+  supersede record leaves the old board drawn with only a log line. Repair round 1 with the same implementer (178,060
+  tokens, 75.5 min so far) in `D:/Разобрать/nt/nt_168fix`. Findings: NT-445). Was: in-progress (2026-12-23 02:43: implemented in NT-168's batch, QA running). Was: in-progress (2026-12-23 01:27): one batch of three leaderboard items (NT-168, NT-171, NT-364), `implementer` (Opus 5.5 medium) on `nt-168` from ed9cf439, worktree `D:/Разобрать/nt/nt_168`; QA: `qa`. Was: todo
 - **priority / type / role:** P2 / feature / implementer
 - **area:** src/neural_trade/experiments/leaderboard.py, tests/
 - **depends on:** NT-031, NT-168
@@ -6686,7 +6694,10 @@ chooses a clip value.
 
 **The leaderboard's alarms column names the thresholds file that watched each cell**
 
-- **status:** in-progress (2026-12-23 02:43: implemented in NT-168's batch, QA running). Was: in-progress (2026-12-23 01:27): one batch of three leaderboard items (NT-168, NT-171, NT-364), `implementer` (Opus 5.5 medium) on `nt-168` from ed9cf439, worktree `D:/Разобрать/nt/nt_168`; QA: `qa`. Was: todo (filed 2026-12-04 night by the lead, from NT-333's implementer report)
+- **status:** in-progress (2026-12-23 04:44: QA on e2a37c5f (`qa`, Opus 5.5 medium, 263,275 tokens, 120 min with the
+  waits): every number, all 46 boards and 20 of 21 mutants pass; FAIL on one point, the notebook panel: a refused
+  supersede record leaves the old board drawn with only a log line. Repair round 1 with the same implementer (178,060
+  tokens, 75.5 min so far) in `D:/Разобрать/nt/nt_168fix`. Findings: NT-445). Was: in-progress (2026-12-23 02:43: implemented in NT-168's batch, QA running). Was: in-progress (2026-12-23 01:27): one batch of three leaderboard items (NT-168, NT-171, NT-364), `implementer` (Opus 5.5 medium) on `nt-168` from ed9cf439, worktree `D:/Разобрать/nt/nt_168`; QA: `qa`. Was: todo (filed 2026-12-04 night by the lead, from NT-333's implementer report)
 - **priority / type / role:** P3 / feature / implementer
 - **area:** the leaderboard (`experiments/leaderboard.py` or where the "training alarms" column is built), tests
 - **depends on:** NT-333 (the `thresholds` field in `monitor.json`)
@@ -9236,3 +9247,23 @@ the notebook review rounds (see [STATUS.md](STATUS.md) and `git log`).
      updates: the choice stated).
   5. The committed screens' verdicts under the old and the new rule are listed; none is rewritten.
 - **source:** NT-434 (`experimenter-maths`, 2026-12-23), "Recommendation".
+
+### NT-445
+
+**Rescore records: write each cell's predictions hash; the settings comparison leaves out the bar size**
+
+- **status:** todo (filed 2026-12-23 by the lead, from QA of NT-168, NT-171 and NT-364)
+- **priority / type / role:** P3 / bug / implementer; lead-verified (D-060) if no number moves
+- **area:** `src/neural_trade/experiments/rescore.py` (the cell loop near line 505), `experiments/leaderboard.py`
+  (`_RescoreReader.find`), tests
+- **depends on:** NT-168, NT-016 (both change these files)
+- **why:** the board takes a recorded rescore only when it is of the same cell on the same predictions. `rescore.py`
+  never writes `predictions_sha256`, so on real data the proof rests on the run id and on the order of the two time
+  stamps. `bar_minutes` is left out of the settings comparison.
+- **acceptance:**
+  1. Each rescored cell records the sha256 of the predictions file it read, and the board's check uses it; a rescore
+     without one is still accepted by today's rule, and the board says which rule applied.
+  2. Two settings that differ only in `bar_minutes` do not match.
+  3. The boards of all committed scenarios are unchanged.
+- **source:** QA of NT-168 (2026-12-23), `D:/Разобрать/nt/nt_scratch_1223/qa168/QA_REPORT.md`; the implementer's
+  report.
