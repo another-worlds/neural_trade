@@ -119,3 +119,15 @@ the study's 180.
 
 If S1 and S2 fail, the walk's conclusion stands on trained networks. If they pass, the result is a lead, and the walk's conclusion about direction
 is withdrawn. Shown beside them: the linear model refitted every month on its last 90 days (`long_linear_s1`), and the untuned network on Binance.
+
+# The transfer, cut (written 04:56, before any score of the transfer was computed)
+
+The transfer's log shows that the old stop rule also left the pretrained direction networks at their start: best step 32, 0 and 32 for the
+three seeds, 0 for `lin`. "Tuned from pretraining" is then the same network with a smaller rate, so T1 and T3 cannot say anything about years of
+history. The pretrained size networks trained normally (step 704 of 800).
+
+- The direction jobs of the transfer were stopped after 2 of 14 blocks. **T1 and T3 are not judged.** The two finished blocks are not scored.
+- The time goes to the follow-up above: its pretrained networks, with the fairer stop, are scored on all 14 Binance blocks as they are, without tuning.
+- The size jobs run as registered: **T2 and T4 stand.**
+- The study's cap of 180 GPU minutes stays. About 136 are used. The follow-up may take 28 (its jobs are ordered so that one full seed comes first), the
+  size jobs the rest.

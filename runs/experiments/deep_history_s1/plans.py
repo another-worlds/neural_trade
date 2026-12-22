@@ -94,6 +94,12 @@ def stop():
     return dict(out=OUT + "/stop", mem_mb=6000, jobs=[j for j in J if j["key"][-3:] != "_s1"] + P[:2] + [j for j in J if j["key"][-3:] == "_s1"] + P[2:])
 
 
+def transfer_size():
+    """The rest of the transfer without its direction jobs (SPEC.md, "The transfer, cut"): finished jobs are skipped by done.jsonl."""
+    p = transfer()
+    return dict(p, jobs=[j for j in p["jobs"] if j["tower"] == "var"])
+
+
 if __name__ == "__main__":
     for name in sys.argv[1:]:
         (HERE / "plans").mkdir(exist_ok=True)
