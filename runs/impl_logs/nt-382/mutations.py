@@ -68,32 +68,49 @@ MUTATIONS = [
      "    gate = {} if min_lr_sum is None else {\"min_lr_sum\": min_lr_sum}\n",
      "    gate = {}\n",
      ["tests/test_monitor_params_nt431.py"]),
+    ("M14 the probe's seconds not counted at the epoch's end (NT-429)", MON,
+     "            probe_s = self._epoch_probe[3] if self._epoch_probe is not None else 0.0\n",
+     "            probe_s = 0.0\n",
+     ["tests/test_monitor_probe_nt429.py::test_the_epoch_costs_count_the_probe"]),
+    ("M15 the served rule not read from the context (NT-382)", MON,
+     "    served = ctx.get(\"served\", DEFAULT_SERVED)\n",
+     "    served = DEFAULT_SERVED\n",
+     [G + "::test_the_served_rule_comes_from_the_context",
+      G + "::test_a_run_without_a_restoring_stopper_judges_every_epoch"]),
 ]
 
 
 def main() -> int:
+    """Byte-exact: the files are read and restored as bytes (this checkout has CRLF line endings, core.autocrlf)."""
     py = sys.executable
     caught = 0
+    originals = {}
     for name, rel, old, new, tests in MUTATIONS:
         path = WT / rel
-        src = path.read_text(encoding="utf-8")
-        n = src.count(old)
+        raw = path.read_bytes()
+        originals.setdefault(rel, raw)
+        src = raw.decode("utf-8")
+        nl = "\r\n" if "\r\n" in src else "\n"
+        old_, new_ = old.replace("\n", nl), new.replace("\n", nl)
+        n = src.count(old_)
         if n != 1:
             print(f"{name}: NOT APPLIED (the line is found {n} times)", flush=True)
             continue
         t0 = time.time()
         try:
-            path.write_text(src.replace(old, new), encoding="utf-8", newline="\n")
+            path.write_bytes(src.replace(old_, new_).encode("utf-8"))
             r = subprocess.run([py, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", "-n", "0", *tests],
                                cwd=WT, capture_output=True, text=True, encoding="utf-8", errors="replace")
         finally:
-            path.write_text(src, encoding="utf-8", newline="\n")
+            path.write_bytes(raw)
         tail = (r.stdout.strip().splitlines() or [""])[-1]
         ok = r.returncode != 0
         caught += ok
         print(f"{name}: {'CAUGHT' if ok else 'NOT CAUGHT'} (exit {r.returncode}, {time.time() - t0:.0f} s): {tail}",
               flush=True)
     print(f"caught {caught} of {len(MUTATIONS)}")
+    same = all((WT / rel).read_bytes() == raw for rel, raw in originals.items())
+    print(f"every mutated file restored byte for byte: {same}")
     return 0
 
 

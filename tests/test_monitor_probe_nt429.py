@@ -12,6 +12,7 @@ without a validation pass is still probed (at its end), and an ``evaluate`` afte
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
 
 import numpy as np
@@ -120,9 +121,19 @@ def test_an_evaluate_after_fit_adds_no_probe_row(tmp_path):
     assert mon._epoch_probe is None and not mon._in_epoch
 
 
-def test_the_epoch_costs_count_the_probe(tmp_path):
-    """The probe read at ``on_test_end`` is the monitor's epoch-end work: it is counted there, as before."""
+def test_the_epoch_costs_count_the_probe(tmp_path, monkeypatch):
+    """The probe read at ``on_test_end`` is the monitor's epoch-end work: its seconds are counted there, as when it ran
+    in ``on_epoch_end`` (a probe slowed by 0.1 s shows in every epoch's ``monitor_epoch_end_s``; 0.08 s leaves room for
+    the coarse timer of ``time.sleep`` on Windows)."""
+    slow = 0.1
+    orig = TrainingMonitor._probe_stats
+
+    def _slow_probe(self):
+        time.sleep(slow)
+        return orig(self)
+
+    monkeypatch.setattr(TrainingMonitor, "_probe_stats", _slow_probe)
     m, rec, es, mon, hist = _fit(tmp_path)
     assert len(mon.epoch_costs) == 2
-    assert all(c["monitor_epoch_end_s"] > 0 for c in mon.epoch_costs)
+    assert all(c["monitor_epoch_end_s"] >= 0.8 * slow for c in mon.epoch_costs), mon.epoch_costs
     assert mon.cost()["seconds_epoch_total"] == pytest.approx(sum(c["monitor_epoch_end_s"] for c in mon.epoch_costs))
