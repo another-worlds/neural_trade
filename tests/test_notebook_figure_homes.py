@@ -406,7 +406,7 @@ def _run_04_record_cell(tmp_path, run_dir_param, with_metrics=True):
     (cell,) = [src for kind, src, *_ in build.NOTEBOOKS["04_diagnostics"]
                if kind == "code" and "training_health_html" in src and "import" not in src]
     run_dir = tmp_path / "run"
-    run_dir.mkdir()
+    run_dir.mkdir(parents=True)
     if with_metrics:
         (run_dir / "metrics.jsonl").write_text("{}\n", encoding="utf-8")
     log = []
