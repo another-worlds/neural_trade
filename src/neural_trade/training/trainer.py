@@ -44,6 +44,7 @@ from neural_trade.training.lambdas import ablate
 from neural_trade.training.monitor import HardAlarmError, TrainingMonitor, build_monitor, monitor_thresholds_of
 from neural_trade.training.optim import build_optimizers
 from neural_trade.training import preflight
+from neural_trade.training.unsigned import fit_unsigned_head, split_model_outputs, unsigned_outputs
 
 try:
     from neural_trade.calibration import CalibrationPipeline as _CalibrationPipeline
@@ -89,6 +90,10 @@ class TrainResult:
     weights_epoch: Optional[int] = None
     weights_val_loss: Optional[float] = None   # validation loss of that epoch
     weights_source: Optional[str] = None       # how that epoch was chosen (for the logs and the dashboard)
+    # NT-320 (Config.UNSIGNED_TARGETS): the unsigned head's record (training.unsigned.unsigned_outputs: the events,
+    # the fitted baseline, and per block "test" / "cal" the head's and the baseline's probabilities and the labels);
+    # None without the head
+    unsigned: Optional[Dict[str, Any]] = None
 
 
 def _report_device() -> None:
@@ -153,6 +158,7 @@ def _predict_heads(model, X, n, target_scaler, cfg, batch_size=None):
     bs = int(batch_size or getattr(cfg, 'BATCH_SIZE', 64))
     ds = tf.data.Dataset.from_tensor_slices(np.asarray(X, dtype='float32')).batch(bs)
     heads = model.predict(ds, verbose=0)
+    heads, _ = split_model_outputs(model, heads)   # NT-320: the unsigned head's logits are not a predictive head
     return heads_to_predictions(heads, n, float(target_scaler.scale_[0]), float(target_scaler.mean_[0]), cfg)
 
 
@@ -351,6 +357,10 @@ def train_and_evaluate(
     # statistics and the fitted logistic start, from the TRAINING windows and their labels only.
     # Off (the defaults): nothing runs.
     fit_direction_skip(base_model, cfg, X_train_seq, y_train, last_close_train)
+    # UNSIGNED_TARGETS (NT-320): the unsigned head's skip set to the HAR logistic fitted on the TRAINING windows and
+    # their labels only. Off (the default): nothing runs, and no labels exist.
+    unsigned_labels = getattr(data_processor, 'unsigned_labels', None) or {}
+    unsigned_baseline = fit_unsigned_head(base_model, cfg, X_train_seq, unsigned_labels.get('train'))
     optimizer_pair = build_optimizers(cfg)  # Optimizers registry: OPTIMIZER_NAME, INDICATOR_OPTIMIZER_NAME
     pred_scale = np.std(y_train) if np.std(y_train) > 0 else 1.0
     pred_mean = np.mean(y_train)
@@ -373,6 +383,9 @@ def train_and_evaluate(
     train_ds, val_ds = create_datasets(cfg,
         X_train_seq, y_train_scaled, last_close_train, extended_trends_train,
         _vb["X"], _vb["y_scaled"], _vb["last_close"], _vb["extended_trends"],
+        # NT-320: with the unsigned head every batch carries its labels as a fifth element
+        **({"unsigned_train": unsigned_labels["train"], "unsigned_test": unsigned_labels["val"]}
+           if unsigned_labels else {}),
     )
 
     # Pre-training loss-weight calibration (training.lambda_calibration); restores on failure.
@@ -575,6 +588,11 @@ def train_and_evaluate(
             cal_pipeline = None
             predictions_calibrated = None
 
+    # NT-320: the unsigned head's probabilities, the baseline's and the labels on the test and calibration blocks
+    unsigned_record = unsigned_outputs(custom_model, cfg, unsigned_baseline, {
+        "test": (X_test_seq, unsigned_labels.get('test')),
+        "cal": ((_cb['X'], unsigned_labels.get('cal')) if _cb is not None else (None, None))})
+
     result = TrainResult(
         config=cfg,
         model=custom_model,
@@ -601,6 +619,7 @@ def train_and_evaluate(
         weights_epoch=weights_epoch,
         weights_val_loss=weights_val_loss,
         weights_source=weights_source,
+        unsigned=unsigned_record,
     )
 
     # Serving bundle (training.artifacts): weights, config, target scale, normaliser, calibration.

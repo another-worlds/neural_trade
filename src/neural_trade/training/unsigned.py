@@ -24,7 +24,7 @@ from typing import Any, Dict, Mapping, Optional, Sequence, Tuple
 import numpy as np
 
 from neural_trade.core.horizons import horizon_keys
-from neural_trade.core.unsigned import UNSIGNED_OUTPUT, events_of, head_on, output_index
+from neural_trade.core.unsigned import UNSIGNED_OUTPUT, events_of, head_on, output_index, split_outputs
 from neural_trade.evaluation.unsigned import BASELINE_C, UnsignedBaseline, fit_unsigned_baseline, sigmoid
 from neural_trade.losses.unsigned import mask_names
 
@@ -72,13 +72,33 @@ class UnsignedState:
         return outs, (labels, logits)
 
 
+def output_names_of(model) -> list:
+    """The names of ``model``'s outputs in the order its call returns them: its ``base_model``'s (a
+    ``CustomTrainModel`` calls it), else its own; [] when neither has names."""
+    base = getattr(model, "base_model", None)
+    names = getattr(base, "output_names", None) if base is not None else None
+    return list(names or getattr(model, "output_names", None) or [])
+
+
+def split_model_outputs(model, outputs: Sequence[Any]) -> Tuple[list, Any]:
+    """``(the 3N + 1 predictive outputs, the head's logits or None)`` of ``model``'s outputs (a call's or a
+    ``predict``'s), the head found by its name (``core.unsigned.split_outputs``); a model without the head gives its
+    outputs back unchanged and None."""
+    outs = list(outputs)
+    names = output_names_of(model)
+    if output_index(names) is None:
+        return outs, None
+    return split_outputs(names, outs)
+
+
 def state_of(model) -> Optional[UnsignedState]:
-    """The :class:`UnsignedState` of a ``CustomTrainModel`` (its ``config``, ``output_names`` and ``n_horizons``), or None
-    when ``Config.UNSIGNED_TARGETS`` is empty. Refuses a model without the head's output."""
+    """The :class:`UnsignedState` of a ``CustomTrainModel`` (its ``config``, its output names (:func:`output_names_of`)
+    and ``n_horizons``), or None when ``Config.UNSIGNED_TARGETS`` is empty. Refuses a model without the head's
+    output."""
     events = events_of(getattr(model, "config", None))
     if not events:
         return None
-    idx = output_index(getattr(model, "output_names", None))
+    idx = output_index(output_names_of(model))
     if idx is None:
         raise ValueError(f"UNSIGNED_TARGETS={list(events)} but the model has no output named {UNSIGNED_OUTPUT!r} "
                          "(models/unsigned_head.py builds it into gru_attention)")
@@ -121,9 +141,8 @@ def fit_unsigned_head(model, config, windows, labels, *, batch_size: int = PREDI
 # ------------------------------------------------------------------------------------------------ predictions
 def predict_logits(model, windows, batch_size: int = PREDICT_BATCH) -> np.ndarray:
     """``[n, N, E]`` float64: the head's logits for ``windows`` (one forward pass to the head's output only)."""
-    import tensorflow as tf
-    sub = tf.keras.Model(model.inputs, model.get_layer(UNSIGNED_OUTPUT).output)
-    out = sub.predict(np.asarray(windows, dtype=np.float32), batch_size=int(batch_size), verbose=0)
+    from neural_trade.models.unsigned_head import logits_model
+    out = logits_model(model).predict(np.asarray(windows, dtype=np.float32), batch_size=int(batch_size), verbose=0)
     return np.asarray(out, dtype=np.float64)
 
 
@@ -154,4 +173,4 @@ def unsigned_outputs(model, config, baseline: Optional[UnsignedBaseline],
 
 
 __all__ = ["PREDICT_BATCH", "UnsignedState", "batch_labels", "block_outputs", "context_features", "fit_unsigned_head",
-           "predict_logits", "state_of", "unsigned_outputs"]
+           "output_names_of", "predict_logits", "split_model_outputs", "state_of", "unsigned_outputs"]

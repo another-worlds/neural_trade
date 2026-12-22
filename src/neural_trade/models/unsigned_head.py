@@ -68,12 +68,19 @@ def build_unsigned_head(config, var_context, towers: Sequence) -> tf.Tensor:
     return layers.Lambda(_stack_horizons, name=UNSIGNED_OUTPUT)(per_horizon)
 
 
+def base_of(model: tf.keras.Model) -> tf.keras.Model:
+    """The Keras model that holds the layers: a ``CustomTrainModel``'s ``base_model``, else ``model`` itself."""
+    return getattr(model, "base_model", None) or model
+
+
 def set_skip_weights(model: tf.keras.Model, coef: np.ndarray, intercept: np.ndarray) -> None:
-    """Set every horizon's skip to ``coef`` ``[N, F, E]`` and ``intercept`` ``[N, E]`` (the fitted logistic)."""
+    """Set every horizon's skip of ``model`` (a base model or a ``CustomTrainModel``) to ``coef`` ``[N, F, E]`` and
+    ``intercept`` ``[N, E]`` (the fitted logistic)."""
     coef = np.asarray(coef, dtype=np.float32)
     intercept = np.asarray(intercept, dtype=np.float32)
+    base = base_of(model)
     for i, h in enumerate(horizon_keys(coef.shape[0])):
-        layer = model.get_layer(skip_layer_name(h))
+        layer = base.get_layer(skip_layer_name(h))
         kernel, bias = layer.get_weights()
         if kernel.shape != coef[i].shape or bias.shape != intercept[i].shape:
             raise ValueError(f"{layer.name}: kernel {kernel.shape} and bias {bias.shape} against the fitted "
@@ -83,8 +90,15 @@ def set_skip_weights(model: tf.keras.Model, coef: np.ndarray, intercept: np.ndar
 
 def context_model(model: tf.keras.Model) -> tf.keras.Model:
     """A model from ``model``'s input to its ``variance_context`` layer: the features the head's skip reads."""
-    return tf.keras.Model(model.inputs, model.get_layer(CONTEXT_LAYER).output)
+    base = base_of(model)
+    return tf.keras.Model(base.inputs, base.get_layer(CONTEXT_LAYER).output)
 
 
-__all__ = ["CONTEXT_LAYER", "build_unsigned_head", "context_model", "deep_layer_name", "set_skip_weights",
-           "skip_layer_name"]
+def logits_model(model: tf.keras.Model) -> tf.keras.Model:
+    """A model from ``model``'s input to the head's output (the ``[B, N, E]`` logits) only."""
+    base = base_of(model)
+    return tf.keras.Model(base.inputs, base.get_layer(UNSIGNED_OUTPUT).output)
+
+
+__all__ = ["CONTEXT_LAYER", "base_of", "build_unsigned_head", "context_model", "deep_layer_name", "logits_model",
+           "set_skip_weights", "skip_layer_name"]
