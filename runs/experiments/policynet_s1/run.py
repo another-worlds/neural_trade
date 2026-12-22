@@ -1,5 +1,5 @@
 """policynet_s1, the walk-forward of README.md. python run.py <processes> [arms] [tag] -> out/fits_<arm>.json; python report.py afterwards.
-The tag ``f`` is the follow-up of README.md: seeds 8 to 15, penalties 0.05, 0.2, 0.8, files with the tag, the products' weights stored."""
+The tag ``_f`` is the follow-up of README.md: seeds 8 to 15, penalties 0.05, 0.2, 0.8, files with the tag, the products' weights stored."""
 import json
 import os
 import sys
@@ -39,6 +39,9 @@ def one(task):
 
 if __name__ == "__main__":
     t0 = time.time()
+    if os.name == "nt":      # below normal priority, inherited by the workers: other jobs on this machine go first
+        import ctypes
+        ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x4000)
     arms = sys.argv[2].split(",") if len(sys.argv) > 2 else ["learned", "frozen", "prod"]
     tag = sys.argv[3] if len(sys.argv) > 3 else ""
     if tag:
