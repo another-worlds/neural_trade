@@ -1655,6 +1655,8 @@ LR_BAND_EXCLUDED = frozenset({
 LR_BAND_OLD_VALUES: Dict[str, Any] = {
     "INDICATOR_RATIO_FLOOR": 0.0,            # NT-369: 0 is off, the graph without the ratio floor
     "WINDOW_NORMALIZER": "window_relative",  # the default normaliser; NT-107 added the window_sigma choice beside it
+    "HD_LOCAL_VOL": "level_std",             # NT-135: the HD term's level std, as before the step_std choice
+    "VAC_OVERFLOW_FORM": "overflow",         # NT-126: the overflow head and term, as before the signal_energy choice
 }
 
 
