@@ -7,8 +7,8 @@
         every shard's files and its measured seconds, with the table as it stands
     python scripts/ci_shards.py weights (JUNIT.xml ... | --from-run RUN_ID)
         prints the WEIGHTS table those seconds give, in the format this file holds it
-    python scripts/ci_shards.py refresh (JUNIT.xml ... | --from-run RUN_ID)
-        rewrites the WEIGHTS table of this file in place
+    python scripts/ci_shards.py refresh (JUNIT.xml ... | --from-run RUN_ID [--from-run RUN_ID ...])
+        rewrites the WEIGHTS table of this file in place; several sources give each file its mean seconds
     python scripts/ci_shards.py check-data DIR
         exit 1 unless DIR holds exactly one coverage-data.<k> file per shard (the `coverage` job)
     python scripts/ci_shards.py count
@@ -44,47 +44,48 @@ MIN_SECONDS = 10   # files that round below this stay out of the table and weigh
 FILES_TITLE = "seconds per test file"
 BEGIN, END = "# --- WEIGHTS begin (scripts/ci_shards.py refresh) ---", "# --- WEIGHTS end ---"
 
-# Seconds per test file in the per-push selection. Source: CI run 51170321534 (2026-12-23, the shards' notices; NT-375),
-# which replaced NT-374's local table (shards 8.8-16.6 min with it); `refresh` rewrites everything between the markers.
+# Seconds per test file in the per-push selection: the mean of CI runs 51175136683 and 51184613439 (2026-12-23, the shards' notices, NT-375),
+# after 51170321534 (shards 8.8-16.6 min under NT-374's local table); `refresh` rewrites everything between the markers.
 # --- WEIGHTS begin (scripts/ci_shards.py refresh) ---
 WEIGHTS = {
-    "tests/test_sweep.py": 958, "tests/test_stability_harness.py": 521,
-    "tests/test_stability.py": 269, "tests/test_preflight_maths.py": 257,
-    "tests/test_preflight.py": 220, "tests/test_attention_head_pool.py": 219,
-    "tests/test_control_panel_repair2.py": 218, "tests/test_control_panel.py": 168,
-    "tests/test_lr_range.py": 167, "tests/test_experiment_engine.py": 151,
-    "tests/test_model_variants.py": 122, "tests/test_nt041_repair.py": 120,
-    "tests/test_stored_config_fill.py": 111, "tests/desk/test_strategy_api.py": 108,
-    "tests/test_cpu_pins_nt354.py": 108, "tests/test_horizons_n.py": 99,
-    "tests/test_calib_zero_weights.py": 95, "tests/test_pnl_utility.py": 94,
-    "tests/test_train_smoke.py": 94, "tests/test_masked_steps_nt385.py": 76,
-    "tests/test_calib_fail_loud.py": 75, "tests/test_parallel_gpu_nt424.py": 67,
-    "tests/test_training_monitor.py": 64, "tests/test_parallel_gpu_nt425.py": 58,
-    "tests/test_window_sigma.py": 58, "tests/test_viz_training.py": 57,
-    "tests/test_calib_gradient_mode.py": 56, "tests/test_stored_prediction_checks_nt367.py": 56,
-    "tests/test_viz_indicators.py": 56, "tests/test_nt033_baselines.py": 54,
-    "tests/test_deterministic_gru.py": 53, "tests/test_eval_metrics.py": 53,
-    "tests/test_monitor_layouts.py": 53, "tests/test_monitor_lr_clock_nt426.py": 50,
-    "tests/test_monitor_mode.py": 50, "tests/test_preflight_run.py": 48,
-    "tests/test_viz_confidence.py": 39, "tests/test_direction_skip_init.py": 34,
-    "tests/test_variance_context.py": 32, "tests/test_control_panel_repair.py": 31,
-    "tests/test_probe_values_nt340.py": 31, "tests/test_rescore.py": 30,
-    "tests/test_custom_loss.py": 29, "tests/test_data_plan.py": 28,
-    "tests/test_indicator_report.py": 27, "tests/test_bench_window_free.py": 26,
-    "tests/desk/test_lab_figures.py": 25, "tests/test_epoch_metrics.py": 25,
-    "tests/test_parallel_gpu_nt422.py": 25, "tests/test_indicator_ratio_floor.py": 24,
-    "tests/test_calibration_pass.py": 22, "tests/test_ohlcv_input.py": 22,
-    "tests/test_viz_direction.py": 22, "tests/test_viz_trading.py": 22,
-    "tests/desk/test_execution.py": 18, "tests/test_nt182_run_id_collision.py": 18,
-    "tests/test_nt309_honest_baselines.py": 18, "tests/test_screen_output_checks_nt423.py": 18,
-    "tests/registries/test_models.py": 17, "tests/test_horizons_n_viz.py": 16,
-    "tests/test_served_epoch.py": 16, "tests/test_trunk_input_norm.py": 16,
-    "tests/test_gpu_regime.py": 15, "tests/test_direction_signal.py": 14,
-    "tests/test_frozen_twin.py": 14, "tests/test_viz_variance.py": 14,
-    "tests/registries/test_indicators_ohlcv.py": 13, "tests/test_applied_periods.py": 13,
-    "tests/test_layering.py": 13, "tests/desk/test_market_store.py": 12,
-    "tests/test_viz_trade_analytics.py": 12, "tests/test_edge_screenshot.py": 11,
-    "tests/test_notebook_ui.py": 11, "tests/test_live_panel.py": 10,
+    "tests/test_sweep.py": 868, "tests/test_control_panel_repair2.py": 672,
+    "tests/test_stability_harness.py": 653, "tests/test_preflight_maths.py": 285,
+    "tests/test_attention_head_pool.py": 242, "tests/test_stability.py": 232,
+    "tests/test_preflight.py": 228, "tests/test_lr_range.py": 223,
+    "tests/test_model_variants.py": 167, "tests/test_cpu_pins_nt354.py": 148,
+    "tests/test_nt041_repair.py": 129, "tests/test_control_panel.py": 128,
+    "tests/test_stored_config_fill.py": 123, "tests/test_horizons_n.py": 122,
+    "tests/test_experiment_engine.py": 117, "tests/test_train_smoke.py": 117,
+    "tests/desk/test_strategy_api.py": 106, "tests/test_training_monitor.py": 100,
+    "tests/test_parallel_gpu_nt424.py": 97, "tests/test_calib_fail_loud.py": 90,
+    "tests/test_monitor_mode.py": 81, "tests/test_parallel_gpu_nt422.py": 79,
+    "tests/test_stored_prediction_checks_nt367.py": 71, "tests/test_window_sigma.py": 71,
+    "tests/test_calib_zero_weights.py": 70, "tests/test_viz_indicators.py": 70,
+    "tests/test_viz_training.py": 69, "tests/test_masked_steps_nt385.py": 63,
+    "tests/test_calib_gradient_mode.py": 62, "tests/test_pnl_utility.py": 61,
+    "tests/test_parallel_gpu_nt425.py": 56, "tests/test_eval_metrics.py": 55,
+    "tests/test_monitor_lr_clock_nt426.py": 54, "tests/test_control_panel_repair.py": 51,
+    "tests/test_rescore.py": 48, "tests/test_nt033_baselines.py": 44,
+    "tests/test_variance_context.py": 44, "tests/test_deterministic_gru.py": 43,
+    "tests/test_preflight_run.py": 43, "tests/test_monitor_layouts.py": 40,
+    "tests/test_viz_confidence.py": 36, "tests/test_data_plan.py": 33,
+    "tests/test_probe_values_nt340.py": 33, "tests/desk/test_lab_figures.py": 30,
+    "tests/test_bench_window_free.py": 30, "tests/test_viz_trading.py": 27,
+    "tests/test_horizons_n_viz.py": 24, "tests/test_ohlcv_input.py": 24,
+    "tests/test_direction_skip_init.py": 23, "tests/desk/test_execution.py": 22,
+    "tests/registries/test_indicators_ohlcv.py": 20, "tests/test_calibration_pass.py": 20,
+    "tests/test_nt309_honest_baselines.py": 19, "tests/test_viz_variance.py": 19,
+    "tests/test_custom_loss.py": 18, "tests/test_direction_signal.py": 18,
+    "tests/test_served_epoch.py": 18, "tests/test_indicator_ratio_floor.py": 17,
+    "tests/test_indicator_report.py": 17, "tests/test_frozen_twin.py": 16,
+    "tests/test_layering.py": 16, "tests/test_trunk_input_norm.py": 16,
+    "tests/test_epoch_metrics.py": 15, "tests/registries/test_models.py": 14,
+    "tests/test_gpu_regime.py": 14, "tests/test_screen_output_checks_nt423.py": 14,
+    "tests/desk/test_market_store.py": 11, "tests/registries/test_contracts.py": 11,
+    "tests/test_edge_screenshot.py": 11, "tests/test_nt182_run_id_collision.py": 11,
+    "tests/test_viz_direction.py": 11, "tests/test_viz_trade_analytics.py": 11,
+    "tests/test_comparator.py": 10, "tests/test_live_panel.py": 10,
+    "tests/test_physics_terms_bounded.py": 10, "tests/test_temperature_scaling.py": 10,
 }
 # --- WEIGHTS end ---
 
@@ -203,14 +204,23 @@ def table_text(text: str) -> str:
 
 # ------------------------------------------------------------------ commands
 
+def mean_seconds(sources: list[dict[str, float]]) -> dict[str, float]:
+    """Per file, the mean over the runs that measured it (one CI run's per-file seconds vary by up to 3x)."""
+    seen: dict[str, list[float]] = defaultdict(list)
+    for src in sources:
+        for f, sec in src.items():
+            seen[f].append(sec)
+    return {f: sum(v) / len(v) for f, v in seen.items()}
+
+
 def _seconds(a) -> dict[str, float]:
-    if a.from_run:
-        return seconds_from_run(a.from_run)
-    if a.from_page:
-        return seconds_from_page(Path(a.from_page).read_text(encoding="utf-8"))
-    if not a.junit:
-        raise SystemExit("give junit files or --from-run RUN_ID")
-    return seconds_from_junit(a.junit)
+    sources = [seconds_from_run(r) for r in a.from_run or []]
+    sources += [seconds_from_page(Path(p).read_text(encoding="utf-8")) for p in a.from_page or []]
+    if a.junit:
+        sources.append(seconds_from_junit(a.junit))
+    if not sources:
+        raise SystemExit("give junit files, --from-run RUN_ID or --from-page FILE")
+    return mean_seconds(sources)
 
 
 def main(argv=None) -> int:
@@ -222,8 +232,9 @@ def main(argv=None) -> int:
     for name in ("plan", "weights", "refresh"):
         p = sub.add_parser(name)
         p.add_argument("junit", nargs="*")
-        p.add_argument("--from-run", help="a CI run id: its public web page is read (no API request)")
-        p.add_argument("--from-page", help="a saved copy of a run's web page")
+        p.add_argument("--from-run", action="append", help="a CI run id: its public web page is read (no API "
+                       "request); repeat it for several runs, and each file gets its mean")
+        p.add_argument("--from-page", action="append", help="a saved copy of a run's web page (repeatable)")
         p.add_argument("--file", default=str(Path(__file__)), help="refresh: the file whose table is rewritten")
     c = sub.add_parser("check-data")
     c.add_argument("dir")

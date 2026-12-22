@@ -255,6 +255,17 @@ def test_seconds_from_a_run_page_read_every_shards_notices():
     assert shards.seconds_from_run(123, fetch=lambda run_id: page) == want
 
 
+def test_several_runs_give_each_file_its_mean(tmp_path):
+    p1, p2 = tmp_path / "r1.html", tmp_path / "r2.html"
+    p1.write_text(_page([("seconds per test file (shard 1/1)", "10.0 tests/a.py\n30.0 tests/b.py")]), encoding="utf-8")
+    p2.write_text(_page([("seconds per test file (shard 1/1)", "20.0 tests/a.py\n5.0 tests/c.py")]), encoding="utf-8")
+    copy = tmp_path / "c.py"
+    copy.write_text((SCRIPTS / "ci_shards.py").read_text(encoding="utf-8"), encoding="utf-8")
+    assert shards.main(["refresh", "--from-page", str(p1), "--from-page", str(p2), "--file", str(copy)]) == 0
+    assert shards.table_text(copy.read_text(encoding="utf-8")) == \
+        'WEIGHTS = {\n    "tests/b.py": 30, "tests/a.py": 15,\n}\n'
+
+
 def test_a_run_page_with_a_missing_shard_is_refused():
     page = _page([("seconds per test file (shard 1/3)", "1.0 tests/a.py"),
                   ("seconds per test file (shard 3/3)", "2.0 tests/b.py")])

@@ -195,3 +195,62 @@ shard 5/5:  39 files, measured    1224 s ( 20.0% of 6106 s)
         0.0  tests/step_bookkeeping_base.py
         0.0  tests/test_live_panel_training.py
         0.0  tests/test_registry_base.py
+
+## second refresh: the mean of runs 51175136683 and 51184613439 (both on the merged code); 'plan' judged by each run alone and by the mean
+# measured by run2_page.html
+shard 1/5:  34 files, measured    1449 s ( 21.3% of 6798 s)
+shard 2/5:  36 files, measured    1314 s ( 19.3% of 6798 s)
+shard 3/5:  36 files, measured    1275 s ( 18.7% of 6798 s)
+shard 4/5:  39 files, measured    1430 s ( 21.0% of 6798 s)
+shard 5/5:  39 files, measured    1331 s ( 19.6% of 6798 s)
+# measured by run3_page.html
+shard 1/5:  34 files, measured    1358 s ( 19.3% of 7033 s)
+shard 2/5:  36 files, measured    1439 s ( 20.5% of 7033 s)
+shard 3/5:  36 files, measured    1473 s ( 20.9% of 7033 s)
+shard 4/5:  39 files, measured    1333 s ( 18.9% of 7033 s)
+shard 5/5:  39 files, measured    1430 s ( 20.3% of 7033 s)
+# measured by the mean of both
+shard 1/5:  34 files, measured    1403 s ( 20.3% of 6916 s)
+shard 2/5:  36 files, measured    1377 s ( 19.9% of 6916 s)
+shard 3/5:  36 files, measured    1374 s ( 19.9% of 6916 s)
+shard 4/5:  39 files, measured    1381 s ( 20.0% of 6916 s)
+shard 5/5:  39 files, measured    1380 s ( 20.0% of 6916 s)
+
+## per-file seconds of the files over 50 s in three CI runs (per-file noise across runs)
+file  run51170321534  run51175136683  run51184613439  (seconds; shard notices)
+tests/test_sweep.py                                       957.7   938.4   796.6
+tests/test_stability_harness.py                           520.8   569.6   735.6
+tests/test_stability.py                                   268.6   197.4   266.6
+tests/test_preflight_maths.py                             257.4   271.1   299.3
+tests/test_preflight.py                                   219.6   270.6   186.2
+tests/test_attention_head_pool.py                         219.4   275.3   208.3
+tests/test_control_panel_repair2.py                       217.8   631.5   712.9
+tests/test_control_panel.py                               167.9    84.8   171.5
+tests/test_lr_range.py                                    167.1   177.1   268.0
+tests/test_experiment_engine.py                           151.4   130.6   104.2
+tests/test_model_variants.py                              121.9   167.7   166.2
+tests/test_nt041_repair.py                                120.3   120.9   137.1
+tests/test_stored_config_fill.py                          110.9   139.4   106.9
+tests/desk/test_strategy_api.py                           108.4   103.6   107.8
+tests/test_cpu_pins_nt354.py                              107.8   124.9   170.7
+tests/test_horizons_n.py                                   99.2   133.2   111.6
+tests/test_calib_zero_weights.py                           94.9    81.9    58.4
+tests/test_pnl_utility.py                                  93.8    57.6    64.2
+tests/test_train_smoke.py                                  93.5   117.0   116.9
+tests/test_masked_steps_nt385.py                           75.7    69.8    56.3
+tests/test_calib_fail_loud.py                              74.6   102.8    77.5
+tests/test_parallel_gpu_nt424.py                           67.2    91.4   102.7
+tests/test_training_monitor.py                             64.4    75.9   123.7
+tests/test_parallel_gpu_nt425.py                           58.2    51.0    60.0
+tests/test_window_sigma.py                                 58.0    70.7    71.6
+tests/test_viz_training.py                                 57.1    61.3    76.9
+tests/test_calib_gradient_mode.py                          56.5    72.7    51.6
+tests/test_viz_indicators.py                               56.2    66.7    72.4
+tests/test_stored_prediction_checks_nt367.py               55.6    63.1    79.6
+tests/test_nt033_baselines.py                              53.7    26.0    61.4
+tests/test_monitor_layouts.py                              53.3    41.4    38.8
+tests/test_deterministic_gru.py                            53.2    52.4    34.5
+tests/test_eval_metrics.py                                 52.8    56.6    54.0
+tests/test_monitor_mode.py                                 50.5    97.7    64.7
+tests/test_monitor_lr_clock_nt426.py                       50.5    51.4    55.6
+totals 6106 6798 7033

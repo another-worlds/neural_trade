@@ -93,8 +93,9 @@ Commands are for Git Bash (POSIX syntax: `VAR=value cmd`, `$(pwd)`); PowerShell 
   is refreshed. The step's log lists the shard's files. The shard count is the matrix list `shard: [1, 2, 3, 4, 5]`
   alone (`ci_shards.py count`).
 - **Refreshing the table** (when one shard runs clearly longer than the others; NT-375):
-  `$PY scripts/ci_shards.py refresh --from-run <run id>` rewrites the table in place from a green run's
-  "seconds per test file" notices, read from the run's public web page (one page request, no API request; a saved
+  `$PY scripts/ci_shards.py refresh --from-run <run id> [--from-run <run id> ...]` rewrites the table in place from
+  the runs' "seconds per test file" notices, each file at its mean over the runs (one file's seconds vary by up to 3x
+  between runs, `runs/impl_logs/nt-055/shard_refresh.txt`; use two or more runs on the current code), read from the run's public web page (one page request, no API request; a saved
   copy works with `--from-page <file.html>`), or `refresh <junit.xml ...>` from local
   junit files of the per-push selection. `ci_shards.py plan --from-run <run id>` (or `plan <junit.xml ...>`) prints
   the shards the current table gives with their measured seconds, and `weights ...` prints a table without writing
