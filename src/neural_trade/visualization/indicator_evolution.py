@@ -879,12 +879,14 @@ def indicator_family_periods(data, config=None, *, applied=None, start=None, tit
                 roles.append(role)
         shown = set()
         row_beyond = False
+        span: List[float] = []                      # every value the panel draws: its log axis shows them all
         for c in fcols:
             _fam, idx, role = parse_family_name(c)
             color = COPY_COLORS[idx % 3]
             role_i = roles.index(role)
             dash = "solid" if role is None else (MACD_DASH.get(role) or _ROLE_DASH[role_i % len(_ROLE_DASH)])
             y = T.positive(numeric(df[c]))
+            span += [float(v) for v in np.asarray(y, float) if np.isfinite(v) and v > 0]
             show = idx not in shown
             shown.add(idx)
             hover = (f"{fam} #{idx}" + (f" {role}" if role else "")
@@ -898,6 +900,7 @@ def indicator_family_periods(data, config=None, *, applied=None, start=None, tit
             ), row=r, col=1)
             s0 = init.get(c)
             if s0 is not None and np.isfinite(s0) and s0 > 0 and len(x):
+                span.append(float(s0))
                 fig.add_trace(go.Scatter(
                     x=[float(x[0]), float(x[-1])], y=[s0, s0], mode="lines", showlegend=False,
                     legend=f"legend{r + 1}", line=dict(color=color, width=1, dash="6px,4px"),
@@ -908,6 +911,7 @@ def indicator_family_periods(data, config=None, *, applied=None, start=None, tit
                 a = a[np.isfinite(a) & (a > 0)]
                 if len(a):
                     q5, q50, q95 = np.percentile(a, [5, 50, 95])
+                    span.append(float(q50))
                     xk = last_x + u * (1.0 + 0.9 * idx + 0.28 * role_i)
                     share = beyond_window(a, lookback)
                     b = float((app.attrs.get("base") or {}).get(c, np.nan))
@@ -925,6 +929,7 @@ def indicator_family_periods(data, config=None, *, applied=None, start=None, tit
                         text=[text], hovertemplate="%{text}<extra></extra>"), row=r, col=1)
                     if share > 0:
                         any_beyond = row_beyond = True
+                        span.append(float(lookback))
                         fig.add_trace(go.Scatter(
                             x=[xk], y=np.asarray([lookback], "float32"), mode="markers", showlegend=False,
                             legend=f"legend{r + 1}", legendgroup=f"{fam}-{idx}", name="applied > window",
@@ -940,9 +945,17 @@ def indicator_family_periods(data, config=None, *, applied=None, start=None, tit
                               row=r, col=1)
             if served != last_x:
                 fig.add_vline(x=served, line=SERVED_LINE, row=r, col=1)
-            fig.update_xaxes(range=[float(x[0]) - 0.6 * u, hi], row=r, col=1)
+            # the epoch ticks stop at the last epoch; the strip carries its own label (no epoch is drawn there)
+            tv, tt = epoch_ticks(int(last_x), False)
+            fig.update_xaxes(range=[float(x[0]) - 0.6 * u, hi], tickvals=tv + [(strip_lo + hi) / 2],
+                             ticktext=tt + ["applied"], row=r, col=1)
         T.panel_legend(fig, f"legend{r + 1}", r, 1, _family_title(fam))
-        fig.update_yaxes(type="log", row=r, col=1)
+        # explicit log ticks at least 20 px apart: Plotly's own minor labels read '2' for 20 on a short panel
+        px = _panel_px(fig, r, 1, height, margin_t + margin_b)
+        lo_l, hi_l = log_range(*((min(span), max(span)) if span else (1.0, 10.0)), px)
+        ticks = log_ticks(10 ** lo_l, 10 ** hi_l, px)
+        fig.update_yaxes(type="log", range=[lo_l, hi_l], tickvals=ticks, ticktext=[f"{v:g}" for v in ticks],
+                         row=r, col=1)
     configured = configured_periods(config) if config is not None else {}
     missing = []
     for name in configured:

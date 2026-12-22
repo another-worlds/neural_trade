@@ -350,7 +350,7 @@ def missing_links(notebooks, base_where, where) -> list:
     """One sentence per notebook that gave up a view and has no markdown link to the notebook that draws it now."""
     names = {name[:2]: name for name in notebooks}
     problems = []
-    for (nb, home), views in gave_up(base_where, where).items():
+    for (nb, home), views in sorted(gave_up(base_where, where).items()):          # by notebook, then home
         text = "\n".join(src for kind, src, *_ in notebooks[names[nb]] if kind == "md")
         target = f"{names.get(home, home)}.ipynb"
         if f"]({target})" not in text:

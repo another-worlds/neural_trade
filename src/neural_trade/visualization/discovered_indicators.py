@@ -124,6 +124,10 @@ _ROW_PX = {"overview": 96, "ma": 190, "bb": 210, "rsi": 140, "macd": 165, "perio
 # title above its keys, so a heading fits one panel of a 1100 px output)
 _GAP_PX = 86
 _TABLE_HEADER_PX, _TABLE_ROW_PX = 40, 21        # the header has room for two lines (it wraps at 1100 px)
+#: the table's relative column widths. At an 1100 px output no indicator label wraps (a wrapped label makes its
+#: row taller, and the table, sized for one line per row, then scrolls its last rows out of the saved figure: the
+#: three Keltner atr_period labels hid the Donchian rows) and no header needs more than its two lines
+TABLE_COLUMN_WIDTHS = (1.6, 0.75, 1.2, 1.15, 0.8, 1.05, 0.8, 1.45, 1.0)
 _MARGIN_T, _MARGIN_B = 232, 40
 _TOP_LEGEND_PX = 46                             # the figure-wide legend ends this far above the first heading's panel
 _MACD_LINES = ("line", "signal", "hist")        # the MACD channels, in the layer's order
@@ -1102,7 +1106,7 @@ def _table_trace(go, table: pd.DataFrame, v: _View):
     beyond = col("applied > lookback, % of windows").to_numpy(float)
     colors[7] = [T.WARNING if np.isfinite(s) and s > 0 else T.INK for s in beyond]   # the flag's status colour
     return go.Table(
-        columnwidth=[1.3, 0.8, 1.5, 1.5, 1.1, 1.1, 1.2, 1.3, 1.2],
+        columnwidth=list(TABLE_COLUMN_WIDTHS),
         header=dict(values=header, fill_color=T.SURFACE, line_color=T.GRID, height=_TABLE_HEADER_PX,
                     align=["left"] + ["right"] * (len(header) - 1), font=dict(size=12, weight="bold", color=T.INK)),
         cells=dict(values=cells, fill_color=T.PAPER, line_color=T.GRID, height=_TABLE_ROW_PX,
