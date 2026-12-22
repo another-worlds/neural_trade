@@ -63,7 +63,7 @@ DERIVATIONS: Dict[str, str] = {
     "ife_val": "w_ife * s_N * sum_pairs relu(|corr(p_a, p_b)| - RHO_MAX); 0 below RHO_MAX (a hinge)",
     "vac_overflow_val": "w_vo * (mean overflow - mean |y - p|)^2 / (mean |y - p|^2 + 1e-8); about w_vo, a constant "
                         "with no gradient, when the overflow is 0 on every window. VAC_OVERFLOW_FORM signal_energy "
-                        "(NT-126): w_vo * (mean q - mean t)^2 / (mean t^2 + 1e-8), q = mean_d h^2 of the projection "
+                        "(NT-126): w_vo * (mean q - mean t)^2 / ((mean t)^2 + 1e-8), q = mean_d h^2 of the projection "
                         "before the noise (the head), t = c (1 - exp(-mean_h |y - p| / c)), c = min(VACUUM_E_MAX, 1)",
     "coherence_penalty_val": "(mean sign disagreement + s_N mean(sum_pairs relu(|p_a| - |p_b|)) + target sign "
                              "smoothness) / 3; only the magnitude hinge (the middle part) has a gradient",
