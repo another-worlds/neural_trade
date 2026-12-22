@@ -474,6 +474,7 @@ changes).
 | [NT-450](#nt-450) | P2 | research | experimenter-maths | in-progress | The direction skip reads scale-free indicators computed inside the input window |
 | [NT-442](#nt-442) | P3 | bug | implementer | todo | A resume counts a stored cell as done although the fold blocks have moved since it ran |
 | [NT-443](#nt-443) | P2 | bug | implementer | in-progress | The variance figure with missing or extreme values: an exceedance axis of 17 decades, trailing lines that vanish, readouts that are not measurements |
+| [NT-444](#nt-444) | P2 | bug | implementer-maths | todo | The screen's clip rule judges a norm that nothing clips: judge each group's clipped share instead |
 
 ## Items
 
@@ -1796,6 +1797,11 @@ report whose bounds are all finite must not change (a stored run's report compar
 - **depends on:** NT-101 and NT-039 (the objective the clip is chosen for)
 - **why:** A_losses.md recommendation 10 and B_model_indicators.md 6: the mean gradient norm (about 20) sat at the clip (20); 44% of screen trials failed only the clipped-share rule; Adam bounds each step by 7.27 x lr regardless of the clip.
 - **acceptance:** (1) A quick screen of GRAD_CLIP_NORM x LR on the cleaned objective (rules fixed in the spec before it runs; within 1 GPU-hour, an estimate). (2) The report gives the gradient-norm distribution and the pass rates. (3) The new GRAD_CLIP_NORM and max_clipped_share are chosen from the dev slices and recorded in DECISIONS with the evidence.
+(2026-12-23, from NT-434) The premise "mean norm about 20 at the clip" is from uncalibrated screens of the 2026-09-30
+network, judged by the joint norm. In today's stored trainings the joint norm's epoch mean has a median of 7.3
+(Binance timed layout) and 4.3 (reference layout), and each group is clipped on 1 to 4% of the steps
+(`runs/experiments/nt434_clip_share/REPORT.md`; QA running). The study needs per-step norms on a real layout before it
+chooses a clip value.
 - **source:** docs/research/2026-09-30-math-report/ (A_losses.md, B_model_indicators.md); presentations/4_math_report.html; D-045
 - **amendment (2026-10-01, D-047/D-048):** on the new default (OHLCV + 14 families, D-047) the NT-037 implementer reported a pre-clip norm of about 900; QA of NT-037 did not reproduce it: in the short-run test config (batch 64) the pre-clip maximum was 171 (main) / 235 (indicator) and the main group clipped on 17/30, 26/30 and 30/30 steps of epochs 1-3; at the default batch size 5-13% of steps clipped (identical on af07d11, so it is the new default, not a regression). Before the loss-pruning A/Bs, measure the norm distribution on the 6-hour screen layout (D-048) with the new default, and decide the clip (or accept clipping as the operating regime, since Adam bounds each step anyway: A_losses.md) with the evidence in DECISIONS.
 
@@ -8620,7 +8626,10 @@ report whose bounds are all finite must not change (a stored run's report compar
 
 **Screen output checks: their GPU cost per trial, a probe forward pass that is not repeatable on the CPU, and the thresholds file's off switches (NT-358's QA)**
 
-- **status:** in-progress (2026-12-23 01:24): criterion 1, the GPU timing, runs now (`experimenter-maths`, with NT-434, worktree `nt_434`). Was: in-progress (2026-12-09 about 10:10): criteria 2-4 **merged** d168a04e (the merged src, tests and scripts equal QA's c0e7c262); criterion 1, the GPU measurement with `runs/impl_logs/nt-423/measure_output_checks.py`, is the experimenter's next. Was: in-progress (2026-12-09 about 07:55): **criteria 2-4 built** on `nt-423`, c0e7c262 (`implementer`, Opus 5.5
+- **status:** in-progress (2026-12-23 04:42: criterion 1 measured, 16.6 GPU-min in the slow regime: the output checks
+  take 8.3% of a fresh trial (5.95 of 72.0 s) and 8.5% of a later grouped one, below the criterion's 10%, one repeat
+  per arm (`nt-434` cac42543, `runs/impl_logs/nt-423/measure_gpu.md`). QA with NT-434, running).
+  Earlier: in-progress (2026-12-23 01:24): criterion 1, the GPU timing, runs now (`experimenter-maths`, with NT-434, worktree `nt_434`). Was: in-progress (2026-12-09 about 10:10): criteria 2-4 **merged** d168a04e (the merged src, tests and scripts equal QA's c0e7c262); criterion 1, the GPU measurement with `runs/impl_logs/nt-423/measure_output_checks.py`, is the experimenter's next. Was: in-progress (2026-12-09 about 07:55): **criteria 2-4 built** on `nt-423`, c0e7c262 (`implementer`, Opus 5.5
   medium, about 252k tokens, about 53 min). Criterion 2's cause: Grappler's arithmetic rewrite with inter-op threading
   (rewrite on: 4 of 4 runs differ; off, as the OHLCV default's screen trial runs: 0 of 5); the test keeps its exact
   comparison behind an asserted precondition. Criterion 3: the checks honour `MONITOR_MODE: off` and `enabled: false`;
@@ -8926,7 +8935,9 @@ report whose bounds are all finite must not change (a stored run's report compar
 
 **`example_6h`'s rule `max_clipped_share: 0.5` fails every trial of today's default network (clipped share 1.0)**
 
-- **status:** in-progress (2026-12-23 01:24): `experimenter-maths` (Opus 5.5 max) on `nt-434` from 88bf4ddc, worktree `D:/Разобрать/nt/nt_434`. Was: todo (filed 2026-12-09 by the lead, from NT-423's implementer, finding 1)
+- **status:** in-progress (2026-12-23 04:42: the study is done (`experimenter-maths`, Opus 5.5 max, 350,954 tokens
+  with NT-423 (1), 196 min, 7.8 GPU-min; `nt-434` 7fd97247): the screen's rule is wrong, not the clip (NT-444). QA:
+  `qa-deep`, running). Was: in-progress (2026-12-23 01:24): `experimenter-maths` (Opus 5.5 max) on `nt-434` from 88bf4ddc, worktree `D:/Разобрать/nt/nt_434`. Was: todo (filed 2026-12-09 by the lead, from NT-423's implementer, finding 1)
 - **priority / type / role:** P2 / bug / experimenter-maths (thresholds from run statistics, D-077); QA: qa-deep
 - **area:** `configs/screens/example_6h.yaml` (or wherever the screen spec lives), `GRAD_CLIP_NORM`, RUNBOOK "Screen mode"
 - **depends on:** nothing
@@ -9195,3 +9206,33 @@ the notebook review rounds (see [STATUS.md](STATUS.md) and `git log`).
      comparison on a stored run, as QA's `eq.py` does).
 - **source:** QA of NT-139 and NT-213 (2026-12-23), findings A, B, D, E and the test gaps; the implementer's note (f).
   Finding C (the report counts a missing bound as a miss) is in NT-014.
+
+### NT-444
+
+**The screen's clip rule judges a norm that nothing clips: judge each group's clipped share instead**
+
+- **status:** todo (filed 2026-12-23 by the lead, from NT-434's study; its QA is running and may change the criteria)
+- **priority / type / role:** P2 / bug / implementer-maths (a stability rule, D-077); QA: `qa-deep`
+- **area:** `src/neural_trade/experiments/screen.py` (`max_clipped_share`, `effective_clip_skip_epochs`, the row's
+  `grad_global_norm_*`), `configs/screens/example_6h.yaml`, `docs/RUNBOOK.md` "Screen mode", tests
+- **depends on:** NT-387 (the same file); in one batch with NT-091, NT-093 and NT-436
+- **why:** `runs/experiments/nt434_clip_share/REPORT.md`.
+  - The rule counts the steps whose joint gradient norm is at least 20. Training clips the main group and the
+    indicator group separately, each at 20. On `example_6h`'s uncalibrated trials at LR 1e-4 the joint norm reached 20
+    on 24 of 32 judged steps, and a group was clipped on 17: 7 of 8 rows fail as the rule stands, 4 would fail per
+    group.
+  - The spec sets `calibrate: false`, which no real training does: the NLL weight stays at 1.0 instead of 0.30 to
+    0.37. With calibration all 8 pass. In real trainings of today's network a group is clipped on 1 to 4% of the
+    steps.
+  - The rule skips epoch 1 only, so it judges 2 to 6 opening steps; with one epoch it judges the first six updates.
+- **acceptance:**
+  1. `max_clipped_share` judges the larger of the two groups' shares, from the model's own counters
+     (`grad_clip_steps_*`). Tests: a step with the joint norm above 20 and both groups below is not clipped; a step
+     with one group above 20 is.
+  2. The joint norm stays in the row under a name that says what it is; stored rows are read as before.
+  3. `example_6h` runs calibrated and judges more steps; its 16 trials re-run on the CPU (after the gate) all pass,
+     and a trial with an injected defect still fails.
+  4. A row judged only on the opening updates says so and does not fail on this rule alone (or the skip is counted in
+     updates: the choice stated).
+  5. The committed screens' verdicts under the old and the new rule are listed; none is rewritten.
+- **source:** NT-434 (`experimenter-maths`, 2026-12-23), "Recommendation".
