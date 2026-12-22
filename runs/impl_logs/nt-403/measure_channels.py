@@ -125,7 +125,7 @@ def _setting(kind: str, floor: float, n_windows: int, seed: int):
             rec["after"].append(d_after)
             rec["rel_after"].append(d_after / ref)
             if name in OLD_NAMES:
-                old = {OLD_NAMES[name][key]: v for key, v in old4[f"{name}_{i}"].items()}
+                old = {OLD_NAMES[name].get(key, key): v for key, v in old4[f"{name}_{i}"].items()}
             else:
                 old = old_rest[f"{name}_{i}"]
             d_before = float(np.abs(old[ch] - truth).max()) if ch in old else float("nan")
