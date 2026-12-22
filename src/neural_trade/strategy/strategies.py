@@ -215,13 +215,18 @@ class EnhancedMultiHorizonStrategy(Strategy):
     max_hold: int = 30
     min_move_sigma: float = 0.5   # floor on the move that sizes the take-profits, in predicted h1 sigmas
 
-    def _threshold(self, s, t):
+    def _tier(self, s, t) -> Tuple[str, float]:
+        """The entry tier at bar t and its entry threshold on the weighted direction: "high" (a lower
+        threshold, base - 0.05), "standard" (base) or "low" (a higher one, base + 0.07). NT-016."""
         conf, strength = s.avg_confidence[t], s.strength[t]
         if conf > 0.7 and strength > 0.5:
-            return self.base_entry_threshold - 0.05
+            return "high", self.base_entry_threshold - 0.05
         if conf > 0.5 and strength > 0.35:
-            return self.base_entry_threshold
-        return self.base_entry_threshold + 0.07
+            return "standard", self.base_entry_threshold
+        return "low", self.base_entry_threshold + 0.07
+
+    def _threshold(self, s, t):
+        return self._tier(s, t)[1]
 
     def decide(self, s, t):
         quality = ((not self.require_magnitude_coherence or s.magnitude_coherent[t])
@@ -231,7 +236,7 @@ class EnhancedMultiHorizonStrategy(Strategy):
         if s.strength[t] < self.min_signal_strength:
             return None
         # d1 stays the served delta (D-051). Coherence flags may use the raw heads; this entry does not.
-        thr, wdir, d1 = self._threshold(s, t), s.weighted_direction[t], s.delta[t, s.primary]
+        (tier, thr), wdir, d1 = self._tier(s, t), s.weighted_direction[t], s.delta[t, s.primary]
         size = float(np.clip(self.size_base + s.avg_confidence[t] * self.size_confidence_mult
                              + s.strength[t] * self.size_strength_mult, 0.1, 1.0))
         for sign, ok in ((1, wdir > thr and d1 > 0), (-1, wdir < 1.0 - thr and d1 < 0)):
@@ -240,7 +245,8 @@ class EnhancedMultiHorizonStrategy(Strategy):
                 return Order(_side(sign), size, tp=sign * move * self.tp2_delta_mult,
                              sl=-sign * s.volatility[t] * self.sl_vol_mult, tp_is_offset=True, reason="consensus",
                              max_hold=self.max_hold,
-                             info={"tp1_offset": move * self.tp1_delta_mult, "confidence": s.avg_confidence[t]})
+                             info={"tp1_offset": move * self.tp1_delta_mult, "confidence": s.avg_confidence[t],
+                                   "tier": tier})
         return None
 
     def exit_signal(self, s, t, side, bars_held, entry_price, order):
@@ -259,7 +265,13 @@ class EnhancedMultiHorizonStrategy(Strategy):
 @Strategies.register(name="liberal", tags=["notebook", "inference.ipynb"])
 @dataclass
 class LiberalStrategy(Strategy):
-    """The notebook's 'liberal' variant: low thresholds, delta-based TP and SL."""
+    """The notebook's 'liberal' variant: low thresholds, delta-based TP and SL.
+
+    Two entry tiers (``Order.info['tier']``, NT-016): "high" (confidence, strength and agreement at the
+    high-quality lines: the threshold is lowered by ``high_quality_threshold_reduction``) and "standard"
+    (the base threshold). The notebook's third, low-quality tier (a raised threshold) could never trade:
+    it applied exactly when the minimum confidence, strength or agreement failed, which refuses the entry,
+    so it and its knob ``low_quality_threshold_increase`` were removed (NT-016, D-029)."""
 
     name: ClassVar[str] = "liberal"
     require_magnitude_coherence: bool = False
@@ -270,7 +282,6 @@ class LiberalStrategy(Strategy):
     min_confidence: float = 0.10
     base_entry_threshold: float = 0.35
     high_quality_threshold_reduction: float = 0.15
-    low_quality_threshold_increase: float = 0.10
     high_quality_confidence: float = 0.60
     high_quality_strength: float = 0.20
     standard_quality_agreement: float = 0.50
@@ -288,22 +299,20 @@ class LiberalStrategy(Strategy):
                 (self.require_direction_alignment and not s.direction_aligned[t]):
             return None
         conf, strength, agree = s.avg_confidence[t], s.strength[t], s.agreement[t]
-        if conf >= self.high_quality_confidence and strength >= self.high_quality_strength \
-                and agree >= self.standard_quality_agreement:
-            thr = self.base_entry_threshold - self.high_quality_threshold_reduction
-        elif conf >= self.min_confidence and strength >= self.min_signal_strength and agree >= self.min_agreement:
-            thr = self.base_entry_threshold
-        else:
-            thr = self.base_entry_threshold + self.low_quality_threshold_increase
         if strength < self.min_signal_strength or conf < self.min_confidence or agree < self.min_agreement:
             return None
+        if conf >= self.high_quality_confidence and strength >= self.high_quality_strength \
+                and agree >= self.standard_quality_agreement:
+            tier, thr = "high", self.base_entry_threshold - self.high_quality_threshold_reduction
+        else:
+            tier, thr = "standard", self.base_entry_threshold
         d1 = max(abs(s.delta[t, s.primary]), self.min_move_sigma * s.sigma[t, s.primary])  # served h1 (D-051)
         wdir = s.weighted_direction[t]
         for sign, ok in ((1, wdir > thr), (-1, wdir < 1.0 - thr)):
             if ok and (not self.require_consensus_side or s.consensus[t] == sign):
                 return Order(_side(sign), 1.0, tp=sign * d1 * self.tp2_delta_mult, sl=-sign * d1 * self.sl_delta_mult,
                              tp_is_offset=True, reason="liberal", max_hold=self.max_hold,
-                             info={"tp1_offset": d1 * self.tp1_delta_mult})
+                             info={"tp1_offset": d1 * self.tp1_delta_mult, "tier": tier})
         return None
 
     def exit_signal(self, s, t, side, bars_held, entry_price, order):
