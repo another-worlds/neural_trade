@@ -1,0 +1,13 @@
+run 51177203067 branch nt-103 head abf564c5f8: failure
+  unit (shard 1): success (12.8 min)
+  unit (shard 3): failure (14.7 min)
+    [failure] tests.test_epoch_select_metric::test_the_trainer_serves_records_and_checkpoints_the_best_proper_scores_epoch | tests.test_epoch_select_metric::test_the_trainer_serves_records_and_checkpoints_the_best_proper_scores_epoch - FileNotFoundError: [Errno 2] Unable to synchronously open file (unable to open file: name = 'nn_learnable_indicators_v3.weights.h5', errno = 2, error message = 'No such file or directory', flags = 0, o_flags = 0)
+    [failure]  | Process completed with exit code 1.
+  lint: success (0.3 min)
+  cli-smoke: success (3.7 min)
+  unit (shard 5): success (13.3 min)
+  unit (shard 2): success (9.2 min)
+  unit (shard 4): success (13.7 min)
+  coverage: skipped (-0.0 min)
+
+ci_result exit 1
