@@ -468,12 +468,14 @@ def test_backtest_tables_say_what_a_dash_and_an_infinity_stand_for(viz_frame, vi
     res = ex.run("calibrated_quantile", costs={"random_seeds": 0})
     cap = ex.summary_frame(styled=True).caption
     assert "no winning / losing trade (avg win / avg loss)" in cap and "the random null is a distribution" in cap
-    assert "buy-and-hold and always-flat keep their run summary only" in cap        # their per-trade rows are '–'
+    assert "buy-and-hold and always-flat keep their run summary only, without the null's ranks" in cap
     # a baseline's gross return is in its run summary: shown, not '–'
     plain = ex.summary_frame()
     for name in ("buy_and_hold", "always_flat"):
         want = res.baselines[name]["gross_pnl"] / res.config.initial_equity
         assert plain.loc[name, "gross_return"] == pytest.approx(want), name
+    # NT-016: a baseline's run summary has the per-trade figures too (buy-and-hold is one long trade)
+    assert plain.loc["buy_and_hold", "n_long"] == 1 and plain.loc["buy_and_hold", "n_short"] == 0
 
 
 @pytest.mark.slow
