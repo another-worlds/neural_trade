@@ -1697,7 +1697,8 @@ def report_partial(*, store="runs", harness_id: str = "latest", out_root=None) -
     sec = {k: [Verdict.from_dict(x) for x in doc.get(k) or []] for k in ("verdicts", "reruns", "superseded",
                                                                            "not_rerun")}
     verdicts = sec["verdicts"]
-    rows = {r["run_id"]: st.root / r["run_dir"] for r in st.sync(doc["scenario"])} if doc.get("scenario") else {}
+    rows = ({r["run_id"]: st.root / r["run_dir"] for r in st.sync(doc["scenario"])}
+            if doc.get("scenario") and st.scenario_dir(doc["scenario"]).is_dir() else {})
     for v in verdicts:
         if v.passed or v.non_verdict or v.blamed or v.blamed is None or v.blame_reason:
             continue
