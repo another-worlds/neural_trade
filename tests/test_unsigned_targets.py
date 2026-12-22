@@ -22,9 +22,13 @@ from neural_trade.data.unsigned_targets import bar_sigma, event_rates, labels_at
 EVENTS = ("end_k1", "end_k2", "path_k1", "path_k2", "big20")
 
 
-def _bars(n=420, seed=0, vol=8e-4):
+def _bars(n=420, seed=0, vol=8e-4, bursts=()):
+    """Bars of a log-normal walk; ``bursts`` multiplies the returns of bars ``[a, b)`` by ``f`` for each ``(a, b, f)``."""
     rng = np.random.default_rng(seed)
-    close = 40_000.0 * np.exp(np.cumsum(rng.normal(0.0, vol, size=n)))
+    r = rng.normal(0.0, vol, size=n)
+    for a, b, f in bursts:
+        r[a:b] *= f
+    close = 40_000.0 * np.exp(np.cumsum(r))
     spread = np.abs(rng.normal(0.0, 6.0, size=n))
     open_ = np.concatenate([[close[0]], close[:-1]])
     return pd.DataFrame({"Close": close, "High": np.maximum(open_, close) + spread,
@@ -76,7 +80,8 @@ def test_bar_sigma_is_missing_wherever_a_return_it_reads_is():
 
 # ------------------------------------------------------------------------------------------------ labels
 def test_every_event_matches_its_definition_on_every_bar():
-    df = _bars(seed=1, vol=1.5e-3)              # moves near every threshold, so both classes occur
+    # moves near every threshold, and two bursts of volatility beyond the trailing sigma, so both classes occur
+    df = _bars(seed=1, vol=1.5e-3, bursts=((150, 158, 4.0), (300, 304, 5.0)))
     rows = np.arange(0, len(df))
     steps = (5, 10, 15)
     lab = labels_at(df, rows, steps, EVENTS)

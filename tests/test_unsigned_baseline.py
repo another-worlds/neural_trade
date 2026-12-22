@@ -144,7 +144,7 @@ def test_the_report_block_its_flat_keys_and_its_table():
         assert key in flat and np.isfinite(flat[key])
     assert flat_scores(None) == {} and markdown(None) == []
     lines = markdown(sec, [10, 20])
-    rows = [ln for ln in lines if ln.startswith("| h")]
+    rows = [ln for ln in lines if ln.startswith("| h") and not ln.startswith("| horizon")]   # not the header
     assert len(rows) == 4 and rows[0].startswith("| h0 (10 bars) | end_k1 |")
     assert all(cell.strip() != "" for cell in rows[0].split("|")[1:-1])
 
