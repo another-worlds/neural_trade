@@ -43,7 +43,7 @@ def one_minute_csv(tmp_path_factory):
 @pytest.fixture(scope="module")
 def five_minute_csv(tmp_path_factory):
     path = tmp_path_factory.mktemp("spec_data") / "bars_5min.csv"
-    _baseline_module().synthetic_bars("5min").to_csv(path, index=False)
+    _baseline_module().synthetic_bars("5min", 3_000).to_csv(path, index=False)
     return path
 
 
