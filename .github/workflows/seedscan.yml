@@ -37,8 +37,8 @@ jobs:
       # the same shard split as ci.yml: its selection script, taken from ci.yml itself
       - name: Select this shard's test files
         run: |
-          awk "/python - > shard_ignores.txt <<'PY'/{f=1;next} f&&/^ *PY\$/{f=0} f" .github/workflows/ci.yml | sed 's/^          //' > select.py
-          python select.py > shard_ignores.txt 2> select.log || { cat select.py select.log > run.log; exit 1; }
+          awk "/python - > shard_ignores.txt <<'PY'/{f=1;next} f&&/^ *PY\$/{f=0} f" .github/workflows/ci.yml | sed 's/^          //' > shard_select.py
+          python shard_select.py > shard_ignores.txt 2> select.log || { cat shard_select.py select.log > run.log; exit 1; }
       - name: Fast suite with the seed reset
         run: python -m pytest tests $(cat shard_ignores.txt) -p tests.tools.seed_reset -m "not gpu and not slow" -n auto --timeout=600 --junitxml=junit.xml -q -p no:cacheprovider 2>&1 | tee run.log; exit ${PIPESTATUS[0]}
       - name: List the tests
