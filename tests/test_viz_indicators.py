@@ -1363,7 +1363,7 @@ def test_copies_applied_beyond_the_window_are_flagged_with_their_share_nt058():
     fam = indicator_family_periods(rows, Config(), applied=app)
     assert len(marks(fam)) == len(flagged) and all(set(t.y) == {60.0} for t in marks(fam))
     assert IE.RSI_NOTE in fam.layout.title.text and IE.BEYOND_MARK in fam.layout.title.text
-    last = max(int(r["epoch"]) for r in rows)
+    last = max(int(r["epoch"]) for r in rows) + 1        # the figures number epochs from 1 (metrics log them from 0)
     for name in fam.layout:
         ax = fam.layout[name]
         if str(name).startswith("xaxis"):        # epoch ticks stop at the last epoch; the strip is labelled, not numbered
