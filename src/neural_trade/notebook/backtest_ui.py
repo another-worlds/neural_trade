@@ -32,19 +32,18 @@ SUMMARY_COLS = ["n_trades", "total_return", "sharpe_net", "max_drawdown", "hit_r
 
 
 def trade_stats(result) -> Dict[str, float]:
-    """Per-trade figures the summary lacks: average win / loss and expectancy (net $ per trade), and
-    the long / short split (count, gross $, net $). NaN where there is nothing to average."""
-    net = np.array([t.net_pnl for t in result.trades], dtype=float)
-    gross = np.array([t.gross_pnl for t in result.trades], dtype=float)
-    side = np.array([t.side for t in result.trades], dtype=object)
-    nan = float("nan")
-    out = {"avg_win": float(net[net > 0].mean()) if (net > 0).any() else nan,
-           "avg_loss": float(net[net <= 0].mean()) if (net <= 0).any() else nan,
-           "expectancy": float(net.mean()) if len(net) else nan}
-    for s in ("long", "short"):
-        m = side == s.upper()
-        out.update({f"n_{s}": int(m.sum()), f"gross_{s}": float(gross[m].sum()), f"net_{s}": float(net[m].sum())})
-    return out
+    """The per-trade figures of a backtest: average win / loss and expectancy (net $ per trade), and the long /
+    short split (count, gross $, net $); NaN where there is nothing to average.
+
+    A thin wrapper (NT-016): the backtest summary carries these keys (``performance.TRADE_STAT_KEYS``, computed
+    by ``performance.trade_statistics``); this computes them from ``result.trades`` with the same function, so
+    a result whose trades were replaced gets figures that match its trades. An exposure result has no round
+    trips: every figure is NaN, as in its summary."""
+    from neural_trade.strategy.performance import TRADE_STAT_KEYS, trade_statistics
+
+    if getattr(result, "mode", "discrete") == "exposure":
+        return {k: float("nan") for k in TRADE_STAT_KEYS}
+    return trade_statistics(result.trades)
 
 
 def _word(n: int) -> str:
@@ -459,7 +458,7 @@ class BacktestExplorer:
         if not styled:
             return table
         return metrics_view(table, caption=_caption(table, "not measured (buy-and-hold and always-flat keep their "
-                                                           "run summary only, not the per-trade figures; the random "
+                                                           "run summary only, without the null's ranks; the random "
                                                            "null is a distribution over seeds: its mean return, "
                                                            "Sharpe and gross return and its 5th / 95th percentiles "
                                                            "only)"))
