@@ -68,7 +68,7 @@ if __name__ == "__main__":
             ctl.setdefault(tag + fold, []).append(score(Path(d), F[tag][fold]["train"], close))
     for d in sorted(glob.glob(str(WT / "runs/scenarios/ind_skip_s2/*__f*"))):
         d = Path(d)
-        if not (d / "result.json").exists() or json.load(open(d / "result.json", encoding="utf-8")).get("status") != "ok":
+        if not (d / "result.json").exists() or json.load(open(d / "result.json", encoding="utf-8")).get("status") != "done":
             problems.append(f"{d.name}: not finished")
             continue
         plug = "-ind_skip_" in d.name

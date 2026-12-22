@@ -25,6 +25,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+from scipy.optimize import minimize_scalar
 
 DATA = Path("D:/Разобрать/nt/nt_hyp_data/deep")
 H = np.array([10, 15, 20, 60, 240])
@@ -234,6 +235,16 @@ def train(tf, M, job, store):
             s += x.numpy()
             n += m.numpy()
         return s / np.maximum(n, 1)
+
+    if job["tower"] == "dir" and job.get("stop") == "scaled":    # judge the shape of the logits, not their confidence: one free scale per horizon
+        yv = V.tf_gather(V.fut, va)
+        side, big = np.where(yv > 0, 1., -1.), np.abs(yv) > DEADBAND
+        zv = tf.function(lambda x: net(V, x, False))
+
+        def val_loss():
+            z = np.concatenate([zv(tf.constant(va[i:i + B])).numpy() for i in range(0, len(va), B)]).astype(float) * side
+            fit = lambda q: minimize_scalar(lambda u: float(np.mean(np.logaddexp(0., -np.exp(u) * q))), bounds=(-7., 4.), method="bounded").fun  # noqa: E731
+            return np.array([min(fit(z[big[:, i], i]), math.log(2.)) for i in range(len(H))])
 
     def swap():
         w = net.w.numpy()

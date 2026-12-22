@@ -96,3 +96,26 @@ else changed. The tests are computed by `transfer_report.py`, written before any
 The default network's stored CRPSS is "as served", without the one sigma scale per horizon that every other size model here gets.
 `seriesnet_s1/net_scale.py` found that this scale alone is worth +0.008 to it. So T2 is judged against the network WITH the scale (`net_k`);
 the difference to the network as served is shown beside it. This makes T2 harder, not easier.
+
+# Follow-up, written 04:39 after the walk's results and before its own run: did the stop rule cause the null result?
+
+**Why.** In 2022, 2024 and 2025 the direction networks kept the weights of the first check (24 or 32 steps of 800), and in 2025 the
+linear reference and two of the three `sym` seeds kept their start (step 0, AUC 0.5000 for `lin`). The stop looks at the cross-entropy
+of the 60 days before the year. That loss also punishes confidence: a network trained on the livelier market of 2017 to 2020 is too
+sure of itself on a later one, so its loss rises while its ranking may still improve. AUC does not see confidence. So the walk may have
+judged barely trained networks.
+
+**Run.** The same jobs with one change (`stop: scaled`): the validation loss is taken after one free scale per horizon. `lin` (one seed) and
+`sym` (seeds 0 and 1) for the six years, and the pretrained ones scored on the 14 Binance blocks (no tuning). 21 jobs, about 22 minutes, within
+the study's 180.
+
+**Rules** (the same months, bootstrap and effect as W1 and W2):
+
+| | difference | passes when |
+|---|---|---|
+| S1 | `sym` - `lin`, both with the new stop, 67 months | mean at least +0.005, lower bound above 0 |
+| S2 | the same since 2023 | the same |
+| S3 | `sym` with the new stop - `sym` with the old one, 67 months | lower bound above 0: the stop did cost ranking |
+
+If S1 and S2 fail, the walk's conclusion stands on trained networks. If they pass, the result is a lead, and the walk's conclusion about direction
+is withdrawn. Shown beside them: the linear model refitted every month on its last 90 days (`long_linear_s1`), and the untuned network on Binance.

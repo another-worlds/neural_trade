@@ -86,6 +86,14 @@ def transfer():
     return dict(out=OUT + "/transfer", mem_mb=6000, jobs=J)
 
 
+def stop():
+    """The follow-up of SPEC.md: the walk's direction arms again, and the pretrained ones, stopped by the loss with one free scale per horizon."""
+    J = [dict(j, stop="scaled", key=j["key"].replace("_dir_", "_dirS_")) for j in walk()["jobs"] if j["tower"] == "dir" and j["key"].split("_dir_")[1] in ("lin", "sym_s0", "sym_s1")]
+    P = [dict(j, stop="scaled", key=j["key"].replace("_dir_", "_dirS_"), keep=False) for j in transfer()["jobs"] if j["key"] in ("pre_dir_lin", "pre_dir_net_s0", "pre_dir_net_s1")]
+    J.sort(key=lambda j: j["key"].endswith("_s1"))
+    return dict(out=OUT + "/stop", mem_mb=6000, jobs=[j for j in J if j["key"][-3:] != "_s1"] + P[:2] + [j for j in J if j["key"][-3:] == "_s1"] + P[2:])
+
+
 if __name__ == "__main__":
     for name in sys.argv[1:]:
         (HERE / "plans").mkdir(exist_ok=True)
