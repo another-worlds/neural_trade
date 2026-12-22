@@ -170,7 +170,7 @@ def write_fixture(path: Path = FIXTURE, cm=None, runs: Path = RUNS) -> str:
 #: one cell of each study, for the fast suite (the slow test replays all of them)
 SAMPLE = ("scenarios/monitor_v2_noprobe/20261203T153645Z-31e4106a-f4bc6c8b-noprobe__f-10__s0-97af37",
           "scenarios/funnel_night_v1_confirm/20261201T200823Z-006d0d20-3884bc80-hygiene__f-10__s0-ea9dd3",
-          "experiments/nt357_full_overfit/runs/full40r")
+          "experiments/nt357_full_overfit/runs/20261203T232547Z-62c32ca7-c309b1e6-full40r")
 
 
 def test_no_frozen_file_sets_grace_epochs():
@@ -455,6 +455,67 @@ def test_the_live_callback_and_the_replay_put_the_rule_in_the_context(tmp_path):
     assert cm.run_context(tmp_path)["served"] == DEFAULT_SERVED        # no config.yaml: the trainer's default
 
 
+class _RecordingConfig:
+    """A model Config that has no field and records the names read from it."""
+
+    def __init__(self):
+        self.read: List[str] = []
+
+    def __getattr__(self, name):
+        self.read.append(name)
+        raise AttributeError(name)
+
+
+class _ModelWith:
+    def __init__(self, config):
+        self.config = config
+
+
+def test_the_trainers_monitor_takes_the_rule_from_the_runs_config_before_fit():
+    """``build_monitor`` (the trainer's constructor) reads the rule from the run's Config when it builds the monitor,
+    before ``fit``: the monitor then reads no Config field for it when training begins, so the fields ``fit`` reads
+    stay the ones the preflight's rows cover (NT-325). A monitor built otherwise reads the model's Config then."""
+    from neural_trade.core.config import Config
+    from neural_trade.training.monitor import TrainingMonitor, build_monitor
+
+    without = Config(CALLBACKS=[n for n in Config().CALLBACKS if n != "early_stopping"])
+    for config, want in ((Config(), DEFAULT_SERVED), (without, None)):
+        model_cfg = _RecordingConfig()
+        m = build_monitor(config, thresholds_path="v2")
+        m.set_model(_ModelWith(model_cfg))
+        m.on_train_begin()
+        assert m.core.ctx["served"] == want
+        assert "CALLBACKS" not in model_cfg.read
+    model_cfg = _RecordingConfig()
+    m = TrainingMonitor(None, thresholds_path="v2")
+    m.set_model(_ModelWith(model_cfg))
+    m.on_train_begin()
+    assert "CALLBACKS" in model_cfg.read and m.core.ctx["served"] == DEFAULT_SERVED
+    m = build_monitor(None, thresholds_path="v2")                    # no run Config: the model's, when training begins
+    m.set_model(_ModelWith(without))
+    m.on_train_begin()
+    assert m.core.ctx["served"] is None
+
+
+@pytest.mark.parametrize("bad", [("val_loss",), ("val_loss", "down"), (1, "min"), "val_loss", 3, ("a", "min", 1)],
+                         ids=repr)
+def test_a_malformed_served_rule_is_refused(bad):
+    from neural_trade.training.monitor import TrainingMonitor
+
+    with pytest.raises(ValueError, match="served must be None or"):
+        TrainingMonitor(None, thresholds_path="v2", served=bad)
+
+
+def test_a_given_served_rule_is_kept():
+    from neural_trade.training.monitor import TrainingMonitor
+
+    assert TrainingMonitor(None, thresholds_path="v2", served=["val_auc", "max"])._served == ("val_auc", "max")
+    m = TrainingMonitor(None, thresholds_path="v2", served=None)
+    m.set_model(_ModelWith(_RecordingConfig()))
+    m.on_train_begin()
+    assert m.core.ctx["served"] is None
+
+
 # ------------------------------------------------------------------------------- development cells, under grace
 # After the SPEC (runs/experiments/monitor_v7/SPEC.md, committed alone in 436bb250): the statistic on the stored runs
 # NT-357 and NT-370 already read. v4 with grace_epochs 6 on the two detectors stands in for a file with the grace; its
@@ -495,8 +556,8 @@ def test_nt370s_reference_alarms_were_all_in_the_patience_epochs(tmp_path):
     """NT-370's 6 held-out reference cells (D-083): under v4 (v3's reference values) gap_growth fires on 4 and
     val_far_below_baseline on 2, every alarm in the early-stopping patience epochs; with grace 6 neither fires."""
     cm = _calibrate_monitor()
-    cells = sorted(RUNS.glob("scenarios/monitor_oos_v1_ref_s1[12]/*"))
-    assert len(cells) == 6
+    cells = sorted(d for d in RUNS.glob("scenarios/monitor_oos_v1_ref_s1[12]/*") if (d / "metrics.jsonl").is_file())
+    assert len(cells) == 6                             # folds -2, -3, -4 x seeds 11, 12 (each scenario's specs/ aside)
     plain_th, grace_th = load_thresholds(REPO / REPLAY_FILES["v4"]), _v4_with_grace(tmp_path)
     plain_cells = {name: 0 for name in GRACE}
     for c in cells:

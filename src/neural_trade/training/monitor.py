@@ -613,6 +613,8 @@ def _val_far_at(h, p, ctx):
 #: The trainer's rule for the epoch whose weights a run serves (D-011): the epoch-row key its restoring early stopper
 #: watches, and whether the lowest ("min") or the highest ("max") value is the best.
 DEFAULT_SERVED: Tuple[str, str] = ("val_loss", "min")
+#: :class:`TrainingMonitor`'s default ``served``: read the rule from the model's Config when training begins
+_SERVED_FROM_MODEL: Any = object()
 
 
 def served_epoch_rule(config=None) -> Optional[Tuple[str, str]]:
@@ -624,8 +626,9 @@ def served_epoch_rule(config=None) -> Optional[Tuple[str, str]]:
     0). None when it has none: the last epoch is served. ``config``: a Config, a mapping (a stored config.yaml read as a
     dict; a mapping without ``CALLBACKS`` has the defaults') or None (the trainer's default, :data:`DEFAULT_SERVED`).
 
-    This is the one place the rule lives: the live callback (:meth:`TrainingMonitor.on_train_begin`) and the replay of a
-    stored run (``scripts/calibrate_monitor.run_context``) both put its value into the detectors' context as
+    This is the one place the rule lives: the trainer's monitor (:func:`build_monitor` reads it from the run's Config
+    before ``fit``; a :class:`TrainingMonitor` built otherwise reads the model's Config when training begins) and the
+    replay of a stored run (``scripts/calibrate_monitor.run_context``) all put its value into the detectors' context as
     ``served``. NT-103 (``EPOCH_SELECT_METRIC``, the served epoch by another metric) changes the ``return
     DEFAULT_SERVED`` line at the end of this function to return that run's own selection key and mode."""
     if config is None:
@@ -1037,13 +1040,29 @@ class TrainingMonitor(tf.keras.callbacks.Callback):
     """Evaluate the detectors during ``fit``; see the module docstring.
 
     ``probe_x`` / ``probe_y``: a fixed batch of validation windows (and its scaled targets) for the output
-    statistics; ``None`` skips them (their detectors record "skipped")."""
+    statistics; ``None`` skips them (their detectors record "skipped").
+
+    ``served`` (NT-382): the rule of the epoch the run serves, ``(epoch-row key, "min" or "max")`` or None when it serves
+    its last epoch (:func:`served_epoch_rule`), read by a detector with ``grace_epochs``. Not given, it is read from the
+    model's Config when training begins; :func:`build_monitor` passes the run Config's rule, read before ``fit``, so
+    ``fit`` reads no Config field for it."""
 
     def __init__(self, run_dir=None, *, thresholds: Optional[Thresholds] = None, thresholds_path=None,
-                 probe_x=None, probe_y=None, run_id: Optional[str] = None, mode: str = DEFAULT_MONITOR_MODE):
+                 probe_x=None, probe_y=None, run_id: Optional[str] = None, mode: str = DEFAULT_MONITOR_MODE,
+                 served: Any = _SERVED_FROM_MODEL):
         super().__init__()
         if mode not in ("on", "soft"):
             raise ValueError(f"TrainingMonitor mode must be 'on' or 'soft' ('off' builds no monitor), got {mode!r}")
+        if served is not _SERVED_FROM_MODEL and served is not None:
+            try:
+                key, how = served
+            except (TypeError, ValueError):
+                key, how = None, None
+            if not isinstance(key, str) or how not in ("min", "max"):
+                raise ValueError(f"TrainingMonitor served must be None or (an epoch-row key, 'min' or 'max'), "
+                                 f"got {served!r}")
+            served = (key, how)
+        self._served = served
         self.mode = mode
         self.thresholds = thresholds or load_thresholds(thresholds_path)
         self.log = AlarmLog(run_dir)
@@ -1084,13 +1103,17 @@ class TrainingMonitor(tf.keras.callbacks.Callback):
             ctx["layout"] = None
             _log.warning("TrainingMonitor: the run's layout was not matched; the top-level thresholds apply",
                          exc_info=True)
-        # NT-382: the rule of the epoch this run serves (its Config's CALLBACKS), for a detector with grace_epochs
-        try:
-            ctx["served"] = served_epoch_rule(getattr(self.model, "config", None))
-        except Exception:
-            ctx["served"] = DEFAULT_SERVED
-            _log.warning("TrainingMonitor: the served epoch's rule was not read; the trainer's default applies",
-                         exc_info=True)
+        # NT-382: the rule of the epoch this run serves, for a detector with grace_epochs: as build_monitor read it from
+        # the run's Config before fit (so fit reads no Config field for it), else from the model's Config (CALLBACKS)
+        if self._served is not _SERVED_FROM_MODEL:
+            ctx["served"] = self._served
+        else:
+            try:
+                ctx["served"] = served_epoch_rule(getattr(self.model, "config", None))
+            except Exception:
+                ctx["served"] = DEFAULT_SERVED
+                _log.warning("TrainingMonitor: the served epoch's rule was not read; the trainer's default applies",
+                             exc_info=True)
         self.core = MonitorCore(self.thresholds, ctx, log=self.log, mode=self.mode)
         self._build_probe()
         self._batches = 0
@@ -1314,7 +1337,8 @@ def build_monitor(config=None, run_dir=None, *, val_x=None, val_y=None, run_id=N
     or the thresholds file says ``enabled: false``. ``val_x`` / ``val_y`` (the validation windows and their scaled
     targets) feed the output probe, cut to ``probe_samples``. The thresholds: ``thresholds`` (a loaded set), else
     ``thresholds_path`` (a version or a file), else ``config.MONITOR_THRESHOLDS`` (NT-333; the trainer passes it as
-    ``thresholds_path``)."""
+    ``thresholds_path``). The served epoch's rule (NT-382, :func:`served_epoch_rule`) is read from ``config`` here,
+    before ``fit``; with no ``config`` the monitor reads the model's when training begins."""
     mode = monitor_mode_of(config)
     if mode == "off":
         return None
@@ -1325,7 +1349,15 @@ def build_monitor(config=None, run_dir=None, *, val_x=None, val_y=None, run_id=N
     n = th.probe_samples
     px = None if val_x is None or n <= 0 else np.asarray(val_x)[:n]
     py = None if val_y is None or n <= 0 else np.asarray(val_y)[:n]
-    return TrainingMonitor(run_dir, thresholds=th, probe_x=px, probe_y=py, run_id=run_id, mode=mode)
+    served: Any = _SERVED_FROM_MODEL
+    if config is not None:
+        try:
+            served = served_epoch_rule(config)
+        except Exception:
+            served = DEFAULT_SERVED
+            _log.warning("build_monitor: the served epoch's rule was not read; the trainer's default applies",
+                         exc_info=True)
+    return TrainingMonitor(run_dir, thresholds=th, probe_x=px, probe_y=py, run_id=run_id, mode=mode, served=served)
 
 
 __all__ = ["DEFAULT_MONITOR_MODE", "MONITOR_MODES", "monitor_mode_of", "LOG10_SIGMA_EDGES", "PROBE_FILE", "P_UP_EDGES", "STEPS_FILE", "ALL_DETECTORS", "EPOCH_DETECTORS", "STEP_DETECTORS", "HardAlarmError", "MonitorCore", "Skip",

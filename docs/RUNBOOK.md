@@ -1256,7 +1256,10 @@ learning-rate change (what an autopilot may do is STATUS question F).
     it, not the ones between: early stopping with that patience stops there, and their weights are never served
     (D-011). The served epoch comes from `training.monitor.served_epoch_rule`: the best `val_loss` epoch (its first
     strict minimum) when `CALLBACKS` holds `early_stopping`; else the last epoch, and every epoch is judged. After
-    NT-103 merges, that function's last line returns the run's `EPOCH_SELECT_METRIC` rule.
+    NT-103 merges, that function's last line returns the run's `EPOCH_SELECT_METRIC` rule. The trainer's monitor
+    takes the rule from the run's Config when `build_monitor` builds it, before `fit`, so `fit` reads no more Config
+    fields than the preflight's rows cover (NT-325); a monitor built otherwise reads the model's Config when training
+    begins.
   - **Live.** At each epoch the detector reports the worst value among the epochs it newly judges, each the detector's
     value on the history up to that epoch. A new best epoch judges the earlier grace epochs at once; the alarm's detail
     names the epoch it judged. At the run's end the judged set is the one above, so a replay gives the same worst value.

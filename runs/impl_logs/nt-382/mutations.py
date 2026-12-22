@@ -77,6 +77,9 @@ MUTATIONS = [
      "    served = DEFAULT_SERVED\n",
      [G + "::test_the_served_rule_comes_from_the_context",
       G + "::test_a_run_without_a_restoring_stopper_judges_every_epoch"]),
+    ("M16 build_monitor does not pass the rule: the monitor reads CALLBACKS during fit (NT-382)", MON,
+     "run_id=run_id, mode=mode, served=served)", "run_id=run_id, mode=mode)",
+     [G + "::test_the_trainers_monitor_takes_the_rule_from_the_runs_config_before_fit"]),
 ]
 
 

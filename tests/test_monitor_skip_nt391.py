@@ -64,12 +64,17 @@ def test_a_run_without_contrib_keeps_its_reason_word_for_word(name):
     assert _eval(name, [_row(0, masked={"dir": 40})]) == "no contrib_* in the logs"
 
 
+#: the core terms' loss weights in an epoch row: ``value_share_low`` judges only the terms whose weight is above 0
+WEIGHTS = {"lambda_point": 1.0, "lambda_dir": 1.0, "lambda_crps": 1.0, "lambda_nll_outer": 1.0}
+
+
 @pytest.mark.parametrize("name", SHARES)
 def test_finite_shares_and_a_non_finite_term_are_unchanged(name):
     """The paths NT-385 pinned: finite shares give a value; a non-finite contrib_* gives no shares (None)."""
-    res = _eval(name, [_row(0, contrib={"point": 1.0, "dir": 1.0, "crps": 1.0, "nll": 1.0})])
+    res = _eval(name, [{**_row(0, contrib={"point": 1.0, "dir": 1.0, "crps": 1.0, "nll": 1.0}), **WEIGHTS}])
     assert not isinstance(res, Skip) and res[0] == pytest.approx(0.25)
-    assert _eval(name, [_row(0, contrib={"point": float("nan"), "dir": 1.0, "crps": 1.0, "nll": 1.0})]) is None
+    nan_row = {**_row(0, contrib={"point": float("nan"), "dir": 1.0, "crps": 1.0, "nll": 1.0}), **WEIGHTS}
+    assert _eval(name, [nan_row]) is None
 
 
 def test_monitor_core_records_the_all_masked_reason_once():
