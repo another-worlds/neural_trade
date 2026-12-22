@@ -440,3 +440,74 @@ def test_several_processes_asking_at_once_get_one_go(tmp_path):
     assert all("another run started" in ln for ln in lines if ln.startswith("BUSY"))
     log = (tmp_path / "state" / "gate.log").read_text(encoding="utf-8")
     assert log.count(": GO ") == 1 and log.count(": BUSY ") == 4
+
+
+# ------------------------------------------------------------------------- runs whose memory comes after their start
+
+
+def test_a_running_golden_run_blocks_a_second_one_before_its_census_exists(tmp_path):
+    """2026-12-23, 03:01: two golden runs let through 14 s apart took 28 GB with their censuses; C: fell to 5.0 GB.
+    A running golden_run.py counts 16 GB from its start, its children included, so a second one waits."""
+    clock = Clock()
+    golden = (P(600, 1, "python.exe", 0.9, ("python", "D:\\wt\\scripts\\golden_run.py", "verify", "g.npz")),)
+    g, _ = gate(tmp_path, reading(commit=30.0, procs=golden), clock)
+    clock.t += 1000                                   # no recent start record: only the running process counts
+    v = g.request("golden", timeout=0)
+    assert any("a golden run is running (pid 600, 0.9 of its 16 GB so far)" in r for r in v.reasons), v.reasons
+    assert v.load_gb == pytest.approx(30.0 + 16.0 - 0.9)
+    # a test may start beside it while the reserve fits, and not when it does not
+    assert g.request("test", timeout=0).reasons == []
+    g, _ = gate(tmp_path, reading(commit=40.0, procs=golden), clock)
+    assert any("15.1 reserved" in r for r in g.request("test", timeout=0).reasons)
+    # its census (seven children) counts against the 16 GB: nothing is counted twice
+    census = tuple(P(610 + i, 600, "python.exe", 2.0, ("python", "-c", "census")) for i in range(7))
+    g, _ = gate(tmp_path, reading(commit=40.0, procs=golden + census), clock)
+    v = g.request("test", timeout=0)
+    assert v.load_gb == pytest.approx(40.0 + 16.0 - 14.9)
+    # without the golden run the second one may start
+    g, _ = gate(tmp_path, reading(commit=30.0), clock)
+    assert g.request("golden", timeout=0).reasons == []
+
+
+def test_a_golden_start_reserves_its_size_before_its_process_shows(tmp_path):
+    clock = Clock()
+    g, _ = gate(tmp_path, reading(commit=30.0), clock)
+    assert g.request("golden", timeout=1).go
+    clock.t += mg.SPACING_S + 1
+    v = g.request("test", timeout=0)
+    assert v.load_gb == pytest.approx(30.0 + 16.0 * (1 - 61 / mg.KINDS["golden"].growth_s))
+
+
+def test_needs_reserves_a_holders_size_until_its_tree_holds_it(tmp_path):
+    clock = Clock()
+    g, _ = gate(tmp_path, reading(commit=30.0), clock)
+    with mg.hold("train", needs=16, label="scenario run", gate=g) as h:
+        rec = json.loads(Path(h.path).read_text())
+        assert rec["needs"] is True and rec["expect_gb"] == 16
+        clock.t += 3600                                # long after any time decay: the size still counts
+        me = (P(os.getpid(), 1, "python.exe", 0.5, ("python", "neural-trade", "scenario", "run")),
+              P(4000, os.getpid(), "python.exe", 6.0, ("python", "-c", "census")))
+        g2, _ = gate(tmp_path, reading(commit=40.0, procs=me), clock)
+        # the gate seen from another process: our own tree is not excluded
+        v = mg.decide("test", reading(commit=40.0, procs=me), g2.load(clock.t), clock.t)
+        assert v.load_gb == pytest.approx(40.0 + 16.0 - 6.7)
+
+
+def test_the_cli_takes_needs(tmp_path, monkeypatch, capsys):
+    fake = tmp_path / "reading.json"
+    fake.write_text(json.dumps({"commit_gb": 30.0, "commit_limit_gb": 82.5, "disk_free_gb": 40.0, "cmdlines_ok": True,
+                                "procs": [{"pid": 1, "ppid": 0, "name": "system"}]}))
+    monkeypatch.setenv("NT_MACHINE_STATE", str(tmp_path / "state"))
+    monkeypatch.setenv("NT_GATE_FAKE_READING", str(fake))
+    assert mg.main(["start", "--kind", "train", "--needs", "16", "--timeout", "1", "--label", "scenario"]) == 0
+    assert capsys.readouterr().out.startswith("GO")
+    rec = json.loads((tmp_path / "state" / "starts.jsonl").read_text().splitlines()[-1])
+    assert rec["expect_gb"] == 16 and rec["growth_s"] >= 180
+
+
+def test_a_failed_reading_never_gives_go_while_waiting(tmp_path):
+    def broken():
+        raise OSError("snapshot failed")
+    g, clock = gate(tmp_path, broken)
+    v = g.request("test", timeout=30)
+    assert not v.go and v.text.startswith("BUSY") and clock.t >= 1_000_030

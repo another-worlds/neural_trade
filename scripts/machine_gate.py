@@ -29,8 +29,9 @@ repository's common git directory (``git rev-parse --git-common-dir``), found fr
 5. nobody got a GO in the last :data:`SPACING_S` seconds, so the next one sees the memory the last one took;
 6. tests, golden runs, censuses and CPU training: our heavy Python processes outside the holders' process trees hold
    less than :data:`OURS_MAX_GB` together (about two TensorFlow runs);
-7. the commit charge plus what recent starts and holders will still take (:func:`reserve_gb`) stays below the kind's
-   limit (:data:`KINDS`; :data:`MAX_COMMIT_WITH_CELL_GB` while a cell runs);
+7. the commit charge plus what recent starts, holders and running heavy commands will still take (:func:`reserve_gb`,
+   :data:`KNOWN_HEAVY`: a golden run counts 16 GB from its start, its children included; ``--needs`` says a run's own
+   size) stays below the kind's limit (:data:`KINDS`; :data:`MAX_COMMIT_WITH_CELL_GB` while a cell runs);
 8. the page-file disk has :data:`MIN_DISK_FREE_GB` free.
 
 A reading that fails counts as busy. A holder or a waiter whose process is gone is abandoned and removed. The gate's
@@ -90,8 +91,9 @@ class Kind:
 KINDS = {
     "test": Kind(55.0, 6.0, 120.0, "a targeted pytest at -n 2: the controller and two workers of up to 2.5 GB each; "
                  "55 GB leaves room for a GPU cell's 25 GB under the 82.5 GB limit (D-087)"),
-    "golden": Kind(55.0, 12.0, 240.0, "scripts/golden_run.py: the preflight starts about 6 census subprocesses of about "
-                   "2 GB (RUNBOOK 'Traps on this machine')"),
+    "golden": Kind(55.0, 16.0, 120.0, "scripts/golden_run.py: the preflight census starts seven subprocesses of about "
+                   "2 GB for 1.5-3 minutes (2026-12-23, 03:01: two golden runs 14 s apart took 28 GB); once its process "
+                   "runs, KNOWN_HEAVY counts it"),
     "census": Kind(55.0, 4.0, 120.0, "one preflight census: two CPU subprocesses of about 2 GB"),
     "train": Kind(55.0, 4.0, 180.0, "one CPU training or measurement script"),
     "cell": Kind(55.0, 25.0, 240.0, "a GPU cell of the Binance timed layout grows to about 25 GB in its first 4 minutes "
@@ -100,6 +102,13 @@ KINDS = {
                   "(2026-12-05): start only under 35 GB"),
     "quiet": Kind(55.0, 4.0, 120.0, "a timing window (D-018): while it is held nothing else starts"),
 }
+#: Running commands whose memory comes later than their start (pattern in the command line, GB with the process's
+#: children, why). From its start until its tree holds that much, the difference is reserved. NT-440 (the census picks
+#: its workers from the CPU count, not the memory) is the root cause; a caller that knows its size passes --needs.
+KNOWN_HEAVY = (
+    ("golden_run.py", 16.0, "the preflight census: seven subprocesses of about 2 GB for 1.5-3 minutes (2026-12-23, "
+                            "03:01: two golden runs 14 s apart took 28 GB and C: fell to 5.0 GB)"),
+)
 #: Kinds limited by our own heavy processes (point 6 of the module docstring).
 OURS_KINDS = ("test", "golden", "census", "train")
 #: Kinds that hold a marker while they run (``hold``) and how many may run at once.
@@ -534,11 +543,36 @@ def _decay(expect: float, growth: float, age: float) -> float:
     return max(0.0, float(expect) * (1.0 - max(0.0, age) / float(growth)))
 
 
-def reserve_gb(state: State, holders: list, now: float) -> float:
-    """What recent starts and running holders will still take: each expects ``expect_gb`` and takes it linearly over
-    ``growth_s`` seconds from its start. A start that became a holder is counted once, as the holder."""
+def tree_gb(procs, roots) -> float:
+    """The private memory of ``roots`` and all their descendants (GB)."""
+    t = tree(procs, roots)
+    return sum(p.private_gb for p in procs if p.pid in t)
+
+
+def known_heavy(procs, exclude=()) -> list:
+    """(pid, GB it needs, GB its tree holds now, pattern) of the running commands of :data:`KNOWN_HEAVY`, outside
+    ``exclude``; a match whose parent matches the same pattern is counted with its parent."""
+    by = {p.pid: p for p in procs}
+    out = []
+    for p in procs:
+        if p.pid in exclude or not p.cmdline:
+            continue
+        text = " ".join(map(str, p.cmdline)).replace("\\", "/")
+        for pattern, gb, _why in KNOWN_HEAVY:
+            parent = by.get(p.ppid)
+            if pattern in text and not (parent and parent.cmdline and pattern in " ".join(map(str, parent.cmdline))):
+                out.append((p.pid, gb, tree_gb(procs, [p.pid]), pattern))
+    return out
+
+
+def reserve_gb(state: State, holders: list, now: float, procs=()) -> float:
+    """What recent starts and running holders will still take. A holder that said ``--needs`` will take its
+    ``expect_gb`` with its children: the part its process tree does not hold yet is reserved. Other holders and the
+    starts take ``expect_gb`` linearly over ``growth_s`` seconds from their start. A start that became a holder is
+    counted once, as the holder."""
     held_gos = {h.get("go_t") for h in holders}
-    r = sum(_decay(h.get("expect_gb", 0), h.get("growth_s", 0), now - float(h.get("start", now))) for h in holders)
+    r = sum(max(0.0, float(h.get("expect_gb", 0)) - tree_gb(procs, h.get("pids", []))) if h.get("needs") else
+            _decay(h.get("expect_gb", 0), h.get("growth_s", 0), now - float(h.get("start", now))) for h in holders)
     r += sum(_decay(s.get("expect_gb", 0), s.get("growth_s", 0), now - float(s["t"]))
              for s in state.starts if s.get("t") not in held_gos)
     return r
@@ -632,7 +666,12 @@ def decide(kind: str, reading: Reading | None, state: State, now: float, limits:
     heavy = [x for x in ours if x >= limits.heavy_gb]
     if kind in OURS_KINDS and sum(heavy) >= limits.ours_max_gb:
         why.append(f"our runs hold {sum(heavy):.1f} GB in {len(heavy)} processes (start below {limits.ours_max_gb:g})")
-    load = reading.commit_gb + reserve_gb(state, holders_other, now)
+    load = reading.commit_gb + reserve_gb(state, holders_other, now, reading.procs)
+    held_all = tree(reading.procs, [pid for h in holders for pid in h.get("pids", [])])
+    for pid, gb, has, pattern in known_heavy(reading.procs, exclude=held_all | me):
+        load += max(0.0, gb - has)
+        if kind == "golden" and pattern == "golden_run.py":
+            why.append(f"a golden run is running (pid {pid}, {has:.1f} of its {gb:g} GB so far); run them one at a time")
     top = limits.max_commit_gb
     if top is None:
         top = limits.max_commit_with_cell_gb if (cells and kind in OURS_KINDS) else k.max_commit_gb
@@ -800,14 +839,14 @@ class Gate:
 
     # ---- holders
     def add_holder(self, kind: str, pids, *, label: str = "", expect_gb: float | None = None,
-                   growth_s: float | None = None, go_t: float | None = None) -> Path:
+                   growth_s: float | None = None, go_t: float | None = None, needs: bool = False) -> Path:
         k = KINDS[kind]
         now = self.clock()
         hid = f"{kind}-{os.getpid()}-{int(now * 1000)}"
         path = self.root / "holders" / f"{hid}.json"
         pids = [int(p) for p in pids]
         _write_json(path, {"id": hid, "kind": kind, "pids": pids, "created": {str(p): _created(p) for p in pids},
-                           "start": now, "go_t": go_t, "label": label,
+                           "start": now, "go_t": go_t, "label": label, "needs": bool(needs),
                            "expect_gb": k.expect_gb if expect_gb is None else expect_gb,
                            "growth_s": k.growth_s if growth_s is None else growth_s})
         self.log(f"holder {hid} {label}: pids {pids}")
@@ -860,16 +899,19 @@ class Holder:
 
 @contextlib.contextmanager
 def hold(kind: str = "cell", *, expect_gb: float | None = None, growth_s: float | None = None, label: str = "",
-         timeout: float | None = None, gate: Gate | None = None, pid: int | None = None):
+         timeout: float | None = None, gate: Gate | None = None, pid: int | None = None, needs: float | None = None):
     """Wait for GO as ``kind`` (a GPU cell marks itself as waiting meanwhile), then mark this process (or ``pid``) as
-    a running holder until the block ends. Raises TimeoutError when ``timeout`` passes without GO."""
+    a running holder until the block ends. ``needs`` (GB, with the children): the run's own size, reserved until its
+    process tree holds it (``--needs``). Raises TimeoutError when ``timeout`` passes without GO."""
     gate = gate or Gate()
+    if needs is not None:
+        expect_gb = needs
     v = gate.request(kind, timeout=timeout, label=label, expect_gb=expect_gb, growth_s=growth_s,
                      wait_marker=kind == "cell", self_pids=[os.getpid()])
     if not v.go:
         raise TimeoutError(v.text)
     path = gate.add_holder(kind, [pid or os.getpid()], label=label, expect_gb=expect_gb, growth_s=growth_s,
-                           go_t=getattr(v, "go_t", None))
+                           go_t=getattr(v, "go_t", None), needs=needs is not None)
     h = Holder(gate, path)
     try:
         yield h
@@ -1027,6 +1069,8 @@ def main(argv=None) -> int:
                        help="seconds to wait for GO (start: 540, 0 = one reading; hold and suite: no limit)")
         p.add_argument("--label", default="")
         p.add_argument("--expect-gb", type=float, default=None, help="the memory the run will take (default: the kind's)")
+        p.add_argument("--needs", type=float, default=None, help="GB the run will take with its children (a scenario "
+                       "run that trains: 16); reserved from its start, and with hold until its process tree holds it")
         p.add_argument("--growth-s", type=float, default=None)
         p.add_argument("--spacing", type=float, default=SPACING_S)
         p.add_argument("--ours-max", type=float, default=OURS_MAX_GB)
@@ -1037,6 +1081,10 @@ def main(argv=None) -> int:
         p.add_argument("command", nargs=argparse.REMAINDER)
     a = ap.parse_args(argv)
     gate = Gate(limits=_limits_from(a))
+    if a.needs is not None:
+        a.expect_gb = a.needs
+        if a.cmd == "start":
+            a.growth_s = max(a.growth_s or 0.0, KINDS[a.kind].growth_s, 180.0)
     if a.cmd == "status":
         return _status(gate, a.kind)
     if a.cmd == "start":
@@ -1058,7 +1106,7 @@ def main(argv=None) -> int:
             lock.release()
     try:
         with hold(a.kind, expect_gb=a.expect_gb, growth_s=a.growth_s, label=a.label or " ".join(cmd)[:200],
-                  timeout=a.timeout, gate=gate) as h:
+                  timeout=a.timeout, gate=gate, needs=a.needs) as h:
             proc = subprocess.Popen(cmd)
             h.add_pid(proc.pid)
             return proc.wait()
