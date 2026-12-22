@@ -80,3 +80,16 @@ the epoch served.
 
 11 cells of about 6.5 minutes: about 72 minutes; cap 100. One cell at a time (`../hyp_night_v1/gpu_queue.py`). A cell that
 fails for the machine is re-run once; a failure of the training itself is a finding.
+
+## Amendment 1 (2026-12-23, 02:41, before any cell finished an epoch)
+
+- What happened. Three starts were stopped by the queue's memory guard (commit charge over the limit, C: under 5 GB free):
+  `default_X20_f-9` twice (at 02:02 and 02:14) and `default_X35_f-8` once (at 02:35). None had finished an epoch, so there
+  is no number of any default-network cell yet.
+- Rule. A start that the memory guard stops before the first epoch ends is not an attempt: it does not use up the one
+  re-run of "Budget". A cell stopped after its first epoch, or failed by the machine later, is re-run once, as before.
+- Cause and remedy. Every start also ran the preflight's knob census, a heavy CPU subprocess beside the GPU process. All 11
+  cells share one census key; it was computed once, off the GPU, at 02:38 (no findings) and is read from the cache now. The
+  configuration of the cells is unchanged.
+- The exploratory line "validation AUC by epoch" uses the validation direction loss and balanced accuracy instead: the
+  training log has no validation AUC. The tests and thresholds above are unchanged.
