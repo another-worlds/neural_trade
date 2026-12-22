@@ -80,15 +80,15 @@ def output_names_of(model) -> list:
     return list(names or getattr(model, "output_names", None) or [])
 
 
-def split_model_outputs(model, outputs: Sequence[Any]) -> Tuple[list, Any]:
+def split_model_outputs(model, outputs: Sequence[Any]) -> Tuple[Any, Any]:
     """``(the 3N + 1 predictive outputs, the head's logits or None)`` of ``model``'s outputs (a call's or a
-    ``predict``'s), the head found by its name (``core.unsigned.split_outputs``); a model without the head gives its
-    outputs back unchanged and None."""
-    outs = list(outputs)
+    ``predict``'s), the head found by its name (``core.unsigned.split_outputs``). A model without the head gives
+    ``outputs`` back as the very object it was passed, untouched, and None: the path without the head reads nothing
+    of them (a stand-in model's ``predict`` may return anything)."""
     names = output_names_of(model)
     if output_index(names) is None:
-        return outs, None
-    return split_outputs(names, outs)
+        return outputs, None
+    return split_outputs(names, list(outputs))
 
 
 def state_of(model) -> Optional[UnsignedState]:

@@ -1706,6 +1706,8 @@ LR_BAND_EXCLUDED = frozenset({
 LR_BAND_OLD_VALUES: Dict[str, Any] = {
     "INDICATOR_RATIO_FLOOR": 0.0,            # NT-369: 0 is off, the graph without the ratio floor
     "WINDOW_NORMALIZER": "window_relative",  # the default normaliser; NT-107 added the window_sigma choice beside it
+    "UNSIGNED_TARGETS": [],                  # NT-320: empty is off, no unsigned head (the network as it was)
+    "LAMBDA_UNSIGNED": 1.0,                  # NT-320: its default; it weighs a term that exists only with the head
 }
 
 

@@ -200,17 +200,12 @@ def fit_unsigned_baseline(Z, labels, events: Sequence[str], *, C: float = BASELI
 
 # ---------------------------------------------------------------------- scores
 def auc(score, label) -> float:
-    """The AUC of ``score`` for ``label`` 1 against 0 (mid-ranks for ties, as ``sklearn.metrics.roc_auc_score``); NaN
-    when a class is empty."""
-    from scipy.stats import rankdata
+    """The AUC of ``score`` for ``label`` 1 against 0, by the project's one AUC (``metrics.statistics.auc_score``: ties
+    count one half); NaN when a class is empty."""
+    from neural_trade.metrics.statistics import auc_score
 
-    s = np.asarray(score, dtype=np.float64).reshape(-1)
-    y = np.asarray(label, dtype=np.float64).reshape(-1) > 0.5
-    n1, n0 = int(y.sum()), int((~y).sum())
-    if not n1 or not n0:
-        return float("nan")
-    ranks = rankdata(s)
-    return float((ranks[y].sum() - n1 * (n1 + 1) / 2.0) / (n1 * n0))
+    y = (np.asarray(label, dtype=np.float64).reshape(-1) > 0.5).astype(np.float64)
+    return auc_score(y, np.asarray(score, dtype=np.float64).reshape(-1))
 
 
 def auc_se(a: float, n_pos: float, n_neg: float) -> float:
