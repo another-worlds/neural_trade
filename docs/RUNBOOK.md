@@ -102,7 +102,8 @@ Commands are for Git Bash (POSIX syntax: `VAR=value cmd`, `$(pwd)`); PowerShell 
 - **Reading a run without auth:** the run's web page `https://github.com/another-worlds/neural_trade/actions/runs/<run id>`
   lists every annotation with its whole message (no API request); the annotations call below gives the same per job:
   - a red shard: one `::error` per failed test or collection error with its module path (`file=`), at most 10 per
-    step; with more, the 10th lists the rest. Every failed id is also in the job summary on the run page;
+    step; with more, the 10th lists the rest (proven in run 51175136683). Every failed id is also in the job summary,
+    which the page served without sign-in does not include;
   - every shard, green or red: the notices "slowest tests (shard k/5)" (25 tests) and "seconds per test file
     (shard k/5)" (split into parts under 4 KB);
   - the `coverage` job: the notice "coverage per package" (the gate table and the total). A red `coverage` job
