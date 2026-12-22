@@ -1,5 +1,6 @@
 """Tests T1-T4 of deep_history_s1 on the 14 Binance blocks, with the project's metrics: AUC on moves beyond 5 bps; CRPSS in dollars, one
-sigma scale per horizon fitted on the block's calibration days, the constant from its training days (seriesnet_s1/run_s1.py).
+sigma scale per horizon fitted on the block's calibration days, the constant from its training days (seriesnet_s1/run_s1.py). The default
+network appears twice: ``net`` as served, ``net_k`` with the same one scale per horizon (seriesnet_s1/net_scale.py). T2 is judged on ``net_k``.
 python transfer_report.py -> out/transfer.json; blocks without a finished job are skipped."""
 import json
 import sys
@@ -16,6 +17,7 @@ RUN = Path("D:/Разобрать/nt/nt_hyp_data/deep/runs/transfer")
 CSV = "D:/Разобрать/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv"
 F = json.load(open(HERE.parent / "seriesnet_s1/folds.json", encoding="utf-8"))
 OLD = {t: json.load(open(HERE.parent / f"seriesnet_s1/out/{t.lower()}1.json", encoding="utf-8")) for t in "AB"}
+SCALED = json.load(open(HERE.parent / "seriesnet_s1/out/net_scale.json", encoding="utf-8"))
 done = {json.loads(ln)["key"] for ln in open(RUN / "done.jsonl", encoding="utf-8")}
 mk = Market(CSV)
 M0 = int(np.load("D:/Разобрать/nt/nt_hyp_data/deep/binance/minute.npy", mmap_mode="r")[0])
@@ -82,10 +84,11 @@ if __name__ == "__main__":
             old = OLD[t][f]["res"]
             r["dir"].update({k: dict(auc=old["dir"][k]) for k in ("net", "logit", "L60") if k in old["dir"]})
             r["var"].update({k: dict(crpss=old["var"][k]) for k in ("net", "har_cal", "V120", "y") if k in old["var"]})
+            r["var"]["net_k"] = dict(crpss=np.mean([s["fit"] for s in SCALED[tag].values()], 0).tolist())
             res[tag] = r
 
     def table(tower, key, pick):
-        arms = [a for a in ("net", "logit", "L60", "har_cal", "V120", "y", "lin", "untuned", "tuned", "scratch") if any(r[tower].get(a) for r in res.values())]
+        arms = [a for a in ("net", "net_k", "logit", "L60", "har_cal", "V120", "y", "lin", "untuned", "tuned", "scratch") if any(r[tower].get(a) for r in res.values())]
         for a in arms:
             v = [pick(r[tower][a][key]) for r in res.values() if r[tower].get(a)]
             print(f"  {tower} {a:9s} {key} {np.mean(v):.4f} over {len(v)} blocks" + (f", mean of the seeds' outputs {np.mean([pick(r[tower][a]['ens']) for r in res.values() if r[tower].get(a)]):.4f}" if "ens" in (next(iter(res.values()))[tower].get(a) or {}) else ""))
@@ -93,10 +96,11 @@ if __name__ == "__main__":
     table("dir", "auc", np.mean)
     table("var", "crpss", lambda v: v[1])
     out = dict(blocks=res, tests={})
-    for name, tower, a, b, key, pick, eff in (("T1", "dir", "tuned", "net", "auc", np.mean, .010), ("T2", "var", "tuned", "net", "crpss", lambda v: v[1], .010),
+    for name, tower, a, b, key, pick, eff in (("T1", "dir", "tuned", "net", "auc", np.mean, .010), ("T2", "var", "tuned", "net_k", "crpss", lambda v: v[1], .010),
+                                              ("tuned - network as served, size", "var", "tuned", "net", "crpss", lambda v: v[1], .010),
                                               ("T3", "dir", "tuned", "scratch", "auc", np.mean, .005), ("T4", "var", "tuned", "scratch", "crpss", lambda v: v[1], .005),
                                               ("tuned - untuned, direction", "dir", "tuned", "untuned", "auc", np.mean, 0.), ("tuned - untuned, size", "var", "tuned", "untuned", "crpss", lambda v: v[1], 0.),
-                                              ("untuned - net, direction", "dir", "untuned", "net", "auc", np.mean, .010), ("untuned - net, size", "var", "untuned", "net", "crpss", lambda v: v[1], .010),
+                                              ("untuned - net, direction", "dir", "untuned", "net", "auc", np.mean, .010), ("untuned - net_k, size", "var", "untuned", "net_k", "crpss", lambda v: v[1], .010),
                                               ("untuned - lin, direction", "dir", "untuned", "lin", "auc", np.mean, .005), ("untuned - lin, size", "var", "untuned", "lin", "crpss", lambda v: v[1], .005),
                                               ("tuned - logit, direction", "dir", "tuned", "logit", "auc", np.mean, 0.), ("tuned - HAR, size", "var", "tuned", "har_cal", "crpss", lambda v: v[1], 0.)):
         d = [pick(r[tower][a][key]) - pick(r[tower][b][key]) for r in res.values() if r[tower].get(a) and r[tower].get(b)]

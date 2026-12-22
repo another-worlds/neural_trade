@@ -11,8 +11,9 @@ the amount of data? Here a network sees every minute since 2017, on three scales
 ## Data
 
 Bitstamp BTC/USD minutes to 2025-07-20 (the protected part is cut off), clock converted to UTC. The Binance file
-2025-10 to 2026-09 for the transfer, on the 14 OOS blocks that funnel_night_v1 already scored (sets A and B). The never-scored
-blocks are not read.
+2025-10 to 2026-09 for the transfer, on the 14 OOS blocks that funnel_night_v1 already scored (sets A and B). The five never-scored
+blocks are not scored here either. As in the project's own cells, parts of them lie inside other folds' training, validation and
+calibration blocks (wording corrected 03:54; the first version said "are not read").
 
 ## Network (`deep.py`)
 
@@ -89,3 +90,9 @@ a month is against a Gaussian with that month's own standard deviation, so both 
 The plan as committed kept predictions on the OOS blocks only. T2 and T4 fit one sigma scale per horizon on each block's own calibration
 days, as the default network and seriesnet_s1 do, so every transfer job now also predicts those days (every 5th minute). Nothing
 else changed. The tests are computed by `transfer_report.py`, written before any transfer job ran.
+
+## Transfer, the same scale for the network (added 03:54, before the first transfer job)
+
+The default network's stored CRPSS is "as served", without the one sigma scale per horizon that every other size model here gets.
+`seriesnet_s1/net_scale.py` found that this scale alone is worth +0.008 to it. So T2 is judged against the network WITH the scale (`net_k`);
+the difference to the network as served is shown beside it. This makes T2 harder, not easier.
