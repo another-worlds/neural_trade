@@ -191,11 +191,13 @@ class DataProcessor:
         self._plan = self._lo = None
         self._context = None
         self._unsigned = None   # NT-320: the unsigned labels of the same sequences (UNSIGNED_TARGETS only)
+        self._anchors = None    # NT-320: the sequences' anchors (with the bar frame), for labels computed later
         if df is not None:
             plan = make_plan(self.config, df)
             lo, hi = plan.read(plan.fold(int(getattr(self.config, "FOLD_INDEX", -1))))
             self._plan, self._lo = plan, lo
             anchors, n_total, dropped = plan.anchors[lo:hi], plan.n_total, 0
+            self._anchors = anchors
             X_seq, y_seq, last_close_seq, extended_trends = make_sequences_with_extended_trends(
                 self.config, close_values, self.config.LOOKBACK, anchors=anchors
             )

@@ -10,8 +10,10 @@ scikit-learn's ``LogisticRegression(C=1)`` penalty. That penalty, ``C sum(log lo
 
 the intercept unpenalised, which :func:`fit_logistic_l2` solves by Newton's method in float64 (the twin of
 ``models.layers.direction_skip.fit_l2_logistic``, kept free of TensorFlow so that the scorer and the CPU checks can use
-it). A (horizon, event) with fewer than :data:`MIN_PER_CLASS` training labels of either class is not fitted: its
-coefficients and intercept are 0 (``fitted`` False), as the direction skip does.
+it). A (horizon, event) with fewer than :data:`MIN_PER_CLASS` training labels of either class has its features not
+fitted (``fitted`` False): its coefficients are 0 and its intercept is the logit of the event's training rate (add-half
+smoothed), the intercept-only logistic, so the head still starts at the baseline and the baseline is a constant (AUC
+0.5); without any labelled row the intercept is 0 too.
 
 The head (``models.unsigned_head``) reads the seven ``Config.VARIANCE_CONTEXT`` features as the network sees them
 (``data.variance_context``: standardised with the training block's statistics, a missing value at the training mean),
@@ -34,7 +36,7 @@ from __future__ import annotations
 import logging
 import math
 from dataclasses import dataclass
-from typing import Any, Dict, Mapping, Sequence, Tuple
+from typing import Any, Dict, Mapping, Optional, Sequence, Tuple
 
 import numpy as np
 
@@ -180,8 +182,13 @@ def fit_unsigned_baseline(Z, labels, events: Sequence[str], *, C: float = BASELI
             y = lab[use, i, e]
             n[i, e], n_pos[i, e] = int(use.sum()), int(y.sum())
             if min(n_pos[i, e], n[i, e] - n_pos[i, e]) < MIN_PER_CLASS:
-                logger.warning("UNSIGNED_TARGETS: %s %s has %d positive and %d negative training labels; no fit, the "
-                               "skip starts at 0", keys[i], events[e], n_pos[i, e], n[i, e] - n_pos[i, e])
+                # too few of a class to fit the features: the intercept-only logistic, the event's training rate
+                # (add-half smoothed, so a class with no row still gives a finite logit; 0 without any labelled row)
+                if n[i, e]:
+                    intercept[i, e] = math.log((n_pos[i, e] + 0.5) / (n[i, e] - n_pos[i, e] + 0.5))
+                logger.warning("UNSIGNED_TARGETS: %s %s has %d positive and %d negative training labels; the features "
+                               "are not fitted, the baseline is the event's training rate", keys[i], events[e],
+                               n_pos[i, e], n[i, e] - n_pos[i, e])
             else:
                 w, b = fit_logistic_l2(Z[use], y, l2_of_c(n[i, e], C))
                 coef[i, :, e], intercept[i, e], fitted[i, e] = w, b, True
@@ -275,6 +282,59 @@ SCORE_KEYS = ("n", "n_eff", "rate", "auc", "auc_se", "bce", "brier", "baseline_a
               "baseline_bce", "baseline_brier", "auc_diff", "bce_diff", "brier_diff", "n_nonfinite")
 
 
+# ---------------------------------------------------------------------- the report's block
+#: the arrays of one block (``training.unsigned.block_outputs``) a PredictionFrame carries in ``meta["unsigned"]``,
+#: each ``[n, N, E]``, and their names in a stored frame's ``.npz`` (``evaluation.frame``)
+BLOCK_ARRAYS = ("prob", "baseline_prob", "label")
+
+
+def report_block(unsigned: Mapping[str, Any], horizon_steps: Sequence[int]) -> Dict[str, Any]:
+    """The report's ``unsigned`` section of a frame's ``meta["unsigned"]`` (``events`` and :data:`BLOCK_ARRAYS`):
+    ``{"events": [...], "horizons": score_unsigned(...)}``."""
+    events = [str(e) for e in unsigned["events"]]
+    return {"events": events,
+            "horizons": score_unsigned(unsigned["prob"], unsigned["label"], events, horizon_steps,
+                                       baseline_prob=unsigned.get("baseline_prob"))}
+
+
+def flat_scores(section: Optional[Mapping[str, Any]]) -> Dict[str, float]:
+    """``{"<h>/unsigned/<event>/<key>": value}`` of a report's ``unsigned`` section (the keys of
+    :data:`SCORE_KEYS`), for ``EvalReport.flat`` and so ``result.json``'s scores; {} without one."""
+    out: Dict[str, float] = {}
+    for h, per_event in ((section or {}).get("horizons") or {}).items():
+        for event, row in per_event.items():
+            for k in SCORE_KEYS:
+                if k in row:
+                    out[f"{h}/unsigned/{event}/{k}"] = row[k]
+    return out
+
+
+def markdown(section: Optional[Mapping[str, Any]], horizon_steps: Sequence[int] = ()) -> list:
+    """The report's markdown lines for its ``unsigned`` section ([] without one)."""
+    if not section:
+        return []
+
+    def f(v, nd=4):
+        return "n/a" if v is None or not np.isfinite(v) else f"{v:+.{nd}f}" if nd < 0 else f"{v:.{nd}f}"
+
+    steps = list(horizon_steps)
+    L = ["## Unsigned events (NT-320): will the move be big, in either direction", "",
+         "The head's probability against the HAR logistic it started from (the baseline), on the same rows. A positive "
+         "AUC difference and a negative BCE or Brier difference favour the head. Consecutive bars share most of their "
+         "label window: the AUC's standard error uses n_eff = n // bars ahead. One block's differences are an input to "
+         "a verdict over folds, not a verdict.", "",
+         "| horizon | event | rate | AUC (se) | baseline AUC | AUC diff | BCE | baseline BCE | Brier | baseline Brier "
+         "| n (n_eff) |", "|---|---|---|---|---|---|---|---|---|---|---|"]
+    for i, (h, per_event) in enumerate((section.get("horizons") or {}).items()):
+        label = f"{h} ({steps[i]} bars)" if i < len(steps) else h
+        for event, r in per_event.items():
+            L.append(f"| {label} | {event} | {f(r.get('rate'), 3)} | {f(r.get('auc'))} ({f(r.get('auc_se'))}) | "
+                     f"{f(r.get('baseline_auc'))} | {f(r.get('auc_diff'), -4)} | {f(r.get('bce'))} | "
+                     f"{f(r.get('baseline_bce'))} | {f(r.get('brier'))} | {f(r.get('baseline_brier'))} | "
+                     f"{r.get('n')} ({r.get('n_eff')}) |")
+    return L + [""]
+
+
 # ---------------------------------------------------------------------- the reference features
 def harx_features(close, timestamps) -> np.ndarray:
     """``[n_bars, 7]`` float64: acc_recheck_v1 ``unsigned.py``'s ``HARX`` (for the check of NT-320 criterion 2 only):
@@ -302,6 +362,6 @@ def harx_features(close, timestamps) -> np.ndarray:
                               (ts.dt.dayofweek.to_numpy() >= 5).astype(float)])
 
 
-__all__ = ["BASELINE_C", "MIN_PER_CLASS", "SCORE_KEYS", "UnsignedBaseline", "auc", "auc_se", "bce", "brier",
-           "fit_logistic_l2", "fit_unsigned_baseline", "harx_features", "l2_of_c", "mean_bce_of_logits",
-           "score_unsigned", "sigmoid"]
+__all__ = ["BASELINE_C", "BLOCK_ARRAYS", "MIN_PER_CLASS", "SCORE_KEYS", "UnsignedBaseline", "auc", "auc_se", "bce",
+           "brier", "fit_logistic_l2", "fit_unsigned_baseline", "flat_scores", "harx_features", "l2_of_c", "markdown",
+           "mean_bce_of_logits", "report_block", "score_unsigned", "sigmoid"]

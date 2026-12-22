@@ -8,7 +8,7 @@ outputs it always had. For horizon ``h`` and event ``e`` the logit is
 
 - ``c`` ``[B, 7]``: the variance-context features of the decision bar (``Config.VARIANCE_CONTEXT``, NT-306), the layer
   ``variance_context``: standardised on the training block, the same values the variance heads read;
-- ``A_h`` ``[7, E]`` and ``a_h`` ``[E]``: the linear skip ``unsigned_<h>_skip``, set before the first step to the
+- ``A_h`` ``[7, E]`` and ``a_h`` ``[E]``: the linear skip ``unsigned_<h>_linear``, set before the first step to the
   coefficients of the HAR logistic fitted on the training block (``training.unsigned.fit_unsigned_head``,
   ``evaluation.unsigned.fit_unsigned_baseline``);
 - ``t_h``: the horizon's tower (the 16 units every head of that horizon reads) and ``D_h`` the bias-free deep kernel
@@ -39,7 +39,9 @@ CONTEXT_LAYER = "variance_context"
 
 
 def skip_layer_name(h: str) -> str:
-    return f"unsigned_{h}_skip"
+    """The linear skip's layer. Not ``*_skip``: the maths preflight finds the direction skip's variables by the
+    marker ``_skip/`` (``training/preflight_maths.FAMILY_MARKERS``); the direction term reaches no variable here."""
+    return f"unsigned_{h}_linear"
 
 
 def deep_layer_name(h: str) -> str:

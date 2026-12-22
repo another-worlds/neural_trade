@@ -61,6 +61,10 @@ class ArtifactBundle:
             "var_scale": _var_scale(result.predictions_cal),
             "weighted_direction_quantiles": _direction_quantiles(result),
         }
+        unsigned = getattr(result, "unsigned", None)
+        if unsigned:   # NT-320: the unsigned head's events and its HAR logistic baseline (evaluation.unsigned)
+            meta["unsigned"] = {"events": list(unsigned["events"]), "horizon_steps": list(unsigned["horizon_steps"]),
+                                "baseline": unsigned["baseline"]}
         bundle = cls(result.config, scale, mean, normalizer, calibration_pipeline=result.calibration_pipeline,
                      meta=meta)
         bundle._model = result.model
