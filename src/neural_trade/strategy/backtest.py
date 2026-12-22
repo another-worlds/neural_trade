@@ -9,8 +9,8 @@ Per bar t the engine
    open, not at the stop);
 2. intrabar: checks stop-loss and take-profit against the bar's LOW/HIGH (the notebooks only saw
    closes); when both are touched in one bar the stop is assumed first (``sl_first``);
-3. at the close: a position held ``max_hold`` bars or flagged by ``exit_signal`` gets a pending
-   exit; a flat book asks ``decide`` for a pending entry; equity is marked to the close.
+3. at the close: a position held its holding time (the order's ``max_hold``, capped by
+   ``BacktestConfig.max_hold`` when that is set) or flagged by ``exit_signal`` gets a pending exit; a flat book asks ``decide`` for a pending entry; equity is marked to the close.
 
 Costs per side, on the mid notional: fee ``fee_bps`` + ``half_spread_bps`` + ``slippage_bps``
 (0 by default, D-044: no trading costs assumed; set them explicitly to backtest at a cost). Fills
@@ -31,6 +31,7 @@ Same timing, same cost fields, no stops. Its random baseline is a circular-shift
 """
 from __future__ import annotations
 
+import dataclasses
 import math
 from dataclasses import asdict, dataclass, field
 from typing import Any, Callable, ClassVar, Dict, List, Optional, Sequence
@@ -45,6 +46,9 @@ from neural_trade.strategy.strategies import ExposureStrategy, RandomSignal, Str
 from neural_trade.strategy.trades import Order, Trade
 
 
+DEFAULT_MAX_HOLD = 30       # bars an order without its own max_hold is held when no cap is set (before NT-146: the config's)
+
+
 @dataclass
 class BacktestConfig:
     fill: str = "next_open"
@@ -53,7 +57,10 @@ class BacktestConfig:
     slippage_bps: float = 0.0
     tp_sl_on: str = "high_low"          # or "close"
     same_bar_tiebreak: str = "sl_first"  # or "tp_first"
-    max_hold: int = 30
+    # A cap on every order's holding time in bars (NT-146): None (the default) leaves each strategy its own
+    # ``Order.max_hold``; a number caps it, min(order, cap). An order without a holding time is held
+    # ``DEFAULT_MAX_HOLD`` bars, or the cap when that is set.
+    max_hold: Optional[int] = None
     mark_to_market_at_end: bool = True
     initial_equity: float = 10_000.0
     bar_minutes: float = 1.0
@@ -66,6 +73,34 @@ class BacktestConfig:
             raise ValueError(f"tp_sl_on must be 'high_low' or 'close', got {self.tp_sl_on!r}")
         if self.same_bar_tiebreak not in ("sl_first", "tp_first"):
             raise ValueError(f"same_bar_tiebreak must be 'sl_first' or 'tp_first', got {self.same_bar_tiebreak!r}")
+        if self.max_hold is not None:
+            if isinstance(self.max_hold, bool) or int(self.max_hold) != self.max_hold or self.max_hold < 1:
+                raise ValueError(f"max_hold must be None (no cap) or a whole number of bars >= 1, got {self.max_hold!r}")
+            self.max_hold = int(self.max_hold)
+
+    def holding_bars(self, order_max_hold: Optional[int]) -> int:
+        """The bars an order is held at most: the order's own ``max_hold`` (``DEFAULT_MAX_HOLD`` when it has
+        none), capped by ``max_hold`` when that is set."""
+        own = int(order_max_hold) if order_max_hold is not None else None
+        if self.max_hold is None:
+            return own if own is not None else DEFAULT_MAX_HOLD
+        return self.max_hold if own is None else min(own, self.max_hold)
+
+    @classmethod
+    def from_record(cls, record: Dict[str, Any]) -> "BacktestConfig":
+        """The config a stored result records (``BacktestResult.to_dict()["config"]``). A record written before
+        NT-146 has no ``max_hold_caps`` flag: its ``max_hold`` was only the fallback for orders without a
+        holding time (every shipped strategy sets one), never a cap, so it is read as None (no cap)."""
+        known = {f.name for f in dataclasses.fields(cls)}
+        values = {k: v for k, v in dict(record).items() if k in known}
+        if not record.get("max_hold_caps", False):
+            values["max_hold"] = None
+        return cls(**values)
+
+    def record(self) -> Dict[str, Any]:
+        """This config as a stored result records it (``from_record`` reads it back): the fields, and
+        ``max_hold_caps`` = True, which marks ``max_hold`` as a cap (NT-146)."""
+        return {**asdict(self), "max_hold_caps": True}
 
     @property
     def slip_rate(self) -> float:
@@ -234,7 +269,7 @@ class BacktestResult:
 
     def to_dict(self) -> Dict[str, Any]:
         return {"strategy": self.strategy, "summary": self.summary, "baselines": self.baselines,
-                "config": asdict(self.config)}
+                "config": self.config.record()}
 
 
 def _level(value, is_offset, base):
@@ -303,7 +338,7 @@ def run_backtest(signals: SignalFrame, bars: Bars, strategy: Strategy,
                 fees_paid += entry_fee
                 pos = _Position(sign, qty, o, o * (1 + sign * slip), t,
                                 _level(order.tp, order.tp_is_offset, o), _level(order.sl, order.tp_is_offset, o),
-                                int(order.max_hold if order.max_hold is not None else cfg.max_hold),
+                                cfg.holding_bars(order.max_hold),
                                 order, costs, entry_fee, frac * gross_cash / o)
         pending_entry = None
         # 2. intrabar stop-loss / take-profit

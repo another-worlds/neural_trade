@@ -3,15 +3,19 @@ strategy is the same decisions at zero cost; ``BacktestConfig.max_hold`` caps ev
 take-profit fills follow the bar's price order, and close-mode exits fill at the next open."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from pathlib import Path
 from typing import ClassVar, Dict, Optional
 
 import numpy as np
 import pytest
 
 from neural_trade.evaluation.frame import HORIZONS, PredictionFrame
-from neural_trade.strategy import (BacktestConfig, Bars, Order, SignalFrame, Strategy, build_strategy, run_backtest,
-                                   var_scale_from)
+from neural_trade.strategy import (BacktestConfig, Bars, Order, SignalFrame, Strategy, backtest, build_strategy,
+                                   from_file, run_backtest, var_scale_from)
+from neural_trade.strategy.backtest import DEFAULT_MAX_HOLD
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def _frame(n=600, seed=0):
@@ -94,3 +98,90 @@ def test_the_dashboard_counts_the_costs_paid_in_its_view(name):
     assert _costs_paid(res, 0, n) == pytest.approx(res.summary["costs_paid"], rel=1e-12)
     assert _costs_paid(res, 0, n // 2) + _costs_paid(res, n // 2, n) == pytest.approx(res.summary["costs_paid"], rel=1e-12)
     assert 0 < _costs_paid(res, 0, n // 2) < res.summary["costs_paid"]
+
+
+# ------------------------------------------------------------------ NT-146: the holding cap
+def test_a_config_max_hold_caps_every_order():
+    f, bars = _frame(900, seed=6)
+    vs = var_scale_from(f)
+    s = SignalFrame.build(f, vs)
+    for name in ("calibrated_quantile", "enhanced_multi_horizon", "ta_ma_cross", "buy_and_hold", "edge_over_cost"):
+        res = run_backtest(s, bars, _built(name, f, vs), BacktestConfig(max_hold=2))
+        assert res.trades, name
+        assert all(t.bars_held <= 2 for t in res.trades if t.exit_reason != "EOW"), name
+        assert any(t.exit_reason == "TIME" and t.bars_held == 2 for t in res.trades), name
+
+
+def test_no_cap_by_default_and_orders_without_a_holding_time_keep_30_bars():
+    assert BacktestConfig().max_hold is None and DEFAULT_MAX_HOLD == 30
+    bars = Bars.from_close(np.linspace(100.0, 101.0, 80))
+    plain = run_backtest(_signals(80), bars, Scripted(orders={0: Order("LONG")}))
+    assert plain.trades[0].bars_held == 30 and plain.trades[0].exit_reason == "TIME"
+    capped = run_backtest(_signals(80), bars, Scripted(orders={0: Order("LONG")}), BacktestConfig(max_hold=7))
+    assert capped.trades[0].bars_held == 7
+    longer = run_backtest(_signals(80), bars, Scripted(orders={0: Order("LONG", max_hold=50)}), BacktestConfig(max_hold=60))
+    assert longer.trades[0].bars_held == 50                     # the cap is min(order, cap)
+
+
+@pytest.mark.parametrize("bad", [0, -1, 2.5, True])
+def test_max_hold_must_be_none_or_a_positive_whole_number(bad):
+    with pytest.raises(ValueError, match="max_hold"):
+        BacktestConfig(max_hold=bad)
+
+
+def test_shipped_strategy_files_give_the_same_results_as_without_a_cap():
+    # every shipped strategy file and study spec under configs/ with a backtest max_hold: the cap it sets
+    # never binds on the strategy it names (NT-146), so its results equal the uncapped run
+    f, bars = _frame(900, seed=7)
+    vs = var_scale_from(f)
+    s = SignalFrame.build(f, vs)
+    files = sorted((ROOT / "configs" / "strategies").glob("*.yaml"))
+    assert files
+    for path in files:
+        strat, cfg = from_file(path)
+        a = run_backtest(s, bars, strat, cfg)
+        b = run_backtest(s, bars, strat, replace(cfg, max_hold=None))
+        assert np.array_equal(a.equity, b.equity) and a.trades == b.trades, path.name
+        assert repr(a.summary) == repr(b.summary), path.name
+
+
+def _backtest_max_holds(node, where=""):
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if k == "backtest" and isinstance(v, dict) and "max_hold" in v:
+                yield where
+            yield from _backtest_max_holds(v, f"{where}/{k}")
+    elif isinstance(node, list):
+        for i, v in enumerate(node):
+            yield from _backtest_max_holds(v, f"{where}[{i}]")
+
+
+def test_no_study_or_scenario_spec_sets_a_backtest_max_hold():
+    # outside configs/strategies (tested above), a spec's backtest.max_hold would now cap: none sets one
+    import yaml
+
+    found = []
+    for path in sorted((ROOT / "configs").rglob("*.yaml")):
+        if path.parent.name == "strategies":
+            continue
+        try:
+            doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+        except yaml.YAMLError:
+            continue
+        found += [f"{path.relative_to(ROOT)}{w}" for w in _backtest_max_holds(doc)]
+    assert found == []
+
+
+def test_a_stored_result_from_before_the_cap_does_not_start_capping():
+    # a stored result written before NT-146 records max_hold: 30 as the fallback, never a cap
+    old = {"fill": "next_open", "fee_bps": 0.0, "half_spread_bps": 0.0, "slippage_bps": 0.0, "tp_sl_on": "high_low",
+           "same_bar_tiebreak": "sl_first", "max_hold": 30, "mark_to_market_at_end": True, "initial_equity": 10_000.0,
+           "bar_minutes": 1.0, "random_seeds": 100}
+    assert BacktestConfig.from_record(old).max_hold is None
+    new = BacktestConfig(max_hold=12, fee_bps=3.0)
+    rec = new.record()
+    assert rec["max_hold_caps"] is True and BacktestConfig.from_record(rec) == new
+    assert BacktestConfig.from_record(BacktestConfig().record()) == BacktestConfig()
+    f, bars = _frame(300, seed=8)
+    res = backtest(SignalFrame.build(f, 1.0), bars, build_strategy("buy_and_hold"), BacktestConfig(random_seeds=2))
+    assert res.to_dict()["config"]["max_hold_caps"] is True

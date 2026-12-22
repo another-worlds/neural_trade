@@ -170,8 +170,11 @@ To add a component (a metric, a loss, an indicator family, a strategy), register
 `neural_trade.strategy` places orders at a bar's close and fills them at the next bar's open. Fee,
 half-spread and slippage are `BacktestConfig` fields that **default to 0 bps** (D-044); set them explicitly to
 backtest at a cost. Take-profit and stop-loss are checked against each bar's high and low (the stop fills
-first if both are hit in one bar, and a gap through the stop fills at the open). Trades are capped at 30
-bars and any open position is marked to market at the end. Every result carries three baselines:
+first if both are hit in one bar, and a gap through the stop fills at the open). Each strategy holds a position at
+most its own `max_hold` bars (calibrated_quantile 15, edge_over_cost 20, enhanced_multi_horizon, liberal and
+threshold_spike 30, gated_ta 60, the TA rules 1,440, buy-and-hold and vol_regime_long without a limit);
+`BacktestConfig.max_hold`, unset by default, caps every order at that many bars. Any open position is marked to
+market at the end. Every result carries three baselines:
 buy-and-hold, always-flat, and random entries at the same trade frequency, holding time and mean position
 size. `assert_no_lookahead` perturbs everything after bar *t* and checks that nothing up to *t* changes; the
 tests run it on every registered strategy and on deliberately leaky ones.

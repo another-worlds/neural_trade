@@ -1,0 +1,579 @@
+# reference_backtests.py compare base (d6293aee) vs NT-081 (5dc1576e); tensorflow stubbed (notf.py)
+compared 684 cases (15 registered strategies); new summary keys after: []
+groups with a difference: 25 of 225  (group = source kind | strategy | cost | mode)
+  bin|net_edge_kelly|c10|hl  (2 cases)
+      baselines.random_same_freq.random_mean_gross_return: 2 cases, max |diff| 0.000543
+      baselines.random_same_freq.random_mean_sharpe_net: 2 cases, max |diff| 0.0335
+      baselines.random_same_freq.random_mean_total_return: 2 cases, max |diff| 0.000526
+      baselines.random_same_freq.random_p05_total_return: 2 cases, max |diff| 0.000357
+      baselines.random_same_freq.random_p95_total_return: 2 cases, max |diff| 0.000346
+      decisions: 2 cases, max change of the count 72
+      equity: 2 cases, max |diff| 3.75
+      equity_gross: 2 cases, max |diff| 0.889
+      position: 2 cases, max |diff| 0.00182
+      summary.avg_hold_bars: 2 cases, max |diff| 10.8
+      summary.breakeven_cost_bps: 2 cases, max |diff| 0.00755
+      summary.cost_drag: 2 cases, max |diff| 0.000327
+      summary.costs_paid: 2 cases, max |diff| 3.27
+      summary.fees_paid: 2 cases, max |diff| 3.27
+      summary.gross_edge_per_trade_bps: 2 cases, max |diff| 0.00755
+      summary.gross_pnl: 2 cases, max |diff| 0.75
+      summary.max_drawdown: 2 cases, max |diff| 0.000364
+      summary.mean_abs_exposure: 2 cases, max |diff| 0.000896
+      summary.n_rebalances: 2 cases, max |diff| 72
+      summary.n_trades: 2 cases, max |diff| 72
+      summary.net_pnl: 2 cases, max |diff| 3.75
+      summary.sharpe_gross: 2 cases, max |diff| 0.0103
+      summary.sharpe_net: 2 cases, max |diff| 0.0156
+      summary.sortino: 2 cases, max |diff| 0.0177
+      summary.total_return: 2 cases, max |diff| 0.000375
+      summary.traded_notional: 2 cases, max |diff| 3.27e+03
+      summary.turnover: 2 cases, max |diff| 0.327
+      target_path: 2 cases, max |diff| 2.22e-16
+      targets: 2 cases, max change of the count 0
+  bin|net_edge_kelly|c13|hl  (2 cases)
+      baselines.random_same_freq.random_mean_gross_return: 2 cases, max |diff| 0.000544
+      baselines.random_same_freq.random_mean_sharpe_net: 2 cases, max |diff| 0.0269
+      baselines.random_same_freq.random_mean_total_return: 2 cases, max |diff| 0.000642
+      baselines.random_same_freq.random_p05_total_return: 2 cases, max |diff| 0.000561
+      baselines.random_same_freq.random_p95_total_return: 2 cases, max |diff| 0.000513
+      decisions: 2 cases, max change of the count 78
+      equity: 2 cases, max |diff| 5.65
+      equity_gross: 2 cases, max |diff| 1.08
+      position: 2 cases, max |diff| 0.00236
+      summary.avg_hold_bars: 2 cases, max |diff| 12
+      summary.breakeven_cost_bps: 2 cases, max |diff| 0.00951
+      summary.cost_drag: 2 cases, max |diff| 0.000507
+      summary.costs_paid: 2 cases, max |diff| 5.07
+      summary.fees_paid: 2 cases, max |diff| 3.9
+      summary.gross_edge_per_trade_bps: 2 cases, max |diff| 0.00951
+      summary.gross_pnl: 2 cases, max |diff| 0.915
+      summary.max_drawdown: 2 cases, max |diff| 0.000542
+      summary.mean_abs_exposure: 2 cases, max |diff| 0.00119
+      summary.n_rebalances: 2 cases, max |diff| 78
+      summary.n_trades: 2 cases, max |diff| 78
+      summary.net_pnl: 2 cases, max |diff| 5.63
+      summary.sharpe_gross: 2 cases, max |diff| 0.0127
+      summary.sharpe_net: 2 cases, max |diff| 0.0198
+      summary.sortino: 2 cases, max |diff| 0.0194
+      summary.total_return: 2 cases, max |diff| 0.000563
+      summary.traded_notional: 2 cases, max |diff| 3.9e+03
+      summary.turnover: 2 cases, max |diff| 0.39
+      target_path: 2 cases, max |diff| 2.22e-16
+      targets: 2 cases, max change of the count 0
+  bin|vol_target|c0|hl  (2 cases)
+      baselines.random_same_freq.random_mean_sharpe_net: 2 cases, max |diff| 1.78e-15
+  bin|vol_target|c10|hl  (2 cases)
+      baselines.random_same_freq.random_mean_gross_return: 2 cases, max |diff| 6.14e-06
+      baselines.random_same_freq.random_mean_sharpe_net: 2 cases, max |diff| 0.000593
+      baselines.random_same_freq.random_mean_total_return: 2 cases, max |diff| 1.22e-05
+      baselines.random_same_freq.random_p05_total_return: 2 cases, max |diff| 1.17e-05
+      baselines.random_same_freq.random_p95_total_return: 2 cases, max |diff| 7.96e-06
+      decisions: 2 cases, max change of the count 0
+      equity: 2 cases, max |diff| 0.322
+      equity_gross: 2 cases, max |diff| 0.255
+      position: 2 cases, max |diff| 0.000987
+      summary.breakeven_cost_bps: 2 cases, max |diff| 0.00747
+      summary.cost_drag: 2 cases, max |diff| 7.23e-06
+      summary.costs_paid: 2 cases, max |diff| 0.0723
+      summary.fees_paid: 2 cases, max |diff| 0.0723
+      summary.gross_edge_per_trade_bps: 2 cases, max |diff| 0.00747
+      summary.gross_pnl: 2 cases, max |diff| 0.187
+      summary.max_drawdown: 2 cases, max |diff| 3.5e-05
+      summary.mean_abs_exposure: 2 cases, max |diff| 0.000227
+      summary.net_pnl: 2 cases, max |diff| 0.26
+      summary.sharpe_gross: 2 cases, max |diff| 0.000562
+      summary.sharpe_net: 2 cases, max |diff| 0.000614
+      summary.sortino: 2 cases, max |diff| 0.000902
+      summary.total_return: 2 cases, max |diff| 2.6e-05
+      summary.traded_notional: 2 cases, max |diff| 72.3
+      summary.turnover: 2 cases, max |diff| 0.00723
+      targets: 2 cases, max change of the count 0
+  bin|vol_target|c13|hl  (2 cases)
+      baselines.random_same_freq.random_mean_gross_return: 2 cases, max |diff| 7.91e-06
+      baselines.random_same_freq.random_mean_sharpe_net: 2 cases, max |diff| 0.000921
+      baselines.random_same_freq.random_mean_total_return: 2 cases, max |diff| 1.81e-05
+      baselines.random_same_freq.random_p05_total_return: 2 cases, max |diff| 1.68e-05
+      baselines.random_same_freq.random_p95_total_return: 2 cases, max |diff| 1.16e-05
+      decisions: 2 cases, max change of the count 0
+      equity: 2 cases, max |diff| 0.443
+      equity_gross: 2 cases, max |diff| 0.329
+      position: 2 cases, max |diff| 0.00128
+      summary.breakeven_cost_bps: 2 cases, max |diff| 0.00969
+      summary.cost_drag: 2 cases, max |diff| 1.21e-05
+      summary.costs_paid: 2 cases, max |diff| 0.121
+      summary.fees_paid: 2 cases, max |diff| 0.0934
+      summary.gross_edge_per_trade_bps: 2 cases, max |diff| 0.00969
+      summary.gross_pnl: 2 cases, max |diff| 0.242
+      summary.max_drawdown: 2 cases, max |diff| 4.72e-05
+      summary.mean_abs_exposure: 2 cases, max |diff| 0.000295
+      summary.net_pnl: 2 cases, max |diff| 0.363
+      summary.sharpe_gross: 2 cases, max |diff| 0.000728
+      summary.sharpe_net: 2 cases, max |diff| 0.000886
+      summary.sortino: 2 cases, max |diff| 0.0013
+      summary.total_return: 2 cases, max |diff| 3.63e-05
+      summary.traded_notional: 2 cases, max |diff| 93.4
+      summary.turnover: 2 cases, max |diff| 0.00934
+      targets: 2 cases, max change of the count 0
+  ref|net_edge_kelly|c10|hl  (3 cases)
+      baselines.random_same_freq.random_mean_gross_return: 3 cases, max |diff| 0.00158
+      baselines.random_same_freq.random_mean_sharpe_net: 3 cases, max |diff| 0.225
+      baselines.random_same_freq.random_mean_total_return: 3 cases, max |diff| 0.000927
+      baselines.random_same_freq.random_p05_total_return: 3 cases, max |diff| 0.00354
+      baselines.random_same_freq.random_p95_total_return: 3 cases, max |diff| 0.00031
+      decisions: 3 cases, max change of the count 61
+      equity: 3 cases, max |diff| 3.27
+      equity_gross: 3 cases, max |diff| 1.34
+      position: 3 cases, max |diff| 0.0017
+      summary.avg_hold_bars: 3 cases, max |diff| 35
+      summary.breakeven_cost_bps: 3 cases, max |diff| 0.00955
+      summary.cost_drag: 3 cases, max |diff| 0.00031
+      summary.costs_paid: 3 cases, max |diff| 3.1
+      summary.fees_paid: 3 cases, max |diff| 3.1
+      summary.gross_edge_per_trade_bps: 3 cases, max |diff| 0.00955
+      summary.gross_pnl: 3 cases, max |diff| 1.24
+      summary.max_drawdown: 3 cases, max |diff| 0.000325
+      summary.mean_abs_exposure: 3 cases, max |diff| 0.00131
+      summary.n_rebalances: 3 cases, max |diff| 61
+      summary.n_trades: 3 cases, max |diff| 61
+      summary.net_pnl: 3 cases, max |diff| 3.25
+      summary.sharpe_gross: 3 cases, max |diff| 0.0122
+      summary.sharpe_net: 3 cases, max |diff| 0.0103
+      summary.sortino: 3 cases, max |diff| 0.0116
+      summary.total_return: 3 cases, max |diff| 0.000325
+      summary.traded_notional: 3 cases, max |diff| 3.1e+03
+      summary.turnover: 3 cases, max |diff| 0.31
+      target_path: 3 cases, max |diff| 2.22e-16
+      targets: 3 cases, max change of the count 0
+  ref|net_edge_kelly|c13|hl  (3 cases)
+      baselines.random_same_freq.random_mean_gross_return: 3 cases, max |diff| 0.00161
+      baselines.random_same_freq.random_mean_sharpe_net: 3 cases, max |diff| 0.2
+      baselines.random_same_freq.random_mean_total_return: 3 cases, max |diff| 0.000853
+      baselines.random_same_freq.random_p05_total_return: 3 cases, max |diff| 0.00321
+      baselines.random_same_freq.random_p95_total_return: 3 cases, max |diff| 0.000497
+      decisions: 3 cases, max change of the count 62
+      equity: 3 cases, max |diff| 5.16
+      equity_gross: 3 cases, max |diff| 1.65
+      position: 3 cases, max |diff| 0.00221
+      summary.avg_hold_bars: 3 cases, max |diff| 36
+      summary.breakeven_cost_bps: 3 cases, max |diff| 0.0113
+      summary.cost_drag: 3 cases, max |diff| 0.000491
+      summary.costs_paid: 3 cases, max |diff| 4.91
+      summary.fees_paid: 3 cases, max |diff| 3.78
+      summary.gross_edge_per_trade_bps: 3 cases, max |diff| 0.0113
+      summary.gross_pnl: 3 cases, max |diff| 1.53
+      summary.max_drawdown: 3 cases, max |diff| 0.000516
+      summary.mean_abs_exposure: 3 cases, max |diff| 0.00174
+      summary.n_rebalances: 3 cases, max |diff| 62
+      summary.n_trades: 3 cases, max |diff| 62
+      summary.net_pnl: 3 cases, max |diff| 5.15
+      summary.sharpe_gross: 3 cases, max |diff| 0.0166
+      summary.sharpe_net: 3 cases, max |diff| 0.0121
+      summary.sortino: 3 cases, max |diff| 0.0122
+      summary.total_return: 3 cases, max |diff| 0.000515
+      summary.traded_notional: 3 cases, max |diff| 3.78e+03
+      summary.turnover: 3 cases, max |diff| 0.378
+      target_path: 3 cases, max |diff| 2.22e-16
+      targets: 3 cases, max change of the count 0
+  ref|vol_target|c0|hl  (3 cases)
+      baselines.random_same_freq.random_mean_gross_return: 1 cases, max |diff| 8.33e-17
+      baselines.random_same_freq.random_mean_sharpe_net: 2 cases, max |diff| 8.88e-15
+      baselines.random_same_freq.random_mean_total_return: 1 cases, max |diff| 6.94e-17
+  ref|vol_target|c10|hl  (3 cases)
+      baselines.random_same_freq.random_mean_gross_return: 3 cases, max |diff| 4.63e-06
+      baselines.random_same_freq.random_mean_sharpe_net: 3 cases, max |diff| 0.000721
+      baselines.random_same_freq.random_mean_total_return: 3 cases, max |diff| 7.01e-06
+      baselines.random_same_freq.random_p05_total_return: 3 cases, max |diff| 7.83e-06
+      baselines.random_same_freq.random_p95_total_return: 3 cases, max |diff| 1.23e-05
+      decisions: 3 cases, max change of the count 0
+      equity: 3 cases, max |diff| 0.265
+      equity_gross: 3 cases, max |diff| 0.229
+      position: 3 cases, max |diff| 0.001
+      summary.breakeven_cost_bps: 3 cases, max |diff| 0.0246
+      summary.cost_drag: 3 cases, max |diff| 5.37e-06
+      summary.costs_paid: 3 cases, max |diff| 0.0537
+      summary.fees_paid: 3 cases, max |diff| 0.0537
+      summary.gross_edge_per_trade_bps: 3 cases, max |diff| 0.0246
+      summary.gross_pnl: 3 cases, max |diff| 0.213
+      summary.max_drawdown: 3 cases, max |diff| 3.29e-05
+      summary.mean_abs_exposure: 3 cases, max |diff| 0.000372
+      summary.net_pnl: 3 cases, max |diff| 0.226
+      summary.sharpe_gross: 3 cases, max |diff| 0.00196
+      summary.sharpe_net: 3 cases, max |diff| 0.00175
+      summary.sortino: 3 cases, max |diff| 0.00257
+      summary.total_return: 3 cases, max |diff| 2.26e-05
+      summary.traded_notional: 3 cases, max |diff| 53.7
+      summary.turnover: 3 cases, max |diff| 0.00537
+      targets: 3 cases, max change of the count 0
+  ref|vol_target|c13|hl  (3 cases)
+      baselines.random_same_freq.random_mean_gross_return: 3 cases, max |diff| 5.95e-06
+      baselines.random_same_freq.random_mean_sharpe_net: 3 cases, max |diff| 0.00107
+      baselines.random_same_freq.random_mean_total_return: 3 cases, max |diff| 9.97e-06
+      baselines.random_same_freq.random_p05_total_return: 3 cases, max |diff| 1.18e-05
+      baselines.random_same_freq.random_p95_total_return: 3 cases, max |diff| 1.69e-05
+      decisions: 3 cases, max change of the count 0
+      equity: 3 cases, max |diff| 0.357
+      equity_gross: 3 cases, max |diff| 0.296
+      position: 3 cases, max |diff| 0.00131
+      summary.breakeven_cost_bps: 3 cases, max |diff| 0.032
+      summary.cost_drag: 3 cases, max |diff| 9.03e-06
+      summary.costs_paid: 3 cases, max |diff| 0.0903
+      summary.fees_paid: 3 cases, max |diff| 0.0695
+      summary.gross_edge_per_trade_bps: 3 cases, max |diff| 0.032
+      summary.gross_pnl: 3 cases, max |diff| 0.277
+      summary.max_drawdown: 3 cases, max |diff| 3.88e-05
+      summary.mean_abs_exposure: 3 cases, max |diff| 0.000483
+      summary.net_pnl: 3 cases, max |diff| 0.309
+      summary.sharpe_gross: 3 cases, max |diff| 0.00256
+      summary.sharpe_net: 3 cases, max |diff| 0.00221
+      summary.sortino: 3 cases, max |diff| 0.00325
+      summary.total_return: 3 cases, max |diff| 3.09e-05
+      summary.traded_notional: 3 cases, max |diff| 69.5
+      summary.turnover: 3 cases, max |diff| 0.00695
+      targets: 3 cases, max change of the count 0
+  syn|net_edge_kelly|c10|close  (3 cases)
+      baselines.random_same_freq.random_mean_gross_return: 3 cases, max |diff| 2.69e-05
+      baselines.random_same_freq.random_mean_sharpe_net: 3 cases, max |diff| 0.0142
+      baselines.random_same_freq.random_mean_total_return: 3 cases, max |diff| 3.92e-05
+      baselines.random_same_freq.random_p05_total_return: 3 cases, max |diff| 6.6e-05
+      baselines.random_same_freq.random_p95_total_return: 3 cases, max |diff| 1.82e-05
+      decisions: 3 cases, max change of the count 3
+      equity: 3 cases, max |diff| 0.325
+      equity_gross: 3 cases, max |diff| 0.92
+      position: 3 cases, max |diff| 0.00164
+      summary.avg_hold_bars: 3 cases, max |diff| 3.59
+      summary.breakeven_cost_bps: 3 cases, max |diff| 0.00359
+      summary.cost_drag: 3 cases, max |diff| 6.07e-05
+      summary.costs_paid: 3 cases, max |diff| 0.607
+      summary.fees_paid: 3 cases, max |diff| 0.607
+      summary.gross_edge_per_trade_bps: 3 cases, max |diff| 0.00359
+      summary.gross_pnl: 3 cases, max |diff| 0.92
+      summary.max_drawdown: 3 cases, max |diff| 1.91e-05
+      summary.mean_abs_exposure: 3 cases, max |diff| 0.00105
+      summary.n_rebalances: 3 cases, max |diff| 3
+      summary.n_trades: 3 cases, max |diff| 3
+      summary.net_pnl: 3 cases, max |diff| 0.312
+      summary.sharpe_gross: 3 cases, max |diff| 0.0202
+      summary.sharpe_net: 3 cases, max |diff| 0.0102
+      summary.sortino: 3 cases, max |diff| 0.0126
+      summary.total_return: 3 cases, max |diff| 3.12e-05
+      summary.traded_notional: 3 cases, max |diff| 607
+      summary.turnover: 3 cases, max |diff| 0.0607
+      target_path: 3 cases, max |diff| 2.22e-16
+      targets: 3 cases, max change of the count 0
+  syn|net_edge_kelly|c10|hl  (3 cases)
+      baselines.random_same_freq.random_mean_gross_return: 3 cases, max |diff| 2.69e-05
+      baselines.random_same_freq.random_mean_sharpe_net: 3 cases, max |diff| 0.0142
+      baselines.random_same_freq.random_mean_total_return: 3 cases, max |diff| 3.92e-05
+      baselines.random_same_freq.random_p05_total_return: 3 cases, max |diff| 6.6e-05
+      baselines.random_same_freq.random_p95_total_return: 3 cases, max |diff| 1.82e-05
+      decisions: 3 cases, max change of the count 3
+      equity: 3 cases, max |diff| 0.325
+      equity_gross: 3 cases, max |diff| 0.92
+      position: 3 cases, max |diff| 0.00164
+      summary.avg_hold_bars: 3 cases, max |diff| 3.59
+      summary.breakeven_cost_bps: 3 cases, max |diff| 0.00359
+      summary.cost_drag: 3 cases, max |diff| 6.07e-05
+      summary.costs_paid: 3 cases, max |diff| 0.607
+      summary.fees_paid: 3 cases, max |diff| 0.607
+      summary.gross_edge_per_trade_bps: 3 cases, max |diff| 0.00359
+      summary.gross_pnl: 3 cases, max |diff| 0.92
+      summary.max_drawdown: 3 cases, max |diff| 1.91e-05
+      summary.mean_abs_exposure: 3 cases, max |diff| 0.00105
+      summary.n_rebalances: 3 cases, max |diff| 3
+      summary.n_trades: 3 cases, max |diff| 3
+      summary.net_pnl: 3 cases, max |diff| 0.312
+      summary.sharpe_gross: 3 cases, max |diff| 0.0202
+      summary.sharpe_net: 3 cases, max |diff| 0.0102
+      summary.sortino: 3 cases, max |diff| 0.0126
+      summary.total_return: 3 cases, max |diff| 3.12e-05
+      summary.traded_notional: 3 cases, max |diff| 607
+      summary.turnover: 3 cases, max |diff| 0.0607
+      target_path: 3 cases, max |diff| 2.22e-16
+      targets: 3 cases, max change of the count 0
+  syn|net_edge_kelly|c10|tpfirst  (3 cases)
+      baselines.random_same_freq.random_mean_gross_return: 3 cases, max |diff| 2.69e-05
+      baselines.random_same_freq.random_mean_sharpe_net: 3 cases, max |diff| 0.0142
+      baselines.random_same_freq.random_mean_total_return: 3 cases, max |diff| 3.92e-05
+      baselines.random_same_freq.random_p05_total_return: 3 cases, max |diff| 6.6e-05
+      baselines.random_same_freq.random_p95_total_return: 3 cases, max |diff| 1.82e-05
+      decisions: 3 cases, max change of the count 3
+      equity: 3 cases, max |diff| 0.325
+      equity_gross: 3 cases, max |diff| 0.92
+      position: 3 cases, max |diff| 0.00164
+      summary.avg_hold_bars: 3 cases, max |diff| 3.59
+      summary.breakeven_cost_bps: 3 cases, max |diff| 0.00359
+      summary.cost_drag: 3 cases, max |diff| 6.07e-05
+      summary.costs_paid: 3 cases, max |diff| 0.607
+      summary.fees_paid: 3 cases, max |diff| 0.607
+      summary.gross_edge_per_trade_bps: 3 cases, max |diff| 0.00359
+      summary.gross_pnl: 3 cases, max |diff| 0.92
+      summary.max_drawdown: 3 cases, max |diff| 1.91e-05
+      summary.mean_abs_exposure: 3 cases, max |diff| 0.00105
+      summary.n_rebalances: 3 cases, max |diff| 3
+      summary.n_trades: 3 cases, max |diff| 3
+      summary.net_pnl: 3 cases, max |diff| 0.312
+      summary.sharpe_gross: 3 cases, max |diff| 0.0202
+      summary.sharpe_net: 3 cases, max |diff| 0.0102
+      summary.sortino: 3 cases, max |diff| 0.0126
+      summary.total_return: 3 cases, max |diff| 3.12e-05
+      summary.traded_notional: 3 cases, max |diff| 607
+      summary.turnover: 3 cases, max |diff| 0.0607
+      target_path: 3 cases, max |diff| 2.22e-16
+      targets: 3 cases, max change of the count 0
+  syn|net_edge_kelly|c13|close  (3 cases)
+      baselines.random_same_freq.random_mean_gross_return: 3 cases, max |diff| 3.39e-05
+      baselines.random_same_freq.random_mean_sharpe_net: 3 cases, max |diff| 0.0144
+      baselines.random_same_freq.random_mean_total_return: 3 cases, max |diff| 6.63e-05
+      baselines.random_same_freq.random_p05_total_return: 3 cases, max |diff| 0.0001
+      baselines.random_same_freq.random_p95_total_return: 3 cases, max |diff| 4.5e-05
+      decisions: 3 cases, max change of the count 3
+      equity: 3 cases, max |diff| 0.357
+      equity_gross: 3 cases, max |diff| 1.18
+      position: 3 cases, max |diff| 0.00213
+      summary.avg_hold_bars: 3 cases, max |diff| 3.59
+      summary.breakeven_cost_bps: 3 cases, max |diff| 0.00317
+      summary.cost_drag: 3 cases, max |diff| 0.000102
+      summary.costs_paid: 3 cases, max |diff| 1.02
+      summary.fees_paid: 3 cases, max |diff| 0.787
+      summary.gross_edge_per_trade_bps: 3 cases, max |diff| 0.00317
+      summary.gross_pnl: 3 cases, max |diff| 1.18
+      summary.max_drawdown: 3 cases, max |diff| 4.15e-05
+      summary.mean_abs_exposure: 3 cases, max |diff| 0.00138
+      summary.n_rebalances: 3 cases, max |diff| 3
+      summary.n_trades: 3 cases, max |diff| 3
+      summary.net_pnl: 3 cases, max |diff| 0.199
+      summary.sharpe_gross: 3 cases, max |diff| 0.0225
+      summary.sharpe_net: 3 cases, max |diff| 0.00978
+      summary.sortino: 3 cases, max |diff| 0.0115
+      summary.total_return: 3 cases, max |diff| 1.99e-05
+      summary.traded_notional: 3 cases, max |diff| 787
+      summary.turnover: 3 cases, max |diff| 0.0787
+      target_path: 3 cases, max |diff| 2.22e-16
+      targets: 3 cases, max change of the count 0
+  syn|net_edge_kelly|c13|hl  (3 cases)
+      baselines.random_same_freq.random_mean_gross_return: 3 cases, max |diff| 3.39e-05
+      baselines.random_same_freq.random_mean_sharpe_net: 3 cases, max |diff| 0.0144
+      baselines.random_same_freq.random_mean_total_return: 3 cases, max |diff| 6.63e-05
+      baselines.random_same_freq.random_p05_total_return: 3 cases, max |diff| 0.0001
+      baselines.random_same_freq.random_p95_total_return: 3 cases, max |diff| 4.5e-05
+      decisions: 3 cases, max change of the count 3
+      equity: 3 cases, max |diff| 0.357
+      equity_gross: 3 cases, max |diff| 1.18
+      position: 3 cases, max |diff| 0.00213
+      summary.avg_hold_bars: 3 cases, max |diff| 3.59
+      summary.breakeven_cost_bps: 3 cases, max |diff| 0.00317
+      summary.cost_drag: 3 cases, max |diff| 0.000102
+      summary.costs_paid: 3 cases, max |diff| 1.02
+      summary.fees_paid: 3 cases, max |diff| 0.787
+      summary.gross_edge_per_trade_bps: 3 cases, max |diff| 0.00317
+      summary.gross_pnl: 3 cases, max |diff| 1.18
+      summary.max_drawdown: 3 cases, max |diff| 4.15e-05
+      summary.mean_abs_exposure: 3 cases, max |diff| 0.00138
+      summary.n_rebalances: 3 cases, max |diff| 3
+      summary.n_trades: 3 cases, max |diff| 3
+      summary.net_pnl: 3 cases, max |diff| 0.199
+      summary.sharpe_gross: 3 cases, max |diff| 0.0225
+      summary.sharpe_net: 3 cases, max |diff| 0.00978
+      summary.sortino: 3 cases, max |diff| 0.0115
+      summary.total_return: 3 cases, max |diff| 1.99e-05
+      summary.traded_notional: 3 cases, max |diff| 787
+      summary.turnover: 3 cases, max |diff| 0.0787
+      target_path: 3 cases, max |diff| 2.22e-16
+      targets: 3 cases, max change of the count 0
+  syn|net_edge_kelly|c13|tpfirst  (3 cases)
+      baselines.random_same_freq.random_mean_gross_return: 3 cases, max |diff| 3.39e-05
+      baselines.random_same_freq.random_mean_sharpe_net: 3 cases, max |diff| 0.0144
+      baselines.random_same_freq.random_mean_total_return: 3 cases, max |diff| 6.63e-05
+      baselines.random_same_freq.random_p05_total_return: 3 cases, max |diff| 0.0001
+      baselines.random_same_freq.random_p95_total_return: 3 cases, max |diff| 4.5e-05
+      decisions: 3 cases, max change of the count 3
+      equity: 3 cases, max |diff| 0.357
+      equity_gross: 3 cases, max |diff| 1.18
+      position: 3 cases, max |diff| 0.00213
+      summary.avg_hold_bars: 3 cases, max |diff| 3.59
+      summary.breakeven_cost_bps: 3 cases, max |diff| 0.00317
+      summary.cost_drag: 3 cases, max |diff| 0.000102
+      summary.costs_paid: 3 cases, max |diff| 1.02
+      summary.fees_paid: 3 cases, max |diff| 0.787
+      summary.gross_edge_per_trade_bps: 3 cases, max |diff| 0.00317
+      summary.gross_pnl: 3 cases, max |diff| 1.18
+      summary.max_drawdown: 3 cases, max |diff| 4.15e-05
+      summary.mean_abs_exposure: 3 cases, max |diff| 0.00138
+      summary.n_rebalances: 3 cases, max |diff| 3
+      summary.n_trades: 3 cases, max |diff| 3
+      summary.net_pnl: 3 cases, max |diff| 0.199
+      summary.sharpe_gross: 3 cases, max |diff| 0.0225
+      summary.sharpe_net: 3 cases, max |diff| 0.00978
+      summary.sortino: 3 cases, max |diff| 0.0115
+      summary.total_return: 3 cases, max |diff| 1.99e-05
+      summary.traded_notional: 3 cases, max |diff| 787
+      summary.turnover: 3 cases, max |diff| 0.0787
+      target_path: 3 cases, max |diff| 2.22e-16
+      targets: 3 cases, max change of the count 0
+  syn|vol_target|c0|close  (3 cases)
+      baselines.random_same_freq.random_mean_sharpe_net: 2 cases, max |diff| 1.42e-14
+  syn|vol_target|c0|hl  (3 cases)
+      baselines.random_same_freq.random_mean_sharpe_net: 2 cases, max |diff| 1.42e-14
+  syn|vol_target|c0|tpfirst  (3 cases)
+      baselines.random_same_freq.random_mean_sharpe_net: 2 cases, max |diff| 1.42e-14
+  syn|vol_target|c10|close  (3 cases)
+      baselines.random_same_freq.percentile_total_return: 1 cases, max |diff| 20
+      baselines.random_same_freq.random_mean_gross_return: 3 cases, max |diff| 4.85e-07
+      baselines.random_same_freq.random_mean_sharpe_net: 3 cases, max |diff| 0.00555
+      baselines.random_same_freq.random_mean_total_return: 3 cases, max |diff| 1.49e-06
+      baselines.random_same_freq.random_p05_total_return: 3 cases, max |diff| 2.8e-06
+      baselines.random_same_freq.random_p95_total_return: 3 cases, max |diff| 3.09e-06
+      decisions: 3 cases, max change of the count 0
+      equity: 3 cases, max |diff| 0.0687
+      equity_gross: 3 cases, max |diff| 0.088
+      position: 3 cases, max |diff| 0.001
+      summary.breakeven_cost_bps: 3 cases, max |diff| 0.135
+      summary.cost_drag: 3 cases, max |diff| 2.25e-06
+      summary.costs_paid: 3 cases, max |diff| 0.0225
+      summary.fees_paid: 3 cases, max |diff| 0.0225
+      summary.gross_edge_per_trade_bps: 3 cases, max |diff| 0.135
+      summary.gross_pnl: 3 cases, max |diff| 0.088
+      summary.max_drawdown: 3 cases, max |diff| 2.6e-06
+      summary.mean_abs_exposure: 3 cases, max |diff| 0.000252
+      summary.net_pnl: 3 cases, max |diff| 0.0673
+      summary.sharpe_gross: 3 cases, max |diff| 0.00846
+      summary.sharpe_net: 3 cases, max |diff| 0.0047
+      summary.sortino: 3 cases, max |diff| 0.00808
+      summary.total_return: 3 cases, max |diff| 6.73e-06
+      summary.traded_notional: 3 cases, max |diff| 22.5
+      summary.turnover: 3 cases, max |diff| 0.00225
+      targets: 3 cases, max change of the count 0
+  syn|vol_target|c10|hl  (3 cases)
+      baselines.random_same_freq.percentile_total_return: 1 cases, max |diff| 20
+      baselines.random_same_freq.random_mean_gross_return: 3 cases, max |diff| 4.85e-07
+      baselines.random_same_freq.random_mean_sharpe_net: 3 cases, max |diff| 0.00555
+      baselines.random_same_freq.random_mean_total_return: 3 cases, max |diff| 1.49e-06
+      baselines.random_same_freq.random_p05_total_return: 3 cases, max |diff| 2.8e-06
+      baselines.random_same_freq.random_p95_total_return: 3 cases, max |diff| 3.09e-06
+      decisions: 3 cases, max change of the count 0
+      equity: 3 cases, max |diff| 0.0687
+      equity_gross: 3 cases, max |diff| 0.088
+      position: 3 cases, max |diff| 0.001
+      summary.breakeven_cost_bps: 3 cases, max |diff| 0.135
+      summary.cost_drag: 3 cases, max |diff| 2.25e-06
+      summary.costs_paid: 3 cases, max |diff| 0.0225
+      summary.fees_paid: 3 cases, max |diff| 0.0225
+      summary.gross_edge_per_trade_bps: 3 cases, max |diff| 0.135
+      summary.gross_pnl: 3 cases, max |diff| 0.088
+      summary.max_drawdown: 3 cases, max |diff| 2.6e-06
+      summary.mean_abs_exposure: 3 cases, max |diff| 0.000252
+      summary.net_pnl: 3 cases, max |diff| 0.0673
+      summary.sharpe_gross: 3 cases, max |diff| 0.00846
+      summary.sharpe_net: 3 cases, max |diff| 0.0047
+      summary.sortino: 3 cases, max |diff| 0.00808
+      summary.total_return: 3 cases, max |diff| 6.73e-06
+      summary.traded_notional: 3 cases, max |diff| 22.5
+      summary.turnover: 3 cases, max |diff| 0.00225
+      targets: 3 cases, max change of the count 0
+  syn|vol_target|c10|tpfirst  (3 cases)
+      baselines.random_same_freq.percentile_total_return: 1 cases, max |diff| 20
+      baselines.random_same_freq.random_mean_gross_return: 3 cases, max |diff| 4.85e-07
+      baselines.random_same_freq.random_mean_sharpe_net: 3 cases, max |diff| 0.00555
+      baselines.random_same_freq.random_mean_total_return: 3 cases, max |diff| 1.49e-06
+      baselines.random_same_freq.random_p05_total_return: 3 cases, max |diff| 2.8e-06
+      baselines.random_same_freq.random_p95_total_return: 3 cases, max |diff| 3.09e-06
+      decisions: 3 cases, max change of the count 0
+      equity: 3 cases, max |diff| 0.0687
+      equity_gross: 3 cases, max |diff| 0.088
+      position: 3 cases, max |diff| 0.001
+      summary.breakeven_cost_bps: 3 cases, max |diff| 0.135
+      summary.cost_drag: 3 cases, max |diff| 2.25e-06
+      summary.costs_paid: 3 cases, max |diff| 0.0225
+      summary.fees_paid: 3 cases, max |diff| 0.0225
+      summary.gross_edge_per_trade_bps: 3 cases, max |diff| 0.135
+      summary.gross_pnl: 3 cases, max |diff| 0.088
+      summary.max_drawdown: 3 cases, max |diff| 2.6e-06
+      summary.mean_abs_exposure: 3 cases, max |diff| 0.000252
+      summary.net_pnl: 3 cases, max |diff| 0.0673
+      summary.sharpe_gross: 3 cases, max |diff| 0.00846
+      summary.sharpe_net: 3 cases, max |diff| 0.0047
+      summary.sortino: 3 cases, max |diff| 0.00808
+      summary.total_return: 3 cases, max |diff| 6.73e-06
+      summary.traded_notional: 3 cases, max |diff| 22.5
+      summary.turnover: 3 cases, max |diff| 0.00225
+      targets: 3 cases, max change of the count 0
+  syn|vol_target|c13|close  (3 cases)
+      baselines.random_same_freq.random_mean_gross_return: 3 cases, max |diff| 6.28e-07
+      baselines.random_same_freq.random_mean_sharpe_net: 3 cases, max |diff| 0.00925
+      baselines.random_same_freq.random_mean_total_return: 3 cases, max |diff| 2.6e-06
+      baselines.random_same_freq.random_p05_total_return: 3 cases, max |diff| 4.34e-06
+      baselines.random_same_freq.random_p95_total_return: 3 cases, max |diff| 4.29e-06
+      decisions: 3 cases, max change of the count 0
+      equity: 3 cases, max |diff| 0.0817
+      equity_gross: 3 cases, max |diff| 0.114
+      position: 3 cases, max |diff| 0.00131
+      summary.breakeven_cost_bps: 3 cases, max |diff| 0.176
+      summary.cost_drag: 3 cases, max |diff| 3.79e-06
+      summary.costs_paid: 3 cases, max |diff| 0.0379
+      summary.fees_paid: 3 cases, max |diff| 0.0292
+      summary.gross_edge_per_trade_bps: 3 cases, max |diff| 0.176
+      summary.gross_pnl: 3 cases, max |diff| 0.114
+      summary.max_drawdown: 3 cases, max |diff| 6.11e-06
+      summary.mean_abs_exposure: 3 cases, max |diff| 0.000328
+      summary.net_pnl: 3 cases, max |diff| 0.0792
+      summary.sharpe_gross: 3 cases, max |diff| 0.011
+      summary.sharpe_net: 3 cases, max |diff| 0.00711
+      summary.sortino: 3 cases, max |diff| 0.014
+      summary.total_return: 3 cases, max |diff| 7.92e-06
+      summary.traded_notional: 3 cases, max |diff| 29.2
+      summary.turnover: 3 cases, max |diff| 0.00292
+      targets: 3 cases, max change of the count 0
+  syn|vol_target|c13|hl  (3 cases)
+      baselines.random_same_freq.random_mean_gross_return: 3 cases, max |diff| 6.28e-07
+      baselines.random_same_freq.random_mean_sharpe_net: 3 cases, max |diff| 0.00925
+      baselines.random_same_freq.random_mean_total_return: 3 cases, max |diff| 2.6e-06
+      baselines.random_same_freq.random_p05_total_return: 3 cases, max |diff| 4.34e-06
+      baselines.random_same_freq.random_p95_total_return: 3 cases, max |diff| 4.29e-06
+      decisions: 3 cases, max change of the count 0
+      equity: 3 cases, max |diff| 0.0817
+      equity_gross: 3 cases, max |diff| 0.114
+      position: 3 cases, max |diff| 0.00131
+      summary.breakeven_cost_bps: 3 cases, max |diff| 0.176
+      summary.cost_drag: 3 cases, max |diff| 3.79e-06
+      summary.costs_paid: 3 cases, max |diff| 0.0379
+      summary.fees_paid: 3 cases, max |diff| 0.0292
+      summary.gross_edge_per_trade_bps: 3 cases, max |diff| 0.176
+      summary.gross_pnl: 3 cases, max |diff| 0.114
+      summary.max_drawdown: 3 cases, max |diff| 6.11e-06
+      summary.mean_abs_exposure: 3 cases, max |diff| 0.000328
+      summary.net_pnl: 3 cases, max |diff| 0.0792
+      summary.sharpe_gross: 3 cases, max |diff| 0.011
+      summary.sharpe_net: 3 cases, max |diff| 0.00711
+      summary.sortino: 3 cases, max |diff| 0.014
+      summary.total_return: 3 cases, max |diff| 7.92e-06
+      summary.traded_notional: 3 cases, max |diff| 29.2
+      summary.turnover: 3 cases, max |diff| 0.00292
+      targets: 3 cases, max change of the count 0
+  syn|vol_target|c13|tpfirst  (3 cases)
+      baselines.random_same_freq.random_mean_gross_return: 3 cases, max |diff| 6.28e-07
+      baselines.random_same_freq.random_mean_sharpe_net: 3 cases, max |diff| 0.00925
+      baselines.random_same_freq.random_mean_total_return: 3 cases, max |diff| 2.6e-06
+      baselines.random_same_freq.random_p05_total_return: 3 cases, max |diff| 4.34e-06
+      baselines.random_same_freq.random_p95_total_return: 3 cases, max |diff| 4.29e-06
+      decisions: 3 cases, max change of the count 0
+      equity: 3 cases, max |diff| 0.0817
+      equity_gross: 3 cases, max |diff| 0.114
+      position: 3 cases, max |diff| 0.00131
+      summary.breakeven_cost_bps: 3 cases, max |diff| 0.176
+      summary.cost_drag: 3 cases, max |diff| 3.79e-06
+      summary.costs_paid: 3 cases, max |diff| 0.0379
+      summary.fees_paid: 3 cases, max |diff| 0.0292
+      summary.gross_edge_per_trade_bps: 3 cases, max |diff| 0.176
+      summary.gross_pnl: 3 cases, max |diff| 0.114
+      summary.max_drawdown: 3 cases, max |diff| 6.11e-06
+      summary.mean_abs_exposure: 3 cases, max |diff| 0.000328
+      summary.net_pnl: 3 cases, max |diff| 0.0792
+      summary.sharpe_gross: 3 cases, max |diff| 0.011
+      summary.sharpe_net: 3 cases, max |diff| 0.00711
+      summary.sortino: 3 cases, max |diff| 0.014
+      summary.total_return: 3 cases, max |diff| 7.92e-06
+      summary.traded_notional: 3 cases, max |diff| 29.2
+      summary.turnover: 3 cases, max |diff| 0.00292
+      targets: 3 cases, max change of the count 0
+groups unchanged: 200

@@ -470,7 +470,8 @@ class BacktestExplorer:
             "fee_bps": w.FloatText(value=defaults.fee_bps, description="fee bps / side"),
             "half_spread_bps": w.FloatText(value=defaults.half_spread_bps, description="half-spread bps"),
             "slippage_bps": w.FloatText(value=defaults.slippage_bps, description="slippage bps"),
-            "max_hold": w.IntText(value=defaults.max_hold, description="max hold (bars)"),
+            # a cap on every order's holding time (NT-146); 0 = no cap (each strategy keeps its own)
+            "max_hold": w.IntText(value=defaults.max_hold or 0, description="hold cap (bars, 0 = none)"),
             "tp_sl_on": w.Dropdown(options=["high_low", "close"], value=defaults.tp_sl_on, description="TP/SL on"),
             "same_bar_tiebreak": w.Dropdown(options=["sl_first", "tp_first"], value=defaults.same_bar_tiebreak,
                                             description="same-bar"),
@@ -500,6 +501,7 @@ class BacktestExplorer:
             status.value = "<i>running...</i>"
             params = {c._field: c.value for c in knobs.children}
             costs = {k: c.value for k, c in cost_w.items()}
+            costs["max_hold"] = costs["max_hold"] or None          # 0 or empty: no cap
             try:
                 res = self.run(strategy.value, params, costs)
             except Exception as exc:
