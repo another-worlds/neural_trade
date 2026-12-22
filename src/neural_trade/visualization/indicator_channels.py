@@ -10,9 +10,9 @@ every channel back into the units of its panel:
    With ``Config.WINDOW_NORMALIZER = "window_sigma"`` the model then divides the price series by the window's
    own scale u (``models/gru_attention.window_scale``), in the ops of the graph's ``_split_window_sigma``.
 2. **The layer.** A fresh layer of the run's config (the class ``Config.LAYERS["indicators"]`` names) gets its
-   period logits from the drawn periods (``utils/math.logit_from_period``; MACD under ``MACD_PARAM = "ratio"``:
-   the slow and signal periods and the ratio ``r = (fast - 1) / (slow - 1)``), and meta_adjust 0, so each copy
-   runs at exactly the drawn period. Every setting the layer reads from the config acts here because the layer
+   period logits from the drawn periods (the layer's report ``period = 2 / (alpha + 1e-8) - 1`` inverted exactly;
+   MACD under ``MACD_PARAM = "ratio"``: the slow and signal periods and the ratio ``r = (fast - 1) / (slow - 1)``),
+   and meta_adjust 0, so each copy runs at exactly the drawn period. Every setting the layer reads from the config acts here because the layer
    reads it: the families and their instances, ``EWMA_IMPL``, ``INDICATOR_RATIO_FLOOR`` (NT-369),
    ``INDICATOR_BOUND_APPLIED``, ``MACD_PARAM``, and the soft gates of OBV, MFI and ADX/DMI, whose sharpness
    (``indicators/base.SOFT_SIGN_SHARPNESS``) is per model price unit, not per unit of quote currency.
@@ -97,7 +97,9 @@ LAYER_SETTINGS: Dict[str, str] = {
 #: they need no note when the run's normaliser is unknown.
 SCALE_FREE = ("ma", "macd", "rsi", "bb")
 _PRICE_SERIES = ("open", "high", "low", "close")
-_R_CLIP = 1e-6                  # keeps the ratio MACD's r inside (0, 1) for a finite logit (the layer clips r itself)
+_REPORT_EPS = 1e-8              # the layer reports a period as 2 / (alpha + 1e-8) - 1 (LearnableIndicators._report_entries)
+_MACD_SLOW_FLOOR = 2.0          # the ratio MACD's effective slow period is at least this (indicators/families.py)
+_ALPHA_MIN = 1e-12              # keeps an alpha (or the ratio MACD's r) inside (0, 1) for a finite logit
 
 
 @dataclass(frozen=True)
@@ -253,6 +255,18 @@ def _finite(v) -> bool:
         return False
 
 
+def _logit(alpha: float) -> float:
+    """``log(alpha / (1 - alpha))`` in float64, alpha kept inside (0, 1)."""
+    a = min(max(float(alpha), _ALPHA_MIN), 1.0 - _ALPHA_MIN)
+    return math.log(a) - math.log1p(-a)
+
+
+def _period_logit(period: float) -> float:
+    """The logit whose alpha the layer reports as ``period``: its report ``2 / (alpha + 1e-8) - 1`` inverted exactly, in
+    float64, so a drawn applied period gives back the alpha the model applied (one float32 rounding when assigned)."""
+    return _logit(2.0 / (float(period) + 1.0) - _REPORT_EPS)
+
+
 class WindowIndicators:
     """The model's indicator layer on one window, at any periods, in the panel's units.
 
@@ -299,14 +313,11 @@ class WindowIndicators:
                 "(OBV, MFI, ADX/DMI) and the ratio floor are not at the model's scale")
 
     def _logits(self, copy: _Copy, periods: Mapping[str, float], fill: bool) -> Optional[List[float]]:
-        """The copy's logit values in its params' order, or None when ``periods`` lacks one and ``fill`` is off."""
-        import tensorflow as tf
+        """The copy's logit values in its params' order, or None when ``periods`` lacks one and ``fill`` is off.
 
-        import neural_trade.utils.math as mh
-
-        def lfp(p):
-            return float(mh.logit_from_period(tf.constant(float(p), tf.float32), 1e-8).numpy())
-
+        A period is the layer's own report of an alpha, inverted exactly (:func:`_period_logit`); a missing one with
+        ``fill`` is the configured instance's. The ratio MACD (``MACD_PARAM = "ratio"``) is reported as fast / slow /
+        signal with ``fast = 1 + r (slow - 1)``: its ratio logit is ``logit(r)``, ``r = (fast - 1) / (slow - 1)``."""
         fam, i, inst = copy.family, copy.index, copy.instance
         if getattr(fam, "applied_report", None) is not None:
             if fam.name != "macd_ratio":
@@ -315,14 +326,14 @@ class WindowIndicators:
                     if note not in self.notes:
                         self.notes.append(note)
                     return None
-                return [lfp(inst[p.name]) for p in fam.params]
+                return [_period_logit(inst[p.name]) for p in fam.params]
             got = {r: periods.get(f"macd_{i}_{r}") for r in ("fast", "slow", "signal")}
             if not all(_finite(v) for v in got.values()):
-                return [lfp(inst[p.name]) for p in fam.params] if fill else None
-            slow = max(float(got["slow"]), 2.0)                            # the family's effective slow period
-            r = min(max((float(got["fast"]) - 1.0) / (slow - 1.0), _R_CLIP), 1.0 - _R_CLIP)
-            ratio = float(mh.logit_from_alpha(tf.constant(r, tf.float32), 1e-8).numpy())
-            vals = {"slow": lfp(slow), "ratio": ratio, "signal": lfp(got["signal"])}
+                # the configured instance, as the layer starts (its 'ratio' is a pseudo-period of r)
+                return [_period_logit(inst[p.name]) for p in fam.params] if fill else None
+            slow = max(float(got["slow"]), _MACD_SLOW_FLOOR)               # the family's effective slow period
+            vals = {"slow": _period_logit(slow), "ratio": _logit((float(got["fast"]) - 1.0) / (slow - 1.0)),
+                    "signal": _period_logit(got["signal"])}
             return [vals[p.name] for p in fam.params]
         out = []
         for p in fam.params:
@@ -331,7 +342,7 @@ class WindowIndicators:
                 if not fill:
                     return None
                 v = inst[p.name]
-            out.append(lfp(v))
+            out.append(_period_logit(v))
         return out
 
     def _unit(self, copy: _Copy, spec) -> Optional[str]:

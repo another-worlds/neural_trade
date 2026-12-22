@@ -13,6 +13,12 @@ window_relative and window_sigma, and INDICATOR_RATIO_FLOOR 0 and 1e-4:
   unit (``input_price_unit``);
 * after: ``indicator_channels.WindowIndicators`` (what the figure draws since NT-403).
 
+Per channel, over the windows and copies: the largest difference from the truth in the panel's units (quote currency
+for a level or a change, the run's volume for the OBV oscillator, the channel's own units otherwise), and the same in
+the model's units relative to the scale tests/test_viz_indicators.py measures it against (``_ref``: the channel's
+largest value on the window, and for a channel built from price EWMAs the window's close range in the model's units;
+10 times that range for MACD's soft cross).
+
 Run from the checkout: PYTHONPATH=<checkout>/src CUDA_VISIBLE_DEVICES=-1 python runs/impl_logs/nt-403/measure_channels.py
 Writes channels.json and prints one table per setting.
 """
@@ -37,6 +43,15 @@ OLD_NAMES = {"macd": {"line": "macd_line", "signal": "macd_signal", "hist": "mac
              "bb": {"mid": "bb_mean", "upper": "bb_upper", "lower": "bb_lower", "pct_b": "bb_percent"},
              "ma": {"ma": "ma"}, "rsi": {"rsi": "rsi"}}
 NROWS = 5_000
+
+
+def _ref(ch, c, close_in):
+    """tests/test_viz_indicators.py ``_ref``: the scale a channel's float32 error is measured against."""
+    own = float(np.abs(c).max())
+    move = float(np.ptp(close_in))
+    if ch in LEVEL or ch in CHANGE:
+        return max(own, move, 1e-6)
+    return max(own, 10.0 * move if ch == "macd_cross" else 0.0, 1e-6)
 
 
 def _setting(kind: str, floor: float, n_windows: int, seed: int):
@@ -76,11 +91,13 @@ def _setting(kind: str, floor: float, n_windows: int, seed: int):
         if "ratio" not in var.name.split("/")[-1]:                 # a period (MACD_PARAM ratio's r is not one)
             var.assign(mh.logit_from_period(tf.constant(min(max(p * float(np.exp(rng.normal(0, 0.35))), 2.0), 60.0),
                                                         tf.float32)))
-    outs = [layer.output] + ([model.get_layer("window_sigma_scale").output] if kind == "window_sigma" else [])
+    outs = [layer.output, layer.input[0]] + ([model.get_layer("window_sigma_scale").output]
+                                             if kind == "window_sigma" else [])
     sub = tf.keras.Model(model.inputs, outs)
     got = sub(X_in, training=False)
-    chans = np.asarray((got[0] if isinstance(got, (list, tuple)) else got).numpy(), dtype=np.float64)
-    u = np.asarray(got[1].numpy(), dtype=np.float64)[:, 0] if kind == "window_sigma" else np.ones(len(idx))
+    chans = np.asarray(got[0].numpy(), dtype=np.float64)
+    close_in = np.asarray(got[1].numpy(), dtype=np.float64)[..., ci]          # the close as the layer reads it
+    u = np.asarray(got[2].numpy(), dtype=np.float64)[:, 0] if kind == "window_sigma" else np.ones(len(idx))
     app = applied_periods(model, X_in)                              # the model input, already normalised
 
     cols = []                                                       # (family, copy, channel) in the layer's order
@@ -89,10 +106,11 @@ def _setting(kind: str, floor: float, n_windows: int, seed: int):
         cols += [(name, i, spec.name) for i in range(len(raw)) for spec in fam.channels]
     assert chans.shape[-1] == len(cols) + 1, (chans.shape, len(cols))
 
-    errs = {}                                                       # channel -> {"after": [...], "before": [...], "scale": [...]}
+    errs = {}                   # channel -> lists over (window, copy): panel-unit and relative differences
     for k, w in enumerate(idx):
         win = Xm[w]
         P, last, vol = float(norm.scale) * float(u[k]), float(win[-1, ci]), float(norm.vol_scale)
+        unit_of = {**{ch: P for ch in LEVEL | CHANGE}, **{ch: vol for ch in VOLUME}}
         periods = {c: float(v) for c, v in app.iloc[k].items()}
         after = WindowIndicators(win, cfg, normalizer=norm).lines(periods)
         unit, _ = DI.input_price_unit(cfg, win[:, ci], target_scale=float(norm.scale))
@@ -101,24 +119,26 @@ def _setting(kind: str, floor: float, n_windows: int, seed: int):
         for j, (name, i, ch) in enumerate(cols):
             c = chans[k, :, j]
             truth = (c * P + last if ch in LEVEL else c * P if ch in CHANGE else c * vol if ch in VOLUME else c)
-            ref = np.abs(truth - last).max() if ch in LEVEL else np.abs(truth).max()
-            rec = errs.setdefault(ch, {"after": [], "before": [], "scale": []})
-            rec["scale"].append(float(ref))
-            rec["after"].append(float(np.abs(after[f"{name}_{i}"][ch] - truth).max()))
+            ref = _ref(ch, c, close_in[k]) * unit_of.get(ch, 1.0)                 # in the panel's units
+            rec = errs.setdefault(ch, {"after": [], "before": [], "rel_after": [], "rel_before": []})
+            d_after = float(np.abs(after[f"{name}_{i}"][ch] - truth).max())
+            rec["after"].append(d_after)
+            rec["rel_after"].append(d_after / ref)
             if name in OLD_NAMES:
                 old = {OLD_NAMES[name][key]: v for key, v in old4[f"{name}_{i}"].items()}
             else:
                 old = old_rest[f"{name}_{i}"]
-            rec["before"].append(float(np.abs(old[ch] - truth).max()) if ch in old else float("nan"))
-    summary = {}
-    for ch, rec in errs.items():
-        scale = max(rec["scale"])
-        summary[ch] = {"windows_x_copies": len(rec["after"]), "scale": scale,
-                       "max_abs_after": max(rec["after"]), "max_abs_before": float(np.nanmax(rec["before"]))
-                       if np.isfinite(rec["before"]).any() else None,
-                       "rel_after": max(rec["after"]) / scale if scale else None,
-                       "rel_before": (float(np.nanmax(rec["before"])) / scale if scale else None)
-                       if np.isfinite(rec["before"]).any() else None}
+            d_before = float(np.abs(old[ch] - truth).max()) if ch in old else float("nan")
+            rec["before"].append(d_before)
+            rec["rel_before"].append(d_before / ref)
+
+    def top(values):
+        v = np.asarray(values, float)
+        return float(np.nanmax(v)) if np.isfinite(v).any() else None
+
+    summary = {ch: {"windows_x_copies": len(rec["after"]), "max_abs_after": top(rec["after"]),
+                    "max_abs_before": top(rec["before"]), "rel_after": top(rec["rel_after"]),
+                    "rel_before": top(rec["rel_before"])} for ch, rec in errs.items()}
     meta = {"normalizer": kind, "ratio_floor": floor, "scale": float(norm.scale), "vol_scale": float(norm.vol_scale),
             "windows": [int(w) for w in idx], "n_test_windows": int(len(Xm)), "quietest_window": flat,
             "u_min_max": [float(u.min()), float(u.max())]}
@@ -145,16 +165,16 @@ def main(argv=None):
             print(f"\n{kind}, INDICATOR_RATIO_FLOOR {floor:g}: scale {meta['scale']:.3f}, vol_scale "
                   f"{meta['vol_scale']:.3f}, windows {meta['windows']} of {meta['n_test_windows']} "
                   f"(quietest {meta['quietest_window']}), u {meta['u_min_max']}")
-            print(f"{'channel':<12} {'n':>3} {'scale':>11} {'max|after-truth|':>17} {'rel':>9} "
-                  f"{'max|before-truth|':>18} {'rel':>9}")
+            print(f"{'channel':<12} {'n':>3} {'after: max|d| (panel)':>22} {'rel':>9} "
+                  f"{'before: max|d| (panel)':>23} {'rel':>9}")
             for ch, s in summary.items():
                 mark = " *" if ch in GATED else ""
                 rb = f"{s['rel_before']:9.2e}" if s["rel_before"] is not None else f"{'n/a':>9}"
-                mb = f"{s['max_abs_before']:18.6g}" if s["max_abs_before"] is not None else f"{'n/a':>18}"
-                print(f"{ch:<12} {s['windows_x_copies']:>3} {s['scale']:11.5g} {s['max_abs_after']:17.6g} "
-                      f"{s['rel_after']:9.2e} {mb} {rb}{mark}")
+                mb = f"{s['max_abs_before']:23.6g}" if s["max_abs_before"] is not None else f"{'n/a':>23}"
+                print(f"{ch:<12} {s['windows_x_copies']:>3} {s['max_abs_after']:22.6g} {s['rel_after']:9.2e} {mb} "
+                      f"{rb}{mark}")
     Path(a.out).write_text(json.dumps(report, indent=1), encoding="utf-8")
-    print(f"\nwrote {a.out}; * = a channel behind a soft gate (NT-403's five)")
+    print(f"\nwrote {a.out}; * = a channel behind a soft gate (NT-403's five); rel = relative to the test's _ref")
 
 
 if __name__ == "__main__":

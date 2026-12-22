@@ -680,7 +680,8 @@ def discovered_indicators(data, config=None, *, applied=None, metrics=None, wind
     ``split_arrays(cfg)["test"]["X"]``), or one window. ``ohlcv``: the same windows as the model reads
     them, ``[N, LOOKBACK, C]`` in ``Config.INPUT_SERIES`` order (``X_model``); families beyond the
     original four are drawn from it. ``config``: the run's config (textbook periods,
-    lookback, clip bounds; without it, the run's config.yaml next to ``metrics``). ``applied``:
+    lookback, clip bounds, the indicator layer's settings; without it, the run's config.yaml next to ``metrics``;
+    neither is an error). ``applied``:
     :func:`applied_periods` of the served model on the same windows (its ``attrs["base"]`` holds the served base
     periods). ``metrics``: the run's metrics.jsonl (the periods over training; its period_init.json and
     status.json are read when present). ``window``: see :func:`pick_window`. ``learned``: ``"applied"`` (the
@@ -704,6 +705,9 @@ def discovered_indicators(data, config=None, *, applied=None, metrics=None, wind
     if learned not in ("applied", "base"):
         raise ValueError(f"learned must be 'applied' or 'base', got {learned!r}")
     v = _gather(app, config, metrics, window, start, learned, n, block)
+    if v.config is None:
+        raise ValueError("the discovered indicators are drawn by the run's own indicator layer, which needs the "
+                         "run's config: pass config=, or a metrics path with the run's config.yaml beside it")
     w = int(v.w if v.w is not None else n - 1)
     table = _table(v)
     inst = _instances(v.names)

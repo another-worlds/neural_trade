@@ -873,6 +873,8 @@ def test_learned_base_draws_the_base_periods_and_bad_arguments_are_refused():
         DI.discovered_indicators(X, Config(), learned="median")
     with pytest.raises(ValueError, match="rows for"):
         DI.discovered_indicators(X[:10], Config(), applied=app)
+    with pytest.raises(ValueError, match="needs the run's config"):           # NT-403: the layer needs its settings
+        DI.discovered_indicators(X, None, applied=app, metrics=rows)
 
 
 def test_registered_families_are_drawn_and_atr_matches_the_layer(tf):
@@ -1001,9 +1003,22 @@ _LEVELS = {"ma", "bb_mean", "bb_upper", "bb_lower", "kelt_mid", "kelt_upper", "k
 _CHANGES = {"macd_line", "macd_signal", "macd_hist", "atr"}
 _OLD_NAMES = {"macd": {"line": "macd_line", "signal": "macd_signal", "hist": "macd_hist"},
               "bb": {"mid": "bb_mean", "upper": "bb_upper", "lower": "bb_lower", "pct_b": "bb_percent"}}
-#: float32 rounding, relative to the channel's largest value on the window. The view's layer and the model's differ in
-#: batch size (1 window against a block) and the period's round trip (applied period -> logit), each a few ulps.
+#: float32 rounding, relative to :func:`_ref`. The view's layer and the model's differ in batch size (1 window against a
+#: block) and in how they reach a copy's alpha: the model from its logit plus the window's shift, the view from the
+#: reported period (a float32 number), each through the straight-through scaling (x INDICATOR_GRAD_MULT and back). So the
+#: two alphas differ in their last bits, about 1e-6 of alpha, and an EWMA moves by at most range(x) |d alpha| / alpha.
 _F32_REL = 2e-5
+
+
+def _ref(ch, c, close_in):
+    """The scale a channel's float32 error is measured against: its largest value on the window, and for a channel
+    built from price EWMAs (a level, a change) the window's price range in the same units, which bounds how far a
+    last-bit difference of alpha moves an EWMA; MACD's soft cross is tanh(10 x histogram), so 10 times that range."""
+    own = float(np.abs(c).max())
+    move = float(np.ptp(close_in))
+    if ch in _LEVELS or ch in _CHANGES:
+        return max(own, move, 1e-6)
+    return max(own, 10.0 * move if ch == "macd_cross" else 0.0, 1e-6)
 
 
 def _model_units(ch, panel, P, last, vol):
@@ -1074,13 +1089,14 @@ def test_the_view_draws_the_models_own_channels_on_real_windows_nt403(tf, repo_r
     cfg, norm, Xm, lc, quiet, model = _nt403_case(tf, repo_root, kind, floor)
     ci = list(cfg.INPUT_SERIES).index("close")
     X_in = norm.transform(Xm, lc)                                   # the model's input, as prepare_datasets builds it
-    outs = [model.get_layer("learnable_indicators").output]
+    layer = model.get_layer("learnable_indicators")
+    outs = [layer.output, layer.input[0]]                           # its channels, and the window it reads
     if kind == "window_sigma":
         outs.append(model.get_layer("window_sigma_scale").output)
     got = tf.keras.Model(model.inputs, outs)(X_in, training=False)
-    got = got if isinstance(got, (list, tuple)) else [got]
     chans = np.asarray(got[0].numpy(), float)
-    u = np.asarray(got[1].numpy(), float)[:, 0] if kind == "window_sigma" else np.ones(len(Xm))
+    close_in = np.asarray(got[1].numpy(), float)[..., ci]           # the close as the layer reads it
+    u = np.asarray(got[2].numpy(), float)[:, 0] if kind == "window_sigma" else np.ones(len(Xm))
     app = applied_periods(model, Xm, normalizer=norm, block="test")   # raw windows, normalised as the model saw them
     assert app.attrs["normalizer"]["kind"] == kind
     cols = [(name, i, spec.name) for name, raw in indicator_instances(cfg).items() for i in range(len(raw))
@@ -1098,7 +1114,7 @@ def test_the_view_draws_the_models_own_channels_on_real_windows_nt403(tf, repo_r
                                        ratio_floor=floor * unit if floor else None).items()})
         for j, (name, i, ch) in enumerate(cols):
             c = chans[k, :, j]
-            mag = max(float(np.abs(c).max()), 1e-6)
+            mag = _ref(ch, c, close_in[k])
             err = float(np.abs(_model_units(ch, view[f"{name}_{i}"][ch], P, last, vol) - c).max()) / mag
             after[ch] = max(after.get(ch, 0.0), err)
             if ch in old.get(f"{name}_{i}", {}):
@@ -1106,7 +1122,8 @@ def test_the_view_draws_the_models_own_channels_on_real_windows_nt403(tf, repo_r
                 before[ch] = max(before.get(ch, 0.0), was)
     off = {ch: e for ch, e in after.items() if not e <= _F32_REL}
     assert not off, (f"{kind}, ratio floor {floor:g}: the view's channels differ from the model's by more than float32 "
-                     f"rounding ({_F32_REL:g} of the channel's largest value): {off}")
+                     f"rounding ({_F32_REL:g} of _ref): {off}; every channel: "
+                     + ", ".join(f"{ch} {e:.1e}" for ch, e in sorted(after.items())))
     worse = {ch: (after[ch], before[ch]) for ch in _NOT_WORSE if after[ch] > max(before[ch], _F32_REL)}
     assert not worse, f"{kind}, ratio floor {floor:g}: got worse than the old path (new, old): {worse}"
     assert max(before[ch] for ch in _GATED) > 100 * _F32_REL         # the old path's defect, which this test catches
@@ -1123,7 +1140,7 @@ def test_the_view_draws_the_models_own_channels_on_real_windows_nt403(tf, repo_r
         unit_of = P if ch in _LEVELS | _CHANGES else vol if ch == "obv_osc" else 1.0
         slack = 2.0 * float(np.spacing(np.float32(np.abs(y).max()))) / unit_of      # the trace's float32 storage
         err = float(np.abs(_model_units(ch, y, P, last, vol) - c).max())
-        assert err <= _F32_REL * max(float(np.abs(c).max()), 1e-6) + slack, (kind, floor, name, i, ch, err)
+        assert err <= _F32_REL * _ref(ch, c, close_in[quiet]) + slack, (kind, floor, name, i, ch, err)
 
 
 def test_every_registered_channel_has_a_unit_and_every_layer_setting_is_listed_nt403():
@@ -1156,8 +1173,11 @@ def test_every_registered_channel_has_a_unit_and_every_layer_setting_is_listed_n
     assert not stale, f"indicator_channels.LAYER_SETTINGS lists {stale}, which the indicator layer no longer reads"
 
 
-@pytest.mark.parametrize("overrides", [{"MACD_PARAM": "ratio"}, {"INDICATOR_BOUND_APPLIED": True},
-                                       {"ADAPTIVE_INDICATORS": False}])
+@pytest.mark.parametrize("overrides", [
+    {"MACD_PARAM": "ratio"},
+    # a bound inside the shifts' reach (+-0.5 in logit): MACD #1's slow 35 passes 40, the 5-bar copies fall below 4
+    {"INDICATOR_BOUND_APPLIED": True, "MOMENTUM_CLIP_MIN": 4.0, "MOMENTUM_CLIP_MAX": 40.0},
+    {"ADAPTIVE_INDICATORS": False}])
 def test_applied_periods_and_the_view_follow_the_layers_switches_nt403(tf, overrides):
     """The applied periods are the layer's own (applied_period_samples): the old copy paired the logits with the names
     by position, which MACD_PARAM 'ratio' breaks, and ignored INDICATOR_BOUND_APPLIED and ADAPTIVE_INDICATORS. The
@@ -1178,12 +1198,14 @@ def test_applied_periods_and_the_view_follow_the_layers_switches_nt403(tf, overr
     for c in app.columns:
         np.testing.assert_allclose(app[c].to_numpy(), samples[c], rtol=1e-6)
     if "ADAPTIVE_INDICATORS" in overrides:
-        assert (app.std() == 0).all()                                 # no shift: every window gets the base period
+        assert (app.nunique() == 1).all()                             # no shift: every window gets the base period
+    else:
+        assert (app.nunique() > 1).any()
     if "INDICATOR_BOUND_APPLIED" in overrides:
-        assert app.to_numpy().max() <= cfg.momentum_clip_max * (1 + 1e-5)
-        assert app.to_numpy().min() >= cfg.MOMENTUM_CLIP_MIN * (1 - 1e-5)
-    if "INDICATOR_BOUND_APPLIED" in overrides:                       # the bound bites on some windows
-        assert (app.to_numpy() >= cfg.momentum_clip_max * (1 - 1e-4)).any()
+        lo, hi = float(cfg.MOMENTUM_CLIP_MIN), float(cfg.momentum_clip_max)
+        values = app.to_numpy()
+        assert values.max() <= hi * (1 + 1e-5) and values.min() >= lo * (1 - 1e-5)
+        assert (values >= hi * (1 - 1e-4)).any() and (values <= lo * (1 + 1e-4)).any()    # the bound bites both ways
     out = model(Xn).numpy()
     ratio = overrides.get("MACD_PARAM") == "ratio"
     cols = [(name, i, spec.name) for name, raw_inst in indicator_instances(cfg).items() for i in range(len(raw_inst))
@@ -1195,7 +1217,7 @@ def test_applied_periods_and_the_view_follow_the_layers_switches_nt403(tf, overr
         for j, (fam, i, ch) in enumerate(cols):
             c = out[k, :, j]
             got = _model_units(ch, view[f"{fam}_{i}"][ch], 250.0, last, 1.0)
-            np.testing.assert_allclose(got, c, rtol=0, atol=_F32_REL * max(float(np.abs(c).max()), 1e-6) + 1e-6,
+            np.testing.assert_allclose(got, c, rtol=0, atol=_F32_REL * _ref(ch, c, Xn[k]),
                                        err_msg=f"{overrides} window {k} {fam} #{i} {ch}")
 
 
