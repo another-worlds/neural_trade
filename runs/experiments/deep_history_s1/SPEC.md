@@ -78,3 +78,8 @@ same nine months; every tuned network starts from the same three pretrained ones
 
 About 60 minutes for the walk (84 + 6 jobs), 40 for the transfer (120 jobs); 26 used so far. Cap 180 minutes, one GPU job at a
 time (`../hyp_night_v1/gpu_queue.py`).
+
+## Clarification (03:01, before the first walk-forward score)
+
+AUC counts moves beyond 5 bps, as in the project's other tables (the development numbers above count every non-zero move). CRPSS of
+a month is against a Gaussian with that month's own standard deviation, so both arms share the denominator.
