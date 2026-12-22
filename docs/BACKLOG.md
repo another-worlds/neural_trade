@@ -676,7 +676,11 @@ report whose bounds are all finite must not change (a stored run's report compar
 
 **Backtest data: trade info columns, entry tiers, per-side summary statistics**
 
-- **status:** in-progress (implemented on nt-016, head d6293aee, CI green on 446f4d6b (run 51176563394); implementer
+- **status:** in-progress (2026-12-23 04:48: QA PASS on d6293aee (`qa`, Opus 5.5 medium; 207 cases and 29,904 trades
+  equal bit for bit to the base, 10 of 12 mutants caught, the two gaps in NT-129; report
+  `D:/Разобрать/nt/nt_scratch_1223/qa016/QA_REPORT.md`). Implementer: `implementer`, 274,558 tokens, 104.7 min. Merged
+  as eab97451; open: CI on the merged head, notebooks 02 and 05 executed).
+  Earlier: in-progress (implemented on nt-016, head d6293aee, CI green on 446f4d6b (run 51176563394); implementer
   274,558 tokens, 104.7 min, with NT-409; QA running since 2026-12-23 03:21). Was: in-progress (2026-12-23 01:36, D-088, branch nt-016, with NT-409).
 - **note (2026-10-06, PR #15 review sweep, re-checked on f9b60eb):** Correction to (2): Liberal's low tier never trades: the low-tier `else` (strategy/strategies.py:270-271) is followed by an early return under the same conditions (:272-273). Remove `low_quality_threshold_increase` under D-029 before any search space includes it.
 - **priority / type / role:** P2 / feature / implementer
@@ -2217,6 +2221,12 @@ chooses a clip value.
 - **depends on:** none
 - **why:** strategy/performance.py:31-107 has no hand-computed pins; evaluation/report.py:168-189 (`gaussian_nll`, `variance_block`) has no reference-value test. NT-031 ranks on sharpe_net.
 - **acceptance:** (1) Hand-computed series pin sharpe (ddof 0; 0 when flat), sortino, max_drawdown, profit_factor, hit_rate, turnover, avg_hold. (2) Short-side stops, gap fills and the null-percentile direction pinned. (3) gaussian_nll, coverage90, width90, sigma_dispersion pinned. (4) A scripted mutant run kills the listed mutants (report). numpy only, under 5 s; ruff.
+(2026-12-23, from QA of NT-016 and NT-409) Two pins to add: a trade whose net P&L is exactly 0 in the `avg_win` /
+`avg_loss` split, and liberal's minimum strength, confidence and agreement gates at default parameters (removing the
+whole gate passes every test in `tests/test_trade_info.py`). Also small: `strategy/params.py` answers the removed knob
+`low_quality_threshold_increase` with "did you mean 'high_quality_threshold_reduction'?", which points at an opposite
+knob; and the docstring at `strategies.py:272-275` says "could never trade", which holds for every frame
+`SignalFrame.build` makes, not for a hand-built one.
 - **source:** PR #15 review sweep (remote session, 2026-09-28; docs/research/2026-09-28-cpu-review-sweep/), re-checked against f9b60eb by the lead's read-only triage (2026-10-06): CPU-09
 
 ### NT-130
@@ -8150,7 +8160,11 @@ chooses a clip value.
 
 **The backtest's gross figures at a nonzero fee are not the zero-cost results: say so**
 
-- **status:** in-progress (implemented with NT-016 on nt-016, d6293aee; QA running since 2026-12-23 03:21).
+- **status:** in-progress (2026-12-23 04:48: QA PASS on d6293aee (`qa`, Opus 5.5 medium; 207 cases and 29,904 trades
+  equal bit for bit to the base, 10 of 12 mutants caught, the two gaps in NT-129; report
+  `D:/Разобрать/nt/nt_scratch_1223/qa016/QA_REPORT.md`). Implementer: `implementer`, 274,558 tokens, 104.7 min. Merged
+  as eab97451; open: CI on the merged head, notebooks 02 and 05 executed).
+  Earlier: in-progress (implemented with NT-016 on nt-016, d6293aee; QA running since 2026-12-23 03:21).
   Earlier: in-progress (2026-12-23 01:36, D-088, branch nt-016, with NT-016).
   Earlier: todo (filed 2026-12-05 by the lead, from nt107_nt395_s2's experimenter; QA: lead-verified unless a number
   changes, D-060)
