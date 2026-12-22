@@ -1,0 +1,27 @@
+git rev-parse HEAD: 16e6ce9b87342355a6726db082644d9ceaa13f0e
+GO commit 53.8 of 82.5 GB, our runs 5.4 GB in 3, GPU cell running, C: free 14.4 GB, waited 136 s | set NT_PREFLIGHT_WORKERS=1 for a golden run or anything that trains (its census takes 14 GB otherwise)
+start: Wed Dec 23 03:21:43     2026
+command: $PY -m pytest -p no:cacheprovider -x -n 2 -q tests/test_epoch_select_metric.py tests/test_served_epoch.py tests/test_run_report.py tests/test_longrun.py tests/test_viz_training.py tests/test_config_metadata.py tests/test_lr_band_identity.py
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 45%]
+........................................................................ [ 90%]
+................                                                         [100%]
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+tests/test_epoch_select_metric.py: 82 warnings
+tests/test_served_epoch.py: 49 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\random.py:370: DeprecationWarning: non-integer arguments to randrange() have been deprecated since Python 3.10 and will be removed in a subsequent version
+    return self.randrange(a, b+1)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+160 passed, 134 warnings in 316.81s (0:05:16)
+pytest exit 0
+end: Wed Dec 23 03:27:09     2026
