@@ -38,9 +38,9 @@ jobs:
       - name: Select this shard's test files
         run: |
           awk "/python - > shard_ignores.txt <<'PY'/{f=1;next} f&&/^ *PY\$/{f=0} f" .github/workflows/ci.yml | sed 's/^          //' > select.py
-          python select.py > shard_ignores.txt
+          python select.py > shard_ignores.txt 2> select.log || { cat select.py select.log > run.log; exit 1; }
       - name: Fast suite with the seed reset
-        run: python -m pytest tests $(cat shard_ignores.txt) -p tests.tools.seed_reset -m "not gpu and not slow" -n auto --timeout=600 --junitxml=junit.xml -q -p no:cacheprovider
+        run: python -m pytest tests $(cat shard_ignores.txt) -p tests.tools.seed_reset -m "not gpu and not slow" -n auto --timeout=600 --junitxml=junit.xml -q -p no:cacheprovider 2>&1 | tee run.log; exit ${PIPESTATUS[0]}
       - name: List the tests
         if: always()
         run: |
@@ -48,7 +48,8 @@ jobs:
           import os
           import xml.etree.ElementTree as ET
           if not os.path.exists("junit.xml"):
-              print("::error title=no junit::no junit.xml")
+              tail = open("run.log", errors="replace").read().splitlines()[-30:] if os.path.exists("run.log") else ["no run.log"]
+              print("::error title=no junit::" + "%0A".join(l.replace("%", "%25").replace("::", ": :") for l in tail))
               raise SystemExit(1)
           seed, other, n = [], [], 0
           for case in ET.parse("junit.xml").getroot().iter("testcase"):
