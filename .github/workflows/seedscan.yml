@@ -48,7 +48,7 @@ jobs:
           import os
           import xml.etree.ElementTree as ET
           if not os.path.exists("junit.xml"):
-              tail = open("run.log", errors="replace").read().splitlines()[-30:] if os.path.exists("run.log") else ["no run.log"]
+              tail = [l for l in open("run.log", errors="replace").read().splitlines() if not l.strip().startswith("--ignore")][-30:] if os.path.exists("run.log") else ["no run.log"]
               print("::error title=no junit::" + "%0A".join(l.replace("%", "%25").replace("::", ": :") for l in tail))
               raise SystemExit(1)
           seed, other, n = [], [], 0
