@@ -676,7 +676,8 @@ report whose bounds are all finite must not change (a stored run's report compar
 
 **Backtest data: trade info columns, entry tiers, per-side summary statistics**
 
-- **status:** in-progress (2026-12-23 04:48: QA PASS on d6293aee (`qa`, Opus 5.5 medium; 207 cases and 29,904 trades
+- **status:** in-progress (2026-12-23 04:48: QA PASS on d6293aee (`qa`, Opus 5.5 medium, 237,987 tokens, 86 min; 207
+  cases and 29,904 trades
   equal bit for bit to the base, 10 of 12 mutants caught, the two gaps in NT-129; report
   `D:/Разобрать/nt/nt_scratch_1223/qa016/QA_REPORT.md`). Implementer: `implementer`, 274,558 tokens, 104.7 min. Merged
   as eab97451; open: CI on the merged head, notebooks 02 and 05 executed).
@@ -8160,7 +8161,8 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **The backtest's gross figures at a nonzero fee are not the zero-cost results: say so**
 
-- **status:** in-progress (2026-12-23 04:48: QA PASS on d6293aee (`qa`, Opus 5.5 medium; 207 cases and 29,904 trades
+- **status:** in-progress (2026-12-23 04:48: QA PASS on d6293aee (`qa`, Opus 5.5 medium, 237,987 tokens, 86 min; 207
+  cases and 29,904 trades
   equal bit for bit to the base, 10 of 12 mutants caught, the two gaps in NT-129; report
   `D:/Разобрать/nt/nt_scratch_1223/qa016/QA_REPORT.md`). Implementer: `implementer`, 274,558 tokens, 104.7 min. Merged
   as eab97451; open: CI on the merged head, notebooks 02 and 05 executed).
