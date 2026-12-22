@@ -121,21 +121,24 @@ def test_hand_computed_rebalances_with_drift_costs_and_close_out():
     strat = Scripted(targets_by_bar={0: 0.5, 2: 1.0, 3: -0.5}, band=0.1)
     res = run_backtest(_signals(5), bars, strat, PRICED)
     assert res.mode == "exposure" and res.trades == []
-    # bar 1 open: 0 -> 0.5 of 10,000
-    q1 = 0.5 * 10_000 / 100.0
-    cost1 = 5_000 * COST
+    # bar 1 open: 0 -> 0.5 of the equity left after this fill's costs (NT-081: Q = x (E - COST |Q - Q0|),
+    # so Q - Q0 = (x E - Q0) / (1 + s x COST), s the trade's sign)
+    q1 = 0.5 * 10_000 / 100.0 / (1 + 0.5 * COST)
+    cost1 = q1 * 100.0 * COST
     cash = 10_000 - q1 * 100.0 - cost1
+    assert q1 * 100.0 / (cash + q1 * 100.0) == pytest.approx(0.5, rel=1e-12)
     assert res.equity[2] == pytest.approx(cash + q1 * 104.0, rel=1e-12)       # marked at bar 1's close
     assert res.position[1] == pytest.approx(q1 * 104.0 / (cash + q1 * 104.0), rel=1e-12)   # drifted
     # bar 3 open: the held (drifted) exposure -> 1.0; the notional is |1 - current| x equity at the open
     eq3 = cash + q1 * 99.0
-    q3 = 1.0 * eq3 / 99.0
+    q3 = q1 + (1.0 * eq3 / 99.0 - q1) / (1 + 1.0 * COST)
     n3 = abs(q3 - q1) * 99.0
-    assert n3 == pytest.approx((1.0 - q1 * 99.0 / eq3) * eq3, rel=1e-12)
+    assert n3 == pytest.approx((1.0 - q1 * 99.0 / eq3) * eq3 / (1 + COST), rel=1e-12)
     cash = cash - (q3 - q1) * 99.0 - n3 * COST
+    assert cash == pytest.approx(0.0, abs=1e-9)                        # a full long holds no cash: it never borrows
     # bar 4 open: -> -0.5; then the close-out at bar 4's close
     eq4 = cash + q3 * 105.0
-    q4 = -0.5 * eq4 / 105.0
+    q4 = q3 + (-0.5 * eq4 / 105.0 - q3) / (1 + (-1) * (-0.5) * COST)      # a sell (s = -1) to -0.5
     n4 = abs(q4 - q3) * 105.0
     cash = cash - (q4 - q3) * 105.0 - n4 * COST
     n5 = abs(q4) * 110.0
@@ -143,14 +146,14 @@ def test_hand_computed_rebalances_with_drift_costs_and_close_out():
     assert res.equity[-1] == pytest.approx(cash, rel=1e-12)
     assert [(d["bar"], d["fill_bar"], d["reason"], d["side"]) for d in res.decisions] == [
         (0, 1, "target", "LONG"), (2, 3, "target", "LONG"), (3, 4, "target", "SHORT"), (4, 4, "EOW", "LONG")]
-    assert [d["notional"] for d in res.decisions] == pytest.approx([5_000.0, n3, n4, n5], rel=1e-12)
+    assert [d["notional"] for d in res.decisions] == pytest.approx([q1 * 100.0, n3, n4, n5], rel=1e-12)
     assert res.decisions[1]["from"] == pytest.approx(q1 * 99.0 / eq3, rel=1e-12)
     assert res.decisions[1]["fill"] == pytest.approx(99.0 * (1 + 3e-4), rel=1e-12)
     assert res.decisions[2]["fill"] == pytest.approx(105.0 * (1 - 3e-4), rel=1e-12)
     np.testing.assert_allclose(res.target_path, [0.0, 0.5, 0.5, 1.0, -0.5])
     sm = res.summary
     assert sm["n_rebalances"] == sm["n_trades"] == 3
-    assert sm["traded_notional"] == pytest.approx(5_000 + n3 + n4 + n5, rel=1e-12)
+    assert sm["traded_notional"] == pytest.approx(q1 * 100.0 + n3 + n4 + n5, rel=1e-12)
     assert sm["costs_paid"] == pytest.approx(COST * sm["traded_notional"], rel=1e-12)
     assert sm["fees_paid"] == pytest.approx(1e-3 * sm["traded_notional"], rel=1e-12)
     gross = res.equity_gross[-1] - 10_000
@@ -270,6 +273,48 @@ def _vol_strategy():
                     decide_every=20, band=0.1)
 
 
+def _flat_bars(n, seed):
+    """Bars whose open equals their close (the price moves between bars), so ``position[fill_bar]`` is the
+    exposure marked at the fill's own mid."""
+    rng = np.random.default_rng(seed)
+    px = 100.0 * np.exp(np.cumsum(rng.normal(0, 4e-3, n)))
+    return Bars(px, px, px, px)
+
+
+CAP_PATH = {2: 1.0, 6: 0.4, 9: 1.0, 13: -1.0, 17: -0.3, 20: -1.0, 24: 0.7, 27: 1.0, 31: 0.0, 34: 1.0}
+
+
+@pytest.mark.parametrize("bps", [0.0, 13.0, 30.0])
+def test_a_fill_holds_exactly_its_target_after_its_own_costs(bps):
+    # NT-081 (2): increases and decreases, long and short, at the cap; marked at the fill's mid after its costs
+    bars = _flat_bars(40, seed=1)
+    cfg = BacktestConfig(fee_bps=bps * 0.7, half_spread_bps=bps * 0.1, slippage_bps=bps * 0.2)
+    res = run_backtest(_signals(40), bars, Scripted(targets_by_bar=CAP_PATH), cfg)
+    fills = [d for d in res.decisions if d["reason"] != "EOW"]
+    assert len(fills) == len(CAP_PATH)
+    for d in fills:
+        assert res.position[d["fill_bar"]] == pytest.approx(d["to"], rel=0, abs=1e-12)
+        assert abs(res.position[d["fill_bar"]]) <= 1.0 + 1e-12
+    if bps:
+        assert res.summary["costs_paid"] == pytest.approx(bps / 1e4 * res.summary["traded_notional"], rel=1e-12)
+    # a full long holds no (negative) cash: equity - quantity x price is 0 at the fill
+    for d in fills:
+        if d["to"] == 1.0:
+            t = d["fill_bar"]
+            held = res.position[t] * res.equity[t + 1]
+            assert res.equity[t + 1] - held == pytest.approx(0.0, abs=1e-8)
+
+
+def test_zero_cost_fills_are_the_plain_target_notional():
+    # at zero cost the exact form is skipped: the notional is |to - from| x the equity at the open, as before
+    bars = _flat_bars(40, seed=2)
+    res = run_backtest(_signals(40), bars, Scripted(targets_by_bar=CAP_PATH))
+    eq = res.equity
+    for d in res.decisions:
+        if d["reason"] != "EOW":
+            assert d["notional"] == pytest.approx(abs(d["to"] - d["from"]) * eq[d["fill_bar"]], rel=1e-12)
+
+
 def test_exposure_strategies_get_a_deterministic_circular_shift_null_with_the_same_keys():
     f, bars = _frame(900, seed=10)
     s = SignalFrame.build(f, 1.0)
@@ -300,6 +345,22 @@ def test_the_replay_of_an_unshifted_path_reproduces_the_strategy():
         np.testing.assert_allclose(replay.equity, res.equity, rtol=0, atol=1e-9)
         assert [d["fill_bar"] for d in replay.decisions] == [d["fill_bar"] for d in res.decisions]
         assert res.summary["n_rebalances"] > 2
+
+
+@pytest.mark.parametrize("cfg", [BacktestConfig(), PRICED], ids=["cost0", "priced"])
+def test_the_replay_of_a_path_that_hits_the_cap_reproduces_the_strategy(cfg):
+    # NT-081 (1): after a fill to the cap the drift can take the exposure past it; a replay that answered the held
+    # exposure on bars without an event was clipped back to the cap and re-traded (14-16 rebalances against 10)
+    f, bars = _frame(700, seed=12)
+    s = SignalFrame.build(f, 1.0)
+    path = {t: (1.0 if (t // 60) % 2 == 0 else 0.3) for t in range(5, 700, 60)}
+    res = run_backtest(s, bars, Scripted(targets_by_bar=path), cfg)
+    replay = run_exposure_backtest(s, bars, _ReplayFills(events=fill_events(res)), cfg)
+    np.testing.assert_allclose(replay.equity, res.equity, rtol=0, atol=1e-9)
+    assert replay.summary["n_rebalances"] == res.summary["n_rebalances"] == len(path)
+    assert [d["fill_bar"] for d in replay.decisions] == [d["fill_bar"] for d in res.decisions]
+    assert all(r["target"] is None for r in replay.targets if r["queued"] is None)    # no decision between events
+    assert max(res.position) >= 1.0 - 1e-9     # the path reaches the cap
 
 
 def test_the_null_never_calls_the_strategy_and_discrete_strategies_keep_the_random_null():

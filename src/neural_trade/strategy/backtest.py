@@ -365,10 +365,13 @@ def run_exposure_backtest(signals: SignalFrame, bars: Bars, strategy: ExposureSt
 
     Per bar t:
 
-    1. at the open: a queued target is filled. The traded notional is |target - held exposure| x the
-       equity at that open; the fill is the mid moved adversely by half-spread + slippage and the fee
-       is charged on the notional (``BacktestConfig``'s cost fields, as in the discrete engine). The
-       book then holds a signed QUANTITY = target x equity / open, so its exposure drifts with the price;
+    1. at the open: a queued target is filled. The fill is the mid moved adversely by half-spread +
+       slippage and the fee is charged on the traded notional (``BacktestConfig``'s cost fields, as in the
+       discrete engine). The traded quantity is the one after which the exposure, marked at that open's mid
+       on the equity left after the fill's own costs, equals the target exactly (NT-081; at zero cost the
+       notional is |target - held exposure| x the equity at that open). So a full target never holds more
+       than ``max_abs_exposure`` after costs, and a long at 1.0 never borrows. The book then holds a signed
+       QUANTITY, so its exposure drifts with the price;
     2. at the close: equity is marked (cash + quantity x close) and ``position[t]`` is the drifted
        exposure quantity x close / equity. When t % decide_every == 0, t >= warmup and t < n - 1, the
        strategy's ``target(s, t, current)`` (current = ``position[t]``) is clipped to
@@ -401,6 +404,7 @@ def run_exposure_backtest(signals: SignalFrame, bars: Bars, strategy: ExposureSt
     if len(signals) != n:
         raise ValueError(f"signals ({len(signals)}) and bars ({n}) must be aligned")
     slip, fee = cfg.slip_rate, cfg.fee_rate
+    rate = slip + fee                        # costs per unit of traded notional
     init = float(cfg.initial_equity)
     every = max(1, int(strategy.decide_every))
     band, cap = float(strategy.band), abs(float(strategy.max_abs_exposure))
@@ -425,6 +429,17 @@ def run_exposure_backtest(signals: SignalFrame, bars: Bars, strategy: ExposureSt
         if not (eq > 0 and mid > 0):
             return False
         new_qty = to * eq / mid
+        if rate > 0.0 and new_qty != qty:
+            # Exact target after costs (NT-081). With E = eq, the held notional Q0 = qty x mid and k = rate, the new
+            # notional Q must equal to x (E - k |Q - Q0|), the equity left after this fill's own costs. With
+            # s = sign(to x E - Q0) (buy +1, sell -1), Q - Q0 = (to x E - Q0) / (1 + s x to x k): an increase of a
+            # long or of a short trades a little less than to x E - Q0, a decrease a little more. At the cap
+            # (to = +-max_abs_exposure) the book then holds exactly the cap, and a long at 1.0 holds cash 0 (never
+            # borrows). At k = 0 this is skipped, so a zero-cost run is bit-identical to before.
+            denom = 1.0 + math.copysign(1.0, new_qty - qty) * to * rate
+            if not denom > 0.0:
+                raise ValueError(f"a cost of {rate:.4g} per unit of notional cannot reach exposure {to}")
+            new_qty = qty + (new_qty - qty) / denom
         dq = new_qty - qty
         notional = abs(dq) * mid
         fee_paid = fee * notional
@@ -503,7 +518,8 @@ def fill_events(result: BacktestResult) -> np.ndarray:
 class _ReplayFills(ExposureStrategy):
     """Replays a schedule of fills (the timing null): at decision bar t it queues ``events[t + 1]``
     when that is finite, so every fill lands on its scheduled bar (a fill scheduled at bar 0 cannot be
-    decided and is dropped)."""
+    decided and is dropped). On a bar without an event it makes no decision (NaN, NT-081): answering the
+    held exposure would be clipped to the cap and re-traded whenever the drift took it past the cap."""
 
     name: ClassVar[str] = "timing_null"
     events: Optional[np.ndarray] = None
@@ -511,8 +527,7 @@ class _ReplayFills(ExposureStrategy):
     band: float = 0.0
 
     def target(self, s, t, current):
-        want = float(self.events[t + 1])
-        return want if math.isfinite(want) else current
+        return float(self.events[t + 1])
 
 
 TIMING_NULL_SEED = 0
