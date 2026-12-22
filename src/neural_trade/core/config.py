@@ -1064,7 +1064,7 @@ class Config:
 
     # ================================================================== behaviour
     def __post_init__(self):
-        for name in ("EXTENDED_TREND_PERIODS", "HORIZON_STEPS"):
+        for name in ("EXTENDED_TREND_PERIODS", "HORIZON_STEPS", "UNSIGNED_TARGETS"):   # UNSIGNED_TARGETS: NT-320
             if isinstance(getattr(self, name), tuple):
                 setattr(self, name, list(getattr(self, name)))
         self.validate()
