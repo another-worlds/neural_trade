@@ -252,3 +252,72 @@ def test_a_strict_training_step_with_the_head_trains_it_logs_it_and_stays_finite
     four = tf.data.Dataset.from_tensor_slices((X, y, lc, ext)).batch(32)
     with pytest.raises(ValueError, match="no unsigned labels"):
         m.fit(four, epochs=1, verbose=0)
+
+
+def _custom(tf, cfg, n=128, seed=2):
+    """A compiled ``CustomTrainModel`` of ``cfg`` with its head started at the baseline, and its dataset of 32-window
+    batches ``(x, y, last_close, ext, labels)``."""
+    from neural_trade.training.custom_model import CustomTrainModel
+    from neural_trade.training.optim import build_optimizers
+    from neural_trade.training.unsigned import fit_unsigned_head
+
+    base = _build(tf, cfg)
+    X, ctx = _windows(cfg, n=n, seed=seed)
+    lab = _labels(ctx, seed=seed)
+    fit_unsigned_head(base, cfg, X, lab)
+    opt = build_optimizers(cfg)
+    m = CustomTrainModel(base_model=base, pred_scale=1.0, pred_mean=0.0, config=cfg, indicator_optimizer=opt.indicator,
+                         inputs=base.inputs, outputs=base.outputs)
+    m.compile(optimizer=opt.main)
+    rng = np.random.default_rng(seed)
+    y = rng.normal(0.0, 1.0, size=(n, N_H)).astype("float32")
+    lc = np.full((n, 1), 100_000.0, dtype="float32")
+    ext = rng.normal(0.0, 1.0, size=(n, N_H)).astype("float32")
+    return m, tf.data.Dataset.from_tensor_slices((X, y, lc, ext, lab)).batch(32)
+
+
+@pytest.mark.stability
+def test_the_gradient_probe_and_the_monitor_shares_carry_the_term(tf):
+    """With PROBE_GRADIENTS the probe splits the objective into its weighted terms, the unsigned head's among them: it
+    has a share in every group, a positive one in the head group, and each group's shares sum to 1 with it; the
+    monitor's share detectors read it from the same keys."""
+    from neural_trade.training.monitor import _grad_shares
+
+    m, ds = _custom(tf, _small(UNSIGNED_TARGETS=EVENTS, PROBE_GRADIENTS=True, PROBE_EVERY=1, TRAIN_METRICS_EVERY=1))
+    hist = m.fit(ds, epochs=1, verbose=0).history
+    last = {k: v[-1] for k, v in hist.items()}
+    for group in ("trunk", "head"):
+        shares = {k: v for k, v in last.items() if k.startswith("probe_grad_share_") and k.endswith("_" + group)}
+        assert f"probe_grad_share_unsigned_{group}" in shares, sorted(shares)
+        assert sum(shares.values()) == pytest.approx(1.0, abs=1e-3), (group, shares)
+        assert "unsigned" in _grad_shares(last, {"group": group})
+    assert last["probe_grad_share_unsigned_head"] > 0.0
+    assert np.isfinite([v for k, v in last.items() if k.startswith("probe_")]).all()
+
+
+@pytest.mark.stability
+def test_outside_strict_mode_a_non_finite_horizon_is_masked_counted_and_reaches_no_weight(tf, monkeypatch):
+    """Masks on (STRICT_LOSS_MASKS off): when one horizon's term is non-finite on every step, its guard replaces it by 0
+    and counts it (masked_unsigned_h0), the loss stays finite, and that horizon's head layers get no gradient (they keep
+    their start) while the other horizons' train."""
+    import neural_trade.losses.unsigned as lu
+
+    real = lu.per_horizon_bce
+
+    def nan_on_h0(labels, logits):
+        u = real(labels, logits)
+        return [u[0] + tf.constant(float("nan"))] + list(u[1:])
+
+    monkeypatch.setattr(lu, "per_horizon_bce", nan_on_h0)
+    m, ds = _custom(tf, _small(UNSIGNED_TARGETS=EVENTS, STRICT_LOSS_MASKS=False, TRAIN_METRICS_EVERY=1))
+    start = {f"unsigned_h{i}_{part}": [w.copy() for w in m.get_layer(f"unsigned_h{i}_{part}").get_weights()]
+             for i in range(N_H) for part in ("linear", "deep")}
+    hist = m.fit(ds, validation_data=ds, epochs=1, verbose=0).history
+    assert np.isfinite(hist["loss"]).all() and float(m.nonfinite_grad_steps.result()) == 0.0
+    assert hist["masked_unsigned_h0"][0] == 4.0 and hist["val_masked_unsigned_h0"][0] == 4.0   # 4 batches, each masked
+    assert hist["masked_unsigned_h1"] == [0.0] and hist["masked_unsigned_h2"] == [0.0]
+    assert hist["unsigned_h0"] == [0.0] and np.isfinite(hist["contrib_unsigned"]).all()
+    for name, weights in start.items():
+        now = m.get_layer(name).get_weights()
+        same = all(np.array_equal(a, b) for a, b in zip(weights, now))
+        assert same == name.startswith("unsigned_h0_"), name
