@@ -21,7 +21,7 @@ pooled_sd = deltas.reshape(-1).std()
 ret = np.diff(win, axis=1) / win[:, :-1]
 step_sd = ret.std(axis=1)
 print(f"windows {n}, pooled sd of deltas {pooled_sd:.3f} quote units, median last close {np.median(last):.1f}")
-for j, h in enumerate(H):
+for h in H:
     typ = pooled_sd / last * np.sqrt(h / H.mean())
     real = step_sd * np.sqrt(h)
     ratio = real / typ

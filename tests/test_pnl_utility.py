@@ -152,9 +152,10 @@ def test_pnl_utility_gradients_are_finite(make_loss_model, pred_scale, pred_mean
                                           sigma_source, window_kind):
     """D-026: every gradient reaching the price/direction/variance heads, and pnl_val itself,
     must stay finite across scale x sigma-source x window-kind combinations - including the
-    stress cases 'constant' (step_sd exactly 0, exercising the tf.maximum(sigma, 1e-6) floor;
-    this makes the cost term blow up, since cost/sigma -> cost/1e-6, but it must stay FINITE,
-    not NaN/Inf) and 'jump' (one huge spike in an otherwise-constant window)."""
+    stress cases 'constant' (step_sd exactly 0, exercising the floor of sigma: since NT-090 a
+    tenth of the horizon's typical sigma, before it an absolute 1e-6 that made the cost term
+    blow up; it must stay FINITE, not NaN/Inf) and 'jump' (one huge spike in an
+    otherwise-constant window)."""
     cfg = Config(LOSS_NAME="pnl_utility", LAMBDA_PNL=1.0, PNL_SIGMA_SOURCE=sigma_source)
     m = make_loss_model(pred_scale, pred_mean, config=cfg)
     rng = np.random.default_rng(0)
@@ -207,7 +208,7 @@ def test_pnl_utility_end_to_end_train_and_test_step(make_loss_model):
 # ------------------------------------------------------------- repair round 1, P0 (real-data sigma scale)
 
 @pytest.mark.data
-def test_realized_vol_sigma_matches_raw_close_scale_on_the_bundled_csv():
+def test_realized_vol_sigma_matches_raw_close_scale_on_the_bundled_csv(make_loss_model):
     """Regression pin for NT-087 repair round 1, P0: an earlier version of
     ``PNL_SIGMA_SOURCE='realized_vol'`` computed step returns directly on the NORMALISED window
     ``x_window`` (``(raw_close - last_close) / pred_scale``, whose last column is exactly 0 by
@@ -222,6 +223,11 @@ def test_realized_vol_sigma_matches_raw_close_scale_on_the_bundled_csv():
     the raw window via ``x * pred_scale + last_close``, exactly as ``losses.functions.pnl_utility``
     does) has the same scale, to within 10% at the median, as a sigma computed directly from the
     RAW close windows (an independent ground truth taken from the same fold, never normalised).
+
+    NT-090: it then evaluates ``pnl_utility`` itself on 512 of these windows (the cost probe): with every position at
+    a = 0.5 the utility's cost part is ``-|a| mean(cost / sigma)``, so ``pnl_val`` at a cost minus ``pnl_val`` at 0
+    is the objective's own mean of ``cost / sigma`` over the horizons, which must equal the same from the raw closes;
+    and the floor of sigma (a tenth of the typical sigma) binds on none of them.
     """
     from neural_trade.core.config import Config
     from neural_trade.data.processor import DataProcessor
@@ -262,6 +268,34 @@ def test_realized_vol_sigma_matches_raw_close_scale_on_the_bundled_csv():
     # Sanity: a 1-minute BTC bar's realised step vol is a few bps, not the ~1.7 the old bug gave.
     assert med_raw < 0.01 and med_recon < 0.01
 
+    # NT-090, the cost probe: pnl_utility's own sigma on the real windows, through its cost term
+    from neural_trade.losses.functions import PNL_SIGMA_FLOOR_FRACTION
+
+    sel = np.linspace(0, len(X_train) - 1, 512).astype(int)
+    xs = tf.constant(X_train[sel].astype(np.float32))
+    ys = tf.constant(np.asarray(_y_tr_s)[sel].astype(np.float32))
+    lcs = tf.constant(np.asarray(lc_train)[sel].reshape(-1, 1).astype(np.float32))
+    exts = tf.constant(np.asarray(_ext_tr)[sel].astype(np.float32))
+    heads = (tf.zeros([len(sel), 1]), tf.fill([len(sel), 1], 0.75), tf.ones([len(sel), 1])) * 3   # a = 0.5
+    cost_bps = 10.0
+
+    def pnl_val(cost):
+        pcfg = Config(LOSS_NAME="pnl_utility", LAMBDA_PNL=1.0, PNL_SIGMA_SOURCE="realized_vol", PNL_COST_BPS=cost)
+        m = make_loss_model(pred_scale, float(target_scaler.mean_[0]), config=pcfg)
+        return float(m.custom_loss(xs, ys, heads, lcs, exts).pnl_val)
+
+    probe = pnl_val(cost_bps) - pnl_val(0.0)                  # sum over the horizons of 0.5 * mean(cost / sigma)
+    steps = [float(h) for h in cfg.HORIZON_STEPS]
+    lc_sel = np.asarray(lc_train, dtype=np.float64).reshape(-1)[sel]
+    want, floored = 0.0, 0
+    for h in steps:
+        sigma = sd_raw[sel] * np.sqrt(h)
+        floor = PNL_SIGMA_FLOOR_FRACTION * pred_scale * np.sqrt(h / np.mean(steps)) / lc_sel
+        floored += int(np.sum(sigma < floor))
+        want += 0.5 * float(np.mean(cost_bps / 1e4 / np.maximum(sigma, floor)))
+    assert probe == pytest.approx(want, rel=5e-3), (probe, want)
+    assert floored == 0, f"the floor of sigma binds on {floored} bundled windows"
+
 
 # ------------------------------------------------------------- repair round 1, P2 (sanitise before use)
 
@@ -296,13 +330,10 @@ def test_pnl_utility_sanitises_sigma_before_use_on_extreme_windows(make_loss_mod
     itself, not only the final per-horizon loss), so it can never turn into a NaN gradient on the
     direction heads. Regression pin for QA's ``extreme.py`` cases."""
     B, lookback, last_close = 64, LOOKBACK, 110_000.0
-    # LAMBDA_HD=0: hyper_decoherence_coupling_loss reads the same x_window with an UNGUARDED
-    # tf.math.reduce_std (losses/functions.py, hyper_decoherence_coupling_loss) and is not
-    # finite-safe against a +inf bar - a PRE-EXISTING custom_loss limitation, confirmed present
-    # under LOSS_NAME='custom_loss' too and therefore out of this repair round's scope (which is
-    # pnl_utility's own sigma path); flagged separately ("found, not done"). Disabling it here
-    # isolates the P2 fix actually under test.
-    cfg = Config(LOSS_NAME="pnl_utility", LAMBDA_PNL=1.0, PNL_SIGMA_SOURCE=sigma_source, LAMBDA_HD=0.0)
+    # NT-089: the hyper-decoherence term reads the same x_window; its statistic is sanitised before use since then, so
+    # this test runs at the default LAMBDA_HD (it used to need LAMBDA_HD 0 and to skip the total's gradient on a +inf
+    # bar, where 0 * NaN reached the variance heads whatever LAMBDA_HD was)
+    cfg = Config(LOSS_NAME="pnl_utility", LAMBDA_PNL=1.0, PNL_SIGMA_SOURCE=sigma_source)
     m = make_loss_model(257.5, 0.3, config=cfg)
     rng = np.random.default_rng(6)
     x = tf.constant(_extreme_window(window_kind, B, lookback, last_close).astype(np.float32))
@@ -328,16 +359,122 @@ def test_pnl_utility_sanitises_sigma_before_use_on_extreme_windows(make_loss_mod
         assert g is not None and bool(tf.reduce_all(tf.math.is_finite(g))), \
             f"non-finite/missing pnl_val gradient on {name} ({window_kind}, {sigma_source})"
 
-    if window_kind != "window_with_inf":
-        # A literal +inf window bar also poisons the UNRELATED, pre-existing
-        # hyper_decoherence_coupling_loss term's gradient via var heads (confirmed present under
-        # plain LOSS_NAME='custom_loss' too, independent of LAMBDA_HD's value - see the repair
-        # round 1 report, "found, not done"): 0 * NaN reintroduces NaN through the chain rule even
-        # though hyper_decoherence_coupling_loss's own forward value is correctly zeroed by its
-        # tf.where guard. That is out of this repair round's scope (a different loss term, not
-        # touched by NT-087); pnl_val's own gradient (checked above, unconditionally) is exactly
-        # what P2 is about and stays clean in every case.
-        grads = tape.gradient(out.total, dirs + var + price)
-        for name, g in zip(["dir"] * 3 + ["var"] * 3 + ["price"] * 3, grads):
-            assert g is not None and bool(tf.reduce_all(tf.math.is_finite(g))), \
-                f"non-finite/missing total gradient on the {name} head ({window_kind}, {sigma_source})"
+    # The total's gradient into every head, the +inf bar included (NT-089: the hyper-decoherence term's statistic)
+    grads = tape.gradient(out.total, dirs + var + price)
+    for name, g in zip(["dir"] * 3 + ["var"] * 3 + ["price"] * 3, grads):
+        assert g is not None and bool(tf.reduce_all(tf.math.is_finite(g))), \
+            f"non-finite/missing total gradient on the {name} head ({window_kind}, {sigma_source})"
+
+
+# ------------------------------------------------------------- NT-090 (the floor of sigma, one rule for a bad window)
+
+def _typical_batch(rng, B=64, last_close=110_000.0, pred_scale=257.0, step_ret=5e-4):
+    """Window-relative random-walk windows whose one-bar returns have sd ``step_ret``, at the bundled file's scale:
+    the target scaler's sd 257 quote units at a close of 110,000, so the typical sigma at h = 15 is about 0.00234 and
+    these windows' realised sigma (5e-4 * sqrt(15), 0.00194) is 0.83 of it, the bundled windows' median ratio
+    (``runs/impl_logs/nt-126/sigma_ratio_probe.txt``)."""
+    steps = rng.normal(0.0, step_ret, size=(B, LOOKBACK))
+    path = np.cumprod(1.0 + steps, axis=1)
+    raw = path * (last_close / path[:, -1:])
+    x = ((raw - last_close) / pred_scale).astype(np.float32)
+    y = rng.normal(0.0, 1.0, size=(B, 3)).astype(np.float32)
+    lc = np.full((B, 1), last_close, dtype=np.float32)
+    ext = rng.normal(0.0, 200.0, size=(B, 3)).astype(np.float32)
+    return x, y, lc, ext
+
+
+def _per_sample_cost(make_loss_model, x, y, lc, ext, dirs, *, cost_bps=10.0, pred_scale=257.0):
+    """The objective's own ``c~ = cost / sigma`` per window and horizon [B, 3], read off the per-sample direction
+    gradient: ``d pnl_val / d p`` with the cost on minus with it off is ``lambda (2 / B) c~ sign(a)``."""
+    def grads(cost):
+        cfg = Config(LOSS_NAME="pnl_utility", LAMBDA_PNL=1.0, PNL_SIGMA_SOURCE="realized_vol", PNL_COST_BPS=cost)
+        m = make_loss_model(pred_scale, 0.3, config=cfg)
+        heads = []
+        for d in dirs:
+            heads += [tf.zeros_like(d), d, tf.ones_like(d)]
+        with tf.GradientTape() as tape:
+            out = m.custom_loss(tf.constant(x), tf.constant(y), tuple(heads), tf.constant(lc), tf.constant(ext))
+        return np.concatenate([g.numpy() for g in tape.gradient(out.pnl_val, dirs)], axis=1), out
+    g_on, out = grads(cost_bps)
+    g_off, _ = grads(0.0)
+    sign = np.sign(2.0 * np.concatenate([d.numpy() for d in dirs], axis=1) - 1.0)
+    return (g_on - g_off) * x.shape[0] / (2.0 * sign), g_on, out
+
+
+@pytest.mark.parametrize("fraction,max_ratio,min_ratio,max_grad,min_grad",
+                         [(0.1, 10.0, 5.0, 50.0, 5.0), (0.0, None, 1000.0, None, 500.0)],
+                         ids=["relative-floor", "old-1e-6-floor"])
+def test_a_flat_windows_cost_is_bounded_by_the_relative_floor(make_loss_model, monkeypatch, fraction, max_ratio,
+                                                              min_ratio, max_grad, min_grad):
+    """NT-090: a flat window (every bar at the last close, so its realised sigma is 0) pays at most 10 times the cost
+    per unit of sigma that a window at the typical sigma pays (the floor is a tenth of the typical sigma), against
+    1,900 to 2,700 times under the old absolute floor of 1e-6 (``PNL_SIGMA_FLOOR_FRACTION`` 0 gives that floor back).
+    Its per-sample gradient on the direction heads, against the median window's: 10, 31 and 25 times at h10/15/20
+    now, 858, 1,266 and 1,669 times before (``runs/impl_logs/nt-126/pnl_flat_window.txt``, the same batch)."""
+    import neural_trade.losses.functions as lf
+
+    monkeypatch.setattr(lf, "PNL_SIGMA_FLOOR_FRACTION", fraction)
+    rng = np.random.default_rng(21)
+    x, y, lc, ext = _typical_batch(rng)
+    x[0] = 0.0                                                          # the flat window
+    dirs = [tf.Variable(rng.uniform(0.55, 0.95, size=(len(x), 1)).astype(np.float32)) for _ in range(3)]
+    c_tilde, g, _ = _per_sample_cost(make_loss_model, x, y, lc, ext, dirs)
+    typical_c = 1e-3 / (257.0 / 110_000.0 * np.sqrt(np.array([10.0, 15.0, 20.0]) / 15.0))   # cost / typical sigma
+    ratio = c_tilde[0] / typical_c
+    grad_ratio = np.abs(g[0]) / np.median(np.abs(g[1:]), axis=0)        # the flat window's gradient, per horizon
+    if max_ratio is not None:
+        np.testing.assert_allclose(ratio, 1.0 / fraction, rtol=1e-3)
+        assert np.all(ratio <= max_ratio * (1 + 1e-3))
+        assert np.all(grad_ratio <= max_grad), grad_ratio
+    assert np.all(ratio >= min_ratio)
+    assert np.all(grad_ratio >= min_grad), grad_ratio
+
+
+@pytest.mark.parametrize("sigma_source", ["realized_vol", "model"])
+def test_one_rule_for_a_bad_window(make_loss_model, sigma_source):
+    """NT-090: a window whose sigma cannot be measured (a +inf, -inf or NaN bar, or a 1e30 bar whose step sd
+    overflows) adds 0 to the utility and gets no gradient, whatever made it bad: before, a non-finite bar vanished
+    (its sigma became huge) while an overflowing sd got the largest cost (masked to 0, then floored at 1e-6). Under
+    ``PNL_SIGMA_SOURCE: model`` the window's sigma does not read its bars, so only the 1e30 forward return case
+    applies there; the bars are checked for a finite result."""
+    cfg = Config(LOSS_NAME="pnl_utility", LAMBDA_PNL=1.0, PNL_SIGMA_SOURCE=sigma_source, PNL_COST_BPS=10.0)
+    m = make_loss_model(257.0, 0.3, config=cfg)
+    rng = np.random.default_rng(22)
+    x, y, lc, ext = _typical_batch(rng)
+    price, dirs, var = _heads(rng)
+    values = {}
+    for kind, bar in (("+inf", np.inf), ("-inf", -np.inf), ("nan", np.nan), ("1e30", 1e30)):
+        xb = x.copy()
+        xb[3, 20] = bar
+        with tf.GradientTape() as tape:
+            out = m.custom_loss(tf.constant(xb), tf.constant(y), _y_pred(price, dirs, var), tf.constant(lc),
+                                tf.constant(ext))
+        assert np.isfinite(float(out.pnl_val)) and np.isfinite(float(out.total)), kind
+        grads = tape.gradient(out.pnl_val, dirs)
+        for g in grads:
+            assert bool(tf.reduce_all(tf.math.is_finite(g))), kind
+            if sigma_source == "realized_vol":
+                assert float(g[3, 0]) == 0.0, f"the bad window ({kind}) still moves its position"
+        values[kind] = float(out.pnl_val)
+    if sigma_source == "realized_vol":
+        assert len(set(values.values())) == 1, values                      # one rule: the same utility each time
+    # a non-finite forward return is the same rule under either source
+    yb = y.copy()
+    yb[7, 1] = np.inf
+    with tf.GradientTape() as tape:
+        out = m.custom_loss(tf.constant(x), tf.constant(yb), _y_pred(price, dirs, var), tf.constant(lc),
+                            tf.constant(ext))
+    g = tape.gradient(out.pnl_val, dirs[1])
+    assert np.isfinite(float(out.pnl_val)) and float(g[7, 0]) == 0.0
+
+
+def test_validate_refuses_realized_vol_sigma_on_the_per_lag_standard_normaliser():
+    """NT-090: ``realized_vol`` rebuilds the raw closes as ``x * pred_scale + last close``, which a per-lag z-score
+    of levels does not allow."""
+    from neural_trade.core.exceptions import InvalidConfigurationError
+
+    with pytest.raises(InvalidConfigurationError, match="per_lag_standard"):
+        Config(LOSS_NAME="pnl_utility", PNL_SIGMA_SOURCE="realized_vol", WINDOW_NORMALIZER="per_lag_standard")
+    Config(LOSS_NAME="pnl_utility", PNL_SIGMA_SOURCE="model", WINDOW_NORMALIZER="per_lag_standard")
+    Config(LOSS_NAME="custom_loss", PNL_SIGMA_SOURCE="realized_vol", WINDOW_NORMALIZER="per_lag_standard")
+    Config(LOSS_NAME="pnl_utility", PNL_SIGMA_SOURCE="realized_vol", WINDOW_NORMALIZER="window_relative")

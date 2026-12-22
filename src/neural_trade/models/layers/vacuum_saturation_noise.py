@@ -5,10 +5,6 @@ from __future__ import annotations
 import tensorflow as tf
 from tensorflow.keras import layers
 
-#: ``Config.VAC_OVERFLOW_FORM`` values (NT-126): ``overflow`` is the head the models build inline (the
-#: energy of the noise-filled projection above E_max), ``signal_energy`` is :func:`vacuum_signal_energy`
-VAC_OVERFLOW_FORMS = ("overflow", "signal_energy")
-
 
 def vacuum_signal_energy(h_perp):
     """``[B, 1]``: the per-window energy ``q = mean_d h^2`` of the T-perp projection ``h_perp`` taken BEFORE

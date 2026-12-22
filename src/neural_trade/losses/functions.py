@@ -734,20 +734,25 @@ def vacuum_overflow_t_perp_loss(model, vacuum_overflow, *targets_and_prices):
     **The two forms** (``Config.VAC_OVERFLOW_FORM``, NT-126; the model builds the matching head):
 
     * ``overflow`` (default, today's graph): ``vacuum_overflow`` is relu(mean_d h_sat² - E_max) of the
-      noise-filled projection. Its reachable range is about [0, 0.14] on a tanh projection at E_max = 1
-      (the noise fills each dimension's batch energy up to E_max, so a window's energy only scatters
-      around it), against a residual magnitude of about 0.5 in scaled units: the loss stays above about
-      0.5 (``runs/impl_logs/nt-126/``). Its gradient sign is wrong where it matters: the noise level is
-      under ``stop_gradient``, so autodiff sees more signal as more overflow, while more signal leaves
-      less room for noise and the overflow falls (h = tanh(a z): autodiff and a finite difference
-      disagree in sign from a = 1 up).
+      noise-filled projection. The noise fills each dimension's batch energy up to E_max, so a window's
+      energy only scatters around E_max, and the batch mean of the overflow stays below about 0.14 on a
+      tanh projection at E_max = 1 (0.085 to 0.137 for h = tanh(a z), a from 0.05 to 4, falling as the
+      projection saturates), against a residual magnitude of about 0.5 in scaled units: the loss cannot
+      fall below about 0.5 (0.53 at its lowest there). Its gradient sign is wrong where it matters: the
+      noise level is under ``stop_gradient``, so autodiff sees more signal as more overflow, while more
+      signal leaves less room for noise and the overflow falls. For h = tanh(a z), autodiff and a finite
+      difference disagree in sign at a = 1, 2 and 4 on every seed tried, and descent on the real
+      projection raises the loss (0.53 to 0.93 in 300 Adam steps) while it saturates the projection
+      (``runs/impl_logs/nt-126/vac_overflow_sign.txt``).
     * ``signal_energy``: ``vacuum_overflow`` is q = mean_d h² of the projection before the noise
-      (``models/layers/vacuum_saturation_noise.vacuum_signal_energy``), in [0, 1), and the target is the
-      saturated residual t = c (1 - exp(-r / c)), c = min(VACUUM_E_MAX, 1): t is about r for a small r and
-      always below c, inside q's range, so the loss reaches 0 for any residual (any batch mean target
-      below 1 is some projection's energy); the loss is (mean q - mean t)² / (mean t² + ε), both
-      batch means, the target under ``stop_gradient``. q holds no noise, so its autodiff gradient is the
-      exact one, and it is the same with ``training=False`` (the overflow is 0 at inference, q is not).
+      (``models/layers/vacuum_saturation_noise.vacuum_signal_energy``), reachable range [0, 1) on the tanh
+      projection, and the target is the saturated residual t = c (1 - exp(-r / c)), c = min(VACUUM_E_MAX, 1),
+      reachable range [0, c): t is about r for a small r and always below c, inside q's range, so the loss
+      reaches 0 for any residual (any batch mean target below 1 is some projection's energy). The loss is
+      (mean q - mean t)² / ((mean t)² + ε), both batch means, the target under ``stop_gradient``. q holds
+      no noise, so its autodiff gradient is the exact one (for h = tanh(a z), a from 0.05 to 4, it agrees
+      with a finite difference in sign on every seed tried and within 0.1% in value away from the
+      minimum), and q is the same with ``training=False`` (the overflow is 0 at inference, q is not).
     """
     if len(targets_and_prices) % 2 or not targets_and_prices:
         raise ValueError("vacuum_overflow_t_perp_loss: expected (y_true_h, price_h) pairs, one per horizon")
@@ -1146,11 +1151,13 @@ def custom_loss(model, x_window, y_true, y_pred, last_close, extended_trends,
 #: ``pnl_utility``'s floor on a window's sigma, as a fraction of the horizon's typical sigma (NT-090): the target
 #: scaler's standard deviation (``model.pred_scale``, the training block's pooled raw deltas over the horizons) over
 #: the window's last close, taken to the horizon by ``sqrt(h / mean(HORIZON_STEPS))``. On the bundled 30 days a
-#: window's realised sigma is never below 0.164 of it (0.1% quantile 0.219;
-#: ``runs/impl_logs/nt-126/pnl_flat_window.txt``), so the floor binds only on flat or near-flat windows (stale bars,
-#: gaps). The old floor, an absolute 1e-6, made a flat window's cost ``cost / sigma`` about 2,300 times a typical
-#: window's at h = 15, so one flat window decided the batch's gradient on the direction heads; at this floor it is at
-#: most 10 times. 1e-6 stays as the last resort when the typical sigma is not a positive finite number.
+#: window's realised sigma is never below 0.164 of it (0.1% quantile 0.219, at every horizon;
+#: ``runs/impl_logs/nt-126/sigma_ratio_probe.txt``), so the floor binds only on flat or near-flat windows (stale bars,
+#: gaps). The old floor, an absolute 1e-6, made a flat window's cost per unit of sigma 1,900 to 2,700 times a window's
+#: at the typical sigma (h = 10 to 20), and one flat window in 64 carried 0.91 of the batch's summed gradient on the
+#: direction heads; at this floor the cost is at most 10 times, and that share 0.15
+#: (``runs/impl_logs/nt-126/pnl_flat_window.txt``). 1e-6 stays as the last resort when the typical sigma is not a
+#: positive finite number.
 PNL_SIGMA_FLOOR_FRACTION = 0.1
 
 
@@ -1181,7 +1188,8 @@ def pnl_utility(model, x_window, y_true, y_pred, last_close, extended_trends, va
 
     * **The floor of sigma** is :data:`PNL_SIGMA_FLOOR_FRACTION` (0.1) of the horizon's typical sigma,
       ``pred_scale * sqrt(h / mean(HORIZON_STEPS)) / last_close``, for both sigma sources, instead of an
-      absolute 1e-6 (which made a flat window's ``c~`` and ``|r~|`` about 2,000 times a typical window's).
+      absolute 1e-6 (which made a flat window's ``c~`` and ``|r~|`` 1,900 to 2,700 times a typical window's
+      at h = 10 to 20 on the bundled file's scale; now at most 10 times).
     * **One rule for a bad window.** A window whose sigma cannot be measured (``realized_vol``: a bar that
       is not finite, a step return that is not, or a step sd that overflows) or whose forward return is not
       finite adds 0 to the utility and has no gradient, and the batch mean of ``r~`` is taken over the other

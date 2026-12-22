@@ -1,0 +1,24 @@
+NT-090: pnl_utility on a flat window (window 0) beside 63 typical windows, PNL_COST_BPS 10, realized_vol sigma
+typical sigma per horizon (pred_scale * sqrt(h / 15) / last close): h10 0.001908, h15 0.002336, h20 0.002698
+
+== before (absolute floor 1e-6)
+            c~ flat    c~ typical-sigma   c~ median (63 windows)   c~ flat / typical-sigma   |grad| flat   |grad| median   |grad| flat / median
+h10:      1000.0001         0.5242             0.6528                  1907.63         31.45613       0.036664              858.0
+h15:      1000.0001         0.4280             0.5330                  2336.36         31.90028       0.025201             1265.8
+h20:      1000.0001         0.3707             0.4616                  2697.80         32.02964       0.019187             1669.4
+the flat window's share of the batch's summed |gradient| on the direction heads: 0.909 (1/64 = 0.016 for an equal share)
+pnl_val at cost 10 bps: 33.29849; at cost 0: 1.24493
+
+== after (a tenth of the typical sigma)
+            c~ flat    c~ typical-sigma   c~ median (63 windows)   c~ flat / typical-sigma   |grad| flat   |grad| median   |grad| flat / median
+h10:         5.2421         0.5242             0.6528                    10.00          0.36994       0.036664               10.1
+h15:         4.2802         0.4280             0.5330                    10.00          0.78404       0.025201               31.1
+h20:         3.7067         0.3707             0.4616                    10.00          0.49922       0.019739               25.3
+the flat window's share of the batch's summed |gradient| on the direction heads: 0.147 (1/64 = 0.016 for an equal share)
+pnl_val at cost 10 bps: 2.09170; at cost 0: 1.16554
+
+== one rule for a bad window (after): window 3 gets one bad bar at bar 20 (realized_vol)
+                          +inf: pnl_val 2.069173; window 3's gradient on the three direction heads +0 +0 +0; every gradient finite: True
+                          -inf: pnl_val 2.069173; window 3's gradient on the three direction heads +0 +0 +0; every gradient finite: True
+                           nan: pnl_val 2.069173; window 3's gradient on the three direction heads +0 +0 +0; every gradient finite: True
+  1e30 (the step sd overflows): pnl_val 2.069173; window 3's gradient on the three direction heads +0 +0 +0; every gradient finite: True
