@@ -33,7 +33,9 @@ keys at any level, unregistered strategies, unknown strategy or backtest paramet
 (``bar_minutes``, ``minutes_per_year``) and repeated ids are refused before anything runs.
 
 Outputs go into a NEW directory ``<store>/scenarios/<scenario>/rescore/<study>-<UTC stamp>/``, never
-into a cell directory: ``cells.csv`` (one row per configuration x cell), ``leaderboard.csv`` and
+into a cell directory: ``cells.csv`` (one row per configuration x cell, every backtest summary key a
+column; at a nonzero cost its gross columns, ``sharpe_gross`` and ``gross_pnl`` among them, are the costs
+added back on the net-sized path, not the cost-0 result: NT-409, ``performance.summarize``), ``leaderboard.csv`` and
 ``leaderboard.md`` (one row per configuration, ranked by the mean net Sharpe over the DEV cells; the
 test cells' numbers are shown in their own columns and never affect the order, D-020),
 ``study.yaml`` (the normalised spec) and ``meta.json`` (git sha, the scenario's spec hash, the cells
@@ -563,6 +565,10 @@ def leaderboard_markdown(report: RescoreReport) -> str:
          "**Ranked by the mean net Sharpe over the dev cells.** sd is the sample standard deviation over "
          "the dev cells (n = n dev); the random-null percentile is the share of size-matched random seeds with a "
          "lower net Sharpe. The test cells are in the second table: shown, never used to rank or choose (D-020).",
+         "", "cells.csv has every backtest summary key per cell. At a nonzero cost its gross columns (`sharpe_gross`, "
+         "`gross_pnl`, `gross_long`, `gross_short`) are the costs added back on the net path, where every position "
+         "is sized on the equity left after costs: they are not the zero-cost result and can differ from it in "
+         "sign. Re-score at cost 0 for that.",
          "", "## Ranking (dev cells)", "",
          "| rank | configuration | n dev | net Sharpe mean | sd | net return | max drawdown | trades | "
          "beats buy-and-hold | random-null pctile |", "|---|---|---|---|---|---|---|---|---|---|"]
