@@ -78,10 +78,10 @@ class Cols:
 
 
 class Policy:
-    def __init__(self, products=0, learn_periods=True, seed=0, dtype=np.float32, periods=None, lo=2.5, hi=190 * DAY):
+    def __init__(self, products=0, learn_periods=True, seed=0, dtype=np.float32, periods=None, lo=2.5, hi=190 * DAY, kind="product"):
         r = np.random.default_rng(seed)
         self.p = {"th_" + k: np.log(np.array(v, dtype)) for k, v in INIT.items()}
-        self.D, self.K, self.learn = sum(len(INIT[k]) for k in GROUPS) + 1, products, learn_periods
+        self.D, self.K, self.learn, self.kind = sum(len(INIT[k]) for k in GROUPS) + 1, products, learn_periods, kind
         self.p["w"], self.p["b"] = r.normal(0, 0.05, self.D).astype(dtype), np.zeros(1, dtype)
         if products:
             s = 0.5 / math.sqrt(self.D)
@@ -124,6 +124,8 @@ class Policy:
 
     def z(self, x):
         z = x @ self.p["w"] + self.p["b"][0]
+        if self.K and self.kind == "tanh":                                          # the control: hidden units without products
+            return z + np.tanh(x @ self.p["A"]) @ self.p["c"]
         return z + ((x @ self.p["A"]) * (x @ self.p["B"])) @ self.p["c"] if self.K else z
 
     def position(self, R, level):
@@ -154,7 +156,13 @@ class Policy:
         G["w"], G["b"] = x.T @ g + 2 * l2 * P["w"], np.array([g.sum()], x.dtype)
         L += l2 * float(np.sum(P["w"] ** 2))
         gxx = g[:, None] * P["w"][None, :]
-        if self.K:
+        if self.K and self.kind == "tanh":
+            a = np.tanh(x @ P["A"])
+            ga = g[:, None] * P["c"] * (1.0 - a * a)
+            G["c"], G["A"], G["B"] = a.T @ g + 2 * l2 * P["c"], x.T @ ga + 2 * l2 * P["A"], np.zeros_like(P["B"])
+            gxx = gxx + ga @ P["A"].T
+            L += l2 * float(np.sum(P["A"] ** 2) + np.sum(P["c"] ** 2))
+        elif self.K:
             a, b = x @ P["A"], x @ P["B"]
             ga, gb = g[:, None] * P["c"] * b, g[:, None] * P["c"] * a
             G["c"] = (a * b).T @ g + 2 * l2 * P["c"]
@@ -210,7 +218,7 @@ def fit(net, R, level, r, seed=0, steps=300, lr=0.03, lr_theta=0.02, l2=2e-2, bl
     return dict(oob_sharpe=round(best, 3), step=at, hist=hist, periods={k[3:]: np.exp(v).round(1).tolist() for k, v in net.p.items() if k.startswith("th_")})
 
 
-def gradient_check():
+def gradient_check(kind="product"):
     r = np.random.default_rng(0)
     P = grid()
     n = 900
@@ -230,7 +238,7 @@ def gradient_check():
 
     R, level = R64(), r.normal(0, 1, n)
     ret, W = r.normal(1e-4, 5e-3, n), r.integers(0, 3, n).astype(float)
-    net = Policy(3, True, 1, np.float64)
+    net = Policy(3, True, 1, np.float64, kind=kind)
     for k in net.p:
         net.p[k] = net.p[k] + r.normal(0, .05, net.p[k].shape)
     net.restandardise(R, level)
@@ -250,5 +258,6 @@ def gradient_check():
 
 
 if __name__ == "__main__":
-    w = gradient_check()
-    print("largest relative gradient error:", "  ".join(f"{k} {v:.1e}" for k, v in w.items()), "OK" if max(w.values()) < 1e-3 else "MISMATCH")
+    for kind in ("product", "tanh"):
+        w = gradient_check(kind)
+        print(kind, "largest relative gradient error:", "  ".join(f"{k} {v:.1e}" for k, v in w.items()), "OK" if max(w.values()) < 1e-3 else "MISMATCH")

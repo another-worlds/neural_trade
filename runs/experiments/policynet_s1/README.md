@@ -32,3 +32,21 @@ large differences can pass. An interval over zero is "not shown", not "no differ
 
 **Shown beside it:** yearly results, drawdowns, buy-and-hold, cost 0, the periods it learned, the crash overlay of
 `tail_reversal_s1` on top.
+
+# Follow-up, written 03:37 before its run
+
+**Why.** P3 passed (`prod` - `learned`, Sharpe +0.57 [+0.23, +0.94]), but `robust.py` shows how fragile it is. Before costs the
+difference is +0.17 [-0.20, +0.55]; at the penalty 0.05 it is gone (1.47 against 1.41); the penalty was picked at the edge of its
+grid (0.2) in most years. So P3 may be about trading less, not about combining indicators.
+
+**Run.** `python run.py 10 learned,frozen,prod,prodf,tanh f`: new seeds 8 to 15, the penalty grid moved up to 0.05, 0.2, 0.8,
+chosen by the same rule (the mean Sharpe ratio on the blocks a network did not see). Two new arms:
+- `prodf`: products of the indicators with textbook periods;
+- `tanh`: four hidden tanh units in place of the four products: a non-linear network without products.
+
+**Rules** (the same bootstrap; a claim holds only if the lower bound is above 0):
+- F1 `prod` - `learned` at 10 bps. If it does not hold, P3 is withdrawn.
+- F2 `prod` - `learned` before costs. If F1 holds and F2 does not, the report says "trades less", not "finds combinations".
+- F3 `prodf` - `frozen` at 10 bps: products without learned periods.
+- F4 `prod` - manual search, best 5, effect +0.2.
+- `prod` - `tanh` is shown without a rule.
