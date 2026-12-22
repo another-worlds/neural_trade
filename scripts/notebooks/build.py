@@ -70,10 +70,12 @@ train = [
     ("md", """
 # 01 - Train and monitor
 
-Trains in the background with **Pause / Resume / Stop** buttons and a live dashboard, then scores the held-out
-TEST block against baselines and analyses every head per horizon. The notebook stays responsive during training
+Trains in the background with **Pause / Resume / Stop** buttons and a live dashboard, keeps the run's training
+record, then scores the held-out TEST block against baselines. The notebook stays responsive during training
 (the buttons only work while no cell is running). Stop ends training after the current batch; the run is still
-evaluated, calibrated and saved.
+evaluated, calibrated and saved. Each figure has one home notebook (D-028): this run's head analytics are in
+[04 - Diagnostics](04_diagnostics.ipynb) and its learned indicators in
+[07 - Discovered indicators](07_discovered_indicators.ipynb); both open the newest run, which is this one.
 
 The weights that are evaluated, calibrated and saved are the best-validation epoch's (the *served* epoch), also
 when training ran all `EPOCHS`. Every verdict below is graded against noise: consecutive 1-minute samples share
@@ -100,10 +102,7 @@ from neural_trade.evaluation.frame import PredictionFrame
 from neural_trade.evaluation.report import evaluate
 from neural_trade.experiments.run_context import RunContext
 from neural_trade.notebook import TrainingSession
-from neural_trade.registries.visualizations import Visualizations
-from neural_trade.strategy import var_scale_from
 from neural_trade.visualization import analytics_tables as AT
-from neural_trade.visualization.indicator_evolution import applied_periods, indicator_applied_periods, indicator_summary
 import tensorflow as tf
 
 print("GPU:", tf.config.list_physical_devices("GPU") or "none - training will run on the CPU")
@@ -170,68 +169,19 @@ display(AT.styled(AT.classification_table(test, ctx.config)))
 display(AT.styled(AT.delta_quality_table(test, ctx.config, raw_delta=raw_test, delta_scale=betas)))
 """),
     ("md", """
-## Model analytics on the TEST block
+## This run in the other notebooks
 
-**Direction heads**: does the served P(up) differ between bars that went up and bars that went down? Row 2 draws
-the ROC as lift over chance (TPR - FPR; the area is AUC - 0.5) for the direction head and the price head's
-Gaussian readout, inside the band a no-skill head stays in. Row 3 shows the reliability of raw (open) vs
-calibrated (filled) P(up) in 10 equal-count bins with block-clustered 95% intervals. The scorecard repeats the
-evaluation report's numbers against a constant 0.5.
-"""),
-    ("code", """
-Visualizations.build("direction_analytics", test, ctx.config, raw_delta=raw_test).show()
-"""),
-    ("md", "**Price heads**: the per-horizon error table (raw vs served vs predicting 0, with intervals), every sample's predicted vs realised move, the binned calibration curve, and how the correlation and the served skill drift along the block against their no-skill bands."),
-    ("code", """
-Visualizations.build("delta_analytics", test, ctx.config, raw_delta=raw_test).show()
-"""),
-    ("md", "**Variance heads**: does the predicted sigma size and rank the realised error, against a free baseline (the trailing 60-bar realised vol the conformal intervals use)? Is the error shape Gaussian (PIT, tail rates)? Do the 90% intervals hold their coverage and width along the block?"),
-    ("code", """
-Visualizations.build("variance_analytics", test, ctx.config, raw_delta=raw_test).show()
-"""),
-    ("md", """
-**Direction confidence.** Row 1: accuracy by decile of |P(up) - 0.5| with 95% block-bootstrap intervals, the
-accuracy a calibrated P(up) would reach (diamonds) and the no-skill level of each decile's call mix (ticks).
-Row 2: selective accuracy, keeping only the most decided x%. Row 3: the same for the strategies' confidence
-exp(-var / var_scale), which gates and sizes their trades. Row 4: confusion matrices with recall, precision,
-balanced accuracy and MCC.
-"""),
-    ("code", """
-Visualizations.build("confidence_analytics", test, ctx.config, var_scale=var_scale_from(cal), report=report).show()
-"""),
-    ("md", """
-**Cross-horizon coherence.** P(up) correlation between horizons; the eight up/down vote patterns against what
-independent votes would give; the realised up-rate by the number of horizons voting up; direction-head vs
-price-head sign agreement; whether |delta| grows with the horizon on the raw heads vs the served (shrunk) deltas;
-and the strategies' vote agreement at their vote lines.
-"""),
-    ("code", """
-Visualizations.build("coherence_analytics", test, ctx.config, raw_delta=raw_test).show()
-display(AT.styled(AT.magnitude_ordering_table(test, raw_delta=raw_test)))
-display(AT.styled(AT.alignment_table(test, ctx.config, raw_delta=raw_test)))
-"""),
-    ("md", "Trailing move (the extended-trend feature behind the momentum prior, whose loss weight is 0 by default since D-073) vs the realised move; a correlation whose sign changes between blocks is not a stable edge."),
-    ("code", """
-display(AT.styled(AT.trailing_move_table(
-    {"cal": cal, "test": test}, ctx.config,
-    raw_deltas={"cal": result.predictions_cal["delta"], "test": raw_test},
-    trends={"cal": blocks["cal"]["extended_trends"], "test": blocks["test"]["extended_trends"]})))
-"""),
-    ("md", """
-## Learned indicator periods
+Each figure has one home notebook (D-028). Notebooks 04 and 07 open the newest run under `runs/`, which is the
+run this notebook just trained (the run directory is printed above; set their `RUN_DIR` to it to be sure).
 
-The lines are the base periods per epoch; the model applies a per-window shifted period, whose medians on the
-test windows (served weights) are the diamonds right of the last epoch. Change % is measured from the configured
-start. The correlation bars are epoch-to-epoch changes against a noise band.
-A second figure draws every registered family, one panel per family.
-"""),
-    ("code", """
-metrics_path = ctx.path("metrics.jsonl")
-applied = applied_periods(result, blocks["test"]["X_model"], block="test")   # the model-input windows
-Visualizations.build("indicator_evolution", metrics_path, ctx.config, applied=applied).show()
-Visualizations.build("indicator_family_periods", metrics_path, ctx.config, applied=applied).show()
-indicator_applied_periods(applied, ctx.config, metrics=metrics_path).show()
-display(AT.styled(indicator_summary(metrics_path, ctx.config, applied=applied)))
+- **The heads on the TEST block:** [04 - Diagnostics](04_diagnostics.ipynb) draws the direction, price,
+  variance, confidence and cross-horizon coherence analytics per horizon against their no-skill bands, with
+  the magnitude-ordering, alignment and trailing-move tables, and the calibration explorer.
+- **The learned indicators:** [07 - Discovered indicators](07_discovered_indicators.ipynb) draws the indicators
+  on price against their textbook periods, the base periods per epoch with their applied (per-window) medians,
+  every family's periods, the applied periods across the block's windows, the summary table and the
+  permutation importance.
+- **The trading side:** [02 - Backtest](02_backtest.ipynb) and [03 - Signals and trades](03_signals_and_trades.ipynb).
 """),
 ]
 
@@ -247,16 +197,16 @@ same frequency, holding time and size).
 
 The dashboard stacks price and trades, the per-horizon P(up) against the strategy's entry lines, confidence and
 signal strength, predicted sigma, equity and drawdown on one time axis; hover shows every panel at that bar. The
-whole block shows the equity story; stops, holding periods and entry-to-exit lines are drawn on views of 800 bars
-or fewer, so a detail window follows (its numbers are the window's own). Then the per-trade analytics.
+whole block shows the equity story. Stops, holding periods and entry-to-exit lines are drawn only on views of 800
+bars or fewer: a window of the block, with the window's own numbers, is the view of
+[03 - Signals and trades](03_signals_and_trades.ipynb) (each figure has one home notebook, D-028). Then the
+per-trade analytics and every strategy against its random null.
 """),
     ("code", """
 # Parameters
 RUN_DIR = None                  # a runs/<id> directory; None -> the newest run under RUNS_DIR
 RUNS_DIR = "../runs"
 CSV_PATH = "../binance_btcusdt_1min_ccxt.csv"
-DETAIL_BARS = 600
-DETAIL_AROUND = "steepest_fall" # "steepest_fall", "worst_trade" or "last"
 """, "parameters"),
     ("code", """
 import os
@@ -267,19 +217,16 @@ import pandas as pd
 from IPython.display import display
 
 from neural_trade.notebook import BacktestExplorer, pick_run
-from neural_trade.visualization.trading_dashboard import detail_window
 
 """ + RUN_PICK + """
 explorer = BacktestExplorer.from_run(run_dir, csv_path=CSV_PATH)
 display(explorer.widget())
 explorer.click_run()   # render the default strategy once; then use the controls
 """),
-    ("md", "Static copy of that first result (the widget above holds the live one): the summary with the random null, the whole block, a detail window, and every trade."),
+    ("md", "Static copy of that first result (the widget above holds the live one): the summary with the random null, the whole block, and every trade. The same strategy's trades up close, in a window of the block with its stops and holding periods, are in [03 - Signals and trades](03_signals_and_trades.ipynb), whose `START` picks the window (the steepest fall, the worst trade or the last bars)."),
     ("code", """
 display(explorer.summary_frame(styled=True))
 explorer.dashboard().show()
-start, end = detail_window(explorer.last, DETAIL_BARS, around=DETAIL_AROUND)
-explorer.dashboard(start=start, end=end).show()
 explorer.trade_analytics().show()
 """),
     ("md", """
@@ -350,9 +297,15 @@ for name, table in explorer.signal_summary().items():
     print(name)
     display(table.round(4))
 """),
-    ("md", "## Trades"),
+    ("md", """
+## Trades
+
+The trades of the whole block, by exit reason and by side, and the last 30. The per-trade analytics (return
+before and after costs, exit reasons, holding time, excursions, conviction, long against short, predicted against
+realised move) are drawn in [02 - Backtest](02_backtest.ipynb), for the default strategy and, through its widget,
+for any strategy and costs (each figure has one home notebook, D-028).
+"""),
     ("code", """
-explorer.trade_analytics(res).show()
 trades = res.trades_frame()
 if len(trades):
     display(trades.groupby("exit_reason")[["net_pnl", "gross_pnl", "bars_held"]].agg(["count", "mean", "sum"]).round(2))
@@ -366,11 +319,12 @@ diag = [
     ("md", """
 # 04 - Diagnostics and calibration
 
-Everything about a saved run: its settings, its training record (health tiles and every per-epoch metric), the
-test block re-scored with the baselines' noise tests, every head analysed per horizon, the learned indicator
-periods, and an interactive **calibration explorer** that refits the calibration pipeline on the calibration
+A saved run's heads: its settings, the test block re-scored with the baselines' noise tests, every head analysed
+per horizon, and an interactive **calibration explorer** that refits the calibration pipeline on the calibration
 block with another interval scale, with or without delta shrinkage, at another miscoverage level. Nothing here
-writes to the run.
+writes to the run. Each figure has one home notebook (D-028): the training record is in
+[01 - Train and monitor](01_train_and_monitor.ipynb) and the learned indicators in
+[07 - Discovered indicators](07_discovered_indicators.ipynb).
 """),
     ("code", """
 # Parameters
@@ -383,28 +337,28 @@ import os
 from pathlib import Path
 
 import pandas as pd
-from IPython.display import HTML, Markdown, display
+from IPython.display import Markdown, display
 
 from neural_trade.evaluation.baselines import BaselineSet, attach_reference_context
 from neural_trade.evaluation.report import evaluate
 from neural_trade.notebook import CalibrationExplorer, load_run_blocks, pick_run
 from neural_trade.registries.visualizations import Visualizations
 from neural_trade.visualization import analytics_tables as AT
-from neural_trade.visualization.indicator_evolution import applied_periods, indicator_applied_periods, indicator_summary
-from neural_trade.visualization.training_dashboard import training_health_html
 
 """ + RUN_PICK + """
 blocks = load_run_blocks(run_dir, csv_path=CSV_PATH)
 test, cfg = blocks["test"], blocks["config"]
-metrics = run_dir / "metrics.jsonl"
 display(AT.styled(AT.run_settings_table(run_dir, cfg)))
 """),
-    ("md", "## Training record"),
-    ("code", """
-display(HTML(training_health_html(metrics, cfg)))
-Visualizations.build("training_dashboard", metrics, cfg).show()
-Visualizations.build("training_direction_detail", metrics, cfg).show()
-Visualizations.build("training_loss_terms", metrics, cfg).show()
+    ("md", """
+## Training record
+
+The run's training record is drawn in [01 - Train and monitor](01_train_and_monitor.ipynb), the notebook that
+trains it: the health tiles and epoch table, the training dashboard (every per-epoch metric per horizon with its
+chance band), the direction detail, the loss terms per horizon and the batch-by-batch loss. For any run
+directory, a notebook-01 run, a CLI run or an engine cell, [10 - Live training panel](10_live_training_panel.ipynb)
+draws its losses per term, gradients, saturation, P(up) and sigma distributions, validation against the baselines
+and the training monitor's alarms.
 """),
     ("md", "## The TEST block, re-scored\n\nBaselines refit on the train block, so the noise tests appear even for runs saved before they existed. Served heads and raw price heads side by side."),
     ("code", """
@@ -423,29 +377,64 @@ display(AT.styled(AT.baseline_table(report)))
 display(AT.styled(AT.classification_table(test, cfg)))
 display(AT.styled(AT.delta_quality_table(test, cfg, raw_delta=raw, delta_scale=betas)))
 """),
-    ("md", "## The heads on the TEST block"),
+    ("md", """
+## The heads on the TEST block
+
+Each head per horizon against its no-skill reference; this notebook is their home (D-028), so notebook 01 shows
+only the report and links here. **Direction heads**: does the served P(up) differ between bars that went up and
+bars that went down? Row 2 draws the ROC as lift over chance (TPR - FPR; the area is AUC - 0.5) for the direction
+head and the price head's Gaussian readout, inside the band a no-skill head stays in. Row 3 shows the reliability
+of raw (open) vs calibrated (filled) P(up) in 10 equal-count bins with block-clustered 95% intervals. The
+scorecard repeats the evaluation report's numbers against a constant 0.5.
+"""),
     ("code", """
 Visualizations.build("direction_analytics", test, cfg, raw_delta=raw).show()
+"""),
+    ("md", "**Price heads**: the per-horizon error table (raw vs served vs predicting 0, with intervals), every sample's predicted vs realised move, the binned calibration curve, and how the correlation and the served skill drift along the block against their no-skill bands."),
+    ("code", """
 Visualizations.build("delta_analytics", test, cfg, raw_delta=raw).show()
+"""),
+    ("md", "**Variance heads**: does the predicted sigma size and rank the realised error, against a free baseline (the trailing 60-bar realised vol the conformal intervals use)? Is the error shape Gaussian (PIT, tail rates)? Do the 90% intervals hold their coverage and width along the block?"),
+    ("code", """
 Visualizations.build("variance_analytics", test, cfg, raw_delta=raw).show()
+"""),
+    ("md", """
+**Direction confidence.** Row 1: accuracy by decile of |P(up) - 0.5| with 95% block-bootstrap intervals, the
+accuracy a calibrated P(up) would reach (diamonds) and the no-skill level of each decile's call mix (ticks).
+Row 2: selective accuracy, keeping only the most decided x%. Row 3: the same for the strategies' confidence
+exp(-var / var_scale), which gates and sizes their trades. Row 4: confusion matrices with recall, precision,
+balanced accuracy and MCC.
+"""),
+    ("code", """
 Visualizations.build("confidence_analytics", test, cfg, var_scale=blocks["predictor"].bundle.meta.get("var_scale"),
                      report=report).show()
-Visualizations.build("coherence_analytics", test, cfg, raw_delta=blocks["test_raw"]).show()
+"""),
+    ("md", """
+**Cross-horizon coherence.** P(up) correlation between horizons; the eight up/down vote patterns against what
+independent votes would give; the realised up-rate by the number of horizons voting up; direction-head vs
+price-head sign agreement; whether |delta| grows with the horizon on the raw heads vs the served (shrunk) deltas;
+and the strategies' vote agreement at their vote lines. The two tables give the |delta| ordering and the
+direction / price-head alignment per horizon.
 """),
     ("code", """
+Visualizations.build("coherence_analytics", test, cfg, raw_delta=blocks["test_raw"]).show()
 display(AT.styled(AT.magnitude_ordering_table(test, raw_delta=raw)))
 display(AT.styled(AT.alignment_table(test, cfg, raw_delta=raw)))
-display(AT.styled(AT.trailing_move_table({"cal": blocks["cal_raw"], "test": blocks["test_raw"]}, cfg)))
 """),
-    ("md", "## Learned indicator periods\n\n"
-           "Base periods per epoch; the diamonds are the median applied (per-window shifted) periods of the "
-           "served weights on the test windows. A second figure draws every registered family, one panel per family."),
+    ("md", "Trailing move (the extended-trend feature behind the momentum prior, whose loss weight is 0 by default since D-073) vs the realised move, on the calibration and test blocks; a correlation whose sign changes between blocks is not a stable edge."),
     ("code", """
-applied = applied_periods(blocks["predictor"], blocks["blocks"]["test"]["X_model"], block="test")
-Visualizations.build("indicator_evolution", metrics, cfg, applied=applied).show()
-Visualizations.build("indicator_family_periods", metrics, cfg, applied=applied).show()
-indicator_applied_periods(applied, cfg, metrics=metrics).show()
-AT.styled(indicator_summary(metrics, cfg, applied=applied))
+display(AT.styled(AT.trailing_move_table(
+    {"cal": blocks["cal"], "test": test}, cfg,
+    raw_deltas={"cal": blocks["cal_raw"].delta, "test": raw},
+    trends={"cal": blocks["blocks"]["cal"]["extended_trends"], "test": blocks["blocks"]["test"]["extended_trends"]})))
+"""),
+    ("md", """
+## Learned indicator periods
+
+The learned indicators are drawn in [07 - Discovered indicators](07_discovered_indicators.ipynb), which opens the
+same newest run: the indicators on price against their textbook periods, the base periods per epoch with the
+median applied periods on the test windows, every family's periods, the applied periods across the windows, the
+summary table and the permutation importance.
 """),
     ("md", "## Calibration explorer\n\nFit on the calibration block, scored on the test block; the run itself is not changed."),
     ("code", """
@@ -596,6 +585,9 @@ VWAP, MFI, ADX, CCI and Donchian. The original four use the numpy formulas on th
 drawn from each family's outputs on the model window. Lines that smooth use an EWMA with alpha = 2 / (period + 1),
 started at the window's first bar.
 
+Then how the learned periods moved over training and across the block's windows, and which indicators the model
+uses. Every indicator figure of a run has its home here (D-028); notebook 01, which trains the run, links here.
+
 Set `WINDOW` to a window index, or to "typical" (closest to the block's median periods), "longest" / "shortest"
 (where the per-window adjustment stretches or shrinks the periods most) or "last"; `BLOCK` to another block of
 the run's fold. Nothing here writes to the run.
@@ -616,7 +608,7 @@ from neural_trade.registries.visualizations import Visualizations
 from neural_trade.serving.predictor import Predictor
 from neural_trade.visualization import analytics_tables as AT
 from neural_trade.visualization.discovered_indicators import discovered_table
-from neural_trade.visualization.indicator_evolution import applied_periods
+from neural_trade.visualization.indicator_evolution import applied_periods, indicator_applied_periods, indicator_summary
 
 """ + RUN_PICK + """
 predictor = Predictor.from_artifacts(run_dir / "artifacts")
@@ -657,6 +649,20 @@ longer than the window; and whether the base period sits at a clip bound.
 AT.styled(discovered_table(applied, cfg, metrics=metrics, window=WINDOW), digits=2)
 """),
     ("md", """
+## The base periods over training
+
+The lines are the base periods per epoch (moving average, MACD, RSI and Bollinger, on a log scale); the model
+applies a per-window shifted period, whose medians on the `BLOCK` windows (served weights) are the diamonds right
+of the last epoch. Change % is measured from the configured start. The correlation bars are epoch-to-epoch changes
+against a noise band. The table has one row per learned period of every family: its start, values over training,
+change, slope, headroom to the clip bounds, correlations with the validation loss, and the served base period with
+the 5 / 50 / 95th percentiles of its applied periods.
+"""),
+    ("code", """
+Visualizations.build("indicator_evolution", metrics, cfg, applied=applied).show()
+AT.styled(indicator_summary(metrics, cfg, applied=applied))
+"""),
+    ("md", """
 ## Every learned period over training
 
 One panel per family: each learned period (a MACD's fast, slow and signal, a Keltner's period and ATR period, a
@@ -665,6 +671,16 @@ run's log are named in the subtitle. This is the second figure of the run's `ind
 """),
     ("code", """
 Visualizations.build("indicator_family_periods", metrics, cfg, applied=applied).show()
+"""),
+    ("md", """
+## The applied periods across the windows
+
+One row per learned period: the served base period against the periods the model applied across the `BLOCK`
+windows, with the configured start and the lookback and clip bounds as reference lines. A wide spread means the
+per-window shift is doing work.
+"""),
+    ("code", """
+indicator_applied_periods(applied, cfg, metrics=metrics).show()
 """),
     ("md", """
 ## Which indicators the model uses: grouped permutation importance

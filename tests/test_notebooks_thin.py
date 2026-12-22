@@ -101,9 +101,12 @@ def test_all_notebooks_execute(tmp_path, synthetic_bars, monkeypatch):
     nb = _run(NB_DIR / "07_discovered_indicators.ipynb", common, tmp_path)
     titles = [o["data"]["application/vnd.plotly.v1+json"]["layout"]["title"]["text"] for c in nb.cells
               if c.cell_type == "code" for o in c.get("outputs", []) if "application/vnd.plotly.v1+json" in o.get("data", {})]
-    # NT-048: the price view, the learned periods of every family and the permutation importance
-    assert len(titles) == 3 and titles[0].startswith("<b>Discovered indicators")
-    assert any("Learned indicator periods" in t for t in titles[1:])
+    # NT-048: the price view, the learned periods of every family and the permutation importance; NT-045: 07 is the
+    # home of every indicator figure, so the base periods and the applied periods moved here from 01 and 04
+    assert len(titles) == 5 and titles[0].startswith("<b>Discovered indicators"), titles
+    assert any("Learned indicator periods (base values)" in t for t in titles[1:])
+    assert any("Learned indicator periods, every family" in t for t in titles[1:])
+    assert any("Applied indicator periods" in t for t in titles[1:])
     assert any("Indicator permutation importance" in t for t in titles[1:])
     # 08 with LAUNCH False starts nothing and shows the state of a scenario that has no run in this store
     nb = _run(NB_DIR / "08_long_run.ipynb", {"ROOT": str(REPO), "STORE": str(runs), "LAUNCH": False}, tmp_path)
@@ -115,7 +118,7 @@ def test_all_notebooks_execute(tmp_path, synthetic_bars, monkeypatch):
 
 def _saved_training_dashboards():
     """(notebook, cell index, figure JSON) of every saved 'Training dashboard' output."""
-    for path in (NB_DIR / "01_train_and_monitor.ipynb", NB_DIR / "04_diagnostics.ipynb"):
+    for path in (NB_DIR / "01_train_and_monitor.ipynb",):
         nb = json.loads(path.read_text(encoding="utf-8"))
         for i, cell in enumerate(nb["cells"]):
             for out in cell.get("outputs", []):
@@ -125,7 +128,8 @@ def _saved_training_dashboards():
 
 
 def test_saved_training_dashboards_mark_each_chance_band_edge_in_its_horizon_colour():
-    """Final check, round 2: the saved outputs of 01 cell 7 and 04 cell 4 still showed the old dashboard.
+    """Final check, round 2: the saved outputs of 01 cell 7 and 04 cell 4 still showed the old dashboard (since
+    NT-045 the training dashboard's home is 01 alone).
     Its MCC and balanced-accuracy panels shaded three neutral tiers with no horizon edges, and its subtitle
     broke 'dashed = each / horizon's limit' across two lines. In every saved dashboard, each edge of a
     shaded chance range must now be a dashed line in a horizon colour (a one-sided range's 0 excepted)."""
@@ -145,7 +149,7 @@ def test_saved_training_dashboards_mark_each_chance_band_edge_in_its_horizon_col
         lines = fig["layout"]["title"]["text"].replace("</span>", "").split("<br>")
         if rects:   # a run with too small a validation block has no chance range and no such phrase
             assert any("dashed = each horizon's limit, in its colour" in ln for ln in lines), (name, cell, lines[-2:])
-    assert set(found) == {"01_train_and_monitor.ipynb", "04_diagnostics.ipynb"}, found
+    assert set(found) == {"01_train_and_monitor.ipynb"}, found
 
 
 def test_the_notebook_kernel_imports_this_checkouts_src():
