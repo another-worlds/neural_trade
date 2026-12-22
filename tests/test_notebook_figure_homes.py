@@ -160,7 +160,8 @@ EXCEPTIONS = {
     ("04", "delta_quality_table"): "the re-scored test block's price-head errors, beside the head analytics",
     ("08", "training_dashboard"): "08 tracks the 360-day run in its detached process while it trains; 01 draws "
                                   "only the run 01 trains",
-    ("08", "training_loss_terms"): "as training_dashboard in 08",
+    ("08", "training_loss_terms"): "08 tracks the 360-day run in its detached process while it trains; 01 draws "
+                                   "only the run 01 trains",
     **{("09", view): _CANDIDATE for view in (
         "training_health", "training_dashboard", "training_loss_terms", "indicator_evolution", "indicator_summary",
         "eval_report_markdown", "baseline_table", "classification_table", "delta_quality_table",
