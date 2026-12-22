@@ -135,7 +135,7 @@ changes).
 | [NT-100](#nt-100) | P2 | research | experimenter | todo | Pre-registered A/B: the NLL tail (lower variance weight, Student-t NLL) |
 | [NT-101](#nt-101) | P1 | feature | implementer | done | Gradient-norm loss-weight calibration mode (CALIB_MODE: gradient), default off |
 | [NT-102](#nt-102) | P1 | research | experimenter | todo | Re-choose GRAD_CLIP_NORM and the max_clipped_share rule on the cleaned loss |
-| [NT-103](#nt-103) | P1 | feature | implementer | todo | Epoch selection on proper scores (EPOCH_SELECT_METRIC); owner allowed the switch (D-053) |
+| [NT-103](#nt-103) | P1 | feature | implementer-maths | in-progress | Epoch selection on proper scores (EPOCH_SELECT_METRIC); owner allowed the switch (D-053) |
 | [NT-104](#nt-104) | P1 | feature | implementer | done | Capacity variants through the Models registry, deep direction logit zero-initialised; then the capacity A/B |
 | [NT-105](#nt-105) | P2 | feature | implementer | todo | Attention across the indicator channels and pooling instead of Flatten; then an A/B |
 | [NT-106](#nt-106) | P3 | feature | implementer | todo | MACD parametrised as fast = r x slow; a fast leg may reach the price; then an A/B |
@@ -1715,13 +1715,29 @@ changes).
 
 **Epoch selection on proper scores (EPOCH_SELECT_METRIC); waits for the owner (D-011)**
 
-- **status:** todo (2026-10-03): the owner allowed the switch (D-053). The default stays validation loss until a paired test. Not started.
-- **priority / type / role:** P1 / feature / implementer
-- **area:** src/neural_trade/training/callbacks.py (EarlyStopping / best-epoch restore), src/neural_trade/training/trainer.py, src/neural_trade/core/config.py, tests/
+- **status:** in-progress (2026-12-23 night, the lead; D-088). The A/B of criterion 3 becomes its own item when the switch
+  is merged. Was: todo (2026-10-03): the owner allowed the switch (D-053). The default stays validation loss until a
+  paired test.
+- **priority / type / role:** P1 / feature / implementer-maths (the training loop's selection rule, D-077); QA: qa-deep
+- **area:** src/neural_trade/training/callbacks.py (EarlyStopping / best-epoch restore), src/neural_trade/training/trainer.py, src/neural_trade/core/config.py, the readers of the served epoch (artifacts, run report, long run, session, scorer, sweep), tests/
 - **depends on:** the owner decision, given 2026-10-03 (D-053); NT-032
 - **why:** A_losses.md solvability: epoch-to-epoch swings of the combined val_loss (0.1-0.3) are 100-200x the whole achievable direction gain (about 1.4e-3 weighted), so the served epoch is blind to direction.
 - **acceptance:** (1) Not picked before the owner answers (STATUS question). (2) EPOCH_SELECT_METRIC: val_loss (default, golden run unchanged) or a pre-registered sum of proper scores (val direction BCE + val CRPS, each normalised by its epoch-1 value) (test: the restored epoch is the argmin of the chosen metric). (3) An A/B through NT-032 decides the default.
 - **source:** docs/research/2026-09-30-math-report/ (A_losses.md, B_model_indicators.md); presentations/4_math_report.html; D-045
+- **criteria as delegated (lead, 2026-12-23):**
+  1. `EPOCH_SELECT_METRIC: val_loss` (default) changes nothing: the wide golden record is bit-identical, and the config
+     identity of stored runs and scenarios is unchanged.
+  2. `EPOCH_SELECT_METRIC: proper_scores`: each epoch's score is `val_dir_loss / val_dir_loss(epoch 1) + val_crps_loss /
+     val_crps_loss(epoch 1)`, logged as `val_proper_scores`. The served epoch is its argmin on all three paths: the
+     stopper fires, the run reaches `EPOCHS`, the notebook's Stop ends it. EarlyStopping's patience and the model
+     checkpoint follow the same metric; `ReduceLROnPlateau` stays on `val_loss`. Tests where the two argmins differ.
+  3. `status.json`, `artifacts/meta.json` and the TrainResult name the metric and its value at the served epoch, and
+     `weights_val_loss` stays that epoch's validation loss.
+  4. Every reader that recomputes "the best epoch" from `val_loss` uses the recorded one, listed with file and line.
+  5. `Config.validate` refuses an unknown value and any setting under which a component is not the proper score or is not
+     computed (`DIRECTION_LOSS` other than bce, a zero direction or CRPS weight that skips the term); an unusable epoch-1
+     value fails loudly. A test per case.
+  6. No cost per training step (D-018): the score uses the logged epoch values only.
 - **note (lead, 2026-11-27, acc_recheck_v1):** evidence for selecting on direction: in 105 stored cells the best-epoch validation direction BCE is below ln 2 in only 16 / 29 / 19 cells (h0 / h1 / h2), and the served-epoch value in 9 / 19 / 14 (cpu_recheck/critic/epochs_out.txt).
 
 ### NT-104
@@ -5648,8 +5664,10 @@ changes).
     `mark-pushed` refuse another one, with a test.
   - **Closed earlier:** (8) by NT-350's page and (9) by NT-353 (2026-12-04); (5) NT-350's page makes no promise about the
     board; (1) its bands and chips went with the old page, and `check_page.py` checks the new one at 1440 and 390 px.
-  - **Left for tonight's handoff:** (3) the «тормозит» line is now in a tip, so its contrast is measured there; (6) the
-    Stack Doc's two facts.
+  - **Also done now:** (3) the «тормозит» line is now in a tip, #e8ecf7 on rgb(10,16,38): 16:1 against the 4.5:1 it
+    needs; (6) the Stack Doc (revision 22) says «примерно на 0,02 AUC» and «Ноутбуки 00–10», and its HAR row carries the
+    same interval as the hub's.
+  - **Left for tonight's handoff:** the headless render of the rebuilt page (`check_page.py`), which closes the item.
 - **priority / type / role:** P2 / bug / lead (the hub is the lead's, D-075); QA: lead-verified with a headless render
 - **area:** `docs/hub/template.html`, `content.py`, `build.py`, `scripts/sheet_sync.py`, `README.md`; the shared Doc «Стек»
 - **why:** the hub critique of 2026-12-03 (`docs/research/2026-12-03-hub-critique/`, workflow wf_ea525545-5c7, page 9) found
