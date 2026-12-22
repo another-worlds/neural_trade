@@ -1,4 +1,7 @@
-"""tail_reversal_s1: see README.md (the pass rule). Run: python run.py  -> out/results.json and a printed table."""
+"""tail_reversal_s1: see README.md (the pass rule). Run: python run.py  -> out/results.json and a printed table.
+
+Corrected on 2026-12-23 after an independent check (REPORT.md, "Corrections"): the thresholds and the look-backs no longer read the
+never-scored Binance blocks, and the yearly choice uses only trades that are closed before 1 January."""
 import json
 import math
 import sys
@@ -24,31 +27,44 @@ def market(name):
     lc = np.log(df["close"].to_numpy(float))
     o = df["open"].to_numpy(float)
     day = (m - m[0]) // 1440
-    ok = ~miss
+    closed = np.zeros(len(m), bool)                      # the never-scored blocks: no price inside them is read
     if name == "binance":
         for a, b in CLOSED:
             lo, hi = (int(pd.Timestamp(x).value // 60_000_000_000) for x in (a, b))
-            ok &= ~((m >= lo) & (m < hi))
-    return dict(m=m, lc=lc, o=o, day=day, ok=ok, year=pd.to_datetime(m * 60, unit="s").year.to_numpy())
+            closed |= (m >= lo) & (m < hi)
+    return dict(m=m, lc=lc, o=o, h=df["high"].to_numpy(float), l=df["low"].to_numpy(float), c=df["close"].to_numpy(float), day=day, ok=~miss & ~closed,
+                closed=closed, year=pd.to_datetime(m * 60, unit="s").year.to_numpy())
 
 
 def thresholds(M, L, days=180):
-    """|r_L| and, per minute, its quantiles over the 180 days that ended the day before (sampled every 5 minutes)."""
+    """|r_L| and, per minute, its quantiles over the 180 days that ended the day before (sampled every 5 minutes).
+
+    Moves that begin or end inside a closed block are left out of the quantiles and give no signal."""
     r = np.zeros(len(M["lc"]))
     r[L:] = M["lc"][L:] - M["lc"][:-L]
+    hidden = M["closed"].copy()
+    hidden[L:] |= M["closed"][:-L]
+    r[hidden] = 0.0
     a = np.abs(r)
+    seen = None if not hidden.any() else ~hidden[::5]
     nd = int(M["day"][-1]) + 1
     T = np.full((nd, len(QS)), np.inf)
     s5 = a[::5]
     d5 = M["day"][::5]
     st = np.searchsorted(d5, np.arange(nd + 1))
     for d in range(days, nd):
-        T[d] = np.quantile(s5[st[d - days]:st[d]], QS)
+        w = s5[st[d - days]:st[d]]
+        if seen is not None:
+            w = w[seen[st[d - days]:st[d]]]
+        T[d] = np.quantile(w, QS)
     return r, a, T
 
 
-def trades(M, r, a, thr, H, side, delay=0):
-    """Non-overlapping trades: (signal minute index, signed log-free return of the hold)."""
+def trades(M, r, a, thr, H, side, delay=0, fill=("o", "o", "o", "o")):
+    """Non-overlapping trades: (signal minute index, signed simple return of the hold).
+
+    ``fill``: the price of the minute (o, h, l, c) at which a long is bought and sold, and a short is sold and bought back."""
+    lb, ls, ss, sb = (M[k] for k in fill)
     trig = a >= thr
     if side == "long":
         trig &= r < 0
@@ -66,7 +82,7 @@ def trades(M, r, a, thr, H, side, delay=0):
             break
         if M["ok"][x] and M["m"][x] - M["m"][t] == 1 + delay + H:
             T.append(t)
-            P.append(-np.sign(r[t]) * (M["o"][x] / M["o"][e] - 1.0))
+            P.append(ls[x] / lb[e] - 1.0 if r[t] < 0 else 1.0 - sb[x] / ss[e])
             last = x
             k = np.searchsorted(idx, last)
         else:
@@ -103,13 +119,15 @@ def main():
                     grid[(L, q, H, s)] = trades(B, r, a, thr, H, s)
     print(f"grid of {len(grid)} rules in {time.time() - t0:.0f} s", flush=True)
     yr = lambda t: B["year"][t]  # noqa: E731
+    done = {k: B["year"][v[0] + 1 + k[2]] for k, v in grid.items()}       # the year in which each trade is closed
     cost = 20e-4
     chosen, wf_t, wf_p, wf_key = {}, [], [], []
     for Y in range(2019, 2026):
-        best = max(grid, key=lambda k: tstat(grid[k][1][yr(grid[k][0]) < Y] - cost) if (yr(grid[k][0]) < Y).sum() >= 40 else -99)
+        best = max(grid, key=lambda k: tstat(grid[k][1][done[k] < Y] - cost) if (done[k] < Y).sum() >= 40 else -99)
         t, p = grid[best]
         w = yr(t) == Y
-        chosen[Y] = dict(rule=list(best), before_t=round(tstat(p[yr(t) < Y] - cost), 2), before_net_bps=round(1e4 * float(p[yr(t) < Y].mean() - cost), 1),
+        old = done[best] < Y
+        chosen[Y] = dict(rule=list(best), before_t=round(tstat(p[old] - cost), 2), before_net_bps=round(1e4 * float(p[old].mean() - cost), 1),
                          n=int(w.sum()), net_bps=round(1e4 * float(p[w].mean() - cost), 1) if w.any() else None)
         wf_t.append(t[w])
         wf_p.append(p[w])

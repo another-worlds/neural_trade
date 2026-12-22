@@ -4,13 +4,11 @@ The rule looked at: L 240, q 0.999, H 240, long only (the walk-forward's choice 
 """
 import json
 import math
-import sys
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from run import HERE, HS, LS, QS, boot, market, thresholds, trades, tstat
+from run import HERE, QS, boot, market, thresholds, trades, tstat
 
 COST = 20e-4
 B, N = market("bitstamp"), market("binance")

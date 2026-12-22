@@ -22,7 +22,10 @@ def ladder(M, TH, Ls, H):
         r, a, T = TH[L]
         s += ((a[:, None] >= T[M["day"]]) & (r < 0)[:, None]).mean(1) / len(Ls)
     s *= M["ok"]
-    return maximum_filter1d(s, size=H, origin=(H - 1) // 2, mode="constant")       # the maximum of t-H+1 .. t
+    p = maximum_filter1d(s, size=H, origin=(H - 1) // 2, mode="constant")          # the maximum of t-H+1 .. t
+    p[M["closed"]] = 0.0                                                           # sold before a never-scored block begins
+    p[:-2][M["closed"][2:]] = 0.0
+    return p
 
 
 def evaluate(M, p, cost=10e-4):
@@ -63,4 +66,11 @@ if __name__ == "__main__":
         print(f"{name:14s} 2018-2025: " + "  ".join(f"{k} {v:+.2f}" for k, v in q["since2018"].items()) + " | 2023-2025: " + "  ".join(f"{k} {v:+.2f}" for k, v in q["since2023"].items())
               + f" | in the market {q['exposure']:.1%}, episodes {ep}, Binance year {q['binance']:+.1%}\n{'':14s} by year {by}")
         np.save(HERE / f"out/ladder_{len(Ls)}_{H}.npy", d)
+    # buy and hold on the same days
+    hold = np.ones(len(N["o"]))
+    hold[N["closed"]] = 0.0
+    hold[:-2][N["closed"][2:]] = 0.0
+    d = evaluate(B, np.ones(len(B["o"])))[1]
+    out["buy and hold"] = dict(since2018=stats(d[dy >= 2018]), since2023=stats(d[dy >= 2023]), binance=float(np.prod(1 + evaluate(N, hold)[1]) - 1))
+    print("buy and hold", out["buy and hold"])
     json.dump(out, open(HERE / "out/ladder.json", "w"), indent=1)

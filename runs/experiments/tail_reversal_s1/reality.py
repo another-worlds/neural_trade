@@ -30,11 +30,11 @@ def walk(shift):
     for t, side, H in R:
         i = (t + shift) % (n - 1500)
         per.append(side * (o[i + 1 + H] / o[i + 1] - 1.0) - COST)
-    got, trd = [], 0
+    got = []
     for Y in range(2019, 2026):
         best, bt = None, -99.0
         for j, (t, side, H) in enumerate(R):
-            w = YR[j] < Y
+            w = DONE[j] < Y
             if CNT[j][Y] < 40:
                 continue
             p = per[j][w]
@@ -48,7 +48,8 @@ def walk(shift):
 
 
 YR = [yr[t] for t, _, _ in R]
-CNT = [{Y: int((y < Y).sum()) for Y in range(2019, 2026)} for y in YR]
+DONE = [yr[t + 1 + H] for t, _, H in R]                                    # the choice sees only trades closed before the year
+CNT = [{Y: int((y < Y).sum()) for Y in range(2019, 2026)} for y in DONE]
 real = walk(0)
 rng = np.random.default_rng(5)
 draws = int(sys.argv[1]) if len(sys.argv) > 1 else 300
