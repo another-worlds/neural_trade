@@ -221,7 +221,7 @@ def test_the_scenario_is_strict_with_one_variant_per_runnable_case_and_three_see
     assert sc.seeds == [0, 1, 2] and spec["overrides"]["STRICT_LOSS_MASKS"] is True
     assert set(spec["variants"]) == {c.id for c in cases if c.runnable}
     assert spec["variants"]["scale_x10"]["CSV_PATH"] == "x.csv"
-    assert spec["variants"]["horizons_5_60_240"]["N_FOLDS"] == 4          # the tiny layout the 480-bar gap needs
+    assert spec["variants"]["horizons_5_60_240"]["N_FOLDS"] == 5          # the tiny layout the 481-bar gap needs (NT-193)
     assert st.PROFILES["reference"]["PROBE_GRADIENTS"] is True
     res = fake_harness(tmp_path, bars_csv, cases=["control"])               # default seeds: 3
     assert sorted(v.seed for v in res.verdicts) == [0, 1, 2]
@@ -1039,6 +1039,10 @@ def test_the_expected_n_eff_table_of_thresholds_v2_matches_the_engine_planner():
         assert p.fold["blocks"]["train"]["n"] == wide["train_windows"]
         assert p.fold["blocks"]["test"]["n"] == wide["scored_windows"]
         assert [wide["scored_windows"] // h for h in p.config.HORIZON_STEPS] == wide["n_eff"]
+        # NT-193: with the 481-bar gap the case's layout keeps fold -2 at these four block lengths
+        blocks = [p.fold["blocks"][k]["n"] for k in ("train", "val", "cal", "test")]
+        assert blocks == {"tiny": [364, 178, 178, 540], "reference": [1800, 630, 630, 2250]}[profile]
+        assert p.fold["gap"] == 481
 
 
 @pytest.mark.stability
