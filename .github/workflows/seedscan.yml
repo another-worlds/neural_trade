@@ -1,0 +1,74 @@
+name: seedscan
+
+# NT-376 (temporary, removed before the branch is finished): the fast suite with tests/tools/seed_reset.py loaded, so
+# every test starts in TensorFlow's seed state of a fresh process. The scan lists every test that fails with "Random ops
+# require a seed" in one notice annotation per shard (GitHub shows at most 10 error annotations per step).
+on:
+  push:
+    branches: ["nt-376"]
+
+jobs:
+  scan:
+    name: seedscan (shard ${{ matrix.shard }})
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
+    env:
+      TF_CPP_MIN_LOG_LEVEL: "2"
+      PYTHONHASHSEED: "0"
+      CUDA_VISIBLE_DEVICES: "-1"
+      NT_SHARD: ${{ matrix.shard }}
+      NT_SHARDS: ${{ strategy.job-total }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.10"
+          cache: pip
+          cache-dependency-path: requirements-ci.txt
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-ci.txt
+          pip install --no-deps -e .
+      # the same shard split as ci.yml: its selection script, taken from ci.yml itself
+      - name: Select this shard's test files
+        run: |
+          awk "/python - > shard_ignores.txt <<'PY'/{f=1;next} f&&/^ *PY\$/{f=0} f" .github/workflows/ci.yml | sed 's/^          //' > select.py
+          python select.py > shard_ignores.txt
+      - name: Fast suite with the seed reset
+        run: pytest tests $(cat shard_ignores.txt) -p tests.tools.seed_reset -m "not gpu and not slow" -n auto --timeout=600 --junitxml=junit.xml -q -p no:cacheprovider
+      - name: List the tests
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import xml.etree.ElementTree as ET
+          if not os.path.exists("junit.xml"):
+              print("::error title=no junit::no junit.xml")
+              raise SystemExit(1)
+          seed, other, n = [], [], 0
+          for case in ET.parse("junit.xml").getroot().iter("testcase"):
+              n += 1
+              for bad in list(case.findall("failure")) + list(case.findall("error")):
+                  name = f"{case.get('classname')}::{case.get('name')}"
+                  text = (bad.get("message") or "") + (bad.text or "")
+                  (seed if "Random ops require a seed" in text else other).append(
+                      name + ("" if "Random ops require a seed" in text else " - " + " ".join((bad.get("message") or bad.tag).split())[:200]))
+          shard = os.environ["NT_SHARD"]
+          print(f"::notice title=seedscan shard {shard}::{n} tests; {len(seed)} unseeded: " + ("%0A".join(seed) or "none"))
+          print(f"::notice title=seedscan shard {shard} other failures::{len(other)}: " + ("%0A".join(other) or "none"))
+          with open("seedscan.txt", "w") as f:
+              f.write("\n".join(["UNSEEDED"] + seed + ["OTHER"] + other) + "\n")
+          PY
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: seedscan-${{ matrix.shard }}
+          path: |
+            seedscan.txt
+            junit.xml
+          retention-days: 7
