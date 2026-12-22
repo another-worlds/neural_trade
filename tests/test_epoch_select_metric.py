@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import math
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -140,6 +141,16 @@ def test_the_normaliser_is_fixed_for_one_fit_and_set_again_by_the_next():
     # a second fit (a warm start trains a fresh fit) normalises by its own first epoch, never by the last fit's
     second = _epochs(cb, [{"val_dir_loss": 1.0, "val_crps_loss": 2.0}, {"val_dir_loss": 0.5, "val_crps_loss": 2.0}])
     assert [r["val_proper_scores"] for r in second] == [2.0, 1.5]
+
+
+def test_the_score_adds_no_work_to_any_step():
+    """Criterion 6 (D-018): the score is computed from the epoch logs only. Keras calls a callback per batch only when
+    it overrides a batch hook, and ProperScores overrides none, so no training, validation or prediction step pays."""
+    from neural_trade.training.callbacks import ProperScores
+
+    cb = ProperScores()
+    assert not (cb._implements_train_batch_hooks() or cb._implements_test_batch_hooks()
+                or cb._implements_predict_batch_hooks())
 
 
 @pytest.mark.parametrize("first, named", [
@@ -369,6 +380,8 @@ def test_the_trainer_serves_records_and_checkpoints_the_best_proper_scores_epoch
         assert (record["weights_select_metric"], record["weights_select_value"]) == ("proper_scores", PROPER[2]), name
     rows = read_metrics(ctx.run_dir / "metrics.jsonl")
     assert [r["val_proper_scores"] for r in rows] == PROPER[:4]
-    # model_checkpoint wrote the served epoch's weights
-    result.model.load_weights(cfg.MODEL_PATH)
+    # model_checkpoint wrote the served epoch's weights (the run context points MODEL_PATH into the run directory)
+    checkpoint = ctx.config.MODEL_PATH
+    assert Path(checkpoint).parent == ctx.run_dir and Path(checkpoint).is_file()
+    result.model.load_weights(checkpoint)
     assert _same(result.model.get_weights(), served)
