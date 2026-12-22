@@ -126,6 +126,17 @@ def test_the_shipped_configurations_are_collected():
     assert "configs/default.yaml" in labels and len(SHIPPED) >= 20
 
 
+def test_the_monitor_fields_add_no_census_case(monkeypatch):
+    """NT-363: configurations that differ only in the training monitor's mode or thresholds file (a study's
+    ``MONITOR_MODE: soft``, ``monitor_v2_noprobe``'s v1 pin) are one census case, not one each: with the two fields in
+    the keys the list is longer, and it holds no census the shorter list lacks."""
+    monkeypatch.setattr(pf, "_NO_KEY", pf._NO_KEY - {"MONITOR_MODE", "MONITOR_THRESHOLDS"})
+    keyed = _shipped()
+    monkeypatch.undo()
+    assert len(SHIPPED) < len(keyed), (len(SHIPPED), len(keyed))
+    assert {_keys(cfg) for _label, cfg in keyed} == {_keys(cfg) for _label, cfg in SHIPPED}
+
+
 @pytest.mark.slow
 @pytest.mark.parametrize("label,cfg", SHIPPED, ids=[label for label, _ in SHIPPED])
 def test_the_shipped_configuration_passes_the_preflight_census(label, cfg, monkeypatch):

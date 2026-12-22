@@ -1334,7 +1334,7 @@ A weight bound by the calibration clamp is a `note` (`at_clamp`), not a violatio
 with the snapshot taken when `train_and_evaluate` had its final Config; a field written afterwards is a violation.
 
 **2. The knob census** (`census`). A knob is a tunable field (`FieldSpec.tunable`) or a field declared `knob=True`
-(`WEIGHT_DECAY`). On a fixed, seeded batch of 12 synthetic windows (CPU, seed 20251202) each knob is moved (x1.5; x0.5 if
+(`WEIGHT_DECAY`, and since NT-380 `GRAD_CLIP_NORM`, which `configs/screens/campaign_l1/A_hyper.yaml` sweeps). On a fixed, seeded batch of 12 synthetic windows (CPU, seed 20251202) each knob is moved (x1.5; x0.5 if
 that is out of range; the next choice; flipped) and compared with the baseline, cheapest first, until something differs
 by more than a relative 1e-3 (the row's `stage` says where):
 
@@ -1342,11 +1342,13 @@ by more than a relative 1e-3 (the row's `stage` says where):
 |---|---|---|
 | `loss` | the initial loss terms and the weight signature | |
 | `activated_loss` | the loss terms at the **activated state of the hinges** (NT-338): synthetic price heads of alternating sign across the horizons, 3 x max(1, `LAMBDA_VAC`) to twice that over the batch and a tenth smaller per horizon, variance heads of 0.2-0.3; Casimir, IFE (cross-horizon correlation -1), the vacuum bandwidth and the coherence ordering hinge are all live, while at initialisation the vacuum bandwidth and IFE are 0 | `LAMBDA_VAC`, `LAMBDA_IFE`, `RHO_MAX` (and `LAMBDA_CASIMIR` where Casimir is 0 at initialisation) |
+| `gradient_clip` | the base gradients, each optimizer group scaled to the global norm 4 x max(1, the base `GRAD_CLIP_NORM`), through the variant's own `CustomTrainModel._guard_and_clip`, the code `train_step` runs between the gradients and the optimizers (the finite guard, the split into the two groups, each group's clip at the value the constructor read); the observables are the two clipped norms (NT-380) | `GRAD_CLIP_NORM` |
 | `gradient` | the gradient norms | `INDICATOR_GRAD_MULT` (a straight-through scale of the backward pass) |
 | `optimizer_update` | the parameter updates of the fixed gradient sequence (1, -0.5, 2) through the variant's own optimizers | a learning rate, momentum or decay (Adam's first step ignores its betas) |
 
-A stage is skipped only where it provably cannot move: `activated_loss` and `gradient` for a knob that neither the model
-build nor the loss reads, and `optimizer_update` for a knob the optimizer builders do not read (that stage sees only the
+A stage is skipped only where it provably cannot move: `activated_loss`, `gradient_clip` and `gradient` for a knob that
+neither the model build nor the training model's constructor and loss read (the clip runs at the value the constructor
+read), and `optimizer_update` for a knob the optimizer builders do not read (that stage sees only the
 base gradients and the variant's optimizers). The reads are recorded on the Config the census hands each of them, the
 loss weights the training model takes as constructor arguments (`LAMBDA_POINT`, `LAMBDA_DIR`, `LAMBDA_EXTENDED_TREND`)
 included: until NT-338's repair those three went unrecorded, their later stages were skipped, and a small direction
@@ -1372,6 +1374,19 @@ term that is 0 at initialisation ... the code does not read it"; `tests/test_pre
 turn). Before NT-338 such a declaration excused a knob that showed nothing, so these four could never fail. A strict rule
 listed before it still applies first: `RHO_MAX` is declared inactive while `LAMBDA_IFE` is 0.
 
+**A weight too small to show** (NT-386). An effect counts only above a relative 1e-3 of an observable, so a weight that
+is small beside the others moves none at x1.5: on the reference config `LAMBDA_VAR` or `LAMBDA_NLL_OUTER` alone at 1e-6
+moved the total by about 4e-7 of it and no gradient norm by the tolerance, a false `no_effect`
+(`runs/impl_logs/nt-338/tiny_weights.log`). Before a continuous knob (`preflight.continuous_knobs()`) is called
+`no_effect`, the census moves it further: to its moved value times 1e3, 1e6 and 1e9 in turn (`preflight.ESCALATION_FACTORS`;
+a value the field's bounds refuse ends the list), through the same stages. The row then holds `escalated_to`, the value
+at which it showed, or `escalated`, every value tried (also in the finding's detail). The tolerance is unchanged: a knob
+the code does not read changes nothing at any value and stays a finding (`tests/test_preflight_census_stages.py` runs the
+dead-knob and dead-clip mutations through every further move). The resolution this gives: an effect is seen when, moved
+1e9 times further, it changes an observable by 1e-3 of it, so a weight whose term is at least about 1e-12 of an
+observable shows. `escalated_to` says that the knob acts, not how strongly at its configured value. A strict
+`inactive_when` declaration is not moved further: a knob declared to do nothing is checked at its ordinary move.
+
 **Where it runs and what it costs.** The census runs in CPU subprocesses (`CUDA_VISIBLE_DEVICES=-1`, so it never touches
 the GPU), `NT_PREFLIGHT_WORKERS` of them side by side (default a quarter of the logical CPUs, at most 5), each taking a
 share of the knobs; shard 0 also runs the census's training step, so it holds one knob fewer than a plain round robin
@@ -1394,8 +1409,8 @@ is kept under 50 MB), the two parts apart (NT-338):
   effect counts only above a relative tolerance, so a weight that is small against the others can show none in one
   configuration and not in another (qa-deep of NT-338: before the repair, the block B corner of
   `configs/screens/campaign_l1/B_loss_weights.yaml` got a false LAMBDA_DIR `no_effect`, and in a shared cache it then
-  blocked the reference config that came after it; after it, LAMBDA_VAR and LAMBDA_NLL_OUTER alone at 1e-6 still get
-  one, at 1e-4 not: `runs/impl_logs/nt-338/tiny_weights.log`). What sharing can still hide: a configuration served a clean result
+  blocked the reference config that came after it; after it, LAMBDA_VAR and LAMBDA_NLL_OUTER alone at 1e-6 still got
+  one, at 1e-4 not, `runs/impl_logs/nt-338/tiny_weights.log`, until NT-386's further moves). What sharing can still hide: a configuration served a clean result
   computed on other values does not get a finding of its own that its own census would give (a value-dependent effect
   below the tolerance); computed once, a configuration always gets its own result back. A changed line of code, a knob
   switched to or from 0, or a changed declared state recomputes both;
@@ -1404,7 +1419,8 @@ is kept under 50 MB), the two parts apart (NT-338):
   Every configuration pays its own.
 
 The census-irrelevant fields (`preflight._NO_KEY`: the seed, the folds and data layout, `DATA_END`, the epoch count,
-`PREFLIGHT`, `SEEDED_STOCHASTIC_LAYERS`) are in no key. `census.cached_parts` says which part came from the cache.
+`PREFLIGHT`, `SEEDED_STOCHASTIC_LAYERS`, and since NT-363 the training monitor's `MONITOR_MODE` and `MONITOR_THRESHOLDS`,
+which only the monitor callback, the screen's output checks and the reports read) are in no key. `census.cached_parts` says which part came from the cache.
 Cost at the reference config (`configs/default.yaml`, this machine, 32 logical CPUs, 5 workers;
 `runs/impl_logs/nt-338/census_cost_*.log`, 2026-12-04): the knob census alone 20.4-21.2 s cold at 7-21% CPU (20.3-20.9 s
 before NT-338, interleaved), about 31-32 s while another session's full test suite runs; the whole call with the maths
@@ -1444,8 +1460,23 @@ codes 3221225477 (0xC0000005) or 3221225725 (0xC00000FD), `ResourceExhaustedErro
 - **One census per key across processes.** A census that must be computed runs under a lock file `<key>.lock` in the
   cache folder (`preflight._CensusLock`). Another process that needs the same key, such as another shard of a screen
   (`--shard i/N`), waits for it and then reads what it cached (`census.waited_for_lock: true`), so the shards do not
-  start their own census subprocesses side by side. A lock whose holder process died, or older than twice the census
-  timeout, is taken over. If the holder's census failed, it cached nothing and the waiter computes its own.
+  start their own census subprocesses side by side. A lock whose holder process died, or older than its staleness
+  (`2 x timeout + NT_PREFLIGHT_RETRY_WAIT + 120 s`, about 32 minutes at the default 900 s), is taken over. A holder ends
+  within that: one deadline bounds all the subprocesses of an attempt (before NT-402 each waited its own full timeout in
+  turn, so seven hung ones took seven timeouts). A waiter that has waited as long on its own clock computes without the
+  lock (`census.lock_wait_expired: true`; the holder's lock file stays), which bounds the wait where the lock's age
+  cannot: a lock file dated in the future, or a waiter that loses the free lock to one new holder after another. If
+  the holder's census failed, it cached nothing and the waiter computes its own.
+- **An error and the shared census, by order** (NT-402). A knob that raises an ordinary exception in one configuration's
+  census gives a `census_error` that blocks it, and such a census is never cached. If another configuration with the
+  same zero states then computes a clean census, that clean result is shared, and the first configuration, run again,
+  is served it and passes; computed in the other order, it is blocked again. This is the sharing rule's known limit
+  above (a clean result computed on other values hides a finding of the configuration's own), not a new one: the
+  blocked run's `preflight.json` keeps the error. To learn whether the exception belongs to the configuration's values,
+  run its census alone: `python -m neural_trade.training.preflight --census <config> --no-cache`.
+- **The children's output** is read as UTF-8 (they write it so: `PYTHONIOENCODING`), an undecodable byte replaced
+  (NT-402): read with the console's code page (cp1251 here), the Russian paging-file message never matched its marker,
+  and a byte that code page lacks lost the whole text.
 
 **Checking a config by hand.**
 `PYTHONPATH=<checkout>/src python -m neural_trade.training.preflight --census configs/default.yaml [--no-cache]` prints the

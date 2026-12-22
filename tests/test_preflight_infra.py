@@ -499,3 +499,89 @@ def test_the_maths_judged_beside_a_knob_shard_the_machine_killed_are_kept(cache,
     assert res["status"] == "infrastructure_error" and res["kept_findings"] == 1
     assert [f["kind"] for f in res["findings"]] == ["loss_at_init", pf.INFRA_KIND]
     assert not list(cache.glob("*.json"))
+
+
+# ------------------------------------------------------------------------------------- NT-402: the subprocess edges
+def _child(code):
+    return [sys.executable, "-c", code]
+
+
+def _child_env():
+    import os
+    return dict(os.environ, PYTHONIOENCODING="utf-8")    # as _run_census starts its children
+
+
+#: the Windows paging-file failure as a Russian system prints it, with no ASCII marker beside it
+RU_PAGING = "OSError: [WinError 1455] Файл подкачки слишком мал для завершения операции"
+
+
+def test_a_childs_russian_memory_failure_is_read_as_utf8_and_named_the_machines(tmp_path):
+    """NT-402 point 1, a real child: it writes the paging-file failure in Russian (UTF-8, as the census's children
+    do). The text reaches the classifier as written, so the failure is the machine's. Decoded with the locale's code
+    page (cp1251 on this machine) it was mojibake, and the marker never matched."""
+    code = f"import sys; sys.stderr.write({RU_PAGING!r}); sys.exit(1)"
+    [res] = pf._run_jobs([("census", "shard 0", tmp_path / "out.json", _child(code))], _child_env(), timeout=60)
+    assert res["data"] is None and res["machine"] is True, res
+    assert RU_PAGING in res["text"]
+
+
+def test_a_byte_the_code_page_lacks_does_not_lose_the_childs_text(tmp_path):
+    """NT-402 point 1: a capital И is 0xD0 0x98 in UTF-8, and cp1251 has no 0x98: decoded with it, the reader thread
+    raised and the whole text was lost. A stray byte that is no UTF-8 is replaced, and the rest is kept."""
+    code = (f"import sys; sys.stderr.write('Исключение: ' + {RU_PAGING!r}); sys.stderr.flush(); "
+            "sys.stderr.buffer.write(b' \\xff the end'); sys.exit(3)")
+    [res] = pf._run_jobs([("census", "shard 0", tmp_path / "out.json", _child(code))], _child_env(), timeout=60)
+    assert res["machine"] is True and "Исключение: " + RU_PAGING in res["text"], res
+    assert "\ufffd the end" in res["text"] and res["text"].startswith("exited 3: ")
+
+
+def test_hung_jobs_share_one_deadline(tmp_path):
+    """NT-402 point 2: jobs run side by side, so one deadline bounds them all: three hung children end after about
+    the timeout (each later one gets at least a second to have its pipes read), not three times it. The census lock's
+    staleness (``run_census``) assumes that a holder's attempt ends within its timeout."""
+    jobs = [("census", f"shard {i}", tmp_path / f"{i}.json", _child("import time; time.sleep(120)"))
+            for i in range(3)]
+    t0 = time.monotonic()
+    res = pf._run_jobs(jobs, _child_env(), timeout=4)
+    took = time.monotonic() - t0
+    assert [r["text"] for r in res] == ["timed out after 4 s"] * 3 and not any(r["machine"] for r in res)
+    assert 4 <= took < 9, took          # one deadline: 4 s and a second for each later job; three deadlines: 12 s
+
+
+def test_a_waiter_on_a_live_lock_stops_after_its_limit_and_leaves_the_lock_alone(tmp_path):
+    """NT-402 point 2: a lock held by a live process and never stale by its age (dated in the future here, as a
+    clock change could leave it): the waiter stops after ``max_wait`` on its own clock and goes on without the lock;
+    the holder's lock file stays."""
+    import os
+
+    lock = tmp_path / "k.lock"
+    lock.write_text(json.dumps({"pid": os.getpid()}), encoding="utf-8")
+    future = time.time() + 3600
+    os.utime(lock, (future, future))
+    t0 = time.monotonic()
+    with pf._CensusLock(lock, stale_after=0.5, max_wait=1.0) as held:
+        waited = time.monotonic() - t0
+        assert held.expired and held.waited and not held.held
+    assert 1.0 <= waited < 10, waited
+    assert lock.exists() and json.loads(lock.read_text(encoding="utf-8"))["pid"] == os.getpid()
+    assert pf._CensusLock(lock, stale_after=600).max_wait == 600      # by default the lock's own staleness
+
+
+def test_a_census_whose_lock_wait_expired_computes_and_says_so(cache, monkeypatch):
+    """NT-402 point 2, through ``run_census``: the key's lock is held by a live process that never finishes; the
+    caller waits its limit, computes the census itself, and its result says ``lock_wait_expired``."""
+    import os
+
+    class _ShortWait(pf._CensusLock):
+        def __init__(self, path, stale_after, *, max_wait=None):
+            super().__init__(path, stale_after, max_wait=0.5)
+
+    monkeypatch.setattr(pf, "_CensusLock", _ShortWait)
+    started = []
+    monkeypatch.setattr(pf.subprocess, "Popen", _fake_popen(lambda n: (0, "", _clean_part()), started))
+    cfg = Config()
+    lock = cache / f"{pf.census_key(cfg, KNOBS)}.lock"
+    lock.write_text(json.dumps({"pid": os.getpid()}), encoding="utf-8")      # alive, and fresh
+    res = pf.run_census(cfg, fields=KNOBS, workers=1)
+    assert res["status"] == "done" and res["lock_wait_expired"] is True and res["waited_for_lock"] is True
+    assert len(started) == 1 and lock.exists()

@@ -273,10 +273,11 @@ def test_every_declared_inactive_rule_names_real_fields_and_a_reason():
             assert spec.is_knob, f"{name}: census_exempt on a field that is no knob"
 
 
-def test_the_knobs_are_the_tunable_fields_and_weight_decay():
+def test_the_knobs_are_the_tunable_fields_weight_decay_and_the_gradient_clip():
+    """WEIGHT_DECAY and (NT-380) GRAD_CLIP_NORM, which a shipped screen sweeps, are knobs without being tunable."""
     knobs = {n for n, s in Config.field_specs().items() if s.is_knob}
     tunable = {n for n, s in Config.field_specs().items() if s.tunable}
-    assert knobs == tunable | {"WEIGHT_DECAY"}
+    assert knobs == tunable | {"WEIGHT_DECAY", "GRAD_CLIP_NORM"}
 
 
 def test_preflight_defaults_to_block_and_reads_back_from_a_stored_config_without_the_key():
@@ -309,6 +310,22 @@ def test_the_census_key_ignores_the_paths_the_seed_the_mode_and_continuous_value
     assert pf.census_key(base.copy(T_PERP_DIM=24)) != key     # a structural field stays exact
     assert pf.census_key(base.copy(OPTIMIZER_NAME="adamw")) != key
     assert pf.maths_key(base, calibrated=False) != mkey
+
+
+def test_the_monitor_fields_change_no_census_or_maths_key(census_cfg):
+    """NT-363: the training monitor's mode and thresholds file are read only by the monitor callback the trainer
+    builds, the screen's output checks and the reports, never by what the census or the maths run. Two configurations
+    that differ only in them share every key, and a census does not list them among the fields it used."""
+    monitor = {"MONITOR_MODE", "MONITOR_THRESHOLDS"}
+    assert monitor <= pf._NO_KEY
+    base = Config()
+    other = base.copy(MONITOR_MODE="soft", MONITOR_THRESHOLDS="v1")
+    assert other.MONITOR_MODE != base.MONITOR_MODE and other.MONITOR_THRESHOLDS != base.MONITOR_THRESHOLDS
+    assert pf.census_key(other) == pf.census_key(base)
+    assert pf.census_exact_key(other) == pf.census_exact_key(base)
+    assert pf.maths_key(other) == pf.maths_key(base)
+    assert pf.census_key(base.copy(MONITOR_MODE="off")) == pf.census_key(base)
+    assert not monitor & set(pf.census(census_cfg, fields=[])["used_fields"])
 
 
 def test_a_configuration_whose_declared_state_differs_does_not_share_the_census(monkeypatch):
@@ -966,6 +983,10 @@ def test_the_block_b_corner_gives_lambda_dir_an_effect_and_no_finding():
     assert res["findings"] == [], res["findings"]
     assert {n: r["status"] for n, r in res["fields"].items()} == {"LAMBDA_DIR": "effect", "LAMBDA_DIR_OUTER": "effect",
                                                                   "LAMBDA_POINT": "effect"}
+    # at the ordinary move, at the gradient stage (NT-386: a further move would show it at the loss stage, so a
+    # gradient stage that missed it would pass unnoticed; NT-338's re-QA mutations MB and MD are caught here)
+    assert res["fields"]["LAMBDA_DIR"]["stage"] == "gradient", res["fields"]["LAMBDA_DIR"]
+    assert not any("escalated_to" in r for r in res["fields"].values())
 
 
 def test_every_knob_that_moves_the_loss_or_a_gradient_has_its_read_recorded(census_cfg):
@@ -980,7 +1001,7 @@ def test_every_knob_that_moves_the_loss_or_a_gradient_has_its_read_recorded(cens
         if not spec.is_knob or spec.census_exempt:
             continue
         row = c.knob(spec)
-        if row.get("stage") in ("loss", "activated_loss", "gradient"):
+        if row.get("stage") in ("loss", "activated_loss", "gradient_clip", "gradient"):
             assert name in c.reads | c.loss_reads, (name, row["stage"])
 
 
@@ -1032,8 +1053,9 @@ def test_the_shared_census_gives_no_configuration_a_finding_it_does_not_have_alo
     * The block B corner: before the repair its false LAMBDA_DIR no_effect (the constructor's reads went unrecorded)
       was served to the reference config after it (qa-deep's poison_qa.log), which it blocks.
     * LAMBDA_VAR at 1e-6: even with every read recorded, a weight that small moves no observable above the census's
-      tolerance, so its own census gives a false no_effect (``runs/impl_logs/nt-338/tiny_weights.log``). Only the
-      sharing rule keeps that finding from the reference config: a result with a finding is never shared."""
+      tolerance at x1.5. Before NT-386 its own census gave a false no_effect (``runs/impl_logs/nt-338/tiny_weights.log``)
+      that only the sharing rule kept from the reference config; since NT-386 the census moves it further and finds
+      its effect, so neither configuration has a finding alone."""
     monkeypatch.delenv(pf.CENSUS_ENV, raising=False)
     knobs = ["LAMBDA_DIR", "LAMBDA_DIR_OUTER", "LAMBDA_VAR"]
     changes = _B_CORNER if small == "block B corner" else {"LAMBDA_VAR": 1e-6}
@@ -1046,7 +1068,7 @@ def test_the_shared_census_gives_no_configuration_a_finding_it_does_not_have_alo
         return {(f["kind"], f["field"]) for f in res["findings"]}
 
     alone = {label: findings(cfg, tmp_path / f"alone {label}") for label, cfg in configs.items()}
-    assert alone["reference"] == set()
+    assert alone == {small: set(), "reference": set()}, alone
     for first, second in ((small, "reference"), ("reference", small)):
         cache = tmp_path / f"{first} first"
         for label in (first, second):
