@@ -2210,7 +2210,9 @@ report whose bounds are all finite must not change (a stored run's report compar
 
 **Pin the served numbers: calibration pipeline, extended-trend features, purge gap for window_step > 1**
 
-- **status:** in-progress (2026-12-23 02:27, D-088: in NT-193's batch, `nt-193`).
+- **status:** in-progress (2026-12-23 04:36: implemented (`implementer`, Opus 5.5 medium, about 502k tokens, 126 min
+  with the waits; `nt-193` df63478a, code head 9e792c72, CI on request green, run 51195406217). The harness tests'
+  synthetic file grew to 3,800 bars so that the new layout's cap binds. QA: `qa`, running). Was: in-progress (2026-12-23 02:27, D-088: in NT-193's batch, `nt-193`).
 - **priority / type / role:** P2 / test-gap / implementer
 - **area:** tests/test_calibration.py, tests/test_data_processor.py, tests/ (purge-gap property)
 - **depends on:** none
@@ -3043,7 +3045,9 @@ report whose bounds are all finite must not change (a stored run's report compar
 
 **The purge gap ignores past-delta lags that reach beyond LOOKBACK (D-034's W must be the longest lag, not LOOKBACK)**
 
-- **status:** in-progress (2026-12-23 02:27, D-088: `implementer` on `nt-193` with NT-130).
+- **status:** in-progress (2026-12-23 04:36: implemented (`implementer`, Opus 5.5 medium, about 502k tokens, 126 min
+  with the waits; `nt-193` df63478a, code head 9e792c72, CI on request green, run 51195406217). The harness tests'
+  synthetic file grew to 3,800 bars so that the new layout's cap binds. QA: `qa`, running). Was: in-progress (2026-12-23 02:27, D-088: `implementer` on `nt-193` with NT-130).
 - **priority / type / role:** P2 / bug / implementer
 - **area:** src/neural_trade/data/splits.py, data/plan.py (the gap), core/config.py (validate), tests/test_purge_rule.py or tests/test_data_processor.py
 - **depends on:** NT-041
