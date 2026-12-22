@@ -2728,8 +2728,7 @@ changes).
 
 **A suite lock: no two full pytest suites at once, enforced instead of checked by eye**
 
-- **status:** in-progress (implemented on nt-169, 8d461edc, CI green on 745fdece (run 51186879662); two rules from
-  tonight's use are being added (2026-12-23 03:53), then QA). Was: in-progress (2026-12-23 02:28, D-088: `implementer` on `nt-169` with NT-428 and NT-439).
+- **status:** in-progress (implemented on nt-169, 8d461edc, CI green on 745fdece (run 51186879662); with two more gate rules from tonight's use the head is d4909885; QA running since 2026-12-23 04:01). Was: in-progress (2026-12-23 02:28, D-088: `implementer` on `nt-169` with NT-428 and NT-439).
 - **priority / type / role:** P3 / infra / implementer
 - **area:** tests/conftest.py (or a pytest plugin in tests/), docs/RUNBOOK.md, .claude/agents/*.md (the lead edits these)
 - **depends on:** none
@@ -8793,8 +8792,7 @@ changes).
 
 **A GPU study's launch gate waits for any `pytest -n` run, targeted ones included: 83.5 of NT-417's 252 driver minutes idle**
 
-- **status:** in-progress (implemented on nt-169, 8d461edc, CI green on 745fdece (run 51186879662); two rules from
-  tonight's use are being added (2026-12-23 03:53), then QA). Was: in-progress (2026-12-23 02:28, D-088: in NT-169's batch, `nt-169`). Was: todo (filed 2026-12-09 by the lead, from NT-417's experimenter report, finding 3)
+- **status:** in-progress (implemented on nt-169, 8d461edc, CI green on 745fdece (run 51186879662); with two more gate rules from tonight's use the head is d4909885; QA running since 2026-12-23 04:01). Was: in-progress (2026-12-23 02:28, D-088: in NT-169's batch, `nt-169`). Was: todo (filed 2026-12-09 by the lead, from NT-417's experimenter report, finding 3)
 - **priority / type / role:** P3 / feature / implementer; lead-verified
 - **area:** the study drivers' machine gate (NT-417's `nt417_machine.py` is the model), RUNBOOK "GPU rules"
 - **depends on:** nothing
@@ -9023,8 +9021,7 @@ the notebook review rounds (see [STATUS.md](STATUS.md) and `git log`).
 
 **One watcher of GitHub Actions for every agent, and a local wait for a commit's result (D-091)**
 
-- **status:** in-progress (implemented on nt-169, 8d461edc, CI green on 745fdece (run 51186879662); two rules from
-  tonight's use are being added (2026-12-23 03:53), then QA). Was: in-progress (2026-12-23 02:28, D-088: in NT-169's batch, `nt-169`).
+- **status:** in-progress (implemented on nt-169, 8d461edc, CI green on 745fdece (run 51186879662); with two more gate rules from tonight's use the head is d4909885; QA running since 2026-12-23 04:01). Was: in-progress (2026-12-23 02:28, D-088: in NT-169's batch, `nt-169`).
 - **priority / type / role:** P3 / infra / implementer; QA: `qa`, one call with NT-169 and NT-428
 - **area:** a new script under `scripts/`, RUNBOOK "CI", tests with stubbed HTTP answers
 - **depends on:** nothing
