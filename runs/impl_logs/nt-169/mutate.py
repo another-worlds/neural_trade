@@ -16,7 +16,9 @@ TESTS = ["tests/test_machine_gate.py", "tests/test_suite_lock.py", "tests/test_a
 MUTATIONS = [
     (GATE, "spacing: no wait between GOs", "if last is not None and now - last < limits.spacing_s:",
      "if False:"),
-    (GATE, "the cell's growth not reserved", "r = sum(_decay(h.get(\"expect_gb\", 0)", "r = 0 * sum(_decay(h.get(\"expect_gb\", 0)"),
+    (GATE, "the cell's growth not reserved",
+     "_decay(h.get(\"expect_gb\", 0), h.get(\"growth_s\", 0), now - float(h.get(\"start\", now))) for h in holders)",
+     "0.0 for h in holders)"),
     (GATE, "recent starts not reserved", "             for s in state.starts if s.get(\"t\") not in held_gos)",
      "             for s in state.starts if False)"),
     (GATE, "decision without the OS mutex", "        if not self.mutex.acquire(MUTEX_WAIT_S):",
