@@ -381,6 +381,22 @@ def test_predictor_serves_what_the_pipeline_serves_offline(mode, conformal, tf, 
             pr.predict_last(CLOSE[:6000])
 
 
+@pytest.mark.parametrize("mode", ["scale", "har"])
+@pytest.mark.parametrize("steps", [(10, 20), (5, 10, 15, 20)])
+def test_predictor_serves_the_offline_variance_for_two_and_four_horizons(mode, steps, tf, monkeypatch):
+    pipe, _raw_cal, raw_test = _fit(mode, steps, conformal="har" if mode == "har" else "sigma")
+    pr, state = _stub_predictor(monkeypatch, pipe, steps)
+    state["raw"] = raw_test
+    X = _windows(TEST)
+    batch = pr.predict(X, _lc(TEST), **({"har_context": har_context(DF, TEST)} if pr.needs_history else {}))
+    offline = pipe.apply(raw_test, windows=X, **_apply_kw(pipe, TEST))
+    assert batch.horizons == pipe.horizons == horizon_keys(len(steps))
+    for h in pipe.horizons:
+        np.testing.assert_array_equal(batch.variance_scaled[h], offline["variance"][h])
+        for j in (0, 1):
+            np.testing.assert_array_equal(batch.interval[h][j], offline["intervals"][h][j])
+
+
 def test_predictor_frame_paths_serve_only_windows_with_the_history(tf, monkeypatch):
     """predict_windows_frame / predict_frame build the HAR context from the frame, drop the windows without 1440
     bars of history (counted in the log) and serve the rest exactly as the pipeline does offline on those bars;
