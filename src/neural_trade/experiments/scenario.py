@@ -519,8 +519,6 @@ def _ensemble_option(value: Any, seeds: List[int], bad) -> Dict[str, Any]:
         bad(f"ensemble must be true, false or a mapping of {list(ENSEMBLE_KEYS)}, got {value!r}")
     _refuse_unknown(value, ENSEMBLE_KEYS, "ensemble.", bad)
     chosen = list(seeds) if value.get("seeds") is None else _int_list(value.get("seeds"), "ensemble.seeds", bad)
-    if len(set(chosen)) != len(chosen):
-        bad(f"ensemble.seeds repeats a seed: {chosen}")
     extra = sorted(set(chosen) - set(seeds))
     if extra:
         bad(f"ensemble.seeds {extra} are not in seeds {list(seeds)}")

@@ -259,7 +259,8 @@ def test_every_shipped_scenario_keeps_its_hashes_with_the_option():
 @pytest.mark.parametrize("value, match", [
     ({"seeds": [0, 7]}, r"ensemble.seeds \[7\] are not in seeds"),
     ({"seeds": [0]}, "at least two seeds"),
-    ({"seeds": [1, 1]}, "repeats a seed"),
+    ({"seeds": [1, 1]}, r"ensemble.seeds repeats a value"),
+    ({"seeds": [0, True]}, "integers only"),
     ({"seed": [0, 1]}, "unknown"),
     ({"configurations": ["nope"]}, r"ensemble.configurations \['nope'\] are not configurations"),
     ({"configurations": []}, "non-empty list"),
