@@ -478,6 +478,7 @@ changes).
 | [NT-445](#nt-445) | P3 | bug | implementer | todo | Rescore records: write each cell's predictions hash; the settings comparison leaves out the bar size |
 | [NT-446](#nt-446) | P2 | bug | implementer-maths | todo | The report's paired block bootstrap and the figures' HAC bands keep the short blocks that NT-127 found oversized under persistent volatility |
 | [NT-447](#nt-447) | P3 | infra | implementer | in-progress | The CI scripts: follow-ups from QA of NT-055's batch (untested escaping and caps, silent cases, small texts) |
+| [NT-448](#nt-448) | P2 | bug | implementer-maths | todo | An epoch whose validation pass masked a non-finite term reads a low val_loss and can be served |
 
 ## Items
 
@@ -1829,7 +1830,10 @@ chooses a clip value.
 
 **Epoch selection on proper scores (EPOCH_SELECT_METRIC); waits for the owner (D-011)**
 
-- **status:** in-progress (2026-12-23 night, the lead; D-088). The A/B of criterion 3 becomes its own item when the switch
+- **status:** in-progress (implemented on nt-103, 05ea9b36, CI green on the same code 16e6ce9b (run 51184730894); QA
+  (qa-deep) runs since 2026-12-23 04:58. implementer-maths: 242,677 tokens, 202 min. Zero loss weights are accepted,
+  against the letter of criterion 5, because both scores are computed whatever their weights; QA checks that reason).
+  Earlier: in-progress (2026-12-23 night, the lead; D-088). The A/B of criterion 3 becomes its own item when the switch
   is merged. Was: todo (2026-10-03): the owner allowed the switch (D-053). The default stays validation loss until a
   paired test.
 - **priority / type / role:** P1 / feature / implementer-maths (the training loop's selection rule, D-077); QA: qa-deep
@@ -9371,3 +9375,27 @@ the notebook review rounds (see [STATUS.md](STATUS.md) and `git log`).
   5. `jinja2>=3.1.2` in the `viz` extra; `py.typed` and the `desk/ui` globs in package-data either match a file or go
      (D-029 evidence). RUNBOOK says that `refresh <junit>` runs from the repository root.
 - **source:** QA of NT-055, NT-056, NT-132, NT-375 and NT-348 (1) (2026-12-23).
+
+### NT-448
+
+**An epoch whose validation pass masked a non-finite term reads a low val_loss and can be served**
+
+- **area:** `training/callbacks.py` (what the stopper, the checkpoint and the LR plateau read), `training/monitor.py`
+  and a thresholds file, tests; QA: qa-deep
+- **depends on:** NT-103 (the same rule for the proper scores), NT-387, NT-382 (the monitor)
+- **why:** found by NT-103's implementer, confirmed by reading. With `STRICT_LOSS_MASKS` off, `_finite_or_zero`
+  (`losses/functions.py`) replaces a non-finite term by 0, and the batch's total enters `val_loss`
+  (`training/custom_model.py`, `_update_diagnostics`). The epoch then reads a lower loss than its forecasts earned.
+  `val_masked_<term>` counts it, but nothing reads that counter: EarlyStopping, `model_checkpoint` and the LR plateau
+  take the epoch as better, and the monitor has no detector for it. Healthy runs log 0 for these counters, so no
+  stored result is known to be affected (not checked).
+- **acceptance:**
+  1. Under `EPOCH_SELECT_METRIC: val_loss` too, an epoch with a fired `val_masked_*` counter is never the served one,
+     and the run says so in its log, its records and the training figures. Without a fired counter nothing changes:
+     the wide golden record is bit-identical.
+  2. The monitor raises an alarm that names the masked term and the epoch. Its severity is written in a thresholds
+     file, not in code; stored thresholds files are not edited.
+  3. A test with a real fit whose validation pass makes one head non-finite in one epoch, the best one by `val_loss`.
+  4. The tracked stored runs are scanned for fired `val_masked_*` counters, and the list, or that it is empty, goes
+     into the record.
+- **source:** NT-103's implementer (2026-12-23), finding 1.
