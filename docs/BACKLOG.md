@@ -476,6 +476,7 @@ changes).
 | [NT-443](#nt-443) | P2 | bug | implementer | in-progress | The variance figure with missing or extreme values: an exceedance axis of 17 decades, trailing lines that vanish, readouts that are not measurements |
 | [NT-444](#nt-444) | P2 | bug | implementer-maths | todo | The screen's clip rule judges a norm that nothing clips: judge each group's clipped share instead |
 | [NT-445](#nt-445) | P3 | bug | implementer | todo | Rescore records: write each cell's predictions hash; the settings comparison leaves out the bar size |
+| [NT-446](#nt-446) | P2 | bug | implementer-maths | todo | The report's paired block bootstrap and the figures' HAC bands keep the short blocks that NT-127 found oversized under persistent volatility |
 
 ## Items
 
@@ -667,6 +668,8 @@ report whose bounds are all finite must not change (a stored run's report compar
 - **depends on:** NT-027 (one metrics and statistics module)
 - **why:** D-012 sets the convention, but the figures implement it differently. (1) Reliability bands are HAC with lag = horizon in the calibration explorer (calibration_plots.py:6) and 80-bar clusters in the direction figure; on the same notebook 04 h1 bins the half-widths differ by up to about 25%. (2) The direction figure's AUC CI, chance band and DeLong test use n/steps (1.4-1.9x wider than a block bootstrap), while its reliability bars use clustered SEs. (3) The variance figure's PIT noise band uses the mean overlap factor over all bins (analytics_variance.py:473). For the edge bins, where a U-shape is read, that is too narrow: the edge bins need about ±0.22-0.30, the drawn band is ±0.15-0.18. (4) The helpers (lrv_factor, circular block bootstrap, Newey-West variance of a mean, skill_half_width, design_effect, cluster_mean_ci) live in figure modules. (5) analytics_common._binned (i.i.d. SE) has no caller left. NT-027 creates the one statistics module these helpers move into.
 - **acceptance:** (1) Those helpers live in the shared statistics module of NT-027 with unit tests, and the figure modules import them from there. (2) calibration_plots.reliability_table and the direction figure's reliability rows call one function and give identical half-widths on the same input (test). (3) Variance row 2 draws a per-bin PIT band as step lines, and a test asserts that the edge-bin half-width is >= the centre-bin one on overlapping heavy-tailed data. (4) Each figure's subtitle names its interval method. (5) analytics_common._binned is removed. (6) Notebooks re-executed and changed figures rendered, per D-013.
+(2026-12-23, from NT-127) One batch with NT-446: the toolkit's rule must hold its size under persistent volatility
+(NT-127's study), so the lag of 2 x horizon and the 80-bar blocks are not the rule to spread.
 - **source:** integration_todo.md direction (convention decision, stats.py helper), delta (promote helpers), variance (noise-band convention; verifier remaining: PIT per bin), misc (shared reliability-band helper); fix_results.json variance new_problems
 
 ### NT-016
@@ -2180,7 +2183,10 @@ chooses a clip value.
 
 **DM cells of the report: a HAC bandwidth that holds up under persistent volatility regimes**
 
-- **status:** in-progress (2026-12-23 01:24): `implementer-maths` (Opus 5.5 max; statistics, D-077) on `nt-127` from 88bf4ddc, worktree `D:/Разобрать/nt/nt_127`; QA: `qa-deep`. Was: todo
+- **status:** in-progress (2026-12-23 04:46: implemented (`implementer-maths`, Opus 5.5 max, 159,770 tokens, 200 min
+  with the waits; `nt-127` 44575276, code 53e42680, CI on request green, run 51184941999). The old rule called noise a
+  difference in 35 to 44% of draws under persistent volatility, the new one in 3 to 7%; 7 of 51 cells of the newest
+  run change their verdict. QA: `qa-deep`, running. Follow-up: NT-446). Was: in-progress (2026-12-23 01:24): `implementer-maths` (Opus 5.5 max; statistics, D-077) on `nt-127` from 88bf4ddc, worktree `D:/Разобрать/nt/nt_127`; QA: `qa-deep`. Was: todo
 - **priority / type / role:** P1 / bug / implementer
 - **area:** src/neural_trade/metrics/statistics.py, evaluation/report.py, visualization/analytics_tables.py, tests/test_eval_metrics.py, tests/test_statistics_module.py
 - **depends on:** none
@@ -9267,3 +9273,26 @@ the notebook review rounds (see [STATUS.md](STATUS.md) and `git log`).
   3. The boards of all committed scenarios are unchanged.
 - **source:** QA of NT-168 (2026-12-23), `D:/Разобрать/nt/nt_scratch_1223/qa168/QA_REPORT.md`; the implementer's
   report.
+
+### NT-446
+
+**The report's paired block bootstrap and the figures' HAC bands keep the short blocks that NT-127 found oversized under persistent volatility**
+
+- **status:** todo (filed 2026-12-23 by the lead, from NT-127's implementer; its QA gives a first size estimate)
+- **priority / type / role:** P2 / bug / implementer-maths (statistics, D-077); QA: `qa-deep`
+- **area:** `src/neural_trade/metrics/statistics.py`, `evaluation/report.py` (`boot_z`: blocks of max(80, 4 x horizon)
+  bars), `visualization/analytics_delta.py` (Newey-West lag 2 x steps), `visualization/calibration_plots.py` (the HAC
+  band), `visualization/analytics_variance.py` (the Bartlett design effect), tests
+- **depends on:** NT-127; one batch with NT-015 (one interval toolkit)
+- **why:** NT-127's study (`runs/impl_logs/nt-127/dm_rule_study.md`): with volatility as persistent as the reference
+  file's, a moving-block bootstrap of 80 bars rejects a true null in about 25% of draws, and every short-bandwidth HAC
+  rule in 20 to 43%. The report's Diebold-Mariano cells are repaired; its ranked metrics (AUC, Spearman, MCC) still
+  use the 80-bar blocks, and three figures draw bands by the old rule.
+- **acceptance:**
+  1. The size of each remaining interval under NT-127's null and one more, on the project's block lengths: a table of
+     what rejects more than 8% at a nominal 5%.
+  2. Each oversized one uses a rule whose size is at most 0.08, chosen by a rule written down before the run; where no
+     rule reaches that on a short block, the cell or band says "not resolved".
+  3. Stored reports keep the name of the rule they were scored with (as in NT-127 (3)).
+  4. The verdicts that change on the newest stored run are listed.
+- **source:** NT-127's implementer report (2026-12-23), findings 1 and 2.
