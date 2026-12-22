@@ -1,6 +1,6 @@
 # SPEC: seriesnet_s1, a small network with separate parts for direction and size (funnel stage 2)
 
-Written 2026-12-23 02:25, before any SeriesNet number on set B or on a planted market was computed. Exploratory: a pass is a
+Written 2026-12-23 at about 02:22, before any SeriesNet number on set B or on a planted market was computed. Exploratory: a pass is a
 lead for a stage 3, not a win (D-072).
 
 ## What was seen before this SPEC
