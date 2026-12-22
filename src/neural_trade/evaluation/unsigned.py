@@ -46,7 +46,8 @@ logger = logging.getLogger(__name__)
 
 #: scikit-learn's C of the reference fit (``unsigned.py``: ``LogisticRegression(C=1.0)``)
 BASELINE_C = 1.0
-#: fewer computable training labels than this in either class: no fit (coefficients and intercept 0)
+#: fewer computable training labels than this in either class: the features are not fitted (the intercept-only
+#: logistic, :func:`fit_unsigned_baseline`)
 MIN_PER_CLASS = 10
 #: the probability clip of the BCE score
 PROB_EPS = 1e-12
@@ -315,7 +316,10 @@ def markdown(section: Optional[Mapping[str, Any]], horizon_steps: Sequence[int] 
         return []
 
     def f(v, nd=4):
-        return "n/a" if v is None or not np.isfinite(v) else f"{v:+.{nd}f}" if nd < 0 else f"{v:.{nd}f}"
+        """``v`` with ``|nd|`` decimals, signed when ``nd`` is negative; n/a when missing or not finite."""
+        if v is None or not np.isfinite(v):
+            return "n/a"
+        return f"{v:+.{-nd}f}" if nd < 0 else f"{v:.{nd}f}"
 
     steps = list(horizon_steps)
     L = ["## Unsigned events (NT-320): will the move be big, in either direction", "",
