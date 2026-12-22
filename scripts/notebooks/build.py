@@ -324,7 +324,8 @@ per horizon, and an interactive **calibration explorer** that refits the calibra
 block with another interval scale, with or without delta shrinkage, at another miscoverage level. Nothing here
 writes to the run. Each figure has one home notebook (D-028): the training record is in
 [01 - Train and monitor](01_train_and_monitor.ipynb) and the learned indicators in
-[07 - Discovered indicators](07_discovered_indicators.ipynb).
+[07 - Discovered indicators](07_discovered_indicators.ipynb). The training record is drawn here only for a run
+you name in `RUN_DIR` (a CLI run or an engine cell that notebook 01 did not train).
 """),
     ("code", """
 # Parameters
@@ -337,13 +338,14 @@ import os
 from pathlib import Path
 
 import pandas as pd
-from IPython.display import Markdown, display
+from IPython.display import HTML, Markdown, display
 
 from neural_trade.evaluation.baselines import BaselineSet, attach_reference_context
 from neural_trade.evaluation.report import evaluate
 from neural_trade.notebook import CalibrationExplorer, load_run_blocks, pick_run
 from neural_trade.registries.visualizations import Visualizations
 from neural_trade.visualization import analytics_tables as AT
+from neural_trade.visualization.training_dashboard import training_health_html
 
 """ + RUN_PICK + """
 blocks = load_run_blocks(run_dir, csv_path=CSV_PATH)
@@ -353,12 +355,26 @@ display(AT.styled(AT.run_settings_table(run_dir, cfg)))
     ("md", """
 ## Training record
 
-The run's training record is drawn in [01 - Train and monitor](01_train_and_monitor.ipynb), the notebook that
-trains it: the health tiles and epoch table, the training dashboard (every per-epoch metric per horizon with its
-chance band), the direction detail, the loss terms per horizon and the batch-by-batch loss. For any run
-directory, a notebook-01 run, a CLI run or an engine cell, [10 - Live training panel](10_live_training_panel.ipynb)
-draws its losses per term, gradients, saturation, P(up) and sigma distributions, validation against the baselines
-and the training monitor's alarms.
+With `RUN_DIR` set to a run that notebook 01 did not train (a CLI run or an engine cell), its training record is
+drawn here: the health tiles and epoch table, the training dashboard (every per-epoch metric per horizon with its
+chance band), the direction detail and the loss terms per horizon. With the default (`RUN_DIR = None`, the newest
+run, which notebook 01 trains) the record is in [01 - Train and monitor](01_train_and_monitor.ipynb), with the
+batch-by-batch loss, and is not drawn again here (each figure has one home notebook, D-028). For any run
+directory, [10 - Live training panel](10_live_training_panel.ipynb) draws its losses per term, gradients,
+saturation, P(up) and sigma distributions, validation against the baselines and the training monitor's alarms.
+"""),
+    ("code", """
+metrics = run_dir / "metrics.jsonl"
+if RUN_DIR is None:      # the newest run, which notebook 01 trained: its record has its home there (D-028)
+    display(Markdown("This run's training record is in [01 - Train and monitor](01_train_and_monitor.ipynb), "
+                     "which trained it; set `RUN_DIR` to draw another run's record here."))
+elif not metrics.is_file():
+    display(Markdown(f"`{run_dir}` has no metrics.jsonl, so there is no training record to draw."))
+else:
+    display(HTML(training_health_html(metrics, cfg)))
+    Visualizations.build("training_dashboard", metrics, cfg).show()
+    Visualizations.build("training_direction_detail", metrics, cfg).show()
+    Visualizations.build("training_loss_terms", metrics, cfg).show()
 """),
     ("md", "## The TEST block, re-scored\n\nBaselines refit on the train block, so the noise tests appear even for runs saved before they existed. Served heads and raw price heads side by side."),
     ("code", """
@@ -581,9 +597,11 @@ textbook periods: the discovered indicators are what a run delivers (VISION), an
 quality in 01-04 are the evidence that they are good. Each copy of every registered family is drawn twice on the
 same window: solid at the period the served model applied to that window, dashed at its configured textbook
 period. The families are moving average, MACD, RSI, Bollinger, ATR, stochastic, Williams %R, Keltner, OBV,
-VWAP, MFI, ADX, CCI and Donchian. The original four use the numpy formulas on the raw close; the other ten are
-drawn from each family's outputs on the model window. Lines that smooth use an EWMA with alpha = 2 / (period + 1),
-started at the window's first bar.
+VWAP, MFI, ADX, CCI and Donchian. Every line is what the network computes: the model's own indicator layer runs on
+the window as the model receives it (normalised by the run's window normaliser) at the drawn periods, and each
+channel is mapped back to its panel's units (price, price change, volume flow, or as it is for the bounded
+oscillators). So the soft gates of OBV, MFI and ADX/DMI act at the model's scale. Lines that smooth use an EWMA with
+alpha = 2 / (period + 1), started at the window's first bar; the RSI too, which is not Wilder's 1 / period.
 
 Then how the learned periods moved over training and across the block's windows, and which indicators the model
 uses. Every indicator figure of a run has its home here (D-028); notebook 01, which trains the run, links here.
@@ -629,9 +647,10 @@ Top: the block's close, one point per window, with the drawn window shaded. The 
 column per copy; each panel's heading gives the learned and the textbook period (MACD: fast / slow / signal).
 Below it, each base period over training (from the recorded start, the dashed line is its textbook value) and,
 right of the last epoch, how the period the model applies varies across the block's windows: 5-95% and the middle
-50% of the windows, their median, this window's period and the served base period. A period longer than the
-window has not warmed up by the window's end (the EWMA starts at the window's first bar); the table's
-"applied > lookback" column counts those windows.
+50% of the windows, their median applied period, this window's period and the served base period. A period longer
+than the window has not warmed up by the window's end (the EWMA starts at the window's first bar): a triangle on the
+window's length flags each copy for which that happens in some windows, and the table's "applied > window" column
+gives the share of windows.
 """),
     ("code", """
 Visualizations.build("discovered_indicators", block["X"], cfg, applied=applied, metrics=metrics, window=WINDOW,
@@ -643,7 +662,8 @@ Visualizations.build("discovered_indicators", block["X"], cfg, applied=applied, 
 The table behind the figure, in bars: the served base period (the trained logit alone) and the median applied
 period, each with its change against the textbook period; the applied range over the block's windows; this
 window's period; the range the base period took during training; the share of windows whose applied period is
-longer than the window; and whether the base period sits at a clip bound.
+longer than the window, flagged with a triangle in "beyond window"; and whether the base period sits at a clip
+bound.
 """),
     ("code", """
 AT.styled(discovered_table(applied, cfg, metrics=metrics, window=WINDOW), digits=2)
@@ -653,10 +673,11 @@ AT.styled(discovered_table(applied, cfg, metrics=metrics, window=WINDOW), digits
 
 The lines are the base periods per epoch (moving average, MACD, RSI and Bollinger, on a log scale); the model
 applies a per-window shifted period, whose medians on the `BLOCK` windows (served weights) are the diamonds right
-of the last epoch. Change % is measured from the configured start. The correlation bars are epoch-to-epoch changes
-against a noise band. The table has one row per learned period of every family: its start, values over training,
-change, slope, headroom to the clip bounds, correlations with the validation loss, and the served base period with
-the 5 / 50 / 95th percentiles of its applied periods.
+of the last epoch, with a triangle on the window's length where a copy's applied period is longer than the window
+in some windows. Change % is measured from the configured start. The correlation bars are epoch-to-epoch changes
+against a noise band. The table has one row per learned period of these four families: its start, values over
+training, change, slope, headroom to the clip bounds, correlations with the validation loss, and the served base
+period with the 5 / 50 / 95th percentiles of its applied periods and the share of windows applied beyond the window.
 """),
     ("code", """
 Visualizations.build("indicator_evolution", metrics, cfg, applied=applied).show()
@@ -666,8 +687,10 @@ AT.styled(indicator_summary(metrics, cfg, applied=applied))
 ## Every learned period over training
 
 One panel per family: each learned period (a MACD's fast, slow and signal, a Keltner's period and ATR period, a
-stochastic's K and D) against the epochs, from its textbook start (dashed). Families whose periods are not in the
-run's log are named in the subtitle. This is the second figure of the run's `indicator_report.html`.
+stochastic's K and D) against the epochs, from its textbook start (dashed), and right of the last epoch each copy's
+median applied period on the `BLOCK` windows, flagged where it is longer than the window in some windows. Families
+whose periods are not in the run's log are named in the subtitle. This is the second figure of the run's
+`indicator_report.html`.
 """),
     ("code", """
 Visualizations.build("indicator_family_periods", metrics, cfg, applied=applied).show()
@@ -675,9 +698,10 @@ Visualizations.build("indicator_family_periods", metrics, cfg, applied=applied).
     ("md", """
 ## The applied periods across the windows
 
-One row per learned period: the served base period against the periods the model applied across the `BLOCK`
-windows, with the configured start and the lookback and clip bounds as reference lines. A wide spread means the
-per-window shift is doing work.
+One row per learned period of every family: the served base period against the periods the model applied across
+the `BLOCK` windows, with the configured start and the lookback and clip bounds as reference lines, and a triangle
+on the lookback line for a period applied beyond the window in some windows. A wide spread means the per-window
+shift is doing work.
 """),
     ("code", """
 indicator_applied_periods(applied, cfg, metrics=metrics).show()

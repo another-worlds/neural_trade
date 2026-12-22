@@ -58,15 +58,74 @@ def _kernel_pythonpath() -> str:
     return os.pathsep.join([src] + [p for p in os.environ.get("PYTHONPATH", "").split(os.pathsep) if p and p != src])
 
 
+def parameters_of(source: str) -> set:
+    """The names a notebook's parameters cell assigns (its first code cell, tagged "parameters")."""
+    names = set()
+    for node in ast.parse(source).body:
+        targets = node.targets if isinstance(node, ast.Assign) else [node.target] if isinstance(
+            node, ast.AnnAssign) else []
+        names |= {t.id for t in targets if isinstance(t, ast.Name)}
+    return names
+
+
+def unknown_parameters(name: str, source: str, params) -> list:
+    """A sentence for each name in ``params`` that the notebook's parameters cell does not have (NT-138): a misspelt
+    name would be set after the cell and never read, so the run would quietly use the default."""
+    known = parameters_of(source)
+    return [f"{name} has no parameter {k} (its parameters: {', '.join(sorted(known))})"
+            for k in params if k not in known]
+
+
 def _run(path, params, tmp_path):
     import nbformat
     from nbclient import NotebookClient
 
     nb = nbformat.read(str(path), as_version=4)
     first = next(c for c in nb.cells if c.cell_type == "code")
+    problems = unknown_parameters(path.name, first.source, params)
+    assert not problems, "; ".join(problems)
     first.source += "\n" + "\n".join(f"{k} = {v!r}" for k, v in params.items())
     NotebookClient(nb, timeout=900, kernel_name="python3", resources={"metadata": {"path": str(tmp_path)}}).execute()
     return nb
+
+
+def _slow_run_parameters(tmp_path, csv, runs) -> dict:
+    """{notebook: the parameters the slow test sets}; a fast test checks every name against the notebook."""
+    common = {"CSV_PATH": str(csv), "RUNS_DIR": str(runs)}
+    small = {"MAX_SEQUENCE_COUNT": 1500, "BATCH_SIZE": 32}
+    return {
+        "00_data_and_splits": {"CSV_PATH": str(csv), "CONFIG_PATH": str(REPO / "configs" / "default.yaml"),
+                               "OVERRIDES": small},
+        "01_train_and_monitor": {**common, "CONFIG_PATH": str(REPO / "configs" / "default.yaml"), "EPOCHS": 1,
+                                 "CALIBRATE_LOSS_WEIGHTS": False,
+                                 "OVERRIDES": {**small, "CALLBACKS": ["early_stopping", "model_checkpoint"]}},
+        "02_backtest": common,
+        "03_signals_and_trades": {**common, "BARS": 300},
+        "04_diagnostics": common,
+        "05_compare_runs": {"RUNS_GLOB": str(runs / "*"), "ABLATION_DIR": str(tmp_path / "none")},
+        "06_control_panel": {"STORE": str(tmp_path / "panel_store"), "SPECS_DIR": str(REPO / "configs" / "scenarios"),
+                             "COMPARES_DIR": str(REPO / "configs" / "compares")},
+        "07_discovered_indicators": common,
+        "08_long_run": {"ROOT": str(REPO), "STORE": str(runs), "LAUNCH": False},
+    }
+
+
+def test_the_slow_run_sets_only_parameters_the_notebooks_have(tmp_path):
+    """NT-138: the slow test passed WINDOW to 03 (its parameter is BARS) and RANDOM_SEEDS to 02 (it has none), which
+    the notebooks set and never read. Every name the slow test sets is a parameter of its notebook."""
+    problems = []
+    for name, params in _slow_run_parameters(tmp_path, tmp_path / "bars.csv", tmp_path / "runs").items():
+        _, cells = _code_cells(NB_DIR / f"{name}.ipynb")
+        problems += unknown_parameters(name, cells[0][0], params)
+    assert not problems, "; ".join(problems)
+
+
+def test_an_unknown_parameter_name_is_refused():
+    source = "# Parameters\nRUN_DIR = None\nBARS = 600\nLIMIT: int = 3\n"
+    assert parameters_of(source) == {"RUN_DIR", "BARS", "LIMIT"}
+    assert unknown_parameters("03_signals_and_trades", source, {"BARS": 300, "LIMIT": 1}) == []
+    assert unknown_parameters("03_signals_and_trades", source, {"WINDOW": 300}) == [
+        "03_signals_and_trades has no parameter WINDOW (its parameters: BARS, LIMIT, RUN_DIR)"]
 
 
 @pytest.mark.slow
@@ -77,28 +136,21 @@ def test_all_notebooks_execute(tmp_path, synthetic_bars, monkeypatch):
     csv = tmp_path / "bars.csv"
     synthetic_bars.to_csv(csv, index=False)
     runs = tmp_path / "runs"
-    common = {"CSV_PATH": str(csv), "RUNS_DIR": str(runs)}
-    small = {"MAX_SEQUENCE_COUNT": 1500, "BATCH_SIZE": 32}
-    _run(NB_DIR / "00_data_and_splits.ipynb",
-         {"CSV_PATH": str(csv), "CONFIG_PATH": str(REPO / "configs" / "default.yaml"), "OVERRIDES": small}, tmp_path)
-    _run(NB_DIR / "01_train_and_monitor.ipynb",
-         {**common, "CONFIG_PATH": str(REPO / "configs" / "default.yaml"), "EPOCHS": 1,
-          "CALIBRATE_LOSS_WEIGHTS": False,
-          "OVERRIDES": {**small, "CALLBACKS": ["early_stopping", "model_checkpoint"]}}, tmp_path)
+    params = _slow_run_parameters(tmp_path, csv, runs)
+    _run(NB_DIR / "00_data_and_splits.ipynb", params["00_data_and_splits"], tmp_path)
+    _run(NB_DIR / "01_train_and_monitor.ipynb", params["01_train_and_monitor"], tmp_path)
     (run_dir,) = [p for p in runs.iterdir() if (p / "artifacts").is_dir()]
     assert (run_dir / "eval_report_test.json").exists()
-    _run(NB_DIR / "02_backtest.ipynb", {**common, "RANDOM_SEEDS": 3}, tmp_path)
-    _run(NB_DIR / "03_signals_and_trades.ipynb", {**common, "WINDOW": 300}, tmp_path)
-    _run(NB_DIR / "04_diagnostics.ipynb", common, tmp_path)
-    _run(NB_DIR / "05_compare_runs.ipynb", {"RUNS_GLOB": str(runs / "*"), "ABLATION_DIR": str(tmp_path / "none")},
-         tmp_path)
+    _run(NB_DIR / "02_backtest.ipynb", params["02_backtest"], tmp_path)
+    _run(NB_DIR / "03_signals_and_trades.ipynb", params["03_signals_and_trades"], tmp_path)
+    _run(NB_DIR / "04_diagnostics.ipynb", params["04_diagnostics"], tmp_path)
+    _run(NB_DIR / "05_compare_runs.ipynb", params["05_compare_runs"], tmp_path)
     # 06 on a store with no sweep: executing it starts nothing, says so, and leaves no sweep or scenario behind
-    nb = _run(NB_DIR / "06_control_panel.ipynb", {"STORE": str(tmp_path / "panel_store"), "SPECS_DIR": str(REPO / "configs" / "scenarios"),
-                                                  "COMPARES_DIR": str(REPO / "configs" / "compares")}, tmp_path)
+    nb = _run(NB_DIR / "06_control_panel.ipynb", params["06_control_panel"], tmp_path)
     text = "".join(o.get("text", "") for c in nb.cells if c.cell_type == "code" for o in c.get("outputs", []))
     assert "executing this notebook starts nothing" in text
     assert not (tmp_path / "panel_store" / "sweeps").exists() and not (tmp_path / "panel_store" / "scenarios").exists()
-    nb = _run(NB_DIR / "07_discovered_indicators.ipynb", common, tmp_path)
+    nb = _run(NB_DIR / "07_discovered_indicators.ipynb", params["07_discovered_indicators"], tmp_path)
     titles = [o["data"]["application/vnd.plotly.v1+json"]["layout"]["title"]["text"] for c in nb.cells
               if c.cell_type == "code" for o in c.get("outputs", []) if "application/vnd.plotly.v1+json" in o.get("data", {})]
     # NT-048: the price view, the learned periods of every family and the permutation importance; NT-045: 07 is the
@@ -109,7 +161,7 @@ def test_all_notebooks_execute(tmp_path, synthetic_bars, monkeypatch):
     assert any("Applied indicator periods" in t for t in titles[1:])
     assert any("Indicator permutation importance" in t for t in titles[1:])
     # 08 with LAUNCH False starts nothing and shows the state of a scenario that has no run in this store
-    nb = _run(NB_DIR / "08_long_run.ipynb", {"ROOT": str(REPO), "STORE": str(runs), "LAUNCH": False}, tmp_path)
+    nb = _run(NB_DIR / "08_long_run.ipynb", params["08_long_run"], tmp_path)
     text = "".join(o.get("text", "") + o.get("data", {}).get("text/plain", "") for c in nb.cells
                    if c.cell_type == "code" for o in c.get("outputs", []))
     assert "nothing started" in text and "NOT STARTED" in text and "no scored cell yet" in text

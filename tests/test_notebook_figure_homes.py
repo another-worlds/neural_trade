@@ -7,9 +7,10 @@ or a widget whose callback draws one. Every call in a code cell must be classifi
 ``ROUTES`` or as drawing nothing in ``NOT_A_VIEW``: an unclassified call fails, so a new route cannot slip past.
 
 A view drawn in two notebooks fails unless the second notebook is listed in ``EXCEPTIONS`` with its reason.
-``BASE_VIEWS`` is the inventory taken from build.py at the base commit (88bf4ddc): no view may disappear, and
-no view may lose a keyword argument it was drawn with (``applied=``, ``raw_delta=``, ``report=`` ...), which
-is how a figure keeps its metrics, horizons and bands when it moves.
+``BASE_VIEWS`` and ``BASE_WHERE`` are the inventory taken from build.py at the base commit (88bf4ddc): no view may
+disappear, no view may lose a keyword argument it was drawn with (``applied=``, ``raw_delta=``, ``report=`` ...),
+which is how a figure keeps its metrics, horizons and bands when it moves, and a notebook that stopped drawing a
+view links to the notebook that draws it now.
 """
 from __future__ import annotations
 
@@ -109,7 +110,8 @@ NOT_A_VIEW = frozenset({
     "explorer.signal_summary().items", "indicator_importance", "int", "isinstance", "json.loads", "launch", "len",
     "load_run_blocks", "np.percentile", "oos_frame.meta.get", "panel.session.wait", "panel.start_polling",
     "panel.unwatch", "panel.update", "panel.view.state", "panel.watch", "pd.DataFrame", "pd.Series", "pick_run",
-    "predictor.bundle.meta.get", "predictor.config.copy", "print", "progress", "read_text", "report.to_json", "results",
+    "metrics.is_file", "predictor.bundle.meta.get", "predictor.config.copy", "print", "progress", "read_text",
+    "report.to_json", "results",
     "run_report.load_checked_block", "run_report.load_config", "run_report.load_saved_blocks", "session.start",
     "session.wait", "split_arrays", "tf.config.list_physical_devices", "trades.groupby", "trades.groupby()[].agg",
     "trades.tail", "tuple", "var_scale_from", "verify_run_dataset",
@@ -148,6 +150,9 @@ _CANDIDATE = ("09 shows one fixed saved run (candidate C1, a scenario cell of th
               "files only, with no training CSV and no fresh inference pass (NT-367); the home notebooks need the "
               "run's data file and its serving bundle (01 trains a new run; 02, 04 and 07 rebuild the blocks from "
               "the CSV), so they cannot show this run")
+_NAMED_RUN = ("04 draws the training record only for a run the reader names in RUN_DIR (a CLI run or an engine cell "
+              "that 01 did not train); with the default, the newest run, which 01 trained and draws, the cell prints "
+              "one line linking to 01 and draws nothing (tested below)")
 EXCEPTIONS = {
     ("03", "trading_dashboard"): "03 draws the dashboard on a window of BARS bars, the only view with stops, holding "
                                  "periods and entry-to-exit lines (drawn on 800 bars or fewer); 02 draws the whole "
@@ -158,6 +163,8 @@ EXCEPTIONS = {
     ("04", "baseline_table"): "the re-scored report's table (see eval_report_markdown in 04)",
     ("04", "classification_table"): "the re-scored test block's numbers per horizon, beside the head analytics",
     ("04", "delta_quality_table"): "the re-scored test block's price-head errors, beside the head analytics",
+    **{("04", view): _NAMED_RUN for view in (
+        "training_health", "training_dashboard", "training_direction_detail", "training_loss_terms")},
     ("08", "training_dashboard"): "08 tracks the 360-day run in its detached process while it trains; 01 draws "
                                   "only the run 01 trains",
     ("08", "training_loss_terms"): "08 tracks the 360-day run in its detached process while it trains; 01 draws "
@@ -192,6 +199,32 @@ BASE_VIEWS = {
     "training_dashboard": (), "training_direction_detail": (), "training_health": (), "training_loss_terms": (),
     "trailing_move_table": ("raw_deltas", "trends"), "variance_analytics": ("raw_delta",),
 }
+# Where the base commit drew each view: {notebooks: views}, taken with views_by_notebook() on 88bf4ddc's build.py
+# (CI checks out one commit, so the test cannot read it from git).
+_BASE_WHERE_GROUPS = {
+    "00": ("split_overview", "split_table"),
+    "01": ("training_batch_loss",),
+    "02": ("strategy_comparison", "strategy_comparison_table"),
+    "03": ("signal_summary", "trades"),
+    "04": ("calibration_comparison_table", "interval_coverage", "reliability", "run_settings_table"),
+    "05": ("ablation_deltas", "runs_comparison", "runs_table"),
+    "06": ("config_comparison", "control_panel_launcher", "control_panel_summary", "leaderboard"),
+    "07": ("discovered_indicators", "discovered_table", "permutation_importance"),
+    "08": ("long_run_progress", "long_run_results"),
+    "09": ("candidate_blocks", "candidate_cells", "candidate_key_numbers", "candidate_overview"),
+    "10": ("live_alarm_strip", "live_alarms", "live_baselines", "live_distributions", "live_gradients", "live_losses",
+           "live_saturation", "live_status"),
+    "01 04": ("alignment_table", "coherence_analytics", "confidence_analytics", "indicator_applied_periods",
+              "magnitude_ordering_table", "trailing_move_table", "training_direction_detail"),
+    "02 09": ("backtest_summary",),
+    "01 04 07": ("indicator_family_periods",),
+    "01 04 09": ("baseline_table", "classification_table", "delta_analytics", "delta_quality_table",
+                 "direction_analytics", "eval_report_markdown", "indicator_evolution", "indicator_summary",
+                 "training_health", "variance_analytics"),
+    "02 03 09": ("trade_analytics", "trading_dashboard"),
+    "01 04 08 09": ("training_dashboard", "training_loss_terms"),
+}
+BASE_WHERE = {view: set(nbs.split()) for nbs, views in _BASE_WHERE_GROUPS.items() for view in views}
 
 
 # --------------------------------------------------------------------------- reading build.py
@@ -303,14 +336,103 @@ def test_the_routes_catch_a_figure_drawn_through_each_kind_of_route():
     assert unknown == [("73_c", "new_helper")]
 
 
-def test_a_notebook_that_gave_up_a_view_links_to_its_home():
-    """NT-045 (2): 01, 02, 03 and 04 gave up views; each links to the notebook that now draws them."""
+def gave_up(base_where, where) -> dict:
+    """{(notebook, home notebook): [views]}: each view a notebook drew at the base commit and draws no longer,
+    under the notebook that is its home now."""
+    out = defaultdict(list)
+    for view, before in sorted(base_where.items()):
+        for nb in sorted(before - where.get(view, set())):
+            out[(nb, HOMES.get(view, "?"))].append(view)
+    return dict(out)
+
+
+def missing_links(notebooks, base_where, where) -> list:
+    """One sentence per notebook that gave up a view and has no markdown link to the notebook that draws it now."""
+    names = {name[:2]: name for name in notebooks}
+    problems = []
+    for (nb, home), views in gave_up(base_where, where).items():
+        text = "\n".join(src for kind, src, *_ in notebooks[names[nb]] if kind == "md")
+        target = f"{names.get(home, home)}.ipynb"
+        if f"]({target})" not in text:
+            problems.append(f"notebook {names[nb]} gave up {', '.join(views)} (now drawn in {names.get(home, home)}) "
+                            f"but its markdown has no link to {target}")
+    return problems
+
+
+def test_the_base_inventory_is_one_inventory():
+    assert set(BASE_WHERE) == set(BASE_VIEWS)
+
+
+def test_a_notebook_that_gave_up_a_view_links_to_its_home(inventory):
+    """NT-045 (2): every notebook that stopped drawing a view since the base commit links to the view's home, the
+    pairs derived from what moved (BASE_WHERE against the generator's cells now)."""
+    where, _, _ = inventory
+    moved = gave_up(BASE_WHERE, where)
+    assert {pair for pair in moved} >= {("01", "04"), ("01", "07"), ("04", "07"), ("03", "02")}
+    problems = missing_links(_load_build().NOTEBOOKS, BASE_WHERE, where)
+    assert not problems, "\n".join(problems)
+
+
+def test_the_link_check_names_the_notebook_without_its_link():
+    notebooks = {"01_a": [("md", "see [02 - B](02_b.ipynb)")], "02_b": [("md", "no link")],
+                 "03_c": [("md", "nothing")]}
+    base = {"view_x": {"01", "03"}, "view_y": {"02"}}
+    homes = dict(HOMES, view_x="02", view_y="03")
+    where = {"view_x": {"02"}, "view_y": {"03"}}
+    old = dict(HOMES)
+    HOMES.clear()
+    HOMES.update(homes)
+    try:
+        problems = missing_links(notebooks, base, where)
+    finally:
+        HOMES.clear()
+        HOMES.update(old)
+    assert problems == ["notebook 02_b gave up view_y (now drawn in 03_c) but its markdown has no link to 03_c.ipynb",
+                        "notebook 03_c gave up view_x (now drawn in 02_b) but its markdown has no link to 02_b.ipynb"]
+
+
+# --------------------------------------------------------------------------- notebook 04's training record
+class _Shown:
+    def __init__(self, log, key):
+        self.log, self.key = log, key
+
+    def show(self):
+        self.log.append(("show", self.key))
+
+
+def _run_04_record_cell(tmp_path, run_dir_param, with_metrics=True):
+    """Run 04's training-record cell, as generated, with stubs for what it draws; returns the calls it made."""
     build = _load_build()
-    links = {"01_train_and_monitor": ("04_diagnostics.ipynb", "07_discovered_indicators.ipynb"),
-             "02_backtest": ("03_signals_and_trades.ipynb",),
-             "03_signals_and_trades": ("02_backtest.ipynb",),
-             "04_diagnostics": ("01_train_and_monitor.ipynb", "07_discovered_indicators.ipynb")}
-    for name, targets in links.items():
-        text = "\n".join(src for kind, src, *_ in build.NOTEBOOKS[name] if kind == "md")
-        for target in targets:
-            assert f"]({target})" in text, (name, target)
+    (cell,) = [src for kind, src, *_ in build.NOTEBOOKS["04_diagnostics"]
+               if kind == "code" and "training_health_html" in src and "import" not in src]
+    run_dir = tmp_path / "run"
+    run_dir.mkdir()
+    if with_metrics:
+        (run_dir / "metrics.jsonl").write_text("{}\n", encoding="utf-8")
+    log = []
+    viz = type("V", (), {"build": staticmethod(lambda key, *a, **k: (log.append(("build", key)), _Shown(log, key))[1])})
+    namespace = {
+        "RUN_DIR": run_dir_param, "run_dir": run_dir, "cfg": object(), "Visualizations": viz,
+        "display": lambda obj: log.append(("display", obj)),
+        "Markdown": lambda text: ("markdown", text), "HTML": lambda text: ("html", text),
+        "training_health_html": lambda metrics, cfg: (log.append(("health", metrics.name)), "<div>tiles</div>")[1],
+    }
+    exec(compile(cell, "04_training_record", "exec"), namespace)
+    return log
+
+
+def test_04_draws_the_training_record_only_for_a_run_the_reader_names(tmp_path):
+    """The default (RUN_DIR None: the newest run, which 01 trained) prints one line linking to 01 and draws
+    nothing; a named run gets its health tiles and the three training figures, each shown once."""
+    log = _run_04_record_cell(tmp_path / "default", None)
+    assert len(log) == 1 and log[0][0] == "display" and log[0][1][0] == "markdown"
+    assert "](01_train_and_monitor.ipynb)" in log[0][1][1]
+
+    log = _run_04_record_cell(tmp_path / "named", str(tmp_path / "named" / "run"))
+    assert log == [("health", "metrics.jsonl"), ("display", ("html", "<div>tiles</div>")),
+                   ("build", "training_dashboard"), ("show", "training_dashboard"),
+                   ("build", "training_direction_detail"), ("show", "training_direction_detail"),
+                   ("build", "training_loss_terms"), ("show", "training_loss_terms")]
+
+    log = _run_04_record_cell(tmp_path / "no_metrics", str(tmp_path / "no_metrics" / "run"), with_metrics=False)
+    assert len(log) == 1 and log[0][1][0] == "markdown" and "no metrics.jsonl" in log[0][1][1]

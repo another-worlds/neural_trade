@@ -250,7 +250,6 @@ def test_the_report_figures_hold_every_default_family_and_instance():
 
     from neural_trade.evaluation.permutation_importance import GroupImportance, indicator_channel_groups
     from neural_trade.indicators import indicator_instances
-    from neural_trade.visualization import discovered_indicators as DI
     from neural_trade.visualization import indicator_evolution as IE
     from neural_trade.visualization import theme as T
     from neural_trade.visualization.permutation_importance import permutation_importance
@@ -266,7 +265,7 @@ def test_the_report_figures_hold_every_default_family_and_instance():
     heads = headings(discovered)
     for fam in fams:
         for i in range(3):
-            assert f"{DI._display_name(fam)} #{i}" in heads, (fam, i)
+            assert f"{IE.display_name(fam)} #{i}" in heads, (fam, i)
     assert T.empty_panels(discovered) == [] and T.empty_panels(family) == []
     solid = [t for t in family.data if t.mode == "lines+markers"]
     assert len(solid) == len(periods) == 54                      # every learned period has its trace
