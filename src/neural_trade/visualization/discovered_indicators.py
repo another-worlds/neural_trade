@@ -184,7 +184,9 @@ def indicator_lines(close, periods, *, ratio_floor: Optional[float] = None) -> D
     value per window. Returns ``{"ma_0": {"ma"}, "macd_0": {"line", "signal", "hist"}, "rsi_0": {"rsi"},
     "bb_0": {"mid", "upper", "lower", "std", "pct_b"}, ...}``; a MACD copy needs all three of its periods.
     ``ratio_floor``: the RSI floor of ``Config.INDICATOR_RATIO_FLOOR`` (NT-369) in the units of ``close``; ``None``
-    (or 0) is off, the formula above."""
+    (or 0) is off, the formula above. A numpy twin of the four close-only families, which are scale-free apart from
+    their 1e-8 guards; the figure draws the model's own layer since NT-403
+    (:class:`~neural_trade.visualization.indicator_channels.WindowIndicators`)."""
     x = np.asarray(close, dtype=float)
     floor = float(ratio_floor) if ratio_floor else 0.0
     per = {str(k): np.asarray(v, dtype=float) for k, v in dict(periods).items() if v is not None}
@@ -291,7 +293,12 @@ def family_lines(window_ohlcv, periods, config, *,
     ``price_unit``: one model-input price unit in the window's price units, where the ratio floor
     ``Config.INDICATOR_RATIO_FLOOR`` (NT-369, input units) is placed: ``1`` for a window that is already the model's
     normalised input; for a raw window, the run's target scale, or with ``window_sigma`` the window's own scale u, in
-    quote currency (:func:`ratio_floor_in_window_units`). ``None`` draws the ratios without the floor.
+    quote currency (:func:`input_price_unit`). ``None`` draws the ratios without the floor.
+
+    It runs the families on the window as given. On a raw window in quote currency the soft gates of OBV, MFI and
+    ADX/DMI (``indicators/base.SOFT_SIGN_SHARPNESS``, per model price unit) act at the wrong scale, which is the
+    defect NT-403 removed from the figure: it now draws through
+    :class:`~neural_trade.visualization.indicator_channels.WindowIndicators`. Give this helper the model's input.
     """
     import tensorflow as tf
 
