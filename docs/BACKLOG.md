@@ -113,7 +113,7 @@ changes).
 | [NT-078](#nt-078) | P1 | research | implementer | dropped | EWMA and HAR-RV variance baselines in the evaluation report, same block, with the DM test |
 | [NT-079](#nt-079) | P3 | bug | implementer | todo | Strategy study spec: values of cal-fitted strategies are not checked at load |
 | [NT-080](#nt-080) | P2 | feature | implementer | todo | Exposure-aware backtest views; explorer hides fitted knobs; YAML loading of cal-fitted strategies |
-| [NT-081](#nt-081) | P2 | bug | implementer | todo | Timing null replay micro-rebalances after a capped fill; a full target leaves cash negative by the costs |
+| [NT-081](#nt-081) | P2 | bug | implementer | in-progress | Timing null replay micro-rebalances after a capped fill; a full target leaves cash negative by the costs |
 | [NT-082](#nt-082) | P1 | feature | implementer | done | Long-history run: SHUFFLE_BUFFER setting and notebook 08 (launch and live progress of an engine run) |
 | [NT-083](#nt-083) | P1 | bug | implementer | done | Adding a Config field changes every engine cell's config_hash: finished cells re-run and rescore skips them |
 | [NT-084](#nt-084) | P3 | polish | implementer | todo | Notebook 08 / longrun.py edge cases; the notebook kernel's PYTHONPATH in worktrees |
@@ -177,12 +177,12 @@ changes).
 | [NT-142](#nt-142) | P2 | bug | implementer | todo | A non-finite step still moves the weights, and a norm overflow passes the guard |
 | [NT-143](#nt-143) | P2 | infra | owner | todo | A deny list in .claude/settings.json for the git commands CLAUDE.md forbids |
 | [NT-144](#nt-144) | P3 | owner-decision | owner | todo | Local env security updates (tensorflow 2.10.1 and 12 non-TF packages) |
-| [NT-145](#nt-145) | P3 | bug | implementer | todo | The gross book of the backtest does not depend on the cost setting |
-| [NT-146](#nt-146) | P3 | bug | implementer | todo | BacktestConfig.max_hold: a real cap, or no control |
+| [NT-145](#nt-145) | P3 | bug | implementer | in-progress | The gross book of the backtest does not depend on the cost setting |
+| [NT-146](#nt-146) | P3 | bug | implementer | in-progress | BacktestConfig.max_hold: a real cap, or no control |
 | [NT-147](#nt-147) | P3 | bug | implementer | todo | predict --last on close-only bundles uses the preprocessed frame |
 | [NT-148](#nt-148) | P3 | bug | implementer | todo | A refused Config.override leaves the config half-changed; train_and_evaluate changes the caller's Config |
-| [NT-149](#nt-149) | P3 | performance | implementer | todo | Backtest loop about 2x faster with bitwise-identical results |
-| [NT-150](#nt-150) | P3 | bug | implementer | todo | Stop and take-profit fills follow the bar's price order; close-mode exits fill at the next open |
+| [NT-149](#nt-149) | P3 | performance | implementer | in-progress | Backtest loop about 2x faster with bitwise-identical results |
+| [NT-150](#nt-150) | P3 | bug | implementer | in-progress | Stop and take-profit fills follow the bar's price order; close-mode exits fill at the next open |
 | [NT-151](#nt-151) | P3 | bug | implementer | todo | Strategy parameters: refuse derived thresholds, YAML params only for their own strategy, YAML random_seeds respected |
 | [NT-152](#nt-152) | P3 | bug | implementer | todo | Calibration and serving edge cases: conformal rank clamp, interval names that follow alpha, n/a coverage, one pipeline constructor |
 | [NT-153](#nt-153) | P3 | bug | implementer | todo | The scorer and the delta-shrinkage fit handle a non-finite head |
@@ -461,7 +461,7 @@ changes).
 | [NT-434](#nt-434) | P2 | bug | experimenter-maths | in-progress | `example_6h`'s rule `max_clipped_share: 0.5` fails every trial of today's default network (clipped share 1.0) |
 | [NT-435](#nt-435) | P3 | bug | implementer-maths | todo | With Grappler's arithmetic rewrite on, `model.predict` differs run to run by up to 2.4e-5 relative on the CPU; the op is not isolated |
 | [NT-436](#nt-436) | P3 | bug | implementer | todo | A screen's summary counts its noted rows (`row["notes"]` is never read); NT-423's measurement script's CPU smoke flag leaves one fold |
-| [NT-437](#nt-437) | P3 | feature | implementer-maths | todo | The comparator prints the break-even correlation of a verdict; a scenario option gives each fold its own seeds (D-090) |
+| [NT-437](#nt-437) | P3 | feature | implementer-maths | in-progress | The comparator prints the break-even correlation of a verdict; a scenario option gives each fold its own seeds (D-090) |
 | [NT-438](#nt-438) | P2 | feature (maths) | implementer-maths | in-progress | `VARIANCE_CALIBRATION: none \| scale \| har`: the served variance rescaled on the calibration block, or taken from HAR; with NT-319 (1) in the same branch |
 | [NT-439](#nt-439) | P3 | infra | implementer | in-progress | One watcher of GitHub Actions for every agent, and a local wait for a commit's result (D-091) |
 | [NT-419](#nt-419) | P2 | bug | implementer | done | The GPU regime record says `ok` when both samples found the GPU idle: flag an unloaded reading, and check on the real GPU that the warm-up reaches P0-P2 |
@@ -470,7 +470,8 @@ changes).
 | [NT-414](#nt-414) | P2 | bug | implementer-maths | done | The lr-range frozen check counts a metric's counter as a frozen variable: a sweep with a guard-zeroed step reads `frozen_moved` |
 | [NT-413](#nt-413) | P3 | bug | implementer | todo | Machine-stopped runs: a signal for a configuration the machine stops every time, one row per trial for raw readers, the runner's flag, a resume log (NT-399 batch follow-ups) |
 | [NT-440](#nt-440) | P2 | bug | implementer-maths | in-progress | The preflight census takes its worker count from the CPU count and never looks at the memory: 14 GB per run |
-| [NT-441](#nt-441) | P2 | bug | implementer-maths | todo | The comparator ignores a scenario's supersede record: a verdict and the leaderboard can read different cells |
+| [NT-441](#nt-441) | P2 | bug | implementer-maths | in-progress | The comparator ignores a scenario's supersede record: a verdict and the leaderboard can read different cells |
+| [NT-450](#nt-450) | P2 | research | experimenter-maths | in-progress | The direction skip reads scale-free indicators computed inside the input window |
 
 ## Items
 
@@ -664,7 +665,8 @@ changes).
 
 **Backtest data: trade info columns, entry tiers, per-side summary statistics**
 
-- **status:** in-progress (2026-12-23 01:36, D-088, branch nt-016, with NT-409).
+- **status:** in-progress (implemented on nt-016, head d6293aee, CI green on 446f4d6b (run 51176563394); implementer
+  274,558 tokens, 104.7 min, with NT-409; QA running since 2026-12-23 03:21). Was: in-progress (2026-12-23 01:36, D-088, branch nt-016, with NT-409).
 - **note (2026-10-06, PR #15 review sweep, re-checked on f9b60eb):** Correction to (2): Liberal's low tier never trades: the low-tier `else` (strategy/strategies.py:270-271) is followed by an early return under the same conditions (:272-273). Remove `low_quality_threshold_increase` under D-029 before any search space includes it.
 - **priority / type / role:** P2 / feature / implementer
 - **area:** src/neural_trade/strategy/backtest.py (BacktestResult.trades_frame), src/neural_trade/strategy/strategies.py (LiberalStrategy, EnhancedMultiHorizonStrategy), src/neural_trade/strategy/performance.py (summarize), src/neural_trade/notebook/backtest_ui.py (trade_stats)
@@ -1332,6 +1334,9 @@ changes).
 - **depends on:** none
 - **why:** D-034 records the rule; this item pins it.
 - **acceptance:** Item 1 of C/ in the plan's evidence: tests/test_purge_rule.py for W in (60, 30, 0) and two horizon sets; the reference gap stays 80 (golden run passes); Config.validate refuses a gap below max(2 max(H), W + max(H)), naming the field; the formula documented in splits.py; fast suite and ruff pass.
+- **note (2026-12-23, from NT-193's report):** D-034 sets the gap to max(2 max(H), W + max(H)); the code, before and
+  after NT-193, uses W + max(H) only. The two differ when the input reach W is shorter than the longest horizon
+  (LOOKBACK 60 with a 240-bar horizon and short lags).
 - **source:** the window-free plan and D-037 (2026-09-29)
 - **placement (2026-09-29, D-039):** research track R6, after the MVP.
 
@@ -1508,7 +1513,8 @@ changes).
 
 **Timing null replay micro-rebalances after a capped fill; a full target leaves cash negative by the costs**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 03:24, D-088, branch nt-081 on top of nt-016 (d6293aee), one batch: NT-081,
+  NT-145, NT-146, NT-150, NT-149).
 - **priority / type / role:** P2 / bug / implementer
 - **area:** src/neural_trade/strategy/backtest.py (_ReplayFills.target, about line 432; fill()), tests/test_exposure_backtest.py
 - **why:** QA of NT-077: on bars without an event `_ReplayFills.target` returns `current` instead of NaN. After a fill to the 1.0 cap the costs leave cash slightly negative, the exposure drifts above 1, the engine clips `current` back to 1.0 and, with band 0, re-trades on following bars. On real data (vol_target, ewma) the unshifted replay's equity differs from the strategy's by $0.0078 on $10,000 and shifted copies make 14-16 rebalances against the strategy's 10. The effect on the null's returns is about 1e-6 of equity. P3 part: a target of 1.0 holds about 1.00015 exposure after an entry (implicit leverage on spot).
@@ -2393,7 +2399,8 @@ changes).
 
 **The gross book of the backtest does not depend on the cost setting**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 03:24, D-088, branch nt-081 on top of nt-016 (d6293aee), one batch: NT-081,
+  NT-145, NT-146, NT-150, NT-149).
 - **priority / type / role:** P3 / bug / implementer
 - **area:** src/neural_trade/strategy/backtest.py, notebook/backtest_ui.py, scripts/backtest_gate.py
 - **depends on:** none
@@ -2413,7 +2420,8 @@ changes).
 
 **BacktestConfig.max_hold: a real cap, or no control**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 03:24, D-088, branch nt-081 on top of nt-016 (d6293aee), one batch: NT-081,
+  NT-145, NT-146, NT-150, NT-149).
 - **priority / type / role:** P3 / bug / implementer
 - **area:** src/neural_trade/strategy/backtest.py, notebook/backtest_ui.py, configs/strategies/enhanced_default.yaml, README.md
 - **depends on:** none
@@ -2456,7 +2464,8 @@ changes).
 
 **Backtest loop about 2x faster with bitwise-identical results**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 03:24, D-088, branch nt-081 on top of nt-016 (d6293aee), one batch: NT-081,
+  NT-145, NT-146, NT-150, NT-149).
 - **priority / type / role:** P3 / performance / implementer
 - **area:** src/neural_trade/strategy/backtest.py, tests/test_backtest.py
 - **depends on:** none
@@ -2471,7 +2480,8 @@ changes).
 
 **Stop and take-profit fills follow the bar's price order; close-mode exits fill at the next open**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 03:24, D-088, branch nt-081 on top of nt-016 (d6293aee), one batch: NT-081,
+  NT-145, NT-146, NT-150, NT-149).
 - **priority / type / role:** P3 / bug / implementer
 - **area:** src/neural_trade/strategy/backtest.py, tests/test_backtest.py
 - **depends on:** none
@@ -2495,6 +2505,9 @@ changes).
 - **depends on:** none
 - **why:** params.py:33-35 drops long_above/short_below/median/fitted_fields silently; cli.py:166-167 applies another strategy's YAML params; cli.py:169, :381 (`--random-seeds` default 100) always override the YAML.
 - **acceptance:** (1) `build_strategy('calibrated_quantile', {'long_above': 0.7}, calibration=t)` raises naming the key. (2) `--strategy liberal --params enhanced_default.yaml` raises or warns (test on a helper). (3) A YAML `backtest.random_seeds: 7` reaches BacktestConfig when the flag is absent. (4) Existing strategy tests, fast suite, ruff.
+- **note (2026-12-23, from NT-016's report):** the tier cut-offs (0.7 / 0.5 and 0.5 / 0.35) and offsets (-0.05 /
+  +0.07) of `EnhancedMultiHorizonStrategy._tier` are numbers in the code. Make them fields with today's values, so
+  that a YAML and a search can reach them.
 - **source:** PR #15 review sweep (remote session, 2026-09-28; docs/research/2026-09-28-cpu-review-sweep/), re-checked against f9b60eb by the lead's read-only triage (2026-10-06): CPU-24 (b)-(d); (a) is NT-080 (3)
 
 ### NT-152
@@ -2507,6 +2520,9 @@ changes).
 - **depends on:** none
 - **why:** conformal.py:20 (docstring formula), :173-174, :190 (rank clamped, alpha unchecked); predictor.py:67-68 (`lo90/hi90` whatever alpha), :129-131; report.py:186-188 (coverage90 0.0 for NaN intervals); pipeline.py:92 has no `from_config` while trainer.py:500-501 builds it by hand.
 - **acceptance:** (1) N 5, alpha 0.1 gives infinite bounds or a clear error; N 9 unchanged; alpha in {0, 1, -0.1, 1.5} raises. (2) alpha 0.05 gives `h*_lo95/hi95`. (3) Without a pipeline or with all-NaN intervals: no calibrated/interval columns (or flagged) and coverage90 None, never 0.0. (4) `CalibrationPipeline.from_config(cfg)` used by the trainer; golden passes. (5) Fast suite, ruff.
+- **note (2026-12-23, from NT-130's report):** `test_conformal_small_n_clamps_to_the_largest_score` pins today's clamp
+  at N < 9 (alpha 0.1), where the finite-sample guarantee would need an unbounded interval. The fix of (1) replaces
+  that test.
 - **source:** PR #15 review sweep (remote session, 2026-09-28; docs/research/2026-09-28-cpu-review-sweep/), re-checked against f9b60eb by the lead's read-only triage (2026-10-06): CPU-25
 
 ### NT-153
@@ -3025,6 +3041,15 @@ changes).
     Counting it would move every block of the default setup. The function's docstring says so.
   - No config field sets the gap today. If that is still so, the guard of point 4 sits where the gap is computed.
   - Done in one batch with NT-130, whose point 4 is the property test of the same rule.
+- **lead's decisions (2026-12-23 03:21, D-088):**
+  - The fix stays without a switch. Criterion (2) is amended: 12 configurations of six old micro studies (h4h_360d
+    `default`, micro_horizons `h_1h` and `h_4h`, micro_l2's five variants, micro_lookback `h_4h_L240`,
+    micro_lookback_h4b `h_4h_L240b`, micro_pnl_e1 `db26` and `db5`) have a lag beyond LOOKBACK, so their blocks must
+    move. The test pins exactly that list; every other committed configuration keeps its blocks.
+  - `configs/stability_thresholds_v2.yaml` stays frozen (D-064). The harness case `horizons_5_60_240` gets a layout
+    under the new gap (481 bars) that keeps the window counts v2 pre-registers: tiny 3,243 sequences in 5 folds with
+    val and cal fractions 0.0549 (364 / 178 / 178 / 540 on fold -2, as today); reference 9,003 sequences in 3 folds
+    with 0.07 (1800 / 630 / 630 / 2250; val and cal were 900).
 - **source:** qa-deep on NT-041 (2026-10-07)
 
 ### NT-194
@@ -8078,7 +8103,8 @@ changes).
 
 **The backtest's gross figures at a nonzero fee are not the zero-cost results: say so**
 
-- **status:** in-progress (2026-12-23 01:36, D-088, branch nt-016, with NT-016).
+- **status:** in-progress (implemented with NT-016 on nt-016, d6293aee; QA running since 2026-12-23 03:21).
+  Earlier: in-progress (2026-12-23 01:36, D-088, branch nt-016, with NT-016).
   Earlier: todo (filed 2026-12-05 by the lead, from nt107_nt395_s2's experimenter; QA: lead-verified unless a number
   changes, D-060)
 - **priority / type / role:** P3 / polish / implementer
@@ -8927,7 +8953,7 @@ changes).
 
 **The comparator prints the break-even correlation of a verdict; a scenario option gives each fold its own seeds (D-090)**
 
-- **status:** todo (filed 2026-12-23 by the lead, from NT-178 and D-090)
+- **status:** in-progress (2026-12-23 03:35: criteria 1 and 2 on branch nt-441; criterion 3 waits for nt-063). Was: todo (filed 2026-12-23 by the lead, from NT-178 and D-090)
 - **priority / type / role:** P3 / feature / implementer-maths (statistics, D-077); QA: qa-deep
 - **area:** `src/neural_trade/experiments/comparator.py` (the result, its markdown), `experiments/scenario.py` (the
   spec's seeds), RUNBOOK "Paired comparator", tests
@@ -8983,6 +9009,11 @@ the notebook review rounds (see [STATUS.md](STATUS.md) and `git log`).
   5. **NT-319 (1)** in the same branch: `CONFORMAL_SCALE: har` for any number of horizons, the default unchanged, a
      training span too short for the regression refused, `tests/test_har_scale.py` carried over.
   6. No default changes here. Adoption needs a pre-registered study on folds no choice used (D-025, D-070, D-090).
+- **note (2026-12-23, the second session's finding, QA running):** on the 14 scored Binance folds one sigma scale per
+  horizon, fitted on the calibration block, is worth +0.0079 [+0.0031, +0.0126] h1 CRPSS to the default network,
+  better on 13 of 14 folds; its sigma is too wide on 12 of 14 (mean factor 0.87). HAR's lead over the network falls
+  from +0.0158 to +0.0079 [+0.0049, +0.0109] (`runs/experiments/seriesnet_s1/net_scale.py` on `nt-hyp-night`,
+  fa7339af). This is the case for `VARIANCE_CALIBRATION: scale`; it is a lead on folds that studies already used.
 - **source:** the second session of 2026-12-23 (D-089), har_anchor_s1; numbers read from its result file by the lead.
 
 ### NT-439
@@ -9036,7 +9067,8 @@ the notebook review rounds (see [STATUS.md](STATUS.md) and `git log`).
 
 **The comparator ignores a scenario's supersede record: a verdict and the leaderboard can read different cells**
 
-- **status:** todo (filed 2026-12-23 by the lead, from NT-168's implementer)
+- **status:** in-progress (2026-12-23 03:35, D-088, branch nt-441 on top of nt-168 (e2a37c5f), with NT-437 (1) and
+  (2)). Was: todo (filed 2026-12-23 by the lead, from NT-168's implementer)
 - **priority / type / role:** P2 / bug / implementer-maths (verdicts, D-077); QA: qa-deep
 - **area:** `src/neural_trade/experiments/comparator.py` (`_load_scenario_rows`, the result and its markdown),
   `experiments/ensemble.py` when it reads cells, tests
@@ -9054,3 +9086,26 @@ the notebook review rounds (see [STATUS.md](STATUS.md) and `git log`).
      the new fields.
   4. With it: NT-437 (1) and (2), the break-even correlation and what the folds share (D-090).
 - **source:** NT-168's implementer report (2026-12-23), finding 1.
+
+### NT-450
+
+**The direction skip reads scale-free indicators computed inside the input window**
+
+- **status:** in-progress (filed 2026-12-23 03:40; the second session of D-089, branch `nt-hyp-night`, study
+  `runs/experiments/ind_skip_s2/`)
+- **priority / type / role:** P2 / research / experimenter-maths; QA: qa-deep
+- **area:** `runs/experiments/` (a plug-in model, no `src/` change); `models/layers/direction_skip.py` only if a stage
+  3 confirms it
+- **depends on:** nothing
+- **why:** the second session's CPU stage 1 on the 14 Binance folds that studies already scored (its numbers, not
+  checked by QA yet):
+  - the default network's direction AUC (0.5307) equals that of its own logistic start on the 8 skip features
+    (0.5313): -0.0006 [-0.0022, +0.0010]. On these folds training adds nothing to direction;
+  - a logistic start on 19 indicators computed inside the same 60-bar window gives 0.5394: +0.0081 [+0.0018, +0.0144],
+    better on 12 of 14 folds.
+- **acceptance:**
+  1. The stage-1 REPORT with its script; QA recomputes both numbers from the stored cells.
+  2. A stage-2 GPU screen (1 seed, at least 5 dev folds, its pass rule written before the runs) of the network with
+     the indicator skip against the default, on direction AUC and on h1 CRPSS as the guard-rail.
+  3. A stage 3 only on folds that no stage used (question B), under D-046, D-070, D-082 and D-090.
+- **source:** the session «Торговые сети и алгоритмы» (D-089), 2026-12-23.
