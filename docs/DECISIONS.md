@@ -104,6 +104,7 @@ that extend or partly replace an entry.
 | D-088 | The night of 2026-12-23: this session takes backlog features by itself and integrates them until at least 11:00 | owner (the readings: lead's) | D-089 |
 | D-089 | The same night: a second session tests hypotheses and builds new trading networks on the GPU; how the two share the repository | owner (the split: the two sessions') | D-088 |
 | D-090 | The fold interval assumes independent folds: a verdict SPEC states what its folds share, gives the break-even correlation, and one-seed designs give each fold its own seed | lead (owner-revocable; extends D-046 and D-070) | |
+| D-091 | CI on request for a work branch: a push to `nt-*` runs the tests on GitHub when the head commit's message contains `[ci]` | lead (owner-revocable; beside D-017 and D-060) | |
 
 ## D-001 Stay on TensorFlow 2.10 / Keras 2 (owner, 2026-09-22)
 - **Context:** TF 2.10 is the last release with native Windows GPU support; the owner trains on a
@@ -1489,3 +1490,22 @@ that extend or partly replace an entry.
 - **Why the lead decides this:** it adds a statement to a REPORT and changes no verdict rule. **The owner may revoke it.**
 - **Consequence:** NT-178 done; NT-437 (the comparator prints the break-even correlation; a scenario option gives each
   fold its own seeds); OPERATING_MODEL "Verdict folds" and RUNBOOK "Paired comparator".
+
+## D-091 CI on request for a work branch (lead, 2026-12-23)
+- **Context:** in the night of D-088 fourteen agents and a second session share this machine.
+  - Memory allows two TensorFlow runs at once. At 02:14 the commit charge reached 94.7 GB and C: fell to 0.6 GB free.
+  - The fast suite needs about 26 GB and 8 workers here. On GitHub it runs in five parallel jobs, off this machine, and
+    took 10 to 16 minutes per job (run 51166728473).
+  - D-060 (3) gives CI to the integration branch and to pull requests. D-017 already lets an implementer push its
+    `nt-<id>` branch to run CI.
+- **Decision (lead's):** D-060 (3) stays the default: a push to `nt-*` runs no tests. It runs them on request, when the
+  message of the pushed head commit contains `[ci]`. The jobs are the ones the integration branch gets.
+  1. One request per finished state of a branch, after merging the current `origin/remediation/plan` into it. A later
+     push to the same branch cancels the run.
+  2. Tiers 0 and 1 stay local. A green `[ci]` run replaces the author's local tier 2, and QA's one suite when it ran on
+     the commit QA verifies.
+  3. The run on the merged head stays the evidence for "done" (OPERATING_MODEL "Definition of done").
+- **Why the lead decides this:** a push without the marker behaves as before, and nothing about the integration branch
+  changes. The repository is public, so its Actions minutes cost nothing. **The owner may revoke it.**
+- **Consequence:** `.github/workflows/ci.yml` (the trigger and a condition on `lint`, `unit` and `cli-smoke`);
+  OPERATING_MODEL "Test tiers"; RUNBOOK "CI".
