@@ -12,7 +12,6 @@ from __future__ import annotations
 import glob
 import os
 
-import numpy as np
 
 from neural_trade.experiments.scorer import BlockSignals, load_block
 from neural_trade.strategy import BacktestConfig, Strategies, build_strategy, run_backtest
