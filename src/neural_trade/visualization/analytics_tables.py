@@ -698,6 +698,9 @@ def run_settings_table(run_dir: Union[str, Path, None] = None, config=None, *,
             add("loss weights", f.name, c, "off", "inactive: the alignment term runs only when "
                                                   "LAMBDA_DIR_ALIGN_OUTER > 0")
             continue
+        if f.name == "LAMBDA_UNSIGNED" and not cfgv("UNSIGNED_TARGETS"):   # NT-320: the head's weight, gated
+            add("loss weights", f.name, c, "off", "inactive: no unsigned head (UNSIGNED_TARGETS is empty)")
+            continue
         fixed = FIXED_LOSS_SCALE.get(f.name)
         tail = f"; the loss multiplies this term by a fixed {fixed:g}" if fixed is not None else ""
         if eff is None:

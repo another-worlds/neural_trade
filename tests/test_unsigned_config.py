@@ -72,3 +72,15 @@ def test_new_runs_write_both_keys_and_read_them_back(tmp_path):
     back = Config.from_stored_yaml(path)
     assert back.UNSIGNED_TARGETS == ["path_k2", "big20"] and back.LAMBDA_UNSIGNED == 0.25
     assert config_hash(back) == config_hash(cfg)
+
+
+def test_the_settings_table_shows_the_weight_off_without_the_head_and_calibrated_with_it():
+    from neural_trade.visualization import analytics_tables as AT
+
+    off = AT.run_settings_table(config=Config(), metrics=[])
+    row = off.loc[("loss weights", "LAMBDA_UNSIGNED")]
+    assert row["effective"] == "off" and "UNSIGNED_TARGETS is empty" in row["note"]
+    on = AT.run_settings_table(config=Config(UNSIGNED_TARGETS=["big20"]),
+                               metrics=[{"epoch": 0, "lambda_dir": 0.7, "lambda_unsigned": 0.42}])
+    row = on.loc[("loss weights", "LAMBDA_UNSIGNED")]
+    assert row["config"] == "1" and row["effective"] == "0.42" and "auto-calibrated" in row["note"]
