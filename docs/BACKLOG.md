@@ -377,7 +377,7 @@ changes).
 | [NT-345](#nt-345) | P2 | bug | implementer | done | A resumed screen mixes rows with and without the variance context under one stale record |
 | [NT-346](#nt-346) | P3 | test | implementer | todo | The probe-value test compares against a Windows fixture: compute the old probe in the test instead |
 | [NT-347](#nt-347) | P2 | bug | lead | done | The hub's live defects found by its critique (recs 7 and 8, and the question ages) |
-| [NT-348](#nt-348) | P2 | test infrastructure | implementer | done | CI's `unit` job takes 40-53 minutes, against about 18 in OPERATING_MODEL: the 30-minute clause trips on every push |
+| [NT-348](#nt-348) | P2 | test infrastructure | implementer | in-progress | CI's `unit` job takes 40-53 minutes, against about 18 in OPERATING_MODEL: the 30-minute clause trips on every push |
 | [NT-349](#nt-349) | P1 | feature | implementer | done | The hub's data model (phase P0): standard schemas, one generator from repository files, tolerances, the roles registry |
 | [NT-350](#nt-350) | P1 | feature | implementer | done | The new hub page (phase P1): the owner's desk, the task relay, decisions, goals and milestones, health and resources, and the team with role holders |
 | [NT-351](#nt-351) | P1 | governance | lead | done | Role holders: the owner's delegate and the newcomer test (D-079) |
@@ -5734,11 +5734,13 @@ changes).
 
 **CI's `unit` job takes 40-53 minutes, against about 18 in OPERATING_MODEL: the 30-minute clause trips on every push**
 
-- **status:** done (done (2026-12-23 2026-12-23 01:52, the lead: covered by NT-374). (1) Every shard prints its
-  slowest tests (`--durations`), and the lists before and after are in `runs/impl_logs/nt-374/`. (2) The five pushes
-  after the sharding took 10.7-17.3 minutes (NT-374's entry), and run 51162872025 on 41f9b4d9 took 17.5 minutes for
-  its slowest shard: under 30, and in line with OPERATING_MODEL "Test tiers". (3) No test left the fast suite. (4) The
-  local command did not change.). Was: todo (filed 2026-12-03 by the lead)
+- **status:** in-progress (2026-12-23 01:54, the lead: NT-374's sharding met most of it).
+  - (2) is met: the five pushes after the sharding took 10.7-17.3 minutes (NT-374's entry), and the slowest shard of run
+    51162872025 on 41f9b4d9 took 17.5 minutes. (3) No test left the fast suite. (4) The local command did not change.
+  - (1) was not: the lists in `runs/impl_logs/nt-374/` are from local runs, and the workflow printed none. The lead added
+    `--durations=25` to the shards' command (e61a9d65). The item closes with the first green run that has it. CI's logs
+    need a GitHub sign-in this machine does not have, so the committed lists stay the local ones.
+  - Filed 2026-12-03 by the lead.
 - **priority / type / role:** P2 / test infrastructure / implementer; QA: `qa` (it changes what CI runs)
 - **area:** `.github/workflows/ci.yml`, `pytest.ini` / `pyproject.toml` markers, the slowest tests; OPERATING_MODEL "Test tiers"
 - **why:** the `unit` job ran 52.9 minutes on b8144e2c (run 47067420819, 08:32-09:25 UTC), and the 2311b06c run took about
