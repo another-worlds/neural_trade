@@ -303,10 +303,13 @@ def run_backtest(signals: SignalFrame, bars: Bars, strategy: Strategy,
     slip, fee = cfg.slip_rate, cfg.fee_rate
     equity_cash = cfg.initial_equity         # realised equity (net of all costs paid so far)
     gross_cash = cfg.initial_equity
-    equity = np.empty(n + 1)
-    equity_gross = np.empty(n + 1)
-    equity[0] = equity_gross[0] = cfg.initial_equity
-    position = np.zeros(n)
+    # The loop reads Python floats and appends to lists (NT-149): indexing a numpy array per bar costs more than the
+    # arithmetic. Python and numpy float64 arithmetic are the same IEEE operations, so the results are bit-identical.
+    opens, highs, lows, closes = bars.open.tolist(), bars.high.tolist(), bars.low.tolist(), bars.close.tolist()
+    breaks = bars.breaks.tolist() if bars.breaks is not None else None
+    equity = [cfg.initial_equity]          # initial, then marked at each bar's close
+    equity_gross = [cfg.initial_equity]
+    position = [0.0] * n
     trades: List[Trade] = []
     decisions: List[Dict[str, Any]] = []
     trace: List[Dict[str, Any]] = []
@@ -315,6 +318,13 @@ def run_backtest(signals: SignalFrame, bars: Bars, strategy: Strategy,
     pending_exit: Optional[str] = None
     warmup = int(strategy.warmup())
     fees_paid = 0.0
+    # loop invariants (NT-149)
+    decide, exit_signal = strategy.decide, strategy.exit_signal
+    high_low, close_mode = cfg.tp_sl_on == "high_low", cfg.tp_sl_on == "close"
+    tp_first, mark_end, last = cfg.same_bar_tiebreak == "tp_first", cfg.mark_to_market_at_end, n - 1
+    # the held position's products, as the expressions below group them: (sign x qty), (sign x qty) x entry mid and
+    # (sign x gross qty), set at each entry
+    sq = sq_mid = sgq = 0.0
 
     def close_position(t, mid, reason):
         nonlocal pos, equity_cash, gross_cash, fees_paid
@@ -332,7 +342,7 @@ def run_backtest(signals: SignalFrame, bars: Bars, strategy: Strategy,
         pos = None
 
     for t in range(n):
-        o, h, lo, c = bars.open[t], bars.high[t], bars.low[t], bars.close[t]
+        o, h, lo, c = opens[t], highs[t], lows[t], closes[t]
         # 1. at the open
         if pending_exit is not None and pos is not None:
             close_position(t, o, pending_exit)
@@ -340,7 +350,7 @@ def run_backtest(signals: SignalFrame, bars: Bars, strategy: Strategy,
         if pending_entry is not None and pos is None:
             order = pending_entry
             sign = 1 if order.side == "LONG" else -1
-            frac = float(np.clip(order.size_frac, 0.0, 1.0))
+            frac = min(max(float(order.size_frac), 0.0), 1.0)     # np.clip's value, NaN included, without its cost
             notional = frac * equity_cash
             if notional > 0:
                 qty = notional / o
@@ -352,11 +362,13 @@ def run_backtest(signals: SignalFrame, bars: Bars, strategy: Strategy,
                                 _level(order.tp, order.tp_is_offset, o), _level(order.sl, order.tp_is_offset, o),
                                 cfg.holding_bars(order.max_hold),
                                 order, costs, entry_fee, frac * gross_cash / o)
+                sq, sgq = sign * qty, sign * pos.gross_qty
+                sq_mid = sq * o
         pending_entry = None
         # 2. intrabar stop-loss / take-profit (high_low mode), in the bar's price order (NT-150): the open is the
         # bar's first price, so an open at or beyond a level exits there at the open; only between the levels
         # does the bar's path decide, and when its high and low touch both, ``same_bar_tiebreak`` does.
-        if pos is not None and cfg.tp_sl_on == "high_low":
+        if pos is not None and high_low:
             up = pos.sign > 0
             if pos.sl is not None and (o <= pos.sl if up else o >= pos.sl):
                 close_position(t, o, "SL")          # a gap through the stop fills at the open, worse than the stop
@@ -373,18 +385,18 @@ def run_backtest(signals: SignalFrame, bars: Bars, strategy: Strategy,
                     sl_hit = pos.sl is not None and h >= pos.sl
                     tp_hit = pos.tp is not None and lo <= pos.tp
                 if sl_hit and tp_hit:
-                    tp_hit = cfg.same_bar_tiebreak == "tp_first"
+                    tp_hit = tp_first
                     sl_hit = not tp_hit
                 if sl_hit:
                     close_position(t, min(pos.sl, o) if up else max(pos.sl, o), "SL")
                 elif tp_hit:
                     close_position(t, max(pos.tp, o) if up else min(pos.tp, o), "TP")
         # 3. at the close
-        broken = bars.breaks is not None and bool(bars.breaks[t])      # a hole follows this bar: no fill across it
+        broken = breaks is not None and breaks[t]          # a hole follows this bar: no fill across it
         if pos is not None:
-            position[t] = pos.sign * pos.qty * pos.entry_mid / max(equity_cash, 1e-12)
+            position[t] = sq_mid / max(equity_cash, 1e-12)
             held = t - pos.entry_bar + 1
-            stop = _close_stop(pos, c, cfg.same_bar_tiebreak) if cfg.tp_sl_on == "close" else None
+            stop = _close_stop(pos, c, cfg.same_bar_tiebreak) if close_mode else None
             if broken:
                 pending_exit = None
                 close_position(t, c, "EOW")
@@ -393,23 +405,29 @@ def run_backtest(signals: SignalFrame, bars: Bars, strategy: Strategy,
             elif held >= pos.max_hold:
                 pending_exit = "TIME"
             else:
-                pending_exit = strategy.exit_signal(signals, t, "LONG" if pos.sign > 0 else "SHORT", held,
-                                                    pos.entry_mid, pos.order)
+                pending_exit = exit_signal(signals, t, "LONG" if pos.sign > 0 else "SHORT", held, pos.entry_mid,
+                                           pos.order)
                 trace.append({"bar": t, "kind": "exit", "request": pending_exit})
-        elif t >= warmup and t < n - 1 and not broken:
-            pending_entry = strategy.decide(signals, t)
+        elif t >= warmup and t < last and not broken:
+            pending_entry = decide(signals, t)
             if pending_entry is not None:
                 decisions.append({"bar": t, "side": pending_entry.side, "size": pending_entry.size_frac,
                                   "reason": pending_entry.reason})
                 o_ = pending_entry
                 trace.append({"bar": t, "kind": "order", "tp": o_.tp, "sl": o_.sl, "tp_is_offset": o_.tp_is_offset,
                               "max_hold": o_.max_hold})
-        if t == n - 1 and pos is not None and cfg.mark_to_market_at_end:
+        if t == last and pos is not None and mark_end:
             close_position(t, c, "EOW")
-        unreal = pos.sign * pos.qty * (c - pos.entry_mid) if pos is not None else 0.0
-        equity[t + 1] = equity_cash + unreal
-        equity_gross[t + 1] = gross_cash + (pos.sign * pos.gross_qty * (c - pos.entry_mid) if pos is not None else 0.0)
+        if pos is not None:
+            move = c - pos.entry_mid
+            equity.append(equity_cash + sq * move)
+            equity_gross.append(gross_cash + sgq * move)
+        else:
+            equity.append(equity_cash + 0.0)
+            equity_gross.append(gross_cash + 0.0)
 
+    equity, equity_gross = np.array(equity, dtype=float), np.array(equity_gross, dtype=float)
+    position = np.array(position, dtype=float)
     net_ret = np.diff(equity) / equity[:-1]
     gross_ret = np.diff(equity_gross) / equity_gross[:-1]
     summary = summarize(equity, net_ret, gross_ret, trades, fees_paid, float(np.mean(position != 0)) if n else 0.0,
@@ -478,9 +496,9 @@ def run_exposure_backtest(signals: SignalFrame, bars: Bars, strategy: ExposureSt
     cash = gross_cash = init
     qty = 0.0
     held_target = 0.0
-    equity = np.empty(n + 1)
-    equity_gross = np.empty(n + 1)
-    equity[0] = equity_gross[0] = init
+    opens, closes = bars.open.tolist(), bars.close.tolist()        # Python floats in the loop (NT-149)
+    equity = [init]
+    equity_gross = [init]
     position = np.zeros(n)
     target_path = np.zeros(n)
     decisions: List[Dict[str, Any]] = []
@@ -522,7 +540,7 @@ def run_exposure_backtest(signals: SignalFrame, bars: Bars, strategy: ExposureSt
         return True
 
     for t in range(n):
-        o, c = bars.open[t], bars.close[t]
+        o, c = opens[t], closes[t]
         if pending is not None:
             to, decided_at, reason = pending
             if fill(t, o, to, decided_at, reason):
@@ -546,9 +564,10 @@ def run_exposure_backtest(signals: SignalFrame, bars: Bars, strategy: ExposureSt
             targets.append(rec)
         if t == n - 1 and cfg.mark_to_market_at_end and qty != 0.0:
             fill(t, c, 0.0, t, "EOW")
-        equity[t + 1] = cash + qty * c
-        equity_gross[t + 1] = gross_cash + qty * c
+        equity.append(cash + qty * c)
+        equity_gross.append(gross_cash + qty * c)
 
+    equity, equity_gross = np.array(equity, dtype=float), np.array(equity_gross, dtype=float)
     net_ret = np.diff(equity) / equity[:-1]
     gross_ret = np.diff(equity_gross) / equity_gross[:-1]
     summary = summarize(equity, net_ret, gross_ret, [], tot["fees"], float(np.mean(position != 0)) if n else 0.0,
