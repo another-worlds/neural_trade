@@ -89,6 +89,10 @@ class TrainResult:
     weights_epoch: Optional[int] = None
     weights_val_loss: Optional[float] = None   # validation loss of that epoch
     weights_source: Optional[str] = None       # how that epoch was chosen (for the logs and the dashboard)
+    # NT-438: the HAR context (calibration.har.har_context) of the calibration (with the fit targets) and test
+    # decision bars, when VARIANCE_CALIBRATION or CONFORMAL_SCALE is 'har'; None otherwise
+    har_context_cal: Optional[Dict[str, np.ndarray]] = None
+    har_context_test: Optional[Dict[str, np.ndarray]] = None
 
 
 def _report_device() -> None:
@@ -100,6 +104,42 @@ def _report_device() -> None:
         logger.warning("No GPU is visible to TensorFlow: training runs on the CPU, several times slower. "
                        "On Windows, import neural_trade before tensorflow (it puts the conda env's CUDA DLLs "
                        "on PATH) or start Python from an activated conda environment.")
+
+
+def _har_contexts(cfg: 'Config', data_processor, df, last_close_test) -> tuple:
+    """NT-438: ``(context of the calibration block, context of the test block)`` for a served HAR
+    (``calibration.har.har_context`` at each block's decision bars, the calibration one with the fit targets), or
+    ``(None, None)`` when neither VARIANCE_CALIBRATION nor CONFORMAL_SCALE is 'har'.
+
+    Called after the split and before any training step, so a history or a calibration block the HAR cannot be
+    served on is refused by name before the GPU time is spent (``calibration.har.HarError``). The decision bars are
+    the blocks' ``anchor - 1`` (the bars of their last closes, checked here), the same bars
+    ``data.processor.split_arrays`` gives the report's ``har`` baseline."""
+    from neural_trade.calibration.har import (HarError, har_context, har_settings, require_fit_block,
+                                              require_full_history)
+
+    settings = har_settings(cfg)
+    if not settings:
+        return None, None
+    setting = " and ".join(settings)
+    plan, fold = getattr(data_processor, "_plan", None), getattr(data_processor, "fold", None)
+    if plan is None or fold is None:
+        raise HarError(f"{setting}: the HAR reads the decision bars of the blocks, which only a DataProcessor that "
+                       f"built its windows from the bar frame knows (prepare_datasets(df, close))")
+    anchors = np.asarray(plan.anchors)[int(getattr(data_processor, "_lo", 0) or 0):]
+    cal_bars, test_bars = anchors[fold.cal] - 1, anchors[fold.test] - 1
+    close = df["Close"].to_numpy(dtype="float32")
+    cb = data_processor.cal_block
+    if not (np.array_equal(close[cal_bars], np.asarray(cb["last_close"]).reshape(-1))
+            and np.array_equal(close[test_bars], np.asarray(last_close_test).reshape(-1))):
+        raise RuntimeError("NT-438: the blocks' decision bars do not hold their last closes (a windowing bug)")
+    steps = tuple(int(s) for s in cfg.HORIZON_STEPS)
+    ctx_cal = har_context(df, cal_bars, horizon_steps=steps)
+    ctx_test = har_context(df, test_bars)
+    require_full_history(ctx_cal["decision_bar"], what="the calibration block", setting=setting)
+    require_full_history(ctx_test["decision_bar"], what="the test block", setting=setting)
+    require_fit_block(ctx_cal, what="the calibration block", setting=setting)
+    return ctx_cal, ctx_test
 
 
 def _apply_config_overrides(config: 'Config', overrides: Optional[dict]) -> 'Config':
@@ -341,6 +381,18 @@ def train_and_evaluate(
      X_test_seq, y_test_scaled, last_close_test, extended_trends_test,
      y_train, y_test, target_scaler) = data_processor.prepare_datasets(df, close_values)
 
+    # NT-438 / NT-319 (1): a served HAR (VARIANCE_CALIBRATION or CONFORMAL_SCALE 'har') reads the bars before each
+    # decision bar; its contexts are built and checked here, before any training step, so a short history or
+    # calibration block is refused by name before the training time is spent (no silent fallback).
+    har_ctx_cal = har_ctx_test = None
+    _variance_mode = str(getattr(cfg, 'VARIANCE_CALIBRATION', 'none'))
+    if fit_calibration and _CalibrationPipeline is not None:
+        har_ctx_cal, har_ctx_test = _har_contexts(cfg, data_processor, df, last_close_test)
+    elif _variance_mode != 'none' or str(getattr(cfg, 'CONFORMAL_SCALE', 'none')) == 'har':
+        logger.warning("VARIANCE_CALIBRATION=%r / CONFORMAL_SCALE=%r: no calibration pipeline is fitted "
+                       "(fit_calibration=False), so this run serves the variance head and no intervals",
+                       _variance_mode, getattr(cfg, 'CONFORMAL_SCALE', 'none'))
+
     input_scaler = getattr(data_processor, 'input_scaler', None)
     base_model = Models.build(getattr(cfg, 'MODEL_NAME', None), cfg)
     # TRUNK_INPUT_NORM (NT-305): measure and freeze the trunk-input statistics on the TRAINING windows
@@ -552,7 +604,8 @@ def train_and_evaluate(
             logger.info("\nFitting CalibrationPipeline on the calibration split...")
             predictions_cal = _predict_heads(custom_model, _cb['X'], _cb['y_raw'].shape[0], target_scaler, cfg)
             cal_pipeline = _CalibrationPipeline(conformal_scale=getattr(cfg, 'CONFORMAL_SCALE', 'none'),
-                                                shrink_delta=bool(getattr(cfg, 'DELTA_SHRINKAGE', False)))
+                                                shrink_delta=bool(getattr(cfg, 'DELTA_SHRINKAGE', False)),
+                                                variance_calibration=_variance_mode)
             cal_pipeline.fit_from_arrays(
                 predictions_dict=predictions_cal,
                 y_true_delta_raw=np.asarray(_cb['y_raw'], dtype=float),
@@ -561,14 +614,21 @@ def train_and_evaluate(
                 windows=_cb.get('X_raw'),
                 pred_scale=float(target_scaler.scale_[0]),
                 horizon_steps=tuple(cfg.HORIZON_STEPS),
+                har_context=har_ctx_cal,
             )
             predictions_calibrated = cal_pipeline.apply(predictions, alpha=0.1,
-                                                        windows=getattr(data_processor, 'test_windows_raw', None))
+                                                        windows=getattr(data_processor, 'test_windows_raw', None),
+                                                        har_context=har_ctx_test,
+                                                        last_close=np.asarray(last_close_test, dtype=float))
             calibration_report = _calibration_coverage_report(predictions_calibrated, np.asarray(y_test), cal_pipeline)
             for _h, _row in calibration_report.items():
                 logger.info(f"  [test] {_h}: conformal coverage@90 = {_row['coverage90']:.3f} (target >= 0.90), "
                       f"mean width = {_row['width90']:.2f} raw units, T = {_row['temperature']:.3f}")
         except Exception as _cal_err:
+            if _variance_mode != 'none' or har_ctx_cal is not None:
+                # NT-438: a run that asked for a served variance (or the HAR interval scale) never falls back to the
+                # variance head silently
+                raise
             import traceback
             logger.warning(f"CalibrationPipeline fit FAILED (continuing without calibration): {_cal_err}")
             traceback.print_exc()
@@ -601,6 +661,8 @@ def train_and_evaluate(
         weights_epoch=weights_epoch,
         weights_val_loss=weights_val_loss,
         weights_source=weights_source,
+        har_context_cal=har_ctx_cal,
+        har_context_test=har_ctx_test,
     )
 
     # Serving bundle (training.artifacts): weights, config, target scale, normaliser, calibration.

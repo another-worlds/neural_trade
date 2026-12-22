@@ -57,8 +57,9 @@ class ArtifactBundle:
             "weights_epoch": getattr(result, "weights_epoch", None),
             "weights_val_loss": getattr(result, "weights_val_loss", None),
             "weights_source": getattr(result, "weights_source", None),
-            # Strategy confidence scale from the CALIBRATION block (never the data being traded).
-            "var_scale": _var_scale(result.predictions_cal),
+            # Strategy confidence scale from the CALIBRATION block (never the data being traded), on the served
+            # variance (NT-438), as var_scale_from(cal frame) computes it on the evaluation path.
+            "var_scale": _var_scale(_served_cal_predictions(result)),
             "weighted_direction_quantiles": _direction_quantiles(result),
         }
         bundle = cls(result.config, scale, mean, normalizer, calibration_pipeline=result.calibration_pipeline,
@@ -139,6 +140,19 @@ def _pin_legacy_input(config: Config, yaml_path: Path) -> Config:
         if "INDICATOR_FAMILIES" not in keys:
             pins["INDICATOR_FAMILIES"] = {}
     return config.override(**pins) if pins else config
+
+
+def _served_cal_predictions(result):
+    """The calibration block's predictions with the variance a reader is served (NT-438): the pipeline's
+    ``variance_calibration`` when it is not 'none' (the HAR one from the block's ``har_context_cal``), else the raw
+    head, unchanged."""
+    preds = getattr(result, "predictions_cal", None)
+    pipe = getattr(result, "calibration_pipeline", None)
+    if not preds or pipe is None or str(getattr(pipe, "variance_calibration", "none") or "none") == "none":
+        return preds
+    served = pipe.served_variance(preds, har_context=getattr(result, "har_context_cal", None),
+                                  last_close=getattr(result, "last_close_cal", None))
+    return dict(preds, variance=served)
 
 
 def _var_scale(predictions) -> Optional[float]:
