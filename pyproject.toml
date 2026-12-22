@@ -59,7 +59,7 @@ pythonpath = ["src"]
 addopts = "-ra --strict-markers"
 asyncio_mode = "auto"
 markers = [
-    "tf: requires TensorFlow (auto-applied to any test module that imports tensorflow)",
+    "tf: requires TensorFlow (auto-applied by tests/conftest.py from the rule in tests/tf_free.py, NT-131)",
     "slow: trains a model or otherwise takes more than ~30 s",
     "gpu: requires a GPU; never selected in CI",
     "data: requires the bundled binance_btcusdt_1min_ccxt.csv",
