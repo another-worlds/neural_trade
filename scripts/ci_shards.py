@@ -16,7 +16,7 @@
 
 Run from the repository root (the paths it prints are relative to it). Seconds per test file come from junit files (the sum of their testcase times) or
 from a CI run: each shard publishes them as a notice titled "seconds per test file" (scripts/ci_annotate.py),
-which the public checks API serves without auth (about 6 requests: the run's jobs, then one per shard).
+which the run's public web page shows in full (one page request, no auth, outside the API's rate limit).
 Every .py file under tests/ (conftest.py and __init__.py aside) goes to exactly one shard, so the shards
 partition the suite by construction; a file missing from the table weighs DEFAULT. The split is greedy: heaviest
 file first, to the lightest shard. Standard library only (the coverage job installs nothing else).
@@ -24,7 +24,7 @@ file first, to the lightest shard. Standard library only (the coverage job insta
 from __future__ import annotations
 
 import argparse
-import json
+import html
 import os
 import re
 import sys
@@ -137,29 +137,41 @@ def parse_files_notice(message: str) -> dict[str, float]:
     return out
 
 
-def _get(url: str):
-    req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json", "User-Agent": "ci-shards"})
-    with urllib.request.urlopen(req, timeout=30) as r:  # noqa: S310 (a fixed https host)
-        return json.load(r)
+def page_annotations(page: str) -> list[tuple[str, str]]:
+    """(title, message) of every annotation on a run's public web page (github.com/<repo>/actions/runs/<id>), which
+    shows each annotation's whole message and needs neither auth nor an API request."""
+    pat = re.compile(r"<strong>(.*?)</strong>.*?annotation-message\.annotationContainer[^>]*>\s*<div>(.*?)</div>", re.S)
+    return [(html.unescape(t.strip()), html.unescape(m)) for t, m in pat.findall(page)]
 
 
-def seconds_from_run(run_id: int | str, get=_get) -> dict[str, float]:
-    """Seconds per test file from a CI run's `unit` shards' notices (public API, no auth)."""
-    jobs = get(f"https://api.github.com/repos/{REPO}/actions/runs/{run_id}/jobs?per_page=100")["jobs"]
-    unit = [j for j in jobs if j["name"].startswith("unit")]
-    if not unit:
-        raise SystemExit(f"run {run_id}: no unit jobs")
+def seconds_from_page(page: str) -> dict[str, float]:
+    """Seconds per test file from the "seconds per test file" notices of every `unit` shard on a run page."""
     out: dict[str, float] = {}
-    for job in unit:
-        anns = get(f"https://api.github.com/repos/{REPO}/check-runs/{job['id']}/annotations?per_page=100")
-        found = [a for a in anns if a.get("annotation_level") == "notice"
-                 and (a.get("title") or "").startswith(FILES_TITLE)]
-        if not found:
-            raise SystemExit(f"run {run_id}, {job['name']}: no '{FILES_TITLE}' notice")
-        for a in found:
-            for f, s in parse_files_notice(a.get("message") or "").items():
-                out[f] = out.get(f, 0.0) + s
+    labels = set()
+    for title, msg in page_annotations(page):
+        if title.startswith(FILES_TITLE):
+            labels.add(re.sub(r", part \d+/\d+$", "", title))
+            for f, sec in parse_files_notice(msg).items():
+                out[f] = out.get(f, 0.0) + sec
+    if not out:
+        raise SystemExit(f"no '{FILES_TITLE}' notice on the page")
+    shards = {re.search(r"shard (\d+)/(\d+)", lab).groups() for lab in labels if re.search(r"shard (\d+)/(\d+)", lab)}
+    want = {n for _, n in shards}
+    if len(want) == 1 and len(shards) != int(next(iter(want))):
+        raise SystemExit(f"the page has the notices of {len(shards)} of {next(iter(want))} shards")
     return out
+
+
+def _fetch_page(run_id: int | str) -> str:
+    url = f"https://github.com/{REPO}/actions/runs/{run_id}"
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (ci-shards)"})
+    with urllib.request.urlopen(req, timeout=60) as r:  # noqa: S310 (a fixed https host)
+        return r.read().decode("utf-8")
+
+
+def seconds_from_run(run_id: int | str, fetch=_fetch_page) -> dict[str, float]:
+    """Seconds per test file from a CI run's public web page (one page request, no API request)."""
+    return seconds_from_page(fetch(run_id))
 
 
 # ------------------------------------------------------------------ the table
@@ -188,6 +200,8 @@ def table_text(text: str) -> str:
 def _seconds(a) -> dict[str, float]:
     if a.from_run:
         return seconds_from_run(a.from_run)
+    if a.from_page:
+        return seconds_from_page(Path(a.from_page).read_text(encoding="utf-8"))
     if not a.junit:
         raise SystemExit("give junit files or --from-run RUN_ID")
     return seconds_from_junit(a.junit)
@@ -202,7 +216,8 @@ def main(argv=None) -> int:
     for name in ("plan", "weights", "refresh"):
         p = sub.add_parser(name)
         p.add_argument("junit", nargs="*")
-        p.add_argument("--from-run")
+        p.add_argument("--from-run", help="a CI run id: its public web page is read (no API request)")
+        p.add_argument("--from-page", help="a saved copy of a run's web page")
         p.add_argument("--file", default=str(Path(__file__)), help="refresh: the file whose table is rewritten")
     c = sub.add_parser("check-data")
     c.add_argument("dir")

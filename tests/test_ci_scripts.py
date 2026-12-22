@@ -233,26 +233,33 @@ def test_a_refresh_writes_a_new_table_in_place(tmp_path):
     assert ns["WEIGHTS"] == {"tests/y.py": 31, "tests/x.py": 12}
 
 
-def test_seconds_from_a_run_read_the_shards_notices():
-    calls = []
+def _page(annotations):
+    """A run page in the markup GitHub serves (one row per annotation; trimmed)."""
+    rows = "".join(
+        '<tr role="row"><td><annotation-message class="d-flex"><div class="ml-1 overflow-hidden">'
+        f'<a class="d-block" href="/x/job/1#step:8:42">\n  <strong>{t}</strong>\n</a>'
+        '<div class="color-fg-muted"><div data-target="annotation-message.annotationContainer" '
+        f'class="text-small text-mono annotation--contracted">\n  <div>{m}</div>\n</div></div></div>'
+        "</annotation-message></td></tr>" for t, m in annotations)
+    return f"<html><body><table>{rows}</table></body></html>"
 
-    def get(url):
-        calls.append(url)
-        if url.endswith("/jobs?per_page=100"):
-            return {"jobs": [{"id": 11, "name": "unit (shard 1)"}, {"id": 12, "name": "unit (shard 2)"},
-                             {"id": 13, "name": "lint"}]}
-        if "/check-runs/11/" in url:
-            return [{"annotation_level": "notice", "title": "slowest tests (shard 1/2)", "message": "9.0 s x"},
-                    {"annotation_level": "notice", "title": "seconds per test file (shard 1/2), part 1/2",
-                     "message": "40.5 tests/a.py\n3.0 tests/b.py"},
-                    {"annotation_level": "notice", "title": "seconds per test file (shard 1/2), part 2/2",
-                     "message": "1.0 tests/c.py\n# total 44.5 s over 3 files, 9 tests"}]
-        return [{"annotation_level": "notice", "title": "seconds per test file (shard 2/2)",
-                 "message": "20.0 tests/d.py"}]
 
-    assert shards.seconds_from_run(123, get=get) == {"tests/a.py": 40.5, "tests/b.py": 3.0, "tests/c.py": 1.0,
-                                                    "tests/d.py": 20.0}
-    assert len(calls) == 3 and "/actions/runs/123/jobs" in calls[0]
+def test_seconds_from_a_run_page_read_every_shards_notices():
+    page = _page([("slowest tests (shard 1/2)", "  9.00 s  tests/a.py::test_x"),
+                  ("seconds per test file (shard 1/2), part 1/2", "40.5 tests/a.py\n3.0 tests/b&amp;c.py"),
+                  ("seconds per test file (shard 1/2), part 2/2", "1.0 tests/c.py\n# total 44.5 s over 3 files, 9 tests"),
+                  ("seconds per test file (shard 2/2)", "20.0 tests/d.py")])
+    assert [t for t, _ in shards.page_annotations(page)][0] == "slowest tests (shard 1/2)"
+    want = {"tests/a.py": 40.5, "tests/b&c.py": 3.0, "tests/c.py": 1.0, "tests/d.py": 20.0}
+    assert shards.seconds_from_page(page) == want
+    assert shards.seconds_from_run(123, fetch=lambda run_id: page) == want
+
+
+def test_a_run_page_with_a_missing_shard_is_refused():
+    page = _page([("seconds per test file (shard 1/3)", "1.0 tests/a.py"),
+                  ("seconds per test file (shard 3/3)", "2.0 tests/b.py")])
+    with pytest.raises(SystemExit, match="2 of 3 shards"):
+        shards.seconds_from_page(page)
 
 
 @pytest.mark.parametrize("names, rc", [([1, 2, 3, 4, 5], 0), ([1, 2, 3, 4], 1), ([1, 2, 3, 4, 5, 6], 1)])

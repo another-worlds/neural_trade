@@ -94,11 +94,13 @@ Commands are for Git Bash (POSIX syntax: `VAR=value cmd`, `$(pwd)`); PowerShell 
   alone (`ci_shards.py count`).
 - **Refreshing the table** (when one shard runs clearly longer than the others; NT-375):
   `$PY scripts/ci_shards.py refresh --from-run <run id>` rewrites the table in place from a green run's
-  "seconds per test file" notices (about 6 unauthenticated API requests), or `refresh <junit.xml ...>` from local
+  "seconds per test file" notices, read from the run's public web page (one page request, no API request; a saved
+  copy works with `--from-page <file.html>`), or `refresh <junit.xml ...>` from local
   junit files of the per-push selection. `ci_shards.py plan --from-run <run id>` (or `plan <junit.xml ...>`) prints
   the shards the current table gives with their measured seconds, and `weights ...` prints a table without writing
   it. Commit the rewritten `scripts/ci_shards.py`; `tests/test_ci_scripts.py` checks the table's format.
-- **Reading a run without auth** (all through the annotations call below, one request per job):
+- **Reading a run without auth:** the run's web page `https://github.com/another-worlds/neural_trade/actions/runs/<run id>`
+  lists every annotation with its whole message (no API request); the annotations call below gives the same per job:
   - a red shard: one `::error` per failed test or collection error with its module path (`file=`), at most 10 per
     step; with more, the 10th lists the rest. Every failed id is also in the job summary on the run page;
   - every shard, green or red: the notices "slowest tests (shard k/5)" (25 tests) and "seconds per test file
