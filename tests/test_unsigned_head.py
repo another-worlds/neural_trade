@@ -276,6 +276,7 @@ def _custom(tf, cfg, n=128, seed=2):
     return m, tf.data.Dataset.from_tensor_slices((X, y, lc, ext, lab)).batch(32)
 
 
+@pytest.mark.slow       # a training of a small real network with the probe on every step; -m stability runs it
 @pytest.mark.stability
 def test_the_gradient_probe_and_the_monitor_shares_carry_the_term(tf):
     """With PROBE_GRADIENTS the probe splits the objective into its weighted terms, the unsigned head's among them: it
