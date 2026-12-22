@@ -40,6 +40,15 @@ carries both keys: ``n_steps`` is this callback's own count, and ``lr_used`` com
 which ``train_and_evaluate`` puts first among the callbacks; a stored ``metrics.jsonl`` row has both too. Without them
 (a monitor in a loop without ``LearningRateInEffect``) a gated detector records itself as skipped and names the key.
 
+The two overfitting detectors take an optional param ``grace_epochs`` (NT-382): with it, ``gap_growth`` and
+``val_far_below_baseline`` leave out the early-stopping patience epochs, whose weights are never served (D-011) and in
+which healthy runs overfit (NT-370). A run's judged epochs are then every epoch up to the epoch it serves (the best
+``val_loss`` epoch with the default callbacks; :func:`served_epoch_rule` is the one place that rule lives), none of the
+next ``grace_epochs``, and every later epoch, which exists only when early stopping waits longer than that (NT-357's
+overfit check). Live, an epoch is judged as soon as that is known: at once when it is the best so far or more than
+``grace_epochs`` after the best so far; otherwise when a later epoch becomes the best (the alarm then names the epoch).
+Absent (every file up to v6) every evaluated epoch is judged, as before (:func:`judged_epochs`, :func:`_judged`).
+
 The mode of one run is ``Config.MONITOR_MODE`` (NT-334): ``on`` (default) as above; ``soft`` runs the same detectors
 and records every alarm, but a hard alarm is written with severity ``soft`` (its detail says it was hard) and never
 stops the run; ``off`` builds no monitor (:func:`build_monitor` returns ``None``), so the run has no callback and no
@@ -54,7 +63,8 @@ Keras's fused layer.
 Two small files feed the live training panel (NT-328, ``notebook/live_panel.py``), both written at the cadences
 above and nothing else: ``steps.jsonl`` (one line per ``every_steps`` batches: the window loss) and ``probe.jsonl``
 (one line per epoch: the probe's statistics and histograms of P(up) and sigma). Telemetry: a failed write is
-logged and never stops the run.
+logged and never stops the run. The probe pass runs when the epoch's validation pass ends (``on_test_end``, NT-429),
+so it reads the weights the epoch trained even at the epoch where EarlyStopping restores the best ones.
 """
 from __future__ import annotations
 
@@ -67,7 +77,7 @@ import time
 from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
 import numpy as np
 import tensorflow as tf
@@ -190,7 +200,8 @@ def load_thresholds(path=None) -> Thresholds:
     """A thresholds file with the sha256 of its bytes. ``path``: a version (``"v1"``, ``"v2"``), the path of a file
     (:func:`neural_trade.core.config.monitor_thresholds_file` resolves a relative one), or None for the default
     (:data:`DEFAULT_THRESHOLDS`). The result's ``version`` is the frozen version whose sha256 the bytes have (else
-    None); a version whose file no longer has its frozen bytes is loaded with a warning (D-064: it must not change)."""
+    None); a version whose file no longer has its frozen bytes is loaded with a warning (D-064: it must not change).
+    A file with a malformed ``min_lr_sum`` or ``grace_epochs`` is refused here (:func:`check_params`, NT-431)."""
     spec = DEFAULT_THRESHOLDS if path is None else path
     p = monitor_thresholds_file(spec)
     raw = p.read_bytes().replace(b"\r\n", b"\n")      # the same checksum on a CRLF checkout
@@ -199,8 +210,27 @@ def load_thresholds(path=None) -> Thresholds:
     if isinstance(spec, str) and spec in FROZEN_SHA256 and version != spec:
         _log.warning("monitor thresholds %s (%s) have sha256 %s, not the frozen %s: the file changed after it was "
                      "frozen (D-064)", spec, p, sha, FROZEN_SHA256[spec])
-    return Thresholds(data=yaml.safe_load(raw.decode("utf-8")) or {}, sha256=sha, path=str(p.resolve()),
-                      version=version)
+    data = yaml.safe_load(raw.decode("utf-8")) or {}
+    check_params(data, where=str(p))
+    return Thresholds(data=data, sha256=sha, path=str(p.resolve()), version=version)
+
+
+def check_params(data: Mapping[str, Any], *, where: str = "the thresholds") -> None:
+    """Refuse a thresholds file whose optional detector params are malformed, when it loads, before any training
+    (NT-431): ``min_lr_sum`` on any detector that carries it (NT-426; read by :func:`_min_lr_sum`) and ``grace_epochs``
+    (NT-382; :func:`_grace_epochs`). Each detector's own function raises the same ``ValueError`` when it reads the param;
+    this reads them all at once, so a frozen file with a defect is refused before the first step rather than at the
+    first epoch that reaches the param. Raises ``ValueError`` naming the file, the detector and the param."""
+    for name, s in ((data or {}).get("detectors") or {}).items():
+        params = (s or {}).get("params") if isinstance(s, Mapping) else None
+        if not isinstance(params, Mapping):
+            continue
+        for key, read in (("min_lr_sum", _min_lr_sum), ("grace_epochs", _grace_epochs)):
+            if key in params:
+                try:
+                    read(params)
+                except ValueError as exc:
+                    raise ValueError(f"{where}: detector {name}: {exc}") from None
 
 
 # --------------------------------------------------------------------------- layouts (NT-357)
@@ -433,12 +463,32 @@ def _masked_note(row) -> str:
     return f"; loss-term guards fired this epoch ({top}): a masked term counts 0 on those steps"
 
 
+def _no_shares(h) -> Skip:
+    """Why the last epoch row of ``h`` gives no value shares (:func:`_contrib_shares` returned {}): no ``contrib_*`` in
+    the logs at all, or every one is 0 (NT-391). All zero means the weighted loss entered ``total`` as 0 on every step
+    of the epoch: the loss guards masked every step (``CustomTrainModel._as_entered_total`` puts a masked step's addends
+    at 0), which the ``masked_*`` counts then show, or every loss weight is 0."""
+    row = h[-1]
+    if not any(str(k).startswith("contrib_") for k in row):
+        return Skip("no contrib_* in the logs")
+    fired = {k[len("masked_"):]: _num(v) for k, v in row.items() if str(k).startswith("masked_")}
+    fired = {t: n for t, n in fired.items() if n is not None and n > 0}
+    n_steps = _num(row.get("n_steps"))
+    steps = f" of its {n_steps:g} steps" if n_steps is not None else ""
+    if fired:
+        top = ", ".join(f"{t} {n:g}" for t, n in sorted(fired.items(), key=lambda kv: (-kv[1], kv[0]))[:4])
+        return Skip(f"every contrib_* is 0 in epoch {len(h)}, an all-masked epoch: the weighted loss entered as 0 on "
+                    f"every step{steps} (loss-term guards fired: {top})")
+    return Skip(f"every contrib_* is 0 in epoch {len(h)} and no loss-term guard counted a masked step: the weighted "
+                f"loss was 0 on every step{steps} (are all the loss weights 0?)")
+
+
 def _value_share_low(h, p, ctx):
     sh = _contrib_shares(h[-1])
     if sh is None:
         return None                       # a non-finite contrib_* this epoch: no shares (NT-385)
     if not sh:
-        return Skip("no contrib_* in the logs")
+        return _no_shares(h)              # NT-391: no contrib_* at all, or an all-masked epoch
     core = [t for t in _core_terms(h[-1], p) if t in sh]
     if not core:
         return None
@@ -451,7 +501,7 @@ def _value_share_high(h, p, ctx):
     if sh is None:
         return None                       # a non-finite contrib_* this epoch: no shares (NT-385)
     if not sh:
-        return Skip("no contrib_* in the logs")
+        return _no_shares(h)              # NT-391, as in _value_share_low
     t = max(sh, key=lambda x: sh[x])
     return sh[t], f"value share of '{t}' in the weighted loss{_masked_note(h[-1])}"
 
@@ -527,7 +577,8 @@ def _lambda_at_clamp(h, p, ctx):
     return len(at) / len(vals), f"{', '.join(at) or 'none'} at the calibration clamp [{lo:g}, {hi:g}]"
 
 
-def _gap_growth(h, p, ctx):
+def _gap_growth_at(h, p, ctx):
+    """``gap_growth``'s statistic at the last epoch row of ``h`` (every epoch it is evaluated on, up to v6)."""
     k = int(p.get("epochs", 3))
     if len(h) < k + 1:
         return None
@@ -542,7 +593,9 @@ def _gap_growth(h, p, ctx):
     return gaps[-1] - gaps[0], f"relative gap (val - train)/train {gaps[0]:.3f} -> {gaps[-1]:.3f} over {k} epochs"
 
 
-def _val_far_below_baseline(h, p, ctx):
+def _val_far_at(h, p, ctx):
+    """``val_far_below_baseline``'s statistic at the last epoch row of ``h`` (every epoch it is evaluated on, up to
+    v6)."""
     if len(h) < int(p.get("min_epoch", 2)):
         return None
     hs = _horizons(h[-1], r"val_dir_loss_h(\d+)")
@@ -554,6 +607,131 @@ def _val_far_below_baseline(h, p, ctx):
     if not diffs:
         return Skip("no baseline: no val_dir_loss_h* with val_true_up_rate_h* in the logs")
     return float(np.mean(diffs)), "mean over horizons of validation direction BCE minus the base-rate BCE"
+
+
+# --------------------------------------------------------------------------- the served epoch (NT-382)
+#: The trainer's rule for the epoch whose weights a run serves (D-011): the epoch-row key its restoring early stopper
+#: watches, and whether the lowest ("min") or the highest ("max") value is the best.
+DEFAULT_SERVED: Tuple[str, str] = ("val_loss", "min")
+
+
+def served_epoch_rule(config=None) -> Optional[Tuple[str, str]]:
+    """How a run picks the epoch whose weights it serves (D-011), for the detectors' ``grace_epochs`` (NT-382).
+
+    ``(key, mode)`` when the run has the restoring early stopper (``"early_stopping"`` in ``CALLBACKS``: EarlyStopping
+    on ``val_loss`` with ``restore_best_weights``): ``trainer._serve_best_weights`` then serves the stopper's best epoch,
+    the first epoch whose ``val_loss`` is strictly below every earlier finite one (Keras's ``_is_improvement``, min_delta
+    0). None when it has none: the last epoch is served. ``config``: a Config, a mapping (a stored config.yaml read as a
+    dict; a mapping without ``CALLBACKS`` has the defaults') or None (the trainer's default, :data:`DEFAULT_SERVED`).
+
+    This is the one place the rule lives: the live callback (:meth:`TrainingMonitor.on_train_begin`) and the replay of a
+    stored run (``scripts/calibrate_monitor.run_context``) both put its value into the detectors' context as
+    ``served``. NT-103 (``EPOCH_SELECT_METRIC``, the served epoch by another metric) changes the ``return
+    DEFAULT_SERVED`` line at the end of this function to return that run's own selection key and mode."""
+    if config is None:
+        return DEFAULT_SERVED
+    names = config.get("CALLBACKS") if isinstance(config, Mapping) else getattr(config, "CALLBACKS", None)
+    if names is not None and "early_stopping" not in [str(n) for n in names]:
+        return None
+    return DEFAULT_SERVED
+
+
+def _grace_epochs(p) -> Optional[int]:
+    """The optional param ``grace_epochs`` of ``gap_growth`` and ``val_far_below_baseline`` (NT-382): None when it is
+    absent or null (every epoch judged, as up to v6); else a whole number of epochs >= 0. Anything else (a bool, a
+    fraction, a negative or non-finite number, text) raises ValueError: a thresholds file is frozen, so a malformed
+    param is a defect to show."""
+    v = p.get("grace_epochs")
+    if v is None:
+        return None
+    ok = (not isinstance(v, bool) and isinstance(v, (int, float, np.integer, np.floating))
+          and math.isfinite(float(v)) and float(v) >= 0 and float(v) == int(v))
+    if not ok:
+        raise ValueError(f"grace_epochs must be a whole number of epochs >= 0, got {v!r}")
+    return int(v)
+
+
+def _best_by_epoch(h, key: str, mode: str) -> List[Optional[int]]:
+    """For each row of ``h``, the 1-based epoch of the best ``key`` up to it: the first strict optimum among the finite
+    values (a tie or a non-finite value is never a new best, as Keras's EarlyStopping keeps its ``best_epoch``); None
+    while no row so far has a finite value."""
+    out: List[Optional[int]] = []
+    best, at = None, None
+    for i, r in enumerate(h):
+        v = _num(r.get(key))
+        if v is not None and (best is None or (v < best if mode == "min" else v > best)):
+            best, at = v, i + 1
+        out.append(at)
+    return out
+
+
+def judged_epochs(h, grace: int, served: Optional[Tuple[str, str]]) -> Set[int]:
+    """The 1-based epochs of ``h`` that a detector with ``grace_epochs`` = ``grace`` (NT-382) has judged once it has
+    seen ``h``: every epoch up to the best one so far by ``served`` = (key, mode) (the epoch the run would serve if it
+    ended now, :func:`served_epoch_rule`), and every epoch that came more than ``grace`` epochs after the best one at
+    its own time. So over a whole run: every epoch up to the served one, none of the next ``grace`` (the patience
+    epochs, whose weights are never served and never shape the served ones), and every later epoch (they exist only
+    when early stopping waits longer than ``grace``, as in NT-357's overfit). ``served`` None (the run serves its last
+    epoch): every epoch."""
+    n = len(h)
+    if served is None:
+        return set(range(1, n + 1))
+    best = _best_by_epoch(h, served[0], served[1])
+    out = set(range(1, (best[-1] or 0) + 1)) if n else set()
+    out.update(j for j in range(1, n + 1) if best[j - 1] is not None and j - best[j - 1] > grace)
+    return out
+
+
+def _judged(fn: Evaluator, h, p, ctx, op: str = "gt"):
+    """``fn`` (a detector's statistic at the last row of a history) under the param ``grace_epochs`` (NT-382).
+
+    Absent or null: ``fn(h, p, ctx)``, exactly as up to v6. Else the epochs :func:`judged_epochs` adds at this epoch are
+    judged (the last one, when it is the best so far or more than ``grace_epochs`` after it; earlier ones, when this
+    epoch becomes the best and so shows they came before the served one), and the result is the most extreme of their
+    values (``op``), with a detail that names the epoch; None when no epoch is added or none evaluates. ``fn``'s
+    :class:`Skip` on the last row (the run lacks the keys) is returned as it is. A Skip also when no epoch row has the
+    served key at all (it names the key), since then no epoch can be placed against the served one."""
+    grace = _grace_epochs(p)
+    res = fn(h, p, ctx)
+    if grace is None or isinstance(res, Skip):
+        return res
+    served = ctx.get("served", DEFAULT_SERVED)
+    if served is not None and not any(served[0] in r for r in h):
+        return Skip(f"grace_epochs needs the served epoch's metric '{served[0]}' (the epoch the run serves is the best "
+                    f"by it, D-011); no epoch row has it")
+    n = len(h)
+    new = sorted(judged_epochs(h, grace, served) - judged_epochs(h[:-1], grace, served))
+    best = _best_by_epoch(h, served[0], served[1]) if served is not None else None
+    worst = None
+    for j in new:
+        r = res if j == n else fn(h[:j], p, ctx)
+        if r is None or isinstance(r, Skip):
+            continue
+        value, detail = r
+        if value is None or not math.isfinite(value):
+            continue
+        if worst is None or (value > worst[0] if op == "gt" else value < worst[0]):
+            worst = (value, detail, j)
+    if worst is None:
+        return None
+    value, detail, j = worst
+    if served is None:
+        why = "the run serves its last epoch (no restoring early stopper), so every epoch is judged"
+    elif j <= (best[-1] or 0):
+        why = (f"epoch {j} is the best {served[0]} epoch so far" if j == best[-1] else
+               f"epoch {j} comes before epoch {best[-1]}, the best {served[0]} epoch so far")
+    else:
+        why = (f"epoch {j} is {j - best[j - 1]} epochs after epoch {best[j - 1]}, the best {served[0]} epoch at the "
+               f"time (beyond grace_epochs {grace})")
+    return value, f"{detail} [judged: {why}]"
+
+
+def _gap_growth(h, p, ctx):
+    return _judged(_gap_growth_at, h, p, ctx, "gt")
+
+
+def _val_far_below_baseline(h, p, ctx):
+    return _judged(_val_far_at, h, p, ctx, "gt")
 
 
 @dataclass(frozen=True)
@@ -655,8 +833,10 @@ def _fires(value: float, op: str, thr: float) -> bool:
 
 class MonitorCore:
     """The detectors and their state; no TensorFlow, no files. ``context`` carries the run's bounds:
-    ``period_lo``, ``period_hi``, ``lam_lo``, ``lam_hi``, and ``layout``: the thresholds file's layout the run is on
-    (:func:`match_layout`; NT-357), whose thresholds the detectors that have one then use."""
+    ``period_lo``, ``period_hi``, ``lam_lo``, ``lam_hi``; ``layout``: the thresholds file's layout the run is on
+    (:func:`match_layout`; NT-357), whose thresholds the detectors that have one then use; and ``served``: the rule of
+    the epoch the run serves (:func:`served_epoch_rule`; NT-382), read only by a detector with ``grace_epochs`` (absent:
+    :data:`DEFAULT_SERVED`)."""
 
     def __init__(self, thresholds: Thresholds, context: Optional[Mapping[str, Any]] = None, *, log: Optional[AlarmLog] = None,
                  mode: str = DEFAULT_MONITOR_MODE):
@@ -884,6 +1064,10 @@ class TrainingMonitor(tf.keras.callbacks.Callback):
         self._sb0 = 0.0
         self._epoch_idx = 0
         self._probe_detail: Dict[str, Any] = {}
+        # NT-429: the probe of the epoch in progress, read when its validation pass ends (on_test_end), before any
+        # callback's on_epoch_end can restore other weights: (epoch, stats, histograms, seconds); None until then
+        self._in_epoch = False
+        self._epoch_probe: Optional[tuple] = None
         self.n_write_errors = 0
         self._errors_reported = 0
         # a device sync is forced only here, for the one scalar read every `every_steps` batches
@@ -899,6 +1083,13 @@ class TrainingMonitor(tf.keras.callbacks.Callback):
         except Exception:
             ctx["layout"] = None
             _log.warning("TrainingMonitor: the run's layout was not matched; the top-level thresholds apply",
+                         exc_info=True)
+        # NT-382: the rule of the epoch this run serves (its Config's CALLBACKS), for a detector with grace_epochs
+        try:
+            ctx["served"] = served_epoch_rule(getattr(self.model, "config", None))
+        except Exception:
+            ctx["served"] = DEFAULT_SERVED
+            _log.warning("TrainingMonitor: the served epoch's rule was not read; the trainer's default applies",
                          exc_info=True)
         self.core = MonitorCore(self.thresholds, ctx, log=self.log, mode=self.mode)
         self._build_probe()
@@ -955,6 +1146,20 @@ class TrainingMonitor(tf.keras.callbacks.Callback):
         self._epoch_idx = int(epoch)
         self._k0, self._m0, self._steps_in_epoch = 0, 0.0, 0
         self._t_epoch, self._sb0 = time.perf_counter(), self.seconds_batch
+        self._in_epoch, self._epoch_probe = True, None
+
+    def on_test_end(self, logs=None):
+        """The output probe of the epoch in progress (NT-429). Inside ``fit`` the validation pass ends each epoch before
+        any callback's ``on_epoch_end``, so the probe here reads the weights this epoch trained. At ``on_epoch_end`` it
+        would read whatever an earlier callback left: at the epoch where EarlyStopping stops the run, the best epoch's
+        weights, which it restores there (monitor_v5's cell ``cal_b`` B:-10 logged epoch 1's probe again under epoch 7).
+        :meth:`on_epoch_end` uses these statistics; an epoch without a validation pass is probed there, as before. A
+        validation pass outside an epoch (``evaluate`` after ``fit``) is not probed."""
+        if self.core is None or not self._in_epoch or self._probe_model is None:
+            return
+        t0 = time.perf_counter()
+        stats = self._probe_stats()
+        self._epoch_probe = (self._epoch_idx, stats, self._probe_detail, time.perf_counter() - t0)
 
     def on_train_batch_end(self, batch, logs=None):
         self._steps_in_epoch += 1
@@ -1042,7 +1247,11 @@ class TrainingMonitor(tf.keras.callbacks.Callback):
                 row.update({f"period/{k}": v for k, v in layer.get_learned_parameters().items()})
             except Exception:
                 _log.debug("learned periods not read", exc_info=True)
-        row.update(self._probe_stats())
+        if self._epoch_probe is not None and self._epoch_probe[0] == int(epoch):
+            row.update(self._epoch_probe[1])        # read when this epoch's validation ended (NT-429)
+            self._probe_detail = self._epoch_probe[2]
+        else:
+            row.update(self._probe_stats())
         return row
 
     def on_epoch_end(self, epoch, logs=None):
@@ -1070,9 +1279,13 @@ class TrainingMonitor(tf.keras.callbacks.Callback):
             self.core.observe_epoch(row)
         finally:
             now = time.perf_counter()
-            self.seconds_epoch += now - t0
+            # the probe read at on_test_end (NT-429) counts as this epoch-end work, as when it ran here
+            probe_s = self._epoch_probe[3] if self._epoch_probe is not None else 0.0
+            self.seconds_epoch += now - t0 + probe_s
             self.epoch_costs.append({"epoch_wall_s": now - self._t_epoch, "steps": self._steps_in_epoch,
-                                     "monitor_batch_s": self.seconds_batch - self._sb0, "monitor_epoch_end_s": now - t0})
+                                     "monitor_batch_s": self.seconds_batch - self._sb0,
+                                     "monitor_epoch_end_s": now - t0 + probe_s})
+            self._in_epoch, self._epoch_probe = False, None
 
     def cost(self) -> Dict[str, float]:
         """Seconds this callback spent: per ``on_train_batch_end`` call that read the loss, and per epoch end."""
@@ -1117,5 +1330,6 @@ def build_monitor(config=None, run_dir=None, *, val_x=None, val_y=None, run_id=N
 
 __all__ = ["DEFAULT_MONITOR_MODE", "MONITOR_MODES", "monitor_mode_of", "LOG10_SIGMA_EDGES", "PROBE_FILE", "P_UP_EDGES", "STEPS_FILE", "ALL_DETECTORS", "EPOCH_DETECTORS", "STEP_DETECTORS", "HardAlarmError", "MonitorCore", "Skip",
            "Thresholds", "TrainingMonitor", "build_monitor", "build_output_probe", "output_probe_stats", "load_thresholds", "match_layout",
+           "check_params", "DEFAULT_SERVED", "served_epoch_rule", "judged_epochs",
            "DEFAULT_THRESHOLDS", "FROZEN_SHA256", "THRESHOLDS_FILE", "THRESHOLDS_FILES", "VAL_BASELINE_HEALTHY",
            "VAL_BASELINE_HEALTHY_BY_LAYOUT", "detector_cause", "monitor_thresholds_of"]
