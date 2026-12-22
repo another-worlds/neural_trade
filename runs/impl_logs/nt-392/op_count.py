@@ -10,6 +10,7 @@ Usage: python op_count.py <out.json>
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 import time
@@ -54,8 +55,12 @@ def measure(kw, x, reps=20):
             loss = tf.reduce_mean(tf.square(layer([xx, mm]) / 100.0))
         return tape.gradient(loss, layer.trainable_variables + [xx])
 
-    fwd_ops = len(forward.get_concrete_function().graph.get_operations())
-    step_ops = len(step.get_concrete_function().graph.get_operations())
+    fwd = forward.get_concrete_function().graph.get_operations()
+    stp = step.get_concrete_function().graph.get_operations()
+    fwd_ops, step_ops = len(fwd), len(stp)
+    # the op types in creation order: equal hashes mean the same graph, op for op (not only the same size)
+    fwd_hash = hashlib.sha256("\n".join(o.type for o in fwd).encode()).hexdigest()[:16]
+    step_hash = hashlib.sha256("\n".join(o.type for o in stp).encode()).hexdigest()[:16]
     for _ in range(3):
         step(x, meta)
     times = []
@@ -65,6 +70,7 @@ def measure(kw, x, reps=20):
         _ = [o.numpy() for o in out[:1]]
         times.append(time.perf_counter() - t)
     return {"forward_ops": fwd_ops, "forward_backward_ops": step_ops,
+            "forward_op_types_sha": fwd_hash, "forward_backward_op_types_sha": step_hash,
             "step_ms_median": round(1e3 * float(np.median(times)), 2),
             "step_ms_iqr": [round(1e3 * float(np.percentile(times, q)), 2) for q in (25, 75)]}
 

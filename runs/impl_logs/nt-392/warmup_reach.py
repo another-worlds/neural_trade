@@ -6,14 +6,18 @@ runs/impl_logs/nt-392/warmup_tolerance.txt (be29c320). In short: 512 windows of 
 its default period, on the window alone and on the long stretch (its last L bars); tolerance 0.1 x the channel's
 long-history sd; reach = the first bar from which the window value stays within it to the window's end.
 
-Two modes:
-  --mode explore  today's values by the real family code (TF compute_reference, every family), and the candidate
-                  fills by a float64 numpy prototype of the families they touch (RSI, CCI, Bollinger, ADX, ATR, Keltner,
-                  MFI, OBV); the prototype's "off" is checked against the real code first.
-  --mode final    the real code with Config.INDICATOR_WARMUP off and fill (compute_reference(warmup=...)): the
-                  before / after table of the switch as built.
+Three modes:
+  --mode explore     today's values by the real family code (TF compute_reference, every family), and the candidate
+                     fills by a float64 numpy prototype of the families they touch (RSI, CCI, Bollinger, ADX, ATR,
+                     Keltner, MFI, OBV); the prototype's "off" is checked against the real code first.
+  --mode explore_np  the same design search without TensorFlow (the machine's gate admits two TensorFlow runs at a
+                     time for every agent, 2026-12-23): the prototype families alone, off and every variant, the long
+                     history by the prototype's "off"; the prototype is checked against the real code in --mode final.
+  --mode final       the real code with Config.INDICATOR_WARMUP off and fill (compute_reference(warmup=...)): the
+                     before / after table of the switch as built, and the prototype checked against it (its "off"
+                     against the real off, its chosen variant against the real fill).
 
-Usage: python warmup_reach.py <out.json> [--mode explore|final] [--n 512]
+Usage: python warmup_reach.py <out.json> [--mode explore|explore_np|final] [--n 512]
 """
 from __future__ import annotations
 
@@ -25,13 +29,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-import neural_trade  # noqa: F401  (CUDA DLLs, TF_DETERMINISTIC_OPS)
-import tensorflow as tf  # noqa: F401
-
+import neural_trade  # noqa: F401  (CUDA DLLs, TF_DETERMINISTIC_OPS; no TensorFlow import by itself)
 from neural_trade.core.config import Config
 from neural_trade.data.processor import split_arrays
 from neural_trade.data.scaling import WindowNormalizer, fit_target_scaler
-from neural_trade.indicators import Indicators, compute_reference, indicator_instances
 
 REPO = Path(__file__).resolve().parents[3]
 L, H, H_EXT = 60, 400, 64
@@ -67,6 +68,8 @@ def _series(x):
 
 def real_channels(x, warmup: str = "off"):
     """{family: [instance][channel] -> (window [n, L], long [n, L])} by the real family code."""
+    from neural_trade.indicators import Indicators, compute_reference, indicator_instances
+
     cfg = Config()
     out = {}
     for name, insts in indicator_instances(cfg).items():
@@ -235,6 +238,27 @@ def proto(name, s, periods, variant):
     raise KeyError(name)
 
 
+#: the prototype families' parameters and channels, as the registry declares them (the numpy mode reads no registry)
+PROTO_PARAMS = {"rsi": ("period",), "bb": ("period",), "cci": ("period",), "adx": ("period",), "atr": ("period",),
+                "keltner": ("period", "atr_period"), "mfi": ("period",), "obv": ("period",)}
+PROTO_CHANNELS = {"rsi": ("rsi",), "bb": ("bb_mean", "bb_upper", "bb_lower", "bb_percent"), "cci": ("cci",),
+                  "adx": ("plus_di", "minus_di", "adx"), "atr": ("atr",), "keltner": ("kelt_mid", "kelt_upper",
+                                                                                    "kelt_lower"),
+                  "mfi": ("mfi",), "obv": ("obv_osc",)}
+
+
+def proto_instances(cfg):
+    """{family: [periods mapping]} of the default configuration for the prototype families (indicator_instances'
+    rule, without importing the registry: RSI_PERIODS, BB_PERIODS, then INDICATOR_FAMILIES)."""
+    raw = {"rsi": list(cfg.RSI_PERIODS), "bb": list(cfg.BB_PERIODS)}
+    raw.update({k: list(v) for k, v in (cfg.INDICATOR_FAMILIES or {}).items()})
+    out = {}
+    for name, params in PROTO_PARAMS.items():
+        out[name] = [{k: float(v[k]) for k in params} if isinstance(v, dict) else {params[0]: float(v)}
+                     for v in raw.get(name, [])]
+    return out
+
+
 PROTO_VARIANTS = {"rsi": ("off", "fill"), "cci": ("off", "fill"), "bb": ("off", "fill"),
                   "adx": ("off", "fill_A", "fill_B", "fill_C", "fill_D", "fill_E"), "atr": ("off", "fill+"),
                   "keltner": ("off", "fill+"), "mfi": ("off", "fill+"), "obv": ("off", "mass")}
@@ -252,10 +276,43 @@ def summary(r):
     return {"median": float(np.median(r)), "p90": float(np.percentile(r, 90)), "censored": float(np.mean(r >= L))}
 
 
+def explore_np(x, meta, n):
+    """The design search by the prototype alone: off and every variant of the prototype families; the long-history
+    values are the prototype's off on the long stretch (checked against the real code in --mode final)."""
+    sw, sl = _series(x[:, -L:]), _series(x)
+    rows = {}
+    for name, insts in proto_instances(Config()).items():
+        for i, periods in enumerate(insts):
+            lng_all = proto(name, sl, periods, "off")
+            per_variant = {v: proto(name, sw, periods, v) for v in PROTO_VARIANTS[name]}
+            for k, ch in enumerate(PROTO_CHANNELS[name]):
+                key = f"{name}[{i}].{ch}"
+                lng = lng_all[k][:, -L:]
+                sd = float(lng.std())
+                row = {"family": name, "periods": periods, "sd_long": sd,
+                       "p99_abs_long": float(np.percentile(np.abs(lng), 99)), "bar1_max_abs": {},
+                       "bar1_median_abs_err": {}, "reach": {f"tol{tol:g}": {} for tol in TOLS}}
+                for variant, chans in per_variant.items():
+                    win = chans[k]
+                    row["bar1_max_abs"][variant] = float(np.abs(win[:, 1]).max())
+                    row["bar1_median_abs_err"][variant] = float(np.median(np.abs(win[:, 1] - lng[:, 1])))
+                    for tol in TOLS:
+                        row["reach"][f"tol{tol:g}"][variant] = summary(reach(win, lng, tol * sd))
+                rows[key] = row
+    return {"meta": {k: v for k, v in meta.items() if k != "ends"}, "n_windows": int(n), "L": L, "H": H,
+            "tolerances_x_sd": list(TOLS), "long_history_by": "prototype off (float64)", "rows": rows}
+
+
 def main(out_path, mode, n):
     t0 = time.time()
     x, meta = windows(n)
     print(f"windows {x.shape} target_scale {meta['target_scale']:.2f} vol_scale {meta['vol_scale']:.3f}", flush=True)
+    if mode == "explore_np":
+        out = explore_np(x, meta, n)
+        out["seconds"] = round(time.time() - t0, 1)
+        Path(out_path).write_text(json.dumps(out, indent=1), encoding="utf-8")
+        print(f"done in {out['seconds']} s -> {out_path}", flush=True)
+        return
     base = real_channels(x, "off")
     print(f"real 'off' channels in {time.time() - t0:.0f} s", flush=True)
     rows, sds = {}, {}
@@ -308,6 +365,8 @@ def main(out_path, mode, n):
                     for tol in TOLS:
                         rows[key]["reach"][f"tol{tol:g}"]["fill"] = summary(reach(win, lng, tol * sds[key]))
     # the masked burn-in's share of the window: each family's own M(1e-3) at the default periods
+    from neural_trade.indicators import Indicators
+
     for row in rows.values():
         fam = Indicators.get(row["family"])
         row["burnin_M_1e-3"] = {"no_shift": int(fam.m_eps(row["periods"], 1e-3, 0.0)),
@@ -320,7 +379,7 @@ def main(out_path, mode, n):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
-    ap.add_argument("--mode", default="explore", choices=("explore", "final"))
+    ap.add_argument("--mode", default="explore", choices=("explore", "explore_np", "final"))
     ap.add_argument("--n", type=int, default=512)
     a = ap.parse_args()
     main(a.out, a.mode, a.n)
