@@ -1,15 +1,11 @@
-"""Where does a training step of deep.py spend its time? python speed.py [deterministic 0|1]"""
-import os
-import sys
+"""How long does a training step of deep.py take, by arm? python speed.py"""
 import time
 
-DET = sys.argv[1] if len(sys.argv) > 1 else "0"
-import neural_trade  # noqa: E402,F401
-os.environ["TF_DETERMINISTIC_OPS"] = DET
-import numpy as np  # noqa: E402
-import deep  # noqa: E402
+import numpy as np
 
-tf = deep.start_tf(4500)
+import deep
+
+tf = deep.start_tf(6000)
 D = deep.Market(tf, "binance")
 D.tf_gather = lambda A, i: tf.gather(A, tf.constant(np.asarray(i, np.int64))).numpy()
 tr = D.anchors(D.m0, D.m0 + 300000)
@@ -18,7 +14,7 @@ atr = tf.constant(tr)
 rng = tf.random.Generator.from_seed(1)
 
 
-def bench(name, fn, k=30):
+def bench(name, fn, k=40):
     fn(tf.constant(2))
     t0 = time.time()
     fn(tf.constant(k))
@@ -27,43 +23,31 @@ def bench(name, fn, k=30):
 
 
 sink = tf.Variable(0.)
-
-
-@tf.function
-def sample(k):
-    for _ in tf.range(k):
-        a = tf.gather(atr, rng.uniform([deep.B], 0, len(tr), dtype=tf.int64))
-        sink.assign_add(tf.cast(tf.reduce_sum(a) % 7, tf.float32))
-
-
-bench("random anchors", sample)
-for arm, width in (("lin", 0), ("deep", 48), ("deep", 32)):
-    net = deep.Net(tf, "dir", arm, width=width or 48, seed=0, stats=st)
+for tower, arm, width, depth in (("dir", "lin", 64, 2), ("dir", "mix", 64, 2), ("dir", "mix", 48, 1), ("dir", "mix", 96, 3), ("dir", "sym", 64, 2), ("var", "mix", 64, 2)):
+    net = deep.Net(tf, tower, arm, width, depth, seed=0, stats=st)
 
     @tf.function
     def inputs(k):
         for _ in tf.range(k):
-            a = tf.gather(atr, rng.uniform([deep.B], 0, len(tr), dtype=tf.int64))
-            xs, ind, lv, ck = net.inputs(D, a)
-            sink.assign_add(tf.reduce_sum(ind) + sum(tf.reduce_sum(x) for x in xs))
+            x, ind, lv, ck = net.inputs(D, tf.gather(atr, rng.uniform([deep.B], 0, len(tr), dtype=tf.int64)))
+            sink.assign_add(tf.reduce_sum(ind) + (0. if x is None else tf.reduce_sum(x)))
 
     @tf.function
     def forward(k):
         for _ in tf.range(k):
-            a = tf.gather(atr, rng.uniform([deep.B], 0, len(tr), dtype=tf.int64))
-            sink.assign_add(tf.reduce_sum(net(D, a, True)))
+            sink.assign_add(tf.reduce_sum(net(D, tf.gather(atr, rng.uniform([deep.B], 0, len(tr), dtype=tf.int64)), True)))
 
-    opt = tf.keras.optimizers.Adam(1e-3)
-    opt._create_all_weights(net.vars)
+    m1 = tf.Variable(tf.zeros_like(net.w))
 
     @tf.function
     def step(k):
         for _ in tf.range(k):
-            a = tf.gather(atr, rng.uniform([deep.B], 0, len(tr), dtype=tf.int64))
             with tf.GradientTape() as tape:
-                s, n = net.loss(D, a, True)
+                s, n = net.loss(D, tf.gather(atr, rng.uniform([deep.B], 0, len(tr), dtype=tf.int64)), True)
                 loss = tf.reduce_sum(s / n)
-            opt.apply_gradients(zip(tape.gradient(loss, net.vars), net.vars))
+            m = m1.assign(.9 * m1 + .1 * tape.gradient(loss, net.w))
+            net.w.assign_sub(1e-3 * m)
 
     for nm, fn in (("inputs", inputs), ("forward", forward), ("full step", step)):
-        bench(f"{arm} {width} {nm}", fn)
+        bench(f"{tower} {arm} {width}x{depth} {nm}", fn)
+    print("   weights", sum(net.sizes), "loss finite", bool(np.isfinite(net.loss(D, atr[:4096])[0].numpy()).all()), flush=True)

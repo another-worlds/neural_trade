@@ -5,10 +5,9 @@ Two separate towers, each trained and stopped on its own proper loss:
   var   ln of the per-minute variance over the next h minutes; QLIKE against the realised variance
 Arms:
   lin   a linear layer on static features (dir: 19 indicators; var: 11 log variances and the clock)
-  deep  the same linear layer + a network whose last layer starts at zero: per scale (1, 5, 30 minutes, 60 steps each, so
-        1 h, 5 h and 30 h back) four convolutions that shorten the series 60 -> 30 -> 15 -> 8; the three summaries and the
-        static features meet in two dense layers
-  sym   (dir only) deep made odd: f(x) - f(mirror x), the mirror flips every signed input; no drift can be learned
+  mix   the same linear layer + a mixer network whose last layer starts at zero, on three scales (1, 5, 30 minutes, 60 steps
+        each, so 1 h, 5 h and 30 h back) cut into patches of 5 steps, and the static features
+  sym   (dir only) mix made odd: f(x) - f(mirror x), the mirror flips every signed input; no drift can be learned
 Weights: AdamW, warm-up and cosine, exponential average of the weights; the served weights are the average with the lowest
 validation loss (mean over h <= 20) on a block between training and test.
 
@@ -33,10 +32,11 @@ HW = np.array([1, 1, 1, .5, .25], np.float32)              # weights of the hori
 SIGN_S = np.array([-1, 1, 1, -1, 1, -1], np.float32)
 SIGN_IND = np.array([-1] * 17 + [1, 1], np.float32)
 DEADBAND = 5e-4
-B = 4096
+B = 4096                                                    # rows per evaluation batch
 
 
 def start_tf(mem_mb):
+    os.environ.setdefault("TF_DETERMINISTIC_OPS", "0")       # neural_trade would set it to 1; the seeds are fixed anyway
     import neural_trade  # noqa: F401  (puts the CUDA DLLs on PATH)
     import tensorflow as tf
     g = tf.config.list_physical_devices("GPU")
@@ -63,77 +63,93 @@ class Market:
 
 
 class Net:
-    """One tower. ``static`` / ``seq`` build the inputs on the GPU from anchor rows."""
+    """One tower; every weight sits in one vector (``self.w``), so an update costs a dozen kernels, not hundreds.
 
-    def __init__(self, tf, tower, arm, width=48, depth=4, dense=128, drop=0.1, seed=0, stats=None):
-        self.tf, self.tower, self.arm = tf, tower, arm
-        L = tf.keras.layers
-        tf.random.set_seed(seed)
+    lin   z = x W + b on the static features.
+    mix   lin + a mixer: every scale's 60 steps are cut into 12 patches of 5 and embedded (weights per scale), the static features
+          make one more token; ``depth`` blocks mix the 37 tokens, then the ``width`` channels; four learned poolings and a dense
+          layer lead to an output layer that starts at zero.
+    sym   (dir) mix made odd: f(x) - f(mirror x).
+    """
+
+    def __init__(self, tf, tower, arm, width=64, depth=2, dense=128, drop=0.1, seed=0, stats=None):
+        self.tf, self.tower, self.arm, self.width, self.depth, self.dense, self.drop = tf, tower, arm, width, depth, dense, drop
         self.stats = {k: tf.constant(v, tf.float32) for k, v in stats.items()}
-        n = len(H)
-        self.lin = L.Dense(n, kernel_initializer="zeros", use_bias=arm != "sym")
-        self.deep = None
+        self.seed, r = seed, np.random.default_rng(seed)
+        n, d, T, F = len(H), width, 37, 19 if tower == "dir" else 18
+        shapes, init, decay = [], [], []
+
+        def add(shape, scale=None, value=None):
+            fan = (shape[-2] + shape[-1]) / 2 if len(shape) > 1 else 1
+            v = np.full(shape, value, np.float32) if value is not None else (r.normal(0, (scale or 1.0) / math.sqrt(fan), shape)).astype(np.float32)
+            shapes.append(shape), init.append(v.ravel()), decay.append(np.full(v.size, float(len(shape) > 1), np.float32))
+
+        add((F, n), value=0.0), add((n,), value=0.0)                                    # the linear part
         if arm != "lin":
-            init = lambda i: tf.keras.initializers.GlorotUniform(seed=seed * 1000 + i)  # noqa: E731
-            q = [0]
+            add((3, 30, d)), add((1, 36, d), 0.05 * math.sqrt((36 + d) / 2)), add((37, d)), add((d,), value=0.0)
+            for _ in range(depth):
+                add((d,), value=1.0), add((T, 2 * T)), add((2 * T,), value=0.0), add((2 * T, T), 0.3)
+                add((d,), value=1.0), add((d, 2 * d)), add((2 * d,), value=0.0), add((2 * d, d), 0.3)
+            add((d,), value=1.0), add((T, 4)), add((4 * d, dense)), add((dense,), value=0.0), add((dense, n), value=0.0)
+        self.shapes, self.sizes = shapes, [int(np.prod(q)) for q in shapes]
+        self.w = tf.Variable(np.concatenate(init))
+        self.decay = tf.constant(np.concatenate(decay))
+        # the sequence channels: 0 return, 1 variance, 2 range, 3 place, 4 volume, 5 signed volume (see prep.py)
+        self.is_log = tf.constant(np.array([0, 1, 0, 0, 1, 0], bool))
+        self.lo, self.hi = tf.constant(np.array([-8, 0, 0, -2, 0, -6], np.float32)), tf.constant(np.array([8, 1e9, 12, 2, 1e9, 6], np.float32))
+        self.sc = tf.constant(np.array(SCALES, np.float32)[None, :])
+        k = np.arange(STEPS - 1, -1, -1)
+        self.back = [tf.constant((k * c)[None, :].astype(np.int64)) for c in SCALES]
 
-            def dn(u, **kw):
-                q[0] += 1
-                return L.Dense(u, kernel_initializer=init(q[0]), **kw)
-
-            def cv(stride, k):
-                q[0] += 1
-                return L.Conv1D(width, k, strides=stride, padding="same", activation="gelu", kernel_initializer=init(q[0]))
-
-            xs = [L.Input((STEPS, 6)) for _ in SCALES]
-            st = L.Input((37,))
-            outs = []
-            for x in xs:
-                h = dn(width)(x)
-                for stride, k in ((1, 5), (2, 5), (2, 3), (2, 3))[:depth]:
-                    h = cv(stride, k)(L.LayerNormalization(epsilon=1e-5)(h))
-                outs.append(L.Flatten()(L.LayerNormalization(epsilon=1e-5)(h)))
-            z = L.Concatenate()(outs + [st])
-            z = L.Dropout(drop, seed=seed)(dn(dense, activation="gelu")(z))
-            z = L.Dropout(drop, seed=seed + 1)(dn(dense // 2, activation="gelu")(z))
-            self.deep = tf.keras.Model(xs + [st], L.Dense(n, kernel_initializer="zeros", use_bias=arm != "sym")(z))
-        self.build()
-
-    def build(self):
-        self.lin.build((None, 19 if self.tower == "dir" else 18))
-        self.vars = list(self.lin.trainable_variables) + (list(self.deep.trainable_variables) if self.deep else [])
+    def norm(self, x, g):
+        tf = self.tf
+        x = x - tf.reduce_mean(x, -1, keepdims=True)
+        return x * tf.math.rsqrt(tf.reduce_mean(x * x, -1, keepdims=True) + 1e-5) * g
 
     def inputs(self, D, a):
         tf = self.tf
-        ref = tf.gather(D.ref, a)
-        s, v = ref[:, :1], ref[:, 1:]
         ind = tf.clip_by_value((tf.gather(D.ind, a) - self.stats["ind_m"]) / self.stats["ind_s"], -4., 4.)
         lv = tf.clip_by_value((tf.gather(D.lvar, a) - self.stats["lvar_m"]) / self.stats["lvar_s"], -5., 5.)
-        ck = tf.gather(D.clock, a)
-        xs = []
-        if self.deep is not None:
-            for sc in SCALES:
-                k = tf.range(STEPS - 1, -1, -1, dtype=tf.int64) * sc
-                x = tf.gather(D.s[sc], a[:, None] - k[None, :])
-                q = s * math.sqrt(sc)
-                xs.append(tf.stack([tf.clip_by_value(x[..., 0] / q, -8., 8.), tf.math.log(x[..., 1] / (s * s * sc) + .02),
-                                    tf.clip_by_value(x[..., 2] / q, 0., 12.), 2. * x[..., 3],
-                                    tf.math.log(x[..., 4] / (v * sc) + .02), tf.clip_by_value(x[..., 5] / (v * sc), -6., 6.)], -1))
-        return xs, ind, lv, ck
+        ck, x = tf.gather(D.clock, a), None
+        if self.arm != "lin":
+            ref = tf.gather(D.ref, a)
+            x = tf.stack([tf.gather(D.s[c], a[:, None] + (-k)) for c, k in zip(SCALES, self.back)], 1)           # [n, 3, 60, 6]
+            q, v = ref[:, :1] * tf.sqrt(self.sc), ref[:, 1:] * self.sc
+            x = x / tf.stack([q, q * q, q, tf.fill(tf.shape(q), 0.5), v, v], -1)[:, :, None, :]
+            x = tf.where(self.is_log, tf.math.log(tf.maximum(x, 0.) + .02), tf.clip_by_value(x, self.lo, self.hi))
+        return x, ind, lv, ck
+
+    def mixer(self, P, x, st, training):
+        tf, d, T = self.tf, self.width, 37
+        act = lambda z: z * tf.sigmoid(z)  # noqa: E731
+        drop = (lambda z: tf.nn.dropout(z, self.drop)) if training and self.drop else (lambda z: z)
+        x = tf.reshape(tf.transpose(x, [1, 0, 2, 3]), [3, -1, 30])                        # [scale, n * 12, 5 steps x 6]
+        x = tf.reshape(tf.transpose(tf.reshape(tf.matmul(x, next(P)), [3, -1, 12, d]), [1, 0, 2, 3]), [-1, 36, d]) + next(P)
+        x = tf.concat([x, (st @ next(P) + next(P))[:, None, :]], 1)
+        for _ in range(self.depth):
+            h = tf.reshape(tf.transpose(self.norm(x, next(P)), [0, 2, 1]), [-1, T])
+            h = act(h @ next(P) + next(P)) @ next(P)
+            x = x + tf.transpose(tf.reshape(h, [-1, d, T]), [0, 2, 1])
+            h = tf.reshape(self.norm(x, next(P)), [-1, d])
+            h = drop(act(h @ next(P) + next(P))) @ next(P)
+            x = x + tf.reshape(h, [-1, T, d])
+        h = tf.reshape(tf.transpose(self.norm(x, next(P)), [0, 2, 1]), [-1, T]) @ next(P)
+        h = drop(act(tf.reshape(h, [-1, 4 * d]) @ next(P) + next(P)))
+        return h @ next(P)
 
     def __call__(self, D, a, training=False):
         tf = self.tf
-        xs, ind, lv, ck = self.inputs(D, a)
+        W = [tf.reshape(p, q) for p, q in zip(tf.split(self.w, self.sizes), self.shapes)]
+        x, ind, lv, ck = self.inputs(D, a)
         if self.tower == "var":
-            z = self.lin(tf.concat([lv, ck], 1))
-            return z + self.deep(xs + [tf.concat([ind, lv, ck], 1)], training=training) if self.deep else z
+            z = tf.concat([lv, ck], 1) @ W[0] + W[1]
+            return z if x is None else z + self.mixer(iter(W[2:]), x, tf.concat([ind, lv, ck], 1), training)
         if self.arm == "sym":
-            odd = ind * (SIGN_IND < 0)
-            f = self.deep(xs + [tf.concat([ind, lv, ck], 1)], training=training)
-            g = self.deep([x * SIGN_S for x in xs] + [tf.concat([ind * SIGN_IND, lv, ck], 1)], training=training)
-            return self.lin(odd) + f - g
-        z = self.lin(ind)
-        return z + self.deep(xs + [tf.concat([ind, lv, ck], 1)], training=training) if self.deep else z
+            f = self.mixer(iter(W[2:]), x, tf.concat([ind, lv, ck], 1), training)
+            g = self.mixer(iter(W[2:]), x * SIGN_S, tf.concat([ind * SIGN_IND, lv, ck], 1), training)
+            return (ind * (SIGN_IND < 0)) @ W[0] + f - g
+        z = ind @ W[0] + W[1]
+        return z if x is None else z + self.mixer(iter(W[2:]), x, tf.concat([ind, lv, ck], 1), training)
 
     def loss(self, D, a, training=False):
         """[horizons] mean loss of the batch and the number of rows behind each."""
@@ -165,20 +181,18 @@ def train(tf, M, job, store):
     tr, va = D.anchors(*job["train"][1:]), V.anchors(*job["val"][1:], job.get("val_stride", 5))
     init = store[job["init"]] if job.get("init") else None
     st = init["stats"] if init else statistics(D, tr)
-    net = Net(tf, job["tower"], job["arm"], job.get("width", 48), job.get("depth", 4), job.get("dense", 128), job.get("drop", 0.1),
-              job["seed"], st)
+    net = Net(tf, job["tower"], job["arm"], job.get("width", 64), job.get("depth", 2), job.get("dense", 128), job.get("drop", 0.1), job["seed"], st)
     if init:
-        for v, w in zip(net.vars, init["weights"]):
-            v.assign(w)
+        net.w.assign(init["w"])
     elif job["tower"] == "var":
         t = D.tf_gather(D.futrv, tr[:: max(len(tr) // 50000, 1)]) * (1e6 / H) + 1e-3
-        net.lin.bias.assign(np.log(t.mean(0)).astype(np.float32))
-    steps = int(job["steps"])
+        w = net.w.numpy()
+        w[net.sizes[0]:net.sizes[0] + len(H)] = np.log(t.mean(0))
+        net.w.assign(w)
+    steps, batch = int(job["steps"]), int(job.get("batch", 2048))
     lr0, wd, dec = float(job["lr"]), float(job.get("wd", 0.02)), float(job.get("ema", 0.998))
-    opt = tf.keras.optimizers.Adam(1e-3, epsilon=1e-7)
-    opt._create_all_weights(net.vars)                      # before the graph is traced
-    ema = [tf.Variable(v, trainable=False) for v in net.vars]
-    it = tf.Variable(0., trainable=False)
+    m1, m2 = tf.Variable(tf.zeros_like(net.w), trainable=False), tf.Variable(tf.zeros_like(net.w), trainable=False)
+    ema, it = tf.Variable(net.w, trainable=False), tf.Variable(0., trainable=False)
     atr, ntr = tf.constant(tr), len(tr)
     rng = tf.random.Generator.from_seed(job["seed"] + 17)
     hw = tf.constant(HW / HW.sum())
@@ -187,22 +201,19 @@ def train(tf, M, job, store):
     @tf.function
     def run(k):
         for _ in tf.range(k):
-            a = tf.gather(atr, rng.uniform([B], 0, ntr, dtype=tf.int64))
+            a = tf.gather(atr, rng.uniform([batch], 0, ntr, dtype=tf.int64))
             with tf.GradientTape() as tape:
                 s, n = net.loss(D, a, True)
                 loss = tf.reduce_sum(hw * s / tf.maximum(n, 1.))
-            g, _ = tf.clip_by_global_norm(tape.gradient(loss, net.vars), 1.0)
-            p = it / steps
-            lr = lr0 * tf.minimum(1., (it + 1.) / warm) * (0.01 + 0.99 * 0.5 * (1. + tf.cos(math.pi * p)))
-            opt.learning_rate.assign(lr)
-            opt.apply_gradients(zip(g, net.vars))
-            for v in net.vars:
-                if len(v.shape) > 1:
-                    v.assign_sub(lr * wd * v)
-            it.assign_add(1.)
-            d = tf.minimum(dec, (1. + it) / (10. + it))
-            for e, v in zip(ema, net.vars):
-                e.assign(d * e + (1. - d) * v)
+            g = tape.gradient(loss, net.w)
+            g = g / tf.maximum(tf.sqrt(tf.reduce_sum(g * g)), 1.)
+            t = it.assign_add(1.)
+            lr = lr0 * tf.minimum(1., t / warm) * (0.01 + 0.99 * 0.5 * (1. + tf.cos(math.pi * (t - 1.) / steps)))
+            u, v = m1.assign(0.9 * m1 + 0.1 * g), m2.assign(0.999 * m2 + 0.001 * g * g)
+            u = u / (1. - tf.pow(0.9, t)) / (tf.sqrt(v / (1. - tf.pow(0.999, t))) + 1e-7)
+            w = net.w.assign_sub(lr * (u + wd * net.decay * net.w))
+            e = tf.minimum(dec, (1. + t) / (10. + t))
+            ema.assign(e * ema + (1. - e) * w)
 
     @tf.function
     def ev(a):
@@ -218,13 +229,12 @@ def train(tf, M, job, store):
         return s / np.maximum(n, 1)
 
     def swap():
-        for e, v in zip(ema, net.vars):
-            w = v.numpy()
-            v.assign(e)
-            e.assign(w)
+        w = net.w.numpy()
+        net.w.assign(ema)
+        ema.assign(w)
 
     first = val_loss()
-    best, keep, at, path = float(first[:3].mean()), [v.numpy() for v in net.vars], 0, [float(first[:3].mean())]
+    best, keep, at, path = float(first[:3].mean()), net.w.numpy(), 0, [float(first[:3].mean())]
     chunk = max(steps // int(job.get("evals", 25)), 10)
     done, bad = 0, 0
     while done < steps:
@@ -238,14 +248,13 @@ def train(tf, M, job, store):
         if not np.isfinite(cur):
             raise RuntimeError("the validation loss is not finite")
         if cur < best - 1e-7:
-            best, keep, at, bad = cur, [x.numpy() for x in net.vars], done, 0
+            best, keep, at, bad = cur, net.w.numpy(), done, 0
         else:
             bad += 1
         swap()
         if bad >= int(job.get("patience", 8)):
             break
-    for v, w in zip(net.vars, keep):
-        v.assign(w)
+    net.w.assign(keep)
 
     out = {}
     for name, (mk, m0, m1, stride) in job["tests"].items():
@@ -255,9 +264,9 @@ def train(tf, M, job, store):
         z = np.concatenate([fn(tf.constant(a[i:i + B])).numpy() for i in range(0, len(a), B)]) if len(a) else np.zeros((0, len(H)))
         out[name] = (T.minute[a], z.astype(np.float32))
     info = dict(key=job["key"], tower=job["tower"], arm=job["arm"], seed=job["seed"], n_train=int(ntr), n_val=len(va), steps=done, best_step=at,
-                best_val=best, first_val=path[0], val_path=[round(x, 6) for x in path], params=int(sum(np.prod(v.shape) for v in net.vars)),
+                best_val=best, first_val=path[0], val_path=[round(x, 6) for x in path], params=int(sum(net.sizes)),
                 seconds=round(time.time() - t0, 1))
-    return dict(weights=keep, stats=st), out, info
+    return dict(w=keep, stats=st), out, info
 
 
 def main(plan_file):
@@ -282,8 +291,7 @@ def main(plan_file):
     class Store(dict):
         def __missing__(self, k):
             with np.load(wdir / f"{k}.npz") as z:
-                self[k] = dict(weights=[z[f"w{i}"] for i in range(sum(q.startswith("w") for q in z.files))],
-                               stats={q[2:]: z[q] for q in z.files if q.startswith("s_")})
+                self[k] = dict(w=z["w"], stats={q[2:]: z[q] for q in z.files if q.startswith("s_")})
             return self[k]
 
     store = Store()
@@ -296,7 +304,7 @@ def main(plan_file):
         res, preds, info = train(tf, M, job, store)
         if job.get("keep"):
             store[job["key"]] = res
-            np.savez(wdir / f"{job['key']}.npz", **{f"w{i}": w for i, w in enumerate(res["weights"])}, **{f"s_{k}": v for k, v in res["stats"].items()})
+            np.savez(wdir / f"{job['key']}.npz", w=res["w"], **{f"s_{k}": v for k, v in res["stats"].items()})
         for name, (mi, z) in preds.items():
             np.savez(out / f"{job['key']}__{name}.npz", minute=mi, z=z)
         with open(log, "a", encoding="utf-8") as fh:

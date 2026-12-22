@@ -10,7 +10,6 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from sklearn.metrics import roc_auc_score
 
 HERE = Path(__file__).resolve().parent
 STORE = HERE.parents[1] / "scenarios" / "planted_indicator_v1"
@@ -71,12 +70,12 @@ def epochs(d):
     if not f.exists():
         return {}
     t = pd.read_csv(f)
-    cols = [c for c in t.columns if c.startswith("val_") and "auc" in c.lower()]
     st = json.load(open(d / "status.json", encoding="utf-8"))
     out = dict(epochs_run=len(t), weights_epoch=st.get("weights_epoch"), sec_per_step=st.get("sec_per_step"))
-    if cols:
-        a = t[cols].mean(axis=1)
-        out.update(val_auc_by_epoch=[round(float(x), 4) for x in a], best_epoch_by_val_auc=int(a.idxmax()) + 1)
+    for name, stem in (("val_dir_loss", "val_dir_loss_h"), ("val_bal_acc", "val_dir_bal_acc_h")):       # the log has no AUC (amendment 1)
+        cols = [c for c in t.columns if c.startswith(stem)]
+        if cols:
+            out[name] = [round(float(x), 5) for x in t[cols].mean(axis=1)]
     return out
 
 
