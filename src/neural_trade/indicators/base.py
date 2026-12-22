@@ -137,11 +137,12 @@ def ratio_slack(floor: Optional[float], statistic: tf.Tensor) -> Optional[tf.Ten
 # true range under ADX here (bar 0's has no previous close); CCI's mean deviation and Bollinger's variance read a
 # deviation from a mean that is seeded at bar 0, so their bar-0 input is 0 by construction; ADX's average of DX starts
 # from DX 0/0 = 0. Such a state S_t = sum_{k=1..t} a (1 - a)^(t-k) s_k holds only the observed mass
-# w_t = 1 - (1 - a)^t of its weight; on a long history the rest, (1 - a)^t, sits on the bars before the window.
+# w_t = 1 - (1 - a)^t of its weight; on a long history the rest, (1 - a)^t, sits on the bars before the window. ATR's
+# state starts from one observation instead, bar 0's range, which then carries the whole pre-window weight (1 - a)^t.
 #
 # Config.INDICATOR_WARMUP = "fill" fills that missing mass with the window's own causal estimate of the state:
 #
-# * a non-negative statistic (the mean deviation, the variance, the true range, the DX average) by its level,
+# * a non-negative statistic (the mean deviation, the variance, ADX's true range, the DX average) by its level,
 #   S'_t = S_t / w_t: the observed bars' weighted mean, exact in expectation when the statistic is stationary. It
 #   removes the start's missing mass: CCI at bar 1 is +-1/0.015 = +-66.7 for any move instead of +-1 / (0.015 a)
 #   (+-1366 at period 40), Bollinger's %B 0.5 +- 0.25 instead of 0.5 +- 1 / (4 sqrt(a));
@@ -149,15 +150,22 @@ def ratio_slack(floor: Optional[float], statistic: tf.Tensor) -> Optional[tf.Ten
 #   x' = (x - y) / 2 + (x + y) / (2 w_t), y' = (y - x) / 2 + (x + y) / (2 w_t): the pair's total is its level and its
 #   difference is kept. Its ratio is shrunk to the neutral value by the missing mass, RSI' = 50 + w_t (RSI - 50) and
 #   DX' = w_t DX, where the mass alone would cancel (RSI after one move is 0 or 100 by its sign; with the fill
-#   50 (1 +- a)). One-minute returns carry almost no sign memory, so the pre-window split is best guessed even.
+#   50 (1 +- a)). One-minute returns carry almost no sign memory, so the pre-window split is best guessed even;
+# * ATR's true-range EWMA, seeded at bar 0's range (which lacks the gap from the close before the window), by the
+#   level of bars 0..t (``warmup_seeded``): the seed's weight (1 - a)^t, standing for the whole pre-window history,
+#   becomes one observation's, a (1 - a)^t, and the total is divided by the weight observed. At bar 1 ATR is
+#   ((1 - a) TR_0 + TR_1) / (2 - a) instead of (1 - a) TR_0 + a TR_1.
 #
-# Bar 0 is left as it is (w_0 = 0: no observation, every state there is 0 or its seed). The states that start from an
-# observation keep it: a price level's EWMA (MA, MACD's legs, the means of Bollinger, Keltner and CCI, VWAP) starts at
-# the window's first price, which is the best in-window guess of the average before a random walk's window; OBV's
-# oscillator and MACD's line are signed flows whose fill is their neutral 0, which their start already is. The
-# measurement behind this choice is runs/impl_logs/nt-392/ (warmup_reach.*). The fill is causal (bar t reads bars <= t),
-# bounded (S / w_t is a weighted mean of observed values) and differentiable in the period; it composes with the floors
-# above: the filled states move by at most the 2 eps0 per state that the ratio floor's bound assumes.
+# Bar 0 is left as it is (w_0 = 0: no observation, every state there is 0 or its seed). The other states that start
+# from an observation keep it: a price level's EWMA (MA, MACD's legs, the means of Bollinger, Keltner and CCI, VWAP)
+# starts at the window's first price, which is the best in-window guess of the average before a random walk's window;
+# OBV's oscillator and MACD's line are signed flows whose fill is their neutral 0, which their start already is.
+# Three candidates were measured and left out, because no channel's median reach fell and some rose: Keltner's ATR
+# filled like ATR's, MFI's money flows given the volume's level split evenly, and OBV's oscillator divided by its
+# mass. The measurement behind these choices is runs/impl_logs/nt-392/ (warmup_tolerance.txt, its rule fixed first;
+# warmup_reach_*). The fill is causal (bar t reads bars <= t), bounded (each filled state is a weighted mean of
+# observed values) and differentiable in the period; it composes with the floors above: the filled states move by at
+# most the 2 eps0 per state that the ratio floor's bound assumes.
 WARMUP_MODES = ("off", "fill")
 
 
@@ -196,6 +204,45 @@ def warmup_pair(x: tf.Tensor, y: tf.Tensor, mass: tf.Tensor) -> Tuple[tf.Tensor,
     level = (x + y) / mass
     half = (x - y) / 2.0
     return half + level / 2.0, level / 2.0 - half
+
+
+def seeded_mass(alpha, like: tf.Tensor) -> Tuple[tf.Tensor, tf.Tensor]:
+    """``(c_t, m_t) = (a (1 - a)^t, 1 - (1 - a)^(t + 1))``: the EWMA weight of bar 0 counted as one observation and the
+    weight of bars ``0..t`` together, both set to 1 at bar 0, each shaped as :func:`observed_mass` (NT-392; ``alpha``
+    clamped the same way). The weights of :func:`warmup_seeded`."""
+    import neural_trade.utils.math as mh
+
+    a = tf.clip_by_value(tf.cast(alpha, tf.float32), mh._EWMA_ALPHA_CLAMP, 1.0 - mh._EWMA_ALPHA_CLAMP)
+    a = tf.reshape(a, [-1, 1])
+    n = like.shape[1] if like.shape[1] is not None else tf.shape(like)[1]
+    t = tf.range(n, dtype=tf.float32)[None, :]
+    log_q = tf.math.log1p(-a)
+    c = a * tf.exp(t * log_q)
+    m = -tf.math.expm1((t + 1.0) * log_q)
+    one = tf.ones_like(m[:, :1])
+    return tf.concat([one, c[:, 1:]], axis=1), tf.concat([one, m[:, 1:]], axis=1)
+
+
+def warmup_seeded_mass(cache: dict, alphas: Mapping[str, tf.Tensor], param: str,
+                       like: tf.Tensor) -> Tuple[tf.Tensor, tf.Tensor]:
+    """One instance's :func:`seeded_mass` for its parameter ``param``, computed once and kept in the instance's
+    ``cache``, as :func:`warmup_mass`."""
+    key = f"warmup_seeded_{param}"
+    if key not in cache:
+        cache[key] = seeded_mass(alphas[param], like)
+    return cache[key]
+
+
+def warmup_seeded(moves: tf.Tensor, seed: tf.Tensor, weights: Tuple[tf.Tensor, tf.Tensor]) -> tf.Tensor:
+    """A state that starts from its bar-0 observation ``seed`` (``[B, 1]``) filled by the level of bars ``0..t``:
+    ``(Z_t + c_t seed) / m_t`` (NT-392; ``weights = (c, m)`` from :func:`seeded_mass`), ``moves`` = ``Z`` being the
+    EWMA of the same series with bar 0 set to 0. In the seeded EWMA ``S_t = Z_t + (1 - a)^t seed`` the seed stands for
+    the whole history before the window; here it weighs as one observation, ``a (1 - a)^t``, and the total is
+    divided by the weight observed, so the value is the observed values' weighted mean, which is
+    ``(S_t - (1 - a)^(t + 1) seed) / m_t`` without that form's cancellation at a small ``a``. Bar 0 is the seed
+    exactly (``Z_0 = 0``, ``c_0 = m_0 = 1``)."""
+    c, m = weights
+    return (moves + c * seed) / m
 
 
 # ------------------------------------------------------------------ declared channel scale (NT-136)

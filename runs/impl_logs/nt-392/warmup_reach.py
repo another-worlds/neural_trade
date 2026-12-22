@@ -263,6 +263,36 @@ PROTO_VARIANTS = {"rsi": ("off", "fill"), "cci": ("off", "fill"), "bb": ("off", 
                   "adx": ("off", "fill_A", "fill_B", "fill_C", "fill_D", "fill_E"), "atr": ("off", "fill+"),
                   "keltner": ("off", "fill+"), "mfi": ("off", "fill+"), "obv": ("off", "mass")}
 
+#: the variant the switch was built from, per prototype family (the choice from warmup_reach_explore_np.json under the
+#: rule of warmup_tolerance.txt); "off": measured and left alone
+CHOSEN = {"rsi": "fill", "bb": "fill", "cci": "fill", "adx": "fill_B", "atr": "fill+",
+          "keltner": "off", "mfi": "off", "obv": "off"}
+
+
+def proto_check(x, base, fill):
+    """max |prototype - real code| / the channel's long-history sd, per channel: the prototype's off against the real
+    off (window and long history), its chosen variant against the real fill (window). The prototype is float64, the
+    real code float32."""
+    sw, sl = _series(x[:, -L:]), _series(x)
+    check = {}
+    for name, variant in CHOSEN.items():
+        fam, insts, per_off = base[name]
+        per_fill = fill[name][2]
+        assert tuple(c.name for c in fam.channels) == PROTO_CHANNELS[name], name
+        for i, inst in enumerate(insts):
+            periods = fam.parse_instance(inst)
+            p_off_w, p_off_l = proto(name, sw, periods, "off"), proto(name, sl, periods, "off")
+            p_fill_w = proto(name, sw, periods, variant)
+            for k, ch in enumerate(fam.channels):
+                win_off, lng_off = per_off[i][k]
+                sd = max(float(lng_off.std()), 1e-12)
+                check[f"{name}[{i}].{ch.name}"] = {
+                    "variant": variant,
+                    "off_window": float(np.abs(p_off_w[k] - win_off).max()) / sd,
+                    "off_long": float(np.abs(p_off_l[k][:, -L:] - lng_off).max()) / sd,
+                    "fill_window": float(np.abs(p_fill_w[k] - per_fill[i][k][0]).max()) / sd}
+    return check
+
 
 # ------------------------------------------------------------------------------------------------ reach
 def reach(win, lng, tol):
@@ -327,6 +357,7 @@ def main(out_path, mode, n):
                 rows[key] = {"family": name, "periods": periods, "sd_long": sd,
                              "p99_abs_long": float(np.percentile(np.abs(lng), 99)),
                              "bar1_max_abs": {"off": float(np.abs(win[:, 1]).max())},
+                             "bar1_median_abs_err": {"off": float(np.median(np.abs(win[:, 1] - lng[:, 1])))},
                              "reach": {f"tol{tol:g}": {"off": summary(reach(win, lng, tol * sd))} for tol in TOLS}}
     out = {"meta": {k: v for k, v in meta.items() if k != "ends"}, "n_windows": int(n), "L": L, "H": H,
            "tolerances_x_sd": list(TOLS), "rows": rows}
@@ -362,8 +393,12 @@ def main(out_path, mode, n):
                     win, _ = per[i][k]
                     lng = base[name][2][i][k][1]          # the long history is the reference either way
                     rows[key]["bar1_max_abs"]["fill"] = float(np.abs(win[:, 1]).max())
+                    rows[key]["bar1_median_abs_err"]["fill"] = float(np.median(np.abs(win[:, 1] - lng[:, 1])))
+                    rows[key]["unchanged_by_fill"] = bool(np.array_equal(win, base[name][2][i][k][0]))
                     for tol in TOLS:
                         rows[key]["reach"][f"tol{tol:g}"]["fill"] = summary(reach(win, lng, tol * sds[key]))
+        out["prototype_check"] = proto_check(x, base, fill)
+        out["prototype_chosen"] = CHOSEN
     # the masked burn-in's share of the window: each family's own M(1e-3) at the default periods
     from neural_trade.indicators import Indicators
 

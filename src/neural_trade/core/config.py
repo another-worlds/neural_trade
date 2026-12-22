@@ -718,14 +718,15 @@ class Config:
     # NT-392, NT-394, NT-136: the indicator channels' numerics, three switches beside the ratio floor (default off)
     INDICATOR_WARMUP: str = _f("off", "indicators", "the warm-up of the indicator states that start every window from "
                                "an artificial 0 (RSI's gains and losses, ADX/DMI's directional moves, true range and DX "
-                               "average, CCI's mean deviation, Bollinger's variance; NT-392). 'off' (default) is "
-                               "today's graph; 'fill' fills each such state's missing pre-window mass (1 - alpha)^t "
-                               "with the window's own level, so CCI after one move reads +-66.7 instead of "
-                               "+-1/(0.015 alpha) (+-1366 at period 40), %B 0.5 +- 0.25 instead of "
-                               "0.5 +- 1/(4 sqrt(alpha)), and RSI and DX shrink toward their neutral values by "
-                               "1 - (1 - alpha)^t. The measured reach per channel is in runs/impl_logs/nt-392/. "
-                               "Adopting it needs a paired A/B (D-025)", unit="name", choices=("off", "fill"),
-                               ignore_case=True)
+                               "average, CCI's mean deviation, Bollinger's variance) or from bar 0 alone (ATR's true "
+                               "range; NT-392). 'off' (default) is today's graph; 'fill' fills each such state's "
+                               "missing pre-window mass (1 - alpha)^t with the window's own level, so CCI after one "
+                               "move reads +-66.7 instead of +-1/(0.015 alpha) (+-1366 at period 40), %B 0.5 +- 0.25 "
+                               "instead of 0.5 +- 1/(4 sqrt(alpha)), RSI and DX shrink toward their neutral values by "
+                               "1 - (1 - alpha)^t, and ATR weighs bar 0's range as one bar. Keltner's ATR, MFI and OBV "
+                               "were measured and are left alone (no reach fell). The measured reach per channel is "
+                               "in runs/impl_logs/nt-392/. Adopting it needs a paired A/B (D-025)", unit="name",
+                               choices=("off", "fill"), ignore_case=True)
     INDICATOR_VOLUME_FLOOR: float = _f(0.0, "indicators", "floor F_v under the volume EWMA that MFI and VWAP divide "
                                        "by, in the model input's volume units (the training block's mean one-bar "
                                        "volume; NT-394). 0 (default) is off: today's graph, where only an absolute "

@@ -1,5 +1,5 @@
-"""NT-392: the warm-up fill of the indicator states that start every window from an artificial 0
-(``Config.INDICATOR_WARMUP``).
+"""NT-392: the warm-up fill of the indicator states that start every window from an artificial 0, or from bar 0
+alone (``Config.INDICATOR_WARMUP``).
 
 The defect: an EWMA state S_t = sum_{k<=t} a (1 - a)^(t-k) s_k that starts from 0 holds only the observed mass
 w_t = 1 - (1 - a)^t of its weight; on a long history the rest sits on the bars before the window. RSI's gains and
@@ -7,10 +7,12 @@ losses and ADX/DMI's directional moves are zero-padded at bar 0 (a one-bar move 
 mean deviation and Bollinger's variance read a deviation from a mean seeded at bar 0 (0 there), and ADX's DX average
 starts from DX 0. So a scale state is too small at the start (CCI after one move is +-1 / (0.015 a), +-1366 at period
 40; %B is 0.5 +- 1 / (4 sqrt(a))), and a ratio of two such states has too little data (RSI after one move is 0 or 100).
+ATR's EWMA starts from bar 0's range, which then weighs (1 - a)^t, as if it were the whole pre-window history.
 
 ``fill`` fills the missing mass with the window's own level: a scale state by S / w_t, a signed pair by its level
-split evenly (``indicators/base.py``, "warm-up fill"). The measurement that chose the families and the design:
-runs/impl_logs/nt-392/ (warmup_tolerance.txt first, then warmup_reach.*).
+split evenly, ATR by the level of bars 0..t with bar 0 weighed as one bar (``indicators/base.py``, "warm-up fill").
+The measurement that chose the families and the design: runs/impl_logs/nt-392/ (warmup_tolerance.txt first, then
+warmup_reach.*).
 """
 from __future__ import annotations
 
@@ -23,13 +25,14 @@ import tensorflow as tf
 from neural_trade.core.config import STORED_CONFIG_FILL, Config
 from neural_trade.core.exceptions import InvalidConfigurationError
 from neural_trade.indicators import FamilyContext, Indicators, compute_reference, num_learnable_logits
-from neural_trade.indicators.base import observed_mass, warmup_level, warmup_pair
+from neural_trade.indicators.base import observed_mass, seeded_mass, warmup_level, warmup_pair, warmup_seeded
 from neural_trade.models.layers import LearnableIndicators
 from tests.pre_d073 import PRE_D073
 
 L = 60
-#: the families whose states the fill touches (the others start from an observation: their channels are unchanged)
-FILLED = ("rsi", "bb", "cci", "adx")
+#: the families whose states the fill touches (the others start from an observation and keep it, or were measured and
+#: left alone: their channels are unchanged)
+FILLED = ("rsi", "bb", "cci", "adx", "atr")
 
 
 def _alpha(period):
@@ -61,10 +64,10 @@ def _ref(family, w, period, **kw):
 @pytest.mark.parametrize("d", [0.3, -0.3])
 def test_bar_one_after_a_planted_move_off_and_with_the_fill(period, d):
     """Criterion 2's planted window: after one known move, bar 1 reads the closed forms below. Off (the defect,
-    pinned): CCI +-1 / (0.015 a), %B 0.5 +- 1 / (4 sqrt(a)), RSI 0 or 100. Fill: CCI +-1 / 0.015, %B 0.5 +- 0.25 (the
-    move's own deviation is the filled spread), RSI 50 (1 +- a), DX and ADX a x DX_raw (shrunk to 0 by the missing
-    mass), the DI lines 100 ((u + d) / 2 + a (u - d) / 2) / TR_1 with the true range of bar 1 alone. Bar 0 is
-    unchanged."""
+    pinned): CCI +-1 / (0.015 a), %B 0.5 +- 1 / (4 sqrt(a)), RSI 0 or 100, ATR (1 - a) TR_0 + a TR_1. Fill: CCI
+    +-1 / 0.015, %B 0.5 +- 0.25 (the move's own deviation is the filled spread), RSI 50 (1 +- a), DX and ADX a x DX_raw
+    (shrunk to 0 by the missing mass), the DI lines 100 ((u + d) / 2 + a (u - d) / 2) / TR_1 with the true range of
+    bar 1 alone, ATR ((1 - a) TR_0 + TR_1) / (2 - a). Bar 0 is unchanged."""
     a = _alpha(period)
     w = _planted(d)
     s = np.sign(d)
@@ -91,15 +94,21 @@ def test_bar_one_after_a_planted_move_off_and_with_the_fill(period, d):
     assert pdi[1] == pytest.approx(100.0 * ((u + dn) / 2.0 + a * (u - dn) / 2.0) / tr1, rel=1e-4)
     assert ndi[1] == pytest.approx(100.0 * ((u + dn) / 2.0 - a * (u - dn) / 2.0) / tr1, rel=1e-4)
     assert adx[1] == pytest.approx(a * 100.0 * abs(u - dn) / (u + dn), rel=1e-4)
-    # bar 0 has no observation: every channel keeps today's value there
+    # ATR: bar 0's range (0.2 here) and bar 1's true range
+    tr0 = max(h[0] - lo[0], abs(h[0] - c[0]), abs(lo[0] - c[0]))
+    assert tr0 == pytest.approx(0.2, rel=1e-5)
+    assert off["atr"][0][1] == pytest.approx((1.0 - a) * tr0 + a * tr1, rel=1e-5)
+    assert on["atr"][0][1] == pytest.approx(((1.0 - a) * tr0 + tr1) / (2.0 - a), rel=1e-5)
+    # bar 0: every channel keeps today's value there
     for f in FILLED:
         for x_off, x_on in zip(off[f], on[f]):
             assert x_on[0] == x_off[0], (f, x_on[0], x_off[0])
 
 
 def test_the_fill_leaves_the_states_that_start_from_an_observation_alone():
-    """MA, MACD, ATR, Keltner, OBV, VWAP, MFI and the soft-extremum families start from an observed value (a price
-    level, a signed flow at its neutral 0, a range or rolling window): the fill does not touch them, bit for bit."""
+    """MA, MACD, VWAP and the soft-extremum families start from an observed value (a price level, a rolling window)
+    and keep it; Keltner's ATR, MFI and OBV were measured and left alone (no reach fell): the fill does not touch
+    them, bit for bit."""
     w = _planted()
     for name in Indicators.list_names():
         if name in FILLED:
@@ -135,6 +144,48 @@ def test_the_observed_mass_and_the_two_fills():
     # the matrix EWMA's clamp: a period so long that alpha rounds below 1e-6 still gives a finite, positive mass
     tiny = observed_mass(tf.constant(1e-9), tf.zeros([1, 60])).numpy()[0]
     assert np.isfinite(tiny).all() and (tiny > 0).all()
+
+
+def test_the_seeded_fill_is_the_weighted_mean_of_the_observed_values():
+    """ATR's fill: bar 0 weighs a (1 - a)^t (one observation) instead of (1 - a)^t, and the total is divided by
+    m_t = 1 - (1 - a)^(t + 1); from the EWMA of the series with bar 0 zeroed, so no term cancels. It equals the
+    seeded EWMA's form (S_t - (1 - a)^(t + 1) x_0) / m_t, lies between the observed values' min and max, keeps bar 0
+    exactly, and moves by at most max |dx| when the values move by dx."""
+    a = 0.25
+    t = np.arange(8)
+    c, m = (v.numpy()[0] for v in seeded_mass(tf.constant(a), tf.zeros([1, 8])))
+    np.testing.assert_allclose(c, [1.0] + [a * (1 - a) ** k for k in t[1:]], rtol=1e-6)
+    np.testing.assert_allclose(m, [1.0] + [1 - (1 - a) ** (k + 1) for k in t[1:]], rtol=1e-6)
+    rng = np.random.default_rng(6)
+    x = rng.uniform(0.1, 2.0, (5, 8))
+
+    def ewma(v):
+        out = np.empty_like(v)
+        out[:, 0] = v[:, 0]
+        for k in range(1, v.shape[1]):
+            out[:, k] = a * v[:, k] + (1 - a) * out[:, k - 1]
+        return out
+
+    weights = seeded_mass(tf.constant(a), tf.zeros([1, 8]))
+
+    def fill(v):
+        z = v.copy()
+        z[:, 0] = 0.0
+        return warmup_seeded(tf.constant(ewma(z), tf.float32), tf.constant(v[:, :1], tf.float32), weights).numpy()
+
+    got = fill(x)
+    seeded = ewma(x)
+    m_formula = 1 - (1 - a) ** (t + 1)
+    want = (seeded - (1 - a) ** (t + 1) * x[:, :1]) / m_formula
+    np.testing.assert_allclose(got, want, rtol=1e-5)
+    np.testing.assert_array_equal(got[:, 0], x[:, 0].astype(np.float32))
+    run_min, run_max = np.minimum.accumulate(x, axis=1), np.maximum.accumulate(x, axis=1)
+    assert (got >= run_min - 1e-6).all() and (got <= run_max + 1e-6).all()
+    dx = rng.uniform(-1e-3, 1e-3, x.shape)
+    assert np.abs(fill(x + dx) - got).max() <= 1e-3 + 1e-6
+    # a period at the matrix EWMA's clamp: finite, and bar t's value still a mean of the observed values
+    tiny_c, tiny_m = (v.numpy()[0] for v in seeded_mass(tf.constant(1e-9), tf.zeros([1, 60])))
+    assert np.isfinite(tiny_c).all() and np.isfinite(tiny_m).all() and (tiny_m > 0).all()
 
 
 def test_the_pair_fill_is_the_long_history_level_in_expectation_for_independent_moves():

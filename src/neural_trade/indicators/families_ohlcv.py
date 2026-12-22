@@ -31,8 +31,9 @@ MFI and VWAP divide by the volume EWMA, which price moves never bring near 0, so
 no price-unit floor; a stretch without volume does, and ``Config.INDICATOR_VOLUME_FLOOR`` floors
 that EWMA in volume units (NT-394, ``FamilyContext.volume_floor``; "volume floor" in base).
 The warm-up fill (NT-392, ``Config.INDICATOR_WARMUP``, ``FamilyContext.warmup_fill``; "warm-up
-fill" in base) touches the states that start from an artificial 0: CCI's mean deviation and
-ADX's directional moves, true range and DX average.
+fill" in base) touches the states that start from an artificial 0 (CCI's mean deviation; ADX's
+directional moves, true range and DX average) and ATR's true range, which starts from bar 0's
+range alone. Keltner's ATR, MFI and OBV were measured and are left alone.
 
 Each family declares its M(eps) (D-037): the bars after which the output's dependence on
 the state at the start is below eps, at the maximal slowing per-window shift. The
@@ -61,6 +62,8 @@ from .base import (
     warmup_level,
     warmup_mass,
     warmup_pair,
+    warmup_seeded,
+    warmup_seeded_mass,
 )
 from .registry import Indicators
 
@@ -100,6 +103,12 @@ class ATRFamily(IndicatorFamily):
     The true range max(high - low, |high - prev close|, |low - prev close|) is exact
     (differentiable in the inputs almost everywhere, and the learnable period never enters
     it); only the smoothing is learnable.
+
+    The EWMA starts at bar 0's range, high - low (no close before the window), which then
+    weighs (1 - a)^t, as if it were the whole history before the window. Under the warm-up
+    fill (NT-392) it weighs as one observation and the total is divided by the weight
+    observed (``warmup_seeded``): the EWMA reads the true range over bars 1..t and bar 0's
+    range is added back, so no term cancels at a small alpha. Bar 0 is unchanged.
     """
 
     name = "atr"
@@ -109,10 +118,14 @@ class ATRFamily(IndicatorFamily):
     draw = "panel"
 
     def stage1(self, ctx: FamilyContext, alphas, cache) -> Stage:
-        return {"atr": (ctx.true_range, alphas["period"])}
+        tr = ctx.true_range_moves if ctx.warmup_fill else ctx.true_range
+        return {"atr": (tr, alphas["period"])}
 
     def outputs(self, ctx, alphas, s1, s2, cache) -> List[tf.Tensor]:
-        return [s1["atr"]]
+        atr = s1["atr"]
+        if ctx.warmup_fill:   # NT-392: bar 0's range weighs as one observation, the total by the weight observed
+            atr = warmup_seeded(atr, ctx.true_range[:, :1], warmup_seeded_mass(cache, alphas, "period", atr))
+        return [atr]
 
     def m_eps(self, periods, eps=1e-3, logit_shift=-0.5) -> int:
         return m_single_ewma(periods["period"], eps, logit_shift)
