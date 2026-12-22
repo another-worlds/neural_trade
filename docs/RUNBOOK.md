@@ -103,6 +103,11 @@ this machine that takes memory. It imports only the standard library and answers
   - our heavy Python processes, outside the GPU cells and the suite, hold under 9 GB;
   - the commit charge, plus what recent starts and running cells will still take, stays below the kind's line:
     55 GB for tests and cells, 62 GB for tests while a cell runs, 35 GB for a suite;
+  - a running `golden_run.py` counts 16 GB from its start, its children included, so a second golden run waits
+    before the first one's census exists (2026-12-23, 03:01: two golden runs 14 s apart took 28 GB and C: fell to
+    5.0 GB; the root cause is NT-440). A run that knows its own size says so: `start --needs 16`, or
+    `hold --kind train --needs 16 -- neural-trade scenario run ...`, which reserves the size until the run's process
+    tree holds it;
   - C: has 12 GB free;
   - a reading that fails counts as busy.
   - The decision runs under an OS lock, so processes that ask at once get one GO between them. The night of
