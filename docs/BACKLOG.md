@@ -376,7 +376,7 @@ changes).
 | [NT-344](#nt-344) | P3 | bug | implementer | todo | rv_gauss gives sigma 1e-12 on a bar with zero trailing variance |
 | [NT-345](#nt-345) | P2 | bug | implementer | done | A resumed screen mixes rows with and without the variance context under one stale record |
 | [NT-346](#nt-346) | P3 | test | implementer | todo | The probe-value test compares against a Windows fixture: compute the old probe in the test instead |
-| [NT-347](#nt-347) | P2 | bug | lead | in-progress | The hub's live defects found by its critique (recs 7 and 8, and the question ages) |
+| [NT-347](#nt-347) | P2 | bug | lead | done | The hub's live defects found by its critique (recs 7 and 8, and the question ages) |
 | [NT-348](#nt-348) | P2 | test infrastructure | implementer | todo | CI's `unit` job takes 40-53 minutes, against about 18 in OPERATING_MODEL: the 30-minute clause trips on every push |
 | [NT-349](#nt-349) | P1 | feature | implementer | done | The hub's data model (phase P0): standard schemas, one generator from repository files, tolerances, the roles registry |
 | [NT-350](#nt-350) | P1 | feature | implementer | done | The new hub page (phase P1): the owner's desk, the task relay, decisions, goals and milestones, health and resources, and the team with role holders |
@@ -5693,7 +5693,10 @@ changes).
 
 **The hub's live defects found by its critique (recs 7 and 8, and the question ages)**
 
-- **status:** in-progress (2026-12-23, the lead; the defects come first in both (a) and (b) of question H, and none is a
+- **status:** done (done (2026-12-23 2026-12-23 01:50, the lead; lead-verified, as the item asks): `check_page.py`
+  passes every check on the rebuilt page at 1440 and 390 px (`runs/impl_logs/nt-347/check_page.log`). It first failed
+  on a title the lead had just added, which was too long for a chart label; the title was shortened.).
+  Earlier: in-progress (2026-12-23, the lead; the defects come first in both (a) and (b) of question H, and none is a
   design choice). Where each point stands:
   - **Done now:** (2) every module ARCH names exists, with a test; (4) the HAR row shows the interval,
     -0.0124 [-0.0277, +0.0028]; (7) `sheet_sync.py` records the build a payload was made from, `verify` and
@@ -7696,7 +7699,8 @@ changes).
 
 **The hub's experiment cards: follow-ups from NT-389's QA (P3)**
 
-- **status:** todo (filed 2026-12-05 by the lead, from `qa` on NT-389; QA: `qa`, an owner-visible page)
+- **status:** todo, point 6 done (2026-12-23 01:50, the lead: `tests/test_hub_cards.py` reads the card list from the study
+  folders; 79 hub tests pass). (Filed 2026-12-05 by the lead, from `qa` on NT-389; QA: `qa`, an owner-visible page)
 - **priority / type / role:** P3 / polish / implementer
 - **area:** `docs/hub/cards.py`, `docs/hub/template.html`, `docs/presentation/text_budget.py`, tests
 - **why and acceptance, per point** (QA of NT-389, `D:/Разобрать/nt/nt_qa/nt389/`):
@@ -7824,7 +7828,8 @@ changes).
 
 - **status:** done (2026-12-06: qa-deep PASS on 3e32e262; merged 0111806c, with the lead's errata in 9df0d59c; the
   lead's fast suite on 251409be: 4364 passed, 1 skipped, ruff clean; CI green on 251409be, run 47560464633). Its hub card
-  waits: `results.json` lacks the buy-and-hold rows that a card needs (STATUS "Next"). Was: (2026-12-06 about 00:22)
+  is in place since 2026-12-23 01:50 (the lead): `make_card.py` copies the two rows it shows from `results.json`, which already
+  held the buy-and-hold numbers inside each arm; no number was recomputed. Was: (2026-12-06 about 00:22)
   **qa-deep PASS on 3e32e262** on all 8 criteria (211k tokens, about 8 minutes; `D:/Разобрать/nt/nt_qa/nt408_qa_scratch/`).
   - QA recomputed every number from the run files: the d_L table, the guards, E_naive and E_cv, the power (0.0298 and
     0.0393 by the noncentral t), all 30 served epochs, the material line, and the GPU budget. It also re-verified the
