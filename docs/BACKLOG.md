@@ -52,10 +52,10 @@ changes).
 | [NT-017](#nt-017) | P3 | owner-decision | owner | todo | Owner decision: licence |
 | [NT-018](#nt-018) | P3 | feature | implementer | todo | Notebook package UX: explorer window slider with presets, widget-state policy, stable saved outputs |
 | [NT-019](#nt-019) | P3 | polish | implementer | todo | Training-record figures polish (training_dashboard.py, indicator_evolution.py) |
-| [NT-020](#nt-020) | P3 | polish | implementer | todo | Head-analytics figures polish at notebook widths (analytics_direction/delta/confidence, analytics_tables) |
-| [NT-021](#nt-021) | P3 | polish | implementer | todo | Trading figures polish (trading_dashboard.py, trade_analytics.py) |
-| [NT-022](#nt-022) | P3 | polish | implementer | todo | Run-comparison and calibration-explorer figures polish (comparison.py, calibration_plots.py) |
-| [NT-023](#nt-023) | P3 | polish | implementer | todo | Theme: one reference dash, a strategy palette, legend fixes (theme.py) |
+| [NT-020](#nt-020) | P3 | polish | implementer | in-progress | Head-analytics figures polish at notebook widths (analytics_direction/delta/confidence, analytics_tables) |
+| [NT-021](#nt-021) | P3 | polish | implementer | in-progress | Trading figures polish (trading_dashboard.py, trade_analytics.py) |
+| [NT-022](#nt-022) | P3 | polish | implementer | in-progress | Run-comparison and calibration-explorer figures polish (comparison.py, calibration_plots.py) |
+| [NT-023](#nt-023) | P3 | polish | implementer | in-progress | Theme: one reference dash, a strategy palette, legend fixes (theme.py) |
 | [NT-024](#nt-024) | P1 | infra | implementer | dropped | Multi-seed gate runs and judge: gate_run.py --seed and no silent overwrite; check_gates.py judges named runs averaged over seeds |
 | [NT-025](#nt-025) | P1 | infra | implementer | done | check.py enforces the 5 MB per-notebook limit of D-013 |
 | [NT-026](#nt-026) | P1 | infra | implementer | done | Experiment engine: one scenario and sweep spec, a resumable runner, one run store with an index, one scorer |
@@ -160,10 +160,10 @@ changes).
 | [NT-125](#nt-125) | P1 | bug | implementer | done | The learned-period ceiling follows LOOKBACK on every override path; default.yaml stops pinning 60 |
 | [NT-126](#nt-126) | P1 | bug | implementer | in-progress | vac_overflow: a reachable target and an autodiff gradient whose sign matches finite differences |
 | [NT-127](#nt-127) | P1 | bug | implementer | in-progress | DM cells of the report: a HAC bandwidth that holds up under persistent volatility regimes |
-| [NT-128](#nt-128) | P2 | infra | implementer | todo | A training-free scoring golden tier (report, backtest, null, temperatures, betas) in CI |
+| [NT-128](#nt-128) | P2 | infra | implementer | in-progress | A training-free scoring golden tier (report, backtest, null, temperatures, betas) in CI |
 | [NT-129](#nt-129) | P2 | test-gap | implementer | todo | Pin the scorer's numbers: performance metrics, backtest engine rules, report variance block |
 | [NT-130](#nt-130) | P2 | test-gap | implementer | in-progress | Pin the served numbers: calibration pipeline, extended-trend features, purge gap for window_step > 1 |
-| [NT-131](#nt-131) | P2 | infra | implementer | todo | A fast TF-free health tier: tf marker from fixtures, TF-free read_metrics, data pin, a TF-free CI job |
+| [NT-131](#nt-131) | P2 | infra | implementer | in-progress | A fast TF-free health tier: tf marker from fixtures, TF-free read_metrics, data pin, a TF-free CI job |
 | [NT-132](#nt-132) | P2 | infra | implementer | in-progress | check_coverage fails on a missing gated package and gates every package |
 | [NT-133](#nt-133) | P2 | bug | implementer | todo | Plugins load in the shared startup of training and serving |
 | [NT-134](#nt-134) | P2 | bug | implementer | todo | Loss-weight calibration samples the whole training block, not its oldest windows |
@@ -473,6 +473,7 @@ changes).
 | [NT-441](#nt-441) | P2 | bug | implementer-maths | in-progress | The comparator ignores a scenario's supersede record: a verdict and the leaderboard can read different cells |
 | [NT-450](#nt-450) | P2 | research | experimenter-maths | in-progress | The direction skip reads scale-free indicators computed inside the input window |
 | [NT-442](#nt-442) | P3 | bug | implementer | todo | A resume counts a stored cell as done although the fold blocks have moved since it ran |
+| [NT-443](#nt-443) | P2 | bug | implementer | in-progress | The variance figure with missing or extreme values: an exceedance axis of 17 decades, trailing lines that vanish, readouts that are not measurements |
 
 ## Items
 
@@ -648,6 +649,10 @@ changes).
 - **area:** src/neural_trade/evaluation/report.py (direction_block, variance_block, confidence_gap, gauss_direction at beta = 0), src/neural_trade/experiments/compare.py (_flat), src/neural_trade/visualization/comparison.py
 - **why:** (1) eval_report_test.json stores no intervals (no *_ci keys), so runs_comparison_figure falls back to N/steps analytic intervals, which a verifier measured as about 1.6-1.75x wider than a block bootstrap. CRPSS has no interval at all. (2) At beta = 0 the JSON keeps gauss_direction auc 0.5 and pred_up_rate 0, and compare._flat reads gauss_direction rather than gauss_direction_raw. A run comparison of gauss_direction/auc therefore shows a constant as a measured 0.5 with an interval. comparison.py flags only delta metrics with '0 (β=0)'. (3) report.confidence_gap builds [n_boot, n] index arrays (report.py:199-211), about 1 GB at a month of 1-minute bars.
 - **acceptance:** (1) direction_block stores auc_ci and mcc_ci, and variance_block stores coverage90_ci and crpss_ci, each as [lo, hi] from the moving-block bootstrap (BLOCK = 80). runs_comparison_figure draws them (test). (2) At beta = 0, gauss_direction metrics are null in the JSON, compare._flat exposes gauss_direction_raw, and the comparison figure shows n/a with the reason (test). (3) confidence_gap gives the same gaps and CIs as the current code on a fixed seed with O(n_boot x n / block) memory, for example by reusing analytics_confidence._boot_plan / _resample_sums (test).
+(2026-12-23, from QA of NT-139) `variance_block` (`evaluation/report.py`) counts a missing interval bound as a miss:
+on a frame with 1,200 of 2,000 finite bounds it reports a coverage of 0.537, while the variance figure, which counts
+the finite ones, shows 0.895. The two must use one rule: count the finite samples, and report how many were missing. A
+report whose bounds are all finite must not change (a stored run's report compared byte for byte).
 - **source:** integration_todo.md misc (report.py block-bootstrap CIs, finding 16), confidence (confidence_gap memory), direction (auc_ci); fix2_results.json report_tables requests (gauss_direction at beta = 0)
 
 ### NT-015
@@ -713,7 +718,8 @@ changes).
 
 **Head-analytics figures polish at notebook widths (analytics_direction/delta/confidence, analytics_tables)**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 04:17, the lead, D-088: figures batch NT-020 + NT-443, `implementer`, branch
+  `nt-020` from the merged head; QA: `qa`).
 - **note (2026-10-06, PR #15 review sweep, re-checked on f9b60eb):** Widen (4): the confidence and coherence subtitles always say 'calibrated P(up)' (analytics_confidence.py:554, :859; use `calibration_applied`, analytics_direction.py:114); the delta and variance figures ignore `frame.meta['delta_raw']` (analytics_delta.py:320-321, analytics_variance.py:201), not only `analytics_tables._raw_or` (:107-108). One resolver for all.
 - **priority / type / role:** P3 / polish / implementer
 - **area:** src/neural_trade/visualization/analytics_direction.py, analytics_delta.py, analytics_confidence.py, analytics_tables.py, evaluation/frame.py (optional times)
@@ -725,7 +731,8 @@ changes).
 
 **Trading figures polish (trading_dashboard.py, trade_analytics.py)**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 04:17, the lead, D-088: figures batch NT-023 + NT-021 + NT-022, `implementer`,
+  branch `nt-023` from the merged head; QA: `qa`).
 - **priority / type / role:** P3 / polish / implementer
 - **area:** src/neural_trade/visualization/trading_dashboard.py, src/neural_trade/visualization/trade_analytics.py
 - **why:** Verifier leftovers, confirmed in the current code. The long-view P(up) band key is about 60 characters (trading_dashboard.py:455-456), which pushes the legend left and cuts 'decided short' at 1000 px. TP/stop text labels overlap each other and the markers when trades cluster (lines 384-399), and there is no collision rule. The P(up) panel does not say whether the values are calibrated. The entry hover has no TP1 (_levels_text, lines 139-142), although liberal and enhanced store info['tp1_offset']. 'avg confidence' is not named as mean exp(-var_h / var_scale) (line 485). The trade-analytics 'sign right' readout has no chance CI (line 524). The cumulative 'gross' line uses the reference-line dash (line 364). A single-trade figure draws an empty cumulative panel (mode='lines'). The comparison titles run together at 900 px (line 656).
@@ -736,7 +743,8 @@ changes).
 
 **Run-comparison and calibration-explorer figures polish (comparison.py, calibration_plots.py)**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 04:17, the lead, D-088: figures batch NT-023 + NT-021 + NT-022, `implementer`,
+  branch `nt-023` from the merged head; QA: `qa`).
 - **priority / type / role:** P3 / polish / implementer
 - **area:** src/neural_trade/visualization/comparison.py, src/neural_trade/visualization/calibration_plots.py
 - **why:** Verifier leftovers, confirmed in the current code. With long run labels (the 12 VAC_OVERFLOW ablation runs), the panel sub-headings overlap at 900-990 px. In the no-report fallback, MIN_HALF_SPAN (AUC 0.03, MCC 0.05; comparison.py:53) is about half of one run's 95% interval, so noise fills the axis. The non-horizon legend entry is named 'value' (line 493), and headings read 'dashed: no skill 0' (line 436), including on empty panels. coverage_over_time_figure draws no line at the saved pipeline's target when it differs from the refit's.
@@ -747,7 +755,8 @@ changes).
 
 **Theme: one reference dash, a strategy palette, legend fixes (theme.py)**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 04:17, the lead, D-088: figures batch NT-023 + NT-021 + NT-022, `implementer`,
+  branch `nt-023` from the merged head; QA: `qa`).
 - **priority / type / role:** P3 / polish / implementer
 - **area:** src/neural_trade/visualization/theme.py and the modules that define their own dash / strategy colours (analytics_confidence.py, analytics_direction.py, analytics_variance.py, calibration_plots.py, comparison.py, trade_analytics.py)
 - **why:** (1) The reference-line dash has drifted: '6px,4px' in analytics_confidence.py:42 and trade_analytics.py:44, '5px,4px' in analytics_direction.py:55, analytics_variance.py:69 and calibration_plots.py:30, '6px,3px' in comparison.py:621. (2) trade_analytics._STRATEGY_COLORS = OTHER_SERIES[1, 3, 0] (line 38): pink (the same as the 'costs' line), violet (= LONG_COLOR) and amber (= SHORT_COLOR). OTHER_SERIES[0] == DOWN_COLOR and OTHER_SERIES[3] == UP_COLOR (theme.py:40-46). (3) panel_legend uses title side='left', whose width plotly.js ignores when it wraps keys, so the last keys are cut at 1000-1100 px (theme.py:169). (4) empty_panels does not treat a panel whose traces hold only non-finite y as empty.
@@ -2176,7 +2185,8 @@ changes).
 
 **A training-free scoring golden tier (report, backtest, null, temperatures, betas) in CI**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 04:17, the lead, D-088: the light test tiers NT-131 + NT-128, `implementer`,
+  branch `nt-131` on top of nt-055 7e7ef945; QA: `qa`).
 - **priority / type / role:** P2 / infra / implementer
 - **area:** scripts/golden_run.py, tests/fixtures/, .github/workflows/ci.yml
 - **depends on:** NT-122
@@ -2212,7 +2222,8 @@ changes).
 
 **A fast TF-free health tier: tf marker from fixtures, TF-free read_metrics, data pin, a TF-free CI job**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 04:17, the lead, D-088: the light test tiers NT-131 + NT-128, `implementer`,
+  branch `nt-131` on top of nt-055 7e7ef945; QA: `qa`).
 - **priority / type / role:** P2 / infra / implementer
 - **area:** tests/conftest.py, src/neural_trade/telemetry/epoch_logger.py, tests/test_data_integrity.py (new), .github/workflows/ci.yml, docs/RUNBOOK.md
 - **depends on:** none
@@ -2316,7 +2327,11 @@ changes).
 
 **The variance figure crashes when a conformal interval covers every sample**
 
-- **status:** in-progress (2026-12-23 02:49: implemented with NT-213, the same defect (`implementer`, Opus 5.5 medium;
+- **status:** in-progress (2026-12-23 04:17: QA PASS on 22e998da (`qa`, Opus 5.5 medium, 241,524 tokens, 80 min; 14
+  degenerate frames, 30 ordinary figures byte-identical, 8 of 13 mutants caught, 3 of the 5 survivors equivalent or
+  cosmetic; report `D:/Разобрать/nt/nt_scratch_1223/qa139/QA_REPORT.md`); merged as ef18b6a7, waiting for CI on the
+  merged head. Findings: NT-443, NT-014).
+  Earlier: in-progress (2026-12-23 02:49: implemented with NT-213, the same defect (`implementer`, Opus 5.5 medium;
   `nt-139` 22e998da; CI on request green, run 51173951075); figures on ordinary data are byte-identical. QA: `qa`,
   running).
   Earlier: in-progress (2026-12-23 01:52, D-088): `implementer` on `nt-139` from 8a447157,
@@ -3288,7 +3303,11 @@ changes).
 
 **`model_analytics.variance_analytics` raises ZeroDivisionError on some configurations (also on the base commit)**
 
-- **status:** in-progress (2026-12-23 02:49: the same division as NT-139 (1), implemented there; QA running).
+- **status:** in-progress (2026-12-23 04:17: QA PASS on 22e998da (`qa`, Opus 5.5 medium, 241,524 tokens, 80 min; 14
+  degenerate frames, 30 ordinary figures byte-identical, 8 of 13 mutants caught, 3 of the 5 survivors equivalent or
+  cosmetic; report `D:/Разобрать/nt/nt_scratch_1223/qa139/QA_REPORT.md`); merged as ef18b6a7, waiting for CI on the
+  merged head. Findings: NT-443, NT-014).
+  Earlier: in-progress (2026-12-23 02:49: the same division as NT-139 (1), implemented there; QA running).
   Earlier: in-progress (2026-12-23 01:52, D-088): `implementer` on `nt-139` from 8a447157,
   with NT-139.
 - **priority / type / role:** P2 / bug / implementer
@@ -9132,3 +9151,43 @@ the notebook review rounds (see [STATUS.md](STATUS.md) and `git log`).
   3. Each new run records its purge gap where the blocks are recorded. No stored cell of any other configuration
      changes its status (test on the stored scenarios), and no run id or hash changes.
 - **source:** NT-193's implementer report, round 2 (2026-12-23).
+
+### NT-443
+
+**The variance figure with missing or extreme values: an exceedance axis of 17 decades, trailing lines that vanish, readouts that are not measurements**
+
+- **status:** in-progress (2026-12-23 04:17, the lead, D-088: figures batch NT-020 + NT-443, `implementer`, branch
+  `nt-020` from the merged head; QA: `qa`). Was: todo (filed 2026-12-23 by the lead, from QA of NT-139 and NT-213)
+- **priority / type / role:** P2 / bug / implementer; QA: `qa` (axes and numbers of an owner-visible figure)
+- **area:** `src/neural_trade/visualization/analytics_variance.py` (row 3's limits at `tail_lo`, rows 4 and 5),
+  `visualization/analytics_common.py` (`_rolling_mean`), `visualization/analytics_direction.py` (the ROC hover, the
+  AUC interval), `tests/test_viz_variance.py`, `tests/test_viz_analytics_all.py`
+- **depends on:** NT-139 (merged)
+- **why:** QA's report and its frames: `D:/Разобрать/nt/nt_scratch_1223/qa139/` (`QA_REPORT.md`, `degen.py`, `eq.py`).
+  - (a) When some level k has no exceedance, the lower Wilson bound is a rounding residue of about 1e-17 and passes
+    the `v > 0` filter. Row 3's log axis then spans 17 decades, shows the single tick "1×" and flattens the curve. The
+    base had it too. Frames: constant sigma, partly or wholly missing intervals, zero widths, every move inside the
+    deadband.
+  - (b) With missing bounds scattered through a block, every trailing window holds a NaN, and `np.convolve` turns the
+    whole conformal coverage and width lines into NaN: they vanish. The row 5 title and the hover of row 3's miss
+    marker do not say that they count finite samples only.
+  - (c) With a zero sigma the title prints "std z 50425368539601.43", a product of the 1e-12 clamp.
+  - (d) The ROC hover reads "up when the score ≥ NaN" at the first point, on ordinary frames too. At 7 samples the AUC
+    interval prints as -0.38 to 1.55.
+  - (e) No test holds a frame with intervals on some horizons only, and none looks at the trailing lines when bounds
+    are missing: two of QA's mutants survive (`has_iv_shared`, `nan_is_miss_rolling`).
+  - (f) For 1 to 7 samples the "too few samples" note stands in the subtitle only; row 1's panels draw their curves
+    without it.
+- **acceptance:**
+  1. Row 3's axis limits ignore a bound that no exceedance supports. On QA's frames the axis shows at least two ticks
+     and the curve is readable (render looked at); a test checks the range.
+  2. The trailing lines average the finite samples of each window and break only where a window has too few of them
+     (the rule stated in the code); every readout that skips missing bounds says so. Both surviving mutants are
+     caught.
+  3. A standardised readout whose sigma sits at the clamp prints n/a and names the reason.
+  4. The first ROC point's hover names no threshold, and a printed AUC interval stays within [0, 1].
+  5. Row 1 carries the "too few samples" note in its panels.
+  6. On ordinary frames the five analytics figures are byte-identical to the base, apart from (4)'s hover (hash
+     comparison on a stored run, as QA's `eq.py` does).
+- **source:** QA of NT-139 and NT-213 (2026-12-23), findings A, B, D, E and the test gaps; the implementer's note (f).
+  Finding C (the report counts a missing bound as a miss) is in NT-014.
