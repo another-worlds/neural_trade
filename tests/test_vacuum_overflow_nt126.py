@@ -93,8 +93,8 @@ def test_the_default_is_todays_overflow_head_and_the_switch_reads_the_projection
 
 def test_signal_energy_head_is_q_and_live_at_inference_where_the_overflow_is_zero(paths):
     """The head of the switch is q = mean_d h^2 of the projection, the same at training=False; today's head is 0
-    there on every window (the noise layer passes h through and mean_d h^2 < 1 = E_max), so the term had nothing to
-    act on in the census's and the probe's ``training=False`` forwards."""
+    there on every window (the noise layer passes h through and mean_d h^2 < 1 = E_max), so in the NT-037 probe's
+    ``training=False`` forward today's term is a constant with no gradient, and the switch's term is live."""
     rng = np.random.default_rng(1)
     x = tf.constant(np.cumsum(rng.normal(0.0, 0.25, size=(64, 60)), axis=1).astype(np.float32))
     for form, sp in paths.items():
@@ -131,7 +131,7 @@ def test_switch_on_autodiff_and_a_finite_difference_agree_for_h_tanh_a_z(paths, 
         assert g == pytest.approx(fd, rel=2e-2, abs=1e-4), (seed, g, fd)
 
 
-@pytest.mark.parametrize("a", (2.0, 4.0))
+@pytest.mark.parametrize("a", (1.0, 2.0, 4.0))
 def test_switch_off_still_shows_todays_sign_error(paths, a):
     """Today's form, kept as the default: autodiff says more signal lowers the term, a finite difference with the
     same noise draw says it raises it (the noise level, under stop_gradient, falls as the signal grows)."""
