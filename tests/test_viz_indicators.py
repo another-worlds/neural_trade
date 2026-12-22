@@ -1156,8 +1156,9 @@ def test_the_view_draws_the_models_own_channels_on_real_windows_nt403(tf, repo_r
     layer on the window as the model receives it. On real windows of the bundled CSV, under both window normalisers
     and with the ratio floor off and on (binding), in three steps:
 
-    1. the input: the window the view gives its layer is the one the model's layer reads, within two float32 ulps of
-       the window's largest value (window_sigma: u is computed on one window, not on the batch);
+    1. the input: the window the view gives its layer is the one the model's layer reads, within four float32 ulps
+       of the window's largest value (window_sigma: u is computed on one window, not on the batch, so u, 1/u and
+       each product x/u may each round apart);
     2. the same input: every channel the view computes, mapped into the panel's units with the model's price unit
        (scale; window_sigma: scale x u) and volume unit, is the model's layer output on that input with the window's
        meta_adjust, within float32 rounding (:data:`_F32_REL` of :func:`_ref`);
@@ -1191,7 +1192,7 @@ def test_the_view_draws_the_models_own_channels_on_real_windows_nt403(tf, repo_r
         P, last, vol = float(norm.scale) * u[k], float(Xm[k, -1, ci]), float(norm.vol_scale)
         x_view, units = model_input(Xm[k], cfg, normalizer=norm)
         ulps = float(np.abs(x_view - x_model[k]).max()) / float(np.spacing(np.abs(x_model[k]).max()))
-        assert ulps <= 2.0, (kind, floor, k, ulps)                                                   # step 1
+        assert ulps <= 4.0, (kind, floor, k, ulps)                                                   # step 1
         assert units.price == pytest.approx(P, rel=1e-6) and units.volume == vol
         same = layer([tf.constant(x_view[None]), tf.constant(meta[k:k + 1])]).numpy()[0]
         same_q = same if k == quiet else same_q
