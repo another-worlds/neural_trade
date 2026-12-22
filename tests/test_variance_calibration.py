@@ -8,7 +8,8 @@
 * every reader sees the one number: the frame (report, stored predictions, strategies), the bundle's ``var_scale``,
   the interval scale and ``Predictor`` (served == offline). The end-to-end runs at the end train a tiny network.
 
-The tests marked by name ``tf`` import the evaluation and serving layers (TensorFlow); the rest are pure numpy."""
+The tests that take the ``tf`` fixture import the evaluation and serving layers (TensorFlow) and skip without it; the
+rest are pure numpy."""
 from __future__ import annotations
 
 import json
@@ -209,7 +210,7 @@ def test_scale_needs_pred_scale():
 
 # ---------------------------------------------------------------------- 'har'
 @pytest.mark.parametrize("steps", [(10, 20), (10, 15, 20), (5, 10, 15, 20)])
-def test_har_is_the_reports_har_forecast_on_the_same_bars(steps):
+def test_har_is_the_reports_har_forecast_on_the_same_bars(steps, tf):
     """The served variance (and the 'har' interval scale) equals the evaluation report's ``har`` baseline, bit for
     bit, on the test block and on the calibration block, for N = 2, 3 and 4 horizons."""
     from neural_trade.evaluation.baselines import BaselineSet, attach_reference_context
@@ -293,7 +294,7 @@ def _result(pipe, raw_cal, raw_test, steps=(10, 15, 20)):
 
 
 @pytest.mark.parametrize("mode", ["none", "scale", "har"])
-def test_the_frame_the_stored_predictions_the_strategies_and_the_bundle_read_the_served_variance(mode, tmp_path):
+def test_the_frame_the_stored_predictions_the_strategies_and_the_bundle_read_the_served_variance(mode, tf, tmp_path):
     from neural_trade.evaluation.frame import PredictionFrame
     from neural_trade.strategy.signals import var_scale_from
     from neural_trade.training.artifacts import _served_cal_predictions, _var_scale
@@ -350,7 +351,7 @@ def _stub_predictor(monkeypatch, pipe, steps=(10, 15, 20)):
 
 @pytest.mark.parametrize("mode,conformal", [("scale", "sigma"), ("har", "har"), ("har", "realized_vol"),
                                             ("none", "har")])
-def test_predictor_serves_what_the_pipeline_serves_offline(mode, conformal, monkeypatch):
+def test_predictor_serves_what_the_pipeline_serves_offline(mode, conformal, tf, monkeypatch):
     pipe, _raw_cal, raw_test = _fit(mode, conformal=conformal)
     pr, state = _stub_predictor(monkeypatch, pipe)
     state["raw"] = raw_test
@@ -380,7 +381,7 @@ def test_predictor_serves_what_the_pipeline_serves_offline(mode, conformal, monk
             pr.predict_last(CLOSE[:6000])
 
 
-def test_predictor_frame_paths_serve_only_windows_with_the_history(monkeypatch):
+def test_predictor_frame_paths_serve_only_windows_with_the_history(tf, monkeypatch):
     """predict_windows_frame / predict_frame build the HAR context from the frame, drop the windows without 1440
     bars of history (counted in the log) and serve the rest exactly as the pipeline does offline on those bars;
     a frame with no such window is refused by name."""
