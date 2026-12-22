@@ -51,6 +51,23 @@ def pnl(p, r, cost=10e-4):
     return p * r - cost * np.abs(np.diff(p, prepend=0.0))
 
 
+def account(p, o, cost=10e-4):
+    """The same net returns for an account that really holds coins: it trades at the open of t+1 only when the target ``p[t]`` changes,
+    and pays for the difference to its drifted weight. ``pnl`` puts the position back to its fraction at every bar for free."""
+    n, x, w = len(o), np.zeros(len(o)), 0.0
+    i = np.flatnonzero(np.diff(p, prepend=0.0) != 0)
+    i = i[i < n - 2]
+    for a, b in zip(i, np.append(i[1:], n - 2)):
+        q, fee = float(p[a]), cost * abs(float(p[a]) - w)
+        w = 0.0
+        if q > 0:
+            v = 1.0 + q * (o[a + 2:b + 2] / o[a + 1] - 1.0)           # the account after the bars a .. b-1, 1 at the trade
+            x[a:b] = v / np.concatenate([[1.0], v[:-1]]) - 1.0
+            w = q * o[b + 1] / o[a + 1] / v[-1]
+        x[a] = (1.0 + x[a]) * (1.0 - fee) - 1.0
+    return x
+
+
 def stats(x, p=None):
     """Annual figures of the bar returns ``x``."""
     eq = np.cumprod(1.0 + x)

@@ -5,7 +5,7 @@ import sys
 
 import numpy as np
 
-from ladder import evaluate, ladder, stats
+from ladder import episodes, evaluate, ladder, stats
 from run import HERE, market, thresholds
 
 sys.path.insert(0, str(HERE.parent / "slow_money_s1"))
@@ -22,12 +22,12 @@ for name, p in P.items():
     # episodes: from the first signal to the end of the hold; their net profit in percent of the capital
     on = p > 0
     start = np.flatnonzero(on & ~np.concatenate([[False], on[:-1]]))
-    ep = np.array([x[a:b].sum() for a, b in zip(start, np.concatenate([start[1:], [len(x)]]))])
+    ep = episodes(x, start)
     yr = B["year"][start]
     day = B["day"][start]
     # one unit per calendar week, so that a long crash counts once; signs flipped at random under "no edge before costs"
     g = evaluate(B, p, 0.0)[0]
-    eg = np.array([g[a:b].sum() for a, b in zip(start, np.concatenate([start[1:], [len(x)]]))])
+    eg = episodes(g, start)
     wk = np.bincount(day // 7, eg)
     wk = wk[wk != 0]
     cost = eg.sum() - ep.sum()
@@ -51,7 +51,7 @@ sh = lambda d: d.mean() / d.std() * math.sqrt(365.25)  # noqa: E731
 w = dy >= 2019
 for core in ("buy and hold", "hold @0.4", "manual search, best 5"):
     c = z[core].astype(float)
-    dc = np.bincount((E["b"] * 15 - B["m"][0]) // 1440, engine.pnl(c, E["r"]), minlength=len(dy))[: len(dy)]
+    dc = np.expm1(np.bincount((E["b"] * 15 - B["m"][0]) // 1440, np.log1p(engine.account(c, E["open"])), minlength=len(dy))[: len(dy)])
     i = np.searchsorted(E["b"], (B["m"] + 1) // 15 - 1, side="right") - 1                # the newest closed 15-minute bar
     free = 1.0 - np.where(i >= 0, c[np.maximum(i, 0)], 0.0)
     do = evaluate(B, P["2 + 4 h"] * free)[1]

@@ -7,11 +7,15 @@ the close, filled at the next open, 10 bps of the traded value per side, long on
 """
 import json
 import math
+import sys
 
 import numpy as np
 from scipy.ndimage import maximum_filter1d
 
 from run import HERE, market, thresholds
+
+sys.path.insert(0, str(HERE.parent / "slow_money_s1"))
+from engine import account  # noqa: E402
 
 VARIANTS = {"4 h": ((240,), 240), "2 + 4 h": ((120, 240), 240), "1 + 2 + 4 h": ((60, 120, 240), 240), "4 h, held 1 h": ((240,), 60)}
 
@@ -29,12 +33,15 @@ def ladder(M, TH, Ls, H):
 
 
 def evaluate(M, p, cost=10e-4):
-    o = M["o"]
-    r = np.zeros(len(o))
-    r[:-2] = o[2:] / o[1:-1] - 1.0
-    x = p * r - cost * np.abs(np.diff(p, prepend=0.0))
-    d = np.bincount(M["day"], x)
-    return x, d
+    """Net returns by minute and by day of an account that holds the coins between two changes of the position. (Until 04:20 this summed minute
+    returns, which adds about half the realised variance; the independent check found it: REPORT.md, "Corrections".)"""
+    x = account(p, M["o"], cost)
+    return x, np.expm1(np.bincount(M["day"], np.log1p(x)))
+
+
+def episodes(x, start):
+    """The compounded return of every episode: from its first minute to the next one's."""
+    return np.expm1(np.add.reduceat(np.log1p(x), start))
 
 
 def stats(d):

@@ -42,6 +42,7 @@
    "up": 8,
    "n": 9,
    "break_even_zero": 0.03156511420507658,
+   "break_even_effect": null,
    "verdict": "lead"
   },
   "lin_frozen-logit": {
@@ -51,6 +52,7 @@
    "up": 8,
    "n": 9,
    "break_even_zero": 0.0017408401032198558,
+   "break_even_effect": null,
    "verdict": "lead"
   },
   "lin-lin_frozen": {
@@ -60,7 +62,8 @@
    "up": 6,
    "n": 9,
    "break_even_zero": null,
-   "verdict": "undecided"
+   "break_even_effect": null,
+   "verdict": "fails"
   },
   "prod-lin": {
    "diff": 0.0009529464824607111,
@@ -69,7 +72,8 @@
    "up": 5,
    "n": 9,
    "break_even_zero": null,
-   "verdict": "undecided"
+   "break_even_effect": null,
+   "verdict": "fails"
   },
   "rv-net": {
    "diff": 0.01728023174230981,
@@ -78,6 +82,7 @@
    "up": 9,
    "n": 9,
    "break_even_zero": 0.27718019329247034,
+   "break_even_effect": null,
    "verdict": "lead"
   },
   "rv-har_cal": {
@@ -87,7 +92,133 @@
    "up": 6,
    "n": 9,
    "break_even_zero": null,
-   "verdict": "undecided"
+   "break_even_effect": null,
+   "verdict": "fails"
+  },
+  "y-rv": {
+   "diff": -0.0007277035322589646,
+   "lo": -0.0013354877202599817,
+   "hi": -0.00011991934425794736,
+   "up": 2,
+   "n": 9,
+   "break_even_zero": null,
+   "break_even_effect": null,
+   "verdict": "fails"
+  }
+ },
+ "untrained": {
+  "A": [
+   [
+    "-2",
+    "lin"
+   ],
+   [
+    "-2",
+    "prod"
+   ],
+   [
+    "-2",
+    "prod_frozen"
+   ]
+  ],
+  "ladder": [
+   [
+    "-2",
+    "L120"
+   ],
+   [
+    "-2",
+    "L1920"
+   ],
+   [
+    "-2",
+    "L240"
+   ],
+   [
+    "-2",
+    "L480"
+   ],
+   [
+    "-2",
+    "L960"
+   ],
+   [
+    "-3",
+    "L240"
+   ]
+  ],
+  "B": []
+ },
+ "ladder_clean": {
+  "L15": {
+   "diff": -0.006514740678201363,
+   "lo": -0.01630397872157245,
+   "hi": 0.0032744973651697273,
+   "up": 3,
+   "n": 7,
+   "break_even_zero": null,
+   "break_even_effect": null,
+   "verdict": "fails"
+  },
+  "L30": {
+   "diff": -0.0024012687186026733,
+   "lo": -0.008984630732012154,
+   "hi": 0.004182093294806809,
+   "up": 3,
+   "n": 7,
+   "break_even_zero": null,
+   "break_even_effect": null,
+   "verdict": "fails"
+  },
+  "L120": {
+   "diff": 0.0030676694207411037,
+   "lo": -0.002732799358139141,
+   "hi": 0.008868138199621348,
+   "up": 4,
+   "n": 7,
+   "break_even_zero": null,
+   "break_even_effect": null,
+   "verdict": "fails"
+  },
+  "L240": {
+   "diff": 0.007729720109026029,
+   "lo": -0.0024256919056164445,
+   "hi": 0.017885132123668504,
+   "up": 5,
+   "n": 7,
+   "break_even_zero": null,
+   "break_even_effect": null,
+   "verdict": "fails"
+  },
+  "L480": {
+   "diff": 0.0024864548962188404,
+   "lo": -0.007680642585484934,
+   "hi": 0.012653552377922615,
+   "up": 3,
+   "n": 7,
+   "break_even_zero": null,
+   "break_even_effect": null,
+   "verdict": "fails"
+  },
+  "L960": {
+   "diff": 0.002426846410371957,
+   "lo": -0.010490230392166412,
+   "hi": 0.015343923212910325,
+   "up": 3,
+   "n": 7,
+   "break_even_zero": null,
+   "break_even_effect": null,
+   "verdict": "fails"
+  },
+  "L1920": {
+   "diff": 0.001267334140307917,
+   "lo": -0.00902456385815601,
+   "hi": 0.011559232138771844,
+   "up": 4,
+   "n": 7,
+   "break_even_zero": null,
+   "break_even_effect": null,
+   "verdict": "fails"
   }
  },
  "B": {
@@ -108,6 +239,7 @@
    "up": 5,
    "n": 5,
    "break_even_zero": 0.6861653541640134,
+   "break_even_effect": null,
    "verdict": "lead"
   },
   "H2": {
@@ -118,7 +250,8 @@
    "up": 3,
    "n": 5,
    "break_even_zero": null,
-   "verdict": "undecided"
+   "break_even_effect": null,
+   "verdict": "fails"
   },
   "H3": {
    "what": "L60 - logit",
@@ -128,7 +261,8 @@
    "up": 5,
    "n": 5,
    "break_even_zero": null,
-   "verdict": "undecided"
+   "break_even_effect": null,
+   "verdict": "fails"
   }
  },
  "pooled": {
@@ -140,6 +274,7 @@
    "up": 14,
    "n": 14,
    "break_even_zero": 0.39444901652960657,
+   "break_even_effect": 0.027736693816913977,
    "verdict": "beats"
   },
   "H2": {
@@ -150,6 +285,7 @@
    "up": 11,
    "n": 14,
    "break_even_zero": 0.11899229071756892,
+   "break_even_effect": null,
    "verdict": "lead"
   },
   "H3": {
@@ -160,6 +296,29 @@
    "up": 12,
    "n": 14,
    "break_even_zero": 0.11065572441867952,
+   "break_even_effect": null,
+   "verdict": "lead"
+  }
+ },
+ "same_scale": {
+  "H1": {
+   "diff": 0.004471605579430206,
+   "lo": 0.0012893358639141815,
+   "hi": 0.007653875294946231,
+   "up": 5,
+   "n": 5,
+   "break_even_zero": 0.16310725286974667,
+   "break_even_effect": null,
+   "verdict": "lead"
+  },
+  "pooled": {
+   "diff": 0.00804536658515838,
+   "lo": 0.005113556729728555,
+   "hi": 0.010977176440588205,
+   "up": 14,
+   "n": 14,
+   "break_even_zero": 0.31808556982717756,
+   "break_even_effect": null,
    "verdict": "lead"
   }
  },
