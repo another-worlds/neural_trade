@@ -11,6 +11,7 @@ import shutil
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import pytest
 import yaml
 
@@ -31,10 +32,24 @@ from .test_sweep import SEARCH, fake_result, make_sweep, scenario_dict
 REPO = Path(__file__).resolve().parent.parent
 
 
+HARNESS_BARS = 3_800   # NT-193: horizons_5_60_240's tiny cap of 3243 binds (3243 + 241 + 240 - 1 = 3723 bars needed)
+
+
 @pytest.fixture(scope="module")
-def bars_csv(tmp_path_factory, synthetic_bars):
+def bars_csv(tmp_path_factory):
+    """``synthetic_bars``'s generator run for HARNESS_BARS bars (the first 3,000 prices match it; volume differs)."""
+    close = 110_000.0 * np.exp(np.cumsum(np.random.default_rng(0).normal(0.0, 8e-4, size=HARNESS_BARS)))
+    close = close.astype(np.float32).astype(np.float64)
+    rng = np.random.default_rng(1)
+    open_ = np.concatenate([[close[0]], close[:-1]])
+    spread = np.abs(rng.normal(0.0, 15.0, size=HARNESS_BARS))
+    bars = pd.DataFrame({"datetime": pd.date_range("2025-10-11 02:30:00", periods=HARNESS_BARS, freq="1min", tz="UTC"),
+                         "open": open_, "high": np.maximum(open_, close) + spread,
+                         "low": np.minimum(open_, close) - spread,
+                         "volume": rng.gamma(shape=2.0, scale=20.0, size=HARNESS_BARS)})
+    bars.insert(4, "close", close)
     path = tmp_path_factory.mktemp("stability_data") / "bars.csv"
-    synthetic_bars.to_csv(path, index=False)
+    bars.to_csv(path, index=False)
     return path
 
 
@@ -468,6 +483,8 @@ def test_every_runnable_case_plans_under_both_profiles_without_training(tmp_path
     cases = [c for c in st.default_cases() if c.runnable]
     planned = st.plan_cases(profile="tiny", csv=bars_csv, seeds=[0])
     assert {p.cell.configuration.name for p in planned} == {c.id for c in cases}
+    wide = next(p for p in planned if p.cell.configuration.name == "horizons_5_60_240")   # NT-193: the cap binds here too
+    assert [wide.fold["blocks"][k]["n"] for k in ("train", "val", "cal", "test")] == [364, 178, 178, 540]
     csv = REPO / "binance_btcusdt_1min_ccxt.csv"
     if not csv.exists():
         pytest.skip("the bundled CSV is not present")
