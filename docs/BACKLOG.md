@@ -472,6 +472,7 @@ changes).
 | [NT-440](#nt-440) | P2 | bug | implementer-maths | in-progress | The preflight census takes its worker count from the CPU count and never looks at the memory: 14 GB per run |
 | [NT-441](#nt-441) | P2 | bug | implementer-maths | in-progress | The comparator ignores a scenario's supersede record: a verdict and the leaderboard can read different cells |
 | [NT-450](#nt-450) | P2 | research | experimenter-maths | in-progress | The direction skip reads scale-free indicators computed inside the input window |
+| [NT-442](#nt-442) | P3 | bug | implementer | todo | A resume counts a stored cell as done although the fold blocks have moved since it ran |
 
 ## Items
 
@@ -2727,7 +2728,7 @@ changes).
 
 **A suite lock: no two full pytest suites at once, enforced instead of checked by eye**
 
-- **status:** in-progress (2026-12-23 02:28, D-088: `implementer` on `nt-169` with NT-428 and NT-439).
+- **status:** in-progress (implemented on nt-169, 8d461edc, CI green on 745fdece (run 51186879662); with two more gate rules from tonight's use the head is d4909885; QA running since 2026-12-23 04:01). Was: in-progress (2026-12-23 02:28, D-088: `implementer` on `nt-169` with NT-428 and NT-439).
 - **priority / type / role:** P3 / infra / implementer
 - **area:** tests/conftest.py (or a pytest plugin in tests/), docs/RUNBOOK.md, .claude/agents/*.md (the lead edits these)
 - **depends on:** none
@@ -8791,7 +8792,7 @@ changes).
 
 **A GPU study's launch gate waits for any `pytest -n` run, targeted ones included: 83.5 of NT-417's 252 driver minutes idle**
 
-- **status:** in-progress (2026-12-23 02:28, D-088: in NT-169's batch, `nt-169`). Was: todo (filed 2026-12-09 by the lead, from NT-417's experimenter report, finding 3)
+- **status:** in-progress (implemented on nt-169, 8d461edc, CI green on 745fdece (run 51186879662); with two more gate rules from tonight's use the head is d4909885; QA running since 2026-12-23 04:01). Was: in-progress (2026-12-23 02:28, D-088: in NT-169's batch, `nt-169`). Was: todo (filed 2026-12-09 by the lead, from NT-417's experimenter report, finding 3)
 - **priority / type / role:** P3 / feature / implementer; lead-verified
 - **area:** the study drivers' machine gate (NT-417's `nt417_machine.py` is the model), RUNBOOK "GPU rules"
 - **depends on:** nothing
@@ -9020,7 +9021,7 @@ the notebook review rounds (see [STATUS.md](STATUS.md) and `git log`).
 
 **One watcher of GitHub Actions for every agent, and a local wait for a commit's result (D-091)**
 
-- **status:** in-progress (2026-12-23 02:28, D-088: in NT-169's batch, `nt-169`).
+- **status:** in-progress (implemented on nt-169, 8d461edc, CI green on 745fdece (run 51186879662); with two more gate rules from tonight's use the head is d4909885; QA running since 2026-12-23 04:01). Was: in-progress (2026-12-23 02:28, D-088: in NT-169's batch, `nt-169`).
 - **priority / type / role:** P3 / infra / implementer; QA: `qa`, one call with NT-169 and NT-428
 - **area:** a new script under `scripts/`, RUNBOOK "CI", tests with stubbed HTTP answers
 - **depends on:** nothing
@@ -9109,3 +9110,25 @@ the notebook review rounds (see [STATUS.md](STATUS.md) and `git log`).
      the indicator skip against the default, on direction AUC and on h1 CRPSS as the guard-rail.
   3. A stage 3 only on folds that no stage used (question B), under D-046, D-070, D-082 and D-090.
 - **source:** the session «Торговые сети и алгоритмы» (D-089), 2026-12-23.
+
+### NT-442
+
+**A resume counts a stored cell as done although the fold blocks have moved since it ran**
+
+- **status:** todo (filed 2026-12-23 by the lead, from NT-193's implementer)
+- **priority / type / role:** P3 / bug / implementer
+- **area:** `src/neural_trade/experiments/runner.py` (the done check, lines 200-226 on nt-193),
+  `experiments/scenario.py` (what a cell's identity excludes), tests
+- **depends on:** NT-193
+- **why:** the resume identity is the settings hash and the configuration hash. NT-193 widens the purge gap of every
+  configuration whose longest lag passes LOOKBACK (12 configurations of six old micro studies). Their stored cells ran
+  on the old blocks and would count as done beside new cells on the new blocks. A rescore refuses such a cell
+  (`evaluation/frame.py` `check_block_alignment`, through `scorer.load_checked_block`); a resume does not look.
+- **acceptance:**
+  1. A cell whose recorded blocks (or recorded gap) differ from the plan's is not counted as done: the runner names
+     the cell, both gaps and what to do, and does not retrain it silently.
+  2. A cell that records neither (every run before NT-193) is judged by a stated rule: done when the plan's gap equals
+     LOOKBACK + max(HORIZON_STEPS), the only gap there was; otherwise as in (1).
+  3. Each new run records its purge gap where the blocks are recorded. No stored cell of any other configuration
+     changes its status (test on the stored scenarios), and no run id or hash changes.
+- **source:** NT-193's implementer report, round 2 (2026-12-23).
