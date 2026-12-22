@@ -171,7 +171,7 @@ changes).
 | [NT-136](#nt-136) | P2 | bug | implementer | todo | Indicator families declare their output range; channels on a 0-100 scale stop entering the GRU unscaled |
 | [NT-137](#nt-137) | P2 | bug | implementer | todo | Per-epoch indicator periods are logged before EarlyStopping restores the best weights |
 | [NT-138](#nt-138) | P2 | bug | implementer | todo | Notebook tooling: check.py misses a vanished figure; a TrainingSession can train twice into one run; the slow test passes unknown parameters |
-| [NT-139](#nt-139) | P2 | bug | implementer | todo | The variance figure crashes when a conformal interval covers every sample |
+| [NT-139](#nt-139) | P2 | bug | implementer | in-progress | The variance figure crashes when a conformal interval covers every sample |
 | [NT-140](#nt-140) | P2 | bug | implementer | todo | A CalibrationPipeline failure is swallowed and the engine still scores the run |
 | [NT-141](#nt-141) | P2 | bug | implementer | done | Config.validate gaps: period bounds, schedules, LAYERS, coercion |
 | [NT-142](#nt-142) | P2 | bug | implementer | todo | A non-finite step still moves the weights, and a norm overflow passes the guard |
@@ -245,7 +245,7 @@ changes).
 | [NT-210](#nt-210) | P2 | feature | implementer | todo | Indicator periods in wall-clock minutes (NT-046 criterion 2 residue) |
 | [NT-211](#nt-211) | P2 | polish | implementer | todo | Docs tests: Config keys and CLI flags named in the guides exist; notebook 09 title says 'whole test block' while its analytics say 'dev block' |
 | [NT-212](#nt-212) | P2 | polish | implementer | todo | Tests for the N-horizon rules that only run when N is not 3 (7 of 22 QA mutants survive) |
-| [NT-213](#nt-213) | P2 | bug | implementer | todo | `model_analytics.variance_analytics` raises ZeroDivisionError on some configurations (also on the base commit) |
+| [NT-213](#nt-213) | P2 | bug | implementer | in-progress | `model_analytics.variance_analytics` raises ZeroDivisionError on some configurations (also on the base commit) |
 | [NT-214](#nt-214) | P3 | polish | implementer | todo | N-horizon residues: labels, defaults and unused constants still say h0/h1/h2 |
 | [NT-215](#nt-215) | P1 | infra | implementer | done | DESK-0.2: Package skeleton and guards |
 | [NT-216](#nt-216) | P1 | infra | implementer | todo | DESK-0.3: Environment and CI (blocked until questions 0 and 4 are answered; lead installs, implementer writes the files) |
@@ -377,7 +377,7 @@ changes).
 | [NT-345](#nt-345) | P2 | bug | implementer | done | A resumed screen mixes rows with and without the variance context under one stale record |
 | [NT-346](#nt-346) | P3 | test | implementer | todo | The probe-value test compares against a Windows fixture: compute the old probe in the test instead |
 | [NT-347](#nt-347) | P2 | bug | lead | done | The hub's live defects found by its critique (recs 7 and 8, and the question ages) |
-| [NT-348](#nt-348) | P2 | test infrastructure | implementer | todo | CI's `unit` job takes 40-53 minutes, against about 18 in OPERATING_MODEL: the 30-minute clause trips on every push |
+| [NT-348](#nt-348) | P2 | test infrastructure | implementer | done | CI's `unit` job takes 40-53 minutes, against about 18 in OPERATING_MODEL: the 30-minute clause trips on every push |
 | [NT-349](#nt-349) | P1 | feature | implementer | done | The hub's data model (phase P0): standard schemas, one generator from repository files, tolerances, the roles registry |
 | [NT-350](#nt-350) | P1 | feature | implementer | done | The new hub page (phase P1): the owner's desk, the task relay, decisions, goals and milestones, health and resources, and the team with role holders |
 | [NT-351](#nt-351) | P1 | governance | lead | done | Role holders: the owner's delegate and the newcomer test (D-079) |
@@ -2231,7 +2231,8 @@ changes).
 
 **The variance figure crashes when a conformal interval covers every sample**
 
-- **status:** todo
+- **status:** in-progress (in-progress (2026-12-23 2026-12-23 01:52, D-088): `implementer` on `nt-139` from 8a447157,
+  with NT-213.).
 - **priority / type / role:** P2 / bug / implementer
 - **area:** src/neural_trade/visualization/analytics_variance.py, tests/test_viz_variance.py
 - **depends on:** none
@@ -3122,7 +3123,8 @@ changes).
 
 **`model_analytics.variance_analytics` raises ZeroDivisionError on some configurations (also on the base commit)**
 
-- **status:** todo
+- **status:** in-progress (in-progress (2026-12-23 2026-12-23 01:52, D-088): `implementer` on `nt-139` from 8a447157,
+  with NT-139.).
 - **priority / type / role:** P2 / bug / implementer
 - **area:** src/neural_trade/visualization/ or evaluation/ (find `variance_analytics`), tests/
 - **depends on:** -
@@ -5732,7 +5734,11 @@ changes).
 
 **CI's `unit` job takes 40-53 minutes, against about 18 in OPERATING_MODEL: the 30-minute clause trips on every push**
 
-- **status:** todo (filed 2026-12-03 by the lead)
+- **status:** done (done (2026-12-23 2026-12-23 01:52, the lead: covered by NT-374). (1) Every shard prints its
+  slowest tests (`--durations`), and the lists before and after are in `runs/impl_logs/nt-374/`. (2) The five pushes
+  after the sharding took 10.7-17.3 minutes (NT-374's entry), and run 51162872025 on 41f9b4d9 took 17.5 minutes for
+  its slowest shard: under 30, and in line with OPERATING_MODEL "Test tiers". (3) No test left the fast suite. (4) The
+  local command did not change.). Was: todo (filed 2026-12-03 by the lead)
 - **priority / type / role:** P2 / test infrastructure / implementer; QA: `qa` (it changes what CI runs)
 - **area:** `.github/workflows/ci.yml`, `pytest.ini` / `pyproject.toml` markers, the slowest tests; OPERATING_MODEL "Test tiers"
 - **why:** the `unit` job ran 52.9 minutes on b8144e2c (run 47067420819, 08:32-09:25 UTC), and the 2311b06c run took about
