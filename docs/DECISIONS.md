@@ -101,6 +101,8 @@ that extend or partly replace an entry.
 | D-085 | The evening of 2026-12-04: our runs stay stopped; only architecture work or minimal CPU | owner (what counts as runs and as architecture work: lead's) | |
 | D-086 | The measured LR bands are withheld; the next band comes from lr_range_v3 with a noise rule | lead (owner-revocable) | |
 | D-087 | The night of 2026-12-08/09: experiment infrastructure autonomously, the GPU loaded to the maximum | owner (the readings: lead's) | |
+| D-088 | The night of 2026-12-23: this session takes backlog features by itself and integrates them until at least 11:00 | owner (the readings: lead's) | D-089 |
+| D-089 | The same night: a second session tests hypotheses and builds new trading networks on the GPU; how the two share the repository | owner (the split: the two sessions') | D-088 |
 
 ## D-001 Stay on TensorFlow 2.10 / Keras 2 (owner, 2026-09-22)
 - **Context:** TF 2.10 is the last release with native Windows GPU support; the owner trains on a
@@ -1421,3 +1423,41 @@ that extend or partly replace an entry.
   (`runs/experiments/monitor_v5/REPORT.md`, deviation 1) over-filled the GPU's memory: two 9,404 MB TensorFlow pools on
   a 12,282 MiB card, no out-of-memory error, each cell at about half speed. Cells of that layout run one at a time;
   "the GPU at the maximum" means no idle gap between jobs. RUNBOOK "Traps on this machine"; NT-422.
+
+## D-088 The night of 2026-12-23: this session takes backlog features by itself and integrates them until at least 11:00 (owner, 2026-12-23)
+- **Owner (verbatim, about 01:17):** «Эта сессия должна будет автоматчески брать ожидающие разработки фичи и интегрироваь
+  их как минимум до 11 утра 23.12» [This session is to take the features that wait for development automatically and
+  integrate them, until at least 11:00 on 23 December.]
+- **Decision (owner):** the lead takes open development items from the backlog without asking and integrates them until at
+  least 11:00.
+- **Lead's readings (the owner may correct each):**
+  1. **"Features that wait for development"** are the backlog's open implementer items, features included: one slot follows
+     STATUS "Next" (the P2 maths items), a second takes the open P1 items and features that are on plan, unblocked and not
+     part of a paused track (NT-045, NT-103, NT-127 first). The desk track stays paused (questions Q1 to Q7).
+  2. **"Integrate"** is the whole definition of done: QA by risk (D-060), the merge into `remediation/plan`, the suites,
+     the push and CI.
+  3. **"At least until 11:00"**: no new item starts after about 10:15, and the handoff follows the last merge, not before
+     11:00.
+  4. The standing limits hold: at most two agents run TensorFlow at once, the memory gates of RUNBOOK, no change of a
+     default without its evidence, and the owner's reserved decisions.
+- **Consequence:** STATUS "Done this session"; the evidence of each item in its BACKLOG entry.
+
+## D-089 The same night: a second session tests hypotheses and builds new trading networks; how the two share the repository (owner, 2026-12-23; recorded by the lead)
+- **Owner (verbatim, about 01:18, as the second session quotes it):** «Эта сессия должна будет pаниматься проверкой гипотез и
+  разработке новых торговых сетей, проверок и алгоритмов. Загрузи компьютер на ночть до 11 утр минимум.» [This session is to
+  test hypotheses and develop new trading networks, checks and algorithms. Load the computer for the night, until 11:00
+  at least.]
+- **Decision (owner):** the session «Торговые сети и алгоритмы» runs experiments through the night, and the computer is
+  loaded until at least 11:00.
+- **The split (agreed between the two sessions; the owner may correct it):**
+  1. This session (D-088) owns the main checkout, `remediation/plan`, the merges, the planning docs and the full suites.
+     The other works in `D:/Разобрать/nt/nt_hyp_night` on branch `nt-hyp-night`, writes under `runs/experiments/<name>/`,
+     and commits nothing to `remediation/plan`. Its branch is verified and merged like a remote session's (D-033).
+  2. The GPU is the other session's, one job at a time, apart from two windows of this one: NT-423's timing at the start,
+     and 15-20 minutes at about 10:00 for the notebooks.
+  3. Two lock files keep a full suite and a GPU cell apart (RUNBOOK "Traps on this machine"):
+     `D:/Разобрать/nt/suite_window.lock` (this session: no new cell starts while it exists) and `gpu_cell.lock` (the other
+     session's driver, for each cell: no full suite starts while it exists).
+  4. Unchanged for both: one Binance timed cell at a time (the note under D-087), at most 3 GPU-hours per pre-registered
+     study, no choice on test data (D-020), and the five never-scored Binance blocks stay unused (question B).
+- **Consequence:** STATUS "In progress / blocked"; the other session's items get their NT numbers from this one.
