@@ -770,15 +770,17 @@ class Gate:
     # ---- one decision
     def check(self, kind: str, *, record: bool, label: str = "", expect_gb: float | None = None,
               growth_s: float | None = None, self_pids=()) -> Verdict:
+        # The reading (0.2-1 s, several seconds when many processes ask at once) is taken before the decision lock:
+        # the lock serialises only the state (the last GO, the holders), which is what keeps two GOs apart.
+        try:
+            reading, err = self.reader(), None
+        except Exception as e:  # noqa: BLE001  a failed check counts as busy
+            reading, err = None, f"{type(e).__name__}: {e}"
         if not self.mutex.acquire(MUTEX_WAIT_S):
             return Verdict(False, ["the gate's own lock is busy"], None)
         try:
             now = self.clock()
             st = self.load(now)
-            try:
-                reading, err = self.reader(), None
-            except Exception as e:  # noqa: BLE001  a failed check counts as busy
-                reading, err = None, f"{type(e).__name__}: {e}"
             v = decide(kind, reading, st, now, self.limits, self_pids=self_pids, error=err)
             if reading is not None:
                 self._prune(st, reading, now)
