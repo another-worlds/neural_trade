@@ -90,7 +90,7 @@ changes).
 | [NT-055](#nt-055) | P2 | infra | implementer | in-progress | CI failure annotations: every failed test name readable, right paths for class tests and collection errors |
 | [NT-056](#nt-056) | P3 | infra | implementer | in-progress | CI and packaging hygiene: CI lints tests, actions off Node 20, the viz extra and jinja2 |
 | [NT-057](#nt-057) | P3 | polish | implementer | todo | Random-null follow-ups: one mean-size definition, labels with the size, the CLI prints the matched null |
-| [NT-058](#nt-058) | P2 | polish | implementer | todo | Indicator views: which period is 'learned', RSI smoothing named, no private cross-module helpers |
+| [NT-058](#nt-058) | P2 | polish | implementer | in-progress | Indicator views: which period is 'learned', RSI smoothing named, no private cross-module helpers |
 | [NT-059](#nt-059) | P1 | infra | implementer | done | Window-free benchmark kit in scripts/bench/ (kernel V1, assembly D6b, the A2 and today's layers, op census, TF32 check) |
 | [NT-060](#nt-060) | P1 | infra | experimenter | todo | GPU run of the window-free benchmark kit (G-A2) |
 | [NT-061](#nt-061) | P1 | decision | lead | todo | TF32 decision for the indicator layer (plan stage 1b) |
@@ -121,8 +121,8 @@ changes).
 | [NT-086](#nt-086) | P1 | bug | implementer | done | The slow notebook test runs the main checkout's src/ from a worktree (false passes) |
 | [NT-087](#nt-087) | P1 | feature | implementer | done | pnl_utility objective: net P&L after costs on the direction heads (P&L plan E2) |
 | [NT-088](#nt-088) | P1 | feature | implementer | done | Screen mode: mass ultra-small runs (6-hour training block) for maths, hyperparameters and losses |
-| [NT-089](#nt-089) | P2 | bug | implementer | todo | HD physics term: a +inf bar in x_window sends NaN gradients to the variance heads even at LAMBDA_HD 0 |
-| [NT-090](#nt-090) | P2 | bug | implementer | todo | pnl_utility: sigma floor 1e-6 makes flat windows a 2600x cost; config guard; test pins |
+| [NT-089](#nt-089) | P2 | bug | implementer | in-progress | HD physics term: a +inf bar in x_window sends NaN gradients to the variance heads even at LAMBDA_HD 0 |
+| [NT-090](#nt-090) | P2 | bug | implementer | in-progress | pnl_utility: sigma floor 1e-6 makes flat windows a 2600x cost; config guard; test pins |
 | [NT-091](#nt-091) | P2 | bug | implementer | todo | DATA_END protection: floor for short files and outside screen mode; screen resume across shard counts; first-trial windowing of the whole file |
 | [NT-092](#nt-092) | P1 | feature | implementer | done | Screen phase 2: reuse the traced graph across trials (trace is 73% of a 6-hour trial); clip rule skips the first epoch |
 | [NT-093](#nt-093) | P2 | bug | implementer | todo | Identity follow-ups: notebook 08 launch guard trusts the recorded hash; screen trial keys moved once; config_identity docs |
@@ -158,7 +158,7 @@ changes).
 | [NT-123](#nt-123) | P1 | test-gap | implementer | done | assert_no_lookahead catches one-bar peeks in decide, exit_signal and the TP/SL level |
 | [NT-124](#nt-124) | P1 | bug | implementer | done | Temperature scaling reaches the NLL minimum (bounded scalar search) |
 | [NT-125](#nt-125) | P1 | bug | implementer | done | The learned-period ceiling follows LOOKBACK on every override path; default.yaml stops pinning 60 |
-| [NT-126](#nt-126) | P1 | bug | implementer | todo | vac_overflow: a reachable target and an autodiff gradient whose sign matches finite differences |
+| [NT-126](#nt-126) | P1 | bug | implementer | in-progress | vac_overflow: a reachable target and an autodiff gradient whose sign matches finite differences |
 | [NT-127](#nt-127) | P1 | bug | implementer | in-progress | DM cells of the report: a HAC bandwidth that holds up under persistent volatility regimes |
 | [NT-128](#nt-128) | P2 | infra | implementer | todo | A training-free scoring golden tier (report, backtest, null, temperatures, betas) in CI |
 | [NT-129](#nt-129) | P2 | test-gap | implementer | todo | Pin the scorer's numbers: performance metrics, backtest engine rules, report variance block |
@@ -167,8 +167,8 @@ changes).
 | [NT-132](#nt-132) | P2 | infra | implementer | in-progress | check_coverage fails on a missing gated package and gates every package |
 | [NT-133](#nt-133) | P2 | bug | implementer | todo | Plugins load in the shared startup of training and serving |
 | [NT-134](#nt-134) | P2 | bug | implementer | todo | Loss-weight calibration samples the whole training block, not its oldest windows |
-| [NT-135](#nt-135) | P2 | bug | implementer | todo | The HD term ranks sigma by realised volatility, not by the window's price-level spread |
-| [NT-136](#nt-136) | P2 | bug | implementer | todo | Indicator families declare their output range; channels on a 0-100 scale stop entering the GRU unscaled |
+| [NT-135](#nt-135) | P2 | bug | implementer | in-progress | The HD term ranks sigma by realised volatility, not by the window's price-level spread |
+| [NT-136](#nt-136) | P2 | bug | implementer | in-progress | Indicator families declare their output range; channels on a 0-100 scale stop entering the GRU unscaled |
 | [NT-137](#nt-137) | P2 | bug | implementer | todo | Per-epoch indicator periods are logged before EarlyStopping restores the best weights |
 | [NT-138](#nt-138) | P2 | bug | implementer | todo | Notebook tooling: check.py misses a vanished figure; a TrainingSession can train twice into one run; the slow test passes unknown parameters |
 | [NT-139](#nt-139) | P2 | bug | implementer | in-progress | The variance figure crashes when a conformal interval covers every sample |
@@ -421,9 +421,9 @@ changes).
 | [NT-389](#nt-389) | P2 | feature | implementer | done | The hub shows each experiment as a card: one picture and its material line (D-084 reading 2) |
 | [NT-390](#nt-390) | P2 | bug | implementer | done | A screen's verdict on a masked CRPS or soft-ECE training step depends on `TRAIN_METRICS_EVERY` |
 | [NT-391](#nt-391) | P3 | bug | implementer | todo | An epoch with every step masked gives the value-share detectors a misleading skip reason |
-| [NT-392](#nt-392) | P2 | bug | implementer-maths | todo | The indicator EWMAs start at zero in every window: at bar 1 CCI is ±1/(0.015α) whatever the first move |
+| [NT-392](#nt-392) | P2 | bug | implementer-maths | in-progress | The indicator EWMAs start at zero in every window: at bar 1 CCI is ±1/(0.015α) whatever the first move |
 | [NT-393](#nt-393) | P3 | bug | implementer | todo | `Config.override` mutates in place, and the indicator layer reads `EWMA_IMPL` at call time |
-| [NT-394](#nt-394) | P3 | bug | implementer-maths | todo | MFI and VWAP divide zero by zero on zero-volume stretches |
+| [NT-394](#nt-394) | P3 | bug | implementer-maths | in-progress | MFI and VWAP divide zero by zero on zero-volume stretches |
 | [NT-395](#nt-395) | P2 | research | experimenter-maths | todo | A/B: `INDICATOR_RATIO_FLOOR` 1e-4 against 0 (NT-369) |
 | [NT-396](#nt-396) | P3 | research | experimenter-maths | todo | Long BTC in predicted-volatile hours, on 2022-2025 Binance minutes (NT-388's one pattern near the bar) |
 | [NT-397](#nt-397) | P3 | research | experimenter-maths | todo | A gate set by a calibration-block quantile does not hold its rate: 0.5-24% by block at a 5% target |
@@ -432,7 +432,7 @@ changes).
 | [NT-400](#nt-400) | P2 | bug | implementer | done | The stability harness counts a case the machine stopped as a verdict |
 | [NT-401](#nt-401) | P2 | bug | implementer | done | A screen trial the machine blocked stays recorded, so a resume never re-runs it |
 | [NT-402](#nt-402) | P3 | bug | implementer | todo | Preflight infrastructure follow-ups from NT-365's QA (P3) |
-| [NT-403](#nt-403) | P2 | bug | implementer-maths | todo | The discovered-indicators view draws ADX, DMI, MFI and OBV with the soft gates' sharpness in the wrong units |
+| [NT-403](#nt-403) | P2 | bug | implementer-maths | in-progress | The discovered-indicators view draws ADX, DMI, MFI and OBV with the soft gates' sharpness in the wrong units |
 | [NT-404](#nt-404) | P2 | research | experimenter-maths | done | lr_range_v3: an indicator sweep with the main group frozen and a noise rule, before any LR band warns (D-086) |
 | [NT-405](#nt-405) | P3 | polish | implementer | todo | The hub's experiment cards: follow-ups from NT-389's QA (P3) |
 | [NT-406](#nt-406) | P3 | polish | implementer | done | NT-369's bound wording: state the float32 term at a non-zero input level (P3) |
@@ -1185,7 +1185,8 @@ changes).
 
 **Indicator views: which period is 'learned', RSI smoothing named, no private cross-module helpers**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 02:02, the lead, D-088: one batch NT-403 + NT-058, `implementer-maths`, branch
+  `nt-403` from `nt-045` (bb9c7c63), so the notebooks change once; QA: `qa-deep`).
 - **priority / type / role:** P2 / polish / implementer
 - **area:** src/neural_trade/visualization/indicator_evolution.py, src/neural_trade/visualization/discovered_indicators.py, notebooks 01, 04, 07 (through build.py)
 - **why:** Found by NT-043's implementer and QA (2026-09-29). (1) Some base periods are never applied: MACD #0 slow has base 32.3 but applied 22.2-29.8 (5-95%), and MACD #1 slow has base 58.9 (at the 60 ceiling) but applied median 73.0, with 81% of test windows applied above the 60-bar lookback (not warmed up); the "base period" framing of notebooks 01 and 04 can mislead, and NT-048's "global value" needs a choice. (2) The model's RSI smooths with an EWMA (alpha 2/(p+1)), not Wilder's 1/p, so "textbook RSI 14" is the model's definition at period 14; figures and NT-033's classic RSI rule must say which. (3) discovered_indicators.py imports 8+ underscore-private helpers of indicator_evolution.py.
@@ -1553,7 +1554,8 @@ changes).
 
 - **scope note (2026-09-30, re-QA of NT-087):** -inf, NaN and 1e30 bars reproduce it too (at base 268379d under custom_loss); the fix covers all of them.
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 02:02, the lead, D-088: one batch NT-126 + NT-135 + NT-089 + NT-090,
+  `implementer-maths`, branch `nt-126` from 562211e5; QA: `qa-deep`).
 - **priority / type / role:** P2 / bug / implementer
 - **area:** src/neural_trade/losses/functions.py (hyper_decoherence_coupling_loss: local_vol / log_vol via an unguarded tf.math.reduce_std, _z), tests/
 - **why:** NT-087 repair round 1 (2026-09-30): with a +inf bar in x_window the gradient of out.total into the variance heads is NaN under plain custom_loss, even with LAMBDA_HD 0; the term's forward value is zeroed by its tf.where guard, but the chain rule multiplies the zeroed upstream gradient by an internally NaN local Jacobian (0 x NaN). The train step zeroes and counts such steps (custom_model.py:478-486), so a step is skipped, not corrupted. D-026 stability gap; relevant to NT-036/NT-038.
@@ -1564,7 +1566,8 @@ changes).
 
 **pnl_utility: sigma floor 1e-6 makes flat windows a 2600x cost; config guard; test pins**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 02:02, the lead, D-088: one batch NT-126 + NT-135 + NT-089 + NT-090,
+  `implementer-maths`, branch `nt-126` from 562211e5; QA: `qa-deep`).
 - **priority / type / role:** P2 / bug / implementer
 - **area:** src/neural_trade/losses/functions.py (pnl_utility _one_horizon), src/neural_trade/core/config.py (validate), tests/test_pnl_utility.py
 - **why:** re-QA of NT-087 (2026-09-30): on Bitcoin_BTCUSDT.csv 0.017% of 60-bar windows are flat (sd 0) and 0.39% have c~ > 10; the floor sigma = max(sigma, 1e-6) makes c~ = 2600 there and the per-sample direction gradient ~80x typical (only GRAD_CLIP_NORM bounds it). Nothing refuses LOSS_NAME pnl_utility + realized_vol with WINDOW_NORMALIZER per_lag_standard (sigma silently wrong). realized_vol sanitising is inconsistent (a +-inf/NaN bar makes the term vanish; an overflowing sd hits the floor = maximum cost). The data test test_realized_vol_sigma_matches_raw_close_scale_on_the_bundled_csv never calls pnl_utility (passes on the buggy code).
@@ -2077,7 +2080,9 @@ changes).
 
 **vac_overflow: a reachable target and an autodiff gradient whose sign matches finite differences**
 
-- **status:** todo Note 2026-12-03 (NT-326 and its qa-deep): in the `training=False` forward that the census and NT-037's probe use, vac_overflow is exactly 0 (tanh^2 below E_max), so the probe cannot see it. In the `training=True` forward of `train_step` (vacuum noise on) it is live: value 0.063-0.073, gradient trunk 0.22-0.33, indicator 0.03-0.48 (`D:/Разобрать/nt/nt_qa/nt326/vac_overflow.py`). It is not a dead term.
+- **status:** in-progress (2026-12-23 02:02, the lead, D-088: one batch NT-126 + NT-135 + NT-089 + NT-090,
+  `implementer-maths`, branch `nt-126` from 562211e5; QA: `qa-deep`. Amended: the fix is a switch with today's default
+  (D-045, D-073), so criterion 4's golden change falls away; NT-006's SPEC names the switch on). Was: todo Note 2026-12-03 (NT-326 and its qa-deep): in the `training=False` forward that the census and NT-037's probe use, vac_overflow is exactly 0 (tanh^2 below E_max), so the probe cannot see it. In the `training=True` forward of `train_step` (vacuum noise on) it is live: value 0.063-0.073, gradient trunk 0.22-0.33, indicator 0.03-0.48 (`D:/Разобрать/nt/nt_qa/nt326/vac_overflow.py`). It is not a dead term.
 - **priority / type / role:** P1 / bug / implementer
 - **area:** src/neural_trade/losses/functions.py, models/layers/vacuum_saturation_noise.py, models/gru_attention.py, tests/
 - **depends on:** none
@@ -2186,7 +2191,9 @@ changes).
 
 **The HD term ranks sigma by realised volatility, not by the window's price-level spread**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 02:02, the lead, D-088: one batch NT-126 + NT-135 + NT-089 + NT-090,
+  `implementer-maths`, branch `nt-126` from 562211e5; QA: `qa-deep`. Amended: the fix is a switch with today's default
+  (D-045, D-073), so criterion 4's golden change falls away; NT-006's SPEC names the switch on).
 - **priority / type / role:** P2 / bug / implementer
 - **area:** src/neural_trade/losses/functions.py (hyper_decoherence_coupling_loss), tests/test_physics_terms_bounded.py
 - **depends on:** none (lands before NT-006)
@@ -2198,7 +2205,8 @@ changes).
 
 **Indicator families declare their output range; channels on a 0-100 scale stop entering the GRU unscaled**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 02:02, the lead, D-088: one batch NT-392 + NT-394 + NT-136, `implementer-maths`,
+  branch `nt-392` from 562211e5; every change a switch with today's default; QA: `qa-deep`).
 - **priority / type / role:** P2 / bug / implementer
 - **area:** src/neural_trade/indicators/base.py (ChannelSpec), indicators/families.py, indicators/families_ohlcv.py, tests/
 - **depends on:** none
@@ -7330,7 +7338,8 @@ changes).
 
 **The indicator EWMAs start at zero in every window: at bar 1 CCI is ±1/(0.015α) whatever the first move**
 
-- **status:** todo (filed 2026-12-05 by the lead, from the NT-369 implementer)
+- **status:** in-progress (2026-12-23 02:02, the lead, D-088: one batch NT-392 + NT-394 + NT-136, `implementer-maths`,
+  branch `nt-392` from 562211e5; every change a switch with today's default; QA: `qa-deep`). Was: todo (filed 2026-12-05 by the lead, from the NT-369 implementer)
 - **priority / type / role:** P2 / bug / implementer-maths (indicator maths, D-077); QA: qa-deep
 - **area:** `src/neural_trade/indicators/families.py`, `src/neural_trade/indicators/families_ohlcv.py`,
   `src/neural_trade/models/layers/learnable_indicators.py`, tests
@@ -7366,7 +7375,8 @@ changes).
 
 **MFI and VWAP divide zero by zero on zero-volume stretches**
 
-- **status:** todo (filed 2026-12-05 by the lead, from the NT-369 implementer)
+- **status:** in-progress (2026-12-23 02:02, the lead, D-088: one batch NT-392 + NT-394 + NT-136, `implementer-maths`,
+  branch `nt-392` from 562211e5; every change a switch with today's default; QA: `qa-deep`). Was: todo (filed 2026-12-05 by the lead, from the NT-369 implementer)
 - **priority / type / role:** P3 / bug / implementer-maths (indicator maths, D-077); QA: qa-deep
 - **area:** `src/neural_trade/indicators/families_ohlcv.py`, tests
 - **depends on:** NT-369 (the floor's pattern)
@@ -7569,7 +7579,8 @@ changes).
 
 **The discovered-indicators view draws ADX, DMI, MFI and OBV with the soft gates' sharpness in the wrong units**
 
-- **status:** todo (filed 2026-12-05 by the lead, from the NT-369 implementer)
+- **status:** in-progress (2026-12-23 02:02, the lead, D-088: one batch NT-403 + NT-058, `implementer-maths`, branch
+  `nt-403` from `nt-045` (bb9c7c63), so the notebooks change once; QA: `qa-deep`). Was: todo (filed 2026-12-05 by the lead, from the NT-369 implementer)
 - **priority / type / role:** P2 / bug / implementer-maths (indicator maths, D-077); QA: qa-deep (an owner-visible
   figure)
 - **area:** `src/neural_trade/visualization/discovered_indicators.py`, notebook 07 through `scripts/notebooks/build.py`
