@@ -564,6 +564,12 @@ independent pairs inflates the false-"beats" rate well past 5% (measured: 0.069-
 lower) distinct judgement folds with a usable pair; within each fold, its seeds' paired differences
 are averaged first, and the paired test runs over those fold means.
 
+**The test takes the folds as independent (D-090).** Overlapping training blocks, or one seed used on every fold,
+correlate the per-fold differences, and the interval is then too narrow: a nominal 95% interval over 5 folds covers 0.91
+at a common correlation of 0.1 and 0.81 at 0.3; over 15 folds, 0.79 and 0.56 (`runs/impl_logs/nt-178/`). A verdict's
+SPEC states what its folds share, and its REPORT gives the break-even correlation, which
+`runs/impl_logs/nt-178/fold_correlation.py` `break_even(mean, lower, effect, n)` computes.
+
 | Task | Command |
 |---|---|
 | Compare two scenarios by a pre-registered spec | `$PY -m neural_trade.cli compare configs/compares/<name>.yaml` |

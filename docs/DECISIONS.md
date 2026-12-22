@@ -103,6 +103,7 @@ that extend or partly replace an entry.
 | D-087 | The night of 2026-12-08/09: experiment infrastructure autonomously, the GPU loaded to the maximum | owner (the readings: lead's) | |
 | D-088 | The night of 2026-12-23: this session takes backlog features by itself and integrates them until at least 11:00 | owner (the readings: lead's) | D-089 |
 | D-089 | The same night: a second session tests hypotheses and builds new trading networks on the GPU; how the two share the repository | owner (the split: the two sessions') | D-088 |
+| D-090 | The fold interval assumes independent folds: a verdict SPEC states what its folds share, gives the break-even correlation, and one-seed designs give each fold its own seed | lead (owner-revocable; extends D-046 and D-070) | |
 
 ## D-001 Stay on TensorFlow 2.10 / Keras 2 (owner, 2026-09-22)
 - **Context:** TF 2.10 is the last release with native Windows GPU support; the owner trains on a
@@ -1461,3 +1462,30 @@ that extend or partly replace an entry.
   4. Unchanged for both: one Binance timed cell at a time (the note under D-087), at most 3 GPU-hours per pre-registered
      study, no choice on test data (D-020), and the five never-scored Binance blocks stay unused (question B).
 - **Consequence:** STATUS "In progress / blocked"; the other session's items get their NT numbers from this one.
+
+## D-090 The fold interval assumes independent folds: a verdict SPEC states what its folds share, and gives the break-even correlation (lead, 2026-12-23)
+- **Context:** NT-178, from QA of NT-104 (`runs/experiments/capacity_v1/REPORT.md`, "Added after QA"). The paired t
+  test of D-046 takes the per-fold differences as independent. Two things correlate them:
+  - **shared training bars:** capacity_v1's five training blocks are nested, all starting on 2022-11-22;
+  - **a shared seed:** when every fold trains from the same seed, an advantage that belongs to that seed's initial
+    weights enters every fold, and more folds do not average it out.
+- **How much it matters** (`runs/impl_logs/nt-178/`, 200,000 draws per row). With a common correlation rho between the
+  differences of n folds, the t interval is too narrow by sqrt((1 + (n-1) rho) / (1 - rho)).
+  - A nominal 95% interval over 5 folds covers 0.911 at rho 0.1 and 0.807 at rho 0.3.
+  - Over 15 folds it covers 0.788 and 0.556: many folds make a shared term worse, not better.
+  - Five to nine folds cannot measure rho, so it is reported as a sensitivity, not estimated.
+- **Decision (lead's; extends D-046 and D-070, whose folds, seeds and verdict rule stand):**
+  1. A verdict SPEC states what its judgement folds share: the share of training bars each pair of folds has in common
+     (mean and maximum), and which seeds the folds reuse. It prefers folds whose training blocks do not overlap.
+  2. The REPORT gives, beside the verdict, the **break-even correlation**: the largest common rho at which the verdict
+     still holds, (q^2 - 1) / (q^2 + n - 1), where q is the mean's distance from the minimum effect in half-widths. The
+     comparator's rule still decides. A verdict whose break-even correlation is below the mean training overlap is
+     reported as fragile.
+  3. D-070's second design, one seed on at least 15 folds, gives each fold its own seed, the same in both arms.
+- **An example, computed now, that changes no verdict:** funnel_night_v1's stage 3 (D-073). Its fold starts are 44,553
+  minutes apart and its training blocks 43,200 minutes long, so they share no bar; the three seeds are shared. The
+  confirmed gain in ranking the size of moves, +0.0554 [+0.0252, +0.0857], stays above zero up to a correlation of 0.32
+  and above the minimum effect of +0.020 up to 0.07.
+- **Why the lead decides this:** it adds a statement to a REPORT and changes no verdict rule. **The owner may revoke it.**
+- **Consequence:** NT-178 done; NT-437 (the comparator prints the break-even correlation; a scenario option gives each
+  fold its own seeds); OPERATING_MODEL "Verdict folds" and RUNBOOK "Paired comparator".

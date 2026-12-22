@@ -210,7 +210,7 @@ changes).
 | [NT-175](#nt-175) | P3 | bug | implementer | todo | Sweep: a clear 'no eligible trial' outcome; tests for a missing status.json, an empty metrics.jsonl, the quick leader; deterministic mode in the setup match |
 | [NT-176](#nt-176) | P2 | research | experimenter | todo | Does the calibrated P(up) transfer out of sample? Brier above 0.25 for every arm in capacity_v1 |
 | [NT-177](#nt-177) | P2 | bug | implementer | done | split_arrays windows the whole file before MAX_SEQUENCE_COUNT: a 5.14 GiB array, host MemoryError in the scorer |
-| [NT-178](#nt-178) | P3 | docs | lead | todo | D-046 note: nested walk-forward training blocks and one seed make per-fold differences correlated; future SPECs state it |
+| [NT-178](#nt-178) | P3 | docs | lead | done | D-046 note: nested walk-forward training blocks and one seed make per-fold differences correlated; future SPECs state it |
 | [NT-179](#nt-179) | P2 | feature | implementer | done | Leaderboard CLI: several scenarios on one board (the learned / frozen twin / TA comparison NT-050 needs) |
 | [NT-180](#nt-180) | P2 | bug | implementer | todo | The scorer stores zeros, not n/a, for served-delta statistics when beta is 0 (D-007) |
 | [NT-181](#nt-181) | P3 | polish | implementer | todo | Config validate: log the above-ceiling period warning once per distinct message; one source for the schedulable lambda keys; test hygiene |
@@ -461,6 +461,7 @@ changes).
 | [NT-434](#nt-434) | P2 | bug | experimenter-maths | in-progress | `example_6h`'s rule `max_clipped_share: 0.5` fails every trial of today's default network (clipped share 1.0) |
 | [NT-435](#nt-435) | P3 | bug | implementer-maths | todo | With Grappler's arithmetic rewrite on, `model.predict` differs run to run by up to 2.4e-5 relative on the CPU; the op is not isolated |
 | [NT-436](#nt-436) | P3 | bug | implementer | todo | A screen's summary counts its noted rows (`row["notes"]` is never read); NT-423's measurement script's CPU smoke flag leaves one fold |
+| [NT-437](#nt-437) | P3 | feature | implementer-maths | todo | The comparator prints the break-even correlation of a verdict; a scenario option gives each fold its own seeds (D-090) |
 | [NT-419](#nt-419) | P2 | bug | implementer | done | The GPU regime record says `ok` when both samples found the GPU idle: flag an unloaded reading, and check on the real GPU that the warm-up reaches P0-P2 |
 | [NT-420](#nt-420) | P3 | bug | implementer | todo | GPU regime record follow-ups: a warm-up failure aborts the link reading, `describe()` drops a top-level error, price-only cells pay the reading, a default bound at definition |
 | [NT-416](#nt-416) | P2 | infra | implementer | done | Record the machine's GPU regime with every GPU run: the PCIe link under load and a synced-call latency (NT-415) |
@@ -2696,7 +2697,9 @@ changes).
 
 **D-046 note: nested walk-forward training blocks and one seed make per-fold differences correlated; future SPECs state it**
 
-- **status:** todo
+- **status:** done (2026-12-23, the lead; docs, lead-verified, D-060): D-090, with the simulation in
+  `runs/impl_logs/nt-178/`; the comparator's docstring, RUNBOOK "Paired comparator" and OPERATING_MODEL "What the folds
+  share" say it. The code part is NT-437.
 - **priority / type / role:** P3 / docs / lead
 - **area:** docs/DECISIONS.md (a new entry), OPERATING_MODEL if needed
 - **depends on:** none
@@ -8706,6 +8709,27 @@ changes).
      with a screen under `MONITOR_MODE: off`.
   2. The script's docstring CPU smoke runs as written (`--max-seq 1500` leaves 1 usable fold and stops on FOLD_INDEX=-2).
 - **source:** `qa` on NT-423 (2026-12-09), backlog notes 1 and 2.
+
+### NT-437
+
+**The comparator prints the break-even correlation of a verdict; a scenario option gives each fold its own seeds (D-090)**
+
+- **status:** todo (filed 2026-12-23 by the lead, from NT-178 and D-090)
+- **priority / type / role:** P3 / feature / implementer-maths (statistics, D-077); QA: qa-deep
+- **area:** `src/neural_trade/experiments/comparator.py` (the result, its markdown), `experiments/scenario.py` (the
+  spec's seeds), RUNBOOK "Paired comparator", tests
+- **depends on:** nothing
+- **why:** D-090 asks every verdict's REPORT for the break-even correlation and every SPEC for what its folds share. Both
+  are hand work today, and the engine crosses `folds` with `seeds`, so a design of one seed per fold always reuses it.
+- **acceptance:**
+  1. The comparator's result carries, for the primary metric and each guard-rail judged by the paired t interval, the
+     break-even correlation against its threshold, and the markdown prints it; it equals
+     `runs/impl_logs/nt-178/fold_correlation.py` `break_even` on known numbers (test). No verdict changes (test).
+  2. When the compared runs record their training blocks, the result states the mean and maximum share of training bars
+     two judgement folds have in common, and the seeds the folds reuse (test on overlapping and on disjoint blocks).
+  3. A scenario spec option gives each fold its own seeds, the same for every arm (for example `seeds_by_fold`); a spec
+     without it keeps its cells, its hash and its run ids (test).
+- **source:** D-090 (2026-12-23).
 
 ## Done log
 
