@@ -182,7 +182,11 @@ def test_direction_is_the_logit_mean_with_the_temperature_fits_clip():
 
     assert _logit.__defaults__[0] == PROB_CLIP              # the clip of the temperature fit itself
     p = mean_logit_prob([np.array([0.0, 0.0, 0.2, 1e-12, 0.9]), np.array([1.0, 0.0, 0.6, 0.3, 0.9])])
-    assert p[0] == 0.5 and p[1] == 0.0 and p[4] == 0.9      # 0 and 1 cancel; equal members keep their value
+    assert p[1] == 0.0 and p[4] == 0.9                      # equal members keep their value, 0 included
+    # 0 and 1 meet at 0.5 within 1e-10: 1 - PROB_CLIP is not exact in float64, so logit(clip(1)) is 5.3e-10 above
+    # -logit(clip(0)), exactly as in the temperature fit's own clip
+    assert p[0] == pytest.approx(expit((logit(PROB_CLIP) + logit(1.0 - PROB_CLIP)) / 2), rel=1e-15)
+    assert abs(p[0] - 0.5) < 1e-10
     want = expit((logit(0.2) + logit(0.6)) / 2)
     assert p[2] == pytest.approx(want, rel=1e-15)
     assert p[3] == pytest.approx(expit((logit(PROB_CLIP) + logit(0.3)) / 2), rel=1e-15)

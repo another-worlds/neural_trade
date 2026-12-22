@@ -16,7 +16,8 @@ k forward passes and k models in memory for every prediction.
   ``P = expit(mean_i logit(clip(p_i, PROB_CLIP, 1 - PROB_CLIP)))``, ``PROB_CLIP = 1e-7``: the clip of the temperature
   fit itself (calibration.temperature_scaling._logit), so a probability beyond it weighs no more in the mean than in
   the fit (16.1 in logit units). Where every member gives the same probability (exactly 0 or 1 included) P is that
-  probability. The ensemble's own temperature is then fitted on its calibration block.
+  probability; a 0 and a 1 meet at 0.5 within 1e-10 (1 - PROB_CLIP is not exact in float64, in the fit as here). The
+  ensemble's own temperature is then fitted on its calibration block.
 * **Price.** The mean of the members' raw deltas ($), then the ensemble's own shrinkage beta, fitted on its
   calibration block (D-007): each member's beta was fitted to that member's noise, and the mean of k heads has less.
 * **Variance**, in ``variance_scaled`` units (sigma_$ = sqrt(var) * pred_scale): the mixture's,
