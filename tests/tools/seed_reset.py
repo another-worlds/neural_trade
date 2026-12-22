@@ -11,9 +11,12 @@ TensorFlow's eager and graph seeds (``tf.random.set_seed(None)``) and the genera
 run of the suite lists every test with the defect. A seed set at a module's import is not restored, so a test that
 relies on one is a false positive: check a listed test alone in a fresh process.
 
+Run pytest as ``python -m pytest``: ``-p`` imports the plugin before pytest's ini ``pythonpath`` applies, and only
+``python -m`` puts the repository root on ``sys.path`` by then.
+
 The plugin never imports TensorFlow itself: it acts only once a test or fixture has imported it.
 
-    pytest tests -p tests.tools.seed_reset -m "not slow" -n 8
+    python -m pytest tests -p tests.tools.seed_reset -m "not slow" -n 8
 """
 from __future__ import annotations
 

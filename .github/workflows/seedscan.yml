@@ -40,7 +40,7 @@ jobs:
           awk "/python - > shard_ignores.txt <<'PY'/{f=1;next} f&&/^ *PY\$/{f=0} f" .github/workflows/ci.yml | sed 's/^          //' > select.py
           python select.py > shard_ignores.txt
       - name: Fast suite with the seed reset
-        run: pytest tests $(cat shard_ignores.txt) -p tests.tools.seed_reset -m "not gpu and not slow" -n auto --timeout=600 --junitxml=junit.xml -q -p no:cacheprovider
+        run: python -m pytest tests $(cat shard_ignores.txt) -p tests.tools.seed_reset -m "not gpu and not slow" -n auto --timeout=600 --junitxml=junit.xml -q -p no:cacheprovider
       - name: List the tests
         if: always()
         run: |
