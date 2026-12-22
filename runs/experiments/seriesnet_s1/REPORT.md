@@ -11,8 +11,10 @@ report.py` from `out/*.json`. CPU only; one fold trains in about a minute. No pr
 2. **On the real market it needs neither.** Nine design folds: learned periods add +0.0009 [-0.0069, +0.0086] AUC to textbook
    periods, learned products +0.0010 [-0.0064, +0.0083] to those. A learner that can find a combination finds none here at
    10 to 20 minutes.
-3. **Size (H1): a lead.** V120 - default network: +0.0133 [+0.0095, +0.0172] in h1 CRPSS, 5 of 5 folds; the bar for "beats" was a
-   lower bound of +0.010. It is HAR's level (V120 0.1034, HAR 0.1037, network 0.0901), not above it.
+3. **Size (H1): a lead by the SPEC's rule, but two thirds of it is a scale.** V120 - default network as served: +0.0133 [+0.0095,
+   +0.0172] in h1 CRPSS, 5 of 5 folds; the bar for "beats" was a lower bound of +0.010. V120 got one sigma scale per horizon
+   from the calibration block and the network did not (see the correction below). With the same scale for both: **+0.0045
+   [+0.0013, +0.0077]**, 5 of 5. V120 is at HAR's level (0.1034 against 0.1037), not above it.
 4. **Direction (H2, H3): undecided on set B.** L60 - default network +0.0128 [-0.0088, +0.0343], 3 of 5 folds; L60 - logistic on
    trailing returns +0.0147 [-0.0058, +0.0352], 5 of 5.
 
@@ -27,6 +29,23 @@ report.py` from `out/*.json`. CPU only; one fold trains in about a minute. No pr
 Pooled with set A (14 folds; nine of them designed the arms, so this is not a test): H1 +0.0159 [+0.0109, +0.0209], 14 of 14;
 H2 +0.0128 [+0.0053, +0.0203], 11 of 14; H3 +0.0119 [+0.0047, +0.0191], 12 of 14. H2 and H3 stay above zero only up to a
 correlation of about 0.12 between folds.
+
+## Correction (2026-12-23, 03:33): the same scale for the network (`net_scale.py`)
+
+The SPEC gave every arm of this study one sigma scale per horizon, fitted on the calibration block, and compared it with the default
+network as the project serves and scores it, with no scale. That is not like for like. The same cells with the same scale:
+
+| h1 CRPSS | V120 | network as served | network, scaled | V120 - as served | V120 - scaled |
+|---|---|---|---|---|---|
+| set B, 5 folds (H1) | 0.1034 | 0.0901 | 0.0990 | +0.0133 [+0.0095, +0.0172] | **+0.0045 [+0.0013, +0.0077]**, 5/5 |
+| set A, 9 folds | 0.0909 | 0.0735 | 0.0808 | +0.0174 [+0.0093, +0.0254] | +0.0100 [+0.0061, +0.0140], 9/9 |
+| pooled, 14 folds | 0.0953 | 0.0794 | 0.0873 | +0.0159 [+0.0109, +0.0209] | **+0.0080 [+0.0051, +0.0110]**, 14/14 |
+
+- HAR - network, 14 folds: +0.0158 as served, +0.0079 [+0.0049, +0.0109] with the scale, 14 of 14.
+- **The scale alone is worth +0.0079 [+0.0031, +0.0126], 13 of 14 folds.** The network's sigma is too wide in 12 of 14 folds; the mean
+  factor is 0.87. One number per horizon from the calibration block repairs it, with no training.
+- What stays: the network ranks and shapes the size of moves a little worse than a linear model of past volatility. The gap is
+  half of what this report said first.
 
 ## The 60-minute window is not the limit at these horizons (set A, 9 folds, exploratory)
 
@@ -50,7 +69,8 @@ Longer memory than about an hour adds nothing that nine folds can see (for the w
 
 - Its direction head behaves like its own 13-feature skip and misses what one linear layer on 19 indicators finds. Cheapest
   test: give the direction skip the indicator read-outs at the last bar.
-- Its variance should be trained on (or anchored to) realised variance: NT-438, `har_anchor_s1/encompass.json`.
+- Its served sigma should get one scale per horizon from the calibration block (the correction above): half of the gap to HAR.
+- Its variance should be trained on (or anchored to) realised variance for the other half: NT-438, `har_anchor_s1/encompass.json`.
 - Whether the default network can find a planted combination at all is `planted_indicator_v1`.
 
 ## Limits
