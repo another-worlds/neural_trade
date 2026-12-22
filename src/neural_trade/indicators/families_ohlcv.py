@@ -28,7 +28,11 @@ The scale-free ratios (Stochastic %K, Williams %R, the ADX/DMI lines, CCI) take 
 floor of NT-369 when ``Config.INDICATOR_RATIO_FLOOR`` is on (``FamilyContext.ratio_floor``;
 ``neural_trade.indicators.base``, "ratio floor"); off (the default) they are today's forms.
 MFI and VWAP divide by the volume EWMA, which price moves never bring near 0, so they take
-no price-unit floor.
+no price-unit floor; a stretch without volume does, and ``Config.INDICATOR_VOLUME_FLOOR`` floors
+that EWMA in volume units (NT-394, ``FamilyContext.volume_floor``; "volume floor" in base).
+The warm-up fill (NT-392, ``Config.INDICATOR_WARMUP``, ``FamilyContext.warmup_fill``; "warm-up
+fill" in base) touches the states that start from an artificial 0: CCI's mean deviation and
+ADX's directional moves, true range and DX average.
 
 Each family declares its M(eps) (D-037): the bars after which the output's dependence on
 the state at the start is below eps, at the maximal slowing per-window shift. The
@@ -54,6 +58,9 @@ from .base import (
     m_soft_extremum,
     ratio_slack,
     soft_rolling_extremum,
+    warmup_level,
+    warmup_mass,
+    warmup_pair,
 )
 from .registry import Indicators
 
@@ -98,7 +105,7 @@ class ATRFamily(IndicatorFamily):
     name = "atr"
     inputs = ("high", "low", "close")
     params = (ParamSpec("period", default=14.0, minimum=2.0),)
-    channels = (ChannelSpec("atr"),)
+    channels = (ChannelSpec("atr", scale=1.0),)   # NT-136: the input price unit
     draw = "panel"
 
     def stage1(self, ctx: FamilyContext, alphas, cache) -> Stage:
@@ -123,7 +130,7 @@ class StochasticFamily(IndicatorFamily):
     inputs = ("high", "low", "close")
     params = (ParamSpec("k_period", default=14.0, minimum=2.0),
               ParamSpec("d_period", default=3.0, minimum=2.0))
-    channels = (ChannelSpec("stoch_k"), ChannelSpec("stoch_d"))
+    channels = (ChannelSpec("stoch_k", value_range=(0.0, 100.0)), ChannelSpec("stoch_d", value_range=(0.0, 100.0)))
     draw = "panel"
 
     def stage1(self, ctx: FamilyContext, alphas, cache) -> Stage:
@@ -151,7 +158,7 @@ class WilliamsRFamily(IndicatorFamily):
     name = "willr"
     inputs = ("high", "low", "close")
     params = (ParamSpec("period", default=14.0, minimum=2.0),)
-    channels = (ChannelSpec("willr"),)
+    channels = (ChannelSpec("willr", value_range=(-100.0, 0.0)),)
     draw = "panel"
 
     def stage1(self, ctx: FamilyContext, alphas, cache) -> Stage:
@@ -178,8 +185,8 @@ class KeltnerFamily(IndicatorFamily):
     inputs = ("high", "low", "close")
     params = (ParamSpec("period", default=20.0, minimum=2.0),
               ParamSpec("atr_period", default=10.0, minimum=2.0))
-    channels = (ChannelSpec("kelt_mid", draw="price"), ChannelSpec("kelt_upper", draw="price"),
-                ChannelSpec("kelt_lower", draw="price"))
+    channels = (ChannelSpec("kelt_mid", draw="price", scale=1.0), ChannelSpec("kelt_upper", draw="price", scale=1.0),
+                ChannelSpec("kelt_lower", draw="price", scale=1.0))
     draw = "price"
 
     def stage1(self, ctx: FamilyContext, alphas, cache) -> Stage:
@@ -207,7 +214,10 @@ class OBVFamily(IndicatorFamily):
     name = "obv"
     inputs = ("close", "volume")
     params = (ParamSpec("period", default=20.0, minimum=2.0),)
-    channels = (ChannelSpec("obv_osc"),)
+    # NT-136: the oscillator is sum_k (1 - a)^(t - k + 1) flow_k, a signed flow in units of the mean one-bar volume;
+    # for independent flows of RMS 1 its steady-state RMS is (1 - a) / sqrt(a (2 - a)), 2.12 at the textbook
+    # period 20 (1.42 at 10, 3.08 at 40): declared 2
+    channels = (ChannelSpec("obv_osc", scale=2.0),)
     draw = "panel"
 
     def stage1(self, ctx: FamilyContext, alphas, cache) -> Stage:
@@ -230,12 +240,16 @@ class VWAPFamily(IndicatorFamily):
     """Learnable rolling VWAP: EWMA(typical price x volume) / EWMA(volume), on price.
 
     In window-relative units like every price-drawn channel; a zero-volume stretch decays
-    both sums, and an all-zero window gives 0 (the last close's level)."""
+    both sums, and an all-zero window gives 0 (the last close's level). With the volume floor
+    F_v on (NT-394, ``FamilyContext.volume_floor``) the volume EWMA V is floored at F_v and the
+    missing weight goes to the bar's own typical price, VWAP = (PV + s tp) / (V + 1e-8 + s) with
+    s = relu(F_v - V): a window without volume reads its typical price instead of 0, and bounded
+    volume noise moves it by a bounded amount ("volume floor" in base)."""
 
     name = "vwap"
     inputs = ("high", "low", "close", "volume")
     params = (ParamSpec("period", default=20.0, minimum=2.0),)
-    channels = (ChannelSpec("vwap", draw="price"),)
+    channels = (ChannelSpec("vwap", draw="price", scale=1.0),)
     draw = "price"
 
     def stage1(self, ctx: FamilyContext, alphas, cache) -> Stage:
@@ -243,7 +257,11 @@ class VWAPFamily(IndicatorFamily):
         return {"pv": (ctx.typical_price * ctx.volume, a), "v": (ctx.volume, a)}
 
     def outputs(self, ctx, alphas, s1, s2, cache) -> List[tf.Tensor]:
-        return [s1["pv"] / (s1["v"] + 1e-8)]
+        if ctx.volume_floor is None:   # the floor off: today's ops, bit for bit
+            return [s1["pv"] / (s1["v"] + 1e-8)]
+        # NT-394: the slack is exactly 0 where the volume EWMA is at least F_v (today's values)
+        slack = ratio_slack(ctx.volume_floor, s1["v"])
+        return [(s1["pv"] + slack * ctx.typical_price) / (s1["v"] + 1e-8 + slack)]
 
     def m_eps(self, periods, eps=1e-3, logit_shift=-0.5) -> int:
         # numerator and denominator share one tail; doubled for the ratio's amplification
@@ -256,12 +274,18 @@ class MFIFamily(IndicatorFamily):
     The up/down split is the soft gate sigmoid(k dTP); the flow magnitude is the volume
     (textbook uses typical price x volume, whose price factor is nearly constant within a
     window and cancels in the ratio - the tolerance test quantifies this on a hand-made
-    series with a realistic level-to-range ratio)."""
+    series with a realistic level-to-range ratio).
+
+    With the volume floor F_v on (NT-394, ``FamilyContext.volume_floor``) the total flow (the
+    volume EWMA) is floored at F_v and the missing flow is split evenly, MFI = 100 (P + s/2) /
+    (V + 1e-8 + s) with s = relu(F_v - V): a window without volume reads 50 (no flow either way)
+    instead of 0 ("all outflow"), and bounded volume noise moves it by at most 50 eps0 / F_v points
+    where the floor binds, 200 eps0 / F_v at its edge ("volume floor" in base)."""
 
     name = "mfi"
     inputs = ("high", "low", "close", "volume")
     params = (ParamSpec("period", default=14.0, minimum=2.0),)
-    channels = (ChannelSpec("mfi"),)
+    channels = (ChannelSpec("mfi", value_range=(0.0, 100.0)),)
     draw = "panel"
 
     def stage1(self, ctx: FamilyContext, alphas, cache) -> Stage:
@@ -273,7 +297,12 @@ class MFIFamily(IndicatorFamily):
         return {"pos": (ctx.volume * up, a), "neg": (ctx.volume * (1.0 - up), a)}
 
     def outputs(self, ctx, alphas, s1, s2, cache) -> List[tf.Tensor]:
-        return [100.0 * s1["pos"] / (s1["pos"] + s1["neg"] + 1e-8)]
+        if ctx.volume_floor is None:   # the floor off: today's ops, bit for bit
+            return [100.0 * s1["pos"] / (s1["pos"] + s1["neg"] + 1e-8)]
+        # NT-394: P + N is the volume EWMA; the slack is exactly 0 where it is at least F_v (today's values)
+        total = s1["pos"] + s1["neg"]
+        slack = ratio_slack(ctx.volume_floor, total)
+        return [100.0 * (s1["pos"] + 0.5 * slack) / (total + 1e-8 + slack)]
 
     def m_eps(self, periods, eps=1e-3, logit_shift=-0.5) -> int:
         return m_single_ewma(periods["period"], eps, logit_shift)
@@ -290,12 +319,20 @@ class ADXFamily(IndicatorFamily):
     in price units: EWMA(TR) at F under the DI lines, and EWMA(+DM) + EWMA(-DM) at F under DX
     (in DI units that is 100 F / EWMA(TR)), so DX = 100 |EWMA(+DM) - EWMA(-DM)| / F below it and
     a window without directional movement reads DX 0, as it does today, instead of anything
-    between 0 and 100 on a sub-tick move."""
+    between 0 and 100 on a sub-tick move.
+
+    With the warm-up fill on (NT-392, ``FamilyContext.warmup_fill``) +DM and -DM (zero-padded at
+    bar 0) get their pre-window mass filled by their level split evenly, the true range is
+    smoothed over the same observed bars 1..t (``true_range_moves``) and filled by its level, and
+    the DX average (which starts from DX 0) by its level. Each filled DM stays at most the
+    filled true range (a bar's directional move is at most its true range), so both DI lines
+    stay in [0, 100]."""
 
     name = "adx"
     inputs = ("high", "low", "close")
     params = (ParamSpec("period", default=14.0, minimum=2.0),)
-    channels = (ChannelSpec("plus_di"), ChannelSpec("minus_di"), ChannelSpec("adx"))
+    channels = (ChannelSpec("plus_di", value_range=(0.0, 100.0)), ChannelSpec("minus_di", value_range=(0.0, 100.0)),
+                ChannelSpec("adx", value_range=(0.0, 100.0)))
     draw = "panel"
 
     def stage1(self, ctx: FamilyContext, alphas, cache) -> Stage:
@@ -304,22 +341,28 @@ class ADXFamily(IndicatorFamily):
         ddm = tf.nn.relu(tf.concat([zero, ctx.low[:, :-1] - ctx.low[:, 1:]], axis=1))
         gate = tf.sigmoid(SOFT_SIGN_SHARPNESS * (udm - ddm))
         a = alphas["period"]
-        return {"pdm": (udm * gate, a), "ndm": (ddm * (1.0 - gate), a),
-                "tr": (ctx.true_range, a)}
+        # NT-392: under the fill the true range is smoothed over the bars whose moves are observed (1..t)
+        tr = ctx.true_range_moves if ctx.warmup_fill else ctx.true_range
+        return {"pdm": (udm * gate, a), "ndm": (ddm * (1.0 - gate), a), "tr": (tr, a)}
 
     def stage2(self, ctx, alphas, s1, cache) -> Stage:
         # the DI lines are cached and REUSED by outputs: computing them twice would change
         # the gradient aggregation order (the determinism NOTE in base.py)
+        pdm, ndm, trs = s1["pdm"], s1["ndm"], s1["tr"]
+        if ctx.warmup_fill:   # NT-392: the pre-window mass of the moves and of the true range, filled
+            mass = warmup_mass(cache, alphas, "period", pdm)
+            pdm, ndm = warmup_pair(pdm, ndm, mass)
+            trs = warmup_level(trs, mass)
         floor = ctx.ratio_floor
         if floor is None:   # the floor off: today's ops, bit for bit
-            cache["pdi"] = 100.0 * s1["pdm"] / (s1["tr"] + 1e-8)
-            cache["ndi"] = 100.0 * s1["ndm"] / (s1["tr"] + 1e-8)
+            cache["pdi"] = 100.0 * pdm / (trs + 1e-8)
+            cache["ndi"] = 100.0 * ndm / (trs + 1e-8)
             dx = 100.0 * tf.abs(cache["pdi"] - cache["ndi"]) / (cache["pdi"] + cache["ndi"] + 1e-8)
             return {"adx": (dx, alphas["period"])}
         # NT-369: each added slack is exactly 0 where its statistic is at least F (today's values)
-        tr = s1["tr"] + 1e-8 + ratio_slack(floor, s1["tr"])
-        cache["pdi"] = 100.0 * s1["pdm"] / tr
-        cache["ndi"] = 100.0 * s1["ndm"] / tr
+        tr = trs + 1e-8 + ratio_slack(floor, trs)
+        cache["pdi"] = 100.0 * pdm / tr
+        cache["ndi"] = 100.0 * ndm / tr
         di_sum = cache["pdi"] + cache["ndi"]
         # +DI + -DI < 100 F / tr exactly when EWMA(+DM) + EWMA(-DM) < F: the floor in DI units
         dx = 100.0 * tf.abs(cache["pdi"] - cache["ndi"]) / (di_sum + 1e-8
@@ -327,7 +370,10 @@ class ADXFamily(IndicatorFamily):
         return {"adx": (dx, alphas["period"])}
 
     def outputs(self, ctx, alphas, s1, s2, cache) -> List[tf.Tensor]:
-        return [cache["pdi"], cache["ndi"], s2["adx"]]
+        adx = s2["adx"]
+        if ctx.warmup_fill:   # NT-392: the DX average starts from DX 0 at bar 0: filled by its level
+            adx = warmup_level(adx, warmup_mass(cache, alphas, "period", adx))
+        return [cache["pdi"], cache["ndi"], adx]
 
     def m_eps(self, periods, eps=1e-3, logit_shift=-0.5) -> int:
         return 2 * m_single_ewma(periods["period"], eps, logit_shift)
@@ -344,12 +390,18 @@ class CCIFamily(IndicatorFamily):
     at 1e-6). That includes a window's first bars, where the mean deviation starts at 0 and the
     old form sat at +-1 / (0.015 alpha) and barely moved. On an exactly flat window at a non-zero
     input level it reads 0 within a few float32 steps of the level / (0.015 F) (0.24 at 1.9),
-    where the old form's 1e-8 guard turned the same rounding into up to 43."""
+    where the old form's 1e-8 guard turned the same rounding into up to 43.
+
+    The mean deviation reads the deviation from a mean seeded at the window's first typical
+    price, so it starts from 0. With the warm-up fill on (NT-392) it is filled by its level, and
+    CCI after one move is +-1 / 0.015 = +-66.7 instead of +-1 / (0.015 alpha) (+-1366 at period
+    40): the bound above tightens to |CCI| <= w_t / (0.015 alpha), w_t = 1 - (1 - alpha)^t (the
+    filled deviation is the old one divided by w_t <= 1)."""
 
     name = "cci"
     inputs = ("high", "low", "close")
     params = (ParamSpec("period", default=20.0, minimum=2.0),)
-    channels = (ChannelSpec("cci"),)
+    channels = (ChannelSpec("cci", scale=100.0),)   # NT-136: Lambert's band, +-100 around 0
     draw = "panel"
 
     def stage1(self, ctx: FamilyContext, alphas, cache) -> Stage:
@@ -359,11 +411,14 @@ class CCIFamily(IndicatorFamily):
         return {"md": (tf.abs(ctx.typical_price - s1["m"]), alphas["period"])}
 
     def outputs(self, ctx, alphas, s1, s2, cache) -> List[tf.Tensor]:
+        md = s2["md"]
+        if ctx.warmup_fill:           # NT-392: the zero-started mean deviation filled by its level
+            md = warmup_level(md, warmup_mass(cache, alphas, "period", md))
         if ctx.ratio_floor is None:   # the floor off: today's ops, bit for bit
-            return [(ctx.typical_price - s1["m"]) / (0.015 * s2["md"] + 1e-8)]
+            return [(ctx.typical_price - s1["m"]) / (0.015 * md + 1e-8)]
         # NT-369: the slack is exactly 0 where the mean deviation is at least F (today's values)
         return [(ctx.typical_price - s1["m"])
-                / (0.015 * s2["md"] + 1e-8 + 0.015 * ratio_slack(ctx.ratio_floor, s2["md"]))]
+                / (0.015 * md + 1e-8 + 0.015 * ratio_slack(ctx.ratio_floor, md))]
 
     def m_eps(self, periods, eps=1e-3, logit_shift=-0.5) -> int:
         return 2 * m_single_ewma(periods["period"], eps, logit_shift)
@@ -376,8 +431,8 @@ class DonchianFamily(IndicatorFamily):
     name = "donchian"
     inputs = ("high", "low")
     params = (ParamSpec("period", default=20.0, minimum=2.0),)
-    channels = (ChannelSpec("don_upper", draw="price"), ChannelSpec("don_lower", draw="price"),
-                ChannelSpec("don_mid", draw="price"))
+    channels = (ChannelSpec("don_upper", draw="price", scale=1.0), ChannelSpec("don_lower", draw="price", scale=1.0),
+                ChannelSpec("don_mid", draw="price", scale=1.0))
     draw = "price"
 
     def stage1(self, ctx: FamilyContext, alphas, cache) -> Stage:

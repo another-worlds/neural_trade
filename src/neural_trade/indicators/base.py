@@ -43,6 +43,7 @@ DERIVED_SERIES = {
     "losses": ("close",),
     "typical_price": ("high", "low", "close"),
     "true_range": ("high", "low", "close"),
+    "true_range_moves": ("high", "low", "close"),
 }
 
 # ------------------------------------------------------------------ soft extremum (NT-047)
@@ -102,6 +103,111 @@ def ratio_slack(floor: Optional[float], statistic: tf.Tensor) -> Optional[tf.Ten
     return tf.nn.relu(floor - statistic)
 
 
+# ------------------------------------------------------------------ volume floor (NT-394)
+# MFI divides its up-flow EWMA by the total flow EWMA (= the volume EWMA) and VWAP the price-volume EWMA by the volume
+# EWMA. On a stretch without volume both are exactly 0 (a window whose first bars have no volume), the same 0/0 as the
+# ratio channels of NT-369, guarded by an absolute 1e-8: a volume of 1e-6 of the training mean then swings MFI across its
+# whole range by the noise's up/down split, and a signed perturbation (a perturbed zero volume can be negative) makes
+# the volume EWMA cross 0, where VWAP is unbounded.
+#
+# Config.INDICATOR_VOLUME_FLOOR = F_v > 0 (in the model input's volume units: the training block's mean one-bar volume,
+# data.scaling.WindowNormalizer.vol_scale) floors the volume EWMA V: the slack s = relu(F_v - V) is added to the
+# denominator, and the missing flow is filled at the neutral value, MFI = 100 (P + s/2) / (V + 1e-8 + s) and
+# VWAP = (PV + s tp) / (V + 1e-8 + s). Where V >= F_v, s = 0 exactly and both are today's ops, bit for bit; below F_v
+# they move continuously toward MFI 50 (no flow in either direction; today's 0 on a zero-volume start reads as "all
+# outflow") and toward the bar's own typical price (VWAP - tp = 0). Its own switch, not NT-369's: the unit is volume,
+# not price, and NT-395's study judged INDICATOR_RATIO_FLOOR on the price ratios alone.
+#
+# The bound, for noise bounded by |eps| <= eps0 on every volume value (any sign, so a zero volume may turn negative;
+# NT-394): an EWMA's weights sum to at most 1 and the up/down gate lies in (0, 1), so P (the up flow), N = V - P and
+# V each move by at most eps0, and P - N = EWMA(v (2 up - 1)) by at most eps0. Where the floor binds (V < F_v, the
+# denominator held at F_v): MFI = 50 + 50 (P - N) / F_v moves by at most 50 eps0 / F_v points. At and above the
+# floor's edge MFI = 100 P / V, and |d(P / V)| <= (|dP| V + P |dV|) / V^2 <= 2 eps0 / F_v: at most 200 eps0 / F_v
+# points. VWAP - tp_t = sum_k w_k v_k (tp_k - tp_t) / (V + s) is a weighted mean of the typical prices' distances
+# from the current one, the floor's slack s weighting the current one: where the floor binds it moves by at most
+# eps0 R / F_v, above it by at most 2 eps0 R / F_v, R = max_k |tp_k - tp_t| the window's typical-price range so far
+# (input price units; first order in eps0 / F_v). At eps0 = 1e-6 and F_v = 1e-3: MFI at most 0.05 points where the
+# floor binds and 0.2 at its edge, VWAP at most 0.002 R. Gaussian noise has no fixed bound: its largest draw, and the
+# response with it, grow with the number of values perturbed.
+
+
+# ------------------------------------------------------------------ warm-up fill (NT-392)
+# Every window's EWMA states start at the window's first bar. Some start from an artificial 0: RSI's gains and losses
+# and ADX's directional moves are zero-padded at bar 0 (a one-bar move needs the bar before the window), and so is the
+# true range under ADX here (bar 0's has no previous close); CCI's mean deviation and Bollinger's variance read a
+# deviation from a mean that is seeded at bar 0, so their bar-0 input is 0 by construction; ADX's average of DX starts
+# from DX 0/0 = 0. Such a state S_t = sum_{k=1..t} a (1 - a)^(t-k) s_k holds only the observed mass
+# w_t = 1 - (1 - a)^t of its weight; on a long history the rest, (1 - a)^t, sits on the bars before the window.
+#
+# Config.INDICATOR_WARMUP = "fill" fills that missing mass with the window's own causal estimate of the state:
+#
+# * a non-negative statistic (the mean deviation, the variance, the true range, the DX average) by its level,
+#   S'_t = S_t / w_t: the observed bars' weighted mean, exact in expectation when the statistic is stationary. It
+#   removes the start's missing mass: CCI at bar 1 is +-1/0.015 = +-66.7 for any move instead of +-1 / (0.015 a)
+#   (+-1366 at period 40), Bollinger's %B 0.5 +- 0.25 instead of 0.5 +- 1 / (4 sqrt(a));
+# * a signed pair x, y (gains and losses, +DM and -DM) by the level split evenly,
+#   x' = (x - y) / 2 + (x + y) / (2 w_t), y' = (y - x) / 2 + (x + y) / (2 w_t): the pair's total is its level and its
+#   difference is kept. Its ratio is shrunk to the neutral value by the missing mass, RSI' = 50 + w_t (RSI - 50) and
+#   DX' = w_t DX, where the mass alone would cancel (RSI after one move is 0 or 100 by its sign; with the fill
+#   50 (1 +- a)). One-minute returns carry almost no sign memory, so the pre-window split is best guessed even.
+#
+# Bar 0 is left as it is (w_0 = 0: no observation, every state there is 0 or its seed). The states that start from an
+# observation keep it: a price level's EWMA (MA, MACD's legs, the means of Bollinger, Keltner and CCI, VWAP) starts at
+# the window's first price, which is the best in-window guess of the average before a random walk's window; OBV's
+# oscillator and MACD's line are signed flows whose fill is their neutral 0, which their start already is. The
+# measurement behind this choice is runs/impl_logs/nt-392/ (warmup_reach.*). The fill is causal (bar t reads bars <= t),
+# bounded (S / w_t is a weighted mean of observed values) and differentiable in the period; it composes with the floors
+# above: the filled states move by at most the 2 eps0 per state that the ratio floor's bound assumes.
+WARMUP_MODES = ("off", "fill")
+
+
+def observed_mass(alpha, like: tf.Tensor) -> tf.Tensor:
+    """``w_t = 1 - (1 - a)^t`` for the bars ``t`` of ``like`` ``[B, L]``, with bar 0 set to 1 (its state is unchanged by
+    the fill): ``[B, L]`` for a per-window ``alpha`` ``[B]``, ``[1, L]`` for a scalar. ``alpha`` is clamped as the
+    matrix EWMA clamps it (``[1e-6, 1 - 1e-6]``), so ``log1p(-a)`` stays finite (NT-392)."""
+    import neural_trade.utils.math as mh
+
+    a = tf.clip_by_value(tf.cast(alpha, tf.float32), mh._EWMA_ALPHA_CLAMP, 1.0 - mh._EWMA_ALPHA_CLAMP)
+    a = tf.reshape(a, [-1, 1])
+    n = like.shape[1] if like.shape[1] is not None else tf.shape(like)[1]
+    t = tf.range(n, dtype=tf.float32)[None, :]
+    return -tf.math.expm1(t * tf.math.log1p(-a)) + tf.one_hot(0, n, dtype=tf.float32)[None, :]
+
+
+def warmup_mass(cache: dict, alphas: Mapping[str, tf.Tensor], param: str, like: tf.Tensor) -> tf.Tensor:
+    """One instance's :func:`observed_mass` for its parameter ``param``, computed once and kept in the instance's
+    ``cache`` (the determinism NOTE below: a later method reuses the same op)."""
+    key = f"warmup_mass_{param}"
+    if key not in cache:
+        cache[key] = observed_mass(alphas[param], like)
+    return cache[key]
+
+
+def warmup_level(state: tf.Tensor, mass: tf.Tensor) -> tf.Tensor:
+    """A zero-started non-negative state filled by its level: ``state / w_t`` (NT-392; ``mass`` from
+    :func:`observed_mass`, so bar 0 is unchanged)."""
+    return state / mass
+
+
+def warmup_pair(x: tf.Tensor, y: tf.Tensor, mass: tf.Tensor) -> Tuple[tf.Tensor, tf.Tensor]:
+    """A zero-started signed pair filled by its level split evenly: ``(x - y)/2 + (x + y)/(2 w_t)`` and
+    ``(y - x)/2 + (x + y)/(2 w_t)`` (NT-392; ``mass`` from :func:`observed_mass`, so bar 0 is unchanged). The total
+    is the pair's level and the difference is kept, so ``x' - y' = x - y`` and ``x', y' >= 0`` when ``x, y >= 0``."""
+    level = (x + y) / mass
+    half = (x - y) / 2.0
+    return half + level / 2.0, level / 2.0 - half
+
+
+# ------------------------------------------------------------------ declared channel scale (NT-136)
+# Every channel declares the range it lives in (a bounded oscillator: RSI (0, 100), Williams %R (-100, 0), MACD's soft
+# cross (-1, 1)) or its natural scale (an unbounded channel: CCI's textbook band +-100, Bollinger's %B 0.5 +- 0.5
+# inside the bands, the price channels in the model input's price unit, the OBV oscillator's volume flow). With
+# Config.INDICATOR_NORMALIZE on, the layer maps each channel by its declaration alone, (x - center) / scale (a range
+# (lo, hi) is center (lo + hi) / 2 and scale (hi - lo) / 2), so the 0-100 channels stop entering the trunk at 50 +- 50
+# beside price channels of about 1. Nothing is fitted on data; a channel declared at center 0 and scale 1 is left as it
+# is (no op). Off (the default) the layer builds today's graph.
+
+
 @dataclass(frozen=True)
 class ParamSpec:
     """One learnable parameter of a family: an EWMA period in bars, by default.
@@ -127,10 +233,42 @@ class ParamSpec:
 
 @dataclass(frozen=True)
 class ChannelSpec:
-    """One output channel of a family instance and where it is drawn."""
+    """One output channel of a family instance, where it is drawn, and its declared range or scale (NT-136).
+
+    A channel declares exactly one of ``value_range`` ``(lo, hi)``, the interval a bounded channel lives in (RSI
+    ``(0, 100)``), and ``scale``, the natural size of an unbounded channel around ``center`` (CCI: 100 around 0; a
+    price channel: 1, the model input's price unit). :func:`channel_affine` turns the declaration into the
+    ``(center, scale)`` that ``Config.INDICATOR_NORMALIZE`` applies; tests/test_indicator_scale.py fails for a
+    registered family whose channels declare neither."""
 
     name: str
     draw: str = "panel"  # 'price' (overlaid on the price chart) or 'panel' (its own panel)
+    value_range: Optional[Tuple[float, float]] = None
+    scale: Optional[float] = None
+    center: float = 0.0
+
+
+def channel_affine(spec: ChannelSpec) -> Tuple[float, float]:
+    """``(center, scale)`` of a channel's declaration (NT-136): a range ``(lo, hi)`` gives ``((lo + hi) / 2,
+    (hi - lo) / 2)``, a scale gives ``(center, scale)``; the normalised channel is ``(x - center) / scale``.
+
+    Raises ``ValueError`` for a channel that declares neither or both, a range that is not finite and increasing,
+    a scale that is not finite and positive, or a centre given with a range."""
+    if (spec.value_range is None) == (spec.scale is None):
+        raise ValueError(f"channel {spec.name!r} must declare exactly one of value_range and scale (NT-136), "
+                         f"got value_range={spec.value_range!r}, scale={spec.scale!r}")
+    if spec.value_range is not None:
+        lo, hi = (float(v) for v in spec.value_range)
+        if not (math.isfinite(lo) and math.isfinite(hi) and hi > lo):
+            raise ValueError(f"channel {spec.name!r}: value_range must be finite with lo < hi, got {spec.value_range!r}")
+        if spec.center != 0.0:
+            raise ValueError(f"channel {spec.name!r}: a value_range sets its own centre; got center={spec.center!r}")
+        return (lo + hi) / 2.0, (hi - lo) / 2.0
+    scale, center = float(spec.scale), float(spec.center)
+    if not (math.isfinite(scale) and scale > 0.0 and math.isfinite(center)):
+        raise ValueError(f"channel {spec.name!r}: scale must be finite and > 0 and center finite, "
+                         f"got scale={spec.scale!r}, center={spec.center!r}")
+    return center, scale
 
 
 class FamilyContext:
@@ -149,11 +287,19 @@ class FamilyContext:
     ``ratio_floor`` (NT-369, ``Config.INDICATOR_RATIO_FLOOR``) is the floor F under the
     denominators of the scale-free ratio channels, in the price units of these series; ``None``
     (or 0) is off, today's graph (see "ratio floor" at the top of this module).
+
+    ``warmup`` (NT-392, ``Config.INDICATOR_WARMUP``: ``"off"`` or ``"fill"``; ``None`` is off) fills
+    the pre-window mass of the EWMA states that start from an artificial 0 ("warm-up fill" above);
+    ``volume_floor`` (NT-394, ``Config.INDICATOR_VOLUME_FLOOR``, in the volume series' units; ``None``
+    or 0 is off) floors MFI's and VWAP's volume EWMA ("volume floor" above). Off, both build today's
+    graph. ``true_range_moves`` is the true range with bar 0 set to 0 (bar 0's needs the close before
+    the window), the series ADX smooths under the fill.
     """
 
     def __init__(self, close: tf.Tensor, open: Optional[tf.Tensor] = None,  # noqa: A002
                  high: Optional[tf.Tensor] = None, low: Optional[tf.Tensor] = None,
-                 volume: Optional[tf.Tensor] = None, *, ratio_floor: Optional[float] = None):
+                 volume: Optional[tf.Tensor] = None, *, ratio_floor: Optional[float] = None,
+                 warmup: Optional[str] = None, volume_floor: Optional[float] = None):
         self.close = close
         self._series = {"open": open, "high": high, "low": low, "volume": volume}
         self._cache: Dict[str, tf.Tensor] = {}
@@ -161,6 +307,15 @@ class FamilyContext:
         if not (math.isfinite(floor) and floor >= 0.0):
             raise ValueError(f"ratio_floor must be a finite number >= 0 (0 = off), got {ratio_floor!r}")
         self.ratio_floor: Optional[float] = floor if floor > 0.0 else None
+        mode = "off" if warmup is None else str(warmup).strip().lower()
+        if mode not in WARMUP_MODES:
+            raise ValueError(f"warmup must be one of {WARMUP_MODES} (None = off), got {warmup!r}")
+        #: NT-392: True when the zero-started EWMA states get their pre-window mass filled
+        self.warmup_fill: bool = mode == "fill"
+        vfloor = float(volume_floor) if volume_floor is not None else 0.0
+        if not (math.isfinite(vfloor) and vfloor >= 0.0):
+            raise ValueError(f"volume_floor must be a finite number >= 0 (0 = off), got {volume_floor!r}")
+        self.volume_floor: Optional[float] = vfloor if vfloor > 0.0 else None
 
     def _base(self, name: str) -> tf.Tensor:
         t = self._series.get(name)
@@ -232,6 +387,13 @@ class FamilyContext:
                 self.high - self.low,
                 tf.maximum(tf.abs(self.high - pc), tf.abs(self.low - pc)))
         return self._cache["true_range"]
+
+    @property
+    def true_range_moves(self) -> tf.Tensor:
+        if "true_range_moves" not in self._cache:
+            tr = self.true_range
+            self._cache["true_range_moves"] = tf.concat([tf.zeros_like(tr[:, :1]), tr[:, 1:]], axis=1)
+        return self._cache["true_range_moves"]
 
 
 def alpha_from_period(period: float) -> float:
@@ -391,14 +553,18 @@ def m_soft_extremum(period: float, eps: float = 1e-3, logit_shift: float = -META
 
 def compute_reference(family: IndicatorFamily, close, periods: Mapping[str, float],
                       logit_shift: float = 0.0, *, series: Optional[Mapping[str, "object"]] = None,
-                      ratio_floor: Optional[float] = None):
+                      ratio_floor: Optional[float] = None, warmup: Optional[str] = None,
+                      volume_floor: Optional[float] = None):
     """Eagerly compute one instance's channels with fixed periods (scan EWMAs, no layer).
 
     ``close`` is ``[L]`` or ``[B, L]``; ``series`` optionally maps the other base series
     ('open' / 'high' / 'low' / 'volume') to arrays of the same shape (NT-047); ``ratio_floor``
-    is the ratio channels' floor (NT-369, ``Config.INDICATOR_RATIO_FLOOR``; ``None`` = off).
-    Used by the offset-invariance tests of M(eps) and by drawing code that needs a family's
-    channels outside the model."""
+    is the ratio channels' floor (NT-369, ``Config.INDICATOR_RATIO_FLOOR``; ``None`` = off),
+    ``warmup`` the warm-up fill (NT-392, ``Config.INDICATOR_WARMUP``; ``None`` = off) and
+    ``volume_floor`` the volume floor (NT-394, ``Config.INDICATOR_VOLUME_FLOOR``; ``None`` = off).
+    The channels are the family's own, before the layer's optional normalisation (NT-136,
+    :func:`channel_affine`). Used by the offset-invariance tests of M(eps) and by drawing code that
+    needs a family's channels outside the model."""
     import numpy as np
 
     import neural_trade.utils.math as mh
@@ -408,7 +574,8 @@ def compute_reference(family: IndicatorFamily, close, periods: Mapping[str, floa
         return tf.constant(a[None, :] if a.ndim == 1 else a)
 
     extra = {k: _prep(v) for k, v in (series or {}).items()}
-    ctx = FamilyContext(_prep(close), **extra, ratio_floor=ratio_floor)
+    ctx = FamilyContext(_prep(close), **extra, ratio_floor=ratio_floor, warmup=warmup,
+                        volume_floor=volume_floor)
     alphas = {p.name: tf.constant(shifted_alpha(periods[p.name], logit_shift), tf.float32)
               for p in family.params}
     cache: dict = {}
