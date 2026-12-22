@@ -3,8 +3,10 @@ name: ci
 on:
   # D-060: a push to a working branch (nt-*) is checked by the author's fast suite and once more on the
   # integration branch; planning docs and run records alone do not change the code under test.
+  # D-091: a working branch runs CI on request, when the message of the pushed head commit contains "[ci]"; every
+  # other push to nt-* makes a run whose jobs are all skipped.
   push:
-    branches: [remediation/plan, master]
+    branches: [remediation/plan, master, "nt-*"]
     paths-ignore: ["docs/*.md", "docs/qa/**", "docs/research/**", "docs/archive/**", "runs/**", "presentations/**", "*.md", "LICENSE"]
   pull_request:
 
@@ -18,6 +20,7 @@ concurrency:
 jobs:
   lint:
     runs-on: ubuntu-22.04
+    if: ${{ !startsWith(github.ref, 'refs/heads/nt-') || contains(github.event.head_commit.message, '[ci]') }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
@@ -31,6 +34,7 @@ jobs:
   unit:
     name: unit (shard ${{ matrix.shard }})
     runs-on: ubuntu-22.04
+    if: ${{ !startsWith(github.ref, 'refs/heads/nt-') || contains(github.event.head_commit.message, '[ci]') }}
     # NT-374: one unsharded job took 31-57 minutes and one push hit 60; a shard takes about a fifth of that.
     timeout-minutes: 45
     strategy:
@@ -209,6 +213,7 @@ jobs:
 
   cli-smoke:
     runs-on: ubuntu-22.04
+    if: ${{ !startsWith(github.ref, 'refs/heads/nt-') || contains(github.event.head_commit.message, '[ci]') }}
     timeout-minutes: 30
     env:
       TF_CPP_MIN_LOG_LEVEL: "2"
