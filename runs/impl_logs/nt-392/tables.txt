@@ -1,0 +1,220 @@
+== design search (numpy prototype, warmup_reach_explore_np.json) ==
+windows 512, L 60, history 400; long history by prototype off (float64)
+per family and candidate, at the primary tolerance 0.1 sd: sum of the channels' median reach, channels whose median fell, the largest rise of a median and of a p90 (bars), and the rule
+  rsi      off: sum of medians    57
+  rsi      fill   : sum of medians    47; median fell on 3/3; max rise median -2, p90 -2 -> qualifies
+  bb       off: sum of medians   172
+  bb       fill   : sum of medians   158; median fell on 8/12; max rise median +0, p90 +0 -> qualifies
+  cci      off: sum of medians    99
+  cci      fill   : sum of medians    92; median fell on 3/3; max rise median -1, p90 +0 -> qualifies
+  adx      off: sum of medians   256
+  adx      fill_A : sum of medians   234; median fell on 7/9; max rise median +0, p90 +0 -> qualifies
+  adx      fill_B : sum of medians   203; median fell on 9/9; max rise median -1, p90 +0 -> qualifies
+  adx      fill_C : sum of medians   208; median fell on 9/9; max rise median -1, p90 +0 -> qualifies
+  adx      fill_D : sum of medians   204; median fell on 9/9; max rise median -1, p90 +0 -> qualifies
+  adx      fill_E : sum of medians   236; median fell on 4/9; max rise median +2, p90 +1 -> fails
+  atr      off: sum of medians    38
+  atr      fill+  : sum of medians    27; median fell on 3/3; max rise median -1, p90 -1 -> qualifies
+  keltner  off: sum of medians    76
+  keltner  fill+  : sum of medians    79; median fell on 0/9; max rise median +2, p90 +1 -> fails
+  mfi      off: sum of medians    50
+  mfi      fill+  : sum of medians    54; median fell on 0/3; max rise median +2, p90 +0 -> fails
+  obv      off: sum of medians    35
+  obv      mass   : sum of medians    68; median fell on 0/3; max rise median +19, p90 +6 -> fails
+  per channel, median/p90/censored share at 0.1 sd (off -> each candidate):
+    rsi[0].rsi               off   12/  16/0.00  fill   10/  14/0.00
+    rsi[1].rsi               off   18/  24/0.00  fill   15/  22/0.00
+    rsi[2].rsi               off   27/  35/0.00  fill   22/  32/0.00
+    bb[0].bb_mean            off    1/   7/0.00  fill    1/   7/0.00
+    bb[0].bb_upper           off    6/  14/0.00  fill    5/  13/0.00
+    bb[0].bb_lower           off    5/  13/0.00  fill    5/  12/0.00
+    bb[0].bb_percent         off   13/  20/0.00  fill   12/  20/0.00
+    bb[1].bb_mean            off    6/  18/0.00  fill    6/  18/0.00
+    bb[1].bb_upper           off   15/  32/0.00  fill   13/  30/0.00
+    bb[1].bb_lower           off   14/  30/0.00  fill   13/  29/0.00
+    bb[1].bb_percent         off   28/  42/0.00  fill   26/  42/0.00
+    bb[2].bb_mean            off    9/  23/0.00  fill    9/  23/0.00
+    bb[2].bb_upper           off   20/  42/0.01  fill   18/  40/0.01
+    bb[2].bb_lower           off   19/  39/0.01  fill   17/  38/0.01
+    bb[2].bb_percent         off   36/  53/0.02  fill   33/  52/0.02
+    cci[0].cci               off   14/  21/0.00  fill   13/  21/0.00
+    cci[1].cci               off   29/  42/0.00  fill   27/  41/0.00
+    cci[2].cci               off   56/  60/0.35  fill   52/  60/0.24
+    adx[0].plus_di           off    9/  13/0.00  fill_A    9/  12/0.00  fill_B    8/  11/0.00  fill_C    8/  11/0.00  fill_D    8/  11/0.00  fill_E    9/  12/0.00
+    adx[0].minus_di          off    9/  13/0.00  fill_A    9/  12/0.00  fill_B    8/  11/0.00  fill_C    8/  11/0.00  fill_D    8/  11/0.00  fill_E    9/  12/0.00
+    adx[0].adx               off   16/  21/0.00  fill_A   15/  19/0.00  fill_B   15/  19/0.00  fill_C   15/  19/0.00  fill_D   15/  19/0.00  fill_E   17/  21/0.00
+    adx[1].plus_di           off   20/  27/0.00  fill_A   19/  25/0.00  fill_B   15/  22/0.00  fill_C   15/  22/0.00  fill_D   16/  22/0.00  fill_E   17/  24/0.00
+    adx[1].minus_di          off   20/  27/0.00  fill_A   19/  24/0.00  fill_B   16/  22/0.00  fill_C   16/  22/0.00  fill_D   16/  22/0.00  fill_E   18/  24/0.00
+    adx[1].adx               off   33/  40/0.00  fill_A   29/  37/0.00  fill_B   27/  36/0.00  fill_C   29/  37/0.00  fill_D   27/  36/0.00  fill_E   35/  41/0.00
+    adx[2].plus_di           off   44/  56/0.06  fill_A   39/  51/0.04  fill_B   30/  43/0.00  fill_C   30/  43/0.00  fill_D   30/  43/0.00  fill_E   35/  46/0.00
+    adx[2].minus_di          off   45/  58/0.07  fill_A   40/  53/0.02  fill_B   32/  43/0.00  fill_C   32/  43/0.00  fill_D   32/  43/0.00  fill_E   36/  47/0.00
+    adx[2].adx               off   60/  60/0.69  fill_A   55/  60/0.37  fill_B   52/  60/0.31  fill_C   55/  60/0.37  fill_D   52/  60/0.31  fill_E   60/  60/0.78
+    atr[0].atr               off    5/   8/0.00  fill+    4/   7/0.00
+    atr[1].atr               off   10/  18/0.00  fill+    8/  16/0.00
+    atr[2].atr               off   23/  37/0.00  fill+   15/  33/0.00
+    keltner[0].kelt_mid      off    6/  18/0.00  fill+    6/  18/0.00
+    keltner[0].kelt_upper    off    6/  17/0.00  fill+    6/  17/0.00
+    keltner[0].kelt_lower    off    6/  17/0.00  fill+    6/  17/0.00
+    keltner[1].kelt_mid      off    1/   7/0.00  fill+    1/   7/0.00
+    keltner[1].kelt_upper    off    3/   8/0.00  fill+    3/   8/0.00
+    keltner[1].kelt_lower    off    2/   8/0.00  fill+    2/   8/0.00
+    keltner[2].kelt_mid      off   18/  40/0.00  fill+   18/  40/0.00
+    keltner[2].kelt_upper    off   17/  39/0.00  fill+   18/  40/0.00
+    keltner[2].kelt_lower    off   17/  39/0.00  fill+   19/  40/0.00
+    mfi[0].mfi               off    7/  12/0.00  fill+    8/  12/0.00
+    mfi[1].mfi               off   14/  23/0.00  fill+   16/  23/0.00
+    mfi[2].mfi               off   29/  46/0.01  fill+   30/  45/0.01
+    obv[0].obv_osc           off    4/  13/0.00  mass    9/  16/0.00
+    obv[1].obv_osc           off   10/  26/0.00  mass   19/  31/0.00
+    obv[2].obv_osc           off   21/  53/0.06  mass   40/  59/0.09
+
+== the switch as built (real code, warmup_reach_final.json) ==
+windows 512, L 60, history 400; target_scale 257.52, vol_scale 15.686
+reach = the first bar from which the window's value stays within tol x sd of the long-history value; median/p90/censored (share never within, reach = L); bar 1: max |value| and median |window - long|
+  channel                    sd_long |      0.1 sd off ->            fill | 0.05: off->fill | 0.25: off->fill |    bar1 max off -> fill |  bar1 med err off -> fill
+  ma[0].ma                     1.371 |    0/   3/0.00 ->    0/   3/0.00 |    2 ->    2 |    0 ->    0 |      11.81 ->      11.81 |     0.06852 ->     0.06852 (unchanged)
+  ma[1].ma                     1.399 |    1/   7/0.00 ->    1/   7/0.00 |    5 ->    5 |    0 ->    0 |      11.81 ->      11.81 |      0.1382 ->      0.1382 (unchanged)
+  ma[2].ma                     1.516 |   12/  29/0.00 ->   12/  29/0.00 |   22 ->   22 |    0 ->    0 |      11.81 ->      11.81 |      0.3025 ->      0.3025 (unchanged)
+  macd[0].macd_line           0.2864 |   30/  46/0.00 ->   30/  46/0.00 |   39 ->   39 |   17 ->   17 |     0.1885 ->     0.1885 |      0.1479 ->      0.1479 (unchanged)
+  macd[0].macd_signal         0.2693 |   36/  51/0.01 ->   36/  51/0.01 |   45 ->   45 |   22 ->   22 |     0.0377 ->     0.0377 |      0.1392 ->      0.1392 (unchanged)
+  macd[0].macd_hist          0.08961 |   34/  51/0.01 ->   34/  51/0.01 |   44 ->   44 |   15 ->   15 |     0.1508 ->     0.1508 |     0.04178 ->     0.04178 (unchanged)
+  macd[0].macd_cross          0.5324 |   38/  54/0.03 ->   38/  54/0.03 |   47 ->   47 |   22 ->   22 |     0.9066 ->     0.9066 |      0.3823 ->      0.3823 (unchanged)
+  macd[1].macd_line           0.6011 |   31/  50/0.03 ->   31/  50/0.03 |   43 ->   43 |   15 ->   15 |     0.6564 ->     0.6564 |      0.2912 ->      0.2912 (unchanged)
+  macd[1].macd_signal         0.5807 |   34/  53/0.05 ->   34/  53/0.05 |   46 ->   46 |   18 ->   18 |     0.2188 ->     0.2188 |      0.2869 ->      0.2869 (unchanged)
+  macd[1].macd_hist             0.13 |   23/  42/0.00 ->   23/  42/0.00 |   35 ->   35 |    6 ->    6 |     0.4376 ->     0.4376 |      0.0585 ->      0.0585 (unchanged)
+  macd[1].macd_cross          0.6259 |   32/  50/0.02 ->   32/  50/0.02 |   44 ->   44 |   16 ->   16 |     0.9997 ->     0.9997 |      0.4324 ->      0.4324 (unchanged)
+  macd[2].macd_line           0.2307 |   19/  30/0.00 ->   19/  30/0.00 |   25 ->   25 |   11 ->   11 |     0.2626 ->     0.2626 |      0.1076 ->      0.1076 (unchanged)
+  macd[2].macd_signal         0.2065 |   25/  37/0.00 ->   25/  37/0.00 |   32 ->   32 |   16 ->   16 |    0.05251 ->    0.05251 |      0.1096 ->      0.1096 (unchanged)
+  macd[2].macd_hist          0.09297 |   25/  37/0.00 ->   25/  37/0.00 |   32 ->   32 |   11 ->   11 |     0.2101 ->     0.2101 |     0.04272 ->     0.04272 (unchanged)
+  macd[2].macd_cross           0.541 |   28/  39/0.00 ->   28/  39/0.00 |   35 ->   35 |   17 ->   17 |     0.9705 ->     0.9705 |      0.3782 ->      0.3782 (unchanged)
+  rsi[0].rsi                    19.9 |   12/  16/0.00 ->   10/  14/0.00 |   14 ->   13 |    8 ->    6 |        100 ->         60 |       39.01 ->       12.38
+  rsi[1].rsi                   16.11 |   18/  24/0.00 ->   15/  22/0.00 |   23 ->   20 |   12 ->    9 |        100 ->      56.67 |       42.75 ->       10.43
+  rsi[2].rsi                   13.19 |   27/  35/0.00 ->   22/  32/0.00 |   34 ->   30 |   18 ->   14 |        100 ->      54.55 |       45.28 ->       8.995
+  bb[0].bb_mean                1.399 |    1/   7/0.00 ->    1/   7/0.00 |    5 ->    5 |    0 ->    0 |      11.81 ->      11.81 |      0.1382 ->      0.1382 (unchanged)
+  bb[0].bb_upper               1.435 |    6/  14/0.00 ->    5/  13/0.00 |   10 ->   10 |    1 ->    1 |       11.8 ->      11.79 |      0.3227 ->      0.2512
+  bb[0].bb_lower               1.501 |    5/  13/0.00 ->    5/  12/0.00 |    9 ->    9 |    1 ->    1 |      11.82 ->      11.83 |      0.3216 ->      0.2349
+  bb[0].bb_percent            0.2343 |   13/  20/0.00 ->   12/  20/0.00 |   17 ->   16 |    9 ->    7 |      1.086 ->       0.75 |      0.4152 ->      0.1427
+  bb[1].bb_mean                1.457 |    6/  18/0.00 ->    6/  18/0.00 |   13 ->   13 |    0 ->    0 |      11.81 ->      11.81 |      0.2228 ->      0.2228 (unchanged)
+  bb[1].bb_upper               1.548 |   15/  32/0.00 ->   13/  30/0.00 |   22 ->   22 |    6 ->    4 |       11.8 ->      11.79 |      0.5916 ->      0.4349
+  bb[1].bb_lower               1.632 |   14/  30/0.00 ->   13/  29/0.00 |   21 ->   21 |    5 ->    3 |      11.81 ->      11.83 |      0.5502 ->      0.4237
+  bb[1].bb_percent            0.2402 |   28/  42/0.00 ->   26/  42/0.00 |   35 ->   33 |   18 ->   16 |       1.31 ->       0.75 |      0.6757 ->      0.1791
+  bb[2].bb_mean                1.486 |    9/  23/0.00 ->    9/  23/0.00 |   18 ->   18 |    0 ->    0 |      11.81 ->      11.81 |      0.2677 ->      0.2677 (unchanged)
+  bb[2].bb_upper               1.607 |   20/  42/0.01 ->   18/  40/0.01 |   30 ->   29 |    9 ->    6 |       11.8 ->      11.79 |      0.6904 ->      0.5297
+  bb[2].bb_lower               1.687 |   19/  39/0.01 ->   17/  38/0.01 |   29 ->   28 |    7 ->    5 |      11.81 ->      11.83 |       0.661 ->      0.4825
+  bb[2].bb_percent            0.2414 |   36/  53/0.02 ->   33/  52/0.02 |   44 ->   43 |   23 ->   20 |      1.401 ->       0.75 |      0.7867 ->      0.1894
+  atr[0].atr                  0.1994 |    5/   8/0.00 ->    4/   7/0.00 |    7 ->    6 |    2 ->    1 |      1.699 ->      2.433 |     0.04997 ->     0.03973
+  atr[1].atr                  0.1885 |   10/  18/0.00 ->    8/  16/0.00 |   15 ->   13 |    4 ->    3 |      1.806 ->      2.328 |     0.06742 ->     0.05278
+  atr[2].atr                  0.1789 |   23/  37/0.00 ->   15/  33/0.00 |   33 ->   26 |   10 ->    6 |      1.865 ->      2.276 |     0.08223 ->     0.05951
+  stoch[0].stoch_k              32.3 |    9/  13/0.00 ->    9/  13/0.00 |   10 ->   10 |    8 ->    8 |        100 ->        100 |       24.32 ->       24.32 (unchanged)
+  stoch[0].stoch_d             29.17 |   11/  14/0.00 ->   11/  14/0.00 |   12 ->   12 |    8 ->    8 |        100 ->        100 |       24.03 ->       24.03 (unchanged)
+  stoch[1].stoch_k             33.16 |    6/   8/0.00 ->    6/   8/0.00 |    6 ->    6 |    4 ->    4 |        100 ->        100 |       17.86 ->       17.86 (unchanged)
+  stoch[1].stoch_d              28.6 |    7/   9/0.00 ->    7/   9/0.00 |    8 ->    8 |    6 ->    6 |        100 ->        100 |       20.16 ->       20.16 (unchanged)
+  stoch[2].stoch_k             31.53 |   14/  19/0.00 ->   14/  19/0.00 |   16 ->   16 |   12 ->   12 |        100 ->        100 |       27.42 ->       27.42 (unchanged)
+  stoch[2].stoch_d             27.81 |   17/  22/0.00 ->   17/  22/0.00 |   19 ->   19 |   13 ->   13 |        100 ->        100 |       28.63 ->       28.63 (unchanged)
+  willr[0].willr                33.6 |    4/   6/0.00 ->    4/   6/0.00 |    5 ->    5 |    3 ->    3 |        100 ->        100 |       13.44 ->       13.44 (unchanged)
+  willr[1].willr                32.3 |    9/  13/0.00 ->    9/  13/0.00 |   10 ->   10 |    8 ->    8 |        100 ->        100 |       24.32 ->       24.32 (unchanged)
+  willr[2].willr               31.08 |   20/  26/0.00 ->   20/  26/0.00 |   21 ->   21 |   17 ->   17 |        100 ->        100 |       28.42 ->       28.42 (unchanged)
+  keltner[0].kelt_mid          1.457 |    6/  18/0.00 ->    6/  18/0.00 |   13 ->   13 |    0 ->    0 |      11.81 ->      11.81 |      0.2228 ->      0.2228 (unchanged)
+  keltner[0].kelt_upper        1.494 |    6/  17/0.00 ->    6/  17/0.00 |   13 ->   13 |    0 ->    0 |      11.24 ->      11.24 |      0.2504 ->      0.2504 (unchanged)
+  keltner[0].kelt_lower        1.521 |    6/  17/0.00 ->    6/  17/0.00 |   13 ->   13 |    0 ->    0 |      12.37 ->      12.37 |      0.2582 ->      0.2582 (unchanged)
+  keltner[1].kelt_mid          1.399 |    1/   7/0.00 ->    1/   7/0.00 |    5 ->    5 |    0 ->    0 |      11.81 ->      11.81 |      0.1382 ->      0.1382 (unchanged)
+  keltner[1].kelt_upper        1.435 |    3/   8/0.00 ->    3/   8/0.00 |    6 ->    6 |    0 ->    0 |      11.24 ->      11.24 |      0.1762 ->      0.1762 (unchanged)
+  keltner[1].kelt_lower        1.468 |    2/   8/0.00 ->    2/   8/0.00 |    6 ->    6 |    0 ->    0 |      12.37 ->      12.37 |      0.1639 ->      0.1639 (unchanged)
+  keltner[2].kelt_mid          1.573 |   18/  40/0.00 ->   18/  40/0.00 |   32 ->   32 |    0 ->    0 |      11.81 ->      11.81 |      0.3647 ->      0.3647 (unchanged)
+  keltner[2].kelt_upper        1.613 |   17/  39/0.00 ->   17/  39/0.00 |   31 ->   31 |    0 ->    0 |      11.26 ->      11.26 |      0.3748 ->      0.3748 (unchanged)
+  keltner[2].kelt_lower        1.618 |   17/  39/0.00 ->   17/  39/0.00 |   32 ->   32 |    0 ->    0 |      12.36 ->      12.36 |       0.355 ->       0.355 (unchanged)
+  obv[0].obv_osc               2.677 |    4/  13/0.00 ->    4/  13/0.00 |    8 ->    8 |    0 ->    0 |      19.42 ->      19.42 |      0.4573 ->      0.4573 (unchanged)
+  obv[1].obv_osc               3.991 |   10/  26/0.00 ->   10/  26/0.00 |   16 ->   16 |    0 ->    0 |      21.47 ->      21.47 |      0.8927 ->      0.8927 (unchanged)
+  obv[2].obv_osc               5.801 |   21/  53/0.06 ->   21/  53/0.06 |   35 ->   35 |    3 ->    3 |      22.58 ->      22.58 |       1.571 ->       1.571 (unchanged)
+  vwap[0].vwap                 1.401 |    2/   9/0.00 ->    2/   9/0.00 |    5 ->    5 |    0 ->    0 |      11.85 ->      11.85 |      0.1365 ->      0.1365 (unchanged)
+  vwap[1].vwap                 1.448 |    7/  21/0.00 ->    7/  21/0.00 |   14 ->   14 |    0 ->    0 |      11.87 ->      11.87 |      0.2299 ->      0.2299 (unchanged)
+  vwap[2].vwap                 1.537 |   21/  50/0.07 ->   21/  50/0.07 |   37 ->   37 |    0 ->    0 |      11.88 ->      11.88 |       0.335 ->       0.335 (unchanged)
+  mfi[0].mfi                   15.91 |    7/  12/0.00 ->    7/  12/0.00 |    9 ->    9 |    4 ->    4 |      98.08 ->      98.08 |       8.177 ->       8.177 (unchanged)
+  mfi[1].mfi                   12.85 |   14/  23/0.00 ->   14/  23/0.00 |   19 ->   19 |    8 ->    8 |      96.03 ->      96.03 |       7.215 ->       7.215 (unchanged)
+  mfi[2].mfi                   10.39 |   29/  46/0.01 ->   29/  46/0.01 |   38 ->   38 |   16 ->   16 |      92.42 ->      92.42 |       6.422 ->       6.422 (unchanged)
+  adx[0].plus_di               16.13 |    9/  13/0.00 ->    8/  11/0.00 |   12 ->   10 |    6 ->    5 |      88.28 ->       62.5 |       15.61 ->       11.36
+  adx[0].minus_di              15.91 |    9/  13/0.00 ->    8/  11/0.00 |   11 ->   11 |    6 ->    5 |      95.54 ->      61.84 |       14.77 ->        11.7
+  adx[0].adx                   16.92 |   16/  21/0.00 ->   15/  19/0.00 |   19 ->   17 |   12 ->   11 |         25 ->         25 |       25.15 ->       25.15
+  adx[1].plus_di               12.18 |   20/  27/0.00 ->   15/  22/0.00 |   25 ->   20 |   14 ->    9 |      79.59 ->      56.66 |        19.4 ->       13.14
+  adx[1].minus_di               11.8 |   20/  27/0.00 ->   16/  22/0.00 |   25 ->   21 |   14 ->   10 |       95.5 ->      56.07 |       19.39 ->       11.97
+  adx[1].adx                   13.43 |   33/  40/0.00 ->   27/  36/0.00 |   39 ->   33 |   24 ->   19 |      13.33 ->      13.33 |       22.47 ->       22.47
+  adx[2].plus_di                9.05 |   44/  56/0.06 ->   30/  43/0.00 |   54 ->   39 |   31 ->   19 |      79.43 ->      53.45 |       20.59 ->       13.54
+  adx[2].minus_di              8.631 |   45/  58/0.07 ->   32/  43/0.00 |   54 ->   42 |   31 ->   20 |      95.41 ->      52.89 |       22.37 ->       13.42
+  adx[2].adx                   10.42 |   60/  60/0.69 ->   52/  60/0.31 |   60 ->   60 |   49 ->   37 |      6.897 ->      6.897 |       19.01 ->       19.01
+  cci[0].cci                   74.77 |   14/  21/0.00 ->   13/  21/0.00 |   18 ->   17 |   10 ->    8 |      366.7 ->      66.67 |       317.8 ->       45.83
+  cci[1].cci                   77.69 |   29/  42/0.00 ->   27/  41/0.00 |   36 ->   34 |   21 ->   16 |        700 ->      66.67 |       667.2 ->       58.31
+  cci[2].cci                    79.2 |   56/  60/0.35 ->   52/  60/0.24 |   60 ->   59 |   42 ->   34 |       1367 ->      66.67 |        1343 ->       65.14
+  donchian[0].don_upper        1.444 |    2/   8/0.00 ->    2/   8/0.00 |    3 ->    3 |    0 ->    0 |      11.62 ->      11.62 |      0.1553 ->      0.1553 (unchanged)
+  donchian[0].don_lower          1.5 |    2/   8/0.00 ->    2/   8/0.00 |    3 ->    3 |    0 ->    0 |      12.08 ->      12.08 |      0.1684 ->      0.1684 (unchanged)
+  donchian[0].don_mid          1.419 |    4/   8/0.00 ->    4/   8/0.00 |    6 ->    6 |    0 ->    0 |      11.85 ->      11.85 |      0.1909 ->      0.1909 (unchanged)
+  donchian[1].don_upper        1.531 |    6/  17/0.00 ->    6/  17/0.00 |    8 ->    8 |    2 ->    2 |      11.62 ->      11.62 |      0.3866 ->      0.3866 (unchanged)
+  donchian[1].don_lower        1.625 |    4/  17/0.00 ->    4/  17/0.00 |    7 ->    7 |    1 ->    1 |      12.08 ->      12.08 |      0.3435 ->      0.3435 (unchanged)
+  donchian[1].don_mid          1.483 |   10/  18/0.00 ->   10/  18/0.00 |   13 ->   13 |    0 ->    0 |      11.85 ->      11.85 |      0.2908 ->      0.2908 (unchanged)
+  donchian[2].don_upper        1.848 |   24/  50/0.00 ->   24/  50/0.00 |   29 ->   29 |   12 ->   12 |      11.62 ->      11.62 |      0.8018 ->      0.8018 (unchanged)
+  donchian[2].don_lower        1.969 |   19/  50/0.00 ->   19/  50/0.00 |   25 ->   25 |    7 ->    7 |      12.08 ->      12.08 |      0.6954 ->      0.6954 (unchanged)
+  donchian[2].don_mid           1.71 |   35/  51/0.00 ->   35/  51/0.00 |   40 ->   40 |   16 ->   16 |      11.85 ->      11.85 |       0.528 ->       0.528 (unchanged)
+  the rule per family (fill against off, primary tolerance):
+    tol0.1  ma        median fell on  0/ 3; max rise median  +0, p90  +0: not filled (unchanged)
+    tol0.1  macd      median fell on  0/12; max rise median  +0, p90  +0: not filled (unchanged)
+    tol0.1  rsi       median fell on  3/ 3; max rise median  -2, p90  -2: passes
+    tol0.1  bb        median fell on  8/12; max rise median  +0, p90  +0: passes
+    tol0.1  atr       median fell on  3/ 3; max rise median  -1, p90  -1: passes
+    tol0.1  stoch     median fell on  0/ 6; max rise median  +0, p90  +0: not filled (unchanged)
+    tol0.1  willr     median fell on  0/ 3; max rise median  +0, p90  +0: not filled (unchanged)
+    tol0.1  keltner   median fell on  0/ 9; max rise median  +0, p90  +0: not filled (unchanged)
+    tol0.1  obv       median fell on  0/ 3; max rise median  +0, p90  +0: not filled (unchanged)
+    tol0.1  vwap      median fell on  0/ 3; max rise median  +0, p90  +0: not filled (unchanged)
+    tol0.1  mfi       median fell on  0/ 3; max rise median  +0, p90  +0: not filled (unchanged)
+    tol0.1  adx       median fell on  9/ 9; max rise median  -1, p90  +0: passes
+    tol0.1  cci       median fell on  3/ 3; max rise median  -1, p90  +0: passes
+    tol0.1  donchian  median fell on  0/ 9; max rise median  +0, p90  +0: not filled (unchanged)
+    tol0.05 rsi       median fell on  3/ 3; max rise median  -1, p90  -2: passes
+    tol0.05 bb        median fell on  5/12; max rise median  +0, p90  +0: passes
+    tol0.05 atr       median fell on  3/ 3; max rise median  -1, p90  -1: passes
+    tol0.05 adx       median fell on  7/ 9; max rise median  +0, p90  +0: passes
+    tol0.05 cci       median fell on  3/ 3; max rise median  -1, p90  +0: passes
+    tol0.25 rsi       median fell on  3/ 3; max rise median  -2, p90  -1: passes
+    tol0.25 bb        median fell on  7/12; max rise median  +0, p90  +0: passes
+    tol0.25 atr       median fell on  3/ 3; max rise median  -0, p90  -1: passes
+    tol0.25 adx       median fell on  9/ 9; max rise median  -1, p90  -2: passes
+    tol0.25 cci       median fell on  3/ 3; max rise median  -2, p90  +0: passes
+  the prototype against the real code (max |prototype - real| / sd per family; float64 vs float32):
+    rsi      off window  4.93e-05, off long  2.01e-06; chosen 'fill' vs real fill  1.75e-05
+    bb       off window  2.90e-03, off long  1.15e-05; chosen 'fill' vs real fill  2.90e-03
+    cci      off window  5.39e-02, off long  1.30e-05; chosen 'fill' vs real fill  9.86e-03
+    adx      off window  6.21e-04, off long  1.28e-05; chosen 'fill_B' vs real fill  2.27e-03
+    atr      off window  3.62e-06, off long  2.90e-06; chosen 'fill+' vs real fill  3.76e-06
+    keltner  off window  1.92e-06, off long  2.85e-06; chosen 'off' vs real fill  1.92e-06
+    mfi      off window  6.01e-06, off long  5.49e-06; chosen 'off' vs real fill  6.01e-06
+    obv      off window  7.04e-06, off long  2.17e-05; chosen 'off' vs real fill  7.04e-06
+
+== NT-136 criterion 2 (scale_measure.json) ==
+256 training windows (rng 136) of the default fold; Bi-GRU(64) weight draws [0, 1, 2]; share of z / r pre-activations beyond |4| (mean and max over the draws)
+  off                      finite True, channels 82, RMS max  281.120 median  1.600, above 5: 28; top [['cci[2].cci', 281.12], ['cci[1].cci', 156.175], ['cci[0].cci', 100.308]]
+                           TRUNK none:        z 0.8687 (max 0.8725)  r 0.8723 (max 0.8779)
+                           TRUNK standardize: z 0.0023 (max 0.0027)  r 0.0026 (max 0.0033)
+  normalize                finite True, channels 82, RMS max    3.107 median  0.669, above 5:  0; top [['obv[2].obv_osc', 3.107], ['cci[2].cci', 2.811], ['obv[1].obv_osc', 2.063]]
+                           TRUNK none:        z 0.0063 (max 0.0076)  r 0.0067 (max 0.0082)
+                           TRUNK standardize: z 0.0023 (max 0.0027)  r 0.0026 (max 0.0033)
+  warmup_fill              finite True, channels 82, RMS max   87.201 median  1.600, above 5: 28; top [['cci[2].cci', 87.201], ['cci[1].cci', 80.557], ['cci[0].cci', 75.317]]
+                           TRUNK none:        z 0.8490 (max 0.8536)  r 0.8542 (max 0.8601)
+                           TRUNK standardize: z 0.0023 (max 0.0027)  r 0.0025 (max 0.0033)
+  warmup_fill+normalize    finite True, channels 82, RMS max    3.107 median  0.664, above 5:  0; top [['obv[2].obv_osc', 3.107], ['obv[1].obv_osc', 2.063], ['donchian[2].don_lower', 2.047]]
+                           TRUNK none:        z 0.0061 (max 0.0073)  r 0.0064 (max 0.0078)
+                           TRUNK standardize: z 0.0023 (max 0.0027)  r 0.0025 (max 0.0033)
+  warmup_fill+ratio_floor  finite True, channels 82, RMS max   87.196 median  1.600, above 5: 28; top [['cci[2].cci', 87.196], ['cci[1].cci', 80.552], ['cci[0].cci', 75.312]]
+                           TRUNK none:        z 0.8489 (max 0.8536)  r 0.8542 (max 0.8601)
+                           TRUNK standardize: z 0.0023 (max 0.0027)  r 0.0025 (max 0.0033)
+  all_on                   finite True, channels 82, RMS max    3.107 median  0.664, above 5:  0; top [['obv[2].obv_osc', 3.107], ['obv[1].obv_osc', 2.063], ['donchian[2].don_lower', 2.047]]
+                           TRUNK none:        z 0.0061 (max 0.0073)  r 0.0064 (max 0.0078)
+                           TRUNK standardize: z 0.0023 (max 0.0027)  r 0.0025 (max 0.0033)
+
+== graph size and CPU step time (op_count_base.json, op_count_branch.json) ==
+  branch: src D:\Разобрать\nt\nt_392\src, batch 256
+    off           forward  3755 ops (a1d49dd02aaff0d6), forward+backward  9537 ops (3067ec2491684043), step 1663.13 ms (IQR 1611.06-1708.56)
+    warmup_fill   forward  4342 ops (5378271cbe29acf4), forward+backward 11394 ops (a983c0f4c5247e04), step 2399.87 ms (IQR 2353.30-2560.71)
+    volume_floor  forward  3794 ops (d5facf19069f2064), forward+backward  9759 ops (6888ae3cbeedb1ac), step 3016.75 ms (IQR 2919.27-3136.17)
+    normalize     forward  3875 ops (eb1cf5f958629bac), forward+backward 10053 ops (aae2a50ba2317729), step 3034.60 ms (IQR 2935.19-3129.56)
+    ratio_floor   forward  3755 ops (2c6d22b9c8e4c2d9), forward+backward  9831 ops (43d22933cacef3e6), step 3046.95 ms (IQR 2978.34-3111.30)
+    all_on        forward  4501 ops (39c39d910655978b), forward+backward 12426 ops (ef06563a513e0799), step 3386.84 ms (IQR 3139.28-3520.25)
+
