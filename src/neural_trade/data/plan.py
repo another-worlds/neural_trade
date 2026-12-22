@@ -19,8 +19,9 @@ from typing import Any, Dict, List, Tuple
 import numpy as np
 
 from neural_trade.data.gaps import gap_flags, gap_report, timestamps_ns
-from neural_trade.data.splits import (FoldIndices, make_purged_splits, make_timed_splits, timed_fold_starts)
-from neural_trade.data.windowing import anchor_positions
+from neural_trade.data.splits import (FoldIndices, check_purge, make_purged_splits, make_timed_splits, purge_gap,
+                                      timed_fold_starts)
+from neural_trade.data.windowing import anchor_positions, input_reach
 
 
 @dataclass
@@ -91,7 +92,7 @@ def make_plan(config, df) -> DataPlan:
     gaps = gap_report(config, df, len(every), len(survivors), flags=flags if flags is not None else
                       np.zeros(n_bars, dtype=bool))
     layout = str(getattr(config, "FOLD_LAYOUT", "tscv"))
-    gap_bars = int(config.LOOKBACK) + int(max(config.HORIZON_STEPS))
+    gap_bars = purge_gap(config)            # W + max(H) bars, the same for both layouts (D-034, NT-193)
     if not len(every):
         raise ValueError(f"{n_bars} bars give no sequence for LOOKBACK {config.LOOKBACK} and HORIZON_STEPS "
                          f"{list(config.HORIZON_STEPS)}")
@@ -105,7 +106,8 @@ def make_plan(config, df) -> DataPlan:
                                         window_step=int(max(1, getattr(config, "WINDOW_STEP", 1))),
                                         n_folds=int(getattr(config, "N_FOLDS", 5)),
                                         val_fraction=float(getattr(config, "VAL_FRACTION", 0.066)),
-                                        cal_fraction=float(getattr(config, "CAL_FRACTION", 0.066)))
+                                        cal_fraction=float(getattr(config, "CAL_FRACTION", 0.066)),
+                                        gap=gap_bars)
         spans: List[Dict[str, str]] = []
     else:
         ts = _anchor_times(df, grid)
@@ -117,6 +119,10 @@ def make_plan(config, df) -> DataPlan:
         grid_folds, spans = make_timed_splits(ts, starts=starts, strict=explicit is not None, **kw)
     valid = np.isin(grid, survivors) if flags is not None and len(survivors) != len(every) else np.ones(len(grid), bool)
     folds, nominal = _compact(grid_folds, grid, valid)
+    # the guard of NT-193 (4): no later-block input bar is an earlier block's label bar. On the surviving anchors
+    # (a hole policy keeps only windows and targets without a hole) bar indices and time agree wherever it matters.
+    check_purge(grid[valid], folds, reach=input_reach(config.LOOKBACK, config.EXTENDED_TREND_PERIODS),
+                max_horizon=int(max(config.HORIZON_STEPS)))
     if any(len(getattr(f, b)) == 0 for f in folds for b in ("train", "val", "cal", "test")):
         raise ValueError("a hole leaves a fold block with no sequence: choose other blocks or GAP_POLICY")
     return DataPlan(grid[valid], n_total, folds, gaps, layout, spans, grid, nominal)

@@ -1,0 +1,225 @@
+bringing up nodes...
+bringing up nodes...
+
+...FFFF.FF.F.FFFF                                                        [100%]
+================================== FAILURES ===================================
+_ test_a_lag_beyond_the_window_never_reads_a_label_bar_of_an_earlier_block[tscv] _
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+
+layout = 'tscv'
+
+    @pytest.mark.parametrize("layout", ["tscv", "timed"])
+    def test_a_lag_beyond_the_window_never_reads_a_label_bar_of_an_earlier_block(layout):
+        """EXTENDED_TREND_PERIODS [10, 15, 120] with LOOKBACK 60: the 120-bar lag reads 61 bars before the window. With
+        the old gap of LOOKBACK + max(H) = 80 bars, a later block's first sequences read the earlier block's last label
+        bars through that lag (failed before NT-193 on both layouts)."""
+        cfg = _config(layout, periods=[10, 15, 120])
+        plan = make_plan(cfg, _frame(6_000))
+        assert len(plan.folds) >= 2
+>       assert _leaks(plan, cfg) == []
+E       AssertionError: assert [(1, 'train',...st', 60), ...] == []
+E         
+E         Left contains 9 more items, first extra item: [0m([94m1[39;49;00m, [33m'[39;49;00m[33mtrain[39;49;00m[33m'[39;49;00m, [33m'[39;49;00m[33mval[39;49;00m[33m'[39;49;00m, [94m60[39;49;00m)[90m[39;49;00m
+E         Use -v to get more diff
+
+tests\test_purge_reach.py:83: AssertionError
+_ test_a_lag_beyond_the_window_never_reads_a_label_bar_of_an_earlier_block[timed] _
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+
+layout = 'timed'
+
+    @pytest.mark.parametrize("layout", ["tscv", "timed"])
+    def test_a_lag_beyond_the_window_never_reads_a_label_bar_of_an_earlier_block(layout):
+        """EXTENDED_TREND_PERIODS [10, 15, 120] with LOOKBACK 60: the 120-bar lag reads 61 bars before the window. With
+        the old gap of LOOKBACK + max(H) = 80 bars, a later block's first sequences read the earlier block's last label
+        bars through that lag (failed before NT-193 on both layouts)."""
+        cfg = _config(layout, periods=[10, 15, 120])
+        plan = make_plan(cfg, _frame(6_000))
+        assert len(plan.folds) >= 2
+>       assert _leaks(plan, cfg) == []
+E       AssertionError: assert [(1, 'train',..., 'test', 61)] == []
+E         
+E         Left contains 6 more items, first extra item: [0m([94m1[39;49;00m, [33m'[39;49;00m[33mtrain[39;49;00m[33m'[39;49;00m, [33m'[39;49;00m[33mval[39;49;00m[33m'[39;49;00m, [94m61[39;49;00m)[90m[39;49;00m
+E         Use -v to get more diff
+
+tests\test_purge_reach.py:83: AssertionError
+_ test_no_label_bar_of_an_earlier_block_is_an_input_bar_of_a_later_one_at_window_step_2_and_3[tscv-3-periods1] _
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+
+layout = 'tscv', step = 3, periods = [10, 15, 120]
+
+    @pytest.mark.parametrize("periods", [[10, 15, 20], [10, 15, 120]])
+    @pytest.mark.parametrize("step", [2, 3])
+    @pytest.mark.parametrize("layout", ["tscv", "timed"])
+    def test_no_label_bar_of_an_earlier_block_is_an_input_bar_of_a_later_one_at_window_step_2_and_3(layout, step,
+                                                                                                     periods):
+        cfg = _config(layout, periods=periods, step=step)
+        plan = make_plan(cfg, _frame(6_000))
+        assert len(plan.folds) >= 2
+        assert np.all(np.diff(plan.anchors) == step)
+>       assert _leaks(plan, cfg) == []
+E       AssertionError: assert [(1, 'train',...st', 19), ...] == []
+E         
+E         Left contains 9 more items, first extra item: [0m([94m1[39;49;00m, [33m'[39;49;00m[33mtrain[39;49;00m[33m'[39;49;00m, [33m'[39;49;00m[33mval[39;49;00m[33m'[39;49;00m, [94m19[39;49;00m)[90m[39;49;00m
+E         Use -v to get more diff
+
+tests\test_purge_reach.py:105: AssertionError
+_ test_no_label_bar_of_an_earlier_block_is_an_input_bar_of_a_later_one_at_window_step_2_and_3[tscv-2-periods1] _
+[gw1] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+
+layout = 'tscv', step = 2, periods = [10, 15, 120]
+
+    @pytest.mark.parametrize("periods", [[10, 15, 20], [10, 15, 120]])
+    @pytest.mark.parametrize("step", [2, 3])
+    @pytest.mark.parametrize("layout", ["tscv", "timed"])
+    def test_no_label_bar_of_an_earlier_block_is_an_input_bar_of_a_later_one_at_window_step_2_and_3(layout, step,
+                                                                                                     periods):
+        cfg = _config(layout, periods=periods, step=step)
+        plan = make_plan(cfg, _frame(6_000))
+        assert len(plan.folds) >= 2
+        assert np.all(np.diff(plan.anchors) == step)
+>       assert _leaks(plan, cfg) == []
+E       AssertionError: assert [(1, 'train',...st', 30), ...] == []
+E         
+E         Left contains 9 more items, first extra item: [0m([94m1[39;49;00m, [33m'[39;49;00m[33mtrain[39;49;00m[33m'[39;49;00m, [33m'[39;49;00m[33mval[39;49;00m[33m'[39;49;00m, [94m30[39;49;00m)[90m[39;49;00m
+E         Use -v to get more diff
+
+tests\test_purge_reach.py:105: AssertionError
+_ test_no_label_bar_of_an_earlier_block_is_an_input_bar_of_a_later_one_at_window_step_2_and_3[tscv-3-periods0] _
+[gw1] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+
+layout = 'tscv', step = 3, periods = [10, 15, 20]
+
+    @pytest.mark.parametrize("periods", [[10, 15, 20], [10, 15, 120]])
+    @pytest.mark.parametrize("step", [2, 3])
+    @pytest.mark.parametrize("layout", ["tscv", "timed"])
+    def test_no_label_bar_of_an_earlier_block_is_an_input_bar_of_a_later_one_at_window_step_2_and_3(layout, step,
+                                                                                                     periods):
+        cfg = _config(layout, periods=periods, step=step)
+        plan = make_plan(cfg, _frame(6_000))
+        assert len(plan.folds) >= 2
+        assert np.all(np.diff(plan.anchors) == step)
+        assert _leaks(plan, cfg) == []
+        # and no wider than it must be: tscv keeps one sequence of slack, timed rounds up to the step grid
+        reach = max(60, max(periods) + 1)
+        for f in plan.folds:
+            for a, b in zip(BLOCKS, BLOCKS[1:]):
+                first_in = int(plan.anchors[getattr(f, b)[0]]) - reach
+                last_label = int(plan.anchors[getattr(f, a)[-1]]) + max(H) - 1
+>               assert 1 <= first_in - last_label <= step + 1
+E               assert (543 - 538) <= (3 + 1)
+
+tests\test_purge_reach.py:112: AssertionError
+_ test_no_label_bar_of_an_earlier_block_is_an_input_bar_of_a_later_one_at_window_step_2_and_3[timed-2-periods1] _
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+
+layout = 'timed', step = 2, periods = [10, 15, 120]
+
+    @pytest.mark.parametrize("periods", [[10, 15, 20], [10, 15, 120]])
+    @pytest.mark.parametrize("step", [2, 3])
+    @pytest.mark.parametrize("layout", ["tscv", "timed"])
+    def test_no_label_bar_of_an_earlier_block_is_an_input_bar_of_a_later_one_at_window_step_2_and_3(layout, step,
+                                                                                                     periods):
+        cfg = _config(layout, periods=periods, step=step)
+        plan = make_plan(cfg, _frame(6_000))
+        assert len(plan.folds) >= 2
+        assert np.all(np.diff(plan.anchors) == step)
+>       assert _leaks(plan, cfg) == []
+E       AssertionError: assert [(1, 'train',..., 'test', 31)] == []
+E         
+E         Left contains 6 more items, first extra item: [0m([94m1[39;49;00m, [33m'[39;49;00m[33mtrain[39;49;00m[33m'[39;49;00m, [33m'[39;49;00m[33mval[39;49;00m[33m'[39;49;00m, [94m31[39;49;00m)[90m[39;49;00m
+E         Use -v to get more diff
+
+tests\test_purge_reach.py:105: AssertionError
+_ test_no_label_bar_of_an_earlier_block_is_an_input_bar_of_a_later_one_at_window_step_2_and_3[timed-3-periods1] _
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+
+layout = 'timed', step = 3, periods = [10, 15, 120]
+
+    @pytest.mark.parametrize("periods", [[10, 15, 20], [10, 15, 120]])
+    @pytest.mark.parametrize("step", [2, 3])
+    @pytest.mark.parametrize("layout", ["tscv", "timed"])
+    def test_no_label_bar_of_an_earlier_block_is_an_input_bar_of_a_later_one_at_window_step_2_and_3(layout, step,
+                                                                                                     periods):
+        cfg = _config(layout, periods=periods, step=step)
+        plan = make_plan(cfg, _frame(6_000))
+        assert len(plan.folds) >= 2
+        assert np.all(np.diff(plan.anchors) == step)
+>       assert _leaks(plan, cfg) == []
+E       AssertionError: assert [(1, 'train',..., 'test', 20)] == []
+E         
+E         Left contains 6 more items, first extra item: [0m([94m1[39;49;00m, [33m'[39;49;00m[33mtrain[39;49;00m[33m'[39;49;00m, [33m'[39;49;00m[33mval[39;49;00m[33m'[39;49;00m, [94m20[39;49;00m)[90m[39;49;00m
+E         Use -v to get more diff
+
+tests\test_purge_reach.py:105: AssertionError
+___________ test_the_property_check_finds_the_leak_the_old_gap_left ___________
+[gw1] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+
+    def test_the_property_check_finds_the_leak_the_old_gap_left():
+        """The checker itself: on blocks cut with the old gap (LOOKBACK + max(H)) the 120-bar lag leaks."""
+        from neural_trade.data.splits import make_purged_splits
+    
+        cfg = _config("tscv", periods=[10, 15, 120])
+        old = functools.partial(make_purged_splits, gap=60 + 20)
+        plan = make_plan(cfg, _frame(6_000))
+        folds = old(len(plan.anchors), lookback=60, horizon_steps=H, n_folds=3)
+        leaks = _leaks(type(plan)(plan.anchors, plan.n_total, folds, plan.gaps), cfg)
+>       assert leaks and all(n == 61 for *_, n in leaks)        # the lag reaches 121 - 60 = 61 bars past the window
+E       AssertionError: assert ([(1, 'train', 'val', 60), (1, 'val', 'cal', 60), (1, 'cal', 'test', 60), (2, 'train', 'val', 60), (2, 'val', 'cal', 60), (2, 'cal', 'test', 60), ...] and False)
+E        +  where False = all(<generator object test_the_property_check_finds_the_leak_the_old_gap_left.<locals>.<genexpr> at 0x000001EE65897610>)
+
+tests\test_purge_reach.py:124: AssertionError
+________ test_a_plan_whose_blocks_are_closer_than_the_reach_is_refused ________
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000222FAC7F700>
+
+    def test_a_plan_whose_blocks_are_closer_than_the_reach_is_refused(monkeypatch):
+        """No Config field sets the gap; the plan checks its own blocks against W + max(H) and refuses a closer cut."""
+        import neural_trade.data.plan as plan_module
+        from neural_trade.data.splits import make_purged_splits
+    
+        cfg = _config("tscv", periods=[10, 15, 120])
+        monkeypatch.setattr(plan_module, "make_purged_splits", functools.partial(make_purged_splits, gap=80))
+>       with pytest.raises(ValueError, match="purge gap"):
+E       Failed: DID NOT RAISE <class 'ValueError'>
+
+tests\test_purge_reach.py:165: Failed
+_______ test_the_input_reach_is_the_window_or_the_longest_lag_plus_one ________
+[gw1] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+
+    def test_the_input_reach_is_the_window_or_the_longest_lag_plus_one():
+>       from neural_trade.data.splits import purge_gap
+E       ImportError: cannot import name 'purge_gap' from 'neural_trade.data.splits' (D:\Разобрать\nt\nt_193\src\neural_trade\data\splits.py)
+
+tests\test_purge_reach.py:129: ImportError
+_______________ test_check_purge_names_the_fold_and_the_blocks ________________
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+
+    def test_check_purge_names_the_fold_and_the_blocks():
+>       from neural_trade.data.splits import check_purge, make_purged_splits
+E       ImportError: cannot import name 'check_purge' from 'neural_trade.data.splits' (D:\Разобрать\nt\nt_193\src\neural_trade\data\splits.py)
+
+tests\test_purge_reach.py:170: ImportError
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_purge_reach.py::test_a_lag_beyond_the_window_never_reads_a_label_bar_of_an_earlier_block[tscv]
+FAILED tests/test_purge_reach.py::test_a_lag_beyond_the_window_never_reads_a_label_bar_of_an_earlier_block[timed]
+FAILED tests/test_purge_reach.py::test_no_label_bar_of_an_earlier_block_is_an_input_bar_of_a_later_one_at_window_step_2_and_3[tscv-3-periods1]
+FAILED tests/test_purge_reach.py::test_no_label_bar_of_an_earlier_block_is_an_input_bar_of_a_later_one_at_window_step_2_and_3[tscv-2-periods1]
+FAILED tests/test_purge_reach.py::test_no_label_bar_of_an_earlier_block_is_an_input_bar_of_a_later_one_at_window_step_2_and_3[tscv-3-periods0]
+FAILED tests/test_purge_reach.py::test_no_label_bar_of_an_earlier_block_is_an_input_bar_of_a_later_one_at_window_step_2_and_3[timed-2-periods1]
+FAILED tests/test_purge_reach.py::test_no_label_bar_of_an_earlier_block_is_an_input_bar_of_a_later_one_at_window_step_2_and_3[timed-3-periods1]
+FAILED tests/test_purge_reach.py::test_the_property_check_finds_the_leak_the_old_gap_left
+FAILED tests/test_purge_reach.py::test_a_plan_whose_blocks_are_closer_than_the_reach_is_refused
+FAILED tests/test_purge_reach.py::test_the_input_reach_is_the_window_or_the_longest_lag_plus_one
+FAILED tests/test_purge_reach.py::test_check_purge_names_the_fold_and_the_blocks
+11 failed, 6 passed, 3 warnings in 3.45s
