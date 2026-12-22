@@ -36,7 +36,8 @@ from typing import List, Optional, Sequence
 from neural_trade.visualization import theme as T
 from neural_trade.visualization.theme import apply
 
-from neural_trade.experiments.leaderboard import TABLE_HEADER, LeaderboardRow, cost_header, row_name, table_cells
+from neural_trade.experiments.leaderboard import (TABLE_HEADER, LeaderboardRow, board_notes, cost_header, row_name,
+                                                  table_cells)
 
 logger = logging.getLogger(__name__)
 
@@ -111,7 +112,9 @@ def leaderboard_figure(rows: Sequence[LeaderboardRow], *, title: Optional[str] =
     bars_px = 70 + LANE_PX * n
     plot_h = bars_px + GAP_PX + table_px
     # title, the wrapped cost header, the legend, then the panel title: each on its own band
-    sub_lines = textwrap.wrap(cost_header(rows), width=max(60, int((width - 40) / CHAR_PX)))
+    # the board's notes (superseded cells, duplicates, mixed thresholds files: NT-168, NT-364) follow the cost header
+    sub_lines = [x for text in (cost_header(rows), *board_notes(rows))
+                 for x in textwrap.wrap(text, width=max(60, int((width - 40) / CHAR_PX)))]
     subtitle = "<br>".join(_escape(x) for x in sub_lines)
     title_px = 40 + 16 * len(sub_lines)
     margin_t = title_px + 70

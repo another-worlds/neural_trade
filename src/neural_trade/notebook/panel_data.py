@@ -341,8 +341,15 @@ def store_fingerprint(store: RunStore, sweep_ids: Sequence[str] = ()) -> Tuple[A
         except OSError:
             return None
 
+    def records(sid: str):
+        """The board's recorded supersede file and rescores (NT-168, NT-171): writing one changes the board."""
+        d = store.scenario_dir(sid)
+        rescore = d / "rescore"
+        return (stat(d / "supersede.json"),
+                tuple(sorted(p.name for p in rescore.iterdir())) if rescore.is_dir() else ())
+
     return (stat(store.index_path),) + tuple(stat(store.root / SWEEP_DIR / sid / "sweep.json") for sid in sweep_ids) \
-        + (len(sweep_ids),)
+        + (len(sweep_ids),) + tuple(records(sid) for sid in sweep_ids)
 
 
 def spec_summary(choices: Sequence[ScenarioChoice]) -> List[Dict[str, Any]]:

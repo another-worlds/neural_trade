@@ -318,6 +318,17 @@ def _scenario_rescore(args, store) -> int:
 
 
 def cmd_leaderboard(args) -> int:
+    from neural_trade.experiments.leaderboard import SupersedeError
+
+    try:
+        return _leaderboard(args)
+    except SupersedeError as exc:
+        # NT-168: a supersede record that cannot be applied exactly stops the board; it never falls back silently
+        logger.error("leaderboard refused: %s", exc)
+        return 2
+
+
+def _leaderboard(args) -> int:
     from neural_trade.experiments.leaderboard import (
         build_leaderboard, find_scenario_spec, leaderboard_markdown, scenario_cost_profile, scenario_guard_rails,
         spec_parts,
