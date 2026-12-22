@@ -1020,7 +1020,13 @@ changes).
 
 **Notebook overlap: each figure gets one home**
 
-- **status:** in-progress (2026-12-23 01:46, D-088): implemented on `nt-045` bb9c7c63
+- **status:** in-progress (2026-12-23 02:06, the lead: **QA PASS** (`qa`, Opus 5.5 medium) on bb9c7c63: every figure
+  drawn at the base is still drawn statically with every argument it had; four injected mutations of the home test
+  fail as they should; all links resolve; `test_all_notebooks_execute` passes on the CPU (626 s). QA's one
+  consequence: a saved run that 01 did not train has no full training record any more. The lead's decision: 04 draws
+  it again when the reader names a run, on `nt-403` (NT-058), which starts from this branch. Left: the notebook
+  routine on the merged head (01, 02, 03, 04, 07), then the merge).
+  Earlier: in-progress (2026-12-23 01:46, D-088): implemented on `nt-045` bb9c7c63
   (`implementer`, 323k tokens, 20 min); `qa` runs. The merge waits for the notebook routine (about 10:00), because the
   five rebuilt notebooks have no outputs until then. Was: in-progress (2026-12-23 01:24): `implementer` (Opus 5.5 medium) on `nt-045` from 88bf4ddc, worktree `D:/Разобрать/nt/nt_045`. The lead's proposal for the homes: 01 the training record, 04 the head analytics, 07 the indicators, 02 and 03 one trading figure each; 08 to 10 as listed exceptions. Was: todo
 - **priority / type / role:** P1 / feature / implementer
