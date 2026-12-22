@@ -1,0 +1,374 @@
+"""NT-103 (D-053): ``EPOCH_SELECT_METRIC`` chooses the served epoch on proper scores.
+
+``proper_scores`` logs ``val_proper_scores = val_dir_loss / val_dir_loss(first epoch) + val_crps_loss /
+val_crps_loss(first epoch)``. EarlyStopping, model_checkpoint and the served epoch follow it; ReduceLROnPlateau
+stays on val_loss, and the default (``val_loss``, D-011) changes nothing. Every test here fails without NT-103.
+"""
+from __future__ import annotations
+
+import json
+import math
+
+import numpy as np
+import pytest
+import tensorflow as tf
+
+from neural_trade.core.config import Config, epoch_select_key
+from neural_trade.core.exceptions import InvalidConfigurationError
+
+H = ("h0", "h1", "h2")
+
+# One scripted validation history, two different argmins: val_loss is lowest at epoch 2 (1-based), the proper
+# scores at epoch 3. Epochs 4 to 6 are worse on both.
+VAL_LOSS = [3.0, 1.0, 2.0, 2.5, 2.6, 2.7]
+DIR = [2.0, 1.9, 1.5, 2.1, 2.2, 2.3]
+CRPS = [4.0, 3.9, 3.2, 4.4, 4.5, 4.6]
+PROPER = [d / DIR[0] + c / CRPS[0] for d, c in zip(DIR, CRPS)]      # [2.0, 1.925, 1.55, 2.15, 2.225, 2.3]
+BEST = {"val_loss": 2, "proper_scores": 3}                          # 1-based
+
+
+def _same(a, b) -> bool:
+    return len(a) == len(b) and all(np.array_equal(x, y) for x, y in zip(a, b))
+
+
+# ------------------------------------------------------------------ the field and Config.validate
+def test_the_default_selects_on_val_loss_and_leaves_every_identity_unchanged():
+    from neural_trade.experiments.scenario import config_hash, config_identity
+    from neural_trade.training import preflight as pf
+
+    base, proper = Config(), Config(EPOCH_SELECT_METRIC="proper_scores")
+    assert base.EPOCH_SELECT_METRIC == "val_loss" and epoch_select_key(base) == "val_loss"
+    # the resume / rescore identity of stored runs and scenarios: a field at its default is not in it
+    assert "EPOCH_SELECT_METRIC" not in config_identity(base)
+    assert config_identity(proper)["EPOCH_SELECT_METRIC"] == "proper_scores"
+    assert config_hash(proper) != config_hash(base)                  # a proper_scores arm is its own cell
+    # a stored config written before NT-103 reads back as val_loss and hashes as before
+    stored = {k: v for k, v in base.to_dict().items() if k != "EPOCH_SELECT_METRIC"}
+    old = Config.from_stored_dict(stored)
+    assert old.EPOCH_SELECT_METRIC == "val_loss" and config_hash(old) == config_hash(base)
+    # the training step never reads it: not in the LR band identity, not in the knob census or its cache key
+    assert pf.lr_band_identity(proper) == pf.lr_band_identity(base)
+    assert "EPOCH_SELECT_METRIC" in pf._NO_KEY and not Config.field_specs()["EPOCH_SELECT_METRIC"].is_knob
+
+
+def test_epoch_select_key_reads_configs_stored_dicts_and_names():
+    assert epoch_select_key(None) == epoch_select_key({}) == epoch_select_key("val_loss") == "val_loss"
+    assert epoch_select_key({"EPOCH_SELECT_METRIC": "proper_scores"}) == "val_proper_scores"
+    assert epoch_select_key(Config(EPOCH_SELECT_METRIC="proper_scores")) == "val_proper_scores"
+    with pytest.raises(InvalidConfigurationError, match="EPOCH_SELECT_METRIC"):
+        epoch_select_key("val_auc")
+
+
+@pytest.mark.parametrize("value", ["val_auc", "proper", "", "VAL_LOSS"])
+def test_validate_refuses_an_unknown_metric(value):
+    with pytest.raises(InvalidConfigurationError, match="EPOCH_SELECT_METRIC"):
+        Config(EPOCH_SELECT_METRIC=value)
+
+
+def test_validate_refuses_focal_dice_under_proper_scores():
+    Config(DIRECTION_LOSS="focal_dice")                              # allowed when selecting on val_loss
+    with pytest.raises(InvalidConfigurationError, match="needs DIRECTION_LOSS 'bce'.*focal \\+ dice"):
+        Config(EPOCH_SELECT_METRIC="proper_scores", DIRECTION_LOSS="focal_dice")
+
+
+def test_validate_refuses_an_objective_not_known_to_log_both_scores():
+    Config(LOSS_NAME="my_objective")                                 # registry keys are checked at load, not here
+    with pytest.raises(InvalidConfigurationError, match="needs LOSS_NAME custom_loss or pnl_utility"):
+        Config(EPOCH_SELECT_METRIC="proper_scores", LOSS_NAME="my_objective")
+    Config(EPOCH_SELECT_METRIC="proper_scores", LOSS_NAME="pnl_utility")
+
+
+def test_zero_loss_weights_are_accepted_because_both_scores_are_computed_whatever_their_weights(make_loss_model):
+    """Criterion 5's example 'a zero direction or CRPS weight that skips the term': no weight skips either term.
+    custom_loss returns the per-horizon direction BCE and CRPS before LAMBDA_DIR, LAMBDA_DIR_OUTER and LAMBDA_CRPS
+    multiply them, and the validation diagnostics sum those fields unconditionally, so val_dir_loss and val_crps_loss
+    are the same with the weights at 0 as at 1; only the total changes."""
+    Config(EPOCH_SELECT_METRIC="proper_scores", LAMBDA_DIR=0.0, LAMBDA_DIR_OUTER=0.0, LAMBDA_CRPS=0.0,
+           ABLATE_LAMBDAS=["LAMBDA_DIR", "LAMBDA_CRPS"])
+    rng = np.random.default_rng(0)
+    b = 64
+    x = tf.constant(rng.normal(size=(b, 60)).astype(np.float32))
+    y = tf.constant(rng.normal(size=(b, 3)).astype(np.float32))
+    lc = tf.constant((110_000.0 + rng.normal(0.0, 500.0, size=(b, 1))).astype(np.float32))
+    ext = tf.constant(rng.normal(0.0, 200.0, size=(b, 3)).astype(np.float32))
+    heads = []
+    for _ in H:
+        heads += [tf.constant(rng.normal(size=(b, 1)).astype(np.float32)),
+                  tf.constant(rng.uniform(0.05, 0.95, size=(b, 1)).astype(np.float32)),
+                  tf.constant(rng.uniform(0.5, 2.0, size=(b, 1)).astype(np.float32))]
+    m = make_loss_model(261.0, 3.2, config=Config(EPOCH_SELECT_METRIC="proper_scores"))
+    out = {}
+    for weight in (1.0, 0.0):
+        m.lambda_dir = m.lambda_dir_outer = m.lambda_crps = weight
+        out[weight] = m.custom_loss(x, y, tuple(heads), lc, ext)
+    for h in H:
+        for field in (f"dir_{h}", f"crps_{h}"):
+            on, off = float(getattr(out[1.0], field)), float(getattr(out[0.0], field))
+            assert on == off and math.isfinite(on) and on > 0.0, field
+    assert float(out[1.0].total) != float(out[0.0].total)
+
+
+# ------------------------------------------------------------------ the callback
+def _epochs(cb, rows):
+    """Feed ``rows`` (epoch logs) to ``cb`` as one fit; returns the logs as the later callbacks see them."""
+    cb.on_train_begin()
+    out = []
+    for e, row in enumerate(rows):
+        logs = dict(row)
+        cb.on_epoch_end(e, logs)
+        out.append(logs)
+    return out
+
+
+def test_the_score_is_each_component_over_its_first_epoch_value():
+    from neural_trade.training.callbacks import ProperScores
+
+    logs = _epochs(ProperScores(), [{"val_dir_loss": d, "val_crps_loss": c, "val_loss": v}
+                                    for d, c, v in zip(DIR, CRPS, VAL_LOSS)])
+    assert [r["val_proper_scores"] for r in logs] == PROPER and PROPER[0] == 2.0
+    assert [r["val_loss"] for r in logs] == VAL_LOSS                 # nothing else in the logs changes
+    assert int(np.argmin(PROPER)) + 1 == BEST["proper_scores"] != int(np.argmin(VAL_LOSS)) + 1 == BEST["val_loss"]
+
+
+def test_the_normaliser_is_fixed_for_one_fit_and_set_again_by_the_next():
+    from neural_trade.training.callbacks import ProperScores
+
+    cb = ProperScores()
+    first = _epochs(cb, [{"val_dir_loss": 2.0, "val_crps_loss": 4.0}, {"val_dir_loss": 1.0, "val_crps_loss": 4.0}])
+    assert [r["val_proper_scores"] for r in first] == [2.0, 1.5] and cb.reference == {"val_dir_loss": 2.0,
+                                                                                       "val_crps_loss": 4.0}
+    # a second fit (a warm start trains a fresh fit) normalises by its own first epoch, never by the last fit's
+    second = _epochs(cb, [{"val_dir_loss": 1.0, "val_crps_loss": 2.0}, {"val_dir_loss": 0.5, "val_crps_loss": 2.0}])
+    assert [r["val_proper_scores"] for r in second] == [2.0, 1.5]
+
+
+@pytest.mark.parametrize("first, named", [
+    ({"val_dir_loss": float("nan"), "val_crps_loss": 4.0}, "val_dir_loss = nan"),
+    ({"val_dir_loss": 2.0, "val_crps_loss": float("inf")}, "val_crps_loss = inf"),
+    ({"val_dir_loss": 0.0, "val_crps_loss": 4.0}, "val_dir_loss = 0.0"),
+    ({"val_dir_loss": 2.0, "val_crps_loss": -1.0}, "val_crps_loss = -1.0"),
+    ({"val_crps_loss": 4.0}, "val_dir_loss is not in the epoch logs"),
+    ({"val_dir_loss": 2.0, "val_crps_loss": None}, "val_crps_loss = None"),
+    ({"val_dir_loss": 2.0, "val_crps_loss": 4.0, "val_masked_head_dir_h1": 3.0}, "val_masked_head_dir_h1 = 3"),
+    ({"val_dir_loss": 2.0, "val_crps_loss": 4.0, "val_masked_head_var_h2": 1.0}, "val_masked_head_var_h2 = 1"),
+    ({"val_dir_loss": 2.0, "val_crps_loss": 4.0, "val_masked_dir_loss_h0": 2.0}, "val_masked_dir_loss_h0 = 2"),
+    ({"val_dir_loss": 2.0, "val_crps_loss": 4.0, "val_masked_crps_loss": float("nan")}, "val_masked_crps_loss = nan"),
+], ids=["nan", "inf", "zero", "negative", "missing", "none", "masked-dir-head", "masked-var-head",
+        "masked-dir-term", "nan-counter"])
+def test_an_unusable_first_epoch_fails_loudly_and_names_the_value(first, named):
+    from neural_trade.training.callbacks import ProperScores, ProperScoresUnusable
+
+    with pytest.raises(ProperScoresUnusable) as info:
+        _epochs(ProperScores(), [first])
+    text = str(info.value)
+    assert "EPOCH_SELECT_METRIC 'proper_scores'" in text and "first epoch (epoch 1)" in text and named in text
+
+
+def test_a_later_masked_or_incomplete_epoch_scores_nan_and_is_never_selected():
+    from neural_trade.training.callbacks import ProperScores
+
+    healthy = {"val_dir_loss": 1.0, "val_crps_loss": 2.0, "val_masked_head_dir_h0": 0.0, "val_masked_crps_loss": 0}
+    rows = [{"val_dir_loss": 2.0, "val_crps_loss": 4.0, "val_masked_nll_h0": 7.0},   # a mask that feeds neither score
+            dict(healthy, val_masked_head_price_h1=1.0),
+            {"val_dir_loss": 0.1},                                                  # val_crps_loss missing
+            dict(healthy, val_dir_loss=float("nan")),
+            healthy]
+    scores = [r["val_proper_scores"] for r in _epochs(ProperScores(), rows)]
+    assert scores[0] == 2.0 and scores[4] == 1.0 and all(math.isnan(s) for s in scores[1:4])
+    es = tf.keras.callbacks.EarlyStopping(monitor="val_proper_scores", mode="min")
+    assert not es.monitor_op(float("nan"), 2.0)                     # NaN never improves the stopper's best
+    assert int(np.nanargmin(scores)) == 4
+
+
+# ------------------------------------------------------------------ the builders
+def test_the_builders_monitor_the_selected_metric_and_reduce_lr_stays_on_val_loss():
+    from neural_trade.registries.callbacks import build_callbacks
+    from neural_trade.training.callbacks import TrainContext, build_early_stopping, build_model_checkpoint
+
+    default, proper = Config(), Config(EPOCH_SELECT_METRIC="proper_scores")
+    for cfg, key in ((default, "val_loss"), (proper, "val_proper_scores")):
+        es, mc = build_early_stopping(cfg, None), build_model_checkpoint(cfg, None)
+        assert es.monitor == mc.monitor == key
+        assert es.monitor_op is np.less and mc.monitor_op is np.less
+        assert es.patience == cfg.EARLY and es.restore_best_weights and mc.save_best_only and mc.save_weights_only
+        (plateau,) = build_callbacks(cfg, TrainContext(), ["reduce_lr_on_plateau"])
+        assert plateau.monitor == "val_loss" and plateau.patience == cfg.PATIENCE
+
+
+# ------------------------------------------------------------------ every way a run ends (real Keras fit)
+class _Script(tf.keras.callbacks.Callback):
+    """Overwrite the validation numbers in the epoch logs before the selection reads them (the trainer's first
+    callbacks run in this position)."""
+
+    def on_epoch_end(self, epoch, logs=None):
+        logs.update(val_loss=VAL_LOSS[epoch], val_dir_loss=DIR[epoch], val_crps_loss=CRPS[epoch])
+
+
+class _Capture(tf.keras.callbacks.Callback):
+    def __init__(self):
+        super().__init__()
+        self.weights = []
+
+    def on_epoch_end(self, epoch, logs=None):
+        self.weights.append([np.array(w, copy=True) for w in self.model.get_weights()])
+
+
+class _StopDuring(tf.keras.callbacks.Callback):
+    """The notebook's Stop: ``model.stop_training`` set from a batch callback in the middle of an epoch
+    (notebook/session.py ``_SessionCallback.on_train_batch_end``)."""
+
+    def __init__(self, epoch):
+        super().__init__()
+        self.at, self.epoch = epoch, None
+
+    def on_epoch_begin(self, epoch, logs=None):
+        self.epoch = epoch
+
+    def on_train_batch_end(self, batch, logs=None):
+        if self.epoch == self.at:
+            self.model.stop_training = True
+
+
+def _model():
+    tf.keras.utils.set_random_seed(0)
+    m = tf.keras.Sequential([tf.keras.layers.Dense(4, activation="tanh", input_shape=(3,)), tf.keras.layers.Dense(1)])
+    m.compile(optimizer=tf.keras.optimizers.SGD(0.05), loss="mse")
+    return m
+
+
+# path -> (EARLY, EPOCHS, the 0-based epoch in which the notebook's Stop is pressed, or None)
+PATHS = {"the stopper fires": (2, 6, None), "the epoch cap": (50, 5, None), "the notebook's Stop": (50, 6, 3)}
+
+
+@pytest.mark.parametrize("path", list(PATHS))
+@pytest.mark.parametrize("metric", ["val_loss", "proper_scores"])
+def test_each_setting_serves_and_checkpoints_its_own_argmin_however_the_run_ends(metric, path, tmp_path):
+    from neural_trade.training.callbacks import ProperScores, build_early_stopping, build_model_checkpoint
+    from neural_trade.training.trainer import _serve_best_weights
+
+    early, epochs, stop_at = PATHS[path]
+    cfg = Config(EARLY=early, EPOCHS=epochs, EPOCH_SELECT_METRIC=metric, MODEL_PATH=str(tmp_path / "best.weights.h5"))
+    key = epoch_select_key(cfg)
+    rng = np.random.default_rng(1)
+    x, xv = rng.normal(size=(64, 3)).astype("float32"), rng.normal(size=(32, 3)).astype("float32")
+    y, yv = x.sum(axis=1, keepdims=True), xv.sum(axis=1, keepdims=True)
+    model, capture = _model(), _Capture()
+    es, mc = build_early_stopping(cfg, None), build_model_checkpoint(cfg, None)
+    cbs = ([_Script()] + ([ProperScores()] if key != "val_loss" else []) + [capture, es, mc]
+           + ([_StopDuring(stop_at)] if stop_at is not None else []))
+    history = model.fit(x, y, validation_data=(xv, yv), epochs=epochs, batch_size=16, verbose=0, callbacks=cbs)
+
+    ran = len(history.history["val_loss"])
+    if path == "the stopper fires":
+        assert es.stopped_epoch > 0 and ran == BEST[metric] + early < epochs
+    elif path == "the epoch cap":
+        assert es.stopped_epoch == 0 and ran == epochs
+    else:
+        assert es.stopped_epoch == 0 and ran == stop_at + 1
+    epoch, val_loss, source = _serve_best_weights(model, cbs, history, monitor=key)
+    best, other = BEST[metric], BEST["proper_scores" if metric == "val_loss" else "val_loss"]
+    assert epoch == best and val_loss == VAL_LOSS[best - 1]           # that epoch's validation loss, not the minimum
+    assert _same(model.get_weights(), capture.weights[best - 1])
+    assert not _same(model.get_weights(), capture.weights[other - 1])
+    assert not _same(model.get_weights(), capture.weights[-1])
+    if key == "val_loss":
+        assert "val_proper_scores" not in history.history and source.startswith("best validation epoch, ")
+    else:
+        assert history.history["val_proper_scores"] == PROPER[:ran]
+        assert source.startswith("best epoch by val_proper_scores, ")
+    # the checkpoint file holds the served epoch's weights
+    saved = tf.keras.models.clone_model(model)
+    saved.build((None, 3))
+    saved.load_weights(cfg.MODEL_PATH)
+    assert _same(saved.get_weights(), capture.weights[best - 1])
+
+
+# ------------------------------------------------------------------ _serve_best_weights on stub stoppers
+class _StubModel:
+    def __init__(self):
+        self.set_to = None
+
+    def set_weights(self, w):
+        self.set_to = w
+
+
+def _stopper(monitor, best_epoch, stopped_epoch, best):
+    es = tf.keras.callbacks.EarlyStopping(monitor=monitor, restore_best_weights=True)
+    es.best_weights, es.best_epoch, es.stopped_epoch, es.best = ["best"], best_epoch, stopped_epoch, best
+    return es
+
+
+def test_serve_best_weights_serves_the_stopper_that_watches_the_selection_metric():
+    from neural_trade.training.trainer import _serve_best_weights
+
+    hist = type("H", (), {"history": {"val_loss": VAL_LOSS[:4], "val_proper_scores": PROPER[:4]}})()
+    by_loss, by_scores = _stopper("val_loss", 1, 0, 1.0), _stopper("val_proper_scores", 2, 0, PROPER[2])
+    m = _StubModel()
+    epoch, vl, source = _serve_best_weights(m, [by_loss, by_scores], hist, monitor="val_proper_scores")
+    assert (epoch, vl, m.set_to) == (3, 2.0, ["best"])               # val_loss of epoch 3, not the stopper's best
+    assert source == ("best epoch by val_proper_scores, restored after training (EarlyStopping did not stop the "
+                      "run: 4 epochs ran)")
+    m = _StubModel()      # the default ignores a stopper on another key, and its text is what it was before NT-103
+    epoch, vl, source = _serve_best_weights(m, [by_scores, by_loss], hist)
+    assert (epoch, vl) == (2, 1.0) and source == ("best validation epoch, restored after training (EarlyStopping did "
+                                                  "not stop the run: 4 epochs ran)")
+    epoch, vl, source = _serve_best_weights(_StubModel(), [by_loss], hist, monitor="val_proper_scores")
+    assert (epoch, vl) == (4, 2.5) and source == "last epoch (no EarlyStopping restoring the best val_proper_scores)"
+    assert _serve_best_weights(_StubModel(), [], hist)[2] == "last epoch (no EarlyStopping restoring the best val_loss)"
+    fired = _stopper("val_proper_scores", 2, 4, PROPER[2])
+    assert _serve_best_weights(_StubModel(), [fired], hist, monitor="val_proper_scores")[2] == (
+        "best epoch by val_proper_scores, restored by EarlyStopping (stopped at epoch 5)")
+
+
+# ------------------------------------------------------------------ the real trainer on the tiny setup
+def test_the_trainer_serves_records_and_checkpoints_the_best_proper_scores_epoch(
+        tf, tiny_close_only_config, tmp_path, synthetic_bars, monkeypatch, run_eagerly):
+    """The real ``train_and_evaluate`` on the tiny setup of tests/test_served_epoch.py. The validation numbers are
+    scripted in the first callback's position, so the two argmins differ by construction; the real values the
+    validation pass logged are checked to be there and usable."""
+    import neural_trade.training.trainer as trainer_mod
+    from neural_trade.experiments.run_context import RunContext
+    from neural_trade.telemetry.epoch_logger import read_metrics
+
+    monkeypatch.chdir(tmp_path)
+    csv = tmp_path / "bars.csv"
+    synthetic_bars.to_csv(csv, index=False)
+    cfg = tiny_close_only_config
+    cfg.CSV_PATH = str(csv)
+    cfg.MAX_SEQUENCE_COUNT, cfg.BATCH_SIZE = 400, 32
+    cfg.EARLY = cfg.PATIENCE = 50                 # the run reaches the epoch cap: the trainer restores the best epoch
+    cfg.CALLBACKS = ["model_checkpoint", "early_stopping"]     # any order: ProperScores runs before both
+    cfg.EPOCH_SELECT_METRIC = "proper_scores"
+    cfg.validate()
+    ctx = RunContext.create(cfg, root=tmp_path / "runs")
+    seen = []
+
+    class Scripted(trainer_mod.LearningRateInEffect):      # the first callback of the trainer's list
+        def on_epoch_end(self, epoch, logs=None):
+            super().on_epoch_end(epoch, logs)
+            seen.append({k: logs.get(k) for k in ("val_dir_loss", "val_crps_loss")})
+            logs.update(val_loss=VAL_LOSS[epoch], val_dir_loss=DIR[epoch], val_crps_loss=CRPS[epoch])
+
+    monkeypatch.setattr(trainer_mod, "LearningRateInEffect", Scripted)
+    capture = _Capture()
+    result = trainer_mod.train_and_evaluate(config=ctx.config, run_context=ctx, epochs=4, force=True,
+                                            calibrate=False, fit_calibration=False, extra_callbacks=[capture])
+
+    # the validation pass logged both scores, usable as normalisers
+    assert len(seen) == 4 and all(isinstance(v, float) and math.isfinite(v) and v > 0 for r in seen for v in r.values())
+    assert result.history.history["val_proper_scores"] == PROPER[:4]
+    served = result.model.get_weights()
+    assert len(capture.weights) == 4 and _same(served, capture.weights[2])           # epoch 3: the proper argmin
+    assert not _same(served, capture.weights[1]) and not _same(served, capture.weights[3])
+    assert (result.weights_epoch, result.weights_val_loss) == (3, 2.0)               # epoch 3's validation loss
+    assert (result.weights_select_metric, result.weights_select_value) == ("proper_scores", PROPER[2])
+    assert result.weights_source.startswith("best epoch by val_proper_scores, restored after training")
+    for name in ("artifacts/meta.json", "status.json"):
+        record = json.loads((ctx.run_dir / name).read_text(encoding="utf-8"))
+        assert (record["weights_epoch"], record["weights_val_loss"]) == (3, 2.0), name
+        assert (record["weights_select_metric"], record["weights_select_value"]) == ("proper_scores", PROPER[2]), name
+    rows = read_metrics(ctx.run_dir / "metrics.jsonl")
+    assert [r["val_proper_scores"] for r in rows] == PROPER[:4]
+    # model_checkpoint wrote the served epoch's weights
+    result.model.load_weights(cfg.MODEL_PATH)
+    assert _same(result.model.get_weights(), served)

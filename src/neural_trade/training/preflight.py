@@ -1065,12 +1065,13 @@ def census(cfg: Config, *, fields: Optional[Sequence[str]] = None, batch: int = 
 # ------------------------------------------------------------------------------------ the cache and the subprocess
 _CODE_HASH: Optional[str] = None
 #: Config fields the census provably never reads (it builds synthetic windows): the seed, the mode itself, the
-#: data layout and selection and the training budget; and SEEDED_STOCHASTIC_LAYERS, which the census sets to true
+#: data layout and selection and the training budget (EPOCH_SELECT_METRIC, NT-103, too: only the fit's callbacks read
+#: it); and SEEDED_STOCHASTIC_LAYERS, which the census sets to true
 #: whatever the run asks. They are left out of the cache keys so that the folds and seeds of a scenario, and the
 #: slices of a screen (DATA_END), share one census. Everything else is in the keys.
 _NO_KEY = {"SEED", "PREFLIGHT", "EPOCHS", "EARLY", "FOLD_INDEX", "N_FOLDS", "FOLD_LAYOUT", "FOLD_STARTS", "TRAIN_MINUTES",
            "VAL_MINUTES", "CAL_MINUTES", "TEST_MINUTES", "MAX_SEQUENCE_COUNT", "SHUFFLE_BUFFER", "CSV_PATH",
-           "DATA_END", "DATA_END_PROTECTED_DAYS", "SEEDED_STOCHASTIC_LAYERS"}
+           "DATA_END", "DATA_END_PROTECTED_DAYS", "SEEDED_STOCHASTIC_LAYERS", "EPOCH_SELECT_METRIC"}
 
 
 def _code_hash() -> str:
@@ -1636,7 +1637,7 @@ LR_BAND_STEPS_TOL = 1e-9
 #: or they are the two quantities the check compares. The ``paths`` group is left out as well.
 LR_BAND_EXCLUDED = frozenset({
     "SEED", "EPOCHS", "EARLY", "PATIENCE", "SHUFFLE_BUFFER", "TRAIN_METRICS_EVERY", "CALLBACKS",
-    "LR_SCHEDULE_BOTH_OPTIMIZERS",
+    "LR_SCHEDULE_BOTH_OPTIMIZERS", "EPOCH_SELECT_METRIC",
     "CSV_PATH", "SYMBOL", "QUOTE_CURRENCY", "FEE_BPS", "HALF_SPREAD_BPS", "SLIPPAGE_BPS", "WINDOW_STEP",
     "MAX_SEQUENCE_COUNT", "VAL_FRACTION", "CAL_FRACTION", "N_FOLDS", "GAP_POLICY", "FOLD_LAYOUT", "TRAIN_MINUTES",
     "VAL_MINUTES", "CAL_MINUTES", "TEST_MINUTES", "FOLD_STARTS", "FOLD_SPACING_DAYS", "FOLD_INDEX", "DATA_END",

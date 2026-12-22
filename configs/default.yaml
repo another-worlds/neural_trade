@@ -19,7 +19,8 @@ BATCH_SIZE: 256  # a step costs about the same at 64 or 256 on the GPU (launch-b
 EPOCHS: 20
 LR: 0.001  # main optimizer learning rate
 PATIENCE: 3  # ReduceLROnPlateau patience (was EPOCHS: disabled)
-EARLY: 6  # EarlyStopping patience on val_loss (was EPOCHS: disabled)
+EARLY: 6  # EarlyStopping patience on the EPOCH_SELECT_METRIC value (was EPOCHS: disabled)
+EPOCH_SELECT_METRIC: val_loss  # what the served epoch minimises: val_loss (D-011) or proper_scores (NT-103, D-053)
 
 # ---- calibration
 DAMPING: 0.5  # legacy alias; use CALIB_DAMPING

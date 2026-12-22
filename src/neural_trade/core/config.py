@@ -72,6 +72,28 @@ def monitor_thresholds_file(value) -> Path:
         return path
     return _PROJECT_ROOT / path
 
+#: Config.EPOCH_SELECT_METRIC (NT-103, D-053) -> the epoch-log value the served epoch minimises. EarlyStopping,
+#: model_checkpoint and the trainer's served epoch follow it (training/callbacks.py, training/trainer.py), and so do
+#: the readers of "the best epoch" (visualization/training_dashboard.py, notebook/longrun.py).
+EPOCH_SELECT_KEYS: Dict[str, str] = {"val_loss": "val_loss", "proper_scores": "val_proper_scores"}
+#: The objectives whose LossComponents carry the direction BCE and the CRPS that val_dir_loss and val_crps_loss log.
+PROPER_SCORE_OBJECTIVES = ("custom_loss", "pnl_utility")
+
+
+def epoch_select_key(source=None) -> str:
+    """The epoch-log key a run's served epoch minimises (NT-103): ``source`` is a Config, a stored config dict, a
+    metric name or None. A source without ``EPOCH_SELECT_METRIC`` (every run before NT-103) selected on ``val_loss``."""
+    if source is None or isinstance(source, str):
+        name = source or "val_loss"
+    elif isinstance(source, dict):
+        name = source.get("EPOCH_SELECT_METRIC") or "val_loss"
+    else:
+        name = getattr(source, "EPOCH_SELECT_METRIC", None) or "val_loss"
+    if name not in EPOCH_SELECT_KEYS:
+        raise InvalidConfigurationError(f"EPOCH_SELECT_METRIC must be one of {list(EPOCH_SELECT_KEYS)}, got {name!r}")
+    return EPOCH_SELECT_KEYS[name]
+
+
 #: the variance-context features of Config.VARIANCE_CONTEXT (NT-306), in channel order; computed by
 #: data/variance_context.py, read by the variance heads of models/gru_attention.py
 VARIANCE_CONTEXT_FEATURES = ("log_rv_15", "log_rv_60", "log_rv_240", "log_rv_1440",
@@ -421,7 +443,7 @@ class Config:
                          unit="count", ge=16, le=2048, step=1, log=True, tunable=True,
                          census_exempt="sizes the tf.data batches of the run; the census batch has its own size")
     EPOCHS: int = _f(20, "training", "maximum training epochs; EarlyStopping (EARLY) may stop sooner, and the "
-                     "best-validation epoch is served (D-011)", unit="epochs", ge=1, step=1)
+                     "best epoch by EPOCH_SELECT_METRIC is served (D-011, NT-103)", unit="epochs", ge=1, step=1)
     LR: float = _f(1e-3, "training", "main optimizer learning rate", unit="dimensionless", gt=0.0, le=1.0, log=True,
                    tunable=True)
     PATIENCE: int = _f(3, "training", "ReduceLROnPlateau patience (was EPOCHS: disabled)", unit="epochs", ge=0, step=1,
@@ -429,8 +451,18 @@ class Config:
                        "reads it back from the callback instead",
                        inactive_when=[({"CALLBACKS": Lacks("reduce_lr_on_plateau")},
                                        "CALLBACKS has no reduce_lr_on_plateau, so no scheduler uses the patience")])
-    EARLY: int = _f(6, "training", "EarlyStopping patience on val_loss (was EPOCHS: disabled)", unit="epochs", ge=0,
-                    step=1)
+    EARLY: int = _f(6, "training", "EarlyStopping patience on the EPOCH_SELECT_METRIC value (val_loss by default; "
+                    "was EPOCHS: disabled)", unit="epochs", ge=0, step=1)
+    EPOCH_SELECT_METRIC: str = _f("val_loss", "training",
+                                  "what the served epoch minimises (NT-103, D-053): 'val_loss' (D-011) or "
+                                  "'proper_scores', logged as val_proper_scores = val_dir_loss / its first-epoch value "
+                                  "+ val_crps_loss / its first-epoch value (the direction BCE and the CRPS summed over "
+                                  "the horizons, before their weights; first epoch of this fit). EarlyStopping (EARLY) "
+                                  "and model_checkpoint follow it; ReduceLROnPlateau stays on val_loss. "
+                                  "'proper_scores' needs DIRECTION_LOSS 'bce' and LOSS_NAME custom_loss or "
+                                  "pnl_utility; an unusable first-epoch value stops the run, and an epoch whose "
+                                  "validation pass masked a non-finite head or term gets no score (NaN)",
+                                  unit="name", choices=tuple(EPOCH_SELECT_KEYS))
     SHUFFLE_BUFFER: int = _f(2048, "training", "shuffle buffer of the training dataset, in windows (0 = the whole "
                              "training block: a full reshuffle every epoch); validation is never shuffled",
                              unit="sequences", ge=0, step=1)
@@ -1165,6 +1197,8 @@ class Config:
             bad("DIR_DEADBAND_BPS must be >= 0")
         if self.DIRECTION_LOSS not in ("bce", "focal_dice"):
             bad(f"DIRECTION_LOSS must be 'bce' or 'focal_dice', got {self.DIRECTION_LOSS!r}")
+        if self.EPOCH_SELECT_METRIC == "proper_scores":
+            self._validate_proper_scores(bad)
         if self.NLL_KIND not in ("gaussian", "student_t"):
             bad(f"NLL_KIND must be 'gaussian' or 'student_t', got {self.NLL_KIND!r}")
         if self.NLL_STUDENT_DOF <= 2.0:
@@ -1303,6 +1337,22 @@ class Config:
                                      label, hi)
                 if isinstance(inst, dict) and "fast" in inst and "slow" in inst and inst["fast"] >= inst["slow"]:
                     bad(f"{where}: MACD fast ({inst['fast']}) must be below slow ({inst['slow']})")
+
+    def _validate_proper_scores(self, bad) -> None:
+        """``EPOCH_SELECT_METRIC: proper_scores`` (NT-103) selects on val_dir_loss and val_crps_loss: refuse every
+        setting under which one of them is not a proper score or is not computed. Both are computed on every
+        validation step whatever their weights (losses.functions.custom_loss returns the per-horizon direction loss
+        and CRPS before LAMBDA_DIR, LAMBDA_DIR_OUTER and LAMBDA_CRPS multiply them), so a zero weight is no such
+        setting; the run-time cases (an unusable first epoch, a masked validation step) are the callback's
+        (training.callbacks.ProperScores)."""
+        if self.DIRECTION_LOSS != "bce":
+            bad(f"EPOCH_SELECT_METRIC 'proper_scores' needs DIRECTION_LOSS 'bce', got {self.DIRECTION_LOSS!r}: "
+                "val_dir_loss is then the focal + dice loss, which is not a proper scoring rule (its optimum is a "
+                "constant extreme, D-006)")
+        if self.LOSS_NAME not in PROPER_SCORE_OBJECTIVES:
+            bad(f"EPOCH_SELECT_METRIC 'proper_scores' needs LOSS_NAME {' or '.join(PROPER_SCORE_OBJECTIVES)}, got "
+                f"{self.LOSS_NAME!r}: only those objectives are known to compute the direction BCE and the CRPS that "
+                "val_dir_loss and val_crps_loss log")
 
     def _validate_loss_weight_schedule(self, bad) -> None:
         """LOSS_WEIGHT_SCHEDULE: ``{'lambda_<k>': {epoch: value}}`` with k a schedulable loss weight and

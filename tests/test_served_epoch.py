@@ -79,6 +79,10 @@ def test_a_run_that_reaches_the_epoch_cap_serves_the_best_validation_epoch(tf, t
     assert meta["weights_epoch"] == 2 and meta["weights_val_loss"] == 1.0 and meta["epochs_run"] == 3
     status = json.loads((ctx.run_dir / "status.json").read_text(encoding="utf-8"))
     assert status["weights_epoch"] == 2 and status["weights_val_loss"] == 1.0 and status["done"] is True
+    # NT-103: the default selects on val_loss, names it with its value at the served epoch, and logs no proper scores
+    assert "val_proper_scores" not in result.history.history
+    for record in (vars(result), meta, status):
+        assert (record["weights_select_metric"], record["weights_select_value"]) == ("val_loss", 1.0)
     # every epoch row carries the learning rate it trained with, read at the epoch's start
     from neural_trade.telemetry.epoch_logger import read_metrics
 
