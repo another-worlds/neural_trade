@@ -346,7 +346,7 @@ changes).
 | [NT-313](#nt-313) | P3 | bug | implementer | done | `scripts/check_run_evidence.py` breaks under a non-ASCII working-copy path |
 | [NT-314](#nt-314) | P2 | process | lead | done | Verdicts on network arms need several seeds per fold |
 | [NT-315](#nt-315) | P2 | research | implementer then experimenter | in-progress | Seed ensembles as a serving option |
-| [NT-317](#nt-317) | P3 | test | implementer | todo | TRUNK_INPUT_NORM: a leak test for the screen path |
+| [NT-317](#nt-317) | P3 | test | implementer | in-progress | TRUNK_INPUT_NORM: a leak test for the screen path |
 | [NT-318](#nt-318) | P3 | feature | implementer | todo | VARIANCE_CONTEXT follow-ups (serving and consumers) |
 | [NT-319](#nt-319) | P2 | feature then research | lead | in-progress | Adopt the HAR conformal scale (`CONFORMAL_SCALE: har`, branch nt-tactical-harscale) through QA and a paired study |
 | [NT-320](#nt-320) | P2 | research | implementer then experimenter | in-progress | An unsigned target head: barrier-hit and big-move probabilities |
@@ -368,14 +368,14 @@ changes).
 | [NT-336](#nt-336) | P1 | bug | experimenter | blocked | The reference training step is slower than on 2026-10-04 (4.1% first measured, 4.7% on a quiet machine): find the change (D-018) |
 | [NT-337](#nt-337) | P2 | bug | implementer-maths | done | `val_loss` takes one of two float32 values from process to process: fix the summation order of the validation total |
 | [NT-338](#nt-338) | P2 | feature | implementer-maths | done | NT-325 follow-ups: declared knobs at every stage, the hinge knobs, a census per sweep structure, the screen |
-| [NT-339](#nt-339) | P3 | test | implementer | todo | `test_served_epoch` depends on an earlier test's seed state |
+| [NT-339](#nt-339) | P3 | test | implementer | in-progress | `test_served_epoch` depends on an earlier test's seed state |
 | [NT-340](#nt-340) | P2 | bug | implementer | done | The gradient probe builds up to 54 backward graphs: one gradient per term, split by variable group |
 | [NT-341](#nt-341) | P3 | bug | implementer | todo | The applied-period report fails on `linear_indicators`: the meta-adjust layer has no name |
 | [NT-342](#nt-342) | P2 | bug | implementer | done | NT-328 follow-ups: a Stop during evaluation, the alarm-stop state, and small figure and doc fixes |
 | [NT-343](#nt-343) | P2 | test | implementer | todo | The notebook generator: a check for undefined names in generated code |
 | [NT-344](#nt-344) | P3 | bug | implementer | todo | rv_gauss gives sigma 1e-12 on a bar with zero trailing variance |
 | [NT-345](#nt-345) | P2 | bug | implementer | done | A resumed screen mixes rows with and without the variance context under one stale record |
-| [NT-346](#nt-346) | P3 | test | implementer | todo | The probe-value test compares against a Windows fixture: compute the old probe in the test instead |
+| [NT-346](#nt-346) | P3 | test | implementer | in-progress | The probe-value test compares against a Windows fixture: compute the old probe in the test instead |
 | [NT-347](#nt-347) | P2 | bug | lead | done | The hub's live defects found by its critique (recs 7 and 8, and the question ages) |
 | [NT-348](#nt-348) | P2 | test infrastructure | implementer | in-progress | CI's `unit` job takes 40-53 minutes, against about 18 in OPERATING_MODEL: the 30-minute clause trips on every push |
 | [NT-349](#nt-349) | P1 | feature | implementer | done | The hub's data model (phase P0): standard schemas, one generator from repository files, tolerances, the roles registry |
@@ -405,10 +405,10 @@ changes).
 | [NT-373](#nt-373) | P2 | bug | implementer-maths | done | With the probe on, gru_attention's training leaves the probe-off trajectory after the first probed step |
 | [NT-374](#nt-374) | P1 | infra | implementer | in-progress | CI's unit job runs close to its 60-minute limit: one push was cancelled by the timeout |
 | [NT-375](#nt-375) | P3 | polish | implementer | in-progress | The shard table's refresh tool lives in a run folder and does not write the workflow's format; the coverage job does not count its data files |
-| [NT-376](#nt-376) | P2 | bug | implementer | todo | Some tests use TF random ops before any seed and pass only after another test has seeded their worker |
+| [NT-376](#nt-376) | P2 | bug | implementer | in-progress | Some tests use TF random ops before any seed and pass only after another test has seeded their worker |
 | [NT-377](#nt-377) | P2 | performance | implementer-maths | todo | The finite-gradient guard runs one IsFinite and one All per gradient each step; one check over all gradients gives the same answer |
 | [NT-378](#nt-378) | P2 | performance | implementer-maths | todo | A sweep trial's preflight still takes about 37 seconds: the maths check runs for every configuration |
-| [NT-379](#nt-379) | P3 | test | implementer | todo | CI's per-push suite never makes a mask counter fire: the golden record has every `masked_*` at 0 |
+| [NT-379](#nt-379) | P3 | test | implementer | in-progress | CI's per-push suite never makes a mask counter fire: the golden record has every `masked_*` at 0 |
 | [NT-380](#nt-380) | P2 | bug | implementer-maths | in-progress | GRAD_CLIP_NORM is swept but is not a census knob: a dead clip would go unreported |
 | [NT-381](#nt-381) | P3 | bug | implementer | done | A screen in several shards starts census subprocesses in every process, and a census killed for memory blocks the trial |
 | [NT-382](#nt-382) | P2 | bug | implementer-maths | in-progress | The overfitting detectors judge the early-stopping patience epochs, whose weights are never served |
@@ -4557,7 +4557,7 @@ changes).
 
 **TRUNK_INPUT_NORM: a leak test for the screen path**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 02:31, D-088: in NT-376's batch, `nt-376`).
 - **priority / type / role:** P3 / test / implementer
 - **area:** `tests/test_trunk_input_norm.py`, `experiments/screen.py` (`_fit_trunk_norm`)
 - **depends on:** NT-305
@@ -5529,7 +5529,7 @@ changes).
 
 **`test_served_epoch` depends on an earlier test's seed state**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 02:31, D-088: in NT-376's batch, `nt-376`).
 - **priority / type / role:** P3 / test / implementer
 - **area:** `tests/test_served_epoch.py`
 - **why:** the NT-325 implementer and its qa-deep (2026-12-03). Run alone,
@@ -5719,7 +5719,7 @@ changes).
 
 **The probe-value test compares against a Windows fixture: compute the old probe in the test instead**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 02:31, D-088: in NT-376's batch, `nt-376`).
 - **priority / type / role:** P3 / test / implementer
 - **area:** `tests/test_probe_values_nt340.py`, `tests/fixtures/nt340_probe_values.json`
 - **why:** CI on 2026-12-03 (runs 46997067853 and 47007026795). The fixture was written on Windows by the old per-group
@@ -6982,7 +6982,8 @@ changes).
 
 **Some tests use TF random ops before any seed and pass only after another test has seeded their worker**
 
-- **status:** todo (filed 2026-12-04 by the lead, from NT-374)
+- **status:** in-progress (2026-12-23 02:31, D-088: `implementer` on `nt-376` with NT-339, NT-346, NT-379 and NT-317,
+  the tests batch). Was: todo (filed 2026-12-04 by the lead, from NT-374)
 - **priority / type / role:** P2 / bug / implementer; QA: `qa`
 - **area:** the test files with such calls; possibly `tests/conftest.py`
 - **why:**
@@ -7050,7 +7051,7 @@ changes).
 
 **CI's per-push suite never makes a mask counter fire: the golden record has every `masked_*` at 0**
 
-- **status:** todo (filed 2026-12-04 by the lead, from qa-deep on NT-355)
+- **status:** in-progress (2026-12-23 02:31, D-088: in NT-376's batch, `nt-376`). Was: todo (filed 2026-12-04 by the lead, from qa-deep on NT-355)
 - **priority / type / role:** P3 / test / implementer
 - **area:** tests (a fast test through the real `train_step`)
 - **why:** qa-deep on NT-355 (`D:/Разобрать/nt/nt_qa/nt355/`). Every `masked_*` key is 0 in `golden_nt312.npz`, so the
