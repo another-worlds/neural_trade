@@ -461,7 +461,7 @@ changes).
 | [NT-434](#nt-434) | P2 | bug | experimenter-maths | in-progress | `example_6h`'s rule `max_clipped_share: 0.5` fails every trial of today's default network (clipped share 1.0) |
 | [NT-435](#nt-435) | P3 | bug | implementer-maths | todo | With Grappler's arithmetic rewrite on, `model.predict` differs run to run by up to 2.4e-5 relative on the CPU; the op is not isolated |
 | [NT-436](#nt-436) | P3 | bug | implementer | todo | A screen's summary counts its noted rows (`row["notes"]` is never read); NT-423's measurement script's CPU smoke flag leaves one fold |
-| [NT-437](#nt-437) | P3 | feature | implementer-maths | todo | The comparator prints the break-even correlation of a verdict; a scenario option gives each fold its own seeds (D-090) |
+| [NT-437](#nt-437) | P3 | feature | implementer-maths | in-progress | The comparator prints the break-even correlation of a verdict; a scenario option gives each fold its own seeds (D-090) |
 | [NT-438](#nt-438) | P2 | feature (maths) | implementer-maths | in-progress | `VARIANCE_CALIBRATION: none \| scale \| har`: the served variance rescaled on the calibration block, or taken from HAR; with NT-319 (1) in the same branch |
 | [NT-439](#nt-439) | P3 | infra | implementer | in-progress | One watcher of GitHub Actions for every agent, and a local wait for a commit's result (D-091) |
 | [NT-419](#nt-419) | P2 | bug | implementer | done | The GPU regime record says `ok` when both samples found the GPU idle: flag an unloaded reading, and check on the real GPU that the warm-up reaches P0-P2 |
@@ -470,7 +470,7 @@ changes).
 | [NT-414](#nt-414) | P2 | bug | implementer-maths | done | The lr-range frozen check counts a metric's counter as a frozen variable: a sweep with a guard-zeroed step reads `frozen_moved` |
 | [NT-413](#nt-413) | P3 | bug | implementer | todo | Machine-stopped runs: a signal for a configuration the machine stops every time, one row per trial for raw readers, the runner's flag, a resume log (NT-399 batch follow-ups) |
 | [NT-440](#nt-440) | P2 | bug | implementer-maths | in-progress | The preflight census takes its worker count from the CPU count and never looks at the memory: 14 GB per run |
-| [NT-441](#nt-441) | P2 | bug | implementer-maths | todo | The comparator ignores a scenario's supersede record: a verdict and the leaderboard can read different cells |
+| [NT-441](#nt-441) | P2 | bug | implementer-maths | in-progress | The comparator ignores a scenario's supersede record: a verdict and the leaderboard can read different cells |
 | [NT-450](#nt-450) | P2 | research | experimenter-maths | in-progress | The direction skip reads scale-free indicators computed inside the input window |
 
 ## Items
@@ -8953,7 +8953,7 @@ changes).
 
 **The comparator prints the break-even correlation of a verdict; a scenario option gives each fold its own seeds (D-090)**
 
-- **status:** todo (filed 2026-12-23 by the lead, from NT-178 and D-090)
+- **status:** in-progress (2026-12-23 03:35: criteria 1 and 2 on branch nt-441; criterion 3 waits for nt-063). Was: todo (filed 2026-12-23 by the lead, from NT-178 and D-090)
 - **priority / type / role:** P3 / feature / implementer-maths (statistics, D-077); QA: qa-deep
 - **area:** `src/neural_trade/experiments/comparator.py` (the result, its markdown), `experiments/scenario.py` (the
   spec's seeds), RUNBOOK "Paired comparator", tests
@@ -9067,7 +9067,8 @@ the notebook review rounds (see [STATUS.md](STATUS.md) and `git log`).
 
 **The comparator ignores a scenario's supersede record: a verdict and the leaderboard can read different cells**
 
-- **status:** todo (filed 2026-12-23 by the lead, from NT-168's implementer)
+- **status:** in-progress (2026-12-23 03:35, D-088, branch nt-441 on top of nt-168 (e2a37c5f), with NT-437 (1) and
+  (2)). Was: todo (filed 2026-12-23 by the lead, from NT-168's implementer)
 - **priority / type / role:** P2 / bug / implementer-maths (verdicts, D-077); QA: qa-deep
 - **area:** `src/neural_trade/experiments/comparator.py` (`_load_scenario_rows`, the result and its markdown),
   `experiments/ensemble.py` when it reads cells, tests
