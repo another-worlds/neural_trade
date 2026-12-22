@@ -664,7 +664,8 @@ changes).
 
 **Backtest data: trade info columns, entry tiers, per-side summary statistics**
 
-- **status:** in-progress (2026-12-23 01:36, D-088, branch nt-016, with NT-409).
+- **status:** in-progress (implemented on nt-016, head d6293aee, CI green on 446f4d6b (run 51176563394); implementer
+  274,558 tokens, 104.7 min, with NT-409; QA running since 2026-12-23 03:21). Was: in-progress (2026-12-23 01:36, D-088, branch nt-016, with NT-409).
 - **note (2026-10-06, PR #15 review sweep, re-checked on f9b60eb):** Correction to (2): Liberal's low tier never trades: the low-tier `else` (strategy/strategies.py:270-271) is followed by an early return under the same conditions (:272-273). Remove `low_quality_threshold_increase` under D-029 before any search space includes it.
 - **priority / type / role:** P2 / feature / implementer
 - **area:** src/neural_trade/strategy/backtest.py (BacktestResult.trades_frame), src/neural_trade/strategy/strategies.py (LiberalStrategy, EnhancedMultiHorizonStrategy), src/neural_trade/strategy/performance.py (summarize), src/neural_trade/notebook/backtest_ui.py (trade_stats)
@@ -1332,6 +1333,9 @@ changes).
 - **depends on:** none
 - **why:** D-034 records the rule; this item pins it.
 - **acceptance:** Item 1 of C/ in the plan's evidence: tests/test_purge_rule.py for W in (60, 30, 0) and two horizon sets; the reference gap stays 80 (golden run passes); Config.validate refuses a gap below max(2 max(H), W + max(H)), naming the field; the formula documented in splits.py; fast suite and ruff pass.
+- **note (2026-12-23, from NT-193's report):** D-034 sets the gap to max(2 max(H), W + max(H)); the code, before and
+  after NT-193, uses W + max(H) only. The two differ when the input reach W is shorter than the longest horizon
+  (LOOKBACK 60 with a 240-bar horizon and short lags).
 - **source:** the window-free plan and D-037 (2026-09-29)
 - **placement (2026-09-29, D-039):** research track R6, after the MVP.
 
@@ -3025,6 +3029,15 @@ changes).
     Counting it would move every block of the default setup. The function's docstring says so.
   - No config field sets the gap today. If that is still so, the guard of point 4 sits where the gap is computed.
   - Done in one batch with NT-130, whose point 4 is the property test of the same rule.
+- **lead's decisions (2026-12-23 03:21, D-088):**
+  - The fix stays without a switch. Criterion (2) is amended: 12 configurations of six old micro studies (h4h_360d
+    `default`, micro_horizons `h_1h` and `h_4h`, micro_l2's five variants, micro_lookback `h_4h_L240`,
+    micro_lookback_h4b `h_4h_L240b`, micro_pnl_e1 `db26` and `db5`) have a lag beyond LOOKBACK, so their blocks must
+    move. The test pins exactly that list; every other committed configuration keeps its blocks.
+  - `configs/stability_thresholds_v2.yaml` stays frozen (D-064). The harness case `horizons_5_60_240` gets a layout
+    under the new gap (481 bars) that keeps the window counts v2 pre-registers: tiny 3,243 sequences in 5 folds with
+    val and cal fractions 0.0549 (364 / 178 / 178 / 540 on fold -2, as today); reference 9,003 sequences in 3 folds
+    with 0.07 (1800 / 630 / 630 / 2250; val and cal were 900).
 - **source:** qa-deep on NT-041 (2026-10-07)
 
 ### NT-194
@@ -8078,7 +8091,8 @@ changes).
 
 **The backtest's gross figures at a nonzero fee are not the zero-cost results: say so**
 
-- **status:** in-progress (2026-12-23 01:36, D-088, branch nt-016, with NT-016).
+- **status:** in-progress (implemented with NT-016 on nt-016, d6293aee; QA running since 2026-12-23 03:21).
+  Earlier: in-progress (2026-12-23 01:36, D-088, branch nt-016, with NT-016).
   Earlier: todo (filed 2026-12-05 by the lead, from nt107_nt395_s2's experimenter; QA: lead-verified unless a number
   changes, D-060)
 - **priority / type / role:** P3 / polish / implementer
