@@ -462,6 +462,7 @@ changes).
 | [NT-435](#nt-435) | P3 | bug | implementer-maths | todo | With Grappler's arithmetic rewrite on, `model.predict` differs run to run by up to 2.4e-5 relative on the CPU; the op is not isolated |
 | [NT-436](#nt-436) | P3 | bug | implementer | todo | A screen's summary counts its noted rows (`row["notes"]` is never read); NT-423's measurement script's CPU smoke flag leaves one fold |
 | [NT-437](#nt-437) | P3 | feature | implementer-maths | todo | The comparator prints the break-even correlation of a verdict; a scenario option gives each fold its own seeds (D-090) |
+| [NT-438](#nt-438) | P2 | feature (maths) | implementer-maths | in-progress | `VARIANCE_CALIBRATION: none \| scale \| har`: the served variance rescaled on the calibration block, or taken from HAR; with NT-319 (1) in the same branch |
 | [NT-419](#nt-419) | P2 | bug | implementer | done | The GPU regime record says `ok` when both samples found the GPU idle: flag an unloaded reading, and check on the real GPU that the warm-up reaches P0-P2 |
 | [NT-420](#nt-420) | P3 | bug | implementer | todo | GPU regime record follow-ups: a warm-up failure aborts the link reading, `describe()` drops a top-level error, price-only cells pay the reading, a default bound at definition |
 | [NT-416](#nt-416) | P2 | infra | implementer | done | Record the machine's GPU regime with every GPU run: the PCIe link under load and a synced-call latency (NT-415) |
@@ -8763,3 +8764,37 @@ changes).
 
 Items closed at earlier milestone reviews: the remediation plan's phases 0, A (M1, M2, M4), B and C, and
 the notebook review rounds (see [STATUS.md](STATUS.md) and `git log`).
+
+### NT-438
+
+**`VARIANCE_CALIBRATION: none | scale | har`: the served variance rescaled on the calibration block, or taken from HAR**
+
+- **status:** in-progress (2026-12-23 01:42, D-089): offered to the second session, which asked for it, together with
+  NT-319 (1): both change `calibration/pipeline.py` and both need a HAR sigma per bar. Its implementer-maths works on
+  branch `nt-438`; the lead has it verified by `qa-deep` and merges it.
+- **priority / type / role:** P2 / feature (maths) / implementer-maths, then qa-deep; the study that could change a
+  default is a separate launch
+- **area:** `calibration/pipeline.py`, `calibration/conformal.py`, `evaluation/baselines.py` (the HAR reference),
+  `core/config.py`, `training/trainer.py`, the serving bundle and `Predictor`, tests; for NT-319 (1) the branch
+  `origin/nt-tactical-harscale`
+- **depends on:** NT-309 (done)
+- **why:** `runs/experiments/har_anchor_s1/encompass.json` (stage 1, stored cells of today's default network, branch
+  `nt-hyp-night`). One constant per horizon, fitted on the calibration block by CRPS, raises h1 CRPSS by +0.0077
+  [-0.0000, +0.0154] on 9 dev folds of set A and by +0.0088 [+0.0042, +0.0135] on 5 folds of set B'. HAR is ahead of the
+  raw head by 0.0170 and 0.0136 there, and still ahead of the rescaled head by 0.0093 and 0.0048. The head's own log
+  variance adds -0.0001 and +0.0007 to HAR: about half the gap is scale, and the head carries almost nothing HAR lacks.
+- **acceptance:**
+  1. **The switch.** `none` is the default: the wide golden record is bit-identical, stored identities are unchanged,
+     old bundles load. `Config.validate` refuses an unknown value and names the field.
+  2. **`scale`:** one constant per horizon, fitted on the calibration block only, by the report's CRPS. On the stored
+     cells its mean h1 CRPSS gain equals `encompass.json` within 0.0005 on both sets, or the difference is explained
+     (for example the mean the CRPS is taken around).
+  3. **`har`:** the served variance is the report's HAR reference (`evaluation/baselines.py`). One implementation serves
+     the report, the pipeline and NT-319's interval scale; on the same bars it equals the report's `har` forecast.
+  4. **Every reader sees one number:** the report, the stored predictions, the strategies that read the variance, the
+     interval scale, the bundle and `Predictor`. Served equals offline on the same bars (test). A history too short for
+     HAR is refused by name, with no silent fallback.
+  5. **NT-319 (1)** in the same branch: `CONFORMAL_SCALE: har` for any number of horizons, the default unchanged, a
+     training span too short for the regression refused, `tests/test_har_scale.py` carried over.
+  6. No default changes here. Adoption needs a pre-registered study on folds no choice used (D-025, D-070, D-090).
+- **source:** the second session of 2026-12-23 (D-089), har_anchor_s1; numbers read from its result file by the lead.
