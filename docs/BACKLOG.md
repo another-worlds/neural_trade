@@ -477,6 +477,7 @@ changes).
 | [NT-444](#nt-444) | P2 | bug | implementer-maths | todo | The screen's clip rule judges a norm that nothing clips: judge each group's clipped share instead |
 | [NT-445](#nt-445) | P3 | bug | implementer | todo | Rescore records: write each cell's predictions hash; the settings comparison leaves out the bar size |
 | [NT-446](#nt-446) | P2 | bug | implementer-maths | todo | The report's paired block bootstrap and the figures' HAC bands keep the short blocks that NT-127 found oversized under persistent volatility |
+| [NT-447](#nt-447) | P3 | infra | implementer | in-progress | The CI scripts: follow-ups from QA of NT-055's batch (untested escaping and caps, silent cases, small texts) |
 
 ## Items
 
@@ -1190,7 +1191,12 @@ report whose bounds are all finite must not change (a stored run's report compar
 
 **CI failure annotations: every failed test name readable, right paths for class tests and collection errors**
 
-- **status:** in-progress (2026-12-23 02:00, the lead, D-088: one CI batch NT-055 + NT-056 + NT-132 + NT-375 with
+- **status:** in-progress (2026-12-23 04:50: QA PASS on 7e7ef945 (`qa`, Opus 5.5 medium, 238,182 tokens, 36 min: the
+  new shard selection equals the old one on all five shards; no gate lowered; 19 of 32 mutants caught, the rest in
+  NT-447; report `D:/Разобрать/nt/nt_scratch_1223/qa055/QA_REPORT.md`). Implementer: `implementer`, Opus 5.5 medium,
+  140,982 tokens, 134 min. The lead accepts two parts unseen live: the job summary (its page needs a sign-in) and the
+  class test's own annotation line. Merged as 91aee5ee, waiting for CI on the merged head).
+  Earlier: in-progress (2026-12-23 02:00, the lead, D-088: one CI batch NT-055 + NT-056 + NT-132 + NT-375 with
   NT-348 (1) and the open half of NT-374's criterion 3, `implementer`, branch `nt-055` from d4eb3748; QA: `qa`).
 - **priority / type / role:** P2 / infra / implementer
 - **area:** .github/workflows/ci.yml (the "Annotate failed tests" step)
@@ -1202,7 +1208,12 @@ report whose bounds are all finite must not change (a stored run's report compar
 
 **CI and packaging hygiene: CI lints tests, actions off Node 20, the viz extra and jinja2**
 
-- **status:** in-progress (2026-12-23 02:00, the lead, D-088: one CI batch NT-055 + NT-056 + NT-132 + NT-375 with
+- **status:** in-progress (2026-12-23 04:50: QA PASS on 7e7ef945 (`qa`, Opus 5.5 medium, 238,182 tokens, 36 min: the
+  new shard selection equals the old one on all five shards; no gate lowered; 19 of 32 mutants caught, the rest in
+  NT-447; report `D:/Разобрать/nt/nt_scratch_1223/qa055/QA_REPORT.md`). Implementer: `implementer`, Opus 5.5 medium,
+  140,982 tokens, 134 min. The lead accepts two parts unseen live: the job summary (its page needs a sign-in) and the
+  class test's own annotation line. Merged as 91aee5ee, waiting for CI on the merged head).
+  Earlier: in-progress (2026-12-23 02:00, the lead, D-088: one CI batch NT-055 + NT-056 + NT-132 + NT-375 with
   NT-348 (1) and the open half of NT-374's criterion 3, `implementer`, branch `nt-055` from d4eb3748; QA: `qa`).
 - **note (2026-10-06, PR #15 review sweep, re-checked on f9b60eb):** Add `permissions: contents: read` to both workflows; remove the dead package-data `configs/*.yaml` (pyproject.toml:41-42); a missing TF prints 'install the tf extra' and exits 2. The pip-cache point was refuted.
 - **priority / type / role:** P3 / infra / implementer
@@ -2261,7 +2272,12 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **check_coverage fails on a missing gated package and gates every package**
 
-- **status:** in-progress (2026-12-23 02:00, the lead, D-088: one CI batch NT-055 + NT-056 + NT-132 + NT-375 with
+- **status:** in-progress (2026-12-23 04:50: QA PASS on 7e7ef945 (`qa`, Opus 5.5 medium, 238,182 tokens, 36 min: the
+  new shard selection equals the old one on all five shards; no gate lowered; 19 of 32 mutants caught, the rest in
+  NT-447; report `D:/Разобрать/nt/nt_scratch_1223/qa055/QA_REPORT.md`). Implementer: `implementer`, Opus 5.5 medium,
+  140,982 tokens, 134 min. The lead accepts two parts unseen live: the job summary (its page needs a sign-in) and the
+  class test's own annotation line. Merged as 91aee5ee, waiting for CI on the merged head).
+  Earlier: in-progress (2026-12-23 02:00, the lead, D-088: one CI batch NT-055 + NT-056 + NT-132 + NT-375 with
   NT-348 (1) and the open half of NT-374's criterion 3, `implementer`, branch `nt-055` from d4eb3748; QA: `qa`).
 - **priority / type / role:** P2 / infra / implementer
 - **area:** scripts/check_coverage.py, tests/, tests/test_predictor_round_trip.py
@@ -5958,7 +5974,12 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **CI's `unit` job takes 40-53 minutes, against about 18 in OPERATING_MODEL: the 30-minute clause trips on every push**
 
-- **status:** in-progress (2026-12-23 01:54, the lead: NT-374's sharding met most of it).
+- **status:** in-progress (2026-12-23 04:50: QA PASS on 7e7ef945 (`qa`, Opus 5.5 medium, 238,182 tokens, 36 min: the
+  new shard selection equals the old one on all five shards; no gate lowered; 19 of 32 mutants caught, the rest in
+  NT-447; report `D:/Разобрать/nt/nt_scratch_1223/qa055/QA_REPORT.md`). Implementer: `implementer`, Opus 5.5 medium,
+  140,982 tokens, 134 min. The lead accepts two parts unseen live: the job summary (its page needs a sign-in) and the
+  class test's own annotation line. Merged as 91aee5ee, waiting for CI on the merged head).
+  Earlier: in-progress (2026-12-23 01:54, the lead: NT-374's sharding met most of it).
   - (2) is met: the five pushes after the sharding took 10.7-17.3 minutes (NT-374's entry), and the slowest shard of run
     51162872025 on 41f9b4d9 took 17.5 minutes. (3) No test left the fast suite. (4) The local command did not change.
   - (1) was not: the lists in `runs/impl_logs/nt-374/` are from local runs, and the workflow printed none. The lead added
@@ -7077,7 +7098,12 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **CI's unit job runs close to its 60-minute limit: one push was cancelled by the timeout**
 
-- **status:** in-progress (2026-12-04, the lead): the stopgap is in. The lead raised the unit job's `timeout-minutes`
+- **status:** in-progress (2026-12-23 04:50: QA PASS on 7e7ef945 (`qa`, Opus 5.5 medium, 238,182 tokens, 36 min: the
+  new shard selection equals the old one on all five shards; no gate lowered; 19 of 32 mutants caught, the rest in
+  NT-447; report `D:/Разобрать/nt/nt_scratch_1223/qa055/QA_REPORT.md`). Implementer: `implementer`, Opus 5.5 medium,
+  140,982 tokens, 134 min. The lead accepts two parts unseen live: the job summary (its page needs a sign-in) and the
+  class test's own annotation line. Merged as 91aee5ee, waiting for CI on the merged head).
+  Earlier: in-progress (2026-12-04, the lead): the stopgap is in. The lead raised the unit job's `timeout-minutes`
   from 60 to 90 (a one-line edit of `.github/workflows/ci.yml`). The fix the criteria ask for is open, for the
   implementer slot. `implementer` (Opus medium) on `nt-374` from ef81d2c0 since 2026-12-04 10:12; CI on ef81d2c0, under
   the stopgap: green (run 47271438939), the unit job 47.3 minutes.
@@ -7147,7 +7173,12 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **The shard table's refresh tool lives in a run folder and does not write the workflow's format; the coverage job does not count its data files**
 
-- **status:** in-progress (2026-12-23 02:00, the lead, D-088: one CI batch NT-055 + NT-056 + NT-132 + NT-375 with
+- **status:** in-progress (2026-12-23 04:50: QA PASS on 7e7ef945 (`qa`, Opus 5.5 medium, 238,182 tokens, 36 min: the
+  new shard selection equals the old one on all five shards; no gate lowered; 19 of 32 mutants caught, the rest in
+  NT-447; report `D:/Разобрать/nt/nt_scratch_1223/qa055/QA_REPORT.md`). Implementer: `implementer`, Opus 5.5 medium,
+  140,982 tokens, 134 min. The lead accepts two parts unseen live: the job summary (its page needs a sign-in) and the
+  class test's own annotation line. Merged as 91aee5ee, waiting for CI on the merged head).
+  Earlier: in-progress (2026-12-23 02:00, the lead, D-088: one CI batch NT-055 + NT-056 + NT-132 + NT-375 with
   NT-348 (1) and the open half of NT-374's criterion 3, `implementer`, branch `nt-055` from d4eb3748; QA: `qa`). Was: todo (filed 2026-12-04 by the lead, from QA of NT-374; lead-verified when done, D-060)
 - **priority / type / role:** P3 / polish / implementer
 - **area:** `runs/impl_logs/nt-374/shard_plan.py` (copied to `scripts/`), `.github/workflows/ci.yml` (the `coverage` job),
@@ -9312,3 +9343,26 @@ the notebook review rounds (see [STATUS.md](STATUS.md) and `git log`).
   3. Stored reports keep the name of the rule they were scored with (as in NT-127 (3)).
   4. The verdicts that change on the newest stored run are listed.
 - **source:** NT-127's implementer report (2026-12-23), findings 1 and 2.
+
+### NT-447
+
+**The CI scripts: follow-ups from QA of NT-055's batch (untested escaping and caps, silent cases, small texts)**
+
+- **status:** in-progress (filed 2026-12-23 by the lead, from QA of NT-055's batch; done with NT-131 and NT-128 on
+  `nt-131`, because it edits the same scripts)
+- **priority / type / role:** P3 / infra / implementer; QA: with NT-131's batch
+- **area:** `scripts/ci_annotate.py`, `scripts/ci_shards.py`, `scripts/check_coverage.py`, `tests/test_ci_scripts.py`,
+  `pyproject.toml`, `docs/RUNBOOK.md` "CI"
+- **depends on:** NT-055 (merged)
+- **why:** `D:/Разобрать/nt/nt_scratch_1223/qa055/` (`p9_mutate.py`, `p9_mutate.log`): 13 of 32 mutants survive.
+- **acceptance:**
+  1. Tests pin: the four escaping rules of the workflow commands; the shard file list against an independent listing;
+     a gapped `check-data` (1, 2, 3, 5, 6); the notice cap; the cut of an over-long message; a coverage exactly at its
+     gate; that no gate falls below its present floor.
+  2. A missing, empty or truncated junit gives one `::error` line that names the cause.
+  3. `check-data` compares shard numbers as numbers (10 or more shards).
+  4. `check_coverage.py` prints a space after UNLISTED, and names the top-level modules (`cli.py`) as gated or as
+     listed with a reason.
+  5. `jinja2>=3.1.2` in the `viz` extra; `py.typed` and the `desk/ui` globs in package-data either match a file or go
+     (D-029 evidence). RUNBOOK says that `refresh <junit>` runs from the repository root.
+- **source:** QA of NT-055, NT-056, NT-132, NT-375 and NT-348 (1) (2026-12-23).
