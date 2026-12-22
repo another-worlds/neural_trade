@@ -20,10 +20,18 @@ First `readSheets`: data/sheet_pushed.json records the revision our last push le
           differs from both is an owner edit not yet merged: it is listed and the script exits 2. The lead brings it
           into content.py (or the backlog), rebuilds and runs check again. With no unmerged edits it writes the payload.
 
-Send the payload with `update` (set "base" to the Sheet's revision), then record what landed:
+Right before sending, check that the payload was made from the build as it is now (NT-347: a payload written before the
+final build must not be sent):
+
+    python docs/hub/scripts/sheet_sync.py verify
+        Exits 2 when out/plan_rows.json changed after the payload was written; run payload (or check) again then.
+
+Send the payload with `update` (set "base" to the Sheet's revision), then record what landed (it makes the same check
+first, because it records the present build's rows):
 
     python docs/hub/scripts/sheet_sync.py mark-pushed <the revision the update returned>
 """
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -33,6 +41,7 @@ HUB = HERE.parent
 PUSHED = HUB / "data" / "sheet_pushed.json"
 BUILD = HUB / "out" / "plan_rows.json"
 PAYLOAD = HUB / "out" / "sheet_payload.json"
+PAYLOAD_BUILD = HUB / "out" / "sheet_payload.build"    # the sha256 of the build the payload was made from
 
 SHEETS = {"Функции": 6, "Версии": 4, "Впереди": 3}
 STATUS_COL = {"Функции": "C", "Впереди": "B"}
@@ -46,6 +55,20 @@ COLS = "ABCDEF"
 def _cell(v):
     """A cell for writeCells: an empty string becomes null (clear), anything else is written as it is."""
     return None if v == "" else v
+
+
+def build_hash():
+    """The sha256 of the built rows (out/plan_rows.json), line endings aside."""
+    return hashlib.sha256(BUILD.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def verify():
+    """Exit 2 when the payload was made from another build than the present one, or its build is not recorded."""
+    made = PAYLOAD_BUILD.read_text(encoding="utf-8").strip() if PAYLOAD_BUILD.exists() else None
+    if made != build_hash():
+        print("the payload was not made from the present build (out/plan_rows.json): run payload or check again, then send")
+        sys.exit(2)
+    print("the payload matches the present build")
 
 
 def build_tables():
@@ -126,7 +149,9 @@ def write_payload(current, build):
             c = STATUS_COL[name]
             edits.append({"kind": "makeDropdown", "sheet": name, "range": f"{c}2:{c}{len(rows) + 1}",
                           "options": STATUS_OPTIONS})
+    PAYLOAD_BUILD.write_text(build_hash() + "\n", encoding="utf-8")
     if not edits:
+        PAYLOAD.unlink(missing_ok=True)     # an older payload must not be sent in its place
         print("the Sheet already matches the build; nothing to send")
         return
     PAYLOAD.write_text(json.dumps({"kind": "applyEdits", "base": None, "edits": edits}, ensure_ascii=False),
@@ -142,6 +167,7 @@ def payload_from_pushed():
 
 
 def mark_pushed(revision):
+    verify()
     PUSHED.parent.mkdir(parents=True, exist_ok=True)
     PUSHED.write_text(json.dumps({"revision": revision, **build_tables()}, ensure_ascii=False, indent=1),
                       encoding="utf-8")
@@ -153,6 +179,8 @@ if __name__ == "__main__":
         mark_pushed(int(sys.argv[2]))
     elif len(sys.argv) == 2 and sys.argv[1] == "payload":
         payload_from_pushed()
+    elif len(sys.argv) == 2 and sys.argv[1] == "verify":
+        verify()
     elif len(sys.argv) == 3 and sys.argv[1] == "check":
         check(sys.argv[2])
     else:

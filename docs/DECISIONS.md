@@ -101,6 +101,10 @@ that extend or partly replace an entry.
 | D-085 | The evening of 2026-12-04: our runs stay stopped; only architecture work or minimal CPU | owner (what counts as runs and as architecture work: lead's) | |
 | D-086 | The measured LR bands are withheld; the next band comes from lr_range_v3 with a noise rule | lead (owner-revocable) | |
 | D-087 | The night of 2026-12-08/09: experiment infrastructure autonomously, the GPU loaded to the maximum | owner (the readings: lead's) | |
+| D-088 | The night of 2026-12-23: this session takes backlog features by itself and integrates them until at least 11:00 | owner (the readings: lead's) | D-089 |
+| D-089 | The same night: a second session tests hypotheses and builds new trading networks on the GPU; how the two share the repository | owner (the split: the two sessions') | D-088 |
+| D-090 | The fold interval assumes independent folds: a verdict SPEC states what its folds share, gives the break-even correlation, and one-seed designs give each fold its own seed | lead (owner-revocable; extends D-046 and D-070) | |
+| D-091 | CI on request for a work branch: a push to `nt-*` runs the tests on GitHub when the head commit's message contains `[ci]` | lead (owner-revocable; beside D-017 and D-060) | |
 
 ## D-001 Stay on TensorFlow 2.10 / Keras 2 (owner, 2026-09-22)
 - **Context:** TF 2.10 is the last release with native Windows GPU support; the owner trains on a
@@ -1421,3 +1425,87 @@ that extend or partly replace an entry.
   (`runs/experiments/monitor_v5/REPORT.md`, deviation 1) over-filled the GPU's memory: two 9,404 MB TensorFlow pools on
   a 12,282 MiB card, no out-of-memory error, each cell at about half speed. Cells of that layout run one at a time;
   "the GPU at the maximum" means no idle gap between jobs. RUNBOOK "Traps on this machine"; NT-422.
+
+## D-088 The night of 2026-12-23: this session takes backlog features by itself and integrates them until at least 11:00 (owner, 2026-12-23)
+- **Owner (verbatim, about 01:17):** «Эта сессия должна будет автоматчески брать ожидающие разработки фичи и интегрироваь
+  их как минимум до 11 утра 23.12» [This session is to take the features that wait for development automatically and
+  integrate them, until at least 11:00 on 23 December.]
+- **Decision (owner):** the lead takes open development items from the backlog without asking and integrates them until at
+  least 11:00.
+- **Lead's readings (the owner may correct each):**
+  1. **"Features that wait for development"** are the backlog's open implementer items, features included: one slot follows
+     STATUS "Next" (the P2 maths items), a second takes the open P1 items and features that are on plan, unblocked and not
+     part of a paused track (NT-045, NT-103, NT-127 first). The desk track stays paused (questions Q1 to Q7).
+  2. **"Integrate"** is the whole definition of done: QA by risk (D-060), the merge into `remediation/plan`, the suites,
+     the push and CI.
+  3. **"At least until 11:00"**: no new item starts after about 10:15, and the handoff follows the last merge, not before
+     11:00.
+  4. The standing limits hold: at most two agents run TensorFlow at once, the memory gates of RUNBOOK, no change of a
+     default without its evidence, and the owner's reserved decisions.
+- **Consequence:** STATUS "Done this session"; the evidence of each item in its BACKLOG entry.
+
+## D-089 The same night: a second session tests hypotheses and builds new trading networks; how the two share the repository (owner, 2026-12-23; recorded by the lead)
+- **Owner (verbatim, about 01:18, as the second session quotes it):** «Эта сессия должна будет pаниматься проверкой гипотез и
+  разработке новых торговых сетей, проверок и алгоритмов. Загрузи компьютер на ночть до 11 утр минимум.» [This session is to
+  test hypotheses and develop new trading networks, checks and algorithms. Load the computer for the night, until 11:00
+  at least.]
+- **Decision (owner):** the session «Торговые сети и алгоритмы» runs experiments through the night, and the computer is
+  loaded until at least 11:00.
+- **The split (agreed between the two sessions; the owner may correct it):**
+  1. This session (D-088) owns the main checkout, `remediation/plan`, the merges, the planning docs and the full suites.
+     The other works in `D:/Разобрать/nt/nt_hyp_night` on branch `nt-hyp-night`, writes under `runs/experiments/<name>/`,
+     and commits nothing to `remediation/plan`. Its branch is verified and merged like a remote session's (D-033).
+  2. The GPU is the other session's, one job at a time, apart from two windows of this one: NT-423's timing at the start,
+     and 15-20 minutes at about 10:00 for the notebooks.
+  3. Two lock files keep a full suite and a GPU cell apart (RUNBOOK "Traps on this machine"):
+     `D:/Разобрать/nt/suite_window.lock` (this session: no new cell starts while it exists) and `gpu_cell.lock` (the other
+     session's driver, for each cell: no full suite starts while it exists).
+  4. Unchanged for both: one Binance timed cell at a time (the note under D-087), at most 3 GPU-hours per pre-registered
+     study, no choice on test data (D-020), and the five never-scored Binance blocks stay unused (question B).
+- **Consequence:** STATUS "In progress / blocked"; the other session's items get their NT numbers from this one.
+
+## D-090 The fold interval assumes independent folds: a verdict SPEC states what its folds share, and gives the break-even correlation (lead, 2026-12-23)
+- **Context:** NT-178, from QA of NT-104 (`runs/experiments/capacity_v1/REPORT.md`, "Added after QA"). The paired t
+  test of D-046 takes the per-fold differences as independent. Two things correlate them:
+  - **shared training bars:** capacity_v1's five training blocks are nested, all starting on 2022-11-22;
+  - **a shared seed:** when every fold trains from the same seed, an advantage that belongs to that seed's initial
+    weights enters every fold, and more folds do not average it out.
+- **How much it matters** (`runs/impl_logs/nt-178/`, 200,000 draws per row). With a common correlation rho between the
+  differences of n folds, the t interval is too narrow by sqrt((1 + (n-1) rho) / (1 - rho)).
+  - A nominal 95% interval over 5 folds covers 0.911 at rho 0.1 and 0.807 at rho 0.3.
+  - Over 15 folds it covers 0.788 and 0.556: many folds make a shared term worse, not better.
+  - Five to nine folds cannot measure rho, so it is reported as a sensitivity, not estimated.
+- **Decision (lead's; extends D-046 and D-070, whose folds, seeds and verdict rule stand):**
+  1. A verdict SPEC states what its judgement folds share: the share of training bars each pair of folds has in common
+     (mean and maximum), and which seeds the folds reuse. It prefers folds whose training blocks do not overlap.
+  2. The REPORT gives, beside the verdict, the **break-even correlation**: the largest common rho at which the verdict
+     still holds, (q^2 - 1) / (q^2 + n - 1), where q is the mean's distance from the minimum effect in half-widths. The
+     comparator's rule still decides. A verdict whose break-even correlation is below the mean training overlap is
+     reported as fragile.
+  3. D-070's second design, one seed on at least 15 folds, gives each fold its own seed, the same in both arms.
+- **An example, computed now, that changes no verdict:** funnel_night_v1's stage 3 (D-073). Its fold starts are 44,553
+  minutes apart and its training blocks 43,200 minutes long, so they share no bar; the three seeds are shared. The
+  confirmed gain in ranking the size of moves, +0.0554 [+0.0252, +0.0857], stays above zero up to a correlation of 0.32
+  and above the minimum effect of +0.020 up to 0.07.
+- **Why the lead decides this:** it adds a statement to a REPORT and changes no verdict rule. **The owner may revoke it.**
+- **Consequence:** NT-178 done; NT-437 (the comparator prints the break-even correlation; a scenario option gives each
+  fold its own seeds); OPERATING_MODEL "Verdict folds" and RUNBOOK "Paired comparator".
+
+## D-091 CI on request for a work branch (lead, 2026-12-23)
+- **Context:** in the night of D-088 fourteen agents and a second session share this machine.
+  - Memory allows two TensorFlow runs at once. At 02:14 the commit charge reached 94.7 GB and C: fell to 0.6 GB free.
+  - The fast suite needs about 26 GB and 8 workers here. On GitHub it runs in five parallel jobs, off this machine, and
+    took 10 to 16 minutes per job (run 51166728473).
+  - D-060 (3) gives CI to the integration branch and to pull requests. D-017 already lets an implementer push its
+    `nt-<id>` branch to run CI.
+- **Decision (lead's):** D-060 (3) stays the default: a push to `nt-*` runs no tests. It runs them on request, when the
+  message of the pushed head commit contains `[ci]`. The jobs are the ones the integration branch gets.
+  1. One request per finished state of a branch, after merging the current `origin/remediation/plan` into it. A later
+     push to the same branch cancels the run.
+  2. Tiers 0 and 1 stay local. A green `[ci]` run replaces the author's local tier 2, and QA's one suite when it ran on
+     the commit QA verifies.
+  3. The run on the merged head stays the evidence for "done" (OPERATING_MODEL "Definition of done").
+- **Why the lead decides this:** a push without the marker behaves as before, and nothing about the integration branch
+  changes. The repository is public, so its Actions minutes cost nothing. **The owner may revoke it.**
+- **Consequence:** `.github/workflows/ci.yml` (the trigger and a condition on `lint`, `unit` and `cli-smoke`);
+  OPERATING_MODEL "Test tiers"; RUNBOOK "CI".
