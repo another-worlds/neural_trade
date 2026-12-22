@@ -4,6 +4,11 @@ _Pre-registration, committed alone before the thresholds file and before any hel
 implementer-maths of the NT-382 batch on branch `nt-382` (base 68bfe934), 2026-12-23. Every number below comes from a
 script in this folder and its committed output; no overfitting statistic of any cell was computed to write it._
 
+_Amendment 1 (2026-12-23, before any calibration replay, any thresholds file and any held-out cell; the first version
+is 436bb250): v7's base is v6, not v4. v6 is the newest file, and it holds NT-356's and NT-421's `grad_share_*`
+calibration and the LR clock. A v4-based v7 would split the files into two lines: one with the overfitting values,
+one with the gradient shares. Nothing else changed._
+
 ## Where this SPEC stops tonight
 
 The lead's order for NT-382: the statistic in code, then this SPEC alone, then the thresholds file alone (v7, opt-in by
@@ -70,15 +75,18 @@ epoch: `fn(h[:j])`, exactly today's value for that epoch.
 
 ## What v7 is
 
-v7 is v4 (`configs/monitor_thresholds_v4.yaml`, sha256 e142fbc1...) with these changes only:
+v7 is v6 (`configs/monitor_thresholds_v6.yaml`, sha256 7d35a768...) with these changes only:
 - `version: 7`, and a header that names this SPEC and its calibration output;
+- v4's `reference` layout entry, added to v6's `layouts` block before its `binance_timed` entry, as in v4. v6's
+  `binance_timed` entry is v4's, byte for byte. A run on the reference layout then matches `reference`; the
+  `grad_share_*` have no `reference` value, so they keep their top-level values there, as under v6;
 - `gap_growth` params `{"epochs": 3, "grace_epochs": 6}`, and `val_far_below_baseline` params
   `{"min_epoch": 2, "grace_epochs": 6}`;
 - the two detectors' `layout_thresholds` for `binance_timed` and `reference`, set by R_W (below) on the run statistic
   under that grace.
 
-Every other line is v4's, byte for byte. That includes the top-level values for a run on no listed layout (1.868 and
-0.5401): they are not recalibrated, and with grace they judge fewer epochs than v4's do.
+Every other line is v6's, byte for byte. That includes the two detectors' top-level values for a run on no listed
+layout (1.868 and 0.5401, v2's): they are not recalibrated, and with grace they judge fewer epochs than v6's do.
 
 **Why G = 6:**
 - 6 is the default `EARLY` (patience) on both layouts.
@@ -110,7 +118,8 @@ Left out: 7 injected or positive-control cells, 2 three-epoch pilots of NT-356, 
 and 43 older-network reference runs of v3's calibration.
 
 **The rule R_W** (NT-370; `rw_rule` in `scripts/calibrate_monitor.py`, NT-383):
-- A run's statistic is its worst judged epoch under `grace_epochs: 6`, with v4's other params. The replay reads the
+- A run's statistic is its worst judged epoch under `grace_epochs: 6`, with the detectors' other params (v4's and
+  v6's: `epochs` 3, `min_epoch` 2). The replay reads the
   stored rows with the run's own layout and served-epoch rule: `per_window_worst(..., params=...)` and `run_context`.
 - A window's statistic is the most extreme over its runs.
 - With W windows, the threshold is the (k + 1)-th most extreme window statistic. Then the structural bound applies
@@ -120,7 +129,7 @@ and 43 older-network reference runs of v3's calibration.
   bound if that is larger, and records `reaches_alpha: false`. Only the held-out cells measure that layout's rate.
 
 The calibration is a CPU replay of stored rows. The next round commits its driver (`calibrate_v7.py`) and output
-(`calibration/calibration_v7.json`), then writes v7 from v4's text with exactly the changes above. It commits the file
+(`calibration/calibration_v7.json`), then writes v7 from v6's text with exactly the changes above. It commits the file
 alone and records its sha256 in `thresholds_v7.sha256`. Nothing about the held-out cells is known when it does.
 
 ## Held-out cells (criterion 2)
@@ -227,7 +236,7 @@ From `design_stdout.txt`. The stored walls are all in the machine's slow regime 
    the denominators.
 2. **Replay.** Each held-out cell goes through `MonitorCore` in soft mode under v7: its stored rows, its own layout and
    served-epoch rule. A cell counts as an alarm for a detector when that detector fires at least once. v4 is replayed
-   the same way, for information: how many alarms the grace removes.
+   the same way, for information: how many alarms the grace and the new values remove.
 3. **The budget test** (D-083's), per layout and detector, with m healthy cells and y alarms:
    - over budget when P(Bin(m, 0.05) >= y) < 0.05;
    - within budget otherwise.
@@ -267,7 +276,8 @@ From `design_stdout.txt`:
 
 - The default stays v2 (D-083). v7 is opt-in by path.
 - The top-level values for a run on no listed layout are not recalibrated.
-- `grad_share_*`, the step detectors and the hard alarms are v4's (v4 has v3's, which has v2's).
+- `grad_share_*`, the step detectors and the hard alarms are v6's; the held-out cells test only the two overfitting
+  detectors.
 - No speed claim: the statistic adds a few microseconds of Python per epoch and no per-step work.
 
 ## Files
