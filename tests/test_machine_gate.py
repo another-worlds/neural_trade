@@ -1,0 +1,442 @@
+"""The machine gate (NT-169, NT-428): scripts/machine_gate.py, with stubbed machine readings, process lists and a fake
+clock, and one real test of several processes asking at once."""
+from __future__ import annotations
+
+import importlib.util
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parent.parent
+SCRIPT = REPO / "scripts" / "machine_gate.py"
+
+
+def _load():
+    mod = sys.modules.get("machine_gate")
+    if mod is None:
+        spec = importlib.util.spec_from_file_location("machine_gate", SCRIPT)
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules["machine_gate"] = mod
+        spec.loader.exec_module(mod)
+    return mod
+
+
+mg = _load()
+P = mg.Proc
+
+
+class Clock:
+    def __init__(self, t=1_000_000.0):
+        self.t = t
+
+    def __call__(self):
+        return self.t
+
+    def sleep(self, s):
+        self.t += s
+
+
+def reading(commit=30.0, disk=40.0, procs=(), cmd_ok=True):
+    base = (P(1, 0, "system"), P(os.getpid(), 1, "python.exe", 0.2, ("python", "me.py"), None))
+    return mg.Reading(commit, 82.5, disk, tuple(base) + tuple(procs), cmd_ok)
+
+
+def gate(tmp_path, rd, clock=None, **kw):
+    clock = clock or Clock()
+    reader = rd if callable(rd) else (lambda: rd)
+    return mg.Gate(tmp_path / "state", reader=reader, clock=clock, sleep=clock.sleep, say=lambda m: None, **kw), clock
+
+
+def holder(tmp_path, kind, pids, start, expect=None, growth=None, label="", created=None):
+    k = mg.KINDS[kind]
+    d = tmp_path / "state" / "holders"
+    d.mkdir(parents=True, exist_ok=True)
+    path = d / f"{kind}-{pids[0]}.json"
+    path.write_text(json.dumps({"id": path.stem, "kind": kind, "pids": pids, "created": created or {},
+                                "start": start, "go_t": None, "label": label,
+                                "expect_gb": k.expect_gb if expect is None else expect,
+                                "growth_s": k.growth_s if growth is None else growth}), encoding="utf-8")
+    return path
+
+
+# ------------------------------------------------------------------------------------------------- the decision
+
+
+def test_a_free_machine_gives_one_go_and_records_it(tmp_path):
+    g, clock = gate(tmp_path, reading())
+    v = g.request("test", timeout=10)
+    assert v.go and v.text.startswith("GO")
+    starts = [json.loads(x) for x in (tmp_path / "state" / "starts.jsonl").read_text().splitlines()]
+    assert len(starts) == 1 and starts[0]["kind"] == "test" and starts[0]["expect_gb"] == mg.KINDS["test"].expect_gb
+
+
+@pytest.mark.parametrize("kw, needle", [
+    ({"commit": 55.0}, "commit 55.0 GB"),
+    ({"disk": 11.9}, "GB free (needs 12)"),
+])
+def test_commit_and_disk_lines_refuse(tmp_path, kw, needle):
+    g, _ = gate(tmp_path, reading(**kw))
+    v = g.request("test", timeout=0)
+    assert not v.go and v.text.startswith("BUSY") and any(needle in r for r in v.reasons), v.reasons
+
+
+def test_just_below_every_line_is_go(tmp_path):
+    g, _ = gate(tmp_path, reading(commit=54.9, disk=12.0))
+    assert g.request("test", timeout=1).go
+
+
+def test_a_failed_reading_is_busy(tmp_path):
+    def broken():
+        raise OSError("GetPerformanceInfo failed")
+    g, _ = gate(tmp_path, broken)
+    v = g.request("test", timeout=0)
+    assert not v.go and "could not be read" in v.reasons[0] and "GetPerformanceInfo" in v.reasons[0]
+
+
+def test_timeout_zero_is_a_reading_never_a_permission(tmp_path):
+    g, _ = gate(tmp_path, reading())
+    v = g.request("test", timeout=0)
+    assert not v.go and v.text.startswith("FREE")
+    assert not (tmp_path / "state" / "starts.jsonl").exists() or not (tmp_path / "state" / "starts.jsonl").read_text()
+
+
+def test_spacing_holds_the_next_start_until_the_last_ones_memory_is_visible(tmp_path):
+    g, clock = gate(tmp_path, reading())
+    assert g.request("test", timeout=1).go
+    clock.t += 10
+    v = g.request("test", timeout=0)
+    assert any("started 10 s ago" in r for r in v.reasons)
+    v = g.request("test", timeout=120)          # waits on the fake clock until the spacing has passed
+    assert v.go and clock.t >= 1_000_000.0 + mg.SPACING_S
+
+
+def test_our_heavy_processes_refuse_tests_but_not_inside_a_holders_tree(tmp_path):
+    heavy = (P(500, 1, "python.exe", 5.0, ("python", "x.py")), P(501, 1, "python.exe", 4.5, ("python", "y.py")),
+             P(502, 1, "python.exe", 0.5, ("python", "watch.py")))
+    g, clock = gate(tmp_path, reading(procs=heavy))
+    v = g.request("test", timeout=0)
+    assert any("our runs hold 9.5 GB in 2 processes" in r for r in v.reasons), v.reasons
+    # the same processes as a GPU cell's tree (the cell's driver 500 and its child 501) do not count as ours
+    kids = (P(500, 1, "python.exe", 5.0, ("python", "drv.py")), P(501, 500, "python.exe", 4.5, ("python", "c.py")))
+    holder(tmp_path, "cell", [500], start=clock.t - 1000)
+    g, _ = gate(tmp_path, reading(procs=kids), clock)
+    v = g.request("test", timeout=0)
+    assert not any("our runs" in r for r in v.reasons), v.reasons
+
+
+def test_with_a_cell_running_tests_use_the_higher_line(tmp_path):
+    clock = Clock()
+    cell = (P(700, 1, "python.exe", 20.0, ("python", "driver.py")),)
+    holder(tmp_path, "cell", [700], start=clock.t - 1000)      # fully grown: no reserve left
+    g, _ = gate(tmp_path, reading(commit=60.0, procs=cell), clock)
+    assert g.request("test", timeout=0).reasons == []
+    g, _ = gate(tmp_path, reading(commit=62.0, procs=cell), clock)
+    assert any("start below 62" in r for r in g.request("test", timeout=0).reasons)
+
+
+def test_the_incident_of_0214_a_growing_cell_and_requests_in_the_same_second(tmp_path):
+    """2026-12-23 02:14: a GPU cell started under 4 minutes before and still growing to 25 GB; several test runs asked
+    within the same seconds; the commit reached 94.7 GB. Now the cell's remaining growth is reserved, and requests in
+    the same second get at most one GO."""
+    clock = Clock()
+    cell = (P(700, 1, "python.exe", 8.0, ("python", "gpu_queue.py")),)
+    holder(tmp_path, "cell", [700], start=clock.t - 30)        # 30 s old: 21.9 of its 25 GB still to come
+    g, _ = gate(tmp_path, reading(commit=45.0, procs=cell), clock)
+    v = g.request("test", timeout=0)
+    assert any("21.9 reserved = 66.9 GB" in r for r in v.reasons), v.reasons
+    # 150 s later the cell has 9.4 GB to go: one request passes, the next ones in the same second do not
+    clock.t += 120
+    t_cell, t_go = clock.t - 150, clock.t
+    gos = [g.request("test", timeout=1e-3).go for _ in range(5)]
+    assert gos == [True, False, False, False, False]
+    # later, the first start's own reserve is still counted beside the cell's
+    clock.t = t_go + 50
+    v = g.request("test", timeout=0)
+    first = mg.KINDS["test"].expect_gb * (1 - 50 / mg.KINDS["test"].growth_s)
+    cell_left = 25.0 * (1 - (clock.t - t_cell) / 240)
+    assert v.load_gb == pytest.approx(45.0 + first + cell_left)
+
+
+def test_abandoned_holders_are_ignored_and_removed(tmp_path):
+    clock = Clock()
+    path = holder(tmp_path, "cell", [4242], start=clock.t - 10)          # pid 4242 is not running
+    g, _ = gate(tmp_path, reading(), clock)
+    v = g.request("cell", timeout=0)
+    assert v.reasons == [] and not path.exists()
+
+
+def test_a_reused_pid_does_not_keep_a_holder_alive(tmp_path):
+    clock = Clock()
+    procs = (P(800, 1, "python.exe", 1.0, ("python", "other.py"), 5000.0),)
+    path = holder(tmp_path, "cell", [800], start=clock.t - 10, created={"800": 1000.0})
+    g, _ = gate(tmp_path, reading(procs=procs), clock)
+    assert g.request("cell", timeout=0).reasons == [] and not path.exists()
+    path = holder(tmp_path, "cell", [800], start=clock.t - 10, created={"800": 5000.5})
+    assert any("GPU cell(s) run" in r for r in g.request("cell", timeout=0).reasons)
+
+
+@pytest.mark.parametrize("cmd, blocks", [
+    (("python", "-m", "pytest", "-q", "-m", "not slow", "-n", "8"), True),
+    (("python", "-m", "pytest", "-m", "slow", "-n", "8", "-p", "no:cacheprovider"), True),
+    (("C:/env/Scripts/pytest.exe", "tests", "-n8"), True),
+    (("python", "-m", "pytest", "tests/test_a.py", "tests/test_b.py", "-n", "2"), False),
+    (("python", "-m", "pytest", "tests/test_a.py::test_x", "-x"), False),
+    (("python", "-m", "pytest", "tests/test_a.py", "-n", "8"), True),            # above the worker count
+    (("python", "-m", "pytest", "-n", "auto", "tests/test_a.py"), True),
+    (("python", "-m", "pytest", "--collect-only", "-q", "tests"), False),
+    (("python", "-m", "pytest", "-k", "preflight", "-n", "2"), False),
+    (("python", "-c", "import sys;exec(eval(sys.stdin.readline()))"), False),   # an xdist worker
+    (("python", "driver.py", "--cells", "3"), False),
+])
+def test_a_cell_waits_only_for_a_full_suite_or_many_workers(tmp_path, cmd, blocks):
+    procs = (P(900, 1, "python.exe", 0.3, cmd),)
+    g, _ = gate(tmp_path, reading(procs=procs))
+    reasons = g.request("cell", timeout=0).reasons
+    assert any("pid 900" in r for r in reasons) == blocks, reasons
+
+
+def test_a_cell_refuses_when_command_lines_cannot_be_read(tmp_path):
+    g, _ = gate(tmp_path, reading(cmd_ok=False))
+    assert any("command lines" in r for r in g.request("cell", timeout=0).reasons)
+
+
+def test_cells_and_suites_exclude_each_other_and_one_cell_at_a_time(tmp_path):
+    clock = Clock()
+    procs = (P(700, 1, "python.exe", 1.0, ("python", "d.py")), P(710, 1, "python.exe", 1.0, ("python", "p.py")))
+    holder(tmp_path, "cell", [700], start=clock.t - 1000)
+    g, _ = gate(tmp_path, reading(procs=procs), clock)
+    assert any("GPU cell runs" in r for r in g.request("suite", timeout=0).reasons)
+    assert any("1 GPU cell(s) run" in r for r in g.request("cell", timeout=0).reasons)
+    os.remove(tmp_path / "state" / "holders" / "cell-700.json")
+    holder(tmp_path, "suite", [710], start=clock.t - 1000)
+    assert any("full suite holds the lock" in r for r in g.request("cell", timeout=0).reasons)
+
+
+def test_a_quiet_window_blocks_every_start(tmp_path):
+    clock = Clock()
+    holder(tmp_path, "quiet", [os.getpid() + 1], start=clock.t)
+    procs = (P(os.getpid() + 1, 1, "python.exe", 0.3, ("python", "timing.py")),)
+    g, _ = gate(tmp_path, reading(procs=procs), clock)
+    for kind in ("test", "cell", "suite", "golden"):
+        assert any("quiet window" in r for r in g.request(kind, timeout=0).reasons), kind
+
+
+def test_a_waiting_cell_holds_back_tests_but_not_itself_and_expires(tmp_path):
+    clock = Clock()
+    w = tmp_path / "state" / "waiters"
+    w.mkdir(parents=True)
+    (w / "700.json").write_text(json.dumps({"pid": 700, "created": None, "since": clock.t, "label": "c1"}))
+    procs = (P(700, 1, "python.exe", 0.3, ("python", "drv.py")),)
+    g, _ = gate(tmp_path, reading(procs=procs), clock)
+    assert any("waits for memory" in r for r in g.request("test", timeout=0).reasons)
+    assert not any("waits for memory" in r for r in g.request("cell", timeout=0).reasons)
+    clock.t += mg.WAITER_MAX_AGE_S + 1
+    assert g.request("test", timeout=0).reasons == []
+
+
+def test_request_writes_a_waiter_while_a_cell_waits_and_removes_it(tmp_path):
+    clock = Clock()
+    seen = []
+    state = {"commit": 60.0}
+
+    def rd():
+        seen.append(sorted(p.name for p in (tmp_path / "state" / "waiters").glob("*.json")))
+        if len(seen) > 3:
+            state["commit"] = 40.0
+        return reading(commit=state["commit"])
+    g, _ = gate(tmp_path, rd, clock)
+    v = g.request("cell", timeout=None, wait_marker=True)
+    assert v.go and [f"{os.getpid()}.json"] in seen
+    assert not list((tmp_path / "state" / "waiters").glob("*.json"))
+
+
+def test_foreign_locks_block_and_a_foreign_cell_lock_counts_as_a_cell(tmp_path, monkeypatch):
+    clock = Clock()
+    quiet = tmp_path / "GPU_TIMING.lock"
+    quiet.write_text("x")
+    monkeypatch.setenv(mg.FOREIGN_LOCKS_ENV, str(quiet))
+    g, _ = gate(tmp_path, reading(), clock)
+    assert any("foreign locks" in r for r in g.request("test", timeout=0).reasons)
+    monkeypatch.delenv(mg.FOREIGN_LOCKS_ENV)
+    cell = tmp_path / "gpu_cell.lock"
+    cell.write_text("pid=700\njob=x\nstart=2026-12-23T02:26:57\n")
+    os.utime(cell, (clock.t - 30, clock.t - 30))
+    monkeypatch.setenv(mg.FOREIGN_CELLS_ENV, str(cell))
+    g, _ = gate(tmp_path, reading(commit=45.0, procs=(P(700, 1, "python.exe", 8.0, ("python", "q.py")),)), clock)
+    v = g.request("test", timeout=0)
+    assert any("21.9 reserved" in r for r in v.reasons), v.reasons
+    assert any("GPU cell runs" in r for r in g.request("suite", timeout=0).reasons)
+    assert cell.exists()                                 # never removed by the gate
+    g, _ = gate(tmp_path, reading(commit=45.0), clock)   # its process is gone: ignored
+    assert g.request("suite", timeout=0).reasons == [] or not any("GPU cell" in r for r in
+                                                                     g.request("suite", timeout=0).reasons)
+
+
+def test_hold_marks_the_holder_while_it_runs_and_removes_it(tmp_path):
+    clock = Clock()
+    g, _ = gate(tmp_path, reading(), clock)
+    with mg.hold("cell", expect_gb=20, label="c1", gate=g) as h:
+        files = list((tmp_path / "state" / "holders").glob("*.json"))
+        assert len(files) == 1
+        rec = json.loads(files[0].read_text())
+        assert rec["kind"] == "cell" and rec["pids"] == [os.getpid()] and rec["expect_gb"] == 20
+        assert rec["go_t"] == clock.t
+        h.add_pid(12345)
+        assert json.loads(files[0].read_text())["pids"] == [os.getpid(), 12345]
+        # its GO is counted once, as the holder
+        st = g.load(clock.t)
+        assert mg.reserve_gb(st, mg.live_holders(st, reading(), clock.t), clock.t) == pytest.approx(20.0)
+    assert not list((tmp_path / "state" / "holders").glob("*.json"))
+
+
+def test_hold_times_out_with_the_reasons(tmp_path):
+    g, _ = gate(tmp_path, reading(commit=80.0))
+    with pytest.raises(TimeoutError, match="commit 80.0"):
+        with mg.hold("cell", timeout=30, gate=g):
+            pass
+
+
+def test_an_unknown_kind_is_refused():
+    with pytest.raises(ValueError):
+        mg.decide("gpu", reading(), mg.State(), 0.0)
+
+
+# ------------------------------------------------------------------------------------------------- pytest arguments
+
+
+@pytest.mark.parametrize("argv, full", [
+    ([], True),
+    (["-q", "-p", "no:cacheprovider", "-m", "not slow", "-n", "8"], True),
+    (["-m", "slow", "-n", "8"], True),
+    (["tests"], True),
+    (["tests/", "-n", "8"], True),
+    (["./tests", "-m", "slow"], True),
+    (["tests/test_x.py"], False),
+    (["tests/test_x.py::test_y", "-n", "2"], False),
+    (["tests/registries"], False),
+    (["-k", "preflight"], False),
+    (["-kpreflight"], False),
+    (["--collect-only", "-q"], False),
+    (["--deselect", "tests/test_x.py::t", "-n", "8"], True),
+    (["--junitxml", "out.xml", "-m", "not slow"], True),
+])
+def test_is_full_suite(argv, full):
+    assert mg.is_full_suite(mg.parse_pytest_args(argv)) == full
+
+
+def test_is_full_suite_with_a_root(tmp_path):
+    root = tmp_path / "repo"
+    (root / "tests" / "registries").mkdir(parents=True)
+    a = mg.parse_pytest_args
+    assert mg.is_full_suite(a([str(root)]), root=root, cwd=tmp_path)
+    assert mg.is_full_suite(a(["tests"]), root=root, cwd=root)
+    assert mg.is_full_suite(a(["."]), root=root, cwd=root)
+    assert not mg.is_full_suite(a(["tests/registries"]), root=root, cwd=root)
+    assert not mg.is_full_suite(a(["registries"]), root=root, cwd=root / "tests")
+
+
+@pytest.mark.parametrize("cmd, argv", [
+    (["python", "-m", "pytest", "-n", "2"], ["-n", "2"]),
+    (["C:\\env\\Scripts\\pytest.exe", "a.py"], ["a.py"]),
+    (["python", "C:/env/Scripts/pytest-script.py", "-q"], ["-q"]),
+    (["python", "-X", "utf8", "-m", "pytest"], []),
+    (["python", "driver.py"], None),
+    (["python", "-c", "import sys;exec(eval(sys.stdin.readline()))"], None),
+])
+def test_pytest_argv(cmd, argv):
+    assert mg.pytest_argv(cmd) == argv
+
+
+@pytest.mark.parametrize("argv, workers, marker", [
+    (["-n", "8", "-m", "not slow"], "8", "not slow"),
+    (["-n8"], "8", None),
+    (["--numprocesses=auto"], "auto", None),
+    (["--numprocesses", "3", "-mslow"], "3", "slow"),
+])
+def test_parse_workers_and_marker(argv, workers, marker):
+    a = mg.parse_pytest_args(argv)
+    assert (a.workers, a.marker) == (workers, marker)
+
+
+# ------------------------------------------------------------------------------------------------- the state dir
+
+
+def test_state_dir_is_the_common_git_dir_of_any_worktree(tmp_path, monkeypatch):
+    main = tmp_path / "main"
+    (main / ".git" / "worktrees" / "wt").mkdir(parents=True)
+    (main / ".git" / "worktrees" / "wt" / "commondir").write_text("../..\n")
+    wt = tmp_path / "wt"
+    (wt / "scripts").mkdir(parents=True)
+    (wt / ".git").write_text(f"gitdir: {main / '.git' / 'worktrees' / 'wt'}\n")
+    assert mg.git_common_dir(wt / "scripts" / "machine_gate.py") == (main / ".git").resolve()
+    assert mg.git_common_dir(main / "x.py") == main / ".git"
+    monkeypatch.setenv(mg.STATE_ENV, str(tmp_path / "s"))
+    assert mg.state_dir() == tmp_path / "s" and (tmp_path / "s").is_dir()
+
+
+def test_the_real_state_dir_is_shared_by_this_worktree_and_the_main_checkout(monkeypatch):
+    monkeypatch.delenv(mg.STATE_ENV, raising=False)
+    common = mg.git_common_dir()
+    if common is None:
+        pytest.skip("not a git checkout")
+    out = subprocess.run(["git", "rev-parse", "--git-common-dir"], cwd=str(REPO), capture_output=True, text=True,
+                         encoding="utf-8")
+    if out.returncode != 0:
+        pytest.skip("git not available")
+    assert common == (REPO / out.stdout.strip()).resolve()
+
+
+# ------------------------------------------------------------------------------------------------- the file lock
+
+
+def test_file_lock_is_exclusive_and_freed_when_its_process_dies(tmp_path):
+    path = tmp_path / "x.lock"
+    a, b = mg.FileLock(path), mg.FileLock(path)
+    assert a.try_acquire() and not b.try_acquire()
+    a.release()
+    assert b.try_acquire()
+    b.release()
+    code = (f"import importlib.util,sys,time;s=importlib.util.spec_from_file_location('m',{str(SCRIPT)!r});"
+            f"m=importlib.util.module_from_spec(s);sys.modules['m']=m;s.loader.exec_module(m);l=m.FileLock({str(path)!r});"
+            "assert l.try_acquire();print('held',flush=True);time.sleep(60)")
+    p = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE, text=True)
+    try:
+        assert p.stdout.readline().strip() == "held"
+        assert not a.try_acquire()
+    finally:
+        p.kill()
+        p.wait()
+    assert a.acquire(timeout=10)                 # the dead process's lock is gone
+    a.release()
+
+
+# ------------------------------------------------------------------------------- several processes asking at once
+
+
+def test_several_processes_asking_at_once_get_one_go(tmp_path):
+    fake = tmp_path / "reading.json"
+    fake.write_text(json.dumps({"commit_gb": 30.0, "commit_limit_gb": 82.5, "disk_free_gb": 40.0, "cmdlines_ok": True,
+                                "procs": [{"pid": 1, "ppid": 0, "name": "system"}]}))
+    env = dict(os.environ, NT_MACHINE_STATE=str(tmp_path / "state"), NT_GATE_FAKE_READING=str(fake))
+    go = tmp_path / "go"
+    starter = ("import os,sys,time,runpy\n"
+               f"while not os.path.exists({str(go)!r}): time.sleep(0.01)\n"
+               f"sys.argv=['machine_gate.py','start','--timeout','3','--label',sys.argv[1]]\n"
+               f"runpy.run_path({str(SCRIPT)!r}, run_name='__main__')\n")
+    procs = [subprocess.Popen([sys.executable, "-c", starter, f"r{i}"], env=env, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, text=True) for i in range(5)]
+    time.sleep(1.0)                      # every process has started and waits for the signal
+    go.write_text("x")
+    outs = [p.communicate(timeout=120) for p in procs]
+    codes = [p.returncode for p in procs]
+    lines = [o[0].strip() for o in outs]
+    assert sorted(codes) == [0, 1, 1, 1, 1], (codes, lines, [o[1][-500:] for o in outs])
+    assert sum(ln.startswith("GO") for ln in lines) == 1
+    assert all("another run started" in ln for ln in lines if ln.startswith("BUSY"))
+    log = (tmp_path / "state" / "gate.log").read_text(encoding="utf-8")
+    assert log.count(": GO ") == 1 and log.count(": BUSY ") == 4
