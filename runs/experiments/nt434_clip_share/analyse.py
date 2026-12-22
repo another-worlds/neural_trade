@@ -74,7 +74,8 @@ for r in recs:
          "first_step": {g: st[0].get(g) for g in ("combined", "main", "indicator", "loss")} if st else None,
          "loss_scored": stats([s.get("loss") for s in scored]),
          "lr_main": st[0].get("lr_main") if st else None, "lr_indicator": st[0].get("lr_indicator") if st else None,
-         "lambdas": r.get("lambdas"), "decomps": []}
+         "lambdas": r.get("lambdas"), "decomps": [],
+         "build_s": (((r.get("row") or {}).get("timings")) or {}).get("build_s")}
     # the rule as the screen applies it (combined >= clip) against the clip that train_step applies (each group > clip)
     strict = {g: share([s.get(g) for s in scored], clip, strict=True) for g in ("main", "indicator")}
     any_g = share([max(s.get("main") or 0.0, s.get("indicator") or 0.0) for s in scored], clip, strict=True)
@@ -82,6 +83,18 @@ for r in recs:
     t["rule"] = {"combined_fails": (t["share_scored"]["combined"] or 0.0) > MAX_SHARE,
                  "per_group_fails": max(strict["main"] or 0.0, strict["indicator"] or 0.0) > MAX_SHARE,
                  "either_group_fails": (any_g or 0.0) > MAX_SHARE}
+    # what a ONE-epoch screen would judge (NT-423's smoke ran `--epochs 1`): with rules.clip_skip_epochs unset, the
+    # screen clamps the skip to EPOCHS - 1 = 0 (ScreenSpec.effective_clip_skip_epochs), so the rule judges epoch 0
+    e0 = [s for s in st if s["epoch"] == 0]
+    oe = {"n": len(e0),
+          "combined_at_or_above": sum(1 for s in e0 if (s.get("combined") or 0.0) >= clip),
+          "main_above": sum(1 for s in e0 if (s.get("main") or 0.0) > clip),
+          "indicator_above": sum(1 for s in e0 if (s.get("indicator") or 0.0) > clip),
+          "either_group_above": sum(1 for s in e0 if max(s.get("main") or 0.0, s.get("indicator") or 0.0) > clip)}
+    oe["combined_fails"] = bool(oe["n"]) and oe["combined_at_or_above"] / oe["n"] > MAX_SHARE
+    oe["per_group_fails"] = bool(oe["n"]) and max(oe["main_above"], oe["indicator_above"]) / oe["n"] > MAX_SHARE
+    oe["combined_share_is_1"] = bool(oe["n"]) and oe["combined_at_or_above"] == oe["n"]
+    t["one_epoch"] = oe
     t["n_scored_combined_at_or_above"] = sum(1 for s in scored if (s.get("combined") or 0.0) >= clip)
     t["n_scored_either_group_above"] = sum(1 for s in scored
                                            if max(s.get("main") or 0.0, s.get("indicator") or 0.0) > clip)
@@ -164,7 +177,24 @@ for k in sorted({(t["device"], t["calibrate"], json.dumps(t["overrides"], sort_k
         "scored_steps": sum(t["n_scored_steps"] for t in ts),
         "scored_combined_at_or_above": sum(t["n_scored_combined_at_or_above"] for t in ts),
         "scored_either_group_above": sum(t["n_scored_either_group_above"] for t in ts),
-        "combined_identity_max_rel_dev": max((t["combined_identity_max_rel_dev"] or 0.0) for t in ts)})
+        "combined_identity_max_rel_dev": max((t["combined_identity_max_rel_dev"] or 0.0) for t in ts),
+        "one_epoch_steps": sum(t["one_epoch"]["n"] for t in ts),
+        "one_epoch_combined_at_or_above": sum(t["one_epoch"]["combined_at_or_above"] for t in ts),
+        "one_epoch_either_group_above": sum(t["one_epoch"]["either_group_above"] for t in ts),
+        "one_epoch_rows_share_1": sum(1 for t in ts if t["one_epoch"]["combined_share_is_1"]),
+        "one_epoch_fail_combined": sum(1 for t in ts if t["one_epoch"]["combined_fails"]),
+        "one_epoch_fail_per_group": sum(1 for t in ts if t["one_epoch"]["per_group_fails"])})
+# calibration's build cost: build_s calibrated minus uncalibrated, same trial and device, no overrides (an indication:
+# the CPU was shared with other jobs)
+build_cost = []
+for t in per_trial:
+    if t["calibrate"] and not t["overrides"] and t["build_s"] is not None:
+        twins = [u for u in per_trial if not u["calibrate"] and not u["overrides"] and u["device"] == t["device"]
+                 and u["trial_index"] == t["trial_index"] and u["build_s"] is not None]
+        if twins:
+            build_cost.append({"device": t["device"], "trial_index": t["trial_index"],
+                               "build_s_calibrated": t["build_s"], "build_s_uncalibrated": twins[0]["build_s"],
+                               "delta_s": t["build_s"] - twins[0]["build_s"]})
 # by training step: the median over trials of each norm at the k-th update (device, calibration, overrides, LR, batch)
 by_step = []
 for k in sorted({(t["device"], t["calibrate"], json.dumps(t["overrides"], sort_keys=True), t["lr"], t["batch_size"])
@@ -182,7 +212,8 @@ for k in sorted({(t["device"], t["calibrate"], json.dumps(t["overrides"], sort_k
     by_step.append({"device": k[0], "calibrate": k[1], "overrides": json.loads(k[2]), "lr": k[3], "batch_size": k[4],
                     "trials": len(ts), "steps": rows})
 json.dump({"files": a.files, "max_clipped_share": MAX_SHARE, "per_trial": per_trial, "groups": groups,
-           "rule_summary": rule_summary, "by_step": by_step}, open(a.out, "w", encoding="utf-8"), indent=1)
+           "rule_summary": rule_summary, "by_step": by_step, "calibration_build_cost": build_cost},
+          open(a.out, "w", encoding="utf-8"), indent=1)
 
 f3 = lambda x: "-" if x is None else f"{x:.3g}"   # noqa: E731
 print("per trial: file | idx lr bs slice seed cal | row clipped_share | share>=clip on scored steps: combined/main/ind |"

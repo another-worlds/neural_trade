@@ -6,12 +6,15 @@ Usage: python report_tables.py --summary summary.json --stored data/stored_clip_
 from __future__ import annotations
 
 import argparse
+import glob
 import json
+import os
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--summary", required=True)
 ap.add_argument("--stored", required=True)
 ap.add_argument("--out", required=True)
+ap.add_argument("--smoke", default="data/nt423_smoke", help="the copy of NT-423's CPU smoke store (its rows and specs)")
 a = ap.parse_args()
 
 S = json.load(open(a.summary, encoding="utf-8"))
@@ -73,6 +76,31 @@ if cc:
 else:
     w("\nCross-check: no trial carries the model's own per-epoch counters.")
 
+w("\n### T1c. A one-epoch screen, as NT-423's smoke ran (`--epochs 1`): with `rules.clip_skip_epochs` unset the screen"
+  " clamps the skip to 0, so the rule judges epoch 1\n")
+w("| device | calibrate | overrides | LR | trials | judged steps (epoch 1) | combined >= 20 | a group > 20 |"
+  " rows whose share would be 1.0 | would fail: combined / per group |")
+w("|---|---|---|---|---|---|---|---|---|---|")
+for s in S.get("rule_summary", []):
+    w(f"| {s['device']} | {s['calibrate']} | {s['overrides'] or '-'} | {', '.join(f'{x:g}' for x in s['lr_values'])} |"
+      f" {s['trials']} | {s['one_epoch_steps']} | {s['one_epoch_combined_at_or_above']} |"
+      f" {s['one_epoch_either_group_above']} | {s['one_epoch_rows_share_1']} |"
+      f" {s['one_epoch_fail_combined']} / {s['one_epoch_fail_per_group']} |")
+smoke_rows, smoke_runs = [], set()
+for sd in sorted(glob.glob(os.path.join(a.smoke, "*", "results.jsonl"))):
+    arm = os.path.basename(os.path.dirname(sd))
+    spec = json.load(open(glob.glob(os.path.join(os.path.dirname(sd), "spec-*.json"))[0], encoding="utf-8"))
+    smoke_runs.add(json.dumps(spec.get("run"), sort_keys=True))
+    for line in open(sd, encoding="utf-8"):
+        if line.strip():
+            r = json.loads(line)
+            smoke_rows.append((arm, r.get("trial_index"), (r.get("health") or {}).get("clipped_share"), r.get("passed")))
+if smoke_rows:
+    w(f"\nNT-423's CPU smoke (`{a.smoke}/`, copied from its scratch store; its specs' `run`: {', '.join(sorted(smoke_runs))}):"
+      f" {len(smoke_rows)} rows over {len({x[0] for x in smoke_rows})} arms, trials"
+      f" {sorted({x[1] for x in smoke_rows})}; `clipped_share` {sorted({x[2] for x in smoke_rows})};"
+      f" rows passed {sum(1 for x in smoke_rows if x[3])}.")
+
 w("\n### T1b. By training step: the median over trials of the pre-clip norm at each update (combined / main /"
   " indicator; epoch 1 = steps the rule skips)\n")
 w("| device | calibrate | overrides | LR | batch | trials | " + " | ".join(f"step {i}" for i in range(1, 13)) + " |")
@@ -105,18 +133,22 @@ for g in S["groups"]:
 
 w("\n### T3. Which loss term carries the main group's gradient (fixed batch, training=False)\n")
 w("| source | trial | LR | batch | calibrate | when | loss | main-group norm of the total | NLL | point | CRPS |"
-  " NLL norm / total norm | NLL's share of the term norms | indicator-group norm of the total |")
-w("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+  " NLL norm / total norm | NLL's share of the term norms | indicator-group norm of the total |"
+  " main-group norm / the first training step's (begin only; same initial weights) |")
+w("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
 for t in sorted(S["per_trial"], key=lambda t: (order.get(t["file"], 9), t["trial_index"])):
     for d in t["decomps"]:
         tn = d["term_norms"]
         total_terms = sum((v.get("main") or 0.0) for v in tn.values())
         nll = (tn.get("nll") or {}).get("main")
+        fsm = (t.get("first_step") or {}).get("main")
+        ratio = (d["total_norm"]["main"] / fsm) if (d["when"] == "begin" and fsm and d["total_norm"].get("main")) else None
         w(f"| {t['file'].replace('.jsonl', '')} | {t['trial_index']} | {t['lr']:g} | {t['batch_size']} | {t['calibrate']} |"
           f" {d['when']} | {f(d['loss_value'])} | {f(d['total_norm'].get('main'), 1)} | {f(nll, 1)} |"
           f" {f((tn.get('point') or {}).get('main'), 1)} | {f((tn.get('crps') or {}).get('main'), 1)} |"
           f" {pct(nll / d['total_norm']['main']) if (nll is not None and d['total_norm'].get('main')) else '-'} |"
-          f" {pct(nll / total_terms) if (nll is not None and total_terms) else '-'} | {f(d['total_norm'].get('indicator'), 1)} |")
+          f" {pct(nll / total_terms) if (nll is not None and total_terms) else '-'} | {f(d['total_norm'].get('indicator'), 1)} |"
+          f" {f(ratio)} |")
 
 w("\n### T4. Applied loss weights (calibrate true against false)\n")
 seen = set()
@@ -130,6 +162,13 @@ for t in sorted(S["per_trial"], key=lambda t: (order.get(t["file"], 9), t["trial
     seen.add(key)
     w(f"| {t['file'].replace('.jsonl', '')} | {t['trial_index']} | {f(lam.get('lambda_point'), 3)} | {f(lam.get('lambda_dir'), 3)}"
       f" | {f(lam.get('lambda_var'), 3)} | {f(lam.get('lambda_crps'), 3)} | {f(lam.get('lambda_vol'), 3)} |")
+
+bc = S.get("calibration_build_cost") or []
+if bc:
+    ds = sorted(x["delta_s"] for x in bc)
+    w(f"\nCalibration's build cost, `build_s` calibrated minus uncalibrated for the same trial and device"
+      f" ({len(bc)} pairs; the CPU was shared, so an indication): {ds[0]:+.1f} to {ds[-1]:+.1f} s; by trial "
+      + ", ".join(f"{x['trial_index']}: {x['delta_s']:+.1f}" for x in sorted(bc, key=lambda x: x["trial_index"])) + ".")
 
 w("\n### T5. Stored real trainings (calibrated): the exact per-group clip counters, as a share of each epoch's steps\n")
 w(f"{D['n_runs']} runs read; {D['n_with_counters']} have the per-group counters (NT-037); "
