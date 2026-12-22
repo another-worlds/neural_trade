@@ -48,8 +48,8 @@ changes).
 | [NT-013](#nt-013) | P2 | feature | implementer | todo | Evaluation report: realised-vol variance baseline and honest baseline verdicts |
 | [NT-014](#nt-014) | P2 | feature | implementer | todo | Evaluation report: stored bootstrap intervals, n/a for constant readouts, low-memory confidence gap |
 | [NT-015](#nt-015) | P2 | feature | implementer | todo | One overlap-aware interval toolkit in the shared statistics module (reliability bands, PIT band per bin) |
-| [NT-016](#nt-016) | P2 | feature | implementer | todo | Backtest data: trade info columns, entry tiers, per-side summary statistics |
-| [NT-017](#nt-017) | P3 | owner-decision | owner | in-progress | Owner decision: licence |
+| [NT-016](#nt-016) | P2 | feature | implementer | in-progress | Backtest data: trade info columns, entry tiers, per-side summary statistics |
+| [NT-017](#nt-017) | P3 | owner-decision | owner | todo | Owner decision: licence |
 | [NT-018](#nt-018) | P3 | feature | implementer | todo | Notebook package UX: explorer window slider with presets, widget-state policy, stable saved outputs |
 | [NT-019](#nt-019) | P3 | polish | implementer | todo | Training-record figures polish (training_dashboard.py, indicator_evolution.py) |
 | [NT-020](#nt-020) | P3 | polish | implementer | todo | Head-analytics figures polish at notebook widths (analytics_direction/delta/confidence, analytics_tables) |
@@ -77,7 +77,7 @@ changes).
 | [NT-042](#nt-042) | P1 | feature | implementer | done | Variable number of horizons |
 | [NT-043](#nt-043) | P1 | feature | implementer | done | Learned indicators on price against the textbook defaults (notebook 07) |
 | [NT-044](#nt-044) | P1 | docs | implementer | done | Guides for the owner and reviewers, README landing page, ARCHITECTURE |
-| [NT-045](#nt-045) | P1 | feature | implementer | todo | Notebook overlap: each figure gets one home |
+| [NT-045](#nt-045) | P1 | feature | implementer | in-progress | Notebook overlap: each figure gets one home |
 | [NT-046](#nt-046) | P1 | feature | implementer | done | Indicators package and registry with today's four families |
 | [NT-047](#nt-047) | P1 | feature | implementer | done | OHLCV input and the new indicator families, all learnable and on by default |
 | [NT-048](#nt-048) | P1 | feature | implementer | done | Discovered-indicators report: a self-contained interactive HTML report per run |
@@ -87,12 +87,12 @@ changes).
 | [NT-052](#nt-052) | P1 | research | experimenter | todo | Stability-harness runs for N = 2 and N = 4 horizons on the reference data |
 | [NT-053](#nt-053) | P1 | research | lead | done | Window-free plan: a second research round that writes the path, gates and A/B specifications |
 | [NT-054](#nt-054) | P2 | performance | implementer | todo | Per-run fixed costs and GPU launches (independent of the window) |
-| [NT-055](#nt-055) | P2 | infra | implementer | todo | CI failure annotations: every failed test name readable, right paths for class tests and collection errors |
-| [NT-056](#nt-056) | P3 | infra | implementer | todo | CI and packaging hygiene: CI lints tests, actions off Node 20, the viz extra and jinja2 |
+| [NT-055](#nt-055) | P2 | infra | implementer | in-progress | CI failure annotations: every failed test name readable, right paths for class tests and collection errors |
+| [NT-056](#nt-056) | P3 | infra | implementer | in-progress | CI and packaging hygiene: CI lints tests, actions off Node 20, the viz extra and jinja2 |
 | [NT-057](#nt-057) | P3 | polish | implementer | todo | Random-null follow-ups: one mean-size definition, labels with the size, the CLI prints the matched null |
-| [NT-058](#nt-058) | P2 | polish | implementer | todo | Indicator views: which period is 'learned', RSI smoothing named, no private cross-module helpers |
+| [NT-058](#nt-058) | P2 | polish | implementer | in-progress | Indicator views: which period is 'learned', RSI smoothing named, no private cross-module helpers |
 | [NT-059](#nt-059) | P1 | infra | implementer | done | Window-free benchmark kit in scripts/bench/ (kernel V1, assembly D6b, the A2 and today's layers, op census, TF32 check) |
-| [NT-060](#nt-060) | P1 | infra | experimenter | in-progress | GPU run of the window-free benchmark kit (G-A2) |
+| [NT-060](#nt-060) | P1 | infra | experimenter | todo | GPU run of the window-free benchmark kit (G-A2) |
 | [NT-061](#nt-061) | P1 | decision | lead | todo | TF32 decision for the indicator layer (plan stage 1b) |
 | [NT-062](#nt-062) | P2 | feature | implementer | todo | VAL_BATCH_SIZE key (validation grouping independent of the training batch) |
 | [NT-063](#nt-063) | P1 | feature | implementer | todo | Engine options for pre-registered studies: lambdas once per study, per-arm EPOCHS, cap-extension re-runs, contention records |
@@ -110,35 +110,35 @@ changes).
 | [NT-075](#nt-075) | P1 | performance | experimenter | done | Did sec_per_step regress on the MVP-1 head? (0.1066 vs 0.0984, one run each) |
 | [NT-076](#nt-076) | P1 | feature | implementer | done | Engine: store each cell's predictions; `scenario rescore` compares strategies on stored cells (CPU) |
 | [NT-077](#nt-077) | P1 | feature | implementer | done | Target-exposure backtest mode and the shortlisted variance-driven strategies with EWMA twins |
-| [NT-078](#nt-078) | P1 | research | implementer | todo | EWMA and HAR-RV variance baselines in the evaluation report, same block, with the DM test |
+| [NT-078](#nt-078) | P1 | research | implementer | dropped | EWMA and HAR-RV variance baselines in the evaluation report, same block, with the DM test |
 | [NT-079](#nt-079) | P3 | bug | implementer | todo | Strategy study spec: values of cal-fitted strategies are not checked at load |
 | [NT-080](#nt-080) | P2 | feature | implementer | todo | Exposure-aware backtest views; explorer hides fitted knobs; YAML loading of cal-fitted strategies |
 | [NT-081](#nt-081) | P2 | bug | implementer | todo | Timing null replay micro-rebalances after a capped fill; a full target leaves cash negative by the costs |
 | [NT-082](#nt-082) | P1 | feature | implementer | done | Long-history run: SHUFFLE_BUFFER setting and notebook 08 (launch and live progress of an engine run) |
 | [NT-083](#nt-083) | P1 | bug | implementer | done | Adding a Config field changes every engine cell's config_hash: finished cells re-run and rescore skips them |
 | [NT-084](#nt-084) | P3 | polish | implementer | todo | Notebook 08 / longrun.py edge cases; the notebook kernel's PYTHONPATH in worktrees |
-| [NT-085](#nt-085) | P1 | research | lead+experimenter | in-progress | The micro loop (D-041): minutes-long runs iterating toward predictive power and PnL |
-| [NT-086](#nt-086) | P1 | bug | implementer | todo | The slow notebook test runs the main checkout's src/ from a worktree (false passes) |
+| [NT-085](#nt-085) | P1 | research | lead+experimenter | todo | The micro loop (D-041): minutes-long runs iterating toward predictive power and PnL |
+| [NT-086](#nt-086) | P1 | bug | implementer | done | The slow notebook test runs the main checkout's src/ from a worktree (false passes) |
 | [NT-087](#nt-087) | P1 | feature | implementer | done | pnl_utility objective: net P&L after costs on the direction heads (P&L plan E2) |
 | [NT-088](#nt-088) | P1 | feature | implementer | done | Screen mode: mass ultra-small runs (6-hour training block) for maths, hyperparameters and losses |
-| [NT-089](#nt-089) | P2 | bug | implementer | todo | HD physics term: a +inf bar in x_window sends NaN gradients to the variance heads even at LAMBDA_HD 0 |
-| [NT-090](#nt-090) | P2 | bug | implementer | todo | pnl_utility: sigma floor 1e-6 makes flat windows a 2600x cost; config guard; test pins |
+| [NT-089](#nt-089) | P2 | bug | implementer | in-progress | HD physics term: a +inf bar in x_window sends NaN gradients to the variance heads even at LAMBDA_HD 0 |
+| [NT-090](#nt-090) | P2 | bug | implementer | in-progress | pnl_utility: sigma floor 1e-6 makes flat windows a 2600x cost; config guard; test pins |
 | [NT-091](#nt-091) | P2 | bug | implementer | todo | DATA_END protection: floor for short files and outside screen mode; screen resume across shard counts; first-trial windowing of the whole file |
 | [NT-092](#nt-092) | P1 | feature | implementer | done | Screen phase 2: reuse the traced graph across trials (trace is 73% of a 6-hour trial); clip rule skips the first epoch |
 | [NT-093](#nt-093) | P2 | bug | implementer | todo | Identity follow-ups: notebook 08 launch guard trusts the recorded hash; screen trial keys moved once; config_identity docs |
 | [NT-094](#nt-094) | P1 | feature | implementer | done | Trading costs default to 0 (D-044) |
 | [NT-095](#nt-095) | P2 | feature | implementer | done | Notebook 09: the candidate run (training, fit, backtest) |
 | [NT-096](#nt-096) | P1 | bug | implementer | done | Loss hygiene: epsilon inside every batch std, coherence without its zero-gradient parts and logged, stale comments |
-| [NT-097](#nt-097) | P2 | feature | implementer | in-progress | Indicator hygiene: bound the applied period, no meta bias, LR schedule for both optimizers, GRAD_MULT 1, applied-period report |
+| [NT-097](#nt-097) | P2 | feature | implementer | todo | Indicator hygiene: bound the applied period, no meta bias, LR schedule for both optimizers, GRAD_MULT 1, applied-period report |
 | [NT-098](#nt-098) | P1 | research | experimenter | dropped | Per-term gradient shares measured on real trainings (the probe of NT-037) |
 | [NT-099](#nt-099) | P1 | research | experimenter | done | Pre-registered A/B: soft ECE off, and soft ECE plus the vol penalty off |
-| [NT-100](#nt-100) | P2 | research | experimenter | in-progress | Pre-registered A/B: the NLL tail (lower variance weight, Student-t NLL) |
+| [NT-100](#nt-100) | P2 | research | experimenter | todo | Pre-registered A/B: the NLL tail (lower variance weight, Student-t NLL) |
 | [NT-101](#nt-101) | P1 | feature | implementer | done | Gradient-norm loss-weight calibration mode (CALIB_MODE: gradient), default off |
 | [NT-102](#nt-102) | P1 | research | experimenter | todo | Re-choose GRAD_CLIP_NORM and the max_clipped_share rule on the cleaned loss |
-| [NT-103](#nt-103) | P1 | feature | implementer | todo | Epoch selection on proper scores (EPOCH_SELECT_METRIC); owner allowed the switch (D-053) |
+| [NT-103](#nt-103) | P1 | feature | implementer-maths | in-progress | Epoch selection on proper scores (EPOCH_SELECT_METRIC); owner allowed the switch (D-053) |
 | [NT-104](#nt-104) | P1 | feature | implementer | done | Capacity variants through the Models registry, deep direction logit zero-initialised; then the capacity A/B |
-| [NT-105](#nt-105) | P2 | feature | implementer | in-progress | Attention across the indicator channels and pooling instead of Flatten; then an A/B |
-| [NT-106](#nt-106) | P3 | feature | implementer | in-progress | MACD parametrised as fast = r x slow; a fast leg may reach the price; then an A/B |
+| [NT-105](#nt-105) | P2 | feature | implementer | todo | Attention across the indicator channels and pooling instead of Flatten; then an A/B |
+| [NT-106](#nt-106) | P3 | feature | implementer | todo | MACD parametrised as fast = r x slow; a fast leg may reach the price; then an A/B |
 | [NT-107](#nt-107) | P2 | feature | implementer-maths | in-progress | Scale-free inputs: each window normalised by its own sigma, the dollar target rescaled at the output; then an A/B |
 | [NT-108](#nt-108) | P2 | bug | implementer | done | Stochastic-layer reset seeds derived from model.submodules position: any new tf.Module attribute silently changes screen-mode numbers |
 | [NT-109](#nt-109) | P2 | performance | implementer | done | Shrink the six slowest fast-suite tests (28-55 s default-config trainings) |
@@ -150,7 +150,7 @@ changes).
 | [NT-115](#nt-115) | P1 | feature | implementer | done | Strategies: raw heads for coherence, served delta for size |
 | [NT-116](#nt-116) | P3 | research | experimenter | todo | Measure Predictor.predict latency on the GPU |
 | [NT-117](#nt-117) | P1 | feature | implementer | done | Shipped defaults: LAMBDA_SOFT_ECE 0 and LAMBDA_VOL 0 (D-057) |
-| [NT-118](#nt-118) | P2 | bug | implementer | in-progress | Calibration keeps a configured LAMBDA_VOL of 0 at 0 (as for soft ECE); then an A/B of 0 against the 0.1 floor |
+| [NT-118](#nt-118) | P2 | bug | implementer | todo | Calibration keeps a configured LAMBDA_VOL of 0 at 0 (as for soft ECE); then an A/B of 0 against the 0.1 floor |
 | [NT-119](#nt-119) | P2 | bug | implementer | done | The Predictor path carries the raw heads to SignalFrame (D-051 on cli backtest and serving); NT-115 (4) on the reference run |
 | [NT-120](#nt-120) | P3 | bug | implementer | done | NT-060 kit: seed today's layer for the bitwise check; repeat the 1.10x gate with a stable denominator |
 | [NT-121](#nt-121) | P3 | performance | implementer | todo | Measure the fast suite's slowest tests on an idle machine; shrink or mark slow any test over 15 s |
@@ -158,20 +158,20 @@ changes).
 | [NT-123](#nt-123) | P1 | test-gap | implementer | done | assert_no_lookahead catches one-bar peeks in decide, exit_signal and the TP/SL level |
 | [NT-124](#nt-124) | P1 | bug | implementer | done | Temperature scaling reaches the NLL minimum (bounded scalar search) |
 | [NT-125](#nt-125) | P1 | bug | implementer | done | The learned-period ceiling follows LOOKBACK on every override path; default.yaml stops pinning 60 |
-| [NT-126](#nt-126) | P1 | bug | implementer | todo | vac_overflow: a reachable target and an autodiff gradient whose sign matches finite differences |
-| [NT-127](#nt-127) | P1 | bug | implementer | todo | DM cells of the report: a HAC bandwidth that holds up under persistent volatility regimes |
+| [NT-126](#nt-126) | P1 | bug | implementer | in-progress | vac_overflow: a reachable target and an autodiff gradient whose sign matches finite differences |
+| [NT-127](#nt-127) | P1 | bug | implementer | in-progress | DM cells of the report: a HAC bandwidth that holds up under persistent volatility regimes |
 | [NT-128](#nt-128) | P2 | infra | implementer | todo | A training-free scoring golden tier (report, backtest, null, temperatures, betas) in CI |
 | [NT-129](#nt-129) | P2 | test-gap | implementer | todo | Pin the scorer's numbers: performance metrics, backtest engine rules, report variance block |
-| [NT-130](#nt-130) | P2 | test-gap | implementer | todo | Pin the served numbers: calibration pipeline, extended-trend features, purge gap for window_step > 1 |
+| [NT-130](#nt-130) | P2 | test-gap | implementer | in-progress | Pin the served numbers: calibration pipeline, extended-trend features, purge gap for window_step > 1 |
 | [NT-131](#nt-131) | P2 | infra | implementer | todo | A fast TF-free health tier: tf marker from fixtures, TF-free read_metrics, data pin, a TF-free CI job |
-| [NT-132](#nt-132) | P2 | infra | implementer | todo | check_coverage fails on a missing gated package and gates every package |
+| [NT-132](#nt-132) | P2 | infra | implementer | in-progress | check_coverage fails on a missing gated package and gates every package |
 | [NT-133](#nt-133) | P2 | bug | implementer | todo | Plugins load in the shared startup of training and serving |
 | [NT-134](#nt-134) | P2 | bug | implementer | todo | Loss-weight calibration samples the whole training block, not its oldest windows |
-| [NT-135](#nt-135) | P2 | bug | implementer | todo | The HD term ranks sigma by realised volatility, not by the window's price-level spread |
-| [NT-136](#nt-136) | P2 | bug | implementer | todo | Indicator families declare their output range; channels on a 0-100 scale stop entering the GRU unscaled |
+| [NT-135](#nt-135) | P2 | bug | implementer | in-progress | The HD term ranks sigma by realised volatility, not by the window's price-level spread |
+| [NT-136](#nt-136) | P2 | bug | implementer | in-progress | Indicator families declare their output range; channels on a 0-100 scale stop entering the GRU unscaled |
 | [NT-137](#nt-137) | P2 | bug | implementer | todo | Per-epoch indicator periods are logged before EarlyStopping restores the best weights |
 | [NT-138](#nt-138) | P2 | bug | implementer | todo | Notebook tooling: check.py misses a vanished figure; a TrainingSession can train twice into one run; the slow test passes unknown parameters |
-| [NT-139](#nt-139) | P2 | bug | implementer | todo | The variance figure crashes when a conformal interval covers every sample |
+| [NT-139](#nt-139) | P2 | bug | implementer | in-progress | The variance figure crashes when a conformal interval covers every sample |
 | [NT-140](#nt-140) | P2 | bug | implementer | todo | A CalibrationPipeline failure is swallowed and the engine still scores the run |
 | [NT-141](#nt-141) | P2 | bug | implementer | done | Config.validate gaps: period bounds, schedules, LAYERS, coercion |
 | [NT-142](#nt-142) | P2 | bug | implementer | todo | A non-finite step still moves the weights, and a norm overflow passes the guard |
@@ -200,17 +200,17 @@ changes).
 | [NT-165](#nt-165) | P3 | polish | implementer | todo | NT-048 follow-ups: permutation variance in the importance band, a multiple-comparison note, readable MACD/Stoch/Keltner period panels, importance cost on CPU |
 | [NT-166](#nt-166) | P3 | performance | experimenter | todo | Quiet-machine step micro-benchmark: 1aeff1c against 426de4f (only if D-018 needs NT-075's answer) |
 | [NT-167](#nt-167) | P2 | bug | implementer | done | Notebooks pick the newest notebook/CLI run, never a study run under runs/experiments or runs/ablations |
-| [NT-168](#nt-168) | P2 | feature | implementer | todo | Leaderboard: superseded cells and duplicate (fold, seed) pairs |
-| [NT-169](#nt-169) | P3 | infra | implementer | todo | A suite lock: no two full pytest suites at once, enforced instead of checked by eye |
+| [NT-168](#nt-168) | P2 | feature | implementer | in-progress | Leaderboard: superseded cells and duplicate (fold, seed) pairs |
+| [NT-169](#nt-169) | P3 | infra | implementer | in-progress | A suite lock: no two full pytest suites at once, enforced instead of checked by eye |
 | [NT-170](#nt-170) | P3 | test-gap | implementer | todo | Look-ahead guard: probe every order bar; NaN-safe trace comparison; trace Order.info |
-| [NT-171](#nt-171) | P2 | feature | implementer | todo | Leaderboard: read a recorded zero-cost rescore; stored-spec fallback independent of file mtime |
+| [NT-171](#nt-171) | P2 | feature | implementer | in-progress | Leaderboard: read a recorded zero-cost rescore; stored-spec fallback independent of file mtime |
 | [NT-172](#nt-172) | P2 | bug | implementer | todo | Stored cells of most scenarios no longer match their spec cell (rescore skips them, resume would retrain) |
-| [NT-173](#nt-173) | P1 | research | experimenter | in-progress | Re-measure the GPU parallel-trials record (NT-035) on the D-047 default before any sweep with --parallel above 1 |
+| [NT-173](#nt-173) | P1 | research | experimenter | todo | Re-measure the GPU parallel-trials record (NT-035) on the D-047 default before any sweep with --parallel above 1 |
 | [NT-174](#nt-174) | P2 | decision | owner | done | Direction heads with no usable signal: what the calibrated P(up) and the strategies do when the temperature fit has no interior minimum (NT-124) |
 | [NT-175](#nt-175) | P3 | bug | implementer | todo | Sweep: a clear 'no eligible trial' outcome; tests for a missing status.json, an empty metrics.jsonl, the quick leader; deterministic mode in the setup match |
 | [NT-176](#nt-176) | P2 | research | experimenter | todo | Does the calibrated P(up) transfer out of sample? Brier above 0.25 for every arm in capacity_v1 |
 | [NT-177](#nt-177) | P2 | bug | implementer | done | split_arrays windows the whole file before MAX_SEQUENCE_COUNT: a 5.14 GiB array, host MemoryError in the scorer |
-| [NT-178](#nt-178) | P3 | docs | lead | todo | D-046 note: nested walk-forward training blocks and one seed make per-fold differences correlated; future SPECs state it |
+| [NT-178](#nt-178) | P3 | docs | lead | done | D-046 note: nested walk-forward training blocks and one seed make per-fold differences correlated; future SPECs state it |
 | [NT-179](#nt-179) | P2 | feature | implementer | done | Leaderboard CLI: several scenarios on one board (the learned / frozen twin / TA comparison NT-050 needs) |
 | [NT-180](#nt-180) | P2 | bug | implementer | todo | The scorer stores zeros, not n/a, for served-delta statistics when beta is 0 (D-007) |
 | [NT-181](#nt-181) | P3 | polish | implementer | todo | Config validate: log the above-ceiling period warning once per distinct message; one source for the schedulable lambda keys; test hygiene |
@@ -225,7 +225,7 @@ changes).
 | [NT-190](#nt-190) | P2 | polish | implementer | todo | Stability harness v2 follow-ups: fuzz_jumps expected outcome, the tiny profile's variance-head blind spot, two test gaps, the baseline bound, dry-run n_eff |
 | [NT-191](#nt-191) | P1 | feature | implementer | done | Stability harness before NT-051: a probe-off default with probe-on re-runs of failing cells, a non-verdict class, dry-run and CSV fixes |
 | [NT-192](#nt-192) | P2 | bug | implementer | todo | The per-term probe fires once per 6-step cell and its epoch mean divides the shares by the number of epochs |
-| [NT-193](#nt-193) | P2 | bug | implementer | todo | The purge gap ignores past-delta lags that reach beyond LOOKBACK (D-034's W must be the longest lag, not LOOKBACK) |
+| [NT-193](#nt-193) | P2 | bug | implementer | in-progress | The purge gap ignores past-delta lags that reach beyond LOOKBACK (D-034's W must be the longest lag, not LOOKBACK) |
 | [NT-194](#nt-194) | P3 | polish | implementer | todo | Remaining '$' and 'dollars' labels outside the visualization package |
 | [NT-195](#nt-195) | P2 | decision | owner | dropped | Make the `timed` layout (7/2/2/5 days, folds at dates or spacing) the default? |
 | [NT-196](#nt-196) | P3 | polish | implementer | todo | NT-041 residues: hole exits get their own reason, rescore skips an exposure configuration over a break, a test for the engine's break, SKIP_LAGS in minutes, fold roles |
@@ -238,14 +238,14 @@ changes).
 | [NT-203](#nt-203) | P2 | decision | owner | todo | Lower-bound temperature fits: flag as 'no usable direction signal' (D-066 literally) or as their own state, not gated? |
 | [NT-204](#nt-204) | P3 | polish | implementer | done | Residues of NT-124: no-signal marker in predict_last/predict_frame/CLI predict output; the online calibrator warm start |
 | [NT-205](#nt-205) | P2 | bug | implementer | done | The calibration explorer says a refit 'reproduces the served pipeline' and hides the saved curve when the refit and the saved pipeline differ (runs calibrated before NT-124) |
-| [NT-206](#nt-206) | P2 | bug | implementer | todo | A passing probe re-run still blames a loss term for the first run's FAIL |
+| [NT-206](#nt-206) | P2 | bug | implementer | in-progress | A passing probe re-run still blames a loss term for the first run's FAIL |
 | [NT-207](#nt-207) | P3 | polish | implementer | todo | Stability harness residues from the NT-051 SPEC review |
-| [NT-208](#nt-208) | P3 | polish | implementer | todo | Write each stability verdict as its cell finishes (verdicts.json and the REPORT only after all cells today) |
-| [NT-209](#nt-209) | P2 | feature | implementer | todo | The stability harness takes no dataset spec: window, horizons and bar size of a new setup cannot be run through it |
+| [NT-208](#nt-208) | P3 | polish | implementer | in-progress | Write each stability verdict as its cell finishes (verdicts.json and the REPORT only after all cells today) |
+| [NT-209](#nt-209) | P2 | feature | implementer | in-progress | The stability harness takes no dataset spec: window, horizons and bar size of a new setup cannot be run through it |
 | [NT-210](#nt-210) | P2 | feature | implementer | todo | Indicator periods in wall-clock minutes (NT-046 criterion 2 residue) |
 | [NT-211](#nt-211) | P2 | polish | implementer | todo | Docs tests: Config keys and CLI flags named in the guides exist; notebook 09 title says 'whole test block' while its analytics say 'dev block' |
 | [NT-212](#nt-212) | P2 | polish | implementer | todo | Tests for the N-horizon rules that only run when N is not 3 (7 of 22 QA mutants survive) |
-| [NT-213](#nt-213) | P2 | bug | implementer | todo | `model_analytics.variance_analytics` raises ZeroDivisionError on some configurations (also on the base commit) |
+| [NT-213](#nt-213) | P2 | bug | implementer | in-progress | `model_analytics.variance_analytics` raises ZeroDivisionError on some configurations (also on the base commit) |
 | [NT-214](#nt-214) | P3 | polish | implementer | todo | N-horizon residues: labels, defaults and unused constants still say h0/h1/h2 |
 | [NT-215](#nt-215) | P1 | infra | implementer | done | DESK-0.2: Package skeleton and guards |
 | [NT-216](#nt-216) | P1 | infra | implementer | todo | DESK-0.3: Environment and CI (blocked until questions 0 and 4 are answered; lead installs, implementer writes the files) |
@@ -345,11 +345,11 @@ changes).
 | [NT-312](#nt-312) | P2 | bug | implementer | done | Runs are not reproducible run-to-run in the default training mode: measure, decide, and widen the golden record |
 | [NT-313](#nt-313) | P3 | bug | implementer | done | `scripts/check_run_evidence.py` breaks under a non-ASCII working-copy path |
 | [NT-314](#nt-314) | P2 | process | lead | done | Verdicts on network arms need several seeds per fold |
-| [NT-315](#nt-315) | P2 | research | implementer then experimenter | todo | Seed ensembles as a serving option |
-| [NT-317](#nt-317) | P3 | test | implementer | todo | TRUNK_INPUT_NORM: a leak test for the screen path |
+| [NT-315](#nt-315) | P2 | research | implementer then experimenter | in-progress | Seed ensembles as a serving option |
+| [NT-317](#nt-317) | P3 | test | implementer | in-progress | TRUNK_INPUT_NORM: a leak test for the screen path |
 | [NT-318](#nt-318) | P3 | feature | implementer | todo | VARIANCE_CONTEXT follow-ups (serving and consumers) |
-| [NT-319](#nt-319) | P2 | feature then research | lead | todo | Adopt the HAR conformal scale (`CONFORMAL_SCALE: har`, branch nt-tactical-harscale) through QA and a paired study |
-| [NT-320](#nt-320) | P2 | research | implementer then experimenter | todo | An unsigned target head: barrier-hit and big-move probabilities |
+| [NT-319](#nt-319) | P2 | feature then research | lead | in-progress | Adopt the HAR conformal scale (`CONFORMAL_SCALE: har`, branch nt-tactical-harscale) through QA and a paired study |
+| [NT-320](#nt-320) | P2 | research | implementer then experimenter | in-progress | An unsigned target head: barrier-hit and big-move probabilities |
 | [NT-321](#nt-321) | P2 | research then feature | experimenter | done | A precomputed indicator bank: EMAs on a log grid of periods, computed once per dataset; learned periods by interpolation |
 | [NT-322](#nt-322) | P2 | bug (tests) | implementer | done | NT-307 follow-ups: the logistic start without a zero deep kernel, and three test gaps |
 | [NT-323](#nt-323) | P1 | feature | implementer | done | Shipped defaults: the hygiene bundle (D-073) |
@@ -368,16 +368,16 @@ changes).
 | [NT-336](#nt-336) | P1 | bug | experimenter | blocked | The reference training step is slower than on 2026-10-04 (4.1% first measured, 4.7% on a quiet machine): find the change (D-018) |
 | [NT-337](#nt-337) | P2 | bug | implementer-maths | done | `val_loss` takes one of two float32 values from process to process: fix the summation order of the validation total |
 | [NT-338](#nt-338) | P2 | feature | implementer-maths | done | NT-325 follow-ups: declared knobs at every stage, the hinge knobs, a census per sweep structure, the screen |
-| [NT-339](#nt-339) | P3 | test | implementer | todo | `test_served_epoch` depends on an earlier test's seed state |
+| [NT-339](#nt-339) | P3 | test | implementer | in-progress | `test_served_epoch` depends on an earlier test's seed state |
 | [NT-340](#nt-340) | P2 | bug | implementer | done | The gradient probe builds up to 54 backward graphs: one gradient per term, split by variable group |
 | [NT-341](#nt-341) | P3 | bug | implementer | todo | The applied-period report fails on `linear_indicators`: the meta-adjust layer has no name |
 | [NT-342](#nt-342) | P2 | bug | implementer | done | NT-328 follow-ups: a Stop during evaluation, the alarm-stop state, and small figure and doc fixes |
 | [NT-343](#nt-343) | P2 | test | implementer | todo | The notebook generator: a check for undefined names in generated code |
 | [NT-344](#nt-344) | P3 | bug | implementer | todo | rv_gauss gives sigma 1e-12 on a bar with zero trailing variance |
 | [NT-345](#nt-345) | P2 | bug | implementer | done | A resumed screen mixes rows with and without the variance context under one stale record |
-| [NT-346](#nt-346) | P3 | test | implementer | todo | The probe-value test compares against a Windows fixture: compute the old probe in the test instead |
-| [NT-347](#nt-347) | P2 | bug | lead | todo | The hub's live defects found by its critique (recs 7 and 8, and the question ages) |
-| [NT-348](#nt-348) | P2 | test infrastructure | implementer | todo | CI's `unit` job takes 40-53 minutes, against about 18 in OPERATING_MODEL: the 30-minute clause trips on every push |
+| [NT-346](#nt-346) | P3 | test | implementer | in-progress | The probe-value test compares against a Windows fixture: compute the old probe in the test instead |
+| [NT-347](#nt-347) | P2 | bug | lead | done | The hub's live defects found by its critique (recs 7 and 8, and the question ages) |
+| [NT-348](#nt-348) | P2 | test infrastructure | implementer | in-progress | CI's `unit` job takes 40-53 minutes, against about 18 in OPERATING_MODEL: the 30-minute clause trips on every push |
 | [NT-349](#nt-349) | P1 | feature | implementer | done | The hub's data model (phase P0): standard schemas, one generator from repository files, tolerances, the roles registry |
 | [NT-350](#nt-350) | P1 | feature | implementer | done | The new hub page (phase P1): the owner's desk, the task relay, decisions, goals and milestones, health and resources, and the team with role holders |
 | [NT-351](#nt-351) | P1 | governance | lead | done | Role holders: the owner's delegate and the newcomer test (D-079) |
@@ -392,10 +392,10 @@ changes).
 | [NT-360](#nt-360) | P2 | bug | implementer | done | A screen refused for its stored variance context: the advice to pin cannot work for records made before NT-323 |
 | [NT-361](#nt-361) | P3 | docs | implementer | todo | Stale texts after D-073 and NT-322, and one stored scenario that no longer validates |
 | [NT-362](#nt-362) | P3 | polish | implementer | todo | Live panel polish from NT-342's QA (P3) |
-| [NT-363](#nt-363) | P3 | bug | implementer | todo | The preflight's census key includes the monitor's fields, which change no census result |
-| [NT-364](#nt-364) | P3 | feature | implementer | todo | The leaderboard's alarms column names the thresholds file that watched each cell |
+| [NT-363](#nt-363) | P3 | bug | implementer | in-progress | The preflight's census key includes the monitor's fields, which change no census result |
+| [NT-364](#nt-364) | P3 | feature | implementer | in-progress | The leaderboard's alarms column names the thresholds file that watched each cell |
 | [NT-365](#nt-365) | P2 | bug | implementer | done | The preflight census dies under host memory pressure, and with `PREFLIGHT: block` that kills the run |
-| [NT-366](#nt-366) | P3 | bug | implementer | todo | MONITOR_THRESHOLDS follow-ups from NT-333's QA (P3) |
+| [NT-366](#nt-366) | P3 | bug | implementer | in-progress | MONITOR_THRESHOLDS follow-ups from NT-333's QA (P3) |
 | [NT-367](#nt-367) | P2 | bug | implementer | done | The rescore, the run report and the notebooks read stored predictions without the alignment and leak checks |
 | [NT-368](#nt-368) | P3 | feature | implementer-maths | todo | The future-information guard catches only gross leaks; the alignment message hides the differing field (P3) |
 | [NT-369](#nt-369) | P2 | bug | implementer-maths | done | The indicator layer turns 1e-6 input noise into jumps of about 100 on two channels |
@@ -404,26 +404,26 @@ changes).
 | [NT-372](#nt-372) | P3 | test | implementer-maths | todo | LR range test: three boundary tests, a non-numeric edge, the median's definition (P3) |
 | [NT-373](#nt-373) | P2 | bug | implementer-maths | done | With the probe on, gru_attention's training leaves the probe-off trajectory after the first probed step |
 | [NT-374](#nt-374) | P1 | infra | implementer | in-progress | CI's unit job runs close to its 60-minute limit: one push was cancelled by the timeout |
-| [NT-375](#nt-375) | P3 | polish | implementer | todo | The shard table's refresh tool lives in a run folder and does not write the workflow's format; the coverage job does not count its data files |
-| [NT-376](#nt-376) | P2 | bug | implementer | todo | Some tests use TF random ops before any seed and pass only after another test has seeded their worker |
+| [NT-375](#nt-375) | P3 | polish | implementer | in-progress | The shard table's refresh tool lives in a run folder and does not write the workflow's format; the coverage job does not count its data files |
+| [NT-376](#nt-376) | P2 | bug | implementer | in-progress | Some tests use TF random ops before any seed and pass only after another test has seeded their worker |
 | [NT-377](#nt-377) | P2 | performance | implementer-maths | todo | The finite-gradient guard runs one IsFinite and one All per gradient each step; one check over all gradients gives the same answer |
 | [NT-378](#nt-378) | P2 | performance | implementer-maths | todo | A sweep trial's preflight still takes about 37 seconds: the maths check runs for every configuration |
-| [NT-379](#nt-379) | P3 | test | implementer | todo | CI's per-push suite never makes a mask counter fire: the golden record has every `masked_*` at 0 |
-| [NT-380](#nt-380) | P2 | bug | implementer-maths | todo | GRAD_CLIP_NORM is swept but is not a census knob: a dead clip would go unreported |
+| [NT-379](#nt-379) | P3 | test | implementer | in-progress | CI's per-push suite never makes a mask counter fire: the golden record has every `masked_*` at 0 |
+| [NT-380](#nt-380) | P2 | bug | implementer-maths | in-progress | GRAD_CLIP_NORM is swept but is not a census knob: a dead clip would go unreported |
 | [NT-381](#nt-381) | P3 | bug | implementer | done | A screen in several shards starts census subprocesses in every process, and a census killed for memory blocks the trial |
-| [NT-382](#nt-382) | P2 | bug | implementer-maths | todo | The overfitting detectors judge the early-stopping patience epochs, whose weights are never served |
-| [NT-383](#nt-383) | P3 | feature | implementer | todo | `scripts/calibrate_monitor.py` has only v1's in-sample rule, which overstates its own rate out of sample |
+| [NT-382](#nt-382) | P2 | bug | implementer-maths | in-progress | The overfitting detectors judge the early-stopping patience epochs, whose weights are never served |
+| [NT-383](#nt-383) | P3 | feature | implementer | in-progress | `scripts/calibrate_monitor.py` has only v1's in-sample rule, which overstates its own rate out of sample |
 | [NT-384](#nt-384) | P3 | research | implementer-maths | todo | The attention layers' key biases have zero gradient in exact arithmetic, and Adam drives them with rounding noise |
 | [NT-385](#nt-385) | P2 | bug | implementer-maths | done | After one masked step, an epoch's `probe_*` and `contrib_*` means are NaN |
-| [NT-386](#nt-386) | P3 | bug | implementer-maths | todo | The census reads a loss weight of about 1e-6 as `no_effect` |
-| [NT-387](#nt-387) | P2 | bug | implementer-maths | todo | The step-mean diagnostics `crps_h*` and `soft_ece_h*` are still NaN for an epoch with a masked step |
+| [NT-386](#nt-386) | P3 | bug | implementer-maths | in-progress | The census reads a loss weight of about 1e-6 as `no_effect` |
+| [NT-387](#nt-387) | P2 | bug | implementer-maths | in-progress | The step-mean diagnostics `crps_h*` and `soft_ece_h*` are still NaN for an epoch with a masked step |
 | [NT-388](#nt-388) | P1 | research | experimenter-maths | done | A trading rule with an edge of tens of bps per trade: fewer trades, on large predicted moves (D-084) |
 | [NT-389](#nt-389) | P2 | feature | implementer | done | The hub shows each experiment as a card: one picture and its material line (D-084 reading 2) |
 | [NT-390](#nt-390) | P2 | bug | implementer | done | A screen's verdict on a masked CRPS or soft-ECE training step depends on `TRAIN_METRICS_EVERY` |
-| [NT-391](#nt-391) | P3 | bug | implementer | todo | An epoch with every step masked gives the value-share detectors a misleading skip reason |
-| [NT-392](#nt-392) | P2 | bug | implementer-maths | todo | The indicator EWMAs start at zero in every window: at bar 1 CCI is ±1/(0.015α) whatever the first move |
+| [NT-391](#nt-391) | P3 | bug | implementer | in-progress | An epoch with every step masked gives the value-share detectors a misleading skip reason |
+| [NT-392](#nt-392) | P2 | bug | implementer-maths | in-progress | The indicator EWMAs start at zero in every window: at bar 1 CCI is ±1/(0.015α) whatever the first move |
 | [NT-393](#nt-393) | P3 | bug | implementer | todo | `Config.override` mutates in place, and the indicator layer reads `EWMA_IMPL` at call time |
-| [NT-394](#nt-394) | P3 | bug | implementer-maths | todo | MFI and VWAP divide zero by zero on zero-volume stretches |
+| [NT-394](#nt-394) | P3 | bug | implementer-maths | in-progress | MFI and VWAP divide zero by zero on zero-volume stretches |
 | [NT-395](#nt-395) | P2 | research | experimenter-maths | todo | A/B: `INDICATOR_RATIO_FLOOR` 1e-4 against 0 (NT-369) |
 | [NT-396](#nt-396) | P3 | research | experimenter-maths | todo | Long BTC in predicted-volatile hours, on 2022-2025 Binance minutes (NT-388's one pattern near the bar) |
 | [NT-397](#nt-397) | P3 | research | experimenter-maths | todo | A gate set by a calibration-block quantile does not hold its rate: 0.5-24% by block at a 5% target |
@@ -431,14 +431,14 @@ changes).
 | [NT-399](#nt-399) | P2 | bug | implementer | done | A real census finding next to a persistent machine failure is dropped, and the run is called the machine's |
 | [NT-400](#nt-400) | P2 | bug | implementer | done | The stability harness counts a case the machine stopped as a verdict |
 | [NT-401](#nt-401) | P2 | bug | implementer | done | A screen trial the machine blocked stays recorded, so a resume never re-runs it |
-| [NT-402](#nt-402) | P3 | bug | implementer | todo | Preflight infrastructure follow-ups from NT-365's QA (P3) |
-| [NT-403](#nt-403) | P2 | bug | implementer-maths | todo | The discovered-indicators view draws ADX, DMI, MFI and OBV with the soft gates' sharpness in the wrong units |
+| [NT-402](#nt-402) | P3 | bug | implementer | in-progress | Preflight infrastructure follow-ups from NT-365's QA (P3) |
+| [NT-403](#nt-403) | P2 | bug | implementer-maths | in-progress | The discovered-indicators view draws ADX, DMI, MFI and OBV with the soft gates' sharpness in the wrong units |
 | [NT-404](#nt-404) | P2 | research | experimenter-maths | done | lr_range_v3: an indicator sweep with the main group frozen and a noise rule, before any LR band warns (D-086) |
 | [NT-405](#nt-405) | P3 | polish | implementer | todo | The hub's experiment cards: follow-ups from NT-389's QA (P3) |
 | [NT-406](#nt-406) | P3 | polish | implementer | done | NT-369's bound wording: state the float32 term at a non-zero input level (P3) |
 | [NT-407](#nt-407) | P2 | feature | implementer-maths | done | lr-range: the other group frozen, an inference-mode curve and the v3 band rule; a band identity that survives new Config fields (NT-404's code) |
 | [NT-408](#nt-408) | P2 | research | experimenter-maths | done | The Binance timed layout serves epoch 1-3 of 14 in every arm: each arm's LR there, before NT-107's stage 3 |
-| [NT-409](#nt-409) | P3 | polish | implementer | todo | The backtest's gross figures at a nonzero fee are not the zero-cost results: say so |
+| [NT-409](#nt-409) | P3 | polish | implementer | in-progress | The backtest's gross figures at a nonzero fee are not the zero-cost results: say so |
 | [NT-410](#nt-410) | P3 | bug | implementer-maths | todo | Close-only configs keep Grappler's arithmetic rewrite on: turn it off for every config, or pin the remaining sums (NT-337's findings) |
 | [NT-411](#nt-411) | P2 | bug | implementer-maths | todo | The engine test's two trainings of one scenario differ under load: cause not found (NT-337 criterion 4) |
 | [NT-412](#nt-412) | P3 | polish | implementer-maths | todo | lr-range v3 follow-ups: an inactive field in the band identity, a frozen weight at -0.0, accumulators across sweeps (NT-407's report) |
@@ -452,15 +452,18 @@ changes).
 | [NT-425](#nt-425) | P2 | bug | implementer | done | Sweep baselines: a resumed pre-NT-424 sweep's old trials read as lone, study drivers' parallel cells leave no mark, baselines across GPU regimes (NT-424's QA) |
 | [NT-426](#nt-426) | P2 | feature | implementer-maths | done | The `grad_share_*` detectors take an optional LR-clock gate `min_lr_sum` (default 0 = today), for NT-421's v6 |
 | [NT-427](#nt-427) | P2 | bug | implementer | done | `leaderboard_fig.write_png` returns False on this machine: Edge's launcher exits before the headless browser writes the PNG, and the HTML is deleted under it |
-| [NT-428](#nt-428) | P3 | feature | implementer | todo | A GPU study's launch gate waits for any `pytest -n` run, targeted ones included: 83.5 of NT-417's 252 driver minutes idle |
-| [NT-429](#nt-429) | P3 | bug | implementer | todo | At the early-stopping epoch the output probe reads the restored best weights under the last epoch's label |
+| [NT-428](#nt-428) | P3 | feature | implementer | in-progress | A GPU study's launch gate waits for any `pytest -n` run, targeted ones included: 83.5 of NT-417's 252 driver minutes idle |
+| [NT-429](#nt-429) | P3 | bug | implementer | in-progress | At the early-stopping epoch the output probe reads the restored best weights under the last epoch's label |
 | [NT-430](#nt-430) | P3 | docs | experimenter-maths | todo | The fold audit counts val and cal use: set A's val and cal blocks sit on the never-scored blocks B'(-1), B'(5)-B'(7) |
-| [NT-431](#nt-431) | P3 | bug | implementer | todo | `min_lr_sum` is validated at the first probed epoch, not when the thresholds file loads; `calibrate_monitor.py` cannot write it |
+| [NT-431](#nt-431) | P3 | bug | implementer | in-progress | `min_lr_sum` is validated at the first probed epoch, not when the thresholds file loads; `calibrate_monitor.py` cannot write it |
 | [NT-432](#nt-432) | P3 | research | experimenter | todo | One reference-cell launch raises the commit charge by about 26 GB, and a pair by about the same: find the source |
 | [NT-433](#nt-433) | P3 | test | implementer | todo | A test for `_execute`'s relaunch of an unmarked RUNNING trial; in-process N = 1 trials record the caller's `NT_PARALLEL_CELLS` |
-| [NT-434](#nt-434) | P2 | bug | experimenter-maths | todo | `example_6h`'s rule `max_clipped_share: 0.5` fails every trial of today's default network (clipped share 1.0) |
+| [NT-434](#nt-434) | P2 | bug | experimenter-maths | in-progress | `example_6h`'s rule `max_clipped_share: 0.5` fails every trial of today's default network (clipped share 1.0) |
 | [NT-435](#nt-435) | P3 | bug | implementer-maths | todo | With Grappler's arithmetic rewrite on, `model.predict` differs run to run by up to 2.4e-5 relative on the CPU; the op is not isolated |
 | [NT-436](#nt-436) | P3 | bug | implementer | todo | A screen's summary counts its noted rows (`row["notes"]` is never read); NT-423's measurement script's CPU smoke flag leaves one fold |
+| [NT-437](#nt-437) | P3 | feature | implementer-maths | todo | The comparator prints the break-even correlation of a verdict; a scenario option gives each fold its own seeds (D-090) |
+| [NT-438](#nt-438) | P2 | feature (maths) | implementer-maths | in-progress | `VARIANCE_CALIBRATION: none \| scale \| har`: the served variance rescaled on the calibration block, or taken from HAR; with NT-319 (1) in the same branch |
+| [NT-439](#nt-439) | P3 | infra | implementer | in-progress | One watcher of GitHub Actions for every agent, and a local wait for a commit's result (D-091) |
 | [NT-419](#nt-419) | P2 | bug | implementer | done | The GPU regime record says `ok` when both samples found the GPU idle: flag an unloaded reading, and check on the real GPU that the warm-up reaches P0-P2 |
 | [NT-420](#nt-420) | P3 | bug | implementer | todo | GPU regime record follow-ups: a warm-up failure aborts the link reading, `describe()` drops a top-level error, price-only cells pay the reading, a default bound at definition |
 | [NT-416](#nt-416) | P2 | infra | implementer | done | Record the machine's GPU regime with every GPU run: the PCIe link under load and a synced-call latency (NT-415) |
@@ -652,7 +655,7 @@ changes).
 
 **Backtest data: trade info columns, entry tiers, per-side summary statistics**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 01:36, D-088, branch nt-016, with NT-409).
 - **note (2026-10-06, PR #15 review sweep, re-checked on f9b60eb):** Correction to (2): Liberal's low tier never trades: the low-tier `else` (strategy/strategies.py:270-271) is followed by an early return under the same conditions (:272-273). Remove `low_quality_threshold_increase` under D-029 before any search space includes it.
 - **priority / type / role:** P2 / feature / implementer
 - **area:** src/neural_trade/strategy/backtest.py (BacktestResult.trades_frame), src/neural_trade/strategy/strategies.py (LiberalStrategy, EnhancedMultiHorizonStrategy), src/neural_trade/strategy/performance.py (summarize), src/neural_trade/notebook/backtest_ui.py (trade_stats)
@@ -1018,7 +1021,15 @@ changes).
 
 **Notebook overlap: each figure gets one home**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 02:06, the lead: **QA PASS** (`qa`, Opus 5.5 medium) on bb9c7c63: every figure
+  drawn at the base is still drawn statically with every argument it had; four injected mutations of the home test
+  fail as they should; all links resolve; `test_all_notebooks_execute` passes on the CPU (626 s). QA's one
+  consequence: a saved run that 01 did not train has no full training record any more. The lead's decision: 04 draws
+  it again when the reader names a run, on `nt-403` (NT-058), which starts from this branch. Left: the notebook
+  routine on the merged head (01, 02, 03, 04, 07), then the merge).
+  Earlier: in-progress (2026-12-23 01:46, D-088): implemented on `nt-045` bb9c7c63
+  (`implementer`, 323k tokens, 20 min); `qa` runs. The merge waits for the notebook routine (about 10:00), because the
+  five rebuilt notebooks have no outputs until then. Was: in-progress (2026-12-23 01:24): `implementer` (Opus 5.5 medium) on `nt-045` from 88bf4ddc, worktree `D:/Разобрать/nt/nt_045`. The lead's proposal for the homes: 01 the training record, 04 the head analytics, 07 the indicators, 02 and 03 one trading figure each; 08 to 10 as listed exceptions. Was: todo
 - **priority / type / role:** P1 / feature / implementer
 - **area:** scripts/notebooks/build.py, notebooks/ (00-07), tests/test_notebooks_thin.py
 - **depends on:** soft: NT-043 (notebook 07 may become the home of the indicator figures)
@@ -1145,7 +1156,8 @@ changes).
 
 **CI failure annotations: every failed test name readable, right paths for class tests and collection errors**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 02:00, the lead, D-088: one CI batch NT-055 + NT-056 + NT-132 + NT-375 with
+  NT-348 (1) and the open half of NT-374's criterion 3, `implementer`, branch `nt-055` from d4eb3748; QA: `qa`).
 - **priority / type / role:** P2 / infra / implementer
 - **area:** .github/workflows/ci.yml (the "Annotate failed tests" step)
 - **why:** QA of NT-001 (2026-09-28, e3fd63e): GitHub documents a cap of about 10 error annotations per step (not verified here), and the red run at 7785ec9 had 11 failures, so some names would stay hidden. The `file=` path taken from the junit classname is wrong for class-based tests (`tests/<module>/<Class>.py`; 3 classes in tests/test_qbox_losses.py and tests/test_registry_base.py) and for collection errors (`file=.py`), whose cause is lost ("collection failure"). The step has never run end to end in CI (both runs since NT-001 were green).
@@ -1156,7 +1168,8 @@ changes).
 
 **CI and packaging hygiene: CI lints tests, actions off Node 20, the viz extra and jinja2**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 02:00, the lead, D-088: one CI batch NT-055 + NT-056 + NT-132 + NT-375 with
+  NT-348 (1) and the open half of NT-374's criterion 3, `implementer`, branch `nt-055` from d4eb3748; QA: `qa`).
 - **note (2026-10-06, PR #15 review sweep, re-checked on f9b60eb):** Add `permissions: contents: read` to both workflows; remove the dead package-data `configs/*.yaml` (pyproject.toml:41-42); a missing TF prints 'install the tf extra' and exits 2. The pip-cache point was refuted.
 - **priority / type / role:** P3 / infra / implementer
 - **area:** .github/workflows/ci.yml, .github/workflows/nightly.yml, pyproject.toml, requirements-ci.txt
@@ -1179,7 +1192,8 @@ changes).
 
 **Indicator views: which period is 'learned', RSI smoothing named, no private cross-module helpers**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 02:02, the lead, D-088: one batch NT-403 + NT-058, `implementer-maths`, branch
+  `nt-403` from `nt-045` (bb9c7c63), so the notebooks change once; QA: `qa-deep`).
 - **priority / type / role:** P2 / polish / implementer
 - **area:** src/neural_trade/visualization/indicator_evolution.py, src/neural_trade/visualization/discovered_indicators.py, notebooks 01, 04, 07 (through build.py)
 - **why:** Found by NT-043's implementer and QA (2026-09-29). (1) Some base periods are never applied: MACD #0 slow has base 32.3 but applied 22.2-29.8 (5-95%), and MACD #1 slow has base 58.9 (at the 60 ceiling) but applied median 73.0, with 81% of test windows applied above the 60-bar lookback (not warmed up); the "base period" framing of notebooks 01 and 04 can mislead, and NT-048's "global value" needs a choice. (2) The model's RSI smooths with an EWMA (alpha 2/(p+1)), not Wilder's 1/p, so "textbook RSI 14" is the model's definition at period 14; figures and NT-033's classic RSI rule must say which. (3) discovered_indicators.py imports 8+ underscore-private helpers of indicator_evolution.py.
@@ -1424,7 +1438,7 @@ changes).
 
 **EWMA and HAR-RV variance baselines in the evaluation report, same block, with the DM test**
 
-- **status:** todo
+- **status:** dropped (2026-12-23, the lead): NT-309 answered its question on 2026-12-03. Every report carries the HAR forecast and the trailing-volatility Gaussian `rv_gauss`, fitted on the calibration block, with their CRPSS, the network-minus-baseline gaps and their z; the network loses to both. An EWMA would be a third reference of the same kind. Was: todo
 - **priority / type / role:** P1 / research / implementer
 - **area:** src/neural_trade/evaluation/ (baselines, report), tests/
 - **why:** The strategy research (docs/research/2026-09-29-strategy-architectures/ section 2.0) measured an EWMA of squared 1-minute returns (half-life 60) at CRPSS +0.06 to +0.07 against a constant variance on the reference file before the test block, against the model's +0.009 to +0.020 on its test block: different blocks, so a warning, not a verdict. If a free volatility forecast beats the model's sigma, the model's only measured edge is not an edge; this bears on the indicator-learning purpose (VISION) too.
@@ -1512,7 +1526,7 @@ changes).
 
 **The slow notebook test runs the main checkout's src/ from a worktree (false passes)**
 
-- **status:** todo (folded into NT-047's repair round 1; closes with it if QA confirms)
+- **status:** done (2026-12-23, the lead): fixed by NT-047's repair round 1, 3f0ec0ce (`_kernel_pythonpath` in `tests/test_notebooks_thin.py`, the same rule as `scripts/notebooks/execute.py`). The proof comes from this machine: the editable install has pointed at a deleted folder since 2026-11-27, so a kernel without that path cannot import `neural_trade` at all, and the slow test has passed since (the slow suites of 2026-12-04 to 2026-12-09). Was: todo (folded into NT-047's repair round 1; closes with it if QA confirms)
 - **priority / type / role:** P1 / bug / implementer
 - **area:** tests/test_notebooks_thin.py (`_run`)
 - **why:** QA of NT-047: the Jupyter kernel of `test_all_notebooks_execute` does not get the checkout's own src/ on PYTHONPATH, so in any worktree it imports D:/neural_trade/src and passes on the main checkout's code (NT-047's notebook crash was hidden this way). CI does not run the slow suite, so nothing else catches it. Same root as NT-084 item (1).
@@ -1547,7 +1561,8 @@ changes).
 
 - **scope note (2026-09-30, re-QA of NT-087):** -inf, NaN and 1e30 bars reproduce it too (at base 268379d under custom_loss); the fix covers all of them.
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 02:02, the lead, D-088: one batch NT-126 + NT-135 + NT-089 + NT-090,
+  `implementer-maths`, branch `nt-126` from 562211e5; QA: `qa-deep`).
 - **priority / type / role:** P2 / bug / implementer
 - **area:** src/neural_trade/losses/functions.py (hyper_decoherence_coupling_loss: local_vol / log_vol via an unguarded tf.math.reduce_std, _z), tests/
 - **why:** NT-087 repair round 1 (2026-09-30): with a +inf bar in x_window the gradient of out.total into the variance heads is NaN under plain custom_loss, even with LAMBDA_HD 0; the term's forward value is zeroed by its tf.where guard, but the chain rule multiplies the zeroed upstream gradient by an internally NaN local Jacobian (0 x NaN). The train step zeroes and counts such steps (custom_model.py:478-486), so a step is skipped, not corrupted. D-026 stability gap; relevant to NT-036/NT-038.
@@ -1558,7 +1573,8 @@ changes).
 
 **pnl_utility: sigma floor 1e-6 makes flat windows a 2600x cost; config guard; test pins**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 02:02, the lead, D-088: one batch NT-126 + NT-135 + NT-089 + NT-090,
+  `implementer-maths`, branch `nt-126` from 562211e5; QA: `qa-deep`).
 - **priority / type / role:** P2 / bug / implementer
 - **area:** src/neural_trade/losses/functions.py (pnl_utility _one_horizon), src/neural_trade/core/config.py (validate), tests/test_pnl_utility.py
 - **why:** re-QA of NT-087 (2026-09-30): on Bitcoin_BTCUSDT.csv 0.017% of 60-bar windows are flat (sd 0) and 0.39% have c~ > 10; the floor sigma = max(sigma, 1e-6) makes c~ = 2600 there and the per-sample direction gradient ~80x typical (only GRAD_CLIP_NORM bounds it). Nothing refuses LOSS_NAME pnl_utility + realized_vol with WINDOW_NORMALIZER per_lag_standard (sigma silently wrong). realized_vol sanitising is inconsistent (a +-inf/NaN bar makes the term vanish; an overflowing sd hits the floor = maximum cost). The data test test_realized_vol_sigma_matches_raw_close_scale_on_the_bundled_csv never calls pnl_utility (passes on the buggy code).
@@ -1715,13 +1731,29 @@ changes).
 
 **Epoch selection on proper scores (EPOCH_SELECT_METRIC); waits for the owner (D-011)**
 
-- **status:** todo (2026-10-03): the owner allowed the switch (D-053). The default stays validation loss until a paired test. Not started.
-- **priority / type / role:** P1 / feature / implementer
-- **area:** src/neural_trade/training/callbacks.py (EarlyStopping / best-epoch restore), src/neural_trade/training/trainer.py, src/neural_trade/core/config.py, tests/
+- **status:** in-progress (2026-12-23 night, the lead; D-088). The A/B of criterion 3 becomes its own item when the switch
+  is merged. Was: todo (2026-10-03): the owner allowed the switch (D-053). The default stays validation loss until a
+  paired test.
+- **priority / type / role:** P1 / feature / implementer-maths (the training loop's selection rule, D-077); QA: qa-deep
+- **area:** src/neural_trade/training/callbacks.py (EarlyStopping / best-epoch restore), src/neural_trade/training/trainer.py, src/neural_trade/core/config.py, the readers of the served epoch (artifacts, run report, long run, session, scorer, sweep), tests/
 - **depends on:** the owner decision, given 2026-10-03 (D-053); NT-032
 - **why:** A_losses.md solvability: epoch-to-epoch swings of the combined val_loss (0.1-0.3) are 100-200x the whole achievable direction gain (about 1.4e-3 weighted), so the served epoch is blind to direction.
 - **acceptance:** (1) Not picked before the owner answers (STATUS question). (2) EPOCH_SELECT_METRIC: val_loss (default, golden run unchanged) or a pre-registered sum of proper scores (val direction BCE + val CRPS, each normalised by its epoch-1 value) (test: the restored epoch is the argmin of the chosen metric). (3) An A/B through NT-032 decides the default.
 - **source:** docs/research/2026-09-30-math-report/ (A_losses.md, B_model_indicators.md); presentations/4_math_report.html; D-045
+- **criteria as delegated (lead, 2026-12-23):**
+  1. `EPOCH_SELECT_METRIC: val_loss` (default) changes nothing: the wide golden record is bit-identical, and the config
+     identity of stored runs and scenarios is unchanged.
+  2. `EPOCH_SELECT_METRIC: proper_scores`: each epoch's score is `val_dir_loss / val_dir_loss(epoch 1) + val_crps_loss /
+     val_crps_loss(epoch 1)`, logged as `val_proper_scores`. The served epoch is its argmin on all three paths: the
+     stopper fires, the run reaches `EPOCHS`, the notebook's Stop ends it. EarlyStopping's patience and the model
+     checkpoint follow the same metric; `ReduceLROnPlateau` stays on `val_loss`. Tests where the two argmins differ.
+  3. `status.json`, `artifacts/meta.json` and the TrainResult name the metric and its value at the served epoch, and
+     `weights_val_loss` stays that epoch's validation loss.
+  4. Every reader that recomputes "the best epoch" from `val_loss` uses the recorded one, listed with file and line.
+  5. `Config.validate` refuses an unknown value and any setting under which a component is not the proper score or is not
+     computed (`DIRECTION_LOSS` other than bce, a zero direction or CRPS weight that skips the term); an unusable epoch-1
+     value fails loudly. A test per case.
+  6. No cost per training step (D-018): the score uses the logged epoch values only.
 - **note (lead, 2026-11-27, acc_recheck_v1):** evidence for selecting on direction: in 105 stored cells the best-epoch validation direction BCE is below ln 2 in only 16 / 29 / 19 cells (h0 / h1 / h2), and the served-epoch value in 9 / 19 / 14 (cpu_recheck/critic/epochs_out.txt).
 
 ### NT-104
@@ -2055,7 +2087,9 @@ changes).
 
 **vac_overflow: a reachable target and an autodiff gradient whose sign matches finite differences**
 
-- **status:** todo Note 2026-12-03 (NT-326 and its qa-deep): in the `training=False` forward that the census and NT-037's probe use, vac_overflow is exactly 0 (tanh^2 below E_max), so the probe cannot see it. In the `training=True` forward of `train_step` (vacuum noise on) it is live: value 0.063-0.073, gradient trunk 0.22-0.33, indicator 0.03-0.48 (`D:/Разобрать/nt/nt_qa/nt326/vac_overflow.py`). It is not a dead term.
+- **status:** in-progress (2026-12-23 02:02, the lead, D-088: one batch NT-126 + NT-135 + NT-089 + NT-090,
+  `implementer-maths`, branch `nt-126` from 562211e5; QA: `qa-deep`. Amended: the fix is a switch with today's default
+  (D-045, D-073), so criterion 4's golden change falls away; NT-006's SPEC names the switch on). Was: todo Note 2026-12-03 (NT-326 and its qa-deep): in the `training=False` forward that the census and NT-037's probe use, vac_overflow is exactly 0 (tanh^2 below E_max), so the probe cannot see it. In the `training=True` forward of `train_step` (vacuum noise on) it is live: value 0.063-0.073, gradient trunk 0.22-0.33, indicator 0.03-0.48 (`D:/Разобрать/nt/nt_qa/nt326/vac_overflow.py`). It is not a dead term.
 - **priority / type / role:** P1 / bug / implementer
 - **area:** src/neural_trade/losses/functions.py, models/layers/vacuum_saturation_noise.py, models/gru_attention.py, tests/
 - **depends on:** none
@@ -2067,7 +2101,7 @@ changes).
 
 **DM cells of the report: a HAC bandwidth that holds up under persistent volatility regimes**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 01:24): `implementer-maths` (Opus 5.5 max; statistics, D-077) on `nt-127` from 88bf4ddc, worktree `D:/Разобрать/nt/nt_127`; QA: `qa-deep`. Was: todo
 - **priority / type / role:** P1 / bug / implementer
 - **area:** src/neural_trade/metrics/statistics.py, evaluation/report.py, visualization/analytics_tables.py, tests/test_eval_metrics.py, tests/test_statistics_module.py
 - **depends on:** none
@@ -2103,7 +2137,7 @@ changes).
 
 **Pin the served numbers: calibration pipeline, extended-trend features, purge gap for window_step > 1**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 02:27, D-088: in NT-193's batch, `nt-193`).
 - **priority / type / role:** P2 / test-gap / implementer
 - **area:** tests/test_calibration.py, tests/test_data_processor.py, tests/ (purge-gap property)
 - **depends on:** none
@@ -2127,7 +2161,8 @@ changes).
 
 **check_coverage fails on a missing gated package and gates every package**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 02:00, the lead, D-088: one CI batch NT-055 + NT-056 + NT-132 + NT-375 with
+  NT-348 (1) and the open half of NT-374's criterion 3, `implementer`, branch `nt-055` from d4eb3748; QA: `qa`).
 - **priority / type / role:** P2 / infra / implementer
 - **area:** scripts/check_coverage.py, tests/, tests/test_predictor_round_trip.py
 - **depends on:** none
@@ -2163,7 +2198,9 @@ changes).
 
 **The HD term ranks sigma by realised volatility, not by the window's price-level spread**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 02:02, the lead, D-088: one batch NT-126 + NT-135 + NT-089 + NT-090,
+  `implementer-maths`, branch `nt-126` from 562211e5; QA: `qa-deep`. Amended: the fix is a switch with today's default
+  (D-045, D-073), so criterion 4's golden change falls away; NT-006's SPEC names the switch on).
 - **priority / type / role:** P2 / bug / implementer
 - **area:** src/neural_trade/losses/functions.py (hyper_decoherence_coupling_loss), tests/test_physics_terms_bounded.py
 - **depends on:** none (lands before NT-006)
@@ -2175,7 +2212,8 @@ changes).
 
 **Indicator families declare their output range; channels on a 0-100 scale stop entering the GRU unscaled**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 02:02, the lead, D-088: one batch NT-392 + NT-394 + NT-136, `implementer-maths`,
+  branch `nt-392` from 562211e5; every change a switch with today's default; QA: `qa-deep`).
 - **priority / type / role:** P2 / bug / implementer
 - **area:** src/neural_trade/indicators/base.py (ChannelSpec), indicators/families.py, indicators/families_ohlcv.py, tests/
 - **depends on:** none
@@ -2211,7 +2249,8 @@ changes).
 
 **The variance figure crashes when a conformal interval covers every sample**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 01:52, D-088): `implementer` on `nt-139` from 8a447157,
+  with NT-213.
 - **priority / type / role:** P2 / bug / implementer
 - **area:** src/neural_trade/visualization/analytics_variance.py, tests/test_viz_variance.py
 - **depends on:** none
@@ -2559,7 +2598,7 @@ changes).
 
 **Leaderboard: superseded cells and duplicate (fold, seed) pairs**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 01:27): one batch of three leaderboard items (NT-168, NT-171, NT-364), `implementer` (Opus 5.5 medium) on `nt-168` from ed9cf439, worktree `D:/Разобрать/nt/nt_168`; QA: `qa`. Was: todo
 - **priority / type / role:** P2 / feature / implementer
 - **area:** src/neural_trade/experiments/leaderboard.py, the run index (experiments/store.py), tests/
 - **depends on:** NT-031
@@ -2571,12 +2610,21 @@ changes).
 
 **A suite lock: no two full pytest suites at once, enforced instead of checked by eye**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 02:28, D-088: `implementer` on `nt-169` with NT-428 and NT-439).
 - **priority / type / role:** P3 / infra / implementer
 - **area:** tests/conftest.py (or a pytest plugin in tests/), docs/RUNBOOK.md, .claude/agents/*.md (the lead edits these)
 - **depends on:** none
 - **why:** D-048 forbids two full suites at once. On 2026-10-06 agents ran overlapping fast suites at least three times (NT-122's implementer, NT-031's QA, NT-048's implementer) because the `wmic ... | grep` check returned empty or was chained past; timings were contaminated (NT-075's noise came partly from the same load).
 - **acceptance:** (1) A full-suite run (`-n` with no file arguments, or `-m "not slow"`/`-m slow`) takes an OS file lock under D:/nt/ (path configurable) and waits, printing who holds it; targeted runs do not take it (test with two subprocesses). (2) RUNBOOK and the agent files point to it. (3) Fast suite, ruff.
+- **lead's amendment (2026-12-23), before the work starts:** one tool with NT-428, after two memory incidents of the night
+  (commit 90 and 94.7 GB; C: at 0.6 GB at 02:14). The scratch gate of that night is the model. It must:
+  - refuse a start on the commit charge, on C: free space, and on the memory our own heavy Python processes hold;
+  - let one start through at a time and hold the next until the last one's memory is visible (several starts at once
+    caused the second incident);
+  - add what a GPU cell that has just started will still take;
+  - treat a lock whose process is gone as abandoned, and a failed check as "busy";
+  - keep its state in one place for every worktree of the repository, with no absolute path in the code.
+  The automatic lock in `tests/conftest.py` covers full suites only and never blocks CI (Linux) or a targeted run.
 - **source:** lead and QA, 2026-10-06
 
 ### NT-170
@@ -2595,7 +2643,7 @@ changes).
 
 **Leaderboard: read a recorded zero-cost rescore; stored-spec fallback independent of file mtime**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 01:27): one batch of three leaderboard items (NT-168, NT-171, NT-364), `implementer` (Opus 5.5 medium) on `nt-168` from ed9cf439, worktree `D:/Разобрать/nt/nt_168`; QA: `qa`. Was: todo
 - **priority / type / role:** P2 / feature / implementer
 - **area:** src/neural_trade/experiments/leaderboard.py, tests/
 - **depends on:** NT-031, NT-168
@@ -2680,7 +2728,9 @@ changes).
 
 **D-046 note: nested walk-forward training blocks and one seed make per-fold differences correlated; future SPECs state it**
 
-- **status:** todo
+- **status:** done (2026-12-23, the lead; docs, lead-verified, D-060): D-090, with the simulation in
+  `runs/impl_logs/nt-178/`; the comparator's docstring, RUNBOOK "Paired comparator" and OPERATING_MODEL "What the folds
+  share" say it. The code part is NT-437.
 - **priority / type / role:** P3 / docs / lead
 - **area:** docs/DECISIONS.md (a new entry), OPERATING_MODEL if needed
 - **depends on:** none
@@ -2860,12 +2910,20 @@ changes).
 
 **The purge gap ignores past-delta lags that reach beyond LOOKBACK (D-034's W must be the longest lag, not LOOKBACK)**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 02:27, D-088: `implementer` on `nt-193` with NT-130).
 - **priority / type / role:** P2 / bug / implementer
 - **area:** src/neural_trade/data/splits.py, data/plan.py (the gap), core/config.py (validate), tests/test_purge_rule.py or tests/test_data_processor.py
 - **depends on:** NT-041
 - **why:** qa-deep on NT-041 (2026-10-07): the purge gap is `LOOKBACK + max(H)` bars (80 at the reference), but a past-delta feature with a lag >= LOOKBACK (SKIP_LAGS, EXTENDED_TREND periods >= LOOKBACK) reads bars before the window, so an input of a later block can read a training-label bar. D-034 defines the gap as max(2 max(H), W + max(H)) with W 'the longest finite window any consumer reads': W must be max(LOOKBACK, longest lag + 1). It predates NT-041 and is repeated in the `timed` layout. At the reference (lags below the window) nothing changes.
 - **acceptance:** (1) W = the longest window or lag any consumer reads (a function used by both the `tscv` and the `timed` layouts); (2) the gap grows only when a lag exceeds LOOKBACK, so every reference scenario is unchanged (golden 455/455; spec/settings/config hashes of all committed scenarios and their block timestamps unchanged: a test); (3) a test with EXTENDED_TREND_PERIODS 120 and LOOKBACK 60: no later-block input bar reads a training-label bar (the purge-rule test pattern of NT-066/D-034), failing before the change; (4) `Config.validate` refuses a gap smaller than W + max(H). (5) Fast suite, ruff.
+- **lead's amendment (2026-12-23), before the work starts:**
+  - W = max(LOOKBACK, max(EXTENDED_TREND_PERIODS) + 1), the reach `data/windowing.py` already uses for holes. The skip's
+    lags are read inside the window, so they never exceed it.
+  - The volatility context (`VARIANCE_CONTEXT`, trailing windows up to 1,440 bars) stays outside W. By D-034 it is a state
+    that reads its past as it does live: no later label reaches a gradient, an epoch choice or a calibrator through it.
+    Counting it would move every block of the default setup. The function's docstring says so.
+  - No config field sets the gap today. If that is still so, the guard of point 4 sits where the gap is computed.
+  - Done in one batch with NT-130, whose point 4 is the property test of the same rule.
 - **source:** qa-deep on NT-041 (2026-10-07)
 
 ### NT-194
@@ -3016,7 +3074,8 @@ changes).
 
 **A passing probe re-run still blames a loss term for the first run's FAIL**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 02:00, the lead, D-088: one batch NT-209 + NT-206 + NT-208 + point (5) of
+  NT-207, `implementer`, branch `nt-209` from d4eb3748; QA: `qa`).
 - **priority / type / role:** P2 / bug / implementer
 - **area:** src/neural_trade/experiments/stability.py (~1157, `_attribute`), tests/test_stability_harness.py, docs/RUNBOOK.md
 - **depends on:** NT-191 (done)
@@ -3040,7 +3099,8 @@ changes).
 
 **Write each stability verdict as its cell finishes (verdicts.json and the REPORT only after all cells today)**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 02:00, the lead, D-088: one batch NT-209 + NT-206 + NT-208 + point (5) of
+  NT-207, `implementer`, branch `nt-209` from d4eb3748; QA: `qa`).
 - **priority / type / role:** P3 / polish / implementer
 - **area:** src/neural_trade/experiments/stability.py (~981, ~1117), docs/RUNBOOK.md, tests/test_stability_harness.py
 - **depends on:** NT-191 (done)
@@ -3052,7 +3112,8 @@ changes).
 
 **The stability harness takes no dataset spec: window, horizons and bar size of a new setup cannot be run through it**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 02:00, the lead, D-088: one batch NT-209 + NT-206 + NT-208 + point (5) of
+  NT-207, `implementer`, branch `nt-209` from d4eb3748; QA: `qa`).
 - **priority / type / role:** P2 / feature / implementer
 - **area:** src/neural_trade/experiments/stability.py, cli.py (stability), tests/
 - **depends on:** NT-041 (done), NT-191 (done)
@@ -3100,7 +3161,8 @@ changes).
 
 **`model_analytics.variance_analytics` raises ZeroDivisionError on some configurations (also on the base commit)**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 01:52, D-088): `implementer` on `nt-139` from 8a447157,
+  with NT-139.
 - **priority / type / role:** P2 / bug / implementer
 - **area:** src/neural_trade/visualization/ or evaluation/ (find `variance_analytics`), tests/
 - **depends on:** -
@@ -4470,19 +4532,32 @@ changes).
 
 **Seed ensembles as a serving option**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 01:45, D-088): implementer-maths on `nt-315` from
+  e6b78185; QA by `qa-deep` follows.
 - **priority / type / role:** P2 / research / implementer then experimenter
 - **area:** `serving/`, the engine's scoring of a k-seed mean
 - **depends on:** NT-307 (measure again after the fix; an ensemble also averages the run-to-run noise away)
 - **why:** acc_recheck_v1 part S R3, on capacity_v1's folds (already used by a verdict, so descriptive): the logit-mean of 3 seeds raises h1 AUC by +0.016 [+0.006, +0.026] and h2 by +0.013 [+0.006, +0.020] over the mean single seed; CRPSS +0.004 to +0.005 at every horizon; still below logreg_lags at h0 and h1.
 - **acceptance:** an engine option that trains k seeds per cell and scores their mean; a pre-registered study on fresh folds; the cost (k x training) stated.
+- **criteria as delegated (lead, 2026-12-23; the implementer-maths part, QA qa-deep; the study is a separate launch):**
+  1. **An engine option** (for example `ensemble: true` in a scenario) scores, beside the k single-seed cells of a fold,
+     their ensemble: the mean of the P(up) logits, the mean of the deltas and the variance of the mixture (mean variance
+     plus the variance of the means). Calibration is fitted on the ensemble's own calibration block. A scenario without it
+     keeps its cells, hashes and run ids.
+  2. **No training for stored cells:** the ensemble is computed from the cells' stored predictions, so finished
+     scenarios can be scored on the CPU. On capacity_v1 its h1 AUC gain over the mean single seed equals
+     REPORT_seeds.txt's +0.016 within 0.001 (the same logit mean), or the difference is explained.
+  3. **The store and the readers know it:** an ensemble row names its member runs and k; the leaderboard, the comparator
+     and the rescore never mix it with single-seed cells (tests); a missing or non-finite member is refused by name.
+  4. **Serving:** a bundle that names k member bundles predicts their ensemble with the same function, equal to the
+     engine's numbers on the same bars (test). The cost (k trainings, k forward passes) is stated in RUNBOOK.
 - **source:** acc_recheck_v1 (2026-11-27), REPORT_seeds.txt.
 
 ### NT-317
 
 **TRUNK_INPUT_NORM: a leak test for the screen path**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 02:31, D-088: in NT-376's batch, `nt-376`).
 - **priority / type / role:** P3 / test / implementer
 - **area:** `tests/test_trunk_input_norm.py`, `experiments/screen.py` (`_fit_trunk_norm`)
 - **depends on:** NT-305
@@ -4506,7 +4581,9 @@ changes).
 
 **Adopt the HAR conformal scale (`CONFORMAL_SCALE: har`, branch nt-tactical-harscale) through QA and a paired study**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 02:03, D-088, D-089: criterion (1), the merge of `nt-tactical-harscale`, is part
+  of NT-438's branch `nt-438` (the second session's `implementer-maths`); QA by `qa-deep`, then the lead merges.
+  Criteria (2) and (3), the paired study and the default, stay open and need fresh folds (question B)).
 - **priority / type / role:** P2 / feature then research / lead (QA and merge of the tactical PR, D-033) then experimenter
 - **area:** branch `nt-tactical-harscale` (e84fea7, based on 6871e8e: `calibration/har_scale.py`, `conformal.py`, `pipeline.py`, `core/config.py`, `training/trainer.py`, `tests/test_har_scale.py`)
 - **depends on:** -
@@ -4518,12 +4595,29 @@ changes).
 
 **An unsigned target head: barrier-hit and big-move probabilities**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 01:45, D-088): implementer-maths on `nt-320` from
+  e6b78185, code without TensorFlow until a slot is free; QA by `qa-deep` follows.
 - **priority / type / role:** P2 / research / implementer then experimenter
 - **area:** a new head and loss term behind a switch (models, losses, evaluation), a CPU baseline first
 - **depends on:** NT-306 (the context inputs), NT-307
 - **why:** acc_recheck_v1 6.3: on Binance BTC/USDT the vol-normalised barrier hit P(|r_h| > k sigma sqrt(h)) is predictable at AUC 0.57-0.61 and big moves (> 20 bps) at 0.70-0.73 with a 4-feature HAR logistic, against a direction AUC of 0.527; the network's variance head ranks them worse than HAR. Unsigned targets serve sizing and risk (the owner's drawdown goal) where direction does not.
 - **acceptance:** (1) a CPU baseline record (HAR logistic, per horizon and k) in the evaluation report; (2) an opt-in head with a proper scoring rule (BCE) per horizon and k; (3) a pre-registered study under D-070: does the network head beat the HAR logistic out of sample (minimum effect fixed in the SPEC)?
+- **criteria as delegated (lead, 2026-12-23; the implementer-maths part, QA qa-deep; the study is a separate launch):**
+  1. **The switch is one list,** `UNSIGNED_TARGETS` (default empty: no head, no extra output, no report block, the wide
+     golden record bit-identical, stored identities unchanged). Its names are the events of
+     `runs/experiments/acc_recheck_v1/cpu_recheck/cpu-unsigned/unsigned.py`: `end_k1`, `end_k2` (the return after h bars
+     beyond k trailing sigmas), `path_k1`, `path_k2` (the high or low within h bars), `big20` (20 bps). Labels read the
+     future only for the label; sigma is the 60-return RMS ending at the decision bar.
+  2. **The baseline:** a HAR logistic per horizon and event on the seven variance-context features, fitted on the training
+     block. On three stored Binance folds its AUC equals `summary_unsigned.json`'s `har_lr` within 0.0005.
+  3. **The head starts at the baseline:** a linear skip on the same seven features, set to the logistic's coefficients,
+     plus a zero-initialised deep logit from the trunk (as D-073 did for direction). At initialisation its probabilities
+     equal the baseline's within 1e-5 (test). Its loss is BCE per horizon and event, weight `LAMBDA_UNSIGNED`.
+  4. **The new term is a full member of the loss:** weights calibration, preflight census, gradient probe, monitor
+     shares, masked-step handling; `-m stability` passes with the head on.
+  5. **Outputs:** stored predictions, `result.json` (`h*/unsigned/<event>/` AUC, BCE and Brier of the head, the baseline
+     and their difference), the report, the serving bundle and the Predictor carry the probabilities; old bundles load.
+  6. `Config.validate` refuses unknown events and a setup without the context features, naming the field.
 - **source:** acc_recheck_v1 (2026-11-28), cpu-unsigned; tactical T10/T12 (barrier hits H3).
 
 ### NT-321
@@ -5435,7 +5529,7 @@ changes).
 
 **`test_served_epoch` depends on an earlier test's seed state**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 02:31, D-088: in NT-376's batch, `nt-376`).
 - **priority / type / role:** P3 / test / implementer
 - **area:** `tests/test_served_epoch.py`
 - **why:** the NT-325 implementer and its qa-deep (2026-12-03). Run alone,
@@ -5625,7 +5719,7 @@ changes).
 
 **The probe-value test compares against a Windows fixture: compute the old probe in the test instead**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 02:31, D-088: in NT-376's batch, `nt-376`).
 - **priority / type / role:** P3 / test / implementer
 - **area:** `tests/test_probe_values_nt340.py`, `tests/fixtures/nt340_probe_values.json`
 - **why:** CI on 2026-12-03 (runs 46997067853 and 47007026795). The fixture was written on Windows by the old per-group
@@ -5641,7 +5735,20 @@ changes).
 
 **The hub's live defects found by its critique (recs 7 and 8, and the question ages)**
 
-- **status:** todo (waits for the owner's question H; the critique proposes these defect fixes to go first) NT-347 (9) is closed by NT-353 (2026-12-04).
+- **status:** done (2026-12-23 01:50, the lead; lead-verified, as the item asks): `check_page.py`
+  passes every check on the rebuilt page at 1440 and 390 px (`runs/impl_logs/nt-347/check_page.log`). It first failed
+  on a title the lead had just added, which was too long for a chart label; the title was shortened.
+  Earlier: in-progress (2026-12-23, the lead; the defects come first in both (a) and (b) of question H, and none is a
+  design choice). Where each point stands:
+  - **Done now:** (2) every module ARCH names exists, with a test; (4) the HAR row shows the interval,
+    -0.0124 [-0.0277, +0.0028]; (7) `sheet_sync.py` records the build a payload was made from, `verify` and
+    `mark-pushed` refuse another one, with a test.
+  - **Closed earlier:** (8) by NT-350's page and (9) by NT-353 (2026-12-04); (5) NT-350's page makes no promise about the
+    board; (1) its bands and chips went with the old page, and `check_page.py` checks the new one at 1440 and 390 px.
+  - **Also done now:** (3) the «тормозит» line is now in a tip, #e8ecf7 on rgb(10,16,38): 16:1 against the 4.5:1 it
+    needs; (6) the Stack Doc (revision 22) says «примерно на 0,02 AUC» and «Ноутбуки 00–10», and its HAR row carries the
+    same interval as the hub's.
+  - **Left for tonight's handoff:** the headless render of the rebuilt page (`check_page.py`), which closes the item.
 - **priority / type / role:** P2 / bug / lead (the hub is the lead's, D-075); QA: lead-verified with a headless render
 - **area:** `docs/hub/template.html`, `content.py`, `build.py`, `scripts/sheet_sync.py`, `README.md`; the shared Doc «Стек»
 - **why:** the hub critique of 2026-12-03 (`docs/research/2026-12-03-hub-critique/`, workflow wf_ea525545-5c7, page 9) found
@@ -5667,7 +5774,13 @@ changes).
 
 **CI's `unit` job takes 40-53 minutes, against about 18 in OPERATING_MODEL: the 30-minute clause trips on every push**
 
-- **status:** todo (filed 2026-12-03 by the lead)
+- **status:** in-progress (2026-12-23 01:54, the lead: NT-374's sharding met most of it).
+  - (2) is met: the five pushes after the sharding took 10.7-17.3 minutes (NT-374's entry), and the slowest shard of run
+    51162872025 on 41f9b4d9 took 17.5 minutes. (3) No test left the fast suite. (4) The local command did not change.
+  - (1) was not: the lists in `runs/impl_logs/nt-374/` are from local runs, and the workflow printed none. The lead added
+    `--durations=25` to the shards' command (e61a9d65). The item closes with the first green run that has it. CI's logs
+    need a GitHub sign-in this machine does not have, so the committed lists stay the local ones.
+  - Filed 2026-12-03 by the lead.
 - **priority / type / role:** P2 / test infrastructure / implementer; QA: `qa` (it changes what CI runs)
 - **area:** `.github/workflows/ci.yml`, `pytest.ini` / `pyproject.toml` markers, the slowest tests; OPERATING_MODEL "Test tiers"
 - **why:** the `unit` job ran 52.9 minutes on b8144e2c (run 47067420819, 08:32-09:25 UTC), and the 2311b06c run took about
@@ -6399,7 +6512,7 @@ changes).
 
 **The preflight's census key includes the monitor's fields, which change no census result**
 
-- **status:** todo (filed 2026-12-04 night by the lead, from NT-333's implementer report)
+- **status:** in-progress (2026-12-23 02:25, D-088: in NT-380's batch, `nt-380`). Was: todo (filed 2026-12-04 night by the lead, from NT-333's implementer report)
 - **priority / type / role:** P3 / bug / implementer; QA: lead-verified (D-060)
 - **area:** `src/neural_trade/training/preflight.py` (`census_key`, `_NO_KEY`), tests
 - **depends on:** NT-326 (the same file)
@@ -6414,7 +6527,7 @@ changes).
 
 **The leaderboard's alarms column names the thresholds file that watched each cell**
 
-- **status:** todo (filed 2026-12-04 night by the lead, from NT-333's implementer report)
+- **status:** in-progress (2026-12-23 01:27): one batch of three leaderboard items (NT-168, NT-171, NT-364), `implementer` (Opus 5.5 medium) on `nt-168` from ed9cf439, worktree `D:/Разобрать/nt/nt_168`; QA: `qa`. Was: todo (filed 2026-12-04 night by the lead, from NT-333's implementer report)
 - **priority / type / role:** P3 / feature / implementer
 - **area:** the leaderboard (`experiments/leaderboard.py` or where the "training alarms" column is built), tests
 - **depends on:** NT-333 (the `thresholds` field in `monitor.json`)
@@ -6469,7 +6582,7 @@ changes).
 
 **MONITOR_THRESHOLDS follow-ups from NT-333's QA (P3)**
 
-- **status:** todo (filed 2026-12-04 night by the lead, from qa-deep on NT-333's implementer part)
+- **status:** in-progress (2026-12-23 02:25, D-088: in NT-382's batch, `nt-382`). Was: todo (filed 2026-12-04 night by the lead, from qa-deep on NT-333's implementer part)
 - **priority / type / role:** P3 / bug / implementer
 - **area:** `src/neural_trade/experiments/scenario.py` (`_IDENTITY_EXCLUDED`), `src/neural_trade/core/config.py`
   (`_validate_monitor_thresholds`), `src/neural_trade/telemetry/run_view.py`, tests
@@ -6549,7 +6662,7 @@ changes).
 
 **The indicator layer turns 1e-6 input noise into jumps of about 100 on two channels**
 
-- **status:** in-progress (2026-12-04 18:05; stopped at 18:50 for the machine-memory incident; resumed 2026-12-05
+- **status:** done (2026-12-05: qa-deep's re-QA PASS on 02f61ea2 after one repair round; merged 27121459; CI green on 4d604034, run 47481572602; this line was left at in-progress until 2026-12-23). Was: in-progress (2026-12-04 18:05; stopped at 18:50 for the machine-memory incident; resumed 2026-12-05
   05:30): `implementer-maths` (Opus max) on `nt-369` from 172602de. Filed 2026-12-04 night by the lead, from qa-deep on
   NT-107.
   - **Implemented, criteria 1 and 2** (`implementer-maths`, Opus max; the resumed run 590k tokens, 52 tool calls, about
@@ -6847,7 +6960,8 @@ changes).
 
 **The shard table's refresh tool lives in a run folder and does not write the workflow's format; the coverage job does not count its data files**
 
-- **status:** todo (filed 2026-12-04 by the lead, from QA of NT-374; lead-verified when done, D-060)
+- **status:** in-progress (2026-12-23 02:00, the lead, D-088: one CI batch NT-055 + NT-056 + NT-132 + NT-375 with
+  NT-348 (1) and the open half of NT-374's criterion 3, `implementer`, branch `nt-055` from d4eb3748; QA: `qa`). Was: todo (filed 2026-12-04 by the lead, from QA of NT-374; lead-verified when done, D-060)
 - **priority / type / role:** P3 / polish / implementer
 - **area:** `runs/impl_logs/nt-374/shard_plan.py` (copied to `scripts/`), `.github/workflows/ci.yml` (the `coverage` job),
   `docs/RUNBOOK.md` "CI", a test
@@ -6868,7 +6982,8 @@ changes).
 
 **Some tests use TF random ops before any seed and pass only after another test has seeded their worker**
 
-- **status:** todo (filed 2026-12-04 by the lead, from NT-374)
+- **status:** in-progress (2026-12-23 02:31, D-088: `implementer` on `nt-376` with NT-339, NT-346, NT-379 and NT-317,
+  the tests batch). Was: todo (filed 2026-12-04 by the lead, from NT-374)
 - **priority / type / role:** P2 / bug / implementer; QA: `qa`
 - **area:** the test files with such calls; possibly `tests/conftest.py`
 - **why:**
@@ -6936,7 +7051,7 @@ changes).
 
 **CI's per-push suite never makes a mask counter fire: the golden record has every `masked_*` at 0**
 
-- **status:** todo (filed 2026-12-04 by the lead, from qa-deep on NT-355)
+- **status:** in-progress (2026-12-23 02:31, D-088: in NT-376's batch, `nt-376`). Was: todo (filed 2026-12-04 by the lead, from qa-deep on NT-355)
 - **priority / type / role:** P3 / test / implementer
 - **area:** tests (a fast test through the real `train_step`)
 - **why:** qa-deep on NT-355 (`D:/Разобрать/nt/nt_qa/nt355/`). Every `masked_*` key is 0 in `golden_nt312.npz`, so the
@@ -6952,7 +7067,8 @@ changes).
 
 **GRAD_CLIP_NORM is swept but is not a census knob: a dead clip would go unreported**
 
-- **status:** todo (filed 2026-12-04 by the lead, from qa-deep on NT-338)
+- **status:** in-progress (2026-12-23 02:25, D-088: `implementer-maths` on `nt-380` with NT-386, NT-363 and NT-402,
+  the preflight batch). Was: todo (filed 2026-12-04 by the lead, from qa-deep on NT-338)
 - **priority / type / role:** P2 / bug / implementer-maths (the preflight census and the training step, D-077); QA:
   qa-deep
 - **area:** `src/neural_trade/training/preflight.py` (the census), `core/config.py` (the knob's declaration), tests
@@ -6967,6 +7083,8 @@ changes).
   3. The cold census cost stays within NT-325's 30 s, measured.
   4. A second test where a reference-scale knob shows its effect only at the gradient stage, so that stage's coverage
      does not rest on one test (re-QA of NT-338: two of its mutations were caught only by the corner test).
+- **lead's note (2026-12-23):** done in one batch with NT-386, NT-363 and NT-402 (the same file). The census cost is
+  measured against the base on the same machine, interleaved, because the machine is loaded tonight.
 - **source:** qa-deep on NT-338 (2026-12-04).
 
 ### NT-381
@@ -6993,7 +7111,8 @@ changes).
 
 **The overfitting detectors judge the early-stopping patience epochs, whose weights are never served**
 
-- **status:** todo (filed 2026-12-04 by the lead, from NT-370)
+- **status:** in-progress (2026-12-23 02:25, D-088: `implementer-maths` on `nt-382` with NT-391, NT-431, NT-429,
+  NT-366 and NT-383, the monitor batch). Was: todo (filed 2026-12-04 by the lead, from NT-370)
 - **priority / type / role:** P2 / bug / implementer-maths (detector maths, D-077); QA: qa-deep
 - **area:** `src/neural_trade/training/monitor.py` (`gap_growth`, `val_far_below_baseline`), a new frozen thresholds
   file (D-064), `scripts/calibrate_monitor.py`, tests
@@ -7008,13 +7127,25 @@ changes).
      calibration states before any run.
   2. A new frozen file calibrated by R_W; on held-out cells no calibration used, both detectors are within budget on
      both layouts, and NT-357's full-block overfit still fires.
+- **lead's amendment (2026-12-23), before the work starts:**
+  - **The statistic is a parameter of the thresholds file,** so v1 to v6 keep today's behaviour exactly (a test on stored
+    cells). The lead's proposal: the epochs up to the best one are judged; the next `grace_epochs` epochs (the patience)
+    are not; an epoch further than that from the best one is judged again. Such late epochs exist only when early
+    stopping is off, which is NT-357's overfit. The implementer may choose another statistic with evidence.
+  - "The best epoch" is the one the run would serve: by `val_loss` today, by the run's own selection metric once NT-103
+    is merged.
+  - **The order (D-064):** a SPEC committed alone, with the statistic, the cells it calibrates on and the held-out cells;
+    then the thresholds file alone; then the held-out evaluation. NT-370's 21 held-out cells showed where the alarms
+    fall, so they are development data now.
+  - When too few stored cells are left that no calibration and no design choice used, the item stops after the SPEC and
+    names the GPU cells it needs. The file stays opt-in; the default is a later decision (D-083).
 - **source:** NT-370 (2026-12-04).
 
 ### NT-383
 
 **`scripts/calibrate_monitor.py` has only v1's in-sample rule, which overstates its own rate out of sample**
 
-- **status:** todo (filed 2026-12-04 by the lead, from NT-370)
+- **status:** in-progress (2026-12-23 02:25, D-088: in NT-382's batch, `nt-382`). Was: todo (filed 2026-12-04 by the lead, from NT-370)
 - **priority / type / role:** P3 / feature / implementer
 - **area:** `scripts/calibrate_monitor.py`, tests
 - **why:** NT-370's SPEC. v1's rule, at most floor(0.05 n) calibration runs beyond the threshold, has an expected
@@ -7097,7 +7228,7 @@ changes).
 
 **The census reads a loss weight of about 1e-6 as `no_effect`**
 
-- **status:** todo (filed 2026-12-04 by the lead, from NT-338's repair and its re-QA)
+- **status:** in-progress (2026-12-23 02:25, D-088: in NT-380's batch, `nt-380`). Was: todo (filed 2026-12-04 by the lead, from NT-338's repair and its re-QA)
 - **priority / type / role:** P3 / bug / implementer-maths (the preflight census, D-077); QA: qa-deep
 - **area:** `src/neural_trade/training/preflight.py` (the effect tolerance), tests
 - **why:** NT-338's repair (`runs/impl_logs/nt-338/tiny_weights.log`) and its re-QA (`D:/Разобрать/nt/nt_qa/nt338r/`).
@@ -7113,7 +7244,7 @@ changes).
 
 **The step-mean diagnostics `crps_h*` and `soft_ece_h*` are still NaN for an epoch with a masked step**
 
-- **status:** todo (filed 2026-12-04 by the lead, from the NT-385 implementer)
+- **status:** in-progress (2026-12-23 01:24): `implementer-maths` (Opus 5.5 max) on `nt-387` from 88bf4ddc, worktree `D:/Разобрать/nt/nt_387`. Was: todo (filed 2026-12-04 by the lead, from the NT-385 implementer)
 - **priority / type / role:** P2 / bug / implementer-maths (the training step's diagnostics, D-077); QA: qa-deep
 - **area:** `src/neural_trade/training/custom_model.py` (`_update_diagnostics`), tests
 - **depends on:** NT-385 (the same file and the same definition)
@@ -7238,7 +7369,7 @@ changes).
 
 **An epoch with every step masked gives the value-share detectors a misleading skip reason**
 
-- **status:** todo (filed 2026-12-05 by the lead, from qa-deep on NT-385; lead-verified when done, D-060)
+- **status:** in-progress (2026-12-23 02:25, D-088: in NT-382's batch, `nt-382`). Was: todo (filed 2026-12-05 by the lead, from qa-deep on NT-385; lead-verified when done, D-060)
 - **priority / type / role:** P3 / bug / implementer
 - **area:** `src/neural_trade/training/monitor.py` (around lines 375 and 388), tests
 - **why:** qa-deep on NT-385. When `total` was masked on every step of an epoch, every `contrib_*` is 0, and
@@ -7250,7 +7381,8 @@ changes).
 
 **The indicator EWMAs start at zero in every window: at bar 1 CCI is ±1/(0.015α) whatever the first move**
 
-- **status:** todo (filed 2026-12-05 by the lead, from the NT-369 implementer)
+- **status:** in-progress (2026-12-23 02:02, the lead, D-088: one batch NT-392 + NT-394 + NT-136, `implementer-maths`,
+  branch `nt-392` from 562211e5; every change a switch with today's default; QA: `qa-deep`). Was: todo (filed 2026-12-05 by the lead, from the NT-369 implementer)
 - **priority / type / role:** P2 / bug / implementer-maths (indicator maths, D-077); QA: qa-deep
 - **area:** `src/neural_trade/indicators/families.py`, `src/neural_trade/indicators/families_ohlcv.py`,
   `src/neural_trade/models/layers/learnable_indicators.py`, tests
@@ -7286,7 +7418,8 @@ changes).
 
 **MFI and VWAP divide zero by zero on zero-volume stretches**
 
-- **status:** todo (filed 2026-12-05 by the lead, from the NT-369 implementer)
+- **status:** in-progress (2026-12-23 02:02, the lead, D-088: one batch NT-392 + NT-394 + NT-136, `implementer-maths`,
+  branch `nt-392` from 562211e5; every change a switch with today's default; QA: `qa-deep`). Was: todo (filed 2026-12-05 by the lead, from the NT-369 implementer)
 - **priority / type / role:** P3 / bug / implementer-maths (indicator maths, D-077); QA: qa-deep
 - **area:** `src/neural_trade/indicators/families_ohlcv.py`, tests
 - **depends on:** NT-369 (the floor's pattern)
@@ -7470,7 +7603,7 @@ changes).
 
 **Preflight infrastructure follow-ups from NT-365's QA (P3)**
 
-- **status:** todo (filed 2026-12-05 by the lead, from `qa` on NT-365; lead-verified when done, D-060)
+- **status:** in-progress (2026-12-23 02:25, D-088: in NT-380's batch, `nt-380`). Was: todo (filed 2026-12-05 by the lead, from `qa` on NT-365; lead-verified when done, D-060)
 - **priority / type / role:** P3 / bug / implementer
 - **area:** `src/neural_trade/training/preflight.py` (`_run_jobs`, the census lock, `_lookup`), RUNBOOK, tests
 - **why and acceptance, per point:**
@@ -7489,7 +7622,8 @@ changes).
 
 **The discovered-indicators view draws ADX, DMI, MFI and OBV with the soft gates' sharpness in the wrong units**
 
-- **status:** todo (filed 2026-12-05 by the lead, from the NT-369 implementer)
+- **status:** in-progress (2026-12-23 02:02, the lead, D-088: one batch NT-403 + NT-058, `implementer-maths`, branch
+  `nt-403` from `nt-045` (bb9c7c63), so the notebooks change once; QA: `qa-deep`). Was: todo (filed 2026-12-05 by the lead, from the NT-369 implementer)
 - **priority / type / role:** P2 / bug / implementer-maths (indicator maths, D-077); QA: qa-deep (an owner-visible
   figure)
 - **area:** `src/neural_trade/visualization/discovered_indicators.py`, notebook 07 through `scripts/notebooks/build.py`
@@ -7634,7 +7768,8 @@ changes).
 
 **The hub's experiment cards: follow-ups from NT-389's QA (P3)**
 
-- **status:** todo (filed 2026-12-05 by the lead, from `qa` on NT-389; QA: `qa`, an owner-visible page)
+- **status:** todo, point 6 done (2026-12-23 01:50, the lead: `tests/test_hub_cards.py` reads the card list from the study
+  folders; 79 hub tests pass). (Filed 2026-12-05 by the lead, from `qa` on NT-389; QA: `qa`, an owner-visible page)
 - **priority / type / role:** P3 / polish / implementer
 - **area:** `docs/hub/cards.py`, `docs/hub/template.html`, `docs/presentation/text_budget.py`, tests
 - **why and acceptance, per point** (QA of NT-389, `D:/Разобрать/nt/nt_qa/nt389/`):
@@ -7658,7 +7793,7 @@ changes).
 
 **NT-369's bound wording: state the float32 term at a non-zero input level (P3)**
 
-- **status:** in-progress (2026-12-05, the lead: a doc and comment edit, OPERATING_MODEL "The lead may make small
+- **status:** done (2026-12-05, lead-verified; CI green on 80c41202, run 47485567829; this line was left at in-progress until 2026-12-23). Was: in-progress (2026-12-05, the lead: a doc and comment edit, OPERATING_MODEL "The lead may make small
   edits itself"). The float32 term now stands beside each bound in RUNBOOK ("Flat values", "The bound"), the "ratio
   floor" comment in `indicators/base.py` and the `_position_in_range` docstring. No behaviour change: both source
   files' ASTs, docstrings aside, equal HEAD's (the lead's check), and ruff is clean. Commit 8027e1e2; the lead's fast
@@ -7762,7 +7897,8 @@ changes).
 
 - **status:** done (2026-12-06: qa-deep PASS on 3e32e262; merged 0111806c, with the lead's errata in 9df0d59c; the
   lead's fast suite on 251409be: 4364 passed, 1 skipped, ruff clean; CI green on 251409be, run 47560464633). Its hub card
-  waits: `results.json` lacks the buy-and-hold rows that a card needs (STATUS "Next"). Was: (2026-12-06 about 00:22)
+  is in place since 2026-12-23 01:50 (the lead): `make_card.py` copies the two rows it shows from `results.json`, which already
+  held the buy-and-hold numbers inside each arm; no number was recomputed. Was: (2026-12-06 about 00:22)
   **qa-deep PASS on 3e32e262** on all 8 criteria (211k tokens, about 8 minutes; `D:/Разобрать/nt/nt_qa/nt408_qa_scratch/`).
   - QA recomputed every number from the run files: the d_L table, the guards, E_naive and E_cv, the power (0.0298 and
     0.0393 by the noncentral t), all 30 served epochs, the material line, and the GPU budget. It also re-verified the
@@ -7838,7 +7974,8 @@ changes).
 
 **The backtest's gross figures at a nonzero fee are not the zero-cost results: say so**
 
-- **status:** todo (filed 2026-12-05 by the lead, from nt107_nt395_s2's experimenter; QA: lead-verified unless a number
+- **status:** in-progress (2026-12-23 01:36, D-088, branch nt-016, with NT-016).
+  Earlier: todo (filed 2026-12-05 by the lead, from nt107_nt395_s2's experimenter; QA: lead-verified unless a number
   changes, D-060)
 - **priority / type / role:** P3 / polish / implementer
 - **area:** `src/neural_trade/strategy/backtest.py` and `src/neural_trade/strategy/performance.py` (docstrings of
@@ -8242,7 +8379,7 @@ changes).
 
 **`grad_share_low` on the default network measures how far the zero-initialised direction kernel has grown by step 50: judge it from a later probe, and widen v5's held-out set**
 
-- **status:** in-progress (2026-12-09 about 08:55): **measured; every pre-registered rule that ran passed** (`nt-421`,
+- **status:** done (2026-12-09: qa-deep PASS on 64640dfd; merged 54c66178; CI green on 0e8503ac, run 48233437484; this line was left at in-progress until 2026-12-23). Was: in-progress (2026-12-09 about 08:55): **measured; every pre-registered rule that ran passed** (`nt-421`,
   REPORT 64640dfd, generated by `report_text.py`; results 668a5a99). Addendum 8b2315f7 (alone, before the calibration);
   v6 frozen alone in 2bbd8084 (v5 plus `min_lr_sum: 0.125`; `binance_timed` low 0.01, high 0.5: the structural
   bounds bind on R_W's 0.04978 and 0.4738). Positive control: v6 fires only at epoch 4 (the gate opens at clock
@@ -8329,7 +8466,7 @@ changes).
 
 **Screen output checks: their GPU cost per trial, a probe forward pass that is not repeatable on the CPU, and the thresholds file's off switches (NT-358's QA)**
 
-- **status:** in-progress (2026-12-09 about 10:10): criteria 2-4 **merged** d168a04e (the merged src, tests and scripts equal QA's c0e7c262); criterion 1, the GPU measurement with `runs/impl_logs/nt-423/measure_output_checks.py`, is the experimenter's next. Was: in-progress (2026-12-09 about 07:55): **criteria 2-4 built** on `nt-423`, c0e7c262 (`implementer`, Opus 5.5
+- **status:** in-progress (2026-12-23 01:24): criterion 1, the GPU timing, runs now (`experimenter-maths`, with NT-434, worktree `nt_434`). Was: in-progress (2026-12-09 about 10:10): criteria 2-4 **merged** d168a04e (the merged src, tests and scripts equal QA's c0e7c262); criterion 1, the GPU measurement with `runs/impl_logs/nt-423/measure_output_checks.py`, is the experimenter's next. Was: in-progress (2026-12-09 about 07:55): **criteria 2-4 built** on `nt-423`, c0e7c262 (`implementer`, Opus 5.5
   medium, about 252k tokens, about 53 min). Criterion 2's cause: Grappler's arithmetic rewrite with inter-op threading
   (rewrite on: 4 of 4 runs differ; off, as the OHLCV default's screen trial runs: 0 of 5); the test keeps its exact
   comparison behind an asserted precondition. Criterion 3: the checks honour `MONITOR_MODE: off` and `enabled: false`;
@@ -8524,7 +8661,7 @@ changes).
 
 **A GPU study's launch gate waits for any `pytest -n` run, targeted ones included: 83.5 of NT-417's 252 driver minutes idle**
 
-- **status:** todo (filed 2026-12-09 by the lead, from NT-417's experimenter report, finding 3)
+- **status:** in-progress (2026-12-23 02:28, D-088: in NT-169's batch, `nt-169`). Was: todo (filed 2026-12-09 by the lead, from NT-417's experimenter report, finding 3)
 - **priority / type / role:** P3 / feature / implementer; lead-verified
 - **area:** the study drivers' machine gate (NT-417's `nt417_machine.py` is the model), RUNBOOK "GPU rules"
 - **depends on:** nothing
@@ -8537,13 +8674,15 @@ changes).
      path argument) or above a stated worker count.
   2. RUNBOOK "GPU rules" says which test runs block a launch and why.
   3. Tests with stubbed process lists.
+- **lead's note (2026-12-23):** in one batch with NT-169 (the same tool; its amendment lists what the tool must do) and
+  NT-439.
 - **source:** NT-417's `driver_log.txt` and `cells_wall.tsv` (`nt-417`).
 
 ### NT-429
 
 **At the early-stopping epoch the output probe reads the restored best weights under the last epoch's label**
 
-- **status:** todo (filed 2026-12-09 by the lead, from NT-426's implementer, finding 1)
+- **status:** in-progress (2026-12-23 02:25, D-088: in NT-382's batch, `nt-382`). Was: todo (filed 2026-12-09 by the lead, from NT-426's implementer, finding 1)
 - **priority / type / role:** P3 / bug / implementer; lead-verified
 - **area:** `src/neural_trade/training/monitor.py` (callback order or the probe's epoch label), the trainer's callback list,
   RUNBOOK "Training monitor" (also: bullets for v4 and v5, finding 2)
@@ -8580,7 +8719,7 @@ changes).
 
 **`min_lr_sum` is validated at the first probed epoch, not when the thresholds file loads; `calibrate_monitor.py` cannot write it**
 
-- **status:** todo (filed 2026-12-09 by the lead, from qa-deep on NT-426)
+- **status:** in-progress (2026-12-23 02:25, D-088: in NT-382's batch, `nt-382`). Was: todo (filed 2026-12-09 by the lead, from qa-deep on NT-426)
 - **priority / type / role:** P3 / bug / implementer; lead-verified
 - **area:** `src/neural_trade/training/monitor.py` (`load_thresholds`, `_min_lr_sum`), `scripts/calibrate_monitor.py`, tests
 - **depends on:** NT-426
@@ -8633,7 +8772,7 @@ changes).
 
 **`example_6h`'s rule `max_clipped_share: 0.5` fails every trial of today's default network (clipped share 1.0)**
 
-- **status:** todo (filed 2026-12-09 by the lead, from NT-423's implementer, finding 1)
+- **status:** in-progress (2026-12-23 01:24): `experimenter-maths` (Opus 5.5 max) on `nt-434` from 88bf4ddc, worktree `D:/Разобрать/nt/nt_434`. Was: todo (filed 2026-12-09 by the lead, from NT-423's implementer, finding 1)
 - **priority / type / role:** P2 / bug / experimenter-maths (thresholds from run statistics, D-077); QA: qa-deep
 - **area:** `configs/screens/example_6h.yaml` (or wherever the screen spec lives), `GRAD_CLIP_NORM`, RUNBOOK "Screen mode"
 - **depends on:** nothing
@@ -8680,7 +8819,84 @@ changes).
   2. The script's docstring CPU smoke runs as written (`--max-seq 1500` leaves 1 usable fold and stops on FOLD_INDEX=-2).
 - **source:** `qa` on NT-423 (2026-12-09), backlog notes 1 and 2.
 
+### NT-437
+
+**The comparator prints the break-even correlation of a verdict; a scenario option gives each fold its own seeds (D-090)**
+
+- **status:** todo (filed 2026-12-23 by the lead, from NT-178 and D-090)
+- **priority / type / role:** P3 / feature / implementer-maths (statistics, D-077); QA: qa-deep
+- **area:** `src/neural_trade/experiments/comparator.py` (the result, its markdown), `experiments/scenario.py` (the
+  spec's seeds), RUNBOOK "Paired comparator", tests
+- **depends on:** nothing
+- **why:** D-090 asks every verdict's REPORT for the break-even correlation and every SPEC for what its folds share. Both
+  are hand work today, and the engine crosses `folds` with `seeds`, so a design of one seed per fold always reuses it.
+- **acceptance:**
+  1. The comparator's result carries, for the primary metric and each guard-rail judged by the paired t interval, the
+     break-even correlation against its threshold, and the markdown prints it; it equals
+     `runs/impl_logs/nt-178/fold_correlation.py` `break_even` on known numbers (test). No verdict changes (test).
+  2. When the compared runs record their training blocks, the result states the mean and maximum share of training bars
+     two judgement folds have in common, and the seeds the folds reuse (test on overlapping and on disjoint blocks).
+  3. A scenario spec option gives each fold its own seeds, the same for every arm (for example `seeds_by_fold`); a spec
+     without it keeps its cells, its hash and its run ids (test).
+- **source:** D-090 (2026-12-23).
+
 ## Done log
 
 Items closed at earlier milestone reviews: the remediation plan's phases 0, A (M1, M2, M4), B and C, and
 the notebook review rounds (see [STATUS.md](STATUS.md) and `git log`).
+
+### NT-438
+
+**`VARIANCE_CALIBRATION: none | scale | har`: the served variance rescaled on the calibration block, or taken from HAR**
+
+- **status:** in-progress (2026-12-23 01:42, D-089): offered to the second session, which asked for it, together with
+  NT-319 (1): both change `calibration/pipeline.py` and both need a HAR sigma per bar. Its implementer-maths works on
+  branch `nt-438`; the lead has it verified by `qa-deep` and merges it.
+- **priority / type / role:** P2 / feature (maths) / implementer-maths, then qa-deep; the study that could change a
+  default is a separate launch
+- **area:** `calibration/pipeline.py`, `calibration/conformal.py`, `evaluation/baselines.py` (the HAR reference),
+  `core/config.py`, `training/trainer.py`, the serving bundle and `Predictor`, tests; for NT-319 (1) the branch
+  `origin/nt-tactical-harscale`
+- **depends on:** NT-309 (done)
+- **why:** `runs/experiments/har_anchor_s1/encompass.json` (stage 1, stored cells of today's default network, branch
+  `nt-hyp-night`). One constant per horizon, fitted on the calibration block by CRPS, raises h1 CRPSS by +0.0077
+  [-0.0000, +0.0154] on 9 dev folds of set A and by +0.0088 [+0.0042, +0.0135] on 5 folds of set B'. HAR is ahead of the
+  raw head by 0.0170 and 0.0136 there, and still ahead of the rescaled head by 0.0093 and 0.0048. The head's own log
+  variance adds -0.0001 and +0.0007 to HAR: about half the gap is scale, and the head carries almost nothing HAR lacks.
+- **acceptance:**
+  1. **The switch.** `none` is the default: the wide golden record is bit-identical, stored identities are unchanged,
+     old bundles load. `Config.validate` refuses an unknown value and names the field.
+  2. **`scale`:** one constant per horizon, fitted on the calibration block only, by the report's CRPS. On the stored
+     cells its mean h1 CRPSS gain equals `encompass.json` within 0.0005 on both sets, or the difference is explained
+     (for example the mean the CRPS is taken around).
+  3. **`har`:** the served variance is the report's HAR reference (`evaluation/baselines.py`). One implementation serves
+     the report, the pipeline and NT-319's interval scale; on the same bars it equals the report's `har` forecast.
+  4. **Every reader sees one number:** the report, the stored predictions, the strategies that read the variance, the
+     interval scale, the bundle and `Predictor`. Served equals offline on the same bars (test). A history too short for
+     HAR is refused by name, with no silent fallback.
+  5. **NT-319 (1)** in the same branch: `CONFORMAL_SCALE: har` for any number of horizons, the default unchanged, a
+     training span too short for the regression refused, `tests/test_har_scale.py` carried over.
+  6. No default changes here. Adoption needs a pre-registered study on folds no choice used (D-025, D-070, D-090).
+- **source:** the second session of 2026-12-23 (D-089), har_anchor_s1; numbers read from its result file by the lead.
+
+### NT-439
+
+**One watcher of GitHub Actions for every agent, and a local wait for a commit's result (D-091)**
+
+- **status:** in-progress (2026-12-23 02:28, D-088: in NT-169's batch, `nt-169`).
+- **priority / type / role:** P3 / infra / implementer; QA: `qa`, one call with NT-169 and NT-428
+- **area:** a new script under `scripts/`, RUNBOOK "CI", tests with stubbed HTTP answers
+- **depends on:** nothing
+- **why:** the unauthenticated API allows 60 requests an hour for the whole machine (RUNBOOK "Rate limit"), and every
+  agent that waits for a run spends them. Since D-091 every work branch can ask for a run. In the night of 2026-12-23 a
+  scratch watcher served 16 agents with one request every 3 minutes.
+- **acceptance:**
+  1. A `run` command polls the run list at most every 3 minutes and writes local files: the run list, and for each
+     finished run its jobs with their minutes and the annotations of the failed ones. It keeps a reserve of requests, slows
+     down near the limit, survives network errors, stops at a given time, and refuses to start beside a live watcher.
+  2. A `wait <sha>` command reads only those files. It tells apart green, red (with the failing tests' names), cancelled,
+     skipped (no `[ci]` marker) and unknown, by exit code and by text.
+  3. The requests carry no name, address or token: a generic user agent only.
+  4. Tests with stubbed answers cover each outcome of point 2, a rate-limit answer and a network error.
+  5. RUNBOOK "CI" uses it for "check the branch head" and for waiting.
+- **source:** the night of 2026-12-23 (D-091); the scratch versions `ciwatch.py` and `ci_result.py`.

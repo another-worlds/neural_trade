@@ -14,6 +14,12 @@ well past 5% (measured: 0.069 / 0.146 / 0.314 at min_effect 0.01 / 0.005 / 0 for
 A verdict therefore averages each fold's paired differences over its seeds first, and runs the paired
 test over folds (``min_folds``, at least 5, never lower).
 
+D-090: the test over folds takes them as independent. Training blocks that overlap, or one seed used
+on every fold, correlate the per-fold differences, and the interval is then too narrow by
+``sqrt((1 + (n - 1) rho) / (1 - rho))`` for a common correlation rho. A SPEC states what its judgement
+folds share, and its REPORT gives the break-even correlation of the verdict (RUNBOOK "Paired
+comparator").
+
     from neural_trade.experiments.comparator import CompareSpec, compare
     spec = CompareSpec.from_yaml("configs/compares/learned_vs_frozen.yaml")
     result = compare(spec)
