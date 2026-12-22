@@ -13,8 +13,10 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[1]
 HUB = REPO / "docs" / "hub"
-STUDIES = ["nt417_overfit_s2", "nt107_nt395_s2", "nt398_hour_holds_s1", "nt388_big_moves_s1",
-           "vol_sizing_s1"]                                                                     # newest first
+# the committed cards, read from the study folders, newest first: a new card needs no edit here (NT-405, point 6)
+COMMITTED = {p.parent.name: json.loads(p.read_text(encoding="utf-8"))
+             for p in (REPO / "runs" / "experiments").glob("*/card.json")}
+STUDIES = sorted(COMMITTED, key=lambda s: -COMMITTED[s]["seq"])
 
 
 def _load(name, path):
@@ -52,10 +54,11 @@ def _write(root, card, study=None):
 
 # ---- the committed cards
 
-def test_the_committed_cards_newest_first(loaded):
-    assert [c["study"] for c in loaded] == STUDIES
-    assert [c["seq"] for c in loaded] == [6, 4, 3, 2, 1]                     # seq 5 is kept for NT-408's card
-    assert {c["verdict"] for c in loaded} == {"stopped", "lead"} and {c["stage"] for c in loaded} == {1, 2}
+def test_the_committed_cards_newest_first(cards, loaded):
+    assert len(STUDIES) >= 6 and [c["study"] for c in loaded] == STUDIES
+    seqs = [c["seq"] for c in loaded]
+    assert seqs == sorted(set(seqs), reverse=True)
+    assert {c["verdict"] for c in loaded} <= set(cards.VERDICTS) and {c["stage"] for c in loaded} <= {1, 2, 3, 4}
 
 
 def test_every_number_is_the_results_file_value_at_its_key_path(cards, loaded):
@@ -75,12 +78,22 @@ def test_every_number_is_the_results_file_value_at_its_key_path(cards, loaded):
 
 
 def test_headline_arms_are_the_ones_the_reports_name(loaded):
-    # vol_sizing_s1: the network's volatility targeting; NT-388: the best decided arm H-LONG; NT-398: MOM-4h (E +2.09);
-    # nt107_nt395_s2: window_sigma, the arm that passed on h1 CRPSS; nt417_overfit_s2: train90 (no arm passed)
-    assert {c["study"]: c["arm"]["name"] for c in loaded} == {
-        "vol_sizing_s1": "VT-net", "nt388_big_moves_s1": "H-LONG", "nt398_hour_holds_s1": "MOM-4h",
-        "nt107_nt395_s2": "window_sigma", "nt417_overfit_s2": "train90"}
-    assert {c["benchmark"]["name"] for c in loaded} == {"BH1", "BH_train90"}
+    # nt408_arm_lr_s2 writes its arms "window_sigma 5e-4" in the REPORT and "window_sigma@5e-4" in the results
+    for c in loaded:
+        report = (REPO / c["report"]).read_text(encoding="utf-8")
+        assert c["arm"]["name"].replace("@", " ") in report, (c["study"], c["arm"]["name"])
+        assert c["benchmark"]["name"].split("_")[0] in {"BH", "BH1"} and c["arm"]["name"] != c["benchmark"]["name"]
+
+
+def test_nt408_card_rows_are_the_studys_own_numbers():
+    """nt408's card reads card_results.json, a copy of two rows of results.json (make_card.py)."""
+    folder = REPO / "runs" / "experiments" / "nt408_arm_lr_s2"
+    full = json.loads((folder / "results.json").read_text(encoding="utf-8"))["material"]["window_sigma@5e-4"]
+    rows = json.loads((folder / "card_results.json").read_text(encoding="utf-8"))["arms"]
+    for who, prefix in (("window_sigma@5e-4", ""), ("BH1", "bh_")):
+        for key, row in rows[who].items():
+            stored = full[prefix + key]
+            assert [row.get("point", row.get("mean")), row["lo"], row["hi"]] == [stored[k] for k in ("mean", "lo", "hi")]
 
 
 def test_committed_cards_validate_and_hold_no_numbers(cards):

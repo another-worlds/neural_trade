@@ -226,11 +226,12 @@ The development loop must not wait on the whole suite. Use the cheapest tier tha
 | 1 | before a commit | `python scripts/test_changed.py --run`: tests that mention the changed modules (a wide change, such as core/config.py or conftest.py, says "run the whole fast suite") | under a minute |
 | 2 | before a push to `remediation/plan`, and QA's one suite | `pytest -m "not slow" -n 8` plus ruff, `-m stability` for loss/model/indicator code | about 3.5 minutes |
 | 3 | once per merge batch that touches training, serving or notebooks (D-059) | `pytest -m slow -n 8` | about 16 minutes |
-| CI | every push to `remediation/plan` or `master`, every pull request | lint, fast suite with coverage and gates, CLI smoke; not for docs-only, `runs/` or `*.md` pushes | about 18 minutes, off the machine |
+| CI | every push to `remediation/plan` or `master`, every pull request; a push to `nt-*` whose head commit's message contains `[ci]` (D-091) | lint, fast suite with coverage and gates, CLI smoke; not for docs-only, `runs/` or `*.md` pushes | about 18 minutes, off the machine |
 | nightly | daily | slow, data and notebook tests | off the machine |
 
 Working branches (`nt-*`) are not run by CI on push; the author's tier 2 covers them, and the merge push is
-checked. `test_changed.py` is a heuristic (names, imports, registry keys); when it selects nothing for a code
+checked. **On request (D-091):** a head commit whose message contains `[ci]` runs the whole fast suite on GitHub, and a
+green run replaces the author's local tier 2. Use it when other agents hold this machine's memory (RUNBOOK "CI"). `test_changed.py` is a heuristic (names, imports, registry keys); when it selects nothing for a code
 change, run tier 2. Never two full suites at the same time (D-048).
 
 ## Sweeps and pre-registered studies
@@ -270,6 +271,9 @@ live here only; RUNBOOK, the agent files and the backlog point here.
     judgement folds with one seed; the SPEC states the expected power from the measured seed noise
     (within-fold seed sd of h1 AUC 0.025 and fold sd 0.023 on capacity_v1's folds, acc_recheck_v1
     part S). Price-only baselines and CPU rescoring need no seeds.
+  - **What the folds share** (D-090): the SPEC states the training bars each pair of judgement folds has in common and
+    the seeds they reuse; the REPORT gives the break-even correlation beside the verdict. A design with one seed per fold
+    gives each fold its own seed, the same in both arms.
   - **Deterministic arms** (D-082): a verdict study sets `DETERMINISTIC_GRU: true` in every arm, so its cells
     reproduce bit for bit, and its SPEC states the mode's GPU cost from a quiet pilot. Screens and sweeps stay on
     the fast path.

@@ -123,6 +123,17 @@ of D-087):
 
 ## In progress / blocked
 
+- **The night of 2026-12-23 (D-088, D-089), written at 02:03; the handoff after 11:00 replaces this note.** Each item's
+  BACKLOG entry names its branch and base; worktrees are `D:/Разобрать/nt/nt_<id>`, evidence `runs/impl_logs/nt-<id>/`.
+  - Merged on `remediation/plan` so far: NT-178 (D-090), NT-347, NT-405 (6), NT-408's hub card.
+  - Branches in work: `nt-434` (NT-423 criterion 1, NT-434), `nt-387`, `nt-127`, `nt-168` (NT-168, NT-171, NT-364),
+    `nt-103`, `nt-016` (NT-016, NT-409), `nt-315`, `nt-320`, `nt-139` (NT-139, NT-213), `nt-209` (NT-206, NT-208,
+    NT-209), `nt-055` (NT-055, NT-056, NT-132, NT-375, NT-348 (1)), `nt-392` (NT-392, NT-394, NT-136), `nt-126`
+    (NT-126, NT-135, NT-089, NT-090). `nt-045` and, on top of it, `nt-403` (NT-403, NT-058) merge together after the
+    notebook routine (about 10:00: 01, 02, 03, 04, 07).
+  - The second session («Торговые сети и алгоритмы») has the GPU, `nt-hyp-night` and `nt-438` (NT-438 with NT-319 (1)).
+  - Temporary files of the night in `D:/Разобрать/nt/`: `gpu_cell.lock`, `gpu_cell.wait`, `suite_window.lock`,
+    `nt_scratch_1223/` (its `gate.py` is the memory gate). A lock whose process is gone is abandoned.
 - **NT-423** stays in progress for criterion 1: the experimenter's `measure_output_checks.py` on the GPU, a few minutes.
 - **v6 by name:** not registered; v2 stays the default (D-083). qa-deep notes that v6's high side has a thin margin
   (calibration max 0.4738, held-out H11 0.4645, against 0.5).

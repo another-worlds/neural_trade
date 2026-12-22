@@ -129,7 +129,8 @@ Set `PY=C:/Users/Step/miniforge3/envs/nt/python`, `PYTHONIOENCODING=utf-8`, and 
    <scratch>/hub_shots`: every check must pass. If the page's layout changed, look at the shots of every module at 1440
    and 390 px. Publish `docs/hub/out/hub.html` with the Artifact tool. In the session that published it, the same `file_path`
    keeps the link. In a new session, first `Artifact read` the hub's link, then publish with `url` set to it.
-5. **Sheet push.** `$PY docs/hub/scripts/sheet_sync.py payload` (or the payload `check` wrote), send it with `update`
+5. **Sheet push.** `$PY docs/hub/scripts/sheet_sync.py payload` (or the payload `check` wrote), then `sheet_sync.py verify`
+   right before sending: it refuses a payload made from another build than the present one (NT-347). Send it with `update`
    (`base` = the revision read), then `sheet_sync.py mark-pushed <the revision the update returned>`.
 6. **Stack doc.** When the architecture or a comparison changed, update the doc's section (Docs connector).
 7. **Commit** `docs/hub/` with the handoff (content, scripts, data, out).

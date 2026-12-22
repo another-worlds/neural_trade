@@ -2,6 +2,7 @@
 code, paths and ids through; a feature with a blocked item reads «стоит» in the Sheet's План rows; the «Новичку»
 command block quotes its shell and the console encoding from RUNBOOK. Pure functions only: no browser, no git."""
 import importlib.util
+import json
 from pathlib import Path
 
 import pytest
@@ -88,3 +89,43 @@ def test_newcomer_command_names_its_shell_and_the_console_encoding(build):
     assert nc["py"].startswith("PY=")
     tpl = (HUB / "template.html").read_text(encoding="utf-8")
     assert "nc.shell" in tpl and "nc.enc" in tpl
+
+
+def test_every_module_the_architecture_names_exists():
+    """NT-347 (2): the page once named the modules `heads` and `sweeps`, which do not exist."""
+    c = _load("hub_content_under_test", HUB / "content.py")
+    src = REPO / "src" / "neural_trade"
+    have = {p.stem for p in src.rglob("*.py")} | {p.name for p in src.rglob("*") if p.is_dir()}
+    named = [name for layer in c.ARCH for _, name in layer["parts"]]
+    assert named and [n for n in named if n not in have] == []
+
+
+def test_sheet_payload_made_before_the_final_build_is_refused(tmp_path, monkeypatch, capsys):
+    """NT-347 (7): a payload is sent only with the build it was made from; mark-pushed makes the same check."""
+    ss = _load("hub_sheet_sync_payload", HUB / "scripts" / "sheet_sync.py")
+    rows = {"rows": [{"section": "s", "feature": "f", "status": "готово", "version": "v1", "what": "w", "items": "NT-1"}],
+            "versions": [{"id": "v1", "name": "n", "when": "w", "text": "t"}], "upcoming": []}
+    build, hub = tmp_path / "plan_rows.json", tmp_path / "docs" / "hub"
+    (hub / "out").mkdir(parents=True)
+    build.write_text(json.dumps(rows), encoding="utf-8")
+    for name, path in {"BUILD": build, "HUB": hub, "PAYLOAD": hub / "out" / "p.json", "PAYLOAD_BUILD": hub / "out" / "p.build",
+                       "PUSHED": hub / "data" / "pushed.json"}.items():
+        monkeypatch.setattr(ss, name, path)
+    with pytest.raises(SystemExit) as e:        # no payload yet: its build is not recorded
+        ss.verify()
+    assert e.value.code == 2
+    ss.write_payload({"Функции": [], "Версии": [], "Впереди": []}, ss.build_tables())
+    ss.verify()
+    rows["rows"][0]["status"] = "в работе"      # the final build comes after the payload
+    build.write_text(json.dumps(rows), encoding="utf-8")
+    for call in (ss.verify, lambda: ss.mark_pushed(7)):
+        with pytest.raises(SystemExit) as e:
+            call()
+        assert e.value.code == 2
+    assert not ss.PUSHED.exists()
+    ss.write_payload({"Функции": [], "Версии": [], "Впереди": []}, ss.build_tables())
+    ss.mark_pushed(7)
+    assert json.loads(ss.PUSHED.read_text(encoding="utf-8"))["revision"] == 7
+    current = {n: [[ss.norm(x) for x in r] for r in t] for n, t in ss.build_tables().items()}
+    ss.write_payload(current, ss.build_tables())    # nothing to send: the older payload is gone
+    assert not ss.PAYLOAD.exists()

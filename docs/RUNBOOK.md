@@ -118,6 +118,20 @@ annotation (NT-001), readable at `curl -s https://api.github.com/repos/another-w
 (the job id from the jobs call above).
 Wait at most 30 minutes for a run (OPERATING_MODEL, definition of done).
 
+**CI on request for a work branch (D-091).** A push to `nt-*` starts a run whose jobs are all skipped, unless the
+message of the pushed head commit contains `[ci]`; then the same jobs run as on the integration branch, off this
+machine:
+
+```bash
+git fetch origin && git merge --no-edit origin/remediation/plan      # test what the merge will be
+git commit --allow-empty -m "NT-<id>: full suite on GitHub [ci]"      # or put [ci] into the last commit's message
+git push origin nt-<id>
+```
+
+Push once per finished state and wait for the result: a later push to the same branch cancels the run. The marker
+counts only in the head commit of the push. A push that changes nothing outside the workflow's `paths-ignore` list
+(for example only `runs/**`) starts no run at all, with or without the marker.
+
 **A push cancels the running run (trap, 2026-12-05).** The workflow has `concurrency: cancel-in-progress` per branch,
 and its `paths-ignore` covers `docs/*.md`, `runs/**` and `*.md` but not `docs/hub/**`. A push that changes only the
 hub's data (`content.py`, `data/model.json`, `out/hub.html`) therefore starts a new run and cancels the one still
@@ -585,6 +599,12 @@ independent pairs inflates the false-"beats" rate well past 5% (measured: 0.069-
 5 seeds, depending on the minimum effect). A comparison therefore needs `min_folds` (>= 5, never
 lower) distinct judgement folds with a usable pair; within each fold, its seeds' paired differences
 are averaged first, and the paired test runs over those fold means.
+
+**The test takes the folds as independent (D-090).** Overlapping training blocks, or one seed used on every fold,
+correlate the per-fold differences, and the interval is then too narrow: a nominal 95% interval over 5 folds covers 0.91
+at a common correlation of 0.1 and 0.81 at 0.3; over 15 folds, 0.79 and 0.56 (`runs/impl_logs/nt-178/`). A verdict's
+SPEC states what its folds share, and its REPORT gives the break-even correlation, which
+`runs/impl_logs/nt-178/fold_correlation.py` `break_even(mean, lower, effect, n)` computes.
 
 | Task | Command |
 |---|---|
