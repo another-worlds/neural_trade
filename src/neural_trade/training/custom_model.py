@@ -40,9 +40,9 @@ logger = logging.getLogger(__name__)
 #: ``0 * reg_loss`` and ``0.1 * inter_reg`` as they are; every other addend passes ``_finite_or_zero`` first). Read by
 #: ``CustomTrainModel._as_entered_total`` (NT-385).
 _CONTRIB_NO_OWN_GUARD = tuple(k in ('contrib_reg', 'contrib_inter_reg') for k in CONTRIB_KEYS)
-#: The loss terms whose step-mean diagnostics come off ``LossComponents`` from before their term's guard, with the weight
-#: that guard applies: ``custom_loss`` guards ``lambda * (the sum over the horizons)`` of each as a whole, not each
-#: horizon. Read by ``CustomTrainModel._as_guarded`` (NT-387).
+#: The loss terms whose step-mean diagnostics come off ``LossComponents`` from before their term's guard, with the
+#: weight that guard applies: ``custom_loss`` guards ``lambda * (the sum over the horizons)`` of each as a whole, not
+#: each horizon. Read by ``CustomTrainModel._as_guarded`` (NT-387).
 _GUARDED_AS_A_SUM = (('crps', 'lambda_crps'), ('soft_ece', 'lambda_soft_ece'))
 
 
@@ -736,8 +736,8 @@ class CustomTrainModel(models.Model):
     def _as_guarded(self, scalars):
         """One step's ``crps_*`` and ``soft_ece_*`` step-mean values as the objective used them (NT-387).
 
-        ``custom_loss`` guards each of these two terms as a whole: it tests ``lambda * (the sum over the horizons)``, and
-        where that is not finite the term enters ``total`` as 0 and ``masked_crps_loss`` (``masked_soft_ece_loss``)
+        ``custom_loss`` guards each of these two terms as a whole: it tests ``lambda * (the sum over the horizons)``,
+        and where that is not finite the term enters ``total`` as 0 and ``masked_crps_loss`` (``masked_soft_ece_loss``)
         counts the step. ``LossComponents`` carries the per-horizon values from before that guard, so read as they
         are, one masked step made the epoch's ``<term>_loss`` and ``<term>_h*`` means NaN. This applies the guard's own
         test to the same value (the same weight times the same left-to-right sum: ``_hsum`` is the objective's sum).

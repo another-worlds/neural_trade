@@ -206,7 +206,8 @@ def test_as_guarded_zeroes_a_term_where_its_guard_fired_and_is_the_identity_else
 
     def with_bad(term, h, bad):
         values = dict(base, **{f"{term}_{h}": np.float32(bad)})
-        values[f"{term}_loss"] = np.float32(np.float32(values[f"{term}_h0"] + values[f"{term}_h1"]) + values[f"{term}_h2"])
+        hs = [values[f"{term}_{k}"] for k in HORIZONS]
+        values[f"{term}_loss"] = np.float32(np.float32(hs[0] + hs[1]) + hs[2])
         return values
 
     for term, other in (("crps", "soft_ece"), ("soft_ece", "crps")):
