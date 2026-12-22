@@ -4495,6 +4495,18 @@ changes).
 - **depends on:** NT-307 (measure again after the fix; an ensemble also averages the run-to-run noise away)
 - **why:** acc_recheck_v1 part S R3, on capacity_v1's folds (already used by a verdict, so descriptive): the logit-mean of 3 seeds raises h1 AUC by +0.016 [+0.006, +0.026] and h2 by +0.013 [+0.006, +0.020] over the mean single seed; CRPSS +0.004 to +0.005 at every horizon; still below logreg_lags at h0 and h1.
 - **acceptance:** an engine option that trains k seeds per cell and scores their mean; a pre-registered study on fresh folds; the cost (k x training) stated.
+- **criteria as delegated (lead, 2026-12-23; the implementer-maths part, QA qa-deep; the study is a separate launch):**
+  1. **An engine option** (for example `ensemble: true` in a scenario) scores, beside the k single-seed cells of a fold,
+     their ensemble: the mean of the P(up) logits, the mean of the deltas and the variance of the mixture (mean variance
+     plus the variance of the means). Calibration is fitted on the ensemble's own calibration block. A scenario without it
+     keeps its cells, hashes and run ids.
+  2. **No training for stored cells:** the ensemble is computed from the cells' stored predictions, so finished
+     scenarios can be scored on the CPU. On capacity_v1 its h1 AUC gain over the mean single seed equals
+     REPORT_seeds.txt's +0.016 within 0.001 (the same logit mean), or the difference is explained.
+  3. **The store and the readers know it:** an ensemble row names its member runs and k; the leaderboard, the comparator
+     and the rescore never mix it with single-seed cells (tests); a missing or non-finite member is refused by name.
+  4. **Serving:** a bundle that names k member bundles predicts their ensemble with the same function, equal to the
+     engine's numbers on the same bars (test). The cost (k trainings, k forward passes) is stated in RUNBOOK.
 - **source:** acc_recheck_v1 (2026-11-27), REPORT_seeds.txt.
 
 ### NT-317
@@ -4543,6 +4555,22 @@ changes).
 - **depends on:** NT-306 (the context inputs), NT-307
 - **why:** acc_recheck_v1 6.3: on Binance BTC/USDT the vol-normalised barrier hit P(|r_h| > k sigma sqrt(h)) is predictable at AUC 0.57-0.61 and big moves (> 20 bps) at 0.70-0.73 with a 4-feature HAR logistic, against a direction AUC of 0.527; the network's variance head ranks them worse than HAR. Unsigned targets serve sizing and risk (the owner's drawdown goal) where direction does not.
 - **acceptance:** (1) a CPU baseline record (HAR logistic, per horizon and k) in the evaluation report; (2) an opt-in head with a proper scoring rule (BCE) per horizon and k; (3) a pre-registered study under D-070: does the network head beat the HAR logistic out of sample (minimum effect fixed in the SPEC)?
+- **criteria as delegated (lead, 2026-12-23; the implementer-maths part, QA qa-deep; the study is a separate launch):**
+  1. **The switch is one list,** `UNSIGNED_TARGETS` (default empty: no head, no extra output, no report block, the wide
+     golden record bit-identical, stored identities unchanged). Its names are the events of
+     `runs/experiments/acc_recheck_v1/cpu_recheck/cpu-unsigned/unsigned.py`: `end_k1`, `end_k2` (the return after h bars
+     beyond k trailing sigmas), `path_k1`, `path_k2` (the high or low within h bars), `big20` (20 bps). Labels read the
+     future only for the label; sigma is the 60-return RMS ending at the decision bar.
+  2. **The baseline:** a HAR logistic per horizon and event on the seven variance-context features, fitted on the training
+     block. On three stored Binance folds its AUC equals `summary_unsigned.json`'s `har_lr` within 0.0005.
+  3. **The head starts at the baseline:** a linear skip on the same seven features, set to the logistic's coefficients,
+     plus a zero-initialised deep logit from the trunk (as D-073 did for direction). At initialisation its probabilities
+     equal the baseline's within 1e-5 (test). Its loss is BCE per horizon and event, weight `LAMBDA_UNSIGNED`.
+  4. **The new term is a full member of the loss:** weights calibration, preflight census, gradient probe, monitor
+     shares, masked-step handling; `-m stability` passes with the head on.
+  5. **Outputs:** stored predictions, `result.json` (`h*/unsigned/<event>/` AUC, BCE and Brier of the head, the baseline
+     and their difference), the report, the serving bundle and the Predictor carry the probabilities; old bundles load.
+  6. `Config.validate` refuses unknown events and a setup without the context features, naming the field.
 - **source:** acc_recheck_v1 (2026-11-28), cpu-unsigned; tactical T10/T12 (barrier hits H3).
 
 ### NT-321
