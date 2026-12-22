@@ -106,7 +106,8 @@ def model_output_index(model) -> Optional[int]:
 def config_problems(config) -> List[str]:
     """Why ``config``'s ``UNSIGNED_TARGETS`` cannot be built, one message per problem, each naming the field (empty:
     fine). ``Config.validate`` refuses a configuration with any: a value that is not a list of names, an unknown or a
-    repeated event, and a head without the variance-context features its linear part reads (``VARIANCE_CONTEXT``)."""
+    repeated event, a head without the variance-context features its linear part reads (``VARIANCE_CONTEXT``), and,
+    with no head, a ``LOSS_WEIGHT_SCHEDULE`` or ``ABLATE_LAMBDAS`` that names its weight (nothing would read it)."""
     raw = getattr(config, "UNSIGNED_TARGETS", None)
     if raw is None:
         return []
@@ -124,6 +125,14 @@ def config_problems(config) -> List[str]:
         problems.append("UNSIGNED_TARGETS needs VARIANCE_CONTEXT on: the head's linear part is the HAR logistic on the "
                         "7 variance-context features of the decision bar, which only VARIANCE_CONTEXT puts into the "
                         f"window (got UNSIGNED_TARGETS={names} with VARIANCE_CONTEXT off)")
+    if not names:   # no head: its weight exists on no model, so a schedule or an ablation of it would do nothing
+        schedule = getattr(config, "LOSS_WEIGHT_SCHEDULE", None)
+        if isinstance(schedule, dict) and "lambda_unsigned" in schedule:
+            problems.append("LOSS_WEIGHT_SCHEDULE schedules lambda_unsigned, but UNSIGNED_TARGETS is empty: without the "
+                            "unsigned head nothing reads that weight")
+        if "LAMBDA_UNSIGNED" in list(getattr(config, "ABLATE_LAMBDAS", None) or []):
+            problems.append("ABLATE_LAMBDAS names LAMBDA_UNSIGNED, but UNSIGNED_TARGETS is empty: without the unsigned "
+                            "head nothing reads that weight")
     return problems
 
 

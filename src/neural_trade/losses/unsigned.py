@@ -35,7 +35,9 @@ from typing import Tuple
 import tensorflow as tf
 
 from neural_trade.core.horizons import horizon_keys, loss_components_type
-from neural_trade.losses.functions import _finite_or_zero, _sum_in_order
+# the module, not its names: the Losses registry imports this module while losses.functions is still loading
+from neural_trade.losses import functions as _functions
+from neural_trade.losses.registry import Losses
 
 #: the term's own fields after the objective's (``unsigned_components_type``)
 VALUE_FIELD = "unsigned_val"
@@ -70,17 +72,27 @@ def per_horizon_bce(labels, logits) -> list:
     return tf.unstack(per_h, num=int(logits.shape[1]))
 
 
+@Losses.register(name="unsigned_event_bce", tags=["classification", "unsigned", "proper"])
+def unsigned_event_bce(model, labels, logits):
+    """The term before its weight and its guards: ``u_h0 + ... + u_h{N-1}`` of the module docstring (the Losses
+    registry's component tier; ``model`` is that tier's first parameter and is not read). The training path adds the
+    weighted, guarded term through :func:`with_unsigned_term`."""
+    del model
+    return _functions._sum_in_order(per_horizon_bce(labels, logits))
+
+
 def with_unsigned_term(model, components, labels, logits):
     """The objective's ``components`` with the unsigned term added to ``total`` (module docstring), as
     :func:`unsigned_components_type`. ``model.lambda_unsigned`` is the weight; the guards count into ``model``'s mask
     counters."""
     n = int(logits.shape[1])
     keys = horizon_keys(n)
-    u_h = [_finite_or_zero(model, u, f"unsigned_{h}") for u, h in zip(per_horizon_bce(labels, logits), keys)]
-    term = tf.cast(model.lambda_unsigned, tf.float32) * _sum_in_order(u_h)
-    term = _finite_or_zero(model, term, "unsigned_loss")
-    total = _finite_or_zero(model, components.total + term, "unsigned_total")
+    u_h = [_functions._finite_or_zero(model, u, f"unsigned_{h}") for u, h in zip(per_horizon_bce(labels, logits), keys)]
+    term = tf.cast(model.lambda_unsigned, tf.float32) * _functions._sum_in_order(u_h)
+    term = _functions._finite_or_zero(model, term, "unsigned_loss")
+    total = _functions._finite_or_zero(model, components.total + term, "unsigned_total")
     return unsigned_components_type(n)(*components._replace(total=total), term, *u_h)
 
 
-__all__ = ["VALUE_FIELD", "mask_names", "per_horizon_bce", "unsigned_components_type", "with_unsigned_term"]
+__all__ = ["VALUE_FIELD", "mask_names", "per_horizon_bce", "unsigned_components_type", "unsigned_event_bce",
+           "with_unsigned_term"]
