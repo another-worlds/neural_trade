@@ -178,9 +178,13 @@ def test_a_second_launch_of_a_judged_case_and_seed_warns_and_lists_the_earlier_v
     first = st.run_harness(profile="tiny", csv=bars_csv, store=store, seeds=[0], case_ids=["control"],
                            trainer=HarnessFake({"control": "bigloss"}))
     assert first.repeats == {}
-    with caplog.at_level(logging.WARNING, logger="neural_trade.experiments.stability"):
-        second = st.run_harness(profile="tiny", csv=bars_csv, store=store, seeds=[0, 1], case_ids=["control"],
-                                trainer=HarnessFake())
+    st.logger.addHandler(caplog.handler)            # the package logger may not propagate to the root logger
+    try:
+        with caplog.at_level(logging.WARNING, logger="neural_trade.experiments.stability"):
+            second = st.run_harness(profile="tiny", csv=bars_csv, store=store, seeds=[0, 1], case_ids=["control"],
+                                    trainer=HarnessFake())
+    finally:
+        st.logger.removeHandler(caplog.handler)
     assert "already hold a verdict" in caplog.text
     (earlier,) = second.repeats["control:s0"]
     assert set(second.repeats) == {"control:s0"}                       # seed 1 is new

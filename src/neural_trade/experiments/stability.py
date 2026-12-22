@@ -191,7 +191,7 @@ def resolve_dataset_spec(given: Optional[Mapping[str, Any]]) -> Dict[str, Any]:
     from neural_trade.core.config import Config
     from neural_trade.core.dataset_spec import DatasetSpec, minutes_to_bars
 
-    g = {k: v for k, v in (given or {}).items() if k != "CSV_PATH"}
+    g = {DATASET_SPEC_ALIASES.get(str(k), str(k)): v for k, v in (given or {}).items() if k != "CSV_PATH"}
     if not g:
         return {}
     base = Config()
