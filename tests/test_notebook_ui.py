@@ -474,6 +474,8 @@ def test_backtest_tables_say_what_a_dash_and_an_infinity_stand_for(viz_frame, vi
     for name in ("buy_and_hold", "always_flat"):
         want = res.baselines[name]["gross_pnl"] / res.config.initial_equity
         assert plain.loc[name, "gross_return"] == pytest.approx(want), name
+    # NT-016: a baseline's run summary has the per-trade figures too (buy-and-hold is one long trade)
+    assert plain.loc["buy_and_hold", "n_long"] == 1 and plain.loc["buy_and_hold", "n_short"] == 0
 
 
 @pytest.mark.slow
