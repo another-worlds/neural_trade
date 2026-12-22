@@ -32,6 +32,7 @@ from pathlib import Path
 from typing import Any, ClassVar, Dict, List, Optional, Tuple
 
 from .exceptions import InvalidConfigurationError
+from .unsigned import config_problems as _unsigned_config_problems
 
 _log = logging.getLogger(__name__)
 
@@ -41,7 +42,7 @@ _LAYER_ROLES = ("indicators", "positional_encoding", "vacuum_noise", "energy_gat
 #: layer must not import training (pinned equal by tests/test_config.py)
 _SCHEDULABLE_LAMBDA_KEYS = ('short', 'point', 'long', 'extended_trend', 'dir', 'var', 'vol',
                             'crps', 'soft_ece', 't_perp', 'casimir', 'hd', 'ife', 'vac_overflow', 'pnl',
-                            'trend_outer', 'dir_outer', 'nll_outer', 'coherence_outer')
+                            'trend_outer', 'dir_outer', 'nll_outer', 'coherence_outer', 'unsigned')
 #: Values of the keys whose default changed, as they were before the change (D-073, NT-323). A stored run's or
 #: bundle's config.yaml that does not record one was written before the default changed (or before the key existed),
 #: so it means this value: :meth:`Config.from_stored_dict`. Add a row here whenever a default changes.
@@ -572,6 +573,13 @@ class Config:
                                "via last_close and pred_scale) or 'model' (the variance head, stop-gradient). Not "
                                "an EWMA despite the name once used here (NT-087 repair round 1): every bar in the "
                                "window is weighted equally.", unit="name", choices=("realized_vol", "model"))
+    LAMBDA_UNSIGNED: float = _f(1.0, "loss_weights", "NT-320: weight of the unsigned head's loss (UNSIGNED_TARGETS): the "
+                                "binary cross-entropy of each (horizon, event) logit, averaged over the batch's labelled "
+                                "rows and over the events, summed over the horizons, the shape of the direction term "
+                                "(LAMBDA_DIR); calibrated with the other terms. Matters only with UNSIGNED_TARGETS "
+                                "non-empty", unit="weight", ge=0.0, tunable=True,
+                                inactive_when=[({"UNSIGNED_TARGETS": [[]]},
+                                                "no unsigned head: UNSIGNED_TARGETS is empty")])
 
     # ------------------------------------------------------------------ physics-inspired terms (T-perp / QBOX)
     T_PERP_DIM: int = _f(16, "physics", "width of the perpendicular projection", unit="count", ge=1, step=1,
@@ -973,6 +981,17 @@ class Config:
                                 "the INPUT_SERIES channels of the window, which only the variance heads read. Needs a "
                                 "multi-series INPUT_SERIES and MODEL_NAME gru_attention; default on since D-073 (off "
                                 "reproduces the pre-D-073 heads)", unit="flag")
+    UNSIGNED_TARGETS: List[str] = _f([], "variance",
+                                     "NT-320: the unsigned events a head predicts, will the move be big in either "
+                                     "direction (core/unsigned.py): end_k1, end_k2 (|close[t+s]/close[t] - 1| beyond k "
+                                     "trailing sigmas times sqrt(s), sigma the RMS of the 60 one-bar log returns ending "
+                                     "at the decision bar t), path_k1, path_k2 (the high or the low of the next s bars "
+                                     "beyond the same), big20 (beyond 20 bps). Each event gets one logit per horizon: "
+                                     "a linear skip on the 7 VARIANCE_CONTEXT features set to the HAR logistic fitted "
+                                     "on the training block, plus a zero-initialised deep logit from the horizon's "
+                                     "tower, so the head starts at the logistic (models/unsigned_head.py); loss weight "
+                                     "LAMBDA_UNSIGNED. Empty (the default): no head, no extra output, today's graph. "
+                                     "Needs VARIANCE_CONTEXT", unit="name")
 
     # ------------------------------------------------------------------ paths
     MODEL_PATH: str = _f("nn_learnable_indicators_v3.weights.h5", "paths", "weights file: model_checkpoint writes "
@@ -1212,6 +1231,8 @@ class Config:
                     f"of the [B, LOOKBACK, C] window), got {series}")
             if self.MODEL_NAME != "gru_attention":
                 bad(f"VARIANCE_CONTEXT is built into MODEL_NAME 'gru_attention' only, got {self.MODEL_NAME!r}")
+        for problem in _unsigned_config_problems(self):   # NT-320: UNSIGNED_TARGETS (core/unsigned.py)
+            bad(problem)
         if self.WINDOW_NORMALIZER == "window_sigma":
             # NT-107: the sigma feature rides as an extra channel of the 3-D window; the per-window division and the
             # output rescale are built into gru_attention only

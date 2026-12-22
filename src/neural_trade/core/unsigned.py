@@ -103,6 +103,30 @@ def model_output_index(model) -> Optional[int]:
     return output_index(names)
 
 
+def config_problems(config) -> List[str]:
+    """Why ``config``'s ``UNSIGNED_TARGETS`` cannot be built, one message per problem, each naming the field (empty:
+    fine). ``Config.validate`` refuses a configuration with any: a value that is not a list of names, an unknown or a
+    repeated event, and a head without the variance-context features its linear part reads (``VARIANCE_CONTEXT``)."""
+    raw = getattr(config, "UNSIGNED_TARGETS", None)
+    if raw is None:
+        return []
+    if isinstance(raw, (str, bytes)) or not isinstance(raw, (list, tuple)):
+        return [f"UNSIGNED_TARGETS must be a list of event names (some of {list(UNSIGNED_EVENTS)}), got {raw!r}"]
+    problems = []
+    unknown = unknown_events(raw)
+    if unknown:
+        problems.append(f"UNSIGNED_TARGETS names unknown event(s) {unknown}; the events are {list(UNSIGNED_EVENTS)}")
+    names = [str(n) for n in raw]
+    repeated = sorted({n for n in names if names.count(n) > 1})
+    if repeated:
+        problems.append(f"UNSIGNED_TARGETS lists {repeated} more than once")
+    if names and not bool(getattr(config, "VARIANCE_CONTEXT", False)):
+        problems.append("UNSIGNED_TARGETS needs VARIANCE_CONTEXT on: the head's linear part is the HAR logistic on the "
+                        "7 variance-context features of the decision bar, which only VARIANCE_CONTEXT puts into the "
+                        f"window (got UNSIGNED_TARGETS={names} with VARIANCE_CONTEXT off)")
+    return problems
+
+
 def split_outputs(output_names: Optional[Sequence[str]], outputs: Sequence[Any]) -> Tuple[list, Any]:
     """``(the predictive outputs, the head's logits or None)``: ``outputs`` (a model's outputs or ``predict`` result, in
     ``output_names`` order) without the output named :data:`UNSIGNED_OUTPUT`, and that output."""
@@ -115,5 +139,5 @@ def split_outputs(output_names: Optional[Sequence[str]], outputs: Sequence[Any])
     return outputs[:i] + outputs[i + 1:], outputs[i]
 
 
-__all__ = ["EVENT_SPECS", "EventSpec", "SIGMA_RETURNS", "UNSIGNED_EVENTS", "UNSIGNED_OUTPUT", "events_of", "head_on",
-           "model_output_index", "output_index", "split_outputs", "unknown_events"]
+__all__ = ["EVENT_SPECS", "EventSpec", "SIGMA_RETURNS", "UNSIGNED_EVENTS", "UNSIGNED_OUTPUT", "config_problems",
+           "events_of", "head_on", "model_output_index", "output_index", "split_outputs", "unknown_events"]

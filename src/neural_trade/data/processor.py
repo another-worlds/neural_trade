@@ -19,6 +19,7 @@ from neural_trade.data.loaders import validate_ohlcv_frame
 from neural_trade.data.scaling import WindowNormalizer, fit_target_scaler, transform_targets
 from neural_trade.data.plan import make_plan
 from neural_trade.data.splits import FoldIndices, make_purged_splits
+from neural_trade.data.unsigned_targets import labels_for_anchors
 from neural_trade.data.variance_context import append_context, context_at, context_size, missing_counts
 from neural_trade.data.windowing import (compute_extended_trend_features, frame_series, make_multichannel_windows,
                                          make_sequences_with_extended_trends, sequence_counts)
@@ -105,6 +106,19 @@ def split_arrays(config, read_csv_kwargs=None):
     return out
 
 
+def _split_unsigned(config, unsigned, n_sequences: int, fold) -> Optional[dict]:
+    """NT-320: the unsigned labels of each block (``{"train", "val", "cal", "test"}``), or None without
+    ``Config.UNSIGNED_TARGETS``. Refuses a head without labels for every sequence."""
+    from neural_trade.core.unsigned import head_on
+    if not head_on(config):
+        return None
+    if unsigned is None or len(unsigned) != n_sequences:
+        raise ValueError("UNSIGNED_TARGETS is set: pass unsigned= (the labels of the same sequences; "
+                         "DataProcessor.build_windows(close, df) keeps them as ._unsigned), got "
+                         f"{None if unsigned is None else len(unsigned)} rows for {n_sequences} sequences")
+    return {name: np.asarray(unsigned)[getattr(fold, name)] for name in ("train", "val", "cal", "test")}
+
+
 def _shift_fold(fold: FoldIndices, lo: int) -> FoldIndices:
     """``fold`` with its indices counted from sequence ``lo`` (the first one its windows hold)."""
     if not lo:
@@ -176,6 +190,7 @@ class DataProcessor:
         # the span the chosen fold reads (remembered for prepare_datasets_from_windows)
         self._plan = self._lo = None
         self._context = None
+        self._unsigned = None   # NT-320: the unsigned labels of the same sequences (UNSIGNED_TARGETS only)
         if df is not None:
             plan = make_plan(self.config, df)
             lo, hi = plan.read(plan.fold(int(getattr(self.config, "FOLD_INDEX", -1))))
@@ -213,6 +228,10 @@ class DataProcessor:
             # NT-306: the raw variance-context features of each sequence's decision bar (not part of the
             # returned windows, so a cache of build_windows keyed by data_key stays valid either way)
             self._context = context_at(df, anchors)
+        if anchors is not None:
+            # NT-320: the labels of the unsigned events at each sequence's decision bar ([N, H, E], NaN masked);
+            # None without Config.UNSIGNED_TARGETS
+            self._unsigned = labels_for_anchors(self.config, df, anchors)
 
         if n_total > len(X_seq):
             logger.info(f"[OK] Limited sequence set from {n_total} to {len(X_seq)} (most recent window)")
@@ -220,13 +239,15 @@ class DataProcessor:
 
     def prepare_datasets(self, df, close_values):
         X_seq, y_seq, last_close_seq, extended_trends, X_model = self.build_windows(close_values, df)
+        unsigned_kw = {} if self._unsigned is None else {"unsigned": self._unsigned}   # NT-320
         if self._context is None:
-            return self.prepare_datasets_from_windows(X_seq, y_seq, last_close_seq, extended_trends, X_model=X_model)
+            return self.prepare_datasets_from_windows(X_seq, y_seq, last_close_seq, extended_trends, X_model=X_model,
+                                                      **unsigned_kw)
         return self.prepare_datasets_from_windows(X_seq, y_seq, last_close_seq, extended_trends, X_model=X_model,
-                                                  context=self._context)
+                                                  context=self._context, **unsigned_kw)
 
     def prepare_datasets_from_windows(self, X_seq, y_seq, last_close_seq, extended_trends, X_model=None, *,
-                                      context=None):
+                                      context=None, unsigned=None):
         """The fold split, target scaling and window normalisation of :meth:`prepare_datasets`, given
         already-built (and, for MAX_SEQUENCE_COUNT, already-trimmed) windows. Splitting an array by
         index and fitting a scaler on it is cheap next to building the windows themselves (no
@@ -239,6 +260,11 @@ class DataProcessor:
         variance-context features of the same sequences (``data.variance_context.context_at``, kept by
         :meth:`build_windows` as ``self._context``); they are appended to the model windows as extra
         channels and standardised by the normaliser on the training block's anchors only.
+
+        ``unsigned`` (NT-320, required when ``Config.UNSIGNED_TARGETS`` is non-empty): the ``[N, H, E]`` labels of
+        the unsigned events at the same sequences (``data.unsigned_targets.labels_for_anchors``, kept by
+        :meth:`build_windows` as ``self._unsigned``); split by the same fold into ``self.unsigned_labels`` and the
+        ``unsigned`` entries of ``val_block`` and ``cal_block``.
         """
         series_names = list(getattr(self.config, 'INPUT_SERIES', None) or ['close'])
         if X_model is None:
@@ -282,6 +308,7 @@ class DataProcessor:
             )
             fold = _select_fold(fold, int(getattr(self.config, 'FOLD_INDEX', -1)))
         self.fold = fold
+        self.unsigned_labels = _split_unsigned(self.config, unsigned, X_seq.shape[0], fold)   # NT-320 (None: off)
 
         def _take(idx):
             return X_model[idx], y_seq[idx], last_close_seq[idx], extended_trends[idx]
@@ -361,6 +388,9 @@ class DataProcessor:
                               X_raw=_raw_close(X_cal_seq))
         # RAW test CLOSE windows (conformal realized-vol scales, baselines, backtests).
         self.test_windows_raw = _raw_close(X_test_seq)
+        if self.unsigned_labels is not None:   # NT-320: the blocks' unsigned labels, beside their windows
+            self.val_block["unsigned"] = self.unsigned_labels["val"]
+            self.cal_block["unsigned"] = self.unsigned_labels["cal"]
 
         return (X_train_seq_scaled, y_train_scaled, last_close_train, extended_trends_train,
                 X_test_seq_scaled, y_test_scaled, last_close_test, extended_trends_test,
