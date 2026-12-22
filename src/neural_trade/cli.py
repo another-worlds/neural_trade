@@ -296,6 +296,7 @@ def cmd_sweep(args) -> int:
 
 def _scenario_rescore(args, store) -> int:
     from neural_trade.core.exceptions import InvalidConfigurationError
+    from neural_trade.experiments.leaderboard import SupersedeError
     from neural_trade.experiments.rescore import RescoreError, StrategyStudy, rescore
     from neural_trade.experiments.scenario import Scenario
 
@@ -305,7 +306,7 @@ def _scenario_rescore(args, store) -> int:
     try:
         report = rescore(Scenario.from_yaml(args.spec), StrategyStudy.from_yaml(args.study), store,
                          random_seeds=args.random_seeds)
-    except InvalidConfigurationError as exc:
+    except (InvalidConfigurationError, SupersedeError) as exc:   # SupersedeError: a record it cannot apply (NT-441)
         logger.error("rescore refused, nothing was run: %s", exc)
         return 2
     except RescoreError as exc:
@@ -484,6 +485,7 @@ def cmd_stability(args) -> int:
 def cmd_compare(args) -> int:
     from neural_trade.experiments.comparator import (CompareError, CompareSpec, compare, observed_design,
                                                      simulate_error_rates)
+    from neural_trade.experiments.leaderboard import SupersedeError
 
     try:
         spec = CompareSpec.from_yaml(args.spec)
@@ -498,7 +500,7 @@ def cmd_compare(args) -> int:
                                                          n_sim=args.n_sim)
             except CompareError as exc:
                 out["simulation"] = {"error": str(exc)}
-    except CompareError as exc:
+    except (CompareError, SupersedeError) as exc:   # a supersede record that cannot be applied (NT-441, NT-168)
         logger.error("compare refused: %s", exc)
         return 2
     if args.out:

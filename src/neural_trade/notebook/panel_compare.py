@@ -5,7 +5,9 @@ leaderboard rows, per horizon, with its spread over folds and seeds, and the pai
 the cells of the chosen role (``dev``: the folds the ranking uses; ``test``: shown, never ranks, D-020) are
 aggregated as the leaderboard does (D-046: the unit of inference is the fold): the value is the mean over
 folds of each fold's seed-mean, the *fold sd* is the sample sd between those fold means, the *seed sd* is the
-mean over folds of the sd across a fold's seeds. One figure per metric group (direction, Gaussian direction,
+mean over folds of the sd across a fold's seeds. A scenario's supersede record (NT-168) is applied first, by the
+leaderboard's one function and with its loud errors, so a replaced cell's re-run stands in its place here as on
+the board (NT-441). One figure per metric group (direction, Gaussian direction,
 served delta, raw delta, variance, confidence gap, sample sizes, coherence, backtest); one panel per metric;
 one dot per configuration and horizon in the horizon's colour (h0 blue, h1 orange, h2 green, more horizons
 extend the palette), a whisker for the fold sd and a thinner grey line below it for the seed sd, the metric's
@@ -33,7 +35,8 @@ from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from neural_trade.evaluation.report import GAUSS_CONST_NA_KEYS, SERVED_DELTA_NA_KEYS
-from neural_trade.experiments.store import RunStore
+from neural_trade.experiments.leaderboard import apply_supersedes
+from neural_trade.experiments.store import RunStore, read_run
 from neural_trade.visualization import theme as T
 
 logger = logging.getLogger(__name__)
@@ -137,7 +140,9 @@ def _is_served_na(key: str, zero: set) -> bool:
 
 def aggregate_configuration(store: RunStore, rows: Sequence[Mapping[str, Any]], *, role: str = "dev") -> ConfigScores:
     """:class:`ConfigScores` of one configuration from its index ``rows`` (all one scenario and configuration):
-    the cells of ``role`` that finished, every score key read from the index's ``scores`` table."""
+    the cells of ``role`` that finished, every score key read from the index's ``scores`` table. A row that a
+    supersede record put in a cell's place (``superseded_run_id``, :func:`aggregate_selection`) is read from its own
+    files, since the re-run may sit in another store."""
     rows = [r for r in rows if r.get("role") == role and r.get("status") == "done"]
     scenario = str(rows[0]["scenario"]) if rows else ""
     configuration = str(rows[0]["configuration"]) if rows else ""
@@ -145,7 +150,11 @@ def aggregate_configuration(store: RunStore, rows: Sequence[Mapping[str, Any]], 
     per_cell = []
     zero_cells: Dict[str, int] = {}
     for r in rows:
-        scores = store.index.scores(r["run_id"])
+        if r.get("superseded_run_id"):
+            rerun = Path(str(r["run_dir"]))
+            scores = read_run(rerun, rerun.parent.parent.parent)[1]
+        else:
+            scores = store.index.scores(r["run_id"])
         zero = zero_beta_horizons(store.root / str(r["run_dir"]), role)
         for k in list(scores):
             if _is_served_na(k, zero):
@@ -176,10 +185,16 @@ def aggregate_configuration(store: RunStore, rows: Sequence[Mapping[str, Any]], 
 
 
 def aggregate_selection(store: RunStore, selection: Sequence[Tuple[str, str]], *, role: str = "dev") -> List[ConfigScores]:
-    """:class:`ConfigScores` for each (scenario, configuration) of ``selection``, in the order given."""
+    """:class:`ConfigScores` for each (scenario, configuration) of ``selection``, in the order given. Each
+    scenario's supersede record is applied to ALL its index rows first (a record names a cell of any of its
+    configurations): :func:`~neural_trade.experiments.leaderboard.apply_supersedes`, which raises its
+    ``SupersedeError`` on a record it cannot apply, as the board does (NT-168, NT-441)."""
     out = []
+    applied: Dict[str, List[Dict[str, Any]]] = {}
     for scenario, configuration in selection:
-        rows = [r for r in store.index.rows(scenario) if r.get("configuration") == configuration]
+        if scenario not in applied:
+            applied[scenario] = apply_supersedes(store.index.rows(scenario), store.root)[0]
+        rows = [r for r in applied[scenario] if r.get("configuration") == configuration]
         cs = aggregate_configuration(store, rows, role=role)
         if not rows:
             cs = ConfigScores(f"{scenario} / {configuration}", scenario, configuration, role, 0, ())

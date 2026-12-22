@@ -18,7 +18,18 @@ D-090: the test over folds takes them as independent. Training blocks that overl
 on every fold, correlate the per-fold differences, and the interval is then too narrow by
 ``sqrt((1 + (n - 1) rho) / (1 - rho))`` for a common correlation rho. A SPEC states what its judgement
 folds share, and its REPORT gives the break-even correlation of the verdict (RUNBOOK "Paired
-comparator").
+comparator"). The result carries both (NT-437): ``break_even_correlation``, one entry per judged
+verdict (the primary metric, the non-inferiority read, each guard-rail; :func:`break_even_correlation`
+says what the number means and what it does not), and ``folds_share``, the share of training bars two
+judgement folds have in common, from the compared runs' recorded training blocks, and the seeds the
+folds reuse (:func:`folds_share`).
+
+Superseded cells (NT-441): a scenario's supersede record (``<root>/scenarios/<scenario>/supersede.json``,
+NT-168) replaces a recorded cell by its re-run, which may live in another store. The comparator applies
+it through the leaderboard's one function,
+:func:`~neural_trade.experiments.leaderboard.apply_supersedes`, with the same loud errors: a record that
+cannot be applied exactly raises :class:`~neural_trade.experiments.leaderboard.SupersedeError`, and
+nothing is compared. The result's ``superseded`` names each replaced cell, its re-run and the decision.
 
     from neural_trade.experiments.comparator import CompareSpec, compare
     spec = CompareSpec.from_yaml("configs/compares/learned_vs_frozen.yaml")
@@ -87,6 +98,7 @@ import numpy as np
 import yaml
 
 from neural_trade.core.exceptions import InvalidConfigurationError
+from neural_trade.experiments.leaderboard import apply_supersedes, read_supersedes
 from neural_trade.experiments.scenario import short_hash
 from neural_trade.experiments.store import RunStore, read_run
 from neural_trade.metrics.statistics import hodges_lehmann, paired_t_ci, pocock_alpha, wilcoxon_hl_ci
@@ -412,22 +424,80 @@ def preflight_refusal(run_dir) -> Optional[str]:
     return None
 
 
+def _cell_row(run_dir, root) -> Dict[str, Any]:
+    """One engine run directory's row + scores + block bounds + preflight refusal, read directly from its
+    meta.json / result.json / preflight.json."""
+    row, scores = read_run(run_dir, root)
+    try:
+        meta = json.loads((Path(run_dir) / "meta.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        meta = {}
+    row = dict(row)
+    row["_scores"] = scores
+    row["_blocks"] = meta.get("blocks") or {}
+    row["_preflight_refusal"] = preflight_refusal(run_dir)
+    return row
+
+
 def _load_scenario_rows(scenario: str, root) -> List[Dict[str, Any]]:
     """Every engine run directory's row + scores + block bounds, read directly from meta.json /
-    result.json (never through the sqlite index: :func:`compare` must not write it, F below)."""
+    result.json (never through the sqlite index: :func:`compare` must not write it, F below), with the
+    scenario's supersede record applied (NT-441).
+
+    The record is applied to every run directory of the scenario, before any filter, by
+    :func:`~neural_trade.experiments.leaderboard.apply_supersedes` (the leaderboard's one function, so its
+    checks and its errors are the board's: a missing or unscored re-run, a re-run of another cell, an old
+    cell the scenario does not hold, a cell superseded twice, a malformed file all raise
+    :class:`~neural_trade.experiments.leaderboard.SupersedeError`). The re-run's own files supply its
+    scores, blocks and preflight; its row carries ``superseded_run_id`` and ``_supersede`` (the record)."""
     store = RunStore(root)
+    rows = [_cell_row(d, store.root) for d in store.run_dirs(scenario)]
+    applied, _notes = apply_supersedes(rows, store.root)
+    records = {(name, rec["old_run_id"]): rec for name in dict.fromkeys(str(r.get("scenario")) for r in rows)
+               for rec in read_supersedes(store.root, name)}
     out = []
-    for d in store.run_dirs(scenario):
-        row, scores = read_run(d, store.root)
-        try:
-            meta = json.loads((Path(d) / "meta.json").read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            meta = {}
-        row = dict(row)
-        row["_scores"] = scores
-        row["_blocks"] = meta.get("blocks") or {}
-        row["_preflight_refusal"] = preflight_refusal(d)
-        out.append(row)
+    for r in applied:
+        if r.get("superseded_run_id") is not None:
+            new_dir = Path(r["run_dir"])
+            rec = records[(str(r.get("scenario")), r["superseded_run_id"])]
+            r = {**_cell_row(new_dir, new_dir.parent.parent.parent), **r,
+                 "_supersede": {"old_run_id": rec["old_run_id"], "new_run_dir": rec["new_run_dir"],
+                                "decision": rec["decision"], "reason": rec["reason"],
+                                "record": Path(rec["source"]).as_posix()}}
+        out.append(r)
+    return out
+
+
+def _side_rows(spec: CompareSpec) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """(scenario A's rows, scenario B's rows), each scenario read once (the same list when A and B are one
+    scenario, as when two configurations of one spec are compared)."""
+    rows_a = _load_scenario_rows(spec.scenario_a, spec.root)
+    rows_b = rows_a if spec.scenario_b == spec.scenario_a else _load_scenario_rows(spec.scenario_b, spec.root)
+    return rows_a, rows_b
+
+
+def _superseded_entries(spec: CompareSpec, rows_a: Sequence[Dict[str, Any]], rows_b: Sequence[Dict[str, Any]],
+                        used_run_ids: Sequence[str]) -> List[Dict[str, Any]]:
+    """One entry per supersede record applied to either scenario: the replaced cell, its re-run, the
+    decision and reason, the record file, which side's configuration the cell belongs to ("A", "B", "A and
+    B", or "neither": a record of another configuration of the same scenario, applied but outside this
+    comparison) and whether the re-run is behind a pair of the comparison (``in_pairs``)."""
+    used = set(used_run_ids)
+    out: List[Dict[str, Any]] = []
+    seen = set()
+    for rows in ((rows_a,) if rows_b is rows_a else (rows_a, rows_b)):
+        for r in rows:
+            sup = r.get("_supersede")
+            if not sup or id(r) in seen:
+                continue
+            seen.add(id(r))
+            sides = [name for name, rs, cfg in (("A", rows_a, spec.configuration_a), ("B", rows_b, spec.configuration_b))
+                     if any(x is r for x in rs) and (cfg is None or r.get("configuration") == cfg)]
+            out.append({"side": " and ".join(sides) if sides else "neither", "scenario": r.get("scenario"),
+                        "configuration": r.get("configuration"), "fold": r.get("fold"), "seed": r.get("seed"),
+                        "old_run_id": sup["old_run_id"], "new_run_id": r.get("run_id"),
+                        "new_run_dir": sup["new_run_dir"], "decision": sup["decision"], "reason": sup["reason"],
+                        "record": sup["record"], "in_pairs": r.get("run_id") in used})
     return out
 
 
@@ -524,24 +594,41 @@ def _signed_diff(a: float, b: float, direction: str, metric_kind: str) -> Option
     return raw if direction == "higher_better" else -raw
 
 
+def _entry_rows(entry: Any) -> List[Dict[str, Any]]:
+    """The run rows behind a resolved pair side (one, or several when ``duplicate_policy: average``)."""
+    return list(entry["__average__"]) if isinstance(entry, dict) and "__average__" in entry else [entry]
+
+
 def pair_runs(spec: CompareSpec, *, metric: Optional[str] = None, direction: Optional[str] = None,
              metric_kind: Optional[str] = None) -> Tuple[List[Pair], List[Excluded]]:
     """Pair scenario A's and B's done runs by ``(seed, fold)``, restricted to ``spec.judgment_folds``
     and each side's named ``configuration_a`` / ``configuration_b`` (unset: refuses an ambiguous
     (seed, fold) rather than guessing). Refuses (excludes, with a reason) a pair whose dataset,
     setup or judged-block fingerprint differs between A and B, whose metric is missing, or a
-    non-finite ``log_ratio``. Read-only: never touches ``index.sqlite`` (F below).
+    non-finite ``log_ratio``. Read-only: never touches ``index.sqlite`` (F below). Each scenario's
+    supersede record is applied first (NT-441, :func:`_load_scenario_rows`).
     ``metric``/``direction``/``metric_kind`` default to the spec's own (a guard-rail passes its own).
     """
+    rows_a, rows_b = _side_rows(spec)
+    pairs, excluded, _used = _pair_rows(spec, rows_a, rows_b, metric=metric, direction=direction,
+                                        metric_kind=metric_kind)
+    return pairs, excluded
+
+
+def _pair_rows(spec: CompareSpec, rows_a: Sequence[Dict[str, Any]], rows_b: Sequence[Dict[str, Any]], *,
+               metric: Optional[str] = None, direction: Optional[str] = None, metric_kind: Optional[str] = None
+               ) -> Tuple[List[Pair], List[Excluded], Dict[Tuple[int, int], Tuple[List[Dict[str, Any]],
+                                                                                  List[Dict[str, Any]]]]]:
+    """:func:`pair_runs` on rows already read: (pairs, excluded, the run rows behind each pair's A and B
+    side by (seed, fold))."""
     metric = metric if metric is not None else spec.metric
     direction = direction if direction is not None else spec.direction
     metric_kind = metric_kind if metric_kind is not None else spec.metric_kind
-    rows_a = _load_scenario_rows(spec.scenario_a, spec.root)
-    rows_b = _load_scenario_rows(spec.scenario_b, spec.root)
     by_a = _group_rows(rows_a, spec.configuration_a)
     by_b = _group_rows(rows_b, spec.configuration_b)
     pairs: List[Pair] = []
     excluded: List[Excluded] = []
+    used: Dict[Tuple[int, int], Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]] = {}
     for key in sorted(set(by_a) | set(by_b)):
         seed, fold = key
         entry_a, reason_a = _resolve_side(by_a.get(key), spec.duplicate_policy)
@@ -580,7 +667,8 @@ def pair_runs(spec: CompareSpec, *, metric: Optional[str] = None, direction: Opt
             continue
         pairs.append(Pair(seed, fold, _run_id_label(entry_a), _run_id_label(entry_b), float(av), float(bv),
                           a.get("created_utc"), b.get("created_utc"), diff))
-    return pairs, excluded
+        used[key] = (_entry_rows(entry_a), _entry_rows(entry_b))
+    return pairs, excluded, used
 
 
 # ------------------------------------------------------------------------------------------ folding
@@ -646,10 +734,14 @@ def per_fold_retention(diff_by_fold: Mapping[int, Sequence[float]], baseline_by_
     / denom`` for every fold present in both mappings, then the one-sided (upper-bound) paired
     interval of ``r_f`` across folds (non-inferior iff the upper bound is below 0). Generic: a study's
     own spec supplies ``baseline_by_fold`` (e.g. A/B-1's per-fold CRPS edge ``E_A,f``) and ``denom``
-    (A/B-1 uses 3, its number of horizons)."""
+    (A/B-1 uses 3, its number of horizons). ``break_even_correlation`` (D-090, NT-437) is the verdict's
+    :func:`break_even_correlation` against 0 on the one-sided bound it was judged on (the upper bound for
+    "non_inferior", the lower for "breach"); None when the verdict is "undecided" or there are fewer than 2
+    folds."""
     folds = sorted(set(diff_by_fold) & set(baseline_by_fold))
     if not folds:
-        return {"folds": [], "r_f": [], "mean_r": float("nan"), "upper_bound": float("nan"), "verdict": "undecided"}
+        return {"folds": [], "r_f": [], "mean_r": float("nan"), "upper_bound": float("nan"), "verdict": "undecided",
+                "break_even_correlation": None}
     r_f = [float(np.mean(diff_by_fold[f])) - float(baseline_by_fold[f]) / denom for f in folds]
     if len(r_f) < 2:
         mean_r = r_f[0] if r_f else float("nan")
@@ -664,8 +756,10 @@ def per_fold_retention(diff_by_fold: Mapping[int, Sequence[float]], baseline_by_
     # non-inferior iff the upper bound is below 0 (r_f cannot be positive with any credibility);
     # breach iff the lower bound is above 0 (r_f cannot be zero-or-negative with any credibility).
     verdict = "non_inferior" if upper < 0 else ("breach" if lower > 0 else "undecided")
+    bound = {"non_inferior": upper, "breach": lower}.get(verdict)
+    rho = break_even_correlation(mean_r, bound, 0.0, len(r_f)) if bound is not None else float("nan")
     return {"folds": folds, "r_f": r_f, "mean_r": mean_r, "lower_bound": lower, "upper_bound": upper,
-           "verdict": verdict}
+           "verdict": verdict, "break_even_correlation": float(rho) if np.isfinite(rho) else None}
 
 
 def intersection_union_verdict(component_verdicts: Mapping[str, str], *,
@@ -689,6 +783,227 @@ def intersection_union_verdict(component_verdicts: Mapping[str, str], *,
            "components": dict(component_verdicts)}
 
 
+# ------------------------------------------------------------------------- what the folds share (D-090)
+def break_even_correlation(mean: float, bound: float, threshold: float, n: int) -> float:
+    """The break-even correlation of a verdict (D-090 (2), NT-437 (1)): the largest common correlation
+    ``rho`` between the ``n`` per-fold paired differences at which the verdict still holds.
+
+    ``q = (mean - threshold) / (mean - bound)`` is the mean's distance from the threshold in half-widths.
+    ``bound`` is the interval's bound on the threshold's side: the lower bound for "A beats B" against
+    ``min_effect`` and for a non-inferiority or guard-rail "pass" against ``-margin``; the upper bound for
+    "B beats A" against ``-min_effect`` and for a "breach" against ``-margin``. The result is
+    ``(q**2 - 1) / (q**2 + n - 1)``: NaN when ``q <= 0``, ``n < 2``, the half-width is 0 or an input is not
+    finite. With the lower bound it is ``runs/impl_logs/nt-178/fold_correlation.py``
+    ``break_even(mean, lower, effect, n)``.
+
+    **What it means.** Write the per-fold differences as ``d_f = delta + sqrt(rho) c + sqrt(1 - rho) e_f``:
+    a term ``c`` that every fold shares (training bars the folds have in common, one seed used on every
+    fold) plus independent terms, all Gaussian. The t statistic over the folds is then exactly ``k(rho)``
+    times Student's t on ``n - 1`` degrees of freedom, ``k(rho) = sqrt((1 + (n - 1) rho) / (1 - rho))``, so
+    the interval that keeps its stated level is the plain one widened by ``k(rho)`` about the mean. The
+    verdict survives that widening while ``k(rho) <= q``, that is while ``rho`` is at most the break-even.
+    This holds for a two-sided and a one-sided bound alike and at any level (a Pocock look, a Holm step),
+    as long as ``bound`` is the bound the verdict was judged on, at the level it used. A verdict that holds
+    has ``q >= 1``, so its break-even is at least 0; it is 0 at ``q = 1``, where the bound sits on the
+    threshold and any positive correlation undoes the verdict. ``q < 1`` gives a negative number: the
+    bound does not clear the threshold, and no positive correlation changes that. A verdict that does not
+    hold a side (inconclusive, undecided) stays what it is at every positive correlation, so the result
+    gives no number for it.
+
+    **What it does not mean.** It is not an estimate of the correlation: 5 to 9 folds cannot measure one
+    (D-090), so it is a sensitivity. It is not the probability that the verdict is right. Under unequal
+    correlations (nested training blocks correlate near folds more than far ones) the variance of the mean
+    depends on the average pairwise correlation: compare the number with an average, such as
+    :func:`folds_share`'s mean, and read it as approximate. It covers correlation between folds only; the
+    seed noise within a fold, the choice of the minimum effect and anything not pre-registered are other
+    questions. Under Holm, a later hypothesis is judged only while every earlier one holds, so a family
+    holds up to the smallest break-even among its confirmed hypotheses; the comparator judges one
+    hypothesis and does not see the family. It is derived for the t interval only: the exact Wilcoxon
+    interval of ``estimator: hodges_lehmann`` is discrete and distribution-free, its needed widening is
+    not this formula, and the result says n/a there. A zero half-width (every fold difference equal) is
+    what independent and perfectly correlated folds produce alike, so it gives NaN, not 1."""
+    try:
+        mean, bound, threshold = float(mean), float(bound), float(threshold)
+    except (TypeError, ValueError):
+        return float("nan")
+    if n < 2 or not (np.isfinite(mean) and np.isfinite(bound) and np.isfinite(threshold)) or mean == bound:
+        return float("nan")
+    q = (mean - threshold) / (mean - bound)
+    return (q * q - 1) / (q * q + n - 1) if q > 0 else float("nan")
+
+
+# the verdicts that hold a side, and the interval bound each was judged on
+_HELD_BOUND = {"primary": {"A beats B": "lower", "B beats A": "upper"},
+               "non_inferiority": {"pass": "lower", "breach": "upper"},
+               "guard_rail": {"pass": "lower", "breach": "upper"}}
+
+
+def _break_even_entry(verdict_of: str, metric: str, verdict: str, threshold: float, diffs: Sequence[float],
+                      est: Mapping[str, Any], *, estimator: str, alpha: float) -> Dict[str, Any]:
+    """One ``break_even_correlation`` entry of the result: the verdict, its threshold, the bound it was
+    judged on, ``q`` and the break-even ``rho`` (None with a ``note`` where there is no number)."""
+    d = np.asarray(diffs, float)
+    n = int(np.isfinite(d).sum())
+    side = _HELD_BOUND[verdict_of].get(verdict)
+    t_interval = estimator == "mean" or "note" in est
+    entry: Dict[str, Any] = {"verdict_of": verdict_of, "metric": metric, "verdict": verdict,
+                             "threshold": float(threshold), "bound": side, "n_folds": n, "alpha": float(alpha),
+                             "interval": "t" if t_interval else "wilcoxon", "mean": None, "half_width": None,
+                             "q": None, "rho": None, "fragile": None, "note": None}
+    lo, hi = float(est.get("ci_lo", float("nan"))), float(est.get("ci_hi", float("nan")))
+    if side is None:
+        entry["note"] = (f"{verdict}: no interval (fewer folds than the test needs)" if not (np.isfinite(lo) and
+                                                                                             np.isfinite(hi)) else
+                         f"the verdict is {verdict}: a positive common correlation only widens the interval, so it "
+                         f"stays {verdict} at every correlation; there is no break-even")
+        return entry
+    if not t_interval:
+        entry["note"] = ("the exact Wilcoxon interval (estimator hodges_lehmann) is discrete and distribution-free: "
+                         "the break-even formula is derived for the t interval only")
+        return entry
+    mean = float(paired_t_ci(d, alpha=alpha)[0])            # the t interval's centre (est["estimate"] is HL there)
+    bound = lo if side == "lower" else hi
+    entry.update(mean=mean, half_width=abs(mean - bound))
+    if not np.isfinite(bound) or mean == bound:
+        entry["note"] = ("zero half-width: every fold difference is the same, which independent and perfectly "
+                         "correlated folds produce alike; the data say nothing about the correlation")
+        return entry
+    entry["q"] = (mean - float(threshold)) / (mean - bound)
+    rho = break_even_correlation(mean, bound, threshold, n)
+    if np.isfinite(rho):
+        entry["rho"] = rho
+    else:
+        entry["note"] = f"no break-even at q = {entry['q']:.4g}"
+    return entry
+
+
+SHARE_MEASURE = ("shared training bars / sqrt(bars of one fold x bars of the other): the correlation of two block "
+                 "means of independent per-bar noise, 1 for the same block, 0 for disjoint ones. Bars are the "
+                 "decision bars of the training windows (meta.json blocks.train), counted by time at the run's bar "
+                 "size.")
+
+
+def _bar_time(text: Any) -> datetime:
+    t = datetime.fromisoformat(str(text).strip().replace("Z", "+00:00"))
+    return t.astimezone(timezone.utc).replace(tzinfo=None) if t.tzinfo is not None else t
+
+
+def _train_span(row: Mapping[str, Any]) -> Tuple[Optional[Tuple[datetime, datetime, float]], Optional[str]]:
+    """((first, last, bar minutes) of the run's training block, None), or (None, why it is not recorded)."""
+    block = (row.get("_blocks") or {}).get("train")
+    if not isinstance(block, Mapping) or not block:
+        return None, "meta.json records no training block (blocks.train)"
+    first, last = block.get("first_timestamp"), block.get("last_timestamp")
+    if not first or not last:
+        return None, "blocks.train records no first_timestamp / last_timestamp"
+    try:
+        bar = float(row.get("bar_minutes"))
+    except (TypeError, ValueError):
+        return None, "meta.json records no bar size (setup.bar_minutes)"
+    if not (np.isfinite(bar) and bar > 0):
+        return None, f"the bar size {bar} is not positive"
+    try:
+        t0, t1 = _bar_time(first), _bar_time(last)
+    except ValueError:
+        return None, f"cannot read the blocks.train timestamps {first!r} / {last!r}"
+    if t1 < t0:
+        return None, f"blocks.train ends ({last}) before it starts ({first})"
+    return (t0, t1, bar), None
+
+
+def _n_bars(t0: datetime, t1: datetime, bar: float) -> int:
+    return int(round((t1 - t0).total_seconds() / 60.0 / bar)) + 1
+
+
+def folds_share(cells: Mapping[int, Tuple[Sequence[Mapping[str, Any]], Sequence[Mapping[str, Any]]]]
+                ) -> Dict[str, Any]:
+    """What the judgement folds share (D-090 (1), NT-437 (2)), from the runs behind each fold's pairs:
+    ``cells`` maps a fold to (A's run rows, B's run rows), each row with ``run_id``, ``seed``, ``bar_minutes``
+    and ``_blocks`` (meta.json's "blocks").
+
+    For each side, the share of training bars of every pair of folds (:data:`SHARE_MEASURE`), its mean and
+    its maximum over the pairs, with each fold's block; ``same_blocks`` says whether A and B trained on the
+    same blocks; and the seeds per fold, with the seeds that more than one fold reuses. A side whose runs do
+    not all record their training block gives ``mean`` and ``max`` None with ``not_recorded`` naming the
+    runs, never 0; so does a fold whose runs record different blocks, and folds of different bar sizes."""
+    folds = sorted(cells)
+    out: Dict[str, Any] = {"measure": SHARE_MEASURE, "folds": folds}
+    spans_by_side: Dict[str, Optional[Dict[int, Tuple[datetime, datetime, float]]]] = {}
+    for name, which in (("A", 0), ("B", 1)):
+        spans: Dict[int, Tuple[datetime, datetime, float]] = {}
+        why: List[str] = []
+        for f in folds:
+            rows = cells[f][which]
+            got = []
+            for r in rows:
+                span, reason = _train_span(r)
+                if span is None:
+                    why.append(f"fold {f}, run {r.get('run_id')}: {reason}")
+                else:
+                    got.append(span)
+            if got and len(set(got)) > 1:
+                why.append(f"fold {f}: its runs record {len(set(got))} different training blocks")
+            elif got and len(got) == len(rows):
+                spans[f] = got[0]
+        bars = sorted({s[2] for s in spans.values()})
+        if not why and len(bars) > 1:
+            why.append(f"the folds' bar sizes differ ({bars} minutes)")
+        if why or len(spans) != len(folds):
+            spans_by_side[name] = None
+            out[name] = {"mean": None, "max": None, "blocks": None,
+                         "not_recorded": "; ".join(why[:3]) + (f"; and {len(why) - 3} more" if len(why) > 3 else "")}
+            continue
+        spans_by_side[name] = spans
+        shares = []
+        for i, f in enumerate(folds):
+            for g in folds[i + 1:]:
+                (f0, f1, bar), (g0, g1, _) = spans[f], spans[g]
+                lo, hi = max(f0, g0), min(f1, g1)
+                shared = _n_bars(lo, hi, bar) if hi >= lo else 0
+                shares.append(shared / float(np.sqrt(_n_bars(f0, f1, bar) * _n_bars(g0, g1, bar))))
+        out[name] = {"mean": float(np.mean(shares)) if shares else None, "max": float(max(shares)) if shares else None,
+                     "blocks": [{"fold": f, "first": spans[f][0].isoformat(), "last": spans[f][1].isoformat(),
+                                 "bars": _n_bars(*spans[f])} for f in folds],
+                     "not_recorded": None}
+    a, b = spans_by_side["A"], spans_by_side["B"]
+    out["same_blocks"] = None if a is None or b is None else a == b
+    pairs = []
+    for i, f in enumerate(folds):
+        for g in folds[i + 1:]:
+            entry: Dict[str, Any] = {"folds": [f, g]}
+            for name in ("A", "B"):
+                spans = spans_by_side[name]
+                if spans is None:
+                    entry[name] = None
+                    continue
+                (f0, f1, bar), (g0, g1, _) = spans[f], spans[g]
+                lo, hi = max(f0, g0), min(f1, g1)
+                shared = _n_bars(lo, hi, bar) if hi >= lo else 0
+                nf, ng = _n_bars(f0, f1, bar), _n_bars(g0, g1, bar)
+                entry[name] = {"shared_bars": shared, "bars": [nf, ng], "share": shared / float(np.sqrt(nf * ng)),
+                               "share_of_smaller": shared / float(min(nf, ng))}
+            pairs.append(entry)
+    out["pairs"] = pairs
+    seeds_by_fold = {f: sorted({int(r["seed"]) for side in cells[f] for r in side if r.get("seed") is not None})
+                     for f in folds}
+    counts: Dict[int, int] = {}
+    for seeds in seeds_by_fold.values():
+        for s in seeds:
+            counts[s] = counts.get(s, 0) + 1
+    out["seeds_by_fold"] = [{"fold": f, "seeds": seeds_by_fold[f]} for f in folds]
+    out["seeds_reused"] = sorted(s for s, c in counts.items() if c > 1)
+    return out
+
+
+def _training_overlap(share: Optional[Mapping[str, Any]]) -> Optional[float]:
+    """The mean training overlap a break-even is held against (D-090 (2)): the larger of the two sides'
+    mean shares, None when either side is not recorded."""
+    if not share:
+        return None
+    means = [(share.get(name) or {}).get("mean") for name in ("A", "B")]
+    return None if any(m is None for m in means) else float(max(means))
+
+
 # -------------------------------------------------------------------------------------- the result
 @dataclass
 class CompareResult:
@@ -703,6 +1018,10 @@ class CompareResult:
     non_inferiority: Optional[Dict[str, Any]]
     alpha_used: float
     generated_utc: str = field(default_factory=_utcnow)
+    # NT-441 and NT-437: written after the fields above, so a result without them is the result of before
+    superseded: List[Dict[str, Any]] = field(default_factory=list)
+    break_even: List[Dict[str, Any]] = field(default_factory=list)
+    share: Optional[Dict[str, Any]] = None
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -716,6 +1035,7 @@ class CompareResult:
             "estimate": self.estimate, "verdict": self.verdict, "refusal_reason": self.refusal_reason,
             "guard_rails": self.guard_rail_results, "non_inferiority": self.non_inferiority,
             "generated_utc": self.generated_utc,
+            "superseded": self.superseded, "break_even_correlation": self.break_even, "folds_share": self.share,
         }
 
     def to_markdown(self) -> str:
@@ -726,6 +1046,15 @@ class CompareResult:
                 f"judgement folds {list(s.judgment_folds)} (min_folds {s.min_folds}) · alpha {s.alpha:g}", "",
                 f"spec hash `{s.spec_hash}` · registered {s.registered_utc} "
                 f"(effective {s.effective_registered_utc}, source {s.registered_utc_source})", ""]
+        if self.superseded:
+            lines += ["**Superseded cells** (NT-168, the scenario's supersede record: the old cell stays in its store "
+                      "and is left out of this comparison):", ""]
+            for x in self.superseded:
+                where = f"side {x['side']}" if x["side"] != "neither" else "another configuration, not compared"
+                lines.append(f"- {where}: `{x['scenario']}` / `{x['configuration']}` fold {x['fold']} seed {x['seed']}: "
+                             f"cell {x['old_run_id']} is replaced by {x['new_run_id']} (`{x['new_run_dir']}`); "
+                             f"{x['decision']}: {x['reason']}" + ("" if x["in_pairs"] else " (behind no pair)"))
+            lines.append("")
         if self.refusal_reason:
             lines += [f"**Refused: {self.refusal_reason}**", ""]
             if self.excluded:
@@ -757,7 +1086,45 @@ class CompareResult:
         if self.non_inferiority is not None:
             lines += ["", f"Non-inferiority (margin {s.non_inferiority_margin:g}): "
                           f"**{self.non_inferiority['verdict']}**"]
+        lines += self._fold_dependence_markdown()
         return "\n".join(lines)
+
+    def _fold_dependence_markdown(self) -> List[str]:
+        """The break-even correlations and what the folds share (D-090, NT-437), after everything else."""
+        if not self.break_even and self.share is None:
+            return []
+        out = ["", "## What the folds share (D-090)", "",
+               "Break-even correlation: the largest common correlation between the folds' paired differences at "
+               "which the verdict still holds (its interval widened by sqrt((1 + (n - 1) rho) / (1 - rho))). A "
+               "sensitivity, not an estimate of the correlation; fragile when it is below the folds' mean share of "
+               "training bars.", ""]
+        if self.break_even:
+            out += ["| verdict of | metric | verdict | threshold | bound | q | break-even | fragile |",
+                    "|---|---|---|---|---|---|---|---|"]
+            notes = []
+            for b in self.break_even:
+                q = f"{b['q']:.4g}" if b["q"] is not None else "n/a"
+                rho = f"{b['rho']:.3f}" if b["rho"] is not None else "n/a"
+                fragile = "n/a" if b["fragile"] is None else ("yes" if b["fragile"] else "no")
+                out.append(f"| {b['verdict_of']} | {b['metric']} | {b['verdict']} | {b['threshold']:.4g} | "
+                           f"{b['bound'] or 'n/a'} | {q} | {rho} | {fragile} |")
+                if b["note"]:
+                    notes.append(f"- {b['verdict_of']} `{b['metric']}`: {b['note']}")
+            if notes:
+                out += [""] + notes
+        sh = self.share
+        if sh is not None:
+            def side(name: str) -> str:
+                x = sh[name]
+                if x["mean"] is not None:
+                    return f"{name} mean {x['mean']:.3f}, max {x['max']:.3f}"
+                return f"{name} not recorded ({x['not_recorded']})" if x["not_recorded"] else f"{name} n/a"
+
+            reused = sh["seeds_reused"]
+            out += ["", "Training bars two judgement folds share (shared bars / sqrt(bars x bars), from meta.json "
+                        "blocks.train): " + side("A") + ("; B the same blocks" if sh["same_blocks"] else "; " + side("B"))
+                    + ". Seeds on more than one judgement fold: " + (f"{reused}." if reused else "none.")]
+        return out
 
 
 def observed_design(spec: CompareSpec) -> Tuple[int, int]:
@@ -775,31 +1142,38 @@ def observed_design(spec: CompareSpec) -> Tuple[int, int]:
     return len(fold_rows), max(1, round(len(pairs) / len(fold_rows)))
 
 
-def _refuse(spec: CompareSpec, reason: str, *, pairs=(), excluded=()) -> CompareResult:
+def _refuse(spec: CompareSpec, reason: str, *, pairs=(), excluded=(), superseded=()) -> CompareResult:
     return CompareResult(spec, list(pairs), list(excluded), [], {"estimate": float("nan"), "ci_lo": float("nan"),
                                                                   "ci_hi": float("nan"), "statistic": float("nan")},
-                        "refused", reason, [], None, spec.alpha)
+                        "refused", reason, [], None, spec.alpha, superseded=list(superseded))
 
 
 def compare(spec: CompareSpec) -> CompareResult:
     """Run the comparison a pre-registered :class:`CompareSpec` describes: lock/verify its
-    registration, pair, aggregate to one row per judgement fold, compute the paired estimate and
-    verdict over folds, and judge every guard-rail by the same paired test (D-025, D-046)."""
+    registration, read both scenarios once with their supersede records applied (NT-441; a record that
+    cannot be applied raises :class:`~neural_trade.experiments.leaderboard.SupersedeError`), pair,
+    aggregate to one row per judgement fold, compute the paired estimate and verdict over folds, judge
+    every guard-rail by the same paired test (D-025, D-046), and give each judged verdict's break-even
+    correlation and what the folds share (D-090, NT-437)."""
     reg_reason = _check_and_record_registration(spec)
     if reg_reason:
         return _refuse(spec, reg_reason)
 
-    pairs, excluded = pair_runs(spec)
+    rows_a, rows_b = _side_rows(spec)
+    pairs, excluded, used = _pair_rows(spec, rows_a, rows_b)
+    superseded = _superseded_entries(spec, rows_a, rows_b,
+                                     [r["run_id"] for ra, rb in used.values() for r in list(ra) + list(rb)])
     fold_rows = _fold_rows(pairs)
     # the fold count is checked first (D-046: the unit of inference is the fold): a design with too
     # few judgement folds is refused by naming the fold count, even when it also has too few pairs.
     if len(fold_rows) < spec.min_folds:
         return _refuse(spec, f"only {len(fold_rows)} judgement fold(s) had a usable pair "
                              f"({sorted(fr.fold for fr in fold_rows)}), need >= {spec.min_folds} (D-046)",
-                        pairs=pairs, excluded=excluded)
+                        pairs=pairs, excluded=excluded, superseded=superseded)
     if len(pairs) < spec.min_pairs:
         return _refuse(spec, f"only {len(pairs)} pair(s) survived (need >= {spec.min_pairs}); "
-                             f"{len(excluded)} excluded, see excluded_pairs", pairs=pairs, excluded=excluded)
+                             f"{len(excluded)} excluded, see excluded_pairs", pairs=pairs, excluded=excluded,
+                        superseded=superseded)
 
     effective = _parse_utc(spec.effective_registered_utc)
     starts = [p.a_created_utc for p in pairs if p.a_created_utc] + [p.b_created_utc for p in pairs if p.b_created_utc]
@@ -809,40 +1183,66 @@ def compare(spec: CompareSpec) -> CompareResult:
             return _refuse(spec, f"a compared run started at {earliest}, before the spec's effective "
                                  f"registration {spec.effective_registered_utc} ({spec.registered_utc_source}): "
                                  f"the spec was written or changed after GPU time began", pairs=pairs,
-                            excluded=excluded)
+                            excluded=excluded, superseded=superseded)
     planned = spec.pairs_planned_for_this_look
     if planned is not None and len(pairs) != planned:
         return _refuse(spec, f"{len(pairs)} pairs found but the spec pre-registered exactly {planned} for "
                              f"look {spec.look_index}/{spec.looks} (no peeking): re-register before adding runs",
-                        pairs=pairs, excluded=excluded)
+                        pairs=pairs, excluded=excluded, superseded=superseded)
 
     alpha_used = pocock_alpha(spec.alpha, spec.looks, one_sided=False) if spec.looks > 1 else spec.alpha
     fold_diffs = np.array([fr.mean_diff for fr in fold_rows], float)
     est = _estimate(fold_diffs, estimator=spec.estimator, alpha=alpha_used)
     verdict = _verdict_from_ci(est["ci_lo"], est["ci_hi"], spec.min_effect, "A", "B")
+    break_even = [_break_even_entry("primary", spec.metric, verdict,
+                                    -spec.min_effect if verdict == "B beats A" else spec.min_effect, fold_diffs, est,
+                                    estimator=spec.estimator, alpha=alpha_used)]
 
     guard_results = []
+    guard_break_even = []
     for g in spec.guard_rails:
-        gp, _gexcluded = pair_runs(spec, metric=g.metric, direction=g.direction, metric_kind=g.metric_kind)
+        gp, _gexcluded, _gused = _pair_rows(spec, rows_a, rows_b, metric=g.metric, direction=g.direction,
+                                            metric_kind=g.metric_kind)
         gp = [p for p in gp if any(pp.seed == p.seed and pp.fold == p.fold for pp in pairs)]
         gfold_rows = _fold_rows(gp)
         if len(gfold_rows) < spec.min_folds:
             guard_results.append({"metric": g.metric, "verdict": "undecided", "n_folds": len(gfold_rows),
                                   "estimate": {"estimate": float("nan"), "ci_lo": float("nan"),
                                               "ci_hi": float("nan"), "statistic": float("nan")}})
+            guard_break_even.append(_break_even_entry("guard_rail", g.metric, "undecided", -g.max_degradation, [],
+                                                      guard_results[-1]["estimate"], estimator=spec.estimator,
+                                                      alpha=alpha_used))
             continue
         gdiffs = np.array([fr.mean_diff for fr in gfold_rows], float)
         gest = _estimate(gdiffs, estimator=spec.estimator, alpha=alpha_used)
         gv = ("pass" if gest["ci_lo"] > -g.max_degradation else
              "breach" if gest["ci_hi"] < -g.max_degradation else "undecided")
         guard_results.append({"metric": g.metric, "verdict": gv, "n_folds": len(gfold_rows), "estimate": gest})
+        guard_break_even.append(_break_even_entry("guard_rail", g.metric, gv, -g.max_degradation, gdiffs, gest,
+                                                  estimator=spec.estimator, alpha=alpha_used))
 
     ni = None
     if spec.non_inferiority_margin is not None:
         ni = {"margin": spec.non_inferiority_margin,
              "verdict": non_inferiority_verdict(est["ci_lo"], est["ci_hi"], spec.non_inferiority_margin)}
+        break_even.append(_break_even_entry("non_inferiority", spec.metric, ni["verdict"],
+                                            -spec.non_inferiority_margin, fold_diffs, est, estimator=spec.estimator,
+                                            alpha=alpha_used))
+    break_even += guard_break_even
 
-    return CompareResult(spec, pairs, excluded, fold_rows, est, verdict, None, guard_results, ni, alpha_used)
+    cells: Dict[int, Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]] = {}
+    for (_seed, fold), (ra, rb) in sorted(used.items()):
+        cells.setdefault(fold, ([], []))
+        cells[fold][0].extend(ra)
+        cells[fold][1].extend(rb)
+    share = folds_share(cells)
+    overlap = _training_overlap(share)
+    for b in break_even:
+        if b["rho"] is not None:
+            b["fragile"] = None if overlap is None else bool(b["rho"] < overlap)
+
+    return CompareResult(spec, pairs, excluded, fold_rows, est, verdict, None, guard_results, ni, alpha_used,
+                         superseded=superseded, break_even=break_even, share=share)
 
 
 # ----------------------------------------------------------------------------------- error simulation
@@ -911,6 +1311,6 @@ def simulate_error_rates(spec: CompareSpec, *, n_folds: Optional[int] = None, se
            "power_at_2x_min_effect": power, "power_mc_error": power_mc_error}
 
 
-__all__ = ["CompareError", "CompareResult", "CompareSpec", "Excluded", "FoldRow", "GuardRail", "Pair", "compare",
-          "intersection_union_verdict", "non_inferiority_verdict", "observed_design", "pair_runs", "per_fold_retention",
-          "simulate_error_rates"]
+__all__ = ["CompareError", "CompareResult", "CompareSpec", "Excluded", "FoldRow", "GuardRail", "Pair", "SHARE_MEASURE",
+          "break_even_correlation", "compare", "folds_share", "intersection_union_verdict", "non_inferiority_verdict",
+          "observed_design", "pair_runs", "per_fold_retention", "simulate_error_rates"]

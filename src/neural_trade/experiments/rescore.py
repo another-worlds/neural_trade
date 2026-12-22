@@ -327,7 +327,15 @@ def select_cells(scenario: Scenario, store: RunStore) -> Tuple[List[StoredCell],
     config identity (NT-083: recomputed from that run's config.yaml, never trusted from the
     config_hash recorded in its meta.json) and calibration pass, and has both stored prediction
     files; when a cell has several such runs, the newest is used and the others are listed as
-    skipped."""
+    skipped.
+
+    The scenario's supersede record (NT-168) is applied first, by the leaderboard's one function
+    (:func:`~neural_trade.experiments.leaderboard.apply_supersedes`) with its loud errors: a replaced
+    cell's run directory is listed as skipped with the record's decision and reason, and its re-run,
+    which may sit in another store, takes its place under the same checks (NT-441)."""
+    from neural_trade.experiments.leaderboard import apply_supersedes, read_supersedes
+    from neural_trade.experiments.store import read_run
+
     expected = {cell.key: config_hash(cfg) for cell, cfg in scenario.validate()}
     candidates: Dict[str, List[Tuple[str, StoredCell]]] = {}
     skipped: List[Dict[str, str]] = []
@@ -335,7 +343,22 @@ def select_cells(scenario: Scenario, store: RunStore) -> Tuple[List[StoredCell],
     def skip(run_dir, key, reason):
         skipped.append({"run_dir": _rel(run_dir, store.root), "cell_key": key, "reason": reason})
 
-    for d in store.run_dirs(scenario.name):
+    dirs = store.run_dirs(scenario.name)
+    rows = [read_run(d, store.root)[0] for d in dirs]
+    dir_of = {str(r["run_dir"]): d for d, r in zip(dirs, rows)}
+    records = {rec["old_run_id"]: rec for rec in read_supersedes(store.root, scenario.name)}
+    walk: List[Path] = []
+    for r in apply_supersedes(rows, store.root)[0]:
+        if not r.get("superseded_run_id"):
+            walk.append(dir_of[str(r["run_dir"])])
+            continue
+        rec = records[r["superseded_run_id"]]
+        old = next(d for d, o in zip(dirs, rows) if o["run_id"] == rec["old_run_id"])
+        skip(old, str(r.get("cell_key")), f"superseded by {rec['new_run_dir']} ({rec['decision']}: {rec['reason']}; "
+             "the scenario's supersede record, NT-168)")
+        walk.append(Path(str(r["run_dir"])))
+
+    for d in walk:
         meta = _read_json(d / "meta.json") or {}
         eng = meta.get("engine") or {}
         key = str(eng.get("cell_key"))
