@@ -16,9 +16,11 @@ Costs per side, on the mid notional: fee ``fee_bps`` + ``half_spread_bps`` + ``s
 (0 by default, D-044: no trading costs assumed; set them explicitly to backtest at a cost). Fills
 are the mid moved adversely by spread + slippage;
 gross P&L is on mids, net = gross - costs. An open position is closed at the last close
-(``EOW``) when ``mark_to_market_at_end``. Positions are sized on the NET equity, so at a nonzero cost the
-gross figures (``equity_gross``, ``sharpe_gross``, ``gross_pnl``) are the costs added back on the net path,
-not the result of a cost-0 backtest (NT-409; ``performance.summarize``).
+(``EOW``) when ``mark_to_market_at_end``. Positions are sized on the NET equity. The gross book
+(``equity_gross``, ``sharpe_gross``, ``gross_return``) is the book of the same decisions at zero cost: the
+same entries and exits, each sized on that book's own equity, so it equals a zero-cost backtest (NT-145).
+The trades' ``gross_pnl`` (and the summary's ``gross_pnl``, ``gross_long``, ``gross_short``, break-even cost)
+stay on the net-sized positions, the costs added back on the net path (NT-409; ``performance.summarize``).
 
 Exposure mode (NT-077; docs/research/2026-09-29-strategy-architectures/README.md section 5.1):
 ``run_backtest`` hands an ``ExposureStrategy`` to ``run_exposure_backtest``, which holds a signed
@@ -152,14 +154,16 @@ class _Position:
     order: Order
     entry_costs: float
     entry_fee: float
+    gross_qty: float                    # the same position in the zero-cost book (NT-145)
 
 
 @dataclass
 class BacktestResult:
     strategy: str
     equity: np.ndarray                  # [N + 1]: initial, then marked at each bar's close
-    # [N + 1] the costs added back on the net path (positions sized on the net equity): at a nonzero cost
-    # this is NOT the equity of a cost-0 backtest (NT-409)
+    # [N + 1] before costs. Discrete mode: the book of the same decisions at zero cost, equal to a zero-cost
+    # backtest (NT-145). Exposure mode: the costs added back on the net path, whose rebalances depend on the
+    # costs, so at a nonzero cost it is NOT a zero-cost backtest (NT-409)
     equity_gross: np.ndarray
     trades: List[Trade]
     decisions: List[Dict[str, Any]]     # every order placed: bar, side, size, reason
@@ -189,7 +193,8 @@ class BacktestResult:
 
         ``decision_bar`` is the bar at whose close the strategy placed the entry order: ``entry_bar - 1``,
         because the engine fills every entry at the next bar's open (``run_backtest``). ``gross_pnl`` at a
-        nonzero cost is on the net-sized position, not a cost-0 result (NT-409).
+        nonzero cost is on the net-sized position, not a cost-0 result (NT-409); the summary's ``gross_return``
+        is the zero-cost book (NT-145).
 
         ``signals``: the SignalFrame the backtest traded on. Its decision-bar context is joined, read at
         ``decision_bar`` (never at the fill bar, which the strategy had not seen): ``conviction`` (the trade's
@@ -271,7 +276,7 @@ def run_backtest(signals: SignalFrame, bars: Bars, strategy: Strategy,
         exit_costs = pos.qty * mid * slip + exit_fee
         gross = pos.sign * pos.qty * (mid - pos.entry_mid)
         equity_cash += gross - exit_costs
-        gross_cash += gross
+        gross_cash += pos.sign * pos.gross_qty * (mid - pos.entry_mid)
         fees_paid += exit_fee
         trades.append(Trade(side="LONG" if pos.sign > 0 else "SHORT", entry_bar=pos.entry_bar, exit_bar=t,
                             entry_price=pos.entry_fill, exit_price=exit_fill, notional=pos.qty * pos.entry_mid,
@@ -288,7 +293,8 @@ def run_backtest(signals: SignalFrame, bars: Bars, strategy: Strategy,
         if pending_entry is not None and pos is None:
             order = pending_entry
             sign = 1 if order.side == "LONG" else -1
-            notional = float(np.clip(order.size_frac, 0.0, 1.0)) * equity_cash
+            frac = float(np.clip(order.size_frac, 0.0, 1.0))
+            notional = frac * equity_cash
             if notional > 0:
                 qty = notional / o
                 entry_fee = fee * notional
@@ -298,7 +304,7 @@ def run_backtest(signals: SignalFrame, bars: Bars, strategy: Strategy,
                 pos = _Position(sign, qty, o, o * (1 + sign * slip), t,
                                 _level(order.tp, order.tp_is_offset, o), _level(order.sl, order.tp_is_offset, o),
                                 int(order.max_hold if order.max_hold is not None else cfg.max_hold),
-                                order, costs, entry_fee)
+                                order, costs, entry_fee, frac * gross_cash / o)
         pending_entry = None
         # 2. intrabar stop-loss / take-profit
         if pos is not None:
@@ -345,12 +351,13 @@ def run_backtest(signals: SignalFrame, bars: Bars, strategy: Strategy,
             close_position(t, c, "EOW")
         unreal = pos.sign * pos.qty * (c - pos.entry_mid) if pos is not None else 0.0
         equity[t + 1] = equity_cash + unreal
-        equity_gross[t + 1] = gross_cash + unreal
+        equity_gross[t + 1] = gross_cash + (pos.sign * pos.gross_qty * (c - pos.entry_mid) if pos is not None else 0.0)
 
     net_ret = np.diff(equity) / equity[:-1]
     gross_ret = np.diff(equity_gross) / equity_gross[:-1]
     summary = summarize(equity, net_ret, gross_ret, trades, fees_paid, float(np.mean(position != 0)) if n else 0.0,
                         cfg.periods_per_year)
+    summary["gross_return"] = float(equity_gross[-1] / equity_gross[0] - 1.0)
     summary["costs_paid"] = float(sum(t.costs for t in trades))
     summary["gross_pnl"] = float(sum(t.gross_pnl for t in trades))
     summary["net_pnl"] = float(sum(t.net_pnl for t in trades))
@@ -393,8 +400,9 @@ def run_exposure_backtest(signals: SignalFrame, bars: Bars, strategy: ExposureSt
     so it equals ``breakeven_cost_bps``). ``avg_hold_bars`` is the mean number of bars from a fill to
     the next fill or the block's end; ``exposure`` the share of bars with a nonzero position. The per-trade
     figures ``performance.TRADE_STAT_KEYS`` (avg win / loss, expectancy, the long / short split) are NaN:
-    a rebalance is not a round trip. ``gross_pnl`` at a nonzero cost is the costs added back on the net path,
-    whose rebalances depend on the costs too (NT-409).
+    a rebalance is not a round trip. ``gross_pnl``, ``gross_return`` and the gross equity at a nonzero cost
+    are the costs added back on the net path, whose rebalances depend on the costs too (NT-409), so unlike the
+    discrete engine's gross book (NT-145) they are not a zero-cost backtest.
     """
     if bars.breaks is not None:
         raise ValueError("exposure mode does not trade across a hole in the data (the block's bars have a break): "
@@ -497,7 +505,8 @@ def run_exposure_backtest(signals: SignalFrame, bars: Bars, strategy: ExposureSt
         mean_abs_exposure=float(np.mean(np.abs(position))) if n else 0.0,
         traded_notional=float(tot["notional"]), turnover=float(tot["notional"] / init),
         cost_drag=float(tot["costs"] / init), breakeven_cost_bps=be, gross_edge_per_trade_bps=be,
-        costs_paid=float(tot["costs"]), gross_pnl=gross_pnl, net_pnl=float(equity[-1] - init))
+        costs_paid=float(tot["costs"]), gross_pnl=gross_pnl, net_pnl=float(equity[-1] - init),
+        gross_return=float(equity_gross[-1] / equity_gross[0] - 1.0))
     # The per-trade figures (NT-016) have no meaning without round trips: n/a, not the zeros of an empty list.
     summary.update({k: float("nan") for k in TRADE_STAT_KEYS})
     return BacktestResult(getattr(strategy, "name", type(strategy).__name__), equity, equity_gross, [], decisions,
@@ -606,8 +615,10 @@ def random_same_frequency(signals: SignalFrame, bars: Bars, result: BacktestResu
     costs and would make the strategy look skilled when it is not.
 
     Returns ``n_seeds``, ``trade_rate``, ``hold_bars``, ``size_frac``; over the seeds the mean, 5th and
-    95th percentile of the net total return, the mean net Sharpe and the mean gross return (gross P&L
-    before costs over the initial equity); and the strategy's percentile among the seeds (the share of
+    95th percentile of the net total return, the mean net Sharpe and the mean gross return (the
+    summary's ``gross_pnl``, the trades' P&L before costs on the net-sized positions, over the initial equity;
+    the same measure as the strategy's, so the percentile compares like with like); and the strategy's
+    percentile among the seeds (the share of
     seeds strictly below it, in %) by net return, net Sharpe and gross return. Without trades or
     seeds only ``n_seeds`` = 0 and NaN percentiles of net return and net Sharpe.
 

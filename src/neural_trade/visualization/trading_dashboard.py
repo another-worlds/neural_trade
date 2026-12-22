@@ -11,8 +11,9 @@ cursor, every panel's value at that bar in one tooltip):
 3. confidence and signal strength; 4. predicted sigma of the primary horizon (h1 at three horizons)
 with the variance spikes;
 5. net P&L after costs, in the quote currency, since the start of the view, with each exit marked on the curve;
-6. before costs (the same trades with the costs added back) vs buy & hold, in the quote currency, since the start of
-   the view; 7. drawdown from the running peak since the start of the view.
+6. before costs vs buy & hold, in the quote currency, since the start of the view: for a discrete strategy the book
+   of the same decisions at zero cost (``equity_gross``, NT-145), for an exposure strategy the same rebalances with
+   the costs added back; 7. drawdown from the running peak since the start of the view.
 
 Every number is for the bars shown. A window (``start`` / ``end``) is sliced, not zoomed: all y
 axes fit the window, P&L restarts at 0 at the window start and the subtitle gives the window's
@@ -254,6 +255,19 @@ def detail_window(result, n_bars: int = 600, *, around: str = "steepest_fall"):
 
 
 # ------------------------------------------------------------------ the dashboard
+def _costs_paid(result, lo: int, hi: int) -> float:
+    """The costs paid at bars lo .. hi - 1: a discrete trade's entry costs at its entry bar (notional x the cost
+    rate) and the rest at its exit bar; an exposure rebalance's costs at its fill bar."""
+    if getattr(result, "mode", "discrete") == "exposure":
+        return float(sum(d.get("costs", 0.0) for d in result.decisions if lo <= d["fill_bar"] < hi))
+    rate = result.config.slip_rate + result.config.fee_rate
+    total = 0.0
+    for t in result.trades:
+        entry = t.notional * rate
+        total += (entry if lo <= t.entry_bar < hi else 0.0) + (t.costs - entry if lo <= t.exit_bar < hi else 0.0)
+    return float(total)
+
+
 def trading_dashboard_figure(result, bars=None, signals=None, strategy=None, *, start: Optional[int] = None,
                              end: Optional[int] = None, title: Optional[str] = None, height: Optional[int] = None,
                              config=None, times=None, detail_max_bars: int = DETAIL_MAX_BARS,
@@ -290,6 +304,7 @@ def trading_dashboard_figure(result, bars=None, signals=None, strategy=None, *, 
     G = np.asarray(result.equity_gross, float)
     init = float(result.config.initial_equity)
     since = "since the start" if whole else f"since bar {lo}"
+    zero_cost_book = getattr(result, "mode", "discrete") != "exposure"     # NT-145: equity_gross is its own book
 
     # ---------------------------------------------------------------- trades in the view
     trades = _trade_rows(result.trades, lo, hi)
@@ -333,7 +348,8 @@ def trading_dashboard_figure(result, bars=None, signals=None, strategy=None, *, 
         "conf": "Confidence and signal strength (0 to 1)",
         "sigma": f"Predicted sigma {hl(pk)}, {L.quote()}",
         "equity": f"Net P&L after costs, {L.quote()} {since} (equity {_usd(E[lo])} at the start)",
-        "pre": f"Before costs (same trades, costs added back){' vs buy & hold' if has_bars else ''}, {L.quote()} {since}",
+        "pre": (f"Before costs ({'the same decisions at zero cost' if zero_cost_book else 'same rebalances, costs added back'})"
+                f"{' vs buy & hold' if has_bars else ''}, {L.quote()} {since}"),
         "dd": ("Drawdown from the running peak" if whole else
                f"Drawdown from the running peak since bar {lo} (whole-block drawdown at bar {lo}: "
                f"{100 * whole_dd_at_lo:.1f}%)"),
@@ -573,11 +589,12 @@ def trading_dashboard_figure(result, bars=None, signals=None, strategy=None, *, 
     if has_bars:
         c = np.asarray(bars.close, float)
         p0 = c[max(lo - 1, 0)]      # the close before the view (bar 0's close for the whole block)
-        bh = E[lo] * (c[lo:hi] / p0 - 1.0)       # the equity at the start of the view, held, no costs
+        held = G[lo] if zero_cost_book else E[lo]     # the (before-costs) equity at the start of the view
+        bh = held * (c[lo:hi] / p0 - 1.0)       # held, no costs
         bh_ret = c[hi - 1] / p0 - 1.0
         add(go.Scatter(**_line(bh, lo, max_line_points), mode="lines", name="buy & hold (no costs)",
                        line=dict(color=T.NEUTRAL, width=1.5, dash="6px,3px"),
-                       hovertemplate=f"buy & hold {since} %{{y:,.0f}}{L.amount_suffix()} ({_usd(E[lo])} held, no costs)<extra></extra>"),
+                       hovertemplate=f"buy & hold {since} %{{y:,.0f}}{L.amount_suffix()} ({_usd(held)} held, no costs)<extra></extra>"),
             "pre")
         ends.append((bh[-1], f"buy & hold {_usd(bh[-1], signed=True)}"))
     yaxis("pre", **L.axis_money())
@@ -604,8 +621,8 @@ def trading_dashboard_figure(result, bars=None, signals=None, strategy=None, *, 
 
     # ---------------------------------------------------------------- subtitle: the view's numbers first
     e0 = E[lo]
-    net_ret, pre_ret = (E[hi] - e0) / e0, (G[hi] - G[lo]) / e0
-    costs = (G[hi] - G[lo]) - (E[hi] - e0)
+    net_ret, pre_ret = (E[hi] - e0) / e0, (G[hi] - G[lo]) / (G[lo] if zero_cost_book else e0)
+    costs = _costs_paid(result, lo, hi)
     wins = sum(t.net_pnl > 0 for t in entered)
     wins_g = sum(t.gross_pnl > 0 for t in entered)
     n_sl = sum(t.exit_reason == "SL" for t in exited)
@@ -616,11 +633,13 @@ def trading_dashboard_figure(result, bars=None, signals=None, strategy=None, *, 
                f"net {_pct(net_ret)} ({_usd(E[hi] - e0, signed=True)})", f"before costs {_pct(pre_ret)}",
                f"costs {_usd(costs)}"] + ([f"buy & hold {_pct(bh_ret)} (no costs)"] if has_bars else [])
               + [f"max DD {100 * max_dd:.2f}%"]
-              + ([] if whole else [f"net and before-costs % are of the window's starting equity {_usd(e0)}"])]
+              + ([] if whole else [f"net and before-costs % are of the window's starting equity {_usd(e0)}"
+                                   + (f" and the zero-cost book's {_usd(G[lo])}" if zero_cost_book else "")])]
     if not whole:
         s = result.summary
         groups.append([f"whole test block: {_count(int(s['n_trades']), 'trade')}", f"net {_pct(s['total_return'])}",
-                       f"before costs {_pct(s.get('gross_pnl', 0) / init)}", f"costs {_usd(s.get('costs_paid', 0))}",
+                       f"before costs {_pct(s.get('gross_return', s.get('gross_pnl', 0) / init))}",
+                       f"costs {_usd(s.get('costs_paid', 0))}",
                        f"max DD {100 * max(0.0, float(s['max_drawdown'])):.2f}%"])
     third = []
     if entered:
