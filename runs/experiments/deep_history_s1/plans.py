@@ -73,12 +73,13 @@ def transfer():
     J, val = [], ["bitstamp", m("2025-05-20"), m("2025-07-20")]
     tr, F = ["bitstamp", m("2017-01-02"), m("2025-05-19")], list(folds())
     oos = {f"{t}{f}": [*b["oos"], 1] for t, f, b in F}
+    cal = {f"cal{t}{f}": [*b["cal"], 5] for t, f, b in F}                          # one sigma scale per horizon is fitted here
     for tower in ("dir", "var"):
-        J += [job(f"pre_{tower}_lin", tower, "lin", 0, tr, val, oos, steps=600)]
-        J += [job(f"pre_{tower}_net_s{s}", tower, MAIN[tower], s, tr, val, oos, keep=True, **MIX) for s in range(3)]
+        J += [job(f"pre_{tower}_lin", tower, "lin", 0, tr, val, {**oos, **cal}, steps=600)]
+        J += [job(f"pre_{tower}_net_s{s}", tower, MAIN[tower], s, tr, val, {**oos, **cal}, keep=True, **MIX) for s in range(3)]
     for t, f, b in F:
         for tower in ("dir", "var"):
-            one = {f"{t}{f}": oos[f"{t}{f}"]}
+            one = {f"{t}{f}": oos[f"{t}{f}"], f"cal{t}{f}": cal[f"cal{t}{f}"]}
             for s in range(3):
                 J.append(job(f"tuned_{tower}_{t}{f}_s{s}", tower, MAIN[tower], s, b["train"], b["val"], one, init=f"pre_{tower}_net_s{s}", **{**MIX, "steps": 200, "lr": MIX["lr"] / 5}))
             J.append(job(f"scratch_{tower}_{t}{f}_s0", tower, MAIN[tower], 0, b["train"], b["val"], one, **{**MIX, "steps": 400}))
