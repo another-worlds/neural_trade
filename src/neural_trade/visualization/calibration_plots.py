@@ -28,9 +28,8 @@ from neural_trade.visualization import theme as T
 from neural_trade.visualization.theme import apply
 
 RAW_DASH = "dash"           # raw P(up): the horizon colour, dashed, open markers (dotted means training)
-REF_DASH = "5px,4px"        # reference lines (NEUTRAL): target, this block's up-rate (as in the direction figure)
-REF2_DASH = "dashdot"       # a second reference (NEUTRAL): the calibration block's up-rate. Its swatch
-                            # must differ from solid ("perfect") at legend length, which longdashdot does not
+REF_DASH = T.REF_DASH       # reference lines (NEUTRAL): target, this block's up-rate (the theme's, NT-023)
+REF2_DASH = T.REF2_DASH     # a second reference (NEUTRAL): the calibration block's up-rate
 
 
 # ------------------------------------------------------------------ statistics

@@ -551,7 +551,7 @@ def runs_comparison_figure(df, metrics: Optional[Sequence[str]] = None, *, title
         if not drawn:
             continue
         if ref:
-            fig.add_vline(x=ref[0], line=dict(color=T.NEUTRAL, dash="dash", width=1), row=r, col=c)
+            fig.add_vline(x=ref[0], line=dict(color=T.NEUTRAL, dash=_REF_DASH, width=1), row=r, col=c)
         span = np.array(span, float)
         a, b = float(span.min()), float(span.max())
         if ref and key in MIN_HALF_SPAN:
@@ -620,7 +620,7 @@ def _identical_runs(df, metrics, labels) -> List[List[str]]:
 
 # ------------------------------------------------------------------ ablation verdicts
 _MODE_LABEL = {"leave_one_in": "one in", "leave_one_out": "one out"}
-_REF_DASH = "6px,3px"                      # reference lines (dotted is kept for training curves)
+_REF_DASH = T.REF_DASH                     # reference lines: the theme's one pattern (NT-023)
 _ZONE_FILL, _ZONE_LINE = T.rgba(T.NEUTRAL, 0.08), T.rgba(T.NEUTRAL, 0.55)   # a row's NEUTRAL zone: a faint box
 
 

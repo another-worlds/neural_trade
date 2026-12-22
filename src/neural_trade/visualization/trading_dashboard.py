@@ -483,7 +483,7 @@ def trading_dashboard_figure(result, bars=None, signals=None, strategy=None, *, 
                                   fillcolor=T.rgba(color, 0.12))
         for _series, role, v, _ in lines:          # exit lines go under the traces, entry lines over them
             if role == "exit":
-                _hline(fig, ax["signal"], v, T.NEUTRAL, "8px,4px", 1.2, layer="below")
+                _hline(fig, ax["signal"], v, T.NEUTRAL, T.REF_DASH, 1.2, layer="below")
         if detail:
             for i, h in enumerate(hs):
                 add(go.Scatter(x0=lo, dx=1, y=_f32(pv[:, i]), mode="lines", name=h, legendgroup=h,
@@ -546,7 +546,7 @@ def trading_dashboard_figure(result, bars=None, signals=None, strategy=None, *, 
     e_w, g_w = E[lo + 1:hi + 1], G[lo + 1:hi + 1]
     net = e_w - E[lo]
     pre = g_w - G[lo]
-    _hline(fig, ax["equity"], 0.0, T.NEUTRAL, "4px,3px", 1.0, layer="below")
+    _hline(fig, ax["equity"], 0.0, T.NEUTRAL, T.REF_DASH, 1.0, layer="below")
     add(go.Scatter(**_line(net, lo, max_line_points), mode="lines", name="net P&L", line=dict(color=T.INK, width=2),
                    hovertemplate=f"net P&L {since} %{{y:,.0f}}{L.amount_suffix()}<extra></extra>"), "equity")
     for outcome, _, color, symbol in outcomes:
@@ -564,7 +564,7 @@ def trading_dashboard_figure(result, bars=None, signals=None, strategy=None, *, 
     _end_labels(fig, ax["equity"], [(net[-1], f"net {_usd(net[-1], signed=True)}")], span_eq)
 
     # ---------------------------------------------------------------- 6. before costs vs buy & hold
-    _hline(fig, ax["pre"], 0.0, T.NEUTRAL, "4px,3px", 1.0, layer="below")
+    _hline(fig, ax["pre"], 0.0, T.NEUTRAL, T.REF_DASH, 1.0, layer="below")
     add(go.Scatter(**_line(pre, lo, max_line_points), mode="lines", name="strategy before costs",
                    line=dict(color=T.INK_2, width=1.5),
                    hovertemplate=f"before costs {since} %{{y:,.0f}}{L.amount_suffix()}<extra></extra>"), "pre")
@@ -576,7 +576,7 @@ def trading_dashboard_figure(result, bars=None, signals=None, strategy=None, *, 
         bh = E[lo] * (c[lo:hi] / p0 - 1.0)       # the equity at the start of the view, held, no costs
         bh_ret = c[hi - 1] / p0 - 1.0
         add(go.Scatter(**_line(bh, lo, max_line_points), mode="lines", name="buy & hold (no costs)",
-                       line=dict(color=T.NEUTRAL, width=1.5, dash="6px,3px"),
+                       line=dict(color=T.NEUTRAL, width=1.5),     # a benchmark curve: solid, as in the strategy comparison
                        hovertemplate=f"buy & hold {since} %{{y:,.0f}}{L.amount_suffix()} ({_usd(E[lo])} held, no costs)<extra></extra>"),
             "pre")
         ends.append((bh[-1], f"buy & hold {_usd(bh[-1], signed=True)}"))

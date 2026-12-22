@@ -32,17 +32,17 @@ from neural_trade.visualization import theme as T
 # only the open and the exit mid count.
 _CLOSE_EXITS = ("EOW",)
 
-# Strategy colours. Model strategies take the non-horizon categorical slots that carry no status
-# meaning: pink, violet, amber (not the green that reads as "good", not the red #e66767 next to
-# CRITICAL, not the grey #8a8984 next to MUTED / NEUTRAL). Baselines are drawn in neutral inks.
-# Past three model strategies the colours repeat with a dashed, then a dash-dot line.
-_STRATEGY_COLORS = (T.OTHER_SERIES[1], T.OTHER_SERIES[3], T.OTHER_SERIES[0])
+# Strategy colours: the theme's strategy palette (NT-023), distinct from the horizon, status, LONG / SHORT and
+# costs colours and from the grey inks, also for a deuteranope. (Before NT-023 these were the pink of the costs
+# line, LONG's violet and SHORT's amber.) Baselines are drawn in neutral inks. Past four model strategies the
+# colours repeat with long dashes, then a dash-dot line.
+_STRATEGY_COLORS = T.STRATEGY_COLORS
 _BASELINE_COLORS = {"buy_and_hold": T.NEUTRAL, "random_signal": T.INK_2}
 _BENCHMARK = "buy_and_hold"
 
 # Explicit dash patterns: plotly's named "dash" at width 1 is a 9 px dash, so a 30 px legend swatch
 # shows one short bar that looks solid. These read as dashed in the plot and in the keys.
-_REF_DASH = "6px,4px"            # reference lines: break-even, after costs, time limit, y = x, benchmark
+_REF_DASH = T.REF_DASH           # reference lines: break-even, after costs, time limit, y = x, benchmark
 _ALT_DASH = "8px,3px,2px,3px"    # a third series of the same quantity (cumulative costs)
 
 
@@ -370,7 +370,7 @@ def trade_analytics_figure(result, bars=None, *, signals=None, horizon_steps: Op
 
     # (2,1) cumulative P&L in the quote currency (its sum is the equity change) -----------------------------------
     for y, name, color, dash in ((np.cumsum(gross), "gross", T.INK_2, _REF_DASH), (np.cumsum(net), "net", T.INK, "solid"),
-                                 (np.cumsum(gross - net), "costs", T.OTHER_SERIES[1], _ALT_DASH)):
+                                 (np.cumsum(gross - net), "costs", T.COSTS_COLOR, _ALT_DASH)):
         fig.add_trace(go.Scatter(x0=1, dx=1, y=f32(y), mode="lines", name=name, legend=lg[4],
                                  line=dict(color=color, width=2 if name == "net" else 1.5, dash=dash),
                                  hovertemplate="trade %{x}<br>" + name + " %{y:>+,.0f}" + L.amount_suffix() + "<extra></extra>"), 2, 1)
@@ -632,7 +632,7 @@ def _default_label(name: str, result) -> str:
 
 def _strategy_styles(traded):
     """{name: (colour, dash)}: baselines in neutral inks, model strategies in the strategy colours
-    (repeating with a dashed, then a dash-dot line past three)."""
+    (repeating with a dashed, then a dash-dot line, past four)."""
     out, k = {}, 0
     dashes = ("solid", _REF_DASH, _ALT_DASH)
     for n in traded:
