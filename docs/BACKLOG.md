@@ -200,10 +200,10 @@ changes).
 | [NT-165](#nt-165) | P3 | polish | implementer | todo | NT-048 follow-ups: permutation variance in the importance band, a multiple-comparison note, readable MACD/Stoch/Keltner period panels, importance cost on CPU |
 | [NT-166](#nt-166) | P3 | performance | experimenter | todo | Quiet-machine step micro-benchmark: 1aeff1c against 426de4f (only if D-018 needs NT-075's answer) |
 | [NT-167](#nt-167) | P2 | bug | implementer | done | Notebooks pick the newest notebook/CLI run, never a study run under runs/experiments or runs/ablations |
-| [NT-168](#nt-168) | P2 | feature | implementer | todo | Leaderboard: superseded cells and duplicate (fold, seed) pairs |
+| [NT-168](#nt-168) | P2 | feature | implementer | in-progress | Leaderboard: superseded cells and duplicate (fold, seed) pairs |
 | [NT-169](#nt-169) | P3 | infra | implementer | todo | A suite lock: no two full pytest suites at once, enforced instead of checked by eye |
 | [NT-170](#nt-170) | P3 | test-gap | implementer | todo | Look-ahead guard: probe every order bar; NaN-safe trace comparison; trace Order.info |
-| [NT-171](#nt-171) | P2 | feature | implementer | todo | Leaderboard: read a recorded zero-cost rescore; stored-spec fallback independent of file mtime |
+| [NT-171](#nt-171) | P2 | feature | implementer | in-progress | Leaderboard: read a recorded zero-cost rescore; stored-spec fallback independent of file mtime |
 | [NT-172](#nt-172) | P2 | bug | implementer | todo | Stored cells of most scenarios no longer match their spec cell (rescore skips them, resume would retrain) |
 | [NT-173](#nt-173) | P1 | research | experimenter | todo | Re-measure the GPU parallel-trials record (NT-035) on the D-047 default before any sweep with --parallel above 1 |
 | [NT-174](#nt-174) | P2 | decision | owner | done | Direction heads with no usable signal: what the calibrated P(up) and the strategies do when the temperature fit has no interior minimum (NT-124) |
@@ -376,7 +376,7 @@ changes).
 | [NT-344](#nt-344) | P3 | bug | implementer | todo | rv_gauss gives sigma 1e-12 on a bar with zero trailing variance |
 | [NT-345](#nt-345) | P2 | bug | implementer | done | A resumed screen mixes rows with and without the variance context under one stale record |
 | [NT-346](#nt-346) | P3 | test | implementer | todo | The probe-value test compares against a Windows fixture: compute the old probe in the test instead |
-| [NT-347](#nt-347) | P2 | bug | lead | todo | The hub's live defects found by its critique (recs 7 and 8, and the question ages) |
+| [NT-347](#nt-347) | P2 | bug | lead | in-progress | The hub's live defects found by its critique (recs 7 and 8, and the question ages) |
 | [NT-348](#nt-348) | P2 | test infrastructure | implementer | todo | CI's `unit` job takes 40-53 minutes, against about 18 in OPERATING_MODEL: the 30-minute clause trips on every push |
 | [NT-349](#nt-349) | P1 | feature | implementer | done | The hub's data model (phase P0): standard schemas, one generator from repository files, tolerances, the roles registry |
 | [NT-350](#nt-350) | P1 | feature | implementer | done | The new hub page (phase P1): the owner's desk, the task relay, decisions, goals and milestones, health and resources, and the team with role holders |
@@ -393,7 +393,7 @@ changes).
 | [NT-361](#nt-361) | P3 | docs | implementer | todo | Stale texts after D-073 and NT-322, and one stored scenario that no longer validates |
 | [NT-362](#nt-362) | P3 | polish | implementer | todo | Live panel polish from NT-342's QA (P3) |
 | [NT-363](#nt-363) | P3 | bug | implementer | todo | The preflight's census key includes the monitor's fields, which change no census result |
-| [NT-364](#nt-364) | P3 | feature | implementer | todo | The leaderboard's alarms column names the thresholds file that watched each cell |
+| [NT-364](#nt-364) | P3 | feature | implementer | in-progress | The leaderboard's alarms column names the thresholds file that watched each cell |
 | [NT-365](#nt-365) | P2 | bug | implementer | done | The preflight census dies under host memory pressure, and with `PREFLIGHT: block` that kills the run |
 | [NT-366](#nt-366) | P3 | bug | implementer | todo | MONITOR_THRESHOLDS follow-ups from NT-333's QA (P3) |
 | [NT-367](#nt-367) | P2 | bug | implementer | done | The rescore, the run report and the notebooks read stored predictions without the alignment and leak checks |
@@ -2559,7 +2559,7 @@ changes).
 
 **Leaderboard: superseded cells and duplicate (fold, seed) pairs**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 01:27): one batch of three leaderboard items (NT-168, NT-171, NT-364), `implementer` (Opus 5.5 medium) on `nt-168` from ed9cf439, worktree `D:/Разобрать/nt/nt_168`; QA: `qa`. Was: todo
 - **priority / type / role:** P2 / feature / implementer
 - **area:** src/neural_trade/experiments/leaderboard.py, the run index (experiments/store.py), tests/
 - **depends on:** NT-031
@@ -2595,7 +2595,7 @@ changes).
 
 **Leaderboard: read a recorded zero-cost rescore; stored-spec fallback independent of file mtime**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 01:27): one batch of three leaderboard items (NT-168, NT-171, NT-364), `implementer` (Opus 5.5 medium) on `nt-168` from ed9cf439, worktree `D:/Разобрать/nt/nt_168`; QA: `qa`. Was: todo
 - **priority / type / role:** P2 / feature / implementer
 - **area:** src/neural_trade/experiments/leaderboard.py, tests/
 - **depends on:** NT-031, NT-168
@@ -5641,7 +5641,15 @@ changes).
 
 **The hub's live defects found by its critique (recs 7 and 8, and the question ages)**
 
-- **status:** todo (waits for the owner's question H; the critique proposes these defect fixes to go first) NT-347 (9) is closed by NT-353 (2026-12-04).
+- **status:** in-progress (2026-12-23, the lead; the defects come first in both (a) and (b) of question H, and none is a
+  design choice). Where each point stands:
+  - **Done now:** (2) every module ARCH names exists, with a test; (4) the HAR row shows the interval,
+    -0.0124 [-0.0277, +0.0028]; (7) `sheet_sync.py` records the build a payload was made from, `verify` and
+    `mark-pushed` refuse another one, with a test.
+  - **Closed earlier:** (8) by NT-350's page and (9) by NT-353 (2026-12-04); (5) NT-350's page makes no promise about the
+    board; (1) its bands and chips went with the old page, and `check_page.py` checks the new one at 1440 and 390 px.
+  - **Left for tonight's handoff:** (3) the «тормозит» line is now in a tip, so its contrast is measured there; (6) the
+    Stack Doc's two facts.
 - **priority / type / role:** P2 / bug / lead (the hub is the lead's, D-075); QA: lead-verified with a headless render
 - **area:** `docs/hub/template.html`, `content.py`, `build.py`, `scripts/sheet_sync.py`, `README.md`; the shared Doc «Стек»
 - **why:** the hub critique of 2026-12-03 (`docs/research/2026-12-03-hub-critique/`, workflow wf_ea525545-5c7, page 9) found
@@ -6414,7 +6422,7 @@ changes).
 
 **The leaderboard's alarms column names the thresholds file that watched each cell**
 
-- **status:** todo (filed 2026-12-04 night by the lead, from NT-333's implementer report)
+- **status:** in-progress (2026-12-23 01:27): one batch of three leaderboard items (NT-168, NT-171, NT-364), `implementer` (Opus 5.5 medium) on `nt-168` from ed9cf439, worktree `D:/Разобрать/nt/nt_168`; QA: `qa`. Was: todo (filed 2026-12-04 night by the lead, from NT-333's implementer report)
 - **priority / type / role:** P3 / feature / implementer
 - **area:** the leaderboard (`experiments/leaderboard.py` or where the "training alarms" column is built), tests
 - **depends on:** NT-333 (the `thresholds` field in `monitor.json`)
