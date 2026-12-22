@@ -185,3 +185,62 @@ def test_a_stored_result_from_before_the_cap_does_not_start_capping():
     f, bars = _frame(300, seed=8)
     res = backtest(SignalFrame.build(f, 1.0), bars, build_strategy("buy_and_hold"), BacktestConfig(random_seeds=2))
     assert res.to_dict()["config"]["max_hold_caps"] is True
+
+
+# ------------------------------------------------------------------ NT-150: the bar's price order
+def _one_bar(o, h, lo, c, side, tp, sl, cfg):
+    """A position entered at bar 1's open (100) with absolute levels; bar 2 is the tested bar."""
+    opens = np.array([100.0, 100.0, o, 100.0, 100.0])
+    bars = Bars(opens, np.array([100.0, 100.0, h, 100.0, 100.0]), np.array([100.0, 100.0, lo, 100.0, 100.0]),
+                np.array([100.0, 100.0, c, 100.0, 100.0]))
+    res = run_backtest(_signals(5), bars, Scripted(orders={0: Order(side, 1.0, tp=tp, sl=sl, max_hold=10)}), cfg)
+    return res.trades[0]
+
+
+@pytest.mark.parametrize("tiebreak", ["sl_first", "tp_first"])
+def test_an_open_beyond_the_take_profit_exits_there_at_the_open(tiebreak):
+    cfg = BacktestConfig(same_bar_tiebreak=tiebreak)
+    long_ = _one_bar(103.0, 103.5, 96.0, 97.0, "LONG", tp=102.0, sl=98.0, cfg=cfg)    # opens above TP, then the stop
+    assert (long_.exit_reason, long_.exit_bar, long_.exit_price) == ("TP", 2, 103.0)
+    short = _one_bar(97.0, 104.0, 96.5, 103.0, "SHORT", tp=98.0, sl=102.0, cfg=cfg)   # opens below TP, then the stop
+    assert (short.exit_reason, short.exit_bar, short.exit_price) == ("TP", 2, 97.0)
+
+
+@pytest.mark.parametrize("tiebreak", ["sl_first", "tp_first"])
+def test_an_open_beyond_the_stop_exits_there_at_the_open(tiebreak):
+    cfg = BacktestConfig(same_bar_tiebreak=tiebreak)
+    long_ = _one_bar(97.0, 103.0, 96.5, 102.5, "LONG", tp=102.0, sl=98.0, cfg=cfg)     # opens below SL, then the TP
+    assert (long_.exit_reason, long_.exit_price) == ("SL", 97.0)
+    short = _one_bar(103.0, 103.5, 97.0, 97.5, "SHORT", tp=98.0, sl=102.0, cfg=cfg)
+    assert (short.exit_reason, short.exit_price) == ("SL", 103.0)
+
+
+@pytest.mark.parametrize("tiebreak, reason, price", [("sl_first", "SL", 98.0), ("tp_first", "TP", 102.0)])
+def test_between_the_levels_the_tiebreak_still_decides(tiebreak, reason, price):
+    tr = _one_bar(100.0, 103.0, 97.0, 100.0, "LONG", tp=102.0, sl=98.0, cfg=BacktestConfig(same_bar_tiebreak=tiebreak))
+    assert (tr.exit_reason, tr.exit_price) == (reason, price)
+
+
+@pytest.mark.parametrize("side, close, reason", [("LONG", 97.5, "SL"), ("LONG", 102.5, "TP"),
+                                                 ("SHORT", 102.5, "SL"), ("SHORT", 97.5, "TP")])
+def test_close_mode_exits_at_the_next_open(side, close, reason):
+    tp, sl = (102.0, 98.0) if side == "LONG" else (98.0, 102.0)
+    tr = _one_bar(100.0, 104.0, 96.0, close, side, tp=tp, sl=sl, cfg=BacktestConfig(tp_sl_on="close"))
+    assert (tr.exit_reason, tr.exit_bar, tr.exit_price) == (reason, 3, 100.0)       # bar 3's open
+
+
+def test_close_mode_ignores_wicks_and_asks_no_exit_after_a_level():
+    tr = _one_bar(100.0, 104.0, 96.0, 100.0, "LONG", tp=102.0, sl=98.0, cfg=BacktestConfig(tp_sl_on="close"))
+    assert tr.exit_reason == "EOW"
+
+
+@pytest.mark.parametrize("mode", [{}, {"tp_sl_on": "close"}, {"same_bar_tiebreak": "tp_first"}])
+@pytest.mark.parametrize("name", ["threshold_spike", "enhanced_multi_horizon", "liberal", "calibrated_quantile"])
+def test_strategies_with_levels_pass_the_lookahead_probe_in_every_stop_mode(name, mode):
+    from neural_trade.strategy import assert_no_lookahead
+
+    f, bars = _frame(500, seed=3)
+    vs = var_scale_from(f)
+    cal = SignalFrame.build(_frame(500, seed=11)[0], vs)
+    assert_no_lookahead(f, bars, lambda: build_strategy(name, calibration=cal), var_scale=vs,
+                        config=BacktestConfig(**mode))

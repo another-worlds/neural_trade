@@ -7,8 +7,10 @@ nobody could trade at once the signal is known.
 Per bar t the engine
 1. at the open: fills a pending exit, then a pending entry (a gap through a stop fills at the
    open, not at the stop);
-2. intrabar: checks stop-loss and take-profit against the bar's LOW/HIGH (the notebooks only saw
-   closes); when both are touched in one bar the stop is assumed first (``sl_first``);
+2. intrabar: checks stop-loss and take-profit in the bar's price order (NT-150): an open at or beyond a level
+   exits there at the open; otherwise the bar's LOW/HIGH (the notebooks only saw closes) decide at the level,
+   and when both are touched in one bar the stop is assumed first (``sl_first``). With ``tp_sl_on="close"``
+   a level seen at the close exits at the next bar's open, like a strategy's exit;
 3. at the close: a position held its holding time (the order's ``max_hold``, capped by
    ``BacktestConfig.max_hold`` when that is set) or flagged by ``exit_signal`` gets a pending exit; a flat book asks ``decide`` for a pending entry; equity is marked to the close.
 
@@ -278,6 +280,16 @@ def _level(value, is_offset, base):
     return float(base + value) if is_offset else float(value)
 
 
+def _close_stop(pos: "_Position", c: float, tiebreak: str) -> Optional[str]:
+    """Close mode: "SL" / "TP" when the close is at or beyond that level (both: ``tiebreak``), else None."""
+    up = pos.sign > 0
+    sl = pos.sl is not None and (c <= pos.sl if up else c >= pos.sl)
+    tp = pos.tp is not None and (c >= pos.tp if up else c <= pos.tp)
+    if sl and tp:
+        return "TP" if tiebreak == "tp_first" else "SL"
+    return "SL" if sl else ("TP" if tp else None)
+
+
 def run_backtest(signals: SignalFrame, bars: Bars, strategy: Strategy,
                  config: Optional[BacktestConfig] = None) -> BacktestResult:
     """Simulate ``strategy`` over the aligned ``signals`` and ``bars`` (same length). An
@@ -341,33 +353,43 @@ def run_backtest(signals: SignalFrame, bars: Bars, strategy: Strategy,
                                 cfg.holding_bars(order.max_hold),
                                 order, costs, entry_fee, frac * gross_cash / o)
         pending_entry = None
-        # 2. intrabar stop-loss / take-profit
-        if pos is not None:
-            hi_px, lo_px = (h, lo) if cfg.tp_sl_on == "high_low" else (c, c)
-            if pos.sign > 0:
-                sl_hit = pos.sl is not None and lo_px <= pos.sl
-                tp_hit = pos.tp is not None and hi_px >= pos.tp
+        # 2. intrabar stop-loss / take-profit (high_low mode), in the bar's price order (NT-150): the open is the
+        # bar's first price, so an open at or beyond a level exits there at the open; only between the levels
+        # does the bar's path decide, and when its high and low touch both, ``same_bar_tiebreak`` does.
+        if pos is not None and cfg.tp_sl_on == "high_low":
+            up = pos.sign > 0
+            if pos.sl is not None and (o <= pos.sl if up else o >= pos.sl):
+                close_position(t, o, "SL")          # a gap through the stop fills at the open, worse than the stop
+            elif pos.tp is not None and (o >= pos.tp if up else o <= pos.tp):
+                # a gap through the take-profit fills at the open, better than the level. In the default mode this
+                # differs from the old rule only on a bar that opens beyond the take-profit and then touches the
+                # stop: none in 252 backtests of 35 stored cells (runs/impl_logs/nt-081/nt150_count.txt)
+                close_position(t, o, "TP")
             else:
-                sl_hit = pos.sl is not None and hi_px >= pos.sl
-                tp_hit = pos.tp is not None and lo_px <= pos.tp
-            if sl_hit and tp_hit:
-                tp_hit = cfg.same_bar_tiebreak == "tp_first"
-                sl_hit = not tp_hit
-            if sl_hit:
-                # A gap through the stop fills at the open, which is worse than the stop.
-                px = min(pos.sl, o) if pos.sign > 0 else max(pos.sl, o)
-                close_position(t, px, "SL")
-            elif tp_hit:
-                px = max(pos.tp, o) if pos.sign > 0 else min(pos.tp, o)
-                close_position(t, px, "TP")
+                if up:
+                    sl_hit = pos.sl is not None and lo <= pos.sl
+                    tp_hit = pos.tp is not None and h >= pos.tp
+                else:
+                    sl_hit = pos.sl is not None and h >= pos.sl
+                    tp_hit = pos.tp is not None and lo <= pos.tp
+                if sl_hit and tp_hit:
+                    tp_hit = cfg.same_bar_tiebreak == "tp_first"
+                    sl_hit = not tp_hit
+                if sl_hit:
+                    close_position(t, min(pos.sl, o) if up else max(pos.sl, o), "SL")
+                elif tp_hit:
+                    close_position(t, max(pos.tp, o) if up else min(pos.tp, o), "TP")
         # 3. at the close
         broken = bars.breaks is not None and bool(bars.breaks[t])      # a hole follows this bar: no fill across it
         if pos is not None:
             position[t] = pos.sign * pos.qty * pos.entry_mid / max(equity_cash, 1e-12)
             held = t - pos.entry_bar + 1
+            stop = _close_stop(pos, c, cfg.same_bar_tiebreak) if cfg.tp_sl_on == "close" else None
             if broken:
                 pending_exit = None
                 close_position(t, c, "EOW")
+            elif stop is not None:
+                pending_exit = stop                 # close mode: a level seen at the close fills at the next open
             elif held >= pos.max_hold:
                 pending_exit = "TIME"
             else:
