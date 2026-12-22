@@ -12,7 +12,8 @@ Before every job: the GPU free by dmon, commit charge under the job's limit, C: 
 `suite_window.lock` or `GPU_TIMING.lock` in D:/Разобрать/nt (the other session's windows, D-089).
 While a job waits for memory, `gpu_cell.wait` there keeps the other session's agents from starting anything new.
 While a job runs, `gpu_cell.lock` there holds this driver's pid, the job and its start; it is removed afterwards, also on
-failure. Below 5 GB free on C: the job is killed and the driver stops.
+failure. Below 5 GB free on C: the job is killed; the driver waits until the start limits hold again (at most 8 kills).
+"resumable": true marks a job that continues where it was stopped, so a kill costs little and it may be started 8 times.
 Study caps (GPU minutes, caps.json): a job that would pass its study's cap is skipped and logged.
 Stops when the file `STOP` exists next to it (after the running job), or when the queue is empty and `END` exists.
 Run: PYTHONIOENCODING=utf-8 python gpu_queue.py
@@ -41,6 +42,7 @@ QUEUE, CAPS, TSV = HERE / "queue.jsonl", HERE / "caps.json", HERE / "queue_log.t
 LOG, MACHINE, LOGS = HERE / "queue_driver.log", HERE / "machine_log.tsv", HERE / "logs"
 COLS = ["n", "id", "study", "start_local", "end_local", "wall_s", "exit", "status", "wait_s", "cpu_before", "commit_before",
         "c_free_before", "pcie_gen", "pcie_width", "commit_peak", "console", "error"]
+MAX_KILLS = 8
 INFRA = ("MemoryError", "ResourceExhaustedError", "paging file", "Файл подкачки", "3221225477", "CUDA_ERROR_OUT_OF_MEMORY",
          "out of memory", "infrastructure_error")
 
@@ -84,7 +86,7 @@ def pending(skipped):
     out = []
     for j in jobs():
         st = done.get(j["id"], [])
-        if not (j["id"] in skipped or "done" in st or "failed" in st or st.count("machine") >= 2):
+        if not (j["id"] in skipped or "done" in st or "failed" in st or st.count("machine") >= (8 if j.get("resumable") else 2)):
             out.append(j)
     return out
 
@@ -111,8 +113,8 @@ def look():
         suites, locks = full_suite_running(), [p.name for p in FOREIGN if p.exists()]
         rec.update(sm=sm, fb=fb, suites=suites, locks=locks)
         return rec, bool(ok and g_ok and not suites and not locks)
-    except MachineStop:
-        raise
+    except MachineStop as e:    # C: is nearly full through somebody else's memory: wait, no job of ours runs now
+        return {"commit_gb": 1e9, "stop": str(e)}, False
     except Exception as e:      # noqa: BLE001  a failed check counts as busy
         return {"error": repr(e)}, False
 
@@ -170,7 +172,7 @@ def run(job, rec):
             cmd.append("--retry-failed")
     else:
         cmd = [c.replace("{PY}", PY) for c in job["cmd"]]
-    env = dict(os.environ, PYTHONPATH=str(wt / "src"), PYTHONIOENCODING="utf-8")
+    env = dict(os.environ, PYTHONPATH=str(wt / "src"), PYTHONIOENCODING="utf-8", NT_PREFLIGHT_WORKERS="1")
     env.pop("CUDA_VISIBLE_DEVICES", None)
     hold_lock(job)
     try:
@@ -206,7 +208,7 @@ def run(job, rec):
 
 def main():
     WAIT.unlink(missing_ok=True)
-    skipped, idle = set(), False
+    skipped, idle, kills = set(), False, 0
     log(f"queue driver up, pid {os.getpid()}")
     while True:
         if (HERE / "STOP").exists():
@@ -233,7 +235,11 @@ def main():
         try:
             job, rec = choose(skipped)
             if job is not None and not run(job, rec):
-                return 4
+                kills += 1
+                if kills >= MAX_KILLS:
+                    log(f"{kills} jobs killed for memory: leaving")
+                    return 4
+                time.sleep(60)
         except MachineStop as e:
             log(f"machine stop: {e}")
             return 4
