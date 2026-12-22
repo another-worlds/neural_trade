@@ -216,7 +216,7 @@ def load_run_blocks(run_dir, csv_path: Optional[str] = None) -> Dict[str, Any]:
         b = blocks[name]
         # NT-438: a bundle serving the HAR reference reads each decision bar's history and hour from the bar frame
         har_ctx = None
-        if predictor.needs_history:
+        if getattr(predictor, "needs_history", False):
             from neural_trade.calibration.har import har_context
 
             har_ctx = har_context(blocks["df"], b["anchor_bar"])
