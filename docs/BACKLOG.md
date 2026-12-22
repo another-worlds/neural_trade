@@ -471,6 +471,7 @@ changes).
 | [NT-413](#nt-413) | P3 | bug | implementer | todo | Machine-stopped runs: a signal for a configuration the machine stops every time, one row per trial for raw readers, the runner's flag, a resume log (NT-399 batch follow-ups) |
 | [NT-440](#nt-440) | P2 | bug | implementer-maths | in-progress | The preflight census takes its worker count from the CPU count and never looks at the memory: 14 GB per run |
 | [NT-441](#nt-441) | P2 | bug | implementer-maths | todo | The comparator ignores a scenario's supersede record: a verdict and the leaderboard can read different cells |
+| [NT-450](#nt-450) | P2 | research | experimenter-maths | in-progress | The direction skip reads scale-free indicators computed inside the input window |
 
 ## Items
 
@@ -2504,6 +2505,9 @@ changes).
 - **depends on:** none
 - **why:** params.py:33-35 drops long_above/short_below/median/fitted_fields silently; cli.py:166-167 applies another strategy's YAML params; cli.py:169, :381 (`--random-seeds` default 100) always override the YAML.
 - **acceptance:** (1) `build_strategy('calibrated_quantile', {'long_above': 0.7}, calibration=t)` raises naming the key. (2) `--strategy liberal --params enhanced_default.yaml` raises or warns (test on a helper). (3) A YAML `backtest.random_seeds: 7` reaches BacktestConfig when the flag is absent. (4) Existing strategy tests, fast suite, ruff.
+- **note (2026-12-23, from NT-016's report):** the tier cut-offs (0.7 / 0.5 and 0.5 / 0.35) and offsets (-0.05 /
+  +0.07) of `EnhancedMultiHorizonStrategy._tier` are numbers in the code. Make them fields with today's values, so
+  that a YAML and a search can reach them.
 - **source:** PR #15 review sweep (remote session, 2026-09-28; docs/research/2026-09-28-cpu-review-sweep/), re-checked against f9b60eb by the lead's read-only triage (2026-10-06): CPU-24 (b)-(d); (a) is NT-080 (3)
 
 ### NT-152
@@ -2516,6 +2520,9 @@ changes).
 - **depends on:** none
 - **why:** conformal.py:20 (docstring formula), :173-174, :190 (rank clamped, alpha unchecked); predictor.py:67-68 (`lo90/hi90` whatever alpha), :129-131; report.py:186-188 (coverage90 0.0 for NaN intervals); pipeline.py:92 has no `from_config` while trainer.py:500-501 builds it by hand.
 - **acceptance:** (1) N 5, alpha 0.1 gives infinite bounds or a clear error; N 9 unchanged; alpha in {0, 1, -0.1, 1.5} raises. (2) alpha 0.05 gives `h*_lo95/hi95`. (3) Without a pipeline or with all-NaN intervals: no calibrated/interval columns (or flagged) and coverage90 None, never 0.0. (4) `CalibrationPipeline.from_config(cfg)` used by the trainer; golden passes. (5) Fast suite, ruff.
+- **note (2026-12-23, from NT-130's report):** `test_conformal_small_n_clamps_to_the_largest_score` pins today's clamp
+  at N < 9 (alpha 0.1), where the finite-sample guarantee would need an unbounded interval. The fix of (1) replaces
+  that test.
 - **source:** PR #15 review sweep (remote session, 2026-09-28; docs/research/2026-09-28-cpu-review-sweep/), re-checked against f9b60eb by the lead's read-only triage (2026-10-06): CPU-25
 
 ### NT-153
@@ -9002,6 +9009,11 @@ the notebook review rounds (see [STATUS.md](STATUS.md) and `git log`).
   5. **NT-319 (1)** in the same branch: `CONFORMAL_SCALE: har` for any number of horizons, the default unchanged, a
      training span too short for the regression refused, `tests/test_har_scale.py` carried over.
   6. No default changes here. Adoption needs a pre-registered study on folds no choice used (D-025, D-070, D-090).
+- **note (2026-12-23, the second session's finding, QA running):** on the 14 scored Binance folds one sigma scale per
+  horizon, fitted on the calibration block, is worth +0.0079 [+0.0031, +0.0126] h1 CRPSS to the default network,
+  better on 13 of 14 folds; its sigma is too wide on 12 of 14 (mean factor 0.87). HAR's lead over the network falls
+  from +0.0158 to +0.0079 [+0.0049, +0.0109] (`runs/experiments/seriesnet_s1/net_scale.py` on `nt-hyp-night`,
+  fa7339af). This is the case for `VARIANCE_CALIBRATION: scale`; it is a lead on folds that studies already used.
 - **source:** the second session of 2026-12-23 (D-089), har_anchor_s1; numbers read from its result file by the lead.
 
 ### NT-439
@@ -9073,3 +9085,26 @@ the notebook review rounds (see [STATUS.md](STATUS.md) and `git log`).
      the new fields.
   4. With it: NT-437 (1) and (2), the break-even correlation and what the folds share (D-090).
 - **source:** NT-168's implementer report (2026-12-23), finding 1.
+
+### NT-450
+
+**The direction skip reads scale-free indicators computed inside the input window**
+
+- **status:** in-progress (filed 2026-12-23 03:40; the second session of D-089, branch `nt-hyp-night`, study
+  `runs/experiments/ind_skip_s2/`)
+- **priority / type / role:** P2 / research / experimenter-maths; QA: qa-deep
+- **area:** `runs/experiments/` (a plug-in model, no `src/` change); `models/layers/direction_skip.py` only if a stage
+  3 confirms it
+- **depends on:** nothing
+- **why:** the second session's CPU stage 1 on the 14 Binance folds that studies already scored (its numbers, not
+  checked by QA yet):
+  - the default network's direction AUC (0.5307) equals that of its own logistic start on the 8 skip features
+    (0.5313): -0.0006 [-0.0022, +0.0010]. On these folds training adds nothing to direction;
+  - a logistic start on 19 indicators computed inside the same 60-bar window gives 0.5394: +0.0081 [+0.0018, +0.0144],
+    better on 12 of 14 folds.
+- **acceptance:**
+  1. The stage-1 REPORT with its script; QA recomputes both numbers from the stored cells.
+  2. A stage-2 GPU screen (1 seed, at least 5 dev folds, its pass rule written before the runs) of the network with
+     the indicator skip against the default, on direction AUC and on h1 CRPSS as the guard-rail.
+  3. A stage 3 only on folds that no stage used (question B), under D-046, D-070, D-082 and D-090.
+- **source:** the session «Торговые сети и алгоритмы» (D-089), 2026-12-23.
