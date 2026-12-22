@@ -781,7 +781,10 @@ engine above (`scenario run`'s scoring is untouched; a change here never touches
     `val_masked_<site>`, summed over the epochs; sites that never fired are left out). These counters run on every
     step whatever `TRAIN_METRICS_EVERY` is, so the verdict no longer depends on the cadence: before NT-390 a masked
     CRPS or soft-ECE step failed a trial only through `finite`, when its NaN step mean fell on a logged step (it
-    passed at `TRAIN_METRICS_EVERY: 10` and failed at 1 on the same trajectory, qa-deep on NT-385).
+    passed at `TRAIN_METRICS_EVERY: 10` and failed at 1 on the same trajectory, qa-deep on NT-385). Since NT-387 that
+    step mean counts the masked term as 0 and stays finite (section "Masked steps" under the training monitor), so this
+    rule is what fails a masked CRPS or soft-ECE step, at any cadence; with the rule off (`null`), `finite` no longer
+    catches one.
   - `output_checks` (NT-358; **default true**; `false` turns it off): at each trial's end, never per step (D-018), one
     forward pass of the training monitor's own output probe (`training.monitor.build_output_probe`,
     `output_probe_stats`) over the first `probe_samples` validation windows (256 in v2) gives the spread of P(up), the
@@ -808,8 +811,8 @@ engine above (`scenario run`'s scoring is untouched; a change here never touches
     `tf.where(tf.math.is_finite(x), x, 0)` (`git show ce1e2edb:src/neural_trade/losses/functions.py`): a non-finite
     term became 0 before it reached the step's total loss, and no counter recorded it. So their rows
     cannot say whether any step was masked: `finite: true` and 0 non-finite gradient steps (all 976 rows) do not rule
-    a masked term out, whatever `TRAIN_METRICS_EVERY` was, and today's behaviour (a masked step counted per site, its
-    NaN reaching the logged step mean) does not apply to them. The output checks are new too. Neither rule can be
+    a masked term out, whatever `TRAIN_METRICS_EVERY` was, and today's behaviour (a masked step counted per site) does
+    not apply to them. The output checks are new too. Neither rule can be
     replayed from the stored rows: the stored verdicts stand as recorded, with that gap, and a re-run under today's
     code applies both rules.
 - **Timing breakdown.** `load_s` (the data load, cached-or-not), `prep_s` (windowing, cached-or-not,
@@ -1116,12 +1119,20 @@ learning-rate change (what an autopilot may do is STATUS question F).
   pass over at most 256 fixed validation windows (spread of P(up), sigma against the target's spread, Bi-GRU output
   saturation). With `PROBE_GRADIENTS: true` the per-term gradient shares feed `grad_share_low/high`; without it they
   are recorded as skipped.
-- **Masked steps (NT-385).** A masked step is one where a loss-term guard fired (`masked_<term>` > 0; the default,
-  non-strict mode): the term's value was not finite and entered `total` as the guard's fallback, 0.
+- **Masked steps (NT-385, NT-387).** A masked step is one where a loss-term guard fired (`masked_<term>` > 0; the
+  default, non-strict mode): the term's value was not finite and entered `total` as the guard's fallback, 0.
   - `contrib_*` (training and `val_`) is the batch-weighted mean over every step of each addend as it entered
     `total`. A masked term counts 0 on its masked steps, and a step whose whole total was masked counts 0 for every
     term. So the `contrib_*` stay finite and sum to `loss` (`val_loss`) on every epoch. They are not the means over
     the unmasked steps, which would not sum to `loss` and would show a term masked on all but one step at full size.
+  - The step-mean diagnostics take each term after its own guard (NT-387). `point_h*`, `dir_loss_h*` and `nll_h*` are
+    guarded per horizon. The CRPS and the soft-ECE guard test `lambda * (the sum over the horizons)`, so on a logged
+    step where one fired, `crps_loss` and every `crps_h*` (`soft_ece_loss`, every `soft_ece_h*`) count 0, as the term
+    entered `total`; `lambda_crps * crps_loss` stays `contrib_crps` over the same steps. Before NT-387 that step's NaN
+    made the epoch's means NaN, or not, depending on whether `TRAIN_METRICS_EVERY` logged it. Like `contrib_*`, these
+    are not the means over the unmasked steps. The masked step is reported by `masked_crps_loss`
+    (`masked_soft_ece_loss`), counted on every step at any cadence. A step where only `total`'s own guard fired (a
+    non-finite regulariser) leaves the term means as they are.
   - The probe differentiates the terms as they entered `total`, so a masked term is 0 with no gradient. A probed step
     counts for the value shares, and for each variable group's gradient statistics, when that family's statistics
     are all finite and the sum its shares divide by is above 0. A probed step with a non-finite gradient (the
@@ -1132,8 +1143,8 @@ learning-rate change (what an autopilot may do is STATUS question F).
     detail names the guards that fired that epoch. An epoch with a non-finite `contrib_*` (strict mode, or a run
     logged before NT-385) has no shares and is not evaluated; the detectors used to share the loss among the finite
     terms, which inflated the others.
-  - Strict mode (`STRICT_LOSS_MASKS`) masks nothing: a non-finite term reaches `total`, the epoch's `loss` and its
-    `contrib_*`, and `StabilityGuard` stops the run.
+  - Strict mode (`STRICT_LOSS_MASKS`) masks nothing: a non-finite term reaches `total`, the epoch's `loss`, its
+    `contrib_*` and its step means, and `StabilityGuard` stops the run.
 - **Where it writes.** `<run dir>/alarms.jsonl` (one JSON line per alarm: `time`, `step`, `epoch`, `detector`,
   `severity` hard / soft / skipped, `value`, `threshold`, `op`, `cause`, `check`, `detail`; at most 5 lines per detector)
   and `<run dir>/monitor.json` (the thresholds in use: `thresholds` the frozen version or null, `thresholds_file` the
