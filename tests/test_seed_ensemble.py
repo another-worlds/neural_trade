@@ -600,18 +600,21 @@ class _FakeMember:
                                last_close=np.asarray(last_close, dtype="float32"))
 
 
-def test_the_serving_ensemble_combines_as_the_engine(seeds):
+def test_the_serving_ensemble_combines_as_the_engine(seeds, tmp_path):
     """EnsemblePredictor.predict on k members' heads (stand-ins) with the record's pipeline gives the engine's
     stored ensemble numbers; the windows' close channel feeds the conformal scale as the engine's raw windows do."""
+    from neural_trade.calibration import CalibrationPipeline
     from neural_trade.data.processor import split_arrays
 
     sc, store, report = seeds
     s = next(s for s in report.ensembles["scored"] if "__f-1__" in s["ensemble_id"])
     d = Path(s["dir"])
-    bundle = EnsembleBundle.from_record(d)
-    assert bundle.meta["k"] == 3 and bundle.meta["member_run_ids"] == s["members"]
+    with pytest.raises(EnsembleError, match="no artifact bundle"):      # these cells kept no artifacts
+        EnsembleBundle.from_record(d)
     members = [Member.from_run_dir(store.root / m["run_dir"])
                for m in json.loads((d / "ensemble.json").read_text(encoding="utf-8"))["members"]]
+    bundle = EnsembleBundle([m.run_dir / "artifacts" for m in members], CalibrationPipeline.load(str(d / "calibration")),
+                            {"k": 3})
     cfg = members[0].config
     arrays = split_arrays(cfg)
     pred = EnsemblePredictor(bundle, predictors=[_FakeMember(m.run_dir, m.config) for m in members])
@@ -625,9 +628,10 @@ def test_the_serving_ensemble_combines_as_the_engine(seeds):
         np.testing.assert_allclose(batch.variance_scaled[h], e[f"variance_scaled__{h}"], rtol=1e-12)
         np.testing.assert_allclose(batch.interval[h][0], e[f"interval_lo__{h}"], rtol=1e-6)
         np.testing.assert_allclose(batch.interval[h][1], e[f"interval_hi__{h}"], rtol=1e-6)
-    saved = bundle.save(d.parent.parent / "bundle_copy")
+    saved = bundle.save(tmp_path / "bundle_copy")
     again = EnsembleBundle.load(saved)
-    assert again.members == bundle.members and again.calibration_pipeline is not None
+    assert [m.resolve() for m in again.members] == [m.resolve() for m in bundle.members]
+    assert again.calibration_pipeline is not None and again.meta == {"k": 3}
     other = _FakeMember(members[1].run_dir, members[1].config)
     other.bundle.pred_scale *= 1.5
     with pytest.raises(EnsembleError, match="target scale and mean"):
@@ -654,7 +658,7 @@ def test_a_served_ensemble_bundle_predicts_the_engines_numbers(tmp_path, bars_cs
     assert s["status"] == "done", s
     d = Path(s["dir"])
     pred = EnsemblePredictor(EnsembleBundle.from_record(d))
-    assert pred.k == 2
+    assert pred.k == 2 and pred.bundle.meta["k"] == 2 and pred.bundle.meta["member_run_ids"] == s["members"]
     cfg = Member.from_run_dir(store.root / json.loads((d / "ensemble.json").read_text(encoding="utf-8"))["members"][0]["run_dir"]).config
     test = split_arrays(cfg)["test"]
     batch = pred.predict(test["X_model"], test["last_close"])
