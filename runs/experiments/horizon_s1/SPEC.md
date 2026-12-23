@@ -61,7 +61,7 @@ two or four hours, "cannot be said" beyond; the account makes few trades and Z2 
 - The learned answer and the move that is paid are the same number in two units; one move and one step were computed by hand.
 - The rule with costs on an example of nine steps made by hand, with and without short sales.
 
-## Second look (written 15:58, after the results of `run.py` and `beside.py` were read)
+## Second look (written 15:55, after the results of `run.py` and `beside.py` were read)
 
 **What was read.** Z1: nothing pays, up to two hours that is shown, beyond it cannot be said. Z2 and Z3 do not hold. The check of the script failed in part: the AUC at 15 minutes was 0.532, not 0.545. `beside.py` found the reason: a formula that learns the
 **size** of the move spends its weights on the few largest ones. The same formula that learns only the **sign** has 0.5445 at 15 minutes and 0.546 at two to four hours, and since 2021 its strictest tenth earned +11.7, +16.6, +18.6 and +42.8 bps at 4, 8, 12
