@@ -3,10 +3,11 @@
 v4's Binance-timed values of the two overfitting detectors came from R_W in ``runs/experiments/monitor_oos_v1/``
 (``oos_lib.rw_threshold``, ``calibrate_v4.py``). The calibration script now offers it: ``fold_window`` (the unit, a
 training block), ``per_window_worst`` (a window's statistic: the most extreme run statistic among its runs) and
-``rw_rule`` (the (k + 1)-th most extreme window, then the larger of it and the structural bound, rounded outward). Pinned
-here on NT-370's 42 calibration cells (their light files are in git): the windows are NT-370's 23, every run statistic
-and window statistic is the one ``calibration_v4.json`` recorded, and the rule gives v4's thresholds as the frozen file
-holds them (gap_growth 2.331, val_far_below_baseline 0.6737), read from the file, not typed here.
+``rw_rule`` (the (k + 1)-th most extreme window, then the structural bound as a floor: for a ``gt`` detector the larger
+of the two, for an ``lt`` one the smaller; rounded outward). Pinned here on NT-370's 42 calibration cells (their light
+files are in git): the windows are NT-370's 23, every run statistic and window statistic is the one
+``calibration_v4.json`` recorded, and the rule gives v4's thresholds as the frozen file holds them (gap_growth 2.331,
+val_far_below_baseline 0.6737), read from the file, not typed here.
 """
 from __future__ import annotations
 
@@ -114,7 +115,8 @@ def test_rule_r_w_gives_v4s_thresholds(cm, records, cells, v4_record):
 
 def test_rule_r_w_on_small_and_edge_inputs(cm):
     """k = floor(alpha (W + 1)) - 1: below W = 19 no rank reaches alpha (k < 0) and the most extreme window binds; the
-    structural bound binds when it is stricter; an lt detector takes the smaller value."""
+    structural bound is a floor, so for a gt detector it binds when it is the larger value; an lt detector takes the
+    smaller value."""
     vals = {f"w{i}": float(i) for i in range(1, 11)}                    # W = 10: k = -1
     r = cm.rw_rule(vals, "gt", 0.5)
     assert (r["W"], r["k"], r["reaches_alpha"], r["order_statistic"], r["threshold"]) == (10, -1, False, 10.0, 10.0)

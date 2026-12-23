@@ -25,10 +25,10 @@ What it does (CPU only, no training):
    v3.
 6. Rule R_W (NT-370; here since NT-383): the unit is the fold window, a training block (``fold_window``); a window's
    statistic is the most extreme run statistic among its runs (``per_window_worst``), and the threshold is the
-   (k + 1)-th most extreme window value with k = floor(ALPHA (W + 1)) - 1, the stricter of it and the structural bound,
-   rounded outward (``rw_rule``). Its out-of-sample rate is at most (k + 1)/(W + 1) when windows are exchangeable;
-   ``derive``'s rule over runs is not (its rate (k + 1)/(n + 1) exceeds ALPHA at small n). v4's overfitting values
-   came from it (``runs/experiments/monitor_oos_v1/calibrate_v4.py``).
+   (k + 1)-th most extreme window value with k = floor(ALPHA (W + 1)) - 1, then the structural bound as a floor (``gt``:
+   the larger of the two; ``lt``: the smaller), rounded outward (``rw_rule``). Its out-of-sample rate is at most
+   (k + 1)/(W + 1) when windows are exchangeable; ``derive``'s rule over runs is not (its rate (k + 1)/(n + 1) exceeds
+   ALPHA at small n). v4's overfitting values came from it (``runs/experiments/monitor_oos_v1/calibrate_v4.py``).
 7. ``--min-lr-sum`` writes the LR-clock gate (NT-426) into ``grad_share_low`` and ``grad_share_high`` (NT-431).
 
     PYTHONPATH=<checkout>/src CUDA_VISIBLE_DEVICES=-1 python scripts/calibrate_monitor.py \\
