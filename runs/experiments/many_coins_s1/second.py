@@ -48,6 +48,8 @@ def report(folder):
     L, J = [f"coins: 2025 {plan[2025]}; 2026 {plan[2026]}"], {}
     first, n = START // F.DAY, F.END // F.DAY - START // F.DAY + 1
     look = {y: np.nonzero(clock[y] >= START)[0] for y in (2025, 2026)}
+    J["days"] = sum(len(np.unique(clock[y][i][np.isfinite(Q[y]["step"][:, i]).any(0)] // F.DAY)) for y, i in look.items())
+    L.append(f"{J['days']} days with open minutes")
     # S1
     auc = {f: [] for f in F.FORMS}
     for y in look:
