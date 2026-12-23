@@ -1,0 +1,76 @@
+git rev-parse HEAD: 95157a82b6b865ea404c71fd2e858fa62c6a59dd
+start 10:00:42
+........................................................................ [ 64%]
+........F......F...F...................                                  [100%]
+================================== FAILURES ===================================
+________________ test_every_relative_link_resolves[README.md] _________________
+
+doc = WindowsPath('D:/Разобрать/nt/nt_478/README.md')
+
+    @pytest.mark.parametrize("doc", DOCS, ids=lambda p: p.relative_to(REPO).as_posix())
+    def test_every_relative_link_resolves(doc):
+        bad = []
+        for target in LINK.findall(_text(doc)):
+            if re.match(r"^[a-z]+:", target) or target.startswith("#"):
+                continue
+            path = target.split("#", 1)[0]
+            if not (doc.parent / path).resolve().exists():
+                bad.append(target)
+>       assert not bad, f"{doc.name}: links that do not resolve: {bad}"
+E       AssertionError: README.md: links that do not resolve: ['runs/gates/REPORT.md', 'runs/experiments/capacity_v1/REPORT.md']
+E       assert not ['runs/gates/REPORT.md', 'runs/experiments/capacity_v1/REPORT.md']
+
+tests\test_docs_guides.py:80: AssertionError
+______ test_every_repository_path_written_in_backticks_exists[README.md] ______
+
+doc = WindowsPath('D:/Разобрать/nt/nt_478/README.md')
+
+    @pytest.mark.parametrize("doc", DOCS, ids=lambda p: p.relative_to(REPO).as_posix())
+    def test_every_repository_path_written_in_backticks_exists(doc):
+        bad = []
+        for token in BACKTICK.findall(_text(doc)):
+            token = token.strip().rstrip(",.;:")
+            if not token.startswith(PATH_ROOTS) or " " in token or any(c in token for c in "<>*{}|"):
+                continue
+            if "..." in token:
+                continue
+            if not (REPO / token).exists():
+                bad.append(token)
+>       assert not bad, f"{doc.name}: paths that do not exist: {bad}"
+E       AssertionError: README.md: paths that do not exist: ['notebooks/']
+E       assert not ['notebooks/']
+
+tests\test_docs_guides.py:94: AssertionError
+_ test_every_repository_path_written_in_backticks_exists[docs/guide/experiments.md] _
+
+doc = WindowsPath('D:/Разобрать/nt/nt_478/docs/guide/experiments.md')
+
+    @pytest.mark.parametrize("doc", DOCS, ids=lambda p: p.relative_to(REPO).as_posix())
+    def test_every_repository_path_written_in_backticks_exists(doc):
+        bad = []
+        for token in BACKTICK.findall(_text(doc)):
+            token = token.strip().rstrip(",.;:")
+            if not token.startswith(PATH_ROOTS) or " " in token or any(c in token for c in "<>*{}|"):
+                continue
+            if "..." in token:
+                continue
+            if not (REPO / token).exists():
+                bad.append(token)
+>       assert not bad, f"{doc.name}: paths that do not exist: {bad}"
+E       AssertionError: experiments.md: paths that do not exist: ['notebooks/06_control_panel.ipynb', 'notebooks/06_control_panel.ipynb']
+E       assert not ['notebooks/06_control_panel.ipynb', 'notebooks/06_control_panel.ipynb']
+
+tests\test_docs_guides.py:94: AssertionError
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_docs_guides.py::test_every_relative_link_resolves[README.md]
+FAILED tests/test_docs_guides.py::test_every_repository_path_written_in_backticks_exists[README.md]
+FAILED tests/test_docs_guides.py::test_every_repository_path_written_in_backticks_exists[docs/guide/experiments.md]
+3 failed, 108 passed, 80 deselected, 1 warning in 91.29s (0:01:31)
+end 10:02:47
