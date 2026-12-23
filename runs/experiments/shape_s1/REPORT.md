@@ -34,6 +34,7 @@ degrees of freedom by a factor of 0.86.
 
 | Binance, 42 cells, 15 minutes | CRPSS | the 99% interval holds |
 |---|---|---|
+| Gaussian, sigma as the network serves it | 0.0528 | 97.7% |
 | Gaussian, sigma as a standard deviation (scale by root mean square) | 0.0533 | 97.8% |
 | Gaussian, one scale by CRPS | 0.0618 | 96.2% |
 | t with 4.5 degrees of freedom for everybody, one scale by CRPS | 0.0633 | 98.7% |

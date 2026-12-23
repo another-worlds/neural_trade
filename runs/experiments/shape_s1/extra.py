@@ -26,9 +26,9 @@ def arms(zc, z, s, c0):
     skill = lambda c: 1.0 - float(np.mean(s * c)) / c0  # noqa: E731
     hold = lambda h: float(np.mean(np.abs(z) <= h))  # noqa: E731
     one = np.ones(len(z))
-    return dict(k=k, rms=rms, ratio=k / rms, t_sd=st * math.sqrt(DF / (DF - 2)) / rms, crpss=dict(crps_scale=skill(R.FR.crps(z, k * one)), rms_scale=skill(R.FR.crps(z, rms * one)), t_fixed=skill(st * R.crps_t(z / st, DF)), emp=skill(R.Emp(zc).crps(z))),
-                hold99=dict(crps_scale=hold(k * ndtri(.995)), rms_scale=hold(rms * ndtri(.995)), t_fixed=hold(st * stdtrit(DF, .995))),
-                hold90=dict(crps_scale=hold(k * ndtri(.95)), rms_scale=hold(rms * ndtri(.95)), t_fixed=hold(st * stdtrit(DF, .95))))
+    return dict(k=k, rms=rms, ratio=k / rms, t_sd=st * math.sqrt(DF / (DF - 2)) / rms, crpss=dict(as_served=skill(R.FR.crps(z, one)), crps_scale=skill(R.FR.crps(z, k * one)), rms_scale=skill(R.FR.crps(z, rms * one)), t_fixed=skill(st * R.crps_t(z / st, DF)), emp=skill(R.Emp(zc).crps(z))),
+                hold99=dict(as_served=hold(ndtri(.995)), crps_scale=hold(k * ndtri(.995)), rms_scale=hold(rms * ndtri(.995)), t_fixed=hold(st * stdtrit(DF, .995))),
+                hold90=dict(as_served=hold(ndtri(.95)), crps_scale=hold(k * ndtri(.95)), rms_scale=hold(rms * ndtri(.95)), t_fixed=hold(st * stdtrit(DF, .95))))
 
 
 def bit(s):
