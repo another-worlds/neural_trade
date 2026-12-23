@@ -1,7 +1,7 @@
 """NT-091 (4): the first screen trial's data preparation on the long file, before and after tail-only windowing.
 
 For one fold of a stored screen spec (campaign_l1 A_hyper: N_FOLDS 2, FOLD_INDEX -2, MAX_SEQUENCE_COUNT 4500) and one
-of its slices, runs the screen's own data path (``experiments.screen._prepare_trial_data`` minus the tf.data step:
+of its slices (two by default), runs the screen's own data path (``experiments.screen._prepare_trial_data`` minus the tf.data step:
 ``_load_cached`` -> ``_windowed_cached`` -> ``DataProcessor.prepare_datasets_from_windows``), times each stage, and
 writes a sha256 of every array it produces (windows, targets, last closes, trends, model windows, the fold's indices,
 the scaler's mean and scale, the normalised blocks) to ``--out``. Run once on the base commit and once on the branch;

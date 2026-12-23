@@ -13,9 +13,18 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from neural_trade.experiments.screen import (ScreenSpec, _finished_keys, build_trials, merge_results, parse_shard,
                                              run_screen)
 from tests.test_screen import SAFE_DATA_END, _stub_trainer, spec_dict
+
+
+@pytest.fixture(scope="module")
+def bars_csv(tmp_path_factory, synthetic_bars):
+    path = tmp_path_factory.mktemp("screen_resume_data") / "bars.csv"
+    synthetic_bars.to_csv(path, index=False)
+    return path
 
 
 def _rows(out_dir):
