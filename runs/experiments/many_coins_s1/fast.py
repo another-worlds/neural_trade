@@ -352,12 +352,12 @@ def report(folder):
     # 4. the rules of both parts, one family
     J["rules"] = dict(F1=J["diff"]["with the others, bitcoin"][0], F2=J["diff"]["a model on top, bitcoin"][0], F3=J["diff"]["one for all, all eight"][4], F4=J["diff"]["a model on top, all eight"][4],
                       F5={"mean": J["account"]["a model on top, all eight"]["more"], "lo": J["account"]["a model on top, all eight"]["more_ci"][0], "hi": J["account"]["a model on top, all eight"]["more_ci"][1], "p": J["account"]["a model on top, all eight"]["p"]})
-    every = {k: v["p"] for k, v in J["rules"].items()} | {k: v["p"] for k, v in json.loads((HERE / "out/slow.json").read_text(encoding="utf-8"))["rules"].items()}
+    every = {k: (v["p"], v["mean"]) for k, v in J["rules"].items()} | {k: (v["p"], v["diff"]) for k, v in json.loads((HERE / "out/slow.json").read_text(encoding="utf-8"))["rules"].items()}
     L.append("\nthe ten rules, Holm:")
     worst = 0.0
-    for i, (k, p) in enumerate(sorted(every.items(), key=lambda q: q[1])):
+    for i, (k, (p, d)) in enumerate(sorted(every.items(), key=lambda q: q[1])):
         worst = max(worst, min(1.0, p * (len(every) - i)))
-        L.append(f"  {k}: p {p:.4f}, corrected {worst:.4f}" + (" <- shown" if worst < .05 else ""))
+        L.append(f"  {k}: {d:+.4f}, p {p:.4f}, corrected {worst:.4f} -> " + ("not shown" if worst >= .05 else "shown to be better" if d > 0 else "shown to be WORSE"))
         J.setdefault("holm", {})[k] = worst
     (HERE / "out/fast.json").write_text(json.dumps(J, indent=1), encoding="utf-8")
     (HERE / "out/fast.txt").write_text("\n".join(L) + "\n", encoding="utf-8")
