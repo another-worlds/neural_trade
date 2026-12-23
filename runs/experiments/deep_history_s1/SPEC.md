@@ -138,3 +138,9 @@ At 05:18 the queue stopped the follow-up job, because disk C: had 4.4 GB free (o
 21 trainings were finished and stored. The study had then used 158 of its 180 GPU minutes. So the last side training, the second seed of the
 network pretrained on the whole history (`pre_dirS_net_s1`), is left out; the first seed is there. The tests S1 to S3 do not use it. No score had
 been looked at.
+
+### Note of 05:40: one seed instead of three for the size transfer
+
+The machine is slow tonight (starting TensorFlow took 4.5 minutes at 05:27), so 48 more size trainings do not fit into the 180 minutes. Decided before any
+size score of the transfer was computed: the 12 open blocks are trained with seed 0 only, tuned and from scratch, and T2 and T4 use seed 0 in all 14
+blocks. If the study has used more than 172 minutes when the follow-up ends, these jobs do not run, and T2 and T4 are not judged.

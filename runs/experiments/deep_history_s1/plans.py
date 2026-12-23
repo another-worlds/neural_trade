@@ -97,7 +97,7 @@ def stop():
 def transfer_size():
     """The rest of the transfer without its direction jobs (SPEC.md, "The transfer, cut"): finished jobs are skipped by done.jsonl."""
     p = transfer()
-    return dict(p, jobs=[j for j in p["jobs"] if j["tower"] == "var"])
+    return dict(p, jobs=[j for j in p["jobs"] if j["tower"] == "var" and (j["key"].startswith("pre_") or j["seed"] == 0)])
 
 
 if __name__ == "__main__":
