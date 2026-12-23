@@ -326,12 +326,13 @@ def main():
         n_drop=str(len(re.findall(r"^\| T\d \|", (EXP / "deep_history_s1/SPEC.md").read_text(encoding="utf-8"), re.M))), thin=f"{100 * extra['k'] / extra['rms'] - 100:.0f}".replace("-", ""), new_n=str(U1["n"]), cells_all=str(len(list((EXP / "ind_skip_s2/cell_specs").glob("*")))), quarters=str(lp["kinds"]["dir"]["diff"]["learned - textbook"]["all"]["n"]),
         frozen=num(exact["frozen"]["cost 10"]["sharpe"], 2), learned=num(exact["learned"]["cost 10"]["sharpe"], 2), firm=str(sum(sl[k]["seeds_and_days"][0] > 0 for k in ("F1", "F2", "F3"))),
         h1_old=sg(sn["tests"]["H1"]["diff"], 4), h1_new=sg(sn["same_scale"]["H1"]["diff"], 4),
-        l_now=num(-crown["after"], 0), sm_har=num(mh["sharpe"], 2), sm_hold=num(mb["sharpe"], 2),
+        l_now=num(-crown["after"], 0), l_new=num(crown["sharpe"], 1), l_old=num(next(r["sharpe"] for r in rails["B 0"]["rows"] if r["row"] == W0["row"]), 1), sm_har=num(mh["sharpe"], 2), sm_hold=num(mb["sharpe"], 2),
         closed=str(len(re.findall(r'\("[\d-]+", "[\d-]+"\)', re.search(r"^CLOSED = .*$", (EXP / "unseen_days_s2/plan.py").read_text(encoding="utf-8"), re.M).group(0)))))
 
+    reached = nul["net"] and round(nul["net"]["N5"]["p"] * (nul["net"]["markets"] + 1)) - 1          # on how many of these markets the network earned as much as on the real one
     words["pf_words"] = f"Моменты она выбирает лучше, чем те же позиции в случайные дни: {words['pf_mean']} % в год против {words['pf_mid']} %. " + (
         "Обучаем её заново на рынках без тренда, чтобы исключить удачу." if not nul["net"] else
-        f"И обученная заново на рынках без тренда, она находит столько лишь в {num(100 * nul['net']['N5']['p'], 1)} % случаев." if nul["net"]["N5"]["passed"] else
+        f"И обученная заново на {nul['net']['markets']} рынках без тренда, она {'ни разу не нашла такого выигрыша' if reached == 0 else f'нашла такой выигрыш лишь {reached} раз'}." if nul["net"]["N5"]["passed"] else
         f"Но это может быть удачей: обученная заново на рынках без тренда, она находит не меньше в {100 * nul['net']['N5']['p']:.0f} % случаев.")
     words["pf_tip"] = ("Обучение сети на рынках без тренда ещё идёт." if not nul["net"] else "Сеть выбирает моменты лучше случайных. Лучше ли это, чем просто держать, не доказано." if nul["net"]["N5"]["passed"] else
                        "Моменты и у ручного поиска, и у сети могут быть удачей.")
