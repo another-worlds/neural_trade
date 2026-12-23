@@ -25,10 +25,10 @@ def resolve_raw_heads(frame, raw_delta=None, delta_scale=None):
     carries (``frame.delta_raw`` / ``frame.meta["delta_raw"]``), else served / beta when every beta > 0, else
     None. The betas: ``delta_scale``, else ``frame.delta_scale`` / ``frame.meta["delta_scale"]``."""
     # report imports TensorFlow through the evaluation package: imported on use, as the figures always did
-    from neural_trade.evaluation.report import _frame_extra, _resolve_raw
+    from neural_trade.evaluation.report import frame_extra, resolve_raw
 
-    betas = delta_scale if delta_scale is not None else _frame_extra(frame, "delta_scale")
-    return _resolve_raw(frame, getattr(raw_delta, "delta", raw_delta), betas), betas
+    betas = delta_scale if delta_scale is not None else frame_extra(frame, "delta_scale")
+    return resolve_raw(frame, getattr(raw_delta, "delta", raw_delta), betas), betas
 
 
 # ------------------------------------------------------------------ layout arithmetic (NT-020)

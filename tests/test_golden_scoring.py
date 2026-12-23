@@ -188,7 +188,7 @@ MUTANTS = {
     "fee_x2": ("strategy/backtest.py", "entry_fee = fee * notional", "entry_fee = 2 * fee * notional", "book10/"),
     "slippage_sign_flipped": ("strategy/backtest.py", "exit_fill = mid * (1 - pos.sign * slip)",
                               "exit_fill = mid * (1 + pos.sign * slip)", "book10/"),
-    "null_size_fixed_at_1": ("strategy/backtest.py", "    size = _mean_fill_size(result)\n", "    size = 1.0\n",
+    "null_size_fixed_at_1": ("strategy/backtest.py", "    size = mean_fill_size(result)\n", "    size = 1.0\n",
                              "book10/"),
     # NT-470: faults in the new cases
     "half_spread_dropped": ("strategy/backtest.py", "return (self.half_spread_bps + self.slippage_bps) / 1e4",

@@ -634,14 +634,14 @@ def _is_baseline(result) -> bool:
 def _usable_null(result, null) -> Optional[dict]:
     """The matched random null for ``result``, or None when it is absent, not size-matched, or the result is a
     baseline's (``_is_baseline``). A null without ``size_frac`` (written before the size match) is kept only for a
-    strategy that trades at full size: the mean opened size of ``backtest._mean_fill_size``, the null's own
+    strategy that trades at full size: the mean opened size of ``backtest.mean_fill_size``, the null's own
     definition (NT-057)."""
-    from neural_trade.strategy.backtest import _mean_fill_size
+    from neural_trade.strategy.backtest import mean_fill_size
 
     if not null or not null.get("n_seeds") or "random_mean_total_return" not in null or _is_baseline(result):
         return None
     size = null.get("size_frac")
-    if size is None and abs(_mean_fill_size(result) - 1.0) > 0.01:
+    if size is None and abs(mean_fill_size(result) - 1.0) > 0.01:
         return None                      # random entries at full size vs a strategy that sizes down
     return null
 
@@ -649,8 +649,8 @@ def _usable_null(result, null) -> Optional[dict]:
 def _default_label(name: str, result) -> str:
     """A display name. A ``random_signal`` run is ONE random draw at its own knobs, not the matched
     null: say so, with its trade rate, hold and position size read back from the result (the size as the
-    null defines it, ``backtest._mean_fill_size``; NT-057)."""
-    from neural_trade.strategy.backtest import _mean_fill_size
+    null defines it, ``backtest.mean_fill_size``; NT-057)."""
+    from neural_trade.strategy.backtest import mean_fill_size
 
     if name != "random_signal":
         return name
@@ -661,7 +661,7 @@ def _default_label(name: str, result) -> str:
     n_bars = max(1, len(result.equity) - 1)
     flat_bars = max(1, n_bars - int(s.get("exposure", 0.0) * n_bars))
     return (f"random_signal (one draw: {100 * n_tr / flat_bars:.0f}%/flat bar, {s.get('avg_hold_bars', 0):.0f}-bar "
-            f"hold, size {_mean_fill_size(result):.2f}; not matched)")
+            f"hold, size {mean_fill_size(result):.2f}; not matched)")
 
 
 def _strategy_styles(traded):

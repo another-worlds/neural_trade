@@ -703,7 +703,7 @@ def test_partial_beta_0_without_raw_heads_sign_note_says_pass_raw_delta():
 
 def test_the_frame_extras_are_read_by_the_reports_own_helpers(monkeypatch, viz_frame, viz_config):
     """No private copy of evaluation.report's frame helpers: every analytics figure and table resolves the raw
-    heads through analytics_common.resolve_raw_heads, which calls evaluate()'s own _resolve_raw (NT-020)."""
+    heads through analytics_common.resolve_raw_heads, which calls evaluate()'s own resolve_raw (NT-020)."""
     from neural_trade.evaluation import report
     from neural_trade.visualization import analytics_common as AK
     from neural_trade.visualization import analytics_confidence as AC
@@ -715,10 +715,10 @@ def test_the_frame_extras_are_read_by_the_reports_own_helpers(monkeypatch, viz_f
     for mod in (AC, ADL, ADR, AV):
         assert mod.resolve_raw_heads is AK.resolve_raw_heads
     for mod in (AC, ADL, ADR, AV, AT, AK):
-        assert getattr(mod, "_resolve_raw", report._resolve_raw) is report._resolve_raw
+        assert getattr(mod, "resolve_raw", report.resolve_raw) is report.resolve_raw
     calls = []
-    real = report._resolve_raw
-    monkeypatch.setattr(report, "_resolve_raw", lambda *a: calls.append(1) or real(*a))
+    real = report.resolve_raw
+    monkeypatch.setattr(report, "resolve_raw", lambda *a: calls.append(1) or real(*a))
     for build in (lambda: AC.coherence_analytics_figure(viz_frame, viz_config, n_boot=0),
                   lambda: ADL.delta_analytics_figure(viz_frame, viz_config),
                   lambda: ADR.direction_analytics_figure(viz_frame, viz_config),

@@ -22,7 +22,7 @@ import pytest
 from neural_trade.evaluation.frame import HORIZONS, PredictionFrame
 from neural_trade.strategy import (BacktestConfig, Bars, Order, RandomSignal, SignalFrame, Strategy, backtest,
                                    build_strategy, random_same_frequency, run_backtest, var_scale_from)
-from neural_trade.strategy.backtest import DEFAULT_MAX_HOLD, _mean_fill_size, before_costs_return
+from neural_trade.strategy.backtest import DEFAULT_MAX_HOLD, mean_fill_size, before_costs_return
 
 COSTLY = BacktestConfig(fee_bps=25.0, half_spread_bps=2.0, slippage_bps=3.0, random_seeds=30)
 
@@ -205,14 +205,14 @@ def discrete_run():
 
 def test_the_comparison_reads_the_nulls_own_mean_size(discrete_run):
     """A null stored without its size is kept only for a full-size strategy, by the null's own size: orders of
-    size 0 open nothing and sizes are clipped to 1 (``_mean_fill_size``), not an unclipped mean of every order."""
+    size 0 open nothing and sizes are clipped to 1 (``mean_fill_size``), not an unclipped mean of every order."""
     from neural_trade.visualization.trade_analytics import _usable_null
 
     res, _, _ = discrete_run
     null = {k: v for k, v in res.baselines["random_same_freq"].items() if k != "size_frac"}
     for sizes in ([1.0, 0.0, 1.0], [1.5, 1.0]):           # opened size 1.0 (the unclipped mean: 0.67, 1.25)
         r = _result_with(res, sizes)
-        assert _mean_fill_size(r) == 1.0
+        assert mean_fill_size(r) == 1.0
         assert _usable_null(r, null) is null
     assert _usable_null(_result_with(res, [0.5, 0.5]), null) is None
 

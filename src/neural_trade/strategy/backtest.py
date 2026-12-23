@@ -691,7 +691,7 @@ def before_costs_return(summary: Mapping[str, Any], config: BacktestConfig) -> f
     return float(summary["gross_return"])
 
 
-def _mean_fill_size(result: BacktestResult) -> float:
+def mean_fill_size(result: BacktestResult) -> float:
     """The mean size of the positions ``result`` opened (defined in ``random_same_frequency``);
     1.0 when no order opened one."""
     sizes = np.clip([float(d.get("size", 1.0)) for d in result.decisions], 0.0, 1.0)
@@ -738,7 +738,7 @@ def random_same_frequency(signals: SignalFrame, bars: Bars, result: BacktestResu
     hold = max(1, int(round(result.summary["avg_hold_bars"])) or 1)
     flat_bars = max(1, len(bars) - int(result.summary["exposure"] * len(bars)))
     rate = min(1.0, n_tr / flat_bars)
-    size = _mean_fill_size(result)
+    size = mean_fill_size(result)
     rets, sharpes, grosses = [], [], []
     for seed in range(k):
         r = run_backtest(signals, bars, RandomSignal(trade_rate=rate, hold_bars=hold, seed=seed, size_frac=size), cfg)

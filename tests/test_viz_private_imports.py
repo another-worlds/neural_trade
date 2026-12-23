@@ -20,14 +20,6 @@ _OUTSIDE = ("defined outside the files of NT-058, which made the indicator views
 
 # (module of this package, the module it imports from, the private name): why the import is still there.
 EXCEPTIONS = {
-    ("analytics_confidence", "neural_trade.evaluation.report", "_frame_extra"):
-        "the evaluation report's frame helper, " + _OUTSIDE,
-    ("analytics_confidence", "neural_trade.evaluation.report", "_resolve_raw"):
-        "the evaluation report's raw-delta helper, " + _OUTSIDE,
-    ("analytics_direction", "neural_trade.evaluation.report", "_frame_extra"):
-        "the evaluation report's frame helper, " + _OUTSIDE,
-    ("analytics_direction", "neural_trade.evaluation.report", "_resolve_raw"):
-        "the evaluation report's raw-delta helper, " + _OUTSIDE,
     ("analytics_confidence", "neural_trade.visualization.analytics_common", "_grid"):
         "the analytics figures' shared panel grid (analytics_common), " + _OUTSIDE,
     ("analytics_confidence", "neural_trade.visualization.analytics_common", "_labels"):

@@ -1138,7 +1138,7 @@ def _metric_groups(name):
     return RELEVANT.get(name, ())
 
 
-def _frame_extra(frame: PredictionFrame, name: str):
+def frame_extra(frame: PredictionFrame, name: str):
     """``frame.<name>`` or ``frame.meta[name]``: how a frame can carry its raw heads / betas to evaluate()."""
     got = getattr(frame, name, None)
     if got is None:
@@ -1146,10 +1146,10 @@ def _frame_extra(frame: PredictionFrame, name: str):
     return got
 
 
-def _resolve_raw(frame: PredictionFrame, raw_delta, delta_scale) -> Optional[Dict[str, np.ndarray]]:
+def resolve_raw(frame: PredictionFrame, raw_delta, delta_scale) -> Optional[Dict[str, np.ndarray]]:
     """The raw price heads: given, carried by the frame (``delta_raw``), or served / beta when every beta > 0."""
     if raw_delta is None:
-        raw_delta = _frame_extra(frame, "delta_raw")
+        raw_delta = frame_extra(frame, "delta_raw")
     if raw_delta is not None:
         return _delta_dict(raw_delta, len(frame))
     if delta_scale and all(float(delta_scale.get(h, 0.0)) > 0 for h in frame.horizons):
@@ -1183,13 +1183,13 @@ def evaluate(frame: PredictionFrame, config, *, baselines=None, cal_frame: Optio
     """
     deadband = float(getattr(config, "DIR_DEADBAND_BPS", 0.0))
     if delta_scale is None:
-        delta_scale = _frame_extra(frame, "delta_scale")
+        delta_scale = frame_extra(frame, "delta_scale")
     conf_thr = None
     if cal_frame is not None:  # confidence threshold from the CALIBRATION split, not the test split
         labels = direction_labels_np(cal_frame.y, cal_frame.last_close, deadband)
         conf_thr = {h: float(np.median(np.abs(cal_frame.prob(h) - 0.5)[labels[h][1]])) for h in cal_frame.horizons
                     if labels[h][1].any()}
-    raw = _resolve_raw(frame, raw_delta, delta_scale)
+    raw = resolve_raw(frame, raw_delta, delta_scale)
     model = score_frame(frame, deadband, conf_thr, raw_delta=raw)
     meta: Dict[str, Any] = {"horizon_steps": list(frame.horizon_steps), "pred_scale": frame.pred_scale,
                             "realised_ordering": list(magnitude_ordering(frame.y[:, :len(frame.horizons)]))}
