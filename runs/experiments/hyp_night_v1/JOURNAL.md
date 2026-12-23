@@ -4,8 +4,8 @@ The owner's request, about 01:18: «Эта сессия должна будет 
 Загрузи компьютер на ночть до 11 утр минимум.» Branch `nt-hyp-night`, worktree `D:/Разобрать/nt/nt_hyp_night`. The owner's page:
 `presentations/10_night_networks.html`.
 
-**Answer.** Nothing of tonight can be traded. Two things can be repaired in the project's network now (NT-438), and six ideas are worth another test. Every
-result here is exploratory: nothing went through a stage 3, and no default changes.
+**Answer.** Nothing of tonight can be traded. Two things can be repaired in the project's network now (NT-438) and one in its yardstick (NT-458), and six ideas are
+worth another test (NT-450, 451, 452, 454, 455, 457). Every result here is exploratory: nothing went through a stage 3, and no default changes.
 
 ## What came out
 
@@ -16,10 +16,12 @@ result here is exploratory: nothing went through a stage 3, and no default chang
 | [unseen_days_s2](../unseen_days_s2/REPORT.md) | the night's best models on nine other blocks | direction +0.0060 [-0.0085, +0.0205], not confirmed; size +0.0077 [+0.0051, +0.0104], a fragile pass, and a plain HAR gives nearly all of it | yes, `har.py` too |
 | [freshness_s1](../freshness_s1/REPORT.md) | what does a training block that ends 42 days before the scored days cost? | +0.0055 AUC [+0.0042, +0.0070] on 261 Bitstamp blocks; not visible on Binance (5 of 14 blocks) | yes |
 | [learned_periods_s1](../learned_periods_s1/REPORT.md) | periods by gradient against the textbook and against a random search | one short gradient run beats neither (L1 to L4 fail) | yes |
-| [learned_fair_s1](../learned_fair_s1/SPEC.md) | the same with the same number of model fits for both | running | |
+| [learned_fair_s1](../learned_fair_s1/REPORT.md) | the same with the same number of model fits for both | equally good (+0.0002 AUC [-0.0009, +0.0013]); both about +0.002 over the textbook periods (P2 passes, fragile; P3 fails) | no |
 | [policynet_s1](../policynet_s1/REPORT.md) | a network trained on its own profit | learned products of indicators a lead (+0.54 of Sharpe, half of it from 2021); learned periods did not help; no network beats the manual search | yes |
 | [slow_money_s1](../slow_money_s1/REPORT.md) | the manual search: 188 slow rules | +48% a year, Sharpe 1.37 after 10 bps per side; not shown better than holding (+0.22 [-0.41, +0.79]) | yes |
 | [tail_reversal_s1](../tail_reversal_s1/REPORT.md) | buying after the largest 4-hour falls | +124 bps a trade on 94 trades, zero not excluded at the worst prices, +0.3 bps on the Binance year (7 trades): a lead | yes |
+| [timing_null_s1](../timing_null_s1/REPORT.md) | do the slow strategies choose their moments better than random moments? | the manual search: not shown, the same search earns as much in 17% of the markets without a trend (N3 fails); the network trained on its profit: better than its own positions moved (N4, p 0.0014), its whole training repeated on such markets is running (N5) | no |
+| [null_size_s1](../null_size_s1/REPORT.md) | is the project's own comparison with random trades honest? | by return 9.7% false alarms where 5% is promised (Z1, needs a repair); by Sharpe ratio at cost 0 honest (Z2 to Z4); by Sharpe ratio after costs useless (80%) | no |
 | [timing_s1](../timing_s1/REPORT.md) | may the forecast choose the minute of a trade that must happen anyway? | saved 3 bps until 2022, nothing shown since (M1, M2 fail) | yes |
 | [shape_s1](../shape_s1/REPORT.md) | is a Gaussian the right shape around the predicted size? | the right shape gives +0.0013 to +0.0016 CRPSS, below the +0.002 asked (S1 to S3 fail); but a Gaussian "99%" interval holds 96 to 98% | no |
 | [long_linear_s1](../long_linear_s1/REPORT.md) | indicators against trailing returns over 91 months | price indicators +0.005 AUC; the signal fades from 0.59 (2019) to 0.52 (2025) | yes |
@@ -32,7 +34,9 @@ result here is exploratory: nothing went through a stage 3, and no default chang
 1. **One sigma scale per horizon, fitted on the calibration block.** It returns 55% of the gap between the default network as served and HAR. No training. The scaled number is good
    for CRPS only: it is about 15% below the standard deviation, so it must not set sizes, stops or probabilities of large moves (`shape_s1`).
 2. **HAR in the place of the variance head.** At the same scale HAR is better than the network on 23 of 23 blocks, +0.0073 CRPSS [+0.0054, +0.0092]. Both
-   are in NT-438 (`VARIANCE_CALIBRATION`), on branch `nt-438`, ready for review since 08:40 (f705f1e7).
+   are in NT-438 (`VARIANCE_CALIBRATION`), on branch `nt-438`; the head to merge since 09:10 is 0a35af0a.
+3. **The luck test of strategies** (`strategy/backtest.py`, `null_size_s1`): judge luck by the Sharpe ratio before costs, show the costs on a line of their own, and raise the
+   leaderboard's guard-rail from a mean rank of 50 to 75. Today 54% of the strategies without any skill pass it. NT-458.
 
 ## How much new data would confirm each lead (`power.py`)
 
@@ -51,7 +55,11 @@ For 80% power, if the true effect is the one measured tonight. The leads were pi
 network, whose arms were never scored on those days. They cannot confirm the trading leads, only their fills. Those need years of new bitcoin data, or other coins, which is
 wider than the MVP (VISION) and the owner's decision.
 
-## Proposed backlog lines (numbers NT-451 to NT-457)
+**For question L (costs in the yardstick).** Ranking by the net Sharpe ratio at 10 bps per side, option (b) as worded, would praise the wildest among losing strategies: with
+worthless directions the default strategy has -94 against -110 for its random twins at the same loss. Ranking at cost 0 and disqualifying what loses at 10 bps (c), or ranking by
+net return, does not have this fault.
+
+## Proposed backlog lines (numbers NT-451 to NT-459)
 
 - **NT-451, stage 2, GPU.** Train the direction part of the default network past the epoch that the total validation loss picks. S3 above is measured on
   another network. Arms: today's rule; the epoch by direction BCE (`EPOCH_SELECT_METRIC`, NT-103); a longer patience. Metric: AUC on moves beyond 5 bps.
@@ -69,6 +77,10 @@ wider than the MVP (VISION) and the owner's decision.
 - **NT-457, stage 2, no training.** Serve the size of the move as a t with 4.5 degrees of freedom and one scale per horizon in the place of a Gaussian. On the 42 stored cells it
   has the CRPS of the scaled Gaussian and more (0.0633 against 0.0618; as served 0.0528), and its "99%" interval holds 98.7% against 96.2%. Needs a t formula in the scorer, and a
   test on blocks that `shape_s1` has not used.
+- **NT-458, a metric, small.** The repair of the luck test above: `percentile_sharpe_gross` beside `percentile_gross_return`, the guard-rail on it at 75, a test on markets with random
+  hour directions (`null_size_s1/run.py`). For slow strategies with one position, the score against moved positions is the mean return, not the Sharpe ratio (`timing_null_s1`).
+- **NT-459, small.** A seed ensemble whose members serve a HAR (`VARIANCE_CALIBRATION: har`) is refused by name, because `EnsemblePredictor` hands no price history to its members. Hand
+  it over, or serve one HAR for the ensemble.
 
 ## What went wrong tonight
 
@@ -76,6 +88,10 @@ wider than the MVP (VISION) and the owner's decision.
   the same scale); "the products win in all three tests" (one of three once the luck of the seeds counts); "learned periods help the network trained on
   profit" (they cost Sharpe); "new inputs, not years, made the difference" (not isolated).
 - **The owner's page** said more than the reports in 11 places; an independent check found them at 08:36, before the page was sent, and they are corrected.
+- **A test that passed too easily.** `timing_null_s1` was planned with the Sharpe ratio as its score. Checked on markets without a trend after its two passes, it raised three times
+  the false alarms it promised. It was replaced; the manual search then failed.
+- **Rounding.** The training of `policynet_s1`'s best network, repeated on the same data, gives a Sharpe ratio of 1.36 or 1.45 against the stored 1.42, depending on the order in which
+  numbers are added. Its second decimal means nothing.
 - **Protected days.** At 02:42 a self-test in `policynet_s1/data.py` computed the profit of a random position over the whole Binance file, the five closed blocks included.
   Nothing was chosen from it. The code was changed and the REPORT says so.
 - **Closed blocks in calibration.** The five never-scored Binance blocks (question B) were scored by nothing. Days of them lie in training, validation and
