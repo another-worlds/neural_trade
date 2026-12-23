@@ -181,7 +181,7 @@ changes).
 | [NT-146](#nt-146) | P3 | bug | implementer | in-progress | BacktestConfig.max_hold: a real cap, or no control |
 | [NT-147](#nt-147) | P3 | bug | implementer | todo | predict --last on close-only bundles uses the preprocessed frame |
 | [NT-148](#nt-148) | P3 | bug | implementer | todo | A refused Config.override leaves the config half-changed; train_and_evaluate changes the caller's Config |
-| [NT-149](#nt-149) | P3 | performance | implementer | in-progress | Backtest loop about 2x faster with bitwise-identical results |
+| [NT-149](#nt-149) | P3 | performance | implementer | todo | Backtest loop about 2x faster with bitwise-identical results |
 | [NT-150](#nt-150) | P3 | bug | implementer | in-progress | Stop and take-profit fills follow the bar's price order; close-mode exits fill at the next open |
 | [NT-151](#nt-151) | P3 | bug | implementer | todo | Strategy parameters: refuse derived thresholds, YAML params only for their own strategy, YAML random_seeds respected |
 | [NT-152](#nt-152) | P3 | bug | implementer | todo | Calibration and serving edge cases: conformal rank clamp, interval names that follow alpha, n/a coverage, one pipeline constructor |
@@ -488,6 +488,7 @@ changes).
 | [NT-465](#nt-465) | P3 | bug | implementer | todo | Seed ensembles: two processes can score one ensemble, and a superseded member keeps an old record beside the new one |
 | [NT-466](#nt-466) | P3 | polish | implementer | todo | Masked steps do not show in the panel, the dashboard and the history table; three small leftovers of NT-387 |
 | [NT-467](#nt-467) | P3 | bug | implementer | todo | Three readers of cells that still ignore a re-run: a doubled seed in the panel's mean, the long-run notebook, the monitor's calibration |
+| [NT-468](#nt-468) | P3 | polish | implementer | todo | Backtest leftovers of NT-081 and NT-145: a silent fallback, two unpinned rules, three labels |
 
 ## Items
 
@@ -1563,7 +1564,11 @@ at W + max(H) - 1, accepted at W + max(H); the mutant `<` for `<=` survives toda
 
 **Timing null replay micro-rebalances after a capped fill; a full target leaves cash negative by the costs**
 
-- **status:** in-progress (2026-12-23 06:32: QA PASS on nt-081 d94b15b6; merged after NT-145's repair round).
+- **status:** in-progress (2026-12-23 07:04: QA PASS after one repair round (qa, 365,659 tokens in two rounds, 32 and
+  14 min; implementer 295,883 tokens, 170 min) on 587b51b7: 'before costs' equals the true zero-cost result to 1e-10
+  in every summary, 116 of 116 fixture cases and 270 cases of QA's own; merged c1f28628; done when CI on the merged
+  head is green; notebooks 02 to 04 are executed in the notebook routine).
+  Earlier: in-progress (2026-12-23 06:32: QA PASS on nt-081 d94b15b6; merged after NT-145's repair round).
   Earlier: in-progress (2026-12-23 05:46: implemented on nt-081 d94b15b6, code 1f72817b, CI green (run
   51207381317); implementer 203,898 tokens, 141 min for the batch of five; QA: qa running).
   Earlier: in-progress (2026-12-23 03:24, D-088, branch nt-081 on top of nt-016 (d6293aee), one batch: NT-081,
@@ -2503,7 +2508,11 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **The gross book of the backtest does not depend on the cost setting**
 
-- **status:** in-progress (2026-12-23 06:50: repair round 1 done on nt-081 587b51b7 (code ebf2db9c, CI green, run
+- **status:** in-progress (2026-12-23 07:04: QA PASS after one repair round (qa, 365,659 tokens in two rounds, 32 and
+  14 min; implementer 295,883 tokens, 170 min) on 587b51b7: 'before costs' equals the true zero-cost result to 1e-10
+  in every summary, 116 of 116 fixture cases and 270 cases of QA's own; merged c1f28628; done when CI on the merged
+  head is green; notebooks 02 to 04 are executed in the notebook routine).
+  Earlier: in-progress (2026-12-23 06:50: repair round 1 done on nt-081 587b51b7 (code ebf2db9c, CI green, run
   51218633461): one helper before_costs_return for every view of a gross return; QA round 2: qa running).
   Earlier: in-progress (2026-12-23 06:32: QA FAIL on the amendment's third bullet (qa, 311,004 tokens, 32 min for
   the batch): the explorer, the trade view, the scorer and the null still show net-sized gross; repair round 1
@@ -2531,7 +2540,11 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **BacktestConfig.max_hold: a real cap, or no control**
 
-- **status:** in-progress (2026-12-23 06:32: QA PASS on nt-081 d94b15b6; merged after NT-145's repair round).
+- **status:** in-progress (2026-12-23 07:04: QA PASS after one repair round (qa, 365,659 tokens in two rounds, 32 and
+  14 min; implementer 295,883 tokens, 170 min) on 587b51b7: 'before costs' equals the true zero-cost result to 1e-10
+  in every summary, 116 of 116 fixture cases and 270 cases of QA's own; merged c1f28628; done when CI on the merged
+  head is green; notebooks 02 to 04 are executed in the notebook routine).
+  Earlier: in-progress (2026-12-23 06:32: QA PASS on nt-081 d94b15b6; merged after NT-145's repair round).
   Earlier: in-progress (2026-12-23 05:46: implemented on nt-081 d94b15b6, code 1f72817b, CI green (run
   51207381317); implementer 203,898 tokens, 141 min for the batch of five; QA: qa running).
   Earlier: in-progress (2026-12-23 03:24, D-088, branch nt-081 on top of nt-016 (d6293aee), one batch: NT-081,
@@ -2578,7 +2591,10 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **Backtest loop about 2x faster with bitwise-identical results**
 
-- **status:** in-progress (2026-12-23 06:32: bit-identical, but QA measured 1.63x (cost 0) and 1.57x (13 bps) against
+- **status:** todo (2026-12-23 07:04: the first part is merged (c1f28628): every number bit for bit, but only 1.63x
+  and 1.57x faster against the 1.8x the item asks for. What is left: the last tenth, in the per-bar loop. Was
+  in-progress on branch nt-081).
+  Earlier: in-progress (2026-12-23 06:32: bit-identical, but QA measured 1.63x (cost 0) and 1.57x (13 bps) against
   the 1.8x asked; merged as it is, and the item stays open for the rest).
   Earlier: in-progress (2026-12-23 05:46: implemented on nt-081 d94b15b6, code 1f72817b, CI green (run
   51207381317); implementer 203,898 tokens, 141 min for the batch of five; QA: qa running).
@@ -2598,7 +2614,11 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **Stop and take-profit fills follow the bar's price order; close-mode exits fill at the next open**
 
-- **status:** in-progress (2026-12-23 06:32: QA PASS on nt-081 d94b15b6; merged after NT-145's repair round).
+- **status:** in-progress (2026-12-23 07:04: QA PASS after one repair round (qa, 365,659 tokens in two rounds, 32 and
+  14 min; implementer 295,883 tokens, 170 min) on 587b51b7: 'before costs' equals the true zero-cost result to 1e-10
+  in every summary, 116 of 116 fixture cases and 270 cases of QA's own; merged c1f28628; done when CI on the merged
+  head is green; notebooks 02 to 04 are executed in the notebook routine).
+  Earlier: in-progress (2026-12-23 06:32: QA PASS on nt-081 d94b15b6; merged after NT-145's repair round).
   Earlier: in-progress (2026-12-23 05:46: implemented on nt-081 d94b15b6, code 1f72817b, CI green (run
   51207381317); implementer 203,898 tokens, 141 min for the batch of five; QA: qa running).
   Earlier: in-progress (2026-12-23 03:24, D-088, branch nt-081 on top of nt-016 (d6293aee), one batch: NT-081,
@@ -7568,7 +7588,11 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **The step-mean diagnostics `crps_h*` and `soft_ece_h*` are still NaN for an epoch with a masked step**
 
-- **status:** in-progress (2026-12-23 07:03: QA PASS on both criteria (qa-deep, 350,193 tokens, 110 min) on cf24a7fd:
+- **status:** in-progress (2026-12-23 07:04: merged 08968ebd; done when CI on the merged head is green. QA PASS on
+  both criteria (qa-deep, 350,193 tokens, 110 min) on cf24a7fd: 14 hand-computed scenarios, a graph-mode fit with a
+  weight schedule, _as_guarded against the objective's own counters in every case, the golden log read. Its 9 mutants
+  and the calibration repro (NT-449) wait for the memory gate).
+  Earlier: in-progress (2026-12-23 07:03: QA PASS on both criteria (qa-deep, 350,193 tokens, 110 min) on cf24a7fd:
   14 hand-computed scenarios, a graph-mode fit with a weight schedule, _as_guarded against the objective's own
   counters in every case, the golden log read. Its 9 mutants and the calibration repro (NT-449) wait for the memory
   gate. To merge with the night's batch).
@@ -9753,3 +9777,26 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
   2. `results()` applies the record, or names the cell it shows and that a record exists (test).
   3. The calibration leaves a superseded cell out and lists it in the file's header (test).
 - **source:** QA of NT-441 (2026-12-23), findings 4 and 7.
+
+### NT-468
+
+**Backtest leftovers of NT-081 and NT-145: a silent fallback, two unpinned rules, three labels**
+
+- **status:** todo (filed 2026-12-23 by the lead, from the implementer and the QA of NT-081, NT-145, NT-146, NT-150)
+- **priority / type / role:** P3 / polish / implementer; lead-verified, or `qa` when a figure changes
+- **area:** `src/neural_trade/strategy/` (`before_costs_return`, the random null, `hold_cap`),
+  `src/neural_trade/notebook/backtest_ui.py`, `tests/test_random_null.py`
+- **depends on:** NT-081 and NT-145 (merged 2026-12-23)
+- **why:** small points the QA left after its PASS; the numbers of today's callers are right.
+- **acceptance:**
+  1. `before_costs_return` on a stored summary at a cost without `gross_return` gives NaN and says why, instead of the
+     old net-sized measure without a word (test).
+  2. A test pins the random null's strategy-side gross at zero cost (today a mutant that keeps it net-sized passes 231
+     tests).
+  3. The explorer's table does not show two measures under nearly one name ("gross return (before costs)" on the
+     zero-cost book beside the net-sized "gross P&L before costs").
+  4. A hold cap that is not a whole number is refused.
+  5. With a cap set, an order without its own holding time keeps its 30 bars when the cap is longer, or the text says
+     that the cap replaces them.
+  6. An exposure strategy's panel does not say "0 trades entered" when it held a position.
+- **source:** QA of the batch (2026-12-23), findings apart, rounds 1 and 2.
