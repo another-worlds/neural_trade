@@ -469,8 +469,10 @@ class Config:
     BATCH_SIZE: int = _f(256, "training", "256: a step costs about the same at 64 or 256 on the GPU (launch-bound), so ~3.7x faster epochs",
                          unit="count", ge=16, le=2048, step=1, log=True, tunable=True,
                          census_exempt="sizes the tf.data batches of the run; the census batch has its own size")
-    EPOCHS: int = _f(20, "training", "maximum training epochs; EarlyStopping (EARLY) may stop sooner, and the "
-                     "best epoch by EPOCH_SELECT_METRIC is served (D-011, NT-103)", unit="epochs", ge=1, step=1)
+    EPOCHS: int = _f(20, "training", "maximum training epochs; EarlyStopping (EARLY) may stop sooner. With "
+                     "early_stopping in CALLBACKS the best epoch by EPOCH_SELECT_METRIC is served (D-011, NT-103), "
+                     "never one whose validation pass masked a value while another is eligible (NT-481); without it "
+                     "the last epoch is served, and model_checkpoint keeps the best", unit="epochs", ge=1, step=1)
     LR: float = _f(1e-3, "training", "main optimizer learning rate", unit="dimensionless", gt=0.0, le=1.0, log=True,
                    tunable=True)
     PATIENCE: int = _f(3, "training", "ReduceLROnPlateau patience (was EPOCHS: disabled)", unit="epochs", ge=0, step=1,
