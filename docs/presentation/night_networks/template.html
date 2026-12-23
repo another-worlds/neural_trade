@@ -73,23 +73,24 @@
 
 <section class="chapter" id="profit">
   <div class="chead"><span class="cnum">4</span><span class="cq">Может ли сеть учиться сразу на прибыли?</span><h2>Сеть, обученная на прибыли, не обогнала ручной поиск</h2></div>
-  <p class="lead">Каждый час сеть выбирает долю капитала в биткоине. Учится она на своём доходе за вычетом издержек. Лучшая из пяти сетей получила <b>{{prodf}}</b> против {{manual}} у ручного поиска, но выбрана она по тем же годам.</p>
+  <p class="lead">Каждый час сеть выбирает долю капитала в биткоине. Учится она на своём доходе за вычетом издержек. Лучшая из пяти сетей получила <b>{{prodf}}</b> против {{manual}} у ручного поиска, но выбрана она по тем же годам. Моменты она выбирает лучше случая: {{pf_mean}} % в год против {{pf_mid}} % у тех же позиций в случайные дни. У ручного поиска это может быть удачей: на рынке без тренда такой же поиск находит не меньше в {{ms_luck}} % случаев.</p>
   <div class="card"><h3>Коэффициент Шарпа: доход на единицу риска, 2019–2025</h3><div id="arms"></div><div id="armleg"></div></div>
+  <div class="card"><h3>Доход в год против тех же позиций в случайные дни, %</h3><div id="moments"></div><div id="momleg"></div></div>
   <div class="grid2">
     <div class="card"><h3>Прибавка Шарпа и её надёжность</h3><div id="ptests"></div><div id="ptleg"></div></div>
     <div class="card"><h3>Выигрыш произведений индикаторов по годам</h3><div id="pyears"></div><p class="small">Больше всего дал один {{top_year}} год.</p></div>
   </div>
   <div class="fold-here" data-t="profit"></div>
-  <p class="src">runs/experiments/policynet_s1: уровни из exact.json, проверки из followup.json и seedluck.json</p>
+  <p class="src">runs/experiments/policynet_s1: уровни из exact.json, проверки из followup.json и seedluck.json · timing_null_s1</p>
 </section>
 
 <section class="chapter" id="periods">
-  <div class="chead"><span class="cnum">5</span><span class="cq">Находит ли сеть лучшие периоды индикаторов?</span><h2>Периоды: короткое обучение не лучше случайного перебора</h2></div>
-  <p class="lead">Это главная идея проекта. На {{quarters}} кварталах обученные периоды дали {{l1}} к учебным. Случайный перебор даёт не меньше, но считает {{search_s}} секунд вместо {{learn_s}}. Модель здесь простая, линейная, а не сеть проекта.</p>
+  <div class="chead"><span class="cnum">5</span><span class="cq">Находит ли сеть лучшие периоды индикаторов?</span><h2>Периоды: при равном бюджете обучение и случайный перебор дают одно и то же</h2></div>
+  <p class="lead">Это главная идея проекта. Один короткий запуск обучения не показал выигрыша над учебными периодами. Десять запусков показали: {{p2}} AUC за {{quarters}} кварталов. Двести случайных наборов дают столько же. Выигрыш маленький и непрочный, а модель здесь простая, линейная, не сеть проекта.</p>
   <div class="card"><h3>Какие периоды выбраны, минуты (медиана по кварталам)</h3><div id="lanes"></div><div id="laneleg"></div></div>
   <div class="grid2">
-    <div class="card"><h3>Разница в точности направления (AUC)</h3><div id="perdiff"></div></div>
-    <div class="card"><h3>Повтор с равным бюджетом</h3><div id="fair"></div></div>
+    <div class="card"><h3>Один запуск обучения: разница в AUC</h3><div id="perdiff"></div></div>
+    <div class="card"><h3>Равный бюджет, десять запусков: разница в AUC</h3><div id="fair"></div></div>
   </div>
   <div class="fold-here" data-t="periods"></div>
   <p class="src">runs/experiments/learned_periods_s1 · learned_fair_s1</p>
@@ -245,6 +246,15 @@ draw(() => V.bars($("#fills"), D.crash.fills.map((f, i) => ({label: tight("#fill
 // ---- 4. a network trained on its own profit
 draw(() => V.bars($("#arms"), D.policy.arms.slice().sort((a, b) => b.sharpe - a.sharpe).map(a => ({label: (q => small() ? q.replace("Произведения", "Произв.").replace(" периоды", "") : q)(a.name[0].toUpperCase() + a.name.slice(1)), value: a.sharpe, color: [C.now, C.net, C.rule][a.kind],
   tip: `<b>${a.name}</b><br>Шарп ${V.num(a.sharpe, 2)}<br>доход ${V.num(100 * a.cagr, 0)} % в год<br>просадка ${V.num(100 * a.max_dd, 0)} %<br>оборот ${V.num(a.turnover, 0)} капиталов в год`})), {d: 2, labelW: 300, valW: 52, rowH: 32, aria: "Коэффициент Шарпа семи способов торговать"}));
+draw(() => { const R = D.policy.moments, box = $("#moments"), narrow = box.clientWidth < 620, rh = narrow ? 48 : 34, top = 6, v = V.svg(box, top + R.length * rh + 26, "Доход способов торговать против случайных моментов, проценты в год"), W = v.W, lw = narrow ? 0 : 262, x0 = lw + 12, x1 = W - 58;
+  const a = Math.min(0, ...R.map(r => 100 * r.lo)) - 2, b = Math.max(...R.map(r => 100 * Math.max(r.mean, r.hi))) + 2, X = q => x0 + (q - a) / (b - a) * (x1 - x0), yb = top + R.length * rh;
+  ticks(a, b, narrow ? 4 : 7).forEach(t => { V.s("line", {x1: X(t), x2: X(t), y1: top, y2: yb, stroke: t === 0 ? K.mute : K.grid, "stroke-width": t === 0 ? 1.4 : 1}, v); V.T(v, X(t), yb + 17, t === 0 ? "0" : sg(t, 0), {a: "middle", fs: 11, c: K.mute}); });
+  R.forEach((r, i) => { const y = top + i * rh, cy = narrow ? y + 32 : y + rh / 2, g = V.s("g", null, v), color = [C.now, C.net, C.rule][r.kind], name = r.name[0].toUpperCase() + r.name.slice(1); V.s("rect", {x: 0, y, width: W, height: rh, fill: "transparent"}, g); if (i) V.s("line", {x1: 0, x2: W, y1: y, y2: y, stroke: K.grid, "stroke-opacity": .6}, g);
+    const q = V.T(g, 0, narrow ? y + 15 : cy + 4.5, name, {fs: narrow ? 12.5 : 13, fw: 600, c: K.ink}); if (narrow && q) { q.setAttribute("paint-order", "stroke"); q.setAttribute("stroke", K.surf); q.setAttribute("stroke-width", 5); }
+    V.rrect(g, X(100 * r.lo), cy - 7, X(100 * r.hi) - X(100 * r.lo), 14, 7, {fill: C.now, "fill-opacity": .38}); V.s("line", {x1: X(100 * r.mid), x2: X(100 * r.mid), y1: cy - 7, y2: cy + 7, stroke: K.ink2, "stroke-width": 2}, g);
+    V.s("circle", {cx: X(100 * r.mean), cy, r: 6.5, fill: color, stroke: K.surf, "stroke-width": 2}, g); V.T(g, W, cy + 4.5, `${sg(100 * r.mean, 0)} %`, {a: "end", fs: 13, fw: 600, c: K.ink});
+    V.tip(g, `<b>${esc(name)}</b><br>${sg(100 * r.mean, 0)} % в год после издержек<br>те же позиции в случайные дни: ${sg(100 * r.mid, 0)} % [${sg(100 * r.lo, 0)}; ${sg(100 * r.hi, 0)}]<br>не хуже настоящих ${V.num(100 * r.p, r.p < .01 ? 2 : 1)} % случайных сдвигов`); }); });
+V.legend($("#momleg"), [["новые сети", C.net, "●"], ["ручной поиск, пять правил", C.rule, "●"], ["случайные дни: 90 % сдвигов и середина", C.now, "▬"]]);
 V.legend($("#armleg"), [["новые сети", C.net, "■"], ["ручной поиск, пять правил", C.rule, "■"], ["купить и держать", C.now, "■"]]);
 draw(() => intervals($("#ptests"), D.policy.tests.map(r => ({label: r.label, iv: [{est: r.est, lo: r.lo, hi: r.hi, color: C.net}, {est: r.est, lo: r.lo2, hi: r.hi2, color: C.now}],
   tip: `<b>${r.id}. ${r.label}</b><br>случайность дней: ${iv(r, 2)}<br>и случайный старт сети: [${sg(r.lo2, 2)}; ${sg(r.hi2, 2)}]`})), {labelW: 215, rowH: 48, aria: "Прибавка коэффициента Шарпа с двумя интервалами"}));
@@ -290,7 +300,7 @@ draw(() => { const R = [["no", pick("Обучение периодов улуч�
 // ---- 9. where every idea stands
 draw(() => { const COL = [
   {name: "Отпали", sub: "тест не прошёл", color: K.ink2, items: [["Выбор минуты сделки", "С 2023 года экономия не доказана."], ["Торговля по направлению", "До 2 б.п. до издержек при стоимости сделки {{cost}}."], ["Восемь лет и глубина", "Прибавка меньше порога, записанного заранее."]].map(([label, tip]) => ({label, tip, color: "#4d5888"}))},
-  {name: "Зацепки", sub: "нужна ещё проверка", color: K.ink, items: [["Покупка после обвала", "Прибыль до 2025 года есть, на Binance семь сделок около нуля."], ["Произведения индикаторов", "Выигрыш держится не во всех проверках."], ["Свежие дни обучения", "Видно на Bitstamp, на Binance нет."], ["19 индикаторов на вход", "Проверка внутри нынешней сети не закончена."], ["Форма с тяжёлыми хвостами", "Точность выросла меньше порога, но крупные движения описаны верно."], ["Дольше учить направление", "Помогло сети этой ночи. В нынешней сети не проверяли."]].map(([label, tip]) => ({label, tip, color: K.warn}))},
+  {name: "Зацепки", sub: "нужна ещё проверка", color: K.ink, items: [["Покупка после обвала", "Прибыль до 2025 года есть, на Binance семь сделок около нуля."], ["Произведения индикаторов", "Выигрыш держится не во всех проверках."], ["Периоды при равном бюджете", "Обученные и подобранные случайно периоды одинаково чуть точнее учебных. Выигрыш непрочный."], ["Медленный тренд", "Сеть выбирает моменты лучше случайных. Лучше ли это, чем просто держать, не доказано."], ["Свежие дни обучения", "Видно на Bitstamp, на Binance нет."], ["19 индикаторов на вход", "Проверка внутри нынешней сети не закончена."], ["Форма с тяжёлыми хвостами", "Точность выросла меньше порога, но крупные движения описаны верно."], ["Дольше учить направление", "Помогло сети этой ночи. В нынешней сети не проверяли."]].map(([label, tip]) => ({label, tip, color: K.warn}))},
   {name: "Чинить сейчас", sub: "в нынешней сети", color: K.ink, items: [["Поправка масштаба", "Одно число на горизонт. Возвращает больше половины отставания. Для стопов и размера позиции не годится: занижает крупные движения."], ["Формула для размера", "HAR точнее нынешней сети на всех блоках. Замену ещё нужно проверить внутри сети."]].map(([label, tip]) => ({label, tip, color: K.good}))},
   {name: "К торговле", sub: "подтверждено", color: K.ink, items: [], empty: "пока ничего"}], box = $("#funnel"), o = {tokH: 32, aria: "Куда попала каждая идея ночи"};
   if (!small()) { box.innerHTML = ""; V.columns2(box, COL, o); return; }

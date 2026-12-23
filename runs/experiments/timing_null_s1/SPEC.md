@@ -36,7 +36,7 @@ return); the same since 2022.
 - Neighbouring shifts give similar series, because positions last for days to weeks. The p value stays right on average, but it is coarser than 1 in 2,200.
 - `prodf` was called the best of five after the same years were seen, so N2 is a check of a lead, not a confirmation.
 
-## Addendum of 09:02: the test above raises false alarms, and a replacement (written after N1 and N2, before N3 and N4)
+## Addendum of 09:00: the test above raises false alarms, and a replacement (written after N1 and N2, before N3 and N4)
 
 - **What came out:** N1 p 0.014 and N2 p 0.0005, so both pass as written.
 - **Why that is not enough** (`size_check.py`): on 4,000 markets without any trend, a trend strategy with a volatility target passes this test at 0.025 in 7.8% of them, three times too
