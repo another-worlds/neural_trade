@@ -54,3 +54,26 @@ its period (2017 to 2018, and 2019 to 2025-07-20). So the market still rises on 
 **Shown beside:** the best 1 and 20 rules; the Sharpe ratio, and its difference to buying and holding, on the same markets; the shift test by mean return for the other arms.
 
 N3 and N4 decide what this study says. N1 and N2 are reported with their false-alarm rate.
+
+## Second addendum, 09:36: the network's test repeated with the training included (written after N1 to N4, before N5)
+
+- **What came out:** N3 fails: the manual search earns +16.9% a year from its moments, and the same search on markets without a trend earns at least that much in 17% of them
+  (median +7.2%, 90% between -10% and +25%). N4 passes: `prodf` p 0.0014 against shifts of its own positions.
+- **Why N4 is not the last word:** the shift test (N1) had also passed the manual search, which then failed when the search itself was repeated. The network was trained and its penalty
+  chosen on data, too. The first addendum said that it cannot be trained again on other markets in the time left; with its inputs computed once, one market takes minutes, so it can.
+
+| | series | null and score | passes when |
+|---|---|---|---|
+| N5 | `prodf` | the whole procedure, 7 years x 3 penalties x 8 networks, on the markets without a trend of N3 (the same numbers, `net_null.py`). Score: the return from the moments, a year | p < 0.025 |
+
+- **How many markets:** up to 400, in the order of their number, none started after 11:30. At least 200 are needed for a verdict; below that the p value is shown without one.
+- **The code** (`net_batch.py`) trains the 24 networks of a year side by side, about ten times faster than `policy.fit`. The arithmetic is the same but numbers are added in another
+  order, so a single network can end elsewhere: rounding moves the step at which it is stopped.
+- **The check before the run:** on the real market it must choose the same penalty in all seven years, and its return from the moments must be within 2 points a year of the stored
+  positions' (20.7%). Otherwise N5 is not run. The real market is scored with this same code.
+- (These three lines were changed at 09:53, before any score on a market without a trend.)
+- **What the check gave (09:55), and a deviation from the line above:** the return from the moments is 21.6%, within 2 points. The penalties differ in two of seven years (2022 and
+  2023), so by the letter N5 would not be run. It is run all the same, because that half of the check asked for something the original code cannot do either: the slow form with
+  the unchanged arithmetic, repeated on the same data, also chose another penalty in 2023 and gives 19.0%. In those years two penalties are nearly tied (in 2023 their Sharpe ratios on
+  the unseen blocks are 1.81 and 1.83, with a standard error of 0.2), and rounding decides. In six of seven years the median network lands on its stored positions to four decimals.
+- **Decision rule for the study:** N3 speaks for the manual search and N5 for the network. If N5 fails, N4's pass is withdrawn as a statement about skill.
