@@ -15,10 +15,23 @@ from neural_trade.strategy.backtest import BacktestConfig
 from neural_trade.strategy.strategies import Strategies, Strategy, refuse_fitted
 
 
+# Knobs a strategy once had, by (strategy name, knob): why each went. A stored params file that still sets one is
+# told so, instead of a close-match suggestion that may name a different knob (the removed low-tier increase
+# raised the entry threshold; its closest match, high_quality_threshold_reduction, lowers it). NT-129.
+_REMOVED_KNOBS: Dict[tuple, str] = {
+    ("liberal", "low_quality_threshold_increase"):
+        "it was removed with liberal's low-quality tier, which could not trade on finite signals (NT-016, D-029); "
+        "drop it from the parameters",
+}
+
+
 def _check_keys(cls, params: Mapping[str, Any], what: str) -> None:
     known = {f.name for f in dataclasses.fields(cls)}
     for key in params:
         if key not in known:
+            removed = _REMOVED_KNOBS.get((getattr(cls, "name", None), key))
+            if removed is not None:
+                raise InvalidConfigurationError(f"unknown {what} parameter {key!r}: {removed}")
             hint = difflib.get_close_matches(key, sorted(known), n=1)
             raise InvalidConfigurationError(
                 f"unknown {what} parameter {key!r}" + (f" (did you mean {hint[0]!r}?)" if hint else ""))

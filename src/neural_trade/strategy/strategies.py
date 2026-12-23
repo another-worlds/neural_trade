@@ -300,9 +300,12 @@ class LiberalStrategy(Strategy):
 
     Two entry tiers (``Order.info['tier']``, NT-016): "high" (confidence, strength and agreement at the
     high-quality lines: the threshold is lowered by ``high_quality_threshold_reduction``) and "standard"
-    (the base threshold). The notebook's third, low-quality tier (a raised threshold) could never trade:
-    it applied exactly when the minimum confidence, strength or agreement failed, which refuses the entry,
-    so it and its knob ``low_quality_threshold_increase`` were removed (NT-016, D-029)."""
+    (the base threshold). The notebook's third, low-quality tier (a raised threshold) could not trade on
+    finite signals: it applied exactly when the minimum confidence, strength or agreement failed, which
+    refuses the entry, so it and its knob ``low_quality_threshold_increase`` were removed (NT-016, D-029).
+    Only a NaN among the three, where every comparison is false, passed the refusal and traded at that tier;
+    the code today takes the standard tier there. ``SignalFrame.build`` gives no NaN for finite predictions,
+    but a hand-built frame or NaN predictions can."""
 
     name: ClassVar[str] = "liberal"
     require_magnitude_coherence: bool = False

@@ -1,0 +1,6002 @@
+{
+ "compares": {
+  "acc_recheck_h1_chan_norm.yaml": {
+   "spec_hash": "1d9b210ed97d",
+   "to_dict": {
+    "alpha": 0.05,
+    "block_sd": null,
+    "configuration_a": "chan_norm",
+    "configuration_b": "control",
+    "description": "Does standardising each trunk input channel with training-block statistics (the indicator channels reach the GRU with standard deviations 0.06-229 today) raise h1 direction AUC over today's default on 9 Binance judgement folds no choice used? Minimum effect and non-inferiority margin 0.01.\n",
+    "direction": "higher_better",
+    "duplicate_policy": "refuse",
+    "estimator": "mean",
+    "guard_rails": [
+     {
+      "direction": "higher_better",
+      "max_degradation": 0.005,
+      "metric": "h1/variance/crpss",
+      "metric_kind": "diff"
+     },
+     {
+      "direction": "higher_better",
+      "max_degradation": 0.005,
+      "metric": "h0/variance/crpss",
+      "metric_kind": "diff"
+     },
+     {
+      "direction": "higher_better",
+      "max_degradation": 0.005,
+      "metric": "h2/variance/crpss",
+      "metric_kind": "diff"
+     },
+     {
+      "direction": "higher_better",
+      "max_degradation": 0.01,
+      "metric": "h0/direction/auc",
+      "metric_kind": "diff"
+     },
+     {
+      "direction": "higher_better",
+      "max_degradation": 0.01,
+      "metric": "h2/direction/auc",
+      "metric_kind": "diff"
+     },
+     {
+      "direction": "lower_better",
+      "max_degradation": 0.002,
+      "metric": "h1/direction/brier",
+      "metric_kind": "diff"
+     }
+    ],
+    "judgment_folds": [
+     -10,
+     -9,
+     -8,
+     -7,
+     -6,
+     -5,
+     -4,
+     -3,
+     -2
+    ],
+    "look_index": 1,
+    "looks": 1,
+    "metric": "h1/direction/auc",
+    "metric_kind": "diff",
+    "min_effect": 0.01,
+    "min_folds": 5,
+    "min_pairs": 5,
+    "name": "acc_recheck_h1_chan_norm_vs_control",
+    "noise_sd": null,
+    "non_inferiority_margin": 0.01,
+    "pairs_planned": 9,
+    "registered_utc": "2026-11-27T00:00:00Z",
+    "root": "runs",
+    "route_owner_metrics": [],
+    "scenario_a": "acc_recheck_h1",
+    "scenario_b": "acc_recheck_binance",
+    "seed_sd": null
+   }
+  },
+  "acc_recheck_h1_no_skip.yaml": {
+   "spec_hash": "c1f08de6a12d",
+   "to_dict": {
+    "alpha": 0.05,
+    "block_sd": null,
+    "configuration_a": "no_skip",
+    "configuration_b": "control",
+    "description": "Does removing the direction skip (DIRECTION_SKIP false) raise h1 direction AUC over today's default on 9 Binance judgement folds no choice used? The skip's kernel stays at its random initialisation in training and its logit is anti-predictive on the stored cells. Minimum effect and non-inferiority margin 0.01.\n",
+    "direction": "higher_better",
+    "duplicate_policy": "refuse",
+    "estimator": "mean",
+    "guard_rails": [
+     {
+      "direction": "higher_better",
+      "max_degradation": 0.005,
+      "metric": "h1/variance/crpss",
+      "metric_kind": "diff"
+     },
+     {
+      "direction": "higher_better",
+      "max_degradation": 0.005,
+      "metric": "h0/variance/crpss",
+      "metric_kind": "diff"
+     },
+     {
+      "direction": "higher_better",
+      "max_degradation": 0.005,
+      "metric": "h2/variance/crpss",
+      "metric_kind": "diff"
+     },
+     {
+      "direction": "higher_better",
+      "max_degradation": 0.01,
+      "metric": "h0/direction/auc",
+      "metric_kind": "diff"
+     },
+     {
+      "direction": "higher_better",
+      "max_degradation": 0.01,
+      "metric": "h2/direction/auc",
+      "metric_kind": "diff"
+     },
+     {
+      "direction": "lower_better",
+      "max_degradation": 0.002,
+      "metric": "h1/direction/brier",
+      "metric_kind": "diff"
+     }
+    ],
+    "judgment_folds": [
+     -10,
+     -9,
+     -8,
+     -7,
+     -6,
+     -5,
+     -4,
+     -3,
+     -2
+    ],
+    "look_index": 1,
+    "looks": 1,
+    "metric": "h1/direction/auc",
+    "metric_kind": "diff",
+    "min_effect": 0.01,
+    "min_folds": 5,
+    "min_pairs": 5,
+    "name": "acc_recheck_h1_no_skip_vs_control",
+    "noise_sd": null,
+    "non_inferiority_margin": 0.01,
+    "pairs_planned": 9,
+    "registered_utc": "2026-11-27T00:00:00Z",
+    "root": "runs",
+    "route_owner_metrics": [],
+    "scenario_a": "acc_recheck_h1",
+    "scenario_b": "acc_recheck_binance",
+    "seed_sd": null
+   }
+  },
+  "acc_recheck_h2_var_context.yaml": {
+   "spec_hash": "020d760b9e70",
+   "to_dict": {
+    "alpha": 0.05,
+    "block_sd": null,
+    "configuration_a": "var_context",
+    "configuration_b": "control",
+    "description": "Does giving each variance head the information a HAR forecast uses (long-horizon realised variance and the time of day, which the 60-bar window cannot see) raise h1 CRPSS over today's default on 9 Binance judgement folds no choice used? Minimum effect and non-inferiority margin 0.005 CRPSS.\n",
+    "direction": "higher_better",
+    "duplicate_policy": "refuse",
+    "estimator": "mean",
+    "guard_rails": [
+     {
+      "direction": "higher_better",
+      "max_degradation": 0.005,
+      "metric": "h0/variance/crpss",
+      "metric_kind": "diff"
+     },
+     {
+      "direction": "higher_better",
+      "max_degradation": 0.005,
+      "metric": "h2/variance/crpss",
+      "metric_kind": "diff"
+     },
+     {
+      "direction": "higher_better",
+      "max_degradation": 0.01,
+      "metric": "h1/direction/auc",
+      "metric_kind": "diff"
+     },
+     {
+      "direction": "lower_better",
+      "max_degradation": 0.002,
+      "metric": "h1/direction/brier",
+      "metric_kind": "diff"
+     }
+    ],
+    "judgment_folds": [
+     -10,
+     -9,
+     -8,
+     -7,
+     -6,
+     -5,
+     -4,
+     -3,
+     -2
+    ],
+    "look_index": 1,
+    "looks": 1,
+    "metric": "h1/variance/crpss",
+    "metric_kind": "diff",
+    "min_effect": 0.005,
+    "min_folds": 5,
+    "min_pairs": 5,
+    "name": "acc_recheck_h2_var_context_vs_control",
+    "noise_sd": null,
+    "non_inferiority_margin": 0.005,
+    "pairs_planned": 9,
+    "registered_utc": "2026-11-27T00:00:00Z",
+    "root": "runs",
+    "route_owner_metrics": [],
+    "scenario_a": "acc_recheck_h2",
+    "scenario_b": "acc_recheck_binance",
+    "seed_sd": null
+   }
+  },
+  "capacity_v1_gru_small.yaml": {
+   "spec_hash": "a5b33e917fdb",
+   "to_dict": {
+    "alpha": 0.05,
+    "block_sd": null,
+    "configuration_a": "gru_small",
+    "configuration_b": "control",
+    "description": "Does the gru_small arm differ from today's gru_attention in h1 direction AUC (primary), on 5 judgement folds no earlier choice used? Non-inferiority margin and minimum effect are both 0.01 AUC.\n",
+    "direction": "higher_better",
+    "duplicate_policy": "refuse",
+    "estimator": "mean",
+    "guard_rails": [
+     {
+      "direction": "higher_better",
+      "max_degradation": 0.005,
+      "metric": "h1/variance/crpss",
+      "metric_kind": "diff"
+     },
+     {
+      "direction": "higher_better",
+      "max_degradation": 0.005,
+      "metric": "h0/variance/crpss",
+      "metric_kind": "diff"
+     },
+     {
+      "direction": "higher_better",
+      "max_degradation": 0.005,
+      "metric": "h2/variance/crpss",
+      "metric_kind": "diff"
+     },
+     {
+      "direction": "higher_better",
+      "max_degradation": 0.01,
+      "metric": "h0/direction/auc",
+      "metric_kind": "diff"
+     },
+     {
+      "direction": "higher_better",
+      "max_degradation": 0.01,
+      "metric": "h2/direction/auc",
+      "metric_kind": "diff"
+     },
+     {
+      "direction": "lower_better",
+      "max_degradation": 0.002,
+      "metric": "h1/direction/brier",
+      "metric_kind": "diff"
+     }
+    ],
+    "judgment_folds": [
+     -96,
+     -95,
+     -94,
+     -93,
+     -92
+    ],
+    "look_index": 1,
+    "looks": 1,
+    "metric": "h1/direction/auc",
+    "metric_kind": "diff",
+    "min_effect": 0.01,
+    "min_folds": 5,
+    "min_pairs": 5,
+    "name": "capacity_v1_gru_small_vs_control",
+    "noise_sd": null,
+    "non_inferiority_margin": 0.01,
+    "pairs_planned": 5,
+    "registered_utc": "2026-10-06T00:00:00Z",
+    "root": "runs",
+    "route_owner_metrics": [],
+    "scenario_a": "capacity_v1",
+    "scenario_b": "capacity_v1",
+    "seed_sd": null
+   }
+  },
+  "capacity_v1_linear_indicators.yaml": {
+   "spec_hash": "a0602bf66c3e",
+   "to_dict": {
+    "alpha": 0.05,
+    "block_sd": null,
+    "configuration_a": "linear_indicators",
+    "configuration_b": "control",
+    "description": "Does the linear_indicators arm differ from today's gru_attention in h1 direction AUC (primary), on 5 judgement folds no earlier choice used? Non-inferiority margin and minimum effect are both 0.01 AUC.\n",
+    "direction": "higher_better",
+    "duplicate_policy": "refuse",
+    "estimator": "mean",
+    "guard_rails": [
+     {
+      "direction": "higher_better",
+      "max_degradation": 0.005,
+      "metric": "h1/variance/crpss",
+      "metric_kind": "diff"
+     },
+     {
+      "direction": "higher_better",
+      "max_degradation": 0.005,
+      "metric": "h0/variance/crpss",
+      "metric_kind": "diff"
+     },
+     {
+      "direction": "higher_better",
+      "max_degradation": 0.005,
+      "metric": "h2/variance/crpss",
+      "metric_kind": "diff"
+     },
+     {
+      "direction": "higher_better",
+      "max_degradation": 0.01,
+      "metric": "h0/direction/auc",
+      "metric_kind": "diff"
+     },
+     {
+      "direction": "higher_better",
+      "max_degradation": 0.01,
+      "metric": "h2/direction/auc",
+      "metric_kind": "diff"
+     },
+     {
+      "direction": "lower_better",
+      "max_degradation": 0.002,
+      "metric": "h1/direction/brier",
+      "metric_kind": "diff"
+     }
+    ],
+    "judgment_folds": [
+     -96,
+     -95,
+     -94,
+     -93,
+     -92
+    ],
+    "look_index": 1,
+    "looks": 1,
+    "metric": "h1/direction/auc",
+    "metric_kind": "diff",
+    "min_effect": 0.01,
+    "min_folds": 5,
+    "min_pairs": 5,
+    "name": "capacity_v1_linear_indicators_vs_control",
+    "noise_sd": null,
+    "non_inferiority_margin": 0.01,
+    "pairs_planned": 5,
+    "registered_utc": "2026-10-06T00:00:00Z",
+    "root": "runs",
+    "route_owner_metrics": [],
+    "scenario_a": "capacity_v1",
+    "scenario_b": "capacity_v1",
+    "seed_sd": null
+   }
+  },
+  "example.yaml": {
+   "spec_hash": "0c98d9a331c2",
+   "to_dict": {
+    "alpha": 0.05,
+    "block_sd": null,
+    "configuration_a": null,
+    "configuration_b": null,
+    "description": "Template: does the learned-period model beat the frozen-period twin (D-020's manual-search baseline) on out-of-sample direction AUC at h1, over 5 held-out judgement folds, with today's noise level as the minimum effect?\n",
+    "direction": "higher_better",
+    "duplicate_policy": "refuse",
+    "estimator": "mean",
+    "guard_rails": [
+     {
+      "direction": "higher_better",
+      "max_degradation": 0.01,
+      "metric": "h1/variance/crpss",
+      "metric_kind": "diff"
+     }
+    ],
+    "judgment_folds": [
+     -5,
+     -4,
+     -3,
+     -2,
+     -1
+    ],
+    "look_index": 1,
+    "looks": 1,
+    "metric": "h1/direction/auc",
+    "metric_kind": "diff",
+    "min_effect": 0.01,
+    "min_folds": 5,
+    "min_pairs": 5,
+    "name": "example_learned_vs_frozen",
+    "noise_sd": 0.02,
+    "non_inferiority_margin": null,
+    "pairs_planned": null,
+    "registered_utc": "2026-09-30T00:00:00Z",
+    "root": "runs",
+    "route_owner_metrics": [],
+    "scenario_a": "reference_learned",
+    "scenario_b": "reference_frozen",
+    "seed_sd": null
+   }
+  },
+  "loss_prune_v1_ece0.yaml": {
+   "spec_hash": "283274d4318c",
+   "to_dict": {
+    "alpha": 0.05,
+    "block_sd": null,
+    "configuration_a": "ece0",
+    "configuration_b": "control",
+    "description": "Non-inferiority: does turning off the soft-ECE calibration term (A_losses.md section 7: an improper L1 kink that does not vanish at calibration and dominated the gradient direction in NT-037's CPU probe) cost more than 0.005 of h1 variance CRPSS against today's defaults, on 5 judgement folds no earlier choice used?\n",
+    "direction": "higher_better",
+    "duplicate_policy": "refuse",
+    "estimator": "mean",
+    "guard_rails": [
+     {
+      "direction": "higher_better",
+      "max_degradation": 0.005,
+      "metric": "h0/variance/crpss",
+      "metric_kind": "diff"
+     },
+     {
+      "direction": "higher_better",
+      "max_degradation": 0.005,
+      "metric": "h2/variance/crpss",
+      "metric_kind": "diff"
+     }
+    ],
+    "judgment_folds": [
+     -39,
+     -38,
+     -37,
+     -36,
+     -35
+    ],
+    "look_index": 1,
+    "looks": 1,
+    "metric": "h1/variance/crpss",
+    "metric_kind": "diff",
+    "min_effect": 0.005,
+    "min_folds": 5,
+    "min_pairs": 5,
+    "name": "loss_prune_v1_ece0_vs_control",
+    "noise_sd": null,
+    "non_inferiority_margin": 0.005,
+    "pairs_planned": 5,
+    "registered_utc": "2026-10-01T00:00:00Z",
+    "root": "runs",
+    "route_owner_metrics": [],
+    "scenario_a": "loss_prune_v1",
+    "scenario_b": "loss_prune_v1",
+    "seed_sd": null
+   }
+  },
+  "loss_prune_v1_ece0_vol0.yaml": {
+   "spec_hash": "eb47e789da74",
+   "to_dict": {
+    "alpha": 0.05,
+    "block_sd": null,
+    "configuration_a": "ece0_vol0",
+    "configuration_b": "control",
+    "description": "Non-inferiority: does also turning off the volatility penalty (A_losses.md section 8: minimised at std(mu) = std(y), which opposes every proper score at R^2 ~ 0 and pushes the price head toward noise-level spread) on top of soft ECE off cost more than 0.005 of h1 variance CRPSS against today's defaults, on the same 5 judgement folds?\n",
+    "direction": "higher_better",
+    "duplicate_policy": "refuse",
+    "estimator": "mean",
+    "guard_rails": [
+     {
+      "direction": "higher_better",
+      "max_degradation": 0.005,
+      "metric": "h0/variance/crpss",
+      "metric_kind": "diff"
+     },
+     {
+      "direction": "higher_better",
+      "max_degradation": 0.005,
+      "metric": "h2/variance/crpss",
+      "metric_kind": "diff"
+     }
+    ],
+    "judgment_folds": [
+     -39,
+     -38,
+     -37,
+     -36,
+     -35
+    ],
+    "look_index": 1,
+    "looks": 1,
+    "metric": "h1/variance/crpss",
+    "metric_kind": "diff",
+    "min_effect": 0.005,
+    "min_folds": 5,
+    "min_pairs": 5,
+    "name": "loss_prune_v1_ece0_vol0_vs_control",
+    "noise_sd": null,
+    "non_inferiority_margin": 0.005,
+    "pairs_planned": 5,
+    "registered_utc": "2026-10-01T00:00:00Z",
+    "root": "runs",
+    "route_owner_metrics": [],
+    "scenario_a": "loss_prune_v1",
+    "scenario_b": "loss_prune_v1",
+    "seed_sd": null
+   }
+  }
+ },
+ "scenarios": {
+  "acc_recheck_binance.yaml": {
+   "cells": {
+    "control__f-10__s0": {
+     "config_hash": "9b6eb5f9f22c",
+     "run_name": "control__f-10__s0-d698d1"
+    },
+    "control__f-1__s0": {
+     "config_hash": "5837f4b470c3",
+     "run_name": "control__f-1__s0-d698d1"
+    },
+    "control__f-2__s0": {
+     "config_hash": "eaac8e0522d3",
+     "run_name": "control__f-2__s0-d698d1"
+    },
+    "control__f-3__s0": {
+     "config_hash": "149fb4bd4edf",
+     "run_name": "control__f-3__s0-d698d1"
+    },
+    "control__f-4__s0": {
+     "config_hash": "1da3f39671b7",
+     "run_name": "control__f-4__s0-d698d1"
+    },
+    "control__f-5__s0": {
+     "config_hash": "487c52f34bc5",
+     "run_name": "control__f-5__s0-d698d1"
+    },
+    "control__f-6__s0": {
+     "config_hash": "b235bab2b9e5",
+     "run_name": "control__f-6__s0-d698d1"
+    },
+    "control__f-7__s0": {
+     "config_hash": "40588a01fc57",
+     "run_name": "control__f-7__s0-d698d1"
+    },
+    "control__f-8__s0": {
+     "config_hash": "415ad47155b4",
+     "run_name": "control__f-8__s0-d698d1"
+    },
+    "control__f-9__s0": {
+     "config_hash": "272e303b73f8",
+     "run_name": "control__f-9__s0-d698d1"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "088e7dd1fd8c",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "acc_recheck_v1 B: gru_attention default on Binance BTC/USDT 2025-12..2026-10, timed layout, 10 folds, seed 0.",
+    "folds": [
+     -10,
+     -9,
+     -8,
+     -7,
+     -6,
+     -5,
+     -4,
+     -3,
+     -2,
+     -1
+    ],
+    "name": "acc_recheck_binance",
+    "overrides": {
+     "BATCH_SIZE": 1024,
+     "CAL_MINUTES": 30000,
+     "CSV_PATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv",
+     "EPOCHS": 14,
+     "FOLD_LAYOUT": "timed",
+     "FOLD_STARTS": [
+      "2025-10-17T09:15:00",
+      "2025-11-17T07:48:00",
+      "2025-12-18T06:21:00",
+      "2026-01-18T04:54:00",
+      "2026-02-18T03:27:00",
+      "2026-03-21T02:00:00",
+      "2026-04-21T00:33:00",
+      "2026-05-21T23:06:00",
+      "2026-06-21T21:39:00",
+      "2026-07-22T20:12:00"
+     ],
+     "N_FOLDS": 10,
+     "SHUFFLE_BUFFER": 0,
+     "TEST_MINUTES": 14851,
+     "TRAIN_MINUTES": 43200,
+     "VAL_MINUTES": 30000
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     0
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "control": {}
+    }
+   }
+  },
+  "acc_recheck_h1.yaml": {
+   "cells": {
+    "chan_norm__f-10__s0": {
+     "config_hash": "e81ca5c77023",
+     "run_name": "chan_norm__f-10__s0-267f40"
+    },
+    "chan_norm__f-2__s0": {
+     "config_hash": "9f7883013536",
+     "run_name": "chan_norm__f-2__s0-267f40"
+    },
+    "chan_norm__f-3__s0": {
+     "config_hash": "86ef1f1570ac",
+     "run_name": "chan_norm__f-3__s0-267f40"
+    },
+    "chan_norm__f-4__s0": {
+     "config_hash": "e0804472872a",
+     "run_name": "chan_norm__f-4__s0-267f40"
+    },
+    "chan_norm__f-5__s0": {
+     "config_hash": "5bcd3ee585ad",
+     "run_name": "chan_norm__f-5__s0-267f40"
+    },
+    "chan_norm__f-6__s0": {
+     "config_hash": "687a22e15d3b",
+     "run_name": "chan_norm__f-6__s0-267f40"
+    },
+    "chan_norm__f-7__s0": {
+     "config_hash": "543019fd7093",
+     "run_name": "chan_norm__f-7__s0-267f40"
+    },
+    "chan_norm__f-8__s0": {
+     "config_hash": "660f4d36daee",
+     "run_name": "chan_norm__f-8__s0-267f40"
+    },
+    "chan_norm__f-9__s0": {
+     "config_hash": "70c6d8a99018",
+     "run_name": "chan_norm__f-9__s0-267f40"
+    },
+    "no_skip__f-10__s0": {
+     "config_hash": "f75d095cd87e",
+     "run_name": "no_skip__f-10__s0-267f40"
+    },
+    "no_skip__f-2__s0": {
+     "config_hash": "1961fffe3a53",
+     "run_name": "no_skip__f-2__s0-267f40"
+    },
+    "no_skip__f-3__s0": {
+     "config_hash": "71ef963d4aef",
+     "run_name": "no_skip__f-3__s0-267f40"
+    },
+    "no_skip__f-4__s0": {
+     "config_hash": "5ad95b2ae31a",
+     "run_name": "no_skip__f-4__s0-267f40"
+    },
+    "no_skip__f-5__s0": {
+     "config_hash": "dd0e3a12780b",
+     "run_name": "no_skip__f-5__s0-267f40"
+    },
+    "no_skip__f-6__s0": {
+     "config_hash": "a5cee4f0fb74",
+     "run_name": "no_skip__f-6__s0-267f40"
+    },
+    "no_skip__f-7__s0": {
+     "config_hash": "b2e677a43699",
+     "run_name": "no_skip__f-7__s0-267f40"
+    },
+    "no_skip__f-8__s0": {
+     "config_hash": "a2e6f90d04a1",
+     "run_name": "no_skip__f-8__s0-267f40"
+    },
+    "no_skip__f-9__s0": {
+     "config_hash": "7a258da1fd17",
+     "run_name": "no_skip__f-9__s0-267f40"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "a6c0e2c291f6",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "acc_recheck_v1 H1: DIRECTION_SKIP off and TRUNK_INPUT_NORM standardize vs the default, Binance folds -10..-2, seed 0.",
+    "folds": [
+     -10,
+     -9,
+     -8,
+     -7,
+     -6,
+     -5,
+     -4,
+     -3,
+     -2
+    ],
+    "name": "acc_recheck_h1",
+    "overrides": {
+     "BATCH_SIZE": 1024,
+     "CAL_MINUTES": 30000,
+     "CSV_PATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv",
+     "DIRECTION_DEEP_ZERO_INIT": false,
+     "DIRECTION_SKIP_INIT": "glorot",
+     "DIRECTION_SKIP_STANDARDIZE": false,
+     "EPOCHS": 14,
+     "FOLD_LAYOUT": "timed",
+     "FOLD_STARTS": [
+      "2025-10-17T09:15:00",
+      "2025-11-17T07:48:00",
+      "2025-12-18T06:21:00",
+      "2026-01-18T04:54:00",
+      "2026-02-18T03:27:00",
+      "2026-03-21T02:00:00",
+      "2026-04-21T00:33:00",
+      "2026-05-21T23:06:00",
+      "2026-06-21T21:39:00",
+      "2026-07-22T20:12:00"
+     ],
+     "LAMBDA_EXTENDED_TREND": 0.1,
+     "N_FOLDS": 10,
+     "SHUFFLE_BUFFER": 0,
+     "TEST_MINUTES": 14851,
+     "TRAIN_MINUTES": 43200,
+     "TRUNK_INPUT_NORM": "none",
+     "VAL_MINUTES": 30000,
+     "VARIANCE_CONTEXT": false
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     0
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "chan_norm": {
+      "TRUNK_INPUT_NORM": "standardize"
+     },
+     "no_skip": {
+      "DIRECTION_SKIP": false
+     }
+    }
+   }
+  },
+  "acc_recheck_h2.yaml": {
+   "cells": {
+    "var_context__f-10__s0": {
+     "config_hash": "9b6eb5f9f22c",
+     "run_name": "var_context__f-10__s0-125511"
+    },
+    "var_context__f-2__s0": {
+     "config_hash": "eaac8e0522d3",
+     "run_name": "var_context__f-2__s0-125511"
+    },
+    "var_context__f-3__s0": {
+     "config_hash": "149fb4bd4edf",
+     "run_name": "var_context__f-3__s0-125511"
+    },
+    "var_context__f-4__s0": {
+     "config_hash": "1da3f39671b7",
+     "run_name": "var_context__f-4__s0-125511"
+    },
+    "var_context__f-5__s0": {
+     "config_hash": "487c52f34bc5",
+     "run_name": "var_context__f-5__s0-125511"
+    },
+    "var_context__f-6__s0": {
+     "config_hash": "b235bab2b9e5",
+     "run_name": "var_context__f-6__s0-125511"
+    },
+    "var_context__f-7__s0": {
+     "config_hash": "40588a01fc57",
+     "run_name": "var_context__f-7__s0-125511"
+    },
+    "var_context__f-8__s0": {
+     "config_hash": "415ad47155b4",
+     "run_name": "var_context__f-8__s0-125511"
+    },
+    "var_context__f-9__s0": {
+     "config_hash": "272e303b73f8",
+     "run_name": "var_context__f-9__s0-125511"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "a9f4a9448897",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "acc_recheck_v1 H2: VARIANCE_CONTEXT on vs the default, Binance folds -10..-2, seed 0.",
+    "folds": [
+     -10,
+     -9,
+     -8,
+     -7,
+     -6,
+     -5,
+     -4,
+     -3,
+     -2
+    ],
+    "name": "acc_recheck_h2",
+    "overrides": {
+     "BATCH_SIZE": 1024,
+     "CAL_MINUTES": 30000,
+     "CSV_PATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv",
+     "EPOCHS": 14,
+     "FOLD_LAYOUT": "timed",
+     "FOLD_STARTS": [
+      "2025-10-17T09:15:00",
+      "2025-11-17T07:48:00",
+      "2025-12-18T06:21:00",
+      "2026-01-18T04:54:00",
+      "2026-02-18T03:27:00",
+      "2026-03-21T02:00:00",
+      "2026-04-21T00:33:00",
+      "2026-05-21T23:06:00",
+      "2026-06-21T21:39:00",
+      "2026-07-22T20:12:00"
+     ],
+     "N_FOLDS": 10,
+     "SHUFFLE_BUFFER": 0,
+     "TEST_MINUTES": 14851,
+     "TRAIN_MINUTES": 43200,
+     "VAL_MINUTES": 30000
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     0
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "var_context": {
+      "VARIANCE_CONTEXT": true
+     }
+    }
+   }
+  },
+  "acc_recheck_hgate.yaml": {
+   "cells": {
+    "control__f-2__s0": {
+     "config_hash": "eaac8e0522d3",
+     "run_name": "control__f-2__s0-3d00a7"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "1daa92901cfa",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "acc_recheck_v1 gate: the default on Binance fold -2, seed 0, from the H parts' code; must equal part B's cell.",
+    "folds": [
+     -2
+    ],
+    "name": "acc_recheck_hgate",
+    "overrides": {
+     "BATCH_SIZE": 1024,
+     "CAL_MINUTES": 30000,
+     "CSV_PATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv",
+     "EPOCHS": 14,
+     "FOLD_LAYOUT": "timed",
+     "FOLD_STARTS": [
+      "2025-10-17T09:15:00",
+      "2025-11-17T07:48:00",
+      "2025-12-18T06:21:00",
+      "2026-01-18T04:54:00",
+      "2026-02-18T03:27:00",
+      "2026-03-21T02:00:00",
+      "2026-04-21T00:33:00",
+      "2026-05-21T23:06:00",
+      "2026-06-21T21:39:00",
+      "2026-07-22T20:12:00"
+     ],
+     "N_FOLDS": 10,
+     "SHUFFLE_BUFFER": 0,
+     "TEST_MINUTES": 14851,
+     "TRAIN_MINUTES": 43200,
+     "VAL_MINUTES": 30000
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     0
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "control": {}
+    }
+   }
+  },
+  "acc_recheck_repro.yaml": {
+   "cells": {
+    "control__f-92__s0": {
+     "config_hash": "8a074d95286b",
+     "run_name": "control__f-92__s0-b08d0b"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "0b5c22017dec",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "acc_recheck_v1 S/R1: reproduce capacity_v1 control fold -92 seed 0 on today's code.",
+    "folds": [
+     -92
+    ],
+    "name": "acc_recheck_repro",
+    "overrides": {
+     "BATCH_SIZE": 1024,
+     "CAL_FRACTION": 0.02,
+     "CSV_PATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/neural_trade/Bitcoin_BTCUSDT.csv",
+     "EPOCHS": 14,
+     "MAX_SEQUENCE_COUNT": 1500000,
+     "N_FOLDS": 100,
+     "SHUFFLE_BUFFER": 0,
+     "VAL_FRACTION": 0.02
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     0
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "control": {}
+    }
+   }
+  },
+  "acc_recheck_seeds.yaml": {
+   "cells": {
+    "control__f-92__s1": {
+     "config_hash": "6651548e6b9a",
+     "run_name": "control__f-92__s1-4a6e68"
+    },
+    "control__f-92__s2": {
+     "config_hash": "9d083b331cb5",
+     "run_name": "control__f-92__s2-4a6e68"
+    },
+    "control__f-93__s1": {
+     "config_hash": "5d21a0c92f2b",
+     "run_name": "control__f-93__s1-4a6e68"
+    },
+    "control__f-93__s2": {
+     "config_hash": "83327d4887e8",
+     "run_name": "control__f-93__s2-4a6e68"
+    },
+    "control__f-94__s1": {
+     "config_hash": "e653b4b1afb9",
+     "run_name": "control__f-94__s1-4a6e68"
+    },
+    "control__f-94__s2": {
+     "config_hash": "9da047c1cc86",
+     "run_name": "control__f-94__s2-4a6e68"
+    },
+    "control__f-95__s1": {
+     "config_hash": "1cf433535feb",
+     "run_name": "control__f-95__s1-4a6e68"
+    },
+    "control__f-95__s2": {
+     "config_hash": "0625109348ce",
+     "run_name": "control__f-95__s2-4a6e68"
+    },
+    "control__f-96__s1": {
+     "config_hash": "89a797b7519f",
+     "run_name": "control__f-96__s1-4a6e68"
+    },
+    "control__f-96__s2": {
+     "config_hash": "07dbfccc2cf9",
+     "run_name": "control__f-96__s2-4a6e68"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "ac12727caf43",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "acc_recheck_v1 S: today's gru_attention default, seeds 1-2 on capacity_v1 folds -96..-92 (descriptive).",
+    "folds": [
+     -96,
+     -95,
+     -94,
+     -93,
+     -92
+    ],
+    "name": "acc_recheck_seeds",
+    "overrides": {
+     "BATCH_SIZE": 1024,
+     "CAL_FRACTION": 0.02,
+     "CSV_PATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/neural_trade/Bitcoin_BTCUSDT.csv",
+     "EPOCHS": 14,
+     "MAX_SEQUENCE_COUNT": 1500000,
+     "N_FOLDS": 100,
+     "SHUFFLE_BUFFER": 0,
+     "VAL_FRACTION": 0.02
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     1,
+     2
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "control": {}
+    }
+   }
+  },
+  "capacity_v1.yaml": {
+   "cells": {
+    "control__f-92__s0": {
+     "config_hash": "1b186d370f70",
+     "run_name": "control__f-92__s0-228372"
+    },
+    "control__f-93__s0": {
+     "config_hash": "366788bad5a0",
+     "run_name": "control__f-93__s0-228372"
+    },
+    "control__f-94__s0": {
+     "config_hash": "cebd98f06837",
+     "run_name": "control__f-94__s0-228372"
+    },
+    "control__f-95__s0": {
+     "config_hash": "266563dc5094",
+     "run_name": "control__f-95__s0-228372"
+    },
+    "control__f-96__s0": {
+     "config_hash": "a85ae6b84f7c",
+     "run_name": "control__f-96__s0-228372"
+    },
+    "gru_small__f-92__s0": {
+     "config_hash": "75b443200cc7",
+     "run_name": "gru_small__f-92__s0-228372"
+    },
+    "gru_small__f-93__s0": {
+     "config_hash": "c24b3ba5d086",
+     "run_name": "gru_small__f-93__s0-228372"
+    },
+    "gru_small__f-94__s0": {
+     "config_hash": "7f7d7694c504",
+     "run_name": "gru_small__f-94__s0-228372"
+    },
+    "gru_small__f-95__s0": {
+     "config_hash": "fcd0dc34c2d6",
+     "run_name": "gru_small__f-95__s0-228372"
+    },
+    "gru_small__f-96__s0": {
+     "config_hash": "78ede749a09d",
+     "run_name": "gru_small__f-96__s0-228372"
+    },
+    "linear_indicators__f-92__s0": {
+     "config_hash": "1d0df66578d8",
+     "run_name": "linear_indicators__f-92__s0-228372"
+    },
+    "linear_indicators__f-93__s0": {
+     "config_hash": "e1048a2fdf11",
+     "run_name": "linear_indicators__f-93__s0-228372"
+    },
+    "linear_indicators__f-94__s0": {
+     "config_hash": "59ff52b85d56",
+     "run_name": "linear_indicators__f-94__s0-228372"
+    },
+    "linear_indicators__f-95__s0": {
+     "config_hash": "6a358732304e",
+     "run_name": "linear_indicators__f-95__s0-228372"
+    },
+    "linear_indicators__f-96__s0": {
+     "config_hash": "c65af8a8003d",
+     "run_name": "linear_indicators__f-96__s0-228372"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "fec255afa528",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "NT-104: gru_small and linear_indicators vs today's gru_attention; 5 judgement folds 2023-01..03, seed 0.",
+    "folds": [
+     -96,
+     -95,
+     -94,
+     -93,
+     -92
+    ],
+    "name": "capacity_v1",
+    "overrides": {
+     "BATCH_SIZE": 1024,
+     "CAL_FRACTION": 0.02,
+     "CSV_PATH": "D:/nt/neural_trade/Bitcoin_BTCUSDT.csv",
+     "DIRECTION_DEEP_ZERO_INIT": false,
+     "DIRECTION_SKIP_INIT": "glorot",
+     "DIRECTION_SKIP_STANDARDIZE": false,
+     "EPOCHS": 14,
+     "LAMBDA_EXTENDED_TREND": 0.1,
+     "MAX_SEQUENCE_COUNT": 1500000,
+     "N_FOLDS": 100,
+     "SHUFFLE_BUFFER": 0,
+     "TRUNK_INPUT_NORM": "none",
+     "VAL_FRACTION": 0.02,
+     "VARIANCE_CONTEXT": false
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     0
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "control": {},
+     "gru_small": {
+      "MODEL_NAME": "gru_small"
+     },
+     "linear_indicators": {
+      "MODEL_NAME": "linear_indicators"
+     }
+    }
+   }
+  },
+  "capacity_v1_timing.yaml": {
+   "cells": {
+    "control__f-92__s0": {
+     "config_hash": "8347253e4035",
+     "run_name": "control__f-92__s0-e38350"
+    },
+    "gru_small__f-92__s0": {
+     "config_hash": "61950002f92a",
+     "run_name": "gru_small__f-92__s0-e38350"
+    },
+    "linear_indicators__f-92__s0": {
+     "config_hash": "79cb3d09a38f",
+     "run_name": "linear_indicators__f-92__s0-e38350"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "d19377cd23d6",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "NT-104 capacity A/B: timing only (2 epochs, fold -92), not scored.",
+    "folds": [
+     -92
+    ],
+    "name": "capacity_v1_timing",
+    "overrides": {
+     "BATCH_SIZE": 1024,
+     "CAL_FRACTION": 0.02,
+     "CSV_PATH": "D:/nt/neural_trade/Bitcoin_BTCUSDT.csv",
+     "DIRECTION_DEEP_ZERO_INIT": false,
+     "DIRECTION_SKIP_INIT": "glorot",
+     "DIRECTION_SKIP_STANDARDIZE": false,
+     "EPOCHS": 2,
+     "LAMBDA_EXTENDED_TREND": 0.1,
+     "MAX_SEQUENCE_COUNT": 1500000,
+     "N_FOLDS": 100,
+     "SHUFFLE_BUFFER": 0,
+     "TRUNK_INPUT_NORM": "none",
+     "VAL_FRACTION": 0.02,
+     "VARIANCE_CONTEXT": false
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     0
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "control": {},
+     "gru_small": {
+      "MODEL_NAME": "gru_small"
+     },
+     "linear_indicators": {
+      "MODEL_NAME": "linear_indicators"
+     }
+    }
+   }
+  },
+  "funnel_night_v1_attrib.yaml": {
+   "cells": {
+    "hyg_noLET__f-10__s0": {
+     "config_hash": "469beb5f0216",
+     "run_name": "hyg_noLET__f-10__s0-38921e"
+    },
+    "hyg_noLET__f-2__s0": {
+     "config_hash": "30ef7e654021",
+     "run_name": "hyg_noLET__f-2__s0-38921e"
+    },
+    "hyg_noLET__f-3__s0": {
+     "config_hash": "6c0b48cb4d10",
+     "run_name": "hyg_noLET__f-3__s0-38921e"
+    },
+    "hyg_noLET__f-4__s0": {
+     "config_hash": "71ba35d52b0d",
+     "run_name": "hyg_noLET__f-4__s0-38921e"
+    },
+    "hyg_noLET__f-5__s0": {
+     "config_hash": "a04e7824b202",
+     "run_name": "hyg_noLET__f-5__s0-38921e"
+    },
+    "hyg_noLET__f-6__s0": {
+     "config_hash": "9bfedd58096e",
+     "run_name": "hyg_noLET__f-6__s0-38921e"
+    },
+    "hyg_noLET__f-7__s0": {
+     "config_hash": "b039b55fafb6",
+     "run_name": "hyg_noLET__f-7__s0-38921e"
+    },
+    "hyg_noLET__f-8__s0": {
+     "config_hash": "860015b38c9a",
+     "run_name": "hyg_noLET__f-8__s0-38921e"
+    },
+    "hyg_noLET__f-9__s0": {
+     "config_hash": "e3bb2762d945",
+     "run_name": "hyg_noLET__f-9__s0-38921e"
+    },
+    "hyg_noTIN__f-10__s0": {
+     "config_hash": "f414c0e849dc",
+     "run_name": "hyg_noTIN__f-10__s0-38921e"
+    },
+    "hyg_noTIN__f-2__s0": {
+     "config_hash": "dda1ac9449d7",
+     "run_name": "hyg_noTIN__f-2__s0-38921e"
+    },
+    "hyg_noTIN__f-3__s0": {
+     "config_hash": "0372ab20f025",
+     "run_name": "hyg_noTIN__f-3__s0-38921e"
+    },
+    "hyg_noTIN__f-4__s0": {
+     "config_hash": "6973ae8e2492",
+     "run_name": "hyg_noTIN__f-4__s0-38921e"
+    },
+    "hyg_noTIN__f-5__s0": {
+     "config_hash": "561d6410e774",
+     "run_name": "hyg_noTIN__f-5__s0-38921e"
+    },
+    "hyg_noTIN__f-6__s0": {
+     "config_hash": "d0ce5b96794d",
+     "run_name": "hyg_noTIN__f-6__s0-38921e"
+    },
+    "hyg_noTIN__f-7__s0": {
+     "config_hash": "b692eda87381",
+     "run_name": "hyg_noTIN__f-7__s0-38921e"
+    },
+    "hyg_noTIN__f-8__s0": {
+     "config_hash": "f67d02d63ec0",
+     "run_name": "hyg_noTIN__f-8__s0-38921e"
+    },
+    "hyg_noTIN__f-9__s0": {
+     "config_hash": "570a4f21215e",
+     "run_name": "hyg_noTIN__f-9__s0-38921e"
+    },
+    "hyg_noVC__f-10__s0": {
+     "config_hash": "5bf0643e3ac5",
+     "run_name": "hyg_noVC__f-10__s0-38921e"
+    },
+    "hyg_noVC__f-2__s0": {
+     "config_hash": "3e8117bbefff",
+     "run_name": "hyg_noVC__f-2__s0-38921e"
+    },
+    "hyg_noVC__f-3__s0": {
+     "config_hash": "9376ad84f6d2",
+     "run_name": "hyg_noVC__f-3__s0-38921e"
+    },
+    "hyg_noVC__f-4__s0": {
+     "config_hash": "460e988081c3",
+     "run_name": "hyg_noVC__f-4__s0-38921e"
+    },
+    "hyg_noVC__f-5__s0": {
+     "config_hash": "fa7bcc3e6965",
+     "run_name": "hyg_noVC__f-5__s0-38921e"
+    },
+    "hyg_noVC__f-6__s0": {
+     "config_hash": "11d9a4c1ae67",
+     "run_name": "hyg_noVC__f-6__s0-38921e"
+    },
+    "hyg_noVC__f-7__s0": {
+     "config_hash": "21a4bac092ae",
+     "run_name": "hyg_noVC__f-7__s0-38921e"
+    },
+    "hyg_noVC__f-8__s0": {
+     "config_hash": "ccd9016e08a2",
+     "run_name": "hyg_noVC__f-8__s0-38921e"
+    },
+    "hyg_noVC__f-9__s0": {
+     "config_hash": "4e3e20d73086",
+     "run_name": "hyg_noVC__f-9__s0-38921e"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "4143cfd99e45",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "funnel_night_v1 attribution screen: hygiene minus one component (VARIANCE_CONTEXT, TRUNK_INPUT_NORM, LAMBDA_EXTENDED_TREND), Binance set A folds -10..-2, seed 0.",
+    "folds": [
+     -10,
+     -9,
+     -8,
+     -7,
+     -6,
+     -5,
+     -4,
+     -3,
+     -2
+    ],
+    "name": "funnel_night_v1_attrib",
+    "overrides": {
+     "BATCH_SIZE": 1024,
+     "CAL_MINUTES": 30000,
+     "CSV_PATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv",
+     "EPOCHS": 14,
+     "FOLD_LAYOUT": "timed",
+     "FOLD_STARTS": [
+      "2025-10-27T16:46:00",
+      "2025-11-27T15:19:00",
+      "2025-12-28T13:52:00",
+      "2026-01-28T12:25:00",
+      "2026-02-28T10:58:00",
+      "2026-03-31T09:31:00",
+      "2026-05-01T08:04:00",
+      "2026-06-01T06:37:00",
+      "2026-07-02T05:10:00",
+      "2026-07-22T20:12:00"
+     ],
+     "N_FOLDS": 10,
+     "SHUFFLE_BUFFER": 0,
+     "TEST_MINUTES": 14851,
+     "TRAIN_MINUTES": 43200,
+     "VAL_MINUTES": 30000
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     0
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "hyg_noLET": {
+      "DIRECTION_DEEP_ZERO_INIT": true,
+      "DIRECTION_SKIP_INIT": "logistic",
+      "DIRECTION_SKIP_STANDARDIZE": true,
+      "LAMBDA_EXTENDED_TREND": 0.1,
+      "TRUNK_INPUT_NORM": "standardize",
+      "VARIANCE_CONTEXT": true
+     },
+     "hyg_noTIN": {
+      "DIRECTION_DEEP_ZERO_INIT": true,
+      "DIRECTION_SKIP_INIT": "logistic",
+      "DIRECTION_SKIP_STANDARDIZE": true,
+      "LAMBDA_EXTENDED_TREND": 0.0,
+      "TRUNK_INPUT_NORM": "none",
+      "VARIANCE_CONTEXT": true
+     },
+     "hyg_noVC": {
+      "DIRECTION_DEEP_ZERO_INIT": true,
+      "DIRECTION_SKIP_INIT": "logistic",
+      "DIRECTION_SKIP_STANDARDIZE": true,
+      "LAMBDA_EXTENDED_TREND": 0.0,
+      "TRUNK_INPUT_NORM": "standardize",
+      "VARIANCE_CONTEXT": false
+     }
+    }
+   }
+  },
+  "funnel_night_v1_confirm.yaml": {
+   "cells": {
+    "control__f-10__s0": {
+     "config_hash": "b6bc2661a32a",
+     "run_name": "control__f-10__s0-ea9dd3"
+    },
+    "control__f-10__s1": {
+     "config_hash": "cf94f42233f0",
+     "run_name": "control__f-10__s1-ea9dd3"
+    },
+    "control__f-10__s2": {
+     "config_hash": "c4275f425fcb",
+     "run_name": "control__f-10__s2-ea9dd3"
+    },
+    "control__f-6__s0": {
+     "config_hash": "d9ee879bebb9",
+     "run_name": "control__f-6__s0-ea9dd3"
+    },
+    "control__f-6__s1": {
+     "config_hash": "618eb8060111",
+     "run_name": "control__f-6__s1-ea9dd3"
+    },
+    "control__f-6__s2": {
+     "config_hash": "7100b3012911",
+     "run_name": "control__f-6__s2-ea9dd3"
+    },
+    "control__f-7__s0": {
+     "config_hash": "2ef6c8e316fa",
+     "run_name": "control__f-7__s0-ea9dd3"
+    },
+    "control__f-7__s1": {
+     "config_hash": "f85edc597978",
+     "run_name": "control__f-7__s1-ea9dd3"
+    },
+    "control__f-7__s2": {
+     "config_hash": "49442f10ff7d",
+     "run_name": "control__f-7__s2-ea9dd3"
+    },
+    "control__f-8__s0": {
+     "config_hash": "41115bd457b9",
+     "run_name": "control__f-8__s0-ea9dd3"
+    },
+    "control__f-8__s1": {
+     "config_hash": "4e6191aa55fb",
+     "run_name": "control__f-8__s1-ea9dd3"
+    },
+    "control__f-8__s2": {
+     "config_hash": "083f42940dc3",
+     "run_name": "control__f-8__s2-ea9dd3"
+    },
+    "control__f-9__s0": {
+     "config_hash": "973da7dc4429",
+     "run_name": "control__f-9__s0-ea9dd3"
+    },
+    "control__f-9__s1": {
+     "config_hash": "dd2086a5544c",
+     "run_name": "control__f-9__s1-ea9dd3"
+    },
+    "control__f-9__s2": {
+     "config_hash": "442e19e44521",
+     "run_name": "control__f-9__s2-ea9dd3"
+    },
+    "hygiene__f-10__s0": {
+     "config_hash": "b6bc2661a32a",
+     "run_name": "hygiene__f-10__s0-ea9dd3"
+    },
+    "hygiene__f-10__s1": {
+     "config_hash": "cf94f42233f0",
+     "run_name": "hygiene__f-10__s1-ea9dd3"
+    },
+    "hygiene__f-10__s2": {
+     "config_hash": "c4275f425fcb",
+     "run_name": "hygiene__f-10__s2-ea9dd3"
+    },
+    "hygiene__f-6__s0": {
+     "config_hash": "d9ee879bebb9",
+     "run_name": "hygiene__f-6__s0-ea9dd3"
+    },
+    "hygiene__f-6__s1": {
+     "config_hash": "618eb8060111",
+     "run_name": "hygiene__f-6__s1-ea9dd3"
+    },
+    "hygiene__f-6__s2": {
+     "config_hash": "7100b3012911",
+     "run_name": "hygiene__f-6__s2-ea9dd3"
+    },
+    "hygiene__f-7__s0": {
+     "config_hash": "2ef6c8e316fa",
+     "run_name": "hygiene__f-7__s0-ea9dd3"
+    },
+    "hygiene__f-7__s1": {
+     "config_hash": "f85edc597978",
+     "run_name": "hygiene__f-7__s1-ea9dd3"
+    },
+    "hygiene__f-7__s2": {
+     "config_hash": "49442f10ff7d",
+     "run_name": "hygiene__f-7__s2-ea9dd3"
+    },
+    "hygiene__f-8__s0": {
+     "config_hash": "41115bd457b9",
+     "run_name": "hygiene__f-8__s0-ea9dd3"
+    },
+    "hygiene__f-8__s1": {
+     "config_hash": "4e6191aa55fb",
+     "run_name": "hygiene__f-8__s1-ea9dd3"
+    },
+    "hygiene__f-8__s2": {
+     "config_hash": "083f42940dc3",
+     "run_name": "hygiene__f-8__s2-ea9dd3"
+    },
+    "hygiene__f-9__s0": {
+     "config_hash": "973da7dc4429",
+     "run_name": "hygiene__f-9__s0-ea9dd3"
+    },
+    "hygiene__f-9__s1": {
+     "config_hash": "dd2086a5544c",
+     "run_name": "hygiene__f-9__s1-ea9dd3"
+    },
+    "hygiene__f-9__s2": {
+     "config_hash": "442e19e44521",
+     "run_name": "hygiene__f-9__s2-ea9dd3"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "2fdf2f9eccd5",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "funnel_night_v1 stage 3: control vs hygiene (finalist), Binance set B folds -10..-6, seeds 0-2.",
+    "folds": [
+     -10,
+     -9,
+     -8,
+     -7,
+     -6
+    ],
+    "name": "funnel_night_v1_confirm",
+    "overrides": {
+     "BATCH_SIZE": 1024,
+     "CAL_MINUTES": 30000,
+     "CSV_PATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv",
+     "EPOCHS": 14,
+     "FOLD_LAYOUT": "timed",
+     "FOLD_STARTS": [
+      "2025-11-07T00:17:00",
+      "2025-12-07T22:50:00",
+      "2026-01-07T21:23:00",
+      "2026-02-07T19:56:00",
+      "2026-03-10T18:29:00",
+      "2026-04-10T17:02:00",
+      "2026-05-11T15:35:00",
+      "2026-06-11T14:08:00",
+      "2026-07-12T12:41:00",
+      "2026-07-22T20:12:00"
+     ],
+     "N_FOLDS": 10,
+     "SHUFFLE_BUFFER": 0,
+     "TEST_MINUTES": 14851,
+     "TRAIN_MINUTES": 43200,
+     "VAL_MINUTES": 30000
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     0,
+     1,
+     2
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "control": {},
+     "hygiene": {
+      "DIRECTION_DEEP_ZERO_INIT": true,
+      "DIRECTION_SKIP_INIT": "logistic",
+      "DIRECTION_SKIP_STANDARDIZE": true,
+      "LAMBDA_EXTENDED_TREND": 0.0,
+      "TRUNK_INPUT_NORM": "standardize",
+      "VARIANCE_CONTEXT": true
+     }
+    }
+   }
+  },
+  "funnel_night_v1_screen.yaml": {
+   "cells": {
+    "control__f-10__s0": {
+     "config_hash": "907ebc073636",
+     "run_name": "control__f-10__s0-7613b1"
+    },
+    "control__f-2__s0": {
+     "config_hash": "42e204f6a2df",
+     "run_name": "control__f-2__s0-7613b1"
+    },
+    "control__f-3__s0": {
+     "config_hash": "307399647274",
+     "run_name": "control__f-3__s0-7613b1"
+    },
+    "control__f-4__s0": {
+     "config_hash": "7b4c927fc54d",
+     "run_name": "control__f-4__s0-7613b1"
+    },
+    "control__f-5__s0": {
+     "config_hash": "65eb20a49b08",
+     "run_name": "control__f-5__s0-7613b1"
+    },
+    "control__f-6__s0": {
+     "config_hash": "b0c871408307",
+     "run_name": "control__f-6__s0-7613b1"
+    },
+    "control__f-7__s0": {
+     "config_hash": "66bd9db84d1b",
+     "run_name": "control__f-7__s0-7613b1"
+    },
+    "control__f-8__s0": {
+     "config_hash": "9911b6ae0773",
+     "run_name": "control__f-8__s0-7613b1"
+    },
+    "control__f-9__s0": {
+     "config_hash": "cf67d7f125a1",
+     "run_name": "control__f-9__s0-7613b1"
+    },
+    "hygiene__f-10__s0": {
+     "config_hash": "907ebc073636",
+     "run_name": "hygiene__f-10__s0-7613b1"
+    },
+    "hygiene__f-2__s0": {
+     "config_hash": "42e204f6a2df",
+     "run_name": "hygiene__f-2__s0-7613b1"
+    },
+    "hygiene__f-3__s0": {
+     "config_hash": "307399647274",
+     "run_name": "hygiene__f-3__s0-7613b1"
+    },
+    "hygiene__f-4__s0": {
+     "config_hash": "7b4c927fc54d",
+     "run_name": "hygiene__f-4__s0-7613b1"
+    },
+    "hygiene__f-5__s0": {
+     "config_hash": "65eb20a49b08",
+     "run_name": "hygiene__f-5__s0-7613b1"
+    },
+    "hygiene__f-6__s0": {
+     "config_hash": "b0c871408307",
+     "run_name": "hygiene__f-6__s0-7613b1"
+    },
+    "hygiene__f-7__s0": {
+     "config_hash": "66bd9db84d1b",
+     "run_name": "hygiene__f-7__s0-7613b1"
+    },
+    "hygiene__f-8__s0": {
+     "config_hash": "9911b6ae0773",
+     "run_name": "hygiene__f-8__s0-7613b1"
+    },
+    "hygiene__f-9__s0": {
+     "config_hash": "cf67d7f125a1",
+     "run_name": "hygiene__f-9__s0-7613b1"
+    },
+    "skipfix__f-10__s0": {
+     "config_hash": "907ebc073636",
+     "run_name": "skipfix__f-10__s0-7613b1"
+    },
+    "skipfix__f-2__s0": {
+     "config_hash": "42e204f6a2df",
+     "run_name": "skipfix__f-2__s0-7613b1"
+    },
+    "skipfix__f-3__s0": {
+     "config_hash": "307399647274",
+     "run_name": "skipfix__f-3__s0-7613b1"
+    },
+    "skipfix__f-4__s0": {
+     "config_hash": "7b4c927fc54d",
+     "run_name": "skipfix__f-4__s0-7613b1"
+    },
+    "skipfix__f-5__s0": {
+     "config_hash": "65eb20a49b08",
+     "run_name": "skipfix__f-5__s0-7613b1"
+    },
+    "skipfix__f-6__s0": {
+     "config_hash": "b0c871408307",
+     "run_name": "skipfix__f-6__s0-7613b1"
+    },
+    "skipfix__f-7__s0": {
+     "config_hash": "66bd9db84d1b",
+     "run_name": "skipfix__f-7__s0-7613b1"
+    },
+    "skipfix__f-8__s0": {
+     "config_hash": "9911b6ae0773",
+     "run_name": "skipfix__f-8__s0-7613b1"
+    },
+    "skipfix__f-9__s0": {
+     "config_hash": "cf67d7f125a1",
+     "run_name": "skipfix__f-9__s0-7613b1"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "43745d328520",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "funnel_night_v1 stage 2: control vs skipfix (NT-307) vs hygiene (skipfix + var_context + chan_norm + no momentum prior), Binance set A folds -10..-2, seed 0.",
+    "folds": [
+     -10,
+     -9,
+     -8,
+     -7,
+     -6,
+     -5,
+     -4,
+     -3,
+     -2
+    ],
+    "name": "funnel_night_v1_screen",
+    "overrides": {
+     "BATCH_SIZE": 1024,
+     "CAL_MINUTES": 30000,
+     "CSV_PATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv",
+     "EPOCHS": 14,
+     "FOLD_LAYOUT": "timed",
+     "FOLD_STARTS": [
+      "2025-10-27T16:46:00",
+      "2025-11-27T15:19:00",
+      "2025-12-28T13:52:00",
+      "2026-01-28T12:25:00",
+      "2026-02-28T10:58:00",
+      "2026-03-31T09:31:00",
+      "2026-05-01T08:04:00",
+      "2026-06-01T06:37:00",
+      "2026-07-02T05:10:00",
+      "2026-07-22T20:12:00"
+     ],
+     "N_FOLDS": 10,
+     "SHUFFLE_BUFFER": 0,
+     "TEST_MINUTES": 14851,
+     "TRAIN_MINUTES": 43200,
+     "VAL_MINUTES": 30000
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     0
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "control": {},
+     "hygiene": {
+      "DIRECTION_DEEP_ZERO_INIT": true,
+      "DIRECTION_SKIP_INIT": "logistic",
+      "DIRECTION_SKIP_STANDARDIZE": true,
+      "LAMBDA_EXTENDED_TREND": 0.0,
+      "TRUNK_INPUT_NORM": "standardize",
+      "VARIANCE_CONTEXT": true
+     },
+     "skipfix": {
+      "DIRECTION_DEEP_ZERO_INIT": true,
+      "DIRECTION_SKIP_INIT": "logistic",
+      "DIRECTION_SKIP_STANDARDIZE": true
+     }
+    }
+   }
+  },
+  "h4h_360d.yaml": {
+   "cells": {
+    "default__f-2__s0": {
+     "config_hash": "b81fb9a46671",
+     "run_name": "default__f-2__s0-19fb80"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "a368d7c905d7",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "H5 (D-041): horizons 160/240/320 bars on the 360-day training block, LOOKBACK 60, one seed, quick sweep.",
+    "folds": [
+     -2
+    ],
+    "name": "h4h_360d",
+    "overrides": {
+     "BATCH_SIZE": 2048,
+     "CAL_FRACTION": 0.061877,
+     "CSV_PATH": "Bitcoin_BTCUSDT.csv",
+     "EPOCHS": 40,
+     "EXTENDED_TREND_PERIODS": [
+      160,
+      240,
+      320
+     ],
+     "HORIZON_STEPS": [
+      160,
+      240,
+      320
+     ],
+     "MAX_SEQUENCE_COUNT": 698160,
+     "N_FOLDS": 14,
+     "SHUFFLE_BUFFER": 0,
+     "VAL_FRACTION": 0.061877
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     0
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "default": {}
+    }
+   }
+  },
+  "long_360d.yaml": {
+   "cells": {
+    "default__f-2__s0": {
+     "config_hash": "75547b5167d2",
+     "run_name": "default__f-2__s0-c42219"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "4f0392ed767b",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "One run of the default model trained on 360 days of the long BTC/USDT history (fold -2, dev), D-040.",
+    "folds": [
+     -2
+    ],
+    "name": "long_360d",
+    "overrides": {
+     "BATCH_SIZE": 2048,
+     "CAL_FRACTION": 0.061877,
+     "CSV_PATH": "Bitcoin_BTCUSDT.csv",
+     "EPOCHS": 40,
+     "MAX_SEQUENCE_COUNT": 698160,
+     "N_FOLDS": 14,
+     "SHUFFLE_BUFFER": 0,
+     "VAL_FRACTION": 0.061877
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": true
+    },
+    "schema_version": 1,
+    "seeds": [
+     0
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "default": {}
+    }
+   }
+  },
+  "long_360d_stab.yaml": {
+   "cells": {
+    "default__f-2__s0": {
+     "config_hash": "75547b5167d2",
+     "run_name": "default__f-2__s0-44d499"
+    },
+    "default__f-2__s1": {
+     "config_hash": "a26337be48c5",
+     "run_name": "default__f-2__s1-44d499"
+    },
+    "default__f-2__s2": {
+     "config_hash": "a9e833cbf3a3",
+     "run_name": "default__f-2__s2-44d499"
+    },
+    "default__f-3__s0": {
+     "config_hash": "6f6850315adb",
+     "run_name": "default__f-3__s0-44d499"
+    },
+    "default__f-3__s1": {
+     "config_hash": "3ca26aac66d4",
+     "run_name": "default__f-3__s1-44d499"
+    },
+    "default__f-3__s2": {
+     "config_hash": "5f937ce62988",
+     "run_name": "default__f-3__s2-44d499"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "a2d1b637b6e7",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "Stability of the 360-day model at zero cost (D-044): folds -3 and -2 x seeds 0-2; goal check pre-registered in the header.",
+    "folds": [
+     -3,
+     -2
+    ],
+    "name": "long_360d_stab",
+    "overrides": {
+     "BATCH_SIZE": 2048,
+     "CAL_FRACTION": 0.061877,
+     "CSV_PATH": "Bitcoin_BTCUSDT.csv",
+     "EPOCHS": 40,
+     "MAX_SEQUENCE_COUNT": 698160,
+     "N_FOLDS": 14,
+     "SHUFFLE_BUFFER": 0,
+     "VAL_FRACTION": 0.061877
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": true
+    },
+    "schema_version": 1,
+    "seeds": [
+     0,
+     1,
+     2
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "default": {}
+    }
+   }
+  },
+  "loss_prune_v1.yaml": {
+   "cells": {
+    "control__f-35__s0": {
+     "config_hash": "aead37e99e9b",
+     "run_name": "control__f-35__s0-904c0f"
+    },
+    "control__f-36__s0": {
+     "config_hash": "640fd4d40822",
+     "run_name": "control__f-36__s0-904c0f"
+    },
+    "control__f-37__s0": {
+     "config_hash": "5fb15bceda31",
+     "run_name": "control__f-37__s0-904c0f"
+    },
+    "control__f-38__s0": {
+     "config_hash": "d35c69b5e9b5",
+     "run_name": "control__f-38__s0-904c0f"
+    },
+    "control__f-39__s0": {
+     "config_hash": "a42320faef34",
+     "run_name": "control__f-39__s0-904c0f"
+    },
+    "ece0__f-35__s0": {
+     "config_hash": "aead37e99e9b",
+     "run_name": "ece0__f-35__s0-904c0f"
+    },
+    "ece0__f-36__s0": {
+     "config_hash": "640fd4d40822",
+     "run_name": "ece0__f-36__s0-904c0f"
+    },
+    "ece0__f-37__s0": {
+     "config_hash": "5fb15bceda31",
+     "run_name": "ece0__f-37__s0-904c0f"
+    },
+    "ece0__f-38__s0": {
+     "config_hash": "d35c69b5e9b5",
+     "run_name": "ece0__f-38__s0-904c0f"
+    },
+    "ece0__f-39__s0": {
+     "config_hash": "a42320faef34",
+     "run_name": "ece0__f-39__s0-904c0f"
+    },
+    "ece0_vol0__f-35__s0": {
+     "config_hash": "aead37e99e9b",
+     "run_name": "ece0_vol0__f-35__s0-904c0f"
+    },
+    "ece0_vol0__f-36__s0": {
+     "config_hash": "640fd4d40822",
+     "run_name": "ece0_vol0__f-36__s0-904c0f"
+    },
+    "ece0_vol0__f-37__s0": {
+     "config_hash": "5fb15bceda31",
+     "run_name": "ece0_vol0__f-37__s0-904c0f"
+    },
+    "ece0_vol0__f-38__s0": {
+     "config_hash": "d35c69b5e9b5",
+     "run_name": "ece0_vol0__f-38__s0-904c0f"
+    },
+    "ece0_vol0__f-39__s0": {
+     "config_hash": "a42320faef34",
+     "run_name": "ece0_vol0__f-39__s0-904c0f"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "860d58f13c39",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "NT-099: soft ECE off, and soft ECE + vol penalty off, vs today's defaults; 5 pre-2024-06 judgement folds, seed 0.",
+    "folds": [
+     -39,
+     -38,
+     -37,
+     -36,
+     -35
+    ],
+    "name": "loss_prune_v1",
+    "overrides": {
+     "BATCH_SIZE": 1024,
+     "CAL_FRACTION": 0.02,
+     "CSV_PATH": "Bitcoin_BTCUSDT.csv",
+     "MAX_SEQUENCE_COUNT": 1000000,
+     "N_FOLDS": 40,
+     "SHUFFLE_BUFFER": 0,
+     "VAL_FRACTION": 0.02
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     0
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "control": {},
+     "ece0": {
+      "LAMBDA_SOFT_ECE": 0.0
+     },
+     "ece0_vol0": {
+      "LAMBDA_SOFT_ECE": 0.0,
+      "LAMBDA_VOL": 0.0
+     }
+    }
+   }
+  },
+  "micro_horizons.yaml": {
+   "cells": {
+    "h_15m__f-2__s0": {
+     "config_hash": "18968eb635f0",
+     "run_name": "h_15m__f-2__s0-9d1d95"
+    },
+    "h_1h__f-2__s0": {
+     "config_hash": "f72df0d0cb6b",
+     "run_name": "h_1h__f-2__s0-9d1d95"
+    },
+    "h_4h__f-2__s0": {
+     "config_hash": "f3b5184f2549",
+     "run_name": "h_4h__f-2__s0-9d1d95"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "a30b4bba4eab",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "H1 (D-041): horizons 10/15/20 vs 40/60/80 vs 160/240/320 bars on the micro layout, one seed, quick sweep.",
+    "folds": [
+     -2
+    ],
+    "name": "micro_horizons",
+    "overrides": {
+     "BATCH_SIZE": 2048,
+     "CAL_FRACTION": 0.1102,
+     "CSV_PATH": "Bitcoin_BTCUSDT.csv",
+     "EPOCHS": 30,
+     "MAX_SEQUENCE_COUNT": 129600,
+     "N_FOLDS": 2,
+     "SHUFFLE_BUFFER": 0,
+     "VAL_FRACTION": 0.1102
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     0
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "h_15m": {},
+     "h_1h": {
+      "EXTENDED_TREND_PERIODS": [
+       40,
+       60,
+       80
+      ],
+      "HORIZON_STEPS": [
+       40,
+       60,
+       80
+      ]
+     },
+     "h_4h": {
+      "EXTENDED_TREND_PERIODS": [
+       160,
+       240,
+       320
+      ],
+      "HORIZON_STEPS": [
+       160,
+       240,
+       320
+      ]
+     }
+    }
+   }
+  },
+  "micro_l2.yaml": {
+   "cells": {
+    "calib_low__f-2__s0": {
+     "config_hash": "698017aaabfa",
+     "run_name": "calib_low__f-2__s0-f6898d"
+    },
+    "calib_low__f-2__s1": {
+     "config_hash": "1c934e20179f",
+     "run_name": "calib_low__f-2__s1-f6898d"
+    },
+    "calib_low__f-2__s2": {
+     "config_hash": "020b44478b48",
+     "run_name": "calib_low__f-2__s2-f6898d"
+    },
+    "clip100__f-2__s0": {
+     "config_hash": "0cab2febab1b",
+     "run_name": "clip100__f-2__s0-f6898d"
+    },
+    "clip100__f-2__s1": {
+     "config_hash": "1d3720bf2104",
+     "run_name": "clip100__f-2__s1-f6898d"
+    },
+    "clip100__f-2__s2": {
+     "config_hash": "55da22fbef91",
+     "run_name": "clip100__f-2__s2-f6898d"
+    },
+    "control__f-2__s0": {
+     "config_hash": "baf63d2c5601",
+     "run_name": "control__f-2__s0-f6898d"
+    },
+    "control__f-2__s1": {
+     "config_hash": "7bde54871f00",
+     "run_name": "control__f-2__s1-f6898d"
+    },
+    "control__f-2__s2": {
+     "config_hash": "39ee31c94af4",
+     "run_name": "control__f-2__s2-f6898d"
+    },
+    "ece_low__f-2__s0": {
+     "config_hash": "b5d064a60f47",
+     "run_name": "ece_low__f-2__s0-f6898d"
+    },
+    "ece_low__f-2__s1": {
+     "config_hash": "8efee05a078f",
+     "run_name": "ece_low__f-2__s1-f6898d"
+    },
+    "ece_low__f-2__s2": {
+     "config_hash": "5119af15f603",
+     "run_name": "ece_low__f-2__s2-f6898d"
+    },
+    "focal__f-2__s0": {
+     "config_hash": "05305e96b1f6",
+     "run_name": "focal__f-2__s0-f6898d"
+    },
+    "focal__f-2__s1": {
+     "config_hash": "b3e54b64d0ab",
+     "run_name": "focal__f-2__s1-f6898d"
+    },
+    "focal__f-2__s2": {
+     "config_hash": "a691140e97d4",
+     "run_name": "focal__f-2__s2-f6898d"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "0da591ef0307",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "Level 2 (screen plan): 5 configurations from level 1 on the micro layout, horizons 60/120/240, 3 seeds.",
+    "folds": [
+     -2
+    ],
+    "name": "micro_l2",
+    "overrides": {
+     "BATCH_SIZE": 2048,
+     "CAL_FRACTION": 0.1102,
+     "CSV_PATH": "Bitcoin_BTCUSDT.csv",
+     "EPOCHS": 30,
+     "EXTENDED_TREND_PERIODS": [
+      60,
+      120,
+      240
+     ],
+     "HORIZON_STEPS": [
+      60,
+      120,
+      240
+     ],
+     "MAX_SEQUENCE_COUNT": 129600,
+     "N_FOLDS": 2,
+     "SHUFFLE_BUFFER": 0,
+     "VAL_FRACTION": 0.1102
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     0,
+     1,
+     2
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "calib_low": {
+      "LAMBDA_CRPS": 0.3,
+      "LAMBDA_NLL_OUTER": 0.5,
+      "LAMBDA_SOFT_ECE": 0.1
+     },
+     "clip100": {
+      "GRAD_CLIP_NORM": 100.0
+     },
+     "control": {},
+     "ece_low": {
+      "LAMBDA_SOFT_ECE": 0.1
+     },
+     "focal": {
+      "DIRECTION_LOSS": "focal_dice"
+     }
+    }
+   }
+  },
+  "micro_lookback.yaml": {
+   "cells": {
+    "h_15m_L240__f-2__s0": {
+     "config_hash": "95b6272decb0",
+     "run_name": "h_15m_L240__f-2__s0-a85edd"
+    },
+    "h_1h_L240__f-2__s0": {
+     "config_hash": "6c7708b098c4",
+     "run_name": "h_1h_L240__f-2__s0-a85edd"
+    },
+    "h_4h_L240__f-2__s0": {
+     "config_hash": "23837cca0299",
+     "run_name": "h_4h_L240__f-2__s0-a85edd"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "5b75f2d94d3a",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "H4 (D-041): LOOKBACK 240 at the 15m / 1h / 4h horizon sets, micro layout, one seed, quick sweep.",
+    "folds": [
+     -2
+    ],
+    "name": "micro_lookback",
+    "overrides": {
+     "BATCH_SIZE": 256,
+     "CAL_FRACTION": 0.1102,
+     "CSV_PATH": "Bitcoin_BTCUSDT.csv",
+     "EPOCHS": 30,
+     "LOOKBACK": 240,
+     "MAX_SEQUENCE_COUNT": 129600,
+     "N_FOLDS": 2,
+     "SHUFFLE_BUFFER": 0,
+     "VAL_FRACTION": 0.1102
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     0
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "h_15m_L240": {},
+     "h_1h_L240": {
+      "EXTENDED_TREND_PERIODS": [
+       40,
+       60,
+       80
+      ],
+      "HORIZON_STEPS": [
+       40,
+       60,
+       80
+      ]
+     },
+     "h_4h_L240": {
+      "EXTENDED_TREND_PERIODS": [
+       160,
+       240,
+       320
+      ],
+      "HORIZON_STEPS": [
+       160,
+       240,
+       320
+      ]
+     }
+    }
+   }
+  },
+  "micro_lookback_h4b.yaml": {
+   "cells": {
+    "h_4h_L240b__f-2__s0": {
+     "config_hash": "18547955e3f7",
+     "run_name": "h_4h_L240b__f-2__s0-35a2b9"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "1a59bd9b4dcd",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "H4b (D-041): h_4h_L240 re-run with EPOCHS 60, EARLY 12, PATIENCE 6, batch 256; quick sweep.",
+    "folds": [
+     -2
+    ],
+    "name": "micro_lookback_h4b",
+    "overrides": {
+     "BATCH_SIZE": 256,
+     "CAL_FRACTION": 0.1102,
+     "CSV_PATH": "Bitcoin_BTCUSDT.csv",
+     "EARLY": 12,
+     "EPOCHS": 60,
+     "LOOKBACK": 240,
+     "MAX_SEQUENCE_COUNT": 129600,
+     "N_FOLDS": 2,
+     "PATIENCE": 6,
+     "SHUFFLE_BUFFER": 0,
+     "VAL_FRACTION": 0.1102
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     0
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "h_4h_L240b": {
+      "EXTENDED_TREND_PERIODS": [
+       160,
+       240,
+       320
+      ],
+      "HORIZON_STEPS": [
+       160,
+       240,
+       320
+      ]
+     }
+    }
+   }
+  },
+  "micro_pnl_e1.yaml": {
+   "cells": {
+    "db26__f-2__s0": {
+     "config_hash": "ae63dc177865",
+     "run_name": "db26__f-2__s0-fe5a14"
+    },
+    "db26__f-2__s1": {
+     "config_hash": "8bd11e895f7b",
+     "run_name": "db26__f-2__s1-fe5a14"
+    },
+    "db26__f-2__s2": {
+     "config_hash": "c501ea2fdaa6",
+     "run_name": "db26__f-2__s2-fe5a14"
+    },
+    "db5__f-2__s0": {
+     "config_hash": "baf63d2c5601",
+     "run_name": "db5__f-2__s0-fe5a14"
+    },
+    "db5__f-2__s1": {
+     "config_hash": "7bde54871f00",
+     "run_name": "db5__f-2__s1-fe5a14"
+    },
+    "db5__f-2__s2": {
+     "config_hash": "39ee31c94af4",
+     "run_name": "db5__f-2__s2-fe5a14"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "3dcf86e001ab",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "E1 (P&L plan): DIR_DEADBAND_BPS 5 vs 26 at horizons 60/120/240, micro layout, 3 seeds.",
+    "folds": [
+     -2
+    ],
+    "name": "micro_pnl_e1",
+    "overrides": {
+     "BATCH_SIZE": 2048,
+     "CAL_FRACTION": 0.1102,
+     "CSV_PATH": "Bitcoin_BTCUSDT.csv",
+     "EPOCHS": 30,
+     "EXTENDED_TREND_PERIODS": [
+      60,
+      120,
+      240
+     ],
+     "HORIZON_STEPS": [
+      60,
+      120,
+      240
+     ],
+     "MAX_SEQUENCE_COUNT": 129600,
+     "N_FOLDS": 2,
+     "SHUFFLE_BUFFER": 0,
+     "VAL_FRACTION": 0.1102
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     0,
+     1,
+     2
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "db26": {
+      "DIR_DEADBAND_BPS": 26
+     },
+     "db5": {
+      "DIR_DEADBAND_BPS": 5
+     }
+    }
+   }
+  },
+  "monitor_oos_v1_bt_h1.yaml": {
+   "cells": {
+    "default__f-10__s11": {
+     "config_hash": "9028812a1aa5",
+     "run_name": "default__f-10__s11-f0e668"
+    },
+    "default__f-2__s11": {
+     "config_hash": "74717c482425",
+     "run_name": "default__f-2__s11-f0e668"
+    },
+    "default__f-3__s11": {
+     "config_hash": "464d91f1d01d",
+     "run_name": "default__f-3__s11-f0e668"
+    },
+    "default__f-4__s11": {
+     "config_hash": "c2ac618f0b90",
+     "run_name": "default__f-4__s11-f0e668"
+    },
+    "default__f-5__s11": {
+     "config_hash": "eef8201ff88b",
+     "run_name": "default__f-5__s11-f0e668"
+    },
+    "default__f-6__s11": {
+     "config_hash": "fbecfc8c16b6",
+     "run_name": "default__f-6__s11-f0e668"
+    },
+    "default__f-7__s11": {
+     "config_hash": "b8b95fb7ece6",
+     "run_name": "default__f-7__s11-f0e668"
+    },
+    "default__f-8__s11": {
+     "config_hash": "620bacef83fe",
+     "run_name": "default__f-8__s11-f0e668"
+    },
+    "default__f-9__s11": {
+     "config_hash": "60f98c7374f6",
+     "run_name": "default__f-9__s11-f0e668"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "1a27689eecf4",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "NT-370 held out: the default network on the Binance timed layout, grid H1 (new fold windows), seed 11.",
+    "folds": [
+     -10,
+     -6,
+     -2,
+     -8,
+     -4,
+     -9,
+     -5,
+     -3,
+     -7
+    ],
+    "name": "monitor_oos_v1_bt_h1",
+    "overrides": {
+     "BATCH_SIZE": 1024,
+     "CAL_MINUTES": 30000,
+     "CSV_PATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv",
+     "EPOCHS": 14,
+     "FOLD_LAYOUT": "timed",
+     "FOLD_STARTS": [
+      "2025-10-22T13:01:00",
+      "2025-11-22T11:34:00",
+      "2025-12-23T10:07:00",
+      "2026-01-23T08:40:00",
+      "2026-02-23T07:13:00",
+      "2026-03-26T05:46:00",
+      "2026-04-26T04:19:00",
+      "2026-05-27T02:52:00",
+      "2026-06-27T01:25:00",
+      "2026-07-22T20:12:00"
+     ],
+     "MONITOR_MODE": "soft",
+     "N_FOLDS": 10,
+     "SHUFFLE_BUFFER": 0,
+     "TEST_MINUTES": 14851,
+     "TRAIN_MINUTES": 43200,
+     "VAL_MINUTES": 30000
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     11
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "default": {}
+    }
+   }
+  },
+  "monitor_oos_v1_bt_h2.yaml": {
+   "cells": {
+    "default__f-10__s12": {
+     "config_hash": "5c247124f289",
+     "run_name": "default__f-10__s12-2107e4"
+    },
+    "default__f-2__s12": {
+     "config_hash": "4a61b0e1603a",
+     "run_name": "default__f-2__s12-2107e4"
+    },
+    "default__f-3__s12": {
+     "config_hash": "b87828a0cc72",
+     "run_name": "default__f-3__s12-2107e4"
+    },
+    "default__f-4__s12": {
+     "config_hash": "a9bb58af458a",
+     "run_name": "default__f-4__s12-2107e4"
+    },
+    "default__f-5__s12": {
+     "config_hash": "583b6b1472b9",
+     "run_name": "default__f-5__s12-2107e4"
+    },
+    "default__f-6__s12": {
+     "config_hash": "8fe4172a9ceb",
+     "run_name": "default__f-6__s12-2107e4"
+    },
+    "default__f-7__s12": {
+     "config_hash": "a81f0275f7bc",
+     "run_name": "default__f-7__s12-2107e4"
+    },
+    "default__f-8__s12": {
+     "config_hash": "be9b8c99d188",
+     "run_name": "default__f-8__s12-2107e4"
+    },
+    "default__f-9__s12": {
+     "config_hash": "a70401cc4919",
+     "run_name": "default__f-9__s12-2107e4"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "070dc5cb41f0",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "NT-370 held out: the default network on the Binance timed layout, grid H2 (new fold windows), seed 12.",
+    "folds": [
+     -10,
+     -6,
+     -2,
+     -8,
+     -4,
+     -9,
+     -5,
+     -3,
+     -7
+    ],
+    "name": "monitor_oos_v1_bt_h2",
+    "overrides": {
+     "BATCH_SIZE": 1024,
+     "CAL_MINUTES": 30000,
+     "CSV_PATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv",
+     "EPOCHS": 14,
+     "FOLD_LAYOUT": "timed",
+     "FOLD_STARTS": [
+      "2025-11-01T20:32:00",
+      "2025-12-02T19:05:00",
+      "2026-01-02T17:38:00",
+      "2026-02-02T16:11:00",
+      "2026-03-05T14:44:00",
+      "2026-04-05T13:17:00",
+      "2026-05-06T11:50:00",
+      "2026-06-06T10:23:00",
+      "2026-07-07T08:56:00",
+      "2026-07-22T20:12:00"
+     ],
+     "MONITOR_MODE": "soft",
+     "N_FOLDS": 10,
+     "SHUFFLE_BUFFER": 0,
+     "TEST_MINUTES": 14851,
+     "TRAIN_MINUTES": 43200,
+     "VAL_MINUTES": 30000
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     12
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "default": {}
+    }
+   }
+  },
+  "monitor_oos_v1_ref_s11.yaml": {
+   "cells": {
+    "default__f-2__s11": {
+     "config_hash": "76b567d2f009",
+     "run_name": "default__f-2__s11-1cc8e6"
+    },
+    "default__f-3__s11": {
+     "config_hash": "0350c128adaa",
+     "run_name": "default__f-3__s11-1cc8e6"
+    },
+    "default__f-4__s11": {
+     "config_hash": "d9f97b255a59",
+     "run_name": "default__f-4__s11-1cc8e6"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "39bd8663224e",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "NT-370 held out: the default network on the reference layout, dev folds -2..-4, seed 11.",
+    "folds": [
+     -2,
+     -4,
+     -3
+    ],
+    "name": "monitor_oos_v1_ref_s11",
+    "overrides": {
+     "MONITOR_MODE": "soft"
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     11
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "default": {}
+    }
+   }
+  },
+  "monitor_oos_v1_ref_s12.yaml": {
+   "cells": {
+    "default__f-2__s12": {
+     "config_hash": "53a3cd40d073",
+     "run_name": "default__f-2__s12-7fde53"
+    },
+    "default__f-3__s12": {
+     "config_hash": "8f87affa0293",
+     "run_name": "default__f-3__s12-7fde53"
+    },
+    "default__f-4__s12": {
+     "config_hash": "85cf411d9e56",
+     "run_name": "default__f-4__s12-7fde53"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "f00ee013329b",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "NT-370 held out: the default network on the reference layout, dev folds -2..-4, seed 12.",
+    "folds": [
+     -2,
+     -4,
+     -3
+    ],
+    "name": "monitor_oos_v1_ref_s12",
+    "overrides": {
+     "MONITOR_MODE": "soft"
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     12
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "default": {}
+    }
+   }
+  },
+  "monitor_oos_v1_ref_s13.yaml": {
+   "cells": {
+    "default__f-2__s13": {
+     "config_hash": "788a785da2c9",
+     "run_name": "default__f-2__s13-01cdd2"
+    },
+    "default__f-3__s13": {
+     "config_hash": "79f47843f30a",
+     "run_name": "default__f-3__s13-01cdd2"
+    },
+    "default__f-4__s13": {
+     "config_hash": "ae497564f11e",
+     "run_name": "default__f-4__s13-01cdd2"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "123f596ecfc0",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "NT-370 held out: the default network on the reference layout, dev folds -2..-4, seed 13.",
+    "folds": [
+     -2,
+     -4,
+     -3
+    ],
+    "name": "monitor_oos_v1_ref_s13",
+    "overrides": {
+     "MONITOR_MODE": "soft"
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     13
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "default": {}
+    }
+   }
+  },
+  "monitor_oos_v1_ref_s14.yaml": {
+   "cells": {
+    "default__f-2__s14": {
+     "config_hash": "92f9db117d10",
+     "run_name": "default__f-2__s14-bac6d3"
+    },
+    "default__f-3__s14": {
+     "config_hash": "be77891f8d27",
+     "run_name": "default__f-3__s14-bac6d3"
+    },
+    "default__f-4__s14": {
+     "config_hash": "d4b6e5b544cb",
+     "run_name": "default__f-4__s14-bac6d3"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "c9c066e3648f",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "NT-370 held out: the default network on the reference layout, dev folds -2..-4, seed 14.",
+    "folds": [
+     -2,
+     -4,
+     -3
+    ],
+    "name": "monitor_oos_v1_ref_s14",
+    "overrides": {
+     "MONITOR_MODE": "soft"
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     14
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "default": {}
+    }
+   }
+  },
+  "monitor_v2.yaml": {
+   "cells": {
+    "probe__f-10__s0": {
+     "config_hash": "1d1ba3f1a1e7",
+     "run_name": "probe__f-10__s0-c0b84c"
+    },
+    "probe__f-10__s1": {
+     "config_hash": "5ae45db35e57",
+     "run_name": "probe__f-10__s1-c0b84c"
+    },
+    "probe__f-2__s0": {
+     "config_hash": "3b2b7c62c1b1",
+     "run_name": "probe__f-2__s0-c0b84c"
+    },
+    "probe__f-2__s1": {
+     "config_hash": "2b583220cb80",
+     "run_name": "probe__f-2__s1-c0b84c"
+    },
+    "probe__f-3__s0": {
+     "config_hash": "a681eeb9bf7b",
+     "run_name": "probe__f-3__s0-c0b84c"
+    },
+    "probe__f-3__s1": {
+     "config_hash": "9e55739cdac1",
+     "run_name": "probe__f-3__s1-c0b84c"
+    },
+    "probe__f-4__s0": {
+     "config_hash": "dacd5f60109b",
+     "run_name": "probe__f-4__s0-c0b84c"
+    },
+    "probe__f-4__s1": {
+     "config_hash": "abaacf3aa604",
+     "run_name": "probe__f-4__s1-c0b84c"
+    },
+    "probe__f-5__s0": {
+     "config_hash": "4e9d8bceb653",
+     "run_name": "probe__f-5__s0-c0b84c"
+    },
+    "probe__f-5__s1": {
+     "config_hash": "4b2eb81112fe",
+     "run_name": "probe__f-5__s1-c0b84c"
+    },
+    "probe__f-6__s0": {
+     "config_hash": "9be65f164a77",
+     "run_name": "probe__f-6__s0-c0b84c"
+    },
+    "probe__f-6__s1": {
+     "config_hash": "98e1dbb903c9",
+     "run_name": "probe__f-6__s1-c0b84c"
+    },
+    "probe__f-7__s0": {
+     "config_hash": "7dd83e0dc293",
+     "run_name": "probe__f-7__s0-c0b84c"
+    },
+    "probe__f-7__s1": {
+     "config_hash": "1251a7c91374",
+     "run_name": "probe__f-7__s1-c0b84c"
+    },
+    "probe__f-8__s0": {
+     "config_hash": "89e57dc8ba40",
+     "run_name": "probe__f-8__s0-c0b84c"
+    },
+    "probe__f-8__s1": {
+     "config_hash": "8b75f2d817cb",
+     "run_name": "probe__f-8__s1-c0b84c"
+    },
+    "probe__f-9__s0": {
+     "config_hash": "65b3e6dc6320",
+     "run_name": "probe__f-9__s0-c0b84c"
+    },
+    "probe__f-9__s1": {
+     "config_hash": "31c19f28ee44",
+     "run_name": "probe__f-9__s1-c0b84c"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "e06876649df5",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "NT-333: hygiene-default cells with the gradient probe on, Binance timed layout, 9 dev folds x 2 seeds, for monitor thresholds v2.",
+    "folds": [
+     -10,
+     -6,
+     -2,
+     -8,
+     -4,
+     -9,
+     -5,
+     -3,
+     -7
+    ],
+    "name": "monitor_v2",
+    "overrides": {
+     "BATCH_SIZE": 1024,
+     "CAL_MINUTES": 30000,
+     "CSV_PATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv",
+     "EPOCHS": 14,
+     "FOLD_LAYOUT": "timed",
+     "FOLD_STARTS": [
+      "2025-10-17T09:15:00",
+      "2025-11-17T07:48:00",
+      "2025-12-18T06:21:00",
+      "2026-01-18T04:54:00",
+      "2026-02-18T03:27:00",
+      "2026-03-21T02:00:00",
+      "2026-04-21T00:33:00",
+      "2026-05-21T23:06:00",
+      "2026-06-21T21:39:00",
+      "2026-07-22T20:12:00"
+     ],
+     "MONITOR_THRESHOLDS": "v1",
+     "N_FOLDS": 10,
+     "SHUFFLE_BUFFER": 0,
+     "TEST_MINUTES": 14851,
+     "TRAIN_MINUTES": 43200,
+     "VAL_MINUTES": 30000
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     0,
+     1
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "probe": {
+      "PROBE_EVERY": 50,
+      "PROBE_GRADIENTS": true
+     }
+    }
+   }
+  },
+  "monitor_v2_noprobe.yaml": {
+   "cells": {
+    "noprobe__f-10__s0": {
+     "config_hash": "9b6eb5f9f22c",
+     "run_name": "noprobe__f-10__s0-97af37"
+    },
+    "noprobe__f-10__s1": {
+     "config_hash": "21737a41f149",
+     "run_name": "noprobe__f-10__s1-97af37"
+    },
+    "noprobe__f-2__s0": {
+     "config_hash": "eaac8e0522d3",
+     "run_name": "noprobe__f-2__s0-97af37"
+    },
+    "noprobe__f-2__s1": {
+     "config_hash": "0df361c343a5",
+     "run_name": "noprobe__f-2__s1-97af37"
+    },
+    "noprobe__f-3__s0": {
+     "config_hash": "149fb4bd4edf",
+     "run_name": "noprobe__f-3__s0-97af37"
+    },
+    "noprobe__f-3__s1": {
+     "config_hash": "bb41414cb492",
+     "run_name": "noprobe__f-3__s1-97af37"
+    },
+    "noprobe__f-4__s0": {
+     "config_hash": "1da3f39671b7",
+     "run_name": "noprobe__f-4__s0-97af37"
+    },
+    "noprobe__f-4__s1": {
+     "config_hash": "12f01aad9923",
+     "run_name": "noprobe__f-4__s1-97af37"
+    },
+    "noprobe__f-5__s0": {
+     "config_hash": "487c52f34bc5",
+     "run_name": "noprobe__f-5__s0-97af37"
+    },
+    "noprobe__f-5__s1": {
+     "config_hash": "9c180d215806",
+     "run_name": "noprobe__f-5__s1-97af37"
+    },
+    "noprobe__f-6__s0": {
+     "config_hash": "b235bab2b9e5",
+     "run_name": "noprobe__f-6__s0-97af37"
+    },
+    "noprobe__f-6__s1": {
+     "config_hash": "cca80e182729",
+     "run_name": "noprobe__f-6__s1-97af37"
+    },
+    "noprobe__f-7__s0": {
+     "config_hash": "40588a01fc57",
+     "run_name": "noprobe__f-7__s0-97af37"
+    },
+    "noprobe__f-7__s1": {
+     "config_hash": "b4ac3498dea9",
+     "run_name": "noprobe__f-7__s1-97af37"
+    },
+    "noprobe__f-8__s0": {
+     "config_hash": "415ad47155b4",
+     "run_name": "noprobe__f-8__s0-97af37"
+    },
+    "noprobe__f-8__s1": {
+     "config_hash": "a4281959d767",
+     "run_name": "noprobe__f-8__s1-97af37"
+    },
+    "noprobe__f-9__s0": {
+     "config_hash": "272e303b73f8",
+     "run_name": "noprobe__f-9__s0-97af37"
+    },
+    "noprobe__f-9__s1": {
+     "config_hash": "6ef807c10a48",
+     "run_name": "noprobe__f-9__s1-97af37"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "9c3507e54a2d",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "NT-333 fallback: monitor_v2's cells with the gradient probe off (only if the probe fails on the GPU).",
+    "folds": [
+     -10,
+     -6,
+     -2,
+     -8,
+     -4,
+     -9,
+     -5,
+     -3,
+     -7
+    ],
+    "name": "monitor_v2_noprobe",
+    "overrides": {
+     "BATCH_SIZE": 1024,
+     "CAL_MINUTES": 30000,
+     "CSV_PATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv",
+     "EPOCHS": 14,
+     "FOLD_LAYOUT": "timed",
+     "FOLD_STARTS": [
+      "2025-10-17T09:15:00",
+      "2025-11-17T07:48:00",
+      "2025-12-18T06:21:00",
+      "2026-01-18T04:54:00",
+      "2026-02-18T03:27:00",
+      "2026-03-21T02:00:00",
+      "2026-04-21T00:33:00",
+      "2026-05-21T23:06:00",
+      "2026-06-21T21:39:00",
+      "2026-07-22T20:12:00"
+     ],
+     "MONITOR_THRESHOLDS": "v1",
+     "N_FOLDS": 10,
+     "SHUFFLE_BUFFER": 0,
+     "TEST_MINUTES": 14851,
+     "TRAIN_MINUTES": 43200,
+     "VAL_MINUTES": 30000
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     0,
+     1
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "noprobe": {
+      "PROBE_GRADIENTS": false
+     }
+    }
+   }
+  },
+  "monitor_v5_cal_a.yaml": {
+   "cells": {
+    "probe__f-10__s0": {
+     "config_hash": "01718e73f3dc",
+     "run_name": "probe__f-10__s0-547763"
+    },
+    "probe__f-2__s0": {
+     "config_hash": "2e57cbc24812",
+     "run_name": "probe__f-2__s0-547763"
+    },
+    "probe__f-3__s0": {
+     "config_hash": "244f55a73bba",
+     "run_name": "probe__f-3__s0-547763"
+    },
+    "probe__f-4__s0": {
+     "config_hash": "e3cb909ace3b",
+     "run_name": "probe__f-4__s0-547763"
+    },
+    "probe__f-5__s0": {
+     "config_hash": "d2f24e5113ca",
+     "run_name": "probe__f-5__s0-547763"
+    },
+    "probe__f-6__s0": {
+     "config_hash": "32f16533d784",
+     "run_name": "probe__f-6__s0-547763"
+    },
+    "probe__f-7__s0": {
+     "config_hash": "d584975c680c",
+     "run_name": "probe__f-7__s0-547763"
+    },
+    "probe__f-8__s0": {
+     "config_hash": "d26918055afd",
+     "run_name": "probe__f-8__s0-547763"
+    },
+    "probe__f-9__s0": {
+     "config_hash": "6e063e03df36",
+     "run_name": "probe__f-9__s0-547763"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "aeaa42de19dd",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "NT-356 calibration: the default network, probe on (PROBE_EVERY 50), Binance timed layout, grid A, seed 0.",
+    "folds": [
+     -6,
+     -8,
+     -9,
+     -3,
+     -10,
+     -2,
+     -4,
+     -5,
+     -7
+    ],
+    "name": "monitor_v5_cal_a",
+    "overrides": {
+     "BATCH_SIZE": 1024,
+     "CAL_MINUTES": 30000,
+     "CSV_PATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv",
+     "EPOCHS": 14,
+     "FOLD_LAYOUT": "timed",
+     "FOLD_STARTS": [
+      "2025-10-27T16:46:00",
+      "2025-11-27T15:19:00",
+      "2025-12-28T13:52:00",
+      "2026-01-28T12:25:00",
+      "2026-02-28T10:58:00",
+      "2026-03-31T09:31:00",
+      "2026-05-01T08:04:00",
+      "2026-06-01T06:37:00",
+      "2026-07-02T05:10:00",
+      "2026-07-22T20:12:00"
+     ],
+     "MONITOR_MODE": "soft",
+     "N_FOLDS": 10,
+     "PROBE_EVERY": 50,
+     "PROBE_GRADIENTS": true,
+     "SHUFFLE_BUFFER": 0,
+     "TEST_MINUTES": 14851,
+     "TRAIN_MINUTES": 43200,
+     "VAL_MINUTES": 30000
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     0
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "probe": {}
+    }
+   }
+  },
+  "monitor_v5_cal_b.yaml": {
+   "cells": {
+    "probe__f-10__s0": {
+     "config_hash": "0b7cead717b9",
+     "run_name": "probe__f-10__s0-58c554"
+    },
+    "probe__f-2__s0": {
+     "config_hash": "c9c0ac445e81",
+     "run_name": "probe__f-2__s0-58c554"
+    },
+    "probe__f-3__s0": {
+     "config_hash": "306de8571161",
+     "run_name": "probe__f-3__s0-58c554"
+    },
+    "probe__f-4__s0": {
+     "config_hash": "9dea1fb47151",
+     "run_name": "probe__f-4__s0-58c554"
+    },
+    "probe__f-5__s0": {
+     "config_hash": "437c2c5183b1",
+     "run_name": "probe__f-5__s0-58c554"
+    },
+    "probe__f-6__s0": {
+     "config_hash": "4bfe9cece8ec",
+     "run_name": "probe__f-6__s0-58c554"
+    },
+    "probe__f-7__s0": {
+     "config_hash": "687352cecaa1",
+     "run_name": "probe__f-7__s0-58c554"
+    },
+    "probe__f-8__s0": {
+     "config_hash": "08875f54b626",
+     "run_name": "probe__f-8__s0-58c554"
+    },
+    "probe__f-9__s0": {
+     "config_hash": "5d21080be791",
+     "run_name": "probe__f-9__s0-58c554"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "74c90fad8491",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "NT-356 calibration: the default network, probe on (PROBE_EVERY 50), Binance timed layout, grid B, seed 0.",
+    "folds": [
+     -10,
+     -2,
+     -4,
+     -5,
+     -7,
+     -6,
+     -8,
+     -9,
+     -3
+    ],
+    "name": "monitor_v5_cal_b",
+    "overrides": {
+     "BATCH_SIZE": 1024,
+     "CAL_MINUTES": 30000,
+     "CSV_PATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv",
+     "EPOCHS": 14,
+     "FOLD_LAYOUT": "timed",
+     "FOLD_STARTS": [
+      "2025-10-17T09:15:00",
+      "2025-11-17T07:48:00",
+      "2025-12-18T06:21:00",
+      "2026-01-18T04:54:00",
+      "2026-02-18T03:27:00",
+      "2026-03-21T02:00:00",
+      "2026-04-21T00:33:00",
+      "2026-05-21T23:06:00",
+      "2026-06-21T21:39:00",
+      "2026-07-22T20:12:00"
+     ],
+     "MONITOR_MODE": "soft",
+     "N_FOLDS": 10,
+     "PROBE_EVERY": 50,
+     "PROBE_GRADIENTS": true,
+     "SHUFFLE_BUFFER": 0,
+     "TEST_MINUTES": 14851,
+     "TRAIN_MINUTES": 43200,
+     "VAL_MINUTES": 30000
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     0
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "probe": {}
+    }
+   }
+  },
+  "monitor_v5_cal_bp.yaml": {
+   "cells": {
+    "probe__f-10__s0": {
+     "config_hash": "ad215ca8855d",
+     "run_name": "probe__f-10__s0-fe3091"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "ad578e143f85",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "NT-356 calibration: the default network, probe on (PROBE_EVERY 50), Binance timed layout, grid B' fold -10, seed 0.",
+    "folds": [
+     -10
+    ],
+    "name": "monitor_v5_cal_bp",
+    "overrides": {
+     "BATCH_SIZE": 1024,
+     "CAL_MINUTES": 30000,
+     "CSV_PATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv",
+     "EPOCHS": 14,
+     "FOLD_LAYOUT": "timed",
+     "FOLD_STARTS": [
+      "2025-11-07T00:17:00",
+      "2025-12-07T22:50:00",
+      "2026-01-07T21:23:00",
+      "2026-02-07T19:56:00",
+      "2026-03-10T18:29:00",
+      "2026-04-10T17:02:00",
+      "2026-05-11T15:35:00",
+      "2026-06-11T14:08:00",
+      "2026-07-12T12:41:00",
+      "2026-07-22T20:12:00"
+     ],
+     "MONITOR_MODE": "soft",
+     "N_FOLDS": 10,
+     "PROBE_EVERY": 50,
+     "PROBE_GRADIENTS": true,
+     "SHUFFLE_BUFFER": 0,
+     "TEST_MINUTES": 14851,
+     "TRAIN_MINUTES": 43200,
+     "VAL_MINUTES": 30000
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     0
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "probe": {}
+    }
+   }
+  },
+  "monitor_v5_ho_h1.yaml": {
+   "cells": {
+    "probe__f-10__s11": {
+     "config_hash": "48189b646fed",
+     "run_name": "probe__f-10__s11-dfcfc2"
+    },
+    "probe__f-2__s11": {
+     "config_hash": "c6f886e02471",
+     "run_name": "probe__f-2__s11-dfcfc2"
+    },
+    "probe__f-3__s11": {
+     "config_hash": "e77a63b9c1f8",
+     "run_name": "probe__f-3__s11-dfcfc2"
+    },
+    "probe__f-4__s11": {
+     "config_hash": "390d510998f5",
+     "run_name": "probe__f-4__s11-dfcfc2"
+    },
+    "probe__f-5__s11": {
+     "config_hash": "ba6b8daa6422",
+     "run_name": "probe__f-5__s11-dfcfc2"
+    },
+    "probe__f-6__s11": {
+     "config_hash": "874a0b4a28a8",
+     "run_name": "probe__f-6__s11-dfcfc2"
+    },
+    "probe__f-7__s11": {
+     "config_hash": "39bd65d03891",
+     "run_name": "probe__f-7__s11-dfcfc2"
+    },
+    "probe__f-8__s11": {
+     "config_hash": "5939291a1b24",
+     "run_name": "probe__f-8__s11-dfcfc2"
+    },
+    "probe__f-9__s11": {
+     "config_hash": "ab0397a1adda",
+     "run_name": "probe__f-9__s11-dfcfc2"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "f020e48862ed",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "NT-356 held out: the default network, probe on (PROBE_EVERY 50), Binance timed layout, grid H1, seed 11.",
+    "folds": [
+     -10,
+     -6,
+     -2,
+     -8,
+     -4,
+     -9,
+     -5,
+     -3,
+     -7
+    ],
+    "name": "monitor_v5_ho_h1",
+    "overrides": {
+     "BATCH_SIZE": 1024,
+     "CAL_MINUTES": 30000,
+     "CSV_PATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv",
+     "EPOCHS": 14,
+     "FOLD_LAYOUT": "timed",
+     "FOLD_STARTS": [
+      "2025-10-22T13:01:00",
+      "2025-11-22T11:34:00",
+      "2025-12-23T10:07:00",
+      "2026-01-23T08:40:00",
+      "2026-02-23T07:13:00",
+      "2026-03-26T05:46:00",
+      "2026-04-26T04:19:00",
+      "2026-05-27T02:52:00",
+      "2026-06-27T01:25:00",
+      "2026-07-22T20:12:00"
+     ],
+     "MONITOR_MODE": "soft",
+     "N_FOLDS": 10,
+     "PROBE_EVERY": 50,
+     "PROBE_GRADIENTS": true,
+     "SHUFFLE_BUFFER": 0,
+     "TEST_MINUTES": 14851,
+     "TRAIN_MINUTES": 43200,
+     "VAL_MINUTES": 30000
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     11
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "probe": {}
+    }
+   }
+  },
+  "monitor_v5_ho_h2.yaml": {
+   "cells": {
+    "probe__f-10__s12": {
+     "config_hash": "d0cfa7cb03c0",
+     "run_name": "probe__f-10__s12-dde067"
+    },
+    "probe__f-6__s12": {
+     "config_hash": "ff240d81d235",
+     "run_name": "probe__f-6__s12-dde067"
+    },
+    "probe__f-7__s12": {
+     "config_hash": "aa0f8e58c7b1",
+     "run_name": "probe__f-7__s12-dde067"
+    },
+    "probe__f-8__s12": {
+     "config_hash": "a81c21920ae9",
+     "run_name": "probe__f-8__s12-dde067"
+    },
+    "probe__f-9__s12": {
+     "config_hash": "6664fa7faee8",
+     "run_name": "probe__f-9__s12-dde067"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "8bf44bb1ac8e",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "NT-356 held out: the default network, probe on (PROBE_EVERY 50), Binance timed layout, grid H2 folds -10..-6, seed 12.",
+    "folds": [
+     -8,
+     -10,
+     -6,
+     -9,
+     -7
+    ],
+    "name": "monitor_v5_ho_h2",
+    "overrides": {
+     "BATCH_SIZE": 1024,
+     "CAL_MINUTES": 30000,
+     "CSV_PATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv",
+     "EPOCHS": 14,
+     "FOLD_LAYOUT": "timed",
+     "FOLD_STARTS": [
+      "2025-11-01T20:32:00",
+      "2025-12-02T19:05:00",
+      "2026-01-02T17:38:00",
+      "2026-02-02T16:11:00",
+      "2026-03-05T14:44:00",
+      "2026-04-05T13:17:00",
+      "2026-05-06T11:50:00",
+      "2026-06-06T10:23:00",
+      "2026-07-07T08:56:00",
+      "2026-07-22T20:12:00"
+     ],
+     "MONITOR_MODE": "soft",
+     "N_FOLDS": 10,
+     "PROBE_EVERY": 50,
+     "PROBE_GRADIENTS": true,
+     "SHUFFLE_BUFFER": 0,
+     "TEST_MINUTES": 14851,
+     "TRAIN_MINUTES": 43200,
+     "VAL_MINUTES": 30000
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     12
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "probe": {}
+    }
+   }
+  },
+  "monitor_v5_inject.yaml": {
+   "cells": {
+    "dir_x0001__f-10__s0": {
+     "config_hash": "b1142c65296d",
+     "run_name": "dir_x0001__f-10__s0-f9d3f4"
+    },
+    "nll_x1000__f-10__s0": {
+     "config_hash": "5d71305f02a2",
+     "run_name": "nll_x1000__f-10__s0-f9d3f4"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "5cfe35561d71",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "NT-356 injected defects: LAMBDA_NLL_OUTER x1000 and LAMBDA_DIR_OUTER x0.001, probe on, 3 epochs, Binance timed layout, window B:-10, seed 0.",
+    "folds": [
+     -10
+    ],
+    "name": "monitor_v5_inject",
+    "overrides": {
+     "BATCH_SIZE": 1024,
+     "CAL_MINUTES": 30000,
+     "CSV_PATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv",
+     "EPOCHS": 3,
+     "FOLD_LAYOUT": "timed",
+     "FOLD_STARTS": [
+      "2025-10-17T09:15:00",
+      "2025-11-17T07:48:00",
+      "2025-12-18T06:21:00",
+      "2026-01-18T04:54:00",
+      "2026-02-18T03:27:00",
+      "2026-03-21T02:00:00",
+      "2026-04-21T00:33:00",
+      "2026-05-21T23:06:00",
+      "2026-06-21T21:39:00",
+      "2026-07-22T20:12:00"
+     ],
+     "MONITOR_MODE": "soft",
+     "N_FOLDS": 10,
+     "PREFLIGHT": "warn",
+     "PROBE_EVERY": 50,
+     "PROBE_GRADIENTS": true,
+     "SHUFFLE_BUFFER": 0,
+     "TEST_MINUTES": 14851,
+     "TRAIN_MINUTES": 43200,
+     "VAL_MINUTES": 30000
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     0
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "dir_x0001": {
+      "LAMBDA_DIR_OUTER": 0.001
+     },
+     "nll_x1000": {
+      "LAMBDA_NLL_OUTER": 1000.0
+     }
+    }
+   }
+  },
+  "monitor_v5_pilot.yaml": {
+   "cells": {
+    "det_off__f-10__s0": {
+     "config_hash": "38cc001796e0",
+     "run_name": "det_off__f-10__s0-57d40c"
+    },
+    "det_on__f-10__s0": {
+     "config_hash": "87e1936e4f46",
+     "run_name": "det_on__f-10__s0-57d40c"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "0f8907995c2c",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "NT-356 pilot: the default network, DETERMINISTIC_GRU, 3 epochs, probe off against on, Binance timed layout, window B:-10, seed 0.",
+    "folds": [
+     -10
+    ],
+    "name": "monitor_v5_pilot",
+    "overrides": {
+     "BATCH_SIZE": 1024,
+     "CAL_MINUTES": 30000,
+     "CSV_PATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv",
+     "DETERMINISTIC_GRU": true,
+     "EPOCHS": 3,
+     "FOLD_LAYOUT": "timed",
+     "FOLD_STARTS": [
+      "2025-10-17T09:15:00",
+      "2025-11-17T07:48:00",
+      "2025-12-18T06:21:00",
+      "2026-01-18T04:54:00",
+      "2026-02-18T03:27:00",
+      "2026-03-21T02:00:00",
+      "2026-04-21T00:33:00",
+      "2026-05-21T23:06:00",
+      "2026-06-21T21:39:00",
+      "2026-07-22T20:12:00"
+     ],
+     "MONITOR_MODE": "soft",
+     "N_FOLDS": 10,
+     "SHUFFLE_BUFFER": 0,
+     "TEST_MINUTES": 14851,
+     "TRAIN_MINUTES": 43200,
+     "VAL_MINUTES": 30000
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     0
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "det_off": {
+      "PROBE_GRADIENTS": false
+     },
+     "det_on": {
+      "PROBE_EVERY": 50,
+      "PROBE_GRADIENTS": true
+     }
+    }
+   }
+  },
+  "monitor_v6_ho_a.yaml": {
+   "cells": {
+    "probe__f-4__s0": {
+     "config_hash": "e3cb909ace3b",
+     "run_name": "probe__f-4__s0-4b50c7"
+    },
+    "probe__f-5__s0": {
+     "config_hash": "d2f24e5113ca",
+     "run_name": "probe__f-5__s0-4b50c7"
+    },
+    "probe__f-7__s0": {
+     "config_hash": "d584975c680c",
+     "run_name": "probe__f-7__s0-4b50c7"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "ae2c407e0acd",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "NT-421 held-out cells: the default network, probe on, Binance timed layout, grid A, seed 0, live monitor v6.",
+    "folds": [
+     -5,
+     -4,
+     -7
+    ],
+    "name": "monitor_v6_ho_a",
+    "overrides": {
+     "BATCH_SIZE": 1024,
+     "CAL_MINUTES": 30000,
+     "CSV_PATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv",
+     "EPOCHS": 14,
+     "FOLD_LAYOUT": "timed",
+     "FOLD_STARTS": [
+      "2025-10-27T16:46:00",
+      "2025-11-27T15:19:00",
+      "2025-12-28T13:52:00",
+      "2026-01-28T12:25:00",
+      "2026-02-28T10:58:00",
+      "2026-03-31T09:31:00",
+      "2026-05-01T08:04:00",
+      "2026-06-01T06:37:00",
+      "2026-07-02T05:10:00",
+      "2026-07-22T20:12:00"
+     ],
+     "MONITOR_MODE": "soft",
+     "MONITOR_THRESHOLDS": "configs/monitor_thresholds_v6.yaml",
+     "N_FOLDS": 10,
+     "PROBE_EVERY": 50,
+     "PROBE_GRADIENTS": true,
+     "SHUFFLE_BUFFER": 0,
+     "TEST_MINUTES": 14851,
+     "TRAIN_MINUTES": 43200,
+     "VAL_MINUTES": 30000
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     0
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "probe": {}
+    }
+   }
+  },
+  "monitor_v6_ho_b.yaml": {
+   "cells": {
+    "probe__f-3__s0": {
+     "config_hash": "306de8571161",
+     "run_name": "probe__f-3__s0-025442"
+    },
+    "probe__f-8__s0": {
+     "config_hash": "08875f54b626",
+     "run_name": "probe__f-8__s0-025442"
+    },
+    "probe__f-9__s0": {
+     "config_hash": "5d21080be791",
+     "run_name": "probe__f-9__s0-025442"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "7ee38e971b9c",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "NT-421 held-out cells: the default network, probe on, Binance timed layout, grid B, seed 0, live monitor v6.",
+    "folds": [
+     -9,
+     -3,
+     -8
+    ],
+    "name": "monitor_v6_ho_b",
+    "overrides": {
+     "BATCH_SIZE": 1024,
+     "CAL_MINUTES": 30000,
+     "CSV_PATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv",
+     "EPOCHS": 14,
+     "FOLD_LAYOUT": "timed",
+     "FOLD_STARTS": [
+      "2025-10-17T09:15:00",
+      "2025-11-17T07:48:00",
+      "2025-12-18T06:21:00",
+      "2026-01-18T04:54:00",
+      "2026-02-18T03:27:00",
+      "2026-03-21T02:00:00",
+      "2026-04-21T00:33:00",
+      "2026-05-21T23:06:00",
+      "2026-06-21T21:39:00",
+      "2026-07-22T20:12:00"
+     ],
+     "MONITOR_MODE": "soft",
+     "MONITOR_THRESHOLDS": "configs/monitor_thresholds_v6.yaml",
+     "N_FOLDS": 10,
+     "PROBE_EVERY": 50,
+     "PROBE_GRADIENTS": true,
+     "SHUFFLE_BUFFER": 0,
+     "TEST_MINUTES": 14851,
+     "TRAIN_MINUTES": 43200,
+     "VAL_MINUTES": 30000
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     0
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "probe": {}
+    }
+   }
+  },
+  "monitor_v6_ho_bp.yaml": {
+   "cells": {
+    "probe__f-10__s0": {
+     "config_hash": "ad215ca8855d",
+     "run_name": "probe__f-10__s0-d974a5"
+    },
+    "probe__f-6__s0": {
+     "config_hash": "c209c0c7f741",
+     "run_name": "probe__f-6__s0-d974a5"
+    },
+    "probe__f-7__s0": {
+     "config_hash": "ee136156ea71",
+     "run_name": "probe__f-7__s0-d974a5"
+    },
+    "probe__f-8__s0": {
+     "config_hash": "77fd46c48980",
+     "run_name": "probe__f-8__s0-d974a5"
+    },
+    "probe__f-9__s0": {
+     "config_hash": "564135495058",
+     "run_name": "probe__f-9__s0-d974a5"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "1e4d2b28c50e",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "NT-421 held-out cells: the default network, probe on, Binance timed layout, grid B', seed 0, live monitor v6.",
+    "folds": [
+     -9,
+     -8,
+     -10,
+     -7,
+     -6
+    ],
+    "name": "monitor_v6_ho_bp",
+    "overrides": {
+     "BATCH_SIZE": 1024,
+     "CAL_MINUTES": 30000,
+     "CSV_PATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv",
+     "EPOCHS": 14,
+     "FOLD_LAYOUT": "timed",
+     "FOLD_STARTS": [
+      "2025-11-07T00:17:00",
+      "2025-12-07T22:50:00",
+      "2026-01-07T21:23:00",
+      "2026-02-07T19:56:00",
+      "2026-03-10T18:29:00",
+      "2026-04-10T17:02:00",
+      "2026-05-11T15:35:00",
+      "2026-06-11T14:08:00",
+      "2026-07-12T12:41:00",
+      "2026-07-22T20:12:00"
+     ],
+     "MONITOR_MODE": "soft",
+     "MONITOR_THRESHOLDS": "configs/monitor_thresholds_v6.yaml",
+     "N_FOLDS": 10,
+     "PROBE_EVERY": 50,
+     "PROBE_GRADIENTS": true,
+     "SHUFFLE_BUFFER": 0,
+     "TEST_MINUTES": 14851,
+     "TRAIN_MINUTES": 43200,
+     "VAL_MINUTES": 30000
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     0
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "probe": {}
+    }
+   }
+  },
+  "monitor_v6_ho_h1.yaml": {
+   "cells": {
+    "probe__f-2__s11": {
+     "config_hash": "c6f886e02471",
+     "run_name": "probe__f-2__s11-d9f93a"
+    },
+    "probe__f-3__s11": {
+     "config_hash": "e77a63b9c1f8",
+     "run_name": "probe__f-3__s11-d9f93a"
+    },
+    "probe__f-4__s11": {
+     "config_hash": "390d510998f5",
+     "run_name": "probe__f-4__s11-d9f93a"
+    },
+    "probe__f-5__s11": {
+     "config_hash": "ba6b8daa6422",
+     "run_name": "probe__f-5__s11-d9f93a"
+    },
+    "probe__f-7__s11": {
+     "config_hash": "39bd65d03891",
+     "run_name": "probe__f-7__s11-d9f93a"
+    },
+    "probe__f-8__s11": {
+     "config_hash": "5939291a1b24",
+     "run_name": "probe__f-8__s11-d9f93a"
+    },
+    "probe__f-9__s11": {
+     "config_hash": "ab0397a1adda",
+     "run_name": "probe__f-9__s11-d9f93a"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "df3fa2be968a",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "NT-421 held-out cells: the default network, probe on, Binance timed layout, grid H1, seed 11, live monitor v6.",
+    "folds": [
+     -4,
+     -5,
+     -7,
+     -3,
+     -9,
+     -8,
+     -2
+    ],
+    "name": "monitor_v6_ho_h1",
+    "overrides": {
+     "BATCH_SIZE": 1024,
+     "CAL_MINUTES": 30000,
+     "CSV_PATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv",
+     "EPOCHS": 14,
+     "FOLD_LAYOUT": "timed",
+     "FOLD_STARTS": [
+      "2025-10-22T13:01:00",
+      "2025-11-22T11:34:00",
+      "2025-12-23T10:07:00",
+      "2026-01-23T08:40:00",
+      "2026-02-23T07:13:00",
+      "2026-03-26T05:46:00",
+      "2026-04-26T04:19:00",
+      "2026-05-27T02:52:00",
+      "2026-06-27T01:25:00",
+      "2026-07-22T20:12:00"
+     ],
+     "MONITOR_MODE": "soft",
+     "MONITOR_THRESHOLDS": "configs/monitor_thresholds_v6.yaml",
+     "N_FOLDS": 10,
+     "PROBE_EVERY": 50,
+     "PROBE_GRADIENTS": true,
+     "SHUFFLE_BUFFER": 0,
+     "TEST_MINUTES": 14851,
+     "TRAIN_MINUTES": 43200,
+     "VAL_MINUTES": 30000
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     11
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "probe": {}
+    }
+   }
+  },
+  "monitor_v6_ho_h2.yaml": {
+   "cells": {
+    "probe__f-10__s12": {
+     "config_hash": "d0cfa7cb03c0",
+     "run_name": "probe__f-10__s12-dd1ef4"
+    },
+    "probe__f-6__s12": {
+     "config_hash": "ff240d81d235",
+     "run_name": "probe__f-6__s12-dd1ef4"
+    },
+    "probe__f-7__s12": {
+     "config_hash": "aa0f8e58c7b1",
+     "run_name": "probe__f-7__s12-dd1ef4"
+    },
+    "probe__f-9__s12": {
+     "config_hash": "6664fa7faee8",
+     "run_name": "probe__f-9__s12-dd1ef4"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "8694edad13d9",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "NT-421 held-out cells: the default network, probe on, Binance timed layout, grid H2, seed 12, live monitor v6.",
+    "folds": [
+     -10,
+     -7,
+     -6,
+     -9
+    ],
+    "name": "monitor_v6_ho_h2",
+    "overrides": {
+     "BATCH_SIZE": 1024,
+     "CAL_MINUTES": 30000,
+     "CSV_PATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv",
+     "EPOCHS": 14,
+     "FOLD_LAYOUT": "timed",
+     "FOLD_STARTS": [
+      "2025-11-01T20:32:00",
+      "2025-12-02T19:05:00",
+      "2026-01-02T17:38:00",
+      "2026-02-02T16:11:00",
+      "2026-03-05T14:44:00",
+      "2026-04-05T13:17:00",
+      "2026-05-06T11:50:00",
+      "2026-06-06T10:23:00",
+      "2026-07-07T08:56:00",
+      "2026-07-22T20:12:00"
+     ],
+     "MONITOR_MODE": "soft",
+     "MONITOR_THRESHOLDS": "configs/monitor_thresholds_v6.yaml",
+     "N_FOLDS": 10,
+     "PROBE_EVERY": 50,
+     "PROBE_GRADIENTS": true,
+     "SHUFFLE_BUFFER": 0,
+     "TEST_MINUTES": 14851,
+     "TRAIN_MINUTES": 43200,
+     "VAL_MINUTES": 30000
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     12
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "probe": {}
+    }
+   }
+  },
+  "monitor_v6_pc.yaml": {
+   "cells": {
+    "dir_x0001__f-10__s0": {
+     "config_hash": "a8aa26f27964",
+     "run_name": "dir_x0001__f-10__s0-ac86b2"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "60e199396870",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "NT-421 positive control: LAMBDA_DIR_OUTER x0.001, probe on, 4 epochs, Binance timed layout, window B:-10, seed 0, live monitor v6.",
+    "folds": [
+     -10
+    ],
+    "name": "monitor_v6_pc",
+    "overrides": {
+     "BATCH_SIZE": 1024,
+     "CAL_MINUTES": 30000,
+     "CSV_PATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv",
+     "EPOCHS": 4,
+     "FOLD_LAYOUT": "timed",
+     "FOLD_STARTS": [
+      "2025-10-17T09:15:00",
+      "2025-11-17T07:48:00",
+      "2025-12-18T06:21:00",
+      "2026-01-18T04:54:00",
+      "2026-02-18T03:27:00",
+      "2026-03-21T02:00:00",
+      "2026-04-21T00:33:00",
+      "2026-05-21T23:06:00",
+      "2026-06-21T21:39:00",
+      "2026-07-22T20:12:00"
+     ],
+     "MONITOR_MODE": "soft",
+     "MONITOR_THRESHOLDS": "configs/monitor_thresholds_v6.yaml",
+     "N_FOLDS": 10,
+     "PREFLIGHT": "warn",
+     "PROBE_EVERY": 50,
+     "PROBE_GRADIENTS": true,
+     "SHUFFLE_BUFFER": 0,
+     "TEST_MINUTES": 14851,
+     "TRAIN_MINUTES": 43200,
+     "VAL_MINUTES": 30000
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     0
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "dir_x0001": {
+      "LAMBDA_DIR_OUTER": 0.001
+     }
+    }
+   }
+  },
+  "monitor_v6_stress_a.yaml": {
+   "cells": {
+    "lr5e4__f-10__s0": {
+     "config_hash": "4afb1bd5ace2",
+     "run_name": "lr5e4__f-10__s0-2d1d71"
+    },
+    "lr5e4__f-3__s0": {
+     "config_hash": "e8281bec5d51",
+     "run_name": "lr5e4__f-3__s0-2d1d71"
+    },
+    "lr5e4__f-6__s0": {
+     "config_hash": "409f2cc0ee3e",
+     "run_name": "lr5e4__f-6__s0-2d1d71"
+    },
+    "lr5e4__f-8__s0": {
+     "config_hash": "2dc61ba0b282",
+     "run_name": "lr5e4__f-8__s0-2d1d71"
+    },
+    "pe10__f-10__s0": {
+     "config_hash": "230ade92fd37",
+     "run_name": "pe10__f-10__s0-2d1d71"
+    },
+    "pe10__f-3__s0": {
+     "config_hash": "60bd24eeb25f",
+     "run_name": "pe10__f-3__s0-2d1d71"
+    },
+    "pe10__f-6__s0": {
+     "config_hash": "8751098d732d",
+     "run_name": "pe10__f-6__s0-2d1d71"
+    },
+    "pe10__f-8__s0": {
+     "config_hash": "859daeaaad46",
+     "run_name": "pe10__f-8__s0-2d1d71"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "a6bbf5c47ada",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "NT-421 stress cells: PROBE_EVERY 10 or LR 0.0005, probe on, Binance timed layout, grid A, seed 0, live monitor v6.",
+    "folds": [
+     -6,
+     -10,
+     -3,
+     -8
+    ],
+    "name": "monitor_v6_stress_a",
+    "overrides": {
+     "BATCH_SIZE": 1024,
+     "CAL_MINUTES": 30000,
+     "CSV_PATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv",
+     "EPOCHS": 14,
+     "FOLD_LAYOUT": "timed",
+     "FOLD_STARTS": [
+      "2025-10-27T16:46:00",
+      "2025-11-27T15:19:00",
+      "2025-12-28T13:52:00",
+      "2026-01-28T12:25:00",
+      "2026-02-28T10:58:00",
+      "2026-03-31T09:31:00",
+      "2026-05-01T08:04:00",
+      "2026-06-01T06:37:00",
+      "2026-07-02T05:10:00",
+      "2026-07-22T20:12:00"
+     ],
+     "MONITOR_MODE": "soft",
+     "MONITOR_THRESHOLDS": "configs/monitor_thresholds_v6.yaml",
+     "N_FOLDS": 10,
+     "PROBE_EVERY": 50,
+     "PROBE_GRADIENTS": true,
+     "SHUFFLE_BUFFER": 0,
+     "TEST_MINUTES": 14851,
+     "TRAIN_MINUTES": 43200,
+     "VAL_MINUTES": 30000
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     0
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "lr5e4": {
+      "LR": 0.0005
+     },
+     "pe10": {
+      "PROBE_EVERY": 10
+     }
+    }
+   }
+  },
+  "nt033_frozen_twin.yaml": {
+   "cells": {
+    "default__f-1__s0": {
+     "config_hash": "c5b13ab4a3f3",
+     "run_name": "default__f-1__s0-4f7862"
+    },
+    "default__f-1__s1": {
+     "config_hash": "5d1f64def1e9",
+     "run_name": "default__f-1__s1-4f7862"
+    },
+    "default__f-1__s2": {
+     "config_hash": "1957eabae0ad",
+     "run_name": "default__f-1__s2-4f7862"
+    },
+    "default__f-2__s0": {
+     "config_hash": "8bebff8f8254",
+     "run_name": "default__f-2__s0-4f7862"
+    },
+    "default__f-2__s1": {
+     "config_hash": "c8d67b6da39b",
+     "run_name": "default__f-2__s1-4f7862"
+    },
+    "default__f-2__s2": {
+     "config_hash": "51a02ca2d16d",
+     "run_name": "default__f-2__s2-4f7862"
+    },
+    "default__f-3__s0": {
+     "config_hash": "033bad5e9ba6",
+     "run_name": "default__f-3__s0-4f7862"
+    },
+    "default__f-3__s1": {
+     "config_hash": "53bab239cbd3",
+     "run_name": "default__f-3__s1-4f7862"
+    },
+    "default__f-3__s2": {
+     "config_hash": "cbeaab15a412",
+     "run_name": "default__f-3__s2-4f7862"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "39f6c7e25940",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "The frozen-period twin of the learned network (periods held at the textbook values), reference setup.",
+    "folds": [
+     -3,
+     -2,
+     -1
+    ],
+    "name": "nt033_frozen_twin",
+    "overrides": {
+     "FREEZE_INDICATOR_PERIODS": true
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "search": {
+     "BATCH_SIZE": {
+      "high": 1024,
+      "log": true,
+      "low": 128
+     },
+     "LAMBDA_CRPS": {
+      "high": 3.0,
+      "low": 0.1
+     },
+     "LAMBDA_DIR": {
+      "high": 3.0,
+      "low": 0.1
+     },
+     "LR": {
+      "high": 0.01,
+      "log": true,
+      "low": 0.0001
+     }
+    },
+    "seeds": [
+     0,
+     1,
+     2
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "default": {}
+    }
+   }
+  },
+  "nt033_learned.yaml": {
+   "cells": {
+    "default__f-1__s0": {
+     "config_hash": "a6dc75296158",
+     "run_name": "default__f-1__s0-8f67d9"
+    },
+    "default__f-1__s1": {
+     "config_hash": "19bdea11acb6",
+     "run_name": "default__f-1__s1-8f67d9"
+    },
+    "default__f-1__s2": {
+     "config_hash": "1d6658fe3d93",
+     "run_name": "default__f-1__s2-8f67d9"
+    },
+    "default__f-2__s0": {
+     "config_hash": "920938075ab5",
+     "run_name": "default__f-2__s0-8f67d9"
+    },
+    "default__f-2__s1": {
+     "config_hash": "3af73ab6563b",
+     "run_name": "default__f-2__s1-8f67d9"
+    },
+    "default__f-2__s2": {
+     "config_hash": "4e9399d2e920",
+     "run_name": "default__f-2__s2-8f67d9"
+    },
+    "default__f-3__s0": {
+     "config_hash": "31067f0fc1a3",
+     "run_name": "default__f-3__s0-8f67d9"
+    },
+    "default__f-3__s1": {
+     "config_hash": "76112dcfdc0b",
+     "run_name": "default__f-3__s1-8f67d9"
+    },
+    "default__f-3__s2": {
+     "config_hash": "ddd901a49dcc",
+     "run_name": "default__f-3__s2-8f67d9"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "85ca70ea0786",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "The learned network (periods trained), reference setup, dev folds -3 and -2, test fold -1.",
+    "folds": [
+     -3,
+     -2,
+     -1
+    ],
+    "name": "nt033_learned",
+    "overrides": {},
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "search": {
+     "BATCH_SIZE": {
+      "high": 1024,
+      "log": true,
+      "low": 128
+     },
+     "LAMBDA_CRPS": {
+      "high": 3.0,
+      "low": 0.1
+     },
+     "LAMBDA_DIR": {
+      "high": 3.0,
+      "low": 0.1
+     },
+     "LR": {
+      "high": 0.01,
+      "log": true,
+      "low": 0.0001
+     }
+    },
+    "seeds": [
+     0,
+     1,
+     2
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "default": {}
+    }
+   }
+  },
+  "nt033_ta_bollinger.yaml": {
+   "cells": {
+    "default__f-1__s0": {
+     "config_hash": "a6dc75296158",
+     "run_name": "default__f-1__s0-dbe57c"
+    },
+    "default__f-2__s0": {
+     "config_hash": "920938075ab5",
+     "run_name": "default__f-2__s0-dbe57c"
+    },
+    "default__f-3__s0": {
+     "config_hash": "31067f0fc1a3",
+     "run_name": "default__f-3__s0-dbe57c"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "ta_bollinger",
+     "params": {}
+    },
+    "train": false
+   },
+   "settings_hash": "02e42fc4e542",
+   "spec_hash": "9184922aaa76",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "Classic Bollinger breakout (20 bars, 2 sd), parameters tuned by the same search, reference setup.",
+    "folds": [
+     -3,
+     -2,
+     -1
+    ],
+    "name": "nt033_ta_bollinger",
+    "overrides": {},
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false,
+     "train": false
+    },
+    "schema_version": 1,
+    "search": {
+     "strategy.k": {
+      "high": 3.0,
+      "low": 1.0
+     },
+     "strategy.period": {
+      "high": 120,
+      "low": 5
+     }
+    },
+    "seeds": [
+     0
+    ],
+    "strategy": {
+     "name": "ta_bollinger",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "default": {}
+    }
+   }
+  },
+  "nt033_ta_ma_cross.yaml": {
+   "cells": {
+    "default__f-1__s0": {
+     "config_hash": "a6dc75296158",
+     "run_name": "default__f-1__s0-588dc9"
+    },
+    "default__f-2__s0": {
+     "config_hash": "920938075ab5",
+     "run_name": "default__f-2__s0-588dc9"
+    },
+    "default__f-3__s0": {
+     "config_hash": "31067f0fc1a3",
+     "run_name": "default__f-3__s0-588dc9"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "ta_ma_cross",
+     "params": {}
+    },
+    "train": false
+   },
+   "settings_hash": "7bb579ce5d44",
+   "spec_hash": "2077b63b39a1",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "Classic MA cross (fast/slow SMA), textbook 10/30, parameters tuned by the same search, reference setup.",
+    "folds": [
+     -3,
+     -2,
+     -1
+    ],
+    "name": "nt033_ta_ma_cross",
+    "overrides": {},
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false,
+     "train": false
+    },
+    "schema_version": 1,
+    "search": {
+     "strategy.fast": {
+      "high": 30,
+      "low": 2
+     },
+     "strategy.slow": {
+      "high": 240,
+      "low": 30
+     }
+    },
+    "seeds": [
+     0
+    ],
+    "strategy": {
+     "name": "ta_ma_cross",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "default": {}
+    }
+   }
+  },
+  "nt033_ta_rsi.yaml": {
+   "cells": {
+    "default__f-1__s0": {
+     "config_hash": "a6dc75296158",
+     "run_name": "default__f-1__s0-76e948"
+    },
+    "default__f-2__s0": {
+     "config_hash": "920938075ab5",
+     "run_name": "default__f-2__s0-76e948"
+    },
+    "default__f-3__s0": {
+     "config_hash": "31067f0fc1a3",
+     "run_name": "default__f-3__s0-76e948"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "ta_rsi",
+     "params": {}
+    },
+    "train": false
+   },
+   "settings_hash": "05d00403b7f7",
+   "spec_hash": "e67318f99e49",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "Classic RSI threshold (Wilder RSI period 14, 30/70), parameters tuned by the same search, reference setup.",
+    "folds": [
+     -3,
+     -2,
+     -1
+    ],
+    "name": "nt033_ta_rsi",
+    "overrides": {},
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false,
+     "train": false
+    },
+    "schema_version": 1,
+    "search": {
+     "strategy.lower": {
+      "high": 40.0,
+      "low": 10.0
+     },
+     "strategy.period": {
+      "high": 60,
+      "low": 2
+     },
+     "strategy.upper": {
+      "high": 90.0,
+      "low": 60.0
+     }
+    },
+    "seeds": [
+     0
+    ],
+    "strategy": {
+     "name": "ta_rsi",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "default": {}
+    }
+   }
+  },
+  "nt107_nt395_s2.yaml": {
+   "cells": {
+    "control__f-10__s0": {
+     "config_hash": "907ebc073636",
+     "run_name": "control__f-10__s0-0e7188"
+    },
+    "control__f-2__s0": {
+     "config_hash": "42e204f6a2df",
+     "run_name": "control__f-2__s0-0e7188"
+    },
+    "control__f-3__s0": {
+     "config_hash": "307399647274",
+     "run_name": "control__f-3__s0-0e7188"
+    },
+    "control__f-4__s0": {
+     "config_hash": "7b4c927fc54d",
+     "run_name": "control__f-4__s0-0e7188"
+    },
+    "control__f-5__s0": {
+     "config_hash": "65eb20a49b08",
+     "run_name": "control__f-5__s0-0e7188"
+    },
+    "control__f-6__s0": {
+     "config_hash": "b0c871408307",
+     "run_name": "control__f-6__s0-0e7188"
+    },
+    "control__f-7__s0": {
+     "config_hash": "66bd9db84d1b",
+     "run_name": "control__f-7__s0-0e7188"
+    },
+    "control__f-8__s0": {
+     "config_hash": "9911b6ae0773",
+     "run_name": "control__f-8__s0-0e7188"
+    },
+    "control__f-9__s0": {
+     "config_hash": "cf67d7f125a1",
+     "run_name": "control__f-9__s0-0e7188"
+    },
+    "ratio_floor__f-10__s0": {
+     "config_hash": "0b234a5fac2f",
+     "run_name": "ratio_floor__f-10__s0-0e7188"
+    },
+    "ratio_floor__f-2__s0": {
+     "config_hash": "c1155960bdf7",
+     "run_name": "ratio_floor__f-2__s0-0e7188"
+    },
+    "ratio_floor__f-3__s0": {
+     "config_hash": "d52a2d049b6d",
+     "run_name": "ratio_floor__f-3__s0-0e7188"
+    },
+    "ratio_floor__f-4__s0": {
+     "config_hash": "5a6fe8fb72e0",
+     "run_name": "ratio_floor__f-4__s0-0e7188"
+    },
+    "ratio_floor__f-5__s0": {
+     "config_hash": "916354cb3fc1",
+     "run_name": "ratio_floor__f-5__s0-0e7188"
+    },
+    "ratio_floor__f-6__s0": {
+     "config_hash": "7b77a2e8f085",
+     "run_name": "ratio_floor__f-6__s0-0e7188"
+    },
+    "ratio_floor__f-7__s0": {
+     "config_hash": "b045300e5b59",
+     "run_name": "ratio_floor__f-7__s0-0e7188"
+    },
+    "ratio_floor__f-8__s0": {
+     "config_hash": "27545f5511e1",
+     "run_name": "ratio_floor__f-8__s0-0e7188"
+    },
+    "ratio_floor__f-9__s0": {
+     "config_hash": "d76d23844a44",
+     "run_name": "ratio_floor__f-9__s0-0e7188"
+    },
+    "window_sigma__f-10__s0": {
+     "config_hash": "a65dd2eb3a53",
+     "run_name": "window_sigma__f-10__s0-0e7188"
+    },
+    "window_sigma__f-2__s0": {
+     "config_hash": "a840e42c7131",
+     "run_name": "window_sigma__f-2__s0-0e7188"
+    },
+    "window_sigma__f-3__s0": {
+     "config_hash": "b1233dde1d04",
+     "run_name": "window_sigma__f-3__s0-0e7188"
+    },
+    "window_sigma__f-4__s0": {
+     "config_hash": "9fb66fd84d00",
+     "run_name": "window_sigma__f-4__s0-0e7188"
+    },
+    "window_sigma__f-5__s0": {
+     "config_hash": "d175b47e50b7",
+     "run_name": "window_sigma__f-5__s0-0e7188"
+    },
+    "window_sigma__f-6__s0": {
+     "config_hash": "8707895d874a",
+     "run_name": "window_sigma__f-6__s0-0e7188"
+    },
+    "window_sigma__f-7__s0": {
+     "config_hash": "7c6633a9d5a0",
+     "run_name": "window_sigma__f-7__s0-0e7188"
+    },
+    "window_sigma__f-8__s0": {
+     "config_hash": "a938d8745731",
+     "run_name": "window_sigma__f-8__s0-0e7188"
+    },
+    "window_sigma__f-9__s0": {
+     "config_hash": "ef447a4220e8",
+     "run_name": "window_sigma__f-9__s0-0e7188"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "8d3a8a59a928",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "NT-107 (3) and NT-395, funnel stage 2: control vs WINDOW_NORMALIZER window_sigma vs INDICATOR_RATIO_FLOOR 1e-4 on the D-073 default, Binance set A folds, seed 0.",
+    "folds": [
+     -10,
+     -6,
+     -2,
+     -8,
+     -4,
+     -9,
+     -5,
+     -3,
+     -7
+    ],
+    "name": "nt107_nt395_s2",
+    "overrides": {
+     "BATCH_SIZE": 1024,
+     "CAL_MINUTES": 30000,
+     "CSV_PATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv",
+     "EPOCHS": 14,
+     "FOLD_LAYOUT": "timed",
+     "FOLD_STARTS": [
+      "2025-10-27T16:46:00",
+      "2025-11-27T15:19:00",
+      "2025-12-28T13:52:00",
+      "2026-01-28T12:25:00",
+      "2026-02-28T10:58:00",
+      "2026-03-31T09:31:00",
+      "2026-05-01T08:04:00",
+      "2026-06-01T06:37:00",
+      "2026-07-02T05:10:00",
+      "2026-07-22T20:12:00"
+     ],
+     "N_FOLDS": 10,
+     "SHUFFLE_BUFFER": 0,
+     "TEST_MINUTES": 14851,
+     "TRAIN_MINUTES": 43200,
+     "VAL_MINUTES": 30000
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": true
+    },
+    "schema_version": 1,
+    "seeds": [
+     0
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "control": {},
+     "ratio_floor": {
+      "INDICATOR_RATIO_FLOOR": 0.0001
+     },
+     "window_sigma": {
+      "WINDOW_NORMALIZER": "window_sigma"
+     }
+    }
+   }
+  },
+  "nt408_arm_lr_s2.yaml": {
+   "cells": {
+    "control_lr2p5e4__f-10__s0": {
+     "config_hash": "e8d4e0714390",
+     "run_name": "control_lr2p5e4__f-10__s0-b57d1c"
+    },
+    "control_lr2p5e4__f-2__s0": {
+     "config_hash": "e75ae1d0c093",
+     "run_name": "control_lr2p5e4__f-2__s0-b57d1c"
+    },
+    "control_lr2p5e4__f-4__s0": {
+     "config_hash": "8c1f710263f7",
+     "run_name": "control_lr2p5e4__f-4__s0-b57d1c"
+    },
+    "control_lr2p5e4__f-5__s0": {
+     "config_hash": "4f16fd6b2e8e",
+     "run_name": "control_lr2p5e4__f-5__s0-b57d1c"
+    },
+    "control_lr2p5e4__f-6__s0": {
+     "config_hash": "6bab8dee1cdf",
+     "run_name": "control_lr2p5e4__f-6__s0-b57d1c"
+    },
+    "control_lr2p5e4__f-8__s0": {
+     "config_hash": "26889b892bf9",
+     "run_name": "control_lr2p5e4__f-8__s0-b57d1c"
+    },
+    "control_lr2p5e4__f-9__s0": {
+     "config_hash": "1ee57d046402",
+     "run_name": "control_lr2p5e4__f-9__s0-b57d1c"
+    },
+    "control_lr5e4__f-10__s0": {
+     "config_hash": "b68322bb7090",
+     "run_name": "control_lr5e4__f-10__s0-b57d1c"
+    },
+    "control_lr5e4__f-2__s0": {
+     "config_hash": "2e1b568608e6",
+     "run_name": "control_lr5e4__f-2__s0-b57d1c"
+    },
+    "control_lr5e4__f-4__s0": {
+     "config_hash": "d7f0450d04cb",
+     "run_name": "control_lr5e4__f-4__s0-b57d1c"
+    },
+    "control_lr5e4__f-5__s0": {
+     "config_hash": "2eb13b4660d2",
+     "run_name": "control_lr5e4__f-5__s0-b57d1c"
+    },
+    "control_lr5e4__f-6__s0": {
+     "config_hash": "bccc4fde32a5",
+     "run_name": "control_lr5e4__f-6__s0-b57d1c"
+    },
+    "control_lr5e4__f-8__s0": {
+     "config_hash": "ae56d61bbd83",
+     "run_name": "control_lr5e4__f-8__s0-b57d1c"
+    },
+    "control_lr5e4__f-9__s0": {
+     "config_hash": "8c3ebc7dee51",
+     "run_name": "control_lr5e4__f-9__s0-b57d1c"
+    },
+    "window_sigma_lr2p5e4__f-10__s0": {
+     "config_hash": "32db46e085f1",
+     "run_name": "window_sigma_lr2p5e4__f-10__s0-b57d1c"
+    },
+    "window_sigma_lr2p5e4__f-2__s0": {
+     "config_hash": "f0cd2ab08d5a",
+     "run_name": "window_sigma_lr2p5e4__f-2__s0-b57d1c"
+    },
+    "window_sigma_lr2p5e4__f-4__s0": {
+     "config_hash": "e831af179c3a",
+     "run_name": "window_sigma_lr2p5e4__f-4__s0-b57d1c"
+    },
+    "window_sigma_lr2p5e4__f-5__s0": {
+     "config_hash": "ad5e774c0fae",
+     "run_name": "window_sigma_lr2p5e4__f-5__s0-b57d1c"
+    },
+    "window_sigma_lr2p5e4__f-6__s0": {
+     "config_hash": "0468a393dcbf",
+     "run_name": "window_sigma_lr2p5e4__f-6__s0-b57d1c"
+    },
+    "window_sigma_lr2p5e4__f-8__s0": {
+     "config_hash": "61a734345c68",
+     "run_name": "window_sigma_lr2p5e4__f-8__s0-b57d1c"
+    },
+    "window_sigma_lr2p5e4__f-9__s0": {
+     "config_hash": "0ec615bdaf65",
+     "run_name": "window_sigma_lr2p5e4__f-9__s0-b57d1c"
+    },
+    "window_sigma_lr5e4__f-10__s0": {
+     "config_hash": "47372f036b39",
+     "run_name": "window_sigma_lr5e4__f-10__s0-b57d1c"
+    },
+    "window_sigma_lr5e4__f-2__s0": {
+     "config_hash": "e720ad188903",
+     "run_name": "window_sigma_lr5e4__f-2__s0-b57d1c"
+    },
+    "window_sigma_lr5e4__f-4__s0": {
+     "config_hash": "cdd98ede3dae",
+     "run_name": "window_sigma_lr5e4__f-4__s0-b57d1c"
+    },
+    "window_sigma_lr5e4__f-5__s0": {
+     "config_hash": "9ee8ecf6709d",
+     "run_name": "window_sigma_lr5e4__f-5__s0-b57d1c"
+    },
+    "window_sigma_lr5e4__f-6__s0": {
+     "config_hash": "692d0b99a029",
+     "run_name": "window_sigma_lr5e4__f-6__s0-b57d1c"
+    },
+    "window_sigma_lr5e4__f-8__s0": {
+     "config_hash": "9dcf74c8f4fe",
+     "run_name": "window_sigma_lr5e4__f-8__s0-b57d1c"
+    },
+    "window_sigma_lr5e4__f-9__s0": {
+     "config_hash": "433c770f0968",
+     "run_name": "window_sigma_lr5e4__f-9__s0-b57d1c"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "c57d95686541",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "NT-408, funnel stage 2: control and WINDOW_NORMALIZER window_sigma at LR 5e-4 and 2.5e-4 (INDICATOR_LR_MULT 5), paired with nt107_nt395_s2's LR 1e-3 cells; Binance set A folds, seed 0.",
+    "folds": [
+     -10,
+     -6,
+     -2,
+     -8,
+     -4,
+     -9,
+     -5
+    ],
+    "name": "nt408_arm_lr_s2",
+    "overrides": {
+     "BATCH_SIZE": 1024,
+     "CAL_MINUTES": 30000,
+     "CSV_PATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv",
+     "EPOCHS": 14,
+     "FOLD_LAYOUT": "timed",
+     "FOLD_STARTS": [
+      "2025-10-27T16:46:00",
+      "2025-11-27T15:19:00",
+      "2025-12-28T13:52:00",
+      "2026-01-28T12:25:00",
+      "2026-02-28T10:58:00",
+      "2026-03-31T09:31:00",
+      "2026-05-01T08:04:00",
+      "2026-06-01T06:37:00",
+      "2026-07-02T05:10:00",
+      "2026-07-22T20:12:00"
+     ],
+     "N_FOLDS": 10,
+     "SHUFFLE_BUFFER": 0,
+     "TEST_MINUTES": 14851,
+     "TRAIN_MINUTES": 43200,
+     "VAL_MINUTES": 30000
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": true
+    },
+    "schema_version": 1,
+    "seeds": [
+     0
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "control_lr2p5e4": {
+      "LR": 0.00025
+     },
+     "control_lr5e4": {
+      "LR": 0.0005
+     },
+     "window_sigma_lr2p5e4": {
+      "LR": 0.00025,
+      "WINDOW_NORMALIZER": "window_sigma"
+     },
+     "window_sigma_lr5e4": {
+      "LR": 0.0005,
+      "WINDOW_NORMALIZER": "window_sigma"
+     }
+    }
+   }
+  },
+  "nt417_overfit_s2.yaml": {
+   "cells": {
+    "compact__f-10__s0": {
+     "config_hash": "12c208571845",
+     "run_name": "compact__f-10__s0-538e63"
+    },
+    "compact__f-2__s0": {
+     "config_hash": "d02527679e18",
+     "run_name": "compact__f-2__s0-538e63"
+    },
+    "compact__f-3__s0": {
+     "config_hash": "69d2877939bc",
+     "run_name": "compact__f-3__s0-538e63"
+    },
+    "compact__f-4__s0": {
+     "config_hash": "32bd38ea1bc3",
+     "run_name": "compact__f-4__s0-538e63"
+    },
+    "compact__f-5__s0": {
+     "config_hash": "689cd509659a",
+     "run_name": "compact__f-5__s0-538e63"
+    },
+    "compact__f-6__s0": {
+     "config_hash": "5e0df9b35b89",
+     "run_name": "compact__f-6__s0-538e63"
+    },
+    "compact__f-7__s0": {
+     "config_hash": "ad5f6148c5b4",
+     "run_name": "compact__f-7__s0-538e63"
+    },
+    "compact__f-8__s0": {
+     "config_hash": "371091d038b0",
+     "run_name": "compact__f-8__s0-538e63"
+    },
+    "compact__f-9__s0": {
+     "config_hash": "ef7a97e59196",
+     "run_name": "compact__f-9__s0-538e63"
+    },
+    "control__f-10__s0": {
+     "config_hash": "907ebc073636",
+     "run_name": "control__f-10__s0-538e63"
+    },
+    "control__f-2__s0": {
+     "config_hash": "42e204f6a2df",
+     "run_name": "control__f-2__s0-538e63"
+    },
+    "control__f-3__s0": {
+     "config_hash": "307399647274",
+     "run_name": "control__f-3__s0-538e63"
+    },
+    "control__f-4__s0": {
+     "config_hash": "7b4c927fc54d",
+     "run_name": "control__f-4__s0-538e63"
+    },
+    "control__f-5__s0": {
+     "config_hash": "65eb20a49b08",
+     "run_name": "control__f-5__s0-538e63"
+    },
+    "control__f-6__s0": {
+     "config_hash": "b0c871408307",
+     "run_name": "control__f-6__s0-538e63"
+    },
+    "control__f-7__s0": {
+     "config_hash": "66bd9db84d1b",
+     "run_name": "control__f-7__s0-538e63"
+    },
+    "control__f-8__s0": {
+     "config_hash": "9911b6ae0773",
+     "run_name": "control__f-8__s0-538e63"
+    },
+    "control__f-9__s0": {
+     "config_hash": "cf67d7f125a1",
+     "run_name": "control__f-9__s0-538e63"
+    },
+    "train60__f-10__s0": {
+     "config_hash": "d2d0a2a758e1",
+     "run_name": "train60__f-10__s0-538e63"
+    },
+    "train60__f-2__s0": {
+     "config_hash": "e6174acd057a",
+     "run_name": "train60__f-2__s0-538e63"
+    },
+    "train60__f-3__s0": {
+     "config_hash": "d78e62db8502",
+     "run_name": "train60__f-3__s0-538e63"
+    },
+    "train60__f-4__s0": {
+     "config_hash": "f44adc4eb58e",
+     "run_name": "train60__f-4__s0-538e63"
+    },
+    "train60__f-5__s0": {
+     "config_hash": "bb5c6ed29741",
+     "run_name": "train60__f-5__s0-538e63"
+    },
+    "train60__f-6__s0": {
+     "config_hash": "0d26ed4cafee",
+     "run_name": "train60__f-6__s0-538e63"
+    },
+    "train60__f-7__s0": {
+     "config_hash": "a050d5ce00a6",
+     "run_name": "train60__f-7__s0-538e63"
+    },
+    "train60__f-8__s0": {
+     "config_hash": "819661284df8",
+     "run_name": "train60__f-8__s0-538e63"
+    },
+    "train60__f-9__s0": {
+     "config_hash": "019b153e5b31",
+     "run_name": "train60__f-9__s0-538e63"
+    },
+    "train90__f-10__s0": {
+     "config_hash": "6586c250010a",
+     "run_name": "train90__f-10__s0-538e63"
+    },
+    "train90__f-2__s0": {
+     "config_hash": "ad6dab571caa",
+     "run_name": "train90__f-2__s0-538e63"
+    },
+    "train90__f-3__s0": {
+     "config_hash": "2be17f78a057",
+     "run_name": "train90__f-3__s0-538e63"
+    },
+    "train90__f-4__s0": {
+     "config_hash": "a8aa20543f98",
+     "run_name": "train90__f-4__s0-538e63"
+    },
+    "train90__f-5__s0": {
+     "config_hash": "e76d465016a4",
+     "run_name": "train90__f-5__s0-538e63"
+    },
+    "train90__f-6__s0": {
+     "config_hash": "08ac823db2b6",
+     "run_name": "train90__f-6__s0-538e63"
+    },
+    "train90__f-7__s0": {
+     "config_hash": "6f07ad6230c5",
+     "run_name": "train90__f-7__s0-538e63"
+    },
+    "train90__f-8__s0": {
+     "config_hash": "1dd8ed806e75",
+     "run_name": "train90__f-8__s0-538e63"
+    },
+    "train90__f-9__s0": {
+     "config_hash": "32a89dc57902",
+     "run_name": "train90__f-9__s0-538e63"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "23d041457946",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "NT-417, funnel stage 2: control vs 2x and 3x the training block (train60, train90) vs ATTENTION_MODE none + HEAD_POOL mean (compact) on the D-073 default, Binance set A folds, seed 0.",
+    "folds": [
+     -10,
+     -9,
+     -8,
+     -7,
+     -6,
+     -5,
+     -4,
+     -3,
+     -2
+    ],
+    "name": "nt417_overfit_s2",
+    "overrides": {
+     "BATCH_SIZE": 1024,
+     "CAL_MINUTES": 30000,
+     "CSV_PATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv",
+     "EPOCHS": 14,
+     "FOLD_LAYOUT": "timed",
+     "FOLD_STARTS": [
+      "2025-10-27T16:46:00",
+      "2025-11-27T15:19:00",
+      "2025-12-28T13:52:00",
+      "2026-01-28T12:25:00",
+      "2026-02-28T10:58:00",
+      "2026-03-31T09:31:00",
+      "2026-05-01T08:04:00",
+      "2026-06-01T06:37:00",
+      "2026-07-02T05:10:00",
+      "2026-07-22T20:12:00"
+     ],
+     "N_FOLDS": 10,
+     "SHUFFLE_BUFFER": 0,
+     "TEST_MINUTES": 14851,
+     "TRAIN_MINUTES": 43200,
+     "VAL_MINUTES": 30000
+    },
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": true
+    },
+    "schema_version": 1,
+    "seeds": [
+     0
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "compact": {
+      "ATTENTION_MODE": "none",
+      "HEAD_POOL": "mean"
+     },
+     "control": {},
+     "train60": {
+      "FOLD_STARTS": [
+       "2025-09-27T16:46:00",
+       "2025-10-28T15:19:00",
+       "2025-11-28T13:52:00",
+       "2025-12-29T12:25:00",
+       "2026-01-29T10:58:00",
+       "2026-03-01T09:31:00",
+       "2026-04-01T08:04:00",
+       "2026-05-02T06:37:00",
+       "2026-06-02T05:10:00",
+       "2026-06-22T20:12:00"
+      ],
+      "TRAIN_MINUTES": 86400
+     },
+     "train90": {
+      "FOLD_STARTS": [
+       "2025-08-28T16:46:00",
+       "2025-09-28T15:19:00",
+       "2025-10-29T13:52:00",
+       "2025-11-29T12:25:00",
+       "2025-12-30T10:58:00",
+       "2026-01-30T09:31:00",
+       "2026-03-02T08:04:00",
+       "2026-04-02T06:37:00",
+       "2026-05-03T05:10:00",
+       "2026-05-23T20:12:00"
+      ],
+      "TRAIN_MINUTES": 129600
+     }
+    }
+   }
+  },
+  "reference.yaml": {
+   "cells": {
+    "default__f-1__s0": {
+     "config_hash": "a6dc75296158",
+     "run_name": "default__f-1__s0-253367"
+    },
+    "default__f-1__s1": {
+     "config_hash": "19bdea11acb6",
+     "run_name": "default__f-1__s1-253367"
+    },
+    "default__f-1__s2": {
+     "config_hash": "1d6658fe3d93",
+     "run_name": "default__f-1__s2-253367"
+    },
+    "default__f-2__s0": {
+     "config_hash": "920938075ab5",
+     "run_name": "default__f-2__s0-253367"
+    },
+    "default__f-2__s1": {
+     "config_hash": "3af73ab6563b",
+     "run_name": "default__f-2__s1-253367"
+    },
+    "default__f-2__s2": {
+     "config_hash": "4e9399d2e920",
+     "run_name": "default__f-2__s2-253367"
+    },
+    "default__f-3__s0": {
+     "config_hash": "31067f0fc1a3",
+     "run_name": "default__f-3__s0-253367"
+    },
+    "default__f-3__s1": {
+     "config_hash": "76112dcfdc0b",
+     "run_name": "default__f-3__s1-253367"
+    },
+    "default__f-3__s2": {
+     "config_hash": "ddd901a49dcc",
+     "run_name": "default__f-3__s2-253367"
+    }
+   },
+   "settings": {
+    "backtest": {},
+    "calibrate": true,
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    }
+   },
+   "settings_hash": "ff514fca1d28",
+   "spec_hash": "e6a4c0618f65",
+   "to_dict": {
+    "backtest": {},
+    "base_config": "../default.yaml",
+    "description": "The default model on the reference setup, dev folds -3 and -2 and test fold -1, seeds 0-2.",
+    "folds": [
+     -3,
+     -2,
+     -1
+    ],
+    "name": "reference_default",
+    "overrides": {},
+    "run": {
+     "calibrate": true,
+     "indicator_report": false,
+     "save_artifacts": false
+    },
+    "schema_version": 1,
+    "seeds": [
+     0,
+     1,
+     2
+    ],
+    "strategy": {
+     "name": "calibrated_quantile",
+     "params": {}
+    },
+    "sweep": {
+     "axes": {},
+     "mode": "grid"
+    },
+    "variants": {
+     "default": {}
+    }
+   }
+  }
+ },
+ "source": "D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_315\\src\\neural_trade\\__init__.py"
+}

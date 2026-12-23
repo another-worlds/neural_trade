@@ -307,6 +307,10 @@ def _label_box_hits(fig, ann, xs, ys, panel_w_frac=L._LABEL_FRAC, h=L._LABEL_H):
     return hits
 
 
+#: a monitor.json that records v1's file: since NT-366 a run that recorded no file shows no threshold lines
+V1_RECORD = {"thresholds_file": "configs/monitor_thresholds_v1.yaml", "every_steps": 10}
+
+
 def test_the_clipped_share_label_is_not_crossed_by_the_lines(tmp_path):
     d = tmp_path / "clip"
     d.mkdir()
@@ -318,6 +322,7 @@ def test_the_clipped_share_label_is_not_crossed_by_the_lines(tmp_path):
         rows.append(r)
     _jl(d / "metrics.jsonl", rows)
     (d / "config.yaml").write_text("EPOCHS: 12\nHORIZON_STEPS: [10, 15, 20]\n")
+    (d / "monitor.json").write_text(json.dumps(V1_RECORD))     # the file the lines come from (NT-366: none, no lines)
     fig = L.gradient_figure(RunView(d))
     ann = next(a for a in fig.layout.annotations if a.text and "above 0.25" in a.text)
     tr = [t for t in fig.data if t.name and t.name.startswith("clipped,")]
@@ -333,6 +338,7 @@ def test_the_clipped_share_label_is_not_crossed_by_the_lines(tmp_path):
         rows.append(r)
     _jl(d2 / "metrics.jsonl", rows)
     (d2 / "config.yaml").write_text("EPOCHS: 12\nHORIZON_STEPS: [10, 15, 20]\n")
+    (d2 / "monitor.json").write_text(json.dumps(V1_RECORD))
     fig = L.gradient_figure(RunView(d2))
     ann = next(a for a in fig.layout.annotations if a.text and "above 0.25" in a.text)
     tr = [t for t in fig.data if t.name and t.name.startswith("clipped,")]

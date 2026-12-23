@@ -361,6 +361,18 @@ def load_checked_block(path, blocks: Mapping[str, Any], *, run: Optional[str] = 
     return frame, bars, extra
 
 
+def check_oos_block(frame, arrays, *, run_id: Optional[str] = None, fold_index=None) -> None:
+    """NT-310, before an out-of-sample block is scored: anchor by anchor (last close and realised targets; the
+    stored timestamps when a frame has them) against the block rebuilt from the data (``arrays["test"]``), then the
+    future-information guard. Raises AlignmentError or FutureInformationError (the callers turn them into
+    :class:`ScoringError`)."""
+    from neural_trade.evaluation.frame import check_block_alignment, check_future_information
+
+    check_block_alignment(frame, arrays["test"], run=run_id, df=arrays.get("df"),
+                          what=f"out-of-sample block of FOLD_INDEX {fold_index}")
+    check_future_information(frame, run=run_id)
+
+
 def score_result(result, *, role: str, strategy: Optional[str] = None,
                  strategy_params: Optional[Mapping[str, Any]] = None,
                  backtest_params: Optional[Mapping[str, Any]] = None, run_id: Optional[str] = None,
@@ -373,13 +385,14 @@ def score_result(result, *, role: str, strategy: Optional[str] = None,
     when the caller has it. With ``out_dir`` the report is written there (files that must not exist)
     and, unless ``save_predictions_npz`` is False, the out-of-sample and calibration predictions with
     their bars (:func:`save_predictions`: ``predictions_oos.npz``, ``predictions_cal.npz``).
+
+    The TrainResult gives the two blocks' PredictionFrames and the training sections of the report (the
+    variance-context record, training health, the DIRECTION_SKIP share, the applied periods, the ``train/``
+    facts); everything else is :func:`score_frames`, which a seed ensemble (experiments.ensemble, NT-315) scores
+    through too.
     """
     from neural_trade.data.processor import split_arrays
-    from neural_trade.evaluation.baselines import BaselineSet, attach_reference_context
-    from neural_trade.evaluation.frame import (AlignmentError, FutureInformationError, PredictionFrame,
-                                              check_block_alignment, check_future_information)
-    from neural_trade.evaluation.report import evaluate
-    from neural_trade.strategy import Bars, Strategies
+    from neural_trade.evaluation.frame import AlignmentError, FutureInformationError, PredictionFrame
 
     if role not in ROLES:
         raise ValueError(f"role must be one of {ROLES}, got {role!r}")
@@ -395,20 +408,41 @@ def score_result(result, *, role: str, strategy: Optional[str] = None,
             f"{_err.get('type', 'Error')}: {_err.get('message', '?')}")
     cfg = result.config
     arrays = arrays if arrays is not None else split_arrays(cfg)
-    test_block, train = arrays["test"], arrays["train"]
     try:
-        frame = PredictionFrame.from_result(result, "test", X_raw=test_block["X"])
-        # NT-310: anchor by anchor (last close and realised targets; the stored timestamps when a frame has
-        # them), then the future-information guard
-        check_block_alignment(frame, test_block, run=run_id, df=arrays.get("df"),
-                              what=f"out-of-sample block of FOLD_INDEX {cfg.FOLD_INDEX}")
-        check_future_information(frame, run=run_id)
+        frame = PredictionFrame.from_result(result, "test", X_raw=arrays["test"]["X"])
+        check_oos_block(frame, arrays, run_id=run_id, fold_index=cfg.FOLD_INDEX)
     except (AlignmentError, FutureInformationError) as exc:
         raise ScoringError(str(exc)) from exc
     if getattr(result, "predictions_cal", None) is None:
         raise ScoringError("the run has no calibration-block predictions: the strategy's knobs are fitted on the "
                            "calibration block only (train with fit_calibration=True)")
     cal = PredictionFrame.from_result(result, "cal")
+    return score_frames(frame, cal, cfg, arrays, role=role, strategy=strategy, strategy_params=strategy_params,
+                        backtest_params=backtest_params, run_id=run_id, out_dir=out_dir, meta=meta,
+                        save_predictions_npz=save_predictions_npz, result=result,
+                        annotate=lambda report: _training_sections(report, result, cfg, arrays, out_dir))
+
+
+def score_frames(frame, cal, cfg, arrays, *, role: str, strategy: Optional[str] = None,
+                 strategy_params: Optional[Mapping[str, Any]] = None,
+                 backtest_params: Optional[Mapping[str, Any]] = None, run_id: Optional[str] = None,
+                 out_dir=None, meta: Optional[Mapping[str, Any]] = None, save_predictions_npz: bool = True,
+                 result=None, annotate=None) -> Scored:
+    """Score one out-of-sample block from its two PredictionFrames (``frame``: the fold's test block, already
+    checked by :func:`check_oos_block`; ``cal``: its calibration block) and the fold's ``arrays``
+    (``data.processor.split_arrays(cfg)``): the baselines fitted on the train block, the backtest with its knobs
+    fitted on ``cal``, the report, the scores and, with ``out_dir``, the written files (as :func:`score_result`).
+
+    ``annotate(report)``, when given, adds the caller's own report sections after the report's meta is set and
+    before the scores are read; ``result`` (a TrainResult) adds its ``train/`` facts to the scores. A seed
+    ensemble (NT-315) passes neither."""
+    from neural_trade.evaluation.baselines import BaselineSet, attach_reference_context
+    from neural_trade.evaluation.report import evaluate
+    from neural_trade.strategy import Bars, Strategies
+
+    if role not in ROLES:
+        raise ValueError(f"role must be one of {ROLES}, got {role!r}")
+    test_block, train = arrays["test"], arrays["train"]
     steps = tuple(int(s) for s in cfg.HORIZON_STEPS)
     baselines = BaselineSet.fit(train["X"], train["y"], train["last_close"], float(cfg.DIR_DEADBAND_BPS),
                                 horizon_steps=steps).fit_references(arrays, steps)    # rv_gauss and har: cal block (NT-309)
@@ -430,6 +464,23 @@ def score_result(result, *, role: str, strategy: Optional[str] = None,
     report = evaluate(frame, cfg, baselines=baselines, cal_frame=cal, run_id=run_id, backtest=bt)
     report.meta.update({"role": role, "ranks": role == "dev", "block": "out-of-sample (the fold's test block)",
                         **dict(meta or {})})
+    if annotate is not None:
+        annotate(report)
+    scores = leaderboard_scores(report, res, result)
+    scored = Scored(role, report, res, strat, scores)
+    if out_dir is not None:
+        out = Path(out_dir)
+        scored.paths["json"] = _write_new(out / f"eval_report_{role}.json", report.to_json())
+        scored.paths["md"] = _write_new(out / f"eval_report_{role}.md", report.to_markdown() + engine_markdown(report, bt))
+        if save_predictions_npz:
+            scored.paths.update(save_predictions(out, frame, cal, arrays, bar_minutes=bar_minutes))
+    return scored
+
+
+def _training_sections(report, result, cfg, arrays, out_dir) -> None:
+    """The report sections only a TrainResult has (score_result's ``annotate``): the variance-context record
+    (NT-306) and, with ``out_dir``, the training health with the monitor's alarms, the DIRECTION_SKIP share and the
+    applied periods (best-effort, as before NT-315 moved them here unchanged)."""
     _norm = getattr(result, "normalizer", None)
     if getattr(_norm, "context_mean", None) is not None:
         # NT-306: the variance-context standardisation and the missing-history counts per block
@@ -481,15 +532,6 @@ def score_result(result, *, role: str, strategy: Optional[str] = None,
                 report.health["applied_periods"] = applied_period_stats(result.model, x_scaled)
         except Exception:
             logger.exception("could not compute the applied-period report")
-    scores = leaderboard_scores(report, res, result)
-    scored = Scored(role, report, res, strat, scores)
-    if out_dir is not None:
-        out = Path(out_dir)
-        scored.paths["json"] = _write_new(out / f"eval_report_{role}.json", report.to_json())
-        scored.paths["md"] = _write_new(out / f"eval_report_{role}.md", report.to_markdown() + engine_markdown(report, bt))
-        if save_predictions_npz:
-            scored.paths.update(save_predictions(out, frame, cal, arrays, bar_minutes=bar_minutes))
-    return scored
 
 
 def strategy_only_scores(backtest_result) -> Dict[str, Optional[float]]:

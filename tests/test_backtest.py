@@ -112,6 +112,122 @@ def test_close_only_tp_sl_ignores_wicks():
     assert res.trades[0].exit_reason == "EOW"
 
 
+# ------------------------------------------------------------------ NT-129: the short side, by hand
+def _short_bar2(o2, h2, lo2, cfg=PRICED):
+    """A SHORT decided at bar 0 with offset levels tp -5, sl +2, filled at bar 1's open 100 (levels 95 and 102);
+    bar 2 is the tested bar. Bars 3-4 are flat at 100."""
+    o = np.array([100.0, 100.0, o2, 100.0, 100.0])
+    bars = Bars(o, np.array([100.0, 100.0, h2, 100.0, 100.0]), np.array([100.0, 100.0, lo2, 100.0, 100.0]), o)
+    order = Order("SHORT", 1.0, tp=-5.0, sl=2.0, tp_is_offset=True, max_hold=10)
+    (tr,) = run_backtest(_signals(5), bars, Scripted(orders={0: order}), cfg).trades
+    return tr
+
+
+def test_a_short_stop_inside_the_bar_exits_at_the_level_with_adverse_fills():
+    # bar 2 opens 101 (between the levels) and its high 102.5 reaches the stop at 100 + 2 = 102.
+    tr = _short_bar2(101.0, 102.5, 100.5)
+    assert (tr.side, tr.tp, tr.sl) == ("SHORT", 95.0, 102.0)          # offsets from the fill: 100 - 5, 100 + 2
+    assert (tr.exit_reason, tr.exit_bar) == ("SL", 2)
+    # a short sells at the mid less spread + slippage (3 bps) and buys back at the mid plus them
+    assert tr.entry_price == pytest.approx(100.0 * (1 - 3e-4), rel=1e-12)
+    assert tr.exit_price == pytest.approx(102.0 * (1 + 3e-4), rel=1e-12)
+    # qty 10000 / 100 = 100; gross -1 x 100 x (102 - 100) = -200; costs 13 bps on 10000 and on 100 x 102 = 10200
+    assert tr.gross_pnl == pytest.approx(-200.0, rel=1e-12)
+    assert tr.costs == pytest.approx(13.0 + 13.26, rel=1e-12)
+    assert tr.net_pnl == pytest.approx(-226.26, rel=1e-12)
+
+
+def test_a_short_take_profit_inside_the_bar_exits_at_the_level():
+    # bar 2 opens 99 and its low 94.5 reaches the target 95: exit at 95, gross 100 x 5 = 500
+    tr = _short_bar2(99.0, 99.5, 94.5)
+    assert (tr.exit_reason, tr.exit_bar) == ("TP", 2)
+    assert tr.exit_price == pytest.approx(95.0 * (1 + 3e-4), rel=1e-12)
+    assert tr.gross_pnl == pytest.approx(500.0, rel=1e-12)
+    assert tr.costs == pytest.approx(13.0 + 100 * 95.0 * 13e-4, rel=1e-12)          # 13 + 12.35
+
+
+def test_a_short_gap_through_the_stop_fills_at_the_open_not_at_the_stop():
+    # bar 2 opens 104, above the stop 102 (NT-150: the open is the bar's first price): exit at 104, worse than 102
+    tr = _short_bar2(104.0, 104.5, 103.5)
+    assert (tr.exit_reason, tr.exit_bar) == ("SL", 2)
+    assert tr.exit_price == pytest.approx(104.0 * (1 + 3e-4), rel=1e-12)
+    assert tr.gross_pnl == pytest.approx(-400.0, rel=1e-12)
+    assert tr.costs == pytest.approx(13.0 + 100 * 104.0 * 13e-4, rel=1e-12)         # 13 + 13.52
+
+
+def test_a_short_gap_through_the_take_profit_fills_at_the_open_better_than_the_level():
+    # bar 2 opens 93, below the target 95, and then its high 103 touches the stop: the open decides, TP at 93
+    for tiebreak in ("sl_first", "tp_first"):
+        tr = _short_bar2(93.0, 103.0, 92.0, replace(PRICED, same_bar_tiebreak=tiebreak))
+        assert (tr.exit_reason, tr.exit_price) == ("TP", pytest.approx(93.0 * (1 + 3e-4), rel=1e-12))
+        assert tr.gross_pnl == pytest.approx(700.0, rel=1e-12)
+
+
+def test_a_short_bar_that_opens_exactly_at_a_level_exits_there_whatever_the_tiebreak():
+    # opens exactly at the stop 102 and its low 94 reaches the target too: the open is the bar's first price and
+    # is at the stop (>=), so SL at 102 even when the tiebreak favours the target
+    tr = _short_bar2(102.0, 103.0, 94.0, replace(PRICED, same_bar_tiebreak="tp_first"))
+    assert (tr.exit_reason, tr.exit_price) == ("SL", pytest.approx(102.0 * (1 + 3e-4), rel=1e-12))
+    # opens exactly at the target 95 and its high 103 reaches the stop: TP at 95 even when the stop goes first
+    tr = _short_bar2(95.0, 103.0, 94.0, replace(PRICED, same_bar_tiebreak="sl_first"))
+    assert (tr.exit_reason, tr.exit_price) == ("TP", pytest.approx(95.0 * (1 + 3e-4), rel=1e-12))
+
+
+@pytest.mark.parametrize("tiebreak, reason, level", [("sl_first", "SL", 102.0), ("tp_first", "TP", 95.0)])
+def test_a_short_bar_that_touches_both_levels_follows_the_tiebreak(tiebreak, reason, level):
+    tr = _short_bar2(100.0, 103.0, 94.0, replace(PRICED, same_bar_tiebreak=tiebreak))
+    assert (tr.exit_reason, tr.exit_price) == (reason, pytest.approx(level * (1 + 3e-4), rel=1e-12))
+    assert tr.gross_pnl == pytest.approx(-100.0 * (level - 100.0), rel=1e-12)
+
+
+@dataclass
+class _Oracle(Strategy):
+    """Reads the bars it will trade (a test helper, deliberately look-ahead): from close-only bars a position
+    decided at t fills at open t + 1 = close t and, held ``hold`` bars, exits at close t + hold, so the side
+    of the sign of close[t + hold] - close[t] wins every trade; ``sign`` = -1 takes the losing side."""
+
+    name: ClassVar[str] = "oracle"
+    close: Optional[np.ndarray] = None
+    hold: int = 5
+    sign: int = 1
+
+    def decide(self, s, t):
+        if t + self.hold >= len(self.close):
+            return None
+        up = self.close[t + self.hold] > self.close[t]
+        return Order("LONG" if up == (self.sign > 0) else "SHORT", max_hold=self.hold)
+
+
+def test_the_null_percentile_is_high_for_a_better_strategy_and_low_for_a_worse_one():
+    from neural_trade.strategy.backtest import random_same_frequency
+
+    f, bars = _frame(300, seed=2)
+    s = SignalFrame.build(f, 1.0)
+    pct = {}
+    for sign in (1, -1):
+        res = run_backtest(s, bars, _Oracle(close=bars.close, sign=sign))
+        assert res.summary["n_trades"] > 40
+        null = random_same_frequency(s, bars, res, seeds=10)
+        pct[sign] = (null["percentile_total_return"], null["percentile_sharpe_net"], null["percentile_gross_return"])
+    # every trade of the oracle wins and every trade of its mirror loses; the random entries at the same rate
+    # win about half: the oracle beats all 10 seeds (percentile = the share strictly below it = 100), the mirror
+    # none (0)
+    assert pct[1] == (100.0, 100.0, 100.0)
+    assert pct[-1] == (0.0, 0.0, 0.0)
+
+
+def test_the_null_percentile_counts_only_seeds_strictly_below():
+    from neural_trade.strategy.backtest import random_same_frequency
+
+    # a constant price: the strategy and every random seed return exactly 0, so no seed is strictly below it
+    bars = Bars.from_close(np.full(60, 100.0))
+    s = _signals(60)
+    res = run_backtest(s, bars, Scripted(orders={5: Order("LONG", max_hold=5), 20: Order("SHORT", max_hold=5)}))
+    null = random_same_frequency(s, bars, res, seeds=5)
+    assert (null["percentile_total_return"], null["percentile_sharpe_net"], null["percentile_gross_return"]) == (
+        0.0, 0.0, 0.0)
+
+
 def test_end_of_window_marks_open_position_and_buy_and_hold():
     f, bars = _frame(200)
     res = run_backtest(SignalFrame.build(f, 1.0), bars, build_strategy("buy_and_hold"), PRICED)
@@ -195,6 +311,80 @@ def test_a_causal_strategy_with_levels_passes_the_default_probes():
 
     f, bars = _frame(500, seed=4)
     assert_no_lookahead(f, bars, Causal, var_scale=1.0)
+
+
+def _sparse_peek(where, peek_at=(5, 9)):
+    """QA's case of NT-123 (NT-170): an order at every flat bar, held 20 bars, so the exit requests outnumber
+    the orders about 20 to 1; only the ``peek_at``-th orders (counted from 1) read bar t + 1, in their TP level
+    (``where`` = "tp") or in their ``info`` (``where`` = "info", metadata the engine never reads)."""
+    @dataclass
+    class SparsePeek(Strategy):
+        name: ClassVar[str] = f"sparse_peek_{where}"
+
+        def __post_init__(self):
+            self.n_orders = 0
+
+        def decide(self, s, t):
+            if t + 1 >= len(s):
+                return None
+            self.n_orders += 1
+            peek = self.n_orders in peek_at
+            tp = float(s.close[t + 1] if peek and where == "tp" else s.close[t]) + 1000.0
+            info = {"next": float(s.close[t + 1])} if peek and where == "info" else {"next": None}
+            return Order("LONG", tp=tp, max_hold=20, info=info)
+
+        def exit_signal(self, s, t, side, held, entry_price, order):
+            return None
+
+    return SparsePeek
+
+
+@pytest.mark.parametrize("where", ["tp", "info"])
+def test_default_probes_catch_a_peek_confined_to_a_few_orders(where):
+    f, bars = _frame(500, seed=4)
+    base = run_backtest(SignalFrame.build(f, 1.0), bars, _sparse_peek(where)())
+    exits = sum(r["kind"] == "exit" for r in base._trace)
+    assert len(base.decisions) >= 20 and exits > 10 * len(base.decisions)    # the orders are the sparse kind
+    with pytest.raises(AssertionError, match="look-ahead: exit requests or order levels"):
+        assert_no_lookahead(f, bars, _sparse_peek(where), var_scale=1.0)
+
+
+def test_the_default_probes_hold_every_order_bar_and_a_spread_of_the_other_asked_bars():
+    from neural_trade.strategy.backtest import _default_probes
+
+    f, bars = _frame(500, seed=4)
+    base = run_backtest(SignalFrame.build(f, 1.0), bars, _sparse_peek("tp", peek_at=())())
+    probes = _default_probes(base, 500, 24)
+    orders = {d["bar"] for d in base.decisions if d["bar"] < 499}
+    assert orders <= set(probes)
+    assert len(set(probes) - orders) >= 24          # the 24 spread picks among the exit requests, plus the grid
+
+
+@pytest.mark.parametrize("field", ["tp", "sl", "size", "info"])
+def test_a_nan_in_an_order_is_not_a_false_look_ahead(field):
+    """A NaN level, size or info value made afresh at every call compares unequal under dict ``==`` (NaN != NaN
+    unless it is the same object); the guard compares NaN as equal to NaN (NT-170)."""
+    @dataclass
+    class NanOrders(Strategy):
+        name: ClassVar[str] = f"nan_{field}"
+
+        def decide(self, s, t):
+            if t % 9:
+                return None
+            nan = float(s.close[t]) * float("nan")          # a new NaN object at every call
+            kw = {"tp": {"tp": nan}, "sl": {"sl": nan}, "size": {"size_frac": nan},
+                  "info": {"info": {"x": nan}}}[field]
+            return Order("LONG", **{"size_frac": 1.0, "max_hold": 5, **kw})
+
+    f, bars = _frame(300, seed=5)
+    assert_no_lookahead(f, bars, NanOrders, var_scale=1.0)
+
+
+def test_the_trace_records_each_orders_info():
+    f, bars = _frame(300, seed=6)
+    res = run_backtest(SignalFrame.build(f, 1.0), bars, build_strategy("liberal"))
+    orders = [r for r in res._trace if r["kind"] == "order"]
+    assert orders and all(set(r["info"]) == {"tp1_offset", "tier"} for r in orders)
 
 
 def test_trace_leaves_public_results_alone():

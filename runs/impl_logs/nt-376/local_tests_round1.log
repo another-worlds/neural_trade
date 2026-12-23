@@ -1,0 +1,36 @@
+1c53adb38c6efa4ae344b8634c0f12c0ffbf6364
+ M tests/test_probe_values_nt340.py
+ M tests/test_served_epoch.py
+ M tests/test_trunk_input_norm.py
+?? tests/_nt376_proof_model_variants.py
+?? tests/_nt376_proof_served_epoch.py
+?? tests/_nt376_seeder.py
+?? tests/test_mask_counts_nt379.py
+--- NT-339 alone, fresh process (seeded test)
+1 passed, 2 warnings in 93.39s (0:01:33)
+--- NT-379, NT-346, NT-317 (new tests), -n 2
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+tests/test_mask_counts_nt379.py: 10 warnings
+tests/test_trunk_input_norm.py: 118 warnings
+tests/test_probe_values_nt340.py: 10 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\random.py:370: DeprecationWarning: non-integer arguments to randrange() have been deprecated since Python 3.10 and will be removed in a subsequent version
+    return self.randrange(a, b+1)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 5 durations =============================
+325.05s call     tests/test_probe_values_nt340.py::test_probe_values_equal_the_old_per_group_probe_within_float32_rounding
+244.79s call     tests/test_mask_counts_nt379.py::test_mask_counters_count_every_guard_site_of_two_injected_terms_exactly
+6.24s call     tests/test_trunk_input_norm.py::test_screen_statistics_never_read_validation_calibration_or_test_bars
+0.01s setup    tests/test_trunk_input_norm.py::test_screen_statistics_never_read_validation_calibration_or_test_bars
+
+(1 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ===========================
+FAILED tests/test_trunk_input_norm.py::test_screen_statistics_never_read_validation_calibration_or_test_bars
+1 failed, 2 passed, 141 warnings in 354.95s (0:05:54)

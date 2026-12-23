@@ -421,7 +421,7 @@ def run_backtest(signals: SignalFrame, bars: Bars, strategy: Strategy,
                                   "reason": pending_entry.reason})
                 o_ = pending_entry
                 trace.append({"bar": t, "kind": "order", "tp": o_.tp, "sl": o_.sl, "tp_is_offset": o_.tp_is_offset,
-                              "max_hold": o_.max_hold})
+                              "max_hold": o_.max_hold, "info": dict(o_.info)})
         if t == last and pos is not None and mark_end:
             close_position(t, c, "EOW")
         if pos is not None:
@@ -813,14 +813,40 @@ def _perturb_after(frame: PredictionFrame, bars: Bars, t: int, rng) -> tuple:
 
 def _default_probes(base: BacktestResult, n: int, count: int) -> List[int]:
     """Probe bars for the self-test. A one-bar peek at bar t' reads a bar that differs only when the
-    probe is t' itself, so the probes are spread over the bars where the strategy was actually asked
-    something (decisions, exit requests, evaluated targets) plus a uniform grid."""
-    asked = sorted({int(d["bar"]) for d in base.decisions} | {int(r["bar"]) for r in base._trace}
-                   | {int(d["bar"]) for d in base.targets})
+    probe is t' itself, so the probes are every bar where an order was placed (``decisions``: each entry
+    order, or each exposure fill's decision bar; a peek confined to a few orders among many exit requests is
+    caught at its own bar, NT-170), up to ``count`` bars spread over the other bars where the strategy was
+    asked something (exit requests, evaluated targets), and a uniform grid of 4. The last bar is never a
+    probe (nothing after it can change)."""
+    orders = {int(d["bar"]) for d in base.decisions}
+    asked = sorted(({int(r["bar"]) for r in base._trace} | {int(d["bar"]) for d in base.targets}) - orders)
     asked = [t for t in asked if t < n - 1]
     picks = [asked[int(i)] for i in np.linspace(0, len(asked) - 1, min(count, len(asked)))] if asked else []
     grid = [int(i) for i in np.linspace(n // 8, n - 2, 4)] if n > 8 else []
-    return sorted(set(picks) | set(grid))
+    return sorted({t for t in orders if t < n - 1} | set(picks) | set(grid))
+
+
+def _same(a, b) -> bool:
+    """Equality of two traced values with NaN equal to NaN (NT-170): a NaN level, size or info value made afresh
+    on each run is a new float object, and dict ``==`` calls two distinct NaN objects different. Recurses
+    through dicts, lists and tuples; numpy arrays compare element-wise."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(_same(a[k], b[k]) for k in a)
+    if isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
+        return len(a) == len(b) and all(_same(x, y) for x, y in zip(a, b))
+    if isinstance(a, np.ndarray) or isinstance(b, np.ndarray):
+        a, b = np.asarray(a), np.asarray(b)
+        try:
+            return bool(np.array_equal(a, b, equal_nan=True))
+        except TypeError:                   # non-numeric arrays have no NaN
+            return bool(np.array_equal(a, b))
+    if isinstance(a, (float, np.floating)) and isinstance(b, (float, np.floating)) and a != a and b != b:
+        return True
+    return bool(a == b)
+
+
+def _upto(records: List[Dict[str, Any]], t: int, key: str = "bar") -> List[Dict[str, Any]]:
+    return [r for r in records if r[key] <= t]
 
 
 def assert_no_lookahead(frame: PredictionFrame, bars: Bars, make_strategy: Callable[[], Strategy], *,
@@ -831,16 +857,21 @@ def assert_no_lookahead(frame: PredictionFrame, bars: Bars, make_strategy: Calla
 
     * the ``decisions`` (bar, side, size, reason) with bar <= t;
     * the trace of the engine's questions to the strategy at bars <= t: every ``exit_signal`` answer,
-      and each order's ``tp``, ``sl``, ``tp_is_offset`` and ``max_hold`` (the ``decisions`` dicts carry
-      none of these);
+      and each order's ``tp``, ``sl``, ``tp_is_offset``, ``max_hold`` and ``info`` (the ``decisions`` dicts
+      carry none of these; ``info`` is compared although the engine never reads it, because a strategy's
+      ``exit_signal`` may, and a peek there is a peek in what the trades frame reports);
     * the equity up to the mark at bar t's close.
+
+    Decisions, trace and targets are compared with NaN equal to NaN (``_same``), so a NaN level or size is
+    not a false alarm (NT-170).
 
     Exposure strategies: their fills up to bar t (``decisions`` with ``fill_bar`` <= t) and every
     target evaluated at a decision bar <= t (``targets``) must be unchanged; ``SignalFrame.build``
     rebuilds the EWMA sigma from the perturbed closes.
 
-    Without ``probes``, up to ``n_probes`` bars are taken from those the base run asked the strategy
-    about, plus a grid of 4 (see ``_default_probes``); a one-bar peek is caught only at its own bar."""
+    Without ``probes``, the probes are every bar where an order was placed, up to ``n_probes`` more of the
+    bars the base run asked the strategy about, and a grid of 4 (see ``_default_probes``); a one-bar peek is
+    caught only at its own bar, so a peek in an exit request between the spread picks can still be missed."""
     cfg = config or BacktestConfig()
     rng = np.random.default_rng(seed)
     n = len(frame)
@@ -850,14 +881,12 @@ def assert_no_lookahead(frame: PredictionFrame, bars: Bars, make_strategy: Calla
         f2, b2 = _perturb_after(frame, bars, t, rng)
         other = run_backtest(SignalFrame.build(f2, var_scale), b2, make_strategy(), cfg)
         at = "fill_bar" if base.mode == "exposure" else "bar"   # an exposure record carries its fill (open t + 1)
-        before = [d for d in base.decisions if d[at] <= t]
-        after = [d for d in other.decisions if d[at] <= t]
-        if before != after:
+        if not _same(_upto(base.decisions, t, at), _upto(other.decisions, t, at)):
             raise AssertionError(f"look-ahead: decisions up to bar {t} changed when data after {t} changed")
-        if [r for r in base._trace if r["bar"] <= t] != [r for r in other._trace if r["bar"] <= t]:
+        if not _same(_upto(base._trace, t), _upto(other._trace, t)):
             raise AssertionError(f"look-ahead: exit requests or order levels up to bar {t} changed when data "
                                  f"after {t} changed")
-        if [d for d in base.targets if d["bar"] <= t] != [d for d in other.targets if d["bar"] <= t]:
+        if not _same(_upto(base.targets, t), _upto(other.targets, t)):
             raise AssertionError(f"look-ahead: targets up to bar {t} changed when data after {t} changed")
         # equity[t + 1] is the mark at bar t's close
         if not np.allclose(base.equity[: t + 2], other.equity[: t + 2], rtol=0, atol=1e-9):

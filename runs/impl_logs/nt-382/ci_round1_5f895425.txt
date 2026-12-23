@@ -1,0 +1,19 @@
+run 51194840404 branch nt-382 head 5f89542564: failure
+  cli-smoke: success (2.6 min)
+  lint: success (0.2 min)
+  unit (shard 4): failure (17.8 min)
+    [failure] tests.test_live_panel_nt342::test_the_clipped_share_label_is_not_crossed_by_the_lines | tests.test_live_panel_nt342::test_the_clipped_share_label_is_not_crossed_by_the_lines - StopIteration
+    [failure]  | Process completed with exit code 1.
+  unit (shard 2): success (7.3 min)
+  unit (shard 5): failure (16.0 min)
+    [failure] tests.test_preflight_run::test_every_config_field_read_during_fit_has_a_row_in_preflight_json | tests.test_preflight_run::test_every_config_field_read_during_fit_has_a_row_in_preflight_json - AssertionError: assert ['CALLBACKS'] == [] Left contains one more item: 'CALLBACKS' Full diff: - [] + [ + 'CALLBACKS', + ]
+    [failure] tests.test_monitor_skip_nt391::test_finite_shares_and_a_non_finite_term_are_unchanged[value_share_low] | tests.test_monitor_skip_nt391::test_finite_shares_and_a_non_finite_term_are_unchanged[value_share_low] - TypeError: 'NoneType' object is not subscriptable
+    [failure]  | Process completed with exit code 1.
+  unit (shard 3): success (12.9 min)
+  unit (shard 1): failure (6.6 min)
+    [failure] tests.test_monitor_grace_nt382::test_nt370s_reference_alarms_were_all_in_the_patience_epochs | tests.test_monitor_grace_nt382::test_nt370s_reference_alarms_were_all_in_the_patience_epochs - AssertionError: assert 8 == 6 + where 8 = len([PosixPath('/home/runner/work/neural_trade/neural_trade/runs/scenarios/monitor_oos_v1_ref_s11/20261204T072716Z-b8da0d3...l_trade/runs/scenarios/monitor_oos_v1_ref_s12/20261204T085942Z-ff914f88-dirty-8071d872-default__f-4__s12-7fde53'), ...])
+    [failure] tests.test_monitor_grace_nt382::test_v1_to_v6_replay_as_before_on_a_sample_of_cells | tests.test_monitor_grace_nt382::test_v1_to_v6_replay_as_before_on_a_sample_of_cells - AssertionError: assert 2 == 3 + where 2 = len([PosixPath('/home/runner/work/neural_trade/neural_trade/runs/scenarios/funnel_night_v1_confirm/20261201T200823Z-006d0d...ral_trade/neural_trade/runs/scenarios/monitor_v2_noprobe/20261203T153645Z-31e4106a-f4bc6c8b-noprobe__f-10__s0-97af37')]) + and 3 = le
+    [failure]  | Process completed with exit code 1.
+  coverage: skipped (-0.0 min)
+
+exit=1
