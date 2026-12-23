@@ -22,6 +22,7 @@ worth another test (NT-450, 451, 452, 454, 455, 457). Every result here is explo
 | [tail_reversal_s1](../tail_reversal_s1/REPORT.md) | buying after the largest 4-hour falls | +124 bps a trade on 94 trades, zero not excluded at the worst prices, +0.3 bps on the Binance year (7 trades): a lead | yes |
 | [timing_null_s1](../timing_null_s1/REPORT.md) | do the slow strategies choose their moments better than random moments? | the manual search: not shown, the same search earns as much in 17% of the markets without a trend (N3 fails); the network trained on its profit: better than its own positions moved (N4, p 0.0014), its whole training repeated on such markets is running (N5) | N1 to N4 yes |
 | [null_size_s1](../null_size_s1/REPORT.md) | is the project's own comparison with random trades honest when it is read as a 5% test? | by return 9.7% false alarms for the default strategy (Z1, needs a repair); no error beyond the 7.5% set in advance for Z2 to Z4, though Z4's 7.2% excludes 5%; by Sharpe ratio after 10 bps useless (80%) | yes |
+| [yardstick_s1](../yardstick_s1/REPORT.md) | how would the leaderboard's real rows be ordered under each way of counting costs (question L)? | today's first row loses a quarter of the account in ten days after costs; by net Sharpe at 10 bps the first row earns (Y1, Y3 pass, thinly; Y2 fails: 7.4% of the pairs of losers against 5%) | no |
 | [timing_s1](../timing_s1/REPORT.md) | may the forecast choose the minute of a trade that must happen anyway? | saved 3 bps until 2022, nothing shown since (M1, M2 fail) | yes |
 | [shape_s1](../shape_s1/REPORT.md) | is a Gaussian the right shape around the predicted size? | the right shape gives +0.0013 to +0.0016 CRPSS, below the +0.002 asked (S1 to S3 fail); but a Gaussian "99%" interval holds 96 to 98% | S1 to S3 yes, the tails no |
 | [long_linear_s1](../long_linear_s1/REPORT.md) | indicators against trailing returns over 91 months | price indicators +0.005 AUC; the signal fades from 0.59 (2019) to 0.52 (2025) | yes |
@@ -56,9 +57,10 @@ For 80% power, if the true effect is the one measured tonight. The leads were pi
 network, whose arms were never scored on those days. They cannot confirm the trading leads, only their fills. Those need years of new bitcoin data, or other coins, which is
 wider than the MVP (VISION) and the owner's decision.
 
-**For question L (costs in the yardstick).** Among strategies that lose, the net Sharpe ratio favours the larger swings: with worthless directions the default strategy has -94 against
--110 for its random twins at the same loss. Option (b) as worded (rank by net Sharpe at 10 bps per side) has this property; (c) (rank at cost 0, disqualify what loses at 10 bps) or a
-ranking by net return does not. How often it would change the order of real leaderboard rows was not measured.
+**For question L (costs in the yardstick), measured on real rows** (`yardstick_s1`: six networks times nine strategies on nine blocks, 57 rows; repeated on five blocks). Today's order (Sharpe
+at cost 0) puts first a strategy that loses 25.9% of the account per 10-day block at 10 bps per side (12.1% on the second set). Option (b) puts first one that earns 1.8% (holding: 4.0%). So the
+night's numbers support (b) for choosing a strategy. Two properties to know: among losing rows (b) orders by the number of trades (0.94), not by skill, so networks stay judged by CRPS and
+AUC; and 7% of the pairs of losing rows stand in the opposite order to the money (5% was allowed in advance), so losers are better shown by their money.
 
 ## Proposed backlog lines (numbers NT-451 to NT-459)
 
