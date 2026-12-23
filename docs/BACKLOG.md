@@ -483,6 +483,9 @@ changes).
 | [NT-460](#nt-460) | P3 | polish | implementer-maths | todo | Non-finite steps in the diagnostics: what NT-385 and NT-387 left |
 | [NT-461](#nt-461) | P2 | infra | lead | in-progress | The slow suite on GitHub on request, off this machine |
 | [NT-462](#nt-462) | P2 | bug | implementer | todo | A headless-Edge picture leaves its browser running: 14 GB of memory held in the night of 2026-12-23 |
+| [NT-463](#nt-463) | P3 | bug | implementer | todo | Monitor thresholds: wrong words in the calibration's header, `%g` values that YAML reads as text, and three small readers |
+| [NT-464](#nt-464) | P3 | feature | implementer | todo | The training dashboard, the screen and the preflight thresholds do not know the unsigned head |
+| [NT-465](#nt-465) | P3 | bug | implementer | todo | Seed ensembles: two processes can score one ensemble, and a superseded member keeps an old record beside the new one |
 
 ## Items
 
@@ -9584,3 +9587,65 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
   5. Five real figures in a row on this machine: the pictures exist, no process and no folder is left, and the median
      time per figure is not more than 1 s longer than before.
 - **source:** the night of 2026-12-23 (D-088)
+
+### NT-463
+
+**Monitor thresholds: wrong words in the calibration's header, `%g` values that YAML reads as text, and three small readers**
+
+- **status:** todo (filed 2026-12-23 by the lead, from NT-382's implementer, findings 1 to 6)
+- **priority / type / role:** P3 / bug / implementer; lead-verified
+- **area:** `scripts/calibrate_monitor.py` (`derive`, `build_yaml`), `src/neural_trade/training/monitor.py`
+  (`_best_by_epoch`), `src/neural_trade/training/callbacks.py` (`build_training_monitor`),
+  `src/neural_trade/notebook/live_training.py` (about line 872), `src/neural_trade/core/config.py`, tests
+- **depends on:** NT-382
+- **why:** small defects found beside the item; none of them moves a frozen thresholds file or an alarm of a stored
+  run.
+- **acceptance:**
+  1. `derive`'s text says what the code does: the structural bound is a floor that can only make a detector less
+     strict (today: "stricter of that and the structural bound"; the frozen files keep their headers).
+  2. `build_yaml` writes a value below 1e-4 so that YAML reads a number (`%g` gives `1e-05`, which PyYAML reads as
+     text), and writes the version it is asked for instead of always "v1" / `version: 1`; a round-trip test.
+  3. The live panel calls only a registered file "(frozen)", not a custom path.
+  4. `_best_by_epoch` and Keras agree on a `val_loss` of minus infinity, or the difference is documented.
+  5. A hand-written Config that names a path which a stored configuration of the same process has lost is still
+     refused.
+  6. `callbacks.build_training_monitor` passes `served`, as the trainer's own path does.
+- **source:** NT-382's implementer report (2026-12-23).
+
+### NT-464
+
+**The training dashboard, the screen and the preflight thresholds do not know the unsigned head**
+
+- **status:** todo (filed 2026-12-23 by the lead, from NT-320's implementer, findings 1, 2 and 4; wanted before the
+  head's pre-registered study, not before)
+- **priority / type / role:** P3 / feature / implementer; QA by `qa` (a figure)
+- **area:** `src/neural_trade/visualization/training_dashboard.py` (`loss_contributions`, the fixed key list, the
+  weight labels), `src/neural_trade/experiments/screen.py`, `configs/preflight_thresholds_v4.yaml` (a new file,
+  D-064), tests
+- **depends on:** NT-320
+- **why:** with `UNSIGNED_TARGETS` set, the dashboard's stack of loss contributions leaves `contrib_unsigned` out, the
+  screen's row has the head's loss but no AUC per event, and the maths preflight has no floor for the term (a note,
+  never a block). Without the head nothing is missing.
+- **acceptance:**
+  1. The dashboard draws the term, its weight and its settings row when the head is on, and is unchanged when it is
+     off (a test on both).
+  2. The evaluation shows the head against the baseline: AUC per horizon and event with n_eff bands, and the
+     reliability of both from the stored predictions; one home for the figure (D-028).
+  3. The screen's row carries the head's and the baseline's AUC per event.
+- **source:** NT-320's implementer report (2026-12-23).
+
+### NT-465
+
+**Seed ensembles: two processes can score one ensemble, and a superseded member keeps an old record beside the new one**
+
+- **status:** todo (filed 2026-12-23 by the lead, from NT-315's implementer)
+- **priority / type / role:** P3 / bug / implementer; lead-verified
+- **area:** `src/neural_trade/experiments/ensemble.py`, `store.py` (`ensemble_rows`), `runner.py`, tests
+- **depends on:** NT-315, NT-441
+- **why:** two `scenario run --claim-cells` processes may both score one ensemble (`<id>` and `<id>-r2`, both done;
+  nothing is overwritten). `score_members` reads run directories given by name and accepts a superseded cell; after a
+  re-run, `ensemble_rows` returns the old ensemble, built on the superseded member, beside the new one. No reader
+  aggregates ensemble rows today, so no number is wrong now.
+- **acceptance:** one claim per ensemble; a superseded member given by name is refused with the record's reason;
+  `ensemble_rows` drops or marks an ensemble with a superseded member; tests.
+- **source:** NT-315's implementer report (2026-12-23), finding 2 and "For NT-441".
