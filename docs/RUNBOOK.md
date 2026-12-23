@@ -514,8 +514,10 @@ on its calibration block. Nothing trains, and it runs on the CPU.
 
   `scenario run` and `scenario ensemble` record the refusal as a failed ensemble; `--retry-failed` tries again into
   `-r2`. A group with a missing cell is listed as pending.
-- **Cost.** Scoring costs about one cell's scoring on the CPU, plus reading k members' blocks. Serving costs k trained
-  networks (k trainings), and k forward passes and k models in memory for every prediction.
+- **Cost.** Scoring costs about one cell's scoring on the CPU, plus reading k members' blocks. Measured on a loaded
+  machine with k = 3 (`runs/impl_logs/nt-315/`): about 52 s per ensemble on the Binance timed layout, 38-43 s of it
+  scoring. The long file's folds took about 140 s, most of it rebuilding the 4.6-million-bar file. Serving costs k
+  trained networks (k trainings), and k forward passes and k models in memory for every prediction.
 
 ### Scale-free inputs: the `window_sigma` arm (NT-107)
 
