@@ -88,6 +88,17 @@ def main() -> int:
     py = sys.executable
     caught = 0
     originals = {}
+    # M0: every targeted test passes on the code as committed (else a "caught" below would prove nothing)
+    targets = sorted({t for *_, tests in MUTATIONS for t in tests})
+    t0 = time.time()
+    r = subprocess.run([py, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-n", "0", *targets],
+                       cwd=WT, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    tail = (r.stdout.strip().splitlines() or [""])[-1]
+    print(f"M0 no mutation, the {len(targets)} targets: {'PASS' if r.returncode == 0 else 'FAIL'} "
+          f"(exit {r.returncode}, {time.time() - t0:.0f} s): {tail}", flush=True)
+    if r.returncode != 0:
+        print(r.stdout[-4000:])
+        return 1
     for name, rel, old, new, tests in MUTATIONS:
         path = WT / rel
         raw = path.read_bytes()
