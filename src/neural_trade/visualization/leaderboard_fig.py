@@ -13,8 +13,8 @@ Bars (one lane per configuration, rank 1 at the top):
   with no scored dev cell says so;
 * the test-fold net Sharpe as an open diamond just below, labelled "test, not used for ranking" (D-020).
 
-Every row label carries the cost profile its stored net Sharpe was computed with, and the subtitle
-states the board's profile (the header line of :func:`neural_trade.experiments.leaderboard.cost_header`).
+Every row label carries the cost profile its net Sharpe was computed with (and ``[r]`` when a recorded
+rescore fed it, NT-171), and the subtitle states the board's profile (the header line of :func:`neural_trade.experiments.leaderboard.cost_header`).
 The table keeps every column the leaderboard computes (D-014: no simplified tier); every cell is
 wrapped to its column's character budget (``COLUMN_CHARS``) and the column widths, the row height and
 the figure size follow from those budgets, so no text is cut off.
@@ -38,7 +38,8 @@ from typing import List, Optional, Sequence
 from neural_trade.visualization import theme as T
 from neural_trade.visualization.theme import apply
 
-from neural_trade.experiments.leaderboard import TABLE_HEADER, LeaderboardRow, cost_header, row_name, table_cells
+from neural_trade.experiments.leaderboard import (TABLE_HEADER, LeaderboardRow, board_notes, cost_header,
+                                                  rescore_mark, row_name, table_cells)
 
 logger = logging.getLogger(__name__)
 
@@ -88,7 +89,8 @@ def _label(r: LeaderboardRow, multi: bool = False) -> str:
     if r.status != "failed" and not r.cost_comparable:
         tags.append("not comparable")
     cost = r.cost_profile.short() if r.cost_profile is not None else r.cost_text.split(":")[0]
-    return f"#{r.rank} {row_name(r, multi)} · {cost}" + (f" [{', '.join(tags)}]" if tags else "")
+    return (f"#{r.rank} {row_name(r, multi)} · {cost}{rescore_mark(r)}"
+            + (f" [{', '.join(tags)}]" if tags else ""))
 
 
 def leaderboard_figure(rows: Sequence[LeaderboardRow], *, title: Optional[str] = None, height: Optional[int] = None):
@@ -113,7 +115,9 @@ def leaderboard_figure(rows: Sequence[LeaderboardRow], *, title: Optional[str] =
     bars_px = 70 + LANE_PX * n
     plot_h = bars_px + GAP_PX + table_px
     # title, the wrapped cost header, the legend, then the panel title: each on its own band
-    sub_lines = textwrap.wrap(cost_header(rows), width=max(60, int((width - 40) / CHAR_PX)))
+    # the board's notes (superseded cells, duplicates, mixed thresholds files: NT-168, NT-364) follow the cost header
+    sub_lines = [x for text in (cost_header(rows), *board_notes(rows))
+                 for x in textwrap.wrap(text, width=max(60, int((width - 40) / CHAR_PX)))]
     subtitle = "<br>".join(_escape(x) for x in sub_lines)
     title_px = 40 + 16 * len(sub_lines)
     margin_t = title_px + 70
@@ -136,7 +140,7 @@ def leaderboard_figure(rows: Sequence[LeaderboardRow], *, title: Optional[str] =
 
     def hover(r):
         gr = "; ".join(f"{g.name} {'OK' if g.passed else 'FAIL'} ({g.detail})" for g in r.guard_rails) or "n/a"
-        return (f"{row_name(r, multi)} (rank {r.rank}, {r.status})<br>dev net Sharpe {_fmt(r.dev.values.get('sharpe_net'))} "
+        return (f"{row_name(r, multi)} (rank {r.rank}, {r.status})<br>dev net Sharpe {_fmt(r.dev.values.get('sharpe_net'))}{rescore_mark(r)} "
                 f"(fold sd {_fmt(r.dev.spread.get('sharpe_net'), '{:.3f}')}, seed sd "
                 f"{_fmt(r.dev.seed_spread.get('sharpe_net'), '{:.3f}')}, {r.dev.n_folds} folds x {r.dev.n_seeds} seeds, "
                 f"{r.dev.n_rows} cells)<br>cost profile: {_escape(r.cost_text)}<br>guard-rails: {_escape(gr)}")

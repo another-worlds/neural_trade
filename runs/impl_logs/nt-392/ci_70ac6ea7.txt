@@ -1,0 +1,18 @@
+run 51200113555 branch nt-392 head 70ac6ea762: failure
+  lint: success (0.3 min)
+  unit (shard 2): success (11.1 min)
+  cli-smoke: success (3.6 min)
+  unit (shard 3): success (12.1 min)
+  unit (shard 4): failure (11.1 min)
+    [failure] tests.test_indicator_volume_floor::test_the_floor_bounds_mfi_and_vwap_under_bounded_volume_noise[zero_window-non_negative] | tests.test_indicator_volume_floor::test_the_floor_bounds_mfi_and_vwap_under_bounded_volume_noise[zero_window-non_negative] - AssertionError: ('zero_window', 'non_negative', 'cci[1].cci', 4.9591064453125e-05) assert 4.9591064453125e-05 <= 1e-06
+    [failure] tests.test_indicator_volume_floor::test_the_floor_bounds_mfi_and_vwap_under_bounded_volume_noise[zero_window-signed] | tests.test_indicator_volume_floor::test_the_floor_bounds_mfi_and_vwap_under_bounded_volume_noise[zero_window-signed] - AssertionError: ('zero_window', 'signed', 'cci[1].cci', 4.9591064453125e-05) assert 4.9591064453125e-05 <= 1e-06
+    [failure] tests.test_indicator_volume_floor::test_the_floor_bounds_mfi_and_vwap_under_bounded_volume_noise[zero_start-non_negative] | tests.test_indicator_volume_floor::test_the_floor_bounds_mfi_and_vwap_under_bounded_volume_noise[zero_start-non_negative] - AssertionError: ('zero_start', 'non_negative', 'cci[1].cci', 4.9591064453125e-05) assert 4.9591064453125e-05 <= 1e-06
+    [failure] tests.test_indicator_volume_floor::test_the_floor_bounds_mfi_and_vwap_under_bounded_volume_noise[zero_start-signed] | tests.test_indicator_volume_floor::test_the_floor_bounds_mfi_and_vwap_under_bounded_volume_noise[zero_start-signed] - AssertionError: ('zero_start', 'signed', 'cci[1].cci', 4.9591064453125e-05) assert 4.9591064453125e-05 <= 1e-06
+    [failure] tests.test_indicator_volume_floor::test_the_floor_bounds_mfi_and_vwap_under_bounded_volume_noise[zero_middle-non_negative] | tests.test_indicator_volume_floor::test_the_floor_bounds_mfi_and_vwap_under_bounded_volume_noise[zero_middle-non_negative] - AssertionError: ('zero_middle', 'non_negative', 'cci[1].cci', 4.9591064453125e-05) assert 4.9591064453125e-05 <= 1e-06
+    [failure] tests.test_indicator_volume_floor::test_the_floor_bounds_mfi_and_vwap_under_bounded_volume_noise[zero_middle-signed] | tests.test_indicator_volume_floor::test_the_floor_bounds_mfi_and_vwap_under_bounded_volume_noise[zero_middle-signed] - AssertionError: ('zero_middle', 'signed', 'cci[1].cci', 4.9591064453125e-05) assert 4.9591064453125e-05 <= 1e-06
+    [failure]  | Process completed with exit code 1.
+  unit (shard 5): success (13.2 min)
+  unit (shard 1): success (12.3 min)
+  coverage: skipped (-0.0 min)
+
+exit 1

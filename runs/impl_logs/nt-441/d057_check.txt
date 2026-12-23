@@ -1,0 +1,108 @@
+checkout D:\Разобрать\nt\nt_168
+record runs\scenarios\loss_prune_v1\supersede.json: {
+  "schema_version": 1,
+  "supersedes": [
+    {
+      "old_run_id": "20261001T000824Z-fb840fd-d0074ed7-ece0__f-39__s0",
+      "new_run_dir": "runs/loss_prune_v1_ece0_f39_rerun/scenarios/loss_prune_v1/20261003T093120Z-2573116-d0074ed7-ece0__f-39__s0",
+      "reason": "the old cell trained during a 27-second code-tree mix-up (D-049); verdict 1 of loss_prune_v1 is scored on the re-run, and the suspect cell is kept but not in the verdict",
+      "decision": "D-057"
+    }
+  ]
+}
+
+
+spec root 'runs', hash 283274d4318c (stored 283274d4318c), D-057's store's hash 725dbd712256
+
+| field | from the scenario's own store, with the record | D-057's store | equal |
+|---|---|---|---|
+| n_pairs | 5 | 5 | yes |
+| n_folds | 5 | 5 | yes |
+| pairs | [{"seed": 0, "fold": -39, "a_run_id": "20261003T093120Z-2573116-d0074ed7-ece0__f-39__s0",  | [{"seed": 0, "fold": -39, "a_run_id": "20261003T093120Z-2573116-d0074ed7-ece0__f-39__s0",  | yes |
+| fold_rows | [{"fold": -39, "seeds": [0], "mean_diff": 0.003882966896028628}, {"fold": -38, "seeds": [0 | [{"fold": -39, "seeds": [0], "mean_diff": 0.003882966896028628}, {"fold": -38, "seeds": [0 | yes |
+| excluded_pairs | [] | [] | yes |
+| estimator | "mean" | "mean" | yes |
+| alpha_used | 0.05 | 0.05 | yes |
+| estimate | {"estimate": 0.002556092892256645, "ci_lo": -0.000997110120171907, "ci_hi": 0.006109295904 | {"estimate": 0.002556092892256645, "ci_lo": -0.000997110120171907, "ci_hi": 0.006109295904 | yes |
+| verdict | "inconclusive" | "inconclusive" | yes |
+| refusal_reason | null | null | yes |
+| guard_rails | [{"metric": "h0/variance/crpss", "verdict": "pass", "n_folds": 5, "estimate": {"estimate": | [{"metric": "h0/variance/crpss", "verdict": "pass", "n_folds": 5, "estimate": {"estimate": | yes |
+| non_inferiority | {"margin": 0.005, "verdict": "pass"} | {"margin": 0.005, "verdict": "pass"} | yes |
+
+D-057 (DECISIONS): +0.002556 [-0.000997, +0.006109]; here +0.002556 [-0.000997, +0.006109]; verdict inconclusive; non-inferiority pass
+the old cell's comparison (stored, root runs, no record): +0.002453 [-0.001037, +0.005942]
+
+superseded: [
+ {
+  "side": "A",
+  "scenario": "loss_prune_v1",
+  "configuration": "ece0",
+  "fold": -39,
+  "seed": 0,
+  "old_run_id": "20261001T000824Z-fb840fd-d0074ed7-ece0__f-39__s0",
+  "new_run_id": "20261003T093120Z-2573116-d0074ed7-ece0__f-39__s0",
+  "new_run_dir": "runs/loss_prune_v1_ece0_f39_rerun/scenarios/loss_prune_v1/20261003T093120Z-2573116-d0074ed7-ece0__f-39__s0",
+  "decision": "D-057",
+  "reason": "the old cell trained during a 27-second code-tree mix-up (D-049); verdict 1 of loss_prune_v1 is scored on the re-run, and the suspect cell is kept but not in the verdict",
+  "record": "runs/scenarios/loss_prune_v1/supersede.json",
+  "in_pairs": true
+ }
+]
+
+--- report.md ---
+# loss_prune_v1_ece0_vs_control
+
+Non-inferiority: does turning off the soft-ECE calibration term (A_losses.md section 7: an improper L1 kink that does not vanish at calibration and dominated the gradient direction in NT-037's CPU probe) cost more than 0.005 of h1 variance CRPSS against today's defaults, on 5 judgement folds no earlier choice used?
+
+
+**A** = `loss_prune_v1`, **B** = `loss_prune_v1` · metric `h1/variance/crpss` (higher_better, diff) · minimum effect 0.005 · judgement folds [-39, -38, -37, -36, -35] (min_folds 5) · alpha 0.05
+
+spec hash `283274d4318c` · registered 2026-10-01T00:00:00Z (effective 2026-10-01T03:55:40+05:00, source git_commit_time)
+
+**Superseded cells** (NT-168, the scenario's supersede record: the old cell stays in its store and is left out of this comparison):
+
+- side A: `loss_prune_v1` / `ece0` fold -39 seed 0: cell 20261001T000824Z-fb840fd-d0074ed7-ece0__f-39__s0 is replaced by 20261003T093120Z-2573116-d0074ed7-ece0__f-39__s0 (`runs/loss_prune_v1_ece0_f39_rerun/scenarios/loss_prune_v1/20261003T093120Z-2573116-d0074ed7-ece0__f-39__s0`); D-057: the old cell trained during a 27-second code-tree mix-up (D-049); verdict 1 of loss_prune_v1 is scored on the re-run, and the suspect cell is kept but not in the verdict
+
+**Verdict: inconclusive** (mean: 0.002556, 95% CI [-0.0009971, 0.006109], n = 5 folds, 5 pairs)
+
+| fold | seeds | mean diff |
+|---|---|---|
+| -39 | [0] | 0.003883 |
+| -38 | [0] | -0.002446 |
+| -37 | [0] | 0.003323 |
+| -36 | [0] | 0.003248 |
+| -35 | [0] | 0.004772 |
+
+| seed | fold | A | B | diff |
+|---|---|---|---|---|
+| 0 | -39 | 0.01211 | 0.008227 | 0.003883 |
+| 0 | -38 | 0.01833 | 0.02078 | -0.002446 |
+| 0 | -37 | 0.04294 | 0.03962 | 0.003323 |
+| 0 | -36 | 0.01897 | 0.01572 | 0.003248 |
+| 0 | -35 | 0.04328 | 0.03851 | 0.004772 |
+
+## Guard-rails
+
+| metric | verdict | estimate | CI |
+|---|---|---|---|
+| h0/variance/crpss | pass | 0.001505 | [-0.001439, 0.004449] |
+| h2/variance/crpss | pass | 0.003116 | [-0.002593, 0.008824] |
+
+Non-inferiority (margin 0.005): **pass**
+
+## What the folds share (D-090)
+
+Break-even correlation: the largest common correlation between the folds' paired differences at which the verdict still holds (its interval widened by sqrt((1 + (n - 1) rho) / (1 - rho))). A sensitivity, not an estimate of the correlation; fragile when it is below the folds' mean share of training bars.
+
+| verdict of | metric | verdict | threshold | bound | q | break-even | fragile |
+|---|---|---|---|---|---|---|---|
+| primary | h1/variance/crpss | inconclusive | 0.005 | n/a | n/a | n/a | n/a |
+| non_inferiority | h1/variance/crpss | pass | -0.005 | lower | 2.127 | 0.413 | yes |
+| guard_rail | h0/variance/crpss | pass | -0.005 | lower | 2.21 | 0.437 | yes |
+| guard_rail | h2/variance/crpss | pass | -0.005 | lower | 1.422 | 0.170 | yes |
+
+- primary `h1/variance/crpss`: the verdict is inconclusive: a positive common correlation only widens the interval, so it stays inconclusive at every correlation; there is no break-even
+
+Training bars two judgement folds share (shared bars / sqrt(bars x bars), from meta.json blocks.train): A mean 0.590, max 0.878; B the same blocks. Seeds on more than one judgement fold: [0].
+
+all 12 fields equal: True

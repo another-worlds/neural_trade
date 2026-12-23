@@ -1,0 +1,42 @@
+queued 2026-12-23 02:19:17
+run_cpu.sh ended; gate 2026-12-23 02:41:02
+BUSY commit 46.5 of 82.5 GB, our runs 7.5 GB in 3, GPU cell running, C: free 15.5 GB, waited 541 s: another run started 29 s ago; commit 70.4 GB (start below 62)
+gate BUSY, retry
+GO commit 56.0 of 82.5 GB, our runs 8.9 GB in 4, GPU cell running, C: free 15.6 GB, waited 273 s
+2026-12-23 02:59:38.896750: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+2026-12-23 02:59:38.906129: I tensorflow/stream_executor/cuda/cuda_diagnostics.cc:169] retrieving CUDA diagnostic information for host: WS028-STP
+2026-12-23 02:59:38.906492: I tensorflow/stream_executor/cuda/cuda_diagnostics.cc:176] hostname: WS028-STP
+2026-12-23 02:59:38.908406: I tensorflow/core/platform/cpu_feature_guard.cc:193] This TensorFlow binary is optimized with oneAPI Deep Neural Network Library (oneDNN) to use the following CPU instructions in performance-critical operations:  AVX AVX2
+To enable them in other operations, rebuild TensorFlow with the appropriate compiler flags.
+TF 2.10.0  GPUs 0  calibrate False  overrides {'N_FOLDS': 2, 'VAL_FRACTION': 0.1, 'CAL_FRACTION': 0.1, 'MAX_SEQUENCE_COUNT': 4500, 'DATA_END_PROTECTED_DAYS': 2.0, 'TRAIN_METRICS_EVERY': 1, 'FOLD_INDEX': -2, 'LAMBDA_VAR': 0.31}  trials [0, 4] of 16
+Dataset length after cleaning: 12811
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-20 00:00:00+00:00
+Sequences with extended trends: (4500, 60), (4500, 3), Extended: (4500, 3)
+[OK] Limited sequence set from 12732 to 4500 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.04161..332.7, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+2026-12-23 03:00:11.234415: W tensorflow/core/data/root_dataset.cc:266] Optimization loop failed: CANCELLED: Operation was cancelled
+trial 0 {'LR': 0.0001, 'BATCH_SIZE': 64} 2025-10-20T00:00:00 seed 0: clipped_share 0.16666666666666666 norm max 22.841421127319336 mean 14.912837727864584; steps 12; main med 15.1 ind med 7.11; passed True []; wall 573.3 s
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 2)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 6)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.04161..332.7, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+2026-12-23 03:09:43.004101: W tensorflow/core/data/root_dataset.cc:266] Optimization loop failed: CANCELLED: Operation was cancelled
+trial 4 {'LR': 0.0001, 'BATCH_SIZE': 256} 2025-10-20T00:00:00 seed 0: clipped_share 0.0 norm max 17.27659959059495 mean 16.264565797952507; steps 4; main med 19.92 ind med 9.181; passed True []; wall 772.5 s
+nll exit 0 2026-12-23 03:23:25

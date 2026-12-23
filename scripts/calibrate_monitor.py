@@ -23,6 +23,13 @@ What it does (CPU only, no training):
    each overfitting detector's threshold is the larger of its structural bound (``LAYOUT_STRUCTURAL``) and the soft
    order statistic above, rounded outward. ``runs/impl_logs/nt-357/calibrate_v3.py`` applies it to write and check
    v3.
+6. Rule R_W (NT-370; here since NT-383): the unit is the fold window, a training block (``fold_window``); a window's
+   statistic is the most extreme run statistic among its runs (``per_window_worst``), and the threshold is the
+   (k + 1)-th most extreme window value with k = floor(ALPHA (W + 1)) - 1, then the structural bound as a floor (``gt``:
+   the larger of the two; ``lt``: the smaller), rounded outward (``rw_rule``). Its out-of-sample rate is at most
+   (k + 1)/(W + 1) when windows are exchangeable; ``derive``'s rule over runs is not (its rate (k + 1)/(n + 1) exceeds
+   ALPHA at small n). v4's overfitting values came from it (``runs/experiments/monitor_oos_v1/calibrate_v4.py``).
+7. ``--min-lr-sum`` writes the LR-clock gate (NT-426) into ``grad_share_low`` and ``grad_share_high`` (NT-431).
 
     PYTHONPATH=<checkout>/src CUDA_VISIBLE_DEVICES=-1 python scripts/calibrate_monitor.py \\
         --runs <runs dir> --out runs/impl_logs/nt-327/calibration
@@ -102,11 +109,13 @@ def stored_config(run_dir: Path):
 
 
 def run_context(run_dir: Path, *, thresholds=None) -> Dict[str, Any]:
-    """The context MonitorCore needs for a stored run: its period and loss-weight bounds, and, when ``thresholds`` has
+    """The context MonitorCore needs for a stored run: its period and loss-weight bounds; when ``thresholds`` has
     layouts (NT-357), the layout the run's stored Config is on (``layout``, None for none), as the live callback finds
-    it. A run whose config cannot be read gets the defaults' bounds and no layout (the defaults are a layout)."""
+    it; and the rule of the epoch the run served (``served``, ``monitor.served_epoch_rule`` of its stored Config, NT-382),
+    which only a detector with ``grace_epochs`` reads. A run whose config cannot be read gets the defaults' bounds, no
+    layout (the defaults are a layout) and the trainer's default rule."""
     from neural_trade.core.config import Config
-    from neural_trade.training.monitor import match_layout
+    from neural_trade.training.monitor import match_layout, served_epoch_rule
 
     stored = stored_config(run_dir)
     cfg = stored if stored is not None else Config()
@@ -114,20 +123,25 @@ def run_context(run_dir: Path, *, thresholds=None) -> Dict[str, Any]:
                            "lam_lo": float(cfg.CALIB_LAMBDA_MIN), "lam_hi": float(cfg.CALIB_LAMBDA_MAX)}
     if thresholds is not None and thresholds.layouts:
         ctx["layout"] = match_layout(thresholds.layouts, stored) if stored is not None else None
+    ctx["served"] = served_epoch_rule(stored)
     return ctx
 
 
-def replay_thresholds():
+def replay_thresholds(params: Optional[Dict[str, Dict[str, Any]]] = None):
+    """Every epoch detector at threshold 0 (soft), so the replay records each one's value at every epoch it is
+    evaluated. ``params``: a detector's params (``{"gap_growth": {"epochs": 3, "grace_epochs": 6}}``); the others run
+    with the defaults their functions take (an empty dict), as v1's calibration did."""
     from neural_trade.training.monitor import EPOCH_DETECTORS, Thresholds
 
-    det = {n: {"severity": "soft", "threshold": 0.0, "params": {}} for n in EPOCH_DETECTORS}
+    det = {n: {"severity": "soft", "threshold": 0.0, "params": dict((params or {}).get(n) or {})}
+           for n in EPOCH_DETECTORS}
     return Thresholds(data={"enabled": True, "detectors": det}, sha256="replay")
 
 
-def replay(rows, ctx) -> Dict[str, List[float]]:
+def replay(rows, ctx, *, params: Optional[Dict[str, Dict[str, Any]]] = None) -> Dict[str, List[float]]:
     from neural_trade.training.monitor import MonitorCore
 
-    core = MonitorCore(replay_thresholds(), ctx)
+    core = MonitorCore(replay_thresholds(params), ctx)
     for r in rows:
         core.observe_epoch(r)
     return core.values
@@ -297,13 +311,21 @@ def tiny_rule(tiny: List[Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
     }
 
 
-def build_yaml(derived: Dict[str, Dict[str, Any]], tiny: Dict[str, Dict[str, Any]], n_runs, out_path: Path) -> None:
-    """Write the thresholds file. Run once; the file is then frozen (its sha256 is committed beside the output)."""
-    from neural_trade.training.monitor import ALL_DETECTORS
+def build_yaml(derived: Dict[str, Dict[str, Any]], tiny: Dict[str, Dict[str, Any]], n_runs, out_path: Path, *,
+               min_lr_sum: Optional[float] = None) -> None:
+    """Write the thresholds file. Run once; the file is then frozen (its sha256 is committed beside the output).
 
+    ``min_lr_sum`` (NT-431): the LR-clock gate of ``grad_share_low`` and ``grad_share_high`` (NT-426), written into both
+    detectors' params; None (the default) writes no gate, as every file up to v5 has none. A value the monitor would
+    refuse (not a finite number >= 0) is refused here, before anything is written."""
+    from neural_trade.training.monitor import ALL_DETECTORS, check_params
+
+    gate = {} if min_lr_sum is None else {"min_lr_sum": min_lr_sum}
+    if gate:
+        check_params({"detectors": {"grad_share_low": {"params": gate}}}, where="--min-lr-sum")
     params = {"loss_flat": {"epochs": 3}, "oscillation_clipped": {"window": 4},
-              "grad_share_low": {"group": "trunk", "core_terms": ["point", "dir", "crps", "nll"]},
-              "grad_share_high": {"group": "trunk"},
+              "grad_share_low": {"group": "trunk", "core_terms": ["point", "dir", "crps", "nll"], **gate},
+              "grad_share_high": {"group": "trunk", **gate},
               "value_share_low": {"core_terms": ["point", "dir", "crps", "nll"]},
               "p_up_collapsed": {"min_epoch": 2}, "gru_saturation": {"bound": 0.99},
               "periods_at_bounds": {"rel_tol": 0.01},
@@ -362,6 +384,9 @@ def main(argv=None) -> int:
     ap.add_argument("--tiny-epochs", type=int, default=6)
     ap.add_argument("--tiny-json", default=None, help="the --tiny output to use for the probe and step detectors")
     ap.add_argument("--write-yaml", default=None, help="write the thresholds file here (needs --tiny-json); once")
+    ap.add_argument("--min-lr-sum", type=float, default=None,
+                    help="with --write-yaml: the LR-clock gate min_lr_sum of grad_share_low and grad_share_high "
+                         "(NT-426, NT-431); omitted, the file has no gate")
     ap.add_argument("--fixture", default=None, help="also write the healthy runs, trimmed, to this .jsonl.gz")
     args = ap.parse_args(argv)
     runs_root = Path(args.runs)
@@ -402,7 +427,7 @@ def main(argv=None) -> int:
             raise SystemExit("--write-yaml needs --tiny-json")
         tiny = tiny_rule(json.loads(Path(args.tiny_json).read_text(encoding="utf-8")))
         (out / "calibration_tiny_thresholds.json").write_text(json.dumps(tiny, indent=1), encoding="utf-8")
-        build_yaml(derived, tiny, n_runs, Path(args.write_yaml))
+        build_yaml(derived, tiny, n_runs, Path(args.write_yaml), min_lr_sum=args.min_lr_sum)
         verify_file(Path(args.write_yaml), runs_root, out)
         if args.fixture:
             print("fixture runs:", write_fixture(runs_root, Path(args.fixture)))
@@ -553,6 +578,65 @@ def _bare_order_statistic(values: List[float], op: str) -> Optional[float]:
     k = int(math.floor(ALPHA * len(values)))
     srt = sorted(values)
     return float(srt[len(values) - 1 - k] if op == "gt" else srt[k])
+
+
+# ---------------------------------------------------------------------------------------- rule R_W (NT-370, NT-383)
+def fold_window(run_dir: Path) -> Optional[str]:
+    """The run's fold window, rule R_W's unit (NT-370): its training block. On a timed layout (``FOLD_STARTS``) the
+    start of its fold, ``"timed:<start>"`` (two grids that share a start share the block); otherwise its fold of the
+    one file, ``"tscv:<FOLD_INDEX>"``. None when the stored config cannot be read. R_W is applied per layout, which fixes
+    the block lengths, so the start names the block."""
+    cfg = stored_config(run_dir)
+    if cfg is None:
+        return None
+    fold = int(cfg.FOLD_INDEX)
+    starts = getattr(cfg, "FOLD_STARTS", None)
+    if starts:
+        return f"timed:{starts[fold]}"
+    return f"tscv:{fold}"
+
+
+def per_window_worst(run_dirs: List[Path], names=tuple(LAYOUT_STRUCTURAL), *,
+                     params: Optional[Dict[str, Dict[str, Any]]] = None) -> Dict[str, Dict[str, float]]:
+    """{detector: {window: the window's statistic}} over ``run_dirs``: a run's statistic is its worst epoch (the replay
+    and statistic of ``main``, with ``params`` for the detectors, e.g. ``grace_epochs``); a window's is the most extreme
+    over its runs (:func:`fold_window`). A run on which a detector is never evaluated adds nothing to it."""
+    out: Dict[str, Dict[str, float]] = {n: {} for n in names}
+    for d in run_dirs:
+        w = fold_window(d)
+        if w is None:
+            raise SystemExit(f"{d}: no fold window (its config.yaml cannot be read)")
+        values = replay(read_rows(d / "metrics.jsonl"), run_context(d), params=params)
+        for n in names:
+            st = run_statistic(values, n)
+            if st is None:
+                continue
+            prev = out[n].get(w)
+            out[n][w] = st if prev is None else (max(prev, st) if op_of(n) == "gt" else min(prev, st))
+    return out
+
+
+def rw_rule(window_values: Dict[str, float], op: str, structural: Optional[float],
+            alpha: float = ALPHA) -> Dict[str, Any]:
+    """Rule R_W (NT-370's SPEC, ``runs/experiments/monitor_oos_v1/``; v4's overfitting values): with W windows, each
+    holding its most extreme run statistic, k = floor(alpha (W + 1)) - 1; the threshold is the (k + 1)-th most extreme
+    window value, then the structural bound as a floor (``gt``: the larger of the two; ``lt``: the smaller), rounded
+    outward (:func:`round_outward`). On a new run on a new window its false-alarm rate is then at most
+    (k + 1)/(W + 1) whatever the correlation of runs within a window (windows exchangeable). k < 0 (W < 1/alpha - 1) means no rank reaches alpha:
+    the most extreme window is the threshold and ``reaches_alpha`` is False. Beside ``derive`` (v1's rule over runs,
+    whose rate (k + 1)/(n + 1) out of sample exceeds alpha at small n)."""
+    vals = sorted(window_values.values(), reverse=(op == "gt"))
+    w = len(vals)
+    k = math.floor(alpha * (w + 1)) - 1
+    order = vals[max(k, 0)] if vals else None
+    thr = order
+    if structural is not None and order is not None:
+        thr = max(order, structural) if op == "gt" else min(order, structural)
+    return {"W": w, "k": k, "order_statistic": order, "structural": structural,
+            "binds": None if order is None else ("structural bound" if thr == structural and thr != order
+                                                 else "order statistic"),
+            "threshold": None if thr is None else round_outward(thr, op),
+            "expected_rate_at_most": (max(k, 0) + 1) / (w + 1) if w else None, "reaches_alpha": k >= 0}
 
 
 if __name__ == "__main__":

@@ -30,14 +30,23 @@ _LAMBDA_VARIABLE_KEYS = ('short', 'point', 'long', 'extended_trend', 'dir', 'var
                          # training outright. Fixing that call site is outside this item's files
                          # (losses/), so LAMBDA_DIR_ALIGN_OUTER stays a plain float and, for screen
                          # phase 2, a STRUCTURAL field (see screen.py's STRUCTURAL_ONLY_LAMBDA_FIELDS).
-                         'trend_outer', 'dir_outer', 'nll_outer', 'coherence_outer')
+                         'trend_outer', 'dir_outer', 'nll_outer', 'coherence_outer',
+                         # NT-320: the unsigned head's loss weight. CustomTrainModel assigns it only when the head is
+                         # built (Config.UNSIGNED_TARGETS non-empty), so a model without the head has no such variable
+                         # (and reading lambda_unsigned there raises AttributeError, like a missing attribute).
+                         'unsigned')
 
 
 def _make_lambda_property(key):
     name = f'lambda_{key}'
 
     def _get(self):
-        return self._lambda_vars[key]
+        try:
+            return self._lambda_vars[key]
+        except KeyError:
+            # a weight the model never assigned (NT-320: lambda_unsigned without the head): AttributeError, so
+            # getattr(model, name, default) and hasattr() work on it
+            raise AttributeError(f"{name}: this model has no such loss weight (never assigned)") from None
 
     def _set(self, value):
         var = self._lambda_vars.get(key)
@@ -61,6 +70,7 @@ CONFIG_NAME_OF_KEY: Dict[str, str] = {
     # branch below still handles it.
     "trend_outer": "LAMBDA_TREND_OUTER", "dir_outer": "LAMBDA_DIR_OUTER", "nll_outer": "LAMBDA_NLL_OUTER",
     "coherence_outer": "LAMBDA_COHERENCE",
+    "unsigned": "LAMBDA_UNSIGNED",   # NT-320
 }
 KEY_OF_CONFIG_NAME: Dict[str, str] = {v: k for k, v in CONFIG_NAME_OF_KEY.items()}
 

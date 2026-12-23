@@ -423,8 +423,9 @@ class TrainingSession:
         for h in keys_for(self.config):
             cols += [f"val_dir_mcc_{h}", f"train_dir_mcc_{h}", f"val_gauss_dir_mcc_{h}", f"val_dir_bal_acc_{h}",
                      f"val_dir_brier_{h}", f"val_dir_ece_{h}", f"val_pit_ks_{h}", f"val_pred_up_rate_{h}"]
-        cols += ["val_point_loss", "val_dir_loss", "val_nll_loss", "val_crps_loss", "grad_global_norm",
-                 "nonfinite_grad_steps"]
+        cols += ["val_point_loss", "val_dir_loss", "val_nll_loss", "val_crps_loss",
+                 "val_proper_scores",                  # NT-103: logged only when EPOCH_SELECT_METRIC is proper_scores
+                 "grad_global_norm", "nonfinite_grad_steps"]
         df = pd.DataFrame(self.epoch_rows())
         df = df[[c for c in cols if c in df.columns]]
         if "epoch" in df.columns:
