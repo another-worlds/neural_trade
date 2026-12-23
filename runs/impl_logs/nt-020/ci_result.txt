@@ -1,0 +1,80 @@
+6d08f1cde058702a60bcbe3e8c66919e70f9333c
+ci run on a05623a4229de71de651dfcbd7c19e50f4caf7b0 (printed by ci_result.py; the log's commit is the head below)
+run 51228505350 branch nt-020 head a05623a422: failure
+  unit (shard 4): failure (17.3 min)
+    [notice] seconds per test file (shard 4/5) | 350.4 tests/test_preflight_maths.py
+270.2 tests/test_preflight.py
+196.7 tests/test_control_panel.py
+176.5 tests/test_model_variants.py
+110.6 tests/test_train_smoke.py
+97.0 tests/test_monitor_mode.py
+79.8 tests/test_calib_zero_weights.py
+69.3 tests/test_calib_gradient_mode.py
+46.0 tests/test_viz_confidence.py
+41.4 tests/test_rescore.py
+33.6 tests/test_masked_diagnostics_nt387.py
+32.8 tests/test_bench_window_free.py
+25.2 tests/test_viz_direction.py
+22.8 tests/test_calibration_pass.py
+18.9 tests/test_frozen_twin.py
+15.8 tests/registries/test_models.py
+14.8 tests/test_direction_signal.py
+10.4 tests/test_notebook_ui.py
+9.7 tests/test_viz_delta.py
+8.3 tests/test_longrun.py
+7.1 tests/test_dataset_spec.py
+5.5 tests/test_hub_model.py
+4.6 tests/test_preflight_infra.py
+4.2 tests/test_learnable_indicators.py
+3.8 tests/desk/test_lab_scenarios.py
+2.1 tests/test_telemetry.py
+1.8 tests/test_random_null.py
+1.3 tests/test_split_arrays_cap.py
+1.2 tests/test_run_report.py
+1.0 tests/desk/test_risk.py
+1.0 tests/registries/test_callbacks.py
+0.7 tests/test_ci_scripts.py
+0.6 tests/desk/test_importers.py
+0.6 tests/test_permutation_importance.py
+0.4 tests/desk/test_cli.py
+0.2 tests/desk/test_core_model.py
+0.1 tests/test_eval_raw_heads_integration.py
+0.1 tests/test_viz_tables_zero_delta.py
+0.0 tests/registries/test_optimizers.py
+0.0 tests/test_atomic_write.py
+# total 1666.2 s over 40 files, 1006 tests
+    [notice] slowest tests (shard 4/5) |    65.56 s  tests/test_model_variants.py::test_variant_trains_one_cpu_epoch_and_serves_through_predictor[gru_small]
+   61.95 s  tests/test_model_variants.py::test_variant_trains_one_cpu_epoch_and_serves_through_predictor[linear_indicators]
+   43.17 s  tests/test_preflight_maths.py::test_four_horizons_pass_and_a_defect_at_four_horizons_still_fails
+   43.09 s  tests/test_train_smoke.py::test_clip_learned_periods_receives_the_resolved_ceiling[None-48]
+   43.05 s  tests/test_preflight_maths.py::test_the_first_training_step_uses_the_weights_the_census_judges
+   42.07 s  tests/test_train_smoke.py::test_clip_learned_periods_receives_the_resolved_ceiling[20.0-60]
+   39.86 s  tests/test_preflight_maths.py::test_vol_is_checked_at_the_weight_it_trains_with
+   33.60 s  tests/test_preflight.py::test_every_knob_that_moves_the_loss_or_a_gradient_has_its_read_recorded
+   32.71 s  tests/test_control_panel.py::test_the_board_puts_several_sweeps_on_one_board
+   30.15 s  tests/test_preflight_maths.py::test_every_active_loss_term_is_at_its_expectation_and_the_table_names_each
+   29.73 s  tests/test_preflight_maths.py::test_a_hinge_that_is_zero_by_construction_is_tabulated_as_zero
+   26.41 s  tests/test_calib_gradient_mode.py::test_gradient_mode_cost_is_reported
+   23.02 s  tests/test_control_panel.py::test_the_comparison_view_is_built_with_the_top_two_rows_and_a_compare_button
+   20.38 s  tests/test_model_variants.py::test_gru_attention_gru_small_linear_indicators_all_registered_with_ten_heads
+   19.59 s  tests/test_control_panel.py::test_executing_the_notebook_on_a_store_with_a_sweep_shows_it_and_still_launches_nothing
+   19.27 s  tests/test_control_panel.py::test_comparing_two_rows_draws_every_metric_per_horizon_with_both_spreads
+   18.50 s  tests/test_monitor_mode.py::test_soft_the_same_diverging_run_records_the_alarm_and_finishes
+   18.42 s  tests/test_preflight.py::test_the_census_runs_in_subprocesses_and_merges_their_shards
+   18.15 s  tests/test_model_variants.py::test_direction_deep_zero_init_starts_the_head_at_the_skip_logit_and_defaults_on
+   17.87 s  tests/test_preflight_maths.py::test_the_overfit_history_is_each_steps_own_loss_under_one_noise_draw
+   17.78 s  tests/test_control_panel.py::test_an_existing_sweep_needs_resume_and_a_resume_continues_it
+   17.71 s  tests/test_control_panel.py::test_the_board_refreshes_while_the_run_index_changes_without_blocking_the_caller
+   17.63 s  tests/test_monitor_mode.py::test_registry_monitor_soft_records_the_alarm_and_does_not_stop
+   17.53 s  tests/test_preflight.py::test_the_block_b_corner_gives_lambda_dir_an_effect_and_no_finding
+   17.17 s  tests/test_monitor_mode.py::test_registry_monitor_off_builds_no_monitor
+    [failure] failed: tests/test_viz_delta.py::test_without_raw_heads_a_zero_served_delta_on_one_horizon_marks_that_column | tests/test_viz_delta.py::test_without_raw_heads_a_zero_served_delta_on_one_horizon_marks_that_column - AssertionError: assert (1907 == 1820) + where 1907 = Layout({\n 'annotations': [{'font': {'color': '#c3c2b7', 'size': 12},\n 'showarrow': False,\n ...lse},\n 'yaxis9': {'anchor': 'x9', 'domain': [0.20538741389375362, 0.33358159953298305], 'title': {'standoff': 4}}\n}).height + where Layout({\n 'anno
+    [failure] failed: tests/test_viz_delta.py::test_beta_zero_on_one_horizon_only_marks_that_horizon | tests/test_viz_delta.py::test_beta_zero_on_one_horizon_only_marks_that_horizon - AssertionError: assert ([] == [] Full diff: [] and 1963 == 1820) + where 1963 = Layout({\n 'annotations': [{'font': {'color': '#c3c2b7', 'size': 12},\n 'showarrow': False,\n ...off': 4}},\n 'yaxis9': {'anchor': 'x9', 'domain': [0.20679968343697, 0.330935715093273], 'title': {'standoff': 4}}\n}).heig
+    [failure]  | Process completed with exit code 1.
+  unit (shard 5): success (14.0 min)
+  unit (shard 2): success (12.4 min)
+  cli-smoke: success (3.8 min)
+  unit (shard 1): success (14.6 min)
+  lint: success (0.3 min)
+  unit (shard 3): success (12.9 min)
+  coverage: skipped (0.0 min)
