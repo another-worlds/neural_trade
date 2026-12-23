@@ -118,12 +118,16 @@ def test_table_noise_bands_are_in_r_units(viz_config):
     col = "corr noise band +/- (95%, n_eff)"
     dq = AT.delta_quality_table(frame, viz_config, digits=None, usd_digits=None)
     tm = AT.trailing_move_table({"test": frame}, viz_config, digits=None)
-    from neural_trade.visualization.analytics_delta import corr_band, design_effect
+    from neural_trade.metrics.statistics import NOT_RESOLVED, chunk_corr_band, time_chunks
 
-    dcol = "corr noise band +/- (95%, N / deff, Bartlett)"      # the delta table uses the Bartlett design effect
-    for i, (h, steps) in enumerate(zip(HORIZONS, (10, 15, 20))):
-        d, y = frame.delta[h], frame.y[:, i]
-        expect = corr_band(len(y), design_effect(d, y, steps))     # = corr_null_r(N / deff): r units
-        assert dq.loc[dcol, h] == pytest.approx(expect) and 0 < expect < 1
+    dcol = "corr noise band +/- (95%, chunk t)"      # the delta table uses the delta figure's chunk band (NT-446)
+    for h, steps in zip(HORIZONS, (10, 15, 20)):
+        assert dq.loc[dcol, h] == NOT_RESOLVED                     # 200 samples: under 1,440, not resolved
         assert tm.loc[("test", h), col] == pytest.approx(S.corr_null_r(200, steps=steps))
+    long, _ = _windows_frame(n=7236, seed=4)
+    dql = AT.delta_quality_table(long, viz_config, digits=None, usd_digits=None)
+    for i, (h, steps) in enumerate(zip(HORIZONS, (10, 15, 20))):
+        d, y = long.delta[h], long.y[:, i]
+        expect = chunk_corr_band(d, y, time_chunks(len(y), steps))[1]     # r units: the delta method of r
+        assert dql.loc[dcol, h] == pytest.approx(expect) and 0 < expect < 1
     assert f"{tm.loc[('test', 'h2'), col]:.2f}" == "0.63"                                     # z scale: 0.74

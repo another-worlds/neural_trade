@@ -638,8 +638,13 @@ def test_ranked_metrics_get_a_paired_bootstrap_noise_flag():
     rep = evaluate(test, Config(), baselines=base)
     auc = rep.baseline_margins["class_prior"]["direction/auc"]["h1"]
     assert auc["dm_z"] is None and auc["boot_z"] > 5 and auc["boot_se"] > 0      # a real edge (AUC ~0.75)
-    for key in ("direction/mcc", "direction/bal_acc", "direction/ece_pos"):
+    for key in ("direction/mcc", "direction/bal_acc"):
         assert rep.baseline_margins["logreg_lags"][key]["h1"]["boot_se"] > 0
+    # NT-446: ECE is a sum of absolute values, which the delete-a-chunk jackknife cannot test: no z, "not resolved"
+    assert all(rep.baseline_margins[name]["direction/ece_pos"][h]["boot_z"] is None
+               for name in ("logreg_lags", "class_prior") for h in HORIZONS)
+    ece_row = next(ln for ln in rep.to_markdown().splitlines() if ln.startswith("| logreg_lags | direction/ece_pos |"))
+    assert ece_row.count("not resolved (no noise test)") == len(HORIZONS) and "chunk z" not in ece_row
     assert rep.meta["noise_tests"]["dm_z"].startswith("Diebold-Mariano")
     # a model that is the logreg baseline plus a whisper: every ranked margin is inside the noise
     twin = base.predict(test)["logreg_lags"]
@@ -650,7 +655,7 @@ def test_ranked_metrics_get_a_paired_bootstrap_noise_flag():
         for h in HORIZONS:
             z = twin_rep.baseline_margins["logreg_lags"][key][h]["boot_z"]
             assert z is None or abs(z) < 1.96, (key, h, z)
-    assert "noise (boot z" in twin_rep.to_markdown()
+    assert "noise (chunk z" in twin_rep.to_markdown()     # NT-446: the delete-a-chunk jackknife
 
 
 def test_a_significant_loss_is_called_significantly_worse():

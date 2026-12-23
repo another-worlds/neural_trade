@@ -145,7 +145,9 @@ def test_auc_difference_is_paired_and_scales_with_effective_samples():
 
 
 def test_reliability_bars_are_clustered_for_overlapping_outcomes():
-    """Labels that come in runs (overlapping targets) must widen the bars; independent labels must not."""
+    """Labels that come in runs (overlapping targets) must widen the bars; independent labels must not, beyond the
+    t on chunks - 1 df (NT-446: 6,000 bars = 8 chunks of 750, t_7 / 1.96 = 1.21)."""
+    from neural_trade.metrics.statistics import reliability_bins
     from neural_trade.visualization.analytics_direction import reliability_rows
 
     rng = np.random.default_rng(5)
@@ -154,13 +156,17 @@ def test_reliability_bars_are_clustered_for_overlapping_outcomes():
     runs = np.repeat(rng.random(n // 40) < 0.5, 40).astype(float)              # 40-bar runs
     iid = (rng.random(n) < 0.5).astype(float)
     t = np.arange(n)
-    for labels, low, high in ((runs, 1.6, 4.0), (iid, 0.99, 1.3)):
-        rows = reliability_rows(labels, p, t, block=80)
+    for labels, low, high in ((runs, 1.8, 5.0), (iid, 1.2, 1.6)):
+        rows = reliability_rows(labels, p, t)
         half = (rows[:, 4] - rows[:, 3]) / 2
         binom = S.Z95 * np.sqrt(rows[:, 1] * (1 - rows[:, 1]) / rows[:, 2])
         assert low <= np.mean(half / binom) <= high
-    rows = reliability_rows(np.zeros(100), np.linspace(0, 1, 100), block=10, steps=10)
+        assert np.all(reliability_bins(labels, p, t)[:, 6] == 7)                # df = chunks - 1
+    rows = reliability_rows(np.zeros(3000), np.linspace(0, 1, 3000), steps=10)
     assert np.all(np.isfinite(rows)) and np.all(rows[:, 4] > 0)                 # all-down bins: Wilson fallback
+    short = reliability_rows(iid[:1400], p[:1400], steps=10)                    # under 2 x 720 bars: not resolved
+    assert np.all(np.isnan(short[:, 3:6]))
+    assert np.all(np.isfinite(short[:, :3]))                                    # the points stay
 
 
 # ------------------------------------------------------------------ the figure: printed numbers

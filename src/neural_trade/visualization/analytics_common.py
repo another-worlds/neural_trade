@@ -26,19 +26,6 @@ def _wilson(k, n, z=1.96):
     return p, centre - half, centre + half
 
 
-def _binned(x, y, n_bins=10):
-    """Equal-count bins of x: (mean x, mean y, 95% CI of mean y, count)."""
-    order = np.argsort(x)
-    rows = []
-    for idx in np.array_split(order, n_bins):
-        if len(idx) < 2:
-            continue
-        yy = y[idx]
-        half = 1.96 * yy.std(ddof=1) / np.sqrt(len(idx))
-        rows.append((x[idx].mean(), yy.mean(), yy.mean() - half, yy.mean() + half, len(idx)))
-    return np.array(rows)
-
-
 def _rolling_mean(v, window):
     v = np.asarray(v, float)
     if len(v) < window:

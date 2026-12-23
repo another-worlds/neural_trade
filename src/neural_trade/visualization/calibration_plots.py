@@ -3,10 +3,11 @@
 Both figures show how much of what they draw is noise. Consecutive 1-minute samples are not
 independent: the outcome of a horizon of h bars overlaps its neighbour's by h - 1 bars. So:
 
-* a reliability bin's up-rate gets a Bartlett (HAC) 95% band with lag = the horizon in bars
-  (``horizon_steps``). The members of a bin are spread out in time (a bin is a band of P(up),
-  not a stretch of the series), so the band is only ~1.3-2x wider than the binomial one on the
-  BTC test block - far less than the sqrt(h) that N / h effective samples would give;
+* a reliability bin's up-rate gets the one reliability band of the project (``metrics.statistics.reliability_bins``,
+  NT-015 (2)): NT-127's chunks over the scored samples (at most 10 contiguous chunks of at least 720), the bin's
+  chunk-clustered standard error, never below the binomial one, and a t on chunks - 1 df. The Bartlett (HAC) band with
+  lag = the horizon it replaced held its size on no block length when volatility regimes last (NT-446,
+  ``runs/impl_logs/nt-446/interval_rule_study.md``); on fewer than 1,440 scored samples the bars are not resolved;
 * the rolling coverage gets the 95% range that one window shows by chance when coverage is exactly
   on target, from the long-run variance of the inside/outside indicator (autocorrelations up to
   twice the horizon). That variance is estimated on the block being plotted (the test block in the
@@ -22,6 +23,7 @@ from typing import Optional, Sequence, Tuple
 
 import numpy as np
 
+from neural_trade.metrics.statistics import dm_chunks, reliability_bins
 from neural_trade.visualization import labels as L
 from neural_trade.visualization import stats as S
 from neural_trade.visualization import theme as T
@@ -47,7 +49,8 @@ def _binned_rate(x, y, n_bins: int, lag: int = 0) -> np.ndarray:
 
     ``lag`` = 0: binomial band (samples independent). ``lag`` > 0: Bartlett HAC band of the bin
     mean over the time-ordered series (members of a bin that sit close in time share outcomes);
-    never narrower than the binomial band.
+    never narrower than the binomial band. The coverage-by-width panel's rule; the reliability bars use
+    :func:`reliability_table` (NT-015, NT-446).
     """
     x, y = np.asarray(x, float), np.asarray(y, float)
     order = np.argsort(x, kind="mergesort")
@@ -68,12 +71,14 @@ def _binned_rate(x, y, n_bins: int, lag: int = 0) -> np.ndarray:
 
 
 def reliability_table(labels, probs, n_bins: int = 10, *, lag: int = 0):
-    """Equal-count bins of predicted P(up): mean prediction, observed up-rate, count, 95% band.
+    """Equal-count bins of predicted P(up): mean prediction, observed up-rate, count, 95% band (5 columns).
 
-    ``lag``: the horizon in bars for time-ordered labels whose outcomes overlap (HAC band);
-    0 treats the samples as independent (the binomial band).
+    ``lag``: the horizon in bars for time-ordered labels whose outcomes overlap: the band of the one reliability
+    function the direction figure uses too (``metrics.statistics.reliability_bins``, NT-015): NT-127's chunks over
+    the scored samples, a t on chunks - 1 df, never narrower than the binomial band, NaN ("not resolved") on fewer
+    than 1,440 samples (NT-446). 0 treats the samples as independent (the binomial band).
     """
-    return _binned_rate(probs, labels, n_bins, lag)
+    return reliability_bins(labels, probs, n_bins=n_bins, steps=max(int(lag), 1), independent=not lag)[:, :5]
 
 
 def coverage_inflation(inside, horizon_steps: Optional[int] = None, *, window: Optional[int] = None) -> float:
@@ -113,8 +118,8 @@ def reliability_figure(labels, p_raw, p_cal=None, *, n_bins: int = 10, title: Op
     distribution of the predictions underneath.
 
     ``labels``/``p_*`` are the samples outside the deadband, in time order. ``horizon`` colours the
-    curves (raw dashed, calibrated solid); ``horizon_steps`` widens the bands for overlapping outcomes
-    (HAC, lag = the horizon in bars). Grey reference lines: the diagonal (solid), the observed up-rate
+    curves (raw dashed, calibrated solid); ``horizon_steps`` (the horizon in bars) gives the bands for
+    overlapping outcomes: the chunk rule of :func:`reliability_table`, none under 1,440 samples. Grey reference lines: the diagonal (solid), the observed up-rate
     of this block (dashed) and, with ``ref_rate``, of the block the calibration was fitted on
     (dash-dot). ``p_saved`` adds a third curve
     (e.g. the run's saved pipeline next to a refit). Axes are zoomed to the bins and their bands;
@@ -152,7 +157,8 @@ def reliability_figure(labels, p_raw, p_cal=None, *, n_bins: int = 10, title: Op
                              line=dict(color=T.NEUTRAL, width=1), hoverinfo="skip"), 1, 1)
     # raw and calibrated share their bins when calibration keeps the order of P(up) (temperature
     # scaling does): then the bands are identical and are drawn once, on the calibrated curve
-    same_bins = len(series) > 1 and all(np.array_equal(tables[0][:, 1:], t[:, 1:]) for t in tables[1:])
+    same_bins = len(series) > 1 and all(np.array_equal(tables[0][:, 1:], t[:, 1:], equal_nan=True)
+                                        for t in tables[1:])
     for k, ((name, _p, dash, sym), t) in enumerate(zip(series, tables)):
         bands = not same_bins or name.startswith("calibrated") or (k == 0 and p_cal is None)
         fig.add_trace(go.Scatter(
@@ -191,8 +197,15 @@ def reliability_figure(labels, p_raw, p_cal=None, *, n_bins: int = 10, title: Op
 
     n = len(labels)
     if subtitle is None:
-        band = (f"bars: 95% band adjusted for overlapping {lag}-bar outcomes (HAC, lag {lag})" if lag
-                else "bars: 95% binomial band (samples treated as independent)")
+        k = dm_chunks(n, lag) if lag else 0
+        if lag and k >= 2:
+            band = (f"bars: 95% chunk t band for overlapping {lag}-bar outcomes ({k} chunks of ~{n // k:,} samples, "
+                    f"t on {k - 1} df; wider than the old HAC band, which ignored volatility regimes)")
+        elif lag:
+            band = (f"bars not resolved: {n:,} samples are under the 1,440 that a band for overlapping {lag}-bar "
+                    "outcomes needs")
+        else:
+            band = "bars: 95% binomial band (samples treated as independent)"
         lines = [f"{block} block: {n:,} samples outside the deadband, {n_bins} equal-count bins of ~{n // max(n_bins, 1):,}",
                  band + ("; raw and calibrated P(up) share their bins, so the bars are drawn once" if same_bins else "")]
         short = [nm.split(" P(up)")[0] for nm, _, _, _ in series]

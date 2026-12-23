@@ -31,21 +31,24 @@ Uncertainty: consecutive 1-minute samples overlap (a horizon of h bars shares h-
 
 * AUC, accuracy, the head-vs-Gaussian AUC difference and the chance band use n / h effective samples
   (:mod:`neural_trade.visualization.stats`, the evaluation report's convention; conservative for AUC).
-* The reliability bars are block-clustered: residuals are summed within contiguous blocks of ``ci_block``
-  bars of the original time order. A decile's members are scattered in time, so treating each bin as
-  n_bin / h samples would overstate the overlap about twofold; the clustered error matches a moving-block
-  bootstrap with the report's 80-bar block.
+* The reliability bars use NT-127's chunks (NT-446): the block's bars are cut into at most 10 contiguous chunks
+  of at least 720 bars, a bin's residuals are summed per chunk, and the interval is a t on chunks - 1 degrees of
+  freedom, never narrower than the binomial one. Volatility regimes and trends outlast the 80-bar clusters used
+  before, which made the bars too narrow (runs/impl_logs/nt-446/interval_rule_study.md). A block under 1,440 bars
+  draws no bars: they are not resolved. The calibration explorer uses the same function (NT-015).
 """
 from __future__ import annotations
 
 import numpy as np
 
+from typing import Optional
+
 from neural_trade.metrics.statistics import auc_difference, roc_points  # noqa: F401  (moved here in NT-027)
+from neural_trade.metrics.statistics import DM_MIN_CHUNK, dm_chunks, reliability_bins
 from neural_trade.visualization import stats as S
 from neural_trade.visualization import theme as T
 from neural_trade.visualization.analytics_common import DOWN_COLOR, UP_COLOR, _labels
 
-CI_BLOCK = 80            # bars per cluster for the reliability bars (= evaluation.report.BLOCK)
 N_REL_BINS = 10          # equal-count reliability bins
 # vertical layout (pixels): figure title + three subtitle lines, the gap between panel rows (tick labels,
 # x title, the next row's heading and its two-line column titles), the heading's lift above its row
@@ -62,36 +65,18 @@ _GAUSS = "Gaussian readout (price head)"
 _GAUSS_RAW = "Gaussian readout (raw price head)"
 
 
-def reliability_rows(labels, probs, t_index=None, *, block: int = CI_BLOCK, n_bins: int = N_REL_BINS,
-                     steps: int = 1):
+def reliability_rows(labels, probs, t_index=None, *, n_bins: int = N_REL_BINS, steps: int = 1,
+                     n_bars: Optional[int] = None):
     """Equal-count bins of P(up): rows of (mean P(up), observed up-rate, n, lo, hi, se).
 
     ``t_index`` is each sample's position in the original time order (``np.flatnonzero(mask)`` after the
-    deadband mask). The 95% interval uses a block-clustered standard error: the residuals y - ybar of the
-    bin are summed within contiguous blocks of ``block`` bars, SE = sqrt(sum of squared block sums) / n.
-    It is never narrower than the i.i.d. binomial error. A bin whose labels are all equal falls back to a
-    Wilson interval on n / steps effective samples.
+    deadband mask) and ``n_bars`` the block's length. The one reliability function of the calibration explorer
+    too (``metrics.statistics.reliability_bins``, NT-015): NT-127's chunks over the block's bars, the bin's
+    chunk-clustered standard error, never narrower than the binomial one, and a t on chunks - 1 df (NT-446); a
+    bin whose labels are all equal falls back to a Wilson interval on n / steps effective samples. On a block
+    under 1,440 bars lo, hi and se are NaN: the bars are not resolved.
     """
-    labels, probs = np.asarray(labels, float), np.asarray(probs, float)
-    t_index = np.arange(len(labels)) if t_index is None else np.asarray(t_index)
-    order = np.argsort(probs, kind="mergesort")
-    rows = []
-    for idx in np.array_split(order, n_bins):
-        n = len(idx)
-        if n == 0:
-            continue
-        y = labels[idx]
-        m = float(y.mean())
-        if 0.0 < m < 1.0:
-            sums = np.bincount((t_index[idx] // max(1, int(block))).astype(np.int64), weights=y - m)
-            se = max(float(np.sqrt(np.sum(sums * sums))) / n, float(np.sqrt(m * (1 - m) / n)))
-            lo, hi = max(0.0, m - S.Z95 * se), min(1.0, m + S.Z95 * se)
-        else:
-            _, lo, hi = S.wilson(y.sum(), n, steps=steps)
-            lo, hi = float(lo), float(hi)
-            se = (hi - lo) / (2 * S.Z95)
-        rows.append((float(probs[idx].mean()), m, n, lo, hi, se))
-    return np.array(rows, float).reshape(-1, 6)
+    return reliability_bins(labels, probs, t_index, n_bins=n_bins, steps=steps, n_bars=n_bars)[:, :6]
 
 
 def table_ece(rows) -> float:
@@ -154,7 +139,7 @@ def _resolve_heads(frame, raw_delta):
     return raw, betas
 
 
-def _horizon_stats(frame, h, lab_mask, deadband, *, block, max_points, raw=None, betas=None):
+def _horizon_stats(frame, h, lab_mask, deadband, *, max_points, raw=None, betas=None):
     from neural_trade.metrics import numpy_metrics as npm
     from neural_trade.metrics.direction_labels import gaussian_up_prob_given_move_np
 
@@ -198,9 +183,9 @@ def _horizon_stats(frame, h, lab_mask, deadband, *, block, max_points, raw=None,
     else:
         s["auc_diff"] = auc_difference(lab, p_cal, g, steps=steps)
     # calibration: the drawn equal-count tables, their ECE and its noise level
-    s["block"] = max(int(block), 2 * steps)
-    s["rel_raw"] = reliability_rows(lab, p_raw, t, block=s["block"], steps=steps)
-    s["rel_cal"] = reliability_rows(lab, p_cal, t, block=s["block"], steps=steps)
+    s["chunks"] = dm_chunks(len(frame), steps)          # NT-446: below 2 the reliability bars are not resolved
+    s["rel_raw"] = reliability_rows(lab, p_raw, t, steps=steps, n_bars=len(frame))
+    s["rel_cal"] = reliability_rows(lab, p_cal, t, steps=steps, n_bars=len(frame))
     s["ece_eq_raw"], s["ece_eq_cal"] = table_ece(s["rel_raw"]), table_ece(s["rel_cal"])
     s["ece_noise"] = ece_noise_level(s["rel_cal"])
     # scorecard (the evaluation report's definitions: P(up) > 0.5 calls up)
@@ -268,12 +253,12 @@ def _small(text):
 
 # ------------------------------------------------------------------ figure
 def direction_analytics_figure(frame, config=None, *, bins: int = 25, height: int = 1650,
-                               ci_block: int = CI_BLOCK, max_points: int = 400, raw_delta=None):
+                               max_points: int = 400, raw_delta=None):
     """Direction heads: P(up) by realised move, ROC lift over chance, reliability, scorecard.
 
     ``frame``: a PredictionFrame (served P(up) = ``frame.prob(h)``; raw head = ``frame.direction_prob``);
     ``config``: supplies ``DIR_DEADBAND_BPS`` and the horizon labels. ``bins``: histogram bins of row 1;
-    ``ci_block``: contiguous bars per cluster for the reliability bars; ``max_points``: ROC points drawn.
+    ``max_points``: ROC points drawn.
     ``raw_delta``: the price heads before the delta shrinkage ({h: array} in dollars, or a raw
     PredictionFrame); defaults to ``frame.meta["delta_raw"]``. The sign-agreement row uses them, and a
     horizon whose beta is 0 (served delta 0, Gaussian readout the constant 0.5) reads its Gaussian readout
@@ -289,8 +274,7 @@ def direction_analytics_figure(frame, config=None, *, bins: int = 25, height: in
     raw, betas = _resolve_heads(frame, raw_delta)
     hs = T.horizons_of(frame)          # one column per horizon (NT-042)
     n_h = len(hs)
-    st = {h: _horizon_stats(frame, h, labels[h], deadband, block=ci_block, max_points=max_points,
-                            raw=raw, betas=betas)
+    st = {h: _horizon_stats(frame, h, labels[h], deadband, max_points=max_points, raw=raw, betas=betas)
           for h in hs}
     const_h = [h for h in hs if st[h]["gauss_const"]]
 
@@ -470,9 +454,10 @@ def direction_analytics_figure(frame, config=None, *, bins: int = 25, height: in
                              arrayminus=f32(tc[:, 1] - tc[:, 3]), thickness=1.2, width=3, color=c),
                 customdata=np.c_[np.arange(1, len(tc) + 1), tc[:, 2], tc[:, 3], tc[:, 4]],
                 hovertemplate=(f"{h} {what}, bin %{{customdata[0]:.0f}}<br>mean P(up) %{{x:.3f}}"
-                               "<br>observed up-rate %{y:.3f}<br>95% CI %{customdata[2]:.3f}-%{customdata[3]:.3f}"
-                               f" (clustered in {s['block']}-bar blocks)"
-                               "<br>n %{customdata[1]:,.0f}<extra></extra>")), 3, j)
+                               "<br>observed up-rate %{y:.3f}<br>"
+                               + (f"95% CI %{{customdata[2]:.3f}}-%{{customdata[3]:.3f}} (chunk t, {s['chunks']} chunks)"
+                                  if s["chunks"] >= 2 else "95% CI not resolved (block under 1,440 bars)")
+                               + "<br>n %{customdata[1]:,.0f}<extra></extra>")), 3, j)
         fig.update_xaxes(title_text="mean predicted P(up) in the bin", range=[rel_lo, rel_hi], row=3, col=j)
         fig.update_yaxes(title_text="observed up-rate" if first else None, range=[rel_lo, rel_hi], row=3, col=j)
 
@@ -498,7 +483,10 @@ def direction_analytics_figure(frame, config=None, *, bins: int = 25, height: in
     # ---- row 4: scorecard
     fig.add_trace(_scorecard(st, config, score_rows), 4, 1)
 
-    blk = max(int(ci_block), 2 * max(st[h]["steps"] for h in hs))
+    k_min = min(st[h]["chunks"] for h in hs)
+    rel_rule = (f"reliability bars: chunk t intervals ({k_min} chunks of ~{len(frame) // max(k_min, 1):,} bars; "
+                "wider than short-block rules, which ignored volatility regimes)" if k_min >= 2 else
+                f"reliability bars not resolved (a block under {2 * DM_MIN_CHUNK:,} bars: no interval holds its size)")
     if fitted:
         ranking = ("ranks like the raw head" if all(st[h]["monotone"] for h in hs)
                    else "ranks differently from the raw head")
@@ -509,7 +497,7 @@ def direction_analytics_figure(frame, config=None, *, bins: int = 25, height: in
         f"{frame.split} block, {len(frame):,} samples · direction numbers use only moves beyond ±{deadband:g} bps"
         " (labelled n per column) · line colour = horizon<br>"
         "95% intervals: AUC, accuracy and the chance band on effective samples (n / horizon bars; outcomes overlap)"
-        f"<br>reliability bars clustered in {blk}-bar blocks · {uses}" + _constant_note(st, const_h)))
+        f"<br>{rel_rule} · {uses}" + _constant_note(st, const_h)))
     fig.update_layout(height=top + bottom + plot_px, margin=dict(t=top, b=bottom, l=70, r=24))
     for a in fig.layout.annotations or ():
         if a.text and a.text.startswith(("<span", "AUC", "ECE")):

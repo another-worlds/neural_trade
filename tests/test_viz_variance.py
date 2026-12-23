@@ -353,7 +353,7 @@ def test_beta_zero_is_stated_in_the_subtitle_and_errors_are_y(market, raw_heads,
     bare = _fig(_beta_frame(market, {h: 0.0 for h in H}, split="cal"))
     lines = _sub_lines(bare)
     assert "β = 0 on every horizon (delta shrinkage): the served delta is 0, so error = y" in lines
-    assert any("by construction" in s for s in lines) and len(lines) == 6
+    assert any("by construction" in s for s in lines) and len(lines) == 7     # + the interval line (NT-015 (4))
 
 
 def test_beta_zero_note_names_only_the_zero_horizons_and_needs_evidence(market, raw_heads, plain_fig):
@@ -558,7 +558,7 @@ def test_text_fits_a_1000_px_output(market, raw_heads):
 def test_pit_band_is_drawn_as_edges_and_its_key_matches(market, plain_fig):
     from scipy.stats import norm
 
-    from neural_trade.visualization.analytics_variance import lrv_factor
+    from neural_trade.metrics import statistics as ST
 
     fig = plain_fig
     assert not any(s.layer == "above" for s in fig.layout.shapes)
@@ -567,11 +567,15 @@ def test_pit_band_is_drawn_as_edges_and_its_key_matches(market, plain_fig):
         e = market["y"][:, j - 1] - market["delta"][:, j - 1]
         pit = norm.cdf(e / market["sigma"][:, j - 1])
         edges = np.linspace(0, 1, 21)
-        vif = np.mean([lrv_factor((pit >= a) & (pit < b), 3 * k) for a, b in zip(edges[:-1], edges[1:])])
-        hw = 1.96 * np.sqrt(0.05 * 0.95 * vif / len(pit)) / 0.05
+        chunk = ST.time_chunks(len(pit), k)                  # NT-446: 7,236 bars = 10 chunks
+        hw = np.array([ST.chunk_mean_band(((pit >= a) & ((pit < b) if b < 1 else (pit <= b))).astype(float),
+                                          chunk)[1] / 0.05 for a, b in zip(edges[:-1], edges[1:])])
         tr = _traces(fig, 2, j, "noise range")[0]
         assert None in tr.y                                  # two separate edges, nothing filled
-        assert [v for v in tr.y if v is not None] == pytest.approx([1 - hw, 1 - hw, 1 + hw, 1 + hw])
+        want = list(np.repeat(np.maximum(0, 1 - hw), 2)) + list(np.repeat(1 + hw, 2))
+        assert [v for v in tr.y if v is not None] == pytest.approx(want, abs=2e-5)   # one step per bin (NT-015 (3))
+        assert [v for v in tr.x if v is not None] == pytest.approx(2 * list(np.repeat(edges, 2)[1:-1]))
+        assert len(set(np.round(hw, 4))) > 1                 # a band per bin, not one width
         assert tr.line.color == T.NEUTRAL and tr.line.width <= 1.25
         bars = [t for t in _traces(fig, 2, j) if t.type == "bar"]
         assert len(bars) == 1 and bars[0].marker.color == T.HORIZON_COLORS[H[j - 1]]
@@ -727,3 +731,16 @@ def test_log_ticks_refuse_a_range_a_log_axis_cannot_show():
         with pytest.raises(ValueError):
             _log_ticks(lo, hi, 200)
     assert 1.0 in _log_ticks(0.5, 2.0, 200)
+
+
+def test_subtitle_names_the_interval_method_and_says_not_resolved_on_a_short_block(market, plain_fig):
+    """NT-015 (4), NT-446: the subtitle names the chunk rule (7,236 samples = 10 chunks); a block under 1,440 samples
+    draws no band in rows 1-3 and says so."""
+    line = [s for s in _sub_lines(plain_fig) if s.startswith("intervals:")]
+    assert line == ["intervals: rows 1-3 chunk t, 10 chunks of ~723 samples (wider than the old ones) · row 4 Bartlett"]
+    short = _fig(_frame(market["y"][:1400], market["delta"][:1400], market["sigma"][:1400]))
+    assert [s for s in _sub_lines(short) if s.startswith("intervals:")] == [
+        "intervals: rows 1-3 not resolved (under 1,440 samples no interval holds its size) · row 4 Bartlett"]
+    assert not _traces(short, 2, 1, "noise range")                       # no PIT band
+    rms = _traces(short, 1, 1, "RMS error per")[0]
+    assert np.all(np.isnan(np.asarray(rms.error_y.array, float)))        # no RMS intervals
