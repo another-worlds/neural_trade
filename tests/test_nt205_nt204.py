@@ -148,8 +148,11 @@ def test_predict_frame_carries_the_signal_columns(monkeypatch, synthetic_bars):
     def predict(X, lc=None, alpha=0.1, batch_size=None, **k):
         n = len(X)
         d = {h: np.zeros(n) for h in HORIZONS}
-        return pm.PredictionBatch(d, d, d, d, d, d, {h: (np.zeros(n), np.ones(n)) for h in HORIZONS},
-                                  np.asarray(lc), (10, 15, 20), None, sig)
+        return pm.PredictionBatch(delta=d, direction_prob=d, direction_prob_calibrated=d, sigma=d,
+                                  variance_scaled=d, gauss_up_prob=d,
+                                  interval={h: (np.zeros(n), np.ones(n)) for h in HORIZONS},
+                                  last_close=np.asarray(lc), horizon_steps=(10, 15, 20), delta_raw=None,
+                                  direction_signal=sig)
 
     monkeypatch.setattr(pr, "predict", predict)
     fr = pr.predict_frame(synthetic_bars)

@@ -39,10 +39,13 @@ logger = logging.getLogger(__name__)
 HORIZONS = REFERENCE_HORIZONS
 
 
-@dataclass
+@dataclass(kw_only=True)
 class PredictionBatch:
     """Arrays per horizon (h0 .. h{H-1}, the bundle's horizons), each of length N (one entry per
-    input window)."""
+    input window).
+
+    Built by keyword only: branches that each append a field (NT-320's ``unsigned_prob``, NT-438's
+    ``variance_raw``) can then never put one array under the other's name after a merge."""
 
     delta: Dict[str, np.ndarray]
     direction_prob: Dict[str, np.ndarray]
@@ -119,12 +122,14 @@ def _tail_batch(b: PredictionBatch) -> PredictionBatch:
         return {h: v[-1:] for h, v in d.items()}
 
     iv = {h: (lo[-1:], hi[-1:]) for h, (lo, hi) in b.interval.items()}
-    return PredictionBatch(take(b.delta), take(b.direction_prob),
-                           take(b.direction_prob_calibrated), take(b.sigma),
-                           take(b.variance_scaled), take(b.gauss_up_prob), iv,
-                           b.last_close[-1:], b.horizon_steps,
-                           None if b.delta_raw is None else take(b.delta_raw), b.direction_signal,
-                           None if b.variance_raw is None else take(b.variance_raw), b.variance_calibration)
+    return PredictionBatch(delta=take(b.delta), direction_prob=take(b.direction_prob),
+                           direction_prob_calibrated=take(b.direction_prob_calibrated), sigma=take(b.sigma),
+                           variance_scaled=take(b.variance_scaled), gauss_up_prob=take(b.gauss_up_prob),
+                           interval=iv, last_close=b.last_close[-1:], horizon_steps=b.horizon_steps,
+                           delta_raw=None if b.delta_raw is None else take(b.delta_raw),
+                           direction_signal=b.direction_signal,
+                           variance_raw=None if b.variance_raw is None else take(b.variance_raw),
+                           variance_calibration=b.variance_calibration)
 
 
 class Predictor:
@@ -234,9 +239,12 @@ class Predictor:
         gauss = {h: gaussian_up_prob_given_move_np(preds["delta"][h], preds["variance"][h], lc,
                                                    self.config.DIR_DEADBAND_BPS, self.bundle.pred_scale)
                  for h in keys}
-        return PredictionBatch(preds["delta"], preds["direction_prob"], prob_cal, sigma, preds["variance"],
-                               gauss, intervals, lc, tuple(self.config.HORIZON_STEPS), raw_delta, signal,
-                               variance_raw, variance_mode)
+        return PredictionBatch(delta=preds["delta"], direction_prob=preds["direction_prob"],
+                               direction_prob_calibrated=prob_cal, sigma=sigma, variance_scaled=preds["variance"],
+                               gauss_up_prob=gauss, interval=intervals, last_close=lc,
+                               horizon_steps=tuple(self.config.HORIZON_STEPS), delta_raw=raw_delta,
+                               direction_signal=signal, variance_raw=variance_raw,
+                               variance_calibration=variance_mode)
 
     def predict_last(self, close, alpha: float = 0.1) -> Dict[str, dict]:
         """Forecast from the newest complete window; one dict per horizon.
