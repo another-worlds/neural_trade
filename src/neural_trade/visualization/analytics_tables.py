@@ -11,8 +11,8 @@ Pure functions returning pandas DataFrames (``run_settings_table`` also reads th
   deltas and the realised moves, with Wilson intervals on n_eff.
 * :func:`alignment_table` - does sign(delta) agree with P(up) > 0.5, per horizon and on all three.
 * :func:`baseline_table` - the report's baseline comparison with both values, the margin and a noise
-  test (HAC Diebold-Mariano z for losses, paired block-bootstrap z for ranked metrics), not only
-  "beats / does not beat".
+  test (Diebold-Mariano z for losses, by batch means since NT-127; paired block-bootstrap z for ranked
+  metrics), not only "beats / does not beat".
 * :func:`trailing_move_table` - the extended-trend feature (the trailing move over each horizon,
   also the momentum prior of the loss) against the realised move, per block.
 * :func:`run_settings_table` - a saved run's configuration next to the values it actually used
@@ -44,7 +44,7 @@ from neural_trade.core.horizons import horizon_index, keys_of
 from neural_trade.visualization import labels as L
 from neural_trade.visualization.theme import horizons_of as _hs
 from neural_trade.evaluation.report import (
-    BASELINE_ORDER, BLOCK, BOOT_N, DM_LAG_PER_STEP, DOLLAR_METRICS, GAUSS_CONST_NA, RESTATED_BASELINE_ROWS,
+    BASELINE_ORDER, BLOCK, DOLLAR_METRICS, GAUSS_CONST_NA, RESTATED_BASELINE_ROWS,
     Z95, ZERO_BETA_NA, baseline_margin, coherence_block, delta_block, direction_block, independent_agreement,
     magnitude_ordering, margin_z,
 )
@@ -423,19 +423,22 @@ def baseline_table(report, *, compact: bool = True, digits: Optional[int] = 4) -
     ``report``: an EvalReport, its dict, or the path of an eval_report_*.json. One row per (baseline,
     metric); per horizon: the model value, the baseline value, "model better by" (the margin, oriented
     so that positive = the model is better), "z" and the verdict ("noise" when |z| < 1.96). z is the
-    Diebold-Mariano statistic of the paired per-sample loss difference with a Bartlett (Newey-West)
-    long-run variance for RMSE / skill, MAE, Brier, accuracy, CRPS and NLL ("DM" in the verdict), and
-    the margin over its paired moving-block bootstrap standard error for MCC, AUC, balanced accuracy,
-    ECE, EV, corr, PIT KS and the var / err^2 Spearman ("boot"); blank when the report has neither.
-    A report written before these tests carries a conservative z (sd / sqrt(n_eff)); ``df.attrs["caption"]``
-    says so. ``compact`` drops the rows that only restate the RMSE verdict for a constant prediction (EV,
-    corr, skill against zero_delta / mean_delta).
+    Diebold-Mariano statistic of the paired per-sample loss difference for RMSE / skill, MAE, Brier,
+    accuracy, CRPS and NLL ("DM" in the verdict; since NT-127 by batch means, as the normal z with the
+    t test's p-value), and the margin over its paired moving-block bootstrap standard error for MCC, AUC,
+    balanced accuracy, ECE, EV, corr, PIT KS and the var / err^2 Spearman ("boot"); blank when the report
+    has neither. ``df.attrs["caption"]`` names the tests in the report's own words (its
+    ``meta["noise_tests"]``), so a report scored with an older rule is labelled with that rule. A report
+    written before these tests carries a conservative z (sd / sqrt(n_eff)); the caption says so.
+    ``compact`` drops the rows that only restate the RMSE verdict for a constant prediction (EV, corr,
+    skill against zero_delta / mean_delta).
     """
     rep = _load_report(report)
     beats = rep.get("beats_baseline") or {}
     margins = rep.get("baseline_margins") or {}
     names = [n for n in BASELINE_ORDER if n in beats] + [n for n in beats if n not in BASELINE_ORDER]
-    current = bool((rep.get("meta") or {}).get("noise_tests"))
+    tests = (rep.get("meta") or {}).get("noise_tests") or {}
+    current = bool(tests)
     hs = keys_of((rep.get("model") or {}).get("horizons"))
     rows, index = [], []
     for name in names:
@@ -471,11 +474,12 @@ def baseline_table(report, *, compact: bool = True, digits: Optional[int] = 4) -
         for f in ("model", "baseline", MARGIN, "z"):
             df[(h, f)] = df[(h, f)].astype(float)
     if current:
+        # the report's own tests (NT-127): a report scored with the Bartlett rule keeps that rule's name
+        dm_rule = tests.get("dm_z") or "Diebold-Mariano z of the per-sample loss difference"
+        boot_rule = tests.get("boot_z") or "margin / its paired moving-block bootstrap standard error"
+        block = (rep.get("meta") or {}).get("boot_block", BLOCK)
         df.attrs["caption"] = ("noise = |z| < 1.96; significantly worse = the model loses with z <= -1.96. "
-                               "DM: Diebold-Mariano z of the per-sample loss difference, "
-                               f"Bartlett long-run variance with lag {DM_LAG_PER_STEP} x bars ahead. boot: margin / "
-                               f"its paired moving-block bootstrap standard error ({(rep.get('meta') or {}).get('boot_block', BLOCK)}-bar blocks, {BOOT_N} "
-                               "resamples).")
+                               f"DM: {dm_rule}. boot: {boot_rule} ({block}-bar blocks in this report).")
     elif margins:
         df.attrs["caption"] = ("This report predates the current noise tests: its DM z uses sd / sqrt(n // bars "
                                "ahead), which is conservative, and the ranked metrics have no test. Re-score it "
