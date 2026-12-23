@@ -1,8 +1,8 @@
 # Status
 
-_Rewritten at the end of every session by the `/handoff` skill. Last update: 2026-12-23 about 14:13 (the end of the
+_Rewritten at the end of every session by the `/handoff` skill. Last update: 2026-12-23 about 14:45 (the end of the
 night of D-088 and D-089):
-- this session took backlog items and integrated them: 102 are done, 88 new ones are filed;
+- this session took backlog items and integrated them: 103 are done, 88 new ones are filed;
 - a second session tested hypotheses and built new trading networks on the GPU (branch `nt-hyp-night`, D-089): nothing
   of it can be traded, two of its results repair the network;
 - the fast suite of any branch and the slow suite now run on GitHub on request (D-091)._
@@ -12,8 +12,8 @@ night of D-088 and D-089):
 - **Branch** `remediation/plan` (master untouched at 7002a71; D-054). **Working copy `D:/Разобрать/nt/neural_trade`**: the
   editable install points at the deleted `D:/nt` path, so every command sets `PYTHONPATH=<checkout>/src` (question A).
 - **CI:**
-  - green on 1dc471a9 (run 51282801311), the night's last merge (NT-444). After it only the hub,
-    its tests and records changed;
+  - green on 93c47989 (run 51295442136), the first handoff of the day; after it only records and the
+    second session's corrections;
   - green on 56de4bed (run 51269720950), the merged code of the night with its executed notebooks;
   - the slow suite: green on 1dc471a9 (run 51282801380): 12 jobs, 8 to 24 minutes each.
 - **Records:** the training record (`golden_nt312.npz`) and the scoring record (NT-128, NT-470: 3,090 arrays, 20 s, no
@@ -37,9 +37,10 @@ night of D-088 and D-089):
     calibration block closes about 55% of that gap, and HAR in the head's place closes it. A default change needs a
     stage 3: `other_years_s3` is registered and queued (15 Bitstamp blocks of 2021 to 2025, NT-438 (6)). The five closed
     Binance blocks stay closed.
-  - 19 indicators in place of the 8 returns in the direction skip: +0.0083 AUC on 13 of 14 blocks, a lead. On days that
-    took no part in choosing them the gain is about +0.003, and training adds nothing to the logistic start
-    (`ind_skip_s2`, NT-450). Inputs for the direction are therefore studied with logistics on the CPU first (NT-520).
+  - 19 indicators in place of the 8 returns in the direction skip gain +0.0083 AUC on the 14 blocks that chose them and
+    nothing on other days: -0.0004 [-0.0029, +0.0018] on 160 Bitstamp blocks since 2021 (`ind_skip_s2`, NT-450). The
+    network's direction equals its logistic start, so inputs are screened with logistics on the CPU first (NT-520).
+  - For a linear reader the 60-minute window costs 0.002 to 0.004 AUC of direction (`memory_s1`; ROADMAP R6).
   - Averaging several trainings helped the network before D-073 (+0.0161 h1 AUC on capacity_v1, NT-315). Today's default
     gains +0.0013 AUC and +0.0007 CRPSS on 14 Binance blocks, because its trainings hardly differ (`ensemble_s1`, NT-514).
   - `WINDOW_NORMALIZER: window_sigma` (NT-107) and train90 (NT-417) stay leads; both need question B's data.
@@ -76,12 +77,12 @@ night of D-088 and D-089):
   (`stored_audit_s1`).
 - **Verdicts** need 3 seeds per fold (D-070), deterministic arms (D-082), and state what their folds share (D-090).
 
-## Done this session (2026-12-23 01:17 to 14:13, the night of D-088)
+## Done this session (2026-12-23 01:17 to 14:45, the night of D-088)
 
 - **Owner:** D-088 (this session takes backlog items by itself, at least until 11:00) and D-089 (the second session).
 - **Decisions of the lead, each revocable by the owner:** D-090 (what the folds of a verdict share), D-091 (CI on request
   for a work branch, the slow suite included), D-092 (a random search beside every claim that learned indicators help).
-- **102 items done** (each BACKLOG line has its branch, tests and QA verdict). By theme:
+- **103 items done** (each BACKLOG line has its branch, tests and QA verdict). By theme:
   - **maths and loss terms:** NT-126, 135, 089, 090, 392, 394, 136, 387, 320;
   - **statistics:** NT-127, 446, 015, 178, 441, 437, 453, 474;
   - **training and its guards:** NT-103, 481, 386, 363, 402, 440, 391, 383, 429, 431, 366; code only: NT-380, NT-382;
@@ -90,10 +91,11 @@ night of D-088 and D-089):
   - **figures, notebooks and the hub:** NT-020 to 023, 211, 443, 403, 058, 502, 139, 213, 045, 343, 138, 161, 462, 086,
     347, 518;
   - **tests, CI and the machine:** NT-055, 056, 128 to 132, 169, 170, 193, 206, 208, 209, 317, 339, 346, 348, 374 to
-    376, 379, 428, 439, 447, 461, 470.
-- **The second session** (branch `nt-hyp-night`, merged up to a3a929c8): 27 studies. 25 are finished, all exploratory:
-  `qa-deep` checked 22 of them, the lead recomputed two (`ensemble_s1`, `fold_corr_s1`:
-  `runs/impl_logs/night-1223/checks/`), and nobody has checked `ind_skip_s2` yet. Its page:
+    376, 379, 428, 439, 447, 461, 470;
+  - **studied, not adopted:** NT-450 (the second session's study).
+- **The second session** (branch `nt-hyp-night`, merged up to 4390d8f6): 29 studies. 26 are finished, all exploratory:
+  `qa-deep` checked 24 of them, the lead recomputed `ensemble_s1` and `fold_corr_s1` and the averages of `memory_s1`,
+  whose inputs nobody has checked yet (`runs/impl_logs/night-1223/checks/`). Its page:
   `presentations/10_night_networks.html`; its summary with the size of the evidence:
   `runs/experiments/hyp_night_v1/JOURNAL.md`; its backlog items: NT-450 to NT-459, NT-519 to NT-521, NT-523 and NT-524.
 - **GPU:** NT-423 16.6 min; notebook routine 21 min; the step-time comparison, 7 minutes. The rest was the second
@@ -105,7 +107,8 @@ night of D-088 and D-089):
     `scripts/machine_gate.py`, whose exit code stops a chained command;
   - the self-test of `policynet_s1/data.py` read the five closed Binance blocks and the lockbox at 02:42; nothing was
     chosen from it (question B);
-  - 26 headless Edge processes of our own renders stayed alive and held memory; NT-462 ends them now;
+  - `ind_skip_s2` used 197 GPU minutes, 17 over the three hours of a study: its queue counted only the finished cells;
+  - 27 headless Edge processes of our own renders stayed alive and held memory; NT-462 ends them now;
   - two commits with corrections after QA (`nt-382`, `nt-434`) were left out of the merges and found at the handoff:
     check `git log remediation/plan..nt-<id>` before a worktree is removed.
 
@@ -113,11 +116,11 @@ night of D-088 and D-089):
 
 - **This session's own items:** none is open.
 - **The second session goes on** (D-089), queue `hyp_night_v1/gpu_queue.py` in `D:/Разобрать/nt/nt_hyp_night`:
-  - `planted_indicator_v1`, 3 of 11 cells done at 14:05, the end about 15:30 (an estimate);
-  - then `other_years_s3`, the stage 3 of NT-438 (6): 15 cells, about 160 GPU minutes, the end about 18:00 to 18:30 (an
-    estimate);
-  - beside them a CPU study, `luck_line_s1` (registered at 14:10, after the last merge);
-  - it writes the reports on `nt-hyp-night` and has `ind_skip_s2` checked. If it ended earlier, the next session runs
+  - `planted_indicator_v1`, 5 of 11 cells done at 14:44, the end about 15:50 (an estimate);
+  - then `other_years_s3`, the stage 3 of NT-438 (6): 15 cells in the fast mode (the note under D-082), about 130 GPU
+    minutes, the end about 18:00 (an estimate);
+  - beside them a CPU study, `luck_line_s1`: how good the best of many settings looks by luck, for NT-050;
+  - it writes the reports on `nt-hyp-night`. If it ended earlier, the next session runs
     `planted_indicator_v1/analyse.py` and `other_years_s3/report.py` under their SPECs;
   - **the next session merges that branch's head** (D-033: every REPORT read, `test_hub_cards` run).
 - **Blocked:** NT-319 (2)(3) and NT-382 (2) (question B); NT-326 (question K); NT-336 (question G); NT-335; NT-051.
@@ -295,7 +298,8 @@ Not questions: the readings in D-073, D-074 and D-077 are the lead's, and the ow
      NT-522 (the newcomer's first task).
 3. **Experimenter slot** (D-084: beside the foundation track). The queue of the second session ends first. Then:
    - NT-482: a cheap screen of `EPOCH_SELECT_METRIC` on the dev folds, then its A/B; NT-451 asks the same of direction;
-   - NT-520: better inputs for the direction, with logistics on the CPU and the long history; after NT-519;
+   - NT-520: indicators with periods up to a day, averaged over the whole past, as the input of the direction: logistics
+     on the CPU, on days nobody has looked at (question B), after NT-519;
    - NT-457: the size of a move as a t distribution with one scale per horizon (CPU first);
    - NT-515: the unsigned head against the HAR logistic, after NT-480;
    - NT-006 with `VAC_OVERFLOW_FORM` and `HD_LOCAL_VOL` on (D-052: 7 to 10 GPU-hours; in the slow regime about twice

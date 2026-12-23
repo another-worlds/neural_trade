@@ -279,7 +279,7 @@ live here only; RUNBOOK, the agent files and the backlog point here.
     gives each fold its own seed, the same in both arms.
   - **Deterministic arms** (D-082): a verdict study sets `DETERMINISTIC_GRU: true` in every arm, so its cells
     reproduce bit for bit, and its SPEC states the mode's GPU cost from a quiet pilot. Screens and sweeps stay on
-    the fast path.
+    the fast path, and so may a study whose compared numbers all come from one training per fold (the note under D-082).
   - **Learned against searched** (D-092): a study that claims a gain from learned indicators has an arm that searches the
     same space at random, with the same final model and the same number of fits, and its SPEC states both counts.
     Without it the REPORT claims a gain over the textbook periods, not a gain of learning.

@@ -1299,6 +1299,15 @@ that extend or partly replace an entry.
   - **The owner may revoke it.**
 - **Consequence:** NT-312 point 3 is done by this entry; point 4, the wider golden record, stays open.
   OPERATING_MODEL "Sweeps and pre-registered studies" and `.claude/agents/experimenter-maths.md` gain a line.
+- **Note (2026-12-23, the lead; the revisit that point 3 asks for).** The pilot of `other_years_s3` took 55% more time
+  per step in the reproducible mode (1.28 s against 0.74 to 0.93 s, on a machine that was not quiet and is in its slow
+  regime).
+  - **A study with one training per fold may use the fast mode** when every number it compares comes from that one training
+    (several readouts of the same network) or from formulas without randomness. Point 1 keeps the noise between two
+    separate trainings out of a difference, and such a study has none. Its SPEC says so before its cells run, and its
+    evidence is the stored predictions, because a cell trained again will not repeat bit for bit.
+  - Point 1 stands for every study whose arms are trained separately, whatever the mode costs; its SPEC states the cost.
+  - The second session chose the fast mode before any score was read (`other_years_s3/SPEC.md`, "Cost"); the lead agrees.
 
 ## D-083 Monitor thresholds v2 stay the trainer's default; v3 and v4 stay opt-in (lead, 2026-12-04)
 - **Context:** NT-370's study `runs/experiments/monitor_oos_v1/` (SPEC e493d6db first and alone; qa-deep PASS on
@@ -1519,7 +1528,11 @@ that extend or partly replace an entry.
     none: +0.010 [-0.057, +0.076]. For direct neighbours the question is open.
   - Neighbouring blocks correlate all the same, because effects change over months and years: a 95% interval over 5, 9 and
     14 of them holds the mean of all years in 84, 79 and 74% of the cases, and over 5 blocks a year apart in 93%.
-  - So a verdict over neighbouring folds speaks for its own stretch of time. Its sign is safer than its size.
+  - So a verdict over neighbouring folds speaks for its own stretch of time. Its sign is safer than its size: a clear result
+    over five neighbours had the sign of all the other blocks in 91 to 100% of the cases for ten of the eleven pairs, and
+    in 77% for the weakest one.
+  - The study's own proposal for a new line of the label is withdrawn (14:30): the value depends on the number of folds and
+    on what the interval is meant to hold.
   - Rule 2 stands until a new entry replaces its label (NT-524). No verdict changes.
 
 ## D-091 CI on request for a work branch (lead, 2026-12-23)

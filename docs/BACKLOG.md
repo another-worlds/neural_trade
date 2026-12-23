@@ -471,7 +471,7 @@ changes).
 | [NT-413](#nt-413) | P3 | bug | implementer | todo | Machine-stopped runs: a signal for a configuration the machine stops every time, one row per trial for raw readers, the runner's flag, a resume log (NT-399 batch follow-ups) |
 | [NT-440](#nt-440) | P2 | bug | implementer-maths | done | The preflight census takes its worker count from the CPU count and never looks at the memory: 14 GB per run |
 | [NT-441](#nt-441) | P2 | bug | implementer-maths | done | The comparator ignores a scenario's supersede record: a verdict and the leaderboard can read different cells |
-| [NT-450](#nt-450) | P2 | research | experimenter-maths | in-progress | The direction skip reads scale-free indicators computed inside the input window |
+| [NT-450](#nt-450) | P2 | research | experimenter-maths | done | The direction skip reads scale-free indicators computed inside the input window |
 | [NT-442](#nt-442) | P3 | bug | implementer | done | A resume counts a stored cell as done although the fold blocks have moved since it ran |
 | [NT-443](#nt-443) | P2 | bug | implementer | done | The variance figure with missing or extreme values: an exceedance axis of 17 decades, trailing lines that vanish, readouts that are not measurements |
 | [NT-444](#nt-444) | P2 | bug | implementer-maths | done | The screen's clip rule judges a norm that nothing clips: judge each group's clipped share instead |
@@ -9864,8 +9864,11 @@ the notebook review rounds (see [STATUS.md](STATUS.md) and `git log`).
     second design, D-090). The five closed Binance blocks stay closed.
   - V1: HAR minus the head's own variance, lower bound at least +0.005 of h1 CRPSS. V2: HAR minus the rescaled head,
     at least +0.002. Guard-rail at 10 and 20 minutes.
-  - Days that an earlier network study scored on this file are left out. HAR and two logistics were scored on these
-    blocks this night (`har_plus_s1`, `freshness_s1`); no network was, and HAR's formula is NT-309's.
+  - Days that an earlier network study scored on this file are not scored again. HAR and two logistics were scored on
+    these blocks this night (`har_plus_s1`, `freshness_s1`), and so was the night's size network (`deep_history_s1`); the
+    default network was not, and HAR's formula is NT-309's.
+  - The cells train in the fast mode: the pilot in the reproducible one cost 55% more per step, and all three variances
+    come from one training (the note of 2026-12-23 under D-082).
   - When V1 holds, the lead decides about the default. The edit is then an item of its own: the old value in
     `STORED_CONFIG_FILL`, the golden record, the notebooks. When it does not hold, question B's data decides.
 - **source:** the second session of 2026-12-23 (D-089), har_anchor_s1; numbers read from its result file by the lead.
@@ -9974,14 +9977,18 @@ the notebook review rounds (see [STATUS.md](STATUS.md) and `git log`).
 
 **The direction skip reads scale-free indicators computed inside the input window**
 
-- **status:** in-progress (2026-12-23 13:58, the lead: stages 1 and 2 are finished
-  (`runs/experiments/ind_skip_s2/REPORT.md`, 16 cells, 173.8 GPU minutes). Stage 2 passes as a lead: +0.0083 AUC
-  [+0.0014, +0.0153], 13 of 14 blocks, the size of the move unchanged (-0.0007 [-0.0029, +0.0016]). The indicators had
-  been chosen on these 14 blocks; on days outside the choice the same inputs give +0.0031 [-0.0105, +0.0167] (nine
-  Binance blocks) and +0.0030 [+0.0013, +0.0053] (261 Bitstamp blocks). No stage 3 (criterion 3): the gain to expect,
-  +0.003, is below the minimum effect +0.005. `done` when the second session's `qa-deep` has checked the report).
-  Earlier: in-progress (filed 2026-12-23 03:40; the second session of D-089, branch `nt-hyp-night`, study
-  `runs/experiments/ind_skip_s2/`)
+- **status:** done (2026-12-23 14:44, the lead: studied through stage 2, not adopted; `runs/experiments/ind_skip_s2/REPORT.md`,
+  16 cells, 197 GPU minutes, 17 over the limit of three hours).
+  - Stage 2 passes only on the 14 Binance blocks that had chosen the indicators: +0.0083 AUC [+0.0014, +0.0153], up on
+    13 of 14, the size of the move unchanged (-0.0007 CRPSS [-0.0029, +0.0016]).
+  - On other days no gain is shown: -0.0043 [-0.0196, +0.0109] on nine Binance blocks, -0.0004 [-0.0029, +0.0018] on the
+    160 Bitstamp blocks since 2021. The lead recomputed both from the stored scores
+    (`runs/impl_logs/night-1223/checks/memory_check.txt`).
+  - **Correction:** until 14:40 this line gave about +0.003 on other days. That came from the first version of the report,
+    which had compared indicators averaged over the whole past, not the network's own (`memory_s1`).
+  - QA: `qa-deep` reproduced every number of the study at 14:12; the comparison with other days was corrected after it.
+  - No stage 3 (criterion 3) and no change of a default. What to try next: NT-520.
+  Filed 2026-12-23 03:40 (the second session of D-089, branch `nt-hyp-night`).
 - **priority / type / role:** P2 / research / experimenter-maths; QA: qa-deep
 - **area:** `runs/experiments/` (a plug-in model, no `src/` change); `models/layers/direction_skip.py` only if a stage
   3 confirms it
@@ -11942,14 +11949,20 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
      least 5 dev folds.
   2. The report says how much of the start is left after training, on the folds where nothing was chosen as well.
   3. A stage 3 only on folds that no stage used (question B), under D-046, D-070, D-082 and D-090.
-- **lead's amendment (2026-12-23, after `ind_skip_s2`):** a CPU study comes first, the GPU last.
-  - The default network ends where its logistic start is: -0.0004 of AUC [-0.0031, +0.0024] with 19 indicators,
-    -0.0006 [-0.0022, +0.0010] with the 8 returns. So the inputs of the direction part are found and judged with
-    logistic regressions on many years.
-  - The inputs are chosen on the long history, on the move that starts one minute later (NT-519), and never on the 14
-    Binance blocks that chose the present 19. A random search with as many fits stands beside the choice (D-092).
-  - A GPU stage 2 follows only when the CPU gain on days outside the choice is at least +0.005 of AUC, the minimum
-    effect of a stage 3. The present 19 give about +0.003 there, and none in 2024 and 2025.
+- **lead's amendment (2026-12-23, after `ind_skip_s2` and `memory_s1`; corrected 14:45):** a CPU study comes first, the
+  GPU last.
+  - Today's default network equals the logistic it starts from: +0.0001 of AUC [-0.0014, +0.0015] on the 23 Binance
+    blocks that may be scored (one seed). So the inputs of the direction part are screened with logistic regressions on
+    many years, and the GPU checks what survives.
+  - The present 19 indicators, computed inside the 60-minute window, gain nothing on days that did not choose them
+    (NT-450).
+  - The candidate is indicators with periods up to a day whose averages run over the whole past (`memory_s1`, set L1440),
+    the only one of eight sets that beats the 8 returns since 2021 (+0.0043 [+0.0017, +0.0071]) and since June 2023
+    (+0.0038 [+0.0018, +0.0053]). It was picked after the rules, and every Bitstamp block has been looked at with it: its
+    test needs other days (question B) or a rule fixed now for new ones.
+  - The move starts one minute later (NT-519), and a random search with as many fits stands beside any choice (D-092).
+  - A GPU stage 2 follows only when the CPU gain on days outside the choice is at least +0.005 of AUC, the minimum effect
+    of a stage 3.
 - **source:** the session «Торговые сети и алгоритмы» (D-089), 2026-12-23.
 
 ### NT-521
@@ -12041,17 +12054,19 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
   - Neighbouring blocks still correlate (+0.22), and effects change over the years: a 95% interval over 5, 9 and 14
     neighbouring blocks holds the mean of all years in 84, 79 and 74% of the cases; over blocks four months apart in
     90%, a year apart in 93%.
-  - The label that follows: fragile below 0.25 for neighbouring folds, below 0.15 for folds one to six months apart,
-    no label for folds a year apart. D-073's gain above its minimum effect (break-even 0.07) would become fragile, and
-    `loss_prune_v1`'s `ece0` (0.413) would stop being so. No verdict changes.
+  - No line for the label follows yet (the study's first proposal, 0.25 and 0.15, is withdrawn, 14:30). The correlation
+    that explains the coverage depends on the number of folds (0.24, 0.17 and 0.15 for 5, 9 and 14 neighbours) and on
+    what the interval should hold: the mean of all years, or that of the year around the folds. Networks have a second
+    source that linear models do not have, the seed that all folds share (D-090). No verdict changes.
 - **acceptance:**
   1. The open part is settled or stated: for direct neighbours every pair shares half of its training minutes or more,
      so the study cannot say whether the minutes matter there. The lead's own contrast at distance 1, made after the
      numbers were known, is +0.093 [+0.017, +0.216] (`foldcorr_check2.txt`).
   2. The same measure on trained networks where enough stored folds exist, or the sentence that the lines come from
      linear models only.
-  3. The new entry gives the lines, their source and the table of the stored verdicts under the old and the new label.
-  4. The comparator computes the label from the spacing of the folds in time; a test per class of spacing; the stored
+  3. The new entry says which mean the interval is meant to hold, gives the correlation to compare with for the number of
+     folds and their spacing, its source, and the table of the stored verdicts under the old and the new label.
+  4. The comparator computes the label from the number of folds and their spacing in time; a test per class; the stored
      results' numbers stay, only the label can change.
   5. OPERATING_MODEL says that a verdict SPEC prefers folds spread over the years, where the history allows it
      (question B, option (c)).

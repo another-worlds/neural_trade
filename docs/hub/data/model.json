@@ -1,6 +1,6 @@
 {
  "meta": {
-  "sha": "8495b830",
+  "sha": "8b589918",
   "date": "2026-12-23",
   "generator": "docs/hub/model.py",
   "sources": {
@@ -1948,19 +1948,6 @@
    "worker": "implementer-maths",
    "step": "impl",
    "why": "blocked"
-  },
-  {
-   "id": "NT-450",
-   "title": "The direction skip reads scale-free indicators computed inside the input window",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "experimenter-maths; QA: qa-deep",
-   "line": "in-progress (2026-12-23 13:58, the lead: stages 1 and 2 are finished (`runs/experiments/ind_skip_s2/REPORT.md`, 16 cells, 173.8 GPU minutes). Stage 2 passes as ",
-   "waits": null,
-   "holder": "experimenter-maths",
-   "worker": "experimenter-maths",
-   "step": "impl",
-   "why": "in progress"
   },
   {
    "id": "NT-516",
@@ -4190,13 +4177,18 @@
  ],
  "ci_runs": [
   {
-   "sha": "1dc471a9",
-   "run": "51282801311",
+   "sha": "93c47989",
+   "run": "51295442136",
    "ok": true
   },
   {
    "sha": "56de4bed",
    "run": "51269720950",
+   "ok": true
+  },
+  {
+   "sha": "1dc471a9",
+   "run": "51282801380",
    "ok": true
   }
  ],
@@ -4641,11 +4633,11 @@
  },
  "backlog": {
   "counts": {
-   "done": 273,
+   "done": 274,
    "todo": 234,
    "dropped": 5,
    "blocked": 6,
-   "in-progress": 3
+   "in-progress": 2
   },
   "off_plan": 9,
   "total": 521,
@@ -5063,6 +5055,10 @@
     "date": "2026-12-23"
    },
    {
+    "id": "NT-450",
+    "date": "2026-12-23"
+   },
+   {
     "id": "NT-453",
     "date": "2026-12-23"
    },
@@ -5370,6 +5366,7 @@
    "NT-445",
    "NT-446",
    "NT-447",
+   "NT-450",
    "NT-453",
    "NT-461",
    "NT-462",
@@ -5385,7 +5382,9 @@
   "done_since_handoff": {
    "commit": "8495b830",
    "date": "2026-12-23",
-   "ids": []
+   "ids": [
+    "NT-450"
+   ]
   }
  },
  "ledger": [
@@ -5844,17 +5843,17 @@
    3.0
   ],
   "health": {
-   "ci": "- **CI:** - green on 1dc471a9 (run 51282801311), the night's last merge (NT-444). After it only the hub, its tests and records changed; - green on 56de4bed (run 51269720950), the merged code of the night with its executed notebooks; - the slow suite: green on 1dc471a9 (run 51282801380): 12 jobs, 8 to 24 minutes each.",
+   "ci": "- **CI:** - green on 93c47989 (run 51295442136), the first handoff of the day; after it only records and the second session's corrections; - green on 56de4bed (run 51269720950), the merged code of the night with its executed notebooks; - the slow suite: green on 1dc471a9 (run 51282801380): 12 jobs, 8 to 24 minutes each.",
    "speed": "- **Speed (D-018):** the night's merges did not slow the training step: new over old code 0.94 [0.86, 1.02], measured in alternating blocks (`runs/impl_logs/speed-1223/`). The machine is still in its slow regime (question N): a step of the reference setup takes about 0.41 s on a quiet machine and took 0.18 s on 2026-12-02.",
    "defects": "- **Known defects:** one huge gradient element passes the finite check and turns the weights into NaN (NT-142); dollar units without the switch (NT-107); views that ignore the new indicator switches (NT-483); the soft rolling high and low near a whole period (NT-495, NT-503); one NaN prediction stops a cell's scoring (NT-486); NaN passes the strategies' gates (NT-491); a run bundle without its calibration is served without a word (NT-506); the NLL term differs between GPU and CPU (NT-493); the engine test's rare flake (NT-411, perhaps NT-435).",
    "data": "- **Data:** the long file is not Binance (NT-308, question B). Its direction AUCs until 2020 are 0.03 to 0.04 too high, because they count the jump from the last trade of a minute to the next one (NT-519). The project's own findings on that file (folds of 2023 and early 2024) stand without the jump: it costs them 3 to 5% of the skill (`stored_audit_s1`).",
-   "quality": "- **Model quality:** - The default network is the hygiene bundle (D-073). Its direction is level with the simple models, not above them (a 13-feature logistic); its variance head loses to HAR on 23 of 23 blocks, by 0.0073 CRPSS at the same scale (NT-309, `har_anchor_s1`). - Two repairs are built and off by default (`VARIANCE_CALIBRATION`, NT-438): one scale per horizon fitted on the calibration block closes about 55% of that gap, and HAR in the head's place closes it. A default change needs a stage 3: `other_years_s3` is registered and queued (15 Bitstamp blocks of 2021 to 2025, NT-438 (6)). The five closed Binance blocks stay closed. - 19 indicators in place of the 8 returns in the direction skip: +0.0083 AUC on 13 of 14 blocks, a lead. On days that took no part in choosing them the gain is about +0.003, and training adds nothing to the logistic start (`ind_skip_s2`, NT-450). Inputs for the direction are therefore studied with logistics on the CPU first (NT-520). - Averaging several trainings helped the network before D-073 (+0.0161 h1 AUC on capacity_v1, NT-315). Today's default gains +0.0013 AUC and +0.0007 CRPSS on 14 Binance blocks, because its trainings hardly differ (`ensemble_s1`, NT-514). - `WINDOW_NORMALIZER: window_sigma` (NT-107) and train90 (NT-417) stay leads; both need question B's data. - Learned periods, on a linear model: a random search with as many fits was as good as the gradient, and neither is shown to beat the textbook periods when the move starts one minute later (D-092 and its note)."
+   "quality": "- **Model quality:** - The default network is the hygiene bundle (D-073). Its direction is level with the simple models, not above them (a 13-feature logistic); its variance head loses to HAR on 23 of 23 blocks, by 0.0073 CRPSS at the same scale (NT-309, `har_anchor_s1`). - Two repairs are built and off by default (`VARIANCE_CALIBRATION`, NT-438): one scale per horizon fitted on the calibration block closes about 55% of that gap, and HAR in the head's place closes it. A default change needs a stage 3: `other_years_s3` is registered and queued (15 Bitstamp blocks of 2021 to 2025, NT-438 (6)). The five closed Binance blocks stay closed. - 19 indicators in place of the 8 returns in the direction skip gain +0.0083 AUC on the 14 blocks that chose them and nothing on other days: -0.0004 [-0.0029, +0.0018] on 160 Bitstamp blocks since 2021 (`ind_skip_s2`, NT-450). The network's direction equals its logistic start, so inputs are screened with logistics on the CPU first (NT-520). - For a linear reader the 60-minute window costs 0.002 to 0.004 AUC of direction (`memory_s1`; ROADMAP R6). - Averaging several trainings helped the network before D-073 (+0.0161 h1 AUC on capacity_v1, NT-315). Today's default gains +0.0013 AUC and +0.0007 CRPSS on 14 Binance blocks, because its trainings hardly differ (`ensemble_s1`, NT-514). - `WINDOW_NORMALIZER: window_sigma` (NT-107) and train90 (NT-417) stay leads; both need question B's data. - Learned periods, on a linear model: a random search with as many fits was as good as the gradient, and neither is shown to beat the textbook periods when the move starts one minute later (D-092 and its note)."
   },
   "ci_latest": {
-   "sha": "1dc471a9",
-   "run": "51282801380"
+   "sha": "93c47989",
+   "run": "51295442136"
   },
-  "ci_run": "51282801380",
+  "ci_run": "51295442136",
   "first_task": {
    "id": "NT-522",
    "title": "The screen after NT-444: its exit code, an unknown epoch length, a reader that loads Tenso",

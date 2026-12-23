@@ -112,6 +112,11 @@ engine); NT-070 (A/B-1b, removing the clip; after an ADOPT); NT-071 (probe), NT-
 (A/B-2) only if the probe says epoch-bound. GPU ceilings of D-037. **Exit:** each study's verdict recorded; an
 ADOPT changes the default and the owner edits VISION's window wording.
 
+How much the window costs, for a linear reader (`memory_s1`, 2026-12-23, stage 1): the same 19 indicators averaged over the
+whole past call the direction better than inside the 60-minute window by +0.0024 AUC [+0.0011, +0.0040] on 160 Bitstamp
+blocks since 2021 and by +0.0040 [+0.0012, +0.0067] on 23 Binance blocks. That is shown, and below the minimum effect of
++0.005.
+
 ## Track DESK: the trading desk (owner request 2026-10-15; D-067; after the MVP unless the owner interleaves it)
 
 A TradingView-like trading desk on top of neural_trade as the subpackage `neural_trade/desk/`: plan
@@ -173,12 +178,13 @@ detectors watch every run, and the learning rate comes from a measurement.
   - code, off by default: NT-315 (seed ensembles), NT-320 (the unsigned target head), NT-438 (the served variance
     rescaled, or taken from HAR), NT-103 (which epoch to serve); NT-317, NT-324;
   - the second session's studies (D-089, `runs/experiments/hyp_night_v1/JOURNAL.md`): nothing found can be traded; two
-    results repair the network.
+    results repair the network;
+  - NT-450 (the direction skip on 19 indicators): studied, not adopted, because the gain does not hold on other days.
 - **Open:**
   - NT-308 (the data: question B), and what waits for it: NT-107 point 3, NT-319, NT-396, NT-452, NT-514, and HAR in the
     variance head's place;
-  - NT-450 (the direction skip on indicators), NT-451 and NT-482 (which epoch to serve), NT-457 (heavy tails), NT-484,
-    NT-515;
+  - NT-520 (inputs of the direction, on the CPU first), NT-451 and NT-482 (which epoch to serve), NT-457 (heavy tails),
+    NT-484, NT-515;
   - NT-318, NT-344, NT-368, NT-371, NT-395.
   - The architecture path is question D.
 - **Exit:**
