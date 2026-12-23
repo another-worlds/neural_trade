@@ -1,6 +1,6 @@
 {
  "meta": {
-  "sha": "6acb134f",
+  "sha": "91a801be",
   "date": "2026-12-23",
   "generator": "docs/hub/model.py",
   "sources": {
@@ -1755,7 +1755,7 @@
   {
    "id": "MVP-5",
    "name": "visual comprehension",
-   "done": false,
+   "done": true,
    "exit": [
     "NT-043",
     "NT-044",
@@ -1965,7 +1965,7 @@
    "status": "in-progress",
    "priority": "P2",
    "role": "implementer-maths (a stability rule, D-077); QA: `qa-deep`",
-   "line": "in-progress (2026-12-23 12:05, the lead: branch nt-444 at a161e0a9 meets criteria 1, 2 and 4, and 5 with a correction: of the 960 rows of the l1 screens 537 pas",
+   "line": "in-progress (2026-12-23 12:59, the lead: implemented on nt-444 at fd4edfd3 (`implementer-maths`, 342,447 tokens), the ruling of 12:05 included. 130 light tests ",
    "waits": null,
    "holder": "implementer-maths",
    "worker": "implementer-maths",
@@ -1978,116 +1978,12 @@
    "status": "in-progress",
    "priority": "P2",
    "role": "lead (the hub; lead-verified by its tests and the page check)",
-   "line": "in-progress (2026-12-23 12:43, the lead: built; tests/test_hub_cards.py, test_hub_model.py and test_hub_page.py 82 passed; the page check passes every check at ",
+   "line": "in-progress (2026-12-23 12:59, the lead: criteria 1 to 4 are on the plan at 69ac9157, criterion 5 follows it; tests/test_hub_cards.py, test_hub_model.py and tes",
    "waits": null,
    "holder": "lead",
    "worker": "lead",
    "step": "impl",
    "why": "in progress"
-  },
-  {
-   "id": "NT-497",
-   "title": "Study options of the engine: seven tests that are missing, and the messages and docs QA asked for",
-   "status": "todo",
-   "priority": "P3",
-   "role": "implementer; QA: none (lead-verified with the mutants' log, D-060)",
-   "line": "todo (filed 2026-12-23 by the lead, from qa-deep on NT-063, NT-324 and NT-437 (3))",
-   "waits": null,
-   "holder": "lead",
-   "worker": "implementer",
-   "step": "crit",
-   "why": "STATUS Next"
-  },
-  {
-   "id": "NT-498",
-   "title": "The rescore's predictions hash and the panel's fingerprint: five leftovers of NT-445",
-   "status": "todo",
-   "priority": "P3",
-   "role": "implementer",
-   "line": "todo (filed 2026-12-23 by the lead, from `qa` on NT-445 and its author)",
-   "waits": null,
-   "holder": "lead",
-   "worker": "implementer",
-   "step": "crit",
-   "why": "STATUS Next"
-  },
-  {
-   "id": "NT-499",
-   "title": "The analytics figures: labels that say \"prediction\" and \"delta\" over raw-head numbers, and five leftovers of N",
-   "status": "todo",
-   "priority": "P3",
-   "role": "implementer",
-   "line": "todo (filed 2026-12-23 by the lead, from `qa` on NT-020 and NT-443)",
-   "waits": null,
-   "holder": "lead",
-   "worker": "implementer",
-   "step": "crit",
-   "why": "STATUS Next"
-  },
-  {
-   "id": "NT-507",
-   "title": "The screen's shares of the loss terms do not add up to one",
-   "status": "todo",
-   "priority": "P3",
-   "role": "implementer-maths",
-   "line": "todo (2026-12-23, filed by the lead: found while NT-091's slow test failed).",
-   "waits": null,
-   "holder": "lead",
-   "worker": "implementer-maths",
-   "step": "crit",
-   "why": "STATUS Next"
-  },
-  {
-   "id": "NT-508",
-   "title": "The epochs that validation masked: the readers that still take the raw best epoch",
-   "status": "todo",
-   "priority": "P3",
-   "role": "implementer",
-   "line": "todo (2026-12-23, filed by the lead from the QA of NT-481).",
-   "waits": null,
-   "holder": "lead",
-   "worker": "implementer",
-   "step": "crit",
-   "why": "STATUS Next"
-  },
-  {
-   "id": "NT-509",
-   "title": "Loss-term leftovers: a masked window in Pearson's denominator, the floor of the trading utility",
-   "status": "todo",
-   "priority": "P3",
-   "role": "implementer-maths",
-   "line": "todo (2026-12-23, filed by the lead from the QA of NT-126, NT-089 and NT-090).",
-   "waits": null,
-   "holder": "lead",
-   "worker": "implementer-maths",
-   "step": "crit",
-   "why": "STATUS Next"
-  },
-  {
-   "id": "NT-510",
-   "title": "Stored results: the advice in the stale warning, NaN in the files, scenarios that no longer load",
-   "status": "todo",
-   "priority": "P3",
-   "role": "implementer",
-   "line": "todo (2026-12-23, filed by the lead from the QA of NT-172, NT-442 and NT-158).",
-   "waits": null,
-   "holder": "lead",
-   "worker": "implementer",
-   "step": "crit",
-   "why": "STATUS Next"
-  },
-  {
-   "id": "NT-514",
-   "title": "Seed ensembles on fresh folds: the pre-registered part of NT-315",
-   "status": "todo",
-   "priority": "P2",
-   "role": "experimenter-maths; QA: `qa-deep`",
-   "line": "todo (2026-12-23, filed by the lead: the open half of NT-315's acceptance).",
-   "waits": null,
-   "holder": "lead",
-   "worker": "experimenter-maths",
-   "step": "crit",
-   "why": "STATUS Next"
   },
   {
    "id": "NT-516",
@@ -2480,6 +2376,19 @@
    "why": "STATUS Next"
   },
   {
+   "id": "NT-519",
+   "title": "The start of the target move as a switch: the last price, the next open or one minute later",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer-maths (the target, the scorer); QA: qa-deep",
+   "line": "todo (filed 2026-12-23, from the second session of D-089, `delay_s1`)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
    "id": "NT-480",
    "title": "The unsigned head: a non-finite logit must be masked, not drop the whole step; the default network under -m st",
    "status": "todo",
@@ -2675,6 +2584,45 @@
    "why": "STATUS Next"
   },
   {
+   "id": "NT-497",
+   "title": "Study options of the engine: seven tests that are missing, and the messages and docs QA asked for",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer; QA: none (lead-verified with the mutants' log, D-060)",
+   "line": "todo (filed 2026-12-23 by the lead, from qa-deep on NT-063, NT-324 and NT-437 (3))",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-498",
+   "title": "The rescore's predictions hash and the panel's fingerprint: five leftovers of NT-445",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer",
+   "line": "todo (filed 2026-12-23 by the lead, from `qa` on NT-445 and its author)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-499",
+   "title": "The analytics figures: labels that say \"prediction\" and \"delta\" over raw-head numbers, and five leftovers of N",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer",
+   "line": "todo (filed 2026-12-23 by the lead, from `qa` on NT-020 and NT-443)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
    "id": "NT-501",
    "title": "The served variance's options: a scale at its search bound, bar-count windows under resampling, the two-day bl",
    "status": "todo",
@@ -2694,6 +2642,58 @@
    "priority": "P3",
    "role": "implementer",
    "line": "todo (2026-12-23, filed by the lead from the QA of NT-403).",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-507",
+   "title": "The screen's shares of the loss terms do not add up to one",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer-maths",
+   "line": "todo (2026-12-23, filed by the lead: found while NT-091's slow test failed).",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-508",
+   "title": "The epochs that validation masked: the readers that still take the raw best epoch",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer",
+   "line": "todo (2026-12-23, filed by the lead from the QA of NT-481).",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-509",
+   "title": "Loss-term leftovers: a masked window in Pearson's denominator, the floor of the trading utility",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer-maths",
+   "line": "todo (2026-12-23, filed by the lead from the QA of NT-126, NT-089 and NT-090).",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-510",
+   "title": "Stored results: the advice in the stale warning, NaN in the files, scenarios that no longer load",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer",
+   "line": "todo (2026-12-23, filed by the lead from the QA of NT-172, NT-442 and NT-158).",
    "waits": null,
    "holder": "lead",
    "worker": "implementer",
@@ -2753,6 +2753,19 @@
    "why": "STATUS Next"
   },
   {
+   "id": "NT-520",
+   "title": "The direction skip starts from a linear model of 19 indicators fitted on eight Bitstamp years",
+   "status": "todo",
+   "priority": "P2",
+   "role": "experimenter-maths; QA: qa-deep",
+   "line": "todo (filed 2026-12-23, from the second session of D-089; belongs to NT-450)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "experimenter-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
    "id": "NT-457",
    "title": "Heavy tails: serve the size of the move as a t distribution with one scale per horizon",
    "status": "todo",
@@ -2792,6 +2805,19 @@
    "why": "STATUS Next"
   },
   {
+   "id": "NT-514",
+   "title": "Seed ensembles on fresh folds: the pre-registered part of NT-315",
+   "status": "todo",
+   "priority": "P2",
+   "role": "experimenter-maths; QA: `qa-deep`",
+   "line": "todo (2026-12-23, filed by the lead: the open half of NT-315's acceptance).",
+   "waits": null,
+   "holder": "lead",
+   "worker": "experimenter-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
    "id": "NT-396",
    "title": "Long BTC in predicted-volatile hours, on 2022-2025 Binance minutes (NT-388's one pattern near the bar)",
    "status": "todo",
@@ -2818,6 +2844,19 @@
    "why": "STATUS Next"
   },
   {
+   "id": "NT-521",
+   "title": "A better formula for the size of moves: high-low variances and signed moves, or trees fitted on a year of minu",
+   "status": "todo",
+   "priority": "P3",
+   "role": "experimenter-maths; QA: qa-deep",
+   "line": "todo (filed 2026-12-23, from the second session of D-089; worth a run only after question B brings fresh blocks)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "experimenter-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
    "id": "NT-061",
    "title": "TF32 decision for the indicator layer (plan stage 1b)",
    "status": "todo",
@@ -2827,6 +2866,32 @@
    "waits": null,
    "holder": "lead",
    "worker": "lead",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-050",
+   "title": "First real Optuna sweep on the reference setup (learned, frozen twin, TA rules) and the paired verdicts",
+   "status": "todo",
+   "priority": "P1",
+   "role": "experimenter",
+   "line": "todo",
+   "waits": null,
+   "holder": "lead",
+   "worker": "experimenter",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-052",
+   "title": "Stability-harness runs for N = 2 and N = 4 horizons on the reference data",
+   "status": "todo",
+   "priority": "P1",
+   "role": "experimenter",
+   "line": "todo",
+   "waits": null,
+   "holder": "lead",
+   "worker": "experimenter",
    "step": "crit",
    "why": "STATUS Next"
   },
@@ -3158,7 +3223,7 @@
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070), deterministic (D-082), and state what their folds share (D-090)."
+    "quote": "- **Data:** the long file is not Binance (NT-308, question B). Its direction AUCs until 2020 are 0.03 to 0.04 too high, because they count the jump from the last trade of a minute to the next one (NT-519)."
    },
    "rule": "data caveat"
   },
@@ -4134,7 +4199,7 @@
  "agent_calls": {
   "source": "present",
   "file": ".claude/agent_ledger.jsonl",
-  "with_session": 479,
+  "with_session": 480,
   "without_session": 3,
   "note": "считаются только вызовы с номером сессии; записи без него — ручной запуск хука, их 3",
   "calls": [
@@ -4536,20 +4601,20 @@
    {
     "day": "2026-12-23",
     "agent_type": "qa-deep",
-    "n": 24
+    "n": 25
    }
   ]
  },
  "backlog": {
   "counts": {
    "done": 271,
-   "todo": 228,
+   "todo": 231,
    "dropped": 5,
    "blocked": 6,
    "in-progress": 5
   },
   "off_plan": 9,
-  "total": 515,
+  "total": 518,
   "done_recent": [
    {
     "id": "NT-015",
@@ -5842,8 +5907,8 @@
    "ci": "- **CI:** - green on 6acb134f (run 51275638044), the head of 12:24 with NT-502's figure; - green on 56de4bed (run 51269720950), the merged code of the night with its executed notebooks; - the slow suite: green on eae71ff2 (run 51269727385), the same code: 147 tests in 12 jobs, 13 to 19 minutes each.",
    "speed": "- **Speed (D-018):** the night's merges did not slow the training step: new over old code 0.94 [0.86, 1.02], measured in alternating blocks (`runs/impl_logs/speed-1223/`). The machine is still in its slow regime (question N): a step of the reference setup takes about 0.41 s on a quiet machine and took 0.18 s on 2026-12-02.",
    "defects": "- **Known defects:** dollar units without the switch (NT-107); views that ignore the new indicator switches (NT-483); the soft rolling high and low near a whole period (NT-495, NT-503); one NaN prediction stops a cell's scoring (NT-486); NaN passes the strategies' gates (NT-491); a run bundle without its calibration is served without a word (NT-506); the NLL term differs between GPU and CPU (NT-493); the engine test's rare flake (NT-411, perhaps NT-435).",
-   "data": "- **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070), deterministic (D-082), and state what their folds share (D-090).",
-   "quality": "- **Model quality:** - The default network is the hygiene bundle (D-073). Its direction is level with the simple models, not above them (a 13-feature logistic); its variance head loses to HAR on 23 of 23 blocks, by 0.0073 CRPSS at the same scale (NT-309, `har_anchor_s1`). - Two repairs are built and off by default (`VARIANCE_CALIBRATION`, NT-438): one scale per horizon fitted on the calibration block closes about 55% of that gap, and HAR in the head's place closes it. A default change needs a stage 3: exactly the five closed Binance blocks, or question B's history. - An ensemble of 3 seeds gains +0.0161 h1 AUC over the mean seed on capacity_v1 (NT-315), a lead (study NT-514). - `WINDOW_NORMALIZER: window_sigma` (NT-107) and train90 (NT-417) stay leads; both need question B's data. - Learned periods: a random search with as many fits was as good as the gradient on a linear model (D-092)."
+   "data": "- **Data:** the long file is not Binance (NT-308, question B). Its direction AUCs until 2020 are 0.03 to 0.04 too high, because they count the jump from the last trade of a minute to the next one (NT-519).",
+   "quality": "- **Model quality:** - The default network is the hygiene bundle (D-073). Its direction is level with the simple models, not above them (a 13-feature logistic); its variance head loses to HAR on 23 of 23 blocks, by 0.0073 CRPSS at the same scale (NT-309, `har_anchor_s1`). - Two repairs are built and off by default (`VARIANCE_CALIBRATION`, NT-438): one scale per horizon fitted on the calibration block closes about 55% of that gap, and HAR in the head's place closes it. A default change needs a stage 3: exactly the five closed Binance blocks, or question B's history. - An ensemble of 3 seeds gains +0.0161 h1 AUC over the mean seed on capacity_v1 (NT-315), a lead (study NT-514). - `WINDOW_NORMALIZER: window_sigma` (NT-107) and train90 (NT-417) stay leads; both need question B's data. - Learned periods, on a linear model: a random search with as many fits was as good as the gradient, and neither is shown to beat the textbook periods when the move starts one minute later (D-092 and its note)."
   },
   "ci_latest": {
    "sha": "6acb134f",

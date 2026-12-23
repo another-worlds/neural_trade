@@ -1544,3 +1544,8 @@ that extend or partly replace an entry.
 - **Why the lead decides this:** it adds an arm to a SPEC and changes no verdict rule. **The owner may revoke it.**
 - **Consequence:** NT-453 done; NT-050's SPEC names the search and its number of fits; OPERATING_MODEL "Sweeps and
   pre-registered studies".
+- **Note (2026-12-23, the lead):** the context's "about +0.002 above the textbook periods" holds only for a move counted
+  from the last traded price of the minute, which nobody can buy at. Counted from one minute later, the gain of the
+  learned periods is not shown: +0.0013 [-0.0006, +0.0033]. The gradient and the random search stay level, +0.0001
+  [-0.0009, +0.0011], so the rule stands. Evidence: `runs/experiments/bounce_audit_s1/REPORT.md` (stage 1, CPU); the lead
+  recomputed both numbers from its stored scores.

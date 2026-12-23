@@ -2787,6 +2787,11 @@ included.
   tool and run them.
 - **Another session may be working** in the same checkout. Check `git status -sb` and
   `git log -3` before editing; give parallel implementers separate worktrees.
+- **Before a worktree is removed** (`git worktree remove`): the command refuses modified and untracked files, but it
+  deletes ignored ones without a word (weights, caches, run directories). So first:
+  - `git log --oneline remediation/plan..nt-<id>` is empty: on 2026-12-23 two commits with corrections made after QA
+    (`nt-382`, `nt-434`) had been left out of the merges;
+  - `git -C <worktree> status --short --ignored` shows nothing that must stay.
 - **Deleting anything** follows D-029: only what is both stale and without any effect, with the
   evidence. Runs, data and remote branches need the owner.
 - **`LOSS_NAME=pnl_utility` (NT-087) demeans its volatility-scaled return per BATCH, not per

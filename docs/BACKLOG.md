@@ -548,6 +548,9 @@ changes).
 | [NT-516](#nt-516) | P2 | bug | implementer | todo | The random-entry rank of a one-sided strategy counts the market's rise as skill |
 | [NT-517](#nt-517) | P3 | bug | implementer | todo | The last period row of an early-stopped run is the restored epoch, and the figures draw it as training |
 | [NT-518](#nt-518) | P2 | bug | lead | in-progress | The owner's page shows zero agent tokens and an old session's first-round results |
+| [NT-519](#nt-519) | P2 | feature | implementer-maths | todo | The start of the target move as a switch: the last price, the next open or one minute later |
+| [NT-520](#nt-520) | P2 | research | experimenter-maths | todo | The direction skip starts from a linear model of 19 indicators fitted on eight Bitstamp years |
+| [NT-521](#nt-521) | P3 | research | experimenter-maths | todo | A better formula for the size of moves: high-low variances and signed moves, or trees fitted on a year of minutes |
 
 ## Items
 
@@ -10062,14 +10065,19 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
 
 **The screen's clip rule judges a norm that nothing clips: judge each group's clipped share instead**
 
-- **status:** in-progress (2026-12-23 12:05, the lead: branch nt-444 at a161e0a9 meets criteria 1, 2 and 4, and 5 with
-  a correction: of the 960 rows of the l1 screens 537 pass, 22 fail and 401 cannot be decided. Criterion 3 is open: 3
-  of the 16 trials ran, and the learning rate x100 passes the clip rule at 11/30 although all 11 of its finite updates
-  were clipped. Ruling: the denominator is the judged updates with a finite gradient, which replaces the amendment's
+- **status:** in-progress (2026-12-23 12:59, the lead: implemented on nt-444 at fd4edfd3 (`implementer-maths`, 342,447
+  tokens), the ruling of 12:05 included. 130 light tests pass and 9 of 9 mutants of the ruling are killed. Both injected
+  defects fail on the clip rule itself: NLL weight x1000 at 30 of 30 judged updates, learning rate x100 at 11 of 11
+  finite ones. 9 of the 16 trials of `example_6h` ran and passed; the lead runs the other seven. `qa-deep` is running,
+  and CI with the slow suite runs on the merged tree, branch nt-batch10).
+  Earlier: in-progress (2026-12-23 12:05, the lead: branch nt-444 at a161e0a9 meets criteria 1, 2 and 4, and 5 with a
+  correction: of the 960 rows of the l1 screens 537 pass, 22 fail and 401 cannot be decided. Criterion 3 is open: 3 of
+  the 16 trials ran, and the learning rate x100 passes the clip rule at 11/30 although all 11 of its finite updates were
+  clipped. **Ruling:** the denominator is the judged updates with a finite gradient, which replaces the amendment's
   sentence on the denominator, because a non-finite update has no norm to compare and another rule fails it already.
   The same agent makes the change and runs the other 13 trials, then qa-deep).
-  Earlier: in-progress (2026-12-23 09:06, the lead, D-088: implementer-maths, branch nt-444 on top of nt-091
-  b25c1e40; QA: qa-deep). Was: todo (filed 2026-12-23 by the lead, from NT-434's study; its QA is running and may change the criteria)
+  Earlier: in-progress (2026-12-23 09:06, the lead, D-088: implementer-maths, branch nt-444 on top of nt-091 b25c1e40;
+  QA: qa-deep). Was: todo (filed 2026-12-23 by the lead, from NT-434's study).
 - **priority / type / role:** P2 / bug / implementer-maths (a stability rule, D-077); QA: `qa-deep`
 - **area:** `src/neural_trade/experiments/screen.py` (`max_clipped_share`, `effective_clip_skip_epochs`, the row's
   `grad_global_norm_*`), `configs/screens/example_6h.yaml`, `docs/RUNBOOK.md` "Screen mode", tests
@@ -11804,9 +11812,9 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
 
 **The owner's page shows zero agent tokens and an old session's first-round results**
 
-- **status:** in-progress (2026-12-23 12:43, the lead: built; tests/test_hub_cards.py, test_hub_model.py and
-  test_hub_page.py 82 passed; the page check passes every check at 1440 and 390 px; the desk, the tasks, the health
-  and the experiments modules looked at; CI follows). Was: in-progress (2026-12-23 12:34, the lead: built with tests; the page check and CI follow).
+- **status:** in-progress (2026-12-23 12:59, the lead: criteria 1 to 4 are on the plan at 69ac9157, criterion 5 follows
+  it; tests/test_hub_cards.py, test_hub_model.py and test_hub_page.py: 83 passed; the page check passes every check at
+  1440 and 390 px; the desk, the tasks, the goals, the health and the experiments modules looked at; CI follows).
 - **priority / type / role:** P2 / bug / lead (the hub; lead-verified by its tests and the page check)
 - **area:** docs/hub/model.py, docs/hub/template.html, docs/hub/check_page.py, docs/hub/README.md,
   tests/test_hub_model.py, tests/test_hub_cards.py, runs/impl_logs/night-1223/agents.md
@@ -11823,4 +11831,84 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
   4. The experiments tab keeps its text budget as studies are added (155 words with ten cards, the budget is 150): the
      newest six cards are open, the older ones wait in one fold, and the page check opens every fold before it looks
      for overflow, English text and missing cards (test).
-- **source:** the lead, 2026-12-23, on the page's screenshot
+  5. The queue keeps the order of STATUS "Next": the reader of ids took ranges ("NT-497 to NT-499") before single ids, so
+     «Дальше» showed small items from the end of the list first. The ids of the owner's gates come last (test).
+- **source:** the lead, 2026-12-23, on the page's screenshots
+
+### NT-519
+
+**The start of the target move as a switch: the last price, the next open or one minute later**
+
+- **status:** todo (filed 2026-12-23, from the second session of D-089, `delay_s1`)
+- **priority / type / role:** P2 / feature / implementer-maths (the target, the scorer); QA: qa-deep
+- **area:** src/neural_trade/core/config.py, the target in src/neural_trade/data/, src/neural_trade/evaluation/ (the
+  scorer), src/neural_trade/cli.py (`rescore`), tests/
+- **depends on:** none
+- **why:** the forecast is made at the end of minute t and scored on the move from the last traded price of that
+  minute, which nobody can buy at. `runs/experiments/delay_s1/REPORT.md`:
+  - on Binance this does not matter: the default network keeps 100% of its direction skill from the next open and 95%
+    [93%, 98%] one minute later;
+  - on the Bitstamp file only 62% [54%, 68%] of the skill of 2018 to 2020 is left from the next open. The rest is the
+    jump from the last trade of a minute to the first trade of the next one, most likely between bid and ask (an
+    inference: the file has no quotes). AUCs on that file until 2020 are 0.03 to 0.04 too high, since 2021 by about
+    0.006;
+  - trained on the move from one minute later, a linear model of eight Bitstamp years scores +0.0023 AUC [+0.0011,
+    +0.0035] more on 23 Binance blocks (one fit per model), and the deep networks +0.0018 [+0.0008, +0.0028]
+    (`later_move_s2`, below the +0.003 its rule asked for);
+  - the start decides findings: counted from one minute later, the gain of learned periods over the textbook ones on
+    Bitstamp is no longer shown, +0.0013 [-0.0006, +0.0033] in the place of +0.0024 (`bounce_audit_s1`, D-092's note).
+- **acceptance:**
+  1. A Config field says where the target's price move starts: `close[t]` (today, the default), `open[t+1]`, or
+     `close[t+1]` with the end one minute later too. With the default both golden records are equal, and a stored run
+     without the key means `close[t]` (`STORED_CONFIG_FILL`).
+  2. The direction label, the price target and the variance target follow the same start. The purge gap covers the
+     last label, one bar later than today, and the leak test shows it.
+  3. The scorer takes the start from the run's config. `rescore` can score a stored run from another start and writes
+     the start beside every number; two runs with different starts are not ranked together without a word.
+  4. Planted case: on a random walk with a bid-ask bounce, a rule that reads the last return scores above 0.5 from
+     `close[t]` and 0.5 within its noise from `open[t+1]`.
+  5. The step time does not change (D-018).
+- **source:** the session «Торговые сети и алгоритмы» (D-089), 2026-12-23. It matters for every training or score on
+  the Bitstamp file before 2021 (NT-308), not for Binance.
+
+### NT-520
+
+**The direction skip starts from a linear model of 19 indicators fitted on eight Bitstamp years**
+
+- **status:** todo (filed 2026-12-23, from the second session of D-089; belongs to NT-450)
+- **priority / type / role:** P2 / research / experimenter-maths; QA: qa-deep
+- **area:** runs/experiments/ (a plug-in model as in `ind_skip_s2`); no `src/` change before a stage 3
+- **depends on:** NT-450 (its stage 2 says whether the skip may read these indicators at all)
+- **why:** the linear model of 19 indicators, fitted on Bitstamp 2017 to 2025-07-20 on the move from one minute later,
+  has the best direction AUC of the night on 23 Binance blocks, 0.5417 against 0.5304 of the default network: +0.0113
+  [+0.0055, +0.0172]. The 14 older of these blocks chose its inputs. On the 9 newer ones the gain is not shown:
+  +0.0055 [-0.0069, +0.0179] (`runs/experiments/later_move_s2/REPORT.md`, `delay_s1`). It never saw a Binance minute
+  and costs nothing in training: 19 weights per horizon.
+- **acceptance:**
+  1. A SPEC with its pass rule before any run: the default network whose direction skip starts from these fixed
+     weights, against the start that `ind_skip_s2` ended with, on direction AUC, with h1 CRPSS as the guard-rail; at
+     least 5 dev folds.
+  2. The report says how much of the start is left after training, on the folds where nothing was chosen as well.
+  3. A stage 3 only on folds that no stage used (question B), under D-046, D-070, D-082 and D-090.
+- **source:** the session «Торговые сети и алгоритмы» (D-089), 2026-12-23.
+
+### NT-521
+
+**A better formula for the size of moves: high-low variances and signed moves, or trees fitted on a year of minutes**
+
+- **status:** todo (filed 2026-12-23, from the second session of D-089; worth a run only after question B brings fresh
+  blocks)
+- **priority / type / role:** P3 / research / experimenter-maths; QA: qa-deep
+- **area:** runs/experiments/; `VARIANCE_CALIBRATION: har` (NT-438) only if a stage 3 confirms it
+- **depends on:** question B (fresh blocks); NT-457 first, the shape of the tails decides more
+- **why:** `runs/experiments/har_plus_s1/REPORT.md`: on 261 Bitstamp blocks the HAR formula with high-low variances,
+  volume and signed moves gains +0.0021 CRPSS [+0.0018, +0.0025]; on 23 Binance blocks the gain is not shown, +0.0006
+  [-0.0007, +0.0020], because a weekend column undoes it. Two leads were found after the tests were read, on the same
+  blocks: high-low variances alone without that column, +0.0013 [+0.0009, +0.0017], and trees fitted on a year of
+  Bitstamp minutes, +0.0019 [+0.0011, +0.0027], the best of nine arms ([+0.0007, +0.0031] once nine tries are allowed
+  for). The served HAR stays as it is.
+- **acceptance:**
+  1. A SPEC that names one formula and one tree model, both without a weekend column, and their rule before any score.
+  2. Scored on blocks that no study of this project used, against the served HAR, in CRPSS and in the coverage of the
+     99% interval.
+- **source:** the session «Торговые сети и алгоритмы» (D-089), 2026-12-23.

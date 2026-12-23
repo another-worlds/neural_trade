@@ -129,12 +129,22 @@ def norm(text):
 
 
 def ids_in(text):
-    """NT ids named in a text, with ranges such as 'NT-030 to NT-035' expanded, in order, without repeats."""
+    """NT ids named in a text, with ranges such as 'NT-030 to NT-035' expanded, in the text's order, without repeats."""
     out = []
-    for a, b in re.findall(r"NT-(\d+) to NT-(\d+)", text):
-        out += [f"NT-{n:03d}" for n in range(int(a), int(b) + 1)]
-    out += re.findall(r"NT-\d+", re.sub(r"NT-\d+ to NT-\d+", " ", text))
+    for a, b, one in re.findall(r"NT-(\d+)\s+to\s+NT-(\d+)|(NT-\d+)", text):
+        out += [one] if one else [f"NT-{n:03d}" for n in range(int(a), int(b) + 1)]
     return list(dict.fromkeys(out))
+
+
+def queue_ids(status):
+    """The ids of STATUS "Next" in its pick order (NT-518). The ids of its point "0. **Owner gates" wait for the owner's
+    answers, so they come last."""
+    m = re.search(r"(?ms)^## Next\n(.*?)(?=^## |\Z)", status)
+    body = m.group(1) if m else ""
+    gates = re.search(r"(?ms)^0\. \*\*Owner gates.*?(?=^\d+\. |\Z)", body)
+    if gates:
+        body = body.replace(gates.group(0), "") + "\n" + gates.group(0)
+    return ids_in(body)
 
 
 def section(text, heading):
@@ -332,7 +342,6 @@ def milestones(road, items):
 def flight(status, backlog_text, items, qs):
     """Items in flight, in this order: in progress or blocked (not off-plan), then STATUS "Next", then the items a live
     owner question names. Who holds the ball and on which step follows the item's status line."""
-    nxt = re.search(r"(?ms)^## Next\n(.*?)(?=^## |\Z)", status)
     waits = {}
     for q in qs:
         if q["state"] == "live":
@@ -340,7 +349,7 @@ def flight(status, backlog_text, items, qs):
                 waits.setdefault(i, q["id"])
     order = [(k, "in progress" if v["status"] == "in-progress" else "blocked") for k, v in items.items()
              if v["status"] in ("in-progress", "blocked")]
-    order += [(i, "STATUS Next") for i in ids_in(nxt.group(1) if nxt else "")]
+    order += [(i, "STATUS Next") for i in queue_ids(status)]
     order += [(i, "owner question") for i in waits]
     out, seen = [], set()
     for i, why in order:

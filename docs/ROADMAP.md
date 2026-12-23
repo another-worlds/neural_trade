@@ -33,7 +33,7 @@ family inconclusive ([report](../runs/ablations/ablate_physics_v1-full/report.md
 - **Exit:** NT-026 to NT-029 done; VISION point 1 holds on the merged head, with notebooks 00-05
   executed and checked on it (D-013, D-028).
 
-## MVP-6: indicator catalogue (open; VISION "Also in the MVP"; D-027, D-031)
+## MVP-6: indicator catalogue (open: NT-060 and NT-061 remain; VISION "Also in the MVP"; D-027, D-031)
 
 - Items (scope: [qa/2026-09-28-indicators.md](qa/2026-09-28-indicators.md)): NT-046 (indicators
   package and registry with today's four families: one entry per family, 3 instances each, the
@@ -45,7 +45,8 @@ family inconclusive ([report](../runs/ablations/ablate_physics_v1-full/report.md
   milestone only NT-059 (done), NT-060 (the kit on the GPU) and NT-061 (TF32 decision). The series engine
   build-up (NT-064 to NT-068) and every window-free A/B are research track R6, after the MVP (D-039).
   NT-054 (fixed costs and launches) sits in Continuous.
-- **Exit:** NT-046 to NT-048, NT-053, NT-059, NT-060 and NT-061 done; VISION "Also in the MVP" holds with the design of D-031.
+- **Exit:** NT-046 to NT-048, NT-053, NT-059, NT-060 and NT-061 done; VISION "Also in the MVP" holds with the
+  design of D-031.
 
 ## MVP-2: control panel and model comparison (open: NT-050 remains; point 2, "The yardstick"; D-020, D-023 to D-025)
 
@@ -68,7 +69,7 @@ family inconclusive ([report](../runs/ablations/ablate_physics_v1-full/report.md
 - **Exit:** NT-036 to NT-039 and NT-051 done: the harness passes its pre-registered thresholds on the
   reference setup (NT-051); NT-039 has the comparator's verdict (a negative one closes it).
 
-## MVP-4: generality (open; point 4; D-022)
+## MVP-4: generality (open: NT-052 remains; point 4; D-022)
 
 - Items: NT-040 (annualisation uses the bar size; P0 before any other bar size runs), NT-041 (dataset
   spec, wall-clock window and horizons, 7-day training block, walk-forward folds over the long
@@ -78,13 +79,16 @@ family inconclusive ([report](../runs/ablations/ablate_physics_v1-full/report.md
   (NT-042), and the harness passes for N = 2 and N = 4 (NT-052); VISION point 4 holds. Only the
   reference setup is tested (VISION "Not in the MVP").
 
-## MVP-5: visual comprehension (open; point 5; D-014, D-027, D-028)
+## MVP-5: visual comprehension (done 2026-12-23; point 5; D-014, D-027, D-028)
 
 - Items: NT-043 (learned indicators on price against the textbook defaults, notebook 07; may run in
   parallel from the start), NT-044 (guides for the owner and reviewers, README landing page,
   ARCHITECTURE), NT-045 (notebook overlap: each figure has one home).
 - **Exit:** NT-043 to NT-045 done; VISION point 5 holds: every notebook executed on real runs, checked
   and rendered, and every changed figure looked at (D-013, D-014).
+- **Met 2026-12-23:** NT-045 was the last item. Notebooks 01 to 10 are executed on 56de4bed and checked by QA (47
+  figures looked at, 40 printed values recomputed; CI run 51269720950). One printed statistic still misleads, the rank
+  among random entries for a strategy that only buys: NT-516.
 
 ## Research tracks R2-R4: scenarios run through the engine
 
@@ -138,15 +142,19 @@ detectors watch every run, and the learning rate comes from a measurement.
   - NT-333 (detector thresholds v2, the default by D-081), NT-334 (a per-run monitor switch), NT-342 and NT-345
     (follow-ups), NT-354 (the probe trains on the GPU) and NT-357 (overfitting thresholds per layout, v3
     opt-in), NT-370 (the monitor's rates out of sample; v2 stays the default, D-083), NT-338 (the census
-    follow-ups) and NT-373 (the probe changes no state training reads), 2026-12-04.
+    follow-ups) and NT-373 (the probe changes no state training reads), 2026-12-04;
+  - NT-329 and NT-404 (the LR by measurement: the band of today's defaults is live), NT-337, NT-356 (thresholds of the
+    gradient shares), NT-358, NT-365, NT-385, 2026-12-05 to 09;
+  - NT-363, NT-366, NT-383, NT-386, NT-387, NT-391, NT-402, NT-429, NT-431, NT-440 and NT-481 (an epoch with a masked
+    validation value is never served), 2026-12-23.
 - **Open:**
   - NT-326 (contract, part 2): merged with the share check advisory, blocked on question K;
-  - NT-329 (the LR by measurement): the command, the band check and the per-arm rule are merged; the measurement of
-    today's defaults (lr_range_v2, a quiet machine) is next;
-  - NT-356 (`grad_share_*` thresholds on probe-on runs; read NT-373 first);
-  - the follow-ups NT-337, NT-338, NT-355, NT-358, NT-359, NT-363, NT-365, NT-366, NT-370.
+  - NT-382 (the detectors judge the served epochs): the code is merged, the thresholds wait for question B;
+  - NT-380 (the clip norm in the census): the code is merged, the timing waits for a quiet machine;
+  - NT-444 (the screen's clip rule), NT-448, NT-449 and NT-460 (non-finite steps), NT-456 (the calibration's memory),
+    NT-359, and NT-355 (question G).
 - **Exit:**
-  - NT-326, NT-329 and NT-333 are done;
+  - NT-326, NT-329 and NT-333 are done (NT-326 remains);
   - a run with any of the defects D-074 names is blocked before its first step or stopped by a detector, which tests
     show.
 
@@ -159,10 +167,19 @@ detectors watch every run, and the learning rate comes from a measurement.
   - the indicator bank screen (NT-321).
 - **Done 2026-12-04:** NT-310 (the scorer's alignment and leak guard), NT-322, NT-367 (checked stored readers),
   NT-312 (determinism measured, D-082, the wide golden record), NT-107 points 1-2 (the `window_sigma` switch).
+- **Done 2026-12-05 to 09:** the screens NT-388, NT-398, NT-408 and NT-417 (no rule pays at 10 bps per side;
+  `window_sigma` and 90 training days stay leads), NT-369.
+- **Done 2026-12-23:**
+  - code, off by default: NT-315 (seed ensembles), NT-320 (the unsigned target head), NT-438 (the served variance
+    rescaled, or taken from HAR), NT-103 (which epoch to serve); NT-317, NT-324;
+  - the second session's studies (D-089, `runs/experiments/hyp_night_v1/JOURNAL.md`): nothing found can be traded; two
+    results repair the network.
 - **Open:**
-  - NT-308 (the data: question B);
-  - NT-107 point 3 (the A/B; after NT-329, deterministic per D-082);
-  - NT-315, NT-317 to NT-320, NT-324, NT-344, NT-368, NT-369, NT-371.
+  - NT-308 (the data: question B), and what waits for it: NT-107 point 3, NT-319, NT-396, NT-452, NT-514, and HAR in the
+    variance head's place;
+  - NT-450 (the direction skip on indicators), NT-451 and NT-482 (which epoch to serve), NT-457 (heavy tails), NT-484,
+    NT-515;
+  - NT-318, NT-344, NT-368, NT-371, NT-395.
   - The architecture path is question D.
 - **Exit:**
   - the network beats the simple baselines (HAR, the logistic regression) on folds no choice used, under the D-025 rule;
@@ -190,13 +207,10 @@ and P1; the owner decides again at G2.
 
 ## Continuous: evaluation depth and polish
 
-Outside the milestones, taken when no milestone item of the same priority is actionable: NT-013,
-NT-014 (evaluation report), NT-015 (interval toolkit; after NT-027), NT-016 (backtest data), NT-018
-(notebook UX), NT-019 to NT-023 (figure polish, batched per module), NT-049 (training silently
-warm-starts from weights in the working directory), NT-054 (per-run fixed costs and GPU launches;
-after NT-027 and NT-046), NT-055 and NT-056 (CI annotations and hygiene, from NT-001's QA), NT-057 (random-null follow-ups,
-from NT-002), NT-058 (indicator views), NT-074 (same-seed runs not reproducible; P1, before any study relies on
-determinism).
+Outside the milestones, taken when no milestone item of the same priority is actionable: NT-013 and NT-014 (the
+evaluation report), NT-049 (training silently warm-starts from weights in the working directory), NT-054 (per-run fixed
+costs and GPU launches), NT-018 (notebook UX) and NT-019 (the training-record figures). STATUS "Next" has the pick order
+of the smaller items. Done: NT-074 (2026-10), and on 2026-12-23 NT-015, NT-016, NT-020 to NT-023, NT-055 to NT-058.
 
 ## Order
 
@@ -204,11 +218,11 @@ Pick rule 3(b) of OPERATING_MODEL "Picking the next item" uses this one total or
 **R1, MVP-1, MVP-6, MVP-2, MVP-3, MVP-4, MVP-5, then R2-R4 and R6 (research tracks); R5 whenever the owner
 is ready, after R1.** Track HUB runs alongside, in the lead's and one implementer's slot, because the owner named it
 (D-079; pick rule 1). Track SAFETY comes before MVP-2's last exit item NT-050, because the first big sweep should train
-under the contract and the detectors. Track ACCURACY then follows STATUS "Next" and question D. MVP-6 right after MVP-1 is the lead's reading: the indicator catalogue is part of
-the structure, and the indicator Q&A did not place it. NT-043 (MVP-5) may run in parallel from the
-start (a second implementer, disjoint files). Implementer and experimenter slots are picked separately
-by the same order (OPERATING_MODEL); never two GPU jobs at once.
+under the contract and the detectors. Track ACCURACY then follows STATUS "Next" and question D. MVP-6 right after MVP-1
+is the lead's reading: the indicator catalogue is part of the structure, and the indicator Q&A did not place it.
+Implementer and experimenter slots are picked separately by the same order (OPERATING_MODEL); never two GPU jobs at
+once.
 
-A milestone closes only when all its items are done. The move to D: (D-030) is done (2026-09-28);
-NT-009 closes when the owner confirms the D: copy. The MVP is done when VISION "The MVP" holds on the
-reference setup; MVP-1 to MVP-6 map to its points.
+A milestone closes only when all its items are done. The MVP is done when VISION "The MVP" holds on the reference
+setup; MVP-1 to MVP-6 map to its points. Open on 2026-12-23: MVP-2 (NT-050), MVP-3 (NT-051), MVP-4 (NT-052) and MVP-6
+(NT-060, NT-061).

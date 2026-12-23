@@ -243,6 +243,20 @@ def test_default_and_reversible_come_from_content_py_only(hm, model):
     assert any(q["reversible"] and not q["delegable"] for q in model["questions"])
 
 
+def test_the_queue_keeps_the_order_of_status_next(hm):
+    """NT-518: the page's «Дальше» shows the first items of STATUS "Next". Ranges used to come before single ids, so
+    the small items of a range at the end of the list stood first."""
+    assert hm.ids_in("NT-516, NT-497 to NT-499 and NT-062; NT-497") == ["NT-516", "NT-497", "NT-498", "NT-499", "NT-062"]
+    assert hm.ids_in("NT-031 to\n  NT-032, NT-030") == ["NT-031", "NT-032", "NT-030"]
+    status = ("## In progress\n\n- NT-001\n\n## Next\n\n0. **Owner gates:**\n   - question B: opens NT-514;\n"
+              "1. **Lead, first:** CI.\n2. **Implementer slot:** NT-516 (with NT-458); NT-497 to NT-498;\n"
+              "3. **Experimenter slot:** NT-482, after question B NT-514.\n\n## Later\n\n- NT-002\n")
+    assert hm.queue_ids(status) == ["NT-516", "NT-458", "NT-497", "NT-498", "NT-482", "NT-514"]
+    gates_only = "## Next\n\n0. **Owner gates:** NT-514.\n1. **Implementer slot:** NT-516.\n"
+    assert hm.queue_ids(gates_only) == ["NT-516", "NT-514"]
+    assert hm.queue_ids("no such section") == []
+
+
 @pytest.mark.parametrize("key", ["reversible", "default"])
 def test_a_question_without_default_or_reversible_fails(hm, model, key):
     bad = copy.deepcopy(model)
