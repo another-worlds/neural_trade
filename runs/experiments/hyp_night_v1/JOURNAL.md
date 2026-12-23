@@ -144,7 +144,7 @@ its three seeds differ much (Sharpe 9.3, 5.0, 4.2).
 
 ## For the next lead session
 
-- **Merge** the head of `nt-hyp-night` (D-033): the REPORT of `other_years_s3` is there, the GPU queue is empty and its driver has ended (`STOP` in its folder). The records of 14:51 (NT-450, NT-520, NT-524, the notes to D-082 and D-090) already carry the corrected numbers.
+- **Merge** the head of `nt-hyp-night` (D-033): the REPORT of `other_years_s3` is there, the GPU queue is empty and its driver has ended (`STOP` in its folder). The records of 14:51 (NT-450, NT-520, NT-524, the notes to D-082 and D-090) already carry the corrected numbers. A trial merge at 19:10 (405baa56 into d7ad30b6) had no conflicts, and the 129 tests of the documentation, the hub and the run evidence passed on it; since 4390d8f6 the branch has changed nothing under `src`, `tests`, `scripts`, `configs` or `docs/hub`.
 - **NT-438 (6):** `other_years_s3` is the stage 3 for HAR in the variance head's place. V1 is not confirmed, V2 is, the guard-rail holds; by the words of its SPEC the default stays as it is. What speaks for a change all
   the same: HAR is better than the head as served on 37 of the 38 blocks that were scored, and costs no training. What speaks against it: half of the gain in 2021 to 2025 comes from two blocks, and a rule written
   before the run is not to be bent after it. The clean way is a new SPEC on days nobody has scored (question B: 25 to 31 blocks for the same rule).
