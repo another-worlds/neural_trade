@@ -688,3 +688,42 @@ def test_notebook_call_without_raw_delta_reads_the_raw_heads_of_a_from_result_fr
     assert _row(fig, "raw delta sign") == [f"{coh[f'delta_dir_align_{h}']:.1%}" for h in H]
     assert all("Gaussian of the raw price head" in t for t in _row_titles(fig, "AUC head"))
     assert all(c.endswith("(raw)") for c in _row(fig, "AUC head − Gaussian"))
+
+
+# ------------------------------------------------------------------ NT-443 (4)
+def test_roc_hover_names_no_threshold_at_the_curve_start(viz_frame, viz_config):
+    """NT-443 (4): the first ROC point has threshold +inf; its hover read "up when the score ≥ NaN"."""
+    from neural_trade.metrics.statistics import roc_points
+    from neural_trade.visualization.analytics_direction import direction_analytics_figure
+
+    fig = direction_analytics_figure(viz_frame, viz_config)
+    roc = [t for t in fig.data if t.name == "direction head" and t.customdata is not None and len(t.x) > 1]
+    assert len(roc) == 3
+    for t in roc:
+        assert "%{customdata[0]}" in t.hovertemplate and "≥ %{customdata" not in t.hovertemplate
+        first, rest = t.customdata[0][0], [row[0] for row in t.customdata[1:]]
+        assert "≥" not in first and "nan" not in first.lower() and "nothing called up" in first
+        assert all(s.startswith("up when the score ≥ ") and "nan" not in s.lower() for s in rest)
+        tpr = np.array([row[1] for row in t.customdata], float)
+        assert np.isfinite(tpr).all() and np.allclose(tpr, np.asarray(t.y, float) + np.asarray(t.x, float), atol=1e-4)
+    # the thresholds printed are the curve's own
+    _, _, thr, _ = roc_points(np.array([0, 1, 1, 0, 1]), np.array([0.1, 0.9, 0.6, 0.4, 0.8]), 400)
+    from neural_trade.visualization.analytics_direction import _roc_customdata
+    cd = _roc_customdata(thr, np.zeros(len(thr)))
+    assert [r[0] for r in cd[1:]] == [f"up when the score ≥ {v:.3f}" for v in np.asarray(thr[1:], np.float32)]
+
+
+def test_auc_interval_stays_within_the_unit_range_on_few_samples(viz_config):
+    """NT-443 (4): at 7 samples the AUC interval printed -0.38 to 1.55."""
+    from neural_trade.visualization.analytics_direction import direction_analytics_figure
+
+    up = np.array([1, 0, 1, 1, 0, 1, 0], bool)
+    p = np.array([0.7, 0.4, 0.6, 0.55, 0.45, 0.65, 0.62])          # AUC 10/12, Hanley-McNeil above 1
+    fig = direction_analytics_figure(_frame(p, up), viz_config)
+    printed = [a.text for a in fig.layout.annotations] + [str(getattr(t, "hovertemplate", "")) for t in fig.data]
+    num = r"(−?-?\d+\.\d+)"
+    pairs = [m for s in printed for m in re.findall(r"AUC \w+ \S+ \[" + num + ", " + num + r"\]", s)]
+    pairs += [m for s in printed for m in re.findall(r"AUC \S+ \(95% CI " + num + " to " + num + r"\)", s)]
+    vals = [float(v.replace("−", "-")) for pair in pairs for v in pair]
+    assert len(pairs) >= 3, printed[:6]
+    assert all(0.0 <= v <= 1.0 for v in vals), pairs

@@ -154,6 +154,19 @@ def _resolve_heads(frame, raw_delta):
     return raw, betas
 
 
+def _roc_customdata(thr, tpr) -> np.ndarray:
+    """[n, 2] hover data of a ROC curve: the threshold as text and the TPR (rounded to 4 decimals; shown to 3).
+
+    The first point has threshold +inf (it calls nothing up), so its text names no threshold. Text, because a
+    numeric column would print "NaN" there; the TPR is rounded so the column stays short in the JSON."""
+    thr = np.asarray(thr, dtype=float)
+    out = np.empty((len(thr), 2), dtype=object)
+    out[:, 0] = [f"up when the score ≥ {v:.3f}" if np.isfinite(v) else "nothing called up (the curve's start)"
+                 for v in np.asarray(thr, dtype=np.float32)]
+    out[:, 1] = [round(float(v), 4) for v in np.asarray(tpr, dtype=float)]
+    return out
+
+
 def _horizon_stats(frame, h, lab_mask, deadband, *, block, max_points, raw=None, betas=None):
     from neural_trade.metrics import numpy_metrics as npm
     from neural_trade.metrics.direction_labels import gaussian_up_prob_given_move_np
@@ -192,7 +205,10 @@ def _horizon_stats(frame, h, lab_mask, deadband, *, block, max_points, raw=None,
         s[f"roc_{key}"] = roc_points(lab, score, max_points)
         auc = s[f"roc_{key}"][3]
         s[f"auc_{key}"] = auc
-        s[f"ci_{key}"] = S.auc_ci(auc, n_pos, n_neg, steps=steps) if s["both"] else (np.nan, np.nan)
+        # an AUC lies in [0, 1]; the normal approximation's interval does not on few samples (at 7 it read
+        # -0.38 to 1.55), so it is clipped there; a verdict against 0.5 is unchanged by the clip
+        ci = S.auc_ci(auc, n_pos, n_neg, steps=steps) if s["both"] else (np.nan, np.nan)
+        s[f"ci_{key}"] = tuple(float(np.clip(v, 0.0, 1.0)) for v in ci)
     if src == "const":                  # a constant has AUC 0.5 in every sample: no interval, no difference
         s["ci_gauss"], s["auc_diff"] = (nan, nan), (nan, nan, nan)
     else:
@@ -424,9 +440,10 @@ def direction_analytics_figure(frame, config=None, *, bins: int = 25, height: in
             fig.add_trace(go.Scatter(
                 x=f32(fpr), y=f32(tpr - fpr), mode="lines", name=name, legend="legend2", legendgroup=key,
                 showlegend=False, line=dict(color=c, dash=dash, width=width),
-                customdata=np.c_[f32(np.where(np.isfinite(thr), thr, np.nan)), f32(tpr)],
-                hovertemplate=(f"{h} {name}, AUC {auc:.3f} (95% CI {lo:.2f}-{hi:.2f})"
-                               "<br>up when the score ≥ %{customdata[0]:.3f}"
+                # the first point (threshold +inf) calls nothing up: its hover names no threshold
+                customdata=_roc_customdata(thr, tpr),
+                hovertemplate=(f"{h} {name}, AUC {auc:.3f} (95% CI {lo:.2f} to {hi:.2f})"
+                               "<br>%{customdata[0]}"
                                "<br>FPR %{x:.3f} · TPR %{customdata[1]:.3f}<br>TPR − FPR %{y:>+.3f}<extra></extra>")),
                 2, j)
         fig.update_xaxes(title_text="false positive rate (down moves called up)", range=[0, 1], row=2, col=j)

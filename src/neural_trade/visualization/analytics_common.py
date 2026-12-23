@@ -39,12 +39,25 @@ def _binned(x, y, n_bins=10):
     return np.array(rows)
 
 
-def _rolling_mean(v, window):
+def _rolling_mean(v, window, *, min_finite=None):
+    """(end index, trailing mean) of every full window of ``v``.
+
+    ``min_finite=None``: a plain mean, so one NaN in a window makes that window's mean NaN.
+    ``min_finite=k``: the mean of the window's finite samples, NaN (a break in the line) where fewer
+    than ``k`` of its ``window`` samples are finite. Without a missing value both give the same numbers."""
     v = np.asarray(v, float)
     if len(v) < window:
         return np.arange(len(v)), np.full(len(v), np.nan)
     k = np.ones(window) / window
-    return np.arange(window - 1, len(v)), np.convolve(v, k, mode="valid")
+    x = np.arange(window - 1, len(v))
+    finite = np.isfinite(v)
+    if min_finite is None or finite.all():
+        return x, np.convolve(v, k, mode="valid")
+    ones = np.ones(window)
+    total = np.convolve(np.where(finite, v, 0.0), ones, mode="valid")
+    count = np.rint(np.convolve(finite.astype(float), ones, mode="valid"))
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return x, np.where(count >= max(int(min_finite), 1), total / np.maximum(count, 1), np.nan)
 
 
 def _rolling_corr(a, b, window):
