@@ -1,7 +1,7 @@
 """NT-093 (2), read only: how many of the stored screen rows (runs/screens/*/results*.jsonl of the main checkout) a
 resume of today's spec recognises as finished.
 
-For each stored screen: today's committed spec (configs/screens/campaign_l1/<block>.yaml, configs/screens/<name>.yaml)
+For each stored screen: this tree's committed spec (configs/screens/campaign_l1/<block>.yaml, configs/screens/<name>.yaml)
 is built (``build_trials``: today's trial keys), and each stored row is counted when
   (a) its recorded ``trial_key`` is one of today's keys (the rule before NT-093),
   (b) the identity recomputed from the configuration it records is (``experiments.screen._finished_keys``),
@@ -61,7 +61,7 @@ for name, spec_path in SPECS.items():
     out_dir = ROOT / "runs" / "screens" / name
     if not out_dir.is_dir():
         continue
-    spec = ScreenSpec.from_yaml(ROOT / spec_path)
+    spec = ScreenSpec.from_yaml(HERE.parents[2] / spec_path)   # this tree's spec and default.yaml (its code reads them)
     rows = [r for p in _result_paths(out_dir) for r in _read_jsonl(p)]
     today = {t.key for t in build_trials(spec)}
     recorded = {r.get("trial_key") for r in rows}
