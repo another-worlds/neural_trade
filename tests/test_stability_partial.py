@@ -110,6 +110,7 @@ def test_every_file_the_harness_writes_goes_through_the_atomic_writer(tmp_path, 
 
 def test_a_launch_killed_mid_way_keeps_its_verdicts_is_reported_from_them_and_its_retry_runs_only_the_rest(
         tmp_path, bars_csv):
+    # the engine trains a fold's arms in ABBA order (NT-324): seed 0 control, vol; seed 1 vol, control
     store = tmp_path / "runs"
     fake = Stop({"vol_x0.1": "bigloss"}, kill_at=4, store=store)
     with pytest.raises(KeyboardInterrupt):
@@ -122,7 +123,7 @@ def test_a_launch_killed_mid_way_keeps_its_verdicts_is_reported_from_them_and_it
     res = st.report_partial(store=store)                                 # `latest`: this launch
     assert res.harness_id == d.name and res.partial_note
     not_run = [v for v in res.verdicts if v.run_id.startswith(st.NOT_RUN_PREFIX)]
-    assert [(v.case, v.seed) for v in not_run] == [("vol_x0.1", 1)] and all(v.non_verdict for v in not_run)
+    assert [(v.case, v.seed) for v in not_run] == [("control", 1)] and all(v.non_verdict for v in not_run)
     assert res.case_status == {"control": "PASS", "vol_x0.1": "FAIL"} and res.exit_code == 1
     (failed,) = [v for v in res.verdicts if not v.passed and not v.non_verdict]
     assert "probe off" in failed.blame_reason
@@ -133,7 +134,7 @@ def test_a_launch_killed_mid_way_keeps_its_verdicts_is_reported_from_them_and_it
         st.report_partial(store=store, harness_id=d.name)
     again = HarnessFake()
     retry = st.run_harness(store=store, retry_non_verdict_of=d.name, trainer=again)
-    assert len(again.calls) == 1 and again.calls[0].startswith("vol_x0.1") and again.calls[0].endswith("s1")
+    assert len(again.calls) == 1 and again.calls[0].startswith("control") and again.calls[0].endswith("s1")
     assert {(v.case, v.seed) for v in retry.verdicts} == {("control", 0), ("control", 1), ("vol_x0.1", 0),
                                                            ("vol_x0.1", 1)}
     assert not any(v.non_verdict for v in retry.verdicts)
