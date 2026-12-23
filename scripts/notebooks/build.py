@@ -852,7 +852,7 @@ on a block this long, every trade and decision marker still at its own bar) and 
 explorer = BacktestExplorer(run_report.load_saved_blocks(run_dir))
 res = explorer.run(STRATEGY, STRATEGY_PARAMS, BACKTEST_PARAMS)
 display(explorer.summary_frame(res, styled=True))
-explorer.dashboard(res, max_line_points=MAX_DASHBOARD_POINTS).show()
+explorer.dashboard(res, max_line_points=MAX_DASHBOARD_POINTS, block="dev").show()
 explorer.trade_analytics(res).show()
 """),
 ]

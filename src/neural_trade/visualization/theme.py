@@ -135,7 +135,7 @@ ALT_DASH = "dashdot"         # a third reading of the same quantity (e.g. the Ga
 # (NT-023). An explicit pattern, not plotly's named "dash": at width 1 that is a 9 px dash, so a 30 px legend
 # swatch shows one short bar that reads as solid. Never dotted: dotted means training (D-014).
 # tests/test_viz_theme.py scans visualization/ for any other dash given to a reference line.
-REF_DASH = "6px,4px"
+REF_DASH = "6px,3px"
 # A second reference in the same panel (e.g. the calibration block's up-rate beside this block's): a
 # dash-dot that still differs from solid at legend-swatch length.
 REF2_DASH = "dashdot"
@@ -283,19 +283,43 @@ def trace_has_data(t) -> bool:
     return not seen               # a trace kind with none of these arrays (e.g. an image): count it as drawn
 
 
+def _annotated(fig, ref: str) -> bool:
+    """True when an annotation sits inside panel ``ref`` (a "not logged" note): referenced to the panel's own
+    axis or domain, or placed in paper coordinates strictly inside the panel's box. A subplot title sits on
+    the box's top edge, so it does not count."""
+    ax = fig.layout["yaxis" + ref[1:]]
+    xa = fig.layout["xaxis" + ((ax.anchor or "x")[1:])]
+    xd, yd = xa.domain or (0, 1), ax.domain or (0, 1)
+    for a in fig.layout.annotations or ():
+        yr = a.yref or "y"
+        if yr in (ref, ref + " domain"):
+            return True
+        if yr == "paper" and (a.xref or "x") == "paper" and a.x is not None and a.y is not None:
+            if xd[0] <= a.x <= xd[1] and yd[0] < a.y < yd[1]:
+                return True
+    return False
+
+
 def empty_panels(fig) -> list:
-    """Subplot axes that draw nothing: no trace, or only traces whose values are all None / NaN / inf
-    (NT-023 (5): a metric that was never logged, or legend-key placeholders alone). Used by the tests, by
-    ``scripts/notebooks/check.py`` and by the dashboards to put a 'not logged' note instead of a blank frame."""
+    """Subplot axes that draw nothing. A panel is empty when it holds no trace (the base rule), or when its
+    traces hold no finite value (a metric never logged, legend-key placeholders alone) AND it carries no
+    annotation inside it (NT-023 (5)): a panel that shows a "not logged" note says why it is empty, so it is
+    not counted. Used by the tests, by ``scripts/notebooks/check.py`` and by the dashboards to put a 'not
+    logged' note instead of a blank frame."""
     domain = {"table", "pie", "indicator", "sunburst", "treemap", "sankey", "parcoords"}
-    used = {(getattr(t, "xaxis", None) or "x", getattr(t, "yaxis", None) or "y") for t in fig.data
-            if t.type not in domain and trace_has_data(t)}
-    used_y = {y for _, y in used}
+    used_y, drawn_y = set(), set()
+    for t in fig.data:
+        if t.type in domain:
+            continue
+        y = getattr(t, "yaxis", None) or "y"
+        used_y.add(y)
+        if trace_has_data(t):
+            drawn_y.add(y)
     out = []
     for name in fig.layout:
         if name.startswith("yaxis"):
             ref = "y" + name[5:]
-            if ref not in used_y:
+            if ref not in used_y or (ref not in drawn_y and not _annotated(fig, ref)):
                 out.append(ref)
     return out
 

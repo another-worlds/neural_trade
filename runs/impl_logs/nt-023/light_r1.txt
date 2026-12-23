@@ -1,0 +1,64 @@
+HEAD before this commit: 639900e3898d4e7ed5051b52fa86d46a48d18baf (+ the working-tree changes of repair round 1)
+........................................................................ [ 26%]
+........................................................................ [ 52%]
+...F............................................................F....... [ 79%]
+........................................................                 [100%]
+================================== FAILURES ===================================
+____________ test_committed_notebooks_are_what_build_py_generates _____________
+
+build = <module 'notebook_tooling_build' from 'D:\\Разобрать\\nt\\nt_139\\scripts\\notebooks\\build.py'>
+
+    def test_committed_notebooks_are_what_build_py_generates(build):
+        """Cell types, sources and tags of every committed notebook equal build.py's (outputs are not
+        compared). A failure means a notebook was edited by hand: move the edit into
+        scripts/notebooks/build.py and rebuild."""
+>       assert build.drift() == []
+E       AssertionError: assert ['09_candidat...e at cell 15'] == []
+E         
+E         Left contains one more item: '09_candidate_run: 16 cells saved, 16 generated; first difference at cell 15'
+E         Use -v to get more diff
+
+tests\test_notebook_tooling.py:45: AssertionError
+___________ test_saved_notebook_outputs_carry_the_current_encoding ____________
+
+    def test_saved_notebook_outputs_carry_the_current_encoding():
+        """The notebooks are committed with the outputs of their last real run and are read without a
+        kernel, so a saved variance figure must look like one the module draws now: no dotted line, the
+        reference patterns of finding 6, and, when the notebook's own saved evaluation report says beta = 0,
+        the subtitle's beta = 0 line naming the same horizons. Notebooks 01 (cell 17) and 04 (cell 8) were
+        saved with dotted references and without that line before the fix."""
+        from neural_trade.visualization import analytics_variance as AV
+    
+        cells = _saved_variance_cells()
+        if not cells:
+            pytest.skip("no notebook was saved with a variance figure")
+        expected = {"diag": AV.DIAG_DASH, "uniform": None, "gauss1": AV.REF_DASH, "target": AV.REF_DASH}
+        for nb, i, figs, text in cells:
+            where = f"{nb} cell {i}"
+            assert len(figs) == 1, where
+            fig = figs[0]
+            groups = set()
+            for t in fig["data"]:
+                dash = (t.get("line") or {}).get("dash")
+                assert dash != T.TRAIN_DASH, (where, t.get("name"))
+                if t.get("legendgroup") in expected:
+                    groups.add(t["legendgroup"])
+>                   assert (dash or "solid") == (expected[t["legendgroup"]] or "solid"), (where, t.get("name"), dash)
+E                   AssertionError: ('01_train_and_monitor.ipynb cell 17', 'Gaussian rate (ratio 1)', '5px,4px')
+E                   assert '5px,4px' == '6px,3px'
+E                     
+E                     - 6px,3px
+E                     + 5px,4px
+
+tests\test_viz_variance.py:423: AssertionError
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_notebook_tooling.py::test_committed_notebooks_are_what_build_py_generates
+FAILED tests/test_viz_variance.py::test_saved_notebook_outputs_carry_the_current_encoding
+2 failed, 270 passed, 1 warning in 271.59s (0:04:31)
