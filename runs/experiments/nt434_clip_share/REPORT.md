@@ -17,6 +17,10 @@
 - **Steps and epochs.** "Step" means one optimizer update. Epochs are numbered from 1 here: the rule skips epoch 1
   and judges epoch 2. In the code and the JSON files they are 0 and 1.
 
+- **Corrected after QA (2026-12-23, the lead).** `qa-deep` reproduced every number (its report:
+  `D:/Разобрать/nt/nt_scratch_1223/qa434/`) and passed the conclusion. It found five sentences stronger than the
+  evidence; they are corrected in place and marked "(QA)". The numbers are unchanged.
+
 ## The answer
 
 **The rule is wrong; the clip is not shown to be wrong.** Uncalibrated, on the CPU, `example_6h` fails 7 of its 8
@@ -28,8 +32,9 @@ and its spec), not in training:
      or above `GRAD_CLIP_NORM`, which is 20.
    - **The clip.** Training clips two groups separately, each against 20: the network weights ("main") and the
      indicator logits ("indicator").
-   - **The gap.** Both groups carry norms of the same order. So their joint norm, √(main² + indicator²), reaches 20
-     on steps where neither group is clipped.
+   - **The gap.** The main group's norm sits just under 20 on many judged steps (batch 64: medians of about 18 to 21)
+     and the indicator group adds to it (medians of 3.7 to 10.6) (QA). So their joint norm, √(main² + indicator²),
+     reaches 20 on steps where neither group is clipped.
    - **Measured.** Over the 8 uncalibrated LR 1e-4 trials, the joint norm was at or above 20 on 24 of 32 judged
      steps; a group was clipped on 17 (T0). Judged by each group's own clipped share, 4 of the 8 fail instead of 7.
    - **What exists.** The exact per-group counts exist since NT-037 (`grad_clip_steps_main` and
@@ -51,11 +56,14 @@ and its spec), not in training:
      - All 8 LR 1e-4 trials pass, by the joint rule and per group, and so do trials 8 and 12 at LR 1e-3 (T0).
      - Over the 8 LR 1e-4 trials the joint norm was at or above 20 on 4 of 32 judged steps, and a group was clipped
        on 3. Uncalibrated it was 24 and 17 (T0).
-     - **The NLL weight alone does the same.** With only the NLL weight set to the calibrated value and no calibration,
+     - **The NLL weight alone does the same on the two trials that tested it** (one slice, one seed, one run each; QA).
+       With only the NLL weight set to the calibrated value and no calibration,
        trials 0 and 4 pass too. Their row shares are 0.17 and 0.00, against 0.83 and 1.00 uncalibrated, and no group
        is clipped on a judged step (T0, T1).
 
-**The clip itself.** In calibrated real trainings of today's network the clip acts on few steps (T5):
+**The clip itself.** In calibrated real trainings of today's network, and of study arms built on it, the clip acts on
+few steps (T5). QA: 99 of the 138 Binance timed cells have exactly today's model defaults and give 2.2% and 3.4%; the
+largest share of any cell over its epochs from 2 on is 9.6%.
 
 - Binance timed layout, batch 1024, LR 1e-3, 138 cells: the main group on 2.1% of steps, the indicator group on 3.4%;
 - reference layout, batch 256, 7 cells: 1.3% and 2.2%.
@@ -192,11 +200,17 @@ NT-102 is to re-choose `GRAD_CLIP_NORM` and the `max_clipped_share` rule.
   - **At initialisation** the main group's norm on the fixed batch is 49.4 and 39.9, with NLL at 60% and 71%.
     Calibrated, it is 50.7 and 39.4, with NLL at 60% and 71% (T3).
   - **The first training step's** main-group norm is 22.4 and 23.8, below the calibrated 28.7 and 28.8 (T1).
-    Calibration also raises the point and direction weights (T4), which adds to the point term's gradient (T3).
+    What makes the calibrated step larger is not shown (QA): calibration raises the point and direction weights (T4),
+    but it also draws two or three batches from the shuffled training set first, so a calibrated trial trains on
+    another batch order and another dropout stream than its uncalibrated twin.
   - **At the judged steps** the median main-group norm is 11.8 and 14.3, against 13.1 and 14.6 calibrated and 18.4
     and 33.5 uncalibrated (T1).
-  - **So** the NLL weight alone accounts for what calibration does to the norm here. The other calibrated weights move
-    it little.
+  - **So,** on trials 0 and 4, setting only the NLL weight to its calibrated value brings the judged steps' norms to
+    the calibrated level. This is the clean comparison: the two arms differ in that weight alone. The comparisons with
+    calibrated trials also carry the batch-order difference above.
+  - **At the real first step** (QA, from the two arms' norms, whose only difference is the NLL weight): NLL's gradient
+    is at least 76% (trial 0) and 87% (trial 4) of the main group's norm. The 84-94% above is on a fixed batch with
+    `training=False`.
 
 ### 3. The transient (T1b)
 
@@ -313,6 +327,8 @@ transient, not stability (Recommendation 5).
 - **The decomposition's batch effect.** Contiguous against shuffled windows, and `training=False` against `True`.
 - **Calibration on six LR 1e-3 trials** (9, 10, 11, 13, 14 and 15); see "Deviations".
 - **A repeat of any trial.** Each trial ran once per device and setting, so its run-to-run spread is not measured.
+  QA repeated one failing trial (1) on the CPU: bit-identical. NT-423's four GPU arms give the same row shares, with
+  joint means up to 3% apart.
 
 ## Tables (copied from `tables.md`, which `report_tables.py` writes)
 
