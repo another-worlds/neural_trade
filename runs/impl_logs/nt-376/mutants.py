@@ -13,7 +13,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-SCRATCH = Path("D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_scratch_1223/nt-376/mutants")
+SCRATCH = Path(os.environ.get("NT_MUTANT_DIR",
+                              "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_scratch_1223/nt-376/mutants"))
 PY = sys.executable
 
 ROW_IN_TAPE = """                terms = self._probe_term_values(c)

@@ -278,9 +278,11 @@ def _screen_statistics(cfg, df, tmp_path, monkeypatch, tag):
         seen.update(X=np.asarray(X).copy(), mean=norm.mean.numpy().copy(), std=norm.std.numpy().copy())
         raise _Stop
 
-    monkeypatch.setattr(tin, "fit_trunk_input_norm", _capture)   # screen._fit_trunk_norm imports it at call time
-    with pytest.raises(_Stop):
-        _run_trial_light(cfg, {}, calibrate=False)
+    # screen._fit_trunk_norm imports it at call time; patched for this call only, so the next call's ``real`` is real
+    with monkeypatch.context() as mp:
+        mp.setattr(tin, "fit_trunk_input_norm", _capture)
+        with pytest.raises(_Stop):
+            _run_trial_light(cfg, {}, calibrate=False)
     prepared = _prepare_trial_data(cfg.copy(SEEDED_STOCHASTIC_LAYERS=True), {})
     return seen, np.asarray(prepared.X_train), np.asarray(prepared.val_block["X"])
 
