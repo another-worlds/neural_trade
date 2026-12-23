@@ -9166,7 +9166,11 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **The comparator prints the break-even correlation of a verdict; a scenario option gives each fold its own seeds (D-090)**
 
-- **status:** in-progress (2026-12-23 05:50: NT-441 and NT-437 (1)(2) implemented on nt-441 c8ad9125, code c3bbd229,
+- **status:** in-progress (2026-12-23 07:00: QA PASS (qa-deep, 300,421 tokens, 62 min) on c8ad9125: every number
+  recomputed (D-057's +0.002556 [-0.000997, +0.006109]; 8 stored comparisons byte for byte without the new keys; the
+  break-even formula derived and simulated; bar shares 0.686, 0.590 and 0). Its 26 mutants wait for the memory gate.
+  Round 2 (every reader over the whole scenario) and QA's small points are in work on the same branch).
+  Earlier: in-progress (2026-12-23 05:50: NT-441 and NT-437 (1)(2) implemented on nt-441 c8ad9125, code c3bbd229,
   CI green (run 51205373657); implementer-maths 357,732 tokens, 134 min; QA: qa-deep running; follow-up in the same
   branch: the sweep, the compare tab's error line, the new fields in the panel's verdict view). Was: in-progress (2026-12-23 03:35: criteria 1 and 2 on branch nt-441; criterion 3 waits for nt-063). Was: todo (filed 2026-12-23 by the lead, from NT-178 and D-090)
 - **priority / type / role:** P3 / feature / implementer-maths (statistics, D-077); QA: qa-deep
@@ -9286,7 +9290,11 @@ the notebook review rounds (see [STATUS.md](STATUS.md) and `git log`).
 
 **The comparator ignores a scenario's supersede record: a verdict and the leaderboard can read different cells**
 
-- **status:** in-progress (2026-12-23 05:50: NT-441 and NT-437 (1)(2) implemented on nt-441 c8ad9125, code c3bbd229,
+- **status:** in-progress (2026-12-23 07:00: QA PASS (qa-deep, 300,421 tokens, 62 min) on c8ad9125: every number
+  recomputed (D-057's +0.002556 [-0.000997, +0.006109]; 8 stored comparisons byte for byte without the new keys; the
+  break-even formula derived and simulated; bar shares 0.686, 0.590 and 0). Its 26 mutants wait for the memory gate.
+  Round 2 (every reader over the whole scenario) and QA's small points are in work on the same branch).
+  Earlier: in-progress (2026-12-23 05:50: NT-441 and NT-437 (1)(2) implemented on nt-441 c8ad9125, code c3bbd229,
   CI green (run 51205373657); implementer-maths 357,732 tokens, 134 min; QA: qa-deep running; follow-up in the same
   branch: the sweep, the compare tab's error line, the new fields in the panel's verdict view).
   Earlier: in-progress (2026-12-23 03:35, D-088, branch nt-441 on top of nt-168 (e2a37c5f), with NT-437 (1) and

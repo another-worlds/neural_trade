@@ -1490,6 +1490,21 @@ that extend or partly replace an entry.
 - **Why the lead decides this:** it adds a statement to a REPORT and changes no verdict rule. **The owner may revoke it.**
 - **Consequence:** NT-178 done; NT-437 (the comparator prints the break-even correlation; a scenario option gives each
   fold its own seeds); OPERATING_MODEL "Verdict folds" and RUNBOOK "Paired comparator".
+- **Note (2026-12-23, the lead; NT-441, QA recomputed every number): the stored verdicts under rule 2.** The comparator
+  now prints the break-even correlation and the bars the folds share. Two studies come out fragile:
+
+  | study | passes that rest on independent folds | break-even correlation | mean share of training bars |
+  |---|---|---|---|
+  | loss_prune_v1 (D-057) | `ece0` not worse than the control; its h0 and h2 guard-rails | 0.413; 0.437 and 0.170 | 0.590 |
+  | loss_prune_v1 (D-057) | `ece0_vol0` not worse than the control; its h0 and h2 guard-rails | 0.150; 0.067 and 0.144 | 0.590 |
+  | capacity_v1 | `gru_small`, the h0 and h2 AUC guard-rails | 0.036 and 0.047 | 0.686 |
+  | capacity_v1 | `linear_indicators`, the h0 AUC guard-rail | 0.069 | 0.686 |
+
+  - Their folds train on nested blocks and share one seed, so these passes rest on an independence the designs do not
+    give.
+  - This does not show that the adoptions are wrong. The share of common bars is a proxy for the correlation of the
+    differences, not a measurement of it. **No verdict changes.**
+  - `funnel_night_v1` stage 3 (D-073) shares no training bar, but reuses its three seeds on every fold.
 
 ## D-091 CI on request for a work branch (lead, 2026-12-23)
 - **Context:** in the night of D-088 fourteen agents and a second session share this machine.
