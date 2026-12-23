@@ -53,7 +53,7 @@ if __name__ == "__main__":
     assert fills["all"]["ci_months"][1] - fills["all"]["ci_months"][0] < fills["all"]["ci_trades"][1] - fills["all"]["ci_trades"][0]
     five = load("slow_money_s1/table.json")["against_hold"]["manual search, best 5"]
     out = {}
-    form = load("auc_fair_s1/out/report.json")["claims"]["C4"]["fair"][0]                                                  # the formula that remembers all days, the old ones less; over far pairs since 18:55 (before: ten blocks by the usual AUC)
+    form = load("auc_fair_s1/out/report.json")["claims"]["C4"]["fair"][0]                                                  # the formula that remembers all days, the old ones less; over far pairs since 18:54 (before: ten blocks by the usual AUC)
     n = blocks(v1, .975, v1["effect"])                                  # since 18:05: by the rule that the stage 3 failed (lower bound of 97.5% at +0.005), with the spread of its fifteen stretches of 2021 to 2025
     old, new = load("deep_history_s1/out/extra.json")["size"], load("unseen_days_s2/out/report.json")["blocks"]      # the same comparison, HAR - the head as served, on the 23 Binance blocks (corrected at 18:40)
     year = paired([q["HAR"] - q["network as served"] for q in old.values()] + [h - new[k]["size"]["net as served"][1] for k, h in load("unseen_days_s2/out/har.json")["blocks"].items()], .975)

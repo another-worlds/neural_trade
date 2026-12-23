@@ -25,7 +25,7 @@ def module(path, name):
 
 
 def both(y, z, parts=PARTS, apart=APART):
-    """[the AUC as used so far, the AUC over far pairs only] of one score on one block, moves beyond 5 bps. ``y`` and ``z`` in the order of time, without gaps."""
+    """[the AUC as used so far, the AUC over far pairs only] of one score on one block, moves beyond 5 bps. ``y`` and ``z`` in the order of time, without gaps. Equal scores count in that order, not half."""
     m = np.abs(y) > MOVE
     o = np.argsort(z[m], kind="stable")
     up, part = (y[m] > 0)[o], (np.arange(len(y)) * parts // len(y))[m][o]

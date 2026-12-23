@@ -118,13 +118,15 @@ def formulas():
     lev, top, rsi = one["levels"], *(side["levels"]["23 Binance"][k][0] for k in ("half-life 365", "rsi"))
     assert abs(top - best["mean"] - lev["network"]["23 Binance"][0]) < 1e-4, "the levels of the two studies are of the same blocks"
     assert R["P2"]["today"]["mean"] > .5 * best["mean"], "chapter 2 says: more than half of the lead is the network's own weakness"
+    lead = [q["far pairs, today's move"]["mean"] for q in load("forward_v1/out/fresh.json").values()]
+    assert .15 < 1 - lead[-1] / lead[0] < .25, "the tip says: about a fifth of the lead is fresher training days"
     level = [dict(label=w, short=c, v=v, color=k, tip=t) for w, c, v, k, t in (
         ("Нынешняя сеть", "Сеть сейчас", lev["network"]["23 Binance"][0], "now", "модель проекта, 54 обучаемых индикатора"),
         ("Её старт: формула из 8 доходностей", "Её старт", lev["start"]["23 Binance"][0], "now", "с неё сеть начинает обучение"),
         ("RSI 14 из учебника", "RSI 14", lev["RSI"]["23 Binance"][0], "rule", "без обучения: купить после падения, продать после роста"),
         ("RSI 30, период выбран на 2018–2020", "RSI 30", rsi, "rule", "без обучения: купить после падения, продать после роста"),
         ("Лучшая смесь сетей этой ночи", "Смесь сетей", top - blend["mean"], "net", "пять глубоких сетей и линейная модель, восемь лет Bitstamp"),
-        ("Формула с долгой памятью", "Формула", top, "rule", "29 индикаторов и их произведения с состоянием рынка; вес дня за год падает вдвое"))]
+        ("Формула с долгой памятью", "Формула", top, "rule", "29 индикаторов и их произведения с состоянием рынка; вес дня за год падает вдвое; около пятой части отрыва от сети дают более свежие дни обучения"))]
     assert [r["v"] for r in level] == sorted(r["v"] for r in level) or level[0]["v"] - level[1]["v"] < 1e-3
     rows = lambda where: [dict(up=q["up"], n=q["n"], **trio(q)) for q in (hist["curve"][f"state, {k}, {where}"]["today"] for k in (  # noqa: E731
         "last 30", "last 90", "last 180", "last 365", "last 730", "last 1095", "all", "half-life 90", "half-life 365", "half-life 1095"))]
@@ -230,7 +232,7 @@ def searched():
     n = re.search(r"= ([\d,]+) rules", (EXP / "state_search_s1/SPEC.md").read_text(encoding="utf-8"))[1].replace(",", " ")
     assert not R["S1"]["holds"] and not R["S2"]["holds"] and like["seen"] and not other["seen"]
     return [("S1", "no", "правила «вход считается, только пока держатся два состояния рынка» добавляют формуле точности, Bitstamp с 2021 года",
-             f"{ci(R['S1']['today'])}, перебрано {n} правил; подложенное правило этого вида ценой {sg(like['known'], 4)} нашлось, а с другими границами не нашлось и при {sg(other['known'], 4)}"),
+             f"{ci(R['S1']['today'])}, перебрано {n} правил; подложенное правило из этого списка ценой {sg(like['known'], 4)} нашлось, а с другими границами не нашлось и при {sg(other['known'], 4)}"),
             ("S2", "no", "то же, Binance", ci(R["S2"]["today"]))]
 
 

@@ -162,7 +162,7 @@
   <div class="card"><h3>Ставка против последнего часа на рынке, где угадать нельзя: AUC, должна быть 0,5</h3><div id="short"></div><div id="shortleg"></div>
     <p class="small">Движение после одной минуты входит в прошлое соседних. Поэтому на коротком блоке ставка на разворот получает очки ни за что: {{short_450}} на 450 минутах, как в коротких прогонах проекта. На десяти днях ошибка мала: все шесть выводов ночи устояли.</p></div>
   <div class="card"><h3>Что исправила независимая проверка</h3><div id="fixes"></div>
-    <p class="small"><b>Наша ошибка:</b> в 02:42 самопроверка кода посчитала доход случайной позиции и на закрытых днях Binance. По нему ничего не выбирали, код исправлен.</p></div>
+    <p class="small"><b>Наша ошибка:</b> самопроверки дважды посчитали доход на закрытых днях Binance: случайной позиции (02:42) и одной сделки (19:21). По ним ничего не выбирали.</p></div>
   <p class="src">runs/experiments/null_size_s1 · luck_line_s1 · fold_corr_s1 · auc_fair_s1 · разделы Corrections в отчётах</p>
 </section>
 
@@ -184,7 +184,7 @@
   <div class="card"><h3>При каких издержках строки таблицы (от 30 сделок) выходят в ноль, б.п. на сторону</h3><div id="even"></div><div id="evenleg"></div></div>
   <div class="card"><h3>Видеокарта: {{hours}}&nbsp;ч работы, из них {{lost}}&nbsp;ч прервано</h3><div id="gpu"></div><div id="gpuleg"></div></div>
   <div class="fold-here" data-t="next"></div>
-  <p class="src">независимых проверок закончено тринадцать, последняя в 18:25; ещё одна идёт · hyp_night_v1 · yardstick_s1 · docs/STATUS.md · собрано <span id="built"></span></p>
+  <p class="src">независимых проверок четырнадцать, последняя закончена в 19:12 · hyp_night_v1 · yardstick_s1 · docs/STATUS.md · собрано <span id="built"></span></p>
 </section>
 </div>
 <div class="tip" id="tip"></div>
@@ -296,7 +296,7 @@ draw(() => { const q = D.inputs, R = [["Нынешняя сеть", "default net
   V.bars($("#inputs"), R.map(([label, k, color]) => ({label, value: 1000 * (q[k] - .5), text: V.num(q[k], 3), color, tip: `<b>${label}</b><br>AUC ${V.num(q[k], 4)} на ${D.size.filter(r => r.seen).length} виденных блоках`})), {labelW: 240, valW: 58, rowH: 34, aria: "Точность направления при разных входах, длина от монеты"}); });
 
 [["#planted", "X20"], ["#planted2", "X35"], ["#planted3", "S20"]].forEach(([box, k]) => draw(() => V.bars($(box), D.planted[k].map(r => ({label: tight(box, r.label, r.short), value: Math.min(100, 100 * r.v), text: V.num(100 * r.v, 0), color: C[r.color],
-  tip: `<b>${r.label}</b><br>${r.tip}<br>AUC ${V.num(r.auc, 3)}, у самого сигнала ${V.num(r.top, 3)}<br>найдено ${V.num(100 * r.v, 0)} % сигнала${r.v > 1 ? "; больше ста — случайность" : ""}`})), {d: 0, max: 100, labelW: 215, valW: 40, rowH: 38, aria: "Доля найденного подложенного сигнала"})));
+  tip: `<b>${r.label}</b><br>${r.tip}<br>AUC ${V.num(r.auc, 3)}, у самого сигнала ${V.num(r.top, 3)}<br>найдено ${V.num(100 * r.v, 0)} % сигнала${r.v > 1 ? "; больше ста бывает: сам сигнал — не лучший из прогнозов" : ""}`})), {d: 0, max: 100, labelW: 215, valW: 40, rowH: 38, aria: "Доля найденного подложенного сигнала"})));
 
 draw(() => { const L = D.late, cats = [pick("последняя цена", "цена"), pick("сразу после", "сразу"), "+1 мин", "+2 мин", "+5 мин"], at = ["от последней цены минуты", "со следующей минуты", "ещё минутой позже", "ещё двумя минутами позже", "ещё пятью минутами позже"];
   const T = (name, q) => (z, i) => `<b>${name}</b><br>${at[i]}: ${V.num(z, 0)} %${i ? ` [${V.num(q.lo[i], 0)}; ${V.num(q.hi[i], 0)}]` : ""}`;

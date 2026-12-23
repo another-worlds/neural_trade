@@ -1,6 +1,7 @@
 # REPORT: mirror_net_s1, networks found nothing beyond the direction formula, and this design could hardly have seen it
 
-Funnel stage 1, CPU. Registered 2026-12-23 at 17:22 (63fc3747), before any number. The three runs on real prices took 6 minutes each, the artificial markets 15. `python run.py wide odd | wide free | trained | planted`, `python run.py report` -> `out/report.{json,txt}`. Being checked by somebody else at the time of writing.
+Funnel stage 1, CPU. Registered 2026-12-23 at 17:44 (63fc3747), before any number on real answers (the one older file holds coin answers). The three runs on real prices took 6 minutes each, the artificial markets 15. `python run.py wide odd | wide free | trained | planted`, `python run.py report` -> `out/report.{json,txt}`.
+**Checked independently (`qa-deep`, 19:12):** the four verdicts and both controls recomputed. Three things are corrected here: the time above, what the made-up answers can show, and what S20 says.
 
 ## Answer
 
@@ -24,7 +25,8 @@ Answers were drawn from the formula and one rule outside its reach (RSI 30 count
 | +0.0022 | +0.0001 [-0.0001, +0.0004] and -0.0000 [-0.0003, +0.0003] | -0.0003 and -0.0004 |
 | +0.0055 | +0.0003 [+0.0001, +0.0005] and +0.0004 [+0.0001, +0.0007] | -0.0003 and -0.0003 |
 
-So a rule worth even +0.005 AUC, the smallest effect the project calls worth having, would have come out as a few ten-thousandths. A random layer spreads its attention over everything at once. `state_search_s1` was added for this reason: an explicit search in one narrow family.
+So a rule worth even +0.005 AUC, the smallest effect the project calls worth having, would have come out as a few ten-thousandths, and on real answers it could not have been told from zero: **the made-up answers are kinder than real ones.** They are drawn minute by minute, real moves of neighbouring minutes overlap.
+The gain of this rule, if known exactly, varies 2.2 times as much from block to block on real answers (`state_search_s1/luck.py`), and with intervals that much wider none of the four lies clear of zero (+0.0004 becomes [-0.0003, +0.0011]). A random layer spreads its attention over everything at once. `state_search_s1` was added for this reason: an explicit search in one narrow family.
 
 ## Beside, no rule
 
@@ -42,7 +44,7 @@ So a rule worth even +0.005 AUC, the smallest effect the project calls worth hav
 | R10, one plain RSI (3) | 0.31 | 0.32 | 0.26 | 0.35 |
 | N0, nothing (2), AUC | 0.4984 | 0.4986 | 0.5038 | 0.5014 |
 
-As designed: the mirrored network cannot see a product of two signed inputs, the free one sees half of it. On these markets the penalty was chosen on the validation days of each fold.
+**S20 says nothing about the units,** although the SPEC made it the control: the network has the formula's columns too, and the formula alone gets as far (0.76). X20 does say something: as designed, the mirrored network cannot see a product of two signed inputs, the free one sees half of it. On these markets the penalty was chosen on the validation days of each fold.
 
 ## Deviation
 

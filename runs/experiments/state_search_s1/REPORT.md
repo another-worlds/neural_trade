@@ -1,10 +1,11 @@
 # REPORT: state_search_s1, no rule that holds only in a corner of two states adds anything to the direction formula, as far as this family goes
 
-Funnel stage 1, CPU, 7 minutes. Registered 2026-12-23 at 18:31 (375fa902), before any number on real answers. `python run.py` -> `out/blocks.json`, `python run.py report` -> `out/report.{json,txt}`. Being checked by somebody else at the time of writing.
+Funnel stage 1, CPU, 7 minutes. Registered 2026-12-23 at 18:31 (375fa902), before any number on real answers. `python run.py` -> `out/blocks.json`, `python run.py report` -> `out/report.{json,txt}`.
+**Checked independently (`qa-deep`, 19:12):** both verdicts and the made-up answers recomputed. Two sentences are corrected: what could have been seen, and how much of the picks is luck (measured since, `python luck.py` -> `out/luck.json`).
 
 ## Answer
 
-**The search looked at 10,556 rules of the form "this input counts only while these two states hold" and found nothing that helps on later days. A made-up rule of exactly this family would have been found from +0.002 AUC on. One whose limits lie half a deviation away from the search's would have been missed even at +0.005.**
+**The search looked at 10,556 rules of the form "this input counts only while these two states hold" and found nothing that helps on later days. A made-up rule that stands in the search's list would have been found from +0.002 AUC on. One whose limits lie half a deviation away from the search's would have been missed even at +0.005.**
 
 | rule (97.5%, both moves) | today's move | the later move | |
 |---|---|---|---|
@@ -22,12 +23,19 @@ Funnel stage 1, CPU, 7 minutes. Registered 2026-12-23 at 18:31 (375fa902), befor
 | "neighbour": the Bollinger position only after a one-sided hour in Europe's daytime, other limits than the search uses | +0.0023 | -0.0000, -0.0001 | -2% | **not seen** |
 | the same | +0.0049 | +0.0003 [+0.0001, +0.0004], +0.0002 [+0.0001, +0.0004] | 5% | **not seen** |
 
-- **By the words of the SPEC the clean statement is not reached,** because only one of the two kinds was seen. What can be said: no rule of this family, with limits at the mean of the first year, worth +0.002 or more. A condition with other limits, on one state with three levels, or on three states is not excluded.
+- **By the words of the SPEC the clean statement is not reached,** because only one of the two kinds was seen. What can be said: no rule like the planted member, with its limits at the mean of the first year, worth +0.002 or more. One such rule was planted, not every kind of the family. A condition with other limits, on one state with three levels, or on three states is not excluded.
+- **Real answers are noisier than the made-up ones,** whose minutes are drawn one by one while real moves of neighbouring minutes overlap. The gain of a rule known exactly varies 2.2 times as much from block to block on real answers for the member, 1.8 to 2.0 times for the neighbour. With intervals that much wider the member is still seen at +0.0022: +0.0010 [+0.0004, +0.0016].
 - Of the same "member" rule at +0.0055 the wide network of `mirror_net_s1` found 6%, this search 60%.
 
 ## What the searches picked
 
-Fifteen searches, half a year apart. The 45 first places (three each) went to 36 different rules, and none kept its place for more than three searches in a row. Their partial correlations with the answers are 0.007 to 0.017. The luckiest of the 10,556 reaches 0.012 when a coin draws the answers (85,000 minutes, the first search), so most of what was picked looks like luck.
+Fifteen searches, half a year apart. The 45 first places (three each) went to 36 different rules, and none kept its place for more than three searches in a row. Their partial correlations with the answers are 0.007 to 0.017.
+
+**How strong does the best of 10,556 look by luck?** The same search on the real answers shifted in time by a random stretch: they keep their overlap and their quiet and wild times and say nothing about the inputs. Forty shifts for each of the 15 searches.
+
+- The strongest real rule has 0.0111 to 0.0171, the strongest one on shifted answers 0.0107 to 0.0135 in the median, with a coin 0.0103 to 0.0128.
+- A shifted search was at least as strong in 1, 1, 6, 18, 5, 17, 4, 6, 1, 14, 4, 6, 27, 9 and 12 of 40 cases. So no pick stands clear of luck by itself. Taken together the real ones are somewhat stronger: above the median of the shifted ones at 14 of 15 dates (which share most of their minutes).
+- **Whatever that is did not last:** on the days after the search the rules added nothing. The first version of this report called most of the picks luck, from one draw of a coin; that was more than it could say.
 
 ## What follows
 
