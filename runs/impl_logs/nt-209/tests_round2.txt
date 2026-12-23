@@ -1,0 +1,9 @@
+bce9b937a21de26afbc08610c72b0559749ffd26
+# round 2 (after the fixes): -n 2 tests/test_stability_dataset_spec.py (slow real run included) + the 2 tests that failed in round 1
+============================= slowest 5 durations =============================
+236.77s call     tests/test_stability_dataset_spec.py::test_a_real_tiny_cpu_run_on_five_minute_bars_with_a_twelve_bar_window
+95.71s call     tests/test_stability_dataset_spec.py::test_without_a_spec_the_planned_cells_scenario_and_dry_run_equal_the_record_made_before_nt209
+57.70s call     tests/test_stability_partial.py::test_a_second_launch_of_a_judged_case_and_seed_warns_and_lists_the_earlier_verdict
+39.59s call     tests/test_stability_dataset_spec.py::test_the_spec_reaches_every_planned_cell_the_case_data_and_the_dry_run
+32.27s call     tests/test_stability_harness.py::test_a_probe_rerun_says_whether_it_trained_the_failing_runs_numbers
+10 passed, 103 warnings in 434.24s (0:07:14)

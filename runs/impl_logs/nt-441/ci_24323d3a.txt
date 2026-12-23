@@ -1,0 +1,201 @@
+run 51220339872 branch nt-441 head 24323d3a21: failure
+  cli-smoke: success (4.5 min)
+  unit (shard 2): failure (14.6 min)
+    [notice] seconds per test file (shard 2/5) | 624.6 tests/test_control_panel_repair2.py
+129.4 tests/test_nt041_repair.py
+109.0 tests/test_horizons_n.py
+91.8 tests/test_calib_fail_loud.py
+76.6 tests/test_nt033_baselines.py
+63.7 tests/test_viz_indicators.py
+57.8 tests/test_parallel_gpu_nt425.py
+47.1 tests/test_preflight_run.py
+37.5 tests/test_direction_skip_init.py
+22.3 tests/test_horizons_n_viz.py
+15.0 tests/test_trunk_input_norm.py
+13.1 tests/test_served_epoch.py
+12.6 tests/test_applied_periods.py
+11.1 tests/desk/test_market_store.py
+10.7 tests/test_edge_screenshot.py
+9.8 tests/test_notebook_ui.py
+8.7 tests/test_live_panel.py
+7.5 tests/test_dataset_spec.py
+7.1 tests/test_viz_delta.py
+6.9 tests/desk/test_lab_runs.py
+6.6 tests/test_macd_ratio.py
+4.4 tests/test_preflight_infra.py
+4.4 tests/test_hub_model.py
+2.1 tests/test_leaderboard_records.py
+1.8 tests/test_random_null.py
+1.7 tests/test_telemetry.py
+1.3 tests/registries/test_metrics.py
+1.3 tests/test_cli.py
+1.1 tests/test_run_report.py
+1.0 tests/test_split_arrays_cap.py
+0.7 tests/desk/test_import_guard.py
+0.6 tests/test_permutation_importance.py
+0.1 tests/test_eval_raw_heads_integration.py
+0.1 tests/test_windowing.py
+0.0 tests/desk/test_predictions.py
+0.0 tests/registries/test_base_hardening.py
+# total 1389.6 s over 36 files, 1247 tests
+    [notice] slowest tests (shard 2/5) |   277.08 s  tests/test_control_panel_repair2.py::test_a_cli_sweep_resumes_in_the_panel_from_notebooks_without_retraining[quick]
+  262.53 s  tests/test_control_panel_repair2.py::test_a_panel_sweep_from_notebooks_resumes_in_the_cli_without_retraining[quick]
+   70.20 s  tests/test_calib_fail_loud.py::test_calib_failure_is_recorded_in_meta_json_and_status_json
+   65.36 s  tests/test_nt041_repair.py::test_cells_made_before_the_gap_policy_are_not_done_when_a_hole_is_in_their_blocks
+   45.66 s  tests/test_horizons_n.py::test_tiny_training_run_end_to_end[N4]
+   43.65 s  tests/test_control_panel_repair2.py::test_a_cli_sweep_resumes_in_the_panel_from_notebooks_without_retraining[optuna]
+   40.34 s  tests/test_control_panel_repair2.py::test_a_panel_sweep_from_notebooks_resumes_in_the_cli_without_retraining[optuna]
+   36.22 s  tests/test_horizons_n.py::test_tiny_training_run_end_to_end[N2]
+   24.97 s  tests/test_nt033_baselines.py::test_the_frozen_twin_scenario_trains_with_the_switch_and_the_baselines_reach_the_leaderboard
+   24.40 s  tests/test_viz_indicators.py::test_a_run_with_the_ratio_floor_is_drawn_with_its_floored_channels_nt369
+   21.04 s  tests/test_parallel_gpu_nt425.py::test_a_resumed_sweep_never_writes_1_over_an_unmarked_parallel_trial
+   20.31 s  tests/test_nt033_baselines.py::test_a_rule_only_optuna_sweep_tunes_the_strategy_parameters_without_a_gpu_or_a_network
+   17.37 s  tests/test_nt041_repair.py::test_the_board_ranks_at_the_scenarios_effective_costs_so_its_rows_are_comparable[backtest]
+   17.11 s  tests/test_nt041_repair.py::test_the_board_ranks_at_the_scenarios_effective_costs_so_its_rows_are_comparable[config]
+   16.78 s  tests/test_nt041_repair.py::test_the_default_board_stays_at_zero_costs
+   15.66 s  tests/test_nt033_baselines.py::test_a_rule_cell_scores_the_same_block_and_costs_as_a_trained_cell
+   13.63 s  tests/test_viz_indicators.py::test_registered_families_are_drawn_and_atr_matches_the_layer
+   13.19 s  tests/test_parallel_gpu_nt425.py::test_a_driver_marked_parallel_cell_is_never_a_baseline_and_unmarked_counts_as_lone
+   12.75 s  tests/test_served_epoch.py::test_a_run_that_reaches_the_epoch_cap_serves_the_best_validation_epoch
+   12.74 s  tests/test_preflight_run.py::test_a_run_that_only_loads_existing_weights_is_not_preflighted_or_blocked
+   12.74 s  tests/test_preflight_run.py::test_every_config_field_read_during_fit_has_a_row_in_preflight_json
+   11.73 s  tests/test_calib_fail_loud.py::test_value_mode_fail_loud_records_the_failure_instead_of_returning_none
+    9.89 s  tests/test_calib_fail_loud.py::test_value_mode_default_switch_off_stays_silent_none
+    9.47 s  tests/test_parallel_gpu_nt425.py::test_each_watched_cell_is_judged_against_its_own_regime_and_the_event_says_so
+    9.14 s  tests/test_parallel_gpu_nt425.py::test_lone_sec_per_step_takes_a_lone_run_of_the_same_regime
+    [failure] failed: tests/test_leaderboard_records.py::test_a_part_of_a_scenario_gets_the_cells_of_the_whole_board | tests/test_leaderboard_records.py::test_a_part_of_a_scenario_gets_the_cells_of_the_whole_board - AssertionError: assert ['20260101T00...00Z-a-oth-f3'] == ['20260101T00...00Z-a-oth-f2'] At index 0 diff: '20260101T000300Z-a-oth-f2' != '20260101T000200Z-a-oth-f3' Full diff: [ + '20260101T000300Z-a-oth-f2', '20260101T000200Z-a-oth-f3', - '20260101T000300Z-a-oth-f2', ]
+    [failure]  | Process completed with exit code 1.
+  unit (shard 5): success (15.4 min)
+  lint: success (0.3 min)
+  unit (shard 4): success (11.5 min)
+  unit (shard 1): failure (9.6 min)
+    [notice] seconds per test file (shard 1/5) | 551.9 tests/test_sweep.py
+73.7 tests/test_training_monitor.py
+57.5 tests/test_stored_prediction_checks_nt367.py
+46.4 tests/test_masked_steps_nt385.py
+41.2 tests/test_monitor_lr_clock_nt426.py
+37.3 tests/test_deterministic_gru.py
+35.8 tests/test_probe_values_nt340.py
+22.2 tests/test_epoch_metrics.py
+19.2 tests/test_screen_output_checks_nt423.py
+16.4 tests/test_ohlcv_input.py
+14.1 tests/test_nt309_honest_baselines.py
+13.8 tests/test_viz_analytics_all.py
+11.5 tests/test_indicator_ratio_floor.py
+9.0 tests/test_live_panel_repair.py
+8.9 tests/test_temperature_scaling.py
+7.9 tests/test_comparator.py
+5.2 tests/test_notebook_tooling.py
+4.7 tests/test_leaderboard.py
+3.1 tests/test_hub_cards.py
+3.1 tests/desk/test_lab_models.py
+1.9 tests/test_docs_guides.py
+1.8 tests/test_ablation_harness.py
+1.0 tests/test_run_evidence.py
+0.9 tests/test_ta_rules.py
+0.5 tests/test_ci_scripts.py
+0.4 tests/registries/test_layers.py
+0.2 tests/test_qbox_losses.py
+0.2 tests/test_data_processor.py
+0.1 tests/test_preflight_configs.py
+0.1 tests/test_viz_tables_zero_delta.py
+0.1 tests/test_lr_band_identity.py
+0.0 tests/desk/test_portfolio.py
+0.0 tests/test_nt323_resume_identity.py
+0.0 tests/test_signal_raw_coherence.py
+# total 989.9 s over 34 files, 746 tests
+    [notice] slowest tests (shard 1/5) |    55.78 s  tests/test_sweep.py::test_a_trial_unstable_only_in_its_rerun_seeds_cannot_win
+   50.49 s  tests/test_sweep.py::test_the_winner_and_the_rerun_order_follow_the_dev_seed_mean_not_the_test_column_nor_one_seed
+   36.83 s  tests/test_sweep.py::test_an_optuna_study_stops_after_two_trials_and_resumes_to_four_without_repeating
+   35.76 s  tests/test_probe_values_nt340.py::test_probe_values_equal_the_old_per_group_probe_within_float32_rounding
+   34.08 s  tests/test_sweep.py::test_a_rerun_batch_above_the_watch_level_stops_launching_the_next
+   30.85 s  tests/test_sweep.py::test_the_rerun_takes_only_trials_that_pass_the_search_time_guard_rails
+   30.74 s  tests/test_sweep.py::test_the_top_trials_are_rerun_with_three_seeds_and_ranked_by_the_dev_seed_mean
+   30.69 s  tests/test_sweep.py::test_the_gpu_budget_is_printed_and_recorded_before_the_first_trial
+   30.65 s  tests/test_sweep.py::test_a_failed_trial_is_recorded_as_failed_and_never_dropped
+   29.92 s  tests/test_sweep.py::test_a_trial_with_a_non_finite_loss_is_failed_with_the_reason_and_told_to_optuna_as_fail
+   25.72 s  tests/test_monitor_lr_clock_nt426.py::test_the_live_row_carries_lr_used_and_n_steps_and_the_gate_judges_what_the_optimizers_clock_says
+   23.35 s  tests/test_training_monitor.py::test_a_dead_loss_term_is_seen_in_a_real_probe_run
+   22.72 s  tests/test_masked_steps_nt385.py::test_a_probed_step_with_a_masked_term_counts_it_as_zero
+   22.16 s  tests/test_sweep.py::test_parallel_trials_launch_in_batches_with_the_gpu_check_between_them
+   19.70 s  tests/test_sweep.py::test_at_n1_the_parallel_records_watch_level_is_not_applied
+   19.65 s  tests/test_sweep.py::test_an_interrupted_trial_is_finished_not_dropped_on_resume
+   19.16 s  tests/test_sweep.py::test_a_supersede_record_gives_a_trial_its_rerun_for_score_health_and_the_winner
+   18.02 s  tests/test_sweep.py::test_a_rerun_stopped_by_a_busy_gpu_is_stopped_with_a_reason_not_complete
+   16.65 s  tests/test_sweep.py::test_sec_per_step_only_comes_from_a_run_of_exactly_the_same_setup
+   16.56 s  tests/test_sweep.py::test_two_runners_never_train_the_same_cell
+   16.44 s  tests/test_masked_steps_nt385.py::test_a_probed_step_with_a_non_finite_gradient_counts_for_the_value_shares_only
+   15.64 s  tests/test_training_monitor.py::test_the_monitor_changes_no_number_of_the_run
+   15.19 s  tests/test_screen_output_checks_nt423.py::test_the_probe_is_bit_repeatable_under_the_default_networks_rewrite_setting
+   13.11 s  tests/test_monitor_lr_clock_nt426.py::test_v1_to_v5_replayed_on_nt356s_cells_give_the_values_and_alarms_recorded_before_the_gate
+   12.97 s  tests/test_sweep.py::test_a_wrong_supersede_record_stops_the_sweep_whichever_trials_cell_it_names[1]
+    [failure] failed: tests/test_sweep.py::test_a_supersede_record_gives_a_trial_its_rerun_for_score_health_and_the_winner | tests/test_sweep.py::test_a_supersede_record_gives_a_trial_its_rerun_for_score_health_and_the_winner - AssertionError: assert ('t0001' == 't0000' - t0000 ? ^ + t0001 ? ^)
+    [failure]  | Process completed with exit code 1.
+  unit (shard 3): failure (10.0 min)
+    [notice] seconds per test file (shard 3/5) | 436.4 tests/test_stability_harness.py
+111.6 tests/test_cpu_pins_nt354.py
+86.7 tests/test_experiment_engine.py
+63.4 tests/test_parallel_gpu_nt424.py
+56.2 tests/test_viz_training.py
+51.9 tests/test_monitor_layouts.py
+44.5 tests/test_eval_metrics.py
+35.3 tests/test_variance_context.py
+27.1 tests/test_custom_loss.py
+22.7 tests/test_viz_trading.py
+17.8 tests/desk/test_execution.py
+14.5 tests/test_indicator_report.py
+12.1 tests/test_nt182_run_id_collision.py
+9.1 tests/registries/test_contracts.py
+7.3 tests/test_prediction_alignment_nt310.py
+7.0 tests/test_screen.py
+6.9 tests/test_longrun.py
+4.0 tests/test_viz_misc.py
+3.2 tests/test_physics_terms_bounded.py
+3.0 tests/desk/test_lab_scenarios.py
+2.7 tests/test_learnable_indicators.py
+2.2 tests/test_preflight_lr_band.py
+1.9 tests/test_monitor_thresholds.py
+0.9 tests/desk/test_importers.py
+0.7 tests/test_comparator_supersede_and_folds.py
+0.7 tests/desk/test_risk.py
+0.6 tests/registries/test_callbacks.py
+0.3 tests/test_eval_report_beta0.py
+0.2 tests/test_trade_info.py
+0.1 tests/test_notebooks_thin.py
+0.1 tests/test_statistics_module.py
+0.1 tests/test_hub_page.py
+0.0 tests/test_registry_base.py
+0.0 tests/test_atomic_write.py
+0.0 tests/registries/test_optimizers.py
+0.0 tests/test_direction_labels.py
+# total 1031.8 s over 36 files, 1059 tests
+    [notice] slowest tests (shard 3/5) |    48.65 s  tests/test_stability_harness.py::test_a_sweep_never_runs_a_configuration_inside_a_failing_region
+   38.73 s  tests/test_cpu_pins_nt354.py::test_the_probe_cadence_asks_for_the_cpu
+   36.06 s  tests/test_stability_harness.py::test_the_sweep_records_an_unstable_run_as_failed_naming_the_term
+   29.77 s  tests/test_parallel_gpu_nt424.py::test_the_baseline_skips_the_sweeps_own_parallel_cells_and_epoch0_runs_also_on_resume
+   24.94 s  tests/test_stability_harness.py::test_the_probe_reruns_of_a_launch_are_capped_and_the_rest_are_listed_as_not_rerun
+   23.71 s  tests/test_stability_harness.py::test_the_cases_run_as_engine_scenarios_with_runs_and_verdicts_in_the_store_and_its_index
+   22.88 s  tests/test_experiment_engine.py::test_a_stopped_scenario_resumes_without_rerunning_and_matches_an_uninterrupted_run
+   21.07 s  tests/test_stability_harness.py::test_retry_non_verdict_reruns_only_those_cells_as_a_new_launch_and_the_case_uses_the_rerun
+   19.89 s  tests/test_variance_context.py::test_train_steps_with_extreme_context_stay_finite_and_train_the_context_kernel
+   19.83 s  tests/test_monitor_layouts.py::test_the_per_layout_rule_gives_the_files_layout_thresholds
+   19.37 s  tests/test_stability_harness.py::test_failed_mode_runs_probe_off_then_reruns_only_the_failing_cell_once_with_the_probe_and_blames_from_it
+   18.32 s  tests/test_stability_harness.py::test_a_failing_clean_case_fails_the_report_names_the_term_and_writes_a_failing_region
+   17.38 s  tests/test_cpu_pins_nt354.py::test_no_loop_or_branch_of_the_probe_on_step_takes_a_backend_selectable_layers_outputs
+   16.71 s  tests/test_stability_harness.py::test_a_probe_rerun_says_whether_it_trained_the_failing_runs_numbers
+   16.43 s  tests/test_parallel_gpu_nt424.py::test_a_sweep_searching_a_batch_too_large_for_two_cells_launches_them_one_at_a_time
+   15.84 s  tests/test_cpu_pins_nt354.py::test_the_probes_row_loop_runs_one_row_at_a_time
+   15.19 s  tests/test_cpu_pins_nt354.py::test_the_probe_on_step_asks_the_gpu_for_no_kernel_without_a_deterministic_implementation
+   14.88 s  tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_the_training_step_asks_for_the_cpu[probe_on]
+   14.25 s  tests/test_stability_harness.py::test_a_crashed_cell_is_not_a_verdict_is_excluded_from_the_counts_and_sets_exit_code_2
+   13.95 s  tests/test_stability_harness.py::test_a_retry_carries_the_not_rerun_cells_of_its_launch_into_verdicts_and_the_report
+   13.53 s  tests/test_custom_loss.py::test_gradient_probe_shares_sum_to_one_and_every_key_is_written
+   13.53 s  tests/test_experiment_engine.py::test_an_interrupted_cell_is_kept_indexed_incomplete_and_trained_again
+   13.08 s  tests/test_stability_harness.py::test_the_stability_command_exit_codes_are_0_1_2_and_it_has_the_new_options
+   12.42 s  tests/test_experiment_engine.py::test_the_cli_plans_runs_resumes_and_reindexes_a_scenario
+   11.20 s  tests/test_eval_metrics.py::test_direction_skip_share_matches_a_direct_numpy_computation_on_ohlcv
+    [failure] failed: tests/test_comparator_supersede_and_folds.py::test_the_panels_verdict_view_shows_the_superseded_cells_and_what_the_folds_share_in_report_mds_words | tests/test_comparator_supersede_and_folds.py::test_the_panels_verdict_view_shows_the_superseded_cells_and_what_the_folds_share_in_report_mds_words - AssertionError: side A: A / default fold -1 seed 0: cell 20260102T000000Z-A-s0-f-1-default is replaced by 20260301T000000Z-rerun-A-s0-f-1 (runs/rerun/scenarios/A/20260301T000000Z-rerun-A-s0-f-1); D-999: trained during a mix-up assert 'side A: A / default fold -1 seed 0: cell 20260102T000000Z-A-s0-f-
+    [failure]  | Process completed with exit code 1.
+  coverage: skipped (0.0 min)
+
+exit 1

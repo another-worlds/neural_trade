@@ -95,6 +95,21 @@ def test_run_overview_reads_the_setup_and_served_epoch(run_dir):
     assert info["scenario"] == "long_360d_stab" and info["fold"] == -2
 
 
+def test_the_overview_names_the_metric_that_chose_the_served_epoch(run_dir, tmp_path):
+    """NT-103: a run that selected its epoch on the proper scores says so, with the score at the served epoch; a run
+    before NT-103 (no such keys) selected on val_loss and reads as before."""
+    info = run_report.run_overview(run_dir)
+    assert (info["weights_select_metric"], info["weights_select_value"]) == ("val_loss", None)
+    assert "- served weights: epoch 4 (val loss 5.9300, best validation epoch)" in run_report.overview_markdown(run_dir)
+    d = tmp_path / "proper"
+    _write(d, meta=META, status=dict(STATUS, weights_source="best epoch by val_proper_scores, restored after training",
+                                     weights_select_metric="proper_scores", weights_select_value=1.55))
+    info = run_report.run_overview(d)
+    assert (info["weights_select_metric"], info["weights_select_value"]) == ("proper_scores", 1.55)
+    assert ("- served weights: epoch 4 (val loss 5.9300, best epoch by val_proper_scores, restored after training; "
+            "selected on proper_scores = 1.5500)") in run_report.overview_markdown(d)
+
+
 def test_run_overview_adds_candidate_context_only_with_both_args(run_dir, manifest_path):
     plain = run_report.run_overview(run_dir)
     assert "candidate" not in plain

@@ -1,0 +1,354 @@
+start 05:41:44
+51 scenario specs (0 not buildable), 463 cells, 8 compare specs -> D:\Разобрать\nt\nt_scratch_1223\nt315\identity_branch.json
+identity: base D:\Разобрать\nt\nt_315\src\neural_trade\__init__.py (02:00, e6b78185) against branch D:\Разобрать\nt\nt_scratch_1223\nt315\pre_merge\src\neural_trade\__init__.py
+  scenario specs 51 (0 not buildable), cells 463, compare specs 8; compared values 3198
+  differing values: 0
+Dataset length after cleaning: 3000
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-13 04:29:00+00:00
+Dataset length after cleaning: 3000
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-13 04:29:00+00:00
+CalibrationPipeline: fitting on 99 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 6.1599
+  TemperatureScaler [h1]: T = 14.9902
+  TemperatureScaler [h2]: T = 2.0692
+Delta shrinkage (least-squares scale of the price heads on this block): h0 0.179, h1 0.074, h2 0.777
+
+[2/2] Conformal regressors (price delta intervals, scale=realized_vol)...
+ConformalRegressor: fitted on 99 samples, median score = 0.5073
+  [h0] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 337.86 raw units
+ConformalRegressor: fitted on 99 samples, median score = 0.4840
+  [h1] coverage @ alpha=0.10: 0.899 (target >= 0.90),  mean half-width 403.37 raw units
+ConformalRegressor: fitted on 99 samples, median score = 0.4697
+  [h2] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 403.18 raw units
+
+CalibrationPipeline: fitting complete.
+Dataset length after cleaning: 542880
+Date range after cleaning: 2025-10-01 00:00:00 to 2026-10-12 23:59:00
+CalibrationPipeline: fitting on 30000 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 1.0061
+  TemperatureScaler [h1]: T = 0.9627
+  TemperatureScaler [h2]: T = 1.2899
+Delta shrinkage (least-squares scale of the price heads on this block): h0 0.186, h1 0.233, h2 0.259
+
+[2/2] Conformal regressors (price delta intervals, scale=realized_vol)...
+ConformalRegressor: fitted on 30000 samples, median score = 0.6103
+  [h0] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 192.74 raw units
+ConformalRegressor: fitted on 30000 samples, median score = 0.6176
+  [h1] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 236.79 raw units
+ConformalRegressor: fitted on 30000 samples, median score = 0.6252
+  [h2] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 273.23 raw units
+
+CalibrationPipeline: fitting complete.
+real cell: refit vs stored scores {'h0/direction/auc': (0.5412629248261462, 0.5412629248261462), 'h1/direction/auc': (0.5473632514231943, 0.5473632514231943), 'h2/direction/auc': (0.5451200611290725, 0.5451200611290725), 'h1/variance/crpss': (0.13171483074300994, 0.13171483074300994), 'backtest/sharpe_net': (6.505895299019018, 6.505895299019018)}
+refit diag {"h0": {"served_delta_max_abs": 0.0, "p_cal_max_abs": 0.0, "lo_max_abs": 0.0, "beta_refit": 0.185773749624696, "beta_stored": 0.185773749624696}, "h1": {"served_delta_max_abs": 0.0, "p_cal_max_abs": 0.0, "lo_max_abs": 0.0, "beta_refit": 0.23259704126919423, "beta_stored": 0.23259704126919423}, "h2": {"served_delta_max_abs": 0.0, "p_cal_max_abs": 0.0, "lo_max_abs": 0.0, "beta_refit": 0.2594414981474129, "beta_stored": 0.2594414981474129}}
+scored {'synth_uncal': 499, 'synth_cal': 505, 'real_hygiene': 503}
+score_result on the base source e6b78185 (base_a, 02:01) against the branch's final source (branch_final): every output file, sha256
+
+same      bars.csv                                                c9289e39f90dc968 c9289e39f90dc968
+same      real_hygiene/eval_report_dev.json                       1a71926d47e47511 1a71926d47e47511
+same      real_hygiene/eval_report_dev.md                         8d3e35ee7c0cabaa 8d3e35ee7c0cabaa
+same      real_hygiene/predictions_cal.npz                        2f7ace554a349ec0 2f7ace554a349ec0
+same      real_hygiene/predictions_oos.npz                        787ef86c326adc29 787ef86c326adc29
+same      real_hygiene/refit_diag.json                            821ced655deaa363 821ced655deaa363
+same      real_hygiene/scores.json                                3e142800497251d4 3e142800497251d4
+same      synth_cal/eval_report_dev.json                          66ec627e5d163f33 66ec627e5d163f33
+same      synth_cal/eval_report_dev.md                            845e2ca9df0e6d5b 845e2ca9df0e6d5b
+same      synth_cal/predictions_cal.npz                           f8d45d72ca4a4143 f8d45d72ca4a4143
+same      synth_cal/predictions_oos.npz                           134f963033ae7cb2 134f963033ae7cb2
+same      synth_cal/scores.json                                   48118eeeffb559fc 48118eeeffb559fc
+same      synth_uncal/eval_report_dev.json                        1fe2ffed4cc6d33f 1fe2ffed4cc6d33f
+same      synth_uncal/eval_report_dev.md                          cc0eb84a6e08c90a cc0eb84a6e08c90a
+same      synth_uncal/predictions_cal.npz                         b5d969ed6f041562 b5d969ed6f041562
+same      synth_uncal/predictions_oos.npz                         b04e02b508ff362f b04e02b508ff362f
+same      synth_uncal/scores.json                                 7f5841ed9dffae0e 7f5841ed9dffae0e
+
+17 of 17 files identical
+Dataset length after cleaning: 4598198
+Date range after cleaning: 2017-01-01 00:00:00 to 2025-09-29 23:57:00
+CalibrationPipeline: fitting on 30000 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 1000.0000
+  TemperatureScaler [h0]: T = 1000 is at the upper bound [0.01, 1000]: the NLL has no interior minimum on this block
+  TemperatureScaler [h1]: T = 2.6151
+  TemperatureScaler [h2]: T = 5.3394
+Delta shrinkage (least-squares scale of the price heads on this block): h0 0.178, h1 0.101, h2 0.140
+
+[2/2] Conformal regressors (price delta intervals, scale=realized_vol)...
+ConformalRegressor: fitted on 30000 samples, median score = 0.5898
+  [h0] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 21.26 raw units
+ConformalRegressor: fitted on 30000 samples, median score = 0.6146
+  [h1] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 26.91 raw units
+ConformalRegressor: fitted on 30000 samples, median score = 0.6280
+  [h2] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 31.92 raw units
+
+CalibrationPipeline: fitting complete.
+SignalFrame.build: no usable direction signal on ['h0'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+SignalFrame.build: no usable direction signal on ['h0'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+TemperatureScaler saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_a\scenarios\capacity_v1\ensembles\ens-control__f-96__k3-692932ed-228372\calibration\temperature_params.json
+ConformalRegressor saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_a\scenarios\capacity_v1\ensembles\ens-control__f-96__k3-692932ed-228372\calibration\conformal_h0.joblib
+ConformalRegressor saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_a\scenarios\capacity_v1\ensembles\ens-control__f-96__k3-692932ed-228372\calibration\conformal_h1.joblib
+ConformalRegressor saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_a\scenarios\capacity_v1\ensembles\ens-control__f-96__k3-692932ed-228372\calibration\conformal_h2.joblib
+CalibrationPipeline saved to 'D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_a\scenarios\capacity_v1\ensembles\ens-control__f-96__k3-692932ed-228372\calibration/'
+(a) fold -96: ens-control__f-96__k3-692932ed-228372 h1 AUC 0.5380232194247916 (R3 formula 0.5380232194247916; sklearn on the ensemble's npz 0.5380232194247916)
+Dataset length after cleaning: 4598198
+Date range after cleaning: 2017-01-01 00:00:00 to 2025-09-29 23:57:00
+CalibrationPipeline: fitting on 30000 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 105.1575
+  TemperatureScaler [h1]: T = 10.8013
+  TemperatureScaler [h2]: T = 6.8055
+Delta shrinkage (least-squares scale of the price heads on this block): h0 0.387, h1 0.136, h2 0.151
+
+[2/2] Conformal regressors (price delta intervals, scale=realized_vol)...
+ConformalRegressor: fitted on 30000 samples, median score = 0.5712
+  [h0] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 51.45 raw units
+ConformalRegressor: fitted on 30000 samples, median score = 0.5802
+  [h1] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 64.12 raw units
+ConformalRegressor: fitted on 30000 samples, median score = 0.5822
+  [h2] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 75.39 raw units
+
+CalibrationPipeline: fitting complete.
+TemperatureScaler saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_a\scenarios\capacity_v1\ensembles\ens-control__f-95__k3-46577d0e-228372\calibration\temperature_params.json
+ConformalRegressor saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_a\scenarios\capacity_v1\ensembles\ens-control__f-95__k3-46577d0e-228372\calibration\conformal_h0.joblib
+ConformalRegressor saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_a\scenarios\capacity_v1\ensembles\ens-control__f-95__k3-46577d0e-228372\calibration\conformal_h1.joblib
+ConformalRegressor saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_a\scenarios\capacity_v1\ensembles\ens-control__f-95__k3-46577d0e-228372\calibration\conformal_h2.joblib
+CalibrationPipeline saved to 'D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_a\scenarios\capacity_v1\ensembles\ens-control__f-95__k3-46577d0e-228372\calibration/'
+(a) fold -95: ens-control__f-95__k3-46577d0e-228372 h1 AUC 0.5416250914469951 (R3 formula 0.5416250914469951; sklearn on the ensemble's npz 0.5416250914469951)
+Dataset length after cleaning: 4598198
+Date range after cleaning: 2017-01-01 00:00:00 to 2025-09-29 23:57:00
+CalibrationPipeline: fitting on 30000 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 19.9151
+  TemperatureScaler [h1]: T = 4.6128
+  TemperatureScaler [h2]: T = 4.4251
+Delta shrinkage (least-squares scale of the price heads on this block): h0 0.318, h1 0.360, h2 0.376
+
+[2/2] Conformal regressors (price delta intervals, scale=realized_vol)...
+ConformalRegressor: fitted on 30000 samples, median score = 0.5631
+  [h0] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 71.16 raw units
+ConformalRegressor: fitted on 30000 samples, median score = 0.5628
+  [h1] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 87.56 raw units
+ConformalRegressor: fitted on 30000 samples, median score = 0.5577
+  [h2] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 102.46 raw units
+
+CalibrationPipeline: fitting complete.
+TemperatureScaler saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_a\scenarios\capacity_v1\ensembles\ens-control__f-94__k3-5ad65a12-228372\calibration\temperature_params.json
+ConformalRegressor saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_a\scenarios\capacity_v1\ensembles\ens-control__f-94__k3-5ad65a12-228372\calibration\conformal_h0.joblib
+ConformalRegressor saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_a\scenarios\capacity_v1\ensembles\ens-control__f-94__k3-5ad65a12-228372\calibration\conformal_h1.joblib
+ConformalRegressor saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_a\scenarios\capacity_v1\ensembles\ens-control__f-94__k3-5ad65a12-228372\calibration\conformal_h2.joblib
+CalibrationPipeline saved to 'D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_a\scenarios\capacity_v1\ensembles\ens-control__f-94__k3-5ad65a12-228372\calibration/'
+(a) fold -94: ens-control__f-94__k3-5ad65a12-228372 h1 AUC 0.5547356839222869 (R3 formula 0.5547356839222869; sklearn on the ensemble's npz 0.5547356839222869)
+Dataset length after cleaning: 4598198
+Date range after cleaning: 2017-01-01 00:00:00 to 2025-09-29 23:57:00
+CalibrationPipeline: fitting on 30000 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 21.1277
+  TemperatureScaler [h1]: T = 4.1041
+  TemperatureScaler [h2]: T = 4.4654
+Delta shrinkage (least-squares scale of the price heads on this block): h0 0.201, h1 0.283, h2 0.411
+
+[2/2] Conformal regressors (price delta intervals, scale=realized_vol)...
+ConformalRegressor: fitted on 30000 samples, median score = 0.5798
+  [h0] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 57.50 raw units
+ConformalRegressor: fitted on 30000 samples, median score = 0.5676
+  [h1] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 69.77 raw units
+ConformalRegressor: fitted on 30000 samples, median score = 0.5459
+  [h2] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 80.36 raw units
+
+CalibrationPipeline: fitting complete.
+TemperatureScaler saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_a\scenarios\capacity_v1\ensembles\ens-control__f-93__k3-1695d0ce-228372\calibration\temperature_params.json
+ConformalRegressor saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_a\scenarios\capacity_v1\ensembles\ens-control__f-93__k3-1695d0ce-228372\calibration\conformal_h0.joblib
+ConformalRegressor saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_a\scenarios\capacity_v1\ensembles\ens-control__f-93__k3-1695d0ce-228372\calibration\conformal_h1.joblib
+ConformalRegressor saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_a\scenarios\capacity_v1\ensembles\ens-control__f-93__k3-1695d0ce-228372\calibration\conformal_h2.joblib
+CalibrationPipeline saved to 'D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_a\scenarios\capacity_v1\ensembles\ens-control__f-93__k3-1695d0ce-228372\calibration/'
+(a) fold -93: ens-control__f-93__k3-1695d0ce-228372 h1 AUC 0.5158093215551557 (R3 formula 0.5158093215551557; sklearn on the ensemble's npz 0.5158093215551557)
+Dataset length after cleaning: 4598198
+Date range after cleaning: 2017-01-01 00:00:00 to 2025-09-29 23:57:00
+CalibrationPipeline: fitting on 30000 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 1000.0000
+  TemperatureScaler [h0]: T = 1000 is at the upper bound [0.01, 1000]: the NLL has no interior minimum on this block
+  TemperatureScaler [h1]: T = 6.5142
+  TemperatureScaler [h2]: T = 14.6054
+Delta shrinkage (least-squares scale of the price heads on this block): h0 0.224, h1 0.358, h2 0.224
+
+[2/2] Conformal regressors (price delta intervals, scale=realized_vol)...
+ConformalRegressor: fitted on 30000 samples, median score = 0.5836
+  [h0] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 62.80 raw units
+ConformalRegressor: fitted on 30000 samples, median score = 0.5630
+  [h1] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 76.15 raw units
+ConformalRegressor: fitted on 30000 samples, median score = 0.5498
+  [h2] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 87.40 raw units
+
+CalibrationPipeline: fitting complete.
+SignalFrame.build: no usable direction signal on ['h0'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+SignalFrame.build: no usable direction signal on ['h0'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+TemperatureScaler saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_a\scenarios\capacity_v1\ensembles\ens-control__f-92__k3-4eaba5b8-228372\calibration\temperature_params.json
+ConformalRegressor saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_a\scenarios\capacity_v1\ensembles\ens-control__f-92__k3-4eaba5b8-228372\calibration\conformal_h0.joblib
+ConformalRegressor saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_a\scenarios\capacity_v1\ensembles\ens-control__f-92__k3-4eaba5b8-228372\calibration\conformal_h1.joblib
+ConformalRegressor saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_a\scenarios\capacity_v1\ensembles\ens-control__f-92__k3-4eaba5b8-228372\calibration\conformal_h2.joblib
+CalibrationPipeline saved to 'D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_a\scenarios\capacity_v1\ensembles\ens-control__f-92__k3-4eaba5b8-228372\calibration/'
+(a) fold -92: ens-control__f-92__k3-4eaba5b8-228372 h1 AUC 0.5459296065411345 (R3 formula 0.5459296065411345; sklearn on the ensemble's npz 0.5459296065411345)
+[scenario funnel_night_v1_confirm] ensemble hygiene__f-10__ens3 of ['20261201T200823Z-006d0d20-3884bc80-hygiene__f-10__s0-ea9dd3', '20261201T201516Z-006d0d20-7ea10afb-hygiene__f-10__s1-ea9dd3', '20261201T202318Z-006d0d20-6d01c55e-hygiene__f-10__s2-ea9dd3']
+Dataset length after cleaning: 542880
+Date range after cleaning: 2025-10-01 00:00:00 to 2026-10-12 23:59:00
+CalibrationPipeline: fitting on 30000 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 0.9358
+  TemperatureScaler [h1]: T = 1.4381
+  TemperatureScaler [h2]: T = 1.7060
+Delta shrinkage (least-squares scale of the price heads on this block): h0 0.087, h1 0.228, h2 0.205
+
+[2/2] Conformal regressors (price delta intervals, scale=realized_vol)...
+ConformalRegressor: fitted on 30000 samples, median score = 0.6115
+  [h0] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 192.64 raw units
+ConformalRegressor: fitted on 30000 samples, median score = 0.6170
+  [h1] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 236.69 raw units
+ConformalRegressor: fitted on 30000 samples, median score = 0.6234
+  [h2] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 271.36 raw units
+
+CalibrationPipeline: fitting complete.
+TemperatureScaler saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_b\scenarios\funnel_night_v1_confirm\ensembles\ens-hygiene__f-10__k3-e23f4ae9-ea9dd3\calibration\temperature_params.json
+ConformalRegressor saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_b\scenarios\funnel_night_v1_confirm\ensembles\ens-hygiene__f-10__k3-e23f4ae9-ea9dd3\calibration\conformal_h0.joblib
+ConformalRegressor saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_b\scenarios\funnel_night_v1_confirm\ensembles\ens-hygiene__f-10__k3-e23f4ae9-ea9dd3\calibration\conformal_h1.joblib
+ConformalRegressor saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_b\scenarios\funnel_night_v1_confirm\ensembles\ens-hygiene__f-10__k3-e23f4ae9-ea9dd3\calibration\conformal_h2.joblib
+CalibrationPipeline saved to 'D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_b\scenarios\funnel_night_v1_confirm\ensembles\ens-hygiene__f-10__k3-e23f4ae9-ea9dd3\calibration/'
+[scenario funnel_night_v1_confirm] ensemble hygiene__f-9__ens3 of ['20261201T203028Z-006d0d20-92b3b2fd-hygiene__f-9__s0-ea9dd3', '20261201T203647Z-006d0d20-9d5c4c5a-hygiene__f-9__s1-ea9dd3', '20261201T204206Z-006d0d20-97ddf2e5-hygiene__f-9__s2-ea9dd3']
+Dataset length after cleaning: 542880
+Date range after cleaning: 2025-10-01 00:00:00 to 2026-10-12 23:59:00
+CalibrationPipeline: fitting on 30000 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 1.8974
+  TemperatureScaler [h1]: T = 1.5628
+  TemperatureScaler [h2]: T = 1.5263
+Delta shrinkage (least-squares scale of the price heads on this block): h0 0.076, h1 0.165, h2 0.271
+
+[2/2] Conformal regressors (price delta intervals, scale=realized_vol)...
+ConformalRegressor: fitted on 30000 samples, median score = 0.6036
+  [h0] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 345.95 raw units
+ConformalRegressor: fitted on 30000 samples, median score = 0.5958
+  [h1] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 425.52 raw units
+ConformalRegressor: fitted on 30000 samples, median score = 0.5869
+  [h2] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 493.17 raw units
+
+CalibrationPipeline: fitting complete.
+TemperatureScaler saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_b\scenarios\funnel_night_v1_confirm\ensembles\ens-hygiene__f-9__k3-9edbcf9d-ea9dd3\calibration\temperature_params.json
+ConformalRegressor saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_b\scenarios\funnel_night_v1_confirm\ensembles\ens-hygiene__f-9__k3-9edbcf9d-ea9dd3\calibration\conformal_h0.joblib
+ConformalRegressor saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_b\scenarios\funnel_night_v1_confirm\ensembles\ens-hygiene__f-9__k3-9edbcf9d-ea9dd3\calibration\conformal_h1.joblib
+ConformalRegressor saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_b\scenarios\funnel_night_v1_confirm\ensembles\ens-hygiene__f-9__k3-9edbcf9d-ea9dd3\calibration\conformal_h2.joblib
+CalibrationPipeline saved to 'D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_b\scenarios\funnel_night_v1_confirm\ensembles\ens-hygiene__f-9__k3-9edbcf9d-ea9dd3\calibration/'
+[scenario funnel_night_v1_confirm] ensemble hygiene__f-8__ens3 of ['20261201T204941Z-006d0d20-7fe61ec0-hygiene__f-8__s0-ea9dd3', '20261201T205726Z-006d0d20-854bd776-hygiene__f-8__s1-ea9dd3', '20261201T210234Z-006d0d20-1e78a0fd-hygiene__f-8__s2-ea9dd3']
+Dataset length after cleaning: 542880
+Date range after cleaning: 2025-10-01 00:00:00 to 2026-10-12 23:59:00
+CalibrationPipeline: fitting on 30000 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 0.9082
+  TemperatureScaler [h1]: T = 0.9150
+  TemperatureScaler [h2]: T = 0.8287
+Delta shrinkage (least-squares scale of the price heads on this block): h0 0.264, h1 0.161, h2 0.051
+
+[2/2] Conformal regressors (price delta intervals, scale=realized_vol)...
+ConformalRegressor: fitted on 30000 samples, median score = 0.5820
+  [h0] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 257.62 raw units
+ConformalRegressor: fitted on 30000 samples, median score = 0.5876
+  [h1] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 319.18 raw units
+ConformalRegressor: fitted on 30000 samples, median score = 0.5997
+  [h2] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 369.19 raw units
+
+CalibrationPipeline: fitting complete.
+TemperatureScaler saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_b\scenarios\funnel_night_v1_confirm\ensembles\ens-hygiene__f-8__k3-c7c82558-ea9dd3\calibration\temperature_params.json
+ConformalRegressor saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_b\scenarios\funnel_night_v1_confirm\ensembles\ens-hygiene__f-8__k3-c7c82558-ea9dd3\calibration\conformal_h0.joblib
+ConformalRegressor saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_b\scenarios\funnel_night_v1_confirm\ensembles\ens-hygiene__f-8__k3-c7c82558-ea9dd3\calibration\conformal_h1.joblib
+ConformalRegressor saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_b\scenarios\funnel_night_v1_confirm\ensembles\ens-hygiene__f-8__k3-c7c82558-ea9dd3\calibration\conformal_h2.joblib
+CalibrationPipeline saved to 'D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_b\scenarios\funnel_night_v1_confirm\ensembles\ens-hygiene__f-8__k3-c7c82558-ea9dd3\calibration/'
+[scenario funnel_night_v1_confirm] ensemble hygiene__f-7__ens3 of ['20261201T210853Z-006d0d20-879413db-hygiene__f-7__s0-ea9dd3', '20261201T211356Z-006d0d20-f4449142-hygiene__f-7__s1-ea9dd3', '20261201T212031Z-006d0d20-15cf82d8-hygiene__f-7__s2-ea9dd3']
+Dataset length after cleaning: 542880
+Date range after cleaning: 2025-10-01 00:00:00 to 2026-10-12 23:59:00
+CalibrationPipeline: fitting on 30000 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 1.4433
+  TemperatureScaler [h1]: T = 1.4496
+  TemperatureScaler [h2]: T = 2.7140
+Delta shrinkage (least-squares scale of the price heads on this block): h0 0.000, h1 0.000, h2 0.000
+
+[2/2] Conformal regressors (price delta intervals, scale=realized_vol)...
+ConformalRegressor: fitted on 30000 samples, median score = 0.5868
+  [h0] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 186.61 raw units
+ConformalRegressor: fitted on 30000 samples, median score = 0.5957
+  [h1] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 231.01 raw units
+ConformalRegressor: fitted on 30000 samples, median score = 0.5885
+  [h2] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 266.69 raw units
+
+CalibrationPipeline: fitting complete.
+TemperatureScaler saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_b\scenarios\funnel_night_v1_confirm\ensembles\ens-hygiene__f-7__k3-fef257c2-ea9dd3\calibration\temperature_params.json
+ConformalRegressor saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_b\scenarios\funnel_night_v1_confirm\ensembles\ens-hygiene__f-7__k3-fef257c2-ea9dd3\calibration\conformal_h0.joblib
+ConformalRegressor saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_b\scenarios\funnel_night_v1_confirm\ensembles\ens-hygiene__f-7__k3-fef257c2-ea9dd3\calibration\conformal_h1.joblib
+ConformalRegressor saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_b\scenarios\funnel_night_v1_confirm\ensembles\ens-hygiene__f-7__k3-fef257c2-ea9dd3\calibration\conformal_h2.joblib
+CalibrationPipeline saved to 'D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_b\scenarios\funnel_night_v1_confirm\ensembles\ens-hygiene__f-7__k3-fef257c2-ea9dd3\calibration/'
+[scenario funnel_night_v1_confirm] ensemble hygiene__f-6__ens3 of ['20261201T212736Z-006d0d20-1ec626e3-hygiene__f-6__s0-ea9dd3', '20261201T213237Z-006d0d20-9c3fbf4e-hygiene__f-6__s1-ea9dd3', '20261201T213909Z-006d0d20-28d400d3-hygiene__f-6__s2-ea9dd3']
+Dataset length after cleaning: 542880
+Date range after cleaning: 2025-10-01 00:00:00 to 2026-10-12 23:59:00
+CalibrationPipeline: fitting on 30000 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 1.6530
+  TemperatureScaler [h1]: T = 1.7811
+  TemperatureScaler [h2]: T = 2.1654
+Delta shrinkage (least-squares scale of the price heads on this block): h0 0.352, h1 0.101, h2 0.089
+
+[2/2] Conformal regressors (price delta intervals, scale=realized_vol)...
+ConformalRegressor: fitted on 30000 samples, median score = 0.6025
+  [h0] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 160.03 raw units
+ConformalRegressor: fitted on 30000 samples, median score = 0.5984
+  [h1] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 194.51 raw units
+ConformalRegressor: fitted on 30000 samples, median score = 0.6054
+  [h2] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 221.62 raw units
+
+CalibrationPipeline: fitting complete.
+TemperatureScaler saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_b\scenarios\funnel_night_v1_confirm\ensembles\ens-hygiene__f-6__k3-bfc4d11b-ea9dd3\calibration\temperature_params.json
+ConformalRegressor saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_b\scenarios\funnel_night_v1_confirm\ensembles\ens-hygiene__f-6__k3-bfc4d11b-ea9dd3\calibration\conformal_h0.joblib
+ConformalRegressor saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_b\scenarios\funnel_night_v1_confirm\ensembles\ens-hygiene__f-6__k3-bfc4d11b-ea9dd3\calibration\conformal_h1.joblib
+ConformalRegressor saved to D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_b\scenarios\funnel_night_v1_confirm\ensembles\ens-hygiene__f-6__k3-bfc4d11b-ea9dd3\calibration\conformal_h2.joblib
+CalibrationPipeline saved to 'D:\Разобрать\nt\nt_scratch_1223\nt315\cpu_out\store_b\scenarios\funnel_night_v1_confirm\ensembles\ens-hygiene__f-6__k3-bfc4d11b-ea9dd3\calibration/'
+(b) fold -10: ens-hygiene__f-10__k3-e23f4ae9-ea9dd3 done
+(b) fold -9: ens-hygiene__f-9__k3-9edbcf9d-ea9dd3 done
+(b) fold -8: ens-hygiene__f-8__k3-c7c82558-ea9dd3 done
+(b) fold -7: ens-hygiene__f-7__k3-fef257c2-ea9dd3 done
+(b) fold -6: ens-hygiene__f-6__k3-bfc4d11b-ea9dd3 done
+(a) capacity_v1 control, folds -96..-92, seeds {0 (capacity_v1, 61014d0), 1, 2 (acc_recheck_seeds, 034e70ee)}: ensemble minus mean single seed, 5-fold mean [95% t, 4 df]. DESCRIPTIVE.
+  h0/direction/auc         -0.0004 [-0.0097, +0.0089]
+  h1/direction/auc         +0.0161 [+0.0064, +0.0258]
+  h2/direction/auc         +0.0131 [+0.0058, +0.0204]
+  h0/variance/crpss        +0.0054 [+0.0037, +0.0071]
+  h1/variance/crpss        +0.0043 [+0.0024, +0.0062]
+  h2/variance/crpss        +0.0045 [+0.0021, +0.0070]
+  backtest/sharpe_net      +3.1531 [-1.2356, +7.5418]
+  R3's formula (raw logit mean, deadband 5 bps, sklearn) recomputed from the members' npz, minus the same single-seed means:
+  h0/direction/auc (R3 formula) -0.0004 [-0.0097, +0.0089]
+  h1/direction/auc (R3 formula) +0.0161 [+0.0064, +0.0258]
+  h2/direction/auc (R3 formula) +0.0131 [+0.0058, +0.0204]
+  max |engine ensemble AUC - R3 formula AUC| over the folds: h0 0.00e+00, h1 0.00e+00, h2 0.00e+00
+  REPORT_seeds.txt R3: h1 AUC, logit mean (raw) +0.0161 [+0.0064, +0.0258]; wall 692 s
+(b) funnel_night_v1_confirm hygiene, folds [-10, -9, -8, -7, -6], seeds 0-2: ensemble minus mean single seed, 5-fold mean [95% t, 4 df]. DESCRIPTIVE.
+  h0/direction/auc         +0.0020 [-0.0015, +0.0054]
+  h1/direction/auc         +0.0023 [-0.0014, +0.0060]
+  h2/direction/auc         +0.0016 [-0.0006, +0.0037]
+  h0/variance/crpss        +0.0009 [+0.0003, +0.0015]
+  h1/variance/crpss        +0.0011 [+0.0006, +0.0016]
+  h2/variance/crpss        +0.0013 [+0.0011, +0.0015]
+  backtest/sharpe_net      +0.1988 [-3.0324, +3.4300]
+  wall 258 s
+end 06:02:03

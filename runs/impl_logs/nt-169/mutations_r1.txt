@@ -1,0 +1,28 @@
+head 663c1ffee864993905e3f3ee2ade3bff3e10b936
+CAUGHT decision without the OS mutex: FAILED tests/test_machine_gate.py::test_the_decision_lock_respects_the_timeout_and_never_decides_without_it
+CAUGHT QA: --numprocesses=N not parsed: FAILED tests/test_machine_gate.py::test_parse_workers_and_marker[argv2-auto-None]
+CAUGHT QA: the decision goes ahead when the gate lock stays busy: FAILED tests/test_machine_gate.py::test_the_decision_lock_respects_the_timeout_and_never_decides_without_it
+CAUGHT QA: incomplete annotations never re-read: FAILED tests/test_actions_watch.py::test_annotations_left_for_later_are_read_in_a_later_round
+CAUGHT QA: GITHUB_ACTIONS alone does not switch the lock off: FAILED tests/test_suite_lock.py::test_suite_mode[env4-win32-off] - AssertionE...
+CAUGHT QA: wait never times out: the tests hung (a loop that never ends) and were stopped after 300 s
+CAUGHT QA: jobs read with no reserve: FAILED tests/test_actions_watch.py::test_near_the_limit_it_keeps_the_reserve_and_slows_down
+CAUGHT QA: tests/ as the only argument narrows: FAILED tests/test_machine_gate.py::test_is_full_suite[argv3-True] - Assertion...
+CAUGHT QA: own holders not excluded: FAILED tests/test_machine_gate.py::test_a_processes_own_holders_do_not_hold_it_back
+CAUGHT IncompleteRead kills the watcher: FAILED tests/test_actions_watch.py::test_a_dropped_connection_mid_body_is_survived
+CAUGHT a re-run keeps the first attempt: FAILED tests/test_actions_watch.py::test_a_re_run_replaces_the_first_attempts_result
+CAUGHT a running re-run reads the old result: FAILED tests/test_actions_watch.py::test_a_re_run_replaces_the_first_attempts_result
+CAUGHT jobs read for every old run: FAILED tests/test_actions_watch.py::test_a_fresh_watcher_reads_jobs_only_for_the_newest_runs
+CAUGHT a waiting suite blocks cells: FAILED tests/test_machine_gate.py::test_a_waiting_suite_lets_cells_pass_and_blocks_them_once_let_go
+CAUGHT a suite starts beside a waiting cell: FAILED tests/test_machine_gate.py::test_when_a_cell_and_a_suite_both_wait_the_cell_goes_first
+CAUGHT the suite never marks itself waiting: FAILED tests/test_machine_gate.py::test_a_suite_lock_marks_itself_waiting_until_it_is_let_go
+MISSED a let-go suite stays marked waiting: 130 passed, 3 warnings in 17.64s
+CAUGHT starts never count as big runs: FAILED tests/test_machine_gate.py::test_spacing_holds_the_next_start_until_the_last_ones_memory_is_visible
+MISSED a start counts for ever: 130 passed, 3 warnings in 15.33s
+CAUGHT an unreadable holder file is dropped: FAILED tests/test_machine_gate.py::test_an_unreadable_holder_file_is_busy_and_named
+MISSED a broken worktree link is followed: 130 passed, 3 warnings in 16.43s
+CAUGHT a waiter's reused pid by any program is alive: FAILED tests/test_machine_gate.py::test_a_waiter_pid_reused_by_another_program_is_not_alive
+CAUGHT foreign locks without a pid never expire: FAILED tests/test_machine_gate.py::test_a_foreign_lock_without_a_pid_expires_and_one_with_a_dead_pid_is_ignored
+CAUGHT --markers takes the lock: FAILED tests/test_suite_lock.py::test_listing_options_take_no_lock[markers]
+CAUGHT pytest's own parse ignored: FAILED tests/test_suite_lock.py::test_pytests_own_parse_decides_full_or_targeted
+CAUGHT no way out in the waiting message: FAILED tests/test_suite_lock.py::test_the_waiting_messages_name_a_way_out - A...
+23 of 26 mutations caught

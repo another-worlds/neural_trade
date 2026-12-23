@@ -1,0 +1,70 @@
+run 51209225607 branch nt-168 head 0c2cb7182e: failure
+  lint: success (0.3 min)
+  unit (shard 2): success (13.8 min)
+  unit (shard 3): success (12.3 min)
+  unit (shard 5): success (14.6 min)
+  cli-smoke: success (4.3 min)
+  unit (shard 1): failure (7.8 min)
+    [notice] seconds per test file (shard 1/5) | 307.0 tests/test_sweep.py
+77.1 tests/test_training_monitor.py
+49.7 tests/test_masked_steps_nt385.py
+44.6 tests/test_stored_prediction_checks_nt367.py
+39.7 tests/test_deterministic_gru.py
+37.4 tests/test_monitor_lr_clock_nt426.py
+31.2 tests/test_probe_values_nt340.py
+23.9 tests/test_epoch_metrics.py
+21.2 tests/test_screen_output_checks_nt423.py
+17.5 tests/test_ohlcv_input.py
+15.6 tests/test_nt309_honest_baselines.py
+12.3 tests/test_indicator_ratio_floor.py
+10.2 tests/test_notebook_ui.py
+9.9 tests/test_temperature_scaling.py
+8.2 tests/test_macd_ratio.py
+7.6 tests/test_comparator.py
+7.1 tests/test_screen.py
+4.4 tests/test_preflight_infra.py
+3.9 tests/test_hub_model.py
+3.6 tests/test_dataset_spec.py
+2.7 tests/desk/test_lab_models.py
+2.5 tests/test_viz_misc.py
+1.8 tests/test_leaderboard_records.py
+1.1 tests/test_ablation_harness.py
+0.5 tests/test_ci_scripts.py
+0.5 tests/test_permutation_importance.py
+0.4 tests/registries/test_layers.py
+0.3 tests/test_trade_info.py
+0.1 tests/test_statistics_module.py
+0.1 tests/test_eval_raw_heads_integration.py
+0.1 tests/desk/test_portfolio.py
+0.0 tests/test_registry_base.py
+# total 742.2 s over 32 files, 1412 tests
+    [notice] slowest tests (shard 1/5) |    31.20 s  tests/test_probe_values_nt340.py::test_probe_values_equal_the_old_per_group_probe_within_float32_rounding
+   30.94 s  tests/test_sweep.py::test_the_winner_and_the_rerun_order_follow_the_dev_seed_mean_not_the_test_column_nor_one_seed
+   30.11 s  tests/test_sweep.py::test_a_trial_unstable_only_in_its_rerun_seeds_cannot_win
+   28.66 s  tests/test_training_monitor.py::test_a_dead_loss_term_is_seen_in_a_real_probe_run
+   24.69 s  tests/test_masked_steps_nt385.py::test_a_probed_step_with_a_masked_term_counts_it_as_zero
+   22.27 s  tests/test_sweep.py::test_an_optuna_study_stops_after_two_trials_and_resumes_to_four_without_repeating
+   21.09 s  tests/test_monitor_lr_clock_nt426.py::test_the_live_row_carries_lr_used_and_n_steps_and_the_gate_judges_what_the_optimizers_clock_says
+   19.95 s  tests/test_sweep.py::test_a_rerun_batch_above_the_watch_level_stops_launching_the_next
+   19.17 s  tests/test_sweep.py::test_the_top_trials_are_rerun_with_three_seeds_and_ranked_by_the_dev_seed_mean
+   18.82 s  tests/test_sweep.py::test_the_gpu_budget_is_printed_and_recorded_before_the_first_trial
+   18.41 s  tests/test_sweep.py::test_a_trial_with_a_non_finite_loss_is_failed_with_the_reason_and_told_to_optuna_as_fail
+   17.80 s  tests/test_masked_steps_nt385.py::test_a_probed_step_with_a_non_finite_gradient_counts_for_the_value_shares_only
+   17.79 s  tests/test_sweep.py::test_a_failed_trial_is_recorded_as_failed_and_never_dropped
+   17.04 s  tests/test_sweep.py::test_the_rerun_takes_only_trials_that_pass_the_search_time_guard_rails
+   16.70 s  tests/test_screen_output_checks_nt423.py::test_the_probe_is_bit_repeatable_under_the_default_networks_rewrite_setting
+   13.82 s  tests/test_monitor_lr_clock_nt426.py::test_v1_to_v5_replayed_on_nt356s_cells_give_the_values_and_alarms_recorded_before_the_gate
+   13.44 s  tests/test_sweep.py::test_parallel_trials_launch_in_batches_with_the_gpu_check_between_them
+   13.35 s  tests/test_epoch_metrics.py::test_fit_logs_are_epoch_aggregates_for_train_and_val
+   12.54 s  tests/test_training_monitor.py::test_the_monitor_changes_no_number_of_the_run
+   12.06 s  tests/test_training_monitor.py::test_a_diverging_training_is_stopped_by_a_hard_divergence_alarm
+   11.95 s  tests/test_sweep.py::test_at_n1_the_parallel_records_watch_level_is_not_applied
+   11.79 s  tests/test_sweep.py::test_an_interrupted_trial_is_finished_not_dropped_on_resume
+   11.64 s  tests/test_ohlcv_input.py::test_predictor_round_trips_ohlcv_windows
+   10.93 s  tests/test_sweep.py::test_two_runners_never_train_the_same_cell
+   10.51 s  tests/test_sweep.py::test_a_rerun_stopped_by_a_busy_gpu_is_stopped_with_a_reason_not_complete
+    [failure] failed: tests/test_leaderboard_records.py::test_a_rescore_fed_row_is_marked_and_its_coarser_random_null_is_said_where_the_percentile_is | tests/test_leaderboard_records.py::test_a_rescore_fed_row_is_marked_and_its_coarser_random_null_is_said_where_the_percentile_is - assert "random null of 20 seeds (the cells': 100) in 2 of 2 rescored cells" in "90 (fold sd 0) (random null of 20 seeds (the cells': 100) in 1 of 2 rescored cells)"
+    [failure]  | Process completed with exit code 1.
+  unit (shard 4): success (12.3 min)
+  coverage: skipped (0.0 min)
+

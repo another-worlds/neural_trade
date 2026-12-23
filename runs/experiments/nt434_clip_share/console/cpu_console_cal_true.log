@@ -1,0 +1,140 @@
+2026-12-23 01:51:56.014274: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+2026-12-23 01:51:56.017647: I tensorflow/stream_executor/cuda/cuda_diagnostics.cc:169] retrieving CUDA diagnostic information for host: WS028-STP
+2026-12-23 01:51:56.017831: I tensorflow/stream_executor/cuda/cuda_diagnostics.cc:176] hostname: WS028-STP
+2026-12-23 01:51:56.018398: I tensorflow/core/platform/cpu_feature_guard.cc:193] This TensorFlow binary is optimized with oneAPI Deep Neural Network Library (oneDNN) to use the following CPU instructions in performance-critical operations:  AVX AVX2
+To enable them in other operations, rebuild TensorFlow with the appropriate compiler flags.
+TF 2.10.0  GPUs 0  calibrate True  overrides {'N_FOLDS': 2, 'VAL_FRACTION': 0.1, 'CAL_FRACTION': 0.1, 'MAX_SEQUENCE_COUNT': 4500, 'DATA_END_PROTECTED_DAYS': 2.0, 'TRAIN_METRICS_EVERY': 1, 'FOLD_INDEX': -2}  trials [0, 4, 8, 12] of 16
+Dataset length after cleaning: 12811
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-20 00:00:00+00:00
+Sequences with extended trends: (4500, 60), (4500, 3), Extended: (4500, 3)
+[OK] Limited sequence set from 12732 to 4500 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.04161..332.7, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+[calib] Warm-up forward passes over 1/6 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/6 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.430063  1.0000 → 1.4014
+  λ_point        med=0.532543  1.0000 → 1.1317
+  λ_long         med=0.484301  1.0000 → 1.2445
+  λ_trend        med=0.448712  0.0000 → 0.0000
+  λ_dir          med=0.545273  1.0000 → 1.1053
+  λ_var          med=1.914048  1.0000 → 0.3149
+  λ_vol          med=0.222085  0.0000 → 0.1000
+  λ_crps         med=0.674693  1.0000 → 0.8933
+  λ_ece          med=0.144060  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=0.959430  0.1000 → 0.1000
+  λ_casimir      med=0.091098  0.1000 → 0.1000
+  λ_hd           med=0.853623  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.602702  d_global=1.0  warmup=1/6  sample=1/6  clamp=[0.1, 20.0]
+2026-12-23 01:52:09.997347: W tensorflow/core/data/root_dataset.cc:266] Optimization loop failed: CANCELLED: Operation was cancelled
+trial 0 {'LR': 0.0001, 'BATCH_SIZE': 64} 2025-10-20T00:00:00 seed 0: clipped_share 0.16666666666666666 norm max 27.224990844726562 mean 16.741739400227864; steps 12; main med 17.14 ind med 9.585; passed True []; wall 225.5 s
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 2)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 6)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.04161..332.7, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+[calib] Warm-up forward passes over 1/2 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/2 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.361969  1.0000 → 1.6443
+  λ_point        med=0.533092  1.0000 → 1.1165
+  λ_long         med=0.506592  1.0000 → 1.1749
+  λ_trend        med=0.437424  0.0000 → 0.0000
+  λ_dir          med=0.581561  1.0000 → 1.0234
+  λ_var          med=1.969765  1.0000 → 0.3022
+  λ_vol          med=0.258965  0.0000 → 0.1000
+  λ_crps         med=0.662007  1.0000 → 0.8991
+  λ_ece          med=0.101567  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=0.794468  0.1000 → 0.1000
+  λ_casimir      med=0.068396  0.1000 → 0.1000
+  λ_hd           med=0.896655  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.595189  d_global=1.0  warmup=1/2  sample=1/2  clamp=[0.1, 20.0]
+preflight: 1 advisory finding(s), recorded in preflight.json and not blocking (the gradient share bounds are advisory until the owner decides their design, NT-326; the LR band check only warns, NT-329):
+  - [lr_band] the main LR (LR) = 0.0001 lies 16.00 grid steps below the lower-edge bound L* = 0.000631 of its band, by a factor of 6.31 (the margin is 1.5 grid steps): at least 10 of 12 tests put the edge more than 1.5 grid steps beyond it (L* is the 3rd smallest lower edge of the n = 12 tests, j = 3; the median lower edge 0.00106, for reading only). The run may barely move these weights at this LR. (band 'configs/default.yaml' in lr_bands_v2.yaml, runs/experiments/lr_range_v3/SPEC.md section 5)
+2026-12-23 01:56:01.237991: W tensorflow/core/data/root_dataset.cc:266] Optimization loop failed: CANCELLED: Operation was cancelled
+trial 4 {'LR': 0.0001, 'BATCH_SIZE': 256} 2025-10-20T00:00:00 seed 0: clipped_share 0.0 norm max 17.852797288161057 mean 16.87310350858248; steps 4; main med 20.35 ind med 9.855; passed True []; wall 288.2 s
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.04161..332.7, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+[calib] Warm-up forward passes over 1/6 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/6 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.430063  1.0000 → 1.4014
+  λ_point        med=0.532543  1.0000 → 1.1317
+  λ_long         med=0.484301  1.0000 → 1.2445
+  λ_trend        med=0.448712  0.0000 → 0.0000
+  λ_dir          med=0.545273  1.0000 → 1.1053
+  λ_var          med=1.914048  1.0000 → 0.3149
+  λ_vol          med=0.222085  0.0000 → 0.1000
+  λ_crps         med=0.674693  1.0000 → 0.8933
+  λ_ece          med=0.144060  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=0.959430  0.1000 → 0.1000
+  λ_casimir      med=0.091098  0.1000 → 0.1000
+  λ_hd           med=0.853623  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.602702  d_global=1.0  warmup=1/6  sample=1/6  clamp=[0.1, 20.0]
+2026-12-23 02:00:46.903854: W tensorflow/core/data/root_dataset.cc:266] Optimization loop failed: CANCELLED: Operation was cancelled
+trial 8 {'LR': 0.001, 'BATCH_SIZE': 64} 2025-10-20T00:00:00 seed 0: clipped_share 0.0 norm max 9.607464599609376 mean 7.608300018310547; steps 12; main med 8.437 ind med 1.899; passed True []; wall 282.0 s
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 2)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 6)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.04161..332.7, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+[calib] Warm-up forward passes over 1/2 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/2 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.361969  1.0000 → 1.6443
+  λ_point        med=0.533092  1.0000 → 1.1165
+  λ_long         med=0.506592  1.0000 → 1.1749
+  λ_trend        med=0.437424  0.0000 → 0.0000
+  λ_dir          med=0.581561  1.0000 → 1.0234
+  λ_var          med=1.969765  1.0000 → 0.3022
+  λ_vol          med=0.258965  0.0000 → 0.1000
+  λ_crps         med=0.662007  1.0000 → 0.8991
+  λ_ece          med=0.101567  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=0.794468  0.1000 → 0.1000
+  λ_casimir      med=0.068396  0.1000 → 0.1000
+  λ_hd           med=0.896655  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.595189  d_global=1.0  warmup=1/2  sample=1/2  clamp=[0.1, 20.0]
+2026-12-23 02:05:42.458710: W tensorflow/core/data/root_dataset.cc:266] Optimization loop failed: CANCELLED: Operation was cancelled
+trial 12 {'LR': 0.001, 'BATCH_SIZE': 256} 2025-10-20T00:00:00 seed 0: clipped_share 0.0 norm max 7.841335590069111 mean 7.500952152105478; steps 4; main med 12.55 ind med 3.921; passed True []; wall 599.4 s

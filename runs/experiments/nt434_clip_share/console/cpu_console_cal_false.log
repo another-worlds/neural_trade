@@ -1,0 +1,64 @@
+2026-12-23 01:51:56.012065: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+2026-12-23 01:51:56.015121: I tensorflow/stream_executor/cuda/cuda_diagnostics.cc:169] retrieving CUDA diagnostic information for host: WS028-STP
+2026-12-23 01:51:56.015239: I tensorflow/stream_executor/cuda/cuda_diagnostics.cc:176] hostname: WS028-STP
+2026-12-23 01:51:56.015674: I tensorflow/core/platform/cpu_feature_guard.cc:193] This TensorFlow binary is optimized with oneAPI Deep Neural Network Library (oneDNN) to use the following CPU instructions in performance-critical operations:  AVX AVX2
+To enable them in other operations, rebuild TensorFlow with the appropriate compiler flags.
+TF 2.10.0  GPUs 0  calibrate False  overrides {'N_FOLDS': 2, 'VAL_FRACTION': 0.1, 'CAL_FRACTION': 0.1, 'MAX_SEQUENCE_COUNT': 4500, 'DATA_END_PROTECTED_DAYS': 2.0, 'TRAIN_METRICS_EVERY': 1, 'FOLD_INDEX': -2}  trials [0, 4, 8, 12] of 16
+Dataset length after cleaning: 12811
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-20 00:00:00+00:00
+Sequences with extended trends: (4500, 60), (4500, 3), Extended: (4500, 3)
+[OK] Limited sequence set from 12732 to 4500 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.04161..332.7, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+2026-12-23 01:52:07.384070: W tensorflow/core/data/root_dataset.cc:266] Optimization loop failed: CANCELLED: Operation was cancelled
+trial 0 {'LR': 0.0001, 'BATCH_SIZE': 64} 2025-10-20T00:00:00 seed 0: clipped_share 0.8333333333333334 norm max 22.332427978515625 mean 21.382468668619794; steps 12; main med 23.37 ind med 11.41; passed False ['clipped_share 0.8333 > 0.5']; wall 221.1 s
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 2)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 6)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.04161..332.7, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+preflight: 1 advisory finding(s), recorded in preflight.json and not blocking (the gradient share bounds are advisory until the owner decides their design, NT-326; the LR band check only warns, NT-329):
+  - [lr_band] the main LR (LR) = 0.0001 lies 16.00 grid steps below the lower-edge bound L* = 0.000631 of its band, by a factor of 6.31 (the margin is 1.5 grid steps): at least 10 of 12 tests put the edge more than 1.5 grid steps beyond it (L* is the 3rd smallest lower edge of the n = 12 tests, j = 3; the median lower edge 0.00106, for reading only). The run may barely move these weights at this LR. (band 'configs/default.yaml' in lr_bands_v2.yaml, runs/experiments/lr_range_v3/SPEC.md section 5)
+2026-12-23 01:55:46.448386: W tensorflow/core/data/root_dataset.cc:266] Optimization loop failed: CANCELLED: Operation was cancelled
+trial 4 {'LR': 0.0001, 'BATCH_SIZE': 256} 2025-10-20T00:00:00 seed 0: clipped_share 1.0 norm max 63.5323251577524 mean 45.63438290816087; steps 4; main med 50.15 ind med 21.86; passed False ['clipped_share 1.0000 > 0.5']; wall 281.3 s
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.04161..332.7, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+2026-12-23 02:00:26.436628: W tensorflow/core/data/root_dataset.cc:266] Optimization loop failed: CANCELLED: Operation was cancelled
+trial 8 {'LR': 0.001, 'BATCH_SIZE': 64} 2025-10-20T00:00:00 seed 0: clipped_share 0.0 norm max 18.038067626953126 mean 11.155272928873698; steps 12; main med 11.68 ind med 3.909; passed True []; wall 307.7 s
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 2)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 6)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.04161..332.7, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+2026-12-23 02:05:47.467346: W tensorflow/core/data/root_dataset.cc:266] Optimization loop failed: CANCELLED: Operation was cancelled
+trial 12 {'LR': 0.001, 'BATCH_SIZE': 256} 2025-10-20T00:00:00 seed 0: clipped_share 0.5 norm max 33.39748764038086 mean 26.285822208111103; steps 4; main med 14.62 ind med 20.37; passed True []; wall 605.6 s

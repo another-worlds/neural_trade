@@ -90,6 +90,7 @@ from scipy.stats import spearmanr
 
 from neural_trade.core.horizons import REFERENCE_HORIZONS, keys_of, primary_index, primary_key
 from neural_trade.evaluation.frame import HORIZONS, PredictionFrame  # noqa: F401  (HORIZONS re-exported)
+from neural_trade.evaluation import unsigned as _unsigned
 from neural_trade.metrics import numpy_metrics as npm
 from neural_trade.metrics.direction_labels import direction_labels_np, gaussian_up_prob_given_move_np
 from neural_trade.metrics.statistics import BLOCK, BLOCK_PER_HORIZON, BOOT_N, DM_CHUNKS, DM_MIN_CHUNK, Z95, auc_score
@@ -622,6 +623,9 @@ class EvalReport:
     #: Training-time gradient/stability health (D-026, NT-037), from :func:`health_block`. None
     #: for a report built without a metrics.jsonl (e.g. a baseline-only or legacy run).
     health: Optional[Dict[str, Any]] = None
+    #: NT-320: the unsigned head's scores against its baseline (``evaluation.unsigned.report_block``); None without
+    #: the head
+    unsigned: Optional[Dict[str, Any]] = None
 
     # ------------------------------------------------------------------ views
     @property
@@ -645,10 +649,14 @@ class EvalReport:
         if self.backtest:
             for k, v in (self.backtest.get("summary") or {}).items():
                 out[f"backtest/{k}"] = v
+        out.update(_unsigned.flat_scores(self.unsigned))   # NT-320: <h>/unsigned/<event>/<key>
         return out
 
     def to_dict(self) -> Dict[str, Any]:
-        return asdict(self)
+        out = asdict(self)
+        if out.get("unsigned") is None:   # NT-320: no head, no block: the report JSON is the one before the head
+            out.pop("unsigned", None)
+        return out
 
     def to_json(self, path=None) -> str:
         text = json.dumps(self.to_dict(), indent=2, default=_jsonable)
@@ -700,6 +708,8 @@ class EvalReport:
             L += [f"- {k}: {_fmt(v)}" for k, v in (self.backtest.get("summary") or {}).items()]
         if self.health:
             L += self._md_health()
+        if self.unsigned:   # NT-320
+            L += [""] + _unsigned.markdown(self.unsigned, steps)
         text = "\n".join(L) + "\n"
         if path is not None:
             Path(path).write_text(text, encoding="utf-8")
@@ -1198,6 +1208,8 @@ def evaluate(frame: PredictionFrame, config, *, baselines=None, cal_frame: Optio
     if nosig:
         meta["direction_signal_none"] = nosig     # D-066: temperature fit at a bound
     report = EvalReport(run_id, frame.split, deadband, len(frame), model, backtest=backtest, meta=meta)
+    if (getattr(frame, "meta", None) or {}).get("unsigned"):   # NT-320: the unsigned head's block
+        report.unsigned = _unsigned.report_block(frame.meta["unsigned"], frame.horizon_steps)
     if baselines is not None:
         labels = direction_labels_np(frame.y, frame.last_close, deadband)
         # NT-446: the ranked metrics' noise test is the delete-a-chunk jackknife over dm_z's chunks (cut over the

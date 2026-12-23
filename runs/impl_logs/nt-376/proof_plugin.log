@@ -1,0 +1,35 @@
+264e1ce9d5c5fda476c35088fbb9fa0b2f63b5f2
+=== tests/_nt376_proof_served_epoch.py::test_the_learning_rate_of_each_epoch_is_read_at_its_start_whatever_the_callback_order
+--- alone, fresh process
+            'Random ops require a seed to be set when determinism is enabled. '
+1 failed, 2 warnings in 36.58s
+2026-12-23 02:59:44.229387: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+E       RuntimeError: Random ops require a seed to be set when determinism is enabled. Please set a seed before running the op, e.g. by calling tf.random.set_seed(1).
+--- after the seeder, no plugin
+2 passed, 2 warnings in 40.99s
+--- after the seeder, with -p tests.tools.seed_reset
+            'Random ops require a seed to be set when determinism is enabled. '
+1 failed, 1 passed, 2 warnings in 56.27s
+2026-12-23 03:01:42.592413: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+E       RuntimeError: Random ops require a seed to be set when determinism is enabled. Please set a seed before running the op, e.g. by calling tf.random.set_seed(1).
+=== tests/_nt376_proof_model_variants.py::test_direction_deep_zero_init_starts_the_head_at_the_skip_logit_and_defaults_on
+--- alone, fresh process
+            'Random ops require a seed to be set when determinism is enabled. '
+1 failed, 1 warning in 94.63s (0:01:34)
+2026-12-23 03:03:32.024239: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+E       RuntimeError: Random ops require a seed to be set when determinism is enabled. Please set a seed before running the op, e.g. by calling tf.random.set_seed(1).
+--- after the seeder, no plugin
+2 passed, 94 warnings in 179.98s (0:02:59)
+--- after the seeder, with -p tests.tools.seed_reset
+            'Random ops require a seed to be set when determinism is enabled. '
+1 failed, 1 passed, 1 warning in 86.07s (0:01:26)
+2026-12-23 03:08:23.922041: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+E       RuntimeError: Random ops require a seed to be set when determinism is enabled. Please set a seed before running the op, e.g. by calling tf.random.set_seed(1).
+=== xdist: the plugin loads in the workers (-n 1: seeder then A1 on the one worker)
+--- -n 1, no plugin
+2 passed, 3 warnings in 55.23s
+--- -n 1, with -p tests.tools.seed_reset
+            'Random ops require a seed to be set when determinism is enabled. '
+1 failed, 1 passed, 3 warnings in 95.29s (0:01:35)
+2026-12-23 03:10:49.746576: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+E       RuntimeError: Random ops require a seed to be set when determinism is enabled. Please set a seed before running the op, e.g. by calling tf.random.set_seed(1).
