@@ -278,7 +278,7 @@ def test_headings_with_wrapped_keys_cover_neither_the_subtitle_nor_the_panel_abo
         heads = [18 + 19 * _rows_at(fig, lg, row_px) for lg in legends]
         wrapped += _rows_at(fig, "legend", row_px) > 1
         sub_lines = fig.layout.title.text.count("<br>")          # the subtitle's lines (the first <br> opens it)
-        assert m.t >= 22 + 15 * sub_lines + heads[0], (lo, hi, m.t, sub_lines, heads[0])
+        assert m.t >= 22 + 18 * sub_lines + heads[0], (lo, hi, m.t, sub_lines, heads[0])   # ~19 px a subtitle line
         doms = [fig.layout["yaxis" if i == 0 else f"yaxis{i + 1}"].domain for i in range(len(legends))]
         for i in range(1, len(doms)):
             gap = (doms[i - 1][0] - doms[i][1]) * plot_h

@@ -155,7 +155,7 @@ def _stack(fig, heights: Sequence[float], titles: Sequence[str], gap: float = 0.
 _HEAD_TITLE_PX, _HEAD_ROW_PX, _HEAD_PAD_PX = 20, 19, 6
 _KEY_BASE_PX, _KEY_CHAR_PX = 46, 6.0          # one key: the 30 px swatch and its padding, then its text
 _TICK_HALF_PX = 10                            # the panel above's bottom tick label reaches this far below its box
-_TITLE_PX, _SUB_LINE_PX, _MARGIN_B = 34, 16, 48
+_TITLE_PX, _SUB_LINE_PX, _MARGIN_B = 34, 19, 48     # subtitle lines measured at 19 px in the render
 
 
 def _key_rows(fig, legend: str, row_px: float) -> int:
