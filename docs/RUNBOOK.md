@@ -942,6 +942,37 @@ guard-rail). What is not implemented (contention/re-time metadata, the literal A
 infinite pairs kept in the rank statistic rather than excluded) is documented in `comparator.py`'s
 module docstring and the NT-032 backlog entry.
 
+### The Binance blocks kept for one stage 3 (question B)
+
+The forward file `nt_fwd_data/BTCUSDT_1m_2025-10_onward.csv` is cut into 29 blocks of 14,851 minutes that tile without a
+gap; the last is the lockbox. The table is `runs/experiments/nt107_nt395_s2/fold_audit.txt`. **No forecast choice has
+read five of them; a SPEC that calls blocks unseen names these ranges (UTC, both ends included):**
+
+| block | first minute | last minute |
+|---|---|---|
+| B'(-1) | 2025-12-17 21:41 | 2025-12-28 05:11 |
+| B'(5) | 2026-06-21 12:59 | 2026-07-01 20:29 |
+| B'(6) | 2026-07-22 11:32 | 2026-08-01 19:02 |
+| B'(7) | 2026-08-22 10:05 | 2026-09-01 17:35 |
+| B'(8) | 2026-09-22 08:38 | 2026-10-02 16:08 |
+
+From 2026-10-02 16:09 to the end of the file is the lockbox.
+
+**What has touched them, without a forecast choice** (2026-12-23, NT-474):
+
+- **Labels of the block before.** The last 20 minutes of A(5) to A(8) (stored folds -5 to -2) have labels that end inside
+  B'(5) to B'(8). Every study on set A read them, `funnel_night_v1` included. A stage 3 therefore drops the first 20
+  minutes of these blocks.
+- **Calibration blocks.** The validation and calibration days of later folds lie inside them, in our own cells and in
+  `unseen_days_s2`. This is allowed: a later fold may calibrate on earlier days.
+- **A judgement without a network.** `funnel_night_v1`'s price-only logistic was scored on B'(5) to B'(8).
+- **The training monitor.** Three held-out cells of `monitor_oos_v1` read the first 7,426 minutes of B'(5), B'(6) and
+  B'(8), for alarms only.
+- **A self-test.** On 2026-12-23 at 02:42 the test of a data loader (`policynet_s1/data.py`, second session) summed the
+  returns of one random position over the whole file, the lockbox included. Nothing was chosen, and the test now reads
+  another file. The first version of `tail_reversal_s1` took two thresholds from prices inside the blocks; its rerun does
+  not.
+
 ### Screen mode
 
 Mass, sub-30-second CPU/GPU trials over a grid and/or a random/LHS sample of Config fields (NT-088,
