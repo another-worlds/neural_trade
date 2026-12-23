@@ -35,7 +35,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from neural_trade.evaluation.report import GAUSS_CONST_NA_KEYS, SERVED_DELTA_NA_KEYS
-from neural_trade.experiments.leaderboard import apply_supersedes
+from neural_trade.experiments.leaderboard import scenario_rows
 from neural_trade.experiments.store import RunStore, read_run
 from neural_trade.visualization import theme as T
 
@@ -187,13 +187,13 @@ def aggregate_configuration(store: RunStore, rows: Sequence[Mapping[str, Any]], 
 def aggregate_selection(store: RunStore, selection: Sequence[Tuple[str, str]], *, role: str = "dev") -> List[ConfigScores]:
     """:class:`ConfigScores` for each (scenario, configuration) of ``selection``, in the order given. Each
     scenario's supersede record is applied to ALL its index rows first (a record names a cell of any of its
-    configurations): :func:`~neural_trade.experiments.leaderboard.apply_supersedes`, which raises its
-    ``SupersedeError`` on a record it cannot apply, as the board does (NT-168, NT-441)."""
+    configurations), then the configuration's rows are taken: :func:`~neural_trade.experiments.leaderboard.scenario_rows`,
+    which raises its ``SupersedeError`` on a record it cannot apply, as the board does (NT-168, NT-441)."""
     out = []
     applied: Dict[str, List[Dict[str, Any]]] = {}
     for scenario, configuration in selection:
         if scenario not in applied:
-            applied[scenario] = apply_supersedes(store.index.rows(scenario), store.root)[0]
+            applied[scenario] = scenario_rows(store, scenario)
         rows = [r for r in applied[scenario] if r.get("configuration") == configuration]
         cs = aggregate_configuration(store, rows, role=role)
         if not rows:
@@ -438,12 +438,57 @@ def _html_table(head: Sequence[str], rows: Sequence[Sequence[Any]]) -> str:
     return f"<table style='margin:4px 0'><tr>{th}</tr>{body}</table>"
 
 
+def _report_md_html(lines: Sequence[str]) -> str:
+    """Lines of the comparator's ``report.md`` (its superseded cells, its section on what the folds share) as HTML in
+    report.md's own words: a heading, paragraphs, a bullet list and a pipe table, with **bold** and `code`."""
+    def inline(text: str) -> str:
+        out = html.escape(text)
+        out = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", out)
+        return re.sub(r"`([^`]+)`", r"<code>\1</code>", out)
+
+    blocks: List[str] = []
+    items: List[str] = []
+    table: List[List[str]] = []
+
+    def flush() -> None:
+        if items:
+            blocks.append("<ul style='margin:2px 0'>" + "".join(f"<li>{inline(i)}</li>" for i in items) + "</ul>")
+            items.clear()
+        if table:
+            blocks.append(_html_table(table[0], table[1:]))
+            table.clear()
+
+    for line in lines:
+        if line.startswith("- "):
+            items.append(line[2:])
+            continue
+        if line.startswith("|"):
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if not all(c and set(c) <= {"-", ":"} for c in cells):        # not the |---| line under the header
+                table.append(cells)
+            continue
+        flush()
+        if line.startswith("## "):
+            blocks.append(f"<b>{inline(line[3:])}</b>")
+        elif line.strip():
+            blocks.append(inline(line))
+    flush()
+    return "<br>".join(blocks)
+
+
 def result_html(doc: Mapping[str, Any], spec, result_dir: Optional[Path] = None) -> str:
     """Everything NT-032's stored result says (D-014), read-only: the verdict with its interval, the non-inferiority
     result, the guard-rails, the per-fold and per-pair tables (run ids included), the excluded pairs, the registration,
-    and the stored ``report.md`` itself."""
+    and the stored ``report.md`` itself. The cells a supersede record replaced (NT-441) come first and what the folds
+    share (the break-even correlations and the shared training bars, D-090, NT-437) after the excluded pairs, both in
+    report.md's words; a result stored before those fields shows as it did."""
+    from neural_trade.experiments.comparator import fold_dependence_markdown, superseded_markdown
+
     est = doc.get("estimate") or {}
     parts = []
+    superseded = superseded_markdown(doc.get("superseded") or [])
+    if superseded:
+        parts.append(_report_md_html(superseded))
     if doc.get("refusal_reason"):
         parts.append(f"<b>Refused</b>: {html.escape(str(doc['refusal_reason']))}")
     else:
@@ -473,6 +518,9 @@ def result_html(doc: Mapping[str, Any], spec, result_dir: Optional[Path] = None)
     excluded = doc.get("excluded_pairs") or []
     parts.append(f"<b>Excluded pairs</b>: {len(excluded)}"
                  + (_html_table(("pair",), [(json.dumps(e, default=str),) for e in excluded]) if excluded else ""))
+    shared = fold_dependence_markdown(doc.get("break_even_correlation") or [], doc.get("folds_share"))
+    if shared:
+        parts.append(_report_md_html(shared))
     reg = doc.get("registration") or {}
     if reg:
         parts.append(f"registered {html.escape(str(reg.get('declared')))} (effective {html.escape(str(reg.get('effective')))}, "

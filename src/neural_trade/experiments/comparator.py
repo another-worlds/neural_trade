@@ -1004,6 +1004,63 @@ def _training_overlap(share: Optional[Mapping[str, Any]]) -> Optional[float]:
     return None if any(m is None for m in means) else float(max(means))
 
 
+def superseded_markdown(superseded: Sequence[Mapping[str, Any]]) -> List[str]:
+    """The lines report.md gives the superseded cells (NT-441), from a result's ``superseded`` entries (as
+    ``result.json`` stores them); [] when there are none. The control panel shows the same words."""
+    if not superseded:
+        return []
+    lines = ["**Superseded cells** (NT-168, the scenario's supersede record: the old cell stays in its store "
+             "and is left out of this comparison):", ""]
+    for x in superseded:
+        where = f"side {x['side']}" if x["side"] != "neither" else "another configuration, not compared"
+        lines.append(f"- {where}: `{x['scenario']}` / `{x['configuration']}` fold {x['fold']} seed {x['seed']}: "
+                     f"cell {x['old_run_id']} is replaced by {x['new_run_id']} (`{x['new_run_dir']}`); "
+                     f"{x['decision']}: {x['reason']}" + ("" if x["in_pairs"] else " (behind no pair)"))
+    lines.append("")
+    return lines
+
+
+def fold_dependence_markdown(break_even: Optional[Sequence[Mapping[str, Any]]],
+                             share: Optional[Mapping[str, Any]]) -> List[str]:
+    """The section "What the folds share (D-090)" of report.md, after everything else (NT-437), from a result's
+    ``break_even_correlation`` entries and its ``folds_share`` (as ``result.json`` stores them); [] when both are
+    absent. The control panel shows the same words."""
+    if not break_even and share is None:
+        return []
+    out = ["", "## What the folds share (D-090)", "",
+           "Break-even correlation: the largest common correlation between the folds' paired differences at "
+           "which the verdict still holds (its interval widened by sqrt((1 + (n - 1) rho) / (1 - rho))). A "
+           "sensitivity, not an estimate of the correlation; fragile when it is below the folds' mean share of "
+           "training bars.", ""]
+    if break_even:
+        out += ["| verdict of | metric | verdict | threshold | bound | q | break-even | fragile |",
+                "|---|---|---|---|---|---|---|---|"]
+        notes = []
+        for b in break_even:
+            q = f"{b['q']:.4g}" if b["q"] is not None else "n/a"
+            rho = f"{b['rho']:.3f}" if b["rho"] is not None else "n/a"
+            fragile = "n/a" if b["fragile"] is None else ("yes" if b["fragile"] else "no")
+            out.append(f"| {b['verdict_of']} | {b['metric']} | {b['verdict']} | {b['threshold']:.4g} | "
+                       f"{b['bound'] or 'n/a'} | {q} | {rho} | {fragile} |")
+            if b["note"]:
+                notes.append(f"- {b['verdict_of']} `{b['metric']}`: {b['note']}")
+        if notes:
+            out += [""] + notes
+    sh = share
+    if sh is not None:
+        def side(name: str) -> str:
+            x = sh[name]
+            if x["mean"] is not None:
+                return f"{name} mean {x['mean']:.3f}, max {x['max']:.3f}"
+            return f"{name} not recorded ({x['not_recorded']})" if x["not_recorded"] else f"{name} n/a"
+
+        reused = sh["seeds_reused"]
+        out += ["", "Training bars two judgement folds share (shared bars / sqrt(bars x bars), from meta.json "
+                    "blocks.train): " + side("A") + ("; B the same blocks" if sh["same_blocks"] else "; " + side("B"))
+                + ". Seeds on more than one judgement fold: " + (f"{reused}." if reused else "none.")]
+    return out
+
+
 # -------------------------------------------------------------------------------------- the result
 @dataclass
 class CompareResult:
@@ -1046,15 +1103,7 @@ class CompareResult:
                 f"judgement folds {list(s.judgment_folds)} (min_folds {s.min_folds}) · alpha {s.alpha:g}", "",
                 f"spec hash `{s.spec_hash}` · registered {s.registered_utc} "
                 f"(effective {s.effective_registered_utc}, source {s.registered_utc_source})", ""]
-        if self.superseded:
-            lines += ["**Superseded cells** (NT-168, the scenario's supersede record: the old cell stays in its store "
-                      "and is left out of this comparison):", ""]
-            for x in self.superseded:
-                where = f"side {x['side']}" if x["side"] != "neither" else "another configuration, not compared"
-                lines.append(f"- {where}: `{x['scenario']}` / `{x['configuration']}` fold {x['fold']} seed {x['seed']}: "
-                             f"cell {x['old_run_id']} is replaced by {x['new_run_id']} (`{x['new_run_dir']}`); "
-                             f"{x['decision']}: {x['reason']}" + ("" if x["in_pairs"] else " (behind no pair)"))
-            lines.append("")
+        lines += superseded_markdown(self.superseded)
         if self.refusal_reason:
             lines += [f"**Refused: {self.refusal_reason}**", ""]
             if self.excluded:
@@ -1086,45 +1135,8 @@ class CompareResult:
         if self.non_inferiority is not None:
             lines += ["", f"Non-inferiority (margin {s.non_inferiority_margin:g}): "
                           f"**{self.non_inferiority['verdict']}**"]
-        lines += self._fold_dependence_markdown()
+        lines += fold_dependence_markdown(self.break_even, self.share)
         return "\n".join(lines)
-
-    def _fold_dependence_markdown(self) -> List[str]:
-        """The break-even correlations and what the folds share (D-090, NT-437), after everything else."""
-        if not self.break_even and self.share is None:
-            return []
-        out = ["", "## What the folds share (D-090)", "",
-               "Break-even correlation: the largest common correlation between the folds' paired differences at "
-               "which the verdict still holds (its interval widened by sqrt((1 + (n - 1) rho) / (1 - rho))). A "
-               "sensitivity, not an estimate of the correlation; fragile when it is below the folds' mean share of "
-               "training bars.", ""]
-        if self.break_even:
-            out += ["| verdict of | metric | verdict | threshold | bound | q | break-even | fragile |",
-                    "|---|---|---|---|---|---|---|---|"]
-            notes = []
-            for b in self.break_even:
-                q = f"{b['q']:.4g}" if b["q"] is not None else "n/a"
-                rho = f"{b['rho']:.3f}" if b["rho"] is not None else "n/a"
-                fragile = "n/a" if b["fragile"] is None else ("yes" if b["fragile"] else "no")
-                out.append(f"| {b['verdict_of']} | {b['metric']} | {b['verdict']} | {b['threshold']:.4g} | "
-                           f"{b['bound'] or 'n/a'} | {q} | {rho} | {fragile} |")
-                if b["note"]:
-                    notes.append(f"- {b['verdict_of']} `{b['metric']}`: {b['note']}")
-            if notes:
-                out += [""] + notes
-        sh = self.share
-        if sh is not None:
-            def side(name: str) -> str:
-                x = sh[name]
-                if x["mean"] is not None:
-                    return f"{name} mean {x['mean']:.3f}, max {x['max']:.3f}"
-                return f"{name} not recorded ({x['not_recorded']})" if x["not_recorded"] else f"{name} n/a"
-
-            reused = sh["seeds_reused"]
-            out += ["", "Training bars two judgement folds share (shared bars / sqrt(bars x bars), from meta.json "
-                        "blocks.train): " + side("A") + ("; B the same blocks" if sh["same_blocks"] else "; " + side("B"))
-                    + ". Seeds on more than one judgement fold: " + (f"{reused}." if reused else "none.")]
-        return out
 
 
 def observed_design(spec: CompareSpec) -> Tuple[int, int]:
@@ -1312,5 +1324,6 @@ def simulate_error_rates(spec: CompareSpec, *, n_folds: Optional[int] = None, se
 
 
 __all__ = ["CompareError", "CompareResult", "CompareSpec", "Excluded", "FoldRow", "GuardRail", "Pair", "SHARE_MEASURE",
-          "break_even_correlation", "compare", "folds_share", "intersection_union_verdict", "non_inferiority_verdict",
-          "observed_design", "pair_runs", "per_fold_retention", "simulate_error_rates"]
+          "break_even_correlation", "compare", "fold_dependence_markdown", "folds_share", "intersection_union_verdict",
+          "non_inferiority_verdict", "observed_design", "pair_runs", "per_fold_retention", "simulate_error_rates",
+          "superseded_markdown"]

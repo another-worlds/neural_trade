@@ -650,10 +650,19 @@ re-run missing or unscored, a re-run of another cell, an old cell the scenario d
 a malformed file) raises the board's `SupersedeError` and nothing is compared: `compare` exits 2 ("compare refused").
 The result's `superseded` names each replaced cell, its re-run, the decision and the reason, which side it belongs to
 ("neither" for another configuration of the scenario) and whether it is behind a pair (`in_pairs`). With the record,
-`configs/compares/loss_prune_v1_ece0.yaml` read from `runs` gives D-057's numbers (`runs/impl_logs/nt-441/`). The
-same function, with the same errors, applies the record in the control panel's comparison (notebook 06,
-`panel_compare.aggregate_selection`) and in `scenario rescore` (`rescore.select_cells`: the replaced run is listed as
-skipped with the record's decision, and its re-run is re-scored in its place); the board applies it already.
+`configs/compares/loss_prune_v1_ece0.yaml` read from `runs` gives D-057's numbers (`runs/impl_logs/nt-441/`). A
+stored result is not rewritten when a record is added later: it stays the record of what was judged then
+(`runs/compares/loss_prune_v1_ece0/result.json`; D-057's result is in the re-run's own store,
+`runs/loss_prune_v1_ece0_f39_rerun/compares/loss_prune_v1_ece0/`). The same function, with the same errors, applies the
+record in the control panel's comparison (notebook 06, `panel_compare.aggregate_selection`), in `scenario rescore`
+(`rescore.select_cells`: the replaced run is listed as skipped with the record's decision, and its re-run is re-scored
+in its place) and in a sweep; the board applies it already. A reader of part of a scenario (one trial of a sweep, one
+configuration) takes it through `leaderboard.scenario_rows`: the records are applied to every cell of the scenario,
+then the part is chosen, so a trial's score, its health check and the re-run board read the re-run, as the whole board
+does. `apply_supersedes` given only part of a scenario checks a record whose cell lies outside it against the whole
+scenario, with the same errors: a record of another trial's cell does not stop a sweep, a wrong one does. The panel's
+compare tab shows a refusal in its status line, as the board does, and its verdict view shows the superseded cells and
+"What the folds share (D-090)" in `report.md`'s words (a result stored without them shows as before).
 
 | Task | Command |
 |---|---|

@@ -268,6 +268,51 @@ def test_the_control_panels_comparison_uses_the_rerun_as_its_board_and_the_compa
         PC.aggregate_selection(st, selection)
 
 
+def test_the_panels_verdict_view_shows_the_superseded_cells_and_what_the_folds_share_in_report_mds_words(tmp_path):
+    """The stored result's superseded cells, break-even correlations and shared training bars, in report.md's own
+    lines; a result stored without those fields (or with them empty) gets exactly the view of before."""
+    import html
+    import re
+
+    from neural_trade.experiments.comparator import fold_dependence_markdown, superseded_markdown
+    from neural_trade.notebook import panel_compare as PC
+
+    store = tmp_path / "runs"
+    folds = _design(store, {AUC_KEY: [-0.10, 0.05, 0.06, 0.04, 0.05]}, train=lambda f: _block(3000 * (5 + f), 6000))
+    (old,) = [d for d in RunStore(store).run_dirs("A") if "-f-1-" in d.name]
+    new = _cell(store / "rerun", "A", seed=0, fold=-1, scores={AUC_KEY: 0.56}, created="20260301T000000Z",
+                run_id="20260301T000000Z-rerun-A-s0-f-1", train=_block(3000 * 4, 6000))
+    _supersede(store, [{"old_run_id": old.name, "new_run_dir": f"runs/rerun/scenarios/A/{new.name}",
+                        "reason": "trained during a mix-up", "decision": "D-999"}])
+    spec = _spec(store, folds)
+    result = compare(spec)
+    doc = json.loads(json.dumps(result.to_dict(), default=str))           # as result.json stores it
+    assert doc["superseded"] and doc["break_even_correlation"] and doc["folds_share"]["A"]["mean"] == pytest.approx(0.2)
+    lines = superseded_markdown(doc["superseded"]) + fold_dependence_markdown(doc["break_even_correlation"],
+                                                                              doc["folds_share"])
+    report = result.to_markdown().splitlines()
+    assert all(line in report for line in lines)                           # report.md's own lines
+    page = PC.result_html(doc, spec)
+    text = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", page)).split())
+    for line in lines:
+        if not line.strip() or set(line) <= set("|-"):
+            continue
+        if line.startswith("|"):
+            words = " ".join(c.strip() for c in line.strip().strip("|").split("|"))
+        else:
+            words = " ".join(line.removeprefix("- ").removeprefix("## ").replace("**", "").replace("`", "").split())
+        assert words in text, words
+    assert old.name in text and new.name in text and "A mean 0.200, max 0.500" in text
+    plain = {k: v for k, v in doc.items() if k not in NEW_KEYS}
+    before = PC.result_html(plain, spec)
+    assert "Superseded" not in before and "What the folds share" not in before
+    assert PC.result_html({**plain, "superseded": [], "break_even_correlation": [], "folds_share": None}, spec) == before
+    sup = PC._report_md_html(superseded_markdown(doc["superseded"]))
+    shared = PC._report_md_html(fold_dependence_markdown(doc["break_even_correlation"], doc["folds_share"]))
+    assert before.count("<br>registered") == 1
+    assert page == sup + "<br>" + before.replace("<br>registered", "<br>" + shared + "<br>registered")
+
+
 # ------------------------------------------------------------------------- the repository's stored comparisons
 def _stored(rel):
     p = REPO / rel
