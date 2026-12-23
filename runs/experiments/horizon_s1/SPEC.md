@@ -60,3 +60,20 @@ two or four hours, "cannot be said" beyond; the account makes few trades and Z2 
 - Forecasts before a given minute do not change when every price and volume after it changes (largest difference 0).
 - The learned answer and the move that is paid are the same number in two units; one move and one step were computed by hand.
 - The rule with costs on an example of nine steps made by hand, with and without short sales.
+
+## Second look (written 15:58, after the results of `run.py` and `beside.py` were read)
+
+**What was read.** Z1: nothing pays, up to two hours that is shown, beyond it cannot be said. Z2 and Z3 do not hold. The check of the script failed in part: the AUC at 15 minutes was 0.532, not 0.545. `beside.py` found the reason: a formula that learns the
+**size** of the move spends its weights on the few largest ones. The same formula that learns only the **sign** has 0.5445 at 15 minutes and 0.546 at two to four hours, and since 2021 its strictest tenth earned +11.7, +16.6, +18.6 and +42.8 bps at 4, 8, 12
+and 24 hours. That was seen after the fact, in one of many tables, so it is an idea and no result.
+
+**The test.** `second.py` scores the same formula (sign, penalty 1, the line for the strictest tenth from the year before, everything else as above) on the days where nobody has scored it at these horizons: Bitstamp 2019 and 2020 (each year by the formula
+trained before it), and the 23 Binance blocks beside.
+
+- **S1, at 240, 480, 720 and 1440 minutes:** the correlation of the call with the move in 2019 and 2020 is above zero with a 98.75% interval (four horizons).
+- **S2, at the same horizons:** the strictest tenth earns more than 20 bps before costs there, lower end of a 98.75% interval: pays; upper end below 20: does not pay; else it cannot be said.
+
+**What it can see.** Two years are 0.44 of the days of the first test, so the intervals are about 1.5 times as wide: at a day about 50 bps to each side. S2 can only confirm a gain that is much larger than the one seen since 2021. S1 is the test with a chance.
+
+**Known about those years:** the formula that learns the size did well there (correlation 0.08 to 0.13 at these horizons), because its penalty was chosen there. S1 is therefore likely to hold. What matters more is what stands beside it: purchases and sales
+apart, the gain without the drift of a rising market, the Binance blocks, one trade at a time after costs, and the account of Z2 with this formula (a promise is the score times the slope of the outcome on the score in the tested years before).
