@@ -40,6 +40,10 @@ logger = logging.getLogger(__name__)
 #: ``0 * reg_loss`` and ``0.1 * inter_reg`` as they are; every other addend passes ``_finite_or_zero`` first). Read by
 #: ``CustomTrainModel._as_entered_total`` (NT-385).
 _CONTRIB_NO_OWN_GUARD = tuple(k in ('contrib_reg', 'contrib_inter_reg') for k in CONTRIB_KEYS)
+#: The loss terms whose step-mean diagnostics come off ``LossComponents`` from before their term's guard, with the
+#: weight that guard applies: ``custom_loss`` guards ``lambda * (the sum over the horizons)`` of each as a whole, not
+#: each horizon. Read by ``CustomTrainModel._as_guarded`` (NT-387).
+_GUARDED_AS_A_SUM = (('crps', 'lambda_crps'), ('soft_ece', 'lambda_soft_ece'))
 
 
 def _sum_left(terms):
@@ -706,7 +710,8 @@ class CustomTrainModel(models.Model):
         guarded. Two terms do not: ``crps_h*`` and ``soft_ece_h*`` are the per-horizon values from before their term's
         guard (``custom_loss`` guards the weighted sum), and ``reg_loss`` and ``inter_reg`` have no guard of their own
         (``no_own_guard``: one bool per addend). Read as they are, one masked step made that epoch's ``contrib_*`` and
-        ``probe_*`` means NaN. This applies the guards as ``custom_loss`` applied them:
+        ``probe_*`` means NaN (the ``crps_*`` and ``soft_ece_*`` step means get the same rule from ``_as_guarded``,
+        NT-387). This applies the guards as ``custom_loss`` applied them:
 
         - a non-finite addend that has a guard of its own entered ``total`` as the guard's fallback, 0;
         - when the sum is still non-finite (a non-finite ``reg_loss`` or ``inter_reg``, or an overflow), ``total``'s own
@@ -727,6 +732,36 @@ class CustomTrainModel(models.Model):
         zeros = tf.zeros_like(addends)
         entered = tf.where(tf.logical_or(tf.math.is_finite(addends), tf.constant(no_own_guard)), addends, zeros)
         return tf.where(tf.math.is_finite(tf.reduce_sum(entered)), entered, zeros)
+
+    def _as_guarded(self, scalars):
+        """One step's ``crps_*`` and ``soft_ece_*`` step-mean values as the objective used them (NT-387).
+
+        ``custom_loss`` guards each of these two terms as a whole: it tests ``lambda * (the sum over the horizons)``,
+        and where that is not finite the term enters ``total`` as 0 and ``masked_crps_loss`` (``masked_soft_ece_loss``)
+        counts the step. ``LossComponents`` carries the per-horizon values from before that guard, so read as they
+        are, one masked step made the epoch's ``<term>_loss`` and ``<term>_h*`` means NaN. This applies the guard's own
+        test to the same value (the same weight times the same left-to-right sum: ``_hsum`` is the objective's sum).
+        Where the guard fired, ``<term>_loss`` and every ``<term>_h*`` are 0, the term as it entered ``total``;
+        elsewhere they pass bit for bit, in the same key order (``scalars`` maps each key to a scalar).
+
+        It is NT-385's rule for ``contrib_*`` (``_as_entered_total``) applied to these means, so ``lambda *
+        <term>_loss`` stays ``contrib_<term>`` over the same steps. A mean is therefore not the mean over the unmasked
+        steps: a term masked on every logged step but one shows at a fraction of its size, never at full size, and the
+        counter ``masked_<term>`` reports each masked step, whatever ``TRAIN_METRICS_EVERY`` is.
+
+        ``point_h*``, ``dir_loss_h*`` and ``nll_h*`` need nothing: the objective guards them per horizon before
+        ``LossComponents``. A step where only ``total``'s own guard fired (a non-finite regulariser) leaves the terms'
+        values as they are, as it leaves those. Strict mode (``Config.STRICT_LOSS_MASKS``) masks nothing, so
+        ``scalars`` is returned unchanged and a non-finite value reaches the means, as it reaches ``loss``."""
+        if self.strict_loss_masks:
+            return scalars
+        out = dict(scalars)
+        zero = tf.constant(0.0, dtype=tf.float32)
+        for name, weight in _GUARDED_AS_A_SUM:
+            used = tf.math.is_finite(getattr(self, weight) * scalars[f'{name}_loss'])
+            for key in [f'{name}_loss'] + [f'{name}_{h}' for h in self.horizon_keys]:
+                out[key] = tf.where(used, scalars[key], zero)
+        return out
 
     def _contrib_addends(self, c):
         """The ``contrib_*`` addends as ``LossComponents`` gives them, before ``_as_entered_total``."""
@@ -784,6 +819,14 @@ class CustomTrainModel(models.Model):
         self._contrib_means.update_all(self._contrib_vector(c), weight=batch)
 
     def _update_diagnostics(self, c, batch, y_true, y_pred_9, last_close, training, grad_global_norm=None):
+        """Add one step to the step-mean diagnostics and to the direction, PIT and dead-zone accumulators: every
+        validation step, and every ``Config.TRAIN_METRICS_EVERY`` training steps (``_update_epoch_metrics``).
+
+        A loss term's step mean is the batch-weighted mean, over the steps it is logged on, of the term's value as the
+        objective used it, after the term's own non-finite guard (NT-387). ``point_h*``, ``dir_loss_h*`` and ``nll_h*``
+        come guarded per horizon in ``LossComponents``. ``crps_*`` and ``soft_ece_*``, whose guard covers the weighted
+        sum over the horizons, are 0 on a step where it fired (``_as_guarded``). So a masked step leaves these means
+        finite, and its counter ``masked_<term>`` reports it."""
         y_true, true_dirs, head_probs, gauss_probs, masks = self._direction_inputs(y_true, y_pred_9, last_close)
         hk = self.horizon_keys
         # Same keys and the same arithmetic as the hand-written three-horizon dict (NT-042): the
@@ -801,6 +844,7 @@ class CustomTrainModel(models.Model):
         for name in ('nll', 'crps', 'soft_ece'):
             scalars[f'{name}_loss'] = _hsum(c, f'{name}_', hk)
             scalars.update({f'{name}_{h}': getattr(c, f'{name}_{h}') for h in hk})
+        scalars = self._as_guarded(scalars)  # NT-387: crps_* and soft_ece_* after their term's guard, as nll_* is
         scalars.update({
             'reg_loss': c.reg_loss, 'inter_reg': c.inter_reg, 'vol_loss': c.vol_loss,
             't_perp_loss': c.t_perp_total, 'casimir_loss': c.casimir_val, 'vac_loss': c.vac_val,

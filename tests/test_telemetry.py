@@ -7,7 +7,8 @@ import numpy as np
 
 from neural_trade.core.config import Config
 from neural_trade.experiments.run_context import RunContext
-from neural_trade.telemetry.epoch_logger import JsonlEpochLogger, read_metrics
+from neural_trade.telemetry.epoch_callback import JsonlEpochLogger
+from neural_trade.telemetry.epoch_logger import read_metrics
 from neural_trade.training.callbacks import ParamsLogger
 
 

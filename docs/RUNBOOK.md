@@ -68,11 +68,13 @@ Commands are for Git Bash (POSIX syntax: `VAR=value cmd`, `$(pwd)`); PowerShell 
 |---|---|---|
 | Tests for what changed (tier 1, D-060) | `$PY scripts/test_changed.py --run` (list only without `--run`; `--base <ref>`) | under a minute |
 | Fast suite | `PYTHONPATH="$(pwd)/src" CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m "not slow" -n 8` (the `PYTHONPATH` prefix is needed while the editable install points at the old path) | about 8.5 min at 8 workers on 2026-12-03 (504 s, `nt_qa/night_1203/fast_suite.log`); 3 min 26 s on 2026-10-01 with a smaller suite. Never two full suites at once (D-048) |
+| TF-free tier (NT-131): the tests that need no TensorFlow, with TensorFlow made unimportable | `NT_BLOCK_TF=1 PYTHONPATH="$(pwd)/src" CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m "not gpu and not slow and not tf" -n 4`. Use it for a change outside the model, training and the preflight (strategies, scoring, calibration, metrics, scripts, docs, CI) when memory is short: no worker loads TensorFlow. It is not a replacement for the fast suite before a merge. A test the `tf` marker missed fails with the section "NT-131 tf marker"; add it with `$PY tests/tf_free.py add-from-log <log>` (it appends to `tests/tf_tests.txt`), or mark it `@pytest.mark.tf`. `tests/tf_free.py` has the rule. The block covers the test processes, not a Python process that a test starts: a test whose subprocess imports TensorFlow passes here and fails only in CI. CI runs the same selection without TensorFlow installed (job `health`) | 2,720 tests on 2026-12-23 (420 of 3,140 deselected). Round 1 (before `tests/tf_tests.txt`): 19 min 27 s at `-n 4` on a machine loaded by a GPU cell and other agents, peak 3.0 GB resident and 14.2 GB committed over the whole process tree (32 processes, subprocesses included), 2026-12-23 (`runs/impl_logs/nt-131/`). CI job `health` (no TensorFlow installed): 3.9 min in run 51215380082, beside unit shards of 7.2-12.9 min, so it does not lengthen the run |
 | Slow suite (training, CLI and predictor round trips, reproducibility, notebook execution on synthetic bars) | `CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m slow -n 8` | ~4 min serial on an idle machine; 38 min seen when three suites ran at once (2026-10-01) |
 | Stability invariants (NT-036) | `CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m stability` | not measured |
 | Lint | `$PY -m ruff check src tests scripts` (CI lints the same three with ruff 0.6.9, NT-056; locally 0.16.8) | seconds |
 | Coverage and per-package gates | `COVERAGE_FILE=<scratch>/.coverage CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m "not slow" --cov=neural_trade --cov-report=json:<scratch>/coverage.json` then `$PY scripts/check_coverage.py <scratch>/coverage.json` | ~6 min |
 | Refactor guard: a small deterministic CPU run (D-023: every module move) | `$PY scripts/golden_run.py record OUT.npz --setup wide` on the base commit, `$PY scripts/golden_run.py verify OUT.npz` after each move (verify reads the record's setup). A refactor verifies against the **wide** setup (NT-312: the timed walk-forward fold, the purge gaps, OHLCV with all 14 families); the committed wide record for the shipped defaults is `tests/fixtures/golden_nt312.npz` (see `tests/fixtures/golden_nt312.md`). The tiny setup (`--setup tiny`, the default of `record`) stays for the older records | wide: 168-416 s on 2026-12-04 (CPU, the machine loaded by other sessions); tiny: about 4 min 17 s the same night. Older tiny records: `tests/fixtures/golden_nt323.npz` (NT-323; pre-D-073 records need `--set` of the six old values, see `tests/fixtures/golden_nt323.md`) |
+| Scoring golden record (NT-128): the scorer without training or TensorFlow | `$PY scripts/golden_run.py verify tests/fixtures/golden_scoring.npz` (the record says its tier); after an intended change of a scoring number, re-record with `$PY scripts/golden_run.py record tests/fixtures/golden_scoring.npz --tier scoring` and commit the file. It scores seeded synthetic raw heads on the bundled CSV's real blocks through the calibration pipeline, every registered strategy with its random-entry null, and `evaluate(...).flat()`; verify prints each failing key with its difference. `tests/test_golden_scoring.py` checks it in the fast suite and, under `-m slow`, that four mutants of the scoring code fail it | record 15.6 s, verify 7-15 s, CPU, about 0.15 MB (`tests/fixtures/golden_scoring.npz`, 372 arrays; 2026-12-23) |
 | Regenerate TESTING_DOCUMENTATION.md | `CUDA_VISIBLE_DEVICES=-1 $PY scripts/test_inventory.py` | seconds |
 
 **CI.** GitHub Actions `ci` (lint + unit on Linux CPU, `requirements-ci.txt`).
@@ -84,6 +86,7 @@ Commands are for Git Bash (POSIX syntax: `VAR=value cmd`, `$(pwd)`); PowerShell 
 | `lint` | ruff 0.6.9 on `src tests scripts` | 10 min |
 | `unit (shard 1)` to `unit (shard 5)`, in parallel | the per-push suite (`-m "not gpu and not slow"`), a fifth of the test time each, `-n auto`; each writes its coverage data and `junit.xml`; a failed test becomes an annotation of its shard's job and a line of its job summary (NT-001, NT-055); the slowest tests and the seconds per test file become notices (NT-348) | 45 min |
 | `coverage`, after all five shards pass | checks that exactly one data file per shard arrived (NT-375); `coverage combine`; `coverage.xml`, `coverage.json` and the terminal report; then `scripts/check_coverage.py --notice` (the per-package gates, NT-132, and a notice with the coverage per package) | 15 min |
+| `health (no TensorFlow)`, in parallel | installs `requirements-ci.txt` without its TensorFlow lines (one list of pins), checks that `tensorflow` cannot be found, then runs `-m "not gpu and not slow and not tf"` (NT-131): a test that reaches TensorFlow without the `tf` marker fails here | 30 min |
 | `cli-smoke`, in parallel | train one epoch on a 4,000-line slice, then predict | 30 min |
 
 - **The split.** The step "Select this shard's test files" runs `scripts/ci_shards.py select`, which gives every
@@ -97,7 +100,7 @@ Commands are for Git Bash (POSIX syntax: `VAR=value cmd`, `$(pwd)`); PowerShell 
   the runs' "seconds per test file" notices, each file at its mean over the runs (one file's seconds vary by up to 3x
   between runs, `runs/impl_logs/nt-055/shard_refresh.txt`; use two or more runs on the current code), read from the run's public web page (one page request, no API request; a saved
   copy works with `--from-page <file.html>`), or `refresh <junit.xml ...>` from local
-  junit files of the per-push selection. `ci_shards.py plan --from-run <run id>` (or `plan <junit.xml ...>`) prints
+  junit files of the per-push selection, run from the repository root (a junit's classnames are resolved to test files relative to the working directory; NT-447). `ci_shards.py plan --from-run <run id>` (or `plan <junit.xml ...>`) prints
   the shards the current table gives with their measured seconds, and `weights ...` prints a table without writing
   it. Commit the rewritten `scripts/ci_shards.py`; `tests/test_ci_scripts.py` checks the table's format.
 - **Reading a run without auth:** the run's web page `https://github.com/another-worlds/neural_trade/actions/runs/<run id>`
@@ -144,7 +147,33 @@ git push origin nt-<id>
 
 Push once per finished state and wait for the result: a later push to the same branch cancels the run. The marker
 counts only in the head commit of the push. A push that changes nothing outside the workflow's `paths-ignore` list
-(for example only `runs/**`) starts no run at all, with or without the marker.
+(for example only `runs/**`) starts no run at all, with or without the marker. **An empty commit pushed on its own is
+such a push** (2026-12-23: a trial merge waited 35 minutes for a run that never started): push the marker together with
+the changes, or put it into a commit that changes a file under test.
+
+**The slow suite on request (NT-461, D-091).** The same push with `[slow]` in the head commit's message runs every
+slow-marked test exactly once on GitHub (`.github/workflows/slow.yml`); a message may hold both markers:
+
+```bash
+git commit --allow-empty -m "<the batch>: the slow suite on GitHub [slow]"
+```
+
+- **Layout.** 12 jobs; each runs its part of the sorted list one test at a time, with one census process per preflight
+  and 8 GB of extra swap. Two tests at a time filled the 16 GB runners, and four of six jobs lost their machine (run
+  51206527313).
+- **Measured** on 2026-12-23 (run 51216700035): 125 tests, all green on Linux; the longest job took 23 minutes, all
+  jobs together 144. Four jobs peaked at 16.9 to 20.0 GB of memory and swap (among them the graph-reuse tests of
+  `test_screen.py` and the censuses of the 240-bar scenarios), the others at 6.6 to 10.5 GB. A second run the same
+  morning, on a trial merge of ten branches (51221269695): 134 tests, all green, the longest job 20 minutes.
+- **Reading it:** each failed test with its message, the seconds per test and the memory peak are annotations, as for
+  `ci`.
+- **When.** Once per merge batch (D-059), by whoever merges: the account runs about 20 jobs at a time for everybody, so
+  a run per branch would hold up the others' `[ci]` runs. A green run on the head that is merged replaces the local slow
+  suite; run the local one only when GitHub is out of reach.
+- **What it does not judge:** tests marked `gpu`, and bit equality on this machine's Windows build of TensorFlow, which is
+  the golden record's work (`scripts/golden_run.py verify`). One slow test skips itself on Linux, so only this machine
+  can judge it: `tests/test_atomic_write.py::test_a_reader_loop_cannot_make_the_writer_fail_in_1000_writes`.
+- **A later push to the same branch cancels a running `[slow]` run,** also a push with `[ci]` alone or with no marker.
 
 **A push cancels the running run (trap, 2026-12-05).** The workflow has `concurrency: cancel-in-progress` per branch,
 and its `paths-ignore` covers `docs/*.md`, `runs/**` and `*.md` but not `docs/hub/**`. A push that changes only the
@@ -815,7 +844,10 @@ engine above (`scenario run`'s scoring is untouched; a change here never touches
     `val_masked_<site>`, summed over the epochs; sites that never fired are left out). These counters run on every
     step whatever `TRAIN_METRICS_EVERY` is, so the verdict no longer depends on the cadence: before NT-390 a masked
     CRPS or soft-ECE step failed a trial only through `finite`, when its NaN step mean fell on a logged step (it
-    passed at `TRAIN_METRICS_EVERY: 10` and failed at 1 on the same trajectory, qa-deep on NT-385).
+    passed at `TRAIN_METRICS_EVERY: 10` and failed at 1 on the same trajectory, qa-deep on NT-385). Since NT-387 that
+    step mean counts the masked term as 0 and stays finite (section "Masked steps" under the training monitor), so this
+    rule is what fails a masked CRPS or soft-ECE step, at any cadence; with the rule off (`null`), `finite` no longer
+    catches one.
   - `output_checks` (NT-358; **default true**; `false` turns it off): at each trial's end, never per step (D-018), one
     forward pass of the training monitor's own output probe (`training.monitor.build_output_probe`,
     `output_probe_stats`) over the first `probe_samples` validation windows (256 in v2) gives the spread of P(up), the
@@ -842,8 +874,8 @@ engine above (`scenario run`'s scoring is untouched; a change here never touches
     `tf.where(tf.math.is_finite(x), x, 0)` (`git show ce1e2edb:src/neural_trade/losses/functions.py`): a non-finite
     term became 0 before it reached the step's total loss, and no counter recorded it. So their rows
     cannot say whether any step was masked: `finite: true` and 0 non-finite gradient steps (all 976 rows) do not rule
-    a masked term out, whatever `TRAIN_METRICS_EVERY` was, and today's behaviour (a masked step counted per site, its
-    NaN reaching the logged step mean) does not apply to them. The output checks are new too. Neither rule can be
+    a masked term out, whatever `TRAIN_METRICS_EVERY` was, and today's behaviour (a masked step counted per site) does
+    not apply to them. The output checks are new too. Neither rule can be
     replayed from the stored rows: the stored verdicts stand as recorded, with that gap, and a re-run under today's
     code applies both rules.
 - **Timing breakdown.** `load_s` (the data load, cached-or-not), `prep_s` (windowing, cached-or-not,
@@ -1150,12 +1182,20 @@ learning-rate change (what an autopilot may do is STATUS question F).
   pass over at most 256 fixed validation windows (spread of P(up), sigma against the target's spread, Bi-GRU output
   saturation). With `PROBE_GRADIENTS: true` the per-term gradient shares feed `grad_share_low/high`; without it they
   are recorded as skipped.
-- **Masked steps (NT-385).** A masked step is one where a loss-term guard fired (`masked_<term>` > 0; the default,
-  non-strict mode): the term's value was not finite and entered `total` as the guard's fallback, 0.
+- **Masked steps (NT-385, NT-387).** A masked step is one where a loss-term guard fired (`masked_<term>` > 0; the
+  default, non-strict mode): the term's value was not finite and entered `total` as the guard's fallback, 0.
   - `contrib_*` (training and `val_`) is the batch-weighted mean over every step of each addend as it entered
     `total`. A masked term counts 0 on its masked steps, and a step whose whole total was masked counts 0 for every
     term. So the `contrib_*` stay finite and sum to `loss` (`val_loss`) on every epoch. They are not the means over
     the unmasked steps, which would not sum to `loss` and would show a term masked on all but one step at full size.
+  - The step-mean diagnostics take each term after its own guard (NT-387). `point_h*`, `dir_loss_h*` and `nll_h*` are
+    guarded per horizon. The CRPS and the soft-ECE guard test `lambda * (the sum over the horizons)`, so on a logged
+    step where one fired, `crps_loss` and every `crps_h*` (`soft_ece_loss`, every `soft_ece_h*`) count 0, as the term
+    entered `total`; `lambda_crps * crps_loss` stays `contrib_crps` over the same steps. Before NT-387 that step's NaN
+    made the epoch's means NaN, or not, depending on whether `TRAIN_METRICS_EVERY` logged it. Like `contrib_*`, these
+    are not the means over the unmasked steps. The masked step is reported by `masked_crps_loss`
+    (`masked_soft_ece_loss`), counted on every step at any cadence. A step where only `total`'s own guard fired (a
+    non-finite regulariser) leaves the term means as they are.
   - The probe differentiates the terms as they entered `total`, so a masked term is 0 with no gradient. A probed step
     counts for the value shares, and for each variable group's gradient statistics, when that family's statistics
     are all finite and the sum its shares divide by is above 0. A probed step with a non-finite gradient (the
@@ -1166,8 +1206,8 @@ learning-rate change (what an autopilot may do is STATUS question F).
     detail names the guards that fired that epoch. An epoch with a non-finite `contrib_*` (strict mode, or a run
     logged before NT-385) has no shares and is not evaluated; the detectors used to share the loss among the finite
     terms, which inflated the others.
-  - Strict mode (`STRICT_LOSS_MASKS`) masks nothing: a non-finite term reaches `total`, the epoch's `loss` and its
-    `contrib_*`, and `StabilityGuard` stops the run.
+  - Strict mode (`STRICT_LOSS_MASKS`) masks nothing: a non-finite term reaches `total`, the epoch's `loss`, its
+    `contrib_*` and its step means, and `StabilityGuard` stops the run.
 - **Where it writes.** `<run dir>/alarms.jsonl` (one JSON line per alarm: `time`, `step`, `epoch`, `detector`,
   `severity` hard / soft / skipped, `value`, `threshold`, `op`, `cause`, `check`, `detail`; at most 5 lines per detector)
   and `<run dir>/monitor.json` (the thresholds in use: `thresholds` the frozen version or null, `thresholds_file` the
