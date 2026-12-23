@@ -57,4 +57,14 @@ Who wants smaller drawdowns gets them by holding less bitcoin, with no forecast.
 - One decision a day, long only, no leverage. An account that may borrow in calm times was not looked at.
 - Targets of 30% and 70%: 1.05 and 1.08, both below holding.
 
+## The hub's table
+
+Net Sharpe ratio (daily) and mean P&L of a 10-day block, 2019-01-01 to 2025-07-20, for an account that holds its coins; 95% intervals, blocks of 20 days resampled (`../hyp_night_v1/cards.py`,
+`material.json`; picture: `size_money_s1.png`).
+
+| | Sharpe, 0 bps | Sharpe, 10 bps per side | P&L per 10-day block, 0 bps | 10 bps per side |
+|---|---|---|---|---|
+| `har` | +1.05 [+0.17, +1.93] | +1.01 [+0.13, +1.89] | +1.50% [+0.31, +2.61] | +1.45% [+0.25, +2.56] |
+| buy and hold | +1.16 [+0.30, +2.02] | +1.16 [+0.30, +2.02] | +2.10% [+0.51, +3.58] | +2.10% [+0.51, +3.58] |
+
 Files: `run.py` -> `out/report.json`, `out/report.txt`; `extra.py` -> `out/extra.json`, `out/extra.txt`; `check.py` prints the recomputation.
