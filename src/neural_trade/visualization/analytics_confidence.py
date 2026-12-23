@@ -45,7 +45,7 @@ def _patterns(n: int) -> tuple:
     """The 2^n vote patterns, all-up first, h0 the most significant letter (n = 3: ``PATTERNS``)."""
     return tuple("".join("D" if (c >> (n - 1 - k)) & 1 else "U" for k in range(n)) for c in range(2 ** n))
 CI_NOTE = "95% CI: 80-bar moving-block bootstrap (neighbouring outcomes overlap)"
-REF_DASH = "6px,4px"            # reference lines (an explicit pattern: the legend draws "dash" as one block)
+REF_DASH = T.REF_DASH           # reference lines: the theme's one pattern (NT-023)
 TICK = dict(symbol="line-ew-open", size=18, line=dict(color=T.NEUTRAL, width=2), color=T.NEUTRAL)
 NOSKILL_W = 1.25                # the no-skill curve: thin grey, against the 2.5 px horizon-coloured accuracy line
 NOSKILL_KEY = "no skill: the same up/down mix at random"

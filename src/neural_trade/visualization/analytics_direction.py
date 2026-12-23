@@ -53,7 +53,7 @@ _TOP_PX, _BOTTOM_PX, _GAP_PX, _HEADING_PX = 160, 20, 128, 40
 # the scorecard: header, one line per row, and room for two labels or values that wrap in a narrow container
 _HEADER_PX, _ROW_PX, _WRAP_PX = 26, 22, 40
 _SCORECARD_TITLE = "<b>Scorecard</b> · labelled samples · definitions as in the evaluation report"
-_REF_DASH = "5px,4px"    # the realised up-rate line (dotted is reserved for training curves)
+_REF_DASH = T.REF_DASH   # the realised up-rate line: the theme's reference pattern (NT-023)
 _SHIFT_WIDTH, _SHIFT_ALPHA = 3.5, 0.4   # raw -> calibrated connector: a thick translucent bar (dumbbell)
 _NO_CAL = "no calibration applied"
 _NOTE_PX = 18            # a fourth subtitle line: the beta = 0 note
