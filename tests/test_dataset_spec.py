@@ -200,7 +200,8 @@ def test_the_fingerprint_follows_data_end(tmp_path):
 
     csv = _bars_csv(tmp_path / "long.csv", n=200_000 // 100 * 100, minutes=1)
     full = dataset_fingerprint(Config(CSV_PATH=str(csv), DATA_END_PROTECTED_DAYS=0.0))
-    cut = dataset_fingerprint(Config(CSV_PATH=str(csv), DATA_END="2025-03-02", DATA_END_PROTECTED_DAYS=0.0))
+    # NT-091: the file spans 139 days, so the protected span keeps its 64-day default
+    cut = dataset_fingerprint(Config(CSV_PATH=str(csv), DATA_END="2025-03-02"))
     assert cut["n_bars"] < full["n_bars"] and cut["sha256"] == full["sha256"]
     assert cut["last_timestamp"].startswith("2025-03-02T00:00")
 

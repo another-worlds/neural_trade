@@ -28,7 +28,10 @@ Usage:
         --repeats 3 --out runs/impl_logs/nt-423/measure_gpu.json
   CPU smoke (checks only that the script runs; not a measurement):
     CUDA_VISIBLE_DEVICES=-1 NT_PREFLIGHT_CENSUS=skip PYTHONPATH=<tree>/src python .../measure_output_checks.py \
-        --store <scratch> --max-trials 2 --epochs 1 --max-seq 1500
+        --store <scratch> --max-trials 2 --epochs 1 --max-seq 3000
+  ``--max-seq`` must leave the spec's FOLD_INDEX (-2 in example_6h) a fold: with N_FOLDS 2 on the bundled file, 3000
+  gives fold -2 a training block of 160 windows; 1500 leaves one usable fold and the first trial stops (NT-436). The
+  script checks this before it trains (``check_folds``).
 """
 from __future__ import annotations
 
@@ -98,7 +101,20 @@ def summary(rows):
             if scores else None, "n_skipped": skipped, "walls": walls, "checks": checks, "scores": scores}
 
 
+def check_folds(spec: ScreenSpec) -> None:
+    """Stop before any training when the overrides leave the spec's FOLD_INDEX no fold (NT-436)."""
+    from neural_trade.experiments.dataset import data_layout
+    from neural_trade.experiments.screen import build_trials
+
+    cfg = build_trials(spec)[0].config
+    n = data_layout(cfg).n_folds
+    if not -n <= int(cfg.FOLD_INDEX) < n:
+        sys.exit(f"--max-seq {args.max_seq}: the layout has {n} usable fold(s), FOLD_INDEX={cfg.FOLD_INDEX} needs more; "
+                 "raise --max-seq (3000 keeps example_6h's two folds)")
+
+
 arms = [a.strip() for a in args.arms.split(",") if a.strip()]
+check_folds(spec_for(arms[0], 0))
 print(f"git {git_head()}  TF {tf.__version__}  GPUs {len(tf.config.list_physical_devices('GPU'))}  "
       f"CUDA_VISIBLE_DEVICES={os.environ.get('CUDA_VISIBLE_DEVICES')}  NT_PREFLIGHT_CENSUS="
       f"{os.environ.get('NT_PREFLIGHT_CENSUS')}", flush=True)

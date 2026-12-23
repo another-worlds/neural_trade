@@ -34,8 +34,10 @@ from neural_trade.experiments.screen import (D073_DEFAULT_CHANGES, ScreenError, 
 # NT-088 round 2's preflight (D-020) now refuses the implicit "use the newest data" case exactly as it
 # would an explicit one, since the newest data trivially sits inside the file's own protected span for
 # any DATA_END_PROTECTED_DAYS >= 0 - so every screen spec here needs an explicit, safely-old DATA_END.
-SAFE_DATA_END = "2025-10-13T04:19:00+00:00"      # 10 minutes before the fixture's last bar
-SAFE_PROTECTED_DAYS = 0.001                       # ~86 seconds: SAFE_DATA_END sits safely before it
+# NT-091: on a file shorter than 64 days the protected part is at least the test block of the default layout's latest
+# fold (data.processor.protected_start); on this fixture that block's first bar is 2025-10-12T19:05:00Z.
+SAFE_DATA_END = "2025-10-12T19:00:00+00:00"      # 5 minutes before the default layout's test block
+SAFE_PROTECTED_DAYS = 0.001                       # ~86 seconds; the test block protects more here
 
 
 # ------------------------------------------------------------------ fixtures
@@ -251,38 +253,50 @@ def test_load_cached_loads_the_raw_data_once_per_data_key_per_process(monkeypatc
     trials = build_trials(ScreenSpec.from_dict(s))
     assert len(trials) == 3 * 2 * 3   # 6 configurations x 1 slice x 3 seeds, one data key
 
-    calls = {"n": 0}
-    original = DataProcessor.load_and_prepare_data
+    calls = {"n": 0, "raw": 0}
+    original, original_raw = DataProcessor.prepare_frame, DataProcessor.load_raw
 
     def counting(self, *a, **kw):
         calls["n"] += 1
         return original(self, *a, **kw)
 
-    monkeypatch.setattr(DataProcessor, "load_and_prepare_data", counting)
+    def counting_raw(self, *a, **kw):
+        calls["raw"] += 1
+        return original_raw(self, *a, **kw)
+
+    monkeypatch.setattr(DataProcessor, "prepare_frame", counting)
+    monkeypatch.setattr(DataProcessor, "load_raw", counting_raw)
     cache = {}
     for t in trials:
         _load_cached(t.config, cache)
     assert calls["n"] == 1                # one data key: LR/BATCH_SIZE/SEED never change it
-    assert len(cache) == 1
+    assert calls["raw"] == 1              # one file read
+    assert len([k for k in cache if not k.startswith("frame:")]) == 1
 
 
 def test_load_cached_loads_the_raw_data_once_per_distinct_data_key(monkeypatch, bars_csv):
     s = spec_dict(bars_csv, slices=["2025-10-11T05:00:00+00:00", "2025-10-11T10:00:00+00:00"], seeds=[0])
     trials = build_trials(ScreenSpec.from_dict(s))
 
-    calls = {"n": 0}
-    original = DataProcessor.load_and_prepare_data
+    calls = {"n": 0, "raw": 0}
+    original, original_raw = DataProcessor.prepare_frame, DataProcessor.load_raw
 
     def counting(self, *a, **kw):
         calls["n"] += 1
         return original(self, *a, **kw)
 
-    monkeypatch.setattr(DataProcessor, "load_and_prepare_data", counting)
+    def counting_raw(self, *a, **kw):
+        calls["raw"] += 1
+        return original_raw(self, *a, **kw)
+
+    monkeypatch.setattr(DataProcessor, "prepare_frame", counting)
+    monkeypatch.setattr(DataProcessor, "load_raw", counting_raw)
     cache = {}
     for t in trials:
         _load_cached(t.config, cache)
     assert calls["n"] == 2                # two distinct DATA_END values -> two distinct data keys
-    assert len(cache) == 2
+    assert calls["raw"] == 1              # NT-091: but the file is read and preprocessed once, for both slices
+    assert len([k for k in cache if not k.startswith("frame:")]) == 2
 
 
 def test_windowed_cached_builds_windows_exactly_once_per_data_key_per_process(monkeypatch, bars_csv):
@@ -629,23 +643,21 @@ def test_grad_norm_sampler_reports_clipped_share_as_none_when_every_sampled_norm
     assert sampler.mean_norm is None
 
 
-def test_merged_existing_keys_docstring_names_same_shard_count_only():
-    """NT-088 round 3, fix 4: :func:`_merged_existing_keys` only ever merges/considers shard files
-    for the SAME total shard count N; a stale-docstring regression would be easy to reintroduce
-    silently, so pin the documented behaviour by exercising it directly."""
+def test_a_resume_reads_shard_files_of_every_shard_count():
+    """NT-091 (3) replaces NT-088 round 3's rule (only the same shard count was read): a trial key is the
+    configuration's identity, not its place in a partition, so a resume reads every results file."""
     import shutil
-
-    from neural_trade.experiments.screen import _append_jsonl, _merged_existing_keys, _shard_result_path
-
     import tempfile
+
+    from neural_trade.experiments.screen import _append_jsonl, _finished_keys, _shard_result_path
+
     tmp = tempfile.mkdtemp()
     try:
-        out_dir = __import__("pathlib").Path(tmp)
-        # A shard file from a DIFFERENT total shard count (N=3) must be ignored when resuming N=2.
-        _append_jsonl(_shard_result_path(out_dir, (0, 3)), {"trial_key": "stale-n3"})
-        _append_jsonl(_shard_result_path(out_dir, (0, 2)), {"trial_key": "this-n2"})
-        keys = _merged_existing_keys(out_dir, (1, 2))
-        assert keys == {"this-n2"}, f"expected only the N=2 shard's keys, got {keys}"
+        out_dir = Path(tmp)
+        _append_jsonl(_shard_result_path(out_dir, (0, 3)), {"trial_key": "from-n3"})
+        _append_jsonl(_shard_result_path(out_dir, (0, 2)), {"trial_key": "from-n2"})
+        _append_jsonl(_shard_result_path(out_dir, None), {"trial_key": "from-plain"})
+        assert _finished_keys(out_dir) == {"from-n3", "from-n2", "from-plain"}
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
