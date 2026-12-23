@@ -74,8 +74,8 @@ def test_the_masked_rule_applies_by_default_and_a_spec_can_raise_or_switch_it_of
 
 
 def test_the_masked_verdict_is_the_same_whatever_the_logging_cadence():
-    """The same trajectory logged at TRAIN_METRICS_EVERY 1 (the masked step's NaN reaches the step mean) and 10 (it
-    does not): the counters are identical, so the verdict is too."""
+    """The same trajectory logged at TRAIN_METRICS_EVERY 1 (the masked step's NaN reaches the step mean, as in a run
+    logged before NT-387 or in strict mode) and 10 (it does not): the counters are identical, so the verdict is too."""
     every_1 = _base_history(crps_loss=[float("nan"), 0.4], masked_crps_loss=[1.0, 0.0])
     every_10 = _base_history(crps_loss=[0.5, 0.4], masked_crps_loss=[1.0, 0.0])
     v1 = apply_rules(_health(every_1), {"finite": True})
@@ -216,8 +216,10 @@ def _masked_spec(bars_csv, every):
 def test_planted_masked_crps_steps_give_the_same_verdict_at_train_metrics_every_1_and_10(bars_csv, monkeypatch):
     """qa-deep's reproduction on NT-385 (D:/Разобрать/nt/nt_qa/nt385/c3_screen.py), on the synthetic bars: the CRPS
     term is NaN on training steps 3 and 5 (optimizer.iterations 2 and 4, read before the update; validation runs at a
-    later iteration). At TRAIN_METRICS_EVERY 10 neither step is a logged step, so the history stays finite; the guard's
-    counter still counts both, and the trial fails at both cadences on the same reason."""
+    later iteration). At TRAIN_METRICS_EVERY 1 both are logged steps, at 10 neither is. The guard's counter counts both
+    at either cadence, and the trial fails at both on the same reason. The history is finite at both: since NT-387 the
+    CRPS step means count a masked step's term as 0, as it entered the total, so the counters alone decide (before,
+    the NaN step mean at TRAIN_METRICS_EVERY 1 also failed ``finite``)."""
     import neural_trade.losses.functions as lf
 
     real = lf.crps_gaussian_loss
@@ -240,8 +242,8 @@ def test_planted_masked_crps_steps_give_the_same_verdict_at_train_metrics_every_
         assert row["passed"] is False, (every, row["reasons"])
         assert row["health"]["masked_steps"].get("crps_loss") == 2, (every, row["health"]["masked_steps"])
         assert "masked training steps per guard site > 0: crps_loss 2" in row["reasons"], (every, row["reasons"])
-    assert rows[10]["health"]["finite"] is True, "the cadence hides the NaN step mean: only the counters decide"
-    assert rows[1]["health"]["finite"] is False
+        assert row["health"]["finite"] is True, (every, row["reasons"])     # NT-387: no NaN step mean, at 1 either
+        assert "non-finite value in the training history" not in row["reasons"], (every, row["reasons"])
 
 
 @pytest.mark.slow

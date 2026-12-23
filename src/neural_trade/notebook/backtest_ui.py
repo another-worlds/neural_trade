@@ -31,20 +31,24 @@ SUMMARY_COLS = ["n_trades", "total_return", "sharpe_net", "max_drawdown", "hit_r
                 "net_short", "exposure", "fees_paid", "costs_paid"]
 
 
+def hold_cap(value) -> Optional[int]:
+    """The explorer's hold-cap field as ``BacktestConfig.max_hold``: 0 or empty means no cap (None)."""
+    return int(value) if value else None
+
+
 def trade_stats(result) -> Dict[str, float]:
-    """Per-trade figures the summary lacks: average win / loss and expectancy (net $ per trade), and
-    the long / short split (count, gross $, net $). NaN where there is nothing to average."""
-    net = np.array([t.net_pnl for t in result.trades], dtype=float)
-    gross = np.array([t.gross_pnl for t in result.trades], dtype=float)
-    side = np.array([t.side for t in result.trades], dtype=object)
-    nan = float("nan")
-    out = {"avg_win": float(net[net > 0].mean()) if (net > 0).any() else nan,
-           "avg_loss": float(net[net <= 0].mean()) if (net <= 0).any() else nan,
-           "expectancy": float(net.mean()) if len(net) else nan}
-    for s in ("long", "short"):
-        m = side == s.upper()
-        out.update({f"n_{s}": int(m.sum()), f"gross_{s}": float(gross[m].sum()), f"net_{s}": float(net[m].sum())})
-    return out
+    """The per-trade figures of a backtest: average win / loss and expectancy (net $ per trade), and the long /
+    short split (count, gross $, net $); NaN where there is nothing to average.
+
+    A thin wrapper (NT-016): the backtest summary carries these keys (``performance.TRADE_STAT_KEYS``, computed
+    by ``performance.trade_statistics``); this computes them from ``result.trades`` with the same function, so
+    a result whose trades were replaced gets figures that match its trades. An exposure result has no round
+    trips: every figure is NaN, as in its summary."""
+    from neural_trade.strategy.performance import TRADE_STAT_KEYS, trade_statistics
+
+    if getattr(result, "mode", "discrete") == "exposure":
+        return {k: float("nan") for k in TRADE_STAT_KEYS}
+    return trade_statistics(result.trades)
 
 
 def _word(n: int) -> str:
@@ -426,10 +430,12 @@ class BacktestExplorer:
         ``styled=True``: a Styler with one row per metric and one column per row of this frame, each
         metric formatted for its unit (see ``metrics_view``), so a notebook shows all of it (the
         one-row-per-strategy frame has 24 columns, and pandas cuts it with '...')."""
+        from neural_trade.strategy.backtest import before_costs_return
+
         res = res or self.last
-        init = float(res.config.initial_equity)
+        # before costs: the same decisions at zero cost (NT-145), one number with the summary's gross_return
         rows = {res.strategy: {**{k: res.summary.get(k) for k in SUMMARY_COLS}, **trade_stats(res),
-                               "gross_return": res.summary.get("gross_pnl", 0.0) / init}}
+                               "gross_return": before_costs_return(res.summary, res.config)}}
         for name, s in res.baselines.items():
             if name == "random_same_freq":
                 if not s.get("n_seeds"):
@@ -445,13 +451,13 @@ class BacktestExplorer:
                 rows[res.strategy].update({k: v for k, v in _null_columns(s).items() if "percentile" in k})
                 continue
             rows[name] = {k: s.get(k) for k in SUMMARY_COLS if k in s}
-            if s.get("gross_pnl") is not None:                   # a baseline's run summary has its gross P&L
-                rows[name]["gross_return"] = s["gross_pnl"] / init
+            if s.get("gross_pnl") is not None:                   # a baseline's run summary
+                rows[name]["gross_return"] = before_costs_return(s, res.config)
         table = _table(rows)
         if not styled:
             return table
         return metrics_view(table, caption=_caption(table, "not measured (buy-and-hold and always-flat keep their "
-                                                           "run summary only, not the per-trade figures; the random "
+                                                           "run summary only, without the null's ranks; the random "
                                                            "null is a distribution over seeds: its mean return, "
                                                            "Sharpe and gross return and its 5th / 95th percentiles "
                                                            "only)"))
@@ -461,6 +467,7 @@ class BacktestExplorer:
         import ipywidgets as w
 
         from neural_trade.strategy import BacktestConfig, Strategies
+        from neural_trade.strategy.backtest import before_costs_return
 
         if self._w is not None:
             return self._w["box"]
@@ -471,7 +478,8 @@ class BacktestExplorer:
             "fee_bps": w.FloatText(value=defaults.fee_bps, description="fee bps / side"),
             "half_spread_bps": w.FloatText(value=defaults.half_spread_bps, description="half-spread bps"),
             "slippage_bps": w.FloatText(value=defaults.slippage_bps, description="slippage bps"),
-            "max_hold": w.IntText(value=defaults.max_hold, description="max hold (bars)"),
+            # a cap on every order's holding time (NT-146); 0 = no cap (each strategy keeps its own)
+            "max_hold": w.IntText(value=defaults.max_hold or 0, description="hold cap (bars, 0 = none)"),
             "tp_sl_on": w.Dropdown(options=["high_low", "close"], value=defaults.tp_sl_on, description="TP/SL on"),
             "same_bar_tiebreak": w.Dropdown(options=["sl_first", "tp_first"], value=defaults.same_bar_tiebreak,
                                             description="same-bar"),
@@ -501,6 +509,7 @@ class BacktestExplorer:
             status.value = "<i>running...</i>"
             params = {c._field: c.value for c in knobs.children}
             costs = {k: c.value for k, c in cost_w.items()}
+            costs["max_hold"] = hold_cap(costs["max_hold"])         # 0 or empty: no cap
             try:
                 res = self.run(strategy.value, params, costs)
             except Exception as exc:
@@ -516,7 +525,7 @@ class BacktestExplorer:
             rank = (f", beats {null['percentile_total_return']:.0f}% of {null['n_seeds']} matched random runs"
                     if null.get("n_seeds") else "")
             status.value = (f"<b>{s['n_trades']}</b> trades, net <b>{100 * s['total_return']:+.2f}%</b>, "
-                            f"gross {100 * s['gross_pnl'] / res.config.initial_equity:+.2f}%, "
+                            f"before costs {100 * before_costs_return(s, res.config):+.2f}%, "
                             f"costs {s['costs_paid']:.0f} on {res.config.initial_equity:,.0f} equity{rank}")
 
         strategy.observe(rebuild, names="value")

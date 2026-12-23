@@ -225,7 +225,7 @@ The development loop must not wait on the whole suite. Use the cheapest tier tha
 | 0 | while editing | the test file(s) of the code you touch: `pytest -x <file> -n 2` | seconds |
 | 1 | before a commit | `python scripts/test_changed.py --run`: tests that mention the changed modules (a wide change, such as core/config.py or conftest.py, says "run the whole fast suite") | under a minute |
 | 2 | before a push to `remediation/plan`, and QA's one suite | `pytest -m "not slow" -n 8` plus ruff, `-m stability` for loss/model/indicator code | about 3.5 minutes |
-| 3 | once per merge batch that touches training, serving or notebooks (D-059) | `pytest -m slow -n 8` | about 16 minutes |
+| 3 | once per merge batch that touches training, serving or notebooks (D-059) | a push to `nt-*` whose head commit's message contains `[slow]` (D-091, RUNBOOK "CI"); `pytest -m slow -n 8` here only when GitHub is out of reach | about 25 minutes, off the machine (16 to 72 minutes here) |
 | CI | every push to `remediation/plan` or `master`, every pull request; a push to `nt-*` whose head commit's message contains `[ci]` (D-091) | lint, fast suite with coverage and gates, CLI smoke; not for docs-only, `runs/` or `*.md` pushes | about 18 minutes, off the machine |
 | nightly | daily | slow, data and notebook tests | off the machine |
 

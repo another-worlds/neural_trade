@@ -1,0 +1,20 @@
+git rev-parse HEAD: 2024ab431d24d93f376fde4bef71756b1395b023
+Wed Dec 23 01:55:20     2026
+cmd: python runs/impl_logs/nt-387/nan_sources_probe.py --src src
+2026-12-23 01:55:29.639354: I tensorflow/stream_executor/cuda/cuda_diagnostics.cc:169] retrieving CUDA diagnostic information for host: WS028-STP
+2026-12-23 01:55:29.639537: I tensorflow/stream_executor/cuda/cuda_diagnostics.cc:176] hostname: WS028-STP
+To enable them in other operations, rebuild TensorFlow with the appropriate compiler flags.
+== nan_target, val: guards fired ['crps_loss', 'nll_h1', 'point_huber_raw', 't_perp_loss', 'vol_loss']
+   non-finite epoch means (0): []
+   NT-387 keys: crps_loss 2.7373, crps_h0 1.03151, crps_h1 0.856698, crps_h2 0.849087, soft_ece_loss 0.324136, soft_ece_h0 0.110485, soft_ece_h1 0.126645, soft_ece_h2 0.0870052
+== nan_target, train: guards fired ['crps_loss', 'nll_h1', 'point_huber_raw', 't_perp_loss', 'vac_overflow_loss', 'vol_loss']
+   non-finite epoch means (1): ['grad_global_norm']
+   NT-387 keys: crps_loss 2.65572, crps_h0 0.817433, crps_h1 1.00842, crps_h2 0.829867, soft_ece_loss 0.359406, soft_ece_h0 0.140977, soft_ece_h1 0.102341, soft_ece_h2 0.116089
+   nonfinite_grad_steps 1.0
+== nan_input, val: guards fired ['hd_loss', 'head_dir_h0', 'head_dir_h1', 'head_dir_h2', 'head_price_h0', 'head_price_h1', 'head_price_h2', 'head_var_h0', 'head_var_h1', 'head_var_h2']
+   non-finite epoch means (18): ['dir_brier_h0', 'dir_brier_h1', 'dir_brier_h2', 'dir_ece_h0', 'dir_ece_h1', 'dir_ece_h2', 'gauss_dir_brier_h0', 'gauss_dir_brier_h1', 'gauss_dir_brier_h2', 'gauss_dir_ece_h0', 'gauss_dir_ece_h1', 'gauss_dir_ece_h2', 'gauss_mean_dir_prob_h0', 'gauss_mean_dir_prob_h1', 'gauss_mean_dir_prob_h2', 'mean_dir_prob_h0', 'mean_dir_prob_h1', 'mean_dir_prob_h2']
+   NT-387 keys: crps_loss 3.77273, crps_h0 1.26377, crps_h1 1.26817, crps_h2 1.24079, soft_ece_loss 0.372026, soft_ece_h0 0.132003, soft_ece_h1 0.081709, soft_ece_h2 0.158314
+== nan_input, train: guards fired ['hd_loss', 'head_dir_h0', 'head_dir_h1', 'head_dir_h2', 'head_price_h0', 'head_price_h1', 'head_price_h2', 'head_var_h0', 'head_var_h1', 'head_var_h2', 'vac_overflow_loss']
+   non-finite epoch means (19): ['grad_global_norm', 'train_dir_brier_h0', 'train_dir_brier_h1', 'train_dir_brier_h2', 'train_dir_ece_h0', 'train_dir_ece_h1', 'train_dir_ece_h2', 'train_gauss_dir_brier_h0', 'train_gauss_dir_brier_h1', 'train_gauss_dir_brier_h2', 'train_gauss_dir_ece_h0', 'train_gauss_dir_ece_h1', 'train_gauss_dir_ece_h2', 'train_gauss_mean_dir_prob_h0', 'train_gauss_mean_dir_prob_h1', 'train_gauss_mean_dir_prob_h2', 'train_mean_dir_prob_h0', 'train_mean_dir_prob_h1', 'train_mean_dir_prob_h2']
+   NT-387 keys: crps_loss 3.79586, crps_h0 1.40413, crps_h1 1.10855, crps_h2 1.28317, soft_ece_loss 0.280301, soft_ece_h0 0.0885141, soft_ece_h1 0.0934691, soft_ece_h2 0.0983179
+   nonfinite_grad_steps 1.0

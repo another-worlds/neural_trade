@@ -691,7 +691,9 @@ def strategy_comparison_figure(results: Dict[str, object], bars=None, *, height:
                                  hoverinfo="skip"), 1, 1)
 
     # return bars, sorted by net return; one row for every no-trade strategy -----------------------
-    rows = [(n, 100 * results[n].summary.get("gross_pnl", 0.0) / init, 100 * results[n].summary["total_return"])
+    from neural_trade.strategy.backtest import before_costs_return       # the zero-cost book (NT-145)
+
+    rows = [(n, 100 * before_costs_return(results[n].summary, results[n].config), 100 * results[n].summary["total_return"])
             for n in traded]
     rows.sort(key=lambda r: r[2])
     if flat:

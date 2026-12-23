@@ -799,7 +799,8 @@ def _add_table(fig, st, config, served_known: bool, px: float):
     for h in list(st):
         m, mlo, mhi = st[h]["mean_ci"]
         pred = const(st[h]) if st[h]["flat_d"] else f"{np.mean(st[h]['d']):+,.1f}"
-        mean_cells.append((f"{pred} / {m:+,.1f} ± {(mhi - mlo) / 2:,.1f}", T.INK_2))
+        # one sample has no interval: n/a, never "± nan"
+        mean_cells.append((f"{pred} / {_f(m, '+,.1f')} ± {_f((mhi - mlo) / 2, ',.1f')}", T.INK_2))
     add(f"mean {L.quote()}: prediction / realised ± 95%", mean_cells)
     add(f"sd {L.quote()}: prediction / realised",
         [(f"{const(st[h]) if st[h]['flat_d'] else format(np.std(st[h]['d']), ',.1f')} / {np.std(st[h]['y']):,.1f}",

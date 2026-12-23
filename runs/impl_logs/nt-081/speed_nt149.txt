@@ -1,0 +1,7 @@
+HEAD (parent of the NT-149 speed commit): 3a33f6c6af3baac9183770137452b2cbb2efb2a1
+old = backtest.py at 3a33f6c6 (fixture commit), new = the NT-149 working tree; interleaved in one process, best of N; machine loaded (other agents and a GPU session)
+run_backtest, cost 0: n_bars 7236, trades 246, N 11 each; best old 23.15 ms, best new 13.27 ms, ratio 1.75x (medians 28.26 / 20.40 ms); identical True
+run_backtest, 13 bps: n_bars 7236, trades 246, N 11 each; best old 23.02 ms, best new 14.19 ms, ratio 1.62x (medians 27.24 / 19.97 ms); identical True
+backtest with baselines (100-seed null), cost 0: n_bars 7236, trades 246, N 11 each; best old 3016.36 ms, best new 4785.18 ms, ratio 0.63x (medians 5390.44 / 5414.50 ms); identical True
+bitwise recheck against tests/data/nt149_backtest_digests.json:
+116 cases, 0 differ []
