@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import dataclasses
 import inspect
+import numbers
 from dataclasses import dataclass
 from typing import Any, ClassVar, Dict, Optional, Tuple
 
@@ -68,8 +69,8 @@ class Strategy:
 class FittedOnCalibration:
     """Mixin: thresholds fitted on the CALIBRATION block's SignalFrame (``from_calibration``).
 
-    ``fitted_fields`` names the dataclass fields ``fit`` sets; values passed for them as params are
-    ignored (the fit overwrites them, as ``build_strategy`` drops calibrated_quantile's lines).
+    ``fitted_fields`` names the dataclass fields ``fit`` sets; a value passed for one is refused, naming
+    the key (NT-151: the fit would overwrite it, so a hand-set value could only be lost without a word).
     """
 
     fitted_fields: ClassVar[Tuple[str, ...]] = ()
@@ -80,13 +81,33 @@ class FittedOnCalibration:
             raise InvalidConfigurationError(
                 f"strategy {getattr(cls, 'name', cls.__name__)!r} is fitted on the calibration block's SignalFrame, "
                 f"got {type(calibration).__name__}")
-        for key in cls.fitted_fields:
-            params.pop(key, None)
+        refuse_fitted(cls, params)
         return cls(**params).fit(calibration)
 
     def fit(self, calibration: SignalFrame):
         """Set every threshold in ``fitted_fields`` from ``calibration`` (only). Returns self."""
         return self
+
+
+def fitted_params(cls) -> Tuple[str, ...]:
+    """The parameters a strategy class sets from the calibration block itself: its ``fitted_fields``, and the
+    three entry lines of ``calibrated_quantile`` (``derived_fields``). Empty for a strategy without
+    ``from_calibration``."""
+    if not hasattr(cls, "from_calibration"):
+        return ()
+    return tuple(dict.fromkeys((*getattr(cls, "derived_fields", ()), *getattr(cls, "fitted_fields", ()))))
+
+
+def refuse_fitted(cls, params) -> None:
+    """Raise ``InvalidConfigurationError`` naming every key of ``params`` that ``cls`` sets from the calibration
+    block (``fitted_params``): such a value would be overwritten by the fit (NT-151)."""
+    keys = [k for k in params if k in fitted_params(cls)]
+    if keys:
+        name = getattr(cls, "name", cls.__name__)
+        raise InvalidConfigurationError(
+            f"strategy {name!r} sets {keys} from the calibration block; they cannot be passed as parameters"
+            + (" (set entry_quantile instead)" if "entry_quantile" in {f.name for f in dataclasses.fields(cls)}
+               else ""))
 
 
 @dataclass
@@ -214,16 +235,26 @@ class EnhancedMultiHorizonStrategy(Strategy):
     incoherence_min_bars: int = 3
     max_hold: int = 30
     min_move_sigma: float = 0.5   # floor on the move that sizes the take-profits, in predicted h1 sigmas
+    # The entry tiers (NT-016; fields since NT-151, with the values the code had): "high" when the mean
+    # confidence and the strength are strictly above the high lines, "standard" when strictly above the
+    # standard lines, else "low"; each tier's threshold is base_entry_threshold minus / plus its offset.
+    high_tier_confidence: float = 0.7
+    high_tier_strength: float = 0.5
+    standard_tier_confidence: float = 0.5
+    standard_tier_strength: float = 0.35
+    high_tier_threshold_reduction: float = 0.05
+    low_tier_threshold_increase: float = 0.07
 
     def _tier(self, s, t) -> Tuple[str, float]:
         """The entry tier at bar t and its entry threshold on the weighted direction: "high" (a lower
-        threshold, base - 0.05), "standard" (base) or "low" (a higher one, base + 0.07). NT-016."""
+        threshold, base - ``high_tier_threshold_reduction``), "standard" (base) or "low" (a higher one,
+        base + ``low_tier_threshold_increase``). NT-016, NT-151."""
         conf, strength = s.avg_confidence[t], s.strength[t]
-        if conf > 0.7 and strength > 0.5:
-            return "high", self.base_entry_threshold - 0.05
-        if conf > 0.5 and strength > 0.35:
+        if conf > self.high_tier_confidence and strength > self.high_tier_strength:
+            return "high", self.base_entry_threshold - self.high_tier_threshold_reduction
+        if conf > self.standard_tier_confidence and strength > self.standard_tier_strength:
             return "standard", self.base_entry_threshold
-        return "low", self.base_entry_threshold + 0.07
+        return "low", self.base_entry_threshold + self.low_tier_threshold_increase
 
     def _threshold(self, s, t):
         return self._tier(s, t)[1]
@@ -338,6 +369,8 @@ class QuantileSignalStrategy(Strategy):
     """
 
     name: ClassVar[str] = "calibrated_quantile"
+    # set by ``from_calibration`` from the calibration block; refused as parameters (NT-151)
+    derived_fields: ClassVar[Tuple[str, ...]] = ("long_above", "short_below", "median")
     long_above: float = 0.55
     short_below: float = 0.45
     median: float = 0.5
@@ -347,10 +380,20 @@ class QuantileSignalStrategy(Strategy):
     size: float = 1.0
     max_hold: int = 15
 
+    def __post_init__(self):
+        # NT-079: a quantile outside (0.5, 1) puts the long line at or below the short line (or asks for a
+        # quantile that does not exist); refused here, so a study's grid is checked at load without a cal block
+        q = self.entry_quantile
+        if isinstance(q, bool) or not isinstance(q, numbers.Real) or not 0.5 < float(q) < 1.0:
+            raise InvalidConfigurationError(f"strategy 'calibrated_quantile': entry_quantile must be a number in "
+                                            f"(0.5, 1), got {q!r}")
+
     @classmethod
     def from_calibration(cls, calibration, entry_quantile: float = 0.9, **kwargs) -> "QuantileSignalStrategy":
         """``calibration``: the calibration block's SignalFrame, or a stored quantile table
         ``{quantile: weighted-direction value}`` (ArtifactBundle meta "weighted_direction_quantiles")."""
+        refuse_fitted(cls, kwargs)
+        cls(entry_quantile=entry_quantile)          # the range check before any quantile is read
         if isinstance(calibration, SignalFrame):
             w = np.asarray(calibration.weighted_direction, dtype=float)
             q = lambda x: float(np.quantile(w, x))  # noqa: E731

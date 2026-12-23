@@ -771,7 +771,16 @@ def trading_dashboard_figure(result, bars=None, signals=None, strategy=None, *, 
     # at a cost the zero-cost book sizes its positions on its own equity, so its result is not net + costs (NT-145)
     own_sizes = (" (the same decisions at zero cost, sized on their own equity: not net + costs)"
                  if zero_cost_book and result.config.slip_rate + result.config.fee_rate > 0 else "")
-    groups = [[f"{scope}: {_count(len(entered), 'trade')}{'' if whole else ' entered'}",
+    # an exposure strategy has rebalances, not trades: its count is the fills in the view (NT-468; it read
+    # "0 trades entered" while it held a position)
+    exposure_mode = getattr(result, "mode", "discrete") == "exposure"
+    if exposure_mode:
+        fills = sum(lo <= d.get("fill_bar", -1) < hi for d in (result.decisions or []))
+        held = float(np.mean(np.abs(np.asarray(result.position, float)[lo:hi]) > 1e-12)) if hi > lo else 0.0
+        count_text = f"{_count(fills, 'rebalance')}, in a position {100 * held:.0f}% of bars"
+    else:
+        count_text = f"{_count(len(entered), 'trade')}{'' if whole else ' entered'}"
+    groups = [[f"{scope}: {count_text}",
                f"net {_pct(net_ret)} ({_usd(E[hi] - e0, signed=True)})",
                f"before costs {_pct(pre_ret)}" + (own_sizes if whole else ""),
                f"costs {_usd(costs)}"] + ([f"buy & hold {_pct(bh_ret)} (no costs)"] if has_bars else [])
@@ -780,7 +789,8 @@ def trading_dashboard_figure(result, bars=None, signals=None, strategy=None, *, 
                                    + (f" and the zero-cost book's {_usd(G[lo])}" if G[lo] != e0 else "")])]
     if not whole:
         s = result.summary
-        groups.append([f"whole {block} block: {_count(int(s['n_trades']), 'trade')}", f"net {_pct(s['total_return'])}",
+        groups.append([f"whole {block} block: {_count(int(s['n_trades']), 'rebalance' if exposure_mode else 'trade')}",
+                       f"net {_pct(s['total_return'])}",
                        f"before costs {_pct(s.get('gross_return', s.get('gross_pnl', 0) / init))}{own_sizes}",
                        f"costs {_usd(s.get('costs_paid', 0))}",
                        f"max DD {100 * max(0.0, float(s['max_drawdown'])):.2f}%"])

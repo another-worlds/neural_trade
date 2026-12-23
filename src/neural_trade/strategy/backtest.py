@@ -34,7 +34,9 @@ Same timing, same cost fields, no stops. Its random baseline is a circular-shift
 from __future__ import annotations
 
 import dataclasses
+import logging
 import math
+import numbers
 from dataclasses import asdict, dataclass, field
 from typing import Any, Callable, ClassVar, Dict, List, Mapping, Optional, Sequence
 
@@ -47,8 +49,11 @@ from neural_trade.strategy.signals import SignalFrame
 from neural_trade.strategy.strategies import ExposureStrategy, RandomSignal, Strategies, Strategy
 from neural_trade.strategy.trades import Order, Trade
 
+logger = logging.getLogger(__name__)
 
-DEFAULT_MAX_HOLD = 30       # bars an order without its own max_hold is held when no cap is set (before NT-146: the config's)
+
+DEFAULT_MAX_HOLD = 30       # bars an order without its own max_hold is held (a shorter cap shortens it, NT-468;
+                            # before NT-146: the config's max_hold)
 
 
 @dataclass
@@ -61,7 +66,7 @@ class BacktestConfig:
     same_bar_tiebreak: str = "sl_first"  # or "tp_first"
     # A cap on every order's holding time in bars (NT-146): None (the default) leaves each strategy its own
     # ``Order.max_hold``; a number caps it, min(order, cap). An order without a holding time is held
-    # ``DEFAULT_MAX_HOLD`` bars, or the cap when that is set.
+    # ``DEFAULT_MAX_HOLD`` bars, or the cap when that is shorter (NT-468). A cap must be a whole number >= 1.
     max_hold: Optional[int] = None
     mark_to_market_at_end: bool = True
     initial_equity: float = 10_000.0
@@ -76,17 +81,18 @@ class BacktestConfig:
         if self.same_bar_tiebreak not in ("sl_first", "tp_first"):
             raise ValueError(f"same_bar_tiebreak must be 'sl_first' or 'tp_first', got {self.same_bar_tiebreak!r}")
         if self.max_hold is not None:
-            if isinstance(self.max_hold, bool) or int(self.max_hold) != self.max_hold or self.max_hold < 1:
-                raise ValueError(f"max_hold must be None (no cap) or a whole number of bars >= 1, got {self.max_hold!r}")
-            self.max_hold = int(self.max_hold)
+            m = self.max_hold
+            if (isinstance(m, (bool, np.bool_)) or not isinstance(m, numbers.Real) or not math.isfinite(m)
+                    or int(m) != m or m < 1):
+                raise ValueError(f"max_hold must be None (no cap) or a whole number of bars >= 1, got {m!r}")
+            self.max_hold = int(m)
 
     def holding_bars(self, order_max_hold: Optional[int]) -> int:
         """The bars an order is held at most: the order's own ``max_hold`` (``DEFAULT_MAX_HOLD`` when it has
-        none), capped by ``max_hold`` when that is set."""
-        own = int(order_max_hold) if order_max_hold is not None else None
-        if self.max_hold is None:
-            return own if own is not None else DEFAULT_MAX_HOLD
-        return self.max_hold if own is None else min(own, self.max_hold)
+        none), capped by ``max_hold`` when that is set. A cap only shortens: an order without its own holding
+        time keeps ``DEFAULT_MAX_HOLD`` under a longer cap (NT-468)."""
+        own = int(order_max_hold) if order_max_hold is not None else DEFAULT_MAX_HOLD
+        return own if self.max_hold is None else min(own, self.max_hold)
 
     @classmethod
     def from_record(cls, record: Dict[str, Any]) -> "BacktestConfig":
@@ -671,9 +677,17 @@ def before_costs_return(summary: Mapping[str, Any], config: BacktestConfig) -> f
     """The before-costs return every view and null shows for one run (NT-145): the summary's ``gross_return``, which for
     a discrete strategy is the book of the same decisions at zero cost and for an exposure strategy its rebalances
     with the costs added back. At zero cost both books are the net book, and this returns the trades' P&L over the
-    initial equity, the number the views showed before NT-145, to the bit."""
-    if config.slip_rate + config.fee_rate == 0.0 or "gross_return" not in summary:
+    initial equity, the number the views showed before NT-145, to the bit. At a cost, a summary without
+    ``gross_return`` (stored before NT-145) gives NaN, with a warning that says why (NT-468)."""
+    if config.slip_rate + config.fee_rate == 0.0:
         return summary.get("gross_pnl", 0.0) / float(config.initial_equity)
+    if "gross_return" not in summary:
+        # a summary stored before NT-145 at a cost: its only gross measure is the net-sized trades' P&L, another
+        # number than the zero-cost book every other view shows, so none is given (NT-468)
+        logger.warning("before-costs return not available: the summary at %.4g bps per side has no gross_return "
+                       "(stored before NT-145); its gross_pnl is on the net-sized positions, not the zero-cost book",
+                       1e4 * (config.slip_rate + config.fee_rate))
+        return float("nan")
     return float(summary["gross_return"])
 
 

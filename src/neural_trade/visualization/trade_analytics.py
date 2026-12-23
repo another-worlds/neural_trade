@@ -231,17 +231,28 @@ def _no_trades_figure(result):
     import plotly.graph_objects as go
 
     orders = len(result.decisions or [])
-    why = (f"{result.strategy} placed {orders} order{'s' if orders != 1 else ''} but none became a trade"
-           if orders else f"{result.strategy} placed no orders")
+    if getattr(result, "mode", "discrete") == "exposure":
+        # an exposure strategy holds a target exposure and rebalances; it has no round trips (NT-468: it was
+        # reported as "0 trades" while it held a position)
+        held = float(result.summary.get("exposure", 0.0))
+        title = f"{result.strategy}: {orders} rebalance{'s' if orders != 1 else ''}, in a position {held:.0%} of bars"
+        text = (f"{result.strategy} is an exposure strategy: it rebalanced {orders} time{'s' if orders != 1 else ''} "
+                f"and held a position on {held:.1%} of the bars, with no round trips to analyse per trade.<br>"
+                f"<span style='color:{T.MUTED};font-size:12px'>Its exposure path and rebalances are in the "
+                f"trading dashboard (BacktestExplorer.dashboard()).</span>")
+    else:
+        why = (f"{result.strategy} placed {orders} order{'s' if orders != 1 else ''} but none became a trade"
+               if orders else f"{result.strategy} placed no orders")
+        title = f"{result.strategy}: 0 trades"
+        text = (f"{why} on this block, so there is nothing to analyse per trade.<br>"
+                f"<span style='color:{T.MUTED};font-size:12px'>Compare its entry thresholds with the "
+                f"signal ranges: BacktestExplorer.signal_summary().</span>")
     fig = go.Figure()
     fig.add_annotation(x=0.5, y=0.5, xref="paper", yref="paper", showarrow=False, align="center",
-                       font=dict(color=T.INK_2, size=13),
-                       text=f"{why} on this block, so there is nothing to analyse per trade.<br>"
-                            f"<span style='color:{T.MUTED};font-size:12px'>Compare its entry thresholds with the "
-                            f"signal ranges: BacktestExplorer.signal_summary().</span>")
+                       font=dict(color=T.INK_2, size=13), text=text)
     fig.update_xaxes(visible=False)
     fig.update_yaxes(visible=False)
-    T.apply(fig, title=f"{result.strategy}: 0 trades", height=200, legend_top=False)
+    T.apply(fig, title=title, height=200, legend_top=False)
     fig.update_layout(plot_bgcolor=T.PAPER, margin=dict(t=56, b=8, l=24, r=24), showlegend=False)
     return fig
 
@@ -610,24 +621,36 @@ def trade_analytics_figure(result, bars=None, *, signals=None, horizon_steps: Op
 
 
 # ------------------------------------------------------------------ several strategies
-def _mean_size(result) -> float:
-    sizes = [float(d.get("size", 1.0)) for d in (result.decisions or [])]
-    return float(np.mean(sizes)) if sizes else 1.0
+def _is_baseline(result) -> bool:
+    """True for a baseline's own result (buy-and-hold, always-flat, one random draw): a random null matched to it
+    is not a test of anything (buy-and-hold's trade rate is 1, so it "beats 100% of random"; NT-057)."""
+    from neural_trade.strategy import Strategies
+
+    name = getattr(result, "strategy", None)
+    return bool(name) and Strategies.has(name) and name in Strategies.filter_by_tag("baseline")
 
 
 def _usable_null(result, null) -> Optional[dict]:
-    """The matched random null for ``result``, or None when it is absent or not size-matched."""
-    if not null or not null.get("n_seeds") or "random_mean_total_return" not in null:
+    """The matched random null for ``result``, or None when it is absent, not size-matched, or the result is a
+    baseline's (``_is_baseline``). A null without ``size_frac`` (written before the size match) is kept only for a
+    strategy that trades at full size: the mean opened size of ``backtest._mean_fill_size``, the null's own
+    definition (NT-057)."""
+    from neural_trade.strategy.backtest import _mean_fill_size
+
+    if not null or not null.get("n_seeds") or "random_mean_total_return" not in null or _is_baseline(result):
         return None
     size = null.get("size_frac")
-    if size is None and abs(_mean_size(result) - 1.0) > 0.01:
+    if size is None and abs(_mean_fill_size(result) - 1.0) > 0.01:
         return None                      # random entries at full size vs a strategy that sizes down
     return null
 
 
 def _default_label(name: str, result) -> str:
     """A display name. A ``random_signal`` run is ONE random draw at its own knobs, not the matched
-    null: say so, with its trade rate and hold read back from the result."""
+    null: say so, with its trade rate, hold and position size read back from the result (the size as the
+    null defines it, ``backtest._mean_fill_size``; NT-057)."""
+    from neural_trade.strategy.backtest import _mean_fill_size
+
     if name != "random_signal":
         return name
     s = result.summary
@@ -637,7 +660,7 @@ def _default_label(name: str, result) -> str:
     n_bars = max(1, len(result.equity) - 1)
     flat_bars = max(1, n_bars - int(s.get("exposure", 0.0) * n_bars))
     return (f"random_signal (one draw: {100 * n_tr / flat_bars:.0f}%/flat bar, {s.get('avg_hold_bars', 0):.0f}-bar "
-            f"hold; not matched)")
+            f"hold, size {_mean_fill_size(result):.2f}; not matched)")
 
 
 def _strategy_styles(traded):
