@@ -69,7 +69,7 @@ This corrects `beyond_rsi_s1`, which said that the formula with the state of the
 
 ## What follows
 
-- **For the direction part of the network (NT-520):** the candidate is this formula, trained on all minutes with weights that halve every 90 to 365 days, trained again every ten days. It takes seconds on a CPU. RSI 30 is the simple fallback. The network then keeps the skill of its start (tonight training added +0.0001), or loses it if
+- **For the direction part of the network (NT-520):** the candidate is this formula, trained on all minutes with weights that halve every 90 to 365 days, trained again every ten days. It takes seconds on a CPU. RSI 30 is the simple fallback. Its call turns over with the market, so it cannot find a product of two RSIs; real prices hold none (`even_s1`). The network then keeps the skill of its start (tonight training added +0.0001), or loses it if
   training disturbs it; that has not been tried.
 - **For the length of the training block (NT-417, NT-452):** this holds for a linear direction formula: more than thirty days, best a fading memory. Nothing here is measured for the network's own block, neither for its direction nor for the size of the move. A direction part with its own history needs no longer blocks for the rest.
 - **For `beyond_rsi_s1`:** its sentence "it needs years" was an effect of one penalty for all lengths and of models up to a year old. Corrected there.
