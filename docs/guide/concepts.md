@@ -88,7 +88,8 @@ a cost states it. Two things follow:
 
 The data is split in time into four purged blocks: **train, validation, calibration and out-of-sample
 (test)**, with a gap between them so no bar is both a training label and an evaluation input (D-005,
-D-034; the gap is 80 bars on the reference setup). Early stopping uses the validation block; the
+D-034; the gap is W + max(H) bars, W being the bars before a sequence its inputs read: the window or the longest
+`EXTENDED_TREND_PERIODS` lag plus one, so 60 + 20 = 80 bars on the reference setup). Early stopping uses the validation block; the
 temperature, the conformal scale and beta use the calibration block. A **fold** is one placement of the
 four blocks on the series. `FOLD_INDEX` picks the fold: -1 is the newest, -2 the one before it, and so
 on (`N_FOLDS` of them).

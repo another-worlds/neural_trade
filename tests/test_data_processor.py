@@ -84,3 +84,30 @@ def test_prepare_datasets_scaler_on_train_only_and_window_relative_input(tf, tin
     # level invariance: the same window shifted by a constant normalises identically
     shifted = ((raw_train + 5_000.0) - (lc_tr[:, None] + 5_000.0)) / dp.input_scale
     np.testing.assert_allclose(shifted, Xc_tr, atol=1e-3)
+
+
+def test_extended_trend_features_are_the_past_dollar_delta_to_the_decision_bar():
+    """NT-130 (3): extended[k] = close[i - 1] - close[i - 1 - p_k] for the sequence anchored at i, in dollars, positive
+    when the price rose over the lag; a lag reaching before the data gives 0.0. Numpy only."""
+    from types import SimpleNamespace
+
+    from neural_trade.data.windowing import compute_extended_trend_features, make_sequences_with_extended_trends
+
+    close = (1_000.0 + 3.0 * np.arange(400.0) + 0.01 * np.arange(400.0) ** 2).astype(np.float32)   # rising
+    periods = [10, 15, 120]
+    cfg = SimpleNamespace(EXTENDED_TREND_PERIODS=periods, HORIZON_STEPS=HORIZONS, WINDOW_STEP=1)
+    X, y, lc, ext = make_sequences_with_extended_trends(cfg, close, LOOKBACK)
+    start = max(LOOKBACK, max(periods) + 1)                  # the first anchor reads the 120-bar lag inside the data
+    assert X.shape[0] == len(close) - (max(HORIZONS) - 1) - start
+    for j in (0, 7, X.shape[0] - 1):
+        i = start + j
+        want = [float(close[i - 1]) - float(close[i - 1 - p]) for p in periods]
+        np.testing.assert_allclose(ext[j], want, rtol=0, atol=1e-3)
+        assert lc[j] == close[i - 1]
+        assert np.all(ext[j] > 0)                               # the price rose over every lag
+    np.testing.assert_allclose(ext[0, 2], float(close[start - 1]) - float(close[0]), atol=1e-3)
+    falling = close[::-1].copy()
+    assert np.all(compute_extended_trend_features(falling, 200, periods) < 0)
+    # a lag before the first bar is 0.0, a zero period too
+    np.testing.assert_array_equal(compute_extended_trend_features(close, 50, [10, 51, 0]),
+                                  np.array([float(close[50]) - float(close[40]), 0.0, 0.0], dtype=np.float32))
