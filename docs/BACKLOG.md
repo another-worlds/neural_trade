@@ -543,6 +543,8 @@ changes).
 | [NT-456](#nt-456) | P2 | bug | implementer | todo | The loss-weight calibration takes 20 to 30 GB of memory for a minute on the Binance timed layout |
 | [NT-457](#nt-457) | P2 | research | implementer-maths then experimenter-maths | todo | Heavy tails: serve the size of the move as a t distribution with one scale per horizon |
 | [NT-458](#nt-458) | P3 | feature | implementer-maths | todo | The rank among random trades: a score that tests honestly, and the line of the board's guard-rail |
+| [NT-514](#nt-514) | P2 | research | experimenter-maths | todo | Seed ensembles on fresh folds: the pre-registered part of NT-315 |
+| [NT-515](#nt-515) | P2 | research | experimenter-maths | todo | The unsigned head against the HAR logistic: the study that decides whether it stays |
 
 ## Items
 
@@ -11494,3 +11496,39 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
   Strategies that scale with volatility are ranked by their mean return (`timing_null_s1`), and the board says which
   score it used.
 - **source:** the same journal
+
+### NT-514
+
+**Seed ensembles on fresh folds: the pre-registered part of NT-315**
+
+- **status:** todo (2026-12-23, filed by the lead: the open half of NT-315's acceptance).
+- **priority / type / role:** P2 / research / experimenter-maths; QA: `qa-deep`
+- **area:** runs/experiments/ (a hypothesis in the SPEC of the next stage 3, no cells of its own)
+- **depends on:** NT-315, question B
+- **why:** on capacity_v1's folds the logit mean of three seeds gains +0.0161 of h1 AUC over the mean single seed
+  (acc_recheck_v1 part S; recomputed by the engine and by QA). A verdict has already used those folds, so this is a
+  lead. The engine scores an ensemble from the stored predictions of its members, so any stage 3 with three seeds per
+  fold (D-070) can test it without another training.
+- **acceptance:** (1) The next stage-3 SPEC registers the ensemble of its three seeds against their mean score as a
+  hypothesis of its own, with its minimum effect, and counts it in the Holm correction. (2) The REPORT gives the
+  verdict, D-090's break-even correlation and the cost: three trainings and three forward passes. (3) Serving an
+  ensemble by default is a later decision.
+- **source:** NT-315's acceptance ("a pre-registered study on fresh folds")
+
+### NT-515
+
+**The unsigned head against the HAR logistic: the study that decides whether it stays**
+
+- **status:** todo (2026-12-23, filed by the lead: criterion (3) of NT-320).
+- **priority / type / role:** P2 / research / experimenter-maths; QA: `qa-deep`
+- **area:** runs/experiments/ (a SPEC, its cells, a REPORT)
+- **depends on:** NT-320, NT-480; question B for the confirmation
+- **why:** the head for barrier hits and big moves is built, off by default (`UNSIGNED_TARGETS`), and starts at a
+  logistic on seven HAR features. Whether the network adds anything to that logistic is not known. The variance head
+  adds almost nothing to HAR (`har_anchor_s1/encompass.json`), so the expected answer is no.
+- **acceptance:** (1) Stage 2: one seed on at least five dev folds, the pass rule written before the runs, each event
+  and horizon compared with the head's own recorded baseline and never with `har_lr`. (2) The SPEC says that
+  `val_loss` contains the head's term, so the head also moves the served epoch, the early stop and the LR schedule,
+  and how the arms are kept comparable. (3) A stage 3 under D-046, D-070, D-082 and D-090 only for an event that
+  passes. (4) If nothing passes, the item closes with that result and the head stays off.
+- **source:** NT-320, criterion (3); `qa-deep` on NT-320 (the condition for the SPEC)
