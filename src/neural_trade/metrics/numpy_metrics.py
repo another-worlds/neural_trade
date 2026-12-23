@@ -7,6 +7,7 @@ It provides stable alternatives to vanilla MAPE when targets can be near zero
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import Optional, Tuple
 
@@ -301,6 +302,26 @@ def coverage(y_true, y_pred, *, mask=None) -> float:
     if mask is not None:
         inside = inside[np.asarray(mask).reshape(-1).astype(bool)[:n]]
     return float(np.mean(inside)) if len(inside) else float("nan")
+
+
+# =============================================================================== Gaussian scoring rules
+# Per-sample scores of a Gaussian forecast N(mu, sigma^2) at y (sigma in the units of y). They live here, below the
+# evaluation report that scores with them, so that the calibration layer fits with the same function (NT-438: the
+# variance calibration and the HAR reference minimise this CRPS); ``evaluation.report`` re-exports both.
+
+def gaussian_crps(y, mu, sigma):
+    """Closed-form CRPS of N(mu, sigma^2) at y (same units as y)."""
+    from scipy.special import ndtr
+
+    s = np.maximum(sigma, 1e-12)
+    z = (y - mu) / s
+    return s * (z * (2 * ndtr(z) - 1) + 2 * np.exp(-0.5 * z ** 2) / math.sqrt(2 * math.pi) - 1 / math.sqrt(math.pi))
+
+
+def gaussian_nll(y, mu, sigma):
+    """Per-sample negative log-likelihood of N(mu, sigma^2) at y (sigma in the units of y)."""
+    s = np.maximum(sigma, 1e-12)
+    return 0.5 * np.log(2 * math.pi * s ** 2) + (y - mu) ** 2 / (2 * s ** 2)
 
 
 REGRESSION_METRICS = ("mse", "rmse", "mae", "explained_variance", "corr", "r2", "safe_mape", "smape", "wape")

@@ -815,6 +815,56 @@ value is in the model input's price units: target-scaler units, or the window's 
   the textbook lines alike. When it cannot find the scale, it draws the ratios without the floor and says so in the
   subtitle.
 
+### The served variance: `VARIANCE_CALIBRATION` and `CONFORMAL_SCALE: har` (NT-438, NT-319)
+
+An A/B arm sets `VARIANCE_CALIBRATION: scale` or `har` (default `none`: the variance head, unchanged, the golden run
+bit for bit), or `CONFORMAL_SCALE: har` (default `realized_vol`, unchanged). Both are fitted by the calibration
+pipeline on the calibration block only.
+
+- **`scale`.** One k per horizon multiplies the head's sigma. k minimises the mean Gaussian CRPS around the served
+  delta: that is the CRPS the evaluation report scores the network's variance by. har_anchor_s1's `encompass.py` takes
+  its `net_k` at mean 0 instead. The served delta is small (beta 0 to 0.40 on the stored cells), so the two gains
+  differ by at most 0.0001.
+- **`har`.** The served variance is the report's `har` baseline. There is one implementation, `calibration/har.py`: it
+  serves the report's `har` row, the served variance and the `har` interval scale.
+  - The forecast: an OLS of the log future realised variance on four log realised variances (15, 60, 240 and
+    1,440 bars) and 23 hour dummies, then k by CRPS at mean 0.
+  - It reads the 1,440 bars before each decision bar and the bar's hour from the frame's `timestamp` or `Date`
+    column. A window carries neither.
+- **Refused by name** (`calibration.har.HarError`, no fallback):
+  - a decision bar with fewer than 1,440 bars before it;
+  - a calibration block whose decision bars span fewer than 2,880 bars. This is the tactical branch's two-day rule,
+    which applies to the block the regression is fitted on. A timed layout's default `CAL_MINUTES` of 2 days spans
+    2,879 bars and is refused;
+  - a calibration block that misses an hour of the day, or whose design is rank-deficient;
+  - a frame without a timestamp column;
+  - `Predictor.predict` without `har_context=calibration.har.har_context(df, decision_bars)`, and
+    `Predictor.predict_last` on a bare close series.
+- **Predictor's frame paths** (`predict_frame`, `predict_windows_frame`, the CLI). They serve only the windows with
+  1,440 bars of history, log how many they dropped, and refuse a frame where none is left.
+  `Predictor.needs_history` says whether a bundle needs this.
+- **Every reader takes the served variance:** the report, the stored predictions, the strategies, the `sigma`
+  interval scale, the bundle's `var_scale` and `Predictor`.
+  - Stored predictions keep the head's own variance as `variance_raw__h<i>` beside `variance_calibration`.
+  - `calibration/pipeline_meta.json` records the mode, k and the HAR's coefficients. A bundle saved before NT-438
+    loads as `none`.
+- **A sigma scaled by CRPS is not a standard deviation.** The moves are heavy-tailed, so the Gaussian that is best by
+  CRPS is narrower than they are: on the Binance calibration days the head's own sigma is right as a standard
+  deviation at 15 minutes (the moves divided by it have a root mean square of 1.01), the CRPS-best scale is 0.84 of
+  it (0.86 for a t with 4.5 degrees of freedom), and the central 99% Gaussian interval of the scaled sigma held 96.2%
+  of the moves; so a `scale` sigma, about 15% below the standard deviation, must not be read as one for position
+  sizes, stops or the probability of a large move (`har`'s k is fitted by CRPS too, not measured; `nt-hyp-night`
+  `runs/experiments/shape_s1/REPORT.md`, a stage-1 CPU screen not yet reviewed).
+- **Measured on stored cells, exploratory** (`runs/impl_logs/nt-438/check_stored_cells.txt`). These are the `hygiene`
+  cells of funnel_night_v1, scored on their out-of-sample blocks. Choices have already used these folds.
+  - Mean h1 CRPSS against the network as served, set A (9 folds): `scale` +0.0076 [-0.0001, +0.0153], `har` +0.0169
+    [+0.0084, +0.0255].
+  - The same on set B' (5 folds x 3 seeds): `scale` +0.0089 [+0.0043, +0.0136], `har` +0.0136 [+0.0082, +0.0190].
+  - The h1 interval coverage at 0.90: `har` 0.901 and 0.904, against `realized_vol` 0.901 and 0.898, with intervals
+    about 4% narrower. The HAR scale is fitted on the same block as the conformal quantile, so split conformal's
+    guarantee holds only approximately.
+- **Adopting either one** needs a pre-registered study on folds that no choice used (D-025, D-070, D-090).
+
 ### Epoch selection on proper scores (NT-103, D-053)
 
 An A/B arm sets `EPOCH_SELECT_METRIC: proper_scores` (default `val_loss`: D-011's rule, today's code path, the golden

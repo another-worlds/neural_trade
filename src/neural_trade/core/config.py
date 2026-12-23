@@ -545,8 +545,21 @@ class Config:
                                "serve beta x price-head delta, beta = clip(E[yd]/E[d^2], 0, 1) on the calibration block",
                                unit="flag")
     CONFORMAL_SCALE: str = _f("realized_vol", "calibration",
-                              "conformal interval scale: 'realized_vol' (window), 'sigma' (variance head) or 'none'",
-                              unit="name", choices=("realized_vol", "sigma", "none"))
+                              "conformal interval scale: 'realized_vol' (window), 'sigma' (the served variance), "
+                              "'har' (the HAR reference of calibration/har.py, fitted on the calibration block; "
+                              "reads 1440 bars before each decision bar and its hour, refused on a shorter history; "
+                              "NT-319) or 'none'",
+                              unit="name", choices=("realized_vol", "sigma", "none", "har"))
+    VARIANCE_CALIBRATION: str = _f("none", "calibration",
+                                   "the served variance (NT-438), fitted on the calibration block only: 'none' "
+                                   "serves the variance head; 'scale' multiplies the head's sigma by one k per "
+                                   "horizon minimising the CRPS around the served delta; 'har' serves the HAR "
+                                   "reference the report scores as 'har' (calibration/har.py; reads 1440 bars "
+                                   "before each decision bar and its hour, refused on a shorter history or a "
+                                   "calibration block spanning under 2880 bars). The report, the stored "
+                                   "predictions, the strategies, the 'sigma' interval scale, the bundle and "
+                                   "Predictor all read the served variance",
+                                   unit="name", choices=("none", "scale", "har"))
 
     # ------------------------------------------------------------------ loss weights
     LAMBDA_LOCAL_TREND: float = _f(1.0, "loss_weights", "retired term (always 0 in the objective)", unit="weight",
@@ -1279,8 +1292,10 @@ class Config:
             bad(f"NLL_STUDENT_DOF must be > 2 (so the Student-t variance exists), got {self.NLL_STUDENT_DOF}")
         if int(self.TRAIN_METRICS_EVERY) < 1:
             bad("TRAIN_METRICS_EVERY must be >= 1")
-        if self.CONFORMAL_SCALE not in ("none", "sigma", "realized_vol"):
-            bad(f"CONFORMAL_SCALE must be 'none', 'sigma' or 'realized_vol', got {self.CONFORMAL_SCALE!r}")
+        if self.CONFORMAL_SCALE not in ("none", "sigma", "realized_vol", "har"):
+            bad(f"CONFORMAL_SCALE must be 'none', 'sigma', 'realized_vol' or 'har', got {self.CONFORMAL_SCALE!r}")
+        if self.VARIANCE_CALIBRATION not in ("none", "scale", "har"):
+            bad(f"VARIANCE_CALIBRATION must be 'none', 'scale' or 'har', got {self.VARIANCE_CALIBRATION!r}")
         if self.PNL_GAMMA <= 0:
             bad("PNL_GAMMA must be > 0")
         if self.PNL_COST_BPS < 0:

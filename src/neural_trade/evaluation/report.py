@@ -85,6 +85,8 @@ from neural_trade.evaluation.frame import HORIZONS, PredictionFrame  # noqa: F40
 from neural_trade.evaluation import unsigned as _unsigned
 from neural_trade.metrics import numpy_metrics as npm
 from neural_trade.metrics.direction_labels import direction_labels_np, gaussian_up_prob_given_move_np
+# the Gaussian scores live in the metrics layer so the calibration fits with the same function (NT-438); re-exported
+from neural_trade.metrics.numpy_metrics import gaussian_crps, gaussian_nll  # noqa: F401
 from neural_trade.metrics.statistics import BLOCK, BLOCK_PER_HORIZON, BOOT_N, DM_CHUNKS, DM_MIN_CHUNK, Z95, auc_score
 from neural_trade.metrics.statistics import block_bootstrap_counts, bootstrap_block, dm_z
 from neural_trade.metrics.statistics import DM_LAG_PER_STEP, long_run_variance  # noqa: F401  (re-exported: callers used them here)
@@ -190,19 +192,6 @@ def delta_block(y, delta) -> Dict[str, float]:
             "corr_spearman": _spearman(y, delta),
             "mean_pred": float(np.mean(delta)), "mean_true": float(np.mean(y)),
             "share_pred_up": float(np.mean(delta > 0)), "share_true_up": float(np.mean(y > 0))}
-
-
-def gaussian_crps(y, mu, sigma):
-    """Closed-form CRPS of N(mu, sigma^2) at y (same units as y)."""
-    s = np.maximum(sigma, 1e-12)
-    z = (y - mu) / s
-    return s * (z * (2 * ndtr(z) - 1) + 2 * np.exp(-0.5 * z ** 2) / math.sqrt(2 * math.pi) - 1 / math.sqrt(math.pi))
-
-
-def gaussian_nll(y, mu, sigma):
-    """Per-sample negative log-likelihood of N(mu, sigma^2) at y (sigma in the units of y)."""
-    s = np.maximum(sigma, 1e-12)
-    return 0.5 * np.log(2 * math.pi * s ** 2) + (y - mu) ** 2 / (2 * s ** 2)
 
 
 def variance_block(y, mu, sigma, interval=None) -> Dict[str, float]:

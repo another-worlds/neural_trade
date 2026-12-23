@@ -341,8 +341,12 @@ class EnsemblePredictor:
         sigma = {h: np.sqrt(preds["variance"][h]) * self.pred_scale for h in keys}
         gauss = {h: gaussian_up_prob_given_move_np(preds["delta"][h], preds["variance"][h], lc,
                                                    self.config.DIR_DEADBAND_BPS, self.pred_scale) for h in keys}
-        return PredictionBatch(preds["delta"], preds["direction_prob"], prob_cal, sigma, preds["variance"], gauss,
-                               intervals, lc, tuple(self.config.HORIZON_STEPS), raw_delta, signal)
+        # by keyword: PredictionBatch is kw_only (NT-438), so an appended field can never land under another's name
+        return PredictionBatch(delta=preds["delta"], direction_prob=preds["direction_prob"],
+                               direction_prob_calibrated=prob_cal, sigma=sigma, variance_scaled=preds["variance"],
+                               gauss_up_prob=gauss, interval=intervals, last_close=lc,
+                               horizon_steps=tuple(self.config.HORIZON_STEPS), delta_raw=raw_delta,
+                               direction_signal=signal)
 
 
 __all__ = ["BUNDLE_FILE", "EnsembleBundle", "EnsembleError", "EnsemblePredictor", "MEMBER_FREE_FIELDS", "MIN_MEMBERS",

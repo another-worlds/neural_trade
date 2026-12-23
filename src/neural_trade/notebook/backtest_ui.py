@@ -226,10 +226,18 @@ def load_run_blocks(run_dir, csv_path: Optional[str] = None) -> Dict[str, Any]:
     out = {"run_dir": run_dir, "predictor": predictor, "config": cfg, "blocks": blocks}
     for name in ("test", "cal"):
         b = blocks[name]
+        # NT-438: a bundle serving the HAR reference reads each decision bar's history and hour from the bar frame
+        har_ctx = None
+        if getattr(predictor, "needs_history", False):
+            from neural_trade.calibration.har import har_context
+
+            har_ctx = har_context(blocks["df"], b["anchor_bar"])
+            out.setdefault("har_context", {})[name] = har_ctx
         for served in (True, False):
             # b["X_model"] is the model-input window (OHLCV, NT-047); b["X"] stays the raw
             # close windows every other consumer reads
-            batch = predictor.predict(b.get("X_model", b["X"]), b["last_close"], calibrated=served)
+            batch = predictor.predict(b.get("X_model", b["X"]), b["last_close"], calibrated=served,
+                                      **({"har_context": har_ctx} if served and har_ctx is not None else {}))
             key = name if served else f"{name}_raw"
             out[key] = batch.to_prediction_frame(predictor.bundle.pred_scale, predictor.bundle.pred_mean,
                                                  y=b["y"], split=name)

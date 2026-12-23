@@ -2031,6 +2031,9 @@ LR_BAND_EXCLUDED = frozenset({
     "PROBE_GRADIENTS", "PROBE_EVERY", "PREFLIGHT", "MONITOR_MODE", "MONITOR_THRESHOLDS", "SEEDED_STOCHASTIC_LAYERS",
     "DETERMINISTIC_GRU", "METRICS", "STEP_METRICS", "VISUALIZATION", "DELTA_SHRINKAGE", "CONFORMAL_SCALE",
     "LR", "INDICATOR_LR_MULT",
+    # added after the SPEC (classified as tests/test_lr_band_identity.py asks): serving calibration, fitted after
+    # training (NT-438)
+    "VARIANCE_CALIBRATION",
 })
 #: Config fields left out of the LR-band identity while they hold the value given here (NT-407): the value at which
 #: the field leaves the network as it was before the field existed (its old behaviour). A field added after a band was
