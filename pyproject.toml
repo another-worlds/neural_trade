@@ -26,7 +26,7 @@ dependencies = [
 tf = ["tensorflow==2.10.0"]
 tf-cpu = ["tensorflow-cpu==2.10.1"]
 # plotly 6.7: the committed notebooks hold figures plotly 5 cannot load (NT-056); jinja2: pandas DataFrame.style
-viz = ["matplotlib>=3.7", "plotly>=6.7", "jinja2>=3.1"]
+viz = ["matplotlib>=3.7", "plotly>=6.7", "jinja2>=3.1.2"]
 # NT-030: `neural-trade sweep --mode optuna`. The tested pin set; never `optuna[optional]` (its protobuf
 # requirement conflicts with TF 2.10).
 sweep = ["optuna==5.0.0", "sqlalchemy==2.0.54", "alembic==1.20.0", "mako==1.4.3", "colorlog==6.12.0", "greenlet==3.5.6"]
@@ -48,6 +48,8 @@ version = { attr = "neural_trade.__version__" }
 where = ["src"]
 
 [tool.setuptools.package-data]
+# None of these globs matches a file today (NT-447). They stay: docs/desk/PLAN.md (task 0.1 of the paused desk track,
+# D-067) names them for the desk UI and the typed-package marker, so they are planned, not stale (D-029).
 neural_trade = ["py.typed", "desk/ui/static/**/*", "desk/ui/elements/*.js"]
 
 
@@ -59,7 +61,7 @@ pythonpath = ["src"]
 addopts = "-ra --strict-markers"
 asyncio_mode = "auto"
 markers = [
-    "tf: requires TensorFlow (auto-applied to any test module that imports tensorflow)",
+    "tf: requires TensorFlow (auto-applied by tests/conftest.py from the rule in tests/tf_free.py, NT-131)",
     "slow: trains a model or otherwise takes more than ~30 s",
     "gpu: requires a GPU; never selected in CI",
     "data: requires the bundled binance_btcusdt_1min_ccxt.csv",
