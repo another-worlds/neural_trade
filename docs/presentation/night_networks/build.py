@@ -63,7 +63,38 @@ def unseen_effect_missed(uns):
     return uns["tests"]["U1"]["mean"] < uns["tests"]["U1"]["effect"]
 
 
-def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, luck, yard, cond):
+def skip_result():
+    """ind_skip_s2 (19 indicators as the input of the default network's direction skip), once its report script has given a verdict."""
+    r = load("ind_skip_s2/out/report.json", need=False)
+    if not r or "verdict" not in r:
+        return None
+    a, b, seen = r["tests"]["S1: AUC, mean of the horizons"], r["tests"]["S2: CRPSS 15 min, as served"], "на 14 блоках, по которым вход и выбирали"
+    up, safe, open_ = a["mean"] >= .005 and a["lo"] > 0, b["mean"] >= -.005, r["verdict"].startswith("undecided")
+    assert open_ or (r["verdict"] == "a lead") == (up and safe)
+    why = "повтор прежней сети разошёлся с записанным, сравнение не решает" if open_ else "меньше порога +0,005" if a["lo"] > 0 else "ноль внутри интервала"
+    good = up and safe and not open_
+    return dict(good=good, S1=dict(s="weak" if up and not open_ else "no", r=ci(a) + (f", {seen}" if good else f": {why}" if not up or open_ else "")), S2=dict(s="ok" if safe else "no", r=ci(b)),
+                note="зацепка, проверена на тех же днях" if good else "польза не доказана" if safe else "размер движения испортился",
+                words=f"Внутри нынешней сети этот вход дал {ci(a)} {seen}. Нужны новые." if good else f"Внутри нынешней сети этот вход дал {ci(a)}: {why}." if not up or open_ else
+                f"Внутри нынешней сети вход дал {ci(a)}, но прогноз размера испортился: {ci(b)}.",
+                tip="В нынешней сети помогли на тех же днях, по которым их выбрали." if good else f"В нынешней сети: {why}." if not up or open_ else "В нынешней сети портят прогноз размера.")
+
+
+def planted_result():
+    """planted_indicator_v1: what the default network finds on the markets with a known answer, once enough of its cells are in (SPEC, amendment 2)."""
+    r = (load("planted_indicator_v1/results.json", need=False) or {}).get("default", {})
+    if not all(len(r.get(m, {}).get("folds", [])) >= n for m, n in (("X20", 3), ("X35", 1), ("R10", 3), ("N0", 2))):
+        return None
+    s = {"finds the combination": "ok", "partly": "weak", "does not find it": "no", "keeps a plain indicator": "ok", "loses a plain indicator": "no", "invents nothing": "ok", "invents a signal": "no"}
+    keep = {m: max(0.0, r[m]["retention"]) for m in ("X20", "X35", "R10")}
+    kept = lambda m: f"нашла {num(100 * keep[m], 0)} % сигнала"  # noqa: E731
+    return dict(keep=keep, folds={m: len(r[m]["folds"]) for m in r}, verdict={m: r[m]["verdict"] for m in r},
+                note={"ok": "связь двух индикаторов видит", "weak": "связь двух индикаторов видит частично", "no": "связи двух индикаторов не видит"}[s[r["X20"]["verdict"]]],
+                cells=[(m, s[r[m]["verdict"]], w, kept(m) if m != "N0" else f"AUC {num(r[m]['auc']['net'], 3)}, монета 0,5") for m, w in (
+                    ("X20", "слабая связь двух индикаторов"), ("X35", "та же связь, сильнее"), ("R10", "один простой индикатор"), ("N0", "где сигнала нет, ничего не выдумывает"))])
+
+
+def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, own, luck, yard, cond):
     """The rows of the overview: every rule that was written before its run. s: ok, weak (held, with a caveat of the check), no, wait."""
     d4 = lambda r, m="diff": ci(r, 4, m)  # noqa: E731
     d2 = lambda r: ci(r, 2, "diff")  # noqa: E731
@@ -99,7 +130,7 @@ def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, luck, yard, con
     false = lambda k: f"без умения в лучших 5 % оказывается {num(100 * lz[k]['share'], 1)} % [{num(100 * lz[k]['lo'], 1)}; {num(100 * lz[k]['hi'], 1)}]"  # noqa: E731
     assert [lz[k]["verdict"] == "needs a repair" for k in ("Z1", "Z2", "Z3", "Z4")] == [True, False, False, False]
     if skip:
-        skip_cells = [(k, skip[k]["s"], w, skip[k]["r"]) for k, _, w, _ in skip_cells]
+        skip_cells, skip_note = [(k, skip[k]["s"], w, skip[k]["r"]) for k, _, w, _ in skip_cells], skip["note"]
     held_by = lambda p, d: "{}–{} %, девять групп на двух биржах".format(*(num(100 * f(r[p]["t, one scale"] for k, m in cond.items() if k not in ("V1", "V2") for r in m["groups"].values()), d) for f in (min, max)))  # noqa: E731
     return [
         row("Новые дни", "лучшие модели ночи", "направление не лучше, размер лучше", [
@@ -138,7 +169,7 @@ def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, luck, yard, con
             ("S3", no(sh["S3"]["passed"]), "своя форма вокруг прогноза нынешней сети, Binance", ci(sh["S3"])),
             ("V1", no(cond["V1"]), "интервал 99 % с тяжёлыми хвостами в тихие и бурные минуты", f"держит {held_by('99', 1)}"), ("V2", "weak" if cond["V2"] else "no", "интервал 90 % там же", f"держит {held_by('90', 1)}, можно от 87 до 93 %")]),
         row("Покупка после обвала", "четыре условия сразу", "прибыль была, теперь около нуля", [("✕4", "weak", "все четыре условия выполнены, последнее только по знаку", "прибыль зависит от цены исполнения")]),
-        row("Индикаторы на вход", "в нынешней сети", skip_note, skip_cells)]
+        row("Индикаторы на вход", "в нынешней сети", skip_note, skip_cells)] + ([row("Подложенный сигнал", "нынешняя сеть", own["note"], own["cells"])] if own else [])
 
 
 def main():
@@ -160,7 +191,8 @@ def main():
         fair = None
     pol = dict(tests=fu["tests"], first=first["tests"])
     yard, rails, cond = load("yardstick_s1/out/verdicts.json"), load("yardstick_s1/out/rails.json"), load("shape_s1/out/conditional.json")
-    grid = tests(uns, sn, pol, sl, lp, dh, fr["tests"], tm, sh, nul, fair, None, luck, yard, cond)
+    skip, own = skip_result(), planted_result()
+    grid = tests(uns, sn, pol, sl, lp, dh, fr["tests"], tm, sh, nul, fair, skip, own, luck, yard, cond)
     count = {s: sum(c["s"] == s for r in grid for c in r["cells"]) for s in ("ok", "weak", "no", "wait")}
 
     # 1. the size of the move, block by block (CRPSS at 15 minutes: how much smaller the error is than with a constant spread)
@@ -237,6 +269,8 @@ def main():
     timing = [dict(y=int(y), v=v[0]) for y, v in tm["years"]["sym"].items()]
     ret = sn["planted"]["X20"]["retention"]
     planted = [dict(label=w, v=ret[k]) for k, w in (("linear", "Линейная модель"), ("lin_frozen", "Сеть без произведений"), ("boosting", "Бустинг"), ("prod", "Сеть с произведениями"))]
+    if own:
+        planted.insert(1, dict(label="Нынешняя сеть", v=own["keep"]["X20"]))
 
     lucky = [dict(label=w, short=s, v=100 * r["share"], lo=100 * r["lo"], hi=100 * r["hi"]) for w, s, r in (
         ("По доходу", "По доходу", luck["tests"]["calibrated_quantile, return, 0 bps"]), ("По Шарпу без издержек", "Шарп без издержек", luck["tests"]["calibrated_quantile, Sharpe ratio, 0 bps"]),
@@ -268,7 +302,7 @@ def main():
     assert set(leads) == set(need["need"]) and power["rows"][0]["years"] < .25 and all(r["years"] > 4 for r in power["rows"][3:]) and unseen_effect_missed(uns)
 
     data = dict(grid=grid, tails=tails, power=power, count=count, size=size, level=level, direction=direction, calls=calls, cost=cost, inputs=inputs, crash=crash, curves={k: curves["curves"][k] + [curves["stats"][k]["total"] + 1] for k in ("hold", "best5", "both", "both_worst")},
-                week=curves["week"] + ["2025-07-20"], policy=policy, periods=periods, train=train, timing=timing, planted=planted, luck=lucky, crown=crown, jobs=jobs, built=datetime.now().isoformat(timespec="minutes"))
+                week=curves["week"] + ["2025-07-20"], policy=policy, periods=periods, train=train, timing=timing, planted=planted, skip=skip and skip["good"], luck=lucky, crown=crown, jobs=jobs, built=datetime.now().isoformat(timespec="minutes"))
     U1, U4 = uns["tests"]["U1"], uns["tests"]["U4"]
     m1 = tm["tests"]["sym uninformed late"]
     words = dict(
@@ -292,6 +326,10 @@ def main():
         f"Но это может быть удачей: обученная заново на рынках без тренда, она находит не меньше в {100 * nul['net']['N5']['p']:.0f} % случаев.")
     words["pf_tip"] = ("Обучение сети на рынках без тренда ещё идёт." if not nul["net"] else "Сеть выбирает моменты лучше случайных. Лучше ли это, чем просто держать, не доказано." if nul["net"]["N5"]["passed"] else
                        "Моменты и у ручного поиска, и у сети могут быть удачей.")
+
+    words["skip_words"] = skip["words"] if skip else f"Пока на виденных блоках. Проверка внутри нынешней сети не закончена: готово обучений {words['cells']} из {words['cells_all']}."
+    words["skip_tip"] = skip["tip"] if skip else "Проверка внутри нынешней сети не закончена."
+    words["own_words"] = f" Нынешняя сеть проекта нашла {num(100 * own['keep']['X20'], 0)} %." if own else ""
 
     page = (HERE / "template.html").read_text(encoding="utf-8")
     used = set(re.findall(r"\{\{(\w+)\}\}", page))

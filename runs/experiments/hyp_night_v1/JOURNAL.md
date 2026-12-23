@@ -116,4 +116,8 @@ too, is mostly the order of the number of trades, so networks stay judged by CRP
 
 - `gpu_queue.py` runs the cells of `queue.jsonl` one at a time, watches memory and disk C:, and logs every start in `queue_log.tsv`; `caps.json` holds the minutes
   each study may use. It starts a cell below 51 GB of commit charge, with six quiet minutes after it.
+- **Low priority means the slow cores on this machine.** The processor (i9-13900F) has 8 fast cores (logical 0 to 15) and 16 efficiency cores (16 to 31). Measured at 11:03: a busy process
+  below normal priority gets the efficiency cores only (0% of the samples on the fast ones), at normal priority the fast ones only. From 10:01 to 11:02 the 16 to 24 low-priority processes of
+  `timing_null_s1` filled every efficiency core while the fast ones stood at 0 to 45%, so the study crawled and the background threads of other programs waited. Since then they are pinned
+  (`ProcessorAffinity`), half to processors 0 to 11 and half to 16 to 27, and the rest is left free.
 - The market files, prediction files and the bank of indicators stay on this machine: `D:/Разобрать/nt/nt_hyp_data/`. Every study's REPORT names the script that rebuilds them.
