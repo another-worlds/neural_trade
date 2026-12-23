@@ -1,0 +1,325 @@
+run 51234160084 branch nt-023 head 05d863908c: failure
+  lint: success (0.3 min)
+  unit (shard 1): success (16.1 min)
+  unit (shard 3): failure (4.9 min)
+    [notice] seconds per test file (shard 3/5) | 102.0 tests/test_stability_harness.py
+79.0 tests/test_cpu_pins_nt354.py
+39.2 tests/test_viz_training.py
+35.2 tests/test_monitor_layouts.py
+33.3 tests/test_eval_metrics.py
+29.7 tests/test_variance_context.py
+20.5 tests/test_experiment_engine.py
+16.5 tests/test_parallel_gpu_nt424.py
+16.1 tests/test_viz_trading.py
+12.3 tests/test_custom_loss.py
+11.8 tests/desk/test_execution.py
+8.3 tests/test_applied_periods.py
+7.9 tests/test_physics_terms_bounded.py
+7.3 tests/test_indicator_report.py
+5.8 tests/registries/test_contracts.py
+5.2 tests/test_viz_delta.py
+3.9 tests/test_screen_masked_and_outputs.py
+3.8 tests/desk/test_lab_runs.py
+3.7 tests/test_hygiene.py
+3.3 tests/test_nt182_run_id_collision.py
+3.0 tests/test_direction_signal_surfaces.py
+1.9 tests/test_live_panel_nt342.py
+0.9 tests/test_step_bookkeeping.py
+0.8 tests/registries/test_metrics.py
+0.6 tests/test_nt179_scenario_board.py
+0.5 tests/test_viz_theme.py
+0.5 tests/desk/test_import_guard.py
+0.3 tests/test_losses_reference.py
+0.3 tests/test_calibration.py
+0.2 tests/test_notebook_lazy_import.py
+0.1 tests/test_trade_info.py
+0.1 tests/test_golden_run.py
+0.0 tests/desk/test_predictions.py
+0.0 tests/registries/test_base_hardening.py
+0.0 tests/test_data_integrity.py
+0.0 tests/test_predictor_raw_heads.py
+0.0 tests/test_probe_neutral_nt373.py
+# total 454.2 s over 37 files, 820 tests
+    [notice] slowest tests (shard 3/5) |    28.66 s  tests/test_cpu_pins_nt354.py::test_the_probe_cadence_asks_for_the_cpu
+   17.19 s  tests/test_variance_context.py::test_train_steps_with_extreme_context_stay_finite_and_train_the_context_kernel
+   13.71 s  tests/test_monitor_layouts.py::test_the_per_layout_rule_gives_the_files_layout_thresholds
+   12.85 s  tests/test_stability_harness.py::test_a_sweep_never_runs_a_configuration_inside_a_failing_region
+   11.80 s  tests/test_cpu_pins_nt354.py::test_no_loop_or_branch_of_the_probe_on_step_takes_a_backend_selectable_layers_outputs
+   10.85 s  tests/test_cpu_pins_nt354.py::test_the_probes_row_loop_runs_one_row_at_a_time
+   10.39 s  tests/test_stability_harness.py::test_the_sweep_records_an_unstable_run_as_failed_naming_the_term
+   10.07 s  tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_the_training_step_asks_for_the_cpu[probe_on]
+    9.21 s  tests/test_cpu_pins_nt354.py::test_the_probe_on_step_asks_the_gpu_for_no_kernel_without_a_deterministic_implementation
+    8.51 s  tests/test_eval_metrics.py::test_direction_skip_share_matches_a_direct_numpy_computation_on_ohlcv
+    8.06 s  tests/test_parallel_gpu_nt424.py::test_the_baseline_skips_the_sweeps_own_parallel_cells_and_epoch0_runs_also_on_resume
+    7.08 s  tests/test_monitor_layouts.py::test_false_alarms_on_both_layouts_stay_within_v1s_rule
+    6.75 s  tests/test_physics_terms_bounded.py::test_lambda_assign_changes_the_loss_without_retracing
+    6.34 s  tests/test_monitor_layouts.py::test_the_reference_levels_the_cause_quotes_are_recomputed_from_the_layouts_runs
+    6.12 s  tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_the_training_step_asks_for_the_cpu[probe_off]
+    5.98 s  tests/test_experiment_engine.py::test_a_stopped_scenario_resumes_without_rerunning_and_matches_an_uninterrupted_run
+    5.88 s  tests/test_stability_harness.py::test_the_probe_reruns_of_a_launch_are_capped_and_the_rest_are_listed_as_not_rerun
+    5.83 s  tests/registries/test_contracts.py::test_training_and_reporting_query_all_ten_registries
+    5.57 s  tests/test_viz_training.py::test_the_dashed_limit_phrase_is_never_broken_across_subtitle_lines
+    5.55 s  tests/test_variance_context.py::test_at_initialisation_the_switch_on_model_equals_the_switch_off_model
+    5.13 s  tests/test_stability_harness.py::test_failed_mode_runs_probe_off_then_reruns_only_the_failing_cell_once_with_the_probe_and_blames_from_it
+    4.97 s  tests/test_custom_loss.py::test_gradient_probe_shares_sum_to_one_and_every_key_is_written
+    4.81 s  tests/test_indicator_report.py::test_the_report_figures_hold_every_default_family_and_instance
+    4.73 s  tests/test_eval_metrics.py::test_baseline_margins_carry_both_values_and_flag_wins_inside_the_noise
+    4.70 s  tests/test_viz_trading.py::test_take_profit_and_stop_levels_are_told_apart
+    [failure] 2 more failed tests | 11 tests failed; 2 more besides the 9 above:
+tests/test_viz_trading.py::test_max_line_points_is_none_by_default_and_keeps_full_resolution - ValueError: not enough values to unpack (expected 1, got 0)
+tests/test_viz_trading.py::test_max_line_points_thins_the_per_bar_lines_not_the_markers - ValueError: not enough values to unpack (expected 1, got 0)
+    [failure] failed: tests/test_viz_trading.py::test_long_views_leave_out_trade_detail_and_say_so | tests/test_viz_trading.py::test_long_views_leave_out_trade_detail_and_say_so - AssertionError: assert (not ({'h0', 'h1', 'h2'} & {'bar high', 'bar high-low range', 'buy & hold (no costs)', 'close', 'confidence: mean over h of exp(-var_h / var_scale)', 'decided long', ...}) and False) + where {'h0', 'h1', 'h2'} = set(('h0', 'h1', 'h2')) + and False = any(<generator object test_
+    [failure] failed: tests/test_viz_theme.py::test_empty_panels_counts_a_panel_whose_traces_hold_no_finite_value | tests/test_viz_theme.py::test_empty_panels_counts_a_panel_whose_traces_hold_no_finite_value - AssertionError: assert ['y5', 'y2', 'y3'] == ['y2', 'y3', 'y5'] At index 0 diff: 'y5' != 'y2' Full diff: [ + 'y5', 'y2', 'y3', - 'y5', ]
+    [failure] failed: tests/test_viz_theme.py::test_the_scan_catches_a_literal_reference_dash | tests/test_viz_theme.py::test_the_scan_catches_a_literal_reference_dash - AssertionError: [(2, "_REF_DASH = '5px,4px'"), (5, "literal = 'dash'"), (7, "literal = '4px,3px'"), (9, "literal = '8px,4px'")] assert [2, 5, 7, 9] == [2, 5, 6, 7, 9] At index 2 diff: 7 != 6 Right contains one more item: 9 Full diff: [ 2, 5, - 6, 7, 9, ]
+    [failure] failed: tests/test_viz_theme.py::test_no_visualization_module_gives_a_reference_line_a_dash_of_its_own | tests/test_viz_theme.py::test_no_visualization_module_gives_a_reference_line_a_dash_of_its_own - AssertionError: reference lines with their own dash (use theme.REF_DASH): {'training_dashboard.py': [(1483, "literal = 'dash'"), (1504, "literal = 'dash'"), (1714, "literal = 'dash'"), (1758, "literal = 'dash'"), (1764, "literal = 'dash'"), (1840, "literal = 'dash'"), (1898, "literal = 'dash'")]} as
+    [failure] failed: tests/test_viz_delta.py::test_short_block_and_constant_prediction_still_draw | tests/test_viz_delta.py::test_short_block_and_constant_prediction_still_draw - AssertionError: assert ['y8', 'y5', 'y11', 'y2'] == [] Left contains 4 more items, first extra item: 'y8' Full diff: - [] + [ + 'y8', + 'y5', + 'y11', + 'y2', + ]
+    [failure] failed: tests/test_viz_delta.py::test_without_raw_heads_a_zero_served_delta_on_one_horizon_marks_that_column | tests/test_viz_delta.py::test_without_raw_heads_a_zero_served_delta_on_one_horizon_marks_that_column - AssertionError: assert (1820 == 1820 and ['y8', 'y5', 'y11', 'y2'] == [] + where 1820 = Layout({\n 'annotations': [{'font': {'color': '#c3c2b7', 'size': 12},\n 'showarrow': False,\n ...lse},\n 'yaxis9': {'anchor': 'x9', 'domain': [0.20246238442822387, 0.34692476885644774], 'title': {'standoff': 4}}\
+    [failure] failed: tests/test_viz_delta.py::test_without_raw_heads_a_zero_served_delta_is_not_measured | tests/test_viz_delta.py::test_without_raw_heads_a_zero_served_delta_is_not_measured - AssertionError: assert (['y7', 'y', '...1', 'y2', ...] == [] Left contains 12 more items, first extra item: 'y7' Full diff: - [] + [ + 'y7', + 'y', + 'y8', + 'y5', + 'y11', + 'y2', + 'y6', + 'y4', + 'y10', + 'y9', + 'y12', + 'y3', + ])
+    [failure] failed: tests/test_viz_delta.py::test_beta_zero_on_one_horizon_only_marks_that_horizon | tests/test_viz_delta.py::test_beta_zero_on_one_horizon_only_marks_that_horizon - AssertionError: assert (['y12'] == [] Left contains one more item: 'y12' Full diff: - [] + [ + 'y12', + ])
+    [failure] failed: tests/test_viz_delta.py::test_beta_zero_row5_draws_nothing_and_says_why | tests/test_viz_delta.py::test_beta_zero_row5_draws_nothing_and_says_why - AssertionError: assert ['y11', 'y10', 'y12'] == [] Left contains 3 more items, first extra item: 'y11' Full diff: - [] + [ + 'y11', + 'y10', + 'y12', + ]
+    [failure]  | Process completed with exit code 1.
+  health (no TensorFlow): failure (6.8 min)
+    [failure] 15 more failed tests | 24 tests failed; 15 more besides the 9 above:
+tests/test_notebook_tooling.py::test_committed_notebooks_pass_check - AssertionError: ==== 00_data_and_splits.ipynb 0.3 MB [2] fig 'Purged walk-forward split' traces=1 empty=[] figures=1 err
+tests/test_viz_delta.py::test_beta_zero_row5_draws_nothing_and_says_why - AssertionError: assert ['y11', 'y10', 'y12'] == [] Left contains 3 more items, first extra item: 'y11' Full diff: - [] +
+tests/test_viz_delta.py::test_beta_zero_on_one_horizon_only_marks_that_horizon - AssertionError: assert (['y12'] == [] Left contains one more item: 'y12' Full diff: - [] + [ + 'y12', + ])
+tests/test_viz_delta.py::test_without_raw_heads_a_zero_served_delta_is_not_measured - AssertionError: assert (['y7', 'y', '...1', 'y2', ...] == [] Left contains 12 more items, first extra item: 'y7' Full di
+tests/test_viz_delta.py::test_without_raw_heads_a_zero_served_delta_on_one_horizon_marks_that_column - AssertionError: assert (1820 == 1820 and ['y8', 'y5', 'y11', 'y2'] == [] + where 1820 = Layout({\n 'annotations': [{'fon
+tests/test_viz_delta.py::test_short_block_and_constant_prediction_still_draw - AssertionError: assert ['y8', 'y5', 'y11', 'y2'] == [] Left contains 4 more items, first extra item: 'y8' Full diff: - [
+tests/test_viz_misc.py::test_ablation_deltas_put_every_metric_on_its_decision_scale - AssertionError: assert {(-1, '6px,4p...1, '6px,4px')} == {(-1, '6px,3p...1, '6px,3px')} Extra items in the left set: (-1
+tests/test_viz_theme.py::test_no_visualization_module_gives_a_reference_line_a_dash_of_its_own - AssertionError: reference lines with their own dash (use theme.REF_DASH): {'training_dashboard.py': [(1483, "literal = '
+tests/test_viz_theme.py::test_the_scan_catches_a_literal_reference_dash - AssertionError: [(2, "_REF_DASH = '5px,4px'"), (5, "literal = 'dash'"), (7, "literal = '4px,3px'"), (9, "literal = '8px,
+tests/test_viz_theme.py::test_empty_panels_counts_a_panel_whose_traces_hold_no_finite_value - AssertionError: assert ['y5', 'y2', 'y3'] == ['y2', 'y3', 'y5'] At index 0 diff: 'y5' != 'y2' Full diff: [ + 'y5', 'y2',
+tests/test_viz_trading.py::test_max_line_points_thins_the_per_bar_lines_not_the_markers - ValueError: not enough values to unpack (expected 1, got 0)
+tests/test_viz_trading.py::test_long_views_leave_out_trade_detail_and_say_so - AssertionError: assert (not ({'h0', 'h1', 'h2'} & {'bar high', 'bar high-low range', 'buy & hold (no costs)', 'close', '
+tests/test_viz_trading.py::test_max_line_points_is_none_by_default_and_keeps_full_resolution - ValueError: not enough values to unpack (expected 1, got 0)
+tests/test_viz_variance.py::test_reference_lines_use_the_package_patterns_and_their_keys_match - AssertionError: assert ('6px,4px' == '6px,3px' - 6px,3px ? ^ + 6px,4px ? ^)
+tests/test_viz_variance.py::test_saved_notebook_outputs_carry_the_current_encoding - AssertionError: ('01_train_and_monitor.ipynb cell 17', 'calibrated: RMS error = σ', '6px,3px') assert '6px,3px' == '6px,
+    [failure] failed: tests/test_live_panel.py::test_the_panel_opens_on_a_stored_finished_run[engine_cell] | tests/test_live_panel.py::test_the_panel_opens_on_a_stored_finished_run[engine_cell] - AssertionError: Gradients and LR assert ['y4'] == [] Left contains one more item: 'y4' Full diff: - [] + [ + 'y4', + ]
+    [failure] failed: tests/test_live_panel.py::test_the_panel_opens_on_a_stored_finished_run[notebook_run] | tests/test_live_panel.py::test_the_panel_opens_on_a_stored_finished_run[notebook_run] - AssertionError: Gradients and LR assert ['y4'] == [] Left contains one more item: 'y4' Full diff: - [] + [ + 'y4', + ]
+    [failure] failed: tests/test_live_panel.py::test_the_loss_figure_on_a_run_with_only_a_total_still_notes_the_terms_it_lacks | tests/test_live_panel.py::test_the_loss_figure_on_a_run_with_only_a_total_still_notes_the_terms_it_lacks - AssertionError: assert ('not logged' in 'Total loss against training steps point (Huber) direction BCE (dashed: ln 2) Gaussian NLL CRPS soft ECE regularisers ...ged: every regulariser term is 0 or<br>absent in this run not logged: every physics term is 0 or<br>absent in this run' and ['y7', 'y8', ..
+    [failure] failed: tests/test_live_panel.py::test_a_signal_the_run_does_not_log_is_shown_as_not_logged_with_the_reason[alarm_figure-monitor] | tests/test_live_panel.py::test_a_signal_the_run_does_not_log_is_shown_as_not_logged_with_the_reason[alarm_figure-monitor] - AssertionError: assert ['y'] == [] Left contains one more item: 'y' Full diff: - [] + [ + 'y', + ]
+    [failure] failed: tests/test_live_panel.py::test_a_signal_the_run_does_not_log_is_shown_as_not_logged_with_the_reason[baseline_figure-val_dir_loss_h] | tests/test_live_panel.py::test_a_signal_the_run_does_not_log_is_shown_as_not_logged_with_the_reason[baseline_figure-val_dir_loss_h] - AssertionError: assert ['y'] == [] Left contains one more item: 'y' Full diff: - [] + [ + 'y', + ]
+    [failure] failed: tests/test_live_panel.py::test_a_signal_the_run_does_not_log_is_shown_as_not_logged_with_the_reason[distribution_figure-probe.jsonl] | tests/test_live_panel.py::test_a_signal_the_run_does_not_log_is_shown_as_not_logged_with_the_reason[distribution_figure-probe.jsonl] - AssertionError: assert ['y'] == [] Left contains one more item: 'y' Full diff: - [] + [ + 'y', + ]
+    [failure] failed: tests/test_live_panel.py::test_a_signal_the_run_does_not_log_is_shown_as_not_logged_with_the_reason[saturation_figure-monitor] | tests/test_live_panel.py::test_a_signal_the_run_does_not_log_is_shown_as_not_logged_with_the_reason[saturation_figure-monitor] - AssertionError: assert ['y'] == [] Left contains one more item: 'y' Full diff: - [] + [ + 'y', + ]
+    [failure] failed: tests/test_live_panel.py::test_a_signal_the_run_does_not_log_is_shown_as_not_logged_with_the_reason[gradient_figure-NT-037] | tests/test_live_panel.py::test_a_signal_the_run_does_not_log_is_shown_as_not_logged_with_the_reason[gradient_figure-NT-037] - AssertionError: assert ['y'] == [] Left contains one more item: 'y' Full diff: - [] + [ + 'y', + ]
+    [failure] failed: tests/test_live_panel.py::test_gradient_figure_shows_shares_when_the_probe_is_on_and_says_why_when_it_is_off | tests/test_live_panel.py::test_gradient_figure_shows_shares_when_the_probe_is_on_and_says_why_when_it_is_off - AssertionError: assert ['y4'] == [] Left contains one more item: 'y4' Full diff: - [] + [ + 'y4', + ]
+    [failure]  | Process completed with exit code 1.
+  cli-smoke: success (4.1 min)
+  unit (shard 5): failure (11.6 min)
+    [notice] seconds per test file (shard 5/5) | 217.2 tests/test_attention_head_pool.py
+176.2 tests/test_stability.py
+164.7 tests/test_lr_range.py
+107.7 tests/test_stored_config_fill.py
+85.6 tests/desk/test_strategy_api.py
+60.5 tests/test_pnl_utility.py
+60.3 tests/test_window_sigma.py
+55.7 tests/test_parallel_gpu_nt422.py
+50.7 tests/test_control_panel_repair.py
+24.1 tests/desk/test_lab_figures.py
+21.4 tests/test_data_plan.py
+20.5 tests/test_viz_variance.py
+12.5 tests/test_layering.py
+11.7 tests/registries/test_indicators_ohlcv.py
+11.6 tests/test_gpu_regime.py
+9.1 tests/test_viz_trade_analytics.py
+6.5 tests/desk/test_db.py
+6.2 tests/desk/test_lab_datasets.py
+6.0 tests/test_macd_ratio.py
+5.1 tests/test_viz_noise_bands.py
+4.9 tests/test_dataset_spec.py
+4.7 tests/desk/test_online_kernels.py
+4.6 tests/test_notebook_tooling.py
+3.9 tests/test_leaderboard.py
+3.1 tests/test_hub_cards.py
+3.0 tests/test_backtest.py
+1.9 tests/test_variance_strategies.py
+1.1 tests/registries/test_visualizations.py
+1.0 tests/test_run_evidence.py
+0.8 tests/test_ta_rules.py
+0.7 tests/test_cli.py
+0.6 tests/desk/test_sim_broker.py
+0.2 tests/test_qbox_losses.py
+0.1 tests/test_preflight_configs.py
+0.1 tests/registries/test_data_registries.py
+0.1 tests/test_eval_raw_heads_integration.py
+0.1 tests/test_windowing.py
+0.0 tests/desk/test_bus.py
+0.0 tests/desk/test_config.py
+0.0 tests/test_signal_raw_coherence.py
+0.0 tests/test_nt323_resume_identity.py
+# total 1144.3 s over 41 files, 1522 tests
+    [notice] slowest tests (shard 5/5) |   103.00 s  tests/test_stored_config_fill.py::test_every_stored_run_config_reads_with_the_six_values_it_was_written_with
+   91.56 s  tests/test_stability.py::test_short_run_on_the_default_config_has_zero_nonfinite_steps_and_finite_state
+   68.33 s  tests/test_stability.py::test_probe_on_or_off_reaches_the_same_weights_after_n_steps
+   27.46 s  tests/test_lr_range.py::test_the_evaluation_changes_no_training_state_and_equals_an_independent_forward_pass[eager]
+   21.30 s  tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[mean-channels]
+   21.17 s  tests/test_parallel_gpu_nt422.py::test_a_collapse_is_recorded_and_stops_further_parallel_launches_also_after_resume
+   21.06 s  tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[attention-channels]
+   21.02 s  tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[attention-time]
+   20.52 s  tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[attention-none]
+   20.33 s  tests/test_window_sigma.py::test_train_steps_on_flat_and_wild_windows_stay_finite
+   20.22 s  tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[flatten-channels]
+   20.18 s  tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[flatten-time]
+   20.16 s  tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[mean-time]
+   19.26 s  tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[mean-none]
+   18.90 s  tests/test_pnl_utility.py::test_no_edge_stays_flat[0]
+   18.87 s  tests/test_control_panel_repair.py::test_concurrent_refreshes_from_several_threads_do_not_collide_and_the_sync_flag_is_per_thread
+   18.86 s  tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[flatten-none]
+   18.18 s  tests/test_parallel_gpu_nt422.py::test_no_collapse_keeps_the_parallel_batches
+   17.87 s  tests/test_pnl_utility.py::test_planted_edge_above_cost_grows_the_position_and_improves_utility
+   17.63 s  tests/test_lr_range.py::test_the_command_writes_its_run_directory_and_both_sweeps_start_from_one_state
+   16.53 s  tests/test_lr_range.py::test_a_guard_zeroed_step_moves_only_the_guard_counter_and_the_frozen_sweep_keeps_its_curve_s_status
+   16.37 s  tests/test_control_panel_repair.py::test_viewing_a_verdict_and_executing_the_notebook_write_nothing_into_the_store
+   15.92 s  tests/test_parallel_gpu_nt422.py::test_a_sweep_whose_cells_fit_records_the_check_and_runs_in_parallel
+   14.84 s  tests/test_lr_range.py::test_the_command_under_the_eval_curve[frozen]
+   14.70 s  tests/test_window_sigma.py::test_served_predictions_are_dollars_in_the_old_paths_units
+    [failure] failed: tests/test_viz_variance.py::test_saved_notebook_outputs_carry_the_current_encoding | tests/test_viz_variance.py::test_saved_notebook_outputs_carry_the_current_encoding - AssertionError: ('01_train_and_monitor.ipynb cell 17', 'calibrated: RMS error = σ', '6px,3px') assert '6px,3px' == '6px,4px' - 6px,4px ? ^ + 6px,3px ? ^
+    [failure] failed: tests/test_viz_variance.py::test_reference_lines_use_the_package_patterns_and_their_keys_match | tests/test_viz_variance.py::test_reference_lines_use_the_package_patterns_and_their_keys_match - AssertionError: assert ('6px,4px' == '6px,3px' - 6px,3px ? ^ + 6px,4px ? ^)
+    [failure] failed: tests/test_notebook_tooling.py::test_committed_notebooks_pass_check | tests/test_notebook_tooling.py::test_committed_notebooks_pass_check - AssertionError: ==== 00_data_and_splits.ipynb 0.3 MB [2] fig 'Purged walk-forward split' traces=1 empty=[] figures=1 errors=0 stderr=0 empty_panels=0 unexecuted=0 too_large=0 OK ==== 01_train_and_monitor.ipynb 1.7 MB [7] fig 'Training dashboard' traces=73 empty=[] [7] fig 'Direction head per horizon
+    [failure]  | Process completed with exit code 1.
+  unit (shard 4): failure (15.2 min)
+    [notice] seconds per test file (shard 4/5) | 398.6 tests/test_preflight_maths.py
+293.2 tests/test_preflight.py
+186.3 tests/test_model_variants.py
+127.5 tests/test_train_smoke.py
+93.0 tests/test_control_panel.py
+85.9 tests/test_monitor_mode.py
+82.6 tests/test_calib_zero_weights.py
+75.0 tests/test_calib_gradient_mode.py
+38.0 tests/test_viz_confidence.py
+37.1 tests/test_bench_window_free.py
+27.6 tests/test_rescore.py
+24.5 tests/test_calibration_pass.py
+20.0 tests/test_viz_direction.py
+18.6 tests/test_frozen_twin.py
+17.9 tests/registries/test_models.py
+15.1 tests/test_viz_trading_nt021.py
+14.3 tests/test_direction_signal.py
+11.4 tests/test_live_panel_repair.py
+8.1 tests/test_golden_scoring.py
+7.1 tests/test_indicator_families.py
+4.8 tests/test_screen_preflight.py
+4.5 tests/test_purge_reach.py
+4.3 tests/test_viz_misc.py
+3.9 tests/desk/test_lab_scenarios.py
+2.0 tests/test_docs_guides.py
+1.8 tests/test_sum_order.py
+1.2 tests/test_ci_scripts.py
+1.2 tests/test_training_wiring.py
+1.1 tests/test_nt205_nt204.py
+1.0 tests/desk/test_risk.py
+0.9 tests/registries/test_callbacks.py
+0.7 tests/desk/test_importers.py
+0.4 tests/desk/test_cli.py
+0.3 tests/desk/test_core_model.py
+0.2 tests/test_data_processor.py
+0.2 tests/test_notebook_signal_flags.py
+0.1 tests/test_reset.py
+0.1 tests/test_lr_band_identity.py
+0.0 tests/test_atomic_write.py
+0.0 tests/registries/test_optimizers.py
+# total 1610.4 s over 40 files, 918 tests
+    [notice] slowest tests (shard 4/5) |    70.29 s  tests/test_model_variants.py::test_variant_trains_one_cpu_epoch_and_serves_through_predictor[gru_small]
+   63.08 s  tests/test_model_variants.py::test_variant_trains_one_cpu_epoch_and_serves_through_predictor[linear_indicators]
+   52.93 s  tests/test_preflight_maths.py::test_four_horizons_pass_and_a_defect_at_four_horizons_still_fails
+   52.38 s  tests/test_preflight_maths.py::test_a_forward_multiplier_of_20_on_the_indicator_logits_makes_indicators_constant_and_is_found
+   50.88 s  tests/test_train_smoke.py::test_clip_learned_periods_receives_the_resolved_ceiling[20.0-60]
+   48.85 s  tests/test_train_smoke.py::test_clip_learned_periods_receives_the_resolved_ceiling[None-48]
+   48.24 s  tests/test_preflight_maths.py::test_vol_is_checked_at_the_weight_it_trains_with
+   43.28 s  tests/test_preflight_maths.py::test_the_first_training_step_uses_the_weights_the_census_judges
+   41.65 s  tests/test_preflight.py::test_every_knob_that_moves_the_loss_or_a_gradient_has_its_read_recorded
+   34.02 s  tests/test_preflight_maths.py::test_every_active_loss_term_is_at_its_expectation_and_the_table_names_each
+   27.21 s  tests/test_calib_gradient_mode.py::test_gradient_mode_cost_is_reported
+   21.77 s  tests/test_model_variants.py::test_gru_attention_gru_small_linear_indicators_all_registered_with_ten_heads
+   20.80 s  tests/test_model_variants.py::test_direction_deep_zero_init_starts_the_head_at_the_skip_logit_and_defaults_on
+   20.75 s  tests/test_preflight.py::test_the_block_b_corner_gives_lambda_dir_an_effect_and_no_finding
+   18.53 s  tests/test_preflight.py::test_the_census_runs_in_subprocesses_and_merges_their_shards
+   18.16 s  tests/test_preflight_maths.py::test_a_dead_casimir_fails_its_floor
+   18.07 s  tests/test_preflight_maths.py::test_a_dead_coherence_fails_its_floor
+   17.86 s  tests/test_preflight_maths.py::test_the_overfit_history_is_each_steps_own_loss_under_one_noise_draw
+   17.77 s  tests/test_calib_gradient_mode.py::test_gradient_mode_end_to_end_records_weights_and_gradient_shares
+   17.57 s  tests/test_monitor_mode.py::test_soft_the_same_diverging_run_records_the_alarm_and_finishes
+   17.48 s  tests/test_preflight_maths.py::test_a_term_computed_from_targets_only_fails_its_value_and_its_gradient
+   17.20 s  tests/test_calib_gradient_mode.py::test_active_terms_built_from_multiple_horizons_keep_a_nonzero_trunk_gradient
+   17.18 s  tests/test_preflight_maths.py::test_a_floor_defect_still_blocks_next_to_an_advisory_share_finding
+   17.08 s  tests/test_preflight.py::test_a_configuration_that_differs_only_in_continuous_values_is_served_the_shared_census
+   16.61 s  tests/test_preflight_maths.py::test_a_stop_gradient_on_the_direction_skip_fails_the_skip_family
+    [failure] failed: tests/test_viz_misc.py::test_ablation_deltas_put_every_metric_on_its_decision_scale | tests/test_viz_misc.py::test_ablation_deltas_put_every_metric_on_its_decision_scale - AssertionError: assert {(-1, '6px,4p...1, '6px,4px')} == {(-1, '6px,3p...1, '6px,3px')} Extra items in the left set: (-1, '6px,4px') (1, '6px,4px') Extra items in the right set: (-1, '6px,3px') (1, '6px,3px') Full diff: { ( -1, - '6px,3px', ? ^ + '6px,4px', ? ^ ), ( 1, - '6px,3px', ? ^ + '6px,4px', 
+    [failure]  | Process completed with exit code 1.
+  unit (shard 2): failure (15.0 min)
+    [notice] seconds per test file (shard 2/5) | 664.7 tests/test_control_panel_repair2.py
+122.2 tests/test_nt041_repair.py
+89.9 tests/test_horizons_n.py
+86.3 tests/test_calib_fail_loud.py
+80.6 tests/test_nt033_baselines.py
+60.8 tests/test_parallel_gpu_nt425.py
+57.5 tests/test_viz_indicators.py
+47.6 tests/test_preflight_run.py
+33.6 tests/test_direction_skip_init.py
+18.5 tests/test_horizons_n_viz.py
+14.6 tests/test_trunk_input_norm.py
+12.8 tests/test_served_epoch.py
+11.2 tests/desk/test_market_store.py
+10.4 tests/test_edge_screenshot.py
+9.7 tests/test_prediction_alignment_nt310.py
+9.5 tests/test_tf_free.py
+8.1 tests/test_live_panel.py
+7.9 tests/test_backtest_rules.py
+7.3 tests/test_screen.py
+4.5 tests/test_legacy_bundle.py
+3.8 tests/desk/test_lab_models.py
+3.4 tests/test_ablation_harness.py
+2.2 tests/test_preflight_lr_band.py
+1.9 tests/test_monitor_thresholds.py
+1.2 tests/test_statistics_module.py
+0.7 tests/test_config_metadata.py
+0.6 tests/test_viz_comparison_nt022.py
+0.5 tests/test_exposure_backtest.py
+0.4 tests/test_direction_readout.py
+0.3 tests/registries/test_layers.py
+0.2 tests/desk/test_fills.py
+0.1 tests/test_notebooks_thin.py
+0.1 tests/test_viz_tables_zero_delta.py
+0.1 tests/test_hub_page.py
+0.0 tests/desk/test_portfolio.py
+0.0 tests/test_registry_base.py
+0.0 tests/test_losses.py
+# total 1373.1 s over 37 files, 775 tests
+    [notice] slowest tests (shard 2/5) |   290.95 s  tests/test_control_panel_repair2.py::test_a_cli_sweep_resumes_in_the_panel_from_notebooks_without_retraining[quick]
+  281.61 s  tests/test_control_panel_repair2.py::test_a_panel_sweep_from_notebooks_resumes_in_the_cli_without_retraining[quick]
+   64.45 s  tests/test_calib_fail_loud.py::test_calib_failure_is_recorded_in_meta_json_and_status_json
+   55.08 s  tests/test_nt041_repair.py::test_cells_made_before_the_gap_policy_are_not_done_when_a_hole_is_in_their_blocks
+   46.67 s  tests/test_control_panel_repair2.py::test_a_cli_sweep_resumes_in_the_panel_from_notebooks_without_retraining[optuna]
+   44.46 s  tests/test_control_panel_repair2.py::test_a_panel_sweep_from_notebooks_resumes_in_the_cli_without_retraining[optuna]
+   38.59 s  tests/test_horizons_n.py::test_tiny_training_run_end_to_end[N4]
+   29.76 s  tests/test_horizons_n.py::test_tiny_training_run_end_to_end[N2]
+   25.91 s  tests/test_nt033_baselines.py::test_the_frozen_twin_scenario_trains_with_the_switch_and_the_baselines_reach_the_leaderboard
+   22.11 s  tests/test_parallel_gpu_nt425.py::test_a_resumed_sweep_never_writes_1_over_an_unmarked_parallel_trial
+   22.07 s  tests/test_viz_indicators.py::test_a_run_with_the_ratio_floor_is_drawn_with_its_floored_channels_nt369
+   21.66 s  tests/test_nt033_baselines.py::test_a_rule_only_optuna_sweep_tunes_the_strategy_parameters_without_a_gpu_or_a_network
+   18.20 s  tests/test_nt041_repair.py::test_the_default_board_stays_at_zero_costs
+   18.12 s  tests/test_nt041_repair.py::test_the_board_ranks_at_the_scenarios_effective_costs_so_its_rows_are_comparable[config]
+   17.95 s  tests/test_nt041_repair.py::test_the_board_ranks_at_the_scenarios_effective_costs_so_its_rows_are_comparable[backtest]
+   16.86 s  tests/test_nt033_baselines.py::test_a_rule_cell_scores_the_same_block_and_costs_as_a_trained_cell
+   13.94 s  tests/test_parallel_gpu_nt425.py::test_a_driver_marked_parallel_cell_is_never_a_baseline_and_unmarked_counts_as_lone
+   13.53 s  tests/test_calib_fail_loud.py::test_value_mode_fail_loud_records_the_failure_instead_of_returning_none
+   12.36 s  tests/test_served_epoch.py::test_a_run_that_reaches_the_epoch_cap_serves_the_best_validation_epoch
+   12.18 s  tests/test_viz_indicators.py::test_registered_families_are_drawn_and_atr_matches_the_layer
+   12.16 s  tests/test_preflight_run.py::test_every_config_field_read_during_fit_has_a_row_in_preflight_json
+   11.96 s  tests/test_preflight_run.py::test_a_run_that_only_loads_existing_weights_is_not_preflighted_or_blocked
+   10.84 s  tests/test_preflight_run.py::test_a_clean_run_writes_preflight_json_and_records_it_in_status_json
+    9.77 s  tests/test_parallel_gpu_nt425.py::test_each_watched_cell_is_judged_against_its_own_regime_and_the_event_says_so
+    9.73 s  tests/test_parallel_gpu_nt425.py::test_lone_sec_per_step_takes_a_lone_run_of_the_same_regime
+    [failure] failed: tests/test_live_panel.py::test_the_panel_opens_on_a_stored_finished_run[engine_cell] | tests/test_live_panel.py::test_the_panel_opens_on_a_stored_finished_run[engine_cell] - AssertionError: Gradients and LR assert ['y4'] == [] Left contains one more item: 'y4' Full diff: - [] + [ + 'y4', + ]
+    [failure] failed: tests/test_live_panel.py::test_the_panel_opens_on_a_stored_finished_run[notebook_run] | tests/test_live_panel.py::test_the_panel_opens_on_a_stored_finished_run[notebook_run] - AssertionError: Gradients and LR assert ['y4'] == [] Left contains one more item: 'y4' Full diff: - [] + [ + 'y4', + ]
+    [failure] failed: tests/test_live_panel.py::test_the_loss_figure_on_a_run_with_only_a_total_still_notes_the_terms_it_lacks | tests/test_live_panel.py::test_the_loss_figure_on_a_run_with_only_a_total_still_notes_the_terms_it_lacks - AssertionError: assert ('not logged' in 'Total loss against training steps point (Huber) direction BCE (dashed: ln 2) Gaussian NLL CRPS soft ECE regularisers ...ged: every regulariser term is 0 or<br>absent in this run not logged: every physics term is 0 or<br>absent in this run' and ['y7', 'y8', ..
+    [failure] failed: tests/test_live_panel.py::test_a_signal_the_run_does_not_log_is_shown_as_not_logged_with_the_reason[alarm_figure-monitor] | tests/test_live_panel.py::test_a_signal_the_run_does_not_log_is_shown_as_not_logged_with_the_reason[alarm_figure-monitor] - AssertionError: assert ['y'] == [] Left contains one more item: 'y' Full diff: - [] + [ + 'y', + ]
+    [failure] failed: tests/test_live_panel.py::test_a_signal_the_run_does_not_log_is_shown_as_not_logged_with_the_reason[baseline_figure-val_dir_loss_h] | tests/test_live_panel.py::test_a_signal_the_run_does_not_log_is_shown_as_not_logged_with_the_reason[baseline_figure-val_dir_loss_h] - AssertionError: assert ['y'] == [] Left contains one more item: 'y' Full diff: - [] + [ + 'y', + ]
+    [failure] failed: tests/test_live_panel.py::test_a_signal_the_run_does_not_log_is_shown_as_not_logged_with_the_reason[distribution_figure-probe.jsonl] | tests/test_live_panel.py::test_a_signal_the_run_does_not_log_is_shown_as_not_logged_with_the_reason[distribution_figure-probe.jsonl] - AssertionError: assert ['y'] == [] Left contains one more item: 'y' Full diff: - [] + [ + 'y', + ]
+    [failure] failed: tests/test_live_panel.py::test_a_signal_the_run_does_not_log_is_shown_as_not_logged_with_the_reason[saturation_figure-monitor] | tests/test_live_panel.py::test_a_signal_the_run_does_not_log_is_shown_as_not_logged_with_the_reason[saturation_figure-monitor] - AssertionError: assert ['y'] == [] Left contains one more item: 'y' Full diff: - [] + [ + 'y', + ]
+    [failure] failed: tests/test_live_panel.py::test_a_signal_the_run_does_not_log_is_shown_as_not_logged_with_the_reason[gradient_figure-NT-037] | tests/test_live_panel.py::test_a_signal_the_run_does_not_log_is_shown_as_not_logged_with_the_reason[gradient_figure-NT-037] - AssertionError: assert ['y'] == [] Left contains one more item: 'y' Full diff: - [] + [ + 'y', + ]
+    [failure] failed: tests/test_live_panel.py::test_gradient_figure_shows_shares_when_the_probe_is_on_and_says_why_when_it_is_off | tests/test_live_panel.py::test_gradient_figure_shows_shares_when_the_probe_is_on_and_says_why_when_it_is_off - AssertionError: assert ['y4'] == [] Left contains one more item: 'y4' Full diff: - [] + [ + 'y4', + ]
+    [failure]  | Process completed with exit code 1.
+  coverage: skipped (0.0 min)
+
