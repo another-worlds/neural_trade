@@ -86,15 +86,23 @@ def _noise(shape, kind, seed):
 
 
 def _responses(floor, plant, kind, windows=4, draws=DRAWS):
-    """{column name: the largest change} of the layer under ``draws`` volume-noise draws per window of the plant."""
+    """({column name: the largest change}, the windows, {column name: the largest |value|}) of the layer under
+    ``draws`` volume-noise draws per window of the plant.
+
+    The noiseless reference runs on the same repeated batch as the noisy one: float32 round-off of the batched EWMA
+    depends on the batch's shape (a reference on the 4 windows alone moved CCI by 5e-5, one float32 step of its
+    largest values, against the 800-window batch, with no volume in it)."""
     cfg, layer, n_logits = _layer(floor)
     x = _batch(plant, windows)
-    base = _run(layer, n_logits, x)
     rep = np.repeat(x, draws, axis=0)
-    rep[..., 4] += _noise(rep[..., 4].shape, kind, 11)
-    got = _run(layer, n_logits, rep)
-    diff = np.abs(got.reshape(windows, draws, *base.shape[1:]) - base[:, None]).max(axis=(0, 1, 2))
-    return dict(zip(_columns(cfg), diff.tolist())), x
+    base = _run(layer, n_logits, rep)
+    noisy = rep.copy()
+    noisy[..., 4] += _noise(noisy[..., 4].shape, kind, 11)
+    got = _run(layer, n_logits, noisy)
+    names = _columns(cfg)
+    diff = np.abs(got - base).max(axis=(0, 1))
+    scale = np.abs(base).max(axis=(0, 1))
+    return dict(zip(names, diff.tolist())), x, dict(zip(names, scale.tolist()))
 
 
 # ---------------------------------------------------------------------------------------------- the defect
@@ -103,7 +111,7 @@ def test_the_defect_off_a_zero_volume_start_lets_1e_6_volume_noise_swing_mfi(kin
     """Floor off (the default): on a window whose first bars have no volume, 1e-6 of volume noise swings MFI by tens of
     points; signed noise also takes VWAP far outside the window's prices (its denominator crosses 0)."""
     assert Config().INDICATOR_VOLUME_FLOOR == 0.0
-    resp, x = _responses(0.0, "zero_start", kind, draws=50)
+    resp, x, _ = _responses(0.0, "zero_start", kind, draws=50)
     assert max(v for k, v in resp.items() if k.startswith("mfi[")) > 40.0, resp
     if kind == "signed":
         tp = (x[..., 1] + x[..., 2] + x[..., 3]) / 3.0
@@ -116,8 +124,9 @@ def test_the_defect_off_a_zero_volume_start_lets_1e_6_volume_noise_swing_mfi(kin
 def test_the_floor_bounds_mfi_and_vwap_under_bounded_volume_noise(plant, kind):
     """Criterion: with the floor on, over 200 draws of volume noise bounded by 1e-6 per window, MFI and VWAP stay
     finite and within the derived bounds (where every bar binds, the tight ones); the channels that read no volume do
-    not move, and the OBV oscillator moves by at most (1 - a) / a x eps0 (no floor needed: it never divides)."""
-    resp, x = _responses(FLOOR, plant, kind)
+    not move (beyond float32 round-off of their own values), and the OBV oscillator moves by at most (1 - a) / a x
+    eps0 (no floor needed: it never divides)."""
+    resp, x, scale = _responses(FLOOR, plant, kind)
     tight = plant == "zero_window"
     tp = (x[..., 1] + x[..., 2] + x[..., 3]) / 3.0
     r = float(np.ptp(tp, axis=1).max())
@@ -131,8 +140,8 @@ def test_the_floor_bounds_mfi_and_vwap_under_bounded_volume_noise(plant, kind):
             assert v <= vwap_limit * 1.01 + 1e-6, (plant, kind, key, v, vwap_limit)
         elif fam == "obv":                  # (1 - a) / a < 20 at period 40, plus float32 rounding of the cumsum
             assert v <= 20.0 * NOISE + 1e-5, (plant, kind, key, v)
-        else:
-            assert v <= 1e-6, (plant, kind, key, v)
+        else:                               # no volume read: at most a few float32 steps of the channel's values
+            assert v <= 1e-6 * max(1.0, scale[key]), (plant, kind, key, v, scale[key])
 
 
 def test_the_floor_reads_the_neutral_values_on_a_window_without_volume():
