@@ -522,6 +522,7 @@ changes).
 | [NT-459](#nt-459) | P3 | feature | implementer-maths | todo | Seed ensembles and a served HAR do not mix: the ensemble's members get no history |
 | [NT-499](#nt-499) | P3 | bug | implementer | todo | The analytics figures: labels that say "prediction" and "delta" over raw-head numbers, and five leftovers of NT-020's QA |
 | [NT-500](#nt-500) | P2 | bug | implementer | in-progress | A technical-analysis rule loses its random null in the comparison figure, and a scenario accepts strategy parameters that fail only at scoring |
+| [NT-501](#nt-501) | P3 | bug | implementer-maths | todo | The served variance's options: a scale at its search bound, bar-count windows under resampling, the two-day block refused by one bar |
 
 ## Items
 
@@ -5072,7 +5073,9 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **Adopt the HAR conformal scale (`CONFORMAL_SCALE: har`, branch nt-tactical-harscale) through QA and a paired study**
 
-- **status:** in-progress (2026-12-23 08:52: criterion (1) is in NT-438's branch, QA: qa-deep running. Criteria (2)
+- **status:** in-progress (2026-12-23 09:46, the lead: criterion (1) qa-deep PASS with NT-438 on 0a35af0a
+  (`CONFORMAL_SCALE: har`, opt-in; coverage and widths reproduced); the other criteria stay open).
+  Earlier: in-progress (2026-12-23 08:52: criterion (1) is in NT-438's branch, QA: qa-deep running. Criteria (2)
   and (3) wait for fresh folds, question B).
   Earlier: in-progress (2026-12-23 02:03, D-088, D-089: criterion (1), the merge of `nt-tactical-harscale`, is part
   of NT-438's branch `nt-438` (the second session's `implementer-maths`); QA by `qa-deep`, then the lead merges.
@@ -9501,7 +9504,11 @@ the notebook review rounds (see [STATUS.md](STATUS.md) and `git log`).
 
 **`VARIANCE_CALIBRATION: none | scale | har`: the served variance rescaled on the calibration block, or taken from HAR**
 
-- **status:** in-progress (2026-12-23 09:13, the lead: the head to merge is 0a35af0a (the second session's
+- **status:** in-progress (2026-12-23 09:46, the lead: qa-deep PASS on 0a35af0a, criteria 1 to 5 (every number
+  recomputed with own code; served variance equals the report's on 1,069,272 bar-horizons; 11 of 13 mutants killed;
+  309k tokens, 56 min); merged locally, `done` after a green CI on the merged head; its leftovers are NT-501 and
+  NT-459).
+  Earlier: in-progress (2026-12-23 09:13, the lead: the head to merge is 0a35af0a (the second session's
   implementer-maths, 369k tokens in all; it contains the plan 315e4958); in QA (qa-deep) at f705f1e7, then the merge's
   diff).
   Earlier: in-progress (2026-12-23 08:52: ready on nt-438 f705f1e7 (the second session's implementer-maths, 258k
@@ -10922,3 +10929,28 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
   not a whole number, an unknown strategy and a missing parameter file. (4) `max_hold` and `size` of
   calibrated_quantile refuse NaN and values that are not positive. (5) Tests kill QA's four surviving mutants.
 - **source:** QA of NT-151 (F1, F2, B1, B2, B3)
+
+### NT-501
+
+**The served variance's options: a scale at its search bound, bar-count windows under resampling, the two-day block refused by one bar**
+
+- **status:** todo (2026-12-23, filed by the lead from the QA of NT-438).
+- **priority / type / role:** P3 / bug / implementer-maths
+- **area:** src/neural_trade/calibration/{pipeline,har}.py, docs/RUNBOOK.md, tests/test_variance_calibration.py
+- **depends on:** NT-438, NT-319 (1)
+- **why:** QA of NT-438 (2026-12-23, `nt_scratch_1223/qa438/QA_REPORT.md`). Both options are off by default and every
+  criterion passed; these points are next to them: (1) a k at a bound of its search is served with a log warning only
+  (a synthetic case serves k = 54.6), and `pipeline_meta.json` does not record it; (2) the HAR windows are bar counts,
+  so a run with `RESAMPLE_MINUTES` above 1 reads 1,440 bars instead of 1,440 minutes and nothing refuses it; (3)
+  `MIN_FIT_SPAN_BARS` refuses a two-day timed calibration block, the default `CAL_MINUTES`, by one bar; (4) no test
+  computes the intervals of the `sigma` interval scale under `scale` independently (mutant M11 survives); (5) the
+  RUNBOOK does not name the strategies whose behaviour changes under `scale` or `har` (the sigma stops and take-profit
+  floors, `threshold`'s confidence, the Gaussian readout); (6) `evaluation/unsigned.py` builds its own
+  realised-variance features.
+- **acceptance:** (1) A k at a bound is refused or recorded as unusable in `pipeline_meta.json` and in the report
+  (test).
+  (2) Under resampling the windows are converted from minutes, or the option is refused by name (test). (3) The
+      two-day block's rule is decided with a reason and tested at both sides. (4) M11 is killed. (5) The RUNBOOK names
+      the strategies.
+  (6) One implementation of the features, or a test that the two agree.
+- **source:** QA of NT-438 (findings outside the criteria)
