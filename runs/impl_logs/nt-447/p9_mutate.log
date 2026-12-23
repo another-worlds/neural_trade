@@ -1,0 +1,72 @@
+14193f3cd27ac4fb3dd2a1cd48f13ba3ac8a8c96
+(working tree with NT-447 edits, uncommitted; QA's p9_mutate.py run against it)
+S1 greedy to the heaviest shard                         killed  (1 failed, 16 passed, 1 warning in 4.70s)  18s
+S2 select ignores only later shards (duplicates)        killed  (1 failed, 17 passed, 1 warning in 7.88s)  21s
+S3 list_test_files drops test_z* files (lost from every shard) SURVIVED  (40 passed, 1 warning in 4.92s)  12s
+S4 check-data compares counts only                      killed  (1 failed, 29 passed, 1 warning in 4.38s)  14s
+S5 check-data accepts extra files                       killed  (1 failed, 28 passed, 1 warning in 6.15s)  18s
+S6 render drops files at exactly 10 s                   killed  (1 failed, 20 passed, 1 warning in 5.75s)  17s
+S7 mean -> max                                          killed  (1 failed, 24 passed, 1 warning in 4.61s)  14s
+S8 page with a missing shard accepted                   killed  (1 failed, 25 passed, 1 warning in 5.39s)  18s
+S9 DEFAULT weight 0                                     killed  (1 failed, 14 passed, 1 warning in 5.10s)  15s
+S10 shard_count counts a trailing comma                 killed  (1 failed, 15 passed, 1 warning in 4.94s)  15s
+S11 refresh writes platform newlines                    killed  (1 failed, 21 passed, 1 warning in 5.46s)  17s
+A1 property: no comma escape                            killed  (1 failed, 7 passed, 1 warning in 4.81s)  14s
+A2 property: no colon escape                            killed  (1 failed, 7 passed, 1 warning in 4.02s)  13s
+A3 data: no percent escape                              killed  (1 failed, 7 passed, 1 warning in 4.88s)  19s
+A4 data: no CR escape                                   killed  (1 failed, 7 passed, 1 warning in 5.14s)  18s
+A5 11 lines past the cap                                killed  (1 failed, 1 passed, 1 warning in 5.25s)  18s
+A6 module_path fallback inverted                        killed  (1 failed, 9 passed, 1 warning in 5.06s)  19s
+A7 collection error keeps the dotted name               killed  (1 failed, 1 warning in 5.14s)  17s
+A8 cause: first line, not the E line                    killed  (1 failed, 1 warning in 4.69s)  16s
+A9 summary keeps 10 ids                                 killed  (1 failed, 3 passed, 1 warning in 3.98s)  13s
+A10 no notice cap                                       killed  (1 failed, 12 passed, 1 warning in 4.43s)  14s
+A11 chunks over the size                                killed  (1 failed, 11 passed, 1 warning in 3.94s)  14s
+A12 error elements (fixture/collection) dropped         killed  (1 failed, 1 warning in 4.42s)  15s
+A13 _fit never cuts                                     killed  (1 failed, 8 passed, 1 warning in 4.19s)  14s
+A14 failure id drops the class                          killed  (1 failed, 1 warning in 3.78s)  13s
+A15 per-file seconds = last test only                   killed  (1 failed, 11 passed, 1 warning in 4.76s)  15s
+C1 UNLISTED passes                                      killed  (1 failed, 33 passed, 1 warning in 4.94s)  16s
+C2 MISSING passes                                       killed  (1 failed, 32 passed, 1 warning in 4.63s)  16s
+C3 at-gate fails                                        killed  (1 failed, 38 passed, 1 warning in 6.80s)  21s
+C4 a gate lowered to 0                                  killed  (1 failed, 37 passed, 1 warning in 5.93s)  18s
+C6 notice: no percent escape                            killed  (1 failed, 36 passed, 1 warning in 5.04s)  15s
+C7 gated-but-absent packages not checked                killed  (1 failed, 32 passed, 1 warning in 5.44s)  15s
+
+SUMMARY
+  S1 greedy to the heaviest shard                         killed: 1 failed, 16 passed, 1 warning in 4.70s
+  S2 select ignores only later shards (duplicates)        killed: 1 failed, 17 passed, 1 warning in 7.88s
+  S3 list_test_files drops test_z* files (lost from every shard) SURVIVED: 40 passed, 1 warning in 4.92s
+  S4 check-data compares counts only                      killed: 1 failed, 29 passed, 1 warning in 4.38s
+  S5 check-data accepts extra files                       killed: 1 failed, 28 passed, 1 warning in 6.15s
+  S6 render drops files at exactly 10 s                   killed: 1 failed, 20 passed, 1 warning in 5.75s
+  S7 mean -> max                                          killed: 1 failed, 24 passed, 1 warning in 4.61s
+  S8 page with a missing shard accepted                   killed: 1 failed, 25 passed, 1 warning in 5.39s
+  S9 DEFAULT weight 0                                     killed: 1 failed, 14 passed, 1 warning in 5.10s
+  S10 shard_count counts a trailing comma                 killed: 1 failed, 15 passed, 1 warning in 4.94s
+  S11 refresh writes platform newlines                    killed: 1 failed, 21 passed, 1 warning in 5.46s
+  A1 property: no comma escape                            killed: 1 failed, 7 passed, 1 warning in 4.81s
+  A2 property: no colon escape                            killed: 1 failed, 7 passed, 1 warning in 4.02s
+  A3 data: no percent escape                              killed: 1 failed, 7 passed, 1 warning in 4.88s
+  A4 data: no CR escape                                   killed: 1 failed, 7 passed, 1 warning in 5.14s
+  A5 11 lines past the cap                                killed: 1 failed, 1 passed, 1 warning in 5.25s
+  A6 module_path fallback inverted                        killed: 1 failed, 9 passed, 1 warning in 5.06s
+  A7 collection error keeps the dotted name               killed: 1 failed, 1 warning in 5.14s
+  A8 cause: first line, not the E line                    killed: 1 failed, 1 warning in 4.69s
+  A9 summary keeps 10 ids                                 killed: 1 failed, 3 passed, 1 warning in 3.98s
+  A10 no notice cap                                       killed: 1 failed, 12 passed, 1 warning in 4.43s
+  A11 chunks over the size                                killed: 1 failed, 11 passed, 1 warning in 3.94s
+  A12 error elements (fixture/collection) dropped         killed: 1 failed, 1 warning in 4.42s
+  A13 _fit never cuts                                     killed: 1 failed, 8 passed, 1 warning in 4.19s
+  A14 failure id drops the class                          killed: 1 failed, 1 warning in 3.78s
+  A15 per-file seconds = last test only                   killed: 1 failed, 11 passed, 1 warning in 4.76s
+  C1 UNLISTED passes                                      killed: 1 failed, 33 passed, 1 warning in 4.94s
+  C2 MISSING passes                                       killed: 1 failed, 32 passed, 1 warning in 4.63s
+  C3 at-gate fails                                        killed: 1 failed, 38 passed, 1 warning in 6.80s
+  C4 a gate lowered to 0                                  killed: 1 failed, 37 passed, 1 warning in 5.93s
+  C5 top-level modules become packages                    NOT APPLIED (matches 0)
+  C6 notice: no percent escape                            killed: 1 failed, 36 passed, 1 warning in 5.04s
+  C7 gated-but-absent packages not checked                killed: 1 failed, 32 passed, 1 warning in 5.44s
+
+S3 re-run after test_the_shard_file_list_equals_an_independent_listing gained a tree of its own (tests/test_zz.py, tests/sub/test_zeta.py): killed (1 failed, 39 deselected). On the repository tree the mutant is equivalent: no file under tests/ starts with test_z.
+C5 no longer applies: package_of now names a top-level module by its file (cli.py); tests/test_ci_scripts.py::test_top_level_modules_are_named_and_a_new_one_needs_a_gate_or_a_reason pins it.
