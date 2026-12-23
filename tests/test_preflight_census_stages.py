@@ -7,8 +7,10 @@
   there, so that stage's coverage does not rest on the block B corner of ``test_preflight.py`` alone.
 * NT-386: a loss weight small beside the others (1e-6 on the reference config) may move no observable above the
   census's relative tolerance at x1.5 (which move first shows depends on the build); before it is called ``no_effect``
-  it is moved further (``preflight.ESCALATION_FACTORS`` times that move). The tolerance is unchanged, so a knob the code
-  does not read still fails at every move.
+  it is moved further (``preflight.ESCALATION_FACTORS`` times that move), then once to the field's class default (1.0
+  when that is 0), so a weight of any size a config takes (5e-324 is 0 in float32) is observed. A value that turns
+  non-finite differs. A knob observed only at a further move gets a note (``below_resolution``, level ``note``: it
+  does not block). The tolerance is unchanged, so a knob the code does not read still fails at every move.
 
 The tiny tests run on ``tiny_close_only_config`` (seconds per census); the reference-config tests build the reference
 network (about half a minute each on this machine).
@@ -16,6 +18,7 @@ network (about half a minute each on this machine).
 from __future__ import annotations
 
 import dataclasses
+import math
 
 import pytest
 
@@ -30,6 +33,25 @@ def census_cfg(tiny_close_only_config):
 
 def _row(res, name):
     return res["fields"][name]
+
+
+def _violations(res):
+    return [f for f in res["findings"] if f.get("level", "violation") != "note"]
+
+
+def _notes(res):
+    return [f for f in res["findings"] if f.get("level") == "note"]
+
+
+def _assert_noted_if_escalated(res, name):
+    """NT-386 repair: a knob observed only at a further move carries one non-blocking note, any other none."""
+    row, notes = _row(res, name), [f for f in _notes(res) if f["field"] == name]
+    if "escalated_to" in row:
+        assert [(f["kind"], f["level"]) for f in notes] == [("below_resolution", "note")], res["findings"]
+        assert notes[0]["detail"]["escalated_to"] == row["escalated_to"], notes
+        assert notes[0]["detail"]["stage"] == row["stage"], notes
+    else:
+        assert notes == [], res["findings"]
 
 
 def _with_spec(monkeypatch, name, **changes):
@@ -230,6 +252,18 @@ def test_the_further_moves_are_larger_magnitudes_of_a_continuous_knob_the_config
     assert pf._escalated_moves(specs["OPTIMIZER_NAME"], cfg, "adamw") == []  # a choice
     assert specs["RHO_MAX"].maximum == 1.0
     assert pf._escalated_moves(specs["RHO_MAX"], cfg, 0.6) == []             # the upper bound ends the list
+    # then one absolute move, to the class default (LAMBDA_VAR's 1.0), or 1.0 for a default of 0 (LAMBDA_SOFT_ECE)
+    assert specs["LAMBDA_VAR"].default == 1.0 and specs["LAMBDA_SOFT_ECE"].default == 0.0
+    tiny = cfg.copy(LAMBDA_VAR=1e-20, LAMBDA_SOFT_ECE=1e-20)
+    assert pf._escalated_moves(specs["LAMBDA_VAR"], tiny, 1.5e-20) == pytest.approx([1.5e-17, 1.5e-14, 1.5e-11, 1.0],
+                                                                                   rel=1e-12, abs=0)
+    assert pf._escalated_moves(specs["LAMBDA_SOFT_ECE"], tiny, 1.5e-20)[-1] == 1.0
+    assert pf._escalated_moves(specs["LAMBDA_VAR"], tiny, 0.0) == [1.0]     # nothing to scale, still the absolute one
+    sub = cfg.copy(LAMBDA_VAR=5e-324)                                         # the smallest float64 Config accepts
+    moved = pf._move(specs["LAMBDA_VAR"], sub)
+    assert 0 < moved < 1e-320 and pf._escalated_moves(specs["LAMBDA_VAR"], sub, moved)[-1] == 1.0
+    # left out when it is the configured value (above: every knob at its default) or the ordinary move
+    assert pf._escalated_moves(specs["LAMBDA_VAR"], cfg.copy(LAMBDA_VAR=0.5), 1.0) == pytest.approx([1e3, 1e6, 1e9])
 
 
 def _is_one_of(value, values):
@@ -251,7 +285,7 @@ def test_a_weight_at_1e_6_shows_its_effect(name):
     moves on every build."""
     cfg = Config().copy(**{name: 1e-6})
     res = pf.census(cfg, fields=["LAMBDA_VAR", "LAMBDA_NLL_OUTER"])
-    assert res["findings"] == [], res["findings"]
+    assert _violations(res) == [], res["findings"]
     specs = Config.field_specs()
     for knob in ("LAMBDA_VAR", "LAMBDA_NLL_OUTER"):
         row = _row(res, knob)
@@ -259,6 +293,7 @@ def test_a_weight_at_1e_6_shows_its_effect(name):
         assert "escalated" not in row, row
         if "escalated_to" in row:
             assert _is_one_of(row["escalated_to"], pf._escalated_moves(specs[knob], cfg, row["moved_to"])), row
+        _assert_noted_if_escalated(res, knob)
 
 
 @pytest.mark.tf     # NT-131: the census builds the reference network, a run-time import the marker rule cannot see
@@ -270,12 +305,13 @@ def test_a_weight_too_small_to_move_any_counted_number_is_found_by_a_further_mov
     without them it is a false ``no_effect``."""
     cfg = Config().copy(LAMBDA_VAR=1e-12)
     res = pf.census(cfg, fields=["LAMBDA_VAR"])
-    assert res["findings"] == [], res["findings"]
+    assert _violations(res) == [], res["findings"]
     row = _row(res, "LAMBDA_VAR")
     further = pf._escalated_moves(Config.field_specs()["LAMBDA_VAR"], cfg, row["moved_to"])
     assert row["status"] == "effect" and row["moved_to"] == pytest.approx(1.5e-12), row
-    assert further == pytest.approx([1.5e-9, 1.5e-6, 1.5e-3])
+    assert further == pytest.approx([1.5e-9, 1.5e-6, 1.5e-3, 1.0])
     assert "escalated_to" in row and _is_one_of(row["escalated_to"], further), row
+    _assert_noted_if_escalated(res, "LAMBDA_VAR")
 
 
 def test_the_further_moves_are_tried_in_order_until_one_shows(census_cfg, monkeypatch):
@@ -297,7 +333,8 @@ def test_the_further_moves_are_tried_in_order_until_one_shows(census_cfg, monkey
     assert len(further) == 3, further
     assert tried == pytest.approx([row["moved_to"], further[0], further[1]])
     assert row["status"] == "effect" and row["stage"] == "loss" and row["effect"]["observable"] == "loss.total", row
-    assert row["escalated_to"] == pytest.approx(further[1]) and "escalated" not in row and res["findings"] == []
+    assert row["escalated_to"] == pytest.approx(further[1]) and "escalated" not in row and _violations(res) == []
+    _assert_noted_if_escalated(res, "LAMBDA_VAR")
 
 
 @pytest.mark.parametrize("name", ["TANH_SCALE", "WEIGHT_DECAY"])
@@ -328,3 +365,80 @@ def test_a_knob_declared_to_do_nothing_is_not_moved_further(census_cfg, monkeypa
     row = _row(res, "WEIGHT_DECAY")
     assert row["status"] == "declared_inactive" and res["findings"] == [], row
     assert moves == [row["moved_to"]] and "escalated" not in row and "escalated_to" not in row
+
+
+# ------------------------------------------------------------------------------------- NT-386 repair round 1 (qa-deep)
+@pytest.mark.parametrize("weight", [1e-15, 1e-20, 5e-324])
+def test_a_weight_of_any_size_a_config_takes_is_observed_and_noted(census_cfg, weight):
+    """qa-deep of NT-386: LAMBDA_VAR below about 6e-16 moved no observable even at 1e9 times its move, a false
+    ``no_effect`` at a weight Config accepts. After the relative moves the census moves it once to its class default
+    (1.0), where its term shows. 5e-324 is 0 in float32, so every relative move is 0 there too and only that absolute
+    move can show it. Observed only at a further move, it carries a note that does not block."""
+    cfg = census_cfg.copy(LAMBDA_VAR=weight)
+    res = pf.census(cfg, fields=["LAMBDA_VAR"])
+    row = _row(res, "LAMBDA_VAR")
+    further = pf._escalated_moves(Config.field_specs()["LAMBDA_VAR"], cfg, row["moved_to"])
+    assert len(further) == 4 and further[-1] == 1.0, further
+    assert row["status"] == "effect" and _violations(res) == [], (row, res["findings"])
+    if weight == 5e-324:
+        assert row["escalated_to"] == 1.0, row
+    if "escalated_to" in row:
+        assert _is_one_of(row["escalated_to"], further), row
+    _assert_noted_if_escalated(res, "LAMBDA_VAR")
+
+
+@pytest.mark.parametrize("weight", [1e-15, 1e-20, 5e-324])
+def test_a_knob_nothing_reads_fails_at_those_sizes_after_every_move(census_cfg, monkeypatch, weight):
+    """The absolute move adds no false effect: TANH_SCALE (a field nothing reads) made a knob, at the same values, is
+    ``no_effect`` at the ordinary move, at every relative move and at its class default (1.0), with no note. The
+    finding says what was measured, not that the code never reads it (a weight float32 holds as 0 is read)."""
+    _with_spec(monkeypatch, "TANH_SCALE", knob=True)
+    cfg = census_cfg.copy(TANH_SCALE=weight)
+    res = pf.census(cfg, fields=["TANH_SCALE"])
+    row = _row(res, "TANH_SCALE")
+    further = pf._escalated_moves(Config.field_specs()["TANH_SCALE"], cfg, row["moved_to"])
+    assert row["status"] == "no_effect" and row["escalated"] == further and further[-1] == 1.0, row
+    assert [(f["kind"], f["field"], f["level"]) for f in res["findings"]] == [("no_effect", "TANH_SCALE",
+                                                                              "violation")]
+    message = res["findings"][0]["message"]
+    assert "Nothing the census measures depends on it at these values" in message and "never reads" not in message
+    assert "or further, to " + ", ".join(f"{v:g}" for v in further) + " changed no" in message, message
+
+
+def test_a_value_that_turns_non_finite_differs_and_two_equal_non_finite_values_do_not():
+    """qa-deep of NT-386: ``_differs(1, inf)`` and ``_differs(1, nan)`` were False, so a move that only made a value
+    non-finite ended as ``no_effect``. A finite value that turns non-finite (or back) is a change: the knob is read.
+    Two NaN, or two equal infinities, are not."""
+    inf, nan = math.inf, math.nan
+    for a, b in ((1.0, inf), (1.0, nan), (nan, 1.0), (-inf, 1.0), (inf, -inf), (nan, inf), (0.0, -inf)):
+        assert pf._differs(a, b) and pf._differs(b, a), (a, b)
+    for a, b in ((inf, inf), (-inf, -inf), (nan, nan), (1.0, 1.0 + 1e-6)):
+        assert not pf._differs(a, b), (a, b)
+    # the change to a non-finite value is the largest, even beside a finite change of 200%
+    assert pf._first_difference({"a": 1.0, "b": 2.0}, {"a": 3.0, "b": inf}) == {"observable": "b", "base": 2.0,
+                                                                               "variant": inf}
+    diff = pf._first_difference({"a": 1.0, "b": 2.0}, {"a": 1.0, "b": nan})
+    assert diff["observable"] == "b" and math.isnan(diff["variant"])
+    assert pf._first_difference({"a": nan, "b": inf}, {"a": nan, "b": inf}) is None
+
+
+@pytest.mark.parametrize("bad", [math.inf, math.nan], ids=["inf", "nan"])
+def test_a_further_move_that_only_makes_a_value_non_finite_is_an_effect(census_cfg, monkeypatch, bad):
+    """A knob whose ordinary move changes nothing and whose first further move makes an observable non-finite is
+    observed there (the stages compare with the census's own ``_first_difference``), with a note; before the repair it
+    ended as a false ``no_effect``."""
+
+    def stages(self, spec, var_cfg, built):
+        value = getattr(var_cfg, spec.name)
+        effect = pf._first_difference({"loss.total": 2.0}, {"loss.total": 2.0 if value < 1e3 else bad})
+        return (effect, "loss") if effect is not None else (None, None)
+
+    monkeypatch.setattr(pf._Census, "_stages", stages)
+    res = pf.census(census_cfg, fields=["LAMBDA_VAR"])
+    row = _row(res, "LAMBDA_VAR")
+    further = pf._escalated_moves(Config.field_specs()["LAMBDA_VAR"], census_cfg, row["moved_to"])
+    assert row["moved_to"] < 1e3 <= further[0], (row, further)
+    assert row["status"] == "effect" and row["escalated_to"] == further[0], row
+    assert row["effect"]["observable"] == "loss.total" and not math.isfinite(row["effect"]["variant"]), row
+    assert _violations(res) == [], res["findings"]
+    _assert_noted_if_escalated(res, "LAMBDA_VAR")

@@ -115,7 +115,8 @@ UNSIGNED_RATE, UNSIGNED_MASKED, UNSIGNED_SEED_OFFSET = 0.3, 1.0 / 16.0, 320
 #: or 1.0 from 0), so that the clip acts in the base and in the variant whatever the census batch's own gradient norm
 CLIP_AMPLITUDE = 4.0
 #: NT-386: the further moves of a continuous knob whose ordinary move changed no observable, as factors of the
-#: ordinary move's value, tried in turn (:func:`_escalated_moves`)
+#: ordinary move's value, tried in turn, then one absolute move to the field's class default, or 1.0 when that is 0
+#: (:func:`_escalated_moves`)
 ESCALATION_FACTORS = (1e3, 1e6, 1e9)
 #: packages of neural_trade whose code the census exercises (the cache key hashes their sources)
 _CODE_PACKAGES = ("core", "models", "losses", "training", "indicators", "registries", "utils", "metrics", "data")
@@ -652,24 +653,42 @@ def _move(spec, cfg: Config):
 
 def _escalated_moves(spec, cfg: Config, moved_to) -> List[float]:
     """NT-386: the further moves of a continuous knob (a float without choices) whose ordinary move ``moved_to``
-    changed no observable, in the order the census tries them: ``moved_to`` times each of :data:`ESCALATION_FACTORS`,
-    the values ``cfg`` accepts. A knob's effect counts only above the relative tolerance (``REL_TOL``) of an
-    observable, so a weight that is small beside the others shows none at x1.5: LAMBDA_VAR at 1e-6 on the reference
-    config moves the total by about 4e-7 of it and the gradients by less than the tolerance
-    (``runs/impl_logs/nt-338/tiny_weights.log``). Moved further, its term reaches the tolerance. A knob the code does
-    not read moves nothing at any value, so a further move adds no false effect; the tolerance is unchanged. Only the
-    larger magnitudes are tried: an upper bound of the field (``le``) ends the list."""
+    changed no observable, in the order the census tries them, each a value ``cfg`` accepts:
+
+    1. ``moved_to`` times each of :data:`ESCALATION_FACTORS` (an upper bound of the field, ``le``, ends them). A knob's
+       effect counts only above the relative tolerance (``REL_TOL``) of an observable, so a weight that is small beside
+       the others shows none at x1.5: LAMBDA_VAR at 1e-6 on the reference config moves the total by about 4e-7 of it
+       and the gradients by less than the tolerance (``runs/impl_logs/nt-338/tiny_weights.log``). Moved further, its
+       term reaches the tolerance.
+    2. Then one absolute move: to the field's class default, or to 1.0 when that is 0 or None. A weight smaller still
+       moves no observable even at 1e9 times its move (below about 6e-16 on the reference config, qa-deep of NT-386;
+       5e-324 is 0 in float32), and Config accepts it, so the relative moves alone leave a false ``no_effect``. It is
+       left out when it is the configured value, the ordinary move or a value already listed.
+
+    A knob the code does not read moves nothing at any value, so a further move adds no false effect; the tolerance is
+    unchanged."""
     if spec.choices is not None or spec.type != "float" or isinstance(moved_to, bool) \
-            or not isinstance(moved_to, (int, float)) or moved_to == 0:
+            or not isinstance(moved_to, (int, float)):
         return []
     out: List[float] = []
-    for factor in ESCALATION_FACTORS:
-        value = float(moved_to) * factor
+    if moved_to != 0:
+        for factor in ESCALATION_FACTORS:
+            value = float(moved_to) * factor
+            try:
+                cfg.copy(**{spec.name: value})
+            except Exception:
+                break
+            out.append(value)
+    default = Config.field_specs()[spec.name].default
+    target = 1.0 if default is None or isinstance(default, bool) or not isinstance(default, (int, float)) \
+        or default == 0 else float(default)
+    current = getattr(cfg, spec.name)
+    if target not in out and target != moved_to and target != current:
         try:
-            cfg.copy(**{spec.name: value})
+            cfg.copy(**{spec.name: target})
         except Exception:
-            break
-        out.append(value)
+            return out
+        out.append(target)
     return out
 
 
@@ -694,20 +713,30 @@ def _flat_floats(prefix: str, obj) -> Dict[str, float]:
 
 
 def _differs(a: float, b: float) -> bool:
+    """Whether two values of one observable differ beyond the census's tolerance. NT-386: a finite value that turns
+    non-finite (inf or NaN), or the reverse, differs: the knob is read (a knob nothing reads changes nothing, so it
+    cannot pass by this). Two NaN do not differ, nor two equal infinities."""
+    finite_a, finite_b = math.isfinite(a), math.isfinite(b)
+    if finite_a and finite_b:
+        return abs(a - b) > REL_TOL * max(abs(a), abs(b)) + ABS_TOL
+    if finite_a != finite_b:
+        return True
     if a != a and b != b:  # both NaN
         return False
-    return abs(a - b) > REL_TOL * max(abs(a), abs(b)) + ABS_TOL
+    return a != b           # +inf against -inf, or NaN against an infinity
 
 
 def _first_difference(base: Mapping[str, float], var: Mapping[str, float]) -> Optional[Dict[str, Any]]:
-    """The observable that changed most (relative), or None when every shared observable is equal."""
+    """The observable that changed most (relative; a change to or from a non-finite value counts as the largest), or
+    None when every shared observable is equal."""
     best, best_rel = None, 0.0
     for k in sorted(set(base) | set(var)):
         a, b = base.get(k), var.get(k)
         if a is None or b is None:
             return {"observable": k, "base": a, "variant": b}
         if _differs(a, b):
-            rel = abs(a - b) / (max(abs(a), abs(b)) + ABS_TOL)
+            rel = (abs(a - b) / (max(abs(a), abs(b)) + ABS_TOL) if math.isfinite(a) and math.isfinite(b)
+                   else math.inf)
             if best is None or rel > best_rel:
                 best, best_rel = {"observable": k, "base": a, "variant": b}, rel
     return best
@@ -1151,7 +1180,7 @@ class _Census:
             row.update(status="declared_inactive", reason=inactive)
         else:
             # a non-strict declaration (a hinge that is 0 at initialisation) does not excuse a knob that moves nothing
-            # even at the activated state of the hinges: the code does not read it (NT-338)
+            # even at the activated state of the hinges (NT-338)
             row["status"] = "no_effect"
             if inactive:
                 row["declared_inactive"] = inactive
@@ -1223,19 +1252,33 @@ def census(cfg: Config, *, fields: Optional[Sequence[str]] = None, batch: int = 
         if row["status"] == "no_effect":
             further = (" or further, to " + ", ".join(f"{v:g}" for v in row["escalated"])
                        if row.get("escalated") else "")
-            what = (f"moving it from {row['value']!r} to {row['moved_to']!r}{further} changes no initial loss term, "
+            # NT-386 repair: what was measured, not why (a value float32 holds as 0 is read, and moves nothing)
+            what = (f"moving it from {row['value']!r} to {row['moved_to']!r}{further} changed no initial loss term, "
                     f"no loss term at the activated state of the hinges, no clipped gradient norm, no gradient norm "
-                    f"and no optimizer update on the census batch"
+                    f"and no optimizer update on the census batch by more than the census's tolerance"
                     + (f" (a further move could not be observed: {row['escalation_error']})"
                        if row.get("escalation_error") else ""))
             if row.get("declared_inactive"):    # a non-strict (hinge) declaration: the activated state must show it
                 text = (f"{name} is declared a term that is 0 at initialisation ({row['declared_inactive']}), but "
-                        f"{what}: the code does not read it")
+                        f"{what}: nothing the census measures depends on it at these values")
             else:
-                text = (f"{name}: {what}. Either the code never reads it, or it is inactive in this configuration: "
-                        f"declare that in Config (inactive_when=...) with the reason")
+                text = (f"{name}: {what}. Nothing the census measures depends on it at these values: the code may not "
+                        f"read it, or it may be inactive in this configuration (then declare that in Config, "
+                        f"inactive_when=..., with the reason)")
             findings.append(Finding("no_effect", name, text, detail={
                 "moved_to": row["moved_to"], **({"escalated": row["escalated"]} if row.get("escalated") else {})}))
+        elif row["status"] == "effect" and "escalated_to" in row:
+            # NT-386 repair: observed only at a further move, so at its configured value its effect is below what the
+            # census resolves; a note, never blocking
+            findings.append(Finding(
+                "below_resolution", name,
+                f"{name}: moving it from {row['value']!r} to {row['moved_to']!r} changed no observable of the census "
+                f"by more than its tolerance; it showed only when moved further, to {row['escalated_to']!r} "
+                f"({row['stage']}: {row['effect']['observable']}). At its configured value its effect is below what "
+                f"the census resolves (a note: it does not block)",
+                level="note", detail={"value": row["value"], "moved_to": row["moved_to"],
+                                      "escalated_to": row["escalated_to"], "stage": row["stage"],
+                                      "observable": row["effect"]["observable"]}))
         elif row["status"] == "stale_declaration":
             findings.append(Finding(
                 "stale_declaration", name, f"{name} is declared inactive here ({row['reason']}) but moving it "
@@ -1684,6 +1727,17 @@ class _CensusLock:
             self.held = True
             return self
 
+    def touch(self) -> None:
+        """NT-440 repair: the holder marks its progress (before each wave of its subprocesses, :func:`_run_planned`),
+        so the lock's age, which a waiter takes past ``stale_after`` for a hung holder, counts from its last wave. A
+        holder whose waves each end within their own deadline is then never taken over by its age; a waiter still
+        stops after ``max_wait`` on its own clock (NT-402). Nothing when this process does not hold the lock."""
+        if self.held:
+            try:
+                os.utime(self.path, None)
+            except OSError:
+                logger.debug("could not touch the census lock %s", self.path, exc_info=True)
+
     def __exit__(self, *exc) -> None:
         if self.held:
             try:
@@ -1694,15 +1748,24 @@ class _CensusLock:
 
 
 def _run_planned(jobs: Sequence[Tuple[str, str, Path, List[str]]], env: Mapping[str, str], timeout: float,
-                 waves: Optional[Sequence[Sequence[int]]]) -> List[Dict[str, Any]]:
+                 waves: Optional[Sequence[Sequence[int]]], *,
+                 heartbeat: Optional[Callable[[], None]] = None) -> List[Dict[str, Any]]:
     """NT-440: :func:`_run_jobs` for every job side by side (``waves`` None), or wave after wave (each a list of job
-    indices; the next starts when the last has ended), with one deadline of ``timeout`` for the whole call as before.
+    indices; the next starts when the last has ended). Each wave has its own deadline of ``timeout``, which its jobs
+    share (NT-402): one deadline for all the waves timed out jobs exactly when memory is short and the waves ran one
+    after another (qa-deep of NT-440: three waves took 833 s of a 900 s deadline under load), and a timeout is a
+    blocking ``census_error``, never retried. So a call with w waves ends within about w times ``timeout``.
+    ``heartbeat`` is called before each wave (the census lock's holder marks its progress, :meth:`_CensusLock.touch`).
     The outcomes are in the order of ``jobs``."""
     if waves is None:
+        if heartbeat is not None:
+            heartbeat()
         return _run_jobs(jobs, env, timeout)
-    deadline = time.monotonic() + float(timeout)
     outcomes: List[Optional[Dict[str, Any]]] = [None] * len(jobs)
     for wave in waves:
+        if heartbeat is not None:
+            heartbeat()
+        deadline = time.monotonic() + float(timeout)       # this wave's own
         for i, outcome in zip(wave, _run_jobs([jobs[i] for i in wave], env, timeout, deadline=deadline)):
             outcomes[i] = outcome
     return [o for o in outcomes if o is not None]
@@ -1796,9 +1859,10 @@ def run_census(cfg: Config, *, fields: Optional[Sequence[str]] = None, use_cache
     * With the cache on, a census that must be computed is computed under a lock file of its key in the cache folder
       (:class:`_CensusLock`): another process that needs the same key (a screen's other shard) waits for it and then
       reads the cache, so one census per key runs at a time. ``waited_for_lock`` is True on the waiter's result. The
-      wait is bounded (NT-402): a holder's census ends within its two attempts of ``timeout`` and the retry wait, so
-      its lock goes stale only after that; a waiter that has waited as long on its own clock computes without the
-      lock (``lock_wait_expired``)."""
+      wait is bounded (NT-402): each wave of a holder's subprocesses ends within its own ``timeout`` (one wave unless
+      memory is short, NT-440) and the holder touches its lock before each wave, so a live holder's lock does not go
+      stale by its age; a waiter that has waited ``stale_after`` on its own clock computes without the lock
+      (``lock_wait_expired``), also when the holder's waves still run."""
     if os.environ.get(CENSUS_ENV, "").lower() == "skip":
         return {"status": "skipped", "reason": f"{CENSUS_ENV}=skip", "findings": [], "fields": {}, "cached": False,
                 "wall_seconds": 0.0}
@@ -1814,11 +1878,13 @@ def run_census(cfg: Config, *, fields: Optional[Sequence[str]] = None, use_cache
     if knobs_entry is not None and (mkey is None or maths_entry is not None):
         return _run_census(cfg, **kw)                       # all cached: no lock
     lock_key = key if knobs_entry is None else mkey
-    # a holder's census ends within two attempts of `timeout` each (_run_jobs: one deadline per attempt) and the
-    # retry wait; the 120 s cover the process starts and the cache writes
+    # a holder touches its lock before each wave of its subprocesses (NT-440), and a wave ends within its own deadline
+    # of `timeout` (_run_planned); so a live holder's lock is never older than one wave, the retry wait and the next
+    # wave, well within this; the 120 s cover the process starts and the cache writes
     stale_after = 2 * float(timeout) + _retry_wait() + 120.0
     with _CensusLock(cache / f"{lock_key}.lock", stale_after) as lock:
-        res = _run_census(cfg, **kw)                        # it reads the cache again: the holder may have filled it
+        # it reads the cache again: the holder may have filled it
+        res = _run_census(cfg, **kw, heartbeat=lock.touch)
     if lock.waited:
         res["waited_for_lock"] = True
         res["wall_seconds"] = round(time.perf_counter() - t0, 3)
@@ -1841,8 +1907,10 @@ def _lookup(cache: Path, cfg: Config, fields: Optional[Sequence[str]],
 
 
 def _run_census(cfg: Config, *, fields: Optional[Sequence[str]], use_cache: bool, timeout: float,
-                workers: Optional[int], maths: bool, calibrated: bool) -> Dict[str, Any]:
-    """:func:`run_census` without the lock."""
+                workers: Optional[int], maths: bool, calibrated: bool,
+                heartbeat: Optional[Callable[[], None]] = None) -> Dict[str, Any]:
+    """:func:`run_census` without the lock (``heartbeat``: the lock holder's :meth:`_CensusLock.touch`, called before
+    each wave of subprocesses)."""
     t0 = time.perf_counter()
     want_maths = fields is None and maths
     key, xkey = census_key(cfg, fields), census_exact_key(cfg, fields)
@@ -1900,7 +1968,7 @@ def _run_census(cfg: Config, *, fields: Optional[Sequence[str]], use_cache: bool
             if waves is not None:      # the record names the subprocesses of each wave
                 side["waves"] = [[jobs[i][0] for i in wave] for wave in waves]
                 logger.warning("preflight: %s", side["reason"])
-            outcomes = _run_planned(jobs, env, timeout, waves)
+            outcomes = _run_planned(jobs, env, timeout, waves, heartbeat=heartbeat)
             # NT-365: a job the machine failed runs once more, after a short wait; the others keep their result
             again = [j for j, o in zip(jobs, outcomes) if o["machine"]]
             retried = bool(again)
@@ -1910,7 +1978,8 @@ def _run_census(cfg: Config, *, fields: Optional[Sequence[str]], use_cache: bool
                                "retrying once in %g s: %s", len(again), wait, "; ".join(j[0] for j in again))
                 time.sleep(wait)
                 again_waves, side["retry"] = _retry_waves([s for j, s in zip(jobs, sizes) if j in again], asked)
-                redo = dict(zip((j[0] for j in again), _run_planned(again, env, timeout, again_waves)))
+                redo = dict(zip((j[0] for j in again),
+                                _run_planned(again, env, timeout, again_waves, heartbeat=heartbeat)))
                 outcomes = [redo.get(j[0], o) for j, o in zip(jobs, outcomes)]
             maths_parts = [o["data"] for j, o in zip(jobs, outcomes) if o["data"] is not None and j[1] != "(census)"]
             parts = [o["data"] for j, o in zip(jobs, outcomes) if o["data"] is not None and j[1] == "(census)"]

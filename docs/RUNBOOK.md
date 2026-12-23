@@ -1955,15 +1955,16 @@ knob was checked at `loss` only, so a wrong declaration on `LR`, `INDICATOR_LR_M
 | `effect` | moving it changed an observable |
 | `declared_inactive` | nothing changed, and `Config` declares the field inactive in this configuration with a reason (`FieldSpec.inactive_when`; the reason is in the row) |
 | `exempt` | acts on the data pipeline or a callback, not on the model graph (`census_exempt`, with its reason); only `PATIENCE` is read back (from the plateau callback), `BATCH_SIZE` and `RESAMPLE_MINUTES` are covered by the data-layer tests |
-| `no_effect` | **a finding**: the code never reads the field, or it is inactive here and nobody said so. Declare it in `core/config.py` (`inactive_when=[({"OTHER": [values]}, "reason")]`) or fix the code |
+| `no_effect` | **a finding**: no move of the field changed anything the census measures by more than its tolerance. The code may not read it, or it is inactive here and nobody said so. Declare it in `core/config.py` (`inactive_when=[({"OTHER": [values]}, "reason")]`) or fix the code |
 | `stale_declaration` | **a finding**: declared inactive, but moving it changed something, at any stage |
 | `not_moved` | no valid second value inside the declared range |
 
 A declaration with `False` as its third element (`LAMBDA_VAC`, `LAMBDA_IFE`, `RHO_MAX`, `LAMBDA_CASIMIR`, with an empty
 condition) says the term is a hinge that may be 0 at initialisation: an effect at any stage is fine, and since NT-338 the
 census requires one at the activated state, so a hinge knob the code stops reading is a `no_effect` finding ("declared a
-term that is 0 at initialisation ... the code does not read it"; `tests/test_preflight.py` makes each of the four dead in
-turn). Before NT-338 such a declaration excused a knob that showed nothing, so these four could never fail. A strict rule
+term that is 0 at initialisation ... nothing the census measures depends on it at these values";
+`tests/test_preflight.py` makes each of the four dead in turn). Before NT-338 such a declaration excused a knob that
+showed nothing, so these four could never fail. A strict rule
 listed before it still applies first: `RHO_MAX` is declared inactive while `LAMBDA_IFE` is 0.
 
 **A weight too small to show** (NT-386). An effect counts only above a relative 1e-3 of an observable, so a weight that
@@ -1978,13 +1979,21 @@ the gradients at x1.5 here and on that run, and only at a further move, at the l
 51222299652). Before a continuous knob
 (`preflight.continuous_knobs()`) is called
 `no_effect`, the census moves it further: to its moved value times 1e3, 1e6 and 1e9 in turn (`preflight.ESCALATION_FACTORS`;
-a value the field's bounds refuse ends the list), through the same stages. The row then holds `escalated_to`, the value
-at which it showed, or `escalated`, every value tried (also in the finding's detail). The tolerance is unchanged: a knob
-the code does not read changes nothing at any value and stays a finding (`tests/test_preflight_census_stages.py` runs the
-dead-knob and dead-clip mutations through every further move). The resolution this gives: an effect is seen when, moved
-1e9 times further, it changes an observable by 1e-3 of it, so a weight whose term is at least about 1e-12 of an
-observable shows. `escalated_to` says that the knob acts, not how strongly at its configured value. A strict
-`inactive_when` declaration is not moved further: a knob declared to do nothing is checked at its ordinary move.
+a value the field's bounds refuse ends the list), then once to the field's class default, or to 1.0 when that is 0
+(left out when it is the configured value or the ordinary move), through the same stages. The relative moves alone left
+a false `no_effect` below about 6e-16 on the reference config, at weights Config accepts (qa-deep of NT-386; 5e-324 is
+0 in float32, so every relative move of it is 0 there too); the absolute move covers every weight a config can take.
+The row then holds `escalated_to`, the value at which it showed, or `escalated`, every value tried (also in the
+finding's detail). A value that turns infinite or NaN counts as a change (a dead knob changes nothing, so it cannot pass
+by this). The tolerance is unchanged: a knob the code does not read changes nothing at any value and stays a finding
+(`tests/test_preflight_census_stages.py` runs the dead-knob and dead-clip mutations through every further move, and a
+dead knob at 1e-15, 1e-20 and 5e-324). The finding says what was measured: a weight float32 holds as 0 is read, and
+moves nothing. `escalated_to` says that the knob acts, not how strongly at its configured value: a knob observed only at
+a further move gets a **note** (`below_resolution`, level `note`, in `preflight.json`'s findings; it never blocks and
+is not a warning): at its configured value its effect is below what the census resolves. A census with a note, like
+one with any finding, is kept as its configuration's own and is not shared, and a configuration served a shared census
+(computed for another one, without any finding) carries no note. A strict `inactive_when` declaration is not moved
+further: a knob declared to do nothing is checked at its ordinary move.
 
 **Where it runs and what it costs.** The census runs in CPU subprocesses (`CUDA_VISIBLE_DEVICES=-1`, so it never touches
 the GPU), `NT_PREFLIGHT_WORKERS` of them side by side (default a quarter of the logical CPUs, at most 5, and fewer when
@@ -2044,8 +2053,20 @@ limit less the commit charge, as "Traps on this machine" reads them) before it s
 budget:
 - when they all fit, all run side by side, as before;
 - otherwise the knob census takes fewer shards, down to one (fewer shards cost less in all: each builds the base model);
-- when even one shard and the maths do not fit, they run in waves that each fit, one at a time at the least, within
-  the attempt's one deadline (`timeout`); every subprocess runs.
+- when even one shard and the maths do not fit, they run in waves that each fit, one at a time at the least; every
+  subprocess runs. Each wave has its own deadline (`timeout`, 900 s by default), shared by its subprocesses (NT-402):
+  one deadline for all the waves timed them out exactly when memory is short (three waves took 833 s one at a time on
+  the loaded machine), and a timeout is a blocking `census_error` that is never retried. An attempt in w waves ends
+  within about w times `timeout`. The census lock's holder touches its lock before each wave, so a waiter does not take
+  over a live holder by the lock's age; a waiter still stops after its own limit (about 32 minutes at the defaults) and
+  then computes without the lock (`lock_wait_expired`), also while the holder's waves still run.
+
+**Two preflights at once.** Each preflight reads the free commit charge for itself when it starts, and nothing reserves
+memory between processes. Two that start at the same moment (two shards of a screen, two cells of a parallel sweep, two
+agents' runs) read the same free memory, each plans as if it were alone, and together they can overrun the reserve. On a
+machine whose memory is short, start them one after another (the second one's reading then sees the first one's
+subprocesses), or set `NT_PREFLIGHT_WORKERS` (1 runs one knob shard beside the two maths subprocesses, about 9 GiB in
+all), which keeps the memory out of the plan.
 
 A retry after a machine failure is planned again from a fresh reading. With the shard count set by hand, or without a
 reading (not Windows), nothing changes. The census result does not depend on the number of shards
@@ -2084,11 +2105,13 @@ codes 3221225477 (0xC0000005) or 3221225725 (0xC00000FD), `ResourceExhaustedErro
   cache folder (`preflight._CensusLock`). Another process that needs the same key, such as another shard of a screen
   (`--shard i/N`), waits for it and then reads what it cached (`census.waited_for_lock: true`), so the shards do not
   start their own census subprocesses side by side. A lock whose holder process died, or older than its staleness
-  (`2 x timeout + NT_PREFLIGHT_RETRY_WAIT + 120 s`, about 32 minutes at the default 900 s), is taken over. A holder ends
-  within that: one deadline bounds all the subprocesses of an attempt (before NT-402 each waited its own full timeout in
-  turn, so seven hung ones took seven timeouts). A waiter that has waited as long on its own clock computes without the
-  lock (`census.lock_wait_expired: true`; the holder's lock file stays), which bounds the wait where the lock's age
-  cannot: a lock file dated in the future, or a waiter that loses the free lock to one new holder after another. If
+  (`2 x timeout + NT_PREFLIGHT_RETRY_WAIT + 120 s`, about 32 minutes at the default 900 s), is taken over. The lock's
+  age counts from the holder's last wave: one deadline bounds all the subprocesses of a wave (before NT-402 each waited
+  its own full timeout in turn, so seven hung ones took seven timeouts), each wave has its own (NT-440, when memory is
+  short), and the holder touches its lock before each wave. A waiter that has waited as long on its own clock computes
+  without the lock (`census.lock_wait_expired: true`; the holder's lock file stays), which bounds the wait where the
+  lock's age cannot: a lock file dated in the future, a holder whose waves still run, or a waiter that loses the free
+  lock to one new holder after another. If
   the holder's census failed, it cached nothing and the waiter computes its own.
 - **An error and the shared census, by order** (NT-402). A knob that raises an ordinary exception in one configuration's
   census gives a `census_error` that blocks it, and such a census is never served from the cache (`preflight.servable`:
