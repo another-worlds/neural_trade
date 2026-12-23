@@ -808,6 +808,7 @@ run bit for bit).
   or its validation pass masked a non-finite head or loss term (`val_masked_*`), the run stops with
   `ProperScoresUnusable`. A later epoch with such a mask scores NaN: it is never selected and counts towards the
   patience.
+
 ### Options for pre-registered studies (NT-063, NT-324, NT-437 (3))
 
 The engine's options for the designs of the window-free plan ("Pre-registered designs") and D-046, D-070, D-082 and

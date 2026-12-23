@@ -1274,7 +1274,10 @@ report whose bounds are all finite must not change (a stored run's report compar
 
 **Random-null follow-ups: one mean-size definition, labels with the size, the CLI prints the matched null**
 
-- **status:** in-progress (2026-12-23 07:24, the lead, D-088: the strategy-parameter batch NT-151 + NT-079 + NT-057 +
+- **status:** in-progress (2026-12-23 09:01: implemented on nt-151 90466d9f (implementer, 148,129 tokens for the four,
+  97 min), scoring record equal, all its mutants killed; the branch stands on nt-023, so it merges after NT-023's
+  repair; QA: qa running).
+  Earlier: in-progress (2026-12-23 07:24, the lead, D-088: the strategy-parameter batch NT-151 + NT-079 + NT-057 +
   NT-468, `implementer`, branch `nt-151` on 2adc7a37; QA: `qa`).
 - **priority / type / role:** P3 / polish / implementer
 - **area:** src/neural_trade/visualization/trade_analytics.py (`_mean_size`, `_usable_null`, `_default_label`), src/neural_trade/cli.py (cmd_backtest output), src/neural_trade/strategy/backtest.py (the baselines' own null), tests/
@@ -1584,7 +1587,10 @@ at W + max(H) - 1, accepted at W + max(H); the mutant `<` for `<=` survives toda
 
 **Strategy study spec: values of cal-fitted strategies are not checked at load**
 
-- **status:** in-progress (2026-12-23 07:24, the lead, D-088: the strategy-parameter batch NT-151 + NT-079 + NT-057 +
+- **status:** in-progress (2026-12-23 09:01: implemented on nt-151 90466d9f (implementer, 148,129 tokens for the four,
+  97 min), scoring record equal, all its mutants killed; the branch stands on nt-023, so it merges after NT-023's
+  repair; QA: qa running).
+  Earlier: in-progress (2026-12-23 07:24, the lead, D-088: the strategy-parameter batch NT-151 + NT-079 + NT-057 +
   NT-468, `implementer`, branch `nt-151` on 2adc7a37; QA: `qa`).
 - **priority / type / role:** P3 / bug / implementer
 - **area:** src/neural_trade/experiments/rescore.py (spec load, about lines 215-220), tests/test_rescore.py
@@ -2724,7 +2730,10 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **Strategy parameters: refuse derived thresholds, YAML params only for their own strategy, YAML random_seeds respected**
 
-- **status:** in-progress (2026-12-23 07:24, the lead, D-088: the strategy-parameter batch NT-151 + NT-079 + NT-057 +
+- **status:** in-progress (2026-12-23 09:01: implemented on nt-151 90466d9f (implementer, 148,129 tokens for the four,
+  97 min), scoring record equal, all its mutants killed; the branch stands on nt-023, so it merges after NT-023's
+  repair; QA: qa running).
+  Earlier: in-progress (2026-12-23 07:24, the lead, D-088: the strategy-parameter batch NT-151 + NT-079 + NT-057 +
   NT-468, `implementer`, branch `nt-151` on 2adc7a37; QA: `qa`).
 - **priority / type / role:** P3 / bug / implementer
 - **area:** src/neural_trade/strategy/params.py, cli.py (cmd_backtest), tests/
@@ -10056,7 +10065,10 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
 
 **Backtest leftovers of NT-081 and NT-145: a silent fallback, two unpinned rules, three labels**
 
-- **status:** in-progress (2026-12-23 07:24, the lead, D-088: the strategy-parameter batch NT-151 + NT-079 + NT-057 +
+- **status:** in-progress (2026-12-23 09:01: implemented on nt-151 90466d9f (implementer, 148,129 tokens for the four,
+  97 min), scoring record equal, all its mutants killed; the branch stands on nt-023, so it merges after NT-023's
+  repair; QA: qa running).
+  Earlier: in-progress (2026-12-23 07:24, the lead, D-088: the strategy-parameter batch NT-151 + NT-079 + NT-057 +
   NT-468, `implementer`, branch `nt-151` on 2adc7a37; QA: `qa`). Was: todo (filed 2026-12-23 by the lead, from the implementer and the QA of NT-081, NT-145, NT-146, NT-150)
 - **priority / type / role:** P3 / polish / implementer; lead-verified, or `qa` when a figure changes
 - **area:** `src/neural_trade/strategy/` (`before_costs_return`, the random null, `hold_cap`),
