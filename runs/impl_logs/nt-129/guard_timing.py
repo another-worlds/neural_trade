@@ -30,7 +30,7 @@ cal = SignalFrame.build(_frame(500, seed=11)[0], vs)
 tot_new = tot_old = 0.0
 print(f"{'strategy':<26} {'orders':>6} {'probes new':>10} {'probes old':>10} {'s new':>7} {'s old':>7}")
 for name in sorted(Strategies.list_names()):
-    make = lambda: build_strategy(name, calibration=cal)  # noqa: E731
+    make = lambda name=name: build_strategy(name, calibration=cal)  # noqa: E731
     base = run_backtest(SignalFrame.build(f, vs), bars, make())
     pn, po = _default_probes(base, len(f), 24), old_probes(base, len(f), 24)
     t0 = time.perf_counter()
