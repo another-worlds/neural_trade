@@ -9,7 +9,8 @@ import pytest
 from neural_trade.core.config import Config
 from neural_trade.evaluation.baselines import BaselineSet, lag_features
 from neural_trade.evaluation.frame import HORIZONS, PredictionFrame
-from neural_trade.evaluation.report import confidence_gap, evaluate, gaussian_crps, health_block
+from neural_trade.evaluation.report import (confidence_gap, evaluate, gaussian_crps, gaussian_nll, health_block,
+                                          variance_block)
 from neural_trade.metrics import numpy_metrics as npm
 
 SCALE, LC = 250.0, 110_000.0
@@ -48,6 +49,61 @@ def test_crps_closed_form_matches_monte_carlo():
     draws = rng.normal(mu, s, 2_000_000)
     mc = np.mean(np.abs(draws - y)) - 0.5 * np.mean(np.abs(draws - rng.permutation(draws)))
     assert abs(float(gaussian_crps(np.array([y]), mu, s)[0]) - mc) < 5e-3
+
+
+# ------------------------------------------------------------------ NT-129: the variance block, by hand
+# 0.5 ln(2 pi) = 0.9189385332, ln 2 = 0.6931471806 (the constants the pins below are built from)
+HALF_LN_2PI, LN2 = 0.9189385332046727, 0.6931471805599453
+
+
+def test_gaussian_nll_is_the_per_sample_negative_log_density():
+    # y = 1, mu = 0, sigma = 2: 0.5 ln(2 pi 4) + 1 / (2 x 4) = 0.5 ln(2 pi) + ln 2 + 0.125 = 1.7370857
+    nll = gaussian_nll(np.array([1.0, 0.0, -3.0]), np.array([0.0, 0.0, -1.0]), np.array([2.0, 1.0, 0.5]))
+    assert nll[0] == pytest.approx(1.7370857138, rel=1e-9)
+    # y = mu, sigma = 1: 0.5 ln(2 pi) = 0.9189385
+    assert nll[1] == pytest.approx(0.9189385332, rel=1e-9)
+    # y = -3, mu = -1, sigma = 0.5: 0.5 ln(2 pi) + ln 0.5 + 4 / (2 x 0.25) = 0.9189385 - 0.6931472 + 8 = 8.2257914
+    assert nll[2] == pytest.approx(8.2257913526, rel=1e-9)
+
+
+def test_gaussian_nll_floors_sigma_at_1e_12():
+    # sigma 0 is read as 1e-12: 0.5 ln(2 pi) + ln(1e-12) = 0.9189385 - 27.6310211 = -26.7120826 at y = mu
+    assert float(gaussian_nll(np.array([5.0]), 5.0, np.array([0.0]))[0]) == pytest.approx(-26.7120825827, rel=1e-9)
+
+
+def test_variance_block_pins_nll_coverage_width_and_the_sigma_dispersion():
+    y = np.array([0.0, 1.0, -2.0, 3.0])
+    mu = np.zeros(4)
+    sigma = np.array([1.0, 1.0, 2.0, 2.0])
+    lo, hi = np.array([-1.0, -1.0, -1.0, -1.0]), np.array([1.0, 1.0, 1.0, 4.0])
+    out = variance_block(y, mu, sigma, interval=(lo, hi))
+    # per-sample NLL: sigma 1: 0.9189385 + y^2 / 2 -> 0.9189385, 1.4189385; sigma 2: 0.9189385 + 0.6931472 + y^2 / 8
+    # -> 2.1120857, 2.7370857. Mean = (4 x 0.9189385 + 2 x 0.6931472 + 0 + 0.5 + 0.5 + 1.125) / 4 = 1.7967621
+    assert out["nll"] == pytest.approx((4 * HALF_LN_2PI + 2 * LN2 + 2.125) / 4, rel=1e-12)
+    assert out["nll"] == pytest.approx(1.7967621235, rel=1e-9)
+    # coverage: 0 in [-1, 1] yes; 1 on the upper edge counts (inclusive) yes; -2 no; 3 in [-1, 4] yes -> 3 / 4
+    assert out["coverage90"] == pytest.approx(0.75)
+    # width: mean of hi - lo = (2 + 2 + 2 + 5) / 4
+    assert out["width90"] == pytest.approx(2.75)
+    # dispersion: population sd of [1, 1, 2, 2] = 0.5, over the mean 1.5 -> 1/3 (ddof 1 would give 0.3849)
+    assert out["sigma_dispersion"] == pytest.approx(1 / 3, rel=1e-12)
+
+
+def test_variance_block_coverage_counts_the_lower_edge_and_omits_the_interval_keys_without_one():
+    y = np.array([-1.0, 0.5, 2.0, -3.0, 0.0])
+    lo, hi = np.full(5, -1.0), np.full(5, 1.0)
+    out = variance_block(y, np.zeros(5), np.ones(5), interval=(lo, hi))
+    assert out["coverage90"] == pytest.approx(3 / 5)        # -1 (on the edge), 0.5 and 0 in; 2 and -3 out
+    assert out["width90"] == pytest.approx(2.0)
+    assert out["sigma_dispersion"] == 0.0                    # a constant sigma does not disperse
+    bare = variance_block(y, np.zeros(5), np.ones(5))
+    assert "coverage90" not in bare and "width90" not in bare
+
+
+def test_variance_block_sigma_dispersion_uses_the_floored_sigma():
+    # sigma [0, 2]: floored to [1e-12, 2]; sd 1 (population), mean 1 -> 1.0
+    out = variance_block(np.zeros(2), np.zeros(2), np.array([0.0, 2.0]))
+    assert out["sigma_dispersion"] == pytest.approx(1.0, rel=1e-9)
 
 
 def test_informative_model_beats_baselines_and_n_eff_is_reported():

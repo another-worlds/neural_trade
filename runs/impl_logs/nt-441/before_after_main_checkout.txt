@@ -1,0 +1,120 @@
+checkout D:\Разобрать\nt\neural_trade; base comparator D:/Разобрать/nt/nt_scratch_1223/nt-441/comparator_base.py; 8 stored comparisons
+
+| stored result | spec root | verdict old -> new | same bytes | md added only | stored |
+|---|---|---|---|---|---|
+| runs/compares/acc_recheck_h1_chan_norm/result.json | runs | inconclusive -> inconclusive | yes | yes | yes |
+| runs/compares/acc_recheck_h1_no_skip/result.json | runs | inconclusive -> inconclusive | yes | yes | yes |
+| runs/compares/acc_recheck_h2_var_context/result.json | runs | inconclusive -> inconclusive | yes | yes | yes |
+| runs/compares/capacity_v1_gru_small/result.json | runs | inconclusive -> inconclusive | yes | yes | yes |
+| runs/compares/capacity_v1_linear_indicators/result.json | runs | inconclusive -> inconclusive | yes | yes | yes |
+| runs/compares/loss_prune_v1_ece0/result.json | runs | inconclusive -> inconclusive | yes | yes | yes |
+| runs/compares/loss_prune_v1_ece0_vol0/result.json | runs | inconclusive -> inconclusive | yes | yes | yes |
+| runs/loss_prune_v1_ece0_f39_rerun/compares/loss_prune_v1_ece0/result.json | runs/loss_prune_v1_ece0_f39_rerun | inconclusive -> inconclusive | yes | yes | yes |
+
+## runs/compares/acc_recheck_h1_chan_norm/result.json
+  estimate old 0.000947396362516395 [-0.011764415920142454, 0.013659208645175244]
+  estimate new 0.000947396362516395 [-0.011764415920142454, 0.013659208645175244]
+  break-even primary         h1/direction/auc                 inconclusive threshold +0.01 q n/a rho n/a fragile None  [the verdict is inconclusive: a positive common correlation only widens the interval, so it stays inconclusive at every correlation; there is no break-even]
+  break-even non_inferiority h1/direction/auc                 undecided    threshold -0.01 q n/a rho n/a fragile None  [the verdict is undecided: a positive common correlation only widens the interval, so it stays undecided at every correlation; there is no break-even]
+  break-even guard_rail      h1/variance/crpss                pass         threshold -0.005 q 1.2659 rho 0.0628 fragile False
+  break-even guard_rail      h0/variance/crpss                pass         threshold -0.005 q 1.0573 rho 0.0129 fragile False
+  break-even guard_rail      h2/variance/crpss                pass         threshold -0.005 q 1.5066 rho 0.1236 fragile False
+  break-even guard_rail      h0/direction/auc                 pass         threshold -0.01 q 1.1931 rho 0.0449 fragile False
+  break-even guard_rail      h2/direction/auc                 pass         threshold -0.01 q 1.5497 rho 0.1348 fragile False
+  break-even guard_rail      h1/direction/brier               pass         threshold -0.002 q 4.1522 rho 0.6434 fragile False
+  folds share A: mean 0.0000 max 0.0000
+  folds share B: mean 0.0000 max 0.0000
+  same blocks: True; seeds reused: [0]; seeds by fold: [(-10, [0]), (-9, [0]), (-8, [0]), (-7, [0]), (-6, [0]), (-5, [0]), (-4, [0]), (-3, [0]), (-2, [0])]
+
+## runs/compares/acc_recheck_h1_no_skip/result.json
+  estimate old -0.005482067281057736 [-0.018092036337912606, 0.007127901775797132]
+  estimate new -0.005482067281057736 [-0.018092036337912606, 0.007127901775797132]
+  break-even primary         h1/direction/auc                 inconclusive threshold +0.01 q n/a rho n/a fragile None  [the verdict is inconclusive: a positive common correlation only widens the interval, so it stays inconclusive at every correlation; there is no break-even]
+  break-even non_inferiority h1/direction/auc                 undecided    threshold -0.01 q n/a rho n/a fragile None  [the verdict is undecided: a positive common correlation only widens the interval, so it stays undecided at every correlation; there is no break-even]
+  break-even guard_rail      h1/variance/crpss                undecided    threshold -0.005 q n/a rho n/a fragile None  [the verdict is undecided: a positive common correlation only widens the interval, so it stays undecided at every correlation; there is no break-even]
+  break-even guard_rail      h0/variance/crpss                undecided    threshold -0.005 q n/a rho n/a fragile None  [the verdict is undecided: a positive common correlation only widens the interval, so it stays undecided at every correlation; there is no break-even]
+  break-even guard_rail      h2/variance/crpss                undecided    threshold -0.005 q n/a rho n/a fragile None  [the verdict is undecided: a positive common correlation only widens the interval, so it stays undecided at every correlation; there is no break-even]
+  break-even guard_rail      h0/direction/auc                 pass         threshold -0.01 q 1.1826 rho 0.0424 fragile False
+  break-even guard_rail      h2/direction/auc                 pass         threshold -0.01 q 1.3246 rho 0.0774 fragile False
+  break-even guard_rail      h1/direction/brier               pass         threshold -0.002 q 2.4816 rho 0.3643 fragile False
+  folds share A: mean 0.0000 max 0.0000
+  folds share B: mean 0.0000 max 0.0000
+  same blocks: True; seeds reused: [0]; seeds by fold: [(-10, [0]), (-9, [0]), (-8, [0]), (-7, [0]), (-6, [0]), (-5, [0]), (-4, [0]), (-3, [0]), (-2, [0])]
+
+## runs/compares/acc_recheck_h2_var_context/result.json
+  estimate old 0.002636305754009502 [-0.006447507212798595, 0.0117201187208176]
+  estimate new 0.002636305754009502 [-0.006447507212798595, 0.0117201187208176]
+  break-even primary         h1/variance/crpss                inconclusive threshold +0.005 q n/a rho n/a fragile None  [the verdict is inconclusive: a positive common correlation only widens the interval, so it stays inconclusive at every correlation; there is no break-even]
+  break-even non_inferiority h1/variance/crpss                undecided    threshold -0.005 q n/a rho n/a fragile None  [the verdict is undecided: a positive common correlation only widens the interval, so it stays undecided at every correlation; there is no break-even]
+  break-even guard_rail      h0/variance/crpss                pass         threshold -0.005 q 1.5149 rho 0.1258 fragile False
+  break-even guard_rail      h2/variance/crpss                pass         threshold -0.005 q 1.4930 rho 0.1201 fragile False
+  break-even guard_rail      h1/direction/auc                 pass         threshold -0.01 q 1.6586 rho 0.1629 fragile False
+  break-even guard_rail      h1/direction/brier               pass         threshold -0.002 q 2.2593 rho 0.3132 fragile False
+  folds share A: mean 0.0000 max 0.0000
+  folds share B: mean 0.0000 max 0.0000
+  same blocks: True; seeds reused: [0]; seeds by fold: [(-10, [0]), (-9, [0]), (-8, [0]), (-7, [0]), (-6, [0]), (-5, [0]), (-4, [0]), (-3, [0]), (-2, [0])]
+
+## runs/compares/capacity_v1_gru_small/result.json
+  estimate old -0.012138607772674791 [-0.024145853330437804, -0.00013136221491177706]
+  estimate new -0.012138607772674791 [-0.024145853330437804, -0.00013136221491177706]
+  break-even primary         h1/direction/auc                 inconclusive threshold +0.01 q n/a rho n/a fragile None  [the verdict is inconclusive: a positive common correlation only widens the interval, so it stays inconclusive at every correlation; there is no break-even]
+  break-even non_inferiority h1/direction/auc                 undecided    threshold -0.01 q n/a rho n/a fragile None  [the verdict is undecided: a positive common correlation only widens the interval, so it stays undecided at every correlation; there is no break-even]
+  break-even guard_rail      h1/variance/crpss                undecided    threshold -0.005 q n/a rho n/a fragile None  [the verdict is undecided: a positive common correlation only widens the interval, so it stays undecided at every correlation; there is no break-even]
+  break-even guard_rail      h0/variance/crpss                undecided    threshold -0.005 q n/a rho n/a fragile None  [the verdict is undecided: a positive common correlation only widens the interval, so it stays undecided at every correlation; there is no break-even]
+  break-even guard_rail      h2/variance/crpss                undecided    threshold -0.005 q n/a rho n/a fragile None  [the verdict is undecided: a positive common correlation only widens the interval, so it stays undecided at every correlation; there is no break-even]
+  break-even guard_rail      h0/direction/auc                 pass         threshold -0.01 q 1.0900 rho 0.0363 fragile True
+  break-even guard_rail      h2/direction/auc                 pass         threshold -0.01 q 1.1168 rho 0.0471 fragile True
+  break-even guard_rail      h1/direction/brier               undecided    threshold -0.002 q n/a rho n/a fragile None  [the verdict is undecided: a positive common correlation only widens the interval, so it stays undecided at every correlation; there is no break-even]
+  folds share A: mean 0.6863 max 0.8932
+  folds share B: mean 0.6863 max 0.8932
+  same blocks: True; seeds reused: [0]; seeds by fold: [(-96, [0]), (-95, [0]), (-94, [0]), (-93, [0]), (-92, [0])]
+
+## runs/compares/capacity_v1_linear_indicators/result.json
+  estimate old -0.026183421614550517 [-0.055071957701051305, 0.002705114471950272]
+  estimate new -0.026183421614550517 [-0.055071957701051305, 0.002705114471950272]
+  break-even primary         h1/direction/auc                 inconclusive threshold +0.01 q n/a rho n/a fragile None  [the verdict is inconclusive: a positive common correlation only widens the interval, so it stays inconclusive at every correlation; there is no break-even]
+  break-even non_inferiority h1/direction/auc                 undecided    threshold -0.01 q n/a rho n/a fragile None  [the verdict is undecided: a positive common correlation only widens the interval, so it stays undecided at every correlation; there is no break-even]
+  break-even guard_rail      h1/variance/crpss                undecided    threshold -0.005 q n/a rho n/a fragile None  [the verdict is undecided: a positive common correlation only widens the interval, so it stays undecided at every correlation; there is no break-even]
+  break-even guard_rail      h0/variance/crpss                undecided    threshold -0.005 q n/a rho n/a fragile None  [the verdict is undecided: a positive common correlation only widens the interval, so it stays undecided at every correlation; there is no break-even]
+  break-even guard_rail      h2/variance/crpss                undecided    threshold -0.005 q n/a rho n/a fragile None  [the verdict is undecided: a positive common correlation only widens the interval, so it stays undecided at every correlation; there is no break-even]
+  break-even guard_rail      h0/direction/auc                 pass         threshold -0.01 q 1.1711 rho 0.0692 fragile True
+  break-even guard_rail      h2/direction/auc                 undecided    threshold -0.01 q n/a rho n/a fragile None  [the verdict is undecided: a positive common correlation only widens the interval, so it stays undecided at every correlation; there is no break-even]
+  break-even guard_rail      h1/direction/brier               undecided    threshold -0.002 q n/a rho n/a fragile None  [the verdict is undecided: a positive common correlation only widens the interval, so it stays undecided at every correlation; there is no break-even]
+  folds share A: mean 0.6863 max 0.8932
+  folds share B: mean 0.6863 max 0.8932
+  same blocks: True; seeds reused: [0]; seeds by fold: [(-96, [0]), (-95, [0]), (-94, [0]), (-93, [0]), (-92, [0])]
+
+## runs/compares/loss_prune_v1_ece0/result.json
+  estimate old 0.0024526457113350332 [-0.0010371529321020882, 0.005942444354772154]
+  estimate new 0.0024526457113350332 [-0.0010371529321020882, 0.005942444354772154]
+  break-even primary         h1/variance/crpss                inconclusive threshold +0.005 q n/a rho n/a fragile None  [the verdict is inconclusive: a positive common correlation only widens the interval, so it stays inconclusive at every correlation; there is no break-even]
+  break-even non_inferiority h1/variance/crpss                pass         threshold -0.005 q 2.1356 rho 0.4159 fragile True
+  break-even guard_rail      h0/variance/crpss                pass         threshold -0.005 q 2.2898 rho 0.4591 fragile True
+  break-even guard_rail      h2/variance/crpss                pass         threshold -0.005 q 1.3802 rho 0.1533 fragile True
+  folds share A: mean 0.5903 max 0.8776
+  folds share B: mean 0.5903 max 0.8776
+  same blocks: True; seeds reused: [0]; seeds by fold: [(-39, [0]), (-38, [0]), (-37, [0]), (-36, [0]), (-35, [0])]
+
+## runs/compares/loss_prune_v1_ece0_vol0/result.json
+  estimate old 0.002661016509849978 [-0.002926838227399833, 0.00824887124709979]
+  estimate new 0.002661016509849978 [-0.002926838227399833, 0.00824887124709979]
+  break-even primary         h1/variance/crpss                inconclusive threshold +0.005 q n/a rho n/a fragile None  [the verdict is inconclusive: a positive common correlation only widens the interval, so it stays inconclusive at every correlation; there is no break-even]
+  break-even non_inferiority h1/variance/crpss                pass         threshold -0.005 q 1.3710 rho 0.1496 fragile True
+  break-even guard_rail      h0/variance/crpss                pass         threshold -0.005 q 1.1664 rho 0.0673 fragile True
+  break-even guard_rail      h2/variance/crpss                pass         threshold -0.005 q 1.3563 rho 0.1438 fragile True
+  folds share A: mean 0.5903 max 0.8776
+  folds share B: mean 0.5903 max 0.8776
+  same blocks: True; seeds reused: [0]; seeds by fold: [(-39, [0]), (-38, [0]), (-37, [0]), (-36, [0]), (-35, [0])]
+
+## runs/loss_prune_v1_ece0_f39_rerun/compares/loss_prune_v1_ece0/result.json
+  estimate old 0.002556092892256645 [-0.000997110120171907, 0.006109295904685197]
+  estimate new 0.002556092892256645 [-0.000997110120171907, 0.006109295904685197]
+  break-even primary         h1/variance/crpss                inconclusive threshold +0.005 q n/a rho n/a fragile None  [the verdict is inconclusive: a positive common correlation only widens the interval, so it stays inconclusive at every correlation; there is no break-even]
+  break-even non_inferiority h1/variance/crpss                pass         threshold -0.005 q 2.1266 rho 0.4133 fragile True
+  break-even guard_rail      h0/variance/crpss                pass         threshold -0.005 q 2.2097 rho 0.4371 fragile True
+  break-even guard_rail      h2/variance/crpss                pass         threshold -0.005 q 1.4217 rho 0.1696 fragile True
+  folds share A: mean 0.5903 max 0.8776
+  folds share B: mean 0.5903 max 0.8776
+  same blocks: True; seeds reused: [0]; seeds by fold: [(-39, [0]), (-38, [0]), (-37, [0]), (-36, [0]), (-35, [0])]
+
+0 comparison(s) where the new result differs from the old beyond the new keys, or the report changes a line

@@ -1,0 +1,22 @@
+GATE=GO 2026-12-23 06:04:46; head bc06957f
+M0 no mutation, the 15 targets: PASS (exit 0, 45 s): 174 passed, 11 warnings in 40.94s
+M1 grace: '>' becomes '>=' (the last grace epoch judged): CAUGHT (exit 1, 8 s): 1 failed, 1 passed, 1 warning in 5.89s
+M2 a tie becomes a new best: CAUGHT (exit 1, 8 s): 1 failed, 1 warning in 5.44s
+M3 the best, not the worst, newly judged value: CAUGHT (exit 1, 8 s): 1 failed, 1 passed, 1 warning in 6.00s
+M4 grace ignored (every epoch judged): CAUGHT (exit 1, 9 s): 1 failed, 1 warning in 5.95s
+M5 the probe back at on_epoch_end only (NT-429): CAUGHT (exit 1, 8 s): 1 failed, 6 warnings in 5.92s
+M6 the all-masked skip reason gone (NT-391): CAUGHT (exit 1, 7 s): 1 failed, 1 warning in 5.07s
+M7 grace_epochs not checked at load (NT-431): CAUGHT (exit 1, 8 s): 1 failed, 34 passed, 1 warning in 6.11s
+M8 min_lr_sum not checked at load (NT-431): CAUGHT (exit 1, 7 s): 1 failed, 1 passed, 1 warning in 4.57s
+M9 every thresholds value left out of the identity again (NT-366): CAUGHT (exit 1, 8 s): 1 failed, 1 passed, 1 warning in 6.18s
+M10 the panel falls back to v1 again (NT-366): CAUGHT (exit 1, 10 s): 1 failed, 8 passed, 1 warning in 7.04s
+M11 a stored missing path refused again (NT-366): CAUGHT (exit 1, 7 s): 1 failed, 4 passed, 1 warning in 5.14s
+M12 R_W without the -1 (NT-383): CAUGHT (exit 1, 28 s): 1 failed, 3 passed, 1 warning in 25.15s
+M13 --min-lr-sum not written (NT-431): CAUGHT (exit 1, 11 s): 1 failed, 58 passed, 1 warning in 7.60s
+M14 the probe's seconds not counted at the epoch's end (NT-429): CAUGHT (exit 1, 9 s): 1 failed, 6 warnings in 6.25s
+M15 the served rule not read from the context (NT-382): CAUGHT (exit 1, 7 s): 1 failed, 1 warning in 5.18s
+M16 build_monitor does not pass the rule: the monitor reads CALLBACKS during fit (NT-382): CAUGHT (exit 1, 9 s): 1 failed, 1 warning in 6.53s
+caught 16 of 16
+every mutated file restored byte for byte: True
+mutations exit 0 at 06:08:03
+git status after the job (src tests scripts):

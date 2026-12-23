@@ -401,9 +401,16 @@ def dev_net_sharpe(rows: Sequence[Mapping[str, Any]], dev_folds: Sequence[int], 
     (:func:`~neural_trade.experiments.leaderboard.build_leaderboard`: the mean of each dev fold's seed-mean,
     the spread between fold means). A dev fold without a finished cell, or with a non-finite value, makes
     the trial failed. ``guard_rails`` / ``board_cost`` (the scenario's; default the leaderboard's defaults) set
-    ``ineligible`` from the :data:`SEARCH_TIME_RAILS` that fail. Test-fold rows are never read here."""
-    from neural_trade.experiments.leaderboard import RANK_METRIC, build_leaderboard
+    ``ineligible`` from the :data:`SEARCH_TIME_RAILS` that fail. Test-fold rows are never read here.
 
+    With ``store_root``, the scenario's supersede records are applied to ``rows`` first
+    (:func:`~neural_trade.experiments.leaderboard.apply_supersedes`, NT-168, NT-441): a fold is judged by the re-run
+    in the place of the cell it replaces, and a record of another configuration's cell is checked against the whole
+    scenario and changes nothing here."""
+    from neural_trade.experiments.leaderboard import RANK_METRIC, apply_supersedes, build_leaderboard
+
+    if store_root is not None:
+        rows = apply_supersedes(rows, store_root)[0]
     problems = []
     done_rows = []
     for fold in dev_folds:
@@ -1108,7 +1115,7 @@ class Sweep:
         each dev fold's training size."""
         sc = self.scenario
         probe = dataclasses.replace(sc, name=self.sweep_id, variants={"probe": {}}, axes={}, search={},
-                                    seeds=[int(sc.seeds[0])])
+                                    seeds=[int(sc.seeds[0])], ensemble={})
         planned = self._factory(probe).plan()
         self.dev_folds = [pc.cell.fold for pc in planned if pc.role == "dev"]
         self.test_folds = [pc.cell.fold for pc in planned if pc.role == "test"]
@@ -1385,7 +1392,8 @@ class Sweep:
         return dataclasses.replace(sc, name=self.sweep_id, description=desc,
                                    variants={self._variant(number): config_params}, strategy=strategy,
                                    axes={}, search={}, folds=[int(f) for f in folds], seeds=[int(s) for s in seeds],
-                                   overrides={**sc.overrides, **self._extra_overrides})
+                                   overrides={**sc.overrides, **self._extra_overrides},
+                                   ensemble={})       # NT-315: a sweep ranks single-seed trials, never ensembles
 
     def _prior_runs(self, log: Optional[Mapping[str, Any]]) -> int:
         """The most cells a logged trial may already have trained beside (NT-425), before a new launch records its
@@ -1434,7 +1442,7 @@ class Sweep:
                 reading = monitor.stop()
                 self._stop_rate_watch(rates)
             self.store.sync(self.sweep_id)
-            rows = self.store.index.rows(self.sweep_id)
+            rows = self._cells()
             for number, _params in chunk:
                 mine = [r for r in rows if r["variant"] == self._variant(number)]
                 score = self._score_trial(mine)
@@ -1602,13 +1610,25 @@ class Sweep:
         self._n = 1
         self._save_progress()
 
+    def _cells(self, keep=None) -> List[Dict[str, Any]]:
+        """The sweep's cells in the index, with its supersede records applied to all of them, then the ones ``keep``
+        selects (:func:`~neural_trade.experiments.leaderboard.scenario_rows`; NT-441): a trial's score, its health
+        and the re-run board read the cells the scenario's whole board reads. A record that cannot be applied raises
+        :class:`~neural_trade.experiments.leaderboard.SupersedeError`, whichever trial's cell it names."""
+        from neural_trade.experiments.leaderboard import scenario_rows
+
+        return scenario_rows(self.store, self.sweep_id, keep=keep)
+
     def _unstable(self, rows: Sequence[Mapping[str, Any]]) -> Optional[str]:
-        """The first stability problem among a trial's finished cells (see :func:`run_health`), else None."""
+        """The first stability problem among a trial's finished cells (see :func:`run_health`), else None. A cell
+        replaced by its re-run (a supersede record, NT-168) is judged by the re-run, whose row carries its absolute
+        run directory (rows from :meth:`_cells`)."""
         if not self.scenario.run.train:
             return None                          # no training, nothing to be unstable
         for r in rows:
             if r.get("status") == "done":
-                why = run_health(self.store.root / r["run_dir"],
+                run_dir = Path(str(r["run_dir"]))
+                why = run_health(run_dir if run_dir.is_absolute() else self.store.root / run_dir,
                                  max_nonfinite_grad_steps=self.options.max_nonfinite_grad_steps)
                 if why:
                     return f"unstable training in {r['cell_key']}: {why}"
@@ -1755,7 +1775,7 @@ class Sweep:
                 return [], None, f"re-run stopped launching: GPU {why} (someone else may be on the GPU; resume later)"
         self.store.sync(self.sweep_id)
         variants = {t["variant"]: t for t in top}
-        rows = [r for r in self.store.index.rows(self.sweep_id) if r["variant"] in variants]
+        rows = self._cells(lambda r: r["variant"] in variants)
         unstable = {v: self._unstable([r for r in rows if r["variant"] == v]) for v in variants}
         board = build_leaderboard(rows, guard_rails=scenario_guard_rails(self.scenario)[0], store_root=self.store.root,
                                   board_cost=scenario_cost_profile(spec_parts(self.scenario)[1]),

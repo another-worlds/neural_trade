@@ -257,3 +257,60 @@ def test_statistics_never_read_validation_calibration_or_test_bars(
     inside.loc[2400:2500, "close"] = inside.loc[2400:2500, "close"].to_numpy() * 1.05
     moved, _, _ = _trainer_statistics(cfg, inside, tmp_path, monkeypatch, "inside")
     assert not np.array_equal(moved["mean"], base["mean"]) or not np.array_equal(moved["std"], base["std"])
+
+
+# ----------------------------------------------------------------------------- (2) no leak, via the screen (NT-317)
+def _screen_statistics(cfg, df, tmp_path, monkeypatch, tag):
+    """Run a screen trial (``experiments.screen._run_trial_light``) up to the statistics step and return (X it
+    measured on, mean, std), the screen's own training and validation windows of the same data."""
+    import neural_trade.models.layers.trunk_input_norm as tin
+    from neural_trade.experiments.screen import _prepare_trial_data, _run_trial_light
+
+    csv = tmp_path / f"screen_bars_{tag}.csv"
+    df.to_csv(csv, index=False)
+    cfg = cfg.copy(CSV_PATH=str(csv))
+    seen = {}
+    real = tin.fit_trunk_input_norm
+
+    def _capture(model, X, **kw):
+        real(model, X, **kw)
+        norm = tin.find_trunk_input_norm(model)
+        seen.update(X=np.asarray(X).copy(), mean=norm.mean.numpy().copy(), std=norm.std.numpy().copy())
+        raise _Stop
+
+    # screen._fit_trunk_norm imports it at call time; patched for this call only, so the next call's ``real`` is real
+    with monkeypatch.context() as mp:
+        mp.setattr(tin, "fit_trunk_input_norm", _capture)
+        with pytest.raises(_Stop):
+            _run_trial_light(cfg, {}, calibrate=False)
+    prepared = _prepare_trial_data(cfg.copy(SEEDED_STOCHASTIC_LAYERS=True), {})
+    return seen, np.asarray(prepared.X_train), np.asarray(prepared.val_block["X"])
+
+
+def test_screen_statistics_never_read_validation_calibration_or_test_bars(
+        tiny_close_only_config, synthetic_bars, tmp_path, monkeypatch):
+    """NT-317: the screen path (``_fit_trunk_norm``) measures on the trial's training windows only. NT-305's QA mutant,
+    which measured on the trial's validation windows, survived every other test."""
+    cfg = _small_cfg(tiny_close_only_config, TRUNK_INPUT_NORM="standardize")
+    clean = synthetic_bars.copy()
+    base, train_clean, val_clean = _screen_statistics(cfg, clean, tmp_path, monkeypatch, "clean")
+    np.testing.assert_array_equal(base["X"], train_clean)   # the screen measures on its training windows
+
+    # the same plant as the trainer's test: from bar 2,600 on only validation, calibration and out-of-sample windows
+    planted = clean.copy()
+    cols = ["open", "high", "low", "close"]
+    planted.loc[2600:, cols] = planted.loc[2600:, cols].to_numpy() * 3.0 + 1e5
+    planted.loc[2600:, "volume"] = 1e9
+    leak, train_planted, val_planted = _screen_statistics(cfg, planted, tmp_path, monkeypatch, "planted")
+    assert not np.allclose(val_clean, val_planted), \
+        "the plant must reach the screen's validation windows, or the test proves nothing"
+    np.testing.assert_array_equal(train_planted, train_clean)
+    np.testing.assert_array_equal(leak["X"], base["X"])
+    np.testing.assert_array_equal(leak["mean"], base["mean"])
+    np.testing.assert_array_equal(leak["std"], base["std"])
+
+    # positive control: a plant inside the training windows does move them
+    inside = clean.copy()
+    inside.loc[2400:2500, "close"] = inside.loc[2400:2500, "close"].to_numpy() * 1.05
+    moved, _, _ = _screen_statistics(cfg, inside, tmp_path, monkeypatch, "inside")
+    assert not np.array_equal(moved["mean"], base["mean"]) or not np.array_equal(moved["std"], base["std"])

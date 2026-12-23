@@ -1,0 +1,22 @@
+7b18978d496c5eec437a0bebd94f230c7625c4b6
+# tier 0 round 1: -n 2 -m 'not slow' tests/test_stability_dataset_spec.py tests/test_stability_partial.py tests/test_stability_harness.py
+E       AssertionError: assert 'already hold a verdict' in ''
+2026-12-23 03:40:43.316556: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+E           neural_trade.core.exceptions.InvalidConfigurationError: unknown Config field(s): BAR_MINUTES (did you mean VAL_MINUTES, CAL_MINUTES, TRAIN_MINUTES?)
+2026-12-23 03:40:41.984790: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+E           neural_trade.core.exceptions.InvalidConfigurationError: unknown Config field(s): BAR_MINUTES (did you mean VAL_MINUTES, CAL_MINUTES, TRAIN_MINUTES?)
+E           neural_trade.core.exceptions.InvalidConfigurationError: unknown Config field(s): BAR_MINUTES (did you mean VAL_MINUTES, CAL_MINUTES, TRAIN_MINUTES?)
+                             case_ids=["control", "vol_x10", "horizons_5_60_240"], trainer=fake, probe="failed",
+E           neural_trade.core.exceptions.InvalidConfigurationError: unknown Config field(s): BAR_MINUTES (did you mean VAL_MINUTES, CAL_MINUTES, TRAIN_MINUTES?)
+        """NT-373: the blame of a failed cell says whether its probe sample comes from the failing run's training. Both runs
+                              trainer=HarnessFake({"control": "bigloss"}), probe="failed")
+                               trainer=HarnessFake({"control": "probe_fixes"}), probe="failed")
+E       AssertionError: assert (None == ['crps'])
+E        +  where None = Verdict(case='control', run_id='20261222T224915Z-7b18978d-3a895b55-control__f-2__s0-d08984', cell_key='control__f-2__s...e-run `20261222T224920Z-7b18978d-0c5c228a-control__f-2__s0-623fa4` passed', same_training=None, training_difference='').blamed
+FAILED tests/test_stability_partial.py::test_a_second_launch_of_a_judged_case_and_seed_warns_and_lists_the_earlier_verdict
+FAILED tests/test_stability_dataset_spec.py::test_without_a_spec_the_planned_cells_scenario_and_dry_run_equal_the_record_made_before_nt209
+FAILED tests/test_stability_dataset_spec.py::test_minutes_become_bars_by_the_bar_size_bars_stay_bars_and_a_fractional_length_is_refused
+FAILED tests/test_stability_dataset_spec.py::test_the_spec_reaches_every_planned_cell_the_case_data_and_the_dry_run
+FAILED tests/test_stability_dataset_spec.py::test_the_spec_reaches_the_cells_probe_reruns_and_a_retry_and_is_recorded
+FAILED tests/test_stability_harness.py::test_a_probe_rerun_says_whether_it_trained_the_failing_runs_numbers
+6 failed, 112 passed, 539 warnings in 751.98s (0:12:31)

@@ -1,0 +1,40 @@
+git rev-parse HEAD: 745fdece2d3639c3335abcf254cccb24a424499a
+CAUGHT spacing: no wait between GOs: FAILED tests/test_machine_gate.py::test_spacing_holds_the_next_start_until_the_last_ones_memory_is_visible
+SKIP  the cell's growth not reserved: the pattern is found 0 times
+CAUGHT recent starts not reserved: FAILED tests/test_machine_gate.py::test_the_incident_of_0214_a_growing_cell_and_requests_in_the_same_second
+CAUGHT decision without the OS mutex: FAILED tests/test_machine_gate.py::test_several_processes_asking_at_once_get_one_go
+CAUGHT a failed reading counts as free: FAILED tests/test_machine_gate.py::test_a_failed_reading_is_busy - IndexError...
+CAUGHT disk line ignored: FAILED tests/test_machine_gate.py::test_commit_and_disk_lines_refuse[kw1-GB free (needs 12)]
+CAUGHT commit line off by >=: FAILED tests/test_machine_gate.py::test_commit_and_disk_lines_refuse[kw0-commit 55.0 GB]
+CAUGHT dead holders count as alive: FAILED tests/test_machine_gate.py::test_abandoned_holders_are_ignored_and_removed
+CAUGHT pid reuse not detected: FAILED tests/test_machine_gate.py::test_a_reused_pid_does_not_keep_a_holder_alive
+CAUGHT a targeted -n 2 run blocks a cell: FAILED tests/test_machine_gate.py::test_a_cell_waits_only_for_a_full_suite_or_many_workers[cmd3-False]
+CAUGHT many workers with paths do not block: FAILED tests/test_machine_gate.py::test_a_cell_waits_only_for_a_full_suite_or_many_workers[cmd5-True]
+CAUGHT -k does not narrow: FAILED tests/test_machine_gate.py::test_a_cell_waits_only_for_a_full_suite_or_many_workers[cmd8-False]
+CAUGHT a sub-folder does not narrow: FAILED tests/test_machine_gate.py::test_is_full_suite[argv8-False] - Assertio...
+CAUGHT suite does not wait for a cell: FAILED tests/test_machine_gate.py::test_cells_and_suites_exclude_each_other_and_one_cell_at_a_time
+CAUGHT cell does not wait for a suite holder: FAILED tests/test_machine_gate.py::test_cells_and_suites_exclude_each_other_and_one_cell_at_a_time
+CAUGHT workers take the suite lock: FAILED tests/test_suite_lock.py::test_a_full_run_takes_the_lock_and_a_targeted_run_or_a_worker_does_not
+CAUGHT CI takes the lock: FAILED tests/test_suite_lock.py::test_suite_mode[env3-win32-off] - AssertionE...
+CAUGHT a nested pytest waits for its parent: FAILED tests/test_suite_lock.py::test_suite_mode[env8-win32-off] - AssertionE...
+CAUGHT the lock is not released on interruption: FAILED tests/test_suite_lock.py::test_an_interrupted_wait_leaves_no_lock - as...
+CAUGHT the waiter marker is never written: FAILED tests/test_machine_gate.py::test_request_writes_a_waiter_while_a_cell_waits_and_removes_it
+CAUGHT a waiter does not hold tests back: FAILED tests/test_machine_gate.py::test_a_waiting_cell_holds_back_tests_but_not_itself_and_expires
+CAUGHT abandoned holders are not removed: FAILED tests/test_machine_gate.py::test_abandoned_holders_are_ignored_and_removed
+CAUGHT a running golden run is not counted: FAILED tests/test_machine_gate.py::test_a_running_golden_run_blocks_a_second_one_before_its_census_exists
+CAUGHT a golden run's census counted twice: FAILED tests/test_machine_gate.py::test_a_running_golden_run_blocks_a_second_one_before_its_census_exists
+CAUGHT --needs holders decay like the others: FAILED tests/test_machine_gate.py::test_needs_reserves_a_holders_size_until_its_tree_holds_it
+CAUGHT an Authorization header: FAILED tests/test_actions_watch.py::test_the_requests_carry_a_generic_user_agent_and_nothing_else
+CAUGHT a period below 3 minutes: FAILED tests/test_actions_watch.py::test_the_period_is_never_below_three_minutes
+CAUGHT no reserve: FAILED tests/test_actions_watch.py::test_annotations_left_for_later_are_read_in_a_later_round
+CAUGHT no slow-down near the limit: FAILED tests/test_actions_watch.py::test_near_the_limit_it_keeps_the_reserve_and_slows_down
+CAUGHT a rate limit not waited out: FAILED tests/test_actions_watch.py::test_a_rate_limit_answer_is_logged_and_the_watcher_sleeps_until_the_reset
+CAUGHT network errors stop the watcher: FAILED tests/test_actions_watch.py::test_a_network_error_is_survived - urllib...
+CAUGHT until is ignored: the tests hung (a loop that never ends) and were stopped after 300 s
+CAUGHT a skipped head is fetched and judged green: FAILED tests/test_actions_watch.py::test_one_round_writes_the_run_list_and_each_finished_runs_result
+CAUGHT red without the names: FAILED tests/test_actions_watch.py::test_wait_tells_each_outcome_by_text_and_exit_code[217da5ab35111111111111111111111111111111-RED-needles1]
+CAUGHT cancelled read as red: FAILED tests/test_actions_watch.py::test_a_skipped_run_on_a_branch_whose_jobs_all_skipped_reads_skipped
+CAUGHT a second watcher is allowed: FAILED tests/test_actions_watch.py::test_a_second_watcher_is_refused - assert...
+35 of 35 mutations caught
+CAUGHT the cell's growth not reserved: FAILED tests/test_machine_gate.py::test_the_incident_of_0214_a_growing_cell_and_requests_in_the_same_second
+1 of 1 mutations caught

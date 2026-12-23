@@ -1317,3 +1317,115 @@ def test_processes_racing_for_a_stale_claim_have_one_winner(tmp_path):
         barrier.wait(timeout=60)
         [p.join(60) for p in ps]
         assert sum(res) == 1, res
+
+
+# ------------------------------------------------------------------ NT-441: a supersede record in a sweep
+class OneBadCell(FakeTrainer):
+    """Every cell healthy but t0000's search cell (fold -2, seed 0): a NaN validation loss and a NaN served loss,
+    which the real writers store as null."""
+
+    def telemetry(self, run_dir, eng):
+        bad = (eng["variant"], int(eng["fold"]), int(eng["seed"])) == ("t0000", -2, 0)
+        write_real_telemetry(run_dir, epochs=((1.0, 0.95), (1.0, float("nan") if bad else 0.9)),
+                             served=float("nan") if bad else 0.9)
+
+
+class ActAfterBatch(Monitor):
+    """The stubbed monitor; ``act`` runs when batch ``after`` stops, that is after its cells trained and before the
+    sweep scores them."""
+
+    def __init__(self, after, act):
+        super().__init__()
+        self.after, self.act, self.stops = after, act, 0
+
+    def stop(self):
+        self.stops += 1
+        if self.stops == self.after:
+            self.act()
+        return super().stop()
+
+
+def _rerun_of(store_root, sweep_id, variant, rerun_root, *, sharpe):
+    """A healthy, scored re-run of ``variant``'s fold -2 seed 0 cell in another store (a copy with its own run id and
+    ``sharpe`` as its net Sharpe); returns (old cell, re-run)."""
+    import shutil
+
+    old = next(d for d in RunStore(store_root).run_dirs(sweep_id)
+               if json.loads((d / "meta.json").read_text(encoding="utf-8"))["engine"]["cell_key"] == f"{variant}__f-2__s0")
+    new = Path(rerun_root) / "scenarios" / sweep_id / (old.name + "-rerun")
+    shutil.copytree(old, new)
+    meta = json.loads((new / "meta.json").read_text(encoding="utf-8"))
+    meta.update(run_id=new.name, created_utc="20000101T000000Z")
+    (new / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+    result = json.loads((new / "result.json").read_text(encoding="utf-8"))
+    result["scores"]["backtest/sharpe_net"] = sharpe
+    (new / "result.json").write_text(json.dumps(result), encoding="utf-8")
+    for name in ("metrics.jsonl", "status.json"):           # created by this copy: the re-run trained stably
+        (new / name).unlink()
+    write_real_telemetry(new)
+    return old, new
+
+
+def _write_record(store_root, sweep_id, old_id, new_run_dir):
+    path = Path(store_root) / "scenarios" / sweep_id / "supersede.json"
+    path.write_text(json.dumps({"schema_version": 1, "supersedes": [
+        {"old_run_id": old_id, "new_run_dir": str(new_run_dir), "reason": "suspect cell", "decision": "D-999"}]}),
+        encoding="utf-8")
+    return path
+
+
+def test_a_supersede_record_gives_a_trial_its_rerun_for_score_health_and_the_winner(tmp_path, bars_csv):
+    """Two configurations; a record replaces t0000's search cell (unstable) by a stable re-run in another store, written
+    after the cell trained and before the sweep scored it. Trial 0 is scored and health-checked on the re-run, trial 1
+    (whose rows hold no cell of the record) is not stopped, and the re-run board ranks t0000 on the re-run."""
+    pytest.importorskip("optuna")
+    sw = make_sweep(tmp_path, bars_csv, OneBadCell(), n_trials=2, top_k=2, rerun_seeds=2, sampler_seed=7)
+    made = {}
+    best = 1.0e6     # far above any fake cell's net Sharpe (annualised on 1-minute bars), so t0000 wins only by its re-run
+
+    def record():
+        made["old"], made["new"] = _rerun_of(sw.store.root, sw.sweep_id, "t0000", tmp_path / "rerun", sharpe=best)
+        made["before"] = {p.name: p.read_bytes() for p in made["old"].iterdir()}
+        _write_record(sw.store.root, sw.sweep_id, made["old"].name, made["new"])
+
+    sw.monitor_factory = ActAfterBatch(1, record)
+    res = sw.run()
+    old, new = made["old"], made["new"]
+    assert "non-finite" in (run_health(old) or "") and run_health(new) is None   # alone, the old cell fails the trial
+    by = {t["number"]: t for t in res.trials}
+    assert by[0]["state"] == "COMPLETE" and by[0]["value"] == pytest.approx(best)   # score and health of the re-run
+    assert by[1]["state"] == "COMPLETE" and by[1]["value"] is not None              # another trial's record: no stop
+    table = {r["variant"]: r for r in summary(sw)["rerun"]}
+    rows = [r for r in sw.store.index.rows(sw.sweep_id) if r["variant"] == "t0000" and r["role"] == "dev"]
+    seed1 = [r["sharpe_net"] for r in rows if r["seed"] == 1]
+    assert len(rows) == 2 and len(seed1) == 1                    # the old cell and seed 1 (the re-run is elsewhere)
+    assert seed1[0] < best and table["t0000"]["dev_seed_mean_net_sharpe"] == pytest.approx((best + seed1[0]) / 2)
+    assert table["t0000"]["unstable"] is None and table["t0000"]["n_dev_cells"] == 2
+    assert res.winner["variant"] == "t0000" and table["t0000"]["rank"] == 1
+    assert {p.name: p.read_bytes() for p in old.iterdir()} == made["before"]       # the old cell is never edited
+
+
+@pytest.mark.parametrize("after", [1, 2])
+def test_a_wrong_supersede_record_stops_the_sweep_whichever_trials_cell_it_names(tmp_path, bars_csv, after):
+    """A record of t0000's cell whose re-run is missing, written after batch 1 (trial 0 is scored next) or after batch
+    2 (trial 1 is scored next, its rows hold no cell of the record): the sweep is refused either way, with the board's
+    error. With the record removed, the sweep resumes and completes."""
+    pytest.importorskip("optuna")
+    from neural_trade.experiments.leaderboard import SupersedeError
+
+    sw = make_sweep(tmp_path, bars_csv, FakeTrainer(), n_trials=2, top_k=1, rerun_seeds=2, sampler_seed=7)
+    made = {}
+
+    def record():
+        old = next(d for d in sw.store.run_dirs(sw.sweep_id)
+                   if json.loads((d / "meta.json").read_text(encoding="utf-8"))["engine"]["variant"] == "t0000")
+        made["path"] = _write_record(sw.store.root, sw.sweep_id, old.name, tmp_path / "rerun" / "gone")
+
+    sw.monitor_factory = ActAfterBatch(after, record)
+    with pytest.raises(SupersedeError, match="is missing"):
+        sw.run()
+    assert [t.get("state") for t in summary(sw)["trials"]][after - 1] == "RUNNING"   # refused before it was scored
+    made["path"].unlink()                                         # written by this test
+    res = make_sweep(tmp_path, bars_csv, FakeTrainer(), n_trials=2, top_k=1, rerun_seeds=2, sampler_seed=7,
+                     resume=True).run()
+    assert res.state == "complete" and all(t["state"] == "COMPLETE" for t in res.trials)

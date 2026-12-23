@@ -120,6 +120,63 @@ def test_served_epoch_rules_for_bundles_old_and_new_and_live_runs(viz_config):
     assert served_epoch([dict(r, lr_used=1e-3) for r in old], viz_config)[0] == 7   # a current trainer's rows
 
 
+def _proper_rows():
+    """``_served_rows(8, best=6)`` (val loss lowest at epoch 7) plus the val_proper_scores an
+    ``EPOCH_SELECT_METRIC: proper_scores`` run logs, lowest at epoch 5 (NT-103)."""
+    rows = _served_rows(8, best=6)
+    for e, r in enumerate(rows):
+        r["val_proper_scores"] = 2.0 - 0.1 * e if e <= 4 else 1.6 + 0.05 * (e - 4)
+    return rows
+
+
+def test_the_best_epoch_is_what_the_run_selects_on(viz_config):
+    """NT-103: for a proper_scores run the star, the best tile, the patience and the epoch to be served are the lowest
+    val_proper_scores; the same rows read as a val_loss run are starred at the lowest val loss, as before."""
+    from neural_trade.core.config import Config
+    from neural_trade.visualization.training_dashboard import (selection_key, served_epoch, training_dashboard_figure,
+                                                               training_health)
+
+    rows, proper = _proper_rows(), Config(EPOCHS=8, EARLY=3, EPOCH_SELECT_METRIC="proper_scores")
+    assert selection_key(rows, proper) == "val_proper_scores" and selection_key(rows, viz_config) == "val_loss"
+    assert selection_key(rows) == "val_proper_scores" and selection_key(_served_rows(8, best=6)) == "val_loss"
+    assert selection_key(rows, viz_config, meta={"weights_select_metric": "proper_scores"}) == "val_proper_scores"
+    assert selection_key(rows, proper, meta={"weights_select_metric": "val_loss"}) == "val_loss"   # the bundle wins
+
+    assert served_epoch(rows, proper) == (5, "best epoch by val_proper_scores (restored when training ends)")
+    assert served_epoch(rows, viz_config) == (7, "best validation epoch (restored when training ends)")
+    checks = training_health(rows, proper, weights_epoch=5)
+    assert checks["best"]["label"] == "best proper scores" and checks["best"]["value"] == "1.6000 @ epoch 5"
+    assert "lowest val_proper_scores" in checks["best"]["detail"]
+    assert checks["served"]["value"].startswith("epoch 5 = best") and checks["patience"]["value"] == "3 / 3"
+    assert "epochs since the best val_proper_scores" in checks["patience"]["detail"]
+    default = training_health(rows, viz_config, weights_epoch=7)
+    assert default["best"]["label"] == "best validation loss" and default["best"]["value"].endswith("@ epoch 7")
+    assert default["best"]["detail"] == "lowest validation loss; the served weights are this epoch's"
+    assert default["patience"]["detail"] == "epochs since the best val loss / early-stopping patience"
+
+    (star,) = _traces(training_dashboard_figure(rows, proper), legendgroup="best")
+    assert list(star.x) == [5] and star.name == "best proper scores (epoch 5)"
+    assert list(star.y) == [pytest.approx(rows[4]["val_loss"])]       # drawn on the validation-loss curve
+    assert star.hovertemplate.startswith("best val_proper_scores 1.6000 at epoch 5 (val loss ")
+    (star,) = _traces(training_dashboard_figure(rows, viz_config), legendgroup="best")
+    assert list(star.x) == [7] and star.name == "best val (epoch 7)"
+
+
+def test_the_notebook_session_shows_the_proper_scores_of_a_proper_scores_run():
+    pytest.importorskip("ipywidgets")
+    from types import SimpleNamespace
+
+    from neural_trade.core.config import Config
+    from neural_trade.notebook import TrainingSession
+
+    s = TrainingSession(Config(EPOCHS=8, EARLY=3, EPOCH_SELECT_METRIC="proper_scores"))
+    s.history = _proper_rows()
+    s.result = SimpleNamespace(weights_epoch=5, fold=SimpleNamespace(val=np.arange(2866)), artifacts_dir=None)
+    assert list(_traces(s.curves_figure(), legendgroup="best")[0].x) == [5]
+    assert "best proper scores" in s.health_html()
+    assert "val_proper_scores" in s.history_frame().columns
+
+
 def test_a_metrics_path_reads_the_bundle_next_to_it(tmp_path, viz_config):
     """Notebook 04 passes run_dir / metrics.jsonl: the served epoch, the validation size and the old
     one-epoch-late learning rates come from artifacts/meta.json without any extra argument."""
