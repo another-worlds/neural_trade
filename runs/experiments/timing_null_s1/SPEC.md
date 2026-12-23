@@ -81,4 +81,7 @@ N3 and N4 decide what this study says. N1 and N2 are reported with their false-a
 - **A third group (10:57, after seeing only the count of 88 markets and their seconds, no score):** the machine is fuller than at 10:06, a market takes 10 to 13 minutes, and the two groups would end
   near 184, below the 200 that a verdict needs. A third group of eight or more processes computes the markets from number 300 up, in order, as soon as the running cell on the graphics card has
   ended. None of its markets starts after 11:45. The verdict uses every market that any group finished; the score is looked at once, when all three are done.
+- **The third group in two halves (11:24, after seeing only the count of 153 markets and their seconds, no score):** its first eight processes (markets from 300, started at 11:11) get a quarter
+  of a processor each beside the other session's work, and the count would end at about 199. As soon as the first two groups free their processors at 11:30, twelve more compute the markets from
+  number 320 up, with the same clock: none starts after 11:45. Every market that was started is finished and counted, whatever it takes.
 - **Decision rule for the study:** N3 speaks for the manual search and N5 for the network. If N5 fails, N4's pass is withdrawn as a statement about skill.

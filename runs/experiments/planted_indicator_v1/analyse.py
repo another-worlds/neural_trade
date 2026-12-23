@@ -125,7 +125,7 @@ def main(arms):
             for f in folds:
                 e = row["cells"][str(f)]
                 print(f"      f{f}: net {per[f]['net']:.4f} oracle {per[f]['oracle']:.4f} linear {per[f]['linear']:.4f} | "
-                      f"served epoch {e.get('weights_epoch')} of {e.get('epochs_run')}, val AUC {e.get('val_auc_by_epoch')}")
+                      f"served epoch {e.get('weights_epoch')} of {e.get('epochs_run')}, val direction loss {e.get('val_dir_loss')}")
     json.dump(out, open(HERE / "results.json", "w", encoding="utf-8"), indent=1)
 
 

@@ -93,3 +93,12 @@ fails for the machine is re-run once; a failure of the training itself is a find
   configuration of the cells is unchanged.
 - The exploratory line "validation AUC by epoch" uses the validation direction loss and balanced accuracy instead: the
   training log has no validation AUC. The tests and thresholds above are unchanged.
+
+## Amendment 2 (2026-12-23, 11:11, before any score of a default-network cell was read)
+
+- State: one of eleven cells has finished (`default_R10_f-10`, 18.1 minutes, while other studies trained on the CPU); its score has not been
+  looked at. The memory guard stopped four starts before the first epoch ended (X20 fold -9 and X35 fold -8, twice each; 8.1 minutes lost).
+- The cap of 100 minutes was set for 6.5 minutes a cell. Finished cells now count against a cap of **150 minutes**, inside the limit of
+  3 GPU-hours per study; the lost minutes are reported beside it. If the cap is reached, the cells last in the queue (X20 fold -9 and X35
+  fold -8) are left out, and the REPORT says that X20 then rests on three folds and X35 on one.
+- Tests, thresholds, markets, folds and seeds: unchanged.

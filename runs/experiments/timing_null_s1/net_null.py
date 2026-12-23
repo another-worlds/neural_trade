@@ -24,7 +24,7 @@ from followup import band  # noqa: E402  (policynet_s1: a trade only when the ta
 from search_null import YEARS, market  # noqa: E402
 
 L2, SEEDS, WARM, D = (0.05, 0.2, 0.8), range(8, 16), 200 * 24, 96
-GROUPS = {0: "net_null", 200: "net_null_b", 300: "net_null_c"}      # first market of a group -> its file (SPEC.md, second addendum)
+GROUPS = {0: "net_null", 200: "net_null_b", 300: "net_null_c", 320: "net_null_d"}      # first market of a group -> its file (SPEC.md, second addendum)
 
 
 def run(seed):
@@ -84,7 +84,7 @@ if __name__ == "__main__":
         stop = datetime.datetime.combine(datetime.date.today(), datetime.time(*(int(v) for v in sys.argv[3].split(":"))))
         f = HERE / f"out/{GROUPS[first]}.jsonl"
         have = {json.loads(a)["seed"] for a in open(f)} if f.exists() else set()
-        todo, t0 = iter([s for s in range(first, N) if s not in have]), time.time()
+        todo, t0 = iter([s for s in range(first, 320 if first == 300 else N) if s not in have]), time.time()
         with ProcessPoolExecutor(procs) as ex, open(f, "a") as h:
             live = {ex.submit(one, s) for _, s in zip(range(procs), todo)}
             while live:
