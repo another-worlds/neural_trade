@@ -500,6 +500,14 @@ changes).
 | [NT-477](#nt-477) | P3 | bug | implementer-maths | todo | Monitor leftovers from NT-382's QA: three test gaps, a retroactive alarm's epoch, an all-NaN val_loss, numbers read as text |
 | [NT-478](#nt-478) | P3 | bug | implementer | todo | Seed-ensemble leftovers from NT-315's QA: calibrated serving end to end, a missing calibration folder, evidence check, mixed commits |
 | [NT-479](#nt-479) | P2 | bug | implementer | todo | The stability harness: a report on the latest launch can overwrite a live one; silent cases of the dataset spec; leftovers of NT-209 |
+| [NT-480](#nt-480) | P2 | bug | implementer-maths | todo | The unsigned head: a non-finite logit must be masked, not drop the whole step; the default network under -m stability; texts |
+| [NT-481](#nt-481) | P2 | bug | implementer-maths | todo | Epoch selection: a validation epoch with a masked head reads low and can be served; leftovers of NT-103 |
+| [NT-482](#nt-482) | P2 | research | experimenter-maths | todo | Which epoch to serve: the pre-registered A/B of EPOCH_SELECT_METRIC, after a cheap screen on the dev folds |
+| [NT-483](#nt-483) | P2 | bug | implementer-maths | todo | The indicator switches of NT-392, NT-394 and NT-136 beyond the layer: views that redraw the lines without them, and the long file's empty bars |
+| [NT-484](#nt-484) | P3 | research | experimenter-maths | todo | A/B of the filled indicator start (INDICATOR_WARMUP: fill) |
+| [NT-485](#nt-485) | P3 | bug | implementer | todo | A flag given as the text "false" turns on, and "OFF" for "off" retrains a finished cell |
+| [NT-486](#nt-486) | P2 | bug | implementer-maths | todo | One missing prediction stops the scoring of a whole cell; a served change of exactly 0 is recorded as a measured skill |
+| [NT-487](#nt-487) | P3 | polish | implementer | todo | Analytics figures: the leftovers of NT-020 and NT-443 |
 
 ## Items
 
@@ -754,7 +762,9 @@ report whose bounds are all finite must not change (a stored run's report compar
 
 **Head-analytics figures polish at notebook widths (analytics_direction/delta/confidence, analytics_tables)**
 
-- **status:** in-progress (2026-12-23 04:17, the lead, D-088: figures batch NT-020 + NT-443, `implementer`, branch
+- **status:** in-progress (2026-12-23 08:24: implemented on nt-020 (implementer 175,166 tokens, 226 min for the two);
+  CI on 709c8c15 runs after the repair of two tests; QA: qa next).
+  Earlier: in-progress (2026-12-23 04:17, the lead, D-088: figures batch NT-020 + NT-443, `implementer`, branch
   `nt-020` from the merged head; QA: `qa`).
 - **note (2026-10-06, PR #15 review sweep, re-checked on f9b60eb):** Widen (4): the confidence and coherence subtitles always say 'calibrated P(up)' (analytics_confidence.py:554, :859; use `calibration_applied`, analytics_direction.py:114); the delta and variance figures ignore `frame.meta['delta_raw']` (analytics_delta.py:320-321, analytics_variance.py:201), not only `analytics_tables._raw_or` (:107-108). One resolver for all.
 - **priority / type / role:** P3 / polish / implementer
@@ -1883,7 +1893,11 @@ chooses a clip value.
 
 **Epoch selection on proper scores (EPOCH_SELECT_METRIC); waits for the owner (D-011)**
 
-- **status:** in-progress (implemented on nt-103, 05ea9b36, CI green on the same code 16e6ce9b (run 51184730894); QA
+- **status:** in-progress (2026-12-23 08:10: QA PASS on 05ea9b36 (qa-deep, 350,716 tokens, 192 min; report in the
+  scratch folder qa103): under the default nothing moves (786 stored identities, the golden record), and in 12 fits
+  with either rule the served weights, the checkpoint and the recorded epoch are the first minimum of the chosen
+  metric. Its open points are NT-481, the A/B is NT-482. Merges with the third trial merge).
+  Earlier: in-progress (implemented on nt-103, 05ea9b36, CI green on the same code 16e6ce9b (run 51184730894); QA
   (qa-deep) runs since 2026-12-23 04:58. implementer-maths: 242,677 tokens, 202 min. Zero loss weights are accepted,
   against the letter of criterion 5, because both scores are computed whatever their weights; QA checks that reason).
   Earlier: in-progress (2026-12-23 night, the lead; D-088). The A/B of criterion 3 becomes its own item when the switch
@@ -2420,7 +2434,11 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **Indicator families declare their output range; channels on a 0-100 scale stop entering the GRU unscaled**
 
-- **status:** in-progress (2026-12-23 06:32: implemented on nt-392 (code ea6dbd79, head ca48ba70; implementer-maths
+- **status:** in-progress (2026-12-23 08:24: implemented on nt-392 (code ea6dbd79, head ca48ba70; implementer-maths
+  264,683 tokens, 269 min for the three); QA PASS on every criterion (qa-deep, 349,298 tokens, 101 min;
+  `nt_scratch_1223/qa392/QA_REPORT.md`): the maths derived again, three stored bundles predict bit-identically with
+  the switches off; 18 mutants not run (NT-483); waits for the merge and its CI).
+  Earlier: in-progress (2026-12-23 06:32: implemented on nt-392 (code ea6dbd79, head ca48ba70; implementer-maths
   264,683 tokens, 269 min for the three); golden bit-identical with the switches off; QA: qa-deep running).
   Earlier: in-progress (2026-12-23 02:02, the lead, D-088: one batch NT-392 + NT-394 + NT-136, `implementer-maths`,
   branch `nt-392` from 562211e5; every change a switch with today's default; QA: `qa-deep`).
@@ -4991,7 +5009,12 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **An unsigned target head: barrier-hit and big-move probabilities**
 
-- **status:** in-progress (2026-12-23 06:32: implemented on nt-320 (code 8607c020, CI green, run 51202401729;
+- **status:** in-progress (2026-12-23 08:10: QA PASS on a9dc343c with criterion 2 as revised (qa-deep, 226,945 tokens,
+  107 min; report in the scratch folder qa320). It recomputed the labels, the loss and one gradient by hand, and the
+  head starts within 1e-7 of its baseline. Its open points are NT-480. A condition for the study's SPEC: val_loss
+  contains the head's term, so switching the head on also moves the served epoch, early stopping and the LR schedule.
+  Merges with the third trial merge).
+  Earlier: in-progress (2026-12-23 06:32: implemented on nt-320 (code 8607c020, CI green, run 51202401729;
   implementer-maths 262,510 tokens, 273 min); lead's reading of criterion 2: the baseline reads the network's own
   seven features (criterion 3), so its AUC may differ from har_lr by up to 0.0009 if the time-of-day encoding explains
   it; QA: qa-deep running).
@@ -7857,7 +7880,11 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **The indicator EWMAs start at zero in every window: at bar 1 CCI is ±1/(0.015α) whatever the first move**
 
-- **status:** in-progress (2026-12-23 06:32: implemented on nt-392 (code ea6dbd79, head ca48ba70; implementer-maths
+- **status:** in-progress (2026-12-23 08:24: implemented on nt-392 (code ea6dbd79, head ca48ba70; implementer-maths
+  264,683 tokens, 269 min for the three); QA PASS on every criterion (qa-deep, 349,298 tokens, 101 min;
+  `nt_scratch_1223/qa392/QA_REPORT.md`): the maths derived again, three stored bundles predict bit-identically with
+  the switches off; 18 mutants not run (NT-483); waits for the merge and its CI).
+  Earlier: in-progress (2026-12-23 06:32: implemented on nt-392 (code ea6dbd79, head ca48ba70; implementer-maths
   264,683 tokens, 269 min for the three); golden bit-identical with the switches off; QA: qa-deep running).
   Earlier: in-progress (2026-12-23 02:02, the lead, D-088: one batch NT-392 + NT-394 + NT-136, `implementer-maths`,
   branch `nt-392` from 562211e5; every change a switch with today's default; QA: `qa-deep`). Was: todo (filed 2026-12-05 by the lead, from the NT-369 implementer)
@@ -7896,7 +7923,11 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **MFI and VWAP divide zero by zero on zero-volume stretches**
 
-- **status:** in-progress (2026-12-23 06:32: implemented on nt-392 (code ea6dbd79, head ca48ba70; implementer-maths
+- **status:** in-progress (2026-12-23 08:24: implemented on nt-392 (code ea6dbd79, head ca48ba70; implementer-maths
+  264,683 tokens, 269 min for the three); QA PASS on every criterion (qa-deep, 349,298 tokens, 101 min;
+  `nt_scratch_1223/qa392/QA_REPORT.md`): the maths derived again, three stored bundles predict bit-identically with
+  the switches off; 18 mutants not run (NT-483); waits for the merge and its CI).
+  Earlier: in-progress (2026-12-23 06:32: implemented on nt-392 (code ea6dbd79, head ca48ba70; implementer-maths
   264,683 tokens, 269 min for the three); golden bit-identical with the switches off; QA: qa-deep running).
   Earlier: in-progress (2026-12-23 02:02, the lead, D-088: one batch NT-392 + NT-394 + NT-136, `implementer-maths`,
   branch `nt-392` from 562211e5; every change a switch with today's default; QA: `qa-deep`). Was: todo (filed 2026-12-05 by the lead, from the NT-369 implementer)
@@ -9558,7 +9589,9 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
 
 **The variance figure with missing or extreme values: an exceedance axis of 17 decades, trailing lines that vanish, readouts that are not measurements**
 
-- **status:** in-progress (2026-12-23 04:17, the lead, D-088: figures batch NT-020 + NT-443, `implementer`, branch
+- **status:** in-progress (2026-12-23 08:24: implemented on nt-020 (implementer 175,166 tokens, 226 min for the two);
+  CI on 709c8c15 runs after the repair of two tests; QA: qa next).
+  Earlier: in-progress (2026-12-23 04:17, the lead, D-088: figures batch NT-020 + NT-443, `implementer`, branch
   `nt-020` from the merged head; QA: `qa`). Was: todo (filed 2026-12-23 by the lead, from QA of NT-139 and NT-213)
 - **priority / type / role:** P2 / bug / implementer; QA: `qa` (axes and numbers of an owner-visible figure)
 - **area:** `src/neural_trade/visualization/analytics_variance.py` (row 3's limits at `tail_lo`, rows 4 and 5),
@@ -10016,7 +10049,10 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
 
 **The scoring record does not see costs, the same-bar tie, slippage or the null's size**
 
-- **status:** in-progress (2026-12-23 07:24, the lead, D-088: `implementer`, branch `nt-470` on 2adc7a37;
+- **status:** in-progress (2026-12-23 08:24: implemented on nt-470 (code 0450edcd, CI green, run 51231003759;
+  implementer 254,925 tokens, 56 min); the 382 old arrays are bit for bit equal, 14 of 14 mutants fail the verify;
+  lead-verified; waits for the merge).
+  Earlier: in-progress (2026-12-23 07:24, the lead, D-088: `implementer`, branch `nt-470` on 2adc7a37;
   lead-verified with the mutants' log). Was: todo (filed 2026-12-23 by the lead, from the QA of NT-128)
 - **priority / type / role:** P3 / test / implementer; `qa` with the mutants below
 - **area:** `scripts/golden_run.py` (`run_scoring`), `tests/fixtures/golden_scoring.npz`,
@@ -10243,3 +10279,181 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
   8. RUNBOOK's example says how to make its 5-minute file, and the evidence it cites exists under
      `runs/impl_logs/nt-209/`.
 - **source:** `qa` on NT-209 (2026-12-23), `nt_scratch_1223/qa209/QA_REPORT.md`; the implementer's findings 1 to 5.
+
+### NT-480
+
+**The unsigned head: a non-finite logit must be masked, not drop the whole step; the default network under -m stability; texts**
+
+- **status:** todo (filed 2026-12-23 by the lead, from `qa-deep` on NT-320; the head is off by default)
+- **priority / type / role:** P2 (points 1 to 3), the rest P3 / bug / implementer-maths; QA: `qa-deep`
+- **area:** `src/neural_trade/models/unsigned_head.py`, `src/neural_trade/losses/unsigned.py`,
+  `src/neural_trade/serving/predictor.py`, `tests/`
+- **depends on:** NT-320 (merged)
+- **acceptance:**
+  1. A non-finite logit on a labelled row is replaced and counted at the head, as the other heads do. A test injects
+     it at the head's input, in a real training step: the step is kept, the counter is 1 and every gradient is finite.
+     In strict mode it still fails loudly. (By reading, `tf.where` in `per_horizon_bce` passes 0 x NaN to the
+     gradient.)
+  2. `-m stability` covers the shipped default network with the head on, not only the small test network.
+  3. `PredictionBatch` is built by keyword in `Predictor.predict` and `_tail_batch`: NT-438 adds fields at the same
+     place, and a positional merge would put one array under another's name without an error.
+  4. "Uncalibrated" reaches the reader: in the report's section, the keys of `result.json` or a note beside them, and
+     the frame's columns. The config reference says how `LAMBDA_UNSIGNED` is set in each calibration mode.
+  5. The preflight has a floor for the term's share, or a comment says why it needs none.
+  6. A test that tells `>` from `>=` at the events' edge (QA's mutant M02 survives); the eleven mutants with
+     TensorFlow that QA wrote and could not run (`nt_scratch_1223/qa320/`) are run and killed.
+  7. Switching the head on leaves the other calibrated weights as they are (measured, both calibration modes).
+- **source:** `qa-deep` on NT-320 (2026-12-23), `nt_scratch_1223/qa320/QA_REPORT.md`.
+
+### NT-481
+
+**Epoch selection: a validation epoch with a masked head reads low and can be served; leftovers of NT-103**
+
+- **status:** todo (filed 2026-12-23 by the lead, from `qa-deep` on NT-103)
+- **priority / type / role:** P2 (point 1), the rest P3 / bug / implementer-maths; QA: `qa-deep`
+- **area:** `src/neural_trade/training/trainer.py`, `src/neural_trade/training/callbacks.py`,
+  `src/neural_trade/core/config.py` (descriptions), `docs/RUNBOOK.md`, `tests/test_epoch_select_metric.py`
+- **depends on:** NT-103 (merged), NT-387 (done)
+- **why:** a non-finite value in a validation batch is masked to 0, so `val_loss` of that epoch reads low, and the
+  default rule can serve exactly that epoch. In QA's fits the default served the masked epoch 3; `proper_scores`
+  refused it.
+- **acceptance:**
+  1. Under `val_loss` an epoch whose validation pass masked anything is not eligible to be served, or the run says
+     loudly that it served one (the lead decides with the implementer's measurement on stored runs: how many ever had
+     one). Runs without a masked validation epoch keep their served epoch bit for bit.
+  2. When the first epoch is unusable, the run directory says that the run failed and why (`status.json`), for a
+     notebook or CLI run as for an engine cell.
+  3. The texts say when the minimum is served: only with `early_stopping` in `CALLBACKS`; without it the last epoch is
+     served while the checkpoint holds the minimum. RUNBOOK also names the two weightings: `val_dir_loss` averages the
+     batches by size, not the surviving rows; the CRPS of a row is cut at 100 and scores a normal law under `NLL_KIND:
+     student_t`.
+  4. `test_the_trainer_serves_records_and_checkpoints_the_best_proper_scores_epoch` does not fail under load (it
+     failed twice with a missing file while the machine was busy); the mutants M5, M12 and M15 are killed by their own
+     tests.
+  5. A real fit recomputes `val_dir_loss` and `val_crps_loss` from the recorded validation batches to 1e-5, and runs
+     with the direction and CRPS weights at 0 (QA's harness failed before it could).
+  6. `LAMBDA_DIR: 0` with calibration on: today the calibration lifts it to 0.1 and the preflight blocks the run. It
+     stays 0, as `CALIB_VOL_ZERO_TO_FLOOR` does for the volatility term, or the message says what to set.
+- **source:** `qa-deep` on NT-103 (2026-12-23), `nt_scratch_1223/qa103/QA_REPORT.md`.
+
+### NT-482
+
+**Which epoch to serve: the pre-registered A/B of EPOCH_SELECT_METRIC, after a cheap screen on the dev folds**
+
+- **status:** todo (filed 2026-12-23 by the lead; the confirmation needs the fresh folds of question B)
+- **priority / type / role:** P2 / research / experimenter-maths; QA: `qa-deep`
+- **area:** `runs/experiments/` (a SPEC, its runs, a REPORT)
+- **depends on:** NT-103 (merged); STATUS question B for the confirmation
+- **why:** D-053 keeps `val_loss` until a paired test chooses otherwise. `val_loss` moves by 0.1 to 0.3 per epoch, far
+  more than the direction signal. In the second session's `deep_history_s1` the validation loss picked an early epoch
+  because the probabilities were too sure, not because the ranking was worse (exploratory).
+- **acceptance:**
+  1. Stage 2 (one seed, at least 5 dev folds): one training per cell, with the weights of every epoch kept, so all
+     rules are compared on the same fits: `val_loss`, `proper_scores`, and a validation loss after a temperature
+     fitted on the same block. The pass rule is written before the runs.
+  2. Stage 3 only for a rule that passes: 3 seeds on at least 5 folds that no stage used, deterministic (D-070,
+     D-082), judged by the paired comparator, with a minimum effect and the guard-rails fixed in the SPEC.
+  3. The default changes only on a verdict (D-025, D-053).
+- **source:** D-053; NT-103's note (2026-12-23); `runs/experiments/deep_history_s1/REPORT.md` on `nt-hyp-night`.
+
+### NT-483
+
+**The indicator switches of NT-392, NT-394 and NT-136 beyond the layer: views that redraw the lines without them, and the long file's empty bars**
+
+- **status:** todo (filed 2026-12-23 by the lead, from the QA of NT-392, NT-394 and NT-136)
+- **priority / type / role:** P2 / bug / implementer-maths (indicator maths, D-077); QA: qa-deep
+- **area:** `src/neural_trade/visualization/discovered_indicators.py` (`family_lines`, `indicator_lines`),
+  `src/neural_trade/indicators/families_ohlcv.py`, tests
+- **depends on:** NT-392 (merged), NT-403 (the views)
+- **why:** `D:/Разобрать/nt/nt_scratch_1223/qa392/QA_REPORT.md`, points 3, 7 and 9.
+  - The 2017-2025 file has 149,246 bars without volume (3.2%) and 15 runs of at least 60 such bars. MFI and VWAP read
+    0/0 there today, in every study on that file: the switch `INDICATOR_VOLUME_FLOOR` is off by default.
+  - `family_lines` passes only the ratio floor, so with the fill or the volume floor on it draws other lines than the
+    model reads. `indicator_lines` draws RSI and %B without the fill.
+  - 18 mutants of the three items were prepared and not run (`qa392/mutate.py`); two are likely survivors (M09, M18).
+- **acceptance:**
+  1. A count of the windows of the long file whose MFI or VWAP reads an empty volume sum, per training block of the
+     studies that used it, before any default is proposed.
+  2. Every view that recomputes an indicator line takes the layer's settings from one place; a test compares its line
+     with the layer's own channel under each switch.
+  3. The 18 mutants run; a test for each survivor.
+- **source:** QA of NT-392, NT-394 and NT-136 (2026-12-23).
+
+### NT-484
+
+**A/B of the filled indicator start (INDICATOR_WARMUP: fill)**
+
+- **status:** todo (filed 2026-12-23 by the lead; needs fresh folds: STATUS question B)
+- **priority / type / role:** P3 / research / experimenter-maths; QA: qa-deep
+- **depends on:** NT-392 (merged), question B
+- **why:** the fill removes the first bars' outliers (CCI's largest value at bar 1 falls from 1367 to 67), not the
+  warm-up itself: ADX 28 and CCI 40 still do not settle within 60 bars in 21% to 30% of the windows. QA expects less
+  than +0.010 AUC. The layer gains 19.5% more operations, so the step time comes first (D-018). `INDICATOR_NORMALIZE`
+  changes nothing under today's defaults (`TRUNK_INPUT_NORM: standardize`), and the volume floor never binds on
+  Binance bars, so neither needs an A/B.
+- **acceptance:**
+  1. `sec_per_step` with the fill on, against off, interleaved on one machine state.
+  2. A stage-2 screen by the funnel (OPERATING_MODEL), its pass rule written first; a stage 3 only on folds no stage
+     used.
+- **source:** QA of NT-392 (2026-12-23).
+
+### NT-485
+
+**A flag given as the text "false" turns on, and "OFF" for "off" retrains a finished cell**
+
+- **status:** todo (filed 2026-12-23 by the lead, from the QA of NT-392)
+- **priority / type / role:** P3 / bug / implementer; QA: qa (a cell's identity)
+- **area:** `src/neural_trade/core/config.py` (`validate`), `src/neural_trade/experiments/scenario.py`
+  (`config_hash`), tests
+- **why:** a flag field accepts any value and is read as `bool(value)`, so the string "false" from a quoted YAML value
+  or a Python caller switches it on. A field whose choices ignore case enters the identity as it was typed:
+  `EWMA_IMPL: MATRIX` hashes to another value than `matrix`, and a scenario that respells it retrains its finished
+  cells.
+- **acceptance:**
+  1. A flag field accepts booleans (and 0 or 1) only, or parses the usual words; a string that means neither is
+     refused with the field's name.
+  2. Fields that ignore case are stored in one spelling before the identity is computed; the hash of every stored run
+     is unchanged (checked over the run store).
+- **source:** QA of NT-392 (2026-12-23), point 8.
+
+### NT-486
+
+**One missing prediction stops the scoring of a whole cell; a served change of exactly 0 is recorded as a measured skill**
+
+- **status:** todo (filed 2026-12-23 by the lead, from NT-470's implementer)
+- **priority / type / role:** P2 / bug / implementer-maths (metrics, D-077); QA: qa-deep
+- **area:** `src/neural_trade/evaluation/report.py` (`evaluate`, `EvalReport.flat`),
+  `src/neural_trade/experiments/scorer.py`, `tests/fixtures/golden_scoring.npz`, tests
+- **depends on:** NT-470 (merged: its record pins today's behaviour under `edge/nan` and `edge/beta0`), NT-438
+- **why:**
+  - With one non-finite raw prediction in the out-of-sample block `evaluate` raises "Input contains NaN.", names
+    neither the head nor the rows, and the cell gets no scores; the backtests on the same heads run without a word.
+  - D-007: with a fitted beta of 0 the served change is exactly 0 and its statistics are n/a. The markdown prints n/a,
+    but `flat()` and so the leaderboard record a correlation of 0, a share predicted up of 0 and a skill of 0 as
+    measured numbers.
+- **acceptance:**
+  1. A non-finite prediction gives a message that names the head, the horizon and the count of rows, and the cell's
+     record says that it was not scored and why; or the scores skip these rows and state how many (one rule, stated in
+     the docstring).
+  2. With beta 0 the served-delta statistics are NaN in `flat()`, `result.json` and the leaderboard, which already
+     shows n/a for a missing value.
+  3. The scoring record is re-recorded after the old keys are verified; the REPORT names the stored runs whose
+     leaderboard values change.
+- **source:** the implementer of NT-470 (2026-12-23).
+
+### NT-487
+
+**Analytics figures: the leftovers of NT-020 and NT-443**
+
+- **status:** todo (filed 2026-12-23 by the lead, from the implementer of NT-020 and NT-443)
+- **priority / type / role:** P3 / polish / implementer; QA: qa (rendered figures)
+- **area:** `src/neural_trade/visualization/analytics_variance.py`, `analytics_direction.py`, `analytics_common.py`,
+  `src/neural_trade/evaluation/__init__.py`, `evaluation/frame.py`
+- **depends on:** NT-020, NT-023, NT-446 (merged)
+- **why:** the titles of rows 4 and 5 of the variance figure still overlap at 900 and 1000 px; the confusion matrix's
+  "real down" labels touch the panel on their left; an AUC on two samples is printed as if it were certain; row 5's
+  automatic range magnifies small values; `report.variance_block` misses missing values; the ROC hover adds about 80
+  KB to each figure; `_frame_extra` and `_resolve_raw` import TensorFlow through `evaluation/__init__`.
+- **acceptance:** each point is fixed or refused with a reason; no overlap or clipping at 900, 1000 and 1100 px
+  (`tests/_viz_layout.py`); the two helpers live in a module that loads without TensorFlow.
+- **source:** the implementer of NT-020 and NT-443 (2026-12-23).
