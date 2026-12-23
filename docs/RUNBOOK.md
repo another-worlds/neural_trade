@@ -373,7 +373,9 @@ $PY scripts/check_run_evidence.py --list-untracked | git add --pathspec-from-fil
 A run made on another machine (for example the remote review session's, D-033) has no directory here:
 list its id in `runs/EXTERNAL_RUNS.md` (id, where it ran, why it is not here, the citing record). The
 check then passes it without a directory and counts it as external; a listed id that does have a
-directory is checked normally, and the file itself is not a citing file.
+directory is checked normally, and the file itself is not a citing file. Only the first column of the table
+declares an id (an id in the file's prose or another column does not), and only a committed file counts: an
+untracked copy is reported on a `NOTE` line and not used, since CI would not see it (NT-161).
 
 For a run nothing cites yet, `git ls-files --others --exclude-standard -- runs/<run dir>` lists the
 same files. Never `git add runs` (CLAUDE.md start step 2).
@@ -1795,7 +1797,9 @@ since the last refresh), never touches the training.
   `nonfinite` (the epoch keeps its line and the panel shows a gap). The histograms are computed behind their own guard,
   so they never change what the detectors read. The first failed write is logged with its traceback, later ones are only
   counted (`n_write_errors`, one summary line per epoch); a failed write never stops the run.
-- **Controls.** `LivePanel.launch(cfg, "runs")` starts the training in a thread (`TrainingSession`): Pause holds it after
+- **Controls.** `LivePanel.launch(cfg, "runs")` starts the training in a thread (`TrainingSession`; a session trains
+  once: a second `start()`, or a run directory that already has `metrics.jsonl`, raises and names the remedy, a new
+  run context and a new session, NT-138): Pause holds it after
   the current batch, Resume continues, Stop ends it after the current batch and the run is still evaluated. Every press is
   appended to `<run dir>/control.jsonl` and a stopped run's `status.json` gets `stopped_by_user` and
   `stopped_after_epochs`; the panel shows "stopped by user". The check is the session callback's event test at batch end
@@ -2460,7 +2464,7 @@ Workflow and rules: [scripts/notebooks/README.md](../scripts/notebooks/README.md
 $PY scripts/notebooks/build.py [NN]        # regenerate from the generator (edit notebooks only there)
 $PY scripts/notebooks/build.py --check     # drift check: committed notebooks == generator
 $PY scripts/notebooks/execute.py [NN]      # execute in place; 01 trains a NEW run on the GPU (~5 min)
-$PY scripts/notebooks/check.py             # must print "all clean"
+$PY scripts/notebooks/check.py             # must print "all clean" (also: missing figures, unbound names)
 $PY scripts/notebooks/render.py [NN]       # PNGs (Windows + Edge); then open and LOOK at every one
 ```
 
