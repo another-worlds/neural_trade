@@ -72,6 +72,10 @@ write and when.
    `--out` under the main checkout's `runs/experiments/<name>/` (or D: if C: is short of space).
 3. **Check the machine** (RUNBOOK "GPU rules"): the GPU is free by the RUNBOOK definition, and disk
    has room. If the GPU is busy, do not start: report, and the lead parks the item.
+   **The launch gate** (NT-428): after its own GPU-free check a study driver launches each GPU cell inside
+   `machine_gate.hold("cell", expect_gb=<GB of one cell>, label="<study> <cell>")` and adds the cell's pid with
+   `h.add_pid`; from a shell, `$PY scripts/machine_gate.py hold --kind cell --label "<study> <cell>" -- <command>`. A
+   timing window holds `--kind quiet`. A CPU run of yours starts through `machine_gate.py start`, only on `GO`.
 4. **Run.** Until the experiment engine exists (NT-026), use the resumable harnesses
    (`scripts/ablate.py`, `scripts/direction_experiments.py`). Once NT-026 exists, every run goes
    through the engine (scenario or sweep spec, its runner, its run store and scorer); the frozen set
