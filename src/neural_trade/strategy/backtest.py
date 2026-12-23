@@ -16,7 +16,9 @@ Costs per side, on the mid notional: fee ``fee_bps`` + ``half_spread_bps`` + ``s
 (0 by default, D-044: no trading costs assumed; set them explicitly to backtest at a cost). Fills
 are the mid moved adversely by spread + slippage;
 gross P&L is on mids, net = gross - costs. An open position is closed at the last close
-(``EOW``) when ``mark_to_market_at_end``.
+(``EOW``) when ``mark_to_market_at_end``. Positions are sized on the NET equity, so at a nonzero cost the
+gross figures (``equity_gross``, ``sharpe_gross``, ``gross_pnl``) are the costs added back on the net path,
+not the result of a cost-0 backtest (NT-409; ``performance.summarize``).
 
 Exposure mode (NT-077; docs/research/2026-09-29-strategy-architectures/README.md section 5.1):
 ``run_backtest`` hands an ``ExposureStrategy`` to ``run_exposure_backtest``, which holds a signed
@@ -34,7 +36,8 @@ from typing import Any, Callable, ClassVar, Dict, List, Optional, Sequence
 import numpy as np
 
 from neural_trade.evaluation.frame import PredictionFrame
-from neural_trade.strategy.performance import breakeven_cost_bps, periods_per_year, summarize
+from neural_trade.core.horizons import horizon_keys
+from neural_trade.strategy.performance import TRADE_STAT_KEYS, breakeven_cost_bps, periods_per_year, summarize
 from neural_trade.strategy.signals import SignalFrame
 from neural_trade.strategy.strategies import ExposureStrategy, RandomSignal, Strategies, Strategy
 from neural_trade.strategy.trades import Order, Trade
@@ -155,6 +158,8 @@ class _Position:
 class BacktestResult:
     strategy: str
     equity: np.ndarray                  # [N + 1]: initial, then marked at each bar's close
+    # [N + 1] the costs added back on the net path (positions sized on the net equity): at a nonzero cost
+    # this is NOT the equity of a cost-0 backtest (NT-409)
     equity_gross: np.ndarray
     trades: List[Trade]
     decisions: List[Dict[str, Any]]     # every order placed: bar, side, size, reason
@@ -171,16 +176,56 @@ class BacktestResult:
     # tp/sl/max_hold); only ``assert_no_lookahead`` reads it. Not part of equality or repr.
     _trace: List[Dict[str, Any]] = field(default_factory=list, repr=False, compare=False)
 
-    def trades_frame(self):
+    # The columns of ``trades_frame`` before its ``info_<key>`` and signal columns (NT-016).
+    TRADE_COLUMNS: ClassVar[tuple] = ("side", "decision_bar", "entry_bar", "exit_bar", "entry_price", "exit_price",
+                                      "notional", "gross_pnl", "costs", "exit_reason", "tp", "sl", "entry_reason",
+                                      "net_pnl", "bars_held", "return_pct")
+    SIGNAL_COLUMNS: ClassVar[tuple] = ("conviction", "weighted_direction", "strength", "avg_confidence", "agreement")
+
+    def trades_frame(self, signals: Optional[SignalFrame] = None):
+        """One row per trade: ``TRADE_COLUMNS``, then one ``info_<key>`` column per key of any trade's
+        ``Trade.info`` (the entry order's info: ``info_tp1_offset``, ``info_confidence``, ``info_tier`` ...;
+        NaN where a trade lacks the key), in order of first appearance.
+
+        ``decision_bar`` is the bar at whose close the strategy placed the entry order: ``entry_bar - 1``,
+        because the engine fills every entry at the next bar's open (``run_backtest``). ``gross_pnl`` at a
+        nonzero cost is on the net-sized position, not a cost-0 result (NT-409).
+
+        ``signals``: the SignalFrame the backtest traded on. Its decision-bar context is joined, read at
+        ``decision_bar`` (never at the fill bar, which the strategy had not seen): ``conviction`` (the trade's
+        side x (weighted_direction - 0.5), as in ``trade_analytics_figure``), ``weighted_direction``,
+        ``strength``, ``avg_confidence``, ``agreement``, and ``delta_<h>`` and ``sigma_<h>`` of the primary
+        horizon ``h`` (``delta_h1`` and ``sigma_h1`` at three horizons; $). A backtest without trades gives an
+        empty frame with the same columns."""
         import pandas as pd
 
-        rows = []
+        rows, info_keys = [], []
         for t in self.trades:
             row = asdict(t)
-            row.pop("info", None)
-            row.update(net_pnl=t.net_pnl, bars_held=t.bars_held, return_pct=t.return_pct)
+            info = row.pop("info", None) or {}
+            row.update(decision_bar=t.entry_bar - 1, net_pnl=t.net_pnl, bars_held=t.bars_held, return_pct=t.return_pct)
+            for k, v in info.items():
+                if k not in info_keys:
+                    info_keys.append(k)
+                row[f"info_{k}"] = v
             rows.append(row)
-        return pd.DataFrame(rows)
+        columns = list(self.TRADE_COLUMNS) + [f"info_{k}" for k in info_keys]
+        df = pd.DataFrame(rows, columns=columns)
+        if signals is not None:
+            if len(signals) != len(self.position):
+                raise ValueError(f"signals ({len(signals)}) are not the backtest's bars ({len(self.position)})")
+            d = df["decision_bar"].to_numpy(int)
+            sign = np.where(df["side"].to_numpy(object) == "LONG", 1.0, -1.0)
+            p = signals.primary
+            key = horizon_keys(np.asarray(signals.p).shape[1])[p]
+            wdir = np.asarray(signals.weighted_direction, float)[d]
+            df["conviction"] = sign * (wdir - 0.5)
+            df["weighted_direction"] = wdir
+            for name in ("strength", "avg_confidence", "agreement"):
+                df[name] = np.asarray(getattr(signals, name), float)[d]
+            df[f"delta_{key}"] = np.asarray(signals.delta, float)[d, p]
+            df[f"sigma_{key}"] = np.asarray(signals.sigma, float)[d, p]
+        return df
 
     def to_dict(self) -> Dict[str, Any]:
         return {"strategy": self.strategy, "summary": self.summary, "baselines": self.baselines,
@@ -343,7 +388,10 @@ def run_exposure_backtest(signals: SignalFrame, bars: Bars, strategy: ExposureSt
     ``cost_drag`` (costs / initial equity), ``breakeven_cost_bps`` (gross P&L / traded notional x 1e4
     x 2, a round trip) and ``gross_edge_per_trade_bps`` (a round trip of notional counts as one trade,
     so it equals ``breakeven_cost_bps``). ``avg_hold_bars`` is the mean number of bars from a fill to
-    the next fill or the block's end; ``exposure`` the share of bars with a nonzero position.
+    the next fill or the block's end; ``exposure`` the share of bars with a nonzero position. The per-trade
+    figures ``performance.TRADE_STAT_KEYS`` (avg win / loss, expectancy, the long / short split) are NaN:
+    a rebalance is not a round trip. ``gross_pnl`` at a nonzero cost is the costs added back on the net path,
+    whose rebalances depend on the costs too (NT-409).
     """
     if bars.breaks is not None:
         raise ValueError("exposure mode does not trade across a hole in the data (the block's bars have a break): "
@@ -435,6 +483,8 @@ def run_exposure_backtest(signals: SignalFrame, bars: Bars, strategy: ExposureSt
         traded_notional=float(tot["notional"]), turnover=float(tot["notional"] / init),
         cost_drag=float(tot["costs"] / init), breakeven_cost_bps=be, gross_edge_per_trade_bps=be,
         costs_paid=float(tot["costs"]), gross_pnl=gross_pnl, net_pnl=float(equity[-1] - init))
+    # The per-trade figures (NT-016) have no meaning without round trips: n/a, not the zeros of an empty list.
+    summary.update({k: float("nan") for k in TRADE_STAT_KEYS})
     return BacktestResult(getattr(strategy, "name", type(strategy).__name__), equity, equity_gross, [], decisions,
                           position, summary, cfg, mode="exposure", target_path=target_path, targets=targets)
 

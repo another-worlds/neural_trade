@@ -74,6 +74,30 @@ def breakeven_cost_bps(gross_pnl: float, notional: float) -> float:
     return float(gross_pnl / notional * 1e4 * 2.0) if notional > 0 else float("nan")
 
 
+# The per-trade figures of a discrete backtest (NT-016), in this order: the average winning and losing
+# trade and the expectancy (net $ per trade), then the long / short split (count, gross $, net $).
+TRADE_STAT_KEYS = ("avg_win", "avg_loss", "expectancy", "n_long", "gross_long", "net_long", "n_short",
+                   "gross_short", "net_short")
+
+
+def trade_statistics(trades) -> Dict[str, float]:
+    """The ``TRADE_STAT_KEYS`` of a list of trades: ``avg_win`` / ``avg_loss`` (mean net $ of the trades with
+    net P&L > 0 / <= 0), ``expectancy`` (mean net $ per trade), and per side ``n_<side>`` (count),
+    ``gross_<side>`` and ``net_<side>`` ($ sums). NaN where there is nothing to average; the side sums of no
+    trade are 0. ``gross_<side>`` follows ``Trade.gross_pnl`` (see ``summarize`` on gross figures at a fee)."""
+    net = np.array([t.net_pnl for t in trades], dtype=float)
+    gross = np.array([t.gross_pnl for t in trades], dtype=float)
+    side = np.array([t.side for t in trades], dtype=object)
+    nan = float("nan")
+    out: Dict[str, float] = {"avg_win": float(net[net > 0].mean()) if (net > 0).any() else nan,
+                             "avg_loss": float(net[net <= 0].mean()) if (net <= 0).any() else nan,
+                             "expectancy": float(net.mean()) if len(net) else nan}
+    for s in ("long", "short"):
+        m = side == s.upper()
+        out.update({f"n_{s}": int(m.sum()), f"gross_{s}": float(gross[m].sum()), f"net_{s}": float(net[m].sum())})
+    return out
+
+
 def summarize(equity, bar_returns_net, bar_returns_gross, trades, fees_paid: float, exposure: float,
               periods_per_year: int = MINUTES_PER_YEAR) -> Dict[str, float]:
     """Equity and trade statistics of one backtest.
@@ -81,7 +105,18 @@ def summarize(equity, bar_returns_net, bar_returns_gross, trades, fees_paid: flo
     Besides the classic keys: ``traded_notional`` ($ over both sides, ``traded_notional()``),
     ``breakeven_cost_bps`` (the round-trip cost that would zero the net P&L) and
     ``gross_edge_per_trade_bps`` (the mean over trades of gross P&L / entry notional, x 1e4; NaN
-    without trades). The exposure engine overrides the trade-based ones (``backtest.run_exposure_backtest``).
+    without trades), then the per-trade figures ``TRADE_STAT_KEYS`` (``trade_statistics``; NT-016). The
+    exposure engine overrides the trade-based ones (``backtest.run_exposure_backtest``).
+
+    **Gross figures at a nonzero cost are not the zero-cost result (NT-409).** ``sharpe_gross`` (from the
+    gross equity path), the trades' ``gross_pnl`` (the summary's ``gross_pnl``, ``gross_long``, ``gross_short``)
+    are the costs added back on the NET path: each entry is sized on the net equity left after the costs
+    paid so far, so at a nonzero cost every later position is smaller than at cost 0, and the gross P&L and
+    gross Sharpe differ from a cost-0 backtest of the same strategy (they can even change sign). In the
+    exposure mode the drifted exposure, and so the rebalances, also depend on the costs. At cost 0 gross
+    equals net. For the zero-cost result, backtest at cost 0. ``hit_rate_gross`` and
+    ``gross_edge_per_trade_bps`` (per-trade signs and ratios, independent of the size) are not affected in the
+    discrete mode, where the trades' timing does not depend on the equity.
     """
     net = [t.net_pnl for t in trades]
     notional = traded_notional(trades)
@@ -104,4 +139,5 @@ def summarize(equity, bar_returns_net, bar_returns_gross, trades, fees_paid: flo
         "traded_notional": notional,
         "breakeven_cost_bps": breakeven_cost_bps(gross, notional),
         "gross_edge_per_trade_bps": float(np.mean(edges) * 1e4) if edges else float("nan"),
+        **trade_statistics(trades),
     }
