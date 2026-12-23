@@ -1377,6 +1377,9 @@ report whose bounds are all finite must not change (a stored run's report compar
 - **note (2026-12-23, from NT-193's report):** D-034 sets the gap to max(2 max(H), W + max(H)); the code, before and
   after NT-193, uses W + max(H) only. The two differ when the input reach W is shorter than the longest horizon
   (LOOKBACK 60 with a 240-bar horizon and short lags).
+(2026-12-23, from QA of NT-193) `data/splits.py` `check_purge` now refuses a gap below W + max(H), with W the longest
+reach of any input (NT-193). What is left for this item: the term 2 max(H), and a test of the exact boundary (refused
+at W + max(H) - 1, accepted at W + max(H); the mutant `<` for `<=` survives today).
 - **source:** the window-free plan and D-037 (2026-09-29)
 - **placement (2026-09-29, D-039):** research track R6, after the MVP.
 
@@ -2260,7 +2263,10 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **Pin the served numbers: calibration pipeline, extended-trend features, purge gap for window_step > 1**
 
-- **status:** in-progress (2026-12-23 04:36: implemented (`implementer`, Opus 5.5 medium, about 502k tokens, 126 min
+- **status:** in-progress (2026-12-23 05:54: QA PASS on df63478a (qa, 311,334 tokens, 77 min): on the old code every
+  configuration with a lag beyond the window shared 60 to 181 bars between neighbouring blocks, on the new one none
+  does; merged, CI on the merged head pending; the slow harness tests run with the batch).
+  Earlier: in-progress (2026-12-23 04:36: implemented (`implementer`, Opus 5.5 medium, about 502k tokens, 126 min
   with the waits; `nt-193` df63478a, code head 9e792c72, CI on request green, run 51195406217). The harness tests'
   synthetic file grew to 3,800 bars so that the new layout's cap binds. QA: `qa`, running). Was: in-progress (2026-12-23 02:27, D-088: in NT-193's batch, `nt-193`).
 - **priority / type / role:** P2 / test-gap / implementer
@@ -3121,7 +3127,10 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **The purge gap ignores past-delta lags that reach beyond LOOKBACK (D-034's W must be the longest lag, not LOOKBACK)**
 
-- **status:** in-progress (2026-12-23 04:36: implemented (`implementer`, Opus 5.5 medium, about 502k tokens, 126 min
+- **status:** in-progress (2026-12-23 05:54: QA PASS on df63478a (qa, 311,334 tokens, 77 min): on the old code every
+  configuration with a lag beyond the window shared 60 to 181 bars between neighbouring blocks, on the new one none
+  does; merged, CI on the merged head pending; the slow harness tests run with the batch).
+  Earlier: in-progress (2026-12-23 04:36: implemented (`implementer`, Opus 5.5 medium, about 502k tokens, 126 min
   with the waits; `nt-193` df63478a, code head 9e792c72, CI on request green, run 51195406217). The harness tests'
   synthetic file grew to 3,800 bars so that the new layout's cap binds. QA: `qa`, running). Was: in-progress (2026-12-23 02:27, D-088: `implementer` on `nt-193` with NT-130).
 - **priority / type / role:** P2 / bug / implementer
@@ -9284,6 +9293,15 @@ the notebook review rounds (see [STATUS.md](STATUS.md) and `git log`).
      LOOKBACK + max(HORIZON_STEPS), the only gap there was; otherwise as in (1).
   3. Each new run records its purge gap where the blocks are recorded. No stored cell of any other configuration
      changes its status (test on the stored scenarios), and no run id or hash changes.
+(2026-12-23, from QA of NT-193) A 13th scenario moves: `runs/scenarios/micro_pnl_e2` (its spec is only in the store,
+`specs/7e5a3c6ba127.json`, without a yaml in `configs/scenarios/`; variants `lam0`, `lam_a`, `lam_b`, lags 60/120/240
+at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cells move, in 7 scenario directories
+(`D:/Разобрать/nt/nt_scratch_1223/qa193/stored_cells.txt`). Two more points for this item:
+  - The message that refuses an old cell names the anchors that differ, not the reason. It should name both purge gaps
+    and NT-193.
+  - In the `tscv` layout only the calibration block moves; the out-of-sample block still matches. A reader of that
+    block alone (`notebook/run_report.py:44`, `scripts/notebooks/build.py:833`) accepts an old cell without a word. It
+    should say that the cell was trained under the old gap.
 - **source:** NT-193's implementer report, round 2 (2026-12-23).
 
 ### NT-443
