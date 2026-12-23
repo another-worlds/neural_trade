@@ -327,12 +327,14 @@ def _rule4_frame(n, seed=0):
 
 @pytest.mark.parametrize("n, says", [(7235, True), (7236, False)])
 def test_direction_figure_says_its_reliability_bars_are_too_narrow_under_7236_samples(n, says):
-    """NT-446 rule 4: under 7,236 samples the subtitle says so; the bars stay (D-014)."""
+    """NT-446 rule 4: under 7,236 samples the reliability bars' hover says so (the subtitle and its laid-out margin
+    stay as they are); the bars stay (D-014)."""
     from neural_trade.visualization.analytics_direction import direction_analytics_figure
 
     fig = direction_analytics_figure(_rule4_frame(n))
-    assert (ST.short_block_note("reliability bars", 7235) in fig.layout.title.text) is says
-    assert len([t for t in fig.data if t.legendgroup == "cal" and t.error_y.array is not None]) == 3
+    bars = [t for t in fig.data if t.legendgroup == "cal" and t.error_y.array is not None]
+    assert len(bars) == 3
+    assert all((ST.short_block_note("reliability bars", 7235) in t.hovertemplate) is says for t in bars)
 
 
 @pytest.mark.parametrize("n, says", [(7235, True), (7236, False)])

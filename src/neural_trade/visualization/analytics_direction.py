@@ -292,7 +292,7 @@ def direction_analytics_figure(frame, config=None, *, bins: int = 25, height: in
                             raw=raw, betas=betas)
           for h in hs}
     const_h = [h for h in hs if st[h]["gauss_const"]]
-    rel_note = short_block_note("reliability bars", len(frame))     # NT-446 rule 4: '' from 7,236 samples on
+    rel_note = short_block_note("reliability bars", len(frame))     # NT-446 rule 4 (the bars' hover); '' from 7,236 on
 
     # row 1: one P(up) axis for all three columns; the tails beyond it are folded into the end bins
     p_lo, p_hi = _hist_range([st[h]["p_cal"] for h in hs if st[h]["n"]])
@@ -371,8 +371,7 @@ def direction_analytics_figure(frame, config=None, *, bins: int = 25, height: in
     # bottom, each row as tall as its cells need at the narrowest layout width (DESIGN_PX)
     score_rows = _scorecard_rows(deadband, fitted)
     blocks = [max(text_block_px(t, 12.5) for t in titles[k * n_h:(k + 1) * n_h]) for k in range(3)]
-    top = (_TOP_PX + (_NOTE_PX if const_h else 0) + (_NOTE_PX if rel_note else 0)
-           + max(0.0, blocks[0] - _TITLE_BLOCK_PX))
+    top = _TOP_PX + (_NOTE_PX if const_h else 0) + max(0.0, blocks[0] - _TITLE_BLOCK_PX)
     bottom = _BOTTOM_PX
     gap_px = _GAP_PX + max(blocks[1:])
     cells = [[label for label, _ in score_rows]] + [[fn(st[h]) for _, fn in score_rows] for h in hs]
@@ -490,8 +489,8 @@ def direction_analytics_figure(frame, config=None, *, bins: int = 25, height: in
                 customdata=np.c_[np.arange(1, len(tc) + 1), tc[:, 2], tc[:, 3], tc[:, 4]],
                 hovertemplate=(f"{h} {what}, bin %{{customdata[0]:.0f}}<br>mean P(up) %{{x:.3f}}"
                                "<br>observed up-rate %{y:.3f}<br>95% CI %{customdata[2]:.3f}-%{customdata[3]:.3f}"
-                               f" (clustered in {s['block']}-bar blocks)"
-                               "<br>n %{customdata[1]:,.0f}<extra></extra>")), 3, j)
+                               f" (clustered in {s['block']}-bar blocks)" + (f"<br>{rel_note}" if rel_note else "")
+                               + "<br>n %{customdata[1]:,.0f}<extra></extra>")), 3, j)
         fig.update_xaxes(title_text="mean predicted P(up) in the bin", range=[rel_lo, rel_hi], row=3, col=j)
         fig.update_yaxes(title_text="observed up-rate" if first else None, range=[rel_lo, rel_hi], row=3, col=j)
 
@@ -528,8 +527,7 @@ def direction_analytics_figure(frame, config=None, *, bins: int = 25, height: in
         f"{frame.split} block, {len(frame):,} samples · direction numbers use only moves beyond ±{deadband:g} bps"
         " (labelled n per column) · line colour = horizon<br>"
         "95% intervals: AUC, accuracy and the chance band on effective samples (n / horizon bars; outcomes overlap)"
-        f"<br>reliability bars clustered in {blk}-bar blocks · {uses}" + _constant_note(st, const_h)
-        + (f"<br>{rel_note}" if rel_note else "")))
+        f"<br>reliability bars clustered in {blk}-bar blocks · {uses}" + _constant_note(st, const_h)))
     fig.update_layout(height=top + bottom + plot_px, margin=dict(t=top, b=bottom, l=70, r=24))
     for a in fig.layout.annotations or ():
         if a.text and a.text.startswith(("<span", "AUC", "ECE")):
