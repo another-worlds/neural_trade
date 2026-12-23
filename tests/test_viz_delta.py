@@ -75,6 +75,25 @@ def _row(fig, prefix):
 
 
 # ------------------------------------------------------------------ what is plotted
+def _full_rows(fig):
+    """The figure keeps at least the default height and draws rows 2-5 as full rows, not strips."""
+    from neural_trade.visualization.analytics_delta import STRIP_PX
+
+    if fig.layout.height < 1820:
+        return False
+    for row in (2, 3, 4, 5):
+        _, ya = _axes(fig, row, 1)
+        dom = fig.layout["yaxis" + ya[1:]].domain
+        if (dom[1] - dom[0]) * _plot_px(fig) <= 2 * STRIP_PX:
+            return False
+    return True
+
+
+def _plot_px(fig):
+    """Height of the plotting area: the figure less its top and bottom margins."""
+    return fig.layout.height - fig.layout.margin.t - fig.layout.margin.b
+
+
 def test_delta_analytics_uses_the_raw_heads_when_given(viz_frame, viz_config):
     from neural_trade.visualization.model_analytics import delta_analytics_figure
 
@@ -192,7 +211,7 @@ def test_titles_name_the_slope_through_zero_and_give_rank_correlation(fig_block,
         slope = np.dot(y, raw[h]) / np.dot(raw[h], raw[h])
         assert f"fit {slope:+.2f} · w/o top 0.5%" in text
         corr, rank = np.corrcoef(raw[h], y)[0, 1], spearmanr(raw[h], y).correlation
-        assert f"corr {corr:+.3f}, rank {rank:+.3f} (noise ±" in text
+        assert f"corr {corr:+.3f}<br>rank {rank:+.3f} (noise ±" in text
     assert "slope through 0" in fig_block.layout.title.text
     assert any(t.name == "fit through 0" and t.showlegend for t in fig_block.data if t.type != "table")
 
@@ -535,11 +554,14 @@ def test_beta_zero_on_every_horizon_shrinks_row5_to_a_strip(fig_beta0, fig_block
         _, b4 = _axes(fig_block, 4, j)
         d5, d4, e4 = (fig["yaxis" + a[1:]].domain for fig, a in
                       ((fig_beta0.layout, y0), (fig_beta0.layout, y4), (fig_block.layout, b4)))
-        assert (d5[1] - d5[0]) * (fig_beta0.layout.height - 176) == pytest.approx(40, abs=1)
+        assert (d5[1] - d5[0]) * _plot_px(fig_beta0) == pytest.approx(40, abs=1)
         # rows 2-4 keep their pixel height
-        assert (d4[1] - d4[0]) * (fig_beta0.layout.height - 176) == pytest.approx(
-            (e4[1] - e4[0]) * (fig_block.layout.height - 176), abs=0.5)
-    assert fig_block.layout.height == 1820 and fig_beta0.layout.height < 1650
+        assert (d4[1] - d4[0]) * _plot_px(fig_beta0) == pytest.approx(
+            (e4[1] - e4[0]) * _plot_px(fig_block), abs=0.5)
+    # the rows' budget comes from the default height (1820); the table and the gaps take what their text needs on
+    # top of it (beta = 0 adds n/a notes to the table), so a figure is at least that tall and the strip shortens it
+    assert fig_block.layout.height >= 1820
+    assert fig_beta0.layout.height < fig_block.layout.height
 
 
 def test_beta_zero_row4_heading_is_the_raw_heads_not_same_for_served(fig_beta0, fig_block):
@@ -568,7 +590,7 @@ def test_beta_zero_on_one_horizon_only_marks_that_horizon(viz_config):
 
     frame, raw = _overlap_frame(beta=(0.2, 0.05, 0.0))
     fig = delta_analytics_figure(frame, viz_config, raw_delta=raw)
-    assert T.empty_panels(fig) == [] and fig.layout.height == 1820
+    assert T.empty_panels(fig) == [] and _full_rows(fig)
     assert _drawn(fig, 5, 1) and _drawn(fig, 5, 2) and _drawn(fig, 5, 3) == []
     texts = _texts(fig)
     assert sum(t.startswith("block skill") for t in texts) == 2 and "served delta is 0 (β = 0)" in texts
@@ -640,13 +662,19 @@ def test_without_raw_heads_every_row_with_nothing_to_draw_is_a_strip(fig_noraw0,
     row with nothing to draw on any horizon is now the same text strip under its heading."""
     from neural_trade.visualization.analytics_delta import STRIP_PX
 
-    plot = fig_noraw0.layout.height - 176
+    plot = _plot_px(fig_noraw0)
     for row in (2, 3, 4, 5):
         for j in (1, 2, 3):
             _, ya = _axes(fig_noraw0, row, j)
             dom = fig_noraw0.layout["yaxis" + ya[1:]].domain
             assert (dom[1] - dom[0]) * plot == pytest.approx(STRIP_PX, abs=1), (row, j)
-    assert fig_noraw0.layout.height < 1000 < fig_block.layout.height
+    # every row is a strip: the figure is the block figure less what the four rows saved (same table and gaps)
+    rows = 0.0
+    for row in (2, 3, 4, 5):
+        _, ya = _axes(fig_block, row, 1)
+        dom = fig_block.layout["yaxis" + ya[1:]].domain
+        rows += (dom[1] - dom[0]) * _plot_px(fig_block)
+    assert fig_noraw0.layout.height == pytest.approx(fig_block.layout.height - rows + 4 * STRIP_PX, abs=2)
     heads = [t for t in _texts(fig_noraw0) if t.startswith("<b>")]
     assert len(heads) == 4 and all("not drawn." in t for t in heads)
     assert sum("The served delta is 0 on every horizon" in t for t in heads) == 4
@@ -668,7 +696,7 @@ def test_without_raw_heads_a_zero_served_delta_on_one_horizon_marks_that_column(
 
     frame, _ = _overlap_frame(beta=(0.2, 0.0, 0.3))
     fig = delta_analytics_figure(frame, viz_config)
-    assert fig.layout.height == 1820 and T.empty_panels(fig) == []
+    assert _full_rows(fig) and T.empty_panels(fig) == []
     assert not any(EMPTY_NOTE in t for t in _texts(fig))
     for row in (2, 3, 4, 5):
         assert _drawn(fig, row, 1) and _drawn(fig, row, 3) and _drawn(fig, row, 2) == [], row
