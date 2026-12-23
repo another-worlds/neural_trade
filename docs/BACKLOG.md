@@ -523,6 +523,10 @@ changes).
 | [NT-499](#nt-499) | P3 | bug | implementer | todo | The analytics figures: labels that say "prediction" and "delta" over raw-head numbers, and five leftovers of NT-020's QA |
 | [NT-500](#nt-500) | P2 | bug | implementer | in-progress | A technical-analysis rule loses its random null in the comparison figure, and a scenario accepts strategy parameters that fail only at scoring |
 | [NT-501](#nt-501) | P3 | bug | implementer-maths | todo | The served variance's options: a scale at its search bound, bar-count windows under resampling, the two-day block refused by one bar |
+| [NT-502](#nt-502) | P2 | bug | lead | in-progress | The indicator figures name the stopping epoch as the served one |
+| [NT-503](#nt-503) | P2 | bug | implementer-maths | todo | The soft rolling extremum jumps where a learned period crosses a whole number |
+| [NT-504](#nt-504) | P3 | polish | implementer | todo | Indicator figures: exact periods for the drawn lines, and four layout defects |
+| [NT-505](#nt-505) | P3 | bug | implementer | todo | The protected end of the data: an overflow message, the fingerprint cache and the screen's rules in a resume |
 
 ## Items
 
@@ -1310,7 +1314,9 @@ report whose bounds are all finite must not change (a stored run's report compar
 
 **Indicator views: which period is 'learned', RSI smoothing named, no private cross-module helpers**
 
-- **status:** in-progress (2026-12-23 08:52: implemented in NT-403's batch; QA: qa-deep running; waits for the
+- **status:** in-progress (2026-12-23 09:51, the lead: qa-deep PASS on (1) to (3) with NT-403; (4) needs the executed
+  notebooks).
+  Earlier: in-progress (2026-12-23 08:52: implemented in NT-403's batch; QA: qa-deep running; waits for the
   notebooks as well).
   Earlier: in-progress (2026-12-23 02:02, the lead, D-088: one batch NT-403 + NT-058, `implementer-maths`, branch
   `nt-403` from `nt-045` (bb9c7c63), so the notebooks change once; QA: `qa-deep`).
@@ -1777,7 +1783,9 @@ at W + max(H) - 1, accepted at W + max(H); the mutant `<` for `<=` survives toda
 
 **DATA_END protection: floor for short files and outside screen mode; screen resume across shard counts; first-trial windowing of the whole file**
 
-- **status:** in-progress (2026-12-23 09:06, the lead: implemented on nt-091 b25c1e40 (implementer 187,605 tokens, 99
+- **status:** in-progress (2026-12-23 09:51, the lead: `qa` PASS on b25c1e40 (the protected start recomputed by hand,
+  69 stored configurations read); merged locally).
+  Earlier: in-progress (2026-12-23 09:06, the lead: implemented on nt-091 b25c1e40 (implementer 187,605 tokens, 99
   min), in QA (qa)).
   Earlier: in-progress (2026-12-23 07:24, the lead, D-088: the screen batch NT-091 + NT-093 + NT-436,
   `implementer`, branch `nt-091` on 2adc7a37; NT-444 follows on top of it by `implementer-maths`; QA: `qa`).
@@ -1814,7 +1822,9 @@ at W + max(H) - 1, accepted at W + max(H); the mutant `<` for `<=` survives toda
 
 **Identity follow-ups: notebook 08 launch guard trusts the recorded hash; screen trial keys moved once; config_identity docs**
 
-- **status:** in-progress (2026-12-23 09:06, the lead: implemented on nt-091 b25c1e40, in QA (qa)).
+- **status:** in-progress (2026-12-23 09:51, the lead: `qa` FAIL on criterion (2) at b25c1e40: changed epochs or a
+  changed base file count the old rows as done; repair round 1).
+  Earlier: in-progress (2026-12-23 09:06, the lead: implemented on nt-091 b25c1e40, in QA (qa)).
   Earlier: in-progress (2026-12-23 07:24, the lead, D-088: the screen batch NT-091 + NT-093 + NT-436,
   `implementer`, branch `nt-091` on 2adc7a37; NT-444 follows on top of it by `implementer-maths`; QA: `qa`).
 - **priority / type / role:** P2 / bug / implementer
@@ -2527,7 +2537,9 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **Notebook tooling: check.py misses a vanished figure; a TrainingSession can train twice into one run; the slow test passes unknown parameters**
 
-- **status:** in-progress (2026-12-23 08:58: implemented on nt-343 cd9f75e2 (implementer, 147,638 tokens for the four,
+- **status:** in-progress (2026-12-23 09:51, the lead: `qa` PASS on (1) and (4) at cd9f75e2; the session tests of (2)
+  and (3) need TensorFlow and run in the joint suite; merged locally).
+  Earlier: in-progress (2026-12-23 08:58: implemented on nt-343 cd9f75e2 (implementer, 147,638 tokens for the four,
   236 min); the joint suite nt-batch6 covers it; the implementer's mutations did not run for lack of memory; QA: qa
   running). Was: in-progress (2026-12-23 05:01, the lead, D-088: in the tooling batch, nt-343).
 - **priority / type / role:** P2 / bug / implementer
@@ -2906,7 +2918,9 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **check_run_evidence reads only the id column of runs/EXTERNAL_RUNS.md and requires the file tracked**
 
-- **status:** in-progress (2026-12-23 08:58: implemented on nt-343 cd9f75e2 (implementer, 147,638 tokens for the four,
+- **status:** in-progress (2026-12-23 09:51, the lead: `qa` PASS on cd9f75e2 (the same eight run ids); merged
+  locally).
+  Earlier: in-progress (2026-12-23 08:58: implemented on nt-343 cd9f75e2 (implementer, 147,638 tokens for the four,
   236 min); the joint suite nt-batch6 covers it; the implementer's mutations did not run for lack of memory; QA: qa
   running). Was: in-progress (2026-12-23 05:01, the lead, D-088: in the tooling batch, nt-343).
 - **priority / type / role:** P3 / bug / implementer
@@ -6174,7 +6188,9 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **The notebook generator: a check for undefined names in generated code**
 
-- **status:** in-progress (2026-12-23 08:58: implemented on nt-343 cd9f75e2 (implementer, 147,638 tokens for the four,
+- **status:** in-progress (2026-12-23 09:51, the lead: `qa` PASS on cd9f75e2 (11 notebooks and 61 figures clean, each
+  broken copy caught once); merged locally).
+  Earlier: in-progress (2026-12-23 08:58: implemented on nt-343 cd9f75e2 (implementer, 147,638 tokens for the four,
   236 min); the joint suite nt-batch6 covers it; the implementer's mutations did not run for lack of memory; QA: qa
   running).
   Earlier: in-progress (2026-12-23 05:01, the lead, D-088: tooling batch NT-343 + NT-138 + NT-161, implementer,
@@ -8231,7 +8247,10 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **The discovered-indicators view draws ADX, DMI, MFI and OBV with the soft gates' sharpness in the wrong units**
 
-- **status:** in-progress (2026-12-23 08:52: implemented on nt-403 (implementer-maths, 353,178 tokens for the two, 409
+- **status:** in-progress (2026-12-23 09:51, the lead: qa-deep PASS on 959e0885, and on the switches' handling
+  (8984bb90) by reading (lines equal the model to 7.2e-7, units checked, 10 of 11 mutants killed; 119k tokens, 56
+  min); criterion (2) needs the executed notebooks; findings: NT-502, NT-503, NT-504).
+  Earlier: in-progress (2026-12-23 08:52: implemented on nt-403 (implementer-maths, 353,178 tokens for the two, 409
   min): the views draw the model's own channels, equal bit for bit at the view's own logits, end to end 1e-7 to 2e-5
   (before: 0.23 to 1.0 for ADX, DI, MFI and OBV); CI run 51236061772 is red only in the two tests that want executed
   notebooks; QA: qa-deep running; the author merges NT-392's switches).
@@ -9449,7 +9468,8 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **A screen's summary counts its noted rows (`row["notes"]` is never read); NT-423's measurement script's CPU smoke flag leaves one fold**
 
-- **status:** in-progress (2026-12-23 09:06, the lead: implemented on nt-091 b25c1e40, in QA with the batch (qa)).
+- **status:** in-progress (2026-12-23 09:51, the lead: `qa` PASS on b25c1e40; merged locally).
+  Earlier: in-progress (2026-12-23 09:06, the lead: implemented on nt-091 b25c1e40, in QA with the batch (qa)).
   Earlier: in-progress (2026-12-23 07:24, the lead, D-088: the screen batch NT-091 + NT-093 + NT-436,
   `implementer`, branch `nt-091` on 2adc7a37; NT-444 follows on top of it by `implementer-maths`; QA: `qa`). Was: todo (filed 2026-12-09 by the lead, from `qa` on NT-423)
 - **priority / type / role:** P3 / bug / implementer; lead-verified
@@ -9839,7 +9859,9 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
 
 **The report's paired block bootstrap and the figures' HAC bands keep the short blocks that NT-127 found oversized under persistent volatility**
 
-- **status:** in-progress (2026-12-23 09:36, the lead: qa-deep on fcbe8b5c: FAIL for criterion 2 only (five caveat
+- **status:** in-progress (2026-12-23 09:51, the lead: repair round 1 pushed, `nt-446` 9f63a0a1; part of its tests
+  runs after the notebook window).
+  Earlier: in-progress (2026-12-23 09:36, the lead: qa-deep on fcbe8b5c: FAIL for criterion 2 only (five caveat
   texts: the calibration explorer flags the reference block, a note only in the hover, two tables without the rule);
   the sizes, the selection rule and the verdict changes reproduced; repair round 1 is running).
   Earlier: in-progress (2026-12-23 09:28, the lead: round 2 done on nt-446 fcbe8b5c (rule 4: the figures say when
@@ -10011,7 +10033,9 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
 
 **A headless-Edge picture leaves its browser running: 14 GB of memory held in the night of 2026-12-23**
 
-- **status:** in-progress (2026-12-23 09:00: implemented on nt-343 cd9f75e2 with NT-343, NT-138 and NT-161
+- **status:** in-progress (2026-12-23 09:51, the lead: `qa` FAIL on criteria (3) and (5) at cd9f75e2: on the loaded
+  machine a render takes minutes, because the fallback lists every process (160 to 250 s a time); repair round 1).
+  Earlier: in-progress (2026-12-23 09:00: implemented on nt-343 cd9f75e2 with NT-343, NT-138 and NT-161
   (implementer, 147,638 tokens for the four, 236 min): no Edge process and no profile folder is left behind; the joint
   suite nt-batch6 covers it; QA: qa running).
 - **priority / type / role:** P2 / bug / implementer; QA: `qa`
@@ -10954,3 +10978,74 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
       the strategies.
   (6) One implementation of the features, or a test that the two agree.
 - **source:** QA of NT-438 (findings outside the criteria)
+
+### NT-502
+
+**The indicator figures name the stopping epoch as the served one**
+
+- **status:** in-progress (2026-12-23 09:52, the lead: fixed in `served_epoch`, with tests; the executed notebooks 07
+  and 09 show it, and QA of the notebooks checks it).
+- **priority / type / role:** P2 / bug / lead
+- **area:** src/neural_trade/visualization/indicator_evolution.py, tests/test_indicator_figures_served_epoch.py
+- **depends on:** none
+- **why:** QA of NT-403 (2026-12-23): the figures say "served weights = epoch 16" for run 20261202T122410Z-55554c6f,
+  which serves epoch 10. `served_epoch` took the last logged row whose periods equal the served ones, and
+  EarlyStopping restores the best weights before the last epoch is logged, so that row repeats them.
+- **acceptance:** (1) The figures name the epoch of status.json `weights_epoch` for a run that stopped early and for
+  one that did not (test, and the executed notebooks 07 and 09). (2) A neighbouring epoch within the matching
+  tolerance does not win over the exact one (test).
+- **source:** QA of NT-403 (finding P2)
+
+### NT-503
+
+**The soft rolling extremum jumps where a learned period crosses a whole number**
+
+- **status:** todo (2026-12-23, filed by the lead from the QA of NT-403).
+- **priority / type / role:** P2 / bug / implementer-maths
+- **area:** src/neural_trade/indicators/base.py (`soft_rolling_extremum`), tests/, docs/RUNBOOK.md
+- **depends on:** none
+- **why:** `soft_rolling_extremum` includes the bar at the fractional edge of the window with its full extreme for any
+  weight above 0, so %K, %R, Donchian and the other channels built on it jump at whole-number periods. Measured on a
+  stored run: a relative change of 1e-5 in the period moves %K between 41.6 and 55.8. A stop_gradient hides the jump
+  from training, so the period's gradient does not see it. It is today's behaviour, not a regression.
+- **acceptance:** (1) The size of the jump is measured per family over the bundled block at the default and at learned
+  periods, with the share of windows it touches. (2) A form that is continuous in the period, behind a Config switch
+  with today's default (D-045), whose gradient equals a finite difference across a whole-number period (test). (3) The
+  golden run is unchanged with the switch off, and the step time is stated for both. (4) An A/B for its adoption is
+  specified, not run.
+- **source:** QA of NT-403 (maths finding P2; `nt_scratch_1223/qa403/QA_REPORT.md`)
+
+### NT-504
+
+**Indicator figures: exact periods for the drawn lines, and four layout defects**
+
+- **status:** todo (2026-12-23, filed by the lead from the QA of NT-403).
+- **priority / type / role:** P3 / polish / implementer
+- **area:** src/neural_trade/visualization/{indicator_reference,discovered_indicators}.py,
+  tests/test_viz_indicators.py
+- **depends on:** NT-403
+- **why:** the view reads the applied periods back from a float32 report. Where a channel is steep in the period
+  (NT-503) the drawn line can then be off by up to 0.46 points of %K or 12.6 $ of the Donchian channel. Layout: a
+  diamond of Stoch #0 is half cut at the top edge of the family periods, Donchian #2's mark hides under its circle at
+  60, the legend touches the "The test block" heading, and the OBV axis has no unit.
+- **acceptance:** (1) The view takes the window's own smoothing constants from the model, or the caption states the
+  measured error; CCI is among the steep channels. (2) The four layout defects are gone on the reference run (PNGs).
+- **source:** QA of NT-403 (findings P3)
+
+### NT-505
+
+**The protected end of the data: an overflow message, the fingerprint cache and the screen's rules in a resume**
+
+- **status:** todo (2026-12-23, filed by the lead from the QA of NT-091 and NT-093).
+- **priority / type / role:** P3 / bug / implementer
+- **area:** src/neural_trade/data/processor.py, experiments/{dataset,screen}.py, tests/
+- **depends on:** NT-091, NT-093
+- **why:** QA of the screen batch (2026-12-23): (1) `DATA_END_PROTECTED_DAYS: 1e6` ends in a raw Timedelta overflow
+  message; (2) the fingerprint cache's key ignores the stored mark, so a stored read lets a fresh configuration with
+  the same fields skip the refusal (the fingerprint only, not the training); (3) a changed `rules:` block or
+  `run.calibrate` has never invalidated finished screen rows, so a relaunch keeps rows judged or trained under the old
+  ones.
+- **acceptance:** (1) The value is refused with a message that names the field and its range (test). (2) The cache
+  keeps the two apart (test). (3) A relaunch says which of the two changed; a changed `run.calibrate` retrains, and a
+  changed rules block re-judges the stored rows where they hold what the rules read (tests).
+- **source:** QA of NT-091/093/436 (findings outside the criteria)
