@@ -772,3 +772,14 @@ def test_listing_options_run_no_test_and_block_no_cell(tmp_path, opt):
     assert mg.parse_pytest_args([opt]).collect_only
     g, _ = gate(tmp_path, reading(procs=(P(900, 1, "python.exe", 0.3, ("python", "-m", "pytest", opt)),)))
     assert g.request("cell", timeout=0).reasons == []
+
+
+def test_a_start_whose_run_never_shows_stops_counting_after_180_s(tmp_path):
+    clock = Clock()
+    big = (P(800, 1, "python.exe", 4.0, ("python", "train.py"), clock.t - 1000),)
+    g, _ = gate(tmp_path, reading(procs=big), clock)
+    assert g.request("test", timeout=1).go                 # its run never starts
+    clock.t += mg.SPACING_S + 1
+    assert any("1 started and not shown yet" in r for r in g.request("test", timeout=0).reasons)
+    clock.t += mg.START_SHOW_S - mg.SPACING_S
+    assert g.request("test", timeout=0).reasons == []
