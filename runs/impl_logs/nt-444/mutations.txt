@@ -1,0 +1,43 @@
+NT-444 mutations of src/neural_trade/experiments/screen.py (sha256 47fe8cf81643), tests: ['tests/test_screen_clip_nt444.py', 'tests/test_screen.py::test_apply_rules_pass_and_fail_with_reasons', 'tests/test_screen.py::test_grad_norm_sampler_excludes_the_first_clip_skip_epochs_from_the_joint_telemetry']
+M0 the code before the change (b25c1e40): KILLED (37 s) 1 warning, 1 error in 25.33s
+M1 the rule fails a share AT the limit (>=): KILLED (39 s) 2 failed, 16 passed, 1 deselected, 1 warning in 27.08s
+    FAILED tests/test_screen_clip_nt444.py::test_the_larger_share_is_judged_as_a_lower_bound_of_either_group_being_scaled_down
+    FAILED tests/test_screen_clip_nt444.py::test_every_committed_screen_row_is_judged_as_it_was_and_reads_under_the_new_names
+M2 the smaller group's share is judged: KILLED (40 s) 3 failed, 15 passed, 1 deselected, 1 warning in 28.01s
+    FAILED tests/test_screen_clip_nt444.py::test_a_joint_norm_above_the_clip_with_both_groups_below_is_not_clipped_and_one_group_above_is
+    FAILED tests/test_screen_clip_nt444.py::test_the_larger_share_is_judged_as_a_lower_bound_of_either_group_being_scaled_down
+    FAILED tests/test_screen_clip_nt444.py::test_a_one_epoch_screen_does_not_pass_a_network_clipped_at_every_update
+M3 the partial epoch keeps its skipped updates (no snapshot subtraction): KILLED (40 s) 4 failed, 14 passed, 1 deselected, 1 warning in 27.30s
+    FAILED tests/test_screen_clip_nt444.py::test_a_joint_norm_above_the_clip_with_both_groups_below_is_not_clipped_and_one_group_above_is
+    FAILED tests/test_screen_clip_nt444.py::test_only_the_groups_the_history_has_are_judged
+    FAILED tests/test_screen_clip_nt444.py::test_the_skip_is_counted_in_updates_and_splits_an_epoch_at_the_first_judged_update
+    FAILED tests/test_screen_clip_nt444.py::test_a_one_epoch_screen_does_not_pass_a_network_clipped_at_every_update
+M4 the skip is one update short: KILLED (39 s) 9 failed, 9 passed, 1 deselected, 1 warning in 27.87s
+    FAILED tests/test_screen_clip_nt444.py::test_a_joint_norm_above_the_clip_with_both_groups_below_is_not_clipped_and_one_group_above_is
+    FAILED tests/test_screen_clip_nt444.py::test_the_larger_share_is_judged_as_a_lower_bound_of_either_group_being_scaled_down
+    FAILED tests/test_screen_clip_nt444.py::test_only_the_groups_the_history_has_are_judged
+    FAILED tests/test_screen_clip_nt444.py::test_a_non_finite_update_stays_in_the_counters_denominator_and_leaves_the_joint_norms
+    FAILED tests/test_screen_clip_nt444.py::test_the_skip_is_counted_in_updates_and_splits_an_epoch_at_the_first_judged_update
+    FAILED tests/test_screen_clip_nt444.py::test_a_trial_with_no_update_after_the_skip_is_not_judged_noted_and_counted_apart
+M5 the joint telemetry counts AT the clip (>=): KILLED (29 s) 1 failed, 17 passed, 1 deselected, 1 warning in 21.81s
+    FAILED tests/test_screen_clip_nt444.py::test_the_joint_telemetry_counts_above_the_clip_not_at_it
+M6 the shares divide by the finite logged steps (the joint denominator): KILLED (13 s) 1 failed, 17 passed, 1 deselected, 1 warning in 8.90s
+    FAILED tests/test_screen_clip_nt444.py::test_a_non_finite_update_stays_in_the_counters_denominator_and_leaves_the_joint_norms
+M7 the report counts a not-judged trial as passed: KILLED (13 s) 2 failed, 16 passed, 1 deselected, 1 warning in 9.69s
+    FAILED tests/test_screen_clip_nt444.py::test_a_trial_with_no_update_after_the_skip_is_not_judged_noted_and_counted_apart
+    FAILED tests/test_screen_clip_nt444.py::test_a_one_epoch_screen_does_not_pass_a_network_clipped_at_every_update
+M8 a stored row's old share is not judged: KILLED (13 s) 3 failed, 15 passed, 1 deselected, 1 warning in 9.52s
+    FAILED tests/test_screen_clip_nt444.py::test_a_stored_row_before_nt444_is_read_and_judged_as_it_was
+    FAILED tests/test_screen_clip_nt444.py::test_every_committed_screen_row_is_judged_as_it_was_and_reads_under_the_new_names
+    FAILED tests/test_screen.py::test_apply_rules_pass_and_fail_with_reasons
+M9 a not-judged trial is not listed in unjudged_rules: KILLED (12 s) 2 failed, 16 passed, 1 deselected, 1 warning in 8.61s
+    FAILED tests/test_screen_clip_nt444.py::test_a_trial_with_no_update_after_the_skip_is_not_judged_noted_and_counted_apart
+    FAILED tests/test_screen_clip_nt444.py::test_a_one_epoch_screen_does_not_pass_a_network_clipped_at_every_update
+M10 the counters are read one update late: KILLED (11 s) 9 failed, 9 passed, 1 deselected, 1 warning in 7.93s
+    FAILED tests/test_screen_clip_nt444.py::test_a_joint_norm_above_the_clip_with_both_groups_below_is_not_clipped_and_one_group_above_is
+    FAILED tests/test_screen_clip_nt444.py::test_the_larger_share_is_judged_as_a_lower_bound_of_either_group_being_scaled_down
+    FAILED tests/test_screen_clip_nt444.py::test_only_the_groups_the_history_has_are_judged
+    FAILED tests/test_screen_clip_nt444.py::test_a_non_finite_update_stays_in_the_counters_denominator_and_leaves_the_joint_norms
+    FAILED tests/test_screen_clip_nt444.py::test_the_skip_is_counted_in_updates_and_splits_an_epoch_at_the_first_judged_update
+    FAILED tests/test_screen_clip_nt444.py::test_a_trial_with_no_update_after_the_skip_is_not_judged_noted_and_counted_apart
+killed 11 of 11 (M0 is the code before the change); the target restored (sha256 47fe8cf81643)

@@ -23,6 +23,9 @@ Each selected trial of the screen spec is run on the screen's own fresh light pa
 Output: one JSON line per trial (``--out``), with the screen's row, the per-step records, the decompositions and the
 applied loss weights. Analysis: ``analyse.py`` beside this file.
 
+Runs on the code it was written for: a worktree based on 88bf4ddc, ``screen.py`` and ``custom_model.py`` as of c0e7c262
+(REPORT, "Who and where"); not on NT-444's code, whose sampler takes ``clip_skip_updates``, which this subclass lacks.
+
 Usage (GPU or CPU; ``NT_PREFLIGHT_CENSUS=skip`` skips the knob census, which a gradient measurement does not need):
   PYTHONPATH=<tree>/src NT_PREFLIGHT_CENSUS=skip python measure_grad_norms.py --out <file.jsonl> [--trials 0,1]
       [--calibrate true|false] [--set KEY=VALUE ...] [--decompose begin_end|every_epoch|none] [--tag name]

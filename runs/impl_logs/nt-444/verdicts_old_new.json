@@ -1,0 +1,159 @@
+{
+  "screens": {
+    "example_6h": {
+      "rows": 16,
+      "old_passed": 8,
+      "old_failed": 8,
+      "old_failed_clip_only": 8,
+      "classes": {
+        "cannot be decided": 4,
+        "not judged under the new rule": 8,
+        "passes under both": 4
+      },
+      "rules": {
+        "finite": true,
+        "max_nonfinite_grad_steps": 0,
+        "max_clipped_share": 0.5,
+        "min_train_loss_drop": -1.0,
+        "max_term_share": 0.95
+      },
+      "run": {
+        "calibrate": false,
+        "epochs": 2
+      },
+      "train_metrics_every": 1
+    },
+    "l1_A_hyper": {
+      "rows": 264,
+      "old_passed": 202,
+      "old_failed": 62,
+      "old_failed_clip_only": 62,
+      "classes": {
+        "cannot be decided": 62,
+        "passes under both": 202
+      },
+      "rules": {
+        "finite": true,
+        "max_nonfinite_grad_steps": 0,
+        "max_clipped_share": 0.5,
+        "clip_skip_epochs": 1,
+        "min_train_loss_drop": 0.0,
+        "max_term_share": 0.9
+      },
+      "run": {
+        "calibrate": false,
+        "epochs": 8
+      },
+      "train_metrics_every": 1
+    },
+    "l1_B_loss_weights": {
+      "rows": 328,
+      "old_passed": 61,
+      "old_failed": 267,
+      "old_failed_clip_only": 245,
+      "classes": {
+        "passes under both": 61,
+        "cannot be decided": 245,
+        "fails under both": 22
+      },
+      "rules": {
+        "finite": true,
+        "max_nonfinite_grad_steps": 0,
+        "max_clipped_share": 0.5,
+        "clip_skip_epochs": 1,
+        "min_train_loss_drop": 0.0,
+        "max_term_share": 0.9
+      },
+      "run": {
+        "calibrate": false,
+        "epochs": 8
+      },
+      "train_metrics_every": 1
+    },
+    "l1_C_physics": {
+      "rows": 288,
+      "old_passed": 212,
+      "old_failed": 76,
+      "old_failed_clip_only": 76,
+      "classes": {
+        "passes under both": 212,
+        "cannot be decided": 76
+      },
+      "rules": {
+        "finite": true,
+        "max_nonfinite_grad_steps": 0,
+        "max_clipped_share": 0.5,
+        "clip_skip_epochs": 1,
+        "min_train_loss_drop": 0.0,
+        "max_term_share": 0.9
+      },
+      "run": {
+        "calibrate": false,
+        "epochs": 8
+      },
+      "train_metrics_every": 1
+    },
+    "l1_D_loss_choice": {
+      "rows": 64,
+      "old_passed": 50,
+      "old_failed": 14,
+      "old_failed_clip_only": 14,
+      "classes": {
+        "passes under both": 50,
+        "cannot be decided": 14
+      },
+      "rules": {
+        "finite": true,
+        "max_nonfinite_grad_steps": 0,
+        "max_clipped_share": 0.5,
+        "clip_skip_epochs": 1,
+        "min_train_loss_drop": 0.0,
+        "max_term_share": 0.9
+      },
+      "run": {
+        "calibrate": false,
+        "epochs": 8
+      },
+      "train_metrics_every": 1
+    },
+    "l1_E_maths": {
+      "rows": 16,
+      "old_passed": 12,
+      "old_failed": 4,
+      "old_failed_clip_only": 4,
+      "classes": {
+        "passes under both": 12,
+        "cannot be decided": 4
+      },
+      "rules": {
+        "finite": true,
+        "max_nonfinite_grad_steps": 0,
+        "max_clipped_share": 0.5,
+        "clip_skip_epochs": 1,
+        "min_train_loss_drop": 0.0,
+        "max_term_share": 0.9
+      },
+      "run": {
+        "calibrate": false,
+        "epochs": 8
+      },
+      "train_metrics_every": 1
+    }
+  },
+  "rows": 976,
+  "totals": {
+    "cannot be decided": 405,
+    "not judged under the new rule": 8,
+    "passes under both": 541,
+    "rows": 976,
+    "old_passed": 545,
+    "old_failed_clip_only": 409,
+    "fails under both": 22
+  },
+  "l1": {
+    "cannot be decided": 401,
+    "passes under both": 537,
+    "rows": 960,
+    "fails under both": 22
+  }
+}
