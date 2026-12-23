@@ -59,6 +59,29 @@ MONITOR_THRESHOLDS_FILES = {"v1": "configs/monitor_thresholds_v1.yaml", "v2": "c
                             "v3": "configs/monitor_thresholds_v3.yaml"}
 
 
+#: ``MONITOR_THRESHOLDS`` paths that a STORED config named and that do not exist here (NT-366): a run directory or a
+#: bundle recorded the file its run read, and the file may be gone since (another machine, a moved checkout).
+#: :meth:`Config.from_stored_dict` loads such a config with a warning and the path kept as text, and
+#: :meth:`Config.validate` then accepts that text (so a copy of the stored config loads too), while a config written
+#: by hand that names a missing file is still refused. The trainer would still refuse the path when it builds the
+#: monitor (``load_thresholds``), before any step.
+_STORED_MISSING_THRESHOLDS: set = set()
+
+
+def _note_stored_missing_thresholds(value) -> None:
+    """Record ``value`` in :data:`_STORED_MISSING_THRESHOLDS`, with one warning, when it is a ``.yaml`` path (not a
+    version) whose file does not exist (NT-366)."""
+    if not isinstance(value, str) or not value or value != value.strip() or value in MONITOR_THRESHOLDS_FILES:
+        return
+    if Path(value).suffix.lower() not in (".yaml", ".yml") or monitor_thresholds_file(value).is_file():
+        return
+    if value not in _STORED_MISSING_THRESHOLDS:
+        warnings.warn(f"the stored config's MONITOR_THRESHOLDS={value!r} names a file that does not exist here "
+                      f"({monitor_thresholds_file(value)}); the config is loaded with the path kept as text, but a "
+                      "monitor cannot be built from it", UserWarning, stacklevel=3)
+    _STORED_MISSING_THRESHOLDS.add(value)
+
+
 def monitor_thresholds_file(value) -> Path:
     """The file a ``Config.MONITOR_THRESHOLDS`` value names. A version (``"v1"``, ``"v2"``) is its file under the
     project root. Any other value is a path: as given (absolute, or relative to the working directory) when that file
@@ -931,12 +954,14 @@ class Config:
         "'v3': configs/monitor_thresholds_v3.yaml (NT-357), v2 plus per-layout thresholds for the two overfitting "
         "detectors (the reference and the Binance timed layout; any other layout keeps v2's values). "
         "Otherwise the path of another frozen .yaml file (a new version is a new file, named by the study that uses "
-        "it), read as given when that file exists, else relative to the project root; a missing file is refused. "
+        "it), read as given when that file exists, else relative to the project root; a missing file is refused "
+        "(a stored config that names one loads with a warning and the path kept as text, NT-366). "
         "v1, v2 and v3 have the same hard alarms; v2 differs from v1 in six soft thresholds. monitor.json records the "
         "file, its sha256 and the run's layout. A stored config without the key reads as 'v1', the file every earlier "
         "run used "
-        "(STORED_CONFIG_FILL). Not part of a cell's resume identity (NT-083): the monitor changes no trained "
-        "number.",
+        "(STORED_CONFIG_FILL). A version whose hard alarms equal v1's is not part of a cell's resume identity "
+        "(NT-083): the monitor changes no trained number, and only a hard alarm stops a cell. A path is (NT-366): its "
+        "file may stop a cell where another would not.",
         unit="name")
 
     # ------------------------------------------------------------------ direction
@@ -1297,7 +1322,9 @@ class Config:
     def _validate_monitor_thresholds(self, bad) -> None:
         """``MONITOR_THRESHOLDS`` (NT-333) is a version of :data:`MONITOR_THRESHOLDS_FILES` or the path of an existing
         ``.yaml`` file (:func:`monitor_thresholds_file`), so a typo is refused before any training, not when the
-        monitor is built. Plain Python: the config layer does not import the training package."""
+        monitor is built. The one exception is a path a stored config named whose file is gone
+        (:data:`_STORED_MISSING_THRESHOLDS`, NT-366): it is kept as text, and building a monitor from it still fails.
+        Plain Python: the config layer does not import the training package."""
         value = self.MONITOR_THRESHOLDS
         names = ", ".join(repr(v) for v in MONITOR_THRESHOLDS_FILES)
         if not isinstance(value, str) or not value or value != value.strip():
@@ -1307,7 +1334,7 @@ class Config:
         if Path(value).suffix.lower() not in (".yaml", ".yml"):
             bad(f"MONITOR_THRESHOLDS={value!r} is neither a version ({names}) nor the path of a .yaml file")
         path = monitor_thresholds_file(value)
-        if not path.is_file():
+        if not path.is_file() and value not in _STORED_MISSING_THRESHOLDS:
             bad(f"MONITOR_THRESHOLDS={value!r}: no such file ({path}); a relative path is read from the working "
                 "directory, else from the project root")
 
@@ -1453,6 +1480,7 @@ class Config:
         ``base_config`` and CLI configs keep today's defaults."""
         filled = dict(STORED_CONFIG_FILL)
         filled.update(data)
+        _note_stored_missing_thresholds(filled.get("MONITOR_THRESHOLDS"))
         return cls.from_dict(filled, strict=strict)
 
     @classmethod

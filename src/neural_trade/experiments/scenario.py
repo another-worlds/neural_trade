@@ -111,21 +111,65 @@ def _default_config_dict() -> Dict[str, Any]:
     return _DEFAULT_CONFIG_DICT
 
 
-_IDENTITY_EXCLUDED = {"MODEL_PATH", "SCALER_PATH", "ARTIFACTS_DIR",   # RESERVED_FIELDS set to the
-                      "MONITOR_THRESHOLDS"}
+_IDENTITY_EXCLUDED = {"MODEL_PATH", "SCALER_PATH", "ARTIFACTS_DIR"}   # RESERVED_FIELDS set to the
 # run directory only after the identity is first computed in Runner.plan() (run_context.RunContext
 # .create): a run's config.yaml always has them at that run's own paths, never at their class
 # default, so they would make config_hash_of_dir disagree with every cell's own pc.config_hash.
-# MONITOR_THRESHOLDS (NT-333, D-081): which frozen file the training monitor read. The monitor only detects and
-# records; it changes no trained number (tests/test_training_monitor.py), and v1 and v2 have the same hard alarms,
-# so a cell watched with v1 is the same result as one watched with v2. Every stored cell reads as v1
-# (STORED_CONFIG_FILL) against today's default v2: in the identity, no stored cell would match its spec cell again.
+# MONITOR_THRESHOLDS (NT-333, D-081; NT-366): which frozen file the training monitor read. The monitor only detects
+# and records, and changes no trained number (tests/test_training_monitor.py), but a HARD alarm stops the run, so
+# whether a cell finished can depend on the file. A registered version whose hard alarms equal v1's (v1, v2 and v3
+# today: _thresholds_left_out) leaves the identity, so a cell watched with v1 is the same result as one watched with
+# v2 (every stored cell reads as v1, STORED_CONFIG_FILL, against today's default v2). Any other value stays in it as
+# its text: a path (even to a copy of a frozen file) or a version whose hard alarms differ.
+#: The fields of a thresholds file that decide its hard alarms (NT-366): the whole file's switch and step cadence,
+#: and per hard detector its entry (threshold, op, params, per-layout values); with per-layout values, the layouts.
+_HARD_FILE_KEYS = ("enabled", "every_steps")
+#: A detector's severity when its entry does not name one (training/monitor.py: ``divergence`` is hard, the rest soft)
+_DEFAULT_HARD = ("divergence",)
+_HARD_SIGNATURES: Dict[str, Optional[str]] = {}
+
+
+def _hard_signature(version: str) -> Optional[str]:
+    """The canonical JSON of what decides version ``version``'s hard alarms (:data:`_HARD_FILE_KEYS` and every detector
+    whose effective severity is hard, with the file's layouts when one of them has per-layout values); None when its
+    file cannot be read. Read once per version from the frozen file (plain YAML: no TensorFlow here)."""
+    if version not in _HARD_SIGNATURES:
+        import yaml
+
+        from neural_trade.core.config import MONITOR_THRESHOLDS_FILES, monitor_thresholds_file
+
+        sig: Optional[str] = None
+        if version in MONITOR_THRESHOLDS_FILES:
+            try:
+                data = yaml.safe_load(monitor_thresholds_file(version).read_text(encoding="utf-8")) or {}
+                det = data.get("detectors") or {}
+                hard = {n: s for n, s in det.items() if isinstance(s, dict)
+                        and str(s.get("severity", "hard" if n in _DEFAULT_HARD else "soft")) == "hard"}
+                body: Dict[str, Any] = {k: data.get(k) for k in _HARD_FILE_KEYS}
+                body["hard"] = hard
+                if any(s.get("layout_thresholds") for s in hard.values()):
+                    body["layouts"] = data.get("layouts")
+                sig = canonical_json(body)
+            except (OSError, ValueError, AttributeError, TypeError, yaml.YAMLError):
+                sig = None
+        _HARD_SIGNATURES[version] = sig
+    return _HARD_SIGNATURES[version]
+
+
+def _thresholds_left_out(value) -> bool:
+    """Whether a ``MONITOR_THRESHOLDS`` value leaves a cell's identity (NT-366): only a registered version whose hard
+    alarms equal v1's (:func:`_hard_signature`). A path, or a version whose file cannot be read, stays in."""
+    if not isinstance(value, str):
+        return False
+    sig = _hard_signature(value)
+    return sig is not None and sig == _hard_signature("v1")
 
 
 def config_identity(config: Config) -> Dict[str, Any]:
     """``config``'s resume/rescore identity (NT-083): its VALUES (field docs and YAML layout do not
     count), but only the fields that differ from ``Config()``'s default, and never the run
-    directory's own paths or the training monitor's thresholds file (``_IDENTITY_EXCLUDED``). A field's identity contribution is the same
+    directory's own paths (``_IDENTITY_EXCLUDED``) nor a thresholds version whose hard alarms equal v1's
+    (``MONITOR_THRESHOLDS``, NT-366: ``_thresholds_left_out``; a path stays in). A field's identity contribution is the same
     whether it was never set or set back to its own default, so a Config field added later that
     stays at its default leaves every existing cell's identity unchanged; setting it away from
     default changes the identity like any other field does."""
@@ -139,7 +183,8 @@ def config_identity(config: Config) -> Dict[str, Any]:
     if ceiling is not None and ceiling == values.get("LOOKBACK"):
         values["MOMENTUM_CLIP_MAX"] = None
     return {k: v for k, v in values.items()
-            if k not in _IDENTITY_EXCLUDED and v != defaults.get(k, missing)}
+            if k not in _IDENTITY_EXCLUDED and v != defaults.get(k, missing)
+            and not (k == "MONITOR_THRESHOLDS" and _thresholds_left_out(v))}
 
 
 def config_hash(config: Config) -> str:

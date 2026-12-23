@@ -1,0 +1,369 @@
+GATE=GO 04:33:45 head 34ff1699
+bringing up nodes...
+bringing up nodes...
+
+...................................................................FF... [ 31%]
+.....F.................................................................. [ 63%]
+........................................................................ [ 94%]
+..........F.                                                             [100%]
+================================== FAILURES ===================================
+_____________ test_v1_to_v6_replay_as_before_on_a_sample_of_cells _____________
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+
+    def test_v1_to_v6_replay_as_before_on_a_sample_of_cells():
+        """Criterion 1's equality, on one cell per study (the slow test below replays all 102)."""
+>       want, n = _check_against_fixture(list(SAMPLE))
+
+tests\test_monitor_grace_nt382.py:208: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+names = ['scenarios/monitor_v2_noprobe/20261203T153645Z-31e4106a-f4bc6c8b-noprobe__f-10__s0-97af37', 'scenarios/funnel_night_v1_confirm/20261201T200823Z-006d0d20-3884bc80-hygiene__f-10__s0-ea9dd3', 'experiments/nt357_full_overfit/runs/full40r']
+
+    def _check_against_fixture(names: Optional[List[str]] = None):
+        want = read_fixture()
+        for v, spec in REPLAY_FILES.items():
+            assert load_thresholds(spec).sha256 == want["files"][v]["sha256"], f"{v} is not the file the fixture replayed"
+        cells = development_cells()
+        assert sorted(cell_name(c) for c in cells) == sorted(want["inputs"]), "the development cells changed"
+        if names is not None:
+            cells = [c for c in cells if cell_name(c) in names]
+>           assert len(cells) == len(names)
+E           AssertionError: assert 2 == 3
+E            +  where 2 = len([WindowsPath('D:/Разобрать/nt/nt_382/runs/scenarios/funnel_night_v1_confirm/20261201T200823Z-006d0d20-3884bc80-hygiene...D:/Разобрать/nt/nt_382/runs/scenarios/monitor_v2_noprobe/20261203T153645Z-31e4106a-f4bc6c8b-noprobe__f-10__s0-97af37')])
+E            +  and   3 = len(['scenarios/monitor_v2_noprobe/20261203T153645Z-31e4106a-f4bc6c8b-noprobe__f-10__s0-97af37', 'scenarios/funnel_night_v1_confirm/20261201T200823Z-006d0d20-3884bc80-hygiene__f-10__s0-ea9dd3', 'experiments/nt357_full_overfit/runs/full40r'])
+
+tests\test_monitor_grace_nt382.py:191: AssertionError
+________ test_nt370s_reference_alarms_were_all_in_the_patience_epochs _________
+[gw1] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+
+tmp_path = WindowsPath('C:/Users/Step/AppData/Local/Temp/pytest-of-Step/pytest-5613/popen-gw1/test_nt370s_reference_alarms_w0')
+
+    def test_nt370s_reference_alarms_were_all_in_the_patience_epochs(tmp_path):
+        """NT-370's 6 held-out reference cells (D-083): under v4 (v3's reference values) gap_growth fires on 4 and
+        val_far_below_baseline on 2, every alarm in the early-stopping patience epochs; with grace 6 neither fires."""
+        cm = _calibrate_monitor()
+        cells = sorted(RUNS.glob("scenarios/monitor_oos_v1_ref_s1[12]/*"))
+>       assert len(cells) == 6
+E       AssertionError: assert 8 == 6
+E        +  where 8 = len([WindowsPath('D:/Разобрать/nt/nt_382/runs/scenarios/monitor_oos_v1_ref_s11/20261204T072716Z-b8da0d32-f75eb594-default_.../nt_382/runs/scenarios/monitor_oos_v1_ref_s12/20261204T085942Z-ff914f88-dirty-8071d872-default__f-4__s12-7fde53'), ...])
+
+tests\test_monitor_grace_nt382.py:499: AssertionError
+___ test_finite_shares_and_a_non_finite_term_are_unchanged[value_share_low] ___
+[gw1] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+
+name = 'value_share_low'
+
+    @pytest.mark.parametrize("name", SHARES)
+    def test_finite_shares_and_a_non_finite_term_are_unchanged(name):
+        """The paths NT-385 pinned: finite shares give a value; a non-finite contrib_* gives no shares (None)."""
+        res = _eval(name, [_row(0, contrib={"point": 1.0, "dir": 1.0, "crps": 1.0, "nll": 1.0})])
+>       assert not isinstance(res, Skip) and res[0] == pytest.approx(0.25)
+E       TypeError: 'NoneType' object is not subscriptable
+
+tests\test_monitor_skip_nt391.py:71: TypeError
+_______ test_a_real_scenario_trains_scores_and_resumes_through_the_cli ________
+[gw1] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+
+tmp_path = WindowsPath('C:/Users/Step/AppData/Local/Temp/pytest-of-Step/pytest-5613/popen-gw1/test_a_real_scenario_trains_sc0')
+bars_csv = WindowsPath('C:/Users/Step/AppData/Local/Temp/pytest-of-Step/pytest-5613/popen-gw1/engine_data0/bars.csv')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000262830711B0>
+capsys = <_pytest.capture.CaptureFixture object at 0x0000026221DE0760>
+
+    @pytest.mark.slow
+    def test_a_real_scenario_trains_scores_and_resumes_through_the_cli(tmp_path, bars_csv, monkeypatch, capsys):
+        from neural_trade.cli import main
+        from neural_trade.notebook import pick_run
+    
+        monkeypatch.chdir(tmp_path)
+        runs = tmp_path / "runs"
+        notebook_run = runs / "20260101T000000Z-aaaaaaa-bbbbbbbb"
+        (notebook_run / "artifacts").mkdir(parents=True)
+        (notebook_run / "artifacts" / "weights.h5").write_bytes(b"")
+        os.utime(notebook_run, (1_000, 1_000))
+        s = spec(bars_csv, name="tiny_real", folds=[-2, -1], seeds=[0], run={"calibrate": False, "save_artifacts": True})
+        path = tmp_path / "tiny_real.yaml"
+        path.write_text(yaml.safe_dump(s), encoding="utf-8")
+    
+        assert main(["scenario", "run", str(path), "--store", str(runs), "--max-cells", "1"]) == 0
+        first = json_out(capsys)
+        assert main(["scenario", "run", str(path), "--store", str(runs)]) == 0
+        second = json_out(capsys)
+        assert len(first["ran"]) == 1 and second["skipped"] == [first["ran"][0]["cell"]] and len(second["ran"]) == 1
+        store = RunStore(runs)
+        rows = store.index.rows()
+        assert [r["status"] for r in rows] == ["done", "done"] and {r["role"] for r in rows} == {"dev", "test"}
+        sha = hashlib.sha256(Path(bars_csv).read_bytes()).hexdigest()
+        for row in rows:
+            d = runs / row["run_dir"]
+            for name in (f"eval_report_{row['role']}.json", f"eval_report_{row['role']}.md", "metrics.jsonl",
+                         "status.json", "result.json", "artifacts/weights.h5", "weights.h5"):
+                assert (d / name).exists(), name
+            meta = json.loads((d / "meta.json").read_text(encoding="utf-8"))
+            assert meta["dataset"]["sha256"] == sha and meta["setup"]["HORIZON_STEPS"] == [10, 15, 20]
+            assert row["sharpe_net"] is not None and np.isfinite(row["sharpe_net"]) and row["sec_per_step"] > 0
+            report = json.loads((d / f"eval_report_{row['role']}.json").read_text(encoding="utf-8"))
+            assert report["split"] == row["role"] and np.isfinite(report["model"]["horizons"]["h1"]["variance"]["crps"])
+        assert pick_run(None, runs) == notebook_run         # the engine's bundles are not "the latest run"
+    
+        # an uninterrupted run of the same scenario reproduces every indexed number
+        assert main(["scenario", "run", str(path), "--store", str(tmp_path / "runs_b")]) == 0
+>       assert comparable(RunStore(tmp_path / "runs_b")) == comparable(store)
+E       AssertionError: assert ({'default__f...': 0.0, ...}}) == ({'default__f...': 0.0, ...}})
+E         
+E         At index 0 diff: [0m{[33m'[39;49;00m[33mdefault__f-1__s0[39;49;00m[33m'[39;49;00m: {[33m'[39;49;00m[33mscenario[39;49;00m[33m'[39;49;00m: [33m'[39;49;00m[33mtiny_real[39;49;00m[33m'[39;49;00m, [33m'[39;49;00m[33mcell_key[39;49;00m[33m'[39;49;00m: [33m'[39;49;00m[33mdefault__f-1__s0[39;49;00m[33m'[39;49;00m, [33m'[39;49;00m[33mconfiguration[39;49;00m[33m'[39;49;00m: [33m'[39;49;00m[33mdefault[39;49;00m[33m'[39;49;00m, [33m'[39;49;00m[33mvariant[39;49;00m[33m'[39;49;00m: [33m'[39;49;00m[33mdefault[39;49;00m[33m'[39;49...
+E         
+E         ...Full output truncated (2 lines hidden), use '-vv' to show
+
+D:\Разобрать\nt\nt_382\tests\test_experiment_engine.py:653: AssertionError
+---------------------------- Captured stdout call -----------------------------
+{
+  "scenario": "tiny_real",
+  "store": "C:\\Users\\Step\\AppData\\Local\\Temp\\pytest-of-Step\\pytest-5613\\popen-gw1\\test_a_real_scenario_trains_sc0\\runs_b",
+  "index": "C:\\Users\\Step\\AppData\\Local\\Temp\\pytest-of-Step\\pytest-5613\\popen-gw1\\test_a_real_scenario_trains_sc0\\runs_b\\index.sqlite",
+  "n_cells": 2,
+  "skipped": [],
+  "ran": [
+    {
+      "cell": "default__f-2__s0",
+      "status": "done",
+      "run_dir": "C:\\Users\\Step\\AppData\\Local\\Temp\\pytest-of-Step\\pytest-5613\\popen-gw1\\test_a_real_scenario_trains_sc0\\runs_b\\scenarios\\tiny_real\\20261222T235322Z-57ed447f-d29b1069-default__f-2__s0-3aba7d"
+    },
+    {
+      "cell": "default__f-1__s0",
+      "status": "done",
+      "run_dir": "C:\\Users\\Step\\AppData\\Local\\Temp\\pytest-of-Step\\pytest-5613\\popen-gw1\\test_a_real_scenario_trains_sc0\\runs_b\\scenarios\\tiny_real\\20261223T000214Z-35d247d9-c18b50db-default__f-1__s0-3aba7d"
+    }
+  ],
+  "failed": [],
+  "pending": []
+}
+---------------------------- Captured stderr call -----------------------------
+[scenario tiny_real] cell 1/2 default__f-2__s0 (dev fold -2, seed 0)
+Starting enhanced model training with extended trend features...
+Dataset length after cleaning: 3000
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-13 04:29:00+00:00
+Sequences with extended trends: (1500, 60), (1500, 3), Extended: (1500, 3)
+[OK] Limited sequence set from 2921 to 1500 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 1500
+   Train sequences: 562 (batches/epoch: 18)
+   Val sequences:   99   Cal sequences: 99   (purge gap: 80 sequences, fold 4)
+   Test sequences:  250 (batches: 8)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 562 training windows (std 0.03304..280, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 562 training windows (std 0.08742..2.143)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 475 masked training windows (210 up), |w| 0.8579, b -0.2574
+DIRECTION_SKIP_INIT logistic: h1 fitted on 490 masked training windows (203 up), |w| 0.8723, b -0.3959
+DIRECTION_SKIP_INIT logistic: h2 fitted on 521 masked training windows (206 up), |w| 1.056, b -0.5044
+Training for 1 epochs...
+Training Progress:   0%|          | 0/1 [00:00<?, ?epoch/s]
+Epoch 1:   0%|          | 0/18 [00:00<?, ?batch/s][A
+Epoch 1:   6%|▌         | 1/18 [02:51<48:42, 171.91s/batch][A
+Epoch 1:  11%|█         | 2/18 [02:57<19:45, 74.12s/batch] [A
+Epoch 1:  17%|█▋        | 3/18 [03:03<10:47, 43.20s/batch][A
+Epoch 1:  22%|██▏       | 4/18 [03:10<06:41, 28.65s/batch][A
+Epoch 1:  28%|██▊       | 5/18 [03:17<04:29, 20.76s/batch][A
+Epoch 1:  33%|███▎      | 6/18 [03:23<03:12, 16.00s/batch][A
+Epoch 1:  39%|███▉      | 7/18 [03:30<02:20, 12.80s/batch][A
+Epoch 1:  44%|████▍     | 8/18 [03:37<01:49, 10.99s/batch][A
+Epoch 1:  50%|█████     | 9/18 [03:44<01:27,  9.71s/batch][A
+Epoch 1:  56%|█████▌    | 10/18 [03:50<01:10,  8.83s/batch][A
+Epoch 1:  61%|██████    | 11/18 [03:57<00:57,  8.23s/batch][A
+Epoch 1:  67%|██████▋   | 12/18 [04:04<00:46,  7.76s/batch][A
+Epoch 1:  72%|███████▏  | 13/18 [04:10<00:36,  7.36s/batch][A
+Epoch 1:  78%|███████▊  | 14/18 [04:17<00:28,  7.05s/batch][A
+Epoch 1:  83%|████████▎ | 15/18 [04:23<00:20,  6.68s/batch][A
+Epoch 1:  89%|████████▉ | 16/18 [04:28<00:12,  6.25s/batch][A
+Epoch 1:  94%|█████████▍| 17/18 [04:33<00:05,  5.93s/batch][A
+Epoch 1: 100%|██████████| 18/18 [04:41<00:00,  6.45s/batch][A
+                                                           [ATraining Progress:   0%|          | 0/1 [06:21<?, ?epoch/s, Time: 381.9s | loss=9.4237 val_loss=11.2894]Training Progress: 100%|██████████| 1/1 [06:21<00:00, 381.87s/epoch, Time: 381.9s | loss=9.4237 val_loss=11.2894]Epoch 0: Indicator params logged to C:\Users\Step\AppData\Local\Temp\pytest-of-Step\pytest-5613\popen-gw1\test_a_real_scenario_trains_sc0\runs_b\scenarios\tiny_real\20261222T235322Z-57ed447f-d29b1069-default__f-2__s0-3aba7d\indicator_params_history.csv
+Training Progress: 100%|██████████| 1/1 [06:22<00:00, 381.87s/epoch, Completed in 382.1s]                        Training Progress: 100%|██████████| 1/1 [06:22<00:00, 382.07s/epoch, Completed in 382.1s]
+
+=== Indicator Learning Summary ===
+Total epochs tracked: 1
+Parameters logged per epoch: ~430
+CSV saved to: C:\Users\Step\AppData\Local\Temp\pytest-of-Step\pytest-5613\popen-gw1\test_a_real_scenario_trains_sc0\runs_b\scenarios\tiny_real\20261222T235322Z-57ed447f-d29b1069-default__f-2__s0-3aba7d\indicator_params_history.csv
+Serving the weights of epoch 1 of 1 (val_loss 11.2894): best validation epoch, restored after training (EarlyStopping did not stop the run: 1 epochs ran)
+model_checkpoint wrote the best-on-validation weights to C:\Users\Step\AppData\Local\Temp\pytest-of-Step\pytest-5613\popen-gw1\test_a_real_scenario_trains_sc0\runs_b\scenarios\tiny_real\20261222T235322Z-57ed447f-d29b1069-default__f-2__s0-3aba7d\weights.h5
+Evaluating enhanced model...
+
+[Diagnostic: Prediction Statistics]
+  h0(10min): pred_mean=-53.159187, true_mean=-67.812691 | pred_std=50.175285, true_std=251.316849
+         pred_range=[-164.764099, 81.707687], true_range=[-682.695312, 686.023438]
+  h1(15min): pred_mean=-83.184814, true_mean=-99.001686 | pred_std=76.291466, true_std=295.955841
+         pred_range=[-256.331970, 139.217758], true_range=[-758.726562, 817.195312]
+  h2(20min): pred_mean=-91.177765, true_mean=-126.085815 | pred_std=129.393082, true_std=344.762634
+         pred_range=[-360.998169, 237.172012], true_range=[-985.796875, 1034.257812]
+
+Fitting CalibrationPipeline on the calibration split...
+CalibrationPipeline: fitting on 99 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 1000.0000
+  TemperatureScaler [h0]: T = 1000 is at the upper bound [0.01, 1000]: the NLL has no interior minimum on this block
+  TemperatureScaler [h1]: T = 1000.0000
+  TemperatureScaler [h1]: T = 1000 is at the upper bound [0.01, 1000]: the NLL has no interior minimum on this block
+  TemperatureScaler [h2]: T = 1000.0000
+  TemperatureScaler [h2]: T = 1000 is at the upper bound [0.01, 1000]: the NLL has no interior minimum on this block
+Delta shrinkage (least-squares scale of the price heads on this block): h0 0.000, h1 0.000, h2 0.193
+
+[2/2] Conformal regressors (price delta intervals, scale=realized_vol)...
+ConformalRegressor: fitted on 99 samples, median score = 0.5275
+  [h0] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 340.90 raw units
+ConformalRegressor: fitted on 99 samples, median score = 0.5092
+  [h1] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 398.31 raw units
+ConformalRegressor: fitted on 99 samples, median score = 0.5282
+  [h2] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 429.32 raw units
+
+CalibrationPipeline: fitting complete.
+  [test] h0: conformal coverage@90 = 0.796 (target >= 0.90), mean width = 677.36 raw units, T = 1000.000
+  [test] h1: conformal coverage@90 = 0.792 (target >= 0.90), mean width = 791.42 raw units, T = 1000.000
+  [test] h2: conformal coverage@90 = 0.764 (target >= 0.90), mean width = 853.04 raw units, T = 1000.000
+SignalFrame.build: no usable direction signal on ['h0', 'h1', 'h2'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+TemperatureScaler saved to C:\Users\Step\AppData\Local\Temp\pytest-of-Step\pytest-5613\popen-gw1\test_a_real_scenario_trains_sc0\runs_b\scenarios\tiny_real\20261222T235322Z-57ed447f-d29b1069-default__f-2__s0-3aba7d\artifacts\calibration\temperature_params.json
+ConformalRegressor saved to C:\Users\Step\AppData\Local\Temp\pytest-of-Step\pytest-5613\popen-gw1\test_a_real_scenario_trains_sc0\runs_b\scenarios\tiny_real\20261222T235322Z-57ed447f-d29b1069-default__f-2__s0-3aba7d\artifacts\calibration\conformal_h0.joblib
+ConformalRegressor saved to C:\Users\Step\AppData\Local\Temp\pytest-of-Step\pytest-5613\popen-gw1\test_a_real_scenario_trains_sc0\runs_b\scenarios\tiny_real\20261222T235322Z-57ed447f-d29b1069-default__f-2__s0-3aba7d\artifacts\calibration\conformal_h1.joblib
+ConformalRegressor saved to C:\Users\Step\AppData\Local\Temp\pytest-of-Step\pytest-5613\popen-gw1\test_a_real_scenario_trains_sc0\runs_b\scenarios\tiny_real\20261222T235322Z-57ed447f-d29b1069-default__f-2__s0-3aba7d\artifacts\calibration\conformal_h2.joblib
+CalibrationPipeline saved to 'C:\Users\Step\AppData\Local\Temp\pytest-of-Step\pytest-5613\popen-gw1\test_a_real_scenario_trains_sc0\runs_b\scenarios\tiny_real\20261222T235322Z-57ed447f-d29b1069-default__f-2__s0-3aba7d\artifacts\calibration/'
+Artifact bundle written to C:\Users\Step\AppData\Local\Temp\pytest-of-Step\pytest-5613\popen-gw1\test_a_real_scenario_trains_sc0\runs_b\scenarios\tiny_real\20261222T235322Z-57ed447f-d29b1069-default__f-2__s0-3aba7d\artifacts
+Dataset length after cleaning: 3000
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-13 04:29:00+00:00
+SignalFrame.build: no usable direction signal on ['h0', 'h1', 'h2'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+SignalFrame.build: no usable direction signal on ['h0', 'h1', 'h2'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+[scenario tiny_real] default__f-2__s0 done in 529.6 s -> C:\Users\Step\AppData\Local\Temp\pytest-of-Step\pytest-5613\popen-gw1\test_a_real_scenario_trains_sc0\runs_b\scenarios\tiny_real\20261222T235322Z-57ed447f-d29b1069-default__f-2__s0-3aba7d (net Sharpe 0.0, trades 0.0)
+[scenario tiny_real] cell 2/2 default__f-1__s0 (test fold -1, seed 0)
+Starting enhanced model training with extended trend features...
+Dataset length after cleaning: 3000
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-13 04:29:00+00:00
+Sequences with extended trends: (1500, 60), (1500, 3), Extended: (1500, 3)
+[OK] Limited sequence set from 2921 to 1500 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 1500
+   Train sequences: 812 (batches/epoch: 26)
+   Val sequences:   99   Cal sequences: 99   (purge gap: 80 sequences, fold 5)
+   Test sequences:  250 (batches: 8)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 812 training windows (std 0.04037..293.6, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 812 training windows (std 0.08004..1.922)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 689 masked training windows (315 up), |w| 0.5343, b -0.1834
+DIRECTION_SKIP_INIT logistic: h1 fitted on 721 masked training windows (307 up), |w| 0.3812, b -0.3075
+DIRECTION_SKIP_INIT logistic: h2 fitted on 751 masked training windows (308 up), |w| 0.5373, b -0.3961
+Training for 1 epochs...
+Training Progress:   0%|          | 0/1 [00:00<?, ?epoch/s]
+Epoch 1:   0%|          | 0/26 [00:00<?, ?batch/s][A
+Epoch 1:   4%|▍         | 1/26 [02:46<1:09:20, 166.40s/batch][A
+Epoch 1:   8%|▊         | 2/26 [02:53<29:08, 72.85s/batch]   [A
+Epoch 1:  12%|█▏        | 3/26 [03:01<16:28, 43.00s/batch][A
+Epoch 1:  15%|█▌        | 4/26 [03:08<10:39, 29.09s/batch][A
+Epoch 1:  19%|█▉        | 5/26 [03:16<07:26, 21.26s/batch][A
+Epoch 1:  23%|██▎       | 6/26 [03:23<05:31, 16.56s/batch][A
+Epoch 1:  27%|██▋       | 7/26 [03:31<04:17, 13.54s/batch][A
+Epoch 1:  31%|███       | 8/26 [03:38<03:25, 11.44s/batch][A
+Epoch 1:  35%|███▍      | 9/26 [03:45<02:51, 10.12s/batch][A
+Epoch 1:  38%|███▊      | 10/26 [03:52<02:27,  9.21s/batch][A
+Epoch 1:  42%|████▏     | 11/26 [03:59<02:08,  8.58s/batch][A
+Epoch 1:  46%|████▌     | 12/26 [04:06<01:53,  8.12s/batch][A
+Epoch 1:  50%|█████     | 13/26 [04:13<01:41,  7.84s/batch][A
+Epoch 1:  54%|█████▍    | 14/26 [04:21<01:32,  7.67s/batch][A
+Epoch 1:  58%|█████▊    | 15/26 [04:28<01:22,  7.52s/batch][A
+Epoch 1:  62%|██████▏   | 16/26 [04:35<01:14,  7.46s/batch][A
+Epoch 1:  65%|██████▌   | 17/26 [04:42<01:05,  7.26s/batch][A
+Epoch 1:  69%|██████▉   | 18/26 [04:49<00:56,  7.12s/batch][A
+Epoch 1:  73%|███████▎  | 19/26 [04:55<00:48,  6.96s/batch][A
+Epoch 1:  77%|███████▋  | 20/26 [05:02<00:41,  6.84s/batch][A
+Epoch 1:  81%|████████  | 21/26 [05:09<00:33,  6.79s/batch][A
+Epoch 1:  85%|████████▍ | 22/26 [05:15<00:27,  6.80s/batch][A
+Epoch 1:  88%|████████▊ | 23/26 [05:23<00:21,  7.04s/batch][A
+Epoch 1:  92%|█████████▏| 24/26 [05:31<00:14,  7.41s/batch][A
+Epoch 1:  96%|█████████▌| 25/26 [05:40<00:07,  7.77s/batch][A
+Epoch 1: 100%|██████████| 26/26 [05:50<00:00,  8.40s/batch][A
+                                                           [ATraining Progress:   0%|          | 0/1 [07:21<?, ?epoch/s, Time: 441.3s | loss=9.8434 val_loss=8.2005]Training Progress: 100%|██████████| 1/1 [07:21<00:00, 441.34s/epoch, Time: 441.3s | loss=9.8434 val_loss=8.2005]Epoch 0: Indicator params logged to C:\Users\Step\AppData\Local\Temp\pytest-of-Step\pytest-5613\popen-gw1\test_a_real_scenario_trains_sc0\runs_b\scenarios\tiny_real\20261223T000214Z-35d247d9-c18b50db-default__f-1__s0-3aba7d\indicator_params_history.csv
+Training Progress: 100%|██████████| 1/1 [07:21<00:00, 441.34s/epoch, Completed in 441.5s]                       Training Progress: 100%|██████████| 1/1 [07:21<00:00, 441.54s/epoch, Completed in 441.5s]
+
+=== Indicator Learning Summary ===
+Total epochs tracked: 1
+Parameters logged per epoch: ~430
+CSV saved to: C:\Users\Step\AppData\Local\Temp\pytest-of-Step\pytest-5613\popen-gw1\test_a_real_scenario_trains_sc0\runs_b\scenarios\tiny_real\20261223T000214Z-35d247d9-c18b50db-default__f-1__s0-3aba7d\indicator_params_history.csv
+Serving the weights of epoch 1 of 1 (val_loss 8.2005): best validation epoch, restored after training (EarlyStopping did not stop the run: 1 epochs ran)
+model_checkpoint wrote the best-on-validation weights to C:\Users\Step\AppData\Local\Temp\pytest-of-Step\pytest-5613\popen-gw1\test_a_real_scenario_trains_sc0\runs_b\scenarios\tiny_real\20261223T000214Z-35d247d9-c18b50db-default__f-1__s0-3aba7d\weights.h5
+Evaluating enhanced model...
+
+[Diagnostic: Prediction Statistics]
+  h0(10min): pred_mean=-47.962116, true_mean=-39.969124 | pred_std=22.140465, true_std=241.035812
+         pred_range=[-88.095757, 33.102013], true_range=[-726.171875, 488.828125]
+  h1(15min): pred_mean=-35.477150, true_mean=-51.770531 | pred_std=40.875416, true_std=299.339020
+         pred_range=[-119.488632, 94.702576], true_range=[-808.601562, 714.085938]
+  h2(20min): pred_mean=-147.970032, true_mean=-69.089531 | pred_std=39.073784, true_std=357.550415
+         pred_range=[-213.447220, -13.189105], true_range=[-756.835938, 866.984375]
+
+Fitting CalibrationPipeline on the calibration split...
+CalibrationPipeline: fitting on 99 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 2.8160
+  TemperatureScaler [h1]: T = 1.5955
+  TemperatureScaler [h2]: T = 0.7759
+Delta shrinkage (least-squares scale of the price heads on this block): h0 0.000, h1 0.000, h2 0.000
+
+[2/2] Conformal regressors (price delta intervals, scale=realized_vol)...
+ConformalRegressor: fitted on 99 samples, median score = 0.5441
+  [h0] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 400.91 raw units
+ConformalRegressor: fitted on 99 samples, median score = 0.4197
+  [h1] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 548.84 raw units
+ConformalRegressor: fitted on 99 samples, median score = 0.5163
+  [h2] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 704.95 raw units
+
+CalibrationPipeline: fitting complete.
+  [test] h0: conformal coverage@90 = 0.848 (target >= 0.90), mean width = 745.56 raw units, T = 2.816
+  [test] h1: conformal coverage@90 = 0.856 (target >= 0.90), mean width = 1020.66 raw units, T = 1.595
+  [test] h2: conformal coverage@90 = 0.920 (target >= 0.90), mean width = 1310.97 raw units, T = 0.776
+TemperatureScaler saved to C:\Users\Step\AppData\Local\Temp\pytest-of-Step\pytest-5613\popen-gw1\test_a_real_scenario_trains_sc0\runs_b\scenarios\tiny_real\20261223T000214Z-35d247d9-c18b50db-default__f-1__s0-3aba7d\artifacts\calibration\temperature_params.json
+ConformalRegressor saved to C:\Users\Step\AppData\Local\Temp\pytest-of-Step\pytest-5613\popen-gw1\test_a_real_scenario_trains_sc0\runs_b\scenarios\tiny_real\20261223T000214Z-35d247d9-c18b50db-default__f-1__s0-3aba7d\artifacts\calibration\conformal_h0.joblib
+ConformalRegressor saved to C:\Users\Step\AppData\Local\Temp\pytest-of-Step\pytest-5613\popen-gw1\test_a_real_scenario_trains_sc0\runs_b\scenarios\tiny_real\20261223T000214Z-35d247d9-c18b50db-default__f-1__s0-3aba7d\artifacts\calibration\conformal_h1.joblib
+ConformalRegressor saved to C:\Users\Step\AppData\Local\Temp\pytest-of-Step\pytest-5613\popen-gw1\test_a_real_scenario_trains_sc0\runs_b\scenarios\tiny_real\20261223T000214Z-35d247d9-c18b50db-default__f-1__s0-3aba7d\artifacts\calibration\conformal_h2.joblib
+CalibrationPipeline saved to 'C:\Users\Step\AppData\Local\Temp\pytest-of-Step\pytest-5613\popen-gw1\test_a_real_scenario_trains_sc0\runs_b\scenarios\tiny_real\20261223T000214Z-35d247d9-c18b50db-default__f-1__s0-3aba7d\artifacts\calibration/'
+Artifact bundle written to C:\Users\Step\AppData\Local\Temp\pytest-of-Step\pytest-5613\popen-gw1\test_a_real_scenario_trains_sc0\runs_b\scenarios\tiny_real\20261223T000214Z-35d247d9-c18b50db-default__f-1__s0-3aba7d\artifacts
+Dataset length after cleaning: 3000
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-13 04:29:00+00:00
+[scenario tiny_real] default__f-1__s0 done in 584.5 s -> C:\Users\Step\AppData\Local\Temp\pytest-of-Step\pytest-5613\popen-gw1\test_a_real_scenario_trains_sc0\runs_b\scenarios\tiny_real\20261223T000214Z-35d247d9-c18b50db-default__f-1__s0-3aba7d (net Sharpe 11.121782661827421, trades 16.0)
+------------------------------ Captured log call ------------------------------
+[33mWARNING [0m tensorflow:def_function.py:148 5 out of the last 7 calls to <function CustomTrainModel.train_epoch_logs.<locals>._all at 0x00000262E0939240> triggered tf.function retracing. Tracing is expensive and the excessive number of tracings could be due to (1) creating @tf.function repeatedly in a loop, (2) passing tensors with different shapes, (3) passing Python objects instead of tensors. For (1), please define your @tf.function outside of the loop. For (2), @tf.function has reduce_retracing=True option that can avoid unnecessary retracing. For (3), please refer to https://www.tensorflow.org/guide/function#controlling_retracing and https://www.tensorflow.org/api_docs/python/tf/function for  more details.
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+tests/test_monitor_probe_nt429.py: 20 warnings
+tests/test_live_panel_training.py: 168 warnings
+tests/test_screen_masked_and_outputs.py: 159 warnings
+tests/test_experiment_engine.py: 168 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\random.py:370: DeprecationWarning: non-integer arguments to randrange() have been deprecated since Python 3.10 and will be removed in a subsequent version
+    return self.randrange(a, b+1)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================ slowest 15 durations =============================
+1780.74s call     tests/test_experiment_engine.py::test_a_real_scenario_trains_scores_and_resumes_through_the_cli
+492.66s call     tests/test_screen_masked_and_outputs.py::test_planted_masked_crps_steps_give_the_same_verdict_at_train_metrics_every_1_and_10
+422.64s setup    tests/test_live_panel_training.py::test_stop_ends_the_training_early_and_the_run_records_that_the_user_stopped_it
+339.69s call     tests/test_screen_masked_and_outputs.py::test_a_real_trial_records_its_output_checks_and_masked_counters
+301.72s setup    tests/test_live_panel_training.py::test_the_panel_s_data_grows_while_the_run_trains
+141.47s call     tests/test_monitor_grace_nt382.py::test_v1_to_v6_replay_as_before_on_every_development_cell
+31.65s call     tests/test_calibrate_monitor_rw_nt383.py::test_every_run_and_window_statistic_is_the_recorded_one
+14.27s call     tests/test_calibrate_monitor_rw_nt383.py::test_fold_window_partitions_the_cells_as_nt370s_windows
+11.44s call     tests/test_monitor_probe_nt429.py::test_the_stopping_epochs_probe_reads_the_weights_it_trained
+11.29s call     tests/test_calibrate_monitor_rw_nt383.py::test_rule_r_w_gives_v4s_thresholds
+8.82s call     tests/test_monitor_thresholds_nt366.py::test_a_run_that_recorded_no_file_draws_no_threshold_lines
+8.69s call     tests/test_monitor_probe_nt429.py::test_an_evaluate_after_fit_adds_no_probe_row
+6.82s call     tests/test_monitor_probe_nt429.py::test_the_epoch_costs_count_the_probe
+6.82s call     tests/test_live_panel_training.py::test_every_view_draws_on_the_stopped_run_without_an_empty_panel
+4.02s call     tests/test_monitor_probe_nt429.py::test_an_epoch_without_a_validation_pass_is_probed_at_its_end
+=========================== short test summary info ===========================
+FAILED tests/test_monitor_grace_nt382.py::test_v1_to_v6_replay_as_before_on_a_sample_of_cells
+FAILED tests/test_monitor_grace_nt382.py::test_nt370s_reference_alarms_were_all_in_the_patience_epochs
+FAILED tests/test_monitor_skip_nt391.py::test_finite_shares_and_a_non_finite_term_are_unchanged[value_share_low]
+FAILED tests/test_experiment_engine.py::test_a_real_scenario_trains_scores_and_resumes_through_the_cli
+4 failed, 224 passed, 518 warnings in 2650.22s (0:44:10)
+pytest exit=1 05:18:21
