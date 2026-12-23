@@ -19,7 +19,10 @@ otherwise a running Edge takes the call over and writes no screenshot. It uses -
 waited for after each call: the msedge.exe launcher returns before the headless browser writes it, so
 the PNG counts only once its size is stable, up to 30 s per try (NT-427; the shared helper
 neural_trade.visualization.leaderboard_fig.edge_screenshot). The call is retried (3 tries). The HTML (about
-4 MB, plotly.js inlined) and the profile folder are deleted once the browser has released them.
+4 MB, plotly.js inlined) and the profile folder are deleted once the browser has released them. The browser
+outlives the launcher, so after each call every process of that call is stopped (a Windows job object around the
+launcher, or a stop by the call's unique profile folder; NT-462): a render of 100 figures leaves no Edge behind,
+and no other Edge window is touched.
 """
 from __future__ import annotations
 

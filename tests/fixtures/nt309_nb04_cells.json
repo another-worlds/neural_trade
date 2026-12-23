@@ -1,0 +1,42 @@
+{
+ "what": "notebook 04's code cells as build.py generated them at 4d4eb224 (NT-309, before repair 548e94c1): cell 6 calls attach_reference_context, which cell 2 does not import",
+ "source": "git show 4d4eb224:scripts/notebooks/build.py, build(['04'])",
+ "cells": [
+  {
+   "cell": 1,
+   "source": "# Parameters\nRUN_DIR = None\nRUNS_DIR = \"../runs\"\nCSV_PATH = \"../binance_btcusdt_1min_ccxt.csv\""
+  },
+  {
+   "cell": 2,
+   "source": "import os\nfrom pathlib import Path\n\nimport pandas as pd\nfrom IPython.display import HTML, Markdown, display\n\nfrom neural_trade.evaluation.baselines import BaselineSet\nfrom neural_trade.evaluation.report import evaluate\nfrom neural_trade.notebook import CalibrationExplorer, load_run_blocks, pick_run\nfrom neural_trade.registries.visualizations import Visualizations\nfrom neural_trade.visualization import analytics_tables as AT\nfrom neural_trade.visualization.indicator_evolution import applied_periods, indicator_applied_periods, indicator_summary\nfrom neural_trade.visualization.training_dashboard import training_health_html\n\nrun_dir = pick_run(RUN_DIR, RUNS_DIR)   # newest run with a serving bundle, or a clear error\nprint(\"run:\", run_dir)\nblocks = load_run_blocks(run_dir, csv_path=CSV_PATH)\ntest, cfg = blocks[\"test\"], blocks[\"config\"]\nmetrics = run_dir / \"metrics.jsonl\"\ndisplay(AT.styled(AT.run_settings_table(run_dir, cfg)))"
+  },
+  {
+   "cell": 4,
+   "source": "display(HTML(training_health_html(metrics, cfg)))\nVisualizations.build(\"training_dashboard\", metrics, cfg).show()\nVisualizations.build(\"training_direction_detail\", metrics, cfg).show()\nVisualizations.build(\"training_loss_terms\", metrics, cfg).show()"
+  },
+  {
+   "cell": 6,
+   "source": "pipe = blocks[\"predictor\"].bundle.calibration_pipeline\nbetas = pipe.delta_scale if pipe is not None else None\nraw = blocks[\"test_raw\"].delta\ntr = blocks[\"blocks\"][\"train\"]\nsteps = tuple(cfg.HORIZON_STEPS)\nbase_set = BaselineSet.fit(tr[\"X\"], tr[\"y\"], tr[\"last_close\"], cfg.DIR_DEADBAND_BPS, horizon_steps=steps)\nbase_set.fit_references(blocks[\"blocks\"], steps)\nattach_reference_context(test, blocks[\"blocks\"], \"test\")\nreport = evaluate(test, cfg, baselines=base_set,\n                  cal_frame=blocks[\"cal\"], run_id=run_dir.name, raw_delta=raw, delta_scale=betas)\ndisplay(Markdown(report.to_markdown()))\ndisplay(AT.styled(AT.baseline_table(report)))\ndisplay(AT.styled(AT.classification_table(test, cfg)))\ndisplay(AT.styled(AT.delta_quality_table(test, cfg, raw_delta=raw, delta_scale=betas)))"
+  },
+  {
+   "cell": 8,
+   "source": "Visualizations.build(\"direction_analytics\", test, cfg, raw_delta=raw).show()\nVisualizations.build(\"delta_analytics\", test, cfg, raw_delta=raw).show()\nVisualizations.build(\"variance_analytics\", test, cfg, raw_delta=raw).show()\nVisualizations.build(\"confidence_analytics\", test, cfg, var_scale=blocks[\"predictor\"].bundle.meta.get(\"var_scale\"),\n                     report=report).show()\nVisualizations.build(\"coherence_analytics\", test, cfg, raw_delta=blocks[\"test_raw\"]).show()"
+  },
+  {
+   "cell": 9,
+   "source": "display(AT.styled(AT.magnitude_ordering_table(test, raw_delta=raw)))\ndisplay(AT.styled(AT.alignment_table(test, cfg, raw_delta=raw)))\ndisplay(AT.styled(AT.trailing_move_table({\"cal\": blocks[\"cal_raw\"], \"test\": blocks[\"test_raw\"]}, cfg)))"
+  },
+  {
+   "cell": 11,
+   "source": "applied = applied_periods(blocks[\"predictor\"], blocks[\"blocks\"][\"test\"][\"X_model\"], block=\"test\")\nVisualizations.build(\"indicator_evolution\", metrics, cfg, applied=applied).show()\nVisualizations.build(\"indicator_family_periods\", metrics, cfg, applied=applied).show()\nindicator_applied_periods(applied, cfg, metrics=metrics).show()\nAT.styled(indicator_summary(metrics, cfg, applied=applied))"
+  },
+  {
+   "cell": 13,
+   "source": "calib = CalibrationExplorer(blocks)\ndisplay(calib.widget())\ncalib.click_refit()   # the run's saved settings first; then change them and press Refit"
+  },
+  {
+   "cell": 15,
+   "source": "display(calib.comparison_table(styled=True))   # missing cells (no direction signal) as n/a\nreliability, coverage = calib.figures(\"h1\")\nreliability.show()\ncoverage.show()"
+  }
+ ]
+}

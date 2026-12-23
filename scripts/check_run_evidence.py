@@ -23,7 +23,9 @@ A run made on another machine has no directory here. Its id is declared in runs/
 table: id, where it ran, why it is not here, the citing record): a listed id without a run directory
 passes and is counted as external in the summary line; a listed id that has a directory is checked
 like any other, and an unlisted id without a directory fails. The file declares ids, it is not a
-citing file.
+citing file. Only the first column of its table declares (an id in its prose or in another column does
+not), and only a tracked file counts: an untracked copy would pass here and fail in CI, so it is
+reported (a NOTE line) and not used (NT-161).
 
 Exit 0 with one summary line; exit 1 naming each failing run id, one file that cites it and the
 missing paths; exit 2 when the path is not in a git work tree. ``--list-untracked`` prints the
@@ -78,6 +80,7 @@ class CitedRun:
 class Evidence:
     runs: list                                      # CitedRun per cited id, sorted by id
     untracked: list                                 # the untracked light files of the cited runs, sorted
+    notes: list = field(default_factory=list)       # lines printed before the summary (an unused EXTERNAL_RUNS.md)
 
     @property
     def failing(self) -> list:
@@ -106,7 +109,7 @@ class Evidence:
             if not run.dirs:
                 lines.append("  no run directory under runs/, in git or on disk")
             lines += [f"  {why:9s} {path}" for path, why in run.missing]
-        return lines + [self.summary()]
+        return lines + [f"NOTE {n}" for n in self.notes] + [self.summary()]
 
 
 def toplevel(path) -> Optional[Path]:
@@ -145,6 +148,23 @@ def cited_ids(path: Path) -> set:
         except ValueError:
             pass   # not valid JSON: fall back to the raw text
     return {m.group(1) for m in CITATION.finditer(text)}
+
+
+_TABLE_RULE = re.compile(r"\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?")
+
+
+def declared_ids(path: Path) -> set:
+    """The run ids in the first column of the markdown table(s) of runs/EXTERNAL_RUNS.md: the declarations. An id
+    elsewhere (prose, another column, a header) declares nothing."""
+    out = set()
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = line.strip()
+        if not line.startswith("|") or _TABLE_RULE.fullmatch(line):
+            continue
+        first = line[1:].split("|", 1)[0].strip().strip("`").strip()
+        if CITATION.fullmatch(first):
+            out.add(first)
+    return out
 
 
 def _walk_runs(top: Path) -> tuple:
@@ -190,8 +210,14 @@ def collect(top: Path) -> Evidence:
     for rel in citing_files(top, reports):
         for run_id in cited_ids(top / rel):
             cited.setdefault(run_id, []).append(rel)
-    external = cited_ids(top / EXTERNAL) if (top / EXTERNAL).is_file() else set()
     tracked = _git_paths(top, "ls-files")
+    external, notes = set(), []
+    if (top / EXTERNAL).is_file():
+        if EXTERNAL in tracked:
+            external = declared_ids(top / EXTERNAL)
+        else:
+            notes.append(f"{EXTERNAL} is not tracked by git: its declarations are not used (CI would not see them); "
+                         "commit it, or remove the local copy")
     untracked = _git_paths(top, "ls-files", "--others", "--exclude-standard")   # not ignored, not tracked
     dirs_by_id: dict = {}
     for d in disk_dirs | _run_dirs_in(tracked | untracked):
@@ -209,7 +235,7 @@ def collect(top: Path) -> Evidence:
                     missing[p] = "ignored" if (top / p).exists() else "absent"
             run.missing += sorted(missing.items())
         runs.append(run)
-    return Evidence(runs, sorted(to_stage))
+    return Evidence(runs, sorted(to_stage), notes)
 
 
 def main(argv=None) -> int:

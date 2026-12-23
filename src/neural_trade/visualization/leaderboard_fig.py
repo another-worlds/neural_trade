@@ -24,7 +24,9 @@ the figure size follow from those budgets, so no text is cut off.
 """
 from __future__ import annotations
 
+import json
 import logging
+import os
 import shutil
 import subprocess
 import tempfile
@@ -286,6 +288,176 @@ def remove_when_free(path, *, wait_s: float = CLEANUP_WAIT_S, poll_s: float = 0.
         time.sleep(poll_s)
 
 
+def _command_lines():
+    """(pid, command line) of every process this user can read, as an iterator. psutil when installed (it took 2-19 s
+    on this loaded Windows machine, so there it is only the fallback of the job object, NT-462);
+    otherwise /proc (Linux), ``ps`` (other POSIX) or a CIM query through PowerShell (Windows, about 1 s)."""
+    try:
+        import psutil
+    except ImportError:
+        psutil = None
+    if psutil is not None:
+        for p in psutil.process_iter(["pid", "cmdline"]):
+            cmd = p.info.get("cmdline")
+            if cmd:
+                yield p.info["pid"], " ".join(cmd)
+        return
+    if os.name == "nt":
+        ps = ("[Console]::OutputEncoding = [Text.Encoding]::UTF8; Get-CimInstance Win32_Process | "
+              "Select-Object ProcessId, CommandLine | ConvertTo-Json -Compress")
+        try:
+            raw = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps], capture_output=True,
+                                 timeout=30).stdout.decode("utf-8", "replace")
+            rows = json.loads(raw or "[]")
+        except (OSError, subprocess.SubprocessError, ValueError):
+            return
+        for row in rows if isinstance(rows, list) else [rows]:
+            if row.get("CommandLine"):
+                yield int(row["ProcessId"]), row["CommandLine"]
+        return
+    elif Path("/proc").is_dir():
+        for d in Path("/proc").iterdir():
+            if d.name.isdigit():
+                try:
+                    cmd = (d / "cmdline").read_bytes().replace(b"\0", b" ").decode("utf-8", "replace").strip()
+                except OSError:
+                    continue
+                if cmd:
+                    yield int(d.name), cmd
+        return
+    else:
+        try:
+            out = subprocess.run(["ps", "-axww", "-o", "pid=,command="], capture_output=True,
+                                 timeout=30).stdout.decode("utf-8", "replace")
+        except (OSError, subprocess.SubprocessError):
+            return
+    for line in out.splitlines():
+        pid, _, cmd = line.strip().partition(" ")
+        if pid.isdigit():
+            yield int(pid), cmd
+
+
+def processes_holding(token: str) -> List[int]:
+    """The ids of the processes whose command line contains ``token`` (case-insensitive), this one excluded."""
+    token, me = str(token).lower(), os.getpid()
+    return [pid for pid, cmd in _command_lines() if pid != me and token in cmd.lower()]
+
+
+def _kill(pid: int) -> None:
+    """Stop one process; never raises (it may be gone already, or not ours to stop). Windows: TerminateProcess
+    (``os.kill`` raises SystemError there for some processes)."""
+    try:
+        if os.name == "nt":
+            import ctypes
+            from ctypes import wintypes
+
+            k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            k32.OpenProcess.restype = wintypes.HANDLE
+            handle = k32.OpenProcess(0x0001, False, int(pid))          # PROCESS_TERMINATE
+            if handle:
+                try:
+                    k32.TerminateProcess(wintypes.HANDLE(handle), 1)
+                finally:
+                    k32.CloseHandle(wintypes.HANDLE(handle))
+        else:
+            os.kill(pid, 9)
+    except Exception:
+        logger.debug("could not stop process %s", pid, exc_info=True)
+
+
+def stop_profile_processes(profile, *, wait_s: float = CLEANUP_WAIT_S, poll_s: float = 0.1) -> bool:
+    """Stop every process whose command line carries the browser profile folder ``profile`` (NT-462): the headless
+    browser and its children, which outlive the launcher. Nothing else is touched: the folder is unique to one call,
+    and processes are matched by it, never by the program's name. Retries for up to ``wait_s`` (a child may start
+    while its parent is stopped). True when none is left; never raises."""
+    t0 = time.monotonic()
+    while True:
+        try:
+            pids = processes_holding(str(Path(profile)))
+        except Exception:  # a listing that fails must not turn a picture into an error
+            logger.debug("could not list the processes of %s", profile, exc_info=True)
+            return False
+        if not pids:
+            return True
+        if time.monotonic() - t0 >= wait_s:
+            logger.warning("%d browser process(es) of %s still alive after %.0f s", len(pids), profile, wait_s)
+            return False
+        for pid in pids:
+            _kill(pid)
+        time.sleep(poll_s)
+
+
+class _KillJob:
+    """A Windows job object that stops every process in it when it is terminated or closed (NT-462).
+
+    The launcher is started suspended, put into the job, then resumed, so every process it starts, and every process
+    those start, is in the job before any of its code runs (job membership is inherited). :meth:`terminate` stops them
+    all at once, wherever they are in the tree, whether their parent is still alive or not; closing the job does the
+    same (``KILL_ON_JOB_CLOSE``), also when this interpreter dies. Built only on Windows; :meth:`create` returns None
+    elsewhere or when a call fails, and the caller falls back to :func:`stop_profile_processes`."""
+
+    CREATE_SUSPENDED = 0x4
+
+    def __init__(self, handle):
+        self.handle = handle
+
+    @classmethod
+    def create(cls) -> "Optional[_KillJob]":
+        if os.name != "nt":
+            return None
+        try:
+            import ctypes
+            from ctypes import wintypes
+
+            class _Basic(ctypes.Structure):
+                _fields_ = [("PerProcessUserTimeLimit", ctypes.c_int64), ("PerJobUserTimeLimit", ctypes.c_int64),
+                            ("LimitFlags", wintypes.DWORD), ("MinimumWorkingSetSize", ctypes.c_size_t),
+                            ("MaximumWorkingSetSize", ctypes.c_size_t), ("ActiveProcessLimit", wintypes.DWORD),
+                            ("Affinity", ctypes.c_size_t), ("PriorityClass", wintypes.DWORD),
+                            ("SchedulingClass", wintypes.DWORD)]
+
+            class _Extended(ctypes.Structure):
+                _fields_ = [("Basic", _Basic), ("IoInfo", ctypes.c_uint64 * 6),
+                            ("ProcessMemoryLimit", ctypes.c_size_t), ("JobMemoryLimit", ctypes.c_size_t),
+                            ("PeakProcessMemoryUsed", ctypes.c_size_t), ("PeakJobMemoryUsed", ctypes.c_size_t)]
+
+            k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            k32.CreateJobObjectW.restype = wintypes.HANDLE
+            job = k32.CreateJobObjectW(None, None)
+            if not job:
+                return None
+            info = _Extended()
+            info.Basic.LimitFlags = 0x2000          # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+            if not k32.SetInformationJobObject(wintypes.HANDLE(job), 9, ctypes.byref(info), ctypes.sizeof(info)):
+                k32.CloseHandle(wintypes.HANDLE(job))
+                return None
+            return cls(job)
+        except Exception:  # no job: the profile scan still stops the browser
+            logger.debug("could not create a job object", exc_info=True)
+            return None
+
+    def adopt_and_resume(self, proc) -> bool:
+        """Put the suspended ``proc`` into the job and let it run. True when it is in the job; it runs either way."""
+        import ctypes
+        from ctypes import wintypes
+
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        handle = wintypes.HANDLE(int(proc._handle))
+        adopted = bool(k32.AssignProcessToJobObject(wintypes.HANDLE(self.handle), handle))
+        if ctypes.WinDLL("ntdll").NtResumeProcess(handle) != 0:
+            raise OSError("could not resume the Edge launcher")
+        return adopted
+
+    def terminate(self) -> None:
+        import ctypes
+        from ctypes import wintypes
+
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        k32.TerminateJobObject(wintypes.HANDLE(self.handle), 1)
+        k32.CloseHandle(wintypes.HANDLE(self.handle))
+        self.handle = None
+
+
 def edge_screenshot(edge, html_path, png, *, width: int, height: int, tries: int = 3,
                     wait_s: float = SCREENSHOT_WAIT_S, stable_s: float = SCREENSHOT_STABLE_S,
                     cleanup_s: float = CLEANUP_WAIT_S, timeout_s: float = 120.0) -> bool:
@@ -295,33 +467,52 @@ def edge_screenshot(edge, html_path, png, *, width: int, height: int, tries: int
     which writes the PNG about 1-2 s later (NT-417). So the PNG is waited for (:func:`wait_for_file`, bounded by
     ``wait_s``), and the fresh ``--user-data-dir`` profile is deleted only after the launcher has exited and the
     browser has released it (:func:`remove_when_free`). A running Edge would take over a call without its own profile
-    and write nothing. ``edge`` is the executable, or a command list (tests pass a stub browser). The caller owns
+    and write nothing. The browser outlives the launcher, so when the call returns or raises (the picture written,
+    none in time, an interrupt) every process whose command line carries this call's profile folder is stopped first
+    (NT-462). On Windows every process the launcher starts runs in a job object of this call (:class:`_KillJob`),
+    which is terminated; elsewhere, or when a job cannot be made, or when the profile folder is still held after
+    that, the processes whose command line carries the profile folder are stopped (:func:`stop_profile_processes`).
+    Other Edge processes, and other calls' browsers, are never touched. ``edge`` is the executable, or a command list (tests pass a stub browser). The caller owns
     ``html_path`` and deletes it after this returns (with :func:`remove_when_free`)."""
     png = Path(png)
     cmd0 = [edge] if isinstance(edge, (str, Path)) else list(edge)
     for _ in range(tries):
         png.unlink(missing_ok=True)
         profile = Path(tempfile.mkdtemp(prefix="edge_profile_", dir=png.parent))
-        proc = None
+        proc, job = None, _KillJob.create()
         try:
             proc = subprocess.Popen(cmd0 + ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
                                             "--no-default-browser-check", "--disable-extensions",
                                             f"--user-data-dir={profile}", f"--window-size={width},{height}",
                                             "--virtual-time-budget=8000", f"--screenshot={png}",
                                             Path(html_path).resolve().as_uri()],
-                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                    creationflags=_KillJob.CREATE_SUSPENDED if job is not None else 0)
+            if job is not None and not job.adopt_and_resume(proc):
+                logger.debug("the Edge launcher is not in the job; its browser is stopped by its profile")
+                job.terminate()
+                job = None
             ok = wait_for_file(png, wait_s=wait_s, stable_s=stable_s)
         except OSError as exc:
             logger.warning("headless Edge did not start (%s): %r", edge, exc)
             ok = False
         finally:
-            if proc is not None:
-                try:
-                    proc.wait(timeout=timeout_s if ok else min(timeout_s, 5.0))
-                except subprocess.TimeoutExpired:
-                    proc.kill()
-                    proc.wait()
-            remove_when_free(profile, wait_s=cleanup_s)
+            try:
+                if job is not None:
+                    job.terminate()                 # the launcher, the browser and all of theirs, at once
+                if proc is not None and proc.poll() is None:
+                    proc.kill()                     # the launcher is ours; it should have exited long ago
+                    try:
+                        proc.wait(timeout=timeout_s)
+                    except subprocess.TimeoutExpired:
+                        logger.warning("the Edge launcher (pid %s) did not end after kill", proc.pid)
+            finally:
+                if job is None:
+                    stop_profile_processes(profile, wait_s=cleanup_s)
+                # a browser holds its profile folder while it runs: a folder that will not go means one is left
+                if not remove_when_free(profile, wait_s=min(cleanup_s, 3.0) if job is not None else cleanup_s):
+                    stop_profile_processes(profile, wait_s=cleanup_s)
+                    remove_when_free(profile, wait_s=cleanup_s)
         if ok:
             return True
     return False
