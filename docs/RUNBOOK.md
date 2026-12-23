@@ -1377,7 +1377,10 @@ listed before it still applies first: `RHO_MAX` is declared inactive while `LAMB
 **A weight too small to show** (NT-386). An effect counts only above a relative 1e-3 of an observable, so a weight that
 is small beside the others moves none at x1.5: on the reference config `LAMBDA_VAR` or `LAMBDA_NLL_OUTER` alone at 1e-6
 moved the total by about 4e-7 of it and no gradient norm by the tolerance, a false `no_effect`
-(`runs/impl_logs/nt-338/tiny_weights.log`). Before a continuous knob (`preflight.continuous_knobs()`) is called
+(`runs/impl_logs/nt-338/tiny_weights.log`; 4.37e-7 and 3.6e-5 in `runs/impl_logs/nt-380/explore_reference.log`, which
+also shows where each loss weight stops showing at the loss stage and shows only in the gradients). The two weigh one
+term, the variance NLL (its inner and outer weight), so with either at 1e-6 the other, at its default of 1, moves that
+term as little and needs a further move too. Before a continuous knob (`preflight.continuous_knobs()`) is called
 `no_effect`, the census moves it further: to its moved value times 1e3, 1e6 and 1e9 in turn (`preflight.ESCALATION_FACTORS`;
 a value the field's bounds refuse ends the list), through the same stages. The row then holds `escalated_to`, the value
 at which it showed, or `escalated`, every value tried (also in the finding's detail). The tolerance is unchanged: a knob
@@ -1468,7 +1471,8 @@ codes 3221225477 (0xC0000005) or 3221225725 (0xC00000FD), `ResourceExhaustedErro
   cannot: a lock file dated in the future, or a waiter that loses the free lock to one new holder after another. If
   the holder's census failed, it cached nothing and the waiter computes its own.
 - **An error and the shared census, by order** (NT-402). A knob that raises an ordinary exception in one configuration's
-  census gives a `census_error` that blocks it, and such a census is never cached. If another configuration with the
+  census gives a `census_error` that blocks it, and such a census is never served from the cache (`preflight.servable`:
+  each run computes it again). If another configuration with the
   same zero states then computes a clean census, that clean result is shared, and the first configuration, run again,
   is served it and passes; computed in the other order, it is blocked again. This is the sharing rule's known limit
   above (a clean result computed on other values hides a finding of the configuration's own), not a new one: the

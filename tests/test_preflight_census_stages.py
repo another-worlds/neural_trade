@@ -191,11 +191,12 @@ def test_a_clip_the_training_step_stops_applying_fails_the_census(census_cfg, mo
 def test_a_reference_scale_weight_that_shows_only_in_the_gradients_is_observed_there():
     """The gradient stage's second test on the reference network (re-QA of NT-338: its mutations MB and MD of that stage
     were caught only by the block B corner test in ``test_preflight.py``). With every other weight at its default, the
-    direction weight at 1e-3 (a constructor argument of the training model) and the CRPS weight at 1e-4 (read by the
-    loss) move the total by about 1e-4 of it or less at x1.5, below the loss stage's tolerance, and the gradients of the
-    variables their terms reach by a third: each is an effect at the gradient stage, at its ordinary move. A gradient
-    stage that lost the variant's weights or computed the base's would show neither there; the further moves (NT-386)
-    would then find them at the loss stage, which this test refuses."""
+    direction weight at 1e-3 (a constructor argument of the training model) moves the total by 1.0e-4 of it at x1.5, a
+    tenth of the loss stage's tolerance, and a variable's gradient by a third
+    (``runs/impl_logs/nt-380/explore_reference.log``); the CRPS weight at 1e-4 (read by the loss) shows only in the
+    gradients too (``runs/impl_logs/nt-338/tiny_weights.log``). Each must be an effect at the gradient stage, at its
+    ordinary move. A gradient stage that lost the variant's weights or computed the base's would show neither there;
+    the further moves (NT-386) would then find them at the loss stage, which this test refuses."""
     weights = {"LAMBDA_DIR": 1e-3, "LAMBDA_CRPS": 1e-4}
     res = pf.census(Config().copy(**weights), fields=list(weights))
     assert res["findings"] == [], res["findings"]
@@ -221,15 +222,20 @@ def test_the_further_moves_are_larger_magnitudes_of_a_continuous_knob_the_config
 @pytest.mark.parametrize("name", ["LAMBDA_VAR", "LAMBDA_NLL_OUTER"])
 def test_a_weight_at_1e_6_shows_its_effect_when_moved_further(name):
     """NT-386's case: on the reference config LAMBDA_VAR or LAMBDA_NLL_OUTER alone at 1e-6 moves no observable above
-    the tolerance at x1.5 (before NT-386: a false ``no_effect``, ``runs/impl_logs/nt-338/tiny_weights.log``). Moved
-    further it shows, and the census has no finding; the other weight, at its default, shows at the ordinary move."""
-    other = {"LAMBDA_VAR": "LAMBDA_NLL_OUTER", "LAMBDA_NLL_OUTER": "LAMBDA_VAR"}[name]
-    res = pf.census(Config().copy(**{name: 1e-6}), fields=[name, other])
+    the tolerance at x1.5: the total by about 4e-7 of it (``runs/impl_logs/nt-380/explore_reference.log``; before
+    NT-386 a false ``no_effect``, ``runs/impl_logs/nt-338/tiny_weights.log``). The two weigh the same term, the
+    variance NLL (its inner and its outer weight), so the other one, at its default of 1, moves that term as little.
+    Moved further, each shows at its first further move (the loss stage, or the gradients if the total missed it), and
+    the census has no finding."""
+    cfg = Config().copy(**{name: 1e-6})
+    res = pf.census(cfg, fields=["LAMBDA_VAR", "LAMBDA_NLL_OUTER"])
     assert res["findings"] == [], res["findings"]
-    row = _row(res, name)
-    assert row["status"] == "effect" and row["moved_to"] == pytest.approx(1.5e-6), row
-    assert row["escalated_to"] == pytest.approx(pf._escalated_moves(Config.field_specs()[name], Config(), 1.5e-6)[0])
-    assert _row(res, other)["status"] == "effect" and "escalated_to" not in _row(res, other)
+    specs = Config.field_specs()
+    for knob in ("LAMBDA_VAR", "LAMBDA_NLL_OUTER"):
+        row = _row(res, knob)
+        moved = 1.5 * getattr(cfg, knob)
+        assert row["status"] == "effect" and row["moved_to"] == pytest.approx(moved), row
+        assert row["escalated_to"] == pytest.approx(pf._escalated_moves(specs[knob], cfg, row["moved_to"])[0]), row
 
 
 @pytest.mark.parametrize("name", ["TANH_SCALE", "WEIGHT_DECAY"])
