@@ -179,6 +179,51 @@ def test_liberal_has_no_low_tier_knob():
         build_strategy("liberal", {"low_quality_threshold_increase": 0.1})
 
 
+def test_the_removed_low_tier_knob_is_named_as_removed_not_matched_to_the_opposite_knob():
+    with pytest.raises(InvalidConfigurationError) as err:
+        build_strategy("liberal", {"low_quality_threshold_increase": 0.1})
+    msg = str(err.value)
+    assert "removed" in msg and "NT-016" in msg
+    assert "high_quality_threshold_reduction" not in msg       # it lowers the threshold; the removed knob raised it
+    # a typo still gets its suggestion
+    with pytest.raises(InvalidConfigurationError, match="did you mean 'min_confidence'"):
+        build_strategy("liberal", {"min_confidense": 0.1})
+
+
+# NT-129: liberal's three minimum gates at the default parameters. At bar T every other condition passes with
+# room to spare (aligned, consensus up, weighted direction 0.9 above the 0.35 line), so only the gate under test
+# decides; the other two quality numbers sit at 0.5.
+T = 50
+GATES = [("strength", "min_signal_strength", 0.10), ("avg_confidence", "min_confidence", 0.10),
+         ("agreement", "min_agreement", 0.40)]
+
+
+def _liberal_bar(field, value):
+    s, _ = _signals(12)
+    s.direction_aligned[T], s.consensus[T], s.weighted_direction[T] = True, 1, 0.9
+    s.strength[T] = s.avg_confidence[T] = s.agreement[T] = 0.5
+    getattr(s, field)[T] = value
+    return LiberalStrategy().decide(s, T)
+
+
+@pytest.mark.parametrize("field, knob, default", GATES)
+def test_liberal_refuses_just_below_each_minimum_gate_and_trades_at_and_above_it(field, knob, default):
+    assert getattr(LiberalStrategy(), knob) == default                 # the defaults the pins are for
+    assert _liberal_bar(field, default - 1e-6) is None                 # just below: refused
+    for ok in (default, default + 1e-6):                               # at the line (>=) and just above: trades
+        order = _liberal_bar(field, ok)
+        assert order is not None and order.side == "LONG" and order.info["tier"] == "standard"
+
+
+def test_liberal_with_every_gate_at_its_line_still_trades_and_one_below_refuses():
+    s, _ = _signals(12)
+    s.direction_aligned[T], s.consensus[T], s.weighted_direction[T] = True, 1, 0.9
+    s.strength[T], s.avg_confidence[T], s.agreement[T] = 0.10, 0.10, 0.40
+    assert LiberalStrategy().decide(s, T) is not None
+    s.agreement[T] = 0.40 - 1e-6
+    assert LiberalStrategy().decide(s, T) is None
+
+
 # ------------------------------------------------------------------ (3) per-trade summary figures
 def test_summary_has_the_nine_per_trade_keys_equal_to_the_old_trade_stats():
     s, bars = _signals(10, n=900)
