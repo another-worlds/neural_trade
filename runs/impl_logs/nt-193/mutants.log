@@ -1,0 +1,57 @@
+HEAD b517746f2496f4436dea03798efb2473a055c939
+unmutated: 41 passed, 3 warnings in 12.11s
+
+MUTANT temperature fit ignores the deadband mask (calibration/pipeline.py): KILLED; 1 failed, 21 passed, 3 warnings in 2.99s
+    failed: tests/test_calibration.py::test_temperature_fit_uses_only_the_moves_outside_the_deadband
+
+MUTANT beta clip at 0.5 (calibration/pipeline.py): KILLED; 2 failed, 20 passed, 3 warnings in 3.62s
+    failed: tests/test_calibration.py::test_delta_shrinkage_beta_is_the_least_squares_scale_clipped_to_0_1[0.8]
+    failed: tests/test_calibration.py::test_delta_shrinkage_beta_is_the_least_squares_scale_clipped_to_0_1[1.7]
+
+MUTANT conformal (N + 1) correction dropped (calibration/conformal.py): KILLED; 5 failed, 17 passed, 3 warnings in 4.70s
+    failed: tests/test_calibration.py::test_conformal_quantile_is_the_n_plus_1_corrected_rank[10-0.1-10]
+    failed: tests/test_calibration.py::test_conformal_quantile_is_the_n_plus_1_corrected_rank[20-0.1-19]
+    failed: tests/test_calibration.py::test_conformal_quantile_is_the_n_plus_1_corrected_rank[40-0.2-33]
+    failed: tests/test_calibration.py::test_conformal_scale_floor_is_one_percent_of_the_calibration_median
+    failed: tests/test_calibration.py::test_conformal_small_n_clamps_to_the_largest_score
+
+MUTANT conformal rank shifted by one (calibration/conformal.py): KILLED; 4 failed, 18 passed, 3 warnings in 3.31s
+    failed: tests/test_calibration.py::test_conformal_quantile_is_the_n_plus_1_corrected_rank[20-0.1-19]
+    failed: tests/test_calibration.py::test_conformal_quantile_is_the_n_plus_1_corrected_rank[40-0.2-33]
+    failed: tests/test_calibration.py::test_conformal_quantile_is_the_n_plus_1_corrected_rank[99-0.1-90]
+    failed: tests/test_calibration.py::test_conformal_scale_floor_is_one_percent_of_the_calibration_median
+
+MUTANT conformal scale floor 0.1% instead of 1% of the median (calibration/conformal.py): KILLED; 1 failed, 21 passed, 3 warnings in 5.26s
+    failed: tests/test_calibration.py::test_conformal_scale_floor_is_one_percent_of_the_calibration_median
+
+MUTANT realized-vol scale of h2 x1.3 (calibration/conformal.py): KILLED; 2 failed, 20 passed, 3 warnings in 6.05s
+    failed: tests/test_calibration.py::test_interval_scale_modes_and_errors
+    failed: tests/test_calibration.py::test_realized_vol_scale_is_the_window_step_sd_times_the_root_of_the_horizon
+
+MUTANT realized-vol scale k instead of sqrt(k) (calibration/conformal.py): KILLED; 2 failed, 20 passed, 3 warnings in 2.83s
+    failed: tests/test_calibration.py::test_interval_scale_modes_and_errors
+    failed: tests/test_calibration.py::test_realized_vol_scale_is_the_window_step_sd_times_the_root_of_the_horizon
+
+MUTANT extended-trend sign flipped (data/windowing.py): KILLED; 1 failed, 3 warnings in 3.19s
+    failed: tests/test_data_processor.py::test_extended_trend_features_are_the_past_dollar_delta_to_the_decision_bar
+
+MUTANT extended-trend lag off by one bar (data/windowing.py): KILLED; 1 failed, 3 warnings in 3.04s
+    failed: tests/test_data_processor.py::test_extended_trend_features_are_the_past_dollar_delta_to_the_decision_bar
+
+MUTANT purge gap back to LOOKBACK + max(H) (the reach ignored) (data/splits.py): KILLED; 9 failed, 9 passed, 3 warnings in 14.02s
+    failed: tests/test_purge_reach.py::test_a_lag_beyond_the_window_never_reads_a_label_bar_of_an_earlier_block[timed]
+    failed: tests/test_purge_reach.py::test_a_lag_beyond_the_window_never_reads_a_label_bar_of_an_earlier_block[tscv]
+    failed: tests/test_purge_reach.py::test_every_committed_scenario_keeps_its_hashes_and_its_blocks
+    failed: tests/test_purge_reach.py::test_no_label_bar_of_an_earlier_block_is_an_input_bar_of_a_later_one_at_window_step_2_and_3[timed-2-periods1]
+    failed: tests/test_purge_reach.py::test_no_label_bar_of_an_earlier_block_is_an_input_bar_of_a_later_one_at_window_step_2_and_3[timed-3-periods1]
+    failed: tests/test_purge_reach.py::test_no_label_bar_of_an_earlier_block_is_an_input_bar_of_a_later_one_at_window_step_2_and_3[tscv-2-periods1]
+    failed: tests/test_purge_reach.py::test_no_label_bar_of_an_earlier_block_is_an_input_bar_of_a_later_one_at_window_step_2_and_3[tscv-3-periods1]
+    failed: tests/test_purge_reach.py::test_the_input_reach_is_the_window_or_the_longest_lag_plus_one
+    failed: tests/test_purge_reach.py::test_the_property_check_finds_the_leak_the_old_gap_left
+
+MUTANT plan guard removed (check_purge does nothing) (data/splits.py): KILLED; 2 failed, 16 passed, 3 warnings in 9.78s
+    failed: tests/test_purge_reach.py::test_a_plan_whose_blocks_are_closer_than_the_reach_is_refused
+    failed: tests/test_purge_reach.py::test_check_purge_names_the_fold_and_the_blocks
+
+source restored: yes
+11 of 11 mutants killed
