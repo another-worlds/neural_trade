@@ -778,6 +778,36 @@ class Config:
                                       "floor Bollinger's sqrt(var + 1e-8) has always put under its band width; 1-3 "
                                       "price ticks on the bundled file's folds) is the value NT-369 measured. Adopting "
                                       "it as the default needs a paired A/B (D-025)", unit="scaled", ge=0.0, le=0.01)
+    # NT-392, NT-394, NT-136: the indicator channels' numerics, three switches beside the ratio floor (default off)
+    INDICATOR_WARMUP: str = _f("off", "indicators", "the warm-up of the indicator states that start every window from "
+                               "an artificial 0 (RSI's gains and losses, ADX/DMI's directional moves, true range and DX "
+                               "average, CCI's mean deviation, Bollinger's variance) or from bar 0 alone (ATR's true "
+                               "range; NT-392). 'off' (default) is today's graph; 'fill' fills each such state's "
+                               "missing pre-window mass (1 - alpha)^t with the window's own level, so CCI after one "
+                               "move reads +-66.7 instead of +-1/(0.015 alpha) (+-1366 at period 40), %B 0.5 +- 0.25 "
+                               "instead of 0.5 +- 1/(4 sqrt(alpha)), RSI and DX shrink toward their neutral values by "
+                               "1 - (1 - alpha)^t, and ATR weighs bar 0's range as one bar. Keltner's ATR, MFI and OBV "
+                               "were measured and are left alone (no reach fell). The measured reach per channel is "
+                               "in runs/impl_logs/nt-392/. Adopting it needs a paired A/B (D-025)", unit="name",
+                               choices=("off", "fill"), ignore_case=True)
+    INDICATOR_VOLUME_FLOOR: float = _f(0.0, "indicators", "floor F_v under the volume EWMA that MFI and VWAP divide "
+                                       "by, in the model input's volume units (the training block's mean one-bar "
+                                       "volume; NT-394). 0 (default) is off: today's graph, where only an absolute "
+                                       "1e-8 guards a window whose first bars have no volume, so 1e-6 of volume noise "
+                                       "swings MFI across its range and a signed perturbation makes VWAP unbounded. "
+                                       "F_v > 0 changes a value only where the volume EWMA is below F_v, continuously, "
+                                       "toward MFI 50 and the bar's typical price; volume noise bounded by eps0 then "
+                                       "moves MFI by at most 200 eps0 / F_v points. 1e-3 never binds on the bundled "
+                                       "file (its smallest one-bar volume is 4.8e-3 of the mean). Its own switch, not "
+                                       "INDICATOR_RATIO_FLOOR's: volume units, not price. Adopting it needs a paired "
+                                       "A/B (D-025)", unit="fraction", ge=0.0, le=0.1)
+    INDICATOR_NORMALIZE: bool = _f(False, "indicators", "map every indicator channel to about unit scale by its "
+                                   "declared range or scale alone, (x - center) / scale, nothing fitted on data "
+                                   "(indicators.ChannelSpec, NT-136): the 0-100 oscillators to [-1, 1], CCI / 100, %B "
+                                   "to 2 %B - 1, the OBV oscillator / 2; the price channels keep the input price unit. "
+                                   "Off (default) is today's graph. TRUNK_INPUT_NORM standardize absorbs the map in "
+                                   "the trunk; it shows without it, and in the channel attention before it. Adopting "
+                                   "it needs a paired A/B (D-025)", unit="flag")
     META_ADJUST_BIAS: bool = _f(True, "indicators", "bias term of the meta_adjust Dense layer that produces the "
                                 "per-window shift (alpha = sigmoid(logit + 0.5*tanh(Wz + c))); the base logit and "
                                 "this bias are one unidentifiable direction trained by two different optimizers "

@@ -1,0 +1,2874 @@
+{
+ "n_windows": 256,
+ "train_windows": 30213,
+ "seed": 136,
+ "gru_units": 64,
+ "gru_seeds": [
+  0,
+  1,
+  2
+ ],
+ "std_floor": 0.001,
+ "rows": {
+  "off": {
+   "config": {},
+   "finite": true,
+   "n_channels": 82,
+   "rms_max": 281.12007228113487,
+   "rms_median": 1.5998614582036064,
+   "channels_rms_above_5": 28,
+   "top5_rms": [
+    [
+     "cci[2].cci",
+     281.12
+    ],
+    [
+     "cci[1].cci",
+     156.175
+    ],
+    [
+     "cci[0].cci",
+     100.308
+    ],
+    [
+     "willr[0].willr",
+     60.821
+    ],
+    [
+     "willr[2].willr",
+     60.417
+    ]
+   ],
+   "rms": {
+    "ma[0].ma": 1.3311,
+    "ma[1].ma": 1.3657,
+    "ma[2].ma": 1.4876,
+    "macd[0].macd_line": 0.2654,
+    "macd[0].macd_signal": 0.2415,
+    "macd[0].macd_hist": 0.0804,
+    "macd[0].macd_cross": 0.5018,
+    "macd[1].macd_line": 0.5623,
+    "macd[1].macd_signal": 0.5334,
+    "macd[1].macd_hist": 0.1214,
+    "macd[1].macd_cross": 0.6085,
+    "macd[2].macd_line": 0.2179,
+    "macd[2].macd_signal": 0.1902,
+    "macd[2].macd_hist": 0.0845,
+    "macd[2].macd_cross": 0.5157,
+    "rsi[0].rsi": 53.7475,
+    "rsi[1].rsi": 52.7981,
+    "rsi[2].rsi": 52.2557,
+    "bb[0].bb_mean": 1.3657,
+    "bb[0].bb_upper": 1.5235,
+    "bb[0].bb_lower": 1.5469,
+    "bb[0].bb_percent": 0.5571,
+    "bb[1].bb_mean": 1.4304,
+    "bb[1].bb_upper": 1.7082,
+    "bb[1].bb_lower": 1.757,
+    "bb[1].bb_percent": 0.5781,
+    "bb[2].bb_mean": 1.4599,
+    "bb[2].bb_upper": 1.7789,
+    "bb[2].bb_lower": 1.8385,
+    "bb[2].bb_percent": 0.5896,
+    "atr[0].atr": 0.3587,
+    "atr[1].atr": 0.3597,
+    "atr[2].atr": 0.3688,
+    "stoch[0].stoch_k": 58.7451,
+    "stoch[0].stoch_d": 56.9572,
+    "stoch[1].stoch_k": 59.2299,
+    "stoch[1].stoch_d": 56.8177,
+    "stoch[2].stoch_k": 58.3589,
+    "stoch[2].stoch_d": 56.219,
+    "willr[0].willr": 60.8211,
+    "willr[1].willr": 60.3555,
+    "willr[2].willr": 60.4165,
+    "keltner[0].kelt_mid": 1.4304,
+    "keltner[0].kelt_upper": 1.6131,
+    "keltner[0].kelt_lower": 1.5866,
+    "keltner[1].kelt_mid": 1.3657,
+    "keltner[1].kelt_upper": 1.5513,
+    "keltner[1].kelt_lower": 1.5334,
+    "keltner[2].kelt_mid": 1.5378,
+    "keltner[2].kelt_upper": 1.7194,
+    "keltner[2].kelt_lower": 1.6818,
+    "obv[0].obv_osc": 2.6315,
+    "obv[1].obv_osc": 4.1264,
+    "obv[2].obv_osc": 6.2143,
+    "vwap[0].vwap": 1.3555,
+    "vwap[1].vwap": 1.3948,
+    "vwap[2].vwap": 1.4638,
+    "mfi[0].mfi": 51.359,
+    "mfi[1].mfi": 50.3657,
+    "mfi[2].mfi": 49.7046,
+    "adx[0].plus_di": 27.6568,
+    "adx[0].minus_di": 28.082,
+    "adx[0].adx": 50.5313,
+    "adx[1].plus_di": 24.9339,
+    "adx[1].minus_di": 25.3464,
+    "adx[1].adx": 39.7727,
+    "adx[2].plus_di": 21.719,
+    "adx[2].minus_di": 22.1576,
+    "adx[2].adx": 32.081,
+    "cci[0].cci": 100.3081,
+    "cci[1].cci": 156.175,
+    "cci[2].cci": 281.1201,
+    "donchian[0].don_upper": 1.524,
+    "donchian[0].don_lower": 1.5396,
+    "donchian[0].don_mid": 1.3828,
+    "donchian[1].don_upper": 1.6794,
+    "donchian[1].don_lower": 1.713,
+    "donchian[1].don_mid": 1.4416,
+    "donchian[2].don_upper": 1.9443,
+    "donchian[2].don_lower": 2.0472,
+    "donchian[2].don_mid": 1.5673,
+    "close_raw": 1.3079
+   },
+   "affine": {
+    "ma[0].ma": [
+     0.0,
+     1.0
+    ],
+    "ma[1].ma": [
+     0.0,
+     1.0
+    ],
+    "ma[2].ma": [
+     0.0,
+     1.0
+    ],
+    "macd[0].macd_line": [
+     0.0,
+     1.0
+    ],
+    "macd[0].macd_signal": [
+     0.0,
+     1.0
+    ],
+    "macd[0].macd_hist": [
+     0.0,
+     1.0
+    ],
+    "macd[0].macd_cross": [
+     0.0,
+     1.0
+    ],
+    "macd[1].macd_line": [
+     0.0,
+     1.0
+    ],
+    "macd[1].macd_signal": [
+     0.0,
+     1.0
+    ],
+    "macd[1].macd_hist": [
+     0.0,
+     1.0
+    ],
+    "macd[1].macd_cross": [
+     0.0,
+     1.0
+    ],
+    "macd[2].macd_line": [
+     0.0,
+     1.0
+    ],
+    "macd[2].macd_signal": [
+     0.0,
+     1.0
+    ],
+    "macd[2].macd_hist": [
+     0.0,
+     1.0
+    ],
+    "macd[2].macd_cross": [
+     0.0,
+     1.0
+    ],
+    "rsi[0].rsi": [
+     50.0,
+     50.0
+    ],
+    "rsi[1].rsi": [
+     50.0,
+     50.0
+    ],
+    "rsi[2].rsi": [
+     50.0,
+     50.0
+    ],
+    "bb[0].bb_mean": [
+     0.0,
+     1.0
+    ],
+    "bb[0].bb_upper": [
+     0.0,
+     1.0
+    ],
+    "bb[0].bb_lower": [
+     0.0,
+     1.0
+    ],
+    "bb[0].bb_percent": [
+     0.5,
+     0.5
+    ],
+    "bb[1].bb_mean": [
+     0.0,
+     1.0
+    ],
+    "bb[1].bb_upper": [
+     0.0,
+     1.0
+    ],
+    "bb[1].bb_lower": [
+     0.0,
+     1.0
+    ],
+    "bb[1].bb_percent": [
+     0.5,
+     0.5
+    ],
+    "bb[2].bb_mean": [
+     0.0,
+     1.0
+    ],
+    "bb[2].bb_upper": [
+     0.0,
+     1.0
+    ],
+    "bb[2].bb_lower": [
+     0.0,
+     1.0
+    ],
+    "bb[2].bb_percent": [
+     0.5,
+     0.5
+    ],
+    "atr[0].atr": [
+     0.0,
+     1.0
+    ],
+    "atr[1].atr": [
+     0.0,
+     1.0
+    ],
+    "atr[2].atr": [
+     0.0,
+     1.0
+    ],
+    "stoch[0].stoch_k": [
+     50.0,
+     50.0
+    ],
+    "stoch[0].stoch_d": [
+     50.0,
+     50.0
+    ],
+    "stoch[1].stoch_k": [
+     50.0,
+     50.0
+    ],
+    "stoch[1].stoch_d": [
+     50.0,
+     50.0
+    ],
+    "stoch[2].stoch_k": [
+     50.0,
+     50.0
+    ],
+    "stoch[2].stoch_d": [
+     50.0,
+     50.0
+    ],
+    "willr[0].willr": [
+     -50.0,
+     50.0
+    ],
+    "willr[1].willr": [
+     -50.0,
+     50.0
+    ],
+    "willr[2].willr": [
+     -50.0,
+     50.0
+    ],
+    "keltner[0].kelt_mid": [
+     0.0,
+     1.0
+    ],
+    "keltner[0].kelt_upper": [
+     0.0,
+     1.0
+    ],
+    "keltner[0].kelt_lower": [
+     0.0,
+     1.0
+    ],
+    "keltner[1].kelt_mid": [
+     0.0,
+     1.0
+    ],
+    "keltner[1].kelt_upper": [
+     0.0,
+     1.0
+    ],
+    "keltner[1].kelt_lower": [
+     0.0,
+     1.0
+    ],
+    "keltner[2].kelt_mid": [
+     0.0,
+     1.0
+    ],
+    "keltner[2].kelt_upper": [
+     0.0,
+     1.0
+    ],
+    "keltner[2].kelt_lower": [
+     0.0,
+     1.0
+    ],
+    "obv[0].obv_osc": [
+     0.0,
+     2.0
+    ],
+    "obv[1].obv_osc": [
+     0.0,
+     2.0
+    ],
+    "obv[2].obv_osc": [
+     0.0,
+     2.0
+    ],
+    "vwap[0].vwap": [
+     0.0,
+     1.0
+    ],
+    "vwap[1].vwap": [
+     0.0,
+     1.0
+    ],
+    "vwap[2].vwap": [
+     0.0,
+     1.0
+    ],
+    "mfi[0].mfi": [
+     50.0,
+     50.0
+    ],
+    "mfi[1].mfi": [
+     50.0,
+     50.0
+    ],
+    "mfi[2].mfi": [
+     50.0,
+     50.0
+    ],
+    "adx[0].plus_di": [
+     50.0,
+     50.0
+    ],
+    "adx[0].minus_di": [
+     50.0,
+     50.0
+    ],
+    "adx[0].adx": [
+     50.0,
+     50.0
+    ],
+    "adx[1].plus_di": [
+     50.0,
+     50.0
+    ],
+    "adx[1].minus_di": [
+     50.0,
+     50.0
+    ],
+    "adx[1].adx": [
+     50.0,
+     50.0
+    ],
+    "adx[2].plus_di": [
+     50.0,
+     50.0
+    ],
+    "adx[2].minus_di": [
+     50.0,
+     50.0
+    ],
+    "adx[2].adx": [
+     50.0,
+     50.0
+    ],
+    "cci[0].cci": [
+     0.0,
+     100.0
+    ],
+    "cci[1].cci": [
+     0.0,
+     100.0
+    ],
+    "cci[2].cci": [
+     0.0,
+     100.0
+    ],
+    "donchian[0].don_upper": [
+     0.0,
+     1.0
+    ],
+    "donchian[0].don_lower": [
+     0.0,
+     1.0
+    ],
+    "donchian[0].don_mid": [
+     0.0,
+     1.0
+    ],
+    "donchian[1].don_upper": [
+     0.0,
+     1.0
+    ],
+    "donchian[1].don_lower": [
+     0.0,
+     1.0
+    ],
+    "donchian[1].don_mid": [
+     0.0,
+     1.0
+    ],
+    "donchian[2].don_upper": [
+     0.0,
+     1.0
+    ],
+    "donchian[2].don_lower": [
+     0.0,
+     1.0
+    ],
+    "donchian[2].don_mid": [
+     0.0,
+     1.0
+    ],
+    "close_raw": [
+     0.0,
+     1.0
+    ]
+   },
+   "gru": {
+    "none": {
+     "z_beyond_4": [
+      0.8640879313151042,
+      0.8694814046223959,
+      0.8724863688151042
+     ],
+     "r_beyond_4": [
+      0.8778722127278645,
+      0.8714141845703125,
+      0.8676422119140625
+     ],
+     "z_max_abs": 350.0486440516999,
+     "r_max_abs": 364.35902649519164
+    },
+    "standardize": {
+     "z_beyond_4": [
+      0.0027186075846354165,
+      0.0022450764973958332,
+      0.0020670572916666667
+     ],
+     "r_beyond_4": [
+      0.0024775187174479168,
+      0.0018559773763020834,
+      0.0033177693684895834
+     ],
+     "z_max_abs": 14.30351801467139,
+     "r_max_abs": 16.458130071105554
+    }
+   }
+  },
+  "normalize": {
+   "config": {
+    "INDICATOR_NORMALIZE": true
+   },
+   "finite": true,
+   "n_channels": 82,
+   "rms_max": 3.1071742308947092,
+   "rms_median": 0.669273517178758,
+   "channels_rms_above_5": 0,
+   "top5_rms": [
+    [
+     "obv[2].obv_osc",
+     3.107
+    ],
+    [
+     "cci[2].cci",
+     2.811
+    ],
+    [
+     "obv[1].obv_osc",
+     2.063
+    ],
+    [
+     "donchian[2].don_lower",
+     2.047
+    ],
+    [
+     "donchian[2].don_upper",
+     1.944
+    ]
+   ],
+   "rms": {
+    "ma[0].ma": 1.3311,
+    "ma[1].ma": 1.3657,
+    "ma[2].ma": 1.4876,
+    "macd[0].macd_line": 0.2654,
+    "macd[0].macd_signal": 0.2415,
+    "macd[0].macd_hist": 0.0804,
+    "macd[0].macd_cross": 0.5018,
+    "macd[1].macd_line": 0.5623,
+    "macd[1].macd_signal": 0.5334,
+    "macd[1].macd_hist": 0.1214,
+    "macd[1].macd_cross": 0.6085,
+    "macd[2].macd_line": 0.2179,
+    "macd[2].macd_signal": 0.1902,
+    "macd[2].macd_hist": 0.0845,
+    "macd[2].macd_cross": 0.5157,
+    "rsi[0].rsi": 0.4612,
+    "rsi[1].rsi": 0.4165,
+    "rsi[2].rsi": 0.3903,
+    "bb[0].bb_mean": 1.3657,
+    "bb[0].bb_upper": 1.5235,
+    "bb[0].bb_lower": 1.5469,
+    "bb[0].bb_percent": 0.5219,
+    "bb[1].bb_mean": 1.4304,
+    "bb[1].bb_upper": 1.7082,
+    "bb[1].bb_lower": 1.757,
+    "bb[1].bb_percent": 0.6219,
+    "bb[2].bb_mean": 1.4599,
+    "bb[2].bb_upper": 1.7789,
+    "bb[2].bb_lower": 1.8385,
+    "bb[2].bb_percent": 0.67,
+    "atr[0].atr": 0.3587,
+    "atr[1].atr": 0.3597,
+    "atr[2].atr": 0.3688,
+    "stoch[0].stoch_k": 0.6471,
+    "stoch[0].stoch_d": 0.5783,
+    "stoch[1].stoch_k": 0.6597,
+    "stoch[1].stoch_d": 0.5673,
+    "stoch[2].stoch_k": 0.6395,
+    "stoch[2].stoch_d": 0.5542,
+    "willr[0].willr": 0.6686,
+    "willr[1].willr": 0.6471,
+    "willr[2].willr": 0.6368,
+    "keltner[0].kelt_mid": 1.4304,
+    "keltner[0].kelt_upper": 1.6131,
+    "keltner[0].kelt_lower": 1.5866,
+    "keltner[1].kelt_mid": 1.3657,
+    "keltner[1].kelt_upper": 1.5513,
+    "keltner[1].kelt_lower": 1.5334,
+    "keltner[2].kelt_mid": 1.5378,
+    "keltner[2].kelt_upper": 1.7194,
+    "keltner[2].kelt_lower": 1.6818,
+    "obv[0].obv_osc": 1.3157,
+    "obv[1].obv_osc": 2.0632,
+    "obv[2].obv_osc": 3.1072,
+    "vwap[0].vwap": 1.3555,
+    "vwap[1].vwap": 1.3948,
+    "vwap[2].vwap": 1.4638,
+    "mfi[0].mfi": 0.3148,
+    "mfi[1].mfi": 0.2554,
+    "mfi[2].mfi": 0.206,
+    "adx[0].plus_di": 0.6436,
+    "adx[0].minus_di": 0.6338,
+    "adx[0].adx": 0.3643,
+    "adx[1].plus_di": 0.6333,
+    "adx[1].minus_di": 0.6216,
+    "adx[1].adx": 0.4008,
+    "adx[2].plus_di": 0.6636,
+    "adx[2].minus_di": 0.6513,
+    "adx[2].adx": 0.4851,
+    "cci[0].cci": 1.0031,
+    "cci[1].cci": 1.5618,
+    "cci[2].cci": 2.8112,
+    "donchian[0].don_upper": 1.524,
+    "donchian[0].don_lower": 1.5396,
+    "donchian[0].don_mid": 1.3828,
+    "donchian[1].don_upper": 1.6794,
+    "donchian[1].don_lower": 1.713,
+    "donchian[1].don_mid": 1.4416,
+    "donchian[2].don_upper": 1.9443,
+    "donchian[2].don_lower": 2.0472,
+    "donchian[2].don_mid": 1.5673,
+    "close_raw": 1.3079
+   },
+   "affine": {
+    "ma[0].ma": [
+     0.0,
+     1.0
+    ],
+    "ma[1].ma": [
+     0.0,
+     1.0
+    ],
+    "ma[2].ma": [
+     0.0,
+     1.0
+    ],
+    "macd[0].macd_line": [
+     0.0,
+     1.0
+    ],
+    "macd[0].macd_signal": [
+     0.0,
+     1.0
+    ],
+    "macd[0].macd_hist": [
+     0.0,
+     1.0
+    ],
+    "macd[0].macd_cross": [
+     0.0,
+     1.0
+    ],
+    "macd[1].macd_line": [
+     0.0,
+     1.0
+    ],
+    "macd[1].macd_signal": [
+     0.0,
+     1.0
+    ],
+    "macd[1].macd_hist": [
+     0.0,
+     1.0
+    ],
+    "macd[1].macd_cross": [
+     0.0,
+     1.0
+    ],
+    "macd[2].macd_line": [
+     0.0,
+     1.0
+    ],
+    "macd[2].macd_signal": [
+     0.0,
+     1.0
+    ],
+    "macd[2].macd_hist": [
+     0.0,
+     1.0
+    ],
+    "macd[2].macd_cross": [
+     0.0,
+     1.0
+    ],
+    "rsi[0].rsi": [
+     50.0,
+     50.0
+    ],
+    "rsi[1].rsi": [
+     50.0,
+     50.0
+    ],
+    "rsi[2].rsi": [
+     50.0,
+     50.0
+    ],
+    "bb[0].bb_mean": [
+     0.0,
+     1.0
+    ],
+    "bb[0].bb_upper": [
+     0.0,
+     1.0
+    ],
+    "bb[0].bb_lower": [
+     0.0,
+     1.0
+    ],
+    "bb[0].bb_percent": [
+     0.5,
+     0.5
+    ],
+    "bb[1].bb_mean": [
+     0.0,
+     1.0
+    ],
+    "bb[1].bb_upper": [
+     0.0,
+     1.0
+    ],
+    "bb[1].bb_lower": [
+     0.0,
+     1.0
+    ],
+    "bb[1].bb_percent": [
+     0.5,
+     0.5
+    ],
+    "bb[2].bb_mean": [
+     0.0,
+     1.0
+    ],
+    "bb[2].bb_upper": [
+     0.0,
+     1.0
+    ],
+    "bb[2].bb_lower": [
+     0.0,
+     1.0
+    ],
+    "bb[2].bb_percent": [
+     0.5,
+     0.5
+    ],
+    "atr[0].atr": [
+     0.0,
+     1.0
+    ],
+    "atr[1].atr": [
+     0.0,
+     1.0
+    ],
+    "atr[2].atr": [
+     0.0,
+     1.0
+    ],
+    "stoch[0].stoch_k": [
+     50.0,
+     50.0
+    ],
+    "stoch[0].stoch_d": [
+     50.0,
+     50.0
+    ],
+    "stoch[1].stoch_k": [
+     50.0,
+     50.0
+    ],
+    "stoch[1].stoch_d": [
+     50.0,
+     50.0
+    ],
+    "stoch[2].stoch_k": [
+     50.0,
+     50.0
+    ],
+    "stoch[2].stoch_d": [
+     50.0,
+     50.0
+    ],
+    "willr[0].willr": [
+     -50.0,
+     50.0
+    ],
+    "willr[1].willr": [
+     -50.0,
+     50.0
+    ],
+    "willr[2].willr": [
+     -50.0,
+     50.0
+    ],
+    "keltner[0].kelt_mid": [
+     0.0,
+     1.0
+    ],
+    "keltner[0].kelt_upper": [
+     0.0,
+     1.0
+    ],
+    "keltner[0].kelt_lower": [
+     0.0,
+     1.0
+    ],
+    "keltner[1].kelt_mid": [
+     0.0,
+     1.0
+    ],
+    "keltner[1].kelt_upper": [
+     0.0,
+     1.0
+    ],
+    "keltner[1].kelt_lower": [
+     0.0,
+     1.0
+    ],
+    "keltner[2].kelt_mid": [
+     0.0,
+     1.0
+    ],
+    "keltner[2].kelt_upper": [
+     0.0,
+     1.0
+    ],
+    "keltner[2].kelt_lower": [
+     0.0,
+     1.0
+    ],
+    "obv[0].obv_osc": [
+     0.0,
+     2.0
+    ],
+    "obv[1].obv_osc": [
+     0.0,
+     2.0
+    ],
+    "obv[2].obv_osc": [
+     0.0,
+     2.0
+    ],
+    "vwap[0].vwap": [
+     0.0,
+     1.0
+    ],
+    "vwap[1].vwap": [
+     0.0,
+     1.0
+    ],
+    "vwap[2].vwap": [
+     0.0,
+     1.0
+    ],
+    "mfi[0].mfi": [
+     50.0,
+     50.0
+    ],
+    "mfi[1].mfi": [
+     50.0,
+     50.0
+    ],
+    "mfi[2].mfi": [
+     50.0,
+     50.0
+    ],
+    "adx[0].plus_di": [
+     50.0,
+     50.0
+    ],
+    "adx[0].minus_di": [
+     50.0,
+     50.0
+    ],
+    "adx[0].adx": [
+     50.0,
+     50.0
+    ],
+    "adx[1].plus_di": [
+     50.0,
+     50.0
+    ],
+    "adx[1].minus_di": [
+     50.0,
+     50.0
+    ],
+    "adx[1].adx": [
+     50.0,
+     50.0
+    ],
+    "adx[2].plus_di": [
+     50.0,
+     50.0
+    ],
+    "adx[2].minus_di": [
+     50.0,
+     50.0
+    ],
+    "adx[2].adx": [
+     50.0,
+     50.0
+    ],
+    "cci[0].cci": [
+     0.0,
+     100.0
+    ],
+    "cci[1].cci": [
+     0.0,
+     100.0
+    ],
+    "cci[2].cci": [
+     0.0,
+     100.0
+    ],
+    "donchian[0].don_upper": [
+     0.0,
+     1.0
+    ],
+    "donchian[0].don_lower": [
+     0.0,
+     1.0
+    ],
+    "donchian[0].don_mid": [
+     0.0,
+     1.0
+    ],
+    "donchian[1].don_upper": [
+     0.0,
+     1.0
+    ],
+    "donchian[1].don_lower": [
+     0.0,
+     1.0
+    ],
+    "donchian[1].don_mid": [
+     0.0,
+     1.0
+    ],
+    "donchian[2].don_upper": [
+     0.0,
+     1.0
+    ],
+    "donchian[2].don_lower": [
+     0.0,
+     1.0
+    ],
+    "donchian[2].don_mid": [
+     0.0,
+     1.0
+    ],
+    "close_raw": [
+     0.0,
+     1.0
+    ]
+   },
+   "gru": {
+    "none": {
+     "z_beyond_4": [
+      0.007626851399739583,
+      0.005904642740885416,
+      0.005400594075520833
+     ],
+     "r_beyond_4": [
+      0.00626373291015625,
+      0.005732218424479167,
+      0.00823516845703125
+     ],
+     "z_max_abs": 20.27995168837598,
+     "r_max_abs": 24.130359742878255
+    },
+    "standardize": {
+     "z_beyond_4": [
+      0.0027186075846354165,
+      0.0022450764973958332,
+      0.0020670572916666667
+     ],
+     "r_beyond_4": [
+      0.0024775187174479168,
+      0.0018559773763020834,
+      0.0033177693684895834
+     ],
+     "z_max_abs": 14.303518008115724,
+     "r_max_abs": 16.458130105383894
+    }
+   }
+  },
+  "warmup_fill": {
+   "config": {
+    "INDICATOR_WARMUP": "fill"
+   },
+   "finite": true,
+   "n_channels": 82,
+   "rms_max": 87.20128568114768,
+   "rms_median": 1.5998614582036064,
+   "channels_rms_above_5": 28,
+   "top5_rms": [
+    [
+     "cci[2].cci",
+     87.201
+    ],
+    [
+     "cci[1].cci",
+     80.557
+    ],
+    [
+     "cci[0].cci",
+     75.317
+    ],
+    [
+     "willr[0].willr",
+     60.821
+    ],
+    [
+     "willr[2].willr",
+     60.417
+    ]
+   ],
+   "rms": {
+    "ma[0].ma": 1.3311,
+    "ma[1].ma": 1.3657,
+    "ma[2].ma": 1.4876,
+    "macd[0].macd_line": 0.2654,
+    "macd[0].macd_signal": 0.2415,
+    "macd[0].macd_hist": 0.0804,
+    "macd[0].macd_cross": 0.5018,
+    "macd[1].macd_line": 0.5623,
+    "macd[1].macd_signal": 0.5334,
+    "macd[1].macd_hist": 0.1214,
+    "macd[1].macd_cross": 0.6085,
+    "macd[2].macd_line": 0.2179,
+    "macd[2].macd_signal": 0.1902,
+    "macd[2].macd_hist": 0.0845,
+    "macd[2].macd_cross": 0.5157,
+    "rsi[0].rsi": 52.6549,
+    "rsi[1].rsi": 51.4306,
+    "rsi[2].rsi": 50.6506,
+    "bb[0].bb_mean": 1.3657,
+    "bb[0].bb_upper": 1.5351,
+    "bb[0].bb_lower": 1.5626,
+    "bb[0].bb_percent": 0.5468,
+    "bb[1].bb_mean": 1.4304,
+    "bb[1].bb_upper": 1.7468,
+    "bb[1].bb_lower": 1.8064,
+    "bb[1].bb_percent": 0.5496,
+    "bb[2].bb_mean": 1.4599,
+    "bb[2].bb_upper": 1.8352,
+    "bb[2].bb_lower": 1.9086,
+    "bb[2].bb_percent": 0.5509,
+    "atr[0].atr": 0.3582,
+    "atr[1].atr": 0.3557,
+    "atr[2].atr": 0.3561,
+    "stoch[0].stoch_k": 58.7451,
+    "stoch[0].stoch_d": 56.9572,
+    "stoch[1].stoch_k": 59.2299,
+    "stoch[1].stoch_d": 56.8177,
+    "stoch[2].stoch_k": 58.3589,
+    "stoch[2].stoch_d": 56.219,
+    "willr[0].willr": 60.8211,
+    "willr[1].willr": 60.3555,
+    "willr[2].willr": 60.4165,
+    "keltner[0].kelt_mid": 1.4304,
+    "keltner[0].kelt_upper": 1.6131,
+    "keltner[0].kelt_lower": 1.5866,
+    "keltner[1].kelt_mid": 1.3657,
+    "keltner[1].kelt_upper": 1.5513,
+    "keltner[1].kelt_lower": 1.5334,
+    "keltner[2].kelt_mid": 1.5378,
+    "keltner[2].kelt_upper": 1.7194,
+    "keltner[2].kelt_lower": 1.6818,
+    "obv[0].obv_osc": 2.6315,
+    "obv[1].obv_osc": 4.1264,
+    "obv[2].obv_osc": 6.2143,
+    "vwap[0].vwap": 1.3555,
+    "vwap[1].vwap": 1.3948,
+    "vwap[2].vwap": 1.4638,
+    "mfi[0].mfi": 51.359,
+    "mfi[1].mfi": 50.3657,
+    "mfi[2].mfi": 49.7046,
+    "adx[0].plus_di": 28.3832,
+    "adx[0].minus_di": 28.8016,
+    "adx[0].adx": 48.6585,
+    "adx[1].plus_di": 26.6885,
+    "adx[1].minus_di": 27.071,
+    "adx[1].adx": 35.7237,
+    "adx[2].plus_di": 25.6271,
+    "adx[2].minus_di": 26.0073,
+    "adx[2].adx": 25.0991,
+    "cci[0].cci": 75.3168,
+    "cci[1].cci": 80.557,
+    "cci[2].cci": 87.2013,
+    "donchian[0].don_upper": 1.524,
+    "donchian[0].don_lower": 1.5396,
+    "donchian[0].don_mid": 1.3828,
+    "donchian[1].don_upper": 1.6794,
+    "donchian[1].don_lower": 1.713,
+    "donchian[1].don_mid": 1.4416,
+    "donchian[2].don_upper": 1.9443,
+    "donchian[2].don_lower": 2.0472,
+    "donchian[2].don_mid": 1.5673,
+    "close_raw": 1.3079
+   },
+   "affine": {
+    "ma[0].ma": [
+     0.0,
+     1.0
+    ],
+    "ma[1].ma": [
+     0.0,
+     1.0
+    ],
+    "ma[2].ma": [
+     0.0,
+     1.0
+    ],
+    "macd[0].macd_line": [
+     0.0,
+     1.0
+    ],
+    "macd[0].macd_signal": [
+     0.0,
+     1.0
+    ],
+    "macd[0].macd_hist": [
+     0.0,
+     1.0
+    ],
+    "macd[0].macd_cross": [
+     0.0,
+     1.0
+    ],
+    "macd[1].macd_line": [
+     0.0,
+     1.0
+    ],
+    "macd[1].macd_signal": [
+     0.0,
+     1.0
+    ],
+    "macd[1].macd_hist": [
+     0.0,
+     1.0
+    ],
+    "macd[1].macd_cross": [
+     0.0,
+     1.0
+    ],
+    "macd[2].macd_line": [
+     0.0,
+     1.0
+    ],
+    "macd[2].macd_signal": [
+     0.0,
+     1.0
+    ],
+    "macd[2].macd_hist": [
+     0.0,
+     1.0
+    ],
+    "macd[2].macd_cross": [
+     0.0,
+     1.0
+    ],
+    "rsi[0].rsi": [
+     50.0,
+     50.0
+    ],
+    "rsi[1].rsi": [
+     50.0,
+     50.0
+    ],
+    "rsi[2].rsi": [
+     50.0,
+     50.0
+    ],
+    "bb[0].bb_mean": [
+     0.0,
+     1.0
+    ],
+    "bb[0].bb_upper": [
+     0.0,
+     1.0
+    ],
+    "bb[0].bb_lower": [
+     0.0,
+     1.0
+    ],
+    "bb[0].bb_percent": [
+     0.5,
+     0.5
+    ],
+    "bb[1].bb_mean": [
+     0.0,
+     1.0
+    ],
+    "bb[1].bb_upper": [
+     0.0,
+     1.0
+    ],
+    "bb[1].bb_lower": [
+     0.0,
+     1.0
+    ],
+    "bb[1].bb_percent": [
+     0.5,
+     0.5
+    ],
+    "bb[2].bb_mean": [
+     0.0,
+     1.0
+    ],
+    "bb[2].bb_upper": [
+     0.0,
+     1.0
+    ],
+    "bb[2].bb_lower": [
+     0.0,
+     1.0
+    ],
+    "bb[2].bb_percent": [
+     0.5,
+     0.5
+    ],
+    "atr[0].atr": [
+     0.0,
+     1.0
+    ],
+    "atr[1].atr": [
+     0.0,
+     1.0
+    ],
+    "atr[2].atr": [
+     0.0,
+     1.0
+    ],
+    "stoch[0].stoch_k": [
+     50.0,
+     50.0
+    ],
+    "stoch[0].stoch_d": [
+     50.0,
+     50.0
+    ],
+    "stoch[1].stoch_k": [
+     50.0,
+     50.0
+    ],
+    "stoch[1].stoch_d": [
+     50.0,
+     50.0
+    ],
+    "stoch[2].stoch_k": [
+     50.0,
+     50.0
+    ],
+    "stoch[2].stoch_d": [
+     50.0,
+     50.0
+    ],
+    "willr[0].willr": [
+     -50.0,
+     50.0
+    ],
+    "willr[1].willr": [
+     -50.0,
+     50.0
+    ],
+    "willr[2].willr": [
+     -50.0,
+     50.0
+    ],
+    "keltner[0].kelt_mid": [
+     0.0,
+     1.0
+    ],
+    "keltner[0].kelt_upper": [
+     0.0,
+     1.0
+    ],
+    "keltner[0].kelt_lower": [
+     0.0,
+     1.0
+    ],
+    "keltner[1].kelt_mid": [
+     0.0,
+     1.0
+    ],
+    "keltner[1].kelt_upper": [
+     0.0,
+     1.0
+    ],
+    "keltner[1].kelt_lower": [
+     0.0,
+     1.0
+    ],
+    "keltner[2].kelt_mid": [
+     0.0,
+     1.0
+    ],
+    "keltner[2].kelt_upper": [
+     0.0,
+     1.0
+    ],
+    "keltner[2].kelt_lower": [
+     0.0,
+     1.0
+    ],
+    "obv[0].obv_osc": [
+     0.0,
+     2.0
+    ],
+    "obv[1].obv_osc": [
+     0.0,
+     2.0
+    ],
+    "obv[2].obv_osc": [
+     0.0,
+     2.0
+    ],
+    "vwap[0].vwap": [
+     0.0,
+     1.0
+    ],
+    "vwap[1].vwap": [
+     0.0,
+     1.0
+    ],
+    "vwap[2].vwap": [
+     0.0,
+     1.0
+    ],
+    "mfi[0].mfi": [
+     50.0,
+     50.0
+    ],
+    "mfi[1].mfi": [
+     50.0,
+     50.0
+    ],
+    "mfi[2].mfi": [
+     50.0,
+     50.0
+    ],
+    "adx[0].plus_di": [
+     50.0,
+     50.0
+    ],
+    "adx[0].minus_di": [
+     50.0,
+     50.0
+    ],
+    "adx[0].adx": [
+     50.0,
+     50.0
+    ],
+    "adx[1].plus_di": [
+     50.0,
+     50.0
+    ],
+    "adx[1].minus_di": [
+     50.0,
+     50.0
+    ],
+    "adx[1].adx": [
+     50.0,
+     50.0
+    ],
+    "adx[2].plus_di": [
+     50.0,
+     50.0
+    ],
+    "adx[2].minus_di": [
+     50.0,
+     50.0
+    ],
+    "adx[2].adx": [
+     50.0,
+     50.0
+    ],
+    "cci[0].cci": [
+     0.0,
+     100.0
+    ],
+    "cci[1].cci": [
+     0.0,
+     100.0
+    ],
+    "cci[2].cci": [
+     0.0,
+     100.0
+    ],
+    "donchian[0].don_upper": [
+     0.0,
+     1.0
+    ],
+    "donchian[0].don_lower": [
+     0.0,
+     1.0
+    ],
+    "donchian[0].don_mid": [
+     0.0,
+     1.0
+    ],
+    "donchian[1].don_upper": [
+     0.0,
+     1.0
+    ],
+    "donchian[1].don_lower": [
+     0.0,
+     1.0
+    ],
+    "donchian[1].don_mid": [
+     0.0,
+     1.0
+    ],
+    "donchian[2].don_upper": [
+     0.0,
+     1.0
+    ],
+    "donchian[2].don_lower": [
+     0.0,
+     1.0
+    ],
+    "donchian[2].don_mid": [
+     0.0,
+     1.0
+    ],
+    "close_raw": [
+     0.0,
+     1.0
+    ]
+   },
+   "gru": {
+    "none": {
+     "z_beyond_4": [
+      0.8432835896809896,
+      0.8499867757161458,
+      0.8535985310872396
+     ],
+     "r_beyond_4": [
+      0.8601425170898438,
+      0.853973388671875,
+      0.8484491984049479
+     ],
+     "z_max_abs": 147.9820962095106,
+     "r_max_abs": 171.28302009012478
+    },
+    "standardize": {
+     "z_beyond_4": [
+      0.0027099609375,
+      0.0022455851236979165,
+      0.0020533243815104166
+     ],
+     "r_beyond_4": [
+      0.0024261474609375,
+      0.001800537109375,
+      0.0032801310221354167
+     ],
+     "z_max_abs": 13.669025975214932,
+     "r_max_abs": 16.679324135177218
+    }
+   }
+  },
+  "warmup_fill+normalize": {
+   "config": {
+    "INDICATOR_WARMUP": "fill",
+    "INDICATOR_NORMALIZE": true
+   },
+   "finite": true,
+   "n_channels": 82,
+   "rms_max": 3.1071742308947092,
+   "rms_median": 0.6641274149123628,
+   "channels_rms_above_5": 0,
+   "top5_rms": [
+    [
+     "obv[2].obv_osc",
+     3.107
+    ],
+    [
+     "obv[1].obv_osc",
+     2.063
+    ],
+    [
+     "donchian[2].don_lower",
+     2.047
+    ],
+    [
+     "donchian[2].don_upper",
+     1.944
+    ],
+    [
+     "bb[2].bb_lower",
+     1.909
+    ]
+   ],
+   "rms": {
+    "ma[0].ma": 1.3311,
+    "ma[1].ma": 1.3657,
+    "ma[2].ma": 1.4876,
+    "macd[0].macd_line": 0.2654,
+    "macd[0].macd_signal": 0.2415,
+    "macd[0].macd_hist": 0.0804,
+    "macd[0].macd_cross": 0.5018,
+    "macd[1].macd_line": 0.5623,
+    "macd[1].macd_signal": 0.5334,
+    "macd[1].macd_hist": 0.1214,
+    "macd[1].macd_cross": 0.6085,
+    "macd[2].macd_line": 0.2179,
+    "macd[2].macd_signal": 0.1902,
+    "macd[2].macd_hist": 0.0845,
+    "macd[2].macd_cross": 0.5157,
+    "rsi[0].rsi": 0.4053,
+    "rsi[1].rsi": 0.3358,
+    "rsi[2].rsi": 0.2833,
+    "bb[0].bb_mean": 1.3657,
+    "bb[0].bb_upper": 1.5351,
+    "bb[0].bb_lower": 1.5626,
+    "bb[0].bb_percent": 0.4742,
+    "bb[1].bb_mean": 1.4304,
+    "bb[1].bb_upper": 1.7468,
+    "bb[1].bb_lower": 1.8064,
+    "bb[1].bb_percent": 0.502,
+    "bb[2].bb_mean": 1.4599,
+    "bb[2].bb_upper": 1.8352,
+    "bb[2].bb_lower": 1.9086,
+    "bb[2].bb_percent": 0.5131,
+    "atr[0].atr": 0.3582,
+    "atr[1].atr": 0.3557,
+    "atr[2].atr": 0.3561,
+    "stoch[0].stoch_k": 0.6471,
+    "stoch[0].stoch_d": 0.5783,
+    "stoch[1].stoch_k": 0.6597,
+    "stoch[1].stoch_d": 0.5673,
+    "stoch[2].stoch_k": 0.6395,
+    "stoch[2].stoch_d": 0.5542,
+    "willr[0].willr": 0.6686,
+    "willr[1].willr": 0.6471,
+    "willr[2].willr": 0.6368,
+    "keltner[0].kelt_mid": 1.4304,
+    "keltner[0].kelt_upper": 1.6131,
+    "keltner[0].kelt_lower": 1.5866,
+    "keltner[1].kelt_mid": 1.3657,
+    "keltner[1].kelt_upper": 1.5513,
+    "keltner[1].kelt_lower": 1.5334,
+    "keltner[2].kelt_mid": 1.5378,
+    "keltner[2].kelt_upper": 1.7194,
+    "keltner[2].kelt_lower": 1.6818,
+    "obv[0].obv_osc": 1.3157,
+    "obv[1].obv_osc": 2.0632,
+    "obv[2].obv_osc": 3.1072,
+    "vwap[0].vwap": 1.3555,
+    "vwap[1].vwap": 1.3948,
+    "vwap[2].vwap": 1.4638,
+    "mfi[0].mfi": 0.3148,
+    "mfi[1].mfi": 0.2554,
+    "mfi[2].mfi": 0.206,
+    "adx[0].plus_di": 0.6233,
+    "adx[0].minus_di": 0.6137,
+    "adx[0].adx": 0.3637,
+    "adx[1].plus_di": 0.5853,
+    "adx[1].minus_di": 0.5737,
+    "adx[1].adx": 0.4431,
+    "adx[2].plus_di": 0.5626,
+    "adx[2].minus_di": 0.5505,
+    "adx[2].adx": 0.5904,
+    "cci[0].cci": 0.7532,
+    "cci[1].cci": 0.8056,
+    "cci[2].cci": 0.872,
+    "donchian[0].don_upper": 1.524,
+    "donchian[0].don_lower": 1.5396,
+    "donchian[0].don_mid": 1.3828,
+    "donchian[1].don_upper": 1.6794,
+    "donchian[1].don_lower": 1.713,
+    "donchian[1].don_mid": 1.4416,
+    "donchian[2].don_upper": 1.9443,
+    "donchian[2].don_lower": 2.0472,
+    "donchian[2].don_mid": 1.5673,
+    "close_raw": 1.3079
+   },
+   "affine": {
+    "ma[0].ma": [
+     0.0,
+     1.0
+    ],
+    "ma[1].ma": [
+     0.0,
+     1.0
+    ],
+    "ma[2].ma": [
+     0.0,
+     1.0
+    ],
+    "macd[0].macd_line": [
+     0.0,
+     1.0
+    ],
+    "macd[0].macd_signal": [
+     0.0,
+     1.0
+    ],
+    "macd[0].macd_hist": [
+     0.0,
+     1.0
+    ],
+    "macd[0].macd_cross": [
+     0.0,
+     1.0
+    ],
+    "macd[1].macd_line": [
+     0.0,
+     1.0
+    ],
+    "macd[1].macd_signal": [
+     0.0,
+     1.0
+    ],
+    "macd[1].macd_hist": [
+     0.0,
+     1.0
+    ],
+    "macd[1].macd_cross": [
+     0.0,
+     1.0
+    ],
+    "macd[2].macd_line": [
+     0.0,
+     1.0
+    ],
+    "macd[2].macd_signal": [
+     0.0,
+     1.0
+    ],
+    "macd[2].macd_hist": [
+     0.0,
+     1.0
+    ],
+    "macd[2].macd_cross": [
+     0.0,
+     1.0
+    ],
+    "rsi[0].rsi": [
+     50.0,
+     50.0
+    ],
+    "rsi[1].rsi": [
+     50.0,
+     50.0
+    ],
+    "rsi[2].rsi": [
+     50.0,
+     50.0
+    ],
+    "bb[0].bb_mean": [
+     0.0,
+     1.0
+    ],
+    "bb[0].bb_upper": [
+     0.0,
+     1.0
+    ],
+    "bb[0].bb_lower": [
+     0.0,
+     1.0
+    ],
+    "bb[0].bb_percent": [
+     0.5,
+     0.5
+    ],
+    "bb[1].bb_mean": [
+     0.0,
+     1.0
+    ],
+    "bb[1].bb_upper": [
+     0.0,
+     1.0
+    ],
+    "bb[1].bb_lower": [
+     0.0,
+     1.0
+    ],
+    "bb[1].bb_percent": [
+     0.5,
+     0.5
+    ],
+    "bb[2].bb_mean": [
+     0.0,
+     1.0
+    ],
+    "bb[2].bb_upper": [
+     0.0,
+     1.0
+    ],
+    "bb[2].bb_lower": [
+     0.0,
+     1.0
+    ],
+    "bb[2].bb_percent": [
+     0.5,
+     0.5
+    ],
+    "atr[0].atr": [
+     0.0,
+     1.0
+    ],
+    "atr[1].atr": [
+     0.0,
+     1.0
+    ],
+    "atr[2].atr": [
+     0.0,
+     1.0
+    ],
+    "stoch[0].stoch_k": [
+     50.0,
+     50.0
+    ],
+    "stoch[0].stoch_d": [
+     50.0,
+     50.0
+    ],
+    "stoch[1].stoch_k": [
+     50.0,
+     50.0
+    ],
+    "stoch[1].stoch_d": [
+     50.0,
+     50.0
+    ],
+    "stoch[2].stoch_k": [
+     50.0,
+     50.0
+    ],
+    "stoch[2].stoch_d": [
+     50.0,
+     50.0
+    ],
+    "willr[0].willr": [
+     -50.0,
+     50.0
+    ],
+    "willr[1].willr": [
+     -50.0,
+     50.0
+    ],
+    "willr[2].willr": [
+     -50.0,
+     50.0
+    ],
+    "keltner[0].kelt_mid": [
+     0.0,
+     1.0
+    ],
+    "keltner[0].kelt_upper": [
+     0.0,
+     1.0
+    ],
+    "keltner[0].kelt_lower": [
+     0.0,
+     1.0
+    ],
+    "keltner[1].kelt_mid": [
+     0.0,
+     1.0
+    ],
+    "keltner[1].kelt_upper": [
+     0.0,
+     1.0
+    ],
+    "keltner[1].kelt_lower": [
+     0.0,
+     1.0
+    ],
+    "keltner[2].kelt_mid": [
+     0.0,
+     1.0
+    ],
+    "keltner[2].kelt_upper": [
+     0.0,
+     1.0
+    ],
+    "keltner[2].kelt_lower": [
+     0.0,
+     1.0
+    ],
+    "obv[0].obv_osc": [
+     0.0,
+     2.0
+    ],
+    "obv[1].obv_osc": [
+     0.0,
+     2.0
+    ],
+    "obv[2].obv_osc": [
+     0.0,
+     2.0
+    ],
+    "vwap[0].vwap": [
+     0.0,
+     1.0
+    ],
+    "vwap[1].vwap": [
+     0.0,
+     1.0
+    ],
+    "vwap[2].vwap": [
+     0.0,
+     1.0
+    ],
+    "mfi[0].mfi": [
+     50.0,
+     50.0
+    ],
+    "mfi[1].mfi": [
+     50.0,
+     50.0
+    ],
+    "mfi[2].mfi": [
+     50.0,
+     50.0
+    ],
+    "adx[0].plus_di": [
+     50.0,
+     50.0
+    ],
+    "adx[0].minus_di": [
+     50.0,
+     50.0
+    ],
+    "adx[0].adx": [
+     50.0,
+     50.0
+    ],
+    "adx[1].plus_di": [
+     50.0,
+     50.0
+    ],
+    "adx[1].minus_di": [
+     50.0,
+     50.0
+    ],
+    "adx[1].adx": [
+     50.0,
+     50.0
+    ],
+    "adx[2].plus_di": [
+     50.0,
+     50.0
+    ],
+    "adx[2].minus_di": [
+     50.0,
+     50.0
+    ],
+    "adx[2].adx": [
+     50.0,
+     50.0
+    ],
+    "cci[0].cci": [
+     0.0,
+     100.0
+    ],
+    "cci[1].cci": [
+     0.0,
+     100.0
+    ],
+    "cci[2].cci": [
+     0.0,
+     100.0
+    ],
+    "donchian[0].don_upper": [
+     0.0,
+     1.0
+    ],
+    "donchian[0].don_lower": [
+     0.0,
+     1.0
+    ],
+    "donchian[0].don_mid": [
+     0.0,
+     1.0
+    ],
+    "donchian[1].don_upper": [
+     0.0,
+     1.0
+    ],
+    "donchian[1].don_lower": [
+     0.0,
+     1.0
+    ],
+    "donchian[1].don_mid": [
+     0.0,
+     1.0
+    ],
+    "donchian[2].don_upper": [
+     0.0,
+     1.0
+    ],
+    "donchian[2].don_lower": [
+     0.0,
+     1.0
+    ],
+    "donchian[2].don_mid": [
+     0.0,
+     1.0
+    ],
+    "close_raw": [
+     0.0,
+     1.0
+    ]
+   },
+   "gru": {
+    "none": {
+     "z_beyond_4": [
+      0.0073125203450520836,
+      0.0056493123372395836,
+      0.0053522745768229164
+     ],
+     "r_beyond_4": [
+      0.006009419759114583,
+      0.005425516764322917,
+      0.007758076985677083
+     ],
+     "z_max_abs": 19.258990193207943,
+     "r_max_abs": 23.85126216451942
+    },
+    "standardize": {
+     "z_beyond_4": [
+      0.0027099609375,
+      0.0022455851236979165,
+      0.0020533243815104166
+     ],
+     "r_beyond_4": [
+      0.0024261474609375,
+      0.001800537109375,
+      0.0032801310221354167
+     ],
+     "z_max_abs": 13.6690259647813,
+     "r_max_abs": 16.67932408510437
+    }
+   }
+  },
+  "warmup_fill+ratio_floor": {
+   "config": {
+    "INDICATOR_WARMUP": "fill",
+    "INDICATOR_RATIO_FLOOR": 0.0001
+   },
+   "finite": true,
+   "n_channels": 82,
+   "rms_max": 87.1963985027684,
+   "rms_median": 1.5998614582036064,
+   "channels_rms_above_5": 28,
+   "top5_rms": [
+    [
+     "cci[2].cci",
+     87.196
+    ],
+    [
+     "cci[1].cci",
+     80.552
+    ],
+    [
+     "cci[0].cci",
+     75.312
+    ],
+    [
+     "willr[0].willr",
+     60.789
+    ],
+    [
+     "willr[2].willr",
+     60.386
+    ]
+   ],
+   "rms": {
+    "ma[0].ma": 1.3311,
+    "ma[1].ma": 1.3657,
+    "ma[2].ma": 1.4876,
+    "macd[0].macd_line": 0.2654,
+    "macd[0].macd_signal": 0.2415,
+    "macd[0].macd_hist": 0.0804,
+    "macd[0].macd_cross": 0.5018,
+    "macd[1].macd_line": 0.5623,
+    "macd[1].macd_signal": 0.5334,
+    "macd[1].macd_hist": 0.1214,
+    "macd[1].macd_cross": 0.6085,
+    "macd[2].macd_line": 0.2179,
+    "macd[2].macd_signal": 0.1902,
+    "macd[2].macd_hist": 0.0845,
+    "macd[2].macd_cross": 0.5157,
+    "rsi[0].rsi": 52.6298,
+    "rsi[1].rsi": 51.4069,
+    "rsi[2].rsi": 50.6278,
+    "bb[0].bb_mean": 1.3657,
+    "bb[0].bb_upper": 1.5351,
+    "bb[0].bb_lower": 1.5626,
+    "bb[0].bb_percent": 0.5468,
+    "bb[1].bb_mean": 1.4304,
+    "bb[1].bb_upper": 1.7468,
+    "bb[1].bb_lower": 1.8064,
+    "bb[1].bb_percent": 0.5496,
+    "bb[2].bb_mean": 1.4599,
+    "bb[2].bb_upper": 1.8352,
+    "bb[2].bb_lower": 1.9086,
+    "bb[2].bb_percent": 0.5509,
+    "atr[0].atr": 0.3582,
+    "atr[1].atr": 0.3557,
+    "atr[2].atr": 0.3561,
+    "stoch[0].stoch_k": 58.7466,
+    "stoch[0].stoch_d": 56.9677,
+    "stoch[1].stoch_k": 59.2315,
+    "stoch[1].stoch_d": 56.8283,
+    "stoch[2].stoch_k": 58.3605,
+    "stoch[2].stoch_d": 56.2375,
+    "willr[0].willr": 60.7892,
+    "willr[1].willr": 60.3253,
+    "willr[2].willr": 60.3864,
+    "keltner[0].kelt_mid": 1.4304,
+    "keltner[0].kelt_upper": 1.6131,
+    "keltner[0].kelt_lower": 1.5866,
+    "keltner[1].kelt_mid": 1.3657,
+    "keltner[1].kelt_upper": 1.5513,
+    "keltner[1].kelt_lower": 1.5334,
+    "keltner[2].kelt_mid": 1.5378,
+    "keltner[2].kelt_upper": 1.7194,
+    "keltner[2].kelt_lower": 1.6818,
+    "obv[0].obv_osc": 2.6315,
+    "obv[1].obv_osc": 4.1264,
+    "obv[2].obv_osc": 6.2143,
+    "vwap[0].vwap": 1.3555,
+    "vwap[1].vwap": 1.3948,
+    "vwap[2].vwap": 1.4638,
+    "mfi[0].mfi": 51.359,
+    "mfi[1].mfi": 50.3657,
+    "mfi[2].mfi": 49.7046,
+    "adx[0].plus_di": 28.3828,
+    "adx[0].minus_di": 28.8006,
+    "adx[0].adx": 48.6507,
+    "adx[1].plus_di": 26.688,
+    "adx[1].minus_di": 27.0701,
+    "adx[1].adx": 35.7187,
+    "adx[2].plus_di": 25.6265,
+    "adx[2].minus_di": 26.0065,
+    "adx[2].adx": 25.096,
+    "cci[0].cci": 75.312,
+    "cci[1].cci": 80.552,
+    "cci[2].cci": 87.1964,
+    "donchian[0].don_upper": 1.524,
+    "donchian[0].don_lower": 1.5396,
+    "donchian[0].don_mid": 1.3828,
+    "donchian[1].don_upper": 1.6794,
+    "donchian[1].don_lower": 1.713,
+    "donchian[1].don_mid": 1.4416,
+    "donchian[2].don_upper": 1.9443,
+    "donchian[2].don_lower": 2.0472,
+    "donchian[2].don_mid": 1.5673,
+    "close_raw": 1.3079
+   },
+   "affine": {
+    "ma[0].ma": [
+     0.0,
+     1.0
+    ],
+    "ma[1].ma": [
+     0.0,
+     1.0
+    ],
+    "ma[2].ma": [
+     0.0,
+     1.0
+    ],
+    "macd[0].macd_line": [
+     0.0,
+     1.0
+    ],
+    "macd[0].macd_signal": [
+     0.0,
+     1.0
+    ],
+    "macd[0].macd_hist": [
+     0.0,
+     1.0
+    ],
+    "macd[0].macd_cross": [
+     0.0,
+     1.0
+    ],
+    "macd[1].macd_line": [
+     0.0,
+     1.0
+    ],
+    "macd[1].macd_signal": [
+     0.0,
+     1.0
+    ],
+    "macd[1].macd_hist": [
+     0.0,
+     1.0
+    ],
+    "macd[1].macd_cross": [
+     0.0,
+     1.0
+    ],
+    "macd[2].macd_line": [
+     0.0,
+     1.0
+    ],
+    "macd[2].macd_signal": [
+     0.0,
+     1.0
+    ],
+    "macd[2].macd_hist": [
+     0.0,
+     1.0
+    ],
+    "macd[2].macd_cross": [
+     0.0,
+     1.0
+    ],
+    "rsi[0].rsi": [
+     50.0,
+     50.0
+    ],
+    "rsi[1].rsi": [
+     50.0,
+     50.0
+    ],
+    "rsi[2].rsi": [
+     50.0,
+     50.0
+    ],
+    "bb[0].bb_mean": [
+     0.0,
+     1.0
+    ],
+    "bb[0].bb_upper": [
+     0.0,
+     1.0
+    ],
+    "bb[0].bb_lower": [
+     0.0,
+     1.0
+    ],
+    "bb[0].bb_percent": [
+     0.5,
+     0.5
+    ],
+    "bb[1].bb_mean": [
+     0.0,
+     1.0
+    ],
+    "bb[1].bb_upper": [
+     0.0,
+     1.0
+    ],
+    "bb[1].bb_lower": [
+     0.0,
+     1.0
+    ],
+    "bb[1].bb_percent": [
+     0.5,
+     0.5
+    ],
+    "bb[2].bb_mean": [
+     0.0,
+     1.0
+    ],
+    "bb[2].bb_upper": [
+     0.0,
+     1.0
+    ],
+    "bb[2].bb_lower": [
+     0.0,
+     1.0
+    ],
+    "bb[2].bb_percent": [
+     0.5,
+     0.5
+    ],
+    "atr[0].atr": [
+     0.0,
+     1.0
+    ],
+    "atr[1].atr": [
+     0.0,
+     1.0
+    ],
+    "atr[2].atr": [
+     0.0,
+     1.0
+    ],
+    "stoch[0].stoch_k": [
+     50.0,
+     50.0
+    ],
+    "stoch[0].stoch_d": [
+     50.0,
+     50.0
+    ],
+    "stoch[1].stoch_k": [
+     50.0,
+     50.0
+    ],
+    "stoch[1].stoch_d": [
+     50.0,
+     50.0
+    ],
+    "stoch[2].stoch_k": [
+     50.0,
+     50.0
+    ],
+    "stoch[2].stoch_d": [
+     50.0,
+     50.0
+    ],
+    "willr[0].willr": [
+     -50.0,
+     50.0
+    ],
+    "willr[1].willr": [
+     -50.0,
+     50.0
+    ],
+    "willr[2].willr": [
+     -50.0,
+     50.0
+    ],
+    "keltner[0].kelt_mid": [
+     0.0,
+     1.0
+    ],
+    "keltner[0].kelt_upper": [
+     0.0,
+     1.0
+    ],
+    "keltner[0].kelt_lower": [
+     0.0,
+     1.0
+    ],
+    "keltner[1].kelt_mid": [
+     0.0,
+     1.0
+    ],
+    "keltner[1].kelt_upper": [
+     0.0,
+     1.0
+    ],
+    "keltner[1].kelt_lower": [
+     0.0,
+     1.0
+    ],
+    "keltner[2].kelt_mid": [
+     0.0,
+     1.0
+    ],
+    "keltner[2].kelt_upper": [
+     0.0,
+     1.0
+    ],
+    "keltner[2].kelt_lower": [
+     0.0,
+     1.0
+    ],
+    "obv[0].obv_osc": [
+     0.0,
+     2.0
+    ],
+    "obv[1].obv_osc": [
+     0.0,
+     2.0
+    ],
+    "obv[2].obv_osc": [
+     0.0,
+     2.0
+    ],
+    "vwap[0].vwap": [
+     0.0,
+     1.0
+    ],
+    "vwap[1].vwap": [
+     0.0,
+     1.0
+    ],
+    "vwap[2].vwap": [
+     0.0,
+     1.0
+    ],
+    "mfi[0].mfi": [
+     50.0,
+     50.0
+    ],
+    "mfi[1].mfi": [
+     50.0,
+     50.0
+    ],
+    "mfi[2].mfi": [
+     50.0,
+     50.0
+    ],
+    "adx[0].plus_di": [
+     50.0,
+     50.0
+    ],
+    "adx[0].minus_di": [
+     50.0,
+     50.0
+    ],
+    "adx[0].adx": [
+     50.0,
+     50.0
+    ],
+    "adx[1].plus_di": [
+     50.0,
+     50.0
+    ],
+    "adx[1].minus_di": [
+     50.0,
+     50.0
+    ],
+    "adx[1].adx": [
+     50.0,
+     50.0
+    ],
+    "adx[2].plus_di": [
+     50.0,
+     50.0
+    ],
+    "adx[2].minus_di": [
+     50.0,
+     50.0
+    ],
+    "adx[2].adx": [
+     50.0,
+     50.0
+    ],
+    "cci[0].cci": [
+     0.0,
+     100.0
+    ],
+    "cci[1].cci": [
+     0.0,
+     100.0
+    ],
+    "cci[2].cci": [
+     0.0,
+     100.0
+    ],
+    "donchian[0].don_upper": [
+     0.0,
+     1.0
+    ],
+    "donchian[0].don_lower": [
+     0.0,
+     1.0
+    ],
+    "donchian[0].don_mid": [
+     0.0,
+     1.0
+    ],
+    "donchian[1].don_upper": [
+     0.0,
+     1.0
+    ],
+    "donchian[1].don_lower": [
+     0.0,
+     1.0
+    ],
+    "donchian[1].don_mid": [
+     0.0,
+     1.0
+    ],
+    "donchian[2].don_upper": [
+     0.0,
+     1.0
+    ],
+    "donchian[2].don_lower": [
+     0.0,
+     1.0
+    ],
+    "donchian[2].don_mid": [
+     0.0,
+     1.0
+    ],
+    "close_raw": [
+     0.0,
+     1.0
+    ]
+   },
+   "gru": {
+    "none": {
+     "z_beyond_4": [
+      0.8432225545247396,
+      0.8499903361002604,
+      0.8535939534505208
+     ],
+     "r_beyond_4": [
+      0.8601201375325521,
+      0.8539403279622396,
+      0.8483927408854167
+     ],
+     "z_max_abs": 147.9820962095106,
+     "r_max_abs": 171.28302009012478
+    },
+    "standardize": {
+     "z_beyond_4": [
+      0.0027094523111979166,
+      0.0022455851236979165,
+      0.0020548502604166665
+     ],
+     "r_beyond_4": [
+      0.0024256388346354167,
+      0.001800537109375,
+      0.0032796223958333334
+     ],
+     "z_max_abs": 13.666445889879487,
+     "r_max_abs": 16.680075937180497
+    }
+   }
+  },
+  "all_on": {
+   "config": {
+    "INDICATOR_WARMUP": "fill",
+    "INDICATOR_RATIO_FLOOR": 0.0001,
+    "INDICATOR_VOLUME_FLOOR": 0.001,
+    "INDICATOR_NORMALIZE": true
+   },
+   "finite": true,
+   "n_channels": 82,
+   "rms_max": 3.1071742308947092,
+   "rms_median": 0.663591213715729,
+   "channels_rms_above_5": 0,
+   "top5_rms": [
+    [
+     "obv[2].obv_osc",
+     3.107
+    ],
+    [
+     "obv[1].obv_osc",
+     2.063
+    ],
+    [
+     "donchian[2].don_lower",
+     2.047
+    ],
+    [
+     "donchian[2].don_upper",
+     1.944
+    ],
+    [
+     "bb[2].bb_lower",
+     1.909
+    ]
+   ],
+   "rms": {
+    "ma[0].ma": 1.3311,
+    "ma[1].ma": 1.3657,
+    "ma[2].ma": 1.4876,
+    "macd[0].macd_line": 0.2654,
+    "macd[0].macd_signal": 0.2415,
+    "macd[0].macd_hist": 0.0804,
+    "macd[0].macd_cross": 0.5018,
+    "macd[1].macd_line": 0.5623,
+    "macd[1].macd_signal": 0.5334,
+    "macd[1].macd_hist": 0.1214,
+    "macd[1].macd_cross": 0.6085,
+    "macd[2].macd_line": 0.2179,
+    "macd[2].macd_signal": 0.1902,
+    "macd[2].macd_hist": 0.0845,
+    "macd[2].macd_cross": 0.5157,
+    "rsi[0].rsi": 0.4058,
+    "rsi[1].rsi": 0.3365,
+    "rsi[2].rsi": 0.2842,
+    "bb[0].bb_mean": 1.3657,
+    "bb[0].bb_upper": 1.5351,
+    "bb[0].bb_lower": 1.5626,
+    "bb[0].bb_percent": 0.4742,
+    "bb[1].bb_mean": 1.4304,
+    "bb[1].bb_upper": 1.7468,
+    "bb[1].bb_lower": 1.8064,
+    "bb[1].bb_percent": 0.502,
+    "bb[2].bb_mean": 1.4599,
+    "bb[2].bb_upper": 1.8352,
+    "bb[2].bb_lower": 1.9086,
+    "bb[2].bb_percent": 0.5131,
+    "atr[0].atr": 0.3582,
+    "atr[1].atr": 0.3557,
+    "atr[2].atr": 0.3561,
+    "stoch[0].stoch_k": 0.6466,
+    "stoch[0].stoch_d": 0.5777,
+    "stoch[1].stoch_k": 0.6591,
+    "stoch[1].stoch_d": 0.5667,
+    "stoch[2].stoch_k": 0.6389,
+    "stoch[2].stoch_d": 0.5535,
+    "willr[0].willr": 0.668,
+    "willr[1].willr": 0.6466,
+    "willr[2].willr": 0.6363,
+    "keltner[0].kelt_mid": 1.4304,
+    "keltner[0].kelt_upper": 1.6131,
+    "keltner[0].kelt_lower": 1.5866,
+    "keltner[1].kelt_mid": 1.3657,
+    "keltner[1].kelt_upper": 1.5513,
+    "keltner[1].kelt_lower": 1.5334,
+    "keltner[2].kelt_mid": 1.5378,
+    "keltner[2].kelt_upper": 1.7194,
+    "keltner[2].kelt_lower": 1.6818,
+    "obv[0].obv_osc": 1.3157,
+    "obv[1].obv_osc": 2.0632,
+    "obv[2].obv_osc": 3.1072,
+    "vwap[0].vwap": 1.3555,
+    "vwap[1].vwap": 1.3948,
+    "vwap[2].vwap": 1.4638,
+    "mfi[0].mfi": 0.3148,
+    "mfi[1].mfi": 0.2554,
+    "mfi[2].mfi": 0.206,
+    "adx[0].plus_di": 0.6233,
+    "adx[0].minus_di": 0.6137,
+    "adx[0].adx": 0.364,
+    "adx[1].plus_di": 0.5854,
+    "adx[1].minus_di": 0.5738,
+    "adx[1].adx": 0.4434,
+    "adx[2].plus_di": 0.5626,
+    "adx[2].minus_di": 0.5505,
+    "adx[2].adx": 0.5905,
+    "cci[0].cci": 0.7531,
+    "cci[1].cci": 0.8055,
+    "cci[2].cci": 0.872,
+    "donchian[0].don_upper": 1.524,
+    "donchian[0].don_lower": 1.5396,
+    "donchian[0].don_mid": 1.3828,
+    "donchian[1].don_upper": 1.6794,
+    "donchian[1].don_lower": 1.713,
+    "donchian[1].don_mid": 1.4416,
+    "donchian[2].don_upper": 1.9443,
+    "donchian[2].don_lower": 2.0472,
+    "donchian[2].don_mid": 1.5673,
+    "close_raw": 1.3079
+   },
+   "affine": {
+    "ma[0].ma": [
+     0.0,
+     1.0
+    ],
+    "ma[1].ma": [
+     0.0,
+     1.0
+    ],
+    "ma[2].ma": [
+     0.0,
+     1.0
+    ],
+    "macd[0].macd_line": [
+     0.0,
+     1.0
+    ],
+    "macd[0].macd_signal": [
+     0.0,
+     1.0
+    ],
+    "macd[0].macd_hist": [
+     0.0,
+     1.0
+    ],
+    "macd[0].macd_cross": [
+     0.0,
+     1.0
+    ],
+    "macd[1].macd_line": [
+     0.0,
+     1.0
+    ],
+    "macd[1].macd_signal": [
+     0.0,
+     1.0
+    ],
+    "macd[1].macd_hist": [
+     0.0,
+     1.0
+    ],
+    "macd[1].macd_cross": [
+     0.0,
+     1.0
+    ],
+    "macd[2].macd_line": [
+     0.0,
+     1.0
+    ],
+    "macd[2].macd_signal": [
+     0.0,
+     1.0
+    ],
+    "macd[2].macd_hist": [
+     0.0,
+     1.0
+    ],
+    "macd[2].macd_cross": [
+     0.0,
+     1.0
+    ],
+    "rsi[0].rsi": [
+     50.0,
+     50.0
+    ],
+    "rsi[1].rsi": [
+     50.0,
+     50.0
+    ],
+    "rsi[2].rsi": [
+     50.0,
+     50.0
+    ],
+    "bb[0].bb_mean": [
+     0.0,
+     1.0
+    ],
+    "bb[0].bb_upper": [
+     0.0,
+     1.0
+    ],
+    "bb[0].bb_lower": [
+     0.0,
+     1.0
+    ],
+    "bb[0].bb_percent": [
+     0.5,
+     0.5
+    ],
+    "bb[1].bb_mean": [
+     0.0,
+     1.0
+    ],
+    "bb[1].bb_upper": [
+     0.0,
+     1.0
+    ],
+    "bb[1].bb_lower": [
+     0.0,
+     1.0
+    ],
+    "bb[1].bb_percent": [
+     0.5,
+     0.5
+    ],
+    "bb[2].bb_mean": [
+     0.0,
+     1.0
+    ],
+    "bb[2].bb_upper": [
+     0.0,
+     1.0
+    ],
+    "bb[2].bb_lower": [
+     0.0,
+     1.0
+    ],
+    "bb[2].bb_percent": [
+     0.5,
+     0.5
+    ],
+    "atr[0].atr": [
+     0.0,
+     1.0
+    ],
+    "atr[1].atr": [
+     0.0,
+     1.0
+    ],
+    "atr[2].atr": [
+     0.0,
+     1.0
+    ],
+    "stoch[0].stoch_k": [
+     50.0,
+     50.0
+    ],
+    "stoch[0].stoch_d": [
+     50.0,
+     50.0
+    ],
+    "stoch[1].stoch_k": [
+     50.0,
+     50.0
+    ],
+    "stoch[1].stoch_d": [
+     50.0,
+     50.0
+    ],
+    "stoch[2].stoch_k": [
+     50.0,
+     50.0
+    ],
+    "stoch[2].stoch_d": [
+     50.0,
+     50.0
+    ],
+    "willr[0].willr": [
+     -50.0,
+     50.0
+    ],
+    "willr[1].willr": [
+     -50.0,
+     50.0
+    ],
+    "willr[2].willr": [
+     -50.0,
+     50.0
+    ],
+    "keltner[0].kelt_mid": [
+     0.0,
+     1.0
+    ],
+    "keltner[0].kelt_upper": [
+     0.0,
+     1.0
+    ],
+    "keltner[0].kelt_lower": [
+     0.0,
+     1.0
+    ],
+    "keltner[1].kelt_mid": [
+     0.0,
+     1.0
+    ],
+    "keltner[1].kelt_upper": [
+     0.0,
+     1.0
+    ],
+    "keltner[1].kelt_lower": [
+     0.0,
+     1.0
+    ],
+    "keltner[2].kelt_mid": [
+     0.0,
+     1.0
+    ],
+    "keltner[2].kelt_upper": [
+     0.0,
+     1.0
+    ],
+    "keltner[2].kelt_lower": [
+     0.0,
+     1.0
+    ],
+    "obv[0].obv_osc": [
+     0.0,
+     2.0
+    ],
+    "obv[1].obv_osc": [
+     0.0,
+     2.0
+    ],
+    "obv[2].obv_osc": [
+     0.0,
+     2.0
+    ],
+    "vwap[0].vwap": [
+     0.0,
+     1.0
+    ],
+    "vwap[1].vwap": [
+     0.0,
+     1.0
+    ],
+    "vwap[2].vwap": [
+     0.0,
+     1.0
+    ],
+    "mfi[0].mfi": [
+     50.0,
+     50.0
+    ],
+    "mfi[1].mfi": [
+     50.0,
+     50.0
+    ],
+    "mfi[2].mfi": [
+     50.0,
+     50.0
+    ],
+    "adx[0].plus_di": [
+     50.0,
+     50.0
+    ],
+    "adx[0].minus_di": [
+     50.0,
+     50.0
+    ],
+    "adx[0].adx": [
+     50.0,
+     50.0
+    ],
+    "adx[1].plus_di": [
+     50.0,
+     50.0
+    ],
+    "adx[1].minus_di": [
+     50.0,
+     50.0
+    ],
+    "adx[1].adx": [
+     50.0,
+     50.0
+    ],
+    "adx[2].plus_di": [
+     50.0,
+     50.0
+    ],
+    "adx[2].minus_di": [
+     50.0,
+     50.0
+    ],
+    "adx[2].adx": [
+     50.0,
+     50.0
+    ],
+    "cci[0].cci": [
+     0.0,
+     100.0
+    ],
+    "cci[1].cci": [
+     0.0,
+     100.0
+    ],
+    "cci[2].cci": [
+     0.0,
+     100.0
+    ],
+    "donchian[0].don_upper": [
+     0.0,
+     1.0
+    ],
+    "donchian[0].don_lower": [
+     0.0,
+     1.0
+    ],
+    "donchian[0].don_mid": [
+     0.0,
+     1.0
+    ],
+    "donchian[1].don_upper": [
+     0.0,
+     1.0
+    ],
+    "donchian[1].don_lower": [
+     0.0,
+     1.0
+    ],
+    "donchian[1].don_mid": [
+     0.0,
+     1.0
+    ],
+    "donchian[2].don_upper": [
+     0.0,
+     1.0
+    ],
+    "donchian[2].don_lower": [
+     0.0,
+     1.0
+    ],
+    "donchian[2].don_mid": [
+     0.0,
+     1.0
+    ],
+    "close_raw": [
+     0.0,
+     1.0
+    ]
+   },
+   "gru": {
+    "none": {
+     "z_beyond_4": [
+      0.00731201171875,
+      0.0056493123372395836,
+      0.005352783203125
+     ],
+     "r_beyond_4": [
+      0.006009928385416667,
+      0.005425516764322917,
+      0.007758076985677083
+     ],
+     "z_max_abs": 19.258990193207943,
+     "r_max_abs": 23.85126216451942
+    },
+    "standardize": {
+     "z_beyond_4": [
+      0.0027094523111979166,
+      0.0022455851236979165,
+      0.0020548502604166665
+     ],
+     "r_beyond_4": [
+      0.0024256388346354167,
+      0.001800537109375,
+      0.0032796223958333334
+     ],
+     "z_max_abs": 13.66644587941953,
+     "r_max_abs": 16.680075887128247
+    }
+   }
+  }
+ },
+ "seconds": 1093.3
+}

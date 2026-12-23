@@ -85,6 +85,9 @@ INDICATOR_GRAD_MULT: 5.0  # straight-through gradient scale
 MOMENTUM_CLIP_MIN: 2.0  # period floor (1.0 saturated the logit)
 MOMENTUM_CLIP_MAX: null  # period ceiling; None -> LOOKBACK
 EWMA_IMPL: matrix  # 'matrix' (batched einsum) or 'scan' (reference)
+INDICATOR_WARMUP: "off"  # NT-392: 'fill' fills the pre-window mass of the zero-started states and ATR's (off = today)
+INDICATOR_VOLUME_FLOOR: 0.0  # NT-394: floor under MFI's and VWAP's volume EWMA, mean-volume units (0 = off)
+INDICATOR_NORMALIZE: false  # NT-136: channels to unit scale by their declared range or scale (off = today)
 
 # ---- architecture
 REG_MOMENTUM_L2: 0.0  # L2 on the dense towers
