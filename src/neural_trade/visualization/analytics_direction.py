@@ -61,7 +61,8 @@ _REF_DASH = "5px,4px"    # the realised up-rate line (dotted is reserved for tra
 _SHIFT_WIDTH, _SHIFT_ALPHA = 3.5, 0.4   # raw -> calibrated connector: a thick translucent bar (dumbbell)
 _NO_CAL = "no calibration applied"
 _NOTE_PX = 18            # a fourth subtitle line: the beta = 0 note
-_REL_NOTE_PX = 50        # NT-446 rule 4: the short-block note's top, below the reliability row (its x titles end ~40)
+_REL_NOTE_PX = 78        # NT-446 rule 4: the short-block note's top below the reliability row: its x titles end
+                         # ~50 px and the scorecard's heading starts >= ~112 px below it (a 1:1 render, 2026-12-23)
 _TITLE_BLOCK_PX = 44.0   # row 1's three-line column titles (one 12.5 px line, two 10.5 px lines), in _TOP_PX
 _CONST_TOL = 1e-12       # a readout whose range is below this is a constant (beta = 0 serves exactly 0.5)
 _GAUSS = "Gaussian readout (price head)"

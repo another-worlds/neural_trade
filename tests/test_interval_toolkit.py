@@ -423,7 +423,7 @@ def test_report_confidence_gap_table_names_its_rule_and_says_when_it_is_too_narr
     sec = md.split("## Confidence gap", 1)[1].split("\n## ", 1)[0]
     assert "95% CI: paired moving-block bootstrap, blocks of max(80, " in sec
     assert (ST.short_block_note("confidence gap", 2999) in sec) is says
-    rows = [r for r in sec.splitlines() if r.startswith("| h")]
+    rows = [r for r in sec.splitlines() if r.startswith("| h") and not r.startswith("| horizon")]
     assert len(rows) == 3 and all(r.endswith("(not established: under 3,000 bars) |") is says for r in rows)
 
 
