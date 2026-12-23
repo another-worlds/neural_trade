@@ -19,21 +19,58 @@ class FoldIndices:
     test: np.ndarray
 
 
+def purge_gap_bars(lookback, horizon_steps, extended_trend_periods=()) -> int:
+    """The purge gap in bars, ``W + max(H)`` (D-034, NT-193), ``W`` being the input reach
+    (:func:`neural_trade.data.windowing.input_reach`: the window or the longest past-delta lag plus one).
+
+    A sequence anchored at bar i carries labels up to bar i + max(H) - 1; a later sequence anchored at bar j
+    reads inputs from bar j - W. They share a bar iff j - i <= W + max(H) - 1. At the reference setup
+    (LOOKBACK 60, lags up to 20, horizons up to 20) W = LOOKBACK and the gap is 80 bars."""
+    from neural_trade.data.windowing import input_reach
+
+    return input_reach(lookback, list(extended_trend_periods)) + int(max(int(h) for h in horizon_steps))
+
+
+def purge_gap(config) -> int:
+    """:func:`purge_gap_bars` for a Config: the gap both fold layouts cut their blocks with."""
+    return purge_gap_bars(config.LOOKBACK, config.HORIZON_STEPS, config.EXTENDED_TREND_PERIODS)
+
+
+def check_purge(anchors, folds, *, reach, max_horizon) -> None:
+    """Refuse folds in which a label bar of a block is an input bar of the next one (D-005, D-034).
+
+    ``anchors`` are the anchor bars (increasing) the folds index into; a sequence anchored at ``i`` reads the bars
+    ``i - reach .. i - 1`` and its labels occupy ``i .. i + max_horizon - 1``. Raises ValueError naming the fold and
+    the blocks. This is the guard of NT-193 (4): no Config field sets the gap, so the plan checks the blocks it cut."""
+    anchors = np.asarray(anchors)
+    names = ("train", "val", "cal", "test")
+    for f in folds:
+        for a, b in zip(names, names[1:]):
+            earlier, later = getattr(f, a), getattr(f, b)
+            if not len(earlier) or not len(later):
+                continue
+            last_label = int(anchors[earlier[-1]]) + int(max_horizon) - 1
+            first_input = int(anchors[later[0]]) - int(reach)
+            if first_input <= last_label:
+                raise ValueError(
+                    f"fold {f.fold}: the {b} block's first sequence reads bar {first_input}, at or before bar "
+                    f"{last_label}, a label bar of the {a} block: the purge gap must be at least the input reach "
+                    f"{int(reach)} + max(HORIZON_STEPS) {int(max_horizon)} bars")
+
+
 def make_purged_splits(n_seq, *, lookback, horizon_steps, window_step=1, n_folds=5,
-                       val_fraction=0.066, cal_fraction=0.066, gap=None):
+                       val_fraction=0.066, cal_fraction=0.066, gap=None, extended_trend_periods=()):
     """Chronological train | gap | val | gap | cal | gap | test blocks per TimeSeriesSplit fold.
 
-    A training sequence anchored at bar i carries labels up to bar i + max(H) - 1; a later
-    sequence anchored at bar j reads inputs from bar j - LOOKBACK. They share a bar iff
-    j - i <= LOOKBACK + max(H) - 1, so a gap of LOOKBACK + max(H) sequences (79 + 1 for the
-    default config) guarantees no bar is both a training label and an evaluation input.
-    The gap is applied between every adjacent pair of blocks. With WINDOW_STEP > 1 the gap
-    is expressed in sequences (ceil of the bar gap / step).
+    The default gap is :func:`purge_gap_bars` (``W + max(H)``, W = max(LOOKBACK, longest lag + 1) with the
+    ``extended_trend_periods`` given; LOOKBACK + max(H) = 80 for the default config): no bar is both a training
+    label and an evaluation input. The gap is applied between every adjacent pair of blocks. With WINDOW_STEP > 1
+    the gap is expressed in sequences (ceil of the bar gap / step).
 
     Returns folds in chronological order; folds whose train block would be empty are omitted.
     """
     horizon_steps = [int(h) for h in horizon_steps]
-    bar_gap = int(gap) if gap is not None else int(lookback) + int(max(horizon_steps))
+    bar_gap = int(gap) if gap is not None else purge_gap_bars(lookback, horizon_steps, extended_trend_periods)
     seq_gap = int(math.ceil(bar_gap / max(1, int(window_step))))
     val_len = max(1, int(round(val_fraction * n_seq)))
     cal_len = max(1, int(round(cal_fraction * n_seq)))

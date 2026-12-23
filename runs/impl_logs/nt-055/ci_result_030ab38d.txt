@@ -1,0 +1,160 @@
+run 51175136683 branch nt-055 head 030ab38dfe: failure
+  lint: failure (0.5 min)
+    [failure]  | Process completed with exit code 1.
+  cli-smoke: success (4.5 min)
+  unit (shard 2): failure (13.4 min)
+    [notice] seconds per test file (shard 2/5) | 569.6 tests/test_stability_harness.py
+133.2 tests/test_horizons_n.py
+120.9 tests/test_nt041_repair.py
+71.6 tests/test_parallel_gpu_nt422.py
+69.8 tests/test_masked_steps_nt385.py
+63.1 tests/test_stored_prediction_checks_nt367.py
+56.6 tests/test_eval_metrics.py
+51.0 tests/test_parallel_gpu_nt425.py
+49.6 tests/test_variance_context.py
+38.7 tests/test_viz_confidence.py
+32.7 tests/test_data_plan.py
+30.0 tests/test_viz_trading.py
+23.4 tests/registries/test_indicators_ohlcv.py
+17.2 tests/test_trunk_input_norm.py
+11.9 tests/test_viz_trade_analytics.py
+9.5 tests/test_longrun.py
+8.7 tests/test_viz_delta.py
+8.1 tests/desk/test_lab_runs.py
+7.1 tests/test_dataset_spec.py
+6.7 tests/desk/test_db.py
+4.6 tests/test_hub_model.py
+4.4 tests/test_learnable_indicators.py
+3.3 tests/test_ablation_harness.py
+2.9 tests/test_monitor_thresholds.py
+2.3 tests/test_random_null.py
+1.6 tests/test_telemetry.py
+1.6 tests/test_cli.py
+1.3 tests/test_run_report.py
+1.2 tests/test_split_arrays_cap.py
+0.7 tests/test_permutation_importance.py
+0.6 tests/desk/test_importers.py
+0.4 tests/registries/test_layers.py
+0.4 tests/desk/test_cli.py
+0.1 tests/test_preflight_configs.py
+0.1 tests/test_eval_raw_heads_integration.py
+0.1 tests/test_windowing.py
+0.1 tests/desk/test_predictions.py
+0.0 tests/test_nt055_ci_proof.py
+0.0 tests/registries/test_base_hardening.py
+# total 1405.4 s over 39 files, 816 tests
+    [notice] slowest tests (shard 2/5) |    65.12 s  tests/test_nt041_repair.py::test_cells_made_before_the_gap_policy_are_not_done_when_a_hole_is_in_their_blocks
+   62.90 s  tests/test_stability_harness.py::test_a_sweep_never_runs_a_configuration_inside_a_failing_region
+   51.41 s  tests/test_horizons_n.py::test_tiny_training_run_end_to_end[N4]
+   49.41 s  tests/test_stability_harness.py::test_the_sweep_records_an_unstable_run_as_failed_naming_the_term
+   45.69 s  tests/test_horizons_n.py::test_tiny_training_run_end_to_end[N2]
+   35.47 s  tests/test_masked_steps_nt385.py::test_a_probed_step_with_a_masked_term_counts_it_as_zero
+   30.40 s  tests/test_stability_harness.py::test_the_probe_reruns_of_a_launch_are_capped_and_the_rest_are_listed_as_not_rerun
+   29.44 s  tests/test_stability_harness.py::test_the_cases_run_as_engine_scenarios_with_runs_and_verdicts_in_the_store_and_its_index
+   28.88 s  tests/test_parallel_gpu_nt422.py::test_a_collapse_is_recorded_and_stops_further_parallel_launches_also_after_resume
+   28.03 s  tests/test_stability_harness.py::test_retry_non_verdict_reruns_only_those_cells_as_a_new_launch_and_the_case_uses_the_rerun
+   25.84 s  tests/test_variance_context.py::test_train_steps_with_extreme_context_stay_finite_and_train_the_context_kernel
+   25.36 s  tests/test_masked_steps_nt385.py::test_a_probed_step_with_a_non_finite_gradient_counts_for_the_value_shares_only
+   24.13 s  tests/test_stability_harness.py::test_failed_mode_runs_probe_off_then_reruns_only_the_failing_cell_once_with_the_probe_and_blames_from_it
+   23.71 s  tests/test_stability_harness.py::test_a_failing_clean_case_fails_the_report_names_the_term_and_writes_a_failing_region
+   22.46 s  tests/test_stability_harness.py::test_a_probe_rerun_says_whether_it_trained_the_failing_runs_numbers
+   21.17 s  tests/test_parallel_gpu_nt422.py::test_no_collapse_keeps_the_parallel_batches
+   21.05 s  tests/test_parallel_gpu_nt422.py::test_a_sweep_whose_cells_fit_records_the_check_and_runs_in_parallel
+   18.86 s  tests/test_stored_prediction_checks_nt367.py::test_the_rescore_loads_every_stored_cell_through_the_checks
+   18.82 s  tests/test_stability_harness.py::test_a_crashed_cell_is_not_a_verdict_is_excluded_from_the_counts_and_sets_exit_code_2
+   18.82 s  tests/test_parallel_gpu_nt425.py::test_a_resumed_sweep_never_writes_1_over_an_unmarked_parallel_trial
+   18.18 s  tests/test_stability_harness.py::test_a_retry_carries_the_not_rerun_cells_of_its_launch_into_verdicts_and_the_report
+   15.95 s  tests/test_stability_harness.py::test_the_stability_command_exit_codes_are_0_1_2_and_it_has_the_new_options
+   15.59 s  tests/test_eval_metrics.py::test_direction_skip_share_matches_a_direct_numpy_computation_on_ohlcv
+   14.81 s  tests/test_nt041_repair.py::test_the_default_board_stays_at_zero_costs
+   14.70 s  tests/test_nt041_repair.py::test_the_board_ranks_at_the_scenarios_effective_costs_so_its_rows_are_comparable[backtest]
+    [failure] 4 more failed tests | 13 tests failed; 4 more besides the 9 above:
+tests/test_nt055_ci_proof.py::TestProofInClass::test_fails_in_a_class - AssertionError: NT-055 proof: a test in a class assert 1 == 2
+tests/test_nt055_ci_proof.py::test_fails_parametrised[a] - AssertionError: NT-055 proof: parametrised a assert 'a' == 'z' - z + a
+tests/test_nt055_ci_proof.py::test_fails_parametrised[b,c] - AssertionError: NT-055 proof: parametrised b,c assert 'b,c' == 'z' - z + b,c
+tests/test_nt055_ci_proof.py::test_fails_parametrised[d:e] - AssertionError: NT-055 proof: parametrised d:e assert 'd:e' == 'z' - z + d:e
+    [failure] failed: tests/test_nt055_ci_proof.py::test_proof_09 | tests/test_nt055_ci_proof.py::test_proof_09 - AssertionError: NT-055 proof 09 assert False
+    [failure] failed: tests/test_nt055_ci_proof.py::test_proof_08 | tests/test_nt055_ci_proof.py::test_proof_08 - AssertionError: NT-055 proof 08 assert False
+    [failure] failed: tests/test_nt055_ci_proof.py::test_proof_07 | tests/test_nt055_ci_proof.py::test_proof_07 - AssertionError: NT-055 proof 07 assert False
+    [failure] failed: tests/test_nt055_ci_proof.py::test_proof_06 | tests/test_nt055_ci_proof.py::test_proof_06 - AssertionError: NT-055 proof 06 assert False
+    [failure] failed: tests/test_nt055_ci_proof.py::test_proof_05 | tests/test_nt055_ci_proof.py::test_proof_05 - AssertionError: NT-055 proof 05 assert False
+    [failure] failed: tests/test_nt055_ci_proof.py::test_proof_04 | tests/test_nt055_ci_proof.py::test_proof_04 - AssertionError: NT-055 proof 04 assert False
+    [failure] failed: tests/test_nt055_ci_proof.py::test_proof_03 | tests/test_nt055_ci_proof.py::test_proof_03 - AssertionError: NT-055 proof 03 assert False
+    [failure] failed: tests/test_nt055_ci_proof.py::test_proof_02 | tests/test_nt055_ci_proof.py::test_proof_02 - AssertionError: NT-055 proof 02 assert False
+    [failure] failed: tests/test_nt055_ci_proof.py::test_proof_01 | tests/test_nt055_ci_proof.py::test_proof_01 - RuntimeError: NT-055 proof 01: an error, not an assert
+    [failure]  | Process completed with exit code 1.
+  unit (shard 3): failure (10.7 min)
+    [notice] seconds per test file (shard 3/5) | 197.4 tests/test_stability.py
+177.1 tests/test_lr_range.py
+124.9 tests/test_cpu_pins_nt354.py
+117.0 tests/test_train_smoke.py
+84.8 tests/test_control_panel.py
+75.9 tests/test_training_monitor.py
+61.3 tests/test_viz_training.py
+37.0 tests/test_control_panel_repair.py
+34.4 tests/test_preflight_run.py
+26.0 tests/test_nt033_baselines.py
+20.7 tests/test_horizons_n_viz.py
+18.1 tests/test_ohlcv_input.py
+16.0 tests/test_direction_signal.py
+14.9 tests/test_layering.py
+12.3 tests/test_indicator_report.py
+11.4 tests/test_temperature_scaling.py
+9.9 tests/test_physics_terms_bounded.py
+8.9 tests/test_comparator.py
+8.3 tests/test_legacy_bundle.py
+7.4 tests/test_screen.py
+7.1 tests/test_nt182_run_id_collision.py
+4.4 tests/test_preflight_infra.py
+3.6 tests/test_viz_misc.py
+3.1 tests/desk/test_lab_scenarios.py
+2.6 tests/desk/test_lab_datasets.py
+1.3 tests/registries/test_metrics.py
+0.9 tests/registries/test_callbacks.py
+0.9 tests/desk/test_risk.py
+0.5 tests/test_eval_report_beta0.py
+0.4 tests/test_statistics_module.py
+0.3 tests/test_notebook_lazy_import.py
+0.3 tests/desk/test_fills.py
+0.1 tests/test_hub_page.py
+0.0 tests/test_direction_labels.py
+0.0 tests/test_registry_base.py
+0.0 tests/desk/test_config.py
+0.0 tests/test_atomic_write.py
+0.0 tests/test_losses.py
+# total 1089.2 s over 38 files, 865 tests
+    [notice] slowest tests (shard 3/5) |   107.13 s  tests/test_stability.py::test_short_run_on_the_default_config_has_zero_nonfinite_steps_and_finite_state
+   79.31 s  tests/test_stability.py::test_probe_on_or_off_reaches_the_same_weights_after_n_steps
+   48.23 s  tests/test_train_smoke.py::test_clip_learned_periods_receives_the_resolved_ceiling[None-48]
+   48.13 s  tests/test_train_smoke.py::test_clip_learned_periods_receives_the_resolved_ceiling[20.0-60]
+   39.43 s  tests/test_cpu_pins_nt354.py::test_the_probe_cadence_asks_for_the_cpu
+   30.80 s  tests/test_lr_range.py::test_the_evaluation_changes_no_training_state_and_equals_an_independent_forward_pass[eager]
+   26.07 s  tests/test_training_monitor.py::test_a_dead_loss_term_is_seen_in_a_real_probe_run
+   20.25 s  tests/test_cpu_pins_nt354.py::test_no_loop_or_branch_of_the_probe_on_step_takes_a_backend_selectable_layers_outputs
+   18.30 s  tests/test_cpu_pins_nt354.py::test_the_probe_on_step_asks_the_gpu_for_no_kernel_without_a_deterministic_implementation
+   17.89 s  tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_the_training_step_asks_for_the_cpu[probe_on]
+   17.88 s  tests/test_cpu_pins_nt354.py::test_the_probes_row_loop_runs_one_row_at_a_time
+   17.54 s  tests/test_lr_range.py::test_the_command_writes_its_run_directory_and_both_sweeps_start_from_one_state
+   16.84 s  tests/test_lr_range.py::test_a_guard_zeroed_step_moves_only_the_guard_counter_and_the_frozen_sweep_keeps_its_curve_s_status
+   15.89 s  tests/test_lr_range.py::test_the_command_under_the_eval_curve[configured]
+   15.79 s  tests/test_direction_signal.py::test_no_signal_on_every_horizon_keeps_the_p_up_strategies_flat
+   15.32 s  tests/test_lr_range.py::test_the_command_under_the_eval_curve[frozen]
+   14.60 s  tests/test_training_monitor.py::test_the_monitor_changes_no_number_of_the_run
+   14.45 s  tests/test_control_panel_repair.py::test_concurrent_refreshes_from_several_threads_do_not_collide_and_the_sync_flag_is_per_thread
+   12.82 s  tests/test_control_panel.py::test_the_board_puts_several_sweeps_on_one_board
+   12.24 s  tests/test_control_panel.py::test_the_comparison_view_is_built_with_the_top_two_rows_and_a_compare_button
+   11.72 s  tests/test_ohlcv_input.py::test_predictor_round_trips_ohlcv_windows
+   11.70 s  tests/test_control_panel_repair.py::test_viewing_a_verdict_and_executing_the_notebook_write_nothing_into_the_store
+   10.80 s  tests/test_train_smoke.py::test_training_diagnostics_are_subsampled_but_the_loss_and_epoch_logs_are_complete
+    9.90 s  tests/test_training_monitor.py::test_a_diverging_training_is_stopped_by_a_hard_divergence_alarm
+    9.79 s  tests/test_train_smoke.py::test_early_stopping_fires_on_a_plateau
+    [failure] collection error: tests/test_nt055_ci_proof_broken.py | tests/test_nt055_ci_proof_broken.py - ModuleNotFoundError: No module named 'nonexistent_module_nt055_proof'
+    [failure]  | Process completed with exit code 1.
+  unit (shard 4): success (16.0 min)
+  unit (shard 1): success (14.4 min)
+  unit (shard 5): success (14.7 min)
+  coverage: skipped (0.0 min)
+
+rc=1
+
+[exited with code 0]

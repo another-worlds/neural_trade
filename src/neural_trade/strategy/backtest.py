@@ -7,16 +7,22 @@ nobody could trade at once the signal is known.
 Per bar t the engine
 1. at the open: fills a pending exit, then a pending entry (a gap through a stop fills at the
    open, not at the stop);
-2. intrabar: checks stop-loss and take-profit against the bar's LOW/HIGH (the notebooks only saw
-   closes); when both are touched in one bar the stop is assumed first (``sl_first``);
-3. at the close: a position held ``max_hold`` bars or flagged by ``exit_signal`` gets a pending
-   exit; a flat book asks ``decide`` for a pending entry; equity is marked to the close.
+2. intrabar: checks stop-loss and take-profit in the bar's price order (NT-150): an open at or beyond a level
+   exits there at the open; otherwise the bar's LOW/HIGH (the notebooks only saw closes) decide at the level,
+   and when both are touched in one bar the stop is assumed first (``sl_first``). With ``tp_sl_on="close"``
+   a level seen at the close exits at the next bar's open, like a strategy's exit;
+3. at the close: a position held its holding time (the order's ``max_hold``, capped by
+   ``BacktestConfig.max_hold`` when that is set) or flagged by ``exit_signal`` gets a pending exit; a flat book asks ``decide`` for a pending entry; equity is marked to the close.
 
 Costs per side, on the mid notional: fee ``fee_bps`` + ``half_spread_bps`` + ``slippage_bps``
 (0 by default, D-044: no trading costs assumed; set them explicitly to backtest at a cost). Fills
 are the mid moved adversely by spread + slippage;
 gross P&L is on mids, net = gross - costs. An open position is closed at the last close
-(``EOW``) when ``mark_to_market_at_end``.
+(``EOW``) when ``mark_to_market_at_end``. Positions are sized on the NET equity. The gross book
+(``equity_gross``, ``sharpe_gross``, ``gross_return``) is the book of the same decisions at zero cost: the
+same entries and exits, each sized on that book's own equity, so it equals a zero-cost backtest (NT-145).
+The trades' ``gross_pnl`` (and the summary's ``gross_pnl``, ``gross_long``, ``gross_short``, break-even cost)
+stay on the net-sized positions, the costs added back on the net path (NT-409; ``performance.summarize``).
 
 Exposure mode (NT-077; docs/research/2026-09-29-strategy-architectures/README.md section 5.1):
 ``run_backtest`` hands an ``ExposureStrategy`` to ``run_exposure_backtest``, which holds a signed
@@ -27,17 +33,22 @@ Same timing, same cost fields, no stops. Its random baseline is a circular-shift
 """
 from __future__ import annotations
 
+import dataclasses
 import math
 from dataclasses import asdict, dataclass, field
-from typing import Any, Callable, ClassVar, Dict, List, Optional, Sequence
+from typing import Any, Callable, ClassVar, Dict, List, Mapping, Optional, Sequence
 
 import numpy as np
 
 from neural_trade.evaluation.frame import PredictionFrame
-from neural_trade.strategy.performance import breakeven_cost_bps, periods_per_year, summarize
+from neural_trade.core.horizons import horizon_keys
+from neural_trade.strategy.performance import TRADE_STAT_KEYS, breakeven_cost_bps, periods_per_year, summarize
 from neural_trade.strategy.signals import SignalFrame
 from neural_trade.strategy.strategies import ExposureStrategy, RandomSignal, Strategies, Strategy
 from neural_trade.strategy.trades import Order, Trade
+
+
+DEFAULT_MAX_HOLD = 30       # bars an order without its own max_hold is held when no cap is set (before NT-146: the config's)
 
 
 @dataclass
@@ -48,7 +59,10 @@ class BacktestConfig:
     slippage_bps: float = 0.0
     tp_sl_on: str = "high_low"          # or "close"
     same_bar_tiebreak: str = "sl_first"  # or "tp_first"
-    max_hold: int = 30
+    # A cap on every order's holding time in bars (NT-146): None (the default) leaves each strategy its own
+    # ``Order.max_hold``; a number caps it, min(order, cap). An order without a holding time is held
+    # ``DEFAULT_MAX_HOLD`` bars, or the cap when that is set.
+    max_hold: Optional[int] = None
     mark_to_market_at_end: bool = True
     initial_equity: float = 10_000.0
     bar_minutes: float = 1.0
@@ -61,6 +75,34 @@ class BacktestConfig:
             raise ValueError(f"tp_sl_on must be 'high_low' or 'close', got {self.tp_sl_on!r}")
         if self.same_bar_tiebreak not in ("sl_first", "tp_first"):
             raise ValueError(f"same_bar_tiebreak must be 'sl_first' or 'tp_first', got {self.same_bar_tiebreak!r}")
+        if self.max_hold is not None:
+            if isinstance(self.max_hold, bool) or int(self.max_hold) != self.max_hold or self.max_hold < 1:
+                raise ValueError(f"max_hold must be None (no cap) or a whole number of bars >= 1, got {self.max_hold!r}")
+            self.max_hold = int(self.max_hold)
+
+    def holding_bars(self, order_max_hold: Optional[int]) -> int:
+        """The bars an order is held at most: the order's own ``max_hold`` (``DEFAULT_MAX_HOLD`` when it has
+        none), capped by ``max_hold`` when that is set."""
+        own = int(order_max_hold) if order_max_hold is not None else None
+        if self.max_hold is None:
+            return own if own is not None else DEFAULT_MAX_HOLD
+        return self.max_hold if own is None else min(own, self.max_hold)
+
+    @classmethod
+    def from_record(cls, record: Dict[str, Any]) -> "BacktestConfig":
+        """The config a stored result records (``BacktestResult.to_dict()["config"]``). A record written before
+        NT-146 has no ``max_hold_caps`` flag: its ``max_hold`` was only the fallback for orders without a
+        holding time (every shipped strategy sets one), never a cap, so it is read as None (no cap)."""
+        known = {f.name for f in dataclasses.fields(cls)}
+        values = {k: v for k, v in dict(record).items() if k in known}
+        if not record.get("max_hold_caps", False):
+            values["max_hold"] = None
+        return cls(**values)
+
+    def record(self) -> Dict[str, Any]:
+        """This config as a stored result records it (``from_record`` reads it back): the fields, and
+        ``max_hold_caps`` = True, which marks ``max_hold`` as a cap (NT-146)."""
+        return {**asdict(self), "max_hold_caps": True}
 
     @property
     def slip_rate(self) -> float:
@@ -149,12 +191,16 @@ class _Position:
     order: Order
     entry_costs: float
     entry_fee: float
+    gross_qty: float                    # the same position in the zero-cost book (NT-145)
 
 
 @dataclass
 class BacktestResult:
     strategy: str
     equity: np.ndarray                  # [N + 1]: initial, then marked at each bar's close
+    # [N + 1] before costs. Discrete mode: the book of the same decisions at zero cost, equal to a zero-cost
+    # backtest (NT-145). Exposure mode: the costs added back on the net path, whose rebalances depend on the
+    # costs, so at a nonzero cost it is NOT a zero-cost backtest (NT-409)
     equity_gross: np.ndarray
     trades: List[Trade]
     decisions: List[Dict[str, Any]]     # every order placed: bar, side, size, reason
@@ -171,26 +217,77 @@ class BacktestResult:
     # tp/sl/max_hold); only ``assert_no_lookahead`` reads it. Not part of equality or repr.
     _trace: List[Dict[str, Any]] = field(default_factory=list, repr=False, compare=False)
 
-    def trades_frame(self):
+    # The columns of ``trades_frame`` before its ``info_<key>`` and signal columns (NT-016).
+    TRADE_COLUMNS: ClassVar[tuple] = ("side", "decision_bar", "entry_bar", "exit_bar", "entry_price", "exit_price",
+                                      "notional", "gross_pnl", "costs", "exit_reason", "tp", "sl", "entry_reason",
+                                      "net_pnl", "bars_held", "return_pct")
+    SIGNAL_COLUMNS: ClassVar[tuple] = ("conviction", "weighted_direction", "strength", "avg_confidence", "agreement")
+
+    def trades_frame(self, signals: Optional[SignalFrame] = None):
+        """One row per trade: ``TRADE_COLUMNS``, then one ``info_<key>`` column per key of any trade's
+        ``Trade.info`` (the entry order's info: ``info_tp1_offset``, ``info_confidence``, ``info_tier`` ...;
+        NaN where a trade lacks the key), in order of first appearance.
+
+        ``decision_bar`` is the bar at whose close the strategy placed the entry order: ``entry_bar - 1``,
+        because the engine fills every entry at the next bar's open (``run_backtest``). ``gross_pnl`` at a
+        nonzero cost is on the net-sized position, not a cost-0 result (NT-409); the summary's ``gross_return``
+        is the zero-cost book (NT-145).
+
+        ``signals``: the SignalFrame the backtest traded on. Its decision-bar context is joined, read at
+        ``decision_bar`` (never at the fill bar, which the strategy had not seen): ``conviction`` (the trade's
+        side x (weighted_direction - 0.5), as in ``trade_analytics_figure``), ``weighted_direction``,
+        ``strength``, ``avg_confidence``, ``agreement``, and ``delta_<h>`` and ``sigma_<h>`` of the primary
+        horizon ``h`` (``delta_h1`` and ``sigma_h1`` at three horizons; $). A backtest without trades gives an
+        empty frame with the same columns."""
         import pandas as pd
 
-        rows = []
+        rows, info_keys = [], []
         for t in self.trades:
             row = asdict(t)
-            row.pop("info", None)
-            row.update(net_pnl=t.net_pnl, bars_held=t.bars_held, return_pct=t.return_pct)
+            info = row.pop("info", None) or {}
+            row.update(decision_bar=t.entry_bar - 1, net_pnl=t.net_pnl, bars_held=t.bars_held, return_pct=t.return_pct)
+            for k, v in info.items():
+                if k not in info_keys:
+                    info_keys.append(k)
+                row[f"info_{k}"] = v
             rows.append(row)
-        return pd.DataFrame(rows)
+        columns = list(self.TRADE_COLUMNS) + [f"info_{k}" for k in info_keys]
+        df = pd.DataFrame(rows, columns=columns)
+        if signals is not None:
+            if len(signals) != len(self.position):
+                raise ValueError(f"signals ({len(signals)}) are not the backtest's bars ({len(self.position)})")
+            d = df["decision_bar"].to_numpy(int)
+            sign = np.where(df["side"].to_numpy(object) == "LONG", 1.0, -1.0)
+            p = signals.primary
+            key = horizon_keys(np.asarray(signals.p).shape[1])[p]
+            wdir = np.asarray(signals.weighted_direction, float)[d]
+            df["conviction"] = sign * (wdir - 0.5)
+            df["weighted_direction"] = wdir
+            for name in ("strength", "avg_confidence", "agreement"):
+                df[name] = np.asarray(getattr(signals, name), float)[d]
+            df[f"delta_{key}"] = np.asarray(signals.delta, float)[d, p]
+            df[f"sigma_{key}"] = np.asarray(signals.sigma, float)[d, p]
+        return df
 
     def to_dict(self) -> Dict[str, Any]:
         return {"strategy": self.strategy, "summary": self.summary, "baselines": self.baselines,
-                "config": asdict(self.config)}
+                "config": self.config.record()}
 
 
 def _level(value, is_offset, base):
     if value is None:
         return None
     return float(base + value) if is_offset else float(value)
+
+
+def _close_stop(pos: "_Position", c: float, tiebreak: str) -> Optional[str]:
+    """Close mode: "SL" / "TP" when the close is at or beyond that level (both: ``tiebreak``), else None."""
+    up = pos.sign > 0
+    sl = pos.sl is not None and (c <= pos.sl if up else c >= pos.sl)
+    tp = pos.tp is not None and (c >= pos.tp if up else c <= pos.tp)
+    if sl and tp:
+        return "TP" if tiebreak == "tp_first" else "SL"
+    return "SL" if sl else ("TP" if tp else None)
 
 
 def run_backtest(signals: SignalFrame, bars: Bars, strategy: Strategy,
@@ -206,10 +303,13 @@ def run_backtest(signals: SignalFrame, bars: Bars, strategy: Strategy,
     slip, fee = cfg.slip_rate, cfg.fee_rate
     equity_cash = cfg.initial_equity         # realised equity (net of all costs paid so far)
     gross_cash = cfg.initial_equity
-    equity = np.empty(n + 1)
-    equity_gross = np.empty(n + 1)
-    equity[0] = equity_gross[0] = cfg.initial_equity
-    position = np.zeros(n)
+    # The loop reads Python floats and appends to lists (NT-149): indexing a numpy array per bar costs more than the
+    # arithmetic. Python and numpy float64 arithmetic are the same IEEE operations, so the results are bit-identical.
+    opens, highs, lows, closes = bars.open.tolist(), bars.high.tolist(), bars.low.tolist(), bars.close.tolist()
+    breaks = bars.breaks.tolist() if bars.breaks is not None else None
+    equity = [cfg.initial_equity]          # initial, then marked at each bar's close
+    equity_gross = [cfg.initial_equity]
+    position = [0.0] * n
     trades: List[Trade] = []
     decisions: List[Dict[str, Any]] = []
     trace: List[Dict[str, Any]] = []
@@ -218,6 +318,13 @@ def run_backtest(signals: SignalFrame, bars: Bars, strategy: Strategy,
     pending_exit: Optional[str] = None
     warmup = int(strategy.warmup())
     fees_paid = 0.0
+    # loop invariants (NT-149)
+    decide, exit_signal = strategy.decide, strategy.exit_signal
+    high_low, close_mode = cfg.tp_sl_on == "high_low", cfg.tp_sl_on == "close"
+    tp_first, mark_end, last = cfg.same_bar_tiebreak == "tp_first", cfg.mark_to_market_at_end, n - 1
+    # the held position's products, as the expressions below group them: (sign x qty), (sign x qty) x entry mid and
+    # (sign x gross qty), set at each entry
+    sq = sq_mid = sgq = 0.0
 
     def close_position(t, mid, reason):
         nonlocal pos, equity_cash, gross_cash, fees_paid
@@ -226,7 +333,7 @@ def run_backtest(signals: SignalFrame, bars: Bars, strategy: Strategy,
         exit_costs = pos.qty * mid * slip + exit_fee
         gross = pos.sign * pos.qty * (mid - pos.entry_mid)
         equity_cash += gross - exit_costs
-        gross_cash += gross
+        gross_cash += pos.sign * pos.gross_qty * (mid - pos.entry_mid)
         fees_paid += exit_fee
         trades.append(Trade(side="LONG" if pos.sign > 0 else "SHORT", entry_bar=pos.entry_bar, exit_bar=t,
                             entry_price=pos.entry_fill, exit_price=exit_fill, notional=pos.qty * pos.entry_mid,
@@ -235,7 +342,7 @@ def run_backtest(signals: SignalFrame, bars: Bars, strategy: Strategy,
         pos = None
 
     for t in range(n):
-        o, h, lo, c = bars.open[t], bars.high[t], bars.low[t], bars.close[t]
+        o, h, lo, c = opens[t], highs[t], lows[t], closes[t]
         # 1. at the open
         if pending_exit is not None and pos is not None:
             close_position(t, o, pending_exit)
@@ -243,7 +350,8 @@ def run_backtest(signals: SignalFrame, bars: Bars, strategy: Strategy,
         if pending_entry is not None and pos is None:
             order = pending_entry
             sign = 1 if order.side == "LONG" else -1
-            notional = float(np.clip(order.size_frac, 0.0, 1.0)) * equity_cash
+            frac = min(max(float(order.size_frac), 0.0), 1.0)     # np.clip's value, NaN included, without its cost
+            notional = frac * equity_cash
             if notional > 0:
                 qty = notional / o
                 entry_fee = fee * notional
@@ -252,60 +360,79 @@ def run_backtest(signals: SignalFrame, bars: Bars, strategy: Strategy,
                 fees_paid += entry_fee
                 pos = _Position(sign, qty, o, o * (1 + sign * slip), t,
                                 _level(order.tp, order.tp_is_offset, o), _level(order.sl, order.tp_is_offset, o),
-                                int(order.max_hold if order.max_hold is not None else cfg.max_hold),
-                                order, costs, entry_fee)
+                                cfg.holding_bars(order.max_hold),
+                                order, costs, entry_fee, frac * gross_cash / o)
+                sq, sgq = sign * qty, sign * pos.gross_qty
+                sq_mid = sq * o
         pending_entry = None
-        # 2. intrabar stop-loss / take-profit
-        if pos is not None:
-            hi_px, lo_px = (h, lo) if cfg.tp_sl_on == "high_low" else (c, c)
-            if pos.sign > 0:
-                sl_hit = pos.sl is not None and lo_px <= pos.sl
-                tp_hit = pos.tp is not None and hi_px >= pos.tp
+        # 2. intrabar stop-loss / take-profit (high_low mode), in the bar's price order (NT-150): the open is the
+        # bar's first price, so an open at or beyond a level exits there at the open; only between the levels
+        # does the bar's path decide, and when its high and low touch both, ``same_bar_tiebreak`` does.
+        if pos is not None and high_low:
+            up = pos.sign > 0
+            if pos.sl is not None and (o <= pos.sl if up else o >= pos.sl):
+                close_position(t, o, "SL")          # a gap through the stop fills at the open, worse than the stop
+            elif pos.tp is not None and (o >= pos.tp if up else o <= pos.tp):
+                # a gap through the take-profit fills at the open, better than the level. In the default mode this
+                # differs from the old rule only on a bar that opens beyond the take-profit and then touches the
+                # stop: none in 252 backtests of 35 stored cells (runs/impl_logs/nt-081/nt150_count.txt)
+                close_position(t, o, "TP")
             else:
-                sl_hit = pos.sl is not None and hi_px >= pos.sl
-                tp_hit = pos.tp is not None and lo_px <= pos.tp
-            if sl_hit and tp_hit:
-                tp_hit = cfg.same_bar_tiebreak == "tp_first"
-                sl_hit = not tp_hit
-            if sl_hit:
-                # A gap through the stop fills at the open, which is worse than the stop.
-                px = min(pos.sl, o) if pos.sign > 0 else max(pos.sl, o)
-                close_position(t, px, "SL")
-            elif tp_hit:
-                px = max(pos.tp, o) if pos.sign > 0 else min(pos.tp, o)
-                close_position(t, px, "TP")
+                if up:
+                    sl_hit = pos.sl is not None and lo <= pos.sl
+                    tp_hit = pos.tp is not None and h >= pos.tp
+                else:
+                    sl_hit = pos.sl is not None and h >= pos.sl
+                    tp_hit = pos.tp is not None and lo <= pos.tp
+                if sl_hit and tp_hit:
+                    tp_hit = tp_first
+                    sl_hit = not tp_hit
+                if sl_hit:
+                    close_position(t, min(pos.sl, o) if up else max(pos.sl, o), "SL")
+                elif tp_hit:
+                    close_position(t, max(pos.tp, o) if up else min(pos.tp, o), "TP")
         # 3. at the close
-        broken = bars.breaks is not None and bool(bars.breaks[t])      # a hole follows this bar: no fill across it
+        broken = breaks is not None and breaks[t]          # a hole follows this bar: no fill across it
         if pos is not None:
-            position[t] = pos.sign * pos.qty * pos.entry_mid / max(equity_cash, 1e-12)
+            position[t] = sq_mid / max(equity_cash, 1e-12)
             held = t - pos.entry_bar + 1
+            stop = _close_stop(pos, c, cfg.same_bar_tiebreak) if close_mode else None
             if broken:
                 pending_exit = None
                 close_position(t, c, "EOW")
+            elif stop is not None:
+                pending_exit = stop                 # close mode: a level seen at the close fills at the next open
             elif held >= pos.max_hold:
                 pending_exit = "TIME"
             else:
-                pending_exit = strategy.exit_signal(signals, t, "LONG" if pos.sign > 0 else "SHORT", held,
-                                                    pos.entry_mid, pos.order)
+                pending_exit = exit_signal(signals, t, "LONG" if pos.sign > 0 else "SHORT", held, pos.entry_mid,
+                                           pos.order)
                 trace.append({"bar": t, "kind": "exit", "request": pending_exit})
-        elif t >= warmup and t < n - 1 and not broken:
-            pending_entry = strategy.decide(signals, t)
+        elif t >= warmup and t < last and not broken:
+            pending_entry = decide(signals, t)
             if pending_entry is not None:
                 decisions.append({"bar": t, "side": pending_entry.side, "size": pending_entry.size_frac,
                                   "reason": pending_entry.reason})
                 o_ = pending_entry
                 trace.append({"bar": t, "kind": "order", "tp": o_.tp, "sl": o_.sl, "tp_is_offset": o_.tp_is_offset,
                               "max_hold": o_.max_hold})
-        if t == n - 1 and pos is not None and cfg.mark_to_market_at_end:
+        if t == last and pos is not None and mark_end:
             close_position(t, c, "EOW")
-        unreal = pos.sign * pos.qty * (c - pos.entry_mid) if pos is not None else 0.0
-        equity[t + 1] = equity_cash + unreal
-        equity_gross[t + 1] = gross_cash + unreal
+        if pos is not None:
+            move = c - pos.entry_mid
+            equity.append(equity_cash + sq * move)
+            equity_gross.append(gross_cash + sgq * move)
+        else:
+            equity.append(equity_cash + 0.0)
+            equity_gross.append(gross_cash + 0.0)
 
+    equity, equity_gross = np.array(equity, dtype=float), np.array(equity_gross, dtype=float)
+    position = np.array(position, dtype=float)
     net_ret = np.diff(equity) / equity[:-1]
     gross_ret = np.diff(equity_gross) / equity_gross[:-1]
     summary = summarize(equity, net_ret, gross_ret, trades, fees_paid, float(np.mean(position != 0)) if n else 0.0,
                         cfg.periods_per_year)
+    summary["gross_return"] = float(equity_gross[-1] / equity_gross[0] - 1.0)
     summary["costs_paid"] = float(sum(t.costs for t in trades))
     summary["gross_pnl"] = float(sum(t.gross_pnl for t in trades))
     summary["net_pnl"] = float(sum(t.net_pnl for t in trades))
@@ -320,10 +447,13 @@ def run_exposure_backtest(signals: SignalFrame, bars: Bars, strategy: ExposureSt
 
     Per bar t:
 
-    1. at the open: a queued target is filled. The traded notional is |target - held exposure| x the
-       equity at that open; the fill is the mid moved adversely by half-spread + slippage and the fee
-       is charged on the notional (``BacktestConfig``'s cost fields, as in the discrete engine). The
-       book then holds a signed QUANTITY = target x equity / open, so its exposure drifts with the price;
+    1. at the open: a queued target is filled. The fill is the mid moved adversely by half-spread +
+       slippage and the fee is charged on the traded notional (``BacktestConfig``'s cost fields, as in the
+       discrete engine). The traded quantity is the one after which the exposure, marked at that open's mid
+       on the equity left after the fill's own costs, equals the target exactly (NT-081; at zero cost the
+       notional is |target - held exposure| x the equity at that open). So a full target never holds more
+       than ``max_abs_exposure`` after costs, and a long at 1.0 never borrows. The book then holds a signed
+       QUANTITY, so its exposure drifts with the price;
     2. at the close: equity is marked (cash + quantity x close) and ``position[t]`` is the drifted
        exposure quantity x close / equity. When t % decide_every == 0, t >= warmup and t < n - 1, the
        strategy's ``target(s, t, current)`` (current = ``position[t]``) is clipped to
@@ -343,7 +473,11 @@ def run_exposure_backtest(signals: SignalFrame, bars: Bars, strategy: ExposureSt
     ``cost_drag`` (costs / initial equity), ``breakeven_cost_bps`` (gross P&L / traded notional x 1e4
     x 2, a round trip) and ``gross_edge_per_trade_bps`` (a round trip of notional counts as one trade,
     so it equals ``breakeven_cost_bps``). ``avg_hold_bars`` is the mean number of bars from a fill to
-    the next fill or the block's end; ``exposure`` the share of bars with a nonzero position.
+    the next fill or the block's end; ``exposure`` the share of bars with a nonzero position. The per-trade
+    figures ``performance.TRADE_STAT_KEYS`` (avg win / loss, expectancy, the long / short split) are NaN:
+    a rebalance is not a round trip. ``gross_pnl``, ``gross_return`` and the gross equity at a nonzero cost
+    are the costs added back on the net path, whose rebalances depend on the costs too (NT-409), so unlike the
+    discrete engine's gross book (NT-145) they are not a zero-cost backtest.
     """
     if bars.breaks is not None:
         raise ValueError("exposure mode does not trade across a hole in the data (the block's bars have a break): "
@@ -353,6 +487,7 @@ def run_exposure_backtest(signals: SignalFrame, bars: Bars, strategy: ExposureSt
     if len(signals) != n:
         raise ValueError(f"signals ({len(signals)}) and bars ({n}) must be aligned")
     slip, fee = cfg.slip_rate, cfg.fee_rate
+    rate = slip + fee                        # costs per unit of traded notional
     init = float(cfg.initial_equity)
     every = max(1, int(strategy.decide_every))
     band, cap = float(strategy.band), abs(float(strategy.max_abs_exposure))
@@ -361,9 +496,9 @@ def run_exposure_backtest(signals: SignalFrame, bars: Bars, strategy: ExposureSt
     cash = gross_cash = init
     qty = 0.0
     held_target = 0.0
-    equity = np.empty(n + 1)
-    equity_gross = np.empty(n + 1)
-    equity[0] = equity_gross[0] = init
+    opens, closes = bars.open.tolist(), bars.close.tolist()        # Python floats in the loop (NT-149)
+    equity = [init]
+    equity_gross = [init]
     position = np.zeros(n)
     target_path = np.zeros(n)
     decisions: List[Dict[str, Any]] = []
@@ -377,6 +512,17 @@ def run_exposure_backtest(signals: SignalFrame, bars: Bars, strategy: ExposureSt
         if not (eq > 0 and mid > 0):
             return False
         new_qty = to * eq / mid
+        if rate > 0.0 and new_qty != qty:
+            # Exact target after costs (NT-081). With E = eq, the held notional Q0 = qty x mid and k = rate, the new
+            # notional Q must equal to x (E - k |Q - Q0|), the equity left after this fill's own costs. With
+            # s = sign(to x E - Q0) (buy +1, sell -1), Q - Q0 = (to x E - Q0) / (1 + s x to x k): an increase of a
+            # long or of a short trades a little less than to x E - Q0, a decrease a little more. At the cap
+            # (to = +-max_abs_exposure) the book then holds exactly the cap, and a long at 1.0 holds cash 0 (never
+            # borrows). At k = 0 this is skipped, so a zero-cost run is bit-identical to before.
+            denom = 1.0 + math.copysign(1.0, new_qty - qty) * to * rate
+            if not denom > 0.0:
+                raise ValueError(f"a cost of {rate:.4g} per unit of notional cannot reach exposure {to}")
+            new_qty = qty + (new_qty - qty) / denom
         dq = new_qty - qty
         notional = abs(dq) * mid
         fee_paid = fee * notional
@@ -394,7 +540,7 @@ def run_exposure_backtest(signals: SignalFrame, bars: Bars, strategy: ExposureSt
         return True
 
     for t in range(n):
-        o, c = bars.open[t], bars.close[t]
+        o, c = opens[t], closes[t]
         if pending is not None:
             to, decided_at, reason = pending
             if fill(t, o, to, decided_at, reason):
@@ -418,9 +564,10 @@ def run_exposure_backtest(signals: SignalFrame, bars: Bars, strategy: ExposureSt
             targets.append(rec)
         if t == n - 1 and cfg.mark_to_market_at_end and qty != 0.0:
             fill(t, c, 0.0, t, "EOW")
-        equity[t + 1] = cash + qty * c
-        equity_gross[t + 1] = gross_cash + qty * c
+        equity.append(cash + qty * c)
+        equity_gross.append(gross_cash + qty * c)
 
+    equity, equity_gross = np.array(equity, dtype=float), np.array(equity_gross, dtype=float)
     net_ret = np.diff(equity) / equity[:-1]
     gross_ret = np.diff(equity_gross) / equity_gross[:-1]
     summary = summarize(equity, net_ret, gross_ret, [], tot["fees"], float(np.mean(position != 0)) if n else 0.0,
@@ -434,7 +581,10 @@ def run_exposure_backtest(signals: SignalFrame, bars: Bars, strategy: ExposureSt
         mean_abs_exposure=float(np.mean(np.abs(position))) if n else 0.0,
         traded_notional=float(tot["notional"]), turnover=float(tot["notional"] / init),
         cost_drag=float(tot["costs"] / init), breakeven_cost_bps=be, gross_edge_per_trade_bps=be,
-        costs_paid=float(tot["costs"]), gross_pnl=gross_pnl, net_pnl=float(equity[-1] - init))
+        costs_paid=float(tot["costs"]), gross_pnl=gross_pnl, net_pnl=float(equity[-1] - init),
+        gross_return=float(equity_gross[-1] / equity_gross[0] - 1.0))
+    # The per-trade figures (NT-016) have no meaning without round trips: n/a, not the zeros of an empty list.
+    summary.update({k: float("nan") for k in TRADE_STAT_KEYS})
     return BacktestResult(getattr(strategy, "name", type(strategy).__name__), equity, equity_gross, [], decisions,
                           position, summary, cfg, mode="exposure", target_path=target_path, targets=targets)
 
@@ -453,7 +603,8 @@ def fill_events(result: BacktestResult) -> np.ndarray:
 class _ReplayFills(ExposureStrategy):
     """Replays a schedule of fills (the timing null): at decision bar t it queues ``events[t + 1]``
     when that is finite, so every fill lands on its scheduled bar (a fill scheduled at bar 0 cannot be
-    decided and is dropped)."""
+    decided and is dropped). On a bar without an event it makes no decision (NaN, NT-081): answering the
+    held exposure would be clipped to the cap and re-traded whenever the drift took it past the cap."""
 
     name: ClassVar[str] = "timing_null"
     events: Optional[np.ndarray] = None
@@ -461,8 +612,7 @@ class _ReplayFills(ExposureStrategy):
     band: float = 0.0
 
     def target(self, s, t, current):
-        want = float(self.events[t + 1])
-        return want if math.isfinite(want) else current
+        return float(self.events[t + 1])
 
 
 TIMING_NULL_SEED = 0
@@ -484,7 +634,8 @@ def circular_shift_null(signals: SignalFrame, bars: Bars, result: BacktestResult
     Returns the keys of ``random_same_frequency`` (``n_seeds``, ``random_mean_total_return``,
     ``random_mean_sharpe_net``, ``random_p05_total_return``, ``random_p95_total_return``,
     ``random_mean_gross_return``, ``percentile_total_return``, ``percentile_sharpe_net``,
-    ``percentile_gross_return``) plus ``null`` = "circular_shift", ``shift_min`` and ``shift_max``.
+    ``percentile_gross_return``; the gross keys from each shifted path's own ``before_costs_return``) plus
+    ``null`` = "circular_shift", ``shift_min`` and ``shift_max``.
     Without rebalances, seeds or room to shift: ``n_seeds`` = 0 and NaN percentiles.
     """
     cfg = config or result.config
@@ -496,15 +647,14 @@ def circular_shift_null(signals: SignalFrame, bars: Bars, result: BacktestResult
                 "percentile_sharpe_net": float("nan")}
     shifts = np.random.default_rng(TIMING_NULL_SEED).integers(m, n - m + 1, size=k)
     events = fill_events(result)
-    init = float(cfg.initial_equity)
     rets, sharpes, grosses = [], [], []
     for shift in shifts:
         r = run_exposure_backtest(signals, bars, _ReplayFills(events=np.roll(events, int(shift))), cfg)
         rets.append(r.summary["total_return"])
         sharpes.append(r.summary["sharpe_net"])
-        grosses.append(r.summary["gross_pnl"] / init)
+        grosses.append(before_costs_return(r.summary, cfg))
     rets, sharpes, grosses = np.array(rets), np.array(sharpes), np.array(grosses)
-    gross = result.summary.get("gross_pnl", 0.0) / init
+    gross = before_costs_return(result.summary, cfg)
     return {
         "n_seeds": k, "null": "circular_shift", "shift_min": m, "shift_max": n - m,
         "random_mean_total_return": float(rets.mean()), "random_mean_sharpe_net": float(sharpes.mean()),
@@ -517,6 +667,16 @@ def circular_shift_null(signals: SignalFrame, bars: Bars, result: BacktestResult
 
 
 # ------------------------------------------------------------------ baselines
+def before_costs_return(summary: Mapping[str, Any], config: BacktestConfig) -> float:
+    """The before-costs return every view and null shows for one run (NT-145): the summary's ``gross_return``, which for
+    a discrete strategy is the book of the same decisions at zero cost and for an exposure strategy its rebalances
+    with the costs added back. At zero cost both books are the net book, and this returns the trades' P&L over the
+    initial equity, the number the views showed before NT-145, to the bit."""
+    if config.slip_rate + config.fee_rate == 0.0 or "gross_return" not in summary:
+        return summary.get("gross_pnl", 0.0) / float(config.initial_equity)
+    return float(summary["gross_return"])
+
+
 def _mean_fill_size(result: BacktestResult) -> float:
     """The mean size of the positions ``result`` opened (defined in ``random_same_frequency``);
     1.0 when no order opened one."""
@@ -541,8 +701,13 @@ def random_same_frequency(signals: SignalFrame, bars: Bars, result: BacktestResu
     costs and would make the strategy look skilled when it is not.
 
     Returns ``n_seeds``, ``trade_rate``, ``hold_bars``, ``size_frac``; over the seeds the mean, 5th and
-    95th percentile of the net total return, the mean net Sharpe and the mean gross return (gross P&L
-    before costs over the initial equity); and the strategy's percentile among the seeds (the share of
+    95th percentile of the net total return, the mean net Sharpe and the mean gross return
+    (``before_costs_return`` of each seed's own run: since NT-145 the zero-cost book of that seed's decisions, the
+    same measure as the strategy's, so the percentile compares like with like. A stored report written before
+    NT-145 at a nonzero cost holds the net-sized measure, the trades' ``gross_pnl`` over the initial equity, in
+    ``random_mean_gross_return`` and ``percentile_gross_return``; at zero cost the two are the same number, to the
+    bit); and the strategy's
+    percentile among the seeds (the share of
     seeds strictly below it, in %) by net return, net Sharpe and gross return. Without trades or
     seeds only ``n_seeds`` = 0 and NaN percentiles of net return and net Sharpe.
 
@@ -560,15 +725,14 @@ def random_same_frequency(signals: SignalFrame, bars: Bars, result: BacktestResu
     flat_bars = max(1, len(bars) - int(result.summary["exposure"] * len(bars)))
     rate = min(1.0, n_tr / flat_bars)
     size = _mean_fill_size(result)
-    init = float(cfg.initial_equity)
     rets, sharpes, grosses = [], [], []
     for seed in range(k):
         r = run_backtest(signals, bars, RandomSignal(trade_rate=rate, hold_bars=hold, seed=seed, size_frac=size), cfg)
         rets.append(r.summary["total_return"])
         sharpes.append(r.summary["sharpe_net"])
-        grosses.append(r.summary["gross_pnl"] / init)
+        grosses.append(before_costs_return(r.summary, cfg))
     rets, sharpes, grosses = np.array(rets), np.array(sharpes), np.array(grosses)
-    gross = result.summary.get("gross_pnl", 0.0) / init
+    gross = before_costs_return(result.summary, cfg)
     return {
         "n_seeds": k, "trade_rate": rate, "hold_bars": hold, "size_frac": size,
         "random_mean_total_return": float(rets.mean()), "random_mean_sharpe_net": float(sharpes.mean()),
@@ -589,8 +753,10 @@ def backtest(signals: SignalFrame, bars: Bars, strategy: Strategy, config: Optio
     cfg = config or BacktestConfig()
     res = run_backtest(signals, bars, strategy, cfg)
     if baselines:
+        # the baselines hold whatever ``max_hold`` caps: buy-and-hold holds to the end of the block (NT-146)
+        uncapped = dataclasses.replace(cfg, max_hold=None)
         for name in ("buy_and_hold", "always_flat"):
-            res.baselines[name] = run_backtest(signals, bars, Strategies.build(name), cfg).summary
+            res.baselines[name] = run_backtest(signals, bars, Strategies.build(name), uncapped).summary
         res.baselines["random_same_freq"] = random_same_frequency(signals, bars, res, cfg)
     return res
 

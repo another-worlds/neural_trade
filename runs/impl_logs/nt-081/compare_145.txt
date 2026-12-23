@@ -1,0 +1,322 @@
+# reference_backtests.py compare NT-081 (5dc1576e) vs NT-145 (37990cc3); tensorflow stubbed (notf.py)
+compared 684 cases (15 registered strategies); new summary keys after: ['gross_return']
+groups with a difference: 106 of 225  (group = source kind | strategy | cost | mode)
+  bin|calibrated_quantile|c10|hl  (2 cases)
+      equity_gross: 2 cases, max |diff| 183
+      summary.sharpe_gross: 2 cases, max |diff| 0.921
+  bin|calibrated_quantile|c13|hl  (2 cases)
+      equity_gross: 2 cases, max |diff| 217
+      summary.sharpe_gross: 2 cases, max |diff| 1.16
+  bin|edge_over_cost|c10|hl  (2 cases)
+      equity_gross: 2 cases, max |diff| 1.04e+03
+      summary.sharpe_gross: 2 cases, max |diff| 2.77
+  bin|edge_over_cost|c13|hl  (2 cases)
+      equity_gross: 2 cases, max |diff| 1.21e+03
+      summary.sharpe_gross: 2 cases, max |diff| 3.85
+  bin|enhanced_multi_horizon|c10|hl  (2 cases)
+      equity_gross: 1 cases, max |diff| 2.04
+      summary.sharpe_gross: 1 cases, max |diff| 0.0187
+  bin|enhanced_multi_horizon|c13|hl  (2 cases)
+      equity_gross: 1 cases, max |diff| 2.64
+      summary.sharpe_gross: 1 cases, max |diff| 0.0245
+  bin|gated_ta|c10|hl  (2 cases)
+      equity_gross: 2 cases, max |diff| 34.5
+      summary.sharpe_gross: 2 cases, max |diff| 0.157
+  bin|gated_ta|c13|hl  (2 cases)
+      equity_gross: 2 cases, max |diff| 43.6
+      summary.sharpe_gross: 2 cases, max |diff| 0.205
+  bin|liberal|c10|hl  (2 cases)
+      equity_gross: 1 cases, max |diff| 59.5
+      summary.sharpe_gross: 1 cases, max |diff| 0.36
+  bin|liberal|c13|hl  (2 cases)
+      equity_gross: 1 cases, max |diff| 74.8
+      summary.sharpe_gross: 1 cases, max |diff| 0.487
+  bin|random_signal|c10|hl  (2 cases)
+      equity_gross: 2 cases, max |diff| 324
+      summary.sharpe_gross: 2 cases, max |diff| 2.38
+  bin|random_signal|c13|hl  (2 cases)
+      equity_gross: 2 cases, max |diff| 381
+      summary.sharpe_gross: 2 cases, max |diff| 3.1
+  bin|ta_bollinger|c10|hl  (2 cases)
+      equity_gross: 2 cases, max |diff| 182
+      summary.sharpe_gross: 2 cases, max |diff| 0.353
+  bin|ta_bollinger|c13|hl  (2 cases)
+      equity_gross: 2 cases, max |diff| 214
+      summary.sharpe_gross: 2 cases, max |diff| 0.495
+  bin|ta_ma_cross|c10|hl  (2 cases)
+      equity_gross: 2 cases, max |diff| 807
+      summary.sharpe_gross: 2 cases, max |diff| 3.22
+  bin|ta_ma_cross|c13|hl  (2 cases)
+      equity_gross: 2 cases, max |diff| 937
+      summary.sharpe_gross: 2 cases, max |diff| 4.09
+  bin|ta_rsi|c10|hl  (2 cases)
+      equity_gross: 2 cases, max |diff| 120
+      summary.sharpe_gross: 2 cases, max |diff| 0.904
+  bin|ta_rsi|c13|hl  (2 cases)
+      equity_gross: 2 cases, max |diff| 148
+      summary.sharpe_gross: 2 cases, max |diff| 1.16
+  bin|vol_regime_long|c10|hl  (2 cases)
+      equity_gross: 2 cases, max |diff| 62.9
+      summary.sharpe_gross: 2 cases, max |diff| 0.481
+  bin|vol_regime_long|c13|hl  (2 cases)
+      equity_gross: 2 cases, max |diff| 80.5
+      summary.sharpe_gross: 2 cases, max |diff| 0.611
+  ref|calibrated_quantile|c10|hl  (3 cases)
+      equity_gross: 3 cases, max |diff| 183
+      summary.sharpe_gross: 3 cases, max |diff| 0.818
+  ref|calibrated_quantile|c13|hl  (3 cases)
+      equity_gross: 3 cases, max |diff| 229
+      summary.sharpe_gross: 3 cases, max |diff| 1.03
+  ref|edge_over_cost|c10|hl  (3 cases)
+      equity_gross: 3 cases, max |diff| 400
+      summary.sharpe_gross: 3 cases, max |diff| 2.93
+  ref|edge_over_cost|c13|hl  (3 cases)
+      equity_gross: 3 cases, max |diff| 485
+      summary.sharpe_gross: 3 cases, max |diff| 3.66
+  ref|enhanced_multi_horizon|c10|hl  (3 cases)
+      equity_gross: 2 cases, max |diff| 0.798
+      summary.sharpe_gross: 2 cases, max |diff| 0.0908
+  ref|enhanced_multi_horizon|c13|hl  (3 cases)
+      equity_gross: 2 cases, max |diff| 1.03
+      summary.sharpe_gross: 2 cases, max |diff| 0.118
+  ref|gated_ta|c10|hl  (3 cases)
+      equity_gross: 3 cases, max |diff| 15.2
+      summary.sharpe_gross: 3 cases, max |diff| 0.197
+  ref|gated_ta|c13|hl  (3 cases)
+      equity_gross: 3 cases, max |diff| 19.6
+      summary.sharpe_gross: 3 cases, max |diff| 0.257
+  ref|liberal|c10|hl  (3 cases)
+      equity_gross: 3 cases, max |diff| 33.5
+      summary.sharpe_gross: 3 cases, max |diff| 0.899
+  ref|liberal|c13|hl  (3 cases)
+      equity_gross: 3 cases, max |diff| 41.8
+      summary.sharpe_gross: 3 cases, max |diff| 1.08
+  ref|random_signal|c10|hl  (3 cases)
+      equity_gross: 3 cases, max |diff| 128
+      summary.sharpe_gross: 3 cases, max |diff| 1.76
+  ref|random_signal|c13|hl  (3 cases)
+      equity_gross: 3 cases, max |diff| 156
+      summary.sharpe_gross: 3 cases, max |diff| 2.24
+  ref|ta_bollinger|c10|hl  (3 cases)
+      equity_gross: 3 cases, max |diff| 161
+      summary.sharpe_gross: 3 cases, max |diff| 0.816
+  ref|ta_bollinger|c13|hl  (3 cases)
+      equity_gross: 3 cases, max |diff| 198
+      summary.sharpe_gross: 3 cases, max |diff| 1.12
+  ref|ta_ma_cross|c10|hl  (3 cases)
+      equity_gross: 3 cases, max |diff| 360
+      summary.sharpe_gross: 3 cases, max |diff| 3.14
+  ref|ta_ma_cross|c13|hl  (3 cases)
+      equity_gross: 3 cases, max |diff| 435
+      summary.sharpe_gross: 3 cases, max |diff| 4.18
+  ref|ta_rsi|c10|hl  (3 cases)
+      equity_gross: 3 cases, max |diff| 56.7
+      summary.sharpe_gross: 3 cases, max |diff| 0.846
+  ref|ta_rsi|c13|hl  (3 cases)
+      equity_gross: 3 cases, max |diff| 71.5
+      summary.sharpe_gross: 3 cases, max |diff| 1.1
+  ref|vol_regime_long|c10|hl  (3 cases)
+      equity_gross: 3 cases, max |diff| 81.9
+      summary.sharpe_gross: 3 cases, max |diff| 1
+  ref|vol_regime_long|c13|hl  (3 cases)
+      equity_gross: 3 cases, max |diff| 103
+      summary.sharpe_gross: 3 cases, max |diff| 1.33
+  syn|calibrated_quantile|c10|close  (3 cases)
+      equity_gross: 3 cases, max |diff| 30.2
+      summary.sharpe_gross: 3 cases, max |diff| 0.585
+  syn|calibrated_quantile|c10|hl  (3 cases)
+      equity_gross: 3 cases, max |diff| 30.2
+      summary.sharpe_gross: 3 cases, max |diff| 0.585
+  syn|calibrated_quantile|c10|tpfirst  (3 cases)
+      equity_gross: 3 cases, max |diff| 30.2
+      summary.sharpe_gross: 3 cases, max |diff| 0.585
+  syn|calibrated_quantile|c13|close  (3 cases)
+      equity_gross: 3 cases, max |diff| 38.9
+      summary.sharpe_gross: 3 cases, max |diff| 0.737
+  syn|calibrated_quantile|c13|hl  (3 cases)
+      equity_gross: 3 cases, max |diff| 38.9
+      summary.sharpe_gross: 3 cases, max |diff| 0.737
+  syn|calibrated_quantile|c13|tpfirst  (3 cases)
+      equity_gross: 3 cases, max |diff| 38.9
+      summary.sharpe_gross: 3 cases, max |diff| 0.737
+  syn|edge_over_cost|c10|close  (3 cases)
+      equity_gross: 3 cases, max |diff| 14.8
+      summary.sharpe_gross: 3 cases, max |diff| 0.0865
+  syn|edge_over_cost|c10|hl  (3 cases)
+      equity_gross: 3 cases, max |diff| 14.8
+      summary.sharpe_gross: 3 cases, max |diff| 0.0865
+  syn|edge_over_cost|c10|tpfirst  (3 cases)
+      equity_gross: 3 cases, max |diff| 14.8
+      summary.sharpe_gross: 3 cases, max |diff| 0.0865
+  syn|edge_over_cost|c13|close  (3 cases)
+      equity_gross: 3 cases, max |diff| 19.1
+      summary.sharpe_gross: 3 cases, max |diff| 0.106
+  syn|edge_over_cost|c13|hl  (3 cases)
+      equity_gross: 3 cases, max |diff| 19.1
+      summary.sharpe_gross: 3 cases, max |diff| 0.106
+  syn|edge_over_cost|c13|tpfirst  (3 cases)
+      equity_gross: 3 cases, max |diff| 19.1
+      summary.sharpe_gross: 3 cases, max |diff| 0.106
+  syn|enhanced_multi_horizon|c10|close  (6 cases)
+      equity_gross: 6 cases, max |diff| 63.9
+      summary.sharpe_gross: 6 cases, max |diff| 2.37
+  syn|enhanced_multi_horizon|c10|hl  (6 cases)
+      equity_gross: 6 cases, max |diff| 63.9
+      summary.sharpe_gross: 6 cases, max |diff| 2.37
+  syn|enhanced_multi_horizon|c10|tpfirst  (6 cases)
+      equity_gross: 6 cases, max |diff| 63.9
+      summary.sharpe_gross: 6 cases, max |diff| 2.37
+  syn|enhanced_multi_horizon|c13|close  (6 cases)
+      equity_gross: 6 cases, max |diff| 80.4
+      summary.sharpe_gross: 6 cases, max |diff| 3.25
+  syn|enhanced_multi_horizon|c13|hl  (6 cases)
+      equity_gross: 6 cases, max |diff| 80.4
+      summary.sharpe_gross: 6 cases, max |diff| 3.25
+  syn|enhanced_multi_horizon|c13|tpfirst  (6 cases)
+      equity_gross: 6 cases, max |diff| 80.4
+      summary.sharpe_gross: 6 cases, max |diff| 3.25
+  syn|gated_ta|c10|close  (3 cases)
+      equity_gross: 3 cases, max |diff| 0.282
+      summary.sharpe_gross: 3 cases, max |diff| 0.0997
+  syn|gated_ta|c10|hl  (3 cases)
+      equity_gross: 3 cases, max |diff| 0.282
+      summary.sharpe_gross: 3 cases, max |diff| 0.0997
+  syn|gated_ta|c10|tpfirst  (3 cases)
+      equity_gross: 3 cases, max |diff| 0.282
+      summary.sharpe_gross: 3 cases, max |diff| 0.0997
+  syn|gated_ta|c13|close  (3 cases)
+      equity_gross: 3 cases, max |diff| 0.366
+      summary.sharpe_gross: 3 cases, max |diff| 0.13
+  syn|gated_ta|c13|hl  (3 cases)
+      equity_gross: 3 cases, max |diff| 0.366
+      summary.sharpe_gross: 3 cases, max |diff| 0.13
+  syn|gated_ta|c13|tpfirst  (3 cases)
+      equity_gross: 3 cases, max |diff| 0.366
+      summary.sharpe_gross: 3 cases, max |diff| 0.13
+  syn|liberal|c10|close  (6 cases)
+      equity_gross: 6 cases, max |diff| 110
+      summary.sharpe_gross: 6 cases, max |diff| 1.15
+  syn|liberal|c10|hl  (6 cases)
+      equity_gross: 6 cases, max |diff| 110
+      summary.sharpe_gross: 6 cases, max |diff| 1.15
+  syn|liberal|c10|tpfirst  (6 cases)
+      equity_gross: 6 cases, max |diff| 110
+      summary.sharpe_gross: 6 cases, max |diff| 1.15
+  syn|liberal|c13|close  (6 cases)
+      equity_gross: 6 cases, max |diff| 139
+      summary.sharpe_gross: 6 cases, max |diff| 1.57
+  syn|liberal|c13|hl  (6 cases)
+      equity_gross: 6 cases, max |diff| 139
+      summary.sharpe_gross: 6 cases, max |diff| 1.57
+  syn|liberal|c13|tpfirst  (6 cases)
+      equity_gross: 6 cases, max |diff| 139
+      summary.sharpe_gross: 6 cases, max |diff| 1.57
+  syn|random_signal|c10|close  (3 cases)
+      equity_gross: 3 cases, max |diff| 3.23
+      summary.sharpe_gross: 3 cases, max |diff| 0.401
+  syn|random_signal|c10|hl  (3 cases)
+      equity_gross: 3 cases, max |diff| 3.23
+      summary.sharpe_gross: 3 cases, max |diff| 0.401
+  syn|random_signal|c10|tpfirst  (3 cases)
+      equity_gross: 3 cases, max |diff| 3.23
+      summary.sharpe_gross: 3 cases, max |diff| 0.401
+  syn|random_signal|c13|close  (3 cases)
+      equity_gross: 3 cases, max |diff| 4.18
+      summary.sharpe_gross: 3 cases, max |diff| 0.519
+  syn|random_signal|c13|hl  (3 cases)
+      equity_gross: 3 cases, max |diff| 4.18
+      summary.sharpe_gross: 3 cases, max |diff| 0.519
+  syn|random_signal|c13|tpfirst  (3 cases)
+      equity_gross: 3 cases, max |diff| 4.18
+      summary.sharpe_gross: 3 cases, max |diff| 0.519
+  syn|ta_bollinger|c10|close  (3 cases)
+      equity_gross: 3 cases, max |diff| 3.4
+      summary.sharpe_gross: 3 cases, max |diff| 0.31
+  syn|ta_bollinger|c10|hl  (3 cases)
+      equity_gross: 3 cases, max |diff| 3.4
+      summary.sharpe_gross: 3 cases, max |diff| 0.31
+  syn|ta_bollinger|c10|tpfirst  (3 cases)
+      equity_gross: 3 cases, max |diff| 3.4
+      summary.sharpe_gross: 3 cases, max |diff| 0.31
+  syn|ta_bollinger|c13|close  (3 cases)
+      equity_gross: 3 cases, max |diff| 4.4
+      summary.sharpe_gross: 3 cases, max |diff| 0.402
+  syn|ta_bollinger|c13|hl  (3 cases)
+      equity_gross: 3 cases, max |diff| 4.4
+      summary.sharpe_gross: 3 cases, max |diff| 0.402
+  syn|ta_bollinger|c13|tpfirst  (3 cases)
+      equity_gross: 3 cases, max |diff| 4.4
+      summary.sharpe_gross: 3 cases, max |diff| 0.402
+  syn|ta_ma_cross|c10|close  (3 cases)
+      equity_gross: 3 cases, max |diff| 7.23
+      summary.sharpe_gross: 3 cases, max |diff| 0.517
+  syn|ta_ma_cross|c10|hl  (3 cases)
+      equity_gross: 3 cases, max |diff| 7.23
+      summary.sharpe_gross: 3 cases, max |diff| 0.517
+  syn|ta_ma_cross|c10|tpfirst  (3 cases)
+      equity_gross: 3 cases, max |diff| 7.23
+      summary.sharpe_gross: 3 cases, max |diff| 0.517
+  syn|ta_ma_cross|c13|close  (3 cases)
+      equity_gross: 3 cases, max |diff| 9.34
+      summary.sharpe_gross: 3 cases, max |diff| 0.667
+  syn|ta_ma_cross|c13|hl  (3 cases)
+      equity_gross: 3 cases, max |diff| 9.34
+      summary.sharpe_gross: 3 cases, max |diff| 0.667
+  syn|ta_ma_cross|c13|tpfirst  (3 cases)
+      equity_gross: 3 cases, max |diff| 9.34
+      summary.sharpe_gross: 3 cases, max |diff| 0.667
+  syn|ta_rsi|c10|close  (3 cases)
+      equity_gross: 3 cases, max |diff| 0.762
+      summary.sharpe_gross: 3 cases, max |diff| 0.344
+  syn|ta_rsi|c10|hl  (3 cases)
+      equity_gross: 3 cases, max |diff| 0.762
+      summary.sharpe_gross: 3 cases, max |diff| 0.344
+  syn|ta_rsi|c10|tpfirst  (3 cases)
+      equity_gross: 3 cases, max |diff| 0.762
+      summary.sharpe_gross: 3 cases, max |diff| 0.344
+  syn|ta_rsi|c13|close  (3 cases)
+      equity_gross: 3 cases, max |diff| 0.99
+      summary.sharpe_gross: 3 cases, max |diff| 0.447
+  syn|ta_rsi|c13|hl  (3 cases)
+      equity_gross: 3 cases, max |diff| 0.99
+      summary.sharpe_gross: 3 cases, max |diff| 0.447
+  syn|ta_rsi|c13|tpfirst  (3 cases)
+      equity_gross: 3 cases, max |diff| 0.99
+      summary.sharpe_gross: 3 cases, max |diff| 0.447
+  syn|threshold_spike|c10|close  (3 cases)
+      equity_gross: 3 cases, max |diff| 71.7
+      summary.sharpe_gross: 3 cases, max |diff| 1.49
+  syn|threshold_spike|c10|hl  (3 cases)
+      equity_gross: 3 cases, max |diff| 71.7
+      summary.sharpe_gross: 3 cases, max |diff| 1.49
+  syn|threshold_spike|c10|tpfirst  (3 cases)
+      equity_gross: 3 cases, max |diff| 71.7
+      summary.sharpe_gross: 3 cases, max |diff| 1.49
+  syn|threshold_spike|c13|close  (3 cases)
+      equity_gross: 3 cases, max |diff| 91.3
+      summary.sharpe_gross: 3 cases, max |diff| 2.05
+  syn|threshold_spike|c13|hl  (3 cases)
+      equity_gross: 3 cases, max |diff| 91.3
+      summary.sharpe_gross: 3 cases, max |diff| 2.05
+  syn|threshold_spike|c13|tpfirst  (3 cases)
+      equity_gross: 3 cases, max |diff| 91.3
+      summary.sharpe_gross: 3 cases, max |diff| 2.05
+  syn|vol_regime_long|c10|close  (3 cases)
+      equity_gross: 3 cases, max |diff| 25.6
+      summary.sharpe_gross: 3 cases, max |diff| 2.6
+  syn|vol_regime_long|c10|hl  (3 cases)
+      equity_gross: 3 cases, max |diff| 25.6
+      summary.sharpe_gross: 3 cases, max |diff| 2.6
+  syn|vol_regime_long|c10|tpfirst  (3 cases)
+      equity_gross: 3 cases, max |diff| 25.6
+      summary.sharpe_gross: 3 cases, max |diff| 2.6
+  syn|vol_regime_long|c13|close  (3 cases)
+      equity_gross: 3 cases, max |diff| 32.7
+      summary.sharpe_gross: 3 cases, max |diff| 3.36
+  syn|vol_regime_long|c13|hl  (3 cases)
+      equity_gross: 3 cases, max |diff| 32.7
+      summary.sharpe_gross: 3 cases, max |diff| 3.36
+  syn|vol_regime_long|c13|tpfirst  (3 cases)
+      equity_gross: 3 cases, max |diff| 32.7
+      summary.sharpe_gross: 3 cases, max |diff| 3.36
+groups unchanged: 119

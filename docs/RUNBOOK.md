@@ -70,7 +70,7 @@ Commands are for Git Bash (POSIX syntax: `VAR=value cmd`, `$(pwd)`); PowerShell 
 | Fast suite | `PYTHONPATH="$(pwd)/src" CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m "not slow" -n 8` (the `PYTHONPATH` prefix is needed while the editable install points at the old path) | about 8.5 min at 8 workers on 2026-12-03 (504 s, `nt_qa/night_1203/fast_suite.log`); 3 min 26 s on 2026-10-01 with a smaller suite. Never two full suites at once (D-048) |
 | Slow suite (training, CLI and predictor round trips, reproducibility, notebook execution on synthetic bars) | `CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m slow -n 8` | ~4 min serial on an idle machine; 38 min seen when three suites ran at once (2026-10-01) |
 | Stability invariants (NT-036) | `CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m stability` | not measured |
-| Lint | `$PY -m ruff check src tests scripts` (CI lints `src scripts` with ruff 0.6.9; locally 0.16.8) | seconds |
+| Lint | `$PY -m ruff check src tests scripts` (CI lints the same three with ruff 0.6.9, NT-056; locally 0.16.8) | seconds |
 | Coverage and per-package gates | `COVERAGE_FILE=<scratch>/.coverage CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m "not slow" --cov=neural_trade --cov-report=json:<scratch>/coverage.json` then `$PY scripts/check_coverage.py <scratch>/coverage.json` | ~6 min |
 | Refactor guard: a small deterministic CPU run (D-023: every module move) | `$PY scripts/golden_run.py record OUT.npz --setup wide` on the base commit, `$PY scripts/golden_run.py verify OUT.npz` after each move (verify reads the record's setup). A refactor verifies against the **wide** setup (NT-312: the timed walk-forward fold, the purge gaps, OHLCV with all 14 families); the committed wide record for the shipped defaults is `tests/fixtures/golden_nt312.npz` (see `tests/fixtures/golden_nt312.md`). The tiny setup (`--setup tiny`, the default of `record`) stays for the older records | wide: 168-416 s on 2026-12-04 (CPU, the machine loaded by other sessions); tiny: about 4 min 17 s the same night. Older tiny records: `tests/fixtures/golden_nt323.npz` (NT-323; pre-D-073 records need `--set` of the six old values, see `tests/fixtures/golden_nt323.md`) |
 | Regenerate TESTING_DOCUMENTATION.md | `CUDA_VISIBLE_DEVICES=-1 $PY scripts/test_inventory.py` | seconds |
@@ -81,24 +81,38 @@ Commands are for Git Bash (POSIX syntax: `VAR=value cmd`, `$(pwd)`); PowerShell 
 
 | job | what it does | limit |
 |---|---|---|
-| `lint` | ruff on `src scripts` | 10 min |
-| `unit (shard 1)` to `unit (shard 5)`, in parallel | the per-push suite (`-m "not gpu and not slow"`), a fifth of the test time each, `-n auto`; each writes its coverage data and `junit.xml`; a failed test becomes an annotation of its shard's job (NT-001) | 45 min |
-| `coverage`, after all five shards pass | `coverage combine` of the shards' data; `coverage.xml`, `coverage.json` and the terminal report; then `scripts/check_coverage.py` (the per-package gates) | 15 min |
+| `lint` | ruff 0.6.9 on `src tests scripts` | 10 min |
+| `unit (shard 1)` to `unit (shard 5)`, in parallel | the per-push suite (`-m "not gpu and not slow"`), a fifth of the test time each, `-n auto`; each writes its coverage data and `junit.xml`; a failed test becomes an annotation of its shard's job and a line of its job summary (NT-001, NT-055); the slowest tests and the seconds per test file become notices (NT-348) | 45 min |
+| `coverage`, after all five shards pass | checks that exactly one data file per shard arrived (NT-375); `coverage combine`; `coverage.xml`, `coverage.json` and the terminal report; then `scripts/check_coverage.py --notice` (the per-package gates, NT-132, and a notice with the coverage per package) | 15 min |
 | `cli-smoke`, in parallel | train one epoch on a 4,000-line slice, then predict | 30 min |
 
-- **The split.** The step "Select this shard's test files" in `.github/workflows/ci.yml` gives every `.py` file
-  under `tests/` (conftest and `__init__` aside) to exactly one shard: greedy, heaviest file first, to the lightest
-  shard, on a table of measured seconds per file (`WEIGHTS`). The shards partition the suite by construction: a new
-  or renamed test file is never lost; it weighs `DEFAULT` until the table is refreshed. The step's log lists the
-  shard's files.
-- **Refreshing the table** (when one shard runs clearly longer than the others): run the per-push selection locally
-  with `--junitxml`; `$PY runs/impl_logs/nt-374/shard_plan.py weights <junit.xml ...>` prints the new `WEIGHTS`
-  lines, and `shard_plan.py plan <junit.xml ...>` prints the shards they give, using the workflow's own step. The
-  shard count is the matrix list `shard: [1, 2, 3, 4, 5]` alone.
-- **Reading a run.** Its wall time is the slowest shard plus the `coverage` job (the jobs call below gives each
-  job's `started_at` and `completed_at`). A red shard: read its annotations. A red `coverage` job with five green
-  shards: a gate failed; its log needs auth. Artifacts: `junit-<n>` and `coverage-data-<n>` per shard (7 days) and
-  `coverage-xml`; downloading them needs auth.
+- **The split.** The step "Select this shard's test files" runs `scripts/ci_shards.py select`, which gives every
+  `.py` file under `tests/` (conftest and `__init__` aside) to exactly one shard: greedy, heaviest file first, to the
+  lightest shard, on the table of measured seconds per file (`WEIGHTS` in `scripts/ci_shards.py`). The shards
+  partition the suite by construction: a new or renamed test file is never lost; it weighs `DEFAULT` until the table
+  is refreshed. The step's log lists the shard's files. The shard count is the matrix list `shard: [1, 2, 3, 4, 5]`
+  alone (`ci_shards.py count`).
+- **Refreshing the table** (when one shard runs clearly longer than the others; NT-375):
+  `$PY scripts/ci_shards.py refresh --from-run <run id> [--from-run <run id> ...]` rewrites the table in place from
+  the runs' "seconds per test file" notices, each file at its mean over the runs (one file's seconds vary by up to 3x
+  between runs, `runs/impl_logs/nt-055/shard_refresh.txt`; use two or more runs on the current code), read from the run's public web page (one page request, no API request; a saved
+  copy works with `--from-page <file.html>`), or `refresh <junit.xml ...>` from local
+  junit files of the per-push selection. `ci_shards.py plan --from-run <run id>` (or `plan <junit.xml ...>`) prints
+  the shards the current table gives with their measured seconds, and `weights ...` prints a table without writing
+  it. Commit the rewritten `scripts/ci_shards.py`; `tests/test_ci_scripts.py` checks the table's format.
+- **Reading a run without auth:** the run's web page `https://github.com/another-worlds/neural_trade/actions/runs/<run id>`
+  lists every annotation with its whole message (no API request); the annotations call below gives the same per job:
+  - a red shard: one `::error` per failed test or collection error with its module path (`file=`), at most 10 per
+    step; with more, the 10th lists the rest (proven in run 51175136683). Every failed id is also in the job summary,
+    which the page served without sign-in does not include;
+  - every shard, green or red: the notices "slowest tests (shard k/5)" (25 tests) and "seconds per test file
+    (shard k/5)" (split into parts under 4 KB);
+  - the `coverage` job: the notice "coverage per package" (the gate table and the total). A red `coverage` job
+    with five green shards: a gate failed, a package is unlisted or a gated one missing (that table says which),
+    or a shard's data file did not arrive.
+  - Its wall time is the slowest shard plus the `coverage` job (the jobs call below gives each job's `started_at`
+    and `completed_at`). Artifacts: `junit-<n>` and `coverage-data-<n>` per shard (7 days) and `coverage-xml`;
+    downloading them needs auth.
 
 CI pins the local
 env's versions of plotly, narwhals, pandas, scikit-learn, scipy and jinja2 (NT-001: CI tests what
@@ -130,7 +144,30 @@ git push origin nt-<id>
 
 Push once per finished state and wait for the result: a later push to the same branch cancels the run. The marker
 counts only in the head commit of the push. A push that changes nothing outside the workflow's `paths-ignore` list
-(for example only `runs/**`) starts no run at all, with or without the marker.
+(for example only `runs/**`) starts no run at all, with or without the marker. **An empty commit pushed on its own is
+such a push** (2026-12-23: a trial merge waited 35 minutes for a run that never started): push the marker together with
+the changes, or put it into a commit that changes a file under test.
+
+**The slow suite on request (NT-461, D-091).** The same push with `[slow]` in the head commit's message runs every
+slow-marked test exactly once on GitHub (`.github/workflows/slow.yml`); a message may hold both markers:
+
+```bash
+git commit --allow-empty -m "<the batch>: the slow suite on GitHub [slow]"
+```
+
+- **Layout.** 12 jobs; each runs its part of the sorted list one test at a time, with one census process per preflight
+  and 8 GB of extra swap. Two tests at a time filled the 16 GB runners, and four of six jobs lost their machine (run
+  51206527313).
+- **Measured** on 2026-12-23 (run 51216700035): 125 tests, all green on Linux; the longest job took 23 minutes, all
+  jobs together 144. The peaks were 20.0 and 18.9 GB of memory and swap (the graph-reuse tests of `test_screen.py`, the
+  censuses of the 240-bar scenarios), the other jobs' 6.6 to 10.5 GB.
+- **Reading it:** each failed test with its message, the seconds per test and the memory peak are annotations, as for
+  `ci`.
+- **When.** Once per merge batch (D-059), by whoever merges: the account runs about 20 jobs at a time for everybody, so
+  a run per branch would hold up the others' `[ci]` runs. A green run on the head that is merged replaces the local slow
+  suite; run the local one only when GitHub is out of reach.
+- **What it does not judge:** tests marked `gpu`, and bit equality on this machine's Windows build of TensorFlow, which is
+  the golden record's work (`scripts/golden_run.py verify`). No slow test is skipped on Linux because of the platform.
 
 **A push cancels the running run (trap, 2026-12-05).** The workflow has `concurrency: cancel-in-progress` per branch,
 and its `paths-ignore` covers `docs/*.md`, `runs/**` and `*.md` but not `docs/hub/**`. A push that changes only the
@@ -801,7 +838,10 @@ engine above (`scenario run`'s scoring is untouched; a change here never touches
     `val_masked_<site>`, summed over the epochs; sites that never fired are left out). These counters run on every
     step whatever `TRAIN_METRICS_EVERY` is, so the verdict no longer depends on the cadence: before NT-390 a masked
     CRPS or soft-ECE step failed a trial only through `finite`, when its NaN step mean fell on a logged step (it
-    passed at `TRAIN_METRICS_EVERY: 10` and failed at 1 on the same trajectory, qa-deep on NT-385).
+    passed at `TRAIN_METRICS_EVERY: 10` and failed at 1 on the same trajectory, qa-deep on NT-385). Since NT-387 that
+    step mean counts the masked term as 0 and stays finite (section "Masked steps" under the training monitor), so this
+    rule is what fails a masked CRPS or soft-ECE step, at any cadence; with the rule off (`null`), `finite` no longer
+    catches one.
   - `output_checks` (NT-358; **default true**; `false` turns it off): at each trial's end, never per step (D-018), one
     forward pass of the training monitor's own output probe (`training.monitor.build_output_probe`,
     `output_probe_stats`) over the first `probe_samples` validation windows (256 in v2) gives the spread of P(up), the
@@ -828,8 +868,8 @@ engine above (`scenario run`'s scoring is untouched; a change here never touches
     `tf.where(tf.math.is_finite(x), x, 0)` (`git show ce1e2edb:src/neural_trade/losses/functions.py`): a non-finite
     term became 0 before it reached the step's total loss, and no counter recorded it. So their rows
     cannot say whether any step was masked: `finite: true` and 0 non-finite gradient steps (all 976 rows) do not rule
-    a masked term out, whatever `TRAIN_METRICS_EVERY` was, and today's behaviour (a masked step counted per site, its
-    NaN reaching the logged step mean) does not apply to them. The output checks are new too. Neither rule can be
+    a masked term out, whatever `TRAIN_METRICS_EVERY` was, and today's behaviour (a masked step counted per site) does
+    not apply to them. The output checks are new too. Neither rule can be
     replayed from the stored rows: the stored verdicts stand as recorded, with that gap, and a re-run under today's
     code applies both rules.
 - **Timing breakdown.** `load_s` (the data load, cached-or-not), `prep_s` (windowing, cached-or-not,
@@ -1136,12 +1176,20 @@ learning-rate change (what an autopilot may do is STATUS question F).
   pass over at most 256 fixed validation windows (spread of P(up), sigma against the target's spread, Bi-GRU output
   saturation). With `PROBE_GRADIENTS: true` the per-term gradient shares feed `grad_share_low/high`; without it they
   are recorded as skipped.
-- **Masked steps (NT-385).** A masked step is one where a loss-term guard fired (`masked_<term>` > 0; the default,
-  non-strict mode): the term's value was not finite and entered `total` as the guard's fallback, 0.
+- **Masked steps (NT-385, NT-387).** A masked step is one where a loss-term guard fired (`masked_<term>` > 0; the
+  default, non-strict mode): the term's value was not finite and entered `total` as the guard's fallback, 0.
   - `contrib_*` (training and `val_`) is the batch-weighted mean over every step of each addend as it entered
     `total`. A masked term counts 0 on its masked steps, and a step whose whole total was masked counts 0 for every
     term. So the `contrib_*` stay finite and sum to `loss` (`val_loss`) on every epoch. They are not the means over
     the unmasked steps, which would not sum to `loss` and would show a term masked on all but one step at full size.
+  - The step-mean diagnostics take each term after its own guard (NT-387). `point_h*`, `dir_loss_h*` and `nll_h*` are
+    guarded per horizon. The CRPS and the soft-ECE guard test `lambda * (the sum over the horizons)`, so on a logged
+    step where one fired, `crps_loss` and every `crps_h*` (`soft_ece_loss`, every `soft_ece_h*`) count 0, as the term
+    entered `total`; `lambda_crps * crps_loss` stays `contrib_crps` over the same steps. Before NT-387 that step's NaN
+    made the epoch's means NaN, or not, depending on whether `TRAIN_METRICS_EVERY` logged it. Like `contrib_*`, these
+    are not the means over the unmasked steps. The masked step is reported by `masked_crps_loss`
+    (`masked_soft_ece_loss`), counted on every step at any cadence. A step where only `total`'s own guard fired (a
+    non-finite regulariser) leaves the term means as they are.
   - The probe differentiates the terms as they entered `total`, so a masked term is 0 with no gradient. A probed step
     counts for the value shares, and for each variable group's gradient statistics, when that family's statistics
     are all finite and the sum its shares divide by is above 0. A probed step with a non-finite gradient (the
@@ -1152,8 +1200,8 @@ learning-rate change (what an autopilot may do is STATUS question F).
     detail names the guards that fired that epoch. An epoch with a non-finite `contrib_*` (strict mode, or a run
     logged before NT-385) has no shares and is not evaluated; the detectors used to share the loss among the finite
     terms, which inflated the others.
-  - Strict mode (`STRICT_LOSS_MASKS`) masks nothing: a non-finite term reaches `total`, the epoch's `loss` and its
-    `contrib_*`, and `StabilityGuard` stops the run.
+  - Strict mode (`STRICT_LOSS_MASKS`) masks nothing: a non-finite term reaches `total`, the epoch's `loss`, its
+    `contrib_*` and its step means, and `StabilityGuard` stops the run.
 - **Where it writes.** `<run dir>/alarms.jsonl` (one JSON line per alarm: `time`, `step`, `epoch`, `detector`,
   `severity` hard / soft / skipped, `value`, `threshold`, `op`, `cause`, `check`, `detail`; at most 5 lines per detector)
   and `<run dir>/monitor.json` (the thresholds in use: `thresholds` the frozen version or null, `thresholds_file` the

@@ -1,0 +1,85 @@
+git rev-parse HEAD: 88bf4ddc73a75edf69618a1a650b64825fed9af3 (src unmodified: the base; only the new test file added)
+Wed Dec 23 01:44:56     2026
+?? runs/impl_logs/nt-387/
+?? tests/test_masked_diagnostics_nt387.py
+
+bringing up nodes...
+bringing up nodes...
+FFFF.F.FFFF                                                              [100%]
+================================== FAILURES ===================================
+[gw1] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   AssertionError: non-finite epoch means: {'soft_ece_loss': nan, 'soft_ece_h0': nan, 'soft_ece_h1': nan, 'soft_ece_h2': nan}
+    assert not {'soft_ece_h0': nan, 'soft_ece_h1': nan, 'soft_ece_h2': nan, 'soft_ece_loss': nan}
+---------------------------- Captured stderr setup ----------------------------
+2026-12-23 01:45:04.497909: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+---------------------------- Captured stdout call -----------------------------
+Config.LAMBDA_VAC > 0: vacuum_bandwidth_loss is active (default is off).
+D:\Разобрать\nt\nt_387\tests\test_masked_steps_nt385.py:135: AssertionError: non-finite epoch means: {'soft_ece_loss': nan, 'soft_ece_h0': nan, 'soft_ece_h1': nan, 'soft_ece_h2': nan}
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   AssertionError: non-finite epoch means: {'crps_loss': nan, 'crps_h0': nan, 'crps_h1': nan, 'crps_h2': nan}
+    assert not {'crps_h0': nan, 'crps_h1': nan, 'crps_h2': nan, 'crps_loss': nan}
+---------------------------- Captured stderr setup ----------------------------
+2026-12-23 01:45:04.751102: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+---------------------------- Captured stdout call -----------------------------
+Config.LAMBDA_VAC > 0: vacuum_bandwidth_loss is active (default is off).
+D:\Разобрать\nt\nt_387\tests\test_masked_steps_nt385.py:135: AssertionError: non-finite epoch means: {'crps_loss': nan, 'crps_h0': nan, 'crps_h1': nan, 'crps_h2': nan}
+[gw1] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   AssertionError: non-finite epoch means: {'soft_ece_loss': nan, 'soft_ece_h0': nan, 'soft_ece_h1': nan, 'soft_ece_h2': nan}
+    assert not {'soft_ece_h0': nan, 'soft_ece_h1': nan, 'soft_ece_h2': nan, 'soft_ece_loss': nan}
+---------------------------- Captured stdout call -----------------------------
+Config.LAMBDA_VAC > 0: vacuum_bandwidth_loss is active (default is off).
+D:\Разобрать\nt\nt_387\tests\test_masked_steps_nt385.py:135: AssertionError: non-finite epoch means: {'soft_ece_loss': nan, 'soft_ece_h0': nan, 'soft_ece_h1': nan, 'soft_ece_h2': nan}
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   AssertionError: non-finite epoch means: {'crps_loss': nan, 'crps_h0': nan, 'crps_h1': nan, 'crps_h2': nan}
+    assert not {'crps_h0': nan, 'crps_h1': nan, 'crps_h2': nan, 'crps_loss': nan}
+---------------------------- Captured stdout call -----------------------------
+Config.LAMBDA_VAC > 0: vacuum_bandwidth_loss is active (default is off).
+D:\Разобрать\nt\nt_387\tests\test_masked_steps_nt385.py:135: AssertionError: non-finite epoch means: {'crps_loss': nan, 'crps_h0': nan, 'crps_h1': nan, 'crps_h2': nan}
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   AssertionError: non-finite epoch means: {'crps_loss': nan, 'crps_h0': nan, 'crps_h1': nan, 'crps_h2': nan}
+    assert not {'crps_h0': nan, 'crps_h1': nan, 'crps_h2': nan, 'crps_loss': nan}
+---------------------------- Captured stdout call -----------------------------
+Config.LAMBDA_VAC > 0: vacuum_bandwidth_loss is active (default is off).
+D:\Разобрать\nt\nt_387\tests\test_masked_steps_nt385.py:135: AssertionError: non-finite epoch means: {'crps_loss': nan, 'crps_h0': nan, 'crps_h1': nan, 'crps_h2': nan}
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   AttributeError: 'CustomTrainModel' object has no attribute '_as_guarded'
+---------------------------- Captured stdout call -----------------------------
+Config.LAMBDA_VAC > 0: vacuum_bandwidth_loss is active (default is off).
+Config.LAMBDA_VAC > 0: vacuum_bandwidth_loss is active (default is off).
+D:\Разобрать\nt\nt_387\tests\test_masked_diagnostics_nt387.py:197: AttributeError: 'CustomTrainModel' object has no attribute '_as_guarded'
+[gw1] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   AttributeError: 'CustomTrainModel' object has no attribute '_as_guarded'
+---------------------------- Captured stdout call -----------------------------
+Config.LAMBDA_VAC > 0: vacuum_bandwidth_loss is active (default is off).
+D:\Разобрать\nt\nt_387\tests\test_masked_diagnostics_nt387.py:257: AttributeError: 'CustomTrainModel' object has no attribute '_as_guarded'
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   AssertionError: ('', 'crps', [nan, nan, nan, nan])
+    assert False
+     +  where False = all(<generator object test_fit_logs_finite_means_that_match_contrib_on_both_sides.<locals>.<genexpr> at 0x0000011D07676960>)
+---------------------------- Captured stdout call -----------------------------
+Config.LAMBDA_VAC > 0: vacuum_bandwidth_loss is active (default is off).
+D:\Разобрать\nt\nt_387\tests\test_masked_diagnostics_nt387.py:285: AssertionError: ('', 'crps', [nan, nan, nan, nan])
+[gw1] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+E   AssertionError: ('', 'soft_ece', [nan, nan, nan, nan])
+    assert False
+     +  where False = all(<generator object test_fit_logs_finite_means_that_match_contrib_on_both_sides.<locals>.<genexpr> at 0x0000021B06398200>)
+---------------------------- Captured stdout call -----------------------------
+Config.LAMBDA_VAC > 0: vacuum_bandwidth_loss is active (default is off).
+D:\Разобрать\nt\nt_387\tests\test_masked_diagnostics_nt387.py:285: AssertionError: ('', 'soft_ece', [nan, nan, nan, nan])
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_masked_diagnostics_nt387.py::test_one_masked_step_logs_finite_means_with_the_term_at_zero_on_that_step[soft_ece_loss-val]
+FAILED tests/test_masked_diagnostics_nt387.py::test_one_masked_step_logs_finite_means_with_the_term_at_zero_on_that_step[crps_loss-val]
+FAILED tests/test_masked_diagnostics_nt387.py::test_one_masked_step_logs_finite_means_with_the_term_at_zero_on_that_step[soft_ece_loss-train]
+FAILED tests/test_masked_diagnostics_nt387.py::test_one_masked_step_logs_finite_means_with_the_term_at_zero_on_that_step[crps_loss-train]
+FAILED tests/test_masked_diagnostics_nt387.py::test_at_train_metrics_every_2_a_masked_step_counts_zero_where_it_is_logged[logged]
+FAILED tests/test_masked_diagnostics_nt387.py::test_as_guarded_zeroes_a_term_where_its_guard_fired_and_is_the_identity_elsewhere
+FAILED tests/test_masked_diagnostics_nt387.py::test_as_guarded_zeroes_exactly_on_the_steps_the_objective_guard_counts
+FAILED tests/test_masked_diagnostics_nt387.py::test_fit_logs_finite_means_that_match_contrib_on_both_sides[crps_loss]
+FAILED tests/test_masked_diagnostics_nt387.py::test_fit_logs_finite_means_that_match_contrib_on_both_sides[soft_ece_loss]
+9 failed, 2 passed, 3 warnings in 43.60s

@@ -188,7 +188,7 @@ def engine_markdown(report, bt: Dict[str, Any]) -> str:
               f"({_num(rnd.get('size_frac'), '{:.3f}')}). The strategy beats "
               f"{_num(rnd.get('percentile_total_return'), '{:.0f}')}% of its seeds on net return, "
               f"{_num(rnd.get('percentile_sharpe_net'), '{:.0f}')}% on net Sharpe and "
-              f"{_num(rnd.get('percentile_gross_return'), '{:.0f}')}% on gross return."]
+              f"{_num(rnd.get('percentile_gross_return'), '{:.0f}')}% before costs (each at zero cost, NT-145)."]
     else:
         L += ["", "No random null: the strategy made no trade (or the scenario set random_seeds to 0)."]
     return "\n".join(L) + "\n"

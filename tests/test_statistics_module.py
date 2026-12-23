@@ -44,8 +44,8 @@ def test_statistics_module_holds_auc_delong_bootstrap_and_long_run_variance():
     from neural_trade.metrics import statistics as S
 
     for name in ("auc_score", "roc_curve", "roc_points", "delong_placements", "auc_difference",
-                "long_run_variance", "dm_z", "block_bootstrap_counts", "n_eff", "wilson", "mean_ci",
-                "corr_null", "corr_null_r", "auc_ci", "thin"):
+                "long_run_variance", "dm_z", "dm_chunks", "batch_means_t", "t_to_normal_z",   # the DM test (NT-127)
+                "block_bootstrap_counts", "n_eff", "wilson", "mean_ci", "corr_null", "corr_null_r", "auc_ci", "thin"):
         assert callable(getattr(S, name)), f"metrics.statistics is missing {name}"
 
 

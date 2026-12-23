@@ -288,8 +288,14 @@ def default_cases() -> List[Case]:
              "wide-span horizons 5/60/240 bars (a pooled scaler gives scaled variances 0.054/0.586/2.359 against "
              "v_ref 1 and VAR_FLOOR 1e-4, NT-141 review 2026-10-06)",
              overrides={"HORIZON_STEPS": [5, 60, 240], "EXTENDED_TREND_PERIODS": [5, 60, 240]}, region=True,
-             layout={"tiny": {"MAX_SEQUENCE_COUNT": 2700, "N_FOLDS": 4},      # the purge gap is 480 bars here
-                     "reference": {"MAX_SEQUENCE_COUNT": 9000, "N_FOLDS": 3}}),
+             # The purge gap is W + max(H) = 241 + 240 = 481 bars (300 before NT-193: the 240-bar lag reads past
+             # LOOKBACK 60). These layouts keep fold -2 at the window counts stability_thresholds_v2.yaml
+             # pre-registers: train / val / cal / scored 364 / 178 / 178 / 540 (tiny), 1800 / 630 / 630 / 2250
+             # (reference; val and cal were 900).
+             layout={"tiny": {"MAX_SEQUENCE_COUNT": 3243, "N_FOLDS": 5, "VAL_FRACTION": 0.0549,
+                              "CAL_FRACTION": 0.0549},
+                     "reference": {"MAX_SEQUENCE_COUNT": 9003, "N_FOLDS": 3, "VAL_FRACTION": 0.07,
+                                   "CAL_FRACTION": 0.07}}),
     ]
     for lr in (5.0, 1.0):
         cs.append(Case(f"slow_periods_proxy_lr{lr:g}", "configuration",

@@ -62,14 +62,30 @@ def compute_extended_trend_features(close_values, index, periods):
     return np.array(features, dtype='float32')
 
 
-def first_anchor(lookback, periods) -> int:
-    """The first anchor bar (the first bar after the window) a sequence can have: the window needs
-    ``lookback`` bars before it, and the longest past-delta lag ``p`` reads ``close[i - 1 - p]``, so
-    ``i >= p + 1``. (Before NT-041 it was ``max(lookback, p)``: with ``p >= lookback`` the first
-    anchor's longest lag fell before the data and was filled with 0.0; the reference setup, p = 20 <
-    lookback = 60, is unchanged.)"""
+def input_reach(lookback, periods) -> int:
+    """W, the input reach: how many bars before its anchor ``i`` a sequence's inputs read (bars ``i - W .. i - 1``).
+
+    The window reads ``close[i - lookback : i]`` and the longest past-delta lag ``p`` of ``periods``
+    (``EXTENDED_TREND_PERIODS``) reads ``close[i - 1 - p]``, so ``W = max(lookback, p + 1)``. This is D-034's W, "the
+    longest finite window any consumer reads" (NT-193): the purge gap between blocks is ``W + max(H)`` bars
+    (:func:`neural_trade.data.splits.purge_gap`), the first anchor is ``W`` (:func:`first_anchor`) and a hole within
+    ``W`` bars before an anchor drops it (:func:`anchor_positions`). The direction skip's lags are read inside the
+    window, so they never exceed it.
+
+    Not counted: the volatility context (``VARIANCE_CONTEXT``, trailing windows of up to 1,440 bars,
+    ``data.variance_context``). By D-034 it is a state that reads its past as it does live: no later label reaches a
+    gradient, an epoch choice or a calibrator through it, and counting it would move every block of the default
+    setup."""
     longest = int(max(periods)) if len(periods) else 0
     return int(max(int(lookback), longest + 1))
+
+
+def first_anchor(lookback, periods) -> int:
+    """The first anchor bar (the first bar after the window) a sequence can have: its inputs read the
+    :func:`input_reach` ``W`` bars before it, so ``i >= W``. (Before NT-041 it was ``max(lookback, p)``: with
+    ``p >= lookback`` the first anchor's longest lag fell before the data and was filled with 0.0; the
+    reference setup, p = 20 < lookback = 60, is unchanged.)"""
+    return input_reach(lookback, periods)
 
 
 def sequence_counts(config, n_bars):
@@ -97,7 +113,7 @@ def anchor_positions(config, n_bars, gap_before=None):
     if gap_before is None or not len(anchors) or not np.any(gap_before):
         return anchors
     # bars an anchor i reads: i - back .. i + max(H) - 1; a hole between two of them is a flag at j in (lo, hi]
-    back = max(int(config.LOOKBACK), int(max(config.EXTENDED_TREND_PERIODS)) + 1)
+    back = input_reach(config.LOOKBACK, config.EXTENDED_TREND_PERIODS)
     forward = int(max(config.HORIZON_STEPS)) - 1
     prefix = np.cumsum(np.asarray(gap_before, dtype=np.int64))
     lo = anchors - back
