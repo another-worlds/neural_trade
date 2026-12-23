@@ -59,6 +59,7 @@ from neural_trade.visualization.analytics_common import (DESIGN_PX, _rolling_cor
 from neural_trade.metrics.statistics import acf as _acf  # noqa: F401  (moved to metrics.statistics in NT-015)
 from neural_trade.metrics.statistics import design_effect, newey_west_var_of_mean  # noqa: F401  (NT-015; re-exported)
 from neural_trade.metrics.statistics import skill_half_width, skill_vs_zero  # noqa: F401  (NT-015; re-exported)
+from neural_trade.metrics.statistics import short_block_note
 
 SERVED_COLOR = T.OTHER_SERIES[1]     # the served delta (beta x raw): one colour in every row
 TOP_PCT = 99.5                        # "top 0.5% |prediction|": the leverage points
@@ -556,6 +557,7 @@ def _binned_panel(fig, j, h, q, ctx, first):
     if not (np.std(d) > 0 and ctx["n"] >= 2 * ctx["n_bins"]):   # too few samples: EMPTY_NOTE says so
         return
     t = binned_means(d, y, ctx["n_bins"], steps=q["steps"])
+    short = short_block_note("decile bars", ctx["n"])              # NT-446 rule 4: '' from 7,236 samples on
     if first("binned"):
         _proxy(fig, 3, "legend3", "binned", BINNED_NAME, mode="lines+markers",
                line=dict(color=T.INK_2, width=2), marker=dict(size=6, color=T.INK_2))
@@ -567,7 +569,8 @@ def _binned_panel(fig, j, h, q, ctx, first):
         customdata=np.c_[t[:, 4], t[:, 5], t[:, 2], t[:, 3]].astype(np.float32),
         hovertemplate="predicted (decile mean) %{x:,.1f}" + L.amount_suffix() + "<br>realised mean %{y:,.1f}" + L.amount_suffix() + ""
                       "<br>95% CI %{customdata[2]:,.1f}" + L.amount_suffix() + " to %{customdata[3]:,.1f}" + L.amount_suffix() + " (overlap-adjusted)"
-                      "<br>n %{customdata[0]:,.0f} (n_eff %{customdata[1]:,.0f})<extra>" + h + "</extra>"), 3, j)
+                      "<br>n %{customdata[0]:,.0f} (n_eff %{customdata[1]:,.0f})" + (f"<br>{short}" if short else "")
+                      + "<extra>" + h + "</extra>"), 3, j)
     xs = np.array([t[:, 0].min(), t[:, 0].max()])
     lines = [("fit", "fit through 0", "least-squares slope through 0 on this block", q["slope"],
               dict(color=T.INK, width=1.5)),

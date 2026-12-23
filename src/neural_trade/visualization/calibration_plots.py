@@ -23,7 +23,7 @@ from typing import Optional, Sequence, Tuple
 
 import numpy as np
 
-from neural_trade.metrics.statistics import RELIABILITY_BLOCK, reliability_bins
+from neural_trade.metrics.statistics import RELIABILITY_BLOCK, reliability_bins, short_block_note
 from neural_trade.visualization import labels as L
 from neural_trade.visualization import stats as S
 from neural_trade.visualization import theme as T
@@ -205,6 +205,9 @@ def reliability_figure(labels, p_raw, p_cal=None, *, n_bins: int = 10, title: Op
             band = "bars: 95% binomial band (samples treated as independent)"
         lines = [f"{block} block: {n:,} samples outside the deadband, {n_bins} equal-count bins of ~{n // max(n_bins, 1):,}",
                  band + ("; raw and calibrated P(up) share their bins, so the bars are drawn once" if same_bins else "")]
+        rel_note = short_block_note("reliability bars", n) if lag else ""     # NT-446 rule 4 (the clustered band)
+        if rel_note:
+            lines.append(rel_note)
         short = [nm.split(" P(up)")[0] for nm, _, _, _ in series]
         means = [f"{s} {float(np.mean(p)):.3f}" for s, (_, p, _, _) in zip(short, series)]
         eces = [f"{s} n/a (no direction signal)" if s in ece_na else f"{s} {ece_pos(labels, p):.3f}"

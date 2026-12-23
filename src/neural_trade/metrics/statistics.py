@@ -476,6 +476,27 @@ def circular_block_indices(n: int, block: int, reps: int, rng) -> np.ndarray:
 
 RELIABILITY_BLOCK = 80   # bars per cluster of the reliability bars (at least 2 x the horizon); NT-446 kept it
 
+# ---- NT-446 rule 4: where an interval that the study kept holds its size ------------------------------------------
+#: The shortest block, in samples, on which each interval that NT-446's study kept by its rule 2 held its size (at
+#: most 0.08 rejections at a nominal 5% on both designs, measured at 1,500 / 3,000 / 7,236 / 14,851 samples:
+#: runs/impl_logs/nt-446/interval_rule_study.md, "The selection rule applied"). On a shorter block the figure still
+#: draws the interval (D-014) and says that it is too narrow at this length.
+RELIABILITY_HELD_FROM = 7236      # reliability bars, clusters of max(80, 2h): size 0.114 (sim) / 0.092 (real) at 3,000
+DECILE_MEANS_HELD_FROM = 7236     # decile means, Newey-West lag 2h: size 0.083 (sim) at 3,000
+CONFIDENCE_GAP_HELD_FROM = 3000   # confidence gap, 80-bar moving-block bootstrap: size 0.100 (real) at 1,500
+SIZE_HELD_FROM = {"reliability bars": RELIABILITY_HELD_FROM, "decile bars": DECILE_MEANS_HELD_FROM,
+                  "confidence gap": CONFIDENCE_GAP_HELD_FROM}
+
+
+def short_block_note(interval: str, n: int) -> str:
+    """NT-446 rule 4, the one place that decides: '' when ``interval`` (a key of :data:`SIZE_HELD_FROM`) holds its
+    size on a block of ``n`` samples, else the figures' words for it, those of the intervals whose size no rule held:
+    "<interval> too narrow when vol regimes last at this length (under <length> samples; NT-446)"."""
+    need = SIZE_HELD_FROM[interval]
+    if int(n) >= need:
+        return ""
+    return f"{interval} too narrow when vol regimes last at this length (under {need:,} samples; NT-446)"
+
 
 def reliability_bins(labels, probs, t_index=None, *, n_bins: int = 10, steps: int = 1, block: Optional[int] = None,
                      independent: bool = False) -> np.ndarray:

@@ -291,3 +291,80 @@ def test_the_rank_correlation_difference_is_the_hand_jackknife():
     q = stats.t.ppf(0.975, 9)
     assert (lo, hi) == pytest.approx((d0 - q * se, d0 + q * se), rel=1e-9)
     assert all(math.isnan(v) for v in spearman_diff_chunk_ci(sig, u, e ** 2, None))
+
+
+# ------------------------------------------------------------------------------- NT-446 rule 4: a block too short
+RULE4 = [("reliability bars", 7236), ("decile bars", 7236), ("confidence gap", 3000)]
+
+
+@pytest.mark.parametrize("interval, length", RULE4)
+def test_short_block_note_is_given_just_under_the_held_length_and_not_at_it(interval, length):
+    """NT-446 rule 4: one helper decides, from the lengths at which the study measured each rule-2 interval holding
+    its size (runs/impl_logs/nt-446/interval_rule_study.md, "The selection rule applied")."""
+    assert ST.SIZE_HELD_FROM[interval] == length
+    assert ST.short_block_note(interval, length - 1) == (
+        f"{interval} too narrow when vol regimes last at this length (under {length:,} samples; NT-446)")
+    assert ST.short_block_note(interval, length) == "" == ST.short_block_note(interval, 2 * length)
+
+
+def _rule4_frame(n, seed=0):
+    """conftest's viz_frame (a weak, real edge) at ``n`` samples."""
+    from neural_trade.evaluation.frame import PredictionFrame
+
+    rng = np.random.default_rng(seed)
+    hs = ("h0", "h1", "h2")
+    sigma = rng.uniform(60, 240, (n, 3))
+    signal = rng.normal(0, 1, (n, 3))
+    y = 0.2 * signal * sigma + rng.normal(0, 1, (n, 3)) * sigma
+    p = 1 / (1 + np.exp(-0.4 * signal))
+    d = {h: 0.3 * signal[:, i] * sigma[:, i] for i, h in enumerate(hs)}
+    return PredictionFrame(
+        y=y, last_close=np.full(n, 100_000.0), delta=d, direction_prob={h: p[:, i] for i, h in enumerate(hs)},
+        variance_scaled={h: (sigma[:, i] / 100.0) ** 2 for i, h in enumerate(hs)}, pred_scale=100.0,
+        direction_prob_calibrated={h: 0.5 + 0.8 * (p[:, i] - 0.5) for i, h in enumerate(hs)},
+        intervals={h: (d[h] - 1.645 * sigma[:, i], d[h] + 1.645 * sigma[:, i]) for i, h in enumerate(hs)})
+
+
+@pytest.mark.parametrize("n, says", [(7235, True), (7236, False)])
+def test_direction_figure_says_its_reliability_bars_are_too_narrow_under_7236_samples(n, says):
+    """NT-446 rule 4: under 7,236 samples the subtitle says so; the bars stay (D-014)."""
+    from neural_trade.visualization.analytics_direction import direction_analytics_figure
+
+    fig = direction_analytics_figure(_rule4_frame(n))
+    assert (ST.short_block_note("reliability bars", 7235) in fig.layout.title.text) is says
+    assert len([t for t in fig.data if t.legendgroup == "cal" and t.error_y.array is not None]) == 3
+
+
+@pytest.mark.parametrize("n, says", [(7235, True), (7236, False)])
+def test_delta_figure_says_its_decile_bars_are_too_narrow_under_7236_samples(n, says):
+    """NT-446 rule 4: under 7,236 samples the decile bars' hover says so; the bars stay (D-014)."""
+    from neural_trade.visualization.analytics_delta import BINNED_NAME, delta_analytics_figure
+
+    fig = delta_analytics_figure(_rule4_frame(n))
+    bars = [t for t in fig.data if t.name == BINNED_NAME and t.error_y.array is not None]
+    assert len(bars) == 3
+    assert all((ST.short_block_note("decile bars", 7235) in t.hovertemplate) is says for t in bars)
+
+
+@pytest.mark.parametrize("n, says", [(2999, True), (3000, False)])
+def test_confidence_figure_says_its_gap_is_too_narrow_under_3000_bars(n, says):
+    """NT-446 rule 4: under 3,000 bars one more subtitle line says so, and the top margin makes room for it."""
+    from neural_trade.visualization.analytics_confidence import confidence_analytics_figure
+
+    fig = confidence_analytics_figure(_rule4_frame(n))
+    assert (ST.short_block_note("confidence gap", 2999) in fig.layout.title.text) is says
+    assert fig.layout.margin.t == (250 if says else 232)
+
+
+@pytest.mark.parametrize("n, says", [(7235, True), (7236, False)])
+def test_calibration_explorer_says_its_clustered_bars_are_too_narrow_under_7236_samples(n, says):
+    """NT-446 rule 4 for the explorer's clustered band (overlapping outcomes); its binomial band for independent
+    samples was not measured and gets no note."""
+    from neural_trade.visualization.calibration_plots import reliability_figure
+
+    rng = np.random.default_rng(3)
+    p = rng.uniform(0.3, 0.7, n)
+    y = (rng.uniform(size=n) < p).astype(float)
+    note = ST.short_block_note("reliability bars", 7235)
+    assert (note in reliability_figure(y, p, horizon_steps=15).layout.title.text) is says
+    assert note not in reliability_figure(y, p).layout.title.text

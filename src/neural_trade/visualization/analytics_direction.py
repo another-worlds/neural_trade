@@ -41,7 +41,7 @@ from __future__ import annotations
 import numpy as np
 
 from neural_trade.metrics.statistics import auc_difference, roc_points  # noqa: F401  (moved here in NT-027)
-from neural_trade.metrics.statistics import reliability_bins
+from neural_trade.metrics.statistics import reliability_bins, short_block_note
 from neural_trade.visualization import stats as S
 from neural_trade.visualization import theme as T
 from neural_trade.visualization.analytics_common import (DESIGN_PX, DOWN_COLOR, UP_COLOR, _labels, inner_ticks,
@@ -292,6 +292,7 @@ def direction_analytics_figure(frame, config=None, *, bins: int = 25, height: in
                             raw=raw, betas=betas)
           for h in hs}
     const_h = [h for h in hs if st[h]["gauss_const"]]
+    rel_note = short_block_note("reliability bars", len(frame))     # NT-446 rule 4: '' from 7,236 samples on
 
     # row 1: one P(up) axis for all three columns; the tails beyond it are folded into the end bins
     p_lo, p_hi = _hist_range([st[h]["p_cal"] for h in hs if st[h]["n"]])
@@ -370,7 +371,8 @@ def direction_analytics_figure(frame, config=None, *, bins: int = 25, height: in
     # bottom, each row as tall as its cells need at the narrowest layout width (DESIGN_PX)
     score_rows = _scorecard_rows(deadband, fitted)
     blocks = [max(text_block_px(t, 12.5) for t in titles[k * n_h:(k + 1) * n_h]) for k in range(3)]
-    top = _TOP_PX + (_NOTE_PX if const_h else 0) + max(0.0, blocks[0] - _TITLE_BLOCK_PX)
+    top = (_TOP_PX + (_NOTE_PX if const_h else 0) + (_NOTE_PX if rel_note else 0)
+           + max(0.0, blocks[0] - _TITLE_BLOCK_PX))
     bottom = _BOTTOM_PX
     gap_px = _GAP_PX + max(blocks[1:])
     cells = [[label for label, _ in score_rows]] + [[fn(st[h]) for _, fn in score_rows] for h in hs]
@@ -526,7 +528,8 @@ def direction_analytics_figure(frame, config=None, *, bins: int = 25, height: in
         f"{frame.split} block, {len(frame):,} samples · direction numbers use only moves beyond ±{deadband:g} bps"
         " (labelled n per column) · line colour = horizon<br>"
         "95% intervals: AUC, accuracy and the chance band on effective samples (n / horizon bars; outcomes overlap)"
-        f"<br>reliability bars clustered in {blk}-bar blocks · {uses}" + _constant_note(st, const_h)))
+        f"<br>reliability bars clustered in {blk}-bar blocks · {uses}" + _constant_note(st, const_h)
+        + (f"<br>{rel_note}" if rel_note else "")))
     fig.update_layout(height=top + bottom + plot_px, margin=dict(t=top, b=bottom, l=70, r=24))
     for a in fig.layout.annotations or ():
         if a.text and a.text.startswith(("<span", "AUC", "ECE")):

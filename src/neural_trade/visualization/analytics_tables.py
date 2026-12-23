@@ -68,7 +68,6 @@ FIXED_LOSS_SCALE = {"LAMBDA_INTER": 0.1, "LAMBDA_VOL": 0.1}
 
 
 # ------------------------------------------------------------------ helpers
-
 def _deadband(config, deadband_bps) -> float:
     if deadband_bps is not None:
         return float(deadband_bps)
