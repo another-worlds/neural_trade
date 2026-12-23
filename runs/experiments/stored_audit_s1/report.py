@@ -41,16 +41,30 @@ for part, F in (("2023-01 to 03", OLD), ("2023-12 to 2024-03", NEW)):
 out["logistic fitted on the later move - 0.5"] = {h: dict(l=ci([at(f, "logreg_lags", "ll", h) - 0.5 for f in R])) for h in ("15", "all")}
 
 c1, c2, c3 = (out[k]["15"]["l"] for k in ("three seeds averaged - the mean seed", "logistic - network", "network - 0.5"))
-q = c1["mean"] / (c1["mean"] - c1["lo"])
+
+
+def even(c):
+    """D-090: the largest common correlation of the folds' differences at which the lower bound stays above zero."""
+    q, n = c["mean"] / (c["mean"] - c["lo"]), len(c["per_fold"])
+    return (q * q - 1) / (q * q + n - 1)
+
+
+def shared(F):
+    """Mean over the pairs of folds of (common training bars) / sqrt(bars of one x bars of the other); the two groups of folds share nothing, inside a group the blocks are nested."""
+    n = {f: R[f]["train_n"] for f in F}
+    return float(np.mean([min(n[a], n[b]) / (n[a] * n[b]) ** 0.5 if (a < -90) == (b < -90) else 0.0 for i, a in enumerate(F) for b in F[i + 1:]]))
+
+
 rules = {
     "C1 three seeds beat one": "stands" if c1["lo"] > 0 and c1["mean"] >= 0.008 else "shrinks" if c1["lo"] > 0 else "no longer shown",
     "C2 the logistic beats the network": "stands" if c2["lo"] > 0 else "no longer shown",
     "C3 the network has direction skill": "stands" if c3["lo"] > 0 else "no longer shown",
 }
-res = dict(rules=rules, break_even_correlation_C1=(q * q - 1) / (q * q + len(OLD) - 1), findings=out)
+folds = dict(C1=(c1, OLD), C2=(c2, OLD + NEW), C3=(c3, OLD + NEW))
+res = dict(rules=rules, break_even_correlation={k: even(c) for k, (c, _) in folds.items()}, shared_training_bars={k: shared(F) for k, (_, F) in folds.items()}, findings=out)
 json.dump(res, open(HERE / "out/report.json", "w", encoding="utf-8"), indent=1)
 s = lambda c: f"{c['mean']:+.4f} [{c['lo']:+.4f}, {c['hi']:+.4f}]"  # noqa: E731
-L = [f"{k}: {v}" for k, v in rules.items()] + [f"C1's break-even correlation on the later move: {res['break_even_correlation_C1']:.2f}", ""]
+L = [f"{k}: {v}" for k, v in rules.items()] + ["break-even correlation on the later move against the mean share of common training bars: " + ", ".join(f"{k} {res['break_even_correlation'][k]:.2f} against {res['shared_training_bars'][k]:.2f}" for k in folds), ""]
 L += [f"{'finding (AUC)':48} {'min':>4}  {'today':28} {'later move':28}"]
 for k, H in out.items():
     for h, p in H.items():
