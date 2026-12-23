@@ -482,7 +482,7 @@ changes).
 | [NT-449](#nt-449) | P2 | bug | implementer-maths | todo | One non-finite batch in the loss-weight calibration makes a weight NaN for the whole run |
 | [NT-460](#nt-460) | P3 | polish | implementer-maths | todo | Non-finite steps in the diagnostics: what NT-385 and NT-387 left |
 | [NT-461](#nt-461) | P2 | infra | lead | done | The slow suite on GitHub on request, off this machine |
-| [NT-462](#nt-462) | P2 | bug | implementer | todo | A headless-Edge picture leaves its browser running: 14 GB of memory held in the night of 2026-12-23 |
+| [NT-462](#nt-462) | P2 | bug | implementer | in-progress | A headless-Edge picture leaves its browser running: 14 GB of memory held in the night of 2026-12-23 |
 | [NT-463](#nt-463) | P3 | bug | implementer | todo | Monitor thresholds: wrong words in the calibration's header, `%g` values that YAML reads as text, and three small readers |
 | [NT-464](#nt-464) | P3 | feature | implementer | todo | The training dashboard, the screen and the preflight thresholds do not know the unsigned head |
 | [NT-465](#nt-465) | P3 | bug | implementer | todo | Seed ensembles: two processes can score one ensemble, and a superseded member keeps an old record beside the new one |
@@ -517,6 +517,7 @@ changes).
 | [NT-494](#nt-494) | P2 | bug | implementer-maths | todo | Seven intervals of the figures hold no size under persistent volatility: skill, correlation band, PIT band, tail ratios, rolling coverage, RMS and ECE |
 | [NT-495](#nt-495) | P2 | bug | implementer-maths | todo | The soft rolling high and low are ill-conditioned just above a whole period: large, erratic gradients for Stochastic, Williams %R and Donchian |
 | [NT-496](#nt-496) | P3 | cleanup | implementer | todo | Leftovers of the indicator views and of the light test tier (NT-403, NT-058, NT-131) |
+| [NT-497](#nt-497) | P3 | test | implementer | todo | Study options of the engine: seven tests that are missing, and the messages and docs QA asked for |
 
 ## Items
 
@@ -1348,7 +1349,11 @@ report whose bounds are all finite must not change (a stored run's report compar
 
 **Engine options for pre-registered studies: lambdas once per study, per-arm EPOCHS, cap-extension re-runs, contention records**
 
-- **status:** in-progress (2026-12-23 07:58: implemented on nt-063 (code 4684c400, implementer-maths, 368,104 tokens
+- **status:** in-progress (2026-12-23 08:58: QA PASS on 4684c400 (qa-deep, 318,926 tokens, 60 min): 51 committed and
+  128 stored scenario specs keep every hash, the frozen loss weights equal the trainer's own 13 of 13, the slow test
+  passed here; its open points are NT-497. Implementer-maths 368,104 tokens, 100 min. Merges with the second morning
+  group).
+  Earlier: in-progress (2026-12-23 07:58: implemented on nt-063 (code 4684c400, implementer-maths, 368,104 tokens
   for the batch, 100 min), CI green (run 51229332546); its one slow test waits for the slow suite on GitHub; QA:
   qa-deep running).
   Earlier: in-progress (2026-12-23 06:17, the lead, D-088: one batch NT-063 + NT-324 + NT-437 (3),
@@ -2477,7 +2482,9 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **Notebook tooling: check.py misses a vanished figure; a TrainingSession can train twice into one run; the slow test passes unknown parameters**
 
-- **status:** in-progress (2026-12-23 05:01, the lead, D-088: in the tooling batch, nt-343).
+- **status:** in-progress (2026-12-23 08:58: implemented on nt-343 cd9f75e2 (implementer, 147,638 tokens for the four,
+  236 min); the joint suite nt-batch6 covers it; the implementer's mutations did not run for lack of memory; QA: qa
+  running). Was: in-progress (2026-12-23 05:01, the lead, D-088: in the tooling batch, nt-343).
 - **priority / type / role:** P2 / bug / implementer
 - **area:** scripts/notebooks/check.py, src/neural_trade/notebook/session.py, tests/test_notebooks_thin.py, tests/test_notebook_tooling.py
 - **depends on:** none
@@ -2845,7 +2852,9 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **check_run_evidence reads only the id column of runs/EXTERNAL_RUNS.md and requires the file tracked**
 
-- **status:** in-progress (2026-12-23 05:01, the lead, D-088: in the tooling batch, nt-343).
+- **status:** in-progress (2026-12-23 08:58: implemented on nt-343 cd9f75e2 (implementer, 147,638 tokens for the four,
+  236 min); the joint suite nt-batch6 covers it; the implementer's mutations did not run for lack of memory; QA: qa
+  running). Was: in-progress (2026-12-23 05:01, the lead, D-088: in the tooling batch, nt-343).
 - **priority / type / role:** P3 / bug / implementer
 - **area:** scripts/check_run_evidence.py, tests/test_run_evidence.py
 - **depends on:** NT-160 (done)
@@ -5193,7 +5202,11 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **Scenario runs interleave arms within each fold, so per-step speed can be compared inside a study**
 
-- **status:** in-progress (2026-12-23 07:58: implemented on nt-063 (code 4684c400, implementer-maths, 368,104 tokens
+- **status:** in-progress (2026-12-23 08:58: QA PASS on 4684c400 (qa-deep, 318,926 tokens, 60 min): 51 committed and
+  128 stored scenario specs keep every hash, the frozen loss weights equal the trainer's own 13 of 13, the slow test
+  passed here; its open points are NT-497. Implementer-maths 368,104 tokens, 100 min. Merges with the second morning
+  group).
+  Earlier: in-progress (2026-12-23 07:58: implemented on nt-063 (code 4684c400, implementer-maths, 368,104 tokens
   for the batch, 100 min), CI green (run 51229332546); its one slow test waits for the slow suite on GitHub; QA:
   qa-deep running).
   Earlier: in-progress (2026-12-23 06:17, the lead, D-088: one batch NT-063 + NT-324 + NT-437 (3),
@@ -6102,7 +6115,10 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **The notebook generator: a check for undefined names in generated code**
 
-- **status:** in-progress (2026-12-23 05:01, the lead, D-088: tooling batch NT-343 + NT-138 + NT-161, implementer,
+- **status:** in-progress (2026-12-23 08:58: implemented on nt-343 cd9f75e2 (implementer, 147,638 tokens for the four,
+  236 min); the joint suite nt-batch6 covers it; the implementer's mutations did not run for lack of memory; QA: qa
+  running).
+  Earlier: in-progress (2026-12-23 05:01, the lead, D-088: tooling batch NT-343 + NT-138 + NT-161, implementer,
   branch nt-343 from d4ac7bf0; QA: qa).
 - **priority / type / role:** P2 / test / implementer
 - **area:** `scripts/notebooks/` (build or check), `tests/test_notebook_tooling.py`
@@ -9380,7 +9396,9 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **The comparator prints the break-even correlation of a verdict; a scenario option gives each fold its own seeds (D-090)**
 
-- **status:** in-progress (2026-12-23 07:58: (1) and (2) on nt-441 8e942569, round 3 with QA's six points, CI green
+- **status:** in-progress (2026-12-23 08:58: (1) and (2) are on the plan with NT-441 (QA PASS); (3) QA PASS on nt-063
+  4684c400 (qa-deep), merges with the second morning group).
+  Earlier: in-progress (2026-12-23 07:58: (1) and (2) on nt-441 8e942569, round 3 with QA's six points, CI green
   (run 51229086851; implementer-maths, 203,493 tokens more); qa-deep checks the difference. (3) on nt-063 4684c400, CI
   green; qa-deep running).
   Earlier: in-progress (2026-12-23 07:00: QA PASS (qa-deep, 300,421 tokens, 62 min) on c8ad9125: every number
@@ -9899,6 +9917,10 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
 
 **A headless-Edge picture leaves its browser running: 14 GB of memory held in the night of 2026-12-23**
 
+- **status:** in-progress (2026-12-23 09:00: implemented on nt-343 cd9f75e2 with NT-343, NT-138 and NT-161
+  (implementer, 147,638 tokens for the four, 236 min): no Edge process and no profile folder is left behind; the joint
+  suite nt-batch6 covers it; QA: qa running).
+- **priority / type / role:** P2 / bug / implementer; QA: `qa`
 - **area:** `src/neural_trade/visualization/leaderboard_fig.py` (`edge_screenshot`, `write_png`),
   `scripts/notebooks/render.py`, `tests/test_edge_screenshot.py`; QA: `qa`
 - **depends on:** NT-427 (done). Wanted before the notebook routine of the same morning, which draws about 100
@@ -10697,3 +10719,30 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
   - the family-periods figure is cramped.
 - **acceptance:** each point fixed with a test, or refused with its reason.
 - **source:** NT-403's implementer report (2026-12-23), findings 2, 3, 5, 6, 9 and 12.
+
+### NT-497
+
+**Study options of the engine: seven tests that are missing, and the messages and docs QA asked for**
+
+- **status:** todo (filed 2026-12-23 by the lead, from qa-deep on NT-063, NT-324 and NT-437 (3))
+- **priority / type / role:** P3 / test / implementer; QA: none (lead-verified with the mutants' log, D-060)
+- **area:** `tests/test_engine_options_nt063.py`, `src/neural_trade/experiments/speed.py`, `runner.py`, `rescore.py`,
+  `cli.py`, `docs/RUNBOOK.md`
+- **depends on:** NT-063 (merged)
+- **why:** the code behaves correctly in every case the reviewer built, but ten of 24 mutants survive the fast tests.
+  The one that matters most: `cap_extension` left out of the settings hash (M23) would let an extending study take the
+  cells of one that does not extend.
+- **acceptance:**
+  1. A test kills each of M23, M04, M06, M08, M16, M17 and M18 (`D:/Разобрать/nt/nt_scratch_1223/qa063/QA_REPORT.md`,
+     point 7).
+  2. `paired_speed` calls two cells neighbours only when they also started close in time and no other process trained
+     between them (the parallel marks of NT-422), or says that it cannot know.
+  3. The refusal of frozen loss weights from another commit names the commit to check out and says when the tree was
+     dirty.
+  4. A frozen cell is told apart from a self-calibrated one in the record (`run.calibrate` says true for both today)
+     and by `rescore.select_cells`.
+  5. A cell that chooses its epoch by MCC alone and stops at its last epoch is not extended without need, or the text
+     says why it is.
+  6. `scenario plan` prints the training order. RUNBOOK: the GPU reading costs 4 to 12 s here, not about 3; a
+     variant's own LAMBDA under `lambda_calibration` is a raw value.
+- **source:** QA of NT-063 (2026-12-23).
