@@ -1,7 +1,9 @@
 # REPORT: other_years_s3, does a simple formula predict the size of moves better than the network in other years too?
 
 Funnel stage 3, NT-438 criterion 6. Registered 2026-12-23 at 13:57 (c4592b4c); three gaps of the report script closed at 14:15 (b9bd468e) and the mode of training decided at 14:20 (92029f15), all before any score.
-All 15 cells finished, `report.py check` found every setting, every training minute and the code as planned, and the rules were applied once, at 17:55. Not yet checked by somebody else.
+All 15 cells finished, `report.py check` found every setting, every training minute and the code as planned, and the rules were applied once, at 17:55.
+
+**Checked independently** at 18:25 (`qa-deep`, the thirteenth check): every CRPSS of the 15 blocks (to 1.7e-7), V1, V2, the guard-rail, D1 and the money recomputed with own code and equal; the order of the registrations confirmed. Four sentences said more than the numbers and are corrected here.
 
 ## Answer
 
@@ -20,7 +22,7 @@ HAR is a plain regression on past variance. It stood in the place of the network
 - **D1 is open by a hair.** Nothing says that training helps the direction. A gain of up to +0.0046 is not excluded, the limit was +0.004.
 
 **By the words written before the run the default stays** ("V1 not confirmed: ... the default stays, and question B decides"). The decision is the lead's (NT-438 (6)). What the run adds to it: V2 is confirmed, and HAR has now been better than the head as served on 37 of 38 blocks.
-Settling V1 itself at this mean and spread would take about 31 new blocks in the same design (four cases of five), which is more graphics-card time than one study may use.
+Settling V1 itself would take 25 to 31 new blocks in the same design (four cases of five), if the effect is as measured; the spread behind that count rests on two blocks. Either is more graphics-card time than one study may use.
 
 ## Block by block
 
@@ -49,15 +51,15 @@ k is the factor that the calibration days ask for: below one the head's sigma is
 - The two large gains (b119, b171) come from days that were 2.7 and 4.2 times calmer than the training days, where the head's sigma was about half again too wide. Over all blocks such a link is suggestive, not shown: rank correlation of HAR's gain with the change of the market 0.24 (p 0.39), of k with the change from
   training to calibration days 0.49 (p 0.07).
 - A typical block gains less than the mean says: the median is +0.0107 for HAR over the head as served, +0.0043 for the scale alone, +0.0057 for HAR over the scaled head. Without the two blocks V1 would read +0.0116 [+0.0044, +0.0189].
-- **The scale alone is no safe repair:** it helps on 8 of 15 blocks (+0.0128 [+0.0001, +0.0256]) and costs up to 0.0041 on the others.
-- **Direction, all blocks that have cells:** the network minus the logistic it starts from is +0.0001 AUC [-0.0015, +0.0018] over the 38 blocks of both sets, 19 up (95%, blocks counted as independent).
+- **The scale alone helps on average,** +0.0128 [+0.0001, +0.0256] (95%, all 15 blocks), mostly on the blocks where the head was far too wide. On 7 of 15 it costs a little, at most 0.0041. Without b119 and b171 its gain is not shown: +0.0052 [-0.0009, +0.0114].
+- **Direction, all blocks that have cells, counted after the rule and not under it:** the network minus the logistic it starts from is +0.0001 AUC [-0.0015, +0.0018] over the 38 blocks of both sets, 19 up (95%, blocks counted as independent; one training per block here, one to three on Binance).
 
 ## Beside, no rule
 
 - **Levels** (CRPSS at 15 minutes): as served 0.1079, scaled 0.1208, HAR 0.1281. Centred on the network's own forecast of the move, as it would be served, the differences are the same to the fourth digit.
 - **Intervals:** the central 90 and 99% hold 89.7 and 96.6% for the head as served, 88.7 and 96.4% scaled, 88.0 and 96.4% for HAR. None of the three holds 99%; that needs another shape (`shape_s1`, NT-457).
 - **Direction:** the network's AUC is 0.5318, on Binance 0.5304. The 19 indicators of `ind_skip_s2` in a logistic are not better than it: -0.0045 [-0.0105, +0.0016], as NT-450 found on 160 blocks. What is better, a formula with the state of the market, is in `formula_net_s1`.
-- **The default strategy at zero cost:** +2.1% per ten-day block [-1.1, +5.4], up on 12 of 15, while holding lost 3.2% [-9.1, +2.6]. 50 round trips a day at 0.43 bps gross each, on Binance 0.48. A round trip costs 20.
+- **The default strategy at zero cost:** +2.1% per ten-day block [-1.1, +5.4], up on 12 of 15. Holding made -3.2% [-9.1, +2.6]; the difference, +5.4% [-1.0, +11.8], up on 9 of 15, is not shown. 50 round trips a day at 0.43 bps gross each, on Binance 0.48. A round trip costs 20.
 - **The pilot** (b182 in the reproducible mode) against the study's cell of the same block and seed: CRPSS 0.0002 and AUC 0.0003 apart, both served epoch 3. The strategy's block differs by more, -10.7% against -13.3%.
 - **D-090:** nothing is shared between the blocks. V2 would stand at its minimum effect up to a common correlation of 0.06, V1 above zero up to 0.03.
 
@@ -69,7 +71,7 @@ k is the factor that the calibration days ask for: below one the head's sigma is
 
 ## What follows
 
-- **NT-438 (6), for the lead:** the default stays by the rule, or the lead decides on V2 and the 37 of 38 blocks and says so. The scale alone should not become the default: it is the weaker repair, and it loses on about half of the blocks.
+- **NT-438 (6), for the lead:** the default stays by the rule, or the lead decides on V2 and the 37 of 38 blocks and says so. The scale alone is the weaker repair of the two (V2).
 - **Question B:** Binance minutes of 2017 to 2025 would give the blocks that V1 lacks, on the exchange that counts.
 - **The variance head itself:** a head that is told the present level of the market would not need the repair. HAR's forecast as an input or an anchor of the head is the cheap form (`har_anchor_s1`; the head knows almost nothing beyond HAR).
 - Not claimed: a better direction, or money.

@@ -1,0 +1,386 @@
+{
+ "gap": 1.0000000000287557e-06,
+ "rules": {
+  "S1": {
+   "today": {
+    "mean": -5.531250000000223e-05,
+    "lo": -0.00027306937500000503,
+    "hi": 0.0002414607031249956,
+    "up": 80,
+    "n": 160
+   },
+   "later": {
+    "mean": -7.012500000000005e-05,
+    "lo": -0.00027739687500000237,
+    "hi": 0.00021873523437500398,
+    "up": 79,
+    "n": 160
+   },
+   "holds": false
+  },
+  "S2": {
+   "today": {
+    "mean": -0.0002232608695652126,
+    "lo": -0.0008356287955729861,
+    "hi": 0.000389107056442561,
+    "up": 11,
+    "n": 23
+   },
+   "later": {
+    "mean": -0.0002379130434782671,
+    "lo": -0.0008232567951387436,
+    "hi": 0.0003474307081822094,
+    "up": 10,
+    "n": 23
+   },
+   "holds": false
+  }
+ },
+ "seen": {
+  "member, 0.002": {
+   "known": 0.002235634345351591,
+   "found": [
+    {
+     "mean": 0.0010053883690370712,
+     "lo": 0.0006761028966913405,
+     "hi": 0.0012236235641255315,
+     "up": 118,
+     "n": 160
+    },
+    {
+     "mean": 0.0010952731297041787,
+     "lo": 0.0008445445854521285,
+     "hi": 0.0013785846506122414,
+     "up": 136,
+     "n": 160
+    }
+   ],
+   "share": 0.4698132999944778,
+   "chosen": [
+    "3 rules | 0.1",
+    "30 rules | 1"
+   ],
+   "seen": true
+  },
+  "member, 0.005": {
+   "known": 0.0054525548647430325,
+   "found": [
+    {
+     "mean": 0.0031171847033166014,
+     "lo": 0.0027663291494746706,
+     "hi": 0.0034377420974779313,
+     "up": 151,
+     "n": 160
+    },
+    {
+     "mean": 0.0034369913923996886,
+     "lo": 0.0030963090893123676,
+     "hi": 0.00373826195054811,
+     "up": 149,
+     "n": 160
+    }
+   ],
+   "share": 0.6010188121257148,
+   "chosen": [
+    "30 rules | 1",
+    "3 rules | 0.1"
+   ],
+   "seen": true
+  },
+  "neighbour, 0.002": {
+   "known": 0.0023116033738054364,
+   "found": [
+    {
+     "mean": -2.474938602880644e-05,
+     "lo": -9.191596924575828e-05,
+     "hi": 4.139532038401402e-05,
+     "up": 73,
+     "n": 160
+    },
+    {
+     "mean": -5.4039469829879336e-05,
+     "lo": -0.00012712567686069896,
+     "hi": -2.2403881398820154e-06,
+     "up": 71,
+     "n": 160
+    }
+   ],
+   "share": -0.017042036006588147,
+   "chosen": [
+    "3 rules | 1",
+    "3 rules | 1"
+   ],
+   "seen": false
+  },
+  "neighbour, 0.005": {
+   "known": 0.004892401507324487,
+   "found": [
+    {
+     "mean": 0.00027565164067053157,
+     "lo": 0.00011369140180627943,
+     "hi": 0.0004121106952999158,
+     "up": 109,
+     "n": 160
+    },
+    {
+     "mean": 0.00022111164948948326,
+     "lo": 9.976002426483799e-05,
+     "hi": 0.0003598239955246304,
+     "up": 102,
+     "n": 160
+    }
+   ],
+   "share": 0.05076885956889506,
+   "chosen": [
+    "3 rules | 1",
+    "3 rules | 0.3"
+   ],
+   "seen": false
+  }
+ },
+ "path": {
+  "3 rules | 0.1": [
+   -0.0007483239436619786,
+   -0.00041849999999999456,
+   -0.000786434782608705
+  ],
+  "3 rules | 0.3": [
+   -0.00041546478873239937,
+   -0.00024189999999999975,
+   -0.0005234782608695771
+  ],
+  "3 rules | 1": [
+   -7.440845070422901e-05,
+   -7.012500000000005e-05,
+   -0.0002379130434782671
+  ],
+  "10 rules | 0.1": [
+   -0.00216366197183099,
+   -0.0010269125000000024,
+   -0.002231260869565232
+  ],
+  "10 rules | 0.3": [
+   -0.0012419295774647912,
+   -0.0005582999999999977,
+   -0.0014109565217391273
+  ],
+  "10 rules | 1": [
+   -0.000251661971830989,
+   -0.0001337312500000021,
+   -0.0005897391304347883
+  ],
+  "30 rules | 0.1": [
+   -0.0038067464788732433,
+   -0.0016078437499999995,
+   -0.005325173913043474
+  ],
+  "30 rules | 0.3": [
+   -0.0023140422535211304,
+   -0.0008829937500000002,
+   -0.0034444782608695624
+  ],
+  "30 rules | 1": [
+   -0.0005733661971831064,
+   -0.00015707500000000234,
+   -0.0013519565217391296
+  ]
+ },
+ "chosen": "3 rules | 1",
+ "found": [
+  {
+   "day": "2019-01-03",
+   "rules": [
+    "rsi60 while size_day low and hour_sin low",
+    "ret480 while size60 low and volume_day low",
+    "sma_cross while straight30 high and straight240 low"
+   ],
+   "strength": [
+    -0.0171,
+    -0.0148,
+    -0.0128
+   ]
+  },
+  {
+   "day": "2019-07-08",
+   "rules": [
+    "rsi60 while size_day low and hour_sin low",
+    "ret480 while size60 low and volume_day low",
+    "sma_cross while size240 high and straight30 low"
+   ],
+   "strength": [
+    -0.0153,
+    -0.0135,
+    0.0117
+   ]
+  },
+  {
+   "day": "2020-01-09",
+   "rules": [
+    "ret480 while size60 low and volume_day low",
+    "sma_cross while straight60 high and straight240 high",
+    "sma_cross while size240 high and straight30 low"
+   ],
+   "strength": [
+    -0.0128,
+    0.0123,
+    0.0106
+   ]
+  },
+  {
+   "day": "2020-07-13",
+   "rules": [
+    "sma_cross while straight60 high and straight240 high",
+    "ret5 while size60 high and straight30 high",
+    "rsi60 while straight240 low and hour_sin high"
+   ],
+   "strength": [
+    0.0113,
+    0.0107,
+    0.0075
+   ]
+  },
+  {
+   "day": "2021-01-14",
+   "rules": [
+    "ret120 while size240 low and straight30 low",
+    "ret120 while size60 low and straight240 high",
+    "sma_cross while straight60 high and straight240 high"
+   ],
+   "strength": [
+    -0.012,
+    -0.0113,
+    0.0104
+   ]
+  },
+  {
+   "day": "2021-07-19",
+   "rules": [
+    "ret120 while volume60 low and straight240 high",
+    "sma_cross while straight60 high and straight240 low",
+    "flow while straight30 high and hour_sin high"
+   ],
+   "strength": [
+    -0.0111,
+    -0.0108,
+    0.0101
+   ]
+  },
+  {
+   "day": "2022-01-21",
+   "rules": [
+    "vwap while volume_day high and hour_cos high",
+    "dmi while straight30 high and hour_sin low",
+    "ret1440 while hour_sin high and weekend low"
+   ],
+   "strength": [
+    -0.013,
+    -0.0115,
+    -0.0113
+   ]
+  },
+  {
+   "day": "2022-07-25",
+   "rules": [
+    "ret1440 while volume60 low and hour_sin high",
+    "rsi60 while straight60 low and straight240 low",
+    "donchian while straight240 low and weekend high"
+   ],
+   "strength": [
+    -0.0121,
+    0.0115,
+    -0.0106
+   ]
+  },
+  {
+   "day": "2023-01-27",
+   "rules": [
+    "ret1440 while straight240 high and weekend high",
+    "rsi720 while volume10 low and hour_sin high",
+    "flow while size30 low and size240 low"
+   ],
+   "strength": [
+    0.0133,
+    -0.0126,
+    0.0116
+   ]
+  },
+  {
+   "day": "2023-08-01",
+   "rules": [
+    "ret480 while volume10 low and hour_sin high",
+    "flow while volume_day high and straight60 low",
+    "ret2 while volume60 low and hour_sin low"
+   ],
+   "strength": [
+    -0.0117,
+    0.011,
+    -0.0106
+   ]
+  },
+  {
+   "day": "2024-02-02",
+   "rules": [
+    "rsi240 while volume10 low and hour_cos high",
+    "ret480 while straight240 low and hour_cos low",
+    "flow while size60 high and hour_sin low"
+   ],
+   "strength": [
+    -0.0128,
+    0.0121,
+    -0.0105
+   ]
+  },
+  {
+   "day": "2024-08-06",
+   "rules": [
+    "ret1440 while size240 high and straight30 high",
+    "ret480 while straight240 low and hour_cos low",
+    "rsi720 while volume10 high and volume_day low"
+   ],
+   "strength": [
+    -0.0132,
+    0.0124,
+    0.0111
+   ]
+  },
+  {
+   "day": "2025-02-08",
+   "rules": [
+    "ret1440 while size240 high and straight30 high",
+    "macd while size10 low and weekend high",
+    "flow while size240 low and size_day low"
+   ],
+   "strength": [
+    -0.0114,
+    -0.0107,
+    -0.0097
+   ]
+  },
+  {
+   "day": "2025-12-27",
+   "rules": [
+    "rsi60 while straight60 low and straight240 low",
+    "vwap while volume10 high and hour_cos low",
+    "ret1440 while size60 high and hour_cos low"
+   ],
+   "strength": [
+    0.0131,
+    0.0118,
+    -0.0117
+   ]
+  },
+  {
+   "day": "2026-06-30",
+   "rules": [
+    "ret120 while straight60 low and straight240 low",
+    "ema while size10 low and volume_day low",
+    "rsi60 while size30 high and hour_sin high"
+   ],
+   "strength": [
+    0.0128,
+    -0.012,
+    -0.0118
+   ]
+  }
+ ]
+}

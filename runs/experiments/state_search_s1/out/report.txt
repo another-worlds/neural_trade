@@ -1,0 +1,39 @@
+the formula against length_s1: largest difference of a block's AUC 1.0e-06
+chosen on 71 blocks of 2019 and 2020 (later move): 3 rules | 1
+
+S1 formula and found rules - formula, since 2021: today -0.0001 [-0.0003, +0.0002] up 80 of 160; later -0.0001 [-0.0003, +0.0002] up 79 of 160 -> does not hold
+S2 formula and found rules - formula, 23 Binance: today -0.0002 [-0.0008, +0.0004] up 11 of 23; later -0.0002 [-0.0008, +0.0003] up 10 of 23 -> does not hold
+
+what the same search finds of a made-up rule, since 2021 (each draw with its own setting, chosen on its 2019 and 2020):
+  member    worth +0.0022 if known: found +0.0010 [+0.0007, +0.0012] up 118 of 160 and +0.0011 [+0.0008, +0.0014] up 136 of 160, 47% (3 rules | 0.1, 30 rules | 1) -> seen
+  member    worth +0.0055 if known: found +0.0031 [+0.0028, +0.0034] up 151 of 160 and +0.0034 [+0.0031, +0.0037] up 149 of 160, 60% (30 rules | 1, 3 rules | 0.1) -> seen
+  neighbour worth +0.0023 if known: found -0.0000 [-0.0001, +0.0000] up 73 of 160 and -0.0001 [-0.0001, -0.0000] up 71 of 160, -2% (3 rules | 1, 3 rules | 1) -> not seen
+  neighbour worth +0.0049 if known: found +0.0003 [+0.0001, +0.0004] up 109 of 160 and +0.0002 [+0.0001, +0.0004] up 102 of 160, 5% (3 rules | 1, 3 rules | 0.3) -> not seen
+
+every setting, gain on the later move: 2019-20 (choice) / since 2021 / Binance
+  3 rules | 0.1    -0.0007 / -0.0004 / -0.0008
+  3 rules | 0.3    -0.0004 / -0.0002 / -0.0005
+  3 rules | 1      -0.0001 / -0.0001 / -0.0002
+  10 rules | 0.1   -0.0022 / -0.0010 / -0.0022
+  10 rules | 0.3   -0.0012 / -0.0006 / -0.0014
+  10 rules | 1     -0.0003 / -0.0001 / -0.0006
+  30 rules | 0.1   -0.0038 / -0.0016 / -0.0053
+  30 rules | 0.3   -0.0023 / -0.0009 / -0.0034
+  30 rules | 1     -0.0006 / -0.0002 / -0.0014
+
+the first three rules at each of the 15 searches on real prices (36 different ones of 45):
+  2019-01-03: rsi60 while size_day low and hour_sin low (-0.017); ret480 while size60 low and volume_day low (-0.015); sma_cross while straight30 high and straight240 low (-0.013)
+  2019-07-08: rsi60 while size_day low and hour_sin low (-0.015); ret480 while size60 low and volume_day low (-0.013); sma_cross while size240 high and straight30 low (+0.012)
+  2020-01-09: ret480 while size60 low and volume_day low (-0.013); sma_cross while straight60 high and straight240 high (+0.012); sma_cross while size240 high and straight30 low (+0.011)
+  2020-07-13: sma_cross while straight60 high and straight240 high (+0.011); ret5 while size60 high and straight30 high (+0.011); rsi60 while straight240 low and hour_sin high (+0.007)
+  2021-01-14: ret120 while size240 low and straight30 low (-0.012); ret120 while size60 low and straight240 high (-0.011); sma_cross while straight60 high and straight240 high (+0.010)
+  2021-07-19: ret120 while volume60 low and straight240 high (-0.011); sma_cross while straight60 high and straight240 low (-0.011); flow while straight30 high and hour_sin high (+0.010)
+  2022-01-21: vwap while volume_day high and hour_cos high (-0.013); dmi while straight30 high and hour_sin low (-0.011); ret1440 while hour_sin high and weekend low (-0.011)
+  2022-07-25: ret1440 while volume60 low and hour_sin high (-0.012); rsi60 while straight60 low and straight240 low (+0.011); donchian while straight240 low and weekend high (-0.011)
+  2023-01-27: ret1440 while straight240 high and weekend high (+0.013); rsi720 while volume10 low and hour_sin high (-0.013); flow while size30 low and size240 low (+0.012)
+  2023-08-01: ret480 while volume10 low and hour_sin high (-0.012); flow while volume_day high and straight60 low (+0.011); ret2 while volume60 low and hour_sin low (-0.011)
+  2024-02-02: rsi240 while volume10 low and hour_cos high (-0.013); ret480 while straight240 low and hour_cos low (+0.012); flow while size60 high and hour_sin low (-0.011)
+  2024-08-06: ret1440 while size240 high and straight30 high (-0.013); ret480 while straight240 low and hour_cos low (+0.012); rsi720 while volume10 high and volume_day low (+0.011)
+  2025-02-08: ret1440 while size240 high and straight30 high (-0.011); macd while size10 low and weekend high (-0.011); flow while size240 low and size_day low (-0.010)
+  2025-12-27: rsi60 while straight60 low and straight240 low (+0.013); vwap while volume10 high and hour_cos low (+0.012); ret1440 while size60 high and hour_cos low (-0.012)
+  2026-06-30: ret120 while straight60 low and straight240 low (+0.013); ema while size10 low and volume_day low (-0.012); rsi60 while size30 high and hour_sin high (-0.012)
