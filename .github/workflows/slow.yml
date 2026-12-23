@@ -23,12 +23,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6]
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     env:
       TF_CPP_MIN_LOG_LEVEL: "2"
       PYTHONHASHSEED: "0"
       CUDA_VISIBLE_DEVICES: "-1"
-      # A runner has 16 GB: two tests at a time, each with one census process of the preflight.
+      # A runner has 16 GB. Two slow tests at a time filled it in run 51206527313 (four of six parts lost their
+      # machine), so a part runs one test at a time, with one census process of the preflight and extra swap.
       NT_PREFLIGHT_WORKERS: "1"
       NT_PART: ${{ matrix.part }}
       NT_PARTS: ${{ strategy.job-total }}
@@ -48,6 +49,16 @@ jobs:
           pip install --no-deps -e .
           python -m ipykernel install --user --name python3
 
+      - name: Add swap
+        shell: bash
+        run: |
+          set -euo pipefail
+          free -m; df -h / /mnt || true
+          dir=/mnt; [ "$(df --output=avail -m /mnt 2>/dev/null | tail -1 || echo 0)" -gt 11000 ] || dir=/
+          sudo fallocate -l 8G "$dir/slow.swap"
+          sudo chmod 600 "$dir/slow.swap"; sudo mkswap "$dir/slow.swap"; sudo swapon "$dir/slow.swap"
+          free -m
+
       # Every collected slow test goes to exactly one part: the sorted node ids are dealt out in turn, so the tests of
       # one file spread over the parts. The collection fails the job on an import error, and an empty part fails it too.
       - name: Select this part's slow tests
@@ -62,7 +73,15 @@ jobs:
           test -s mine.txt
 
       - name: Slow tests (this part)
-        run: python -m pytest @mine.txt -m "slow and not gpu" -n 2 --timeout=3000 --junitxml=junit.xml
+        shell: bash
+        run: |
+          ( while sleep 5; do free -m | awk '/^Mem:/{m=$3} /^Swap:/{s=$3} END{print m + s}'; done > mem.txt ) &
+          sampler=$!
+          code=0
+          python -m pytest @mine.txt -m "slow and not gpu" -n 1 --timeout=3000 --junitxml=junit.xml || code=$?
+          kill "$sampler" || true
+          echo "::notice title=memory (slow part ${NT_PART}/${NT_PARTS})::peak $(sort -n mem.txt | tail -1) MB of memory and swap in use"
+          exit "$code"
 
       - name: Annotate failed tests
         if: failure()
